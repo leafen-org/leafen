@@ -257,9 +257,11 @@ func readGuestPageReach(app core.App, order []string, byWorkspace map[string][]s
 
 // searchGuestOrganizationPeople finds, for a guest of the organization, the
 // people who share access with them: the guest, and whoever may open a page
-// shared with the guest. within, when given, keeps to those people.
+// shared with the guest, in the order a reader of locale reads their names
+// (readOrganizationPeopleInNameOrder). within, when given, keeps to those
+// people.
 func searchGuestOrganizationPeople(
-	app core.App, guest *core.Record, organizationID, query string, limit int, within []string, peopleOnly bool,
+	app core.App, guest *core.Record, organizationID, query string, limit int, within []string, peopleOnly bool, locale string,
 ) ([]storedOrganizationPerson, error) {
 	order, byWorkspace, err := guestSharedPages(app, guest.Id, organizationID)
 	if err != nil {
@@ -280,21 +282,44 @@ func searchGuestOrganizationPeople(
 			ids = append(ids, userID)
 		}
 	}
-	return fillWindows(limit, limit, func(size int, last *storedOrganizationPerson) ([]storedOrganizationPerson, error) {
-		return loadOrganizationPeopleWindow(app, organizationID, query, ids, peopleOnly, last, size)
-	}, func(candidate *storedOrganizationPerson) (bool, error) {
-		if candidate.UserID == guest.Id {
+	// A guest sees others' names but not their addresses (peopleEmailShown).
+	candidates, err := readOrganizationPeopleInNameOrder(app, organizationID, query, ids, peopleOnly, organizationPeopleOrder{Locale: locale})
+	if err != nil {
+		return nil, err
+	}
+	found := make([]storedOrganizationPerson, 0, min(limit, len(candidates)))
+	for _, candidate := range candidates {
+		if len(found) == limit {
+			break
+		}
+		shares, err := guestSharesWith(app, guest.Id, candidate.UserID, reach[candidate.UserID])
+		if err != nil {
+			return nil, err
+		}
+		if shares {
+			found = append(found, candidate)
+		}
+	}
+	if err := fillOrganizationPeople(app, found); err != nil {
+		return nil, err
+	}
+	return found, nil
+}
+
+// guestSharesWith reports whether someone the guest's pages reach may open
+// one of them; the guest shares with themself.
+func guestSharesWith(app core.App, guestID, userID string, pages []string) (bool, error) {
+	if userID == guestID {
+		return true, nil
+	}
+	for _, pageID := range pages {
+		_, err := authorizePage(app, userID, pageID, permissionWorkspaceRead)
+		if err == nil {
 			return true, nil
 		}
-		for _, pageID := range reach[candidate.UserID] {
-			_, err := authorizePage(app, candidate.UserID, pageID, permissionWorkspaceRead)
-			if err == nil {
-				return true, nil
-			}
-			if !isPermissionDenied(err) && !errors.Is(err, sql.ErrNoRows) {
-				return false, err
-			}
+		if !isPermissionDenied(err) && !errors.Is(err, sql.ErrNoRows) {
+			return false, err
 		}
-		return false, nil
-	})
+	}
+	return false, nil
 }

@@ -47,6 +47,8 @@ type notionMCPGetTeamsOutput struct {
 	Available  []notionMCPTeam          `json:"available"`
 	HasMore    bool                     `json:"has_more"`
 	Workspaces []notionMCPTeamWorkspace `json:"workspaces"`
+	// The workspaces it was given that its calls don't reach, with why (mcp_client_unapproved.go).
+	NotReached []mcpNotReachedWorkspace `json:"not_reached,omitempty"`
 }
 
 func getMCPTeams(
@@ -68,7 +70,7 @@ func getMCPTeams(
 	}
 	output := notionMCPGetTeamsOutput{
 		Results: []notionMCPTeam{}, Joined: []notionMCPTeam{}, Available: []notionMCPTeam{},
-		Workspaces: []notionMCPTeamWorkspace{},
+		Workspaces: []notionMCPTeamWorkspace{}, NotReached: authority.notReachedWorkspaces(),
 	}
 	for _, workspace := range authority.ApprovedWorkspaces {
 		if _, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{WorkspaceID: workspace.ID}, permissionWorkspaceRead); err != nil {

@@ -1,13 +1,42 @@
 package app
 
-import "ganigeorgiev.com/pocketbase/pocketbase/core"
+import (
+	"time"
+
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
+
+// endSignIns ends the sign-ins still open that where picks, with its
+// params, and answers how many: every way a sign-in ends goes through here —
+// its person ending one, the rest, or those without a second factor, an
+// administrator or a service's, a password changed, an account blocked, a
+// new device taking the oldest one's place, the server's new address taking
+// the earlier one's, and the connection that made one ending — so what
+// follows is told each time alike, once the change commits: the open
+// collaboration sockets are checked again, and the people's open screens ask
+// at once and hear that they are logged out.
+func endSignIns(app core.App, where string, params dbx.Params) (int64, error) {
+	bound := dbx.Params{"endedNow": time.Now().UTC().UnixMilli()}
+	for name, value := range params {
+		bound[name] = value
+	}
+	owners := []string{}
+	if err := app.DB().NewQuery(`UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:endedNow}, [[updated_at]] = {:endedNow}
+		WHERE [[revoked_at]] = 0 AND (` + where + `) RETURNING [[owner_id]]`).Bind(bound).Column(&owners); err != nil {
+		return 0, err
+	}
+	recheckCollaborationAccessAfterCommit(app)
+	endSignInWaits(app, owners...)
+	return int64(len(owners)), nil
+}
 
 // endSignInWaits ends the waits of a person's open screens once one of
-// their sign-ins ends — revoked by them or an administrator, by a password
-// change, or by a new device taking the oldest one's place — so each screen
-// asks again at once and the ended one hears it is signed out then, rather
-// than when its wait runs out. After the change commits; several people's
-// at once in one pass over the open waits.
+// their sign-ins ends (endSignIns, or another process's end the server
+// follows, sign_in_ends_follow.go), so each screen asks again at once and
+// the ended one hears it is signed out then, rather than when its wait runs
+// out. After the change commits; several people's at once in one pass over
+// the open waits.
 func endSignInWaits(app core.App, ownerIDs ...string) {
 	owners := make(map[string]struct{}, len(ownerIDs))
 	for _, ownerID := range ownerIDs {

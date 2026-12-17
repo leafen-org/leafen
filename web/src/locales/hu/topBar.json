@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Ez a kiszolgáló nem küld levelet, ezért a meghívó linket az adott sorban található „Meghívó link másolása” lehetőséggel adhatja tovább.",
     "inviteMailNoLinkDetail": "Ennek a kiszolgálónak nincs nyilvános címe, ezért a levél nem tartalmaz linket: a meghívó linket az adott sorban található „Meghívó link másolása” lehetőséggel adhatja tovább.",
     "inviteMailLimitedDetail": "Túllépte a meghívólevelek küldési korlátját, ezért nem ment ki levél: a meghívó linket az adott sorban található „Meghívó link másolása” lehetőséggel adhatja tovább.",
+    "inviteMailLaterDetail": "A meghívó e-mailek korlátja betelt, ezért az e-mail csak később, {{time}} körül megy ki. Ha hamarabb el szeretnéd érni őket, küldd tovább a meghívólinket a sorukban lévő „Meghívólink másolása” lehetőséggel.",
     "inviteMailFailedDetail": "A meghívólevelet nem sikerült elküldeni, ezért a meghívó linket az adott sorban található „Meghívó link másolása” lehetőséggel adhatja tovább."
   },
   "user": "Felhasználó",
@@ -107,7 +108,7 @@
     "unknown": "Megosztás vagy közzététel a weben"
   },
   "landingBanner": {
-    "text": "Az új munkaterület-tagok ezen az oldalon kezdenek",
+    "text": "Az általad meghívottak először ezt az oldalt látják",
     "change": "Oldal módosítása"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Csak ezen a számítógépen nyílik meg; más még nem látja.",
+    "loopback_away": "Csak azon a számítógépen nyílik meg, amelyen a Leafen fut; mások még nem látják.",
     "home": "Csak ezen a hálózaton nyílik meg; kívülről még senki nem látja."
   },
   "requestEdit": "Szerkesztési jog kérése",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Ez az oldal nem található.",
   "editRequest_failed": "Nem sikerült elküldeni a kérést. Próbáld újra.",
   "guestInviteNeedsApproval": "Vendégeket csak a munkaterület tulajdonosai hívhatnak meg. Kérjen meg egy tulajdonost, hogy adja hozzá őket.",
-  "requestGuestInvite": "Tulajdonos megkérése",
-  "guestInviteRequested": "Megkértünk egy tulajdonost, hogy hívja meg őt: {{name}}",
+  "guestInviteRequested": "Hozzáférés kérve: {{name}}",
   "inviteFailed": "Nem sikerült feldolgozni a meghívást.",
   "inviteFailedOk": "OK",
   "email": "E-mailben meghívva",
   "emailNotSent": "Nem küldtünk e-mailt",
+  "emailLater": "Az e-mail {{time}} körül megy ki",
   "emailNoLink": "Az e-mailben nincs hivatkozás",
   "fullAccessDescription": "Szerkesztés, javaslattétel, megjegyzés és megosztás",
   "canEditDescription": "Szerkesztés, javaslat és megjegyzés",
@@ -275,7 +277,9 @@
   "discardInvite": "Igen",
   "keepInvite": "Mégse",
   "appManaged": "Az alkalmazás kezeli",
+  "platformManaged": "Az alkalmazás kezeli",
   "openApp": "Alkalmazás megnyitása",
+  "platformOpen": "Alkalmazás megnyitása",
   "copiedRestrictedPageLink": "Link másolva. Csak azok nyithatják meg, akiknek már van hozzáférése.",
   "copiedPageLinkWebLinkOn": "A link másolva. Csak azok nyithatják meg, akiknek már van hozzáférésük — a nyilvános linkhez használja a Megosztás > Link másolása lehetőséget.",
   "copiedPrivatePageLink": "A hivatkozás másolva. Amíg meg nem osztod az oldalt, csak te nyithatod meg.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Nincs kapcsolat a szerverrel",
     "body": "Újracsatlakozás után módosíthatja a megosztást és a közzétételt."
+  },
+  "splitBand": {
+    "blockMove": "Az oldal és a(z) {{other}} közötti áthelyezés nem sikerült, és nem lehetett visszafordítani, ezért a szerver adminisztrátora úgy hagyta, ahogy volt.",
+    "workspaceMove": "Ennek az oldalnak az áthelyezése egy másik munkaterületre nem sikerült, és nem lehetett visszafordítani, ezért a szerver adminisztrátora úgy hagyta, ahogy volt.",
+    "blockMoveGivenUp": "Nem sikerült a blokkokat e lap és {{other}} között mozgatni, és nem mindet sikerült visszatenni. A blokkok így maradtak:",
+    "blockCopyGivenUp": "Nem sikerült blokkokat erre a lapra másolni, és a másolt blokkok közül nem mindet sikerült eltávolítani. Ezek maradtak:",
+    "moveStopped": "Az áthelyezés nem sikerült, és nem mindent sikerült visszatenni. Továbbra is {{place}} végén: {{parts}}",
+    "copyStopped": "A másolás nem sikerült, és nem minden másolt elemet sikerült eltávolítani. Továbbra is {{place}} helyen: {{parts}}",
+    "side": "{{place}}: {{parts}}",
+    "sideLast": "{{place}} végén: {{parts}}",
+    "otherPage": "másik oldal",
+    "otherWorkspace": "másik munkaterület",
+    "untitledPage": "Új oldal",
+    "untitledWorkspace": "Névtelen munkaterület",
+    "databaseGroup": "„{{name}}” – {{parts}}",
+    "databaseGroupUnnamed": "{{parts}} egy adatbázisból",
+    "part": {
+      "blocks_one": "{{count}} blokk",
+      "blocks_other": "{{count}} blokk",
+      "database": "maga az adatbázis",
+      "views_one": "{{count}} nézet",
+      "views_other": "{{count}} nézet",
+      "properties_one": "{{count}} tulajdonság",
+      "properties_other": "{{count}} tulajdonság",
+      "rows_one": "{{count}} sor",
+      "rows_other": "{{count}} sor",
+      "databaseParts_one": "{{count}} egyéb rész",
+      "databaseParts_other": "{{count}} egyéb rész",
+      "pages": "az oldalak",
+      "content": "oldal tartalma",
+      "comments": "megjegyzések",
+      "databases": "adatbázisok",
+      "files": "fájlok",
+      "other": "egyéb rekordok"
+    }
   }
 }

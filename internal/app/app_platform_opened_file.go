@@ -167,6 +167,7 @@ func appOpenedFileAllows(app core.App, request *http.Request, authority userKeyA
 		if path == "/files/uploads" {
 			// Read as the handler reads it, every spelling of the field.
 			fields := readUserKeyBodyFields(request.Header.Get("Content-Type"), body)
+			fields.addForm(request.URL.Query())
 			workspaceID, single := fields.one("workspaceId")
 			if !fields.readable || !single || workspaceID != appOpenedFileWorkspace(app, authority.OpenedPageID) {
 				return errAppOpenedFileOutside

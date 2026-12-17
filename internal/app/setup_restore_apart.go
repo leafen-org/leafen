@@ -75,8 +75,11 @@ func requestSetupRestoreApart(event *core.RequestEvent, input setupRestoreInput,
 	app.Store().Set(setupRestoreWatchStoreKey, watch)
 	restart := restoreRestartMode(app)
 	var stageErr error
-	return runApartFromRequest(func() {
-		stageErr = stageSetupRestore(context.Background(), app, input, place, store)
+	return runApartFromRequest(app, func() {
+		// A defect in putting it together is the restore's failure (panic_guard.go).
+		stageErr = guardedError(app, "setup restore", func() error {
+			return stageSetupRestore(context.Background(), app, input, place, store)
+		})
 		closeScheduledBackupStore(store)
 		if stageErr == nil && pass != "" {
 			if err := leaveSetupRestoreSignIn(app.DataDir(), mcpTokenHash(pass), time.Now()); err != nil {

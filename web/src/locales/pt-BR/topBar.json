@@ -76,6 +76,7 @@
     "invitedNoMailDetail": "Este servidor não envia e-mails, então repasse o link do convite usando “Copiar link do convite” na linha da pessoa.",
     "inviteMailNoLinkDetail": "Este servidor não tem endereço público, então o e-mail não tem link: repasse-o usando “Copiar link do convite” na linha da pessoa.",
     "inviteMailLimitedDetail": "Limite de e-mails de convite excedido, então nenhum e-mail foi enviado: repasse o link do convite usando “Copiar link do convite” na linha da pessoa.",
+    "inviteMailLaterDetail": "Limite de e-mails de convite excedido, então o e-mail será enviado mais tarde, por volta de {{time}}. Para alcançar a pessoa mais rápido, repasse o link do convite usando “Copiar link do convite” na linha da pessoa.",
     "inviteMailFailedDetail": "Não foi possível enviar o e-mail de convite, então repasse o link do convite usando “Copiar link do convite” na linha da pessoa."
   },
   "user": "Usuário",
@@ -111,7 +112,7 @@
     "unknown": "Compartilhar ou publicar na web"
   },
   "landingBanner": {
-    "text": "Novos membros do espaço de trabalho começam nesta página",
+    "text": "As pessoas que você convidar veem esta página primeiro",
     "change": "Alterar página"
   },
   "siteBanner": {
@@ -121,6 +122,7 @@
   },
   "siteReach": {
     "loopback": "Abre apenas neste computador; ninguém mais o vê por enquanto.",
+    "loopback_away": "Abre somente no computador em que o Leafen está em execução; ninguém mais consegue vê-lo ainda.",
     "home": "Abre apenas nesta rede; ninguém de fora o vê por enquanto."
   },
   "requestEdit": "Solicitar acesso de edição",
@@ -130,12 +132,12 @@
   "editRequest_not-found": "Não foi possível encontrar esta página.",
   "editRequest_failed": "A solicitação não foi enviada. Tente novamente.",
   "guestInviteNeedsApproval": "Somente proprietários do espaço de trabalho podem convidar convidados. Peça a um proprietário que os adicione.",
-  "requestGuestInvite": "Pedir ao proprietário",
-  "guestInviteRequested": "Você pediu a um proprietário para convidar {{name}}",
+  "guestInviteRequested": "Acesso solicitado para {{name}}",
   "inviteFailed": "Falha ao processar o convite",
   "inviteFailedOk": "OK",
   "email": "Convidado por e-mail",
   "emailNotSent": "E-mail não enviado",
+  "emailLater": "E-mail será enviado por volta de {{time}}",
   "emailNoLink": "O e-mail não tem link",
   "fullAccessDescription": "Editar, sugerir, comentar e compartilhar",
   "canEditDescription": "Editar, sugerir e comentar",
@@ -286,8 +288,10 @@
   "discardInviteTitle": "Descartar alterações não salvas?",
   "discardInvite": "Sim",
   "keepInvite": "Cancelar",
-  "appManaged": "Gerenciado pelo aplicativo",
+  "appManaged": "Gerenciada pelo aplicativo",
+  "platformManaged": "Gerenciado pelo aplicativo",
   "openApp": "Abrir app",
+  "platformOpen": "Abrir app",
   "copiedRestrictedPageLink": "Link copiado. Só quem já tem acesso pode abri-lo.",
   "copiedPageLinkWebLinkOn": "Link copiado. Só quem já tem acesso pode abri-lo — para o link público, use Copiar link em Compartilhar.",
   "copiedPrivatePageLink": "Link copiado. Só você pode abri-lo até compartilhar a página.",
@@ -380,5 +384,45 @@
   "shareOffline": {
     "title": "Sem conexão com o servidor",
     "body": "O compartilhamento e a publicação podem ser alterados quando você se conectar novamente."
+  },
+  "splitBand": {
+    "blockMove": "Uma movimentação entre esta página e {{other}} falhou e não pôde ser desfeita, então o administrador do servidor deixou como estava.",
+    "workspaceMove": "A movimentação desta página para outro espaço de trabalho falhou e não pôde ser desfeita, então o administrador do servidor deixou como estava.",
+    "blockMoveGivenUp": "Falha ao mover blocos entre esta página e {{other}}, e não foi possível colocar todos de volta. Os blocos ficaram assim:",
+    "blockCopyGivenUp": "Falha ao copiar blocos para esta página, e não foi possível remover todos os blocos copiados. Estes ficaram:",
+    "moveStopped": "A movimentação falhou, e não foi possível devolver tudo. Ainda no fim de {{place}}: {{parts}}",
+    "copyStopped": "A cópia falhou, e não foi possível remover tudo o que foi copiado. Ainda em {{place}}: {{parts}}",
+    "side": "Em {{place}}: {{parts}}",
+    "sideLast": "No fim de {{place}}: {{parts}}",
+    "otherPage": "outra página",
+    "otherWorkspace": "outro espaço de trabalho",
+    "untitledPage": "Nova página",
+    "untitledWorkspace": "Espaço de trabalho sem título",
+    "databaseGroup": "{{parts}} de “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} de uma base de dados",
+    "part": {
+      "blocks_one": "{{count}} bloco",
+      "blocks_many": "{{count}} blocos",
+      "blocks_other": "{{count}} blocos",
+      "database": "a própria base de dados",
+      "views_one": "{{count}} visualização",
+      "views_many": "{{count}} visualizações",
+      "views_other": "{{count}} visualizações",
+      "properties_one": "{{count}} propriedade",
+      "properties_many": "{{count}} propriedades",
+      "properties_other": "{{count}} propriedades",
+      "rows_one": "{{count}} linha",
+      "rows_many": "{{count}} linhas",
+      "rows_other": "{{count}} linhas",
+      "databaseParts_one": "{{count}} outra parte",
+      "databaseParts_many": "{{count}} outras partes",
+      "databaseParts_other": "{{count}} outras partes",
+      "pages": "as páginas",
+      "content": "conteúdo da página",
+      "comments": "comentários",
+      "databases": "bases de dados",
+      "files": "arquivos",
+      "other": "outros registros"
+    }
   }
 }

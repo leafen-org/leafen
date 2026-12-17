@@ -58,8 +58,7 @@ func (w *notionMarkdownWriter) ownBlock(block workspaceExportMarkdownBlock, pref
 	address := notionMarkdownAttributeEscaped.Replace
 	switch block.Type {
 	case graphBlockTypeBreadcrumb:
-		w.rendered = append(w.rendered, block.ID)
-		return []string{prefix + "<breadcrumb />"}, true
+		return w.under(block, prefix, "<breadcrumb />", "  ", false), true
 	case graphBlockTypeButton:
 		w.rendered = append(w.rendered, block.ID)
 		return []string{prefix + w.button(block)}, true
@@ -68,8 +67,7 @@ func (w *notionMarkdownWriter) ownBlock(block workspaceExportMarkdownBlock, pref
 		if !linked {
 			return nil, false
 		}
-		w.rendered = append(w.rendered, block.ID)
-		return []string{prefix + line}, true
+		return w.under(block, prefix, line, "  ", false), true
 	case graphBlockTypeSyncedBlock:
 		w.rendered = append(w.rendered, block.ID)
 		// A reference reads with what its original holds, as Notion's does;
@@ -109,7 +107,7 @@ func (w *notionMarkdownWriter) ownBlock(block workspaceExportMarkdownBlock, pref
 // as Notion's does (seen 2026-11-10).
 func (w *notionMarkdownWriter) syncedAddress(blockID string) string {
 	if w.mentions.APIForm || w.mentions.Version2 {
-		return w.mentions.Origin + "/p/" + strings.ReplaceAll(w.publicPageID, "-", "") + "#" +
+		return w.mentions.Origin + pagesPagePath(strings.ReplaceAll(w.publicPageID, "-", "")) + "#" +
 			strings.ReplaceAll(w.blockName(blockID), "-", "")
 	}
 	pageID := w.publicPageID
@@ -118,7 +116,7 @@ func (w *notionMarkdownWriter) syncedAddress(blockID string) string {
 			pageID = holder
 		}
 	}
-	return w.mentions.Origin + "/p/" + pageID + mcpDatabaseLinkFragment + w.blockName(blockID)
+	return w.mentions.Origin + pagesPagePath(pageID) + mcpDatabaseLinkFragment + w.blockName(blockID)
 }
 
 // syncedOriginal writes what an original synced block holds, for a reference

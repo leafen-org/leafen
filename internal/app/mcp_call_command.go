@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // `leafen mcp call` calls one of Leafen's MCP tools from the command line as
@@ -167,6 +169,7 @@ func claudeCodeLeafenEntry(ctx context.Context, name string) (mcpCallEntry, erro
 	}
 	get := exec.CommandContext(ctx, program, "mcp", "get", name)
 	get.Dir = claudeCodeFolder()
+	commandline.NoConsoleWindow(get)
 	output, err := get.CombinedOutput()
 	entry := parseClaudeCodeMCPGet(string(output))
 	if err != nil || entry.URL == "" || entry.key() == "" {

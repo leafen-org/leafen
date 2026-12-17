@@ -4,7 +4,7 @@ import { pageLayoutCommentsChange, pageLayoutCommentsStyle, pageLayoutFailure, s
 import { useProductToast } from "@/lib/productToast";
 import { sendRowPresentation } from "@/lib/rowValuesKept";
 import type { Page, Session } from "@/types";
-import { notePageChangeStep } from "../editor/pageUndo";
+import { noteSavedChange } from "../editor/pageChangeSteps";
 import { presentationBefore, type PagePresentationChange } from "../page/pagePresentation";
 import type { PageStyle, PageStyleChange } from "../PageStyleControls";
 import { rowPagePresentationInput } from "./RowPageHeader";
@@ -85,10 +85,9 @@ export function rowPagePresentationSaver({ session, rowId, shown, show, load }: 
     return sendRowPresentation(session, rowId, rowPagePresentationInput(change), pageId)
       .then(() => load().then(() => true), () => load().then(() => false));
   };
-  return async (change: PagePresentationChange) => {
-    const before = presentationBefore((shown()?.row ?? {}) as PagePresentationChange, change);
-    const saved = await save(change);
-    if (saved) notePageChangeStep(rowId, before, change, save);
-    return saved;
+  return (change: PagePresentationChange) => {
+    const before = presentationBefore((shown()?.row ?? {}) as PagePresentationChange, change), saving = save(change);
+    noteSavedChange(rowId, saving, before, change, save);
+    return saving;
   };
 }

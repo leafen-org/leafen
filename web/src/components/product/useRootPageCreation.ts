@@ -15,6 +15,7 @@ import { answerWaitMs } from "@/lib/serverAnswers";
 import { useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
 import { markFreshPage } from "@/components/page/freshPages";
 import { markPageDraft, newPageOpensAsDraft } from "@/components/page/pageDrafts";
+import { markDraftPage } from "@/components/page/draftPageLeaving";
 
 // How long a press for a new page waits for the server, or a few of its round
 // trips where those are longer (lib/serverAnswers.ts answerWaitMs).
@@ -46,7 +47,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
    * makes it first.
    */
   function openMadeHere(activeSession: Session, workspaceId: string, teamspaceId: string | undefined, title: string, isCurrent: () => boolean,
-    open: "here" | "asker", atEnd: boolean) {
+    open: "here" | "asker", atEnd: boolean, draft: boolean) {
     if (!pageMutationOutbox) return null;
     const creation = pageCreationHere(activeSession, { siblings: listed.current, teamspaceId, title, workspaceId, atEnd });
     const ready = showPageMadeHere(pageMutationOutbox, activeSession, creation, {
@@ -56,15 +57,17 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       refused: () => void refreshPages().catch(() => undefined),
     });
     setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== creation.pageId), creation.page] }));
-    if (open === "here") openMade(creation.page);
+    if (open === "here") openMade(creation.page, draft);
     return { page: creation.page, ready };
   }
 
   // A page made opens with the caret in its title. On a touch screen wider
   // than a phone's it opens as a draft, gone if left untouched
-  // (pageDrafts.ts).
-  function openMade(page: Page) {
+  // (pageDrafts.ts); one "새로 › 페이지" made goes on any screen as it is left
+  // with nothing in it (draftPageLeaving.ts).
+  function openMade(page: Page, draft = false) {
     requestPageTitleFocus(page.id);
+    if (draft) markDraftPage(page);
     if (newPageOpensAsDraft()) {
       markFreshPage(page.id);
       markPageDraft(page.id);
@@ -81,6 +84,8 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
      * top, where the sidebar's "새 페이지" shortcut and its add window put
      *  what they make. */
     atEnd?: boolean;
+    /** Opened here, it goes as it is left with nothing in it ("새로 › 페이지"). */
+    draft?: boolean;
   } = {}) {
     if (!session) return null;
     // Someone with no workspace is asked for one rather than given one unasked.
@@ -120,7 +125,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       // asked the server first, and the window stayed up until it answered).
       const madeHere = options.database ? null
         : openMadeHere(session, selectedWorkspace.id, teamspaceId, options.title ?? "", isCurrent, opening ? "here" : "asker",
-          Boolean(options.atEnd));
+          Boolean(options.atEnd), Boolean(options.draft));
       if (madeHere) {
         opened = true;
         if (options.open !== false) return madeHere.page;
@@ -172,7 +177,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       }
       if (!isCurrent()) return null;
       if (!asked) {
-        openMade(created);
+        openMade(created, Boolean(options.draft) && !options.database);
         opened = opening;
       }
       return created;

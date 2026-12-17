@@ -64,6 +64,10 @@ func (afterwork *productAfterwork) run(kind, input string, work func(ctx context
 	afterwork.wait.Add(1)
 	go func() {
 		defer afterwork.wait.Done()
+		// The first setup's claim goes on writing after its first workspace
+		// leaves its People to make here: the claim first
+		// (write_lane_first_setup.go).
+		waitForFirstSetup(afterwork.ctx)
 		var err error
 		runGuarded(afterwork.app, kind, func() { err = work(afterwork.ctx) })
 		afterwork.mu.Lock()

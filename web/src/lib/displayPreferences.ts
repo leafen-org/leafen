@@ -3,6 +3,7 @@ import { request } from "@/apiTransport";
 import type { Session } from "@/types";
 import { deviceTimeZone, setAccountTimeZone } from "./dateReminders";
 import { setNumberSeparatorChoice } from "./numberSeparators";
+import { serverReadsNoField } from "./earlierServer";
 import { parseStored, personValue, storePersonValue } from "./browserStorage";
 import { onUncertainWritesSettled } from "./uncertainWrites";
 import { onAccountPreferencesChanged } from "./accountPreferencesEvents";
@@ -36,14 +37,18 @@ export type AccountDisplayPreferences = {
   githubSupportOpened: boolean;
   /** The search window searches every workspace the person reaches, not the one open alone (searchScope.ts). */
   searchAllWorkspaces: boolean;
+  /** The landing pages whose bar the person closed, one a workspace (LandingPageBanner.tsx). */
+  landingBandsClosed: readonly ClosedLandingBand[];
 };
+
+export type ClosedLandingBand = { workspaceId: string; pageId: string };
 
 const PATH = "/account/display-preferences";
 const DATE_MENTION_FORMATS = new Set(["full", "short", "month_day_year", "day_month_year", "year_month_day", "relative"]);
 const DEFAULTS: AccountDisplayPreferences = Object.freeze({
   weekStartsOnMonday: false, enterAddsNewLine: false, developerMode: false, dateMentionFormat: "relative",
   numberFormat: "default", timeZoneAuto: true, timeZone: "", alwaysShowTextDirection: false, githubSupportOpened: false,
-  searchAllWorkspaces: true,
+  searchAllWorkspaces: true, landingBandsClosed: [],
 });
 
 let owner = "";
@@ -70,7 +75,16 @@ function normalize(value: unknown): AccountDisplayPreferences {
     alwaysShowTextDirection: record.alwaysShowTextDirection === true,
     githubSupportOpened: record.githubSupportOpened === true,
     searchAllWorkspaces: record.searchAllWorkspaces !== false,
+    landingBandsClosed: (Array.isArray(record.landingBandsClosed) ? record.landingBandsClosed as Partial<ClosedLandingBand>[] : [])
+      .flatMap((band) => typeof band?.workspaceId === "string" && typeof band.pageId === "string" ? [{ workspaceId: band.workspaceId, pageId: band.pageId }] : []),
   };
+}
+
+// The server's answer: one of an earlier release says nothing of the bars
+// closed, which this device keeps then (closeLandingBand).
+function answered(userId: string, saved: Partial<AccountDisplayPreferences> | null): AccountDisplayPreferences {
+  return normalize(saved?.landingBandsClosed ? saved
+    : { ...saved, landingBandsClosed: (owner === userId ? current : cached(userId)).landingBandsClosed });
 }
 
 function cached(userId: string): AccountDisplayPreferences {
@@ -89,7 +103,8 @@ function replace(userId: string, next: AccountDisplayPreferences, notify: boolea
     || next.timeZone !== current.timeZone
     || next.alwaysShowTextDirection !== current.alwaysShowTextDirection
     || next.githubSupportOpened !== current.githubSupportOpened
-    || next.searchAllWorkspaces !== current.searchAllWorkspaces;
+    || next.searchAllWorkspaces !== current.searchAllWorkspaces
+    || JSON.stringify(next.landingBandsClosed) !== JSON.stringify(current.landingBandsClosed);
   owner = userId;
   current = next;
   setNumberSeparatorChoice(next.numberFormat);
@@ -159,7 +174,7 @@ export function useAccountDisplayPreferenceSync(session: Session) {
     request<AccountDisplayPreferences>(PATH, { signal: controller.signal }, session)
       .then((saved) => {
         if (controller.signal.aborted) return;
-        const preferences = normalize(saved);
+        const preferences = answered(session.user.id, saved);
         const numbersBefore = current.numberFormat;
         publish(session.user.id, preferences);
         // Numbers drawn already keep the separators and digits they were
@@ -188,7 +203,7 @@ export async function saveDisplayPreferences(
   session: Session,
   change: Partial<AccountDisplayPreferences>,
 ): Promise<AccountDisplayPreferences> {
-  const saved = normalize(await request<AccountDisplayPreferences>(
+  const saved = answered(session.user.id, await request<AccountDisplayPreferences>(
     PATH,
     { method: "PATCH", body: JSON.stringify(change) },
     session,
@@ -213,12 +228,32 @@ export function markGitHubSupportOpened(session: Session) {
 }
 
 /**
+ * The "×" of the bar over a workspace's landing page: it goes from this window
+ * at once, and the account keeps it closed for that page
+ * (internal/app/account_landing_bands.go), so it goes from the person's other
+ * windows and devices too; another page chosen shows its bar again. A save
+ * the server refused brings it back here.
+ */
+export function closeLandingBand(session: Session, band: ClosedLandingBand) {
+  const others = (preferences: AccountDisplayPreferences) => preferences.landingBandsClosed.filter(({ workspaceId }) => workspaceId !== band.workspaceId);
+  const before = owner === session.user.id ? current : cached(session.user.id);
+  publish(session.user.id, { ...before, landingBandsClosed: [...others(before), band] });
+  void request<AccountDisplayPreferences>(PATH, { method: "PATCH", body: JSON.stringify({ landingBandClosed: band }) }, session)
+    .then((saved) => publish(session.user.id, answered(session.user.id, saved)))
+    .catch((error: unknown) => {
+      // A server of an earlier release can't keep it: it stays closed on this device.
+      if (serverReadsNoField(error, "landingBandClosed")) return;
+      if (owner === session.user.id) publish(session.user.id, { ...current, landingBandsClosed: others(current) });
+    });
+}
+
+/**
  * Server admin → Updates shown on a newer version: the account keeps that
  * version seen (internal/app/account_update_seen.go), so the lines to Updates
  * mark it no more on any of the person's devices; a newer one marks them again.
  */
 export async function saveUpdateSeen(session: Session, version: string) {
-  const saved = normalize(await request<AccountDisplayPreferences>(
+  const saved = answered(session.user.id, await request<AccountDisplayPreferences>(
     PATH,
     { method: "PATCH", body: JSON.stringify({ updateSeenVersion: version }) },
     session,

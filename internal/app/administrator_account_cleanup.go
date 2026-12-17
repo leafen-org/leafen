@@ -65,7 +65,7 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 	targetID := strings.TrimSpace(event.Request.PathValue("accountId"))
 	input := administratorAccountCleanupStartInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "cleanup-bind")
+		return administratorAccountBodyError(event, "account cleanup", err, "cleanup-bind")
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	// What the request lacks is said as such, as an account's other changes
@@ -109,7 +109,7 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 		if refused := administratorAccountRevisionRefusal(state, input.ExpectedRevision); refused != nil {
 			return refused
 		}
-		if err := assertNoLegalHoldOnAccount(txApp, targetID); err != nil {
+		if err := assertNothingKeepsAccount(event.Request.Context(), txApp, targetID); err != nil {
 			return err
 		}
 		job.ID = security.RandomString(15)
@@ -208,8 +208,11 @@ func assignAdministratorAccountCleanupSuccessors(event *core.RequestEvent) error
 		return nil
 	}
 	input := administratorAccountCleanupAssignmentInput{}
-	if err := event.BindBody(&input); err != nil || len(input.Assignments) == 0 || len(input.Assignments) > administratorAccountCleanupTurnLimit {
-		return administratorAccountMutationError(event, errAdministratorAccountTransferInvalid, "cleanup-assignment-bind")
+	if err := event.BindBody(&input); err != nil {
+		return administratorAccountBodyError(event, "list of successors", err, "cleanup-assignment-bind")
+	}
+	if len(input.Assignments) == 0 || len(input.Assignments) > administratorAccountCleanupTurnLimit {
+		return administratorAccountMutationError(event, administratorCleanupAssignmentsRefused(len(input.Assignments)), "cleanup-assignment-validate")
 	}
 	release := acquireProductOperationLock(administratorAccountLockNamespace, job.PageID)
 	defer release()
@@ -244,7 +247,7 @@ func assignAdministratorAccountCleanupSuccessors(event *core.RequestEvent) error
 			}
 			changed, err := result.RowsAffected()
 			if err != nil || changed != 1 {
-				return refusedUnlessStorage(errAdministratorAccountTransferInvalid, err)
+				return refusedUnlessStorage(refuse(errAdministratorAccountTransferInvalid, "resourceType and resourceId name something the cleanup waits for a successor of"), err)
 			}
 		}
 		return updateAdministratorAccountCleanupPayload(txApp, current, payload, payload.Revision+1, administratorAccountCleanupWaitingStatus)
@@ -270,7 +273,7 @@ func commitAdministratorAccountCleanup(event *core.RequestEvent) error {
 	}
 	input := administratorAccountCleanupCommitInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "cleanup-commit-bind")
+		return administratorAccountBodyError(event, "account cleanup", err, "cleanup-commit-bind")
 	}
 	release := acquireProductOperationLock(administratorAccountLockNamespace, job.PageID)
 	defer release()
@@ -341,7 +344,7 @@ func retryAdministratorAccountCleanup(event *core.RequestEvent) error {
 	}
 	input := administratorAccountCleanupCommitInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "cleanup-retry-bind")
+		return administratorAccountBodyError(event, "account cleanup", err, "cleanup-retry-bind")
 	}
 	if input.ExpectedRevision < 1 {
 		return administratorAccountMutationError(event, errAdministratorCleanupRevisionMissing, "cleanup-retry-validate")
@@ -486,7 +489,7 @@ func administratorAccountCleanupError(event *core.RequestEvent, err error, stage
 		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountOwnershipRequired, "Choose a successor for every owned resource.")
 	}
 	if errors.Is(err, errAdministratorAccountTransferInvalid) {
-		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountTransferInvalid, "Check the ownership transfer target again.")
+		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountTransferInvalid, refusalMessage("Check the ownership transfer target again.", refusalReason(err)))
 	}
 	return administratorAccountMutationError(event, err, stage)
 }

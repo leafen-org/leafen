@@ -21,6 +21,13 @@ import (
 // (The app's own files go gzipped too, web_build_files.go.) What is
 // already encoded, a file's bytes, a part of one (Range), a socket
 // and an answer too small to gain anything go as they are.
+//
+// A service's reads in JSON go the same way, under the roots it names
+// (Service.JSONReads): the drive's list of a folder of two hundred items is
+// over half a megabyte, a quarter of a second at a NAS's 20 Mbps and a
+// twentieth of that compressed. Its files' bytes come from the same paths
+// (alt=media, an export) and never go compressed: those are sent with the
+// name they are saved by (Content-Disposition), as the length they are.
 
 const (
 	responseCompressionMinBytes = 4 << 10
@@ -43,18 +50,37 @@ func registerResponseCompression(event *core.ServeEvent) {
 
 func compressReadAnswers(event *core.RequestEvent) error {
 	request := event.Request
-	if request.Method != http.MethodGet || !strings.HasPrefix(request.URL.Path, apiRoot+"/") ||
+	product := strings.HasPrefix(request.URL.Path, apiRoot+"/")
+	if request.Method != http.MethodGet || !product && !serviceJSONRead(request) ||
 		request.Header.Get("Range") != "" || request.Header.Get("Upgrade") != "" ||
 		!acceptsGzip(request) {
 		return event.Next()
 	}
-	writer := &compressingResponse{ResponseWriter: event.Response}
+	writer := &compressingResponse{ResponseWriter: event.Response, service: !product}
 	event.Response = writer
 	defer func() {
 		writer.finish()
 		event.Response = writer.ResponseWriter
 	}()
 	return event.Next()
+}
+
+// serviceJSONRead says whether a GET is under a service's roots of reads in
+// JSON (Service.JSONReads) and asks for no file's bytes, which a Google-like
+// API serves at the same paths with alt=media or as an export.
+func serviceJSONRead(request *http.Request) bool {
+	path := request.URL.Path
+	if request.URL.Query().Get("alt") == "media" || strings.HasSuffix(path, "/export") {
+		return false
+	}
+	for _, service := range services {
+		for _, root := range service.JSONReads {
+			if strings.HasPrefix(path, root) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // compressionKind says how an answer of this type goes: "" as it is, "json"
@@ -77,6 +103,8 @@ func compressionKind(contentType string) string {
 // compress or ends, then sends it compressed or as it is.
 type compressingResponse struct {
 	http.ResponseWriter
+	// service is a service's read (serviceJSONRead), whose files' bytes go as they are.
+	service     bool
 	code        int
 	wroteHeader bool
 	kind        string
@@ -97,7 +125,7 @@ func (w *compressingResponse) WriteHeader(code int) {
 	w.wroteHeader, w.code = true, code
 	header := w.Header()
 	if code == http.StatusNoContent || code == http.StatusNotModified || code == http.StatusPartialContent ||
-		header.Get("Content-Encoding") != "" {
+		header.Get("Content-Encoding") != "" || w.service && header.Get("Content-Disposition") != "" {
 		w.decide(false)
 		return
 	}

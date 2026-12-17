@@ -11,7 +11,12 @@ import {
   type GraphValueType,
   type GraphView,
 } from "@/contentGraph";
+import { viewTakingForm } from "@/lib/formSaveEntry";
+import { sendFormSave } from "@/lib/formSaveKept";
 import { createNativeFormService } from "@/lib/nativeFormService";
+import { graphOperationsAuthorityPageId, persistGraphOperationRuns } from "@/lib/nativeGraphAuthority";
+import { madePropertyViews } from "@/lib/madePropertyViews";
+import { pageLeaving } from "@/lib/pageLeaving";
 import type { Session } from "@/types";
 
 type NativeFormProductAdapterOptions = {
@@ -22,6 +27,7 @@ type NativeFormProductAdapterOptions = {
   persistGraphOperations: (
     pageId: string,
     operations: GraphOperation[],
+    madeOn?: ContentGraph,
   ) => Promise<boolean>;
   session: Session;
   setGraph: Dispatch<SetStateAction<ContentGraph>>;
@@ -62,6 +68,11 @@ export function createNativeFormProductAdapter({
       await afterMadePropertiesSaved();
       return service.configure(input);
     },
+    // As the page goes nothing is waited for: it is written down behind what the outbox holds.
+    save: async (input, onKept) => {
+      if (propertiesBeingSaved.size > 0 && !pageLeaving()) await afterMadePropertiesSaved();
+      return sendFormSave(session, input, onKept);
+    },
   };
   // Properties made here that this graph doesn't hold yet, so one made right
   // after another comes after it rather than in the same place.
@@ -72,13 +83,18 @@ export function createNativeFormProductAdapter({
     type: GraphValueType,
     name: string,
     config: Record<string, unknown> = {},
+    /** The view it was made from, by ID. */
+    from?: string,
+    /** That view as it shows the property made, written with it: a calendar dated by it. */
+    place?: (made: GraphProperty) => GraphView,
   ): Promise<GraphProperty | null> {
 		const authorityPageId = source.pageId ?? pageId;
 		if (!authorityPageId) return null;
+    const drawn = readGraph?.() ?? graph;
     // Placed after every property known here — the page's, the ones drawn
     // and those made here — so it never takes the place of one made just
     // before it another way (a column's copy), which the page's may not hold yet.
-    const known = new Map([...graph.properties, ...(readGraph?.().properties ?? []), ...made]
+    const known = new Map([...graph.properties, ...drawn.properties, ...made]
       .filter((property) => property.dataSourceId === source.id).map((property) => [property.id, property]));
     const created = createGraphProperty(
       [...known.values()],
@@ -87,11 +103,21 @@ export function createNativeFormProductAdapter({
       name,
       config,
     );
+    // Made from a view, it stays out of the source's other tables and out of
+    // the tables views in other layouts left behind, the one it was made from
+    // too, as one made there any other way does (madePropertyViews), written
+    // with it: a linked database's views on this page go first, naming it
+    // before its source has it. The screen that made it places it in that
+    // view, with it (`place`) or after it.
+    const views = madePropertyViews(drawn, pageId, [created.property], { from, shown: place?.(created.property) });
+    const shown: GraphOperation[] = views.map((view) => ({ kind: "upsertView", view }));
+    const together = shown.length ? graphOperationsAuthorityPageId(drawn, pageId, [...created.operations, ...shown]) : authorityPageId;
     // Shown at once and saved behind it, as a setting is (a press answers on the
     // next frame); one the server refuses
     // goes as the page is read again. Shown once saved, a form's new question
     // took 208 ms on a NAS's 100 ms round trip (2026-11-13).
-    const saved = persistGraphOperations(authorityPageId, created.operations);
+    const saved = together ? persistGraphOperations(together, [...created.operations, ...shown])
+      : persistGraphOperationRuns(drawn, pageId, [...shown, ...created.operations], persistGraphOperations);
     propertiesBeingSaved.add(saved);
     void saved.then((written) => {
       if (written) setMessage(i18next.t("databaseView:status.saved"));
@@ -100,15 +126,16 @@ export function createNativeFormProductAdapter({
     setGraph((current) => ({
       ...current,
       properties: [...current.properties, created.property],
+      views: views.length ? current.views.map((view) => views.find((next) => next.id === view.id) ?? view) : current.views,
     }));
     return created.property;
   }
 
+  // The form alone, over the view as it stands by now: a builder left may
+  // hear its saving answered with the view renamed since, or another page open.
   function applyConfiguredFormView(view: GraphView) {
-    setGraph((current) => ({
-      ...current,
-      views: current.views.map((item) => item.id === view.id ? view : item),
-    }));
+    setGraph((current) => current.views.some((item) => item.id === view.id)
+      ? { ...current, views: current.views.map((item) => item.id === view.id ? viewTakingForm(item, view) : item) } : current);
   }
 
   return { addGraphProperty, applyConfiguredFormView, formService };

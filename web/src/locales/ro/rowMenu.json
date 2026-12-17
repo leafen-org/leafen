@@ -115,6 +115,8 @@
     "deletedPageForever": "Ștearsă definitiv",
     "legalHoldKeepsPage": "O reținere legală activă protejează această pagină, așa că nu poate fi ștearsă. Va putea fi ștearsă după ridicarea reținerii.",
     "couldntDeletePageForever": "Nu s-a putut șterge pagina",
+    "pageGoneMeanwhile": "Între timp pagina a fost ștearsă definitiv în altă parte sau nu o mai poți deschide.",
+    "destinationGoneMeanwhile": "Între timp pagina în care îl muți a fost ștearsă definitiv sau nu o mai poți deschide.",
     "couldntChangePageLock": "Nu s-a putut modifica blocarea paginii",
     "couldntChangeLockForMe": "Nu s-a putut modifica blocarea paginii pentru tine",
     "copiedContents": "Conținutul paginii a fost copiat",
@@ -220,6 +222,17 @@
     "sprintsDetail": "Sprinturile {{name}} sunt conectate. Dacă le lași în urmă, pot apărea probleme după separare.",
     "sprintsAlone": "Șterge doar {{name}}",
     "sprintsBoth": "Șterge și sprinturile {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Muți acest element în coșul de gunoi?",
+    "titleMany": "Muți aceste elemente în coșul de gunoi?",
+    "detailOne_one": "{{count}} subelement de sub el ajunge și el în coșul de gunoi",
+    "detailOne_few": "{{count}} subelemente de sub el ajung și ele în coșul de gunoi",
+    "detailOne_other": "{{count}} de subelemente de sub el ajung și ele în coșul de gunoi",
+    "detailMany_one": "{{count}} subelement de sub ele ajunge și el în coșul de gunoi",
+    "detailMany_few": "{{count}} subelemente de sub ele ajung și ele în coșul de gunoi",
+    "detailMany_other": "{{count}} de subelemente de sub ele ajung și ele în coșul de gunoi",
+    "detailUncounted": "Subelementele de sub el ajung și ele în coșul de gunoi"
   },
   "phone": {
     "page": "Pagină",

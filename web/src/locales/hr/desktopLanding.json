@@ -6,29 +6,40 @@
   "building": "U izradi",
   "messengerBuilding": "Messenger se gradi.",
   "messengerSoon": "Uskoro",
+  "drive": "Drive",
+  "driveKinds": "Alati kao Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Alati kao Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} povezan",
+  "agentsConnected_few": "{{count}} povezana",
+  "agentsConnected_other": "{{count}} povezanih",
+  "officeDocument": "Word datoteke",
+  "officeSpreadsheets": "Excel datoteke",
+  "officePresentation": "PowerPoint datoteke",
+  "officeHwp": "Hangul datoteke",
   "opening": "Otvaranje u pregledniku…",
   "opened": "Otvoreno u pregledniku.",
   "openFailed": "Nije moguće otvoriti u pregledniku. Pritisnite ponovno.",
-  "openAsApp": "Otvori kao aplikaciju",
-  "openInBrowser": "Otvori u pregledniku",
-  "openingApp": "Otvara se kao aplikacija…",
-  "openedInstalled": "Otvoreno u instaliranoj aplikaciji.",
-  "openedWindow": "Otvoreno kao aplikacija.",
+  "switchService": "Promijenite uslugu",
+  "startScreen": "Početni zaslon",
+  "openOnWeb": "Otvorite na webu",
+  "openInAppWindow": "Otvori u prozoru aplikacije",
+  "sendingFirst": "Sve što ste promijenili u ovom prozoru šalje se na poslužitelj. Otvorit će se na webu kada sve bude poslano.",
+  "sendingAway": "Poslužitelj ne odgovara, pa neke promjene učinjene u ovom prozoru nisu poslane. Kad odgovori, bit će poslane, a zatim će se ovo otvoriti na webu.",
+  "sendingLeave": "Ono što ste promijenili u ovom prozoru šalje se na poslužitelj. Kad sve bude poslano, vraća se na usluge.",
+  "sendingStop": "Prekini",
   "openAppFailed": "Nije moguće otvoriti. Pritisni ponovno.",
   "pagesWindow": {
-    "title": "Otvaranje stranica kao aplikacije",
-    "help": "Stranice, obavijesti i poveznice otvaraju se u prozoru samo za Leafen, bez kartica i adresne trake — u aplikaciji koju je instalirao Chrome ili Edge ili u njezinu prozoru aplikacije — umjesto u kartici preglednika.",
-    "noAppBrowser": "Na ovom Macu nema Chromea ni Edgea za otvaranje stranica kao aplikacije pa se otvaraju u pregledniku. U Safariju ih možete pretvoriti u aplikaciju pomoću Datoteka › Dodaj u Dock…"
-  },
-  "installOffer": {
-    "title": "Instaliraj Leafen kao aplikaciju",
-    "detailMac": "Kad se instalira, dobiva vlastitu ikonu u Docku i u ⌘Tab, a stolna aplikacija otvara stranice u njoj.",
-    "detailWindows": "Kad se instalira, dobiva vlastitu ikonu na programskoj traci i u izborniku Start, a stolna aplikacija otvara stranice u njoj.",
-    "install": "Instaliraj"
+    "atLaunchTitle": "Otvori stranice kad se Leafen pokrene",
+    "atLaunchHelpHere": "Kad se Leafen pokrene, stranice se odmah otvaraju u vašem pregledniku, već prijavljene, umjesto zaslona za odabir usluge. Zaslon za odabir otvara se pritiskom na ikonu Leafena."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "Dostupna je novija verzija"
+  },
+  "addApp": {
+    "cell": "Dodaj aplikaciju",
+    "back": "Početni zaslon"
   },
   "status": {
     "ownHere": "Ovo računalo je server · otvara ga samo ovo računalo",
@@ -46,19 +57,5 @@
     "moreWorkspaces_other": "{{names}} i još {{count}}"
   },
   "preferences": "Ovo računalo",
-  "close": "Zatvori",
-  "handedOver": {
-    "title": "Stranice se sada otvaraju u pregledniku",
-    "opened_one": "Kartica koju ste imali otvorenu otvorila se u pregledniku nepromijenjena.",
-    "opened_few": "{{count}} kartice koje ste imali otvorene otvorile su se u pregledniku nepromijenjene.",
-    "opened_other": "{{count}} kartica koje ste imali otvorene otvorilo se u pregledniku nepromijenjeno.",
-    "unopened_one": "Kartica računa koji više nije prijavljen u ovoj aplikaciji nije se otvorila.",
-    "unopened_few": "{{count}} kartice računa koji više nisu prijavljeni u ovoj aplikaciji nisu se otvorile.",
-    "unopened_other": "{{count}} kartica računa koji više nisu prijavljeni u ovoj aplikaciji nije se otvorilo.",
-    "left_one": "Stranica s tekstom koji server nije prihvatio ostaje samo na ovom uređaju.",
-    "left_few": "{{count}} stranice s tekstom koji server nije prihvatio ostaju samo na ovom uređaju.",
-    "left_other": "{{count}} stranica s tekstom koji server nije prihvatio ostaje samo na ovom uređaju.",
-    "noticesMac": "Obavijesti i dalje dolaze od Leafena u traci izbornika.",
-    "noticesWindows": "Obavijesti i dalje dolaze od Leafena u području za obavijesti na programskoj traci."
-  }
+  "close": "Zatvori"
 }

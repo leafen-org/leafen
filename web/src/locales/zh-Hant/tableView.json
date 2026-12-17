@@ -164,8 +164,9 @@
   "appEditor": {
     "label": "顯示方式",
     "leafen": "Leafen 內建",
-    "mark": "應用程式 · {{app}}",
-    "unavailable": "你無法在此使用的應用程式"
+    "mark": "頁面外掛程式 · {{app}}",
+    "platformMark": "應用程式 · {{app}}",
+    "unavailable": "你在此處無法使用的編輯器"
   },
   "editRowTitle": "編輯 {{title}} 的標題",
   "editTitle": "編輯",

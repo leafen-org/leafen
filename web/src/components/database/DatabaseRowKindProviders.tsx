@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import type { GraphDataSource } from "@/contentGraph";
+import type { GraphDataSource, GraphProperty, GraphRow } from "@/contentGraph";
 import { CardPageContentContext, type CardPageContent } from "@/lib/cardPageContent";
+import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
+import { RowNameWriterContext, useRowNameWriter } from "./rowNameTyped";
 import {
   DatabaseDocsRowsContext, DatabaseGoalRowsContext, DatabaseMeetingRowsContext, DatabaseOwnUntitledNameContext, DatabaseProjectRowsContext,
   DatabaseRowTemplateNameContext, DatabaseSprintRowsContext, DatabaseTaskRolePropertiesContext, DatabaseTaskRowsContext,
@@ -10,16 +12,21 @@ import {
  * What a database's view tells the cells, cards and pages under it of its
  * rows: whether they are tasks, sprints, projects, meetings, docs or goals, the
  * task properties that keep their type, the name its untitled pages go by,
- * and where its cards read their pages' content.
+ * where its cards read their pages' content, and what writes a row's name
+ * typed on its card (rowNameTyped.ts).
  */
-export function DatabaseRowKindProviders({ source, tasks, lockedRoles, rowTemplateName, cardPageContent, children }: {
+export function DatabaseRowKindProviders({ source, tasks, lockedRoles, rowTemplateName, cardPageContent, rows, properties, tableAdapter, children }: {
   source: GraphDataSource;
   tasks: boolean;
   lockedRoles: ReadonlySet<string>;
   rowTemplateName: string;
   cardPageContent: CardPageContent | null;
+  rows: readonly GraphRow[];
+  properties: readonly GraphProperty[];
+  tableAdapter: NativeTableProductAdapter | undefined;
   children: ReactNode;
 }) {
+  const writeRowName = useRowNameWriter(rows, properties, tableAdapter);
   return <DatabaseTaskRowsContext.Provider value={tasks}>
     <DatabaseTaskRolePropertiesContext.Provider value={lockedRoles}>
     <DatabaseSprintRowsContext.Provider value={Boolean(source.sprintStatusPropertyId)}>
@@ -29,7 +36,9 @@ export function DatabaseRowKindProviders({ source, tasks, lockedRoles, rowTempla
     <DatabaseGoalRowsContext.Provider value={Boolean(source.goalDatabase)}>
     <DatabaseRowTemplateNameContext.Provider value={rowTemplateName}>
     <DatabaseOwnUntitledNameContext.Provider value={source.untitledName?.trim() ?? ""}>
-    <CardPageContentContext.Provider value={cardPageContent}>{children}</CardPageContentContext.Provider>
+    <CardPageContentContext.Provider value={cardPageContent}>
+    <RowNameWriterContext.Provider value={writeRowName}>{children}</RowNameWriterContext.Provider>
+    </CardPageContentContext.Provider>
     </DatabaseOwnUntitledNameContext.Provider>
     </DatabaseRowTemplateNameContext.Provider>
     </DatabaseGoalRowsContext.Provider>

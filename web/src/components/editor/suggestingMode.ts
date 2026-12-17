@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, createElement, useContext, type ReactNode } from "react";
 import type { SuggestionCreateInput } from "@/commentWire.generated";
 import type { PressMarked } from "@/lib/ownSuggestionEvents";
 /** The suggestion an edit made or grew, and whether the edit started it. */
@@ -34,6 +34,23 @@ export const SuggestingModeContext = createContext<SuggestingMode>(OFF);
 
 export function useSuggestingMode() {
   return useContext(SuggestingModeContext);
+}
+
+// Whether suggesting is on alone, for the many of a page's lines that read
+// only that: the mode itself is new whenever what it offers changes (its
+// switch gone as the page goes to the trash), and each of a page's 30,000
+// lines drew again with it in the one task that showed the trash.
+const SuggestingActiveContext = createContext(false);
+
+/** A page's suggesting mode for what it holds (SuggestingModeContext, useSuggestingActive). */
+export function SuggestingModeProvider({ value, children }: { value: SuggestingMode; children: ReactNode }) {
+  return createElement(SuggestingModeContext.Provider, { value },
+    createElement(SuggestingActiveContext.Provider, { value: value.active }, children));
+}
+
+/** Whether suggesting is on, drawn again only as it turns on or off. */
+export function useSuggestingActive() {
+  return useContext(SuggestingActiveContext);
 }
 
 const SETTLED_BLOCK_SUGGESTION = "leafen:settled-block-suggestion";

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/account"
 )
 
 // The administrator's catalogs (docs/app-platform.md 16): browse every
@@ -28,8 +28,10 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err := json.NewDecoder(io.LimitReader(event.Request.Body, 16<<10)).Decode(&input); err != nil {
 			return bodyRefusal(errAppInputInvalid, "catalog", err)
 		}
+		// The list answers in its own time; kept after it is the one list.
+		giveTurnsBack(event.Request)
 		return addAppCatalog(event.App, input, actorID, time.Now())
-	})).Bind(apis.BodyLimit(16 << 10))
+	})).Bind(requestBodyLimit(16 << 10))
 	event.Router.POST(apiRoot+appPlatformCatalogUploadPath, appCatalogRoute(func(event *core.RequestEvent, actorID string) error {
 		if err := event.Request.ParseMultipartForm(32 << 20); err != nil {
 			return refuse(errAppCatalogInvalid, "the body isn't a multipart form")
@@ -47,7 +49,7 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 			return refuse(errAppCatalogInvalid, "bundle is at most %d bytes", appCatalogBundleMaxBytes)
 		}
 		return importAppCatalogBundle(event.App, event.Request.FormValue("name"), event.Request.FormValue("publicKey"), actorID, raw, time.Now())
-	})).Bind(apis.BodyLimit(appCatalogBundleMaxBytes + 1<<20))
+	})).Bind(requestBodyLimit(appCatalogBundleMaxBytes + 1<<20))
 	event.Router.POST(apiRoot+appPlatformCatalogRefreshPath, appCatalogRoute(func(event *core.RequestEvent, _ string) error {
 		catalog, err := loadAppCatalog(event.App, event.Request.PathValue("catalogId"))
 		if errors.Is(err, sql.ErrNoRows) {
@@ -56,6 +58,8 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 		if err != nil {
 			return err
 		}
+		// The list answers in its own time; kept after it is the one list.
+		giveTurnsBack(event.Request)
 		if err := refreshAppCatalog(event.App, catalog, time.Now()); err != nil {
 			return err
 		}
@@ -69,12 +73,52 @@ func registerAppCatalogRoutes(event *core.ServeEvent) {
 			return nil
 		}
 		user, _ := authenticatedUser(event)
-		hash, err := fetchAppCatalogPackage(event.App, event.Request.PathValue("catalogId"), event.Request.PathValue("appId"), user.Id)
+		// A package may come for as long as it keeps coming; kept after it is the one package.
+		giveTurnsBack(event.Request)
+		hash, err := fetchAppCatalogPackage(event.Request.Context(), event.App, event.Request.PathValue("catalogId"), event.Request.PathValue("appId"), user.Id)
 		if err != nil {
 			return appCatalogFailure(event, err)
 		}
 		return respondAppPackageReview(event, hash)
 	})
+	event.Router.GET(apiRoot+appPlatformCatalogScreenshotPath, serveAppCatalogScreenshot)
+	// A page plugin from a GitHub release, for the same review; an app on the
+	// app platform's release goes to the platform (app_platform_github.go).
+	event.Router.POST(apiRoot+appPlatformGitHubFetchPath, func(event *core.RequestEvent) error {
+		if !authorizeAdministratorRequest(event) {
+			return nil
+		}
+		user, _ := authenticatedUser(event)
+		input := struct {
+			Address string `json:"address"`
+		}{}
+		if err := json.NewDecoder(io.LimitReader(event.Request.Body, 4<<10)).Decode(&input); err != nil || strings.TrimSpace(input.Address) == "" {
+			return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
+				`Name the release as {"address": "owner/name"}, or its address on GitHub.`)
+		}
+		// A package may come for as long as it keeps coming; kept after it is the one package.
+		giveTurnsBack(event.Request)
+		hash, err := fetchAppGitHubPagePlugin(event.Request.Context(), event.App, input.Address, user.Id)
+		if errors.Is(err, account.ErrOtherKind) {
+			return apiError(event, http.StatusConflict, errorCodeAppGitHubOtherKind,
+				"The release holds an app on the app platform, not a page plugin: install it as an app (POST /a/_platform/api/apps/from-github).")
+		}
+		var refusal appGitHubRefusal
+		if errors.As(err, &refusal) {
+			status := http.StatusBadRequest
+			if errors.Is(err, errAppCatalogUnreachable) {
+				status = http.StatusBadGateway
+			}
+			return apiError(event, status, refusal.code, appGitHubSaid(err).Error())
+		}
+		if errors.Is(err, errAppInputInvalid) {
+			return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, refusalMessage("The release can't be installed.", refusalReason(err)))
+		}
+		if err != nil {
+			return appCatalogFailure(event, err)
+		}
+		return respondAppPackageReview(event, hash)
+	}).Bind(requestBodyLimit(4 << 10))
 }
 
 // appCatalogRoute runs an administrator's change and answers with the
@@ -84,11 +128,18 @@ func appCatalogRoute(change func(*core.RequestEvent, string) error) func(*core.R
 		if !authorizeAdministratorRequest(event) {
 			return nil
 		}
+		// "kind=service-app" keeps to the apps and games people open (the
+		// market), "kind=page-plugin" to the pages' plugins (an organization's
+		// settings); none lists both, as the one list holds both.
+		kind := event.Request.URL.Query().Get("kind")
+		if kind != "" && kind != appCatalogKindServiceApp && kind != appCatalogKindPagePlugin {
+			return appCatalogFailure(event, errAppCatalogKindUnknown)
+		}
 		user, _ := authenticatedUser(event)
 		if err := change(event, user.Id); err != nil {
 			return appCatalogFailure(event, err)
 		}
-		browse, err := browseAppCatalogs(event.App)
+		browse, err := browseAppCatalogsOfKind(event.App, kind)
 		if err != nil {
 			return appPlatformFailure(event, err)
 		}
@@ -132,6 +183,8 @@ var (
 		"trusts has that ID. GET /admin/apps/catalogs lists them.")
 	errAppCatalogAppMissing = refusedFor(http.StatusNotFound, errorCodeAppInstallNotFound, "Check appId: that catalog lists no app "+
 		"with that ID. GET /admin/apps/catalogs lists each catalog's apps.")
+	errAppCatalogKindUnknown = refusedFor(http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Check kind: service-app lists the "+
+		"apps and games, page-plugin the pages' plugins; leave it out for both.", apiErrorField{Name: "kind", Problem: "neither service-app nor page-plugin"})
 )
 
 // removeAppCatalog stops trusting a catalog: its packages stay installed;

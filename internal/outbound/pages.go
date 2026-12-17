@@ -1,0 +1,126 @@
+package outbound
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"mime"
+	"net/http"
+	"path"
+	"strings"
+)
+
+// An endpoint's pages, as page plugins' and apps' public endpoints both
+// serve them: a public endpoint that declares "pages" may answer with one of
+// its package's site/ files — a web app of its own, such as a web vault,
+// beside the API the endpoint serves. Leafen sends the file as it is in the
+// package, never a body the worker made, under a policy of its own: no
+// origin (sandbox), so a page can't read Leafen's storage or cookies;
+// scripts only from the endpoint's address; and a page's storage kept in
+// memory, since a page with no origin has none. Requests such a page makes
+// carry the origin "null", which the endpoint answers for, with credentials
+// — its sign-in is the app's own bearer token, never Leafen's.
+
+// StorageShim stands in for localStorage and sessionStorage, which a page
+// with no origin can't open, before the page's own scripts run.
+const StorageShim = `(()=>{const m=()=>{const i=new Map();return{get length(){return i.size},key:(n)=>[...i.keys()][n]??null,` +
+	`getItem:(k)=>i.has(String(k))?i.get(String(k)):null,setItem:(k,v)=>{i.set(String(k),String(v))},removeItem:(k)=>{i.delete(String(k))},` +
+	`clear:()=>i.clear()}};for(const n of["localStorage","sessionStorage"]){let ok=false;try{ok=Boolean(window[n])}catch{ok=false}` +
+	`if(!ok)Object.defineProperty(window,n,{value:m(),configurable:true})}})()`
+
+var storageShimHash = func() string {
+	digest := sha256.Sum256([]byte(StorageShim))
+	return "'sha256-" + base64.StdEncoding.EncodeToString(digest[:]) + "'"
+}()
+
+// PagePolicy is a page's content security policy: no origin of its own,
+// everything from the endpoint's address (the page's 'self'), the storage
+// shim by its hash, WebAssembly, and nothing framing it.
+func PagePolicy() string {
+	return strings.Join([]string{
+		"sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads",
+		"default-src 'self'",
+		"script-src 'self' 'wasm-unsafe-eval' " + storageShimHash,
+		"style-src 'self' 'unsafe-inline'",
+		"img-src 'self' data: blob:",
+		"font-src 'self' data:",
+		"media-src 'self' blob:",
+		"connect-src 'self'",
+		"worker-src 'self' blob:",
+		"frame-src 'self'",
+		"object-src 'none'",
+		"base-uri 'self'",
+		"form-action 'self'",
+		"frame-ancestors 'none'",
+	}, "; ")
+}
+
+// PageCORS marks the answer to a page's request, which carries the origin
+// "null", for it; it says whether the request is a preflight, which the
+// caller answers 204 with nothing more. methods are the endpoint's (GET,
+// POST, PUT and DELETE if it names none).
+func PageCORS(header http.Header, request *http.Request, methods []string) bool {
+	if request.Header.Get("Origin") != "null" {
+		return false
+	}
+	header.Set("Access-Control-Allow-Origin", "null")
+	header.Set("Access-Control-Allow-Credentials", "true")
+	header.Add("Vary", "Origin")
+	if request.Method != http.MethodOptions || request.Header.Get("Access-Control-Request-Method") == "" {
+		return false
+	}
+	if len(methods) == 0 {
+		methods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete}
+	}
+	header.Set("Access-Control-Allow-Methods", strings.Join(methods, ", "))
+	if asked := request.Header.Get("Access-Control-Request-Headers"); asked != "" && !strings.ContainsAny(asked, "\r\n") {
+		header.Set("Access-Control-Allow-Headers", asked)
+	}
+	header.Set("Access-Control-Max-Age", "600")
+	return true
+}
+
+// PageHeaders sets the headers of one of the site/ files, and says whether
+// it is a document (which gets the storage shim).
+func PageHeaders(header http.Header, name string) bool {
+	contentType := PageType(name)
+	header.Set("Content-Type", contentType)
+	header.Set("Content-Security-Policy", PagePolicy())
+	// To a page with no origin its own files are another origin's.
+	header.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	return strings.HasPrefix(contentType, "text/html")
+}
+
+// PageWithShim puts the storage shim first in a page's head.
+func PageWithShim(page []byte) []byte {
+	shim := []byte("<script>" + StorageShim + "</script>")
+	if at := bytes.Index(bytes.ToLower(page), []byte("<head>")); at >= 0 {
+		at += len("<head>")
+		return append(append(append([]byte{}, page[:at]...), shim...), page[at:]...)
+	}
+	return append(shim, page...)
+}
+
+// PageType is a page file's type by its name.
+func PageType(name string) string {
+	switch path.Ext(name) {
+	case ".html", ".htm":
+		return "text/html; charset=utf-8"
+	case ".js", ".mjs":
+		return "text/javascript; charset=utf-8"
+	case ".css":
+		return "text/css; charset=utf-8"
+	case ".json", ".map":
+		return "application/json"
+	case ".wasm":
+		return "application/wasm"
+	case ".svg":
+		return "image/svg+xml"
+	case ".txt", ".md":
+		return "text/plain; charset=utf-8"
+	}
+	if found := mime.TypeByExtension(path.Ext(name)); found != "" {
+		return found
+	}
+	return "application/octet-stream"
+}

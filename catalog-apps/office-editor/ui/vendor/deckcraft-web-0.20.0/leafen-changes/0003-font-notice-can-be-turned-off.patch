@@ -1,0 +1,78 @@
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index 8dc21d9..d04665e 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -281,6 +281,9 @@ pub fn handle(app: &mut SlideApp, ctx: &egui::Context, req: &ControlRequest) ->
+             if let Some(c) = p.get("ribbonCollapsed").and_then(Value::as_bool) {
+                 app.ui.ribbon_collapsed = c;
+             }
++            if let Some(on) = p.get("fontNotice").and_then(Value::as_bool) {
++                crate::toast::set_font_notice(on);
++            }
+             if let Some(ft) = s("formatTab") {
+                 app.ui.format_tab = ft.to_string();
+             }
+diff --git a/crates/ui-egui/src/toast.rs b/crates/ui-egui/src/toast.rs
+index 896f904..7e32eae 100644
+--- a/crates/ui-egui/src/toast.rs
++++ b/crates/ui-egui/src/toast.rs
+@@ -30,6 +30,9 @@ pub fn missing_fonts_message(fonts: &[String]) -> Option<String> {
+ 
+ /// Toast the active presentation's missing fonts, once per opened document.
+ pub fn note_missing_fonts(app: &mut SlideApp) {
++    if !FONT_NOTICE.with(std::cell::Cell::get) {
++        return;
++    }
+     let Some(d) = app.session.active() else { return };
+     if !app.fonts_noted.insert(d.uid) {
+         return;
+@@ -39,6 +42,17 @@ pub fn note_missing_fonts(app: &mut SlideApp) {
+     }
+ }
+ 
++thread_local! {
++    /// Whether opening a presentation toasts the fonts it lacks: a page that embeds the app and
++    /// says nothing of them, or says it its own way, turns it off (`ui.set {"fontNotice": false}`).
++    static FONT_NOTICE: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
++}
++
++/// Turns the missing-fonts toast on or off for the app on this thread.
++pub fn set_font_notice(on: bool) {
++    FONT_NOTICE.with(|notice| notice.set(on));
++}
++
+ /// Render and dismiss the active transient toast without disturbing the document.
+ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+     let Some(toast) = &app.toast else { return };
+@@ -92,4 +106,31 @@ mod tests {
+         assert!(f(&["A", "B", "C"]).unwrap().starts_with("A, B and C aren't"));
+         assert!(f(&["A", "B", "C", "D", "E"]).unwrap().starts_with("A, B, C and 2 more aren't"));
+     }
++
++    /// `ui.set {"fontNotice": false}` keeps a presentation whose fonts aren't installed from
++    /// toasting them as it opens; `true` toasts them again for the next one opened.
++    #[test]
++    fn the_font_notice_can_be_turned_off() {
++        use serde_json::json;
++
++        use crate::control::{ControlRequest, Outcome, handle};
++        let mut p = deckcraft_model::Presentation::default();
++        let slide = std::sync::Arc::make_mut(&mut p.slides[0]);
++        let mut body = deckcraft_model::text::TextBody::from_text("Hello");
++        body.paragraphs[0].runs[0].props.font = Some("Qqq Nonexistent Sans".into());
++        slide.shapes[0].text = Some(body);
++        let data = deckcraft_engine::cmd::base64_encode(&deckcraft_engine::cmd::file::save_bytes(&p, "pptx").expect("saved"));
++        let mut app = SlideApp::new(deckcraft_engine::Session::with_new(), crate::Services::default());
++        let ctx = egui::Context::default();
++        let open = |app: &mut SlideApp, notice: bool| {
++            let (req, _rx) = ControlRequest::new("ui.set", json!({"fontNotice": notice}));
++            assert!(matches!(handle(app, &ctx, &req), Outcome::Done(_)));
++            app.session.execute("file.openBytes", &json!({"name": "a.pptx", "data": data})).expect("opened");
++            note_missing_fonts(app);
++            app.toast.take().map(|t| t.text)
++        };
++        assert_eq!(open(&mut app, false), None, "turned off, nothing is toasted");
++        let text = open(&mut app, true).unwrap_or_default();
++        assert!(text.starts_with("Qqq Nonexistent Sans isn't installed"), "turned on again: {text}");
++    }
+ }

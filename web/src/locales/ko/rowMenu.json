@@ -113,6 +113,8 @@
     "deletedPageForever": "영구 삭제했습니다",
     "legalHoldKeepsPage": "활성 법적 보존이 이 페이지를 보호하고 있어 삭제할 수 없습니다. 보존이 해제되면 삭제할 수 있습니다.",
     "couldntDeletePageForever": "페이지를 삭제하지 못했습니다",
+    "pageGoneMeanwhile": "이 페이지는 그사이 다른 곳에서 영구 삭제되었거나 더 이상 열 수 없습니다.",
+    "destinationGoneMeanwhile": "옮길 곳의 페이지가 그사이 영구 삭제되었거나 더 이상 열 수 없습니다.",
     "couldntChangePageLock": "페이지 잠금을 바꾸지 못했습니다",
     "couldntChangeLockForMe": "나의 페이지 잠금을 바꾸지 못했습니다",
     "copiedContents": "페이지 내용 복사 완료",
@@ -205,7 +207,7 @@
     }
   },
   "apps": {
-    "openBeside": "{{app}} 앱을 옆에 열기"
+    "openBeside": "{{app}}을(를) 옆에 열기"
   },
   "trashDatabase": {
     "title": "데이터베이스를 휴지통으로 이동하시겠어요?",
@@ -216,6 +218,13 @@
     "sprintsDetail": "{{name}}에 스프린트가 연결되어 있습니다. 스프린트를 남겨 두면 둘이 떨어진 뒤 문제가 생길 수 있습니다.",
     "sprintsAlone": "{{name}}만 삭제",
     "sprintsBoth": "{{name}} 스프린트 삭제"
+  },
+  "trashRows": {
+    "titleOne": "이 항목을 휴지통으로 옮길까요?",
+    "titleMany": "이 항목들을 휴지통으로 옮길까요?",
+    "detailOne_other": "그 아래 하위 항목 {{count}}개도 함께 옮겨집니다",
+    "detailMany_other": "그 아래 하위 항목 {{count}}개도 함께 옮겨집니다",
+    "detailUncounted": "그 아래 하위 항목도 함께 옮겨집니다"
   },
   "phone": {
     "page": "페이지",

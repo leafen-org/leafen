@@ -179,6 +179,7 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
       else if (commentId) setActive({ kind: "thread", ...at, commentId });
     },
     openRow: (at) => setActive({ kind: "row", ...at }),
+    wordsOpen: (commentIds) => commentIds.some((id) => now.current.shownWordThreads.includes(id)),
     canComment,
     shown: store,
   } : null, [begin, canComment, signedIn, store]);

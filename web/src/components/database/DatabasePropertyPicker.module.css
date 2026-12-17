@@ -277,6 +277,13 @@
   padding-inline-start: 8px;
 }
 
+/* Under properties picked at once the footer is a sheet's action row, its 22px icon 13px in and its words 46px,
+   not a property's 26px box. */
+.sheetAction > button > [data-phone-sheet-part="icon"] {
+  width: 22px;
+  margin-inline: 0;
+}
+
 /* Finding none, the search stands alone in its group, its line cut off as a group's last row's
    (PhoneSheet.module.css), and "결과 없음" under the group in small grey words, 16px in from its edge, 38.4px
    in all: its words 8px under the group, the next group 16px under them (a filter's search); a dashboard's

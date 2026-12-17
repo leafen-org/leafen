@@ -246,7 +246,13 @@
     "replaceNamed": "{{fileName}} 교체",
     "loadFailed": "파일 불러오기에 실패했습니다.",
     "downloadBlocked": "조직에서 파일 다운로드를 막았습니다.",
-    "downloadUnavailable": "다운로드 불가"
+    "downloadUnavailable": "다운로드 불가",
+    "saveCopyToDrive": "Drive에 사본 저장",
+    "savingCopyToDrive": "“{{name}}” 사본을 내 드라이브에 저장하는 중...",
+    "savedCopyToDrive": "내 드라이브에 사본을 저장했습니다",
+    "openInDrive": "드라이브에서 열기",
+    "copyToDriveFailed": "드라이브에 사본을 저장하지 못했습니다.",
+    "copyToDriveNoRoom": "드라이브 저장 공간이 모자라 사본을 저장하지 못했습니다."
   },
   "childPage": {
     "iconFailed": "페이지 아이콘을 바꾸지 못했습니다.",
@@ -588,12 +594,15 @@
     "phoneChoose": "파일 선택하기"
   },
   "appBlock": {
-    "mark": "앱",
-    "markNamed": "앱 · {{app}}",
-    "markHint": "이 앱이 자기 창에 그립니다. 앱이 읽을 수 있는 만큼만 이 페이지를 봅니다.",
+    "mark": "페이지 플러그인",
+    "platformMark": "앱",
+    "markNamed": "페이지 플러그인 · {{app}}",
+    "platformMarkNamed": "앱 · {{app}}",
+    "markHint": "이 플러그인이 자기 창에 그립니다. 플러그인이 읽을 수 있는 만큼만 이 페이지를 봅니다.",
+    "platformMarkHint": "이 앱이 자기 창에 그립니다. 앱이 읽을 수 있는 만큼만 이 페이지를 봅니다.",
     "more": "더 보기",
-    "loading": "앱을 여는 중…",
-    "signedOut": "앱 블록은 게시된 페이지에서는 보이지 않습니다.",
+    "loading": "블록을 여는 중…",
+    "signedOut": "이 블록은 게시된 페이지에서는 보이지 않습니다.",
     "openInLeafen": "리펜에서 열기"
   },
   "blockEmpty": {

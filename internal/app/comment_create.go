@@ -51,7 +51,7 @@ func createCommentRecordAs(
 	input.Body = withoutCommentQuoteMentions(input.Body)
 	if !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) ||
 		(target.Kind != commentTargetPage && target.Kind != commentTargetDatabaseRow) {
-		return commentMutationResponse{}, errCommentInvalid
+		return commentMutationResponse{}, commentInvalid("%s", commentIdentifierProblem("the page ID in the path", target.ID))
 	}
 	if problem := firstNonempty(commentNewIDsProblem(input.ID, input.RequestID), commentBodyRefusalProblem(input.Body)); problem != "" {
 		return commentMutationResponse{}, commentInvalid("%s", problem)

@@ -65,7 +65,7 @@ func (runner *ygoCompactionRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "collaboration compaction runner", runner.done, runner.run)
 }
 
 func (runner *ygoCompactionRunner) Shutdown(ctx context.Context) error {
@@ -178,12 +178,17 @@ func (runner *ygoCompactionRunner) runTurnWait(ctx context.Context) (time.Durati
 	}
 	// People's edits first (write_lane.go).
 	yieldToPeople(ctx)
-	remaining, err := runner.persistence.compactRoomTurn(ctx, stream, ready.Room)
+	remaining := false
+	err = guardedError(runner.app, "collaboration compaction", func() (err error) {
+		remaining, err = runner.persistence.compactRoomTurn(ctx, stream, ready.Room)
+		return err
+	})
 	if err != nil {
 		if ctx.Err() != nil {
 			return -1, err
 		}
-		scheduleErr := runner.scheduleCompactionRetry(ctx, stream, ready.Room, now)
+		rest := restAfterDefect(err, ygoCompactionRetryDelay)
+		scheduleErr := runner.scheduleCompactionRetry(ctx, stream, ready.Room, now+rest.Milliseconds())
 		wait, waitErr := runner.nextWait(ctx)
 		return ygoCompactionPostTurnWait(wait), errors.Join(err, scheduleErr, waitErr)
 	}
@@ -200,14 +205,14 @@ func (runner *ygoCompactionRunner) scheduleCompactionRetry(
 	ctx context.Context,
 	stream ygoStreamTables,
 	room string,
-	now int64,
+	at int64,
 ) error {
 	result, err := runner.app.DB().NewQuery(`
 		UPDATE {{` + stream.head + `}} SET [[next_attempt_at]] = {:nextAttemptAt}
 		WHERE [[room]] = {:room} AND [[compaction_status]] = 'pending'
 	`).WithContext(ctx).Bind(dbx.Params{
 		"room":          room,
-		"nextAttemptAt": now + ygoCompactionRetryDelay.Milliseconds(),
+		"nextAttemptAt": at,
 	}).Execute()
 	if err != nil {
 		return err

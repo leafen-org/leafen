@@ -227,7 +227,7 @@ function AccountOwnSettingsRows({
               A phone has the passkeys and the password at the top of its preferences. */}
           {phonePlaces ? null : <AccountPasskeysSection session={session} addRef={passkeyAdd} onKeys={setPasskeyCount} />}
           <AccountMFASection security={security} onOpenChange={setActionOpen} />
-          {phonePlaces ? null : <AccountPasswordSection security={security} email={session.user.email} onOpenChange={setActionOpen} addPasskey={passkeyAdd} />}
+          {phonePlaces ? null : <AccountPasswordSection session={session} security={security} onOpenChange={setActionOpen} addPasskey={passkeyAdd} />}
           <LocalLockSecurityPanel settings={localLockSettings} />
         </section>
         {/* A phone has it under "위험 구역" at its end. */}

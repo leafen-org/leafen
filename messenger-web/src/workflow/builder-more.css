@@ -1,0 +1,344 @@
+/* The builder's head: its picture, name and what it says of itself, as one
+   button that opens its details. */
+.m-wf-head .m-wf-name {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--m-text-dim);
+}
+.m-wf-head .m-wf-name:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-head .m-wf-name strong {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font: 900 16px/24px var(--m-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-wf-head .m-wf-name span {
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A saved form under its step: its title, then its questions. */
+.m-wf-card:has(.m-wf-form-says) {
+  flex-wrap: wrap;
+}
+.m-wf-form-says {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-block-start: 4px;
+  padding-block: 12px 4px;
+  padding-inline-start: 48px;
+  border-block-start: 1px solid var(--m-line);
+  color: var(--m-text-dim);
+  text-align: start;
+}
+.m-wf-form-says strong {
+  color: var(--m-text-bright);
+}
+.m-wf-form-says span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* What Slack offers after a form. */
+.m-wf-suggest {
+  display: flex;
+  gap: 12px;
+  margin-block-start: 24px;
+  padding: 16px;
+  border: 1px dashed var(--m-composer-border);
+  border-radius: 12px;
+  color: var(--m-icon);
+}
+.m-wf-suggest > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-wf-suggest strong {
+  color: var(--m-text-bright);
+}
+.m-wf-suggest small {
+  color: var(--m-text-dim);
+}
+.m-wf-suggest-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.m-wf-suggest-steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--m-line);
+}
+
+/* The steps' window: the steps to begin with, a category under its name. */
+.m-wf-kinds h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--m-text-bright);
+  font: 900 20px/28px var(--m-font);
+}
+.m-wf-kinds button > svg:last-child {
+  color: var(--m-text-dim);
+}
+
+/* The values' list: what it is, above them. */
+.m-var-menu-head {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-var-menu-head strong {
+  color: var(--m-text-bright);
+}
+.m-var-menu-head small {
+  color: var(--m-text-dim);
+}
+
+/* A workflow's details: its picture beside its name and what it says. */
+.m-wf-details {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.m-wf-details .m-wf-publish-mark {
+  flex-direction: column;
+  gap: 8px;
+}
+.m-wf-details > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.m-wf-counted {
+  position: relative;
+  display: block;
+}
+.m-wf-counted input {
+  width: 100%;
+  padding-inline-end: 40px;
+  box-sizing: border-box;
+}
+.m-wf-counted small {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 12px;
+  color: var(--m-text-dim);
+  transform: translateY(-50%);
+}
+
+/* The workflows page's lists: their search, the templates folded above,
+   kinds and orders, each line's tools. */
+.m-wf-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-block-end: 16px;
+  padding-inline: 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-text-dim);
+}
+.m-wf-find input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: inherit;
+  outline: none;
+}
+.m-wf-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.m-wf-strip-head .m-plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-wf-strip-head [aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.m-wf-sorts {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 16px 8px;
+}
+.m-wf-line-tools {
+  display: flex;
+  gap: 4px;
+}
+.m-wf-given {
+  max-width: 480px;
+}
+
+/* A new form's two ways, and the one from another step's fields. */
+.m-wf-step .m-tabs {
+  margin-block-end: 8px;
+}
+.m-badge-new {
+  margin-inline-start: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+  font-size: 11px;
+  font-weight: 700;
+}
+.m-wf-import-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--m-link-soft);
+  color: var(--m-text-bright);
+}
+.m-wf-import-done {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-wf-import-done span {
+  display: flex;
+  gap: 24px;
+}
+.m-wf-import-fields {
+  width: 100%;
+  border-collapse: collapse;
+}
+.m-wf-import-fields th {
+  color: var(--m-text-dim);
+  font-weight: 700;
+  text-align: start;
+}
+.m-wf-import-fields td {
+  padding-block: 6px;
+}
+.m-wf-strip .m-wf-templates {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.m-wf-strip-head .m-plain {
+  border: 0;
+  background: none;
+}
+/* The workflows page's ⋮ (WorkflowsMore.tsx), as Slack's: 320 wide, each
+   line's words then, at its end, the 관리자 mark and the ↗ of a page that
+   opens apart. */
+.m-menu.m-under:has(> .m-wf-more) {
+  width: 306px;
+}
+.m-wf-more > button {
+  align-items: center;
+  gap: 8px;
+  min-block-size: 28px;
+  padding-block: 0;
+}
+.m-wf-more > .m-menu-line {
+  margin-block: 8px;
+}
+/* "+ 새 항목" and the ⋮ together at the head's end. */
+.m-wf-list-head {
+  gap: 4px;
+}
+.m-wf-list-head > h1 {
+  flex: 1;
+}
+.m-wf-more > button > span:first-child {
+  flex: 1;
+}
+.m-wf-more-mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-saved);
+  color: var(--m-action-link);
+  font: 12px/20px var(--m-font);
+}
+
+/* The start window's "트리거 변경" at the left of its buttons, as Slack's: a
+   link, grey once the workflow was published, its why over it on hover. */
+.m-wf-change-start {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-inline-end: auto;
+}
+.m-wf-change-start > .m-link-button {
+  height: 36px;
+  font-size: 15px;
+}
+.m-wf-change-start > .m-link-button[aria-disabled="true"] {
+  color: var(--m-text-faint);
+  cursor: default;
+}
+.m-wf-starts button[aria-disabled="true"] {
+  cursor: default;
+}
+.m-wf-fixed-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-start: 50%;
+  z-index: 12;
+  display: none;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 200px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--m-tooltip);
+  color: var(--m-on-tip);
+  font: 700 13px/16.25px var(--m-font);
+  text-align: center;
+  translate: -50%;
+  pointer-events: none;
+}
+.m-wf-fixed-tip:dir(rtl) {
+  translate: 50%;
+}
+.m-wf-fixed-tip::after {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-block-start-color: var(--m-tooltip);
+  content: "";
+}
+.m-wf-change-start:is(:hover, :focus-within) > .m-wf-fixed-tip {
+  display: block;
+}
+/* On a phone the window nears the screen's edge: the why starts at the link's start. */
+@media (max-width: 767px) {
+  .m-wf-fixed-tip,
+  .m-wf-fixed-tip:dir(rtl) {
+    inset-inline-start: -12px;
+    translate: none;
+  }
+  .m-wf-fixed-tip::after {
+    inset-inline-start: 30px;
+  }
+}

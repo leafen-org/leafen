@@ -26,16 +26,25 @@ const SUGGESTED = ["tasks", "projects", "docs", "meetings", "brainstorm"];
 const SUGGESTED_SHOWN = 3;
 
 /**
+ * Templates in their own order, those a place already holds last, so what
+ * it lacks comes first: the new database panel's page (its databases and
+ * full-page database sub-pages) and the add window's teamspace (the
+ * full-page databases at its top) alike.
+ */
+export function heldTemplatesLast<T extends { key: string }>(templates: readonly T[], held: ReadonlySet<string>) {
+  return [...templates.filter((template) => !held.has(template.key)), ...templates.filter((template) => held.has(template.key))];
+}
+
+/**
  * The panel's suggestions: the templates the page already shows go to the
- * end, so it suggests what the page lacks, then three are shown, four when meeting
+ * end (heldTemplatesLast), then three are shown, four when meeting
  * notes is the fourth (a page holding projects shows task tracker, docs hub
  * and meeting notes; one holding projects and meeting notes shows task
  * tracker, docs hub and brainstorm). A search finds among them all and shows
  * as many.
  */
 export function suggestedDatabaseStarters(used: ReadonlySet<string>, shown: (template: DatabaseStarterTemplate) => boolean) {
-  const ordered = SUGGESTED.flatMap((key) => databaseStarterTemplates.find((candidate) => candidate.key === key) ?? []);
-  const sorted = [...ordered.filter((template) => !used.has(template.key)), ...ordered.filter((template) => used.has(template.key))];
+  const sorted = heldTemplatesLast(SUGGESTED.flatMap((key) => databaseStarterTemplates.find((candidate) => candidate.key === key) ?? []), used);
   return sorted.filter(shown).slice(0, SUGGESTED_SHOWN + (sorted[SUGGESTED_SHOWN]?.key === "meetings" ? 1 : 0));
 }
 // The English a template is written in, by its key in the starters' words

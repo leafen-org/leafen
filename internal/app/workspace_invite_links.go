@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -41,18 +40,18 @@ func registerWorkspaceInviteLinkRoutes(event *core.ServeEvent) {
 		return serveWorkspaceInviteLink(event, func(app core.App, workspaceID, ownerID string) (workspaceInviteLink, error) {
 			return setWorkspaceInviteLink(app, workspaceID, ownerID, input.Enabled, false)
 		})
-	}).Bind(apis.BodyLimit(accessRequestMaxBodyBytes))
+	}).Bind(requestBodyLimit(accessRequestMaxBodyBytes))
 	event.Router.Route(workspaceInviteLinkRotateMethod, apiRoot+workspaceInviteLinkRotatePath, func(event *core.RequestEvent) error {
 		return serveWorkspaceInviteLink(event, func(app core.App, workspaceID, ownerID string) (workspaceInviteLink, error) {
 			return setWorkspaceInviteLink(app, workspaceID, ownerID, true, true)
 		})
-	}).Bind(apis.BodyLimit(accessRequestMaxBodyBytes))
+	}).Bind(requestBodyLimit(accessRequestMaxBodyBytes))
 	event.Router.Route(workspaceInviteReadMethod, apiRoot+workspaceInviteReadPath, func(event *core.RequestEvent) error {
 		return serveWorkspaceInvite(event, false)
-	}).Bind(apis.BodyLimit(accessRequestMaxBodyBytes))
+	}).Bind(requestBodyLimit(accessRequestMaxBodyBytes))
 	event.Router.Route(workspaceInviteJoinMethod, apiRoot+workspaceInviteJoinPath, func(event *core.RequestEvent) error {
 		return serveWorkspaceInvite(event, true)
-	}).Bind(apis.BodyLimit(accessRequestMaxBodyBytes))
+	}).Bind(requestBodyLimit(accessRequestMaxBodyBytes))
 }
 
 // serveWorkspaceInviteLink runs an owner's read or change of the link.

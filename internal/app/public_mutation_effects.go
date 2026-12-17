@@ -174,7 +174,8 @@ func runPublicMutationEffectWindow(app core.App, operation storedPublicMutationO
 // upkeep takes the oldest unsettled effect after each write request and now
 // and then, as the change's continue route would. An effect that keeps
 // failing waits behind the others and fails for good after a few tries,
-// failing its change.
+// failing its change. The store busy or unavailable is no try of it: it goes
+// on where it was after the upkeep's wait.
 const publicMutationEffectMaxFailures = 8
 
 // advancePublicMutationEffect settles the oldest unsettled effect of any
@@ -197,7 +198,11 @@ func advancePublicMutationEffect(ctx context.Context, app core.App) (bool, error
 		publicMutationEffectLockNamespace, effect.WorkspaceID+"\x00"+effect.PageID,
 	)
 	defer release()
-	if err := settlePublicMutationEffect(app, effect); err != nil {
+	// A defect in it counts among its failures, as any other does.
+	if err := guardedError(app, "public share change", func() error { return settlePublicMutationEffect(app, effect) }); err != nil {
+		if storePassing(err) {
+			return true, err
+		}
 		if recorded := recordPublicMutationEffectFailure(app, effect); recorded != nil {
 			return true, recorded
 		}
@@ -426,7 +431,7 @@ func settlePublicMutationNotificationEffect(
 		"workspaceId": effect.WorkspaceID, "sourceId": effect.OperationID,
 		"revision": payload.MutationRevision, "actorId": payload.ActorID,
 		"pageId": effect.PageID, "title": notificationEventTitle(title), "preview": "Sharing settings changed",
-		"target": "/p/" + url.PathEscape(effect.PageID), "recipients": fixed,
+		"target": pagePathPrefix + url.PathEscape(effect.PageID), "recipients": fixed,
 		"audienceAt": effect.CreatedAt, "created": created,
 	}).Execute()
 	if err == nil {

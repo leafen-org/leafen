@@ -60,9 +60,14 @@ func readPageBacklinks(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	targetPageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-	limit, err := parsePageBacklinksLimit(event.Request.URL.Query().Get("limit"))
+	rawLimit := event.Request.URL.Query().Get("limit")
+	limit, err := parsePageBacklinksLimit(rawLimit)
 	if err != nil || targetPageID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageBacklinksInvalid, "Check the backlink query range.")
+		problem := queryPathProblem
+		if err != nil {
+			problem = queryCountProblem("limit", pageBacklinksPageSize, rawLimit)
+		}
+		return apiError(event, http.StatusBadRequest, errorCodePageBacklinksInvalid, refusalMessage("Check the backlink query.", problem))
 	}
 	response, err := loadPageBacklinksWindowFor(
 		event.Request.Context(), event.App, user.Id, targetPageID, event.Request.URL.Query().Get("cursor"), limit,
@@ -73,7 +78,7 @@ func readPageBacklinks(event *core.RequestEvent) error {
 	case errors.Is(err, errPageBacklinksRevisionChanged):
 		return apiError(event, http.StatusConflict, errorCodePageBacklinksRevisionChanged, "The backlink results changed. Load them again from the start.")
 	case errors.Is(err, errPageBacklinksCursorInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodePageBacklinksCursorInvalid, "Check the backlink query position.")
+		return apiError(event, http.StatusBadRequest, errorCodePageBacklinksCursorInvalid, refusalMessage("Check the backlink query.", queryCursorReason(err)))
 	case err != nil:
 		return apiErrorWithCause(
 			event, http.StatusInternalServerError, errorCodePageBacklinksFailed,

@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-files",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "filesList", "tsName": "list", "name": "files.list", "http": { "method": "GET", "path": "/drive/v3/files" }, "answer": "FileList" },
+    { "goName": "filesGet", "tsName": "get", "name": "files.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}" }, "answer": "FileResource" },
+    { "goName": "filesCreate", "tsName": "create", "name": "files.create", "http": { "method": "POST", "path": "/drive/v3/files" }, "answer": "FileResource" },
+    { "goName": "filesUpdate", "tsName": "update", "name": "files.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}" }, "answer": "FileResource" },
+    { "goName": "filesCopy", "tsName": "copy", "name": "files.copy", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/copy" }, "answer": "FileResource" },
+    { "goName": "filesDelete", "tsName": "delete", "name": "files.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}" } },
+    { "goName": "filesEmptyTrash", "tsName": "emptyTrash", "name": "files.emptyTrash", "http": { "method": "DELETE", "path": "/drive/v3/files/trash" } },
+    { "goName": "filesExport", "tsName": "export", "name": "files.export", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/export" } },
+    { "goName": "filesGenerateIDs", "tsName": "generateIds", "name": "files.generateIds", "http": { "method": "GET", "path": "/drive/v3/files/generateIds" }, "answer": "GeneratedIds" },
+    { "goName": "filesListLabels", "tsName": "listLabels", "name": "files.listLabels", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/listLabels" }, "answer": "LabelList" },
+    { "goName": "filesModifyLabels", "tsName": "modifyLabels", "name": "files.modifyLabels", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/modifyLabels" }, "answer": "ModifyLabelsResponse" }
+  ],
+  "records": [
+    {
+      "goName": "fileWire",
+      "tsName": "FileResource",
+      "about": "An item as Google Drive's File resource tells it to one person, all its\nfields as the drive writes them; a request's fields parameter keeps some.\nThe fields named leafen… and removedByMe are Leafen's.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#file\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "LeafenDescription", "jsonName": "leafenDescription", "goType": "[]descriptionLineWire", "tsType": "DescriptionLine[]", "optional": true, "about": "The description with its formatting, where it has any." },
+        { "goName": "LeafenSignature", "jsonName": "leafenSignature", "goType": "string", "tsType": "\"PENDING\" | \"SIGNED\" | \"COMPLETED\" | \"DECLINED\" | \"CANCELED\"", "optional": true, "about": "How the signatures asked of a PDF stand, where any are." },
+        { "goName": "Starred", "jsonName": "starred", "goType": "bool", "tsType": "boolean" },
+        { "goName": "RemovedByMe", "jsonName": "removedByMe", "goType": "bool", "tsType": "boolean", "about": "Taken out of the person's views (Shared with me, Recent) by them." },
+        { "goName": "Trashed", "jsonName": "trashed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ExplicitlyTrashed", "jsonName": "explicitlyTrashed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string" },
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "Spaces", "jsonName": "spaces", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "OwnedByMe", "jsonName": "ownedByMe", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Shared", "jsonName": "shared", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ViewedByMe", "jsonName": "viewedByMe", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ModifiedByMe", "jsonName": "modifiedByMe", "goType": "bool", "tsType": "boolean" },
+        { "goName": "WritersCanShare", "jsonName": "writersCanShare", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CopyRequiresWriterPermission", "jsonName": "copyRequiresWriterPermission", "goType": "bool", "tsType": "boolean" },
+        { "goName": "InheritedPermissionsDisabled", "jsonName": "inheritedPermissionsDisabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DownloadRestrictions", "jsonName": "downloadRestrictions", "goType": "downloadRestrictionsWire", "tsType": "DownloadRestrictions", "about": "Who may download, copy and print it: not its readers, or its writers too." },
+        { "goName": "IsAppAuthorized", "jsonName": "isAppAuthorized", "goType": "bool", "tsType": "boolean" },
+        { "goName": "LinkShareMetadata", "jsonName": "linkShareMetadata", "goType": "linkShareMetadataWire", "tsType": "LinkShareMetadata" },
+        { "goName": "WebViewLink", "jsonName": "webViewLink", "goType": "string", "tsType": "string" },
+        { "goName": "Capabilities", "jsonName": "capabilities", "goType": "fileCapabilitiesWire", "tsType": "FileCapabilities" },
+        { "goName": "HasThumbnail", "jsonName": "hasThumbnail", "goType": "bool", "tsType": "boolean", "about": "Whether the drive has, or can draw, its small picture, and where it is\nshown from." },
+        { "goName": "ThumbnailVersion", "jsonName": "thumbnailVersion", "goType": "string", "tsType": "string" },
+        { "goName": "ThumbnailLink", "jsonName": "thumbnailLink", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ImageMediaMetadata", "jsonName": "imageMediaMetadata", "goType": "*imageMediaMetadataWire", "tsType": "ImageMediaMetadata", "optional": true },
+        { "goName": "VideoMediaMetadata", "jsonName": "videoMediaMetadata", "goType": "*videoMediaMetadataWire", "tsType": "VideoMediaMetadata", "optional": true },
+        { "goName": "LeafenPagesWanted", "jsonName": "leafenPagesWanted", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Its readers may see it and not take it, and its pages aren't drawn for\nthem yet: the person may have them made." },
+        { "goName": "SharingUser", "jsonName": "sharingUser", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
+        { "goName": "FolderColorRgb", "jsonName": "folderColorRgb", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Parents", "jsonName": "parents", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "The folder it is in, to whoever sees that folder." },
+        { "goName": "DriveID", "jsonName": "driveId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "HasAugmentedPermissions", "jsonName": "hasAugmentedPermissions", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "A shared drive's item's: whether it is given to someone itself." },
+        { "goName": "Owners", "jsonName": "owners", "goType": "[]driveUserWire", "tsType": "DriveUser[]", "optional": true },
+        { "goName": "LastModifyingUser", "jsonName": "lastModifyingUser", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
+        { "goName": "Size", "jsonName": "size", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "QuotaBytesUsed", "jsonName": "quotaBytesUsed", "goType": "string", "tsType": "string", "about": "What it takes of the storage: its content, and the earlier versions\nthat stay for good." },
+        { "goName": "TrashedTime", "jsonName": "trashedTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "TrashingUser", "jsonName": "trashingUser", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
+        { "goName": "ContentRestrictions", "jsonName": "contentRestrictions", "goType": "[]contentRestrictionWire", "tsType": "ContentRestriction[]", "optional": true },
+        { "goName": "MD5Checksum", "jsonName": "md5Checksum", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SHA256Checksum", "jsonName": "sha256Checksum", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SHA1Checksum", "jsonName": "sha1Checksum", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "HeadRevisionID", "jsonName": "headRevisionId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExportLinks", "jsonName": "exportLinks", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "WebContentLink", "jsonName": "webContentLink", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LeafenSearchedText", "jsonName": "leafenSearchedText", "goType": "string", "tsType": "\"partial\" | \"unread\"", "optional": true, "about": "How much of its text the search has when not all of it: its start, or\nnone." },
+        { "goName": "OriginalFilename", "jsonName": "originalFilename", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "FileExtension", "jsonName": "fileExtension", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "FullFileExtension", "jsonName": "fullFileExtension", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ViewedByMeTime", "jsonName": "viewedByMeTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ModifiedByMeTime", "jsonName": "modifiedByMeTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SharedWithMeTime", "jsonName": "sharedWithMeTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SpamByMeTime", "jsonName": "spamByMeTime", "goType": "string", "tsType": "string", "optional": true, "about": "When the person put it in their spam." },
+        { "goName": "ShortcutDetails", "jsonName": "shortcutDetails", "goType": "*shortcutDetailsWire", "tsType": "ShortcutDetails", "optional": true },
+        { "goName": "Properties", "jsonName": "properties", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "AppProperties", "jsonName": "appProperties", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "LeafenFromOutside", "jsonName": "leafenFromOutside", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Its owner isn't of one organization with the person: they may block\nthem and report it." },
+        { "goName": "LeafenLimits", "jsonName": "leafenLimits", "goType": "[]sharingLimitWire", "tsType": "SharingLimit[]", "optional": true, "keepsEmpty": true, "about": "What the person can't do with it and who set it so, where the fields\nask for it." },
+        { "goName": "LeafenGeneral", "jsonName": "leafenGeneral", "goType": "*generalAccessWire", "tsType": "GeneralAccess", "optional": true, "about": "Whom its link opens it to, where the fields ask for it." },
+        { "goName": "LeafenOutside", "jsonName": "leafenOutside", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether someone outside the organization can reach it, where the fields\nask for it." },
+        { "goName": "LabelInfo", "jsonName": "labelInfo", "goType": "*fileLabelInfoWire", "tsType": "FileLabelInfo", "optional": true, "about": "The labels it carries that the person sees, where the request asked for\nthem." },
+        { "goName": "PermissionIDs", "jsonName": "permissionIds", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Permissions", "jsonName": "permissions", "goType": "[]permissionWire", "tsType": "Permission[]", "optional": true, "keepsEmpty": true, "about": "Who has it, to who may share it, where the fields ask for it; a shared\ndrive's item answers permissionIds alone." }
+      ]
+    },
+    {
+      "goName": "driveUserWire",
+      "tsName": "DriveUser",
+      "about": "A person, as Google Drive's User resource.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#user\"" },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string" },
+        { "goName": "Me", "jsonName": "me", "goType": "bool", "tsType": "boolean" },
+        { "goName": "PermissionID", "jsonName": "permissionId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "fileCapabilitiesWire",
+      "tsName": "FileCapabilities",
+      "about": "What the person may do with the item, from their role on it.",
+      "fields": [
+        { "goName": "CanEdit", "jsonName": "canEdit", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRename", "jsonName": "canRename", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanModifyContentRestriction", "jsonName": "canModifyContentRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanModifyEditorContentRestriction", "jsonName": "canModifyEditorContentRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanModifyOwnerContentRestriction", "jsonName": "canModifyOwnerContentRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRemoveContentRestriction", "jsonName": "canRemoveContentRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanComment", "jsonName": "canComment", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanAddChildren", "jsonName": "canAddChildren", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRemoveChildren", "jsonName": "canRemoveChildren", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanListChildren", "jsonName": "canListChildren", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanModifyContent", "jsonName": "canModifyContent", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanDownload", "jsonName": "canDownload", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanCopy", "jsonName": "canCopy", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanShare", "jsonName": "canShare", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanTrash", "jsonName": "canTrash", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanDelete", "jsonName": "canDelete", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanUntrash", "jsonName": "canUntrash", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanMoveItemWithinDrive", "jsonName": "canMoveItemWithinDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanMoveItemOutOfDrive", "jsonName": "canMoveItemOutOfDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanReadRevisions", "jsonName": "canReadRevisions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeCopyRequiresWriterPermission", "jsonName": "canChangeCopyRequiresWriterPermission", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanDisableInheritedPermissions", "jsonName": "canDisableInheritedPermissions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanEnableInheritedPermissions", "jsonName": "canEnableInheritedPermissions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeViewersCanCopyContent", "jsonName": "canChangeViewersCanCopyContent", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeItemDownloadRestriction", "jsonName": "canChangeItemDownloadRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanAddMyDriveParent", "jsonName": "canAddMyDriveParent", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRemoveMyDriveParent", "jsonName": "canRemoveMyDriveParent", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanReadDrive", "jsonName": "canReadDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanAddFolderFromAnotherDrive", "jsonName": "canAddFolderFromAnotherDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanMoveChildrenWithinDrive", "jsonName": "canMoveChildrenWithinDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanMoveChildrenOutOfDrive", "jsonName": "canMoveChildrenOutOfDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanStartApproval", "jsonName": "canStartApproval", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeSecurityUpdateEnabled", "jsonName": "canChangeSecurityUpdateEnabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanModifyLabels", "jsonName": "canModifyLabels", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanReadLabels", "jsonName": "canReadLabels", "goType": "bool", "tsType": "boolean" },
+        { "goName": "LeafenCanPublish", "jsonName": "leafenCanPublish", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Leafen's: whether the person may put the file on the web (the office's\nPublish to the web), outside the organization or, where that isn't let,\nwithin it; written where they may (publish.go)." },
+        { "goName": "LeafenCanPublishOutside", "jsonName": "leafenCanPublishOutside", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Leafen's: whether they may publish it outside the organization too; the\noffice's window keeps it to the organization's people otherwise." }
+      ]
+    },
+    {
+      "goName": "downloadRestrictionsWire",
+      "tsName": "DownloadRestrictions",
+      "about": "The item's own restriction, set on it, and the one that holds, its shared\ndrive's setting taken in.",
+      "fields": [
+        { "goName": "ItemDownloadRestriction", "jsonName": "itemDownloadRestriction", "goType": "downloadRestrictionWire", "tsType": "DownloadRestriction" },
+        { "goName": "EffectiveDownloadRestrictionWithContext", "jsonName": "effectiveDownloadRestrictionWithContext", "goType": "downloadRestrictionWire", "tsType": "DownloadRestriction" }
+      ]
+    },
+    {
+      "goName": "downloadRestrictionWire",
+      "tsName": "DownloadRestriction",
+      "fields": [
+        { "goName": "RestrictedForReaders", "jsonName": "restrictedForReaders", "goType": "bool", "tsType": "boolean" },
+        { "goName": "RestrictedForWriters", "jsonName": "restrictedForWriters", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "linkShareMetadataWire",
+      "tsName": "LinkShareMetadata",
+      "about": "Every item's ID is past guessing: no link is made safer by a key beside it.",
+      "fields": [
+        { "goName": "SecurityUpdateEligible", "jsonName": "securityUpdateEligible", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SecurityUpdateEnabled", "jsonName": "securityUpdateEnabled", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "contentRestrictionWire",
+      "tsName": "ContentRestriction",
+      "about": "A lock: a read-only item's name, description and content stay as they\nare until it is lifted.",
+      "fields": [
+        { "goName": "ReadOnly", "jsonName": "readOnly", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "OwnerRestricted", "jsonName": "ownerRestricted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SystemRestricted", "jsonName": "systemRestricted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "RestrictionTime", "jsonName": "restrictionTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "RestrictingUser", "jsonName": "restrictingUser", "goType": "*restrictingUserWire", "tsType": "RestrictingUser", "optional": true }
+      ]
+    },
+    {
+      "goName": "restrictingUserWire",
+      "tsName": "RestrictingUser",
+      "about": "Who set a lock, by their permission ID alone.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#user\"" },
+        { "goName": "PermissionID", "jsonName": "permissionId", "goType": "string", "tsType": "string" },
+        { "goName": "Me", "jsonName": "me", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "shortcutDetailsWire",
+      "tsName": "ShortcutDetails",
+      "fields": [
+        { "goName": "TargetID", "jsonName": "targetId", "goType": "string", "tsType": "string" },
+        { "goName": "TargetMimeType", "jsonName": "targetMimeType", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "TargetState", "jsonName": "targetState", "goType": "string", "tsType": "\"TRASHED\" | \"DELETED\" | \"NO_ACCESS\"", "optional": true, "about": "Leafen's: what became of the item pointed to, where it isn't simply there." }
+      ]
+    },
+    {
+      "goName": "imageMediaMetadataWire",
+      "tsName": "ImageMediaMetadata",
+      "about": "What a picture says of itself, each field where it says it.",
+      "fields": [
+        { "goName": "Width", "jsonName": "width", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Height", "jsonName": "height", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Rotation", "jsonName": "rotation", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Location", "jsonName": "location", "goType": "*mediaLocationWire", "tsType": "MediaLocation", "optional": true },
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CameraMake", "jsonName": "cameraMake", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CameraModel", "jsonName": "cameraModel", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExposureTime", "jsonName": "exposureTime", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Aperture", "jsonName": "aperture", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "FlashUsed", "jsonName": "flashUsed", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "FocalLength", "jsonName": "focalLength", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "IsoSpeed", "jsonName": "isoSpeed", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "MeteringMode", "jsonName": "meteringMode", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Sensor", "jsonName": "sensor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExposureMode", "jsonName": "exposureMode", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ColorSpace", "jsonName": "colorSpace", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "WhiteBalance", "jsonName": "whiteBalance", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExposureBias", "jsonName": "exposureBias", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "MaxApertureValue", "jsonName": "maxApertureValue", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "SubjectDistance", "jsonName": "subjectDistance", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Lens", "jsonName": "lens", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "mediaLocationWire",
+      "tsName": "MediaLocation",
+      "about": "Where a picture was taken.",
+      "fields": [
+        { "goName": "Latitude", "jsonName": "latitude", "goType": "float64", "tsType": "number" },
+        { "goName": "Longitude", "jsonName": "longitude", "goType": "float64", "tsType": "number" },
+        { "goName": "Altitude", "jsonName": "altitude", "goType": "float64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "videoMediaMetadataWire",
+      "tsName": "VideoMediaMetadata",
+      "fields": [
+        { "goName": "Width", "jsonName": "width", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Height", "jsonName": "height", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "DurationMillis", "jsonName": "durationMillis", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "descriptionLineWire",
+      "tsName": "DescriptionLine",
+      "about": "A line of a description with its formatting, a bulleted list's among\nthem, of runs of words.",
+      "fields": [
+        { "goName": "Listed", "jsonName": "listed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Runs", "jsonName": "runs", "goType": "[]descriptionRunWire", "tsType": "DescriptionRun[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "descriptionRunWire",
+      "tsName": "DescriptionRun",
+      "about": "Words that are bold, italic, underlined or a link, or none of them.",
+      "fields": [
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Bold", "jsonName": "bold", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Italic", "jsonName": "italic", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Underline", "jsonName": "underline", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileLabelInfoWire",
+      "tsName": "FileLabelInfo",
+      "fields": [
+        { "goName": "Labels", "jsonName": "labels", "goType": "[]*fileLabelWire", "tsType": "FileLabel[]" }
+      ]
+    },
+    {
+      "goName": "fileLabelWire",
+      "tsName": "FileLabel",
+      "about": "A label on a file, as Google Drive's Label resource, its values by field.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#label\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "RevisionID", "jsonName": "revisionId", "goType": "string", "tsType": "string" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "map[string]*fileLabelFieldWire", "tsType": "Record<string, FileLabelField>" },
+        { "goName": "LeafenByDefault", "jsonName": "leafenByDefault", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Put there by the organization's default classification, by no one's hand." }
+      ]
+    },
+    {
+      "goName": "fileLabelFieldWire",
+      "tsName": "FileLabelField",
+      "about": "A field's values on a file, in the list its kind (valueType) names.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#labelField\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ValueType", "jsonName": "valueType", "goType": "string", "tsType": "\"text\" | \"integer\" | \"dateString\" | \"selection\" | \"user\"" },
+        { "goName": "Text", "jsonName": "text", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Integer", "jsonName": "integer", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "DateString", "jsonName": "dateString", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Selection", "jsonName": "selection", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "User", "jsonName": "user", "goType": "[]driveUserWire", "tsType": "DriveUser[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "sharingLimitWire",
+      "tsName": "SharingLimit",
+      "about": "Leafen's: what a person can't do with an item, and who set it so — its\nowner, its shared drive's managers or the organization's administrator.",
+      "fields": [
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "\"owner\" | \"drive\" | \"organization\"" },
+        { "goName": "Limits", "jsonName": "limits", "goType": "[]string", "tsType": "(\"share\" | \"copy\" | \"download\" | \"print\" | \"email\")[]" }
+      ]
+    },
+    {
+      "goName": "generalAccessWire",
+      "tsName": "GeneralAccess",
+      "about": "Leafen's: whom an item's link opens it to, as anyone who opens the item\nmay know of its sharing, and to who may share it, what that may be changed\nto.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"restricted\" | \"domain\" | \"anyone\"" },
+        { "goName": "Role", "jsonName": "role", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Domain", "jsonName": "domain", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Scopes", "jsonName": "scopes", "goType": "[]string", "tsType": "(\"restricted\" | \"domain\" | \"anyone\")[]", "optional": true, "keepsEmpty": true },
+        { "goName": "TargetAudiences", "jsonName": "targetAudiences", "goType": "[]targetAudienceWire", "tsType": "TargetAudience[]", "optional": true, "keepsEmpty": true },
+        { "goName": "CheckerOffers", "jsonName": "checkerOffers", "goType": "[]string", "tsType": "(\"restricted\" | \"domain\" | \"anyone\")[]", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "targetAudienceWire",
+      "tsName": "TargetAudience",
+      "about": "The organization, or some of its people, whom an item is opened to by its\ndomain.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "Everyone", "jsonName": "everyone", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "fileListWire",
+      "tsName": "FileList",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#fileList\"" },
+        { "goName": "IncompleteSearch", "jsonName": "incompleteSearch", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Files", "jsonName": "files", "goType": "[]*fileWire", "tsType": "FileResource[]", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "openFileWire",
+      "tsName": "OpenFile",
+      "about": "An item as whoever has its link reads it with no sign-in: what it is,\nwhen it last changed and how large it is, its small picture, and its folder\nwhere that is open too. Whose it is, who else has it and the rest aren't\ntold.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#file\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string" },
+        { "goName": "WebViewLink", "jsonName": "webViewLink", "goType": "string", "tsType": "string" },
+        { "goName": "Capabilities", "jsonName": "capabilities", "goType": "fileCapabilitiesWire", "tsType": "FileCapabilities" },
+        { "goName": "Parents", "jsonName": "parents", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "FolderColorRgb", "jsonName": "folderColorRgb", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ShortcutDetails", "jsonName": "shortcutDetails", "goType": "*shortcutDetailsWire", "tsType": "ShortcutDetails", "optional": true },
+        { "goName": "Size", "jsonName": "size", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "HasThumbnail", "jsonName": "hasThumbnail", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "ThumbnailVersion", "jsonName": "thumbnailVersion", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ThumbnailLink", "jsonName": "thumbnailLink", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ImageMediaMetadata", "jsonName": "imageMediaMetadata", "goType": "*imageMediaMetadataWire", "tsType": "ImageMediaMetadata", "optional": true }
+      ]
+    },
+    {
+      "goName": "openFileListWire",
+      "tsName": "OpenFileList",
+      "about": "What is in a folder open to anyone with its link.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#fileList\"" },
+        { "goName": "IncompleteSearch", "jsonName": "incompleteSearch", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Files", "jsonName": "files", "goType": "[]*openFileWire", "tsType": "OpenFile[]", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "fileNamedWire",
+      "tsName": "FileNamed",
+      "about": "An item by its name and kind alone: what a person told of it may no\nlonger open it.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#file\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "generatedIDsWire",
+      "tsName": "GeneratedIds",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#generatedIds\"" },
+        { "goName": "Space", "jsonName": "space", "goType": "string", "tsType": "string" },
+        { "goName": "IDs", "jsonName": "ids", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "labelListWire",
+      "tsName": "LabelList",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#labelList\"" },
+        { "goName": "Labels", "jsonName": "labels", "goType": "[]*fileLabelWire", "tsType": "FileLabel[]" }
+      ]
+    },
+    {
+      "goName": "modifyLabelsResponseWire",
+      "tsName": "ModifyLabelsResponse",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#modifyLabelsResponse\"" },
+        { "goName": "ModifiedLabels", "jsonName": "modifiedLabels", "goType": "[]*fileLabelWire", "tsType": "FileLabel[]" }
+      ]
+    }
+  ]
+}

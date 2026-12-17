@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 	"unicode/utf8"
@@ -33,7 +34,8 @@ func saveProfileCover(event *core.RequestEvent, authorization workspaceAuthoriza
 		return apiError(event, http.StatusForbidden, errorCodePersonProfileNotFound, "Only the person or the workspace's owner changes the cover.")
 	}
 	if cover != nil && utf8.RuneCountInString(*cover) > maxPageCoverRunes || position != nil && (*position < 0 || *position > 100) {
-		return apiError(event, http.StatusBadRequest, errorCodePersonProfileInvalid, "Check the cover.")
+		return apiError(event, http.StatusBadRequest, errorCodePersonProfileInvalid, refusalMessage("Check the cover.",
+			fmt.Sprintf("cover is up to %d characters and coverPosition 0 to 100", maxPageCoverRunes)))
 	}
 	if _, err := loadPersonCard(event.App, authorization, personID); err != nil {
 		return personProfileError(event, err, "cover-person")

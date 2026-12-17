@@ -14,6 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"leafen.org/leafen/internal/filetext"
 )
 
 const (
@@ -47,7 +49,7 @@ type notionMCPCreateAttachmentInput struct {
 }
 
 type notionMCPDownloadAttachmentInput struct {
-	FileUploadID string `json:"file_upload_id" jsonschema:"Attachment file upload ID"`
+	FileUploadID string `json:"file_upload_id" jsonschema:"The upload's file_upload_id"`
 }
 
 // notionMCPAttachmentOutput is the attachment as Notion's answer gives it
@@ -70,6 +72,9 @@ type notionMCPDownloadAttachmentOutput struct {
 	Filename     string `json:"filename"`
 	ContentType  string `json:"content_type"`
 	Content      string `json:"content"`
+	// Charset is how the letters of a text not in UTF-8 were written
+	// (filetext.ReadText).
+	Charset string `json:"charset,omitempty" jsonschema:"Present when the file's letters weren't UTF-8: how they were written, read into content — utf-16le, utf-16be or euc-kr (Korean CP949)"`
 }
 
 func registerMCPFileTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
@@ -92,7 +97,7 @@ func registerMCPFileTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAn
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-download-attachment", Title: "Download a Leafen text attachment",
-		Description: "Download at most 200 KiB of UTF-8 text from an uploaded file this connection may read, by the file_upload_id notion-create-file-upload or notion-create-attachment answered with. " +
+		Description: "Download at most 200 KiB of text from an uploaded file this connection may read, by the file_upload_id notion-create-file-upload or notion-create-attachment answered with: its letters in UTF-8, UTF-16 with its byte order mark or Korean CP949, read into content, charset naming any but UTF-8. " +
 			"A file in a page — a notion-file-block:// address in notion-fetch's Markdown — and a larger or binary file are downloaded by a link instead: notion-get-file-download-urls, or notion-fetch with include_file_urls.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPDownloadAttachmentInput) (*mcp.CallToolResult, notionMCPDownloadAttachmentOutput, error) {
@@ -250,11 +255,20 @@ func downloadMCPAttachment(
 	}
 	defer reader.Close()
 	content, err := io.ReadAll(io.LimitReader(reader, mcpAttachmentInlineMaximumBytes+1))
-	if err != nil || len(content) > mcpAttachmentInlineMaximumBytes || !utf8.Valid(content) {
+	if err != nil || len(content) > mcpAttachmentInlineMaximumBytes {
 		return nil, notionMCPDownloadAttachmentOutput{}, failedBecause(errMCPToolFailed, err)
 	}
+	// Its letters read as the person's screens read the same file; one whose
+	// bytes don't tell how is left to its link rather than guessed.
+	text, letters, told := filetext.ReadText(content)
+	if !told {
+		return nil, notionMCPDownloadAttachmentOutput{}, mcpInvalid("file_upload %s isn't text in UTF-8, UTF-16 with its byte order mark or Korean CP949, so it doesn't come back inline; notion-get-file-download-urls gives a link that downloads its bytes as they are (file-upload://%s in references)", record.Id, record.Id)
+	}
+	if letters == "utf-8" {
+		letters = ""
+	}
 	return nil, notionMCPDownloadAttachmentOutput{
-		FileUploadID: record.Id, Filename: filename, ContentType: contentType, Content: string(content),
+		FileUploadID: record.Id, Filename: filename, ContentType: contentType, Content: text, Charset: letters,
 	}, nil
 }
 
@@ -451,6 +465,13 @@ func mcpFileToolError(err error) error {
 	}
 	if errors.Is(err, errMCPAttachmentInvalid) || errors.Is(err, errFileUploadInvalid) ||
 		errors.Is(err, errFileUploadRequestIDReused) || storedFileTypeAdmissionCode(err) != "" {
+		// A source_url refused says why — not a public address, not
+		// reached, not answering with the file (mcp_attachment_fetch.go):
+		// told only of the type, size or ID, an agent couldn't tell an
+		// address it should change from the file.
+		if reason := refusalReason(err); reason != "" && errors.Is(err, errMCPAttachmentInvalid) {
+			return mcpInvalid("the file wasn't taken: %s", reason)
+		}
 		return mcpInvalid("the file wasn't taken: its type is one the workspace refuses, it is too large, or this request's ID was used for another")
 	}
 	return mcpReasoned(err)

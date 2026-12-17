@@ -6,29 +6,41 @@
   "building": "Vo výstavbe",
   "messengerBuilding": "Messenger sa pripravuje.",
   "messengerSoon": "Čoskoro",
+  "drive": "Disk",
+  "driveKinds": "Nástroje ako Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Nástroje ako Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} pripojený",
+  "agentsConnected_few": "{{count}} pripojení",
+  "agentsConnected_many": "{{count}} pripojených",
+  "agentsConnected_other": "{{count}} pripojeného",
+  "officeDocument": "Súbory Word",
+  "officeSpreadsheets": "Súbory Excel",
+  "officePresentation": "Súbory PowerPoint",
+  "officeHwp": "Súbory Hangul",
   "opening": "Otvára sa v prehliadači…",
   "opened": "Otvorilo sa v prehliadači.",
   "openFailed": "Nepodarilo sa ho otvoriť v prehliadači. Stlačte znova.",
-  "openAsApp": "Otvoriť ako aplikáciu",
-  "openInBrowser": "Otvoriť v prehliadači",
-  "openingApp": "Otvára sa ako aplikácia…",
-  "openedInstalled": "Otvorené v nainštalovanej aplikácii.",
-  "openedWindow": "Otvorené ako aplikácia.",
+  "switchService": "Prepnúť službu",
+  "startScreen": "Úvodná obrazovka",
+  "openOnWeb": "Otvoriť na webe",
+  "openInAppWindow": "Otvoriť v okne aplikácie",
+  "sendingFirst": "Odosielame na server zmeny, ktoré ste urobili v tomto okne. Keď sa všetko odošle, otvorí sa to na webe.",
+  "sendingAway": "Server neodpovedá, preto niektoré zmeny vykonané v tomto okne ešte neboli odoslané. Keď začne odpovedať, odošlú sa a toto sa potom otvorí na webe.",
+  "sendingLeave": "Odosielame na server zmeny, ktoré ste v tomto okne vykonali. Keď sa všetko odošle, vrátime sa k službám.",
+  "sendingStop": "Zastaviť",
   "openAppFailed": "Nepodarilo sa ho otvoriť. Stlačte znova.",
   "pagesWindow": {
-    "title": "Otvoriť stránky ako aplikáciu",
-    "help": "Stránky, oznámenia a odkazy sa namiesto karty v prehliadači otvárajú v okne, ktoré patrí iba Leafenu, bez kariet a adresného riadka — v aplikácii, ktorú nainštaloval Chrome alebo Edge, alebo v okne tejto aplikácie.",
-    "noAppBrowser": "Na tomto Macu nie je Chrome ani Edge, ktoré by otvárali stránky ako aplikáciu, takže sa otvárajú v prehliadači. V Safari z nich cez Súbor › Pridať do Docku… urobíte aplikáciu."
-  },
-  "installOffer": {
-    "title": "Nainštalovať Leafen ako aplikáciu",
-    "detailMac": "Po nainštalovaní získa vlastnú ikonu v Docku a v ⌘Tab a desktopová aplikácia v nej otvára stránky.",
-    "detailWindows": "Po nainštalovaní získa vlastnú ikonu na paneli úloh a v ponuke Štart a desktopová aplikácia v nej otvára stránky.",
-    "install": "Inštalovať"
+    "atLaunchTitle": "Otvoriť stránky pri spustení Leafenu",
+    "atLaunchHelpHere": "Keď sa Leafen spustí, stránky sa hneď otvoria v prehliadači a budete prihlásení namiesto obrazovky na výber služby. Stlačením ikony Leafen sa otvorí tá obrazovka."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "K dispozícii je novšia verzia"
+  },
+  "addApp": {
+    "cell": "Pridať aplikáciu",
+    "back": "Úvodná obrazovka"
   },
   "status": {
     "ownHere": "Tento počítač je server · otvorí ho iba tento počítač",
@@ -47,22 +59,5 @@
     "moreWorkspaces_other": "{{names}} a {{count}} ďalších"
   },
   "preferences": "Tento počítač",
-  "close": "Zavrieť",
-  "handedOver": {
-    "title": "Stránky sa teraz otvárajú v prehliadači",
-    "opened_one": "Karta, ktorú ste mali otvorenú, sa v prehliadači otvorila tak, ako bola.",
-    "opened_few": "{{count}} karty, ktoré ste mali otvorené, sa v prehliadači otvorili tak, ako boli.",
-    "opened_many": "{{count}} kariet, ktoré ste mali otvorené, sa v prehliadači otvorilo tak, ako boli.",
-    "opened_other": "{{count}} kariet, ktoré ste mali otvorené, sa v prehliadači otvorilo tak, ako boli.",
-    "unopened_one": "Karta účtu, ktorý už nie je prihlásený v tejto aplikácii, sa neotvorila.",
-    "unopened_few": "{{count}} karty účtov, ktoré už nie sú prihlásené v tejto aplikácii, sa neotvorili.",
-    "unopened_many": "{{count}} kariet účtov, ktoré už nie sú prihlásené v tejto aplikácii, sa neotvorilo.",
-    "unopened_other": "{{count}} kariet účtov, ktoré už nie sú prihlásené v tejto aplikácii, sa neotvorilo.",
-    "left_one": "Stránka s textom, ktorý server neprevzal, zostáva iba v tomto zariadení.",
-    "left_few": "{{count}} stránky s textom, ktorý server neprevzal, zostávajú iba v tomto zariadení.",
-    "left_many": "{{count}} stránok s textom, ktorý server neprevzal, zostáva iba v tomto zariadení.",
-    "left_other": "{{count}} stránok s textom, ktorý server neprevzal, zostáva iba v tomto zariadení.",
-    "noticesMac": "Upozornenia naďalej prichádzajú od aplikácie Leafen v paneli ponuky.",
-    "noticesWindows": "Upozornenia naďalej prichádzajú od aplikácie Leafen v oznamovacej oblasti na paneli úloh."
-  }
+  "close": "Zavrieť"
 }

@@ -53,6 +53,8 @@ export interface OutboxStorageModel {
     afterSeq: number | null;
     limit: number;
     tabId?: string;
+    /** The entry (of `tabId`) the list ends at, when listed: what follows it isn't read (OutboxReplayStepInput). */
+    through?: string;
   }): Promise<OutboxEntryPage>;
   listEntriesByKey(input: {
     afterSeq: number | null;

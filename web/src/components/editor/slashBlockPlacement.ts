@@ -1,4 +1,5 @@
 import { runAppMenuAction } from "@/components/apps/appMenuAction";
+import { runPlatformAppAction } from "@/components/apps/platformAppAction";
 import type { GraphBlock } from "@/contentGraph";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { newCodeBlockLanguage } from "@/lib/blockDefaults";
@@ -20,7 +21,9 @@ import { requestEditorBlockSelection } from "./editorCommands";
  * Makes the block a slash item names: in an empty text line's place, or in
  * a new line right after a
  * line with text, which keeps its text; the "+" menu always adds after its block.
- * An empty line of another kind — a list item, to-do, heading, quote or
+ * An empty line with blocks under it stays with them, the block going after
+ * it (leafBlockLines.ts givesItsPlace). An empty line of another kind — a
+ * list item, to-do, heading, quote or
  * toggle — stays as it is and the block goes right after it (a callout or
  * heading picked on an empty numbered or bulleted item, to-do, heading 1,
  * quote or closed toggle comes after it, the line kept empty).
@@ -29,10 +32,18 @@ import { requestEditorBlockSelection } from "./editorCommands";
  * line; a page or a full-page database opens once it is made.
  */
 export function placeSlashBlock(adapter: NativeEditorGraphAdapter, line: GraphBlock, def: BlockDef, lineEmpty: boolean) {
-  const inPlace = lineEmpty && line.type === "paragraph";
+  const inPlace = lineEmpty && line.type === "paragraph" && editorBlockChildren(adapter.graph, line.id).length === 0;
   if (def.appAction) {
     // An app's item runs its action where it was chosen and leaves the line.
     if (!adapter.session || adapter.readOnly) return;
+    if ("platform" in def.appAction) {
+      void runPlatformAppAction({
+        session: adapter.session, app: def.appAction.platform, action: def.appAction.action, label: def.app?.title ?? "",
+        from: { page: adapter.pageId, block: line.id }, input: { place: "slash" }, t: i18next.getFixedT(null, "common"),
+        notice: (message, tone) => adapter.moveContext?.onStatus?.(message, tone), buttons: false,
+      });
+      return;
+    }
     void runAppMenuAction({
       session: adapter.session, usable: def.appAction.usable, action: def.appAction.action, label: def.app?.title ?? "",
       input: { place: "slash", pageId: adapter.pageId, blockId: line.id }, t: i18next.getFixedT(null, "common"),

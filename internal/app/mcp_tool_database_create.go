@@ -27,11 +27,11 @@ const (
 // create-pages' and move-pages' parents take it.
 type notionMCPCreateDatabaseParent struct {
 	Type   string `json:"type,omitempty" jsonschema:"page_id, or left out"`
-	PageID string `json:"page_id,omitempty" jsonschema:"The page the database goes under"`
+	PageID string `json:"page_id,omitempty" jsonschema:"The page's ID or address"`
 }
 
 type notionMCPCreateDatabaseInput struct {
-	Parent       notionMCPCreateDatabaseParent `json:"parent,omitempty" jsonschema:"The page the database goes under; left out, a private database at the top of the workspace (on a connection reaching several, the one workspace_id names)"`
+	Parent       notionMCPCreateDatabaseParent `json:"parent,omitempty" jsonschema:"The page the database goes under; left out, a private database at the top of the workspace (workspace_id's, where this connection reaches several)"`
 	Title        string                        `json:"title,omitempty" jsonschema:"Database title; left out, the table's name in the schema, or no title, which screens show in their reader's language"`
 	DatabaseType string                        `json:"database_type,omitempty" jsonschema:"tasks or projects: the database with the properties Notion gives that type, instead of a schema; skills isn't one Leafen has"`
 	Schema       string                        `json:"schema,omitempty" jsonschema:"CREATE TABLE schema with double-quoted property names and their types, a type's options and other text in single quotes; without a TITLE column, \"Name\" is added. SELECT('opt':color, ...) and MULTI_SELECT('opt':color, ...) take options, STATUS('opt':color:group, ...) a status's (groups to_do, in_progress, complete), NUMBER FORMAT 'dollar' a format, FORMULA('expression') a formula, RELATION('ds') a relation (RELATION('ds', DUAL) or RELATION('ds', DUAL 'Name') two-way), ROLLUP('relation', 'property', 'function') a rollup, UNIQUE_ID PREFIX 'PR' a prefix (2-10 characters: a letter, then letters, digits or hyphens), and any column COMMENT 'description text'. Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red; an option without one is default."`
@@ -177,14 +177,10 @@ func createMCPDatabase(
 		return nil, notionMCPCreateDatabaseOutput{}, mcpInvalid("give exactly one of schema, a CREATE TABLE statement as CREATE TABLE (\"Name\" TITLE), or database_type")
 	}
 	if databaseType == notionDatabaseTypeSkills {
-		body, err := mcpFetchJSON(notionMCPUnsupportedResult{
+		return nil, notionMCPCreateDatabaseOutput{}, mcpRefusalInJSON(http.StatusBadRequest, notionMCPUnsupportedResult{
 			Code: notionMeetingNotesUnsupportedCode, Message: "This official Notion MCP capability is not enabled in Leafen.",
 			Reason: notionDatabaseTypeSkillsReason, Alternative: "Keep instructions in ordinary pages, or make a database with a schema.",
 		})
-		if err != nil {
-			return nil, notionMCPCreateDatabaseOutput{}, failedBecause(errMCPToolFailed, err)
-		}
-		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: body}}, IsError: true}, notionMCPCreateDatabaseOutput{}, nil
 	}
 	typed, isTyped := notionDatabaseTypeSchemas[databaseType]
 	translate := mcpPersonWords(app, authority.PrincipalID)
@@ -280,7 +276,7 @@ func createMCPDatabase(
 					properties, ids.PropertyIDs, nil); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
-				operations, err := mcpDatabaseCreateOperations(doc, ids, title, properties)
+				operations, err := mcpDatabaseCreateOperations(doc, ids, title, mcpDatabaseFirstViewName(authority), properties)
 				if err == nil && isTyped {
 					err = typed.shape(operations, translate, false)
 				}
@@ -513,7 +509,7 @@ func mcpDatabaseCreateRequestHash(
 func mcpDatabaseCreateOperations(
 	doc *crdt.Doc,
 	ids mcpDatabaseCreateIDs,
-	title string,
+	title, viewName string,
 	properties []mcpDatabaseSchemaProperty,
 ) ([]graphOperation, error) {
 	order := doc.GetArray(blockOrderRoot(""))
@@ -541,7 +537,7 @@ func mcpDatabaseCreateOperations(
 		}},
 		{Kind: graphOperationKindUpsertView, View: &graphDatabaseView{
 			ID: ids.ViewID, DataSourceID: ids.DataSourceID, Type: graphViewTypeTable,
-			Name: notionCreatedDatabaseViewName, Position: "p0000000000", Config: notionCreatedViewConfig(),
+			Name: viewName, Position: "p0000000000", Config: notionCreatedViewConfig(),
 		}},
 	}
 	for index, property := range properties {

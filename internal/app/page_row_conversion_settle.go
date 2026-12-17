@@ -121,8 +121,8 @@ func (p *pocketBaseYgoPersistence) moveWikiPageWithinWiki(
 		return receipt, false, err
 	}
 	parentID := request.ParentID
-	response, err := p.changeWikiPage(ctx, request.PrincipalID, request.RowID, databaseRowPageWikiChangeInput{
+	response, err := p.changeWikiPageMade(ctx, request.PrincipalID, request.RowID, databaseRowPageWikiChangeInput{
 		RequestID: request.MutationID, ParentID: &parentID,
-	})
+	}, request.Made)
 	return graphMutationReceipt{MutationID: request.MutationID, Duplicate: response.Duplicate}, true, err
 }

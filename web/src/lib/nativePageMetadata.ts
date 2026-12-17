@@ -3,6 +3,7 @@ import { changeWikiPage, readDatabaseRowPage, writeDatabaseRowPageValues } from 
 import { newId } from "@/lib/ids";
 import { keptChangeTaken, takenPageChange } from "@/lib/keptChangeTaken";
 import { publishPageRoomMutation } from "@/lib/pageRoomEvents";
+import { isPageStateAlone, madeSince, pageChangePressed, pageStateMadeMsAgo, type ChangeMade, type PageStateMade } from "@/lib/pageStateMade";
 import { noteTrashMove } from "@/lib/pageTrashMoves";
 import { tellPlaceEditedHere } from "@/lib/pagePlaceEdits";
 import { writeRowTitle } from "@/lib/rowTitleSave";
@@ -11,6 +12,7 @@ import { sendTitleOverBase } from "@/lib/typedTitleSend";
 import { sendKeepingList } from "@/lib/workspaceListToken";
 import { leaveWiki, wikiPageLeaving } from "@/lib/wikiPageLeave";
 import { asksWikiPageRowState, sendWikiPageRowState } from "@/lib/wikiPageRowState";
+import type { PageMetadataInput } from "@/workspaceSearchWire.generated";
 import type { Page, Session } from "@/types";
 import { errorField } from "@/lib/errorField";
 
@@ -87,7 +89,7 @@ export function isCursorConflict(error: unknown) {
 }
 
 function metadataInput(page: PageMetadataBaseline, change: NativePageMetadataChange, mutationId: string,
-  after?: Pick<KeptPageMetadata, "after" | "carriesAfter">) {
+  after?: Pick<KeptPageMetadata, "after" | "carriesAfter" | "made">) {
   // A title written with its spans sends them, none for plain words; one
   // written without keeps the page's while its words stay (page_title_spans.go).
   const written: TitleValue | null = change.title === undefined ? null : { title: change.title, spans: change.titleSpans };
@@ -116,7 +118,14 @@ function metadataInput(page: PageMetadataBaseline, change: NativePageMetadataCha
     mutationId,
     baseCursor: page.cursor,
     ...(after?.after?.length ? { afterMutationIds: [...after.after], ...(after.carriesAfter ? { carriesAfter: true } : {}) } : {}),
+    ...(after?.made ? { madeMsAgo: pageStateMadeMsAgo(after.made) } : {}),
   };
+}
+
+// A change of the page's state alone, as it goes: what it sets and no more,
+// with how long ago each was pressed — not on the page as it was then.
+function pageStateInput({ after, baseline, change, mutationId }: KeptPageMetadata, made: PageStateMade): PageMetadataInput {
+  return { ...change, mutationId, baseCursor: baseline.cursor, madeMsAgo: pageStateMadeMsAgo(made), ...(after?.length ? { afterMutationIds: after } : {}) };
 }
 
 // The list the change is made on goes with it (lib/workspaceListToken.ts).
@@ -146,11 +155,14 @@ export async function commitNativePageMetadata(
  * page moved within its wiki and the page reloaded at once stayed where it
  * was 3 times in 4). Answers the page as saved, or as changed when it is
  * kept for a server out of reach; refused, it throws. Without an outbox it
- * goes at once.
+ * goes at once. One made after changes of the page not answered yet names
+ * them (`after`), each under the ID it was given.
  */
 export async function keepAndSendPageMetadata(session: Session, outbox: { admitAndSendMetadata(input: KeptPageMetadata, signal?: AbortSignal):
-  Promise<{ state: string; result?: unknown }> } | undefined, page: Page, change: NativePageMetadataChange, signal?: AbortSignal): Promise<Page> {
-  const input: KeptPageMetadata = { baseline: pageMetadataBaseline(page), change, mutationId: newId(), pageId: page.id };
+  Promise<{ state: string; result?: unknown }> } | undefined, page: Page, change: NativePageMetadataChange, signal?: AbortSignal,
+{ mutationId = newId(), after = [] }: { mutationId?: string; after?: string[] } = {}): Promise<Page> {
+  const pressed = pageChangePressed(page, change, mutationId), named = [...new Set([...after, ...pressed.after ?? []])];
+  const input: KeptPageMetadata = { ...pressed, baseline: pageMetadataBaseline(page), mutationId, pageId: page.id, ...(named.length ? { after: named } : {}) };
   if (!outbox) return (await sendKeptPageMetadata(session, input, signal)).page;
   const delivery = await outbox.admitAndSendMetadata(input, signal);
   return delivery.state === "committed" ? (delivery.result as Awaited<ReturnType<typeof api.updatePageMetadata>>).page
@@ -158,7 +170,7 @@ export async function keepAndSendPageMetadata(session: Session, outbox: { admitA
 }
 
 type KeptPageMetadata = { baseline: PageMetadataBaseline; change: NativePageMetadataChange; mutationId: string; pageId: string; after?: string[];
-  carriesAfter?: true };
+  carriesAfter?: true; made?: PageStateMade };
 
 // The page each kept change made on a page made here went on, by its mutation.
 const madeHereBaselines = new Map<string, PageMetadataBaseline>();
@@ -172,7 +184,7 @@ const madeHereBaselines = new Map<string, PageMetadataBaseline>();
  * page's title was refused for its cursor, then sent again).
  */
 async function keptBaseline(session: Session, input: KeptPageMetadata, signal?: AbortSignal) {
-  if (input.baseline.cursor !== 0) return input.baseline;
+  if (input.baseline.cursor !== 0 || isPageStateAlone(input.change, input.made)) return input.baseline;
   const known = madeHereBaselines.get(input.mutationId);
   if (known) return known;
   const read = pageMetadataBaseline(await api.readPage(session, input.pageId, signal));
@@ -197,6 +209,8 @@ async function keptBaseline(session: Session, input: KeptPageMetadata, signal?: 
  * as the tab went to another page was then said to be deleted). A wiki's
  * page's goes by the wiki's page route (keptAsWikiPage), or, put outside its
  * wiki, by its database page's move and then as the page it is (wikiPageLeave.ts).
+ * A lock, an archive, a move or the trash goes as it was pressed, saying how
+ * long ago (pageStateMade.ts): the server refuses one changed elsewhere since.
  */
 export async function sendKeptPageMetadata(
   session: Session,
@@ -209,18 +223,18 @@ export async function sendKeptPageMetadata(
   // Put outside its wiki (a drop in the sidebar), it leaves the wiki as its database page leaves (wikiPageLeave.ts).
   const leaving = isWikiDatabasePage(baseline) ? await wikiPageLeaving(session, input.pageId, baseline, change, signal) : null;
   if (leaving) {
-    change = await leaveWiki(session, input.pageId, leaving, change, mutationId, signal);
+    change = await leaveWiki(session, input.pageId, leaving, change, mutationId, { at: input.made?.parentId, after: input.after }, signal);
     const now = await api.readPage(session, input.pageId, signal);
     announcePageMetadata(input.pageId);
     if (!Object.keys(change).length) return { page: now, receipt: { mutationId, cursor: now.cursor, duplicate: false } };
     baseline = pageMetadataBaseline(now);
     mutationId = newId();
   } else if (isWikiDatabasePage(baseline)) {
-    const sent = await keptAsWikiPage(session, input.pageId, baseline, change, mutationId, signal);
+    const sent = await keptAsWikiPage(session, input, signal);
     if ("receipt" in sent) return sent;
     // Out of its wiki meanwhile, it goes as the page it now is.
     baseline = sent;
-    mutationId = newId();
+    if (!input.made) mutationId = newId();
   }
   // What the last try sent, which a refusal of it is answered with (titleAsDatabasePage).
   let sent = { baseline, change, mutationId };
@@ -237,7 +251,8 @@ export async function sendKeptPageMetadata(
             : { ...change, title: title.title, ...(change.titleSpans === undefined ? {} : { titleSpans: [...title.spans ?? []] }) } };
         }
         try {
-          const sending = metadataInput(sent.baseline, sent.change, sent.mutationId, input);
+          const sending = isPageStateAlone(sent.change, input.made) ? pageStateInput({ ...input, ...sent }, input.made)
+            : metadataInput(sent.baseline, sent.change, sent.mutationId, input);
           const saved = await sendKeepingList((token) => api.updatePageMetadata(session, input.pageId, withListToken(sending, token), signal));
           announcePageMetadata(input.pageId);
           // The pages its place change edits show it (lib/pagePlaceEdits.ts).
@@ -303,15 +318,16 @@ async function titleAsDatabasePage(session: Session, pageId: string, baseline: P
  * no longer a wiki's page, moved out elsewhere, answers the page as it now
  * is, which the change then goes on as.
  */
-async function keptAsWikiPage(session: Session, pageId: string, baseline: PageMetadataBaseline, change: NativePageMetadataChange,
-  mutationId: string, signal?: AbortSignal): Promise<Awaited<ReturnType<typeof api.updatePageMetadata>> | PageMetadataBaseline> {
+async function keptAsWikiPage(session: Session, { after, baseline, change, made, mutationId, pageId }: KeptPageMetadata, signal?: AbortSignal):
+Promise<Awaited<ReturnType<typeof api.updatePageMetadata>> | PageMetadataBaseline> {
   let duplicate = false;
   const { isArchived, isLocked, ...asWikiPage } = change;
   try {
     if (Object.keys(asWikiPage).length || !asksWikiPageRowState(change)) {
-      duplicate = (await commitWikiPageMetadata(session, { ...baseline, id: pageId }, asWikiPage, signal, baseline, mutationId)).duplicate;
+      duplicate = (await commitWikiPageMetadata(session, { ...baseline, id: pageId }, asWikiPage, signal, baseline, mutationId,
+        { at: made?.inTrash ?? made?.parentId, after })).duplicate;
     }
-    await sendWikiPageRowState(session, pageId, { isArchived, isLocked }, signal);
+    await sendWikiPageRowState(session, pageId, { isArchived, isLocked }, { mutationId, made, after }, signal);
   } catch (error) {
     if (errorField(error, "status") !== 404) throw error;
     const now = await api.readPage(session, pageId, signal).catch(() => null);
@@ -341,7 +357,8 @@ export function isWikiDatabasePage(page: Pick<Page, "isWiki" | "wikiDataSourceId
  * merged with the title the server holds then, and written only over that
  * one, as a row's title is (rowTitleSave.ts); it keeps its mentions and marks.
  * Its first write goes under `requestId` when given (a kept change's ID,
- * keptAsWikiPage), a write after it under a new one.
+ * keptAsWikiPage), a write after it under a new one; `pressed`, when a kept
+ * move or trash was.
  */
 export async function commitWikiPageMetadata(
   session: Session,
@@ -350,6 +367,7 @@ export async function commitWikiPageMetadata(
   signal?: AbortSignal,
   typedOn?: Pick<Page, "title" | "titleSpans">,
   requestId?: string,
+  pressed: Partial<ChangeMade> = {},
 ) {
   const iconChanged = change.icon !== undefined || change.iconType !== undefined;
   const base = typedOn ?? page;
@@ -366,6 +384,7 @@ export async function commitWikiPageMetadata(
       ...(change.parentId === undefined || change.parentId === page.parentId ? {} : { parentId: change.parentId }),
       ...(change.position === undefined ? {} : { position: change.position }),
       ...(change.inTrash === undefined ? {} : { inTrash: change.inTrash }),
+      ...(change.inTrash === undefined && change.parentId === undefined ? {} : madeSince(pressed)),
     }, signal);
   };
   // A title given as words alone keeps the marks the page's title has on them.

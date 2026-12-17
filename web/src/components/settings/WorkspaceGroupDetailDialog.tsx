@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -12,6 +12,7 @@ import { Copy, DotsHorizontal, Pencil, PersonCircleFillIcon, Search, Trash, X } 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageIconPicker } from "@/components/page/PageIconPicker";
 import { useCopyNotice } from "@/lib/copyNotice";
+import { useProductToast } from "@/lib/productToast";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { ReadFailed } from "@/components/ReadFailed";
@@ -23,6 +24,7 @@ import { groupMembersReaderFirst } from "./groupMemberOrder";
 import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { SettingsPhoneMenuScreen } from "./SettingsPhoneMenuScreen";
 import styles from "./WorkspaceGroupDetail.module.css";
+import memberRows from "./WorkspaceGroupMemberRows.module.css";
 import nameFieldStyles from "./NameInPlaceField.module.css";
 import { caretAtEnd, nameFieldKeyDown } from "./nameInPlaceField";
 import phoneLines from "./WorkspaceMemberPhoneList.module.css";
@@ -32,8 +34,15 @@ import { useKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { nameInitial } from "@/lib/nameInitial";
 import { SelfMark } from "@/components/people/SelfMark";
 import { ownWords } from "@/lib/textDirection";
+import { useWindowedRows, windowGapStyle } from "@/lib/useWindowedRows";
 
 type GroupTab = "general" | "members" | "teamspaces";
+
+/** Members drawn whole up to this many; past it, those near what the window shows. */
+const WINDOW_THRESHOLD = 60;
+/** A member's row before it is drawn: 44px and the 4px under it, a phone's 10px over, two lines and 14px under. */
+const ROW_HEIGHT = 48;
+const PHONE_ROW_HEIGHT = 66;
 
 /**
  * A group opened from 설정 → 사람 → 그룹: its 64px mark — a person in a ring until
@@ -43,12 +52,15 @@ type GroupTab = "general" | "members" | "teamspaces";
  * "멤버 추가" and each member's "…" with "그룹에서 제거") and 팀스페이스 (the
  * teamspaces it is in). "팀스페이스 생성하기" hands the group to the list,
  * which opens the new teamspace's window in this one's place
- * (onMakeTeamspace).
+ * (onMakeTeamspace). Only the members near what the window shows are
+ * drawn: a group of 10,000 drew every row as 멤버 opened (2026-12-13).
  */
-export function WorkspaceGroupDetailDialog({ session, workspace, members, groupId, canManage, onClose, onChanged, onMakeTeamspace }: {
+export function WorkspaceGroupDetailDialog({ session, workspace, members, membersReading, groupId, canManage, onClose, onChanged, onMakeTeamspace }: {
   session: Session;
   workspace: Workspace;
   members: WorkspaceMemberDirectoryItem[];
+  /** Members are only the first of the workspace's, the rest being read: those of the group among them have no name yet. */
+  membersReading: boolean;
   groupId: string;
   canManage: boolean;
   onClose(): void;
@@ -70,6 +82,9 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // A new name refused (another group has it) is said under its field, which stays open with it to change, its look its own.
+  const [nameError, setNameError] = useState("");
+  const { notify } = useProductToast();
   // A failed read of the group, said where it shows with a way to read again.
   const [readFailed, setReadFailed] = useState("");
   const [readTurn, setReadTurn] = useState(0);
@@ -94,9 +109,9 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
     return () => controller.abort();
   }, [groupId, readTurn, session, t, workspace.id]);
 
-  const byId = new Map(members.filter((member) => !member.app).map((member) => [member.userId, member]));
+  const byId = useMemo(() => new Map(members.filter((member) => !member.app).map((member) => [member.userId, member])), [members]);
 
-  async function change(input: { name?: string; icon?: string; add?: string[]; remove?: string[] }) {
+  async function change(input: { name?: string; icon?: string; add?: string[]; remove?: string[] }, onRefused?: (said: string) => void) {
     if (busy) return false;
     setBusy(true);
     setError("");
@@ -107,8 +122,10 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
       onChanged();
       return true;
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("groupUpdateFailed")));
-      if (group) setName(group.name);
+      const said = settingsErrorMessage(failure, t("groupUpdateFailed"));
+      if (onRefused) onRefused(said);
+      else setError(said);
+      if (group && !onRefused) setName(group.name);
       return false;
     } finally {
       setBusy(false);
@@ -130,23 +147,28 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
     }
   }
 
-  // The name keeps as its field is left, or as the window closes with it
-  // still in hand; left empty, it is the name it was.
+  // The name keeps on Enter, as its field is left, or as the window closes
+  // with it still in hand; left empty, it is the name it was. The field stays
+  // until the name is kept — Enter leaves the caret in it: one refused stays
+  // in it with why under it until it is sent again, to change or leave with
+  // Esc; closing the window with it says why in a notice.
   const nameAsked = useRef("");
-  const saveName = () => {
-    setNaming(false);
+  const saveName = (closing = false) => {
     const trimmed = name.trim();
     if (!group || !trimmed || trimmed === group.name) {
+      setNaming(false);
+      setNameError("");
       if (group) setName(group.name);
       return;
     }
     if (trimmed === nameAsked.current) return;
     nameAsked.current = trimmed;
-    void change({ name: trimmed });
+    setNameError("");
+    void change({ name: trimmed }, closing ? (said) => notify(said, "error") : setNameError).then((kept) => { if (kept) setNaming(false); });
   };
   const leave = () => {
     if (busy || adding || iconPicking) return;
-    if (naming) saveName();
+    if (naming) saveName(true);
     onClose();
   };
   // The teamspace made from the group starts with its name and mark
@@ -158,13 +180,24 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
     if (!group || busy || adding || iconPicking) return;
     // A name still in its field is kept first, and the teamspace takes it.
     const typed = naming ? name.trim() : "";
-    if (naming) saveName();
+    if (naming) saveName(true);
     onMakeTeamspace({ id: group.id, name: typed || group.name, icon: group.icon });
   };
 
   const wanted = query.trim().toLowerCase();
-  const shownMembers = groupMembersReaderFirst(group?.members ?? [], session.user.id).map(({ userId }) => ({ userId, member: byId.get(userId) }))
-    .filter(({ userId, member }) => !wanted || `${member?.displayName ?? ""} ${member?.email ?? ""} ${userId}`.toLowerCase().includes(wanted));
+  const shownMembers = useMemo(() => groupMembersReaderFirst(group?.members ?? [], session.user.id).map(({ userId }) => ({ userId, member: byId.get(userId) }))
+    .filter(({ userId, member }) => !wanted || `${member?.displayName ?? ""} ${member?.email ?? ""} ${userId}`.toLowerCase().includes(wanted)),
+  [byId, group?.members, session.user.id, wanted]);
+  // Named once every member is in hand, a group's people wait for it rather than show their accounts' IDs.
+  const namesReading = membersReading && (group?.members ?? []).some(({ userId }) => !byId.has(userId));
+  // The row whose "…" menu is open stays drawn, the menu hanging from its button.
+  const memberList = useRef<HTMLUListElement>(null);
+  const menuIndex = menuFor ? shownMembers.findIndex(({ userId }) => userId === menuFor) : -1;
+  const windowed = useWindowedRows({
+    listRef: memberList, count: tab === "members" ? shownMembers.length : 0, threshold: WINDOW_THRESHOLD,
+    estimateSize: () => phone ? PHONE_ROW_HEIGHT : ROW_HEIGHT,
+    getItemKey: (index) => shownMembers[index]?.userId ?? index, pinned: menuIndex >= 0 ? [menuIndex] : [],
+  });
   const shownTeamspaces = (group?.teamspaces ?? []).filter((teamspace) => !wanted || teamspace.name.toLowerCase().includes(wanted));
   const openTab = (next: GroupTab) => { setTab(next); setQuery(""); };
   const menuMember = menuFor ? byId.get(menuFor) : undefined;
@@ -196,15 +229,16 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
             </ErrorBoundary>
           ) : null}
         </span>
-        {naming ? (
+        {naming ? (<>
           <input className={`${nameFieldStyles.field} ${styles.nameField}`} value={name} maxLength={200} autoComplete="off" autoFocus
             aria-label={t("groupCreateNameLabel")} onFocus={caretAtEnd} data-focus-leaves
-            onChange={(event) => setName(event.target.value)} onBlur={saveName}
+            onChange={(event) => setName(event.target.value)} onBlur={() => saveName()}
             onKeyDown={(event) => nameFieldKeyDown(event, {
-              onEnter: (field) => field.blur(),
-              onEscape: () => { setName(group?.name ?? ""); nameAsked.current = group?.name ?? ""; setNaming(false); },
+              onEnter: () => saveName(),
+              onEscape: () => { setName(group?.name ?? ""); nameAsked.current = group?.name ?? ""; setNameError(""); setNaming(false); },
             })} />
-        ) : (
+          {nameError ? <p className={nameFieldStyles.reason} role="alert" data-group-name-error>{nameError}</p> : null}
+        </>) : (
           <div className={styles.nameLine}>
             <h2 id={titleId}>{group?.name ?? ""}</h2>
             {canManage && group ? (
@@ -267,12 +301,16 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
               ) : null}
             </div>
             {tab === "members" ? (
-              shownMembers.length ? (
-                <ul className={styles.list} data-group-members>
-                  {shownMembers.map(({ userId, member }) => {
+              namesReading ? <p className={styles.empty} role="status">{t("loadingMembers")}</p> : shownMembers.length ? (
+                <ul ref={memberList} className={`${styles.list} ${memberRows.list}`} data-group-members>
+                  {windowed.entries.map((entry) => {
+                    if (entry.kind === "gap") return <li key={entry.key} aria-hidden="true" style={windowGapStyle(entry.size)} />;
+                    const { userId, member } = shownMembers[entry.index];
                     const label = member?.displayName || member?.email || userId;
                     return (
-                      <li key={userId} className={phone ? `${styles.person} ${phoneLines.personLine}` : styles.person} data-phone={phone ? "" : undefined}>
+                      <li key={userId} ref={windowed.measure} data-index={entry.index}
+                        className={phone ? `${styles.person} ${phoneLines.personLine} ${memberRows.row}` : `${styles.person} ${memberRows.row}`}
+                        data-phone={phone ? "" : undefined}>
                         <PersonAvatar userId={userId} name={member?.displayName} size={28} />
                         <span className={phone ? `${styles.personText} ${phoneLines.personWords}` : styles.personText}>
                           <span className={phone ? `${styles.personName} ${phoneLines.personWordsName}` : styles.personName}>{label}
@@ -289,6 +327,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
                       </li>
                     );
                   })}
+                  {windowed.after > 0 ? <li aria-hidden="true" style={windowGapStyle(windowed.after)} /> : null}
                 </ul>
               ) : <p className={styles.empty}>{t(wanted ? "groupNoMatch" : "groupMembersNone")}</p>
             ) : shownTeamspaces.length ? (
@@ -317,7 +356,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
       ) : null}
       {adding && group ? (
         <WorkspaceGroupAddMembers groupName={group.name} candidates={[...byId.values()].filter((member) => !group.members.some((held) => held.userId === member.userId))}
-          busy={busy} onClose={() => setAdding(false)}
+          reading={membersReading} busy={busy} onClose={() => setAdding(false)}
           onAdd={async (userIds) => { if (await change({ add: userIds })) setAdding(false); }} />
       ) : null}
     </div>

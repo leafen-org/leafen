@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { request } from "@/apiTransport";
-import { isPackagedClient } from "./packagedClient";
+import { isComputerApp, isPhoneApp } from "./packagedOrigins";
 import { onDocumentUnread } from "./documentChrome";
 import { followAcrossTabs, tellTabs } from "./followAcrossTabs";
 import { serverOrigin } from "./serverOrigin";
@@ -18,13 +18,15 @@ import { rememberedServerIdentities, rememberedServerIdentity } from "./serverKe
  * hands it the person's choice — on by default, turned off per device in
  * Settings → Notifications — and the server identities it remembers.
  *
- * A phone's app gets no push (Leafen runs no push relay): while it is open
- * the window keeps the unread count on the
- * icon and hands what it watched to the app, which asks the server what came
- * since when the system wakes it in the background and shows that (the iOS
- * app's notices service; Android's, as window.leafenNotices). Real-time
- * notifications on a phone come to Leafen
- * added to the home screen, by web push.
+ * A phone's official app gets push through Leafen's push relay, which the
+ * app connects for each account it is signed in to (the phone apps' own
+ * files). Beside it, while the app is open the window keeps the unread count
+ * on the icon and hands what it watched to the app, which asks the server
+ * what came since when the system wakes it in the background and shows that
+ * (the iOS app's notices service; Android's, as window.leafenNotices) — all a
+ * phone gets from a server whose administrator turned push to the phone apps
+ * off. In a phone's browser, real-time notifications come to Leafen added to
+ * the home screen, by web push.
  */
 
 export type DesktopNoticeState = "on" | "off" | "denied";
@@ -63,12 +65,12 @@ function keepPlace(userId: string, workspaces: string, through: number) {
 
 /** Whether this window is the packaged app's on a desktop, whose menu bar shows notifications. */
 export function desktopNoticesHere(): boolean {
-  return isPackagedClient() && !/Android|iPhone|iPad/u.test(navigator.userAgent);
+  return isComputerApp();
 }
 
 /** Whether this window is the packaged app's on a phone, which refreshes notifications in the background. */
 export function phoneNoticesHere(): boolean {
-  return isPackagedClient() && /Android|iPhone|iPad/u.test(navigator.userAgent);
+  return isPhoneApp();
 }
 
 /** What the window last saw, for a phone's background refresh; null stops it. */
@@ -79,10 +81,16 @@ type NoticeShell = {
   allow(): Promise<boolean>;
   unread(count: number): Promise<void>;
   watch(watch: NoticeWatch): Promise<void>;
-  /** A desktop's: the person's notices on this server turned off here, or on again. */
+  /**
+   * The person's notices on this server turned off here, or on again: a
+   * desktop's menu bar leaves them out; a phone's app takes back the push
+   * address it gave the server for the account, and gives one again.
+   */
   quiet(profile: string, userId: string, quiet: boolean): Promise<void>;
   /** A desktop's: the server identities the window remembers (serverKeyPin.ts). */
   identities(identities: Record<string, string>): Promise<void>;
+  /** A phone's: an account signing out takes back the push address the app gave its server, with its sign-in. */
+  signOutPush(profile: string, userId: string, token: string): Promise<void>;
 };
 
 type AndroidNotices = {
@@ -122,8 +130,9 @@ function androidShell(bridge: AndroidNotices): NoticeShell {
       await ask({ op: "watch", profile: watch?.profile ?? "", workspaces: watch?.workspaces ?? [], through: watch?.through ?? 0,
         identity: watch?.identity ?? "" });
     },
-    quiet: async () => undefined,
+    quiet: async (profile, userId, quiet) => { await ask({ op: "quiet", profile, userId, quiet }); },
     identities: async () => undefined,
+    signOutPush: async (profile, userId, token) => { await ask({ op: "signOutPush", profile, userId, token }); },
   };
 }
 
@@ -138,10 +147,13 @@ function wailsShell(): NoticeShell {
       await shell("Watch", watch?.profile ?? "", watch?.workspaces ?? [], watch?.through ?? 0, watch?.identity ?? "");
     },
     quiet: async (profile, userId, quiet) => {
-      if (desktopNoticesHere()) await shell("Quiet", profile, userId, quiet);
+      if (desktopNoticesHere() || phoneNoticesHere()) await shell("Quiet", profile, userId, quiet);
     },
     identities: async (identities) => {
       if (desktopNoticesHere()) await shell("KnowIdentities", identities);
+    },
+    signOutPush: async (profile, userId, token) => {
+      if (phoneNoticesHere()) await shell("SignOutPush", profile, userId, token);
     },
   };
 }
@@ -219,11 +231,27 @@ export async function turnDesktopNoticesOn(session: Session): Promise<DesktopNot
 
 export async function turnDesktopNoticesOff(session: Session): Promise<DesktopNoticeState> {
   keepSetting(session.user.id, "off");
-  // A desktop's menu bar leaves this account's notices and count out.
-  if (desktopNoticesHere()) await noticeShell().quiet(activeProfileId(), session.user.id, true).catch(() => undefined);
-  else await noticeShell().unread(0).catch(() => undefined);
+  // A desktop's menu bar leaves this account's notices and count out; a
+  // phone's app takes back the push address it gave the server for it, so
+  // no push comes, and its icon's count goes.
+  await noticeShell().quiet(activeProfileId(), session.user.id, true).catch(() => undefined);
+  if (!desktopNoticesHere()) await noticeShell().unread(0).catch(() => undefined);
   await noticeShell().watch(null).catch(() => undefined);
   return "off";
+}
+
+/**
+ * A phone's app takes back the push address it gave this account's server
+ * while the account's sign-in still holds — signing out runs it before the
+ * server ends the sign-in — so the server sends the account's notices to the
+ * phone no more; after, the app would have no token to ask with. An app
+ * without the step goes on as before.
+ */
+export async function leavePhonePush(session: Session): Promise<void> {
+  if (!phoneNoticesHere()) return;
+  const profile = activeProfileId();
+  if (profile === LOCAL_PROFILE_ID || !profile.startsWith("http")) return;
+  await noticeShell().signOutPush(profile, session.user.id, session.token).catch(() => undefined);
 }
 
 // The server takes 64 workspaces an ask; more are asked in turn and the
@@ -254,6 +282,10 @@ async function askNotices(session: Session, workspaceIds: readonly string[], aft
 export function useDesktopNotices(session: Session, workspaceIds: readonly string[]) {
   const key = workspaceIds.join(",");
   useEffect(() => {
+    // A phone's app hears the person's choice here as the window starts
+    // too, for an app that lost its own note of it or kept it before it
+    // took a push address back for it.
+    if (phoneNoticesHere()) void noticeShell().quiet(activeProfileId(), session.user.id, turnedOff(session.user.id)).catch(() => undefined);
     if (!desktopNoticesHere()) return;
     void noticeShell().identities(rememberedServerIdentities()).catch(() => undefined);
     void noticeShell().quiet(activeProfileId(), session.user.id, turnedOff(session.user.id)).catch(() => undefined);

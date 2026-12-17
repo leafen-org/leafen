@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { inviteMailTime } from "@/lib/inviteMail";
 import { personDistinction } from "@/lib/peopleDirectory";
 import type { WorkspaceMemberDirectoryItem, WorkspaceMemberInvitation } from "@/workspaceMembershipWire.generated";
 import type { WorkspaceMemberRole } from "./WorkspaceMemberRoleMenu";
@@ -57,8 +58,9 @@ export function WorkspaceMemberPhoneList({ members, invitations, label, roleOf, 
             <span className={styles.nameLine}><strong className={styles.name}>{invitation.email}</strong>
               {/* An invitation as a restricted member carries a member's tag of it. */}
               {invitation.restricted ? <span className={styles.restrictedTag} data-role="restricted">{t("memberPhoneRestrictedTag")}</span> : null}</span>
-            {invitation.mailFailed ? <span className={styles.failed} data-invitation-mail-failed>{t("invitationMailFailed")}</span>
-              : <span className={styles.sub}>{t("invitationPending")}</span>}
+            {invitation.mailFailed ? <span className={`${styles.failed} ${styles.waits}`} data-invitation-mail-failed>{t("invitationMailFailed")}</span>
+              : <span className={`${styles.sub} ${styles.waits}`}>{invitation.mailWaitsUntil
+                ? t("invitationMailLater", { time: inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}
           </span>
           <span className={styles.role}>
             {invitation.signupToken ? (

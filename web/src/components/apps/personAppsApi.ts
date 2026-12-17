@@ -2,39 +2,20 @@ import { request } from "@/apiTransport";
 import {
   appPlatformOperations,
   type AppConsent,
-  type AppPersonCatalog,
   type AppPasswordCreated,
   type AppPasswordList,
   type AppPersonCredentialList,
   type AppPersonScheduleList,
-  type AppRequest,
 } from "@/appPlatformWire.generated";
 import { answeredUnlessAway } from "@/lib/serverReach";
 import type { Session } from "@/types";
 
-// A person's own app calls (internal/app/app_platform_install_policy.go):
-// what they may ask for or add, asking, adding, and agreeing again.
+// A person's own app calls: agreeing again to what an app may do
+// (internal/app/app_platform_install_policy.go), what they gave apps, their
+// app passwords and their schedules.
 
 const fill = (path: string, values: Record<string, string>) =>
   path.replace(/\{(\w+)\}/gu, (_, name: string) => encodeURIComponent(values[name] ?? ""));
-
-/** The apps the person may open and those offered; failing at once while the server is away (answeredUnlessAway). */
-export function readPersonCatalog(session: Session) {
-  return answeredUnlessAway(request<AppPersonCatalog>(appPlatformOperations.personCatalog.path, { method: appPlatformOperations.personCatalog.method }, session));
-}
-
-export function requestApp(session: Session, input: { catalogId: string; appId: string; tenancyKey: string; reason: string }) {
-  return request<AppRequest>(appPlatformOperations.requestApp.path, {
-    method: appPlatformOperations.requestApp.method, body: JSON.stringify(input),
-  }, session);
-}
-
-/** Without a hash, what the app may do; with the hash the person accepted, adds it. */
-export function selfInstallApp(session: Session, input: { catalogId: string; appId: string; tenancyKey: string; acceptPermissionsHash?: string }) {
-  return request<AppConsent>(appPlatformOperations.selfInstall.path, {
-    method: appPlatformOperations.selfInstall.method, body: JSON.stringify(input),
-  }, session);
-}
 
 /** Without a hash, what the person is asked to agree to again; with it, their consent. */
 export function consentToApp(session: Session, installId: string, tenancyKey: string, permissionsHash = "") {
@@ -62,7 +43,8 @@ export function readPersonPasswords(session: Session) {
 }
 
 /** Makes an app password, whose secret this answer alone holds. */
-export function createPersonPassword(session: Session, input: { installId: string; tenancy: string; name: string }) {
+// An app's password names its install and organization; a service's, the service.
+export function createPersonPassword(session: Session, input: { installId: string; tenancy: string; name: string } | { service: string; name: string }) {
   return request<AppPasswordCreated>(appPlatformOperations.createPersonPassword.path, {
     method: appPlatformOperations.createPersonPassword.method, body: JSON.stringify(input),
   }, session);

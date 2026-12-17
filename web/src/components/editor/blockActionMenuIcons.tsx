@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import {
   ArrowBendUpRightIcon, ArrowDown, ArrowsLeftRight, ArrowUpRightIcon, BracesIcon, CaptionIcon, CodeCopyIcon, CodeWrapIcon, CommentIcon, ComposeIcon, Copy, DotsHorizontal, DownloadCircleIcon,
   ExpandDiagonalIcon, FileText, GridIcon, ImageReplaceIcon, LinkIcon, MergeCsvIcon, LinkPlusIcon, LockIcon, OpenInNew, PaintRollerIcon, PresentIcon, SmileIcon, SuggestEditIcon, SyncOffIcon,
-  TableFitWidthIcon, Trash, TurnIntoIcon, ZoomInIcon, ArchiveIcon, SidePeekIcon, FullPagePeekIcon, Star, ImageAlignIcon, QuoteSizeIcon, ClickEffectIcon,
+  TableFitWidthIcon, Trash, TurnIntoIcon, ZoomInIcon, ArchiveIcon, CloudUploadIcon, SidePeekIcon, FullPagePeekIcon, Star, ImageAlignIcon, QuoteSizeIcon, ClickEffectIcon,
 } from "@/icons/leafen";
 import { LightningIcon } from "@/icons/leafen/databaseIcons";
 
@@ -29,6 +29,8 @@ export const ACTION_ICONS: Record<string, ReactNode> = {
   synced: <SyncOffIcon size="regular" />,
   "unsync-all": <SyncOffIcon size="regular" />,
   download: <DownloadCircleIcon size="regular" />,
+  // "Drive에 사본 저장": a cloud with an arrow up.
+  "save-copy-to-drive": <CloudUploadIcon size="regular" />,
   "copy-image": <Copy size="regular" />,
   caption: <CaptionIcon size="regular" />,
   "copy-source": <LinkIcon size="regular" />,

@@ -1,3 +1,5 @@
+//go:build !ios && !android
+
 package main
 
 import (
@@ -66,8 +68,8 @@ func (recovery *StartupRecovery) Report() string {
 	return report.String()
 }
 
-// CanOpenDataFolder says whether this device shows a folder in its file
-// manager: a computer does, a phone doesn't.
+// CanOpenDataFolder says whether this computer shows a folder in its file
+// manager.
 func (recovery *StartupRecovery) CanOpenDataFolder() bool {
 	return dataFolderOpens
 }

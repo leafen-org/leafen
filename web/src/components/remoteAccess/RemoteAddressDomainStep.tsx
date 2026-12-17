@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { serverComputerContext } from "@/lib/serverComputer";
 import { TunnelFailureDetails } from "./TunnelFailureDetails";
 import { tunnelFailureLine } from "./tunnelFailureLine";
 import styles from "./RemoteAddressChoice.module.css";
@@ -41,7 +42,7 @@ export function RemoteAddressDomainForm({ domain, token, door, busy, error, onDo
       {/* Open while a token is in it, so one put in before going back is seen again. */}
       <details className={`${styles.more} ${own.fold}`} data-remote-domain-tunnel open={token ? true : undefined}>
         <summary className={own.foldSummary}>{t("serverConsole:remoteChoice.tunnelToken")}</summary>
-        <p className={styles.fact}>{t("serverConsole:remoteChoice.tunnelTokenBody")}</p>
+        <p className={styles.fact}>{t("serverConsole:remoteChoice.tunnelTokenBody", { context: serverComputerContext() })}</p>
         <label className={styles.field}>
           <span>{t("serverConsole:tunnel.tokenField")}</span>
           <input type="password" autoComplete="off" value={token} disabled={busy} placeholder={t("serverConsole:tunnel.tokenPlaceholder")}

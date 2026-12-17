@@ -1,27 +1,13 @@
-import { addressReach } from "./addressReach";
-import { hasPublishedAddress, linkOrigin } from "./serverOrigin";
+import { activeDateLocale, shortTimeFields } from "./i18n";
 
-/**
- * What became of the mail an invitation by address asks for, said alike by
- * every place that invites one — the share window's notice and the invitee's
- * row, and "멤버 추가하기": sent with its link; sent without one, as a server
- * with no public address can't make links others open, so the link is the
- * inviter's to hand on; not sent at all, where the server sends no mail;
- * held back by the limits on invitation mail per inviter and per address
- * (page_share_invite_emails.go), where it does; or failed, every try or the
- * last one.
- */
-export type InviteMail = "sent" | "sentWithoutLink" | "notSent" | "limited" | "failed";
+// What became of an invitation's mail is decided once for every app on the
+// server, from what the server is (shared-web/src/serverFacts.ts); the
+// documents read it here.
+export { inviteMail, type InviteMail } from "./serverFacts";
 
-/**
- * The mail's fate, from whether the server sends mail (it has read its
- * runtime config) and what the server kept of this invitation's mail, when
- * it didn't go.
- */
-export function inviteMail(mailSends: boolean, held: "limited" | "failed" | "" = ""): InviteMail {
-  if (!mailSends) return "notSent";
-  if (held) return held;
-  // Not with a link at an address of this computer alone, which the server
-  // doesn't send (its othersLinkOrigin).
-  return hasPublishedAddress() && addressReach(linkOrigin()) !== "loopback" ? "sent" : "sentWithoutLink";
+/** When a mail waiting its turn goes, as its row and notice say it: the time of day, after the day where that isn't today. */
+export function inviteMailTime(at: number): string {
+  const locale = activeDateLocale(), date = new Date(at);
+  const day = date.toDateString() === new Date().toDateString() ? {} : { month: "long", day: "numeric" } as const;
+  return new Intl.DateTimeFormat(locale, { ...day, ...shortTimeFields(locale) }).format(date);
 }

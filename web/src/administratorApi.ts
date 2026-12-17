@@ -22,6 +22,9 @@ import type {
   AdministratorReplicaResult,
   AdministratorServerMoveIn,
   AdministratorServerMoveOut,
+  AdministratorServerResetInput,
+  AdministratorServerResetPasskey,
+  AdministratorServerResetState,
   AdministratorStandbyCode,
   AdministratorBackupRecoveryCode,
   AdministratorScheduledBackupInput,
@@ -331,6 +334,11 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
         { method: "POST", body: JSON.stringify({ snapshot, requestId: newId() }), signal },
         session,
       ),
+    // One service's data alone, from a backup that holds it.
+    restoreServiceFromBackup: (session: Session, snapshot: string, service: string, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>(
+        `${administratorBackupPath}/schedule/restore/service`, { method: "POST", body: JSON.stringify({ snapshot, service }), signal }, session,
+      ),
     cancelScheduledBackupRestore: (session: Session, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(
         `${administratorBackupPath}/schedule/restore`, { method: "DELETE", signal }, session,
@@ -405,5 +413,13 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
     restoreReplica: (session: Session, takeOver = false, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(`${administratorBackupPath}/replica/restore`,
         { method: "POST", body: JSON.stringify(takeOver ? { takeOver } satisfies AdministratorReplicaRestoreInput : {}), signal }, session),
+    serverReset: (session: Session, signal?: AbortSignal) =>
+      request<AdministratorServerResetState>("/admin/server-reset", { signal }, session),
+    beginServerResetPasskey: (session: Session, signal?: AbortSignal) =>
+      request<AdministratorServerResetPasskey>("/admin/server-reset/passkey", { method: "POST", body: "{}", signal }, session),
+    resetServer: (session: Session, input: AdministratorServerResetInput, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>("/admin/server-reset", { method: "POST", body: JSON.stringify(input), signal }, session),
+    restoreServerResetBackup: (session: Session, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>("/admin/server-reset/backup/restore", { method: "POST", body: "{}", signal }, session),
   };
 }

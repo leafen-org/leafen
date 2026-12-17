@@ -13,11 +13,12 @@ import { usePageVisitRecorder } from "@/components/product/usePageVisitRecorder"
 import { PageLayoutTabProviders } from "./PageLayoutTabProviders";
 import { useFilterThisPage } from "./filterThisPage";
 import { requestDatabaseTemplate, useDatabaseTemplates } from "@/lib/databaseTemplateRequests";
-import type { DatabaseSubitemsFeature, Page } from "@/lib/types";
+import type { DatabaseSubitemsFeature, Page, PropertyType } from "@/lib/types";
 import { useViewRowPathDatabase } from "./useViewRowPathDatabase";
 import { subitemsWhilePaired, toolbarSubitemsFeature } from "./subitemFilterScope";
 import { useDefaultTemplateRows } from "./useDefaultTemplateRows";
 import { useTemplateBodyRows } from "./templateBodyRows";
+import { rowLockAsStep } from "./rowPageSteps";
 import { usePublicPageHref } from "@/lib/publicPageLinks";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
 import { DatabaseQuickFilterBar } from "./DatabaseQuickFilterBar";
@@ -67,6 +68,7 @@ import { DatabaseRowsPreviewContext } from "./databaseRowsPreview";
 import previewStyles from "./databaseRowsPreview.module.css";
 import { NativeTableViewMount } from "./NativeTableViewMount";
 import { RELATION_CREATION_BOUNDS, relationDatabaseOptions } from "@/lib/relationPropertyCreationModel";
+import { madeAfterPaint } from "./madeAfterPaint";
 import { NativeTimelineViewMount } from "./NativeTimelineViewMount";
 import { DatabaseArchivedRowsContext } from "./databaseArchivedRowsContext";
 import { ArchivedRowsBar, useArchivedRowsMode } from "./DatabaseArchivedRowsMode";
@@ -81,12 +83,12 @@ import type { OpenCommentsDetail } from "../comments/commentPanelEvents";
 import { PageAnalyticsObserver } from "../page/PageAnalyticsObserver";
 import { PublicDatabaseRowPage } from "./PublicDatabaseRowPage";
 import { RowPageUnavailable } from "./RowPageUnavailable";
-import { databaseViewLink, databaseViewLinkId, effectiveOpenPageIn } from "./databaseViewShared";
+import { databaseViewLink, databaseViewLinkId, effectiveOpenPageIn, listViewLink } from "./databaseViewShared";
 import { galleryPresentationPage } from "./galleryViewModel";
 import { DatabaseViewControlsContext } from "./DatabaseViewControls";
 import { DatabasePropertySettingsContext } from "./databasePropertySettings";
 import { useDatabaseViewController } from "./useDatabaseViewController";
-import { useDatabasePageLayoutBuilder } from "./useDatabasePageLayoutBuilder";
+import { useDatabasePageLayoutBuilder, viewPreviewPages } from "./useDatabasePageLayoutBuilder";
 import { usePropertyAccessDialog } from "./usePropertyAccessDialog";
 import { OpenDatabasePagesContext, RowsOpenInContext } from "./databaseRowOpeners";
 import { RollupPageOpenContext } from "./RollupPageLinks";
@@ -97,7 +99,6 @@ import { useDatabasePersonalQueries } from "./useDatabasePersonalQueries";
 import { useSaveViewAsNew } from "./useSaveViewAsNew";
 import { DatabaseFilterBarContext, useDatabaseFilterBarState } from "./databaseFilterBar";
 import { useRelativeSprintsVersion } from "./databaseSprintContext";
-import { serverUrl } from "@/lib/serverOrigin";
 import { requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { DatabaseRowCommentKey } from "./DatabaseRowCommentKey";
 import { useRowPeekSiblings, viewFirstShownRowId } from "./rowPeekSiblings";
@@ -129,7 +130,7 @@ export type NativeDatabaseViewMountProps = {
   workspaceId: string;
   session: Session | null;
   formService?: NativeFormService;
-  onAddProperty?: (source: GraphDataSource, type: GraphProperty["type"], name: string, config?: Record<string, unknown>) => Promise<GraphProperty | null>;
+  onAddProperty?: (source: GraphDataSource, type: PropertyType, name: string, config?: Record<string, unknown>, from?: string, place?: (it: GraphProperty) => GraphView) => Promise<GraphProperty | null>;
   onConfiguredView?: (view: GraphView) => void;
   configurationReady?: boolean;
   readOnly?: boolean;
@@ -217,7 +218,7 @@ export function NativeDatabaseViewMount({
   const [viewControlsSlot, setViewControlsSlot] = useState<HTMLElement | null>(null);
   const [formBarSlot, setFormBarSlot] = useState<HTMLElement | null>(null);
   const [taskSettings, setTaskSettings] = useState<boolean | null>(null), [taskRoles, setTaskRoles] = useState<ReadonlySet<string>>(() => new Set());
-  const subitemsOn = subitems !== null, taskDatabase = taskSettings ?? source.taskDatabase === true; // settings unread (offline): the read's mark
+  const subitemsOn = subitems !== null, taskDatabase = taskSettings ?? source.taskDatabase === true, tableSubitems = taskSettings === null || loadedSubitems && !subitems ? undefined : subitemsOn; // settings unread (offline): the read's mark; sub-items unknown to a table (which opens a row as they turn on) till read with their pair
   const cardPageContent = useMemo(() => session ? createCardPageContent(session) : null, [session]);
   // An inline database is a piece of its pages' path.
   const ownPage = useDatabaseOwnPage(), fullPageHref = useDatabaseFullPageLink();
@@ -363,13 +364,13 @@ export function NativeDatabaseViewMount({
     () => session && !readOnly ? createRelationDatabaseSearch(session, workspaceId) : undefined,
     [readOnly, session, workspaceId],
   );
-  const { rowActions, rowMenu, rowWritable, analyticsDocked, sidePanel, rowPageWritable,
+  const { rowActions, rowMenu, rowWritable, trashRows, analyticsDocked, sidePanel, rowPageWritable,
     rowPageReadOnly } = useViewMountRowMenu({ session, service: rowPageService,
       reread: () => databaseViewAdapter.dataSources?.reread(),
     rowPageSnapshot, menuRowPage: latestRowPage, rowPageOf, tableAdapter, closeRow: controller.closeRow, closeRowAtPress: controller.closeRowAtPress, analyticsService, pathDatabase,
     workspaceId, pageId, source, dataSources, readOnly, rowsReadOnly, structureLocked, listOnly, selectedRowId, rowTitle, rows, properties, titleProperty,
     activeView, cellEnvironment: rowPageCellEnvironment, toolbarCommands, openRow,
-    rowPageFull: controller.rowSelection?.mode === "full",
+    rowPageMode: controller.rowSelection?.mode,
     rowPageAll: { open: Boolean(commentsRow?.detail?.all),
       close: () => setCommentsRow((open) => open?.detail?.all ? null : open) },
     holderPageId: containerPageId, readOnlyHere,
@@ -407,17 +408,17 @@ export function NativeDatabaseViewMount({
   const { snapshot: boardSnapshot, operations: boardOperations } = useNativeBoardView({ block, source, activeView, view: toolbarView, properties, rows,
     snapshotIdentity, contextIdentity, requestGeneration: snapshot.requestGeneration, workspaceId, containerPageId: filterPageId, currentUserId: session?.user.id,
     subitems, propertyValueContext: rowPreviewPropertyValueContext, filterSnapshot: propertyValueSnapshot, cellEnvironment: rowPageCellEnvironment,
-    readOnly: Boolean(rowsReadOnly), boardAdapter, tableAdapter, noResults, rowMenu, toolbarCommands, openRow, changeRowTrash, onError: viewFailed });
+    readOnly: Boolean(rowsReadOnly), boardAdapter, tableAdapter, noResults, rowMenu, toolbarCommands, openRow, trashRows, onError: viewFailed });
 
   const cardView = <NativeCardDatabaseViewMount snapshot={{ ...snapshot, activeView: toolbarView }}
     session={session} currentUserId={session?.user.id} workspaceId={workspaceId} pageId={pageId} contextPageId={filterPageId} tableAdapter={tableAdapter}
     relationValueContext={rowPreviewPropertyValueContext} subitems={subitems}
-    onAddProperty={onAddProperty ? (type, name, config) => onAddProperty(source, type, name, config) : undefined}
+    onAddProperty={onAddProperty ? (type, name, config, place) => onAddProperty(source, type, name, config, toolbarView.id, place) : undefined}
     onError={viewFailed} onOpenRow={openRow}
     openRowContextMenu={rowMenu.openRowContextMenu} openRowContextMenuFromElement={rowMenu.openRowContextMenuFromElement}
     rowContextMenu={rowMenu.rowContextMenu} noResults={noResults}
     onOpenGroupSettings={() => toolbarCommands.current?.openViewSettings("group")}
-    trashRows={rowWritable ? async (rowIds) => { await changeRowTrash(rowIds, true); } : undefined}
+    trashRows={trashRows}
     duplicateRows={rowWritable && tableAdapter ?
       (rowIds, place) => tableAdapter.duplicateRows(rowIds, () => true, activeView, place) : undefined}
     propertyCellEnvironment={rowsWritten ? rowPageCellEnvironment : undefined}
@@ -429,11 +430,11 @@ export function NativeDatabaseViewMount({
   const readerPills = !viewWritable && (readOnly || structureLocked) && !embedded;
   const ownQuery = personal.hasOwnQuery(activeView.id) ? { saved: activeView, onReset: () => personal.resetOwnQuery(activeView.id),
     onSaveForEveryone: viewWritable ? () => personal.saveForEveryone(activeView.id) : undefined, onSaveAsNewView: viewWritable ? () => void saveViewAsNew(activeView) : undefined } : null;
-  const tableView = <NativeTableViewMount noResults={noResults} adapter={tableAdapter} currentUserId={session?.user.id} subitemsEnabled={subitemsOn} taskDatabase={taskDatabase}
+  const tableView = <NativeTableViewMount noResults={noResults} adapter={tableAdapter} currentUserId={session?.user.id} subitemsEnabled={tableSubitems} taskDatabase={taskDatabase}
     subitemPair={subitems ? { parentPropertyId: subitems.parentPropertyId, childrenPropertyId: subitems.childrenPropertyId, onTitle: subitems.showToggleOnTitle === true } : undefined}
-    trashRows={rowWritable ? async (rowIds) => { await changeRowTrash(rowIds, true); } : undefined}
+    trashRows={trashRows}
     dataSource={source} dataSources={dataSources} filterGraph={filterGraph}
-    onAddProperty={onAddProperty ? (type, name, config) => onAddProperty(source, type, name, config) : undefined}
+    onAddProperty={onAddProperty ? (type, name, config) => onAddProperty(source, type, name, config, toolbarView.id) : undefined}
     searchRelationDatabases={searchRelationDatabases}
     // A table head's "⋯" opens the view settings at "속성 표시 여부", docked at the side.
     onOpenProperties={() => toolbarCommands.current?.openViewSettings("properties")}
@@ -447,14 +448,14 @@ export function NativeDatabaseViewMount({
   const timelineView = <NativeTimelineViewMount adapter={timelineAdapter} cellAdapter={tableAdapter} currentUserId={session?.user.id}
     dataSource={source} dataSources={dataSources} filterGraph={filterGraph}
     onOpenGroupSettings={() => toolbarCommands.current?.openViewSettings("group")}
-    trashRows={rowWritable ? async (rowIds) => { await changeRowTrash(rowIds, true); } : undefined}
+    trashRows={trashRows}
     duplicateRows={rowWritable && tableAdapter ? (rowIds, place) => tableAdapter.duplicateRows(rowIds, () => true, activeView, place) : undefined}
     onError={viewFailed} onOpenRow={(rowId, mode) => openRow(rowId, mode === "default" ? effectiveOpenPageIn(toolbarView) : mode)} onCloseRow={controller.closeRowAtPress}
     openRowContextMenu={rowMenu.openRowContextMenu} openRowContextMenuFromElement={rowMenu.openRowContextMenuFromElement}
     pageId={pageId} contextPageId={filterPageId} properties={properties} readOnly={rowsReadOnly} rowContextMenu={rowMenu.rowContextMenu}
-    rows={rows} subitems={subitems} view={toolbarView} workspaceId={workspaceId} />;
-  const formView = <VisitedFormView bounds={nativeFormSurfaceBounds} dataSource={source} formService={formService}
-    onAddProperty={onAddProperty} onConfiguredView={onConfiguredView} pageId={pageId} properties={properties}
+    rows={rows} subitems={subitems} view={toolbarView} workspaceId={workspaceId} noResults={noResults} />;
+  const formView = <VisitedFormView key={toolbarView.id} bounds={nativeFormSurfaceBounds} dataSource={source} formService={formService}
+    onAddProperty={onAddProperty && ((at, type, name, config) => onAddProperty(at, type, name, config, toolbarView.id))} onConfiguredView={onConfiguredView} pageId={pageId} properties={properties}
     onUpdateProperty={tableAdapter && !readOnly && !structureLocked ? (property) => {
       const owner = generation.current.value;
       tableAdapter.commitProperties([property], () => generation.current.value === owner)
@@ -508,7 +509,7 @@ export function NativeDatabaseViewMount({
     ChartView: cardView, FormView: formView, DashboardView: dashboardView, FeedView: cardView, MapView: cardView,
   };
   const copyViewLink = async (viewId: string) => {
-    if (await copyText(listOnly ? `${serverUrl(listOnly === "tasks" ? "/my-tasks" : "/people")}?v=${encodeURIComponent(viewId)}` :
+    if (await copyText(listOnly ? listViewLink(listOnly, viewId) :
       databaseViewLink(databaseViewLinkId({ pageId: containerPageId, blockId: block.id, ownPage }),
         viewId))) notify(t("databaseView:copiedViewLink"),
       "success");
@@ -532,7 +533,7 @@ export function NativeDatabaseViewMount({
     configurationReady={configurationReady} formBarSlotRef={setFormBarSlot} viewControlsSlotRef={setViewControlsSlot}
     dataSources={dataSources} filterGraph={filterGraph} pageId={pageId} contextPageId={filterPageId} properties={properties} readOnly={readOnly}
     rows={rows} search={toolbarSearch} session={session} source={source} tableAdapter={personal.tableAdapter} timelineAdapter={timelineAdapter}
-    views={views} workspaceId={workspaceId} onCreateProperty={onAddProperty ? (type, name, config) => onAddProperty(source, type, name, config) : undefined}
+    views={views} workspaceId={workspaceId} onCreateProperty={onAddProperty ? (type, name, config) => onAddProperty(source, type, name, config, toolbarView.id) : undefined}
     onError={viewFailed} onSearchChange={setToolbarSearch}
     onOwnQueryChange={personal.setOwnQuery} ownQuery={ownQuery}
     onTaskFeatures={(features) => {
@@ -564,10 +565,9 @@ export function NativeDatabaseViewMount({
   const lockedRow = rowPageSnapshot?.row, rowPage = { readOnly: rowPageReadOnly, writable: rowPageWritable };
   const rowLock = lockedRow && rowPage.writable && !trashedRow ? {
     locked: lockedRow.locked, unlockedForMe: lockedRow.unlockedForMe,
-    onLock: (locked: boolean) => changeRowLock(() => rowPageService?.setLock(lockedRow.id, locked, rowPageSnapshot),
-      t("toast.couldntChangePageLock")),
-    onLockForMe: (unlocked: boolean) => void changeRowLock(() => rowPageService?.setLockForMe(lockedRow.id, unlocked, rowPageSnapshot),
-      t("toast.couldntChangeLockForMe")),
+    onLock: rowLockAsStep({ id: lockedRow.id, workspaceId }, session, (locked, again) => changeRowLock(() => rowPageService?.setLock(lockedRow.id, locked,
+      again ? null : rowPageSnapshot), t("toast.couldntChangePageLock"))),
+    onLockForMe: (unlocked: boolean) => void changeRowLock(() => rowPageService?.setLockForMe(lockedRow.id, unlocked, rowPageSnapshot), t("toast.couldntChangeLockForMe")),
   } : undefined;
   // A database page opened from the view changes the database's properties
   // as the view's settings do, under a locked page too (rowPageUnderPageLock.ts).
@@ -587,9 +587,8 @@ export function NativeDatabaseViewMount({
     relationCreation: onAddProperty ? {
       snapshot: { databases: relationDatabaseOptions(dataSources), snapshotIdentity },
       context: {
-        bounds: RELATION_CREATION_BOUNDS, identity: contextIdentity, searchDatabases: searchRelationDatabases,
-        notifyFailure: viewFailed,
-        commit: (command) => onAddProperty(source, "relation", command.name, command.propertyConfig),
+        bounds: RELATION_CREATION_BOUNDS, identity: contextIdentity, searchDatabases: searchRelationDatabases, notifyFailure: viewFailed,
+        commit: (command) => madeAfterPaint(() => onAddProperty(source, "relation", command.name, command.propertyConfig)),
       },
     } : undefined,
   } : undefined;
@@ -644,8 +643,8 @@ export function NativeDatabaseViewMount({
         session={session ?? undefined} workspaceId={workspaceId} bodyReadOnly={rowPage.readOnly || Boolean(trashedRow)}
         currentUserId={session?.user.id}
         onUnarchive={rowPage.writable && !trashedRow ? () => setRowArchived(shownRowPage.row.id, false) : undefined}
-        onRestore={trashedRow && (rowWritable || rowPageSnapshot?.accessRole === "view" || rowPageSnapshot?.accessRole === "comment") ? () => changeRowTrash(trashedRow.id, false) : undefined}
-        onDeleteForever={rowWritable && trashedRow ? () => deleteRowForever(trashedRow.id) : undefined} />
+        onRestore={trashedRow ? () => changeRowTrash(trashedRow.id, false) : undefined}
+        onDeleteForever={trashedRow ? () => deleteRowForever(trashedRow.id) : undefined} />
       {rowMenu.rowPageActionsMenu}
       {session && rowPageSnapshot && commentsRow?.rowId === rowPageSnapshot.row.id ? (
         <RowPageCommentsPanel detail={commentsRow.detail} pageId={rowPageSnapshot.row.containerPageId} rowId={commentsRow.rowId}
@@ -681,7 +680,7 @@ export function NativeDatabaseViewMount({
     [source.sprintStatusPropertyId, taskRoles]);
   const builder = useDatabasePageLayoutBuilder(session && !readOnly && !rowsOnlyRead ? {
     session, pageId, dataSourceId: source.id, properties, propertyValueContext: rowPreviewPropertyValueContext, title: databaseBlockSourceName(block, source, ownPageTitle || displayTitle),
-    previewRows: () => rows.flatMap((row) => propertyValueSnapshot.pagesById[row.id] ?? []) as Page[], editing: rowPagePropertyEditing,
+    previewRows: viewPreviewPages(rows, propertyValueSnapshot.pagesById as Readonly<Record<string, Page | undefined>>), editing: rowPagePropertyEditing,
     firstShown: () => viewFirstShownRowId({ rows, properties, view: toolbarView, currentUserId: session?.user.id,
       pageId: filterPageId ?? pageId, workspaceId, subitems: subitemsOn ? { faded: new Set() } : undefined }),
   } : null);
@@ -693,11 +692,11 @@ export function NativeDatabaseViewMount({
     properties={dashboardSources ? dashboardFilterProperties(dashboardSources) : properties} snapshot={propertyValueSnapshot}
     hidden={barState.hidden} kept={barState.kept} onPopulated={barState.keep} writable={viewWritable || readerPills}
     request={barState.filterRequest} onRequestDone={barState.clearFilterRequest} sortRequest={barState.sortRequest}
-    advancedRequest={barState.advancedRequest}
+    advancedRequest={barState.advancedRequest} cells={rowsWritten ? rowPageCellEnvironment : undefined}
     ownQuery={ownQuery} toolbarSheet
     onUpdateView={(view) => readerPills ? personal.setOwnQuery(view) : void quickFilterAdapter?.updateView(view, () => true)} />;
   const cellComments = { session, containerPageId: listOnly ? "" : pageId, workspaceId, canEditPage: !readOnly, canComment: !readOnly || commentAccess };
-  const rowKinds = { source, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent };
+  const rowKinds = { source, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent, rows: sourceRows, properties, tableAdapter };
   if (embedded) {
     // A widget's filters are its own, its "필터" no way to the dashboard's bar.
     return <DatabaseSourceRules source={source}>

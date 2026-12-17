@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -22,6 +24,33 @@ type databaseMover struct {
 	principalID string
 	lock        pageLockMode
 	addsNone    bool
+	// made is the move as its person's device kept it (page_state_changes.go),
+	// or nothing for one made as it comes.
+	made pageStateChange
+}
+
+// databaseRowActionMade is a row's move, trash or restore as it was asked: kept on a device, or made as it comes.
+func databaseRowActionMade(input databaseRowPageActionInput) pageStateChange {
+	made, _ := pageStateChangeAsked(input.RequestID, input.MadeMsAgo, input.After)
+	return made
+}
+
+// rowMoveRefusal is why a move of a row's page the mover's device kept is
+// refused where the page is no row any more: moved out of its database since,
+// to one who may change the page it is now; any other refusal as it is.
+func rowMoveRefusal(app core.App, principalID, rowID string, input databaseRowPageActionInput, refusal error) error {
+	made := databaseRowActionMade(input)
+	if !made.Kept || !errors.Is(refusal, errDatabaseRowPageNotFound) {
+		return refusal
+	}
+	// dropped read: chooses the refusal's words only; unread, the row's own is told
+	if _, err := authorizePage(app, principalID, rowID, permissionWorkspaceWrite); err != nil {
+		return refusal
+	}
+	if err := admitPageMove(app, rowID, made); err != nil {
+		return err
+	}
+	return refusal
 }
 
 // heldFrom reports whether the lock of the database the move goes into, on

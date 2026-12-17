@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -77,7 +76,7 @@ func appScheduleOptOuts(app core.App, installID, key string) (map[string]bool, e
 
 func registerAppPersonScheduleRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformPersonSchedulesPath, listPersonAppSchedulesRoute)
-	event.Router.PUT(apiRoot+appPlatformPersonScheduleSetPath, setPersonAppScheduleRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformPersonScheduleSetPath, setPersonAppScheduleRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 }
 
 // appSchedulePerson is the person deciding about schedules run for them —

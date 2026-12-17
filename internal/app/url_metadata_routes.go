@@ -6,16 +6,17 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerURLMetadataRoutes(event *core.ServeEvent, service *urlMetadataService) {
 	event.Router.POST(apiRoot+urlMetadataPath, func(request *core.RequestEvent) error {
 		return readURLMetadata(request, service)
-	}).Bind(apis.BodyLimit(urlMetadataMaxRequestBodyBytes))
-	event.Router.POST(apiRoot+urlMetadataPdfPath, readLinkedPdf).Bind(apis.BodyLimit(urlMetadataMaxRequestBodyBytes))
+	}).Bind(requestBodyLimit(urlMetadataMaxRequestBodyBytes))
+	event.Router.POST(apiRoot+urlMetadataPdfPath, readLinkedPdf).Bind(requestBodyLimit(urlMetadataMaxRequestBodyBytes))
 	registerOutsideImageRoutes(event)
+	// A service's link previews are read the same way (link_preview.go).
+	serveLinkPreviews(event.App, service)
 }
 
 func readURLMetadata(event *core.RequestEvent, service *urlMetadataService) error {

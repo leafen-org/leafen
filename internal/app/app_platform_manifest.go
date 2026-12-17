@@ -3,6 +3,8 @@ package app
 import (
 	"encoding/json"
 	"errors"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // An app's manifest, leafen-app.json, says who made it, where it shows and
@@ -175,17 +177,9 @@ type appManifestSocket struct {
 	Unset bool `json:"-"`
 }
 
-type appManifestOAuth struct {
-	Key          string   `json:"key"`
-	AuthorizeURL string   `json:"authorizeUrl"`
-	TokenURL     string   `json:"tokenUrl"`
-	Scopes       []string `json:"scopes,omitempty"`
-	// Whose sign-in it is: each person's own (the default) or one for the app.
-	Owner string `json:"owner,omitempty"`
-	// More of the provider's own sign-in parameters, such as Google's
-	// access_type=offline for a token that renews.
-	AuthorizeParams map[string]string `json:"authorizeParams,omitempty"`
-}
+// appManifestOAuth is an outside sign-in an app declares, as the boundary
+// apps on the app platform keep too reads it (outbound.Provider).
+type appManifestOAuth = outbound.Provider
 
 // An app's open rooms on the server: 50 unless it declares up to 500.
 const (

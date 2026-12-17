@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -22,10 +21,7 @@ import (
 // to the trash under the page the move holds, the page a line becomes there,
 // the links where the lines stood. Every other hold stands, and every other
 // writer's transaction is held.
-var blockMoveLandingTransactions = struct {
-	sync.Mutex
-	byTransaction map[*core.TxAppInfo]string
-}{byTransaction: map[*core.TxAppInfo]string{}}
+var blockMoveLandingTransactions transactionKept[string]
 
 // landBlockMoveWithinItsHold names the move whose own writes txApp's
 // transaction makes as it lands, till the transaction ends.
@@ -34,18 +30,7 @@ func landBlockMoveWithinItsHold(txApp core.App, jobID string) {
 	if transaction == nil {
 		return
 	}
-	blockMoveLandingTransactions.Lock()
-	_, known := blockMoveLandingTransactions.byTransaction[transaction]
-	blockMoveLandingTransactions.byTransaction[transaction] = jobID
-	blockMoveLandingTransactions.Unlock()
-	if !known {
-		transaction.OnComplete(func(error) error {
-			blockMoveLandingTransactions.Lock()
-			delete(blockMoveLandingTransactions.byTransaction, transaction)
-			blockMoveLandingTransactions.Unlock()
-			return nil
-		})
-	}
+	blockMoveLandingTransactions.set(transaction, jobID)
 }
 
 // holdBlockMoveLanding marks a move's or copy's blocks all there while its
@@ -76,9 +61,8 @@ func blockMoveLandingWithin(app core.App) string {
 	if transaction == nil {
 		return ""
 	}
-	blockMoveLandingTransactions.Lock()
-	defer blockMoveLandingTransactions.Unlock()
-	return blockMoveLandingTransactions.byTransaction[transaction]
+	jobID, _ := blockMoveLandingTransactions.find(transaction)
+	return jobID
 }
 
 func blockMovePageFenceActive(app core.App, pageID string) (bool, error) {

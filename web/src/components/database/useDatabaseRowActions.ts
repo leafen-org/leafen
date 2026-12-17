@@ -5,7 +5,7 @@ import { copyText } from "@/lib/copyText";
 import type { DatabaseRowPageService } from "@/lib/databaseRowPageService";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { pageHref } from "@/lib/navigation";
-import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { isLegalHoldPermanentDeleteError, restoredBeforeDeletedForever } from "@/lib/nativeTrashLifecycle";
 import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { chooseStepRows } from "@/lib/stepRowChoice";
@@ -16,9 +16,10 @@ import { sendRowTrash } from "@/lib/rowTrashKept";
 import { serverUrl } from "@/lib/serverOrigin";
 import type { ToastAction } from "@/lib/toastStackView";
 import type { Session } from "@/types";
-import { notePageChangeStep } from "../editor/pageUndo";
+import { noteChangeStep, noteSavedChange, takeNoticedBack } from "../editor/pageChangeSteps";
 import { presentationBefore, type PagePresentationChange } from "../page/pagePresentation";
 import { rowPagePresentationInput } from "./RowPageHeader";
+import { askRowsTrash } from "./rowTrashAsk";
 
 /**
  * What a database view does to its rows' pages, from their menus and their
@@ -26,7 +27,7 @@ import { rowPagePresentationInput } from "./RowPageHeader";
  * favorite. Each reads the views again where the row changed in them, and
  * says only what the views don't already show.
  */
-export function useDatabaseRowActions({ session, service, reread, rowPageSnapshot, openedRowPage, rowPageOf, rowsTrashed, closeRow, pageId }: {
+export function useDatabaseRowActions({ session, service, reread, rowPageSnapshot, openedRowPage, rowPageOf, rowsTrashed, asksTrash, closeRow, pageId }: {
   session: Session | null;
   /** The page holding the rows' database, where their trash is kept for a server out of reach (rowTrashKept.ts). */
   pageId?: string | null;
@@ -36,7 +37,9 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
   rowPageSnapshot: DatabaseRowPageSnapshot | null;
   openedRowPage?: DatabaseRowPageSnapshot | null;
   rowPageOf?: (rowId: string) => DatabaseRowPageSnapshot | null;
-  rowsTrashed?: (rowIds: readonly string[], drawn?: readonly GraphRow[], letGo?: () => void) => (() => void) | void;
+  rowsTrashed?: (rowIds: readonly string[], drawn?: readonly GraphRow[], letGo?: () => void) => ((taken?: boolean) => void) | void;
+  /** Asks before rows take sub-items along where these views don't show them ("내 작업"), in place of counting them here. */
+  asksTrash?: (rowIds: readonly string[]) => Promise<boolean>;
   closeRow: () => void;
 }) {
   const { t } = useTranslation(["rowMenu", "pageTreeItem", "databaseView", "tableView", "pageArchive"]);
@@ -71,7 +74,7 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
   // What it says comes at the press too ("휴지통으로 이동됨 · 복원하기"), and goes when
   // the server refuses; what it offers ("복원하기", "보관 취소") waits for the write
   // and the read, whose hold would undo it meanwhile. Kept for a server out
-  // of reach (the trash, rowTrashKept.ts), it stays as shown, the outbox
+  // of reach (rowTrashKept.ts, rowValuesKept.ts), it stays as shown, the outbox
   // showing it so, and what it offers comes at once; the page is read once
   // the server has it.
   // `held` hears how to stop holding it shown early: a ⌘Z taking it back meanwhile.
@@ -87,10 +90,10 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
       if (!session) throw new Error("Database row writes need a session.");
       kept = (await write(session, rowIds)) === "kept";
       written = true;
-    } catch {
+    } catch (error) {
       release(true);
       if (success) dismissMessage(success);
-      notify(failure, "error");
+      notify(heldRefusalReason(error) || failure, "error");
     }
     const reading = Promise.resolve(reread()).catch(() => undefined);
     if (kept) release("kept");
@@ -101,55 +104,68 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
     if (open && rowIds.includes(open)) void service?.refresh(open).catch(() => {});
     return written;
   }
-  async function setArchived(rowId: string, archived: boolean): Promise<boolean> {
-    const drawn = store?.get().rows.filter(({ id }) => id === rowId) ?? [];
-    return shownFirst(withRowsArchived(new Set([rowId]), archived, session?.user.id), withRowsAsDrawn(drawn), [rowId],
-      async (writer, ids) => {
-        for (const id of ids) await writeRowPage(writer, id, archived ? "archive" : "unarchive");
-        return "sent";
-      },
-      archived ? t("toast.archivedPage") : null, t(archived ? "toast.couldntArchivePage" : "toast.couldntUnarchivePage"),
-      // "보관된 페이지 · 보관 취소".
-      archived ? { label: t("pageArchive:unarchive"), onClick: () => { void setArchived(rowId, false); } } : undefined);
+  function setArchived(rowId: string, archived: boolean): Promise<boolean> {
+    const archiving = writeArchived(rowId, archived);
+    noteChangeStep(rowId, archiving, (forward) => writeArchived(rowId, forward ? archived : !archived, false), archived ? { notice: "archive" } : {});
+    return archiving;
   }
-  // An icon or cover is the row page's; the page and the views read it again.
+  async function writeArchived(rowId: string, archived: boolean, said = true): Promise<boolean> {
+    const drawn = store?.get().rows.filter(({ id }) => id === rowId) ?? [], place = { pageId: rowsHolderPage(store?.get(), drawn, pageId) };
+    return shownFirst(withRowsArchived(new Set([rowId]), archived, session?.user.id), withRowsAsDrawn(drawn), [rowId],
+      (writer) => writeRowPage(writer, rowId, archived ? "archive" : "unarchive", place),
+      archived && said ? t("toast.archivedPage") : null, t(archived ? "toast.couldntArchivePage" : "toast.couldntUnarchivePage"),
+      // "보관된 페이지 · 보관 취소".
+      archived ? { label: t("pageArchive:unarchive"), onClick: () => { void takeNoticedBack("archive", rowId, () => writeArchived(rowId, false)); } } : undefined);
+  }
+  // An icon or cover is the row page's; the page and the views read it again. Whether the server took it, the page read
+  // again or not: a newer change's read, or the page gone meanwhile, leaves this one's unfinished.
   async function savePresentation(rowId: string, change: PagePresentationChange) {
+    if (!service) return false;
     try {
       const holder = rowsHolderPage(store?.get(), store?.get().rows.filter(({ id }) => id === rowId) ?? [], pageId);
-      const refreshed = await service?.setPresentation(rowId, rowPagePresentationInput(change), holder);
-      if (refreshed) await reread();
-      return Boolean(refreshed);
+      if (await service.setPresentation(rowId, rowPagePresentationInput(change), holder)) await reread();
+      return true;
     } catch (error) {
       notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");
       return false;
     }
   }
-  async function changePresentation(rowId: string, change: PagePresentationChange) {
+  function changePresentation(rowId: string, change: PagePresentationChange) {
     const shown = (rowPageOf?.(rowId) ?? [rowPageSnapshot, openedRowPage].find((read) => read?.row.id === rowId))?.row ?? null;
     const before = shown ? presentationBefore(shown as PagePresentationChange, change) : null;
-    const saved = await savePresentation(rowId, change);
-    if (saved && before) notePageChangeStep(rowId, before, change, (step) => savePresentation(rowId, step));
-    return saved;
+    const saving = savePresentation(rowId, change);
+    if (before) noteSavedChange(rowId, saving, before, change, (step) => savePresentation(rowId, step));
+    return saving;
   }
-  // A locked row page keeps its values in the views too.
+  // A locked row page keeps its values in the views too; whether the server took it.
   async function changeLock(change: () => Promise<unknown> | undefined, failed: string) {
     try {
-      if (!await change()) return;
+      if (!await change()) return false;
       await reread();
+      return true;
     } catch (error) {
       // An item gone to the trash meanwhile says so, and to restore it (productErrorHeldMeaning.ts).
       notify(heldRefusalReason(error) || failed, "error");
+      return false;
     }
+  }
+  // Rows that take sub-items to the trash with them ask first (rowTrashAsk.ts), counted from the rows here.
+  function trashAsks(rowIds: readonly string[]): Promise<boolean> {
+    if (asksTrash) return asksTrash(rowIds);
+    const chosen = new Set(rowIds).size;
+    return askRowsTrash(t, chosen, rowsWithSubitems(store?.get().rows ?? [], rowIds, true).size - chosen);
   }
   // Trash hides the rows with their sub-items, selected rows together; ones
   // trashed from here come back as they were drawn. `atOnce` hides them in
-  // one drawing, not behind the frames that follow (holdRowsShown).
-  async function changeTrash(rowIds: string | readonly string[], trash: boolean, atOnce = false): Promise<boolean> {
+  // one drawing, not behind the frames that follow (holdRowsShown); `asked`
+  // says the person already answered trashAsks for them.
+  async function changeTrash(rowIds: string | readonly string[], trash: boolean, atOnce = false, asked = false): Promise<boolean> {
     const ids = typeof rowIds === "string" ? [rowIds] : rowIds;
+    if (trash && !asked && !await trashAsks(ids)) return false;
     const rows = store?.get().rows ?? [];
-    const leaving = rowsWithSubitems(rows, ids), drawn = rows.filter(({ id }) => leaving.has(id));
+    const leaving = rowsWithSubitems(rows, ids, trash), drawn = rows.filter(({ id }) => leaving.has(id));
     for (const id of trash ? ids : []) {
-      const own = rowsWithSubitems(drawn, [id]), its = drawn.filter((row) => own.has(row.id));
+      const own = rowsWithSubitems(drawn, [id], true), its = drawn.filter((row) => own.has(row.id));
       if (its.length) trashedHere.current.set(id, its);
     }
     const coming = ids.flatMap((id) => trashedHere.current.get(id) ?? []);
@@ -163,14 +179,14 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
       trash ? withRowsAsDrawn(drawn) : withoutRows(new Set(coming.map(({ id }) => id))), ids,
       (writer, rowIds) => sendRowTrash(writer, rowIds, trash, { pageId: holder, drawn: trash ? drawn : coming }),
       trash ? t("toast.movedToTrash") : null, t(trash ? "toast.couldntMoveToTrash" : "toast.couldntRestorePage"),
-      trash ? { label: t("trashDatabase.restore"), onClick: () => { void restoreChosen(ids); } } : undefined, atOnce,
+      trash ? { label: t("trashDatabase.restore"), onClick: () => { stepped?.(true); void restoreChosen(ids); } } : undefined, atOnce,
       (release) => { letGo = () => release(); });
     if (!moved) stepped?.();
     if (moved && !trash) for (const id of ids) trashedHere.current.delete(id);
     return moved;
   }
-  // Rows the toast's "복원하기" brings back are chosen again in their places,
-  // as the page's ⌘Z leaves them, "1개 선택됨" kept: at once
+  // Rows the toast's "복원하기" brings back, its step taken back with it as ⌘Z of it does, are chosen again in their
+  // places, as the page's ⌘Z leaves them, "1개 선택됨" kept: at once
   // where they come back drawn as they were, else once the server has them.
   async function restoreChosen(ids: readonly string[]) {
     const choose = () => chooseStepRows(ids);
@@ -184,7 +200,12 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
       // One the connection lost the answer of waits for the server, saying meanwhile it is under way.
       await underWay(async () => { await service?.deletePermanently(rowId); });
       await reread();
-    }, t("toast.deletedPageForever"), (error) => t(isLegalHoldPermanentDeleteError(error) ? "toast.legalHoldKeepsPage" : "toast.couldntDeletePageForever"));
+    }, t("toast.deletedPageForever"), (error) => {
+      // Restored elsewhere since the row was read: said so, and the views read the page again.
+      if (restoredBeforeDeletedForever(error)) void Promise.resolve(reread()).catch(() => undefined);
+      return t(isLegalHoldPermanentDeleteError(error) ? "toast.legalHoldKeepsPage"
+        : restoredBeforeDeletedForever(error) ? "trashView:toast.restoredMeanwhile" : "toast.couldntDeletePageForever");
+    });
     if (deleted) closeRow();
     return deleted;
   }
@@ -197,5 +218,5 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
     async () => { await service?.setFavorite(rowId, favorite); },
     null, t("toast.couldntUpdateFavorites"),
   ); };
-  return { busy, run, setArchived, changePresentation, changeLock, changeTrash, deleteForever, copyLink, setFavorite };
+  return { busy, run, setArchived, changePresentation, changeLock, trashAsks, changeTrash, deleteForever, copyLink, setFavorite };
 }

@@ -6,7 +6,9 @@ import { appLineScore } from "@/lib/menuSearch";
 import { NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { runAppMenuAction } from "./appMenuAction";
-import { useUsableAppList } from "./useUsableApps";
+import { runPlatformAppAction } from "./platformAppAction";
+import { type PlatformPageApp, usePagesApps } from "./platformPageApps";
+import type { UsableApp } from "@/appPlatformWire.generated";
 import lineStyles from "./AppMenuLines.module.css";
 
 /**
@@ -26,7 +28,8 @@ export function appLinesFound<T>(query: string, lines: readonly T[], words: (lin
  * with Leafen's "앱" mark and the app's name beside it so no app passes as
  * Leafen or another, running the app's action on that row or page. The
  * menu's search finds them as it finds its own (appLinesFound), after its
- * own rows and with no divider before them, as its own rows stand.
+ * own rows and with no divider before them, as its own rows stand. The
+ * platform's apps add theirs the same way (usePagesApps).
  */
 export function AppMenuLines({ menu, targetId, query = "", className, dividerClassName, hintClassName, onDone }: {
   menu: "row" | "page";
@@ -43,35 +46,46 @@ export function AppMenuLines({ menu, targetId, query = "", className, dividerCla
   const pages = useProductPages();
   const toast = useOptionalProductToast();
   const organizationId = pages?.organizationId;
-  const { apps } = useUsableAppList(pages?.session, Boolean(organizationId));
-  const lines = appLinesFound(query, apps.filter((app) => app.tenancyKey === `org:${organizationId}`)
-    .flatMap((app) => (app.menuActions ?? []).filter((line) => line.on.includes(menu))
-      .map((line) => ({ app, line, label: appText(line.name, i18n.language), appName: appText(app.name, i18n.language) }))),
-  (line) => `${line.label} ${line.appName}`);
+  const { plugins, platform } = usePagesApps(pages?.session, organizationId, Boolean(organizationId));
+  type Line = { key: string; id: string; action: string; label: string; appName: string; usable?: UsableApp; platform?: PlatformPageApp };
+  const lines = appLinesFound(query, [
+    ...plugins.filter((app) => app.tenancyKey === `org:${organizationId}`)
+      .flatMap((app) => (app.menuActions ?? []).filter((line) => line.on.includes(menu)).map((line): Line => ({
+        key: `${app.installId}:${line.key}`, id: `${app.appId}:${line.key}`, action: line.action, usable: app,
+        label: appText(line.name, i18n.language), appName: appText(app.name, i18n.language) }))),
+    ...platform.flatMap((app) => app.menuActions.filter((line) => line.on.includes(menu)).map((line): Line => ({
+      key: `platform:${app.id}:${line.key}`, id: `${app.id}:${line.key}`, action: line.action, platform: app, label: line.name, appName: app.name }))),
+  ], (line) => `${line.label} ${line.appName}`);
   if (lines.length === 0 || !pages?.session) return null;
   const session = pages.session;
   return (
     <>
       {query.trim() ? null : <NativeMenuSeparator className={dividerClassName} />}
-      {lines.map(({ app, line, label, appName }) => (
-        <NativeActionMenuItem key={`${app.installId}:${line.key}`} type="button" className={className} data-menu-item role="menuitem"
-          data-app-menu-line={`${app.appId}:${line.key}`}
+      {lines.map(({ key, id, action, usable, platform: platformApp, label, appName }) => (
+        <NativeActionMenuItem key={key} type="button" className={className} data-menu-item role="menuitem"
+          data-app-menu-line={id}
           onClick={() => {
             onDone();
-            void runAppMenuAction({
-              session, usable: app, action: line.action, label, t, language: i18n.language,
-              input: { place: menu === "row" ? "rowMenu" : "pageMenu", pageId: targetId },
-              notice: (message, tone, open) => open && toast ? toast.notify(message, tone, open) : pages.onStatus?.(message, tone),
-              running: (message) => {
-                toast?.notify(message, "default", { label: t("appPlace.actionRunningDismiss"), onClick: () => {},
-                  autoDismissMs: null, dismissible: false }, "progress");
-                return () => toast?.dismissMessage(message);
-              },
-            });
+            const place = menu === "row" ? "rowMenu" : "pageMenu";
+            const notice = (message: string, tone: "default" | "success" | "error", open?: { label: string; onClick(): void }) =>
+              open && toast ? toast.notify(message, tone, open) : pages.onStatus?.(message, tone);
+            const running = (message: string) => {
+              toast?.notify(message, "default", { label: t("appPlace.actionRunningDismiss"), onClick: () => {},
+                autoDismissMs: null, dismissible: false }, "progress");
+              return () => toast?.dismissMessage(message);
+            };
+            if (platformApp) {
+              void runPlatformAppAction({ session, app: platformApp, action, label, t, input: { place }, notice, running,
+                from: menu === "row" ? { row: targetId } : { page: targetId }, buttons: Boolean(toast) });
+            } else if (usable) {
+              void runAppMenuAction({ session, usable, action, label, t, language: i18n.language,
+                input: { place, pageId: targetId }, notice, running });
+            }
           }}>
           <ServerAppsIcon size="regular" aria-hidden="true" />
           <span>{label}</span>
-          <span className={`${hintClassName} ${lineStyles.mark}`} data-app-menu-mark>{t("appPlace.markNamed", { app: appName })}</span>
+          <span className={`${hintClassName} ${lineStyles.mark}`} data-app-menu-mark>
+            {t(platformApp ? "appPlace.platformMarkNamed" : "appPlace.markNamed", { app: appName })}</span>
         </NativeActionMenuItem>
       ))}
     </>

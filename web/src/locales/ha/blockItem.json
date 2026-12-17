@@ -252,7 +252,13 @@
     "replaceNamed": "Maye gurbin {{fileName}}",
     "loadFailed": "Fayil ɗin ya kasa lodawa.",
     "downloadBlocked": "Ƙungiyar ku tana hana zazzagewar fayiloli",
-    "downloadUnavailable": "Zazzagewa ba ta samuwa"
+    "downloadUnavailable": "Zazzagewa ba ta samuwa",
+    "saveCopyToDrive": "Ajiye kwafi a Drive",
+    "savingCopyToDrive": "Ana ajiye kwafin “{{name}}” a My Drive…",
+    "savedCopyToDrive": "An adana kwafi a Drive na",
+    "openInDrive": "Buɗe a Drive",
+    "copyToDriveFailed": "Ba a iya adana kwafi a Drive ba.",
+    "copyToDriveNoRoom": "Drive ɗinku ya cika, don haka ba a adana kwafin ba."
   },
   "childPage": {
     "iconFailed": "An kasa canza alamar shafin",
@@ -607,12 +613,15 @@
     "phoneChoose": "Zaɓi fayil"
   },
   "appBlock": {
-    "mark": "Manhaja",
-    "markNamed": "Manhaja · {{app}}",
-    "markHint": "Wannan manhaja ce ke nuna shi a cikin firam ɗinta; tana ganin abin da manhajar za ta iya karantawa daga wannan shafin kawai.",
+    "mark": "Plugin ɗin shafi",
+    "platformMark": "Manhaja",
+    "markNamed": "Plugin ɗin shafi · {{app}}",
+    "platformMarkNamed": "Manhaja · {{app}}",
+    "markHint": "Ana nuna shi ta wannan facen a cikin firam ɗinsa; yana ganin abin da facen zai iya karantawa kawai daga wannan shafin.",
+    "platformMarkHint": "Wannan manhaja ce ke nuna shi a cikin firam ɗinta; tana ganin abin da manhajar za ta iya karantawa daga wannan shafin kawai.",
     "more": "Ƙari",
-    "loading": "Ana buɗe manhaja…",
-    "signedOut": "Ba a nuna tubalan manhaja a shafin da aka wallafa ba.",
+    "loading": "Ana buɗe tubalin…",
+    "signedOut": "Ba a nuna wannan tubalin a shafin da aka buga ba.",
     "openInLeafen": "Buɗe a Leafen"
   },
   "blockEmpty": {

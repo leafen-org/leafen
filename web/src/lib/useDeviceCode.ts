@@ -3,6 +3,7 @@ import { api } from "@/api";
 import type { AccountDeviceCode } from "@/authWire.generated";
 import { onServerAnswersAgain } from "@/lib/serverAnswers";
 import type { Session } from "@/types";
+import { changeGoesElsewhere } from "./changesElsewhere";
 import { errorField } from "@/lib/errorField";
 import { leftOnServer } from "@/lib/serverClock";
 
@@ -46,9 +47,10 @@ export function useDeviceCode(session: Session, showing: boolean): {
       }, (error: unknown) => {
         if (!current) return;
         setFailed(error);
-        // A refusal (single sign-on only, no right to it) stays one: only no
-        // answer, the server's own failure or a limit to wait out is tried again.
+        // A refusal (single sign-on only, no right to it, a standby's) stays one: only
+        // no answer, the server's own failure or a limit to wait out is tried again.
         const status = errorField(error, "status");
+        if (changeGoesElsewhere(error)) return;
         if (typeof status === "number" && status < 500 && status !== 429) return;
         timer = setTimeout(make, retryIn);
         retryIn = Math.min(RETRY_MOST_MS, retryIn * 2);

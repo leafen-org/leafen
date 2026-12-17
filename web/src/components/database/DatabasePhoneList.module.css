@@ -85,12 +85,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A row's checkbox stays by its title, on the first line, and its icon and
-   title stand the checkbox's 30px further in than a row without one, past
-   it, as on a wider screen. */
+/* A row's checkbox stays by its title, on the first line, at the row's own
+   5px start as a wider screen's at its 4px, and its icon and title stand the
+   checkbox's 30px further in than a row without one, past it. */
 :global([data-phone="true"]) .listCompletion {
   align-self: flex-start;
   height: 38px;
+  margin-inline-start: 5px;
 }
 :global([data-phone="true"]) .listCompletion + .listRow {
   padding-inline-start: calc(30px + 5px);

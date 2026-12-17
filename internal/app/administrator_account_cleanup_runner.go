@@ -57,6 +57,12 @@ func (r *durableJobRunner) advanceAdministratorAccountCleanup(ctx context.Contex
 		if err := validateAccountDeletionInventory(r.app); err != nil {
 			return r.deferAdministratorAccountCleanup(ctx, job, err)
 		}
+		// The services keep the name and photo the last step clears (service_account_deletion.go).
+		if payload.CleanupIndex >= len(administratorAccountCleanupTables) {
+			if err := tellServicesAccountLeaves(ctx, r.app, payload.TargetUserID); err != nil {
+				return r.deferAdministratorAccountCleanup(ctx, job, err)
+			}
+		}
 		return cleanupAdministratorAccountData(r.app, job, payload)
 	case administratorAccountCleanupPhaseCompleted:
 		return nil

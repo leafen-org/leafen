@@ -2,6 +2,7 @@
   "loading": "Chargement en cours",
   "startingOnDevice": "Démarrage de Leafen sur cet appareil…",
   "updatingOnDevice": "Mise à jour de Leafen sur cet appareil…",
+  "waitingOnDevice": "En attente qu’un autre programme finisse d’utiliser les données de Leafen…",
   "keychainAsking": "macOS demande si Leafen peut utiliser votre trousseau. Répondez-y pour continuer.",
   "appUpdate": {
     "ready": "Leafen {{version}} est prêt. La mise à jour s’appliquera au redémarrage de l’application.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} est disponible. Ouvert depuis son image disque ou depuis son emplacement de téléchargement, Leafen ne peut pas se mettre à jour : déplacez-le dans le dossier Applications et ouvrez-le à nouveau.",
     "insideZip": "Leafen {{version}} est disponible. Un Leafen ouvert depuis son fichier zip ne peut pas se mettre à jour : extrayez le zip, puis ouvrez Leafen depuis le dossier extrait.",
     "folderLocked": "Leafen {{version}} est disponible. Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen : téléchargez la nouvelle version et remplacez l’application par celle-ci.",
+    "update": "Mettre à jour",
+    "serverNewer": "Ce serveur exécute Leafen {{version}}. Mettez à jour l’application pour profiter de ses nouvelles fonctionnalités et liens.",
+    "serverNewerHere": "Ce serveur exécute Leafen {{version}}, une version plus récente que cette application. La mise à jour de l’application peut ouvrir cette adresse.",
+    "serverNewerNone": "Ce serveur exécute Leafen {{version}}. Aucune version plus récente de cette application n’est disponible pour l’instant.",
     "dismiss": "Ignorer"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Ici, Leafen se connecte uniquement à une adresse sécurisée (https://) et ne peut donc pas atteindre {{host}}. Saisissez l’adresse HTTPS du serveur.",
         "otherServer": "{{host}} est un autre serveur Leafen. Saisissez la nouvelle adresse de celui-ci.",
         "unproven": "{{host}} n’a pas prouvé qu’il s’agit de ce serveur : cet onglet n’y a donc rien envoyé. Vérifiez l’adresse avec un administrateur.",
+        "locked": "Les modifications verrouillées avec votre phrase secrète sur cet appareil ne peuvent pas être transférées vers {{host}}. Déverrouillez-les d’abord pour les transférer, ou appuyez à nouveau pour continuer sans elles.",
+        "services": "Les fichiers modifiés hors ligne dans ce navigateur ne sont pas encore sur le serveur. Ils restent à cette adresse et ne peuvent pas être transférés vers {{host}}. Appuyez à nouveau pour continuer sans eux.",
         "unsent": "Certaines modifications de cet onglet ne sont pas encore arrivées à {{host}}. Réessayez ; d’ici là, elles restent dans cet onglet.",
         "failed": "Impossible d’ouvrir cette page sur {{host}}. Réessayez."
       }

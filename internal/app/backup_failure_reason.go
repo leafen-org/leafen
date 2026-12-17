@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -33,10 +32,8 @@ func scheduledBackupErrorCode(err error) string {
 	status, s3Code, _ := s3ResponseOf(err)
 	webdavStatus := webdavAnsweredStatus(err)
 	switch {
-	// A store that named the failure itself, as a phone's picked folder
-	// that no longer opens (pick it again), is taken at its word.
-	case backupFailureNamed(err, errorCodeScheduledBackupFolderUnavailable):
-		return errorCodeScheduledBackupFolderUnavailable
+	case storedFilesAway(err):
+		return errorCodeBackupStoredFilesAway
 	case errors.Is(err, errBackupProtectionRequired):
 		return errorCodeBackupProtectionRequired
 	case errors.Is(err, errScheduledBackupPlaceForeign):
@@ -66,7 +63,8 @@ func scheduledBackupErrorCode(err error) string {
 	}
 }
 
-// backupFailureNamed is whether a part of a failure is the code itself.
+// backupFailureNamed is whether a part of a failure is the code itself, as
+// a check that names its refusal by its code joins it (the WebDAV check's).
 func backupFailureNamed(err error, code string) bool {
 	queue := []error{err}
 	for len(queue) > 0 {
@@ -97,11 +95,12 @@ func backupPlaceUnreachable(err error) bool {
 	var operation *net.OpError
 	var address *url.Error
 	var dns *net.DNSError
-	// An answer cut off midway is a place that stopped answering too.
+	// A server whose answer broke off midway stopped answering too. A file
+	// that ends early on its own is the backup's (backup_place_read.go).
 	return errors.As(err, &operation) || errors.As(err, &address) || errors.As(err, &dns) ||
 		errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EHOSTUNREACH) ||
 		errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.ETIMEDOUT) || errors.Is(err, syscall.EPIPE) ||
-		errors.Is(err, io.ErrUnexpectedEOF)
+		errors.Is(err, errBackupPlaceCut) || placeSilent(err)
 }
 
 var (
@@ -184,6 +183,11 @@ func backupFailureReason(err error, secrets ...string) string {
 // Leafen's own names for it (a code, "the backup doesn't hold what its list
 // says"), which the code says already, unless nothing else is said.
 func backupFailureReasons(err error) []string {
+	// A replica's refusal is Leafen's words for its cause, which its answer
+	// says already.
+	if refusal, ok := err.(replicaRestoreRefusal); ok && refusal.cause != nil {
+		return backupFailureReasons(refusal.cause)
+	}
 	if joined, ok := err.(interface{ Unwrap() []error }); ok {
 		reasons := []string{}
 		for _, part := range joined.Unwrap() {

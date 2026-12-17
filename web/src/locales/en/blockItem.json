@@ -252,7 +252,13 @@
     "replaceNamed": "Replace {{fileName}}",
     "loadFailed": "The file failed to load.",
     "downloadBlocked": "Your organization blocks file downloads",
-    "downloadUnavailable": "Download unavailable"
+    "downloadUnavailable": "Download unavailable",
+    "saveCopyToDrive": "Save a copy to Drive",
+    "savingCopyToDrive": "Saving a copy of “{{name}}” to My Drive…",
+    "savedCopyToDrive": "Saved a copy to My Drive",
+    "openInDrive": "Open in Drive",
+    "copyToDriveFailed": "Couldn’t save a copy to Drive.",
+    "copyToDriveNoRoom": "Your drive is out of space, so the copy wasn’t saved."
   },
   "childPage": {
     "iconFailed": "Couldn’t change the page’s icon",
@@ -607,12 +613,15 @@
     "phoneChoose": "Choose a file"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Shown by this app in its own frame; it sees only what the app may read of this page.",
+    "mark": "Page plugin",
+    "platformMark": "App",
+    "markNamed": "Page plugin · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Shown by this plugin in its own frame; it sees only what the plugin may read of this page.",
+    "platformMarkHint": "Shown by this app in its own frame; it sees only what the app may read of this page.",
     "more": "More",
-    "loading": "Opening the app…",
-    "signedOut": "App blocks don’t show on a published page.",
+    "loading": "Opening the block…",
+    "signedOut": "This block doesn’t show on a published page.",
     "openInLeafen": "Open in Leafen"
   },
   "blockEmpty": {

@@ -13,12 +13,13 @@ import { returnToLocalProfile } from "./profileSwitch";
 // window opens its own profile, at that server's first steps.
 
 /**
- * Whether this device may start a Leafen of its own: it serves none yet and
- * the computer's organization named no server for it (that computer's app
- * holds that server alone). Unknown, as an older shell's state, it may not.
+ * Whether this device may start a Leafen of its own: it serves none yet, it
+ * is a computer (a phone app runs no Leafen of its own) and the computer's
+ * organization named no server for it (that computer's app holds that server
+ * alone). Unknown, as an older shell's state, it may not.
  */
 export function mayStartOwnSpace(state: FirstRunState): boolean {
-  return state.ownServer === false && !state.managed?.serverUrl;
+  return state.ownServer === false && !state.phone && !state.managed?.serverUrl;
 }
 
 /**
@@ -36,8 +37,8 @@ export async function openOwnSpaceHere(): Promise<void> {
 
 /**
  * Whether the workspace menu and settings offer to open a space of one's
- * own on this computer: in a computer's app (a phone's tries Leafen on the
- * first screen only) whose own space isn't among its accounts yet, where the
+ * own on this computer: in a computer's app (a phone app runs no Leafen of
+ * its own) whose own space isn't among its accounts yet, where the
  * computer's organization named no server. Read once a list shows; a shell
  * that can't say offers none.
  */

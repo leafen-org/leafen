@@ -52,6 +52,7 @@
     "left": "Forlot teamområde",
     "joinedName": "Ble med i {{name}}",
     "leftName": "Forlot {{name}}",
+    "leftKeptByGroups": "Du er fortsatt med i {{name}} gjennom gruppen {{groupNames}}.",
     "duplicated": "Dupliserte teamområde"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Alle i arbeidsområdet er med i standard teamområdet, så ingen kan fjernes fra det.",
     "lastOwner": "Et teamområde trenger minst én eier. Gjør noen andre til eier først.",
     "defaultRequired": "Et arbeidsområde må beholde minst ett standard teamområde.",
-    "conflict": "Teamområdet ble endret i mellomtiden. Kontroller det og prøv på nytt."
+    "conflict": "Teamområdet ble endret i mellomtiden. Kontroller det og prøv på nytt.",
+    "membersDenied": "Du kan ikke endre medlemmene i dette teamområdet. Be en av eierne om å gjøre dette.",
+    "archiveDenied": "Bare eierne av dette teamområdet kan arkivere eller gjenopprette det. Be en av dem om å gjøre dette.",
+    "defaultDenied": "Bare en eier av arbeidsområdet som eier dette teamområdet, kan gjøre det til et standard teamområde.",
+    "accessDenied": "Bare eierne av dette teamområdet kan endre tilgangsnivået for det. Be en av dem om å gjøre dette.",
+    "settingsDenied": "Du kan ikke endre innstillingene for dette teamområdet eller slette det. Be en av eierne om å gjøre dette.",
+    "joinDenied": "Du kan ikke bli med i dette teamområdet direkte. Be en av eierne om å gjøre dette.",
+    "requestDenied": "Dette teamområdet tar ikke imot forespørsler om å bli med.",
+    "leaveDenied": "Du er med i dette teamområdet gjennom en gruppe, så du kan ikke forlate det."
   },
   "memberList": {
     "search": "Søk etter medlemmer",

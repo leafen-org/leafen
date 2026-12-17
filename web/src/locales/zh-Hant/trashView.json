@@ -25,7 +25,10 @@
     "deletedForever": "已永久刪除",
     "couldntDelete": "無法刪除頁面",
     "couldntRestore": "無法還原頁面",
-    "deletingAlready": "此頁面已在永久刪除中。刪除完成後就會從垃圾桶移除。"
+    "deletingAlready": "此頁面已在永久刪除中。刪除完成後就會從垃圾桶移除。",
+    "restoredMeanwhile": "在此期間，此頁面已在其他地方還原，因此沒有被永久刪除。",
+    "databaseGoneMeanwhile": "在此期間，此資料庫已在其他地方永久刪除，或已對你關閉。",
+    "databaseRestoredMeanwhile": "在此期間，此資料庫已在其他地方還原，因此沒有被永久刪除。"
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} 已將此頁面移至垃圾桶（{{when}}）。",

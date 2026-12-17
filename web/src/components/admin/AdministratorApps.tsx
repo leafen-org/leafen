@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import type {
-  AppAllowlistEntry, AppCatalogEntry, AppGrant, AppInstall, AppPackageReview, AppPermission, AppPlatformSettings, AppRemovalPreview, AppRequest,
+  AppCatalogEntry, AppGrant, AppInstall, AppPackageReview, AppPermission, AppPlatformSettings, AppRemovalPreview,
   AppTenancy,
 } from "@/appPlatformWire.generated";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
@@ -12,7 +12,6 @@ import {
   appDeveloperName,
   appText,
   installAppPackage,
-  listAppRequests,
   listInstalledApps,
   readAppRemoval,
   removeInstalledApp,
@@ -20,26 +19,25 @@ import {
   setInstalledAppGrants,
   setInstalledAppStatus,
   updateAppPlatformSettings,
-  uploadAppPackage, decideAppRequest, fetchCatalogApp, listAppCatalogs, setAppAllowlist,
+  fetchCatalogApp, listAppCatalogs,
 } from "./administratorAppsApi";
-import { AppRequestsPanel } from "./AppRequestsPanel";
 import { AppGrantPeopleDialog } from "./AppGrantPeopleDialog";
 import { AppReach } from "./AppReach";
 import { AppPackageReviewDialog } from "./AppPackageReviewDialog";
+import { installedLine } from "./appInstallWords";
+import { appPackageRefusal } from "./appPackageRefusal";
 import { AppRemovalDialog } from "./AppRemovalDialog";
 import { AppRowIcon } from "./AppRowIcon";
 import { AppDataFailureNotes } from "./AppDataFailureNotes";
-import { AppBrowseDialog } from "./AppBrowseDialog";
+import { AppMarket } from "@/components/appMarket/AppMarket";
+import type { MarketKind } from "@/components/appMarket/appMarketModel";
+import type { AppsTab } from "./AdministratorAppsTabs";
+import { AdministratorAppPolicies } from "./AdministratorAppPolicies";
+import { PlatformAppRows, type PlatformRowsRead } from "./PlatformAppRows";
+import { usePlatformAppInstall } from "./usePlatformAppInstall";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { AppGuestsDialog } from "./AppGuestsDialog";
 import { AdministratorAppsListEnd } from "./AdministratorAppsListEnd";
-import { appPlatformBounds, appPlatformErrorCodes } from "@/appPlatformWire.generated";
-import { LeafenApiError } from "@/apiTransport";
-import { formatFileSize } from "@/components/database/files";
-
-// The sizes an administrator may hold app packages to, the largest being the
-// most Leafen takes.
-const PACKAGE_LIMITS = [32 << 20, 256 << 20, 1 << 30, appPlatformBounds.packageMaxBytes];
 // The lines the secrets window fills: secrets, sign-ins, hooks, set addresses, people's own accounts.
 const SECRET_KINDS = ["secret", "outsideSignIn", "webhook", "settingSocket", "personCredential"];
 import { AppJobsDialog } from "./AppJobsDialog";
@@ -47,25 +45,34 @@ import { useAppInstallLink } from "./useAppInstallLink";
 import { useAppPackageRead } from "./useAppPackageRead";
 import { AppUsageDialog } from "./AppUsageDialog";
 import { AppSecretsDialog } from "./AppSecretsDialog";
-import { AppOversightSettings } from "./AppOversightSettings";
-import { AppStrictTenancies } from "./AppStrictTenancies";
-import { SettingRow, SettingSwitch } from "./AdministratorSettingRows";
 import pageStyles from "./AdministratorSettingsPage.module.css";
 import styles from "./AdministratorApps.module.css";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
 import { displayDate } from "@/lib/displayDate";
-import { fileAccept } from "@/lib/fileAccept";
+import { serverBeforePlatform } from "@/lib/earlierServer";
 import { AppSelect } from "@/components/AppSelect";
 import { AppRowMenu } from "./AppRowMenu";
+import { pushRoute } from "@/lib/router";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
+
+/** The market an address opens over the page — of the apps on the app platform or of the page plugins —, none where it names an app's row. */
+function marketAt(tab: AppsTab | undefined, row: string | undefined): MarketKind | "" {
+  return row ? "" : tab === "browse" ? "service-app" : tab === "plugins" ? "page-plugin" : "";
+}
 
 /**
- * The server's app catalog, for its administrators: each installed app
- * with who made it, how far it is trusted, whether it runs and whom it
- * reaches (AppReach), its secrets, and installing one from a .leafenapp file
- * after reviewing what it asks for. Strict mode sends every app's outside
- * calls through the relay.
+ * Server admin › Apps, the server's one list of the apps installed here of
+ * both kinds — apps on the app platform and page plugins — for its
+ * administrators: each with who made it, how far it is trusted, whether it
+ * runs and whom it reaches (AppReach; the platform's apps in
+ * PlatformAppRows), its secrets, and under them the server's rules for apps
+ * (AdministratorAppPolicies). "앱 추가" opens the app market over the page
+ * (AppMarket), as an address naming its former Browse does, and "플러그인
+ * 추가" the same market of the page plugins — which an organization's
+ * settings browse too, but a server's administrator installs them, and may
+ * administer no organization; a link naming an app's row lands on it.
  */
-export function AdministratorApps({ session, appInstall, appRow }: { session: Session; appInstall?: string; appRow?: string }) {
+export function AdministratorApps({ session, appInstall, appRow, appTab }: { session: Session; appInstall?: string; appRow?: string; appTab?: AppsTab }) {
   const { t, i18n } = useTranslation("serverConsole");
   const [installs, setInstalls] = useState<AppInstall[]>([]);
   // "사용할 사람 정하기" on the apps page lands on its app's row, its "who can
@@ -107,13 +114,12 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
   const [jobsFor, setJobsFor] = useState<AppInstall | null>(null);
   const [usageFor, setUsageFor] = useState<AppInstall | null>(null);
   const [guestsFor, setGuestsFor] = useState<AppInstall | null>(null);
-  const [browsing, setBrowsing] = useState(false);
-  const [requests, setRequests] = useState<AppRequest[]>([]);
-  const [allowlist, setAllowlist] = useState<AppAllowlistEntry[]>([]);
-  // A request whose app is being reviewed: installing it approves the request.
-  const approvingRef = useRef<AppRequest | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const installFileRef = useRef<HTMLButtonElement>(null), reviewOpener = useRef<HTMLElement | null>(null);
+  const [market, setMarket] = useState<MarketKind | "">(() => marketAt(appTab, appRow));
+  // The app platform's rows: how their read stands, and another turn of it.
+  const [platformRead, setPlatformRead] = useState<PlatformRowsRead>({ rows: 0, reading: true, failed: "" }), [platformTurn, setPlatformTurn] = useState(0);
+  const [platformRow, setPlatformRow] = useState(appRow ? { slug: appRow, turn: 0 } : undefined);
+  useEffect(() => { if (appTab || appRow) setMarket(marketAt(appTab, appRow)); if (appRow) setPlatformRow({ slug: appRow, turn: 0 }); }, [appTab, appRow]);
+  const addRef = useRef<HTMLButtonElement>(null), reviewOpener = useRef<HTMLElement | null>(null);
 
   // A change saved while a reading of the list was on its way wins over it:
   // the list reread when installing changed the session came back after the
@@ -128,16 +134,6 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
       if (savedChanges.current === changesBefore) setInstalls(listed.installs);
       setTenancies(listed.tenancies);
       setSettings(listed.settings ?? { strictNetwork: false });
-      // Every waiting request, past the list's first window too.
-      const requests = [...(listed.requests ?? [])];
-      let cursor = listed.requestsNextCursor;
-      while (cursor) {
-        const page = await listAppRequests(session, cursor);
-        requests.push(...page.requests);
-        cursor = page.nextCursor;
-      }
-      setRequests(requests);
-      setAllowlist(listed.allowlist ?? []);
       setError(""); setReadFailed("");
       // A newer version shows on the app's row; only opening Browse apps said so.
       void listAppCatalogs(session).then((browse) => setUpdates(browse.apps.filter((app) => app.installedVersion && !app.revoked)), () => undefined);
@@ -164,34 +160,15 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
 
   // A package is read in the review's own window, which says what it is
   // reading from the press on and why it stopped if it did.
-  const packages = useAppPackageRead((next) => { setReviewError(""); setReview(next); });
-  /** A catalog's app, read for its review: to install, update, or approve a request for it. */
+  const packages = useAppPackageRead<AppPackageReview>((next) => { setReviewError(""); setReview(next); });
+  /** A catalog's app, read for its review: to install or update it. */
   function readCatalogApp(catalogId: string, appId: string, name?: Record<string, string>, version?: string) {
     setError("");
     setReviewError("");
     packages.read({ source: "catalog", name: name ? appText(name, i18n.language) : undefined, detail: version ? t("apps.version", { version }) : undefined },
-      (signal) => fetchCatalogApp(session, catalogId, appId, signal), (failure) => settingsErrorMessage(failure, t("apps.browse.fetchFailed")));
+      (signal) => fetchCatalogApp(session, catalogId, appId, signal), (failure) => appPackageRefusal(failure, t, t("apps.browse.fetchFailed")));
   }
   useAppInstallLink(appInstall, (catalogId, appId) => readCatalogApp(catalogId, appId));
-
-  function upload(file: File) {
-    // The review comes after the file is read; closing it gives the focus back to "앱 파일로 설치".
-    reviewOpener.current = installFileRef.current;
-    setError("");
-    setReviewError("");
-    packages.read({ source: "file", name: file.name, detail: formatFileSize(file.size) }, (signal) => uploadAppPackage(session, file, signal), (failure) => {
-      // A package Leafen refused says so and where its problems are listed —
-      // `leafen app validate` in its folder, the checks Leafen ran (2026-10-16:
-      // it said only that the file couldn't be read).
-      const refused = failure instanceof LeafenApiError
-        && (failure.code === appPlatformErrorCodes.manifestInvalid || failure.code === appPlatformErrorCodes.packageInvalid);
-      const unsigned = failure instanceof LeafenApiError && failure.code === appPlatformErrorCodes.unsignedRefused;
-      const tooLarge = failure instanceof LeafenApiError && failure.code === appPlatformErrorCodes.packageTooLarge;
-      return unsigned ? t("apps.unsignedRefused") : tooLarge ? t("apps.packageTooLarge") : refused ? t("apps.uploadRefused")
-        : settingsErrorMessage(failure, t("apps.uploadFailed"));
-    });
-    if (fileRef.current) fileRef.current.value = "";
-  }
 
   async function install(acceptDataRemovals: boolean, personCredentials?: boolean) {
     if (!review) return;
@@ -201,10 +178,8 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
       replace(installed);
       announceAppsChanged();
       setReview(null);
-      setBrowsing(false);
-      const change = review.installed ? review.installed.change || "update" : "";
-      toast?.notify(t(change === "reinstall" ? "apps.reinstalledToast" : change === "downgrade" ? "apps.downgradedToast"
-        : change ? "apps.updatedToast" : "apps.installedToast", { name: appText(installed.name, i18n.language), version: installed.version }), "success");
+      toast?.notify(t(installedLine(review.installed ? review.installed.change || "update" : undefined), { name: appText(installed.name, i18n.language),
+        version: installed.version }), "success");
       // What the app needs before it works — its secrets and the addresses the
       // administrator sets — right after installing; an update asks only for
       // what it newly needs (2026-10-16: every update opened the window again).
@@ -222,14 +197,8 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
         document.querySelector<HTMLElement>(`${row} button:not(:disabled)`)?.focus();
         if (setUp) setSecretsFor(installed);
       });
-      const approving = approvingRef.current;
-      approvingRef.current = null;
-      if (approving) {
-        await decideAppRequest(session, approving.id, true);
-        void load();
-      }
     } catch (failure) {
-      setReviewError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setReviewError(appPackageRefusal(failure, t, t("apps.changeFailed")));
     } finally {
       setBusy(false);
     }
@@ -319,60 +288,30 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
   }
 
 
-  async function decide(request: AppRequest, approve: boolean) {
-    setBusy(true);
-    setError("");
-    try {
-      if (approve && !request.installedId) {
-        // Not installed yet: its review first; installing it then approves.
-        approvingRef.current = request;
-        readCatalogApp(request.catalogId, request.appId, request.appName);
-        return;
-      }
-      await decideAppRequest(session, request.id, approve);
-      announceAppsChanged();
-      toast?.notify(t("apps.saved"), "success");
-      void load();
-    } catch (failure) {
-      approvingRef.current = null;
-      sayFailed(failure);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleAllowed(app: AppCatalogEntry, on: boolean) {
-    const next = allowlist.filter((entry) => entry.appId !== app.id);
-    if (on) next.push({ catalogId: app.catalogId, appId: app.id });
-    try {
-      setAllowlist((await setAppAllowlist(session, next)).apps);
-      announceAppsChanged();
-    } catch (failure) {
-      sayFailed(failure);
-    }
-  }
-
   const [choosing, setChoosing] = useState<{ install: AppInstall; tenancy: AppTenancy } | null>(null);
-  // Strict mode and oversight here are the workspaces' outside any organization; each organization sets its own.
-  const serverTenancy = tenancies.filter((tenancy) => tenancy.key === "server");
+  // An app on the app platform installed lands on its row in Installed, as a page plugin does.
+  const platformInstall = usePlatformAppInstall(session, {
+    installed: (slug, name, version, change) => {
+      void load();
+      setPlatformRow({ slug, turn: Date.now() });
+      toast?.notify(t(installedLine(change), { name, version }), "success");
+    },
+  });
+  // Back from the market the page reads its list again: an app installed there, or a catalog trusted there that revoked a version here.
+  const closeMarket = () => { setMarket(""); void load(); };
   return (
-    <section className={pageStyles.section} aria-labelledby="administrator-apps-title" data-administrator-apps>
+    <section className={pageStyles.section} aria-label={t("apps.title")} data-administrator-apps>
+      {/* The page's own title names it: what it is for, beside "앱 추가". */}
       <div className={pageStyles.sectionHeader}>
-        <div>
-          <div id="administrator-apps-title" className={pageStyles.sectionTitle}>{t("apps.title")}</div>
-          <div className={pageStyles.organizationMeta}>{t("apps.meta")}</div>
-        </div>
+        <div className={pageStyles.organizationMeta}>{t("apps.meta")}</div>
         <div className={pageStyles.sectionActions}>
-          <input ref={fileRef} type="file" accept={fileAccept(".leafenapp,application/zip")} hidden data-app-file
-            onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
-          <button type="button" className={`${pageStyles.secondaryButton} ${styles.headerButton}`} disabled={busy} data-app-browse-open
-            onClick={() => setBrowsing(true)}>{t("apps.browse.open")}</button>
-          <button ref={installFileRef} type="button" className={`${pageStyles.primaryButton} ${styles.headerButton}`} disabled={busy} data-app-install-file
-            onClick={() => fileRef.current?.click()}>{t("apps.installFile")}</button>
+          <button type="button" className={`${pageStyles.secondaryButton} ${styles.headerButton}`} aria-haspopup="dialog" data-plugin-add
+            onClick={() => setMarket("page-plugin")}>{t("apps.market.pluginsTitle")}</button>
+          {serverBeforePlatform() ? null : <button ref={addRef} type="button" className={`${pageStyles.primaryButton} ${styles.headerButton}`} data-app-add
+            onClick={() => setMarket("service-app")}>{t("apps.market.title")}</button>}
         </div>
       </div>
-      <AppRequestsPanel requests={requests} busy={busy} onApprove={(request) => void decide(request, true)}
-        onDecline={(request) => void decide(request, false)} />
+      <div data-app-installed>
       <div className={rowStyles.memberList} aria-busy={loading}>
         {installs.map((install) => {
           const name = appText(install.name, i18n.language);
@@ -383,8 +322,11 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
               <AppRowIcon className={rowStyles.memberAvatar} name={name} iconUrl={install.iconUrl} />
               <span className={rowStyles.memberText}>
                 <strong>{name}</strong>
-                <span>{[t("apps.version", { version: install.version }), ...(install.trust === "builtin" ? [] : [t("apps.by", { developer: appDeveloperName(install.developer.name, i18n.language) })]),
-                  t(`apps.trust.${install.trust}`)].join(" · ")}</span>
+                <span>{[t("apps.kind.page-plugin"), t("apps.version", { version: install.version }), ...(install.trust === "builtin" ? [] : [t("apps.by", { developer: appDeveloperName(install.developer.name, i18n.language) })]),
+                  t(`apps.trust.${install.trust}`),
+                  // A catalog's version is reviewed by Leafen only from the official catalog (Browse apps' words for its catalog).
+                  ...(install.trust === "catalog" && updates.find((app) => app.id === install.appId)?.catalogKind === "partner"
+                    ? [t("apps.market.detail.notReviewed")] : [])].join(" · ")}</span>
                 {install.pausedReason === "budget" ? (
                   <span className={styles.trashNote} data-app-paused="budget">{t("apps.pausedBudget")}</span>
                 ) : null}
@@ -425,7 +367,7 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
                 ) : null}
                 <AppRowMenu label={t("apps.rowMenu", { name })} disabled={busy} items={[
                   ...(install.status === "active"
-                    ? [{ key: "open", label: t("apps.openApp"), data: "data-app-open", onSelect: () => window.location.assign(`/apps/${install.slug}`) }] : []),
+                    ? [{ key: "open", label: t("apps.openApp"), data: "data-app-open", onSelect: () => window.location.assign(pagesAddress(`/apps/${install.slug}`)) }] : []),
                   { key: "jobs", label: t("apps.jobs.open"), data: "data-app-jobs-open", onSelect: () => setJobsFor(install) },
                   { key: "usage", label: t("apps.usage.open"), data: "data-app-usage-open", onSelect: () => setUsageFor(install) },
                   ...(install.permissions.some((permission) => permission.kind === "guests")
@@ -439,51 +381,18 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
             </div>
           );
         })}
+        <PlatformAppRows session={session} rowAsked={platformRow} catalog={updates} busy={busy} readTurn={platformTurn}
+          onRead={setPlatformRead} onFailed={(message) => { setError(message); toast?.notify(message, "error"); }}
+          onUpdate={platformInstall.fromCatalog}
+          onCheckGitHub={(app) => platformInstall.fromGitHub({ app: app.slug }, { name: app.name, detail: app.source?.repo,
+            upToDate: (version) => toast?.notify(t("apps.platform.upToDate", { name: app.name, version }), "success") })} />
       </div>
-      <AdministratorAppsListEnd readFailed={readFailed} onReadAgain={() => { setReadFailed(""); void load(); }} loading={loading} empty={!installs.length} error={error} />
-      {/* Below the list once it is read — pushed down as it came before; its switches are that read's. */}
-      <div className={styles.policies} data-app-policies style={(loading || readFailed) && !installs.length ? { display: "none" } : undefined}>
-        <div className={pageStyles.sectionTitle}>{t("apps.policiesTitle")}</div>
-        {/* One thing to a row, switches that save as they turn, as 설정's rows (2026-11-05: checkbox groups). */}
-        <div className={pageStyles.settingRows}>
-          <SettingSwitch title={t("apps.strict.title")} description={t("apps.strict.body")} on={settings.strictNetwork} disabled={busy || loading}
-            onChange={(on) => void saveSettings({ ...settings, strictNetwork: on })} data-app-strict={settings.strictNetwork ? "true" : "false"} />
-          {settings.strictNetwork ? null : (
-            <AppStrictTenancies session={session} tenancies={tenancies.length > 1 ? serverTenancy : []} disabled={busy || loading} onChange={setTenancies} />
-          )}
-          <SettingSwitch title={t("apps.homeScreen.title")} description={t("apps.homeScreen.body")} on={!settings.homeScreenAppsOff} disabled={busy || loading}
-            onChange={(on) => void saveSettings({ ...settings, homeScreenAppsOff: !on })} data-app-home-screen={settings.homeScreenAppsOff ? "false" : "true"} />
-          <AppOversightSettings session={session} tenancies={serverTenancy} disabled={busy || loading} onChange={setTenancies} />
-          {/* Where the allowed apps are chosen, on the row that asks for them (2026-11-05: a first administrator looked for it). */}
-          <SettingRow title={t("apps.policy.title")} description={settings.installPolicy === "allowlist" ? (
-            <span data-app-allowlist-hint>
-              <Trans t={t} i18nKey="apps.policy.allowlistHint"
-                components={{ browse: <button type="button" className={styles.inlineLink} disabled={busy || loading} onClick={() => setBrowsing(true)} /> }} />
-            </span>
-          ) : undefined}>
-            <AppSelect aria-label={t("apps.policy.title")} value={settings.installPolicy ?? "admins"} disabled={busy || loading} data-app-install-policy menuWidth={320}
-              look="setting"
-              onChange={(event) => void saveSettings({ ...settings, installPolicy: event.target.value as AppPlatformSettings["installPolicy"] })}>
-              {(["admins", "request", "allowlist"] as const).map((policy) => (
-                <option key={policy} value={policy}>{t(`apps.policy.${policy}`)}</option>
-              ))}
-            </AppSelect>
-          </SettingRow>
-          <SettingSwitch title={t("apps.unsigned.title")} description={t("apps.unsigned.body")} on={!settings.unsignedAppsOff} disabled={busy || loading}
-            onChange={(on) => void saveSettings({ ...settings, unsignedAppsOff: !on })} data-app-unsigned={settings.unsignedAppsOff ? "false" : "true"} />
-          <SettingRow title={t("apps.packageLimit.title")}>
-            <AppSelect aria-label={t("apps.packageLimit.title")} value={settings.maxPackageBytes || appPlatformBounds.packageMaxBytes} disabled={busy || loading} data-app-package-limit
-              look="setting"
-              onChange={(event) => {
-                const bytes = Number(event.target.value);
-                void saveSettings({ ...settings, maxPackageBytes: bytes === appPlatformBounds.packageMaxBytes ? 0 : bytes });
-              }}>
-              {[...new Set([...PACKAGE_LIMITS, settings.maxPackageBytes || appPlatformBounds.packageMaxBytes])].sort((a, b) => a - b).map((bytes) => (
-                <option key={bytes} value={bytes}>{formatFileSize(bytes)}</option>
-              ))}
-            </AppSelect>
-          </SettingRow>
-        </div>
+      <AdministratorAppsListEnd readFailed={readFailed || platformRead.failed} loading={loading || platformRead.reading}
+        onReadAgain={() => { if (readFailed) { setReadFailed(""); void load(); } if (platformRead.failed) setPlatformTurn((turn) => turn + 1); }}
+        empty={!installs.length && !platformRead.rows} error={error} />
+      <AdministratorAppPolicies session={session} settings={settings} tenancies={tenancies} busy={busy} loading={loading}
+        hidden={(loading || Boolean(readFailed)) && !installs.length} saveSettings={(next) => void saveSettings(next)} setTenancies={setTenancies}
+        />
       </div>
       {choosing ? (
         <AppGrantPeopleDialog session={session} current={choosing.install.grants.find((grant) => grant.tenancyKey === choosing.tenancy.key)} tenancy={choosing.tenancy}
@@ -502,16 +411,7 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
         <AppJobsDialog session={session} installId={jobsFor.installId} name={appText(jobsFor.name, i18n.language)}
           onClose={() => setJobsFor(null)} />
       ) : null}
-      {browsing ? (
-        <AppBrowseDialog session={session} reviewing={Boolean(review || packages.reading)}
-          // A catalog trusted there may have revoked a version installed here.
-          onClose={() => { setBrowsing(false); void load(); }}
-          allowed={settings.installPolicy === "allowlist" ? (app) => allowlist.some((entry) => entry.appId === app.id && entry.catalogId === app.catalogId)
-            : undefined}
-          onToggleAllowed={(app, on) => toggleAllowed(app, on)}
-          // The review opens over it: cancelling it comes back to where the list was.
-          onRead={(app) => readCatalogApp(app.catalogId, app.id, app.name, app.version)} />
-      ) : null}
+      {platformInstall.dialog}
       {guestsFor ? (
         <AppGuestsDialog session={session} installId={guestsFor.installId} name={appText(guestsFor.name, i18n.language)}
           onClose={() => setGuestsFor(null)} />
@@ -525,9 +425,10 @@ export function AdministratorApps({ session, appInstall, appRow }: { session: Se
           inTrash={Boolean(review) && installs.some((install) => install.appId === review?.appId && Boolean(install.removedAt))} error={reviewError}
           onInstall={(acceptDataRemovals, personCredentials) => void install(acceptDataRemovals, personCredentials)}
           // Another file is chosen from the file window; a catalog's app is read again.
-          onReadAgain={packages.reading?.source === "file" ? () => { packages.stop(); fileRef.current?.click(); } : packages.again}
-          returnFocusRef={reviewOpener} onClose={() => { approvingRef.current = null; packages.stop(); setReview(null); }} />
+          onReadAgain={packages.again}
+          returnFocusRef={reviewOpener} onClose={() => { packages.stop(); setReview(null); }} />
       ) : null}
+      {market ? <AppMarket session={session} kind={market} back={t("apps.title")} onClose={closeMarket} open={pushRoute} onInstalledApps={() => undefined} /> : null}
     </section>
   );
 }

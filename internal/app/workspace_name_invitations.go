@@ -69,7 +69,7 @@ func nameInvitationOwner(event *core.RequestEvent) (*core.Record, string, bool) 
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		_ = apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, "Check the invitation.")
+		_ = apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, refusalMessage("Check the invitation.", queryPathProblem))
 		return nil, "", false
 	}
 	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner); err != nil {
@@ -85,7 +85,7 @@ func loadWorkspaceNameInvitations(app core.App, workspaceID string) ([]workspace
 		FROM {{leafen_workspace_name_invitations}}
 		WHERE [[workspace_id]] = {:workspace} AND [[status]] = 'pending' AND [[expires_at]] > {:now}
 		ORDER BY [[created_at]], [[id]] LIMIT {:limit}`).
-		Bind(dbx.Params{"workspace": workspaceID, "now": time.Now().UnixMilli(), "limit": maxWorkspaceMemberInvitations}).
+		Bind(dbx.Params{"workspace": workspaceID, "now": time.Now().UnixMilli(), "limit": maxWorkspaceNameInvitations}).
 		All(&invitations)
 	if err != nil {
 		return nil, err
@@ -159,7 +159,7 @@ func createWorkspaceNameInvitation(event *core.RequestEvent) error {
 			Bind(dbx.Params{"workspace": workspaceID, "now": now.UnixMilli()}).Row(&pending); err != nil {
 			return err
 		}
-		if pending >= maxWorkspaceMemberInvitations {
+		if pending >= maxWorkspaceNameInvitations {
 			return errWorkspaceMemberInvitationsFull
 		}
 		if _, err := txApp.DB().Insert("leafen_workspace_name_invitations", dbx.Params{
@@ -287,14 +287,11 @@ func acceptNameInvitation(txApp core.App, token string, user *core.Record, now t
 }
 
 func nameInvitationError(event *core.RequestEvent, err error) error {
-	switch {
-	case isPermissionDenied(err) || errors.Is(err, sql.ErrNoRows):
+	if isPermissionDenied(err) || errors.Is(err, sql.ErrNoRows) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
-	case errors.Is(err, errWorkspaceMemberAddDisabled):
-		return apiError(event, http.StatusForbidden, errorCodeWorkspaceMemberAddDisabled, "Server policy blocked adding workspace members.")
-	case errors.Is(err, errWorkspaceMemberInvitationsFull):
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberInvitationsFull,
-			"This workspace has too many invitations waiting. Cancel some first.")
+	}
+	if refused, answer := answerWorkspaceMemberAddRefusal(event, err); refused {
+		return answer
 	}
 	return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceMemberAddFailed,
 		"Couldn't process the invitation.", diagnosticOperation(event), "name-invitation", errorCodeWorkspaceMemberAddFailed, err)

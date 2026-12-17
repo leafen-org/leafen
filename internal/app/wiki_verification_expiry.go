@@ -359,9 +359,9 @@ func admitWikiVerificationRecipientEffects(
 	}
 	// A database's notice names the database on its page; a page's keeps the
 	// keys it always had. The target is the app's address for the page.
-	subject, target := wikiVerificationSubject(claim.PageID, claim.DataSourceID), "/p/"+url.PathEscape(claim.PageID)
+	subject, target := wikiVerificationSubject(claim.PageID, claim.DataSourceID), pagePathPrefix+url.PathEscape(claim.PageID)
 	if claim.DataSourceID != "" && blockID != "" {
-		target = "/p/" + url.PathEscape(blockID)
+		target = pagePathPrefix + url.PathEscape(blockID)
 	}
 	activityKey := fmt.Sprintf("wiki-verification-expired:%s:%d", subject, claim.Generation)
 	projections := make([]productNotificationProjection, 0, len(recipients))

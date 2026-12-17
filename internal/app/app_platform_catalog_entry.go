@@ -22,6 +22,13 @@ type appCatalogIndex struct {
 	Retired  []string           `json:"retired,omitempty"`
 	Apps     []appCatalogApp    `json:"apps"`
 	Revoked  []appCatalogRevoke `json:"revoked,omitempty"`
+	// PlatformRevoked is what it revokes of the platform's apps
+	// (app_platform_catalog_platform_revoked.go).
+	PlatformRevoked []appCatalogPlatformRevoke `json:"platformRevoked,omitempty"`
+	// ServiceApps are the apps on the app platform a schema 2 index lists
+	// beside its page plugins, which Apps keeps alone
+	// (app_platform_catalog_service_apps.go).
+	ServiceApps []appCatalogApp `json:"-"`
 }
 
 type appCatalogRevoke struct {
@@ -46,12 +53,36 @@ type appCatalogApp struct {
 	Updated   string            `json:"updated,omitempty"`
 	Languages []string          `json:"languages,omitempty"`
 	Paid      bool              `json:"paid,omitzero"`
-	Network   string            `json:"network,omitempty"`
-	Risk      string            `json:"risk,omitempty"`
-	Example   bool              `json:"example,omitzero"`
+	Network   appCatalogNetwork `json:"network,omitzero"`
+	// Reaches is what else an app on the app platform reaches past Leafen
+	// and lets in, as its entry names it for the review (leafen app publish).
+	Reaches *appCatalogReachesWire `json:"reaches,omitempty"`
+	Risk    string                 `json:"risk,omitempty"`
+	// Example is a sample, made to show how an app is built, which the lists
+	// mark beside its name (internal/applisting).
+	Example bool `json:"example,omitzero"`
 	// Icon is the package's icon as a data address (appCatalogEntryIcon).
 	Icon    string            `json:"icon,omitempty"`
 	Package appCatalogPackage `json:"package"`
+	// A schema 2 index's: which kind of app it is, the oldest Leafen it
+	// installs on, its source's repository, and for an app on the app
+	// platform its signing key, its digest and what it reaches
+	// (app_platform_catalog_service_apps.go).
+	Kind           string                 `json:"kind,omitempty"`
+	MinLeafen      string                 `json:"minLeafen,omitempty"`
+	Repo           string                 `json:"repo,omitempty"`
+	KeyFingerprint string                 `json:"keyFingerprint,omitempty"`
+	Digest         string                 `json:"digest,omitempty"`
+	Uses           []appCatalogServiceUse `json:"uses,omitempty"`
+	Agent          bool                   `json:"agent,omitzero"`
+	Schedules      int                    `json:"schedules,omitzero"`
+	// What Leafen's list asks of each app: the devices it is made for, its
+	// screenshots on each, its source's license and what its version
+	// changed (app_platform_catalog_listing.go).
+	Devices     []string              `json:"devices,omitempty"`
+	Screenshots appCatalogScreenshots `json:"screenshots,omitzero"`
+	License     string                `json:"license,omitempty"`
+	Changes     map[string]string     `json:"changes,omitempty"`
 }
 
 type appCatalogPackage struct {
@@ -64,6 +95,9 @@ type appCatalogPackage struct {
 // appCatalogEntryProblem is what an index's app lacks, or "". An icon Leafen
 // can't draw is no problem: the list draws the name's first letter.
 func appCatalogEntryProblem(entry appCatalogApp) string {
+	if problem := appCatalogKindProblem(entry); problem != "" || entry.Kind == appCatalogKindServiceApp {
+		return problem
+	}
 	switch {
 	case !appKeyLike(entry.ID):
 		return "id is empty, over 128 characters or holds a space or slash"

@@ -3,15 +3,47 @@ import { afterNextPaint } from "@/lib/afterPress";
 import { SIDE_PEEK_CLOSE_EASING, SIDE_PEEK_CLOSE_MS, SIDE_PEEK_OPEN_EASING, SIDE_PEEK_OPEN_MS, SIDE_PEEK_SWITCH_MS, lessMotion, takePeekSwitch } from "@/lib/sidePeekMotion";
 import { tellPageBarUnderPeek } from "./pageBarUnderPeek";
 import { tellPeekRoomMotion } from "./peekRoomMotion";
+import { holdsMoreElementsThan } from "@/lib/elementCount";
 
 /** A side peek's place as the page is told it: whether one is open and how wide. */
 export type PeekPlace = { open: boolean; width?: number };
 
 // Elements in the page above which laying it out again outlasts a frame
-// (2026-11-13: 85–130 ms a frame for a page of 38,000 elements; counting
-// them takes well under a millisecond).
+// (2026-11-13: 85–130 ms a frame for a page of 38,000 elements).
 const LARGE_PAGE_ELEMENTS = 6_000;
 const SIDE_PEEK_ROOM = "side-peek-room";
+
+// The parts whose styles follow that room carry its mark themselves (takesPeekRoom).
+const roomParts = new Set<Element>();
+
+function markRoom(open: boolean) {
+  const root = document.documentElement;
+  if (open) root.dataset.sideRowPeekRoom = "true";
+  else delete root.dataset.sideRowPeekRoom;
+  for (const part of roomParts) markRoomPart(part, open);
+}
+
+function markRoomPart(part: Element, open: boolean) {
+  if (open) part.setAttribute("data-side-row-peek-room", "true");
+  else part.removeAttribute("data-side-row-peek-room");
+}
+
+/**
+ * A part laid out by the room the page gives a side peek — a page's scroll
+ * and its column of blocks, a row's page opened whole — which carries the
+ * document's mark of it (data-side-row-peek-room) from now on, for its styles
+ * (PageView.module.css, pageColumn.module.css). Asked of the document's
+ * root, every element of the page was gone through for those parts as a side
+ * peek opened and closed, some 25 ms on a page of 30,000 lines at CPU ×2.
+ */
+export function takesPeekRoom(part: Element) {
+  roomParts.add(part);
+  markRoomPart(part, document.documentElement.dataset.sideRowPeekRoom === "true");
+  return () => {
+    roomParts.delete(part);
+    markRoomPart(part, false);
+  };
+}
 
 function roomOf(peek: PeekPlace) {
   return peek.open ? `${Math.min(peek.width ?? 564, window.innerWidth)}px` : "0px";
@@ -36,9 +68,23 @@ function roomOf(peek: PeekPlace) {
 export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPlace, phone: boolean): PeekPlace {
   // The room a large page keeps meanwhile; none when it follows the peek.
   const [kept, setKept] = useState<PeekPlace | null>(null);
-  const room = kept ?? peek;
-  const roomNow = useRef(room);
-  roomNow.current = room;
+  // The peek as last drawn here, and whether its opening or closing found a
+  // large page: decided in the render that brings it, so such a page is
+  // never drawn giving the room and taking it back in the same press — each
+  // gave the page's shell, main, scroll and column marks and styles that the
+  // browser worked out again for all of the page, some 85 ms at CPU ×2 in the
+  // press that opened a side peek beside a page of 30,000 lines.
+  const [seen, setSeen] = useState({ peek, large: false });
+  let keeps = kept;
+  if (seen.peek !== peek) {
+    const large = seen.peek.open !== peek.open && !phone && holdsMoreElementsThan(mainRef.current, LARGE_PAGE_ELEMENTS);
+    setSeen({ peek, large });
+    if (large) {
+      keeps = kept ?? seen.peek;
+      setKept(keeps);
+    }
+  }
+  const room = keeps ?? peek;
   const before = useRef(peek);
   const waiting = useRef<(() => void) | null>(null);
   // The motion giving that room, which one turning it back starts from: kept
@@ -51,9 +97,9 @@ export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPl
     const main = mainRef.current;
     if (!main || was.open === peek.open || phone) return;
     const switched = takePeekSwitch();
-    if (main.getElementsByTagName("*").length > LARGE_PAGE_ELEMENTS) {
+    if (seen.large) {
+      // The room it keeps meanwhile was kept as the peek changed (`seen`).
       waiting.current?.();
-      setKept(roomNow.current === peek ? was : roomNow.current);
       // The peek starts sliding in the frame after its own (DatabaseRowPage's `entered`).
       const slidesIn = peek.open && !switched && !lessMotion();
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -80,29 +126,31 @@ export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPl
       : peek.open ? { id: SIDE_PEEK_ROOM, duration: SIDE_PEEK_OPEN_MS, easing: SIDE_PEEK_OPEN_EASING }
         : { id: SIDE_PEEK_ROOM, duration: SIDE_PEEK_CLOSE_MS, easing: SIDE_PEEK_CLOSE_EASING });
     tellPeekRoomMotion(motion.current, { from: parseFloat(from) || 0, to: parseFloat(roomOf(peek)) || 0 });
+    // `seen` changes with `peek`, in the same render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mainRef, peek, phone]);
   // The page keeps its own column (PageView.module.css) while it gives the
   // room and until a peek closing has slid out: let go as the
   // page started widening, its text was laid out again into the room still
   // taken for some frames and the blocks above the one read grew by hundreds
   // of pixels.
-  // The document's root says so, as a page laid over the main column outside
-  // the shell (a row page open whole) gives a docked panel's room to the peek
-  // too (DatabaseRowProperties.module.css); a phone gives none.
+  // The document's root says so, and the parts that follow it (takesPeekRoom),
+  // as a page laid over the main column outside the shell (a row page open
+  // whole) gives a docked panel's room to the peek too
+  // (DatabaseRowProperties.module.css); a phone gives none.
   useLayoutEffect(() => {
-    const root = document.documentElement;
     if (!mainRef.current) return undefined;
     if (room.open && !phone) {
-      root.dataset.sideRowPeekRoom = "true";
+      markRoom(true);
       return undefined;
     }
     const going = motion.current?.playState === "running" ? motion.current : null;
     if (!going || phone) {
-      delete root.dataset.sideRowPeekRoom;
+      markRoom(false);
       return undefined;
     }
     let live = true;
-    const letGo = () => { if (live) delete root.dataset.sideRowPeekRoom; };
+    const letGo = () => { if (live) markRoom(false); };
     going.finished.then(letGo, letGo);
     return () => { live = false; };
   }, [mainRef, phone, room.open]);
@@ -110,7 +158,7 @@ export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPl
   useLayoutEffect(() => tellPageBarUnderPeek(room.open && !phone), [phone, room.open]);
   useEffect(() => () => {
     waiting.current?.();
-    delete document.documentElement.dataset.sideRowPeekRoom;
+    markRoom(false);
     tellPageBarUnderPeek(false);
   }, []);
   return room;

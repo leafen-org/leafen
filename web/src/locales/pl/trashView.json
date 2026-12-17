@@ -25,7 +25,10 @@
     "deletedForever": "Usunięto trwale",
     "couldntDelete": "Nie udało się usunąć strony",
     "couldntRestore": "Nie udało się przywrócić strony",
-    "deletingAlready": "Ta strona jest już trwale usuwana. Gdy proces się zakończy, zniknie z kosza."
+    "deletingAlready": "Ta strona jest już trwale usuwana. Gdy proces się zakończy, zniknie z kosza.",
+    "restoredMeanwhile": "W międzyczasie ta strona została przywrócona w innym miejscu, więc nie została trwale usunięta.",
+    "databaseGoneMeanwhile": "W międzyczasie ta baza danych została w innym miejscu trwale usunięta lub odebrano Ci do niej dostęp.",
+    "databaseRestoredMeanwhile": "W międzyczasie ta baza danych została przywrócona w innym miejscu, więc nie została trwale usunięta."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} przeniósł tę stronę do kosza {{when}}.",

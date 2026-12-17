@@ -422,6 +422,20 @@ export function isDeviceStoreLockWaitExceeded(error: unknown): boolean {
   return error instanceof DOMException && error.name === "TimeoutError";
 }
 
+/** The name of a step's failure that is the device's store's own (OutboxDurabilityError, outboxSettlementCoordinator.ts). */
+export const DEVICE_STORE_FAILED = "OutboxDurabilityError";
+
+/**
+ * Whether a step failed because the device's store can't be had now: kept by
+ * another tab past the wait, or failed itself (DEVICE_STORE_FAILED) — its
+ * connection gone, no room, its owner closing. That says nothing of the change it was to keep: only the server's
+ * answer and this device's own checks refuse a change, and one the store
+ * can't take goes to the server as with no store.
+ */
+export function isDeviceStoreOut(error: unknown): boolean {
+  return isDeviceStoreLockWaitExceeded(error) || (error instanceof Error && error.name === DEVICE_STORE_FAILED);
+}
+
 /**
  * Whether a turn of work on the store that began at `began` (Date.now()) met
  * it kept elsewhere past the wait: it failed so, or it ended with more to do

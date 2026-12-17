@@ -202,9 +202,8 @@ func pageChainOutsidersGained(app core.App, workspaceID string, now, next []stri
 		WHERE [[permission]].[[workspace_id]]={:workspaceId}
 			AND [[permission]].[[page_id]] IN (SELECT [[value]] FROM json_each({:next}))
 			AND [[permission]].[[principal_type]] IN ('user','email','integration')
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[held]]
-				WHERE [[held]].[[workspace_id]]={:workspaceId} AND [[held]].[[page_id]] IN (SELECT [[value]] FROM json_each({:now}))
-					AND ` + sameShareholderSQL("[[held]]", "[[permission]]") + `)
+			AND NOT ` + pageShareNamingSQL("[[held]]",
+		"[[held]].[[page_id]] IN (SELECT [[value]] FROM json_each({:now})) AND +[[held]].[[workspace_id]]={:workspaceId}", "[[permission]]") + `
 		ORDER BY [[permission]].[[created_at]], [[permission]].[[principal_id]]
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "next": string(gained), "now": string(held)}).All(&rows); err != nil {
 		return nil, err

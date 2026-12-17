@@ -1,0 +1,22 @@
+{
+  "name": "leafen-office-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-colors.mjs && node ../scripts/check-web-app-boundaries.mjs && tsc --noEmit",
+    "build": "npm run check && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  }
+}

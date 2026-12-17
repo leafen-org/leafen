@@ -24,7 +24,7 @@ import own from "./FormSharePhoneSheet.module.css";
  * a touch screen hides, and "공유" opened nothing to see.
  */
 export function FormSharePhoneSheet({
-  audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, status, error,
+  audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, error,
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
@@ -37,7 +37,7 @@ export function FormSharePhoneSheet({
     <PhoneSheetMenu label={label} onClose={() => setOpen(null)}>
       {choices.map((choice) => (
         <PhoneSheetRow key={choice.value} more={false} disabled={choice.disabled}
-          label={<>{choice.label}{choice.tag ? <span className={`${styles.shareTag} ${own.tag}`} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}</>}
+          label={<>{choice.label}{choice.tag ? <span className={`${menuStyles.shareTag} ${own.tag}`} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}</>}
           value={choice.value === current ? <PhoneSheetTick /> : undefined}
           onPress={() => { setOpen(null); onPick(choice.value); }}
           data={{ "data-form-share-choice": choice.value, "data-chosen": choice.value === current ? "true" : undefined }} />
@@ -74,7 +74,7 @@ export function FormSharePhoneSheet({
               onPress={() => { if (!anonymous) setOpen("access"); }} data={{ "data-form-share-row": "access" }} />}
           </>}
         </PhoneSheetGroup>
-        <div className={`${styles.shareLink} ${own.link}`}>
+        <div className={`${menuStyles.shareLink} ${own.link}`}>
           <input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link />
           <button type="button" disabled={!canCopy || saving || audience === "none"} onClick={onCopy} data-form-copy-link>
             <LinkIcon size="regular" aria-hidden="true" />{t("copyLink")}
@@ -83,7 +83,6 @@ export function FormSharePhoneSheet({
         {webDisabled && audience === "web" ? <p className={styles.error} role="alert">{t("referenceAudienceRequired")}</p> : null}
         {publishing ? null : <p className={menuStyles.publishingOff} data-form-publishing-off>{t("topBar:publishingTurnedOff")}</p>}
         {audience === "web" ? <LocalAddressHint session={session} address={link || undefined} purpose="form" /> : null}
-        {status ? <p className={styles.success} role="status">{status}</p> : null}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
       </PhoneSheet>
       {open === "audience" ? list(t("whoCanFill"), audiences, audience, onAudience)

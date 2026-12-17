@@ -40,9 +40,9 @@ export function recordCommittedNativeEditorCommand(scope: string, key: string, s
   return recordInNativeEditorScope(scope, key, step);
 }
 
-/** A server-owned command leaves the page's history, its step done from another's. */
-export function dropNativeEditorCommand(scope: string, key: string) {
-  nativeEditorScope(scope)?.drop(key);
+/** A server-owned command leaves the page's history, its step done from another's, or taken back there (`taken`, NativeEditorHistoryScope). */
+export function dropNativeEditorCommand(scope: string, key: string, taken?: boolean) {
+  nativeEditorScope(scope)?.drop(key, taken);
 }
 
 // One that takes a while or is shown as it is taken, one handed over, a half joined and the blocks a command made here (nativeEditorCommandSteps.ts).
@@ -271,10 +271,11 @@ export function createNativeEditorUndoOwner<Selection>(
     return true;
   }
 
-  function drop(key: string) {
-    for (const stack of [undo, redo]) {
-      const index = stack.findIndex((action) => action.commandId === key);
-      if (index >= 0) stack.splice(index, 1);
+  // `taken`: what it did was taken back outside the history; the latest step then stands to be done again, any other goes.
+  function drop(key: string, taken = false) {
+    for (const stack of taken ? [undo] : [undo, redo]) {
+      const index = stack.findIndex((action) => action.commandId === key), [action] = index < 0 ? [] : stack.splice(index, 1);
+      if (taken && action && index === stack.length && action !== commandPending) redo.push(action);
     }
   }
 

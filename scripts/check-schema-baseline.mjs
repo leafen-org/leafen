@@ -1,13 +1,20 @@
-// A new data folder takes the schema baseline (internal/app/schema_baseline.go)
-// in one step, as the migration it names, and every later migration after
-// it. The baseline stays as it is: a new migration changes nothing in it.
-// This check fails when the baseline file isn't the one the Go code names —
-// its format, version or the digest of the migrations it holds — or when
-// the migration list doesn't start with it. Whether it still fits this
-// build's PocketBase shows at a new data folder's first start, and with
+// A new data folder takes the new data folders' baseline
+// (internal/app/schema_baseline_fresh.go) in one step: what the schema
+// baseline (internal/app/schema_baseline.go) and every migration after it
+// leave. Data with a history takes the migrations after its own one by one.
+// The schema baseline stays as it is: a new migration changes nothing in it.
+// The new data folders' baseline is stamped again with each new migration.
+// This check fails when the schema baseline file isn't the one the Go code
+// names — its format, version or the digest of the migrations it holds —
+// when the migration list doesn't start with it, and when the new data
+// folders' baseline doesn't name every migration of the list, in order,
+// with their names and checksums. That a fresh database given it comes out
+// as the migrations make one, and that the schema baseline still fits this
+// build's PocketBase, shows with
 //
 //   go run ./cmd/leafen-schema-baseline
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -18,6 +25,7 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const appRoot = join(root, 'internal', 'app')
 const baselinePath = join(appRoot, 'schema_baseline.json')
+const freshPath = join(appRoot, 'schema_baseline_fresh.json')
 
 function fail(message) {
   process.stderr.write(`${message}\n`)
@@ -44,8 +52,42 @@ if (baseline.format !== format || baseline.version !== version || baseline.migra
 if (!Array.isArray(baseline.replaced) || baseline.replaced.length === 0 || !Array.isArray(baseline.create) || baseline.create.length === 0) {
   fail('internal/app/schema_baseline.json lacks what the baseline creates or what of PocketBase\'s it replaces')
 }
-const first = readNativeSchemaMigrationImpactLedger(readNativeSchemaMigrationDefinitionsSource())[0]
+const migrations = readNativeSchemaMigrationImpactLedger(readNativeSchemaMigrationDefinitionsSource())
+const first = migrations[0]
 if (first?.version !== version || first?.checksumIdentifier !== 'schemaBaselineChecksum') {
   fail(`the migration list doesn't start with the schema baseline, version ${version}`)
 }
-process.stdout.write(`schema baseline ${version}: ${baseline.create.length} objects\n`)
+
+// Each migration's checksum constant, wherever in the package it is.
+const checksums = new Map()
+for (const name of readdirSync(appRoot).filter((file) => file.endsWith('.go') && !file.endsWith('_test.go'))) {
+  for (const match of readFileSync(join(appRoot, name), 'utf8').matchAll(/\b([A-Za-z]\w*)\s*=\s*"([0-9a-f]{64})"/gu)) {
+    checksums.set(match[1], match[2])
+  }
+}
+// As productMigrationsDigest (internal/app/schema_migration_checks.go) names a list of migrations.
+const digest = createHash('sha256')
+for (const migration of migrations) {
+  const value = checksums.get(migration.checksumIdentifier)
+  if (!value) fail(`migration ${migration.version}'s checksum ${migration.checksumIdentifier} isn't a constant in internal/app`)
+  digest.update(`${migration.version}\t${migration.name}\t${value}\n`)
+}
+const last = migrations.at(-1).version
+const stampAgain = 'stamp it again from the product\'s root — go run ./cmd/leafen-schema-baseline -stamp ' +
+  '(it builds the server, so after a web build) — and commit internal/app/schema_baseline_fresh.json; ' +
+  'where two branches stamped it, stamp it again after merging them'
+let fresh
+try {
+  fresh = JSON.parse(readFileSync(freshPath, 'utf8'))
+} catch (error) {
+  fail(`internal/app/schema_baseline_fresh.json doesn't read (${error.message}): ${stampAgain}`)
+}
+if (fresh.format !== format || fresh.version !== last || fresh.migrations !== digest.digest('hex')) {
+  fail(fresh.version === last || typeof fresh.version !== 'number'
+    ? `internal/app/schema_baseline_fresh.json, the new data folders' schema baseline, doesn't name the migrations to ${last} as the list has them: ${stampAgain}`
+    : `internal/app/schema_baseline_fresh.json, the new data folders' schema baseline, holds the migrations to ${fresh.version}, and the list ends at ${last}: ${stampAgain}`)
+}
+if (!Array.isArray(fresh.create) || fresh.create.length === 0 || !Array.isArray(fresh.replaced) || !Array.isArray(fresh.rows)) {
+  fail(`internal/app/schema_baseline_fresh.json lacks what it creates: ${stampAgain}`)
+}
+process.stdout.write(`schema baseline ${version}: ${baseline.create.length} objects; new data folders' baseline to ${last}: ${fresh.create.length} objects\n`)

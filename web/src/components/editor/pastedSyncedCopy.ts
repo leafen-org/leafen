@@ -9,7 +9,7 @@ import type { Session } from "@/types";
 import { replaceSelectedBlocks } from "./blockClipboard";
 import { wrapInSyncedBlock } from "./blockTurnInto";
 import { blockPlaces, returnBlocks } from "./blockDropModel";
-import { removeEditorBlocks } from "./editorGraphModel";
+import { editorBlockById, removeEditorBlocks } from "./editorGraphModel";
 import { joinCommittedNativeEditorCommand } from "./nativeEditorUndoOwner";
 import { syncedBlockSource } from "./syncedBlockModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -104,12 +104,12 @@ export async function pasteSyncedCopy(
   if (!session || !still()) return "gone";
   const read = await readOriginalPage(session, source.pageId);
   if (read === "unreachable") return "unreachable";
-  const ids = source.blockIds.filter(id => read?.graph.blocks.some(block => block.id === id));
+  const ids = read ? source.blockIds.filter(id => editorBlockById(read.graph, id) !== undefined) : [];
   if (!read || ids.length !== source.blockIds.length) return "failed";
   const named = syncedOriginal(read.graph, source.pageId, ids);
   if (named) return !still() ? "gone" : replace(named) ? "made" : "failed";
   const change = read.canEdit ? wrapInSyncedBlock(read.graph, ids) : null;
-  const original = change?.graph.blocks.find(block => block.type === "synced_block" && !read.graph.blocks.some(old => old.id === block.id));
+  const original = change?.graph.blocks.find(block => block.type === "synced_block" && !editorBlockById(read.graph, block.id));
   if (!change || !original) return "failed";
   const back = returnBlocks(change.graph, blockPlaces(read.graph, ids));
   const unwrapped = back ? removeEditorBlocks(back.graph, [original.id]) : null;
@@ -141,7 +141,7 @@ function pasteSyncedCopyHere(
   spot: SyncedCopySpot,
   run: (change: () => void) => void,
 ): PastedSyncedCopy {
-  if (!blockIds.every(id => adapter.graph.blocks.some(block => block.id === id))) return "failed";
+  if (!blockIds.every(id => editorBlockById(adapter.graph, id) !== undefined)) return "failed";
   let made = false;
   run(() => {
     const named = syncedOriginal(adapter.graph, adapter.pageId, blockIds);

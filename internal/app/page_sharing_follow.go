@@ -14,7 +14,9 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // its teamspace's roles on it, its access unlinked from the pages above or
 // linked again, its agents' scope — and a database page's rules, which its
 // window counts beside them. A database's own shares say so too
-// (database_share_follow.go).
+// (database_share_follow.go), and so does what became of an invitation's
+// mail when it changes what an address's line says, after the share's
+// answer (page_share_invite_emails.go).
 // (2026-11-29: a teamspace's role on a page changed through the API left the
 // owner's open share window as it was until it was opened again, as did the
 // web link turned on: the page list's mark the socket waits on moves for a

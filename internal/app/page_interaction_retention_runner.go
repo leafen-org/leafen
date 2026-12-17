@@ -62,7 +62,7 @@ func (runner *pageInteractionRetentionRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "page interaction retention runner", runner.done, runner.run)
 }
 
 func (runner *pageInteractionRetentionRunner) Shutdown(ctx context.Context) error {

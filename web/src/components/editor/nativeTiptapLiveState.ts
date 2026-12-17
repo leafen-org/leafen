@@ -16,15 +16,39 @@ export type NativeTiptapUiState = {
   activeTabs: ReadonlyMap<string, string>;
 };
 
-/** The editor's selected blocks, column widths being dragged and open tabs. */
+/**
+ * The editor's selected blocks, column widths being dragged and open tabs.
+ * A block that draws only whether it is chosen is told only as that changes
+ * (subscribeChosen): told with every change, each block of a page of 30,000
+ * lines asked again at each block chosen (some 30 ms of script at CPU ×1).
+ */
 export function createNativeTiptapUiStore() {
   let state: NativeTiptapUiState = { selection: new Set(), columnPreview: new Map(), activeTabs: new Map() };
   const listeners = new Set<() => void>();
+  const chosenListeners = new Map<string, Set<() => void>>();
+  const tellChosen = (before: EditorSelection, after: EditorSelection) => {
+    if (!chosenListeners.size) return;
+    const told: Array<() => void> = [];
+    const note = (id: string) => { const each = chosenListeners.get(id); if (each) told.push(...each); };
+    for (const id of before) if (!after.has(id)) note(id);
+    for (const id of after) if (!before.has(id)) note(id);
+    for (const listener of told) listener();
+  };
   return {
     get: () => state,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
+    },
+    /** Tells `listener` only as `blockId` is chosen or let go. */
+    subscribeChosen(blockId: string, listener: () => void) {
+      let each = chosenListeners.get(blockId);
+      if (!each) chosenListeners.set(blockId, each = new Set());
+      each.add(listener);
+      return () => {
+        each.delete(listener);
+        if (!each.size && chosenListeners.get(blockId) === each) chosenListeners.delete(blockId);
+      };
     },
     set<K extends keyof NativeTiptapUiState>(key: K, next: SetStateAction<NativeTiptapUiState[K]>) {
       const current = state[key];
@@ -32,6 +56,7 @@ export function createNativeTiptapUiStore() {
       if (Object.is(value, current)) return;
       state = { ...state, [key]: value };
       for (const listener of [...listeners]) listener();
+      if (key === "selection") tellChosen(current as EditorSelection, value as EditorSelection);
     },
   };
 }

@@ -6,10 +6,12 @@ import { titleOnOneLine } from "../page/titlePaste";
 import { RowTitleText } from "./RichTextCellText";
 import { ArchivedRowMark } from "./DatabaseArchivedRowsMode";
 import styles from "./CardRowTitle.module.css";
+import { useRowNameTyped } from "./rowNameTyped";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useCardTitleFit } from "./cardTitleFit";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keysLedFocus } from "@/lib/lastPress";
+import { keepRightPress } from "@/lib/desktopTextMenu";
 
 /**
  * A key pressed on a card's tools is theirs, not the card's: Enter or Space
@@ -30,8 +32,11 @@ function pageChord(event: { key: string; metaKey: boolean; ctrlKey: boolean }) {
  * keys' edit gives it back is chosen here: where it began, the pencil
  * drawn again in the place the side view button held while typing, or the
  * card if it has none, so the next Tab and Enter go on from there. The
- * caller keys this surface by its view context and owns the guarded row
- * write. An unrelated refreshed row must not discard the title being typed.
+ * caller keys this surface by its view context. What is typed is the row's
+ * name at each key, kept and saved as a table's title cell is
+ * (rowNameTyped.ts); the caller hears it once as the typing ends
+ * (`onCommit`), when it changed.
+ * An unrelated refreshed row must not discard the title being typed.
  * A row just made in place opens its title for typing (editNow). */
 export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inline = false, showTitle = true, editNow = false,
   editCaret, opensBeside = false, onEditStarted, onEscaped, onCommit, onMenu, onOpenSide, onEditingChange, holdRef, after }: {
@@ -57,6 +62,7 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const finished = useRef(false), fromKeyboard = useRef(false), editRef = useRef<HTMLButtonElement>(null), fieldRef = useRef<HTMLInputElement>(null);
+  const name = useRowNameTyped(row.id), began = useRef("");
   const typed = useRef<string | null>(null), caretAt = useRef<number | undefined>(undefined);
   // The card a keyboard's edit, just ended, gives the focus back to once its pencil is drawn again.
   const giveBack = useRef<{ card: HTMLElement | null } | null>(null);
@@ -70,12 +76,15 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
     finished.current = false;
     fromKeyboard.current = false;
     caretAt.current = editCaret;
-    setDraft(shown);
+    setDraft(began.current = shown);
     onEditStarted?.();
     // Once, when asked.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editNow]);
   const editing = draft !== null;
+  // The field is named by the title it opened on, which each key changes under it.
+  const named = useRef(title);
+  if (!editing) named.current = title;
   // A card's title wraps where its lines are set to break (cardTitleFit).
   const titleRef = useRef<HTMLSpanElement>(null);
   useCardTitleFit(titleRef, !inline && !editing && Boolean(row.title), title);
@@ -107,7 +116,8 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
     finished.current = true;
     giveBack.current = returnFocus && fromKeyboard.current ? { card: fieldRef.current?.closest<HTMLElement>("[data-row-card]") ?? null } : null;
     setDraft(null);
-    if (!writable || value === shown) return;
+    if (!writable || value === began.current) return;
+    name.flush();
     setBusy(true);
     try { await onCommit(value); } finally { setBusy(false); }
   }
@@ -115,7 +125,7 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
   const above = inline ? undefined : "top";
   const tools = writable || onMenu ? <span className={inline ? styles.inlineTools : styles.cardTools}
     data-row-card-tools onClick={event => event.stopPropagation()} onKeyDown={event => { if (!pageChord(event)) event.stopPropagation(); }}
-    onPointerDown={event => event.stopPropagation()} onContextMenu={event => event.stopPropagation()}>
+    onPointerDown={event => event.stopPropagation()} onContextMenu={keepRightPress}>
     {writable && (draft !== null || opensBeside) && onOpenSide ? <button type="button" aria-label={t("openInSidePeek")} title={t("openInSidePeek")} data-row-title-open-side
       onMouseDown={event => event.preventDefault()} onClick={() => { if (draft === null) onOpenSide(); else void finish(draft).finally(onOpenSide); }}>
       <SidePeekIcon size="small" aria-hidden="true" /></button>
@@ -123,7 +133,7 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
       // Not pressed again while the title is saved, yet still able to hold the focus given back to it.
       title={t("editTitle")} data-tip-side={above} aria-disabled={busy || undefined} data-row-title-edit onClick={event => {
         if (busy) return;
-        finished.current = false; fromKeyboard.current = keysLedFocus(event.currentTarget); caretAt.current = undefined; setDraft(shown);
+        finished.current = false; fromKeyboard.current = keysLedFocus(event.currentTarget); caretAt.current = undefined; setDraft(began.current = shown);
       }}><Pencil size="small" aria-hidden="true" /></button>}
     {!inline && onMenu && <button type="button" aria-label={t("rowMenu", { title })}
       title={t("cardMenuTip")} data-tip-side="top" onClick={event => onMenu(event.currentTarget)}>
@@ -146,14 +156,15 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
       {draft === null ? row.title ? <RowTitleText row={row} title={title} lines={!inline} />
         : <><span className={styles.untitled} data-untitled-row>{title}</span>{row.archivedAt ? <ArchivedRowMark /> : null}</>
         : <input ref={fieldRef} autoFocus data-row-title-editor placeholder={t("titlePlaceholder")}
-        className={styles.input} aria-label={t("editRowTitle", { title })} value={draft}
+        className={styles.input} aria-label={t("editRowTitle", { title: named.current })} value={draft}
         onFocus={event => {
           const field = event.currentTarget, at = Math.min(caretAt.current ?? field.value.length, field.value.length);
           caretAt.current = undefined;
           field.setSelectionRange(at, at);
-        }} onChange={event => setDraft(event.currentTarget.value)}
+        }} onChange={event => { setDraft(event.currentTarget.value); name.typed(event.currentTarget.value, imeComposing(event.nativeEvent as InputEvent)); }}
+        onCompositionEnd={event => name.typed(event.currentTarget.value)}
         onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}
-        onContextMenu={event => event.stopPropagation()} onBlur={event => { if (!holdRef?.current) void finish(event.currentTarget.value); }}
+        onContextMenu={keepRightPress} onBlur={event => { if (!holdRef?.current) void finish(event.currentTarget.value); }}
         onKeyDown={event => {
           event.stopPropagation();
           if (!imeComposing(event) && (fieldEnter(event) || event.key === "Escape")) {

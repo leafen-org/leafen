@@ -34,6 +34,7 @@
       "undo": "Urejeshaji wa seva ulibatilishwa mnamo {{when}}.",
       "takeover": "Seva ya akiba au nakala ilichukua data ya seva mnamo {{when}}.",
       "move": "Data ya seva nyingine ilihamishwa kwenye seva hii mnamo {{when}}.",
+      "reset": "Mmiliki wa seva aliiweka upya seva kuwa tupu mnamo {{when}}.",
       "unknown": "Data ya seva ilibadilika mnamo {{when}}: ilirejeshwa kutoka nakala rudufu au ikabadilishwa na ya seva nyingine."
     },
     "causeUnread": "Seva ilirejeshwa kutoka nakala rudufu au ikabadilishwa na nyingine.",
@@ -72,7 +73,9 @@
   "heldNotice": "Haijahifadhiwa · Ukurasa huu una neno ambalo shirika lako linazuia",
   "heldShowNotice": "Onyesha arifa",
   "lockRefusedKept": "Mabadiliko yaliyofanywa hapa ambayo hayakuweza kutumwa yameondolewa. Nakili ulichoandika ili kukihifadhi.",
+  "lockRefusedFormHeld": "Mabadiliko yako kwenye fomu bado yamo kwenye kijenzi chake. Baada ya kufuli kuzimwa, yatahifadhiwa mara utakapobadilisha fomu tena au kwenda kwenye ukurasa mwingine.",
   "unsavedChanges": "Mabadiliko yako hayakuweza kubaki kwenye kifaa hiki na bado hayajahifadhiwa. Acha kichupo hiki kikiwa wazi — yatatumwa tena mara seva au kifaa hiki kitakapoweza kuyapokea.",
+  "storeUnread": "Kilichohifadhiwa kwenye kifaa hiki hakiwezi kusomwa kwa sasa · Mabadiliko mapya huhifadhiwa moja kwa moja kwenye seva, na yoyote yaliyohifadhiwa hapa hutumwa mara tu yanapoweza kusomwa",
   "copyRefusedEdits": "Nakili",
   "refusedEditsCopied": "Ukurasa umenakiliwa kama ulivyokuwa hapa",
   "refusedEditsNotCopied": "Imeshindwa kunakili ukurasa kama ulivyokuwa hapa",
@@ -97,6 +100,17 @@
     "retryHint": "Bonyeza kujaribu kuunganisha sasa",
     "heldLabel": "Haijahifadhiwa",
     "heldHint": "Bonyeza kuona arifa tena"
+  },
+  "unsavedMark": {
+    "saving": "Inahifadhi…",
+    "lateIn_one": "Bado haijahifadhiwa. Itatumwa tena baada ya sekunde {{count}}.",
+    "lateIn_other": "Bado haijahifadhiwa. Itatumwa tena baada ya sekunde {{count}}.",
+    "lateNow": "Bado haijahifadhiwa. Inatumwa tena sasa.",
+    "tip_one": "Badiliko {{count}} limewekwa kwenye kifaa hiki na litahifadhiwa mara tu seva itakalipokea.",
+    "tip_other": "Mabadiliko {{count}} yamewekwa kwenye kifaa hiki na yatahifadhiwa mara tu seva itakapoyapokea.",
+    "retryHint": "Bonyeza kutuma sasa",
+    "notice_one": "Badiliko {{count}} bado halijahifadhiwa · Limewekwa kwenye kifaa hiki na linatumwa tena hadi litakapohifadhiwa",
+    "notice_other": "Mabadiliko {{count}} bado hayajahifadhiwa · Yamewekwa kwenye kifaa hiki na yanatumwa tena hadi yatakapohifadhiwa"
   },
   "offlineMark": {
     "title": "Hakuna muunganisho kwenye seva",

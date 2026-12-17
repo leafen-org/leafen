@@ -1,0 +1,7 @@
+{
+  "title": "Hiba történt.",
+  "detail": "Próbáld újra. Ha a probléma továbbra is fennáll, jelentsd az alábbi hivatkozási azonosítóval.",
+  "reference": "Hibahivatkozás: {{reference}}",
+  "retry": "Próbáld újra",
+  "report": "Probléma jelentése"
+}

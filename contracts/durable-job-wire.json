@@ -77,6 +77,7 @@
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
         { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "DurableJobStatus" },
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DiagnosticReference", "jsonName": "diagnosticReference", "goType": "string", "tsType": "string" },
         { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean" },
         { "goName": "EffectCount", "jsonName": "effectCount", "goType": "int", "tsType": "number" },

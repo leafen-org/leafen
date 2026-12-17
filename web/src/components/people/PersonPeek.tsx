@@ -12,6 +12,7 @@ import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
 import type { Session, Workspace } from "@/types";
 import { PersonProfileView } from "./PersonProfileView";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 /**
  * A person's profile over the people list:
@@ -34,8 +35,7 @@ export function PersonPeek({ session, workspace, userId, mode = "center", onClos
   const [entered, setEntered] = useState(false);
   const [width] = useState(storedRowPeekWidth);
   const side = mode === "side";
-  const leave = useSidePeekMotion(panelRef, side, userId);
-  const onClose = () => leave(closeGiven);
+  const onClose = useSidePeekMotion(panelRef, side, userId, closeGiven);
   useOverlayLayer(true, { kind: side ? "side-peek" : "dialog", ref: panelRef, modal: !side, modalOwned: () => [panelRef.current?.previousElementSibling], onEscape: onClose,
     ...(side ? sidePeekPressBeside(onClose) : {}) });
   useEffect(() => {
@@ -50,7 +50,7 @@ export function PersonPeek({ session, workspace, userId, mode = "center", onClos
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state={motion} data-person-peek={userId}
         style={side ? { "--row-peek-width": `${width}px` } as CSSProperties : undefined}
         role="dialog" aria-modal={side ? undefined : true} tabIndex={-1} aria-label={t("pagePeek:close")}>
-        <div className={sheet.rowPeekTop}>
+        <div ref={fadesWhileTyping} className={sheet.rowPeekTop}>
           <div className={sheet.rowPeekChromeSide}>
             {side ? (
               <button type="button" className={sheet.rowPeekIconAction} data-person-peek-close

@@ -8,6 +8,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // An invitation's mail is set in a column as wide as its button:
@@ -57,33 +58,33 @@ func invitationMailBody(page invitationMailPage) string {
 			if page.Language == accountLanguageKo {
 				space = ""
 			}
-			head += `<span style="color:` + mailMuted + `">` + space + `(` + html.EscapeString(page.InviterEmail) + `)</span>`
+			head += `<span style="color:` + delivery.MailMuted + `">` + space + `(` + html.EscapeString(page.InviterEmail) + `)</span>`
 		}
 	}
 	sentence := html.EscapeString(rest)
 	if at := strings.Index(rest, page.Name); page.Name != "" && at >= 0 {
 		name := `<strong style="font-weight:600">` + html.EscapeString(page.Name) + `</strong>`
 		if page.Link != "" {
-			name = `<a href="` + html.EscapeString(page.Link) + `" style="color:` + mailInk +
+			name = `<a href="` + html.EscapeString(page.Link) + `" style="color:` + delivery.MailInk +
 				`;font-weight:600;text-decoration:underline">` + html.EscapeString(page.Name) + `</a>`
 		}
 		sentence = html.EscapeString(rest[:at]) + name + html.EscapeString(rest[at+len(page.Name):])
 	}
 	body.WriteString(`<p style="margin:32px 0 0;font-size:20px;line-height:28px">` + head + sentence + `</p>`)
 	if page.Note != "" {
-		body.WriteString(`<p style="margin:24px 0 0;padding-inline-start:12px;border-inline-start:3px solid ` + mailInk +
+		body.WriteString(`<p style="margin:24px 0 0;padding-inline-start:12px;border-inline-start:3px solid ` + delivery.MailInk +
 			`;white-space:pre-wrap">` + html.EscapeString(page.Note) + `</p>`)
 	}
 	body.WriteString(`<p style="margin:40px 0 0">` + html.EscapeString(page.Address) + `</p>`)
 	if page.Link != "" {
-		body.WriteString(mailButtonAt(mailAction{Label: invitationMailAction(page.Language, page.Link).Label, URL: page.Link}, 8))
+		body.WriteString(delivery.MailButtonAt(delivery.MailAction{Label: invitationMailAction(page.Language, page.Link).Label, URL: page.Link}, 8))
 	} else if page.Nowhere != "" {
-		body.WriteString(`<p style="margin:16px 0 0;color:` + mailMuted + `">` + html.EscapeString(page.Nowhere) + `</p>`)
+		body.WriteString(`<p style="margin:16px 0 0;color:` + delivery.MailMuted + `">` + html.EscapeString(page.Nowhere) + `</p>`)
 	}
 	body.WriteString(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:48px"><tr>` +
 		`<td width="` + strconv.Itoa(invitationMailRing) + `" valign="middle">` + mailRing(page.Workspace, page.WorkIcon) + `</td>` +
 		`<td width="12"></td><td valign="middle"><div style="font-weight:600">` + html.EscapeString(page.Workspace) + `</div>` +
-		`<div style="font-size:14px;line-height:20px;color:` + mailMuted + `">` +
+		`<div style="font-size:14px;line-height:20px;color:` + delivery.MailMuted + `">` +
 		html.EscapeString(invitationMailPeople(page.Language, page.WorkPeople)) + `</div></td></tr></table>`)
 	body.WriteString(`<div style="margin-top:32px;border-top:1px solid #e9e9e7"></div>`)
 	return body.String()
@@ -97,8 +98,8 @@ func mailRing(name, icon string) string {
 		return `<div style="width:` + strconv.Itoa(invitationMailRing) + `px;height:` + strconv.Itoa(invitationMailRing) +
 			`px;font-size:26px;line-height:` + strconv.Itoa(invitationMailRing) + `px;text-align:center">` + html.EscapeString(icon) + `</div>`
 	}
-	return `<div style="width:` + size + `px;height:` + size + `px;border:1px solid ` + mailInk + `;border-radius:50%;` +
-		`font-size:16px;line-height:` + size + `px;text-align:center;color:` + mailInk + `">` + html.EscapeString(mailInitial(name)) + `</div>`
+	return `<div style="width:` + size + `px;height:` + size + `px;border:1px solid ` + delivery.MailInk + `;border-radius:50%;` +
+		`font-size:16px;line-height:` + size + `px;text-align:center;color:` + delivery.MailInk + `">` + html.EscapeString(mailInitial(name)) + `</div>`
 }
 
 // invitationMailAddressLine names the address an invitation came to, what

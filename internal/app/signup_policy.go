@@ -27,10 +27,28 @@ func authorizeSelfServiceAccountCreation(app core.App, admission signupAdmission
 		if admission.Invited {
 			return settings, nil
 		}
+		if admission.Away != nil {
+			return storedAdministratorSettings{}, admission.Away
+		}
 		return storedAdministratorSettings{}, errSignupRestricted
 	default:
 		return storedAdministratorSettings{}, errSignupPolicyUnavailable
 	}
+}
+
+// signupPolicyRefused is whether a failure is one the sign-up policy or an
+// invitation refuses with, which signupPolicyFailure says.
+func signupPolicyRefused(err error) bool {
+	return errors.Is(err, errSignupRestricted) || errors.Is(err, errSignupPolicyUnavailable) ||
+		errors.Is(err, errSignupInvitationInvalid) || errors.Is(err, errInvitationServiceAway)
+}
+
+// signupPolicyRefusal is such a failure, and any other as the policy unread.
+func signupPolicyRefusal(err error) error {
+	if signupPolicyRefused(err) {
+		return err
+	}
+	return failedBecause(errSignupPolicyUnavailable, err)
 }
 
 func signupPolicyAPIError(event *core.RequestEvent, err error) error {
@@ -64,6 +82,17 @@ func signupPolicyFailure(event *core.RequestEvent, err error) apiFailureSpec {
 			Status: http.StatusForbidden, Code: errorCodeSignupRestricted,
 			Message: "Sign-up on this server is closed by its administrator's policy. Ask an administrator, or whoever told you about this server, for an invitation.",
 			Stage:   "signup_policy", CauseCode: errorCodeSignupRestricted,
+		}
+	}
+	// A service that doesn't say whether its invitation still waits is past
+	// the server: the server's own 502, by which the screens know the server
+	// itself is there.
+	if errors.Is(err, errInvitationServiceAway) {
+		apiErrorBecause(event, "", invitationServiceAway)
+		return apiFailureSpec{
+			Status: http.StatusBadGateway, Code: errorCodeSignupPolicyUnavailable,
+			Message: "The service this invitation is to isn't answering now, so the invitation was left unused: open its link again in a while.",
+			Stage:   "signup_policy", CauseCode: errorCodeSignupPolicyUnavailable,
 		}
 	}
 	// The policy unread because the database stayed busy is the server's

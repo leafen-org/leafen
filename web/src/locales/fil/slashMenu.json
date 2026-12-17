@@ -15,7 +15,8 @@
     "Actions": "Mga aksyon",
     "TextColor": "Kulay ng teksto",
     "BackgroundColor": "Kulay ng background",
-    "Apps": "Mga app"
+    "Apps": "Mga app",
+    "Plugins": "Mga plugin ng pahina"
   },
   "itemStatus": "{{label}}, {{position}} ng {{total}}. Pindutin ang Enter para ipasok.",
   "listStatus_one": "{{count}} block command ang magagamit.",
@@ -27,7 +28,10 @@
   "suggested": "Mga mungkahi",
   "newMark": "Bago",
   "appMark": "App · {{app}}",
+  "pluginMark": "Plugin ng pahina · {{app}}",
   "appBlockDescription": "Isang block na ipinapakita ng {{app}} app sa sarili nitong frame.",
+  "pluginBlockDescription": "Isang block na ipinapakita ng {{app}} plugin sa sarili nitong frame.",
   "appActionDescription": "Nagsasagawa ng aksyon ng {{app}} dito.",
+  "pluginActionDescription": "Nagsasagawa ng aksyon ng {{app}} dito.",
   "betaMark": "Beta"
 }

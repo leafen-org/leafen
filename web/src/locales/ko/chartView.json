@@ -31,7 +31,6 @@
     "donut": "도넛",
     "number": "숫자"
   },
-  "dateRangeDays_other": "{{count}}일",
   "empty": "비어 있음",
   "legend": "차트 범례",
   "missingProperty": "저장된 속성",
@@ -41,6 +40,14 @@
   "noGroupProperty": "차트로 표시할 속성이 없습니다",
   "noGroupPropertyDesc": "선택, 상태, 사람, 체크박스, 날짜, 숫자 또는 텍스트 속성을 추가해 주세요.",
   "total": "합계",
+  "donutCenterNames": {
+    "sum": "합계 {{property}}",
+    "average": "평균 {{property}}",
+    "median": "중간 {{property}}",
+    "min": "최소 {{property}}",
+    "max": "최대 {{property}}",
+    "unique": "고유 {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} 속성에서는 {{aggregate}} 계산을 사용할 수 없습니다. 호환되는 속성이나 계산을 선택해 주세요.",
   "unsupportedAggregateTitle": "이 차트 계산을 사용할 수 없습니다",
   "untitledProperty": "제목 없음",
@@ -213,7 +220,7 @@
   "pictureFileName": "차트",
   "editChart": "차트 편집",
   "chartSettings": "차트 설정",
-  "valueOfProperty": "{{property}} {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}}장 중 {{aggregate}}장",
   "dateBy": {
     "relative": "상대적 날짜",

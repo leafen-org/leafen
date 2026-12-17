@@ -49,31 +49,48 @@ type databaseRowFollowerFanout struct {
 	ActorConnection string `db:"actor_connection"`
 }
 
-// admitDatabaseRowFollowerFanouts records a change's fan-outs in its commit.
+// admitDatabaseRowFollowerFanouts records a change's fan-outs in its commit,
+// in one statement: a change of a thousand rows wrote them a statement each,
+// holding the write (2026-12-14).
 func admitDatabaseRowFollowerFanouts(app core.App, plan databaseRowNotificationPlan, now int64) error {
+	if len(plan.Fanouts) == 0 {
+		return nil
+	}
+	type admitted struct {
+		ID          string `json:"id"`
+		RowID       string `json:"rowId"`
+		SourceID    string `json:"sourceId"`
+		ActivityKey string `json:"activityKey"`
+		Properties  string `json:"properties"`
+	}
+	fanouts := make([]admitted, 0, len(plan.Fanouts))
 	for _, fanout := range plan.Fanouts {
 		digest := sha256.Sum256([]byte(strings.Join([]string{
 			"database-row-fanout", plan.WorkspaceID, fanout.RowID, plan.MutationID,
 		}, "\x00")))
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_database_row_notification_fanouts}}
-				([[id]], [[workspace_id]], [[container_page_id]], [[row_id]], [[data_source_id]], [[actor_id]],
-				 [[mutation_id]], [[activity_key]], [[property_ids_json]], [[created_at]], [[updated_at]], [[actor_connection]])
-			VALUES ({:id}, {:workspaceId}, {:pageId}, {:rowId}, {:sourceId}, {:actorId},
-				{:mutationId}, {:activityKey}, {:properties}, {:now}, {:now}, {:connection})
-			ON CONFLICT ([[id]]) DO NOTHING
-		`).Bind(dbx.Params{
-			"id": hex.EncodeToString(digest[:16]), "workspaceId": plan.WorkspaceID, "pageId": plan.ContainerPageID,
-			"rowId": fanout.RowID, "sourceId": fanout.DataSourceID, "actorId": plan.ActorID, "mutationId": plan.MutationID,
-			"activityKey": fanout.ActivityKey, "properties": fanout.PropertyIDsJSON, "now": now,
-			"connection": plan.Connection,
-		}).Execute(); err != nil {
-			return err
-		}
+		fanouts = append(fanouts, admitted{ID: hex.EncodeToString(digest[:16]), RowID: fanout.RowID, SourceID: fanout.DataSourceID,
+			ActivityKey: fanout.ActivityKey, Properties: fanout.PropertyIDsJSON})
 	}
-	if len(plan.Fanouts) > 0 {
-		notifyCommentNotificationMaterializationAfterCommit(app)
+	encoded, err := json.Marshal(fanouts)
+	if err != nil {
+		return err
 	}
+	if _, err := app.DB().NewQuery(`
+		INSERT INTO {{leafen_database_row_notification_fanouts}}
+			([[id]], [[workspace_id]], [[container_page_id]], [[row_id]], [[data_source_id]], [[actor_id]],
+			 [[mutation_id]], [[activity_key]], [[property_ids_json]], [[created_at]], [[updated_at]], [[actor_connection]])
+		SELECT json_extract([[fanout]].[[value]], '$.id'), {:workspaceId}, {:pageId}, json_extract([[fanout]].[[value]], '$.rowId'),
+			json_extract([[fanout]].[[value]], '$.sourceId'), {:actorId}, {:mutationId}, json_extract([[fanout]].[[value]], '$.activityKey'),
+			json_extract([[fanout]].[[value]], '$.properties'), {:now}, {:now}, {:connection}
+		FROM json_each({:fanouts}) AS [[fanout]] WHERE true
+		ON CONFLICT ([[id]]) DO NOTHING
+	`).Bind(dbx.Params{
+		"fanouts": string(encoded), "workspaceId": plan.WorkspaceID, "pageId": plan.ContainerPageID,
+		"actorId": plan.ActorID, "mutationId": plan.MutationID, "now": now, "connection": plan.Connection,
+	}).Execute(); err != nil {
+		return err
+	}
+	notifyCommentNotificationMaterializationAfterCommit(app)
 	return nil
 }
 

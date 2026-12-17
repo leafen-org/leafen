@@ -29,24 +29,11 @@ func readTeamspaceManagementState(
 		Requests: []teamspaceJoinRequestWire{}, PrincipalOptions: []teamspacePrincipalOption{},
 	}
 	err = runReadSnapshot(ctx, app, func(txApp core.App) error {
-		// Who is in it is seen by everyone who sees the teamspace — its
-		// members, and someone outside an open or closed one, come by the
-		// library's "멤버 보기"; join
-		// requests are for those who decide them (managesTeamspace), not a
-		// restricted owner, who answers none (decision.MembersLocked). The
-		// workspace's owner sees any teamspace's, a private one they are not
-		// in too, by "멤버 보기" from the settings' teamspace table
-		// (readTeamspaceTableSnapshotState).
-		authority, teamspace, decision, err := authorizeTeamspace(txApp, principalID, workspaceID, teamspaceID, false)
+		// Join requests are for those who decide them (managesTeamspace), not
+		// a restricted owner, who answers none (decision.MembersLocked).
+		authority, teamspace, decision, manages, err := authorizeTeamspacePeople(txApp, principalID, workspaceID, teamspaceID)
 		if err != nil {
 			return err
-		}
-		manages, err := managesTeamspace(txApp, authority, teamspaceID, decision)
-		if err != nil {
-			return err
-		}
-		if !manages && !decision.Joined && !decision.Visible && authority.Workspace.Role != workspaceRoleOwner {
-			return errTeamspaceNotFound
 		}
 		directoryAuthority, err := readWorkspacePrincipalDirectoryAuthority(ctx, txApp, workspaceID)
 		if err != nil {
@@ -117,17 +104,11 @@ func readTeamspaceManagementState(
 		for _, request := range requests {
 			response.Requests = append(response.Requests, projectTeamspaceJoinRequest(request))
 		}
-		// A restricted member is marked, a yellow "제한됨".
-		restricted, err := workspaceRestrictedMembers(txApp, workspaceID)
-		if err != nil {
+		if response.PrincipalOptions, err = projectTeamspacePrincipalOptions(txApp, workspaceID, options); err != nil {
 			return err
 		}
-		for _, option := range options {
-			response.PrincipalOptions = append(response.PrincipalOptions, teamspacePrincipalOption{
-				PrincipalType: option.PrincipalType, PrincipalID: option.PrincipalID, Label: option.Label,
-				Email: option.Email, WorkspaceOwner: option.WorkspaceOwner,
-				Restricted: option.PrincipalType == "user" && restricted[option.PrincipalID],
-			})
+		if err := nameTeamspacePeoplePastWindow(ctx, txApp, workspaceID, principalID, &response); err != nil {
+			return err
 		}
 		if response.MembersHaveMore {
 			response.NextMemberCursor = encodeTeamspaceCursor(teamspaceCursor{Version: teamspaceSchemaVersion, Revision: revision, ID: members[len(members)-1].ID})

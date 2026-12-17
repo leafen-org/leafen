@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion 不再接受此连接的令牌。请添加新令牌。",
   "notionUnreachable": "无法连接 Notion。请检查此服务器能否访问互联网，然后再试一次。",
   "notionLimited": "Notion 要求等待：目前请求过多。请稍后再试一次。",
+  "notionLimitedWithWait": "Notion 要求稍候：目前请求过多。",
+  "notionBlocked": "Notion 已封锁此连接的 API 访问权限，再次尝试也无法解除。请联系 Notion 支持团队。",
   "notionFailed": "Notion 未响应请求。请稍后再试一次。",
   "cantScanRoots": "无法扫描 Notion 顶级项目",
   "fileRetryFinished": "文件复制重试已完成：已复制 {{copied}} 个，已跳过 {{skipped}} 个。",
@@ -434,7 +436,7 @@
     "leafenCard": "恢复从 Leafen 导出的归档",
     "subtitle": "从文件或其他应用中将数据导入 Leafen",
     "toolsTitle": "从其他工具导入",
-    "toolsDescription": "应用可从其他工具迁移内容"
+    "toolsDescription": "页面插件可迁移其他工具的内容"
   },
   "kindWindow": {
     "title": "将 {{name}} 导入 Leafen",
@@ -497,7 +499,12 @@
     "toolMigration": "从{{name}}导入",
     "toolAgain": "如需再次导入，请打开“从其他工具导入”下的 {{name}} 卡片。",
     "peopleKept_other": "{{count}} 位 Notion 人员保留了其 Notion 名称。请在设置 → 人员 → 已导入人员中将其与成员匹配。",
-    "peopleKeptOpen": "打开已导入人员"
+    "peopleKeptOpen": "打开已导入人员",
+    "peopleNotInvited_other": "{{count}} 位 Notion 人员尚未被邀请，因为等待中的邀请过多，他们保留了 Notion 名称。待受邀者加入、等待中的邀请被取消，或管理员为其创建帐号后，再次导入即可继续邀请其余人员。",
+    "peopleNotInvitedOpen": "查看等待中的邀请",
+    "peopleMailLater_other": "{{count}} 位已邀请的 Notion 人员的邀请邮件将稍后按顺序发送，最后一封约在 {{time}}。如需提前联系他们，请在“设置”→“人员”中拷贝其邀请链接。",
+    "peopleMailUnsent_other": "未向 {{count}} 位受邀的 Notion 人员发送邀请邮件。请在设置 → 人员中拷贝他们的邀请链接并转发给他们。",
+    "peopleInviteRefused_other": "{{count}} 位 Notion 人员因此服务器的规则或其所在组织的规则未能进入工作空间。管理员更改规则后，再次导入即可邀请他们。"
   },
   "migration": {
     "liveFrom": "Notion",
@@ -579,6 +586,8 @@
     "phaseAlmostDone": "即将完成",
     "leftAbout": "还剩约 {{time}}",
     "leftAlmostDone": "即将完成",
+    "notionWaiting": "Notion 要求 Leafen 暂时等待。大约 {{time}} 后会自动继续。",
+    "notionWaitingShort": "Notion 要求 Leafen 暂时等待。稍后会自动继续。",
     "durationHours_other": "{{count}} 小时",
     "durationMinutes_other": "{{count}} 分钟",
     "phaseStill": "已保持 {{time}} 未变 — 它会自动继续",
@@ -628,6 +637,7 @@
     "open": "打开已导入的页面",
     "failure": {
       "provider": "Notion 拒绝了一个请求或未作出响应。请稍后再试一次。",
+      "providerBlocked": "Notion 已封锁此连接的 API 访问权限，再次尝试也无法解除。待 Notion 支持团队解除后，请再试一次；已迁移的内容会保留。",
       "tokenRejected": "Notion 不再接受此连接的令牌。请再次拷贝集成的令牌（或新建一个令牌）并连接，然后再试一次；已经移动的内容会保留。",
       "connection": "无法使用 Notion 连接：集成已被移除，或其令牌已更改。请重新连接，然后再试一次。",
       "scope": "Notion 没有允许该连接读取你选择的页面。请重新将这些页面共享给集成，然后再试一次。",
@@ -713,28 +723,33 @@
   "tools": {
     "windowTitle": "从 {{name}} 移动",
     "stagingName": "正在从 {{name}} 移动",
-    "bundleRefused": "无法导入数据包。请在应用中重新创建。",
-    "bundleRefusedWhy": "无法导入数据包 — {{detail}}。请在应用中修正后重新创建。",
-    "bundleUnreadable": "无法读取应用创建的捆绑文件。请在应用中重新创建。",
-    "bundleNotFitting": "Leafen 无法导入应用创建的捆绑文件中的某些部分。请在应用中重新创建；如果仍无法解决，请联系应用开发者。",
+    "bundleRefused": "无法导入捆绑包。请在插件中重新创建。",
+    "bundleRefusedWhy": "无法导入捆绑包 — {{detail}}。请在插件中修复并重新创建。",
+    "bundleUnreadable": "无法读取插件生成的捆绑包文件。请在插件中重新创建。",
+    "bundleNotFitting": "Leafen 无法导入插件生成的捆绑包中的部分内容。请在插件中重新创建；如果仍无法解决，请联系该插件的开发者。",
     "bundleStopped": "Leafen 在导入捆绑文件时停止了。请再试一次。",
     "chooseRoot": "选择要移动的顶层页面",
     "again": "正在从新数据包重新导入",
     "againLead": "再次运行上次的计划：新增内容会导入，{{name}} 中发生变化的内容会更新，而你在本工作空间中所做的更改会保持原样。",
     "earlier": "你之前曾将此工具中的内容移入过此工作空间。再次移动相同的内容会继续该导入；其他内容将单独移动。",
     "earlierFailed": "无法加载此前从此工具移动的内容",
+    "driveVaults": "云端硬盘中的 Obsidian 库",
+    "driveVaultsFailed": "无法加载云端硬盘中的库",
+    "driveVaultsUnread_other": "无法读取云端硬盘中的 {{count}} 个库",
+    "driveVaultGetting": "正在从云端硬盘获取 {{name}} 库…",
+    "driveVaultFailed": "无法从云端硬盘获取 {{name}} 库。请再次选择以重试。",
     "staging": {
       "place": "正在创建导入位置",
       "upload": "正在上传数据包",
       "import": "正在检查并导入数据包"
     },
     "stagingLead": "完成后，会显示一份将要移动内容的草稿。导入完成后，此位置将被删除。",
-    "findTitle": "查找更多应用",
-    "findMore": "从其他工具移动的应用",
-    "findFirst": "从 Obsidian 等工具迁移的应用",
+    "findTitle": "查找更多插件",
+    "findMore": "从其他工具迁移的插件",
+    "findFirst": "从 Obsidian 等工具迁移过来的插件",
     "scanning": "正在读取 {{name}} 数据包…",
     "scanContinues": "你可以关闭此窗口。Leafen 会继续读取 {{name}} 数据包；再次打开即可查看要移动的内容。",
-    "scanFailed": "读取数据包已中断。请在应用中重新发送。",
+    "scanFailed": "捆绑包读取已停止。请从插件重新发送。",
     "draftLead": "按 {{name}} 中的原样移动所有内容。请检查要移动的内容及其去向。",
     "filesSkipped_other": "{{count}} 个文件无法移动。",
     "phaseReading": "正在读取 {{name}}…",
@@ -751,7 +766,7 @@
       "finish": "正在完成模板和各行历史记录"
     },
     "failure": {
-      "file": "无法复制来自 {{name}} 的文件。请重试；如果仍然失败，请排除该文件，然后从应用中重新发送。",
+      "file": "无法复制来自 {{name}} 的文件。请重试；如果仍然失败，请将该文件排除后从插件重新发送。",
       "people": "将 {{name}} 的人员匹配到成员的操作已停止。请在设置 → 导入中再试一次。"
     }
   },

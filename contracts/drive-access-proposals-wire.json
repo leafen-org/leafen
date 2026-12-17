@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-access-proposals",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "accessProposalsList", "tsName": "list", "name": "accessproposals.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/accessproposals" }, "answer": "ListAccessProposalsResponse" },
+    { "goName": "accessProposalsGet", "tsName": "get", "name": "accessproposals.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/accessproposals/{proposalId}" }, "answer": "AccessProposal" },
+    { "goName": "accessProposalsResolve", "tsName": "resolve", "name": "accessproposals.resolve", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/accessproposals/{proposalId}:resolve" } },
+    { "goName": "accessProposalsCreate", "tsName": "create", "name": "accessproposals.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/accessproposals" }, "answer": "CreateAccessProposalResponse" }
+  ],
+  "records": [
+    {
+      "goName": "accessProposalWire",
+      "tsName": "AccessProposal",
+      "about": "A request for access to an item that waits for an answer, as Google\nDrive's AccessProposal resource: who asks, for what role, and for whom.\nThe display names and the group's ID are Leafen's.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "ProposalID", "jsonName": "proposalId", "goType": "string", "tsType": "string" },
+        { "goName": "RequesterEmailAddress", "jsonName": "requesterEmailAddress", "goType": "string", "tsType": "string" },
+        { "goName": "RequesterDisplayName", "jsonName": "requesterDisplayName", "goType": "string", "tsType": "string" },
+        { "goName": "RecipientEmailAddress", "jsonName": "recipientEmailAddress", "goType": "string", "tsType": "string", "about": "Who is to have the item: who asks, or the address of whom they ask\nfor, \"\" for a group." },
+        { "goName": "RecipientDisplayName", "jsonName": "recipientDisplayName", "goType": "string", "tsType": "string", "optional": true, "about": "Whom it asks for, when it isn't who asks: their name, or the group's." },
+        { "goName": "RecipientGroupID", "jsonName": "recipientGroupId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "RolesAndViews", "jsonName": "rolesAndViews", "goType": "[]accessProposalRoleAndViewWire", "tsType": "AccessProposalRoleAndView[]" },
+        { "goName": "RequestMessage", "jsonName": "requestMessage", "goType": "string", "tsType": "string" },
+        { "goName": "CreateTime", "jsonName": "createTime", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "accessProposalRoleAndViewWire",
+      "tsName": "AccessProposalRoleAndView",
+      "fields": [
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"writer\" | \"commenter\" | \"reader\"" }
+      ]
+    },
+    {
+      "goName": "listAccessProposalsResponseWire",
+      "tsName": "ListAccessProposalsResponse",
+      "about": "The requests for an item that wait for an answer, the oldest first.",
+      "fields": [
+        { "goName": "AccessProposals", "jsonName": "accessProposals", "goType": "[]accessProposalWire", "tsType": "AccessProposal[]" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "createAccessProposalResponseWire",
+      "tsName": "CreateAccessProposalResponse",
+      "about": "Leafen's: the requests that asking made, one for each person it is for.\nGoogle's API only reads and answers requests; they are made from the\nscreens that ask for access, as here.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "ProposalID", "jsonName": "proposalId", "goType": "string", "tsType": "string" },
+        { "goName": "ProposalIDs", "jsonName": "proposalIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

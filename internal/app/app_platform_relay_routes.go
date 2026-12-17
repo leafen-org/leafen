@@ -12,8 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // The relay route and its administration: strict mode for the server, and
@@ -23,32 +24,31 @@ func registerAppRelayRoutes(event *core.ServeEvent) {
 	if event.Server != nil {
 		if _, port, err := net.SplitHostPort(event.Server.Addr); err == nil {
 			if number, err := strconv.Atoi(port); err == nil {
-				appRelayOwnPort.Store(int32(number))
+				outbound.SetOwnPort(number)
 			}
 		}
 	}
-	event.Router.PUT(apiRoot+appPlatformSettingsUpdatePath, updateAppPlatformSettingsRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformSettingsUpdatePath, updateAppPlatformSettingsRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.GET(apiRoot+appPlatformSecretsListPath, listAppSecretsRoute)
 	registerAppSettingRoutes(event)
 	registerAppCredentialRoutes(event)
-	registerAppPasswordRoutes(event)
 	registerAppEndpointRoutes(event)
 	registerAppEndpointLimitRoutes(event)
-	event.Router.PUT(apiRoot+appPlatformSecretSetPath, setAppSecretRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformSecretSetPath, setAppSecretRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.DELETE(apiRoot+appPlatformSecretClearPath, clearAppSecretRoute)
 	// A base64 body of the largest request, with room for the rest.
-	event.Router.POST(apiRoot+appPlatformRelayPath, relayAppRequestRoute).Bind(apis.BodyLimit(appRelayMaxRequestBytes*4/3 + appPlatformInputMaxBytes))
+	event.Router.POST(apiRoot+appPlatformRelayPath, relayAppRequestRoute).Bind(requestBodyLimit(appRelayMaxRequestBytes*4/3 + appPlatformInputMaxBytes))
 	event.Router.POST(apiRoot+appPlatformOAuthStartPath, startAppOAuthRoute)
 	event.Router.GET(apiRoot+appPlatformOAuthCallbackPath, appOAuthCallbackRoute)
 	event.Router.POST(apiRoot+appPlatformOAuthReturnPath, setAppOAuthReturnRoute)
 	event.Router.GET(apiRoot+appPlatformOAuthAccountsPath, listAppOAuthRoute)
 	event.Router.DELETE(apiRoot+appPlatformOAuthDisconnectPath, disconnectAppOAuthRoute)
-	event.Router.POST(apiRoot+appPlatformHookReceivePath, receiveAppHookRoute).Bind(apis.BodyLimit(appHookMaxBodyBytes))
+	event.Router.POST(apiRoot+appPlatformHookReceivePath, receiveAppHookRoute).Bind(requestBodyLimit(appHookMaxBodyBytes))
 	event.Router.GET(apiRoot+appPlatformHooksListPath, listAppHooksRoute)
 	event.Router.POST(apiRoot+appPlatformHookSecretPath, makeAppHookSecretRoute)
 	event.Router.DELETE(apiRoot+appPlatformHookOrgRemovePath, removeAppHookOrgRoute)
 	event.Router.GET(apiRoot+appPlatformJobsListPath, listAppJobsRoute)
-	event.Router.PUT(apiRoot+appPlatformScheduleSetPath, setAppScheduleRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformScheduleSetPath, setAppScheduleRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 }
 
 func updateAppPlatformSettingsRoute(event *core.RequestEvent) error {
@@ -203,6 +203,8 @@ func relayAppRequestRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeAppRelayDenied,
 			refusalMessage("Send a method, an address, headers and a body.", bodyRefusalReason("relay request", err)))
 	}
+	// The outside server answers in its own time.
+	giveTurnsBack(event.Request)
 	answer, err := runAppRelay(event.Request.Context(), appRelayCall{
 		App: event.App, Install: install, Manifest: manifest, PersonID: personID, Tenancy: tenancy,
 		Strict: settings.StrictNetwork || appTenancyStrict(event.App, tenancy),
@@ -317,6 +319,8 @@ const appOAuthCallbackCallWords = "Check state: no login for an app Leafen start
 // sign-in completes and the page says so (signInCallbackPage).
 func appOAuthCallbackRoute(event *core.RequestEvent) error {
 	query := event.Request.URL.Query()
+	// The provider trades the code in its own time; kept after it is the one connection.
+	giveTurnsBack(event.Request)
 	install, provider, err := completeAppOAuth(event.Request.Context(), event.App, query.Get("state"), query.Get("code"))
 	if err != nil {
 		// The person reads a plain sentence; the administrator finds the cause in the log.

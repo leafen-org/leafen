@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "البدء",
     "unreachable": "لا يمكن الوصول إلى هذا الموقع",
-    "chatApp": "Claude",
+    "chatApp": "تطبيق ذكاء اصطناعي",
     "chatAsk": "ابحث عن ملاحظات اجتماع الأسبوع الماضي في Leafen",
     "chatAnswer": "وجدتها في \"ملاحظات الاجتماع\" في Leafen"
   }

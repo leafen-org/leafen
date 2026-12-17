@@ -246,7 +246,13 @@
     "replaceNamed": "{{fileName}}を置換",
     "loadFailed": "ファイルを読み込めませんでした。",
     "downloadBlocked": "組織でファイルのダウンロードがブロックされています",
-    "downloadUnavailable": "ダウンロード不可"
+    "downloadUnavailable": "ダウンロード不可",
+    "saveCopyToDrive": "ドライブにコピーを保存",
+    "savingCopyToDrive": "「{{name}}」のコピーをマイドライブに保存中…",
+    "savedCopyToDrive": "マイドライブにコピーを保存しました",
+    "openInDrive": "ドライブで開く",
+    "copyToDriveFailed": "ドライブにコピーを保存できませんでした。",
+    "copyToDriveNoRoom": "ドライブの空き容量が不足しているため、コピーを保存できませんでした。"
   },
   "childPage": {
     "iconFailed": "ページのアイコンを変更できませんでした",
@@ -584,12 +590,15 @@
     "phoneChoose": "ファイルを選択"
   },
   "appBlock": {
-    "mark": "アプリ",
-    "markNamed": "アプリ · {{app}}",
-    "markHint": "このアプリが独自のフレームに表示します。アプリがこのページから読み取れる範囲のみ参照できます。",
+    "mark": "ページプラグイン",
+    "platformMark": "アプリ",
+    "markNamed": "ページプラグイン · {{app}}",
+    "platformMarkNamed": "アプリ · {{app}}",
+    "markHint": "このプラグインが独自のフレームに表示します。このページのうち、プラグインが読み取れるものだけが見えます。",
+    "platformMarkHint": "このアプリが独自のフレームに表示します。アプリがこのページから読み取れる範囲のみ参照できます。",
     "more": "その他",
-    "loading": "アプリを開いています…",
-    "signedOut": "アプリブロックは公開されたページには表示されません。",
+    "loading": "ブロックを開いています…",
+    "signedOut": "このブロックは公開ページには表示されません。",
     "openInLeafen": "Leafenで開く"
   },
   "blockEmpty": {

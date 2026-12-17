@@ -1,0 +1,288 @@
+diff --git a/crates/ui-egui/src/app/fonts.rs b/crates/ui-egui/src/app/fonts.rs
+index 6a84a09..c7bab9f 100644
+--- a/crates/ui-egui/src/app/fonts.rs
++++ b/crates/ui-egui/src/app/fonts.rs
+@@ -66,7 +66,7 @@ impl SheetApp {
+             // A font-set change made last frame is active now.
+             self.fonts_rebind = false;
+             self.chart_cache.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
+-        } else if !defer_font_change && !self.prepared_fonts && fonts::scan_done() {
++        } else if !defer_font_change && !self.prepared_fonts && (fonts::scan_done() || fonts::added::any()) {
+             self.rebind_workbook_fonts(ctx);
+         }
+     }
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index e882a98..9a4fdf1 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -15,6 +15,8 @@
+ //! - `ui.edit.begin {text?}`, `ui.edit.commit {move?}`, `ui.edit.cancel`
+ //! - `ui.screenshot {path?}` — PNG of the window (base64 when no path); animations are settled
+ //! - `ui.resize {width, height}`, `ui.set {dark?, formulaBar?, ribbonCollapsed?, animations?}`
++//! - `font.add {data, names?}` — a font file (base64) whose faces draw cells set in its family's
++//!   name or in `names`
+ //! - `app.open {path, password?}`, `app.save {path?}`, `app.quit`
+ 
+ use std::sync::mpsc::Sender;
+@@ -332,6 +334,7 @@ pub fn handle(app: &mut SheetApp, ctx: &egui::Context, method: &str, p: &Json) -
+             }
+             ok(out)
+         }
++        "font.add" => wrap(crate::fonts::added::handle(app, p)),
+         "ui.dialog" => {
+             app.open_dialog(s("name").unwrap_or(""), p.clone());
+             ok(json!({"dialog": app.dialog.as_ref().map(|d| d.name.clone())}))
+diff --git a/crates/ui-egui/src/fonts.rs b/crates/ui-egui/src/fonts.rs
+index ef4ab23..034a43d 100644
+--- a/crates/ui-egui/src/fonts.rs
++++ b/crates/ui-egui/src/fonts.rs
+@@ -8,12 +8,15 @@
+ //! [`theme::font_definitions`](crate::theme::font_definitions) assembles.
+ //!
+ //! Native only: on wasm there are no system fonts, every function here reports "nothing", and the
+-//! font list is the standard [`crate::ribbon::FONTS`] set.
++//! font list is the standard [`crate::ribbon::FONTS`] set. Fonts a page hands over (`font.add`,
++//! [`added`]) are bound as installed ones are, on wasm too.
+ 
+ use std::collections::HashSet;
+ use std::path::PathBuf;
+ use std::sync::OnceLock;
+ 
++pub(crate) mod added;
++
+ /// A font file is skipped by the scan past this size: a catalog only needs each face's name, and a
+ /// damaged or enormous file must not turn startup into a long read.
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -23,6 +26,9 @@ const MAX_FONT_FILE: u64 = 64 << 20;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub(crate) fn read_font(path: &std::path::Path) -> Option<Vec<u8>> {
+     use std::io::Read as _;
++    if let Some(bytes) = added::bytes(path) {
++        return Some(bytes);
++    }
+     let file = std::fs::File::open(path).ok()?;
+     if file.metadata().ok()?.len() > MAX_FONT_FILE {
+         return None;
+@@ -33,12 +39,11 @@ pub(crate) fn read_font(path: &std::path::Path) -> Option<Vec<u8>> {
+ }
+ 
+ #[cfg(target_arch = "wasm32")]
+-pub(crate) fn read_font(_path: &std::path::Path) -> Option<Vec<u8>> {
+-    None
++pub(crate) fn read_font(path: &std::path::Path) -> Option<Vec<u8>> {
++    added::bytes(path)
+ }
+ 
+ /// A face keeps at most this many family names, so a hostile `name` table can't grow the catalog.
+-#[cfg(not(target_arch = "wasm32"))]
+ const MAX_FAMILY_NAMES: usize = 16;
+ 
+ /// One face of one installed font file.
+@@ -94,7 +99,6 @@ pub fn system_font_dirs() -> Vec<PathBuf> {
+ }
+ 
+ /// Weight implied by a style name (`"Bold"` → 700, `"Light"` → 300).
+-#[cfg(not(target_arch = "wasm32"))]
+ fn style_weight(style: &str) -> f32 {
+     let s: String = style.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
+     const TABLE: &[(&str, f32)] = &[
+@@ -123,7 +127,6 @@ impl Face {
+ }
+ 
+ /// Whether a style name reads as italic or oblique.
+-#[cfg(not(target_arch = "wasm32"))]
+ fn style_italic(style: &str) -> bool {
+     let s: String = style.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
+     s.contains("italic") || s.contains("oblique")
+@@ -131,7 +134,6 @@ fn style_italic(style: &str) -> bool {
+ 
+ /// Every face in `data` as `(index, family, names, style)`, where `names` holds every family name
+ /// (see [`Face::names`]). Damaged data yields nothing, never a panic.
+-#[cfg(not(target_arch = "wasm32"))]
+ fn file_faces(data: &[u8]) -> Vec<(u32, String, Vec<String>, String)> {
+     use skrifa::raw::FileRef;
+     use skrifa::{MetadataProvider, string::StringId};
+diff --git a/crates/ui-egui/src/fonts/added.rs b/crates/ui-egui/src/fonts/added.rs
+new file mode 100644
+index 0000000..4b4cc3c
+--- /dev/null
++++ b/crates/ui-egui/src/fonts/added.rs
+@@ -0,0 +1,140 @@
++//! Fonts a page hands the app (`font.add`). The web build reads no system font, so a cell set in
++//! Times New Roman, Cambria or Calibri was drawn in the bundled sans face there, and a page that
++//! has faces as wide as those (Liberation Serif, Caladea, Carlito) had no way to give them. A face
++//! handed over is bound as an installed one is, under the name the workbook uses: its own family's
++//! name or one of the names it was handed with.
++
++use super::{Face, MAX_FAMILY_NAMES, file_faces, style_italic, style_weight};
++use std::path::{Path, PathBuf};
++use std::sync::RwLock;
++
++/// A font file handed over is refused past this size, as a scanned one is.
++const MAX_ADDED_FILE: usize = 64 << 20;
++
++/// The faces handed over, each with the bytes of its file.
++static ADDED: RwLock<Vec<(Face, std::sync::Arc<Vec<u8>>)>> = RwLock::new(Vec::new());
++
++/// The path a face handed over goes by: no file, the `n`th file handed over.
++fn path_of(n: usize) -> PathBuf {
++    PathBuf::from(format!("font.add:{n}"))
++}
++
++/// Adds the faces of a font file, which answer to `names` beside their own family names, and
++/// returns their families. A face of a family and style already handed over adds its names to that
++/// one instead. Data that holds no face egui can draw adds nothing and is refused.
++pub fn add(bytes: Vec<u8>, names: &[String]) -> Result<Vec<String>, String> {
++    use skrifa::MetadataProvider;
++    if bytes.len() > MAX_ADDED_FILE {
++        return Err(format!("a font may be at most {MAX_ADDED_FILE} bytes"));
++    }
++    let faces: Vec<_> = file_faces(&bytes)
++        .into_iter()
++        .filter(|(index, ..)| skrifa::FontRef::from_index(&bytes, *index).is_ok_and(|font| font.charmap().has_map()))
++        .collect();
++    if faces.is_empty() {
++        return Err("`data` holds no font".into());
++    }
++    let mut added = ADDED.write().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let path = path_of(added.len());
++    let bytes = std::sync::Arc::new(bytes);
++    let mut families = Vec::new();
++    for (index, family, mut own, style) in faces {
++        for name in names {
++            if own.len() < MAX_FAMILY_NAMES * 2 && !own.iter().any(|n| n.eq_ignore_ascii_case(name)) {
++                own.push(name.clone());
++            }
++        }
++        let face = Face { family: family.clone(), names: own, path: path.clone(), index, weight: style_weight(&style), italic: style_italic(&style) };
++        match added.iter_mut().find(|(f, _)| f.family == face.family && f.weight == face.weight && f.italic == face.italic) {
++            Some((same, _)) => {
++                for name in face.names {
++                    if !same.answers_to(&name) {
++                        same.names.push(name);
++                    }
++                }
++            }
++            None => added.push((face, bytes.clone())),
++        }
++        if !families.contains(&family) {
++            families.push(family);
++        }
++    }
++    Ok(families)
++}
++
++/// Whether any font was handed over.
++pub fn any() -> bool {
++    !ADDED.read().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty()
++}
++
++/// The bytes of the file a face handed over lives in, by the path it goes by.
++pub(super) fn bytes(path: &Path) -> Option<Vec<u8>> {
++    let added = ADDED.read().unwrap_or_else(std::sync::PoisonError::into_inner);
++    added.iter().find(|(face, _)| face.path == path).map(|(_, bytes)| bytes.as_ref().clone())
++}
++
++/// The names in `used` that faces handed over answer to and `installed` doesn't have, each with
++/// those faces, as [`super::installed_among`] and [`super::faces_of`] give installed ones.
++pub fn among(used: &[String], installed: &[(String, Vec<Face>)]) -> Vec<(String, Vec<Face>)> {
++    let cat: Vec<Face> = ADDED.read().unwrap_or_else(std::sync::PoisonError::into_inner).iter().map(|(face, _)| face.clone()).collect();
++    if cat.is_empty() {
++        return Vec::new();
++    }
++    super::installed_in(&cat, used)
++        .into_iter()
++        .filter(|name| !installed.iter().any(|(had, _)| had == name))
++        .map(|name| {
++            let faces = super::faces_named(&cat, &name);
++            (name, faces)
++        })
++        .collect()
++}
++
++/// `font.add {data, names?}`: a font file as base64, whose faces draw the cells set in their own
++/// family's name or in one of `names`, from the next frame. Replies `{families}`.
++pub(crate) fn handle(app: &mut crate::SheetApp, p: &serde_json::Value) -> Result<serde_json::Value, String> {
++    let data = p.get("data").and_then(serde_json::Value::as_str).ok_or("missing `data`")?;
++    let bytes = gridcraft_engine::io::base64_decode(data).ok_or("`data` isn't base64")?;
++    let names: Vec<String> = p
++        .get("names")
++        .and_then(serde_json::Value::as_array)
++        .map(|names| names.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect())
++        .unwrap_or_default();
++    let families = add(bytes, &names)?;
++    // The open workbooks' fonts are bound again at the next frame, with these.
++    app.fonts_seen = (0, 0);
++    app.fonts_bound.clear();
++    Ok(serde_json::json!({ "families": families }))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// A font handed over draws the cells set in the names it was handed with, in every weight and
++    /// slant; a name it wasn't handed with is left to the built-in roles.
++    #[test]
++    fn a_handed_font_draws_the_names_it_was_handed_with() {
++        let _g = super::super::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
++        let mut session = gridcraft_engine::Session::new();
++        session.new_workbook();
++        let mut app = crate::SheetApp::new(session, crate::Services::default());
++        let data = gridcraft_engine::io::base64_encode(epaint_default_fonts::UBUNTU_LIGHT);
++        let reply = handle(&mut app, &serde_json::json!({"data": data, "names": ["Handed Serif One", "Handed Serif Two"]})).unwrap();
++        assert_eq!(reply["families"], serde_json::json!(["Ubuntu"]));
++        assert!(handle(&mut app, &serde_json::json!({"data": "bm90IGEgZm9udA=="})).is_err(), "data that holds no font is refused");
++        let used: Vec<String> = ["Handed Serif One", "handed serif two", "Not Handed"].map(String::from).into();
++        let fonts = crate::theme::font_definitions_with(crate::i18n::Language::En, &used);
++        for name in ["Handed Serif One", "handed serif two"] {
++            for (bold, italic) in [(false, false), (true, false), (false, true), (true, true)] {
++                let egui::FontFamily::Name(family) = crate::theme::cell_family(name, bold, italic) else { panic!("{name} names a family") };
++                assert_eq!(&*family, super::super::role_key(name, bold, italic), "{name} is drawn in the font handed for it");
++                let chain = &fonts.families[&egui::FontFamily::Name(family.clone())];
++                assert!(chain[0].starts_with("fnt-src:font.add:"), "{name}'s first face is the one handed over, not {chain:?}");
++            }
++        }
++        assert!(!super::super::is_bound(&super::super::role_key("Not Handed", false, false)), "a name no font was handed for keeps its role");
++        ADDED.write().unwrap_or_else(|e| e.into_inner()).clear();
++        super::super::set_bound(Vec::<String>::new());
++    }
++}
+diff --git a/crates/ui-egui/src/theme/font_setup.rs b/crates/ui-egui/src/theme/font_setup.rs
+index 5c35283..5e2634b 100644
+--- a/crates/ui-egui/src/theme/font_setup.rs
++++ b/crates/ui-egui/src/theme/font_setup.rs
+@@ -486,11 +486,16 @@ pub fn pinned_font_definitions() -> FontDefinitions {
+ /// installed, so cells set in them render with them; the rest fall back to the roles. The bound
+ /// families are recorded in [`crate::fonts`] so [`cell_family`] only names a family egui has.
+ pub fn font_definitions_with(language: crate::i18n::Language, used: &[String]) -> FontDefinitions {
+-    let installed = crate::fonts::installed_among(used).into_iter().map(|family| {
+-        let faces = crate::fonts::faces_of(&family);
+-        (family, faces)
+-    });
+-    font_definitions_impl(language, installed.collect(), true)
++    let mut installed: Vec<_> = crate::fonts::installed_among(used)
++        .into_iter()
++        .map(|family| {
++            let faces = crate::fonts::faces_of(&family);
++            (family, faces)
++        })
++        .collect();
++    // Fonts a page handed over (`font.add`), for the names no installed font has.
++    installed.extend(crate::fonts::added::among(used, &installed));
++    font_definitions_impl(language, installed, true)
+ }
+ 
+ /// Builds the role font chains, script fallbacks, installed workbook fonts and optional craft-font faces, drops unparseable data and records which families were bound.
+diff --git a/docs/control-protocol.md b/docs/control-protocol.md
+index 0ea450c..5d74d84 100644
+--- a/docs/control-protocol.md
++++ b/docs/control-protocol.md
+@@ -70,6 +70,7 @@ connection; nothing sent after it runs. Blank lines are skipped.
+ | `ui.backstage` (via `engine.execute`) | `{page?: home\|new\|open\|info\|saveAs\|print\|export\|options\|account\|close}` | Open the File tab's Backstage view on a page, or close it (`ui.inspect` reports the open page as `backstage`) |
+ | `ui.screenshot` | `{path?}` | PNG of the window (base64 when no path). Animations are settled first: the picture shows the final state. On the native app it works while hidden or occluded when the platform still reports the current content size (the request asks for a hidden paint); a minimized window has no capturable size, so its request stays queued until the window is restored and otherwise reports the 8 s timeout. In a **hidden browser tab** the web runner does not implement that paint request, so the capture waits until the tab is shown again or reports the 8 s timeout. Up to 4 outstanding requests; retained images are limited to 128 MiB each and 256 MiB in total (each request reserves the largest image the ±1-pixel rounding rule can retain), one capture's transient encoding working set to 256 MiB, a base64 reply to 64 MiB, and retained images plus one capture's encoding working set to 512 MiB; a request that would exceed a budget is refused without evicting earlier ones. See [Screenshot budgets](#screenshot-budgets). A resize/DPI/zoom/visibility/occlusion change during capture is retried within the bounded retry budget or reported instead of saving stale pixels; the identity intentionally includes zoom and occlusion even though the expected physical size may be unchanged, so a capture never crosses layout generations. Every reply — success, refusal or timeout — carries the request `token` as `request` |
+ | `ui.set` | `{dark?, formulaBar?, ribbonCollapsed?, animations?}` | UI preferences (`formulaBar` runs `view.formulaBar`) |
++| `font.add` | `{data, names?}` | A font file (TrueType or OpenType, base64) whose faces draw the cells set in their family's name or in one of `names` (as installed fonts do, each weight and slant in its own face), from the next frame; the web build, which reads no system font, draws Calibri or Times New Roman cells in such faces only. Replies `{families}`; data that holds no font is an error |
+ | `ui.resize` / `ui.focus` | `{width, height}` | Window control |
+ | `app.open` / `app.save` / `app.quit` | `{path, password?}` / `{path?}` | Files and lifetime. `password` opens a password-protected workbook; without it, such a workbook returns an error (never a dialog) |
+ 

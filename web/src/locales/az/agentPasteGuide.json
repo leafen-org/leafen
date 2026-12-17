@@ -1,28 +1,40 @@
 {
   "region": "Mətni agentinizə yapışdırma qaydası",
-  "scenes": [
+  "steps": [
     {
       "title": "Mətni kopyalayın",
-      "caption": "Leafen-də “Mətni kopyala” əmri qoşulma üçün birdəfəlik kod olan mətni kopyalayır."
+      "caption": "“Mətni kopyala” agentinizə nə demək lazım olduğunu kopyalayır. Onu oxumağınıza ehtiyac yoxdur."
     },
     {
-      "title": "Onu agentinizə yapışdırın",
-      "caption": "Onu Claude Code və ya Codex kimi agentə yapışdırın və Enter düyməsini basın."
+      "title": "Onu çata yapışdırın",
+      "caption": "Onu kompüterinizdə işləyən AI agenti ilə çat pəncərəsinə yapışdırıb göndərin."
     },
     {
-      "title": "İşləməsinə icazə verin",
-      "caption": "Agent Leafen-i özü əlavə edir. Əmr icra etmək üçün icazə istədikdə “Yes” seçin."
+      "title": "İcazə verin",
+      "caption": "Agent icazə istədikdə ona icazə verin. Bəzi tətbiqlər orada “Bəli” göstərir."
     },
     {
       "title": "Qoşuldu",
-      "caption": "Leafen-də agentin adı görünəndə qoşulma tamamlanır."
+      "caption": "Leafen agentinizin adı ilə “Qoşuldu” yazanda işiniz bitib."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Leafen-ə qoşulacağam. Əvvəlcə birdəfəlik kodu açarla dəyişdirəcəyəm.",
-    "agentDone": "Leafen-ə qoşuldu. Necə başlamaq istəyirsiniz: Notion iş sahənizi buraya köçürək, yoxsa boş iş sahəsindən başlayaq?",
-    "agentDoneConnected": "Leafen-ə qoşuldu. İndi ondan bu söhbətdə istifadə edə bilərsiniz."
+    "agentName": "Mənim AI agentim",
+    "agentGreeting": "Nə ilə kömək edə bilərəm?",
+    "writeHint": "Mesaj yazın",
+    "paste": "Yapışdır",
+    "pasted": "Özünüzü mənim Leafen-imə qoşun.",
+    "agentBegins": "Leafen-ə qoşulacağam.",
+    "agentAsks": "Leafen-i əlavə edə bilərəm?",
+    "allow": "İcazə ver",
+    "allowed": "İcazə verildi",
+    "agentConnected": "Leafen-ə qoşuldu."
   },
-  "shows": "Mətni agentə yapışdırdıqda qoşulma belə olur"
+  "shows": "Mətni agentə yapışdırdıqda qoşulma belə olur",
+  "tried": "Claude tətbiqi (onun Code nişanı), Claude Code və Codex ilə yoxlanılıb.",
+  "chatOnly": {
+    "otherWays": "Yalnız çat edə bilən tətbiq özünü qoşa bilmir: onu <way>“{{ways}}”</way> bölməsindən qoşun.",
+    "publicAddress": "Yalnız çat edə bilən tətbiq özünü qoşa bilmir: əvvəlcə ona <way>ictimai ünvan</way> lazımdır."
+  }
 }

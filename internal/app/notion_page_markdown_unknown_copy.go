@@ -10,6 +10,6 @@ package app
 // without dashes. No braces: the refusal's template keeps them for its own
 // names.
 const notionMarkdownUnknownCopyWay = "otherwise copy or move the block itself, as the app's duplicate and “Move to” do: " +
-	"leafen_call POST /pages/PAGE/blocks/BLOCK/move, PAGE and BLOCK being the IDs its `<unknown>` url names (…/p/PAGE#BLOCK), " +
+	"leafen_call POST /pages/PAGE/blocks/BLOCK/move, PAGE and BLOCK being the IDs its `<unknown>` url names (…/pages/PAGE#BLOCK), " +
 	"with a body of requestId (a new ID of yours), destinationPageId (the page it goes on), operation \"copy\" (a duplicate) " +
 	"or \"move\" and placeAfter (the block it goes after); then fetch the page again and edit around it."

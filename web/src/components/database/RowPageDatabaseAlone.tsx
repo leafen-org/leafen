@@ -16,6 +16,7 @@ import { RowPageDatabaseAloneActions } from "./RowPageDatabaseAloneActions";
 import { RowPagePath, type RowPathDatabase } from "./RowPagePath";
 import { useOpenedAloneDatabaseLock } from "./openedAloneDatabaseLock";
 import { useFullRowWindowTitle } from "./useFullRowWindowTitle";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 /**
  * One of a database page's own databases opened alone — by its "전체 페이지로 열기",
@@ -64,7 +65,7 @@ export function RowPageDatabaseAlone({ blockId, children, onReturn, pathDatabase
   const repeating = templateActions?.template(snapshot.row.id);
   return (
     <>
-      <header className={topBarStyles.topbar} data-row-database-alone={blockId} data-topbar-bar>
+      <header ref={fadesWhileTyping} className={topBarStyles.topbar} data-row-database-alone={blockId} data-topbar-bar>
         <TopBarSidebarToggle phoneBack />
         <RowPagePath row={snapshot.row} title={pageTitle} workspaceId={snapshot.workspaceId} database={pathDatabase}
           onReturn={onReturn} alone={alone} fallback={null} trailing={lock ? <TopBarLock unlockedForMe={lock.unlockedForMe}

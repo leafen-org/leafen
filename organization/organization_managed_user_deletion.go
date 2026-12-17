@@ -68,6 +68,9 @@ type managedUserDeletionPreview struct {
 	Transferred []leafen.AccountDeletionWorkspace `json:"transferred"`
 	Deleted     []leafen.AccountDeletionWorkspace `json:"deleted"`
 	Blocker     string                            `json:"blocker"`
+	// Keeping is the service that keeps the account, with what it says,
+	// for a blocker a service gives.
+	Keeping *leafen.AccountDeletionKeeping `json:"keeping,omitempty"`
 }
 
 // managedUserPassedOnSQL keeps, of the workspaces ({{leafen_workspaces}}
@@ -90,7 +93,7 @@ func managedUserDeletionPreviewFor(app core.App, userID string) (managedUserDele
 	if err != nil {
 		return preview, err
 	}
-	preview.Blocker = account.Blocker
+	preview.Blocker, preview.Keeping = account.Blocker, account.Keeping
 	if err := app.DB().NewQuery(`SELECT [[workspace]].[[id]], [[workspace]].[[name]] FROM {{leafen_workspaces}} [[workspace]]
 		` + managedUserPassedOnSQL + ` ORDER BY [[workspace]].[[name]], [[workspace]].[[id]]`).Bind(dbx.Params{"userId": userID}).
 		All(&preview.Transferred); err != nil {
@@ -157,7 +160,7 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 			return err
 		}
 		if preview.Blocker != leafen.AccountDeletionBlockerNone {
-			return errManagedUserDeletionBlocked
+			return managedUserDeletionBlocked{blocker: preview.Blocker}
 		}
 		existing := storedManagedUserDeletion{}
 		err = txApp.DB().NewQuery(`SELECT [[deletion_job_id]], [[kept_suspension]] FROM {{leafen_managed_user_suspensions}}

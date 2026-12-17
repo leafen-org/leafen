@@ -2,15 +2,12 @@ package app
 
 import (
 	"context"
+	"net/http"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
-
-// databaseShareCursors are where a database's share window reads on: its own
-// shares after the last one listed, or the people to invite after the last
-// one offered — one list at a time, as a page's share window reads on.
-type databaseShareCursors struct{ Permission, Principal string }
 
 // populateDatabaseSharePermissions lists a window of a database's own shares
 // as its share window's rows, the first made first, after the cursor, and
@@ -75,14 +72,15 @@ func populateDatabaseSharePermissions(
 // readDatabasePageSharePeople reads on, past the first windows its page's
 // share window opens with, the page's own shares and everyone each row under
 // them gives (a page above, its database, its teamspace), a window at a time,
-// so the one row they make in its database's share window counts and lists
-// every one of them. A reader who reads only their own line has nothing more.
+// so the one row they make in its database's share window counts every one
+// of them and names them as it opens. A reader who reads only their own line
+// has nothing more.
 func readDatabasePageSharePeople(ctx context.Context, app core.App, page pageAuthorization, holder *publicMutationState) error {
 	for holder.PermissionsNextCursor != nil {
 		next := publicMutationState{
 			WorkspaceID: holder.WorkspaceID, PageID: holder.PageID, Revision: holder.Revision, AccessOwner: holder.AccessOwner,
 		}
-		if err := populatePublicMutationOwnPermissions(ctx, app, page, &next, *holder.PermissionsNextCursor); err != nil {
+		if err := populatePublicMutationOwnPermissions(ctx, app, page, &next, shareWindowRead{Permission: *holder.PermissionsNextCursor}); err != nil {
 			return err
 		}
 		holder.Permissions = append(holder.Permissions, next.Permissions...)
@@ -169,4 +167,64 @@ func databasePageShareGroup(
 	}
 	group.Count = len(group.People)
 	return group, group.Count > 0
+}
+
+// readDatabasePageShareRow reads, for a database's share window, its page's
+// sharing as the page's own window reads it and its page's people as the one
+// row they make there, every one of them counted. The page's line saying it
+// differs from its parent's is no part of the database's window and isn't
+// read (withoutShareDiffers).
+func readDatabasePageShareRow(
+	ctx context.Context, app core.App, authorization pageAuthorization,
+) (pageAuthorization, publicMutationState, publicMutationInheritedGroup, bool, error) {
+	page, err := authorizePage(app, authorization.Workspace.PrincipalID, authorization.Page.Id, permissionWorkspaceRead)
+	if err != nil {
+		return pageAuthorization{}, publicMutationState{}, publicMutationInheritedGroup{}, false, err
+	}
+	page.AccessRole = max(page.AccessRole, min(authorization.AccessRole, pageAccessRoleEdit))
+	holder, err := readPublicMutationState(withoutShareDiffers(ctx), app, page, shareWindowRead{}, true, false)
+	if err != nil {
+		return pageAuthorization{}, publicMutationState{}, publicMutationInheritedGroup{}, false, err
+	}
+	if err := readDatabasePageSharePeople(ctx, app, page, &holder); err != nil {
+		return pageAuthorization{}, publicMutationState{}, publicMutationInheritedGroup{}, false, err
+	}
+	group, grouped := databasePageShareGroup(page.Page, holder, authorization.Workspace.PrincipalID)
+	return page, holder, group, grouped, nil
+}
+
+// readDatabasePageGroupPeople answers the row its page's people make in a
+// database's share window as it opens: every one of them, who the row's
+// first ones are followed by (GET /pages/{pageId}/inherited-shares?from=<the
+// page>&database=<its ID>). Whoever the window shows no people to is answered
+// as for a page's row.
+func readDatabasePageGroupPeople(event *core.RequestEvent, userID, pageID, containerID string) error {
+	if from := strings.TrimSpace(event.Request.URL.Query().Get("from")); from != pageID {
+		return publicMutationRouteError(event, errPublicMutationInheritedFrom, "inherited-from")
+	}
+	app := withAccessMemo(event.App)
+	authorization, err := authorizeInlineDatabase(app, userID, pageID, containerID, pageAccessRoleView)
+	if err == nil && authorization.DatabaseOnly != "" {
+		err = errPublicMutationNotFound
+	}
+	if err == nil && authorization.AccessRole < pageAccessRoleFullAccess {
+		var seesPeople bool
+		if seesPeople, _, err = publicMutationReaderSeesPeople(app, authorization); err == nil && !seesPeople {
+			err = errPublicMutationNotFound
+		}
+	}
+	if err != nil {
+		return publicMutationRouteError(event, err, "inherited-authorization")
+	}
+	response := publicMutationInheritedPeopleResponse{People: []publicMutationInheritedPerson{}}
+	if err := runReadSnapshot(event.Request.Context(), event.App, func(readApp core.App) error {
+		_, _, group, grouped, err := readDatabasePageShareRow(event.Request.Context(), withAccessMemo(readApp), authorization)
+		if grouped {
+			response.People = group.People
+		}
+		return err
+	}); err != nil {
+		return publicMutationRouteError(event, err, "inherited-read")
+	}
+	return event.JSON(http.StatusOK, response)
 }

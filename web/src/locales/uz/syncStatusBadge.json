@@ -34,6 +34,7 @@
       "undo": "{{when}} vaqtida serverning tiklanishi bekor qilindi.",
       "takeover": "{{when}} vaqtida zaxira server yoki replika serverning ma’lumotlarini qabul qilib oldi.",
       "move": "{{when}} vaqtida boshqa serverning ma’lumotlari bu serverga ko‘chirildi.",
+      "reset": "Server egasi {{when}} vaqtida serverni bo‘sh holatga qaytardi.",
       "unknown": "{{when}} vaqtida serverning ma’lumotlari o‘zgardi: ular zaxira nusxadan tiklandi yoki boshqa serverning ma’lumotlari bilan almashtirildi."
     },
     "causeUnread": "Server zaxira nusxadan tiklandi yoki boshqa server bilan almashtirildi.",
@@ -72,7 +73,9 @@
   "heldNotice": "Saqlanmadi · Bu sahifada tashkilotingiz taqiqlagan atama bor",
   "heldShowNotice": "Xabarni ko‘rish",
   "lockRefusedKept": "Bu yerda kiritilgan, yuborib bo‘lmagan o‘zgarishlar olib tashlandi. Yozganlaringizni saqlab qolish uchun nusxasini oling.",
+  "lockRefusedFormHeld": "Formaga kiritgan o‘zgarishlaringiz hanuz uning konstruktorida turibdi. Qulf o‘chirilgach, formani yana o‘zgartirsangiz yoki boshqa sahifaga o‘tsangiz, ular saqlanadi.",
   "unsavedChanges": "O‘zgarishingiz bu qurilmada saqlab qolinmadi va hali saqlanmagan. Bu tabni ochiq qoldiring — server yoki bu qurilma qabul qila olgach, u yana yuboriladi.",
+  "storeUnread": "Hozir ushbu qurilmada saqlangan narsalarni o‘qib bo‘lmaydi · Yangi o‘zgarishlar to‘g‘ridan-to‘g‘ri serverga saqlanadi, bu yerda saqlanganlari esa o‘qiladigan bo‘lgach yuboriladi",
   "copyRefusedEdits": "Nusxalash",
   "refusedEditsCopied": "Sahifa shu yerdagi holatida nusxalandi",
   "refusedEditsNotCopied": "Sahifani shu yerdagi holatida nusxalab bo‘lmadi",
@@ -97,6 +100,17 @@
     "retryHint": "Hozir ulanishga urinish uchun bosing",
     "heldLabel": "Saqlanmadi",
     "heldHint": "Xabarni yana ko‘rish uchun bosing"
+  },
+  "unsavedMark": {
+    "saving": "Saqlanmoqda…",
+    "lateIn_one": "Hali saqlanmadi. {{count}} soniyadan keyin qayta yuboriladi.",
+    "lateIn_other": "Hali saqlanmadi. {{count}} soniyadan keyin qayta yuboriladi.",
+    "lateNow": "Hali saqlanmadi. Hozir qayta yuborilmoqda.",
+    "tip_one": "{{count}} ta tahrir shu qurilmada saqlanmoqda va server uni qabul qilishi bilanoq saqlanadi.",
+    "tip_other": "{{count}} ta tahrir shu qurilmada saqlanmoqda va server ularni qabul qilishi bilanoq saqlanadi.",
+    "retryHint": "Hozir yuborish uchun bosing",
+    "notice_one": "{{count}} ta tahrir hali saqlanmadi · U shu qurilmada saqlanmoqda va saqlanguncha qayta yuboriladi",
+    "notice_other": "{{count}} ta tahrir hali saqlanmadi · Ular shu qurilmada saqlanmoqda va saqlanguncha qayta yuboriladi"
   },
   "offlineMark": {
     "title": "Serverga ulanish yo‘q",

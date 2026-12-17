@@ -17,10 +17,15 @@ func ensurePageHistoryProjectionBaseline(app core.App, pageID string) error {
 // blocks as spans: one span tells it has them (counting them all read the
 // page's whole history at each preview window), and a baseline of no block
 // has none to hold — a database page with nothing in its body was projected
-// again at each change of its values.
-const pageHistoryProjectedSQL = `(EXISTS(SELECT 1 FROM {{leafen_page_history_block_spans}} WHERE [[page_id]]={:pageId})
+// again at each change of its values. pageHistoryProjectedOf is the same of
+// the page an SQL expression names.
+var pageHistoryProjectedSQL = pageHistoryProjectedOf("{:pageId}")
+
+func pageHistoryProjectedOf(page string) string {
+	return `(EXISTS(SELECT 1 FROM {{leafen_page_history_block_spans}} WHERE [[page_id]]=` + page + `)
 	OR EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}}
-		WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0 AND [[blocks_json]]='[]'))`
+		WHERE [[page_id]]=` + page + ` AND [[version_cursor]]=0 AND [[blocks_json]]='[]'))`
+}
 
 // ensurePageHistoryProjectionBaselineWith reads the page, if it must, with
 // its caller's read of it.

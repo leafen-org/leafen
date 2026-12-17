@@ -35,7 +35,8 @@
    its first line's where its own handle stands (⋮⋮ 39.5px before the text
    inside it, 34.5 outside). */
 .syncedContent .gutter:not(:global([data-phone="true"]) *) {
-  margin-inline-start: -5px;
+  --handles-further: 5px;
+  margin-inline-start: calc(-1 * var(--handles-further));
 }
 /* Worked in or chosen alone, it keeps the frame under the blue; chosen with
    other blocks, none. */

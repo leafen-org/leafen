@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { discussionSideOf } from "@/components/comments/discussionSide";
+import { pageCommentFieldAsked } from "@/components/comments/goneThreadReplies";
+import type { ProductStatusSink } from "@/lib/productStatus";
 import { useSearchParams } from "@/lib/router";
 
 /**
@@ -21,12 +23,14 @@ import { useSearchParams } from "@/lib/router";
  * shows it, its place under the title empty: resolved in the view, or
  * resolved and opened at its address, the view stays and opens.
  */
-export function usePageDiscussionPlace(pageId: string, open: number, reactions: number) {
+export function usePageDiscussionPlace(pageId: string, open: number, reactions: number, say?: ProductStatusSink) {
   const [composing, setComposing] = useState(false);
   const side = discussionSideOf(useSearchParams()) !== null;
   useEffect(() => {
     setComposing(false);
   }, [pageId]);
+  // A reply's words its thread deleted elsewhere left in the field show there, said so (goneThreadReplies.ts).
+  useEffect(() => pageCommentFieldAsked(pageId, () => setComposing(true), say), [pageId, say]);
   const listed = open > 0 || reactions > 0 || composing;
   return { composing, setComposing, shown: listed || side, sideOnly: side && !listed, addInHead: open === 0 && !composing };
 }

@@ -175,7 +175,8 @@
     "label": "Exibido por",
     "leafen": "Do próprio Leafen",
     "mark": "App · {{app}}",
-    "unavailable": "Um app que você não pode usar aqui"
+    "platformMark": "App · {{app}}",
+    "unavailable": "Um editor que você não pode usar aqui"
   },
   "editRowTitle": "Editar título de {{title}}",
   "editTitle": "Editar",

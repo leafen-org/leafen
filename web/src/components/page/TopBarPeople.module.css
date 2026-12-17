@@ -39,34 +39,6 @@
   line-height: 16px;
 }
 
-.shareAccessLoadMore {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 30px;
-  margin-bottom: 2px;
-  border-radius: 5px;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.shareAccessLoadMore:hover,
-.shareAccessLoadMore:focus-visible {
-  background: var(--bg-hover);
-  outline: none;
-}
-
-.shareAccessLoadMore:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.shareAccessLoadMore:disabled:hover,
-.shareAccessLoadMore:disabled:focus-visible {
-  background: transparent;
-}
-
 /* A person's 48px row: the face 16px in, the name 10px after it over its
    address (17px and 15px lines), the role 16px from the right, rows 1px
    apart. */

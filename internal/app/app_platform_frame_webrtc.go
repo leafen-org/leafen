@@ -4,58 +4,49 @@ package app
 
 import (
 	"bytes"
-	"regexp"
+	"slices"
+
+	"leafen.org/leafen/internal/appframe"
 )
 
 // WebRTC for apps that didn't declare it (docs/app-platform.md 9): browsers
 // have no policy that turns peer connections off in a frame, and a peer
 // connection reaches past the frame's connect-src. So Leafen's own script
-// runs first in each of such an app's pages: it removes them, and frames
-// of the page's own making (whose code would have them) — frames the app
-// makes are of another origin to it in its sandbox. An app that declares
+// (internal/appframe, which the app platform's apps have too) runs first in
+// each of such an app's pages and takes them away. An app that declares
 // realtime.webrtc (approved with the app) keeps them and signals through
 // its rooms.
 
-const appFrameNoWebRTCPath = "ui/.leafen/no-webrtc.js"
+// appFrameNoWebRTCPath is where that script stands among an app's files,
+// with Leafen's script that keeps whole the files a page reads
+// (appframe.KeepWhole); an app that declared WebRTC has that one alone, at
+// appFrameWholePath. Each of an app's pages has one of them first, and with
+// either the script that tells the page around it an Escape the app's page
+// left unused (appframe.EscapeOut).
+const (
+	appFrameNoWebRTCPath = "ui/.leafen/no-webrtc.js"
+	appFrameWholePath    = "ui/.leafen/whole.js"
+)
 
-var appFrameNoWebRTCScript = []byte(`// Leafen: this app didn't declare WebRTC, so its pages have none.
-(() => {
-  const names = ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCRtpSender", "RTCRtpReceiver",
-    "RTCRtpTransceiver", "RTCIceCandidate", "RTCSessionDescription", "RTCDtlsTransport", "RTCIceTransport", "RTCSctpTransport"];
-  for (const name of names) {
-    try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch {}
-  }
-  // A frame of the page's own making (srcdoc, blank, data or blob) would run
-  // the app's code with peer connections; frames that load an address stay —
-  // the app's own pages among them, which run this script too.
-  const local = (frame) => frame.hasAttribute("srcdoc") || !/^https?:/i.test(frame.src || frame.data || "");
-  const watch = (node) => {
-    if (node instanceof HTMLIFrameElement || node instanceof HTMLObjectElement || node instanceof HTMLEmbedElement) {
-      if (local(node)) node.remove();
-      return;
-    }
-    if (node.querySelectorAll) node.querySelectorAll("iframe, object, embed").forEach(watch);
-  };
-  new MutationObserver((records) => records.forEach((record) => {
-    if (record.type === "attributes") watch(record.target);
-    else record.addedNodes.forEach(watch);
-  })).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcdoc", "data"] });
-})();
-`)
-
-var appFrameHeadTag = regexp.MustCompile(`(?i)<head(\s[^>]*)?>`)
-var appFrameDoctype = regexp.MustCompile(`(?i)^\s*<!doctype[^>]*>`)
-
-// appFrameWithoutWebRTC puts Leafen's script first in an app's page.
-func appFrameWithoutWebRTC(page []byte, ticket string) []byte {
-	tag := []byte(`<script src="` + appFramePrefix + ticket + "/" + appFrameNoWebRTCPath + `"></script>`)
-	if place := appFrameHeadTag.FindIndex(page); place != nil {
-		return append(append(append([]byte{}, page[:place[1]]...), tag...), page[place[1]:]...)
+// appFrameFirstScriptPath is where the script that runs first in each of an
+// app's pages stands.
+func appFrameFirstScriptPath(webrtc bool) string {
+	if webrtc {
+		return appFrameWholePath
 	}
-	if place := appFrameDoctype.FindIndex(page); place != nil {
-		return append(append(append([]byte{}, page[:place[1]]...), tag...), page[place[1]:]...)
+	return appFrameNoWebRTCPath
+}
+
+// appFrameOwnScript is Leafen's own script at a path among an app's files,
+// never the package's file of that name; nil for any other path.
+func appFrameOwnScript(filePath string) []byte {
+	switch filePath {
+	case appFrameNoWebRTCPath:
+		return slices.Concat(appframe.NoWebRTC, appframe.KeepWhole, appframe.EscapeOut)
+	case appFrameWholePath:
+		return slices.Concat(appframe.KeepWhole, appframe.EscapeOut)
 	}
-	return append(append([]byte{}, tag...), page...)
+	return nil
 }
 
 // appFrameHTML says the frame file is a page.

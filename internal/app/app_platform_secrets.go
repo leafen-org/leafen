@@ -11,6 +11,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // An app's secrets (docs/app-platform.md 8): an administrator puts each one
@@ -38,18 +40,11 @@ func appDeclaredSecrets(manifest appManifest) map[string][]string {
 		}
 	}
 	for _, provider := range manifest.Network.OAuth {
-		id, secret := appOAuthClientSecretNames(provider.Key)
+		id, secret := outbound.ClientNames(provider.Key)
 		declared[id] = []string{provider.TokenURL}
 		declared[secret] = []string{provider.TokenURL}
 	}
 	return declared
-}
-
-// appOAuthClientSecretNames names the secrets holding a sign-in's client
-// ID and secret: KEY_CLIENT_ID and KEY_CLIENT_SECRET.
-func appOAuthClientSecretNames(key string) (string, string) {
-	base := strings.ToUpper(strings.ReplaceAll(key, "-", "_"))
-	return base + "_CLIENT_ID", base + "_CLIENT_SECRET"
 }
 
 func listAppSecrets(app core.App, install storedAppInstall, manifest appManifest) ([]appSecretWire, error) {
@@ -139,20 +134,20 @@ func appSecretValues(app core.App, installID string) (map[string]string, error) 
 	return values, nil
 }
 
-// appInstallPolicies are how people come to apps; the first is the default.
-var appInstallPolicies = []string{"admins", "request", "allowlist"}
+// The settings keep the install policy people once came to apps by, in its
+// column, which is read no more: the server's administrators install every
+// app and choose who uses it (app_platform_install_policy.go).
 
 func loadAppPlatformSettings(app core.App) (appPlatformSettingsWire, error) {
 	var strict, homeScreenOff, unsignedOff int
-	var policy string
 	var maxPackageBytes int64
-	err := app.DB().NewQuery(`SELECT [[strict_network]], [[home_screen_off]], [[install_policy]], [[unsigned_off]],
+	err := app.DB().NewQuery(`SELECT [[strict_network]], [[home_screen_off]], [[unsigned_off]],
 		[[max_package_bytes]] FROM {{leafen_app_platform_settings}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": appPlatformSettingsRow}).
-		Row(&strict, &homeScreenOff, &policy, &unsignedOff, &maxPackageBytes)
+		Row(&strict, &homeScreenOff, &unsignedOff, &maxPackageBytes)
 	if errors.Is(err, sql.ErrNoRows) {
-		return appPlatformSettingsWire{InstallPolicy: appInstallPolicies[0]}, nil
+		return appPlatformSettingsWire{}, nil
 	}
-	return appPlatformSettingsWire{StrictNetwork: strict == 1, HomeScreenAppsOff: homeScreenOff == 1, InstallPolicy: policy,
+	return appPlatformSettingsWire{StrictNetwork: strict == 1, HomeScreenAppsOff: homeScreenOff == 1,
 		UnsignedAppsOff: unsignedOff == 1, MaxPackageBytes: maxPackageBytes}, err
 }
 
@@ -163,26 +158,19 @@ func saveAppPlatformSettings(app core.App, settings appPlatformSettingsWire, act
 		}
 		return 0
 	}
-	policy := settings.InstallPolicy
-	if policy == "" {
-		policy = appInstallPolicies[0]
-	}
-	if !slices.Contains(appInstallPolicies, policy) {
-		return refuse(errAppInputInvalid, "installPolicy is %s, not %q", notionOrList(appInstallPolicies), policy)
-	}
 	// 0 is the most Leafen takes; an administrator may set less.
 	if settings.MaxPackageBytes != 0 && (settings.MaxPackageBytes < appPackageMinLimitBytes || settings.MaxPackageBytes > appPackageMaxBytes) {
 		return refuse(errAppInputInvalid, "maxPackageBytes is 0 for the most Leafen takes, or from %d to %d", int64(appPackageMinLimitBytes), int64(appPackageMaxBytes))
 	}
-	_, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_platform_settings}} ([[id]], [[strict_network]], [[home_screen_off]], [[install_policy]],
+	_, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_platform_settings}} ([[id]], [[strict_network]], [[home_screen_off]],
 			[[unsigned_off]], [[max_package_bytes]], [[updated_by]], [[updated_at]])
-		VALUES ({:id}, {:strict}, {:homeScreenOff}, {:policy}, {:unsignedOff}, {:maxPackageBytes}, {:actor}, {:now})
+		VALUES ({:id}, {:strict}, {:homeScreenOff}, {:unsignedOff}, {:maxPackageBytes}, {:actor}, {:now})
 		ON CONFLICT ([[id]]) DO UPDATE SET [[strict_network]] = excluded.[[strict_network]], [[home_screen_off]] = excluded.[[home_screen_off]],
-			[[install_policy]] = excluded.[[install_policy]], [[unsigned_off]] = excluded.[[unsigned_off]],
+			[[unsigned_off]] = excluded.[[unsigned_off]],
 			[[max_package_bytes]] = excluded.[[max_package_bytes]],
 			[[updated_by]] = excluded.[[updated_by]], [[updated_at]] = excluded.[[updated_at]]`).Bind(dbx.Params{
 		"id": appPlatformSettingsRow, "strict": flag(settings.StrictNetwork), "homeScreenOff": flag(settings.HomeScreenAppsOff),
-		"policy": policy, "unsignedOff": flag(settings.UnsignedAppsOff),
+		"unsignedOff":     flag(settings.UnsignedAppsOff),
 		"maxPackageBytes": settings.MaxPackageBytes, "actor": actorID, "now": time.Now().UnixMilli(),
 	}).Execute()
 	return err

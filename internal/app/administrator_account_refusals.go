@@ -3,6 +3,8 @@ package app
 import (
 	"errors"
 	"fmt"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // An administrator's account refusals for a revision that moved say where it
@@ -59,4 +61,19 @@ func administratorCleanupStateRefusal(job storedJob, payload administratorAccoun
 			administratorCleanupStatus(job), payload.Phase)
 	}
 	return nil
+}
+
+// administratorAccountBodyError answers a body that doesn't read as the
+// account's change it should be as the request's to fix, with the field that
+// is wrong and what it takes, as its fields' other refusals are — not as a
+// change the server couldn't make.
+func administratorAccountBodyError(event *core.RequestEvent, request string, err error, stage string) error {
+	return administratorAccountMutationError(event, bodyRefusal(errAdministratorAccountInvalid, request, err), stage)
+}
+
+// administratorCleanupAssignmentsRefused refuses a list of no successors, or
+// of more than are taken at once.
+func administratorCleanupAssignmentsRefused(count int) error {
+	return refuse(errAdministratorAccountInvalid, "%s",
+		workspaceImportListProblem("assignments", count, administratorAccountCleanupTurnLimit))
 }

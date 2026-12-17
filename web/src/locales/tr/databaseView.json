@@ -45,7 +45,7 @@
     "send_email": "E-posta gönder",
     "send_webhook": "Webhook gönder",
     "send_slack": "Slack bildirimi gönder…",
-    "run_app_action": "Uygulama eylemi çalıştır"
+    "run_app_action": "Eklenti eylemi çalıştır"
   },
   "actionHeadings": {
     "open": "{{target}} aç",
@@ -150,7 +150,7 @@
     "send_email": "e-posta gönder",
     "send_webhook": "webhook gönder",
     "send_slack": "Slack mesajı gönder",
-    "run_app_action": "uygulama eylemi çalıştır",
+    "run_app_action": "eklenti eylemi çalıştır",
     "editThisPage": "Bu sayfayı düzenle",
     "archivePages": "sayfaları arşivle",
     "setPageIcon": "sayfa simgesini düzenle"
@@ -165,6 +165,10 @@
     "webhooks_off": "Bu çalışma alanının ayarlarında otomasyonlardan gelen webhook’lar kapalı. Ayarlardan bunları açın, ardından otomasyonu yeniden etkinleştirin.",
     "email_off": "Bu sunucu henüz e-posta göndermiyor. Bir yönetici Sunucu yönetimi → E-posta teslimi bölümünde e-postayı ayarlasın ya da e-posta adımını kaldırın; ardından bunu yeniden açın.",
     "unknown": "Bir hata nedeniyle durdu. Kontrol etmek için açın, ardından yeniden etkinleştirin."
+  },
+  "automationPausedReasonAt": {
+    "action": "{{number}} numaralı eylem çalıştırılamıyor. Düzeltin, ardından otomasyonu yeniden açın.",
+    "delivery": "{{number}} numaralı eylemin bildirimi, e-postası veya webhook'u birkaç denemeden sonra gönderilemedi. Gideceği yeri kontrol edin, ardından otomasyonu yeniden açın."
   },
   "automationSaveFailed": "Otomasyon kaydedilemedi",
   "automationTrigger": "Tetikleyici",
@@ -915,9 +919,9 @@
   "recipientMe": "Ben",
   "removeRecipient": "{{name}} kişisini kaldır",
   "recipientsClear": "Herkesi kaldır",
-  "appForAction": "{{number}}. işlem için uygulama",
-  "appActionForAction": "{{number}}. eylem için uygulama eylemi",
-  "chooseApp": "Uygulama seç",
+  "appForAction": "{{number}}. eylem için eklenti",
+  "appActionForAction": "{{number}}. eylem için eklenti eylemi",
+  "chooseApp": "Eklenti seç",
   "appActionExternal": "Bu işlem, e-posta gönderme gibi Leafen dışındaki şeyleri etkileyebilir.",
   "noCardPreview": "Yok",
   "clearSelection": "Seçimi temizle",
@@ -1173,7 +1177,7 @@
     "open_url": "URL aç",
     "send_slack": "Slack bildirimi gönder…",
     "define_variables": "Değişkenleri tanımla",
-    "run_app_action": "Uygulama eylemini çalıştır"
+    "run_app_action": "Eklenti eylemi çalıştır"
   },
   "editPropertySentence": "{{property}} özelliğini {{value}} olarak ayarla",
   "editPropertyClearSentence": "{{property}} özelliğini temizle",

@@ -12,7 +12,7 @@ import { useCaretInsideNode } from "./nativeTiptapCaretInside";
 import { useTellLineWay, useWordlessLineDirection } from "./nativeTiptapLineWay";
 import { NativeTiptapReactContext, useNativeTiptapNode } from "./nativeTiptapReactContext";
 import { lineEndingSuggestion, suggestedBreakOf } from "./suggestingInputModel";
-import { useSuggestingMode } from "./suggestingMode";
+import { useSuggestingActive } from "./suggestingMode";
 import { TodoTaskLine } from "./TodoTaskChips";
 import styles from "./editorStyles.generated.module.css";
 
@@ -30,7 +30,7 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   const { adapter, graphIndex, block, controller, occurrenceId } = useNativeTiptapNode(props);
   const code = props.node.type.name === "nativeCode";
   const engineFocused = useCaretInsideNode(props, code);
-  const suggesting = useSuggestingMode().active;
+  const suggesting = useSuggestingActive();
   const textId = useId();
   const words = props.node.textContent;
   // A code block takes the way of its code's first letter, as dir="auto"

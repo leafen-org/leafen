@@ -33,7 +33,9 @@ const (
 // called one.
 func scheduledBackupNotOpened(store scheduledBackupStore, root string, secret scheduledBackupSecret) error {
 	records, err := readScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(root, scheduledBackupKeysName))
-	if err != nil {
+	if errors.Is(err, errBackupPlaceRead) {
+		return err
+	} else if err != nil {
 		return errors.Join(errScheduledBackupPassword, err)
 	}
 	if len(records) == 0 || len(secret.Master) > 0 {

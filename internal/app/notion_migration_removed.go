@@ -374,7 +374,8 @@ func (item notionMigrationNotGiven) mention(language string) string {
 	if !known {
 		words, language = notionMigrationNotGivenTemplateText[accountLanguageEn], accountLanguageEn
 	}
-	name := strings.TrimSpace(item.Name)
+	// Its name as the source's words (notionMigrationReportWords).
+	name := notionMigrationReportWords(strings.TrimSpace(item.Name))
 	if name == "" {
 		name = notionMigrationFormatsReportText[language]["untitled"]
 	}

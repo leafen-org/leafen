@@ -8,7 +8,7 @@ import { FullscreenIcon } from "@/components/icons";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { appMaker, appText } from "@/components/admin/administratorAppsApi";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { PAGES_PATH, pushRoute } from "@/lib/router";
+import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
 import { announceWorkspaceOpen } from "@/lib/workspaceOpenEvents";
 import { serverPath } from "@/lib/serverOrigin";
 import { appCallAnswerer, type AppToken } from "./appCalls";
@@ -17,7 +17,7 @@ import { appFrameTheme, bridgeAppFrame } from "./appFrameBridge";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { AppFrameBox, AppWaitingLine } from "./AppFrameBox";
 import { AppBarMore } from "./AppBarMore";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { setAppFullWindow } from "@/lib/appFullWindow";
 import { AppFrameStopped } from "./AppFrameStopped";
 import { AppDataReadsDialog } from "./AppDataReadsDialog";
@@ -28,6 +28,8 @@ import { forgetAppTenancy, useChosenAppTenancy } from "./appTenancyChoice";
 import styles from "./AppHost.module.css";
 import { AppUnavailableNotice, useAppAvailability } from "./AppUnavailable";
 import { useAppStillUsable } from "./useAppStillUsable";
+import { useAppNewer } from "./useAppNewer";
+import { AppNewerLine } from "./AppNewerLine";
 import { resetDocumentChrome, setDocumentChrome } from "@/lib/documentChrome";
 import { onAppsChanged } from "@/lib/appsChangedEvents";
 import { useAppHomeScreenManifest } from "./useAppHomeScreenManifest";
@@ -77,7 +79,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   const tenancy = chosenTenancy || (organizationId ? `org:${organizationId}` : "");
   useEffect(() => () => forgetAppTenancy(slug), [slug]);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
+  const [attempt, setAttempt] = useState(0), [tries] = useState(triesInRow);
   const [fullWindow, setFullWindow] = useState(() => startsInFullWindow(slug));
   const { setChromeHidden } = useSidebarLayout(true);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -98,6 +100,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // is still there when the app is given back.
   const stillUsable = useAppStillUsable(session, phase.kind === "ready" ? phase.app : null);
   const revoked = phase.kind === "ready" && !stillUsable;
+  // A new version installed since the frame opened is said under the bar, until the person refreshes.
+  const newer = useAppNewer(session, phase.kind === "ready" ? phase.app : null);
   // Why the app isn't the person's to open here, once the list says so.
   const availability = useAppAvailability(session, { slug }, tenancy, phase.kind === "missing" || revoked);
   const loadsRef = useRef(0);
@@ -166,6 +170,10 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // notice opened is opened at once when the window says so, not after
   // "다시 시도".
   useEffect(() => phase.kind === "missing" ? onAppsChanged(() => setAttempt((value) => value + 1)) : undefined, [phase.kind]);
+  // An app whose screen a service carries now (the office's editors) is
+  // that service's: its address, and a shortcut kept to it, go there.
+  const servicePath = phase.kind === "missing" && availability?.state === "service" ? availability.servicePath ?? "" : "";
+  useEffect(() => { if (servicePath) replaceRoute(servicePath); }, [servicePath]);
   // The server's address from outside changed — turned on in the settings
   // window over the app, say: the app opens anew at it, as the addresses it
   // gives people and their programs come from it (homeUrl), not still the
@@ -191,8 +199,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // An app the server didn't answer for opens by itself once the server may answer again (lib/serverReach).
   useEffect(() => {
     if (phase.kind !== "unreachable") return undefined;
-    return retryWhenServerMayAnswer(() => setAttempt((value) => value + 1));
-  }, [phase.kind]);
+    return retryWhenServerMayAnswer(() => setAttempt((value) => value + 1), tries);
+  }, [phase.kind, tries]);
   // The bar's links fold into "⋯" when the bar can't show them beside the whole maker's name
   // (AppBarMore); they come back once the bar is as wide as they needed.
   const barRef = useRef<HTMLDivElement>(null), makerRef = useRef<HTMLSpanElement>(null);
@@ -323,6 +331,10 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
         </div></>
     );
   }
+  if (phase.kind === "missing" && servicePath) {
+    return <><TopBar title="" crumbs={<></>} />
+      <AppWaitingLine since={loadingSince.current} label={t("appHost.loading")} className={styles.state} /></>;
+  }
   if (phase.kind === "missing") {
     // While the reason is asked the bar stays empty, as its notice does and
     // as while the app opens: an app in the trash, stopped or not given to
@@ -377,6 +389,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
           </button>
         </div>
       )}
+      {/* Refresh opens the app anew, as its version now is. */}
+      {newer && !revoked ? <AppNewerLine language={i18n.language} onRefresh={() => setAttempt((value) => value + 1)} /> : null}
       {showingReads && session ? (
         <AppDataReadsDialog session={session} installId={phase.app.installId} name={name} onClose={() => setShowingReads(false)} />
       ) : null}

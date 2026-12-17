@@ -6,29 +6,39 @@
   "building": "Hazırlanır",
   "messengerBuilding": "Messencer hazırlanır.",
   "messengerSoon": "Tezliklə",
+  "drive": "Disk",
+  "driveKinds": "Google Drive · Dropbox · OneDrive kimi alətlər",
+  "office": "Ofis",
+  "officeKinds": "Microsoft Office · Google Docs · Hancom Office kimi alətlər",
+  "agentsConnected_one": "{{count}} qoşulub",
+  "agentsConnected_other": "{{count}} qoşulub",
+  "officeDocument": "Word faylları",
+  "officeSpreadsheets": "Excel faylları",
+  "officePresentation": "PowerPoint faylları",
+  "officeHwp": "Hangul faylları",
   "opening": "Brauzerinizdə açılır…",
   "opened": "Brauzerinizdə açıldı.",
   "openFailed": "Brauzerinizdə aça bilmədik. Yenidən basın.",
-  "openAsApp": "Tətbiq kimi aç",
-  "openInBrowser": "Brauzerdə aç",
-  "openingApp": "Tətbiq kimi açılır…",
-  "openedInstalled": "Quraşdırılmış tətbiqdə açıldı.",
-  "openedWindow": "Tətbiq kimi açıldı.",
+  "switchService": "Xidməti dəyiş",
+  "startScreen": "Başlanğıc ekranı",
+  "openOnWeb": "Vebdə aç",
+  "openInAppWindow": "Tətbiq pəncərəsində aç",
+  "sendingFirst": "Bu pəncərədə etdiyiniz dəyişikliklər serverə göndərilir. Hamısı göndəriləndən sonra vebdə açılır.",
+  "sendingAway": "Server cavab vermir, ona görə bu pəncərədə edilən bəzi dəyişikliklər hələ göndərilməyib. Server cavab verəndə onlar göndərilir, sonra isə bu vebdə açılır.",
+  "sendingLeave": "Bu pəncərədə etdiyiniz dəyişikliklər serverə göndərilir. Hamısı göndəriləndən sonra xidmətlərə qayıdır.",
+  "sendingStop": "Dayandır",
   "openAppFailed": "Açmaq alınmadı. Yenidən basın.",
   "pagesWindow": {
-    "title": "Səhifələri tətbiq kimi aç",
-    "help": "Səhifələr, bildirişlər və linklər brauzer tabı yerinə Leafen-ə məxsus, tabı və ünvan sətri olmayan pəncərədə açılır — Chrome və ya Edge-in quraşdırdığı tətbiqdə və ya onun tətbiq pəncərəsində.",
-    "noAppBrowser": "Bu Mac-də səhifələri tətbiq kimi açmaq üçün Chrome və ya Edge yoxdur, ona görə də onlar brauzerdə açılır. Safari-də Fayl › Dock-a əlavə et… ilə onları tətbiqə çevirmək olar."
-  },
-  "installOffer": {
-    "title": "Leafen-i tətbiq kimi quraşdır",
-    "detailMac": "Quraşdırılanda Dock-da və ⌘Tab-da öz ikonunu alır, masaüstü tətbiq isə səhifələri onun içində açır.",
-    "detailWindows": "Quraşdırılanda tapşırıq panelində və Başlat menyusunda öz ikonunu alır, masaüstü tətbiq isə səhifələri onun içində açır.",
-    "install": "Quraşdır"
+    "atLaunchTitle": "Leafen başlayanda Pages açılsın",
+    "atLaunchHelpHere": "Leafen işə başlayanda xidmət seçmə ekranı əvəzinə səhifələr brauzerdə dərhal, daxil olunmuş şəkildə açılır. Leafen ikonuna basmaq həmin ekranı açır."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "Daha yeni versiya hazırdır"
+  },
+  "addApp": {
+    "cell": "Tətbiq əlavə et",
+    "back": "Başlanğıc ekranı"
   },
   "status": {
     "ownHere": "Bu kompüter serverdir · yalnız bu kompüterdə açılır",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} və daha {{count}}"
   },
   "preferences": "Bu kompüter",
-  "close": "Bağla",
-  "handedOver": {
-    "title": "Səhifələr artıq brauzerinizdə açılır",
-    "opened_one": "Açıq saxladığınız tab brauzerinizdə olduğu kimi açıldı.",
-    "opened_other": "Açıq saxladığınız {{count}} tab brauzerinizdə olduğu kimi açıldı.",
-    "unopened_one": "Bu tətbiqə artıq daxil olmayan hesabın tabı açılmadı.",
-    "unopened_other": "Bu tətbiqə artıq daxil olmayan hesabların {{count}} tabı açılmadı.",
-    "left_one": "Serverin qəbul etmədiyi mətni olan səhifə yalnız bu cihazda qalır.",
-    "left_other": "Serverin qəbul etmədiyi mətni olan {{count}} səhifə yalnız bu cihazda qalır.",
-    "noticesMac": "Bildirişlər menyu çubuğunda Leafen-dən gəlməyə davam edir.",
-    "noticesWindows": "Bildirişlər tapşırıq panelinin bildiriş sahəsində Leafen-dən gəlməyə davam edir."
-  }
+  "close": "Bağla"
 }

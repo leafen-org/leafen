@@ -200,11 +200,12 @@ export function rowPiecePage(row: { id: string; title: string; icon?: string | n
  * again (rememberPagePaths). Paths drawn are drawn again where the piece
  * sits elsewhere than it did; a new piece, and a piece's name and mark, are
  * read by the next drawing — no path drawn runs through a piece not yet
- * named.
+ * named but the page's own, which it draws open whole (`drawsPath`).
  */
-export function rememberDrawnRowPiece(row: Page, over: readonly { page: Page; href: string }[] = [], dataSourceId?: string) {
-  // A source learned draws the paths again, for the piece's menu (knownRowSource).
-  const learned = Boolean(dataSourceId) && rowSources.get(row.id) !== dataSourceId;
+export function rememberDrawnRowPiece(row: Page, over: readonly { page: Page; href: string }[] = [], dataSourceId?: string, drawsPath = false) {
+  // A source learned draws the paths through the piece again, for its menu (knownRowSource): none for a page new here
+  // that a peek shows, whose press then drew the page under it, its bar and its views a second time.
+  const learned = Boolean(dataSourceId) && rowSources.get(row.id) !== dataSourceId && (drawsPath || pieces.has(row.id));
   if (dataSourceId) rowSources.set(row.id, dataSourceId);
   const named = above.get(row.id);
   const parentId = named || row.parentId;
@@ -302,21 +303,22 @@ export function knownPathAboveId(pageId: string) {
 }
 
 /**
- * The page above a page in its path: a database's piece the server named
- * above it — the database or source between a database page and the page
- * holding them, which no list holds — else the reader's own page above it,
+ * The page above a page in its path: where the reader's own list has it, for
+ * a page it holds; for a database's page, which it doesn't, the piece the
+ * server named above it — the database or source between the page and the one
+ * holding them, which no list holds —, else the reader's own page above it,
  * else the piece the server named.
  */
 export function pathParent(page: Pick<Page, "id" | "parentId">, local: (id: string) => Page | undefined): Page | undefined {
-  // One of the reader's own pages at the top has nothing above it, whatever
-  // a path read before it got there said: a database's page restored to
-  // private pages draws there at once.
-  const mine = page.parentId ? undefined : local(page.id);
-  if (mine && !mine.parentId) return undefined;
+  // Whatever a path read before it got there said: a database's page restored
+  // to private pages draws at their top at once, and one moved out of an
+  // inline database under the page it went to. A piece drawn by itself
+  // (RowPageReading) is none of the list's.
+  const mine = local(page.id), own = page.parentId ? local(page.parentId) : undefined;
+  if (mine && mine !== pieces.get(page.id)?.page && (own || (!page.parentId && !mine.parentId))) return own;
   const named = above.get(page.id);
   const piece = named ? pieces.get(named) : undefined;
   if (named && piece && piece.page.kind === "database" && !local(named)) return piece.page;
-  const own = page.parentId ? local(page.parentId) : undefined;
   if (own) return own;
   const id = named ?? page.parentId;
   return id ? local(id) ?? pieces.get(id)?.page : undefined;

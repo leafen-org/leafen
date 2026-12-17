@@ -161,13 +161,13 @@ func listNotionAdminLegalHoldPages(
 		"limit":       leafen.LegalHoldMaxPageSize + 1,
 	}
 	// A hold's custodians' pages are those it keeps from deletion: the same
-	// rule, for the one hold, after the cursor.
+	// rule, for the one hold, the first window of each way after the cursor.
 	custodianPages := strings.Join(leafen.LegalHoldCustodianPageTermsSQL(`FROM [[authority]]
 		JOIN {{leafen_organization_legal_hold_scopes}} AS [[custodian_scope]]
 			ON [[custodian_scope]].[[hold_id]] = [[authority]].[[hold_id]]
 			AND [[custodian_scope]].[[organization_id]] = {:organizationId}
 			AND [[custodian_scope]].[[kind]] = {:custodianKind}`, "TRUE", "[[authority]]",
-		"[[custodian_scope]].[[target_id]]", "{:workspaceId}", "{:afterPageId}", ""), " UNION ")
+		"[[custodian_scope]].[[target_id]]", "{:workspaceId}", "{:afterPageId}", "{:limit}"), " UNION ")
 	page := notionAdminLegalHoldPagesPage{}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		rows := []notionAdminLegalHoldPagesRow{}

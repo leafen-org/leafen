@@ -94,7 +94,7 @@ func readContentGraphFileBlocks(event *core.RequestEvent) error {
 		decoded, err := base64.RawURLEncoding.DecodeString(raw)
 		parts := strings.Split(string(decoded), "\x00")
 		if err != nil || len(parts) != 3 || parts[2] == "" {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query position.")
+			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, refusalMessage("Check the file block query.", queryCursorProblem))
 		}
 		after.Parent, after.Position, after.ID = parts[0], parts[1], parts[2]
 	}

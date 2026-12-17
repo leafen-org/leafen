@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -83,6 +84,11 @@ func setupStepsFor(event *core.RequestEvent, state setupState) error {
 	if state.SetupBy == user.Id {
 		response = setupStepsResponse{Steps: state.stepsLeft(), Skipped: skippedStillToDo(event.App, state), Done: state.Done, Round: state.Round}
 	}
+	// A server that takes no changes of its own asks for none of them: a press
+	// in one wouldn't be kept, and whoever comes there looks after the pair.
+	if serverChangesElsewhere(event.App) || replicationPaused(event.App) {
+		response.Steps, response.Skipped = []string{}, []string{}
+	}
 	if setupOwner(event.App, state) == user.Id {
 		response.Owner = true
 		response.Follow = state.following()
@@ -130,7 +136,8 @@ func passSetupStep(event *core.RequestEvent) error {
 	}
 	input := setupStepInput{}
 	if err := event.BindBody(&input); err != nil || !slices.Contains(setupStepNames, input.Step) {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the step.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the step.",
+			firstNonempty(requestBodyProblem("step", err), fmt.Sprintf("step is %s, not %.80q", strings.Join(setupStepNames, " or "), input.Step))))
 	}
 	keeper := setupKeeperOf(event.App)
 	user, _ := authenticatedUser(event)
@@ -188,7 +195,7 @@ func reopenSetupSteps(event *core.RequestEvent) error {
 func readSetupAgentStart(event *core.RequestEvent) error {
 	input := setupAgentStartInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the setup code.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the setup code.", bodyRefusalReason("setup code", err)))
 	}
 	configured, err := administratorConfigured(event.App)
 	if err != nil {

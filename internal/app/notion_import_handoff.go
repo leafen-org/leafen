@@ -158,7 +158,7 @@ func notionImportHandoff(app core.App, authority mcpAuthority, workspaceID strin
 	ownerID, resource := authority.owner(), authority.Resource
 	kind := personWindowOf(app, ownerID)
 	// The workspace's import screen, which the address names (person_links.go).
-	path := workspacePath(app, workspaceID, notionImportScreenPath)
+	path := pagesAddress(workspacePath(app, workspaceID, notionImportScreenPath))
 	screen, err := mcpServerURL(resource, path)
 	if err != nil {
 		screen = path

@@ -56,11 +56,24 @@
       "no-such-request": "belə sorğu yoxdur",
       "only-its-approver-decides-it": "yalnız təsdiqləyicisi qərar verə bilər",
       "it-was-already-decided": "artıq qərar verilib"
-    }
+    },
+    "showMore": "Daha çox göstər",
+    "seeDecided": "Qərara alınmış sorğulara “Təsdiq sorğuları” verilənlər bazasında baxın"
   },
   "mail": {
     "title": "Poçt",
     "inbox": "Gələnlər",
+    "folder": "Qovluq",
+    "folders": {
+      "flagged": "Ulduzlu",
+      "important": "Vacib",
+      "sent": "Göndərilənlər",
+      "drafts": "Qaralamalar",
+      "all": "Bütün poçt",
+      "archive": "Arxiv",
+      "junk": "Spam",
+      "trash": "Zibil qutusu"
+    },
     "compose": "Yeni mesaj",
     "refresh": "Yenilə",
     "account": "Hesabı dəyiş",
@@ -88,23 +101,28 @@
     "subject": "Mövzu",
     "body": "Mesaj",
     "from": "Kimdən",
+    "toWho": "Kimə: {{names}}",
     "toLine": "Kimə",
     "ccLine": "Cc",
     "noSubject": "(mövzu yoxdur)",
     "empty": "Gələnlər qutunuz boşdur.",
+    "emptyFolder": "Bu qovluqda məktub yoxdur.",
     "pick": "Oxumaq üçün mesaj seçin.",
-    "tooLong": "Bu mesaj bu tətbiqin bir dəfəyə göndərdiyi {{limit}} KB limitini aşır. Qısaldın və ya hissələrlə göndərin.",
+    "tooLong": "Bu mesaj bu plaginin bir dəfəyə göndərdiyi {{limit}} KB həddini aşır. Onu qısaldın və ya hissələrlə göndərin.",
     "nearlyLong": "Bu mesaj {{kb}} KB-dır və bu tətbiqin bir dəfəyə göndərdiyi {{limit}} KB limitinə yaxındır.",
     "loading": "Yüklənir…",
     "sent": "Göndərildi.",
+    "notKept": "Göndərilənlər qovluğunda surət saxlanıla bilmədi.",
     "sending": "Göndərilir…",
     "attachments": "Qoşmalar",
     "truncated": "Mesaj böyükdür; yalnız əvvəli göstərilir.",
     "total_one": "{{count}} mesajdan ən yenisi",
     "total_other": "{{count}} mesajdan ən yenisi",
+    "unopenable_one": "{{count}} qovluq adına görə burada açıla bilmir — onu görmək üçün adını poçt proqramınızda dəyişin",
+    "unopenable_other": "{{count}} qovluq adlarına görə burada açıla bilmir — onları görmək üçün adlarını poçt proqramınızda dəyişin",
     "unread": "Oxunmamış",
     "attachment": "Qoşmalar var",
-    "off": "Administrator tətbiqin ayarlarında ‘İnsanların bu tətbiqə hesab məlumatlarını verməsinə icazə ver’ seçimini aktivləşdirdikdən sonra qoşula bilərsiniz.",
+    "off": "Administrator plaginin parametrlərində «İnsanlara bu plaginə öz etimad məlumatlarını verməyə icazə ver» seçimini aktivləşdirəndə qoşula bilərsiniz.",
     "connectTitle": "Şirkət poçtu",
     "connectLead": "Təşkilatın poçt serverindəki hesabınızı Leafen pəncərəsinə daxil edin: Leafen onu şifrələyərək saxlayır və yalnız poçtunuzu oxumaq və göndərmək üçün istifadə edir. Bu tətbiq onu heç vaxt görmür.",
     "connect": "Poçt hesabını qoş",
@@ -116,7 +134,8 @@
       "server": "Poçt serveri gözlənilməz cavab verdi. Bir az sonra yenidən cəhd edin.",
       "input": "Alıcıları və mövzunu yoxlayın.",
       "recipients": "Poçt serveri alıcını qəbul etmədi. Ünvanları yoxlayın və ya server bir mesajın neçə nəfərə çatacağını məhdudlaşdırırsa, hissələrlə göndərin.",
-      "declined": "Göndərilmədi."
+      "declined": "Göndərilmədi.",
+      "folder": "Bu qovluq açıla bilmədi — adı dəyişdirilmiş və ya silinmiş ola bilər. Əvəzinə gələnlər qutusu göstərilir."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Seyfdəki hər şey həmişəlik silinir. Yalnız master parolunuzu unutmusunuzsa, bundan istifadə edin.",
     "resetConfirm": "Sil",
     "keep": "Saxla",
-    "footnote": "Bitwarden tətbiqləri qoşula bilmirsə, Server idarəetməsi → Tətbiq kataloqu → Anbarın istifadəsi bölməsində “Daxil olmadan aç” aktiv olmalıdır. Server administratoru onu aktivləşdirə bilər.",
+    "footnote": "Bitwarden tətbiqləri qoşula bilmirsə, Server idarəetməsi → Tətbiqlər → Quraşdırılıb → Anbarın istifadəsi bölməsində ‘Daxil olmadan aç’ seçimi aktiv olmalıdır. Bunu server administratoru aktivləşdirə bilər.",
     "loading": "Yüklənir…",
     "noOrganization": "Seyf təşkilat daxilində istifadə olunur; onu təşkilatın iş sahələrindən birindən açın.",
     "shared": "Paylaşılan seyflər",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "həmin e-poçtun burada seyfi var; başqasını seçin",
       "that-email-is-someone-else-s-in-leafen-use-your": "həmin e-poçt Leafendə başqasına məxsusdur; öz e-poçtunuzu istifadə edin",
       "you-have-no-vault-here": "burada seyfiniz yoxdur",
-      "open-the-vault-app-in-an-organization": "təşkilatda Seyf tətbiqini açın",
+      "open-the-vault-app-in-an-organization": "Vault plaginini təşkilatda açın",
       "only-the-organization-s-owners-and-people-admins": "Təşkilatın paylaşılan anbarlarını yalnız onun sahibləri və istifadəçi administratorları görür",
       "make-your-vault-from-your-bitwarden-app-first": "Əvvəlcə anbarınızı Bitwarden tətbiqindən yaradın",
       "that-shared-vault-isn-t-here": "Həmin paylaşılan anbar burada deyil",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Kimsə gözləyərkən izləmək üçün insan sayı çoxdur; onları cədvəl üzrə iş izləyəcək",
       "the-organization-s-groups-couldn-t-be-read": "Təşkilatın qruplarını oxumaq mümkün olmadı",
       "the-groups-people-couldn-t-be-read": "Qrupların istifadəçilərini oxumaq mümkün olmadı",
-      "the-app-s-people-couldn-t-be-read": "Tətbiqin istifadəçilərini oxumaq mümkün olmadı"
+      "the-app-s-people-couldn-t-be-read": "plaginin şəxslərini oxumaq alınmadı"
     }
   },
   "web-clip": {
     "title": "Veb kliplər",
     "lead": "Klipperinizin göndərdiyi veb səhifələr öz “Veb kliplər” verilənlər bazanızda səhifə kimi saxlanılır. Eyni ünvanı yenidən göndərsəniz, yeni səhifə yaranır.",
     "connect": "Klipper qoş",
-    "stepPassword": "Bu tətbiq üçün parolu Leafen-in “Tətbiqlər” səhifəsindəki “Tətbiq parolları” bölməsində yaradın.",
+    "stepPassword": "Leafen-in «Səhifə plaginləri» səhifəsindəki «Tətbiq parolları» bölməsində bu plagin üçün parol yaradın.",
     "openApps": "Tətbiq parolu yarat",
     "stepAddress": "Bunu klipperin vebhuk ünvanı kimi daxil edin.",
     "stepHeader": "Onu Authorization başlığı kimi əlavə edin və <tətbiq parolu> yerinə yaratdığınız parolu yazın.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Obsidian icma plaginlərindən Remotely Save-i quraşdırın və uzaq xidmət kimi WebDAV seçin.",
       "item2": "Server ünvanı kimi aşağıdakı ünvanı daxil edin; istifadəçi adı və parol üçün tətbiq parolunu yazın, autentifikasiya növünü basic, dərinliyi isə ‘yalnız 1 dərinliyi dəstəkləyir’ seçin.",
-      "item3": "Bağlantını yoxlayın və sinxronlaşdırın: “Mənim fayllarım”da anbarın adını daşıyan qovluq görünür. Agentlər onun qeydlərini bu tətbiqin alətləri ilə tapıb oxuyur."
+      "item3": "Bağlantını yoxlayın və sinxronlaşdırın: «Mənim fayllarım»da anbarın adını daşıyan qovluq görünür. Agentlər bu plaginin alətləri ilə anbarın qeydlərini tapıb oxuyur."
     },
     "rcloneTitle": "rclone",
     "rclone": "WebDAV uzaq bağlantısının vendorunu rclone olaraq ayarlayın. Leafen fayl vaxtlarını saxlayır, beləliklə sinxronlaşdırma yalnız dəyişən faylları köçürür."
@@ -385,7 +404,9 @@
     "markdownLead": "Obsidian anbarı üçün anbar qovluğunu ZIP-ləyin və onu seçin. Digər alətlərdə qeydlərinizi Markdown formatında ixrac edin (Bear: Qeydləri ixrac et › Markdown və ya TextBundle; Joplin: İxrac › MD; Craft: İxrac › Markdown; Roam: Hamısını ixrac et › Markdown), qovluğu ZIP-ləyin və onu seçin.",
     "markdownReading": "Qeydlər oxunur… {{done}} / {{total}}",
     "markdownAgain": "Bu ixrac əvvəllər buraya köçürülüb: yalnız o vaxtdan bəri dəyişənlər daxil edilir.",
+    "obsidianAgain": "Bu anbar əvvəllər buraya köçürülüb: yalnız o vaxtdan dəyişənlər gəlir.",
     "noMarkdown": "Bu ZIP-də Markdown qeydləri (.md) yoxdur.",
+    "vaultNoNotes": "İçində qeyd yoxdur.",
     "lossSameName": "Eyni adlı qeydlər",
     "lossSameNameWhy": "[[Keçidlər]] ən yaxın qeydə aparır.",
     "lossFrontMatter": "Ön məlumat",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw rəsmləri",
     "lossExcalidrawWhy": "Fayl kimi saxlanılır",
     "lossRoamRefWhy": "Köçürülmür",
+    "lossDriveUnread": "Drayvın oxuya bilmədiyi fayllar",
+    "lossDriveUnreadMore_one": "{{names}} və daha {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} və daha {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[link]] ən yaxın olana gedir",
+      "lossFrontMatterWhy": "Xassə kimi deyil, səhifənin yuxarısında cədvəl kimi saxlanılır",
+      "lossQuery": "Dataview və Tasks sorğuları",
+      "lossFoldWhy": "Çağırışlar açıq gəlir",
+      "lossAnchor": "Başlığa və ya bloka keçidlər",
+      "lossBrokenLink": "Anbarda olmayan qeyd və ya fayllara keçidlər",
+      "lossTagsWhy": "Çoxseçim kimi deyil, mətn kimi saxlanılır"
+    },
     "siyuanPick": "SiYuan dəftərlərini yükləyin (.zip)",
     "siyuanLead": "İş sahəsinin data qovluğunu ZIP faylına yığın (harada olduğu SiYuan › Parametrlər › Haqqında bölməsində göstərilir) və ya dəftərin Eksport › SiYuan .sy.zip bölməsini seçin. Hər dəftər bir səhifəyə çevrilir, sənədləri isə onun altında yerləşir.",
     "siyuanReading": "Sənədlər oxunur… {{total}} sənəddən {{done}}",
@@ -447,7 +480,7 @@
     "disconnect": "Bağlantını kəs",
     "connected": "E-poçtunuz və API tokeninizlə qoşulub.",
     "notConnected": "Hesabınızı e-poçtunuz və API tokeni ilə qoşun.",
-    "credentialsOff": "Əvvəlcə administrator insanların bu tətbiqə hesab qoşmasına icazə verməlidir (Server idarəetməsi → Tətbiq kataloqunda tətbiqin parametrləri).",
+    "credentialsOff": "Əvvəlcə administrator insanların bu plaginə hesab qoşmasına icazə verməlidir (Server administratoru → Tətbiqlər → Quraşdırılmışlar bölməsində plaginin parametrləri).",
     "credentialsMissing": "Əvvəlcə Confluence hesabınızı qoşun.",
     "load": "Məkanları göstərin",
     "loadingSpaces": "Saytın məkanları oxunur…",
@@ -479,6 +512,7 @@
     "noIndex": "Bu Confluence HTML ixracı deyil: index.html yoxdur.",
     "notZip": "Bu fayl ZIP deyil.",
     "failed": "İxracı oxumaq mümkün olmadı: {{reason}}",
+    "vaultFailed": "Anbar oxuna bilmədi: {{reason}}",
     "again": "Əvvəllər buraya köçürülüb: yalnız o vaxtdan bəri dəyişənlər daxil edilir.",
     "space": "Confluence məkanı",
     "expand": "Genişləndir",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Komanda viktorinası",
-    "lead": "Komandanızın tətbiqin iş sahəsindəki “Viktorina sualları” bölməsinə əlavə etdiyi suallarla oynayın.",
+    "lead": "Plaginin iş sahəsində «Viktorina sualları» bölməsinə komandanızın əlavə etdiyi suallarla oynayın.",
     "example": "Nümunə",
     "table": "Masa {{n}}",
     "name": "Ad",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} xal",
     "points_other": "{{count}} xal",
     "invite": "Qonaq linki",
-    "inviteFail": "Əvvəlcə administrator bu tətbiq üçün qonaqları aktivləşdirməlidir.",
+    "inviteFail": "Əvvəlcə administrator bu plagin üçün qonaq girişini aktivləşdirməlidir.",
     "noQuestions": "Hələ sual yoxdur: dörd variantı və düzgün cavab nömrəsi olan sualları “Quiz sualları” bölməsinə əlavə edin.",
     "lost": "Bağlantı kəsildi. Yenidən əyləşin.",
     "guest": "Qonaq",
@@ -612,7 +646,15 @@
     "downloadFailed": "Endirilə bilmədi",
     "openElsewhere": "Digər fayllar öz səhifələrindən açılır: bu pəncərə burada açdığınız faylı redaktə edir.",
     "newElsewhere": "Yeni sənədlər Leafen-in Kitabxana → Sənədlər bölməsində “Yeni sənəd” ilə yaradılır: bu pəncərə yalnız burada açdığınız faylı redaktə edir.",
-    "exportElsewhere": "Digər formatlar buradan ixrac edilə bilməz. Faylı öz səhifəsindən endirin və ya PDF kimi saxlamaq üçün çap edin."
+    "exportElsewhere": "Digər formatlar buradan ixrac edilə bilməz. Faylı öz səhifəsindən endirin və ya PDF kimi saxlamaq üçün çap edin.",
+    "keepTitle": "Xananın bir hissəsindəki formatlaşdırma saxlanılmayacaq",
+    "keepBody": "Bu faylda bəzi xanalarda mətnin yalnız bir hissəsinə format verilib (qalın, altından xətt çəkilmiş və ya rəngli sözlər kimi). Bu redaktor bunu saxlaya bilmir: burada saxladıqda həmin mətn xananın öz formatını alır.",
+    "keepBodyCells": "Mətninin yalnız bir hissəsində format olan xanaları dəyişdiniz, məsələn qalın, altından xətt çəkilmiş və ya rəngli sözlər ({{cells}}). Bu redaktor həmin formatı saxlaya bilmir: saxladıqda onların mətni xananın öz formatını alır. Digər bütün xanalar öz formatını saxlayır.",
+    "keepCopy": "Surət kimi saxla",
+    "keepCopyHint": "Orijinal olduğu kimi qalır; dəyişiklikləriniz onun dərhal altındakı yeni fayla yazılır.",
+    "keepOriginal": "Orijinalın üzərinə yazın",
+    "keepOriginalHint": "Həmin formatlama itir. Fayl indiki vəziyyəti ilə versiya tarixçəsində qalır.",
+    "keepCancel": "Saxlamayın"
   },
   "outsideAddress": {
     "administrator": "Server idarəetməsi → Kənardan giriş bölməsində Tailscale-i (pulsuz ictimai ünvan) aktivləşdirin: Leafen https ünvanı alır və bu ünvan da ona dəyişir.",
@@ -627,5 +669,17 @@
       "hangul": "Fayl zədələnib və ya Hangul sənədi deyil."
     },
     "next": "Onu başqa bir tətbiqlə açmaq üçün endirin."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Bu plaginin məlumatları hələ hazır deyil.",
+      "no_column": "Bu plaginin məlumatlarında plaginin axtardığı sütun yoxdur.",
+      "no_option": "Bu plaginin məlumatlarında plaginin axtardığı seçim yoxdur.",
+      "closed": "Leafen ilə bağlantı kəsildi.",
+      "no_answer": "Leafen cavab vermədi."
+    },
+    "other": "Bunu etmək mümkün olmadı.",
+    "next": "Yenidən cəhd edin. Bu yenə təkrarlanarsa, serverinizin administratoruna xəbər verin.",
+    "again": "Yenidən cəhd edin"
   }
 }

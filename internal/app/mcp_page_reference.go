@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/url"
 	"regexp"
 	"strings"
@@ -62,8 +63,9 @@ func mcpReferencePart(raw string) (string, bool) {
 			return values.Get(mcpTemplateAddressParam), false
 		}
 	}
-	for _, prefix := range []string{mcpPageURLPrefix, "/p/"} {
-		if at := strings.LastIndex(raw, prefix); at >= 0 {
+	for _, prefix := range []string{mcpPageURLPrefix, pagePathPrefix} {
+		// After /pages/, a word of the pages names no page (pagesWord).
+		if at := strings.LastIndex(raw, prefix); at >= 0 && (prefix == pagePathPrefix || !pagesWord(raw[at+len(prefix):])) {
 			id := raw[at+len(prefix):]
 			if end := strings.IndexAny(id, "?#"); end >= 0 {
 				id = id[:end]
@@ -152,4 +154,26 @@ func mcpLocalID(app core.App, raw string) string {
 		}
 	}
 	return id
+}
+
+// mcpServiceAddress reads an address a tool was given as one of a mounted
+// service's beside the documents — by any origin, or by its path alone —
+// while the service answers: one of the service's links (Service.Links,
+// service_agent_links.go), with the call of the tool that reads it, or any
+// other address under its path, for a service with tools of its own. A
+// page's address is never one: the documents keep no route under a path
+// kept for services (servicePrefixes).
+func mcpServiceAddress(ctx context.Context, written string) (Service, serviceLinkFound, bool) {
+	address, err := url.Parse(mcpAddressUnwrapped(written))
+	if err != nil || !keptForService(address.Path) || address.Scheme != "" && address.Scheme != "http" && address.Scheme != "https" {
+		return Service{}, serviceLinkFound{}, false
+	}
+	if found, ok := serviceLinkMatch(address); ok && serviceAnswers(ctx, found.service) {
+		return found.service, found, true
+	}
+	service, mounted := serviceOfRoute(address.Path)
+	if !mounted || len(service.ToolGroups) == 0 || !serviceAnswers(ctx, service) {
+		return Service{}, serviceLinkFound{}, false
+	}
+	return service, serviceLinkFound{}, true
 }

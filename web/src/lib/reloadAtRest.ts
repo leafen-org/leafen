@@ -1,5 +1,6 @@
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
-import { newLoadAnswers, onServerAnswersAgain, serverAway, serverHealthOrSilence } from "./serverAnswers";
+import { atWorkInFrame } from "../../../shared-web/src/appFiles";
+import { awayOnlyForWhatWasSent, newLoadAnswers, onServerAnswersAgain, serverAway, serverHealthOrSilence } from "./serverAnswers";
 import { whenStartAnswered } from "./startSettled";
 import { changesInFlight, requestsInFlight } from "./requestDeadline";
 import { newestWorkerInCharge } from "./workerTakeOver";
@@ -42,6 +43,10 @@ function atRest(readsHold: boolean) {
   // nor the card of a window whose code didn't come (ScreenLoadBoundary): the reload is what opens that window.
   if ([...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]')]
     .some((open) => !open.closest('[style*="display: none"],[data-screen-load-failed]'))) return false;
+  // What is typed in an app's block or a plugin's frame isn't the page's to
+  // keep, and its keys aren't heard here: the focus in a frame holds the
+  // reload, as it holds a service's (shared-web/src/appFiles.ts).
+  if (atWorkInFrame()) return false;
   const active = document.activeElement;
   // A page's text, its title and a database row page's title keep what is
   // typed (the row title saves as the typing pauses and as the tab hides):
@@ -203,12 +208,14 @@ const STARTING_MS = 30_000;
  * nothing to mend: what goes on after its start mends itself as the server
  * answers again, as a tab's that lost it later does, and its reload only
  * took the place and the drawn page from the person (2026-11-19: a server
- * lost 7 s after a table page showed reloaded the tab as it came back).
+ * lost 7 s after a table page showed reloaded the tab as it came back). Nor
+ * has one whose reads were answered and what it sent wasn't: behind a network
+ * that blocks what is sent, an idle tab reloaded every quarter of a minute.
  */
 export function reloadAfterStartWithoutServer() {
   let startAnswered = false;
-  whenStartAnswered(() => { startAnswered = !serverAway(); });
+  whenStartAnswered(() => { startAnswered = !serverAway() || awayOnlyForWhatWasSent(); });
   onServerAnswersAgain((awaySince) => {
-    if (!startAnswered && awaySince < STARTING_MS) reloadWhenAtRest({ shown: true, why: "start-without-server" });
+    if (!startAnswered && awaySince < STARTING_MS && !awayOnlyForWhatWasSent()) reloadWhenAtRest({ shown: true, why: "start-without-server" });
   });
 }

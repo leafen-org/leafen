@@ -2,7 +2,10 @@
 
 /* A list entry holds its row and, over the row's right end, its action,
    shown while the entry is hovered, chosen or focused: a 20px button, its
-   14px mark in the icons' secondary color. */
+   14px mark in the icons' secondary color. The entry says it is chosen
+   itself (data-entry-chosen), not by asking its row's mark: a page's blocks
+   carry a mark of that name, and a rule asking for it under an entry had the
+   browser restyle all a block holds as a block inside it was chosen. */
 .bookmarkItem {
   position: relative;
 }
@@ -21,7 +24,7 @@
 }
 .bookmarkItem:hover .rowAction,
 .bookmarkItem:focus-within .rowAction,
-.bookmarkItem:has([data-selected="true"]) .rowAction,
+.bookmarkItem[data-entry-chosen="true"] .rowAction,
 .rowAction[aria-expanded="true"] {
   opacity: 1;
 }

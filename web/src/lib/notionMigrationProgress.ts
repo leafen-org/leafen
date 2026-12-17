@@ -19,11 +19,12 @@ export type NotionMigrationRunProgress = {
    *  it is seen at a glance: "약 54분 남음", "곧 끝남"; null with no reckoning
    *  (2026-11-20: at the end of the count's long grey line it went unseen). */
   left: string | null;
-  /** Why the time left is far from the time said, beside it — the run's
-   *  pace ends it later, or well sooner — as the server words it for the
-   *  inbox and the agent alike (notion_migration_time_said.go); null when
-   *  it isn't (2026-11-23: a move read 16 hours in the inbox and 6 in its
-   *  status, with no word why). */
+  /** Why the time left is where it is, beside it: Notion asking the run to
+   *  wait, and when it goes on (notionMigrationWaitText); else why it is far
+   *  from the time said — the run's pace ends it later, or well sooner — as
+   *  the server words it for the inbox and the agent alike
+   *  (notion_migration_time_said.go); null when neither (2026-11-23: a move
+   *  read 16 hours in the inbox and 6 in its status, with no word why). */
   leftWhy: string | null;
   /** The bar's fill: a migration's run by the share of its time gone, the
    *  same reckoning as its time left, through all its stages; otherwise the
@@ -36,8 +37,21 @@ export type NotionMigrationRunProgress = {
  *  hour the window counted the blocks' comments). Another tool's migration
  *  (`source`, the tool's name) reads from that tool, not Notion
  *  (2026-11-12: an Obsidian vault's run said "Notion에서 읽는 중…"). */
-export function notionMigrationRunProgress(t: TFunction, job: NativeNotionImportJob, source = ""): NotionMigrationRunProgress {
-  return { ...notionMigrationRunStage(t, job, source), leftWhy: job.progress?.leftSay || null };
+export function notionMigrationRunProgress(t: TFunction, job: NativeNotionImportJob, source = "", now = Date.now()): NotionMigrationRunProgress {
+  const waiting = notionMigrationWaitText(t, job.progress?.waitUntil ?? 0, now);
+  return { ...notionMigrationRunStage(t, job, source), leftWhy: waiting || job.progress?.leftSay || null };
+}
+
+/** What a run says while Notion has asked its connection to wait (the
+ *  server's progress.waitUntil): that it goes on by itself, and about when;
+ *  "" when Notion doesn't hold it. Its time left counts the wait meanwhile
+ *  (notion_import_wait.go): counted down through it as if the move went on,
+ *  a wait of minutes took "about a minute left" to "almost done" unsaid. */
+export function notionMigrationWaitText(t: TFunction, until: number, now = Date.now()): string {
+  if (until <= now) return "";
+  const minutes = Math.round((until - now) / 60_000);
+  return minutes > 0 ? t("importDialog:migration.notionWaiting", { time: notionMigrationDurationText(t, minutes) })
+    : t("importDialog:migration.notionWaitingShort");
 }
 
 function notionMigrationRunStage(t: TFunction, job: NativeNotionImportJob, source: string): Omit<NotionMigrationRunProgress, "leftWhy"> {

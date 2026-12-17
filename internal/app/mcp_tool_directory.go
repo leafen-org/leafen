@@ -27,11 +27,11 @@ const (
 var errMCPUserDirectoryCursorInvalid = errors.New("invalid MCP user directory cursor")
 
 type notionMCPGetUsersInput struct {
-	TeamspaceID string `json:"teamspace_id,omitempty" jsonschema:"Optional team from notion-get-teams, or a workspace from its workspaces, choosing the workspace to read"`
-	PageID      string `json:"page_id,omitempty" jsonschema:"Optional page: its workspace's members and the guests the page is shared with, whom its @ menu offers"`
-	UserID      string `json:"user_id,omitempty" jsonschema:"Specific Notion-compatible user ID, or self"`
-	Query       string `json:"query,omitempty" jsonschema:"Optional case-insensitive name or email filter"`
-	StartCursor string `json:"start_cursor,omitempty" jsonschema:"Opaque continuation from a prior response"`
+	TeamspaceID string `json:"teamspace_id,omitempty" jsonschema:"A team from notion-get-teams, or a workspace from its workspaces: the workspace to read"`
+	PageID      string `json:"page_id,omitempty" jsonschema:"A page: its workspace's members and the guests it is shared with, whom its @ menu offers"`
+	UserID      string `json:"user_id,omitempty" jsonschema:"One user's ID, or self"`
+	Query       string `json:"query,omitempty" jsonschema:"Part of a name or email, in any case"`
+	StartCursor string `json:"start_cursor,omitempty" jsonschema:"The last answer's next_cursor, to go on from there"`
 	PageSize    int    `json:"page_size,omitzero" jsonschema:"Maximum users to return, from 1 to 100"`
 }
 
@@ -64,14 +64,14 @@ func registerMCPDirectoryTools(
 ) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-teams", Title: "Get Leafen teams",
-		Description: "List the teamspaces of the fixed-scope workspaces, split by membership, with the workspaces themselves.",
+		Description: "List the teamspaces of this connection's workspaces, split by whether the person is in them, with the workspaces.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPGetTeamsInput) (*mcp.CallToolResult, notionMCPGetTeamsOutput, error) {
 		return getMCPTeams(ctx, app, input)
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-users", Title: "Get Leafen users",
-		Description: "Read the workspace user directory with bounded continuation — on a connection reaching several, all their people, each once, unless workspace_id or teamspace_id names one — or one user, a guest too, by user_id: the ID comments, fetch and sharing name them by, or Leafen's own. The list holds members, and given page_id that page's guests, to find and mention there; a list of a workspace with guests says so in its guests field. An agent working as a guest reads people by user_id, or with page_id and a name in query those its own @ on that page finds; as a guest or a restricted member, it reads others without their emails, as its person's screen shows them.",
+		Description: "List the workspace's people — on a connection reaching several, all their people, each once, unless workspace_id or teamspace_id names one — or read one user, a guest too, by user_id: the ID comments, fetch and sharing name them by, or Leafen's own. The list holds members, and given page_id that page's guests, to find and mention there; a list of a workspace with guests says so in its guests field. An agent working as a guest reads people by user_id, or with page_id and a name in query those its own @ on that page finds; as a guest or a restricted member, it reads others without their emails, as its person's screen shows them.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPGetUsersInput) (*mcp.CallToolResult, notionMCPGetUsersOutput, error) {
 		return getMCPUsers(ctx, app, input)

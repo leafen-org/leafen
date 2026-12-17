@@ -5,6 +5,7 @@ import type { AccessRequest } from "@/accessRequestWire.generated";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { useProductToast } from "@/lib/productToast";
 import { serverUrl } from "@/lib/serverOrigin";
+import { listAllWorkspaceInvitations } from "@/lib/workspaceMemberDirectoryTransport";
 import type { Session } from "@/types";
 import { invitationNotice } from "./workspaceMemberAdds";
 
@@ -67,7 +68,7 @@ export function invitationsMailFollow(session: Session, workspaceId: string, mai
   return {
     failedNotice,
     failed: async () => {
-      const { invitations = [] } = await api.listWorkspaceMembers(session, workspaceId, undefined, 1);
+      const invitations = await listAllWorkspaceInvitations(session, workspaceId);
       const waiting = invitations.filter((invitation) => mailed.includes(invitation.email.toLowerCase()));
       if (!waiting.length) return null;
       const failed = waiting.find((invitation) => invitation.mailFailed);
@@ -90,8 +91,9 @@ export function useApprovedRequestToast(session: Session) {
     const email = decided.principalLabel || decided.principalId || "";
     const said = await invitationNotice(t, {
       email, inviteEmail: Boolean(decided.inviteEmail), signupToken: decided.signupToken, mailFailed: decided.mailFailed,
+      mailWaitsUntil: decided.mailWaitsUntil,
     });
-    toast(said.notice, said.signupToken, undefined, !decided.inviteEmail || decided.mailFailed ? undefined : {
+    toast(said.notice, said.signupToken, undefined, !decided.inviteEmail || decided.mailFailed || decided.mailWaitsUntil ? undefined : {
       failedNotice: t("memberInvitedMailFailed", { email }),
       failed: async () => {
         const list = await api.readAccessRequests(session, decided.workspaceId, [decided.id]);

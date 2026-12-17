@@ -1,4 +1,3 @@
-import { compareGraphOrder } from "@/contentGraph";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { api } from "../../api";
 import type { GraphBlock, GraphTextSpan } from "@/contentGraph";
@@ -17,6 +16,7 @@ import { useSimpleTableColumnResize } from "./useSimpleTableColumnResize";
 import { usePageWideSimpleTable } from "./usePageWideSimpleTable";
 import { useSimpleTableAutoColumns } from "./useSimpleTableAutoColumns";
 import { SimpleTableHandles } from "./SimpleTableHandles";
+import { orderedTableRows } from "./simpleTableLinesMoved";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import emptyStyles from "./BlockEmptyPopover.module.css";
@@ -89,24 +89,6 @@ function tableCellSpans(value: unknown): GraphTextSpan[] {
   return value.filter((span): span is GraphTextSpan => !!span && typeof span === "object" && typeof span.text === "string");
 }
 
-function orderedTableRows(blocks: readonly GraphBlock[], tableId: string) {
-  const fallback = blocks
-    .filter((candidate) => candidate.parentId === tableId && candidate.type === "table_row")
-    .sort(compareGraphOrder);
-  const remaining = new Map(fallback.map((row) => [row.id, row]));
-  const ordered: GraphBlock[] = [];
-  let afterId: string | null = null;
-  while (remaining.size > 0) {
-    const matches = [...remaining.values()].filter((row) => row.afterId === afterId);
-    if (matches.length !== 1) return fallback;
-    const row = matches[0];
-    ordered.push(row);
-    remaining.delete(row.id);
-    afterId = row.id;
-  }
-  return ordered;
-}
-
 type StructuredTableProps = { adapter: NativeEditorGraphAdapter; block: GraphBlock; rowsContent: ReactNode };
 
 // A table without width — the API's Markdown can make one without rows, its
@@ -145,7 +127,8 @@ function SimpleTableBlock({ adapter, block, rowsContent }: StructuredTableProps)
         {rowsContent}
         {resize.edge ? <div className={styles.simpleTableColumnEdge} contentEditable={false} aria-hidden="true"
           style={{ left: resize.edge.x - 1, top: resize.edge.top, height: resize.edge.height }} /> : null}
-        <SimpleTableHandles adapter={adapter} block={block} rows={rows} width={width} canvasRef={canvasRef} cellsFor={cellsFor} />
+        <SimpleTableHandles adapter={adapter} block={block} rows={rows} width={width} canvasRef={canvasRef} cellsFor={cellsFor}
+          onColumnsMoved={resize.follow} />
       </div>
     </div>
     {/* Its header row and column switch from its block menu; its rows and columns from their handles. */}

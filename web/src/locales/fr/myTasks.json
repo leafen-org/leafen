@@ -23,6 +23,7 @@
   "loading": "Chargement des tâches…",
   "failed": "Impossible de charger les tâches.",
   "tryAgain": "Réessayer",
+  "viewsFailed": "Impossible de charger vos vues enregistrées. La vue par défaut est affichée.",
   "couldntSave": "Impossible d’enregistrer.",
   "orderFull": "Cette vue ne peut pas contenir davantage de tâches placées manuellement. Cet emplacement n’a donc pas été enregistré.",
   "couldntCreate": "Impossible de créer la tâche",

@@ -34,6 +34,7 @@
       "undo": "Il ripristino del server è stato annullato in data {{when}}.",
       "takeover": "In data {{when}} un server di standby o una replica ha preso in carico i dati del server.",
       "move": "In data {{when}} i dati di un altro server sono stati spostati su questo server.",
+      "reset": "Il proprietario del server ha reimpostato il server a uno stato vuoto in data {{when}}.",
       "unknown": "I dati del server sono cambiati in data {{when}}: sono stati ripristinati da un backup o sostituiti con quelli di un altro server."
     },
     "causeUnread": "Il server è stato ripristinato da un backup o sostituito con un altro.",
@@ -77,7 +78,9 @@
   "heldNotice": "Non salvato · Questa pagina contiene un termine bloccato dalla tua organizzazione.",
   "heldShowNotice": "Mostra avviso",
   "lockRefusedKept": "Le modifiche apportate qui che non è stato possibile inviare sono state rimosse. Copia quello che hai scritto per conservarlo.",
+  "lockRefusedFormHeld": "Le tue modifiche al modulo sono ancora nel generatore di modulo. Una volta rimosso il blocco, vengono salvate quando modifichi di nuovo il modulo o vai a un'altra pagina.",
   "unsavedChanges": "Impossibile salvare la tua modifica su questo dispositivo: non è ancora salvata. Tieni aperta questa scheda — verrà inviata di nuovo appena il server o questo dispositivo potrà riceverla.",
+  "storeUnread": "Al momento non è possibile leggere quanto conservato su questo dispositivo · Le nuove modifiche vengono salvate direttamente sul server e quelle conservate qui verranno inviate non appena sarà possibile leggerle",
   "copyRefusedEdits": "Copia",
   "refusedEditsCopied": "Pagina copiata com'era qui",
   "refusedEditsNotCopied": "Impossibile copiare la pagina com'era qui",
@@ -103,6 +106,20 @@
     "retryHint": "Premi per provare a connetterti ora",
     "heldLabel": "Non salvato",
     "heldHint": "Premi per rivedere l'avviso"
+  },
+  "unsavedMark": {
+    "saving": "Salvataggio…",
+    "lateIn_one": "Non ancora salvato. Nuovo invio tra {{count}} secondo.",
+    "lateIn_many": "Non ancora salvato. Nuovo invio tra {{count}} secondi.",
+    "lateIn_other": "Non ancora salvato. Nuovo invio tra {{count}} secondi.",
+    "lateNow": "Non ancora salvato. Nuovo invio in corso.",
+    "tip_one": "{{count}} modifica è conservata su questo dispositivo e verrà salvata non appena il server la riceve.",
+    "tip_many": "{{count}} modifiche sono conservate su questo dispositivo e verranno salvate non appena il server le riceve.",
+    "tip_other": "{{count}} modifiche sono conservate su questo dispositivo e verranno salvate non appena il server le riceve.",
+    "retryHint": "Premi per inviare ora",
+    "notice_one": "{{count}} modifica non è ancora salvata · È conservata su questo dispositivo e viene inviata di nuovo finché non lo sarà",
+    "notice_many": "{{count}} modifiche non sono ancora salvate · Sono conservate su questo dispositivo e vengono inviate di nuovo finché non lo saranno",
+    "notice_other": "{{count}} modifiche non sono ancora salvate · Sono conservate su questo dispositivo e vengono inviate di nuovo finché non lo saranno"
   },
   "offlineMark": {
     "title": "Nessuna connessione al server",

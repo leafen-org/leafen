@@ -28,9 +28,10 @@ function showSettings(next: SettingsWindowState | null) {
 // The window an address opened, whose address is gone by then, stays through
 // the product opening anew when a local lock is undone (AuthenticatedSession).
 // A reload the app made comes back with the window it had open, kept the
-// same way (the product mounts more than once as it opens).
+// same way (the product mounts more than once as it opens), and so does the
+// account another one's sign-out goes back to, with a new load or in place.
 // One kept from before the server's sections had a page of their own opens no window.
-let openedByAddress: SettingsWindowState | null = typeof window === "undefined" ? null : keptWindow(takeKeptPlace<SettingsWindowState>("settingsWindow"));
+let openedByAddress: SettingsWindowState | null = null;
 
 function keptWindow(kept: SettingsWindowState | null): SettingsWindowState | null {
   return kept && !serverAdminAddress(kept) ? kept : null;
@@ -46,7 +47,10 @@ function keptWindow(kept: SettingsWindowState | null): SettingsWindowState | nul
  */
 export function useSettingsWindow(pathname: string, loaded: boolean) {
   // The product opening anew comes back with the window an address opened.
-  useState(() => { if (openedByAddress && !settingsWindowStore.get()) settingsWindowStore.set(openedByAddress); });
+  useState(() => {
+    openedByAddress = keptWindow(takeKeptPlace<SettingsWindowState>("settingsWindow")) ?? openedByAddress;
+    if (openedByAddress && !settingsWindowStore.get()) settingsWindowStore.set(openedByAddress);
+  });
   useEffect(() => () => settingsWindowStore.set(openedByAddress), []);
   const setState = showSettings;
   const returnTo = useRef<string | null>(null);

@@ -14,9 +14,6 @@ import { carryLanguageToAddedAccount } from "@/i18n";
 import { isPackagedClient, startPageOverAt } from "./packagedClient";
 import {
   appOf,
-  peekWorkspaceOpenRequest,
-  requestWorkspaceCreate,
-  requestWorkspaceOpen,
   workspaceOf,
   type ProfileApp,
   type ProfileWorkspace,
@@ -24,8 +21,10 @@ import {
 import { forgetGivenKeysOf } from "./givenListKeys";
 import { PAGES_PATH } from "./pagesEntrance";
 import { markSignOutHere } from "./remoteSignOut";
-import { keepPlaceThroughLeave } from "./reloadKeepingPlace";
+import { keepPlaceThroughLeave, putBackKeptPlace } from "./reloadKeepingPlace";
 import { serverOrigin, serverScopedName, serverScopedNameFor } from "./serverOrigin";
+import { inWorkspaceOrder } from "./workspaceOrder";
+import { requestWorkspaceCreate, requestWorkspaceOpen, workspaceOpenAsked } from "./startAsks";
 
 // More than one account on the active server (a profile is a server and an
 // account, 2026-09-24), by "내 다른 계정 추가": the account signed in now
@@ -150,6 +149,36 @@ export function rememberServerAccount(session: Session, workspaces: ProfileWorks
   save(known ? accounts.map((account) => account === known ? next : account) : [...accounts, next]);
 }
 
+/** Whether another account on this server is signed in here, whose own sign-in can keep what it changes. */
+export function otherAccountSignedIn(userId: string): boolean {
+  return otherSessions().some((session) => session.user.id === userId);
+}
+
+/**
+ * Keeps the order another account on this server dragged its workspaces to
+ * in the menu: with that account, by its own sign-in, as its own menu would
+ * (internal/app/account_workspace_order.go), and in what the menu shows of it
+ * at once. One not signed in here keeps none.
+ */
+export function keepOtherAccountWorkspaceOrder(userId: string, workspaceIds: readonly string[]): void {
+  const session = otherSessions().find((other) => other.user.id === userId);
+  if (!session) return;
+  update(userId, (account) => ({ ...account, workspaces: inWorkspaceOrder(account.workspaces, workspaceIds) }));
+  void (async () => {
+    try {
+      const response = await fetch(new URL("/api/leafen/v1/account/workspace-order", serverOrigin()), {
+        method: "PUT", cache: "no-store",
+        headers: { "content-type": "application/json", authorization: `Bearer ${session.token}` },
+        body: JSON.stringify({ workspaceIds }),
+      });
+      const renewed = response.headers.get("x-leafen-session-token");
+      if (renewed) await renewOtherSession(session, renewed);
+    } catch {
+      // The menu shows the order here; the account's list, read again, brings back the one it keeps.
+    }
+  })();
+}
+
 /** Drops an account from the menu, once signed out, and the list keys given for it (givenListKeys.ts). */
 export function forgetServerAccount(userId: string): void {
   forgetGivenKeysOf(userId);
@@ -229,10 +258,13 @@ export async function addAccountSession(next: Session, isCurrent: () => boolean)
 
 /**
  * Makes another account on this server the active one and opens it where it
- * was; `keepPlace` keeps what is open over the page through its start over.
+ * was. What is open over the page is let go with it, or "kept" for the
+ * account leaving, which a page that goes "back" to it opens with again
+ * (reloadKeepingPlace.ts).
  */
-export async function openOtherAccount(userId: string, workspaceId = "", at = "", create = false, keepPlace = false): Promise<void> {
-  rememberPathOf(loadSession());
+export async function openOtherAccount(userId: string, workspaceId = "", at = "", create = false, place: "let go" | "kept" | "back" = "let go"): Promise<void> {
+  const leaving = loadSession();
+  rememberPathOf(leaving);
   // A workspace asked for opens on the pages' start (lib/pagesEntrance.ts).
   const path = at || (workspaceId ? PAGES_PATH : serverAccountPath(userId));
   if (!await switchToOtherSession(userId)) {
@@ -241,7 +273,8 @@ export async function openOtherAccount(userId: string, workspaceId = "", at = ""
   }
   requestWorkspaceOpen(workspaceId);
   if (create) requestWorkspaceCreate();
-  if (keepPlace) keepPlaceThroughLeave();
+  if (place === "kept") keepPlaceThroughLeave(leaving?.user.id);
+  else if (place === "let go") putBackKeptPlace(null);
   startPageOverAt(path);
 }
 
@@ -262,7 +295,7 @@ export async function openHandedAccount(): Promise<void> {
   handed = "";
   if (!userId || isPackagedClient() || loadSession()?.user.id === userId) return;
   if (!otherSessions().some((session) => session.user.id === userId)) return;
-  const asked = `${window.location.pathname}${window.location.search}${window.location.hash}` !== "/" || peekWorkspaceOpenRequest() !== "";
+  const asked = `${window.location.pathname}${window.location.search}${window.location.hash}` !== "/" || workspaceOpenAsked() !== "";
   if (!await switchToOtherSession(userId).catch(() => false) || asked) return;
   const path = serverAccountPath(userId);
   if (path !== "/") window.history.replaceState(null, "", path);
@@ -278,7 +311,7 @@ export async function openHandedAccount(): Promise<void> {
  */
 export function signOutOfOtherAccount(userId: string): void {
   markSignOutHere("one", loadSession()?.user.id ?? "");
-  void openOtherAccount(userId, "", PAGES_PATH, false, true);
+  void openOtherAccount(userId, "", PAGES_PATH, false, "kept");
 }
 
 /**

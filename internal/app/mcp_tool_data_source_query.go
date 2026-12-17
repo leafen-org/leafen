@@ -27,20 +27,20 @@ const (
 )
 
 type notionMCPQueryDataSourcesInput struct {
-	Data notionMCPQueryDataSourcesData `json:"data" jsonschema:"Official Notion data-source query envelope"`
+	Data notionMCPQueryDataSourcesData `json:"data" jsonschema:"What to query"`
 }
 
 type notionMCPQueryDataSourcesData struct {
-	Mode           string              `json:"mode,omitempty" jsonschema:"Query mode: rows, sql or view (a saved view's rows, under its filters and sorts)"`
-	ViewURL        string              `json:"view_url,omitempty" jsonschema:"For view mode: the view, its view:// URL from notion-fetch, its ID, or a page address with ?v=ID"`
-	PageSize       int                 `json:"page_size,omitzero" jsonschema:"For view mode: rows per answer; defaults to 100"`
-	DataSourceURL  string              `json:"data_source_url,omitempty" jsonschema:"Single Leafen data source URL in collection://ID form for rows mode"`
-	Limit          int                 `json:"limit,omitempty" jsonschema:"For rows mode: rows per answer; defaults to 50 and cannot exceed 100"`
+	Mode           string              `json:"mode,omitempty" jsonschema:"rows, sql or view (a saved view's rows, under its filters and sorts)"`
+	ViewURL        string              `json:"view_url,omitempty" jsonschema:"For view mode: the view's view:// URL from notion-fetch, its ID, or a page address with ?v=ID"`
+	PageSize       int                 `json:"page_size,omitzero" jsonschema:"For view mode: rows per answer (default 100)"`
+	DataSourceURL  string              `json:"data_source_url,omitempty" jsonschema:"For rows mode: the data source's collection:// URL"`
+	Limit          int                 `json:"limit,omitempty" jsonschema:"For rows mode: rows per answer, at most 100 (default 50)"`
 	Filter         map[string]any      `json:"filter,omitempty" jsonschema:"For rows mode: a group {type:group, operator:and|or, filters:[…]} of property filters {type:property, property, propertyType, operator, value:{type:exact, value}}, one nested group level, as Notion's"`
 	Sort           []notionMCPRowsSort `json:"sort,omitempty" jsonschema:"For rows mode: property sorts applied in order"`
-	DataSourceURLs []string            `json:"data_source_urls,omitempty" jsonschema:"Authorized collection:// data source URLs referenced by a SQL query"`
-	Query          string              `json:"query,omitempty" jsonschema:"Read-only logical SQL query using quoted collection:// URLs as table names; no VALUES: inline rows as WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b'). Title and text values read as plain text, and one holding a mention, a link or an equation as notion-fetch's Markdown, which written back keeps them; formatting alone is left out: rewrite a formatted one from rows mode or notion-fetch"`
-	Params         []any               `json:"params,omitempty" jsonschema:"Bind values for SQL question-mark placeholders, in order: each a string, a number, true or false, or null"`
+	DataSourceURLs []string            `json:"data_source_urls,omitempty" jsonschema:"For sql mode: the collection:// URLs the query names"`
+	Query          string              `json:"query,omitempty" jsonschema:"Read-only SQLite query with the quoted collection:// URLs as table names; no VALUES: inline rows as WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b'). Title and text values read as plain text, and one holding a mention, a link or an equation as notion-fetch's Markdown, which written back keeps them; formatting alone is left out: rewrite a formatted one from rows mode or notion-fetch"`
+	Params         []any               `json:"params,omitempty" jsonschema:"Values bound to the query's ? placeholders, in order: each a string, a number, true or false, or null"`
 	// What a view's query asks for, from its settings
 	// (queryMCPDataSourceView): the view itself, for the rows it doesn't
 	// sort to stand in its order, as its page shows them.
@@ -51,7 +51,7 @@ type notionMCPQueryDataSourcesData struct {
 	// sourceNames are the data sources data_source_urls names by the public
 	// API's IDs, each to the URL the tools name it by (mcpSQLSourceNames).
 	sourceNames map[string]string
-	StartCursor string `json:"start_cursor,omitempty" jsonschema:"The next_cursor the last answer gave, with the same arguments: the query's next results (rows, view and sql modes)"`
+	StartCursor string `json:"start_cursor,omitempty" jsonschema:"The last answer's next_cursor, with the same arguments: the next results, in any mode"`
 }
 
 // notionMCPQueryDataSourcesOutput is a query's answer as Notion's MCP gives it (seen 2026-11-11): its rows, whether more follow, a view's next cursor
@@ -277,7 +277,7 @@ func queryMCPDataSourceSQL(
 			output.markPending(mcpSQLQueryPendingAction(job, sources))
 			return nil
 		}
-		job, err = executeDatabaseSQLQuery(ctx, txApp, job, authorized, sources)
+		job, err = executeDatabaseSQLQueryByPageAddresses(ctx, txApp, authority, job, authorized, sources)
 		if err != nil {
 			if errors.Is(err, errDatabaseSQLQueryResourceLimit) {
 				semanticCode = errorCodeDatabaseSQLQueryResourceLimit
@@ -312,15 +312,9 @@ func queryMCPDataSourceSQL(
 		return nil, notionMCPQueryDataSourcesOutput{}, mcpSQLQueryInvalid(refused)
 	}
 	if semanticCode == errorCodeDatabaseSQLQueryResourceLimit {
-		body, marshalErr := mcpFetchJSON(databaseSQLResourceLimitRefusal())
-		if marshalErr != nil {
-			return nil, notionMCPQueryDataSourcesOutput{}, failedBecause(errMCPToolFailed, marshalErr)
-		}
-		return &mcp.CallToolResult{
-			Content: []mcp.Content{&mcp.TextContent{Text: body}}, IsError: true,
-		}, notionMCPQueryDataSourcesOutput{}, nil
+		return nil, notionMCPQueryDataSourcesOutput{}, mcpRefusalInJSON(http.StatusBadRequest, databaseSQLResourceLimitRefusal())
 	}
-	return nil, mcpQueryPublicDataSourceIDs(app, withMCPQueryNotices(app, withDatabaseSQLComparisonWarnings(output, authorized), output.DataSourceIDs...)), nil
+	return nil, mcpQueryPublicDataSourceIDs(app, withMCPQueryNotices(app, withDatabaseSQLPageAddressWarnings(app, authority, job, authorized, output), output.DataSourceIDs...)), nil
 }
 
 func queryMCPDataSourceRows(

@@ -73,6 +73,15 @@
   display: none;
 }
 
+/* Copying a finished move's files again, among those words: it keeps its
+   place, greyed, while they are copied. */
+.copyAgain:disabled,
+.copyAgain:disabled:hover {
+  color: var(--text-disabled);
+  cursor: default;
+  text-decoration: none;
+}
+
 /* A run again that could not start, under its row. */
 .details .failed {
   color: var(--danger);

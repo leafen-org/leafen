@@ -5,22 +5,21 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerDatabaseAutomationRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+databaseAutomationListPath, listDatabaseAutomations)
 	event.Router.POST(apiRoot+databaseAutomationCreatePath, createDatabaseAutomation).
-		Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+		Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.PATCH(apiRoot+databaseAutomationUpdatePath, updateDatabaseAutomation).
-		Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+		Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.DELETE(apiRoot+databaseAutomationDeletePath, deleteDatabaseAutomation).
-		Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+		Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseAutomationEnabledPath, setDatabaseAutomationEnabled).
-		Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+		Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseAutomationResumePath, resumeDatabaseAutomation).
-		Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+		Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 }
 
 func databaseAutomationRouteIdentity(event *core.RequestEvent) (string, string, string) {
@@ -52,7 +51,7 @@ func writeDatabaseAutomationError(event *core.RequestEvent, err error) error {
 	case isPermissionDenied(err), errors.Is(err, errDatabaseAutomationNotFound):
 		return apiError(event, http.StatusNotFound, errorCodeDatabaseAutomationNotFound, "Automation not found.")
 	case errors.Is(err, errDatabaseAutomationUnsupported):
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseAutomationUnsupported, "This automation isn't supported yet.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseAutomationUnsupported, refusalMessage("This automation isn't supported yet.", refusalReason(err)))
 	case errors.Is(err, errDatabaseAutomationInvalid):
 		// A property it names that its database hasn't, with the ones it has
 		// (database_automation_property_refs.go).
@@ -92,6 +91,7 @@ func createDatabaseAutomation(event *core.RequestEvent) error {
 		return writeDatabaseAutomationError(event, bodyRefusal(errDatabaseAutomationInvalid, "database automation", err))
 	}
 	pageID, databaseID, _ := databaseAutomationRouteIdentity(event)
+	giveTurnsBackForSlackSteps(event.Request, input.ActionDocument)
 	response, err := createDatabaseAutomationDefinition(event.App, user.Id, pageID, databaseID, input)
 	if err != nil {
 		return writeDatabaseAutomationError(event, err)
@@ -120,6 +120,7 @@ func updateDatabaseAutomation(event *core.RequestEvent) error {
 		return writeDatabaseAutomationError(event, bodyRefusal(errDatabaseAutomationInvalid, "database automation", err))
 	}
 	pageID, databaseID, automationID := databaseAutomationRouteIdentity(event)
+	giveTurnsBackForSlackSteps(event.Request, input.ActionDocument)
 	response, err := updateDatabaseAutomationDefinition(event.App, user.Id, pageID, databaseID, automationID, input, sent)
 	if err != nil {
 		return writeDatabaseAutomationError(event, err)

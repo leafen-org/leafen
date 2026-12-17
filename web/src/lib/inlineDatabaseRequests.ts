@@ -10,7 +10,10 @@ export type InlineDatabaseRequest = "icon" | "rename" | "title" | "subitems" | "
 
 /** A database block's copy a listener is part of: the one drawn alone (a peek's, its own page's) or its page's. */
 export type InlineDatabaseCopy = { blockId: string; alone: boolean };
-type Listener = { answer(request: InlineDatabaseRequest): void; copy?: InlineDatabaseCopy };
+/** Where the menu line stood that asked for the icon picker, for it to open there; none for the block's menu, its handle the place. */
+export type IconRequestRow = Pick<DOMRect, "top" | "bottom" | "left" | "right">;
+type Answer = (request: InlineDatabaseRequest, row?: IconRequestRow) => void;
+type Listener = { answer: Answer; copy?: InlineDatabaseCopy };
 
 const listeners = new Map<string, Set<Listener>>();
 
@@ -19,19 +22,19 @@ const listeners = new Map<string, Set<Listener>>();
  * itself; false when none is shown. A block drawn twice answers in the copy
  * that shows (shownBlockCopy), so its window opens once.
  */
-export function requestInlineDatabase(blockId: string, request: InlineDatabaseRequest) {
+export function requestInlineDatabase(blockId: string, request: InlineDatabaseRequest, row?: IconRequestRow) {
   const shown = [...listeners.get(blockId) ?? []].filter(({ copy }) => !copy || shownBlockCopy(copy.blockId, copy.alone));
-  for (const listener of shown) listener.answer(request);
+  for (const listener of shown) listener.answer(request, row);
   return shown.length > 0;
 }
 
 /** The shown inline database of this block answers its block menu's requests. */
-export function useInlineDatabaseRequests(blockId: string, onRequest: (request: InlineDatabaseRequest) => void, copy?: InlineDatabaseCopy) {
+export function useInlineDatabaseRequests(blockId: string, onRequest: Answer, copy?: InlineDatabaseCopy) {
   const latest = useRef(onRequest);
   latest.current = onRequest;
   const copyBlockId = copy?.blockId, alone = copy?.alone === true;
   useEffect(() => {
-    const listener: Listener = { answer: (request) => latest.current(request), ...(copyBlockId ? { copy: { blockId: copyBlockId, alone } } : {}) };
+    const listener: Listener = { answer: (request, row) => latest.current(request, row), ...(copyBlockId ? { copy: { blockId: copyBlockId, alone } } : {}) };
     const shown = listeners.get(blockId) ?? new Set();
     shown.add(listener);
     listeners.set(blockId, shown);

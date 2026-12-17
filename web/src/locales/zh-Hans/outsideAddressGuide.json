@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "入门",
     "unreachable": "无法访问此网站",
-    "chatApp": "Claude",
+    "chatApp": "AI 应用",
     "chatAsk": "在 Leafen 中查找上周的会议记录",
     "chatAnswer": "已在 Leafen 的“会议记录”中找到"
   }

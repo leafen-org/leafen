@@ -33,13 +33,15 @@ export async function tasksWithKept(session: Session, tasks: readonly DatabaseMy
   });
 }
 
-/** A task with the kept writes of its page on top; none when the last of them takes it to the trash. */
+/** A task with the kept writes of its page on top; none when they take it to the trash or the archive. */
 function taskWithKept(task: DatabaseMyTask, writes: readonly KeptWrite[], source: DatabaseMyTaskSource | undefined): DatabaseMyTask | null {
   let shown: DatabaseMyTask | null = task;
   for (const { operations, rowValues } of writes) {
     if (rowValues?.rowId === task.rowId) {
       const change = keptRowChange(rowValues);
-      if (shown && rowValues.taskStatus) shown = taskWithStatusSet(shown, source, rowValues.taskStatus);
+      // Archived, a task leaves 내 작업, as the server lists it.
+      if (change?.look.archivedAt !== undefined) shown = change.look.archivedAt ? null : shown ?? task;
+      else if (shown && rowValues.taskStatus) shown = taskWithStatusSet(shown, source, rowValues.taskStatus);
       else if (shown && change) shown = withValues({ ...shown, ...lookOf(change.look) }, change.values, source);
       continue;
     }

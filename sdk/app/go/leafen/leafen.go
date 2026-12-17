@@ -233,8 +233,8 @@ func RoomNext(wait time.Duration) (messages []string, stop bool, peers int, err 
 }
 
 // RoomSender is who sent a room's message, as Leafen knows them: a person
-// (their ID and name) or a guest (their session's ID; a guest's name, if
-// the app asks for one, is the guest's own word).
+// (their ID and display name, empty when they have none — never an address) or
+// a guest (their session's ID; a name the app asks a guest for is their own).
 type RoomSender struct {
 	Person string `json:"person,omitempty"`
 	Guest  string `json:"guest,omitempty"`

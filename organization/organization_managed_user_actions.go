@@ -3,6 +3,7 @@ package organization
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -33,12 +34,12 @@ const (
 )
 
 var (
-	errManagedUserProtected    = errors.New(errorCodeManagedUserProtected)
+	errManagedUserProtected    = leafen.ErrSSOManagedPersonProtected
 	errManagedUserEmailInvalid = errors.New(errorCodeManagedUserEmailInvalid)
 	errManagedUserEmailTaken   = errors.New(errorCodeManagedUserEmailTaken)
 	// errManagedUserNotFound is a userId no connection in reach manages
 	// (managedUsersError).
-	errManagedUserNotFound = errors.New(errorCodeManagedUserNotFound)
+	errManagedUserNotFound = leafen.ErrSSOManagedPersonNotFound
 	// errManagedUserHeldElsewhere is a suspension or a scheduled deletion
 	// another connection made, or one taken away, which a connection's
 	// administrator doesn't lift (heldElsewhereSQL).
@@ -59,28 +60,9 @@ type organizationManagedUserRemoval struct {
 
 // authorizeManagedUserTarget holds an action to someone on the connection's
 // domains other than the administrator acting and those the connection
-// keeps out of its reach.
+// keeps out of its reach (leafen.SSOConnectionActsOn).
 func authorizeManagedUserTarget(app core.App, authorization managedAuthorization, userID string) error {
-	var managed int
-	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM (` + organizationManagedUsersSQL + `) WHERE [[id]] = {:userId}`).Bind(dbx.Params{
-		"ssoScope": authorization.Scope, "query": "", "id": "", "userId": userID,
-	}).Row(&managed); err != nil {
-		return err
-	}
-	if userID == "" || managed != 1 {
-		return errManagedUserNotFound
-	}
-	if userID == authorization.PrincipalID {
-		return errManagedUserProtected
-	}
-	protected, err := leafen.SSOAccountProtected(app, authorization.ConnectionID, userID)
-	if err != nil {
-		return err
-	}
-	if protected {
-		return errManagedUserProtected
-	}
-	return nil
+	return leafen.SSOConnectionActsOn(app, authorization.ConnectionID, authorization.PrincipalID, userID)
 }
 
 // managedTargetsOf keeps, of the people an action on everyone in scope
@@ -116,13 +98,18 @@ func changeOrganizationManagedUser(event *core.RequestEvent) error {
 	userID := strings.TrimSpace(event.Request.PathValue("userId"))
 	input := organizationManagedUserChange{}
 	if err := event.BindBody(&input); err != nil || (input.Name == nil && input.Email == nil) {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, "Check the name and email.")
+		problem := "give name, email or both"
+		if err != nil {
+			problem = leafen.RequestBodyProblem("managed user's change", err)
+		}
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, leafen.RefusalMessage("Check the name and email.", problem))
 	}
 	name, email := "", ""
 	if input.Name != nil {
 		name = strings.TrimSpace(*input.Name)
 		if name == "" || utf8.RuneCountInString(name) > leafen.MaxAuthNameLength {
-			return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, "Check the name.")
+			return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput,
+				leafen.RefusalMessage("Check the name.", fmt.Sprintf("name is 1 to %d characters", leafen.MaxAuthNameLength)))
 		}
 	}
 	if input.Email != nil {

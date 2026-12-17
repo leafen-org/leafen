@@ -24,12 +24,12 @@ func (run *interactiveAutomationButtonRun) continuationToken(auth pageAuthorizat
 func (run *interactiveAutomationButtonRun) continuationReplay(auth pageAuthorization) (bool, error) {
 	parts := strings.SplitN(run.input.ContinuationToken, "_", 4)
 	if len(parts) != 4 || parts[0] != "licn" {
-		return false, errInteractiveAutomationConflict
+		return false, errAutomationContinuationToken
 	}
 	index, indexErr := strconv.Atoi(parts[1])
 	step, stepErr := strconv.Atoi(parts[2])
 	if indexErr != nil || stepErr != nil || index < 0 || step < 0 || step > run.progress.ContinuationStep || index > run.progress.NextAction {
-		return false, errInteractiveAutomationConflict
+		return false, errAutomationContinuationToken
 	}
 	currentStep := run.progress.ContinuationStep
 	run.progress.ContinuationStep = step
@@ -39,7 +39,7 @@ func (run *interactiveAutomationButtonRun) continuationReplay(auth pageAuthoriza
 		return false, err
 	}
 	if !interactiveAutomationTokenMatches(run.input.ContinuationToken, expected) {
-		return false, errInteractiveAutomationConflict
+		return false, errAutomationContinuationToken
 	}
 	return index < run.progress.NextAction || step < currentStep, nil
 }
@@ -61,7 +61,7 @@ func (run *interactiveAutomationButtonRun) setPending(auth pageAuthorization) er
 func (run *interactiveAutomationButtonRun) prepareNativeCopy(app core.App, auth pageAuthorization, doc *crdt.Doc, action interactiveAutomationAction) (graphMutationInput, error) {
 	empty := graphMutationInput{}
 	if run.locator.Kind != interactiveAutomationSourcePageButton || action.Type != interactiveAutomationActionInsertBlocks {
-		return empty, errInteractiveAutomationInvalid
+		return empty, automationRefused("sourceBlockId runs only from a button on a page, with type insert_blocks")
 	}
 	run.response = interactiveAutomationExecuteResponse{ExecutionID: run.input.ExecutionID, Receipt: &interactiveAutomationReceipt{ExecutionID: run.input.ExecutionID}}
 	if run.progress.PendingCopyJob == "" {
@@ -71,7 +71,7 @@ func (run *interactiveAutomationButtonRun) prepareNativeCopy(app core.App, auth 
 		}
 		root, found := metadata[action.SourceBlockID]
 		if !found || root.Type != graphBlockTypeTemplate || root.ParentID != run.source.ID || root.Content["buttonDraft"] != true {
-			return empty, errInteractiveAutomationConflict
+			return empty, automationRunRefused("sourceBlockId names the blocks this button keeps to add, which aren't there any more")
 		}
 		hasChildren := false
 		for _, block := range metadata {
@@ -120,7 +120,7 @@ func (run *interactiveAutomationButtonRun) prepareNativeCopy(app core.App, auth 
 			return empty, err
 		}
 		if job.Phase == blockMovePhaseFailed {
-			return empty, errInteractiveAutomationConflict
+			return empty, errAutomationCopyFailed
 		}
 		if job.Phase != blockMovePhaseCompleted {
 			return empty, run.setPending(auth)
@@ -143,7 +143,7 @@ func (run *interactiveAutomationButtonRun) prepareNativeCopy(app core.App, auth 
 			for _, item := range items {
 				if item.PageJobID != "" {
 					if item.PagePhase == pageDuplicationPhaseFailed {
-						return empty, errInteractiveAutomationConflict
+						return empty, errAutomationCopyFailed
 					}
 					if item.PagePhase != pageDuplicationPhaseCompleted {
 						return empty, run.setPending(auth)
@@ -214,7 +214,7 @@ func protectInteractiveAutomationCopiedPages(app core.App, jobIDs []string) erro
 		return err
 	}
 	if changed > 0 {
-		return errInteractiveAutomationConflict
+		return automationRunRefused("a page it copied was edited, moved or deleted since it ran")
 	}
 	return nil
 }

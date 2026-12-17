@@ -14,7 +14,7 @@ const (
 )
 
 type notionMCPToolAccessInput struct {
-	ToolNames *[]string `json:"tool_names,omitempty" jsonschema:"Optional official base names to inspect, without the notion- prefix"`
+	ToolNames *[]string `json:"tool_names,omitempty" jsonschema:"Only these tools, named without notion-"`
 }
 
 type notionMCPToolAccessEntry struct {
@@ -59,7 +59,7 @@ func notionMCPToolBaseName(name string) string {
 func registerMCPToolAccess(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-tool-access", Title: "Check Leafen tool access",
-		Description: "Report access for the official tools exposed by this fixed-scope connection.",
+		Description: "Say which of the notion-* tools this connection can use.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPToolAccessInput) (*mcp.CallToolResult, notionMCPToolAccessOutput, error) {
 		return readMCPToolAccess(ctx, app, input)

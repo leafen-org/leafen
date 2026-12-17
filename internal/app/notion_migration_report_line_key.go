@@ -19,13 +19,33 @@ import (
 // and the page reads words back with Markdown's escapes (\[, \*, \|). The
 // report's merge (notion_migration_report_merge.go) compares lines by what
 // they say: each mention by the page it names, words without their escapes.
+// A report written before it wrote the source's words as words
+// (notion_migration_report_words.go) holds an address-like name bare, which
+// the page reads back as a link to that name, "[notes.md](http://notes.md)":
+// such a link says its words, so a run again finds the line as the run's.
 
 var (
 	notionMigrationReportWrittenMention = regexp.MustCompile(`<mention-page url="([^"]*)"\s*/>`)
 	notionMigrationReportReadMention    = regexp.MustCompile(
 		`<mention url="([^"]*)"(?:\s+[A-Za-z][A-Za-z-]*="[^"]*")*\s*(?:/>|>(?:\\.|[^\\])*?</mention>)`)
-	notionMigrationReportEscape = regexp.MustCompile("\\\\([!-/:-@\\[-`{-~])")
+	notionMigrationReportEscape   = regexp.MustCompile("\\\\([!-/:-@\\[-`{-~])")
+	notionMigrationReportReadLink = regexp.MustCompile(`\[((?:\\.|[^\\\]])*)\]\(([^()\s]*)\)`)
 )
+
+// notionMigrationReportLinkWords is a line with each link the page made of
+// words written bare as those words.
+func notionMigrationReportLinkWords(line string) string {
+	return notionMigrationReportReadLink.ReplaceAllStringFunc(line, func(link string) string {
+		found := notionMigrationReportReadLink.FindStringSubmatch(link)
+		words := notionMigrationReportEscape.ReplaceAllString(found[1], "$1")
+		for _, scheme := range []string{"http://", "https://", "mailto:", ""} {
+			if found[2] == scheme+words {
+				return found[1]
+			}
+		}
+		return link
+	})
+}
 
 // notionMigrationReportLineKeys says what a report's line says, as the
 // merge compares it.
@@ -34,8 +54,8 @@ func notionMigrationReportLineKeys(app core.App) func(string) string {
 	// The page a mention names: a database's, the page that holds it.
 	page := func(address string) string {
 		id := address
-		if at := strings.LastIndex(id, "/p/"); at >= 0 {
-			id = id[at+len("/p/"):]
+		if at := pagesPageIndex(address); at >= 0 {
+			id = id[at:]
 		}
 		if at := strings.IndexAny(id, "#?"); at >= 0 {
 			id = id[:at]
@@ -66,6 +86,9 @@ func notionMigrationReportLineKeys(app core.App) func(string) string {
 	return func(line string) string {
 		if strings.Contains(line, "<mention") {
 			line = named(notionMigrationReportReadMention, named(notionMigrationReportWrittenMention, line))
+		}
+		if strings.Contains(line, "](") {
+			line = notionMigrationReportLinkWords(line)
 		}
 		if strings.Contains(line, `\`) {
 			line = notionMigrationReportEscape.ReplaceAllString(line, "$1")

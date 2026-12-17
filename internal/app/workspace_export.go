@@ -107,7 +107,7 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	var input workspaceExportInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the export details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the export details.", bodyRefusalReason("export", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.Format = strings.TrimSpace(input.Format)
@@ -121,8 +121,10 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 	scope.TargetID = workspaceExportScopeTargetID(event.App, scope)
 	options, valid := normalizeWorkspaceExportOptions(input.Format, input.Options)
 	if input.RequestID == "" || len([]rune(input.RequestID)) > maxWorkspaceExportRequestIDRunes || !scopeValid || !valid {
-		apiErrorAbout(event, nil, workspaceExportRefusedFields(input.Format, input.Scope, input.Options)...)
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the export details.")
+		fields := workspaceExportRefusedFields(input.Format, input.Scope, input.Options)
+		apiErrorAbout(event, nil, fields...)
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the export details.",
+			firstNonempty(newIDProblem("requestId", input.RequestID, maxWorkspaceExportRequestIDRunes), strings.TrimPrefix(apiErrorWrongSentence(fields), "Check "))))
 	}
 	if err := requireDataDiskRoom(event.App, 0); err != nil {
 		return writeServerDiskLow(event, "workspace-export", err)

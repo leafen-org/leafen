@@ -1,0 +1,11 @@
+/* What an app from outside Leafen's lists means: its title, then three lines. */
+.outside {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.outside > ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}

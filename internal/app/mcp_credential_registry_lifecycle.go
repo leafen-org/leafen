@@ -69,7 +69,7 @@ func (runner *mcpCredentialRegistryLifecycle) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "MCP credential runner", runner.done, runner.run)
 }
 
 func (runner *mcpCredentialRegistryLifecycle) Shutdown(ctx context.Context) error {
@@ -159,16 +159,18 @@ func (runner *mcpCredentialRegistryLifecycle) runTurn(
 		if err := ctx.Err(); err != nil {
 			return turn, err
 		}
-		outcome, cleanupErr := cleanupMCPCredentialCandidate(
-			ctx, runner.app, candidate, nowMillis,
-		)
+		outcome := mcpCredentialCleanupNoChange
+		cleanupErr := guardedError(runner.app, "MCP credential cleanup", func() (err error) {
+			outcome, err = cleanupMCPCredentialCandidate(ctx, runner.app, candidate, nowMillis)
+			return err
+		})
 		if cleanupErr != nil {
 			if ctx.Err() != nil {
 				return turn, ctx.Err()
 			}
 			if retryErr := scheduleMCPCredentialCleanupRetry(
 				ctx, runner.app, candidate,
-				nowMillis+mcpCredentialRegistryFailureDelay.Milliseconds(),
+				nowMillis+restAfterDefect(cleanupErr, mcpCredentialRegistryFailureDelay).Milliseconds(),
 			); retryErr != nil {
 				return turn, errors.Join(cleanupErr, retryErr)
 			}

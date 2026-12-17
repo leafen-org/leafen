@@ -114,14 +114,16 @@ func (r *durableJobRunner) failAdministratorBackupJob(job storedJob, code string
 }
 
 // administratorBackupFailureCode is why a backup file couldn't be made: no
-// room for it, another backup or restore running (PocketBase makes one at a
-// time), or anything else.
+// room for it, another backup or restore running (errBackupFileUnderWay), the
+// data folder's own files away with their disk, or anything else.
 func administratorBackupFailureCode(cause error) string {
 	switch {
 	case diskFull(cause):
 		return errorCodeAdministratorBackupNoSpace
-	case cause != nil && strings.Contains(cause.Error(), "another backup/restore operation has already been started"):
+	case cause != nil && strings.Contains(cause.Error(), errBackupFileUnderWay.Error()):
 		return errorCodeAdministratorBackupBusy
+	case storedFilesAway(cause):
+		return errorCodeBackupStoredFilesAway
 	default:
 		return errorCodeAdministratorBackupCreateFailed
 	}

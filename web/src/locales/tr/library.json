@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Yalnızca başlangıç aranabilir — geri kalanı aramanın kapsadığı uzunluğu aşıyor",
-      "size": "İçerik aranamıyor — dosya 64 MB'tan büyük"
+      "size": "İçerik aranamıyor — dosya 64 MB'tan büyük",
+      "unread": "İçerik aranamıyor — dosya okunamadı"
     },
     "table": "Belgeler",
     "columns": {

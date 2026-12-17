@@ -1,0 +1,97 @@
+/* The new-version card (newBuildCard.ts): in the corner the early-access card
+   stands in, with its look as a service gives it (earlyAccess.css: surface,
+   ink, line, layer and offset), standing over that card while it shows — its
+   room (--leafen-early-access-room) holds the card's height and the gap
+   under it, a phone's bottom edge beside. */
+
+.leafen-new-version-card {
+  position: fixed;
+  z-index: var(--leafen-early-access-layer, 36);
+  inset-block-end: calc(16px + var(--leafen-early-access-offset, 0px) + var(--leafen-early-access-room, env(safe-area-inset-bottom, 0px)));
+  inset-inline-end: 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  padding-block: 8px;
+  padding-inline: 16px 8px;
+  border: 1px solid var(--leafen-early-access-line, color-mix(in srgb, CanvasText 14%, transparent));
+  border-radius: 10px;
+  background: var(--leafen-early-access-surface, Canvas);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
+  color: var(--leafen-early-access-ink, CanvasText);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.leafen-new-version-line {
+  flex: 1;
+  margin: 0;
+}
+
+/* Korean breaks between words, not inside one. */
+.leafen-new-version-card:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.leafen-new-version-reload {
+  flex: none;
+  padding-block: 4px;
+  padding-inline: 10px;
+  border: 1px solid var(--leafen-early-access-line, color-mix(in srgb, CanvasText 16%, transparent));
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.leafen-new-version-reload:hover {
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+}
+
+.leafen-new-version-close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--leafen-early-access-muted, color-mix(in srgb, CanvasText 55%, Canvas));
+  cursor: pointer;
+}
+
+.leafen-new-version-close:hover {
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  color: var(--leafen-early-access-ink, CanvasText);
+}
+
+:is(.leafen-new-version-reload, .leafen-new-version-close):focus-visible {
+  outline: 2px solid color-mix(in srgb, CanvasText 45%, transparent);
+  outline-offset: 1px;
+}
+
+/* A phone's width: along the bottom, the window's width less its edges. */
+@media (max-width: 480px) {
+  .leafen-new-version-card {
+    inset-inline: 12px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* A printed page is what the person prints, with no card on it. */
+@media print {
+  .leafen-new-version-card {
+    display: none;
+  }
+}

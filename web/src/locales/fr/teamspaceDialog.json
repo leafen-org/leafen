@@ -52,6 +52,7 @@
     "left": "A quitté l’espace d’équipe",
     "joinedName": "A rejoint {{name}}",
     "leftName": "A quitté {{name}}",
+    "leftKeptByGroups": "Vous faites toujours partie de {{name}} via le groupe {{groupNames}}.",
     "duplicated": "Espace d’équipe dupliqué"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Comme tous les membres de l’espace de travail font partie de son espace d’équipe par défaut, personne ne peut en être retiré.",
     "lastOwner": "Un espace d’équipe doit avoir au moins un propriétaire. Désignez d’abord une autre personne comme propriétaire.",
     "defaultRequired": "Un espace de travail doit conserver au moins un espace d’équipe par défaut.",
-    "conflict": "L’espace d’équipe a changé entre-temps. Vérifiez-le et réessayez."
+    "conflict": "L’espace d’équipe a changé entre-temps. Vérifiez-le et réessayez.",
+    "membersDenied": "Vous ne pouvez pas modifier les membres de cet espace d’équipe. Demandez à un ou une propriétaire de l’espace d’équipe.",
+    "archiveDenied": "Seuls les propriétaires de cet espace d’équipe peuvent l’archiver ou le restaurer. Demandez à l’un ou l’une de ses propriétaires.",
+    "defaultDenied": "Seul un ou une propriétaire de l’espace de travail qui possède cet espace d’équipe peut le définir comme espace d’équipe par défaut.",
+    "accessDenied": "Seuls les propriétaires de cet espace d’équipe peuvent modifier son niveau d’accès. Demandez à l’un ou l’une de ses propriétaires.",
+    "settingsDenied": "Vous ne pouvez pas modifier les paramètres de cet espace d’équipe ni le supprimer. Demandez à un ou une propriétaire de l’espace d’équipe.",
+    "joinDenied": "Vous ne pouvez pas rejoindre cet espace d’équipe directement. Demandez à un ou une propriétaire de l’espace d’équipe.",
+    "requestDenied": "Cet espace d’équipe n’accepte pas les demandes d’adhésion.",
+    "leaveDenied": "Vous êtes membre de cet espace d’équipe via un groupe, vous ne pouvez donc pas le quitter."
   },
   "memberList": {
     "search": "Chercher des membres",

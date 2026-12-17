@@ -209,7 +209,7 @@ export function useDatabaseRowPageMenu({
     onClose();
     try {
       // Its blocks as their copy gives them (pageContentsCopy.ts), as a page's "⋯" copies.
-      const { copyPageContents } = await withLoadDeadline(import("../pageContentsCopy"));
+      const { copyPageContents } = await withLoadDeadline(() => import("../pageContentsCopy"));
       if (!(await copyPageContents(page.session, page, new AbortController().signal))) {
         notify(t("rowMenu:toast.nothingToCopy"));
         return;

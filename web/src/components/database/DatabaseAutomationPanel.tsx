@@ -13,7 +13,6 @@ import { automationDocumentActions } from "@/components/automation/AutomationAct
 import { DatabaseAutomationDialog } from "./DatabaseAutomationDialog";
 import { PhoneAutomationEditor, PhoneAutomationList } from "./DatabaseAutomationPhone";
 import { DesktopAutomationList } from "./DatabaseAutomationList";
-import { personName as directoryPersonName } from "@/lib/peopleDirectory";
 import { newScheduleTriggerDraft, scheduleAsksFrequency } from "./automationScheduleModel";
 import {
   automationScopeOf,
@@ -33,16 +32,19 @@ import { AutomationGonePropertiesContext, automationGonePropertyIds, useAutomati
 import type { DatabaseDeletedPropertiesSurface } from "@/lib/databaseDeletedProperties";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { WorkspacePerson } from "@/lib/workspacePeopleChoices";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
+import { automationPersonName } from "../automation/automationPersonName";
 import {
   databaseAutomationBroken,
   databaseAutomationDraftBroken,
-  databaseAutomationSummary,
+  databaseAutomationPausedText, databaseAutomationSummary,
   type DatabaseAutomationReferences,
 } from "./databaseAutomationSummary";
 import { confirmAction } from "../ConfirmActionDialog";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { noteDatabaseAutomationCount, useDatabaseAutomationCount } from "./databaseAutomationCount";
 import { useAutomationListReadAgain } from "./useAutomationListReadAgain";
+import { useAutomationGoneDatabases } from "./automationGoneDatabases";
 import { keepingShownOrder, lastEditedFirst } from "./automationListOrder";
 
 // Why an automation stopped, which its row says with what to fix. One whose
@@ -141,9 +143,10 @@ export function DatabaseAutomationPanel({
   const draftSurface = draftTrigger.type === "schedule" ? "schedule_automation" : "event_automation";
   // A schedule with no run ahead can't be turned on (scheduleAsksFrequency).
   const serializedDraftTrigger = draftTrigger.type === "schedule" && scheduleAsksFrequency(draftTrigger) ? null : storedTrigger(draftTrigger, properties);
+  const goneDatabases = useAutomationGoneDatabases(automations, editorPages);
   const references = useMemo<DatabaseAutomationReferences>(
-    () => ({ databaseId, properties, views }),
-    [databaseId, properties, views],
+    () => ({ databaseId, properties, views, goneDatabases }),
+    [databaseId, properties, views, goneDatabases],
   );
   const draftBroken = editing !== null && databaseAutomationDraftBroken(
     draftTrigger,
@@ -168,9 +171,11 @@ export function DatabaseAutomationPanel({
     loadPeople(controller.signal).then((result) => { if (!controller.signal.aborted) setPeople(result); }, () => {});
     return () => controller.abort();
   }, [needsPeople, loadPeople]);
+  // A guest lists no people: those it names are read by the people directory (automationPersonName), redrawn as it learns them.
+  usePeopleDirectoryRevision();
   const personName = (id: string) => {
     const person = people.find((candidate) => candidate.id === id);
-    return person ? (person.me ? t("databaseView:recipientMe") : person.name) : null;
+    return person ? (person.me ? t("databaseView:recipientMe") : person.name) : automationPersonName(id, people) || null;
   };
 
   useEffect(() => {
@@ -263,7 +268,7 @@ export function DatabaseAutomationPanel({
 
   // An automation left unnamed reads as its maker's — at once from the names the app knows, not first "자동화" until the workspace's people come back (a phone).
   const nameBy = (userId?: string) => {
-    const person = userId ? directoryPersonName(userId) || people.find((candidate) => candidate.id === userId)?.name || "" : "";
+    const person = userId ? automationPersonName(userId, people) : "";
     return person ? t("databaseView:automationDefaultName", { name: person }) : t("databaseView:automationUnnamed");
   };
   const toast = useOptionalProductToast();
@@ -332,7 +337,7 @@ export function DatabaseAutomationPanel({
   }
 
   async function saveDraft() {
-    const name = draftName.trim();
+    const name = keptName.trim();
     if (!editing || !serializedDraftTrigger) return;
     const current = editing;
     // A recurring one applies to the database.
@@ -410,7 +415,9 @@ export function DatabaseAutomationPanel({
   }
 
   const cancelEditing = () => editing === "new" && !automations.length ? (phone || onBack ? back() : onClose(false)) : setEditing(null);
-  const changed = JSON.stringify([draftName, draftTrigger, draftActions, draftScope]) !== began;
+  // An unnamed one shows its maker's words as its name: typed back to them, it is still unnamed — nothing to save.
+  const keptName = editing !== "new" && editing && !editing.name && draftName.trim() === draftPlaceholder ? editing.name : draftName;
+  const changed = JSON.stringify([keptName, draftTrigger, draftActions, draftScope]) !== began;
   // Leaving with changes asks first, its "나가기" filled red.
   const leaveEditor = () => void (async () => {
     if (!readOnly && changed && !await confirmAction({ discard: true,
@@ -465,7 +472,7 @@ export function DatabaseAutomationPanel({
     <DesktopAutomationList automations={shownAutomations} loading={loading} readOnly={readOnly} automationCount={automationCount} busy={busyId !== null} error={error} nameOf={nameOf}
       noteOf={(automation) => turns.note(automation.id)}
       statusOf={statusOf} summaryOf={summaryOf} triggerOf={triggerDraftFromAutomation} actionsOf={actionsOf} properties={properties}
-      reasonOf={(automation) => automation.status === "paused" ? t(`databaseView:automationPausedReason.${pausedReason(automation.pausedReason)}`) : null}
+      reasonOf={(automation) => automation.status === "paused" ? databaseAutomationPausedText(t, automation, pausedReason(automation.pausedReason)) : null}
       dockRef={dockRef} searchRef={listSearchRef} onNew={onNew} onOpen={beginEdit} onToggle={(automation) => void toggleAutomation(automation)}
       onDuplicate={(automation) => void duplicateAutomation(automation)} onDelete={(automation) => void deleteAutomation(automation)}
       onClose={onClose} onBack={onBack} />

@@ -24,7 +24,7 @@ const FOLDED_LETTER = new RegExp(`[${Object.keys(FOLDED_LETTERS).join("")}]`, "g
 /**
  * Text as search compares it — across the workspace (⌘K), in a database
  * view's search and its filters' "contains" alike — as the server folds it
- * (foldSearchText in workspace_search_language.go), either side, before its
+ * (Fold in internal/searchengine/fold.go), either side, before its
  * letters are composed again: in its compatibility form ("ｃａｆｅ" is "cafe",
  * "ﬁle" "file", "ﾘｽﾃｨﾝｸﾞ" "リスティング"), lower case, the final sigma as σ
  * and ß as ss, without the nonspacing diacritic marks of any script —
@@ -60,8 +60,8 @@ export function foldSearchText(value: string) {
 /**
  * A word of the scripts written without spaces between words, or that join
  * them — Hangul, Han, kana, Thai, Lao, Khmer, Myanmar, Tibetan — which
- * search finds anywhere in a run of it (searchPairedScript in
- * workspace_search_language.go).
+ * search finds anywhere in a run of it (PairedScript in
+ * internal/searchengine/words.go).
  */
 export const SEARCH_PAIRED = /^[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}\p{Script=Tibetan}\p{M}]+$/u;
 
@@ -70,7 +70,7 @@ export const SEARCH_PAIRED = /^[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragan
  * and typed joined or spaced as it comes ("주거불평등" for "주거 불평등"):
  * search finds such a word in a run of Hangul that goes on across the spaces
  * between its letters on a line (hangulRunRanges), as the server's index and
- * its check do (searchHangulRunsIn in workspace_search_language.go).
+ * its check do (HangulRuns in internal/searchengine/words.go).
  */
 export const SEARCH_HANGUL = /^[\p{Script=Hangul}\p{M}]+$/u;
 const HANGUL_LETTER = /\p{Script=Hangul}/u;

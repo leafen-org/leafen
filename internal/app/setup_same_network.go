@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -29,6 +31,20 @@ import (
 // headers are read where every request's address is (client_address.go);
 // this rule is the stricter reading of them.
 //
+// A proxy or a tunnel that names no address — Nginx's bare proxy_pass, a
+// tunnel of bytes, a router's forwarded port through a container's mapping —
+// makes the whole internet look like the proxy's own computer. So where no
+// address is named, the request must say it was opened where the network opens
+// the server: at localhost, a private address, a local or a tailnet name
+// (openedAtNetworkAddress). One opened at a public name or address takes the
+// code, as bots that go by a server's public address do. What a request says
+// of itself can be made up, and through such a proxy nothing tells it from the
+// truth: the docs say to have the proxy pass the address on, and to set a
+// server up before it is opened to the internet. A proxy that passes on an
+// address no visitor has — its container network's gateway, a tunnel's
+// container, its own computer's loopback — names nobody either, and goes by
+// the same rule (container_network_address.go).
+//
 // A server in a container behind a port mapping sees every visitor — the
 // office's and, through a forwarded port, the internet's — come from its
 // container network's gateway (container_gateway_address.go), and the
@@ -48,9 +64,66 @@ const setupContainerGatewaySpan = 12 * time.Hour
 // outside all the same.
 type tunnelClientUnknownKey struct{}
 
+// tailnetNameSuffix ends a computer's name on its tailnet (Tailscale). The
+// tailnet alone opens one, but through Funnel, which names each visitor.
+const tailnetNameSuffix = ".ts.net"
+
 // requestFromNetwork says whether a request comes from this computer or its
-// network, through every proxy it passed.
+// network: every address it came from, through every proxy it passed, is the
+// network's — and where no proxy named the visitor, it was opened at an
+// address of the network's.
 func requestFromNetwork(request *http.Request) bool {
+	if !requestAddressesInNetwork(request) {
+		return false
+	}
+	if passed, _ := request.Context().Value(tunnelDoorPassedKey{}).(bool); passed {
+		return true
+	}
+	return visitorNamed(request.Header) || openedAtNetworkAddress(request)
+}
+
+// visitorNamed says whether the proxies in front named who a request comes
+// from: an address, and none that no visitor has (addressOfNoVisitor). What
+// stands beside such a one may be the visitor's own writing, as the proxy
+// that added it couldn't tell one visitor from another.
+func visitorNamed(header http.Header) bool {
+	named := forwardedOriginalAddresses(header)
+	return len(named) > 0 && !slices.ContainsFunc(named, func(written string) bool { return addressOfNoVisitor(forwardedAddress(written)) })
+}
+
+// openedAtNetworkAddress says whether every host a request names the server
+// by — the one it asks, the ones proxies say it was opened at, and the page
+// in a browser it comes from — is this computer's or its network's. A request
+// in HTTP/1.0, which no browser or agent sends but Nginx does to what it
+// stands in front of, with its own name for the server in place of the
+// visitor's, goes by the page's alone.
+func openedAtNetworkAddress(request *http.Request) bool {
+	opened := []string{}
+	for _, name := range []string{"Origin", "Referer"} {
+		if page, err := url.Parse(request.Header.Get(name)); err == nil && page.Host != "" {
+			opened = append(opened, page.Host)
+		}
+	}
+	if !request.ProtoAtLeast(1, 1) && len(opened) == 0 {
+		return false
+	}
+	opened = append(opened, request.Host)
+	opened = append(opened, forwardedElements(request.Header, "host")...)
+	for _, value := range request.Header.Values("X-Forwarded-Host") {
+		opened = append(opened, strings.Split(value, ",")...)
+	}
+	for _, written := range opened {
+		if host, named := hostNamedInNetwork(written); !named && !strings.HasSuffix(host, tailnetNameSuffix) {
+			return false
+		}
+	}
+	return true
+}
+
+// requestAddressesInNetwork says whether every address a request came from —
+// its connection's, and each a proxy named — is this computer's or its
+// network's.
+func requestAddressesInNetwork(request *http.Request) bool {
 	if unknown, _ := request.Context().Value(tunnelClientUnknownKey{}).(bool); unknown {
 		return false
 	}
@@ -65,9 +138,11 @@ func requestFromNetwork(request *http.Request) bool {
 	return true
 }
 
-// setupAddressUnproven says whether a request the network rule above lets
-// in came through the container network's gateway after the span in which
-// such a visitor still sets the server up with a name alone.
+// setupAddressUnproven says whether a request came through the container
+// network's gateway after the span in which such a visitor still sets the
+// server up with a name alone: whoever a proxy says they are, the mapping
+// proves none of it, so one at the next desk takes the setup link as one from
+// the internet does.
 func setupAddressUnproven(app core.App, request *http.Request) bool {
 	return requestThroughContainerGateway(request) && time.Since(serverFirstStarted(app)) >= setupContainerGatewaySpan
 }

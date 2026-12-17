@@ -168,7 +168,13 @@ func authorizeDatabaseSQLQueryPlanTransaction(
 	// person's clock as it is taken (projectDatabaseSQLSourceRows), so a
 	// query asked on another clock — the person's time zone changed — is
 	// another query: the same one gave the old clock's times until a source
-	// changed (2026-11-29).
+	// changed (2026-11-29). So is one asked at another of the server's
+	// addresses, which its url and relation columns name pages at as it is
+	// taken (mcpPageURL).
+	address, err := mcpServerURL(authority.Resource, "")
+	if err != nil {
+		address = "" // an app's data session, which has no address: its columns hold paths
+	}
 	unrevised := slices.Clone(authorized.Sources)
 	for index := range unrevised {
 		unrevised[index].Revision = 0
@@ -180,9 +186,10 @@ func authorizeDatabaseSQLQueryPlanTransaction(
 		Sources        []databaseSQLAuthorizedSource `json:"sources"`
 		Build          string                        `json:"build"`
 		Clock          string                        `json:"clock"`
+		Address        string                        `json:"address"`
 	}{
 		PrincipalID: authority.PrincipalID, OrganizationID: authorized.OrganizationID,
-		Plan: plan, Sources: unrevised, Build: serverBuildIdentity, Clock: authority.clock().String(),
+		Plan: plan, Sources: unrevised, Build: serverBuildIdentity, Clock: authority.clock().String(), Address: address,
 	})
 	if err != nil {
 		return databaseSQLAuthorizedPlan{}, err

@@ -1,0 +1,65 @@
+package servicemount
+
+import (
+	"context"
+
+	"leafen.org/leafen/internal/app"
+	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/messenger"
+	"leafen.org/leafen/internal/messenger/slackapi"
+	"leafen.org/leafen/internal/servicelinks"
+	"leafen.org/leafen/internal/storedfiles"
+)
+
+// mountMessenger mounts the messenger under /messenger/. Its file,
+// messenger.db, is one of the server's data files: opened as the server
+// starts, and in every backup, restore, replica and upgrade; its bytes are in
+// its area of the large-file folder; and it is asked before an account is
+// deleted.
+func mountMessenger() {
+	service := messenger.New()
+	// Requests for access to the other services' things are told in it too.
+	servicelinks.Server().HearRequests(service.HearRequest)
+	datafiles.Register(service.DataFile())
+	service.UseStoredFiles(storedfiles.Register(messenger.Name, service.HoldsStored))
+	storedfiles.Releases(messenger.Name, service.Released())
+	// Whom an inviter adds from the server is whom the server's directory
+	// lets them find: the one rule the drive's share dialog keeps too. The
+	// directory is made as the drive is mounted, after this.
+	service.UseServerPeople(func(ctx context.Context, viewer, text string, most int) ([]messenger.ServerPerson, error) {
+		sight, err := familyDirectory().Visible(ctx, viewer)
+		if err != nil {
+			return nil, err
+		}
+		found, err := sight.Find(ctx, text, most)
+		if err != nil {
+			return nil, err
+		}
+		people := make([]messenger.ServerPerson, 0, len(found))
+		for _, one := range found {
+			people = append(people, messenger.ServerPerson{ID: one.ID, Name: one.Name, Email: one.Email, Photo: one.Photo})
+		}
+		return people, nil
+	})
+	service.UseLinkPreviews(func(ctx context.Context, userID, link string) (messenger.LinkPreview, error) {
+		preview, err := app.ReadLinkPreview(ctx, userID, link)
+		return messenger.LinkPreview{URL: preview.URL, Title: preview.Title, Description: preview.Description,
+			SiteName: preview.SiteName, IconURL: preview.IconURL, ImageURL: preview.ImageURL}, err
+	})
+	// An upload's address takes a whole file in one request, as Slack's does.
+	upload := messenger.Prefix + "upload/{id}"
+	app.RegisterService(app.Service{Name: messenger.Name, Title: "Messenger", Prefix: messenger.Prefix, Routes: service.Routes,
+		Departure: service.Departure(), AccountChanged: service.AccountChanged, Changes: slackapi.Changes, Delivery: service.UseDelivery,
+		Invitations: service.Invitations(), Standings: service.Standings(), Apps: messenger.AppRule, AppQuestion: service.AppQuestion,
+		AgentAsks: messenger.AgentAsks, AppsSay: messenger.AppsSay, Shutdown: service.Shutdown,
+		ToolGroups: messenger.ToolGroups(), NoticesTool: messenger.NoticesTool, SearchTool: messenger.SearchTool, Links: messenger.Links(),
+		BodyLimits: []app.BodyLimit{{Route: "POST " + upload, Bytes: messenger.UploadMost}, {Route: "PUT " + upload, Bytes: messenger.UploadMost}},
+		Lines: func(ctx context.Context, userID string) []app.ServiceLine {
+			lines := []app.ServiceLine{}
+			for _, line := range service.Lines(ctx, userID) {
+				lines = append(lines, app.ServiceLine{ID: line.ID, Name: line.Name, Path: line.Path, Icon: line.Icon,
+					People: line.People, StorageBytes: line.StorageBytes})
+			}
+			return lines
+		}})
+}

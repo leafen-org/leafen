@@ -25,6 +25,7 @@ import (
 // with its row — takes a new page, and does the same on its second start,
 // with nothing more to bring up.
 func TestPublishedDataCarriesOver(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the check starts the server program; skipped with -short")
 	}
@@ -36,7 +37,6 @@ func TestPublishedDataCarriesOver(t *testing.T) {
 		t.Fatalf("testdata/published holds %d published versions' folders, not each of 0.1.0 and 0.2.0 and later", len(made))
 	}
 	program := program(t)
-	port, door := ports(t)
 	for _, path := range made {
 		var folder publishedFolder
 		raw, err := os.ReadFile(path)
@@ -46,7 +46,11 @@ func TestPublishedDataCarriesOver(t *testing.T) {
 		if err := json.Unmarshal(raw, &folder); err != nil {
 			t.Fatalf("%s: %v", path, err)
 		}
+		// Each version's folder on its own copy and ports, so they run side
+		// by side.
 		t.Run(folder.Version, func(t *testing.T) {
+			t.Parallel()
+			port, door := ports(t)
 			u := &update{folder: folder, program: program, port: port, door: door, dir: filepath.Join(t.TempDir(), "data")}
 			if err := unpackFolder(filepath.Join(filepath.Dir(path), "data.tar.gz"), u.dir); err != nil {
 				t.Fatal(err)

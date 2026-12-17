@@ -31,9 +31,6 @@
     "donut": "Anillo",
     "number": "Número"
   },
-  "dateRangeDays_one": "{{count}} día",
-  "dateRangeDays_many": "{{count}} días",
-  "dateRangeDays_other": "{{count}} días",
   "empty": "Vacío",
   "legend": "Leyenda del gráfico",
   "missingProperty": "la propiedad guardada",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Aún no hay nada que graficar",
   "noGroupPropertyDesc": "Agrega una propiedad de selección, estado, persona, casilla, fecha, número o texto para agrupar este gráfico.",
   "total": "Total",
+  "donutCenterNames": {
+    "sum": "Suma de {{property}}",
+    "average": "Valor promedio de {{property}}",
+    "median": "Valor medio de {{property}}",
+    "min": "Mínimo de {{property}}",
+    "max": "Máximo de {{property}}",
+    "unique": "Valores únicos de {{property}}"
+  },
   "unsupportedAggregateDesc": "No se puede calcular {{aggregate}} a partir de {{property}}. Elige una propiedad o un cálculo compatibles.",
   "unsupportedAggregateTitle": "Este cálculo del gráfico no está disponible",
   "untitledProperty": "Sin título",
@@ -216,7 +221,7 @@
   "pictureFileName": "Gráfico",
   "editChart": "Editar gráfico",
   "chartSettings": "Configuración del gráfico",
-  "valueOfProperty": "{{aggregate}} de {{property}}",
+  "valueOfProperty": "{{property}} de {{aggregate}}",
   "numberTitle": "{{aggregate}} de {{property}}",
   "dateBy": {
     "relative": "Relativa",

@@ -32,6 +32,9 @@ const (
 	appDataSetupFailed      = "failed"
 	appAuditDataSetupFailed = "data_setup_failed"
 	appDataSetupNotNeeded   = "none"
+	// appDataSessionResource is the resource of an app's data session: the
+	// MCP calls Leafen makes for an app's data setup, not an agent's.
+	appDataSessionResource = "leafen-app"
 )
 
 var (
@@ -208,4 +211,15 @@ func fillAppDataPlaceholders(args json.RawMessage, root string, results map[stri
 		}
 		return []byte(strings.ReplaceAll(results[name][field], `"`, ""))
 	})
+}
+
+// mcpDatabaseFirstViewName is the name a new database's first view is
+// given: "Default view" for a program's call, and none for an app's data
+// setup, whose databases sit among the pages people make — its table is then
+// named as a person's new table is, by the reader's language ("표", "Table").
+func mcpDatabaseFirstViewName(authority mcpAuthority) string {
+	if authority.Resource == appDataSessionResource {
+		return ""
+	}
+	return notionCreatedDatabaseViewName
 }

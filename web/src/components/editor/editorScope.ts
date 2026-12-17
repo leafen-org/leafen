@@ -1,5 +1,6 @@
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { layerOrigin } from "@/lib/overlayLayer";
+import { layersOverPage } from "@/lib/overlayRoot";
 import { modalWindows } from "@/lib/modalWindows";
 
 // An editor can hold another editor, as a synced block copy holds the
@@ -14,24 +15,19 @@ export function editorRootOf(target: EventTarget | null): Element | null {
   return target instanceof Element ? target.closest("[data-editor-root]") : null;
 }
 
-const PEEK = "[data-page-peek],[data-row-peek-panel]";
+export const PEEK = "[data-page-peek],[data-row-peek-panel]";
 const MAIN = "#app-main-content";
 const CENTER_PEEK = '[data-page-peek][data-mode="center"],[data-row-peek-panel][data-mode="center"]';
 
 /**
- * A center peek open over the page. Peeks are drawn into the document's
- * body beside the app (PagePeek, DatabaseRowPage), so only what stands
- * beside the app is looked through: the whole document, a long page's tens
- * of thousands of elements, was gone through at each key a chosen block took
- * (2026-11-14: 12 ms of a ⌘V with a picture chosen at CPU ×2).
+ * A center peek open over the page. Peeks are layers over the page
+ * (PagePeek, DatabaseRowPage), so only the layers are looked through
+ * (layersOverPage): the whole document, a long page's tens of thousands of
+ * elements, was gone through at each key a chosen block took (2026-11-14:
+ * 12 ms of a ⌘V with a picture chosen at CPU ×2).
  */
 function centerPeek(): Element | null {
-  for (const layer of document.body.children) {
-    if (layer.id === "root") continue;
-    const peek = layer.matches(CENTER_PEEK) ? layer : layer.querySelector(CENTER_PEEK);
-    if (peek) return peek;
-  }
-  return null;
+  return layersOverPage(CENTER_PEEK)[0] ?? null;
 }
 
 /** The page's own editor on a peek, or on the page behind any peek: not a synced block's within it. */

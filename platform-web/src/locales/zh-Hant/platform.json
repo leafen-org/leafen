@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "服務",
+    "failed": "無法開啟此應用程式。",
+    "opening": "開啟中…",
+    "again": "重新嘗試",
+    "unreachable": "Leafen 沒有回應。",
+    "app_not_found": "此網址沒有安裝任何應用程式。",
+    "not_given": "此應用程式未開放給你的帳號使用。可使用的人員由伺服器管理員決定。",
+    "place_not_found": "此版本的應用程式在這裡沒有顯示任何內容。",
+    "log_in": "請登入以查看此應用程式。",
+    "app_paused": "此應用程式已暫停。伺服器管理員可以再次將其開啟。"
+  },
+  "allow": {
+    "title": "{app} 要求以你的身分執行下列操作",
+    "held": "{app} 會以你的身分執行的事項",
+    "note": "它只會看到你能看到的內容，而它所做的變更都會記在你名下。它無法存取你的登入資訊、你的金鑰，也無法存取此伺服器或你組織的管理功能。",
+    "back": "你可以隨時從應用程式頂端撤銷。",
+    "allow": "允許並開啟",
+    "without": "不允許直接開啟",
+    "allowOnly": "允許",
+    "end": "撤銷",
+    "close": "關閉",
+    "ended": "目前已不允許。應用程式要求以你的身分執行的事項將被拒絕。",
+    "unreviewed": "Leafen 尚未審查此應用程式：你的管理員是從 Leafen 應用程式清單以外的地方安裝的。",
+    "button": "可執行的操作",
+    "notices": "通知我",
+    "schedules": "在指定時間以你的身分執行",
+    "unreachable": "Leafen 沒有回應。",
+    "refusals.uses_changed": "此頁面開啟後，應用程式已有所變更。請重新載入頁面。",
+    "failed": "沒有成功，請重新嘗試。"
+  },
+  "asks": {
+    "title": "{app} 要求以你的身分執行此操作",
+    "final": "此操作無法還原。",
+    "once": "允許後只會執行這一次。",
+    "sent": "另外傳送的內容",
+    "allow": "允許",
+    "decline": "拒絕",
+    "close": "關閉",
+    "changed": "在此視窗開啟期間，要執行的操作已變更。請重新查看。",
+    "gone": "此要求已不再等待。",
+    "failed": "未完成",
+    "unreachable": "Leafen 沒有回應。重新嘗試前，請先確認是否已完成。"
+  },
+  "seat": {
+    "notAllowed": "你尚未允許 {app} 以你的身分運作，因此部分內容可能不會顯示。",
+    "allow": "在應用程式中允許",
+    "waits": "{app} 正在等待你的回覆。",
+    "answer": "在應用程式中回覆"
+  },
+  "uses": {
+    "read": "讀取",
+    "change": "讀取及變更",
+    "gone": "此伺服器上沒有",
+    "fresh": "新增",
+    "services.pages": "頁面",
+    "services.messenger": "即時通訊",
+    "services.drive": "雲端硬碟",
+    "services.office": "辦公室"
+  },
+  "credential": {
+    "title": "{app} 要求你提供 {name}",
+    "lead": "Leafen 會將其加密保存，只在 {app} 建立連接時填入。應用程式永遠不會看到它。",
+    "save": "儲存",
+    "cancel": "取消",
+    "remove": "移除我提供的內容",
+    "off": "伺服器管理員尚未允許使用者將憑證提供給此應用程式。",
+    "invalid": "請填寫每個欄位，每欄各佔一行。",
+    "failed": "無法儲存。",
+    "unreachable": "Leafen 沒有回應。請重新嘗試。"
+  },
+  "guest": {
+    "gone": "此連結已失效或遭到撤銷。請向提供此連結的人索取新連結。",
+    "unreachable": "Leafen 沒有回應。請稍後再試。"
+  }
+}

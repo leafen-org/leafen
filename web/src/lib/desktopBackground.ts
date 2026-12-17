@@ -1,5 +1,5 @@
 import i18next from "i18next";
-import { isPackagedClient } from "./packagedClient";
+import { isComputerApp } from "./packagedOrigins";
 
 // The desktop app keeping on behind its last window once it is closed
 // (desktop/background_desktop.go), so notifications and this computer's
@@ -48,7 +48,7 @@ export type DesktopBackgroundState = DesktopBackgroundSettings & {
 
 /** Whether this window is the desktop app's, which can stay behind it. */
 export function desktopBackgroundAvailable(): boolean {
-  return isPackagedClient() && !/Android|iPhone|iPad/u.test(navigator.userAgent);
+  return isComputerApp();
 }
 
 async function call<T>(method: string, ...args: unknown[]): Promise<T> {

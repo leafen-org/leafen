@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Per iniziare",
     "unreachable": "Impossibile raggiungere il sito",
-    "chatApp": "Claude",
+    "chatApp": "App AI",
     "chatAsk": "Trova gli appunti della riunione della settimana scorsa in Leafen",
     "chatAnswer": "Trovati negli “Appunti della riunione” di Leafen"
   }

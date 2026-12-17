@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
-import { linkOpensInBrowser, openFromLanding } from "@/lib/desktopLanding";
-import { listenForPackagedLinks, packagedLinkTarget, showWindowForLink, type PackagedLinkTarget } from "@/lib/packagedLinks";
+import { loadSession } from "@/lib/authSessionStore";
+import { listenForPackagedLinks, packagedLinkTarget, showWindowForLink, type PackagedLinkTarget, type WindowPlace } from "@/lib/packagedLinks";
 import { askBrowserSignIn, linkAsksBrowserSignIn } from "@/lib/openInApp";
-import { addServerProfile, listProfiles, profileAt, reachedAt } from "@/lib/profileRegistry";
-import { openProfile } from "@/lib/profileSwitch";
+import { activeProfileId, addServerProfile, listProfiles, profileAt, reachedAt } from "@/lib/profileRegistry";
+import { openAccountOnServer, openProfile } from "@/lib/profileSwitch";
 import { returnAfterSignInTo } from "@/lib/reauthReturnPath";
 import { pushRoute } from "@/lib/router";
 import { serverIdentity, serverOrigin } from "@/lib/serverOrigin";
@@ -30,6 +30,30 @@ function openSignInStep(path: string) {
   }
 }
 
+/**
+ * Goes to a place the app has the window show (desktop/service_window.go):
+ * here when it is this server's and this account's, else as that account on
+ * its server, where the window starts over.
+ */
+function openWindowPlace(place: WindowPlace, signedOut: boolean): void {
+  const here = !place.profile || place.profile === activeProfileId();
+  if (here && !signedOut && (!place.user || place.user === loadSession()?.user.id)) {
+    pushRoute(place.path);
+    return;
+  }
+  if (here && signedOut) {
+    returnAfterSignInTo(place.path);
+    return;
+  }
+  if (!place.user) {
+    openProfile(place.profile, "", place.path);
+    return;
+  }
+  void openAccountOnServer(place.profile, place.user, "", place.path).then((went) => {
+    if (!went) openProfile(place.profile, "", place.path);
+  });
+}
+
 function hostOf(origin: string): string {
   try {
     return new URL(origin).host;
@@ -49,13 +73,13 @@ function hostOf(origin: string): string {
  * the app. It shows in the signed-in app and on the sign-in screen
  * (signedOut), where a link to that server keeps its place for after signing
  * in or opens as the screen's own step — one at a time, as the first start takes the links itself, so
- * no two take one link; links that come in between wait in the app. A
- * computer's window showing its start screen (handsToBrowser) hands a page
- * or the settings to the browser and stays where it is, behind or hidden;
- * a link that shows in the window — a sign-in, a server to confirm, any
- * other place — brings the window forward (showWindowForLink).
+ * no two take one link; links that come in between wait in the app. A link
+ * brings the window forward (showWindowForLink). The places the app itself
+ * has its window show — a notice pressed in the menu bar or the tray, a
+ * command search's pick — are gone to here too, as their account on their
+ * server (openWindowPlace).
  */
-export function PackagedLinkOpener({ signedOut = false, handsToBrowser = false }: { signedOut?: boolean; handsToBrowser?: boolean }) {
+export function PackagedLinkOpener({ signedOut = false }: { signedOut?: boolean }) {
   const { t } = useTranslation("sidebar");
   const [asking, setAsking] = useState<PackagedLinkTarget | null>(null);
 
@@ -70,17 +94,9 @@ export function PackagedLinkOpener({ signedOut = false, handsToBrowser = false }
     // sign-in screen's own, or another server's.
     const server = target.server || serverIdentity();
     if (linkAsksBrowserSignIn(link) && (signedOut || server !== serverIdentity())) askBrowserSignIn(server);
-    // Signed in, the start screen hands the browser its pages and settings,
-    // and an invitation's or a device's link whole, on whichever server — not
-    // through the window's own address, which takes those for itself.
-    const toBrowser = !signedOut && handsToBrowser && linkOpensInBrowser(target.path);
     // An address of the active profile's own, its pair's other server serving it now.
     if (!target.server || target.server === serverIdentity()) {
       setAsking(null);
-      if (toBrowser) {
-        openFromLanding(target.path);
-        return;
-      }
       // Asked forward first: a sign-in step loads the window again.
       void showWindowForLink().then(() => {
         if (signedOut && signInStepPath(target.path)) openSignInStep(target.path);
@@ -89,18 +105,15 @@ export function PackagedLinkOpener({ signedOut = false, handsToBrowser = false }
       });
     } else if (known.includes(target.server)) {
       const profile = profileAt(target.server)?.id ?? target.server;
-      if (toBrowser) {
-        // That server's start screen opens it, once the window starts over there.
-        openFromLanding(target.path, true);
-        openProfile(profile, "", "/");
-        return;
-      }
       void showWindowForLink().then(() => openProfile(profile, "", target.path));
     } else {
       void showWindowForLink();
       setAsking(target);
     }
-  }), [signedOut, handsToBrowser]);
+  }, (places) => {
+    setAsking(null);
+    openWindowPlace(places[places.length - 1], signedOut);
+  }), [signedOut]);
 
   if (!asking) return null;
   const host = hostOf(asking.server);

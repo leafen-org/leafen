@@ -26,7 +26,7 @@ func interactiveAutomationBlockPlacement(app core.App, authorization pageAuthori
 	} else if placement == "button_above" {
 		query += ` AND ([[position]], [[id]]) < (SELECT [[position]], [[id]] FROM {{leafen_blocks}} WHERE [[owner]]={:owner} AND [[page_id]]={:page} AND [[id]]={:source})`
 	} else {
-		return result, errInteractiveAutomationInvalid
+		return result, automationRefused("placement is button_below, button_above, page_top or page_bottom, not %q", placement)
 	}
 	var rows []struct {
 		ID string `db:"id"`

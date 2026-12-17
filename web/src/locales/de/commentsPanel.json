@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Du kannst diese Änderung an der Diskussion nicht vornehmen.",
     "changed": "Die Diskussion wurde zwischenzeitlich geändert. Versuche es erneut.",
+    "gone": "Dieser Kommentar oder diese Diskussion wurde in der Zwischenzeit an anderer Stelle gelöscht.",
+    "replyKeptInPageField": "Diese Diskussion wurde in der Zwischenzeit an anderer Stelle gelöscht. Deine Antwort wurde daher in das Feld „Kommentar hinzufügen“ der Seite verschoben.",
+    "resolvedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle gelöst.",
+    "reopenedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle erneut geöffnet.",
     "failed": "Die Diskussion konnte nicht geändert werden. Versuche es erneut.",
     "suggestFailed": "Der Vorschlag konnte nicht übermittelt werden. Versuche es erneut.",
     "loadFailed": "Die Kommentare konnten nicht geladen werden. Versuche es erneut."

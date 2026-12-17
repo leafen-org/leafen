@@ -113,6 +113,8 @@
     "deletedPageForever": "Dihapus permanen",
     "legalHoldKeepsPage": "Pengamanan informasi terkait litigasi yang aktif melindungi halaman ini, jadi halaman ini tidak dapat dihapus. Halaman ini dapat dihapus setelah pengamanan tersebut dicabut.",
     "couldntDeletePageForever": "Tidak dapat menghapus halaman",
+    "pageGoneMeanwhile": "Halaman ini dihapus permanen di tempat lain sementara itu, atau Anda tidak dapat lagi membukanya.",
+    "destinationGoneMeanwhile": "Halaman tujuan pemindahan dihapus permanen sementara itu, atau Anda tidak dapat lagi membukanya.",
     "couldntChangePageLock": "Tidak dapat mengubah kunci halaman",
     "couldntChangeLockForMe": "Tidak dapat mengubah kunci halaman untuk Anda",
     "copiedContents": "Selesai menyalin konten halaman",
@@ -216,6 +218,13 @@
     "sprintsDetail": "Sprint {{name}} terhubung. Jika ditinggal, dapat menimbulkan masalah setelah dipisahkan.",
     "sprintsAlone": "Hapus {{name}} saja",
     "sprintsBoth": "Hapus sprint {{name}} juga"
+  },
+  "trashRows": {
+    "titleOne": "Pindahkan item ini ke Tempat Sampah?",
+    "titleMany": "Pindahkan item-item ini ke Tempat Sampah?",
+    "detailOne_other": "{{count}} sub-item di bawahnya juga ikut dipindahkan ke Tempat Sampah",
+    "detailMany_other": "{{count}} sub-item di bawah item-item tersebut juga ikut dipindahkan ke Tempat Sampah",
+    "detailUncounted": "Sub-item di bawahnya juga ikut masuk ke Tempat Sampah"
   },
   "phone": {
     "page": "Halaman",

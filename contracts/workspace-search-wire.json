@@ -25,7 +25,11 @@
     { "goName": "errorCodeWorkspaceSearchRebuildDatabaseBusy", "tsName": "rebuildDatabaseBusy", "value": "LEAFEN_WORKSPACE_SEARCH_REBUILD_DATABASE_BUSY" },
     { "goName": "errorCodeWorkspaceSearchDocumentTooLarge", "tsName": "documentTooLarge", "value": "LEAFEN_WORKSPACE_SEARCH_DOCUMENT_TOO_LARGE" },
     { "goName": "errorCodePageMetadataUpdateFailed", "tsName": "pageMetadataUpdateFailed", "value": "LEAFEN_PAGE_METADATA_UPDATE_FAILED" },
-    { "goName": "errorCodePageMetadataConflict", "tsName": "pageMetadataConflict", "value": "LEAFEN_PAGE_METADATA_CONFLICT" }
+    { "goName": "errorCodePageMetadataConflict", "tsName": "pageMetadataConflict", "value": "LEAFEN_PAGE_METADATA_CONFLICT" },
+    { "goName": "errorCodePageLockChanged", "tsName": "pageLockChanged", "value": "LEAFEN_PAGE_LOCK_CHANGED" },
+    { "goName": "errorCodePageArchiveChanged", "tsName": "pageArchiveChanged", "value": "LEAFEN_PAGE_ARCHIVE_CHANGED" },
+    { "goName": "errorCodePagePlaceChanged", "tsName": "pagePlaceChanged", "value": "LEAFEN_PAGE_PLACE_CHANGED" },
+    { "goName": "errorCodePageTrashChanged", "tsName": "pageTrashChanged", "value": "LEAFEN_PAGE_TRASH_CHANGED" }
   ],
   "enums": [
     {
@@ -49,15 +53,25 @@
   ],
   "records": [
     {
+      "goName": "pageStateMadeMsAgo",
+      "tsName": "PageStateMadeMsAgo",
+      "fields": [
+        { "goName": "IsLocked", "jsonName": "isLocked", "goType": "*int64", "tsType": "number", "optional": true },
+        { "goName": "IsArchived", "jsonName": "isArchived", "goType": "*int64", "tsType": "number", "optional": true },
+        { "goName": "ParentID", "jsonName": "parentId", "goType": "*int64", "tsType": "number", "optional": true },
+        { "goName": "InTrash", "jsonName": "inTrash", "goType": "*int64", "tsType": "number", "optional": true }
+      ]
+    },
+    {
       "goName": "pageMetadataInput",
       "tsName": "PageMetadataInput",
       "fields": [
-        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "TitleSpans", "jsonName": "titleSpans", "goType": "*[]graphTextSpan", "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]", "optional": true },
         { "goName": "TitleEdited", "jsonName": "titleEdited", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string" },
+        { "goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "TeamspaceID", "jsonName": "teamspaceId", "goType": "*string", "tsType": "string", "optional": true },
-        { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean" },
+        { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Position", "jsonName": "position", "goType": "*float64", "tsType": "number", "optional": true },
         { "goName": "KeepLastEdit", "jsonName": "keepLastEdit", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "IsLocked", "jsonName": "isLocked", "goType": "*bool", "tsType": "boolean", "optional": true },
@@ -79,7 +93,8 @@
         { "goName": "LeaveDatabase", "jsonName": "leaveDatabase", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "WorkspaceRefreshToken", "jsonName": "workspaceRefreshToken", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AfterMutationIDs", "jsonName": "afterMutationIds", "goType": "[]string", "tsType": "string[]", "optional": true },
-        { "goName": "CarriesAfter", "jsonName": "carriesAfter", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "CarriesAfter", "jsonName": "carriesAfter", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "MadeMsAgo", "jsonName": "madeMsAgo", "goType": "*pageStateMadeMsAgo", "tsType": "PageStateMadeMsAgo", "optional": true }
       ]
     },
     {

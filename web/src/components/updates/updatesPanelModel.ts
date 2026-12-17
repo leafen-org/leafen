@@ -6,6 +6,7 @@ import { LEAFEN_ANONYMOUS_USER_ID, LEAFEN_SYSTEM_USER_ID, personAvatarValue, per
 import type { Page } from "@/types";
 import { pageMapOf } from "@/lib/pageIndex";
 import { PAGES_PATH } from "@/lib/pagesEntrance";
+import { pagesPageAt } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * What the inbox lists: the personal
@@ -116,12 +117,19 @@ export function groupNotificationActivities<T extends { at: number }>(
   return groups;
 }
 
+/**
+ * Leafen's own and an anonymous answer's profiles, which no account holds, so
+ * no reading brings: they name themselves ("Leafen", "익명"), in the inbox and
+ * in a page's updates alike.
+ */
+export function leafenOwnActorProfiles(): CommentActorProfile[] {
+  return [LEAFEN_SYSTEM_USER_ID, LEAFEN_ANONYMOUS_USER_ID]
+    .map((userId) => ({ userId, displayName: personName(userId), avatar: personAvatarValue(userId), revision: 0 }));
+}
+
 export function actorProfilesById(profiles: CommentActorProfile[]): Record<string, CommentActorProfile> {
   const byId: Record<string, CommentActorProfile> = Object.fromEntries(profiles.map((profile) => [profile.userId, profile]));
-  // Leafen's own and an anonymous answer's, which no account holds, name themselves.
-  for (const userId of [LEAFEN_SYSTEM_USER_ID, LEAFEN_ANONYMOUS_USER_ID]) {
-    byId[userId] ??= { userId, displayName: personName(userId), avatar: personAvatarValue(userId), revision: 0 };
-  }
+  for (const profile of leafenOwnActorProfiles()) byId[profile.userId] ??= profile;
   return byId;
 }
 
@@ -225,6 +233,8 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("address-move-ended:")) return "addressMoveEnded";
     if (notification.activityKey.startsWith("address-certificate:")) return "addressCertificate";
     if (notification.activityKey.startsWith("server-disk:")) return "serverDisk";
+    if (notification.activityKey.startsWith("server-files-disk:")) return "serverFilesDisk";
+    if (notification.activityKey.startsWith("undo-held:")) return "undoHeld";
     if (notification.activityKey.startsWith("sign-in-return:")) return "signInReturn";
     if (notification.activityKey.startsWith(PAGE_PERMISSION_NOTICE)) return "permission";
     return "system";
@@ -236,7 +246,9 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
   if (notification.kind === "mention" && notification.commentId) return "comment";
   // A followed database row's property change says it updated a property, its changes under it (InboxPropertyChanges).
   if (notification.kind === "page_edit" && notification.changes?.length) return "propertyEdit";
-  // A member's request to add someone names the workspace, the address its title (access_request_member_notices.go).
+  // A guest's request names the page and who it asks for; a member's request to add someone names the
+  // workspace, the address its title (access_request_guest_notices.go, access_request_member_notices.go).
+  if (isGuestRequestNotice(notification)) return "guestRequest";
   if (notification.kind === "access_request" && isWorkspaceNotice(notification)) return "memberRequest";
   return {
     comment: "comment", mention: "mention", invite: "invite", access_request: "accessRequest",
@@ -291,11 +303,22 @@ export function inboxOpenHref(target: string, current: URL) {
   return `${next.pathname}${next.search}${next.hash}`;
 }
 
+const ACCESS_REQUEST = "access-request:", GUEST_REQUEST = "access-request:guest:";
+
+/**
+ * Whether a notification is of a request to bring someone onto a page whom only the workspace's owners may let in:
+ * a guest, or a restricted member (access_request_guest_notices.go). It names the workspace, the page's title its
+ * title and who it asks for its line.
+ */
+export function isGuestRequestNotice(notification: NotificationInboxRecord) {
+  return notification.kind === "access_request" && notification.activityKey.startsWith(GUEST_REQUEST);
+}
+
 /** The request an access request's notification is about. */
 export function accessRequestIdOf(notification: NotificationInboxRecord) {
-  return notification.kind === "access_request" && notification.activityKey.startsWith("access-request:")
-    ? notification.activityKey.slice("access-request:".length)
-    : "";
+  if (notification.kind !== "access_request") return "";
+  if (notification.activityKey.startsWith(GUEST_REQUEST)) return notification.activityKey.slice(GUEST_REQUEST.length);
+  return notification.activityKey.startsWith(ACCESS_REQUEST) ? notification.activityKey.slice(ACCESS_REQUEST.length) : "";
 }
 
 
@@ -305,10 +328,11 @@ export function accessRequestIdOf(notification: NotificationInboxRecord) {
  * without the comment it names; null for any other line.
  */
 export function inboxDiscussionsPage(notification: NotificationInboxRecord) {
-  if ((notification.discussions ?? 0) < 2 || !notification.target.startsWith("/p/")) return null;
   const path = notification.target.split("#")[0];
+  const part = pagesPageAt(path);
+  if ((notification.discussions ?? 0) < 2 || part === null) return null;
   try {
-    const pageId = decodeURIComponent(path.slice("/p/".length).split(/[/?]/u)[0]);
+    const pageId = decodeURIComponent(part.split(/[/?]/u)[0]);
     return pageId ? { path, pageId } : null;
   } catch {
     return null;

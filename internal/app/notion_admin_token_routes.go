@@ -6,16 +6,15 @@ import (
 	"strconv"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerNotionAdminTokenRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+notionAdminTokenListPath, listNotionAdminTokenRoute)
 	event.Router.POST(apiRoot+notionAdminTokenCreatePath, createNotionAdminTokenRoute).
-		Bind(apis.BodyLimit(notionAdminTokenMaxBodyBytes))
+		Bind(requestBodyLimit(notionAdminTokenMaxBodyBytes))
 	event.Router.POST(apiRoot+notionAdminTokenRevokePath, revokeNotionAdminTokenRoute).
-		Bind(apis.BodyLimit(notionAdminTokenMaxBodyBytes))
+		Bind(requestBodyLimit(notionAdminTokenMaxBodyBytes))
 }
 
 func listNotionAdminTokenRoute(event *core.RequestEvent) error {
@@ -45,7 +44,7 @@ func createNotionAdminTokenRoute(event *core.RequestEvent) error {
 	}
 	input := notionAdminTokenCreateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return writeNotionAdminTokenError(event, errNotionAdminTokenInvalid, "create-bind")
+		return writeNotionAdminTokenError(event, bodyRefusal(errNotionAdminTokenInvalid, "token", err), "create-bind")
 	}
 	response, err := createNotionAdminToken(
 		event.Request.Context(), event.App, authorization, input,
@@ -68,13 +67,13 @@ func revokeNotionAdminTokenRoute(event *core.RequestEvent) error {
 	}
 	input := notionAdminTokenRevokeInput{}
 	if err := event.BindBody(&input); err != nil {
-		return writeNotionAdminTokenError(event, errNotionAdminTokenInvalid, "revoke-bind")
+		return writeNotionAdminTokenError(event, bodyRefusal(errNotionAdminTokenInvalid, "token revocation", err), "revoke-bind")
 	}
 	tokenID := strings.TrimSpace(event.Request.PathValue("tokenId"))
 	// A key's call asks its person only for a token there is (user_key_acting_ask.go).
 	if userKeyAsksWhereItActs(event) {
 		if strings.TrimSpace(input.RequestID) == "" {
-			return writeNotionAdminTokenError(event, errNotionAdminTokenInvalid, "revoke-bind")
+			return writeNotionAdminTokenError(event, notionAdminTokenRequestIDRefusal(""), "revoke-bind")
 		}
 		if _, err := findNotionAdminTokenLifecycleKey(event.Request.Context(), event.App, authorization.OrganizationID, tokenID); err != nil {
 			return writeNotionAdminTokenError(event, classifyNotionAdminTokenError(err), "revoke")
@@ -126,7 +125,7 @@ func notionAdminTokenPageSize(request *http.Request) (int, error) {
 	}
 	value, err := strconv.Atoi(raw)
 	if err != nil || value < 1 || value > notionAdminTokensPerPage {
-		return 0, errNotionAdminTokenInvalid
+		return 0, refuse(errNotionAdminTokenInvalid, "%s", queryCountProblem("pageSize", notionAdminTokensPerPage, raw))
 	}
 	return value, nil
 }
@@ -140,7 +139,7 @@ func writeNotionAdminTokenError(event *core.RequestEvent, err error, stage strin
 			errorCodeNotionAdminTokenInvalid, notionAdminTokenRefusalMessage(event, err)
 	case errors.Is(err, errNotionAdminTokenCursorInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodeNotionAdminTokenCursorInvalid, "Check the Admin API token list position."
+			errorCodeNotionAdminTokenCursorInvalid, refusalMessage("Check the Admin API token list query.", queryCursorProblem)
 	case errors.Is(err, errNotionAdminTokenNotFound):
 		status, code, message = http.StatusNotFound,
 			errorCodeNotionAdminTokenNotFound, "Admin API token not found."

@@ -2,11 +2,20 @@
 // otherwise than the rest of Leafen, set through their own commands as each
 // starts (their web builds are kept as released, ui/vendor):
 // - the spreadsheet takes the person's language (it starts in English, its
-//   address's language read only in English and Japanese), and the
-//   presentations Leafen's dark theme (they start light whatever the address
-//   says);
+//   address's language read only in English and Japanese), and each of them
+//   Leafen's light or dark (the presentations start light whatever the
+//   address says, the others as the computer is);
 // - the word processor's Zotero tab goes: its commands reach the Zotero
 //   desktop app, which a frame in Leafen can't;
+// - the presentations say nothing of the fonts a file names that this
+//   computer hasn't, as the original draws them in a like font and says
+//   nothing (their own notice, from 0.20.0 with craft-patches/deckcraft/0003,
+//   is turned off; the word processor's is, engine.ts quietAboutFonts);
+// - the word processor records new comments and tracked changes under the
+//   person's name and initials, and the spreadsheet the comments and replies
+//   the person writes under their name, which it takes only from the page's
+//   address as it starts (nameInAddress, before it starts; each engine's own
+//   default names nobody); the presentations take no name;
 // - a document the engines' File › New (or one of its templates) opens beside
 //   the page's file has nowhere to be saved in Leafen (the engines' Save
 //   hands it over under its own name, which Leafen doesn't save over the
@@ -18,20 +27,68 @@
 // The languages the spreadsheet has, by their first part.
 const gridLanguages = new Set(["en", "es", "el", "zh", "ja", "ko", "ru", "pt", "de", "cs", "fr", "sr", "pl", "it", "uk", "vi", "nl", "ro", "tr"]);
 
-/** Sets the engine's language, theme and tabs as Leafen's; what an engine refuses stays as it was. */
-export async function fitEngine(control, ext, { locale, theme }) {
+/**
+ * The person's display name — `author`, as the drive's office screens hand
+ * it, or the opened file's `author.name`, as an app's context has it —, ""
+ * where there is none.
+ */
+function personName({ author, file } = {}) {
+  return String(author || file?.author?.name || "").trim();
+}
+
+/**
+ * Sets the engine's language, theme, tabs and author as Leafen's; what an
+ * engine refuses stays as it was.
+ */
+export async function fitEngine(control, ext, { locale, theme, author, file }) {
   const steps = [];
   const language = String(locale ?? "").toLowerCase().split(/[-_]/u)[0];
+  const name = personName({ author, file });
   if (ext === "xlsx" && gridLanguages.has(language)) steps.push(() => control.execute("app.language.set", { language }));
+  // Each starts in the computer's light or dark, or as it was last, whatever Leafen's is.
+  const appearance = theme === "dark" ? "dark" : "light";
+  if (ext === "docx") steps.push(() => control.execute("ui.theme", { value: appearance }));
+  if (ext === "xlsx") steps.push(() => control.execute("view.theme", { mode: appearance }));
   if (ext === "pptx" && theme === "dark") steps.push(() => control.execute("view.dark", { on: true }));
+  if (ext === "pptx") steps.push(() => control.request("ui.set", { fontNotice: false }));
   if (ext === "docx") steps.push(() => control.execute("tools.customizeRibbon", { hide: "Zotero" }));
+  if (ext === "docx" && name) steps.push(() => control.execute("file.options", { author: name, initials: initialsOf(name) }));
   for (const step of steps) await step().catch(() => undefined);
+}
+
+/**
+ * Puts the person's name in the page's address for the spreadsheet, called
+ * before the engine starts: the spreadsheet reads there, once as it starts,
+ * the name its comment and reply boxes record (no command sets it once it
+ * runs). What it returns takes the name out of the address again, once the
+ * engine has started, so a copied or reloaded address carries nobody's name.
+ */
+export function nameInAddress(ext, context) {
+  const name = personName(context);
+  if (ext !== "xlsx" || !name) return () => undefined;
+  const named = new URL(location.href);
+  named.searchParams.set("author", name);
+  history.replaceState(history.state, "", named);
+  return () => {
+    const unnamed = new URL(location.href);
+    unnamed.searchParams.delete("author");
+    history.replaceState(history.state, "", unnamed);
+  };
+}
+
+/** A name's initials: the first letter of each of its words, up to three, in capitals ("June Lee" JL, "이준" 이). */
+export function initialsOf(name) {
+  return name.split(/\s+/u).filter(Boolean).slice(0, 3).map((word) => [...word][0]).join("").toUpperCase();
 }
 
 /**
  * Keeps the engine to the page's file: after each press or key on its canvas
  * that may have opened another document, a document other than the one named
  * `name()` that has come to the front is closed unsaved, and `told` says why.
+ * A copy saved under another name or in another format takes the document's
+ * name in the engine with it, and every save after would go to the copy: the
+ * page's file is given its own name again, by a save under it. Answers what
+ * looks after a command the page runs itself.
  */
 export function keepOneDocument(control, canvas, ext, name, told) {
   let timer = 0, checking = false;
@@ -42,7 +99,11 @@ export function keepOneDocument(control, canvas, ext, name, told) {
     try {
       const { documents = [] } = await control.uiInspect();
       const added = documents.find((document) => document.active !== false && !ours(document));
-      if (documents.length < 2 || !added) return;
+      if (!added) return;
+      if (documents.length < 2) {
+        await control.execute(ext === "xlsx" ? "file.saveAs" : "file.save", { path: name() });
+        return;
+      }
       if (ext === "docx") await control.execute("file.closeDocument", { id: added.id, force: true });
       else if (ext === "xlsx") await control.execute("file.close", { force: true, document: true });
       else await control.execute("file.close", { force: true });
@@ -58,4 +119,5 @@ export function keepOneDocument(control, canvas, ext, name, told) {
     timer = setTimeout(() => void check(), 300);
   };
   for (const kind of ["pointerup", "keyup"]) canvas.addEventListener(kind, soon);
+  return soon;
 }

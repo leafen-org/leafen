@@ -1,4 +1,8 @@
+import { i18next } from "@/i18n";
+import { errorField } from "@/lib/errorField";
 import { productRefusalReason } from "@/lib/productErrorPresentation";
+import { undoPartWords, undoPlaceName } from "@/lib/undoSplitWords";
+import type { UndoHoldSplit } from "@/undoHoldApi";
 
 /**
  * What a refused move or copy says, on every screen that sends something
@@ -7,7 +11,22 @@ import { productRefusalReason } from "@/lib/productErrorPresentation";
  * its screens say a reason one can act on (a place one may only view or
  * comment on, a lock, another workspace, a database's page without full
  * access to it), or `failed`, the screen's own words, when it named none.
+ * One that couldn't all be taken back (blockMoveService.ts) says what is
+ * still where it went: "couldn't move" alone has it all back where it stood.
  */
 export function moveRefusalWords(error: unknown, failed: string): string {
-  return productRefusalReason(error, "contentGraph.update") || failed;
+  const split = moveLeftSplit(error);
+  if (split) {
+    return i18next.t(split.copy ? "topBar:splitBand.copyStopped" : "topBar:splitBand.moveStopped",
+      { place: undoPlaceName(i18next.t, split.away), parts: undoPartWords(i18next.t, split.awayParts) });
+  }
+  // One kept on this device and refused as it went at last carries why as its cause (keptChangeWent.ts), in the words the
+  // outbox says it with.
+  return productRefusalReason(error, "contentGraph.update") || productRefusalReason(errorField(error, "cause"), "contentGraph.update") || failed;
+}
+
+/** What a failed move or copy left where it went, when it couldn't all be taken back. */
+function moveLeftSplit(error: unknown): UndoHoldSplit | null {
+  const split = typeof error === "object" && error !== null && "split" in error ? error.split as UndoHoldSplit | undefined : undefined;
+  return split?.awayParts?.length ? split : null;
 }

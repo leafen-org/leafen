@@ -137,12 +137,23 @@ func notionMigrationReportFilesLeft(details notionMigrationReportDetails) int {
 
 // notionMigrationReportFileGroups are the files by why, each named with the
 // page it was on: how many from the counts, the first of them listed — a why
-// whose files the list cut off is said by its count alone.
+// whose files the list cut off is said by its count alone, the names as
+// they are, as the agent's status gives them; the report writes them as words
+// (notionMigrationReportFileGroupsWith).
 func notionMigrationReportFileGroups(details notionMigrationReportDetails, text map[string]string) []notionMigrationReportGroup {
+	return notionMigrationReportFileGroupsWith(details, text, notionMigrationPlainWords)
+}
+
+// notionMigrationReportFileGroupsWith are the groups, the names written by words.
+func notionMigrationReportFileGroupsWith(details notionMigrationReportDetails, text map[string]string, words func(string) string) []notionMigrationReportGroup {
 	grouping := newNotionMigrationReportGrouping()
 	for _, file := range details.Files {
-		grouping.add(notionMigrationReportFileWhy(file.ErrorCode), fmt.Sprintf("%s · %s", cmpOr(strings.TrimSpace(file.Name), text["untitledPage"]),
-			notionMigrationReportPlace(file.PageID, file.PageTitle, text["untitledPage"])), 1)
+		name := text["untitledPage"]
+		if trimmed := strings.TrimSpace(file.Name); trimmed != "" {
+			name = words(trimmed)
+		}
+		grouping.add(notionMigrationReportFileWhy(file.ErrorCode), fmt.Sprintf("%s · %s", name,
+			notionMigrationReportPlace(file.PageID, words(file.PageTitle), text["untitledPage"])), 1)
 	}
 	groups := []notionMigrationReportGroup{}
 	for _, why := range []string{"fileNotCopied", "fileUnsafe", "fileSkipped"} {

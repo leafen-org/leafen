@@ -17,17 +17,15 @@
   "startFailed": "Leafen se zde nepodařilo spustit. Zkuste to znovu.",
   "later": "Později",
   "agentsTitle": "Připojte své AI agenty",
-  "agentsBody": "Zkopírujte text a vložte ho do agenta, jako je Claude Code nebo Codex: připojí se sám.",
+  "agentsBody": "Zkopírujte text a vložte ho do chatu s AI agentem, který pracuje na vašem počítači: připojí se sám.",
   "agentsConnected": "Připojeno: {{names}}",
   "agentsConnectedBody": "Váš agent teď může s vaším přístupem číst Leafen a zapisovat do něj.",
   "agentsContinue": "Pokračovat",
   "agentsSkipCost": "Připojit ho můžete později přes název pracovního prostoru v postranním panelu → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Později jej můžete připojit v prohlížeči z názvu pracovního prostoru na postranním panelu → {{connectAgent}}.",
   "managedServer": "Server, který tento počítač používá, nastavila vaše organizace",
   "freshBody": "Pokud začínáte. Leafen běží na tomto počítači a později ho můžete přesunout jinam.",
-  "phoneOnlyBody": "Pokud začínáte. Leafen si můžete vyzkoušet na tomto telefonu. Po zavření aplikace se zastaví a později ho můžete přesunout jinam.",
-  "phoneOnly": "Vyzkoušet na tomto telefonu",
+  "phoneLeftData": "Tento telefon stále obsahuje data Leafenu, se kterými dřívější verze této aplikace pracovala přímo v telefonu. Aplikace se nyní přihlašuje k serveru; co zůstalo, zůstává v tomto telefonu nedotčeno.",
+  "phoneNoLeafenYet": "Ještě nemáte Leafen?",
   "otherConnect": "Přihlásit se",
-  "otherConnectNote": "Pokud už Leafen používáte — na firemním nebo týmovém serveru, na jiném zařízení nebo samostatně na tomto počítači",
-  "phoneSignInNote": "Pokud už Leafen používáte — na firemním nebo týmovém serveru nebo na jiném zařízení"
+  "otherConnectNote": "Pokud už Leafen používáte — na firemním nebo týmovém serveru, na jiném zařízení nebo samostatně na tomto počítači"
 }

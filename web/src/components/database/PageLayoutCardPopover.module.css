@@ -1,13 +1,15 @@
 /* A layout card's settings beside it: 290px, its top on the card's and 8px
    right of it, kept 12px in the window; a 12px grey name, the search 258
-   wide 40px down, then 28px rows 274 wide under 12px names. Taller than the
-   window it scrolls, its scroll bar over its edge, the rows keeping their
-   274. */
+   wide 40px down, then 28px rows 274 wide under 12px names. Taller than 70%
+   of the window it scrolls, its scroll bar over its edge, the rows keeping
+   their 274. */
 .popover {
   position: fixed;
   z-index: 120;
+  display: flex;
+  flex-direction: column;
   width: 290px;
-  max-height: calc(100vh - 24px);
+  max-height: 70vh;
   overflow: hidden auto;
   border-radius: 10px;
   background: var(--bg-elevated);
@@ -15,8 +17,50 @@
 }
 
 .body {
+  flex: none;
   inline-size: 290px;
   padding: 0 8px 8px;
+}
+
+/* The title's and the property group's: the name and the search keep their
+   place over the lists, the group's moves theirs under them, and the lists
+   alone scroll, from 12px under the search to the popover's edges — a scroll
+   bar the system always shows takes its room from the rows, never from the
+   search or the moves. The popover itself, its placing writing it a scroll
+   (usePopoverPlacement), has none: at the lists' end the wheel moved it whole
+   by the fraction 70% of a window ends in. */
+.popover:has(> .body > .side) {
+  overflow: hidden !important;
+}
+
+.body:has(> .side) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.side[data-layout-side="properties"] {
+  padding-bottom: 8px;
+}
+
+.side > * {
+  flex: none;
+}
+
+.side > .lists {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 12px -8px 0;
+  padding: 8px;
+  overflow: hidden auto;
 }
 
 .popover:focus {
@@ -36,8 +80,9 @@
   line-height: 16px;
 }
 
+/* With a button at its end, the search 4px further down. */
 .head:has(button) {
-  min-height: 32px;
+  margin-bottom: 4px;
 }
 
 /* A property card's type (at 1440): 12px down and 16 in, its icon and name
@@ -69,18 +114,26 @@
   outline: none;
 }
 
+/* The search: its 12px glass 6 in and the words 6 after it; while it
+   finds, the count, its steps and "입력 값 지우기" at its end
+   (PageLayoutFindEnd). */
 .search {
   display: flex;
   align-items: center;
-  gap: 6px;
   width: calc(100% - 16px);
   height: 28px;
   margin: 6px 8px 0;
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: 6px;
   background: var(--layout-search-bg);
   box-shadow: var(--name-field-ring);
   color: var(--icon-tertiary);
+}
+
+.search > svg {
+  flex: none;
+  margin-inline-end: 6px;
+  color: var(--icon-secondary);
 }
 
 .search:focus-within {
@@ -91,6 +144,7 @@
   flex: 1;
   min-width: 0;
   height: 100%;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--text-default);
@@ -106,8 +160,8 @@
   line-height: 14px;
 }
 
-.search + .label {
-  margin-top: 27px;
+.lists > .label:first-child {
+  margin-top: 7px;
 }
 
 .label:has(+ [data-layout-option]) {
@@ -115,9 +169,9 @@
 }
 
 /* The title's: rows 29px apart and 15px under its options; the group's
-   "속성 추가" 34px tall — the popover's alone, a phone's sheet keeping its
-   45px rows. */
-.popover:has([data-layout-side="heading"]) > .body {
+   "속성 추가" 34px tall, 1px under its rows — the popover's alone, a phone's
+   sheet keeping its 45px rows. */
+.side[data-layout-side="heading"] > .lists {
   padding-bottom: 15px;
 }
 
@@ -127,17 +181,18 @@
 
 .popover [data-layout-side="properties"] [data-layout-new-property-button] {
   min-height: 34px;
+  margin-top: 1px;
 }
 
-/* The property group's rows start 20px under its search, and each section
-   with its rows and its own "속성 추가" 20px under the part above. */
-.search + :not(.label),
+/* Each section of the property group with its rows and its own "속성 추가"
+   20px under the part above. */
 .groupBlock + .groupBlock {
   margin-top: 20px;
 }
 
+/* The line over the group's moves, right under its lists. */
 .divider {
-  margin: 8px;
+  margin: 0 8px 8px;
   border-top: 1px solid var(--border-default);
 }
 

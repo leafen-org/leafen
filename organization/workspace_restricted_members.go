@@ -2,13 +2,13 @@ package organization
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -37,7 +37,7 @@ type workspaceRestrictionResponse struct {
 func registerWorkspaceRestrictionRoutes(event *core.ServeEvent, rooms leafen.WorkspaceRoomInvalidator) {
 	event.Router.PUT(leafen.APIRoot+workspaceRestrictionPath, func(request *core.RequestEvent) error {
 		return updateWorkspaceRestriction(request, rooms)
-	}).Bind(apis.BodyLimit(workspaceRestrictionMaxBodyBytes))
+	}).Bind(leafen.RouteBodyLimit(workspaceRestrictionMaxBodyBytes))
 }
 
 func updateWorkspaceRestriction(event *core.RequestEvent, rooms leafen.WorkspaceRoomInvalidator) error {
@@ -50,7 +50,8 @@ func updateWorkspaceRestriction(event *core.RequestEvent, rooms leafen.Workspace
 	input := workspaceRestrictionInput{}
 	if err := event.BindBody(&input); err != nil || input.Restricted == nil || workspaceID == "" || memberID == "" ||
 		len(workspaceID) > maxWorkspaceRestrictionIDLength || len(memberID) > maxWorkspaceRestrictionIDLength {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, "Check the member details.")
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, leafen.RefusalMessage("Check the member details.",
+			workspaceRestrictionProblem(input, err)))
 	}
 	response := workspaceRestrictionResponse{UserID: memberID, Restricted: *input.Restricted}
 	change := func(txApp core.App) error {
@@ -98,4 +99,16 @@ func updateWorkspaceRestriction(event *core.RequestEvent, rooms leafen.Workspace
 		_ = rooms.InvalidateWorkspace(workspaceID)
 	}
 	return event.JSON(http.StatusOK, response)
+}
+
+// workspaceRestrictionProblem is why a member's restriction can't change as
+// asked.
+func workspaceRestrictionProblem(input workspaceRestrictionInput, bound error) string {
+	switch {
+	case bound != nil:
+		return leafen.RequestBodyProblem("member's restriction", bound)
+	case input.Restricted == nil:
+		return "restricted is true or false"
+	}
+	return fmt.Sprintf("the workspace's and the member's IDs in the path are 1 to %d characters", maxWorkspaceRestrictionIDLength)
 }

@@ -60,7 +60,7 @@ func createNotionAdminToken(
 		}
 		now := time.Now().UTC().UnixMilli()
 		if normalized.ExpiresAt > 0 && normalized.ExpiresAt <= now {
-			return errNotionAdminTokenInvalid
+			return refuse(errNotionAdminTokenInvalid, "the token's expiry is later than now")
 		}
 		scopes, err := encodeNotionAdminTokenScopes(notionAdminTokenScopes{
 			Version:      notionAdminTokenScopeVersion,
@@ -218,7 +218,7 @@ func revokeNotionAdminToken(
 		return notionAdminTokenMutationResponse{}, err
 	}
 	if tokenID == "" || utf8.RuneCountInString(tokenID) > notionAdminTokenMaxResourceIDRunes {
-		return notionAdminTokenMutationResponse{}, errNotionAdminTokenInvalid
+		return notionAdminTokenMutationResponse{}, refuse(errNotionAdminTokenInvalid, queryPathProblem)
 	}
 	release := acquireProductOperationLock(
 		"notion-admin-token-revoke",

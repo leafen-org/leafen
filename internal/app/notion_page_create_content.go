@@ -68,9 +68,10 @@ func notionPageCreateContentAsked(input notionPageCreateRequest) (*pageBodyPlace
 // planNotionPageCreateContent plans a new page's blocks, origin naming this
 // server's pages in its Markdown; check, when given,
 // finds the faults in their content only the workspace can tell
-// (notionBlockAppendPlan.ContentCheck).
+// (notionBlockAppendPlan.ContentCheck), and links, when given, reads the
+// links of the videos and embeds its blocks (not its Markdown) make.
 func planNotionPageCreateContent(
-	input notionPageCreateRequest, check func(*graphBlock) string, origin string, app core.App,
+	input notionPageCreateRequest, check func(*graphBlock) string, origin string, app core.App, links *notionBlockLinkReader,
 ) (notionPageCreateContentPlan, error) {
 	placement, blocks, err := notionPageCreateContentAsked(input)
 	if err != nil {
@@ -134,7 +135,7 @@ func planNotionPageCreateContent(
 	if len(blocks) == 0 {
 		return notionPageCreateContentPlan{BodyPlacement: placement}, nil
 	}
-	plan := notionBlockAppendPlan{ContentCheck: check}
+	plan := notionBlockAppendPlan{ContentCheck: check, Links: links}
 	if err := plan.appendRequestBlocks(blocks, "", "", nil); err != nil {
 		if len(plan.ContentFaults) == 0 {
 			return notionPageCreateContentPlan{}, err

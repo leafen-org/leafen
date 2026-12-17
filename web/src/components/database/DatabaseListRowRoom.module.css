@@ -5,8 +5,10 @@
    runs past its end. A value's room is 150px (a text's 300, a select's 200),
    or a share of the row where that is more — 100% over the properties shown,
    title among them, rounded down (8% of the row for 12, 5% for 17), a files
-   value's share of its own slot (below);
-   a formula's and a checkbox's have no end, and a person's runs to 350px.
+   value's share of its own slot (below); a row's checkbox before its title is
+   one of them, and the row is reckoned with the checkbox's room (below);
+   a formula's and a checkbox's have no end, and a person's runs to 350px;
+   where a task comes from, its database's link, keeps to 200px.
    However short, a value keeps 20px, its 8px each side and a letter's room,
    and a date or a time 100px. A phone's list, its values under the title,
    keeps its own layout. */
@@ -28,6 +30,11 @@
 }
 .listTitle:not([data-inline-editing]):not(:global([data-phone="true"]) *) > [data-row-card-tools] {
   margin-inline-end: -2px;
+}
+/* A row whose checkbox stands before it reaches back under it, and reckons
+   its values' share on itself with the checkbox's 30px (valueShare). */
+.listCompletion + .listRow:not(:global([data-phone="true"]) *) {
+  --list-checkbox-room: 30px;
 }
 .listField:not(:global([data-phone="true"]) *) {
   min-width: 20px;
@@ -79,6 +86,9 @@
 }
 .listField:is([data-value-type="formula"], [data-value-type="checkbox"]) {
   max-width: none;
+}
+.listField:has([data-my-task-source-value]):not(:global([data-phone="true"]) *) {
+  max-width: 200px;
 }
 .listField:not(:global([data-phone="true"]) *) .cardField {
   min-width: 0;

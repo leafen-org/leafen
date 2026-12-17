@@ -30,15 +30,13 @@ func scheduleWikiMutationFailure(
 		terminal = false
 	}
 	if !terminal {
-		delay := durableJobReadyDelay
-		// A cleanup that keeps failing waits longer each time and in the end
-		// stops, so it holds neither the job runner nor its page.
-		if detail.Phase == wikiMutationPhaseCleaning {
-			if base.Attempt+1 >= wikiCleaningMaxAttempts {
-				return true, giveUpWikiCleaning(app, jobID, reference, applyErr)
-			}
-			delay = wikiCleaningRetryDelay(base.Attempt)
+		// Each failure waits longer than the one before (undo_retry.go); a
+		// cleanup that keeps failing in the end stops, so it holds neither the
+		// job runner nor its page.
+		if detail.Phase == wikiMutationPhaseCleaning && undoAttemptsSpent(base.Attempt) {
+			return true, giveUpWikiCleaning(app, jobID, reference, applyErr)
 		}
+		delay := retryRest(base.Attempt)
 		now := time.Now().UTC().UnixMilli()
 		_, err = app.DB().NewQuery(`
 			UPDATE {{leafen_jobs}}
@@ -51,7 +49,13 @@ func scheduleWikiMutationFailure(
 		}).Execute()
 		return true, err
 	}
-	return true, app.RunInTransaction(func(txApp core.App) error {
+	return true, turnWikiMutationToCleaning(app, jobID, reference)
+}
+
+// turnWikiMutationToCleaning has a wiki change going forward begin taking
+// back what it did.
+func turnWikiMutationToCleaning(app core.App, jobID, reference string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
 		detail, err := loadWikiMutationByID(txApp, jobID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && detail.Status != durableJobStatusQueued) {
 			return nil
@@ -113,26 +117,9 @@ func cleanWikiMutationWindow(
 	return err
 }
 
-// A wiki cleanup that keeps failing waits twice as long each time, up to
-// five minutes, and stops on its twelfth attempt (the
-// other wiki changes of its workspace answer 409 until it stops).
-const (
-	wikiCleaningMaxAttempts   = 12
-	wikiCleaningRetryDelayCap = 5 * time.Minute
-)
-
-func wikiCleaningRetryDelay(attempt int) time.Duration {
-	if attempt > 20 {
-		attempt = 20
-	}
-	if delay := durableJobReadyDelay << attempt; delay < wikiCleaningRetryDelayCap {
-		return delay
-	}
-	return wikiCleaningRetryDelayCap
-}
-
 // giveUpWikiCleaning ends a cleanup that would not finish: the job fails with
-// its reason and the page is no longer held by it.
+// its reason and the page is no longer held by it (the other wiki changes of
+// its workspace answer 409 until then).
 func giveUpWikiCleaning(app core.App, jobID, reference string, applyErr error) error {
 	logDurableJobDiagnostic(app, errorCodeWikiConflict, reference, jobID, "wiki.cleaning", "give-up", applyErr)
 	return app.RunInTransaction(func(txApp core.App) error {

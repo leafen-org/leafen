@@ -15,7 +15,8 @@
     "Actions": "Acțiuni",
     "TextColor": "Culoare text",
     "BackgroundColor": "Culoare fundal",
-    "Apps": "Aplicații"
+    "Apps": "Aplicații",
+    "Plugins": "Pluginuri de pagină"
   },
   "itemStatus": "{{label}}, {{position}} din {{total}}. Apasă Enter pentru a insera.",
   "listStatus_one": "{{count}} comandă de bloc disponibilă",
@@ -28,7 +29,10 @@
   "suggested": "Sugestii",
   "newMark": "Nou",
   "appMark": "Aplicație · {{app}}",
+  "pluginMark": "Aplicație · {{app}}",
   "appBlockDescription": "Un bloc afișat de aplicația {{app}} în propriul cadru.",
+  "pluginBlockDescription": "Un bloc afișat de aplicația {{app}} în propriul cadru.",
   "appActionDescription": "Execută aici o acțiune din {{app}}.",
+  "pluginActionDescription": "Execută aici o acțiune din {{app}}.",
   "betaMark": "Beta"
 }

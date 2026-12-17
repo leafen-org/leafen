@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul-dokumenter",
-    "description": "Åpner Hangul-dokumenter (HWP og HWPX) på sider for å lese og redigere dem uten Hancom Office, og lagrer dem i sitt eget format.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul-dokumenter",
-          "newFiles": {
-            "0": {
-              "name": "Hangul-dokument"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Importverktøy",
     "description": "Flytter områder og notater fra andre verktøy over til Leafen gjennom overføringsplanen og -rapporten: Confluence, Evernote, Logseq, SiYuan, Obsidian-hvelv og Markdown-eksporter.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API-token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul-dokumenter",
+    "description": "Åpner Hangul-dokumenter (HWP og HWPX) på sider for å lese og redigere dem uten Hancom Office, og lagrer dem i sitt eget format.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul-dokumenter",
+          "newFiles": {
+            "0": {
+              "name": "Hangul-dokument"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Det som venter på meg",
-        "description": "Forespørsler som venter på at du skal ta en avgjørelse."
+        "description": "Forespørsler som venter på at personen skal bestemme, 50 om gangen: oppgi nextCursor som cursor for de neste."
       },
       "overview": {
         "name": "Oversikt"
+      },
+      "more": {
+        "name": "Mer"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "E-post",
-    "description": "E-postboksen din på organisasjonens e-postserver eller i Gmail: innboksen, hver melding og e-post du sender etter å ha godkjent den – med et varsel når ny e-post kommer.",
+    "description": "E-postkassen din på organisasjonens e-postserver eller i Gmail: innboksen og de andre mappene dine, hver melding, og e-post du sender etter å ha godkjent den – med varsel når ny e-post kommer.",
     "settings": {
       "imap": {
         "name": "Innkommende e-postserver (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Innboks",
-        "description": "De nyeste meldingene i personens innboks."
+        "description": "De nyeste meldingene i personens innboks eller i en av de andre mappene."
+      },
+      "folders": {
+        "name": "Mapper",
+        "description": "Personens e-postmapper – innboks, sendt e-post, utkast, spam, papirkurv, egne mapper og Gmail-etiketter – hver med sin spesielle bruk og id-en som inbox og read tar som folder; et svar med next inneholder bare noen: oppgi next tilbake som cursor for resten."
       },
       "read": {
         "name": "Les en melding",
-        "description": "Teksten i én melding, merket som lest."
+        "description": "Teksten i én melding, fra innboksen eller en annen mappe, merket som lest."
       },
       "send": {
         "name": "Send e-post",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Disk",
+    "name": "WebDAV-disk",
     "description": "Åpner Leafens sider og filer som mapper i Finder, Windows Utforsker og Office over WebDAV, med en plass for egne og delte filer.",
     "surfaces": {
       "importSources": {

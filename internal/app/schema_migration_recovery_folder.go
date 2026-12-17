@@ -15,6 +15,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	sqliteDriver "modernc.org/sqlite"
+
+	"leafen.org/leafen/internal/storedfiles"
 )
 
 // A migration's recovery point (schema_migration_recovery.go) is a data
@@ -37,10 +39,17 @@ import (
 //   - The rest — keys, secrets, the server's addresses, which may be written
 //     in place — and whatever can't be linked, on another disk or a file
 //     system without hard links, is copied: slower, but kept.
+//   - A folder or a file moved to another disk and linked from the data
+//     folder is linked from the point too, as its files are still there to go
+//     back to: copied, they could fill the data folder's disk. Passed over,
+//     the point was a data folder without its large files.
 //
 // It leaves out what a folder snapshot leaves out (scheduledBackupLeftOut,
 // scheduledBackupMachineOnly): the log database, the backups and work
-// folders, exports and imports under way, and this machine's own parts.
+// folders, exports and imports under way, and this machine's own parts. A
+// service's file, which a folder snapshot copies apart, comes along as it
+// lies with what SQLite keeps beside it: nothing writes it before the
+// documents' upgrade is done (datafiles.Upgrade), so it is as it was.
 // Its first start as a data folder takes a new data epoch, as a restore's.
 
 type migrationRecoveryKept struct {
@@ -89,7 +98,8 @@ func keepMigrationRecoveryFiles(app core.App, target string, kept *migrationReco
 
 	// A way the disk refuses once isn't tried again.
 	cloning, linking := true, true
-	walkErr := filepath.WalkDir(dataRoot, func(path string, entry fs.DirEntry, err error) error {
+	// The separator goes through a data folder that is itself a link.
+	walkErr := filepath.WalkDir(dataRoot+string(os.PathSeparator), func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -98,8 +108,8 @@ func keepMigrationRecoveryFiles(app core.App, target string, kept *migrationReco
 			return err
 		}
 		top := strings.SplitN(filepath.ToSlash(relative), "/", 2)[0]
-		if scheduledBackupLeftOut[top] || scheduledBackupMachineOnly[top] ||
-			(entry.IsDir() && strings.HasPrefix(entry.Name(), productFilePreviewFolderPrefix)) {
+		if scheduledBackupLeftOut[top] || scheduledBackupMachineOnly[top] || serviceReplicaState(top) ||
+			(entry.IsDir() && (strings.HasPrefix(entry.Name(), productFilePreviewFolderPrefix) || storedfiles.OfRestore(filepath.ToSlash(relative)))) {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
@@ -115,6 +125,12 @@ func keepMigrationRecoveryFiles(app core.App, target string, kept *migrationReco
 			return os.Mkdir(destination, info.Mode().Perm()|0o700)
 		}
 		if !entry.Type().IsRegular() {
+			if entry.Type()&(fs.ModeSymlink|fs.ModeIrregular) != 0 {
+				if err := linkMigrationRecovery(path, destination); err != nil {
+					app.Logger().Warn("the data kept before this update lacks a link the data folder has; make it again there to go back to that data",
+						"link", path, "error", err)
+				}
+			}
 			return nil
 		}
 		kept.Files++
@@ -141,7 +157,7 @@ func keepMigrationRecoveryFiles(app core.App, target string, kept *migrationReco
 	if walkErr != nil {
 		return walkErr
 	}
-	if err := markRestoredDataRootForNewEpoch(target); err != nil {
+	if err := markRestoredDataRootForNewEpoch(target, ""); err != nil {
 		return err
 	}
 	work := restoreWorkDir(target)
@@ -184,6 +200,23 @@ func copyMigrationRecoveryDatabase(app core.App, source string, target string) e
 	}
 	_, err = app.ConcurrentDB().NewQuery("VACUUM INTO {:path}").Bind(dbx.Params{"path": target}).Execute()
 	return err
+}
+
+// linkMigrationRecovery links destination to what path, a link in the data
+// folder, links to, whether it is there now or not.
+func linkMigrationRecovery(path string, destination string) error {
+	leads, err := os.Readlink(path)
+	if err != nil {
+		return err
+	}
+	if !filepath.IsAbs(leads) {
+		folder, err := filepath.EvalSymlinks(filepath.Dir(path))
+		if err != nil {
+			return err
+		}
+		leads = filepath.Join(folder, leads)
+	}
+	return os.Symlink(leads, destination)
 }
 
 // copyMigrationRecoveryFile copies a file with its mode and time.

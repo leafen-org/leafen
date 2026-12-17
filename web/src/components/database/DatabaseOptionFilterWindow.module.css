@@ -1,0 +1,125 @@
+/* A select's, multi-select's or status's filter values in the window in the
+   middle of a touch screen wider than a phone (OptionFilterChoices
+   `inWindow`), its classes joined to the desktop list's: right under the
+   window's head a white field across it, 14px 16px in with a line under it,
+   holding the chosen ones' 24px chips of 16px words, each with its 24px "×"
+   2px after the name and the next 4px on, the 17px words typed after them
+   on the same line while 60px are left for them, 8px short of the 22px "ⓧ"
+   at its end; 8px under it the options, 28px rows a pixel apart, the
+   first lit as it opens, each box 11px in and its 24px chip of 16px words
+   11px after it, their corners square. A status's groups start right under
+   the head, a group's mark 14px after its box, an option's box 8px further
+   in and its round chip 11px after it, its 10px dot 9px in. */
+:global([data-phone-sheet-window-rows]) .editorOptions {
+  gap: 0;
+  min-width: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOptionSearch {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  box-sizing: border-box;
+  min-height: 55px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: var(--bg-elevated);
+  box-shadow: none;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOptionPicks {
+  align-items: center;
+  gap: 4px;
+  padding-block-start: 2px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOptionSearch input {
+  flex: 1 1 60px;
+  min-width: 60px;
+  height: 24px;
+  margin-inline-end: 8px;
+  font-size: 17px;
+  line-height: 20px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOptionSearch > .editorClearAll {
+  align-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorChip {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorChipRemovable {
+  gap: 2px;
+  padding-inline: 8px 2px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorChipRemovable > button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--icon-secondary);
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorChipRemovable > button > svg {
+  width: 16px;
+  height: 16px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOptionList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 8px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOption {
+  flex: none;
+  gap: 11px;
+  padding-block: 0;
+  padding-inline: 11px 8px;
+  border-radius: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOption:hover {
+  background: transparent;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOption[data-lit="true"] {
+  background: var(--bg-hover);
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorOptionBox:not([data-checked="true"]) {
+  box-shadow: var(--filter-check-ring);
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorStatusList > .editorOption {
+  gap: 14px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorStatusList > .editorOption[data-nested="true"] {
+  gap: 11px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorChip[data-status-chip] {
+  padding-inline: 9px 11px;
+  border-radius: 12px;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorClear {
+  flex: none;
+}
+
+:global([data-phone-sheet-window-rows]) .editorOptions .editorChip[data-status-chip]::before {
+  width: 10px;
+  height: 10px;
+}

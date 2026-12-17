@@ -1,28 +1,40 @@
 {
   "region": "Yadda ake liƙa rubutun a cikin wakilin ku",
-  "scenes": [
+  "steps": [
     {
       "title": "Kwafi rubutun",
-      "caption": "A cikin Leafen, “Kwafi rubutu” yana kwafin rubutu mai ɗauke da lambar amfani guda ɗaya don haɗawa."
+      "caption": "“Kwafi rubutu” yana kwafin abin da za ku gaya wa wakilinku. Ba ku bukatar karanta shi."
     },
     {
-      "title": "Liƙa shi a cikin wakilin ku",
-      "caption": "Kuna liƙa shi a cikin wakili kamar Claude Code ko Codex sannan ku danna Enter."
+      "title": "Manna shi cikin hira",
+      "caption": "Ku manna shi cikin hirar wakilin AI da ke aiki a kwamfutarku, sannan ku aika."
     },
     {
-      "title": "Ba shi izinin gudana",
-      "caption": "Wakilin yana ƙara Leafen da kansa. Idan ya nemi a gudanar da umarni, ku zaɓi “Yes”."
+      "title": "Ku yarda",
+      "caption": "Lokacin da wakilin ya tambaye ku ko zai iya, ku yarda. Wasu manhajoji suna cewa “Ee” a wurin."
     },
     {
       "title": "An haɗa",
-      "caption": "Lokacin da Leafen ya nuna sunan wakilin, an haɗa."
+      "caption": "Lokacin da Leafen ya ce “An haɗa” tare da sunan wakilinku, kun gama."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Zan haɗa zuwa Leafen. Da farko, zan musanya lambar amfani guda ɗaya da maɓalli.",
-    "agentDone": "An haɗa zuwa Leafen. Yaya kuke so ku fara: matsar da wurin aikin ku na Notion zuwa nan, ko fara daga wurin aiki mara komai?",
-    "agentDoneConnected": "An haɗa da Leafen. Yanzu za ka iya amfani da shi a wannan tattaunawa."
+    "agentName": "Wakilina na AI",
+    "agentGreeting": "Me zan iya taimaka muku da shi?",
+    "writeHint": "Rubuta saƙo",
+    "paste": "Manna",
+    "pasted": "Ku haɗa kanku da Leafen na.",
+    "agentBegins": "Zan haɗa da Leafen.",
+    "agentAsks": "Ko zan iya ƙara Leafen?",
+    "allow": "Yarda",
+    "allowed": "An yarda",
+    "agentConnected": "An haɗa da Leafen."
   },
-  "shows": "Liƙa rubutun a cikin wakili yana haɗa shi kamar haka"
+  "shows": "Liƙa rubutun a cikin wakili yana haɗa shi kamar haka",
+  "tried": "An gwada da manhajar Claude (shafinta na Code), Claude Code da Codex.",
+  "chatOnly": {
+    "otherWays": "Manhajar da ke yin hira kawai ba za ta iya haɗa kanta ba: ku haɗa ta a ƙarƙashin <way>“{{ways}}”</way>.",
+    "publicAddress": "Manhajar da ke yin hira kawai ba za ta iya haɗa kanta ba: tana bukatar <way>adireshin jama'a</way> da farko."
+  }
 }

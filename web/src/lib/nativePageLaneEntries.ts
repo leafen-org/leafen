@@ -1,3 +1,6 @@
+import { formSaveOf, type NativeFormSave } from "./formSaveEntry";
+import { rowArchiveOf, rowLockOf, type NativeRowArchive, type NativeRowLock } from "./rowStateEntry";
+import { changeMadeOf, pageStateMadeOf, type ChangeMade, type PageStateMade } from "./pageStateMade";
 import type { NativePageMetadataChange, PageMetadataBaseline } from "./nativePageMetadata";
 import type { NativePageMutationBounds } from "./nativePageMutationOutbox";
 import type { GraphMutationTurn, GraphOperation, GraphRow, GraphRowTemplateFill } from "@/contentGraphWire.generated";
@@ -80,6 +83,11 @@ export interface NativeGraphMutation {
    */
   rowCopy?: NativeRowCopy;
   /**
+   * A form as its builder saves it, with no `operations` (formSaveKept.ts):
+   * sent by the form route in its turn, shown meanwhile on the page's copies.
+   */
+  formSave?: NativeFormSave;
+  /**
    * The page's changes not yet answered as the page goes, with no
    * `operations` of its own: one request that the server takes one after
    * another, each by its own ID (nativeLeavingTogether.ts), sent once and
@@ -88,8 +96,8 @@ export interface NativeGraphMutation {
   inTurn?: GraphMutationTurn[];
 }
 
-/** A row's page's move as its row's move route takes it, but for its revision, which goes as it is sent (rowMoveKept.ts). */
-export interface NativeRowMove {
+/** A row's page's move as its row's move route takes it, but for its revision, which goes as it is sent (rowMoveKept.ts), and when it was pressed. */
+export interface NativeRowMove extends Partial<ChangeMade> {
   rowId: string;
   target: Pick<DatabaseRowPageActionInput, "targetPageId" | "targetTopLevel" | "targetTeamspaceId" | "targetDataSourceId" | "leaveDatabase"
     | "fromTrash" | "acceptDroppedPropertyIds">;
@@ -100,19 +108,25 @@ function rowMoveOf(value: unknown, bounds: NativePageMutationBounds): NativeRowM
   if (!kept || !target || [target.targetPageId, target.targetTopLevel, target.targetDataSourceId].filter(Boolean).length !== 1) {
     throw new RangeError("Row move is not one row's.");
   }
-  return { rowId: boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId"), target: target as NativeRowMove["target"] };
+  return { rowId: boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId"), target: target as NativeRowMove["target"], ...changeMadeOf(kept) };
 }
 
-/** A database item's copy as its row's copy route takes it, but for its revision (rowCopyKept.ts); `drawn`, the copies as drawn at the press. */
+/**
+ * A database item's copy as its row's copy route takes it, but for its
+ * revision (rowCopyKept.ts); `drawn`, the copies as drawn at the press. The
+ * request is the item and its place: the server makes the item's tree
+ * however large, in its own pieces, and `drawn` only shows it meanwhile, so
+ * the bound of a change's own operations is not the copy's.
+ */
 export interface NativeRowCopy {
   rowId: string;
   position?: string;
   drawn: GraphRow[];
 }
 
-function rowCopyOf(value: unknown, bounds: NativePageMutationBounds, maximum: number): NativeRowCopy {
+function rowCopyOf(value: unknown, bounds: NativePageMutationBounds): NativeRowCopy {
   const kept = recordOf(value);
-  if (!kept || !Array.isArray(kept.drawn) || kept.drawn.length === 0 || kept.drawn.length > maximum
+  if (!kept || !Array.isArray(kept.drawn) || kept.drawn.length === 0
     || kept.drawn.some((row) => typeof recordOf(row)?.id !== "string") || (kept.position !== undefined && typeof kept.position !== "string")) {
     throw new RangeError("Row copy is not one row's.");
   }
@@ -130,45 +144,56 @@ export function rowCopyShown({ drawn }: NativeRowCopy): GraphOperation[] {
  * DatabaseRowPageValuesInput), a task's status as 내 작업 sets it
  * (`taskStatus`, markMyTaskDone — by group or name, for the server to find
  * in the task's database; `shows`, the value of its database's status that
- * this device draws on the task's table and page meanwhile), or its page's
+ * this device draws on the task's table and page meanwhile), its page's
  * icon, cover or style (`presentation`, written over the row as the server
- * holds it when it goes); the kept change's ID is its write's. One of the three.
+ * holds it when it goes), its page archived or brought back (`archive`), or
+ * locked for everyone or unlocked (`lock`); the kept change's ID is its
+ * write's. One of the five.
  */
 export interface NativeRowValues {
   rowId: string;
   input?: Omit<DatabaseRowPageValuesInput, "mutationId">;
   taskStatus?: { workspaceId: string; done: boolean; group?: string; statusName?: string; shows?: DatabaseRowPageValuesInput["values"] };
   presentation?: Omit<DatabaseRowPagePresentationInput, "expectedAuthorityRevision">;
+  archive?: NativeRowArchive;
+  lock?: NativeRowLock;
 }
 
 function rowValuesOf(value: unknown, bounds: NativePageMutationBounds): NativeRowValues {
   const kept = recordOf(value), input = recordOf(kept?.input), task = recordOf(kept?.taskStatus), look = recordOf(kept?.presentation);
-  if (!kept || [input, task, look].filter(Boolean).length !== 1 || (input && !recordOf(input.values))
+  const archive = kept?.archive === undefined ? null : rowArchiveOf(kept.archive), lock = kept?.lock === undefined ? null : rowLockOf(kept.lock);
+  if (!kept || [input, task, look, archive, lock].filter(Boolean).length !== 1 || (input && !recordOf(input.values))
     || (task && (typeof task.workspaceId !== "string" || typeof task.done !== "boolean" || (task.shows !== undefined && !recordOf(task.shows))))) {
     throw new RangeError("Row values are not one row's.");
   }
   const rowId = boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId");
+  if (archive) return { rowId, archive };
+  if (lock) return { rowId, lock };
   return input ? { rowId, input: input as NativeRowValues["input"] } : task ? { rowId, taskStatus: task as NativeRowValues["taskStatus"] }
     : { rowId, presentation: look as NativeRowValues["presentation"] };
 }
 
-/** Rows going to the trash, or out of it (`trash` false), by their own route (rowTrashKept.ts). */
-export interface NativeRowTrash {
+/**
+ * Rows going to the trash, or out of it (`trash` false), by their own route
+ * (rowTrashKept.ts), which sends each row on its own: how many there are and
+ * how many are drawn with them is not bound by a change's own operations.
+ */
+export interface NativeRowTrash extends Partial<ChangeMade> {
   rowIds: string[];
   trash: boolean;
   /** The rows as drawn at the press, their sub-items with them: shown gone meanwhile, or back as drawn. */
   drawn?: GraphRow[];
 }
 
-function rowTrashOf(value: unknown, bounds: NativePageMutationBounds, maximum: number): NativeRowTrash {
+function rowTrashOf(value: unknown, bounds: NativePageMutationBounds): NativeRowTrash {
   const kept = recordOf(value);
   const drawn = kept?.drawn === undefined ? [] : kept.drawn;
-  if (!kept || !Array.isArray(kept.rowIds) || kept.rowIds.length === 0 || kept.rowIds.length > maximum || typeof kept.trash !== "boolean"
-    || !Array.isArray(drawn) || drawn.length > maximum || drawn.some((row) => typeof recordOf(row)?.id !== "string")) {
+  if (!kept || !Array.isArray(kept.rowIds) || kept.rowIds.length === 0 || typeof kept.trash !== "boolean"
+    || !Array.isArray(drawn) || drawn.some((row) => typeof recordOf(row)?.id !== "string")) {
     throw new RangeError("Row trash is not one change's rows.");
   }
   return { rowIds: kept.rowIds.map((id) => boundedIdentity(id, bounds.maxPageIdCharacters, "rowId")), trash: kept.trash,
-    ...(drawn.length ? { drawn: drawn as GraphRow[] } : {}) };
+    ...(drawn.length ? { drawn: drawn as GraphRow[] } : {}), ...changeMadeOf(kept) };
 }
 
 /**
@@ -247,6 +272,8 @@ export interface NativeMetadataMutation {
    */
   after?: string[];
   carriesAfter?: true;
+  /** When each part of the page's state it sets was pressed (pageStateMade.ts); none for one kept before changes said so. */
+  made?: PageStateMade;
 }
 
 /**
@@ -278,13 +305,15 @@ export type NativeGraphLaneEvent =
   | { kind: "kept"; pageId: string }
   // A page made here that the server now has.
   | { kind: "made"; pageId: string }
+  // What the page shows isn't what the server holds: it is read again.
   | { kind: "merged"; pageId: string }
-  // A graph mutation the server answered, taking or refusing it (`refused`).
-  | { kind: "answered"; mutationId: string; pageId: string; refused?: true }
+  // A graph mutation the server answered, taking or refusing it (`refused`, and why).
+  | { kind: "answered"; mutationId: string; pageId: string; refused?: true; error?: unknown }
   // A kept change the server refused for good, dropped from the device;
   // `settings` when it was the page's title, icon or other setting, and
-  // `written` the entry as it was kept (for what it wrote: refusedEditsNotice.ts).
-  | { error: unknown; kind: "rejected"; pageId: string; settings?: true; written?: unknown }
+  // `written` the entry as it was kept (for what it wrote: refusedEditsNotice.ts),
+  // under `entryKey`; `elsewhere` when another tab's turn sent it (refusedElsewhere.ts).
+  | { error: unknown; kind: "rejected"; pageId: string; settings?: true; written?: unknown; entryKey?: string; elsewhere?: true }
   // A change neither the store nor the server could take, with no room to
   // write it down past the store: on screen, not saved yet, sent again
   // until one takes it (nativePageMutationPastStore.ts).
@@ -329,12 +358,14 @@ export function validateGraphMutation(
   // A database start on a page with no line takes none away.
   const start = input?.start === undefined ? undefined : databaseStartOf(input.start, bounds);
   const rowTemplates = input?.rowTemplates === undefined ? [] : rowTemplatesOf(input.rowTemplates, bounds);
-  // Rows going to or out of the trash, and a row's values, go by their own routes, with no operations.
-  const rowTrash = input?.rowTrash === undefined ? undefined : rowTrashOf(input.rowTrash, bounds, maximum);
+  // Rows going to or out of the trash, a row's values, its move and its copy, and a form go by their own routes, with no
+  // operations: the bound is of the operations alone.
+  const rowTrash = input?.rowTrash === undefined ? undefined : rowTrashOf(input.rowTrash, bounds);
   const rowValues = input?.rowValues === undefined ? undefined : rowValuesOf(input.rowValues, bounds);
   const rowMove = input?.rowMove === undefined ? undefined : rowMoveOf(input.rowMove, bounds);
-  const rowCopy = input?.rowCopy === undefined ? undefined : rowCopyOf(input.rowCopy, bounds, maximum);
-  const byRoute = [rowTrash, rowValues, rowMove, rowCopy].filter(Boolean).length;
+  const rowCopy = input?.rowCopy === undefined ? undefined : rowCopyOf(input.rowCopy, bounds);
+  const formSave = input?.formSave === undefined ? undefined : formSaveOf(input.formSave);
+  const byRoute = [rowTrash, rowValues, rowMove, rowCopy, formSave].filter(Boolean).length;
   if (!input || !Array.isArray(input.operations) || (input.operations.length === 0 && !start && !byRoute)
     || input.operations.length > maximum || (byRoute && input.operations.length > 0) || byRoute > 1) {
     throw new RangeError("Graph mutation exceeds its configured operation bound.");
@@ -352,6 +383,7 @@ export function validateGraphMutation(
     ...(rowValues ? { rowValues } : {}),
     ...(rowMove ? { rowMove } : {}),
     ...(rowCopy ? { rowCopy } : {}),
+    ...(formSave ? { formSave } : {}),
   };
 }
 
@@ -379,6 +411,7 @@ export function graphMutationOf(
       ...(value.rowValues !== undefined ? { rowValues: value.rowValues as NativeRowValues } : {}),
       ...(value.rowMove !== undefined ? { rowMove: value.rowMove as NativeRowMove } : {}),
       ...(value.rowCopy !== undefined ? { rowCopy: value.rowCopy as NativeRowCopy } : {}),
+      ...(value.formSave !== undefined ? { formSave: value.formSave as NativeFormSave } : {}),
     }, bounds);
   } catch {
     return "unreadable";
@@ -397,6 +430,7 @@ export function validateMetadataMutation(
   }
   // The title's marks it was typed on, and a wiki's page's wiki, go with it
   // as made: sent again after a reload, it is sent as it was the first time.
+  const made = pageStateMadeOf(input.made);
   return {
     baseline: { cursor: baseline.cursor, inTrash: baseline.inTrash, parentId: baseline.parentId, title: baseline.title,
       ...(Array.isArray(baseline.titleSpans) && baseline.titleSpans.length ? { titleSpans: baseline.titleSpans } : {}),
@@ -408,6 +442,7 @@ export function validateMetadataMutation(
     ...(Array.isArray(input.after) && input.after.length
       ? { after: input.after.slice(0, 64).map((id) => boundedIdentity(id, bounds.maxMutationIdCharacters, "after")) } : {}),
     ...(input.carriesAfter === true ? { carriesAfter: true as const } : {}),
+    ...(made ? { made } : {}),
   };
 }
 
@@ -424,6 +459,7 @@ export function metadataMutationOf(
       change: value.change as NativePageMetadataChange,
       mutationId: String(value.mutationId ?? ""),
       pageId: String(value.pageId ?? ""),
+      ...(value.made === undefined ? {} : { made: value.made as PageStateMade, after: value.after as string[] | undefined }),
     }, bounds);
   } catch {
     return "unreadable";

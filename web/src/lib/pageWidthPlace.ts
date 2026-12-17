@@ -1,3 +1,5 @@
+import { afterNextPaint } from "./afterPress";
+
 /*
  * The block a page is read at stays where it stands as the page's width
  * changes — a side peek opening or closing beside it, the sidebar shown or
@@ -13,13 +15,15 @@
  * where the scroll took it. Looked for in the frame after each scroll, it
  * hit-tested the whole page after every Enter that rolled the caret down,
  * before the next key (2026-11-14: 5.7 ms at CPU ×2 on a long page of
- * pictures). As a press starts (before what it opens changes the width)
- * where it stands is read again, without looking for it anew while it is
- * still in the window: looking hit-tested the whole page at each key and
- * press, two at a ⌘V (2026-11-14: 17 ms of a ⌘V and 5.5 of an Enter on a
- * long page of pictures at CPU ×2). When the width of the page or of its
- * column changes, the page scrolls so that block stands where it stood,
- * before that frame is painted.
+ * pictures). Once a press is painted, where it stands is read again,
+ * without looking for it anew while it is still in the window: looking
+ * hit-tested the whole page at each key and press, two at a ⌘V (2026-11-14:
+ * 17 ms of a ⌘V and 5.5 of an Enter on a long page of pictures at CPU ×2).
+ * A change of the page's height (a line made or grown, a picture come in)
+ * reads it too, as the page is laid out for it. When the width of the page or
+ * of its column changes, the page scrolls so that block stands where it
+ * stood, before that frame is painted: what a press opens or closes in its
+ * own frame (Escape closing a side peek) finds the place read before it.
  */
 
 // How far under the window's top the block is looked for: the first point
@@ -70,16 +74,21 @@ export function keepPlaceAcrossWidths(scroller: HTMLElement): () => void {
       ? { idle: window.requestIdleCallback(readIdle, { timeout: LOOK_WAIT_MS }) }
       : { timer: window.setTimeout(readIdle, LOOK_AFTER_SCROLL_MS) };
   };
-  // A press: the block held, where it stands now, while it is in the window;
-  // none found at the last read, none looked for again until the page moves
-  // (2026-11-14: four points hit-tested at each press on a page with no block
-  // at its top, some 20 ms of a press at CPU ×2). A key may move what it
-  // stands over: the next press reads again. A modifier held alone opens,
-  // closes and moves nothing, and reads nothing (2026-11-15: the ⌘ of a ⌘V
-  // laid out a 1,031-block page again, 3.3 ms at CPU ×2).
+  // A press: the block held, where it stands once the press is painted,
+  // while it is in the window; none found at the last read, none looked for
+  // again until the page moves (2026-11-14: four points hit-tested at each
+  // press on a page with no block at its top, some 20 ms of a press at CPU
+  // ×2). A key may move what it stands over: it is read again then. Read as
+  // the press began, its boxes were laid out anew inside the press whenever
+  // a listener before had changed the page (a key's own marks: the whole of a
+  // page of 30,000 lines at each key). A modifier held alone opens, closes and
+  // moves nothing, and reads nothing (2026-11-15: the ⌘ of a ⌘V laid out a
+  // 1,031-block page again, 3.3 ms at CPU ×2).
+  let pressLook: (() => void) | null = null;
   const readAtPress = (event: Event) => {
     if (event instanceof KeyboardEvent && LONE_MODIFIERS.has(event.key)) return;
-    try { pressRead(); } finally { if (event.type === "keydown") known = false; }
+    if (event.type === "keydown") known = false;
+    pressLook ??= afterNextPaint(() => { pressLook = null; pressRead(); });
   };
   const pressRead = () => {
     if (known && !place) return;
@@ -110,7 +119,12 @@ export function keepPlaceAcrossWidths(scroller: HTMLElement): () => void {
       widths.set(entry.target, width);
       if (was !== undefined && Math.abs(was - width) >= 0.5) changed = true;
     }
-    if (!changed || !place?.block.isConnected) return;
+    if (!place?.block.isConnected) return;
+    // Only its height changed: the block held is read where it now stands, the page just laid out.
+    if (!changed) {
+      place = { block: place.block, top: place.block.getBoundingClientRect().top };
+      return;
+    }
     const moved = place.block.getBoundingClientRect().top - place.top;
     if (Math.abs(moved) < 0.5) return;
     scroller.scrollTop += moved;
@@ -127,6 +141,7 @@ export function keepPlaceAcrossWidths(scroller: HTMLElement): () => void {
   window.addEventListener("keydown", readAtPress, { capture: true, passive: true });
   frame = window.requestAnimationFrame(readNext);
   return () => {
+    pressLook?.();
     if (frame) window.cancelAnimationFrame(frame);
     if (look && "idle" in look) window.cancelIdleCallback(look.idle);
     else if (look) window.clearTimeout(look.timer);

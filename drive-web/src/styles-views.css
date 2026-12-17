@@ -1,0 +1,313 @@
+/* The views' own parts — Activity, the grid, empty lists, Spam, shared drives, imports and the drop pill — loaded right
+   after styles.css, in the order they had in it. */
+/* The Activity list as the original's: each group under its mark and name in a band 48 high, 24 under what is above,
+   its words a pixel under the band's middle; its end the button that deals with an item (64 across) and, right after it,
+   the item's menu (36), at every width. */
+.activity-table .inbox-group {
+  display: flex; align-items: center; gap: 8px; height: 48px; margin-block-start: 24px; padding-block: 2px 0; padding-inline: 9px 8px;
+  color: var(--muted); font-size: 14px; font-weight: 500;
+}
+.activity-bar + .activity-table { margin-top: 12px; }
+.inbox-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0; }
+/* Where an item is, in the words' own colour and weight as the original's. */
+.activity-table .col-location .file-name { color: var(--text); font-weight: 500; }
+.inbox-actions > .inbox-deal { min-width: 64px; height: 32px; padding: 0 12px; justify-content: center; }
+.inbox-actions > .icon-button.small { width: 36px; height: 36px; }
+/* The activity's refresh, a pill under its title as the original's: 118 by 32, 5 below the head. */
+.activity-bar { display: flex; margin: 5px 0 0 1px; }
+.refresh-pill {
+  display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; height: 32px; padding: 0 23px 0 15px;
+  border: 1px solid var(--outline); border-radius: 16px; background: none; color: var(--accent); font: inherit; font-weight: 500; cursor: pointer;
+}
+.refresh-pill:hover { background: var(--hover); }
+.activity-tile { grid-template-rows: auto 1fr auto auto; }
+/* A tile's words, small and grey under its picture; an item's own line in the details keeps the original's 14. */
+.activity-tile .activity-said { padding: 8px 12px 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.activity-tile > .text-button { justify-self: start; margin: 4px 4px 8px; }
+.inbox-said { display: grid; gap: 2px; white-space: normal; }
+/* The upload options as the original's: its choices right under its words, 296 high in all. */
+.upload-options-said { margin: 0; line-height: 20px; }
+.dialog-body:has(> .upload-options-said) { gap: 0; }
+.radio-row { display: flex; align-items: center; gap: 22px; height: 48px; padding-left: 14px; cursor: default; }
+.radio-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.version-tag { justify-self: start; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); font-size: 12px; }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-owner, .col-modified, .col-changed, .col-recency, .col-trashed, .col-size, .col-sharedBy, .col-sharedDate, .col-opened, .col-reason, .col-location { color: var(--muted); }
+
+.file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 17px; padding: 16px 0 0 2px; }
+/* Files start a row of their own after the folders. */
+.grid-break { grid-column: 1 / -1; }
+.tile { border-radius: 12px; background: var(--tile); display: flex; flex-direction: column; min-width: 0; aspect-ratio: 1; padding: 0 8px 8px; cursor: default; user-select: none; }
+.tile:hover { background: var(--hover); }
+.tile.selected { background: var(--picked); color: var(--picked-ink); }
+.folder-tile { aspect-ratio: auto; align-self: start; padding-bottom: 0; }
+.tile-head { display: flex; flex: none; align-items: center; gap: 12px; height: 48px; padding: 0 0 0 8px; }
+.tile-name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-body { display: grid; flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; border-radius: 4px; background: var(--panel); overflow: hidden; }
+/* A file's picture fills its place from the top: what is wider is cut at the sides, what is taller at the foot. */
+.thumbnail { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+
+.kind-icon { position: relative; display: inline-grid; place-items: center; flex: none; }
+.kind-tile { border-radius: 4px; color: var(--on-color); font-weight: 700; line-height: 1; }
+.kind-shortcut {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 9px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* An empty list as the original's: its picture 200 by 195, a 24/32 title 21px under it, a 16/24 line 8px under that. */
+.empty { display: grid; justify-items: center; gap: 8px; padding: 107px 16px 64px; text-align: center; }
+/* Spam as the original's: a head 51 high with no chips, its picture 200 high 103 below it. */
+.file-view.spam > .view-head { min-height: 51px; }
+.file-view.spam .empty { padding-top: 103px; }
+.file-view.spam .empty > .empty-art:not(.small) { height: 200px; }
+.file-view.spam > .view-head > .view-tools { align-self: flex-start; margin-top: 5px; }
+.file-view.spam .empty p { max-width: none; }
+.empty h2 { margin: 13px 0 0; font-size: 24px; line-height: 32px; font-weight: 400; }
+.empty p { margin: 0; color: var(--muted); max-width: 560px; font-size: 16px; line-height: 24px; }
+.empty > .empty-art:not(.small) { height: 195px; }
+/* A folder's, its picture 200 square, as the original's. */
+.empty.in-folder > .empty-art:not(.small) { height: 200px; }
+.empty-art {
+  width: 200px;
+  height: 160px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 30% 30%, var(--accent-soft), transparent 60%), radial-gradient(circle at 70% 70%, var(--peach-soft), transparent 55%), var(--bg);
+}
+.empty-art.small { width: 120px; height: 100px; margin: 0 auto; }
+
+.section-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 18px; font-size: 15px; font-weight: 500; }
+.section-toggle:hover { background: var(--hover); }
+.section-row { display: flex; align-items: center; justify-content: space-between; }
+.more-link { margin: 12px 0; }
+
+.workspace-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; padding: 8px 0 16px; }
+.workspace-card { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: var(--tile); cursor: pointer; }
+.workspace-card:hover { background: var(--hover); }
+.workspace-card.create { flex-direction: column; align-items: flex-start; cursor: default; }
+.workspace-art { width: 100%; height: 110px; border-radius: 12px; background: linear-gradient(135deg, var(--art-1), var(--art-2) 60%, var(--art-3)); }
+/* As the original's: the head's details at its top, the making card 363 wide with its picture across its top, and the hidden ones' row. */
+.file-view.workspaces > .view-head { min-height: 51px; }
+.file-view.workspaces > .view-head > .view-tools { align-self: flex-start; margin-top: 5px; }
+.file-view.workspaces > .workspace-cards { grid-template-columns: repeat(auto-fill, 363px); padding: 9px 0 16px 1px; }
+.workspace-card.create { box-sizing: border-box; width: 363px; gap: 0; padding: 1px 1px 25px; border-radius: 12px; }
+.workspace-card.create > .workspace-art { width: 361px; height: 180px; border-radius: 11px 11px 0 0; }
+.workspace-card.create > .setup-title { margin: 16px 24px 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.workspace-card.create > .muted { margin: 8px 24px 0; width: 313px; font-size: 14px; line-height: 20px; }
+.workspace-card.create > .outline-button { margin: 26px 24px 0; height: 40px; padding: 0 23px; border-radius: 20px; }
+.hidden-workspaces { margin-top: -3px; }
+.hidden-workspaces-head { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-right: 8px; }
+.hidden-workspaces-head h2 { margin: 0 0 0 1px; font-size: 14px; line-height: 20px; font-weight: 500; }
+.hidden-workspaces-none { display: grid; justify-items: center; padding-top: 5px; text-align: center; }
+.hidden-workspaces-none h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.hidden-workspaces-none p { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+
+
+
+/* The dialogs' frames, the original's questions and the text fields are in styles-dialogs.css. */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { padding: 12px 16px; color: var(--muted); border-bottom: 3px solid transparent; }
+.tab.selected { color: var(--accent); border-bottom-color: var(--accent); }
+.picker-list { display: grid; min-height: 240px; max-height: 320px; overflow-y: auto; align-content: start; }
+.picker-row { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; border-radius: 8px; cursor: default; }
+.picker-row:hover { background: var(--hover); }
+.picker-row.selected { background: var(--selected); }
+
+.menu-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.menu {
+  position: fixed;
+  pointer-events: auto;
+  min-width: 220px;
+  max-width: 360px;
+  padding: 8px 0;
+  border-radius: 4px;
+  background: var(--panel);
+  /* Its own words' colour and weight, not those of where it opens (a list's grey bold head). */
+  color: var(--text);
+  font-weight: 400;
+  box-shadow: 0 2px 6px var(--shade-15), 0 6px 20px var(--shade-15);
+}
+/* An item as the original's: its mark 20 across 12 in, its words at 48, its keys 11 in grey. */
+.menu-item { display: flex; align-items: center; gap: 16px; height: 32px; padding: 0 12px; white-space: nowrap; cursor: default; position: relative; }
+.menu-item:hover:not(.disabled), .menu-item.open { background: var(--hover); }
+.menu-item.disabled { color: var(--muted); opacity: 0.6; }
+.menu-item.danger, .menu-item.danger .menu-icon { color: var(--danger); }
+.menu-item.danger > .menu { color: var(--text); }
+/* A submenu lies over the lines after its own, where it opens back over the menus it came from. */
+.menu .menu { z-index: 1; }
+.menu-icon { width: 20px; display: inline-grid; place-items: center; color: var(--muted); }
+.menu-label { flex: 1; display: flex; flex-direction: column; }
+.menu-hint { font-size: 12px; color: var(--muted); max-width: 290px; white-space: normal; }
+.chip .chip-label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item:has(.menu-hint) { height: auto; min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
+.menu-shortcut { color: var(--muted); font-size: 11px; margin-left: 24px; }
+/* A phone has no keys to press. */
+@media (hover: none) and (max-width: 600px) { .menu-shortcut { display: none; } }
+.menu-separator { height: 1px; margin: 8px 0; background: var(--line); }
+.menu-heading { padding: 8px 16px 4px; font-size: 12px; color: var(--muted); }
+
+.foot-panels { position: fixed; right: 24px; bottom: 0; display: flex; flex-flow: row-reverse wrap-reverse; align-items: flex-end; gap: 8px; max-width: calc(100vw - 48px); z-index: 20; }
+.error-text { color: var(--danger); font-size: 12px; }
+
+.toasts { position: fixed; left: 24px; bottom: 24px; display: grid; gap: 8px; z-index: 50; }
+/* The original's notice: 52 high for a line, its words 24 in and wrapping past 304, its action and its 22 close button after them. */
+.toast {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 13px 24px;
+  border-radius: 2px;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  line-height: 18px;
+  box-shadow: 0 3px 10px var(--shade-30);
+}
+/* As the original's: a notice 568 at most, its words filling what its actions leave. */
+.toast { max-width: 568px; }
+.toast > .grow { min-width: 0; padding-right: 4px; }
+/* As the original's: each action 20 past what comes before it, in the words' own weight. */
+.toast-action { color: var(--toast-action); font-weight: 400; padding: 0 0 0 20px; border-radius: 4px; line-height: 18px; }
+.toast > .icon-button.small { width: 22px; height: 22px; margin-left: 16px; }
+
+kbd { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); font-size: 12px; font-family: inherit; }
+
+/* Shared drives: the list, the drive's head in its theme, the theme gallery. */
+/* As the original's: its members 1200 across from the page's edge, a drive's picture 24 and 16 in, its name 16 past it in 500. */
+.drive-cols { grid-template-columns: minmax(200px, 1fr) 159px 48px; }
+.file-row.drive-cols:not(.file-head) > .cell:first-child { gap: 16px; padding-left: 16px; }
+.file-row.drive-cols:not(.file-head) .file-name { font-weight: 500; }
+/* A picked drive's bar in the place of the search box, as the original's: 40 high, 4 past it each way. */
+.selection-bar.drives-bar { margin: 5px 0 4px -3px; }
+/* As the original's: 200 by 32 under the head, in the chips' outline. */
+.drive-search {
+  display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: 200px; height: 32px;
+  padding: 0 8px 0 6px; margin: 9px 0 8px 1px; border: 1px solid var(--outline); border-radius: 8px; color: var(--muted);
+}
+.drive-search input { min-width: 0; }
+.drives-hidden-link { height: 36px; margin-block-start: -3px; margin-inline-end: 3px; }
+.drive-search input { flex: 1; border: 0; background: transparent; color: var(--text); font: inherit; outline: none; }
+.theme-sky { background: var(--theme-sky); }
+.theme-meadow { background: var(--theme-meadow); }
+.theme-dune { background: var(--theme-dune); }
+.theme-rose { background: var(--theme-rose); }
+.theme-slate { background: var(--theme-slate); }
+.theme-violet { background: var(--theme-violet); }
+.theme-teal { background: var(--theme-teal); }
+.theme-sunset { background: var(--theme-sunset); }
+
+@media (max-width: 900px) {
+  .frame, .frame.with-details { grid-template-columns: 0 1fr; }
+  .nav { display: none; }
+  /* The places open over the page, as the original's do on a phone. */
+  .places-button { display: inline-grid; flex: none; }
+  .places-behind { display: block; position: fixed; inset: 0; z-index: 24; background: var(--scrim); }
+  .nav.open {
+    display: flex; position: fixed; inset: 0 auto 0 0; z-index: 25; box-sizing: border-box;
+    width: min(288px, calc(100vw - 56px)); padding-top: 16px; overflow-y: auto; background: var(--bg); box-shadow: 0 8px 24px var(--shade-30);
+  }
+  .details { position: fixed; right: 0; top: 64px; bottom: 0; width: 336px; z-index: 15; }
+  .brand { width: auto; }
+}
+/* A phone's width: the name takes less room, the search box and the account's button keeping theirs. */
+@media (max-width: 600px) {
+  .header { gap: 4px; padding: 8px; }
+  .header .brand-mark { display: none; }
+  .brand { flex: none; }
+  /* The head's name alone is the button home: a finger's size, 44, not the words' 22 high (or "Drive"'s 42 wide). */
+  .header > button.brand { min-width: 44px; min-height: 44px; }
+  .brand-words { flex-direction: column; align-items: flex-start; gap: 0; }
+  .brand-name { font-size: 18px; line-height: 22px; }
+}
+/* A guide's card where the list is narrow, on a phone or beside the details: its action under its words, not squeezing them. */
+.setup { container-type: inline-size; }
+@container (max-width: 480px) {
+  .setup-card { flex-wrap: wrap; column-gap: 12px; row-gap: 4px; }
+  .setup-card > .grow { flex-basis: calc(100% - 112px); }
+  .setup-card > .icon-button { order: 1; }
+  .setup-card > .text-button { order: 2; margin-left: 40px; }
+}
+
+.file-row.drop-target,
+.tile.drop-target {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+.icon-hover { display: inline-flex; }
+.select-band {
+  position: absolute;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.person-name { font-weight: 500; }
+.banner { padding: 10px 14px; border-radius: 8px; background: var(--accent-soft); }
+.banner.info { font-size: 13px; }
+.avatar.small { width: 22px; height: 22px; font-size: 10px; }
+.small-note { margin: 0; font-size: 12px; }
+.dialog-text { margin: 0; color: var(--muted); line-height: 20px; }
+.text-button.filled { background: var(--accent); color: var(--on-accent); padding: 8px 20px; }
+.access-page { flex: 1 0 auto; display: grid; grid-template-columns: 360px 204px; gap: 30px; align-content: start; justify-content: center; padding: 82px 24px 24px; background: var(--panel); }
+.access-page > .empty-art { width: 204px; height: 210px; margin-top: 15px; }
+.access-card { display: grid; justify-items: start; }
+.access-card .brand { height: 36px; padding: 0; }
+.access-card h1 { margin: 32px 0 0; font-size: 32px; line-height: 40px; font-weight: 400; }
+.access-card p { margin: 14px 0 0; line-height: 20px; }
+.access-card a { color: var(--accent); text-decoration: none; }
+.access-card a:hover { text-decoration: underline; }
+.access-account .face.small { width: 28px; height: 28px; }
+.access-role { display: flex; align-items: center; gap: 22px; height: 48px; padding-left: 14px; font-size: 16px; line-height: 20px; }
+.access-role input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.access-card .text-field { box-sizing: border-box; width: 100%; height: 92px; margin-top: 20px; padding: 14px 15px; resize: none; font-size: 16px; line-height: 20px; }
+.access-card .pill-button { height: 40px; margin-top: 24px; padding: 0 24px; }
+.access-card .access-who { justify-self: center; margin-top: 58px; }
+.access-account {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: center; height: 32px; margin-top: 7px; padding: 0 11px 0 2px;
+  border: 1px solid var(--outline); border-radius: 16px; font-weight: 500;
+}
+.access-account:hover { background: var(--hover); }
+@media (max-width: 660px) { .access-page { grid-template-columns: minmax(0, 360px); } .access-page > .empty-art { display: none; } }
+
+/* Importing from another drive. */
+.import-steps { display: grid; gap: 12px; margin: 0; padding-inline-start: 20px; }
+.import-steps input[type="file"] { display: block; margin-top: 8px; }
+.import-into { display: grid; gap: 8px; margin-top: 8px; }
+.import-into label { display: flex; align-items: flex-start; gap: 8px; }
+.import-failed { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.import-path { overflow-wrap: anywhere; }
+.import-person { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.imports .uploads-list { max-height: min(420px, 60vh); }
+.import-row { display: grid; gap: 4px; padding: 12px 20px; }
+.import-row + .import-row { border-top: 1px solid var(--line); }
+.import-row > .file-name { font-weight: 500; }
+.import-line { color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.import-bar { height: 4px; margin: 4px 0; border-radius: 2px; background: var(--line); overflow: hidden; }
+.import-bar span { display: block; height: 100%; width: var(--part); background: var(--accent); }
+.import-buttons { display: flex; flex-wrap: wrap; margin-inline: -12px; }
+.import-buttons .text-button { padding: 6px 12px; }
+/* Where dropped files go (files/fileDrop.tsx), as the original's pill under the list. */
+.drop-hint {
+  position: fixed; z-index: 30; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+}
+.drop-hint-cloud {
+  display: grid; place-items: center; width: 52px; height: 36px; border-radius: 18px 18px 12px 12px;
+  background: var(--accent); color: var(--on-accent);
+}
+.drop-hint-pill {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 28px; border-radius: 24px;
+  background: var(--accent); color: var(--on-accent); font-size: 13px; white-space: nowrap;
+}
+.drop-hint-place { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.drop-hint-place .kind-icon { --kind-folder: var(--on-accent); }

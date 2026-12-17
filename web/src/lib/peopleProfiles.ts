@@ -8,6 +8,7 @@ import { bundledCoverGallery } from "@/coverImageWire.generated";
 import type { Session } from "@/types";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
+import { pagesAddress } from "./pagesAddressSpace.mjs";
 
 /**
  * A workspace's people profiles: the card a member's name shows, their
@@ -82,10 +83,10 @@ export function usePeopleProfileSettings() {
 }
 
 export function personProfileHref(userId: string) {
-  return `/people/${encodeURIComponent(userId)}`;
+  return pagesAddress(`/people/${encodeURIComponent(userId)}`);
 }
 
-export const PEOPLE_DIRECTORY_HREF = "/people";
+export const PEOPLE_DIRECTORY_HREF = pagesAddress("/people");
 
 /**
  * The address a person's link is copied as: their People row's own page

@@ -158,7 +158,7 @@ func notionMarkdownMentionPathID(path string) bool {
 // version1AddressWords is the words "v1" reads a person's mention tag of
 // another address as (seen 2026-11-11): of a page's, a database's or a data
 // source's address — Notion's, the app's, a path ending in the ID, or
-// collection://ID — the app's address of it, /p/ and the ID's 32 digits;
+// collection://ID — the server's address of it by the ID's 32 digits;
 // of any other its address as written.
 func (parser *workspaceImportInlineParser) version1AddressWords(address string) string {
 	trimmed := strings.TrimSpace(address)
@@ -179,7 +179,7 @@ func (parser *workspaceImportInlineParser) version1AddressWords(address string) 
 		}
 	}
 	if hex := notionMarkdownAddressHex(id); named && hex != "" {
-		return strings.TrimRight(parser.sitePages.Origin, "/") + "/p/" + hex
+		return strings.TrimRight(parser.sitePages.Origin, "/") + pagesPagePath(hex)
 	}
 	return address
 }

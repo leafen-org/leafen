@@ -137,7 +137,7 @@ func databaseJSONObject(raw json.RawMessage) (map[string]any, error) {
 	}
 	object, ok := value.(map[string]any)
 	if !ok {
-		return nil, graphInputError(errorCodeGraphInvalid, "Check the content structure.")
+		return nil, graphContentRefused("Check the content structure.", "the value is a JSON object, {} for none")
 	}
 	return object, nil
 }

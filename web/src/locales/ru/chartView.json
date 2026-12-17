@@ -31,10 +31,6 @@
     "donut": "Кольцевая",
     "number": "Число"
   },
-  "dateRangeDays_one": "{{count}} день",
-  "dateRangeDays_few": "{{count}} дня",
-  "dateRangeDays_many": "{{count}} дней",
-  "dateRangeDays_other": "{{count}} дня",
   "empty": "Пусто",
   "legend": "Легенда диаграммы",
   "missingProperty": "сохраненное свойство",
@@ -44,6 +40,14 @@
   "noGroupProperty": "Пока нечего отображать на диаграмме",
   "noGroupPropertyDesc": "Добавьте свойство «Выбор», «Статус», «Человек», «Флажок», «Дата», «Число» или «Текст», чтобы сгруппировать эту диаграмму.",
   "total": "Всего",
+  "donutCenterNames": {
+    "sum": "Сумма: {{property}}",
+    "average": "Среднее: {{property}}",
+    "median": "Медиана: {{property}}",
+    "min": "Минимум: {{property}}",
+    "max": "Максимум: {{property}}",
+    "unique": "Уникальные: {{property}}"
+  },
   "unsupportedAggregateDesc": "Вычисление «{{aggregate}}» недоступно для свойства {{property}}. Выберите совместимое свойство или вычисление.",
   "unsupportedAggregateTitle": "Это вычисление недоступно для диаграммы",
   "untitledProperty": "Без названия",
@@ -218,7 +222,7 @@
   "pictureFileName": "Диаграмма",
   "editChart": "Изменить диаграмму",
   "chartSettings": "Настройки диаграммы",
-  "valueOfProperty": "{{aggregate}} по свойству {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} по «{{property}}»",
   "dateBy": {
     "relative": "Относительная",

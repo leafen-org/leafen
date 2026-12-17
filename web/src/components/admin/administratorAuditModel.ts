@@ -38,6 +38,7 @@ const settingsFields: Record<string, string> = {
   request_log_successful: "auditRequestLogSuccessfulUpdate",
   read_log: "auditReadLogUpdate",
   outward_connections: "auditOutwardConnectionsUpdate",
+  push_relay: "auditPushRelayUpdate",
   google_return_address: "auditSignInReturnUpdate",
   oidc_return_address: "auditSignInReturnUpdate",
   git_install: "auditGitInstall",
@@ -50,6 +51,9 @@ const settingsFields: Record<string, string> = {
   // A standby that took over, and an agent a server administrator connected (server_audit_administrator_changes.go).
   standby_takeover: "auditStandbyTakeover",
   administrator_agent_connection: "auditAdministratorAgentConnection",
+  // A restore and its undoing, kept in the data they brought back; one of a service's data alone names the service (server_audit_restore.go).
+  restore: "auditChangeRestore",
+  restore_undo: "auditRestoreUndo",
   // The commercial license file put in, replaced or taken out (numbers), and its number found revoked or not (commercial_license_store.go).
   commercial_license: "auditCommercialLicenseUpdate",
   commercial_license_revoked: "auditCommercialLicenseRevokedUpdate",
@@ -184,6 +188,11 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
   }
   if (event.kind === "settings" && event.action === "administrator_agent_connection") {
     if (event.toValue) details.push(["auditDetailTarget", event.toValue]);
+    return details;
+  }
+  if (event.kind === "settings" && (event.action === "restore" || event.action === "restore_undo")) {
+    if (event.fromValue) details.push(["auditDetailService", event.fromValue]);
+    if (event.toValue) details.push(["auditDetailBackup", event.toValue]);
     return details;
   }
   if (event.kind === "settings") {

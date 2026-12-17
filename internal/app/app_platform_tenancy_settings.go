@@ -74,22 +74,34 @@ func keepAppTenancySetting(tx core.App, table, tenancy, actorID string) error {
 }
 
 // appServerTenancyRefusal is what the server's administrator setting a
-// tenancy's app settings is refused: an organization's, which is its own
+// tenancy's app settings is refused: an organization's here, which is its own
 // (PUT /organizations/{organizationId}/apps/settings), or a key that is no
-// tenancy here; also says what else holds, where given.
+// tenancy here, told the keys the server has; also says what else holds,
+// where given. "server" is named as this route's key only while workspaces
+// outside any organization are left, and an organization's route only for
+// one the server has.
 func appServerTenancyRefusal(app core.App, tenancy, also string) error {
-	if organizationID := appTenancyOrganization(tenancy); organizationID != "" {
+	tenancies, err := appTenancies(app)
+	if err != nil {
+		return err
+	}
+	held, outside := false, false
+	for _, each := range tenancies {
+		held = held || each.Key == tenancy
+		outside = outside || each.Key == appTenancyServer
+	}
+	if organizationID := appTenancyOrganization(tenancy); organizationID != "" && held {
 		reason := "an organization's app settings are its own: its owner or IT admin sets them with PUT /organizations/" +
-			organizationID + "/apps/settings; this sets those of the server's workspaces outside any organization (tenancyKey " +
-			strconv.Quote(appTenancyServer) + ")"
+			organizationID + "/apps/settings; this sets those of the server's workspaces outside any organization"
+		if outside {
+			reason += " (tenancyKey " + strconv.Quote(appTenancyServer) + ")"
+		} else {
+			reason += ", and every workspace here is in one"
+		}
 		if also != "" {
 			reason += "; " + also
 		}
 		return refuse(errAppInputInvalid, "%s", reason)
-	}
-	tenancies, err := appTenancies(app)
-	if err != nil {
-		return err
 	}
 	if refused := appTenancyRefusal("tenancyKey", tenancy, tenancies); refused != nil {
 		if also == "" {

@@ -138,7 +138,7 @@ func (runner *releaseManifestRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "release manifest runner", runner.done, runner.run)
 }
 
 func (runner *releaseManifestRunner) Shutdown(ctx context.Context) error {

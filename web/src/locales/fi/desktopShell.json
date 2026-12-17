@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Tiedosto",
-      "closeWindow": "Sulje ikkuna"
+      "closeWindow": "Sulje ikkuna",
+      "switchService": "Vaihda palvelua",
+      "openOnWeb": "Avaa verkossa",
+      "print": "Tulosta…"
     },
     "edit": {
       "title": "Muokkaa",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Näytä",
-      "developerTools": "Näytä/piilota kehittäjätyökalut"
+      "reload": "Lataa uudelleen",
+      "forceReload": "Pakota uudelleenlataus",
+      "developerTools": "Näytä/piilota kehittäjätyökalut",
+      "sidebar": "Näytä/piilota sivuvalikko",
+      "zoomIn": "Zoomaa sisään",
+      "zoomOut": "Zoomaa ulos",
+      "actualSize": "Todellinen koko",
+      "fullScreen": "Koko näyttö päälle/pois"
+    },
+    "history": {
+      "title": "Historia",
+      "back": "Takaisin",
+      "forward": "Eteenpäin"
     },
     "window": {
       "title": "Ikkuna",
@@ -73,7 +88,14 @@
     "keepInBackground": "Pidä taustalla",
     "showImmediately": "Näytä heti"
   },
+  "caption": {
+    "minimize": "Pienennä",
+    "maximize": "Suurenna",
+    "restore": "Palauta",
+    "close": "Sulje"
+  },
   "text": {
+    "menu": "Tekstivalikko",
     "addToDictionary": "Lisää sanakirjaan",
     "disableSpellCheck": "Poista oikeinkirjoituksen tarkistus käytöstä",
     "enableSpellCheck": "Ota oikeinkirjoituksen tarkistus käyttöön",
@@ -94,6 +116,11 @@
     "format": "Muoto:",
     "allFiles": "Kaikki tiedostot"
   },
+  "page": {
+    "leaveAsk": "Haluatko varmasti poistua tältä sivulta?",
+    "leave": "Poistu sivulta",
+    "stay": "Pysy sivulla"
+  },
   "fatal": {
     "windowFailed": "Leafen-ikkunan avaaminen epäonnistui: {{error}}",
     "webviewMissing": "Leafen tarvitsee Microsoft Edge WebView2 -ajonaikaisen ympäristön ikkunansa avaamiseen. Valitse OK, niin avaat sivun, jolla se on tarjolla. Asenna se ja avaa Leafen uudelleen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen käyttää sijaintiasi vain, kun valitset paikalle Nykyinen sijainti.",
     "camera": "Leafen käyttää kameraa vain, kun skannaat palvelimen QR-koodin.",
-    "faceId": "Leafen käyttää Face ID:tä vain, kun kirjaudut takaisin tämän puhelimen omaan Leafeniin."
+    "microphone": "Leafen käyttää mikrofonia vain, kun käytössä oleva näyttö pyytää sitä, kuten viestisovelluksen leike tai kokoontuminen tai ääntä tallentava sovellus.",
+    "computerCamera": "Leafen käyttää kameraa vain, kun käytössä oleva näyttö pyytää sitä, kuten viestisovelluksen videoleike tai kokoontuminen tai kameraa käyttävä sovellus."
+  },
+  "phonePush": {
+    "newNotice": "Uusi ilmoitus"
   }
 }

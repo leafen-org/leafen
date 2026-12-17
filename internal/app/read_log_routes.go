@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -32,7 +31,7 @@ const (
 
 func registerReadLogRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+readLogListPath, readReadLog)
-	event.Router.PUT(apiRoot+readLogReadersPath, setReadLogReaders).Bind(apis.BodyLimit(8 << 10))
+	event.Router.PUT(apiRoot+readLogReadersPath, setReadLogReaders).Bind(requestBodyLimit(8 << 10))
 }
 
 type readLogScope struct {

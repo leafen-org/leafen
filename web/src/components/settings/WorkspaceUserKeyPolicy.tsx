@@ -9,6 +9,8 @@ import { styles } from "./workspaceSettingsOverviewStyles";
 import { AppSelect } from "@/components/AppSelect";
 import { announceKeyDaysChanged } from "@/lib/heldKeyDays";
 import { SettingsSwitchRow } from "./SettingsSwitchRow";
+import { useKeyPolicyServices } from "./KeyRefusalNotice";
+import { joinSentences } from "@/lib/sentenceGap";
 
 const SCOPES: OrganizationUserKeyPolicy["maxScope"][] = ["read", "content", "structure", "admin"];
 const DAYS = [0, 7, 30, 90, 365];
@@ -24,10 +26,12 @@ function policyPath(path: string, organizationId: string) {
  * those who manage the organization's security see it; the server tells,
  * by answering, who that is. As the settings' other rows, a change saves as
  * it is made, and the scope and expiry show once keys are allowed
- * (2026-11-06: a checkbox and a "저장" button here, unlike the rest).
+ * (2026-11-06: a checkbox and a "저장" button here, unlike the rest). Where
+ * services answer on the server, it says the rule holds keys there too.
  */
 export function WorkspaceUserKeyPolicy({ session, organizationId }: { session: Session; organizationId: string }) {
   const { t } = useTranslation("workspaceSettingsDialog");
+  const services = useKeyPolicyServices();
   const [policy, setPolicy] = useState<OrganizationUserKeyPolicy | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -69,7 +73,8 @@ export function WorkspaceUserKeyPolicy({ session, organizationId }: { session: S
   return (
     <section className={styles.rowGroup} data-user-key-policy aria-busy={saving}>
       <div className={styles.sectionTitle}>{t("keyPolicyTitle")}</div>
-      <SettingsSwitchRow title={t("keyPolicyAllowed")} description={t("keyPolicyDesc")} checked={policy.keysAllowed}
+      <SettingsSwitchRow title={t("keyPolicyAllowed")} checked={policy.keysAllowed}
+        description={joinSentences([t("keyPolicyDesc"), services && t("keyPolicyServicesDesc", { services })])}
         disabled={saving} attributes={{ "data-key-policy-allowed": "" }}
         onChange={(keysAllowed) => void change({ ...policy, keysAllowed })} />
       {policy.keysAllowed ? <>

@@ -1,4 +1,5 @@
 import type { NotionImportArrival } from "./useNotionImportController";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * The way back to Notion's token step. "Notion 토큰 만들기" opens Notion's
@@ -16,7 +17,7 @@ import type { NotionImportArrival } from "./useNotionImportController";
 export function keepNotionTokenStepOnTheWayBack(arrival: Exclude<NotionImportArrival, "">): void {
   if (typeof window === "undefined") return;
   const behind = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  const step = `/settings/import?source=notion&via=${arrival}&from=${encodeURIComponent(behind)}`;
+  const step = pagesAddress(`/settings/import?source=notion&via=${arrival}&from=${encodeURIComponent(behind)}`);
   try {
     window.history.replaceState(window.history.state, "", step);
   } catch {

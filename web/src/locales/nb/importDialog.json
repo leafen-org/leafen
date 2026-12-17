@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion godtar ikke lenger tokenet for denne tilkoblingen. Legg til et nytt.",
   "notionUnreachable": "Kunne ikke nå Notion. Sjekk at denne serveren har tilgang til internett, og prøv på nytt.",
   "notionLimited": "Notion ba om å vente: for mange forespørsler for øyeblikket. Prøv på nytt om en liten stund.",
+  "notionLimitedWithWait": "Notion ba om å vente: for mange forespørsler akkurat nå.",
+  "notionBlocked": "Notion har blokkert API-tilgangen for denne tilkoblingen, og blokkeringen oppheves ikke ved å prøve på nytt. Kontakt Notions kundestøtte.",
   "notionFailed": "Notion svarte ikke på forespørselen. Prøv på nytt om en liten stund.",
   "cantScanRoots": "Kunne ikke skanne Notion-rotmappene",
   "fileRetryFinished": "Nytt forsøk på filkopiering fullført: {{copied}} kopiert, {{skipped}} hoppet over.",
@@ -496,7 +498,7 @@
     "leafenCard": "Gjenopprett et arkiv eksportert fra Leafen",
     "subtitle": "Ta dataene dine med inn i Leafen fra filer eller andre apper",
     "toolsTitle": "Importer fra andre verktøy",
-    "toolsDescription": "Apper flytter innhold fra andre verktøy"
+    "toolsDescription": "Sidepluginer flytter innhold fra andre verktøy"
   },
   "kindWindow": {
     "title": "Importer {{name}} til Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "For å importere på nytt, åpne {{name}}-kortet under «Importer fra andre verktøy».",
     "peopleKept_one": "{{count}} Notion-person beholdt Notion-navnet sitt. Koble dem til et medlem i Innstillinger → Personer → Importerte personer.",
     "peopleKept_other": "{{count}} Notion-personer beholdt Notion-navnene sine. Koble dem til medlemmer i Innstillinger → Personer → Importerte personer.",
-    "peopleKeptOpen": "Åpne importerte personer"
+    "peopleKeptOpen": "Åpne importerte personer",
+    "peopleNotInvited_one": "{{count}} Notion-person er ennå ikke invitert, fordi for mange invitasjoner venter, og har beholdt Notion-navnet. Når den inviterte blir med, når ventende invitasjoner kanselleres, eller når en administrator oppretter kontoen, blir personen invitert ved å importere på nytt.",
+    "peopleNotInvited_other": "{{count}} Notion-personer er ennå ikke invitert, fordi for mange invitasjoner venter, og har beholdt Notion-navnene. Når de inviterte blir med, når ventende invitasjoner kanselleres, eller når en administrator oppretter kontoene deres, blir de invitert ved å importere på nytt.",
+    "peopleNotInvitedOpen": "Se ventende invitasjoner",
+    "peopleMailLater_one": "Invitasjons-e-posten til {{count}} invitert Notion-person sendes senere, rundt {{time}}. For å nå vedkommende raskere, kopier invitasjonslenken til personen i Innstillinger → Personer.",
+    "peopleMailLater_other": "Invitasjons-e-posten til {{count}} inviterte Notion-personer sendes senere, etter tur, den siste rundt {{time}}. For å nå dem raskere, kopier invitasjonslenkene deres i Innstillinger → Personer.",
+    "peopleMailUnsent_one": "Ingen invitasjons-e-post ble sendt til {{count}} invitert Notion-person. Kopier invitasjonslenken til personen i Innstillinger → Personer og send den videre.",
+    "peopleMailUnsent_other": "Ingen invitasjons-e-post ble sendt til {{count}} inviterte Notion-personer. Kopier invitasjonslenkene deres i Innstillinger → Personer og send dem videre.",
+    "peopleInviteRefused_one": "{{count}} Notion-person fikk ikke adgang til arbeidsområdet, på grunn av reglene til denne serveren eller organisasjonen deres. Når en administrator endrer reglene, blir personen invitert ved å importere på nytt.",
+    "peopleInviteRefused_other": "{{count}} Notion-personer fikk ikke adgang til arbeidsområdet, på grunn av reglene til denne serveren eller organisasjonen deres. Når en administrator endrer reglene, blir de invitert ved å importere på nytt."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "nesten ferdig",
     "leftAbout": "Omtrent {{time}} igjen",
     "leftAlmostDone": "Nesten ferdig",
+    "notionWaiting": "Notion ba Leafen vente litt. Det fortsetter av seg selv om omtrent {{time}}.",
+    "notionWaitingShort": "Notion ba Leafen vente litt. Det fortsetter av seg selv snart.",
     "durationHours_one": "{{count}} time",
     "durationHours_other": "{{count}} timer",
     "durationMinutes_one": "{{count}} minutt",
@@ -732,6 +745,7 @@
     "open": "Åpne den importerte siden",
     "failure": {
       "provider": "Notion avviste en forespørsel eller svarte ikke på den. Prøv på nytt om en liten stund.",
+      "providerBlocked": "Notion har blokkert API-tilgangen for denne tilkoblingen, og å prøve på nytt fjerner ikke blokkeringen. Når Notion-support opphever den, kan du prøve på nytt; det som allerede er flyttet, blir stående.",
       "tokenRejected": "Notion godtar ikke lenger tokenet til tilkoblingen. Kopier integrasjonens token på nytt (eller opprett et nytt), koble til og prøv på nytt; det som allerede er flyttet, blir værende.",
       "connection": "Notion-tilkoblingen kan ikke brukes: integrasjonen er fjernet eller tokenet er endret. Koble til igjen og prøv deretter på nytt.",
       "scope": "Notion ga ikke tilkoblingen tilgang til å lese sidene du valgte. Del dem med integrasjonen på nytt og prøv deretter på nytt.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Flytt fra {{name}}",
     "stagingName": "Flytting fra {{name}}",
-    "bundleRefused": "Kunne ikke importere pakken. Prøv å opprette den på nytt i appen.",
-    "bundleRefusedWhy": "Kunne ikke importere pakken – {{detail}}. Rett feilen i appen og opprett pakken på nytt.",
-    "bundleUnreadable": "Kunne ikke lese pakkefilen appen laget. Prøv å lage den på nytt i appen.",
-    "bundleNotFitting": "Leafen kan ikke importere enkelte deler av pakken appen laget. Lag den på nytt i appen, og hvis det ikke hjelper, gi beskjed til den som har laget appen.",
+    "bundleRefused": "Kunne ikke importere pakken. Prøv å lage den på nytt i pluginen.",
+    "bundleRefusedWhy": "Kunne ikke importere pakken – {{detail}}. Fiks det i pluginen og lag den på nytt.",
+    "bundleUnreadable": "Kunne ikke lese pakkefilen som pluginen laget. Prøv å lage den på nytt i pluginen.",
+    "bundleNotFitting": "Leafen kan ikke importere noen deler av pakken som pluginen laget. Lag den på nytt i pluginen, og hvis det ikke hjelper, si fra til den som laget pluginen.",
     "bundleStopped": "Leafen stoppet mens pakken ble importert. Prøv på nytt.",
     "chooseRoot": "Velg den øverste siden som skal flyttes",
     "again": "Importerer på nytt fra den nye pakken",
     "againLead": "Kjører den forrige planen på nytt: det nye tas inn, det som er endret i {{name}}, oppdateres, og det du har endret i dette arbeidsområdet, beholdes.",
     "earlier": "Du har flyttet fra dette verktøyet til dette arbeidsområdet før. Hvis du flytter det samme innholdet igjen, fortsetter du den importen; alt annet flyttes separat.",
     "earlierFailed": "Kunne ikke laste inn det som tidligere ble flyttet fra dette verktøyet",
+    "driveVaults": "Obsidian-hvelv i disken din",
+    "driveVaultsFailed": "Kunne ikke laste inn hvelvene i disken din",
+    "driveVaultsUnread_one": "Kunne ikke lese {{count}} hvelv i disken din",
+    "driveVaultsUnread_other": "Kunne ikke lese {{count}} hvelv i disken din",
+    "driveVaultGetting": "Henter {{name}}-hvelvet fra disken din …",
+    "driveVaultFailed": "Kunne ikke hente {{name}}-hvelvet fra disken din. Velg det på nytt for å prøve på nytt.",
     "staging": {
       "place": "Oppretter et sted å importere til",
       "upload": "Laster opp pakken",
       "import": "Sjekker og importerer pakken"
     },
     "stagingLead": "Når det er ferdig, vises et utkast over det som flyttes. Dette stedet slettes når importen er fullført.",
-    "findTitle": "Finn flere apper",
-    "findMore": "Apper som flyttes fra andre verktøy",
-    "findFirst": "Apper som flyttes fra verktøy som Obsidian",
+    "findTitle": "Finn flere pluginer",
+    "findMore": "Pluginer som flytter fra andre verktøy",
+    "findFirst": "Pluginer som flytter fra verktøy som Obsidian",
     "scanning": "Leser {{name}}-pakken …",
     "scanContinues": "Du kan lukke dette vinduet. Leafen fortsetter å lese {{name}}-pakken; åpne vinduet igjen for å se hva som flyttes.",
-    "scanFailed": "Lesingen av pakken stoppet. Send den på nytt fra appen.",
+    "scanFailed": "Lesingen av pakken stoppet. Send den på nytt fra pluginen.",
     "draftLead": "Flytter alt slik det kom fra {{name}}. Kontroller hva som flyttes, og hvor det havner.",
     "filesSkipped_one": "{{count}} fil kunne ikke flyttes.",
     "filesSkipped_other": "{{count}} filer kunne ikke flyttes.",
@@ -868,7 +888,7 @@
       "finish": "fullfører maler og historikken for rader"
     },
     "failure": {
-      "file": "Kunne ikke kopiere en fil fra {{name}}. Prøv på nytt. Hvis det fortsatt ikke går, kan du utelate filen og sende den på nytt fra appen.",
+      "file": "En fil fra {{name}} kunne ikke kopieres. Prøv på nytt; hvis det fortsetter å feile, utelat filen og send den på nytt fra pluginen.",
       "people": "Samsvaret mellom personene til {{name}} og medlemmene stoppet. Prøv på nytt fra Innstillinger → Importer."
     }
   },

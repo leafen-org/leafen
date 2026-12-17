@@ -672,7 +672,7 @@ export function DatabaseViewSettingsPanel({
       </button>}
       {/* Docked or a popover, a 42px head over a body that scrolls alone (panelHead.tsx). */}
       <PanelHeadBox>
-        <div ref={bodyRef} className={styles.panelBody} tabIndex={-1} data-panel-body data-edge-fade=""><div className={styles.panelContent}>{content}</div></div>
+        <div ref={bodyRef} className={styles.panelBody} tabIndex={-1} data-panel-body data-edge-fade=""><div className={styles.panelContent} data-panel-content>{content}</div></div>
       </PanelHeadBox>
     </LayerBox>
   );

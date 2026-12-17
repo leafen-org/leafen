@@ -250,9 +250,9 @@ func notionMarkdownFileBlockLine(block workspaceExportMarkdownBlock, blockID str
 	if address == "" {
 		return notionMarkdownEmptyFileLine(block.Type, caption, mentions.APIForm), true
 	}
-	if block.Type == graphBlockTypeImage && content.Link != "" && content.FileID == "" {
+	if link := notionMarkdownPictureLink(content.Link, mentions.at(block.ID)); block.Type == graphBlockTypeImage && link != "" && content.FileID == "" {
 		return `<image source="` + notionMarkdownAttributeEscaped.Replace(address) + `" link="` +
-			notionMarkdownAttributeEscaped.Replace(content.Link) + `">` + caption + "</image>", true
+			notionMarkdownAttributeEscaped.Replace(link) + `">` + caption + "</image>", true
 	}
 	if block.Type == graphBlockTypeImage {
 		return notionMarkdownImageLine(address, caption, mentions), true
@@ -268,6 +268,16 @@ func notionMarkdownFileBlockLine(block workspaceExportMarkdownBlock, blockID str
 		return opening + " />", true
 	}
 	return opening + ">\n" + caption + "\n</" + tag + ">", true
+}
+
+// notionMarkdownPictureLink is where a picture opens as its reader reads it:
+// a page here as a text's link to it (notionMarkdownReaderLink), none for a
+// page the reader may not open; a web address as kept.
+func notionMarkdownPictureLink(link string, mentions notionMarkdownMentions) string {
+	if !strings.HasPrefix(link, "/") {
+		return link
+	}
+	return notionMarkdownLinkTarget(notionMarkdownReaderLink(graphTextSpan{Link: link}, mentions).Link)
 }
 
 // notionMarkdownSourceWritten writes a file's address in its tag's source,

@@ -27,6 +27,8 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	hooks contentGraphMutationHooks,
 ) (graphMutationReceipt, error) {
 	defer p.databaseRelationPairsSettled(&ctx)() // answered once its relations' other sides follow, after the turn below (database_relation_pair_settle.go)
+	// What its page's and its rows' open rooms took of typing goes first (page_history_room_typing.go).
+	storeRoomTypingBeforeGraphWrite(ctx, p.app, pageID, input, hooks)
 	// Asked for, it is made whole (madeWhole); a change of hundreds of blocks — an agent's, an import's turn — lets people's edits go first (write_lane.go).
 	if ctx = madeWhole(ctx); ctx != nil && len(input.Operations)+len(input.TextUpdates) >= writeLaneBulkOperations {
 		defer writeInBulk(ctx)()
@@ -42,8 +44,8 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	rowNotifications := databaseRowNotificationPlan{}
 	automationAuthorization := pageAuthorization{}
 	automationEventsAdmitted := false
-	childPageJobs := childPageBlockJobs{}
-	addedRows := []string{}
+	childPageJobs, addedRows := childPageBlockJobs{}, []string{}
+	placed := &structuralPlacesNoted{}
 	historyGraphDeltas := []pageHistoryGraphDelta{}
 	var historyDatabases *pageHistoryDatabaseCapture
 	var historyRows *pageHistoryRowCapture
@@ -57,11 +59,9 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	relationPairWork, hidingWork := []databaseRelationPairWork(nil), []databaseRelationPairWork(nil)
 	ownRows := map[string]struct{}(nil)
 	sprintRowsMade, meetingRowsMade := []string(nil), []string(nil)
-	// lockOnly is a write that only locked or unlocked inline databases.
-	lockOnly := false
+	lockOnly := false // a write that only locked or unlocked inline databases
 
-	// Whom it tells of itself as: Leafen for its own upkeep, a form's
-	// respondent (content_graph_mutation_leafen_own.go).
+	// Whom it tells of itself as: Leafen for its own upkeep, a form's respondent (content_graph_mutation_leafen_own.go).
 	teller := contentGraphMutationTeller(principalID, hooks)
 
 	err := p.mutateRoomDocumentContext(ctx, pageID, func(_ context.Context, txApp core.App, doc *crdt.Doc) (bool, error) {
@@ -101,14 +101,14 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			}
 		}
 		// View updates merge with the stored view; the request is known by
-		// what was sent, and a conflict is reported only when it is not a
-		// replay of a change already made.
+		// what was sent, and a conflict — a row in the trash by now too — is
+		// reported only when it is not a replay of a change already made.
 		requestedOperations := input.Operations
-		resolvedOperations, viewConflict := resolveGraphViewUpdates(txApp, pageID, input.Operations)
-		if viewConflict != nil && !isGraphViewConflict(viewConflict) {
-			return false, viewConflict
+		resolvedOperations, conflict := resolveGraphViewUpdates(txApp, pageID, input.Operations)
+		if conflict != nil && !isGraphViewConflict(conflict) {
+			return false, conflict
 		}
-		if viewConflict == nil {
+		if conflict == nil {
 			input.Operations = resolvedOperations
 		}
 		if hooks.Prepare == nil {
@@ -123,7 +123,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		if !hooks.SkipRelationPairSync {
 			if !hooks.KeepTrashedRowsInStep {
-				if err := enforceDatabaseRowTrashBoundary(txApp, input.Operations); err != nil {
+				if conflict, err = databaseRowsInTrashConflict(txApp, input.Operations, conflict); err != nil {
 					return false, err
 				}
 			}
@@ -184,8 +184,8 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			receipt = replayed
 			return false, err
 		}
-		if viewConflict != nil {
-			return false, viewConflict
+		if conflict != nil {
+			return false, conflict
 		}
 		// The typing from before the change is stored before it (content_graph_mutation_words.go).
 		if typingStored, err = storeGraphMutationTyping(ctx, txApp, principalID, authorization, hooks.Typing, &textHeld); err != nil {
@@ -365,7 +365,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		// A new property stays out of the tables that set what they show (database_new_property_hiding.go).
 		if !hooks.WorkspaceImportReplaceRollback && hooks.WorkspaceImportReplaceJobID == "" {
-			if input.Operations, hidingWork, err = planDatabaseNewPropertyHiding(txApp, contentOwnerID, pageID, input.Operations); err != nil {
+			if input.Operations, hidingWork, err = planDatabaseNewPropertyHiding(txApp, contentOwnerID, pageID, input.Operations, hooks.HidesPropertiesMadeOutsideViews); err != nil {
 				return false, err
 			}
 		}
@@ -475,7 +475,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		deleted, err := applyStructuralGraphMutation(
 			txApp, doc, contentOwnerID, page.GetString("workspace"), pageID,
 			principalID, input.Operations,
-			hooks.StructuralAppend, hooks.ExplicitStartBlockIDs,
+			hooks.StructuralAppend, hooks.ExplicitStartBlockIDs, placed,
 		)
 		if err != nil {
 			return false, err
@@ -491,9 +491,9 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		if err := applyDatabaseGraphMutationWithOptions(
 			txApp, doc, contentOwnerID, page.GetString("workspace"), pageID,
-			principalID, input.Operations, nil,
+			contentGraphRowsBy(principalID, hooks), input.Operations, nil,
 			databaseRecordMutationOptions{
-				PreserveRowEditStamps: hooks.PreserveRowEditStamps, PreserveEditStampsOf: relationMirrorRows(ownRows, input.Operations),
+				PreserveRowEditStamps: hooks.PreserveRowEditStamps, PreserveEditStampsOf: relationMirrorRows(contentGraphMutationOwnRows(ownRows, hooks), input.Operations),
 				SettingsAsAsked: hooks.SettingsAsAsked, CommentMarks: hooks.CommentMarks, LimitViews: hooks.WorkspaceImportReplaceJobID == "" && !hooks.WorkspaceImportReplaceRollback,
 				RowVersionsBy: leafenOwnRowVersionsBy(hooks),
 			},
@@ -575,8 +575,8 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		} else if err := markSearchDirty(txApp, page); err != nil {
 			return false, err
 		}
-		if err := markDatabaseRowsSearchDirty(
-			ctx, txApp, authorization.Workspace.WorkspaceID, graphMutationRowIDs(input.Operations),
+		if err := markGraphRowsSearchDirty(
+			ctx, txApp, authorization.Workspace.WorkspaceID, input.Operations,
 		); err != nil {
 			return false, err
 		}
@@ -609,7 +609,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		return contentGraphMutationRecord{
 			pageID: pageID, principalID: principalID, teller: teller, contentOwnerID: contentOwnerID, requestHash: requestHash,
 			input: input, hooks: hooks, receipt: &receipt, dateCommand: dateCommand, sprintRowsMade: sprintRowsMade,
-			historyDatabases: historyDatabases, historyRows: historyRows, historyGraphDeltas: historyGraphDeltas, createdAt: createdAt,
+			historyDatabases: historyDatabases, historyRows: historyRows, historyGraphDeltas: historyGraphDeltas, placedAgain: placed.ids, createdAt: createdAt,
 			interactionActorID: interactionActorID, interactionOrganizationID: interactionOrganizationID, interactionWorkspaceID: interactionWorkspaceID,
 			automationAuthorization: automationAuthorization, automationFacts: automationFacts, rowNotifications: rowNotifications,
 			relationPairWork: append(relationPairWork, hidingWork...), lockOnly: lockOnly,

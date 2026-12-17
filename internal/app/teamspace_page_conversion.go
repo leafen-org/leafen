@@ -123,6 +123,8 @@ func executeTeamspacePageConversion(
 	workspaceID := page.GetString("workspace")
 	digest := sha256.Sum256([]byte("leafen:teamspace-page-conversion:v1\x00" + workspaceID + "\x00" + pageID + "\x00" + input.Name))
 	requestHash := hex.EncodeToString(digest[:])
+	// Its move's version comes after what was typed in the page before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(ctx, app, pageID)
 	release := acquireProductOperationLock(teamspaceMutationLockNamespace, workspaceID)
 	defer release()
 	turn, response := teamspaceMutationTurn{}, teamspacePageConversionResponse{}

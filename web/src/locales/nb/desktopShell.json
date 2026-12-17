@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fil",
-      "closeWindow": "Lukk vindu"
+      "closeWindow": "Lukk vindu",
+      "switchService": "Bytt tjeneste",
+      "openOnWeb": "Åpne på nettet",
+      "print": "Skriv ut …"
     },
     "edit": {
       "title": "Rediger",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Vis",
-      "developerTools": "Slå av/på utviklerverktøy"
+      "reload": "Last inn på nytt",
+      "forceReload": "Tving ny innlasting",
+      "developerTools": "Slå av/på utviklerverktøy",
+      "sidebar": "Vis/skjul sidestolpe",
+      "zoomIn": "Zoom inn",
+      "zoomOut": "Zoom ut",
+      "actualSize": "Faktisk størrelse",
+      "fullScreen": "Slå av/på fullskjerm"
+    },
+    "history": {
+      "title": "Historikk",
+      "back": "Tilbake",
+      "forward": "Framover"
     },
     "window": {
       "title": "Vindu",
@@ -73,7 +88,14 @@
     "keepInBackground": "Hold i bakgrunnen",
     "showImmediately": "Vis umiddelbart"
   },
+  "caption": {
+    "minimize": "Minimer",
+    "maximize": "Maksimer",
+    "restore": "Gjenopprett",
+    "close": "Lukk"
+  },
   "text": {
+    "menu": "Tekstmeny",
     "addToDictionary": "Legg til i ordboken",
     "disableSpellCheck": "Deaktiver stavekontroll",
     "enableSpellCheck": "Aktiver stavekontroll",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Alle filer"
   },
+  "page": {
+    "leaveAsk": "Er du sikker på at du ønsker å forlate denne siden?",
+    "leave": "Forlat siden",
+    "stay": "Bli på siden"
+  },
   "fatal": {
     "windowFailed": "Leafen kunne ikke åpne vinduet: {{error}}",
     "webviewMissing": "Leafen trenger Microsoft Edge WebView2 Runtime for å åpne vinduet. Velg OK for å åpne siden som tilbyr den, installer den og åpne Leafen på nytt."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen bruker posisjonen din bare når du velger Gjeldende sted for et sted.",
     "camera": "Leafen bruker kameraet bare når du velger å skanne QR-koden til en server.",
-    "faceId": "Leafen bruker Face ID bare når du logger på igjen i Leafen på denne telefonen."
+    "microphone": "Leafen bruker mikrofonen bare når skjermen du bruker ber om det, for eksempel et klipp eller en samling i meldingstjenesten, eller en app som tar opp lyd.",
+    "computerCamera": "Leafen bruker kameraet bare når skjermen du bruker ber om det, for eksempel et videoklipp eller en samling i meldingstjenesten, eller en app som bruker kameraet."
+  },
+  "phonePush": {
+    "newNotice": "Nytt varsel"
   }
 }

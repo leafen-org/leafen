@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -20,14 +19,14 @@ func registerDatabasePropertyTrashRoutes(event *core.ServeEvent, ygo *pocketBase
 	event.Router.GET(apiRoot+databaseUniqueIDStatePath, serveDatabaseUniqueIDState)
 	event.Router.POST(apiRoot+databasePropertyTrashPath, func(event *core.RequestEvent) error {
 		return ygo.serveDatabasePropertyTrashChange(event, true)
-	}).Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+	}).Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 	event.Router.POST(apiRoot+databasePropertyRestorePath, func(event *core.RequestEvent) error {
 		return ygo.serveDatabasePropertyTrashChange(event, false)
-	}).Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+	}).Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 	event.Router.POST(apiRoot+databasePropertyDeletePermanentlyPath, ygo.serveDatabasePropertyDeletePermanently).
-		Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+		Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseViewShownPath, ygo.serveDatabaseViewShown).
-		Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+		Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 }
 
 // Deleting and restoring a property are content graph mutations of its page,
@@ -141,15 +140,15 @@ func bindDatabasePropertyTrashRequest(event *core.RequestEvent) (string, string,
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	propertyID := strings.TrimSpace(event.Request.PathValue("propertyId"))
 	input := databasePropertyTrashRequest{}
-	if pageID == "" || propertyID == "" || event.BindBody(&input) != nil {
-		return "", "", input, errDatabasePropertyTrashRequestInvalid
+	if err := event.BindBody(&input); pageID == "" || propertyID == "" || err != nil {
+		return "", "", input, refuse(errDatabasePropertyTrashRequestInvalid, "%s", firstNonempty(requestBodyProblem("property change", err), queryPathProblem))
 	}
 	// One without its request ID is told so (api_missing_input.go).
 	if input.RequestID = strings.TrimSpace(input.RequestID); input.RequestID == "" {
 		return "", "", input, databasePropertyRequestIDRefused()
 	}
 	if len(input.RequestID) > maxGraphIdentifierLength {
-		return "", "", input, errDatabasePropertyTrashRequestInvalid
+		return "", "", input, refuse(errDatabasePropertyTrashRequestInvalid, "%s", newIDBytesProblem("requestId", input.RequestID, maxGraphIdentifierLength))
 	}
 	return pageID, propertyID, input, nil
 }
@@ -169,7 +168,7 @@ func (p *pocketBaseYgoPersistence) serveDatabasePropertyTrashChange(event *core.
 	}
 	pageID, propertyID, input, err := bindDatabasePropertyTrashRequest(event)
 	if err != nil {
-		return apiErrorFrom(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Check the property deletion details.", err)
+		return apiErrorFrom(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, refusalMessage("Check the property deletion details.", refusalReason(err)), err)
 	}
 	receipt, err := p.changeDatabasePropertyTrashWith(event.Request.Context(), user.Id, pageID, propertyID,
 		input.RequestID, input.RelatedProperty, trash, input.Together && !trash)
@@ -192,7 +191,7 @@ func (p *pocketBaseYgoPersistence) serveDatabasePropertyDeletePermanently(event 
 	pageID, propertyID, input, err := bindDatabasePropertyTrashRequest(event)
 	requestID := input.RequestID
 	if err != nil {
-		return apiErrorFrom(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Check the property deletion details.", err)
+		return apiErrorFrom(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, refusalMessage("Check the property deletion details.", refusalReason(err)), err)
 	}
 	response := databasePropertyTrashResponse{PropertyID: propertyID, Status: "deleting"}
 	// A key's call asks its person only for a property this would delete
@@ -284,6 +283,7 @@ var errDatabasePropertyNotDeleted = fmt.Errorf("%w: not in Deleted properties", 
 // for a property in Deleted properties, written once shown
 // (databaseViewShownConfig). The server decides from what it holds, whatever
 // the page that showed it had read; "changed" says whether the view changed.
+// A page or a view it can't find is said as not found by its own ID.
 func (p *pocketBaseYgoPersistence) serveDatabaseViewShown(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -293,14 +293,16 @@ func (p *pocketBaseYgoPersistence) serveDatabaseViewShown(event *core.RequestEve
 	viewID := strings.TrimSpace(event.Request.PathValue("viewId"))
 	input := databasePropertyTrashRequest{}
 	if err := event.BindBody(&input); err != nil || pageID == "" || viewID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Check the view details.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, refusalMessage("Check the view details.",
+			firstNonempty(requestBodyProblem("view change", err), queryPathProblem)))
 	}
 	requestID := strings.TrimSpace(input.RequestID)
 	if requestID == "" {
 		return apiErrorFrom(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Check the view details.", databasePropertyRequestIDRefused())
 	}
 	if len(requestID) > maxGraphIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Check the view details.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, refusalMessage("Check the view details.",
+			newIDBytesProblem("requestId", requestID, maxGraphIdentifierLength)))
 	}
 	response := databaseViewShownResponse{}
 	_, err := p.applyContentGraphMutationContext(event.Request.Context(), user.Id, pageID,
@@ -331,7 +333,12 @@ func (p *pocketBaseYgoPersistence) serveDatabaseViewShown(event *core.RequestEve
 			},
 		},
 	)
-	if err != nil {
+	switch {
+	case errors.Is(err, errDatabaseViewNotFound):
+		return apiError(event, http.StatusNotFound, errorCodeNotFound, "View not found.")
+	case isPermissionDenied(err):
+		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+	case err != nil:
 		return writeDatabasePropertyTrashError(event, err)
 	}
 	return event.JSON(http.StatusOK, response)

@@ -11,6 +11,7 @@ import { newId } from "@/lib/ids";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { newRowStart } from "@/lib/newRowStart";
 import { makeRowHere, rowPageMadeHere, tellRowMadeHere } from "@/lib/rowMadeHere";
+import { rowPlaceAsWritten } from "@/lib/rowPlaceKept";
 import { sendRowPresentation } from "@/lib/rowValuesKept";
 import {
   fillRowFromTemplateAhead, heldRowTemplate, madeFromTemplate, readRowTemplateAhead, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon,
@@ -339,7 +340,8 @@ export function sidebarViewRowNameChange(view: SidebarLayoutView, graph: Content
   const value = name.title.replace(/\s*\n+\s*/gu, " ");
   const spans = name.spans && name.spans.map((span) => span.text).join("") === value ? name.spans : undefined;
   const written: SidebarViewRowName = spans ? { title: value, spans } : { title: value };
-  const operation: GraphOperation = { kind: "upsertRow", row: { ...row, values: { [property.id]: { type: "title", value, ...(name.spans ? { spans: spans ?? [] } : {}) } } } };
+  // Written as the row it read, where it stands (rowPlaceKept.ts): one deleted for good elsewhere since isn't made again by its name.
+  const operation: GraphOperation = { kind: "upsertRow", row: rowPlaceAsWritten(graph, { ...row, values: { [property.id]: { type: "title", value, ...(name.spans ? { spans: spans ?? [] } : {}) } } }) };
   return { operation, written };
 }
 

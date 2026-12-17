@@ -48,21 +48,21 @@ func (plan *interactiveAutomationPlan) addBlock(
 	id := automationStableID("hab", executionID, actionID, fmt.Sprintf("%d", *index))
 	content := map[string]any{}
 	if json.Unmarshal(template.Content, &content) != nil {
-		return "", errInteractiveAutomationInvalid
+		return "", automationRefused("content is an object")
 	}
 	text, _ := content["text"].(string)
 	var spans []graphTextSpan
 	if rich, ok := content["rich"]; ok {
 		encoded, _ := json.Marshal(rich)
 		if json.Unmarshal(encoded, &spans) != nil {
-			return "", errInteractiveAutomationInvalid
+			return "", automationRefused("content.rich is a list of text spans")
 		}
 	}
 	delete(content, "text")
 	delete(content, "rich")
 	canonical, err := json.Marshal(content)
 	if err != nil {
-		return "", errInteractiveAutomationInvalid
+		return "", automationRefused("content can't be kept as JSON")
 	}
 	position := automationPositionAfter(sourcePosition, executionID, actionID, *index)
 	plan.Blocks = append(plan.Blocks, plannedInteractiveAutomationBlock{
@@ -71,10 +71,10 @@ func (plan *interactiveAutomationPlan) addBlock(
 	})
 	plan.Effects.Blocks = append(plan.Effects.Blocks, interactiveAutomationEffectBlock{ID: id})
 	previous := ""
-	for _, child := range template.Children {
+	for place, child := range template.Children {
 		*index = *index + 1
 		if previous, err = plan.addBlock(child, id, previous, sourcePosition, executionID, actionID, index); err != nil {
-			return "", err
+			return "", automationFieldAt(err, fmt.Sprintf("children[%d].", place))
 		}
 	}
 	return id, nil
@@ -91,38 +91,43 @@ func (plan *interactiveAutomationPlan) addPage(
 ) error {
 	var titleExpression interactiveAutomationValueExpression
 	if json.Unmarshal(action.Title, &titleExpression) != nil {
-		return errInteractiveAutomationInvalid
+		return automationRefused("title is a value: an object with a kind")
 	}
 	evaluatedTitle, err := evaluateInteractiveAutomationValue(titleExpression, variables, triggerValues, executionTime, plan.formulas)
+	if err != nil {
+		return automationFieldAt(automationValueRefused(err), "title.")
+	}
 	title, valid := interactiveAutomationCellForType(interactiveAutomationProperty{Type: graphValueTypeTitle}, evaluatedTitle)
-	if err != nil || !valid {
-		return errInteractiveAutomationInvalid
+	if !valid {
+		return automationFieldAt(automationValueFitRefused(titleExpression, graphValueTypeTitle), "title.")
 	}
 	changes := append([]interactiveAutomationPropertyChange(nil), action.Properties...)
 	titleProperty := ""
 	for _, property := range properties {
-		if property.DatabaseID == action.DatabaseID && property.Type == graphValueTypeTitle {
+		if property.DatabaseID == action.DatabaseID && property.Type == graphValueTypeTitle && !property.Trashed {
 			if titleProperty != "" {
-				return errInteractiveAutomationInvalid
+				return automationRefused("databaseId names a database with two title properties")
 			}
 			titleProperty = property.ID
 		}
 	}
 	if titleProperty == "" {
-		return errInteractiveAutomationNotFound
+		return automationNotFound("databaseId %s", automationDatabaseGoneWords)
 	}
 	id := derivedPageID("automation-add-page", executionID, action.ID, fmt.Sprintf("%d", index))
 	row := plan.row(id, action.DatabaseID, fmt.Sprintf("automation~%s~%03d", executionID, index), true)
 	title.PropertyID = titleProperty
 	row.Values[titleProperty] = title
-	for _, change := range changes {
-		property, ok := properties[change.PropertyID]
-		if !ok || property.DatabaseID != action.DatabaseID || property.Type == graphValueTypeButton {
-			return errInteractiveAutomationNotFound
+	for place, change := range changes {
+		property, live, err := automationStepProperty(properties, change.PropertyID, action.DatabaseID)
+		if err != nil {
+			return automationFieldAt(err, fmt.Sprintf("properties[%d].", place))
+		} else if !live {
+			continue
 		}
 		cell, err := plan.cellFor(property, change.Value, row, variables, triggerValues, executionTime)
 		if err != nil {
-			return err
+			return automationFieldAt(err, fmt.Sprintf("properties[%d].value.", place))
 		}
 		row.Values[property.ID] = cell
 	}
@@ -179,15 +184,20 @@ func (plan *interactiveAutomationPlan) setChanges(
 	triggerValues map[string]json.RawMessage,
 	executionTime time.Time,
 ) error {
-	row := plan.row(rowID, databaseID, "", false)
-	for _, change := range changes {
-		property, ok := properties[change.PropertyID]
-		if !ok || property.DatabaseID != databaseID || property.Type == graphValueTypeButton {
-			return errInteractiveAutomationNotFound
+	// A row whose every change names a deleted property is left unedited.
+	var row *plannedInteractiveAutomationRow
+	for place, change := range changes {
+		property, live, err := automationStepProperty(properties, change.PropertyID, databaseID)
+		if err != nil {
+			return automationFieldAt(err, fmt.Sprintf("changes[%d].", place))
+		} else if !live {
+			continue
+		} else if row == nil {
+			row = plan.row(rowID, databaseID, "", false)
 		}
 		cell, err := plan.cellFor(property, change.Value, row, variables, triggerValues, executionTime)
 		if err != nil {
-			return err
+			return automationFieldAt(err, fmt.Sprintf("changes[%d].value.", place))
 		}
 		row.Values[property.ID] = cell
 	}
@@ -307,7 +317,7 @@ func applyInteractiveAutomationPlanSaying(
 		return false, graphChangedParts{}, err
 	}
 	// Its rows' icons and archives, written after, record changes of their own (announceDatabaseRowPageChange).
-	parts := graphChangeParts(input, contentGraphMutationHooks{}, graphMutationReceipt{}, nil, before, nil)
+	parts := graphChangeParts(input, contentGraphMutationHooks{}, graphMutationReceipt{}, nil, before, nil, nil)
 	// Icons set and pages archived once what the run writes is written, so a refused write leaves them.
 	return true, parts, applyInteractiveAutomationRowPageWrites(app, authorization, plan)
 }

@@ -203,6 +203,14 @@
   background: var(--bg-hover);
 }
 
+/* The update beside the way back, while the server is newer than the app (ServerNewerHint). */
+.notFoundActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* The signed-in line 44px over the window's foot. */
 .account {
   position: absolute;

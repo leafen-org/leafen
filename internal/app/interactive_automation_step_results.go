@@ -108,7 +108,7 @@ func (plan *interactiveAutomationPlan) editAddedPage(
 ) error {
 	rowID := plan.addedPages[step]
 	if rowID == "" {
-		return errInteractiveAutomationNotFound
+		return automationNotFound("target names the page an earlier step adds, which this run didn't add")
 	}
 	if err := plan.setChanges(rowID, action.DatabaseID, action.Changes, properties, variables, triggerValues, executionTime); err != nil {
 		return err

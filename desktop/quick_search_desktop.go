@@ -19,15 +19,18 @@ import (
 // at its search alone (web/src/lib/quickSearchWindow.ts), comes up in the
 // middle of the screen under the pointer, within the room the screen leaves
 // it (quick_search_place.go), and goes away when it loses the keys, when
-// Esc closes its search or when a result opens — in the browser, signed in,
-// as a notice pressed opens its page (browser_open_desktop.go). It is made
+// Esc closes its search or when a result opens, where a notice pressed opens
+// its page (browser_open_desktop.go): in the app's window. It is made
 // ahead, hidden, when it came up in the last ten days — a moment after the
 // app starts (quick_search_ahead_desktop.go) — so the first
 // press after a start shows it at once as every later one does
 // (a window made at the press takes about a second); never used, or not for ten days, it is made the
 // first time it is asked for. It is kept while command search is on and ends
 // when it is turned off. Until its page has opened its search and drawn it
-// it waits, at most 1.5 seconds.
+// it waits, at most 1.5 seconds. While its page has no search to open —
+// nobody signed in on its server, the app's first start not done, its server
+// not started (NoSearch) — a press brings the app's window forward instead,
+// where that is done, till its page has opened its search.
 
 const (
 	quickSearchName           = "quick-search"
@@ -42,14 +45,16 @@ const (
 
 // quickSearchWindow is the window and where it stands; the main thread's.
 // ready: its page has said its search is drawn (Ready) — on Windows, since
-// the window last went away, its search held open meanwhile.
+// the window last went away, its search held open meanwhile. searchless: its
+// page has said it has no search to open (NoSearch), and not drawn one since.
 type quickSearchWindow struct {
-	window  *application.WebviewWindow
-	closing *atomic.Bool
-	shown   bool
-	ready   bool
-	waiting bool
-	asked   int
+	window     *application.WebviewWindow
+	closing    *atomic.Bool
+	shown      bool
+	ready      bool
+	waiting    bool
+	searchless bool
+	asked      int
 }
 
 var quickSearch = &quickSearchWindow{}
@@ -77,7 +82,7 @@ func quickSearchOptions() application.WebviewWindowOptions {
 func (q *quickSearchWindow) make() {
 	window := makeQuickSearchWindow(quickSearchOptions())
 	closing := &atomic.Bool{}
-	q.window, q.closing, q.ready = window, closing, false
+	q.window, q.closing, q.ready, q.searchless = window, closing, false, false
 	// Hidden until asked for, its page still opens its search meanwhile.
 	keepPageRunning(window)
 	routeNewWindows(window)
@@ -102,7 +107,7 @@ func (q *quickSearchWindow) follow(on bool, shownAt time.Time) {
 	case !on && q.window != nil:
 		q.hide()
 		window, closing := q.window, q.closing
-		q.window, q.closing, q.ready, q.waiting = nil, nil, false, false
+		q.window, q.closing, q.ready, q.waiting, q.searchless = nil, nil, false, false, false
 		q.asked++
 		closing.Store(true)
 		window.Close()
@@ -167,8 +172,30 @@ func (q *quickSearchWindow) toggle() {
 }
 
 func (q *quickSearchWindow) show() {
+	// With no search to open the app's window comes forward instead (NoSearch):
+	// before the app keeps a sign-in for any server — its first start, its
+	// setup — at once, the window not waited for, whose page took 2 s to say
+	// so on the Windows VM, shown empty meanwhile; it is made all the same,
+	// hidden, its page starting anew as a sign-in is kept, so the first press
+	// after shows it at once. After one, as its page says, which, told,
+	// starts anew to see whether it has one by now.
+	if !menuBarSignIns.any() {
+		desktopBackground.Open()
+		// Made after the app's window has come forward: making it holds the thread.
+		onMain(func() {
+			if q.window == nil && !appEnding() {
+				q.make()
+			}
+		})
+		return
+	}
 	if q.window == nil {
 		q.make()
+	}
+	if q.searchless {
+		desktopBackground.Open()
+		application.Get().Event.Emit(openSearchEvent, q.window.Name())
+		return
 	}
 	q.shown = true
 	placeOnPointerScreen(q.window)
@@ -248,7 +275,7 @@ func (*QuickSearch) Ready(held bool) {
 		if q.window == nil {
 			return
 		}
-		q.ready = true
+		q.ready, q.searchless = true, false
 		switch {
 		case q.waiting:
 			q.reveal()
@@ -258,12 +285,35 @@ func (*QuickSearch) Ready(held bool) {
 	})
 }
 
+// NoSearch says its page has no search to open: nobody is signed in on its
+// server, the app's first start is not done, or its server did not start. A
+// press waiting for it, the window up, and each press after till its search
+// is drawn (Ready) bring the app's window forward instead, where one signs
+// in or the start goes on: shown, the window stood empty over the app, Esc
+// leaving it there, and stayed so after the sign-in till the app started
+// again (the Windows VM, 2026-12-14, a tray press on the first start's
+// language step). Its page starts anew as a sign-in is kept or another
+// server opened (web/src/lib/quickSearchWindow.ts).
+func (*QuickSearch) NoSearch() {
+	onMain(func() {
+		q := quickSearch
+		if q.window == nil {
+			return
+		}
+		q.ready, q.searchless = false, true
+		if q.shown {
+			q.hide()
+			desktopBackground.Open()
+		}
+	})
+}
+
 // Hide takes the window away (Esc, its search closed).
 func (*QuickSearch) Hide() { onMain(quickSearch.hide) }
 
 // Open opens the page a result names — its address on the search's server
-// (profile) — in the browser, signed in as the search's account (user), and
-// takes the window away.
+// (profile) — as the search's account (user), where a notice's page opens
+// (openNoticePage), and takes the window away.
 func (*QuickSearch) Open(profile, user, address string) {
 	onMain(quickSearch.hide)
 	openNoticePage(profile, user, address)

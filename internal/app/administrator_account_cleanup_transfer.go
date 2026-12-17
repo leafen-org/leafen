@@ -22,11 +22,11 @@ func validateAdministratorAccountCleanupSuccessor(
 	selection administratorAccountTransferSelection,
 ) error {
 	if selection.SuccessorUserID == "" || selection.SuccessorUserID == targetUserID || selection.ResourceID == "" {
-		return errAdministratorAccountTransferInvalid
+		return refuse(errAdministratorAccountTransferInvalid, "successorUserId is the ID of another account than the one being deleted, and resourceId what it takes over")
 	}
 	allowed, err := administratorAccountCanAuthenticate(app, selection.SuccessorUserID)
 	if err != nil || !allowed {
-		return errors.Join(errAdministratorAccountTransferInvalid, err)
+		return refuse(errors.Join(errAdministratorAccountTransferInvalid, err), "successorUserId is the ID of an account that can log in")
 	}
 	switch selection.ResourceType {
 	case administratorAccountResourceWorkspace:
@@ -37,7 +37,7 @@ func validateAdministratorAccountCleanupSuccessor(
 			"resourceId": selection.ResourceID, "targetId": targetUserID,
 		}).Row(&count)
 		if err != nil || count != 1 {
-			return errors.Join(errAdministratorAccountTransferInvalid, err)
+			return refuse(errors.Join(errAdministratorAccountTransferInvalid, err), "resourceId is a workspace the account owns")
 		}
 	case administratorAccountResourceOrganization:
 		var eligible int
@@ -48,10 +48,10 @@ func validateAdministratorAccountCleanupSuccessor(
 		}).Row(&eligible)
 		// A successor may own organizations already: a person owns several.
 		if err != nil || eligible != 1 {
-			return errors.Join(errAdministratorAccountTransferInvalid, err)
+			return refuse(errors.Join(errAdministratorAccountTransferInvalid, err), "resourceId is an organization the account owns")
 		}
 	default:
-		return errAdministratorAccountTransferInvalid
+		return refuse(errAdministratorAccountTransferInvalid, "what a successor takes over is a workspace or an organization")
 	}
 	return nil
 }

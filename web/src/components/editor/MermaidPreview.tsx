@@ -26,7 +26,7 @@ function assertMermaidSourceBound(source: string) {
 
 async function ensureMermaid(theme: "dark" | "neutral") {
   if (!mermaidModule) {
-    mermaidModule = (await withLoadDeadline(import("mermaid"))).default;
+    mermaidModule = (await withLoadDeadline(() => import("mermaid"))).default;
   }
   if (mermaidInitTheme !== theme) {
     mermaidModule.initialize({ startOnLoad: false, theme, layout: "dagre", look: "classic", securityLevel: "strict", fontFamily: MERMAID_FONT,

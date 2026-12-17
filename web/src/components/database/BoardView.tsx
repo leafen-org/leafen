@@ -24,7 +24,7 @@ import { useBoardCardDrafts } from "./useBoardCardDrafts";
 import { CardFullLineContext, compactFullLineIds } from "./cardFullLine";
 import { newRowOpensItsPage } from "@/lib/pageTitleFocus";
 import { makeRowThatOpens, newRowSeedsShow } from "./newViewRow";
-import { DatabaseNoResults, viewQuery } from "./DatabaseNoResults";
+import { DatabaseNoResults, viewQuery, type ViewNoResultsCommands } from "./DatabaseNoResults";
 import { BoardLanes } from "./BoardLanes";
 import { ViewGroupAdd } from "./ViewGroupAdd";
 import { useViewAddsGroups, viewGroupAddedKey, viewGroupAddKind } from "./viewGroupAddKind";
@@ -118,6 +118,7 @@ export interface BoardViewSnapshot {
   filterSnapshot?: DatabaseFilterSnapshot;
   /** Edits a value in place: the property slots of a card being made (BoardColumn's draft card). */
   propertyCellEnvironment?: PropertyCellEnvironment;
+  /** A board only read: items shared with the reader to edit on their own take their values' edits on its cards (rowValuesReadOnly). */ sharedRowsCellEnvironment?: PropertyCellEnvironment;
   sourceContainerId?: string;
 }
 
@@ -134,11 +135,10 @@ export interface BoardViewOperationContext {
 /** Where a card moved goes and the values it takes there. */
 export type BoardCardChange = { propertyId: string; value: unknown; beforeId: string | null; afterId: string | null;
   subgroupPropertyId?: string; subgroupValue?: unknown; keepPosition?: boolean; view?: GraphView };
-export interface BoardViewOperations extends ViewRowsWrite<BoardViewOperationContext> {
+export interface BoardViewOperations extends ViewRowsWrite<BoardViewOperationContext>, Pick<ViewNoResultsCommands, "clearSearch" | "closeSearch"> {
   openGroupSettings?(trigger: HTMLElement, subgroup?: boolean): void;
   openFilterSettings?(trigger: HTMLElement): void;
-  clearSearch?(): void;
-  trashRows?(rowIds: readonly string[], context: BoardViewOperationContext): Promise<void>;
+  trashRows?(rowIds: readonly string[], context: BoardViewOperationContext, going?: () => void): Promise<void>;
   duplicateRows?(rowIds: readonly string[], context: BoardViewOperationContext, place?: CopiesPlace): Promise<readonly string[] | void>;
   createGroupProperty(type: "select" | "status", context: BoardViewOperationContext): Promise<GraphProperty | null>;
   setRowProperty(rowId: string, propertyId: string, value: unknown, context: BoardViewOperationContext): Promise<void>;
@@ -424,7 +424,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
       });
     });
   }
-  async function addRow(groupKey: string, title: string, laneKey?: string, atTop = false, before?: string): Promise<GraphRow | null> {
+  async function addRow(groupKey: string, title: string, laneKey?: string, atTop = false, before?: string, after?: string): Promise<GraphRow | null> {
     const target = groupKey === "__none" ? null : groupKey;
     const value = valueGroups ? valueGroups.valueFor(target) : boardGroupReplacementValue(activeGroupProperty, target, snapshot.groupingBounds, groupMode);
     const lane = laneKey !== undefined ? subgroupProperty : undefined, filtered = cardSeeds(laneKey);
@@ -435,7 +435,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
       ? { ...filtered, properties: { ...filtered.properties, [lane.id]: laneValue } } : filtered;
     const first = before ?? (atTop ? laneRows(groupKey, undefined)[0]?.id : undefined);
     const titled = title ? { ...inLane, title } : inLane;
-    const seeds = first ? { ...titled, beforeRowId: first } : titled;
+    const seeds = first ? { ...titled, beforeRowId: first } : after ? { ...titled, afterRowId: after } : titled;
     const made: { row: GraphRow | null } = { row: null };
     await runMaking(`row-write:${snapshot.dataSource.id}`, async (context) => {
       made.row = await operations.createRowInGroup(activeGroupProperty.id, titleGroups ? undefined : value, seeds, context);
@@ -446,9 +446,10 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
       const shown = current.key === cardWindowKey ? current : currentCardWindow;
       return { ...shown, made: new Set([...shown.made, row.id]) };
     });
-    // A view keeping its own order keeps the card where it was made: its group's end, or top.
+    // A view keeping its own order keeps the card where it was made: its group's end, or top, or after the card it follows.
     if (row && viewKeepsOwnRowOrder(snapshot.view.config)) {
-      void writeView({ ...snapshot.view.config, rowOrder: viewRowOrderPlacing(snapshot.view.config, shownRows.map(({ id }) => id), [row.id], first ? { id: first, side: "before" } : null) }, false);
+      const place = first ? { id: first, side: "before" as const } : after ? { id: after, side: "after" as const } : null;
+      void writeView({ ...snapshot.view.config, rowOrder: viewRowOrderPlacing(snapshot.view.config, shownRows.map(({ id }) => id), [row.id], place) }, false);
     }
     return row;
   }
@@ -573,7 +574,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   };
   // A card made and left with Escape is chosen; Delete moves the chosen ones to the trash.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, onTrash: readOnly || !operations.trashRows ? undefined
-    : (ids) => void runMutation("cards-trash", (context) => operations.trashRows!(ids, context)),
+    : (ids, going) => void runMutation("cards-trash", (context) => operations.trashRows!(ids, context, going)),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
       // A board's columns are its groups (viewRowOrder.ts copiesPlace): a chosen card or its menu copies it from its column's line (cardLine), a row chosen whole from each column it shows in.
       const lines = ids.some((id) => lineRowId(id) !== id),
@@ -587,8 +588,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const { draftGroup, draftRowId, draftKey, startDraft, draftFor } = useBoardCardDrafts({ addRow, laneRows, titlePropertyId: titleProperty?.id,
     draftTitle: (groupKey) => titleGroups ? String(valueGroups?.valueFor(groupKey === "__none" ? null : groupKey) ?? "") : undefined,
     writeTitle: (rowId, title) => { if (titleProperty) void runMutation(`row-title:${rowId}`, (context) => operations.setRowProperty(rowId, titleProperty.id, title, context)); },
-    templateIcon: newRowTemplate?.icon, choose: (rowId) => selection.choose(rowId), openRow: (rowId) => openRow(rowId),
-    openRowMenu: (rowId, element) => operations.openRowContextMenuFromElement(rowId, element) });
+    templateIcon: newRowTemplate?.icon, choose: (rowId) => selection.choose(rowId), openRow: (rowId) => openRow(rowId), clearSearch: operations.clearSearch,
+    openRowMenu: (rowId, element) => operations.openRowContextMenuFromElement(rowId, element), searched: () => viewQuery(view, props, snapshot.queryBounds).searching });
   // A sub-grouped board's head "+" and a sub-group's make the row at the
   // group's top and open it, its title ready for typing; it stays though left
   // empty — a plain board's head "+" makes its card in place there instead
@@ -607,11 +608,10 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const columnElement = (column: typeof shownColumns[number], part?: "head" | "cell", laneKey?: string) => (
     <CardFullLineContext.Provider key={laneKey === undefined ? column.key : `${column.key}\n${laneKey}`} value={fullLine}>
     <BoardColumn column={draftRowId ? { ...column, rows: column.rows.filter((row) => row.id !== draftRowId) } : column} part={part} laneKey={laneKey} viewConfig={snapshot.view.config}
-        cellEnvironment={readOnly ? undefined : snapshot.propertyCellEnvironment}
+        cellEnvironment={readOnly ? snapshot.sharedRowsCellEnvironment : snapshot.propertyCellEnvironment}
         groupPropertyId={valueGroups ? undefined : activeGroupProperty.id} personGroups={activeGroupProperty.type === "person"}
         titleIdentity={snapshot.contextIdentity}
-        onCommitTitle={(rowId,
-          title) => titleProperty ?
+        onCommitTitle={(rowId, title) => titleProperty ?
             runMutation(`row-title:${rowId}`, context => operations.setRowProperty(rowId, titleProperty.id, title, context)) :
             Promise.resolve(false)}
         countHidden={countHidden(column.key)} groupCount={groupCounts.shown} cardLimit={currentCardWindow.count} madeRowIds={currentCardWindow.made}
@@ -658,7 +658,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     <div className={styles.board} data-board-scroll>
       <DatabaseNoResults searching={searching} onEditFilters={operations.openFilterSettings}
         onEditGroups={queried || lanes?.length === 0 ? undefined : operations.openGroupSettings}
-        onClearSearch={operations.clearSearch}
+        onClearSearch={operations.clearSearch} onAddWhileSearched={operations.closeSearch}
         onAddRow={readOnly ? undefined : () => addOpenRow("__none", undefined, false)} />
       {operations.rowContextMenu}
     </div>

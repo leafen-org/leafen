@@ -33,6 +33,9 @@ func applyDatabaseRowPageArchiveState(
 	if err != nil || !changed {
 		return false, err
 	}
+	if err := notePageStateChange(app, rowID, pageStateArchive, pageStateChangeNow("")); err != nil {
+		return false, err
+	}
 	return true, touchDatabaseRowPageAuthority(app, rowID, time.Now().UTC().UnixMilli())
 }
 
@@ -101,16 +104,23 @@ func setDatabaseRowPageArchive(event *core.RequestEvent) error {
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	input := databaseRowPageArchiveInput{}
-	if rowID == "" || event.BindBody(&input) != nil || input.ExpectedAuthorityRevision < 1 {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the archive change details.")
+	if err := event.BindBody(&input); rowID == "" || err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the archive change details.",
+			firstNonempty(requestBodyProblem("archive change", err), queryPathProblem)))
+	}
+	if _, fits := databaseRowArchiveAsked(input); !fits {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the archive change details.", databaseRowStateProblem))
 	}
 	response, err := updateDatabaseRowPageArchive(event.App, user.Id, rowID, input)
+	var refused *graphRequestError
 	switch {
 	case errors.Is(err, errDatabaseRowPageNotFound):
 		return apiError(event, http.StatusNotFound, errorCodeDatabaseRowPageNotFound, "Database row not found.")
 	case errors.Is(err, errDatabaseRowPageInTrash):
 		// As its lock's and values' say it, not a failure of the service.
 		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageInTrash, "Restore the database row before archiving it.")
+	case errors.As(err, &refused):
+		return apiError(event, refused.status, refused.code, refused.message)
 	case errors.Is(err, errDatabaseRowPageConflict):
 		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageConflict, "The database row changed. Try again.")
 	case errors.Is(err, errDatabaseRowPageGuestArchive):
@@ -124,43 +134,4 @@ func setDatabaseRowPageArchive(event *core.RequestEvent) error {
 	default:
 		return event.JSON(http.StatusOK, response)
 	}
-}
-
-func updateDatabaseRowPageArchive(
-	app core.App,
-	principalID, rowID string,
-	input databaseRowPageArchiveInput,
-) (databaseRowPageActionResponse, error) {
-	response := databaseRowPageActionResponse{}
-	err := app.RunInTransaction(func(txApp core.App) error {
-		authority, err := authorizeDatabaseRowPage(txApp, principalID, rowID, permissionWorkspaceWrite)
-		if err != nil {
-			return err
-		}
-		if authority.AuthorityRevision != input.ExpectedAuthorityRevision {
-			return errDatabaseRowPageConflict
-		}
-		// A guest archives none, as a page's route refuses them (page_metadata_guest.go).
-		if err := refuseDatabaseRowPageGuestArchive(txApp, principalID, authority, input.Archived); err != nil {
-			return err
-		}
-		changed, err := applyDatabaseRowPageArchiveState(
-			txApp, rowID, authority.WorkspaceID, authority.ContainerPageID, principalID,
-			input.Archived, time.Now().UTC().Format(time.RFC3339Nano),
-		)
-		if err != nil {
-			return err
-		}
-		response = databaseRowPageActionResponse{
-			RowID: rowID, ContainerPageID: authority.ContainerPageID,
-			AuthorityRevision: authority.AuthorityRevision,
-		}
-		if !changed {
-			response.Duplicate = true
-			return nil
-		}
-		response.AuthorityRevision++
-		return announceDatabaseRowPageChange(txApp, rowID)
-	})
-	return response, err
 }

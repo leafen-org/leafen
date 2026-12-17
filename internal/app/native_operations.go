@@ -378,8 +378,9 @@ type nativeOperationResult struct {
 	Confirmation string `json:"confirmation,omitempty"`
 	Body         any    `json:"body,omitempty"`
 	Text         string `json:"text,omitempty"`
-	// RetryAfter is a refusal's wait, for an app's endpoint to pass on.
-	RetryAfter string `json:"-"`
+	// RetryAfter is a refusal's wait, as its header says it: the agent reads
+	// no header, and an app's endpoint passes it on.
+	RetryAfter string `json:"retry_after,omitempty" jsonschema:"For a refusal that passes: how many seconds to wait before running it again"`
 	// UnreadQuery are the query names the operation didn't read
 	// (api_list_limit.go).
 	UnreadQuery string `json:"unread_query,omitempty"`
@@ -395,6 +396,10 @@ type nativeOperationResult struct {
 	// (native_operation_answer_downloads.go).
 	DownloadURL       string `json:"download_url,omitempty" jsonschema:"For an answer larger than comes back: an address that downloads it without a key, until download_expires_at"`
 	DownloadExpiresAt string `json:"download_expires_at,omitempty" jsonschema:"When download_url stops working"`
+	// reads is whether the call read, by the one rule of reads
+	// (requestReads) for the route it was served by: an app's run counts
+	// the others as its changes (app_platform_run_effects.go).
+	reads bool
 }
 
 // serverInnerRequestKey marks a request this process sends its own router,
@@ -441,41 +446,9 @@ func nativeJSONRequestBody(body []byte) ([]byte, http.Header) {
 // type and the headers it names (native_operation_byte_inputs.go).
 func callNativeOperationWith(ctx context.Context, key userKeyAuthority, method, path, query string, body []byte, header http.Header,
 	confirmation string) (nativeOperationResult, error) {
-	mux, _, err := nativeOperationRuntime()
-	if err != nil {
-		return nativeOperationResult{}, err
-	}
 	target := apiRoot + path
 	if query != "" {
 		target += "?" + strings.TrimPrefix(query, "?")
 	}
-	// The request carries the key's authority, the app's run it is made for
-	// and the caller's cancellation, not the MCP call's other values.
-	base, cancel := context.WithCancel(withInnerRequestArrival(withAppRunID(context.Background(), appRunIDOf(ctx)), innerRequestArrivalOf(ctx)))
-	defer cancel()
-	defer context.AfterFunc(ctx, cancel)()
-	// Whatever the path holds, the call answers (inner_request_target.go).
-	request, err := newInnerRequest(withServerInnerRequest(context.WithValue(base, userKeyInternalContextKey{}, key)), method, target, body)
-	if err != nil {
-		return nativeOperationResult{}, err
-	}
-	request.RemoteAddr = "127.0.0.1:0"
-	for name, values := range header {
-		request.Header[name] = values
-	}
-	if confirmation != "" {
-		request.Header.Set(userKeyConfirmationHeader, confirmation)
-	}
-	recorder := newNativeOperationRecorder()
-	recorder.downloads = operationAnswerDownloadsOf(ctx)
-	mux.ServeHTTP(recorder, request)
-	result := nativeOperationResult{Status: recorder.Code, Confirmation: recorder.Header().Get(userKeyConfirmationHeader),
-		RetryAfter: recorder.Header().Get("Retry-After"), UnreadQuery: recorder.Header().Get(apiUnreadQueryHeader)}
-	// JSON as its body, words as they came and bytes in base64
-	// (native_operation_byte_answers.go).
-	result.readAnswer(recorder, method, path, query)
-	if recorder.spool != nil {
-		recorder.spool.offer(&result, key, recorder.total)
-	}
-	return result, nil
+	return serveInnerOperation(ctx, key, method, target, path, query, body, header, confirmation)
 }

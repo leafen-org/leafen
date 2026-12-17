@@ -31,10 +31,6 @@
     "donut": "Prstenec",
     "number": "Číslo"
   },
-  "dateRangeDays_one": "{{count}} deň",
-  "dateRangeDays_few": "{{count}} dni",
-  "dateRangeDays_many": "{{count}} dňa",
-  "dateRangeDays_other": "{{count}} dní",
   "empty": "Prázdne",
   "legend": "Legenda grafu",
   "missingProperty": "uložená vlastnosť",
@@ -44,6 +40,14 @@
   "noGroupProperty": "Zatiaľ nie je čo zobraziť v grafe",
   "noGroupPropertyDesc": "Pridajte vlastnosť typu výber, stav, osoba, zaškrtávacie pole, dátum, číslo alebo text na zoskupenie tohto grafu.",
   "total": "Celkom",
+  "donutCenterNames": {
+    "sum": "Súčet {{property}}",
+    "average": "Priemer {{property}}",
+    "median": "Medián {{property}}",
+    "min": "Minimum {{property}}",
+    "max": "Maximum {{property}}",
+    "unique": "Jedinečné {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} sa nedá vypočítať z vlastnosti {{property}}. Vyberte kompatibilnú vlastnosť alebo výpočet.",
   "unsupportedAggregateTitle": "Tento výpočet grafu nie je dostupný",
   "untitledProperty": "Bez názvu",
@@ -218,7 +222,7 @@
   "pictureFileName": "Graf",
   "editChart": "Upraviť graf",
   "chartSettings": "Nastavenia grafu",
-  "valueOfProperty": "{{aggregate}} z {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} – {{property}}",
   "dateBy": {
     "relative": "Relatívne",

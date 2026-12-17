@@ -7,7 +7,7 @@
       "version": "0.4.1",
       "usedBy": [
         "the file preview",
-        "the Office Editor's light view"
+        "the office's light view"
       ],
       "from": "https://registry.npmjs.org/docx-preview/-/docx-preview-0.4.1.tgz",
       "fromSha256": "b5c34d9fb04b3d70ba8cde8a71e2d361325993652ea917817654ed9431750432",
@@ -21,20 +21,20 @@
       "sha256": "198ace58d01bcc40f4aaf4351bc5e0564ec40241491f4fa93188358a0d6bfa00"
     },
     {
-      "folder": "internal/app/documentpreview/vendor/jszip-3.10.1",
+      "folder": "internal/app/documentpreview/vendor/jszip-3.10.2",
       "name": "jszip",
-      "version": "3.10.1",
+      "version": "3.10.2",
       "usedBy": [
         "the file preview",
-        "the Office Editor's light view"
+        "the office's light view"
       ],
-      "from": "https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz",
-      "fromSha256": "5117f4a2a645aeb307bf3b829c575ad58135cc97e75291e594532ab5b5b21b23",
+      "from": "https://registry.npmjs.org/jszip/-/jszip-3.10.2.tgz",
+      "fromSha256": "4ee15dcb3f5433b736a41d091bcad37facee4a4aa96f9e21194789da886ac226",
       "kept": "dist/jszip.min.js",
       "npm": [
         {
           "name": "jszip",
-          "version": "3.10.1"
+          "version": "3.10.2"
         },
         {
           "name": "pako",
@@ -53,7 +53,7 @@
           "version": "1.0.5"
         }
       ],
-      "sha256": "64041657ccab4dcec7163f8ab73a08d671ffa7bc7e81f57c93e505820afce373"
+      "sha256": "3ada526d62e812f98feafbec69abdf3a8a15cc1eb196a7543b9928cb47c34956"
     },
     {
       "folder": "internal/app/documentpreview/vendor/xlsx-0.20.3",
@@ -61,7 +61,7 @@
       "version": "0.20.3",
       "usedBy": [
         "the file preview",
-        "the Office Editor's light view"
+        "the office's light view"
       ],
       "from": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
       "fromSha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
@@ -79,20 +79,20 @@
       "sha256": "b0d914bd828a9297fa49d25db5389b074bbc84ede5490f01a53a76192b6c84fd"
     },
     {
-      "folder": "internal/app/documentpreview/vendor/pptx-renderer-1.3.0",
+      "folder": "internal/app/documentpreview/vendor/pptx-renderer-1.4.0",
       "name": "@aiden0z/pptx-renderer",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "usedBy": [
         "the file preview",
-        "the Office Editor's light view"
+        "the office's light view"
       ],
-      "from": "https://registry.npmjs.org/@aiden0z/pptx-renderer/-/pptx-renderer-1.3.0.tgz",
-      "fromSha256": "f867ce7e814454ac048c3857b0db689f884dea633a66e73648860a44cacf0422",
+      "from": "https://registry.npmjs.org/@aiden0z/pptx-renderer/-/pptx-renderer-1.4.0.tgz",
+      "fromSha256": "3c10129958f16d8b2a97b9d3afc28600189ace99a01930dd53e8067d6b2662a3",
       "kept": "dist/aiden0z-pptx-renderer.browser.es.js; it bundles mtx-decompressor 1.4.2 under MPL-2.0, whose source is https://github.com/ChristopherVR/mtx-decompressor/archive/refs/tags/v1.4.2.tar.gz",
       "npm": [
         {
           "name": "@aiden0z/pptx-renderer",
-          "version": "1.3.0"
+          "version": "1.4.0"
         },
         {
           "name": "echarts",
@@ -131,7 +131,7 @@
           "version": "1.4.2"
         }
       ],
-      "sha256": "6259613d0e1c40be9ccea61b97a4c749dd03484ddd306967660e75f9be24ed31"
+      "sha256": "2944644a46e7c2c7c9efc4c83baf64337078b9b884dad84353e4b2be74b121e2"
     },
     {
       "folder": "internal/app/builtinapps/document-viewer/ui/vendor/pdfjs-dist-6.5.438",
@@ -181,19 +181,19 @@
       "sha256": "4b589652a397473034c72376d125a7e441123a774e4bb1284754860bdda66dd3"
     },
     {
-      "folder": "internal/app/builtinapps/hwp-viewer/ui/vendor/rhwp-core-0.8.7",
+      "folder": "builtin-apps/hwp-viewer/ui/vendor/rhwp-core-0.9.2",
       "name": "@rhwp/core",
-      "version": "0.8.7",
+      "version": "0.9.2",
       "usedBy": [
-        "the Hangul Documents app"
+        "the office's Hangul editor"
       ],
-      "from": "https://registry.npmjs.org/@rhwp/core/-/core-0.8.7.tgz",
-      "fromSha256": "30e8a17400583570afec9169baeef3f0785e023e2a51344ed44eb8539a60e6a6",
-      "kept": "rhwp.js; its WebAssembly, built from rhwp's tag v0.8.7 with this glue, is rhwp-studio-0.8.7/assets/rhwp_bg.wasm, which the reader and the editor share (builtin-apps/hwp-viewer/build-rhwp.mjs)",
+      "from": "https://registry.npmjs.org/@rhwp/core/-/core-0.9.2.tgz",
+      "fromSha256": "607faece75f24926e4264573a1507969e49991759a8a644801cdf211e221712b",
+      "kept": "rhwp.js and the notices of what its WebAssembly holds (notices/, its serde_json row naming the version built); its WebAssembly, built from rhwp's tag v0.9.2 with this glue, is rhwp-studio-0.9.2/assets/rhwp_bg.wasm, kept zstd-compressed (rhwp_bg.wasm.zst), which the reader and the editor share (builtin-apps/hwp-viewer/build-rhwp.mjs)",
       "npm": [
         {
           "name": "@rhwp/core",
-          "version": "0.8.7"
+          "version": "0.9.2"
         }
       ],
       "advisories": {
@@ -203,22 +203,22 @@
           "@rhwp/core"
         ]
       },
-      "sha256": "960c0155c4abda12dd0207c71b017492ee72f849ea9c00c243d55b8bca6061a4"
+      "sha256": "c4fe9c56a1653f1614c9a6900c17a1d604713723a4ead10a17fd11bd9013a76e"
     },
     {
-      "folder": "internal/app/builtinapps/hwp-viewer/ui/vendor/rhwp-editor-0.8.7",
+      "folder": "builtin-apps/hwp-viewer/ui/vendor/rhwp-editor-0.9.2",
       "name": "@rhwp/editor",
-      "version": "0.8.7",
+      "version": "0.9.2",
       "usedBy": [
-        "the Hangul Documents app"
+        "the office's Hangul editor"
       ],
-      "from": "https://registry.npmjs.org/@rhwp/editor/-/editor-0.8.7.tgz",
-      "fromSha256": "3cb59e9de066fd976578a465da4d31272433b5e1c70c8b2584a89aa11448b61c",
+      "from": "https://registry.npmjs.org/@rhwp/editor/-/editor-0.9.2.tgz",
+      "fromSha256": "1f3a7fc71c0e4aaa078377cf45468274dcab6e79239bff762d95e1fd9245032a",
       "kept": "the package as published",
       "npm": [
         {
           "name": "@rhwp/editor",
-          "version": "0.8.7"
+          "version": "0.9.2"
         }
       ],
       "advisories": {
@@ -227,22 +227,22 @@
           "@rhwp/editor"
         ]
       },
-      "sha256": "067607563c0c01ef34124638609916095292eda3bee7957e51014444d02786dc"
+      "sha256": "eee71f5400ce3bf52906fdf98394dbc477de305089c59438396e2551fa4e4665"
     },
     {
-      "folder": "internal/app/builtinapps/hwp-viewer/ui/vendor/rhwp-studio-0.8.7",
+      "folder": "builtin-apps/hwp-viewer/ui/vendor/rhwp-studio-0.9.2",
       "name": "rhwp-studio",
-      "version": "0.8.7",
+      "version": "0.9.2",
       "usedBy": [
-        "the Hangul Documents app"
+        "the office's Hangul editor"
       ],
-      "from": "https://github.com/edwardkim/rhwp/tree/v0.8.7 (commit 1a76570e833917d15817415a53c09ad61ab3203f), built by builtin-apps/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 and zip 9.8.2 in place of the 1.0.151 and 8.6.0 the tag's Cargo.lock pins, and the lines of rhwp's source zip 9 needs changed (build-rhwp-wasm.mjs)",
+      "from": "https://github.com/edwardkim/rhwp/tree/v0.9.2 (commit c5208776a4d6c53eb228ad240a5253f79934eb19), built by builtin-apps/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins (build-rhwp-wasm.mjs)",
       "fromSha256": "",
-      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is and @rhwp/core's glue, as builtin-apps/hwp-viewer/README.md says; THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
+      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is (kept zstd-compressed) and @rhwp/core's glue, as builtin-apps/hwp-viewer/README.md says; THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
       "npm": [
         {
           "name": "@rhwp/core",
-          "version": "0.8.7"
+          "version": "0.9.2"
         }
       ],
       "advisories": {
@@ -256,7 +256,19 @@
       "crates": [
         {
           "name": "aes",
-          "version": "0.9.3"
+          "version": "0.9.4"
+        },
+        {
+          "name": "aho-corasick",
+          "version": "1.1.5"
+        },
+        {
+          "name": "arrayvec",
+          "version": "0.7.8"
+        },
+        {
+          "name": "base64",
+          "version": "0.22.1"
         },
         {
           "name": "base64",
@@ -267,12 +279,32 @@
           "version": "1.8.7"
         },
         {
+          "name": "block-padding",
+          "version": "0.4.2"
+        },
+        {
+          "name": "brotli-decompressor",
+          "version": "6.0.1"
+        },
+        {
           "name": "bumpalo",
           "version": "3.20.3"
         },
         {
+          "name": "bytemuck",
+          "version": "1.25.2"
+        },
+        {
+          "name": "bytes",
+          "version": "1.12.1"
+        },
+        {
           "name": "cfb",
-          "version": "0.15.0"
+          "version": "0.16.0"
+        },
+        {
+          "name": "chrono",
+          "version": "0.4.45"
         },
         {
           "name": "console_error_panic_hook",
@@ -280,15 +312,23 @@
         },
         {
           "name": "crc32fast",
-          "version": "1.5.2"
+          "version": "1.5.6"
+        },
+        {
+          "name": "data-url",
+          "version": "0.3.2"
         },
         {
           "name": "encoding_rs",
-          "version": "0.8.42"
+          "version": "0.8.44"
         },
         {
           "name": "fax",
           "version": "0.2.7"
+        },
+        {
+          "name": "fax",
+          "version": "0.3.0"
         },
         {
           "name": "fdeflate",
@@ -296,7 +336,15 @@
         },
         {
           "name": "flate2",
-          "version": "1.1.10"
+          "version": "1.1.11"
+        },
+        {
+          "name": "fontdb",
+          "version": "0.23.0"
+        },
+        {
+          "name": "gif",
+          "version": "0.14.2"
         },
         {
           "name": "hashbrown",
@@ -307,6 +355,14 @@
           "version": "0.25.10"
         },
         {
+          "name": "image-webp",
+          "version": "0.2.4"
+        },
+        {
+          "name": "imagesize",
+          "version": "0.14.0"
+        },
+        {
           "name": "indexmap",
           "version": "2.14.0"
         },
@@ -315,8 +371,20 @@
           "version": "1.0.18"
         },
         {
+          "name": "jpeg-decoder",
+          "version": "0.3.2"
+        },
+        {
+          "name": "js-sys",
+          "version": "0.3.104"
+        },
+        {
           "name": "memchr",
           "version": "2.8.3"
+        },
+        {
+          "name": "nom",
+          "version": "8.0.0"
         },
         {
           "name": "once_cell",
@@ -327,6 +395,10 @@
           "version": "0.2.5"
         },
         {
+          "name": "phf_shared",
+          "version": "0.14.0"
+        },
+        {
           "name": "png",
           "version": "0.18.1"
         },
@@ -335,8 +407,24 @@
           "version": "0.42.0"
         },
         {
+          "name": "regex",
+          "version": "1.13.2"
+        },
+        {
+          "name": "regex-automata",
+          "version": "0.4.19"
+        },
+        {
+          "name": "regex-syntax",
+          "version": "0.8.12"
+        },
+        {
+          "name": "resvg",
+          "version": "0.47.0"
+        },
+        {
           "name": "roxmltree",
-          "version": "0.21.1"
+          "version": "0.21.2"
         },
         {
           "name": "rustybuzz",
@@ -355,16 +443,36 @@
           "version": "1.0.157"
         },
         {
+          "name": "simplecss",
+          "version": "0.2.2"
+        },
+        {
           "name": "smallvec",
-          "version": "1.15.2"
+          "version": "1.16.3"
+        },
+        {
+          "name": "stringprep",
+          "version": "0.1.5"
         },
         {
           "name": "svgtypes",
-          "version": "0.16.1"
+          "version": "0.16.2"
         },
         {
           "name": "tiff",
           "version": "0.11.3"
+        },
+        {
+          "name": "tiny-skia",
+          "version": "0.12.0"
+        },
+        {
+          "name": "tiny-skia-path",
+          "version": "0.12.0"
+        },
+        {
+          "name": "tinyvec",
+          "version": "1.12.0"
         },
         {
           "name": "ttf-parser",
@@ -375,12 +483,20 @@
           "version": "0.13.0"
         },
         {
+          "name": "unicode-bidi",
+          "version": "0.3.18"
+        },
+        {
           "name": "unicode-bidi-mirroring",
           "version": "0.4.0"
         },
         {
+          "name": "unicode-normalization",
+          "version": "0.1.25"
+        },
+        {
           "name": "unicode-properties",
-          "version": "0.1.4"
+          "version": "0.1.5"
         },
         {
           "name": "unicode-script",
@@ -392,7 +508,11 @@
         },
         {
           "name": "unicode-width",
-          "version": "0.2.2"
+          "version": "0.2.3"
+        },
+        {
+          "name": "usvg",
+          "version": "0.47.0"
         },
         {
           "name": "wasm-bindgen",
@@ -401,6 +521,14 @@
         {
           "name": "weezl",
           "version": "0.1.12"
+        },
+        {
+          "name": "weezl",
+          "version": "0.2.1"
+        },
+        {
+          "name": "xmlwriter",
+          "version": "0.1.0"
         },
         {
           "name": "zip",
@@ -423,18 +551,18 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "6ee7a011f7ab443f841f9dd6e6c684ae4f14cd9ba27c0187cbeb2eafe7bb5dc2"
+      "sha256": "cbf01140b9c761768a97be35f94b46f204ccf3b8eff595376d964fbcec485fc8"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.19.1",
+      "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.21.0",
       "name": "wordcraft-web",
-      "version": "0.19.1",
+      "version": "0.21.0",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/wordcraft/tree/v0.19.1 (commit 5d658dc033f3139926839bffd6ae0eef558c210c), with craft-i18n e56d26244bbac099bfd42e23fb12f78a4be418a7 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins",
+      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patch catalog-apps/office-editor/craft-patches/wordcraft/0001-east-asian-fonts-by-their-kind.patch applied",
       "fromSha256": "",
-      "kept": "wordcraft-web-9be594f245719563.js and snippets/ as built, the WebAssembly gzip-compressed (wordcraft-web-9be594f245719563_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the fonts' licenses (licenses/OFL-*.txt) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "wordcraft-web-a54757bb1365dc87.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-a54757bb1365dc87_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patch it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/wordcraft",
@@ -481,6 +609,10 @@
           "version": "5.0.3"
         },
         {
+          "name": "brotli-decompressor",
+          "version": "6.3.1"
+        },
+        {
           "name": "bumpalo",
           "version": "3.20.3"
         },
@@ -515,6 +647,10 @@
         {
           "name": "crc32fast",
           "version": "1.5.2"
+        },
+        {
+          "name": "data-url",
+          "version": "0.3.2"
         },
         {
           "name": "encoding_rs",
@@ -566,7 +702,7 @@
         },
         {
           "name": "harfrust",
-          "version": "0.13.3"
+          "version": "0.15.0"
         },
         {
           "name": "hashbrown",
@@ -577,11 +713,31 @@
           "version": "0.3.5"
         },
         {
+          "name": "icu_calendar",
+          "version": "2.3.0"
+        },
+        {
+          "name": "icu_collator",
+          "version": "2.3.1"
+        },
+        {
+          "name": "icu_collections",
+          "version": "2.3.0"
+        },
+        {
+          "name": "icu_datetime",
+          "version": "2.3.0"
+        },
+        {
           "name": "icu_decimal",
           "version": "2.3.0"
         },
         {
           "name": "icu_locale_core",
+          "version": "2.3.0"
+        },
+        {
+          "name": "icu_normalizer",
           "version": "2.3.0"
         },
         {
@@ -597,6 +753,10 @@
           "version": "0.2.4"
         },
         {
+          "name": "imagesize",
+          "version": "0.15.0"
+        },
+        {
           "name": "indexmap",
           "version": "2.14.2"
         },
@@ -606,7 +766,7 @@
         },
         {
           "name": "jpeg-encoder",
-          "version": "0.6.1"
+          "version": "0.7.1"
         },
         {
           "name": "js-sys",
@@ -666,6 +826,10 @@
         },
         {
           "name": "png",
+          "version": "0.17.16"
+        },
+        {
+          "name": "png",
           "version": "0.18.1"
         },
         {
@@ -686,11 +850,11 @@
         },
         {
           "name": "read-fonts",
-          "version": "0.43.3"
+          "version": "0.44.0"
         },
         {
           "name": "read-fonts",
-          "version": "0.44.0"
+          "version": "0.46.0"
         },
         {
           "name": "regex-automata",
@@ -701,8 +865,20 @@
           "version": "0.8.11"
         },
         {
+          "name": "resvg",
+          "version": "0.48.1"
+        },
+        {
           "name": "rfd",
           "version": "0.17.2"
+        },
+        {
+          "name": "roxmltree",
+          "version": "0.21.2"
+        },
+        {
+          "name": "scoped-tls",
+          "version": "1.0.1"
         },
         {
           "name": "send_wrapper",
@@ -719,6 +895,14 @@
         {
           "name": "serde_json",
           "version": "1.0.157"
+        },
+        {
+          "name": "serde_spanned",
+          "version": "1.1.3"
+        },
+        {
+          "name": "simplecss",
+          "version": "0.2.2"
         },
         {
           "name": "skrifa",
@@ -741,6 +925,10 @@
           "version": "0.2.6"
         },
         {
+          "name": "svgtypes",
+          "version": "0.16.2"
+        },
+        {
           "name": "sys-locale",
           "version": "0.3.2"
         },
@@ -749,12 +937,36 @@
           "version": "0.11.3"
         },
         {
+          "name": "tiny-skia",
+          "version": "0.12.0"
+        },
+        {
           "name": "tiny-skia-path",
           "version": "0.12.0"
         },
         {
           "name": "tinyvec",
           "version": "1.13.3"
+        },
+        {
+          "name": "toml",
+          "version": "1.1.8+spec-1.1.0"
+        },
+        {
+          "name": "toml_datetime",
+          "version": "1.1.3+spec-1.1.0"
+        },
+        {
+          "name": "toml_edit",
+          "version": "0.25.15+spec-1.1.0"
+        },
+        {
+          "name": "toml_parser",
+          "version": "1.1.7+spec-1.1.0"
+        },
+        {
+          "name": "toml_writer",
+          "version": "1.2.0+spec-1.1.0"
         },
         {
           "name": "unicode-bidi",
@@ -783,6 +995,10 @@
         {
           "name": "unicode-width",
           "version": "0.2.2"
+        },
+        {
+          "name": "usvg",
+          "version": "0.48.1"
         },
         {
           "name": "vello_common",
@@ -815,6 +1031,10 @@
         {
           "name": "wgpu-types",
           "version": "30.0.1"
+        },
+        {
+          "name": "winnow",
+          "version": "1.0.4"
         },
         {
           "name": "write-fonts",
@@ -861,18 +1081,18 @@
           "version": "0.5.2"
         }
       ],
-      "sha256": "8e688c5e7bc3aa1f6bad9c4693125b382af0cbf5cb86a79150047064fb021892"
+      "sha256": "24b0536af6c70c94351738693d484926455b9e589f157f7310955060fa433aa1"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/gridcraft-web-0.20.0",
       "name": "gridcraft-web",
       "version": "0.20.0",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins",
+      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/gridcraft/0001 to 0006 applied",
       "fromSha256": "",
-      "kept": "gridcraft-web-acb53b913f21dfef.js and snippets/ as built, the WebAssembly gzip-compressed (gridcraft-web-acb53b913f21dfef_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "gridcraft-web-99ed1711b374191b.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-99ed1711b374191b_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/gridcraft",
@@ -1271,18 +1491,18 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "54d81adbf64377a90318e5d1d6b5acba43689b7b681d40d05e318826a5ecc8ea"
+      "sha256": "02ec1d37ce5be7a9e58d38aa8fbd5a33092c1d31186ee659cc59e1ebdf90672f"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/deckcraft-web-0.20.0",
       "name": "deckcraft-web",
       "version": "0.20.0",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins",
+      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patch catalog-apps/office-editor/craft-patches/deckcraft/0001-script-fonts-by-their-kind.patch applied",
       "fromSha256": "",
-      "kept": "deckcraft-web-be77e323bcc52491.js and snippets/ as built, the WebAssembly gzip-compressed (deckcraft-web-be77e323bcc52491_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "deckcraft-web-d82e7a76b40c00e0.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-d82e7a76b40c00e0_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patch it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/deckcraft",
@@ -1773,59 +1993,415 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "29e5c67b29d76e571341d2a3418c0b769c19d4aeacd18e5e04aac23099eea2ad"
+      "sha256": "0fe2ee75f48615fc1d63ffbf9358619371ec59e94adf38ae9e48d74f051d2315"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kr-2.004",
       "name": "Noto Sans KR",
       "version": "2.004",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/KR (NotoSansKR-Regular.otf 69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68, NotoSansKR-Bold.otf 5a6ceb287ed2fc6cfc6213144ebea68cbd94b20fc9eb873d8486493bf02d9bda)",
       "fromSha256": "",
-      "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf gzip-compressed, with the SIL OFL 1.1 as LICENSE, for the presentations, whose engine takes TrueType or OpenType only (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf zstd-compressed, with the SIL OFL 1.1 as LICENSE, for the Hangul and Chinese characters of documents and presentations and for the spreadsheet's print (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
-      "sha256": "bf4f3bc7989bb2a86431c71fd23da924d216a5e2f04235dadc646f416ba66d23"
+      "sha256": "9f64a22b8b9256d6de6ea04cd689e708eee8703d5219f8b75b0010d6fb3a2053"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-kr-2.003",
+      "name": "Noto Serif KR",
+      "version": "2.003",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/SubsetOTF/KR (NotoSerifKR-Regular.otf 5ea012e15cb7eacc1f680aee1703f3b164791b1443ea3e52b65080cca5d179cf, NotoSerifKR-Bold.otf 263408609ef416d597718ea91055379867d3e7086fa32f049996995d4e715e55)",
+      "fromSha256": "",
+      "kept": "NotoSerifKR-Regular.otf and NotoSerifKR-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for files written mostly in a Korean face with serifs (catalog-apps/office-editor/ui/fonts.js)",
+      "npm": [],
+      "sha256": "29d07a8a1116d21f4a7159bf4d3dc72b48936cb49bb0057d5a7bb7453c11e44e"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/carlito-1.104",
+      "name": "Carlito",
+      "version": "1.104",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/google/fonts/tree/605c9f29dd57/ofl/carlito (Carlito-Regular.ttf f6418f708baede9789daef5d458c0f53d2a888af9820e8062934e504fedc6595, Carlito-Bold.ttf bb5d20f79b82599ec72983597437373a80f2d2085fa91fc144fd74e876a594db, Carlito-Italic.ttf 0b019225e58d702bfedcbd35c21696769f8ee115cb6343f84c2f240312450d1c, Carlito-BoldItalic.ttf b32928186c119599e03ca6a1ffc680fdcb7fac95772f4b95d989cf6cd3861517)",
+      "fromSha256": "",
+      "kept": "the four TrueType files as published, only zstd-compressed, with OFL.txt (SIL OFL 1.1, Reserved Font Name Carlito) as LICENSE, drawn for Calibri",
+      "npm": [],
+      "sha256": "76a2fda4c646bf6a733885ac3abf0e712a867cd5761db5c08ea836510f30de1c"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/caladea-1.001",
+      "name": "Caladea",
+      "version": "1.001",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/google/fonts/tree/13c010f76605/ofl/caladea (Caladea-Regular.ttf f1e899278b7b4491aba5b6a8253c4b04c050cc59b21865be5c37559a775153cd, Caladea-Bold.ttf ae3cb2dcbc925809dd29d2a44e9802211cab66be541bacbfc9c08c74b27c3742, Caladea-Italic.ttf 4359a8e24f748b6447b1ff6d7a174febe70961d29f8bb8634b56dacd740a3deb, Caladea-BoldItalic.ttf ccabaa7b7e2fdf253d2b1a5fa699dd8a3df8d835a9eb285ad82631a677eb76c0)",
+      "fromSha256": "",
+      "kept": "the four TrueType files as published, only zstd-compressed, with OFL.txt (SIL OFL 1.1) as LICENSE, drawn for Cambria",
+      "npm": [],
+      "sha256": "147f564719c3ab904fc7ba99e95cdea81525843b171f682dceb7367f4d059b59"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/liberation-2.1.5",
+      "name": "Liberation Fonts",
+      "version": "2.1.5",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5 (liberation-fonts-ttf-2.1.5.tar.gz)",
+      "fromSha256": "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
+      "kept": "the twelve TrueType files of Liberation Sans, Serif and Mono as published, only zstd-compressed, with the release's LICENSE (SIL OFL 1.1, Reserved Font Name Liberation), drawn for Arial, Times New Roman and Courier New",
+      "npm": [],
+      "sha256": "d2db6b04e74cf74af46567ce1c45b41b58df2404343b4515b13bf13e5dc10f80"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-2.015",
       "name": "Noto Sans",
       "version": "2.015",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
       "from": "https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v2.015/NotoSans-v2.015.zip (NotoSans/unhinted/otf/NotoSans-Regular.otf bfb44de2c2031c391ff856943fe8f105ebb5d725cb9a04d493d211d5bbd5c21b, NotoSans/unhinted/otf/NotoSans-Bold.otf ad862ec2c77ce672bd9013dc756d058e77b8b49f0a70f6c3be5148017c99c5ed)",
       "fromSha256": "0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5",
-      "kept": "NotoSans-Regular.otf and NotoSans-Bold.otf gzip-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Latin, Greek and Cyrillic letters Noto Sans KR lacks",
+      "kept": "NotoSans-Regular.otf and NotoSans-Bold.otf zstd-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Latin, Greek and Cyrillic letters Noto Sans KR lacks",
       "npm": [],
-      "sha256": "7ac2ecd77350495ff8974b33a9cdfcc7c30e30ab982b9838247d366025bafce9"
+      "sha256": "28b76e2e783e4c411d081fad461fa36fce8d2868372a5675569fbd793486f39f"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-thai-2.002",
       "name": "Noto Sans Thai",
       "version": "2.002",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/notofonts/thai/releases/download/NotoSansThai-v2.002/NotoSansThai-v2.002.zip (NotoSansThai/unhinted/otf/NotoSansThai-Regular.otf dcd722e8d85d582d6d8312171f937bb48f964907e4a483a2540d987517fd6903, NotoSansThai/unhinted/otf/NotoSansThai-Bold.otf ff422b4eebe2b642320522fa632b4ad71b5a44c09f720da89eecfcf405fccb1f)",
+      "from": "https://github.com/notofonts/thai/releases/download/NotoSansThai-v2.002/NotoSansThai-v2.002.zip (NotoSansThai/unhinted/otf/NotoSansThai-Regular.otf dcd722e8d85d582d6d8312171f937bb48f964907e4a483a2540d987517fd6903, NotoSansThai/unhinted/otf/NotoSansThai-Bold.otf ff422b4eebe2b642320522fa632b4ad71b5a44c09f720da89eecfcf405fccb1f, NotoSansThai/unhinted/ttf/NotoSansThai-Regular.ttf d4303fe9c63ebb72759ca8b6d2040c8ae81689f7d08d7b91c656154382b49313, NotoSansThai/unhinted/ttf/NotoSansThai-Bold.ttf 5227602d7f9108252cfb7d75d6f7b2a26bdb2fc2fa89a702f9063758fb2f86c7)",
       "fromSha256": "af889cc673fc714060ce5e4e088fbad32aa4c0571a19958efeaff128a22da485",
-      "kept": "NotoSansThai-Regular.otf and NotoSansThai-Bold.otf gzip-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Thai",
+      "kept": "NotoSansThai-Regular and -Bold, OpenType (.otf) for the spreadsheet print's Thai and TrueType (.ttf) for the word processor's and the presentations', zstd-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE",
       "npm": [],
-      "sha256": "ec5964a8e9c346b539052d72a055a8f3fe34bccbce3697d36f8af62b62978abb"
+      "sha256": "47857a56d2ef9357749de1c662fff115cd69f2ad68fa679855e7fa8a63d7f6a9"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-devanagari-2.007",
       "name": "Noto Sans Devanagari",
       "version": "2.007",
       "usedBy": [
-        "the Office Editor app"
+        "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip (NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Regular.otf 5f7aa01bf11eee437e1ac0d94b4bc4fb118be4b0ed4f66a18b3a0f64603457c8, NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Bold.otf 34ba0eab33e55581b9a347bc08777f327d4c61d0bf5270a28707195876af88cd)",
+      "from": "https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip (NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Regular.otf 5f7aa01bf11eee437e1ac0d94b4bc4fb118be4b0ed4f66a18b3a0f64603457c8, NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Bold.otf 34ba0eab33e55581b9a347bc08777f327d4c61d0bf5270a28707195876af88cd, NotoSansDevanagari/unhinted/ttf/NotoSansDevanagari-Regular.ttf 9c7d935139ea6a1e6ad9dbac4f6d27ece1e04bca8123c8888d00a0f9df4724cd, NotoSansDevanagari/unhinted/ttf/NotoSansDevanagari-Bold.ttf ff2f76a23aad41e0608c2d7dbc4bacd247ff3bec78f0ec2a8fb106b561636e58)",
       "fromSha256": "820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1",
-      "kept": "NotoSansDevanagari-Regular.otf and NotoSansDevanagari-Bold.otf gzip-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Devanagari",
+      "kept": "NotoSansDevanagari-Regular and -Bold, OpenType (.otf) for the spreadsheet print's Devanagari and TrueType (.ttf) for the word processor's and the presentations', zstd-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE",
       "npm": [],
-      "sha256": "e8caa21afab34b8a1fb19707431c68698878f5d612057b2c731e8e93714ba5da"
+      "sha256": "57c14c8d99c6a9db0a88290a5200575456a154a4d08460295350561cdbedd251"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-jp-2.004",
+      "name": "Noto Sans JP",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/JP (NotoSansJP-Regular.otf dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073, NotoSansJP-Bold.otf 1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f)",
+      "fromSha256": "",
+      "kept": "NotoSansJP-Regular.otf and NotoSansJP-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Japanese in documents and presentations",
+      "npm": [],
+      "sha256": "11b05d060a6874863a217dbd4b87828f82d4135c649dc0056ed25b46ec7a3f77"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-sc-2.004",
+      "name": "Noto Sans SC",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/SC (NotoSansSC-Regular.otf faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9, NotoSansSC-Bold.otf c6cb5a93abaa9edc8ee7463b7ebb7f42d618d40e6ed2f7a5371c97b0b64767c0)",
+      "fromSha256": "",
+      "kept": "NotoSansSC-Regular.otf and NotoSansSC-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Chinese in documents and presentations",
+      "npm": [],
+      "sha256": "11f562a9a3481c5c551d83c4bb062a83914dcb723a0c7198ad2e2d6a4da76c2d"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-tc-2.004",
+      "name": "Noto Sans TC",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/TC (NotoSansTC-Regular.otf 5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537, NotoSansTC-Bold.otf 55420b259eb119bf5f2a0aadba10cf9d736c12d64ab93e78546d69ef5f43558b)",
+      "fromSha256": "",
+      "kept": "NotoSansTC-Regular.otf and NotoSansTC-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for Taiwan's, Hong Kong's and Macao's Chinese in documents and presentations",
+      "npm": [],
+      "sha256": "c34f6b78e5d6c6e6f3ebb560cc725fefff22d1df88e1723658a949846226356b"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-naskh-arabic-2.021",
+      "name": "Noto Naskh Arabic",
+      "version": "2.021",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoNaskhArabic/unhinted/ttf, as release NotoNaskhArabic-v2.021 of https://github.com/notofonts/arabic publishes them (NotoNaskhArabic-Regular.ttf c34fdbd98af4dbc45ca192a23d2eeb77032add83086f5fe32957d23b3f36b221, NotoNaskhArabic-Bold.ttf 380ac34b249d336e1a43c21053df440594e1e3db8f75fabd4d85b649ca1ea4c6), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoNaskhArabic-Regular.ttf and NotoNaskhArabic-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Arabic in documents and presentations",
+      "npm": [],
+      "sha256": "aec4a1f2920f6080149e3eda2d9ee5590aeefcee702939eb3763ce0812a93e2a"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-arabic-2.013",
+      "name": "Noto Sans Arabic",
+      "version": "2.013",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansArabic/unhinted/ttf, as release NotoSansArabic-v2.013 of https://github.com/notofonts/arabic publishes them (NotoSansArabic-Regular.ttf bd86ca02f087d7f3c3788ba458fb6b73744c7639ed276b8d870dba6def6c40d0, NotoSansArabic-Bold.ttf f4cb79f842a07d1bcf597879574358fb7010f73761396d1d0f2445dfedb4d2ca), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansArabic-Regular.ttf and NotoSansArabic-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Arabic a file sets in Tahoma or Segoe UI in documents and presentations",
+      "npm": [],
+      "sha256": "b9368d5ff0f9c3a8ca744c5ea1f10d66ef7ab09f5007cdbd633bff95224f5817"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-nastaliq-urdu-4.000",
+      "name": "Noto Nastaliq Urdu",
+      "version": "4.000",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoNastaliqUrdu/unhinted/ttf, as release NotoNastaliqUrdu-v4.000 of https://github.com/notofonts/nastaliq publishes them (NotoNastaliqUrdu-Regular.ttf 6decda3b03f6366dbd75e3a22544d248ca686b582f897fae8a7dc027302812e3, NotoNastaliqUrdu-Bold.ttf af7f692a6be9feadfe30b90bd10292665337974a34fdd9b1c51abffe81f966d6), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoNastaliqUrdu-Regular.ttf and NotoNastaliqUrdu-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Urdu in documents and presentations",
+      "npm": [],
+      "sha256": "230354fba06e8c01ad031a08d8d0167c7f3e9d3f258808ad18ecf54d4455b89e"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-hebrew-3.001",
+      "name": "Noto Sans Hebrew",
+      "version": "3.001",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansHebrew/unhinted/ttf, as release NotoSansHebrew-v3.001 of https://github.com/notofonts/hebrew publishes them (NotoSansHebrew-Regular.ttf 04272f5600d0ec816d31d0df73b23aa8d3501ea359ebe820da31c11ffcf00853, NotoSansHebrew-Bold.ttf dfdb3056de1f4542b888c77a1a8a750548a802e271479f56e52152423b64dde8), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansHebrew-Regular.ttf and NotoSansHebrew-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Hebrew in documents and presentations",
+      "npm": [],
+      "sha256": "cbb188b63097c2032748ea3a30550a4a46db68617abb4713e72676498f407372"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-ethiopic-2.102",
+      "name": "Noto Sans Ethiopic",
+      "version": "2.102",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansEthiopic/unhinted/ttf, as release NotoSansEthiopic-v2.102 of https://github.com/notofonts/ethiopic publishes them (NotoSansEthiopic-Regular.ttf 86b9c07c049e68438388d00a34033fa28cabeef91b26e1bbed67512d360166d4, NotoSansEthiopic-Bold.ttf 6b06274ea730962522b1fcbfdcb16cb5a385aa36734f31f5c9d0ca910541e880), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansEthiopic-Regular.ttf and NotoSansEthiopic-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Amharic and the other Ethiopic writing in documents and presentations",
+      "npm": [],
+      "sha256": "90b07bdec6ba892f0d3ea77c9c47313006eefe01573ba5f3bc45625f5ecfff0e"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-bengali-3.011",
+      "name": "Noto Sans Bengali",
+      "version": "3.011",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansBengali/unhinted/ttf, as release NotoSansBengali-v3.011 of https://github.com/notofonts/bengali publishes them (NotoSansBengali-Regular.ttf 5dceda02816fece18ea6796f474f5d3170f1d862f21b1e809cdc94b1caa4b6ec, NotoSansBengali-Bold.ttf 2fe8d779e0f19576d1fc11e39f9154b4326a17b693215017dd1f5a8898c3f2c3), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansBengali-Regular.ttf and NotoSansBengali-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Bengali in documents and presentations",
+      "npm": [],
+      "sha256": "08902d59e6aafc978644747a8339e3747b88cdf11d21970aa5c2f53a96d7ae0b"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-gujarati-2.106",
+      "name": "Noto Sans Gujarati",
+      "version": "2.106",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansGujarati/unhinted/ttf, as release NotoSansGujarati-v2.106 of https://github.com/notofonts/gujarati publishes them (NotoSansGujarati-Regular.ttf 18727143b8eadade0a59dca80959ef784bf8d55e07285d1b4096594dbf829f0a, NotoSansGujarati-Bold.ttf 3ce0cf6e1d0bfe2ef5823772eeb2f25da28ec0c2c1d99c0fce529025723e61a1), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansGujarati-Regular.ttf and NotoSansGujarati-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Gujarati in documents and presentations",
+      "npm": [],
+      "sha256": "d729add5161a72070ed6a6d640993927f534fd4d8421e83430a5e45206456c0f"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-gurmukhi-2.004",
+      "name": "Noto Sans Gurmukhi",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansGurmukhi/unhinted/ttf, as release NotoSansGurmukhi-v2.004 of https://github.com/notofonts/gurmukhi publishes them (NotoSansGurmukhi-Regular.ttf 2454c944fda799d2861f11c03e492c453e33083dd1e8d99bd6baac8de71ad0f0, NotoSansGurmukhi-Bold.ttf d16804da302ecb2a7defe0502e65136870445fd88f9fddaef60b68d5f1ee7386), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansGurmukhi-Regular.ttf and NotoSansGurmukhi-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Punjabi in documents and presentations",
+      "npm": [],
+      "sha256": "17247e63394863deec4860c3956ca259feaad66a0d6eeafb81898dbddfc72b3b"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kannada-2.006",
+      "name": "Noto Sans Kannada",
+      "version": "2.006",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansKannada/unhinted/ttf, as release NotoSansKannada-v2.006 of https://github.com/notofonts/kannada publishes them (NotoSansKannada-Regular.ttf 2870274619c2a4abe5d6b11fcb7c4a372eba765b6b7881d459b0eb0a609a68eb, NotoSansKannada-Bold.ttf e989c72f6fec5a0b3366af5f90e3ce8b2b8a350fc5286c6374f0353937e513f5), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansKannada-Regular.ttf and NotoSansKannada-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Kannada in documents and presentations",
+      "npm": [],
+      "sha256": "49fad8929ff487b5942d95de57bf989e81961618fda9b7afa93194fb21faf647"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-malayalam-2.104",
+      "name": "Noto Sans Malayalam",
+      "version": "2.104",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansMalayalam/unhinted/ttf, as release NotoSansMalayalam-v2.104 of https://github.com/notofonts/malayalam publishes them (NotoSansMalayalam-Regular.ttf cc39bb1f7d63b582a2aec1abf2469a43b805a3523a27e0a0eee8cd32702541d5, NotoSansMalayalam-Bold.ttf 165d635d82b0eb0a04275b92b9334c1ece679b99f263727c24c7c92ebcab51e9), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansMalayalam-Regular.ttf and NotoSansMalayalam-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Malayalam in documents and presentations",
+      "npm": [],
+      "sha256": "42d7de6ec2620c1d534ab54ccefa6c0b9f66783da8887993cc37dcc1d04e2234"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-tamil-2.004",
+      "name": "Noto Sans Tamil",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansTamil/unhinted/ttf, as release NotoSansTamil-v2.004 of https://github.com/notofonts/tamil publishes them (NotoSansTamil-Regular.ttf 6634d9cc97a726e670df41281dd32b167a6b9b71f2036e19671ff08fdde0c292, NotoSansTamil-Bold.ttf 04a472e49fa83b387976756554fe179de631a950d79f652ebba14a39a44f5d71), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansTamil-Regular.ttf and NotoSansTamil-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Tamil in documents and presentations",
+      "npm": [],
+      "sha256": "f8c16190b6c4cb343e2845d3dec150320f08be289d1313d79b775ed5e01c9259"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-telugu-2.005",
+      "name": "Noto Sans Telugu",
+      "version": "2.005",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansTelugu/unhinted/ttf, as release NotoSansTelugu-v2.005 of https://github.com/notofonts/telugu publishes them (NotoSansTelugu-Regular.ttf dcb86a5da09365a2d73d725e429403dca988e6d50c1b1d564579a25dbc18bd29, NotoSansTelugu-Bold.ttf 44393b05a863057cc2cbfe86623fc20b906b00cf19a2ae9304cdd0f3608889db), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansTelugu-Regular.ttf and NotoSansTelugu-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Telugu in documents and presentations",
+      "npm": [],
+      "sha256": "5701b50a85c9eca095de4aecbe2939a0399c701ac6a687dd2111628cb178937d"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-sinhala-3.000",
+      "name": "Noto Sans Sinhala",
+      "version": "3.000",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansSinhala/unhinted/ttf, as release NotoSansSinhala-v3.000 of https://github.com/notofonts/sinhala publishes them (NotoSansSinhala-Regular.ttf 46d5b54952a624e6e3981e0968aecc5464f3b1081131dd7a1fcd42fbf7966471, NotoSansSinhala-Bold.ttf 438ce1325e788ec0501042dd6e798c0ec02231a42dbf42e72d17b338aa46742a), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansSinhala-Regular.ttf and NotoSansSinhala-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Sinhala in documents and presentations",
+      "npm": [],
+      "sha256": "6f24f31bc9345285e07469567944916b54982d00d1626c233ac11558fe26de4a"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-khmer-2.004",
+      "name": "Noto Sans Khmer",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansKhmer/unhinted/ttf, as release NotoSansKhmer-v2.004 of https://github.com/notofonts/khmer publishes them (NotoSansKhmer-Regular.ttf 60c10dbfae33a44f1897cd939789bd173aedb7c7dc0a9af389a737e33cb7e548, NotoSansKhmer-Bold.ttf 817382a538f299eb809ee9313ef5c52e0049e3487eb4d02678349755ed607ddf), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansKhmer-Regular.ttf and NotoSansKhmer-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Khmer in documents and presentations",
+      "npm": [],
+      "sha256": "69fd80174e7390673ed72428ccfa45be1d70f2a059b727a9fa402b1af3d22e0b"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-myanmar-2.107",
+      "name": "Noto Sans Myanmar",
+      "version": "2.107",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSansMyanmar/unhinted/ttf, as release NotoSansMyanmar-v2.107 of https://github.com/notofonts/myanmar publishes them (NotoSansMyanmar-Regular.ttf f4be6ef43871516d8347c5217a2033991b8ecda2dd1200007c2fb431a66d64db, NotoSansMyanmar-Bold.ttf c40a000f8093de13bdf1379a7c589faa2ea989319f33f244eaaa907033c6889f), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSansMyanmar-Regular.ttf and NotoSansMyanmar-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Burmese in documents and presentations",
+      "npm": [],
+      "sha256": "97e7d68b228adb74fca5b791deb1e6b3c128177f3f63664d368d089f0231374d"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-thai-2.002",
+      "name": "Noto Serif Thai",
+      "version": "2.002",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSerifThai/unhinted/ttf, as release NotoSerifThai-v2.002 of https://github.com/notofonts/thai publishes them (NotoSerifThai-Regular.ttf 538df2b3033522cd48bff18d536f76db60ec04e8cb3f44028fa92dbee8e6e125, NotoSerifThai-Bold.ttf 5b456819b7dd40c0900c65cceb11da9cc83a8b1a8be2787ae2752eb79c17838a), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSerifThai-Regular.ttf and NotoSerifThai-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Thai a file sets in Angsana New and the other Thai fonts with serifs",
+      "npm": [],
+      "sha256": "591f7fa40e09c6b6e4f0f23b10fdda2f9b438f53432e54626078500e66f8784d"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-hebrew-2.004",
+      "name": "Noto Serif Hebrew",
+      "version": "2.004",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSerifHebrew/unhinted/ttf, as release NotoSerifHebrew-v2.004 of https://github.com/notofonts/hebrew publishes them (NotoSerifHebrew-Regular.ttf 193c639291b424c66c9074d2dfa21c985b5fbceda545603f8745ca1a9f8951cc, NotoSerifHebrew-Bold.ttf 17d5d36e529ff991b99a90439b0d6b2e1a24ad3b125393063265f4acd5b545e7), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSerifHebrew-Regular.ttf and NotoSerifHebrew-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Hebrew a file sets in David, Frank Ruehl or Narkisim",
+      "npm": [],
+      "sha256": "609570b9ea4f6be333a57f2105146f6932756037a9348ea8aabf3147d04c2efb"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-devanagari-2.006",
+      "name": "Noto Serif Devanagari",
+      "version": "2.006",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://github.com/notofonts/notofonts.github.io/tree/a8831931a4448acfd28a3a2f21b128146e83a3a4/fonts/NotoSerifDevanagari/unhinted/ttf, as release NotoSerifDevanagari-v2.006 of https://github.com/notofonts/devanagari publishes them (NotoSerifDevanagari-Regular.ttf 565948535503fba5ec4989d9fad14e8c3056b998b1133e2e05d664a73b517007, NotoSerifDevanagari-Bold.ttf 0220d0e616fe2a1c77a7980a8c0ad5f44fdf5c6fed575436fda348b96dc3b916), with that release's OFL.txt",
+      "fromSha256": "",
+      "kept": "NotoSerifDevanagari-Regular.ttf and NotoSerifDevanagari-Bold.ttf as published, only zstd-compressed, with the release's OFL.txt as LICENSE (SIL OFL 1.1), for Devanagari a file sets in Kokila or Aparajita",
+      "npm": [],
+      "sha256": "8a455de7d4d5635272b639fd025cbdd9ec10c6791836ebcbe665c102d9ebe46f"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/harfbuzzjs-1.6.4",
+      "name": "harfbuzzjs",
+      "version": "1.6.4",
+      "usedBy": [
+        "the office's Word, Excel and PowerPoint editors"
+      ],
+      "from": "https://registry.npmjs.org/harfbuzzjs/-/harfbuzzjs-1.6.4.tgz (HarfBuzz 15.0.0 built for WebAssembly; dist/harfbuzz.wasm 6eeed8e1bc9ad7773038e48ff8f9e07e0ad228572c594b45e5357e9c2f7a0b2e, dist/harfbuzz.js 28392846ce6accb53e34bdce197b8aa00721e84846ff4b2c0ccfad5137a0e699, dist/index.mjs 16016989059a6600a1b82b42f61b494c776db02dec49bf645af65b8a5e599bf9)",
+      "fromSha256": "79451cab97566a87d0d9ed21127bea01e87361f8d8dbf76256cb018b05fdcfd0",
+      "kept": "dist/index.mjs and dist/harfbuzz.js as published, dist/harfbuzz.wasm zstd-compressed (harfbuzz.wasm.zst), and the package's LICENSE (MIT), for shaping the Devanagari and Thai a spreadsheet prints (ui/pdf-shaping.js)",
+      "npm": [
+        {
+          "name": "harfbuzzjs",
+          "version": "1.6.4"
+        }
+      ],
+      "sha256": "2311ed47bc344fc4ea8e5fd5221c7529484099ac03723bfba2f1c8b09d1774f0"
+    },
+    {
+      "folder": "drive-web/src/vendor/google-sans-14.000",
+      "name": "Google Sans",
+      "version": "14.000",
+      "usedBy": [
+        "the drive's screens"
+      ],
+      "from": "https://github.com/google/fonts/tree/main/ofl/googlesans (GoogleSans[GRAD,opsz,wght].ttf d0a87d835a944b8b40d0e82a5651bb59ab97b936a2aeed5946eb57e7b2a3a90a), googlefonts/googlesans v14.000 (commit 5c8f512c5fb42a7be099b951a7c097f96209c78e)",
+      "fromSha256": "",
+      "kept": "DriveUISans.woff2: the variable font cut to Latin, Latin-1, Latin Extended-A, punctuation, arrows and geometric shapes with fontTools 4.69.1, its grade axis fixed at 0 (weight 400-700 and optical size kept), compressed as WOFF2 and named Drive UI Sans as a modified version, as its TRADEMARKS.md asks; the SIL OFL 1.1 as LICENSE (the folder's OFL.txt) and TRADEMARKS.md",
+      "npm": [],
+      "sha256": "86cddfa3edb03eba61c5bc7c11ef0f6beb455b3891e2ee1c0afec1369b42108c"
     }
   ]
 }

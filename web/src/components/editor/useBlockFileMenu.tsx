@@ -18,7 +18,7 @@ import { appText } from "@/components/admin/administratorAppsApi";
 import { fileOpenersFor } from "@/components/apps/AppFileOpener";
 import { openAppFile } from "@/components/apps/appFileOpening";
 import { blockAppFile } from "./useBlockDocumentApp";
-import { useUsableAppList } from "@/components/apps/useUsableApps";
+import { useFileOpenerApps } from "@/components/apps/serviceFileOpeners";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { documentKindOf } from "@/lib/documentKinds";
 import { libraryHref, pushRoute } from "@/lib/router";
@@ -31,10 +31,14 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keptFullWidth, keptSized } from "./frameKeptWidth";
 import { openUploadedEmbedPreview } from "./uploadedEmbedPreview";
 import { Backdrop } from "@/lib/overlayLayer";
+import { useServiceAnswers } from "@/lib/serverServices";
+import { saveFileCopyToDrive } from "@/lib/driveCopy";
 
 export type BlockMenuFile = {
   turnChoices: BlockTurnChoice[]; align?: { active: "left" | "center" | "right"; onSelect(value: "left" | "center" | "right"): void };
   onReplace(): void; onDownload(): void; onViewOriginal(): void; onFullScreen?: () => void; onRename?: () => void;
+  /** "Drive에 사본 저장": an uploaded file copied into the person's own drive, while the server's drive answers (lib/driveCopy.ts). */
+  onSaveCopyToDrive?: () => void;
   /** The apps that open this kind of file, by name, with their app's (appName) the menu's search finds them by too. */
   openWith?: { id: string; name: string; appName: string; run(): void }[];
   /** Opens the library's documents, for a document's block. */
@@ -137,7 +141,8 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
   const [previewSource, setPreviewSource] = useState("");
   const { i18n } = useTranslation();
   const productPages = useProductPages();
-  const usable = useUsableAppList(adapter.session, FILE_MENU_TYPES.has(block.type) && Boolean(block.content.fileId));
+  const usable = useFileOpenerApps(adapter.session, FILE_MENU_TYPES.has(block.type) && Boolean(block.content.fileId));
+  const driveAnswers = useServiceAnswers("drive");
   const openers = typeof block.content.fileId === "string"
     ? fileOpenersFor(usable.apps, String(block.content.name ?? ""), String(block.content.contentType ?? ""), productPages?.organizationId) : [];
   // Another file's or block's, not on waking: the tool that woke this sleeping handle has just opened one.
@@ -182,6 +187,12 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
     } : {}),
     onReplace: () => { if (!adapter.readOnly) setReplacing(true); onDone(); },
     onDownload: () => { actions.download(); onDone(); }, onViewOriginal: () => { actions.open(); onDone(); },
+    // Whoever may download an uploaded file may keep a copy of it in their own drive.
+    ...(driveAnswers && adapter.session && typeof block.content.fileId === "string" ? { onSaveCopyToDrive: () => {
+      if (adapter.session && typeof block.content.fileId === "string") saveFileCopyToDrive({ session: adapter.session,
+        fileId: block.content.fileId, name: String(block.content.name ?? block.content.fileName ?? "") });
+      onDone();
+    } } : {}),
     // Its source link is copied with "링크 복사 완료", an embed's and a bookmark's alike.
     ...(external ? { onCopySource: () => {
       void copyText(String(block.content.url)).then((copied) => notify?.(

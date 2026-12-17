@@ -2,6 +2,7 @@
   "loading": "Ana lodawa",
   "startingOnDevice": "Ana fara Leafen a wannan na'urar…",
   "updatingOnDevice": "Ana sabunta Leafen a wannan na'urar…",
+  "waitingOnDevice": "Ana jiran wani shiri ya gama da bayanan Leafen…",
   "keychainAsking": "macOS yana tambaya ko Leafen zai iya amfani da keychain ɗinku. Amsa a can don ci gaba.",
   "appUpdate": {
     "ready": "Leafen {{version}} ya shirya. Zai yi aiki idan kun sake kunna manhajar.",
@@ -19,6 +20,10 @@
     "moveToApplications": "An fitar da Leafen {{version}}. Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba: ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
     "insideZip": "Leafen {{version}} ya fito. Leafen da aka buɗe daga cikin zip ɗinsa ba zai iya sabunta kansa ba: fitar da zip ɗin, sannan ka buɗe Leafen daga babban fayil ɗin da aka fitar.",
     "folderLocked": "An fitar da Leafen {{version}}. Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka ku zazzage sabon sigar ku maye gurbinsa.",
+    "update": "Sabunta",
+    "serverNewer": "Wannan sabar yana gudanar da Leafen {{version}}. Ku sabunta manhajar don ku bi sabbin fasalolinta da hanyoyin haɗinta.",
+    "serverNewerHere": "Wannan sabar yana gudanar da Leafen {{version}}, wanda ya fi wannan manhaja sabo. Sabunta manhajar na iya buɗe wannan adireshin.",
+    "serverNewerNone": "Wannan sabar yana gudanar da Leafen {{version}}. Har yanzu babu sabon sigar wannan manhaja.",
     "dismiss": "Watsi"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "A nan Leafen yana yin haɗi ne kawai da adireshi mai tsaro (https://), don haka ba zai iya isa {{host}} ba. Shigar da adireshin https na uwar garken.",
         "otherServer": "{{host}} wata uwar garke ce ta Leafen. Ku shigar da sabon adireshin wannan uwar garke.",
         "unproven": "{{host}} bai nuna cewa ita ce wannan uwar garke ba, don haka wannan tab ɗin bai aika kome zuwa can ba. Ku duba adireshin tare da mai gudanarwa.",
+        "locked": "Canje-canjen da aka kulle da kalmar sirrinku a wannan na'urar ba za su iya tafiya zuwa {{host}} ba. Ku fara buɗe su don ɗauka, ko kuma ku sake danna don ci gaba ba tare da su ba.",
+        "services": "Fayilolin da aka canza a wajen layi a cikin wannan burauza ba su kan sabar ba tukuna. Suna zama a wannan adireshin kuma ba za su iya tafiya zuwa {{host}} ba. Ku sake danna don ci gaba ba tare da su ba.",
         "unsent": "Wasu daga cikin canje-canjen wannan tab ɗin ba su isa {{host}} ba tukuna. Ku sake gwadawa; har sai lokacin suna nan a wannan tab ɗin.",
         "failed": "An kasa buɗe wannan shafin a {{host}}. Ku sake gwadawa."
       }

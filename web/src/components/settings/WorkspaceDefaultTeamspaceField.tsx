@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "@/icons/leafen";
 import { HoverTip } from "@/components/IconTipButton";
@@ -6,6 +6,7 @@ import { type DialogTeamspace } from "@/components/teamspace/teamspaceDialogMode
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import styles from "./WorkspaceTeamspacesSection.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 import { ownWords } from "@/lib/textDirection";
 
 /**
@@ -41,6 +42,8 @@ export function WorkspaceDefaultTeamspaceField({ teamspaces, defaultIds, busy, o
     && teamspace.access === "open" && teamspace.membershipRole === "owner"
     && teamspace.name.toLocaleLowerCase().includes(wanted)) : [];
   const shownLit = Math.min(lit, Math.max(0, choices.length - 1));
+  const listRef = useRef<HTMLDivElement>(null);
+  useLitLineScroll(listRef, shownLit);
   const changed = picked.join("\n") !== saved;
   const updateTip = !changed ? t("workspaceSettingsDialog:teamspacesDefaultUnchanged")
     : picked.length === 0 ? t("workspaceSettingsDialog:teamspacesDefaultAtLeastOne") : "";
@@ -89,12 +92,12 @@ export function WorkspaceDefaultTeamspaceField({ teamspaces, defaultIds, busy, o
               }} />
           </div>
           {choices.length ? (
-            <div className={styles.defaultChoices} role="listbox" id={listId} aria-label={t("teamspaceDialog:title")}>
+            <div ref={listRef} className={styles.defaultChoices} role="listbox" id={listId} aria-label={t("teamspaceDialog:title")}>
               <div className={styles.defaultChoicesHeading} role="presentation">{t("teamspaceDialog:title")}</div>
               {choices.map((teamspace, index) => (
                 <div key={teamspace.id} id={`${listId}-${index}`} role="option" aria-selected={index === shownLit}
                   className={styles.defaultChoice} data-lit={index === shownLit ? "true" : undefined}
-                  onMouseEnter={() => setLit(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => pick(teamspace)}>
+                  onMouseMove={() => setLit(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => pick(teamspace)}>
                   <span className={styles.defaultChipIcon} aria-hidden="true">{teamspaceGlyph(teamspace)}</span>
                   <span {...ownWords()}>{teamspace.name}</span>
                 </div>

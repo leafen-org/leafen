@@ -60,11 +60,14 @@ export function ImportedPeopleMapping({
   bounds,
   members,
   ownPagesOnly = false,
+  onMembersWanted,
   service,
   workspaceId,
 }: {
   bounds: ImportedPeopleMappingBounds;
   members: readonly ImportedPeopleMember[];
+  /** Asks for every member, for the choices, once there is someone to map. */
+  onMembersWanted?: () => void;
   /** A member maps only in the pages they may change, and is told so. */
   ownPagesOnly?: boolean;
   service: ImportedPeopleMappingService;
@@ -80,6 +83,10 @@ export function ImportedPeopleMapping({
   const [error, setError] = useState<string | null>(null);
   const [lookingShown, setLookingShown] = useState(false);
   const actionGeneration = useRef(0);
+  const someoneToMap = Boolean(result?.people.length);
+  useEffect(() => {
+    if (someoneToMap) onMembersWanted?.();
+  }, [onMembersWanted, someoneToMap]);
 
   useEffect(() => {
     actionGeneration.current += 1;

@@ -17,17 +17,15 @@
   "startFailed": "Impossibile avviare Leafen qui. Riprova.",
   "later": "Più tardi",
   "agentsTitle": "Collega i tuoi agenti AI",
-  "agentsBody": "Copia il testo e incollalo in un agente come Claude Code o Codex: si collega da solo.",
+  "agentsBody": "Copia il testo e incollalo nella chat con un agente AI che lavora sul tuo computer: si collega da solo.",
   "agentsConnected": "Connesso: {{names}}",
   "agentsConnectedBody": "Ora il tuo agente può leggere e scrivere in Leafen con il tuo accesso.",
   "agentsContinue": "Continua",
   "agentsSkipCost": "Puoi collegarne uno più tardi dal nome dello spazio di lavoro nella barra laterale → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Puoi collegarne uno più tardi nel browser, dal nome dello spazio di lavoro nella barra laterale → {{connectAgent}}.",
   "managedServer": "La tua organizzazione ha impostato il server che questo computer usa",
   "freshBody": "Se è la tua prima volta. Leafen risiede su questo computer e puoi spostarlo altrove più tardi.",
-  "phoneOnlyBody": "Se è la tua prima volta. Leafen risiede su questo telefono per provarlo. Si ferma quando chiudi l'app e puoi spostarlo altrove più tardi.",
-  "phoneOnly": "Provalo su questo telefono",
+  "phoneLeftData": "Questo telefono contiene ancora i dati di Leafen che una versione precedente dell'app teneva sul telefono stesso. Ora l'app accede a un server; ciò che ha conservato resta su questo telefono, intatto.",
+  "phoneNoLeafenYet": "Non hai ancora Leafen?",
   "otherConnect": "Accedi",
-  "otherConnectNote": "Se usi già Leafen: su un server aziendale o del team, su un altro dispositivo o in esecuzione separata su questo computer",
-  "phoneSignInNote": "Se usi già Leafen — su un server aziendale o di team, o su un altro dispositivo"
+  "otherConnectNote": "Se usi già Leafen: su un server aziendale o del team, su un altro dispositivo o in esecuzione separata su questo computer"
 }

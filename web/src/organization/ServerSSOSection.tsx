@@ -13,6 +13,7 @@ import { ServerSSOConnection } from "./ServerSSOConnection";
 import { ServerSSODomains } from "./ServerSSODomains";
 import { ServerSSONameDialog } from "./ServerSSODialogs";
 import { readSSOSnapshot, ssoConnectionsApi } from "./ssoConnectionsApi";
+import { EmailListRefused } from "./ssoEmailListRefusal";
 
 /**
  * The server management page's single sign-on section: sign-in is the
@@ -61,6 +62,8 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
       reread();
       return true;
     } catch (error) {
+      // A list refused for its lines is the administrators dialog's to point at.
+      if (error instanceof EmailListRefused) throw error;
       toast?.notify(settingsErrorMessage(error, t("serverSSO.changeFailed")));
       return false;
     } finally {

@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Không thể tạo cơ sở dữ liệu",
   "pasteRefused": "Nội dung trong khay nhớ tạm quá lớn, lồng quá sâu hoặc không được hỗ trợ. Không có gì được dán. Hãy sao chép một phần nhỏ hơn và thử lại.",
+  "pasteTooLarge": "Không có nội dung nào được dán: mỗi lần dán được tối đa {{lines}} dòng. Hãy dán thành từng phần hoặc nhập dưới dạng tệp.",
+  "pasteLimits": "Xem giới hạn",
   "starter": {
     "getStarted": "Bắt đầu",
     "region": "Khởi đầu trang",

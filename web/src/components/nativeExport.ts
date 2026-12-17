@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { savesPdfFile } from "@/lib/desktopMenuCommands";
 import { leafenArchiveFileName, safeLeafenFileStem } from "@/lib/leafenExportDownload";
 import {
   saveStreamedResponse,
@@ -258,7 +259,7 @@ export function createNativePageExportAdapter(
       const html = await readPrintableExport(response);
       signal.throwIfAborted();
       await (dependencies.printExportDocument ?? printExportDocument)(html, {
-        paper: input.paper, scale: input.scale, signal,
+        paper: input.paper, scale: input.scale, signal, fileName: `${safeLeafenFileStem(exportFileTitle(page))}.pdf`,
       });
       return completed;
     },
@@ -333,8 +334,12 @@ const nativePageExportAdapter = createNativePageExportAdapter();
 export const exportPageDocument = nativePageExportAdapter.exportPageDocument;
 export const printPage = nativePageExportAdapter.printPage;
 
-/** Whether a PDF export opens a print window, which the notice after it says: it always does. */
-export const pdfOpensPrintWindow = () => true;
+/**
+ * Whether a PDF export opens a print window, which the notice after it says.
+ * The Mac app's window saves the file instead, which comes down with no
+ * notice.
+ */
+export const pdfOpensPrintWindow = () => !savesPdfFile();
 
 /**
  * Saves a page's or a database's export that ended away from its window —
@@ -348,7 +353,8 @@ export async function saveFinishedExport(session: Session, job: WorkspaceExportJ
   const response = await workspaceExportService.download(session, job.workspaceId, job.id, { signal });
   if (job.format === workspaceExportFormats.printHtml) {
     const html = await readPrintableExport(response);
-    await printExportDocument(html, { paper: "A4", scale: PRINT_SCALE_BOUNDS.default, signal });
+    await printExportDocument(html, { paper: "A4", scale: PRINT_SCALE_BOUNDS.default, signal,
+      fileName: `${safeLeafenFileStem(exportFileTitle(target))}.pdf` });
     return "saved";
   }
   const file = exportFileFor(job.format, target);

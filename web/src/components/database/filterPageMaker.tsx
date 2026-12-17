@@ -4,12 +4,17 @@ import { DatabaseSprintContext, type DatabaseSprintSurface } from "./databaseSpr
 import { capturePropertyCellRequest, type PropertyCellEnvironment } from "./propertyCellTypes";
 
 /**
- * A view's cells' ways (useNativePropertyCells) for what its toolbar draws:
- * a relation filter's value field makes a page in the related database with
- * them, as a relation cell's "새 페이지 생성" does. None where the view is
- * read-only, and none outside a view's toolbar.
+ * A view's cells' ways (useNativePropertyCells) for what its toolbar and its
+ * filter bar draw: a relation filter's value field makes a page in the
+ * related database with them, as a relation cell's "새 페이지 생성" does. None
+ * where the view's rows are read-only, and none outside a view.
  */
 const FilterPageMakerContext = createContext<PropertyCellEnvironment | undefined>(undefined);
+
+/** A view's cells' ways, held for the filters' windows and sheets drawn under it (its filter bar's pills). */
+export function FilterPageMakerScope({ cells, children }: { cells: PropertyCellEnvironment | undefined; children: ReactNode }) {
+  return <FilterPageMakerContext.Provider value={cells}>{children}</FilterPageMakerContext.Provider>;
+}
 
 /** A toolbar's sprints and its cells' ways, held for the menus and sheets it draws. */
 export function ToolbarMountContexts({ sprints, cells, children }: {
@@ -19,7 +24,7 @@ export function ToolbarMountContexts({ sprints, cells, children }: {
 }) {
   return (
     <DatabaseSprintContext.Provider value={sprints}>
-      <FilterPageMakerContext.Provider value={cells}>{children}</FilterPageMakerContext.Provider>
+      <FilterPageMakerScope cells={cells}>{children}</FilterPageMakerScope>
     </DatabaseSprintContext.Provider>
   );
 }

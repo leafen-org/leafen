@@ -187,7 +187,7 @@ func userKeyChoosesAll(app core.App, personID string, workspaceIDs []string) (bo
 // crosses a person's workspaces isn't its to do, member or guest
 // (integrationAccountCrossingMessage).
 func userKeyReachesAllWorkspaces(app core.App, authority userKeyAuthority) (bool, error) {
-	if !authority.AllWorkspaces || authority.AppInstallID != "" {
+	if !authority.AllWorkspaces || authority.pagePlugin() {
 		return false, nil
 	}
 	if _, integration, err := integrationAccountOf(app, authority.OwnerID); err != nil || integration {
@@ -206,10 +206,10 @@ func userKeyReachesAllWorkspaces(app core.App, authority userKeyAuthority) (bool
 }
 
 // userKeyEffectiveScope is what the key may do in these workspaces: its own
-// scope, held to what their organizations allow keys. An app's token is
-// held by its grants instead.
+// scope, held to what their organizations allow keys. A page plugin's token
+// is held by its grants instead.
 func userKeyEffectiveScope(app core.App, authority userKeyAuthority, workspaceIDs []string) (userKeyScope, error) {
-	if authority.AppInstallID != "" {
+	if authority.pagePlugin() {
 		return authority.Scope, nil
 	}
 	// One that acts in no workspace — its person's own, the server's — is

@@ -1,11 +1,13 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -21,7 +23,9 @@ import (
 // may through that app, never Leafen's own sign-in, API or MCP. The person
 // names each one, sees it once, and takes it back whenever they like; it
 // goes with the app's install, the person's account, or their place in the
-// organization the app runs for.
+// organization the app runs for. A service that programs reach by a name and
+// a password lists beside the apps, with passwords made for it alone
+// (service_app_passwords.go).
 
 const (
 	appPasswordsTable         = "leafen_app_passwords"
@@ -61,8 +65,9 @@ func appEndpointAddress(origin, slug, key string) string {
 }
 
 // listAppPasswords is, for each app the person may use that has endpoints,
-// its endpoints' addresses and the person's passwords for it.
-func listAppPasswords(app core.App, userID, origin string) (appPasswordListResponse, error) {
+// its endpoints' addresses and the person's passwords for it, and then the
+// same for each service taking app passwords now.
+func listAppPasswords(ctx context.Context, app core.App, userID, origin string) (appPasswordListResponse, error) {
 	response := appPasswordListResponse{Apps: []appPasswordAppWire{}, PasswordLimit: appPasswordsPerApp}
 	usable, err := usableApps(app, userID)
 	if err != nil {
@@ -102,13 +107,18 @@ func listAppPasswords(app core.App, userID, origin string) (appPasswordListRespo
 		if entry.StoredBytes, err = appEndpointStoredBytes(app, candidate.Install.ID, userID); err != nil {
 			return response, err
 		}
-		limits, err := loadAppEndpointLimits(app, candidate.Install.ID)
+		limits, err := loadAppEndpointLimits(app, candidate.Install.ID, candidate.Manifest.Endpoints...)
 		if err != nil {
 			return response, err
 		}
 		entry.StorageLimitBytes = int64(limits.PersonStorageMB) << 20
 		response.Apps = append(response.Apps, entry)
 	}
+	taking, err := listServiceAppPasswords(ctx, app, userID, origin)
+	if err != nil {
+		return response, err
+	}
+	response.Apps = append(response.Apps, taking...)
 	return response, nil
 }
 
@@ -158,14 +168,68 @@ func createAppPassword(app core.App, userID, installID, tenancyKey, name string)
 	return created, secret, nil
 }
 
-// deleteAppPassword takes one of the person's passwords back.
+// deleteAppPassword takes one of the person's passwords back, an app's or
+// a service's.
 func deleteAppPassword(app core.App, userID, passwordID string) error {
 	result, err := app.DB().Delete(appPasswordsTable, dbx.HashExp{"id": passwordID, "user_id": userID}).Execute()
 	if err != nil {
 		return err
 	}
 	if affected, _ := result.RowsAffected(); affected == 0 {
-		return sql.ErrNoRows
+		return deleteServiceAppPassword(app, userID, passwordID)
 	}
 	return nil
+}
+
+// Wrong app passwords — an app's at its endpoints, a service's on its
+// paths — are counted by where they come from and the name they give, one
+// count for both: past appPasswordFailuresPermitted in appPasswordFailureWindow
+// that pair waits out the window. A password's last use is written once a
+// minute at most. Both are noted only through app_password_sign_in_log.go,
+// which writes them into the person's sign-in log.
+const (
+	appPasswordFailureWindow     = 15 * time.Minute
+	appPasswordFailuresPermitted = 10
+	appPasswordUsedEvery         = time.Minute
+)
+
+var appPasswordMisses = &appPasswordFailures{seen: map[string]*appRelayWindow{}}
+
+// appPasswordFailures counts wrong passwords by where they come from and
+// the name they give; past the limit that pair waits out the window.
+type appPasswordFailures struct {
+	mu   sync.Mutex
+	seen map[string]*appRelayWindow
+}
+
+// key is a request's pair: the name is as long as its sender writes it, so
+// what is kept of the pair is its digest.
+func (failures *appPasswordFailures) key(request *http.Request, username string) string {
+	pair := sha256.Sum256([]byte(requestClientAddress(request) + "\x00" + strings.ToLower(username)))
+	return string(pair[:])
+}
+
+func (failures *appPasswordFailures) blocked(key string, now time.Time) bool {
+	failures.mu.Lock()
+	defer failures.mu.Unlock()
+	window := failures.seen[key]
+	return window != nil && now.Sub(window.started) < appPasswordFailureWindow && window.count >= appPasswordFailuresPermitted
+}
+
+func (failures *appPasswordFailures) miss(key string, now time.Time) {
+	failures.mu.Lock()
+	defer failures.mu.Unlock()
+	window := failures.seen[key]
+	if window == nil || now.Sub(window.started) >= appPasswordFailureWindow {
+		window = &appRelayWindow{started: now}
+		failures.seen[key] = window
+	}
+	window.count++
+	if len(failures.seen) > 10000 {
+		for name, stale := range failures.seen {
+			if now.Sub(stale.started) >= appPasswordFailureWindow {
+				delete(failures.seen, name)
+			}
+		}
+	}
 }

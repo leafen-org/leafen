@@ -1,20 +1,21 @@
 import { createAuthenticatedBinaryResponseRequest } from "./authenticatedBinaryResponse";
 import {
   createDiagnosticReference,
-  messageWithDiagnosticReference,
   safeDiagnosticReference,
 } from "./lib/diagnosticTrace";
 import {
   captureErrorFactoryCaller,
   logProductError,
 } from "./lib/safeErrorLog";
-import { renewSessionToken } from "./lib/authSessionStore";
 import { dataEpochFor, reportServerRestored, serverWasRestored } from "./lib/dataEpoch";
 import { pageLeaving } from "./lib/pageLeaving";
-import { noteServerAnswered, noteServerAway } from "./lib/serverAnswers";
-import { ADDRESS_NOT_LEAFEN_CODE, answerIsNotLeafen, noteAddressNotLeafen } from "./lib/addressNotLeafen";
+import { sayAsPageStands } from "./lib/leavingRequests";
+import { askServer, noteServerAnswered, noteServerAway } from "./lib/serverAnswers";
+import { ADDRESS_NOT_LEAFEN_CODE, answerIsNotLeafen, answerRefusesTheWay, noteAddressNotLeafen, pageInPlaceOfAnswer, statusOfAnothersAnswer } from "./lib/addressNotLeafen";
 import { noteAnswerAfterUncertainWrite, noteUncertainWrite } from "./lib/uncertainWrites";
 import { isReadRequest } from "./lib/readRequests";
+import { refusesChanges } from "./lib/changesElsewhere";
+import { isSignInRequest } from "./lib/signInRequests";
 import { reportSignInAnswer } from "./lib/signedOutResponse";
 import { noteServerMovedTo, serverChosenForPage, serverPath } from "./lib/serverOrigin";
 import { askWhetherServerMoved, forwardedTo } from "./lib/serverMoveCheck";
@@ -27,10 +28,15 @@ import { endSharedReads, readSharedInTask } from "./lib/sameTaskReads";
 import { readTogether } from "./lib/readBatch";
 import { admissionRefusal, fetchAskingAgain, refusalWait, waitUnlessAborted } from "./lib/serverBusy";
 import type { Session } from "./types";
+import { API_ROOT, keepRenewedSignIn, nameJSONBody, signRequest } from "../../shared-web/src/signedInRequests";
+import { inAppWindow } from "../../shared-web/src/appWindow";
 import { workspaceMembershipErrorCodes } from "./workspaceMembershipWire.generated";
 import { noteServerClock } from "@/lib/serverClock";
+import { LeafenApiError, LeafenTransportError, type ErrorEnvelope } from "./apiErrors";
+import type { AccountDeletionKeeping } from "./authWire.generated";
 
-export const API_ROOT = "/api/leafen/v1";
+export { API_ROOT };
+export { LeafenApiError, LeafenTransportError } from "./apiErrors";
 
 export { SERVER_BUSY_CODE } from "./lib/serverBusy";
 /** The code of a failed answer that names none: not the server's own, as a proxy's. */
@@ -39,14 +45,18 @@ export const REMOTE_ERROR_CODE = "LEAFEN_REMOTE_ERROR";
 /**
  * Whether a 502, 503 or 504 says the server is away: a proxy in front of it
  * says so with any of them, and the server's own 503 says it can't serve now
- * (busy, paused). The server's own 502 or 504, which carries its error code,
- * is its answer that something past it didn't answer — a link's site,
- * Notion, an app — and not that it is away (2026-11-14: a picture whose
- * link's site didn't answer read as the server away at each start, and the
- * page reloaded itself a minute later, again and again).
+ * (busy). The server's own 502 or 504, which carries its error code
+ * (`serverCode`, "" for none), is its answer that something past it didn't
+ * answer — a link's site, Notion, an app — and not that it is away
+ * (2026-11-14: a picture whose link's site didn't answer read as the server
+ * away at each start, and the page reloaded itself a minute later, again and
+ * again). Nor is its 503 that it takes no changes (changesElsewhere.ts): a
+ * standby that refused one read as out of reach, on a screen it had just
+ * answered.
  */
-export function statusSaysServerAway(status: number, serverCode: boolean) {
-  return status === 503 || ((status === 502 || status === 504) && !serverCode);
+export function statusSaysServerAway(status: number, serverCode: string) {
+  if (!serverCode) return status === 502 || status === 503 || status === 504;
+  return status === 503 && !refusesChanges(serverCode);
 }
 
 // The data source a request is about, as the routes name it in their path:
@@ -89,11 +99,20 @@ function responseBodyJSON(text: string): unknown {
 // the time to send it besides; an upload or a page leaving has its own way.
 const WRITE_ANSWER_LIMIT_MS = 30_000;
 const WRITE_BODY_BYTES_PER_SECOND = 10_000;
+// The first setup's claim is waited for longer: its answer is the only copy
+// of the sign-in it makes, its first administrator having no password yet,
+// and a server's first start on a slow computer may answer it past the
+// limit — its several writes each wait their turn for the database behind
+// the start's own work, up to the server's own wait for each (a Windows
+// computer's first start answered it after 34 s, set up, while its screen
+// had said no answer came and the claim's sign-in was gone).
+const SETUP_CLAIM_ANSWER_LIMIT_MS = 120_000;
 
-function writeDeadline(method: string, init: RequestInit) {
+function writeDeadline(method: string, init: RequestInit, path: string) {
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return null;
   if (init.body != null && typeof init.body !== "string") return null;
-  const limit = WRITE_ANSWER_LIMIT_MS + ((init.body as string | undefined)?.length ?? 0) / WRITE_BODY_BYTES_PER_SECOND * 1000;
+  const answerLimit = path === "/setup/claim" ? SETUP_CLAIM_ANSWER_LIMIT_MS : WRITE_ANSWER_LIMIT_MS;
+  const limit = answerLimit + ((init.body as string | undefined)?.length ?? 0) / WRITE_BODY_BYTES_PER_SECOND * 1000;
   const controller = new AbortController();
   const outer = init.signal;
   const follow = () => controller.abort(outer?.reason);
@@ -108,52 +127,6 @@ function writeDeadline(method: string, init: RequestInit) {
     },
   };
 }
-
-export class LeafenApiError extends Error {
-  /** How long the server asked to wait before trying again, in seconds (its Retry-After). */
-  retryAfter?: number;
-  /** For a refusal from what another server answered (a backup place): that answer, and its common cause. */
-  reason?: string;
-  causeKey?: string;
-  /** The ID of the thing a refusal names (the server's error target), when it names one. */
-  targetId?: string;
-  /** The request's fields a refusal names (the server's error fields), by name, when it names any. */
-  fields?: string[];
-
-  constructor(
-    readonly code: string,
-    readonly status: number,
-    readonly reference: string,
-    message: string,
-    cause?: unknown,
-  ) {
-    super(messageWithDiagnosticReference(message, reference), { cause });
-    this.name = "LeafenApiError";
-    captureErrorFactoryCaller(this, LeafenApiError);
-  }
-}
-
-export class LeafenTransportError extends Error {
-  readonly code = "LEAFEN_TRANSPORT_UNAVAILABLE" as const;
-  readonly status: undefined = undefined;
-
-  constructor(readonly reference: string, cause: unknown) {
-    super(messageWithDiagnosticReference("Leafen server response unavailable.", reference), { cause });
-    this.name = "LeafenTransportError";
-    captureErrorFactoryCaller(this, LeafenTransportError);
-  }
-}
-
-type ErrorEnvelope = {
-  error?: {
-    code?: unknown;
-    reference?: unknown;
-    reason?: unknown;
-    cause?: unknown;
-    target?: { id?: unknown };
-    fields?: unknown;
-  };
-};
 
 type JsonApiTransportOptions = {
   apiRoot?: string;
@@ -187,6 +160,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       causeKey?: unknown;
       targetId?: unknown;
       fields?: unknown;
+      keeping?: unknown;
     },
   ): never {
     const reference = errorOptions.reference === undefined
@@ -203,6 +177,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     if (typeof errorOptions.reason === "string") error.reason = errorOptions.reason;
     if (typeof errorOptions.causeKey === "string") error.causeKey = errorOptions.causeKey;
     if (typeof errorOptions.targetId === "string") error.targetId = errorOptions.targetId;
+    if (typeof errorOptions.keeping === "object" && errorOptions.keeping !== null) error.keeping = errorOptions.keeping as AccountDeletionKeeping;
     if (Array.isArray(errorOptions.fields)) {
       error.fields = errorOptions.fields.flatMap((field: { name?: unknown } | null) => typeof field?.name === "string" ? [field.name] : []);
     }
@@ -217,18 +192,29 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     throw error;
   }
 
+  // An answer that isn't Leafen's: no word of the server's about what was
+  // asked (statusOfAnothersAnswer). A plain read's says the address doesn't
+  // reach Leafen. One that sends something (`sends`) may have met a network
+  // that lets pages load and blocks the rest, so the server is asked at once,
+  // and what that meets says whether the address still reaches it
+  // (serverAnswers.ts askServer).
+  function throwAnothersAnswer(status: number, sends = false): never {
+    noteServerAway(sends);
+    if (sends) void askServer();
+    else noteAddressNotLeafen();
+    return throwLeafenApiError(ADDRESS_NOT_LEAFEN_CODE, statusOfAnothersAnswer(status),
+      `Something other than Leafen answered at this address (${status}).`, { stage: "response" });
+  }
+
   // A failed answer's error; with its text, one another than Leafen gave at
   // this address says the address doesn't reach Leafen now, which is neither
   // the page missing nor the service failing (answerIsNotLeafen).
   function throwResponseError(body: ErrorEnvelope | null, status: number, retryAfter?: number, text?: string): never {
-    if (text !== undefined && answerIsNotLeafen(status, text)) {
-      noteServerAway();
-      noteAddressNotLeafen();
-      return throwLeafenApiError(ADDRESS_NOT_LEAFEN_CODE, status, `Something other than Leafen answered at this address (${status}).`, { stage: "response" });
-    }
+    if (text !== undefined && answerIsNotLeafen(status, text)) return throwAnothersAnswer(status);
     const code = typeof body?.error?.code === "string" ? body.error.code : REMOTE_ERROR_CODE;
     noteAdministrationRefused(code);
-    return throwLeafenApiError(code, status, `Leafen request failed (${status}).`, {
+    const read = answerRefusesTheWay(status, code !== REMOTE_ERROR_CODE) ? statusOfAnothersAnswer(status) : status;
+    return throwLeafenApiError(code, read, `Leafen request failed (${status}).`, {
       causeCode: code,
       reference: body?.error?.reference,
       stage: "response",
@@ -236,6 +222,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       causeKey: body?.error?.cause,
       targetId: body?.error?.target?.id,
       fields: body?.error?.fields,
+      keeping: body?.error?.keeping,
       ...(retryAfter !== undefined ? { retryAfter } : {}),
     });
   }
@@ -296,18 +283,19 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
   ): Promise<string> {
     const requestToken = session?.token;
     const headers = new Headers(init.headers);
-    if (init.body && !(init.body instanceof FormData) && !headers.has("content-type")) {
-      headers.set("content-type", "application/json");
-    }
-    if (requestToken) {
-      headers.set("authorization", `Bearer ${requestToken}`);
-      // The app keeps a renewed sign-in's token, so its requests may renew it.
-      headers.set("x-leafen-session-renew", "1");
-    }
+    // A body of text is named JSON, as every app's request names it; a form,
+    // a file or bytes go as their caller, or else the browser, names them.
+    nameJSONBody(headers, init.body);
+    // The sign-in goes as every app's does (shared-web signedInRequests.ts).
+    signRequest(headers, session);
+    // A sign-in from a page in Leafen's app's window says so, which its user agent
+    // can't (internal/app/sign_in_app_window.go); it only names where it came from.
+    if (isSignInRequest(path) && inAppWindow()) headers.set("x-leafen-app-window", "1");
     // Writes name the history the account's copies here are from; a restored
-    // server refuses them (lib/dataEpoch.ts).
+    // server refuses them (lib/dataEpoch.ts). One about who is signed in where
+    // says nothing of the copies and names none (lib/signInRequests.ts).
     const userId = session?.user?.id ?? "";
-    const epoch = userId ? dataEpochFor(userId) : null;
+    const epoch = userId && !isSignInRequest(path) ? dataEpochFor(userId) : null;
     if (epoch && !headers.has("x-leafen-data-epoch")) headers.set("x-leafen-data-epoch", epoch);
     // Once the server is known to be restored for the account, a write naming
     // that epoch is refused here as the server would refuse it, without going out
@@ -341,7 +329,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       // (2026-11-05: the second of two then took the forward's answer, its
       // sign-in left behind on the way, for being signed out).
       const asked = serverPath(`${apiRoot}${path}`);
-      const deadline = "keepalive" in outlives ? null : writeDeadline(method, init);
+      const deadline = "keepalive" in outlives ? null : writeDeadline(method, init, path);
       const sentAt = Date.now();
       try {
         const sent = { ...init, ...uncached, ...outlives, headers, ...(deadline ? { signal: deadline.signal } : {}) };
@@ -358,18 +346,15 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
           if (uncertain && cause && typeof cause === "object") Object.assign(cause, { writeUncertain: true });
           throw cause;
         }
-        noteServerAway();
+        noteServerAway(method !== "GET" && method !== "HEAD");
         if (serverChosenForPage()) askWhetherServerMoved();
         const reference = createReference();
         const error = new LeafenTransportError(reference, cause);
         if (uncertain) Object.assign(error, { writeUncertain: true });
         captureErrorFactoryCaller(error, request);
-        log("warn", "api.request", error, {
-          diagnosticReference: reference,
-          errorCode: error.code,
-          causeCode: error.code,
-          causeStage: "transport",
-        });
+        sayAsPageStands(() => log("warn", "api.request", error, {
+          diagnosticReference: reference, errorCode: error.code, causeCode: error.code, causeStage: "transport",
+        }));
         throw error;
       } finally {
         deadline?.clear();
@@ -416,22 +401,23 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       if (wait === null) break;
       await waitUnlessAborted(wait, init.signal);
     }
-    // A 502 or 504 is told once its body says whose it is (statusSaysServerAway),
-    // as is a failed answer not in JSON, which may be another's than Leafen's (answerIsNotLeafen).
-    const status = response.status;
-    const toldByBody = status === 502 || status === 504
-      || (!response.ok && !/json/iu.test(response.headers.get("content-type") ?? ""));
-    const noteAnswer = (serverCode: boolean) => {
+    // A 502, 503 or 504 is told once its body says whose it is (statusSaysServerAway),
+    // as is a failed answer not in JSON, which may be another's than Leafen's (answerIsNotLeafen),
+    // one that may refuse the way there (answerRefusesTheWay), and a web page in place of an answer.
+    const status = response.status, sends = method !== "GET" && method !== "HEAD";
+    const toldByBody = status === 502 || status === 503 || status === 504 || answerRefusesTheWay(status, false)
+      || (!response.ok && !/json/iu.test(response.headers.get("content-type") ?? "")) || pageInPlaceOfAnswer(response);
+    const noteAnswer = (serverCode: string) => {
       if (status === 429 || statusSaysServerAway(status, serverCode)) noteServerAway();
       else {
         noteServerAnswered();
         noteAnswerAfterUncertainWrite();
       }
     };
-    if (!toldByBody) noteAnswer(false);
+    if (!toldByBody) noteAnswer("");
 
-    const renewed = response.headers.get("x-leafen-session-token");
-    if (renewed && session) await renewSessionToken(session, renewed);
+    const renewing = keepRenewedSignIn(response, session);
+    if (renewing) await renewing;
     // A body that stopped arriving (lib/requestDeadline.ts; Chrome reports it
     // as a failed fetch) fails as an unanswered request does; one that isn't
     // JSON, or is empty, reads as none. The text is read and parsed here, so
@@ -453,14 +439,24 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       throw error;
     });
     if (!response.ok) {
-      const body = responseBodyJSON(text) as ErrorEnvelope | null;
-      if (toldByBody && !answerIsNotLeafen(status, text)) noteAnswer(typeof body?.error?.code === "string");
+      const body = responseBodyJSON(text) as ErrorEnvelope | null, code = typeof body?.error?.code === "string" ? body.error.code : "";
+      if (answerIsNotLeafen(status, text)) throwAnothersAnswer(status, sends);
+      if (answerRefusesTheWay(status, code !== "")) {
+        noteServerAway(sends);
+        void askServer();
+      } else if (toldByBody) noteAnswer(code);
       // A refusal of the history the account let go meanwhile (its question answered, the page opening afresh) is past; it tells of that account alone.
       const pastHistory = !epoch || epoch !== dataEpochFor(userId);
       if (response.status === 409 && body?.error?.code === workspaceMembershipErrorCodes.dataEpochChanged && !pastHistory) reportServerRestored(userId, null);
       reportSignInAnswer(requestToken, response.status, body?.error?.code);
       const retryAfter = Number(response.headers.get("retry-after"));
       throwResponseError(body, response.status, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined, text);
+    }
+    // A network's own page where the answer should be — its sign-in, a notice — did nothing that was asked: read as an
+    // answer of none, a change it took the place of left this device as if the server had it.
+    if (toldByBody) {
+      if (text.trim() !== "" && responseBodyJSON(text) === null) throwAnothersAnswer(status, sends);
+      noteAnswer("");
     }
     return text;
   }

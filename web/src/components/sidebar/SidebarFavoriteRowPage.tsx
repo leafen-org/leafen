@@ -15,18 +15,18 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
-import { holdRowsGone, holdRowsShown, rowsDrawn, withRowsArchived, withRowsAsDrawn, writeRowPage } from "@/lib/rowsShownAtPress";
+import { holdRowsGone, holdRowsShown, rowsDrawn, rowsHolderPage, withRowsArchived, withRowsAsDrawn, writeRowPage } from "@/lib/rowsShownAtPress";
 import { keepPageBlockHaloUntilPress, showPageBlockHalo } from "@/lib/pageBlockHalo";
 import { archivesPages } from "@/lib/pageReaderChrome";
 import { type PageMoveRow, usePageMoveRow } from "@/lib/dimmedRowTips";
 import { sendRowValues } from "@/lib/rowValuesKept";
 import { rowTitleKept } from "@/lib/typedDraftSender";
 import { renameShowing, rowNameShown } from "@/lib/renameShownAtPress";
-import { dropTypedPageTitle, showTypedPageTitle, usePageName, usePageNames } from "@/lib/pageNames";
+import { dropTypedPageTitle, knownPageName, showTypedPageTitle, usePageName, usePageNames } from "@/lib/pageNames";
 import { newId } from "@/lib/ids";
 import { holdPageThroughMove } from "@/lib/pageBecomingRow";
 import { holdTypingWhile, requestPageTitleFocus } from "@/lib/pageTitleFocus";
-import { renameStep } from "@/components/editor/pageUndo";
+import { noteChangeStep, renameStep, takeNoticedBack } from "@/components/editor/pageChangeSteps";
 import { openPagePeek } from "@/lib/pagePeek";
 import { personName } from "@/lib/peopleDirectory";
 import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -121,6 +121,8 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
   // Moved, the row leaves the open page's databases at the press (DatabaseRowMovePopover's way).
   const store = useOpenPageGraphStore();
   const [snapshot, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(null);
+  // The page whose changes its archive is kept among (sendRowArchive): its database's, the same one for the ⌘Z after it.
+  const holder = useRef<string | null>(null);
   // Which opening of the menu the snapshot was read for: an earlier one's edit and time are not shown again.
   const openings = useRef(0), [readFor, setReadFor] = useState(0);
   const moreRef = useRef<HTMLButtonElement>(null), rowRef = useRef<HTMLDivElement>(null);
@@ -156,16 +158,23 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
   // write — and goes back, the notice with it, if the server refuses.
   function setArchived(archived: boolean) {
     setMenu(null);
-    const release = holdRowsShown(store, withRowsArchived(new Set([page.id]), archived, session.user.id), withRowsAsDrawn(rowsDrawn(store, [page.id])));
-    const writing = writeRowPage(session, page.id, archived ? "archive" : "unarchive"), said = t("rowMenu:toast.archivedPage");
-    if (archived) toast?.notify(said, "default", { label: t("pageArchive:unarchive"), onClick: () => { void writing.then(() => setArchived(false), () => undefined); } });
-    void writing.then(() => {
-      release();
+    noteChangeStep(page.id, writeArchived(archived), (forward) => writeArchived(forward ? archived : !archived, false), archived ? { notice: "archive" } : {});
+  }
+  function writeArchived(archived: boolean, saying = true): Promise<boolean> {
+    const drawn = rowsDrawn(store, [page.id]), release = holdRowsShown(store, withRowsArchived(new Set([page.id]), archived, session.user.id), withRowsAsDrawn(drawn));
+    holder.current ??= snapshot?.row.containerPageId || rowsHolderPage(store, drawn) || page.id;
+    const writing = writeRowPage(session, page.id, archived ? "archive" : "unarchive", { pageId: holder.current }), said = t("rowMenu:toast.archivedPage");
+    if (archived && saying) toast?.notify(said, "default", { label: t("pageArchive:unarchive"),
+      onClick: () => { void writing.then(() => takeNoticedBack("archive", page.id, () => writeArchived(false)), () => undefined); } });
+    return writing.then((sent) => {
+      release(sent === "kept" ? "kept" : false);
       setSnapshot(null);
+      return true;
     }, (error: unknown) => {
       release(true);
       if (archived) toast?.dismissMessage(said);
       toast?.notify(heldRefusalReason(error) || t(archived ? "rowMenu:toast.couldntArchivePage" : "rowMenu:toast.couldntUnarchivePage"), "error");
+      return false;
     });
   }
   async function toggleFavorite() {
@@ -211,6 +220,15 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
       saving.then((written) => { if (!written) throw new Error("refused"); }));
     void saving.then((written) => { if (!written) dropTypedPageTitle(page.id); });
     renameSteps.current?.saved({ title: next, titleSpans: spans ?? [] }, saving);
+  }
+  // A step of ⌘Z shows the name it gives at once too, through a showing of its own.
+  function renameAgain({ title: next, titleSpans: spans }: RowName) {
+    showTypedPageTitle(page.id, next, knownPageName(page.id)?.title ?? page.title);
+    const shown = rowNameShown(store, page.id, next, spans), by = renameShowing(store, () => shown.settled), saving = writeName(next, spans);
+    by.show(shown.changes);
+    by.saving(shown.changes, saving.then((written) => { if (!written) throw new Error("refused"); }));
+    void saving.then((written) => { if (!written) dropTypedPageTitle(page.id); });
+    return saving;
   }
   // "+" puts a page inside the row's page, as a page's row does, and opens it
   // at its title, taking what is typed meanwhile.
@@ -276,8 +294,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
           }}
           onRename={() => {
             setMenu(null);
-            renameSteps.current = renameStep(page.id, { title: page.title, titleSpans: page.titleSpans ?? [] }, sameRowName,
-              (name) => writeName(name.title, name.titleSpans));
+            renameSteps.current = renameStep(page.id, { title: page.title, titleSpans: page.titleSpans ?? [] }, sameRowName, renameAgain);
             renamePressed.current = menu.rightPress === true;
             setRenameAt(menu.rightPress ? renamePopoverAtPoint(menu) : renamePopoverAt(moreRef.current) ?? { top: 16, left: 12 });
           }}

@@ -23,10 +23,11 @@ import (
 // The rule is this file's alone. Requests reach it from the window's own page
 // (WindowOpener, web/src/lib/newWindowRequests.ts) and from the web view
 // itself, which hears every new-window request in the window's frames: WebKit
-// on macOS (new_window_darwin.go), which also hears every pressed link to an
-// address the window can't show, and WebView2 on Windows
-// (new_window_windows.go). Wails gives neither of these hooks, so the app
-// sets them on the window itself.
+// on macOS (new_window_darwin.go), which also hears every pressed link, and
+// every frame moving the whole page, to an address the window can't show, and
+// WebView2 on Windows (new_window_windows.go). Both also hear the app's page
+// going elsewhere by itself (pageLeavesApp). Wails gives neither of these
+// hooks, so the app sets them on the window itself.
 
 // newWindowKind is what an address asked for in a new window is. The values
 // are also new_window_darwin.m's.
@@ -68,6 +69,18 @@ func newWindowKindOf(address string) (newWindowKind, *url.URL) {
 	return newWindowRefused, nil
 }
 
+// pageLeavesApp says whether one of the app's own pages going to an address
+// by itself — its script (a form's "open as a full page"), a form it sends,
+// the window going back or forward — leaves the app: an address outside it,
+// which then opens by the rule (openNewWindow) while the window keeps its
+// page, as a pressed link's does. Going back to the last visit's service
+// doesn't: the window follows the page there (visitResumes). Neither does a
+// redirect, nor a page already outside the app, which the shells leave out.
+func pageLeavesApp(address string) bool {
+	kind, _ := newWindowKindOf(address)
+	return kind == newWindowOutside && !visitResumes(address)
+}
+
 // openInBrowserEvent asks a window's page to open one of the app's pages in
 // the browser, signed in as the page is (web/src/lib/newWindowRequests.ts).
 const openInBrowserEvent = "leafen:open-in-browser"
@@ -78,6 +91,10 @@ func openNewWindow(address string, from application.Window) error {
 	kind, parsed := newWindowKindOf(address)
 	switch kind {
 	case newWindowOutside:
+		// A place of the server a visit shows opens signed in (service_visit.go).
+		if visitOpensOnWeb(parsed) {
+			return nil
+		}
 		return application.Get().Browser.OpenURL(parsed.String())
 	case newWindowAppPage:
 		openAppPage(appPagePath(parsed), from)

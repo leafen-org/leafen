@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Csak az eleje kereshető – a többi meghaladja a keresés által lefedett hosszt",
-      "size": "A tartalom nem kereshető – a fájl nagyobb, mint 64 MB"
+      "size": "A tartalom nem kereshető – a fájl nagyobb, mint 64 MB",
+      "unread": "A tartalom nem kereshető — a fájlt nem sikerült beolvasni"
     },
     "table": "Dokumentumok",
     "columns": {

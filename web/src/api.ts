@@ -373,9 +373,9 @@ export const api = {
     { method: "POST", body: "{}" },
     session,
   ),
-  /** Where a synced block's original and its copies are, on pages the reader can open. */
-  syncedBlockLocations: (session: Session, pageId: string, blockId: string, after?: string) => request<SyncedBlockLocations>(
-    `/pages/${encodeURIComponent(pageId)}/synced-blocks/${encodeURIComponent(blockId)}/locations${after ? `?after=${encodeURIComponent(after)}` : ""}`,
+  /** Where a synced block's original and its copies are, on pages the reader can open; its original alone with `{ copies: "none" }`. */
+  syncedBlockLocations: (session: Session, pageId: string, blockId: string, after?: string | { copies: "none" }) => request<SyncedBlockLocations>(
+    `/pages/${encodeURIComponent(pageId)}/synced-blocks/${encodeURIComponent(blockId)}/locations${typeof after === "string" ? `?after=${encodeURIComponent(after)}` : after ? "?copies=none" : ""}`,
     {},
     session,
   ),
@@ -390,8 +390,8 @@ export const api = {
    * rows, `text: true` with its text blocks' words, which otherwise come with
    * the page's collaborative document; `words: true` gives the first window
    * the page's words at its moment. `since` asks for what the page's
-   * changes after that position changed, its blocks among them, which comes
-   * when they say (changedSince), or else the first window.
+   * changes after that position changed, the blocks they named among them,
+   * which comes when they say (changedSince), or else the first window.
    */
   async contentGraph(
     session: Session,
@@ -399,7 +399,7 @@ export const api = {
     cursor: string | null = null,
     options: { rows?: false; text?: true; since?: number; words?: true; signal?: AbortSignal } = {},
   ): Promise<GraphReadResponse> {
-    const since: Record<string, string> = options.since === undefined ? {} : { since: String(options.since), blocks: "page" };
+    const since: Record<string, string> = options.since === undefined ? {} : { since: String(options.since), blocks: "changed" };
     const query = new URLSearchParams({ limit: String(graphWireBounds.readWindowItems), ...since });
     if (cursor) query.set("cursor", cursor);
     if (options.rows === false) query.set("rows", "none");

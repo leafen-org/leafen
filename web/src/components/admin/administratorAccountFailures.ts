@@ -4,6 +4,8 @@ import { authErrorCodes } from "@/authWire.generated";
 import { i18next } from "@/i18n";
 import { errorField } from "@/lib/errorField";
 import { userFailureText } from "@/lib/settingsErrors";
+import type { useProductToast } from "@/lib/productToast";
+import { keepingServiceName, keptAccountPlace, keptAccountWords, refusalKeeping } from "@/lib/accountKeepingWords";
 
 // A refused or unreachable request reads as the failed action, with the
 // diagnostic reference only of a failure no one foresaw. A device code an
@@ -11,7 +13,26 @@ import { userFailureText } from "@/lib/settingsErrors";
 // side, with the way that works (it read "couldn't complete the action").
 export function accountError(cause: unknown, fallback: string, referenceLabel: string) {
   if (errorField(cause, "code") === authErrorCodes.deviceSignInRestricted) return i18next.t("serverConsole:users.deviceCodeRestricted");
+  // An account a service keeps: which one, why, and what it says (internal/app/service_account_deletion.go).
+  const keeping = refusalKeeping(cause);
+  if (keeping) return keptAccountWords(keeping);
   return userFailureText(cause, fallback, referenceLabel);
+}
+
+/**
+ * An account deletion a service keeps from going ahead, said with a way to
+ * where the service hands on what keeps it, when it names one: whether it
+ * was said so. Any other failure is said by its words alone (accountError).
+ */
+export function noticeKeptAccount(cause: unknown, notify: ReturnType<typeof useProductToast>["notify"]) {
+  const keeping = refusalKeeping(cause), place = keeping ? keptAccountPlace(keeping) : "";
+  if (!keeping || !place) return false;
+  notify(keptAccountWords(keeping), "error", {
+    label: i18next.t("serverConsole:users.deleteKeptOpen", { service: keepingServiceName(keeping) }),
+    icon: "none",
+    onClick: () => window.location.assign(place),
+  });
+  return true;
 }
 
 /**

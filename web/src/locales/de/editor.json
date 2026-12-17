@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Datenbank konnte nicht erstellt werden",
   "pasteRefused": "Der Inhalt der Zwischenablage ist zu groß, zu tief verschachtelt oder wird nicht unterstützt. Es wurde nichts eingefügt. Kopiere einen kleineren Abschnitt und versuche es erneut.",
+  "pasteTooLarge": "Es wurde nichts eingefügt: Ein Einfügen ist auf bis zu {{lines}} Zeilen begrenzt. Füge den Inhalt in Teilen ein oder importiere ihn als Datei.",
+  "pasteLimits": "Grenzen anzeigen",
   "starter": {
     "getStarted": "Jetzt loslegen",
     "region": "Seiten-Starter",

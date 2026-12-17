@@ -64,6 +64,11 @@ export function templateMade(templateId: string): Promise<void> {
   return (making.get(templateId) ?? Promise.resolve(true)).then(() => undefined);
 }
 
+/** Whether a template being made here comes to be refused; at once no for any other. */
+export function templateRefused(templateId: string): Promise<boolean> {
+  return making.get(templateId)?.then((ok) => !ok) ?? Promise.resolve(false);
+}
+
 type TemplateWire = DatabaseToolbarTemplateMetadataWire;
 
 /**

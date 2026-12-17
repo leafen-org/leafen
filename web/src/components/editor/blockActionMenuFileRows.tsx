@@ -84,9 +84,15 @@ export function fileMoreEntries(file: BlockMenuFile, activeType: string, sheet: 
   ];
 }
 
+/** "Drive에 사본 저장" as a reader's menu and the menu's search list it, where the file has it. */
+export function fileCopyRow(file: BlockMenuFile | undefined, t: (key: string) => string) {
+  return file?.onSaveCopyToDrive ? { id: "save-copy-to-drive", title: t("blockItem:file.saveCopyToDrive"), en: "save a copy to drive",
+    run: file.onSaveCopyToDrive, hint: undefined } : null;
+}
+
 /**
  * A file, PDF, video, audio or embed block's own menu: turn and color,
- * replace, download, caption, fit and
+ * replace, download, its copy into the person's drive, caption, fit and
  * "추가 옵션" ›, the apps that open it; then the block's links, duplicate, move
  * and delete; then comment and suggest.
  */
@@ -104,6 +110,8 @@ export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block:
   // original in the menu itself.
   const linked = Boolean(file.onCopySource);
   if (!linked || activeType === "pdf") add("download", t("blockHandle:media.download"), file.onDownload);
+  // Its copy into the person's own drive goes beside its download.
+  if (file.onSaveCopyToDrive) add("save-copy-to-drive", t("blockItem:file.saveCopyToDrive"), file.onSaveCopyToDrive);
   if (block.captionVisible !== undefined && !fileCaptionInMore(file, block.captionVisible)) {
     keyed(add("caption", t("blockHandle:media.caption"), block.toggleCaption), "toggleCaption");
   }

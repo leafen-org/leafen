@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Kun begyndelsen er søgbar – resten er uden for den længde, søgningen dækker",
-      "size": "Indholdet kan ikke søges – filen er større end 64 MB"
+      "size": "Indholdet kan ikke søges – filen er større end 64 MB",
+      "unread": "Indholdet kan ikke søges — filen kunne ikke læses"
     },
     "table": "Dokumenter",
     "columns": {

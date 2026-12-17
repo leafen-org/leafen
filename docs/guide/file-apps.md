@@ -4,7 +4,13 @@
 catalog-apps/webdav/worker-source/main.go
 catalog-apps/webdav/worker-source/tree.go
 catalog-apps/office-editor/leafen-app.json
+catalog-apps/office-editor/ui/keep-original.js
+builtin-apps/hwp-viewer/leafen-app.json
 catalog-apps/retired.json
+internal/app/builtinapps/builtin.json
+internal/app/service_file_openers.go
+internal/app/service_names.go
+web/src/components/apps/serviceFileOpeners.ts
 web/src/components/apps/PersonAppPasswords.tsx
 web/src/components/apps/PersonAppsPage.tsx
 web/src/locales/en/common.json
@@ -13,54 +19,82 @@ web/src/locales/en/library.json
 
 This chapter shows how to reach the files kept in Leafen from other programs,
 such as Finder, Windows Explorer, Office or a sync tool, over WebDAV, and how
-Leafen's document apps open Word, Excel, PowerPoint, PDF and Hangul files on
-pages. It is for everyone. How apps are built, and how an app offers an
+the office's editors and Leafen's document apps open Word, Excel, PowerPoint,
+PDF and Hangul files on pages. It is for everyone. How apps are built, and how an app offers an
 endpoint like WebDAV, is in [Building Leafen apps](../apps.md); installing apps
 on a server is for its administrators, as the
 [Organizations and audit](organization-and-audit.md) chapter notes.
 
+## Word, Excel, PowerPoint and Hangul files on pages
+
+A Word, Excel, PowerPoint or Hangul file on a page opens in the office's
+editors, the ones [the office](office.md) opens the drive's files in: to read
+it and, for someone who may change the page, to edit it and save it back in
+its own format. They come with Leafen as the office does, on every server: no
+one installs, removes or turns them off, and they aren't among the page
+plugins. Since 0.10.0 they are every organization member's — not its guests',
+who read a file in Leafen's preview —, and an organization can't narrow them
+to some people or turn them off. The Word, Excel and PowerPoint editors are in
+alpha, which the window's head marks **Alpha**: keep a copy of the files that
+matter. Phones, and people who may only view the page, get a lighter view to
+read. An Excel cell with formatting on part of its text (one word bold or red)
+shows, prints and saves as it is; where you change that cell's text, which
+loses that formatting, the editor asks before saving: **Save as a copy**, the
+choice Enter takes, leaves the original as it is.
+
+The file's button, its window and the page's history of what was saved in it
+all call the editors by the office's name in your language (**Office** in
+English), as the service chooser does. A page plugin an administrator
+installed for the same files opens them first; the office's editor is then
+under **Open with** in the file's menu. A server that had the Office Editor or
+Hangul Documents as page plugins before 0.10.0 has them as the office's
+editors after the update, on the same files, wherever they were installed,
+removed or turned off; a sidebar shortcut kept to either opens the office,
+Hangul Documents' at its Hangul files.
+
 ## Apps that work with files
 
-Open **Apps**: the four squares at the foot of the sidebar (tip **Library,
-Trash, more…**) → **Apps**.
-The server's administrator installs them with **Install** in Server admin →
-**App catalog**, and every organization's members — not its guests — can use
-them at once. An organization's owner or IT admin turns an app off there, or
+Open **Page plugins**: the four squares at the foot of the sidebar (tip **Library,
+Trash, more…**) → **Page plugins**.
+They are page plugins: the server's administrator installs them with
+**Install** under **Add plugin** in Settings → **Organization** → **Page
+plugins**, and every organization's members — not its guests — can use
+them at once. An organization's owner or IT admin turns a plugin off there, or
 chooses the people and groups who may use it, in Settings → **Organization**
-→ **Apps**, where they also choose whether the organization's apps connect
-only through this server and whether a person approves every app action. An app an administrator moved to the trash stays under
+→ **Page plugins**, where they also choose whether the organization's plugins connect
+only through this server and whether a person approves every plugin action. An app an administrator moved to the trash stays under
 **Installed apps**, marked **In Trash**, with **Restore**: it comes back
-stopped, to turn on again in Server admin → **App catalog**. These come with Leafen:
+stopped, to turn on again in Server admin → **Apps** → **Installed**. This one comes with
+Leafen:
 
 | App | What it does |
 | --- | --- |
 | **PDF Documents** | Opens PDF files on pages to read them, fill their forms and add text, drawings and highlights, saving them back as PDF. |
-| **Hangul Documents** | Opens Hangul (HWP and HWPX) documents on pages to read and edit them without Hancom Office, saving them in their own format. |
 
-These come through Leafen's app catalog rather than inside Leafen. Office
-Editor and Drive can no longer be newly installed: a server that already
-installed them keeps them working and receives their updates.
+This one comes through Leafen's app catalog rather than inside Leafen. WebDAV
+drive can no longer be newly installed: a server that already installed it
+keeps it working and receives its updates.
 
 | App | What it does |
 | --- | --- |
-| **Office Editor** | Opens Word, Excel and PowerPoint files (docx, xlsx, pptx) on pages to read and edit them in the browser, saving them in their own format. Phones, and people who may only view the page, get a lighter view to read. |
-| **Drive** | Opens Leafen's pages and files as folders in Finder, Windows Explorer and Office over WebDAV, with a place for your own and shared files. |
+| **WebDAV drive** | Opens Leafen's pages and files as folders in Finder, Windows Explorer and Office over WebDAV, with a place for your own and shared files. |
 
 The library's **Documents** tab lists the Word, Excel, PowerPoint, PDF and
 Hangul files on the pages you can see, with their page, creator and last edit,
-and search through their text. Choosing one opens it in its document app.
+and search through their text. Choosing one opens it in its editor or document
+app, and **New document** starts a Word, Excel, PowerPoint or Hangul file there.
 
-Without a document app, a Word, Excel, PowerPoint or PDF file opens in
+Without an editor or a document app, a Word, Excel, PowerPoint or PDF file opens in
 Leafen's own preview, to read; a Word, Excel or PowerPoint file's head names
 it, and **Download file** saves it.
 
 ## Open Leafen as a drive (WebDAV)
 
-1. On a server that has **Drive** installed, press **Open** on it.
+1. On a server that has **WebDAV drive** installed, press **Open** on it.
 2. Under **Connect**, **Server address** shows the WebDAV address, the
    server's address followed by `/app-endpoints/webdav/dav/`. Press **Copy**.
 3. Under **App password**, press **Make one**. It takes you to **App
-   passwords** on the **Apps** page: type a name, such as "Work laptop", and
+   passwords** on the **Page plugins** page: type a name, such as "Work laptop", and
    press **Make**. The **Username** and **Password** show only now; copy them.
 4. Connect from your computer:
    - **Mac**: Finder › Go › Connect to Server, paste the address, then log in
@@ -69,7 +103,7 @@ it, and **Download file** saves it.
      only to https addresses; turn on an outside address first
      ([Outside address](outside-address.md)).
    - **Other programs**: any WebDAV client. **Sync with other apps** on the
-     Drive page shows the settings for Obsidian (Remotely Save) and rclone.
+     WebDAV drive page shows the settings for Obsidian (Remotely Save) and rclone.
 
 On an address that isn't https, macOS asks before it sends a username and
 password; **Connect** goes on to the login window.
@@ -92,9 +126,12 @@ and change only what you may in Leafen.
 
 An app password lets one program reach one app's endpoint, such as the drive,
 as you. It does only what you may through that app, and it can't log in to
-Leafen, its API or MCP. **App passwords** on the **Apps** page lists each one
+Leafen, its API or MCP. **App passwords** on the **Page plugins** page lists each one
 with the last characters, when it was made and last used; **Revoke** stops it
-at once.
+at once. Your **Login history** lists the programs that logged in with one
+and each wrong one tried. A service of the server that programs reach by a name and a password,
+such as a drive's WebDAV address, lists there too, after the apps, with
+passwords made for it alone (20 per service).
 
 ## Names, limits and defaults
 
@@ -104,21 +141,25 @@ at once.
 | Wrong app passwords | 10 from the same place and name, then a 15-minute wait | |
 | WebDAV address | The server's address + `/app-endpoints/webdav/dav/` | https needed for Windows Explorer. |
 | A file sent to the drive | Up to 5 GB | The organization's storage limit applies. |
-| Drive's top folders | Pages, Files (My files, Shared files) | Korean names for a Korean client. |
+| WebDAV drive's top folders | Pages, Files (My files, Shared files) | Korean names for a Korean client. |
 
 ## For agents and the API
 
 An agent reads and replaces a page's files with `leafen_get_file` and
-`leafen_replace_file`, as the [MCP reference](../../MCP.md) describes. An app's
+`leafen_replace_file`, as the [MCP reference](../../MCP.md) describes. What
+opens a page's files besides the installed apps — the office's editors — is
+`GET /file-openers`, and `POST /workspaces/{workspaceId}/documents` with
+`service` and `opener` from there starts a blank document on a page, as
+**New document** does. An app's
 endpoints, such as the drive's, are for programs logged in with an app
 password, not for agents.
 
 ## Differences from Notion
 
-- Notion has no drive. Leafen's **Drive** app opens pages and their files as
+- Notion has no drive. Leafen's **WebDAV drive** app opens pages and their files as
   folders in your file manager.
-- The library has a **Documents** tab, and Leafen's document apps edit Word,
-  Excel, PowerPoint, PDF and Hangul files in place.
+- The library has a **Documents** tab, and the office's editors and Leafen's
+  document apps edit Word, Excel, PowerPoint, PDF and Hangul files in place.
 
 ## Related chapters
 

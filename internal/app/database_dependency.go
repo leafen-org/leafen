@@ -47,8 +47,8 @@ func handleDatabaseDependencyEdges(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := databaseDependencyEdgeRequest{}
-	if event.BindBody(&input) != nil {
-		return writeDatabaseDependencyError(event, dependencyInputError())
+	if err := event.BindBody(&input); err != nil {
+		return writeDatabaseDependencyError(event, dependencyInputRefused(bodyRefusalReason("dependency query", err)))
 	}
 	input.DataSourceID = strings.TrimSpace(input.DataSourceID)
 	input.RowID = strings.TrimSpace(input.RowID)
@@ -60,7 +60,7 @@ func handleDatabaseDependencyEdges(event *core.RequestEvent) error {
 		(input.Direction != databaseDependencyDirectionPredecessors &&
 			input.Direction != databaseDependencyDirectionSuccessors) ||
 		input.ExpectedRevision < 1 || input.Limit < 1 || input.Limit > maxDatabaseDependencyReadItems {
-		return writeDatabaseDependencyError(event, dependencyInputError())
+		return writeDatabaseDependencyError(event, dependencyInputRefused(databaseDependencyEdgesProblem(input)))
 	}
 
 	response := databaseDependencyEdgeResponse{}
@@ -139,8 +139,8 @@ func handleDatabaseDependencyGraph(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := databaseDependencyGraphRequest{}
-	if event.BindBody(&input) != nil {
-		return writeDatabaseDependencyError(event, dependencyInputError())
+	if err := event.BindBody(&input); err != nil {
+		return writeDatabaseDependencyError(event, dependencyInputRefused(bodyRefusalReason("dependency query", err)))
 	}
 	input.DataSourceID = strings.TrimSpace(input.DataSourceID)
 	if input.Limit == 0 {
@@ -150,7 +150,7 @@ func handleDatabaseDependencyGraph(event *core.RequestEvent) error {
 	if err != nil || pageID == "" || input.DataSourceID == "" ||
 		len(input.DataSourceID) > maxGraphIdentifierLength || input.ExpectedRevision < 1 ||
 		input.Limit < 1 || input.Limit > maxDatabaseDependencyReadItems {
-		return writeDatabaseDependencyError(event, dependencyInputError())
+		return writeDatabaseDependencyError(event, dependencyInputRefused(databaseDependencyGraphProblem(input)))
 	}
 	input.VisibleRowIDs = visibleIDs
 
@@ -228,17 +228,17 @@ func handleDatabaseDependencyGraph(event *core.RequestEvent) error {
 
 func canonicalDatabaseDependencyVisibleRows(values []string) ([]string, string, error) {
 	if len(values) < 1 || len(values) > maxDatabaseDependencyVisibleRows {
-		return nil, "", dependencyInputError()
+		return nil, "", dependencyInputRefused(databaseDependencyVisibleRowsProblem)
 	}
 	result := make([]string, len(values))
 	seen := map[string]struct{}{}
 	for index, value := range values {
 		value = strings.TrimSpace(value)
 		if value == "" || len(value) > maxGraphIdentifierLength {
-			return nil, "", dependencyInputError()
+			return nil, "", dependencyInputRefused(databaseDependencyVisibleRowsProblem)
 		}
 		if _, exists := seen[value]; exists {
-			return nil, "", dependencyInputError()
+			return nil, "", dependencyInputRefused(databaseDependencyVisibleRowsProblem)
 		}
 		seen[value] = struct{}{}
 		result[index] = value
@@ -255,7 +255,7 @@ func encodeDatabaseDependencyCursor(cursor databaseDependencyCursor) (string, er
 	}
 	value := base64.RawURLEncoding.EncodeToString(encoded)
 	if len(value) > maxDatabaseQueryCursorBytes {
-		return "", dependencyInputError()
+		return "", dependencyInputRefused("")
 	}
 	return value, nil
 }
@@ -266,7 +266,7 @@ func decodeDatabaseDependencyCursor(raw *string, expected databaseDependencyCurs
 	}
 	value := strings.TrimSpace(*raw)
 	if len(value) > maxDatabaseQueryCursorBytes {
-		return databaseDependencyCursor{}, dependencyInputError()
+		return databaseDependencyCursor{}, dependencyInputRefused(databaseDependencyCursorProblem)
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(value)
 	cursor := databaseDependencyCursor{}
@@ -275,15 +275,17 @@ func decodeDatabaseDependencyCursor(raw *string, expected databaseDependencyCurs
 		cursor.RowID != expected.RowID || cursor.Direction != expected.Direction ||
 		cursor.Revision != expected.Revision || cursor.VisibleHash != expected.VisibleHash ||
 		cursor.EdgeID == "" {
-		return databaseDependencyCursor{}, dependencyInputError()
+		return databaseDependencyCursor{}, dependencyInputRefused(databaseDependencyCursorProblem)
 	}
 	return cursor, nil
 }
 
-func dependencyInputError() error {
+// dependencyInputRefused refuses a read of the dependencies for the reason
+// given (database_dependency_refusals.go).
+func dependencyInputRefused(reason string) error {
 	return &databaseDependencyRequestError{
 		status: http.StatusBadRequest, code: errorCodeDatabaseDependencyInvalid,
-		message: "Check the database dependency request.",
+		message: refusalMessage("Check the database dependency request.", reason),
 	}
 }
 

@@ -52,6 +52,7 @@
     "left": "Keluar dari ruang tim",
     "joinedName": "Bergabung ke {{name}}",
     "leftName": "Keluar dari {{name}}",
+    "leftKeptByGroups": "Anda masih berada di {{name}} melalui grup {{groupNames}}.",
     "duplicated": "Ruang tim yang diduplikasi"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Semua orang di ruang kerja ini tergabung dalam ruang tim default, sehingga tidak ada yang dapat dihapus darinya.",
     "lastOwner": "Ruang tim harus memiliki setidaknya satu pemilik. Jadikan orang lain pemilik terlebih dahulu.",
     "defaultRequired": "Ruang kerja harus menyisakan setidaknya satu ruang tim default.",
-    "conflict": "Ruang tim berubah sementara itu. Periksa kembali dan coba lagi."
+    "conflict": "Ruang tim berubah sementara itu. Periksa kembali dan coba lagi.",
+    "membersDenied": "Anda tidak dapat mengubah anggota ruang tim ini. Minta kepada salah satu pemiliknya.",
+    "archiveDenied": "Hanya pemilik ruang tim ini yang dapat mengarsipkan atau memulihkannya. Minta kepada salah satunya.",
+    "defaultDenied": "Hanya pemilik ruang kerja yang juga memiliki ruang tim ini yang dapat menjadikannya ruang tim default.",
+    "accessDenied": "Hanya pemilik ruang tim ini yang dapat mengubah level aksesnya. Minta kepada salah satunya.",
+    "settingsDenied": "Anda tidak dapat mengubah pengaturan ruang tim ini atau menghapusnya. Minta kepada salah satu pemiliknya.",
+    "joinDenied": "Anda tidak dapat bergabung ke ruang tim ini secara langsung. Minta kepada salah satu pemiliknya.",
+    "requestDenied": "Ruang tim ini tidak menerima permintaan untuk bergabung.",
+    "leaveDenied": "Anda tidak dapat keluar dari ruang tim ini karena Anda bergabung melalui grup."
   },
   "memberList": {
     "search": "Cari anggota",

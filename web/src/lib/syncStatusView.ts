@@ -29,6 +29,8 @@ export interface SyncStatusService {
   subscribeChanges(listener: () => void): () => void;
   flushAllPending(): Promise<void>;
   retrySyncHealth(): Promise<void>;
+  /** How long until what waits is sent again, in ms; null as it goes, or with none set. */
+  nextTryIn?(): number | null;
 }
 
 export interface SyncStatusBounds {

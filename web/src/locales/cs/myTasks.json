@@ -23,6 +23,7 @@
   "loading": "Načítání úkolů…",
   "failed": "Úkoly se nepodařilo načíst.",
   "tryAgain": "Zkusit znovu",
+  "viewsFailed": "Uložené pohledy se nepodařilo načíst. Toto je výchozí pohled.",
   "couldntSave": "Nepodařilo se uložit.",
   "orderFull": "Toto zobrazení už nemůže pojmout další ručně umístěné úkoly, proto toto umístění nebylo uloženo.",
   "couldntCreate": "Nepodařilo se vytvořit úkol",

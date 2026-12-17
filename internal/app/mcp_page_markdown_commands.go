@@ -17,15 +17,15 @@ const mcpPageMarkdownLimit = 2_000_000
 // reading and writing it whole each time, and a person editing it at once
 // would have lost theirs): a property is only ever replaced whole, as in
 // Notion, while the body takes an addition at its end.
-const notionPageGrowingRecordRule = "A record that keeps growing (a log, notes added to again and again) belongs in the page's body, not a property: " +
+const notionPageGrowingRecordRule = "A record that keeps growing (a log, running notes) belongs in the page's body, not a property: " +
 	"a property is replaced whole each time, while insert_content without a position adds to the body's end."
 
 // notionMCPInsertPosition is where insert_content puts its content, as
 // Notion's MCP takes it: at the page's start or end, or by an anchor
 // (notion_page_markdown_anchor.go).
 type notionMCPInsertPosition struct {
-	Type   string `json:"type" jsonschema:"start or end to put the content at the top or bottom of the page; after_content or before_content to put it after the block where anchor ends or before the block where it starts"`
-	Anchor string `json:"anchor,omitempty" jsonschema:"For after_content and before_content: text copied exactly from the page, starting at the beginning of a block with its leading syntax (such as ## or - ) and keeping its inline formatting and escapes; enough of it to match one place only. It places the content at that block's nesting level, so anchoring after_content on a parent block puts it after the blocks the parent holds"`
+	Type   string `json:"type" jsonschema:"start or end, the page's top or bottom; after_content, after the block where anchor ends; or before_content, before the one where it starts"`
+	Anchor string `json:"anchor,omitempty" jsonschema:"For after_content and before_content: text copied exactly from the page's Markdown, its formatting and escapes kept, from the start of a block with its leading syntax (such as ## or - ); enough to match one place only. The content goes at that block's nesting level: after_content on a parent block puts it after the blocks it holds"`
 }
 
 // mcpMarkdownWarning is something a page write left out or changed, as

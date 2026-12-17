@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Muhokamaga bu o‘zgarishni kirita olmaysiz.",
     "changed": "Bu orada muhokama o‘zgardi. Qayta urinib ko‘ring.",
+    "gone": "Bu izoh yoki muhokama shu orada boshqa joyda o‘chirilgan.",
+    "replyKeptInPageField": "Bu muhokama shu orada boshqa joyda o‘chirilgan, shuning uchun yozayotgan javobingiz sahifadagi «Izoh qo‘shish» maydoniga ko‘chirildi.",
+    "resolvedMeanwhile": "Bu muhokama shu orada boshqa joyda allaqachon hal qilingan.",
+    "reopenedMeanwhile": "Bu muhokama shu orada boshqa joyda allaqachon qayta ochilgan.",
     "failed": "Muhokamani o‘zgartirib bo‘lmadi. Qayta urinib ko‘ring.",
     "suggestFailed": "Taklifni qoldirib bo‘lmadi. Qayta urinib ko‘ring.",
     "loadFailed": "Izohlarni yuklab bo‘lmadi. Qayta urinib ko‘ring."

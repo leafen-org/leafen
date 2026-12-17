@@ -1,0 +1,26 @@
+/* A new version of an app installed while its frame is open (AppNewerLine):
+   a line over the frame, under the app's bar or its place's head. */
+
+.line {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.reload {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-blue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reload:hover,
+.reload:focus-visible {
+  text-decoration: underline;
+}

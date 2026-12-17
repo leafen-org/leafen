@@ -3,6 +3,7 @@ import { blockIsPageItself, blockLinkTarget } from "./blockAddress";
 import { fullPageDatabasePage, pageAtAddress } from "./inlineDatabaseAddress";
 import { isActiveServerOrigin, isLinkedServerOrigin } from "./serverOrigin";
 import { knownPageName } from "./pageNames";
+import { pagesAddress, pagesPagePath } from "./pagesAddressSpace.mjs";
 
 /**
  * Whether a web address's origin is this server's: the page's own, the
@@ -37,8 +38,8 @@ export function pageIdFromPageHref(href: unknown) {
 
 /**
  * The path in the app a page's own address leafen://page/<ID> stands for:
- * /p/<ID> and its anchor as written, so one at a block (#block-<id>, or
- * Notion's #<32 hex>) goes to that block as /p/<ID> with it does — but an
+ * the page's and its anchor as written, so one at a block (#block-<id>, or
+ * Notion's #<32 hex>) goes to that block as the page's path with it does — but an
  * anchor at the page itself (blockAddress.ts), which opens the page; null for
  * any other link. Every reader of the address goes by it: a paste, a link the
  * packaged app is opened with, a link pressed in the app or its text menu.
@@ -50,7 +51,7 @@ export function leafenPagePath(href: string): string | null {
   if (!pageId) return null;
   const hash = value.includes("#") ? value.slice(value.indexOf("#")) : "";
   const block = blockLinkTarget(hash);
-  return `/p/${encodeURIComponent(pageId)}${block && blockIsPageItself(pageId, block) ? "" : hash}`;
+  return `${pagesPagePath(encodeURIComponent(pageId))}${block && blockIsPageItself(pageId, block) ? "" : hash}`;
 }
 
 /**
@@ -71,8 +72,9 @@ export function ownLinkInApp(href: string): URL | null {
 
 /**
  * Where a text link written as a page's whole address at one of this
- * server's addresses (ownOrigin) opens: the page's path in the app, its query
- * and anchor kept, at the address the server has now — a link pasted at a
+ * server's addresses (ownOrigin) opens: the page's path in the app, as the
+ * app makes it (pagesAddress), its query and anchor kept, at the address the
+ * server has now — a link pasted at a
  * quick tunnel's address before a restart, or at the app's 127.0.0.1, led to
  * an address that answered nothing (2026-12-02). Null for any other link,
  * a path in the app among them; the link stays stored as written.
@@ -81,7 +83,7 @@ export function ownPageLinkPath(href: string): string | null {
   if (!/^https?:\/\//iu.test(href.trim()) || !pageIdFromPageHref(href)) return null;
   try {
     const address = new URL(href.trim());
-    return `${address.pathname}${address.search}${address.hash}`;
+    return pagesAddress(`${address.pathname}${address.search}${address.hash}`);
   } catch {
     return null;
   }

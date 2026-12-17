@@ -1,0 +1,377 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/benbjohnson/litestream"
+
+	"leafen.org/leafen/internal/datafiles"
+)
+
+// Each service's file goes into the continuous replica beside the
+// documents' database, through the same Litestream store: its LTX files
+// under "Leafen backups/replica/services/<file name>/", sealed as the
+// database's. The documents' database leads — the handover's transaction,
+// the place's check that it didn't go back, the replica's state on the
+// screen are its — and a service's file goes along: sent as it changes, all
+// of it before a handover is answered, restored and followed with it, and a
+// standby taking over follows it up to where the handover's answer says
+// before it stops.
+//
+// A file a service registers while the server runs (an app the platform
+// installs keeps one) joins the sending session at its next turn, once the
+// file is made (datafiles.Watch). A server reading the replica — a standby
+// following it, a restore putting it together — takes each service's file
+// the replica holds, the ones it registered itself first: the primary's
+// apps keep files this server never registered.
+
+const replicaServicesName = "services"
+
+// replicaServiceRoot is a service's file's folder in the replica.
+func replicaServiceRoot(name string) string {
+	return scheduledBackupStoreJoin(replicaRoot(), replicaServicesName, name)
+}
+
+// serviceReplicaClient reads or writes a service's file's replica.
+func serviceReplicaClient(store scheduledBackupStore, key *scheduledBackupKey, name string) *replicaStoreClient {
+	return &replicaStoreClient{store: store, root: replicaServiceRoot(name), key: key}
+}
+
+// replicaServices are a sending session's services' files' replicas, and
+// its watch of the files registered while it goes.
+type replicaServices struct {
+	databases []*litestream.DB
+	// stopWatch ends the watch (datafiles.Watch), nil until the session's
+	// first turn; registered is a file registered since its last look.
+	stopWatch  func()
+	registered atomic.Bool
+}
+
+// serviceDatabases are the replicas of each service's file there is, for a
+// session sending to its place; its store gives each the server's log and
+// the close's wait (newReplicaStore).
+func (session *replicationSession) serviceDatabases(dataDir string) []*litestream.DB {
+	databases := []*litestream.DB{}
+	for _, file := range datafiles.Services() {
+		if database := session.serviceDatabase(dataDir, file); database != nil {
+			databases = append(databases, database)
+		}
+	}
+	session.services.databases = databases
+	return databases
+}
+
+// serviceDatabase is the replica of a service's file, nil while the service
+// hasn't made the file: Litestream has nothing to send of it yet, and its
+// waiting would hold a handover's sending back. One halfway through its
+// restore stays in the replica as it was (service_restored_halfway.go).
+func (session *replicationSession) serviceDatabase(dataDir string, file datafiles.File) *litestream.DB {
+	path := filepath.Join(dataDir, file.Name)
+	if _, err := os.Stat(path); err != nil || serviceWaitsWhole(dataDir, file.Service) {
+		return nil
+	}
+	client := serviceReplicaClient(session.store, session.key, file.Name)
+	client.spool, client.guard = leafenTempDir(dataDir), session.guard
+	database := litestream.NewDB(path)
+	database.Replica = litestream.NewReplicaWithClient(database, client)
+	return database
+}
+
+// addServices sends, from now on, each service's file registered since the
+// session started: the session watches the set from its first turn on, and
+// looks at it then and after each registration, the runner woken for it. A
+// file registered and not made yet is looked for again at each turn until
+// it is there.
+func (session *replicationSession) addServices() error {
+	services := &session.services
+	if services.stopWatch == nil {
+		services.registered.Store(true)
+		services.stopWatch = datafiles.Watch(func(datafiles.File) {
+			services.registered.Store(true)
+			session.runner.notify()
+		})
+	}
+	if !services.registered.Swap(false) {
+		return nil
+	}
+	dataDir := session.runner.app.DataDir()
+	for _, file := range datafiles.Services() {
+		if slices.ContainsFunc(services.databases, func(database *litestream.DB) bool {
+			return filepath.Base(database.Path()) == file.Name
+		}) {
+			continue
+		}
+		database := session.serviceDatabase(dataDir, file)
+		if database == nil {
+			services.registered.Store(true)
+			continue
+		}
+		// The store gives it the session's logger and closing wait, as it
+		// gave the files it started with (newReplicaStore), and starts
+		// sending it.
+		if err := session.litestream.RegisterDB(database); err != nil {
+			services.registered.Store(true)
+			return fmt.Errorf("starting the replica of %s: %w", file.Name, err)
+		}
+		services.databases = append(services.databases, database)
+	}
+	return nil
+}
+
+// stopWatchingServices ends the session's watch of the set, as it closes.
+func (session *replicationSession) stopWatchingServices() {
+	if session.services.stopWatch != nil {
+		session.services.stopWatch()
+	}
+}
+
+// syncServices sends what the services' files hold that the replica lacks,
+// as a handover answers only once everything is there.
+func (session *replicationSession) syncServices(ctx context.Context) error {
+	for _, database := range session.services.databases {
+		if err := database.SyncAndWait(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// servicePositions says up to which transaction each service's file is
+// sent, by its name, for a handover's answer.
+func (session *replicationSession) servicePositions() (map[string]uint64, error) {
+	positions := map[string]uint64{}
+	for _, database := range session.services.databases {
+		position, err := database.Pos()
+		if err != nil {
+			return nil, err
+		}
+		positions[filepath.Base(database.Path())] = uint64(position.TXID)
+	}
+	return positions, nil
+}
+
+// removeReplicaStates takes away the replica's working state of each file
+// of the set, so the next session starts each from the replica again.
+func removeReplicaStates(dataDir string) error {
+	removals := []error{}
+	for _, name := range datafiles.Names() {
+		removals = append(removals, os.RemoveAll(filepath.Join(dataDir, datafiles.ReplicaState(name))))
+	}
+	return errors.Join(removals...)
+}
+
+// replicaServiceNames are the services' files a server reading a replica
+// takes: those it registered itself first, then each the replica holds that
+// it didn't, every name once. A name read from the place is taken only
+// when it is a service's file's (datafiles.ServiceName) — never one leading
+// out of the data folder, nor the documents' file or the log — so every
+// path a server makes of the names here stays a service's file in it. The
+// error is the replica's folder not read; the registered names come with
+// it all the same.
+func replicaServiceNames(store scheduledBackupStore) ([]string, error) {
+	names := []string{}
+	for _, file := range datafiles.Services() {
+		names = append(names, file.Name)
+	}
+	entries, err := store.List(scheduledBackupStoreJoin(replicaRoot(), replicaServicesName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return names, nil
+	} else if err != nil {
+		return names, err
+	}
+	for _, entry := range entries {
+		if entry.Dir && datafiles.ServiceName(entry.Name) && !slices.Contains(names, entry.Name) {
+			names = append(names, entry.Name)
+		}
+	}
+	return names, nil
+}
+
+// assembleReplicaServices writes the replica of each service's file it
+// holds into target, each as of its last change, noting in app's log
+// (readingReplica).
+func assembleReplicaServices(ctx context.Context, app core.App, store scheduledBackupStore, key *scheduledBackupKey, target string) (int, int64, error) {
+	files, bytes := 0, int64(0)
+	names, err := replicaServiceNames(store)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, name := range names {
+		client := serviceReplicaClient(store, key, name)
+		if _, txid, err := replicaLatestChange(ctx, client); err != nil {
+			return 0, 0, err
+		} else if txid == 0 {
+			continue
+		}
+		options := litestream.NewRestoreOptions()
+		options.OutputPath = filepath.Join(target, name)
+		options.IntegrityCheck = litestream.IntegrityCheckQuick
+		if err := readingReplica(app, client, name).Restore(ctx, options); err != nil {
+			return 0, 0, err
+		}
+		files++
+		if info, err := os.Stat(options.OutputPath); err == nil {
+			bytes += info.Size()
+		}
+	}
+	return files, bytes, nil
+}
+
+// dropServiceFileEntries leaves out of a replica's file list a service's
+// file a server sent as a file before its service's file had a replica of
+// its own: none of the set's, as in a snapshot from before.
+func dropServiceFileEntries(held map[string]scheduledBackupEntry) {
+	for path := range held {
+		if serviceDataFileEntry(strings.SplitN(path, "/", 2)[0]) {
+			delete(held, path)
+		}
+	}
+}
+
+// followCannotResume is a follow that can't go on from the replica as it is
+// now: the copy is only a copy, so it is read anew.
+func followCannotResume(err error) bool {
+	return strings.Contains(err.Error(), "cannot resume follow mode")
+}
+
+// standbyService is a standby following one service's file's replica.
+type standbyService struct {
+	name   string
+	cancel context.CancelFunc
+	done   chan error
+}
+
+// followServices starts following each service's file the replica holds
+// that the standby doesn't follow yet: one the primary began sending after
+// the standby paired — a service's file the primary registered while it
+// ran, an app it installed — is followed from then on. A replica's folder
+// that can't be read now is read again at the next turn.
+func (session *standbySession) followServices(ctx context.Context, app core.App) {
+	names, _ := replicaServiceNames(session.store)
+	for _, name := range names {
+		if session.followsService(name) {
+			continue
+		}
+		client := serviceReplicaClient(session.store, session.key, name)
+		if _, txid, err := replicaLatestChange(ctx, client); err != nil || txid == 0 {
+			continue
+		}
+		followCtx, cancel := context.WithCancel(context.Background())
+		follower := standbyService{name: name, cancel: cancel, done: make(chan error, 1)}
+		session.services = append(session.services, follower)
+		output := filepath.Join(session.folder, name)
+		go func() {
+			// A defect in following ends the follow with its error (panic_guard.go).
+			follower.done <- guardedError(app, "standby service follow", func() error {
+				replica := readingReplica(app, client, name)
+				options := litestream.NewRestoreOptions()
+				options.OutputPath = output
+				options.Follow = true
+				options.FollowInterval = time.Second
+				err := replica.Restore(followCtx, options)
+				if err != nil && followCannotResume(err) {
+					removeFollowedCopy(output)
+					err = replica.Restore(followCtx, options)
+				}
+				return err
+			})
+		}()
+	}
+}
+
+// servicesFollowedTo says whether the standby has followed each service's
+// file a primary handed it over with up to the transaction its answer says;
+// one it doesn't follow yet it starts following. Each name is one the
+// standby follows (followServices), never a path taken from the answer.
+func (session *standbySession) servicesFollowedTo(ctx context.Context, app core.App, handed map[string]uint64) bool {
+	reached, missing := true, false
+	for name, txid := range handed {
+		switch {
+		case txid == 0:
+		case !session.followsService(name):
+			reached, missing = false, true
+		default:
+			if followed, err := litestream.ReadTXIDFile(filepath.Join(session.folder, name)); err != nil || uint64(followed) < txid {
+				reached = false
+			}
+		}
+	}
+	if missing {
+		session.followServices(ctx, app)
+	}
+	return reached
+}
+
+func (session *standbySession) followsService(name string) bool {
+	for _, follower := range session.services {
+		if follower.name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// servicesStopped is a service's follower that stopped by itself, nil while
+// all follow.
+func (session *standbySession) servicesStopped() error {
+	for _, follower := range session.services {
+		select {
+		case err := <-follower.done:
+			follower.done <- err
+			if err == nil {
+				err = errors.New("following a service's file stopped")
+			}
+			return err
+		default:
+		}
+	}
+	return nil
+}
+
+// stopServices stops following the services' files, and says why one had
+// stopped before, if one had.
+func (session *standbySession) stopServices() error {
+	failures := []error{}
+	for _, follower := range session.services {
+		follower.cancel()
+		if err := <-follower.done; err != nil && !errors.Is(err, context.Canceled) {
+			failures = append(failures, err)
+		}
+	}
+	session.services = nil
+	return errors.Join(failures...)
+}
+
+// followedServices are the names of the services' files the standby
+// follows.
+func (session *standbySession) followedServices() []string {
+	names := []string{}
+	for _, follower := range session.services {
+		names = append(names, follower.name)
+	}
+	return names
+}
+
+// stageServices moves the services' files the standby followed (by their
+// names, from followedServices before it stopped), with what SQLite kept
+// beside them, into the folder the next start switches in.
+func (session *standbySession) stageServices(staged string, followed []string) error {
+	for _, file := range followed {
+		for _, name := range datafiles.Sidecars(file)[:3] {
+			if err := os.Rename(filepath.Join(session.folder, name), filepath.Join(staged, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+	}
+	return nil
+}

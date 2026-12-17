@@ -1,5 +1,5 @@
-// Why the apps ask the system for the device's location, camera and Face ID,
-// in each language Leafen speaks: the words the system shows under its own
+// Why the apps ask the system for the device's location, camera and
+// microphone, in each language Leafen speaks: the words the system shows under its own
 // question, and in Settings under the app (desktopShell.json's systemAsk,
 // translated with the rest of Leafen). An app bundle names the languages it
 // speaks (CFBundleLocalizations: every catalog of web/src/locales), so the
@@ -15,11 +15,14 @@ import { fileURLToPath } from 'node:url'
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const locales = join(product, 'web', 'src', 'locales')
 
-// The Info.plist keys each ask's words go under.
+// The Info.plist keys each ask's words go under: the phones' camera scans a
+// server's QR code; a computer's, and its microphone, are for the screen in
+// use — the messenger's clips and huddles, an app allowed them.
 export const systemAskKeys = {
   location: ['NSLocationWhenInUseUsageDescription', 'NSLocationUsageDescription'],
   camera: ['NSCameraUsageDescription'],
-  faceId: ['NSFaceIDUsageDescription'],
+  computerCamera: ['NSCameraUsageDescription'],
+  microphone: ['NSMicrophoneUsageDescription'],
 }
 
 /** The languages the app has a catalog for, every one of which it offers. */

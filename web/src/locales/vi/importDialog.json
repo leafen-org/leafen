@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion không còn chấp nhận token của kết nối này. Hãy thêm token mới.",
   "notionUnreachable": "Không thể kết nối với Notion. Hãy kiểm tra xem máy chủ này có truy cập được internet không, rồi thử lại.",
   "notionLimited": "Notion yêu cầu chờ vì hiện có quá nhiều yêu cầu. Hãy thử lại trong giây lát.",
+  "notionLimitedWithWait": "Notion đã yêu cầu chờ: hiện có quá nhiều yêu cầu.",
+  "notionBlocked": "Notion đã chặn quyền truy cập API của kết nối này và thử lại sẽ không gỡ được. Hãy liên hệ bộ phận hỗ trợ của Notion.",
   "notionFailed": "Notion không phản hồi yêu cầu. Hãy thử lại trong giây lát.",
   "cantScanRoots": "Không thể quét các mục cấp cao nhất của Notion",
   "fileRetryFinished": "Đã hoàn tất thử lại sao chép tệp: đã sao chép {{copied}}, đã bỏ qua {{skipped}}.",
@@ -434,7 +436,7 @@
     "leafenCard": "Khôi phục bản lưu trữ đã xuất từ Leafen",
     "subtitle": "Mang dữ liệu của bạn vào Leafen từ tệp hoặc ứng dụng khác",
     "toolsTitle": "Nhập từ công cụ khác",
-    "toolsDescription": "Ứng dụng di chuyển nội dung từ các công cụ khác"
+    "toolsDescription": "Ứng dụng chuyển nội dung từ công cụ khác"
   },
   "kindWindow": {
     "title": "Nhập {{name}} vào Leafen",
@@ -497,7 +499,12 @@
     "toolMigration": "Nhập từ {{name}}",
     "toolAgain": "Để nhập lại, hãy mở thẻ {{name}} trong mục “Nhập từ công cụ khác”.",
     "peopleKept_other": "{{count}} người dùng Notion đã giữ tên Notion của họ. Hãy ghép họ với thành viên trong Cài đặt → Mọi người → Người đã nhập.",
-    "peopleKeptOpen": "Mở Người đã nhập"
+    "peopleKeptOpen": "Mở Người đã nhập",
+    "peopleNotInvited_other": "{{count}} người từ Notion vẫn chưa được mời vì có quá nhiều lời mời đang chờ và họ vẫn giữ tên Notion của mình. Khi những người được mời tham gia, khi các lời mời đang chờ bị hủy hoặc khi quản trị viên tạo tài khoản cho họ, việc nhập lại sẽ mời những người còn lại từ đó.",
+    "peopleNotInvitedOpen": "Xem lời mời đang chờ",
+    "peopleMailLater_other": "Email mời của {{count}} người Notion được mời sẽ được gửi sau, lần lượt, email cuối cùng vào khoảng {{time}}. Để họ nhận được lời mời sớm hơn, hãy sao chép liên kết mời của họ trong Cài đặt → Người và gửi cho họ.",
+    "peopleMailUnsent_other": "Không có email mời nào được gửi đến {{count}} người Notion được mời. Hãy sao chép liên kết mời của họ trong Cài đặt → Người và gửi cho họ.",
+    "peopleInviteRefused_other": "{{count}} người Notion không được phép vào không gian làm việc do quy định của máy chủ này hoặc của tổ chức họ. Khi quản trị viên thay đổi các quy định đó, việc nhập lại sẽ mời họ."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -579,6 +586,8 @@
     "phaseAlmostDone": "sắp xong",
     "leftAbout": "Còn khoảng {{time}} nữa",
     "leftAlmostDone": "Sắp xong",
+    "notionWaiting": "Notion đã yêu cầu Leafen tạm chờ. Quá trình sẽ tự tiếp tục sau khoảng {{time}}.",
+    "notionWaitingShort": "Notion đã yêu cầu Leafen tạm chờ. Quá trình sẽ sớm tự tiếp tục.",
     "durationHours_other": "{{count}} giờ",
     "durationMinutes_other": "{{count}} phút",
     "phaseStill": "không thay đổi trong {{time}} — quá trình vẫn tự tiếp tục",
@@ -628,6 +637,7 @@
     "open": "Mở trang đã nhập",
     "failure": {
       "provider": "Notion đã từ chối hoặc không phản hồi một yêu cầu. Hãy thử lại sau ít phút.",
+      "providerBlocked": "Notion đã chặn quyền truy cập API của kết nối này và việc thử lại sẽ không gỡ được chặn. Khi bộ phận hỗ trợ của Notion gỡ chặn, hãy thử lại; những gì đã được chuyển vẫn được giữ nguyên.",
       "tokenRejected": "Notion không còn chấp nhận token của kết nối. Hãy sao chép lại token của tích hợp (hoặc tạo token mới) và kết nối lại, sau đó thử lại; những gì đã chuyển vẫn được giữ nguyên.",
       "connection": "Không thể dùng kết nối Notion: tích hợp đã bị xóa hoặc token của nó đã thay đổi. Hãy kết nối lại rồi thử lại.",
       "scope": "Notion không cho kết nối đọc các trang bạn đã chọn. Hãy chia sẻ lại các trang này với tích hợp rồi thử lại.",
@@ -713,16 +723,21 @@
   "tools": {
     "windowTitle": "Di chuyển từ {{name}}",
     "stagingName": "Đang di chuyển từ {{name}}",
-    "bundleRefused": "Không thể nhập gói. Hãy thử tạo lại gói trong ứng dụng.",
-    "bundleRefusedWhy": "Không thể nhập gói — {{detail}}. Hãy sửa trong ứng dụng và tạo lại gói.",
+    "bundleRefused": "Không thể nhập gói. Hãy thử tạo lại trong ứng dụng.",
+    "bundleRefusedWhy": "Không thể nhập gói — {{detail}}. Hãy sửa lỗi trong ứng dụng và tạo lại.",
     "bundleUnreadable": "Không thể đọc tệp gói do ứng dụng tạo. Hãy thử tạo lại trong ứng dụng.",
-    "bundleNotFitting": "Leafen không thể nhập một số phần của tệp gói do ứng dụng tạo. Hãy tạo lại trong ứng dụng và nếu vẫn không được, hãy báo cho người tạo ứng dụng.",
+    "bundleNotFitting": "Leafen không thể nhập một số phần của gói do ứng dụng tạo. Hãy tạo lại trong ứng dụng, và nếu vẫn không được, hãy báo cho người tạo ứng dụng.",
     "bundleStopped": "Leafen đã dừng khi đang nhập tệp gói. Hãy thử lại.",
     "chooseRoot": "Chọn trang trên cùng để di chuyển",
     "again": "Đang nhập lại từ gói mới",
     "againLead": "Chạy lại kế hoạch gần nhất: nội dung mới sẽ được đưa vào, những gì thay đổi trong {{name}} sẽ được cập nhật, và những gì bạn đã thay đổi trong không gian làm việc này sẽ được giữ nguyên.",
     "earlier": "Bạn đã từng chuyển nội dung từ công cụ này vào không gian làm việc này. Chuyển lại cùng nội dung sẽ tiếp tục lần nhập đó; mọi thứ khác sẽ được chuyển riêng.",
     "earlierFailed": "Không thể tải những gì đã được chuyển từ công cụ này trước đó",
+    "driveVaults": "Kho Obsidian trong Drive của bạn",
+    "driveVaultsFailed": "Không tải được các kho trong Drive của bạn",
+    "driveVaultsUnread_other": "Không thể đọc {{count}} kho trong Drive của bạn",
+    "driveVaultGetting": "Đang tải kho {{name}} từ Drive của bạn…",
+    "driveVaultFailed": "Không thể lấy kho {{name}} từ Drive của bạn. Hãy chọn lại để thử lại.",
     "staging": {
       "place": "Đang tạo nơi để nhập vào",
       "upload": "Đang tải gói lên",
@@ -730,11 +745,11 @@
     },
     "stagingLead": "Khi hoàn tất, bản nháp về những gì sẽ được chuyển sẽ hiện ra. Nơi này sẽ bị xóa sau khi quá trình nhập xong.",
     "findTitle": "Tìm thêm ứng dụng",
-    "findMore": "Các ứng dụng chuyển từ công cụ khác",
-    "findFirst": "Các ứng dụng chuyển từ công cụ như Obsidian",
+    "findMore": "Ứng dụng chuyển nội dung từ công cụ khác",
+    "findFirst": "Ứng dụng chuyển nội dung từ công cụ như Obsidian",
     "scanning": "Đang đọc gói {{name}}…",
     "scanContinues": "Bạn có thể đóng cửa sổ này. Leafen tiếp tục đọc gói {{name}}; hãy mở lại để xem những gì sẽ được chuyển.",
-    "scanFailed": "Quá trình đọc gói đã dừng. Hãy gửi lại từ ứng dụng.",
+    "scanFailed": "Quá trình đọc gói đã dừng. Hãy gửi lại gói từ ứng dụng.",
     "draftLead": "Chuyển mọi thứ đúng như từ {{name}}. Kiểm tra nội dung và vị trí được chuyển.",
     "filesSkipped_other": "Không thể chuyển {{count}} tệp.",
     "phaseReading": "Đang đọc {{name}}…",
@@ -751,7 +766,7 @@
       "finish": "hoàn tất mẫu và lịch sử của các hàng"
     },
     "failure": {
-      "file": "Không thể sao chép một tệp từ {{name}}. Hãy thử lại; nếu vẫn lỗi, hãy bỏ tệp đó ra và gửi lại từ ứng dụng.",
+      "file": "Không thể sao chép một tệp từ {{name}}. Hãy thử lại; nếu vẫn lỗi, hãy bỏ tệp đó và gửi lại từ ứng dụng.",
       "people": "Việc ghép người từ {{name}} với thành viên đã dừng. Hãy thử lại từ Cài đặt → Nhập."
     }
   },

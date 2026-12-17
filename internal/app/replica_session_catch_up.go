@@ -35,8 +35,8 @@ func (session *replicationSession) catchUp(ctx context.Context, now time.Time) {
 		return
 	}
 	if session.client.lastError() == nil {
-		behindSince := replicationStatusOfRunner(session.runner).BehindSince
-		if !session.behind() || behindSince.IsZero() || sinceBoth(behindSince, now) < replicaCatchUpEvery {
+		since := session.databaseBehind()
+		if !session.behind() || since.IsZero() || sinceBoth(since, now) < replicaCatchUpEvery {
 			return
 		}
 	}
@@ -46,8 +46,53 @@ func (session *replicationSession) catchUp(ctx context.Context, now time.Time) {
 	go func() {
 		defer catching.wait.Done()
 		defer catching.going.Store(false)
-		if err := session.database.Replica.Sync(ctx); err != nil && ctx.Err() == nil {
+		// A defect in sending is its error (panic_guard.go).
+		if err := guardedError(session.runner.app, "replica catch-up", func() error {
+			return session.database.Replica.Sync(ctx)
+		}); err != nil && ctx.Err() == nil {
 			session.runner.app.Logger().Warn("replica: couldn't send the changes that waited", "error", err)
 		}
 	}()
+}
+
+// noteDatabaseBehind keeps, turn by turn, since when the database's change
+// waiting longest waits: a database that changes all the time is behind
+// whenever it is looked at, and each of its changes there within a second,
+// which is no replica staying behind. It answers since when, zero with none.
+func (session *replicationSession) noteDatabaseBehind(now time.Time) time.Time {
+	session.behindMu.Lock()
+	defer session.behindMu.Unlock()
+	if !session.behind() {
+		session.databaseBehindSince, session.databaseWaits = time.Time{}, 0
+		return time.Time{}
+	}
+	if !session.databaseBehindSince.IsZero() && session.database.Replica.Pos().TXID < session.databaseWaits {
+		return session.databaseBehindSince
+	}
+	local, err := session.database.Pos()
+	if err != nil && !session.databaseBehindSince.IsZero() {
+		return session.databaseBehindSince
+	}
+	session.databaseBehindSince, session.databaseWaits = now, local.TXID
+	return now
+}
+
+// databaseBehind is since when the database's change waiting longest waits,
+// as last noted, zero with none.
+func (session *replicationSession) databaseBehind() time.Time {
+	session.behindMu.Lock()
+	defer session.behindMu.Unlock()
+	return session.databaseBehindSince
+}
+
+// behind is whether the database has changes the replica lacks. One not yet
+// readied to be sent, as a session's first moments find a new replica's, has
+// all of itself to send: taken for there, the replica was said to be running,
+// 0 seconds behind, before any of the database had gone.
+func (session *replicationSession) behind() bool {
+	local, err := session.database.Pos()
+	if err != nil || local.TXID == 0 {
+		return true
+	}
+	return session.database.Replica.Pos().TXID < local.TXID
 }

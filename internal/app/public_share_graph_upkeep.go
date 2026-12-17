@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/http"
 	"sync"
 	"time"
 
@@ -46,17 +45,31 @@ type storedPublicShareGraphLink struct {
 	Enabled         bool   `db:"enabled"`
 }
 
+// publicShareGraphRests are the queued pages the upkeep goes past a while in
+// a graph, each having failed there (runner_item_rests.go), and
+// publicShareGraphExpansionRests those that joined one, to be expanded.
+func publicShareGraphRests(app core.App) *itemRests {
+	return runnerItemRests(app, "public share graph", publicShareGraphUpkeepFailureDelay)
+}
+
+func publicShareGraphExpansionRests(app core.App) *itemRests {
+	return runnerItemRests(app, "public share graph expansion", publicShareGraphUpkeepFailureDelay)
+}
+
 // advancePublicShareGraphUpkeep settles one queued page, or else expands one
 // page that joined a graph, and reports whether it found work.
 func advancePublicShareGraphUpkeep(ctx context.Context, app core.App) (bool, error) {
-	worked := false
-	err := app.RunInTransaction(func(txApp core.App) error {
-		job := storedPublicShareGraphJob{}
-		err := txApp.DB().NewQuery(`
-			SELECT [[share_link_id]], [[page_id]] FROM {{leafen_public_share_graph_jobs}}
-			INDEXED BY [[idx_leafen_public_share_graph_jobs_ready]]
-			ORDER BY [[queued_at]], [[share_link_id]], [[page_id]] LIMIT 1
-		`).WithContext(ctx).One(&job)
+	worked, job, rests := false, storedPublicShareGraphJob{}, publicShareGraphRests(app)
+	err := runGuardedTransaction(app, "public share upkeep", func(txApp core.App) error {
+		now, params := time.Now(), dbx.Params{}
+		err := rests.pick(itemRestKeySQL("[[share_link_id]]", "[[page_id]]"), params, now, func(among string) error {
+			return txApp.DB().NewQuery(`
+				SELECT [[share_link_id]], [[page_id]] FROM {{leafen_public_share_graph_jobs}}
+				INDEXED BY [[idx_leafen_public_share_graph_jobs_ready]]
+				WHERE 1` + among + `
+				ORDER BY [[queued_at]], [[share_link_id]], [[page_id]] LIMIT 1
+			`).WithContext(ctx).Bind(params).One(&job)
+		})
 		if err == nil {
 			worked = true
 			return settlePublicShareGraphPage(ctx, txApp, job)
@@ -64,15 +77,18 @@ func advancePublicShareGraphUpkeep(ctx context.Context, app core.App) (bool, err
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		err = txApp.DB().NewQuery(`
-			SELECT [[member]].[[share_link_id]], [[member]].[[page_id]]
-			FROM {{leafen_public_share_graph_memberships}} [[member]]
-				INDEXED BY [[idx_leafen_public_share_graph_building]]
-			JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]] = [[member]].[[share_link_id]]
-				AND [[link]].[[source_revision]] = [[member]].[[source_revision]] AND [[link]].[[enabled]] = 1
-			WHERE [[member]].[[state]] = 'building'
-			LIMIT 1
-		`).WithContext(ctx).One(&job)
+		rests = publicShareGraphExpansionRests(app)
+		err = rests.pick(itemRestKeySQL("[[member]].[[share_link_id]]", "[[member]].[[page_id]]"), params, now, func(among string) error {
+			return txApp.DB().NewQuery(`
+				SELECT [[member]].[[share_link_id]], [[member]].[[page_id]]
+				FROM {{leafen_public_share_graph_memberships}} [[member]]
+					INDEXED BY [[idx_leafen_public_share_graph_building]]
+				JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]] = [[member]].[[share_link_id]]
+					AND [[link]].[[source_revision]] = [[member]].[[source_revision]] AND [[link]].[[enabled]] = 1
+				WHERE [[member]].[[state]] = 'building'` + among + `
+				LIMIT 1
+			`).WithContext(ctx).Bind(params).One(&job)
+		})
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -82,6 +98,13 @@ func advancePublicShareGraphUpkeep(ctx context.Context, app core.App) (bool, err
 		worked = true
 		return expandPublicShareGraphPage(ctx, txApp, job)
 	})
+	if worked && ctx.Err() == nil {
+		if key := itemRestKey(job.LinkID, job.PageID); err != nil {
+			rests.failed(key, err, time.Now())
+		} else {
+			rests.done(key)
+		}
+	}
 	return worked, err
 }
 
@@ -310,7 +333,7 @@ func (runner *publicShareGraphUpkeepRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "public share upkeep runner", runner.done, runner.run)
 }
 
 func (runner *publicShareGraphUpkeepRunner) Shutdown(ctx context.Context) error {
@@ -350,6 +373,13 @@ func (runner *publicShareGraphUpkeepRunner) run(ctx context.Context, done chan s
 			wait = publicShareGraphUpkeepFailureDelay
 		} else if hasMore {
 			wait = publicShareGraphUpkeepTurnDelay
+		} else {
+			now := time.Now()
+			for _, rests := range []*itemRests{
+				publicShareGraphRests(runner.app), publicShareGraphExpansionRests(runner.app), pageShareAccessNoticeRests(runner.app),
+			} {
+				wait = rests.wait(wait, now)
+			}
 		}
 		timer := time.NewTimer(wait)
 		select {
@@ -367,6 +397,9 @@ func (runner *publicShareGraphUpkeepRunner) run(ctx context.Context, done chan s
 // sharing changes (advancePublicMutationEffect), which start new graphs.
 func (runner *publicShareGraphUpkeepRunner) advanceBurst(ctx context.Context) (bool, error) {
 	for turn := 0; turn < publicShareGraphUpkeepBurst; turn++ {
+		// Woken after each of the setup screen's calls: the first setup's
+		// claim first (write_lane_first_setup.go).
+		waitForFirstSetup(ctx)
 		worked, err := advancePublicShareGraphUpkeep(ctx, runner.app)
 		if err != nil {
 			return false, err
@@ -389,8 +422,8 @@ func registerPublicShareGraphUpkeepWake(event *core.ServeEvent, runner *publicSh
 		Id: publicShareGraphUpkeepWakeHandlerID,
 		Func: func(request *core.RequestEvent) error {
 			err := request.Next()
-			if request.Request.Method != http.MethodGet && request.Request.Method != http.MethodHead &&
-				request.Request.Method != http.MethodOptions {
+			// A change may have queued work; a read, sent as a POST too (requestReads), queued none.
+			if !requestReads(request.Request) {
 				runner.notify()
 			}
 			return err

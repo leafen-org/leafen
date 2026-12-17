@@ -112,11 +112,11 @@ func validateDatabaseTrashedSources(raw map[string]json.RawMessage) error {
 		}
 		listed := []string{}
 		if err := json.Unmarshal(encoded, &listed); err != nil || listed == nil {
-			return graphInputError(errorCodeGraphInvalid, "Check the database's data source list.")
+			return graphContentRefused("Check the database's data source list.", databaseSourceListProblem(field))
 		}
 		for _, id := range listed {
 			if id == "" || len(id) > maxGraphIdentifierLength {
-				return graphInputError(errorCodeGraphInvalid, "Check the database's data source list.")
+				return graphContentRefused("Check the database's data source list.", databaseSourceListProblem(field))
 			}
 		}
 	}

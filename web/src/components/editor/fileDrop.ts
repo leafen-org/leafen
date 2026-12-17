@@ -1,5 +1,6 @@
 import { i18next } from "@/i18n";
 import { logProductError } from "@/lib/safeErrorLog";
+import { changeRefusedHere } from "@/lib/changesElsewhere";
 import { isServerUnreachable } from "@/lib/settingsErrors";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
 
@@ -48,7 +49,7 @@ export function blockUploadErrorMessage(
 ) {
   if (identity === "too_large") return i18next.t("blockItem:uploadFileTooLarge");
   // An upload isn't kept to send later: offline, it says so once, in words.
-  if (isServerUnreachable(error)) return i18next.t("blockItem:uploadServerUnreachable", { fileName });
+  if (isServerUnreachable(error) && !changeRefusedHere(error)) return i18next.t("blockItem:uploadServerUnreachable", { fileName });
   const reason = uploadRefusalReason(error);
   if (reason) return reason;
   const message = error instanceof Error ? error.message.trim() : "";

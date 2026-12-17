@@ -31,6 +31,10 @@ export type ContentGraphCollectionResult = {
  * reader finds itself behind the change and reads it again once it shows
  * (2026-11-11: a database of 100,000 rows, read in some 20 seconds, began
  * again with each edit made meanwhile and failed after the second).
+ * Where each item was read is noted window by window as it comes
+ * (ReadPlaces), so a read a change met takes out at its end only the items
+ * read again, not going over every item once more: 100,000 rows gone over at
+ * once there held a slower device's tab some 0.27 s (CPU ×2).
  */
 export async function collectContentGraphPages(
   options: ContentGraphCollectionOptions,
@@ -42,6 +46,7 @@ export async function collectContentGraphPages(
   let pageId: string | null = null;
   let snapshotRevision: number | null = null;
   let changed = false;
+  const places = new ReadPlaces();
 
   while (shouldContinue()) {
     const result = await options.readPage(cursor);
@@ -50,11 +55,11 @@ export async function collectContentGraphPages(
     if (snapshotRevision !== null && result.snapshotRevision !== snapshotRevision) changed = true;
     pageId = result.pageId;
     snapshotRevision = Math.min(snapshotRevision ?? result.snapshotRevision, result.snapshotRevision);
-    items.push(...result.items);
-    options.onSnapshot?.(changed ? lastRead(items, itemKey) : items.slice());
+    for (const item of result.items) places.note(item, items.push(item) - 1);
+    options.onSnapshot?.(changed ? places.lastRead(items) : items.slice());
     if (!result.hasMore) {
       return {
-        items: changed ? lastRead(items, itemKey) : items.slice(), snapshotRevision,
+        items: changed ? places.lastRead(items) : items.slice(), snapshotRevision,
         canEdit: result.canEdit === true, canSuggest: result.canSuggest === true,
         ...(result.busy ? { busy: result.busy } : {}),
       };
@@ -79,7 +84,27 @@ export function lastRead<T>(items: readonly T[], key: (item: T) => string): T[] 
   return items.filter((item, index) => last.get(key(item)) === index);
 }
 
-function itemKey(item: GraphReadItem) {
-  const value = item.value as { id?: unknown; pageId?: unknown };
-  return `${item.kind}\u0000${String(value.id ?? value.pageId ?? "")}`;
+/**
+ * Where each item of a read in windows was last read, by its kind and id,
+ * and the places read again later: lastRead's answer without a pass over
+ * every item at the end, its work spread over the windows as they come.
+ */
+class ReadPlaces {
+  private readonly at = new Map<string, Map<string, number>>();
+  private readonly again = new Set<number>();
+
+  note(item: GraphReadItem, place: number) {
+    const value = (item.value ?? {}) as { id?: unknown; pageId?: unknown };
+    const id = String(value.id ?? value.pageId ?? "");
+    let ofKind = this.at.get(item.kind);
+    if (!ofKind) this.at.set(item.kind, ofKind = new Map());
+    const before = ofKind.get(id);
+    if (before !== undefined) this.again.add(before);
+    ofKind.set(id, place);
+  }
+
+  /** The items each once, as last read, in the order read. */
+  lastRead(items: readonly GraphReadItem[]) {
+    return this.again.size ? items.filter((_, place) => !this.again.has(place)) : items.slice();
+  }
 }

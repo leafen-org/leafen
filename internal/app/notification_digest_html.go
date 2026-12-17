@@ -2,6 +2,7 @@ package app
 
 import (
 	"html"
+	"leafen.org/leafen/internal/delivery"
 	"net/url"
 	"strconv"
 )
@@ -51,13 +52,13 @@ func notificationDigestBody(
 		lead = "팔로우하거나 만든 페이지 " + strconv.Itoa(len(items)) + "개를 다른 사람이 바꿨습니다."
 	}
 	body := `<div style="font-size:24px;line-height:32px;font-weight:700">` + html.EscapeString(heading) + `</div>` +
-		`<div style="margin-top:8px;font-size:16px;line-height:24px;color:` + mailMuted + `">` + html.EscapeString(lead) + `</div>`
+		`<div style="margin-top:8px;font-size:16px;line-height:24px;color:` + delivery.MailMuted + `">` + html.EscapeString(lead) + `</div>`
 	if origin != "" {
 		label := "Go to Leafen"
 		if korean {
 			label = "리펜으로 이동"
 		}
-		body += mailButton(mailAction{Label: label, URL: origin})
+		body += delivery.MailButton(delivery.MailAction{Label: label, URL: origin})
 	}
 	for _, item := range items {
 		title := notificationEmailLine(closedMentionsInTitle(item.Title, language), notificationEmailTitleRunes)
@@ -66,12 +67,12 @@ func notificationDigestBody(
 		}
 		name := html.EscapeString(title)
 		if origin != "" {
-			name = `<a href="` + html.EscapeString(origin+"/p/"+url.PathEscape(item.PageID)) + `" style="color:` + mailInk +
+			name = `<a href="` + html.EscapeString(origin+pagesPagePath(url.PathEscape(item.PageID))) + `" style="color:` + delivery.MailInk +
 				`;text-decoration:underline">` + name + `</a>`
 		}
 		said := notificationDigestItemWords(language, kind, item, editors)
 		body += `<div style="margin-top:28px;font-size:18px;line-height:26px;font-weight:600">📄 ` + name + `</div>` +
-			`<div style="margin-top:4px;font-size:14px;line-height:20px;color:` + mailFaint + `">` + html.EscapeString(said) + `</div>`
+			`<div style="margin-top:4px;font-size:14px;line-height:20px;color:` + delivery.MailFaint + `">` + html.EscapeString(said) + `</div>`
 	}
 	return body
 }

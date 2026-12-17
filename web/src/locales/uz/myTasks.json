@@ -23,6 +23,7 @@
   "loading": "Vazifalar yuklanmoqda…",
   "failed": "Vazifalarni yuklab bo‘lmadi.",
   "tryAgain": "Qayta urinish",
+  "viewsFailed": "Saqlangan ko‘rinishlaringizni yuklab bo‘lmadi. Bu standart ko‘rinish.",
   "couldntSave": "Saqlab bo‘lmadi.",
   "orderFull": "Bu ko‘rinish boshqa qo‘lda joylashtirilgan vazifalarni saqlab qola olmaydi, shuning uchun bu joy saqlanmadi.",
   "couldntCreate": "Vazifani yaratib bo‘lmadi",

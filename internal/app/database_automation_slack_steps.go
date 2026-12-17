@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -35,6 +36,15 @@ func databaseAutomationSlackStepRefusals(actionDocument json.RawMessage) databas
 	return automationSlackStepRefusals(actionDocument, "actionDocument.", func(field, reason string) error {
 		return databaseAutomationRefusedField(field, "%s", reason)
 	})
+}
+
+// giveTurnsBackForSlackSteps gives a request's turns back where its
+// automation's steps have Slack asked for a bot's channels, which answers in
+// its own time; kept after it is the one automation.
+func giveTurnsBackForSlackSteps(request *http.Request, actionDocument json.RawMessage) {
+	if len(databaseAutomationSlackSteps(actionDocument)) > 0 {
+		giveTurnsBack(request)
+	}
 }
 
 // automationSlackStepRefusals are why a document's Slack steps can't post,

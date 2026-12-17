@@ -15,7 +15,8 @@
     "Actions": "اعمال",
     "TextColor": "متن کا رنگ",
     "BackgroundColor": "پس منظر کا رنگ",
-    "Apps": "ایپس"
+    "Apps": "ایپس",
+    "Plugins": "صفحہ پلگ انز"
   },
   "itemStatus": "{{label}}، {{total}} میں سے {{position}}۔ داخل کرنے کے لیے Enter دبائیں۔",
   "listStatus_one": "{{count}} بلاک کمانڈ دستیاب ہے",
@@ -27,7 +28,10 @@
   "suggested": "تجویز کردہ",
   "newMark": "نیا",
   "appMark": "ایپ · {{app}}",
+  "pluginMark": "صفحہ پلگ ان · {{app}}",
   "appBlockDescription": "{{app}} ایپ کی جانب سے اپنے فریم میں دکھایا جانے والا بلاک۔",
+  "pluginBlockDescription": "{{app}} پلگ ان کی جانب سے اپنے فریم میں دکھایا جانے والا بلاک۔",
   "appActionDescription": "یہاں {{app}} کی ایک کارروائی چلائی جاتی ہے۔",
+  "pluginActionDescription": "یہاں {{app}} کی ایک کارروائی چلائی جاتی ہے۔",
   "betaMark": "بیٹا"
 }

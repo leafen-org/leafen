@@ -75,7 +75,7 @@ func serveNotionFileUploadCreate(event *core.RequestEvent) error {
 	if err != nil {
 		return notionFileUploadError(event, err)
 	}
-	if err := requireDataDiskRoom(event.App, 0); err != nil {
+	if err := requireStoredFileRoom(event.App, 0); err != nil {
 		return notionServerDiskLow(event, err)
 	}
 	if input.Mode == notionFileUploadModeExternal {
@@ -166,7 +166,7 @@ func serveNotionFileUploadSend(event *core.RequestEvent, publicID string) error 
 	if upload.Kind == fileUploadKindNotionSingle {
 		incoming = dataDiskPartsBytes(incoming)
 	}
-	if err := requireDataDiskRoom(event.App, incoming); err != nil {
+	if err := requireStoredFileRoom(event.App, incoming); err != nil {
 		return notionServerDiskLow(event, err)
 	}
 	upload, _, err = persistNotionProductFileUploadPart(

@@ -7,6 +7,8 @@ import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeT
 import type { createNativeTiptapController } from "./nativeTiptapController";
 import type { NativeTiptapAdapterStore, NativeTiptapUiState, NativeTiptapUiStore } from "./nativeTiptapLiveState";
 import { placeAt, placeOf } from "./nativeTiptapDocumentPlaces";
+import { blockAnchorId } from "./blockHandleModel";
+import { tellNodeViews } from "./nodeViewPacing";
 
 export type NativeTiptapReactValue = {
   /** The page's adapter as it is when read (nativeTiptapLiveState.ts). */
@@ -21,6 +23,8 @@ export type NativeTiptapReactValue = {
   staticReadOnlySemantics?: boolean;
   setActiveTabs: Dispatch<SetStateAction<ReadonlyMap<string, string>>>;
   ui: NativeTiptapUiStore;
+  /** Tells node views when what they draw from the adapter beside its graph changed (createAdapterDrawn). */
+  adapterDrawn: NativeTiptapAdapterDrawn;
 };
 export const NativeTiptapReactContext = createContext<NativeTiptapReactValue | null>(null);
 
@@ -38,18 +42,61 @@ export function useNativeTiptapAdapter(fallback: NativeEditorGraphAdapter): Nati
   return useSyncExternalStore(store.subscribe, store.get) ?? fallback;
 }
 
-const noUi = { subscribe: () => () => {}, get: () => undefined };
+const noUi = { subscribe: () => () => {}, subscribeChosen: () => () => {}, get: () => undefined };
+const unheard = () => () => {};
 
-/** A part of the editor's selection, column drag or open tabs, drawn again only when it changes. */
-export function useNativeTiptapUi<T>(select: (state: NativeTiptapUiState) => T, outside?: T): T {
+/**
+ * A part of the editor's selection, column drag or open tabs, drawn again
+ * only when it changes. A view that reads it only in some cases (`heard`
+ * false otherwise) is not told of every change in the others: each block of
+ * a long page is.
+ */
+export function useNativeTiptapUi<T>(select: (state: NativeTiptapUiState) => T, outside?: T, heard = true): T {
   const ui = useContext(NativeTiptapReactContext)?.ui ?? noUi;
-  return useSyncExternalStore(ui.subscribe, () => {
+  return useSyncExternalStore(heard ? ui.subscribe : unheard, () => {
     const state = ui.get();
     return state ? select(state) : outside as T;
   });
 }
 
+/** Whether a block is chosen, drawn again only as it is chosen or let go (subscribeChosen). */
+export function useNativeTiptapBlockChosen(blockId: string): boolean {
+  const ui = useContext(NativeTiptapReactContext)?.ui ?? noUi;
+  const subscribe = useCallback((listener: () => void) => ui.subscribeChosen(blockId, listener), [ui, blockId]);
+  return useSyncExternalStore(subscribe, () => ui.get()?.selection.has(blockId) ?? false);
+}
+
 export { nativeTiptapGraphIndex, type NativeTiptapGraphIndex } from "./nativeTiptapGraphIndex";
+
+/**
+ * What node views draw from the page's adapter beside its graph
+ * (adapterDrawnFieldsBesideGraph), told to them as it changes — the page
+ * turned read-only, as its parent goes to the trash —, many at once on the
+ * screen first and the rest a piece at a time (nodeViewPacing.ts). Told by
+ * a new value of the views' context, each of the 60,000 views of a page of
+ * 30,000 lines drew again in the one task that showed the change (some 4 s
+ * of it at CPU ×2).
+ */
+export function createAdapterDrawn(initial: number) {
+  let revision = initial;
+  const views = new Map<() => void, string | undefined>();
+  return {
+    get: () => revision,
+    /** `root`, the editor's. */
+    tell(next: number, root?: HTMLElement | null) {
+      if (next === revision) return;
+      revision = next;
+      tellNodeViews(root, [...views].map(([tell, id]) => ({ tell, element: id ? document.getElementById(blockAnchorId(id)) : null })));
+    },
+    /** A view of block `id` (none: drawn at once). */
+    subscribe(id: string | undefined, listener: () => void) {
+      views.set(listener, id);
+      return () => { views.delete(listener); };
+    },
+  };
+}
+
+export type NativeTiptapAdapterDrawn = ReturnType<typeof createAdapterDrawn>;
 
 /**
  * The newest graph's lookup, kept while the page draws and told once it has
@@ -65,10 +112,17 @@ export { nativeTiptapGraphIndex, type NativeTiptapGraphIndex } from "./nativeTip
 export function createLatestGraph(initial: NativeTiptapGraphIndex) {
   let current = initial, told = initial;
   const listeners = new Set<() => void>(), around = new Set<() => void>();
+  const aroundViews = new Set<{ id: string | undefined; changed: () => boolean; redraw: () => void }>();
   const byBlock = new Map<string, Set<() => void>>();
+  // The views of the blocks changed, each with where its block is drawn.
   const changedBlocks = (before: NativeTiptapGraphIndex, after: NativeTiptapGraphIndex) => {
-    const changed: Array<Set<() => void>> = [];
-    const note = (id: string) => { const views = byBlock.get(id); if (views) changed.push(views); };
+    const changed: Array<{ tell: () => void; element: Element | null }> = [];
+    const note = (id: string) => {
+      const views = byBlock.get(id);
+      if (!views) return;
+      const element = document.getElementById(blockAnchorId(id));
+      for (const tell of views) changed.push({ tell, element });
+    };
     for (const block of after.blocks) {
       const last = before.byId.get(block.id);
       if (!last || last !== block && !sameBesidePlace(block, last)) note(block.id);
@@ -79,12 +133,13 @@ export function createLatestGraph(initial: NativeTiptapGraphIndex) {
   return {
     get current() { return current; },
     keep(index: NativeTiptapGraphIndex) { current = index; },
-    tell() {
+    /** `root`, the editor's: many views changed at once draw on the screen first (nodeViewPacing.ts). */
+    tell(root?: HTMLElement | null) {
       const before = told;
       told = current;
       for (const listener of [...listeners]) listener();
       if (before === current || !byBlock.size) return;
-      for (const views of changedBlocks(before, current)) for (const listener of [...views]) listener();
+      tellNodeViews(root, changedBlocks(before, current));
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -95,10 +150,24 @@ export function createLatestGraph(initial: NativeTiptapGraphIndex) {
       views.add(listener); byBlock.set(id, views);
       return () => { views.delete(listener); if (!views.size && byBlock.get(id) === views) byBlock.delete(id); };
     },
-    tellAround() { for (const listener of [...around]) listener(); },
+    /** `root`, the editor's: the views of many blocks to draw again draw on the screen first (nodeViewPacing.ts). */
+    tellAround(root?: HTMLElement | null) {
+      for (const listener of [...around]) listener();
+      const again: Array<{ tell: () => void; element: Element | null }> = [];
+      for (const view of [...aroundViews]) {
+        if (view.changed()) again.push({ tell: view.redraw, element: view.id ? document.getElementById(blockAnchorId(view.id)) : null });
+      }
+      tellNodeViews(root, again);
+    },
     subscribeAround(listener: () => void) {
       around.add(listener);
       return () => { around.delete(listener); };
+    },
+    /** A view of block `id`, drawn again (`redraw`) when what it shows around its block `changed()`. */
+    subscribeAroundView(id: string | undefined, changed: () => boolean, redraw: () => void) {
+      const view = { id, changed, redraw };
+      aroundViews.add(view);
+      return () => { aroundViews.delete(view); };
     },
   };
 }
@@ -142,6 +211,9 @@ export function useNativeTiptapNode(props: NodeViewProps) {
   });
   const graphIndex = latestGraph.current;
   useDrawnAround(latestGraph, graphIndex, id, Boolean(attrs.sourceId));
+  const { adapterDrawn } = context;
+  const subscribeDrawn = useCallback((listener: () => void) => adapterDrawn.subscribe(id, listener), [adapterDrawn, id]);
+  useSyncExternalStore(subscribeDrawn, adapterDrawn.get);
   if (!found) return { ...context, graphIndex, block: null, depth: 0, occurrenceId: "", attrs: {} };
   const { depth } = found;
   const known = id ? graphIndex.byId.get(id) : undefined;
@@ -172,13 +244,14 @@ function useDrawnAround(latestGraph: NativeTiptapLatestGraph, shown: NativeTipta
   const [, redraw] = useReducer((count: number) => count + 1, 0);
   const drawnWith = useRef<{ index: NativeTiptapGraphIndex; reads: readonly unknown[] | null } | null>(null);
   useLayoutEffect(() => { drawnWith.current = { index: shown, reads: null }; });
-  useEffect(() => latestGraph.subscribeAround(() => {
+  useEffect(() => latestGraph.subscribeAroundView(id, () => {
     const drawnNow = drawnWith.current, now = latestGraph.current;
-    if (!drawnNow || drawnNow.index === now) return;
+    if (!drawnNow || drawnNow.index === now) return false;
     const before = drawnNow.reads ?? besideReads(drawnNow.index, id, copied), after = besideReads(now, id, copied);
-    if (sameReads(before, after)) drawnWith.current = { index: now, reads: after };
-    else redraw();
-  }), [copied, id, latestGraph]);
+    if (!sameReads(before, after)) return true;
+    drawnWith.current = { index: now, reads: after };
+    return false;
+  }, redraw), [copied, id, latestGraph]);
 }
 
 /** The block a node view's node belongs to and how many blocks stand above it; null while the node is leaving. */

@@ -19,6 +19,7 @@ import { valueAsRead } from "./valueAsRead";
 import { copiedDateForProperty, formatDateForProperty, instantOnViewerClock } from "./dateUtils";
 import { pastedDateColumnDayFirst, pastedDateValue } from "./tablePasteDates";
 import { fileAttachmentAddress, normalizeFileAttachments } from "./files";
+import { pagesWord } from "@/lib/pagesAddressSpace.mjs";
 
 // Copied cells read: a number "3.5", an option's name, options joined by
 // "," ("MA,MB"), people's names joined by ", ", related pages' addresses
@@ -254,9 +255,10 @@ export function tableCellFromText(property: GraphProperty, text: string, pages: 
       const rows = Object.values(pages.pagesById)
         .filter((page) => page.parentType === "database" && page.parentId === target && !page.inTrash)
         .map((page) => ({ id: page.id, name: page.title ?? "" }));
-      // A page's address (as a copy gives it) or its name.
+      // A page's address (as a copy gives it, in either form) or its name.
       const addressed = (part: string) => {
-        const id = /\/p\/([^/?#\s]+)/u.exec(part)?.[1];
+        const under = /\/pages\/([^/?#\s]+)/u.exec(part)?.[1];
+        const id = /\/p\/([^/?#\s]+)/u.exec(part)?.[1] ?? (under && !pagesWord(under) ? under : undefined);
         return id ? rows.find((row) => row.id === id) : undefined;
       };
       const chosen = splitList(typed).map((name) => (addressed(name) ?? byName(rows, name))?.id).filter((id): id is string => Boolean(id));

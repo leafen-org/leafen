@@ -28,7 +28,7 @@ type notionMCPBacklinksInput struct {
 	PageID   string   `json:"page_id" jsonschema:"ID or address of the page or database to find backlinks for"`
 	Cursor   string   `json:"cursor,omitempty" jsonschema:"next_cursor from the previous call"`
 	PageSize int      `json:"page_size,omitempty" jsonschema:"Maximum backlinks to return, 1 to 100 (default 25)"`
-	Types    []string `json:"types,omitempty" jsonschema:"Only these kinds: page_mention (an @-mention in text or a title), link_to_page (a link-to-page block), property_mention (a mention in a database property); left out, all"`
+	Types    []string `json:"types,omitempty" jsonschema:"Only these: page_mention (in text or a title), link_to_page (a block), property_mention (in a database property), comment_mention (Leafen lists none); left out, all"`
 }
 
 type notionMCPBacklinkSource struct {
@@ -53,7 +53,7 @@ type notionMCPBacklinksOutput struct {
 }
 
 type notionMCPPageListInput struct {
-	Cursor string `json:"cursor,omitempty" jsonschema:"The nextCursor of the previous answer, for the rest of the list"`
+	Cursor string `json:"cursor,omitempty" jsonschema:"The last answer's nextCursor, for the rest"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum results to return, 1 to 200"`
 }
 

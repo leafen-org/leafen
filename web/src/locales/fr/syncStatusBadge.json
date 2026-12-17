@@ -34,6 +34,7 @@
       "undo": "Une restauration du serveur a été annulée le {{when}}.",
       "takeover": "Un serveur de secours ou une réplique a repris les données du serveur le {{when}}.",
       "move": "Les données d’un autre serveur ont été déplacées vers ce serveur le {{when}}.",
+      "reset": "Le ou la propriétaire du serveur a réinitialisé le serveur à un état vide {{when}}.",
       "unknown": "Les données du serveur ont changé le {{when}} : elles ont été restaurées à partir d’une sauvegarde ou remplacées par celles d’un autre serveur."
     },
     "causeUnread": "Le serveur a été restauré à partir d’une sauvegarde ou remplacé par un autre.",
@@ -77,7 +78,9 @@
   "heldNotice": "Non enregistré · Cette page contient un terme bloqué par votre organisation",
   "heldShowNotice": "Afficher l’avis",
   "lockRefusedKept": "Les modifications effectuées ici qui n’ont pas pu être envoyées ont été supprimées. Copiez ce que vous avez écrit pour le conserver.",
+  "lockRefusedFormHeld": "Vos modifications apportées au formulaire se trouvent toujours dans son générateur. Une fois le verrou désactivé, elles sont enregistrées dès que vous modifiez à nouveau le formulaire ou accédez à une autre page.",
   "unsavedChanges": "Impossible de conserver votre modification sur cet appareil : elle n’est pas encore enregistrée. Gardez cet onglet ouvert — elle sera renvoyée dès que le serveur ou cet appareil pourra la recevoir.",
+  "storeUnread": "Le contenu conservé sur cet appareil ne peut pas être lu pour le moment · Les nouvelles modifications sont enregistrées directement sur le serveur, et celles conservées ici sont envoyées dès qu’elles peuvent être lues",
   "copyRefusedEdits": "Copier",
   "refusedEditsCopied": "Page copiée telle qu’elle était ici",
   "refusedEditsNotCopied": "Impossible de copier la page telle qu’elle était ici",
@@ -103,6 +106,20 @@
     "retryHint": "Appuyez pour tenter de vous connecter maintenant",
     "heldLabel": "Non enregistré",
     "heldHint": "Appuyez pour revoir l’avis"
+  },
+  "unsavedMark": {
+    "saving": "Enregistrement en cours",
+    "lateIn_one": "Pas encore enregistré. Nouvel envoi dans {{count}} seconde.",
+    "lateIn_many": "Pas encore enregistré. Nouvel envoi dans {{count}} secondes.",
+    "lateIn_other": "Pas encore enregistré. Nouvel envoi dans {{count}} secondes.",
+    "lateNow": "Pas encore enregistré. Nouvel envoi en cours.",
+    "tip_one": "{{count}} modification est conservée sur cet appareil et sera enregistrée dès que le serveur l’acceptera.",
+    "tip_many": "{{count}} modifications sont conservées sur cet appareil et seront enregistrées dès que le serveur les acceptera.",
+    "tip_other": "{{count}} modifications sont conservées sur cet appareil et seront enregistrées dès que le serveur les acceptera.",
+    "retryHint": "Appuyez pour envoyer maintenant",
+    "notice_one": "{{count}} modification n’est pas encore enregistrée · Elle est conservée sur cet appareil et renvoyée jusqu’à ce qu’elle le soit",
+    "notice_many": "{{count}} modifications ne sont pas encore enregistrées · Elles sont conservées sur cet appareil et renvoyées jusqu’à ce qu’elles le soient",
+    "notice_other": "{{count}} modifications ne sont pas encore enregistrées · Elles sont conservées sur cet appareil et renvoyées jusqu’à ce qu’elles le soient"
   },
   "offlineMark": {
     "title": "Aucune connexion au serveur",

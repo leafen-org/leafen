@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { pagesAddress, pagesPageAt, pagesPagePath, rootPagesPath } from "./pagesAddressSpace.mjs";
 
 // Each workspace's Home has an address of its own: /p/ and the workspace's
 // ID, where a page's address has the page's. A new tab, a reload, a bookmark
@@ -40,14 +41,14 @@ export function knowWorkspaceHomes(workspaces: readonly { id: string }[]): void 
   for (const id of known) knownHere.add(id);
 }
 
-/** A workspace's Home's own address; with no workspace, Home's one address. */
+/** A workspace's Home's own address; with no workspace, Home's one address — each in the form the app makes the pages' addresses in. */
 export function workspaceHomeHref(workspaceId: string | null | undefined): string {
-  return workspaceId ? `/p/${encodeURIComponent(workspaceId)}` : HOME_PATH;
+  return workspaceId ? pagesPagePath(encodeURIComponent(workspaceId)) : pagesAddress(HOME_PATH);
 }
 
-// The ID a /p/ address names, or null.
+// The ID a page's address names, in either form (pagesAddressSpace.mjs), or null.
 function addressedId(pathname: string): string | null {
-  const match = /^\/p\/([^/?#]+)\/?$/u.exec(pathname);
+  const match = /^([^/?#]+)\/?$/u.exec(pagesPageAt(pathname) ?? "");
   if (!match) return null;
   try {
     return decodeURIComponent(match[1]);
@@ -78,7 +79,8 @@ export function mayBeHomeAddress(pathname: string, workspacesRead: boolean): boo
 }
 
 /** Whether a path opens Home: its one address or a workspace's own. */
-export function homeAddressAt(pathname: string): boolean {
+export function homeAddressAt(path: string): boolean {
+  const pathname = rootPagesPath(path);
   return pathname === HOME_PATH || pathname === `${HOME_PATH}/` || homeWorkspaceAt(pathname) !== null;
 }
 

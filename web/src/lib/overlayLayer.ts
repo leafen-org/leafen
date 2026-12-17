@@ -507,14 +507,14 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
       return;
     }
     if (!root || !fieldEscape(event) || event.defaultPrevented || !latest.current.onEscape || escapeLayer() !== layer) return;
-    keyboardClose.current = true;
+    // One that stays above is the top layer whatever opened after it: Aria's own order goes by when each opened.
+    if (latest.current.above) { event.preventDefault(); latest.current.onEscape?.(); return; } keyboardClose.current = true;
     // An owned trigger/caret may remain outside the popup DOM. Aria's
     // keyboard hook deliberately ignores portal events; forward this same
     // native owner's event with the top layer as its virtual target (as one
     // from a popover the layer drew apart on the body, popoverLayer.tsx).
     const targetInside = event.target instanceof Node && root.contains(event.target);
-    try { ariaKeys.current?.(keyboardPropsEvent(event, root, !targetInside)); }
-    finally { keyboardClose.current = false; }
+    try { ariaKeys.current?.(keyboardPropsEvent(event, root, !targetInside)); } finally { keyboardClose.current = false; }
   }, []);
   // A caller may keep an open layer while drawing nothing. Do not let that
   // invisible ref mask a drawn layer in Aria's overlay lifetime. Read after

@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion artıq bu bağlantının tokenini qəbul etmir. Yenisini əlavə edin.",
   "notionUnreachable": "Notion ilə əlaqə yaratmaq mümkün olmadı. Bu serverin internetə çıxışı olduğunu yoxlayın, sonra yenidən cəhd edin.",
   "notionLimited": "Notion gözləməyi xahiş etdi: hazırda sorğu sayı çoxdur. Bir az sonra yenidən cəhd edin.",
+  "notionLimitedWithWait": "Notion gözləməyi xahiş etdi: hazırda sorğular çoxdur.",
+  "notionBlocked": "Notion bu bağlantının API girişini bloklayıb və yenidən cəhd etmək bunu açmayacaq. Notion dəstək xidmətinə müraciət edin.",
   "notionFailed": "Notion sorğuya cavab vermədi. Bir az sonra yenidən cəhd edin.",
   "cantScanRoots": "Notion kök elementləri skan edilə bilmədi.",
   "fileRetryFinished": "Faylların kopyalanmasına yenidən cəhd tamamlandı: {{copied}} kopyalandı, {{skipped}} buraxıldı.",
@@ -496,7 +498,7 @@
     "leafenCard": "Leafen-dən ixrac edilmiş arxivi bərpa edin",
     "subtitle": "Məlumatlarınızı fayllardan və ya digər tətbiqlərdən Leafen-ə gətirin",
     "toolsTitle": "Digər alətlərdən idxal",
-    "toolsDescription": "Tətbiqlər məzmunu digər alətlərdən köçürür"
+    "toolsDescription": "Səhifə plaqinləri digər alətlərdən məzmun köçürür"
   },
   "kindWindow": {
     "title": "{{name}} Leafen-ə idxal edin",
@@ -563,7 +565,16 @@
     "toolAgain": "Yenidən idxal etmək üçün “Digər alətlərdən idxal” bölməsindəki {{name}} kartını açın.",
     "peopleKept_one": "{{count}} Notion istifadəçisi Notion adını saxladı. Onu Tənzimləmələr → İnsanlar → İdxal edilmiş insanlar bölməsində üzvlə uyğunlaşdırın.",
     "peopleKept_other": "{{count}} Notion istifadəçisi Notion adlarını saxladı. Onları Tənzimləmələr → İnsanlar → İdxal edilmiş insanlar bölməsində üzvlərlə uyğunlaşdırın.",
-    "peopleKeptOpen": "İdxal edilmiş insanları aç"
+    "peopleKeptOpen": "İdxal edilmiş insanları aç",
+    "peopleNotInvited_one": "{{count}} Notion istifadəçisi hələ dəvət edilməyib, çünki çox sayda dəvət gözləyir, və o, Notion adını saxlayıb. Dəvət olunanlar qoşulduqda, gözləyən dəvətlər ləğv edildikdə və ya administrator hesab yaratdıqda, yenidən idxal onu dəvət edir.",
+    "peopleNotInvited_other": "{{count}} Notion istifadəçisi hələ dəvət edilməyib, çünki çox sayda dəvət gözləyir, və onlar Notion adlarını saxlayıb. Dəvət olunanlar qoşulduqda, gözləyən dəvətlər ləğv edildikdə və ya administrator hesabları yaratdıqda, yenidən idxal qalanları oradan dəvət edir.",
+    "peopleNotInvitedOpen": "Gözləyən dəvətlərə bax",
+    "peopleMailLater_one": "{{count}} dəvət olunmuş Notion istifadəçisinin dəvət məktubu sonra, təxminən {{time}} ətrafında gedəcək. Onlara daha tez çatmaq üçün Parametrlər → İnsanlar bölməsində dəvət linkini kopyalayın.",
+    "peopleMailLater_other": "{{count}} dəvət olunmuş Notion istifadəçisinin dəvət məktubları sonra, növbə ilə gedəcək, sonuncusu təxminən {{time}} ətrafında. Onlara daha tez çatmaq üçün Parametrlər → İnsanlar bölməsində dəvət linklərini kopyalayın.",
+    "peopleMailUnsent_one": "{{count}} dəvət olunmuş Notion istifadəçisinə dəvət məktubu getmədi. Parametrlər → İnsanlar bölməsində dəvət linkini kopyalayıb ötürün.",
+    "peopleMailUnsent_other": "{{count}} dəvət olunmuş Notion istifadəçisinə dəvət məktubu getmədi. Parametrlər → İnsanlar bölməsində dəvət linklərini kopyalayıb ötürün.",
+    "peopleInviteRefused_one": "{{count}} Notion istifadəçisi bu serverin və ya təşkilatının qaydalarına görə iş sahəsinə buraxılmadı. Administrator qaydaları dəyişdikdən sonra yenidən idxal onu dəvət edir.",
+    "peopleInviteRefused_other": "{{count}} Notion istifadəçisi bu serverin və ya təşkilatlarının qaydalarına görə iş sahəsinə buraxılmadı. Administrator qaydaları dəyişdikdən sonra yenidən idxal onları dəvət edir."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "az qalıb",
     "leftAbout": "Təxminən {{time}} qalıb",
     "leftAlmostDone": "Az qalıb",
+    "notionWaiting": "Notion Leafendən hələlik gözləməyi xahiş etdi. Təxminən {{time}} sonra özü davam edəcək.",
+    "notionWaitingShort": "Notion Leafendən hələlik gözləməyi xahiş etdi. Bir azdan özü davam edəcək.",
     "durationHours_one": "{{count}} saat",
     "durationHours_other": "{{count}} saat",
     "durationMinutes_one": "{{count}} dəqiqə",
@@ -732,6 +745,7 @@
     "open": "İdxal edilmiş səhifəni aç",
     "failure": {
       "provider": "Notion sorğunu rədd etdi və ya cavab vermədi. Bir azdan yenidən cəhd edin.",
+      "providerBlocked": "Notion bu bağlantının API girişini bloklayıb və yenidən cəhd etmək bunu aradan qaldırmayacaq. Notion dəstəyi bu bloku götürdükdən sonra yenidən cəhd edin; artıq köçürülənlər yerində qalır.",
       "tokenRejected": "Notion artıq bağlantının tokenini qəbul etmir. İnteqrasiyanın tokenini yenidən kopyalayın (və ya yenisini yaradın) və onu qoşun, sonra yenidən cəhd edin; artıq köçürülənlər qalır.",
       "connection": "Notion bağlantısı istifadə oluna bilməz: inteqrasiya silinib və ya tokeni dəyişib. Onu yenidən qoşun, sonra yenidən cəhd edin.",
       "scope": "Notion bağlantıya seçdiyiniz səhifələri oxumağa imkan vermədi. Onları inteqrasiya ilə yenidən paylaşın, sonra yenidən cəhd edin.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "{{name}} tətbiqindən köçürmə",
     "stagingName": "{{name}} tətbiqindən köçürülür",
-    "bundleRefused": "Paketi idxal etmək mümkün olmadı. Tətbiqdə yenidən yaratmağa çalışın.",
-    "bundleRefusedWhy": "Paketi idxal etmək mümkün olmadı — {{detail}}. Tətbiqdə düzəldin və yenidən yaradın.",
-    "bundleUnreadable": "Tətbiqin yaratdığı paket faylını oxumaq mümkün olmadı. Onu tətbiqdə yenidən yaratmağa cəhd edin.",
-    "bundleNotFitting": "Leafen tətbiqin yaratdığı paketin bəzi hissələrini idxal edə bilmir. Onu tətbiqdə yenidən yaradın, bu kömək etməsə, tətbiqi hazırlayanlara bildirin.",
+    "bundleRefused": "Paketi idxal etmək alınmadı. Plaqində onu yenidən yaratmağa çalışın.",
+    "bundleRefusedWhy": "Paketi idxal etmək alınmadı — {{detail}}. Plaqində bunu düzəldin və yenidən yaradın.",
+    "bundleUnreadable": "Plaqinin yaratdığı paket faylını oxumaq alınmadı. Plaqində onu yenidən yaratmağa çalışın.",
+    "bundleNotFitting": "Leafen plaqinin yaratdığı paketin bəzi hissələrini idxal edə bilmir. Onu plaqində yenidən yaradın və bu işə yaramazsa, plaqini yaradana bildirin.",
     "bundleStopped": "Leafen paketi idxal edərkən dayandı. Yenidən cəhd edin.",
     "chooseRoot": "Köçürüləcək ən üst səhifəni seçin",
     "again": "Yeni paketdən yenidən idxal edilir",
     "againLead": "Son planı yenidən işə salır: yeni olanlar daxil olur, {{name}} daxilində dəyişənlər yenilənir, bu iş sahəsində etdiyiniz dəyişikliklər isə qalır.",
     "earlier": "Əvvəllər bu alətdən bu iş sahəsinə köçürmüsünüz. Eyni məzmunu yenidən köçürsəniz, həmin idxal davam edir; digər hər şey ayrıca köçürülür.",
     "earlierFailed": "Bu alətdən əvvəl köçürülənlər yüklənmədi",
+    "driveVaults": "Sürücünüzdəki Obsidian anbarları",
+    "driveVaultsFailed": "Sürücünüzdəki anbarları yükləmək mümkün olmadı",
+    "driveVaultsUnread_one": "Sürücünüzdəki {{count}} anbarı oxumaq mümkün olmadı",
+    "driveVaultsUnread_other": "Sürücünüzdəki {{count}} anbarı oxumaq mümkün olmadı",
+    "driveVaultGetting": "Sürücünüzdən {{name}} anbarı alınır…",
+    "driveVaultFailed": "Sürücünüzdən {{name}} anbarı alına bilmədi. Yenidən cəhd etmək üçün onu yenidən seçin.",
     "staging": {
       "place": "İdxal üçün yer yaradılır",
       "upload": "Paket yüklənir",
       "import": "Paket yoxlanılır və idxal edilir"
     },
     "stagingLead": "Bitdikdə, nəyin köçürüləcəyinin qaralaması görünür. İdxal tamamlandıqdan sonra bu yer silinir.",
-    "findTitle": "Daha çox tətbiq tapın",
-    "findMore": "Digər alətlərdən köçürən tətbiqlər",
-    "findFirst": "Obsidian kimi alətlərdən köçürən tətbiqlər",
+    "findTitle": "Daha çox plaqin tapın",
+    "findMore": "Digər alətlərdən məzmun köçürən plaqinlər",
+    "findFirst": "Obsidian kimi alətlərdən məzmun köçürən plaqinlər",
     "scanning": "{{name}} paketi oxunur…",
     "scanContinues": "Bu pəncərəni bağlaya bilərsiniz. Leafen {{name}} paketini oxumağa davam edir; nələrin köçürüləcəyini görmək üçün onu yenidən açın.",
-    "scanFailed": "Paketin oxunması dayandı. Tətbiqdən yenidən göndərin.",
+    "scanFailed": "Paketin oxunması dayandı. Onu plaqindən yenidən göndərin.",
     "draftLead": "Hər şeyi {{name}} tətbiqindən gəldiyi kimi köçürür. Nəyin köçürüldüyünü və hara getdiyini yoxlayın.",
     "filesSkipped_one": "{{count}} fayl köçürülə bilmədi.",
     "filesSkipped_other": "{{count}} fayl köçürülə bilmədi.",
@@ -868,7 +888,7 @@
       "finish": "şablonlar və sətirlərin tarixçəsi tamamlanır"
     },
     "failure": {
-      "file": "{{name}} mənbəsindən bir fayl kopyalana bilmədi. Yenidən cəhd edin; problem davam edərsə, faylı daxil etməyin və onu tətbiqdən yenidən göndərin.",
+      "file": "{{name}} tərəfindən gələn faylı kopyalamaq alınmadı. Yenidən cəhd edin; bu təkrarlanarsa, faylı daxil etmədən plaqindən yenidən göndərin.",
       "people": "{{name}} mənbəsindəki şəxslərin üzvlərlə uyğunlaşdırılması dayandı. Tənzimləmələr → İdxal bölməsindən yenidən cəhd edin."
     }
   },

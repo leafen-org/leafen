@@ -56,11 +56,24 @@
       "no-such-request": "Die aanvraag bestaat niet",
       "only-its-approver-decides-it": "Alleen de goedkeurder beslist erover",
       "it-was-already-decided": "Het is al besloten"
-    }
+    },
+    "showMore": "Meer weergeven",
+    "seeDecided": "Bekijk afgehandelde aanvragen in de database Goedkeuringsverzoeken"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Inbox",
+    "folder": "Map",
+    "folders": {
+      "flagged": "Met ster",
+      "important": "Belangrijk",
+      "sent": "Verzonden",
+      "drafts": "Concepten",
+      "all": "Alle e-mail",
+      "archive": "Archief",
+      "junk": "Spam",
+      "trash": "Prullenbak"
+    },
     "compose": "Nieuw bericht",
     "refresh": "Vernieuwen",
     "account": "Van account wisselen",
@@ -88,23 +101,28 @@
     "subject": "Onderwerp",
     "body": "Bericht",
     "from": "Van",
+    "toWho": "Aan: {{names}}",
     "toLine": "Naar",
     "ccLine": "Cc",
     "noSubject": "(geen onderwerp)",
     "empty": "Je inbox is leeg.",
+    "emptyFolder": "Geen mail in deze map.",
     "pick": "Kies een bericht om te lezen.",
-    "tooLong": "Dit bericht is groter dan de {{limit}} KB die deze app in één keer verstuurt. Maak het korter of verstuur het in delen.",
+    "tooLong": "Dit bericht is groter dan de {{limit}} KB die deze plugin in één keer verstuurt. Maak het korter of verstuur het in delen.",
     "nearlyLong": "Dit bericht is {{kb}} KB, bijna de {{limit}} KB die deze app in één keer verstuurt.",
     "loading": "Laden…",
     "sent": "Verzonden.",
+    "notKept": "Kon geen kopie in je map Verzonden bewaren.",
     "sending": "Versturen…",
     "attachments": "Bijlagen",
     "truncated": "Het bericht is groot; alleen het begin wordt weergegeven.",
     "total_one": "Nieuwste van {{count}}",
     "total_other": "Nieuwste van {{count}}",
+    "unopenable_one": "{{count}} map kan hier niet worden geopend vanwege de naam — wijzig de naam in je mailprogramma om deze te zien",
+    "unopenable_other": "{{count}} mappen kunnen hier niet worden geopend vanwege hun namen — wijzig de namen in je mailprogramma om ze te zien",
     "unread": "Ongelezen",
     "attachment": "Heeft bijlagen",
-    "off": "Je kunt verbinding maken zodra een beheerder in de instellingen van de app 'Personen toestaan deze app hun accountgegevens te geven' inschakelt.",
+    "off": "Je kunt verbinden zodra een beheerder ‘Mensen mogen deze plugin hun inloggegevens geven’ aanzet in de instellingen van de plugin.",
     "connectTitle": "Bedrijfsmail",
     "connectLead": "Voer je account op de mailserver van de organisatie in het venster van Leafen in: Leafen bewaart het versleuteld en gebruikt het alleen om je e-mail te lezen en te versturen. Deze app ziet het nooit.",
     "connect": "E-mailaccount koppelen",
@@ -116,7 +134,8 @@
       "server": "De mailserver heeft onverwacht geantwoord. Probeer het later opnieuw.",
       "input": "Controleer de ontvangers en het onderwerp.",
       "recipients": "De mailserver heeft een ontvanger niet geaccepteerd. Controleer de adressen, of verstuur in delen als de server het aantal ontvangers per bericht beperkt.",
-      "declined": "Niet verzonden."
+      "declined": "Niet verzonden.",
+      "folder": "Kan deze map niet openen — mogelijk is de naam gewijzigd of is de map verwijderd. In plaats daarvan wordt de inbox getoond."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Alles in de kluis wordt definitief gewist. Gebruik dit alleen als je je masterwachtwoord bent vergeten.",
     "resetConfirm": "Verwijderen",
     "keep": "Behouden",
-    "footnote": "Als de apps van Bitwarden geen verbinding kunnen maken, moet ‘Zonder inloggen openen’ aan staan in Serverbeheer → App-catalogus → Gebruik van de kluis. Een serverbeheerder kan dat aanzetten.",
+    "footnote": "Als de apps van Bitwarden geen verbinding kunnen maken, moet ‘Openen zonder inloggen’ zijn ingeschakeld in Serverbeheer → Apps → Geïnstalleerd → Gebruik van de kluis. Een serverbeheerder kan dit inschakelen.",
     "loading": "Laden…",
     "noOrganization": "De kluis wordt binnen een organisatie gebruikt; open deze vanuit een van de workspaces.",
     "shared": "Gedeelde kluizen",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "Dat e-mailadres heeft hier al een kluis; kies een ander",
       "that-email-is-someone-else-s-in-leafen-use-your": "Dat e-mailadres is van iemand anders in Leafen; gebruik je eigen e-mailadres",
       "you-have-no-vault-here": "Je hebt hier geen kluis",
-      "open-the-vault-app-in-an-organization": "Open de kluis-app in een organisatie",
+      "open-the-vault-app-in-an-organization": "open de Vault-plugin in een organisatie",
       "only-the-organization-s-owners-and-people-admins": "Alleen de eigenaren en personenbeheerders van de organisatie zien de gedeelde kluizen",
       "make-your-vault-from-your-bitwarden-app-first": "Maak eerst je kluis aan in je Bitwarden-app",
       "that-shared-vault-isn-t-here": "Die gedeelde kluis staat hier niet",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Er zijn te veel mensen om te volgen terwijl iemand wacht; de planning volgt hen",
       "the-organization-s-groups-couldn-t-be-read": "Kan de groepen van de organisatie niet lezen",
       "the-groups-people-couldn-t-be-read": "Kan de personen in de groepen niet lezen",
-      "the-app-s-people-couldn-t-be-read": "de personen van de app konden niet worden gelezen"
+      "the-app-s-people-couldn-t-be-read": "de personen van de plugin konden niet worden gelezen"
     }
   },
   "web-clip": {
     "title": "Webclips",
     "lead": "Webpagina's die je clipper verstuurt, worden bewaard als pagina's in je eigen Webclips-database. Als je hetzelfde adres opnieuw verstuurt, wordt er een nieuwe pagina gemaakt.",
     "connect": "Een clipper koppelen",
-    "stepPassword": "Maak een wachtwoord voor deze app onder 'App-wachtwoorden' op de pagina Apps van Leafen.",
+    "stepPassword": "Maak onder ‘App-wachtwoorden’ op de pagina Paginaplugins van Leafen een wachtwoord voor deze plugin.",
     "openApps": "Een app-wachtwoord maken",
     "stepAddress": "Voer dit in als het webhookadres van de clipper.",
     "stepHeader": "Voeg het toe als de autorisatie-header, met het wachtwoord dat je hebt gemaakt in plaats van <app-wachtwoord>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Installeer Remotely Save uit de communityplug-ins van Obsidian en kies WebDAV als de externe dienst.",
       "item2": "Voer het onderstaande adres in als serveradres, de gebruikersnaam en het wachtwoord van het app-wachtwoord, authenticatietype basic en diepte 'only supports depth 1'.",
-      "item3": "Controleer de verbinding en synchroniseer: er verschijnt een map met de naam van de kluis in \"Mijn bestanden\". Agents vinden en lezen de notities met de tools van deze app."
+      "item3": "Controleer de verbinding en synchroniseer: in ‘Mijn bestanden’ verschijnt een map met de naam van de kluis. Agents vinden en lezen de notities met de tools van deze plugin."
     },
     "rcloneTitle": "rclone",
     "rclone": "Stel de vendor van de WebDAV-remote in op rclone. Leafen behoudt de bestandstijden, zodat een synchronisatie alleen de bestanden verplaatst die zijn gewijzigd."
@@ -385,7 +404,9 @@
     "markdownLead": "Voor een Obsidian-vault zip je de vaultmap en kies je die. Exporteer in andere tools je notities als Markdown (Bear: Notities exporteren › Markdown of TextBundle; Joplin: Exporteren › MD; Craft: Exporteren › Markdown; Roam: Alles exporteren › Markdown), zip de map en kies die.",
     "markdownReading": "Notities lezen… {{done}} van {{total}}",
     "markdownAgain": "Je hebt deze export eerder hierheen verplaatst: alleen wat sindsdien is gewijzigd, wordt overgezet.",
+    "obsidianAgain": "Je hebt deze vault al eerder hierheen verplaatst: alleen wat sindsdien is gewijzigd, wordt meegenomen.",
     "noMarkdown": "Geen Markdown-notities (.md) in deze ZIP.",
+    "vaultNoNotes": "Er zitten geen notities in.",
     "lossSameName": "Notities met dezelfde naam",
     "lossSameNameWhy": "[[Links]] gaan naar de dichtstbijzijnde notitie",
     "lossFrontMatter": "Frontmatter",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-tekeningen",
     "lossExcalidrawWhy": "Als bestanden behouden",
     "lossRoamRefWhy": "Niet verplaatst",
+    "lossDriveUnread": "Bestanden die de drive niet kon lezen",
+    "lossDriveUnreadMore_one": "{{names}} en nog {{count}} meer",
+    "lossDriveUnreadMore_other": "{{names}} en nog {{count}} meer",
+    "vaultLosses": {
+      "lossSameNameWhy": "Een [[link]] gaat naar de dichtstbijzijnde",
+      "lossFrontMatterWhy": "Bewaard als tabel bovenaan de pagina, niet als eigenschappen",
+      "lossQuery": "Dataview- en Tasks-query's",
+      "lossFoldWhy": "Markeringen staan open",
+      "lossAnchor": "Links naar een kop of blok",
+      "lossBrokenLink": "Links naar notities of bestanden die niet in de vault zitten",
+      "lossTagsWhy": "Bewaard als tekst, niet als meerdere selecties"
+    },
     "siyuanPick": "SiYuan-notitieblokken (.zip) uploaden",
     "siyuanLead": "Zip de datamap van de workspace (SiYuan › Instellingen › Over laat zien waar die staat), of kies de Export › SiYuan .sy.zip van een notitieblok. Elk notitieblok wordt een pagina met de documenten eronder.",
     "siyuanReading": "Documenten lezen… {{done}} van {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Loskoppelen",
     "connected": "Verbonden met je e-mailadres en API-token.",
     "notConnected": "Koppel je account met je e-mailadres en een API-token.",
-    "credentialsOff": "Een beheerder moet eerst toestaan dat mensen accounts aan deze app koppelen (de instellingen van de app in Serverbeheer → App-catalogus).",
+    "credentialsOff": "Een beheerder moet eerst toestaan dat mensen accounts aan deze plugin koppelen (de plugininstellingen in Serverbeheer → Apps → Geïnstalleerd).",
     "credentialsMissing": "Koppel eerst je Confluence-account.",
     "load": "Ruimtes tonen",
     "loadingSpaces": "Ruimtes van de site lezen…",
@@ -479,6 +512,7 @@
     "noIndex": "Dit is geen Confluence HTML-export: er is geen index.html.",
     "notZip": "Dit bestand is geen ZIP-bestand.",
     "failed": "Kon de export niet lezen: {{reason}}",
+    "vaultFailed": "Kon de vault niet lezen: {{reason}}",
     "again": "Eerder hierheen verplaatst: alleen wat sindsdien is gewijzigd, wordt overgenomen.",
     "space": "Confluence-space",
     "expand": "Uitvouwen",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Teamquiz",
-    "lead": "Speel met de vragen die je team toevoegt aan “Quizvragen” in de workspace van de app.",
+    "lead": "Speel met de vragen die je team toevoegt aan ‘Quizvragen’ in de workspace van de plugin.",
     "example": "Voorbeeld",
     "table": "Tafel {{n}}",
     "name": "Naam",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} punt",
     "points_other": "{{count}} punten",
     "invite": "Gastenlink",
-    "inviteFail": "Een beheerder moet eerst gasten voor deze app inschakelen.",
+    "inviteFail": "Een beheerder moet eerst gasten voor deze plugin inschakelen.",
     "noQuestions": "Nog geen vragen: voeg ze toe aan “Quizvragen” met vier keuzes en het nummer van het juiste antwoord.",
     "lost": "Verbinding verbroken. Ga opnieuw zitten.",
     "guest": "Gast",
@@ -612,7 +646,15 @@
     "downloadFailed": "Kan niet downloaden",
     "openElsewhere": "Andere bestanden open je vanaf hun pagina: dit venster bewerkt het bestand dat je hier hebt geopend.",
     "newElsewhere": "Nieuwe documenten maak je in de Bibliotheek van Leafen → Documenten, met “Nieuw document”: dit venster bewerkt alleen het bestand dat je hier hebt geopend.",
-    "exportElsewhere": "Andere formaten kunnen hier niet worden geëxporteerd. Download het bestand vanaf de pagina of druk het af om het als PDF te bewaren."
+    "exportElsewhere": "Andere formaten kunnen hier niet worden geëxporteerd. Download het bestand vanaf de pagina of druk het af om het als PDF te bewaren.",
+    "keepTitle": "Opmaak op een deel van een cel wordt niet opgeslagen",
+    "keepBody": "Sommige cellen in dit bestand hebben opmaak op slechts een deel van hun tekst, zoals vetgedrukte, onderstreepte of gekleurde woorden. Deze editor kan die opmaak niet behouden: als je hier opslaat, krijgt die tekst de opmaak van de cel zelf.",
+    "keepBodyCells": "Je hebt cellen gewijzigd waarvan slechts een deel van de tekst was opgemaakt, zoals vetgedrukte, onderstreepte of gekleurde woorden ({{cells}}). Deze editor kan die opmaak niet behouden: als je opslaat, krijgt hun tekst de opmaak van de cel zelf. Elke andere cel behoudt zijn opmaak.",
+    "keepCopy": "Opslaan als kopie",
+    "keepCopyHint": "Het origineel blijft zoals het is; je wijzigingen komen in een nieuw bestand direct eronder terecht.",
+    "keepOriginal": "Origineel overschrijven",
+    "keepOriginalHint": "Die opmaak gaat verloren. Het bestand zoals het nu is, blijft in de versiegeschiedenis staan.",
+    "keepCancel": "Niet opslaan"
   },
   "outsideAddress": {
     "administrator": "Zet Tailscale (gratis openbaar adres) aan onder Serverbeheer → Toegang van buitenaf: Leafen krijgt een https-adres en dit adres verandert daarin.",
@@ -627,5 +669,17 @@
       "hangul": "Het bestand is beschadigd of is geen Hangul-document."
     },
     "next": "Download het bestand om het met een andere app te openen."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "De gegevens van deze plugin zijn nog niet klaar.",
+      "no_column": "De gegevens van deze plugin bevatten geen kolom die de plugin zoekt.",
+      "no_option": "De gegevens van deze plugin bevatten geen optie die de plugin zoekt.",
+      "closed": "De verbinding met Leafen is gesloten.",
+      "no_answer": "Leafen gaf geen antwoord."
+    },
+    "other": "Dat kon niet worden gedaan.",
+    "next": "Probeer het opnieuw. Als dit blijft gebeuren, meld het dan bij de beheerder van je server.",
+    "again": "Probeer het opnieuw"
   }
 }

@@ -15,7 +15,8 @@
     "Actions": "Tindakan",
     "TextColor": "Warna teks",
     "BackgroundColor": "Warna latar belakang",
-    "Apps": "Aplikasi"
+    "Apps": "Aplikasi",
+    "Plugins": "Pemalam halaman"
   },
   "itemStatus": "{{label}}, {{position}} daripada {{total}}. Tekan Enter untuk memasukkan.",
   "listStatus_other": "{{count}} arahan blok tersedia",
@@ -26,7 +27,10 @@
   "suggested": "Dicadangkan",
   "newMark": "Baharu",
   "appMark": "Apl · {{app}}",
+  "pluginMark": "Pemalam halaman · {{app}}",
   "appBlockDescription": "Blok yang dipaparkan oleh apl {{app}} dalam bingkainya sendiri.",
+  "pluginBlockDescription": "Blok yang dipaparkan oleh pemalam {{app}} dalam bingkainya sendiri.",
   "appActionDescription": "Menjalankan tindakan {{app}} di sini.",
+  "pluginActionDescription": "Menjalankan tindakan {{app}} di sini.",
   "betaMark": "Beta"
 }

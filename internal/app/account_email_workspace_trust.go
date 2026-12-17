@@ -39,7 +39,9 @@ func trustAccountEmailIn(app core.App, workspaceID, userID, email string, now ti
 // keepInvitedAddress settles the address an email invitation's link gave the
 // account, which holds it: proven on the whole server when the link came in
 // the server's mail, else unproven there and trusted inside the invitation's
-// workspace. One the server had proven before the link (wasProven) stays so.
+// workspace — nowhere for a service's own invitation, which has none
+// (workspaceID ""). One the server had proven before the link (wasProven)
+// stays so.
 func keepInvitedAddress(app core.App, userID, email, workspaceID string, mailed, wasProven bool, now time.Time) error {
 	email = normalizePageShareEmail(email)
 	if mailed {
@@ -50,7 +52,7 @@ func keepInvitedAddress(app core.App, userID, email, workspaceID string, mailed,
 	if wasProven {
 		return nil
 	}
-	if err := markAccountEmailUnproven(app, userID, email); err != nil {
+	if err := markAccountEmailUnproven(app, userID, email); err != nil || workspaceID == "" {
 		return err
 	}
 	return trustAccountEmailIn(app, workspaceID, userID, email, now)

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readAndFollow } from "@/lib/followAcrossTabs";
 import { activeDateLocale, countText } from "@/lib/i18n";
+import { inviteMailTime } from "@/lib/inviteMail";
 import { pageHref } from "@/lib/navigation";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -16,7 +17,7 @@ import {
 } from "../../lib/notionMigrationProgress";
 import { nativeNotionImportErrorCodes, nativeNotionImportStatuses, type NativeNotionImportJob, type NativeNotionMigration } from "../../notionImportWire.generated";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
-import { notionMigrationFilesOmittedText } from "./NotionMigrationOmittedFiles";
+import { NotionMigrationOmittedFiles } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
 import {
   workspaceImportBatchShortfall, workspaceImportEndedAs, workspaceImportIsCancellable, workspaceImportJobHeading, workspaceImportJobItems,
@@ -331,10 +332,11 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
         {!running && migration.runState === "done" && notionMigrationTallyAgain(report.tally) ? (
           <small data-import-history-tally>{notionMigrationTallyText(t, report.tally)}</small>
         ) : null}
-        {/* Files Notion no longer gave, with not to delete the originals meanwhile; its window copies them again. */}
-        {!running && notionMigrationFilesOmittedText(t, migration) ? (
-          <small data-import-history-files-omitted>{notionMigrationFilesOmittedText(t, migration)}</small>
-        ) : null}
+        {/* Files Notion no longer gave, with not to delete the originals
+            meanwhile and copying them again once restored, as its window has
+            it: told to wait there, a person who closed the window comes back
+            to this row. */}
+        {running ? null : <NotionMigrationOmittedFiles row migration={migration} onCopied={onChanged} session={session} workspaceId={workspaceId} />}
         {/* The Notion people it kept by their Notion name are mapped to
             members under Settings › People, and the row goes there
             (2026-11-19: told "later in Settings' import", a person found
@@ -346,6 +348,27 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
               onClick={() => requestSettingsWindow({ section: "people", part: IMPORTED_PEOPLE_PART })}>{t("history.peopleKeptOpen")}</button>
           </small>
         ) : null}
+        {/* Those its plan invites the workspace had no room for, or whom a
+            rule keeps out: how many, and what lets them in — the move ended
+            without them, and importing again goes on from them. */}
+        {!running && migration.runState === "done" && (report.peopleNotInvited ?? 0) > 0 ? (
+          <small data-import-history-people-not-invited>
+            {t("history.peopleNotInvited", { count: report.peopleNotInvited })}{sentenceGap(t("history.peopleNotInvited", { count: report.peopleNotInvited }))}
+            <button type="button" className={styles.choose} data-import-history-members-open
+              onClick={() => requestSettingsWindow({ section: "people" })}>{t("history.peopleNotInvitedOpen")}</button>
+          </small>
+        ) : null}
+        {!running && migration.runState === "done" && (report.peopleInviteRefused ?? 0) > 0 ? (
+          <small data-import-history-people-refused>{t("history.peopleInviteRefused", { count: report.peopleInviteRefused })}</small>
+        ) : null}
+        {/* Invited isn't mailed: past the limits on invitation mail the rest go in turn, said until the last has, and a
+            server that sends no mail sends none; the links to hand on are with the waiting invitations. */}
+        {!running && migration.runState === "done" && (report.peopleMailLater ?? 0) > 0 && (report.peopleMailLaterUntil ?? 0) > Date.now() ? (
+          <PeopleMailLine text={t("history.peopleMailLater", { count: report.peopleMailLater, time: inviteMailTime(report.peopleMailLaterUntil ?? 0) })} />
+        ) : null}
+        {!running && migration.runState === "done" && (report.peopleMailUnsent ?? 0) > 0 ? (
+          <PeopleMailLine text={t("history.peopleMailUnsent", { count: report.peopleMailUnsent })} />
+        ) : null}
         {/* Another tool's next state comes as a new bundle, from its card. */}
         {migration.source && !running ? <small>{t(bundleSourceWord(migration.sourceTool, "importAgain"), { name: migration.source })}</small> : null}
       </span>
@@ -355,4 +378,14 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
       ) : null}
     </li>
   );
+}
+
+/** A line on the mail of those a move invited, with the way to their invitations. */
+function PeopleMailLine({ text }: { text: string }) {
+  const { t } = useTranslation("importDialog");
+  return <small data-import-history-people-mail>
+    {text}{sentenceGap(text)}
+    <button type="button" className={styles.choose} data-import-history-members-open
+      onClick={() => requestSettingsWindow({ section: "people" })}>{t("history.peopleNotInvitedOpen")}</button>
+  </small>;
 }

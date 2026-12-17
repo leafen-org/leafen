@@ -3,6 +3,7 @@ import type { PublicContentPageSummary } from "@/publicContentWire.generated";
 import type { Page } from "@/types";
 import { isPagePictureIcon } from "@/components/page/pagePictureIcon";
 import { viewLinkFrameScreen, type ViewLinkScreen } from "@/lib/viewLinkScreen";
+import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * The shape the page a public address opens is drawn in, so the screen shown
@@ -49,7 +50,8 @@ type SaidOpening = { pathname: string; page: string | null; opening: PublicOpeni
 /** What the address the app was opened at said of its page. */
 function saidOpening(): SaidOpening | null {
   if (typeof window === "undefined") return null;
-  const { pathname, search, hash } = window.location;
+  // In the root's form: the app goes on from the address it opened at to the one under /pages/ (router.ts forwardOldPageAddress).
+  const pathname = rootPagesPath(window.location.pathname), { search, hash } = window.location;
   const opening = readOpening(pathname === "/view"
     ? new URLSearchParams(hash.slice(1)).get(VIEW_LINK_SHAPE)
     : document.querySelector<HTMLMetaElement>(SHAPE_META)?.content);
@@ -77,7 +79,7 @@ export type PublicOpeningRead = {
  * text, content_graph_storage.go), else a page's.
  */
 export function publicOpening(pageId?: string, read?: PublicOpeningRead): PublicOpening {
-  if (said && typeof window !== "undefined" && window.location.pathname === said.pathname
+  if (said && typeof window !== "undefined" && rootPagesPath(window.location.pathname) === said.pathname
     && new URLSearchParams(window.location.search).get("page") === said.page) return said.opening;
   if (!pageId || !read) return PAGE;
   const summary = read.pages?.find((candidate) => candidate.id === pageId);
@@ -98,8 +100,9 @@ export function publicOpening(pageId?: string, read?: PublicOpeningRead): Public
  */
 export function publicOpeningFrame(): { bar: boolean; title: boolean; viewLink: ViewLinkScreen | null } {
   if (typeof window === "undefined") return { bar: true, title: true, viewLink: null };
-  if (window.location.pathname === "/view") return { bar: true, title: true, viewLink: viewLinkFrameScreen() };
-  if (!window.location.pathname.startsWith("/site/")) return { bar: true, title: true, viewLink: null };
+  const pathname = rootPagesPath(window.location.pathname);
+  if (pathname === "/view") return { bar: true, title: true, viewLink: viewLinkFrameScreen() };
+  if (!pathname.startsWith("/site/")) return { bar: true, title: true, viewLink: null };
   const params = new URLSearchParams(window.location.search);
   const embedded = params.get("embed") === "1";
   return { bar: !embedded, title: !embedded || params.get("title") !== "0", viewLink: null };

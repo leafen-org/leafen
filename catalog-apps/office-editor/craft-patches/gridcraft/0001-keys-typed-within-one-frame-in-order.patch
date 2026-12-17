@@ -1,0 +1,833 @@
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index e5480eb..806e3cd 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -19,6 +19,7 @@ pub(crate) use editing::{DRAFT_CODE_HIDDEN, DRAFT_SHEET_GONE};
+ mod files;
+ mod fonts;
+ mod input;
++pub(crate) use input::HeldKeys;
+ mod keys;
+ mod prefs;
+ mod print;
+@@ -47,6 +48,7 @@ impl SheetApp {
+             ctrl_wheel: false,
+             synthetic_pending: false,
+             synthetic_injected_at_pass: None,
++            held_keys: Default::default(),
+             control_rx: None,
+             grid: grid::GridState {
+                 last_border: "bottom".into(),
+@@ -181,7 +183,8 @@ impl SheetApp {
+     /// This is a shared eframe web follow-up, not a GridCraft-local workaround, and the control
+     /// protocol documents the limitation.
+     fn request_hidden_paint(&self, ctx: &egui::Context) {
+-        if !(self.shots.needs_hidden_paint() || self.synthetic_pending || !self.synthetic.is_empty()) {
++        // Keys a pass held for a later one are input not yet applied too.
++        if !(self.shots.needs_hidden_paint() || self.synthetic_pending || !self.synthetic.is_empty() || self.holds_keys()) {
+             return;
+         }
+         // The web runner has no `RequestPaintWhileHidden`; sending it there only logs an
+@@ -202,6 +205,7 @@ impl SheetApp {
+         let t0 = now_ms();
+         // A script may have switched windows since the last frame.
+         self.follow_active_window();
++        self.replay_held_keys(&ctx);
+         // This window's key tip request that waited for this frame (its tab or ribbon was just
+         // shown); any other window's request was dropped before it.
+         self.ui.keytip_invoke = self.ui.keytip_invoke_next.take();
+diff --git a/crates/ui-egui/src/app/clipboard.rs b/crates/ui-egui/src/app/clipboard.rs
+index 4b7cc74..7c65328 100644
+--- a/crates/ui-egui/src/app/clipboard.rs
++++ b/crates/ui-egui/src/app/clipboard.rs
+@@ -39,7 +39,8 @@ impl SheetApp {
+         } else {
+             self.cut_text = None;
+         }
+-        let html = self.services.paste_html.as_mut().and_then(|read| read());
++        // A paste held for a later pass reads the HTML the clipboard had along with it then.
++        let html = self.held_paste_html(&text).unwrap_or_else(|| self.services.paste_html.as_mut().and_then(|read| read()));
+         let params = match html {
+             Some(html) => json!({"text": text, "html": html}),
+             None => json!({"text": text}),
+diff --git a/crates/ui-egui/src/app/input.rs b/crates/ui-egui/src/app/input.rs
+index 45a7c5f..fb6641c 100644
+--- a/crates/ui-egui/src/app/input.rs
++++ b/crates/ui-egui/src/app/input.rs
+@@ -31,3 +31,125 @@ impl SheetApp {
+         }
+     }
+ }
++
++/// A held paste's text, and the HTML the clipboard had along with it as it came.
++type PasteHtml = (String, Option<String>);
++
++/// One window's held keyboard events, in the order they came, and the HTML of the pastes among
++/// them.
++#[derive(Default)]
++struct Held {
++    events: Vec<egui::Event>,
++    html: Vec<PasteHtml>,
++}
++
++/// Keyboard input passes left for their window's next pass ([`SheetApp::hold_keys`]).
++#[derive(Default)]
++pub(crate) struct HeldKeys {
++    /// By the workbook window they were typed in, whichever native window draws it next.
++    windows: std::collections::HashMap<Option<u64>, Held>,
++    /// The HTML of the held pastes the window drawn now took back, for the paste that uses it.
++    replayed: Vec<PasteHtml>,
++}
++
++/// What is typed, pressed, pasted (text or a picture) or composed.
++fn is_keyboard(ev: &egui::Event) -> bool {
++    matches!(
++        ev,
++        egui::Event::Key { .. }
++            | egui::Event::Text(_)
++            | egui::Event::Paste(_)
++            | egui::Event::PasteImage(_)
++            | egui::Event::Copy
++            | egui::Event::Cut
++            | egui::Event::Ime(_)
++    )
++}
++
++impl SheetApp {
++    /// The keys the grid and the cell's editors act on themselves, which egui would otherwise
++    /// take to move focus between widgets: Tab, the arrows and Esc.
++    pub(crate) const OWN_KEYS: egui::EventFilter = egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true };
++
++    /// Gives `id` the keyboard with [`Self::OWN_KEYS`] from the next pass on. Focus asked for
++    /// plainly takes a widget's filter only after a pass, so a Tab, an arrow or Esc typed in the
++    /// pass after the grid or an editor took the keyboard moved focus to another widget, and the
++    /// keys after it went there.
++    pub(crate) fn take_keyboard(ctx: &egui::Context, id: egui::Id) {
++        ctx.memory_mut(|m| m.request_focus_with_filter(id, Self::OWN_KEYS));
++    }
++
++    /// Ends this pass's keyboard input at the first event `at` picks; the keyboard events after
++    /// it come first in this window's next pass. Keys typed faster than frames come arrive in one
++    /// pass, and the text that starts a cell edit, or the key that ends one, changes where the keys
++    /// after it go: in the same pass they would go where it went.
++    pub(crate) fn hold_keys_after(&mut self, ctx: &egui::Context, at: impl Fn(&egui::Event) -> bool) {
++        if let Some(from) = ctx.input(|i| i.events.iter().position(at)) {
++            self.hold_keys_where(ctx, |n| n > from);
++        }
++    }
++
++    /// Holds all of this pass's keyboard input for this window's next pass.
++    pub(crate) fn hold_keys(&mut self, ctx: &egui::Context) {
++        self.hold_keys_where(ctx, |_| true);
++    }
++
++    /// Holds the keyboard events at the places in this pass's input that `pick` takes for this
++    /// window's next pass. A paste among them keeps the HTML the clipboard has along with its text
++    /// now: by its turn, the clipboard may hold something else.
++    pub(crate) fn hold_keys_where(&mut self, ctx: &egui::Context, pick: impl Fn(usize) -> bool) {
++        let events: Vec<egui::Event> = ctx.input_mut(|i| {
++            let (held, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut i.events).into_iter().enumerate().partition(|(n, e)| is_keyboard(e) && pick(*n));
++            i.events = rest.into_iter().map(|(_, e)| e).collect();
++            held.into_iter().map(|(_, e)| e).collect()
++        });
++        if events.is_empty() {
++            return;
++        }
++        let mut html = Vec::new();
++        for event in &events {
++            if let egui::Event::Paste(text) = event {
++                // Held again, it keeps the HTML it came with.
++                let came_with = self.held_paste_html(text).unwrap_or_else(|| self.services.paste_html.as_mut().and_then(|read| read()));
++                html.push((text.clone(), came_with));
++            }
++        }
++        // Ahead of what an earlier split of this pass held: they came after these.
++        let held = self.held_keys.windows.entry(self.ui_window).or_default();
++        held.events.splice(0..0, events);
++        held.html.splice(0..0, html);
++        ctx.request_repaint();
++    }
++
++    /// Takes this pass's keyboard input out once it has been acted on, so a widget that takes
++    /// the keyboard later in the pass doesn't act on it again.
++    pub(crate) fn drop_keys(ctx: &egui::Context) {
++        ctx.input_mut(|i| i.events.retain(|e| !is_keyboard(e)));
++    }
++
++    /// Puts the keys this window's last pass held back ahead of this pass's input. The keys of a
++    /// window that has closed or isn't drawn (hidden, or not the one shown while one window shows
++    /// at a time) go: they would be typed whenever it is shown again.
++    pub(crate) fn replay_held_keys(&mut self, ctx: &egui::Context) {
++        let (session, here, native) = (&self.session, self.ui_window, self.native_windows);
++        let drawn = |w: &Option<u64>| *w == here || native && w.and_then(|w| session.window(w)).is_some_and(|w| !w.hidden);
++        self.held_keys.windows.retain(|w, _| drawn(w));
++        let held = self.held_keys.windows.remove(&here).unwrap_or_default();
++        self.held_keys.replayed = held.html;
++        if !held.events.is_empty() {
++            ctx.input_mut(|i| drop(i.events.splice(0..0, held.events)));
++        }
++    }
++
++    /// The HTML the clipboard had along with `text` when this pass's window held a paste of it,
++    /// taken by the paste that uses it.
++    pub(crate) fn held_paste_html(&mut self, text: &str) -> Option<Option<String>> {
++        let n = self.held_keys.replayed.iter().position(|(t, _)| t == text)?;
++        Some(self.held_keys.replayed.remove(n).1)
++    }
++
++    /// Whether keys a pass held still wait for a later one: input not yet applied.
++    pub(crate) fn holds_keys(&self) -> bool {
++        !self.held_keys.windows.is_empty()
++    }
++}
+diff --git a/crates/ui-egui/src/formula_bar.rs b/crates/ui-egui/src/formula_bar.rs
+index 00ebf6c..995858b 100644
+--- a/crates/ui-egui/src/formula_bar.rs
++++ b/crates/ui-egui/src/formula_bar.rs
+@@ -173,6 +173,10 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
+                     if !read_only && ui.interact(field, id.with("click"), Sense::click()).clicked() {
+                         app.begin_edit(None, true);
+                     }
++                    // Keys typed with the click that began the edit wait for the bar's text field.
++                    if app.editor.is_some() {
++                        app.hold_keys(ui.ctx());
++                    }
+                     EditorInfo { lines, caret: None }
+                 };
+                 layout.field = field;
+@@ -477,7 +481,7 @@ fn show_edit<'t>(
+         .layouter(layouter)
+         .lock_focus(true)
+         .return_key(None)
+-        .event_filter(egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true })
++        .event_filter(SheetApp::OWN_KEYS)
+         .show(ui)
+ }
+ 
+@@ -496,6 +500,19 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font:
+     // Keys the editor handles itself (before the TextEdit sees them), only where it has focus.
+     let focused = ui.ctx().memory(|m| m.focused());
+     let has_focus = focused == Some(id) || (mine && (ed.request_focus || focused.is_none()));
++    // Keys typed as the edit began wait for the next pass: its text field takes the keyboard after
++    // this pass's keys were read, and the text typed before a Tab or Enter would be lost to the cell.
++    if mine && ed.request_focus && focused != Some(id) && app.dialog.is_none() {
++        app.hold_keys(ui.ctx());
++    }
++    // A key that ends the edit is its last key this pass: the keys after it go where it leads.
++    if has_focus && mine {
++        use Key::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Enter, Escape, Tab};
++        let ends = |e: &egui::Event| {
++            matches!(e, egui::Event::Key { key: Enter | Tab | Escape | ArrowUp | ArrowDown | ArrowLeft | ArrowRight, pressed: true, .. })
++        };
++        app.hold_keys_after(ui.ctx(), ends);
++    }
+     let EditorKeyOutcome { action, arrow, cancel, to_python } = editor_shortcuts(app, ui, id, &mut ed, mine, has_focus);
+     // The text widget.
+     let refs = formula_refs(&ed.text);
+@@ -565,7 +582,7 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font:
+     let resp = output.response.response.clone().accessible_name(accessible_name);
+     if synced {
+         if ed.request_focus {
+-            resp.request_focus();
++            SheetApp::take_keyboard(ui.ctx(), resp.id);
+         }
+         ed.request_focus = false;
+         // Closing a dialog that changed nothing (Cancel) gives the selection back as it was, and
+@@ -648,6 +665,11 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font:
+             app.commit_edit(dr, dc, array, fill);
+         }
+     }
++    // This pass's keys were the editor's up to the key that ended it: the grid, drawn after the
++    // formula bar, takes the keyboard back this pass and must not act on them again.
++    if cancel || action.is_some() {
++        SheetApp::drop_keys(ui.ctx());
++    }
+     EditorInfo { lines, caret }
+ }
+ 
+@@ -690,16 +712,24 @@ fn editor_shortcuts(
+ /// Enter, Tab, Esc and their variants: the move to make, whether the edit is cancelled, and
+ /// whether `=PY` then Tab starts Python mode.
+ fn editor_confirm_keys(ui: &mut egui::Ui, ed: &mut crate::editor::EditState) -> (Option<EditorAction>, bool, bool) {
+-    let (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, shift) = ui.input_mut(|i| {
+-        let m = i.modifiers;
++    let (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, enter_shift, tab_shift) = ui.input_mut(|i| {
+         let alt_enter = i.consume_key(egui::Modifiers::ALT, Key::Enter) || i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::ALT, Key::Enter);
+         let ctrl_shift_enter = i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, Key::Enter);
+         let cmd_enter = i.consume_key(egui::Modifiers::COMMAND, Key::Enter);
++        // Which way Enter and Tab go is their own Shift, not this pass's: a key held over from an
++        // earlier pass (`SheetApp::hold_keys_after`) comes with the modifiers it was pressed with.
++        let shift_of = |k: Key| {
++            i.events.iter().find_map(|e| match e {
++                egui::Event::Key { key, pressed: true, modifiers, .. } if *key == k => Some(modifiers.shift),
++                _ => None,
++            })
++        };
++        let (enter_shift, tab_shift) = (shift_of(Key::Enter).unwrap_or(false), shift_of(Key::Tab).unwrap_or(false));
+         let enter = i.consume_key(egui::Modifiers::NONE, Key::Enter) || i.consume_key(egui::Modifiers::SHIFT, Key::Enter);
+         let tab = i.consume_key(egui::Modifiers::NONE, Key::Tab) || i.consume_key(egui::Modifiers::SHIFT, Key::Tab);
+         let esc = i.consume_key(egui::Modifiers::NONE, Key::Escape);
+         dismiss_completion(i, &mut ed.completion);
+-        (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, m.shift)
++        (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, enter_shift, tab_shift)
+     });
+     if alt_enter {
+         let b = ed.text.char_indices().nth(ed.caret).map(|(i, _)| i).unwrap_or(ed.text.len());
+@@ -709,16 +739,16 @@ fn editor_confirm_keys(ui: &mut egui::Ui, ed: &mut crate::editor::EditState) ->
+         ed.sync_caret = true;
+     }
+     // `=PY` then Tab starts Python mode, as in Excel.
+-    let py_trigger = tab && !shift && ed.is_py_trigger();
++    let py_trigger = tab && !tab_shift && ed.is_py_trigger();
+     let mut action = if py_trigger {
+         None
+     } else if !ed.autocomplete.is_empty() && tab {
+         ed.accept_autocomplete();
+         None
+     } else if enter {
+-        Some((if shift { -1 } else { 1 }, 0, false, false))
++        Some((if enter_shift { -1 } else { 1 }, 0, false, false))
+     } else if tab {
+-        Some((0, if shift { -1 } else { 1 }, false, false))
++        Some((0, if tab_shift { -1 } else { 1 }, false, false))
+     } else {
+         None
+     };
+@@ -865,7 +895,7 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
+         // Focus left on nothing (a click on the sheet's chrome, a closed message box whose modal
+         // layer held it one more pass) comes back to the code.
+         if std::mem::take(&mut ed.request_focus) || ui.memory(|m| m.focused()).is_none() {
+-            ui.memory_mut(|m| m.request_focus(id));
++            SheetApp::take_keyboard(ui.ctx(), id);
+         }
+         if std::mem::take(&mut ed.sync_caret) {
+             caret = Some(ed.caret);
+diff --git a/crates/ui-egui/src/grid/interact.rs b/crates/ui-egui/src/grid/interact.rs
+index fdf3039..dcd7e84 100644
+--- a/crates/ui-egui/src/grid/interact.rs
++++ b/crates/ui-egui/src/grid/interact.rs
+@@ -224,7 +224,7 @@ pub(super) fn interact(app: &mut SheetApp, ui: &mut egui::Ui, resp: &egui::Respo
+         }
+         app.grid.drag = Drag::None;
+         app.grid.drag_select = false;
+-        resp.request_focus();
++        SheetApp::take_keyboard(&resp.ctx, resp.id);
+         return;
+     }
+ 
+@@ -341,7 +341,7 @@ fn handle_header_autofit(app: &mut SheetApp, input: &InteractionInput<'_>) -> bo
+         app.grid.drag = Drag::None;
+         app.grid.drag_select = false;
+         app.run_or_alert(command, params);
+-        resp.request_focus();
++        SheetApp::take_keyboard(&resp.ctx, resp.id);
+         return true;
+     }
+     false
+@@ -678,7 +678,7 @@ fn handle_context_menu_and_keyboard(app: &mut SheetApp, input: &InteractionInput
+     }
+ 
+     if primary_clicked || resp.drag_started() {
+-        resp.request_focus();
++        SheetApp::take_keyboard(&resp.ctx, resp.id);
+     }
+     crate::framework::host_canvas(&ctx, resp.id);
+     keyboard(app, &ctx, resp, geo, sh);
+diff --git a/crates/ui-egui/src/grid/keyboard.rs b/crates/ui-egui/src/grid/keyboard.rs
+index 393ae68..305bef1 100644
+--- a/crates/ui-egui/src/grid/keyboard.rs
++++ b/crates/ui-egui/src/grid/keyboard.rs
+@@ -12,7 +12,7 @@ fn keyboard_elsewhere(app: &SheetApp, ctx: &egui::Context, resp: &egui::Response
+     let stale = [egui::Id::unique("gridcraft.cell_editor"), egui::Id::unique("gridcraft.formula_bar"), crate::text_box::editor_id()];
+     let editing = app.editor.is_some() || app.text_box_editor.is_some();
+     if !editing && ctx.memory(|m| m.focused()).is_some_and(|f| stale.contains(&f)) {
+-        resp.request_focus();
++        SheetApp::take_keyboard(ctx, resp.id);
+     }
+     let other_focus = ctx.memory(|m| m.focused()).is_some_and(|f| f != resp.id && (editing || !stale.contains(&f)));
+     // An open filter menu owns the keyboard even when a click inside it left focus on nothing (#1516).
+@@ -34,16 +34,14 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+         return;
+     }
+     if ctx.memory(|m| m.focused()).is_none() {
+-        resp.request_focus();
++        SheetApp::take_keyboard(ctx, resp.id);
+     }
+     // The grid owns arrows, Tab and Escape (egui would otherwise move focus between widgets).
+-    ctx.memory_mut(|m| {
+-        m.set_focus_lock_filter(resp.id, egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: true })
+-    });
++    ctx.memory_mut(|m| m.set_focus_lock_filter(resp.id, SheetApp::OWN_KEYS));
+     request_grid_ime(app, ctx, resp, geo, sh);
+     let events = grid_events(app, ctx, sh);
+     // A shortcut key that also types a character (Shift+Space sends Text(" ")) must not start an edit.
+-    let shortcut_pressed = events.iter().any(|e| {
++    let shortcut_pressed = events.iter().any(|(_, e)| {
+         matches!(e, egui::Event::Key { pressed: true, modifiers: m, key, .. }
+             if !m.alt && (m.ctrl || m.command || (m.shift && *key == egui::Key::Space)))
+     });
+@@ -51,10 +49,15 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+     // Alt shortcuts type their character too on Windows and Linux (Alt+= sends Text("=")): once
+     // a shortcut ran, that text must not start an edit over what it just did.
+     let mut shortcut_ran = false;
+-    for ev in events {
++    for (n, (_, ev)) in events.iter().enumerate() {
++        if keys_to_the_editor(app, ctx, &events[n..], shortcut_ran) {
++            return;
++        }
++        let ev = ev.clone();
+         // IME events are handled outside the match to keep this loop's complexity down. Any
+         // non-commit IME event (preedit, delete-surrounding) falls through to `_ => {}` below.
+         if handle_ime_commit(app, &ev, shortcut_pressed, shortcut_ran) {
++            keys_to_the_editor(app, ctx, &events[n + 1..], shortcut_ran);
+             return;
+         }
+         match ev {
+@@ -79,6 +82,7 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+             egui::Event::Text(text) if text == " " && is_checkbox(sh, app) => {}
+             egui::Event::Text(text) if text.chars().all(|c| !c.is_control()) && !text.is_empty() => {
+                 seed_editor(app, text);
++                keys_to_the_editor(app, ctx, &events[n + 1..], shortcut_ran);
+                 return;
+             }
+             egui::Event::Key { key, physical_key, pressed: true, modifiers: m, .. } => {
+@@ -161,6 +165,7 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+                         // The same key the English table reads: Ctrl+Shift+, typing `;` is Ctrl+;.
+                         let (key, shift) = crate::keymap::us_key(key, physical_key, shift).unwrap_or((key, shift));
+                         crate::ribbon::shortcut(app, key, egui::Modifiers { shift, ..m });
++                        shortcut_ran = true;
+                     }
+                     _ => {}
+                 }
+@@ -168,6 +173,23 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+             _ => {}
+         }
+     }
++    keys_to_the_editor(app, ctx, &[], shortcut_ran);
++}
++
++/// Once a key has opened an edit (typed text, F2, Ctrl+Enter, Backspace), the grid's keys end for
++/// this pass: the ones after it, `rest`, go to the editor in the next, instead of the next letter
++/// starting an edit over the one it opened. After a shortcut they are dropped, its own text with
++/// them (Alt+= types `=`), as they were before an edit was open. Says whether an edit is open.
++fn keys_to_the_editor(app: &mut SheetApp, ctx: &egui::Context, rest: &[(usize, egui::Event)], shortcut_ran: bool) -> bool {
++    if app.editor.is_none() {
++        return false;
++    }
++    if !shortcut_ran {
++        let rest: Vec<usize> = rest.iter().map(|(at, _)| *at).collect();
++        app.hold_keys_where(ctx, |at| rest.contains(&at));
++    }
++    SheetApp::drop_keys(ctx);
++    true
+ }
+ 
+ /// Open the in-cell editor with typed or committed text and put the caret after it.
+@@ -312,10 +334,10 @@ fn toggle_selection_mode(app: &mut SheetApp, shift: bool) {
+     let _ = app.run("ui.selectionMode", json!({"mode": mode.id()}));
+ }
+ 
+-/// This frame's input events, without those the focused form control took.
+-fn grid_events(app: &mut SheetApp, ctx: &egui::Context, sh: &Sheet) -> Vec<egui::Event> {
++/// This frame's input events, each with its place in it, without those the focused form control took.
++fn grid_events(app: &mut SheetApp, ctx: &egui::Context, sh: &Sheet) -> Vec<(usize, egui::Event)> {
+     let events = ctx.input(|i| i.events.clone());
+-    events.into_iter().filter(|ev| !form_control_event(app, sh, ev)).collect()
++    events.into_iter().enumerate().filter(|(_, ev)| !form_control_event(app, sh, ev)).collect()
+ }
+ 
+ /// Whether the focused form control takes `ev`: arrows, Page Up and Down, Home, End, Space and
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index cee822b..b07d0e7 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -274,6 +274,8 @@ pub struct SheetApp {
+     /// did not apply it (the font gate's early return) consumed the events with `begin_pass`
+     /// without reaching input handling, so the hook must offer the same step again.
+     pub(crate) synthetic_injected_at_pass: Option<u64>,
++    /// Keyboard input a pass left for its window's next one (`SheetApp::hold_keys`).
++    pub(crate) held_keys: app::HeldKeys,
+     pub control_rx: Option<std::sync::mpsc::Receiver<ControlRequest>>,
+     pub grid: grid::GridState,
+     pub perf: Perf,
+diff --git a/crates/ui-egui/tests/doc_windows.rs b/crates/ui-egui/tests/doc_windows.rs
+index 67ff734..ffc8138 100644
+--- a/crates/ui-egui/tests/doc_windows.rs
++++ b/crates/ui-egui/tests/doc_windows.rs
+@@ -20,6 +20,8 @@ thread_local! {
+     static SENT: RefCell<Vec<(ViewportId, ViewportCommand)>> = const { RefCell::new(Vec::new()) };
+     /// Input events for the root window's next frame (a key pressed in it).
+     static EVENTS: RefCell<Vec<egui::Event>> = const { RefCell::new(Vec::new()) };
++    /// Input events for the other windows' next frame, by viewport.
++    static CHILD_EVENTS: RefCell<egui::ViewportIdMap<Vec<egui::Event>>> = RefCell::new(egui::ViewportIdMap::default());
+ }
+ 
+ fn record(mut out: egui::FullOutput) {
+@@ -49,6 +51,7 @@ impl Desk {
+             let mut input = RawInput { viewport_id: id, ..RawInput::default() };
+             input.viewports = INFOS.with(|i| i.borrow().clone());
+             input.viewports.entry(id).or_default().parent = Some(viewport.ids.parent);
++            input.events = CHILD_EVENTS.with(|e| e.borrow_mut().remove(&id).unwrap_or_default());
+             let mut cb = viewport.viewport_ui_cb;
+             record(ctx.run_ui(input, |ui| cb(ui)));
+         });
+@@ -577,3 +580,37 @@ fn quit_with_a_draft_in_one_window_and_unsaved_cells_in_another_asks_in_order_an
+     assert_eq!(desk.app.session.documents().len(), 2);
+     assert_eq!(desk.windows.shown_windows(), [w1, w2]);
+ }
++
++/// Keys a window holds for its next frame are typed into that window wherever it is drawn next,
++/// and go with it when it hides: when the root's window hides, the window that moves into the root
++/// gets the keys it held itself, and none of the hidden one's.
++#[test]
++fn held_keys_stay_with_their_window_when_another_moves_into_the_root() {
++    let mut desk = Desk::new(true);
++    desk.app.run("file.new", json!({})).unwrap();
++    desk.frames(3);
++    let (w1, w2) = (desk.window_of(0), desk.window_of(1));
++    assert_eq!(desk.windows.root_window(), Some(w1));
++    // Each window gets a letter, Enter and a letter in one frame: the Enter and the letter after
++    // it wait for the window's next frame.
++    let typed = |first: &str, second: &str| {
++        let enter =
++            |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
++        vec![egui::Event::Text(first.into()), enter(true), enter(false), egui::Event::Text(second.into())]
++    };
++    EVENTS.with(|e| e.borrow_mut().extend(typed("1", "2")));
++    let child = desk.viewport(w2);
++    CHILD_EVENTS.with(|e| e.borrow_mut().insert(child, typed("a", "b")));
++    desk.frame_with(|_, _| {});
++    desk.frame_with(|app, _| app.run_or_alert("view.hideWindow", json!({"window": w1})));
++    desk.frames(3);
++    assert_eq!(desk.windows.root_window(), Some(w2), "Book2's window moves into the root");
++    desk.app.enter_window(w2);
++    let a1 = desk.app.session.doc().unwrap().wb.active().unwrap().input_text(CellRef::parse("A1").unwrap());
++    assert_eq!(a1, "a", "Book2's Enter entered its letter");
++    assert_eq!(
++        desk.app.editor.as_ref().map(|ed| (ed.cell.to_string(), ed.text.clone())),
++        Some(("A2".into(), "b".into())),
++        "Book2's own keys went on in it"
++    );
++}
+diff --git a/crates/ui-egui/tests/it/ime_composition.rs b/crates/ui-egui/tests/it/ime_composition.rs
+index 8d0d4c2..bedd2e0 100644
+--- a/crates/ui-egui/tests/it/ime_composition.rs
++++ b/crates/ui-egui/tests/it/ime_composition.rs
+@@ -141,3 +141,317 @@ fn ascii_text_still_seeds_editor_no_regression() {
+     h.run_steps(2);
+     assert_eq!(editor_text(&h).as_deref(), Some("abc"), "ASCII typing must still seed the editor");
+ }
++
++/// What `a1` holds, as typed.
++fn input(h: &Harness, a1: &str) -> String {
++    h.state().session.active().unwrap().wb.active().unwrap().input_text(CellRef::parse(a1).unwrap())
++}
++
++/// A key's press and release.
++fn key(key: egui::Key) -> [Event; 2] {
++    let k = |pressed| Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers: egui::Modifiers::NONE };
++    [k(true), k(false)]
++}
++
++/// Keys typed faster than the frames come all arrive in one: each goes where it would have gone
++/// a frame at a time. The first one opens the editor and the next ones type into it; Enter ends
++/// the cell and what was typed after it starts the next one.
++#[test]
++fn keys_typed_within_one_frame_land_in_order() {
++    let mut h = fixture();
++    h.input_mut().events.extend(["1", "5", "0"].map(|t| Event::Text(t.into())));
++    h.run_steps(4);
++    assert_eq!(editor_text(&h).as_deref(), Some("150"), "every key typed into the new edit");
++    let mut typed: Vec<Event> = key(egui::Key::Enter).into();
++    typed.extend([Event::Text("a".into()), Event::Text("b".into())]);
++    typed.extend(key(egui::Key::Enter));
++    typed.push(Event::Text("c".into()));
++    h.input_mut().events.extend(typed);
++    h.run_steps(8);
++    assert_eq!((input(&h, "A1"), input(&h, "A2")), ("150".into(), "ab".into()), "the keys after Enter went to the next cell");
++    assert_eq!(editor_text(&h).as_deref(), Some("c"), "and the keys after the second Enter to the third");
++    assert_eq!(h.state().editor.as_ref().map(|ed| ed.cell.to_string()).as_deref(), Some("A3"));
++}
++
++/// A composition that goes on after Enter in the same frame belongs to the next cell: it neither
++/// joins the cell Enter ended nor loses its first syllable.
++#[test]
++fn a_composition_typed_on_after_enter_starts_the_next_cell() {
++    let mut h = fixture();
++    let preedit = |t: &str| Event::Ime(ImeEvent::Preedit { text: t.into(), active_range_chars: None });
++    let mut typed = vec![Event::Ime(ImeEvent::Commit("가".into())), preedit("나"), Event::Ime(ImeEvent::Commit("나".into()))];
++    typed.extend(key(egui::Key::Enter));
++    typed.extend([preedit("ㄷ"), preedit("다"), Event::Ime(ImeEvent::Commit("다".into())), preedit("라")]);
++    h.input_mut().events.extend(typed);
++    h.run_steps(8);
++    assert_eq!(input(&h, "A1"), "가나", "Enter ended the first cell with what was typed before it");
++    assert_eq!(editor_text(&h).as_deref(), Some("다라"), "the next cell has the syllables typed after it");
++}
++
++/// A browser gives a key's text before the key when its own text field doesn't have the focus:
++/// Shift+Space then still selects the row and types no space, the text and its key read together.
++#[test]
++fn shift_space_whose_text_comes_first_types_nothing() {
++    let mut h = fixture();
++    let k = |pressed| Event::Key {
++        key: egui::Key::Space,
++        physical_key: Some(egui::Key::Space),
++        pressed,
++        repeat: false,
++        modifiers: egui::Modifiers::SHIFT,
++    };
++    h.input_mut().events.extend([Event::Text(" ".into()), k(true), k(false)]);
++    h.run_steps(4);
++    assert!(h.state().editor.is_none(), "Shift+Space opened no edit");
++}
++
++/// A picture pasted after the key that ends an edit waits with the keys after that key: Esc, ↓ and
++/// a pasted picture in one frame put the picture one row down, as one frame each would.
++#[test]
++fn a_picture_pasted_after_the_key_that_ends_an_edit_waits_its_turn() {
++    let mut h = fixture();
++    h.input_mut().events.push(Event::Text("x".into()));
++    h.run_steps(2);
++    assert_eq!(editor_text(&h).as_deref(), Some("x"));
++    let mut typed: Vec<Event> = key(egui::Key::Escape).into();
++    typed.extend(key(egui::Key::ArrowDown));
++    typed.push(Event::PasteImage(std::sync::Arc::new(egui::ColorImage::new([4, 3], vec![egui::Color32::RED; 12]))));
++    h.input_mut().events.extend(typed);
++    h.run_steps(6);
++    let sh = h.state().session.active().unwrap().wb.active().unwrap();
++    let at: Vec<String> = sh.images.iter().map(|i| i.anchor.cell.a1()).collect();
++    assert_eq!(at, ["A2"], "the picture went where ↓ led");
++}
++
++/// Enter held over to the next frame goes the way it was pressed: an unshifted Enter typed after ←
++/// in one frame, in an edit opened with F2, moves down even with Shift down by the next frame.
++#[test]
++fn enter_held_over_to_the_next_frame_goes_the_way_it_was_pressed() {
++    let mut s = crate::support::blank_session();
++    s.execute("selection.set", json!({"cell": "B2"})).unwrap();
++    let mut h = fixture_with(s);
++    h.input_mut().events.extend(key(egui::Key::F2));
++    h.run_steps(2);
++    h.input_mut().events.push(Event::Text("x".into()));
++    h.run_steps(2);
++    let mut typed: Vec<Event> = key(egui::Key::ArrowLeft).into();
++    typed.extend(key(egui::Key::Enter));
++    h.input_mut().events.extend(typed);
++    h.step();
++    h.input_mut().events.push(Event::ModifiersChanged(egui::Modifiers::SHIFT));
++    h.run_steps(4);
++    h.input_mut().events.push(Event::ModifiersChanged(egui::Modifiers::NONE));
++    h.run_steps(1);
++    assert_eq!(input(&h, "B2"), "x", "Enter ended the edit");
++    assert_eq!(h.state().session.active().unwrap().selection.active, CellRef::parse("B3").unwrap(), "and went down, as it was pressed");
++}
++
++/// The key typed in the frame after an edit began, or after the grid took the keyboard back,
++/// goes where it leads and the keys after it follow: Tab, Shift+Tab and the arrows typed then
++/// moved egui's focus to another widget instead, and what came next was lost.
++#[test]
++fn keys_typed_one_frame_each_after_an_edit_began_go_their_way() {
++    let mut h = fixture();
++    let k = |key: egui::Key, modifiers: egui::Modifiers| {
++        let e = |pressed| Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers };
++        vec![e(true), e(false)]
++    };
++    let text = |t: &str| vec![Event::Text(t.into())];
++    let (none, shift) = (egui::Modifiers::NONE, egui::Modifiers::SHIFT);
++    let frames = [
++        text("t"),
++        k(egui::Key::Tab, none),
++        text("u"),
++        k(egui::Key::Tab, shift),
++        k(egui::Key::ArrowDown, none),
++        text("v"),
++        k(egui::Key::ArrowRight, none),
++        text("w"),
++    ];
++    for frame in frames {
++        h.input_mut().events.extend(frame);
++        h.step();
++    }
++    h.run_steps(4);
++    let typed: Vec<String> = ["A1", "B1", "A2"].map(|c| input(&h, c)).into();
++    assert_eq!(typed, ["t", "u", "v"], "each key went to the cell it was typed for");
++    assert_eq!(
++        h.state().editor.as_ref().map(|ed| (ed.cell.to_string(), ed.text.clone())),
++        Some(("B2".into(), "w".into())),
++        "and the last one started B2"
++    );
++}
++
++/// What is typed into the formula bar and the Tab or Enter that ends it, typed within one frame,
++/// go in once: the cell takes the text and the key after the end starts the next cell. The grid,
++/// drawn after the bar, acted on the frame's keys again (`=1+1`, Tab, `z` left B1 open with
++/// `=1+1z`), and keys typed as the bar's edit began went to the grid instead.
++#[test]
++fn keys_that_end_a_formula_bar_edit_go_in_once() {
++    for (end, next) in [(egui::Key::Tab, "B1"), (egui::Key::Enter, "A2")] {
++        for wait in [2, 0] {
++            let mut h = fixture();
++            h.state_mut().begin_edit(None, true);
++            h.run_steps(wait);
++            let mut typed: Vec<Event> = ["=", "1", "+", "1"].map(|t| Event::Text(t.into())).into();
++            typed.extend(key(end));
++            typed.push(Event::Text("z".into()));
++            h.input_mut().events.extend(typed);
++            h.run_steps(6);
++            let after = format!("{end:?} after {wait} frames");
++            assert_eq!(input(&h, "A1"), "=1+1", "{after}: the bar's text went into A1");
++            assert_eq!(
++                h.state().editor.as_ref().map(|ed| (ed.cell.to_string(), ed.text.clone())),
++                Some((next.into(), "z".into())),
++                "{after}: the key after it started {next}"
++            );
++        }
++    }
++}
++
++/// The letters typed right after F2, in one frame, go into the cell F2 opened: the grid took the
++/// first as one that starts an edit, and it replaced what the cell held (`abc`, F2, `Z` left `Z`).
++#[test]
++fn keys_typed_with_the_key_that_opens_an_edit_go_into_it() {
++    let mut s = crate::support::blank_session();
++    s.execute("cell.set", json!({"cell": "A1", "input": "abc"})).unwrap();
++    let mut h = fixture_with(s);
++    let mut typed: Vec<Event> = key(egui::Key::F2).into();
++    typed.extend([Event::Text("Z".into()), Event::Text("W".into())]);
++    typed.extend(key(egui::Key::Enter));
++    h.input_mut().events.extend(typed);
++    h.run_steps(6);
++    assert_eq!(input(&h, "A1"), "abcZW", "the letters went after what A1 held");
++}
++
++/// The keys typed in the frame the formula bar is clicked in go into it: the click began the edit
++/// in the bar and nothing took them (`=1+1` typed with the click left `1+1` in the cell).
++#[test]
++fn keys_typed_with_the_click_on_the_formula_bar_go_into_it() {
++    let mut h = fixture();
++    let at = gridcraft_ui_egui::formula_bar::BarLayout::get(&h.ctx).field.center();
++    let button = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
++    h.input_mut().events.extend([Event::PointerMoved(at), button(true)]);
++    h.step();
++    let mut typed = vec![button(false)];
++    typed.extend(["=", "1", "+", "1"].map(|t| Event::Text(t.into())));
++    typed.extend(key(egui::Key::Tab));
++    typed.push(Event::Text("z".into()));
++    h.input_mut().events.extend(typed);
++    h.run_steps(8);
++    assert_eq!(input(&h, "A1"), "=1+1", "the keys typed with the click went into the bar");
++    assert_eq!(
++        h.state().editor.as_ref().map(|ed| (ed.cell.to_string(), ed.text.clone())),
++        Some(("B1".into(), "z".into())),
++        "and the key after Tab started B1"
++    );
++}
++
++/// A key typed twice in a frame is acted on once: the second Backspace opened B1, and the letter
++/// after it goes in there. Held from the first Backspace, which cleared A1:B1, ArrowRight and
++/// Backspace ran again in B1's editor, which left B1 empty and put the letter over what C1 held.
++#[test]
++fn a_key_typed_twice_in_a_frame_is_acted_on_once() {
++    let mut s = crate::support::blank_session();
++    s.execute("cell.set", json!({"cell": "C1", "input": "keep"})).unwrap();
++    s.execute("selection.set", json!({"range": "A1:B1"})).unwrap();
++    let mut h = fixture_with(s);
++    let mut typed: Vec<Event> = key(egui::Key::Backspace).into();
++    typed.extend(key(egui::Key::ArrowRight));
++    typed.extend(key(egui::Key::Backspace));
++    typed.push(Event::Text("X".into()));
++    typed.extend(key(egui::Key::Enter));
++    h.input_mut().events.extend(typed);
++    h.run_steps(8);
++    assert_eq!((input(&h, "B1"), input(&h, "C1")), ("X".into(), "keep".into()));
++}
++
++/// Ctrl+; puts today's date in an edit, and the `;` a system may type with it stays out of it
++/// (Windows and Linux, where Ctrl+; is one of the ribbon's shortcuts).
++#[test]
++fn the_text_typed_with_ctrl_semicolon_stays_out_of_its_edit() {
++    let mut h = fixture();
++    let ctrl = egui::Modifiers::CTRL | egui::Modifiers::COMMAND;
++    let k = |pressed| Event::Key { key: egui::Key::Semicolon, physical_key: Some(egui::Key::Semicolon), pressed, repeat: false, modifiers: ctrl };
++    h.input_mut().events.extend([k(true), Event::Text(";".into()), k(false)]);
++    h.run_steps(4);
++    let text = editor_text(&h).expect("Ctrl+; opened an edit");
++    assert!(!text.is_empty() && !text.contains(';'), "{text}");
++}
++
++/// Letters typed in the frame of a shortcut that types its own character go with that character:
++/// after Alt+= they don't change AutoSum's formula, and after Shift+Space, which selects the row,
++/// they don't start an edit in the next frame.
++#[test]
++fn letters_typed_with_a_shortcuts_own_text_go_with_it() {
++    let mut s = crate::support::blank_session();
++    s.execute("range.setValues", json!({"range": "A1", "values": [[1], [2]]})).unwrap();
++    s.execute("selection.set", json!({"cell": "A3"})).unwrap();
++    let mut h = fixture_with(s);
++    let alt_equals =
++        Event::Key { key: egui::Key::Equals, physical_key: Some(egui::Key::Equals), pressed: true, repeat: false, modifiers: egui::Modifiers::ALT };
++    h.input_mut().events.extend([alt_equals, Event::Text("=".into()), Event::Text("x".into())]);
++    h.run_steps(4);
++    assert_eq!(editor_text(&h).as_deref(), Some("=SUM(A1:A2)"), "Alt+=");
++    let mut h = fixture();
++    let space = |pressed| Event::Key {
++        key: egui::Key::Space,
++        physical_key: Some(egui::Key::Space),
++        pressed,
++        repeat: false,
++        modifiers: egui::Modifiers::SHIFT,
++    };
++    h.input_mut().events.extend([space(true), Event::Text(" ".into()), space(false), Event::Text("x".into())]);
++    h.run_steps(4);
++    assert!(h.state().editor.is_none(), "Shift+Space started an edit with {:?}", editor_text(&h));
++}
++
++/// A paste typed in the frame of a Space that toggles a checkbox goes in at once, on the sheet it
++/// was typed on: no edit began, yet it waited for the next frame and went to the sheet brought
++/// forward meanwhile.
++#[test]
++fn a_paste_typed_with_a_checkbox_space_goes_in_at_once() {
++    let mut s = crate::support::blank_session();
++    s.execute("home.insertSheet", json!({})).unwrap();
++    s.execute("sheet.activate", json!({"sheet": 0})).unwrap();
++    s.execute("cell.set", json!({"cell": "B2", "input": "FALSE"})).unwrap();
++    s.execute("insert.checkbox", json!({"range": "B2"})).unwrap();
++    s.execute("selection.set", json!({"cell": "B2"})).unwrap();
++    let mut h = fixture_with(s);
++    let space = |pressed| Event::Key {
++        key: egui::Key::Space,
++        physical_key: Some(egui::Key::Space),
++        pressed,
++        repeat: false,
++        modifiers: egui::Modifiers::NONE,
++    };
++    h.input_mut().events.extend([space(true), Event::Text(" ".into()), space(false), Event::Paste("pasted".into())]);
++    h.step();
++    h.state_mut().session.execute("sheet.activate", json!({"sheet": 1})).unwrap();
++    h.run_steps(4);
++    let wb = &h.state().session.active().unwrap().wb;
++    let at = |sheet: usize, a1: &str| wb.sheet(sheet).unwrap().input_text(CellRef::parse(a1).unwrap());
++    assert_eq!((at(0, "B2"), at(1, "A1"), at(1, "B2")), ("pasted".into(), String::new(), String::new()));
++}
++
++/// A paste held for a later frame takes the HTML the clipboard had along with its text, not what a
++/// copy made meanwhile put there: the same text with another number behind it doesn't give the
++/// cell that number. `a`, Enter and a paste typed in one frame paste into A2 two frames later.
++#[test]
++fn a_held_paste_takes_the_html_it_came_with() {
++    let html = |n: u32| format!(r#"<table><tr><td x:num="{n}">Rp10,000.00</td></tr></table>"#);
++    let clipboard = std::sync::Arc::new(std::sync::Mutex::new(html(10000)));
++    let read = clipboard.clone();
++    let services = gridcraft_ui_egui::Services { paste_html: Some(Box::new(move || Some(read.lock().unwrap().clone()))), ..Default::default() };
++    let builder = crate::common::builder().allow_missing_glyphs().with_size(egui::vec2(1200.0, 800.0));
++    let mut h = crate::common::harness_with(builder, crate::common::prepare(SheetApp::new(crate::support::blank_session(), services)), 4);
++    let mut typed = vec![Event::Text("a".into())];
++    typed.extend(key(egui::Key::Enter));
++    typed.push(Event::Paste("Rp10,000.00".into()));
++    h.input_mut().events.extend(typed);
++    h.step();
++    *clipboard.lock().unwrap() = html(20000);
++    h.run_steps(6);
++    let value = h.state().session.active().unwrap().wb.active().unwrap().value(CellRef::parse("A2").unwrap());
++    assert_eq!((input(&h, "A1"), value), ("a".into(), gridcraft_engine::core::Value::number(10000.0)));
++}

@@ -150,12 +150,61 @@ export function formPeekHref(token: string, mode: "side" | "center") {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-/** Closes a form's peek, leaving the page that was open. */
+// The form whose builder's "미리보기" opened its window, till the window takes it (takeFormPreviewPress).
+let previewedFromBuilder: string | null = null;
+
+/**
+ * A form's "미리보기" from its builder: its window over the page
+ * (`?pf=<its link>&pfm=c`), a step in the tab's history as a button's form's,
+ * so the way back and a reload show it again. The view the address names
+ * stays where it is the page's own (a full-page database's builder:
+ * `?v=<its view>&pf=…&pfm=c`, the builder under it again); a builder in a
+ * database's peek gives way to it, its view with it, as a peek taking
+ * another's place does (peekKeepsView). Pressed again while it shows (Enter
+ * on "미리보기", which keeps the focus behind it), it stays as it is.
+ */
+export function openFormPreview(token: string) {
+  const url = new URL(formPeekHref(token, "center"), window.location.origin);
+  if (new URLSearchParams(window.location.search).has("p")) url.searchParams.delete("v");
+  const href = `${url.pathname}${url.search}${url.hash}`;
+  if (href === `${window.location.pathname}${window.location.search}${window.location.hash}`) return;
+  previewedFromBuilder = token;
+  pushRoute(href);
+}
+
+/** Whether its builder's "미리보기" opened the form's window now, which takes no focus in then (FormPeek). */
+export function takeFormPreviewPress(token: string) {
+  const pressed = previewedFromBuilder === token;
+  previewedFromBuilder = null;
+  return pressed;
+}
+
+/** Closes a form's peek, leaving the page that was open, a step of its own as a page's peek's close (closePagePeek). */
 export function closeFormPeek() {
   const url = new URL(window.location.href);
   url.searchParams.delete(FORM_PEEK_PARAM);
   url.searchParams.delete(FORM_PEEK_MODE_PARAM);
-  replaceRoute(`${url.pathname}${url.search}${url.hash}`);
+  pushRoute(`${url.pathname}${url.search}${url.hash}`);
+}
+
+/**
+ * A peek turned between beside the page and its middle (its "보기 옵션
+ * 변경"), a step of its own in the tab's history as its close is
+ * (closePagePeek): the way back shows it as it stood before.
+ */
+export function turnPeek(href: string) {
+  pushRoute(href);
+}
+
+/**
+ * Opens a page where the page `standing` is open — the copy its "…" made of
+ * it: in its peek, at the side or in the middle, the page behind staying, and
+ * the way back brings it back; else whole.
+ */
+export function openInPlaceOf(standing: string, pageId: string) {
+  const search = new URL(window.location.href).searchParams, mode = peekModeOf(search.get("pm"));
+  if (mode === "full" || peekedPageId(search.get("p")) !== standing) pushRoute(pageHref(pageId));
+  else turnPeek(pagePeekHref(pageId, mode));
 }
 
 /** Opens a page in a side peek, as ⌥Click does. */
@@ -214,12 +263,28 @@ export function openPersonInPeek(userId: string, pressed: Element | null | undef
 }
 
 /**
- * Closes the peek, leaving the page that was open. The view its address
- * named stays (an inline database's peek closed by "»" leaves `?v=`), naming
- * the peek's view, not one for the page to take
- * (noteViewLeftByPeek).
+ * Closes the peek, leaving the page that was open, as a step of its own in
+ * the tab's history however it closes ("»", Escape, a press beside it, the
+ * sidebar opened over its room): the way back opens the peek again, and the
+ * way forward closes it again — as a row's peek in a view closes
+ * (useDatabaseViewController). The view its address named stays (an inline
+ * database's peek closed by "»" leaves `?v=`), naming the peek's view, not
+ * one for the page to take (noteViewLeftByPeek).
  */
 export function closePagePeek() {
+  pushRoute(addressPeekClosed());
+}
+
+/**
+ * Closes the peek of a page it made and lets go as it closes (the sidebar's
+ * "+" page left empty): the page gone, its step goes with it, the way back
+ * not opening it again.
+ */
+export function closePagePeekLettingGo() {
+  replaceRoute(addressPeekClosed());
+}
+
+function addressPeekClosed() {
   const url = new URL(window.location.href);
   url.searchParams.delete("p");
   url.searchParams.delete("pm");
@@ -227,5 +292,5 @@ export function closePagePeek() {
   url.searchParams.delete(ADD_TO_PEEK_PARAM);
   // Told first: what follows the address reads it as the address moves.
   if (url.searchParams.has("v")) noteViewLeftByPeek(`${url.pathname}${url.search}`);
-  replaceRoute(`${url.pathname}${url.search}${url.hash}`);
+  return `${url.pathname}${url.search}${url.hash}`;
 }

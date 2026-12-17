@@ -41,6 +41,20 @@ export function emptyBodyPress(event: PointerEvent): "below" | null {
 }
 
 /**
+ * Whether a press at (x, y) lands off the own box of a page's body that
+ * holds no line yet (`surface`, the body's region): in its frame's margins,
+ * beside its column, under its room or past it. Such a press makes no first
+ * line and puts no caret down — what is typed next goes nowhere — as only a
+ * press on the body's own room starts its writing. A body with lines takes
+ * a press below them in its margins too, for a line at its end.
+ */
+export function pressOffEmptyBody(surface: HTMLElement | null | undefined, x: number, y: number): boolean {
+  if (!surface || surface.querySelector("[data-native-editor-content]")?.firstElementChild) return false;
+  const box = surface.getBoundingClientRect();
+  return x < box.left || x > box.right || y < box.top || y > box.bottom;
+}
+
+/**
  * A page just made whose title was never written, nor anything else of it
  * changed (its first revision, no title): a press under its title makes no
  * line, and what is typed then goes nowhere (a page made from the sidebar,

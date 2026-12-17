@@ -61,7 +61,7 @@ func presentAppGuests(installID, tenancy string, after timeIDCursor, now time.Ti
 		if session.InstallID != installID || session.Tenancy != tenancy || !session.Expires.After(now) {
 			continue
 		}
-		guest := appPresentGuestWire{Guest: appGuestTokenHash(token)[:16], Room: session.Room, LinkID: session.LinkID,
+		guest := appPresentGuestWire{Guest: appGuestID(token), Room: session.Room, LinkID: session.LinkID,
 			ExpiresAt: session.Expires.UnixMilli()}
 		if after.ID == "" || guest.ExpiresAt < after.At || guest.ExpiresAt == after.At && guest.Guest > after.ID {
 			guests = append(guests, guest)

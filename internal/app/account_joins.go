@@ -12,7 +12,7 @@ import (
 )
 
 // How each account came in by an invitation — which kind, to which
-// workspace, sent by whom, and when — kept for the server's administrator,
+// workspace or of which service, sent by whom, and when — kept for the server's administrator,
 // who sees it in Server admin › Users beside the account's devices and
 // ends any of them at once, so who came in by which invitation and when is
 // plain to them. An account made without one has none.
@@ -21,20 +21,23 @@ import (
 type accountJoin struct {
 	Kind        string
 	WorkspaceID string
-	InviterID   string
+	// Service names the service whose own invitation it was
+	// (service_invitations.go), in place of a workspace.
+	Service   string
+	InviterID string
 }
 
 // recordAccountJoin keeps how a new account came in, when an invitation
 // admitted it.
 func recordAccountJoin(txApp core.App, userID string, join accountJoin, now time.Time) error {
-	if join.Kind == "" || join.WorkspaceID == "" {
+	if join.Kind == "" || (join.WorkspaceID == "" && join.Service == "") {
 		return nil
 	}
 	_, err := txApp.DB().NewQuery(`INSERT INTO {{leafen_account_joins}}
-		([[user_id]], [[kind]], [[workspace_id]], [[inviter_id]], [[created_at]])
-		VALUES ({:user}, {:kind}, {:workspace}, {:inviter}, {:now})
+		([[user_id]], [[kind]], [[workspace_id]], [[service]], [[inviter_id]], [[created_at]])
+		VALUES ({:user}, {:kind}, NULLIF({:workspace}, ''), {:service}, {:inviter}, {:now})
 		ON CONFLICT ([[user_id]]) DO NOTHING`).Bind(dbx.Params{
-		"user": userID, "kind": join.Kind, "workspace": join.WorkspaceID,
+		"user": userID, "kind": join.Kind, "workspace": join.WorkspaceID, "service": join.Service,
 		"inviter": join.InviterID, "now": now.UnixMilli(),
 	}).Execute()
 	return err
@@ -85,10 +88,11 @@ func readAdministratorAccountDevices(event *core.RequestEvent) error {
 	joined := struct {
 		Kind          string `db:"kind"`
 		WorkspaceName string `db:"workspace_name"`
+		Service       string `db:"service"`
 		InviterName   string `db:"inviter_name"`
 		CreatedAt     int64  `db:"created_at"`
 	}{}
-	err := event.App.DB().NewQuery(`SELECT [[entry]].[[kind]], COALESCE([[workspace]].[[name]], '') AS [[workspace_name]],
+	err := event.App.DB().NewQuery(`SELECT [[entry]].[[kind]], COALESCE([[workspace]].[[name]], '') AS [[workspace_name]], [[entry]].[[service]],
 			` + accountNameSQL("inviter") + ` AS [[inviter_name]], [[entry]].[[created_at]]
 		FROM {{leafen_account_joins}} [[entry]]
 		LEFT JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[entry]].[[workspace_id]]
@@ -100,6 +104,7 @@ func readAdministratorAccountDevices(event *core.RequestEvent) error {
 	if err == nil {
 		response.Join = &administratorAccountJoin{
 			Kind: joined.Kind, WorkspaceName: joined.WorkspaceName, InviterName: joined.InviterName,
+			Service: joined.Service, ServiceName: serviceTitle(joined.Service),
 			JoinedAt: time.UnixMilli(joined.CreatedAt).UTC().Format(time.RFC3339Nano),
 		}
 	}
@@ -141,7 +146,7 @@ func administratorAccountDevicesError(event *core.RequestEvent, err error) error
 func revokeAdministratorAccountSession(event *core.RequestEvent) error {
 	input := administratorAccountMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "session-bind")
+		return administratorAccountBodyError(event, "account change", err, "session-bind")
 	}
 	sessionID := strings.TrimSpace(event.Request.PathValue("sessionId"))
 	if !validAuthSessionID(sessionID) {
@@ -149,22 +154,13 @@ func revokeAdministratorAccountSession(event *core.RequestEvent) error {
 	}
 	return applyAdministratorAccountMutation(event, input.RequestID, input.ExpectedRevision, "session-revoke", sessionID,
 		func(txApp core.App, targetID string, state storedAdministratorAccountState) (string, error) {
-			now := time.Now().UTC().UnixMilli()
-			result, err := txApp.DB().NewQuery(`UPDATE {{leafen_auth_sessions}}
-				SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-				WHERE [[id]] = {:id} AND [[owner_id]] = {:owner} AND [[revoked_at]] = 0`).
-				Bind(dbx.Params{"id": sessionID, "owner": targetID, "now": now}).Execute()
+			ended, err := endSignIns(txApp, `[[id]] = {:id} AND [[owner_id]] = {:owner}`, dbx.Params{"id": sessionID, "owner": targetID})
+			if err == nil && ended != 1 {
+				err = errAdministratorAccountSessionNotFound
+			}
 			if err != nil {
 				return "", err
 			}
-			if changed, err := result.RowsAffected(); err != nil || changed != 1 {
-				if err == nil {
-					err = errAdministratorAccountSessionNotFound
-				}
-				return "", err
-			}
-			recheckCollaborationAccessAfterCommit(txApp)
-			endSignInWaits(txApp, targetID)
 			return state.Status, nil
 		})
 }

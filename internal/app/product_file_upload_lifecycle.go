@@ -46,7 +46,7 @@ func prepareProductFileUpload(event *core.RequestEvent) error {
 	if err := normalizeProductFileUploadInput(&input); err != nil {
 		return fileUploadError(event, err, "prepare-validate")
 	}
-	if err := requireDataDiskRoom(event.App, dataDiskPartsBytes(input.Size)); err != nil {
+	if err := requireStoredFileRoom(event.App, dataDiskPartsBytes(input.Size)); err != nil {
 		return writeServerDiskLow(event, "file-upload", err)
 	}
 
@@ -385,7 +385,7 @@ func fileUploadError(event *core.RequestEvent, err error, stage string) error {
 	}
 	if code := storedFileTypeAdmissionCode(err); code != "" {
 		return writeAPIError(
-			event, http.StatusBadRequest, code, "Check the file type.", "file_upload", stage, code, err,
+			event, http.StatusBadRequest, code, storedFileTypeRefusal, "file_upload", stage, code, err,
 			diagnosticSourcePosition(1),
 		)
 	}

@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"net/http"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -20,8 +21,15 @@ import (
 // place it has now: a value changed on a screen that hasn't heard of a move
 // made elsewhere — another person's, another tab's, an agent's, or one made
 // while this screen was offline and sent once it was back — doesn't put the
-// row back where that screen last saw it. A row the change moves, and one
-// the server doesn't have yet, takes the place it carries.
+// row back where that screen last saw it. A row the change moves takes the
+// place it carries.
+//
+// A row its writer read from the server (existing) that no row holds now
+// was deleted for good since — a new row taken back with ⌘Z, a row deleted
+// from the trash, elsewhere —: the change is refused as the row not found,
+// and isn't what makes it again with only the values that screen changed. A
+// row the writer makes isn't marked so, and one marked as keeping its place
+// alone, unknown here, takes the place it carries.
 
 // resolveGraphWriterBases resolves the blocks' content, the properties and
 // the rows' places a change's writer saw against what is stored.
@@ -38,16 +46,18 @@ func resolveGraphWriterBases(app core.App, doc *crdt.Doc, ownerID string, operat
 
 // keepGraphRowPlaces gives each row written as keeping its place the place
 // it has, in a copy of the change; a row of another data source than the
-// one stored keeps what it carries, refused or taken as before.
+// one stored keeps what it carries, refused or taken as before. A row its
+// writer read that is gone refuses the change (databaseRowGoneSinceRead).
 func keepGraphRowPlaces(app core.App, ownerID string, operations []graphOperation) ([]graphOperation, error) {
 	resolved := operations
 	copied := false
 	for index, operation := range operations {
-		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil || !operation.Row.KeepsPlace {
+		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil || (!operation.Row.KeepsPlace && !operation.Row.Existing) {
 			continue
 		}
 		row := *operation.Row
-		row.KeepsPlace = false
+		keeps, read := row.KeepsPlace, row.Existing
+		row.KeepsPlace, row.Existing = false, false
 		stored := struct {
 			Source   string `db:"data_source_id"`
 			Position string `db:"position"`
@@ -58,9 +68,15 @@ func keepGraphRowPlaces(app core.App, ownerID string, operations []graphOperatio
 			Bind(dbx.Params{"owner": ownerID, "id": row.ID}).One(&stored)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
+			if !read {
+				break
+			}
+			if err := databaseRowGoneSinceRead(app, row.ID); err != nil {
+				return nil, err
+			}
 		case err != nil:
 			return nil, err
-		case stored.Source == row.DataSourceID:
+		case keeps && stored.Source == row.DataSourceID:
 			row.Position, row.SubitemParentID = stored.Position, nil
 			if stored.Parent != "" {
 				parent := stored.Parent
@@ -73,4 +89,21 @@ func keepGraphRowPlaces(app core.App, ownerID string, operations []graphOperatio
 		resolved[index] = graphOperation{Kind: graphOperationKindUpsertRow, Row: &row}
 	}
 	return resolved, nil
+}
+
+// databaseRowGoneSinceRead refuses a write of a row its writer read that no
+// row holds now, under any owner: it was deleted for good since.
+func databaseRowGoneSinceRead(app core.App, rowID string) error {
+	var held int
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": rowID}).Row(&held); err != nil {
+		return err
+	}
+	if held != 0 {
+		return nil
+	}
+	return &graphRequestError{
+		status: http.StatusNotFound, code: errorCodeDatabaseRowPageNotFound,
+		message: "This database item was deleted for good after it was read; a change to it doesn't make it again.",
+	}
 }

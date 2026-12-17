@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AppPackageReview, AppPermission, AppTenancy } from "@/appPlatformWire.generated";
-import { settingsErrorMessage } from "@/lib/settingsErrors";
+import { appPlatformErrorCodes, type AppPackageReview, type AppPermission, type AppTenancy } from "@/appPlatformWire.generated";
+import { LeafenApiError } from "@/apiTransport";
+import { appPackageRefusal } from "./appPackageRefusal";
 import type { Session } from "@/types";
-import { appText, fetchCatalogApp, installAppPackage, listInstalledApps } from "./administratorAppsApi";
+import { formatFileSize } from "@/components/database/files";
+import { appText, fetchCatalogApp, fetchGitHubApp, installAppPackage, listInstalledApps, uploadAppPackage } from "./administratorAppsApi";
 import { AppPackageReviewDialog } from "./AppPackageReviewDialog";
 import { AppSecretsDialog } from "./AppSecretsDialog";
 import { useAppPackageRead } from "./useAppPackageRead";
@@ -12,14 +14,26 @@ import { useAppPackageRead } from "./useAppPackageRead";
 const SETUP_KINDS = ["secret", "outsideSignIn", "webhook", "settingSocket", "personCredential"];
 
 /**
- * Installing one catalog app from where it is listed: its review over the
- * page — whom it reaches, every organization's members until an
- * organization turns it off — then what it needs set up, without leaving the page.
+ * Installing one catalog app from where it is listed, or a page plugin's
+ * package from its file (`file`) or from a GitHub release (`github`): its
+ * review over the page — whom it reaches, every organization's members until
+ * an organization turns it off — then what it needs set up, without leaving
+ * the page. A release that holds an app on the app platform instead goes to
+ * `onOtherKind`.
  */
-export function AppInstallFlow({ session, catalogId, appId, name, version, onInstalled, onClose }: {
+export function AppInstallFlow({ session, catalogId, appId, file, github, name, version, onChooseAgain, onOtherKind, onRead, onInstalled, onClose }: {
   session: Session;
   catalogId: string;
   appId: string;
+  /** A page plugin's package the person chose, read in place of a catalog's. */
+  file?: File;
+  /** A GitHub release's address, whose page plugin the server fetches in place of a catalog's. */
+  github?: string;
+  onOtherKind?: () => void;
+  /** Its review came. */
+  onRead?: () => void;
+  /** For a file that couldn't be read: another file chosen. */
+  onChooseAgain?: () => void;
   /** The app's name and version as listed, said while it is read. */
   name?: Record<string, string>;
   version?: string;
@@ -39,12 +53,22 @@ export function AppInstallFlow({ session, catalogId, appId, name, version, onIns
   const packages = useAppPackageRead(setReview);
 
   useEffect(() => {
-    packages.read({ source: "catalog", name: name ? appText(name, i18n.language) : undefined, detail: version ? t("apps.version", { version }) : undefined },
-      (signal) => Promise.all([fetchCatalogApp(session, catalogId, appId, signal), listInstalledApps(session, signal)]).then(([package_, listed]) => {
-        setTenancies(listed.tenancies ?? []);
-        setInTrash(listed.installs.some((install) => install.appId === appId && Boolean(install.removedAt)));
-        return package_;
-      }), (failure) => settingsErrorMessage(failure, t("apps.browse.fetchFailed")));
+    const what = file ? { source: "file" as const, name: file.name, detail: formatFileSize(file.size) }
+      : github ? { source: "github" as const, name: github }
+      : { source: "catalog" as const, name: name ? appText(name, i18n.language) : undefined, detail: version ? t("apps.version", { version }) : undefined };
+    const reading = (signal: AbortSignal) => (file ? uploadAppPackage(session, file, signal) : github ? fetchGitHubApp(session, github, signal)
+      : fetchCatalogApp(session, catalogId, appId, signal));
+    packages.read(what, (signal) => Promise.all([reading(signal).catch((failure: unknown) => {
+      // A release holding an app on the app platform is the platform's to read.
+      if (github && onOtherKind && failure instanceof LeafenApiError && failure.code === appPlatformErrorCodes.githubOtherKind) onOtherKind();
+      throw failure;
+    }), listInstalledApps(session, signal)]).then(([package_, listed]) => {
+      setTenancies(listed.tenancies ?? []);
+      setInTrash(listed.installs.some((install) => install.appId === package_.appId && Boolean(install.removedAt)));
+      onRead?.();
+      return package_;
+    }), (failure) => file ? appPackageRefusal(failure, t, t("apps.uploadFailed"), "file")
+      : appPackageRefusal(failure, t, t(github ? "apps.market.github.readFailed" : "apps.browse.fetchFailed")));
     // One flow reads its app once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,7 +86,7 @@ export function AppInstallFlow({ session, catalogId, appId, name, version, onIns
         onInstalled(name);
       }
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(appPackageRefusal(failure, t, t("apps.changeFailed")));
     } finally {
       setBusy(false);
     }
@@ -75,7 +99,7 @@ export function AppInstallFlow({ session, catalogId, appId, name, version, onIns
     );
   }
   return review || packages.reading ? (
-    <AppPackageReviewDialog review={review} reading={packages.reading} onReadAgain={packages.again}
+    <AppPackageReviewDialog review={review} reading={packages.reading} onReadAgain={file && onChooseAgain ? onChooseAgain : packages.again}
       busy={busy} inTrash={inTrash} error={error}
       onInstall={(acceptDataRemovals, personCredentials) => void install(acceptDataRemovals, personCredentials)} onClose={onClose} />
   ) : null;

@@ -40,6 +40,7 @@ import { staticProjectionSpans } from "./nativeTiptapGraph";
 import { BreadcrumbBlock, TableOfContentsBlock } from "./PageOutlineBlocks";
 import { selectBlockWithoutCaret } from "./slashBlockPlacement";
 import { childPageBlockPageId } from "./useBlockPageMenu";
+import { asOneStep } from "./pageUndo";
 import styles from "./editorStyles.generated.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
@@ -272,12 +273,12 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
       const one = adapter?.graph.blocks.find((candidate) => candidate.id === id);
       return (one && context.pages.find((page) => page.id === childPageBlockPageId(one))) ?? [];
     });
-    for (const page of [menuPage, ...others]) {
-      void pageMenu.onPageMetadataChange(page, { icon, iconType }, new AbortController().signal).then((result) => {
+    asOneStep(menuPage.id, () => {
+      for (const page of [menuPage, ...others]) void pageMenu.onPageMetadataChange(page, { icon, iconType }, new AbortController().signal).then((result) => {
         const landed = pageChangeLanded(result);
         if (typeof landed === "object") context.onPageChange(landed);
       }).catch((error: unknown) => sayPageChangeFailure((said, tone) => context.onStatus?.(said, tone), error, blockItemText("childPage.iconFailed")));
-    }
+    });
   }
 
   function rename(title: string | null) {

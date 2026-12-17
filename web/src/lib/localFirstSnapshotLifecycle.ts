@@ -16,7 +16,7 @@ export interface LocalFirstSnapshotIdentity {
 export interface LocalFirstSnapshotLoad<Value>
   extends LocalFirstSnapshotIdentity {
   /** The cached copy is older than what was shown here: it waits for the server, and shows only if that can't answer. */
-  cacheBehind?: () => boolean | Promise<boolean>;
+  cacheBehind?: (copy: Value) => boolean | Promise<boolean>;
   /**
    * What the screen already holds of it — the open page's graph, a table's
    * row, the sidebar's list — drawn at once (`onSnapshot(value, "held")`),
@@ -172,7 +172,7 @@ export function createLocalFirstSnapshotLifecycle<Value>(
       if (!input.isCurrent()) return null;
       let cached = quick === LATE ? null : quick;
       let cachedAccepted = false;
-      let copyHeldBack = Boolean(cached && await input.cacheBehind?.());
+      let copyHeldBack = Boolean(cached && await input.cacheBehind?.(cached.value));
       if (!input.isCurrent()) return null;
       if (cached && !copyHeldBack && !serverAhead()) {
         cachedAccepted = await input.onSnapshot(cached.value, "cache") !== false;
@@ -185,7 +185,7 @@ export function createLocalFirstSnapshotLifecycle<Value>(
         if (!late || answered || serverAhead() || !input.isCurrent()) return;
         cached = late;
         drawing = (async () => {
-          copyHeldBack = Boolean(await input.cacheBehind?.());
+          copyHeldBack = Boolean(await input.cacheBehind?.(late.value));
           if (copyHeldBack || answered || serverAhead() || !input.isCurrent()) return;
           cachedAccepted = await input.onSnapshot(late.value, "cache") !== false;
         })();

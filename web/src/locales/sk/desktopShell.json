@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Súbor",
-      "closeWindow": "Zavrieť okno"
+      "closeWindow": "Zavrieť okno",
+      "switchService": "Prepnúť službu",
+      "openOnWeb": "Otvoriť na webe",
+      "print": "Tlačiť…"
     },
     "edit": {
       "title": "Upraviť",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Zobraziť",
-      "developerTools": "Prepnúť nástroje pre vývojárov"
+      "reload": "Znova načítať",
+      "forceReload": "Vynútiť načítanie",
+      "developerTools": "Prepnúť nástroje pre vývojárov",
+      "sidebar": "Zobraziť/skryť bočný panel",
+      "zoomIn": "Priblížiť",
+      "zoomOut": "Oddialiť",
+      "actualSize": "Skutočná veľkosť",
+      "fullScreen": "Prepnúť na celú obrazovku"
+    },
+    "history": {
+      "title": "História",
+      "back": "Späť",
+      "forward": "Dopredu"
     },
     "window": {
       "title": "Okno",
@@ -73,7 +88,14 @@
     "keepInBackground": "Ponechať na pozadí",
     "showImmediately": "Zobraziť okamžite"
   },
+  "caption": {
+    "minimize": "Minimalizovať",
+    "maximize": "Maximalizovať",
+    "restore": "Obnoviť",
+    "close": "Zavrieť"
+  },
   "text": {
+    "menu": "Ponuka textu",
     "addToDictionary": "Pridať do slovníka",
     "disableSpellCheck": "Vypnúť kontrolu pravopisu",
     "enableSpellCheck": "Zapnúť kontrolu pravopisu",
@@ -94,6 +116,11 @@
     "format": "Formát:",
     "allFiles": "Všetky súbory"
   },
+  "page": {
+    "leaveAsk": "Naozaj chcete opustiť túto stránku?",
+    "leave": "Opustiť stránku",
+    "stay": "Zostať na stránke"
+  },
   "fatal": {
     "windowFailed": "Leafen nedokázal otvoriť svoje okno: {{error}}",
     "webviewMissing": "Leafen potrebuje na otvorenie svojho okna modul Microsoft Edge WebView2 Runtime. Kliknutím na OK otvoríte stránku s ponukou na jeho stiahnutie, nainštalujte ho a znova otvorte Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen používa vašu polohu iba vtedy, keď pre miesto zvolíte „Aktuálna poloha“.",
     "camera": "Leafen používa kameru iba vtedy, keď sa rozhodnete naskenovať QR kód servera.",
-    "faceId": "Leafen používa Face ID iba vtedy, keď sa znova prihlasujete do Leafenu v tomto telefóne."
+    "microphone": "Leafen používa mikrofón iba vtedy, keď o to požiada obrazovka, ktorú práve používate, napríklad klip alebo hovor v messengeri či aplikácia, ktorá nahráva zvuk.",
+    "computerCamera": "Leafen používa kameru iba vtedy, keď o to požiada obrazovka, ktorú práve používate, napríklad videoklip alebo hovor v messengeri či aplikácia, ktorá používa kameru."
+  },
+  "phonePush": {
+    "newNotice": "Nové oznámenie"
   }
 }

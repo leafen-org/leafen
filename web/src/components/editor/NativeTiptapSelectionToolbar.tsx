@@ -1,5 +1,7 @@
 import { LINK_WINDOW_CHOICE, requestNativeTiptapLinkEdit } from "./nativeTiptapInlineUiEvents";
 import { normalizePastedLink } from "./editorInputModel";
+import { linkCopyAddress } from "./linkCopyAddress";
+import { textLinkHref } from "./richtextUrlPolicy";
 import { blocksById } from "./blockOccurrences";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -31,6 +33,7 @@ import { TextSelection, type EditorState, type Selection, type Transaction } fro
 import type { EditorView } from "@tiptap/pm/view";
 import { useTranslation } from "react-i18next";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { chosenByRightPress, watchRightPressChoice } from "@/lib/rightPressChoice";
 import { editorHoldsPageFocus } from "./editorHoldsPageFocus";
 import { useShareKeyOpened } from "./blockMenuShareKey";
 import { wordsChosenByPerson } from "./inputMethodChoice";
@@ -151,6 +154,8 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
       if (linkChoice === "done") dismissedSelection.current = null;
       if (dismissedSelection.current?.eq(selection)) return;
       dismissedSelection.current = null;
+      // The word a right press chose in the Mac or Windows app's window is its menu's (lib/rightPressChoice.ts).
+      if (chosenByRightPress()) { dismissedSelection.current = selection; show(null); return; }
       // "페이지 위치:"'s window, which takes the keys, is the toolbar's too, as
       // is a link's window opened from it (NativeTiptapLinkPill), which
       // leaves it shown.
@@ -174,7 +179,8 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
     }
     const blur = () => queueMicrotask(() => update());
     editor.on("transaction", update); editor.on("focus", update); editor.on("blur", blur);
-    return () => { editor.off("transaction", update); editor.off("focus", update); editor.off("blur", blur); };
+    const stopRightPress = watchRightPressChoice(() => update());
+    return () => { editor.off("transaction", update); editor.off("focus", update); editor.off("blur", blur); stopRightPress(); };
   }, [editor, show]);
   // Out of sight, still open, while its words are scrolled out of the window (chosenTextAway).
   const [away, setAway] = useState(false);
@@ -383,8 +389,8 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
     turnButtonRef={turnButtonRef} turnMenuRef={turnMenuRef} linkButtonRef={linkButtonRef}
     toolbarLinkMenuRef={toolbarLinkMenuRef} linkInputRef={linkInputRef} linkOpen={linkOpen} linkAtText={linkAtText} linkValue={linkValue}
     setLinkValue={setLinkValue} hadLinkOnOpen={hadLinkOnOpen} linkCopied={linkCopied} currentLinkUrl={normalizePastedLink(linkValue)}
-    copyCurrentLink={async () => { if (await copyText(normalizePastedLink(linkValue))) setLinkCopied(true); }}
-    openCurrentLink={() => { const href = normalizePastedLink(linkValue); if (href) window.open(href, "_blank", "noopener,noreferrer"); }}
+    copyCurrentLink={async () => { if (await copyText(linkCopyAddress(normalizePastedLink(linkValue)))) setLinkCopied(true); }}
+    openCurrentLink={() => { const href = textLinkHref(normalizePastedLink(linkValue)); if (href) window.open(href, "_blank", "noopener,noreferrer"); }}
     removeLink={() => { if (suggesting.active) controller.suggestFormat({ link: "" }); else if (writable) editor.chain().focus().unsetMark("link").run(); closeLink(true); }}
     commentSelection={comment} blockActions={Boolean(target?.field === "text")} commentAction={Boolean(chosen)}
     reactToSelection={reaction && chosen ? react : undefined}

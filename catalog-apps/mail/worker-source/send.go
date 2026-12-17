@@ -134,11 +134,29 @@ func (o outgoing) message(server mailServer, to, cc []*mail.Address, now time.Ti
 	return headers, chunks
 }
 
+// sentMessage is a message as it went out: its headers, the person's address
+// still the placeholder Leafen fills, and its body's lines in writes.
+type sentMessage struct {
+	headers string
+	chunks  []string
+}
+
 func sendMail(server mailServer, o outgoing, now time.Time) error {
+	_, err := deliver(server, o, now)
+	return err
+}
+
+// deliver sends the message over SMTP and gives it back as it went.
+func deliver(server mailServer, o outgoing, now time.Time) (sentMessage, error) {
 	to, cc, err := o.check()
 	if err != nil {
-		return err
+		return sentMessage{}, err
 	}
+	sent := sentMessage{}
+	return sent, smtpSend(server, o, to, cc, now, &sent)
+}
+
+func smtpSend(server mailServer, o outgoing, to, cc []*mail.Address, now time.Time, sent *sentMessage) error {
 	connection, err := dial(server.smtp)
 	if err != nil {
 		return err
@@ -196,6 +214,8 @@ func sendMail(server mailServer, o outgoing, now time.Time) error {
 		return err
 	}
 	headers, chunks := o.message(server, to, cc, now)
+	sent.headers, sent.chunks = headers, append([]string{}, chunks...)
+	sent.chunks[len(chunks)-1] = strings.TrimSuffix(chunks[len(chunks)-1], ".\r\n")
 	if err := connection.Write([]byte(headers)); err != nil {
 		return failure(err)
 	}

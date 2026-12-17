@@ -1,7 +1,7 @@
 import { type HTMLAttributes, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject,
   useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMenu, useMenuItem, useSubmenuTrigger, type AriaMenuItemProps, type AriaMenuOptions } from "react-aria";
-import { Item, type TreeState, useTreeState, useMenuTriggerState, useSubmenuTriggerState } from "react-stately";
+import { type Collection, Item, type Node, type TreeState, useTreeState, useMenuTriggerState, useSubmenuTriggerState } from "react-stately";
 import { isTextField, nativeMenuKeyboardDelegate } from "./menuKeyboard";
 import { pointerStill, watchPointerMoves } from "./pointerHover";
 import { useOpenedFromKeyboard } from "./openedFromKeyboard";
@@ -13,6 +13,7 @@ import { useSubmenuMenuRoomPress } from "./submenuMenuRoomPress";
 import { rowNameProps } from "./pickerRow";
 import { besideLightHeld, useBesideListLeaving } from "./besideListLeaving";
 import { useMenuVirtualFocus } from "./nativeMenuVirtualFocus";
+import { PickerCollection } from "./pickerCollection";
 
 // Menus read how they were opened as they open (openedFromKeyboard.ts).
 export { useOpenedFromKeyboard };
@@ -71,13 +72,18 @@ function keepingDragStart(ariaMouseDown: ((event: ReactMouseEvent<HTMLButtonElem
   };
 }
 
+type MenuEntry<T> = { item: T; id: string; text: string };
+const NO_ENTRIES: never[] = [];
+// Past this many items a menu's collection is a picker's (useNativeMenu), as a picker draws only the rows it shows past it (usePickerWindow).
+const LONG_MENU_FROM = 100;
+
 /** Native action/checked state stays with its owner. Aria supplies the real
  * menu collection, key/typeahead focus and each item's press/hover semantics.
  * DOM focus stays on the menu (or its search field) and only the highlight
  * moves: Aria's virtual focus with `aria-activedescendant`. */
 export function useNativeMenu<T>({ items, open, menuRef, label, id, keyOf, textOf, onAction, disabledKeys = [], firstKey,
   onClose, focusOnOpen = true, highlightOnOpen: highlightOnOpenOption, quietOnPointer = false, menuOptions, focusOwnerRef, ownerKeepsTab, ownerSearches = true, nameStop, searchLights, tabRings }: {
-  items: T[]; open: boolean; menuRef: RefObject<HTMLElement | null>; label: string;
+  items: readonly T[]; open: boolean; menuRef: RefObject<HTMLElement | null>; label: string;
   id?: string;
   keyOf(item: T): string; textOf(item: T): string; onAction(item: T): void;
   disabledKeys?: string[]; firstKey?: string;
@@ -119,15 +125,23 @@ export function useNativeMenu<T>({ items, open, menuRef, label, id, keyOf, textO
   }, [open, rootTrigger.expandedKeysStack, rootTrigger.closeSubmenu]);
   // Stately caches dynamic collection values by object identity. Native
   // enum/string/number menus therefore need object entries, not primitives.
-  const entries = items.map(item => ({ item, id: keyOf(item), text: textOf(item) }));
-  const state = useTreeState({ items: entries, selectionMode: "none", disabledKeys,
+  // A long menu (a view's rows with no date, a database's pages) is a
+  // picker's collection of the items themselves, each named as it is read
+  // (PickerCollection): an entry and an `<Item>` made for each of 10,000 rows
+  // held the tab as it opened and at each letter of its search.
+  const long = items.length > LONG_MENU_FROM;
+  const entries = long ? NO_ENTRIES : items.map(item => ({ item, id: keyOf(item), text: textOf(item) }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- made again as the items are
+  const collection = useMemo(() => long ? new PickerCollection(items, keyOf, textOf) as unknown as Collection<Node<MenuEntry<T>>> : undefined, [long, items]);
+  const state = useTreeState({ items: entries, collection, selectionMode: "none", disabledKeys,
     children: entry => <Item key={entry.id} textValue={entry.text}>{entry.text}</Item> });
   const delegate = useMemo(() => nativeMenuKeyboardDelegate(state.collection, state.disabledKeys, menuRef),
     [state.collection, state.disabledKeys, menuRef]);
   const { menuProps } = useMenu({ ...ariaScrollsNothing, id, "aria-label": label, keyboardDelegate: delegate, ...menuOptions,
     autoFocus: open && focusOnOpen && firstKey === undefined ? menuOptions?.autoFocus ?? (highlightOnOpen ? "first" : true) : false,
     shouldFocusWrap: true, shouldUseVirtualFocus: true, escapeKeyBehavior: "none", onAction: key => {
-      const entry = state.collection.getItem(key)?.value; if (entry) onAction(entry.item);
+      const value = state.collection.getItem(key)?.value;
+      if (value) onAction(long ? value as unknown as T : value.item);
     } }, state, menuRef);
   const wasOpen = useRef(false);
   const virtual = useMenuVirtualFocus({ state, menuRef, focusOwnerRef, ownerKeepsTab, ownerSearches, nameStop, searchLights, tabRings, menuProps, enter: open && focusOnOpen,

@@ -33,7 +33,7 @@
 // has read the ZIP (TestExportBatchImport), and a Notion workspace read
 // through Notion's API from a made-up one the test serves itself
 // (TestNotionAPIImport), with nothing asked of Notion; that one serves on
-// the first port LEAFEN_SMOKE_EXTRA_PORTS names, or on a free one. A CSV's
+// the first port LEAFEN_SMOKE_EXTRA_PORTS names, or on one the system gives as it listens. A CSV's
 // rows go into a database an agent has in one call, by either route, its
 // columns paired with the properties by their headers (TestCSVIntoDatabase).
 //
@@ -53,8 +53,15 @@
 // builds the program from this checkout first (the web build in web/dist
 // must be there: npm --prefix web run build); LEAFEN_SMOKE_BINARY names a
 // program built already (a relative path from the repository's root, such
-// as dist/leafen), and LEAFEN_SMOKE_PORTS ("<http>,<door>") the two
-// loopback ports to serve on instead of free ones. go test -short skips it.
+// as dist/leafen). go test -short skips it.
+//
+// The tests run side by side, as many at once as go test's -parallel says
+// (the computer's processors, by default): each serves on folders and ports
+// of its own, and what it sets in a server's environment goes to that server
+// alone. LEAFEN_SMOKE_PORTS names loopback ports to serve on instead of free
+// ones: "<http>,<door>", which the tests then take in turn, one at a time,
+// or more such pairs in a row ("<http>,<door>,<http>,<door>…"), one for each
+// test that runs at once.
 //
 // The same path on the web screens, a person in a browser and a second one
 // the work is shared with, is walked in a headless browser by the tests in

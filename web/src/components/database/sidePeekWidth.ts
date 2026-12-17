@@ -60,16 +60,17 @@ export function storeRowPeekWidth(width: number) {
 
 /**
  * The room a side peek takes beside the page: its width, and with its page's
- * details panel open that width and the panel's 280, up to two thirds of the
- * window though to 807 at least, and never past the window — the width
- * RowPageDetailsPanel.module.css gives the peek then. The page makes that room
- * and folds the sidebar by it as by the peek's own width (AppShell), so a
- * panel opened in a peek leaves the page beside it as a wider peek would.
+ * details panel open that width and the panel's 280 while the window holds
+ * them whole — the width RowPageDetailsPanel.module.css gives the peek then;
+ * in a narrower window the panel floats over the page and the peek keeps its
+ * width (rowPageDetailsFloat.ts). The page makes that room and folds the
+ * sidebar by it as by the peek's own width (AppShell), so a panel opened in a
+ * peek leaves the page beside it as a wider peek would.
  */
 export function useSidePeekRoom(width: number, detailsOpen: boolean) {
   const windowWidth = useSyncExternalStore(detailsOpen ? subscribeWindowResize : noWindowResize,
     () => detailsOpen ? window.innerWidth : 0, () => 0);
-  return detailsOpen ? Math.min(width + 280, Math.max(windowWidth * 2 / 3, 807), windowWidth) : width;
+  return detailsOpen && width + 280 <= windowWidth ? width + 280 : width;
 }
 
 function subscribeWindowResize(onChange: () => void) {

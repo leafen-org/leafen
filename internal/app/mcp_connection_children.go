@@ -66,16 +66,15 @@ func revokeConnectionChildren(app core.App, connectionIDs []string, now int64) e
 		ended.climb(id)
 	}
 	for len(connectionIDs) > 0 {
-		params := dbx.Params{"now": now, "retireAfter": retireAfter}
+		params, made := dbx.Params{"now": now, "retireAfter": retireAfter}, dbx.Params{}
 		placeholders := make([]string, 0, len(connectionIDs))
 		for index, id := range connectionIDs {
 			key := "c" + strconv.Itoa(index)
-			params[key] = id
+			params[key], made[key] = id, id
 			placeholders = append(placeholders, "{:"+key+"}")
 		}
 		in := strings.Join(placeholders, ",")
-		if _, err := app.DB().NewQuery(`UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[revoked_at]] = 0 AND [[created_by_connection]] IN (` + in + `)`).Bind(params).Execute(); err != nil {
+		if _, err := endSignIns(app, `[[created_by_connection]] IN (`+in+`)`, made); err != nil {
 			return err
 		}
 		children := []string{}
@@ -97,7 +96,7 @@ func revokeConnectionChildren(app core.App, connectionIDs []string, now int64) e
 			}
 		}
 	}
-	// Their open collaboration sockets are checked again and closed.
+	// The connections' own open collaboration sockets are checked again and closed.
 	recheckCollaborationAccessAfterCommit(app)
 	return nil
 }

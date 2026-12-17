@@ -53,7 +53,7 @@ func blockMoveRowsBackArrival(input blockMoveInput, roots []string) ([]graphOper
 	operations := []graphOperation{}
 	if json.Unmarshal([]byte(input.ArrivalChange), &operations) != nil || len(operations) == 0 ||
 		len(operations) > maxBlockMoveRowsBackOperations*len(roots) {
-		return nil, errBlockMoveInvalid
+		return nil, blockMoveRefused("%s", blockMoveRowsBackShape)
 	}
 	taken, placed, made := blockMoveIDSet(roots), map[string]bool{}, map[string]bool{}
 	for index, operation := range operations {
@@ -62,7 +62,7 @@ func blockMoveRowsBackArrival(input blockMoveInput, roots []string) ([]graphOper
 		case operation.Kind == graphOperationKindMoveBlock && operation.Move != nil:
 			id = nativeIDWithDashes(operation.Move.BlockID)
 			if placed[id] {
-				return nil, errBlockMoveInvalid
+				return nil, blockMoveRefused("%s", blockMoveRowsBackShape)
 			}
 			placed[id] = true
 		case operation.Kind == graphOperationKindUpsertBlock && operation.Block != nil && operation.Block.Type != graphBlockTypeChildPage:
@@ -72,11 +72,11 @@ func blockMoveRowsBackArrival(input blockMoveInput, roots []string) ([]graphOper
 			id = nativeIDWithDashes(operation.Deletion.BlockID)
 		}
 		if !taken[id] {
-			return nil, errBlockMoveInvalid
+			return nil, blockMoveRefused("%s", blockMoveRowsBackShape)
 		}
 		if operation.Kind != graphOperationKindMoveBlock {
 			if made[id] {
-				return nil, errBlockMoveInvalid
+				return nil, blockMoveRefused("%s", blockMoveRowsBackShape)
 			}
 			made[id] = true
 		}
@@ -91,7 +91,7 @@ func blockMoveRowsBackArrival(input blockMoveInput, roots []string) ([]graphOper
 func admitBlockMoveRowsBack(app core.App, actorID, sourcePageID, blockID string, input blockMoveInput) (blockMoveAdmission, error) {
 	roots := append([]string{blockID}, input.FollowingBlockIDs...)
 	if operation, ok := normalizeBlockMoveOperation(input.Operation); !ok || operation != blockMoveOperationMove || input.DepartureChange != "" {
-		return blockMoveAdmission{}, errBlockMoveInvalid
+		return blockMoveAdmission{}, blockMoveRefused("%s", firstNonempty(blockMoveOperationProblem(input), "departureChange doesn't go with rows going back to a page as blocks"))
 	}
 	input.Operation = blockMoveOperationMove
 	arrival, err := blockMoveRowsBackArrival(input, roots)

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -46,7 +45,7 @@ var (
 
 func registerRowSendRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+rowSendTargetsPath, readRowSendTargets)
-	event.Router.POST(apiRoot+rowSendPath, sendRowRoute).Bind(apis.BodyLimit(16 << 10))
+	event.Router.POST(apiRoot+rowSendPath, sendRowRoute).Bind(requestBodyLimit(16 << 10))
 }
 
 // rowSendProperties are the item's database's person properties, in its order.
@@ -205,7 +204,7 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 	}
 	message := strings.TrimSpace(input.Message)
 	if len([]rune(message)) > rowSendMessageRunes {
-		return rowSendResponse{}, errRowSendInvalid
+		return rowSendResponse{}, refuse(errRowSendInvalid, "%s", textFieldProblem("message", message, rowSendMessageRunes, false))
 	}
 	properties, err := rowSendProperties(app, item.DataSourceID)
 	if err != nil {
@@ -410,7 +409,7 @@ func sendRowRoute(event *core.RequestEvent) error {
 	}
 	input := rowSendRequest{}
 	if err := event.BindBody(&input); err != nil {
-		return rowSendError(event, errRowSendInvalid, "body")
+		return rowSendError(event, bodyRefusal(errRowSendInvalid, "send", err), "body")
 	}
 	_, keyed := userKeyOf(event)
 	response, err := sendRow(withRequestLanguage(event.Request.Context(), event.Request), event.App, user.Id, event.Request.PathValue("rowId"), input, !keyed, time.Now().UTC())
@@ -433,7 +432,7 @@ func rowSendError(event *core.RequestEvent, err error, step string) error {
 	case errors.Is(err, errRowSendUnseen), errors.Is(err, errRowSendKeyShare):
 		return apiError(event, http.StatusForbidden, errorCodeRowSendUnseen, rowSendRefusal(err)+".")
 	case errors.Is(err, errRowSendInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodeRowSendInvalid, "Check whom to send it to, the person property, the task's database and the word, at most 2,000 characters.")
+		return apiError(event, http.StatusBadRequest, errorCodeRowSendInvalid, refusalMessage("Check whom to send it to, the person property, the task's database and the word, at most 2,000 characters.", refusalReason(err)))
 	}
 	var graphErr *graphRequestError
 	if errors.As(err, &graphErr) {

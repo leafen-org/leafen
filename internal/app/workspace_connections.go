@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -83,7 +82,7 @@ type storedWorkspaceConnection struct {
 func registerWorkspaceConnectionRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+workspaceConnectionsPath, listWorkspaceConnections)
 	event.Router.POST(apiRoot+workspaceConnectionDisconnectPath, disconnectWorkspaceConnection).
-		Bind(apis.BodyLimit(workspaceConnectionBodyBytes))
+		Bind(requestBodyLimit(workspaceConnectionBodyBytes))
 }
 
 func listWorkspaceConnections(event *core.RequestEvent) error {

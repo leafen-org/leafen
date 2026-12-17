@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -74,58 +75,58 @@ func loadWorkspacePrincipalOptions(
 	return loadWorkspacePrincipalDirectory(ctx, app, workspaceID, readerID, afterID, limit, false)
 }
 
-// workspaceGuestsSQL is the guests a share window offers beside the workspace's
-// people: the workspace's guests
-// as its People and settings list them (workspaceGuestSharesSQL, whose
-// [[guest_share]] table the directory's read starts with) — someone outside
-// it whom a page here is shared with, by their account or an address they
-// proved. A share on a page in the trash, or under one, makes no guest until
-// it is restored, by the one trash rule: offered from such a share, test
-// accounts whose pages had been put in the trash stood among the suggestions
-// of a workspace they were in no more, and one pressed would have been shared
-// a live page (2026-12-02). An app's account isn't a person; a page connects
-// to it from its own menu.
-func workspaceGuestsSQL(peopleFilter string) string {
-	return `SELECT 'user', [[user]].[[id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''), NULLIF(trim([[user]].[[email]]),''), [[user]].[[id]]),
-			COALESCE(trim([[user]].[[email]]),''), 0, 1, 0
-		FROM [[guest_share]]
-		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[guest_share]].[[account_id]]
-		WHERE {:includeGuests}=1 AND [[user]].[[id]]>{:userAfter}
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[app_account]] WHERE [[app_account]].[[user_id]]=[[user]].[[id]])` + peopleFilter
+// principalLabelSQL and principalEmailSQL are a person's label and address
+// as the directory shows them, of the account aliased [[user]].
+const (
+	principalLabelSQL = `COALESCE(NULLIF(trim([[user]].[[name]]),''), NULLIF(trim([[user]].[[email]]),''), [[user]].[[id]])`
+	principalEmailSQL = `COALESCE(trim([[user]].[[email]]),'')`
+)
+
+// workspacePrincipalsAmong narrows a read of the directory, its order and
+// its marks as they are, to the groups and people named by their IDs
+// (Named): a read for the names of a few took the whole workspace's people
+// and groups to keep a handful; or to those whose name or address holds
+// what was typed (Words, searchWorkspacePrincipals). The zero value reads it
+// all.
+type workspacePrincipalsAmong struct {
+	Named         bool
+	Groups, Users []string
+	Words         string
 }
 
-// workspaceColleaguesSQL is the people a share window offers beyond the
-// workspace's own — as guests unless the organization holds them — once
-// their name is typed: those the reader
-// works with in another workspace on this server (accountColleaguesSQL) who
-// aren't in this one, with or without an address — an account made by a
-// name invitation has none to share with (2026-12-02: "Dorothea" found only
-// "Dorothea@gmail.com"). A guest of the workspace is offered as the guest
-// they are (workspaceGuestsSQL); an app's account and an account that can't
-// sign in aren't offered.
-func workspaceColleaguesSQL(app core.App, peopleFilter string) string {
-	return `SELECT 'user', [[user]].[[id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''), NULLIF(trim([[user]].[[email]]),''), [[user]].[[id]]),
-			COALESCE(trim([[user]].[[email]]),''), 0,
-			NOT EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[organization_member]]
-				WHERE [[organization_member]].[[organization]]=[[workspace]].[[organization]] AND [[organization_member]].[[user]]=[[user]].[[id]]
-					AND [[organization_member]].[[status]]='active' AND [[organization_member]].[[role]]!='guest'), 1
-		FROM {{users}} [[user]]
-		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
-		WHERE {:includeGuests}=1 AND [[user]].[[id]]>{:userAfter} AND [[user]].[[id]]!={:readerId}
-			AND [[user]].[[id]] IN (` + accountColleaguesSQL(app, "{:readerId}") + `)
-			AND [[user]].[[id]]!=[[workspace]].[[workspace_owner]]
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[member]]
-				WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[user_id]]=[[user]].[[id]])
-			AND NOT EXISTS (SELECT 1 FROM [[guest_share]] WHERE [[guest_share]].[[account_id]]=[[user]].[[id]])
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[app_account]] WHERE [[app_account]].[[user_id]]=[[user]].[[id]])
-			AND EXISTS (SELECT 1 FROM {{leafen_administrator_account_states}} [[account]]
-				WHERE [[account]].[[user_id]]=[[user]].[[id]] AND [[account]].[[status]]={:activeAccount})` + peopleFilter
+// terms are the narrowing's conditions on the groups' part of the read and
+// on each of its people's parts, their values put in params.
+func (among workspacePrincipalsAmong) terms(params dbx.Params) (groups, people string, err error) {
+	if among.Words != "" {
+		params["words"] = among.Words
+		groups = ` AND ` + principalHoldsSQL("[[group]].[[name]]", "''")
+		people = ` AND ` + principalHoldsSQL(principalLabelSQL, principalEmailSQL)
+	}
+	if !among.Named {
+		return groups, people, nil
+	}
+	groupIDs, err := json.Marshal(append([]string{}, among.Groups...))
+	if err != nil {
+		return "", "", err
+	}
+	userIDs, err := json.Marshal(append([]string{}, among.Users...))
+	if err != nil {
+		return "", "", err
+	}
+	params["namedGroups"], params["namedUsers"] = string(groupIDs), string(userIDs)
+	return groups + ` AND [[group]].[[id]] IN (SELECT [[value]] FROM json_each({:namedGroups}))`,
+		people + ` AND [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:namedUsers}))`, nil
 }
 
 func loadWorkspacePrincipalDirectory(
 	ctx context.Context, app core.App, workspaceID, readerID, afterID string, limit int, includeGuests bool,
+) ([]storedWorkspacePrincipalOption, error) {
+	return readWorkspacePrincipalDirectory(ctx, app, workspaceID, readerID, afterID, limit, includeGuests, workspacePrincipalsAmong{})
+}
+
+func readWorkspacePrincipalDirectory(
+	ctx context.Context, app core.App, workspaceID, readerID, afterID string, limit int, includeGuests bool,
+	among workspacePrincipalsAmong,
 ) ([]storedWorkspacePrincipalOption, error) {
 	includeGroups, groupAfter, userAfter, err := splitWorkspacePrincipalDirectoryAfterID(afterID)
 	if err != nil {
@@ -135,47 +136,65 @@ func loadWorkspacePrincipalDirectory(
 	if err != nil {
 		return nil, err
 	}
-	// No one being deleted is offered a place (account_new_places.go).
-	peopleFilter := ` AND ` + accountTakesNewPlacesSQL("[[user]].[[id]]")
 	if restricted {
 		includeGroups = 0
+	}
+	params := dbx.Params{
+		"workspaceId": workspaceID, "includeGroups": includeGroups, "includeGuests": includeGuests, "readerId": readerID,
+		"groupAfter": groupAfter, "userAfter": userAfter, "limit": limit, "activeAccount": administratorAccountStatusActive,
+	}
+	groupsAmong, peopleAmong, err := among.terms(params)
+	if err != nil {
+		return nil, err
+	}
+	// No one being deleted is offered a place (account_new_places.go).
+	peopleFilter := ` AND ` + accountTakesNewPlacesSQL("[[user]].[[id]]") + peopleAmong
+	if restricted {
 		peopleFilter += ` AND [[user]].[[id]] IN (` + restrictedVisiblePeopleSQL() + `)`
 	}
+	params["guests"] = "[]"
+	if includeGuests {
+		if params["guests"], err = workspaceGuestWindow(ctx, app, params, peopleFilter, limit); err != nil {
+			return nil, err
+		}
+	}
 	rows := []storedWorkspacePrincipalOption{}
-	// The guests' table comes first (workspaceGuestSharesSQL): the guests' and the colleagues' parts both read it.
-	err = app.DB().NewQuery(workspaceGuestSharesSQL + `
+	// The members come by their memberships' own order, which the window's
+	// order is, so a window reads its own and stops; named by their accounts,
+	// they were all read and sorted for each window (2026-12-14: the first
+	// 101 of 5,000 members read and sorted all 5,000). The guests are the
+	// window's, found before (workspaceGuestWindow), and the colleagues a
+	// window of them in the same order (workspaceColleaguesSQL).
+	err = app.DB().NewQuery(`
 		SELECT 'group' AS [[principal_type]], [[group]].[[id]] AS [[principal_id]],
 			[[group]].[[name]] AS [[label]], '' AS [[email]], 0 AS [[workspace_owner]], 0 AS [[guest]], 0 AS [[colleague]]
 		FROM {{leafen_workspace_permission_groups}} [[group]]
 			INDEXED BY [[idx_leafen_permission_groups_workspace_list]]
 		WHERE {:includeGroups}=1 AND [[group]].[[workspace_id]]={:workspaceId}
-			AND [[group]].[[deleted_at]] IS NULL AND [[group]].[[id]]>{:groupAfter}
+			AND [[group]].[[deleted_at]] IS NULL AND [[group]].[[id]]>{:groupAfter}` + groupsAmong + `
 		UNION ALL
 		SELECT 'user', [[user]].[[id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''), NULLIF(trim([[user]].[[email]]),''), [[user]].[[id]]),
-			COALESCE(trim([[user]].[[email]]),''), 1, 0, 0
+			` + principalLabelSQL + `,
+			` + principalEmailSQL + `, 1, 0, 0
 		FROM {{leafen_workspaces}} [[workspace]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[workspace]].[[workspace_owner]]
 		WHERE [[workspace]].[[id]]={:workspaceId} AND [[user]].[[id]]>{:userAfter}
-			AND ` + accountTakesNewPlacesSQL("[[user]].[[id]]") + `
+			AND ` + accountTakesNewPlacesSQL("[[user]].[[id]]") + peopleAmong + `
 		UNION ALL
-		SELECT 'user', [[user]].[[id]],
-			COALESCE(NULLIF(trim([[user]].[[name]]),''), NULLIF(trim([[user]].[[email]]),''), [[user]].[[id]]),
-			COALESCE(trim([[user]].[[email]]),''), ` + workspaceOwnerMemberSQL("[[membership]].[[workspace_id]]", "[[membership]].[[user_id]]") + `, 0, 0
+		SELECT 'user', [[membership]].[[user_id]],
+			` + principalLabelSQL + `,
+			` + principalEmailSQL + `, ` + workspaceOwnerMemberSQL("[[membership]].[[workspace_id]]", "[[membership]].[[user_id]]") + `, 0, 0
 		FROM {{leafen_workspace_memberships}} [[membership]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]=[[membership]].[[workspace_id]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user_id]]
 		WHERE [[membership]].[[workspace_id]]={:workspaceId}
 			AND [[membership]].[[user_id]]!=[[workspace]].[[workspace_owner]]
-			AND [[user]].[[id]]>{:userAfter}` + peopleFilter + `
+			AND [[membership]].[[user_id]]>{:userAfter}` + peopleFilter + `
 		UNION
-		` + workspaceGuestsSQL(peopleFilter) + `
+		` + workspaceGuestsSQL + `
 		UNION
 		` + workspaceColleaguesSQL(app, peopleFilter) + `
 		ORDER BY [[principal_type]],[[principal_id]] LIMIT {:limit}
-	`).WithContext(ctx).Bind(dbx.Params{
-		"workspaceId": workspaceID, "includeGroups": includeGroups, "includeGuests": includeGuests, "readerId": readerID,
-		"groupAfter": groupAfter, "userAfter": userAfter, "limit": limit, "activeAccount": administratorAccountStatusActive,
-	}).All(&rows)
+	`).WithContext(ctx).Bind(params).All(&rows)
 	return rows, err
 }

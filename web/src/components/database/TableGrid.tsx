@@ -6,6 +6,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { useKeyedRefs } from "@/lib/useKeyedRefs";
+import { useSameItems } from "@/lib/useSameItems";
 import { useWindowedRows, windowGapStyle } from "@/lib/useWindowedRows";
 import { useDataFindSource } from "@/lib/useDataFindSource";
 import { useTranslation } from "react-i18next";
@@ -30,22 +31,19 @@ import { useStickyViewHeads } from "./useStickyViewHeads";
 import { TABLE_LOAD_MORE_ROWS } from "./queryProjection";
 import { chosenCellAfterKey, rowGutterZ, stickyPad, tablePart } from "./tableInteractionModel";
 import { headBoxPointer, noteColumnsUnderBoxes } from "./tableBoxBand";
-import { cellOnLine } from "./tableCellLine";
-import { cellClears, cellFills, chooseCellByKey } from "./tableCellKeys";
+import { cellOnNamedLine } from "./tableCellLine";
+import { chooseCellByKey } from "./tableCellKeys";
 import { type TableGroup, type TableTreeRow } from "./tableViewModel";
 import { groupFirstLines, tableGridLines, type GridLines, type TableProjectedRow } from "./tableGridLines";
 import { gridEntryLine, gridGroupLines, tableGridDrag } from "./tableGridDrag";
 import { mapItems, placesById } from "@/lib/rowsReplaced";
 import { pasteOnTableCell, type TablePaste } from "./tableCellPaste";
-import { useTableCellRange, type CellBox } from "./useTableCellRange";
-import { useChosenCellOutlivesRow } from "./useChosenCellOutlivesRow";
-import { useCellChosenAfterPressAway } from "./useCellChosenAfterPressAway";
+import { useTableGridChoice } from "./useTableGridChoice";
 import { useHeldCellEditor } from "./useHeldCellEditor";
 import { useCellToolsShown } from "./cellToolsShown";
 import { useKeysHideRowTools } from "./useKeysHideRowTools";
 import styles from "./databaseSheet";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
-import { rowValuesLocked, rowValuesReadOnly } from "./rowValuesLocked";
 import { useUntitledRowName } from "./untitledRowName";
 import { TableRowHandleLayer, TableRowHandles } from "./TableRowHandles";
 import { TableGridRow, type TableRowFrame, type TableRowLive } from "./TableGridRow";
@@ -197,17 +195,6 @@ type TableGridProps = {
 
 export { tableRowPage };
 
-// A list made again with the same items, kept as drawn: the view's columns
-// and their settings are read anew at each change of the view, and the rows
-// drawn with them are drawn again only when they differ (a filter or a
-// calculation picked drew every row of the table again).
-function useSameItems<T>(items: readonly T[]): readonly T[] {
-  const kept = useRef(items);
-  const last = kept.current;
-  if (last !== items && (last.length !== items.length || items.some((item, index) => item !== last[index]))) kept.current = items;
-  return kept.current;
-}
-
 type HeadWays = {
   openProperty(property: GraphProperty, returnTo: HTMLElement): void;
   resize(propertyId: string, width: number): void;
@@ -250,6 +237,7 @@ export function TableGrid(props: TableGridProps) {
     onOpenProperty, onOpenRow, onOpenRowContextMenu, onOpenRowContextMenuFromElement, onConfigureProperty,
     onResizeProperty, onSelectRow, onToggleGroup, onToggleRow,
   } = props;
+  // Read anew at each change of the view, the columns draw the rows again only once they differ.
   const properties = useSameItems(props.properties);
   const wrappedPropertyIds = useSameMembers(props.wrappedPropertyIds);
   const fullUrlPropertyIds = useSameMembers(props.fullUrlPropertyIds);
@@ -334,17 +322,17 @@ export function TableGrid(props: TableGridProps) {
     if (next?.moved) focusCell(next.row, next.column);
   }
 
-  // A cell the keys move to may be in a row not drawn yet: the row is
-  // brought into view first, and the cell takes focus once it draws.
+  // A cell the keys move to may be in a row not drawn yet: the row is brought into view first, and the
+  // cell takes focus once it draws, by its line's name, rows coming in over it meanwhile.
   function focusCell(row: number, column: number) {
-    const cell = cellOnLine(gridRef.current, row, column);
+    const line = drag.shown[row], cell = cellOnNamedLine(gridRef.current, line, column);
     if (cell) { chooseCellByKey(cell); return; }
     const index = entries.findIndex((entry, at) => entry.kind === "row" && (entry.displayIndex ?? at) === row);
     if (index < 0) return;
     windowedRows.reveal(index);
     let frames = 0;
     const retry = () => {
-      const drawn = cellOnLine(gridRef.current, row, column);
+      const drawn = cellOnNamedLine(gridRef.current, line, column);
       if (drawn) chooseCellByKey(drawn);
       else if (++frames < 10) window.requestAnimationFrame(retry);
     };
@@ -372,36 +360,9 @@ export function TableGrid(props: TableGridProps) {
   // being dragged and the row holding focus stay drawn.
   const gridRef = useRef<HTMLDivElement>(null);
   const heldEditor = useHeldCellEditor<TableTreeRow<TableProjectedRow>>(listRef);
-  // Escape on chosen cells chooses their rows alone and lets the cells go;
-  // the table's keys then act on the rows.
-  const chooseRows = (rowIds: readonly string[]) => {
-    props.onSelectAll?.(rowIds);
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active.matches("[data-table-cell]")) active.blur();
-  };
-  // A value a range clears or a pulled value fills: one its reader may change.
-  const writable = (row: GraphRow, property: GraphProperty, types: (type: string) => boolean) => !rowValuesReadOnly(readOnly, row, property.type) && types(property.type)
-    && !rowValuesLocked(row) && !row.readOnlyValues?.includes(property.id) && !row.hiddenValues?.includes(property.id);
-  const boxRows = (box: CellBox) => visibleItems.slice(box.top, box.bottom + 1).map((item) => item.row.row);
-  useChosenCellOutlivesRow(gridRef, drag.shown, focusCell);
-  useCellChosenAfterPressAway(gridRef);
-  const cellRange = useTableCellRange({
-    gridRef, part: partOf, columns: properties.length, focusCell,
-    onRows: (rows) => chooseRows(rows.flatMap((row) => drag.shown[row] ? [drag.shown[row]] : [])),
-    onCopy: (box) => props.onCopyCells?.(boxRows(box), properties.slice(box.left, box.right + 1)),
-    onClear: (box) => props.onCellsValue?.(boxRows(box).flatMap((row) => properties.slice(box.left, box.right + 1)
-      .filter((property) => writable(row, property, cellClears)).map((property) => ({ row, property, value: null })))),
-    onFill: (from, rows) => {
-      const property = properties[from.column], source = visibleItems[from.row]?.row.row;
-      if (!property || !source) return;
-      const value = source.values[property.id] ?? null;
-      props.onCellsValue?.(rows.flatMap((at) => {
-        const row = visibleItems[at]?.row.row;
-        return row && writable(row, property, cellFills) ? [{ row, property, value }] : [];
-      }));
-    },
-  });
   const [focusedLine, setFocusedLine] = useFocusedTableRow(frozen > 0 || entries.length > TABLE_WINDOW_THRESHOLD);
+  const { cellRange, chooseRows } = useTableGridChoice({ gridRef, lines: drag.shown, items: visibleItems, properties, part: partOf, readOnly,
+    focusCell, keepDrawn: setFocusedLine, onSelectAll: props.onSelectAll, onCellsValue: props.onCellsValue, onCopyCells: props.onCopyCells });
   const groupWays = useRef<TableGroupHeadWays>(null);
   const openLabels = { open: t("openRowLabel"), close: t("closeRowLabel"),
     openAria: phone ? undefined : props.openRowIn === "center" || props.openRowIn === "full" ? t(`databaseView:peekModes.${props.openRowIn}`) : t("openInSidePeek") };
@@ -605,7 +566,7 @@ export function TableGrid(props: TableGridProps) {
       chosenRow={drag.chosenRows.has(row.id) && !rowReorder.carried?.has(line)}
       dragging={reorder["data-dragging"]} dropSide={reorder["data-drop-side"]} nativeDragSource={reorder["data-native-drag-source"]}
       focused={line === focusedLine} textExpanded={wrapCut.expanded(row.id)}
-      range={cellRange.box ? properties.map((_, column) => cellRange.inRange(displayIndex, column) ? "1" : "0").join("") : ""}
+      range={cellRange.cells ? properties.map((_, column) => cellRange.inRange(displayIndex, column) ? "1" : "0").join("") : ""}
       subitemsMore={Boolean(subitemWindows[row.id]?.hasMore)}
       open={item.hasChildren ? expandedRows.has(row.id) : Boolean(openLeaves?.has(row.id))} faded={Boolean(props.fadedRowIds?.has(row.id))}
       colors={tint ? properties.map((property) => tint(property.id) ?? "").join("\n") : ""}
@@ -628,7 +589,7 @@ export function TableGrid(props: TableGridProps) {
       }}>
       <div ref={gridRef} className={styles.table} role="grid" aria-label={t("databaseView:viewTypes.table")} aria-rowcount={visibleItems.length + 1} aria-colcount={properties.length + (readOnly ? 0 : 1)} aria-busy={loading || undefined}
         data-vertical-lines={props.verticalLines === false ? "hidden" : undefined} data-frozen-columns={frozen || undefined}
-        data-cell-range={cellRange.box ? "true" : undefined} data-rows-chosen={selectedRows.size > 0 || undefined}
+        data-cell-range={cellRange.cells ? "true" : undefined} data-rows-chosen={selectedRows.size > 0 || undefined}
         onPointerOver={(event) => { if (scrollRef.current?.dataset.keysPressed !== "true") cellTools.pointerOver(event.target); }}
         onPointerLeave={cellTools.pointerLeave}
         onFocus={(event) => { setFocusedLine(lineOf(event.target)); cellTools.focusIn(event.target); }}
@@ -639,8 +600,7 @@ export function TableGrid(props: TableGridProps) {
           cellRange.clear();
         }}
         // The rows as shown — sub-items, a row just made — not as the view sorts them alone, a group's alone (pasteOnTableCell).
-        onPaste={(event) => pasteOnTableCell(event, { range: cellRange, part: partOf, lineOf: (line) => drag.shown[line],
-          rows: (from, to) => visibleItems.slice(from, to).map((item) => item.row.row),
+        onPaste={(event) => pasteOnTableCell(event, { range: cellRange, part: partOf, lines: drag.shown, row: (line) => visibleItems[line].row.row,
           write: readOnly || !props.onPasteCells ? undefined : (rows, column, paste) => props.onPasteCells!(rows, properties.slice(column), paste) })}>
         <div className={styles.tableGrid}>
           {!grouped && headRow(shownRowIds)}

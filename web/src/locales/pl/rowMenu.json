@@ -116,6 +116,8 @@
     "deletedPageForever": "Usunięto trwale",
     "legalHoldKeepsPage": "Aktywna blokada prawna chroni tę stronę, więc nie można jej usunąć. Będzie można ją usunąć po zniesieniu blokady.",
     "couldntDeletePageForever": "Nie udało się usunąć strony",
+    "pageGoneMeanwhile": "W międzyczasie ta strona została gdzie indziej trwale usunięta lub nie możesz jej już otworzyć.",
+    "destinationGoneMeanwhile": "Strona, na którą chcesz to przenieść, została w międzyczasie trwale usunięta lub nie możesz jej już otworzyć.",
     "couldntChangePageLock": "Nie udało się zmienić blokady strony",
     "couldntChangeLockForMe": "Nie udało się zmienić blokady strony dla Ciebie",
     "copiedContents": "Skopiowano zawartość strony",
@@ -222,6 +224,19 @@
     "sprintsDetail": "Sprinty {{name}} są połączone. Pozostawienie ich może powodować problemy po rozdzieleniu.",
     "sprintsAlone": "Usuń tylko {{name}}",
     "sprintsBoth": "Usuń też sprinty {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Przenieść ten element do kosza?",
+    "titleMany": "Przenieść te elementy do kosza?",
+    "detailOne_one": "{{count}} element podrzędny pod nim również trafi do kosza",
+    "detailOne_few": "{{count}} elementy podrzędne pod nim również trafią do kosza",
+    "detailOne_many": "{{count}} elementów podrzędnych pod nim również trafi do kosza",
+    "detailOne_other": "{{count}} elementu podrzędnego pod nim również trafi do kosza",
+    "detailMany_one": "{{count}} element podrzędny pod nimi również trafi do kosza",
+    "detailMany_few": "{{count}} elementy podrzędne pod nimi również trafią do kosza",
+    "detailMany_many": "{{count}} elementów podrzędnych pod nimi również trafi do kosza",
+    "detailMany_other": "{{count}} elementu podrzędnego pod nimi również trafi do kosza",
+    "detailUncounted": "Elementy podrzędne pod nim również trafią do kosza"
   },
   "phone": {
     "page": "Strona",

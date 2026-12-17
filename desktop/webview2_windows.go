@@ -56,6 +56,38 @@ func controllerOf(window *application.WebviewWindow) *comObject {
 	return controller
 }
 
+// chromiumPadding is the room Wails leaves around a window's WebView2 as it
+// places it — each time the window changes size, its scale or its state —
+// where Wails keeps it, unexported (v3.1.0: WebviewWindow.impl.chromium.padding,
+// four int32s as a RECT's), as Wails offers no way to it for a window with
+// a frame; nil when the window has no WebView2 yet or Wails keeps it
+// elsewhere.
+func chromiumPadding(window *application.WebviewWindow) *w32.RECT {
+	if window == nil {
+		return nil
+	}
+	value := reflect.ValueOf(window).Elem().FieldByName("impl")
+	for _, name := range []string{"chromium", "padding"} {
+		if value.Kind() == reflect.Interface {
+			value = value.Elem()
+		}
+		if value.Kind() != reflect.Pointer || value.IsNil() || value.Elem().Kind() != reflect.Struct {
+			return nil
+		}
+		value = value.Elem().FieldByName(name)
+	}
+	if !value.IsValid() || value.Kind() != reflect.Struct || value.NumField() != 4 || !value.CanAddr() ||
+		value.Type().Size() != unsafe.Sizeof(w32.RECT{}) {
+		return nil
+	}
+	for index, name := range []string{"Left", "Top", "Right", "Bottom"} {
+		if field := value.Type().Field(index); field.Name != name || field.Type.Kind() != reflect.Int32 {
+			return nil
+		}
+	}
+	return (*w32.RECT)(unsafe.Pointer(value.UnsafeAddr()))
+}
+
 // call calls the method at place; what a pointer given as one of args
 // points to stays where it is through the call.
 //

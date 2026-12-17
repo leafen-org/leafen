@@ -249,9 +249,19 @@ type workspaceSearchCandidateFacts struct {
 
 // applyWorkspaceSearchFilter keeps the readable candidates in the content
 // state asked for that the filter admits and, for a sort by time, ranks
-// them by that time.
+// them by that time. It asks first what costs least and leaves out most:
+// where a page is, then its own facts, and only of those left whether it is
+// archived or verified.
 func applyWorkspaceSearchFilter(
 	app core.App, filter workspaceSearchFilter, candidates []workspaceSearchCandidate,
+) ([]workspaceSearchCandidate, error) {
+	return applyWorkspaceSearchFilterAt(app, filter, newWorkspaceSearchPlaces(app), candidates)
+}
+
+// applyWorkspaceSearchFilterAt is applyWorkspaceSearchFilter reading where
+// pages are with places, for a search that filters its matches in turns.
+func applyWorkspaceSearchFilterAt(
+	app core.App, filter workspaceSearchFilter, places *workspaceSearchPlaces, candidates []workspaceSearchCandidate,
 ) ([]workspaceSearchCandidate, error) {
 	if len(candidates) == 0 {
 		return candidates, nil
@@ -261,6 +271,13 @@ func applyWorkspaceSearchFilter(
 			return !workspaceSearchTitleOnlyTier(candidate.Score)
 		})
 	}
+	placed := len(filter.In) > 0 || len(filter.Teamspaces) > 0
+	if placed {
+		var err error
+		if candidates, err = filter.keepPlaced(places, candidates); err != nil || len(candidates) == 0 {
+			return nil, err
+		}
+	}
 	ids := make([]string, 0, len(candidates))
 	for _, candidate := range candidates {
 		ids = append(ids, candidate.PageID)
@@ -269,53 +286,32 @@ func applyWorkspaceSearchFilter(
 	if err != nil {
 		return nil, err
 	}
+	anchors := make([]string, 0, len(facts))
+	for id, fact := range facts {
+		if !filter.keepsFacts(fact) {
+			delete(facts, id)
+			continue
+		}
+		anchors = append(anchors, fact.Anchor)
+	}
+	if placed {
+		if err := places.read(anchors); err != nil {
+			return nil, err
+		}
+		for id, fact := range facts {
+			if !filter.keepsPlace(places, id, fact.Anchor, fact.TeamspaceID) {
+				delete(facts, id)
+			}
+		}
+	}
 	content, err := loadWorkspaceSearchContentStates(app, filter.content(), facts)
 	if err != nil {
 		return nil, err
 	}
-	var places map[string]workspaceSearchPlace
-	if len(filter.In) > 0 || len(filter.Teamspaces) > 0 {
-		anchors := make([]string, 0, len(facts))
-		for _, fact := range facts {
-			anchors = append(anchors, fact.Anchor)
-		}
-		if places, err = loadWorkspaceSearchPlaces(app, anchors); err != nil {
-			return nil, err
-		}
-	}
-	kept := make([]workspaceSearchCandidate, 0, len(candidates))
+	kept := make([]workspaceSearchCandidate, 0, len(facts))
 	for _, candidate := range candidates {
 		fact, found := facts[candidate.PageID]
-		if !found || !content[candidate.PageID] || filter.withoutTemplates && fact.Template {
-			continue
-		}
-		if len(filter.CreatedBy) > 0 && !slices.Contains(filter.CreatedBy, fact.CreatedBy) {
-			continue
-		}
-		if len(filter.EditedBy) > 0 && !slices.Contains(filter.EditedBy, fact.LastEditedBy) {
-			continue
-		}
-		if len(filter.DataSources) > 0 && !slices.Contains(filter.DataSources, fact.DataSourceID) {
-			continue
-		}
-		place := places[fact.Anchor]
-		if len(filter.In) > 0 && !slices.ContainsFunc(filter.In, func(id string) bool {
-			return id == candidate.PageID || slices.Contains(place.Ancestors, id)
-		}) {
-			continue
-		}
-		if len(filter.Teamspaces) > 0 && !slices.ContainsFunc(place.Teamspaces, func(id string) bool {
-			return slices.Contains(filter.Teamspaces, id)
-		}) && !slices.Contains(filter.Teamspaces, fact.TeamspaceID) {
-			continue
-		}
-		if (filter.After > 0 || filter.Before > 0) &&
-			!workspaceSearchWithin(filter.After, filter.Before, fact.created) &&
-			!workspaceSearchWithin(filter.After, filter.Before, fact.updated) {
-			continue
-		}
-		if !workspaceSearchWithin(filter.CreatedAfter, filter.CreatedBefore, fact.created) ||
-			!workspaceSearchWithin(filter.EditedAfter, filter.EditedBefore, fact.updated) {
+		if !found || !content[candidate.PageID] {
 			continue
 		}
 		switch filter.Sort {
@@ -392,9 +388,9 @@ func loadWorkspaceSearchCandidateFacts(app core.App, ids []string) (map[string]w
 }
 
 // workspaceSearchSortScores gives each match its time sort's score, the
-// times read in one pass: a time sort ranks every match by them, the rest
-// of the filter applied as the matches are checked. Keeping to titles goes
-// by the title scores the matches come with.
+// times read in one pass, for the matches a time sort ranks whole
+// (workspace_search_time_order.go), the rest of the filter applied as they
+// are checked. Keeping to titles goes by the title scores they come with.
 func workspaceSearchSortScores(app core.App, filter workspaceSearchFilter, candidates []workspaceSearchCandidate) ([]workspaceSearchCandidate, error) {
 	ids := make([]string, 0, len(candidates))
 	for _, candidate := range candidates {
@@ -434,50 +430,6 @@ func workspaceSearchPageTime(value string) int64 {
 		return 0
 	}
 	return parsed.Time().UnixMilli()
-}
-
-type workspaceSearchPlace struct {
-	Ancestors  []string
-	Teamspaces []string
-}
-
-// loadWorkspaceSearchPlaces reads the pages above each anchor page and the
-// teamspaces they are in, through database pages to the pages above them,
-// to the top however deep; each page is reached once, so a chain that comes
-// back on itself ends.
-func loadWorkspaceSearchPlaces(app core.App, anchors []string) (map[string]workspaceSearchPlace, error) {
-	encoded, err := json.Marshal(anchors)
-	if err != nil {
-		return nil, err
-	}
-	rows := []struct {
-		Anchor      string `db:"anchor"`
-		PageID      string `db:"page_id"`
-		TeamspaceID string `db:"teamspace_id"`
-	}{}
-	if err := app.DB().NewQuery(`
-		WITH RECURSIVE [[chain]]([[anchor]], [[page_id]]) AS (
-			SELECT [[value]], [[value]] FROM json_each({:anchors})
-			UNION
-			SELECT [[chain]].[[anchor]], ` + pageAncestryParentSQL("[[page]]") + `
-			FROM [[chain]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[chain]].[[page_id]]
-			WHERE ` + pageAncestryParentSQL("[[page]]") + ` != ''
-		)
-		SELECT [[chain]].[[anchor]], [[chain]].[[page_id]], COALESCE([[page]].[[teamspace_id]], '') AS [[teamspace_id]]
-		FROM [[chain]] LEFT JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[chain]].[[page_id]]
-	`).Bind(dbx.Params{"anchors": string(encoded)}).All(&rows); err != nil {
-		return nil, err
-	}
-	places := make(map[string]workspaceSearchPlace, len(anchors))
-	for _, row := range rows {
-		place := places[row.Anchor]
-		place.Ancestors = append(place.Ancestors, row.PageID)
-		if row.TeamspaceID != "" && !slices.Contains(place.Teamspaces, row.TeamspaceID) {
-			place.Teamspaces = append(place.Teamspaces, row.TeamspaceID)
-		}
-		places[row.Anchor] = place
-	}
-	return places, nil
 }
 
 // workspaceSearchTextsRefusal is why a search's page, words or line aren't

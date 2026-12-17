@@ -9,10 +9,9 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // close together arrive as one. A new subscription leaves it unchosen, so
 // only one that names it hears it.
 //
-// Every change of a page's sharing settings records it at the one write each
-// makes (storePublicMutationState), a database item's own shares at theirs
-// (databaseRowPagePermissionChange), and an owner taking over a page left
-// behind at that change.
+// Every change of a page's sharing settings, a database item's among them,
+// records it at the one write each makes (storePublicMutationState), and an
+// owner taking over a page left behind at that change.
 
 const eventWebhookPagePermissionsUpdated = "page.permissions_updated"
 

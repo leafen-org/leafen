@@ -41,7 +41,7 @@ func createAdministratorManagedAccount(event *core.RequestEvent) error {
 	}
 	input := administratorAccountInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the account details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the account details.", bodyRefusalReason("new account", err)))
 	}
 	email, emailOK := normalizeEmailIdentity(input.Email)
 	input.Email = email
@@ -50,7 +50,11 @@ func createAdministratorManagedAccount(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, errorAdministratorSetsNoPassword)
 	}
 	if !emailOK || input.Name == "" || len(input.Name) > maxAuthNameLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the account details.")
+		problem := accountNameProblem("name", input.Name)
+		if !emailOK {
+			problem = accountEmailProblem
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the account details.", problem))
 	}
 
 	var account *core.Record
@@ -132,7 +136,7 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 	}
 	input := administratorAccountPasswordInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the password.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the password.", bodyRefusalReason("password reset", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	// The administrator never knows the new password either: the account's
@@ -143,7 +147,8 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 	}
 	if targetID == "" || input.RequestID == "" || input.ExpectedRevision < 1 ||
 		len([]rune(input.RequestID)) > administratorAccountRequestIDRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the password.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the password.",
+			firstNonempty(newIDProblem("requestId", input.RequestID, administratorAccountRequestIDRunes), revisionReadAdminAccount)))
 	}
 	// The request is the same again by its id alone: a link made is never
 	// kept, so a replay answers none.

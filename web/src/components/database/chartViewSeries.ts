@@ -22,6 +22,11 @@ export type ChartData = {
   /** The groups the Y axis stacks by, in their order; none unless it does. */
   stackGroups: (ChartGroup & { fill: string })[];
   stacked: boolean;
+  /**
+   * Groups to draw, none with a value — an average of no numbers, a calculation of dates — which a chart
+   * draws as an axis of nothing: no group, no bar or point, no words over it.
+   */
+  noValues?: boolean;
   /** Native numbers sorted by their own value have a continuous category axis. */
   numericAxis?: { descending: boolean };
   /** Days, weeks, months or years along the X axis, which a line runs across from edge to edge. */
@@ -156,8 +161,11 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
       const value = aggregate(bucket.rows);
       return value === null ? [] : [{ key: bucket.key, label: bucket.label, empty: bucket.empty, blank: bucket.blank, bucket, value, segments: [] as ChartSegment[] }];
     }
+    // A group none of whose stacked parts has a value is not drawn, as one without a value of its own.
+    const values = shownStack.map((_, index) => aggregate(bucket.rows.filter((row) => stackRowIds[index].has(row.id))));
+    if (values.length > 0 && values.every((value) => value === null)) return [];
     const segments = shownStack.map((stack, index) => {
-      const value = aggregate(bucket.rows.filter((row) => stackRowIds[index].has(row.id))) ?? 0;
+      const value = values[index] ?? 0;
       return { key: stack.key, label: stack.label, value, formatted: format(value), fill: stackFills[index] };
     });
     return [{ key: bucket.key, label: bucket.label, empty: bucket.empty, blank: bucket.blank, bucket, value: segments.reduce((sum, segment) => sum + segment.value, 0), segments }];
@@ -218,6 +226,7 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
       return { ...group(bucket, settings.hiddenStackGroups), fill: index < 0 ? chartGroupFills([bucket], theme, true)[0] : stackFills[index] };
     }),
     stacked: Boolean(stackProp),
+    noValues: buckets.length > 0 && valued.length === 0,
     numericAxis,
     dateAxis: dated && settings.dateBy !== "relative",
     numberNames: chartNumberAxis(groupProp, valueContext?.properties ?? []),

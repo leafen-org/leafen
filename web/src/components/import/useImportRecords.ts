@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/api";
 import { followAcrossTabs, hearTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { notionMigrationsTopic } from "@/lib/notionMigrationProgress";
@@ -66,8 +66,12 @@ export function useImportRecords({ readAgain, session, workspaceId }: {
   const userId = session.user.id;
   const runningJobs = (jobs ?? []).filter((job) => fileImportGoing(job, sending));
   const runningMigrations = (migrations ?? []).filter(notionMigrationRunGoing);
-  const jobsGoing = runningJobs.length > 0;
+  // The file imports going on, by their IDs: what is read again while they go.
+  const runningJobIds = runningJobs.map((job) => job.id).join(" ");
   const movesGoing = runningMigrations.length > 0;
+  // The list as it stands, for a read of the ones going on to update.
+  const jobsNow = useRef(jobs);
+  useEffect(() => { jobsNow.current = jobs; }, [jobs]);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -97,19 +101,30 @@ export function useImportRecords({ readAgain, session, workspaceId }: {
       controller.abort();
     };
   }, [movesGoing, session, userId, workspaceId]);
+  // A file import going on is read again by itself, the ended ones left as
+  // they are: they don't change, and reading the whole list every few
+  // seconds counted each ended batch's failures again. One seen to end
+  // reads the list once, as it then stands.
   useEffect(() => {
     const controller = new AbortController();
     const topic = workspaceImportsTopic(userId, workspaceId);
     const heard = (value: unknown) => { if (Array.isArray(value)) setJobs(value as WorkspaceImportJob[]); };
-    const stop = jobsGoing
-      ? followAcrossTabs(topic, READ_EVERY_MS,
-        () => api.workspaceImports(session, workspaceId, { signal: controller.signal }).then((list) => tellTabs(topic, list.jobs)), heard)
-      : hearTabs(topic, heard);
+    const going = runningJobIds ? runningJobIds.split(" ") : [];
+    const readGoing = async () => {
+      const read = await Promise.all(going.map((id) => api.workspaceImportJob(session, workspaceId, id, { signal: controller.signal })));
+      if (read.some((job) => workspaceImportIsTerminal(job.status))) {
+        tellTabs(topic, (await api.workspaceImports(session, workspaceId, { signal: controller.signal })).jobs);
+        return;
+      }
+      const byId = new Map(read.map((job) => [job.id, job]));
+      tellTabs(topic, (jobsNow.current ?? []).map((job) => byId.get(job.id) ?? job));
+    };
+    const stop = going.length > 0 ? followAcrossTabs(topic, READ_EVERY_MS, readGoing, heard) : hearTabs(topic, heard);
     return () => {
       stop();
       controller.abort();
     };
-  }, [jobsGoing, session, userId, workspaceId]);
+  }, [runningJobIds, session, userId, workspaceId]);
   /** Reads the moves again, after a row retried or stopped a run. */
   const refreshMoves = useCallback(() => {
     api.notionMigrations(session, workspaceId)

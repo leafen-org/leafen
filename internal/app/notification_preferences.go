@@ -134,7 +134,7 @@ func saveNotificationSettings(
 		}
 		if !current.EmailActivity {
 			// Turning activity emails off also stops the ones still waiting.
-			if err := skipPendingNotificationEmails(txApp, userID, "email_activity_off", now); err != nil {
+			if err := documentsDeliveryOf(txApp).mail.SkipPending(appStore{app: txApp}, userID, "email_activity_off", now); err != nil {
 				return err
 			}
 		}
@@ -186,7 +186,7 @@ func updateNotificationSettings(event *core.RequestEvent) error {
 	}
 	input := notificationSettingsInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the notification settings.", bodyRefusalReason("notification setting", err)))
 	}
 	// Each is a change of its own; one at least is sent (api_missing_input.go).
 	if input.EmailActivity == nil && input.EmailAlways == nil && input.EmailPageUpdates == nil && input.EmailDigest == nil {
@@ -305,7 +305,7 @@ func savePageNotificationPreference(event *core.RequestEvent) error {
 	}
 	input := pageNotificationPreferenceInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the notification settings.", bodyRefusalReason("notification setting", err)))
 	}
 	if input.Level == "" {
 		return refuseMissingInput(event, errorCodeNotificationSettingsInvalid, "level",

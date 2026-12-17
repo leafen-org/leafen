@@ -34,6 +34,7 @@
       "undo": "{{when}} ble en gjenoppretting av serveren angret.",
       "takeover": "{{when}} tok en reserveserver eller en replika over serverens data.",
       "move": "{{when}} ble en annen servers data flyttet til denne serveren.",
+      "reset": "Serverens eier tilbakestilte serveren til en tom server {{when}}.",
       "unknown": "{{when}} ble serverens data endret: de ble gjenopprettet fra en sikkerhetskopi eller erstattet av en annen servers data."
     },
     "causeUnread": "Serveren ble gjenopprettet fra en sikkerhetskopi eller erstattet av en annen.",
@@ -72,7 +73,9 @@
   "heldNotice": "Ikke lagret · Denne siden inneholder et begrep som organisasjonen din blokkerer",
   "heldShowNotice": "Vis varsel",
   "lockRefusedKept": "Endringer som ble gjort her og ikke kunne sendes, er fjernet. Kopier det du skrev, for å beholde det.",
+  "lockRefusedFormHeld": "Endringene dine i skjemaet ligger fortsatt i skjemabyggeren. Når låsen er slått av, lagres de så snart du endrer skjemaet igjen eller går til en annen side.",
   "unsavedChanges": "Endringen din kunne ikke beholdes på denne enheten og er ikke lagret ennå. Hold denne fanen åpen – den sendes på nytt når serveren eller denne enheten kan ta imot den.",
+  "storeUnread": "Det som er lagret på denne enheten, kan ikke leses akkurat nå · Nye endringer lagres direkte på serveren, og eventuelle endringer som er beholdt her, sendes når de kan leses.",
   "copyRefusedEdits": "Kopier",
   "refusedEditsCopied": "Kopierte siden slik den var her",
   "refusedEditsNotCopied": "Kunne ikke kopiere siden slik den var her",
@@ -97,6 +100,17 @@
     "retryHint": "Trykk for å prøve å koble til nå",
     "heldLabel": "Ikke lagret",
     "heldHint": "Trykk for å se varselet igjen"
+  },
+  "unsavedMark": {
+    "saving": "Lagrer …",
+    "lateIn_one": "Ikke lagret ennå. Sender på nytt om {{count}} sekund.",
+    "lateIn_other": "Ikke lagret ennå. Sender på nytt om {{count}} sekunder.",
+    "lateNow": "Ikke lagret ennå. Sender på nytt nå.",
+    "tip_one": "{{count}} endring ligger på denne enheten og blir lagret så snart serveren tar den imot.",
+    "tip_other": "{{count}} endringer ligger på denne enheten og blir lagret så snart serveren tar dem imot.",
+    "retryHint": "Trykk for å sende nå",
+    "notice_one": "{{count}} endring er ikke lagret ennå · Den ligger på denne enheten og sendes på nytt til den er lagret",
+    "notice_other": "{{count}} endringer er ikke lagret ennå · De ligger på denne enheten og sendes på nytt til de er lagret"
   },
   "offlineMark": {
     "title": "Ingen forbindelse til serveren",

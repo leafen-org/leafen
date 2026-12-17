@@ -1,0 +1,126 @@
+/* 관리 › 프로필, as Slack's profile configuration: each section a card —
+   its name and switch, then its fields in rows of four (the field and its
+   kind, who fills it, its edit link, its switch) —, and the larger switch
+   Slack's pages use. */
+.m-pconf-card {
+  margin: 0 0 32px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-pconf-card-head,
+.m-pconf-card-row {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 72px 56px;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding-inline: 24px;
+  border-block-end: 1px solid var(--m-line);
+  box-sizing: border-box;
+}
+.m-pconf-card-head {
+  grid-template-columns: minmax(0, 1fr) 56px;
+}
+.m-pconf-card-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.m-pconf-card-row > span:first-child,
+.m-pconf-card-row > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-pconf-card-row strong {
+  font-weight: 400;
+}
+.m-pconf-card-row small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-pconf-card-row > button.m-link-button {
+  justify-self: center;
+}
+.m-pconf-card-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 20px 24px;
+  font-weight: 700;
+}
+.m-pconf-card > :last-child {
+  border-block-end: 0;
+}
+.m-big-switch input {
+  appearance: none;
+  position: relative;
+  width: 54px;
+  height: 30px;
+  margin: 0;
+  border: 1px solid var(--m-line);
+  border-radius: 15px;
+  background: none;
+  cursor: pointer;
+}
+.m-big-switch input::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--m-text-dim);
+  transition: inset-inline-start 0.15s;
+}
+.m-big-switch input:checked {
+  border-color: var(--m-send);
+  background: var(--m-send);
+}
+.m-big-switch input:checked::before {
+  inset-inline-start: 27px;
+  background: var(--m-on-accent);
+}
+.m-big-switch input:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.m-profile-window-label {
+  margin: 12px 0 6px;
+}
+/* "검색에 표시" under the placeholder, its words at the start and its switch at the end, as Slack's. */
+.m-profile-searched {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 8px 4px;
+}
+.m-profile-searched > span {
+  display: grid;
+  color: var(--m-text-dim);
+  font: 13px/19.5px var(--m-font);
+}
+.m-profile-searched strong {
+  color: var(--m-text-bright);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-profile-delete {
+  margin-inline-end: auto;
+}
+/* Its title and "변경사항 게시" stay at the top as the page scrolls, as Slack's. */
+.m-pconf > .m-admin-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--m-view);
+}
+/* The page's own space above it, covered too. */
+.m-pconf > .m-admin-head::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  height: 24px;
+  background: var(--m-view);
+}

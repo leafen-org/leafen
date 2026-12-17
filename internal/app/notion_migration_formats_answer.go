@@ -123,10 +123,10 @@ func notionMigrationFormatsAnswer(
 	header := event.Response.Header()
 	header.Set("Cache-Control", "no-store")
 	header.Set("Referrer-Policy", "no-referrer")
-	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; style-src 'nonce-"+nonce+"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	lang := [2]string{"en", "ko"}[language]
 	return event.HTML(status, `<!doctype html><html lang="`+lang+`"><head><meta charset="utf-8">`+
-		`<meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>`+
+		`<meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>`+appIconLink()+
 		`<style nonce="`+nonce+`">body{margin:64px auto;max-width:420px;padding:0 16px;font:14px/1.5 -apple-system,system-ui,sans-serif;color:#37352f;background:#fff}`+
 		`a{color:#2383e2}@media (prefers-color-scheme:dark){body{color:#d4d4d4;background:#191919}a{color:#529cca}}</style></head><body>`+
 		`<p>`+html.EscapeString(words[language])+`</p><p><a href="`+html.EscapeString(way)+`">`+html.EscapeString(backWords)+`</a></p></body></html>`)

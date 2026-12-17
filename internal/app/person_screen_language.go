@@ -67,7 +67,7 @@ func rememberScreenLanguage(app core.App, personID, code string) {
 	}
 	memory := personLanguageMemoryOf(app)
 	memory.screens.Store(personID, code)
-	go storeScreenLanguage(app, memory, personID, code)
+	go runGuarded(app, "screen language", func() { storeScreenLanguage(app, memory, personID, code) })
 }
 
 func storeScreenLanguage(app core.App, memory *personLanguageMemory, personID, code string) {

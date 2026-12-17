@@ -2,6 +2,7 @@
   "loading": "Yuklanmoqda",
   "startingOnDevice": "Leafen bu qurilmada ishga tushmoqda…",
   "updatingOnDevice": "Leafen ushbu qurilmada yangilanmoqda…",
+  "waitingOnDevice": "Boshqa dastur Leafen ma’lumotlari bilan ishlashni tugatishi kutilmoqda…",
   "keychainAsking": "macOS Leafen’ning kalitlar bog‘lovingizdan foydalanishiga ruxsat berishini so‘ramoqda. Davom etish uchun o‘sha yerda javob bering.",
   "appUpdate": {
     "ready": "Leafen {{version}} tayyor. Ilovani qayta ishga tushirganingizda qo‘llanadi.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} versiyasi chiqdi. Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi: uni Ilovalar jildiga ko‘chirib, qayta oching.",
     "insideZip": "Leafen {{version}} chiqdi. Zip ichidan ochilgan Leafen o‘zini yangilay olmaydi: zipni chiqaring, so‘ng chiqqan papkadan Leafenni oching.",
     "folderLocked": "Leafen {{version}} versiyasi chiqdi. Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun yangi versiyani yuklab olib, uni almashtiring.",
+    "update": "Yangilash",
+    "serverNewer": "Bu serverda Leafen {{version}} ishlaydi. Serverning yangi funksiyalari va havolalariga moslashish uchun ilovani yangilang.",
+    "serverNewerHere": "Bu serverda bu ilovadan yangiroq Leafen {{version}} ishlaydi. Ilovani yangilash bu manzilni ochishi mumkin.",
+    "serverNewerNone": "Bu serverda Leafen {{version}} ishlaydi. Bu ilovaning yangiroq versiyasi hali mavjud emas.",
     "dismiss": "Yopish"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Bu yerda Leafen faqat xavfsiz manzilga (https://) ulanadi, shuning uchun {{host}} manziliga yeta olmaydi. Serverning https manzilini kiriting.",
         "otherServer": "{{host}} boshqa Leafen serveri. Shu serverning yangi manzilini kiriting.",
         "unproven": "{{host}} bu server ekanligini tasdiqlamadi, shuning uchun bu varaq u yerga hech narsa yubormadi. Manzilni administrator bilan tekshiring.",
+        "locked": "Bu qurilmada parolingiz bilan qulflangan o‘zgarishlar {{host}} ga birga bora olmaydi. Ularni olib ketish uchun avval qulfini oching yoki ularsiz davom etish uchun yana bosing.",
+        "services": "Bu brauzerda oflayn o‘zgartirilgan fayllar hali serverda yo‘q. Ular shu manzilda qoladi va {{host}} ga birga bora olmaydi. Ularsiz davom etish uchun yana bosing.",
         "unsent": "Ushbu varaqdagi o‘zgarishlarning bir qismi hali {{host}} manziliga yetib bormadi. Qayta urinib ko‘ring; shu vaqtgacha ular ushbu varaqda qoladi.",
         "failed": "{{host}} manzilida ushbu sahifani ochib bo‘lmadi. Qayta urinib ko‘ring."
       }

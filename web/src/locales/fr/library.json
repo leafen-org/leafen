@@ -141,7 +141,8 @@
   "documentList": {
     "partial": {
       "length": "Seul le début est inclus dans la recherche — le reste dépasse la longueur couverte",
-      "size": "Le contenu n’est pas inclus dans la recherche — le fichier dépasse 64 Mo"
+      "size": "Le contenu n’est pas inclus dans la recherche — le fichier dépasse 64 Mo",
+      "unread": "Le contenu n’est pas interrogeable — le fichier n’a pas pu être lu"
     },
     "table": "Documents",
     "columns": {

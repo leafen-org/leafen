@@ -118,6 +118,19 @@ export function bodyCutAsPageGoes(signal?: AbortSignal | null) {
   return pageGoing() && !signal?.aborted;
 }
 
+/**
+ * Says a request's failure (`say`), or, met as the page goes, once the page
+ * proves to stay. Unlike a read, a change that was out then isn't sent again
+ * here — it may have reached the server — and fails to whoever asked it; but
+ * the page's going cut it off (Firefox and WebKit do), which is no failure of
+ * the product's, so a page that goes says nothing of it: opened and left at
+ * once, a page said in its console that its visit's note couldn't be sent.
+ */
+export function sayAsPageStands(say: () => void) {
+  if (pageGoing()) void whenPageStays().then(say);
+  else say();
+}
+
 /** Settles once the page proves to stay; fails as its asker gives up. */
 export function untilPageStays(signal?: AbortSignal | null): Promise<void> {
   const reason = () => signal?.reason ?? new DOMException("Aborted", "AbortError");

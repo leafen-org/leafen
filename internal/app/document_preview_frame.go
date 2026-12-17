@@ -2,7 +2,6 @@ package app
 
 import (
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
 	"io/fs"
 	"mime"
@@ -13,34 +12,44 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/app/documentpreview"
 )
 
 // Leafen's own preview of a Word, Excel, PowerPoint or PDF file: pressing
 // such a file's row shows it on any server, before anyone
 // adds a document app for the format (2026-11-05, built-in document viewing).
 // The page reads nothing by itself: the Leafen page that frames it posts the
-// file's bytes, and it draws them with the light engines the Office Editor
-// also reads with (docx-preview, SheetJS, pptx-renderer; documentpreview's
-// light view, which the Office Editor's package carries as its own), and a
+// file's bytes, and it draws them with the light engines the office's Word,
+// Excel and PowerPoint editors also read with (docx-preview, SheetJS,
+// pptx-renderer; documentpreview's light view, which the office's engine
+// package carries as its own), and a
 // PDF with the PDF app's pdf.js. It has no origin
 // (sandbox), loads only its own files and is framed only by Leafen's pages.
 const documentPreviewPath = "/document-preview/"
 
-//go:embed documentpreview
-var documentPreviewFiles embed.FS
+// documentPreviewEditorFiles is where the drive serves its editors' package
+// files (internal/drive engine.go): a Word file's or a deck's text is drawn
+// in the office's editors' faces, read from there (light-fonts.js), as the
+// office's reading draws it. They are the same public files for everyone, at
+// an address the framing page reads for its person.
+const documentPreviewEditorFiles = "/office/engine/"
+
+// documentPreviewFiles are the preview's own files, its light view's among
+// them, which the office's engine package carries too
+// (internal/app/documentpreview).
+var documentPreviewFiles fs.FS = documentpreview.Files
+
+// documentPreviewFilesPath is where the preview page and its files are.
+// The page has no origin, so its scripts, pdf.js and pdf.js's words come in
+// from "null": a frame's route (frame_routes.go).
+const documentPreviewFilesPath = apiRoot + documentPreviewPath + "{path...}"
+
+const documentPreviewFrameRoute = "GET " + documentPreviewFilesPath
 
 func registerDocumentPreviewRoutes(event *core.ServeEvent) {
 	// The page has no origin, so its module scripts load as cross-origin
 	// requests; they are the same public files for everyone.
-	event.Router.GET(apiRoot+documentPreviewPath+"{path...}", serveDocumentPreview).Unbind(apis.DefaultCorsMiddlewareId)
-}
-
-// documentPreviewFileRequest is a read of the preview page or one of its
-// files. The page has no origin, so its scripts, pdf.js and pdf.js's words
-// come in from "null" (local_owner.go lets them by this).
-func documentPreviewFileRequest(request *http.Request) bool {
-	return (request.Method == http.MethodGet || request.Method == http.MethodHead) &&
-		strings.HasPrefix(path.Clean(request.URL.Path), apiRoot+documentPreviewPath)
+	event.Router.GET(documentPreviewFilesPath, serveDocumentPreview).Unbind(apis.DefaultCorsMiddlewareId)
 }
 
 // documentPreviewTags are the files' content tags: a browser asks again each
@@ -90,7 +99,7 @@ func documentPreviewFile(name string) ([]byte, error) {
 		}
 		return fs.ReadFile(documentPreviewAssets, documentPreviewPDFWords+rest)
 	}
-	return documentPreviewFiles.ReadFile(name)
+	return fs.ReadFile(documentPreviewFiles, strings.TrimPrefix(name, "documentpreview/"))
 }
 
 func serveDocumentPreview(event *core.RequestEvent) error {
@@ -130,23 +139,26 @@ func serveDocumentPreview(event *core.RequestEvent) error {
 		if err != nil {
 			return event.NoContent(failedStatus(event, http.StatusInternalServerError, errorCodeFileDownloadFailed, err))
 		}
-		own := []string{}
+		own, editors := []string{}, []string{}
 		for _, origin := range origins {
 			own = append(own, origin+apiRoot+documentPreviewPath)
+			editors = append(editors, origin+documentPreviewEditorFiles)
 		}
 		files := strings.Join(own, " ")
+		// The Office Editor's faces and the table naming them, where the framing page says where its files are.
+		withEditors := files + " " + strings.Join(editors, " ")
 		header.Set("Content-Security-Policy", strings.Join([]string{
 			"sandbox allow-scripts",
 			"default-src 'none'",
 			// pdf.js decodes some images with WebAssembly, as in the PDF app.
-			"script-src " + files + " 'wasm-unsafe-eval'",
+			"script-src " + withEditors + " 'wasm-unsafe-eval'",
 			"style-src " + files + " 'unsafe-inline'",
 			// pdf.js's own pictures too: a PDF note's mark.
 			"img-src " + files + " blob: data:",
 			"font-src blob: data:",
 			"media-src blob: data:",
 			// Its own files only: pdf.js reads its character maps, colour profiles and decoders.
-			"connect-src " + files + " blob: data:",
+			"connect-src " + withEditors + " blob: data:",
 			"worker-src blob:",
 			"object-src 'none'",
 			"form-action 'none'",

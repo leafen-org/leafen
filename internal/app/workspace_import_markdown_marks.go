@@ -28,8 +28,8 @@ import (
 //     none when it names none, and stays a table of one column; a table
 //     without the mark has a header row, as Notion's Markdown import reads
 //     one, and is its cells' blocks when it has one column (columnTable);
-//     with "database" and "title=<column>" among them it is an inline
-//     database (workspace_import_markdown_database.go);
+//     with "database" among them it is an inline database, its last column
+//     its rows' pictures (workspace_import_markdown_database.go);
 //   - a paragraph opening with [](leafen-block:<kind>) and holding a link
 //     alone is a block of that kind at the link's web address: a bookmark,
 //     an embed, a link preview, or an outside image, video, audio, PDF or file, a file named
@@ -297,10 +297,9 @@ func (reader *workspaceImportMarkdownReader) callout(paragraph ast.Node, address
 
 // workspaceImportTableMarks are what a table's mark names: its headers, a
 // header row when it has no mark, and, with "database", that it is an
-// inline database whose title is the column "title=" names.
+// inline database.
 type workspaceImportTableMarks struct {
 	row, column, marked, database bool
-	title                         int
 }
 
 // workspaceImportTableHeaders takes a table's mark out of its first cell and
@@ -323,8 +322,6 @@ func workspaceImportTableHeaders(table ast.Node) workspaceImportTableMarks {
 			marks.column = true
 		case name == "database":
 			marks.database = true
-		case strings.HasPrefix(name, "title="):
-			marks.title, _ = strconv.Atoi(strings.TrimPrefix(name, "title="))
 		}
 	}
 	return marks

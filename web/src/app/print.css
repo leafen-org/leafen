@@ -92,10 +92,11 @@
     display: none !important;
   }
   /* A database page opened whole has its own top bar, "+ 속성 추가" under
-     its properties, and an empty body's "Enter로 빈 페이지…" or template
-     choice: the window's, as a page's are. */
+     its properties (the line that holds it, by its own mark), and an empty
+     body's "Enter로 빈 페이지…" or template choice: the window's, as a
+     page's are. */
   [data-row-peek-panel][data-mode="full"] [data-topbar-bar],
-  :has(> [data-row-add-property-row]),
+  [data-row-add-property-line],
   [data-row-page-template-prompt] {
     display: none !important;
   }

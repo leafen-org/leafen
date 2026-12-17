@@ -12,7 +12,9 @@ const DATES_JOIN_MOVE_MS = 5_000;
  * history as native text and blocks. A date's is read again after each step,
  * for the dates the server moved with it; values are shown as they are saved.
  * A change made in a peek over the page, a row's values or properties, goes
- * in the peek's page history, where ⌘Z there takes it back.
+ * in the peek's page history, where ⌘Z there takes it back; but the peeked
+ * row's own going to the trash (`going`), which closes the peek, in the
+ * history of the page it leaves.
  */
 export function useDatabaseDateCommandHistory(input: {
   workspaceId?: string;
@@ -27,7 +29,7 @@ export function useDatabaseDateCommandHistory(input: {
   latest.current = input;
   // The history each command went in, by its key.
   const scopes = useRef(new Map<string, string>());
-  const recordCommand = useCallback((key: string, step: (forward: boolean) => Promise<boolean>, reread: boolean, shown = false) => {
+  const recordCommand = useCallback((key: string, step: (forward: boolean) => Promise<boolean>, reread: boolean, shown = false, going?: readonly string[]) => {
     const captured = input;
     if (!captured.workspaceId || !captured.pageId) return false;
     const scope = `${captured.workspaceId}/${captured.pageId}/${captured.principalId}`;
@@ -45,7 +47,7 @@ export function useDatabaseDateCommandHistory(input: {
       }
     };
     const peek = peekPageOwningCommands();
-    const peekScope = peek && peek !== captured.pageId ? `${captured.workspaceId}/${peek}/${captured.principalId}` : null;
+    const peekScope = peek && peek !== captured.pageId && !going?.includes(peek) ? `${captured.workspaceId}/${peek}/${captured.principalId}` : null;
     for (const into of peekScope ? [peekScope, scope] : [scope]) {
       if ((shown ? recordShownNativeEditorCommand : recordCommittedNativeEditorCommand)(into, key, stepped)) {
         // Only a recent command is asked about; a history keeps 200.
@@ -59,7 +61,7 @@ export function useDatabaseDateCommandHistory(input: {
   const recordDateCommand = useCallback((key: string, step: (forward: boolean) => Promise<boolean>) => recordCommand(key, step, true), [recordCommand]);
   const recordValueCommand = useCallback((key: string, step: (forward: boolean) => Promise<boolean>) => recordCommand(key, step, false), [recordCommand]);
   // A table's values taken back or written again show as the step is taken: it lands at once (recordShownNativeEditorCommand).
-  const recordShownValueCommand = useCallback((key: string, step: (forward: boolean) => Promise<boolean>) => recordCommand(key, step, false, true), [recordCommand]);
+  const recordShownValueCommand = useCallback((key: string, step: (forward: boolean) => Promise<boolean>, going?: readonly string[]) => recordCommand(key, step, false, true, going), [recordCommand]);
   // Whether the page's history ends with a step, nothing done or undone since.
   const isLatestCommand = useCallback((key: string) => {
     const current = latest.current;
@@ -90,10 +92,10 @@ export function useDatabaseDateCommandHistory(input: {
     }
     recordDateCommand(`${authorityPageId}/${mutationId}`, restore);
   }, [isLatestCommand, recordDateCommand]);
-  // A step recorded as its edit showed leaves the history when the save is refused.
-  const dropCommand = useCallback((key: string) => {
+  // A step recorded as its edit showed leaves the history when the save is refused, or a notice's button took back what it did (`taken`).
+  const dropCommand = useCallback((key: string, taken?: boolean) => {
     const scope = scopes.current.get(key);
-    if (scope) dropNativeEditorCommand(scope, key);
+    if (scope) dropNativeEditorCommand(scope, key, taken);
   }, []);
   return { onDateCommand, recordDateCommand, recordValueCommand, recordShownValueCommand, recordMoveWithDates, isLatestCommand, dropCommand };
 }

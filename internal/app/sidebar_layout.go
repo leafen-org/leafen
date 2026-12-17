@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -61,16 +60,6 @@ var sidebarSectionDefaults = []sidebarLayoutSectionWire{
 	{ID: sidebarSectionDeveloper, Sort: sidebarSectionSortManual, Limit: sidebarSectionDefaultLimit, Hidden: true},
 }
 
-// sidebarShortcutDefaults are the shortcuts a person's list starts with,
-// under Home: a new page at the top of their private pages and the
-// library — the two places a newcomer reaches for first, a press away and
-// named. They are shortcuts like any other: renamed, moved or taken off in
-// "사이드바 사용자 지정", and a layout kept without them stays so.
-var sidebarShortcutDefaults = []sidebarLayoutShortcutWire{
-	{Key: "new-page", Kind: sidebarShortcutNewPage},
-	{Key: "library", Kind: sidebarShortcutLibrary},
-}
-
 var sidebarSectionLimits = map[int]bool{5: true, 10: true, 15: true, 20: true, 50: true, 100: true}
 
 // The home tab is the one a person can't add; a tab they add has an id of
@@ -84,7 +73,7 @@ func registerSidebarLayoutRoutes(event *core.ServeEvent) {
 	event.Router.PUT(apiRoot+workspaceSidebarLayoutSavePath, saveSidebarLayoutRoute).
 		// Any layout the checks admit fits in the body, so its size is
 		// refused below with the reason, not by the body limit.
-		Bind(apis.BodyLimit(8 * sidebarLayoutMaxBodyBytes))
+		Bind(requestBodyLimit(8 * sidebarLayoutMaxBodyBytes))
 }
 
 func readSidebarLayoutRoute(event *core.RequestEvent) error {
@@ -126,7 +115,8 @@ func saveSidebarLayoutRoute(event *core.RequestEvent) error {
 	}
 	input := sidebarLayoutWire{}
 	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil || !validSidebarLayout(input) {
-		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, "Check the sidebar layout.")
+		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, refusalMessage("Check the sidebar layout.",
+			firstNonempty(requestBodyProblem("sidebar layout", err), sidebarLayoutProblem(input))))
 	}
 	// The revision is the row's, not the layout's own: it isn't kept in it.
 	layout := completeSidebarLayout(input)
@@ -197,7 +187,7 @@ func sidebarLayoutRequest(event *core.RequestEvent) (*core.Record, string, bool,
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" {
-		return nil, "", false, apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, "Check the sidebar layout.")
+		return nil, "", false, apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, refusalMessage("Check the sidebar layout.", queryPathProblem))
 	}
 	if _, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID); err != nil {
 		if isPermissionDenied(err) {

@@ -7,9 +7,12 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // This server's snapshots a place holds unsealed though the backups there
@@ -66,10 +69,10 @@ func sealScheduledBackupSnapshot(store scheduledBackupStore, root, snapshot stri
 	raw, err := scheduledBackupStoreReadAll(store, plainList)
 	if errors.Is(err, fs.ErrNotExist) {
 		// One stopped after its list was sealed: only its unsealed
-		// database is left to go.
+		// database and services' files are left to go.
 		if scheduledBackupStoreExists(store, plainDatabase) && scheduledBackupStoreExists(store, sealedList) &&
 			scheduledBackupStoreExists(store, sealedDatabase) {
-			return true, store.RemoveAll(plainDatabase)
+			return true, errors.Join(store.RemoveAll(plainDatabase), removePlainScheduledBackupServices(store, snapshot, key))
 		}
 		return false, nil
 	}
@@ -91,6 +94,13 @@ func sealScheduledBackupSnapshot(store scheduledBackupStore, root, snapshot stri
 	if err := sealScheduledBackupFile(store, plainDatabase, sealedDatabase, key); err != nil {
 		return false, err
 	}
+	for _, service := range manifest.Services {
+		packed := scheduledBackupServiceFile(service.Path)
+		if err := sealScheduledBackupFile(store, scheduledBackupStoreJoin(snapshot, packed),
+			scheduledBackupStoreJoin(snapshot, key.fileName(packed)), key); err != nil {
+			return false, err
+		}
+	}
 	list, err := json.MarshalIndent(manifest, "", " ")
 	if err != nil {
 		return false, err
@@ -105,7 +115,26 @@ func sealScheduledBackupSnapshot(store scheduledBackupStore, root, snapshot stri
 	if err := store.RemoveAll(plainList); err != nil {
 		return false, err
 	}
-	return true, errors.Join(store.RemoveAll(plainDatabase), store.Sync(snapshot))
+	return true, errors.Join(store.RemoveAll(plainDatabase), removePlainScheduledBackupServices(store, snapshot, key), store.Sync(snapshot))
+}
+
+// removePlainScheduledBackupServices takes away a sealed snapshot's unsealed
+// services' files, each once its sealed one is there.
+func removePlainScheduledBackupServices(store scheduledBackupStore, snapshot string, key *scheduledBackupKey) error {
+	entries, err := store.List(snapshot)
+	if err != nil {
+		return err
+	}
+	removals := []error{}
+	for _, entry := range entries {
+		name, packed := strings.CutSuffix(entry.Name, ".gz")
+		if entry.Dir || !packed || !datafiles.ValidName(name) || entry.Name == scheduledBackupDatabaseName ||
+			!scheduledBackupStoreExists(store, scheduledBackupStoreJoin(snapshot, key.fileName(entry.Name))) {
+			continue
+		}
+		removals = append(removals, store.RemoveAll(scheduledBackupStoreJoin(snapshot, entry.Name)))
+	}
+	return errors.Join(removals...)
 }
 
 // sealScheduledBackupContent copies an unsealed content into the contents

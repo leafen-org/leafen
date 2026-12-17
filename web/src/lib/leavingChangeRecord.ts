@@ -50,7 +50,7 @@ const sealedTo = (context: string, mutationId: string) => JSON.stringify([contex
  * A change, as it is to be written down now under the device's own key: sealed, with what is written beside it (its
  * tab, when it was made) as it is; itself where the device's encryption is off; null while the tab has no key yet.
  */
-export function sealLeavingForDevice<Record extends { kind: "graph" | "metadata"; input: { mutationId: string; pageId: string } }>(
+export function sealLeavingForDevice<Record extends { kind: "graph" | "metadata" | "creation"; input: { mutationId: string; pageId: string } }>(
   userId: string,
   context: string,
   record: Record & { tab?: string; made?: number },

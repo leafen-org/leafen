@@ -6,9 +6,14 @@ import (
 
 // A property turned into objects links each row's names to the rows of the
 // data source they go to by title (objectRow). The source's rows are read by
-// their titles once a link window, by the source's owner and page as the
-// row indexes begin, and each name is then looked up among them: read again
-// for each name, every name of every row read the whole row table.
+// their titles, by the source's owner and page as the row indexes begin, and
+// each name is then looked up among them: read again for each name, every
+// name of every row read the whole row table. They are read once a move,
+// not once a link window: what a window read and made is kept for the next
+// (notion_migration_object_titles_kept.go) while nothing else in the
+// workspace has changed since, else read again — read once a window, a
+// 30,000-row source was read whole for each of the move's ~940 windows,
+// inside the write each takes.
 
 // notionObjectTitles are the rows of a data source by their trimmed titles,
 // with each row's title, as the link window reads and makes them.
@@ -43,6 +48,9 @@ func (linker *notionImportLinker) objectRowsByTitle(dataSourceID string) (*notio
 	}
 	if known, read := linker.objectRows[dataSourceID]; read {
 		return known, title, nil
+	}
+	if kept, err := linker.keptObjectTitles(dataSourceID); err != nil || kept != nil {
+		return kept, title, err
 	}
 	rows := []struct {
 		ID    string `db:"id"`

@@ -1,12 +1,11 @@
 package app
 
 import (
-	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -18,20 +17,118 @@ import (
 // signed-in respondent gets their answers
 // at their account's address, when the server can send email. The response
 // is the one their submit request made — its request id names it, as the
-// submit did — so no one is mailed another's answers; each response is
-// mailed once, and a respondent's copies share the form submit window.
+// submit did (formSubmissionRowID) — and the copy goes to the one who gave
+// it alone, who the request id doesn't prove: an app or an agent makes its
+// own, which may be guessed. An answer that says who gave it is asked for by
+// them; an anonymous one, whose respondent nothing here remembers, with the
+// ticket its submit answered (newFormCopyTicket). A copy asked for again in
+// the same submit window isn't mailed again, and a respondent's copies share
+// that window's limit.
 
-// formResponseCopyAvailable says whether a form's submit screen offers a copy.
+// errFormAnswerUnknown is an answer its asker may have no copy of: none by
+// that request, another's, or an anonymous one without its ticket. They read
+// the same, so asking tells nothing of another's answer.
+var errFormAnswerUnknown = fmt.Errorf("%w: no answer of theirs", errFormNotFound)
+
+const (
+	formCopyTicketKind = "form-copy:v1"
+	// formCopyTicketLasts is how long an anonymous answer's copy may be asked for.
+	formCopyTicketLasts    = time.Hour
+	maxFormCopyTicketBytes = 1024
+)
+
+// formCopyTicket is what an anonymous answer's submit hands the screen that
+// sent it, sealed, to ask for its copy with: the answer, and until when. It
+// never says who gave the answer, and the server keeps none of it.
+type formCopyTicket struct {
+	Kind    string `json:"kind"`
+	RowID   string `json:"rowId"`
+	Expires int64  `json:"expires"`
+}
+
+// newFormCopyTicket makes an anonymous answer's ticket. The answer is in by
+// now, so one that can't be made leaves only its copy unoffered.
+func newFormCopyTicket(app core.App, rowID string) string {
+	raw, err := json.Marshal(formCopyTicket{
+		Kind: formCopyTicketKind, RowID: rowID, Expires: time.Now().Add(formCopyTicketLasts).UnixMilli(),
+	})
+	if err != nil {
+		return ""
+	}
+	sealed, err := encryptAdministratorSetting(app, cipherFormCopyTicket, string(raw))
+	if err != nil {
+		app.Logger().Warn("leafen: an anonymous answer went without its copy's ticket", "error", err)
+		return ""
+	}
+	return sealed
+}
+
+// formCopyTicketHolds says a ticket is this answer's and still lasts.
+func formCopyTicketHolds(app core.App, sealed, rowID string) bool {
+	if sealed == "" || len(sealed) > maxFormCopyTicketBytes {
+		return false
+	}
+	raw, err := decryptAdministratorSetting(app, sealed)
+	if err != nil {
+		return false
+	}
+	ticket := formCopyTicket{}
+	return json.Unmarshal([]byte(raw), &ticket) == nil && ticket.Kind == formCopyTicketKind &&
+		ticket.RowID == rowID && ticket.Expires > time.Now().UnixMilli()
+}
+
+// formAnswerAskedBy finds the answer a request made, asked for by the one
+// who gave it, and whom its copies count for: them, or an anonymous answer
+// itself, its respondent being written beside it nowhere, not even here.
+func formAnswerAskedBy(app core.App, link storedFormLink, principalID, requestID, ticket string) (rowID, counted string, err error) {
+	if rowID, err = formSubmissionRowID(app, link.ID, requestID); err != nil {
+		return "", "", err
+	}
+	author := ""
+	found, err := queryRow(app.DB().NewQuery(`
+		SELECT [[page]].[[created_by]] FROM {{leafen_database_rows}} AS [[row]]
+		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[row]].[[id]]
+		WHERE [[row]].[[id]] = {:row} AND [[row]].[[data_source_id]] = {:source}
+	`).Bind(dbx.Params{"row": rowID, "source": link.DataSourceID}), &author)
+	switch {
+	case err != nil:
+		return "", "", err
+	case found && author == principalID:
+		return rowID, principalID, nil
+	case found && author == leafenAnonymousAuthorID && formCopyTicketHolds(app, ticket, rowID):
+		return rowID, "answer\x00" + rowID, nil
+	}
+	return "", "", errFormAnswerUnknown
+}
+
+// formResponseCopyAvailable says whether a form's submit screen offers a
+// copy: to someone signed in with an address for it to go to, on a server
+// that sends email.
 func formResponseCopyAvailable(app core.App, principalID string) bool {
 	if principalID == "" {
 		return false
 	}
 	settings, err := loadAdministratorSettings(app)
 	// dropped read: an offer only; unread, the response copy isn't offered this time
-	return err == nil && notificationEmailConfigured(settings)
+	if err != nil || !notificationEmailConfigured(settings) {
+		return false
+	}
+	address, err := formResponseCopyAddress(app, principalID)
+	// dropped read: as above
+	return err == nil && address != ""
 }
 
-func sendFormResponseCopy(ctx context.Context, app core.App, principalID string, input formResponseCopyRequest) (formResponseCopyResponse, error) {
+// formResponseCopyAddress is where a respondent's copies go, or "" for an
+// account without an email address.
+func formResponseCopyAddress(app core.App, principalID string) (string, error) {
+	user, err := app.FindRecordById("users", principalID)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(user.GetString("email")), nil
+}
+
+func sendFormResponseCopy(request *http.Request, app core.App, principalID string, input formResponseCopyRequest) (formResponseCopyResponse, error) {
 	token, err := normalizeFormIdentifier(input.Token)
 	if err != nil {
 		return formResponseCopyResponse{}, err
@@ -45,46 +142,28 @@ func sendFormResponseCopy(ctx context.Context, app core.App, principalID string,
 		return formResponseCopyResponse{}, err
 	}
 	if !notificationEmailConfigured(settings) {
-		return formResponseCopyResponse{}, errFormForbidden
+		return formResponseCopyResponse{}, refuse(errFormForbidden, "this server isn't set up to send email")
 	}
 	link, err := loadStoredFormLinkByToken(app, token)
 	if err != nil {
 		return formResponseCopyResponse{}, err
 	}
-	digest := sha256.Sum256([]byte(link.ID + "\x00" + requestID))
-	rowID := "form-" + hex.EncodeToString(digest[:])
-	var held int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[id]] = {:row} AND [[data_source_id]] = {:source}
-	`).Bind(dbx.Params{"row": rowID, "source": link.DataSourceID}).Row(&held); err != nil {
+	rowID, counted, err := formAnswerAskedBy(app, link, principalID, requestID, strings.TrimSpace(input.CopyTicket))
+	if err != nil {
 		return formResponseCopyResponse{}, err
 	}
-	if held == 0 {
-		return formResponseCopyResponse{}, errFormNotFound
-	}
-	user, err := app.FindRecordById("users", principalID)
+	recipient, err := formResponseCopyAddress(app, principalID)
 	if err != nil {
 		return formResponseCopyResponse{}, refusedUnlessStorage(errFormForbidden, err)
 	}
-	recipient := strings.TrimSpace(user.GetString("email"))
 	if recipient == "" {
-		return formResponseCopyResponse{}, errFormForbidden
+		return formResponseCopyResponse{}, refuse(errFormForbidden, "your account has no email address for it to go to")
 	}
-	admitted, again, err := admitFormResponseCopy(app, principalID, rowID)
+	source, err := loadAskedFormSource(app, link)
 	if err != nil {
 		return formResponseCopyResponse{}, err
 	}
-	if again {
-		return formResponseCopyResponse{Sent: true}, nil
-	}
-	if !admitted {
-		return formResponseCopyResponse{}, errFormRateLimit
-	}
-	source, err := loadFormSource(app, link.Owner, link.PageID, link.DataSourceID, link.ViewID, link.Audience, nil)
-	if err != nil {
-		return formResponseCopyResponse{}, err
-	}
-	language, err := serverTextLanguageIn(ctx, app, principalID)
+	language, err := serverTextLanguageIn(request.Context(), app, principalID)
 	if err != nil {
 		return formResponseCopyResponse{}, err
 	}
@@ -100,6 +179,20 @@ func sendFormResponseCopy(ctx context.Context, app core.App, principalID string,
 	if err != nil {
 		return formResponseCopyResponse{}, err
 	}
+	// Marked as mailed once it is ready to go: a copy that couldn't be written
+	// isn't taken for a sent one when it is asked for again.
+	admitted, again, err := admitFormResponseCopy(app, counted, rowID)
+	if err != nil {
+		return formResponseCopyResponse{}, err
+	}
+	if again {
+		return formResponseCopyResponse{Sent: true}, nil
+	}
+	if !admitted {
+		return formResponseCopyResponse{}, errFormRateLimit
+	}
+	// The mail server answers in its own time; after it goes at most the one mark of this copy.
+	giveTurnsBack(request)
 	if outcome, err := sendConfiguredSMTP(settings, password, recipient, buildAuthEmail(settings, recipient, subject, body)); err != nil {
 		logNotificationEmailFailure(app, "form.response_copy", err)
 		// A copy the server surely did not hand over may be asked for again.
@@ -108,7 +201,7 @@ func sendFormResponseCopy(ctx context.Context, app core.App, principalID string,
 				DELETE FROM {{leafen_form_submission_admission_logical_ids}}
 				WHERE [[key_digest]] = {:keyDigest} AND [[logical_digest]] = {:logicalDigest}
 			`).Bind(dbx.Params{
-				"keyDigest":     formSubmissionAdmissionDigest(formActionResponseCopy, principalID),
+				"keyDigest":     formSubmissionAdmissionDigest(formActionResponseCopy, counted),
 				"logicalDigest": formSubmissionAdmissionDigest(rowID),
 			}).Execute()
 		}
@@ -190,10 +283,11 @@ func formResponseCopyAnswer(app core.App, rowID string, property storedFormPrope
 	return strings.Join(names, ", ")
 }
 
-// admitFormResponseCopy keeps a respondent's copies within the form submit
-// window's limit and says when this response was already mailed.
-func admitFormResponseCopy(app core.App, principalID, rowID string) (admitted, again bool, err error) {
-	keyDigest := formSubmissionAdmissionDigest(formActionResponseCopy, principalID)
+// admitFormResponseCopy keeps the copies counted for one — a respondent, or
+// an anonymous answer alone (formAnswerAskedBy) — within the form submit
+// window's limit and says when this response was already mailed in it.
+func admitFormResponseCopy(app core.App, counted, rowID string) (admitted, again bool, err error) {
+	keyDigest := formSubmissionAdmissionDigest(formActionResponseCopy, counted)
 	logicalDigest := formSubmissionAdmissionDigest(rowID)
 	now := time.Now().UTC().UnixMilli()
 	resetAt := now + int64(formSubmissionAdmissionWindowSeconds)*1000

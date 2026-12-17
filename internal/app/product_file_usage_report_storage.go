@@ -106,7 +106,7 @@ func normalizeAuthorizedProductFileUsageReportRequest(
 	request.ByWorkspaceAfter = strings.TrimSpace(request.ByWorkspaceAfter)
 	if request.ActorID == "" || request.RequestID == "" ||
 		utf8.RuneCountInString(request.RequestID) > maxWorkspacePermissionIdentifierLength {
-		return errFileUsageReportInvalid
+		return refuse(errFileUsageReportInvalid, "%s", newIDProblem("requestId", request.RequestID, maxWorkspacePermissionIdentifierLength))
 	}
 	if request.MaintenanceLimit == 0 {
 		request.MaintenanceLimit = 10
@@ -122,7 +122,7 @@ func normalizeAuthorizedProductFileUsageReportRequest(
 	organization := request.ReportType == fileUsageReportTypeOrganization &&
 		request.OrganizationID != "" && request.WorkspaceID == ""
 	if !workspace && !organization {
-		return errFileUsageReportInvalid
+		return refuse(errFileUsageReportInvalid, queryPathProblem)
 	}
 	return nil
 }

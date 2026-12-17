@@ -25,7 +25,10 @@
     "deletedForever": "完全に削除しました",
     "couldntDelete": "ページを削除できませんでした",
     "couldntRestore": "ページを復元できませんでした",
-    "deletingAlready": "このページはすでに完全削除の処理中です。完了するとゴミ箱から削除されます。"
+    "deletingAlready": "このページはすでに完全削除の処理中です。完了するとゴミ箱から削除されます。",
+    "restoredMeanwhile": "このページはその間に別の場所で復元されたため、完全に削除されませんでした。",
+    "databaseGoneMeanwhile": "このデータベースは、その間に別の場所で完全に削除されたか、あなたにはアクセスできなくなりました。",
+    "databaseRestoredMeanwhile": "このデータベースはその間に別の場所で復元されたため、完全に削除されませんでした。"
   },
   "rowBanner": {
     "movedToTrash": "{{when}}、{{actor}}がこのページをゴミ箱に入れました。",

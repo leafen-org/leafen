@@ -45,6 +45,11 @@ type briefing struct {
 	Mentions   []mention `json:"mentions"`
 	Unread     int       `json:"unread"`
 	Workspaces int       `json:"workspaces"`
+	// Counts are how many tasks are overdue, due today and soon, as the
+	// server counts them: the lists hold a window of each. Missing counts the
+	// workspaces not read this time.
+	Counts  map[string]int `json:"counts"`
+	Missing int            `json:"missing"`
 }
 
 // settings are the person's own, kept in their store for the app.
@@ -103,90 +108,88 @@ func gather(tenancy string, offset int) (briefing, error) {
 	if err := api(tenancy, "GET", "/app-workspaces", "", nil, &reach); err != nil {
 		return out, err
 	}
+	out.Counts = map[string]int{"overdue": 0, "today": 0, "soon": 0}
+	// The person's own workspaces, not the app's: the server counts in them
+	// all — the tasks by when they are due, the unread mentions — and gives
+	// each kind's earliest first, in two requests however many there are.
+	named := url.Values{}
+	names := map[string]string{}
 	for _, workspace := range reach.Workspaces {
-		if workspace.App {
-			continue
-		}
-		out.Workspaces++
-		// Every task and unread mention, a window at a time to the last: the
-		// first window taken for all counted a person's tasks past a task
-		// database's 200th row or the list's 500th, and mentions past the
-		// newest 50 notifications, as none.
-		for cursor := ""; ; {
-			tasks := struct {
-				// A task's own page is its row (rowId); pageId is its database's page.
-				Tasks []struct {
-					RowID    string `json:"rowId"`
-					Database string `json:"databaseTitle"`
-					Title    string `json:"title"`
-					Status   string `json:"statusName"`
-					Done     bool   `json:"done"`
-					DueStart string `json:"dueStart"`
-				} `json:"tasks"`
-				NextCursor string `json:"nextCursor"`
-			}{}
-			if err := api(tenancy, "GET", "/workspaces/"+url.PathEscape(workspace.ID)+"/my-tasks", windowQuery(500, cursor), nil, &tasks); err != nil {
-				leafen.Log("tasks of " + workspace.ID + ": " + err.Error())
-				break
-			}
-			for _, item := range tasks.Tasks {
-				if item.Done {
-					continue
-				}
-				entry := task{PageID: item.RowID, Title: item.Title, Database: item.Database, Due: item.DueStart, Status: item.Status, Workspace: workspace.Name}
-				due := item.DueStart
-				if len(due) > 10 {
-					due = due[:10]
-				}
-				switch {
-				case due == "":
-					out.Undated++
-				case due < today:
-					out.Overdue = append(out.Overdue, entry)
-				case due == today:
-					out.Today = append(out.Today, entry)
-				case due <= weekAhead:
-					out.Soon = append(out.Soon, entry)
-				}
-			}
-			if tasks.NextCursor == "" || tasks.NextCursor == cursor {
-				break
-			}
-			cursor = tasks.NextCursor
-		}
-		for cursor := ""; ; {
-			inbox := struct {
-				Items []struct {
-					Kind    string `json:"kind"`
-					PageID  string `json:"pageId"`
-					Title   string `json:"title"`
-					Preview string `json:"preview"`
-					At      string `json:"occurredAt"`
-				} `json:"items"`
-				NextCursor string `json:"nextCursor"`
-			}{}
-			if err := api(tenancy, "GET", "/workspaces/"+url.PathEscape(workspace.ID)+"/notifications", "state=unread&"+windowQuery(200, cursor), nil, &inbox); err != nil {
-				leafen.Log("inbox of " + workspace.ID + ": " + err.Error())
-				break
-			}
-			for _, item := range inbox.Items {
-				if item.Kind == "mention" {
-					out.Unread++
-					out.Mentions = append(out.Mentions, mention{PageID: item.PageID, Title: item.Title, Preview: item.Preview, At: item.At, Workspace: workspace.Name})
-				}
-			}
-			if inbox.NextCursor == "" || inbox.NextCursor == cursor {
-				break
-			}
-			cursor = inbox.NextCursor
+		if !workspace.App {
+			out.Workspaces++
+			named.Add("workspaceId", workspace.ID)
+			names[workspace.ID] = workspace.Name
 		}
 	}
-	byDue := func(list []task) {
-		sort.SliceStable(list, func(i, j int) bool { return list[i].Due < list[j].Due })
+	if out.Workspaces == 0 {
+		return out, nil
 	}
-	byDue(out.Overdue)
-	byDue(out.Today)
-	byDue(out.Soon)
+	tasks := struct {
+		// A task's own page is its row (rowId); pageId is its database's page.
+		Tasks []struct {
+			RowID     string `json:"rowId"`
+			Database  string `json:"databaseTitle"`
+			Title     string `json:"title"`
+			Status    string `json:"statusName"`
+			DueStart  string `json:"dueStart"`
+			DueKind   string `json:"dueKind"`
+			Workspace string `json:"workspaceId"`
+		} `json:"tasks"`
+		DueCounts struct {
+			Overdue int `json:"overdue"`
+			Today   int `json:"today"`
+			Soon    int `json:"soon"`
+			Undated int `json:"undated"`
+		} `json:"dueCounts"`
+		Unreached []string `json:"unreached"`
+	}{}
+	asked := url.Values{"counts": {"due"}, "today": {today}, "soonUntil": {weekAhead}, "due": {"overdue,today,soon"}, "limit": {"200"}}
+	for _, id := range named["workspaceId"] {
+		asked.Add("workspaceId", id)
+	}
+	if err := api(tenancy, "GET", "/my-tasks", asked.Encode(), nil, &tasks); err != nil {
+		leafen.Log("tasks: " + err.Error())
+		out.Missing = out.Workspaces
+	} else {
+		out.Counts["overdue"], out.Counts["today"], out.Counts["soon"] = tasks.DueCounts.Overdue, tasks.DueCounts.Today, tasks.DueCounts.Soon
+		out.Undated, out.Missing = tasks.DueCounts.Undated, len(tasks.Unreached)
+		for _, item := range tasks.Tasks {
+			entry := task{PageID: item.RowID, Title: item.Title, Database: item.Database, Due: item.DueStart, Status: item.Status, Workspace: names[item.Workspace]}
+			switch item.DueKind {
+			case "overdue":
+				out.Overdue = append(out.Overdue, entry)
+			case "today":
+				out.Today = append(out.Today, entry)
+			case "soon":
+				out.Soon = append(out.Soon, entry)
+			}
+		}
+	}
+	inbox := struct {
+		Items []struct {
+			PageID    string `json:"pageId"`
+			Title     string `json:"title"`
+			Preview   string `json:"preview"`
+			At        string `json:"occurredAt"`
+			Workspace string `json:"workspaceId"`
+		} `json:"items"`
+		Total int `json:"total"`
+	}{}
+	mentions := url.Values{"state": {"unread"}, "kind": {"mention"}, "limit": {"10"}}
+	for _, id := range named["workspaceId"] {
+		mentions.Add("workspaceId", id)
+	}
+	if err := api(tenancy, "GET", "/notifications", mentions.Encode(), nil, &inbox); err != nil {
+		leafen.Log("inbox: " + err.Error())
+		if out.Missing == 0 {
+			out.Missing = out.Workspaces
+		}
+	} else {
+		out.Unread = inbox.Total
+		for _, item := range inbox.Items {
+			out.Mentions = append(out.Mentions, mention{PageID: item.PageID, Title: item.Title, Preview: item.Preview, At: item.At, Workspace: names[item.Workspace]})
+		}
+	}
 	sort.SliceStable(out.Mentions, func(i, j int) bool { return out.Mentions[i].At > out.Mentions[j].At })
 	if len(out.Mentions) > 10 {
 		out.Mentions = out.Mentions[:10]
@@ -241,10 +244,10 @@ func morning() int32 {
 		return leafen.Fail(err.Error())
 	}
 	parts := []string{}
-	if count := len(found.Today); count > 0 {
+	if count := found.Counts["today"]; count > 0 {
 		parts = append(parts, fmt.Sprintf("오늘 할 일 %d개", count))
 	}
-	if count := len(found.Overdue); count > 0 {
+	if count := found.Counts["overdue"]; count > 0 {
 		parts = append(parts, fmt.Sprintf("기한 지난 일 %d개", count))
 	}
 	if found.Unread > 0 {

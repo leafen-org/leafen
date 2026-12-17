@@ -54,12 +54,7 @@ func endAccountsAccess(app core.App, userIDs []string) (int64, error) {
 		window := userIDs[start:min(start+accountsAccessWindow, len(userIDs))]
 		owners, _ := json.Marshal(window)
 		params := dbx.Params{"owners": string(owners), "now": now}
-		result, err := app.DB().NewQuery(`UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[revoked_at]] = 0`).Bind(params).Execute()
-		if err != nil {
-			return 0, err
-		}
-		logins, err := result.RowsAffected()
+		logins, err := endSignIns(app, `[[owner_id]] IN (SELECT [[value]] FROM json_each({:owners}))`, dbx.Params{"owners": string(owners)})
 		if err != nil {
 			return 0, err
 		}
@@ -85,9 +80,7 @@ func endAccountsAccess(app core.App, userIDs []string) (int64, error) {
 		}
 		connected = connected || some
 	}
-	// Their open screens and sockets hear it once the change commits.
-	recheckCollaborationAccessAfterCommit(app)
-	endSignInWaits(app, userIDs...)
+	// Their open screens and sockets hear it once the change commits (endSignIns).
 	if connected {
 		notifyMCPCredentialRegistryAfterCommit(app)
 	}

@@ -1,12 +1,16 @@
 import { fullPageDatabaseAtAddress, inlineDatabaseHolderPath, pageAtAddress } from "./inlineDatabaseAddress";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { untilNextPress } from "./afterPress";
 import { isActiveServerOrigin } from "./serverOrigin";
+import { isServicePlace, openServicePlace } from "@/components/auth/commonSignIn";
 import { openPastPaint, openPressedPastPaint } from "./openPastPaint";
 import { forwardFromQuickSearch } from "./quickSearchWindow";
 import { holdLeavingPage } from "./pageLeftAfterPaint";
 import { closeWindowsForLink, opensSettingsOver } from "./productWindows";
-import { historyMoveHeld, moveWaitsFor } from "./screenLeaveAsks";
+import { historyMoveHeld, moveWaitsFor, replaceShownAddress } from "./screenLeaveAsks";
+import { keepInstalledAppAddress } from "./installedAppWindow";
 import { appAddressForm } from "./pageAddressForms";
+import { pagesAddress, rootPagesPath } from "./pagesAddressSpace.mjs";
 import { HOME_PATH, PAGES_PATH, pagesAddressAtRoot, pagesStartAt } from "./pagesEntrance";
 import { homeAddressAt, homeWorkspaceAt } from "./workspaceHomeAddress";
 import "./tabFirstDocument"; // read as the document starts: whether it is its tab's first
@@ -23,7 +27,7 @@ export const LIBRARY_VIEWS = ["teamspaces", "recents", "favorites", "documents",
 export type LibraryViewId = typeof LIBRARY_VIEWS[number];
 
 export function libraryHref(view: LibraryViewId) {
-  return `/library/${view}`;
+  return pagesAddress(`/library/${view}`);
 }
 
 /** The developer tools tabs and their addresses, Worker apart. */
@@ -37,17 +41,17 @@ export type DeveloperToolsTab = typeof DEVELOPER_TOOLS_TABS[number]["id"];
 
 export function developerToolsHref(tab: DeveloperToolsTab) {
   const path = DEVELOPER_TOOLS_TABS.find((candidate) => candidate.id === tab)?.path ?? "";
-  return path ? `/developers/${path}` : "/developers";
+  return pagesAddress(path ? `/developers/${path}` : "/developers");
 }
 
 /** A connection's own page, /developers/connections/〈id〉. */
 export function developerConnectionHref(connectionId: string) {
-  return `/developers/connections/${encodeURIComponent(connectionId)}`;
+  return pagesAddress(`/developers/connections/${encodeURIComponent(connectionId)}`);
 }
 
 /** An MCP token's own page, /developers/mcp-tokens/〈id〉. */
 export function developerMcpTokenHref(connectionId: string) {
-  return `/developers/mcp-tokens/${encodeURIComponent(connectionId)}`;
+  return pagesAddress(`/developers/mcp-tokens/${encodeURIComponent(connectionId)}`);
 }
 
 export type RouteInfo =
@@ -94,11 +98,14 @@ export function homeRouteRedirectForPath(pathname: string): string | null {
   return pathname === "/p" || pathname === "/p/" ? PAGES_PATH : null;
 }
 
-/** An old page address, or one naming its IDs as Notion's does, opens as the app's own (appAddressForm), the rest of it kept. */
+/** An address under /pages/, an old page address or one naming its IDs as Notion's does opens as the app's own (appAddressForm), the rest kept: what reads it after reads one form. */
 export function forwardOldPageAddress() {
   if (typeof window === "undefined") return;
+  keepInstalledAppAddress();
   const url = appAddressForm(new URL(window.location.href), appScreenPath);
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  if (url.href === window.location.href) return;
+  replaceShownAddress(`${url.pathname}${url.search}${url.hash}`);
+  routedPath = shownPath = window.location.pathname;
 }
 
 const SEGMENT_ROUTES: ReadonlyArray<{
@@ -134,7 +141,9 @@ function appScreenPath(pathname: string) {
   return route.kind !== "unknown" && !(route.kind === "invalid" && route.routeKind === "page");
 }
 
-export function routeInfoFromPath(pathname: string): RouteInfo {
+/** The screen a path opens: one under the pages' own /pages/ opens what the root's it stands for does (pagesAddressSpace.mjs). */
+export function routeInfoFromPath(path: string): RouteInfo {
+  const pathname = rootPagesPath(path);
   if (pathname === "/" || pathname === "" || pathname === HOME_PATH || pathname === `${HOME_PATH}/` || pagesStartAt(pathname) || homeRouteRedirectForPath(pathname)) {
     return { kind: "home" };
   }
@@ -198,22 +207,8 @@ export function routeInfoFromPath(pathname: string): RouteInfo {
   return { kind: "unknown" };
 }
 
-export function isPublicSharePath(pathname: string) {
-  return pathname === "/share" || pathname.startsWith("/share/");
-}
-
-export function isPublicFormPath(pathname: string) {
-  return pathname === "/form" || pathname.startsWith("/form/");
-}
-
-export function isPublicSitePath(pathname: string) {
-  return pathname === "/site" || pathname.startsWith("/site/");
-}
-
-export function isPublicAnonymousPath(pathname: string) {
-  return isPublicSharePath(pathname) || isPublicFormPath(pathname) || isPublicSitePath(pathname) ||
-    pathname === "/view" || pathname === "/view/" || pathname === "/app-guest" || pathname === "/app-guest/";
-}
+// The public links' kinds (publicLinkPaths.ts).
+export { isPublicAnonymousPath, isPublicFormPath, isPublicSharePath, isPublicSitePath } from "./publicLinkPaths";
 
 // The address with the page that holds the inline database it opens, if it
 // opens one: the database moved to another page keeps its address and opens
@@ -245,7 +240,13 @@ const HISTORY_MOVE_EVENT = "leafen:historymove";
 let historyMovesWaiting = 0;
 let routedPath = typeof window === "undefined" ? "/" : window.location.pathname;
 
+// The step shown, until the next press or a move the app makes.
+let historyStep: AbortSignal | null = null;
+/** Whether what the screen shows came by the way back or forward, no press or move of the app's since. */
+export const historyStepShown = () => Boolean(historyStep && !historyStep.aborted);
+
 function followHistoryMove() {
+  historyStep = untilNextPress();
   // A step to another of the server's screens waits while what it would take down asks first (lib/screenLeaveAsks.ts).
   if (historyMoveHeld()) return;
   const from = routedPath, to = window.location.pathname;
@@ -261,7 +262,7 @@ function followHistoryMove() {
 
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", followHistoryMove);
-  window.addEventListener(ROUTE_CHANGE_EVENT, () => { routedPath = window.location.pathname; });
+  window.addEventListener(ROUTE_CHANGE_EVENT, () => { routedPath = window.location.pathname; historyStep = null; });
 }
 
 function subscribe(callback: () => void) {
@@ -358,6 +359,11 @@ function navigate(href: string, replace = false, inPress = false) {
   // A link to the active server's page opens here, as one to this page's.
   if (nextUrl.origin !== window.location.origin && !isActiveServerOrigin(nextUrl.origin)) {
     window.location.href = nextUrl.toString();
+    return;
+  }
+  // A service's place beside the documents opens as a page of its own: they draw nothing there (commonSignIn.ts).
+  if (isServicePlace(nextUrl.pathname)) {
+    openServicePlace(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`, replace);
     return;
   }
 

@@ -103,6 +103,23 @@ func (r *requests) each(where []leafen.Where, visit func(request)) error {
 }
 
 // waitingFor keeps what waits for a person's decision.
+// window is a window of the requests where keeps, in the table's order —
+// windowRows of them — and the cursor of the next, "" at the end.
+func (r *requests) window(where []leafen.Where, cursor string) ([]request, string, error) {
+	rows, next, err := r.Find(leafen.Query{Where: where, Limit: windowRows}, cursor)
+	if err != nil {
+		return nil, "", err
+	}
+	items := make([]request, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, read(row))
+	}
+	return items, next, nil
+}
+
+// windowRows is how many requests a window of a list holds.
+const windowRows = 50
+
 func waitingFor(person string) []leafen.Where {
 	return []leafen.Where{
 		{Column: columnApprover, Operator: "contains", Value: person},

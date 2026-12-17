@@ -20,6 +20,7 @@ import type {
 import { textSpanColors } from "@/lib/textSpanColors";
 import { dataSourceMentionId } from "@/lib/dataSourceMentionNames";
 import { absolutePageUrl } from "@/lib/navigation";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 export function markdownHref(href: string) {
   return href.replace(/\s/g, "%20").replace(/\)/g, "%29");
@@ -226,7 +227,7 @@ export function pageWikiLink(
   const title = markdownTextLiteral(label || fallback.replace(/^\[\[|\]\]$/g, ""));
   const admittedPageId = safeMentionId(pageId, bounds.richtext);
   return admittedPageId
-    ? `[[${title}]](${markdownHref(`/p/${encodeURIComponent(admittedPageId)}`)})`
+    ? `[[${title}]](${markdownHref(pagesPagePath(encodeURIComponent(admittedPageId)))})`
     : `[[${title}]]`;
 }
 
@@ -297,7 +298,7 @@ export function spansToMarkdown(spans: TextSpan[] | undefined, bounds: BlockMark
     }
     const pageId = span.mention === "page" ? safeMentionId(span.pageId, bounds.richtext) : undefined;
     const blockId = pageId ? safeMentionId(span.blockId, bounds.richtext) : undefined;
-    const href = pageId ? `/p/${encodeURIComponent(pageId)}${blockAnchor(pageId, blockId)}` : textLinkHref(span.link);
+    const href = pageId ? `${pagesPagePath(encodeURIComponent(pageId))}${blockAnchor(pageId, blockId)}` : textLinkHref(span.link);
     fragments.push(href
       ? `${leading}[${body}](${markdownHref(href)})${trailing}`
       : `${leading}${body}${trailing}`);

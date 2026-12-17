@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Couldn’t create database",
   "pasteRefused": "This clipboard content is too large, too deeply nested, or unsupported. Nothing was pasted. Copy a smaller section and try again.",
+  "pasteTooLarge": "Nothing was pasted: one paste takes up to {{lines}} lines. Paste it in parts, or import it as a file.",
+  "pasteLimits": "See limits",
   "starter": {
     "getStarted": "Get started",
     "region": "Page starter",

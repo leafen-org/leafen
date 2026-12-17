@@ -6,29 +6,41 @@
   "building": "W budowie",
   "messengerBuilding": "Komunikator jest w budowie.",
   "messengerSoon": "Wkrótce",
+  "drive": "Dysk",
+  "driveKinds": "Narzędzia takie jak Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Narzędzia takie jak Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "Połączono: {{count}}",
+  "agentsConnected_few": "Połączono: {{count}}",
+  "agentsConnected_many": "Połączono: {{count}}",
+  "agentsConnected_other": "Połączono: {{count}}",
+  "officeDocument": "Pliki Word",
+  "officeSpreadsheets": "Pliki Excel",
+  "officePresentation": "Pliki PowerPoint",
+  "officeHwp": "Pliki Hangul",
   "opening": "Otwieranie w przeglądarce…",
   "opened": "Otwarto w przeglądarce.",
   "openFailed": "Nie udało się otworzyć w przeglądarce. Naciśnij ponownie.",
-  "openAsApp": "Otwórz jako aplikację",
-  "openInBrowser": "Otwórz w przeglądarce",
-  "openingApp": "Otwieranie jako aplikację…",
-  "openedInstalled": "Otwarto w zainstalowanej aplikacji.",
-  "openedWindow": "Otwarto jako aplikację.",
+  "switchService": "Przełącz usługę",
+  "startScreen": "Ekran startowy",
+  "openOnWeb": "Otwórz w wersji internetowej",
+  "openInAppWindow": "Otwórz w oknie aplikacji",
+  "sendingFirst": "Wysyłanie na serwer zmian z tego okna. Gdy wszystko zostanie wysłane, otworzy się w wersji internetowej.",
+  "sendingAway": "Serwer nie odpowiada, więc część zmian wprowadzonych w tym oknie nie została jeszcze wysłana. Gdy odpowie, zostaną wysłane, a następnie otworzy się to w wersji internetowej.",
+  "sendingLeave": "Wysyłanie na serwer zmian wprowadzonych w tym oknie. Po wysłaniu wszystkiego nastąpi powrót do usług.",
+  "sendingStop": "Zatrzymaj",
   "openAppFailed": "Nie udało się otworzyć. Naciśnij ponownie.",
   "pagesWindow": {
-    "title": "Otwieranie stron jako aplikacji",
-    "help": "Strony, powiadomienia i linki otwierają się w oknie należącym tylko do Leafen, bez kart i paska adresu — w aplikacji zainstalowanej przez Chrome’a lub Edge’a albo w jej oknie — zamiast w karcie przeglądarki.",
-    "noAppBrowser": "Na tym Macu nie ma Chrome'a ani Edge'a, aby otwierać strony jako aplikację, więc otwierają się w przeglądarce. W Safari polecenie Plik › Dodaj do Docka… zamienia je w aplikację."
-  },
-  "installOffer": {
-    "title": "Zainstaluj Leafen jako aplikację",
-    "detailMac": "Po instalacji zyskuje własną ikonę w Docku i w ⌘Tab, a aplikacja desktopowa otwiera w niej strony.",
-    "detailWindows": "Po instalacji zyskuje własną ikonę na pasku zadań i w menu Start, a aplikacja desktopowa otwiera w niej strony.",
-    "install": "Zainstaluj"
+    "atLaunchTitle": "Otwieranie Pages przy starcie Leafen",
+    "atLaunchHelpHere": "Gdy Leafen się uruchomi, strony od razu otwierają się w przeglądarce, z zalogowaną sesją, zamiast ekranu wyboru usługi. Naciśnięcie ikony Leafen otwiera ten ekran."
   },
   "serverTitle": "Serwer",
   "server": {
     "updateWaits": "Dostępna jest nowsza wersja"
+  },
+  "addApp": {
+    "cell": "Dodaj aplikację",
+    "back": "Ekran startowy"
   },
   "status": {
     "ownHere": "Ten komputer jest serwerem · otwiera się tylko na tym komputerze",
@@ -47,22 +59,5 @@
     "moreWorkspaces_other": "{{names}} i jeszcze {{count}}"
   },
   "preferences": "Ten komputer",
-  "close": "Zamknij",
-  "handedOver": {
-    "title": "Strony otwierają się teraz w przeglądarce",
-    "opened_one": "Otwarta wcześniej karta otworzyła się w przeglądarce w niezmienionej postaci.",
-    "opened_few": "{{count}} otwarte wcześniej karty otworzyły się w przeglądarce w niezmienionej postaci.",
-    "opened_many": "{{count}} otwartych wcześniej kart otworzyło się w przeglądarce w niezmienionej postaci.",
-    "opened_other": "{{count}} otwartych wcześniej kart otworzyło się w przeglądarce w niezmienionej postaci.",
-    "unopened_one": "Nie otwarto karty konta, które nie jest już zalogowane w tej aplikacji.",
-    "unopened_few": "Nie otwarto {{count}} kart kont, które nie są już zalogowane w tej aplikacji.",
-    "unopened_many": "Nie otwarto {{count}} kart kont, które nie są już zalogowane w tej aplikacji.",
-    "unopened_other": "Nie otwarto {{count}} kart kont, które nie są już zalogowane w tej aplikacji.",
-    "left_one": "Strona z tekstem, którego serwer nie przyjął, pozostaje tylko na tym urządzeniu.",
-    "left_few": "{{count}} strony z tekstem, którego serwer nie przyjął, pozostają tylko na tym urządzeniu.",
-    "left_many": "{{count}} stron z tekstem, którego serwer nie przyjął, pozostaje tylko na tym urządzeniu.",
-    "left_other": "{{count}} stron z tekstem, którego serwer nie przyjął, pozostaje tylko na tym urządzeniu.",
-    "noticesMac": "Powiadomienia nadal będą przychodzić od Leafen z paska menu.",
-    "noticesWindows": "Powiadomienia nadal będą przychodzić od Leafen z obszaru powiadomień na pasku zadań."
-  }
+  "close": "Zamknij"
 }

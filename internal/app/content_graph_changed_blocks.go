@@ -1,6 +1,8 @@
 package app
 
 import (
+	"sort"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -16,10 +18,100 @@ import (
 // away a block holding a database — whose container is that block, its
 // place the block's — changes the page's databases with it, and says
 // nothing.
+//
+// Such a change names the blocks it wrote or took away, with those whose
+// place it shifted (graphChangedBlockIDs), and a reader taking its changed
+// blocks alone (blocks=changed) reads those: on a page of more blocks than a
+// read holds, each paragraph another person added had every open copy of
+// the page read all its blocks again — 31 windows, about 1 MB, for a page
+// of 30,000 lines, some 5 seconds on a NAS-class server (2026-12-17).
 
 // maxGraphChangedBlocks is the most blocks a page reads with its changes;
 // more read the whole graph.
 const maxGraphChangedBlocks = 1000
+
+// graphBlocksTaken is how a reader of a page's changes takes its blocks: not
+// at all (a change of them has the page read whole), all of them again, or
+// those the changes named alone where they named them.
+type graphBlocksTaken int
+
+const (
+	graphBlocksNotTaken graphBlocksTaken = iota
+	graphBlocksTakenWhole
+	graphBlocksTakenChanged
+)
+
+// graphChangedBlockIDs is the blocks a change of a page's blocks alone named
+// or changed beside them — the blocks it shifted, those it took away under
+// one it deleted (`deltas`, as its history keeps them), the siblings whose
+// places it wrote again (`placedAgain`) —, sorted; none when its blocks'
+// changes weren't followed (no deltas) or name too many, as when a long
+// parent's blocks were all numbered again.
+func graphChangedBlockIDs(operations []graphOperation, deltas []pageHistoryGraphDelta, placedAgain []string) []string {
+	if deltas == nil {
+		return nil
+	}
+	named := map[string]struct{}{}
+	for _, operation := range operations {
+		switch {
+		case operation.Kind == graphOperationKindUpsertBlock && operation.Block != nil:
+			named[operation.Block.ID] = struct{}{}
+		case operation.Kind == graphOperationKindMoveBlock && operation.Move != nil:
+			named[operation.Move.BlockID] = struct{}{}
+		case operation.Kind == graphOperationKindDeleteBlock && operation.Deletion != nil:
+			named[operation.Deletion.BlockID] = struct{}{}
+		}
+	}
+	for _, delta := range deltas {
+		named[delta.BlockID] = struct{}{}
+	}
+	for _, id := range placedAgain {
+		named[id] = struct{}{}
+	}
+	if len(named) == 0 || len(named) > maxGraphChangedBlocks {
+		return nil
+	}
+	ids := make([]string, 0, len(named))
+	for id := range named {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// gatherBlocks takes in the blocks one change of several named (`seen`, those
+// so far); one that changed the page's blocks naming none, or more named in
+// all than a read of changes holds, has them read whole.
+func (gathered *graphChangedParts) gatherBlocks(stored graphChangedParts, seen map[string]struct{}) {
+	if !stored.PageBlocks || gathered.wholeBlocks {
+		return
+	}
+	if len(stored.OnlyBlocks) == 0 {
+		gathered.wholeBlocks, gathered.OnlyBlocks = true, nil
+		return
+	}
+	for _, id := range stored.OnlyBlocks {
+		if _, known := seen[id]; !known {
+			seen[id] = struct{}{}
+			gathered.OnlyBlocks = append(gathered.OnlyBlocks, id)
+		}
+	}
+	if len(gathered.OnlyBlocks) > maxGraphChangedBlocks {
+		gathered.wholeBlocks, gathered.OnlyBlocks = true, nil
+	}
+}
+
+// graphBlocksGone is the blocks named that a read of them didn't find: taken
+// away, or moved to another page.
+func graphBlocksGone(named []string, read map[string]struct{}) []string {
+	gone := []string{}
+	for _, id := range named {
+		if _, found := read[id]; !found {
+			gone = append(gone, id)
+		}
+	}
+	return gone
+}
 
 // graphBlockReachesPastPage tells a block type whose block holds a database
 // or another page's synced copies: a change to it changes more than the

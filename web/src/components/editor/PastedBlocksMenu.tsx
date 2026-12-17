@@ -7,6 +7,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { replaceSelectedBlocks } from "./blockClipboard";
 import { blockAnchorId } from "./blockHandleModel";
 import { blockItemText } from "./blockItemLabels";
+import { editorBlockById } from "./editorBlockIndex";
 import { choosePageBlocks } from "./pageUndo";
 import { pasteSyncedCopy, syncsHere } from "./pastedSyncedCopy";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -36,7 +37,7 @@ export function PastedBlocksMenu({ adapter, request, anchor, onClose, run = chan
   const layer = useOverlayLayer(true, { kind: "caret-menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
   const { blockIds, source } = request;
   const pasted = () => !adapter.readOnly && adapter.isCurrent() && !adapter.signal.aborted
-    && blockIds.every(id => adapter.graph.blocks.some(block => block.id === id));
+    && blockIds.every(id => editorBlockById(adapter.graph, id) !== undefined);
 
   function pageLink() {
     onClose(false);

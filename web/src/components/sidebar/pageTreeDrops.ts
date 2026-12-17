@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { droppedBlockMove } from "@/components/editor/blockMoveHistory";
+import { asPartOfStep } from "@/components/editor/pageUndo";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
 import { pageDuplicationDestinationLocked } from "@/lib/pageDuplicationService";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
@@ -98,7 +99,8 @@ export function pageTreeRowDrops(row: PageTreeRowDrops) {
         ? await context.onDuplicatePage(dragged, controller.signal, { parentId: placed.parentId })
         : dragged;
       // A move the server refuses is put back and said by the page's own change (changePageMetadata), with its reason.
-      const result = await context.onPageMetadataChange(subject, placed, controller.signal);
+      // A copy put in its place is the copy's own step of ⌘Z (usePageMenuActions duplicatePage), a move its own.
+      const place = () => context.onPageMetadataChange(subject, placed, controller.signal), result = await (copy ? asPartOfStep(place) : place());
       if (controller.signal.aborted || result === false) return;
       context.onPageChange(typeof result === "object" ? result : { ...subject, ...placed });
       // Moved into the row's page it says where it went, with "이동" to that page, the row left folded as it

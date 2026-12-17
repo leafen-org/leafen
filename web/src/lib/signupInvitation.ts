@@ -4,13 +4,14 @@ import { authLine, type AuthLine, type AuthText } from "@/lib/authLine";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
 import { errorField } from "@/lib/errorField";
 import { joinSentences } from "@/lib/sentenceGap";
+import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 
 const INVITATION_IN_HASH = /(?:^#|&)invitation=([^&]+)/u;
 const JOIN_PATH = /^\/join\/?$/u;
 
-/** Whether the address is where a workspace's or teamspace's invite link opens. */
+/** Whether the address is where a workspace's or teamspace's invite link opens, under the pages' own /pages/ or at the root's. */
 export function isJoinPath(pathname: string): boolean {
-  return JOIN_PATH.test(pathname);
+  return JOIN_PATH.test(rootPagesPath(pathname));
 }
 
 /**
@@ -48,13 +49,18 @@ export function invitationLinkCut(): boolean {
   return INVITATION_CUT.test(hash) || (isJoinPath(pathname) && !readSignupInvitation());
 }
 
+/** An invitation of a service beside the documents, to an address or a link many may use (the server's service_invitations.go). */
+export function isServiceInvitation(token: string): boolean {
+  return token.startsWith("svi_");
+}
+
 /**
  * Whether an invitation opens as a page's or a person's — an email's, a
- * name's, or a guest invite link to pages — rather than as a workspace's or
+ * name's, a guest invite link to pages, or a service's own — rather than as a workspace's or
  * teamspace's invite link, whatever address carries it.
  */
 export function personalInvitation(token: string): boolean {
-  return token.startsWith("inv_") || token.startsWith("nin_") || token.startsWith("pgl_");
+  return token.startsWith("inv_") || token.startsWith("nin_") || token.startsWith("pgl_") || isServiceInvitation(token);
 }
 
 /**
@@ -86,14 +92,16 @@ export function dropSignupInvitationFromAddress() {
 // found, or with no page left to share; an invitation by name used,
 // withdrawn, past its seven days or not found; a workspace's or teamspace's
 // invite link turned off or not found (made anew, say); its workspace
-// deleted, or the server no longer letting workspaces add members. An email
-// invitation says every way it may have ended, as before.
+// deleted, or the server no longer letting workspaces add members; a
+// service's invite link past its time. An email invitation says every way it
+// may have ended, a service's too, whose time is the service's to give.
 const INVITATION_ENDED: Record<string, string> = {
   guestLinkUsed: "authGate:guestLinkUsed", guestLinkExpired: "authGate:guestLinkExpired", guestLinkOff: "authGate:guestLinkOff",
   guestLinkUnknown: "authGate:guestLinkUnknown", guestLinkNoPages: "authGate:guestLinkNoPages",
   nameInvitationUsed: "authGate:nameInvitationUsed", nameInvitationWithdrawn: "authGate:nameInvitationWithdrawn",
   nameInvitationExpired: "authGate:nameInvitationExpired", nameInvitationUnknown: "authGate:nameInvitationUnknown",
-  inviteLinkOff: "authGate:inviteLinkOff", inviteLinkUnknown: "authGate:inviteLinkUnknown",
+  inviteLinkOff: "authGate:inviteLinkOff", inviteLinkUnknown: "authGate:inviteLinkUnknown", inviteLinkExpired: "authGate:inviteLinkExpired",
+  serviceInvitationUnusable: "authGate:serviceInvitationUnusable",
   invitationWorkspaceDeleted: "authGate:invitationWorkspaceDeleted", invitationMemberAddsStopped: "authGate:invitationMemberAddsStopped",
 };
 
@@ -124,6 +132,15 @@ export function guestLinkHeldText(caught: unknown, t: TFunction): string {
   if (!isPageBusyRefusal(caught)) return "";
   const cause = errorField(caught, "causeKey");
   return t(`authGate:guestLinkPageHeld.${typeof cause === "string" && GUEST_LINK_PAGE_HELD.has(cause) ? cause : "other"}`);
+}
+
+/**
+ * An invitation left unused because the service it is to doesn't say now
+ * whether it still waits (the server's service_invitations_asked.go): to
+ * open its link again in a while; "" for any other failure.
+ */
+export function invitationServiceAwayText(caught: unknown, t: TFunction): string {
+  return errorField(caught, "causeKey") === "invitationServiceAway" ? t("authGate:invitationServiceAway") : "";
 }
 
 /** Where sign-up is closed: why, and whom to ask if the administrator named someone. */
@@ -159,6 +176,7 @@ export function signupRefusal(
   if (code === authErrorCodes.signupRestricted) return authLine((t) => signupClosedNotice(t, contact, mail));
   if (code === authErrorCodes.signupInvitationInvalid) return authLine((t) => invitationInvalidText(caught, t));
   if (isPageBusyRefusal(caught)) return authLine((t) => guestLinkHeldText(caught, t));
+  if (errorField(caught, "causeKey") === "invitationServiceAway") return authLine((t) => invitationServiceAwayText(caught, t));
   if (code === authErrorCodes.emailDeliveryFailed && contact) {
     // Whom to ask goes with what to do, before the reference's own line.
     const failed = failure();

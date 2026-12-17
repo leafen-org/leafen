@@ -16,6 +16,16 @@ import (
 
 const administratorInstanceReportPath = "/admin/reports"
 
+// administratorReportUsersSQL counts the server's users as people: an app's
+// or a connection's own account never signs in and is no person, as the
+// server's users list and every count of a workspace's people leave it out
+// (2026-12-12: an app installed made the usage's users one more than the
+// people). The other counts are of the server's holdings — its workspaces,
+// an app's own among them, its sessions, files and sign-in log — and stay
+// as the counters keep them.
+var administratorReportUsersSQL = `(SELECT COUNT(*) FROM {{users}} [[person]] WHERE NOT ` +
+	integrationAccountSQL("[[person]].[[id]]") + `)`
+
 type storedAdministratorInstanceReport struct {
 	Owner             string `db:"owner"`
 	FormatVersion     int    `db:"format_version"`
@@ -44,11 +54,12 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 	user, _ := authenticatedUser(event)
 	input := administratorInstanceReportInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the report request details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the report request details.", bodyRefusalReason("report request", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if input.RequestID == "" || len([]rune(input.RequestID)) > administratorBackupRequestIDRunes || input.ExpectedRevision < 0 {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the report request details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the report request details.",
+			firstNonempty(newIDProblem("requestId", input.RequestID, administratorBackupRequestIDRunes), revisionReadAdminReport)))
 	}
 	requestHash := administratorInstanceReportRequestHash(input)
 	replayed, conflict, identityReused := false, false, false
@@ -90,7 +101,7 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 					[[files_count]], [[storage_bytes]], [[auth_activity_count]], [[created_at]]
 				)
 				SELECT {:owner}, 1, {:revision}, {:requestId}, {:requestHash},
-					[[revision]], [[users_count]], [[workspaces_count]], [[sessions_count]],
+					[[revision]], ` + administratorReportUsersSQL + `, [[workspaces_count]], [[sessions_count]],
 					[[files_count]], [[storage_bytes]], [[auth_activity_count]], {:createdAt}
 				FROM {{leafen_instance_report_authority}} WHERE [[id]] = 'current'
 			`).Bind(dbx.Params{
@@ -104,7 +115,7 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 					[[authority_revision]], [[users_count]], [[workspaces_count]], [[sessions_count]],
 					[[files_count]], [[storage_bytes]], [[auth_activity_count]], [[created_at]]) =
 					(SELECT 1, {:revision}, {:requestId}, {:requestHash},
-						[[revision]], [[users_count]], [[workspaces_count]], [[sessions_count]],
+						[[revision]], ` + administratorReportUsersSQL + `, [[workspaces_count]], [[sessions_count]],
 						[[files_count]], [[storage_bytes]], [[auth_activity_count]], {:createdAt}
 					 FROM {{leafen_instance_report_authority}} WHERE [[id]] = 'current')
 				WHERE [[owner]] = {:owner} AND [[revision]] = {:expectedRevision}

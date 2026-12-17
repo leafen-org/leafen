@@ -24,7 +24,7 @@ import (
 
 // pageUpdatesNamed are, per transaction under way, the pages and databases
 // whose updates it wrote.
-var pageUpdatesNamed sync.Map // *core.TxAppInfo -> *pageUpdatesTold
+var pageUpdatesNamed transactionKept[*pageUpdatesTold]
 
 type pageUpdatesTold struct {
 	mu      sync.Mutex
@@ -55,12 +55,10 @@ func notePageUpdatesAfterCommit(app core.App, pageIDs, sourceIDs []string) {
 		told.announce(app)
 		return
 	}
-	found, loaded := pageUpdatesNamed.LoadOrStore(transaction, &pageUpdatesTold{pages: map[string]struct{}{}, sources: map[string]struct{}{}})
-	told := found.(*pageUpdatesTold)
+	told, known := pageUpdatesNamed.keep(transaction, &pageUpdatesTold{pages: map[string]struct{}{}, sources: map[string]struct{}{}})
 	told.add(pageIDs, sourceIDs)
-	if !loaded {
+	if !known {
 		transaction.OnComplete(func(err error) error {
-			pageUpdatesNamed.Delete(transaction)
 			if err == nil {
 				told.announce(app)
 			}

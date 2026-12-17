@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Search } from "@/icons/leafen";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
-import { keepAndSendPageMetadata, optimisticPageMetadata } from "@/lib/nativePageMetadata";
 import { fullPageDatabaseSource } from "@/lib/relationDatabaseSearch";
 import { MOVE_LOAD_MORE_KEY, MoveLoadMoreRow, moveSearchShown } from "./moveSearchWindow";
 import { moveRefusalWords as moveFailure } from "@/lib/moveRefusalWords";
@@ -32,7 +31,7 @@ import { MOVE_LIST_KEYS, MoveListRows, useMoveListEdges } from "./MoveDestinatio
 import { MoveDatabaseOption } from "./MoveDatabaseOption";
 import { moveDatabaseLocation, rankedAmongPages } from "./moveSearchOrder";
 import { rememberMoveTarget, useMoveSuggestions } from "./moveSuggestions";
-import { notePageChangeStep } from "./editor/pageUndo";
+import { noteChangeStep, takeNoticedBack, turningStep } from "./editor/pageChangeSteps";
 import { MoveWorkspacePicker, moveWorkspaceRefusal, moveWorkspaces } from "./MoveWorkspacePicker";
 import { useMoveToWorkspace } from "./useMoveToWorkspace";
 import { putPageBackShown, useDatabasePageMove } from "./useDatabasePageMove";
@@ -56,6 +55,7 @@ import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { goToAction, pageOpenNow, movedMessage, movedNotice, placeMovedNotice, type MovedPlace } from "./movedNotice";
 import { useMoveRest, type MovedAlong } from "./useMoveRest";
+import { movedPagePlaces } from "./movedPagePlaces";
 
 /** A database's page the popover moves, by its row's own preview and move. */
 export type MoveToDialogRow = {
@@ -247,26 +247,15 @@ export function MoveToDialog({
   // the databases with them (placeMovedNotice says where it has none). Put
   // last in the place it was already in, it says nothing.
   const finishMove = useCallback((operation: AbortController, movedPage: Page, place: MovedPlace,
-    answered: Promise<Page> = Promise.resolve(movedPage), rest?: ReturnType<ReturnType<typeof useMoveRest>>) => {
+    { moveTo, sending }: ReturnType<typeof movedPagePlaces>, rest: ReturnType<ReturnType<typeof useMoveRest>>) => {
     if (operationRef.current !== operation || operation.signal.aborted) return;
     onPageChange(movedPage);
+    // The page's ⌘Z and the notice's "실행 취소" put it back the same way (movedPagePlaces).
     const before = movingPage;
-    // The page's ⌘Z and the notice's "실행 취소" put it back the same way,
-    // on the page as the server answered the move (shown before it did).
-    let latest = answered;
-    const moveTo = async (spot: Pick<Page, "parentId" | "teamspaceId" | "position">) => {
-      const base = await latest;
-      const next = keepAndSendPageMetadata(session, productPages?.mutationOutbox, base, {
-        parentId: spot.parentId, teamspaceId: spot.teamspaceId ?? "", position: spot.position,
-      });
-      latest = next.catch(() => base);
-      onPageChange(await next);
-    };
     const placeChanged = !before || alsoPageIds.length > 0 || before.parentId !== movedPage.parentId
       || (before.teamspaceId ?? "") !== (movedPage.teamspaceId ?? "");
     if (before && alsoPageIds.length === 0 && placeChanged) {
-      const after = { parentId: movedPage.parentId, teamspaceId: movedPage.teamspaceId, position: movedPage.position };
-      notePageChangeStep(movedPage.id, before, after, moveTo);
+      noteChangeStep(movedPage.id, sending, (forward) => moveTo(forward ? movedPage : before).then(() => true, () => false), { notice: "move" });
     }
     // Databases chosen with the pages follow them onto the page they went under (MovedAlong).
     const blocks = along && !place.top ? along.move(place.pageId) : null;
@@ -274,9 +263,9 @@ export function MoveToDialog({
     if (placeChanged && toast && before) {
       const failed = (error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
       const notice = placeMovedNotice(t, { title: movedPage.title, count: movedCount(!place.top), place, moved: movedPage.id, open: pageOpenNow(),
-        from: [before, ...(rest?.pages ?? [])], undo: () => {
+        from: [before, ...rest.pages], undo: () => {
           onUndo?.();
-          return Promise.all([moveTo(before), rest?.undo(), blocks?.then((back) => back())]).then(() => undefined, failed);
+          return takeNoticedBack("move", movedPage.id, () => Promise.all([moveTo(before), rest.undo(), blocks?.then((back) => back())]).then(() => undefined, failed));
         } });
       toast.notify(notice.message, "default", notice.actions);
     } else if (placeChanged) onStatus?.(t("moveToDialog:toast.moved"), "default");
@@ -287,7 +276,7 @@ export function MoveToDialog({
     } else {
       close();
     }
-  }, [alsoPageIds.length, along, close, movedCount, movingPage, onMoved, onPageChange, onStatus, onUndo, productPages, session, t, toast]);
+  }, [alsoPageIds.length, along, close, movedCount, movingPage, onMoved, onPageChange, onStatus, onUndo, t, toast]);
 
   const showRest = useMoveRest({ session, outbox: productPages?.mutationOutbox, pageId, alsoPageIds, localPagesById, searchablePagesById, onPageChange });
 
@@ -307,15 +296,14 @@ export function MoveToDialog({
   const rowMoved = useCallback(async (shown: DatabaseRowMoveDestination, place: MovedPlace,
     going: Promise<DatabaseRowMoveDestination | null> = Promise.resolve(shown)) => {
     if (!row || !movingPage) return false;
-    const left = row.leave?.(shown) ?? (() => undefined);
+    const note = turningStep(movingPage, session.user.id), left = row.leave?.(shown) ?? (() => undefined);
     // Out as a page it is in the sidebar at once too, where the server puts it.
     const listed = shown.kind === "page"
       ? showRowAsPage({ page: movingPage, parentId: shown.id, teamspaceId: shown.teamspaceId, pagesById: searchablePagesById,
         setData: productPages?.setData }) : () => undefined;
-    const release = (refused?: boolean) => { listed(refused); left(refused); };
-    const notice = movedNotice(t, movingPage, place.label, 1);
+    const release = (refused?: boolean) => { listed(refused); left(refused); }, notice = movedNotice(t, movingPage, place.label, 1);
     let moving: Promise<unknown> = Promise.resolve(), target = shown;
-    const undo = row.undo;
+    const undo = row.undo, failed = (error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
     const say = () => {
       if (!toast) return onStatus?.(t("moveToDialog:toast.moved"), "default");
       toast.notify(notice, "default", [
@@ -323,7 +311,7 @@ export function MoveToDialog({
         // Pressed before the server moved it, it goes back once it has; refused, it says so.
         ...(undo ? [{ label: t("moveToDialog:toast.undo"), icon: "none" as const, onClick: async () => {
           await moving;
-          await undo(target).catch((error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error"));
+          await takeNoticedBack("move", movingPage.id, () => undo(target)).catch(failed);
         } }] : []),
       ]);
     };
@@ -342,7 +330,9 @@ export function MoveToDialog({
         return false;
       }
       if (!keepsAll) say();
-      moving = row.move(sent, dropped.map(({ propertyId }) => propertyId));
+      const there = () => row.move(sent, dropped.map(({ propertyId }) => propertyId));
+      moving = there();
+      if (undo) note(moving.then(() => true), (forward) => (forward ? there() : undo(sent)).then(() => true, (error) => { failed(error); return false; }), "move");
       await moving;
     } catch (error) {
       release(true);
@@ -351,7 +341,7 @@ export function MoveToDialog({
     }
     release();
     return true;
-  }, [movingPage, onStatus, productPages?.setData, row, searchablePagesById, t, toast]);
+  }, [movingPage, onStatus, productPages?.setData, row, searchablePagesById, session, t, toast]);
 
   // The popover closes at the press, the row's move going on behind it (rowMoved).
   const moveRow = useCallback((shown: DatabaseRowMoveDestination, place: MovedPlace,
@@ -383,17 +373,16 @@ export function MoveToDialog({
     const ids = [pageId, ...alsoPageIds.filter((other) => other !== pageId && localPagesById[other])];
     const before = movingPage, notice = movedNotice(t, before, database.title, ids.length);
     const failed = (error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
-    const moving = movePagesIntoDatabaseShown({ session, pageIds: ids, pages, source, store, setData: productPages?.setData });
+    const note = turningStep(before, session.user.id), into = () => movePagesIntoDatabaseShown({ session, pageIds: ids, pages, source, store, setData: productPages?.setData }), moving = into();
+    // Back in the sidebar with the pages under it and out of the database at the press (putPageBackShown).
+    const under = withPagesUnder(pages, [before.id]), listed = pages.filter(({ id }) => under.has(id));
+    const back = () => putPageBackShown({ session, before, listed, store, setData: productPages?.setData }).then(onPageChange);
+    if (ids.length === 1) note(moving.then(() => true), (forward) => (forward ? into() : back()).then(() => true, (error) => { failed(error); return false; }), "move");
     if (toast) {
       toast.notify(notice, "default", [
         { label: t("moveToDialog:toast.go"), onClick: () => pushRoute(pageHref(database.pageId || before.id)) },
-        // Back in the sidebar with the pages under it and out of the database
-        // at the press, once the move is done (putPageBackShown).
-        ...(ids.length === 1 ? [{ label: t("moveToDialog:toast.undo"), onClick: () => {
-          const under = withPagesUnder(pages, [before.id]), listed = pages.filter(({ id }) => under.has(id));
-          void moving.then(() => putPageBackShown({ session, before, listed, store, setData: productPages?.setData })
-            .then(onPageChange, failed), () => undefined);
-        } }] : []),
+        ...(ids.length === 1 ? [{ label: t("moveToDialog:toast.undo"),
+          onClick: () => void moving.then(() => takeNoticedBack("move", before.id, back).catch(failed), () => undefined) }] : []),
       ]);
     } else onStatus?.(t("moveToDialog:toast.moved"), "default");
     void moving.catch((error: unknown) => {
@@ -466,14 +455,13 @@ export function MoveToDialog({
     // The page shows in its new place and the dialog closes at once (a press
     // answers on the next frame); the server's
     // answer follows, past the dialog, and a refusal puts the page back.
-    const shown = optimisticPageMetadata(movingPage, change, session.user.id);
-    const sending = keepAndSendPageMetadata(session, productPages?.mutationOutbox, movingPage, change);
-    const rest = showRest(parentId, place, shown);
+    const places = movedPagePlaces({ session, outbox: productPages?.mutationOutbox, page: movingPage, change, onPageChange });
+    const { shown, sending } = places, rest = showRest(parentId, place, shown);
     finishMove(operation, shown,
       destination.type === "page" ?
         { label: destination.label, pageId: destination.id, teamspaceId: destination.page.teamspaceId } :
         { label: destination.label, pageId: "", top: true, teamspaceId: destination.place.teamspaceId },
-      sending.catch(() => movingPage), rest);
+      places, rest);
     let result: Awaited<typeof sending>;
     try {
       result = await sending;
@@ -484,7 +472,7 @@ export function MoveToDialog({
       onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
       return;
     }
-    onPageChange(result);
+    places.landed(result);
     try {
       await rest.send();
       // The pages under a page moved to another place went with it.

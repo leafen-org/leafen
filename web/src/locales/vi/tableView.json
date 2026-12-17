@@ -165,7 +165,8 @@
     "label": "Hiển thị bởi",
     "leafen": "Của riêng Leafen",
     "mark": "Ứng dụng · {{app}}",
-    "unavailable": "Ứng dụng bạn không thể dùng ở đây"
+    "platformMark": "Ứng dụng · {{app}}",
+    "unavailable": "Trình chỉnh sửa bạn không thể dùng ở đây"
   },
   "editRowTitle": "Chỉnh sửa tiêu đề của {{title}}",
   "editTitle": "Chỉnh sửa",

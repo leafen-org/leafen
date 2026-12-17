@@ -24,8 +24,8 @@ import (
 // (first_run_person_ask.go).
 // The running server alone writes them, in the data folder's setup state
 // file; `leafen setup` (setup_command.go) asks it things through the request
-// file beside it, which the server follows within seconds, as `leafen
-// tailscale` asks through the database. Neither file holds a secret but the
+// file beside it, which the server takes as it is left (setup_request_nudge.go),
+// as `leafen tailscale` asks through the database. Neither file holds a secret but the
 // one-time sign-in code an agent hands the desktop app (setup_sign_in.go),
 // which the app's window takes within seconds and then removes, the
 // administrator's one-time code while none has the server open, which ends
@@ -205,7 +205,7 @@ func writeSetupFile(dir, name string, value any) error {
 	if err := os.WriteFile(temporary, data, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(temporary, filepath.Join(dir, name))
+	return replaceSetupFile(temporary, filepath.Join(dir, name))
 }
 
 // change reads the state, changes it and writes it with fresh facts.
@@ -268,20 +268,6 @@ func appendOnce(steps []string, step string) []string {
 	return append(steps, step)
 }
 
-// follow takes the requests commands leave, within seconds, while the server runs.
-func (keeper *setupKeeper) follow(ctx context.Context, app core.App) {
-	ticker := time.NewTicker(setupFollowEvery)
-	defer ticker.Stop()
-	for {
-		keeper.takeRequest(app)
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
-}
-
 func (keeper *setupKeeper) takeRequest(app core.App) {
 	request, modified := readSetupRequest(keeper.dir)
 	if modified.IsZero() || modified.Equal(keeper.seen) {
@@ -336,6 +322,8 @@ func (keeper *setupKeeper) takeRequest(app core.App) {
 	}
 	if startWith != "" {
 		keeper.startAdministrator(app, startWith, request.At)
+	} else if request.Start != "" && !configured {
+		keeper.measureWhileAsked(app)
 	}
 }
 
@@ -435,6 +423,8 @@ func saveSetupLanguage(app core.App, userID, language string) error {
 	forgetServerLanguage(app)
 	if err == nil {
 		noteAccountPreferencesChanged(app, userID)
+		// The setup's person's is the server's language: the services ready theirs, behind.
+		tellServicesServerLanguage(app, language)
 	}
 	return err
 }

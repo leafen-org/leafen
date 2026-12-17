@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -53,6 +52,10 @@ func (handler *enterpriseSCIMUserHandler) Create(
 	name := scimDisplayName(attributes)
 	externalID, _ := scimStringAttribute(attributes, "externalId")
 	active := scimBoolAttribute(attributes, "active", true)
+	profile, err := readSCIMProfile(attributes)
+	if err != nil {
+		return scim.Resource{}, err
+	}
 	var emailAddresses []leafen.AccountEmailAddress
 	if value, present := attributes["emails"]; present {
 		var err error
@@ -63,7 +66,7 @@ func (handler *enterpriseSCIMUserHandler) Create(
 	}
 	personID := ""
 	unknown := scimUnknownPassword(handler.app, email)
-	err := handler.app.RunInTransaction(func(txApp core.App) error {
+	err = handler.app.RunInTransaction(func(txApp core.App) error {
 		existing, err := leafen.FindAccountByEmail(txApp, email)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -110,10 +113,12 @@ func (handler *enterpriseSCIMUserHandler) Create(
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
-		if _, err := txApp.DB().Insert(leafen.SSOPeopleTable, dbx.Params{
-			"id": personID, "connection_id": handler.connectionID, "user_id": user.Id,
-			"external_id": externalID, "active": leafen.BoolInt(active), "created_at": now, "updated_at": now,
-		}).Execute(); err != nil {
+		row := dbx.Params{"id": personID, "connection_id": handler.connectionID, "user_id": user.Id,
+			"external_id": externalID, "active": leafen.BoolInt(active), "created_at": now, "updated_at": now}
+		for column, value := range profile.columns() {
+			row[column] = value
+		}
+		if _, err := txApp.DB().Insert(leafen.SSOPeopleTable, row).Execute(); err != nil {
 			return err
 		}
 		if err := leafen.ActivateSCIMListResource(
@@ -210,6 +215,10 @@ func (handler *enterpriseSCIMUserHandler) Replace(
 	name := scimDisplayName(attributes)
 	externalID, _ := scimStringAttribute(attributes, "externalId")
 	active := scimBoolAttribute(attributes, "active", true)
+	profile, err := readSCIMProfile(attributes)
+	if err != nil {
+		return scim.Resource{}, err
+	}
 	var emailPlan *scimEmailPlan
 	if value, present := attributes["emails"]; present {
 		emailPlan, err = handler.emailPlan(user, value)
@@ -220,6 +229,11 @@ func (handler *enterpriseSCIMUserHandler) Replace(
 	changed, err := handler.updatePerson(&person, user, active, name, externalID, emailPlan)
 	if err != nil {
 		return scim.Resource{}, err
+	}
+	if placed, err := handler.saveProfile(&person, profile); err != nil {
+		return scim.Resource{}, err
+	} else if placed {
+		changed = true
 	}
 	if !changed {
 		return scim.Resource{}, nil
@@ -240,112 +254,9 @@ func (handler *enterpriseSCIMUserHandler) Delete(_ *http.Request, id string) err
 	return err
 }
 
-func (handler *enterpriseSCIMUserHandler) Patch(
-	_ *http.Request,
-	id string,
-	operations []scim.PatchOperation,
-) (scim.Resource, error) {
-	if len(operations) > leafen.SCIMMaxPatchOperations {
-		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorTooMany, fmt.Sprintf("A patch takes at most %d operations.", leafen.SCIMMaxPatchOperations))
-	}
-	person, err := handler.person(id)
-	if err != nil {
-		return scim.Resource{}, handler.storageError("user-patch-load", err)
-	}
-	user, err := handler.app.FindRecordById("users", person.UserID)
-	if err != nil {
-		return scim.Resource{}, handler.storageError("user-patch-account", err)
-	}
-	remaining, emailPlan, err := handler.splitEmailPatch(user, operations)
-	if err != nil {
-		return scim.Resource{}, err
-	}
-	operations = remaining
-	active := person.Active == 1
-	name := user.GetString("name")
-	externalID := person.ExternalID
-	for _, operation := range operations {
-		if operation.Path == nil {
-			values, ok := operation.Value.(map[string]interface{})
-			if !ok || operation.Op == scim.PatchOperationRemove {
-				return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidPath, "A patch without path adds or replaces an object of attributes.")
-			}
-			for key, value := range values {
-				switch key {
-				case "active":
-					parsed, ok := value.(bool)
-					if !ok {
-						return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "active must be true or false.")
-					}
-					active = parsed
-				case "displayName":
-					parsed, ok := value.(string)
-					if !ok {
-						return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "displayName must be a string.")
-					}
-					name = strings.TrimSpace(parsed)
-				case "externalId":
-					parsed, ok := value.(string)
-					if !ok {
-						return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "externalId must be a string.")
-					}
-					externalID = strings.TrimSpace(parsed)
-				case "userName":
-					parsed, ok := value.(string)
-					if !ok || !strings.EqualFold(strings.TrimSpace(parsed), user.Email()) {
-						return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "userName can't change; it is the user's email address.")
-					}
-				default:
-					return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "A user's patch changes active, displayName, externalId or emails.")
-				}
-			}
-			continue
-		}
-		switch operation.Path.AttributePath.AttributeName {
-		case "active":
-			if operation.Op == scim.PatchOperationRemove {
-				active = true
-				continue
-			}
-			value, ok := operation.Value.(bool)
-			if !ok {
-				return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "active must be true or false.")
-			}
-			active = value
-		case "displayName":
-			if operation.Op == scim.PatchOperationRemove {
-				name = ""
-				continue
-			}
-			value, ok := operation.Value.(string)
-			if !ok {
-				return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "displayName must be a string.")
-			}
-			name = strings.TrimSpace(value)
-		case "externalId":
-			if operation.Op == scim.PatchOperationRemove {
-				externalID = ""
-				continue
-			}
-			value, ok := operation.Value.(string)
-			if !ok {
-				return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "externalId must be a string.")
-			}
-			externalID = strings.TrimSpace(value)
-		default:
-			return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "A user's patch changes active, displayName, externalId or emails.")
-		}
-	}
-	changed, err := handler.updatePerson(&person, user, active, name, externalID, emailPlan)
-	if err != nil {
-		return scim.Resource{}, err
-	}
-	if !changed {
-		return scim.Resource{}, nil
-	}
-	return handler.resource(person.ID)
-}
-
+// updatePerson keeps what a replace, a patch or a delete changes of a
+// person — whether they are active, their name, the directory's id for them
+// and their addresses — at once, true when something changed.
 func (handler *enterpriseSCIMUserHandler) updatePerson(
 	person *storedSSOPerson,
 	user *core.Record,

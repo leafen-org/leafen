@@ -34,6 +34,7 @@
       "undo": "{{when}}，服务器的一次恢复已被撤销。",
       "takeover": "{{when}}，一台备用服务器或一个副本接管了服务器的数据。",
       "move": "{{when}}，另一台服务器的数据已移动到此服务器。",
+      "reset": "服务器所有者于 {{when}} 将服务器重置为空服务器。",
       "unknown": "{{when}}，服务器的数据发生了变化：它已从备份恢复，或被另一台服务器的数据替换。"
     },
     "causeUnread": "服务器已从备份恢复，或被另一台服务器替换。",
@@ -67,7 +68,9 @@
   "heldNotice": "未保存 · 此页面含有你所在组织屏蔽的术语",
   "heldShowNotice": "显示通知",
   "lockRefusedKept": "此处所做但无法发送的更改已被移除。请拷贝你写的内容以保留它。",
+  "lockRefusedFormHeld": "你对表单的更改仍保存在其表单生成器中。解除锁定后，再次更改表单或前往其他页面时，这些更改就会保存。",
   "unsavedChanges": "你的更改无法保存在此设备上，并且尚未保存。请保持此标签页打开——一旦服务器或此设备能够接收，就会再次发送。",
+  "storeUnread": "目前无法读取此设备上保留的内容 · 新更改会直接保存到服务器，保留在此处的更改一旦可以读取就会发送",
   "copyRefusedEdits": "拷贝",
   "refusedEditsCopied": "已拷贝此页面在此处的版本",
   "refusedEditsNotCopied": "无法拷贝此页面在此处的版本",
@@ -91,6 +94,14 @@
     "retryHint": "按下即可立即尝试连接",
     "heldLabel": "未保存",
     "heldHint": "点击以再次查看通知"
+  },
+  "unsavedMark": {
+    "saving": "正在保存…",
+    "lateIn_other": "尚未保存。将在 {{count}} 秒后再次发送。",
+    "lateNow": "尚未保存。现在正在重新发送。",
+    "tip_other": "{{count}} 项编辑保存在此设备上，服务器一接收便会保存。",
+    "retryHint": "按下即可立即发送",
+    "notice_other": "{{count}} 项编辑尚未保存 · 它们保存在此设备上，并会一直重新发送，直到保存成功"
   },
   "offlineMark": {
     "title": "未连接到服务器",

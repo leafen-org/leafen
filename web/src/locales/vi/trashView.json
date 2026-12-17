@@ -25,7 +25,10 @@
     "deletedForever": "Đã xóa vĩnh viễn",
     "couldntDelete": "Không thể xóa trang",
     "couldntRestore": "Không thể khôi phục trang",
-    "deletingAlready": "Trang này đang được xóa vĩnh viễn. Trang sẽ rời khỏi Thùng rác khi hoàn tất."
+    "deletingAlready": "Trang này đang được xóa vĩnh viễn. Trang sẽ rời khỏi Thùng rác khi hoàn tất.",
+    "restoredMeanwhile": "Trang này đã được khôi phục ở nơi khác trong lúc đó, nên không bị xóa vĩnh viễn.",
+    "databaseGoneMeanwhile": "Trong lúc đó, cơ sở dữ liệu này đã bị xóa vĩnh viễn ở nơi khác hoặc bạn không còn quyền truy cập nữa.",
+    "databaseRestoredMeanwhile": "Trong lúc đó, cơ sở dữ liệu này đã được khôi phục ở nơi khác, nên không bị xóa vĩnh viễn."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} đã đưa trang này vào Thùng rác {{when}}.",

@@ -16,12 +16,13 @@ import type { PropertyCellEnvironment, PropertyCellSnapshot } from "./propertyCe
 import { RowCommentCount } from "./RowCommentCount";
 import { CellCommentsContext, useCellDiscussed, useCellDiscussing, useRowCommentCount } from "./cellCommentsContext";
 import { openShownCellMark } from "./shownCellMarks";
-import { useReadOnlyValueBox } from "./ReadOnlyValueBox";
+import { shownValueBoxes, useReadOnlyValueBox } from "./ReadOnlyValueBox";
 import { TableRowOpenButton } from "./TableRowOpenButton";
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import type { TimelineRowOpenMode } from "./TimelineRows";
 import styles from "./databaseSheet";
 import { secondTapStaysATap } from "./tableCellDoubleTap";
+import { DatabaseOwnValueContext, drawnOwnWay, ownValueCellPress } from "./databaseNewRowControl";
 
 /** What a timeline table's cell does with what it is asked, by the table as last drawn. */
 export type TimelineTableCellWays = {
@@ -79,10 +80,13 @@ export function TimelineTableCell({ row, property, column, title, editable, read
   const discussing = useCellDiscussing(row.id, property.id), discussed = useCellDiscussed(row.id, property.id);
   const comments = useContext(CellCommentsContext);
   const valueBox = useReadOnlyValueBox();
+  // A value its page draws its own way: a press off its link does nothing, as on a table's cell (ownValueCellPress).
+  const own = drawnOwnWay(useContext(DatabaseOwnValueContext), row.id, property.id);
+  const ownPress = (event: ReactMouseEvent<HTMLDivElement>) => event.currentTarget.contains(event.target as Node) && ownValueCellPress(event);
   return (
     <div {...rest} ref={secondTapStaysATap} className={`${styles.timelineTableCell} ${className ?? ""}`} style={style} role="gridcell" tabIndex={0}
       data-table-cell data-timeline-table-cell={title ? undefined : property.id} data-col-index={column}
-      data-title={title ? "true" : undefined} data-wrap={wrap ? "true" : undefined}
+      data-title={title ? "true" : undefined} data-wrap={wrap ? "true" : undefined} data-own-value={own ? "true" : undefined}
       data-cell-typing={editable ? cellTyping(property.type) : undefined}
       data-cell-clears={editable && cellClears(property.type) ? "true" : undefined}
       data-cell-opens={editable && cellOpensFromRoom(property.type) ? "true" : undefined}
@@ -90,13 +94,13 @@ export function TimelineTableCell({ row, property, column, title, editable, read
       data-cell-discussing={discussing}
       data-property-discussed={discussed ? "true" : undefined}
       // Its value's box, drawn over the page, sends its presses here through React: they are the box's (ReadOnlyValueBox).
-      onPointerDown={(event) => { if (!event.shiftKey && event.currentTarget.contains(event.target as Node)) caretAtEndOfPressedText(event); }}
+      onPointerDown={(event) => { if (!ownPress(event) && !event.shiftKey && event.currentTarget.contains(event.target as Node)) caretAtEndOfPressedText(event); }}
       // A press on its room writes as a press on its value does; ⌘ held too on a name, which opens nothing here.
       onClick={(event) => {
-        if (!event.currentTarget.contains(event.target as Node)) return;
-        // A text value only shown here opens its box, a title the thread on its marked words pressed, as a table's (ReadOnlyValueBox).
+        if (!event.currentTarget.contains(event.target as Node) || ownPress(event)) return;
+        // A text value only shown here opens its box where it has one, a title the thread on its marked words pressed, as a table's (ReadOnlyValueBox).
         if (!editable) {
-          if (valueBox.press(event, property)) return;
+          if (valueBox.press(event, property, shownValueBoxes(Boolean(row.isLocked), row, property.id, comments))) return;
           if (openShownCellMark(event, comments, row.id, property)) return;
         }
         if (event.button === 0 && !event.shiftKey && !event.altKey) openCellFromRoom(event.currentTarget, event.target);

@@ -119,11 +119,11 @@
   margin-inline-end: 280px;
 }
 
-/* A side peek widens by its panel's 280 up to two thirds of the window, though to 807 at least, the page's column
-   giving up what that leaves short, and the page beside it the room for that (useSidePeekRoom, sidePeekWidth.ts);
-   a center peek keeps its width, its page's column 280 narrower. */
+/* A side peek widens by its panel's 280, a window too narrow for that floating the panel instead (rowPageDetailsFloat.ts),
+   and the page beside it gives the room for that (useSidePeekRoom, sidePeekWidth.ts); a center peek keeps its width,
+   its page's column 280 narrower. */
 :global([data-row-peek-panel][data-mode="side"][data-details-panel="open"]) {
-  width: min(calc(var(--row-peek-width, 564px) + 280px), max(100vw * 2 / 3, 807px), 100vw);
+  width: min(calc(var(--row-peek-width, 564px) + 280px), 100vw);
 }
 
 /* A published page opened at its own address: the panel is a column of the window, 385 wide

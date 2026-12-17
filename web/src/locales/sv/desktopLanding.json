@@ -6,29 +6,39 @@
   "building": "Under uppbyggnad",
   "messengerBuilding": "Messengern håller på att byggas.",
   "messengerSoon": "Kommer snart",
+  "drive": "Drive",
+  "driveKinds": "Verktyg som Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Verktyg som Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} ansluten",
+  "agentsConnected_other": "{{count}} anslutna",
+  "officeDocument": "Word-filer",
+  "officeSpreadsheets": "Excel-filer",
+  "officePresentation": "PowerPoint-filer",
+  "officeHwp": "Hangul-filer",
   "opening": "Öppnar i din webbläsare …",
   "opened": "Öppnades i din webbläsare.",
   "openFailed": "Det gick inte att öppna den i din webbläsare. Tryck igen.",
-  "openAsApp": "Öppna som app",
-  "openInBrowser": "Öppna i webbläsaren",
-  "openingApp": "Öppnar som app …",
-  "openedInstalled": "Öppnades i den installerade appen.",
-  "openedWindow": "Öppnades som app.",
+  "switchService": "Växla tjänst",
+  "startScreen": "Startskärm",
+  "openOnWeb": "Öppna på webben",
+  "openInAppWindow": "Öppna i appfönster",
+  "sendingFirst": "Skickar det du ändrade i det här fönstret till servern. Det öppnas på webben när allt har skickats.",
+  "sendingAway": "Servern svarar inte, så vissa ändringar som gjorts i det här fönstret har inte skickats. När den svarar skickas de, och sedan öppnas det här på webben.",
+  "sendingLeave": "Skickar det du ändrade i det här fönstret till servern. Tillbaka till tjänsterna när allt har skickats.",
+  "sendingStop": "Stoppa",
   "openAppFailed": "Det gick inte att öppna. Tryck igen.",
   "pagesWindow": {
-    "title": "Öppna sidor som app",
-    "help": "Sidor, aviseringar och länkar öppnas i ett fönster som är Leafens eget, utan flikar eller adressfält – den app som Chrome eller Edge installerade, eller dess appfönster – i stället för i en webbläsarflik.",
-    "noAppBrowser": "Det finns varken Chrome eller Edge på den här Macen för att öppna sidor som en app, så de öppnas i webbläsaren. I Safari kan du göra dem till en app med Arkiv › Lägg till i Dock …."
-  },
-  "installOffer": {
-    "title": "Installera Leafen som app",
-    "detailMac": "När den är installerad får den en egen ikon i Dock och i ⌘Tab, och skrivbordsappen öppnar sidor i den.",
-    "detailWindows": "När den är installerad får den en egen ikon i aktivitetsfältet och i Startmenyn, och skrivbordsappen öppnar sidor i den.",
-    "install": "Installera"
+    "atLaunchTitle": "Öppna sidor när Leafen startar",
+    "atLaunchHelpHere": "När Leafen startar öppnas sidorna direkt i webbläsaren, där du redan är inloggad, i stället för skärmen där du väljer tjänst. Om du trycker på Leafens ikon öppnas den skärmen."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "En nyare version är klar"
+  },
+  "addApp": {
+    "cell": "Lägg till app",
+    "back": "Startskärm"
   },
   "status": {
     "ownHere": "Den här datorn är servern · bara den här datorn öppnar den",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} och {{count}} till"
   },
   "preferences": "Den här datorn",
-  "close": "Stäng",
-  "handedOver": {
-    "title": "Sidor öppnas nu i din webbläsare",
-    "opened_one": "Fliken du hade öppen öppnades i din webbläsare som den var.",
-    "opened_other": "De {{count}} flikarna du hade öppna öppnades i din webbläsare som de var.",
-    "unopened_one": "En flik för ett konto som inte längre är inloggat i den här appen öppnades inte.",
-    "unopened_other": "{{count}} flikar för konton som inte längre är inloggade i den här appen öppnades inte.",
-    "left_one": "En sida med text som servern inte tog emot finns bara kvar på den här enheten.",
-    "left_other": "{{count}} sidor med text som servern inte tog emot finns bara kvar på den här enheten.",
-    "noticesMac": "Aviseringar fortsätter att komma från Leafen i menyfältet.",
-    "noticesWindows": "Aviseringar fortsätter att komma från Leafen i aktivitetsfältets meddelandefält."
-  }
+  "close": "Stäng"
 }

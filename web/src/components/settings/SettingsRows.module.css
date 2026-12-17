@@ -80,6 +80,16 @@ section > .table:last-child {
   text-align: center;
 }
 
+/* The same word for nothing to list, standing over its table rather than in
+   it (신원's 연결된 워크스페이스, 서버 SSO's connections): it reads as the
+   section's own description above it does, grey 13px on 18px. */
+p.empty {
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .actions {
   width: 1%;
   text-align: end;

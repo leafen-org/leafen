@@ -9,7 +9,6 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/crewjam/saml"
 )
@@ -20,7 +19,7 @@ func registerEnterpriseSAMLRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+"/auth/saml/{providerId}/metadata", serveSAMLMetadata)
 	event.Router.GET(leafen.APIRoot+"/auth/saml/{providerId}/start", leafen.ReturnAuthProviderFailures(beginSAMLSignIn))
 	event.Router.POST(leafen.APIRoot+"/auth/saml/acs", leafen.ReturnAuthProviderFailures(completeSAMLResponse)).
-		Bind(apis.BodyLimit(leafen.SAMLMaxEncodedResponseBytes + 8192))
+		Bind(leafen.RouteBodyLimit(leafen.SAMLMaxEncodedResponseBytes + 8192))
 	event.Router.POST(leafen.APIRoot+"/auth/saml/exchange", exchangeSAMLCompletion)
 	event.Router.POST(leafen.APIRoot+"/auth/saml/find", findSAMLConnection)
 }
@@ -32,7 +31,7 @@ func updateSAMLConfiguration(event *core.RequestEvent) error {
 	}
 	input := leafen.SAMLConfigurationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return samlAPIError(event, leafen.ErrSAMLConfigurationInvalid, "configuration-bind")
+		return samlAPIError(event, leafen.BodyRefusal(leafen.ErrSAMLConfigurationInvalid, "SAML configuration", err), "configuration-bind")
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
@@ -178,7 +177,7 @@ func completeSAMLResponse(event *core.RequestEvent) error {
 func exchangeSAMLCompletion(event *core.RequestEvent) error {
 	input := leafen.SAMLExchangeInput{}
 	if err := event.BindBody(&input); err != nil {
-		return samlAPIError(event, errSAMLCompletionInvalid, "exchange-bind")
+		return samlAPIError(event, leafen.BodyRefusal(errSAMLCompletionInvalid, "login completion", err), "exchange-bind")
 	}
 	// One without its code is told so (api_missing_input.go).
 	if strings.TrimSpace(input.Code) == "" {
@@ -279,7 +278,7 @@ func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 	case errors.As(err, &refusal):
 		status, code, message = http.StatusBadRequest, refusal.code, refusal.message
 	case errors.Is(err, leafen.ErrSAMLConfigurationInvalid):
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLConfigurationInvalid, "Check the SAML settings."
+		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLConfigurationInvalid, samlSettingsMessage(err)
 	case errors.Is(err, errSAMLProviderNotFound):
 		status, code, message = http.StatusNotFound, leafen.ErrorCodeSAMLProviderNotFound, "SAML login provider not found."
 	case errors.Is(err, errSAMLAccountCreationOff):
@@ -287,7 +286,7 @@ func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 	case errors.Is(err, errSAMLIdentityDenied):
 		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLIdentityDenied, "SAML login isn't available for this account."
 	case errors.Is(err, errSAMLCompletionInvalid):
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, "Check the SAML login completion."
+		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, samlCompletionMessage(err)
 	case errors.Is(err, errSAMLCompletionConsumed):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeSAMLCompletionConsumed, "The SAML login completion was already used."
 	case errors.Is(err, leafen.ErrSAMLRequired):
@@ -303,4 +302,19 @@ func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 	return leafen.APIErrorWithCause(
 		event, status, code, message, "enterprise_saml", stage, code, err,
 	)
+}
+
+// samlSettingsMessage is refused SAML settings' words.
+func samlSettingsMessage(err error) string {
+	return leafen.RefusalMessage("Check the SAML settings.", leafen.RefusalReason(err))
+}
+
+// samlCompletionMessage is a refused login completion's words: a code that
+// is wrong, ran out or is another app's is told the same.
+func samlCompletionMessage(err error) string {
+	reason := leafen.RefusalReason(err)
+	if reason == "" {
+		reason = "code isn't one a SAML login here sent back, or it ran out: log in again"
+	}
+	return leafen.RefusalMessage("Check the SAML login completion.", reason)
 }

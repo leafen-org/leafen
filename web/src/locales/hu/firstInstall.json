@@ -17,17 +17,15 @@
   "startFailed": "A Leafen itt nem tudott elindulni. Próbáld újra.",
   "later": "Később",
   "agentsTitle": "AI-ügynökök csatlakoztatása",
-  "agentsBody": "Másold ki a szöveget, és illeszd be egy ügynökbe, például a Claude Code-ba vagy a Codexbe: magától csatlakozik.",
+  "agentsBody": "Másold ki a szöveget, és illeszd be a számítógépeden dolgozó AI-ügynökkel folytatott beszélgetésbe: magától csatlakozik.",
   "agentsConnected": "Csatlakoztatva: {{names}}",
   "agentsConnectedBody": "Az ügynök mostantól a hozzáféréseddel olvashatja és írhatja a Leafent.",
   "agentsContinue": "Folytatás",
   "agentsSkipCost": "Később az oldalsávban a munkaterület nevére kattintva → {{connectAgent}} alatt csatlakoztathat egyet.",
-  "agentsSkipCostBrowser": "Később a böngésződben is csatlakoztathatsz egyet: az oldalsávban a munkaterület neve → {{connectAgent}}.",
   "managedServer": "A szervezete jelölte ki, melyik szervert használja ez a számítógép",
   "freshBody": "Ha most kezdi: a Leafen ezen a számítógépen található, és később máshová is átviheti.",
-  "phoneOnlyBody": "Ha most kezdi: a Leafen ezen a telefonon található, kipróbálás céljából. Az alkalmazás bezárásakor leáll, és később máshová is átviheti.",
-  "phoneOnly": "Kipróbálás ezen a telefonon",
+  "phoneLeftData": "Ezen a telefonon még megvan az a Leafen, amelyet az alkalmazás egy korábbi verziója közvetlenül a telefonon futtatott. Az alkalmazás most már egy szerverre jelentkezik be; ami megmaradt, érintetlenül ezen a telefonon marad.",
+  "phoneNoLeafenYet": "Még nincs Leafened?",
   "otherConnect": "Bejelentkezés",
-  "otherConnectNote": "Ha már használja a Leafent – vállalati vagy csapatkiszolgálón, másik eszközön, vagy ezen a számítógépen külön futó példányként",
-  "phoneSignInNote": "Ha már használja a Leafent – vállalati vagy csapatkiszolgálón vagy másik eszközön"
+  "otherConnectNote": "Ha már használja a Leafent – vállalati vagy csapatkiszolgálón, másik eszközön, vagy ezen a számítógépen külön futó példányként"
 }

@@ -19,7 +19,7 @@ import (
 // edit, for a guest added to a page or for a member added to the workspace,
 // and someone who may grant it approves or declines. A page's request goes
 // to the people with full access to it, in their inbox; a guest's or a
-// member's to the workspace's owners, in Settings → Requests. Approving
+// member's to the workspace's owners, in their inbox and Settings → Requests. Approving
 // grants through the owners that grant the same thing directly: a page's
 // share and the workspace's membership.
 
@@ -29,6 +29,10 @@ var (
 	errAccessRequestNotAllowed     = errors.New(errorCodeAccessRequestNotAllowed)
 	errAccessRequestDecided        = errors.New(errorCodeAccessRequestDecided)
 	errGuestInviteRequiresApproval = errors.New(errorCodeGuestInviteRequiresApproval)
+	// Refusals of a request to add someone with codes of their own, so a
+	// screen says why nothing was asked rather than that it failed.
+	errAccessRequestEmailInvalid  = refuse(errAccessRequestInvalid, "email is one email address, at most %d characters", accessRequestEmailRunes)
+	errAccessRequestAlreadyMember = refuse(errAccessRequestInvalid, "email is a member of the workspace already")
 )
 
 const (
@@ -56,8 +60,9 @@ type storedAccessRequest struct {
 	DecidedAt     int64  `db:"decided_at"`
 	CreatedAt     int64  `db:"created_at"`
 	UpdatedAt     int64  `db:"updated_at"`
-	Message       string `db:"message"`      // why they ask, when they say (a membership request's "메시지 추가")
-	ContainerID   string `db:"container_id"` // the database of the page asked for, where one alone is (database_share_requests.go)
+	// why they ask, when they say (a membership request's "메시지 추가"); a guest's request, the note to the one invited
+	Message     string `db:"message"`
+	ContainerID string `db:"container_id"` // the database of the page asked for, where one alone is (database_share_requests.go)
 }
 
 const accessRequestColumns = `[[id]],[[workspace_id]],[[kind]],[[requester_id]],[[page_id]],[[principal_type]],
@@ -297,6 +302,10 @@ func requestGuestInvite(app core.App, requesterID, pageID string, input accessRe
 			return accessRequestResponse{}, refuse(errAccessRequestInvalid, "principalId isn't an email address")
 		}
 	}
+	message, ok := accessRequestMessage(input.Message)
+	if !ok {
+		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "message is text of at most %d characters", accessRequestMessageRunes)
+	}
 	authorization, err := authorizeGuestInviteRequester(app, requesterID, pageID)
 	if err != nil {
 		return accessRequestResponse{}, err
@@ -325,9 +334,9 @@ func requestGuestInvite(app core.App, requesterID, pageID string, input accessRe
 	if member && !restrictedApproval {
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "principalId is a member of the workspace: share the page with them instead of asking")
 	}
-	stored, _, err := upsertAccessRequest(app, storedAccessRequest{
+	stored, err := askGuestInvite(app, authorization.Page, storedAccessRequest{
 		WorkspaceID: authorization.Workspace.WorkspaceID, Kind: accessRequestKindGuest, RequesterID: requesterID,
-		PageID: pageID, PrincipalType: input.PrincipalType, PrincipalID: input.PrincipalID, Role: input.Role,
+		PageID: pageID, PrincipalType: input.PrincipalType, PrincipalID: input.PrincipalID, Role: input.Role, Message: message,
 	})
 	if err != nil {
 		return accessRequestResponse{}, err
@@ -408,6 +417,7 @@ func notifyPageAccessRequest(app core.App, page *core.Record, request storedAcce
 			return err
 		}
 	}
+	tellPageAccessRequest(page, request, approvers)
 	return nil
 }
 
@@ -428,34 +438,12 @@ func grantAccessRequest(ctx context.Context, app core.App, deciderID string, req
 		return grantAccessRequestShare(withApprovedGuestInvite(ctx), app, request.RequesterID, request,
 			request.PrincipalType, request.PrincipalID)
 	}
-	// The page is shared with the person who asked: by their account when
-	// they belong to the organization, else by their address, which brings
-	// them in as a guest; an account with no address (one made from a link
-	// with a name only) comes in as a guest by itself, where guests may.
-	principalType, principalID := publicMutationPrincipalUser, request.RequesterID
-	workspace, err := app.FindRecordById(workspacesCollection, request.WorkspaceID)
+	// The page is shared with the person who asked as with anyone given it,
+	// their account named as it asked (pageSharePrincipal).
+	ctx = withSharedAccount(ctx, request.RequesterID)
+	principalType, principalID, err := pageSharePrincipal(app, request.WorkspaceID, request.RequesterID)
 	if err != nil {
 		return err
-	}
-	organizationID := workspace.GetString("organization")
-	inOrganization := false
-	if organizationID != "" {
-		_, err := authorizeOrganization(app, request.RequesterID, organizationID, permissionOrganizationActive)
-		if err != nil && !isPermissionDenied(err) {
-			return err
-		}
-		inOrganization = err == nil
-	}
-	if !inOrganization {
-		requester, err := app.FindRecordById("users", request.RequesterID)
-		if err != nil {
-			return err
-		}
-		if email := normalizePageShareEmail(requester.GetString("email")); email != "" {
-			principalType, principalID = publicMutationPrincipalEmail, email
-		} else if err := admitAccessRequestGuest(app, organizationID, deciderID, request.RequesterID); err != nil {
-			return err
-		}
 	}
 	// One already shared with the person, by account or by one of their
 	// addresses, is raised to what they asked for rather than joined by a
@@ -471,23 +459,6 @@ func grantAccessRequest(ctx context.Context, app core.App, deciderID string, req
 		return raiseAccessRequestShare(ctx, app, deciderID, request, existing.ID)
 	}
 	return grantAccessRequestShare(ctx, app, deciderID, request, principalType, principalID)
-}
-
-// admitAccessRequestGuest brings an account with no address into the
-// organization as a guest, as sharing with an address does, unless the
-// organization keeps guests out.
-func admitAccessRequestGuest(app core.App, organizationID, deciderID, userID string) error {
-	if organizationID == "" {
-		return refuse(errAccessRequestInvalid, "the workspace belongs to no organization that takes guests")
-	}
-	options, err := sharingSecurityShareOptions(app, organizationID)
-	if err != nil {
-		return err
-	}
-	if !options.Guests {
-		return refuse(errAccessRequestInvalid, "the organization keeps guests out")
-	}
-	return admitOrganizationGuest(app, organizationID, deciderID, userID)
 }
 
 func publicMutationRoleRank(role string) int {
@@ -513,13 +484,10 @@ type accessRequestShare struct {
 // asked — by account, or by one of their confirmed addresses — at its
 // highest role.
 func existingAccessRequestShare(app core.App, request storedAccessRequest) (accessRequestShare, bool, error) {
+	// Only an address that names them there opens a share by it to them: one
+	// by an address nobody proved, raised, would still open to no one.
 	addresses, err := accountEmailsIn(app, request.RequesterID, request.WorkspaceID)
 	if err != nil {
-		return accessRequestShare{}, false, err
-	}
-	if requester, err := app.FindRecordById("users", request.RequesterID); err == nil {
-		addresses = append(addresses, requester.GetString("email"))
-	} else if !errors.Is(err, sql.ErrNoRows) {
 		return accessRequestShare{}, false, err
 	}
 	normalized := make([]string, 0, len(addresses))
@@ -574,6 +542,12 @@ func raiseAccessRequestShare(
 func grantAccessRequestShare(
 	ctx context.Context, app core.App, actorID string, request storedAccessRequest, principalType, principalID string,
 ) error {
+	// A guest's request keeps the note written to the one invited, who gets
+	// it with the share as if it had needed no approval.
+	inviteMessage := ""
+	if request.Kind == accessRequestKindGuest {
+		inviteMessage = request.Message
+	}
 	revision := 0
 	stored, err := loadStoredPublicMutationState(app, request.PageID)
 	if err == nil {
@@ -584,7 +558,7 @@ func grantAccessRequestShare(
 	_, _, err = executePublicMutationTransaction(ctx, app, actorID, request.PageID, publicMutationInput{
 		RequestID: "access-request-" + request.ID, ExpectedRevision: revision,
 		Action: publicMutationActionGrantPermission, PrincipalType: principalType, PrincipalID: principalID,
-		Role: request.Role,
+		Role: request.Role, InviteMessage: inviteMessage,
 	})
 	return err
 }

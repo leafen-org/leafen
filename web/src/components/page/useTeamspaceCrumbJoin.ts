@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LeafenApiError } from "@/apiTransport";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { changeSidebarLayout } from "@/components/sidebar/useSidebarLayout";
-import { orderTeamspaces, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { orderTeamspaces, teamspaceLeftNotice, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { teamspaceLeaveQuestion } from "@/components/teamspace/teamspaceLeaveQuestion";
+import { teamspaceRefusalKey } from "@/components/teamspace/teamspaceMemberChange";
 import { newId } from "@/lib/ids";
 import { useProductToast } from "@/lib/productToast";
 import { requestTeamspacesRead, type WorkspaceTeamspaces } from "@/lib/workspaceTeamspaces";
 import { createTeamspaceApi } from "@/teamspaceApi";
-import { teamspaceErrorCodes } from "@/teamspaceWire.generated";
+import type { TeamspaceMutationInput } from "@/teamspaceWire.generated";
 import type { Session } from "@/types";
 
 /**
@@ -18,7 +18,10 @@ import type { Session } from "@/types";
  * at the window's foot, the teamspace last in their sidebar order as the
  * library's "팀스페이스 참여" puts it, and the sidebar reads the teamspaces
  * again. Joining is the server's to decide first; the press shows at once as
- * busy.
+ * busy. A join, request or leave the server refuses says why as everywhere
+ * else (teamspaceRefusalKey) — the teamspace changed since the window read
+ * it, or a group keeps the reader in it — and the teamspaces are read again,
+ * so the window offers what the teamspace takes now.
  */
 export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kept: WorkspaceTeamspaces | null) {
   const { t } = useTranslation("teamspaceDialog");
@@ -28,15 +31,20 @@ export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kep
 
   useEffect(() => () => operationRef.current?.abort(), []);
 
+  function refused(input: Omit<TeamspaceMutationInput, "requestId">, cause: unknown, failed: string) {
+    const refusal = teamspaceRefusalKey(input, cause);
+    notify(t(refusal || failed), "error");
+    if (refusal) requestTeamspacesRead(workspaceId);
+  }
+
   async function join(teamspace: DialogTeamspace) {
     if (busy || teamspace.joined || !teamspace.canJoin) return;
     const controller = new AbortController();
     operationRef.current = controller;
     setBusy(true);
+    const input = { action: "join", teamspaceId: teamspace.id, expectedRevision: teamspace.revision } as const;
     try {
-      await createTeamspaceApi().mutateTeamspace(session, workspaceId, {
-        action: "join", teamspaceId: teamspace.id, expectedRevision: teamspace.revision, requestId: newId(),
-      }, controller.signal);
+      await createTeamspaceApi().mutateTeamspace(session, workspaceId, { ...input, requestId: newId() }, controller.signal);
       if (controller.signal.aborted) return;
       notify(t("notice.joinedName", { name: teamspace.name }), "success");
       const joined = (kept?.teamspaces ?? []).filter((item) => item.joined && !item.archivedAt && item.id !== teamspace.id);
@@ -45,9 +53,7 @@ export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kep
       })).catch(() => undefined);
       requestTeamspacesRead(workspaceId);
     } catch (cause) {
-      if (controller.signal.aborted) return;
-      const code = cause instanceof LeafenApiError ? cause.code : "";
-      notify(t(code === teamspaceErrorCodes.conflict ? "error.conflict" : "error.action"), "error");
+      if (!controller.signal.aborted) refused(input, cause, "error.action");
     } finally {
       if (operationRef.current === controller) {
         operationRef.current = null;
@@ -72,17 +78,16 @@ export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kep
     const controller = new AbortController();
     operationRef.current?.abort();
     operationRef.current = controller;
+    const input = { action: "request", teamspaceId: teamspace.id, expectedRevision: teamspace.revision,
+      ...(message.trim() ? { joinMessage: message.trim() } : {}) } as const;
     try {
-      await createTeamspaceApi().mutateTeamspace(session, workspaceId, {
-        action: "request", teamspaceId: teamspace.id, expectedRevision: teamspace.revision, requestId: newId(),
-        ...(message.trim() ? { joinMessage: message.trim() } : {}),
-      }, controller.signal);
+      await createTeamspaceApi().mutateTeamspace(session, workspaceId, { ...input, requestId: newId() }, controller.signal);
       if (controller.signal.aborted) return false;
       notify(t("notice.membershipRequested"), "success");
       requestTeamspacesRead(workspaceId);
       return true;
-    } catch {
-      if (!controller.signal.aborted) notify(t("error.membershipRequest"), "error");
+    } catch (cause) {
+      if (!controller.signal.aborted) refused(input, cause, "error.membershipRequest");
       return false;
     } finally {
       if (operationRef.current === controller) operationRef.current = null;
@@ -92,7 +97,7 @@ export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kep
   /**
    * Its "✓ 참여 중" leaves the teamspace as the sidebar's "팀스페이스 나가기"
    * does (TeamspaceJoinButton): asked first (teamspaceLeaveQuestion), then
-   * "〈팀〉 팀에서 나옴" at the window's foot, and the sidebar reads the
+   * "〈팀〉 팀에서 나옴" at the window's foot (teamspaceLeftNotice), and the sidebar reads the
    * teamspaces again. Leaving is the server's to decide first.
    */
   async function leave(teamspace: DialogTeamspace) {
@@ -100,17 +105,15 @@ export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kep
     const controller = new AbortController();
     operationRef.current = controller;
     setBusy(true);
+    const input = { action: "leave", teamspaceId: teamspace.id, expectedRevision: teamspace.revision } as const;
     try {
-      await createTeamspaceApi().mutateTeamspace(session, workspaceId, {
-        action: "leave", teamspaceId: teamspace.id, expectedRevision: teamspace.revision, requestId: newId(),
-      }, controller.signal);
+      await createTeamspaceApi().mutateTeamspace(session, workspaceId, { ...input, requestId: newId() }, controller.signal);
       if (controller.signal.aborted) return;
-      notify(t("notice.leftName", { name: teamspace.name }), "success");
+      const left = teamspaceLeftNotice(teamspace);
+      notify(t(left.key, left.values), "success");
       requestTeamspacesRead(workspaceId);
     } catch (cause) {
-      if (controller.signal.aborted) return;
-      const code = cause instanceof LeafenApiError ? cause.code : "";
-      notify(t(code === teamspaceErrorCodes.lastOwner ? "leave.lastOwner" : code === teamspaceErrorCodes.conflict ? "error.conflict" : "error.action"), "error");
+      if (!controller.signal.aborted) refused(input, cause, "error.action");
     } finally {
       if (operationRef.current === controller) {
         operationRef.current = null;

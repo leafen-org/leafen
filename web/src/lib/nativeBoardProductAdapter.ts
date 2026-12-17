@@ -4,6 +4,7 @@ import { i18next } from "@/i18n";
 import { refuseViewQueryGrowth } from "@/lib/viewQueryBound";
 import { graphPositionBetween } from "@/lib/graphPosition";
 import {
+  compareGraphOrder,
   createGraphProperty,
   type ContentGraph,
   type GraphDataSource,
@@ -54,8 +55,21 @@ export type NativeBoardProductAdapter = {
   updateView(view: GraphView, isCurrent: () => boolean, step?: boolean): Promise<void>;
 };
 
-/** A card made at a group's top goes before that group's first row (beforeRowId). */
-export type NativeBoardRowSeeds = { title?: string; properties: Record<string, unknown>; beforeRowId?: string };
+/**
+ * The rows with one made here among them where its position puts it — before the first of its source's that sorts
+ * after it — as a read of them lays them out: appended, a card made at a group's top or after a searched one stood at
+ * the group's end once named, till the page was read again.
+ */
+function rowsWithMade(rows: readonly GraphRow[], row: GraphRow) {
+  const at = rows.findIndex((other) => other.dataSourceId === row.dataSourceId && compareGraphOrder(other, row) > 0);
+  return at < 0 ? [...rows, row] : [...rows.slice(0, at), row, ...rows.slice(at)];
+}
+
+/**
+ * A card made at a group's top goes before that group's first row (beforeRowId); one made at its end while the view
+ * was searched, right after the last card the search showed there (afterRowId).
+ */
+export type NativeBoardRowSeeds = { title?: string; properties: Record<string, unknown>; beforeRowId?: string; afterRowId?: string };
 
 type AdapterOptions = {
   graph: ContentGraph;
@@ -133,8 +147,10 @@ export function createNativeBoardProductAdapter({
     const title = graph.properties.find((candidate) => candidate.dataSourceId === source.id && candidate.type === "title");
     if (!property || !title) return null;
     const siblings = graph.rows.filter((row) => row.dataSourceId === source.id);
-    const ordered = seeds.beforeRowId ? [...siblings].sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0)) : siblings;
+    const placed = seeds.beforeRowId ?? seeds.afterRowId;
+    const ordered = placed ? [...siblings].sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0)) : siblings;
     const beforeIndex = seeds.beforeRowId ? ordered.findIndex((row) => row.id === seeds.beforeRowId) : -1;
+    const afterIndex = seeds.afterRowId ? ordered.findIndex((row) => row.id === seeds.afterRowId) : -1;
     const seededValues = Object.fromEntries(Object.entries(seeds.properties).flatMap(([seedPropertyId, seedValue]) => {
       const seedProperty = graph.properties.find((candidate) => candidate.id === seedPropertyId && candidate.dataSourceId === source.id);
       return seedProperty ? [[seedProperty.id, rowValue(seedProperty.type, seedValue)]] : [];
@@ -145,6 +161,7 @@ export function createNativeBoardProductAdapter({
       subitemParentId: null,
       position: beforeIndex >= 0
         ? graphPositionBetween(ordered[beforeIndex - 1]?.position, ordered[beforeIndex].position)
+        : afterIndex >= 0 ? graphPositionBetween(ordered[afterIndex].position, ordered[afterIndex + 1]?.position)
         : graphPositionBetween(siblings.at(-1)?.position, undefined),
       values: {},
       // A page made here has nothing in it yet.
@@ -165,7 +182,7 @@ export function createNativeBoardProductAdapter({
     recordRowMade(recordRows, row, saved);
     await pageReady;
     if (!isCurrent()) return null;
-    setGraph((current) => ({ ...current, rows: [...current.rows, row] }));
+    setGraph((current) => ({ ...current, rows: rowsWithMade(current.rows, row) }));
     setMessage(i18next.t("databaseView:status.saved"));
     return row;
   }

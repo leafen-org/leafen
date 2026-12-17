@@ -116,12 +116,13 @@ func askSetupWaiting(dir string, request *setupRequest, wait time.Duration) (set
 	if err := leaveSetupRequest(dir, request); err != nil {
 		return setupState{}, false, err
 	}
+	defer markSetupRequest(dir)()
 	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) {
 		if state := readSetupState(dir); state.Answered >= request.At {
 			return state, true, nil
 		}
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(setupAnswerLookEvery)
 	}
 	return readSetupState(dir), false, nil
 }
@@ -250,7 +251,11 @@ func writeSetupFacts(out io.Writer, state setupState) {
 	}
 	if facts.SetupLink != "" {
 		// For a person who'd rather set it up on its screen (setup_link_command.go).
-		fmt.Fprintf(out, "Setup link: %s  (theirs alone: it opens the setup with its code)\n", facts.SetupLink)
+		line := fmt.Sprintf("Setup link: %s  (theirs alone: it opens the setup with its code)", facts.SetupLink)
+		if elsewhere := setupLinkElsewhere(facts.SetupLink); elsewhere != "" {
+			line += " " + elsewhere
+		}
+		fmt.Fprintln(out, line)
 	}
 	if facts.Here != "" {
 		fmt.Fprintf(out, "Address on this computer: %s  (MCP: %s%s)\n", facts.Here, facts.Here, nativeMCPPath)
@@ -380,7 +385,7 @@ func runSetupStart(cmd *cobra.Command, dir, name, language, confirmation string)
 		select {
 		case <-cmd.Context().Done():
 			return cmd.Context().Err()
-		case <-time.After(500 * time.Millisecond):
+		case <-time.After(setupAnswerLookEvery):
 		}
 		state = readSetupState(dir)
 	}

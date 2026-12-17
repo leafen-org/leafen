@@ -3,7 +3,7 @@ import { afterNextPaint } from "@/lib/afterPress";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { createNativeTiptapController } from "./nativeTiptapController";
 import { nativeTiptapNodeViews } from "./nativeTiptapNodeViews";
-import { createLatestGraph, NativeTiptapAdapterContext, nativeTiptapGraphIndex, NativeTiptapReactContext } from "./nativeTiptapReactContext";
+import { createAdapterDrawn, createLatestGraph, NativeTiptapAdapterContext, nativeTiptapGraphIndex, NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { adapterDrawnFieldsBesideGraph, createAdapterStore, createNativeTiptapUiStore, liveAdapter, liveSelection } from "./nativeTiptapLiveState";
 import { editorGoing, NativeEditorContent } from "./NativeEditorContent";
 import { registerNativeTiptapFocus } from "./nativeTiptapFocus";
@@ -33,7 +33,6 @@ import { besideEditor, dropTextRangeIn, editorOwnsKeyboard, editorRootOf, notePo
 import type { EditorProps, EditorSelection } from "./editorRuntimeTypes";
 import styles from "./NativeTiptap.module.css";
 import { PageButtonExecutionScope } from "./pageButtonExecutionState";
-import { i18next } from "@/i18n";
 import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
 import { isTextField } from "@/lib/menuKeyboard";
 import { useSuggestingMode } from "./suggestingMode";
@@ -44,6 +43,7 @@ import { textLinkHref } from "./richtextUrlPolicy";
 import { recordCommittedNativeEditorCommand } from "./nativeEditorUndoOwner";
 import { nativeEditorScope, nativeEditorScopeKey, nativeEditorScopeUndoable, nativeEditorStepsBegun } from "./nativeEditorUndoScopes";
 import { listenForPageChoose, listenForPageGraphChange, listenForPageHistoryStep, listenForPageUndo } from "./pageUndo";
+import { holdReaderPageHistory, stepReaderPageHistory } from "./readerPageHistory";
 import { listenForBodyStartPaste, listenForBodyStartSplit } from "./pageBodyStart";
 import { withFilesBroughtTo } from "./pastedFileCopies";
 import { selectAfterHistoryStep } from "./editorBlockDuplicate";
@@ -57,6 +57,7 @@ import { inlineDatabaseDrawable } from "@/lib/inlineDatabaseFullPage";
 import { blocksById, keepChoicePlaces, placeChoice } from "./blockOccurrences";
 import { togglesBlockChoice } from "./blockChoiceTogglePress";
 import { useDatabaseLinesTrashAhead } from "./databaseBlockRemoval";
+import { pasteRefusal } from "./pasteSizeLimit";
 
 /** The same Tiptap surface serves pages, row bodies and synced originals. */
 function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, onlyBlockId = null, staticReadOnlySemantics, showPageStarter, starter }: EditorProps) {
@@ -83,6 +84,10 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     drawn.current = { fields, revision: drawn.current.revision + 1 };
   }
   const adapterRevision = drawn.current.revision;
+  // The node views are told of it apart, the many of a long page a piece at a time (createAdapterDrawn).
+  const [adapterDrawn] = useState(() => createAdapterDrawn(adapterRevision));
+  useLayoutEffect(() => adapterDrawn.tell(adapterRevision, rootRef.current?.querySelector<HTMLElement>("[data-native-editor-content]")),
+    [adapterDrawn, adapterRevision]);
   const graphIndex = useMemo(() => nativeTiptapGraphIndex(adapter.graph.blocks), [adapter.graph.blocks]);
   // A view whose own block changed draws at once from the newest graph
   // (useNativeTiptapNode); one showing something else of the blocks around
@@ -91,12 +96,12 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   // its views first, and then all of them again past that frame).
   const [latestGraph] = useState(() => createLatestGraph(graphIndex));
   latestGraph.keep(graphIndex);
-  useLayoutEffect(() => latestGraph.tell(), [graphIndex, latestGraph]);
+  useLayoutEffect(() => latestGraph.tell(rootRef.current?.querySelector<HTMLElement>("[data-native-editor-content]")), [graphIndex, latestGraph]);
   const aroundPending = useRef<(() => void) | null>(null);
   useEffect(() => {
     aroundPending.current ??= afterNextPaint(() => {
       aroundPending.current = null;
-      startTransition(() => latestGraph.tellAround());
+      startTransition(() => latestGraph.tellAround(rootRef.current?.querySelector<HTMLElement>("[data-native-editor-content]")));
     });
   }, [graphIndex, latestGraph]);
   useEffect(() => () => { aroundPending.current?.(); aroundPending.current = null; }, []);
@@ -129,10 +134,10 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
           if (ids.length) notePointedEditor(rootRef.current);
           setSelection(current => ids.length || current.size ? placeChoice(new Set(ids), places) : current);
         },
-        onPasteRefused: () => {
-          // Why nothing was pasted and what to try instead, from the editor's own messages.
-          const message = String(i18next.t("editor:pasteRefused"));
-          if (toast) toast.notify(message, "error"); else latest.current.moveContext?.onStatus?.(message, "error");
+        onPasteRefused: (error) => {
+          // Why nothing was pasted and what to try instead (pasteRefusal).
+          const { message, action } = pasteRefusal(error);
+          if (toast) toast.notify(message, "error", action); else latest.current.moveContext?.onStatus?.(message, "error");
         },
       });
       held = Object.assign(lease, { core }); resource.current = held;
@@ -175,6 +180,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   // first press is like a later one (blockMenuRehearsal.tsx). A page read
   // without an account has no handles.
   const handles = !adapter.readOnly || adapter.session !== null;
+  // A page they read keeps a history of what they may change on it, its editor keeping none (readerPageHistory.ts).
+  const readerScope = !nested && adapter.readOnly && adapter.session ? nativeEditorScopeKey(adapter) : null;
+  useEffect(() => readerScope ? holdReaderPageHistory(readerScope) : undefined, [readerScope]);
   useEffect(() => { if (handles) rehearseBlockMenu(); }, [handles]);
   useEffect(() => controller && !nested && !onlyBlockId && !adapter.fixedBody
     ? listenForBodyStartPaste(adapter.pageId, () => rootRef.current, (blocks) => {
@@ -292,7 +300,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
         && besideEditor(target, rootRef.current)) setSelection(current => current.size ? new Set() : current);
     }
     function undo(event: KeyboardEvent) {
-      if (event.defaultPrevented || latest.current.readOnly
+      if (event.defaultPrevented || latest.current.readOnly && (nested || !latest.current.session)
         || !editorOwnsKeyboard(rootRef.current, nested) || !primaryModifier(event)) return;
       // A field typed in keeps its own; a checkbox just pressed does not —
       // its change is the page's step.
@@ -301,8 +309,13 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
         || active.closest('select,[role="dialog"]:not([data-page-peek],[data-row-peek-panel]),[role="menu"],[role="textbox"]:not([data-native-editor-content])'))) return;
       const key = chordLetter(event);
       if (key !== "z" && key !== "y") return;
-      event.preventDefault();
       const forward = event.shiftKey || key === "y";
+      // A page they read takes back what they changed on it that is theirs to change (readerPageHistory.ts).
+      if (latest.current.readOnly) {
+        if (stepReaderPageHistory(nativeEditorScopeKey(latest.current), forward)) event.preventDefault();
+        return;
+      }
+      event.preventDefault();
       selectAfterHistoryStep(() => latest.current, setSelection, forward, () => {
         if (forward) controller?.editor.commands.redo(); else controller?.editor.commands.undo();
       });
@@ -312,7 +325,8 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     // The page menu's "실행 취소" reaches the page's own editor, not a synced block's.
     // Taken, it says when the step began: at once, or once those pressed before it have gone (nativeEditorUndoOwner).
     const stopPageUndo = !nested ? listenForPageUndo(adapter.pageId, (forward) => {
-      if (latest.current.readOnly || !controller) return false;
+      if (latest.current.readOnly) return stepReaderPageHistory(nativeEditorScopeKey(latest.current), forward);
+      if (!controller) return false;
       if (forward) controller.editor.commands.redo(); else controller.editor.commands.undo();
       const { session, workspaceId, pageId } = latest.current;
       return nativeEditorStepsBegun(`${workspaceId}/${pageId}/${session?.user.id ?? ""}`);
@@ -331,8 +345,8 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       if (!inside || ids.every((id) => id !== rootBlockId && inside.has(id))) setSelection(new Set(ids));
     });
     const stopHistorySteps = !nested ? listenForPageHistoryStep(adapter.pageId, (key, step) => {
-      const { session, workspaceId, pageId } = latest.current;
-      if (session) recordCommittedNativeEditorCommand(`${workspaceId}/${pageId}/${session.user.id}`, key, step);
+      const { session, workspaceId, pageId } = latest.current, scope = `${workspaceId}/${pageId}/${session?.user.id}`;
+      return session && recordCommittedNativeEditorCommand(scope, key, step) ? scope : undefined;
     }) : undefined;
     return () => {
       document.removeEventListener("pointerdown", pointed, true);
@@ -344,12 +358,13 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       stopHistorySteps?.();
     };
   }, [adapter.pageId, controller, nested, rootBlockId, setSelection]);
-  // A new value draws every node view again: for a change to what they draw
-  // from the adapter beside its graph.
+  // A new value draws every node view again in one task: a change to what
+  // they draw from the adapter beside its graph is told to them apart
+  // (adapterDrawn), and what stands around them — menus, toolbars — reads
+  // the adapter itself (useNativeTiptapAdapter).
   const context = useMemo(() => controller ? { adapter: adapterNow, latestGraph, controller, selection: selectionNow,
-    setSelection, setColumnPreview, setActiveTabs, staticReadOnlySemantics, ui } : null,
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [adapterNow, adapterRevision, controller, latestGraph, selectionNow, setActiveTabs, setColumnPreview, setSelection, staticReadOnlySemantics, ui]);
+    setSelection, setColumnPreview, setActiveTabs, staticReadOnlySemantics, ui, adapterDrawn } : null,
+  [adapterDrawn, adapterNow, controller, latestGraph, selectionNow, setActiveTabs, setColumnPreview, setSelection, staticReadOnlySemantics, ui]);
   if (!controller || !context) return null;
   const empty = controller.editor.state.doc.childCount === 0;
   return <NativeTiptapAdapterContext.Provider value={adapterStore}><NativeTiptapReactContext.Provider value={context}>

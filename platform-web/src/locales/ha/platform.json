@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Sabis",
+    "failed": "Wannan manhajar ba ta buɗe ba.",
+    "opening": "Ana buɗewa…",
+    "again": "Sake gwadawa",
+    "unreachable": "Leafen bai amsa ba.",
+    "app_not_found": "Babu manhajar da aka shigar a wannan adireshin.",
+    "not_given": "Wannan manhajar ba a buɗe ta ga asusunka ba. Mai kula da uwar garken ne ke zaɓar wanda zai iya amfani da ita.",
+    "place_not_found": "Wannan sigar manhajar ba ta nuna komai a nan ba.",
+    "log_in": "Shiga don ganin wannan manhaja.",
+    "app_paused": "Wannan manhajar an dakata da ita. Mai kula da uwar garken zai iya sake kunna ta."
+  },
+  "allow": {
+    "title": "{app} na neman yin amfani da waɗannan a matsayinka",
+    "held": "Abin da {app} ke yi a matsayinka",
+    "note": "Yana ganin abin da kake iya gani kawai, kuma abin da yake canzawa yana ɗauke da sunanka. Ba zai iya kaiwa ga shigarka, maɓallanka, ko gudanar da wannan uwar garken ko ƙungiyarka ba.",
+    "back": "Kana iya soke shi a kowane lokaci, daga saman manhajar.",
+    "allow": "Ba da izini kuma buɗe",
+    "without": "Buɗe ba tare da ba da izini ba",
+    "allowOnly": "Ba da izini",
+    "end": "Soke",
+    "close": "Rufe",
+    "ended": "Ba a ba da izini a yanzu ba. An ƙi abin da manhajar ke nema a matsayinka.",
+    "unreviewed": "Leafen bai duba wannan manhajar ba: mai kula naka ne ya shigar da ita daga wajen jerin manhajojin Leafen.",
+    "button": "Abin da zai iya yi",
+    "notices": "Sanar da ni",
+    "schedules": "A lokutan da aka saita, a matsayinka",
+    "unreachable": "Leafen bai amsa ba.",
+    "refusals.uses_changed": "Manhajar ta canza tun lokacin da aka buɗe wannan shafi. Sake loda shafin.",
+    "failed": "Hakan bai yi ba. Sake gwadawa."
+  },
+  "asks": {
+    "title": "Manhajar {app} tana neman yin wannan a matsayinka",
+    "final": "Ba za a iya mayar da wannan baya ba.",
+    "once": "Idan an yarda, zai yi wannan sau ɗaya.",
+    "sent": "Sauran abin da yake aikawa",
+    "allow": "Yarda",
+    "decline": "Ƙi",
+    "close": "Rufe",
+    "changed": "Abin da zai yi ya canza yayin da wannan ke buɗe. Sake karanta shi.",
+    "gone": "Wannan bai ƙara jira ba.",
+    "failed": "Ba a yi ba.",
+    "unreachable": "Leafen bai amsa ba. Duba ko an yi shi kafin sake gwadawa."
+  },
+  "seat": {
+    "notAllowed": "Ba ka ba wa {app} izinin yin aiki a matsayinka ba, don haka wataƙila wasu sassansa sun ɓace.",
+    "allow": "Yarda a cikin manhaja",
+    "waits": "Manhajar {app} tana jiran amsarka.",
+    "answer": "Amsa a cikin manhaja"
+  },
+  "uses": {
+    "read": "karantawa",
+    "change": "karantawa da canzawa",
+    "gone": "babu a wannan uwar garken",
+    "fresh": "sabo",
+    "services.pages": "Shafuka",
+    "services.messenger": "Manzanni",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "Ana neman {name} ɗin ku daga {app}",
+    "lead": "Leafen na adana shi a ɓoye kuma yana saka shi ne kawai a inda {app} ke haɗawa da shi. Manhajar ba ta taɓa ganinsa.",
+    "save": "Ajiye",
+    "cancel": "Soke",
+    "remove": "Cire abin da na bayar",
+    "off": "Mai kula da sabar bai ba mutane damar ba wa wannan manhaja bayanan shigarsu ba.",
+    "invalid": "Cika kowane fili, kowanne a kan layi ɗaya.",
+    "failed": "Ba a ajiye shi ba.",
+    "unreachable": "Leafen bai amsa ba. Sake gwadawa."
+  },
+  "guest": {
+    "gone": "Wannan hanyar haɗin ta ƙare ko an soke ta. Ka nemi sabuwa wurin wanda ya ba ka ita.",
+    "unreachable": "Leafen bai amsa ba. Sake gwadawa nan da ɗan lokaci."
+  }
+}

@@ -3,7 +3,9 @@ package app
 import (
 	"net/http"
 	"strings"
+	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/gorilla/websocket"
 )
 
@@ -38,3 +40,47 @@ func socketToken(request *http.Request) string {
 	}
 	return request.URL.Query().Get("token")
 }
+
+// closeSocketLoggedOut closes a socket whose sign-in ended, which every
+// socket the screens open says one way, whenever the server finds it: as a
+// policy violation, "logged out" (shared-web/src/socketSignIn.ts
+// SOCKET_LOGGED_OUT). The screen then doesn't open it again.
+func closeSocketLoggedOut(conn *websocket.Conn) {
+	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "logged out"),
+		time.Now().Add(10*time.Second))
+}
+
+// refuseSocketSignIn answers a socket that comes with a sign-in that ended,
+// or none: opened and closed so at once. A browser tells its screen nothing
+// of an opening refused by its status but that the connection was lost, and
+// one refused 401 was opened again and again while the screen was in view. A
+// sign-in the database failed to read (err) is answered busy, to be asked
+// again; a request that isn't a socket's is refused by its status.
+func refuseSocketSignIn(event *core.RequestEvent, upgrader *websocket.Upgrader, err error) error {
+	if storageFailure(err) {
+		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
+	}
+	if !websocket.IsWebSocketUpgrade(event.Request) {
+		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
+	}
+	conn, err := upgrader.Upgrade(event.Response, event.Request, nil)
+	if err != nil {
+		return nil
+	}
+	defer conn.Close()
+	closeSocketLoggedOut(conn)
+	// What the screen sent as it opened is read until its own close comes:
+	// left unread, the connection resets and the close is lost on the way.
+	conn.SetReadLimit(socketLoggedOutReadLimit)
+	_ = conn.SetReadDeadline(time.Now().Add(socketLoggedOutWait))
+	for {
+		if _, _, err := conn.ReadMessage(); err != nil {
+			return nil
+		}
+	}
+}
+
+const (
+	socketLoggedOutReadLimit = 64 << 10
+	socketLoggedOutWait      = 2 * time.Second
+)

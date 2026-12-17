@@ -113,7 +113,7 @@ func servePublicSiteDocument(event *core.RequestEvent) error {
 		if query := event.Request.URL.RawQuery; query != "" {
 			target += "?" + query
 		}
-		return event.Redirect(http.StatusFound, target)
+		return event.Redirect(http.StatusFound, pagesAddress(target))
 	}
 	if err == nil && found {
 		origin, originErr := publicServerOrigin(event.Request)
@@ -184,7 +184,7 @@ func publicSiteDocumentHTML(
 	if description == "" {
 		description = publicHeadDescription(app, authorization, pageID)
 	}
-	siteURL, coverPage := origin+"/site/"+url.PathEscape(slug), ""
+	siteURL, coverPage := origin+pagesAddress("/site/"+url.PathEscape(slug)), ""
 	if !first {
 		siteURL, coverPage = siteURL+"?page="+url.QueryEscape(pageID), pageID
 	}
@@ -195,11 +195,12 @@ func publicSiteDocumentHTML(
 		imageURL = assetURL + publicSiteAssetPreview
 	}
 	if site.FaviconFileID != "" {
-		document = strings.Replace(document, `<link rel="icon" href="/favicon.ico" />`,
-			`<link rel="icon" href="`+html.EscapeString(assetURL+publicSiteAssetFavicon)+`" />`, 1)
+		document = withOwnIcon(document, `<link rel="icon" href="`+html.EscapeString(assetURL+publicSiteAssetFavicon)+`" />`)
 	}
 	// The shape its page is drawn in, for the screen shown while it comes (public_opening_shape.go).
 	extra := publicHeadOpeningShape(app, authorization, pageID)
+	// Its screen's code, named so it comes beside the boot (public_entry_preloads.go).
+	extra = append(extra, publicHeadEntryPreloads(app, authorization, pageID, publicEntrySite)...)
 	if !site.AllowIndexing {
 		extra = append(extra, `<meta name="robots" content="noindex" />`)
 	}

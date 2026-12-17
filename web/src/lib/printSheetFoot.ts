@@ -10,7 +10,8 @@ const TITLE_BOX_INSET_PX = 90;
 
 /**
  * Centers each sheet's number on its title's lines, where Chrome draws the
- * foot from the document's margin boxes. CSS can't make the number's box follow the
+ * foot from the document's margin boxes (the Mac app draws its own,
+ * desktop/print_file_darwin.m). CSS can't make the number's box follow the
  * title's beside it, so each title is laid out here as its box sets it
  * (workspace_export_print_sheets.go) and the number's foot raised by half the
  * lines over one.
@@ -53,7 +54,7 @@ const CSS_STRING = String.raw`"(?:[^"\\]|\\.)*"`;
  * then each printed page's by its article's id and its page's name
  * (workspaceExportPrintSheetsCSS).
  */
-function footTitles(printed: Document) {
+export function footTitles(printed: Document) {
   const css = Array.from(printed.querySelectorAll("style"), (style) => style.textContent ?? "").join("\n");
   const own = new RegExp(String.raw`@bottom-left\{content:(${CSS_STRING})`, "u").exec(css);
   const pages: { id: string; name: string; title: string }[] = [];

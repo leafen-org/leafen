@@ -1,0 +1,7 @@
+{
+  "title": "Ceva a mers greșit.",
+  "detail": "Încearcă din nou. Dacă se repetă, raportează-l cu referința de mai jos.",
+  "reference": "Referință eroare: {{reference}}",
+  "retry": "Încearcă din nou",
+  "report": "Raportează problema"
+}

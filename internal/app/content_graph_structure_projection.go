@@ -63,16 +63,40 @@ func publishStructuralOrderProjection(
 	doc *crdt.Doc,
 	owner, pageID, parentID, _ string,
 ) error {
+	return publishStructuralOrderProjectionNoting(app, doc, owner, pageID, parentID, nil)
+}
+
+// structuralPlacesNoted gathers the blocks a change gave new places: its own,
+// and siblings whose places it wrote again, all of a parent's when its blocks
+// were numbered again (content_graph_structure_places.go). A reader of the
+// change reads them with it (graphChangedBlockIDs).
+type structuralPlacesNoted struct{ ids []string }
+
+// publishStructuralOrderProjections is publishStructuralOrderProjection for
+// each parent a change touched, noting in `placed` the blocks it gave places.
+func publishStructuralOrderProjections(
+	app core.App, doc *crdt.Doc, owner, pageID string, parents map[string]struct{}, placed []*structuralPlacesNoted,
+) error {
+	for parentID := range parents {
+		if err := publishStructuralOrderProjectionNoting(app, doc, owner, pageID, parentID, placed); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func publishStructuralOrderProjectionNoting(
+	app core.App, doc *crdt.Doc, owner, pageID, parentID string, placed []*structuralPlacesNoted,
+) error {
 	order, err := structuralOrder(doc, parentID)
 	if err != nil || len(order) == 0 {
 		return err
 	}
-	// The siblings' places read at once, and only those that moved written
-	// (2026-10-13: a statement a sibling made adding a page under a parent
-	// with a thousand sub-pages slow). Scanned as they come and compared as
-	// numbers (2026-10-21: mapped field by field and formatted for each, a long
-	// page's siblings were a sixth of a block's write while it held the one
-	// write connection). A sibling whose place only shifted around the blocks
+	// The siblings' places read at once, and only those out of their order
+	// written (2026-10-13: a statement a sibling made adding a page under a
+	// parent with a thousand sub-pages slow). Scanned as they come (2026-10-21:
+	// mapped field by field, a long page's siblings were a sixth of a block's
+	// write while it held the one write connection). A sibling whose place only shifted around the blocks
 	// the change put in, moved or took out keeps its last edit — its time and
 	// who made it (2026-11-07: a conflict copy kept beside one PDF gave every
 	// file after it the copier and the copy's time); a block the change
@@ -96,39 +120,22 @@ func publishStructuralOrderProjection(
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return err
 	}
-	for index, id := range order {
-		place, found := places[id]
-		if !found || structuralPlaceIs(place, index) {
-			continue
+	// Only the blocks out of their order take new places (content_graph_structure_places.go).
+	for _, write := range structuralPlacesToWrite(order, places) {
+		for _, noted := range placed {
+			noted.ids = append(noted.ids, write.id)
 		}
-		position := fmt.Sprintf("p%010d", index)
 		if _, err := app.DB().NewQuery(`
 			UPDATE {{leafen_blocks}}
 			SET [[position]] = {:position}
 			WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId}
 				AND [[parent_id]] = {:parentId} AND [[id]] = {:id}
 		`).Bind(dbx.Params{
-			"position": position, "owner": owner,
-			"pageId": pageID, "parentId": parentID, "id": id,
+			"position": write.place, "owner": owner,
+			"pageId": pageID, "parentId": parentID, "id": write.id,
 		}).Execute(); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// structuralPlaceIs is whether a stored place is the one an order gives its
-// index, p and ten digits.
-func structuralPlaceIs(place string, index int) bool {
-	if len(place) != 11 || place[0] != 'p' {
-		return false
-	}
-	value := 0
-	for _, digit := range place[1:] {
-		if digit < '0' || digit > '9' {
-			return false
-		}
-		value = value*10 + int(digit-'0')
-	}
-	return value == index
 }

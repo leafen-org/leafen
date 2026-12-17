@@ -17,15 +17,15 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"github.com/spf13/cobra"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // `leafen app dev` tries an app on a throwaway Leafen: a server of this
@@ -37,9 +37,9 @@ import (
 func appDevCommand() *cobra.Command {
 	port, keep := 0, false
 	command := &cobra.Command{
-		Use: "dev [folder]", Short: "Try an app on a throwaway local Leafen, reinstalling it when its files change", Args: appArguments("app folder", false),
+		Use: "dev [folder]", Short: "Try a page plugin on a throwaway local Leafen, reinstalling it when its files change", Args: appArguments("app folder", false),
 		RunE: func(command *cobra.Command, args []string) error {
-			ctx, stop := signal.NotifyContext(command.Context(), os.Interrupt, syscall.SIGTERM)
+			ctx, stop := commandline.StopContext(command.Context())
 			defer stop()
 			return runAppDev(ctx, command.OutOrStdout(), appFolderArgument(args), port, keep)
 		},
@@ -87,6 +87,7 @@ func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep
 	address := "127.0.0.1:" + strconv.Itoa(port)
 	server := exec.Command(executable, "--dir", filepath.Join(data, "data"), "serve", "--http", address)
 	server.Stdout, server.Stderr = logFile, logFile
+	commandline.NoConsoleWindow(server)
 	// The throwaway server opens its first setup to this command's own code.
 	setupCode := appDevPassword()
 	server.Env = append(os.Environ(), "LEAFEN_PUBLIC_URL=http://"+address, "LEAFEN_SETUP_OPEN_MODE=print", setupCodeEnv+"="+setupCode)
@@ -123,7 +124,7 @@ func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep
 			if slug, err := dev.install(out, folder, round); err != nil {
 				fmt.Fprintf(out, "not installed: %v\n\n", err)
 			} else {
-				fmt.Fprintf(out, "installed as version %s — open http://%s/apps/%s\n\n", appDevVersionOf(folder, round), address, slug)
+				fmt.Fprintf(out, "installed as version %s — open http://%s%s\n\n", appDevVersionOf(folder, round), address, pagesAddress("/apps/"+slug))
 			}
 			seen = appDevSnapshot(folder)
 		}

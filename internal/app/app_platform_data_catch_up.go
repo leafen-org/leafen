@@ -20,8 +20,10 @@ import (
 // installed one.
 func catchUpAppData(app core.App, install storedAppInstall, manifest appManifest, workspace storedAppWorkspace) error {
 	var applied, accepted string
-	if err := app.DB().NewQuery(`SELECT w.[[data_package]], i.[[data_removals_accepted]] FROM {{leafen_app_workspaces}} w
-		JOIN {{leafen_app_installs}} i ON i.[[id]] = w.[[install_id]] WHERE w.[[workspace_id]] = {:workspace}`).
+	// An app of the platform has no install row of a page plugin's: it never
+	// takes what a new version drops (platform_app_tables.go).
+	if err := app.DB().NewQuery(`SELECT w.[[data_package]], COALESCE(i.[[data_removals_accepted]], '') FROM {{leafen_app_workspaces}} w
+		LEFT JOIN {{leafen_app_installs}} i ON i.[[id]] = w.[[install_id]] WHERE w.[[workspace_id]] = {:workspace}`).
 		Bind(dbx.Params{"workspace": workspace.WorkspaceID}).Row(&applied, &accepted); err != nil {
 		return err
 	}
@@ -60,7 +62,13 @@ func catchUpAppData(app core.App, install storedAppInstall, manifest appManifest
 		spec := appDataSpecWith(step, madeIn[step.Key].Language, madeIn[step.Key].Names)
 		switch {
 		case !recorded:
-			root, err := appDataRoot(app, roots, appDataPlace(manifest, step.Key), results, before, manifest)
+			place := appDataPlace(manifest, step.Key)
+			root, err := appDataRoot(app, roots, place, results, before, manifest)
+			if err == nil && root == "" {
+				// The first entry an update marks locked or hidden makes its place.
+				root, err = catchUpAppDataPlace(app, session, install, manifest, workspace, place)
+				roots[place] = root
+			}
 			if err != nil {
 				return err
 			}
@@ -185,19 +193,25 @@ func appDataColumnStatements(previous, step, filled appDataStep, made appDataMad
 	return statements, appDataSpecWith(step, made.Language, names)
 }
 
-// appDataRoot is the root page a step's place has; one the workspace made
-// before roots were kept is the parent of what an earlier step there made.
+// appDataRoot is the root page a step's place has, "" where the workspace
+// has none there yet. One the workspace made before roots were kept is
+// where an earlier step there made its data at {{root}}: the parent of the
+// page it made, or of a database's own page, or the page a view's block is
+// on.
 func appDataRoot(app core.App, roots map[string]string, place string, results map[string]map[string]string, before map[string]appDataStep, manifest appManifest) (string, error) {
 	if roots[place] != "" {
 		return roots[place], nil
 	}
 	for key, made := range results {
-		if _, known := before[key]; !known || appDataPlace(manifest, key) != place || made["id"] == "" {
+		step, known := before[key]
+		if !known || appDataPlace(manifest, key) != place || made["id"] == "" || !strings.Contains(string(step.Args), "{{root}}") {
 			continue
 		}
 		var parent string
 		err := app.DB().NewQuery(`SELECT COALESCE((SELECT [[parent_id]] FROM {{leafen_pages}} WHERE [[id]] = {:id}),
-			(SELECT [[page_id]] FROM {{leafen_blocks}} WHERE [[id]] = {:id}), '')`).Bind(dbx.Params{"id": made["id"]}).Row(&parent)
+			(SELECT CASE WHEN [[page]].[[kind]] = {:database} THEN [[page]].[[parent_id]] ELSE [[page]].[[id]] END
+				FROM {{leafen_blocks}} [[block]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[block]].[[page_id]]
+				WHERE [[block]].[[id]] = {:id}), '')`).Bind(dbx.Params{"id": made["id"], "database": pageKindDatabase}).Row(&parent)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return "", err
 		}
@@ -206,7 +220,7 @@ func appDataRoot(app core.App, roots map[string]string, place string, results ma
 			return parent, nil
 		}
 	}
-	return "", fmt.Errorf("the app's %s root page wasn't found", place)
+	return "", nil
 }
 
 // trashAppData moves what a step made to the trash, where people can bring

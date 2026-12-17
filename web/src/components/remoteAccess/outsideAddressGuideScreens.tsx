@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GuideChat, GuideChatAnswer, GuideChatAsk, GuideComposer, GuideWriteHint } from "../guide/GuideChat";
 import { GuideWindowBar } from "../guide/GuideParts";
 import css from "./OutsideAddressGuide.module.css";
 import styles from "./TailscaleAddressGuide.module.css";
@@ -22,6 +23,7 @@ export type OutsideGuideWords = {
   chatApp: string;
   chatAsk: string;
   chatAnswer: string;
+  writeHint: string;
 };
 
 /** Leafen's workspace in a computer's window: the sidebar and a page. */
@@ -40,15 +42,14 @@ function Workspace({ host, title }: { host: string; title: string }) {
   );
 }
 
-/** A chat app on the internet, asking about the person's Leafen. */
+/** An AI app on the internet, asked about the person's Leafen: the guides' plain chat, nobody's product. */
 function ChatApp({ W }: { W: OutsideGuideWords }) {
   return (
     <div className={css.window}>
-      <GuideWindowBar title={W.chatApp} />
-      <div className={css.chat}>
-        <span className={css.ask}>{W.chatAsk}</span>
-        <span className={css.answer}>{W.chatAnswer}</span>
-      </div>
+      <GuideChat title={W.chatApp} composer={<GuideComposer><GuideWriteHint>{W.writeHint}</GuideWriteHint></GuideComposer>}>
+        <GuideChatAsk>{W.chatAsk}</GuideChatAsk>
+        <GuideChatAnswer className={css.answer}>{W.chatAnswer}</GuideChatAnswer>
+      </GuideChat>
     </div>
   );
 }

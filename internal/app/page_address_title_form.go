@@ -49,7 +49,9 @@ var pageAddressPath = regexp.MustCompile(`^/p/([^/]+)$`)
 
 // pageAddressTitleFormTarget is the address a /p/ address opens at before
 // the app loads, with the request's query, or "" where it opens at the
-// address as it is.
+// address as it is: both in the root's form, as the routes read an address
+// (pages_compatibility_doors.go), and the redirect in the form the server
+// makes the pages' addresses in (pagesAddress).
 func pageAddressTitleFormTarget(app core.App, address, rawQuery string) string {
 	match := pageAddressPath.FindStringSubmatch(address)
 	if match == nil || len(match[1]) > maxGraphIdentifierLength {
@@ -67,9 +69,9 @@ func pageAddressTitleFormTarget(app core.App, address, rawQuery string) string {
 	// A title and a UUID naming nothing here go to the UUID: the app
 	// answers it as it answers any address naming nothing they may open.
 	if at == "" && named {
-		at = "/p/" + id[0:8] + "-" + id[8:12] + "-" + id[12:16] + "-" + id[16:20] + "-" + id[20:]
+		at = pagePathPrefix + id[0:8] + "-" + id[8:12] + "-" + id[12:16] + "-" + id[16:20] + "-" + id[20:]
 	}
-	if at == "" || at == "/p/"+url.PathEscape(piece) {
+	if at == "" || at == pagePathPrefix+url.PathEscape(piece) {
 		return ""
 	}
 	if rawQuery != "" {
@@ -108,7 +110,7 @@ func pageAddressDestination(app core.App, id string) (string, error) {
 		if byReader, err := pageOpensByReader(app, page); err != nil || byReader {
 			return "", err
 		}
-		return "/p/" + url.PathEscape(database.ID), nil
+		return pagePathPrefix + url.PathEscape(database.ID), nil
 	}
 	block, found := mcpBlockNamed(app, id)
 	if !found {
@@ -121,11 +123,12 @@ func pageAddressDestination(app core.App, id string) (string, error) {
 	if byReader, err := pageOpensByReader(app, page); err != nil || byReader {
 		return "", err
 	}
-	return "/p/" + url.PathEscape(page.Id) + mcpDatabaseLinkFragment + url.PathEscape(block.ID), nil
+	return pagePathPrefix + url.PathEscape(page.Id) + mcpDatabaseLinkFragment + url.PathEscape(block.ID), nil
 }
 
-// pageAddressOf is the address a page shows at, or "" for one that opens
-// by its reader.
+// pageAddressOf is the address a page shows at, in the root's form
+// (pagesAddress makes it the form handed out), or "" for one that opens by
+// its reader.
 func pageAddressOf(app core.App, page *core.Record) (string, error) {
 	if byReader, err := pageOpensByReader(app, page); err != nil || byReader {
 		return "", err
@@ -135,9 +138,9 @@ func pageAddressOf(app core.App, page *core.Record) (string, error) {
 		return "", err
 	}
 	if block != "" {
-		return "/p/" + url.PathEscape(block), nil
+		return pagePathPrefix + url.PathEscape(block), nil
 	}
-	return "/p/" + url.PathEscape(page.Id), nil
+	return pagePathPrefix + url.PathEscape(page.Id), nil
 }
 
 // pageOpensByReader tells whether where a page opens depends on its
@@ -194,5 +197,5 @@ func redirectPageAddressTitleForm(event *core.RequestEvent, address string) (boo
 		return false, address, nil
 	}
 	event.Response.Header().Set("Cache-Control", "no-cache")
-	return true, "", event.Redirect(http.StatusFound, target)
+	return true, "", event.Redirect(http.StatusFound, pagesAddress(target))
 }

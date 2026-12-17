@@ -76,6 +76,7 @@
     "invitedNoMailDetail": "Este servidor no envía correos, así que comparte el enlace de invitación con “Copiar enlace de invitación” en su fila.",
     "inviteMailNoLinkDetail": "Este servidor no tiene una dirección pública, así que el correo no incluye ningún enlace: compártelo con “Copiar enlace de invitación” en su fila.",
     "inviteMailLimitedDetail": "Se superó el límite de correos de invitación, así que no se envió ninguno: comparte el enlace de invitación con “Copiar enlace de invitación” en su fila.",
+    "inviteMailLaterDetail": "Se superó el límite de correos de invitación, así que el correo se enviará más tarde, alrededor de {{time}}. Para avisarles antes, comparte el enlace de invitación con “Copiar enlace de invitación” en su fila.",
     "inviteMailFailedDetail": "No se pudo enviar el correo de invitación, así que comparte el enlace de invitación con “Copiar enlace de invitación” en su fila."
   },
   "user": "Usuario",
@@ -111,7 +112,7 @@
     "unknown": "Compartir o publicar en la web"
   },
   "landingBanner": {
-    "text": "Los nuevos miembros del espacio de trabajo empiezan en esta página",
+    "text": "Las personas que invites verán esta página primero",
     "change": "Cambiar página"
   },
   "siteBanner": {
@@ -121,6 +122,7 @@
   },
   "siteReach": {
     "loopback": "Solo se abre en esta computadora; nadie más lo ve todavía.",
+    "loopback_away": "Solo se abre en la computadora donde se ejecuta Leafen; nadie más puede verlo todavía.",
     "home": "Solo se abre en esta red; nadie fuera de ella lo ve todavía."
   },
   "requestEdit": "Solicitar acceso de edición",
@@ -130,12 +132,12 @@
   "editRequest_not-found": "No se pudo encontrar esta página.",
   "editRequest_failed": "La solicitud no se envió. Inténtalo de nuevo.",
   "guestInviteNeedsApproval": "Solo los propietarios del espacio de trabajo pueden invitar a invitados. Pide a un propietario que los agregue.",
-  "requestGuestInvite": "Pedir a un propietario",
-  "guestInviteRequested": "Se pidió a un propietario que invitara a {{name}}",
+  "guestInviteRequested": "Acceso solicitado para {{name}}",
   "inviteFailed": "No se pudo procesar la invitación",
   "inviteFailedOk": "Entendido",
   "email": "Invitación por correo electrónico",
   "emailNotSent": "Correo no enviado",
+  "emailLater": "El correo se envía cerca de {{time}}",
   "emailNoLink": "El correo electrónico no tiene enlace",
   "fullAccessDescription": "Editar, sugerir, comentar y compartir",
   "canEditDescription": "Editar, sugerir y comentar",
@@ -286,8 +288,10 @@
   "discardInviteTitle": "¿Deseas descartar los cambios sin guardar?",
   "discardInvite": "Sí",
   "keepInvite": "Cancelar",
-  "appManaged": "Gestionado por la app",
+  "appManaged": "Administrado por la app",
+  "platformManaged": "Gestionado por la app",
   "openApp": "Abrir app",
+  "platformOpen": "Abrir app",
   "copiedRestrictedPageLink": "Se copió el enlace. Solo pueden abrirlo quienes ya tienen acceso.",
   "copiedPageLinkWebLinkOn": "Enlace copiado. Solo pueden abrirlo quienes ya tienen acceso; para el enlace público, usa Copiar enlace en Compartir.",
   "copiedPrivatePageLink": "Enlace copiado. Solo tú puedes abrirlo hasta que compartas la página.",
@@ -380,5 +384,45 @@
   "shareOffline": {
     "title": "Sin conexión con el servidor",
     "body": "El uso compartido y la publicación se pueden cambiar cuando vuelvas a conectarte."
+  },
+  "splitBand": {
+    "blockMove": "Un movimiento entre esta página y {{other}} falló y no se pudo revertir, así que el administrador del servidor lo dejó tal como estaba.",
+    "workspaceMove": "Mover esta página a otro espacio de trabajo falló y no se pudo revertir, así que el administrador del servidor lo dejó tal como estaba.",
+    "blockMoveGivenUp": "No se pudieron mover los bloques entre esta página y {{other}}, y no se pudieron devolver todos a su lugar. Los bloques quedaron así:",
+    "blockCopyGivenUp": "No se pudieron copiar los bloques a esta página y no se pudieron eliminar todos los bloques copiados. Estos quedaron:",
+    "moveStopped": "No se pudo completar el movimiento y no se pudo devolver todo a su lugar. Aún al final de {{place}}: {{parts}}",
+    "copyStopped": "No se pudo completar la copia y no se pudo eliminar todo lo copiado. Aún en {{place}}: {{parts}}",
+    "side": "En {{place}}: {{parts}}",
+    "sideLast": "Al final de {{place}}: {{parts}}",
+    "otherPage": "otra página",
+    "otherWorkspace": "otro espacio de trabajo",
+    "untitledPage": "Nueva página",
+    "untitledWorkspace": "Espacio de trabajo sin título",
+    "databaseGroup": "{{parts}} de “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} de una base de datos",
+    "part": {
+      "blocks_one": "{{count}} bloque",
+      "blocks_many": "{{count}} bloques",
+      "blocks_other": "{{count}} bloques",
+      "database": "la base de datos en sí",
+      "views_one": "{{count}} vista",
+      "views_many": "{{count}} vistas",
+      "views_other": "{{count}} vistas",
+      "properties_one": "{{count}} propiedad",
+      "properties_many": "{{count}} propiedades",
+      "properties_other": "{{count}} propiedades",
+      "rows_one": "{{count}} fila",
+      "rows_many": "{{count}} filas",
+      "rows_other": "{{count}} filas",
+      "databaseParts_one": "{{count}} otra parte",
+      "databaseParts_many": "{{count}} otras partes",
+      "databaseParts_other": "{{count}} otras partes",
+      "pages": "las páginas",
+      "content": "contenido de la página",
+      "comments": "comentarios",
+      "databases": "bases de datos",
+      "files": "archivos",
+      "other": "otros registros"
+    }
   }
 }

@@ -31,7 +31,6 @@
     "donut": "ဒိုးနတ်",
     "number": "နံပါတ်"
   },
-  "dateRangeDays_other": "{{count}} ရက်",
   "empty": "အလွတ်",
   "legend": "ဂရပ်အညွှန်း",
   "missingProperty": "သိမ်းထားသော ဂုဏ်သတ္တိ",
@@ -41,6 +40,14 @@
   "noGroupProperty": "ဂရပ်ပြရန် မည်သည့်အရာမျှ မရှိသေးပါ",
   "noGroupPropertyDesc": "ဤဂရပ်ကို အုပ်စုဖွဲ့ရန် ရွေးချယ်မှု၊ အခြေအနေ၊ လူ၊ အမှန်ခြစ်ကွက်၊ ရက်စွဲ၊ နံပါတ် သို့မဟုတ် စာသား ဂုဏ်သတ္တိတစ်ခု ထည့်ပါ။",
   "total": "စုစုပေါင်း",
+  "donutCenterNames": {
+    "sum": "{{property}} စုစုပေါင်း",
+    "average": "{{property}} ပျမ်းမျှ",
+    "median": "{{property}} မီဒီယန်",
+    "min": "{{property}} အနိမ့်ဆုံး",
+    "max": "{{property}} အမြင့်ဆုံး",
+    "unique": "{{property}} ထူးခြားတန်ဖိုး"
+  },
   "unsupportedAggregateDesc": "{{property}} ဖြင့် {{aggregate}} ကို တွက်ချက်၍ မရပါ။ ကိုက်ညီသော ဂုဏ်သတ္တိ သို့မဟုတ် တွက်ချက်မှုကို ရွေးချယ်ပါ။",
   "unsupportedAggregateTitle": "ဤဂရပ်တွက်ချက်မှုကို မရနိုင်ပါ",
   "untitledProperty": "ခေါင်းစဉ်မဲ့",
@@ -212,7 +219,7 @@
   "pictureFileName": "ဂရပ်",
   "editChart": "ဂရပ် တည်းဖြတ်ရန်",
   "chartSettings": "ဂရပ် ဆက်တင်များ",
-  "valueOfProperty": "{{property}} ၏ {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} ၏ {{aggregate}}",
   "dateBy": {
     "relative": "ဆက်စပ်",

@@ -86,6 +86,8 @@ type setupRestoreAgentTyped struct {
 type setupRestoreAgentFound struct {
 	Replica   bool `json:"replica"`
 	Snapshots int  `json:"snapshots"`
+	// Those besides whose lists are damaged: nothing opens them.
+	Damaged int `json:"damaged,omitzero"`
 	// Some of it opens only with the backups' password or recovery code.
 	Sealed bool `json:"sealed"`
 }
@@ -355,17 +357,25 @@ func (session *setupRestoreAgentSession) nextAfterFound() string {
 			return "Nothing could be read here yet. Ask the person to type " + strings.Join(asks, " and ") +
 				" in the fields that show on Leafen's setup screen; then look again with leafen_restore_find."
 		}
+		if session.found.Damaged > 0 {
+			return "The backups in this place are damaged (each snapshot's damaged): nothing opens them. " +
+				"Ask the person where else the old Leafen backed up to."
+		}
 		return "There are no Leafen backups in this place. Ask the person where else the old Leafen backed up to."
 	}
 	if len(asks) > 0 {
 		return "Some of it opens only once the person types " + strings.Join(asks, " and ") +
 			" in the fields that show on Leafen's setup screen; then look again with leafen_restore_find."
 	}
+	damaged := ""
+	if session.found.Damaged > 0 {
+		damaged = " Nothing opens a snapshot that is damaged, so leave those out."
+	}
 	if session.found.Replica {
 		return "Here are a continuous replica, which holds the latest changes, and snapshots, earlier points. Left to do: that to the " +
-			"person, and once they choose, leafen_restore_run for it."
+			"person, and once they choose, leafen_restore_run for it." + damaged
 	}
-	return "Snapshots are here. Left to do: which, newest first, to the person, and once they choose, leafen_restore_run for it."
+	return "Snapshots are here. Left to do: which, newest first, to the person, and once they choose, leafen_restore_run for it." + damaged
 }
 
 // find looks in the place the agent names, with what the screen typed.
@@ -383,13 +393,8 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 	session.place, session.placed, session.found, session.failure = place, true, nil, ""
 	input := session.input("")
 	keeper.mu.Unlock()
-	result := setupRestorePlace{Replica: administratorReplica{Owner: replicaOwnerNone}, Snapshots: []administratorScheduledBackupSnapshot{}}
-	_, store, err := openSetupRestoreStore(ctx, app, input)
-	if err == nil {
-		result, err = listSetupRestorePlace(ctx, app, input, store)
-		closeScheduledBackupStore(store)
-	}
-	if err != nil && !errors.Is(err, errSetupRestoreNothing) {
+	result, err := findSetupRestorePlace(ctx, app, input)
+	if err != nil {
 		keeper.mu.Lock()
 		session.failure = err.Error()
 		status := session.status()
@@ -398,6 +403,11 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 	}
 	found := &setupRestoreAgentFound{Replica: result.Replica.Present, Sealed: result.Replica.Present && !result.Replica.Readable}
 	for _, snapshot := range result.Snapshots {
+		// One whose list is damaged opens with no secret, so it asks for none.
+		if snapshot.Damaged {
+			found.Damaged++
+			continue
+		}
 		found.Snapshots++
 		found.Sealed = found.Sealed || !snapshot.Readable
 	}
@@ -431,20 +441,24 @@ func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAg
 	input.TakeOver = takeOver
 	status := session.status()
 	keeper.mu.Unlock()
-	go keeper.restore(app, session, input)
+	go runGuarded(app, "setup restore", func() { keeper.restore(app, session, input) })
 	return status, nil
 }
 
 func (keeper *setupRestoreAgentKeeper) restore(app core.App, session *setupRestoreAgentSession, input setupRestoreInput) {
 	ctx := context.Background()
-	place, store, err := openSetupRestoreStore(ctx, app, input)
-	if errors.Is(err, errSetupRestoreNothing) {
-		err = refuseSetupRestore(http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "There are no Leafen backups in that folder.", nil)
-	}
-	if err == nil {
-		err = stageSetupRestore(ctx, app, input, place, store)
-		closeScheduledBackupStore(store)
-	}
+	// A defect in putting it together is the restore's failure (panic_guard.go).
+	err := guardedError(app, "setup restore", func() error {
+		place, store, err := openSetupRestoreAnswering(ctx, app, input)
+		if errors.Is(err, errSetupRestoreNothing) {
+			err = refuseSetupRestore(http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "There are no Leafen backups in that folder.", nil)
+		}
+		if err == nil {
+			defer closeScheduledBackupStore(store)
+			err = stageSetupRestore(ctx, app, input, place, store)
+		}
+		return err
+	})
 	keeper.mu.Lock()
 	session.running = false
 	if err != nil {

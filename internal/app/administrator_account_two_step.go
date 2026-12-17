@@ -26,7 +26,7 @@ const errorCodeAdministratorAccountTwoStepOff = "LEAFEN_ADMINISTRATOR_ACCOUNT_TW
 func turnOffAdministratorAccountTwoStep(event *core.RequestEvent) error {
 	input := administratorAccountMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "two-step-bind")
+		return administratorAccountBodyError(event, "account change", err, "two-step-bind")
 	}
 	actor, _ := authenticatedUser(event)
 	return applyAdministratorAccountMutation(event, input.RequestID, input.ExpectedRevision, "two-step-off", "",

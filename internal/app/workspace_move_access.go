@@ -273,11 +273,14 @@ type workspaceMovedPage struct {
 func readWorkspaceMovedSummary(app core.App, workspaceID string) *workspaceMovedSummary {
 	summary := workspaceMovedSummary{People: []workspaceMovedPerson{}, Links: []workspaceMovedPage{}, Sites: []workspaceMovedPage{}}
 	// dropped read: what a moved workspace's screen shows only; unread, it
-	// lists none of the people left to invite.
+	// lists none of the people left to invite. Each one's account is found by
+	// the accounts' lowered-address index (the kept address lowered already,
+	// without its column's text affinity, so the index takes it): compared
+	// lowered on the fly, each one read every account on the server.
 	_ = queryAll(app.DB().NewQuery(`
 		SELECT m.[[name]] AS name, m.[[email]] AS email FROM {{leafen_workspace_moved_people}} m
 		WHERE m.[[workspace_id]] = {:workspace} AND m.[[email]] != ''
-			AND NOT EXISTS (SELECT 1 FROM {{users}} u WHERE lower(u.[[email]]) = m.[[email]]
+			AND NOT EXISTS (SELECT 1 FROM {{users}} u WHERE lower(trim(u.[[email]])) = +m.[[email]]
 				AND EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} w WHERE w.[[workspace_id]] = {:workspace} AND w.[[user_id]] = u.[[id]]))
 		ORDER BY m.[[name]], m.[[email]]`).Bind(dbx.Params{"workspace": workspaceID}), &summary.People)
 	var raw string

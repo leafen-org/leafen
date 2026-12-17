@@ -141,7 +141,8 @@ export function withGroupDuplicated(group: FilterGroup, index: number): FilterGr
 
 /**
  * A rule turned into a group of it, in its place, joining by `conjunction`:
- * the advanced filter's the other way from its parent (nestedConjunction).
+ * the advanced filter's and a conditional color's the other way from its
+ * parent (nestedConjunction).
  */
 export function withFilterAsGroup(group: FilterGroup, index: number, conjunction: FilterGroup["conjunction"] = "and"): FilterGroup {
   return changeAt(group, "filter", index, (term) => term.kind === "filter"
@@ -156,8 +157,8 @@ export function withGroupAsFilter(group: FilterGroup, index: number): FilterGrou
 
 /**
  * A group wrapped in a new group, in its place: the new one joining by
- * `conjunction` (the advanced filter's the other way from its parent,
- * nestedConjunction), the wrapped one as it did.
+ * `conjunction` (the advanced filter's and a conditional color's the other
+ * way from its parent, nestedConjunction), the wrapped one as it did.
  */
 export function withGroupWrapped(group: FilterGroup, index: number, conjunction: FilterGroup["conjunction"] = "and"): FilterGroup {
   return changeAt(group, "group", index, (term) => term.kind === "group"

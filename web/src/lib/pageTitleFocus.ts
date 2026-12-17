@@ -2,9 +2,12 @@ import { holdTypingAfterPress, stopWaitingToHold, takesTyping, waitingToHold } f
 import { type HeldKey, type HeldPiece, heldKey, playHeldTyping, playHeldTypingOnceReady, pressHeldKeys } from "./heldTypingPlayback";
 import { fullPageDatabasePage } from "./inlineDatabaseAddress";
 import { shutBehindModal } from "./modalFocus";
+import { pageBodyIn, pageTextUnder } from "./pagePlacesDrawn";
+import { pagesPageAt } from "./pagesAddressSpace.mjs";
 import { touchScreen } from "./screenKind";
-import { dropTapWhileOpening } from "./tapWhileOpening";
+import { bodyBeingReadIn, dropTapWhileOpening } from "./tapWhileOpening";
 import { noteTitleFocusAsked } from "./titleFocusAsked";
+export { scrollPastPageOptionsOnPhone } from "./phoneTitleScroll";
 
 let pending: { pageId: string; cancel: () => void } | null = null;
 
@@ -161,8 +164,8 @@ const ASK_AGAIN_MS = 500;
  * showed, on a NAS-class server).
  */
 export function pageBodyReady() { askAgain?.(); }
-// Whether a syllable is being composed in the field.
-let composing = false;
+// Whether a syllable is being composed in the field, and when it last changed.
+let composing = false, composedAt = 0;
 // How long a syllable left half made holds up the title or body taking over.
 const COMPOSITION_PAUSE_MS = 800;
 
@@ -202,7 +205,7 @@ export function holdTypingForNewPage(focus = true) {
     Object.assign(held.style, { position: "fixed", left: "-10000px", top: "0", width: "1px", height: "1px", opacity: "0" });
     held.addEventListener("paste", keepPaste);
     held.addEventListener("keydown", keepHeldKey);
-    held.addEventListener("compositionstart", () => { composing = true; });
+    for (const type of ["compositionstart", "compositionupdate"]) held.addEventListener(type, () => { composing = true; composedAt = performance.now(); });
     held.addEventListener("compositionend", () => { composing = false; });
     document.body.append(held);
   }
@@ -291,8 +294,7 @@ const pressedFrame = (main: Element, target: EventTarget | null) => target insta
 
 /** Whether a press in the page's frame comes before the page's own editor can take it. */
 function pageStillOpening(frame: Element | null) {
-  return frame !== null && (making > 0 || (window.location.pathname.startsWith("/p/")
-    && (!frame.querySelector("[data-editor-root]") || Boolean(frame.querySelector('[aria-busy="true"][data-loading="true"]')))));
+  return frame !== null && (making > 0 || (pagesPageAt(window.location.pathname) !== null && (!frame.querySelector("[data-editor-root]") || bodyBeingReadIn(frame))));
 }
 
 // The press on the page's frame that came before the page could take it.
@@ -354,27 +356,26 @@ export function holdingTyping() { return waitingToHold() || (held !== null && do
  *  in it (holdTypingUntilFocus: its title's caret as it opens, a line still coming, a field) gives way to a press there. */
 export function holdingTypingForAnotherPage() { return holdingTyping() && (making > 0 || (held !== null && !heldForPlace)); }
 
-/** Whether a syllable is being made in what is held. */
-export function holdingComposition() { return composing && holdingTyping(); }
+/** Whether a syllable is being made in what is held: one left half made for a moment isn't, and goes on as it is. */
+export function holdingComposition() { return composing && holdingTyping() && performance.now() - composedAt < COMPOSITION_PAUSE_MS; }
 
 /** Whether this is the field holding what is typed, with nothing in it yet: no letter, paste, key or syllable. */
 export function holdsNothingYet(target: EventTarget | null) { return held !== null && target === held && !held.value && !heldPastes.length && !composing; }
 
-/**
- * While a syllable is being made in what is held, says so and calls then when
- * it is done, or left half made for a moment: moving the focus now would cut
- * it (ㅂ here and ㅗ there, 2026-11-04).
- */
+/** While a syllable is being made in what is held, says so and calls then when it is done — past the key that ended it,
+ * which may begin the next one, let finish too — or left half made for a moment: moving the focus now would cut it (ㅂ
+ * here and ㅗ there, 2026-11-04). Waited for again and again, one left half made held the caret back for good. */
 export function waitForHeldComposition(then: () => void) {
   if (!holdingComposition() || !held) return false;
   const field = held;
   const go = () => {
-    field.removeEventListener("compositionend", go);
+    field.removeEventListener("compositionend", ended);
     window.clearTimeout(timer);
-    then();
+    if (!waitForHeldComposition(then)) then();
   };
-  const timer = window.setTimeout(go, COMPOSITION_PAUSE_MS);
-  field.addEventListener("compositionend", go);
+  const ended = () => { window.clearTimeout(timer); timer = window.setTimeout(go); };
+  let timer = window.setTimeout(go, COMPOSITION_PAUSE_MS);
+  field.addEventListener("compositionend", ended);
   return true;
 }
 
@@ -427,7 +428,7 @@ function afterFocusWait(then: () => void, stillComing?: () => boolean) {
   const started = Date.now();
   let timer = 0;
   const check = () => {
-    const reading = document.querySelector('[aria-busy="true"][data-loading="true"]') || stillComing?.();
+    const reading = bodyBeingReadIn(document) || stillComing?.();
     if (reading && Date.now() - started < BODY_READ_WAIT_MS) timer = window.setTimeout(check, FOCUS_WAIT_MS);
     else then();
   };
@@ -443,14 +444,14 @@ function afterFocusWait(then: () => void, stillComing?: () => boolean) {
  * nothing does within a few seconds, what was held goes back to the field it
  * came from, at its end.
  */
-function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry?: () => void, stillComing?: () => boolean) {
-  holdTypingForNewPage();
+function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry?: () => void, stillComing?: () => boolean, focus = true) {
+  holdTypingForNewPage(focus);
   const field = held;
   if (!field) return;
   field.value = start; heldForPlace = true;
   const stop = () => {
     document.removeEventListener("focusin", deliver, true);
-    field.removeEventListener("compositionend", ask);
+    field.removeEventListener("compositionend", askPastKey);
     cancelWait();
     window.clearInterval(again);
     if (stopWaitingForFocus === stop) stopWaitingForFocus = null;
@@ -461,11 +462,11 @@ function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry
     const pieces = takeHeldTyping();
     if (pieces.length) playHeldTypingOnceReady(pieces);
   };
-  // Asked again once the body can take it (pageBodyReady), once a syllable
-  // being made is done, and at a slow beat besides.
-  const ask = () => { if (document.activeElement === field && !composing) retry?.(); };
+  // Asked again once the body can take it (pageBodyReady), once a syllable being made is done (past the key that ended
+  // it, which may begin the next) or left half made for a moment (holdingComposition), and at a slow beat besides.
+  const ask = () => { if (document.activeElement === field && !holdingComposition()) retry?.(); }, askPastKey = () => window.setTimeout(ask);
   const again = retry ? window.setInterval(ask, ASK_AGAIN_MS) : 0;
-  if (retry) field.addEventListener("compositionend", ask);
+  if (retry) field.addEventListener("compositionend", askPastKey);
   const cancelWait = from ? afterFocusWait(() => {
     const back = document.activeElement === field && from.isConnected ? from : null;
     const pieces = takeHeldTyping();
@@ -542,27 +543,25 @@ export type BodyFocus = "start" | "select" | "new" | "room" | "again" | "unseen"
 /**
  * A title's Enter goes to the body of its page, which may still be opening:
  * what is typed meanwhile (after what is given) waits for it, as long as the
- * body hasn't come or is still being read.
- */
+ * body hasn't come or is still being read. A body drawn takes the focus at once, before its new line is made and drawn,
+ * and that line the caret within this step; what holds the typing takes it only if neither did (focusWaitingHold). On
+ * Windows the next key goes to the input method by where the focus is as it is pressed, however busy the page: given once
+ * the line was drawn, on a slow computer past that key, it cut the syllable begun there ("ㅎㅏㄴ글"). A script's Enter has
+ * what holds the typing take the focus at once: its words may come before this step is over, and went into the title. */
 export function enterBodyFromTitle(title: HTMLElement | null, focusBody: (selection: BodyFocus) => void, typed = "", pageId?: string) {
   const bodyComing = () => {
-    if (!pageId) return false;
-    const body = document.querySelector(`[data-editor-page="${CSS.escape(pageId)}"]`);
-    return !body || body.getAttribute("data-loading") === "true";
+    const body = pageId ? pageBodyIn(pageId) : undefined;
+    return body === null || body?.getAttribute("data-loading") === "true";
   };
-  holdTypingUntilFocus(typed, title, () => focusBody("again"), bodyComing);
+  const drawn = !typed && !bodyComing() && window.event?.isTrusted !== false, afterStep = (hops: number): void => queueMicrotask(() => { if (hops > 1) afterStep(hops - 1); else focusWaitingHold(); });
+  holdTypingUntilFocus(typed, title, () => focusBody("again"), bodyComing, !drawn);
+  if (drawn) { pageTextUnder(title)?.focus({ preventScroll: true }); afterStep(10); }
   focusBody("new");
 }
 
-/**
- * On a phone, a page just made scrolls its title up to where the options over
- * it stood (40px, the title just under the top bar and "아이콘 추가 · 커버
- * 추가 · 댓글 추가" scrolled away above it).
- */
-export function scrollPastPageOptionsOnPhone(title: HTMLElement) {
-  if (!title.closest('[data-phone="true"]')) return;
-  const scroller = title.closest<HTMLElement>("[data-page-scroll]");
-  const options = scroller?.querySelector<HTMLElement>("[data-page-header-controls]");
-  if (!scroller || !options) return;
-  scroller.scrollTop += title.getBoundingClientRect().top - options.getBoundingClientRect().top;
+/** What holds the typing for a place without the focus (enterBodyFromTitle) takes it, the caret not come; says whether it did. */
+export function focusWaitingHold() {
+  const waiting = held !== null && heldForPlace && stopWaitingForFocus !== null && document.activeElement !== held;
+  if (waiting) held?.focus({ preventScroll: true });
+  return waiting;
 }

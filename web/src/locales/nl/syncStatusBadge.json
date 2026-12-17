@@ -34,6 +34,7 @@
       "undo": "Op {{when}} is een herstel van de server ongedaan gemaakt.",
       "takeover": "Op {{when}} heeft een stand-by server of een replica de gegevens van de server overgenomen.",
       "move": "Op {{when}} zijn de gegevens van een andere server naar deze server verplaatst.",
+      "reset": "De eigenaar van de server heeft de server op {{when}} teruggezet naar een lege server.",
       "unknown": "Op {{when}} zijn de gegevens van de server gewijzigd: ze zijn uit een back-up hersteld of vervangen door die van een andere server."
     },
     "causeUnread": "De server is uit een back-up hersteld of door een andere server vervangen.",
@@ -72,7 +73,9 @@
   "heldNotice": "Niet opgeslagen · Deze pagina bevat een term die je organisatie blokkeert",
   "heldShowNotice": "Melding tonen",
   "lockRefusedKept": "Wijzigingen die hier zijn aangebracht en niet konden worden verzonden, zijn verwijderd. Kopieer wat je hebt geschreven om het te bewaren.",
+  "lockRefusedFormHeld": "Je wijzigingen aan het formulier staan nog in de formulierbouwer. Zodra de vergrendeling uit staat, worden ze opgeslagen wanneer je het formulier opnieuw wijzigt of naar een andere pagina gaat.",
   "unsavedChanges": "Kon je wijziging niet op dit apparaat bewaren; hij is nog niet opgeslagen. Houd dit tabblad open — hij wordt opnieuw verzonden zodra de server of dit apparaat hem kan aannemen.",
+  "storeUnread": "Wat op dit apparaat is bewaard, kan nu niet worden gelezen · Nieuwe wijzigingen worden direct op de server opgeslagen en wat hier is bewaard, wordt verzonden zodra het kan worden gelezen",
   "copyRefusedEdits": "Kopiëren",
   "refusedEditsCopied": "Pagina gekopieerd zoals deze hier was",
   "refusedEditsNotCopied": "Kan de pagina niet kopiëren zoals deze hier was",
@@ -97,6 +100,17 @@
     "retryHint": "Druk om nu verbinding te maken",
     "heldLabel": "Niet opgeslagen",
     "heldHint": "Klik om de melding opnieuw te bekijken"
+  },
+  "unsavedMark": {
+    "saving": "Opslaan...",
+    "lateIn_one": "Nog niet opgeslagen. Over {{count}} seconde opnieuw verzenden.",
+    "lateIn_other": "Nog niet opgeslagen. Over {{count}} seconden opnieuw verzenden.",
+    "lateNow": "Nog niet opgeslagen. Nu opnieuw verzenden.",
+    "tip_one": "{{count}} wijziging wordt op dit apparaat bewaard en opgeslagen zodra de server deze aanneemt.",
+    "tip_other": "{{count}} wijzigingen worden op dit apparaat bewaard en opgeslagen zodra de server ze aanneemt.",
+    "retryHint": "Klik om nu te verzenden",
+    "notice_one": "{{count}} wijziging is nog niet opgeslagen · Wordt op dit apparaat bewaard en opnieuw verzonden totdat dat lukt",
+    "notice_other": "{{count}} wijzigingen zijn nog niet opgeslagen · Ze worden op dit apparaat bewaard en opnieuw verzonden totdat dat lukt"
   },
   "offlineMark": {
     "title": "Geen verbinding met de server",

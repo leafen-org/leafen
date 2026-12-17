@@ -303,10 +303,8 @@ func mcpPropertyLinkURL(app core.App, workspaceID, link string) string {
 	if pointed, own, err := notionOwnSourceLinkHere(app, workspaceID, link); own && err == nil {
 		link = pointed
 	}
-	if strings.HasPrefix(link, "/p/") {
-		if form, ok := notionAPIAppPageLink(app, workspaceID, link); ok {
-			return form
-		}
+	if form, ok := notionAPIAppPageLink(app, workspaceID, pagesLinkAtRoot(link)); ok {
+		return form
 	}
 	return link
 }

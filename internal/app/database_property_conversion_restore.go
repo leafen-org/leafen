@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -195,7 +194,7 @@ func registerDatabasePropertyConversionRoutes(event *core.ServeEvent, ygo *pocke
 	event.Router.GET(apiRoot+databasePropertyConversionReadPath, readDatabasePropertyConversion)
 	event.Router.POST(apiRoot+databasePropertyConversionRestorePath, func(event *core.RequestEvent) error {
 		return restoreDatabasePropertyConversion(event, ygo)
-	}).Bind(apis.BodyLimit(databasePropertyConversionMaxBodyBytes))
+	}).Bind(requestBodyLimit(databasePropertyConversionMaxBodyBytes))
 }
 
 func databasePropertyConversionResponseFor(app core.App, pageID, propertyID string) (databasePropertyConversionResponse, error) {
@@ -247,7 +246,8 @@ func restoreDatabasePropertyConversion(event *core.RequestEvent, ygo *pocketBase
 		ConversionID string `json:"conversionId"`
 	}{}
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.ConversionID) == "" || propertyID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabasePropertyConversionInvalid, "Check the conversion to undo.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabasePropertyConversionInvalid, refusalMessage("Check the conversion to undo.",
+			firstNonempty(requestBodyProblem("conversion to undo", err), "conversionId is empty: the ID of the property's conversion, as the conversion's record reads it")))
 	}
 	conversion, err := undoableDatabasePropertyConversion(event.App, pageID, propertyID, strings.TrimSpace(input.ConversionID))
 	switch {

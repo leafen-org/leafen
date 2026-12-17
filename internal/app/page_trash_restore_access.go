@@ -47,17 +47,27 @@ func markTrashedPagesRestoreClosed(app core.App, readerID string, pages []pageRe
 }
 
 // databaseRowRestoreClosedTo tells whether the reader may not bring an item
-// of a database back from the trash: its database's page refuses them a
-// change, and so does the item itself (one shared with them on its own).
+// of a database back from the trash: its database refuses them a change —
+// its page, and its own share where it has one. An item shared with them on
+// its own to edit, the database theirs to read only, goes to the trash by
+// them and comes back by the toast that says so, but its band and the trash
+// offer none (database_row_trash_by_share.go).
 // `pageWritable` is the database's page's answer, read once for its items.
 func databaseRowRestoreClosedTo(app core.App, readerID, rowID string, pageWritable bool) (bool, error) {
 	if pageWritable {
 		return false, nil
 	}
-	// One they may only read, or reach no more (a deleted template, which
-	// its page brings back alone), is closed to them alike.
-	_, err := authorizeDatabaseRowPageInTrash(app, readerID, rowID, permissionWorkspaceWrite)
-	if isPermissionDenied(err) || errors.Is(err, errDatabaseRowPageReadOnly) || errors.Is(err, errDatabaseRowPageNotFound) {
+	// One they reach no more (a deleted template, which its page brings back
+	// alone) is closed to them alike.
+	authority, err := loadDatabaseRowPageAuthority(app, rowID)
+	if errors.Is(err, errDatabaseRowPageNotFound) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	_, err = authorizeRowDatabase(app, readerID, authority, permissionWorkspaceWrite)
+	if isPermissionDenied(err) {
 		return true, nil
 	}
 	return false, err

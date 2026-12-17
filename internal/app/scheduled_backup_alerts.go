@@ -8,6 +8,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // When scheduled backups keep failing: from the second failure in a row the
@@ -137,10 +138,10 @@ func buildScheduledBackupRunAlert(settings storedAdministratorSettings, recipien
 }
 
 // serverAdministratorMail is a mail from the server to its administrators,
-// as plain text and as Leafen's mail page (mail_message.go).
+// as plain text and as Leafen's mail page (delivery.WriteMail).
 func serverAdministratorMail(settings storedAdministratorSettings, recipient, subject, body string) []byte {
-	return writeLeafenMail(settings, recipient, leafenMail{
-		Subject: subject, Language: mailLanguageOf(subject), Plain: body, Origin: othersLinkOrigin(),
+	return writeLeafenMail(settings, recipient, delivery.Mail{
+		Subject: subject, Language: delivery.MailLanguageOf(subject), Plain: body, Origin: othersLinkOrigin(),
 	})
 }
 
@@ -148,6 +149,8 @@ func serverAdministratorMail(settings storedAdministratorSettings, recipient, su
 // screen does.
 func scheduledBackupAlertReason(code string, korean bool) string {
 	reasons := map[string][2]string{
+		errorCodeBackupStoredFilesAway: {"files Leafen keeps are missing from its data folder: is the disk they are on connected?",
+			"리펜이 보관하는 파일이 데이터 폴더에 없음 — 파일이 있는 디스크가 연결되어 있는지 확인 필요"},
 		errorCodeScheduledBackupFolderUnavailable:  {"the backup location can’t be reached", "백업 위치에 연결할 수 없음"},
 		errorCodeScheduledBackupNoSpace:            {"no space left there", "공간이 부족함"},
 		errorCodeScheduledBackupWebDAVUnauthorized: {"the WebDAV server refused access", "WebDAV 서버가 접근을 거부함"},

@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "This server sends no mail, so pass on the invite link with “Copy invite link” on their row.",
     "inviteMailNoLinkDetail": "This server has no public address, so the mail has no link: pass it on with “Copy invite link” on their row.",
     "inviteMailLimitedDetail": "Over the invitation mail limit, so no mail went: pass on the invite link with “Copy invite link” on their row.",
+    "inviteMailLaterDetail": "Over the invitation mail limit, so the mail goes later, around {{time}}. To reach them sooner, pass on the invite link with “Copy invite link” on their row.",
     "inviteMailFailedDetail": "The invitation mail couldn’t be sent, so pass on the invite link with “Copy invite link” on their row."
   },
   "user": "User",
@@ -107,7 +108,7 @@
     "unknown": "Share or publish to the web"
   },
   "landingBanner": {
-    "text": "New workspace members start on this page",
+    "text": "The people you invite see this page first",
     "change": "Change page"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Opens only on this computer; no one else sees it yet.",
+    "loopback_away": "Opens only on the computer Leafen runs on; no one else sees it yet.",
     "home": "Opens only on this network; no one outside sees it yet."
   },
   "requestEdit": "Request edit access",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Couldn’t find this page.",
   "editRequest_failed": "The request didn’t go through. Try again.",
   "guestInviteNeedsApproval": "Only workspace owners can invite guests. Ask an owner to add them.",
-  "requestGuestInvite": "Ask an owner",
-  "guestInviteRequested": "Asked an owner to invite {{name}}",
+  "guestInviteRequested": "Requested access for {{name}}",
   "inviteFailed": "Failed to process invite",
   "inviteFailedOk": "OK",
   "email": "Invited by email",
   "emailNotSent": "No email sent",
+  "emailLater": "Email goes around {{time}}",
   "emailNoLink": "Email has no link",
   "fullAccessDescription": "Edit, suggest, comment, and share",
   "canEditDescription": "Edit, suggest, and comment",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "Discard your unsaved changes?",
   "discardInvite": "Yes",
   "keepInvite": "Cancel",
-  "appManaged": "Managed by the app",
-  "openApp": "Open app",
+  "appManaged": "Managed by the plugin",
+  "platformManaged": "Managed by the app",
+  "openApp": "Open plugin",
+  "platformOpen": "Open app",
   "copiedRestrictedPageLink": "Copied the link. Only people who already have access can open it.",
   "copiedPageLinkWebLinkOn": "Copied the link. Only people who already have access can open it — for the public link, use Copy link in Share.",
   "copiedPrivatePageLink": "Copied the link. Only you can open it until you share the page.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "No connection to the server",
     "body": "Sharing and publishing can change once you’re connected again."
+  },
+  "splitBand": {
+    "blockMove": "A move between this page and {{other}} failed and couldn’t be reversed, so the server’s administrator left it as it stood.",
+    "workspaceMove": "Moving this page to another workspace failed and couldn’t be reversed, so the server’s administrator left it as it stood.",
+    "blockMoveGivenUp": "Moving blocks between this page and {{other}} failed, and they couldn’t all be put back. The blocks stayed like this:",
+    "blockCopyGivenUp": "Copying blocks to this page failed, and the copied blocks couldn’t all be removed. These stayed:",
+    "moveStopped": "The move failed, and not everything could be put back. Still at the end of {{place}}: {{parts}}",
+    "copyStopped": "The copy failed, and not everything copied could be removed. Still in {{place}}: {{parts}}",
+    "side": "In {{place}}: {{parts}}",
+    "sideLast": "At the end of {{place}}: {{parts}}",
+    "otherPage": "another page",
+    "otherWorkspace": "another workspace",
+    "untitledPage": "New page",
+    "untitledWorkspace": "Untitled workspace",
+    "databaseGroup": "{{parts}} of “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} of a database",
+    "part": {
+      "blocks_one": "{{count}} block",
+      "blocks_other": "{{count}} blocks",
+      "database": "the database itself",
+      "views_one": "{{count}} view",
+      "views_other": "{{count}} views",
+      "properties_one": "{{count}} property",
+      "properties_other": "{{count}} properties",
+      "rows_one": "{{count}} row",
+      "rows_other": "{{count}} rows",
+      "databaseParts_one": "{{count}} other part",
+      "databaseParts_other": "{{count}} other parts",
+      "pages": "the pages",
+      "content": "page content",
+      "comments": "comments",
+      "databases": "databases",
+      "files": "files",
+      "other": "other records"
+    }
   }
 }

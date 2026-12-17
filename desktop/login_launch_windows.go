@@ -27,9 +27,11 @@ func openedAtLogin() bool { return len(os.Args) > 1 && os.Args[1] == "--backgrou
 // holds, the app's windows are made unable to be activated and a hidden one
 // takes the focus without coming forward; the first window shown — from the
 // tray, a link, a second start — ends the hold, and the app comes forward
-// with it as it would have.
+// with it as it would have. A start that opens the pages on the web, its
+// window hidden (pages_at_launch.go), holds the same way, so the browser it
+// opens keeps the front and the keys; a window shown at once ends it there.
 func windowsOptions() application.WindowsOptions {
-	held := openedAtLogin()
+	held := openedAtLogin() || pagesOpenAtLaunch()
 	var made []w32.HWND
 	release := func() {
 		held = false
@@ -44,6 +46,15 @@ func windowsOptions() application.WindowsOptions {
 		// A development build's pages keep their storage by its data folder (local_data.go).
 		WebviewUserDataPath: webViewDataPath(),
 		WndProcInterceptor: func(hwnd uintptr, msg uint32, wParam, lParam uintptr) (uintptr, bool) {
+			// The app's window takes its title bar as it is made
+			// (service_window_windows_frame.go).
+			takeTitleBarAtCreate(w32.HWND(hwnd), msg, lParam)
+			// A suspend waits while the app tells the servers the computer
+			// goes to sleep (notices_computer_desktop.go); each of the app's
+			// windows hears it, and the first tells.
+			if msg == w32.WM_POWERBROADCAST && wParam == w32.PBT_APMSUSPEND {
+				menuBarComputer.sleeps(computerSleepTellWait)
+			}
 			if !held {
 				return 0, false
 			}

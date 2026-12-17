@@ -10,14 +10,15 @@ import (
 	"leafen.org/leafen/sdk/app/go/leafen"
 )
 
-// imapBox is the person's inbox on a mail server over IMAP — the
-// organization's or Gmail's; to send, SMTP alone.
+// imapBox is the person's mailbox on a mail server over IMAP — the
+// organization's or Gmail's —, signed in with one folder open, the inbox or
+// another, or none to list the folders; to send, SMTP alone.
 type imapBox struct {
 	c      *imapClient
 	server mailServer
 }
 
-const headerFields = "(UID FLAGS RFC822.SIZE INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE CONTENT-TYPE)])"
+const headerFields = "(UID FLAGS RFC822.SIZE INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE CONTENT-TYPE)])"
 
 func (box imapBox) close() {
 	if box.c != nil {
@@ -37,7 +38,7 @@ func summaries(items []map[string]value) []summary {
 		size, _ := strconv.Atoi(item["RFC822.SIZE"].text)
 		media, _, _ := strings.Cut(strings.ToLower(header.Get("Content-Type")), ";")
 		out = append(out, summary{
-			ID: strconv.FormatInt(uid, 10), order: uid, From: first(people(header, "From")), Subject: headerText(header.Get("Subject")),
+			ID: strconv.FormatInt(uid, 10), order: uid, From: first(people(header, "From")), To: people(header, "To"), Subject: headerText(header.Get("Subject")),
 			Date: dateOf(header, internal), Seen: hasFlag(flagsOf(item["FLAGS"]), `\Seen`), Attachment: strings.TrimSpace(media) == "multipart/mixed", Size: size,
 		})
 	}
@@ -45,7 +46,7 @@ func summaries(items []map[string]value) []summary {
 	return out
 }
 
-// recent lists the newest messages of the inbox.
+// recent lists the newest messages of the open folder.
 func (c *imapClient) recent(count int) ([]summary, error) {
 	if c.exists == 0 {
 		return []summary{}, nil
@@ -58,7 +59,7 @@ func (c *imapClient) recent(count int) ([]summary, error) {
 	return summaries(items), nil
 }
 
-// next is the inbox's next UID, when the server didn't say.
+// next is the open folder's next UID, when the server didn't say.
 func (c *imapClient) next() int64 {
 	if c.uidNext > 0 || c.exists == 0 {
 		return max(c.uidNext, 1)
@@ -95,9 +96,30 @@ func (box imapBox) read(id string) (opened, bool, error) {
 	return openMessage([]byte(item["BODY"].text)), size > 1048576, nil
 }
 
-func (box imapBox) send(message outgoing, now time.Time) error {
-	return sendMail(box.server, message, now)
+// folders lists every folder the person may open, and how many more the
+// server listed whose names can't be opened here.
+func (box imapBox) folders() ([]folder, int, error) {
+	answers, err := box.c.command(`LIST "" "*"`)
+	if err != nil {
+		return nil, 0, errServer
+	}
+	listed, unopenable := listedFolders(answers)
+	return arrange(listed), unopenable, nil
 }
+
+// send sends over SMTP and keeps a copy in Sent; errNotKept when the mail
+// went but the copy couldn't.
+func (box imapBox) send(message outgoing, now time.Time) error {
+	sent, err := deliver(box.server, message, now)
+	if err != nil {
+		return err
+	}
+	return keepSent(box.server, sent, now.Add(copyBy))
+}
+
+// copyBy is how long after the send started its copy must be done: within
+// the run's ten seconds, with time left to answer.
+const copyBy = 8 * time.Second
 
 func (box imapBox) since(mark seen) ([]summary, seen, error) {
 	next := box.c.next()

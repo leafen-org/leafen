@@ -14,7 +14,7 @@ import (
 
 // showMenu puts the menu bar in the window's language, every language the
 // window speaks (shell_words.go), so a Korean window's menus read 파일 · 편집 ·
-// 보기 · 창 · 도움말. Only macOS has an application menu bar; Windows keeps
+// 보기 · 기록 · 창 · 도움말. Only macOS has an application menu bar; Windows keeps
 // what is the app's own in its tray (app_menu_windows.go). It runs on the main
 // thread and builds the menu again only when the language or the update line
 // changes; while a download goes on, its line takes the new percent where it
@@ -35,7 +35,7 @@ func (background *Background) showMenu(language string) {
 		return
 	}
 	background.menuKey = key
-	background.updateItem = nil
+	background.updateItem, background.pageItems = nil, nil
 	menu, settings := applicationMenu(background, words, update, percent)
 	background.app.Menu.Set(menu)
 	// macOS renames an app-menu item titled as its own "Preferences…" to
@@ -44,10 +44,10 @@ func (background *Background) showMenu(language string) {
 	settings.SetLabel(settings.Label())
 }
 
-// The menu bar: the app's items, editing the text of its window's fields,
-// the developer tools (⌥⌘I, the window's page in the web inspector), its
-// window and 트러블슈팅 holding Leafen's own tools only. The pages open in
-// the browser, so nothing here acts on a page.
+// The menu bar: the app's items, editing, what acts on the page the window
+// shows (app_menu_page_darwin.go), its window and 트러블슈팅 holding Leafen's
+// own tools only. The window holds no tabs, so nothing here opens or closes
+// one.
 func applicationMenu(background *Background, words shellWords, update string, percent int) (*application.Menu, *application.MenuItem) {
 	role := func(menu *application.Menu, kind application.Role, key string) *application.MenuItem {
 		menu.AddRole(kind)
@@ -62,7 +62,8 @@ func applicationMenu(background *Background, words shellWords, update string, pe
 	app := menu.AddSubmenu("Leafen")
 	role(app, application.About, "menu.app.about")
 	app.AddSeparator()
-	// The app's preferences open over its start screen.
+	// The app's preferences open over its start screen, and over the pages in
+	// their settings.
 	settings := app.Add(words.say("menu.app.preferences")).SetAccelerator("CmdOrCtrl+,").OnClick(func(*application.Context) {
 		background.openPreferences()
 	})
@@ -93,29 +94,37 @@ func applicationMenu(background *Background, words shellWords, update string, pe
 
 	file := menu.AddSubmenu(words.say("menu.file.title"))
 	role(file, application.CloseWindow, "menu.file.closeWindow")
+	file.AddSeparator()
+	// The title bar's buttons (service_window.go), which the keys reach
+	// here: the bar's buttons take none.
+	background.pageItem(file, words.say("menu.file.switchService"), func(*application.Context) { go pressBar(barToServices) })
+	background.pageItem(file, words.say("menu.file.openOnWeb"), func(*application.Context) { go pressBar(barOpenOnWeb) })
+	file.AddSeparator()
+	// The page's export window, whose PDF is printed or saved from there. No
+	// shortcut: ⌘P is the page's search.
+	background.pageItem(file, words.say("menu.file.print"), asks(exportPageEvent))
 
-	// The window's fields edit as any Mac app's do: WebKit's own undo, redo
-	// and choosing all.
 	edit := menu.AddSubmenu(words.say("menu.edit.title"))
-	role(edit, application.Undo, "menu.edit.undo")
-	role(edit, application.Redo, "menu.edit.redo")
+	// Undo, Redo and Select All are the page's own, as ⌘Z, ⇧⌘Z and ⌘A are
+	// there, not WebKit's undo:, redo: and selectAll:, which know nothing of
+	// the editor's steps and choose the whole page's text at once
+	// (web/src/lib/desktopMenuKeys.ts). The page's own keys answer first; a
+	// key it leaves reaches these items.
+	edit.Add(words.say("menu.edit.undo")).SetAccelerator("CmdOrCtrl+Z").OnClick(edits(undoEvent, "undo:"))
+	edit.Add(words.say("menu.edit.redo")).SetAccelerator("CmdOrCtrl+Shift+Z").OnClick(edits(redoEvent, "redo:"))
 	edit.AddSeparator()
 	role(edit, application.Cut, "menu.edit.cut")
 	role(edit, application.Copy, "menu.edit.copy")
 	role(edit, application.Paste, "menu.edit.paste")
 	role(edit, application.PasteAndMatchStyle, "menu.edit.pasteAndMatchStyle")
-	role(edit, application.SelectAll, "menu.edit.selectAll")
+	edit.Add(words.say("menu.edit.selectAll")).SetAccelerator("CmdOrCtrl+A").OnClick(edits(selectAllEvent, "selectAll:"))
 	edit.AddSeparator()
 	speech := edit.AddSubmenu(words.say("menu.edit.speech"))
 	role(speech, application.StartSpeaking, "menu.edit.startSpeaking")
 	role(speech, application.StopSpeaking, "menu.edit.stopSpeaking")
 
-	view := menu.AddSubmenu(words.say("menu.view.title"))
-	view.Add(words.say("menu.view.developerTools")).SetAccelerator("CmdOrCtrl+Alt+i").OnClick(func(*application.Context) {
-		if window := background.window; window != nil {
-			toggleDevTools(window)
-		}
-	})
+	background.viewMenu(menu.AddSubmenu(words.say("menu.view.title")), words)
+	background.historyMenu(menu.AddSubmenu(words.say("menu.history.title")), words)
 
 	// The window menu as the system's own, so macOS adds its tiling and
 	// open-window items there.

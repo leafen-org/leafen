@@ -47,11 +47,17 @@ export function isMenuMoveKey(key: string): boolean {
 
 /** The list movement every menu and picker shares: Aria's delegate, which
  * passes over items that can't be chosen, with no page movement (PageUp and
- * PageDown go on to the browser, which scrolls the list under the focus). */
+ * PageDown go on to the browser, which scrolls the list under the focus).
+ * ↑↓ go in the list's own order: Aria's reads where the rows stand, and takes
+ * a list scrolled inside its menu, its first row above the row before it, for
+ * one drawn upside down — the keys then turn back at its edge. No list here
+ * is drawn so. */
 export function nativeMenuKeyboardDelegate<T>(collection: Collection<CollectionNode<T>>, disabledKeys: Set<Key>,
   ref: RefObject<HTMLElement | null>) {
   const delegate = new ListKeyboardDelegate(collection, disabledKeys, ref,
     new Intl.Collator(undefined, { usage: "search", sensitivity: "base" }));
+  delegate.getKeyAbove = (key) => delegate.getPreviousKey(key);
+  delegate.getKeyBelow = (key) => delegate.getNextKey(key);
   delegate.getKeyPageAbove = () => null;
   delegate.getKeyPageBelow = () => null;
   return delegate;

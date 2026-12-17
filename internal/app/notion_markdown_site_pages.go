@@ -3,6 +3,7 @@ package app
 import (
 	"net/url"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -24,10 +25,10 @@ import (
 // mentions no address written alone (BareAsText).
 
 // notionMarkdownSitePages is this server, origin, as a connection writing
-// Markdown names its pages: by Leafen's IDs, as the MCP tools do (/p/ID or
-// /pages/ID, a block by #block-ID or Notion's #ID), or by the public API's
-// (/p/ID, with or without dashes and maybe after the page's title, a block
-// by #ID).
+// Markdown names its pages, at /pages/ID or at /p/ID (pagesPageAt): by
+// Leafen's IDs, as the MCP tools do (a block by #block-ID or Notion's #ID),
+// or by the public API's (with or without dashes and maybe after the page's
+// title, a block by #ID).
 type notionMarkdownSitePages struct {
 	Origin      string
 	InternalIDs bool
@@ -63,13 +64,18 @@ type notionMarkdownSitePages struct {
 	// the app that names one by its last part whole (wholePageLink); nil, a
 	// writer's that knows nothing, reads every path as Notion's Markdown does.
 	Known func(id string) (bool, error)
+	// Own are the addresses the server is or was reached at (serverOwnAddresses),
+	// read once when a page's address at another host than Origin is (here);
+	// nil, with nothing of the server's read, names Origin's pages alone.
+	Own func() map[string]bool
 }
 
-// knowingHere is site knowing what is here (Known), as a write's reader on
-// this server reads its Markdown; nil stays nil.
+// knowingHere is site knowing what is here (Known) and the server's addresses
+// (Own), as a write's reader on this server reads its Markdown; nil stays nil.
 func (site *notionMarkdownSitePages) knowingHere(app core.App) *notionMarkdownSitePages {
 	if site != nil && app != nil {
 		site.Known = pageLinkHere(app)
+		site.Own = sync.OnceValue(func() map[string]bool { return serverOwnAddresses(app) })
 	}
 	return site
 }
@@ -179,9 +185,7 @@ func (site *notionMarkdownSitePages) mention(address string, style graphTextSpan
 		return graphTextSpan{}, false
 	}
 	parsed, err := url.Parse(strings.TrimSpace(address))
-	here, hereErr := url.Parse(site.Origin)
-	if err != nil || hereErr != nil || here.Host == "" || !strings.EqualFold(parsed.Scheme, here.Scheme) ||
-		!strings.EqualFold(parsed.Host, here.Host) {
+	if err != nil || !site.here(parsed) {
 		return site.notionAddressMention(address, style)
 	}
 	id := ""
@@ -196,7 +200,7 @@ func (site *notionMarkdownSitePages) mention(address string, style graphTextSpan
 		if id = pageID; blockID != "" {
 			id = blockID
 		}
-	} else if path, named := strings.CutPrefix(parsed.Path, "/p/"); named {
+	} else if path, named := pagesPageAt(parsed.Path); named {
 		id = notionMarkdownAddressHex(path)
 		if block := notionMarkdownAddressHex(parsed.Fragment); block != "" &&
 			len(strings.ReplaceAll(parsed.Fragment, "-", "")) == len(block) {
@@ -222,11 +226,22 @@ func (site *notionMarkdownSitePages) names(address string) bool {
 	if parsed.Host == "" {
 		return parsed.Scheme == ""
 	}
-	if site == nil {
+	return site.here(parsed)
+}
+
+// here tells whether a whole address is at this server: at the origin the
+// writer reached it by, or a page's at another of the server's addresses
+// (Own) — its public one, a name it had before, this computer's —, which a
+// person copied it at and an agent connected at another writes.
+func (site *notionMarkdownSitePages) here(address *url.URL) bool {
+	if site == nil || address.Host == "" {
 		return false
 	}
-	here, err := url.Parse(site.Origin)
-	return err == nil && strings.EqualFold(parsed.Scheme, here.Scheme) && strings.EqualFold(parsed.Host, here.Host)
+	if here, err := url.Parse(site.Origin); err == nil && here.Host != "" &&
+		strings.EqualFold(address.Scheme, here.Scheme) && strings.EqualFold(address.Host, here.Host) {
+		return true
+	}
+	return site.Own != nil && pagesPageAddress(address.Path) && site.Own()[addressKey(address.Scheme+"://"+address.Host)]
 }
 
 // ownsAddress tells an address at this server that names a page or a

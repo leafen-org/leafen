@@ -1,28 +1,40 @@
 {
   "region": "如何将文本粘贴到你的代理中",
-  "scenes": [
+  "steps": [
     {
       "title": "复制文本",
-      "caption": "在 Leafen 中，“复制文本”会复制一段带连接用一次性代码的文本。"
+      "caption": "“复制文本”会复制要告诉代理的内容。你不需要阅读。"
     },
     {
-      "title": "粘贴到代理中",
-      "caption": "将它粘贴到 Claude Code 或 Codex 之类的代理中，然后按 Enter。"
+      "title": "粘贴到对话中",
+      "caption": "将它粘贴到在你电脑上运行的 AI 代理的对话中，然后发送。"
     },
     {
-      "title": "允许运行",
-      "caption": "代理会自行添加 Leafen。当它询问是否运行命令时，选择“Yes”。"
+      "title": "允许",
+      "caption": "当代理询问是否可以时，选择允许。有些应用在这里显示“Yes”。"
     },
     {
       "title": "已连接",
-      "caption": "当 Leafen 显示代理的名称时，就表示已连接。"
+      "caption": "当 Leafen 显示“已连接”和你的代理名称时，就完成了。"
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "我将连接到 Leafen。首先，我会用一次性验证码换取密钥。",
-    "agentDone": "已连接到 Leafen。你希望如何开始：将你的 Notion 工作空间迁移到这里，还是从空白工作空间开始？",
-    "agentDoneConnected": "已连接到 Leafen。现在你可以在这个对话中使用它。"
+    "agentName": "我的 AI 代理",
+    "agentGreeting": "我能帮你做什么？",
+    "writeHint": "输入消息",
+    "paste": "粘贴",
+    "pasted": "请连接到我的 Leafen。",
+    "agentBegins": "我来连接 Leafen。",
+    "agentAsks": "可以添加 Leafen 吗？",
+    "allow": "允许",
+    "allowed": "已允许",
+    "agentConnected": "已连接到 Leafen。"
   },
-  "shows": "将文本粘贴到代理中就会这样连接"
+  "shows": "将文本粘贴到代理中就会这样连接",
+  "tried": "试用过的应用：Claude 应用（Code 标签页）、Claude Code 和 Codex。",
+  "chatOnly": {
+    "otherWays": "只能聊天的应用无法自行连接：请在<way>“{{ways}}”</way>下连接。",
+    "publicAddress": "只能聊天的应用无法自行连接：它需要先有<way>公开地址</way>。"
+  }
 }

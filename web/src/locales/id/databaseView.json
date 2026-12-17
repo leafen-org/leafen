@@ -44,7 +44,7 @@
     "send_email": "Kirim Email",
     "send_webhook": "Kirim webhook",
     "send_slack": "Kirim notifikasi Slack ke...",
-    "run_app_action": "Jalankan tindakan aplikasi"
+    "run_app_action": "Proses tindakan plugin"
   },
   "actionHeadings": {
     "open": "Buka {{target}}",
@@ -143,7 +143,7 @@
     "send_email": "kirim email",
     "send_webhook": "kirim webhook",
     "send_slack": "kirim pesan Slack",
-    "run_app_action": "jalankan tindakan aplikasi",
+    "run_app_action": "proses tindakan plugin",
     "editThisPage": "Edit halaman ini",
     "archivePages": "arsipkan halaman",
     "setPageIcon": "edit ikon halaman"
@@ -158,6 +158,10 @@
     "webhooks_off": "Webhook dari automasi dinonaktifkan di pengaturan ruang kerja ini. Aktifkan webhook, lalu aktifkan kembali automasi ini.",
     "email_off": "Server ini belum mengirim email. Administrator menyiapkan emailnya di Admin server → Pengiriman email, atau hapus langkah email; lalu aktifkan kembali.",
     "unknown": "Automasi berhenti setelah terjadi kesalahan. Buka untuk memeriksa, lalu aktifkan kembali."
+  },
+  "automationPausedReasonAt": {
+    "action": "Tindakan {{number}} tidak dapat dijalankan. Perbaiki, lalu aktifkan kembali automasi.",
+    "delivery": "Notifikasi, email, atau webhook tindakan {{number}} tidak dapat dikirim setelah beberapa kali percobaan. Periksa tujuannya, lalu aktifkan kembali automasi."
   },
   "automationSaveFailed": "Tidak dapat menyimpan automasi",
   "automationTrigger": "Pemicu",
@@ -892,9 +896,9 @@
   "recipientMe": "Saya",
   "removeRecipient": "Hapus {{name}}",
   "recipientsClear": "Hapus semua orang",
-  "appForAction": "Aplikasi untuk tindakan {{number}}",
-  "appActionForAction": "Tindakan aplikasi untuk tindakan {{number}}",
-  "chooseApp": "Pilih aplikasi",
+  "appForAction": "Plugin untuk tindakan {{number}}",
+  "appActionForAction": "Tindakan plugin untuk tindakan {{number}}",
+  "chooseApp": "Pilih plugin",
   "appActionExternal": "Tindakan ini dapat memengaruhi hal-hal di luar Leafen, seperti mengirim email.",
   "noCardPreview": "Tidak ada",
   "clearSelection": "Hapus pilihan",
@@ -1139,7 +1143,7 @@
     "open_url": "Buka URL",
     "send_slack": "Kirim notifikasi Slack ke...",
     "define_variables": "Tentukan variabel",
-    "run_app_action": "Jalankan tindakan aplikasi"
+    "run_app_action": "Proses tindakan plugin"
   },
   "editPropertySentence": "Atur {{property}} ke {{value}}",
   "editPropertyClearSentence": "Hapus {{property}}",

@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,6 +20,7 @@ import (
 const workspaceMemberListCursorVersion = 1
 
 var (
+	errWorkspaceMemberListInvalid         = errors.New(errorCodeWorkspaceMemberListInvalid)
 	errWorkspaceMemberListCursorInvalid   = errors.New(errorCodeWorkspaceMemberListCursorInvalid)
 	errWorkspaceMemberListRevisionChanged = errors.New(errorCodeWorkspaceMemberListRevisionChanged)
 )
@@ -34,6 +37,8 @@ type workspaceMemberListCursor struct {
 type workspaceMemberListQuery struct {
 	Limit             int
 	AuthorityRevision *int
+	// Order is the order and words of a windowed read (workspace_member_directory_order.go).
+	Order workspaceMemberDirectoryOrder
 }
 
 type storedWorkspaceMemberDirectoryRow struct {
@@ -58,8 +63,11 @@ func readWorkspaceMemberDirectory(event *core.RequestEvent) error {
 	if storageFailure(err) {
 		return err
 	}
-	if err != nil || workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, "Check the member query range.")
+	if err == nil && (workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength) {
+		err = refuse(errWorkspaceMemberListInvalid, "the path's workspace ID has from 1 to %d characters", maxWorkspacePermissionIdentifierLength)
+	}
+	if err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, refusalMessage("Check the member query.", refusalReason(err)))
 	}
 	response, err := loadWorkspaceMemberDirectoryPage(
 		event.App, user.Id, workspaceID, event.Request.URL.Query().Get("cursor"), query,
@@ -68,7 +76,7 @@ func readWorkspaceMemberDirectory(event *core.RequestEvent) error {
 	case isPermissionDenied(err):
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	case errors.Is(err, errWorkspaceMemberListCursorInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListCursorInvalid, "Check the member query position.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListCursorInvalid, refusalMessage("Check the member query.", refusalReason(err)))
 	case errors.Is(err, errWorkspaceMemberListRevisionChanged):
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberListRevisionChanged, "The workspace members changed. Load them again from the start.")
 	case err != nil:
@@ -85,40 +93,63 @@ func readWorkspaceMemberDirectory(event *core.RequestEvent) error {
 	}
 }
 
+// workspaceMemberListParameters are what the member list's query takes.
+var workspaceMemberListParameters = []string{"cursor", "limit", "authorityRevision", "sort", "order", "locale", "q", "roles"}
+
+// parseWorkspaceMemberListQuery reads the member list's query; a refusal says
+// which value is wrong and what it takes.
 func parseWorkspaceMemberListQuery(request *http.Request) (workspaceMemberListQuery, error) {
 	query := request.URL.Query()
-	for key, values := range query {
-		if (key != "cursor" && key != "limit" && key != "authorityRevision") || len(values) != 1 {
-			return workspaceMemberListQuery{}, errors.New(errorCodeWorkspaceMemberListInvalid)
+	for _, key := range slices.Sorted(maps.Keys(query)) {
+		if !slices.Contains(workspaceMemberListParameters, key) {
+			return workspaceMemberListQuery{}, refuse(errWorkspaceMemberListInvalid, "%q isn't a parameter of this list, which takes %s",
+				key, strings.Join(workspaceMemberListParameters, ", "))
+		}
+		if times := len(query[key]); times != 1 {
+			return workspaceMemberListQuery{}, refuse(errWorkspaceMemberListInvalid, "%s is given %d times: give it once", key, times)
 		}
 	}
-	limit, err := workspaceMemberListPageLimit(query.Get("limit"))
+	order, err := parseWorkspaceMemberDirectoryOrder(query)
 	if err != nil {
 		return workspaceMemberListQuery{}, err
 	}
-	result := workspaceMemberListQuery{Limit: limit}
+	limit, err := workspaceMemberListPageLimit(query.Get("limit"), order.ordered())
+	if err != nil {
+		return workspaceMemberListQuery{}, err
+	}
+	result := workspaceMemberListQuery{Limit: limit, Order: order}
 	if raw := strings.TrimSpace(query.Get("authorityRevision")); raw != "" {
 		revision, err := strconv.Atoi(raw)
 		if err != nil || revision < 0 {
-			return workspaceMemberListQuery{}, errors.New(errorCodeWorkspaceMemberListInvalid)
+			return workspaceMemberListQuery{}, refuse(errWorkspaceMemberListInvalid, "authorityRevision is the number this list's last answer gave, not %q", raw)
 		}
 		result.AuthorityRevision = &revision
 	}
-	if query.Get("cursor") != "" && result.AuthorityRevision == nil {
-		return workspaceMemberListQuery{}, errors.New(errorCodeWorkspaceMemberListInvalid)
+	// A window in order goes on from its place however the members changed;
+	// a read by account, page after page, holds to the revision it began at.
+	if query.Get("cursor") != "" && result.AuthorityRevision == nil && !order.ordered() {
+		return workspaceMemberListQuery{}, refuse(errWorkspaceMemberListInvalid, "cursor without sort goes with authorityRevision, the one the answer that gave the cursor has")
 	}
 	return result, nil
 }
 
-func workspaceMemberListPageLimit(raw string) (int, error) {
+// workspaceMemberListPageLimit is how many a page holds, up to
+// workspaceMemberListMaximumPageSize: in order, a window's unless asked — a
+// list scrolled down reads again in one request what it had read window
+// after window — and by account, the usual page's.
+func workspaceMemberListPageLimit(raw string, ordered bool) (int, error) {
+	usual := workspaceMemberListDefaultPageSize
+	if ordered {
+		usual = workspaceMemberListWindowSize
+	}
 	if value := strings.TrimSpace(raw); value != "" {
 		limit, err := strconv.Atoi(value)
 		if err != nil || limit < 1 || limit > workspaceMemberListMaximumPageSize {
-			return 0, errors.New(errorCodeWorkspaceMemberListInvalid)
+			return 0, refuse(errWorkspaceMemberListInvalid, "%s", queryCountProblem("limit", workspaceMemberListMaximumPageSize, raw))
 		}
 		return limit, nil
 	}
-	return workspaceMemberListDefaultPageSize, nil
+	return usual, nil
 }
 
 func loadWorkspaceMemberDirectoryPage(
@@ -132,9 +163,14 @@ func loadWorkspaceMemberDirectoryPage(
 		Members: []workspaceMemberDirectoryItem{}, Invitations: []workspaceMemberInvitation{},
 	}
 	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
-		cursor, err := decodeWorkspaceMemberListCursor(
-			rawCursor, principalID, workspaceID, query.Limit,
-		)
+		var cursor workspaceMemberListCursor
+		var place *organizationSettingsMemberPlace
+		var err error
+		if query.Order.ordered() {
+			place, err = decodeWorkspaceMemberWindowCursor(rawCursor, principalID, workspaceID, query)
+		} else {
+			cursor, err = decodeWorkspaceMemberListCursor(rawCursor, principalID, workspaceID, query.Limit)
+		}
 		if err != nil {
 			return err
 		}
@@ -173,21 +209,29 @@ func loadWorkspaceMemberDirectoryPage(
 		if response.CurrentMember.IdentityManaged, err = workspaceMemberProvisionedBySCIM(txApp, workspaceID, principalID); err != nil {
 			return err
 		}
-		// The waiting invitations come with the first page.
-		if cursor.Version == 0 && authorization.Role == workspaceRoleOwner {
-			if response.Invitations, err = loadWorkspaceMemberInvitations(txApp, workspaceID); err != nil {
+		// The first of the waiting invitations come with the first page
+		// (workspace_member_invitation_list.go).
+		if rawCursor == "" && authorization.Role == workspaceRoleOwner {
+			window, err := loadWorkspaceMemberInvitationWindow(txApp, workspaceID, "", workspaceMemberInvitationWindowSize)
+			if err != nil {
 				return err
 			}
+			response.Invitations, response.InvitationsNext, response.InvitationCount = window.Invitations, window.Next, &window.Count
 		}
-		rows, err := loadWorkspaceMemberDirectoryRows(
-			txApp, workspaceID, principalID, authorization.Restricted, cursor.AfterUserID, query.Limit,
-		)
+		var rows []storedWorkspaceMemberDirectoryRow
+		hasMore := false
+		if query.Order.ordered() {
+			rows, err = workspaceMemberDirectoryWindow(txApp, workspaceID, principalID, authorization.Restricted, query, place, &response)
+		} else {
+			rows, err = loadWorkspaceMemberDirectoryRows(
+				txApp, workspaceID, principalID, authorization.Restricted, cursor.AfterUserID, query.Limit,
+			)
+			if hasMore = len(rows) > query.Limit; hasMore {
+				rows = rows[:query.Limit]
+			}
+		}
 		if err != nil {
 			return err
-		}
-		hasMore := len(rows) > query.Limit
-		if hasMore {
-			rows = rows[:query.Limit]
 		}
 		ids := make([]string, 0, len(rows))
 		for _, row := range rows {
@@ -335,6 +379,12 @@ func encodeWorkspaceMemberListCursor(cursor workspaceMemberListCursor) (string, 
 	return result, nil
 }
 
+// refuseWorkspaceMemberListCursor refuses a cursor that isn't this person's
+// list's.
+func refuseWorkspaceMemberListCursor() error {
+	return refuse(errWorkspaceMemberListCursorInvalid, queryCursorProblem)
+}
+
 func decodeWorkspaceMemberListCursor(
 	raw string,
 	principalID string,
@@ -345,26 +395,29 @@ func decodeWorkspaceMemberListCursor(
 		return workspaceMemberListCursor{}, nil
 	}
 	if len(raw) > workspaceMemberListCursorBytes {
-		return workspaceMemberListCursor{}, errWorkspaceMemberListCursorInvalid
+		return workspaceMemberListCursor{}, refuseWorkspaceMemberListCursor()
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(raw)
 	if err != nil {
-		return workspaceMemberListCursor{}, errWorkspaceMemberListCursorInvalid
+		return workspaceMemberListCursor{}, refuseWorkspaceMemberListCursor()
 	}
 	decoder := json.NewDecoder(bytes.NewReader(decoded))
 	decoder.DisallowUnknownFields()
 	cursor := workspaceMemberListCursor{}
 	if err := decoder.Decode(&cursor); err != nil {
-		return workspaceMemberListCursor{}, errWorkspaceMemberListCursorInvalid
+		return workspaceMemberListCursor{}, refuseWorkspaceMemberListCursor()
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return workspaceMemberListCursor{}, errWorkspaceMemberListCursorInvalid
+		return workspaceMemberListCursor{}, refuseWorkspaceMemberListCursor()
 	}
 	canonical, err := encodeWorkspaceMemberListCursor(cursor)
 	if err != nil || canonical != raw || cursor.Version != workspaceMemberListCursorVersion ||
 		cursor.PrincipalID != principalID || cursor.WorkspaceID != workspaceID ||
-		cursor.AuthorityRevision < 0 || cursor.AfterUserID == "" || cursor.Limit != limit {
-		return workspaceMemberListCursor{}, errWorkspaceMemberListCursorInvalid
+		cursor.AuthorityRevision < 0 || cursor.AfterUserID == "" {
+		return workspaceMemberListCursor{}, refuseWorkspaceMemberListCursor()
+	}
+	if cursor.Limit != limit {
+		return workspaceMemberListCursor{}, refuse(errWorkspaceMemberListCursorInvalid, "%s", queryCursorLimitProblem(cursor.Limit, limit))
 	}
 	return cursor, nil
 }

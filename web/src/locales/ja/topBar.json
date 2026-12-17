@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "このサーバーはメールを送信しないため、招待リンクは相手の行の「招待リンクをコピー」で伝えてください。",
     "inviteMailNoLinkDetail": "このサーバーには公開アドレスがないため、メールにリンクが含まれていません。招待リンクは相手の行の「招待リンクをコピー」で伝えてください。",
     "inviteMailLimitedDetail": "招待メールの上限を超えたため、メールは送信されませんでした。招待リンクは相手の行の「招待リンクをコピー」で伝えてください。",
+    "inviteMailLaterDetail": "招待メールの上限を超えたため、メールは{{time}}ごろに送信されます。早めに伝えるには、該当する行の「招待リンクをコピー」から招待リンクを共有してください。",
     "inviteMailFailedDetail": "招待メールを送信できませんでした。招待リンクは相手の行の「招待リンクをコピー」で伝えてください。"
   },
   "user": "ユーザー",
@@ -103,7 +104,7 @@
     "unknown": "ユーザーへの共有やWeb上で公開する"
   },
   "landingBanner": {
-    "text": "新しいワークスペースメンバーはこのページから始まります",
+    "text": "招待したユーザーが最初に表示するページです",
     "change": "ページを変更"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "このコンピューターでのみ開けます。他のユーザーはまだ閲覧できません。",
+    "loopback_away": "Leafenが動作しているコンピューターでのみ開けます。他のユーザーはまだ閲覧できません。",
     "home": "このネットワーク内でのみ開けます。外部のユーザーはまだ閲覧できません。"
   },
   "requestEdit": "編集権限をリクエスト",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "このページが見つかりませんでした。",
   "editRequest_failed": "リクエストを送信できませんでした。もう一度お試しください。",
   "guestInviteNeedsApproval": "ゲストを招待できるのはワークスペースのオーナーだけです。オーナーに追加を依頼してください。",
-  "requestGuestInvite": "オーナーに依頼",
-  "guestInviteRequested": "{{name}}を招待するようオーナーに依頼しました",
+  "guestInviteRequested": "{{name}}のアクセス権をリクエストしました",
   "inviteFailed": "招待の送信に失敗しました",
   "inviteFailedOk": "OK",
   "email": "メールで招待済み",
   "emailNotSent": "メール未送信",
+  "emailLater": "メールは{{time}}ごろに送信されます",
   "emailNoLink": "メールにリンクがありません",
   "fullAccessDescription": "編集、提案、コメント、共有",
   "canEditDescription": "編集、サジェスト、コメント",
@@ -262,8 +264,10 @@
   "discardInviteTitle": "保存していない変更を破棄しますか？",
   "discardInvite": "はい",
   "keepInvite": "キャンセル",
-  "appManaged": "アプリによって管理されています",
-  "openApp": "アプリで開く",
+  "appManaged": "アプリが管理",
+  "platformManaged": "アプリによって管理されています",
+  "openApp": "アプリを開く",
+  "platformOpen": "アプリで開く",
   "copiedRestrictedPageLink": "リンクをコピーしました。このページにアクセスできる人だけが開くことができます。",
   "copiedPageLinkWebLinkOn": "リンクをコピーしました。このリンクを開けるのは、すでにアクセス権があるユーザーだけです。公開リンクが必要な場合は、共有の「リンクをコピー」を使ってください。",
   "copiedPrivatePageLink": "リンクをコピーしました。ページを共有するまで、開けるのはあなただけです。",
@@ -354,5 +358,35 @@
   "shareOffline": {
     "title": "サーバーに接続されていません",
     "body": "再接続すると、共有と公開を変更できるようになります。"
+  },
+  "splitBand": {
+    "blockMove": "このページと{{other}}の間の移動に失敗し、元に戻せなかったため、サーバー管理者がそのままの状態にしました。",
+    "workspaceMove": "このページを別のワークスペースに移動する処理に失敗し、元に戻せなかったため、サーバー管理者がそのままの状態にしました。",
+    "blockMoveGivenUp": "このページと{{other}}の間でブロックの移動に失敗し、すべてを元に戻せませんでした。ブロックは次のように残っています：",
+    "blockCopyGivenUp": "このページへのブロックのコピーに失敗し、コピーされたブロックをすべて削除できませんでした。残ったものは次のとおりです：",
+    "moveStopped": "移動に失敗し、すべてを元に戻せませんでした。{{place}}の末尾にまだ残っています：{{parts}}",
+    "copyStopped": "コピーに失敗し、コピーしたものをすべて削除できませんでした。{{place}}にまだ残っています：{{parts}}",
+    "side": "{{place}}内：{{parts}}",
+    "sideLast": "{{place}}の末尾：{{parts}}",
+    "otherPage": "別のページ",
+    "otherWorkspace": "別のワークスペース",
+    "untitledPage": "新規ページ",
+    "untitledWorkspace": "無題のワークスペース",
+    "databaseGroup": "「{{name}}」の{{parts}}",
+    "databaseGroupUnnamed": "データベースの{{parts}}",
+    "part": {
+      "blocks_other": "{{count}}ブロック",
+      "database": "データベース自体",
+      "views_other": "{{count}}個のビュー",
+      "properties_other": "{{count}}件のプロパティ",
+      "rows_other": "{{count}}行",
+      "databaseParts_other": "{{count}}件のその他の部分",
+      "pages": "ページ",
+      "content": "ページコンテンツ",
+      "comments": "コメント",
+      "databases": "データベース",
+      "files": "ファイル",
+      "other": "その他のレコード"
+    }
   }
 }

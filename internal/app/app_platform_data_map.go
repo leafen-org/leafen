@@ -29,21 +29,36 @@ func registerAppDataMapRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformWorkspacesPath, readAppWorkspacesRoute)
 }
 
+// appDataMapOwner is the running app whose data a key's call reads: a page
+// plugin's install, or a platform app's places (platformAppDataOwner), for
+// its account or its person asking there.
+func appDataMapOwner(app core.App, authority userKeyAuthority) (storedAppInstall, appManifest, bool, error) {
+	if installID := authority.appDataInstall(); strings.HasPrefix(installID, platformAppInstallPrefix) {
+		install, manifest, err := platformAppDataOwner(app, installID, authority.TenancyKey)
+		return install, manifest, err == nil, err
+	}
+	install, err := loadAppInstall(app, authority.AppInstallID)
+	if errors.Is(err, errAppInstallNotFound) || err == nil && (install.Status != "active" || install.RemovedAt != 0) {
+		return install, appManifest{}, false, nil
+	}
+	if err != nil {
+		return install, appManifest{}, false, err
+	}
+	_, manifest, err := loadAppPackage(app, install.PackageHash)
+	return install, manifest, err == nil, err
+}
+
 func readAppDataMapRoute(event *core.RequestEvent) error {
 	authority, ok := event.Get(userKeyAuthorityKey).(userKeyAuthority)
 	if !ok || authority.AppInstallID == "" || authority.TenancyKey == "" {
 		return apiError(event, http.StatusForbidden, errorCodeAppRelayDenied, "Only the app itself reads its data's places.")
 	}
-	install, err := loadAppInstall(event.App, authority.AppInstallID)
+	install, manifest, found, err := appDataMapOwner(event.App, authority)
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
-	if install.Status != "active" || install.RemovedAt != 0 {
+	if !found {
 		return apiError(event, http.StatusNotFound, errorCodeAppInstallNotFound, "App not found.")
-	}
-	_, manifest, err := loadAppPackage(event.App, install.PackageHash)
-	if err != nil {
-		return appPlatformFailure(event, err)
 	}
 	answer := appDataMapWire{Items: []appDataEntryWire{}}
 	err = event.App.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_app_workspaces}}

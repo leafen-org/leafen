@@ -1,0 +1,495 @@
+/* The messenger's frame, continued (frame.css, then this, menus.css, marks.css —
+   imported in that order, as one sheet was): the composer, lines the
+   messenger writes, messages under one another, the first screen, the
+   thread pane and a message's tools. */
+
+/* Composer */
+.m-composer {
+  position: relative;
+  margin: 0 20px 20px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-raised);
+  flex: none;
+}
+.m-composer-tools,
+.m-composer-bottom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  color: var(--m-icon);
+}
+.m-composer-tools .m-icon-button,
+.m-composer-bottom .m-icon-button {
+  width: 28px;
+  height: 28px;
+}
+.m-composer-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--m-line);
+}
+.m-editor {
+  min-height: 22.5px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 8px 12px;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The empty box's words: while it holds no words, over its one empty line —
+   gone as soon as the line has a letter, even one still being put together,
+   with nothing about the box changed meanwhile. */
+.m-editor:empty::before,
+.m-editor.m-blank:has(> div:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  color: var(--m-text-dim);
+  pointer-events: none;
+}
+.m-send {
+  margin-left: auto;
+  display: flex;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.m-send > button {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  width: 32px;
+}
+.m-send > button + button {
+  width: 22px;
+  border-left: 1px solid var(--m-shadow-soft);
+}
+.m-send.m-ready > button {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-status {
+  margin: auto;
+  color: var(--m-text-dim);
+}
+
+/* A line the messenger writes (someone joined), small and grey. */
+.m-system {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 20px 4px 28px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+/* A canvas named in a line (a canvas tab's update): its icon and title, a
+   link to it. */
+.m-canvas-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0 2px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+  font: inherit;
+  cursor: pointer;
+}
+.m-system .m-time {
+  margin-left: 4px;
+}
+.m-system-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+}
+/* A message under the one before it: no picture, no name, its time shown
+   where the picture would be while the pointer is over it. */
+.m-message.m-follow {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.m-follow-time {
+  visibility: hidden;
+  width: 36px;
+  color: var(--m-text-dim);
+  font-size: 12px;
+  line-height: 22.5px;
+  text-align: right;
+}
+.m-message.m-follow:hover .m-follow-time {
+  visibility: visible;
+}
+
+/* The first screen of a server with no workspace yet. */
+.m-start {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.m-start-card {
+  width: min(560px, calc(100% - 40px));
+  padding: 40px;
+  border-radius: 12px;
+  background: var(--m-view);
+}
+.m-start-card h1 {
+  margin: 0 0 12px;
+  color: var(--m-text-bright);
+  font: 900 30px/1.25 var(--m-font);
+}
+.m-start-card p {
+  margin: 0 0 20px;
+  color: var(--m-text);
+}
+.m-start-card input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  font: 18px var(--m-font);
+}
+.m-start-card .m-primary {
+  margin-top: 20px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 8px;
+  background: var(--m-send);
+  color: var(--m-on-accent);
+  font: 700 15px var(--m-font);
+}
+.m-start-card .m-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.m-start-error {
+  margin-top: 12px;
+  color: var(--m-warning);
+}
+
+/* With a thread open, its pane takes the right of the panel. */
+.m-panel.m-with-thread {
+  grid-template-columns: var(--sidebar-width, 318px) minmax(0, 1fr) 400px;
+}
+.m-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--m-line);
+  background: var(--m-view);
+}
+.m-thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 49px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-text-bright);
+  flex: none;
+}
+/* A side pane's title, as Slack's: 15px in the text's color (the
+   keyboard shortcuts' own is larger — panes.css). */
+.m-thread-head strong {
+  color: var(--m-text);
+  font: 900 15px/22.5px var(--m-font);
+}
+.m-thread-where {
+  margin-left: 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-thread-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.m-thread-count-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 20px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-thread-count-line::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--m-line);
+}
+
+/* A message's tools, over its top right while the pointer is on it. */
+.m-message {
+  position: relative;
+}
+.m-tools {
+  position: absolute;
+  top: -16px;
+  right: 20px;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 0 0 1px var(--m-shadow-soft), 0 4px 12px var(--m-shadow-mid);
+  /* Over the early access card, which stands over the newest messages. */
+  z-index: 9;
+}
+/* Reached by the keys, not merely pressed on, it keeps them too; and while
+   something of theirs is open. */
+.m-message:hover .m-tools,
+.m-message:focus-visible .m-tools,
+.m-message:has(:focus-visible) .m-tools,
+.m-message .m-tools:has(.m-menu-catch, .m-modal-back) {
+  display: flex;
+}
+.m-message:focus {
+  outline: none;
+}
+.m-message:focus-visible {
+  outline: 1px solid var(--m-link);
+  outline-offset: -1px;
+}
+.m-tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  color: var(--m-icon);
+  font-size: 16px;
+}
+.m-tool:hover {
+  background: var(--m-hover);
+}
+.m-picker,
+.m-menu {
+  position: fixed;
+  top: 38px;
+  right: 0;
+  padding: 6px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  z-index: 5;
+}
+.m-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: 2px;
+}
+.m-picker button {
+  height: 32px;
+  border-radius: 4px;
+  font-size: 18px;
+}
+.m-picker button:hover,
+.m-menu button:hover {
+  background: var(--m-hover);
+}
+.m-menu {
+  min-width: 240px;
+}
+.m-menu button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 16px;
+  border-radius: 4px;
+  text-align: left;
+}
+/* An item led by its icon stands at the left with it. */
+.m-menu button:has(> svg:first-child),
+.m-menu button:has(> .m-bell-off:first-child) {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.m-menu kbd {
+  color: var(--m-text-dim);
+  font: inherit;
+}
+.m-menu button:has(> svg:first-child) > kbd,
+.m-menu button:has(> svg:first-child) > svg:last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+.m-danger {
+  color: var(--m-danger);
+}
+.m-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.m-reaction {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--m-reaction);
+  font-size: 12px;
+  color: var(--m-text);
+}
+.m-reaction.m-mine {
+  border-color: var(--m-link);
+  background: var(--m-link-soft);
+  color: var(--m-link);
+}
+.m-reaction-add {
+  display: none;
+}
+.m-message:hover .m-reaction-add {
+  display: flex;
+}
+.m-thread-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.m-thread-link:hover {
+  background: var(--m-view);
+  outline: 1px solid var(--m-line);
+}
+.m-thread-count {
+  color: var(--m-link);
+  font-weight: 700;
+  font-size: 13px;
+}
+.m-edited {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-tombstone {
+  color: var(--m-text-dim);
+}
+.m-highlight,
+.m-editing {
+  background: var(--m-highlight);
+}
+.m-edit .m-composer {
+  margin: 4px 0;
+  background: var(--m-view);
+}
+.m-edit-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.m-plain,
+.m-green {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.m-plain {
+  border: 1px solid var(--m-line);
+}
+.m-green {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-also {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+
+/* One row as high as the screen, so a window's most height (100%) is the
+   screen's however much it holds. */
+.m-modal-back {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: var(--m-backdrop);
+  z-index: 10;
+}
+.m-modal:focus {
+  outline: none;
+}
+/* A window, as Slack's: 520 wide with its sides, its title 21 from the top
+   in a head 70 high, its close button 36 square 20 in from the corner, a
+   faint ring and a deep shadow. */
+.m-modal {
+  position: relative;
+  width: min(464px, calc(100% - 96px));
+  padding: 21px 28px 24px;
+  border-radius: 8px;
+  background: var(--m-view);
+  box-shadow: 0 0 0 1px var(--m-modal-ring), 0 18px 48px var(--m-modal-shadow);
+  color: var(--m-text);
+}
+.m-modal h2 {
+  margin: 0 0 12px;
+  color: var(--m-text);
+  font: 900 22px/27.5px var(--m-font);
+}
+/* A title alone at a window's top stands in its head as one in .m-dialog-head does. */
+.m-modal > h2:first-child {
+  margin-bottom: 0;
+  padding-bottom: 21.5px;
+}
+.m-modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+/* A window's buttons, one size whichever they are: Slack's medium button,
+   its green the window's own. */
+.m-modal-buttons > button,
+.m-modal .m-dialog-foot :is(.m-green, .m-outline, .m-plain, .m-red) {
+  min-width: 80px;
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px;
+  font: 700 15px var(--m-font);
+}
+.m-red {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background: var(--m-danger);
+  color: var(--m-on-accent);
+  font-weight: 700;
+}
+
+.m-tools:has(.m-menu, .m-picker) {
+  display: flex;
+}
+/* A message of a person the reader hid, covered until asked for. */
+.m-covered-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 20px;
+  background: none;
+  color: var(--m-icon);
+}

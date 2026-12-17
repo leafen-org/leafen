@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { PeopleSearchFailed, type PeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SharePersonMark } from "@/components/page/SharePersonMark";
 import { ChevronLeft, ChevronRight, EnvelopeLetterIcon } from "@/icons/leafen";
@@ -34,7 +35,7 @@ export type AddMembersTouchSuggestion = {
  * the invitation.
  */
 export function WorkspaceAddMembersTouch({
-  wide, dialogRef, titleId, listId, zIndex, request, busy, loading, view, onView, field, suggestions, activeKey, onPick, unfound,
+  wide, dialogRef, titleId, listId, zIndex, request, busy, loading, view, onView, field, suggestions, activeKey, onPick, unfound, search,
   error, errorId, nameInvitations, role, onCancel, onSend,
 }: {
   /** A touch screen wider than a phone: the window in the screen's middle. */
@@ -57,6 +58,8 @@ export function WorkspaceAddMembersTouch({
   /** Words typed that are no address and find no one, asked to go on to an address: the rule the window's
    *  list shows as its "✉ 〈typed〉" row (WorkspaceAddMembersDialog's unfoundWords). */
   unfound: string;
+  /** Whether the names could be searched, said with a way to search again when not. */
+  search: Pick<PeopleSearch, "failed" | "retry">;
   error: string;
   errorId: string;
   /** "이름으로 초대"'s body, under its head. */
@@ -117,6 +120,7 @@ export function WorkspaceAddMembersTouch({
               </div>
             ))}
           </div> : null}
+          <div className={phoneCss.namesUnread}><PeopleSearchFailed search={search} /></div>
           {error ? <p id={errorId} className={`${styles.error} ${phoneCss.error}`} role="alert">{error}</p> : null}
           {request ? null : <div className={phoneCss.part}>
             <button type="button" className={phoneCss.row} data-add-members-by-name onClick={() => onView("name")}>

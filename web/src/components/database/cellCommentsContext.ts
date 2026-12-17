@@ -87,6 +87,8 @@ export type CellComments = {
   open(at: { rowId: string; property: CellProperty; commentIds: readonly string[]; rect: DOMRect }): void;
   /** A row's comment count pressed: its discussions, under the count. */
   openRow(at: { rowId: string; rect: DOMRect }): void;
+  /** Whether any of these threads is open on some of a value's words, which then show marked. */
+  wordsOpen(commentIds: readonly string[]): boolean;
   /** Whether this reader may start a discussion here. */
   canComment: boolean;
   shown: CellCommentsShownStore;

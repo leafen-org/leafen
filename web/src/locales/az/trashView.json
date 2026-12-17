@@ -25,7 +25,10 @@
     "deletedForever": "Həmişəlik silindi",
     "couldntDelete": "Səhifə silinə bilmədi",
     "couldntRestore": "Səhifə bərpa edilə bilmədi",
-    "deletingAlready": "Bu səhifə artıq həmişəlik silinir. Silinmə başa çatdıqda zibil qutusundan çıxarılacaq."
+    "deletingAlready": "Bu səhifə artıq həmişəlik silinir. Silinmə başa çatdıqda zibil qutusundan çıxarılacaq.",
+    "restoredMeanwhile": "Bu səhifə bu arada başqa yerdə bərpa edildi, buna görə də həmişəlik silinmədi.",
+    "databaseGoneMeanwhile": "Bu verilənlər bazası bu arada başqa yerdə həmişəlik silinib və ya sizin üçün bağlanıb.",
+    "databaseRestoredMeanwhile": "Bu verilənlər bazası bu arada başqa yerdə bərpa edildi, buna görə də həmişəlik silinmədi."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} bu səhifəni {{when}} Zibil qutusuna köçürüb.",

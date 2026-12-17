@@ -35,7 +35,7 @@ function duplicateKeys() {
  * leads with "제목 행" and the first column's with "제목 열", switches that
  * keep the menu open.
  */
-export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge, footer, header, onAction, onClose }: {
+export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge, footer, header, givesCaretBack, onAction, onClose }: {
   kind: SimpleTableMenuKind;
   /** The grip pressed, or for cells the point pressed. */
   anchor: PopoverRect;
@@ -48,6 +48,12 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
   footer?: ReactNode;
   /** The first row's or column's header switch: on now, its label, and its turn. */
   header?: { on: boolean; label: string; onToggle(): void };
+  /**
+   * Whether, closing, it gives the focus back to the cell it was opened from: the caret's. Over chosen cells, or ones
+   * just emptied, no caret shows; given back once a press's closing was painted, the caret stood in the first of them
+   * and took what was typed next.
+   */
+  givesCaretBack: () => boolean;
   onAction: (action: string) => void;
   /** Closed by Escape (what it was for stays chosen) or by a press elsewhere. */
   onClose: (byEscape: boolean) => void;
@@ -63,7 +69,8 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
     ? placeBeside(anchor, size, viewport, { gap: 2, offsetTop: 3 })
     : kind === "column" ? placeAround({ ...anchor, left: anchor.left + 2, right: anchor.right + 2 }, size, viewport, { gap: 3 })
       : placeAtPoint({ x: anchor.left, y: anchor.top + 1 }, size, viewport), [anchor, kind], undefined, false);
-  const { zIndex } = useOverlayLayer(true, { kind: "menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
+  const { zIndex } = useOverlayLayer(true, { kind: "menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false),
+    shouldRestoreFocus: givesCaretBack });
   // Its search takes the keys: a row's grip pressed, a letter typed goes into the menu's search.
   useEffect(() => { searchRef.current?.focus({ preventScroll: true }); }, []);
   const line = kind !== "cells", rtl = readsRightToLeft();

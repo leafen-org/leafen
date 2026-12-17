@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import { opensPageUpdates } from "@/lib/pageAnalyticsPanelService";
 import { forgetSidePanel, keepSidePanel, keptSidePanel, type KeptSidePanel } from "./pageSidePanelKept";
@@ -33,7 +33,7 @@ export function pageSidePanelDocks(kind: PageSidePanelKind | null, screen: { pho
  * by panelOpeningBeside.
  */
 export function usePageSidePanel(kind: PageSidePanelKind | null, close: () => void, pageId?: string) {
-  const { sidebarWidth, collapseSidebar, phone, touch } = useSidebarLayout(true);
+  const { collapseSidebar, phone, touch } = useSidebarLayout(true), { sidebarWidth } = useSidebarRoom();
   const docked = pageSidePanelDocks(kind, { phone, touch });
   const latest = useRef({ sidebarWidth, collapseSidebar, close });
   latest.current = { sidebarWidth, collapseSidebar, close };

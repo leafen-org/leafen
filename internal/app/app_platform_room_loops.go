@@ -80,8 +80,13 @@ func (rooms *appRooms) runAppRoomLoop(app core.App, install storedAppInstall, ma
 		loop.run = run
 		appRoomLoops.Unlock()
 		input, _ := json.Marshal(map[string]any{"room": loop.room, "tenancy": loop.tenancy})
-		_, _, err := runAppWorkerWith(ctx, app, install, manifest, appRun{Trigger: "roomLoop", Ref: loop.room, Worker: run.worker,
-			Function: run.function, Input: input, Tenancy: loop.tenancy}, run, loop)
+		// A defect in the run is its failure, and the loop runs again
+		// (panic_guard.go).
+		err := guardedError(app, "app room loop", func() error {
+			_, _, err := runAppWorkerWith(ctx, app, install, manifest, appRun{Trigger: "roomLoop", Ref: loop.room, Worker: run.worker,
+				Function: run.function, Input: input, Tenancy: loop.tenancy}, run, loop)
+			return err
+		})
 		cancel()
 		appRoomLoops.Lock()
 		ended := loop.ended

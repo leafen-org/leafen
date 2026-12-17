@@ -33,7 +33,8 @@ import { useViewChoicePaste } from "./viewChoicePaste";
  * chosen rows go.
  *
  * Shift+press chooses an item, then every item between it and the next one so
- * pressed, in the view's order and across a board's columns. ↑ ↓ move as a
+ * pressed, in the view's order — a long list's items its window has not drawn
+ * among them — and across a board's columns. ↑ ↓ move as a
  * table's rows do (viewChoiceSteps.ts): to the item before the first chosen or
  * after the last, Shift with them stretching the choice from where it began,
  * and past an inline view's first or last item to its page's blocks, Shift+↓
@@ -108,6 +109,15 @@ type ItemMenu = (rowId: string, element: HTMLElement, duplicate?: () => void) =>
 
 const CardSelectionContext = createContext<CardSelection | null>(null);
 
+/**
+ * How a view sends its chosen rows to the trash (useViewMountRowMenu). Rows
+ * taking sub-items with them ask first, and the answer may come late, so the
+ * view lets the rows go from its choice as `going` says they go, not at the
+ * press: kept after all, they stay chosen (2026-12-13: Cancel at that
+ * question left nothing chosen).
+ */
+export type ViewRowsTrash = (rowIds: readonly string[], going?: () => void) => Promise<void>;
+
 export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, marqueeIn, keep }: {
   /** The view whose choice comes back with the way back or forward (selectionMemory.ts). */
   keep?: string;
@@ -115,7 +125,8 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   room?: string;
   /** The part of the view a drag from its empty room starts in, where not all of it (a timeline's canvas, not its table). */
   marqueeIn?: string;
-  onTrash?: (rowIds: string[]) => void;
+  /** Moves the chosen rows to the trash, `going` letting them go from the choice as they do (ViewRowsTrash). */
+  onTrash?: (rowIds: string[], going: () => void) => void;
   onMenu?: ItemMenu;
   onOpen?: (rowId: string) => void;
   /** Copies the chosen lines' rows, a row once for each line (copiesPlace), and gives back their copies. */
@@ -137,7 +148,10 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   const ends = useRef<{ anchor: string; head: string } | null>(null);
   // Each line once, where it first stands: a calendar draws a card going on into the next week once in each week, and
   // ↓ from it goes on to the next card, not to its own piece in the week after.
-  const order = () => [...new Set(Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice]") ?? [], (item) => cardLine(item) ?? ""))];
+  const drawn = () => [...new Set(Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice]") ?? [], (item) => cardLine(item) ?? ""))];
+  // The view's items in order: a long list's or gallery's undrawn too (useWindowedRows `lines`), so a Shift+press, a
+  // Shift+arrow and the page's keys reach across what its window draws as across what it shows, as ⌘A chooses them.
+  const order = () => [...windowedLines(root.current) ?? drawn()];
   // Chosen items drawn only by a part that stands for them (`data-card-choice-for`: a timeline's row of no date, in its table alone).
   const apart = (all: readonly string[]) => [...chosenNow.current].filter((id) => !all.includes(id)
     && root.current?.querySelector(`[data-card-choice-for="${CSS.escape(id)}"]`));
@@ -167,7 +181,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   // Every item it shows: a long list's undrawn too (useWindowedRows `lines`), and a timeline's rows of no date.
   const chooseAll = () => {
     ends.current = null;
-    setChosen(new Set([...windowedLines(root.current) ?? order(), ...Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice-for]") ?? [],
+    setChosen(new Set([...order(), ...Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice-for]") ?? [],
       (item) => item.dataset.cardChoiceFor ?? "")].filter(Boolean)));
   };
   // From a view tab's key the tab keeps the focus, its ring on the tab (viewTabChoice.ts).
@@ -180,8 +194,13 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   // A paste of blocks with them chosen goes on the page after the database (viewChoicePaste.ts).
   useViewChoicePaste(root, !!onTrash && chosen.size > 0, () => setChosen(new Set()));
   const join = useViewChoiceJoin({ root, order, chosen, ends, clear: () => setChosen(new Set()),
-    trash: () => { onTrash?.([...chosenRowsOf(chosenNow.current)]); setChosen(new Set()); },
+    trash: () => trashChosen([...chosenRowsOf(chosenNow.current)]),
     take: (ids, next, own) => { ends.current = next; setChosen(new Set(ids)); if (own) reach(next.head); else itemOf(next.head)?.scrollIntoView({ block: "nearest", inline: "nearest" }); } });
+  // Kept after all, at the question about their sub-items, the rows stay chosen; what was chosen meanwhile stays too.
+  const trashChosen = (rowIds: string[]) => {
+    const gone = new Set(rowIds);
+    onTrash?.(rowIds, () => setChosen((now) => new Set([...now].filter((line) => !gone.has(lineRowId(line))))));
+  };
   // A box's choice stretches from the item nearest where it began (viewMarquee.tsx).
   const chooseMany = (rowIds: readonly string[]) => {
     const first = rowIds[0];
@@ -275,8 +294,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
         event.stopPropagation();
         const copied = chosenPages(true);
         if (copied) void copyTextWithBlocks(copied.text, copied.blocks, copied.html, EDITOR_CLIPBOARD_BOUNDS);
-        onTrash([...rows]);
-        setChosen(new Set());
+        trashChosen([...rows]);
         return;
       }
       if (primaryModifier(event) && chordLetter(event) === "d" && onDuplicate) {
@@ -314,8 +332,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
       if (event.key === "Escape") { if (!escapeForWindowOver(root.current, event)) letGo(); }
       else if ((event.key === "Delete" || event.key === "Backspace") && onTrash) {
         event.preventDefault();
-        onTrash([...rows]);
-        setChosen(new Set());
+        trashChosen([...rows]);
       }
     };
     // A press anywhere but on a chosen item lets them go, but one that keeps
@@ -355,9 +372,8 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   // A row chosen whole, as its layout switch carries it (selectionMemory.ts), is shown by any of its lines and comes back as the
   // first of them (chosenAsLines), so a Shift+press stretches from it as from a choice made here (chooseMany) —
   // taken after the effect above lets the ends of none chosen go, as the view first shows.
-  const lines = () => windowedLines(root.current) ?? order();
-  const rowShown = (id: string) => shown(id) || (lineRowId(id) === id && lines().some((line) => lineRowId(line) === id));
-  useKeptChoice(keep ? `cards:${keep}` : null, chosen, (ids) => chooseNow.current.many([...chosenAsLines(ids, lines())]), rowShown,
+  const rowShown = (id: string) => shown(id) || (lineRowId(id) === id && order().some((line) => lineRowId(line) === id));
+  useKeptChoice(keep ? `cards:${keep}` : null, chosen, (ids) => chooseNow.current.many([...chosenAsLines(ids, order())]), rowShown,
     () => Boolean(root.current?.querySelector("[data-card-choice]")), false, keep);
   useEffect(() => {
     const copied = (event: Event) => {

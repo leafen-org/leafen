@@ -408,6 +408,18 @@ textarea { resize: none; }
 @property --page-peek-room { syntax: "*"; inherits: false; }
 @property --page-scrollbar-room { syntax: "*"; inherits: false; }
 @property --page-scrollbar { syntax: "*"; inherits: false; }
+/* The widest a page's top blocks stand (pageColumn.module.css), worked out on
+   the page's document as a length, which its lines are handed: a length
+   unchanged hands them nothing new, where the sum it is worked out from
+   would at each change of the page's width. Where a measure it is worked out
+   from is missing, its blocks keep to their column. */
+@property --page-block-cap { syntax: "<length-percentage>"; inherits: false; initial-value: calc(100% + 12px); }
+/* Where a page's text stands beside its discussions, and how much further
+   in than a page's a row's page opened whole stands its sides: read on the
+   page's document alone (pageColumn.module.css, PageView .doc), so a change
+   of the page's width moving the text tells its lines nothing. */
+@property --doc-start { syntax: "*"; inherits: false; }
+@property --doc-side-past { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
 /* A layer over the page keeps its scrolling to itself at either end: its
    own box does, laid down here once for every layer. On an iPhone or iPad

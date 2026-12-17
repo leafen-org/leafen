@@ -19,11 +19,14 @@ import { useAppPlatformKnown, useAppPlatformMissing } from "@/lib/appPlatformAva
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { useStartChoosing } from "@/lib/startChoice";
 import { usePageWorkspace } from "@/components/auth/usePageLoginWall";
+import { workspaceAppOf } from "@/components/apps/workspaceApp";
 import { resolveAuthenticatedProductRoute } from "./authenticatedProductRouteModel";
 import { PageNoAccess, PageNotFound, PageProblemPending } from "./PageNoAccess";
 import { useLeavingPage } from "./useLeavingPage";
 import { databaseAloneOn } from "@/lib/pagesOutsideList";
 import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
+import { PAGES_PLACES, rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
+import { useServerNewerHint } from "./ServerNewerHint";
 
 // The screens a link opens at their top (not pages, which keep their own place).
 const SCREENS_FROM_TOP: ReadonlySet<string> = new Set(["apps", "app", "developers", "myTasks"]);
@@ -43,10 +46,17 @@ function RouteFallback() {
 /**
  * A page that is there but the person can't open has its own screen. Only
  * one that isn't there at all reads as missing. One they may open that their
- * list doesn't hold opens in its place (pagesOutsideList.ts).
+ * list doesn't hold opens in its place (pagesOutsideList.ts). A missing page
+ * whose ID is one of the pages' place words (Home, settings, People …) opens
+ * that place: a Mac or Windows app of a version before the pages' own
+ * addresses read /pages/<word> as /p/<word> and hands it to the browser so,
+ * the settings or Home a notice or link meant (a page whose ID is the word
+ * opens as before, as it is found).
  */
-function PageProblem({ pageId, account, onAddAccount, onRequestAccess, onKnown, onReadList, onReadPage, listCurrent }: {
+function PageProblem({ pageId, placeWord, account, onAddAccount, onRequestAccess, onKnown, onReadList, onReadPage, listCurrent }: {
   pageId: string;
+  /** The place the page's ID names when it is one of the pages' place words. */
+  placeWord?: string;
   account: string;
   onAddAccount?: () => void;
   onRequestAccess: (pageId: string) => Promise<AccessRequestOutcome>;
@@ -87,14 +97,16 @@ function PageProblem({ pageId, account, onAddAccount, onRequestAccess, onKnown, 
     return () => { current = false; };
   }, [pageId, pageRead]);
   const known = workspaceName !== undefined && (!workspaceName || (listRead && pageRead));
+  const toPlace = known && !workspaceName && placeWord ? placeWord : null;
   const checkAccess = useCallback(async () => { await onReadList?.(); }, [onReadList]);
   useEffect(() => {
-    if (known) onKnown?.(pageId, workspaceName ? "no-access" : "missing");
-  }, [known, onKnown, pageId, workspaceName]);
+    if (toPlace) replaceRoute(`/${toPlace}${window.location.search}${window.location.hash}`);
+    else if (known) onKnown?.(pageId, workspaceName ? "no-access" : "missing");
+  }, [known, onKnown, pageId, toPlace, workspaceName]);
   // Its outline, not an empty page beside a list that holds nothing.
-  if (!known) return <PageProblemPending />;
+  if (!known || toPlace) return <PageProblemPending />;
   if (!workspaceName) return <PageNotFound account={account} onAddAccount={onAddAccount} />;
-  return <PageNoAccess pageId={pageId} workspaceName={workspaceName} appSlug={workspace?.appSlug} account={account} onAddAccount={onAddAccount}
+  return <PageNoAccess pageId={pageId} workspaceName={workspaceName} app={workspaceAppOf(workspace)} account={account} onAddAccount={onAddAccount}
     onRequest={onRequestAccess} onCheckAccess={onReadList ? checkAccess : undefined} />;
 }
 
@@ -123,6 +135,9 @@ function RouteProblem({ kind, workspaceName = "" }: {
   // A page that was open and is no longer reachable keeps no name in the
   // window, as the same address loaded afresh.
   useEffect(() => { resetDocumentChrome(); }, []);
+  // An address the app can't read may be a newer server's: the update is offered beside the way home.
+  const newerHint = useServerNewerHint(styles.restoreButton);
+  const hint = kind === "invalid" || kind === "not-found" ? newerHint : null;
   const home = (
     <button
       type="button"
@@ -139,7 +154,8 @@ function RouteProblem({ kind, workspaceName = "" }: {
       <div className={styles.missing} data-surface="route-problem" role="status">
         <h1 className={styles.missingHeading}>{title}</h1>
         <p>{body}</p>
-        <div className={styles.missingActions}>{home}</div>
+        {hint ? <p data-server-newer-hint="">{hint.text}</p> : null}
+        <div className={styles.missingActions}>{hint?.action}{home}</div>
       </div>
     </>
   );
@@ -201,7 +217,7 @@ export function AuthenticatedProductRoute({
   const homeRedirect = homeRouteRedirectForPath(pathname);
   const route = routeInfoFromPath(pathname);
   // A build without the app platform has no app places (null until known),
-  // and a phone's own server or the App Store edition says why there.
+  // and the App Store edition says why there.
   const appPlatform = useAppPlatformKnown();
   const appPlatformMissing = useAppPlatformMissing();
   const resolution = resolveAuthenticatedProductRoute(
@@ -221,7 +237,8 @@ export function AuthenticatedProductRoute({
   const startChoosing = useStartChoosing();
   const homeAddress = workspaceHomeHref(homeWorkspaceId);
   useEffect(() => {
-    const atHome = pagesStartAt(pathname) || pathname === HOME_PATH || pathname === `${HOME_PATH}/`;
+    const atRoot = rootPagesPath(pathname);
+    const atHome = pagesStartAt(pathname) || atRoot === HOME_PATH || atRoot === `${HOME_PATH}/`;
     if (atHome && bootstrapLoaded && !startChoosing && pathname !== homeAddress) {
       replaceRoute(`${homeAddress}${window.location.search}${window.location.hash}`);
     }
@@ -287,9 +304,10 @@ export function AuthenticatedProductRoute({
   }
   else if (resolution === "not-found") {
     const pageId = route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : undefined;
+    const placeWord = route.kind === "page" && PAGES_PLACES.includes(route.pageId) ? route.pageId : undefined;
     const problem = pageId && onRequestAccess
-      ? <PageProblem pageId={pageId} account={account ?? ""} onAddAccount={onAddAccount} onRequestAccess={onRequestAccess} onKnown={onPageProblem} onReadList={onReadPageList}
-        onReadPage={onReadPage} listCurrent={pageListCurrent?.(pageId)} />
+      ? <PageProblem pageId={pageId} placeWord={placeWord} account={account ?? ""} onAddAccount={onAddAccount} onRequestAccess={onRequestAccess}
+        onKnown={onPageProblem} onReadList={onReadPageList} onReadPage={onReadPage} listCurrent={pageListCurrent?.(pageId)} />
       : <RouteProblem kind="not-found" />;
     // A page open here and taken away is no row shared on its own to try first, nor one whose database the address opens alone.
     content = sharedRowView && !(pageId && (pageListCurrent?.(pageId) || databaseAloneOn(pageId))) ? sharedRowView(problem) : problem;

@@ -1,13 +1,14 @@
-/* The page under the window is shaded as under a sheet (PhoneSheet). */
+/* The page under the window is shaded as under a short list (PhoneSheet .menuShade). */
 .shade {
   position: fixed;
 }
 
 /* The window in the screen's middle a touch screen wider than a phone opens
-   its lists in (PhoneSheetWindow.module.css), on the raised surface. */
+   its lists in (PhoneSheetWindow.module.css), on a sheet's ground as the
+   sheets standing there. */
 .window {
   composes: window from "../shell/PhoneSheetWindow.module.css";
-  background: var(--bg-elevated);
+  background: var(--bg-soft);
 }
 
 .head {

@@ -1,3 +1,5 @@
+import { pagesPageAt } from './pagesAddressSpace.mjs';
+
 function decodePathPart(value) {
   try {
     return decodeURIComponent(value);
@@ -74,10 +76,19 @@ function pageIdIn(segment, known) {
   return whole && SERVER_MADE_ID.test(whole) ? whole : uuid;
 }
 
+// The part a page's path names it by, in either form of its address (/p/<ID>,
+// /pages/<ID>; pagesAddressSpace.mjs), a slash at its end or none; null for a
+// path naming no page.
+function pagePathPart(path) {
+  const part = pagesPageAt(path);
+  const match = part === null ? null : part.match(/^([^/]+)\/?$/u);
+  return match ? match[1] : null;
+}
+
 /**
  * The page of this server a link names, without depending on a browser
- * runtime: leafen://page/<ID>, a path in the app (/p/<ID>), or a web address
- * at /p/<ID> whose origin is this server's, as ownOrigin says — the ID also
+ * runtime: leafen://page/<ID>, a path in the app (/p/<ID> or /pages/<ID>), or
+ * a web address at one whose origin is this server's, as ownOrigin says — the ID also
  * as its 32 digits, after a title or alone, `known` telling the pages here
  * (pageIdIn); null for any other link. Another
  * site's /p/ (a Notion page's address, another Leafen server's page) names
@@ -92,8 +103,8 @@ export function pageIdFromPageHref(href, ownOrigin, known) {
 
   // A path in the app; "//host/…" and "/\host/…" name another host.
   if (/^\/(?![/\\])/u.test(raw)) {
-    const match = raw.split(/[?#]/u, 1)[0].match(/^\/p\/([^/]+)\/?$/u);
-    return match ? pageIdIn(match[1], known) : null;
+    const part = pagePathPart(raw.split(/[?#]/u, 1)[0]);
+    return part ? pageIdIn(part, known) : null;
   }
 
   let url;
@@ -105,6 +116,6 @@ export function pageIdFromPageHref(href, ownOrigin, known) {
   if ((url.protocol !== 'http:' && url.protocol !== 'https:') || typeof ownOrigin !== 'function' || !ownOrigin(url.origin)) {
     return null;
   }
-  const match = url.pathname.match(/^\/p\/([^/]+)\/?$/u);
-  return match ? pageIdIn(match[1], known) : null;
+  const part = pagePathPart(url.pathname);
+  return part ? pageIdIn(part, known) : null;
 }

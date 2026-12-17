@@ -3,8 +3,28 @@
 // placeholder for good); the boundary around it says so where the screen
 // would be (components/ScreenLoadBoundary.tsx).
 import { errorField } from "./errorField";
+import { drawFailedStylesAgain } from "./failedAppFiles";
+import { pageGoing, whenPageStays } from "./pageLeaving";
 
 const SCREEN_LOAD_WAIT_MS = 30_000;
+
+/**
+ * Code asked for as the page stands, as a read is (lib/leavingRequests.ts).
+ * A page asked to go has the files it has out cut off, and is refused those it
+ * asks for, till the next address shows: a screen still coming then was said
+ * to have failed, its card and an error reference drawn on the page being
+ * left. So code asked for then waits till the page proves to stay, and code
+ * cut off then is asked for again once it does, its style sheets first;
+ * whoever waits on it waits on, quietly, and a page that goes takes the wait
+ * with it. Code that fails in a page that stays fails as it did.
+ */
+export function codeAsPageStands<T>(ask: () => Promise<T>): Promise<T> {
+  if (pageGoing()) return whenPageStays().then(() => codeAsPageStands(ask));
+  return ask().catch((error: unknown) => {
+    if (!pageGoing()) throw error;
+    return whenPageStays().then(drawFailedStylesAgain).then(() => codeAsPageStands(ask));
+  });
+}
 
 /**
  * How much longer than its load's own wait a screen's late code is waited for
@@ -15,14 +35,16 @@ const SCREEN_LOAD_WAIT_MS = 30_000;
 export const LATE_CODE_GRACE_MS = 120_000;
 
 /**
- * The load, failing when it takes longer than the wait. The wait counts only
+ * The load — one begun already, or code asked for as the page stands
+ * (codeAsPageStands) — failing when it takes longer than the wait. The wait counts only
  * while the tab shows: a tab behind others that a new build reloaded is given
  * little of a busy machine, and its code came after the wait there, leaving
  * it on "화면을 불러오는 데 시간이 걸리고 있습니다" with an error reference,
  * which a moment in front would have drawn (2026-11-12, tabs reloaded behind
  * others on a new build).
  */
-export function withLoadDeadline<T>(load: Promise<T>, waitMs = SCREEN_LOAD_WAIT_MS): Promise<T> {
+export function withLoadDeadline<T>(code: Promise<T> | (() => Promise<T>), waitMs = SCREEN_LOAD_WAIT_MS): Promise<T> {
+  const load = typeof code === "function" ? codeAsPageStands(code) : code;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let left = waitMs, since = 0;
   let late: () => void = () => {};

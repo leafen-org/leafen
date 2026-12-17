@@ -126,7 +126,9 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 		"upload_request": "how the file goes to upload_url — method, body, form field and a curl line — so no agent has to guess it (2026-11-26: one sent it another way first)",
 		"filename_note":  mcpFilenameNoteWhy,
 	}},
-	"notion-download-attachment":    {Fields: []string{"file_upload_id", "filename", "content_type", "content"}},
+	"notion-download-attachment": {Fields: []string{"file_upload_id", "filename", "content_type", "content"}, Leafen: map[string]string{
+		"charset": "how the letters of a text not in UTF-8 were written, read into content as the person's screens read the file: an agent knows what it got (2026-12-13: one in Korean CP949 failed with no word of why)",
+	}},
 	"notion-get-file-download-urls": {Fields: []string{"files", "unresolved"}},
 	"notion-get-async-task": {Fields: []string{"object", "id", "status", "created_time", "poll_after_seconds", "operation",
 		"phase", "result", "error"}},
@@ -146,7 +148,7 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 		"guests": "where the workspace's guests are listed — given page_id — when the list holds its members alone and it has guests, as four agents looking for a guest to mention found none and no word of where (2026-12-05)",
 	}},
 	"notion-get-self":        {Fields: []string{"user", "workspace", "workspaces"}},
-	"notion-get-teams":       {Fields: []string{"results", "joined", "available", "has_more", "workspaces"}},
+	"notion-get-teams":       {Fields: []string{"results", "joined", "available", "has_more", "workspaces"}, Leafen: mcpNotReachedNote},
 	"notion-get-groups":      {Fields: []string{"results", "hasMore"}},
 	"notion-get-tool-access": {Fields: []string{"current_tool_access"}},
 	"notion-get-setup-guide": {Fields: []string{"guide"}},
@@ -177,6 +179,8 @@ var (
 		"allowed_actions"}}
 	mcpNotionPageList    = mcpNotionAnswer{Fields: []string{"results", "nextCursor"}}
 	mcpNotionSidebarTabs = mcpNotionAnswer{Fields: []string{"config", "sectionCatalog", "shortcutCatalog"}, Leafen: mcpLeafenWarnings}
+	// The workspaces given that a connection's calls don't reach, with why, which went unsaid (2026-12-11).
+	mcpNotReachedNote = map[string]string{"not_reached": "the workspaces the connection was given that its calls don't reach, with why"}
 )
 
 // mcpNotionAnswerLength is how long an answer grows before Notion's stops a
@@ -251,6 +255,8 @@ var mcpLeafenAnswerBoundedLists = map[string]string{
 	"leafen_notion_migration_plan":     "the plan's check, its one question, and the plan only when include_draft or include_plan asks",
 	"leafen_notion_migration_set_plan": "the plan's check, its one question, and the plan only when include_draft or include_plan asks",
 	"leafen_notion_migration_verify":   "what differs by group, and of it only what its next asks to fix",
+	// The workspaces given that a connection's calls don't reach, with why.
+	"leafen_list_workspaces not_reached": "the workspaces fixed on the connection that it doesn't reach",
 }
 
 // mcpLeafenAnswerBounded says why a Leafen tool's list at path is short.

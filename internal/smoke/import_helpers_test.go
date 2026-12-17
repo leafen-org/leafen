@@ -20,10 +20,11 @@ import (
 // asks to slow down.
 const importWait = 3 * time.Minute
 
-// importHost starts the server on an empty folder, runs its first run by
-// commands and connects an agent, as the core path does (TestCorePath), and
-// answers the walk with the agent's key and workspace.
-func importHost(t *testing.T) *walk {
+// importHost starts the server on an empty folder, with env (NAME=value)
+// added to its environment, runs its first run by commands and connects an
+// agent, as the core path does (TestCorePath), and answers the walk with the
+// agent's key and workspace.
+func importHost(t *testing.T, env ...string) *walk {
 	t.Helper()
 	w := &walk{owner: t, program: program(t), root: t.TempDir()}
 	w.port, w.door = ports(t)
@@ -31,7 +32,7 @@ func importHost(t *testing.T) *walk {
 		name string
 		run  func(*testing.T)
 	}{
-		{"ServeEmptyFolder", w.serveEmptyFolder},
+		{"ServeEmptyFolder", func(t *testing.T) { w.serveEmptyFolderWith(t, env...) }},
 		{"FirstSetupByCommand", w.firstSetupByCommand},
 		{"AgentConnectsAfterYes", w.agentConnectsAfterYes},
 	} {
@@ -42,25 +43,26 @@ func importHost(t *testing.T) *walk {
 	return w
 }
 
-// importPort is a loopback port for a second server a test runs beside
-// Leafen: the first of LEAFEN_SMOKE_EXTRA_PORTS ("<port>,<port>"), or a
-// free one.
-func importPort(t *testing.T) int {
+// importListener listens on loopback for a second server a test runs
+// beside Leafen: on the first port LEAFEN_SMOKE_EXTRA_PORTS ("<port>,<port>")
+// names, or on one the system gives as it listens, so no other program can
+// take the port between its picking and the listening.
+func importListener(t *testing.T) net.Listener {
 	t.Helper()
+	address := "127.0.0.1:0"
 	if named := strings.TrimSpace(os.Getenv("LEAFEN_SMOKE_EXTRA_PORTS")); named != "" {
 		first, _, _ := strings.Cut(named, ",")
 		port, err := strconv.Atoi(strings.TrimSpace(first))
 		if err != nil {
 			t.Fatalf("LEAFEN_SMOKE_EXTRA_PORTS is \"<port>,<port>\", not %q", named)
 		}
-		return port
+		address = "127.0.0.1:" + strconv.Itoa(port)
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
-	return listener.Addr().(*net.TCPAddr).Port
+	return listener
 }
 
 // importUntil asks again until check answers true, failing the step with

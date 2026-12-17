@@ -34,7 +34,7 @@ steps are in [On Unraid](install.md#on-unraid).
 | Command | the image's default: `serve --http=0.0.0.0:8090 --dir=/data` |
 | Data | a persistent volume at `/data` — everything Leafen keeps is there |
 | Health check | `GET /api/leafen/v1/health` → 200 |
-| Memory | 1536 MiB or more; set `LEAFEN_MEMORY_LIMIT` to the plan's size (for example `1536m`). Railway's template sets `1536m`; on a plan with less (Railway's Trial gives 1 GB) nothing needs changing, as Leafen reads the container's own limit first and plans for that |
+| Memory | 1536 MiB or more; set `LEAFEN_MEMORY_LIMIT` to the plan's size (for example `1536m`). Railway's template sets `1536m`; on a plan with less (Railway's Trial gives 1 GB) nothing needs changing, as Leafen reads the container's own limit first and plans for that. Measured, a new server used 309 MB and one with a small team's synthetic data at most 787 MB ([Self-hosting](self-hosting.md#how-much-one-server-holds)) |
 | Public address | `LEAFEN_PUBLIC_URL` = the `https://` address the platform gives |
 | Routing | WebSockets passed through (collaboration and live updates use them) |
 | First administrator | `LEAFEN_SETUP_CODE` = a random code made at install (on Railway `${{secret(24, "0123456789")}}`): the platform shows it among the service's variables. The server also prints a one-time setup link as it starts (`LEAFEN_SETUP_OPEN_MODE=print`, the image's default), and `leafen setup link` prints it again |
@@ -53,8 +53,9 @@ agents open from outside; Leafen's own traffic to them is a small check now
 and then that its address still reaches it.
 
 Railway's Trial and Free plans give the volume 0.5 GB: a new server's
-databases and the room Leafen keeps free beside them take under 100 MB of it,
-and the rest holds files. A volume
+databases take 31 MB of it, and Leafen keeps their size again plus 64 MiB free
+beside them, so about 370 MB is left for files (the office's editors are
+inside the program, not files on the volume). A volume
 grows on the Hobby and Pro plans, 5 GB and 50 GB to start (open the volume
 and choose Live Resize; [docs](https://docs.railway.com/reference/volumes)).
 A file the volume has no room for is refused with that reason, and the

@@ -189,16 +189,14 @@ func commercialLicenseAdministratorAddresses(app core.App) ([]string, error) {
 }
 
 // commercialLicenseMembers counts the server's members as the license counts
-// seats: the accounts in use that own or are a member of a workspace, guests
-// (who are neither) and agents' accounts left out.
+// seats: the accounts in use that own or are a member of a workspace
+// (workspaceMemberSQL), guests (who are neither) and agents' accounts left
+// out.
 func commercialLicenseMembers(app core.App) (int, error) {
 	members := 0
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM (
-			SELECT [[user_id]] AS [[person]] FROM {{leafen_workspace_memberships}}
-			UNION SELECT COALESCE(NULLIF([[workspace_owner]], ''), [[owner]]) FROM {{leafen_workspaces}} WHERE [[deletion_job_id]] = ''
-		) [[member]] WHERE [[member]].[[person]] <> ''
-		AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[agent]] WHERE [[agent]].[[user_id]] = [[member]].[[person]])
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{users}} [[member]] WHERE ` + workspaceMemberSQL("[[member]].[[id]]") + `
+		AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[agent]] WHERE [[agent]].[[user_id]] = [[member]].[[id]])
 		AND NOT EXISTS (SELECT 1 FROM {{leafen_administrator_account_states}} [[state]]
-			WHERE [[state]].[[user_id]] = [[member]].[[person]] AND [[state]].[[status]] <> 'active')`).Row(&members)
+			WHERE [[state]].[[user_id]] = [[member]].[[id]] AND [[state]].[[status]] <> 'active')`).Row(&members)
 	return members, err
 }

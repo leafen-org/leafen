@@ -31,7 +31,7 @@ const signInEndsLookBack = 10 * time.Second
 // the app (2026-11-07).
 type signInEndsFollower struct {
 	mu   sync.Mutex
-	stop chan struct{}
+	stop context.CancelFunc
 	done chan struct{}
 }
 
@@ -41,12 +41,13 @@ func (follower *signInEndsFollower) Start(app core.App) {
 	if follower.stop != nil {
 		return
 	}
-	stop, done := make(chan struct{}), make(chan struct{})
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
 	follower.stop, follower.done = stop, done
-	go func() {
-		defer close(done)
-		followSignInEnds(app, stop)
-	}()
+	// A defect in a look starts the follow again (panic_guard.go).
+	go runGuardedLoop(ctx, app, "login ends follower", done, func(ctx context.Context, _ chan struct{}) {
+		followSignInEnds(app, ctx.Done())
+	})
 }
 
 func (follower *signInEndsFollower) Shutdown(ctx context.Context) error {
@@ -57,7 +58,7 @@ func (follower *signInEndsFollower) Shutdown(ctx context.Context) error {
 	if stop == nil {
 		return nil
 	}
-	close(stop)
+	stop()
 	select {
 	case <-done:
 		return nil

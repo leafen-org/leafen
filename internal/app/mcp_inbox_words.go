@@ -42,6 +42,10 @@ func mcpInboxNoticesSaid(app core.App, notices []mcpInboxNotice, language string
 		}
 		notices[index].Says = notificationEmailHeadline(language, items[index], actor)
 		notices[index].Preview = mcpInboxLine(language, notice)
+		// Where it is about says a request's page closed to the reader as its inbox row does.
+		if said, closed := accessRequestNoticeTitle(language, notice.Kind, notice.ActivityKey, notice.Title); closed {
+			notices[index].Title = said
+		}
 		if suggestion := items[index].Suggestion; suggestion != nil {
 			notices[index].Preview = suggestionThreadLine(language, *suggestion)
 			notices[index].SuggestedEditURL = mcpDiscussionID(app, notice.WorkspaceID, notice.PageID, notice.BlockID, notice.CommentID)
@@ -49,19 +53,13 @@ func mcpInboxNoticesSaid(app core.App, notices []mcpInboxNotice, language string
 	}
 }
 
-// mcpInboxLine is a notice's line as its inbox row shows it: an access
-// request's says only whether it asks to edit, its role being all it holds.
+// mcpInboxLine is a notice's line as its inbox row shows it, an access
+// request's in words (accessRequestNoticeLine).
 func mcpInboxLine(language string, notice mcpInboxNotice) string {
 	if notice.Kind != "access_request" {
 		return notice.Preview
 	}
-	switch {
-	case notice.Preview != "edit":
-		return ""
-	case language == accountLanguageKo:
-		return "편집 권한을 요청했습니다."
-	}
-	return "Requested edit access"
+	return accessRequestNoticeLine(language, notice.ActivityKey, notice.PageID, notice.Preview)
 }
 
 // mcpInboxSystemLine is the line under one of Leafen's own notices as its

@@ -2,18 +2,15 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -28,7 +25,9 @@ import (
 // and the ones after it. What this server has sent is kept in its log
 // database, which nothing copies, so a server restored elsewhere starts by
 // comparing its files with the replica's list rather than sending them
-// again.
+// again. Here is the list; what the replica lacks is found in
+// replica_files_look.go and sent in replica_files_send.go, the long files
+// in replica_files_lane.go.
 
 const (
 	replicaFilesName       = "files"
@@ -40,24 +39,26 @@ const (
 
 // What belongs to this machine rather than to the data — a downloaded
 // program, the desktop app's updates and window, diagnostics, scratch bodies,
-// apps' files kept gzipped, the replica's own working state — is left out of
-// new snapshots, the replica and one-off backups; an older snapshot that
-// holds some of it still restores.
+// apps' files kept gzipped, their screenshots downloaded again when asked for
+// (data_files.go), the replica's own working state — is left out of new
+// snapshots, the replica and one-off backups; an older snapshot that holds
+// some of it still restores.
 var scheduledBackupMachineOnly = map[string]bool{
 	"bin": true, "updates": true, ".diagnostics": true, ".app-endpoint-bodies": true, frameGzipDirName: true,
-	"desktop.json": true, "window-background": true, leafenTempDirName: true,
+	"desktop.json": true, "window-background": true, leafenTempDirName: true, appScreenshotsFolder: true,
 	".data.db-litestream": true, ".auxiliary.db-litestream": true,
 	replicaHolderName: true, replicaFencedName: true, serverMovedInName: true, dataDiskLowName: true,
 	// The serving process's lock (server_data_lock.go), which Windows keeps
 	// from being read while it is held.
 	serverDataLockName: true,
+	// The note of a service's restore being switched in, and the one of where
+	// stored files are.
+	serviceSwitchName: true, storedFilesThereName: true,
+	// The backups folder's part that stays on the data folder's disk.
+	dataDiskWorkName: true,
 }
 
 // replicaFilesPiece is one piece of the list.
-// errReplicaFileChanged is a file that changed while it was being sent; the
-// next tick sends it as it is then.
-var errReplicaFileChanged = errors.New("the file changed while it was sent")
-
 type replicaFilesPiece struct {
 	Format  string                 `json:"format"`
 	Version int                    `json:"version"`
@@ -79,11 +80,21 @@ type replicaFileSync struct {
 	store scheduledBackupStore
 	// root is the backup root, where the contents are; the pieces are in
 	// its replica folder.
-	root       string
-	key        *scheduledBackupKey
-	known      map[string]replicaFileState
+	root  string
+	key   *scheduledBackupKey
+	known map[string]replicaFileState
+	// missing are the files on the list that aren't in the data folder though
+	// a record names them still, and when that was asked (replica_files_look.go).
+	missing    map[string]time.Time
 	next       int64
 	sinceWhole int
+	// guard says, before the list is written, that the replica is still
+	// this server's to write.
+	guard func(context.Context) error
+	// sending is what waits and how it goes (replica_files_send.go). One
+	// goroutine has it, the list above and what this server knows was sent:
+	// the files' own, then, at the end, the session's closing one.
+	sending replicaFilesSending
 }
 
 func replicaFilesFolder(root string) string {
@@ -108,7 +119,9 @@ func openReplicaFileSync(app core.App, store scheduledBackupStore, root string, 
 	if err := ensureReplicaFileTable(app); err != nil {
 		return nil, err
 	}
-	sync := &replicaFileSync{app: app, store: store, root: root, key: key, known: map[string]replicaFileState{}}
+	sync := &replicaFileSync{app: app, store: store, root: root, key: key, known: map[string]replicaFileState{},
+		missing: map[string]time.Time{}}
+	sync.sending.start(time.Now())
 	pieces, err := listReplicaFilePieces(store, root, key)
 	if err != nil {
 		return nil, err
@@ -124,20 +137,8 @@ func openReplicaFileSync(app core.App, store scheduledBackupStore, root string, 
 			sync.sinceWhole++
 		}
 	}
-	rows := []struct {
-		Path       string `db:"path"`
-		Bytes      int64  `db:"bytes"`
-		ModifiedNS int64  `db:"modified_ns"`
-		SHA256     string `db:"sha256"`
-	}{}
-	if err := app.AuxDB().NewQuery(`SELECT [[path]], [[bytes]], [[modified_ns]], [[sha256]] FROM {{leafen_replica_files}}`).All(&rows); err != nil {
-		return nil, err
-	}
-	if len(rows) > 0 {
-		for _, row := range rows {
-			sync.known[row.Path] = replicaFileState{Bytes: row.Bytes, ModifiedNS: row.ModifiedNS, SHA256: row.SHA256}
-		}
-		return sync, nil
+	if sync.known, err = replicaFilesSent(app); err != nil || len(sync.known) > 0 {
+		return sync, err
 	}
 	held, err := readReplicaFileList(store, root, key)
 	if err != nil {
@@ -147,6 +148,22 @@ func openReplicaFileSync(app core.App, store scheduledBackupStore, root string, 
 		sync.known[path] = replicaFileState{Bytes: entry.Bytes, SHA256: entry.SHA256}
 	}
 	return sync, nil
+}
+
+// replicaFilesSent is what this server's log database says was sent.
+func replicaFilesSent(app core.App) (map[string]replicaFileState, error) {
+	rows := []struct {
+		Path       string `db:"path"`
+		Bytes      int64  `db:"bytes"`
+		ModifiedNS int64  `db:"modified_ns"`
+		SHA256     string `db:"sha256"`
+	}{}
+	err := app.AuxDB().NewQuery(`SELECT [[path]], [[bytes]], [[modified_ns]], [[sha256]] FROM {{leafen_replica_files}}`).All(&rows)
+	sent := make(map[string]replicaFileState, len(rows))
+	for _, row := range rows {
+		sent[row.Path] = replicaFileState{Bytes: row.Bytes, ModifiedNS: row.ModifiedNS, SHA256: row.SHA256}
+	}
+	return sent, err
 }
 
 type replicaFilePieceName struct {
@@ -194,8 +211,19 @@ func listReplicaFilePieces(store scheduledBackupStore, root string, key *schedul
 	return pieces, nil
 }
 
-// readReplicaFileList is what the replica holds now, path by path.
+// readReplicaFileList is what the replica holds now, path by path. A piece
+// gone since the pieces were listed gave way to a whole one written
+// meanwhile, so they are listed again.
 func readReplicaFileList(store scheduledBackupStore, root string, key *scheduledBackupKey) (map[string]scheduledBackupEntry, error) {
+	for try := 1; ; try++ {
+		held, err := readReplicaFileListOnce(store, root, key)
+		if try == 3 || !errors.Is(err, fs.ErrNotExist) {
+			return held, err
+		}
+	}
+}
+
+func readReplicaFileListOnce(store scheduledBackupStore, root string, key *scheduledBackupKey) (map[string]scheduledBackupEntry, error) {
 	pieces, err := listReplicaFilePieces(store, root, key)
 	if err != nil {
 		return nil, err
@@ -229,172 +257,6 @@ func readReplicaFileList(store scheduledBackupStore, root string, key *scheduled
 		}
 	}
 	return held, nil
-}
-
-// replicaFileLeftOut is whether a top-level entry of the data folder stays
-// out of the replica.
-func replicaFileLeftOut(top string) bool {
-	return scheduledBackupLeftOut[top] || scheduledBackupMachineOnly[top]
-}
-
-// tick sends what changed since the last one and answers how many files it
-// sent. Once ctx ends it sends no more and lists those that went: the rest
-// go at the next tick.
-func (sync *replicaFileSync) tick(ctx context.Context) (int, error) {
-	dataRoot, err := filepath.Abs(sync.app.DataDir())
-	if err != nil {
-		return 0, err
-	}
-	present := map[string]bool{}
-	changed := []string{}
-	stats := map[string]fs.FileInfo{}
-	walkErr := filepath.WalkDir(dataRoot, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			// A file gone while the folder is read is gone.
-			if errors.Is(err, fs.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		relative, err := filepath.Rel(dataRoot, path)
-		if err != nil || relative == "." {
-			return err
-		}
-		if top := strings.SplitN(filepath.ToSlash(relative), "/", 2)[0]; replicaFileLeftOut(top) {
-			if entry.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if entry.IsDir() && strings.HasPrefix(entry.Name(), productFilePreviewFolderPrefix) {
-			return filepath.SkipDir
-		}
-		if entry.IsDir() || !entry.Type().IsRegular() {
-			return nil
-		}
-		info, err := entry.Info()
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		key := filepath.ToSlash(relative)
-		present[key] = true
-		if known, ok := sync.known[key]; !ok || known.Bytes != info.Size() || known.ModifiedNS != info.ModTime().UnixNano() {
-			changed = append(changed, key)
-			stats[key] = info
-		}
-		return nil
-	})
-	if walkErr != nil {
-		return 0, walkErr
-	}
-	removed := []string{}
-	for path := range sync.known {
-		if !present[path] {
-			removed = append(removed, path)
-		}
-	}
-	if len(changed) == 0 && len(removed) == 0 {
-		return 0, nil
-	}
-	sort.Strings(changed)
-	sort.Strings(removed)
-	// At a stop (a context with a deadline) the smallest go first and each is
-	// listed once it is there, so one slow to send leaves the others listed.
-	_, stopping := ctx.Deadline()
-	if stopping {
-		sort.SliceStable(changed, func(left, right int) bool { return stats[changed[left]].Size() < stats[changed[right]].Size() })
-	}
-	scheduledBackupContents.Lock()
-	defer scheduledBackupContents.Unlock()
-	piece := replicaFilesPiece{Format: replicaFilesFormat, Version: replicaFilesVersion, Removed: removed}
-	updates := map[string]replicaFileState{}
-	listed := 0
-	for index, path := range changed {
-		info := stats[path]
-		state, sent, err := sync.send(ctx, filepath.Join(dataRoot, filepath.FromSlash(path)), info)
-		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, errReplicaFileChanged) {
-			continue
-		}
-		if err != nil && ctx.Err() != nil {
-			cut := fmt.Errorf("%d of %d changed files not sent: %w", len(changed)-index, len(changed), ctx.Err())
-			return listed, errors.Join(cut, sync.list(piece, updates))
-		}
-		if err != nil {
-			return 0, fmt.Errorf("sending %s: %w", path, err)
-		}
-		updates[path] = state
-		if sent || sync.known[path].SHA256 != state.SHA256 {
-			entry := scheduledBackupEntry{Path: path, SHA256: state.SHA256, Bytes: state.Bytes}
-			if sync.key != nil {
-				entry.Blob = sync.key.blobName(state.SHA256)
-			}
-			piece.Set = append(piece.Set, entry)
-		}
-		if stopping {
-			if err := sync.list(piece, updates); err != nil {
-				return listed, err
-			}
-			listed += len(piece.Set)
-			piece.Set, piece.Removed, updates = nil, nil, map[string]replicaFileState{}
-		}
-	}
-	if err := sync.list(piece, updates); err != nil {
-		return listed, err
-	}
-	listed += len(piece.Set)
-	if sync.sinceWhole >= replicaFilesWholeEvery {
-		if err := sync.writeWhole(); err != nil {
-			return listed, err
-		}
-	}
-	return listed, nil
-}
-
-// list writes a piece of the list with what went and keeps it in the log
-// database.
-func (sync *replicaFileSync) list(piece replicaFilesPiece, updates map[string]replicaFileState) error {
-	if len(piece.Set) > 0 || len(piece.Removed) > 0 {
-		if err := sync.writePiece(piece, false); err != nil {
-			return err
-		}
-		sync.sinceWhole++
-	}
-	return sync.remember(updates, piece.Removed)
-}
-
-// send puts a file's content among the backups' contents where it isn't
-// yet, reading the file for its SHA-256 first; both readings stop once ctx
-// ends.
-func (sync *replicaFileSync) send(ctx context.Context, path string, info fs.FileInfo) (replicaFileState, bool, error) {
-	source, err := os.Open(path)
-	if err != nil {
-		return replicaFileState{}, false, err
-	}
-	hash := sha256.New()
-	size, err := io.Copy(hash, readerUntil(ctx)(source))
-	source.Close()
-	if err != nil {
-		return replicaFileState{}, false, err
-	}
-	digest := hex.EncodeToString(hash.Sum(nil))
-	state := replicaFileState{Bytes: size, ModifiedNS: info.ModTime().UnixNano(), SHA256: digest}
-	if scheduledBackupBlobExists(sync.store, sync.root, digest, size, sync.key) {
-		return state, false, nil
-	}
-	copied, _, err := copyScheduledBackupBlob(sync.store, sync.root, path, sync.key, readerUntil(ctx))
-	if err != nil {
-		return replicaFileState{}, false, err
-	}
-	if copied != digest {
-		return replicaFileState{}, false, errReplicaFileChanged
-	}
-	return state, true, nil
 }
 
 // writePiece writes the next piece of the list.

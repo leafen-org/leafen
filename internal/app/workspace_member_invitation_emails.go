@@ -8,13 +8,20 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // An invited address hears of its workspace invitation by email when the
 // server sends email, as a page invitation does: once, retried a few times,
 // and within the limits page and workspace invitations share per inviter and
-// per address. An invitation cancelled or taken up meanwhile, or an address
-// an account verifies, is no longer mailed.
+// per address, in its turn past them (invitation_mail_line.go). An
+// invitation cancelled or taken up meanwhile, or an address an account
+// verifies, is no longer mailed.
+// The invitation's row in the workspace's People says whether its mail
+// failed (invitationMailFailed). A try that changes that after the invite's
+// answer tells the open screens of the workspace
+// (workspace_invitations_follow.go), so an open People list and the line
+// above it say so within about a second.
 
 type storedWorkspaceInvitationEmail struct {
 	ID          string `db:"id"`
@@ -24,57 +31,7 @@ type storedWorkspaceInvitationEmail struct {
 	Language    string `db:"language"`
 	Status      string `db:"status"`
 	Attempts    int    `db:"mail_attempts"`
-}
-
-// inviteEmailRateLimited is the reason an invitation keeps when the limits
-// held its email back, so whoever invited hears it didn't go rather than
-// that it did — or that the server sends no mail, when it does.
-const inviteEmailRateLimited = "rate_limited"
-
-// inviteEmailStatus is how a new invitation's email starts: "pending" when
-// the server sends email and the inviter and the address are within their
-// limits, "none" otherwise — with inviteEmailRateLimited as its reason when
-// it is the limits that hold it back.
-func inviteEmailStatus(app core.App, inviterID, email string, now time.Time) (string, string, error) {
-	settings, err := loadAdministratorSettings(app)
-	if err != nil || !notificationEmailConfigured(settings) {
-		return "none", "", err
-	}
-	byInviter, byAddress, err := inviteEmailCounts(app, inviterID, email, now)
-	if err != nil {
-		return "", "", err
-	}
-	if byInviter >= pageInviteEmailsPerInviterHour || byAddress >= pageInviteEmailsPerAddressDay {
-		return "none", inviteEmailRateLimited, nil
-	}
-	return "pending", "", nil
-}
-
-// inviteEmailCounts counts the invitation emails, of pages and workspaces,
-// and the emails of people added to a workspace, an inviter queued in the
-// last hour and an address was sent in the last day; one the limits held
-// back went nowhere and isn't counted.
-func inviteEmailCounts(app core.App, inviterID, recipient string, now time.Time) (int, int, error) {
-	nowMillis := now.UnixMilli()
-	var byInviter, byAddress int
-	if err := app.DB().NewQuery(`
-		SELECT
-			(SELECT COUNT(*) FROM {{leafen_page_invite_emails}}
-				WHERE [[inviter_id]] = {:inviter} AND [[created_at]] > {:hourAgo} AND [[error_code]] != {:held}) +
-			(SELECT COUNT(*) FROM {{leafen_workspace_invitations}}
-				WHERE [[inviter_id]] = {:inviter} AND [[mail_status]] != 'none' AND [[created_at]] > {:hourAgo}),
-			(SELECT COUNT(*) FROM {{leafen_page_invite_emails}}
-				WHERE [[recipient_email]] = {:recipient} AND [[created_at]] > {:dayAgo} AND [[error_code]] != {:held}) +
-			(SELECT COUNT(*) FROM {{leafen_workspace_invitations}}
-				WHERE [[email]] = {:recipient} AND [[mail_status]] != 'none' AND [[created_at]] > {:dayAgo})
-	`).Bind(dbx.Params{
-		"inviter": inviterID, "recipient": normalizePageShareEmail(recipient), "held": inviteEmailRateLimited,
-		"hourAgo": nowMillis - time.Hour.Milliseconds(), "dayAgo": nowMillis - 24*time.Hour.Milliseconds(),
-	}).Row(&byInviter, &byAddress); err != nil {
-		return 0, 0, err
-	}
-	addedByInviter, addedToAddress, err := workspaceMemberAddedEmailCounts(app, inviterID, recipient, now)
-	return byInviter + addedByInviter, byAddress + addedToAddress, err
+	MailError   string `db:"mail_error"`
 }
 
 // nextWorkspaceInvitationEmailDue is when the next invitation email is due,
@@ -111,9 +68,10 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 	}
 	rows := []storedWorkspaceInvitationEmail{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[workspace_id]], [[inviter_id]], [[email]], [[language]], [[status]], [[mail_attempts]]
+		SELECT [[id]], [[workspace_id]], [[inviter_id]], [[email]], [[language]], [[status]], [[mail_attempts]],
+			COALESCE([[mail_error]], '') AS [[mail_error]]
 		FROM {{leafen_workspace_invitations}}
-		WHERE [[mail_status]] = 'pending' AND [[mail_next_at]] <= {:now}
+		WHERE [[mail_status]] = 'pending' AND [[mail_next_at]] <= {:now} AND NOT ` + inviteMailWaitingSQL("mail_status", "mail_error") + `
 		ORDER BY [[mail_next_at]], [[id]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "limit": pageInviteEmailBatch}).All(&rows); err != nil {
 		return err
@@ -121,6 +79,7 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 	if len(rows) == 0 {
 		return nil
 	}
+	// Every row here is pending, and its row says the mail failed where an earlier try did.
 	settle := func(row storedWorkspaceInvitationEmail, status, code string, attempts int, next int64) error {
 		_, err := app.DB().NewQuery(`
 			UPDATE {{leafen_workspace_invitations}} SET [[mail_status]] = {:status}, [[mail_error]] = {:code},
@@ -129,11 +88,14 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 		`).WithContext(ctx).Bind(dbx.Params{
 			"status": status, "code": code, "attempts": attempts, "next": next, "now": now.UnixMilli(), "id": row.ID,
 		}).Execute()
+		if err == nil && invitationMailFailed(status, code) != invitationMailFailed("pending", row.MailError) {
+			noteWorkspaceInvitationsChangedAfterCommit(app, row.WorkspaceID)
+		}
 		return err
 	}
 	retry := func(row storedWorkspaceInvitationEmail, code string) error {
 		if row.Attempts+1 >= pageInviteEmailMaxAttempts {
-			return settle(row, "failed", code, row.Attempts+1, 0)
+			return settle(row, "failed", code, row.Attempts+1, now.UnixMilli())
 		}
 		return settle(row, "pending", code, row.Attempts+1, now.Add(time.Minute<<row.Attempts).UnixMilli())
 	}
@@ -180,11 +142,11 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 		switch outcome {
 		case smtpDeliveryAccepted:
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-invitation.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "sent", "", row.Attempts+1, 0) }))
+				func() error { return settle(row, "sent", "", row.Attempts+1, now.UnixMilli()) }))
 		case smtpDeliveryUncertain:
 			logNotificationEmailFailure(app, "workspace-invite-delivery-uncertain", sendErr)
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-invitation.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, 0) }))
+				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, now.UnixMilli()) }))
 		default:
 			logNotificationEmailFailure(app, "workspace-invite-delivery-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))
@@ -242,7 +204,7 @@ func buildWorkspaceInvitationEmail(app core.App, settings storedAdministratorSet
 			"에 회원님을 멤버로 초대했습니다.\r\n\r\n")
 		body.WriteString(note)
 		body.WriteString("이 주소(" + row.Email + ")로 가입하면 워크스페이스에 들어갑니다.\r\n")
-		body.WriteString(invitationLinkLine(row.Language, link))
+		body.WriteString(delivery.InvitationLinkLine(row.Language, link))
 		body.WriteString("\r\n--\r\n이 초대를 기대하지 않았다면 이 메일은 무시해도 됩니다.\r\n")
 	} else {
 		subject = name + " invited you to " + workspaceName
@@ -250,7 +212,7 @@ func buildWorkspaceInvitationEmail(app core.App, settings storedAdministratorSet
 			" on Leafen as a member.\r\n\r\n")
 		body.WriteString(note)
 		body.WriteString("Sign up with this address (" + row.Email + ") to join it.\r\n")
-		body.WriteString(invitationLinkLine(row.Language, link))
+		body.WriteString(delivery.InvitationLinkLine(row.Language, link))
 		body.WriteString("\r\n--\r\nIf you didn’t expect this invitation, you can ignore this email.\r\n")
 	}
 	workspaceLabel, workspaceIcon, people, err := invitationMailWorkspace(app, workspace, row.Language)
@@ -261,11 +223,11 @@ func buildWorkspaceInvitationEmail(app core.App, settings storedAdministratorSet
 	if row.Language == accountLanguageKo {
 		sentence = name + "님이 " + workspaceLabel + "에 회원님을 멤버로 초대했습니다."
 	}
-	return writeLeafenMail(settings, row.Email, leafenMail{
+	return writeLeafenMail(settings, row.Email, delivery.Mail{
 		Subject: subject, Language: row.Language, Plain: body.String(), Origin: othersLinkOrigin(), Narrow: true,
 		Body: invitationMailBody(invitationMailPage{
 			Language: row.Language, Inviter: name, InviterEmail: strings.TrimSpace(inviter.Email()), Sentence: sentence,
-			Name: workspaceLabel, Link: link, Nowhere: strings.TrimSpace(invitationLinkLine(row.Language, "")),
+			Name: workspaceLabel, Link: link, Nowhere: strings.TrimSpace(delivery.InvitationLinkLine(row.Language, "")),
 			Note:      strings.TrimSpace(strings.ReplaceAll(note, "\r\n", "\n")),
 			Address:   invitationMailAddressLine(row.Language, row.Email, true),
 			Workspace: workspaceLabel, WorkIcon: workspaceIcon, WorkPeople: people,
@@ -275,25 +237,12 @@ func buildWorkspaceInvitationEmail(app core.App, settings storedAdministratorSet
 
 // invitationMailAction is an invitation mail's button, to the way in its link
 // opens; none without one.
-func invitationMailAction(language, link string) mailAction {
+func invitationMailAction(language, link string) delivery.MailAction {
 	if link == "" {
-		return mailAction{}
+		return delivery.MailAction{}
 	}
 	if language == accountLanguageKo {
-		return mailAction{Label: "초대 수락", URL: link}
+		return delivery.MailAction{Label: "초대 수락", URL: link}
 	}
-	return mailAction{Label: "Accept invitation", URL: link}
-}
-
-// invitationLinkLine is where an invitation mail says the way in: its link, or
-// on a server with no address of its own, which can't say where it is, that the
-// inviter can.
-func invitationLinkLine(language, link string) string {
-	if link != "" {
-		return link + "\r\n"
-	}
-	if language == accountLanguageKo {
-		return "이 서버의 주소는 초대한 분께 물어보세요.\r\n"
-	}
-	return "Ask the person who invited you for this server’s address.\r\n"
+	return delivery.MailAction{Label: "Accept invitation", URL: link}
 }

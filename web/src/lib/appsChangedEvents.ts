@@ -46,9 +46,11 @@ export function keptAppsList<T>(session: Session | null | undefined, name: strin
  * found the server away is read again once the server may answer
  * (retryWhenServerMayAnswer) — the read itself fails at once while the
  * app knows the connection is lost (answeredUnlessAway, personAppsApi.ts).
+ * Another `turn` reads it again at once, as "다시 시도" under a list that
+ * went unread does.
  */
 export function useAppsListReading<T>(session: Session, name: string, read: (session: Session) => Promise<T>, adopt: (list: T) => void,
-  failed: (failure: unknown) => void = () => undefined): (list: T) => void {
+  failed: (failure: unknown) => void = () => undefined, turn = 0): (list: T) => void {
   const handlers = useRef({ read, adopt, failed });
   useEffect(() => { handlers.current = { read, adopt, failed }; });
   useEffect(() => {
@@ -58,7 +60,7 @@ export function useAppsListReading<T>(session: Session, name: string, read: (ses
     const reading = () => {
       const mine = ++latest;
       handlers.current.read(session).then((list) => {
-        keptLists.set(keptKey(session, name), list);
+        if (mine === latest) keptLists.set(keptKey(session, name), list);
         stopRetry?.();
         stopRetry = null;
         if (live && mine === latest) handlers.current.adopt(list);
@@ -71,7 +73,7 @@ export function useAppsListReading<T>(session: Session, name: string, read: (ses
     reading();
     const stop = onAppsChanged(reading);
     return () => { live = false; stop(); stopRetry?.(); };
-  }, [session, name]);
+  }, [session, name, turn]);
   return useCallback((list: T) => {
     keptLists.set(keptKey(session, name), list);
     handlers.current.adopt(list);

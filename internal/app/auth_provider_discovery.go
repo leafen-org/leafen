@@ -121,6 +121,37 @@ func discoverAuthProvider(ctx context.Context, config authProviderConfig) (authP
 	return metadata, nil
 }
 
+const (
+	// oidcIssuerWait is how long a new issuer's settings are waited for, and
+	// oidcIssuerAgainWait those of the one saved already, which the save of
+	// the other settings doesn't wait on longer.
+	oidcIssuerWait      = 10 * time.Second
+	oidcIssuerAgainWait = 3 * time.Second
+)
+
+// oidcIssuerToSave is the issuer a save of the server's settings keeps. A
+// new one, or one turned on, is the provider's own spelling of it
+// (publishedOIDCIssuer), or the save is refused. One already on is asked
+// again, as a provider that starts or stops ending its issuer in "/" lets
+// no one log in until the saved one follows; with no answer, or any other
+// difference, it stays as it was and the rest is saved.
+func oidcIssuerToSave(ctx context.Context, current storedAdministratorSettings, oidc administratorOIDCSettingsInput) (string, error) {
+	if !oidc.Enabled {
+		return oidc.Issuer, nil
+	}
+	again, wait := current.OIDCEnabled && current.OIDCIssuer == oidc.Issuer, oidcIssuerWait
+	if again {
+		wait = oidcIssuerAgainWait
+	}
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	issuer, err := publishedOIDCIssuer(ctx, oidc.Issuer)
+	if err != nil && again {
+		return oidc.Issuer, nil
+	}
+	return issuer, err
+}
+
 // publishedOIDCIssuer is the issuer to save for the address an administrator
 // typed: the one the provider publishes there. Some providers' issuers end in
 // "/" and others' don't, and both are read from the same discovery address, so

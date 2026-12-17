@@ -1,0 +1,76 @@
+diff --git a/crates/engine/src/cmd/design/colors.rs b/crates/engine/src/cmd/design/colors.rs
+index ec573d8..03ad323 100644
+--- a/crates/engine/src/cmd/design/colors.rs
++++ b/crates/engine/src/cmd/design/colors.rs
+@@ -255,3 +255,6 @@ pub(super) fn effects(s: &mut Session, p: &Value) -> Result<Value> {
+     })?;
+     Ok(json!({"name": stored}))
+ }
++
++#[cfg(test)]
++mod renamed_theme_tests;
+diff --git a/crates/engine/src/cmd/design/colors/renamed_theme_tests.rs b/crates/engine/src/cmd/design/colors/renamed_theme_tests.rs
+new file mode 100644
+index 0000000..1223a44
+--- /dev/null
++++ b/crates/engine/src/cmd/design/colors/renamed_theme_tests.rs
+@@ -0,0 +1,31 @@
++//! Design › Variants of a master renamed after another built-in theme.
++
++use serde_json::json;
++
++use crate::Session;
++
++/// A master renamed after another built-in theme is varied from the theme it is in: its first variant,
++/// as designed, keeps the colours it has.
++#[test]
++fn a_master_renamed_after_a_theme_is_varied_from_the_theme_it_is_in() {
++    let mut s = Session::with_new();
++    let scheme = |s: &Session| s.doc().unwrap().doc.masters[0].theme.colors.clone();
++    let deckcraft = scheme(&s);
++    s.execute("master.rename", &json!({"name": "Harbor"})).unwrap();
++    s.execute("design.variant", &json!({"index": 0})).unwrap();
++    assert_eq!(scheme(&s), deckcraft);
++}
++
++/// A master in a variant of its theme, its fonts another scheme, renamed after another built-in theme, is
++/// still varied from its own.
++#[test]
++fn a_master_in_a_variant_renamed_after_a_theme_is_varied_from_the_theme_it_is_in() {
++    let mut s = Session::with_new();
++    let scheme = |s: &Session| s.doc().unwrap().doc.masters[0].theme.colors.clone();
++    let deckcraft = scheme(&s);
++    s.execute("design.fonts", &json!({"name": "Inter"})).unwrap();
++    s.execute("design.variant", &json!({"index": 1})).unwrap();
++    s.execute("master.rename", &json!({"name": "Harbor"})).unwrap();
++    s.execute("design.variant", &json!({"index": 0})).unwrap();
++    assert_eq!(scheme(&s), deckcraft);
++}
+diff --git a/crates/model/src/theme.rs b/crates/model/src/theme.rs
+index b0a2501..d321b72 100644
+--- a/crates/model/src/theme.rs
++++ b/crates/model/src/theme.rs
+@@ -154,7 +154,9 @@ pub fn default_format() -> FormatScheme {
+ /// a built-in theme (so picking one variant after another doesn't drift), else from its own.
+ /// 1: as designed; 2 and 3: the accents rotated; 4: dark (light and dark colours swapped).
+ pub fn theme_variants(t: &Theme) -> Vec<ColorScheme> {
+-    let base = builtin_themes().into_iter().find(|b| b.name == t.name).map_or_else(|| t.colors.clone(), |b| b.colors);
++    // The theme it is in, not its name: renaming the master renames it.
++    let name = theme_in(t);
++    let base = builtin_themes().into_iter().find(|b| b.name == name).map_or_else(|| t.colors.clone(), |b| b.colors);
+     let rotate = |by: usize| {
+         let mut c = base.clone();
+         let accents: Vec<_> = base.colors.get(4..10).map(<[_]>::to_vec).unwrap_or_default();
+diff --git a/crates/ui-egui/src/ribbon/design.rs b/crates/ui-egui/src/ribbon/design.rs
+index 7a81c98..513f2ee 100644
+--- a/crates/ui-egui/src/ribbon/design.rs
++++ b/crates/ui-egui/src/ribbon/design.rs
+@@ -9,7 +9,7 @@ use super::{
+ /// size controls.
+ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
+     let themes = deckcraft_model::theme::builtin_themes();
+-    let cur = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.name.clone())).unwrap_or_default();
++    let cur = app.session.active().and_then(|d| d.doc.masters.first().map(|m| deckcraft_model::theme::theme_in(&m.theme))).unwrap_or_default();
+     group(ui, |ui| {
+         let sel = themes.iter().position(|th| th.name == cur);
+         let names: Vec<String> = themes.iter().map(|t| t.name.clone()).collect();

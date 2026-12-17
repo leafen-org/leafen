@@ -146,6 +146,11 @@ export function unusedAuthEntry(): InitialAuthEntry {
  * on the next page it reloaded).
  */
 export function spendAuthEntry() {
+  spendEntry();
+  releaseSignInAddress();
+}
+
+function spendEntry() {
   initialAuthEntryTaken = true;
   unsaidLink = null;
   leftAtSignIn = null;
@@ -203,6 +208,21 @@ if (typeof window !== "undefined") {
 // An invitation's link (an email's, or one by name — not a workspace's
 // /join, which a signed-in person answers) as the page loads.
 const initialInvitation = typeof window === "undefined" || isJoinPath(window.location.pathname) ? "" : readSignupInvitation();
+
+// An invitation at the sign-in's own address, as a service's link opens
+// (commonSignIn.ts): signed in, that address goes on to the place it names
+// (signedInAuthAddress), which waits until the invitation is taken or said.
+let signInInvitationWaits = initialInvitation !== "" && (isSignInAddress(window.location.pathname) || isSignupAddress(window.location.pathname));
+
+/** Whether the sign-in's address waits on the invitation it carries before it goes on. */
+export function signInAddressHeldForInvitation(): boolean {
+  return signInInvitationWaits;
+}
+
+/** The sign-in screen has the invitation the address carried, or it isn't this account's to use: the address waits on it no more. */
+export function releaseSignInAddress() {
+  signInInvitationWaits = false;
+}
 
 export type LinkLeftWhileSignedIn = { kind: "invitation"; token: string } | { kind: "device"; code: string; carried: boolean };
 
@@ -307,6 +327,6 @@ export function linkLeftAtSignIn(): LinkLeftWhileSignedIn | null {
  * came back as a wrong code after a password reset signed it out).
  */
 export function settleLinkLeftWhileSignedIn() {
-  spendAuthEntry();
+  spendEntry();
   dropSignupInvitationFromAddress();
 }

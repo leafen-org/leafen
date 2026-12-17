@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Serviços",
+    "failed": "Não foi possível abrir este app.",
+    "opening": "Abrindo…",
+    "again": "Tentar novamente",
+    "unreachable": "Leafen não respondeu.",
+    "app_not_found": "Nenhum app está instalado neste endereço.",
+    "not_given": "Este app não está aberto para sua conta. O administrador do servidor escolhe quem pode usá-lo.",
+    "place_not_found": "Esta versão do app não mostra nada aqui.",
+    "log_in": "Faça login para ver este app.",
+    "app_paused": "Este app está pausado. O administrador do servidor pode ativá-lo novamente."
+  },
+  "allow": {
+    "title": "O {app} pede para usar isto em seu nome",
+    "held": "O que {app} faz em seu nome",
+    "note": "Ele só vê o que você vê, e o que ele altera leva seu nome. Ele não consegue acessar seu login, suas chaves nem a administração deste servidor ou da sua organização.",
+    "back": "Você pode revogar essa permissão a qualquer momento, no topo do app.",
+    "allow": "Permitir e abrir",
+    "without": "Abrir sem permitir",
+    "allowOnly": "Permitir",
+    "end": "Revogar",
+    "close": "Fechar",
+    "ended": "Não permitido agora. O que o app pede em seu nome é recusado.",
+    "unreviewed": "O Leafen não revisou este app: seu administrador o instalou fora da lista de apps do Leafen.",
+    "button": "O que ele pode fazer",
+    "notices": "Notificar-me",
+    "schedules": "Em horários definidos, em seu nome",
+    "unreachable": "O Leafen não respondeu.",
+    "refusals.uses_changed": "O app mudou desde que esta página foi aberta. Recarregue a página.",
+    "failed": "Isso não funcionou. Tente novamente."
+  },
+  "asks": {
+    "title": "{app} pede para fazer isso em seu nome",
+    "final": "Isso não pode ser desfeito.",
+    "once": "Se você permitir, isso será feito uma vez.",
+    "sent": "O que mais é enviado",
+    "allow": "Permitir",
+    "decline": "Recusar",
+    "close": "Fechar",
+    "changed": "O que o app faria mudou enquanto esta janela estava aberta. Leia novamente.",
+    "gone": "Esta solicitação não está mais aguardando.",
+    "failed": "Não foi feito.",
+    "unreachable": "O Leafen não respondeu. Verifique se já foi feito antes de tentar novamente."
+  },
+  "seat": {
+    "notAllowed": "Você não permitiu que {app} trabalhasse em seu nome, então parte do conteúdo pode estar faltando.",
+    "allow": "Permitir no app",
+    "waits": "{app} aguarda sua resposta.",
+    "answer": "Responder no app"
+  },
+  "uses": {
+    "read": "lê",
+    "change": "lê e altera",
+    "gone": "não está neste servidor",
+    "fresh": "novo",
+    "services.pages": "Páginas",
+    "services.messenger": "Mensagens",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} solicita {name}",
+    "lead": "O Leafen mantém esse dado criptografado e só o insere onde {app} se conecta. O app nunca o vê.",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "remove": "Remover o que forneci",
+    "off": "O administrador do servidor não permitiu que as pessoas forneçam suas credenciais a este app.",
+    "invalid": "Preencha todos os campos, cada um em uma só linha.",
+    "failed": "Não foi salvo.",
+    "unreachable": "O Leafen não respondeu. Tente novamente."
+  },
+  "guest": {
+    "gone": "Este link expirou ou foi revogado. Peça um novo link a quem o enviou para você.",
+    "unreachable": "O Leafen não respondeu. Tente novamente em instantes."
+  }
+}

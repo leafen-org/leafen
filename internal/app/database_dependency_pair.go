@@ -224,5 +224,5 @@ func dropDatabaseDependencyPair(app core.App, actorID, pageID, sourceID string) 
 	if err != nil {
 		return err
 	}
-	return removeDatabasePropertyPair(app, actorID, pageID, "dependency-pair-remove", pair.Turn, pair.BlockedBy, pair.Blocking)
+	return removeDatabasePropertyPair(app, actorID, pageID, databaseDependencyPairRemoval, pair.Turn, pair.BlockedBy, pair.Blocking)
 }

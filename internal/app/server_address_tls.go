@@ -19,6 +19,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/mediadoor"
 )
 
 // The administrator's own address served here, for when Tailscale can't be
@@ -249,6 +251,7 @@ func (tunnel *serverTunnel) runOwnAddressTLS(ctx context.Context, settings serve
 		return failedTunnel(tunnelFailureOwnAddress, err.Error())
 	}
 	server := &http.Server{Handler: ownAddressProxy(local), ReadHeaderTimeout: 30 * time.Second}
+	mediadoor.Secured(server)
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
 	switch {
@@ -468,7 +471,7 @@ func (tunnel *serverTunnel) checkAddressSoon(address string) {
 		}
 	}
 	if tunnel.app == nil {
-		go look(context.Background())
+		go runGuarded(nil, "own address check", func() { look(context.Background()) })
 		return
 	}
 	serverBackgroundOf(tunnel.app).run("own address check", look)

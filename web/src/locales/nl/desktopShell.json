@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Bestand",
-      "closeWindow": "Venster sluiten"
+      "closeWindow": "Venster sluiten",
+      "switchService": "Van service wisselen",
+      "openOnWeb": "Openen op het web",
+      "print": "Afdrukken…"
     },
     "edit": {
       "title": "Bewerken",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Weergave",
-      "developerTools": "Ontwikkelaarstools in-/uitschakelen"
+      "reload": "Opnieuw laden",
+      "forceReload": "Geforceerd opnieuw laden",
+      "developerTools": "Ontwikkelaarstools in-/uitschakelen",
+      "sidebar": "Zijbalk weergeven/verbergen",
+      "zoomIn": "Inzoomen",
+      "zoomOut": "Uitzoomen",
+      "actualSize": "Ware grootte",
+      "fullScreen": "Volledig scherm in-/uitschakelen"
+    },
+    "history": {
+      "title": "Geschiedenis",
+      "back": "Terug",
+      "forward": "Volgende"
     },
     "window": {
       "title": "Venster",
@@ -73,7 +88,14 @@
     "keepInBackground": "Op de achtergrond blijven",
     "showImmediately": "Meteen tonen"
   },
+  "caption": {
+    "minimize": "Minimaliseren",
+    "maximize": "Maximaliseren",
+    "restore": "Herstellen",
+    "close": "Sluiten"
+  },
   "text": {
+    "menu": "Tekstmenu",
     "addToDictionary": "Toevoegen aan woordenboek",
     "disableSpellCheck": "Spellingscontrole uitschakelen",
     "enableSpellCheck": "Spellingscontrole inschakelen",
@@ -94,6 +116,11 @@
     "format": "Indeling:",
     "allFiles": "Alle bestanden"
   },
+  "page": {
+    "leaveAsk": "Weet je zeker dat je deze pagina wilt verlaten?",
+    "leave": "Pagina verlaten",
+    "stay": "Op pagina blijven"
+  },
   "fatal": {
     "windowFailed": "Leafen kon het venster niet openen: {{error}}",
     "webviewMissing": "Leafen heeft de Microsoft Edge WebView2 Runtime nodig om het venster te openen. Kies OK om de pagina te openen waar je deze kunt downloaden, installeer de runtime en open Leafen opnieuw."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen gebruikt je locatie alleen wanneer je “Huidige locatie” kiest voor een plaats.",
     "camera": "Leafen gebruikt de camera alleen wanneer je ervoor kiest om de QR-code van een server te scannen.",
-    "faceId": "Leafen gebruikt Face ID alleen wanneer je weer inlogt bij Leafen op deze telefoon."
+    "microphone": "Leafen gebruikt de microfoon alleen wanneer het scherm dat je gebruikt erom vraagt, zoals bij een clip of een huddle in de messenger, of bij een app die geluid opneemt.",
+    "computerCamera": "Leafen gebruikt de camera alleen wanneer het scherm dat je gebruikt erom vraagt, zoals bij een videoclip of een huddle in de messenger, of bij een app die de camera gebruikt."
+  },
+  "phonePush": {
+    "newNotice": "Nieuwe melding"
   }
 }

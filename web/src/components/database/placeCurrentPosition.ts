@@ -13,8 +13,8 @@ export type PositionFailure = { code: number };
  * time the person spends reading the location ask: Chromium (browsers, the
  * Android and Windows apps' web views) counts a request's timeout from the
  * call, so reading the ask for a few seconds and then allowing it ended in
- * "couldn't get the location". WebKit (Leafen's Mac and iPhone apps) starts
- * its timeout only once the person has answered, so there the request's own
+ * "couldn't get the location". Leafen's Mac and iPhone apps start its
+ * timeout only once the person has answered, so there the request's own
  * timeout is used as it is. Elsewhere the wait is the page's own: it counts
  * only while the page is in front (a lost focus or a hidden page stops it,
  * and it starts over in full when the page is back) and, in a browser,
@@ -29,10 +29,11 @@ export function currentPosition(signal: AbortSignal): Promise<GeolocationPositio
 }
 
 /**
- * What the Mac and iPhone apps' WebKit says when the system doesn't let the
- * app have the location (desktop/geolocation_darwin.m): it says so as a
- * position it couldn't find, since a refusal would hold for the page's life
- * and keep the location off after it is turned on in the system's settings.
+ * What the Mac and iPhone apps say when the system doesn't let the app have
+ * the location: the Mac app's WebKit (desktop/geolocation_darwin.m) says so
+ * as a position it couldn't find, since a refusal would hold for the page's
+ * life and keep the location off after it is turned on in the system's
+ * settings; the iPhone app says it in the same words.
  */
 const APP_REFUSED = "leafen: location not allowed";
 

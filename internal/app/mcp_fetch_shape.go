@@ -19,7 +19,7 @@ import (
 // Leafen's says those heads in its own words (mcp_notion_tool_words.go). The
 // page's content is page Markdown as the public API's "v2" writes it
 // (mcpMarkdownReader). Leafen names a page by its address on the server the
-// connection reached (/p/ID), the one a person opens, as Notion's names its
+// connection reached (/pages/ID), the one a person opens, as Notion's names its
 // own; a database by its page's address and its block (#block-ID); data
 // sources by collection://ID and views by view://ID.
 // Page Markdown links pages by /pages/ID, which writes read back as links to
@@ -155,9 +155,9 @@ type mcpFetchedView struct {
 // /p/ and 32 digits; its SQL's url and relation columns alike) — one form
 // for every address an agent reads.
 func mcpPageURL(authority mcpAuthority, pageID string) string {
-	address, err := mcpServerURL(authority.Resource, "/p/"+notionMentionID(pageID))
+	address, err := mcpServerURL(authority.Resource, pagesPagePath(notionMentionID(pageID)))
 	if err != nil {
-		return "/p/" + notionMentionID(pageID)
+		return pagesPagePath(notionMentionID(pageID))
 	}
 	return address
 }
@@ -222,8 +222,8 @@ func mcpDatabaseLinkID(raw string) (string, bool) {
 	return block, true
 }
 
-// mcpPageAddress is a page's address. A template has its own, /p/ and its
-// ID, as fetch's page_templates lists it, which the screen opens whole there,
+// mcpPageAddress is a page's address. A template has its own, its page
+// address by its ID (/pages/ID), as fetch's page_templates lists it, which the screen opens whole there,
 // as Notion's does (StandaloneRowPage.tsx), and every tool reads as the
 // template; an older address of one, its database's page
 // with ?tp=, still reads as it (mcpReferencePart). It named the database's

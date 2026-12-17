@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -45,6 +44,7 @@ type databaseRowPageAuthority struct {
 	DataSourceID           string `db:"data_source_id"`
 	Position               string `db:"position"`
 	SubitemParentID        string `db:"subitem_parent_id"`
+	SubitemChildCount      int    `db:"subitem_child_count"`
 	AuthorityRevision      int    `db:"authority_revision"`
 	Icon                   string `db:"icon"`
 	IconType               string `db:"icon_type"`
@@ -101,34 +101,35 @@ const databaseRowPageValuesMaxBodyBytes = 8*maxGraphTitleRunes + 256*1024
 func registerDatabaseRowPageRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence) {
 	event.Router.GET(apiRoot+databaseRowPageReadPath, readDatabaseRowPage)
 	event.Router.PUT(apiRoot+databaseRowPageFavoritePath, setDatabaseRowPageFavorite).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 	event.Router.POST(apiRoot+databaseRowPageDuplicatePath, ygo.duplicateDatabaseRowPage).
-		Bind(apis.BodyLimit(4096))
+		Bind(requestBodyLimit(4096))
 	event.Router.POST(apiRoot+databaseRowPageMovePath, ygo.moveDatabaseRowPage).
-		Bind(apis.BodyLimit(4096))
+		Bind(requestBodyLimit(4096))
 	event.Router.POST(apiRoot+databaseRowPageTrashPath, ygo.trashDatabaseRowPage).
-		Bind(apis.BodyLimit(4096))
+		Bind(requestBodyLimit(4096))
+	event.Router.GET(apiRoot+databaseRowPageTrashAlongPath, readDatabaseRowTrashAlong)
 	event.Router.POST(apiRoot+databaseRowPageRestorePath, ygo.restoreDatabaseRowPage).
-		Bind(apis.BodyLimit(4096))
+		Bind(requestBodyLimit(4096))
 	event.Router.POST(apiRoot+databaseRowPageDeletePermanentlyPath, deleteDatabaseRowPagePermanently).
-		Bind(apis.BodyLimit(4096))
+		Bind(requestBodyLimit(4096))
 	event.Router.GET(apiRoot+databaseRowTrashListPath, readDatabaseRowTrash)
 	event.Router.PUT(apiRoot+databaseRowPageArchivePath, setDatabaseRowPageArchive).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 	event.Router.PUT(apiRoot+databaseRowPagePresentationPath, setDatabaseRowPagePresentation).
-		Bind(apis.BodyLimit(8 * 1024))
+		Bind(requestBodyLimit(8 * 1024))
 	event.Router.GET(apiRoot+databaseRowPagePermissionListPath, readDatabaseRowPagePermissions)
 	event.Router.POST(apiRoot+databaseRowPagePermissionMutatePath, mutateDatabaseRowPagePermission).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 	event.Router.POST(apiRoot+databaseRowPageValuesPath, writeDatabaseRowPageValues(ygo)).
-		Bind(apis.BodyLimit(databaseRowPageValuesMaxBodyBytes))
+		Bind(requestBodyLimit(databaseRowPageValuesMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseRowValuesBatchPath, writeDatabaseRowValuesBatch(ygo)).
-		Bind(apis.BodyLimit(databaseRowPageMaxBodyBytes))
+		Bind(requestBodyLimit(databaseRowPageMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseRowPageFromPagePath, ygo.moveDatabaseRowPageIn).
-		Bind(apis.BodyLimit(4096))
+		Bind(requestBodyLimit(4096))
 	// A wiki page's change can rename it with a title as long as a page's.
 	event.Router.POST(apiRoot+databaseRowPageWikiChangePath, ygo.changeWikiPageRoute).
-		Bind(apis.BodyLimit(4*maxGraphTitleRunes + 16*1024))
+		Bind(requestBodyLimit(4*maxGraphTitleRunes + 16*1024))
 }
 
 func databaseRowPageNotFoundError() error {
@@ -249,7 +250,7 @@ func readDatabaseRowPageAuthorities(app core.App, rowIDs []string, sourceConditi
 var databaseRowPageAuthoritySQL = `
 		SELECT [[page]].[[row_id]], [[page]].[[owner]], [[page]].[[workspace_id]],
 			[[page]].[[container_page_id]], [[page]].[[data_source_id]],
-			[[row]].[[position]], [[row]].[[subitem_parent_id]],
+			[[row]].[[position]], [[row]].[[subitem_parent_id]], [[row]].[[subitem_child_count]],
 			[[page]].[[authority_revision]], [[row_record]].[[icon]], [[row_record]].[[icon_type]],
 			[[row_record]].[[cover]], [[row_record]].[[cover_position]], [[row_record]].[[is_locked]], [[row_record]].[[locked_by]],
 			[[row_record]].[[font]], [[row_record]].[[small_text]], [[row_record]].[[full_width]], [[row_record]].[[table_of_contents_display]],
@@ -278,13 +279,25 @@ func readDatabaseRowPage(event *core.RequestEvent) error {
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	query := event.Request.URL.Query()
-	limit, err := parseDatabaseRowPageLimit(query.Get("limit"))
+	rawLimit := query.Get("limit")
+	limit, err := parseDatabaseRowPageLimit(rawLimit)
 	// "body=first" and "body=preview" read only what a card's "페이지
 	// 콘텐츠" draws (database_row_page_preview.go); they have no next window.
 	body := query.Get("body")
 	cardRead := body == "first" || body == "preview"
-	if err != nil || rowID == "" || body != "" && (!cardRead || query.Get("cursor") != "") {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the database row query range.")
+	problem := ""
+	switch {
+	case err != nil:
+		problem = queryCountProblem("limit", databaseRowPageBodyPageSize, rawLimit)
+	case rowID == "":
+		problem = queryPathProblem
+	case body != "" && !cardRead:
+		problem = queryChoiceProblem("body", "first, preview", body)
+	case body != "" && query.Get("cursor") != "":
+		problem = "body goes without cursor: what a card shows is read at once"
+	}
+	if problem != "" {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the database row query.", problem))
 	}
 	response, err := loadDatabaseRowPageWindowFor(
 		event.Request.Context(), event.App, user.Id, rowID, query.Get("cursor"), limit, body,
@@ -293,7 +306,7 @@ func readDatabaseRowPage(event *core.RequestEvent) error {
 	case errors.Is(err, errDatabaseRowPageNotFound):
 		return apiError(event, http.StatusNotFound, errorCodeDatabaseRowPageNotFound, "Database row not found.")
 	case errors.Is(err, errDatabaseRowPageCursorInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageCursorInvalid, "Check the database row query position.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageCursorInvalid, refusalMessage("Check the database row query.", queryCursorReason(err)))
 	case errors.Is(err, errDatabaseRowPageRevisionChanged):
 		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageRevisionChanged, "The database rows changed. Load them again from the start.")
 	case errors.Is(err, errDatabaseRowPageConflict):
@@ -324,8 +337,9 @@ func setDatabaseRowPageFavorite(event *core.RequestEvent) error {
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	input := databaseRowPageFavoriteInput{}
-	if rowID == "" || event.BindBody(&input) != nil || input.ExpectedAuthorityRevision < 1 {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the favorite change details.")
+	if err := event.BindBody(&input); rowID == "" || err != nil || input.ExpectedAuthorityRevision < 1 {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the favorite change details.",
+			databaseRowChangeProblem("favorite change", input.ExpectedAuthorityRevision, err)))
 	}
 	response, err := updateDatabaseRowPageFavorite(event.App, user.Id, rowID, input)
 	switch {
@@ -427,10 +441,13 @@ func decodeDatabaseRowPageCursor(raw, principalID, rowID string, limit int) (dat
 	}
 	cursor := databaseRowPageCursor{}
 	if json.Unmarshal(decoded, &cursor) != nil || cursor.PrincipalID != principalID ||
-		cursor.RowID != rowID || cursor.Limit != limit || cursor.SortKey == "" ||
+		cursor.RowID != rowID || !validDatabaseRowPageSortKey(cursor.SortKey) ||
 		cursor.ContainerSnapshotRevision < 0 || cursor.AuthorityRevision < 1 ||
 		cursor.BodySnapshotRevision < 0 {
 		return databaseRowPageCursor{}, errDatabaseRowPageCursorInvalid
+	}
+	if cursor.Limit != limit {
+		return databaseRowPageCursor{}, refuse(errDatabaseRowPageCursorInvalid, "%s", queryCursorLimitProblem(cursor.Limit, limit))
 	}
 	return cursor, nil
 }

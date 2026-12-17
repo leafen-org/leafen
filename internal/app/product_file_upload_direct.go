@@ -42,7 +42,7 @@ func uploadProductFileDirect(event *core.RequestEvent) error {
 	if err := normalizeProductFileUploadInput(&input); err != nil {
 		return directFileUploadError(event, err, "direct-validate")
 	}
-	if err := requireDataDiskRoom(event.App, input.Size); err != nil {
+	if err := requireStoredFileRoom(event.App, input.Size); err != nil {
 		return writeServerDiskLow(event, "file-upload", err)
 	}
 	if input.Size > fileTransferDirectBytes {
@@ -278,7 +278,7 @@ func directFileUploadError(event *core.RequestEvent, err error, stage string) er
 	}
 	if code := storedFileTypeAdmissionCode(err); code != "" {
 		return writeAPIError(
-			event, http.StatusBadRequest, code, "Check the file type.", "file_upload", stage, code, err,
+			event, http.StatusBadRequest, code, storedFileTypeRefusal, "file_upload", stage, code, err,
 			diagnosticSourcePosition(1),
 		)
 	}

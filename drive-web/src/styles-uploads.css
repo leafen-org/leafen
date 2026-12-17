@@ -1,0 +1,27 @@
+/* The uploads panel, in the original's measures. */
+.uploads { width: 360px; max-width: calc(100vw - 48px); background: var(--panel); border-radius: 16px 16px 0 0; box-shadow: 0 4px 16px var(--shade-25); overflow: hidden; }
+/* Its head as the original's: 54 high, its count 16/24 500, 18px in. */
+.uploads-head { display: flex; align-items: center; gap: 4px; min-height: 54px; padding: 7px 8px 7px 18px; background: var(--bg); font-size: 16px; line-height: 24px; font-weight: 500; }
+.uploads-list { max-height: 260px; overflow-y: auto; }
+.upload-row { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 20px; }
+.uploads-strip { display: flex; align-items: center; min-height: 32px; padding: 0 12px 0 20px; background: var(--accent-soft); font-size: 12px; }
+.uploads-strip .text-button { padding: 4px 8px; font-size: 12px; }
+.upload-row .file-name { min-width: 0; }
+.upload-row.running .file-name, .upload-row.running .kind-icon { opacity: 0.6; }
+.upload-count { flex: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.upload-ring { position: relative; color: transparent; }
+.upload-ring::before {
+  content: ""; position: absolute; inset: 5px; border-radius: 50%; background: conic-gradient(var(--accent) var(--sent), var(--line) 0);
+  mask: radial-gradient(circle at center, transparent 7px, var(--text) 8px);
+}
+.upload-apart { opacity: 0; }
+.upload-row:hover .upload-apart, .upload-apart:focus-visible { opacity: 1; }
+@media (hover: none), (pointer: coarse) { .upload-apart { opacity: 1; } }
+.upload-row:hover .upload-ring, .upload-ring:focus-visible { color: var(--text); }
+/* A zip being made has no measure yet: a quarter of the ring turns, as the original's. */
+.download-ring { --sent: 25%; }
+.download-ring::before { animation: download-turn 1s linear infinite; }
+@keyframes download-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .download-ring::before { animation: none; } }
+/* A zip made ready is marked done where its ring turned, as the original's. */
+.download-done { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--ok); }

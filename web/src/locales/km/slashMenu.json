@@ -15,7 +15,8 @@
     "Actions": "សកម្មភាព",
     "TextColor": "ពណ៌អក្សរ",
     "BackgroundColor": "ពណ៌ផ្ទៃខាងក្រោយ",
-    "Apps": "កម្មវិធី"
+    "Apps": "កម្មវិធី",
+    "Plugins": "កម្មវិធីបន្ថែមទំព័រ"
   },
   "itemStatus": "{{label}}, ទី {{position}} ក្នុងចំណោម {{total}}។ ចុច Enter ដើម្បីបញ្ចូល។",
   "listStatus_other": "ពាក្យបញ្ជាប្លុក {{count}} អាចប្រើបាន",
@@ -26,7 +27,10 @@
   "suggested": "សំណើ",
   "newMark": "ថ្មី",
   "appMark": "កម្មវិធី · {{app}}",
+  "pluginMark": "ប្លាក់អ៊ីនទំព័រ · {{app}}",
   "appBlockDescription": "ប្លុកដែលបង្ហាញដោយកម្មវិធី {{app}} ក្នុងស៊ុមផ្ទាល់ខ្លួនរបស់វា។",
+  "pluginBlockDescription": "ប្លុកដែលបង្ហាញដោយកម្មវិធី {{app}} ក្នុងស៊ុមផ្ទាល់ខ្លួនរបស់វា។",
   "appActionDescription": "ដំណើរការសកម្មភាពរបស់ {{app}} នៅទីនេះ។",
+  "pluginActionDescription": "ដំណើរការសកម្មភាពរបស់ {{app}} នៅទីនេះ។",
   "betaMark": "បេតា"
 }

@@ -15,10 +15,8 @@ import (
 // the device what it has not sent yet (web/src/lib/pageLeaving.ts and what
 // hears it), for the app's next start to send. Ended at once, the page heard
 // nothing: on Windows its web view went with what it held, and on a Mac
-// WebKit stopped what it was writing in IndexedDB. The window shows the
-// app's start screen, which holds little; but a window still sending what
-// it kept from before (web/src/lib/desktopHandoff.ts) shows the pages, and
-// those may hold typing not yet written down.
+// WebKit stopped what it was writing in IndexedDB. The window shows the pages
+// (service_window.go), which may hold typing not yet written down.
 //
 // The page is told first that the app closes it, so nothing on it asks to
 // stay (an upload under way, a setting not saved). A page that says so goes
@@ -34,29 +32,54 @@ const pageLeaveWait = 20 * time.Second
 // blank page: at once, unless the page says it goes there itself.
 const leavePageScript = `if (window.dispatchEvent(new Event("leafen:app-closes-page", { cancelable: true }))) location.replace("about:blank");`
 
+// reloadPageScript has the page hear that the app loads it again: it writes
+// down what it holds as a page going does, then loads again itself.
+const reloadPageScript = `if (window.dispatchEvent(new CustomEvent("leafen:app-closes-page", { cancelable: true, detail: "reload" }))) location.reload();`
+
 // leavingWindow is the app window whose page goes first (main.go).
 var leavingWindow *application.WebviewWindow
 
 // letPageGo has the window's page go, then calls gone on the main thread:
 // once the blank page has loaded in its place, or after wait.
 func letPageGo(window *application.WebviewWindow, wait time.Duration, gone func()) {
+	afterPageLoads(window, wait, leavePageScript, func(bool) { gone() })
+}
+
+// reloadPage loads the window's page again (보기 › 다시 불러오기) as it goes when
+// the app ends: loaded again at once, a Mac's page lost what it was writing
+// down in IndexedDB as it went. A page that doesn't load again by
+// pageLeaveWait (too busy, or stuck) is loaded by the app.
+func reloadPage(window *application.WebviewWindow) {
+	afterPageLoads(window, pageLeaveWait, reloadPageScript, func(loaded bool) {
+		if !loaded {
+			window.Reload()
+		}
+	})
+}
+
+// afterPageLoads runs script in the window's page, then calls then on the
+// main thread once a page the window went into has loaded in it (true), or
+// after wait (false): a navigation the app stopped — and opened in the
+// browser instead — leaves the page where it was, going on with what it
+// writes down (onPageLoaded).
+func afterPageLoads(window *application.WebviewWindow, wait time.Duration, script string, then func(loaded bool)) {
 	var once sync.Once
 	var stop func()
 	pagesGoing(true)
-	finish := func() {
+	finish := func(loaded bool) {
 		once.Do(func() {
 			pagesGoing(false)
 			onMain(func() {
 				if stop != nil {
 					stop()
 				}
-				gone()
+				then(loaded)
 			})
 		})
 	}
-	stop = window.OnWindowEvent(pageLoadedEvent, func(*application.WindowEvent) { finish() })
-	time.AfterFunc(wait, finish)
-	window.ExecJS(leavePageScript)
+	stop = onPageLoaded(window, func() { finish(true) })
+	time.AfterFunc(wait, func() { finish(false) })
+	window.ExecJS(script)
 }
 
 // pagesLeft says the window's page has gone, the app ending.
@@ -83,7 +106,15 @@ func appEnding() bool {
 func pagesLeaveFirst() bool {
 	pagesLeft.mu.Lock()
 	defer pagesLeft.mu.Unlock()
+	// Where the window is, for the app's next start, while its page is still
+	// there (window_place.go).
+	if !pagesLeft.asked && !pagesLeft.gone {
+		keepPlaceAsAppEnds(leavingWindow)
+	}
+	// The servers the menu bar asks hear that the app is away while its page
+	// goes, and the app ends once they have (notices_computer_desktop.go).
 	if pagesLeft.gone || computerEnding() {
+		go menuBarComputer.ends(computerEndTellWait)
 		return true
 	}
 	if pagesLeft.asked {
@@ -91,10 +122,12 @@ func pagesLeaveFirst() bool {
 	}
 	pagesLeft.asked = true
 	noteEnding()
+	go menuBarComputer.ends(computerEndTellWait)
 	window := leavingWindow
 	end := func() {
 		go func() {
 			time.Sleep(storageSettle)
+			menuBarComputer.ends(computerEndTellWait)
 			pagesLeft.mu.Lock()
 			pagesLeft.gone = true
 			pagesLeft.mu.Unlock()

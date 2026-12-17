@@ -62,7 +62,7 @@ func createOrganizationDiscoveryExport(r *leafen.DurableJobRunner, event *core.R
 	}
 	input := leafen.OrganizationDiscoveryExportCreateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return organizationDiscoveryError(event, errOrganizationDiscoveryInvalid, "export-bind")
+		return organizationDiscoveryError(event, leafen.BodyRefusal(errOrganizationDiscoveryInvalid, "search export", err), "export-bind")
 	}
 	input, filter, requestHash, err := normalizeOrganizationDiscoveryInput(input)
 	if err != nil {

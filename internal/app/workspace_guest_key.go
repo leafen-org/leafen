@@ -26,7 +26,7 @@ func workspaceGuestKeyOf(app core.App, workspaceID, raw string) (string, error) 
 	address := strings.ToLower(key)
 	account := ""
 	err := app.DB().NewQuery(`SELECT [[email]].[[user_id]] FROM {{leafen_account_emails}} [[email]]
-		WHERE lower(trim([[email]].[[email]])) = {:address} AND ` + provenAccountEmailInSQL("[[email]].", "{:workspaceId}") + `
+		WHERE [[email]].[[email]] = {:address} AND ` + provenAccountEmailInSQL("[[email]].", "{:workspaceId}") + `
 		ORDER BY [[email]].[[user_id]] LIMIT 1`).Bind(dbx.Params{"address": address, "workspaceId": workspaceID}).Row(&account)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "email:" + address, nil

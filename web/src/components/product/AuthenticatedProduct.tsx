@@ -510,7 +510,7 @@ export default function AuthenticatedProduct({
                 replaceRoute(pageHref(container.id, new URLSearchParams({ p: item.rowId, pm: "f" })));
               }}
               onPageChange={(page) => setData((current) => upsertBootstrapPage(current, page))}
-              onRefresh={async () => { await refresh(session); }}
+              onRefresh={async () => { await refresh(session); }} onPageMetadataChange={pageMenuActions.changePageMetadata}
               onStatus={announce}
               initialQuery={trashPanel?.query ?? ""}
               onClose={() => {
@@ -563,7 +563,7 @@ export default function AuthenticatedProduct({
         <>
         <PageCopyNotice />
         {selectedPageId ? <PageCopyFollow session={session} pageId={selectedPageId} onProgress={() => void refreshPages()} /> : null}
-        <SyncStatusBadge bounds={syncStatus.bounds} degraded={syncStatus.degraded} service={syncStatus.service} userId={session.user.id}
+        <SyncStatusBadge bounds={syncStatus.bounds} degraded={syncStatus.degraded} unsendable={syncStatus.unsendable} service={syncStatus.service} userId={session.user.id}
           // The body drawn, a database's page drawn whole too (useDrawnPage.ts useDrawnPageSync).
           serverRefuses={serverRefusal(serverPair)} realtimeLost={drawnPageSync.realtimeLost} readOnly={drawnPageSync.readOnly} held={drawnPageSync.held} />
         </>
@@ -582,7 +582,7 @@ export default function AuthenticatedProduct({
           selectedPageId={sidebarOpenRowId(visitedPage)}
           trashActive={trashAddressed}
           creatingPage={creatingPage}
-          onCreatePage={(teamspaceId) => createRootPage(teamspaceId)}
+          onCreatePage={(teamspaceId, draft) => createRootPage(teamspaceId, { draft })}
           loadDatabaseSources={loadAddDatabaseSources}
           onCreateRootPage={(database, place) => createRootPage(place?.teamspaceId, { open: "asker", database, title: place?.title, databaseChoice: place?.databaseChoice, atEnd: place?.atEnd })}
           onCreateSubpage={sidebarPageTree.createSubpage}
@@ -650,7 +650,7 @@ export default function AuthenticatedProduct({
             page={selectedPage}
             organizationId={selectedWorkspace?.organizationId} workspaceGuest={selectedWorkspace?.guest === true}
             canDeleteForever={selectedWorkspace ? canManageNativeWorkspace(selectedWorkspace) : false}
-            landingPage={Boolean(selectedWorkspace && canManageNativeWorkspace(selectedWorkspace) && selectedWorkspace.landingPageId === selectedPage.id)}
+            landingPage={Boolean(selectedWorkspace && canManageNativeWorkspace(selectedWorkspace) && selectedWorkspace.landingPageId === selectedPage.id && (selectedWorkspace.memberCount ?? 0) > 1)}
             session={session}
             pages={data.pages}
             presence={collaboration.presence}

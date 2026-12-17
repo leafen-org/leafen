@@ -24,10 +24,8 @@ import { typedRuleAfter } from "./nativeTiptapInputRules";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
 import { LINE_KINDS, pastedLineSpans } from "./pastedHtmlLine";
 import { queueBroughtFile, withFilesBroughtTo } from "./pastedFileCopies";
-
-function childGroup(node: Node) {
-  return Array.from({ length: node.childCount }, (_, index) => node.child(index)).find(child => child.type.name === "nativeChildren");
-}
+import { admitPasteLines } from "./pasteSizeLimit";
+import { givesItsPlace } from "./leafBlockLines";
 
 function inlineFieldSlice(slice: Slice, schema: Schema, caption: boolean) {
   const parts: Fragment[] = [];
@@ -131,6 +129,17 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
       transformPastedText: text => composedWords(text),
       transformPastedHTML: html => clipboardHtmlForEngine(composedWords(html), EDITOR_PASTE_BOUNDS.richtext.maxHtmlCharacters),
       handleDOMEvents: {
+        // Text dropped from outside the page is taken as a paste is, one too large refused whole (pasteSizeLimit.ts);
+        // what is dragged within the editor is the page's own already.
+        drop: (view, event) => {
+          if (view.dragging || !event.dataTransfer) return false;
+          try { admitPasteLines(event.dataTransfer); }
+          catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+            event.preventDefault(); this.options.onRefused(error); return true;
+          }
+          return false;
+        },
         paste: (view, event) => {
           refused = false; typed = false;
           if (!event.clipboardData) return false;
@@ -283,7 +292,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             const line = chosenEnd(view.state.selection).block;
             const after = line?.type.name === "nativeBlock" ? line : container;
             this.options.onDatabasesPasted(internal, String(after.attrs.sourceId || after.attrs.id),
-              view.state.selection.empty && container.attrs.kind === "paragraph" && !point.parent.content.size,
+              view.state.selection.empty && givesItsPlace(container),
               internalPasteSource(data, EDITOR_PASTE_BOUNDS));
             return true;
           }
@@ -309,8 +318,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             const { selection } = view.state;
             const point = selection.$from;
             const container = point.depth > 1 ? point.node(point.depth - 1) : null;
-            const emptyLine = container?.type.name === "nativeBlock" && container.attrs.kind === "paragraph"
-              && !point.parent.content.size && selection.empty;
+            const emptyLine = selection.empty && givesItsPlace(container);
             // Chosen words stay, in one line or over several, and the blocks
             // go after where the choice ends (chosenEnd), chosen (outside
             // lines, Markdown, an equation alone and its own blocks over '둘째
@@ -322,7 +330,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             // Copies of synced blocks take an empty line's place.
             const syncedCopies = blocks.every(block => block.type === "synced_block"
               && typeof (block.content as Record<string, unknown> | undefined)?.syncedBlockId === "string");
-            if (emptyLine && internal.length && syncedCopies && !childGroup(container)) {
+            if (emptyLine && internal.length && syncedCopies) {
               const from = point.before(point.depth - 1), fragment = Fragment.fromArray(nodes);
               tr.replaceWith(from, point.after(point.depth - 1), fragment).setMeta(blocksWithOwnIdsMeta, true);
               tr.setSelection(Selection.near(tr.doc.resolve(from + fragment.size), -1));
@@ -336,7 +344,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
               tr.insert(at, fragment).setMeta(blocksWithOwnIdsMeta, true);
               if (!block) tr.setSelection(Selection.near(tr.doc.resolve(at + fragment.size), -1));
             } else {
-              if (emptyLine) takeEmptyLine(tr.setMeta(blocksWithOwnIdsMeta, true), nodes, view.state.schema);
+              if (emptyLine) takeEmptyLine(tr.setMeta(blocksWithOwnIdsMeta, true), nodes);
               else {
                 const startLen = tr.steps.length;
                 tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0));
@@ -365,22 +373,15 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
 });
 
 /**
- * Blocks pasted onto an empty line take its place, the first keeping its own
- * kind, with the line's identity and its children after its own: put in at
+ * Blocks pasted onto an empty line take its place (givesItsPlace), the first
+ * keeping its own kind, with the line's identity: put in at
  * the caret, the first one's words were joined into the line and took its
  * kind (a heading, a list item, a to-do or a quote pasted first came back a
  * plain paragraph). The caret goes to the end of the last.
  */
-function takeEmptyLine(tr: Transaction, nodes: Node[], schema: Schema) {
+function takeEmptyLine(tr: Transaction, nodes: Node[]) {
   const point = tr.selection.$from, container = point.node(point.depth - 1), first = nodes[0];
-  const oldChildren = childGroup(container), newChildren = childGroup(first);
-  const children = [
-    ...(oldChildren ? Array.from({ length: oldChildren.childCount }, (_, index) => oldChildren.child(index)) : []),
-    ...(newChildren ? Array.from({ length: newChildren.childCount }, (_, index) => newChildren.child(index)) : []),
-  ];
-  const body = Array.from({ length: first.childCount }, (_, index) => first.child(index)).filter(child => child.type.name !== "nativeChildren");
-  const blocks = [first.type.create({ ...first.attrs, id: container.attrs.id, sourceId: container.attrs.sourceId }, children.length
-    ? [...body, schema.nodes.nativeChildren.create(null, children)] : body), ...nodes.slice(1)];
+  const blocks = [first.type.create({ ...first.attrs, id: container.attrs.id, sourceId: container.attrs.sourceId }, first.content), ...nodes.slice(1)];
   const from = point.before(point.depth - 1), fragment = Fragment.fromArray(blocks);
   tr.replaceWith(from, point.after(point.depth - 1), fragment);
   tr.setSelection(Selection.near(tr.doc.resolve(from + fragment.size), -1));
@@ -390,17 +391,26 @@ function takeEmptyLine(tr: Transaction, nodes: Node[], schema: Schema) {
 /**
  * This editor's own copy of several blocks (its slice, given fresh
  * identities by transformPasted) pasted onto an empty line takes the line's
- * place as blocks from elsewhere do (takeEmptyLine); words copied within one
- * block, and a paste anywhere else, go as the editor pastes its own.
+ * place as blocks from elsewhere do (takeEmptyLine), or goes after one that
+ * holds blocks; words copied within one block, and a paste anywhere else, go
+ * as the editor pastes its own.
  */
 function pasteOwnBlocksOntoEmptyLine(view: EditorView, slice: Slice): boolean {
   const { selection } = view.state, point = selection.$from;
   const container = point.depth > 1 ? point.node(point.depth - 1) : null;
-  const blocks = Array.from({ length: slice.content.childCount }, (_, index) => slice.content.child(index));
+  // Lines copied from under another come in it, without its own words.
+  let lines = slice.content;
+  while (lines.childCount === 1 && lines.firstChild!.firstChild?.type.name === "nativeChildren") lines = lines.firstChild!.firstChild.content;
+  const blocks = Array.from({ length: lines.childCount }, (_, index) => lines.child(index));
   if (!selection.empty || container?.type.name !== "nativeBlock" || container.attrs.kind !== "paragraph" || point.parent.content.size
     || blocks.length < 2 || blocks.some(block => block.type.name !== "nativeBlock")) return false;
   const tr = view.state.tr;
-  takeEmptyLine(tr, blocks, view.state.schema);
+  if (givesItsPlace(container)) takeEmptyLine(tr, blocks);
+  else {
+    const at = point.after(point.depth - 1), fragment = Fragment.fromArray(blocks);
+    tr.insert(at, fragment).setMeta(blocksWithOwnIdsMeta, true);
+    tr.setSelection(Selection.near(tr.doc.resolve(at + fragment.size), -1));
+  }
   view.dispatch(tr.scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"));
   return true;
 }
@@ -428,8 +438,7 @@ function chosenEnd(selection: Selection): { at: number; block: Node | null } {
 function pasteDivider(view: EditorView, rest: string, instance: string) {
   const { selection, schema } = view.state, point = selection.$from;
   const container = point.depth > 1 ? point.node(point.depth - 1) : null;
-  if (!selection.empty || container?.type.name !== "nativeBlock" || container.attrs.kind !== "paragraph"
-    || point.parent.type.name !== "nativeText" || point.parent.content.size || childGroup(container)) return false;
+  if (!selection.empty || !container || !givesItsPlace(container)) return false;
   const divider = pastedNode(schema, { type: "divider", content: {} }, instance);
   const next = pastedNode(schema, { type: "paragraph", content: { rich: rest ? [{ text: rest }] : [] } }, instance);
   const from = point.before(point.depth - 1);

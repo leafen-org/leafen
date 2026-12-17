@@ -13,6 +13,7 @@ import { toolbarListFit } from "./databaseToolbarModel";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { SheetWindowContext } from "@/components/shell/sheetWindow";
 import { ownWords } from "@/lib/textDirection";
 import styles from "./DatabaseQuickFilterBar.module.css";
 
@@ -72,7 +73,10 @@ export function SortPill({ view, properties, writable, open, unsaved = false, zI
 
 /**
  * The view's advanced filter as a pill after the sorts: "규칙 N개", which
- * opens its rules' editor under it.
+ * opens its rules' editor under it. A touch screen edits them as a phone
+ * does, in the "고급 필터" sheet; wider than a phone that sheet is the window
+ * in the screen's middle over a darker shade, "완료" at its head's end, as a
+ * quick filter's value (sheetWindow.ts).
  */
 export function AdvancedFilterPill({ view, properties, snapshot, writable, open, unsaved = false, onOpenChange, onUpdateView }: {
   view: GraphView;
@@ -85,9 +89,10 @@ export function AdvancedFilterPill({ view, properties, snapshot, writable, open,
   onUpdateView(view: GraphView): void;
 }) {
   const labels = databaseViewLabels();
-  const { phone } = useSidebarLayout(true);
+  const { phone, touch } = useSidebarLayout(true);
   const advanced = advancedFilterParts({ view, properties, snapshot, onUpdateView });
   const pillRef = useRef<HTMLButtonElement>(null);
+  const close = () => onOpenChange(false);
   if (advanced.count === 0) return null;
   return (
     <span className={styles.pillWrap}>
@@ -100,12 +105,19 @@ export function AdvancedFilterPill({ view, properties, snapshot, writable, open,
       </button>
       {open && phone ? (
         // On a phone, the "고급 필터" sheet; "필터 제거" closes it with the pill.
-        <PhoneSheet title={labels.sheetAdvancedFilter} label={labels.advancedFilterPill(advanced.items)} onClose={() => onOpenChange(false)}
+        <PhoneSheet title={labels.sheetAdvancedFilter} label={labels.advancedFilterPill(advanced.items)} onClose={close}
           data={{ "data-quick-advanced-filter-editor": "" }}>
-          {advanced.sheetEditor(() => onOpenChange(false))}
+          {advanced.sheetEditor(close)}
         </PhoneSheet>
+      ) : open && touch ? (
+        <SheetWindowContext.Provider value={true}>
+          <PhoneSheet size="screen" title={labels.sheetAdvancedFilter} label={labels.advancedFilterPill(advanced.items)} onClose={close}
+            action={{ label: labels.sheetDone, onPress: close }} data={{ "data-quick-advanced-filter-editor": "" }}>
+            {advanced.sheetEditor(close)}
+          </PhoneSheet>
+        </SheetWindowContext.Provider>
       ) : open ? (
-        <AdvancedFilterWindow anchor={pillRef} label={labels.advancedFilterPill(advanced.items)} onClose={() => onOpenChange(false)}>
+        <AdvancedFilterWindow anchor={pillRef} label={labels.advancedFilterPill(advanced.items)} onClose={close}>
           {advanced.editor}
         </AdvancedFilterWindow>
       ) : null}

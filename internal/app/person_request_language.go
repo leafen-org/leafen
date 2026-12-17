@@ -84,12 +84,25 @@ func registerPersonRequestLanguage(event *core.ServeEvent) {
 // serverTextLanguageIn is serverTextLanguage for the person whose own
 // request, where there is one, ctx carries (server_text_language.go).
 func serverTextLanguageIn(ctx context.Context, app core.App, userID string) (string, error) {
+	code, err := accountLanguageCodeIn(ctx, app, userID)
+	if err != nil {
+		return "", err
+	}
+	return textLanguageOfCode(code), nil
+}
+
+// accountLanguageCodeIn is the language a person reads Leafen in by the rule,
+// by its code, for the person whose own request, where there is one, ctx
+// carries — what a service beside the documents is told of a person
+// (account.Checks.Language), and what the documents' own mail is written by
+// (serverTextLanguageIn). An error is a stored choice that couldn't be read.
+func accountLanguageCodeIn(ctx context.Context, app core.App, userID string) (string, error) {
 	stored, err := storedAccountLanguage(app, userID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", err
 	}
 	requested, _ := requestLanguageFor(ctx, userID)
-	return textLanguageOfCode(languageCodeFor(app, userID, stored.LanguagePreference, requested)), nil
+	return languageCodeFor(app, userID, stored.LanguagePreference, requested), nil
 }
 
 // personLanguageCodeIn is personLanguageCode for the person whose own

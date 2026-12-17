@@ -164,8 +164,9 @@
   "appEditor": {
     "label": "Ditampilkan oleh",
     "leafen": "Milik Leafen",
-    "mark": "Aplikasi · {{app}}",
-    "unavailable": "Aplikasi yang tidak dapat Anda gunakan di sini"
+    "mark": "Plugin halaman · {{app}}",
+    "platformMark": "Aplikasi · {{app}}",
+    "unavailable": "Editor yang tidak dapat Anda gunakan di sini"
   },
   "editRowTitle": "Edit judul {{title}}",
   "editTitle": "Edit",

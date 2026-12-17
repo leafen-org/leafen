@@ -31,8 +31,6 @@
     "donut": "ڈونٹ",
     "number": "نمبر"
   },
-  "dateRangeDays_one": "{{count}} دن",
-  "dateRangeDays_other": "{{count}} دن",
   "empty": "خالی",
   "legend": "چارٹ لیجنڈ",
   "missingProperty": "محفوظ شدہ پراپرٹی",
@@ -42,6 +40,14 @@
   "noGroupProperty": "ابھی چارٹ کرنے کے لیے کچھ نہیں",
   "noGroupPropertyDesc": "اس چارٹ کو گروپ کرنے کے لیے سلیکٹ، اسٹیٹس، شخص، چیک باکس، تاریخ، نمبر یا متن والی پراپرٹی شامل کریں۔",
   "total": "کل",
+  "donutCenterNames": {
+    "sum": "{{property}} کا مجموعہ",
+    "average": "{{property}} کی اوسط",
+    "median": "{{property}} کا میڈین",
+    "min": "کم ترین {{property}}",
+    "max": "زیادہ ترین {{property}}",
+    "unique": "منفرد {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} کا {{property}} سے حساب نہیں لگایا جا سکتا۔ موافق پراپرٹی یا حساب منتخب کریں۔",
   "unsupportedAggregateTitle": "اس چارٹ کا حساب دستیاب نہیں ہے",
   "untitledProperty": "بلا عنوان",
@@ -214,7 +220,7 @@
   "pictureFileName": "چارٹ",
   "editChart": "چارٹ میں ترمیم کریں",
   "chartSettings": "چارٹ کی ترتیبات",
-  "valueOfProperty": "{{property}} کا {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} کا {{aggregate}}",
   "dateBy": {
     "relative": "نسبتی",

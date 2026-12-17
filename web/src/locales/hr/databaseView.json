@@ -43,10 +43,10 @@
     "open_form": "Otvori obrazac",
     "open_url": "Otvori URL",
     "define_variables": "Definiraj varijable",
-    "send_email": "Pošalji e-poštu",
+    "send_email": "Pošaljite e-poštu",
     "send_webhook": "Pošalji webhook",
     "send_slack": "Pošalji Slack obavijest na…",
-    "run_app_action": "Pokreni radnju aplikacije"
+    "run_app_action": "Pokreni radnju dodatka"
   },
   "actionHeadings": {
     "open": "Otvori {{target}}",
@@ -157,7 +157,7 @@
     "send_email": "pošalji e-poruku",
     "send_webhook": "pošalji webhook",
     "send_slack": "pošalji Slack poruku",
-    "run_app_action": "pokreni radnju aplikacije",
+    "run_app_action": "pokretanje radnje dodatka",
     "editThisPage": "Uredi ovu stranicu",
     "archivePages": "arhiviraj stranice",
     "setPageIcon": "uredi ikonu stranice"
@@ -172,6 +172,10 @@
     "webhooks_off": "Webhookovi iz automatizacija isključeni su u postavkama ovog radnog prostora. Uključite ih pa ponovno uključite ovu automatizaciju.",
     "email_off": "Ovaj poslužitelj još ne šalje e-poštu. Administrator mora postaviti poštu poslužitelja u odjeljku Administracija poslužitelja → Dostava e-pošte ili uklonite korak e-pošte, a zatim ovo ponovno uključite.",
     "unknown": "Zaustavljena je zbog pogreške. Otvorite je i provjerite pa je ponovno uključite."
+  },
+  "automationPausedReasonAt": {
+    "action": "Radnja {{number}} ne može se izvršiti. Ispravite je, a zatim ponovno uključite automatizaciju.",
+    "delivery": "Nije bilo moguće poslati obavijest, e-poštu ili webhook radnje {{number}} ni nakon nekoliko pokušaja. Provjerite kamo idu, a zatim ponovno uključite automatizaciju."
   },
   "automationSaveFailed": "Nije moguće spremiti automatizaciju",
   "automationTrigger": "Okidač",
@@ -938,9 +942,9 @@
   "recipientMe": "Ja",
   "removeRecipient": "Ukloni {{name}}",
   "recipientsClear": "Ukloni sve",
-  "appForAction": "Aplikacija za radnju {{number}}",
-  "appActionForAction": "Radnja aplikacije za radnju {{number}}",
-  "chooseApp": "Odaberi aplikaciju",
+  "appForAction": "Dodatak za radnju {{number}}",
+  "appActionForAction": "Radnja dodatka za radnju {{number}}",
+  "chooseApp": "Odaberite dodatak",
   "appActionExternal": "Ova radnja može utjecati na stvari izvan sustava Leafen, kao što je slanje e-pošte.",
   "noCardPreview": "Nema",
   "clearSelection": "Očisti odabir",
@@ -1207,7 +1211,7 @@
     "open_url": "Otvori URL",
     "send_slack": "Pošalji Slack obavijest na…",
     "define_variables": "Definiraj varijable",
-    "run_app_action": "Pokreni radnju aplikacije"
+    "run_app_action": "Pokreni radnju dodatka"
   },
   "editPropertySentence": "Postavi {{property}} na {{value}}",
   "editPropertyClearSentence": "Očisti {{property}}",

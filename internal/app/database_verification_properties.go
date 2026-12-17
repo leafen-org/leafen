@@ -337,8 +337,8 @@ func carryPageVerificationIntoValues(app core.App, link verificationSourceLink) 
 // properties it shows would otherwise hide the Owner the server added; an
 // Owner coming back from Deleted properties moves there from its old place. A view
 // the change makes hide the Verification — another table of the database
-// that set what it shows (database_new_property_hiding.go) — hides its Owner
-// with it.
+// that set what it shows, or the table a view in another layout left behind
+// (database_new_property_hiding.go) — hides its Owner with it.
 func showVerificationOwners(operations []graphOperation, links []verificationSourceLink) {
 	for index, operation := range operations {
 		if operation.Kind != graphOperationKindUpsertView || operation.View == nil {
@@ -348,42 +348,9 @@ func showVerificationOwners(operations []graphOperation, links []verificationSou
 		if json.Unmarshal(operation.View.Config, &config) != nil {
 			continue
 		}
-		changed := false
-		for _, link := range links {
-			for _, key := range []string{"visibleProperties", "propertyOrder"} {
-				listed, ok := config[key].([]any)
-				if !ok {
-					continue
-				}
-				at, owned := -1, -1
-				for position, id := range listed {
-					if id == link.verification {
-						at = position
-					}
-					if id == link.owner {
-						owned = position
-					}
-				}
-				// One kept from before, an Owner coming back, moves there too.
-				if at < 0 || owned >= 0 && (owned == at+1 || link.ownerBack == nil) {
-					continue
-				}
-				next := make([]any, 0, len(listed)+1)
-				for position, id := range listed {
-					if position != owned {
-						next = append(next, id)
-					}
-					if position == at {
-						next = append(next, link.owner)
-					}
-				}
-				config[key] = next
-				changed = true
-			}
-			if hidden, ok := config["hiddenProperties"].([]any); ok && slices.Contains(hidden, any(link.verification)) &&
-				!slices.Contains(hidden, any(link.owner)) {
-				config["hiddenProperties"], changed = append(hidden, link.owner), true
-			}
+		changed := placeVerificationOwners(config, links)
+		if table := databaseViewKeptTable(config); table != nil && placeVerificationOwners(table, links) {
+			changed = true
 		}
 		if !changed {
 			continue
@@ -396,4 +363,48 @@ func showVerificationOwners(operations []graphOperation, links []verificationSou
 		view.Config = encoded
 		operations[index].View = &view
 	}
+}
+
+// placeVerificationOwners puts each Owner where the settings have its
+// Verification — right after it in the properties they list, hidden where it
+// hides — and tells whether it moved any.
+func placeVerificationOwners(config map[string]any, links []verificationSourceLink) bool {
+	changed := false
+	for _, link := range links {
+		for _, key := range []string{"visibleProperties", "propertyOrder"} {
+			listed, ok := config[key].([]any)
+			if !ok {
+				continue
+			}
+			at, owned := -1, -1
+			for position, id := range listed {
+				if id == link.verification {
+					at = position
+				}
+				if id == link.owner {
+					owned = position
+				}
+			}
+			// One kept from before, an Owner coming back, moves there too.
+			if at < 0 || owned >= 0 && (owned == at+1 || link.ownerBack == nil) {
+				continue
+			}
+			next := make([]any, 0, len(listed)+1)
+			for position, id := range listed {
+				if position != owned {
+					next = append(next, id)
+				}
+				if position == at {
+					next = append(next, link.owner)
+				}
+			}
+			config[key] = next
+			changed = true
+		}
+		if hidden, ok := config["hiddenProperties"].([]any); ok && slices.Contains(hidden, any(link.verification)) &&
+			!slices.Contains(hidden, any(link.owner)) {
+			config["hiddenProperties"], changed = append(hidden, link.owner), true
+		}
+	}
+	return changed
 }

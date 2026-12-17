@@ -7,7 +7,11 @@ import {
   type DatabaseToolbarConfigMutationInput,
   type DatabaseToolbarConfigMutationResponse,
 } from "@/databaseToolbarConfigWire.generated";
+import { onDatabaseSettingsRevision } from "@/lib/databaseSettingsRevisionEvents";
 import { noteDependencyShiftSettings } from "@/lib/dependencyShiftShown";
+import { errorField } from "@/lib/errorField";
+import { keepRowPageReads, readKeptRowPage } from "@/lib/keptRowPage";
+import { isServerUnreachable } from "@/lib/serverReach";
 import { noteSubitemPair } from "@/lib/subitemPairsRead";
 import type { Session } from "@/types";
 
@@ -51,6 +55,13 @@ function appendMetadataPage(
  * here: New with a template makes its row in the view and fills it from the
  * template behind (useDefaultTemplateRows.ts fillRowFromTemplate), so no
  * read of these settings can stop a row being made.
+ * Each read is kept on this device with its page's other reads
+ * (keptRowPage.ts), and shown in place of a first read the server didn't
+ * answer: opened with the server away, a database's menu said it had no
+ * templates. What is kept is shown alone, never `snapshot()`: a change goes
+ * on settings the server gave. Once read, they are read again as their page's
+ * room tells of a change made elsewhere (databaseSettingsRevisionEvents.ts),
+ * until they are left (dispose).
  */
 export function createDatabaseToolbarConfigService(
   session: Session,
@@ -79,6 +90,20 @@ export function createDatabaseToolbarConfigService(
   const mutationInflight = new Map<string, Promise<DatabaseToolbarConfigMutationResponse | null>>();
   // The reads that follow a read (loadMore): a new read gives them up.
   const childControllers = new Set<AbortController>();
+  // Followed from the first read until they are left: a change told of
+  // elsewhere — another tab, person or agent — is read at once, or, told
+  // while a read is on its way, which may have begun before it, once that
+  // read ends; no read under way is given up for it.
+  let unfollow: (() => void) | null = null;
+  let toldDuringRead = false;
+  const follow = () => {
+    unfollow ??= onDatabaseSettingsRevision((change) => {
+      const [activePage, activeSource] = activeKey.split("\u0000");
+      if (!activeKey || change.pageId !== activePage || !activeSource || (change.dataSourceId && change.dataSourceId !== activeSource)) return;
+      if (refreshInflight?.key === activeKey) toldDuringRead = true;
+      else void refresh(activePage, activeSource).catch(() => undefined);
+    });
+  };
 
   const isCurrent = (key: string, expectedGeneration: number, signal?: AbortSignal) => (
     !signal?.aborted
@@ -88,6 +113,7 @@ export function createDatabaseToolbarConfigService(
   );
 
   function refresh(pageId: string, dataSourceId: string) {
+    follow();
     const key = configKey(pageId, dataSourceId);
     if (refreshInflight?.key === key && refreshInflight.answered === answered) return refreshInflight.promise;
     generation += 1;
@@ -102,13 +128,28 @@ export function createDatabaseToolbarConfigService(
     const promise = readDatabaseToolbarConfig(session, pageId, dataSourceId, {
       signal: controller.signal,
     }).then((snapshot) => {
+      keepRowPageReads(session, pageId, { toolbarSettings: { [dataSourceId]: snapshot } });
       if (!isCurrent(key, expectedGeneration, controller.signal)) return null;
       currentSnapshot = snapshot;
       publish(snapshot);
       return snapshot;
+    }).catch(async (error: unknown) => {
+      const status = errorField(error, "status");
+      if (status === 403 || status === 404) keepRowPageReads(session, pageId, { toolbarSettings: { [dataSourceId]: undefined } });
+      const unread = () => isCurrent(key, expectedGeneration, controller.signal) && !currentSnapshot;
+      if (unread() && isServerUnreachable(error)) {
+        const kept = (await readKeptRowPage(session, pageId))?.toolbarSettings?.[dataSourceId];
+        if (kept && unread()) publish(kept);
+      }
+      throw error;
     }).finally(() => {
-      if (refreshInflight?.promise === promise) refreshInflight = null;
       if (activeController === controller) activeController = null;
+      if (refreshInflight?.promise !== promise) return;
+      refreshInflight = null;
+      if (toldDuringRead && activeKey === key) {
+        toldDuringRead = false;
+        void refresh(pageId, dataSourceId).catch(() => undefined);
+      }
     });
     refreshInflight = { key, answered, promise };
     return promise;
@@ -177,6 +218,9 @@ export function createDatabaseToolbarConfigService(
     mutate,
     snapshot: () => currentSnapshot,
     dispose() {
+      unfollow?.();
+      unfollow = null;
+      toldDuringRead = false;
       generation += 1;
       activeKey = "";
       activeController?.abort();

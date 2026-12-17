@@ -2,6 +2,7 @@
   "loading": "Inapakia",
   "startingOnDevice": "Inaanzisha Leafen kwenye kifaa hiki…",
   "updatingOnDevice": "Inasasisha Leafen kwenye kifaa hiki…",
+  "waitingOnDevice": "Inasubiri programu nyingine imalize kutumia data ya Leafen…",
   "keychainAsking": "macOS inauliza ikiwa Leafen inaweza kutumia keychain yako. Jibu hapo ili kuendelea.",
   "appUpdate": {
     "ready": "Leafen {{version}} iko tayari. Itatumika unapoanzisha upya programu.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} imetoka. Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe: ihamishe kwenye folda ya Programu na uifungue tena.",
     "insideZip": "Leafen {{version}} imetolewa. Leafen inayofunguliwa kutoka ndani ya faili yake ya zip haiwezi kujisasisha yenyewe: toa faili za zip, kisha fungua Leafen kutoka kwenye folda uliyotoa faili hizo.",
     "folderLocked": "Leafen {{version}} imetoka. Mtumiaji huyu hawezi kubadilisha folda ambayo Leafen iko, kwa hivyo pakua toleo jipya na uibadilishe.",
+    "update": "Sasisha",
+    "serverNewer": "Seva hii inaendesha Leafen {{version}}. Sasisha programu ili uendane na vipengele vyake vipya na viungo.",
+    "serverNewerHere": "Seva hii inaendesha Leafen {{version}}, ambayo ni mpya kuliko programu hii. Kusasisha programu kunaweza kufungua anwani hii.",
+    "serverNewerNone": "Seva hii inaendesha Leafen {{version}}. Bado hakuna toleo jipya la programu hii.",
     "dismiss": "Ondoa"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Hapa Leafen huungana tu kwenye anwani salama (https://), kwa hivyo haiwezi kufikia {{host}}. Weka anwani ya https ya seva.",
         "otherServer": "{{host}} ni seva nyingine ya Leafen. Weka anwani mpya ya seva hii.",
         "unproven": "{{host}} haikuthibitisha kuwa ni seva hii, kwa hivyo kichupo hiki hakikutuma chochote huko. Angalia anwani pamoja na msimamizi.",
+        "locked": "Mabadiliko yaliyofungwa kwa nenosiri lako kwenye kifaa hiki hayawezi kwenda hadi {{host}}. Yafungue kwanza ili uyahamishe, au bonyeza tena ili kuendelea bila hayo.",
+        "services": "Faili zilizobadilishwa nje ya mtandao kwenye kivinjari hiki bado hazipo kwenye seva. Zinabaki kwenye anwani hii na haziwezi kwenda hadi {{host}}. Bonyeza tena ili kuendelea bila hizo.",
         "unsent": "Baadhi ya mabadiliko ya kichupo hiki hayajafikia {{host}} bado. Jaribu tena; hadi wakati huo yatabaki kwenye kichupo hiki.",
         "failed": "Imeshindwa kufungua ukurasa huu kwenye {{host}}. Jaribu tena."
       }

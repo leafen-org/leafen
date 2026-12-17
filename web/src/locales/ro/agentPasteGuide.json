@@ -1,28 +1,40 @@
 {
   "region": "Cum să lipești textul în agentul tău",
-  "scenes": [
+  "steps": [
     {
       "title": "Copiază textul",
-      "caption": "În Leafen, „Copiază textul” copiază un text cu un cod de unică folosință pentru conectare."
+      "caption": "„Copiază textul” copiază ce trebuie să-i spui agentului. Nu trebuie să-l citești."
     },
     {
-      "title": "Lipește-l în agentul tău",
-      "caption": "Îl lipești într-un agent precum Claude Code sau Codex și apeși Enter."
+      "title": "Lipește-l în chat",
+      "caption": "Îl lipești în chatul unui agent AI care lucrează pe computerul tău și îl trimiți."
     },
     {
-      "title": "Permite-i să ruleze",
-      "caption": "Agentul adaugă Leafen de la sine. Când îți cere să ruleze o comandă, alegi „Yes”."
+      "title": "Permite-i",
+      "caption": "Când agentul te întreabă dacă are voie, îi dai permisiunea. Unele aplicații spun „Yes” acolo."
     },
     {
       "title": "Conectat",
-      "caption": "Când Leafen afișează numele agentului, acesta este conectat."
+      "caption": "Când Leafen spune „Conectat” împreună cu numele agentului tău, ai terminat."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Mă conectez la Leafen. Mai întâi, transform codul de unică folosință într-o cheie.",
-    "agentDone": "M-am conectat la Leafen. Cum ai dori să începi: să muți aici spațiul de lucru Notion sau să începi cu un spațiu de lucru gol?",
-    "agentDoneConnected": "Conectat la Leafen. Îl poți folosi acum în această conversație."
+    "agentName": "Agentul meu AI",
+    "agentGreeting": "Cu ce te pot ajuta?",
+    "writeHint": "Scrie un mesaj",
+    "paste": "Lipește",
+    "pasted": "Conectează-te la Leafenul meu.",
+    "agentBegins": "Mă conectez la Leafen.",
+    "agentAsks": "Pot să adaug Leafen?",
+    "allow": "Permite",
+    "allowed": "Permis",
+    "agentConnected": "Conectat la Leafen."
   },
-  "shows": "Lipește textul într-un agent și acesta se conectează astfel"
+  "shows": "Lipește textul într-un agent și acesta se conectează astfel",
+  "tried": "Testat cu aplicația Claude (fila Code), Claude Code și Codex.",
+  "chatOnly": {
+    "otherWays": "O aplicație care doar conversează nu se poate conecta singură: conecteaz-o din <way>„{{ways}}”</way>.",
+    "publicAddress": "O aplicație care doar conversează nu se poate conecta singură: are nevoie mai întâi de o <way>adresă publică</way>."
+  }
 }

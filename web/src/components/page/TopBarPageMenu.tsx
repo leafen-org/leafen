@@ -1,6 +1,7 @@
-import { Activity, memo, useEffect, useState, type ComponentProps } from "react";
+import { Activity, memo, useEffect, useRef, useState, type ComponentProps } from "react";
 import { useAheadMenuKey } from "@/lib/aheadMenuKey";
 import { RowMenu } from "@/components/RowMenu";
+import { onDesktopMenuCommand } from "@/lib/desktopMenuCommands";
 import { afterStart } from "@/lib/startSettled";
 
 type RowMenuProps = ComponentProps<typeof RowMenu>;
@@ -55,8 +56,14 @@ const warmWanted = new Map<string, Set<() => void>>();
  * was drawn beside the start's own drawing. A button drawn apart from its
  * menu (an open database page's "…" and its RowContextMenuSurface) asks
  * with warmPageMenu, a database view's rows with warmViewRowMenus.
+ * `onPrint`, a page's own bar's, opens its export window for the Mac app's
+ * 파일 › 인쇄.
  */
-export function usePageMenuWarm(pageId: string | undefined): [boolean, () => void] {
+export function usePageMenuWarm(pageId: string | undefined, onPrint?: (() => void) | false): [boolean, () => void] {
+  const print = useRef(onPrint);
+  print.current = onPrint;
+  const prints = Boolean(onPrint);
+  useEffect(() => (prints ? onDesktopMenuCommand("exportPage", () => { if (print.current) print.current(); }) : undefined), [prints]);
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     if (!pageId || warm) return undefined;

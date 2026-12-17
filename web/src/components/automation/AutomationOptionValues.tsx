@@ -9,6 +9,7 @@ import { ListedItems, PickBox, ValueModeButton, automationLiteralInMode, automat
 import styles from "./AutomationEditProperty.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 
 export type AutomationOption = { id: string; name: string; color?: string };
 
@@ -82,6 +83,8 @@ export function AutomationOptionValues({ action, property, phone, line, onChange
   const ordered = groups ? [...groups.flatMap((group) => shown.filter((option) => group.optionIds.includes(option.id))),
     ...shown.filter((option) => !groups.some((group) => group.optionIds.includes(option.id)))] : shown;
   const shownLit = Math.min(lit, Math.max(0, ordered.length - 1));
+  const listRef = useRef<HTMLDivElement>(null);
+  useLitLineScroll(listRef, shownLit);
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (imeComposing(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -149,7 +152,7 @@ export function AutomationOptionValues({ action, property, phone, line, onChange
     {multi && !line ? <div className={styles.optionModes}>
       <ValueModeButton mode={mode} onPick={(next) => set(latest.current.chosen, next)} />
     </div> : null}
-    <div role="listbox" aria-multiselectable={multi} aria-label={property.name} className={styles.optionList} data-status={groups ? "" : undefined}>
+    <div ref={listRef} role="listbox" aria-multiselectable={multi} aria-label={property.name} className={styles.optionList} data-status={groups ? "" : undefined}>
       {groups ? groups.map((group) => {
         const rows = shown.filter((option) => group.optionIds.includes(option.id));
         return rows.length ? <div key={group.id} role="group" aria-label={group.name} className={styles.statusGroup}>

@@ -24,6 +24,7 @@ import (
 // being shared — but takes no one else out, and a member asking it for
 // themselves takes nothing.
 func TestImportsIntoADatabase(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the walk starts the server program; skipped with -short")
 	}

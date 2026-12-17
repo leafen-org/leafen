@@ -73,7 +73,7 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 	}
 	offset, valid := decodeAdministratorContentOffset(event.Request.URL.Query().Get("cursor"))
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the file list position.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the file list query.", queryCursorProblem))
 	}
 	rows := []storedAdministratorContentFile{}
 	if err := event.App.DB().NewQuery(`
@@ -145,9 +145,10 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 		item.PageTitleSpans = spans[item.PageID]
 		item.PageKind, item.ViewBlock, item.SourceTitles = kinds[item.PageID].Kind, kinds[item.PageID].ViewBlock, kinds[item.PageID].SourceTitles
 	}
+	// Looking through its files is kept at their top, once for an hour of
+	// looking (administrator_workspace_content_browse.go).
 	if offset == 0 {
-		if err := recordWorkspaceContentEvent(event.App, workspace, actorID, administratorContentBrowseFiles,
-			"workspace", workspace.ID, workspace.Name); err != nil {
+		if err := recordWorkspaceContentBrowse(event.App, workspace, actorID, administratorContentBrowseFiles); err != nil {
 			return administratorContentError(event, err, "record")
 		}
 	}
@@ -175,7 +176,7 @@ func listAdministratorWorkspaceStorage(event *core.RequestEvent) error {
 	}
 	offset, valid := decodeAdministratorContentOffset(event.Request.URL.Query().Get("cursor"))
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the storage list position.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the storage list query.", queryCursorProblem))
 	}
 	rows := []struct {
 		UserID string `db:"user_id"`
@@ -272,7 +273,8 @@ func deleteAdministratorWorkspaceFile(event *core.RequestEvent) error {
 	input := administratorContentActionInput{}
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.RequestID) == "" ||
 		len([]rune(input.RequestID)) > maxFileDeleteRequestIDRunes {
-		return fileDeleteError(event, errFileDeleteInvalid, "administrator-validate")
+		return fileDeleteError(event, refuse(errFileDeleteInvalid, "%s", firstNonempty(requestBodyProblem("file deletion", err),
+			newIDProblem("requestId", strings.TrimSpace(input.RequestID), maxFileDeleteRequestIDRunes))), "administrator-validate")
 	}
 	record, ok := administratorContentFile(event, workspace)
 	if !ok {

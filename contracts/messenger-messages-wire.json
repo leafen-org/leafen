@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-messages",
+  "methods": [
+    { "goName": "conversationsHistory", "tsName": "history", "name": "conversations.history", "answer": "ConversationsHistoryAnswer" },
+    { "goName": "conversationsReplies", "tsName": "replies", "name": "conversations.replies", "answer": "ConversationsRepliesAnswer" }
+  ],
+  "records": [
+    {
+      "goName": "messageWire",
+      "tsName": "MessageObject",
+      "about": "A message as Slack's message object, as one person reads it: in a\nconversation's history or a thread, on the live line, in what the apps\nhear.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true, "about": "Who wrote it; none for a deleted thread's parent." },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "Team", "jsonName": "team", "goType": "string", "tsType": "string", "about": "The workspace it was read in, or the organization of its writer\nwhere that is another server's." },
+        { "goName": "BotID", "jsonName": "bot_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "BotProfile", "jsonName": "bot_profile", "goType": "*messageBotProfileWire", "tsType": "MessageBotProfile", "optional": true },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app whose bot wrote it." },
+        { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ClientMsgID", "jsonName": "client_msg_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "Its Block Kit blocks, as they were posted." },
+        { "goName": "Attachments", "jsonName": "attachments", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "Its attachments: an app's, or a forwarded message's original." },
+        { "goName": "Inviter", "jsonName": "inviter", "goType": "*string", "tsType": "string", "optional": true, "about": "What a system message says beside its words, as Slack's fields: who\nadded someone, a channel's new topic, description or name and its old\none — each written where it was said, empty too." },
+        { "goName": "Topic", "jsonName": "topic", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Purpose", "jsonName": "purpose", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "OldName", "jsonName": "old_name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Username", "jsonName": "username", "goType": "*string", "tsType": "string", "optional": true, "about": "The name an app posted it under, when not its bot's." },
+        { "goName": "StreamingState", "jsonName": "streaming_state", "goType": "*string", "tsType": "string", "optional": true, "about": "How far an app is in writing it." },
+        { "goName": "Via", "jsonName": "via", "goType": "*string", "tsType": "string", "optional": true, "about": "The app installed on the server that wrote it for its writer." },
+        { "goName": "HiddenBy", "jsonName": "hidden_by", "goType": "*string", "tsType": "string", "optional": true, "about": "The administrators' rule that hid what it says." },
+        { "goName": "Canvas", "jsonName": "canvas", "goType": "*string", "tsType": "string", "optional": true, "about": "A canvas tab's update line: the canvas, its title then, who updated it." },
+        { "goName": "CanvasTitle", "jsonName": "canvas_title", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Editors", "jsonName": "editors", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "RetentionDays", "jsonName": "retention_days", "goType": "*string", "tsType": "string", "optional": true, "about": "A conversation's message history changed: \"default\", \"0\" or its days." },
+        { "goName": "Frozen", "jsonName": "frozen", "goType": "*string", "tsType": "string", "optional": true, "about": "A channel's archiving that is for good: a copy of another server's, cut\noff from it." },
+        { "goName": "Icons", "jsonName": "icons", "goType": "*messageIconsWire", "tsType": "MessageIcons", "optional": true, "about": "The picture an app posted it under." },
+        { "goName": "Room", "jsonName": "room", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "A huddle's line: its call." },
+        { "goName": "AssistantAppThread", "jsonName": "assistant_app_thread", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "The thread with an app it begins." },
+        { "goName": "Metadata", "jsonName": "metadata", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "What an app's message tells other apps." },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ParentUserID", "jsonName": "parent_user_id", "goType": "string", "tsType": "string", "optional": true, "about": "A reply's: who wrote its thread's parent (one also sent to the\nconversation says none, as Slack's)." },
+        { "goName": "ReplyCount", "jsonName": "reply_count", "goType": "int", "tsType": "number", "optional": true, "about": "A thread's parent's: how many answered it, when, and who (written with\nreply_count, none of them left out)." },
+        { "goName": "LatestReply", "jsonName": "latest_reply", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ReplyUsers", "jsonName": "reply_users", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "ReplyUsersCount", "jsonName": "reply_users_count", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "IsLocked", "jsonName": "is_locked", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "A thread's parent, as its reader reads it: whether its replies are\nturned off (never here), and whether the reader follows it." },
+        { "goName": "Subscribed", "jsonName": "subscribed", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Edited", "jsonName": "edited", "goType": "*messageEditedWire", "tsType": "MessageEdited", "optional": true },
+        { "goName": "Reactions", "jsonName": "reactions", "goType": "[]messageReactionWire", "tsType": "MessageReaction[]", "optional": true },
+        { "goName": "PinnedTo", "jsonName": "pinned_to", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Where it is pinned, and by whom and when." },
+        { "goName": "PinnedInfo", "jsonName": "pinned_info", "goType": "*messagePinWire", "tsType": "MessagePin", "optional": true },
+        { "goName": "IsStarred", "jsonName": "is_starred", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Whether the reader saved it for later." },
+        { "goName": "Files", "jsonName": "files", "goType": "[]map[string]any", "tsType": "unknown[]", "optional": true, "about": "The files shared on it, as files.info shows each." },
+        { "goName": "Upload", "jsonName": "upload", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "DisplayAsBot", "jsonName": "display_as_bot", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Written beside files shared on it: false, as Slack's." },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true, "about": "Its conversation, where it is read apart from it." },
+        { "goName": "IsEphemeral", "jsonName": "is_ephemeral", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Shown to one person only, and kept nowhere." }
+      ]
+    },
+    {
+      "goName": "messageBotProfileWire",
+      "tsName": "MessageBotProfile",
+      "about": "Who an app's or a workflow's message comes from.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "IsWorkflowBot", "jsonName": "is_workflow_bot", "goType": "bool", "tsType": "boolean" },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app it is the bot of." },
+        { "goName": "Icons", "jsonName": "icons", "goType": "*messageBotIconsWire", "tsType": "MessageBotIcons", "optional": true }
+      ]
+    },
+    {
+      "goName": "messageBotIconsWire",
+      "tsName": "MessageBotIcons",
+      "fields": [
+        { "goName": "Image36", "jsonName": "image_36", "goType": "string", "tsType": "string" },
+        { "goName": "Image48", "jsonName": "image_48", "goType": "string", "tsType": "string" },
+        { "goName": "Image72", "jsonName": "image_72", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "messageIconsWire",
+      "tsName": "MessageIcons",
+      "fields": [
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "string", "tsType": "string" },
+        { "goName": "Image48", "jsonName": "image_48", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "messageEditedWire",
+      "tsName": "MessageEdited",
+      "fields": [
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true, "about": "Who edited it." },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "messageReactionWire",
+      "tsName": "MessageReaction",
+      "about": "One emoji's reactions: who reacted, in the order they did.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Users", "jsonName": "users", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "messagePinWire",
+      "tsName": "MessagePin",
+      "about": "Where a message is pinned, by whom, and when (Unix seconds).",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "PinnedBy", "jsonName": "pinned_by", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PinnedTS", "jsonName": "pinned_ts", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "conversationsHistoryAnswer",
+      "tsName": "ConversationsHistoryAnswer",
+      "about": "A page of a conversation's messages, the newest first — or, read on\nfrom oldest, the oldest first —, with how many of its messages are\npinned and its channel actions (none here: their time null).",
+      "fields": [
+        { "goName": "Messages", "jsonName": "messages", "goType": "[]messageWire", "tsType": "MessageObject[]" },
+        { "goName": "HasMore", "jsonName": "has_more", "goType": "bool", "tsType": "boolean" },
+        { "goName": "PinCount", "jsonName": "pin_count", "goType": "int", "tsType": "number" },
+        { "goName": "ChannelActionsTS", "jsonName": "channel_actions_ts", "goType": "*string", "tsType": "string | null" },
+        { "goName": "ChannelActionsCount", "jsonName": "channel_actions_count", "goType": "int", "tsType": "number" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "conversationsRepliesAnswer",
+      "tsName": "ConversationsRepliesAnswer",
+      "about": "A thread: its parent first, then a page of its replies, the oldest\nfirst.",
+      "fields": [
+        { "goName": "Messages", "jsonName": "messages", "goType": "[]messageWire", "tsType": "MessageObject[]" },
+        { "goName": "HasMore", "jsonName": "has_more", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    }
+  ]
+}

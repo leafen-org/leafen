@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Bu server pochta yubormaydi, shuning uchun taklif havolasini ularning qatoridagi \"Taklif havolasini nusxalash\" orqali uzating.",
     "inviteMailNoLinkDetail": "Bu serverning ommaviy manzili yo‘q, shuning uchun xatda havola yo‘q: uni ularning qatoridagi \"Taklif havolasini nusxalash\" orqali uzating.",
     "inviteMailLimitedDetail": "Taklif xati chegarasidan oshib ketgani uchun xat yuborilmadi: taklif havolasini ularning qatoridagi \"Taklif havolasini nusxalash\" orqali yuboring.",
+    "inviteMailLaterDetail": "Taklif xatlari chegarasidan oshib ketdi, shuning uchun xat keyinroq, taxminan {{time}} atrofida yuboriladi. Ularga tezroq yetib borish uchun ularning qatoridagi “Taklif havolasini nusxalash” orqali taklif havolasini uzating.",
     "inviteMailFailedDetail": "Taklif xatini yuborib bo‘lmadi, shuning uchun taklif havolasini ularning qatoridagi \"Taklif havolasini nusxalash\" orqali yuboring."
   },
   "user": "Foydalanuvchi",
@@ -107,7 +108,7 @@
     "unknown": "Vebda ulashish yoki nashr qilish"
   },
   "landingBanner": {
-    "text": "Yangi ish maydoni a’zolari shu sahifadan boshlaydi",
+    "text": "Siz taklif qilgan odamlar birinchi bo‘lib ushbu sahifani ko‘radi",
     "change": "Sahifani o‘zgartirish"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Faqat shu kompyuterda ochiladi; hozircha boshqa hech kim ko‘rmaydi.",
+    "loopback_away": "Faqat Leafen ishlayotgan kompyuterda ochiladi; hozircha boshqa hech kim uni ko‘rmaydi.",
     "home": "Faqat shu tarmoqda ochiladi; hozircha tashqaridagilar ko‘rmaydi."
   },
   "requestEdit": "Tahrirlash ruxsatini so‘rash",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Bu sahifani topib bo‘lmadi.",
   "editRequest_failed": "So‘rov yuborilmadi. Qayta urinib ko‘ring.",
   "guestInviteNeedsApproval": "Faqat ish maydoni egalari mehmonlarni taklif qila oladi. Ularni qo‘shish uchun egasidan so‘rang.",
-  "requestGuestInvite": "Egasidan so‘rang",
-  "guestInviteRequested": "{{name}}ni taklif qilish uchun egasiga so‘rov yuborildi",
+  "guestInviteRequested": "{{name}} uchun ruxsat so‘raldi",
   "inviteFailed": "Taklifni qayta ishlab bo‘lmadi",
   "inviteFailedOk": "OK",
   "email": "Email orqali taklif qilingan",
   "emailNotSent": "Email yuborilmagan",
+  "emailLater": "Xat {{time}} atrofida ketadi",
   "emailNoLink": "Emailda havola yo‘q",
   "fullAccessDescription": "Tahrirlash, taklif qilish, izoh qoldirish va ulashish",
   "canEditDescription": "Tahrirlash, taklif qilish va izoh qoldirish",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "Saqlanmagan o‘zgarishlardan voz kechasizmi?",
   "discardInvite": "Ha",
   "keepInvite": "Bekor qilish",
-  "appManaged": "Ilova tomonidan boshqariladi",
-  "openApp": "Ilovani ochish",
+  "appManaged": "Plagin tomonidan boshqariladi",
+  "platformManaged": "Ilova tomonidan boshqariladi",
+  "openApp": "Plaginni ochish",
+  "platformOpen": "Ilovani ochish",
   "copiedRestrictedPageLink": "Havola nusxalandi. Uni faqat allaqachon kirish huquqiga ega bo‘lgan odamlar ocha oladi.",
   "copiedPageLinkWebLinkOn": "Havola nusxalandi. Uni faqat shu sahifaga kirish huquqi bor kishilar ocha oladi — ochiq havola uchun Ulashish bo‘limidagi “Havolani nusxalash”dan foydalaning.",
   "copiedPrivatePageLink": "Havola nusxalandi. Sahifani ulashmaguningizcha uni faqat siz ocha olasiz.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Serverga aloqa yo‘q",
     "body": "Qayta ulanganingizda ulashish va nashr etishni o‘zgartirish mumkin bo‘ladi."
+  },
+  "splitBand": {
+    "blockMove": "Ushbu sahifa va {{other}} o‘rtasidagi ko‘chirish muvaffaqiyatsiz tugadi va uni qaytarib bo‘lmadi, shuning uchun server administratori uni shu holida qoldirdi.",
+    "workspaceMove": "Ushbu sahifani boshqa ish maydoniga ko‘chirish muvaffaqiyatsiz tugadi va uni qaytarib bo‘lmadi, shuning uchun server administratori uni shu holida qoldirdi.",
+    "blockMoveGivenUp": "Ushbu sahifa va {{other}} o‘rtasida bloklarni ko‘chirish muvaffaqiyatsiz tugadi va ularning barchasini qaytarib bo‘lmadi. Bloklar shu holatda qoldi:",
+    "blockCopyGivenUp": "Bloklarni bu sahifaga nusxalash amalga oshmadi va nusxalangan bloklarning barchasini olib tashlab bo‘lmadi. Bular qolib ketdi:",
+    "moveStopped": "Ko‘chirish amalga oshmadi va hammasini qaytarib bo‘lmadi. {{place}} oxirida hali ham: {{parts}}",
+    "copyStopped": "Nusxalash amalga oshmadi va nusxalanganlarning barchasini olib tashlab bo‘lmadi. {{place}} ichida hali ham: {{parts}}",
+    "side": "{{place}} ichida: {{parts}}",
+    "sideLast": "{{place}} oxirida: {{parts}}",
+    "otherPage": "boshqa sahifa",
+    "otherWorkspace": "boshqa ish maydoni",
+    "untitledPage": "Yangi sahifa",
+    "untitledWorkspace": "Nomsiz ish maydoni",
+    "databaseGroup": "“{{name}}”ning {{parts}}",
+    "databaseGroupUnnamed": "ma’lumotlar bazasining {{parts}}",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_other": "{{count}} blok",
+      "database": "ma’lumotlar bazasining o‘zi",
+      "views_one": "{{count}} ko‘rinish",
+      "views_other": "{{count}} ko‘rinish",
+      "properties_one": "{{count}} xossa",
+      "properties_other": "{{count}} xossa",
+      "rows_one": "{{count}} qator",
+      "rows_other": "{{count}} qator",
+      "databaseParts_one": "{{count}} boshqa qism",
+      "databaseParts_other": "{{count}} boshqa qism",
+      "pages": "sahifalar",
+      "content": "sahifa mazmuni",
+      "comments": "izohlar",
+      "databases": "ma’lumotlar bazalari",
+      "files": "fayllar",
+      "other": "boshqa yozuvlar"
+    }
   }
 }

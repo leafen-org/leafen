@@ -1,0 +1,16 @@
+/* Tools › Review suggested edits of a document read (ReadingReview.tsx), as the original's box: 312 wide at the top right,
+   its title 14/500 with previous, next and close as rounds of 32, the way the suggestions show in a field of 40, and
+   Reject all and Accept all at its foot, greyed for one who reads. */
+.reading-review { position: fixed; inset-block-start: 59px; inset-inline-end: 44px; z-index: 20; display: grid; gap: 8px; width: 312px; box-sizing: border-box;
+  padding: 4px 16px 20px; border-radius: 12px; background: var(--panel); box-shadow: 0 1px 3px var(--shade-30), 0 4px 8px 3px var(--shade-15); }
+.reading-review-head { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.reading-review-head h2 { flex: 1; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+.reading-review-head .round { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.reading-review-head .round:hover:not(:disabled) { background: var(--hover); }
+.reading-review-head .round:disabled { opacity: 0.38; cursor: default; }
+.reading-review select { height: 40px; padding: 0 12px; border: 1px solid var(--muted); border-radius: 4px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; }
+.reading-review-foot { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 12px; }
+.reading-review-foot .pill { min-width: 100px; height: 40px; }
+/* Greyed for one who reads, as the original's: Reject all a word alone, Accept all on a grey of its own. */
+.reading-review-foot .pill:disabled { border-color: transparent; background: none; color: var(--muted); opacity: 0.6; cursor: default; }
+.reading-review-foot .pill.primary:disabled { background: var(--shade-8); }

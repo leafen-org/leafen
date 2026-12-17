@@ -4,6 +4,8 @@ import { i18next } from "@/i18n";
 import type { DbProperty, FilterOperator, ViewFilter } from "@/lib/types";
 import { filterAwaitsValue } from "@/shared/database/queryFilterPolicy";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
+import { useInSheetWindow } from "../shell/sheetWindow";
+import { CheckboxFilterStates } from "./CheckboxFilterStates";
 import { DatabaseFilterValueInput } from "./DatabaseFilterValueInput";
 import { filterOperatorChange } from "./DatabaseFilterEditors";
 import { PhoneChoiceSheet, PhoneFilterOptions } from "./DatabasePhonePickers";
@@ -32,13 +34,16 @@ const PEOPLE_TYPES = new Set(["person", "created_by", "last_edited_by"]);
  * date's parts and month, people or pages to choose any of, a number's band
  * or a field to type in.
  */
-export function QuickFilterSheet({ filter, property: sourceProperty, properties, snapshot, sheetRef, zIndex, onKeyDown, onChange, onRemove, onToAdvanced, onClose }: {
+export function QuickFilterSheet({ filter, property: sourceProperty, properties, snapshot, sheetRef, zIndex, alone, onKeyDown, onChange, onRemove, onToAdvanced, onClose }: {
   filter: ViewFilter;
   property: DbProperty;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
   sheetRef: Ref<HTMLDivElement>;
   zIndex?: number;
+  /** A window of its own over the darkened page (a wider touch screen's pill pressed), not going on
+   *  in the "필터 추가" window's place (DatabaseTouchFilterMenu). */
+  alone?: boolean;
   onKeyDown?(event: KeyboardEvent<HTMLDivElement>): void;
   onChange(patch: Partial<ViewFilter>): void;
   onRemove(): void;
@@ -52,6 +57,7 @@ export function QuickFilterSheet({ filter, property: sourceProperty, properties,
   // shade, a drag or Escape.
   const close = () => (filterAwaitsValue(filter) ? onRemove() : onClose());
   const [more, setMore] = useState(false);
+  const inWindow = useInSheetWindow();
   const multiSource = useMultiSourceEdit();
   const [conditions, setConditions] = useState(false);
   const [parts, setParts] = useState(false);
@@ -69,7 +75,13 @@ export function QuickFilterSheet({ filter, property: sourceProperty, properties,
   if (NO_VALUE_FILTERS.has(operator) && !dates) value = null;
   else if (dates) value = <PhoneDateFilterValue filter={filter} property={property} onChange={onChange} />;
   else if (property.type === "checkbox") {
-    value = (
+    // In a wider touch screen's middle window its states are the computer's menu, the first lit and the chosen
+    // one ticked, 8px under the head, "지우기" taking the filter away (CheckboxFilterStates).
+    const chosen = filter.value === true || filter.value === "true" ? true : filter.value === false || filter.value === "false" ? false : undefined;
+    value = inWindow ? (
+      <CheckboxFilterStates name={property.name} chosen={chosen} keepFocus className={styles.windowStates}
+        onChoose={(state) => { onChange({ operator, value: state }); onClose(); }} onClear={onRemove} />
+    ) : (
       <PhoneSheetGroup>
         {[false, true].map((state) => (
           <PhoneSheetRow key={String(state)} label={state ? labels.checked : labels.unchecked} more={false}
@@ -78,7 +90,8 @@ export function QuickFilterSheet({ filter, property: sourceProperty, properties,
       </PhoneSheetGroup>
     );
   } else if (property.type === "select" || property.type === "multi_select" || property.type === "status") {
-    // A chosen value's field "ⓧ" empties it and closes the sheet, so the filter goes and "필터 없음" shows.
+    // A chosen value's field "ⓧ" empties it and closes the sheet, so the filter goes and "필터 없음" shows; in a wider
+    // touch screen's middle window it takes the filter away, its value left as it was (PhoneFilterOptions).
     value = <PhoneFilterOptions property={property} value={filter.value} onChange={(next) => onChange({ operator, value: next })} onClear={onRemove} />;
   } else if (PEOPLE_TYPES.has(property.type)) {
     value = <PhonePeopleFilterValue property={property} value={filter.value} snapshot={snapshot} onChange={(next) => onChange({ operator, value: next })}
@@ -112,7 +125,7 @@ export function QuickFilterSheet({ filter, property: sourceProperty, properties,
     if (typedOnOpen.current) valueRef.current?.querySelector<HTMLInputElement>("input[type='text']")?.focus({ preventScroll: true });
   }, []);
   return (
-    <PhoneSheet label={labels.editQuickFilter(sourceProperty.name)} sheetRef={sheetRef} zIndex={zIndex} onClose={close} onKeyDown={onKeyDown}
+    <PhoneSheet label={labels.editQuickFilter(sourceProperty.name)} sheetRef={sheetRef} zIndex={zIndex} size={alone ? "screen" : undefined} onClose={close} onKeyDown={onKeyDown}
       title={(
         <span className={styles.head}>
           {matching ? (

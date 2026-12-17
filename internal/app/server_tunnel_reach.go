@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -77,9 +78,20 @@ type serverReach struct {
 	OwnDomain ownDomainFacts `json:"ownDomain"`
 }
 
+// reachLook is a measure under way: whoever asks for one meanwhile waits for
+// it and goes by it.
+type reachLook struct {
+	done  chan struct{} // closed once reach is measured
+	reach serverReach
+}
+
+// reachUnderWay, held by reachMu, is the one measure under way, or nil;
+// reachLast, the last measure, is read without it, so an answer that goes by
+// the last measure never waits on one under way.
 var (
-	reachMu   sync.Mutex
-	reachLast *serverReach
+	reachMu       sync.Mutex
+	reachUnderWay *reachLook
+	reachLast     atomic.Pointer[serverReach]
 )
 
 func registerServerTunnelReachRoute(event *core.ServeEvent) {
@@ -90,6 +102,8 @@ func readServerReachRoute(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
 	}
+	// The network answers in its own time; nothing is kept but in memory.
+	giveTurnsBack(event.Request)
 	reach := measureServerReach(event.Request.Context(), serverTunnelOf(event.App), event.Request.URL.Query().Get("fresh") == "1")
 	if user, ok := authenticatedUser(event); ok {
 		reach.Company = companyServer(event.App, user.GetString("email"))
@@ -98,38 +112,83 @@ func readServerReachRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, reach)
 }
 
-// measureServerReach measures, or answers the measure of the last minute.
+// measureServerReach measures, or answers the measure of the last minute, or
+// — a fresh one asked for too — the one under way: taken one after another,
+// each of twelve people looking again at once on a network that didn't answer
+// waited out the looks before theirs, half of them over half a minute. A
+// measure under way goes on when whoever asked for it leaves, for those who
+// wait for it with them.
+//
 // With the server's outside connections off it answers a closed network at
 // once: measuring would only meet its own refusals and wait out the router's
-// replies, some five seconds the first run's address step showed as
-// "Checking the network…" before it offered the company address.
+// replies, some seconds the first run's address step showed as "Checking
+// the network…" before it offered the company address.
 func measureServerReach(ctx context.Context, tunnel *serverTunnel, fresh bool) serverReach {
 	if outwardConnectionsOff() {
 		return serverReach{OS: runtime.GOOS, Arch: runtime.GOARCH, Container: runningInContainer(), IPv6: portmap.GlobalIPv6(),
 			TailscaleProblem: "unreachable", Situation: reachSituationClosed, CheckedAt: time.Now().UnixMilli(), OutwardOff: true}
 	}
+	if last := reachLast.Load(); !fresh && last != nil && time.Since(time.UnixMilli(last.CheckedAt)) < reachCacheFor {
+		return *last
+	}
+	look := serverReachLook(tunnel)
+	select {
+	case <-look.done:
+		return look.reach
+	case <-ctx.Done():
+		// Whoever asked left.
+		if last := reachLast.Load(); last != nil {
+			return *last
+		}
+		return serverReach{}
+	}
+}
+
+// serverReachLook is the measure under way, or a new one begun.
+func serverReachLook(tunnel *serverTunnel) *reachLook {
 	reachMu.Lock()
 	defer reachMu.Unlock()
-	if !fresh && reachLast != nil && time.Since(time.UnixMilli(reachLast.CheckedAt)) < reachCacheFor {
-		return *reachLast
+	if reachUnderWay != nil {
+		return reachUnderWay
 	}
-	ctx, cancel := context.WithTimeout(ctx, reachTimeout)
+	look := &reachLook{done: make(chan struct{})}
+	reachUnderWay = look
+	go func() {
+		defer func() {
+			reachMu.Lock()
+			reachUnderWay = nil
+			reachMu.Unlock()
+			close(look.done)
+		}()
+		runGuarded(nil, "reach measure", func() {
+			look.reach = takeServerReach(tunnel)
+			reachLast.Store(&look.reach)
+		})
+	}()
+	return look
+}
+
+// takeServerReach looks at the network: at the internet, Tailscale and the
+// router at once, reachTimeout at most.
+func takeServerReach(tunnel *serverTunnel) serverReach {
+	ctx, cancel := context.WithTimeout(context.Background(), reachTimeout)
 	defer cancel()
 	reach := serverReach{OS: runtime.GOOS, Arch: runtime.GOARCH, Container: runningInContainer(), IPv6: portmap.GlobalIPv6()}
 	routerIP := ""
 	var wait sync.WaitGroup
 	wait.Add(3)
+	// A defect in one look reads as not reached (panic_guard.go).
 	go func() {
 		defer wait.Done()
-		reach.Internet, reach.PublicIPv4 = reachInternet(ctx)
+		runGuarded(nil, "internet reach", func() { reach.Internet, reach.PublicIPv4 = reachInternet(ctx) })
 	}()
 	go func() {
 		defer wait.Done()
-		reach.Tailscale, reach.TailscaleProblem = reachTailscale(ctx)
+		runGuarded(nil, "Tailscale reach", func() { reach.Tailscale, reach.TailscaleProblem = reachTailscale(ctx) })
 	}()
 	go func() {
 		defer wait.Done()
-		reach.NATPMP, reach.UPnP, routerIP = portmap.PortMapper{}.Probe(ctx)
+		runGuarded(nil, "router reach", func() { reach.NATPMP, reach.UPnP, routerIP = portmap.PortMapper{}.Probe(ctx) })
 	}()
 	wait.Wait()
 	reach.OwnDomain = measureOwnDomainFacts(reach, routerIP)
@@ -152,8 +211,17 @@ func measureServerReach(ctx context.Context, tunnel *serverTunnel, fresh bool) s
 		reach.Situation = reachSituationOK
 	}
 	reach.CheckedAt = time.Now().UnixMilli()
-	reachLast = &reach
 	return reach
+}
+
+// measureServerReachBehind takes a new measure behind whatever asked, for
+// what answers next, unless the last is of the last minute or one is under
+// way.
+func measureServerReachBehind(tunnel *serverTunnel) {
+	if last := reachLast.Load(); outwardConnectionsOff() || last != nil && time.Since(time.UnixMilli(last.CheckedAt)) < reachCacheFor {
+		return
+	}
+	serverReachLook(tunnel)
 }
 
 func runningInContainer() bool {

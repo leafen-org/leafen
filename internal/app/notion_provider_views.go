@@ -16,14 +16,22 @@ const notionProviderViewAPIVersion = "2026-03-11"
 
 // notionProviderStatusError is a Notion answer other than success; it reads
 // as the import's provider failure, or, where Notion refuses the token itself
-// (401), as the token rejected, so the person is told to connect it again.
+// (401), as the token rejected, so the person is told to connect it again, and
+// where Notion has blocked the connection's API access, as that, so they are
+// told asking again won't help.
 type notionProviderStatusError struct {
 	status int
+	// blocked is a 429 by which Notion says it has blocked the connection's
+	// API access (notionProviderAnswerBlocked).
+	blocked bool
 }
 
 func (err *notionProviderStatusError) Error() string {
 	if err.status == http.StatusUnauthorized {
 		return errorCodeNotionImportTokenRejected
+	}
+	if err.blocked {
+		return errorCodeNotionImportProviderBlocked
 	}
 	return errorCodeNotionImportProviderFailed
 }

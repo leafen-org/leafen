@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -56,8 +54,10 @@ const (
 
 var errAgentSignInMissing = errors.New(errorCodeDeviceCodeInvalid)
 
+// asks are counted by their holders (request_limit_holders.go); the tries at a
+// token or a number, by the bare address.
 type agentSignInLimiter struct {
-	asks         *requestWindowLimiter
+	asks         *requestHolderLimiter
 	wrongTokens  *requestWindowLimiter
 	wrongCodes   *requestWindowLimiter
 	serverWrongs *requestWindowLimiter
@@ -66,7 +66,7 @@ type agentSignInLimiter struct {
 func agentSignInLimiterOf(app core.App) *agentSignInLimiter {
 	return app.Store().GetOrSet(agentSignInLimiterStoreKey, func() any {
 		return &agentSignInLimiter{
-			asks:         newRequestWindowLimiter(20, 15*time.Minute),
+			asks:         newRequestHolderLimiter(20, 15*time.Minute),
 			wrongTokens:  newRequestWindowLimiter(30, 15*time.Minute),
 			wrongCodes:   newRequestWindowLimiter(10, 15*time.Minute),
 			serverWrongs: newRequestWindowLimiter(200, time.Hour),
@@ -75,12 +75,12 @@ func agentSignInLimiterOf(app core.App) *agentSignInLimiter {
 }
 
 func registerAgentSignInRoutes(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+agentSignInPath, askAgentSignIn).Bind(apis.BodyLimit(4 << 10))
-	event.Router.POST(apiRoot+agentSignInPath+"/poll", pollAgentSignIn).Bind(apis.BodyLimit(4 << 10))
-	event.Router.POST(apiRoot+agentSignInPath+"/cancel", cancelAgentSignIn).Bind(apis.BodyLimit(4 << 10))
+	event.Router.POST(apiRoot+agentSignInPath, askAgentSignIn).Bind(requestBodyLimit(4 << 10))
+	event.Router.POST(apiRoot+agentSignInPath+"/poll", pollAgentSignIn).Bind(requestBodyLimit(4 << 10))
+	event.Router.POST(apiRoot+agentSignInPath+"/cancel", cancelAgentSignIn).Bind(requestBodyLimit(4 << 10))
 	registerAgentSignInNumberRoute(event)
 	event.Router.GET(apiRoot+agentSignInSettingPath, readAgentSignInSetting)
-	event.Router.PUT(apiRoot+agentSignInSettingPath, setAgentSignInSetting).Bind(apis.BodyLimit(1 << 10))
+	event.Router.PUT(apiRoot+agentSignInSettingPath, setAgentSignInSetting).Bind(requestBodyLimit(1 << 10))
 }
 
 // agentSignInRequest is one browser's request as it waits.
@@ -135,8 +135,8 @@ func agentSignInCodeShown(code string) string {
 // with no account: its code to show and the secret it takes the sign-in with.
 func askAgentSignIn(event *core.RequestEvent) error {
 	limiter := agentSignInLimiterOf(event.App)
-	address := "address:" + requestLimitAddress(event.RealIP())
-	if admitted, _ := limiter.asks.admit(address, time.Now()); !admitted {
+	holders := requestAddressHolders(event)
+	if admitted, _ := limiter.asks.admit(holders, time.Now()); !admitted {
 		return deviceCodeAPIError(event, errDeviceCodeLimited)
 	}
 	token := agentSignInTokenPrefix + security.RandomString(agentSignInTokenLength)
@@ -183,7 +183,7 @@ func askAgentSignIn(event *core.RequestEvent) error {
 		return err
 	})
 	if errors.Is(err, errDeviceCodeLimited) {
-		limiter.asks.refund(address)
+		limiter.asks.refund(holders)
 		return deviceCodeAPIError(event, errDeviceCodeLimited)
 	}
 	if err != nil {
@@ -418,7 +418,7 @@ func notifyAgentSignInApproved(app core.App, request agentSignInRequest, ownerID
 // the handler refuses before asking.
 func agentSignInTurnsOn(app core.App, key userKeyAuthority, body []byte) bool {
 	input := agentSignInSetting{}
-	if json.Unmarshal(body, &input) != nil {
+	if readUserKeyBodyInto(body, &input) != nil {
 		return true
 	}
 	if input.Allowed == nil || !*input.Allowed {

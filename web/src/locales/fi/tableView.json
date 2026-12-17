@@ -170,7 +170,8 @@
     "label": "Näyttävä sovellus",
     "leafen": "Leafenin oma",
     "mark": "Sovellus · {{app}}",
-    "unavailable": "Sovellus, jota et voi käyttää täällä"
+    "platformMark": "Sovellus · {{app}}",
+    "unavailable": "Editori, jota et voi käyttää täällä"
   },
   "editRowTitle": "Muokkaa otsikkoa: {{title}}",
   "editTitle": "Muokkaa",

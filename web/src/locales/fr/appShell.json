@@ -5,7 +5,7 @@
   "route": {
     "trash": "Corbeille",
     "settings": "Paramètres",
-    "apps": "Applications",
+    "apps": "Plugins de page",
     "people": "Personnes",
     "noAccess": "Une page à laquelle vous n’avez pas accès",
     "notFound": "Page introuvable"

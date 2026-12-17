@@ -31,14 +31,18 @@ func serverInContainer() bool {
 // the server runs in.
 func backupFolderKept(folder string) bool {
 	folder = strings.TrimSpace(folder)
-	if folder == "" || !filepath.IsAbs(folder) || !serverInContainer() || deviceBackupFolderNamed(folder) {
+	if folder == "" || !filepath.IsAbs(folder) || !serverInContainer() {
 		return true
 	}
 	mounts, ok := containerMountPoints()
 	if !ok {
 		return true
 	}
-	return nearestMount(resolvedFolder(folder), mounts) != "/"
+	resolved, answered := readBackupFolderSoon("place", folder, func() string { return resolvedFolder(folder) })
+	if !answered {
+		resolved = filepath.Clean(folder)
+	}
+	return nearestMount(resolved, mounts) != "/"
 }
 
 // resolvedFolder is folder with the links of its nearest existing part
@@ -121,27 +125,35 @@ func nearestMount(folder string, mounts []string) string {
 // folderSnapshotsPresent counts the whole backups a folder target holds now,
 // read from the folder as the restore screen reads it, not from the record
 // of the runs: a folder that went with a redeploy, or was emptied by hand,
-// holds none. A folder that can't be read gives no count (false); one that
-// isn't there holds none.
+// holds none. A folder that can't be read, or doesn't answer in time, gives
+// no count (false); one that isn't there holds none.
 func folderSnapshotsPresent(folder string) (int, bool) {
-	if strings.TrimSpace(folder) == "" || deviceBackupFolderNamed(folder) {
+	if strings.TrimSpace(folder) == "" {
 		return 0, false
 	}
-	store := newFolderBackupStore(folder)
+	count, answered := readBackupFolderSoon("backups", folder, func() *int { return countFolderSnapshots(folder) })
+	if !answered || count == nil {
+		return 0, false
+	}
+	return *count, true
+}
+
+// countFolderSnapshots counts them, nil for a folder it can't read.
+func countFolderSnapshots(folder string) *int {
+	store, count := newFolderBackupStore(folder), 0
 	snapshots := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName)
 	entries, err := store.List(snapshots)
 	if errors.Is(err, fs.ErrNotExist) {
-		return 0, true
+		return &count
 	}
 	if err != nil {
-		return 0, false
+		return nil
 	}
-	count := 0
 	for _, entry := range entries {
 		if entry.Dir && !strings.HasPrefix(entry.Name, ".") && !strings.HasPrefix(entry.Name, scheduledBackupIncompletePrefix) &&
 			scheduledBackupManifestPresent(store, scheduledBackupStoreJoin(snapshots, entry.Name)) {
 			count++
 		}
 	}
-	return count, true
+	return &count
 }

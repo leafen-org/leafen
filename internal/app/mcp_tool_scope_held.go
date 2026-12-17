@@ -1,13 +1,10 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -26,28 +23,18 @@ import (
 // mcpWorkspaceKeyCaps reads what each workspace's organization lets keys
 // do, and the strictest of them, as userKeyPolicyCap reads it.
 func mcpWorkspaceKeyCaps(app core.App, workspaceIDs []string) (map[string]userKeyScope, userKeyScope, error) {
+	policies, err := workspaceKeyPolicies(app, workspaceIDs)
+	if err != nil {
+		return nil, userKeyScopeClosed, err
+	}
 	caps := make(map[string]userKeyScope, len(workspaceIDs))
-	byOrganization := map[string]userKeyScope{}
 	strictest := userKeyScopeAdmin
 	for _, workspaceID := range workspaceIDs {
-		var organizationID string
-		if err := app.DB().NewQuery(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": workspaceID}).Row(&organizationID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return nil, userKeyScopeClosed, err
-		}
-		limit, seen := byOrganization[organizationID]
-		if !seen {
-			limit = userKeyScopeAdmin
-			if organizationID != "" {
-				policy, err := loadOrganizationUserKeyPolicy(app, organizationID)
-				if err != nil {
-					return nil, userKeyScopeClosed, err
-				}
-				if parsed, ok := parseUserKeyScope(policy.MaxScope); ok {
-					limit = parsed
-				}
+		limit := userKeyScopeAdmin
+		if policy, ok := policies[workspaceID]; ok {
+			if parsed, ok := parseUserKeyScope(policy.MaxScope); ok {
+				limit = parsed
 			}
-			byOrganization[organizationID] = limit
 		}
 		caps[workspaceID] = limit
 		strictest = min(strictest, limit)

@@ -275,7 +275,7 @@ func setTrashedDatabaseExpiry(app core.App, database heldDatabase, expiresAt int
 			`UPDATE {{leafen_block_trash_tombstones}} SET [[expires_at]] = MAX({:expires}, [[deleted_at]] + 1) WHERE [[root_block_id]] = {:id}`,
 			`UPDATE {{leafen_database_container_trash}} SET [[expires_at]] = MAX({:expires}, [[deleted_at]] + 1) WHERE [[root_block_id]] = {:id}`,
 			`UPDATE {{leafen_database_mutation_jobs}} SET [[not_before]] = {:expires}, [[updated_at]] = {:now}
-				WHERE [[status]] = 'pending' AND instr([[request_id]], 'block-trash-retention:' || {:id} || ':') = 1`,
+				WHERE ` + blockTrashRetentionJobsSQL("{:id}"),
 		},
 		heldDatabaseInPlace: {
 			`UPDATE {{leafen_data_source_trash_in_place}} SET [[expires_at]] = MAX({:expires}, [[deleted_at]] + 1)

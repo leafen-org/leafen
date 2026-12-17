@@ -6,13 +6,13 @@ import { stem } from "porter2";
  * "happy" "happi", "generalization" "general". Only a, e, i, o, u and y are
  * vowels to it: a letter past ASCII is a consonant, so "straße" stays as it
  * is and "cafés" is "café". The server's search takes the same stems
- * (search_english_stem.go, the kljensen/snowball package).
+ * (EnglishStem in internal/searchengine/english.go, the kljensen/snowball package).
  */
 export function englishStem(word: string) {
   return stem(word);
 }
 
-/** Whether a folded keyword is an English word search finds by its stem: three letters or more, a to z alone (search_english_stem.go). */
+/** Whether a folded keyword is an English word search finds by its stem: three letters or more, a to z alone (EnglishWord in internal/searchengine/english.go). */
 export function englishSearchWord(word: string) {
   return /^[a-z]{3,}$/.test(word);
 }

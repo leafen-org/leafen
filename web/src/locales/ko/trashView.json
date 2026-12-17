@@ -25,7 +25,10 @@
     "deletedForever": "영구 삭제됨",
     "couldntDelete": "페이지를 삭제하지 못했습니다",
     "couldntRestore": "페이지를 복원하지 못했습니다",
-    "deletingAlready": "이 페이지를 이미 영구 삭제하는 중입니다. 끝나면 휴지통에서 사라집니다."
+    "deletingAlready": "이 페이지를 이미 영구 삭제하는 중입니다. 끝나면 휴지통에서 사라집니다.",
+    "restoredMeanwhile": "그사이 다른 곳에서 이 페이지를 복원해서, 영구 삭제하지 않았습니다.",
+    "databaseGoneMeanwhile": "이 데이터베이스는 그사이 다른 곳에서 영구 삭제되었거나 더 이상 열 수 없습니다.",
+    "databaseRestoredMeanwhile": "그사이 다른 곳에서 이 데이터베이스를 복원해서, 영구 삭제하지 않았습니다."
   },
   "rowBanner": {
     "movedToTrash": "{{when}} {{actor}} 님이 이 페이지를 휴지통에 넣었습니다.",

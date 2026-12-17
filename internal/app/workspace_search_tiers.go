@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 
@@ -104,9 +105,6 @@ func workspaceSearchResultTier(found int64) string {
 // hold a keyword, and the places it reads under them.
 const workspaceSearchPathMatches = 2000
 
-// workspaceSearchWholeTier is a read's bound that takes a tier whole.
-const workspaceSearchWholeTier = 1 << 30
-
 // workspaceSearchBefore orders matches: by tier, or by a time sort's score;
 // then, in a title or body tier, by the index's order; then by page.
 func workspaceSearchBefore(left, right workspaceSearchCandidate, tiered bool) bool {
@@ -143,6 +141,18 @@ type workspaceSearchTiers struct {
 	path *workspaceSearchPathRead
 	// joined is the pages holding the keywords' joined runs, read once.
 	joined *workspaceSearchJoinedRead
+	// rows is the index rows each of its terms holds, read once
+	// (workspace_search_row_sets.go): its own, or those of the call it is
+	// read in.
+	rows *workspaceSearchRowSets
+	// tierRead is what the call has read of each tier read from the index's
+	// rows, and wholeRows whether it reads them whole from the start
+	// (workspace_search_tier_rows.go).
+	tierRead  map[int64]*workspaceSearchTierRead
+	wholeRows bool
+	// narrow keeps, of matches, those a filter that leaves out pages keeps
+	// (workspace_search_narrowed.go); nil for none.
+	narrow func(matches []workspaceSearchCandidate) ([]workspaceSearchCandidate, error)
 }
 
 type workspaceSearchApartRead struct {
@@ -154,12 +164,18 @@ func newWorkspaceSearchTiers(app core.App, workspaceID, queryFolded string, matc
 	return workspaceSearchTiers{
 		app: app, workspaceID: workspaceID, query: queryFolded, titleOnly: titleOnly,
 		match: match, apart: &workspaceSearchApartRead{}, formApart: &workspaceSearchApartRead{}, path: &workspaceSearchPathRead{},
-		joined: &workspaceSearchJoinedRead{},
+		joined: &workspaceSearchJoinedRead{}, rows: newWorkspaceSearchRowSets(app, workspaceID, match),
+		tierRead: map[int64]*workspaceSearchTierRead{},
 	}
 }
 
-// after reads up to n matches after a position, in order.
-func (tiers workspaceSearchTiers) after(position workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, error) {
+// after reads up to n matches after a position, in order, with the last
+// place it looked at, where a later read goes on, and whether more may
+// follow. Narrowed (narrow), it may find none of those it looked at, with
+// more to follow.
+func (tiers workspaceSearchTiers) after(position workspaceSearchCandidate, n int) (
+	matches []workspaceSearchCandidate, last workspaceSearchCandidate, more bool, err error,
+) {
 	for tier := position.Score; tier <= tiers.last(); tier++ {
 		if !tiers.reads(tier) {
 			continue
@@ -168,51 +184,177 @@ func (tiers workspaceSearchTiers) after(position workspaceSearchCandidate, n int
 		if tier != position.Score {
 			from = workspaceSearchCandidate{Score: tier}
 		}
-		matches, err := tiers.read(tier, from, n)
-		if err != nil || len(matches) > 0 {
-			return matches, err
+		for {
+			rows, err := tiers.list(tier, from, n)
+			if err != nil {
+				return nil, position, false, err
+			}
+			if len(rows) == 0 {
+				break
+			}
+			from = rows[len(rows)-1].candidate(tier)
+			matches, err := tiers.settle(tier, rows)
+			if err != nil {
+				return nil, position, false, err
+			}
+			if len(matches) > 0 || tiers.narrow != nil {
+				return matches, from, true, nil
+			}
 		}
 	}
-	return nil, nil
+	return nil, position, false, nil
 }
 
-// beyondWords reads every match after the pages holding every keyword in
-// their own words: those found by their path, then, for several keywords,
-// those matching some, for a time sort, which ranks them all. A tier is
-// read whole, in one look: the index reads a start of a word's every match
-// again for each look, and read a batch at a time, the pages matching some
-// were looked through once for each batch, most of what was left of a time
-// sort on a NAS (2026-11-13). Keeping to titles, only the titles holding
-// some keywords are read.
-func (tiers workspaceSearchTiers) beyondWords() ([]workspaceSearchCandidate, error) {
-	found := []workspaceSearchCandidate{}
-	for tier := int64(workspaceSearchTierPath); tier <= tiers.last(); tier++ {
-		if !tiers.reads(tier) {
-			continue
+// settle is which of the pages listed for a tier stand in it, as matches:
+// those a narrowed search keeps, and of those, told last as it reads their
+// lines, the ones holding the joined runs where the tier asks them.
+func (tiers workspaceSearchTiers) settle(tier int64, rows []workspaceSearchTierRow) ([]workspaceSearchCandidate, error) {
+	if tiers.narrow != nil {
+		candidates := make([]workspaceSearchCandidate, 0, len(rows))
+		for _, row := range rows {
+			candidates = append(candidates, row.candidate(tier))
 		}
-		whole, err := tiers.read(tier, workspaceSearchCandidate{Score: tier}, workspaceSearchWholeTier)
+		kept, err := tiers.narrow(candidates)
 		if err != nil {
 			return nil, err
 		}
-		found = append(found, whole...)
+		stays := make(map[string]bool, len(kept))
+		for _, candidate := range kept {
+			stays[candidate.PageID] = true
+		}
+		rows = slices.DeleteFunc(rows, func(row workspaceSearchTierRow) bool { return !stays[row.PageID] })
 	}
-	return found, nil
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	if tier == workspaceSearchTierBodyJoined {
+		var err error
+		if rows, err = tiers.settleJoined(rows); err != nil {
+			return nil, err
+		}
+	}
+	rowed := workspaceSearchRowsTier(tier)
+	var complete map[string]bool
+	if rowed {
+		left, joined, err := tiers.completeOf(tier)
+		if err != nil {
+			return nil, err
+		}
+		if joined != nil && tier == workspaceSearchTierBody {
+			pages := make([]string, 0, len(rows))
+			for _, row := range rows {
+				pages = append(pages, row.PageID)
+			}
+			if err := tiers.joinedHeld(joined, pages); err != nil {
+				return nil, err
+			}
+		}
+		complete = left
+	}
+	matches := make([]workspaceSearchCandidate, 0, len(rows))
+	for _, row := range rows {
+		if !rowed || tiers.keeps(row.PageID, row.Title, complete) {
+			matches = append(matches, row.candidate(tier))
+		}
+	}
+	return matches, nil
 }
 
-func (tiers workspaceSearchTiers) read(tier int64, from workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, error) {
+// workspaceSearchRowsTier is whether a tier is read from the index's rows by
+// its match (rowsParts): the titles and the pages holding every keyword, as
+// written or by their forms, and those matching some by their words.
+func workspaceSearchRowsTier(tier int64) bool {
+	return tier == workspaceSearchTierTitle || tier == workspaceSearchTierBody ||
+		workspaceSearchFormTier(tier) || workspaceSearchSomeTier(tier)
+}
+
+// completeOf is, for a tier read from the index's rows, the pages it leaves
+// to another: of the pages matching some keywords by their words, those whose
+// path holds the rest, found by their path (keeping to titles, which reads no
+// path, by their titles); of the title and body tiers, those holding the
+// joined runs, read before the others of their tier, returned besides for the
+// body tier to tell as its window comes (workspace_search_joined_held.go).
+func (tiers workspaceSearchTiers) completeOf(tier int64) (map[string]bool, *workspaceSearchJoinedRead, error) {
+	if workspaceSearchSomeTier(tier) && !tiers.titleOnly {
+		path, err := tiers.pathMatches()
+		if err != nil {
+			return nil, nil, err
+		}
+		return path.complete, nil, nil
+	}
+	if (tier == workspaceSearchTierTitle || tier == workspaceSearchTierBody) && len(tiers.match.Joined) > 0 {
+		joined, err := tiers.joinedPages()
+		if err != nil {
+			return nil, nil, err
+		}
+		if tier == workspaceSearchTierTitle {
+			return joined.titles, joined, nil
+		}
+		return joined.held, joined, nil
+	}
+	return nil, nil, nil
+}
+
+// rowsParts is a tier read from the index's rows as the rows of a base less
+// those of others. Titles that match the keywords as words, then everything
+// else; a title starting with the keywords was read in its own tier. A title
+// is kept whole in the index, with its pairs (workspaceSearchTitleMatch), so
+// it is matched exactly; the rest is the page's words, whose ordered terms
+// are checked after (workspace_search_order.go). Of the pages matching some,
+// those whose titles hold some, then the rest; a title holds the last number
+// typed as its start (SomeTitle) besides.
+func (tiers workspaceSearchTiers) rowsParts(tier int64) (string, []string) {
+	titled := workspaceSearchTitleMatch(tiers.match.Exact)
+	switch tier {
+	case workspaceSearchTierSomeTitle:
+		// Keeping to titles, a title holding some keywords is one, whatever
+		// its body holds.
+		return tiers.match.SomeTitle, tiers.everyForms()
+	case workspaceSearchTierSome:
+		return tiers.match.Some, append(tiers.everyForms(), tiers.match.SomeTitle)
+	case workspaceSearchTierFormTitle, workspaceSearchTierFormBody:
+		return tiers.formParts(tier)
+	case workspaceSearchTierTitle:
+		return titled, nil
+	}
+	return tiers.match.Loose, []string{titled}
+}
+
+// apartOf is a tier's pages whose words are apart, which stand among the
+// others of the tier by their rows (workspace_search_apart.go): the body
+// tier's and the form body tier's; their titles didn't match.
+func (tiers workspaceSearchTiers) apartOf(tier int64) ([]workspaceSearchApartPage, error) {
+	if tier != workspaceSearchTierBody && tier != workspaceSearchTierFormBody {
+		return nil, nil
+	}
+	apart, err := tiers.apartPages()
+	if err != nil || tier == workspaceSearchTierBody {
+		return apart, err
+	}
+	return tiers.formApartPages(apart)
+}
+
+// keeps is whether a page a tier's match found stands in the tier: not one
+// whose title starts with the keywords, read in its own tier, nor one the
+// tier leaves to another (completeOf).
+func (tiers workspaceSearchTiers) keeps(pageID, title string, complete map[string]bool) bool {
+	return !tiers.titleStarts(title) && !complete[pageID]
+}
+
+// list is up to n of the pages a tier may hold after a place, in its order
+// (settle tells which stand in it).
+func (tiers workspaceSearchTiers) list(tier int64, from workspaceSearchCandidate, n int) ([]workspaceSearchTierRow, error) {
 	switch tier {
 	case workspaceSearchTierExact:
-		ids := []string{}
-		if err := tiers.app.DB().NewQuery(`
-			SELECT [[page_id]] FROM {{leafen_search_pages}} INDEXED BY [[idx_leafen_search_pages_workspace_title]]
+		rows := []workspaceSearchTierRow{}
+		err := tiers.app.DB().NewQuery(`
+			SELECT [[page_id]], [[title_folded]] AS [[title]] FROM {{leafen_search_pages}} INDEXED BY [[idx_leafen_search_pages_workspace_title]]
 			WHERE [[workspace_id]] = {:workspaceId} AND [[title_folded]] = {:query} AND [[page_id]] > {:after}
 			ORDER BY [[page_id]] LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"workspaceId": tiers.workspaceID, "query": tiers.query, "after": from.PageID, "limit": n,
-		}).Column(&ids); err != nil {
-			return nil, err
-		}
-		return workspaceSearchTierMatches(ids, tier), nil
+		}).All(&rows)
+		return rows, err
 	case workspaceSearchTierStarts:
 		// After a page, by its title as it stands; gone, from the start again.
 		afterTitle, afterPage := tiers.query, ""
@@ -243,142 +385,37 @@ func (tiers workspaceSearchTiers) read(tier int64, from workspaceSearchCandidate
 			if len(rows) == 0 {
 				return nil, nil
 			}
-			ids := []string{}
-			for _, row := range rows {
-				if tiers.titleStarts(row.Title) {
-					ids = append(ids, row.PageID)
-				}
-			}
-			if len(ids) > 0 {
-				return workspaceSearchTierMatches(ids, tier), nil
-			}
 			afterTitle, afterPage = rows[len(rows)-1].Title, rows[len(rows)-1].PageID
+			if rows = slices.DeleteFunc(rows, func(row workspaceSearchTierRow) bool { return !tiers.titleStarts(row.Title) }); len(rows) > 0 {
+				return rows, nil
+			}
 		}
 	case workspaceSearchTierTitleJoined, workspaceSearchTierBodyJoined:
-		return tiers.readJoined(tier, from, n)
+		return tiers.listJoined(tier, from.Row, n)
 	case workspaceSearchTierPath, workspaceSearchTierSomePath:
 		path, err := tiers.pathMatches()
 		if err != nil {
 			return nil, err
 		}
-		found := path.all
-		if tier == workspaceSearchTierSomePath {
-			found = path.some
-		}
+		found := path.of(tier)
 		// After a place, or from the start of the tier.
 		at := 0
 		if from.PageID != "" {
 			at = sort.Search(len(found), func(index int) bool { return workspaceSearchBefore(from, found[index], true) })
 		}
-		return found[at:min(len(found), at+n)], nil
+		rows := make([]workspaceSearchTierRow, 0, min(len(found)-at, n))
+		for _, candidate := range found[at:min(len(found), at+n)] {
+			rows = append(rows, workspaceSearchTierRow{Row: candidate.Row, PageID: candidate.PageID})
+		}
+		return rows, nil
 	}
-	// A page matching some keywords by its words whose path holds the rest
-	// was found by its path; keeping to titles, which reads no path, by its title.
-	var complete map[string]bool
-	if workspaceSearchSomeTier(tier) && !tiers.titleOnly {
-		path, err := tiers.pathMatches()
-		if err != nil {
-			return nil, err
-		}
-		complete = path.complete
-	}
-	// A page holding the joined runs was read before the others of its tier;
-	// a body's, told as its window comes (workspace_search_joined_held.go).
-	var joined *workspaceSearchJoinedRead
-	if (tier == workspaceSearchTierTitle || tier == workspaceSearchTierBody) && len(tiers.match.Joined) > 0 {
-		var err error
-		if joined, err = tiers.joinedPages(); err != nil {
-			return nil, err
-		}
-		complete = joined.held
-		if tier == workspaceSearchTierTitle {
-			complete = joined.titles
-		}
-	}
-	// Titles that match the keywords as words, then everything else; a title
-	// starting with the keywords was read in its own tier. A title is kept
-	// whole in the index, with its pairs (workspaceSearchTitleMatch), so it is
-	// matched exactly; the rest is the page's words, whose ordered terms are
-	// checked after (workspace_search_order.go).
-	// Of the pages matching some, those whose titles hold some, then the rest;
-	// a title holds the last number typed as its start (SomeTitle) besides.
-	match := workspaceSearchTitleMatch(tiers.match.Exact)
-	switch tier {
-	case workspaceSearchTierSomeTitle:
-		// Keeping to titles, a title holding some keywords is one, whatever
-		// its body holds.
-		match = "(" + tiers.match.SomeTitle + ") NOT (" + tiers.everyForms() + ")"
-	case workspaceSearchTierSome:
-		match = "((" + tiers.match.Some + ") NOT (" + tiers.everyForms() + ")) NOT " + tiers.match.SomeTitle
-	case workspaceSearchTierFormTitle, workspaceSearchTierFormBody:
-		match = tiers.formMatch(tier)
-	case workspaceSearchTierTitle:
-	default:
-		match = "(" + tiers.match.Loose + ") NOT " + match
-	}
-	// The body tier's pages whose words are apart stand among the others by
-	// their rows (workspace_search_apart.go); their titles didn't match.
-	var apart []workspaceSearchApartPage
-	if tier == workspaceSearchTierBody || tier == workspaceSearchTierFormBody {
-		var err error
-		if apart, err = tiers.apartPages(); err != nil {
-			return nil, err
-		}
-		if tier == workspaceSearchTierFormBody {
-			if apart, err = tiers.formApartPages(apart); err != nil {
-				return nil, err
-			}
-		}
-	}
-	row := from.Row
-	for {
-		rows := []workspaceSearchTierRow{}
-		// The index gives each match's row; its page and title are read beside
-		// it, not from the index's copy of the page (schema_baseline.json).
-		if err := tiers.app.DB().NewQuery(`
-			SELECT [[fts]].[[rowid]] AS [[row]], [[projection]].[[page_id]], [[projection]].[[title_folded]] AS [[title]]
-			FROM {{leafen_search_pages_fts}} [[fts]]
-			CROSS JOIN {{leafen_search_pages}} [[projection]] INDEXED BY [[idx_leafen_search_pages_fts_row]]
-				ON [[projection]].[[fts_row]] = [[fts]].[[rowid]]
-			WHERE {{leafen_search_pages_fts}} MATCH {:match} AND [[fts]].[[rowid]] > {:after}
-			ORDER BY [[fts]].[[rowid]] LIMIT {:limit}
-		`).Bind(dbx.Params{
-			"match": workspaceSearchScopedMatch(tiers.workspaceID, match), "after": row, "limit": n,
-		}).All(&rows); err != nil {
-			return nil, err
-		}
-		if tier == workspaceSearchTierBody || tier == workspaceSearchTierFormBody {
-			rows = mergeWorkspaceSearchApart(rows, apart, row, n)
-		}
-		if len(rows) == 0 {
-			return nil, nil
-		}
-		if joined != nil && tier == workspaceSearchTierBody {
-			pages := make([]string, 0, len(rows))
-			for _, found := range rows {
-				pages = append(pages, found.PageID)
-			}
-			if err := tiers.joinedHeld(joined, pages); err != nil {
-				return nil, err
-			}
-		}
-		matches := make([]workspaceSearchCandidate, 0, len(rows))
-		for _, found := range rows {
-			if !tiers.titleStarts(found.Title) && !complete[found.PageID] {
-				matches = append(matches, workspaceSearchCandidate{PageID: found.PageID, Score: tier, Row: found.Row})
-			}
-		}
-		if len(matches) > 0 {
-			return matches, nil
-		}
-		row = rows[len(rows)-1].Row
-	}
+	return tiers.rowsAfter(tier, from.Row, n)
 }
 
 // apartPages reads once the body tier's pages whose words are apart.
 func (tiers workspaceSearchTiers) apartPages() ([]workspaceSearchApartPage, error) {
 	if !tiers.apart.read {
-		apart, err := workspaceSearchApartMatches(tiers.app, tiers.workspaceID, tiers.match.LooseTerms, workspaceSearchTitleMatch(tiers.match.Exact))
+		apart, err := tiers.rows.apart(tiers.match.LooseTerms, workspaceSearchTitleMatch(tiers.match.Exact))
 		if err != nil {
 			return nil, err
 		}
@@ -404,23 +441,11 @@ type workspaceSearchTierRow struct {
 	Title  string `db:"title"`
 }
 
-// mergeWorkspaceSearchApart puts the pages whose words are apart, after a
-// row, among a batch of the index's matches, keeping the first n by row.
-func mergeWorkspaceSearchApart(rows []workspaceSearchTierRow, apart []workspaceSearchApartPage, after int64, n int) []workspaceSearchTierRow {
-	merged := append([]workspaceSearchTierRow{}, rows...)
-	for _, page := range apart {
-		if page.Row > after {
-			merged = append(merged, workspaceSearchTierRow{Row: page.Row, PageID: page.PageID, Title: page.Title})
-		}
+// candidate is a page listed for a tier as its match: its place in a tier
+// of titles is its page alone.
+func (row workspaceSearchTierRow) candidate(tier int64) workspaceSearchCandidate {
+	if tier == workspaceSearchTierExact || tier == workspaceSearchTierStarts {
+		return workspaceSearchCandidate{PageID: row.PageID, Score: tier}
 	}
-	sort.Slice(merged, func(left, right int) bool { return merged[left].Row < merged[right].Row })
-	return merged[:min(len(merged), n)]
-}
-
-func workspaceSearchTierMatches(ids []string, tier int64) []workspaceSearchCandidate {
-	matches := make([]workspaceSearchCandidate, 0, len(ids))
-	for _, id := range ids {
-		matches = append(matches, workspaceSearchCandidate{PageID: id, Score: tier})
-	}
-	return matches
+	return workspaceSearchCandidate{PageID: row.PageID, Score: tier, Row: row.Row}
 }

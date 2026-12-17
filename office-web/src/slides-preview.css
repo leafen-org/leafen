@@ -1,0 +1,16 @@
+/* A presentation's Print preview (SlidesPreview.tsx), as the original's: a 56-high bar of 40-high buttons rounded 20 over the pages on a dark ground, the page shown and the zoom in a dark pill at the foot. */
+.slides-preview { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 25; display: grid; grid-template-rows: 56px 1fr; background: var(--builder-band); }
+.slides-preview-bar { display: flex; align-items: center; gap: 24px; padding-inline: 16px; background: var(--bg); }
+.slides-preview-bar .pill { display: inline-flex; align-items: center; gap: 8px; block-size: 40px; padding-inline: 12px; border-color: transparent; border-radius: 20px;
+  background: transparent; color: var(--text); font-size: 13px; }
+.slides-preview-bar .pill[aria-pressed="true"] { background: var(--accent-soft); }
+.slides-preview-bar .pill:disabled { color: var(--muted); }
+.slides-preview-bar select { block-size: 40px; padding-inline: 12px; border: 0; border-radius: 20px; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.slides-preview-bar select:disabled { color: var(--muted); }
+.slides-preview-gap { flex: 1; }
+.slides-preview-pages { display: grid; justify-items: center; align-content: start; gap: 16px; padding-block: 0 96px; overflow: auto; }
+.slides-preview-pages canvas { inline-size: calc(800px * var(--zoom, 1)); max-inline-size: none; background: var(--paper); box-shadow: 0 1px 3px var(--shade-30); }
+.slides-preview-pages.fit canvas { inline-size: calc(100% - 32px); }
+.slides-preview-foot { position: absolute; inset-block-end: 16px; inset-inline-start: 50%; display: flex; align-items: center; gap: 12px; padding-block: 0; padding-inline: 16px 8px;
+  block-size: 44px; border-radius: 22px; background: var(--preview-bg); color: var(--preview-ink); font-size: 14px; transform: translateX(-50%); }
+.slides-preview-foot .round { color: var(--preview-ink); }

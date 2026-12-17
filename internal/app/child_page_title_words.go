@@ -1,5 +1,13 @@
 package app
 
+// childPageTakesLineTitle reports whether a block of this type turned into a
+// page is titled by its words, as the change names them: a line of text, and
+// an equation, whose words are its formula.
+func childPageTakesLineTitle(blockType string) bool {
+	_, words := graphTextBlockTypes[blockType]
+	return words || blockType == graphBlockTypeEquation
+}
+
 // titleSpansWithout cuts from a line's spans the words typed to make it a
 // page (its "/" command, `omitted`, the change's childPageTitleWithout), which
 // the title the change gives leaves out: what is left keeps its formatting.

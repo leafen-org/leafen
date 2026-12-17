@@ -209,12 +209,15 @@ export function aggregateChartValue(
     .map(numericAggregateValue)
     .filter((value): value is number => value !== null)
     .sort((left, right) => left - right);
+  // Nothing to add up is 0 for a sum and a median, as a rollup's is, and no value for an average, a least, a
+  // greatest or a range: a chart draws and names a group of no numbers at 0 for the first two and leaves it out
+  // for the others, and a number chart and a table's foot write 0 for the first two.
   if (aggregate === "sum") return numbers.reduce((sum, value) => sum + value, 0);
   if (aggregate === "average") {
     return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length : null;
   }
   if (aggregate === "median") {
-    if (!numbers.length) return null;
+    if (!numbers.length) return 0;
     const middle = Math.floor(numbers.length / 2);
     return numbers.length % 2 ? numbers[middle] : (numbers[middle - 1] + numbers[middle]) / 2;
   }
@@ -232,6 +235,25 @@ export function aggregateChartValue(
     return differenceInCalendarDays(dates[dates.length - 1], dates[0]);
   }
   return null;
+}
+
+/**
+ * The time a date property's "기간" spans, as its words say it (rollupDurationText): from the rows' earliest
+ * start to their latest end, times and end dates kept, in milliseconds — 90 minutes reads "2시간", 135 days
+ * "4.5개월"; null with no date. A number chart and a table's footer write it alike; the calculation's own value
+ * (aggregateChartValue) stays its calendar days, which a number chart's color rules compare.
+ */
+export function aggregateDateSpan(
+  rows: Page[],
+  prop: DbProperty | undefined,
+  pagesById: Record<string, Page>,
+  props: DbProperty[],
+  bounds: SummaryValueBounds,
+  propsByDb?: Record<string, DbProperty[]>,
+): number | null {
+  const earliest = aggregateChartValue(rows, "earliest_date", prop, pagesById, props, bounds, propsByDb);
+  const latest = aggregateChartValue(rows, "latest_date", prop, pagesById, props, bounds, propsByDb);
+  return earliest === null || latest === null ? null : latest - earliest;
 }
 
 export interface RecoveredNotionChartConfig {

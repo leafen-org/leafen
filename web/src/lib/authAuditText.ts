@@ -18,6 +18,7 @@ const METHOD_SCREEN: Record<AuthAuditMethod, ProductErrorContext> = {
   agent_sign_in: "auth.deviceCode",
   invitation_join: "auth.signUp",
   setup: "auth.serverSetup",
+  app_password: "auth.signIn",
 };
 
 // A login page's ask that made an away administrator's one-time code (administrator_sign_in_code.go):
@@ -35,13 +36,15 @@ export function authAuditMethodText(t: TFunction, method: string): string {
 
 /**
  * Why a sign-in didn't go in, as its screen said it then: by the answer's
- * code and status, and in the sign-in screen's own words for the two it says
+ * code and status, and in the sign-in screen's own words for the ones it says
  * itself (2026-10-26: both read "the cause couldn't be found" here). A record
  * from before statuses were kept goes by its code alone.
  */
 export function authAuditReasonText(t: TFunction, method: string, code: string, status?: number | null): string {
   if (code === authErrorCodes.signupRestricted) return t("authGate:signupRestricted");
   if (code === authErrorCodes.passwordWait) return t("authGate:passwordWaitReason");
+  // Codes typed wrong at the login's 2-step step, or passwords at the form, made its code wait (person_check_count.go).
+  if (code === authErrorCodes.personCheckWait) return t("productErrors:meanings.tooManyWrongProofs");
   // A login page on the server's network asked for an away administrator's code (administrator_sign_in_code.go).
   if (code === administratorCodeAsked) return t("workspaceSettingsDialog:accountHistory.administratorCodeAsked");
   return productErrorCause(code, knownMethod(method) ? METHOD_SCREEN[method] : "auth.signIn", status || null);

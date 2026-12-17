@@ -56,11 +56,24 @@
       "no-such-request": "permintaan tidak ditemukan",
       "only-its-approver-decides-it": "hanya pemberi persetujuannya yang memutuskan",
       "it-was-already-decided": "sudah diputuskan"
-    }
+    },
+    "showMore": "Tampilkan lebih banyak",
+    "seeDecided": "Lihat permintaan yang telah diputuskan di database Permintaan persetujuan"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Kotak masuk",
+    "folder": "Folder",
+    "folders": {
+      "flagged": "Berbintang",
+      "important": "Penting",
+      "sent": "Terkirim",
+      "drafts": "Draf",
+      "all": "Semua email",
+      "archive": "Arsip",
+      "junk": "Spam",
+      "trash": "Sampah"
+    },
     "compose": "Pesan baru",
     "refresh": "Segarkan",
     "account": "Beralih akun",
@@ -88,22 +101,26 @@
     "subject": "Subjek",
     "body": "Pesan",
     "from": "Dari",
+    "toWho": "Kepada: {{names}}",
     "toLine": "Ke",
     "ccLine": "Cc",
     "noSubject": "(tanpa subjek)",
     "empty": "Kotak masuk Anda kosong.",
+    "emptyFolder": "Tidak ada mail di folder ini.",
     "pick": "Pilih pesan untuk dibaca.",
-    "tooLong": "Pesan ini melebihi {{limit}} KB yang dapat dikirim aplikasi ini sekaligus. Persingkat pesannya atau kirim dalam beberapa bagian.",
+    "tooLong": "Pesan ini melebihi {{limit}} KB yang dapat dikirim plugin ini sekaligus. Persingkat pesannya atau kirim dalam beberapa bagian.",
     "nearlyLong": "Pesan ini {{kb}} KB, mendekati {{limit}} KB yang dapat dikirim aplikasi ini sekaligus.",
     "loading": "Memuat...",
     "sent": "Terkirim.",
+    "notKept": "Tidak dapat menyimpan salinan apa pun di folder Terkirim Anda.",
     "sending": "Mengirim...",
     "attachments": "Lampiran",
     "truncated": "Pesan ini besar; hanya bagian awalnya yang ditampilkan.",
     "total_other": "Terbaru dari {{count}}",
+    "unopenable_other": "{{count}} folder tidak dapat dibuka di sini karena namanya — ganti namanya di program mail Anda agar terlihat",
     "unread": "Belum dibaca",
     "attachment": "Ada lampiran",
-    "off": "Anda dapat terhubung setelah administrator mengaktifkan “Izinkan orang memberikan detail akun mereka ke aplikasi ini” di pengaturan aplikasi.",
+    "off": "Anda dapat menghubungkan setelah administrator mengaktifkan “Izinkan orang memberikan kredensial plugin ini” di pengaturan plugin.",
     "connectTitle": "Email perusahaan",
     "connectLead": "Masukkan akun Anda di server email organisasi ke jendela Leafen: Leafen menyimpannya secara terenkripsi dan hanya memakainya untuk membaca dan mengirim email Anda. Aplikasi ini tidak pernah melihatnya.",
     "connect": "Hubungkan akun email",
@@ -115,7 +132,8 @@
       "server": "Server email menjawab secara tidak terduga. Coba kembali sebentar lagi.",
       "input": "Periksa penerima dan subjek.",
       "recipients": "Server email tidak menerima penerima. Periksa alamatnya, atau kirim secara terpisah jika server membatasi jumlah orang yang dapat menerima satu pesan.",
-      "declined": "Tidak terkirim."
+      "declined": "Tidak terkirim.",
+      "folder": "Folder ini tidak dapat dibuka — mungkin telah diganti namanya atau dihapus. Kotak masuk ditampilkan sebagai gantinya."
     }
   },
   "vault": {
@@ -147,7 +165,7 @@
     "resetWarning": "Semua yang ada di brankas akan dihapus secara permanen. Gunakan ini hanya jika Anda lupa kata sandi utama.",
     "resetConfirm": "Hapus",
     "keep": "Simpan",
-    "footnote": "Jika aplikasi Bitwarden tidak dapat terhubung, ‘Buka tanpa login’ harus aktif di Admin server → Katalog aplikasi → Penggunaan vault. Administrator server dapat mengaktifkannya.",
+    "footnote": "Jika aplikasi Bitwarden tidak dapat terhubung, ‘Buka tanpa masuk’ harus diaktifkan di Admin server → Aplikasi → Terinstal → Penggunaan Vault. Administrator server dapat mengaktifkannya.",
     "loading": "Memuat...",
     "noOrganization": "Brankas ini digunakan di dalam organisasi; buka dari salah satu ruang kerja organisasi tersebut.",
     "shared": "Brankas bersama",
@@ -197,7 +215,7 @@
       "that-email-has-a-vault-here-choose-another": "Email tersebut sudah memiliki vault di sini; pilih email lain.",
       "that-email-is-someone-else-s-in-leafen-use-your": "Email tersebut milik orang lain di Leafen; gunakan email Anda sendiri.",
       "you-have-no-vault-here": "Anda tidak memiliki vault di sini.",
-      "open-the-vault-app-in-an-organization": "Buka aplikasi Vault di organisasi",
+      "open-the-vault-app-in-an-organization": "buka plugin Vault di sebuah organisasi",
       "only-the-organization-s-owners-and-people-admins": "Hanya pemilik organisasi dan admin orang yang dapat melihat vault bersama organisasi",
       "make-your-vault-from-your-bitwarden-app-first": "Buat vault Anda dari aplikasi Bitwarden terlebih dahulu",
       "that-shared-vault-isn-t-here": "Vault bersama tersebut tidak ada di sini",
@@ -207,14 +225,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Terlalu banyak orang untuk diikuti saat ada yang menunggu; jadwal akan mengikuti mereka",
       "the-organization-s-groups-couldn-t-be-read": "Grup organisasi tidak dapat dibaca",
       "the-groups-people-couldn-t-be-read": "Orang di grup tidak dapat dibaca",
-      "the-app-s-people-couldn-t-be-read": "orang aplikasi tidak dapat dibaca"
+      "the-app-s-people-couldn-t-be-read": "orang-orang plugin tidak dapat dibaca"
     }
   },
   "web-clip": {
     "title": "Klip Web",
     "lead": "Halaman web yang dikirim clipper Anda disimpan sebagai halaman di database Klip Web Anda sendiri. Mengirim alamat yang sama lagi akan membuat halaman baru.",
     "connect": "Hubungkan clipper",
-    "stepPassword": "Buat kata sandi untuk aplikasi ini di bagian “Kata sandi aplikasi” pada halaman Aplikasi Leafen.",
+    "stepPassword": "Buat kata sandi untuk plugin ini di “Kata sandi aplikasi” pada halaman Plugin halaman milik Leafen.",
     "openApps": "Buat kata sandi aplikasi",
     "stepAddress": "Masukkan ini sebagai alamat webhook clipper.",
     "stepHeader": "Tambahkan sebagai header Authorization, dengan kata sandi yang Anda buat menggantikan <kata sandi aplikasi>.",
@@ -302,7 +320,7 @@
     "obsidianSteps": {
       "item1": "Instal Remotely Save dari plugin komunitas Obsidian dan pilih WebDAV sebagai layanan jarak jauh.",
       "item2": "Masukkan alamat di bawah sebagai alamat server, nama pengguna dan kata sandi dari kata sandi aplikasi, jenis autentikasi basic, dan kedalaman ‘only supports depth 1’.",
-      "item3": "Periksa koneksi dan sinkronkan: folder bernama sesuai vault muncul di “My files”. Agent menemukan dan membaca catatannya dengan alat aplikasi ini."
+      "item3": "Periksa koneksi dan sinkronkan: folder yang dinamai sesuai vault muncul di “File saya”. Agent menemukan dan membaca catatannya dengan alat plugin ini."
     },
     "rcloneTitle": "rclone",
     "rclone": "Atur vendor remote WebDAV ke rclone. Leafen mempertahankan waktu file, sehingga sinkronisasi hanya memindahkan file yang berubah."
@@ -374,7 +392,9 @@
     "markdownLead": "Untuk vault Obsidian, kompres folder vault menjadi ZIP lalu pilih file ZIP-nya. Dari alat lain, ekspor catatan Anda sebagai Markdown (Bear: Ekspor Catatan › Markdown atau TextBundle; Joplin: Ekspor › MD; Craft: Ekspor › Markdown; Roam: Ekspor Semua › Markdown), kompres foldernya menjadi ZIP, lalu pilih file ZIP-nya.",
     "markdownReading": "Membaca catatan… {{done}} dari {{total}}",
     "markdownAgain": "Ekspor ini pernah dipindahkan ke sini: hanya yang berubah sejak itu yang masuk.",
+    "obsidianAgain": "Vault ini sudah pernah dipindahkan ke sini: hanya yang berubah sejak itu yang masuk.",
     "noMarkdown": "Tidak ada catatan Markdown (.md) di ZIP ini.",
+    "vaultNoNotes": "Tidak ada catatan di dalamnya.",
     "lossSameName": "Catatan dengan nama yang sama",
     "lossSameNameWhy": "[[Tautan]] mengarah ke yang terdekat",
     "lossFrontMatter": "Pendahuluan",
@@ -400,6 +420,17 @@
     "lossExcalidraw": "Gambar Excalidraw",
     "lossExcalidrawWhy": "Tetap sebagai file",
     "lossRoamRefWhy": "Tidak dipindahkan",
+    "lossDriveUnread": "File yang tidak dapat dibaca drive",
+    "lossDriveUnreadMore_other": "{{names}} dan {{count}} lainnya",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[Tautan]] mengarah ke yang terdekat",
+      "lossFrontMatterWhy": "Disimpan sebagai tabel di bagian atas halaman, bukan sebagai properti",
+      "lossQuery": "Kueri Dataview dan Tasks",
+      "lossFoldWhy": "Callout terbuka",
+      "lossAnchor": "Tautan ke judul atau blok",
+      "lossBrokenLink": "Tautan ke catatan atau file yang tidak ada di vault",
+      "lossTagsWhy": "Disimpan sebagai teks, bukan sebagai multipilih"
+    },
     "siyuanPick": "Unggah buku catatan SiYuan (.zip)",
     "siyuanLead": "Zip folder data ruang kerja (SiYuan › Pengaturan › Tentang menunjukkan lokasinya), atau pilih Ekspor › SiYuan .sy.zip pada buku catatan. Setiap buku catatan menjadi halaman dengan dokumen di bawahnya.",
     "siyuanReading": "Membaca dokumen… {{done}} dari {{total}}",
@@ -434,7 +465,7 @@
     "disconnect": "Putus koneksi",
     "connected": "Terhubung dengan email dan token API Anda.",
     "notConnected": "Hubungkan akun Anda dengan email dan token API.",
-    "credentialsOff": "Administrator harus lebih dulu mengizinkan orang menghubungkan akun ke aplikasi ini (pengaturan aplikasi ini di Admin server → Katalog aplikasi).",
+    "credentialsOff": "Administrator harus mengizinkan orang menghubungkan akun ke plugin ini terlebih dahulu (pengaturan plugin di Admin server → Aplikasi → Terinstal).",
     "credentialsMissing": "Hubungkan akun Confluence Anda terlebih dahulu.",
     "load": "Tampilkan ruang",
     "loadingSpaces": "Membaca ruang situs…",
@@ -460,6 +491,7 @@
     "noIndex": "Ini bukan ekspor HTML Confluence: tidak ada index.html.",
     "notZip": "File ini bukan ZIP.",
     "failed": "Tidak dapat membaca ekspor: {{reason}}",
+    "vaultFailed": "Tidak dapat membaca vault: {{reason}}",
     "again": "Pernah dipindahkan ke sini: hanya yang berubah sejak itu yang ikut masuk.",
     "space": "Ruang Confluence",
     "expand": "Perluas",
@@ -542,7 +574,7 @@
   },
   "team-quiz": {
     "title": "Kuis Tim",
-    "lead": "Bermain dengan pertanyaan yang tim Anda tambahkan ke “Pertanyaan kuis” di ruang kerja aplikasi.",
+    "lead": "Mainkan pertanyaan yang ditambahkan tim Anda ke “Pertanyaan kuis” di ruang kerja plugin.",
     "example": "Contoh",
     "table": "Meja {{n}}",
     "name": "Nama",
@@ -557,7 +589,7 @@
     "ranking": "Peringkat",
     "points_other": "{{count}} poin",
     "invite": "Tautan tamu",
-    "inviteFail": "Administrator perlu mengaktifkan tamu untuk aplikasi ini terlebih dahulu.",
+    "inviteFail": "Administrator perlu mengaktifkan tamu untuk plugin ini terlebih dahulu.",
     "noQuestions": "Belum ada pertanyaan: tambahkan pertanyaan dengan empat pilihan dan nomor jawaban yang benar ke “Pertanyaan kuis”.",
     "lost": "Koneksi terputus. Duduk lagi.",
     "guest": "Tamu",
@@ -590,7 +622,15 @@
     "downloadFailed": "Tidak dapat mengunduh",
     "openElsewhere": "File lain dibuka dari halamannya: jendela ini mengedit file yang Anda buka di sini.",
     "newElsewhere": "Dokumen baru dibuat di Pustaka Leafen → Dokumen, lewat “Dokumen baru”: jendela ini hanya mengedit file yang Anda buka di sini.",
-    "exportElsewhere": "Format lain tidak dapat diekspor dari sini. Unduh file dari halamannya, atau cetak untuk menyimpannya sebagai PDF."
+    "exportElsewhere": "Format lain tidak dapat diekspor dari sini. Unduh file dari halamannya, atau cetak untuk menyimpannya sebagai PDF.",
+    "keepTitle": "Pemformatan pada sebagian sel tidak akan disimpan",
+    "keepBody": "Beberapa sel dalam file ini hanya memiliki pemformatan pada sebagian teksnya, seperti kata yang ditebalkan, digarisbawahi, atau berwarna. Editor ini tidak dapat mempertahankannya: menyimpan di sini akan memberi teks tersebut pemformatan sel itu sendiri.",
+    "keepBodyCells": "Anda mengubah sel yang teksnya hanya memiliki pemformatan pada sebagian, seperti kata yang ditebalkan, digarisbawahi, atau berwarna ({{cells}}). Editor ini tidak dapat mempertahankan pemformatan tersebut: menyimpan akan memberi teksnya pemformatan sel itu sendiri. Setiap sel lainnya mempertahankan pemformatannya.",
+    "keepCopy": "Simpan sebagai salinan",
+    "keepCopyHint": "Aslinya tetap seperti semula; perubahan Anda masuk ke file baru tepat di bawahnya.",
+    "keepOriginal": "Simpan menimpa file asli",
+    "keepOriginalHint": "Pemformatan tersebut akan hilang. File seperti sekarang tetap tersimpan di riwayat versi.",
+    "keepCancel": "Jangan simpan"
   },
   "outsideAddress": {
     "administrator": "Aktifkan Tailscale (alamat publik gratis) di Admin server → Akses dari luar: Leafen mendapat alamat https, dan alamat ini berubah menjadi alamat itu.",
@@ -605,5 +645,17 @@
       "hangul": "File ini rusak atau bukan dokumen Hangul."
     },
     "next": "Unduh file ini untuk membukanya dengan aplikasi lain."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Data plugin ini belum siap.",
+      "no_column": "Data plugin ini tidak memiliki kolom yang dicari plugin.",
+      "no_option": "Data plugin ini tidak memiliki opsi yang dicari plugin.",
+      "closed": "Koneksi ke Leafen ditutup.",
+      "no_answer": "Leafen tidak menjawab."
+    },
+    "other": "Tidak dapat dilakukan.",
+    "next": "Coba lagi. Jika masalah terus terjadi, beri tahu administrator server Anda.",
+    "again": "Coba lagi"
   }
 }

@@ -11,10 +11,11 @@ import { resolve } from "node:path";
 // cut in many pieces by the characters they hold, and which a screen needs
 // depends on its words and its language, which the page does not know yet;
 // asked for on every visit, they would be fetched for every language beside
-// the app's code on a slow link. The face is found in the generated sheet,
-// so a new set of faces (scripts/vendor-typography-fonts.mjs) carries on.
+// the app's code on a slow link. The face is found in Inter's generated
+// sheet, which every app on the server shares (shared-web/src/faces), so a
+// new set of faces (scripts/vendor-typography-fonts.mjs) carries on.
 
-/** The Latin face of Inter (upright) in typography.generated.css, as its URL. */
+/** The Latin face of Inter (upright) in Inter's generated sheet, as its URL. */
 export function interLatinFace(css) {
   for (const block of css.match(/@font-face\s*\{[^}]*\}/gu) ?? []) {
     if (!/font-family:\s*"Leafen Inter"/u.test(block) || !/font-style:\s*normal/u.test(block)) continue;
@@ -33,8 +34,9 @@ export function firstScreenFontPreload(webRoot) {
       order: "post",
       handler(html) {
         if (!html.includes('id="boot-screen"')) return html;
-        const href = interLatinFace(readFileSync(resolve(webRoot, "src/app/typography.generated.css"), "utf8"));
-        if (!href) throw new Error("first-screen-font-preload: no upright Latin face of Leafen Inter in typography.generated.css");
+        const sheet = "../shared-web/src/faces/inter.generated.css";
+        const href = interLatinFace(readFileSync(resolve(webRoot, sheet), "utf8"));
+        if (!href) throw new Error(`first-screen-font-preload: no upright Latin face of Leafen Inter in ${sheet}`);
         // Fonts are fetched without credentials across the CORS rules even
         // from their own origin; the preload asks the same way, or it is not used.
         return { html, tags: [{ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", href, crossorigin: "" }, injectTo: "head" }] };

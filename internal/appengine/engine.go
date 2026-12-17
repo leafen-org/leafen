@@ -1,0 +1,314 @@
+package appengine
+
+import (
+	"context"
+	"errors"
+	"os/exec"
+	"slices"
+	"sync"
+	"time"
+)
+
+// Config is how an engine starts its children.
+type Config struct {
+	// Command makes the command that runs a child: this program started
+	// again with the argument its entry runs RunChild for. The engine gives
+	// it an empty environment and an empty folder of its own (StartChild).
+	Command func() (*exec.Cmd, error)
+	// Children is how many children run calls at once (default 2): a call
+	// waits for a free one, so one slow app holds one child, not all.
+	Children int
+	// Wait is how long a call waits for a free child before it is answered
+	// that the engine is busy (ErrBusy; default 10 s).
+	Wait time.Duration
+	// Idle is how long a child rests between calls before it ends, and the
+	// modules it compiled with it (default 5 minutes).
+	Idle time.Duration
+}
+
+// ErrBusy is a call no child came free for in time.
+var ErrBusy = errors.New("every app engine is busy")
+
+// HostFunc answers a module's host call with its payload. An error is a
+// refusal the module sees as {"error": "…"} and may handle, unless EndRun
+// made it one that ends the run. ctx ends once the run's time is up.
+type HostFunc func(ctx context.Context, payload []byte) ([]byte, error)
+
+// Call is one run of a module's function.
+type Call struct {
+	// Wasm is the module, which the engine names by its digest. A caller
+	// that has a name for its bytes already gives Module instead, and Open,
+	// which reads them only when the child hasn't got the module.
+	Wasm     []byte
+	Module   string
+	Open     func() ([]byte, error)
+	Function string
+	Input    []byte
+	// Hosts are the host functions the module may call, by name; a module
+	// that imports any other doesn't load.
+	Hosts map[string]HostFunc
+	// MaxHostCalls bounds the host calls of one run (default 200); past it
+	// the run ends. Below zero the engine keeps no count: the caller bounds
+	// them in its host functions, ending the run with EndRun.
+	MaxHostCalls int
+	// Timeout bounds the run (default 10 s, at most 60 s, or MaxLongCall
+	// for a long one).
+	Timeout time.Duration
+	// Long is a long call, such as a worker that runs beside the server for
+	// a while: it may run up to MaxLongCall.
+	Long bool
+	// Resident names an instance the child keeps for the next call with the
+	// same name on it, with the same module, memory and host functions,
+	// rather than one made for each call; a call that fails ends it.
+	Resident string
+	// MemoryPages bounds the module's memory in 64 KiB pages (default 1024).
+	MemoryPages uint32
+	// MaxOutput bounds the run's output (default 4 MiB).
+	MaxOutput int
+	// CompiledIn is a folder of the server's own where a child keeps the
+	// machine code the module compiles to, and the next child started for
+	// it reads it back rather than compiling the module again: a module of
+	// a few megabytes takes a small server's core seconds to compile. The
+	// code is kept by the module's digest and the runtime's version, so
+	// another module or runtime compiles anew. Only the child's own side
+	// reads and writes it; the module sees no files. Empty keeps nothing.
+	// A caller gives each app a folder of its own.
+	CompiledIn string
+}
+
+// Engine runs calls in a few children. One starts as a call needs it and
+// none is free, and ends once it has rested a while: a server whose apps are
+// used now and then keeps one, or none, and a busy one as many as it may.
+type Engine struct {
+	config Config
+	// places holds a place for each call running.
+	places chan struct{}
+	mu     sync.Mutex
+	// resting are the children no call runs on, the one used last at the end.
+	resting []restingChild
+	sweeper *time.Timer
+	closed  bool
+	// starting counts the calls whose child compiles their module, and upAt
+	// is when the last of those began to run.
+	starting int
+	upAt     time.Time
+}
+
+type restingChild struct {
+	child *Child
+	since time.Time
+}
+
+// New makes an engine; it starts no child until a call needs one.
+func New(config Config) *Engine {
+	if config.Children <= 0 {
+		config.Children = 2
+	}
+	if config.Wait <= 0 {
+		config.Wait = 10 * time.Second
+	}
+	if config.Idle <= 0 {
+		config.Idle = 5 * time.Minute
+	}
+	return &Engine{config: config, places: make(chan struct{}, config.Children)}
+}
+
+// Run runs a call and answers its output. A Refusal is the module's own
+// reason; a PastLimit is a run its time ended. It waits for a free child
+// while ctx lasts, Config.Wait at most (ErrBusy; Take). The call's time holds
+// its host calls too: each gets a context that ends with it, counted from the
+// first, as compiling the module comes before and isn't the call's time.
+func (engine *Engine) Run(ctx context.Context, call Call) ([]byte, error) {
+	if err := engine.Take(ctx, engine.places, engine.config.Wait); err != nil {
+		return nil, err
+	}
+	defer func() { <-engine.places }()
+	key := moduleKey(callFrame(call))
+	child, err := engine.take(key)
+	if err != nil {
+		return nil, err
+	}
+	up := func() {}
+	if !child.loaded[key] {
+		up = engine.compiles()
+		defer up()
+	}
+	call.Hosts = hostsWithin(call, up)
+	output, err := child.Run(ctx, call)
+	engine.rest(child)
+	return output, err
+}
+
+// Take takes one of some places — the engine's children, or those an app
+// keeps for its own calls — while ctx lasts, and answers ErrBusy when none
+// came free in busy. A module just sent to a child compiles before its first
+// call: a moment on a computer, seconds on a small NAS, longer while the
+// server itself starts. No call ends meanwhile, so that time isn't counted:
+// busy is counted anew from when the modules that were compiling run, and a
+// server's first calls wait a little longer and are answered.
+func (engine *Engine) Take(ctx context.Context, places chan struct{}, busy time.Duration) error {
+	came, waited := time.Now(), time.NewTimer(busy)
+	defer waited.Stop()
+	for {
+		select {
+		case places <- struct{}{}:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-waited.C:
+			left := engine.patience(came, busy)
+			if left <= 0 {
+				return ErrBusy
+			}
+			waited.Reset(left)
+		}
+	}
+}
+
+// patience is how long a call that came then still waits for its place.
+func (engine *Engine) patience(came time.Time, busy time.Duration) time.Duration {
+	engine.mu.Lock()
+	defer engine.mu.Unlock()
+	from := came
+	switch {
+	case engine.starting > 0:
+		from = time.Now()
+	case engine.upAt.After(came):
+		from = engine.upAt
+	}
+	until, most := from.Add(busy), came.Add(compileLimit+busy)
+	if until.After(most) {
+		until = most
+	}
+	return time.Until(until)
+}
+
+// compiles counts a call whose child compiles its module; what it answers is
+// called as the module runs, at its first host call or its end.
+func (engine *Engine) compiles() (up func()) {
+	engine.mu.Lock()
+	engine.starting++
+	engine.mu.Unlock()
+	return sync.OnceFunc(func() {
+		engine.mu.Lock()
+		defer engine.mu.Unlock()
+		engine.starting--
+		engine.upAt = time.Now()
+	})
+}
+
+// hostsWithin are a call's host functions, each run within what is left of
+// the call's time; the first says the module is up.
+func hostsWithin(call Call, up func()) map[string]HostFunc {
+	timeout := call.Timeout
+	if timeout <= 0 {
+		timeout = 10 * time.Second
+	}
+	until := time.Time{}
+	hosts := make(map[string]HostFunc, len(call.Hosts))
+	for name, host := range call.Hosts {
+		hosts[name] = func(ctx context.Context, payload []byte) ([]byte, error) {
+			if until.IsZero() {
+				up()
+				until = time.Now().Add(timeout)
+			}
+			ctx, cancel := context.WithDeadline(ctx, until)
+			defer cancel()
+			return host(ctx, payload)
+		}
+	}
+	return hosts
+}
+
+// take takes a resting child — one that has the module, else the one used
+// last — or starts one when none rests.
+func (engine *Engine) take(key string) (*Child, error) {
+	engine.mu.Lock()
+	if engine.closed {
+		engine.mu.Unlock()
+		return nil, ErrStopped
+	}
+	if last := len(engine.resting) - 1; last >= 0 {
+		chosen := last
+		for index := last; index >= 0; index-- {
+			if engine.resting[index].child.loaded[key] {
+				chosen = index
+				break
+			}
+		}
+		child := engine.resting[chosen].child
+		engine.resting = slices.Delete(engine.resting, chosen, chosen+1)
+		engine.mu.Unlock()
+		return child, nil
+	}
+	engine.mu.Unlock()
+	return engine.start()
+}
+
+// rest puts a child back after its call; one that stopped is let go.
+func (engine *Engine) rest(child *Child) {
+	if child.Stopped() {
+		return
+	}
+	engine.mu.Lock()
+	defer engine.mu.Unlock()
+	if engine.closed {
+		child.Stop()
+		return
+	}
+	engine.resting = append(engine.resting, restingChild{child: child, since: time.Now()})
+	if engine.sweeper == nil {
+		engine.sweeper = time.AfterFunc(engine.config.Idle, engine.sweep)
+	}
+}
+
+// sweep ends the children that rested past Config.Idle, and looks again when
+// the next one will have.
+func (engine *Engine) sweep() {
+	engine.mu.Lock()
+	ended := []*Child{}
+	now := time.Now()
+	engine.resting = slices.DeleteFunc(engine.resting, func(each restingChild) bool {
+		if now.Sub(each.since) < engine.config.Idle {
+			return false
+		}
+		ended = append(ended, each.child)
+		return true
+	})
+	engine.sweeper = nil
+	if len(engine.resting) > 0 && !engine.closed {
+		engine.sweeper = time.AfterFunc(engine.resting[0].since.Add(engine.config.Idle).Sub(now)+time.Millisecond, engine.sweep)
+	}
+	engine.mu.Unlock()
+	for _, child := range ended {
+		child.Stop()
+	}
+}
+
+// start starts a child with an empty environment in an empty folder.
+func (engine *Engine) start() (*Child, error) {
+	if engine.config.Command == nil {
+		return nil, errors.New("the engine has no command to start its child with")
+	}
+	command, err := engine.config.Command()
+	if err != nil {
+		return nil, err
+	}
+	return StartChild(command)
+}
+
+// Close ends the engine's resting children, and each one a call runs on as
+// the call ends; no call runs after it.
+func (engine *Engine) Close() {
+	engine.mu.Lock()
+	engine.closed = true
+	resting := engine.resting
+	engine.resting = nil
+	if engine.sweeper != nil {
+		engine.sweeper.Stop()
+	}
+	engine.mu.Unlock()
+	for _, each := range resting {
+		each.child.Stop()
+	}
+}

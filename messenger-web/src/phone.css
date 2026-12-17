@@ -1,0 +1,418 @@
+/* A phone: one thing at a time, as Slack's app — a tab's list over the tabs
+   along the bottom, or what was opened from it, whole. */
+@media (max-width: 767px) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+  .m-client {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: var(--seen-height, 100dvh);
+    padding-top: env(safe-area-inset-top);
+    box-sizing: border-box;
+    background: var(--m-sidebar);
+  }
+  .m-client[data-inside] {
+    background: var(--m-view);
+  }
+  /* Under the keys, what shows through is what was opened. */
+  body:has(.m-client[data-inside]) {
+    background: var(--m-view);
+  }
+  /* A phone's notices are its app's to ask for. */
+  .m-push-band {
+    display: none;
+  }
+
+  /* The search, over the list. */
+  .m-top {
+    grid-column: 1;
+    display: block;
+    padding: 8px 12px 4px;
+  }
+  .m-client[data-inside] .m-top,
+  .m-top-history,
+  .m-top-end {
+    display: none;
+  }
+  .m-search {
+    width: 100%;
+    height: 40px;
+    border-radius: 10px;
+  }
+  .m-search-end {
+    top: 10px;
+    right: 10px;
+  }
+
+  /* The tabs along the bottom. */
+  .m-rail {
+    grid-row: 4;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--m-line);
+    background: var(--m-sidebar);
+  }
+  .m-client[data-inside] .m-rail,
+  :root[data-keys-up] .m-rail {
+    display: none;
+  }
+  .m-rail-tab {
+    flex: 1;
+    width: auto;
+    min-height: 48px;
+    padding: 2px 0;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .m-rail-tab-icon {
+    height: 28px;
+  }
+  .m-rail > .m-menu-holder {
+    display: flex;
+    flex: 1;
+  }
+  /* The workspace's mark at Home's head, on its left, as the reader's
+     picture is on its right: the switcher under it, "+ 워크스페이스 추가"
+     at its foot. */
+  .m-rail > .m-workspace-holder {
+    position: absolute;
+    inset-block-start: calc(env(safe-area-inset-top) + 59px);
+    inset-inline-start: 12px;
+    z-index: 3;
+    flex: none;
+  }
+  .m-client:not([data-tab="home"]) .m-rail > .m-workspace-holder,
+  .m-client:has(> .m-whole) .m-rail > .m-workspace-holder {
+    display: none;
+  }
+  .m-client[data-tab="home"] .m-sidebar-head {
+    padding-inline-start: 56px;
+  }
+  /* The reader's own picture, at the list's head. */
+  .m-rail-end {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 59px);
+    right: 12px;
+    z-index: 3;
+    margin: 0;
+    padding: 0;
+  }
+  .m-rail-end > :not(:first-child, :last-child) {
+    display: none;
+  }
+  /* Its menu stands over the early access card (8), as every menu does. */
+  .m-rail-end:has(.m-menu) {
+    z-index: 30;
+  }
+  /* The early access card stands above the tabs at the bottom, or the box
+     written in; its mark is beside the workspace's name. */
+  :root {
+    --leafen-early-access-offset: max(64px, var(--over-composer, 0px));
+  }
+  /* At home, over the round button for what is new too. */
+  :root:has(.m-client[data-tab="home"]:not([data-inside]) > :not(.m-whole).m-panel) {
+    --leafen-early-access-offset: 128px;
+  }
+  /* What can be made new, within the thumb's reach. */
+  .m-rail-end > :first-child {
+    position: fixed;
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .m-rail-end > :first-child .m-rail-round {
+    width: 52px;
+    height: 52px;
+    background: var(--m-send);
+    color: var(--m-on-accent);
+    box-shadow: 0 4px 12px var(--m-shadow);
+  }
+  .m-client:not([data-tab="home"]) .m-rail-end,
+  .m-client:has(> .m-whole) .m-rail-end,
+  .m-profile-status,
+  .m-sidebar-find {
+    display: none;
+  }
+  .m-rail .m-profile-menu {
+    position: fixed;
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom)) !important;
+    width: auto;
+    max-height: 80dvh;
+    overflow-y: auto;
+  }
+  .m-rail .m-menu-holder:not(.m-workspace-holder) > .m-under {
+    top: auto !important;
+    right: 8px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    left: auto !important;
+  }
+  .m-menu [role="menuitem"] {
+    min-height: 40px;
+  }
+  .m-sidebar-head {
+    padding-right: 56px;
+  }
+
+  /* One column: the list, or what was opened — in the row that takes the
+     height, whether the search above it shows or not (inside a
+     conversation it doesn't, and the box written in stays at the bottom). */
+  .m-panel,
+  .m-panel.m-with-thread {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr) !important;
+    margin: 0;
+    border-radius: 0;
+  }
+  .m-client:not([data-inside]) .m-view,
+  .m-client[data-inside] .m-sidebar,
+  .m-client[data-inside] .m-list-pane,
+  .m-resizer {
+    display: none;
+  }
+  .m-row {
+    height: 40px;
+    line-height: 40px;
+  }
+  .m-section {
+    height: 36px;
+  }
+  .m-section-tools {
+    display: flex;
+  }
+
+  /* What was opened, its way back at its head. */
+  .m-phone-head {
+    display: flex;
+    align-items: center;
+    flex: none;
+    height: 48px;
+    padding: 0 8px;
+  }
+  .m-phone-back {
+    width: 40px;
+    height: 40px;
+  }
+  .m-view {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .m-header {
+    height: 52px;
+    padding: 0 8px;
+  }
+  .m-header .m-icon-button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .m-header-topic,
+  .m-header > .m-menu-holder,
+  .m-header .m-members,
+  .m-tools:has(.m-menu) > .m-tool-more {
+    display: none;
+  }
+  .m-tabs,
+  .m-conversation-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .m-tabs > *,
+  .m-conversation-tabs > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  .m-title {
+    flex: 1;
+    min-width: 0;
+  }
+  .m-title > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .m-header .m-huddle button > span {
+    display: none;
+  }
+  .m-messages {
+    overflow-x: hidden;
+  }
+  .m-message img,
+  .m-message video {
+    max-width: 100%;
+  }
+  /* A pane over the whole screen: over the list, its tabs and the early
+     access card (8), under the windows opened from it (10–12) and every
+     menu (29–30). */
+  .m-thread,
+  .m-thread.m-profile {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9;
+    box-sizing: border-box;
+    width: auto;
+    height: var(--seen-height, 100dvh);
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border: 0;
+  }
+  .m-thread.m-talk {
+    position: static;
+    padding: 0;
+  }
+
+  /* Messages: what can be done with one rises from the bottom as a finger
+     stays on it. */
+  .m-message {
+    padding-right: 12px;
+    padding-left: 12px;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .m-message:hover .m-tools,
+  .m-message:focus-visible .m-tools,
+  .m-message:has(:focus-visible) .m-tools {
+    display: none;
+  }
+  .m-message .m-tools:has(.m-menu) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    max-height: 80dvh;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .m-message .m-tools:has(.m-menu)::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--m-backdrop);
+    content: "";
+  }
+  .m-message .m-tools:has(.m-menu)::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--m-raised);
+    content: "";
+  }
+  /* The press that closes the menu goes to what lies under it, not over. */
+  .m-tools:has(.m-menu) > .m-menu-catch {
+    z-index: -1;
+  }
+  /* The emoji, or a window of theirs: that alone. */
+  .m-message .m-tools:has(> .m-emoji-picker, > .m-modal-back) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: block;
+    height: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .m-tools:has(> .m-emoji-picker, > .m-modal-back) > .m-tool {
+    display: none;
+  }
+  .m-tools > .m-emoji-picker {
+    inset: auto 0 0 !important;
+    width: 100%;
+    max-height: 70dvh;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .m-emoji-grid {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  .m-emoji-grid > .m-emoji {
+    width: 100%;
+    height: 44px;
+    font-size: 26px;
+  }
+  .m-tools:has(.m-menu) .m-tool {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--m-hover-faint);
+    font-size: 22px;
+  }
+  .m-tools > .m-menu {
+    position: static !important;
+    width: 100%;
+    max-height: 60dvh;
+    margin-top: 8px;
+    overflow-y: auto;
+    border: 0;
+    box-shadow: none;
+  }
+  .m-tools > .m-menu [role="menuitem"] {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .m-menu .m-submenu {
+    position: static;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* The box to write in. */
+  .m-composer {
+    margin: 0 8px 8px;
+  }
+  .m-composer [contenteditable] {
+    font-size: 16px;
+  }
+  /* What a keyboard's keys do: a phone has none at hand (the keys named in
+     Preferences stay, as what they are). */
+  kbd:not(.m-preferences-note kbd),
+  .m-newline-hint,
+  .m-quick-foot,
+  .m-suggest-foot,
+  .m-status-hint,
+  .m-unreads-esc {
+    display: none;
+  }
+  input,
+  textarea,
+  select {
+    /* Under 16px iOS draws the page nearer as one is written in. */
+    font-size: 16px !important;
+  }
+
+  /* Windows over the screen take its width, their own widths and padding
+     within it. */
+  .m-modal {
+    box-sizing: border-box;
+    width: calc(100vw - 16px) !important;
+    max-width: none;
+    max-height: calc(var(--seen-height, 100dvh) - 32px);
+  }
+  /* A status's span: the words as long as they are, the day the rest. */
+  .m-status-span {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  /* "내 프로필 편집": the photo over the names, as the phone's room has it. */
+  .m-profile-edit-top {
+    flex-direction: column-reverse;
+    gap: 20px;
+  }
+  .m-themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .m-admin {
+    display: block;
+    overflow-y: auto;
+  }
+  .m-admin-line {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+  }
+}

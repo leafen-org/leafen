@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -57,7 +56,7 @@ var errMCPOwnCodeBeyond = errors.New("This connection doesn't reach every worksp
 	"connection instead.")
 
 func registerMCPOwnCodeRoute(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+mcpOwnCodePath, keepOwnMCPConnectionForCode).Bind(apis.BodyLimit(mcpOwnCodeBodyBytes))
+	event.Router.POST(apiRoot+mcpOwnCodePath, keepOwnMCPConnectionForCode).Bind(requestBodyLimit(mcpOwnCodeBodyBytes))
 }
 
 // keepOwnMCPConnectionForCode keeps the request's connection in place of the

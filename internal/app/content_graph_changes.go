@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -54,6 +55,7 @@ func insertStructuralGraphChangeContext(
 		"update": update, "created": created,
 	}).WithContext(ctx).Execute()
 	if err == nil {
+		letGoOfPageWordsUncommitted(pageID, cursor)
 		announceGraphCursorAfterCommit(app, pageID, cursor)
 		announceGraphReadersAfterCommit(app, pageID)
 		noteGraphChangeWritten(owner, pageID, cursor)
@@ -205,7 +207,8 @@ func (p *pocketBaseYgoPersistence) readContentGraphChanges(event *core.RequestEv
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("after")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 0 {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphChangeInvalid, "Check the content change position.")
+			return apiError(event, http.StatusBadRequest, errorCodeGraphChangeInvalid, refusalMessage("Check the content change query.",
+				fmt.Sprintf("after is the cursor of one of the page's changes, 0 or more, not %.80q", raw)))
 		}
 		after = parsed
 	}
@@ -213,7 +216,8 @@ func (p *pocketBaseYgoPersistence) readContentGraphChanges(event *core.RequestEv
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 || parsed > maxGraphChangeItems {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphChangeInvalid, "Check the content change range.")
+			return apiError(event, http.StatusBadRequest, errorCodeGraphChangeInvalid, refusalMessage("Check the content change query.",
+				queryCountProblem("limit", maxGraphChangeItems, raw)))
 		}
 		limit = parsed
 	}

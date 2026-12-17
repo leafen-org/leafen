@@ -36,26 +36,51 @@ export function editorBlockChildren(graph: ContentGraph, parentId: string | null
 // page every time it drew, and its menu read the page's blocks once more for
 // each to see whether a synced block may go there (2026-12-06: ⌘/ over the
 // 30,000 lines ⌘A chose held the tab two minutes, its Escape five seconds).
-type IdIndex = { length: number; byId: Map<string, GraphBlock> };
+// Each block's place in the graph's list is kept beside it, the first of an ID
+// that stands twice, and whether one does.
+type IdIndex = { length: number; byId: Map<string, GraphBlock>; at: Map<string, number>; repeated: boolean };
 const idIndexes = new WeakMap<readonly GraphBlock[], IdIndex>();
+
+function idIndex(graph: Pick<ContentGraph, "blocks">): IdIndex {
+  let index = idIndexes.get(graph.blocks);
+  if (!index || index.length !== graph.blocks.length) {
+    const byId = new Map<string, GraphBlock>(), at = new Map<string, number>();
+    let repeated = false;
+    graph.blocks.forEach((block, place) => {
+      if (byId.has(block.id)) repeated = true;
+      else { byId.set(block.id, block); at.set(block.id, place); }
+    });
+    index = { length: graph.blocks.length, byId, at, repeated };
+    idIndexes.set(graph.blocks, index);
+  }
+  return index;
+}
 
 /** The graph's block of this ID: the first of it, as a search through its blocks finds. */
 export function editorBlockById(graph: Pick<ContentGraph, "blocks">, id: string): GraphBlock | undefined {
-  let index = idIndexes.get(graph.blocks);
-  if (!index || index.length !== graph.blocks.length) {
-    const byId = new Map<string, GraphBlock>();
-    for (const block of graph.blocks) if (!byId.has(block.id)) byId.set(block.id, block);
-    index = { length: graph.blocks.length, byId };
-    idIndexes.set(graph.blocks, index);
-  }
-  return index.byId.get(id);
+  return idIndex(graph).byId.get(id);
 }
 
-/** The block after this one among its siblings, and its first child. */
+/**
+ * Where the graph's list holds each block, by ID; null when an ID stands in
+ * it twice, which only a walk through the whole list reads as it stands.
+ */
+export function editorBlockListPlaces(graph: Pick<ContentGraph, "blocks">): ReadonlyMap<string, number> | null {
+  const index = idIndex(graph);
+  return index.repeated ? null : index.at;
+}
+
+/** The block's place among its parent's blocks, as they are drawn in order; undefined for none. */
+export function editorBlockSiblingPlace(graph: ContentGraph, id: string): number | undefined {
+  return childIndex(graph).place.get(id);
+}
+
+/** The block before this one and the one after it among its siblings, and its first child. */
 export function editorBlockNeighbors(graph: ContentGraph, block: GraphBlock) {
   const index = childIndex(graph);
   const place = index.place.get(block.id);
   return {
+    previous: place === undefined ? undefined : index.byParent.get(block.parentId)?.[place - 1],
     next: place === undefined ? undefined : index.byParent.get(block.parentId)?.[place + 1],
     firstChild: index.byParent.get(block.id)?.[0],
   };

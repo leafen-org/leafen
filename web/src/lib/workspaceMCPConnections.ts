@@ -107,7 +107,8 @@ export function createWorkspaceMCPConnectionService(
       return request;
     },
 
-    revokeConnection(context: WorkspaceMCPConnectionContext, connectionId: string) {
+    /** Takes a connection back; `app`, one an installed app works as its person by. */
+    revokeConnection(context: WorkspaceMCPConnectionContext, connectionId: string, { app = false }: { app?: boolean } = {}) {
       const key = revokeKey(context, connectionId);
       const current = revokeInflight.get(key);
       if (current) return current;
@@ -126,11 +127,15 @@ export function createWorkspaceMCPConnectionService(
         assertCurrent(context);
         const result = await resolved.listConnections(context);
         assertCurrent(context);
+        // A failed answer stands unless the list reads it done: a connection
+        // marked revoked, or an app's no longer among those working as them.
         if (
           revokeError
-          && !result.connections.some((connection) => (
-            connection.id === connectionId && connection.status === "revoked"
-          ))
+          && (app
+            ? result.apps.some((listed) => listed.id === connectionId)
+            : !result.connections.some((connection) => (
+              connection.id === connectionId && connection.status === "revoked"
+            )))
         ) throw revokeError;
         return result;
       })();

@@ -27,6 +27,7 @@ import { ViewLinkFrameHost } from "./ViewLinkFrameHost";
 import styles from "./page/PageView.module.css";
 import frameStyles from "./ViewLinkView.module.css";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 /** The view link's token, which rides after "#" so no server log holds it. */
 function viewLinkToken() {
@@ -136,7 +137,7 @@ export function ViewLinkView() {
     return (
       <ViewLinkFrameHost screen={frameScreen}>
         <iframe className={frameStyles.frame} data-view-link-frame title={page.page.title || t("sharedPageView:title")}
-          src={`/view?frame=1#token=${encodeURIComponent(token)}${secret ? `&secret=${encodeURIComponent(secret)}` : ""}${slide !== null ? `&present=${slide}` : ""}${viewLinkOpeningSuffix(publicPageOpening(page.page))}`}
+          src={`${pagesAddress("/view")}?frame=1#token=${encodeURIComponent(token)}${secret ? `&secret=${encodeURIComponent(secret)}` : ""}${slide !== null ? `&present=${slide}` : ""}${viewLinkOpeningSuffix(publicPageOpening(page.page))}`}
           width={frameScreen.width} height={frameScreen.height} />
       </ViewLinkFrameHost>
     );

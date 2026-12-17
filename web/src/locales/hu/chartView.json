@@ -31,8 +31,6 @@
     "donut": "Fánk",
     "number": "Szám"
   },
-  "dateRangeDays_one": "{{count}} nap",
-  "dateRangeDays_other": "{{count}} nap",
   "empty": "Üres",
   "legend": "Jelmagyarázat",
   "missingProperty": "a mentett tulajdonság",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Még nincs mit ábrázolni",
   "noGroupPropertyDesc": "Adj hozzá egy kiválasztás, állapot, személy, jelölőnégyzet, dátum, szám vagy szöveg tulajdonságot a diagram csoportosításához.",
   "total": "Összesen",
+  "donutCenterNames": {
+    "sum": "{{property}} összege",
+    "average": "{{property}} átlaga",
+    "median": "{{property}} mediánja",
+    "min": "{{property}} minimuma",
+    "max": "{{property}} maximuma",
+    "unique": "{{property}} egyedi értékei"
+  },
   "unsupportedAggregateDesc": "A(z) {{aggregate}} nem számítható ki a(z) {{property}} tulajdonságból. Válasszon kompatibilis tulajdonságot vagy számítást.",
   "unsupportedAggregateTitle": "Ez a diagramszámítás nem érhető el",
   "untitledProperty": "Névtelen",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagram",
   "editChart": "Diagram szerkesztése",
   "chartSettings": "Diagram beállításai",
-  "valueOfProperty": "{{aggregate}}: {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} – {{aggregate}}",
   "dateBy": {
     "relative": "Relatív",

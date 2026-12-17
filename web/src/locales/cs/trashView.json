@@ -25,7 +25,10 @@
     "deletedForever": "Trvale smazáno",
     "couldntDelete": "Nepodařilo se smazat stránku",
     "couldntRestore": "Nepodařilo se obnovit stránku",
-    "deletingAlready": "Tato stránka se již trvale maže. Po dokončení zmizí z koše."
+    "deletingAlready": "Tato stránka se již trvale maže. Po dokončení zmizí z koše.",
+    "restoredMeanwhile": "Tato stránka byla mezitím obnovena jinde, takže nebyla trvale odstraněna.",
+    "databaseGoneMeanwhile": "Tato databáze byla mezitím jinde trvale odstraněna nebo jste k ní ztratili přístup.",
+    "databaseRestoredMeanwhile": "Tato databáze byla mezitím obnovena jinde, takže nebyla trvale odstraněna."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} vložil(a) tuto stránku do koše {{when}}.",

@@ -6,29 +6,39 @@
   "building": "Ana gini",
   "messengerBuilding": "Ana gina messenger ɗin.",
   "messengerSoon": "Ba da jimawa ba",
+  "drive": "Drive",
+  "driveKinds": "Kayan aiki kamar Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Kayan aiki kamar Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} a haɗe",
+  "agentsConnected_other": "{{count}} a haɗe",
+  "officeDocument": "Fayilolin Word",
+  "officeSpreadsheets": "Fayilolin Excel",
+  "officePresentation": "Fayilolin PowerPoint",
+  "officeHwp": "Fayilolin Hangul",
   "opening": "Ana buɗewa a cikin burauza…",
   "opened": "An buɗe a cikin burauza.",
   "openFailed": "An kasa buɗe shi a cikin burauza. Sake danna.",
-  "openAsApp": "Buɗe a matsayin manhaja",
-  "openInBrowser": "Buɗe a cikin burauza",
-  "openingApp": "Ana buɗewa a matsayin manhaja…",
-  "openedInstalled": "An buɗe a cikin manhajar da aka shigar.",
-  "openedWindow": "An buɗe a matsayin manhaja.",
+  "switchService": "Canza sabis",
+  "startScreen": "Fuskar farawa",
+  "openOnWeb": "Buɗe a yanar gizo",
+  "openInAppWindow": "Buɗe a taga manhaja",
+  "sendingFirst": "Ana aika abin da ka canza a wannan taga zuwa uwar garken. Za a buɗe shi a yanar gizo da zarar an aika komai.",
+  "sendingAway": "Uwar garken ba ta amsawa, don haka wasu canje-canjen da aka yi a wannan taga ba a aika su ba. Da zarar ta amsa za a aika su, sannan za a buɗe wannan a yanar gizo.",
+  "sendingLeave": "Ana aika abin da ka canza a wannan taga zuwa uwar garken. Da zarar an aika komai, za a koma sabis ɗin.",
+  "sendingStop": "Tsaya",
   "openAppFailed": "An kasa buɗe shi. Sake dannawa.",
   "pagesWindow": {
-    "title": "Buɗe shafuka a matsayin manhaja",
-    "help": "Shafuka, sanarwa da hanyoyin haɗi suna buɗewa a cikin taga da ta ke ta Leafen kaɗai, ba tare da tab ko sandar adireshi ba — manhajar da Chrome ko Edge suka shigar, ko tagar manhajarta — maimakon tab na burauza.",
-    "noAppBrowser": "Babu Chrome ko Edge a wannan Mac ɗin don buɗe shafuka a matsayin manhaja, don haka suna buɗewa a burauzarka. A Safari, Fayil › Ƙara zuwa Dock… yana mai da su manhaja."
-  },
-  "installOffer": {
-    "title": "Shigar da Leafen a matsayin manhaja",
-    "detailMac": "Da zarar an shigar da shi, yana samun alamarsa a cikin Dock da kuma a ⌘Tab, kuma manhajar kwamfutar tebur tana buɗe shafuka a ciki.",
-    "detailWindows": "Da zarar an shigar da shi, yana samun alamarsa a kan sandar ayyuka da kuma a cikin menu na Start, kuma manhajar kwamfutar tebur tana buɗe shafuka a ciki.",
-    "install": "Shigar da"
+    "atLaunchTitle": "Buɗe Pages lokacin da Leafen ya fara",
+    "atLaunchHelpHere": "Lokacin da Leafen ya fara, shafukan suna buɗewa nan take a browser ɗinku, an riga an yi shiga, maimakon allon zaɓin sabis. Danna alamar Leafen yana buɗe wancan allon."
   },
   "serverTitle": "Sabar",
   "server": {
     "updateWaits": "Akwai sabon siga"
+  },
+  "addApp": {
+    "cell": "Ƙara manhaja",
+    "back": "Fuskar farawa"
   },
   "status": {
     "ownHere": "Wannan kwamfutar ita ce sabar · ita kaɗai ke buɗe shi",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} da ƙari {{count}}"
   },
   "preferences": "Wannan kwamfuta",
-  "close": "Rufe",
-  "handedOver": {
-    "title": "Yanzu shafuka suna buɗewa a cikin burauza",
-    "opened_one": "An buɗe tab ɗin da yake buɗe a cikin burauza kamar yadda yake.",
-    "opened_other": "An buɗe tab guda {{count}} da suke buɗe a cikin burauza kamar yadda suke.",
-    "unopened_one": "Ba a buɗe tab na asusun da ba ya shiga wannan manhaja ba.",
-    "unopened_other": "Ba a buɗe tab guda {{count}} na asusunai da ba su shiga wannan manhaja ba.",
-    "left_one": "Shafi mai rubutun da sabar ba ta karɓa ba ya kasance a wannan na'urar kawai.",
-    "left_other": "Shafuka guda {{count}} masu rubutun da sabar ba ta karɓa ba suna kasancewa a wannan na'urar kawai.",
-    "noticesMac": "Sanarwa na ci gaba da fitowa daga Leafen a cikin sandar menu.",
-    "noticesWindows": "Sanarwa na ci gaba da fitowa daga Leafen a yankin sanarwa na sandar ayyuka."
-  }
+  "close": "Rufe"
 }

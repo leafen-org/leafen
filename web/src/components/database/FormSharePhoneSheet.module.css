@@ -9,7 +9,7 @@
   white-space: nowrap;
 }
 
-/* Drawn over the window's own link line (FormView.module.css shareLink), so said of its element. */
+/* Drawn over the window's own link line (FormShareMenu.module.css shareLink), so said of its element. */
 div.link {
   height: 44px;
   margin: 0;

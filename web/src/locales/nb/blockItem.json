@@ -252,7 +252,13 @@
     "replaceNamed": "Erstatt {{fileName}}",
     "loadFailed": "Kunne ikke laste inn filen.",
     "downloadBlocked": "Organisasjonen din blokkerer nedlasting av filer",
-    "downloadUnavailable": "Nedlasting utilgjengelig"
+    "downloadUnavailable": "Nedlasting utilgjengelig",
+    "saveCopyToDrive": "Lagre en kopi til Disk",
+    "savingCopyToDrive": "Lagrer en kopi av «{{name}}» til Min disk …",
+    "savedCopyToDrive": "Lagret en kopi til Min disk",
+    "openInDrive": "Åpne i Disk",
+    "copyToDriveFailed": "Kunne ikke lagre en kopi til Disk.",
+    "copyToDriveNoRoom": "Det er ikke mer plass på disken din, så kopien ble ikke lagret."
   },
   "childPage": {
     "iconFailed": "Kunne ikke endre sideikonet",
@@ -607,12 +613,15 @@
     "phoneChoose": "Velg en fil"
   },
   "appBlock": {
-    "mark": "App",
+    "mark": "Sideplugin",
+    "platformMark": "App",
     "markNamed": "App · {{app}}",
-    "markHint": "Vises av denne appen i sin egen ramme; den ser bare det appen kan lese av denne siden.",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Vises av dette programtillegget i sin egen ramme; det ser bare det programtillegget har lov til å lese av denne siden.",
+    "platformMarkHint": "Vises av denne appen i sin egen ramme; den ser bare det appen har lov til å lese av denne siden.",
     "more": "Mer",
-    "loading": "Åpner appen …",
-    "signedOut": "Appblokker vises ikke på en publisert side.",
+    "loading": "Åpner blokken …",
+    "signedOut": "Denne blokken vises ikke på en publisert side.",
     "openInLeafen": "Åpne i Leafen"
   },
   "blockEmpty": {

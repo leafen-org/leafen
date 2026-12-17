@@ -93,7 +93,7 @@
 /* A chip's or a picker row's icon is a record icon, a 20px box 4px before
    the name (a cell's, a row page's and a picker row's 18 in 20): an emoji
    its share of the box in its middle (typography.css), a drawn icon its
-   18px at the box's start. */
+   18px at the box's start — a chip's built-in icon all but fills the box, 19.2. */
 .relationChip .relationPageIcon { width: 20px; height: 20px; margin-inline-end: -2px; }
 :is(.relationChip, .relationOption) .relationPageIcon > :is(svg, img) { margin-inline-end: auto; }
 .relationOption .relationPageIcon { width: 20px; height: 20px; margin-inline: 1px -1px; }
@@ -159,9 +159,8 @@
 .rowPropertyValue .relationChips:not([data-relation-section], [data-rollup-pages]) .relationChip[role="button"] {
   cursor: pointer;
 }
-/* A built-in icon there all but fills its 20 box, in its middle; in a peek's details panel, a name over its value,
-   the lines start at the value's top. */
-.rowPropertyValue .relationChips:not([data-relation-section], [data-rollup-pages]) .relationPageIcon > svg[data-notion-native-icon-name] { width: 19.2px; height: 19.2px; }
+.relationChips:not([data-relation-section], [data-rollup-pages]) .relationChip .relationPageIcon > svg[data-notion-native-icon-name] { width: 19.2px; height: 19.2px; }
+/* In a peek's details panel, a name over its value, the lines start at the value's top. */
 :global([data-row-layout-panel][data-place="peek"]) .rowPropertyValue > .relationCell:has(> .relationChips:not([data-empty], [data-relation-section], [data-rollup-pages])) { align-self: flex-start; }
 .rowPropertyValue .relationChips:not([data-relation-section], [data-rollup-pages]) .relationChip[role="button"]:is(:hover, :focus-visible) {
   background: var(--bg-hover);

@@ -1,6 +1,7 @@
 import type { Session } from "./types";
 import type { PlaceSearchResponse } from "./administratorWire.generated";
 import { sha256Hex } from "./lib/browserCrypto";
+import { askAsServerReads } from "./lib/earlierServer";
 import { fileTransferBounds, type FileUploadStateResponse } from "./fileTransferWire.generated";
 import {
   formActions,
@@ -25,17 +26,28 @@ type JsonRequest = <T>(
 
 export function createFormApi(request: JsonRequest) {
   return {
+    /**
+     * A server of an earlier release reads no `base` and writes the form
+     * whole as it did, but holds a request to less: a form that fits one
+     * there may not with its base, and then goes without it.
+     */
     configureForm: (
       session: Session | null | undefined,
       input: Omit<FormConfigureRequest, "action">,
-    ) => request<FormConfigureResponse>(
-      formOperations.configure.path,
-      {
-        method: formOperations.configure.method,
-        body: JSON.stringify({ ...input, action: formActions.configure }),
-      },
-      session,
-    ),
+      signal?: AbortSignal,
+    ) => {
+      const save = (sent: typeof input) => request<FormConfigureResponse>(
+        formOperations.configure.path,
+        {
+          method: formOperations.configure.method,
+          body: JSON.stringify({ ...sent, action: formActions.configure }),
+          signal,
+        },
+        session,
+      );
+      const { base, ...whole } = input;
+      return base ? askAsServerReads("form-save", () => save(input), () => save(whole)) : save(input);
+    },
     getFormDefinition: (
       input: Omit<FormDefinitionRequest, "action">,
       session?: Session | null,

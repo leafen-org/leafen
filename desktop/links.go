@@ -15,11 +15,15 @@ import (
 // here until the window takes it — the page may still be loading, or
 // starting over on another server — and the window hears when one comes.
 // The page decides where it leads; Android's page takes its links through
-// the app's own messages (LeafenLinks.java). On a computer the window, which
-// draws no pages, hands most to the browser and stays where it is, behind
-// or hidden: the browser comes forward with the page. It comes forward
-// itself only for a link that shows in it — as its page asks (Show) — or
-// one its page says nothing about (linkAnsweredWithin).
+// the app's own messages (LeafenLinks.java). On a computer the window shows
+// the link's place itself and comes forward as its page asks (Show); one its
+// page says nothing about brings it forward too (linkAnsweredWithin).
+//
+// The places the app itself has the window show while it shows a service —
+// a notice pressed in the menu bar, a command search's pick
+// (service_window.go openInAppWindow) — wait and are taken the same way
+// (TakePlaces). The window may be on a service's own page (service_visit.go),
+// which takes none: its own page comes back for them.
 
 // openLinkEvent tells the window a link is waiting.
 const openLinkEvent = "leafen:open-link"
@@ -35,12 +39,24 @@ const (
 // would otherwise see nothing come of it.
 const linkAnsweredWithin = 5 * time.Second
 
+// WindowPlace is a place of a server's the app has its window show: its path
+// there, the profile of that server and the account it opens as ("" for the
+// one used there last).
+type WindowPlace struct {
+	Profile string `json:"profile"`
+	User    string `json:"user"`
+	Path    string `json:"path"`
+}
+
 // Links is what the window takes the app's links from.
 type Links struct {
 	mu      sync.Mutex
 	waiting []string
-	// kept counts the links that came, answered those the window's page said
-	// it handed the browser or showed itself (Handed, Show).
+	// places are the app's own places for the window; only the last is shown,
+	// as the last thing the person pressed.
+	places []WindowPlace
+	// kept counts the links that came, answered those the window's page
+	// showed itself (Show).
 	kept, answered int
 	// window is the app's window on a desktop, which comes forward for a link
 	// only as said above.
@@ -68,10 +84,12 @@ func linkWanted(link string) bool {
 	return false
 }
 
-// opened keeps a link the system handed the app and tells the window.
+// opened keeps a link the system handed the app and tells the window; on a
+// computer one that names its address opens in the browser instead, unless
+// the window shows a service now (links_on_web_desktop.go).
 func (l *Links) opened(link string) {
 	link = strings.TrimSpace(link)
-	if !linkWanted(link) {
+	if !linkWanted(link) || linkOpensOnWeb(link) {
 		return
 	}
 	l.mu.Lock()
@@ -85,21 +103,69 @@ func (l *Links) opened(link string) {
 	l.mu.Unlock()
 	if window != nil {
 		time.AfterFunc(linkAnsweredWithin, func() { l.showUnanswered(kept) })
+		// On a visit to a service the window's own page, which takes links,
+		// comes back first (service_visit.go).
+		linkWaitsForWindowPage(window)
 	}
 	if app := application.Get(); app != nil {
 		app.Event.Emit(openLinkEvent)
 	}
 }
 
+// openPlace has the window show a place, brought forward, and says whether
+// there is a window to.
+func (l *Links) openPlace(place WindowPlace) bool {
+	window := l.appWindow()
+	if window == nil {
+		return false
+	}
+	l.mu.Lock()
+	l.places = append(l.places, place)
+	if len(l.places) > maxWaitingLink {
+		l.places = l.places[1:]
+	}
+	l.mu.Unlock()
+	showWindowForLink(window)
+	if app := application.Get(); app != nil {
+		app.Event.Emit(openLinkEvent)
+	}
+	return true
+}
+
+// appWindow is the app's window on a computer, nil before it is made.
+func (l *Links) appWindow() *application.WebviewWindow {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.window
+}
+
+// anotherWindowAsks says whether a call comes from a page opened in a window
+// of its own (new_window.go) or the command search's, not the app's window;
+// under mu.
+func (l *Links) anotherWindowAsks(ctx context.Context) bool {
+	caller, ok := ctx.Value(application.WindowKey).(application.Window)
+	return ok && l.window != nil && caller.ID() != l.window.ID()
+}
+
+// TakePlaces gives the window the places the app has it show, oldest first,
+// each once.
+func (l *Links) TakePlaces(ctx context.Context) []WindowPlace {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.places == nil || l.anotherWindowAsks(ctx) {
+		return []WindowPlace{}
+	}
+	taken := l.places
+	l.places = nil
+	return taken
+}
+
 // Take gives the window the links that came, oldest first, each once — the
-// app's window, and not a page opened in a window of its own
-// (new_window.go) nor the command search's. On a computer the window's start
-// screen opens each in the browser.
+// app's window alone.
 func (l *Links) Take(ctx context.Context) []string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	taker := l.window
-	if caller, ok := ctx.Value(application.WindowKey).(application.Window); ok && taker != nil && caller.ID() != taker.ID() {
+	if l.anotherWindowAsks(ctx) {
 		return []string{}
 	}
 	taken := l.waiting
@@ -110,17 +176,8 @@ func (l *Links) Take(ctx context.Context) []string {
 	return taken
 }
 
-// Handed is the window's page saying the links it took went to the
-// browser: the window stays where it is.
-func (l *Links) Handed() {
-	l.mu.Lock()
-	l.answered = l.kept
-	l.mu.Unlock()
-}
-
 // Show brings the app's window forward for a link its page took that shows
-// there: a sign-in, a server to confirm, a place the start screen doesn't
-// hand the browser, a page the browser couldn't open.
+// there.
 func (l *Links) Show() {
 	l.mu.Lock()
 	l.answered = l.kept

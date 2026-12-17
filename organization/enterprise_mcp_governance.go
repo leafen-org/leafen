@@ -6,18 +6,17 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerEnterpriseMCPGovernanceRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+leafen.MCPGovernanceReadPolicyPath, getMCPGovernancePolicy)
 	event.Router.PUT(leafen.APIRoot+leafen.MCPGovernanceUpdatePolicyPath, updateMCPGovernancePolicy).
-		Bind(apis.BodyLimit(leafen.MCPGovernanceMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.MCPGovernanceMaxBodyBytes))
 	event.Router.POST(leafen.APIRoot+leafen.MCPGovernanceApproveClientPath, approveMCPGovernanceClientRoute).
-		Bind(apis.BodyLimit(leafen.MCPGovernanceMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.MCPGovernanceMaxBodyBytes))
 	event.Router.PATCH(leafen.APIRoot+leafen.MCPGovernanceRenameClientPath, renameMCPGovernanceClientRoute).
-		Bind(apis.BodyLimit(leafen.MCPGovernanceMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.MCPGovernanceMaxBodyBytes))
 	event.Router.DELETE(leafen.APIRoot+leafen.MCPGovernanceRemoveClientPath, removeMCPGovernanceClientRoute)
 }
 

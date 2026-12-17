@@ -17,15 +17,27 @@ import (
 )
 
 // `leafen app init` writes a new app's folder: its manifest, a screen on the
-// app SDK and, when asked, a Go worker with a copy of the SDK's helper, so
-// it builds without fetching anything (on a closed network too).
+// app SDK with its words in English and Korean and, when asked, a Go worker
+// with a copy of the SDK's helper, so it builds without fetching anything (on
+// a closed network too).
 
 var appInitSlugCleaner = regexp.MustCompile(`[^a-z0-9-]+`)
 
+// appPagePluginPlace is where a page plugin is found once on a Leafen, and
+// how it is shared: the market's apps and games leave page plugins out, and
+// Leafen's list of apps takes none but its own.
+const appPagePluginPlace = "In Leafen a page plugin is found in the pages' Settings → Organization → Page plugins, " +
+	"where the organization turns it on for its people; only the server's administrator installs one. " +
+	"Share it as its .leafenapp file or a release of its GitHub repository: an administrator installs it from a file " +
+	"or by the repository's address (Leafen's list of apps takes apps on the app platform, not page plugins)."
+
 func appInitCommand() *cobra.Command {
-	id, slug, name, developer, worker := "", "", "", "", false
+	id, slug, name, developer, worker, pagePlugin := "", "", "", "", false, false
 	command := &cobra.Command{
-		Use: "init <folder>", Short: "Write a new app's folder", Args: appArguments("folder for the new app", true),
+		// New apps are the app platform's, which the program writes before
+		// this command is reached (internal/platformmount); this one writes a
+		// page plugin, with --page-plugin.
+		Use: "init <folder>", Short: "Write a new app's folder: an app platform app, or with --page-plugin a page plugin", Args: appArguments("folder for the new app", true),
 		RunE: func(command *cobra.Command, args []string) error {
 			folder := args[0]
 			if entries, err := os.ReadDir(folder); err == nil && len(entries) > 0 {
@@ -60,7 +72,7 @@ func appInitCommand() *cobra.Command {
 				}
 			}
 			out := command.OutOrStdout()
-			fmt.Fprintf(out, "wrote %s (%s, /apps/%s)\n\n", folder, id, slug)
+			fmt.Fprintf(out, "wrote %s (%s, %s)\n\n", folder, id, pagesAddress("/apps/"+slug))
 			// The next commands name the program as it is typed here; the
 			// README the folder keeps names leafen, as a document read on
 			// any computer does (docs/apps.md).
@@ -70,14 +82,16 @@ func appInitCommand() *cobra.Command {
 			if worker {
 				fmt.Fprintln(out, "\nThe Go worker in worker/ builds to workers/main.wasm on each of these (Go 1.24 or later).")
 			}
+			fmt.Fprintln(out, "\n"+appPagePluginPlace)
 			return nil
 		},
 	}
 	command.Flags().StringVar(&id, "id", "", "the app's id, a reverse domain name (default com.example.<slug>)")
-	command.Flags().StringVar(&slug, "slug", "", "the app's address under /apps/ (default: the folder's name)")
+	command.Flags().StringVar(&slug, "slug", "", "the app's address: /a/<slug>/, or under /apps/ for a page plugin (default: the folder's name)")
 	command.Flags().StringVar(&name, "name", "", "the app's name")
 	command.Flags().StringVar(&developer, "developer", "Your name", "who makes the app")
-	command.Flags().BoolVar(&worker, "worker", false, "add a Go worker with an action")
+	command.Flags().BoolVar(&worker, "worker", false, "with --page-plugin, add a Go worker with an action")
+	command.Flags().BoolVar(&pagePlugin, "page-plugin", false, "write a page plugin, a tool keeping its data in pages and databases, rather than an app platform app")
 	return command
 }
 
@@ -111,6 +125,8 @@ func appInitFiles(id, slug, name, developer string, worker bool) (map[string][]b
 		"README.md":            []byte(strings.NewReplacer("{{name}}", name, "{{slug}}", slug).Replace(appInitReadme)),
 		"AGENTS.md":            agents,
 		".gitignore":           []byte("*.leafenapp\n"),
+		"ui/locales/en.json":   []byte(appInitWords["en"]),
+		"ui/locales/ko.json":   []byte(appInitWords["ko"]),
 	}
 	if !worker {
 		return files, nil
@@ -145,22 +161,25 @@ const appInitPage = `<!doctype html>
 `
 
 func appInitScript(worker bool) string {
-	script := `// The app's screen: it reaches Leafen only through the SDK's channel.
+	script := `// The app's screen: it reaches Leafen only through the SDK's channel, in its
+// person's language — its words are ui/locales/<language>.json, English's
+// where a language or a word is missing.
 import { connect } from "./leafen-app-sdk.js";
 
 const leafen = await connect();
 document.documentElement.dataset.theme = leafen.context.theme;
 leafen.onTheme((theme) => { document.documentElement.dataset.theme = theme; });
+const say = await leafen.words();
 
 const me = await leafen.api("GET", "/account/profile");
-const name = me.status === 200 ? me.body.displayName : "there";
-document.getElementById("hello").textContent = ` + "`Hello, ${name}.`" + `;
+const name = me.status === 200 ? me.body.displayName : "";
+document.getElementById("hello").textContent = name ? say("hello", { name }) : say("helloAnyone");
 `
 	if worker {
 		script += `
 // The worker's action, run on the server.
 const button = document.createElement("button");
-button.textContent = "Ask the worker";
+button.textContent = say("ask");
 button.addEventListener("click", async () => {
   const { output } = await leafen.action("hello", { name });
   await leafen.notice(output.message);
@@ -169,6 +188,13 @@ document.body.append(button);
 `
 	}
 	return script
+}
+
+// appInitWords are the screen's words: English's, the original, and Korean's.
+// A language Leafen speaks that the app lacks reads English.
+var appInitWords = map[string]string{
+	"en": "{\n  \"hello\": \"Hello, {{name}}.\",\n  \"helloAnyone\": \"Hello.\",\n  \"ask\": \"Ask the worker\"\n}\n",
+	"ko": "{\n  \"hello\": \"{{name}}님, 안녕하세요.\",\n  \"helloAnyone\": \"안녕하세요.\",\n  \"ask\": \"워커에게 묻기\"\n}\n",
 }
 
 const appInitWorker = `// The app's worker. Each function the manifest's worker lists is exported
@@ -198,7 +224,8 @@ func main() {}
 `
 
 const appInitReadme = "# {{name}}\n\nA Leafen app. `leafen-app.json` says what it is and what it may reach; `ui/` is its\n" +
-	"screen, which reaches Leafen through `ui/leafen-app-sdk.js` (the app SDK, Apache-2.0).\n\n" +
+	"screen, which reaches Leafen through `ui/leafen-app-sdk.js` (the app SDK, Apache-2.0). Its words are\n" +
+	"`ui/locales/<language>.json`, a file for each of the 58 languages Leafen speaks (English's where one is missing).\n\n" +
 	"- `leafen app dev .` — try it on a throwaway local Leafen; it reinstalls when files change.\n" +
 	"- `leafen app validate .` — check it as Leafen does.\n" +
 	"- `leafen app build .` — pack it into `{{slug}}-<version>.leafenapp` for an administrator to install.\n" +

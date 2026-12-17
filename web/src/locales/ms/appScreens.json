@@ -56,11 +56,24 @@
       "no-such-request": "tiada permintaan sedemikian",
       "only-its-approver-decides-it": "hanya pelulusnya yang memutuskannya",
       "it-was-already-decided": "ia telah diputuskan"
-    }
+    },
+    "showMore": "Tunjukkan lagi",
+    "seeDecided": "Lihat permintaan yang telah diputuskan dalam pangkalan data Permintaan kelulusan"
   },
   "mail": {
     "title": "Mel",
     "inbox": "Peti masuk",
+    "folder": "Folder",
+    "folders": {
+      "flagged": "Berbintang",
+      "important": "Penting",
+      "sent": "Dihantar",
+      "drafts": "Draf",
+      "all": "Semua mel",
+      "archive": "Arkib",
+      "junk": "Spam",
+      "trash": "Sampah"
+    },
     "compose": "Mesej baharu",
     "refresh": "Muat semula",
     "account": "Tukar akaun",
@@ -88,22 +101,26 @@
     "subject": "Subjek",
     "body": "Mesej",
     "from": "Daripada",
+    "toWho": "Kepada: {{names}}",
     "toLine": "Kepada",
     "ccLine": "Cc",
     "noSubject": "(tiada subjek)",
     "empty": "Peti masuk anda kosong.",
+    "emptyFolder": "Tiada e-mel dalam folder ini.",
     "pick": "Pilih mesej untuk dibaca.",
-    "tooLong": "Mesej ini melebihi had {{limit}} KB yang dihantar oleh aplikasi ini sekali gus. Pendekkannya atau hantarkannya secara berbahagian.",
+    "tooLong": "Mesej ini melebihi {{limit}} KB yang boleh dihantar oleh pemalam ini sekali gus. Pendekkan mesej atau hantar dalam beberapa bahagian.",
     "nearlyLong": "Mesej ini bersaiz {{kb}} KB, hampir dengan {{limit}} KB yang dihantar oleh aplikasi ini sekali gus.",
     "loading": "Memuatkan…",
     "sent": "Dihantar.",
+    "notKept": "Tiada salinan dapat disimpan dalam folder Dihantar anda.",
     "sending": "Menghantar…",
     "attachments": "Lampiran",
     "truncated": "Mesej ini besar; hanya permulaannya ditunjukkan.",
     "total_other": "Terbaharu daripada {{count}}",
+    "unopenable_other": "{{count}} folder tidak dapat dibuka di sini kerana namanya — namakan semula dalam program e-mel anda untuk melihatnya",
     "unread": "Belum dibaca",
     "attachment": "Ada lampiran",
-    "off": "Anda boleh menyambung setelah pentadbir menghidupkan ‘Benarkan orang memberikan butiran akaun mereka kepada aplikasi ini’ dalam tetapan aplikasi.",
+    "off": "Anda boleh menyambung setelah pentadbir menghidupkan “Benarkan orang memberikan kelayakan mereka kepada pemalam ini” dalam tetapan pemalam.",
     "connectTitle": "Mel syarikat",
     "connectLead": "Masukkan akaun anda pada pelayan mel organisasi ke dalam tetingkap Leafen: Leafen menyimpannya dalam bentuk disulitkan dan hanya menggunakannya untuk membaca dan menghantar mel anda. Aplikasi ini tidak pernah melihatnya.",
     "connect": "Sambung akaun mel",
@@ -115,7 +132,8 @@
       "server": "Pelayan mel memberi jawapan yang tidak dijangka. Cuba lagi sebentar lagi.",
       "input": "Semak penerima dan subjek.",
       "recipients": "Pelayan mel tidak menerima salah seorang penerima. Semak alamat, atau hantar secara berasingan jika pelayan mengehadkan bilangan penerima bagi satu mesej.",
-      "declined": "Tidak dihantar."
+      "declined": "Tidak dihantar.",
+      "folder": "Folder ini tidak dapat dibuka — mungkin ia telah dinamakan semula atau dialih keluar. Peti Masuk dipaparkan sebagai gantinya."
     }
   },
   "vault": {
@@ -147,7 +165,7 @@
     "resetWarning": "Semua kandungan dalam peti besi akan dipadamkan dan tidak boleh dipulihkan. Gunakan ini hanya jika anda terlupa kata laluan induk anda.",
     "resetConfirm": "Padam",
     "keep": "Kekalkan",
-    "footnote": "Jika aplikasi Bitwarden tidak dapat menyambung, ‘Buka tanpa log masuk’ perlu dihidupkan dalam Pentadbir pelayan → Katalog aplikasi → Penggunaan peti besi. Pentadbir pelayan boleh menghidupkannya.",
+    "footnote": "Jika aplikasi Bitwarden tidak dapat menyambung, ‘Buka tanpa log masuk’ perlu dihidupkan dalam Pentadbiran pelayan → Aplikasi → Dipasang → Penggunaan Vault. Pentadbir pelayan boleh menghidupkannya.",
     "loading": "Memuatkan…",
     "noOrganization": "Peti besi ini digunakan dalam organisasi; bukanya daripada salah satu ruang kerja organisasi itu.",
     "shared": "Peti besi dikongsi",
@@ -197,7 +215,7 @@
       "that-email-has-a-vault-here-choose-another": "e-mel itu sudah mempunyai peti besi di sini; pilih yang lain",
       "that-email-is-someone-else-s-in-leafen-use-your": "e-mel itu milik orang lain di Leafen; gunakan e-mel anda sendiri",
       "you-have-no-vault-here": "anda tiada peti besi di sini",
-      "open-the-vault-app-in-an-organization": "buka aplikasi Peti Besi dalam sesebuah organisasi",
+      "open-the-vault-app-in-an-organization": "Buka pemalam peti simpanan dalam organisasi",
       "only-the-organization-s-owners-and-people-admins": "hanya pemilik organisasi dan pentadbir ahli dapat melihat peti besi kongsinya",
       "make-your-vault-from-your-bitwarden-app-first": "buat peti besi anda daripada aplikasi Bitwarden anda dahulu",
       "that-shared-vault-isn-t-here": "peti besi kongsi itu tiada di sini",
@@ -207,14 +225,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "terlalu ramai orang untuk diikuti semasa seseorang menunggu; jadual akan mengikutinya",
       "the-organization-s-groups-couldn-t-be-read": "kumpulan organisasi tidak dapat dibaca",
       "the-groups-people-couldn-t-be-read": "orang dalam kumpulan tidak dapat dibaca",
-      "the-app-s-people-couldn-t-be-read": "orang dalam aplikasi tidak dapat dibaca"
+      "the-app-s-people-couldn-t-be-read": "Orang pemalam tidak dapat dibaca"
     }
   },
   "web-clip": {
     "title": "Klip Web",
     "lead": "Halaman web yang dihantar oleh klip anda disimpan sebagai halaman dalam pangkalan data Klip Web anda sendiri. Menghantar alamat yang sama sekali lagi akan menghasilkan halaman baharu.",
     "connect": "Sambungkan klip",
-    "stepPassword": "Buat kata laluan untuk aplikasi ini di bawah “Kata laluan aplikasi” pada halaman Aplikasi Leafen.",
+    "stepPassword": "Cipta kata laluan untuk pemalam ini di bawah “Kata laluan aplikasi” pada halaman Pemalam Halaman Leafen.",
     "openApps": "Buat kata laluan aplikasi",
     "stepAddress": "Masukkan ini sebagai alamat webhook klip.",
     "stepHeader": "Tambahkannya sebagai pengepala Authorization, dengan kata laluan yang anda buat di tempat <kata laluan aplikasi>.",
@@ -302,7 +320,7 @@
     "obsidianSteps": {
       "item1": "Pasang Remotely Save daripada pemalam komuniti Obsidian dan pilih WebDAV sebagai perkhidmatan jauh.",
       "item2": "Masukkan alamat di bawah sebagai alamat pelayan, nama pengguna dan kata laluan app password, jenis pengesahan basic, dan kedalaman ‘hanya menyokong kedalaman 1’.",
-      "item3": "Semak sambungan dan penyegerakan: folder yang dinamakan mengikut nama vault muncul dalam “Fail saya”. Ejen mencari dan membaca nota di dalamnya dengan alat aplikasi ini."
+      "item3": "Semak sambungan dan selaraskan: folder yang dinamakan mengikut nama peti simpanan muncul dalam “Fail saya”. Ejen mencari dan membaca nota di dalamnya dengan alat pemalam ini."
     },
     "rcloneTitle": "rclone",
     "rclone": "Tetapkan vendor remote WebDAV kepada rclone. Leafen mengekalkan masa fail, jadi penyegerakan hanya memindahkan fail yang berubah."
@@ -374,7 +392,9 @@
     "markdownLead": "Untuk vault Obsidian, mampatkan folder vault itu ke dalam ZIP dan pilihnya. Daripada alat lain, eksport nota anda sebagai Markdown (Bear: Eksport Nota › Markdown atau TextBundle; Joplin: Eksport › MD; Craft: Eksport › Markdown; Roam: Eksport Semua › Markdown), mampatkan folder itu ke dalam ZIP dan pilihnya.",
     "markdownReading": "Membaca nota… {{done}} daripada {{total}}",
     "markdownAgain": "Eksport ini pernah dipindahkan ke sini sebelum ini: hanya apa yang berubah sejak itu akan dimasukkan.",
+    "obsidianAgain": "Peti simpanan ini pernah dipindahkan ke sini: hanya kandungan yang berubah sejak itu akan dimasukkan.",
     "noMarkdown": "Tiada nota Markdown (.md) dalam ZIP ini.",
+    "vaultNoNotes": "Tiada nota di dalamnya.",
     "lossSameName": "Nota dengan nama yang sama",
     "lossSameNameWhy": "[[Pautan]] menuju ke yang terdekat",
     "lossFrontMatter": "Prakata",
@@ -400,6 +420,17 @@
     "lossExcalidraw": "Lukisan Excalidraw",
     "lossExcalidrawWhy": "Kekal fail",
     "lossRoamRefWhy": "Tidak dipindahkan",
+    "lossDriveUnread": "Fail yang tidak dapat dibaca oleh pemacu",
+    "lossDriveUnreadMore_other": "{{names}} dan {{count}} lagi",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[pautan]] menuju ke yang terdekat",
+      "lossFrontMatterWhy": "Dikekalkan sebagai jadual di bahagian atas halaman, bukan sebagai sifat",
+      "lossQuery": "Kueri Dataview dan Tasks",
+      "lossFoldWhy": "Callout terbuka",
+      "lossAnchor": "Pautan ke tajuk atau blok",
+      "lossBrokenLink": "Pautan ke nota atau fail yang tiada dalam peti simpanan",
+      "lossTagsWhy": "Dikekalkan sebagai teks, bukan sebagai pilihan berbilang"
+    },
     "siyuanPick": "Muat naik buku nota SiYuan (.zip)",
     "siyuanLead": "Mampatkan folder data ruang kerja (SiYuan › Tetapan › Perihal menunjukkan lokasinya) sebagai ZIP, atau pilih Eksport › SiYuan .sy.zip pada buku nota. Setiap buku nota menjadi halaman dengan dokumen di bawahnya.",
     "siyuanReading": "Membaca dokumen… {{done}} daripada {{total}}",
@@ -434,7 +465,7 @@
     "disconnect": "Putuskan sambungan",
     "connected": "Disambungkan dengan e-mel dan token API anda.",
     "notConnected": "Sambungkan akaun anda dengan e-mel dan token API.",
-    "credentialsOff": "Pentadbir perlu membenarkan orang menyambungkan akaun ke aplikasi ini dahulu (tetapan aplikasi dalam Pentadbir pelayan → Katalog aplikasi).",
+    "credentialsOff": "Pentadbir perlu membenarkan pengguna menyambungkan akaun ke pemalam ini terlebih dahulu (tetapan pemalam dalam Pentadbir pelayan → Aplikasi → Dipasang).",
     "credentialsMissing": "Sambungkan akaun Confluence anda dahulu.",
     "load": "Tunjuk ruang",
     "loadingSpaces": "Membaca ruang tapak…",
@@ -460,6 +491,7 @@
     "noIndex": "Ini bukan eksport HTML Confluence: tiada index.html.",
     "notZip": "Fail ini bukan ZIP.",
     "failed": "Tidak dapat membaca eksport: {{reason}}",
+    "vaultFailed": "Tidak dapat membaca peti simpanan: {{reason}}",
     "again": "Pernah dipindahkan ke sini: hanya yang berubah sejak itu akan dimasukkan.",
     "space": "Ruang Confluence",
     "expand": "Kembangkan",
@@ -542,7 +574,7 @@
   },
   "team-quiz": {
     "title": "Kuiz Pasukan",
-    "lead": "Bermain dengan soalan yang pasukan anda tambah pada “Soalan kuiz” dalam ruang kerja aplikasi.",
+    "lead": "Bermain dengan soalan yang ditambahkan oleh pasukan anda ke “Soalan kuiz” dalam ruang kerja pemalam.",
     "example": "Contoh",
     "table": "Meja {{n}}",
     "name": "Nama",
@@ -557,7 +589,7 @@
     "ranking": "Peringkat",
     "points_other": "{{count}} mata",
     "invite": "Pautan tetamu",
-    "inviteFail": "Pentadbir perlu mengaktifkan tetamu untuk aplikasi ini terlebih dahulu.",
+    "inviteFail": "Pentadbir perlu menghidupkan tetamu untuk pemalam ini terlebih dahulu.",
     "noQuestions": "Belum ada soalan: tambah soalan dengan empat pilihan dan nombor jawapan yang betul dalam “Soalan kuiz”.",
     "lost": "Sambungan terputus. Duduk semula.",
     "guest": "Tetamu",
@@ -590,7 +622,15 @@
     "downloadFailed": "Gagal muat turun",
     "openElsewhere": "Fail lain dibuka daripada halaman masing-masing: tetingkap ini mengedit fail yang anda buka di sini.",
     "newElsewhere": "Dokumen baharu dibuat dalam Pustaka → Dokumen Leafen dengan “Dokumen baharu”: tetingkap ini menyunting fail yang anda buka di sini.",
-    "exportElsewhere": "Format lain tidak dapat dieksport dari sini. Muat turun fail daripada halamannya, atau cetaknya untuk menyimpannya sebagai PDF."
+    "exportElsewhere": "Format lain tidak dapat dieksport dari sini. Muat turun fail daripada halamannya, atau cetaknya untuk menyimpannya sebagai PDF.",
+    "keepTitle": "Pemformatan pada sebahagian sel tidak akan disimpan",
+    "keepBody": "Sesetengah sel dalam fail ini mempunyai pemformatan pada sebahagian teks sahaja, seperti perkataan tebal, bergaris bawah atau berwarna. Editor ini tidak dapat mengekalkannya: menyimpan di sini akan menjadikan teks itu menggunakan pemformatan sel itu sendiri.",
+    "keepBodyCells": "Anda telah mengubah sel yang hanya sebahagian teksnya mempunyai pemformatan, seperti perkataan tebal, bergaris bawah atau berwarna ({{cells}}). Editor ini tidak dapat mengekalkan pemformatan itu: menyimpan di sini akan menjadikan teks sel tersebut menggunakan pemformatan sel itu sendiri. Setiap sel lain mengekalkan pemformatannya.",
+    "keepCopy": "Simpan sebagai salinan",
+    "keepCopyHint": "Fail asal kekal seperti sedia ada; perubahan anda masuk ke fail baharu tepat di bawahnya.",
+    "keepOriginal": "Simpan menimpa fail asal",
+    "keepOriginalHint": "Pemformatan itu akan hilang. Fail semasa akan kekal dalam sejarah versi.",
+    "keepCancel": "Jangan simpan"
   },
   "outsideAddress": {
     "administrator": "Hidupkan Tailscale (alamat awam percuma) dalam Pentadbir pelayan → Akses dari luar: Leafen mendapat alamat https, dan alamat ini bertukar kepadanya.",
@@ -605,5 +645,17 @@
       "hangul": "Fail ini rosak atau bukan dokumen Hangul."
     },
     "next": "Muat turun untuk membukanya dengan aplikasi lain."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Data pemalam ini belum sedia lagi.",
+      "no_column": "Data pemalam ini tidak mempunyai lajur yang dicari oleh pemalam.",
+      "no_option": "Data pemalam ini tidak mempunyai pilihan yang dicari oleh pemalam.",
+      "closed": "Sambungan ke Leafen telah ditutup.",
+      "no_answer": "Leafen tidak menjawab."
+    },
+    "other": "Perkara itu tidak dapat dilakukan.",
+    "next": "Cuba lagi. Jika ia berulang, beritahu pentadbir pelayan anda.",
+    "again": "Cuba lagi"
   }
 }

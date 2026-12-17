@@ -13,12 +13,14 @@ import (
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/netproxy"
+	"leafen.org/leafen/internal/outbound"
 )
 
 var (
-	errOutboundInvalidURL        = errors.New("outbound URL is invalid")
-	errOutboundUnsafeDestination = errors.New("outbound destination is not public")
-	outboundSharedAddressPrefix  = netip.MustParsePrefix("100.64.0.0/10")
+	errOutboundInvalidURL = errors.New("outbound URL is invalid")
+	// errOutboundUnsafeDestination is the shared boundary's, so a refusal
+	// reads the same whichever side made it.
+	errOutboundUnsafeDestination = outbound.ErrUnsafeDestination
 )
 
 func normalizeOutboundPublicURL(raw string, maxRunes int, stripFragment bool) (string, error) {
@@ -48,7 +50,7 @@ func normalizeOutboundPublicURL(raw string, maxRunes int, stripFragment bool) (s
 	if hostname == "localhost" || strings.HasSuffix(hostname, ".localhost") {
 		return "", refuse(errOutboundUnsafeDestination, "its host is this machine")
 	}
-	if address, parseErr := netip.ParseAddr(hostname); parseErr == nil && !outboundAddressIsPublic(address) {
+	if address, parseErr := netip.ParseAddr(hostname); parseErr == nil && !outbound.Public(address) {
 		return "", refuse(errOutboundUnsafeDestination, "its host %s is this machine or a private network's address", hostname)
 	}
 	port := parsed.Port()
@@ -74,20 +76,13 @@ func normalizeOutboundPublicURL(raw string, maxRunes int, stripFragment bool) (s
 	return parsed.String(), nil
 }
 
-// outboundAddressIsPublic says whether the server may fetch from an address
-// for a link someone gave it: a global unicast one outside the private and
-// shared (100.64.0.0/10) ranges. It is a safety rule against reaching the
-// server's own network from a link, not the network reach table's question
-// of who opens an address (network_reach.go): anything not plainly public
-// stays refused whatever that table holds.
-func outboundAddressIsPublic(address netip.Addr) bool {
-	address = address.Unmap()
-	return address.IsValid() &&
-		address.IsGlobalUnicast() &&
-		!address.IsPrivate() &&
-		!outboundSharedAddressPrefix.Contains(address)
-}
-
+// outboundPublicDialContext connects only to plainly public addresses
+// (outbound.Public — the one rule apps' calls go by too), checked after the
+// name resolves, or to allowedLoopbackHost on this machine. It is a safety
+// rule against reaching the server's own network from a link someone gave
+// it, not the network reach table's question of who opens an address
+// (network_reach.go): anything not plainly public stays refused whatever
+// that table holds.
 func outboundPublicDialContext(
 	ctx context.Context,
 	network, address, allowedLoopbackHost string,
@@ -119,7 +114,7 @@ func outboundPublicDialContext(
 	allowLoopback := address == allowedLoopbackHost
 	for _, candidate := range addresses {
 		candidate = candidate.Unmap()
-		if !(outboundAddressIsPublic(candidate) || allowLoopback && candidate.IsLoopback()) {
+		if !(outbound.Public(candidate) || allowLoopback && candidate.IsLoopback()) {
 			return nil, fmt.Errorf("%w: rejected address", errOutboundUnsafeDestination)
 		}
 	}
@@ -134,36 +129,13 @@ func outboundPublicDialContext(
 	return nil, errors.Join(dialErrors...)
 }
 
-// outboundPublicProxy is a public-only client's proxy (netproxy): the proxy
-// in force for a destination that resolves here to public addresses, or
-// doesn't resolve here at all — a company network may leave names out to
-// its proxy alone. A name that resolves here to another address is
-// refused, and so is the proxy itself as a destination.
+// outboundPublicProxy is the proxy (netproxy) of a public-only client, asked
+// at each of its requests: one made on an app's call is refused here, as an
+// app sends nothing outside this way (app_token_outside.go). The destination
+// is checked as apps' relay checks it (outbound.PublicProxy).
 func outboundPublicProxy(request *http.Request) (*url.URL, error) {
-	proxy, err := netproxy.ForRequest(request)
-	host := request.URL.Hostname()
-	if err != nil || proxy == nil {
-		port := request.URL.Port()
-		if port == "" {
-			port = map[string]string{"http": "80", "https": "443"}[request.URL.Scheme]
-		}
-		if netproxy.IsProxy(net.JoinHostPort(host, port)) {
-			return nil, fmt.Errorf("%w: the proxy", errOutboundUnsafeDestination)
-		}
+	if err := appTokenOutsideRefusal(request.Context()); err != nil {
 		return nil, err
 	}
-	if literal, parseErr := netip.ParseAddr(host); parseErr == nil {
-		if !outboundAddressIsPublic(literal.Unmap()) {
-			return nil, fmt.Errorf("%w: rejected address", errOutboundUnsafeDestination)
-		}
-		return proxy, nil
-	}
-	if addresses, lookupErr := net.DefaultResolver.LookupNetIP(request.Context(), "ip", host); lookupErr == nil {
-		for _, address := range addresses {
-			if !outboundAddressIsPublic(address.Unmap()) {
-				return nil, fmt.Errorf("%w: rejected address", errOutboundUnsafeDestination)
-			}
-		}
-	}
-	return proxy, nil
+	return outbound.PublicProxy(request)
 }

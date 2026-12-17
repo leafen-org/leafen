@@ -1,11 +1,12 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
-import { LeafenApiError, request } from "@/apiTransport";
-import { graphWireBounds, type ContentGraph } from "@/contentGraph";
+import { LeafenApiError } from "@/apiTransport";
+import type { ContentGraph } from "@/contentGraph";
 import {
   collectAuthenticatedContentGraph,
   collectExternalGraphChanges,
   type ExternalSince,
 } from "@/lib/authenticatedContentGraph";
+import { externalPagesDiffer, pagesMovedOn, readExternalRevisions, type ExternalPage } from "@/lib/externalGraphRevisions";
 import {
   externalChangesShowOtherSources,
   externalDataSourceIds,
@@ -18,30 +19,7 @@ import { onGraphReaderWord } from "@/lib/graphReaderEvents";
 import type { Session } from "@/types";
 import { withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
 
-type ExternalPage = { pageId: string; revision: number; inTrash?: boolean };
-type ExternalRevisions = { pages: ExternalPage[] };
-
 const EXTERNAL_REFRESH_INTERVAL_MS = 20_000;
-
-/**
- * The pages whose changes moved on, each with the position the page showed,
- * when only that happened; null when a page came or left, went to the trash
- * or came back, or its position went back, or more pages moved on than one
- * read takes the changes of (graphWireBounds.externalPages, as the server
- * holds), and the page is read whole (2026-11-25: 101 pages that all changed
- * between two checks were asked for, refused, and asked again every 20
- * seconds, the old values showing till the page was reopened).
- */
-function pagesMovedOn(known: readonly ExternalPage[], now: readonly ExternalPage[]): ExternalSince[] | null {
-  if (known.length !== now.length) return null;
-  const moved: ExternalSince[] = [];
-  for (const [index, page] of now.entries()) {
-    const before = known[index];
-    if (before.pageId !== page.pageId || Boolean(before.inTrash) !== Boolean(page.inTrash) || page.revision < before.revision) return null;
-    if (page.revision > before.revision) moved.push({ pageId: page.pageId, since: before.revision });
-  }
-  return moved.length > 0 && moved.length <= graphWireBounds.externalPages ? moved : null;
-}
 
 /**
  * Rows from databases on other pages change there, not through this page's
@@ -117,18 +95,16 @@ export function useExternalGraphRefresh({
       running = true;
       again = false;
       try {
-        const result = await request<ExternalRevisions>(
-          `/pages/${encodeURIComponent(pageId)}/content-graph/external-revisions`, {}, session,
-        );
-        if (known !== null && JSON.stringify(result.pages) !== JSON.stringify(known)) {
+        const pages = await readExternalRevisions(session, pageId);
+        if (known !== null && externalPagesDiffer(known, pages)) {
           // A row changed here and still on its way would read back unchanged (lib/ownWritesInFlight.ts).
           await afterOwnWrites();
           if (cancelled) return;
-          const moved = pagesMovedOn(known, result.pages);
+          const moved = pagesMovedOn(known, pages);
           await (moved ? readChanges(moved) : readWhole());
           if (cancelled) return;
         }
-        if (!cancelled) known = result.pages;
+        if (!cancelled) known = pages;
       } catch {
         // The next tick asks again.
       } finally {

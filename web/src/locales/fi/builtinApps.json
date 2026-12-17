@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul-asiakirjat",
-    "description": "Avaa sivuilla olevat Hangul-asiakirjat (HWP ja HWPX), jotta voit lukea ja muokata niitä ilman Hancom Officea, ja tallentaa ne niiden omassa muodossa.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul-asiakirjat",
-          "newFiles": {
-            "0": {
-              "name": "Hangul-asiakirja"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Tuontityökalupakki",
     "description": "Siirtää tiloja ja muistiinpanoja muista työkaluista Leafeniin siirtymäsuunnitelman ja -raportin kautta: Confluence, Evernote, Logseq, SiYuan, Obsidian-holvit ja Markdown-viennit.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API-tunnus"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul-asiakirjat",
+    "description": "Avaa sivuilla olevat Hangul-asiakirjat (HWP ja HWPX), jotta voit lukea ja muokata niitä ilman Hancom Officea, ja tallentaa ne niiden omassa muodossa.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul-asiakirjat",
+          "newFiles": {
+            "0": {
+              "name": "Hangul-asiakirja"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Minua odottavat pyynnöt",
-        "description": "Pyynnöt, jotka odottavat henkilön päätöstä."
+        "description": "Pyynnöt, jotka odottavat henkilön päätöstä, 50 kerrallaan: anna nextCursor cursor-parametrina seuraavia varten."
       },
       "overview": {
         "name": "Yleiskatsaus"
+      },
+      "more": {
+        "name": "Enemmän"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Mail",
-    "description": "Postilaatikkosi organisaatiosi sähköpostipalvelimella tai Gmailissa: saapuneet viestit, yksittäiset viestit ja hyväksymisen jälkeen lähettämäsi posti – sekä ilmoitus uudesta postista.",
+    "description": "Sähköpostilaatikkosi organisaatiosi sähköpostipalvelimella tai Gmailissa: saapuneet ja muut kansiosi, jokainen viesti ja posti, jonka lähetät hyväksyttyäsi sen — sekä ilmoitus, kun uutta postia saapuu.",
     "settings": {
       "imap": {
         "name": "Saapuvan sähköpostin palvelin (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Postilaatikko",
-        "description": "Uusimmat viestit henkilön postilaatikossa."
+        "description": "Henkilön saapuneiden kansiossa tai hänen muussa kansiossaan olevat uusimmat viestit."
+      },
+      "folders": {
+        "name": "Kansiot",
+        "description": "Henkilön sähköpostikansiot — saapuneet, lähetetyt, luonnokset, roskaposti, roskakori, omat kansiot ja Gmail-tunnisteet — kukin käyttötarkoituksineen sekä id, jonka inbox ja read ottavat folder-parametriksi; vastaus, jossa on next, sisältää vain osan: anna next takaisin cursor-parametrina loppuja varten."
       },
       "read": {
         "name": "Lue viesti",
-        "description": "Yhden viestin teksti, ja viesti merkitään luetuksi."
+        "description": "Yhden viestin teksti saapuneiden kansiosta tai muusta kansiosta, luetuksi merkittynä."
       },
       "send": {
         "name": "Lähetä postia",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "WebDAV-asema",
     "description": "Avaa Leafenin sivut ja tiedostot kansioina Finderissä, Windows Explorerissa ja Officessa WebDAVin kautta, ja tarjoaa paikan omille ja jaetuille tiedostoille.",
     "surfaces": {
       "importSources": {

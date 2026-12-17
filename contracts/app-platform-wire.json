@@ -97,20 +97,17 @@
     { "goName": "appPlatformCatalogRefresh", "tsName": "refreshCatalog", "method": "POST", "path": "/admin/apps/catalogs/{catalogId}/refresh" },
     { "goName": "appPlatformCatalogRemove", "tsName": "removeCatalog", "method": "DELETE", "path": "/admin/apps/catalogs/{catalogId}" },
     { "goName": "appPlatformCatalogAppFetch", "tsName": "fetchCatalogApp", "method": "POST", "path": "/admin/apps/catalogs/{catalogId}/apps/{appId}/fetch" },
-    { "goName": "appPersonCatalog", "tsName": "personCatalog", "method": "GET", "path": "/app-catalog" },
+    { "goName": "appPlatformCatalogScreenshot", "tsName": "catalogScreenshot", "method": "GET", "path": "/admin/apps/catalogs/{catalogId}/apps/{appId}/screenshots/{device}/{index}" },
+    { "goName": "appPlatformGitHubFetch", "tsName": "fetchGitHubApp", "method": "POST", "path": "/admin/apps/github/fetch" },
     { "goName": "appAvailability", "tsName": "availability", "method": "GET", "path": "/app-availability" },
-    { "goName": "appRequestCreate", "tsName": "requestApp", "method": "POST", "path": "/app-requests" },
-    { "goName": "appSelfInstall", "tsName": "selfInstall", "method": "POST", "path": "/app-self-installs" },
-    { "goName": "appConsent", "tsName": "consent", "method": "POST", "path": "/installed-apps/{installId}/consent" },
-    { "goName": "appRequestsList", "tsName": "listRequests", "method": "GET", "path": "/admin/apps/requests" },
-    { "goName": "appRequestDecide", "tsName": "decideRequest", "method": "POST", "path": "/admin/apps/requests/{requestId}/decide" },
-    { "goName": "appAllowlistSet", "tsName": "setAllowlist", "method": "PUT", "path": "/admin/apps/allowlist" }
+    { "goName": "appConsent", "tsName": "consent", "method": "POST", "path": "/installed-apps/{installId}/consent" }
   ],
   "bounds": [
     { "goName": "appPackageMaxBytes", "tsName": "packageMaxBytes", "value": 2147483648 },
     { "goName": "appPackageMaxUncompressedBytes", "tsName": "packageMaxUncompressedBytes", "value": 4294967296 },
     { "goName": "appPackageMaxFiles", "tsName": "packageMaxFiles", "value": 2000 },
     { "goName": "appPackageMaxFileBytes", "tsName": "packageMaxFileBytes", "value": 1073741824 },
+    { "goName": "appWorkerModuleMaxBytes", "tsName": "workerModuleMaxBytes", "value": 33554432 },
     { "goName": "appPackageMinLimitBytes", "tsName": "packageMinLimitBytes", "value": 1048576 },
     { "goName": "appPackageMaxPathRunes", "tsName": "packageMaxPathRunes", "value": 200 },
     { "goName": "appManifestMaxBytes", "tsName": "manifestMaxBytes", "value": 262144 },
@@ -151,6 +148,7 @@
   "errors": [
     { "goName": "errorCodeAppPackageInvalid", "tsName": "packageInvalid", "value": "LEAFEN_APP_PACKAGE_INVALID" },
     { "goName": "errorCodeAppPackageTooLarge", "tsName": "packageTooLarge", "value": "LEAFEN_APP_PACKAGE_TOO_LARGE" },
+    { "goName": "errorCodeAppWorkerModuleTooLarge", "tsName": "workerModuleTooLarge", "value": "LEAFEN_APP_WORKER_MODULE_TOO_LARGE" },
     { "goName": "errorCodeAppPackageSignatureInvalid", "tsName": "signatureInvalid", "value": "LEAFEN_APP_PACKAGE_SIGNATURE_INVALID" },
     { "goName": "errorCodeAppManifestInvalid", "tsName": "manifestInvalid", "value": "LEAFEN_APP_MANIFEST_INVALID" },
     { "goName": "errorCodeAppPackageNotFound", "tsName": "packageNotFound", "value": "LEAFEN_APP_PACKAGE_NOT_FOUND" },
@@ -182,9 +180,7 @@
     { "goName": "errorCodeAppStorageRefused", "tsName": "storageRefused", "value": "LEAFEN_APP_STORAGE_REFUSED" },
     { "goName": "errorCodeAppStorageFull", "tsName": "storageFull", "value": "LEAFEN_APP_STORAGE_FULL" },
     { "goName": "errorCodeAppUnsignedRefused", "tsName": "unsignedRefused", "value": "LEAFEN_APP_UNSIGNED_REFUSED" },
-    { "goName": "errorCodeAppPolicyRefused", "tsName": "policyRefused", "value": "LEAFEN_APP_POLICY_REFUSED" },
     { "goName": "errorCodeAppConsentNeeded", "tsName": "consentNeeded", "value": "LEAFEN_APP_CONSENT_NEEDED" },
-    { "goName": "errorCodeAppRequestNotFound", "tsName": "requestNotFound", "value": "LEAFEN_APP_REQUEST_NOT_FOUND" },
     { "goName": "errorCodeAppRoomRefused", "tsName": "roomRefused", "value": "LEAFEN_APP_ROOM_REFUSED" },
     { "goName": "errorCodeAppRoomFull", "tsName": "roomFull", "value": "LEAFEN_APP_ROOM_FULL" },
     { "goName": "errorCodeAppGuestRefused", "tsName": "guestRefused", "value": "LEAFEN_APP_GUEST_REFUSED" },
@@ -192,6 +188,15 @@
     { "goName": "errorCodeAppCatalogInvalid", "tsName": "catalogInvalid", "value": "LEAFEN_APP_CATALOG_INVALID" },
     { "goName": "errorCodeAppCatalogUnreachable", "tsName": "catalogUnreachable", "value": "LEAFEN_APP_CATALOG_UNREACHABLE" },
     { "goName": "errorCodeAppCatalogAddressRefused", "tsName": "catalogAddressRefused", "value": "LEAFEN_APP_CATALOG_ADDRESS_REFUSED" },
+    { "goName": "errorCodeAppGitHubOtherKind", "tsName": "githubOtherKind", "value": "LEAFEN_APP_GITHUB_OTHER_KIND" },
+    { "goName": "errorCodeAppGitHubAddressInvalid", "tsName": "githubAddressInvalid", "value": "LEAFEN_APP_GITHUB_ADDRESS_INVALID" },
+    { "goName": "errorCodeAppGitHubReleaseNotFound", "tsName": "githubReleaseNotFound", "value": "LEAFEN_APP_GITHUB_RELEASE_NOT_FOUND" },
+    { "goName": "errorCodeAppGitHubLimitReached", "tsName": "githubLimitReached", "value": "LEAFEN_APP_GITHUB_LIMIT_REACHED" },
+    { "goName": "errorCodeAppGitHubUnreachable", "tsName": "githubUnreachable", "value": "LEAFEN_APP_GITHUB_UNREACHABLE" },
+    { "goName": "errorCodeAppGitHubSeveralPackages", "tsName": "githubSeveralPackages", "value": "LEAFEN_APP_GITHUB_SEVERAL_PACKAGES" },
+    { "goName": "errorCodeAppGitHubNoPackage", "tsName": "githubNoPackage", "value": "LEAFEN_APP_GITHUB_NO_PACKAGE" },
+    { "goName": "errorCodeAppGitHubPackageNotFound", "tsName": "githubPackageNotFound", "value": "LEAFEN_APP_GITHUB_PACKAGE_NOT_FOUND" },
+    { "goName": "errorCodeAppGitHubPackageTooLarge", "tsName": "githubPackageTooLarge", "value": "LEAFEN_APP_GITHUB_PACKAGE_TOO_LARGE" },
     { "goName": "errorCodeAppRevoked", "tsName": "appRevoked", "value": "LEAFEN_APP_REVOKED" },
     { "goName": "errorCodeAppStopped", "tsName": "appStopped", "value": "LEAFEN_APP_STOPPED" },
     { "goName": "errorCodeAppActionTimedOut", "tsName": "actionTimedOut", "value": "LEAFEN_APP_ACTION_TIMED_OUT" },
@@ -391,10 +396,7 @@
       "fields": [
         { "goName": "Installs", "jsonName": "installs", "goType": "[]appInstallWire", "tsType": "AppInstall[]" },
         { "goName": "Tenancies", "jsonName": "tenancies", "goType": "[]appTenancyWire", "tsType": "AppTenancy[]" },
-        { "goName": "Settings", "jsonName": "settings", "goType": "appPlatformSettingsWire", "tsType": "AppPlatformSettings" },
-        { "goName": "Allowlist", "jsonName": "allowlist", "goType": "[]appAllowlistEntry", "tsType": "AppAllowlistEntry[]" },
-        { "goName": "Requests", "jsonName": "requests", "goType": "[]appRequestWire", "tsType": "AppRequest[]" },
-        { "goName": "RequestsNextCursor", "jsonName": "requestsNextCursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Settings", "jsonName": "settings", "goType": "appPlatformSettingsWire", "tsType": "AppPlatformSettings" }
       ]
     },
     {
@@ -513,13 +515,12 @@
       "goName": "appAvailabilityWire",
       "tsName": "AppAvailability",
       "fields": [
-        { "goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"usable\" | \"notInstalled\" | \"stopped\" | \"revoked\" | \"notGranted\" | \"otherOrganization\" | \"trashed\" | \"guest\"" },
+        { "goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"usable\" | \"notInstalled\" | \"stopped\" | \"revoked\" | \"notGranted\" | \"otherOrganization\" | \"trashed\" | \"guest\" | \"service\"" },
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
         { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PurgeAt", "jsonName": "purgeAt", "goType": "int64", "tsType": "number", "optional": true },
-        { "goName": "InstallPolicy", "jsonName": "installPolicy", "goType": "string", "tsType": "string" },
-        { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean" },
-        { "goName": "CanAdd", "jsonName": "canAdd", "goType": "bool", "tsType": "boolean", "optional": true, "keepsZero": true }
+        { "goName": "ServicePath", "jsonName": "servicePath", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {
@@ -587,9 +588,11 @@
         { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
         { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "IconURL", "jsonName": "iconUrl", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Description", "jsonName": "description", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
         { "goName": "TenancyName", "jsonName": "tenancyName", "goType": "string", "tsType": "string" },
+        { "goName": "Digest", "jsonName": "digest", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Blocks", "jsonName": "blocks", "goType": "[]usableAppBlockWire", "tsType": "UsableAppBlock[]", "optional": true },
         { "goName": "FullPage", "jsonName": "fullPage", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SidePanel", "jsonName": "sidePanel", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -804,6 +807,7 @@
         { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string" },
         { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string" },
         { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "Digest", "jsonName": "digest", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Developer", "jsonName": "developer", "goType": "appDeveloperWire", "tsType": "AppDeveloper" },
         { "goName": "Builtin", "jsonName": "builtin", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -825,7 +829,6 @@
       "fields": [
         { "goName": "StrictNetwork", "jsonName": "strictNetwork", "goType": "bool", "tsType": "boolean" },
         { "goName": "HomeScreenAppsOff", "jsonName": "homeScreenAppsOff", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "InstallPolicy", "jsonName": "installPolicy", "goType": "string", "tsType": "\"admins\" | \"request\" | \"allowlist\"", "optional": true },
         { "goName": "UnsignedAppsOff", "jsonName": "unsignedAppsOff", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "MaxPackageBytes", "jsonName": "maxPackageBytes", "goType": "int64", "tsType": "number", "optional": true }
       ]
@@ -961,6 +964,7 @@
         { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string" },
         { "goName": "Tenancy", "jsonName": "tenancy", "goType": "string", "tsType": "string" },
         { "goName": "TenancyName", "jsonName": "tenancyName", "goType": "string", "tsType": "string" },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AppName", "jsonName": "appName", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Endpoints", "jsonName": "endpoints", "goType": "[]appPasswordEndpointWire", "tsType": "AppPasswordEndpoint[]" },
         { "goName": "Passwords", "jsonName": "passwords", "goType": "[]appPasswordWire", "tsType": "AppPassword[]" },
@@ -980,8 +984,9 @@
       "goName": "appPasswordCreateInput",
       "tsName": "AppPasswordCreateInput",
       "fields": [
-        { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string" },
-        { "goName": "Tenancy", "jsonName": "tenancy", "goType": "string", "tsType": "string" },
+        { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Tenancy", "jsonName": "tenancy", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
       ]
     },
@@ -1714,7 +1719,87 @@
         { "goName": "Example", "jsonName": "example", "goType": "bool", "tsType": "boolean" },
         { "goName": "InstalledVersion", "jsonName": "installedVersion", "goType": "string", "tsType": "string" },
         { "goName": "InstalledChange", "jsonName": "installedChange", "goType": "string", "tsType": "\"\" | \"update\" | \"reinstall\" | \"downgrade\"" },
-        { "goName": "Revoked", "jsonName": "revoked", "goType": "bool", "tsType": "boolean" }
+        { "goName": "Revoked", "jsonName": "revoked", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"page-plugin\" | \"service-app\"" },
+        { "goName": "MinLeafen", "jsonName": "minLeafen", "goType": "string", "tsType": "string" },
+        { "goName": "Fits", "jsonName": "fits", "goType": "bool", "tsType": "boolean" },
+        { "goName": "KeyFingerprint", "jsonName": "keyFingerprint", "goType": "string", "tsType": "string" },
+        { "goName": "Uses", "jsonName": "uses", "goType": "[]appCatalogServiceUseWire", "tsType": "AppCatalogServiceUse[]" },
+        { "goName": "Agent", "jsonName": "agent", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Schedules", "jsonName": "schedules", "goType": "int", "tsType": "number" },
+        { "goName": "Relay", "jsonName": "relay", "goType": "[]appCatalogRelayWire", "tsType": "AppCatalogRelay[]", "optional": true },
+        { "goName": "Reaches", "jsonName": "reaches", "goType": "*appCatalogReachesWire", "tsType": "AppCatalogReaches", "optional": true },
+        { "goName": "Devices", "jsonName": "devices", "goType": "[]string", "tsType": "(\"mobile\" | \"desktop\")[]" },
+        { "goName": "Screenshots", "jsonName": "screenshots", "goType": "appCatalogScreenshotsWire", "tsType": "AppCatalogScreenshots" },
+        { "goName": "License", "jsonName": "license", "goType": "string", "tsType": "string" },
+        { "goName": "Changes", "jsonName": "changes", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "Repo", "jsonName": "repo", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appCatalogServiceUseWire",
+      "tsName": "AppCatalogServiceUse",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "May", "jsonName": "may", "goType": "string", "tsType": "\"read\" | \"change\"" },
+        { "goName": "Why", "jsonName": "why", "goType": "map[string]string", "tsType": "Record<string, string>" }
+      ]
+    },
+    {
+      "goName": "appCatalogRelayWire",
+      "tsName": "AppCatalogRelay",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "PrivateNetwork", "jsonName": "privateNetwork", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Secrets", "jsonName": "secrets", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "appCatalogReachesWire",
+      "tsName": "AppCatalogReaches",
+      "fields": [
+        { "goName": "Sockets", "jsonName": "sockets", "goType": "[]appCatalogSocketWire", "tsType": "AppCatalogSocket[]", "optional": true },
+        { "goName": "Credentials", "jsonName": "credentials", "goType": "[]map[string]string", "tsType": "Record<string, string>[]", "optional": true },
+        { "goName": "Logins", "jsonName": "logins", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Direct", "jsonName": "direct", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Webhooks", "jsonName": "webhooks", "goType": "[]map[string]string", "tsType": "Record<string, string>[]", "optional": true },
+        { "goName": "Endpoints", "jsonName": "endpoints", "goType": "[]appCatalogEndpointWire", "tsType": "AppCatalogEndpoint[]", "optional": true },
+        { "goName": "Device", "jsonName": "device", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "WebRTC", "jsonName": "webrtc", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "appCatalogSocketWire",
+      "tsName": "AppCatalogSocket",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "PrivateNetwork", "jsonName": "privateNetwork", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Setting", "jsonName": "setting", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
+      ]
+    },
+    {
+      "goName": "appCatalogEndpointWire",
+      "tsName": "AppCatalogEndpoint",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "Public", "jsonName": "public", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "appCatalogScreenshotsWire",
+      "tsName": "AppCatalogScreenshots",
+      "fields": [
+        { "goName": "Mobile", "jsonName": "mobile", "goType": "[]appCatalogScreenshotWire", "tsType": "AppCatalogScreenshot[]" },
+        { "goName": "Desktop", "jsonName": "desktop", "goType": "[]appCatalogScreenshotWire", "tsType": "AppCatalogScreenshot[]" }
+      ]
+    },
+    {
+      "goName": "appCatalogScreenshotWire",
+      "tsName": "AppCatalogScreenshot",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "Width", "jsonName": "width", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Height", "jsonName": "height", "goType": "int", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -1724,112 +1809,6 @@
         { "goName": "Catalogs", "jsonName": "catalogs", "goType": "[]appCatalogSourceWire", "tsType": "AppCatalogSource[]" },
         { "goName": "Apps", "jsonName": "apps", "goType": "[]appCatalogEntryWire", "tsType": "AppCatalogEntry[]" },
         { "goName": "Categories", "jsonName": "categories", "goType": "[]string", "tsType": "string[]" }
-      ]
-    },
-    {
-      "goName": "appPersonCatalogEntryWire",
-      "tsName": "AppPersonCatalogEntry",
-      "fields": [
-        { "goName": "IconURL", "jsonName": "iconUrl", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "CatalogID", "jsonName": "catalogId", "goType": "string", "tsType": "string" },
-        { "goName": "CatalogName", "jsonName": "catalogName", "goType": "string", "tsType": "string" },
-        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
-        { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
-        { "goName": "Summary", "jsonName": "summary", "goType": "map[string]string", "tsType": "Record<string, string>" },
-        { "goName": "Developer", "jsonName": "developer", "goType": "string", "tsType": "string" },
-        { "goName": "Category", "jsonName": "category", "goType": "string", "tsType": "string" },
-        { "goName": "Reviewed", "jsonName": "reviewed", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Network", "jsonName": "network", "goType": "string", "tsType": "string" },
-        { "goName": "Risk", "jsonName": "risk", "goType": "string", "tsType": "string" },
-        { "goName": "Featured", "jsonName": "featured", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Allowed", "jsonName": "allowed", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Request", "jsonName": "request", "goType": "string", "tsType": "\"\" | \"pending\" | \"declined\"" },
-        { "goName": "Usable", "jsonName": "usable", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "FullPage", "jsonName": "fullPage", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Installed", "jsonName": "installed", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Stopped", "jsonName": "stopped", "goType": "string", "tsType": "\"stopped\" | \"emergency\" | \"revoked\"", "optional": true },
-        { "goName": "Unavailable", "jsonName": "unavailable", "goType": "string", "tsType": "\"guest\" | \"notGranted\"", "optional": true }
-      ]
-    },
-    {
-      "goName": "appPersonCatalogWire",
-      "tsName": "AppPersonCatalog",
-      "fields": [
-        { "goName": "Policy", "jsonName": "policy", "goType": "string", "tsType": "\"admins\" | \"request\" | \"allowlist\"" },
-        { "goName": "Apps", "jsonName": "apps", "goType": "[]appPersonCatalogEntryWire", "tsType": "AppPersonCatalogEntry[]" },
-        { "goName": "Categories", "jsonName": "categories", "goType": "[]string", "tsType": "string[]" },
-        { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean", "optional": true, "keepsZero": true }
-      ]
-    },
-    {
-      "goName": "appRequestInput",
-      "tsName": "AppRequestInput",
-      "fields": [
-        { "goName": "CatalogID", "jsonName": "catalogId", "goType": "string", "tsType": "string" },
-        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
-        { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
-        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true }
-      ]
-    },
-    {
-      "goName": "appRequestWire",
-      "tsName": "AppRequest",
-      "fields": [
-        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
-        { "goName": "CatalogID", "jsonName": "catalogId", "goType": "string", "tsType": "string" },
-        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
-        { "goName": "AppName", "jsonName": "appName", "goType": "map[string]string", "tsType": "Record<string, string>" },
-        { "goName": "PersonID", "jsonName": "personId", "goType": "string", "tsType": "string" },
-        { "goName": "PersonName", "jsonName": "personName", "goType": "string", "tsType": "string" },
-        { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
-        { "goName": "TenancyName", "jsonName": "tenancyName", "goType": "string", "tsType": "string" },
-        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" },
-        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"pending\" | \"approved\" | \"declined\"" },
-        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
-        { "goName": "InstalledID", "jsonName": "installedId", "goType": "string", "tsType": "string" },
-        { "goName": "Listed", "jsonName": "listed", "goType": "bool", "tsType": "boolean" }
-      ]
-    },
-    {
-      "goName": "appRequestListWire",
-      "tsName": "AppRequestList",
-      "fields": [
-        { "goName": "Requests", "jsonName": "requests", "goType": "[]appRequestWire", "tsType": "AppRequest[]" },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
-      ]
-    },
-    {
-      "goName": "appRequestDecision",
-      "tsName": "AppRequestDecision",
-      "fields": [
-        { "goName": "Approve", "jsonName": "approve", "goType": "bool", "tsType": "boolean" }
-      ]
-    },
-    {
-      "goName": "appAllowlistEntry",
-      "tsName": "AppAllowlistEntry",
-      "fields": [
-        { "goName": "CatalogID", "jsonName": "catalogId", "goType": "string", "tsType": "string" },
-        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" }
-      ]
-    },
-    {
-      "goName": "appAllowlistWire",
-      "tsName": "AppAllowlist",
-      "fields": [
-        { "goName": "Apps", "jsonName": "apps", "goType": "[]appAllowlistEntry", "tsType": "AppAllowlistEntry[]" }
-      ]
-    },
-    {
-      "goName": "appSelfInstallInput",
-      "tsName": "AppSelfInstallInput",
-      "fields": [
-        { "goName": "CatalogID", "jsonName": "catalogId", "goType": "string", "tsType": "string" },
-        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
-        { "goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string" },
-        { "goName": "AcceptPermissionsHash", "jsonName": "acceptPermissionsHash", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

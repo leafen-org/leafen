@@ -1,0 +1,30 @@
+/* A home's small windows (Home.tsx, HomeSettings.tsx), after styles.css: on the pale ground as the original's, their buttons
+   squarer, 85 wide in 500. */
+.home .dialog { background: var(--home-strip); }
+.home .dialog input:not([type="checkbox"]) { background: var(--home); }
+.home .dialog-buttons .pill { min-width: 85px; justify-content: center; border-radius: 4px; font-weight: 500; }
+.home .dialog-buttons .pill:not(.primary) { border-color: var(--rule); background: var(--home); color: var(--accent); }
+.dialog > .dialog-said { margin: -6px 0 0; color: var(--muted); font-size: 16px; }
+/* Rename, as the original's: 391 wide on its dialogs' ground, the name in a box 29 high, the buttons 16 apart. */
+.home .dialog.rename { width: min(391px, calc(100% - 32px)); padding-block-end: 21px; background: var(--dialog-ground); }
+.home .dialog.rename h2 { margin-block-start: -2px; }
+.home .dialog.rename .dialog-said { margin-block-start: -1px; }
+.home .dialog.rename input { height: 29px; margin-block-start: 7px; }
+.home .dialog.rename .dialog-buttons { gap: 16px; margin-block-start: 8px; }
+/* As the original's: its parts 24 apart, each a title of 16 over lines 28 apart — a box's of 16, the box 18 at 25 and its words at 53,
+   the others of 14 —, a switch 24 in from the end, its line 28 high under a title; a line's "Learn more" right under it. */
+.dialog.settings { width: min(720px, calc(100% - 32px)); gap: 24px; }
+.dialog.settings section { display: grid; gap: 8px; justify-items: start; }
+.dialog.settings :is(section > a, p) { font-size: 14px; line-height: 20px; }
+.dialog.settings .check-line { font-size: 16px; line-height: 20px; }
+.dialog.settings .settings-line:has(h3) { min-height: 28px; }
+.dialog.settings .settings-line + a { margin-top: -8px; }
+.dialog.settings input.switch { margin-block: 0; margin-inline-end: 24px; }
+.dialog.settings .dialog-buttons { margin-top: 6px; }
+.dialog.settings .check-line { gap: 10px; }
+.dialog.settings .settings-line { align-items: flex-start; justify-self: stretch; }
+.dialog.settings h2 { line-height: 26px; }
+.dialog.settings .check-line > input { width: 18px; height: 18px; margin: 0 0 0 1px; accent-color: var(--accent); }
+.dialog.settings p { margin: 0; }
+.settings-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.dialog.settings h3 { margin: 0 0 2px; font-size: 16px; font-weight: 500; line-height: 20px; }

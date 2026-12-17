@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Dokumenti Hangul",
-    "description": "Odpre dokumente Hangul (HWP in HWPX) na straneh za branje in urejanje brez Hancom Officea ter jih shrani v njihovem lastnem formatu.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Dokumenti Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Dokument Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Orodje za uvoz",
     "description": "Premakne prostore in zapiske iz drugih orodij v Leafen prek načrta in poročila selitve: Confluence, Evernote, Logseq, SiYuan, shrambe Obsidian in izvozi Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Žeton API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Dokumenti Hangul",
+    "description": "Odpre dokumente Hangul (HWP in HWPX) na straneh za branje in urejanje brez Hancom Officea ter jih shrani v njihovem lastnem formatu.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Dokumenti Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Dokument Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Čakajoče zame",
-        "description": "Zahteve, ki čakajo na vašo odločitev."
+        "description": "Zahteve, ki čakajo, da o njih odloči oseba, po 50 naenkrat: za naslednje podajte nextCursor kot cursor."
       },
       "overview": {
         "name": "Pregled"
+      },
+      "more": {
+        "name": "Več"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Pošta",
-    "description": "Vaš poštni nabiralnik na poštnem strežniku organizacije ali v Gmailu: prejeto pošto, vsako sporočilo in pošto, ki jo pošljete po odobritvi – z obvestilom ob novi pošti.",
+    "description": "Vaš nabiralnik na poštnem strežniku vaše organizacije ali v Gmailu: prejeto in vaše druge mape, vsako sporočilo ter pošto, ki jo pošljete po odobritvi – z obvestilom, ko pride nova pošta.",
     "settings": {
       "imap": {
         "name": "Dohodni poštni strežnik (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Prejeto",
-        "description": "Najnovejša sporočila v vašem nabiralniku."
+        "description": "Najnovejša sporočila v mapi Prejeto osebe ali v eni od njenih drugih map."
+      },
+      "folders": {
+        "name": "Mape",
+        "description": "Poštne mape osebe – prejeto, poslano, osnutki, nezaželena pošta, smeti, njene lastne mape in oznake Gmail – vsaka s posebno rabo in ID-jem, ki ga inbox in read sprejmeta kot folder; odgovor z next vsebuje le nekaj: next vrnite kot cursor za preostanek."
       },
       "read": {
         "name": "Preberi sporočilo",
-        "description": "Besedilo enega sporočila, označeno kot prebrano."
+        "description": "Besedilo enega sporočila iz mape Prejeto ali druge mape, označeno kot prebrano."
       },
       "send": {
         "name": "Pošlji pošto",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Disk",
+    "name": "Pogon WebDAV",
     "description": "Odpre Leafenove strani in datoteke kot mape v Finderju, Windows Explorerju in Officeu prek WebDAV, s prostorom za vaše in deljene datoteke.",
     "surfaces": {
       "importSources": {

@@ -152,7 +152,10 @@ func applyTeamspaceMutation(
 // it takes, their description saved). Leaving needs a
 // membership of one's own: someone in it only through a group ("group") or
 // as everyone in a default one has none to take out, and the screens say so
-// from the same decision.
+// from the same decision. One with their own beside a group's takes their
+// own out and stays through the group — the sidebar's leave says which
+// groups keep them; only the teamspace's settings and its "참여 중" dim
+// leaving for them.
 func authorizeTeamspaceMemberAction(
 	app core.App, authority teamspaceAuthority, teamspace storedTeamspace,
 	decision teamspaceAccessDecisionWire, input teamspaceMutationInput,

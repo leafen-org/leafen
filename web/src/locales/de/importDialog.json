@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion akzeptiert das Token dieser Verbindung nicht mehr. Füge ein neues Token hinzu.",
   "notionUnreachable": "Notion konnte nicht erreicht werden. Überprüfe, ob dieser Server das Internet erreichen kann, und versuche es dann erneut.",
   "notionLimited": "Notion bittet zu warten: derzeit zu viele Anfragen. Versuche es in Kürze erneut.",
+  "notionLimitedWithWait": "Notion hat darum gebeten, zu warten: Derzeit gibt es zu viele Anfragen.",
+  "notionBlocked": "Notion hat den API-Zugriff dieser Verbindung blockiert; ein erneuter Versuch hebt die Blockierung nicht auf. Wende dich an den Notion-Support.",
   "notionFailed": "Notion hat die Anfrage nicht beantwortet. Versuche es in Kürze erneut.",
   "cantScanRoots": "Elemente der obersten Ebene in Notion konnten nicht gescannt werden",
   "fileRetryFinished": "Wiederholung der Dateikopie abgeschlossen: {{copied}} kopiert, {{skipped}} übersprungen.",
@@ -496,7 +498,7 @@
     "leafenCard": "Ein aus Leafen exportiertes Archiv wiederherstellen",
     "subtitle": "Bringe deine Daten aus Dateien oder anderen Apps in Leafen",
     "toolsTitle": "Aus anderen Tools importieren",
-    "toolsDescription": "Apps übertragen Inhalte aus anderen Tools"
+    "toolsDescription": "Seiten-Plugins verschieben Inhalte aus anderen Tools"
   },
   "kindWindow": {
     "title": "{{name}} in Leafen importieren",
@@ -563,7 +565,16 @@
     "toolAgain": "Um erneut zu importieren, öffne die Karte {{name}} unter „Aus anderen Tools importieren“.",
     "peopleKept_one": "{{count}} Notion-Person hat ihren Notion-Namen behalten. Ordne sie in den Einstellungen → Personen → Importierte Personen einem Mitglied zu.",
     "peopleKept_other": "{{count}} Notion-Personen haben ihre Notion-Namen behalten. Ordne sie in den Einstellungen → Personen → Importierte Personen Mitgliedern zu.",
-    "peopleKeptOpen": "Importierte Personen öffnen"
+    "peopleKeptOpen": "Importierte Personen öffnen",
+    "peopleNotInvited_one": "{{count}} Notion-Person wurde noch nicht eingeladen, weil zu viele Einladungen warten, und hat den Notion-Namen behalten. Sobald die Eingeladenen beitreten, wartende Einladungen storniert werden oder ein Admin ihr Konto anlegt, lädt ein erneuter Import sie ein.",
+    "peopleNotInvited_other": "{{count}} Notion-Personen wurden noch nicht eingeladen, weil zu viele Einladungen warten, und haben ihre Notion-Namen behalten. Sobald die Eingeladenen beitreten, wartende Einladungen storniert werden oder ein Admin ihre Konten anlegt, lädt ein erneuter Import den Rest ein.",
+    "peopleNotInvitedOpen": "Wartende Einladungen ansehen",
+    "peopleMailLater_one": "Die Einladungs-E-Mail an {{count}} eingeladene Notion-Person geht später raus, etwa um {{time}}. Um sie früher zu erreichen, kopiere ihren Einladungslink in den Einstellungen → Personen.",
+    "peopleMailLater_other": "Die Einladungs-E-Mails an {{count}} eingeladene Notion-Personen gehen später raus, der Reihe nach, die letzte etwa um {{time}}. Um sie früher zu erreichen, kopiere ihre Einladungslinks in den Einstellungen → Personen.",
+    "peopleMailUnsent_one": "An {{count}} eingeladene Notion-Person ging keine Einladungs-E-Mail. Kopiere ihren Einladungslink in den Einstellungen → Personen und gib ihn weiter.",
+    "peopleMailUnsent_other": "An {{count}} eingeladene Notion-Personen ging keine Einladungs-E-Mail. Kopiere ihre Einladungslinks in den Einstellungen → Personen und gib sie weiter.",
+    "peopleInviteRefused_one": "{{count}} Notion-Person wurde nicht in den Workspace gelassen – wegen der Regeln dieses Servers oder ihrer Organisation. Sobald ein Admin diese Regeln ändert, lädt ein erneuter Import sie ein.",
+    "peopleInviteRefused_other": "{{count}} Notion-Personen wurden nicht in den Workspace gelassen – wegen der Regeln dieses Servers oder ihrer Organisation. Sobald ein Admin diese Regeln ändert, lädt ein erneuter Import sie ein."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "Fast fertig",
     "leftAbout": "Noch ca. {{time}} übrig",
     "leftAlmostDone": "Fast fertig",
+    "notionWaiting": "Notion hat Leafen gebeten, vorerst zu warten. In etwa {{time}} geht es von selbst weiter.",
+    "notionWaitingShort": "Notion hat Leafen gebeten, vorerst zu warten. Gleich geht es von selbst weiter.",
     "durationHours_one": "{{count}} Stunde",
     "durationHours_other": "{{count}} Stunden",
     "durationMinutes_one": "{{count}} Minute",
@@ -732,6 +745,7 @@
     "open": "Importierte Seite öffnen",
     "failure": {
       "provider": "Notion hat eine Anfrage abgelehnt oder nicht beantwortet. Versuche es in Kürze erneut.",
+      "providerBlocked": "Notion hat den API-Zugriff dieser Verbindung gesperrt, und ein erneuter Versuch hebt das nicht auf. Sobald der Notion-Support die Sperre aufhebt, versuche es erneut; was bereits verschoben wurde, bleibt erhalten.",
       "tokenRejected": "Notion akzeptiert das Token der Verbindung nicht mehr. Kopiere das Token der Integration erneut (oder erstelle ein neues) und stelle die Verbindung her; versuche es dann erneut. Was bereits verschoben wurde, bleibt erhalten.",
       "connection": "Die Notion-Verbindung kann nicht verwendet werden: Die Integration wurde entfernt oder ihr Token hat sich geändert. Stelle die Verbindung erneut her und versuche es dann erneut.",
       "scope": "Notion hat der Verbindung nicht erlaubt, die von dir ausgewählten Seiten zu lesen. Teile sie erneut mit der Integration und versuche es dann erneut.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Verschieben von {{name}}",
     "stagingName": "Wird von {{name}} verschoben",
-    "bundleRefused": "Das Bundle konnte nicht importiert werden. Versuche, es in der App erneut zu erstellen.",
-    "bundleRefusedWhy": "Das Bundle konnte nicht importiert werden – {{detail}}. Behebe das Problem in der App und erstelle es erneut.",
-    "bundleUnreadable": "Die Bündeldatei, die die App erstellt hat, konnte nicht gelesen werden. Erstelle sie in der App erneut.",
-    "bundleNotFitting": "Leafen kann einige Teile des Bündels, das die App erstellt hat, nicht importieren. Erstelle es in der App erneut, und wenn das nicht hilft, informiere den Hersteller der App.",
+    "bundleRefused": "Das Bundle konnte nicht importiert werden. Erstelle es im Plugin erneut.",
+    "bundleRefusedWhy": "Das Bundle konnte nicht importiert werden – {{detail}}. Behebe das Problem im Plugin und erstelle es erneut.",
+    "bundleUnreadable": "Die vom Plugin erstellte Bundle-Datei konnte nicht gelesen werden. Erstelle sie im Plugin erneut.",
+    "bundleNotFitting": "Leafen kann einige Teile des vom Plugin erstellten Bundles nicht importieren. Erstelle es im Plugin erneut, und wenn das nicht hilft, wende dich an die Person, die das Plugin erstellt hat.",
     "bundleStopped": "Leafen wurde beim Import des Bündels unterbrochen. Versuche es erneut.",
     "chooseRoot": "Wähle die oberste Seite zum Verschieben aus.",
     "again": "Erneuter Import aus dem neuen Bundle",
     "againLead": "Führt den letzten Plan erneut aus: Neues wird übernommen, was sich in {{name}} geändert hat, wird aktualisiert, und was du in diesem Workspace geändert hast, bleibt erhalten.",
     "earlier": "Du hast bereits aus diesem Tool in diesen Workspace verschoben. Wenn du denselben Inhalt erneut verschiebst, wird dieser Import fortgesetzt; alles andere wird separat verschoben.",
     "earlierFailed": "Was zuvor aus diesem Tool verschoben wurde, konnte nicht geladen werden",
+    "driveVaults": "Obsidian-Vaults in deinem Drive",
+    "driveVaultsFailed": "Die Vaults in deinem Drive konnten nicht geladen werden.",
+    "driveVaultsUnread_one": "{{count}} Vault in deinem Drive konnte nicht gelesen werden",
+    "driveVaultsUnread_other": "{{count}} Vaults in deinem Drive konnten nicht gelesen werden",
+    "driveVaultGetting": "Der Vault {{name}} wird aus deinem Drive abgerufen …",
+    "driveVaultFailed": "Der Vault {{name}} konnte nicht aus deinem Drive abgerufen werden. Wähle ihn erneut, um es noch einmal zu versuchen.",
     "staging": {
       "place": "Ort zum Importieren wird erstellt",
       "upload": "Bundle wird hochgeladen",
       "import": "Bundle wird geprüft und importiert"
     },
     "stagingLead": "Wenn der Vorgang abgeschlossen ist, erscheint ein Entwurf der Inhalte, die verschoben werden. Dieser Ort wird gelöscht, sobald der Import abgeschlossen ist.",
-    "findTitle": "Weitere Apps finden",
-    "findMore": "Apps, die aus anderen Tools umziehen",
-    "findFirst": "Apps, die aus Tools wie Obsidian umziehen",
+    "findTitle": "Weitere Plugins finden",
+    "findMore": "Plugins, die Inhalte aus anderen Tools verschieben",
+    "findFirst": "Plugins, die Inhalte aus Tools wie Obsidian verschieben",
     "scanning": "{{name}}-Bundle wird gelesen …",
     "scanContinues": "Du kannst dieses Fenster schließen. Leafen liest das Paket {{name}} weiter; öffne es erneut, um zu sehen, was verschoben wird.",
-    "scanFailed": "Das Lesen des Bundles wurde gestoppt. Sende es erneut aus der App.",
+    "scanFailed": "Das Lesen des Bundles wurde abgebrochen. Sende es aus dem Plugin erneut.",
     "draftLead": "Verschiebt alles so, wie es aus {{name}} kam. Prüfe, was verschoben wird und wohin.",
     "filesSkipped_one": "{{count}} Datei konnte nicht verschoben werden.",
     "filesSkipped_other": "{{count}} Dateien konnten nicht verschoben werden.",
@@ -868,7 +888,7 @@
       "finish": "Abschluss von Vorlagen und Zeilenverlauf"
     },
     "failure": {
-      "file": "Eine Datei aus {{name}} konnte nicht kopiert werden. Versuche es erneut; wenn es weiter fehlschlägt, lass die Datei aus und sende sie erneut aus der App.",
+      "file": "Eine Datei von {{name}} konnte nicht kopiert werden. Versuche es erneut; wenn es weiterhin fehlschlägt, lasse die Datei weg und sende sie aus dem Plugin erneut.",
       "people": "Die Zuordnung der Personen von {{name}} zu Mitgliedern wurde gestoppt. Versuche es erneut unter Einstellungen → Import."
     }
   },

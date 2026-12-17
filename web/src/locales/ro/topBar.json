@@ -76,6 +76,7 @@
     "invitedNoMailDetail": "Acest server nu trimite e-mailuri, așa că transmite linkul de invitație cu „Copiază linkul de invitație” din rândul persoanei.",
     "inviteMailNoLinkDetail": "Acest server nu are o adresă publică, așa că e-mailul nu conține niciun link: transmite-l cu „Copiază linkul de invitație” din rândul persoanei.",
     "inviteMailLimitedDetail": "S-a depășit limita de e-mailuri de invitație, așa că nu s-a trimis niciun e-mail: transmite linkul de invitație cu „Copiază linkul de invitație” din rândul persoanei.",
+    "inviteMailLaterDetail": "S-a depășit limita de e-mailuri de invitație, așa că mesajul pleacă mai târziu, în jur de {{time}}. Ca să ajungă mai repede, trimite-le linkul de invitație cu „Copiază linkul de invitație” din rândul lor.",
     "inviteMailFailedDetail": "E-mailul de invitație nu a putut fi trimis, așa că transmite linkul de invitație cu „Copiază linkul de invitație” din rândul persoanei."
   },
   "user": "Utilizator",
@@ -111,7 +112,7 @@
     "unknown": "Partajează sau publică pe web"
   },
   "landingBanner": {
-    "text": "Membrii noi ai spațiului de lucru încep pe această pagină",
+    "text": "Persoanele pe care le inviți văd mai întâi această pagină",
     "change": "Schimbă pagina"
   },
   "siteBanner": {
@@ -121,6 +122,7 @@
   },
   "siteReach": {
     "loopback": "Se deschide doar pe acest computer; nimeni altcineva nu îl vede încă.",
+    "loopback_away": "Se deschide doar pe computerul pe care rulează Leafen; nimeni altcineva nu îl vede încă.",
     "home": "Se deschide doar în această rețea; nimeni din afara ei nu îl vede încă."
   },
   "requestEdit": "Solicită acces de editare",
@@ -130,12 +132,12 @@
   "editRequest_not-found": "Nu am putut găsi această pagină.",
   "editRequest_failed": "Cererea nu a fost trimisă. Încearcă din nou.",
   "guestInviteNeedsApproval": "Doar proprietarii spațiului de lucru pot invita oaspeți. Roagă un proprietar să îi adauge.",
-  "requestGuestInvite": "Roagă un proprietar",
-  "guestInviteRequested": "Ați solicitat unui proprietar invitația pentru {{name}}",
+  "guestInviteRequested": "Ai cerut acces pentru {{name}}",
   "inviteFailed": "Invitația nu a putut fi procesată",
   "inviteFailedOk": "OK",
   "email": "Invitat prin e-mail",
   "emailNotSent": "Niciun e-mail trimis",
+  "emailLater": "Emailul pleacă în jur de {{time}}",
   "emailNoLink": "E-mailul nu conține un link",
   "fullAccessDescription": "Editează, sugerează, comentează și partajează",
   "canEditDescription": "Editează, sugerează și comentează",
@@ -287,7 +289,9 @@
   "discardInvite": "Da",
   "keepInvite": "Anulează",
   "appManaged": "Gestionat de aplicație",
+  "platformManaged": "Gestionat de aplicație",
   "openApp": "Deschide aplicația",
+  "platformOpen": "Deschide aplicația",
   "copiedRestrictedPageLink": "Link copiat. Doar persoanele care au deja acces îl pot deschide.",
   "copiedPageLinkWebLinkOn": "Link copiat. Îl pot deschide doar persoanele care au deja acces — pentru linkul public, folosește „Copiază linkul” din Partajare.",
   "copiedPrivatePageLink": "Link copiat. Doar tu îl poți deschide până când partajezi pagina.",
@@ -380,5 +384,45 @@
   "shareOffline": {
     "title": "Fără conexiune la server",
     "body": "Partajarea și publicarea se pot schimba după ce te conectezi din nou."
+  },
+  "splitBand": {
+    "blockMove": "O mutare între această pagină și {{other}} nu a reușit și nu a putut fi anulată, așa că administratorul serverului a lăsat-o așa cum era.",
+    "workspaceMove": "Mutarea acestei pagini într-un alt spațiu de lucru nu a reușit și nu a putut fi anulată, așa că administratorul serverului a lăsat-o așa cum era.",
+    "blockMoveGivenUp": "Mutarea blocurilor între această pagină și {{other}} a eșuat și nu au putut fi puse toate la loc. Blocurile au rămas așa:",
+    "blockCopyGivenUp": "Copierea blocurilor în această pagină a eșuat și blocurile copiate nu au putut fi eliminate toate. Acestea au rămas:",
+    "moveStopped": "Mutarea a eșuat și nu totul a putut fi pus la loc. Au rămas la sfârșitul {{place}}: {{parts}}",
+    "copyStopped": "Copierea a eșuat și nu tot ce a fost copiat a putut fi eliminat. Au rămas în {{place}}: {{parts}}",
+    "side": "În {{place}}: {{parts}}",
+    "sideLast": "La sfârșitul {{place}}: {{parts}}",
+    "otherPage": "o altă pagină",
+    "otherWorkspace": "un alt spațiu de lucru",
+    "untitledPage": "Pagină nouă",
+    "untitledWorkspace": "Spațiu de lucru fără titlu",
+    "databaseGroup": "{{parts}} din „{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} dintr-o bază de date",
+    "part": {
+      "blocks_one": "{{count}} bloc",
+      "blocks_few": "{{count}} blocuri",
+      "blocks_other": "{{count}} de blocuri",
+      "database": "baza de date în sine",
+      "views_one": "{{count}} vizualizare",
+      "views_few": "{{count}} vizualizări",
+      "views_other": "{{count}} de vizualizări",
+      "properties_one": "{{count}} proprietate",
+      "properties_few": "{{count}} proprietăți",
+      "properties_other": "{{count}} de proprietăți",
+      "rows_one": "{{count}} rând",
+      "rows_few": "{{count}} rânduri",
+      "rows_other": "{{count}} de rânduri",
+      "databaseParts_one": "{{count}} altă parte",
+      "databaseParts_few": "{{count}} alte părți",
+      "databaseParts_other": "{{count}} de alte părți",
+      "pages": "paginile",
+      "content": "conținutul paginii",
+      "comments": "comentarii",
+      "databases": "baze de date",
+      "files": "fișiere",
+      "other": "alte înregistrări"
+    }
   }
 }

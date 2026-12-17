@@ -1,5 +1,7 @@
 import { imeComposing } from "@/lib/fieldKeyBoundary";
-import { cellLine, cellOnLine } from "./tableCellLine";
+import { rowChangedHere } from "@/lib/rowsChangedHere";
+import { cellLine, cellLineName, cellOnLine } from "./tableCellLine";
+import { lineRowId } from "./viewGroupLines";
 import { carryChoiceWithRow } from "./tableChoiceCarried";
 import type { TablePart } from "./tableInteractionModel";
 
@@ -23,7 +25,8 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
  * and after ⌘Z in it (tableCellUndoneChoice.ts): the cell drawn chosen, a
  * letter then opening its editor with it, ↓ choosing the cell below.
  * A row the view had no more while it was written (useHeldCellEditor)
- * leaves none chosen.
+ * leaves none chosen. One not changed here goes by its row, whose line only
+ * someone else's change can have moved.
  * The focus goes in the next frame, the editor closed by then; a key pressed
  * before it, the focus on the page's body meanwhile, chooses the cell at once
  * and goes to it, as if it had come a frame later.
@@ -31,8 +34,8 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
 export function keepCellChosen(cell: HTMLElement, below: TablePart | false = false, followRow = false) {
   if (cell.closest('[data-row-held-out="true"]')) return;
   const grid = cell.closest<HTMLElement>('[role="grid"]');
-  const row = cellLine(cell), column = cell.dataset.colIndex;
-  const follows = followRow || carryChoiceWithRow(cell, Boolean(below));
+  const row = cellLine(cell), column = cell.dataset.colIndex, rowId = lineRowId(cellLineName(cell) ?? "");
+  let follows = followRow || carryChoiceWithRow(cell, Boolean(below));
   const onLine = (line: number) => follows ? null : cellOnLine(grid, line, column);
   let done = false;
   // Whether it chose the cell (or the one below): once, in the next frame or at a key before it.
@@ -47,6 +50,8 @@ export function keepCellChosen(cell: HTMLElement, below: TablePart | false = fal
     // choice.
     const handedBack = active instanceof HTMLElement && cell.contains(active) && active.matches(CELL_CONTROL);
     if (active && active !== document.body && !handedBack) return false;
+    // Rows someone else brought in over it in that frame moved its line, not its row (rowsChangedHere.ts).
+    follows ||= Boolean(rowId) && !rowChangedHere(rowId);
     const next = below && row + 1 < below.end ? (follows ? cellBelow(cell) : onLine(row + 1)) : null;
     // A row its value drew anew under another group leaves its cell gone: the line it stood on takes the focus
     // (useChosenCellOutlivesRow puts the choice on that line of its group).

@@ -68,7 +68,8 @@ func changeManagedUserEmail(event *core.RequestEvent, action string) error {
 	userID := strings.TrimSpace(event.Request.PathValue("userId"))
 	input := leafen.AccountEmailMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, "Check the email.")
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput,
+			leafen.RefusalMessage("Check the email.", leafen.RequestBodyProblem("email change", err)))
 	}
 	email, valid := leafen.NormalizeEmailIdentity(input.Email)
 	if !valid {

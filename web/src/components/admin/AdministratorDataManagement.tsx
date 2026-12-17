@@ -12,6 +12,7 @@ import { productErrorMessage, type ProductErrorContext } from "../../lib/product
 import type { Session } from "../../types";
 import { AdministratorScheduledBackup } from "./AdministratorScheduledBackup";
 import { ServerMoveSetting } from "./ServerMoveSetting";
+import { ServerResetSection } from "./ServerResetSection";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingRow } from "./AdministratorSettingRows";
 import dataStyles from "./AdministratorDataManagement.module.css";
@@ -20,6 +21,7 @@ import { useSettledPress } from "@/lib/settledPress";
 import { ReadFailed } from "../ReadFailed";
 import { BackupRestoreCommand, backupFileName } from "./BackupRestoreCommand";
 import { BackupProgressLine } from "./BackupProgress";
+import { AdministratorHeldUndos } from "./AdministratorHeldUndos";
 
 type BackupAction = "create" | "retry" | "cancel" | "download" | null;
 type BackupActionResult = {
@@ -35,12 +37,16 @@ const terminalBackup = (job: AdministratorBackupJob) => !activeBackup(job);
 
 /**
  * The server's data pages (2026-11-05: one 2028px page of eight groups): 백업 is
- * the schedule and a backup file to take away, 예비 서버 the replica and the pair,
- * 복원 및 옮기기 going back to a backup or moving to another server.
+ * the moves held while going back, while there are any, the schedule and a
+ * backup file to take away, 예비 서버 the replica and the pair,
+ * 복원 및 옮기기 going back to a backup or moving to another server, and last
+ * resetting the server to an empty one.
  */
-export function AdministratorDataManagement({ session, part, onSelectSection }: {
+export function AdministratorDataManagement({ session, part, heldMove, onSelectSection }: {
   session: Session;
   part: "data" | "standby" | "restore";
+  /** The move a notice opened this for ("" where it names none). */
+  heldMove?: string;
   onSelectSection?: (section: "data" | "standby" | "restore") => void;
 }) {
   if (part === "standby") return <AdministratorScheduledBackup session={session} part="standby" onSelectSection={onSelectSection} />;
@@ -49,11 +55,15 @@ export function AdministratorDataManagement({ session, part, onSelectSection }: 
       <>
         <AdministratorScheduledBackup session={session} part="restore" onSelectSection={onSelectSection} />
         <ServerMoveSetting session={session} />
+        {/* Last, as a workspace's deletion ends its settings. */}
+        <ServerResetSection session={session} />
       </>
     );
   }
   return (
     <>
+      {/* First while there are any: their pages stay closed until one is chosen. */}
+      <AdministratorHeldUndos session={session} asked={heldMove} />
       <AdministratorScheduledBackup session={session} part="backup" onSelectSection={onSelectSection} />
       <BackupFileSection session={session} />
     </>
@@ -316,6 +326,7 @@ function backupMessage(error: unknown, context: ProductErrorContext) {
 function backupFailedKey(code: string) {
   if (code === administratorErrorCodes.backupNoSpace) return "backup.failedNoSpace";
   if (code === administratorErrorCodes.backupBusy) return "backup.failedBusy";
+  if (code === administratorErrorCodes.backupStoredFilesAway) return "schedule.failedFilesAway";
   return "backup.failedHelp";
 }
 

@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "File",
-      "closeWindow": "Isara ang window"
+      "closeWindow": "Isara ang window",
+      "switchService": "Lumipat ng serbisyo",
+      "openOnWeb": "Buksan sa web",
+      "print": "I-print…"
     },
     "edit": {
       "title": "I-edit",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Tanawin",
-      "developerTools": "I-toggle ang Mga Developer Tool"
+      "reload": "I-reload",
+      "forceReload": "Puwersahing I-reload",
+      "developerTools": "I-toggle ang Mga Developer Tool",
+      "sidebar": "Ipakita/Itago ang Sidebar",
+      "zoomIn": "Mag-zoom In",
+      "zoomOut": "Mag-zoom Out",
+      "actualSize": "Aktuwal na Sukat",
+      "fullScreen": "I-toggle ang Buong Screen"
+    },
+    "history": {
+      "title": "Kasaysayan",
+      "back": "Bumalik",
+      "forward": "Sumulong"
     },
     "window": {
       "title": "Window",
@@ -73,7 +88,14 @@
     "keepInBackground": "Panatilihin sa Background",
     "showImmediately": "Ipakita Agad"
   },
+  "caption": {
+    "minimize": "I-minimize",
+    "maximize": "I-maximize",
+    "restore": "I-restore",
+    "close": "Isara"
+  },
   "text": {
+    "menu": "Menu ng teksto",
     "addToDictionary": "Idagdag sa diksyunaryo",
     "disableSpellCheck": "I-disable ang spell check",
     "enableSpellCheck": "I-enable ang spell check",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Lahat ng File"
   },
+  "page": {
+    "leaveAsk": "Sigurado ka bang gusto mong umalis sa pahinang ito?",
+    "leave": "Umalis sa pahina",
+    "stay": "Manatili sa pahina"
+  },
   "fatal": {
     "windowFailed": "Hindi mabuksan ng Leafen ang window nito: {{error}}",
     "webviewMissing": "Kailangan ng Leafen ang Microsoft Edge WebView2 Runtime para mabuksan ang window nito. Piliin ang OK para mabuksan ang page na nag-aalok nito, i-install ito, at buksan muli ang Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Ginagamit lang ng Leafen ang iyong lokasyon kapag pinili mo ang Kasalukuyang lokasyon para sa isang lugar.",
     "camera": "Ginagamit lang ng Leafen ang camera kapag pinili mong i-scan ang QR code ng isang server.",
-    "faceId": "Ginagamit lang ng Leafen ang Face ID kapag muli kang nag-sign in sa Leafen ng teleponong ito."
+    "microphone": "Ginagamit lang ng Leafen ang mikropono kapag hinihiling ito ng screen na ginagamit mo, gaya ng clip o huddle sa messenger, o ng app na nagre-record ng tunog.",
+    "computerCamera": "Ginagamit lang ng Leafen ang camera kapag hinihiling ito ng screen na ginagamit mo, gaya ng video clip o huddle sa messenger, o ng app na gumagamit ng camera."
+  },
+  "phonePush": {
+    "newNotice": "Bagong notification"
   }
 }

@@ -1,0 +1,379 @@
+package v3
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"leafen.org/leafen/internal/servedfiles"
+)
+
+// A file's versions, in Google's revisions resource: each upload of new
+// content keeps the one before, the drive lets one go thirty days after a
+// newer came or once a hundred newer are kept, unless it is kept forever or
+// has a name, and its editors list, download, name, keep, restore and delete
+// them. A version's name is Leafen's own field of the resource: Google keeps
+// the names its editors' version history gives versions out of its API.
+
+const (
+	revisionKept    = 30 * 24 * time.Hour
+	revisionsKept   = 100
+	keptForeverMost = 200
+	// versionNameMost is how many letters a version's name has at most.
+	versionNameMost = 200
+)
+
+type revisionRow struct {
+	id, mimeType, modified, key string
+	modifier, name, email       sql.NullString
+	originalName, md5, sha256   sql.NullString
+	sha1                        sql.NullString
+	size                        int64
+	keepForever                 bool
+	// How an editor made it ('' for one uploaded), and since when it holds
+	// that editor's work (saveFromEditor).
+	saveKind, begun string
+	// The name a person gave it, '' for none.
+	label string
+}
+
+const revisionSelect = `SELECT r.id, r.mime_type, r.modified_time, r.blob, r.last_modifying_user_id,
+	m.display_name, m.email_address, r.original_filename, r.md5_checksum, r.sha256_checksum, r.size, r.keep_forever,
+	r.save_kind, r.begun_time, r.name, r.sha1_checksum
+	FROM revisions r LEFT JOIN members m ON m.user_id = r.last_modifying_user_id`
+
+func scanRevision(row scanner) (*revisionRow, error) {
+	var r revisionRow
+	err := row.Scan(&r.id, &r.mimeType, &r.modified, &r.key, &r.modifier, &r.name, &r.email,
+		&r.originalName, &r.md5, &r.sha256, &r.size, &r.keepForever, &r.saveKind, &r.begun, &r.label, &r.sha1)
+	return &r, err
+}
+
+// content is a version's content as another version or file takes it: the
+// bytes the drive holds, named and not read.
+func (r *revisionRow) content(mimeType string) *content {
+	return &content{key: r.key, md5: r.md5.String, sha256: r.sha256.String, sha1: r.sha1.String, size: r.size, originalName: r.originalName.String, mimeType: mimeType}
+}
+
+func (r *revisionRow) resource(person member) map[string]any {
+	resource := map[string]any{"kind": "drive#revision", "id": r.id, "mimeType": r.mimeType,
+		"modifiedTime": r.modified, "keepForever": r.keepForever, "published": false,
+		"size": strconv.FormatInt(r.size, 10)}
+	if r.originalName.Valid {
+		resource["originalFilename"] = r.originalName.String
+	}
+	// Leafen's own field: how an editor made the version, which its history
+	// folds a stretch of work by.
+	if r.saveKind != "" {
+		resource["saveKind"] = r.saveKind
+	}
+	if r.label != "" {
+		resource["name"] = r.label
+	}
+	if r.md5.Valid {
+		resource["md5Checksum"] = r.md5.String
+	}
+	if r.sha256.Valid {
+		resource["sha256Checksum"] = r.sha256.String
+	}
+	if r.sha1.Valid {
+		resource["sha1Checksum"] = r.sha1.String
+	}
+	if r.modifier.Valid {
+		resource["lastModifyingUser"] = user(r.modifier.String, r.name.String, r.email.String, person)
+	}
+	return resource
+}
+
+// revisionsOf finds the item whose versions a request names, for someone
+// who may read them: its editors.
+func (api *API) revisionsOf(response http.ResponseWriter, request *http.Request, person member, q querier) (*file, string, bool) {
+	id := request.PathValue("fileId")
+	item, role, err := api.find(request.Context(), q, person, id, "reader")
+	if !api.answerFind(response, id, err) {
+		return nil, "", false
+	}
+	if item.isFolder() || item.isShortcut() {
+		writeForbidden(response, "revisionsNotSupported", "The file does not support revisions.")
+		return nil, "", false
+	}
+	if !atLeast(role, "writer") {
+		writeForbidden(response, "insufficientFilePermissions", "The user does not have sufficient permissions for this file.")
+		return nil, "", false
+	}
+	return item, role, true
+}
+
+func (api *API) listRevisions(response http.ResponseWriter, request *http.Request, person member) {
+	size, offset, ok := pageOf(response, request, 200)
+	if !ok {
+		return
+	}
+	db := api.store.DB()
+	item, _, ok := api.revisionsOf(response, request, person, db)
+	if !ok {
+		return
+	}
+	published, err := publicationOf(request.Context(), db, item.ID)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	rows, err := db.QueryContext(request.Context(), revisionSelect+` WHERE r.file_id = ? ORDER BY r.modified_time, r.rowid LIMIT ? OFFSET ?`,
+		item.ID, size+1, offset)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	defer rows.Close()
+	list := []any{}
+	for rows.Next() {
+		r, err := scanRevision(rows)
+		if err != nil {
+			writeBackendError(response)
+			return
+		}
+		resource := r.resource(person)
+		sayPublished(resource, published, item, r.id, false, person)
+		list = append(list, resource)
+	}
+	answer := map[string]any{"kind": "drive#revisionList"}
+	if len(list) > size {
+		list = list[:size]
+		answer["nextPageToken"] = strconv.Itoa(offset + size)
+	}
+	answer["revisions"] = list
+	fields := request.URL.Query().Get("fields")
+	if fields == "" {
+		fields = "kind,nextPageToken,revisions(kind,id,mimeType,modifiedTime)"
+	}
+	writeFields(response, fields, answer)
+}
+
+func (api *API) oneRevision(response http.ResponseWriter, request *http.Request, person member, q querier) (*file, string, *revisionRow, bool) {
+	item, role, ok := api.revisionsOf(response, request, person, q)
+	if !ok {
+		return nil, "", nil, false
+	}
+	id := request.PathValue("revisionId")
+	if id == "head" && item.HeadRevision.Valid {
+		id = item.HeadRevision.String
+	}
+	r, err := scanRevision(q.QueryRowContext(request.Context(), revisionSelect+` WHERE r.file_id = ? AND r.id = ?`, item.ID, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(response, http.StatusNotFound, "notFound", "Revision not found: "+id+".")
+		return nil, "", nil, false
+	}
+	if err != nil {
+		writeBackendError(response)
+		return nil, "", nil, false
+	}
+	return item, role, r, true
+}
+
+func (api *API) getRevision(response http.ResponseWriter, request *http.Request, person member) {
+	item, role, r, ok := api.oneRevision(response, request, person, api.store.DB())
+	if !ok {
+		return
+	}
+	if request.URL.Query().Get("alt") == "media" {
+		// A writer kept from downloading, copying and printing it takes no version's bytes either.
+		if !mayTakeVersion(item, role, r.id) {
+			writeForbidden(response, "cannotDownloadFile", "The user doesn't have permission to download this file.")
+			return
+		}
+		api.read(person, item)
+		name := item.Name
+		if r.originalName.Valid {
+			name = r.originalName.String
+		}
+		// Leafen's differenceFrom: the version as its difference from another
+		// the reader has, where the two share bytes.
+		if base := request.URL.Query().Get("differenceFrom"); base != "" && api.files != nil {
+			from, err := scanRevision(api.store.DB().QueryRowContext(request.Context(), revisionSelect+` WHERE r.file_id = ? AND r.id = ?`, item.ID, base))
+			if err == nil && api.serveDifference(response, request, from.key, r.key) {
+				return
+			}
+		}
+		if content, ok := api.openKey(response, request, r.key); ok {
+			defer content.Close()
+			servedfiles.ServeSignedIn(response, request, servedFile(name, r.mimeType, r.modified), content)
+		}
+		return
+	}
+	fields := request.URL.Query().Get("fields")
+	if fields == "" {
+		fields = "kind,id,mimeType,modifiedTime"
+	}
+	api.answerRevision(response, request, person, item, r, fields)
+}
+
+// updateRevision answers revisions.update: keepForever, how the version is
+// published to the web (publish.go), and Leafen's name, "" taking it away.
+func (api *API) updateRevision(response http.ResponseWriter, request *http.Request, person member) {
+	var wanted struct {
+		KeepForever *bool   `json:"keepForever"`
+		Name        *string `json:"name"`
+		publishInput
+	}
+	if err := readJSON(request.Body, &wanted); err != nil {
+		writeUnreadJSON(response, err)
+		return
+	}
+	ctx := request.Context()
+	db := api.store.DB()
+	item, role, r, ok := api.oneRevision(response, request, person, db)
+	if !ok {
+		return
+	}
+	if wanted.given() {
+		if err := api.labelWrite(ctx, func(ctx context.Context, tx *sql.Tx) error {
+			return api.publishFile(ctx, tx, person, item, role, r.id, wanted.publishInput)
+		}); err != nil {
+			writeFailure(response, err)
+			return
+		}
+	}
+	if wanted.KeepForever != nil && *wanted.KeepForever != r.keepForever {
+		if !keepsVersions(item, role) {
+			writeForbidden(response, "insufficientFilePermissions", "Only the file's owner, or a shared drive's manager, may keep a version forever.")
+			return
+		}
+		if *wanted.KeepForever {
+			if err := mayKeepAnother(ctx, db, item.ID); err != nil {
+				writeFailure(response, err)
+				return
+			}
+		}
+		if _, err := db.ExecContext(ctx, `UPDATE revisions SET keep_forever = ? WHERE id = ?`, boolInt(*wanted.KeepForever), r.id); err != nil {
+			writeBackendError(response)
+			return
+		}
+		r.keepForever = *wanted.KeepForever
+	}
+	if wanted.Name != nil {
+		name := strings.TrimSpace(*wanted.Name)
+		if utf8.RuneCountInString(name) > versionNameMost || strings.ContainsFunc(name, unicode.IsControl) {
+			writeInvalid(response, "A version's name has at most 200 letters, on one line.")
+			return
+		}
+		if name != r.label {
+			if _, err := db.ExecContext(ctx, `UPDATE revisions SET name = ? WHERE id = ?`, name, r.id); err != nil {
+				writeBackendError(response)
+				return
+			}
+			r.label = name
+		}
+	}
+	fields := request.URL.Query().Get("fields")
+	if fields == "" {
+		fields = "kind,id,mimeType,modifiedTime"
+	}
+	api.answerRevision(response, request, person, item, r, fields)
+}
+
+// answerRevision answers a version, with how it is published.
+func (api *API) answerRevision(response http.ResponseWriter, request *http.Request, person member, item *file, r *revisionRow, fields string) {
+	published, err := publicationOf(request.Context(), api.store.DB(), item.ID)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	resource := r.resource(person)
+	sayPublished(resource, published, item, r.id, request.PathValue("revisionId") == "head", person)
+	writeFields(response, fields, resource)
+}
+
+// keepsVersions says whether a role may keep a version forever or delete
+// one: as the original's, who may delete the file for good — its owner, or a
+// shared drive's manager. Its other editors see Download alone of the two.
+func keepsVersions(item *file, role string) bool {
+	return role == "owner" || item.Drive.Valid && role == "organizer"
+}
+
+// mayKeepAnother refuses a version more to keep for good than a file keeps.
+func mayKeepAnother(ctx context.Context, q querier, fileID string) error {
+	var kept int
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM revisions WHERE file_id = ? AND keep_forever = 1`, fileID).Scan(&kept)
+	if err == nil && kept >= keptForeverMost {
+		return forbidden("revisionKeepForeverLimitReached", "A file keeps at most 200 versions forever.")
+	}
+	return err
+}
+
+// deleteRevision answers revisions.delete: any version, for who may keep
+// versions; the current one where there is another, which becomes current.
+func (api *API) deleteRevision(response http.ResponseWriter, request *http.Request, person member) {
+	db := api.store.DB()
+	item, role, r, ok := api.oneRevision(response, request, person, db)
+	if !ok {
+		return
+	}
+	if !keepsVersions(item, role) {
+		writeForbidden(response, "insufficientFilePermissions", "Only the file's owner, or a shared drive's manager, may delete a version.")
+		return
+	}
+	head := item.HeadRevision.Valid && item.HeadRevision.String == r.id
+	// One of a file a hold or a retention rule keeps leaves its history alone.
+	if err := api.labelWrite(request.Context(), func(ctx context.Context, tx *sql.Tx) error {
+		// Published on its own, it ends there.
+		if _, err := tx.ExecContext(ctx, `UPDATE published_files SET live = 0, revision_id = '' WHERE file_id = ? AND revision_id = ?`, item.ID, r.id); err != nil {
+			return err
+		}
+		if head {
+			if err := api.headBack(ctx, tx, item, r.id); err != nil {
+				return err
+			}
+		}
+		return api.dropRevisions(ctx, tx, []string{r.id}, time.Now())
+	}); errors.Is(err, errOnlyVersion) {
+		writeError(response, http.StatusBadRequest, "cannotDeleteHeadRevision", "A file's only version can't be deleted.")
+		return
+	} else if err != nil {
+		writeBackendError(response)
+		return
+	}
+	response.WriteHeader(http.StatusNoContent)
+}
+
+// restoreRevision makes a version the file's newest again (Leafen's: in
+// Google's drive its editors do, and a client uploads the old bytes anew).
+// An editor the file is open in finds the newer version and opens it.
+func (api *API) restoreRevision(response http.ResponseWriter, request *http.Request, person member) {
+	ctx := request.Context()
+	_, _, r, ok := api.oneRevision(response, request, person, api.store.DB())
+	if !ok {
+		return
+	}
+	mimeType := api.formOf(ctx, r)
+	tx, err := api.store.DB().BeginTx(ctx, nil)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	defer tx.Rollback()
+	// Found again in the change's transaction: the version and the person's right may have gone meanwhile.
+	item, role, ok := api.revisionsOf(response, request, person, tx)
+	if !ok {
+		return
+	}
+	if r, err = scanRevision(tx.QueryRowContext(ctx, revisionSelect+` WHERE r.file_id = ? AND r.id = ?`, item.ID, r.id)); err != nil {
+		writeError(response, http.StatusNotFound, "notFound", "Revision not found.")
+		return
+	}
+	if _, _, err := api.saveFromEditor(ctx, tx, person, item, role, r.content(mimeType), mimeType, restoredKind); err != nil {
+		writeFailure(response, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		writeBackendError(response)
+		return
+	}
+	api.answerFile(response, request, person, item.ID, http.StatusOK)
+}

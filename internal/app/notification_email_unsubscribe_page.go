@@ -35,7 +35,7 @@ func notificationEmailUnsubscribePage(language string, words unsubscribePageWord
 	}
 	page := `<!doctype html><html lang="` + lang + `"><head><meta charset="utf-8">` +
 		`<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">` +
-		`<title>` + html.EscapeString(words.Title) + ` | Leafen</title>` +
+		`<title>` + html.EscapeString(words.Title) + ` | Leafen</title>` + appIconLink() +
 		`<script nonce="` + nonce + `">try{const p=localStorage.getItem("leafen:theme")||"system";` +
 		`document.documentElement.dataset.theme=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch{}</script>` +
 		`<style nonce="` + nonce + `">` + notificationEmailUnsubscribeStyle + `</style></head><body><main>` +
@@ -53,7 +53,7 @@ func notificationEmailUnsubscribePage(language string, words unsubscribePageWord
 		if words.Button != "" {
 			class = "quiet"
 		}
-		page += `<a class="` + class + `" href="/settings?section=notifications">` + html.EscapeString(words.Settings) + `</a>`
+		page += `<a class="` + class + `" href="` + pagesSettingsAddress("section=notifications") + `">` + html.EscapeString(words.Settings) + `</a>`
 	}
 	return page + `</main></body></html>`
 }
@@ -85,7 +85,7 @@ func notificationEmailUnsubscribeResponse(event *core.RequestEvent, status int, 
 	header := event.Response.Header()
 	header.Set("Cache-Control", "no-store")
 	header.Set("Referrer-Policy", "no-referrer")
-	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
+	header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
 		"'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	return event.HTML(status, notificationEmailUnsubscribePage(language, words, nonce))
 }

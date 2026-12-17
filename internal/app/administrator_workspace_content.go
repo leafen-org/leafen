@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -252,8 +253,12 @@ func listAdministratorWorkspacePages(event *core.RequestEvent) error {
 	query := event.Request.URL.Query()
 	parentID := strings.TrimSpace(query.Get("parentId"))
 	offset, valid := decodeAdministratorContentOffset(query.Get("cursor"))
-	if !valid || len(parentID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the page list position.")
+	if !valid {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page list query.", queryCursorProblem))
+	}
+	if len(parentID) > maxWorkspacePermissionIdentifierLength {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page list query.",
+			fmt.Sprintf("parentId has at most %d characters", maxWorkspacePermissionIdentifierLength)))
 	}
 	where := `[[page]].[[parent_id]] = '' AND COALESCE([[page]].[[data_source_id]], '') = ''`
 	if parentID != "" {
@@ -276,10 +281,10 @@ func listAdministratorWorkspacePages(event *core.RequestEvent) error {
 		next := "o:" + strconv.Itoa(offset+administratorContentPageLimit)
 		list.NextCursor = &next
 	}
-	// Looking through a workspace's pages is kept once, at its top.
+	// Looking through a workspace's pages is kept at its top, once for an
+	// hour of looking (administrator_workspace_content_browse.go).
 	if parentID == "" && offset == 0 {
-		if err := recordWorkspaceContentEvent(event.App, workspace, actorID, administratorContentBrowsePages,
-			"workspace", workspace.ID, workspace.Name); err != nil {
+		if err := recordWorkspaceContentBrowse(event.App, workspace, actorID, administratorContentBrowsePages); err != nil {
 			return administratorContentError(event, err, "record")
 		}
 	}
@@ -424,7 +429,7 @@ func listWorkspaceServerAdministratorLog(event *core.RequestEvent) error {
 func answerAdministratorContentLog(event *core.RequestEvent, workspaceID string) error {
 	log, valid, err := administratorContentLog(event.App, workspaceID, event.Request.URL.Query().Get("cursor"))
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the list position.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the log query.", queryCursorProblem))
 	}
 	if err != nil {
 		return administratorContentError(event, err, "log")

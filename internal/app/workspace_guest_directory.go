@@ -38,7 +38,11 @@ func readWorkspaceGuestDirectory(event *core.RequestEvent) error {
 	cursor, cursorValid := decodeWorkspaceGuestCursor(query.Get("cursor"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || !cursorValid ||
 		len(query) > 1 || (len(query) == 1 && !query.Has("cursor")) {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, "Check the guest query.")
+		problem := "it takes cursor, the nextCursor the last answer gave, and nothing else"
+		if !cursorValid {
+			problem = queryCursorProblem
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, refusalMessage("Check the guest query.", problem))
 	}
 	authorization, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
 	if err != nil {
@@ -102,14 +106,40 @@ func guestSharesSQL(filter string) string {
 // guestShareAccountSQL is the account a share names, given its principal's
 // type and ID and the share's workspace: a person's own share, or the account
 // whose address it is, verified and proven or trusted by that workspace; NULL
-// for an address no account has.
+// for an address no account has. An account's address is kept lowered and
+// trimmed (its table's check), so it is found by its key: lowered again, each
+// share's lookup read every address on the server, and a workspace's guests
+// grew as their count times the server's addresses — every share window,
+// every People sync and every share given read them.
 func guestShareAccountSQL(principalType, principalID, workspaceID string) string {
 	return `CASE WHEN ` + principalType + ` = 'user' THEN ` + principalID + ` ELSE (
 					SELECT [[email]].[[user_id]] FROM {{leafen_account_emails}} [[email]]
-					WHERE lower(trim([[email]].[[email]])) = lower(trim(` + principalID + `))
+					WHERE [[email]].[[email]] = lower(trim(` + principalID + `))
 						AND ` + provenAccountEmailInSQL("[[email]].", workspaceID) + `
 					ORDER BY [[email]].[[user_id]] LIMIT 1
 				) END`
+}
+
+// workspaceGuestAccountSQL is whether the account in account is a guest of
+// the workspace bound as workspaceId by the rule of its guests' table
+// (workspaceGuestSharesSQL), asked of that account alone: outside it, with a
+// share there of its own or at an address of theirs proven, or trusted there, on
+// a page that counts — found by the account's shares and addresses, where a
+// look in the table read every share of the workspace for each one asked.
+func workspaceGuestAccountSQL(account string) string {
+	return `(` + guestAccountOutsideSQL(account, "{:workspaceId}",
+		"(SELECT [[guest_place]].[[workspace_owner]] FROM {{leafen_workspaces}} [[guest_place]] WHERE [[guest_place]].[[id]] = {:workspaceId})") + `
+		AND (EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[guest_own_share]] INDEXED BY [[idx_leafen_page_permissions_actor_page]]
+				JOIN {{leafen_pages}} [[guest_own_page]] ON [[guest_own_page]].[[id]] = [[guest_own_share]].[[page_id]]
+				WHERE [[guest_own_share]].[[workspace_id]] = {:workspaceId} AND [[guest_own_share]].[[principal_type]] = 'user'
+					AND [[guest_own_share]].[[principal_id]] = ` + account + ` AND ` + guestSharePageStandsSQL("[[guest_own_page]].") + `)
+			OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[guest_address]]
+				WHERE [[guest_address]].[[user_id]] = ` + account + ` AND ` + provenAccountEmailInSQL("[[guest_address]].", "{:workspaceId}") + `
+					AND EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[guest_address_share]] INDEXED BY [[idx_leafen_page_permissions_email_address]]
+						JOIN {{leafen_pages}} [[guest_address_page]] ON [[guest_address_page]].[[id]] = [[guest_address_share]].[[page_id]]
+						WHERE [[guest_address_share]].[[principal_type]] = 'email'
+							AND lower(trim([[guest_address_share]].[[principal_id]])) = +[[guest_address]].[[email]]
+							AND [[guest_address_share]].[[workspace_id]] = {:workspaceId} AND ` + guestSharePageStandsSQL("[[guest_address_page]].") + `))))`
 }
 
 // guestAccountOutsideSQL is whether the account a share names (account, NULL
@@ -300,7 +330,11 @@ func readWorkspaceGuestPages(event *core.RequestEvent) error {
 		afterAt, afterPage = parsed, page
 	}
 	if workspaceID == "" || guest == "" || len(guest) > 512 {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, "Check the guest query.")
+		problem := "guest is the guest's key, as GET /workspaces/{workspaceId}/guests gives it"
+		if strings.TrimSpace(query.Get("guest")) != "" && strings.TrimSpace(query.Get("cursor")) != "" {
+			problem = queryCursorProblem
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, refusalMessage("Check the guest query.", problem))
 	}
 	guest, err := workspaceGuestKeyOf(event.App, workspaceID, guest)
 	if err != nil {

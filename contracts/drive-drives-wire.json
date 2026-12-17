@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-drives",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "drivesList", "tsName": "list", "name": "drives.list", "http": { "method": "GET", "path": "/drive/v3/drives" }, "answer": "DriveList" },
+    { "goName": "drivesGet", "tsName": "get", "name": "drives.get", "http": { "method": "GET", "path": "/drive/v3/drives/{driveId}" }, "answer": "Drive" },
+    { "goName": "drivesCreate", "tsName": "create", "name": "drives.create", "http": { "method": "POST", "path": "/drive/v3/drives" }, "answer": "Drive" },
+    { "goName": "drivesUpdate", "tsName": "update", "name": "drives.update", "http": { "method": "PATCH", "path": "/drive/v3/drives/{driveId}" }, "answer": "Drive" },
+    { "goName": "drivesDelete", "tsName": "delete", "name": "drives.delete", "http": { "method": "DELETE", "path": "/drive/v3/drives/{driveId}" } },
+    { "goName": "drivesHide", "tsName": "hide", "name": "drives.hide", "http": { "method": "POST", "path": "/drive/v3/drives/{driveId}/hide" }, "answer": "Drive" },
+    { "goName": "drivesUnhide", "tsName": "unhide", "name": "drives.unhide", "http": { "method": "POST", "path": "/drive/v3/drives/{driveId}/unhide" }, "answer": "Drive" }
+  ],
+  "records": [
+    {
+      "goName": "driveWire",
+      "tsName": "Drive",
+      "about": "A shared drive, as Google Drive's Drive resource, to one of its members.\nIts ID is also its top folder's. The fields named leafen… and memberCount\nare Leafen's.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#drive\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "Hidden", "jsonName": "hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Restrictions", "jsonName": "restrictions", "goType": "driveRestrictionsWire", "tsType": "DriveRestrictions" },
+        { "goName": "Capabilities", "jsonName": "capabilities", "goType": "driveCapabilitiesWire", "tsType": "DriveCapabilities" },
+        { "goName": "BackgroundImageLink", "jsonName": "backgroundImageLink", "goType": "string", "tsType": "string", "optional": true, "about": "The picture of a theme of its own, on the server; none with a theme of\nthe gallery." },
+        { "goName": "ThemeID", "jsonName": "themeId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ColorRgb", "jsonName": "colorRgb", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "*int", "tsType": "number", "optional": true, "about": "How many members it has, for its head and the list of shared drives." },
+        { "goName": "LeafenStorageUsed", "jsonName": "leafenStorageUsed", "goType": "string", "tsType": "string", "optional": true, "about": "What its files take of the storage, in its details." },
+        { "goName": "LeafenItemCount", "jsonName": "leafenItemCount", "goType": "*int64", "tsType": "number", "optional": true, "about": "How many items it holds, in its details." },
+        { "goName": "LeafenCreator", "jsonName": "leafenCreator", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true, "about": "Who made it, in its details." },
+        { "goName": "LeafenLimits", "jsonName": "leafenLimits", "goType": "[]sharingLimitWire", "tsType": "SharingLimit[]", "optional": true, "keepsEmpty": true, "about": "What the person can't do there and who set it so, in its details." }
+      ]
+    },
+    {
+      "goName": "driveRestrictionsWire",
+      "tsName": "DriveRestrictions",
+      "about": "What a shared drive keeps its members and its items from, as its\nmanagers, or the administrator for them, set it.",
+      "fields": [
+        { "goName": "AdminManagedRestrictions", "jsonName": "adminManagedRestrictions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CopyRequiresWriterPermission", "jsonName": "copyRequiresWriterPermission", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DomainUsersOnly", "jsonName": "domainUsersOnly", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DriveMembersOnly", "jsonName": "driveMembersOnly", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SharingFoldersRequiresOrganizerPermission", "jsonName": "sharingFoldersRequiresOrganizerPermission", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DownloadRestriction", "jsonName": "downloadRestriction", "goType": "downloadRestrictionWire", "tsType": "DownloadRestriction", "about": "Whether its readers, and its writers too, are kept from downloading,\ncopying and printing." }
+      ]
+    },
+    {
+      "goName": "driveCapabilitiesWire",
+      "tsName": "DriveCapabilities",
+      "about": "What the person may do with a shared drive, from their role in it.",
+      "fields": [
+        { "goName": "CanAddChildren", "jsonName": "canAddChildren", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeCopyRequiresWriterPermissionRestriction", "jsonName": "canChangeCopyRequiresWriterPermissionRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeDomainUsersOnlyRestriction", "jsonName": "canChangeDomainUsersOnlyRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeDownloadRestriction", "jsonName": "canChangeDownloadRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeDriveBackground", "jsonName": "canChangeDriveBackground", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeDriveMembersOnlyRestriction", "jsonName": "canChangeDriveMembersOnlyRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanChangeSharingFoldersRequiresOrganizerPermissionRestriction", "jsonName": "canChangeSharingFoldersRequiresOrganizerPermissionRestriction", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanComment", "jsonName": "canComment", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanCopy", "jsonName": "canCopy", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanDeleteChildren", "jsonName": "canDeleteChildren", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanDeleteDrive", "jsonName": "canDeleteDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanDownload", "jsonName": "canDownload", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanEdit", "jsonName": "canEdit", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanListChildren", "jsonName": "canListChildren", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanManageMembers", "jsonName": "canManageMembers", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanReadRevisions", "jsonName": "canReadRevisions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRename", "jsonName": "canRename", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRenameDrive", "jsonName": "canRenameDrive", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanResetDriveRestrictions", "jsonName": "canResetDriveRestrictions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanShare", "jsonName": "canShare", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanTrashChildren", "jsonName": "canTrashChildren", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "driveListWire",
+      "tsName": "DriveList",
+      "about": "The shared drives the person is a member of, by name; every one of the\norganization's to its administrator asking as one.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#driveList\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Drives", "jsonName": "drives", "goType": "[]*driveWire", "tsType": "Drive[]" }
+      ]
+    }
+  ]
+}

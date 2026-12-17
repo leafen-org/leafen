@@ -4,9 +4,8 @@ package main
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// Elsewhere the system draws the status bar, if any.
-func setSystemBars(application.RGBA, bool) {}
-
+// A computer has no status bar of the app's; its window's title bar follows
+// the page's theme (service_window.go setSystemBars).
 func setBarEdges(application.RGBA, application.RGBA, bool) {}
 
 // The window's own launch ground stands until the page draws.

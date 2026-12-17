@@ -1,6 +1,7 @@
 import { lazy, useEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { ScreenLoadBoundary } from "@/components/ScreenLoadBoundary";
-import { screenLoadFailure, withLoadDeadline } from "./screenLoad";
+import { noteModuleFailure } from "./failedAppFiles";
+import { codeAsPageStands, screenLoadFailure, withLoadDeadline } from "./screenLoad";
 import { fetchAhead, fetchAheadInTurn, holdStartFor } from "./startSettled";
 
 export { screenCodeStillComing, withLoadDeadline } from "./screenLoad";
@@ -50,7 +51,10 @@ export function lazyScreen<T extends ComponentType<any>>(factory: () => Promise<
   let loaded: { default: T } | null = null;
   let markCame = () => {};
   const came = new Promise<void>((resolve) => { markCame = resolve; });
-  const load = () => factory().then((module) => { loaded = module; markCame(); return module; }, (error: unknown) => {
+  // A screen's code that came cut short is found and fetched anew (failedAppFiles.ts);
+  // one cut off by the page's going is no failure (codeAsPageStands).
+  const load = () => codeAsPageStands(factory).then((module) => { loaded = module; markCame(); return module; }, (error: unknown) => {
+    noteModuleFailure(error);
     throw screenLoadFailure(error);
   });
   const opened = () => holdStartFor(watchScreenLoad(load()));

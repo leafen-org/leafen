@@ -1,28 +1,40 @@
 {
   "region": "Como colar o texto no seu agente",
-  "scenes": [
+  "steps": [
     {
-      "title": "Copiar texto",
-      "caption": "No Leafen, “Copiar texto” copia um texto com um código de uso único para conexão."
+      "title": "Copiar o texto",
+      "caption": "“Copiar texto” copia o que você deve dizer ao seu agente. Você não precisa ler."
     },
     {
-      "title": "Colar no seu agente",
-      "caption": "Cole em um agente como Claude Code ou Codex e pressione Enter."
+      "title": "Colar no chat",
+      "caption": "Cole na conversa com um agente de IA que trabalha no seu computador e envie."
     },
     {
-      "title": "Permitir execução",
-      "caption": "O agente adiciona o Leafen por conta própria. Quando ele pedir para executar um comando, escolha “Sim”."
+      "title": "Permitir",
+      "caption": "Quando o agente perguntar se pode, você permite. Alguns apps mostram “Sim” ali."
     },
     {
       "title": "Conectado",
-      "caption": "Quando o Leafen mostrar o nome do agente, a conexão estará concluída."
+      "caption": "Quando o Leafen exibir “Conectado” com o nome do seu agente, está tudo pronto."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Vou me conectar ao Leafen. Primeiro, troco o código de uso único por uma chave.",
-    "agentDone": "Conectado ao Leafen. Como você quer começar: mover seu espaço de trabalho do Notion para cá ou começar com um espaço de trabalho vazio?",
-    "agentDoneConnected": "Conectado ao Leafen. Agora você pode usá-lo nesta conversa."
+    "agentName": "Meu agente de IA",
+    "agentGreeting": "Com o que posso ajudar?",
+    "writeHint": "Escreva uma mensagem",
+    "paste": "Colar",
+    "pasted": "Conecte-se ao meu Leafen.",
+    "agentBegins": "Vou me conectar ao Leafen.",
+    "agentAsks": "Posso adicionar o Leafen?",
+    "allow": "Permitir",
+    "allowed": "Permitido",
+    "agentConnected": "Conectado ao Leafen."
   },
-  "shows": "Ao colar o texto em um agente, a conexão acontece assim"
+  "shows": "Ao colar o texto em um agente, a conexão acontece assim",
+  "tried": "Testado com o app Claude (aba Code), Claude Code e Codex.",
+  "chatOnly": {
+    "otherWays": "Um app que só conversa não consegue se conectar sozinho: conecte-o em <way>“{{ways}}”</way>.",
+    "publicAddress": "Um app que só conversa não consegue se conectar sozinho: primeiro ele precisa de um <way>endereço público</way>."
+  }
 }

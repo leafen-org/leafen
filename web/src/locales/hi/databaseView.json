@@ -42,10 +42,10 @@
     "open_form": "फ़ॉर्म खोलें",
     "open_url": "URL खोलें",
     "define_variables": "वेरिएबल परिभाषित करें",
-    "send_email": "ईमेल भेजें",
+    "send_email": "मेल भेजें",
     "send_webhook": "वेबहुक भेजें",
     "send_slack": "Slack सूचना भेजें…",
-    "run_app_action": "ऐप कार्रवाई चलाएँ"
+    "run_app_action": "प्लगइन क्रिया चलाएं"
   },
   "actionHeadings": {
     "open": "{{target}} खोलें",
@@ -150,7 +150,7 @@
     "send_email": "ईमेल भेजें",
     "send_webhook": "वेबहुक भेजें",
     "send_slack": "Slack संदेश भेजें",
-    "run_app_action": "ऐप कार्रवाई चलाएँ",
+    "run_app_action": "प्लगइन क्रिया चलाएं",
     "editThisPage": "इस पेज को संपादित करें",
     "archivePages": "पेज संग्रहित करें",
     "setPageIcon": "पेज आइकन संपादित करें"
@@ -165,6 +165,10 @@
     "webhooks_off": "इस वर्कस्पेस की सेटिंग में ऑटोमेशन के वेबहुक बंद हैं। उन्हें चालू करें, फिर इसे दोबारा चालू करें।",
     "email_off": "यह सर्वर अभी ईमेल नहीं भेजता। कोई एडमिन सर्वर एडमिन → ईमेल डिलीवरी में इसकी मेल सेट करे, या ईमेल स्टेप हटा दे; फिर इसे दोबारा चालू करें।",
     "unknown": "किसी त्रुटि के बाद यह रुक गया। जाँचने के लिए इसे खोलें, फिर इसे दोबारा चालू करें।"
+  },
+  "automationPausedReasonAt": {
+    "action": "कार्रवाई {{number}} नहीं चल सकती। उसे ठीक करें, फिर ऑटोमेशन को दोबारा चालू करें।",
+    "delivery": "कार्रवाई {{number}} की सूचना, ईमेल या वेबहुक कई कोशिशों के बाद भी नहीं भेजे जा सके। इसका गंतव्य जाँचें, फिर ऑटोमेशन को दोबारा चालू करें।"
   },
   "automationSaveFailed": "ऑटोमेशन सहेजा नहीं जा सका",
   "automationTrigger": "ट्रिगर",
@@ -915,9 +919,9 @@
   "recipientMe": "मैं",
   "removeRecipient": "{{name}} हटाएँ",
   "recipientsClear": "सभी को हटाएं",
-  "appForAction": "कार्रवाई {{number}} के लिए ऐप",
-  "appActionForAction": "कार्रवाई {{number}} के लिए ऐप कार्रवाई",
-  "chooseApp": "ऐप चुनें",
+  "appForAction": "क्रिया {{number}} के लिए प्लगइन",
+  "appActionForAction": "क्रिया {{number}} के लिए प्लगइन क्रिया",
+  "chooseApp": "प्लगइन चुनें",
   "appActionExternal": "यह क्रिया Leafen के बाहर भी असर डाल सकती है, जैसे मेल भेजना।",
   "noCardPreview": "कोई नहीं",
   "clearSelection": "चयन साफ़ करें",
@@ -1173,7 +1177,7 @@
     "open_url": "URL खोलें",
     "send_slack": "Slack सूचना भेजें…",
     "define_variables": "वेरिएबल परिभाषित करें",
-    "run_app_action": "ऐप क्रिया चलाएँ"
+    "run_app_action": "प्लगइन क्रिया चलाएं"
   },
   "editPropertySentence": "{{property}} को {{value}} पर सेट करें",
   "editPropertyClearSentence": "{{property}} को साफ़ करें",

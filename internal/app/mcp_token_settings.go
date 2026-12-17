@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -11,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -131,13 +131,13 @@ func registerMCPTokenSettingsRoutes(event *core.ServeEvent) {
 	path := apiRoot + "/mcp/connections/{id}/settings"
 	event.Router.GET(path, func(event *core.RequestEvent) error { return mcpTokenSettingsRoute(event, "read") })
 	event.Router.PATCH(path, func(event *core.RequestEvent) error { return mcpTokenSettingsRoute(event, "change") }).
-		Bind(apis.BodyLimit(mcpTokenSettingsBodyBytes))
+		Bind(requestBodyLimit(mcpTokenSettingsBodyBytes))
 	event.Router.POST(apiRoot+"/mcp/connections/{id}/token/reveal", revealMCPTokenRoute).
-		Bind(apis.BodyLimit(mcpTokenSettingsBodyBytes))
+		Bind(requestBodyLimit(mcpTokenSettingsBodyBytes))
 	event.Router.POST(apiRoot+"/mcp/connections/{id}/token", func(event *core.RequestEvent) error { return mcpTokenSettingsRoute(event, "refresh") }).
-		Bind(apis.BodyLimit(mcpTokenSettingsBodyBytes))
+		Bind(requestBodyLimit(mcpTokenSettingsBodyBytes))
 	event.Router.PUT(apiRoot+"/mcp/connections/{id}/pages", func(event *core.RequestEvent) error { return mcpTokenSettingsRoute(event, "pages") }).
-		Bind(apis.BodyLimit(mcpTokenSettingsBodyBytes))
+		Bind(requestBodyLimit(mcpTokenSettingsBodyBytes))
 	registerMCPHandsAllOverRoutes(event)
 	registerMCPNotionToolsRoutes(event)
 	registerMCPOwnConnectionRoutes(event)
@@ -183,7 +183,7 @@ func mcpTokenSettingsRoute(event *core.RequestEvent, action string) error {
 		err = chooseMCPTokenPages(event, userID, stored)
 	}
 	if errors.Is(err, errMCPTokenInvalid) {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPTokenInvalid, "Check the token's settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPTokenInvalid, refusalMessage("Check the token's settings.", refusalReason(err)))
 	}
 	if errors.Is(err, errAgentConnectionNotNarrowed) {
 		return agentConnectionNotNarrowedRefusal(event)
@@ -313,28 +313,28 @@ func changeMCPToken(event *core.RequestEvent, stored storedMCPToken) error {
 		NotionOnlyTools *bool `json:"notionOnlyTools"`
 		NotionTools     *bool `json:"notionTools"`
 	}{}
-	if event.BindBody(&input) != nil {
-		return errMCPTokenInvalid
+	if err := event.BindBody(&input); err != nil {
+		return bodyRefusal(errMCPTokenInvalid, "change of a token's settings", err)
 	}
 	change := dbx.Params{}
 	if input.ClientName != nil {
 		name := strings.TrimSpace(*input.ClientName)
 		if name == "" || utf8.RuneCountInString(name) > 255 {
-			return errMCPTokenInvalid
+			return refuse(errMCPTokenInvalid, "clientName is 1 to 255 characters")
 		}
 		change["client_name"] = name
 	}
 	if input.Description != nil {
 		description := strings.TrimSpace(*input.Description)
 		if utf8.RuneCountInString(description) > mcpTokenDescriptionRunes {
-			return errMCPTokenInvalid
+			return refuse(errMCPTokenInvalid, "%s", textFieldProblem("description", description, mcpTokenDescriptionRunes, false))
 		}
 		change["description"] = description
 	}
 	if input.Icon != nil {
 		icon, ok := normalizeConnectionIcon(*input.Icon, event.Request)
 		if !ok {
-			return errMCPTokenInvalid
+			return refuse(errMCPTokenInvalid, "icon is an emoji, a picture's address or an uploaded picture, or \"\" for none")
 		}
 		change["icon"] = icon
 	}
@@ -350,7 +350,7 @@ func changeMCPToken(event *core.RequestEvent, stored storedMCPToken) error {
 		disabled := []string{}
 		for _, name := range uniqueNonemptyStrings(*input.DisabledTools) {
 			if !known[name] {
-				return errMCPTokenInvalid
+				return refuse(errMCPTokenInvalid, "disabledTools names %.80q, which isn't one of the tools", name)
 			}
 			disabled = append(disabled, name)
 		}
@@ -387,12 +387,12 @@ func refreshMCPToken(event *core.RequestEvent, stored storedMCPToken) (string, e
 	input := struct {
 		RevokeOld string `json:"revokeOld"`
 	}{}
-	if event.BindBody(&input) != nil || input.RevokeOld != "now" && input.RevokeOld != "later" {
-		return "", errMCPTokenInvalid
+	if err := event.BindBody(&input); err != nil || input.RevokeOld != "now" && input.RevokeOld != "later" {
+		return "", refuse(errMCPTokenInvalid, "%s", firstNonempty(requestBodyProblem("token refresh", err), fmt.Sprintf("revokeOld is now or later, not %.80q", input.RevokeOld)))
 	}
 	// An OAuth connection's agent renews its own access.
 	if stored.OAuthClientID != "" || stored.OAuthResource != "" {
-		return "", errMCPTokenInvalid
+		return "", refuse(errMCPTokenInvalid, "this connection's agent renews its own access")
 	}
 	// A key making it again asks, as its old key's end can't be undone.
 	if asked, err := askBeforeActing(event); asked {

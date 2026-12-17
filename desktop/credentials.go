@@ -11,14 +11,22 @@ import (
 // profile registry and its credentials, and gives its window only
 // the active profile's when the window asks. A profile is a server's origin.
 // The window calls it through Wails' bindings; Android's window has the
-// app's own Keystore store instead (LeafenCredentials.java). The app's own
-// server's sign-in is kept too, under the "local" profile. Each call has the
+// app's own Keystore store instead (LeafenCredentials.java). A computer's
+// app keeps its own server's sign-in too, under the "local" profile; a phone
+// app runs no server, so it takes no such profile (one an earlier phone app
+// kept stays in the keychain, unread). Each call has the
 // store to itself, as an item's update and its first add are two steps. A
 // desktop's menu bar hears what is kept, read and dropped, and asks those
-// servers for the person's notices (notices_sign_ins_desktop.go).
+// servers for the person's notices (notices_sign_ins_desktop.go). It keeps
+// the list of those servers' accounts beside their sign-ins as well
+// (credentials_accounts.go), which a phone's apps of one maker share.
 type CredentialBroker struct {
 	store secretStore
-	mu    sync.Mutex
+	// shared keeps other servers' sign-ins, where the platform shares them
+	// between a maker's apps; store keeps them where it is nil.
+	shared   secretStore
+	accounts accountStore
+	mu       sync.Mutex
 }
 
 // secretStore is the platform's secret storage, by account name.
@@ -40,7 +48,16 @@ var (
 )
 
 func newCredentialBroker() *CredentialBroker {
-	return &CredentialBroker{store: platformSecretStore()}
+	return &CredentialBroker{store: platformSecretStore(), shared: sharedSecretStore(), accounts: accountListStore()}
+}
+
+// storeFor is the store that keeps a profile's sign-in: another server's
+// in the shared store, the app's own server's in the app's own.
+func (broker *CredentialBroker) storeFor(profile string) secretStore {
+	if profile != localProfile && broker.shared != nil {
+		return broker.shared
+	}
+	return broker.store
 }
 
 // localProfile is the app's own server's profile, kept under one name as
@@ -60,9 +77,12 @@ func profileOrigin(profile string) (string, error) {
 }
 
 // profileAccount checks that a profile is an http(s) origin, or the app's
-// own server's, and names its item.
+// own server's where the app carries one, and names its item.
 func profileAccount(profile string) (string, error) {
 	if profile == localProfile {
+		if !ownServerBuilt {
+			return "", errCredentialProfile
+		}
 		return appItemAccount(localProfile), nil
 	}
 	origin, err := profileOrigin(profile)
@@ -92,12 +112,13 @@ func (broker *CredentialBroker) Load(profile string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if broker.store == nil {
+	store := broker.storeFor(profile)
+	if store == nil {
 		return "", errCredentialStore
 	}
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
-	secret, found, err := broker.store.load(account)
+	secret, found, err := store.load(account)
 	if err != nil {
 		return "", err
 	}
@@ -117,15 +138,16 @@ func (broker *CredentialBroker) Save(profile, secret string) error {
 	if len(secret) > maxCredentialBytes {
 		return errCredentialTooLarge
 	}
-	if broker.store == nil {
+	store := broker.storeFor(profile)
+	if store == nil {
 		return errCredentialStore
 	}
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
 	if secret == "" {
-		err = broker.store.forget(account)
+		err = store.forget(account)
 	} else {
-		err = broker.store.save(account, secret)
+		err = store.save(account, secret)
 	}
 	if err == nil {
 		noticeSignInKept(profile, secret)
@@ -160,12 +182,13 @@ func (broker *CredentialBroker) Forget(profile string) error {
 	if err != nil {
 		return err
 	}
-	if broker.store == nil {
+	store := broker.storeFor(profile)
+	if store == nil {
 		return errCredentialStore
 	}
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
-	if err := broker.store.forget(account); err != nil {
+	if err := store.forget(account); err != nil {
 		return err
 	}
 	noticeSignInKept(profile, "")

@@ -31,7 +31,6 @@
     "donut": "โดนัท",
     "number": "ตัวเลข"
   },
-  "dateRangeDays_other": "{{count}} วัน",
   "empty": "ว่างเปล่า",
   "legend": "คำอธิบายแผนภูมิ",
   "missingProperty": "พร็อพเพอร์ตี้ที่บันทึกไว้",
@@ -41,6 +40,14 @@
   "noGroupProperty": "ยังไม่มีข้อมูลให้สร้างแผนภูมิ",
   "noGroupPropertyDesc": "เพิ่มพร็อพเพอร์ตี้ประเภทเลือก สถานะ บุคคล ช่องทำเครื่องหมาย วันที่ ตัวเลข หรือข้อความเพื่อจัดกลุ่มแผนภูมินี้",
   "total": "รวม",
+  "donutCenterNames": {
+    "sum": "ผลรวม {{property}}",
+    "average": "เฉลี่ย {{property}}",
+    "median": "ค่ามัธยฐาน {{property}}",
+    "min": "ค่าต่ำสุด {{property}}",
+    "max": "ค่าสูงสุด {{property}}",
+    "unique": "{{property}} ที่ไม่ซ้ำกัน"
+  },
   "unsupportedAggregateDesc": "ไม่สามารถคำนวณ {{aggregate}} จาก {{property}} ได้ โปรดเลือกพร็อพเพอร์ตี้หรือการคำนวณที่เข้ากันได้",
   "unsupportedAggregateTitle": "ไม่สามารถใช้การคำนวณแผนภูมินี้ได้",
   "untitledProperty": "ไม่มีชื่อ",
@@ -212,7 +219,7 @@
   "pictureFileName": "แผนภูมิ",
   "editChart": "แก้ไขแผนภูมิ",
   "chartSettings": "การตั้งค่าแผนภูมิ",
-  "valueOfProperty": "{{aggregate}} จาก {{property}}",
+  "valueOfProperty": "{{property}} จาก {{aggregate}}",
   "numberTitle": "{{aggregate}} จาก {{property}}",
   "dateBy": {
     "relative": "สัมพันธ์กัน",

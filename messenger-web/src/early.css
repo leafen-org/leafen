@@ -1,0 +1,32 @@
+/* Early access (shared-web/earlyAccess): its card in the page's colors. */
+:root {
+  --leafen-early-access-surface: var(--m-raised);
+  --leafen-early-access-ink: var(--m-text);
+  --leafen-early-access-line: var(--m-line);
+  --leafen-early-access-muted: var(--m-text-dim);
+  /* Under every menu, picker and window opened on the screen. */
+  --leafen-early-access-layer: 8;
+  /* Over the box written in, at the window's bottom (earlyCard.ts). */
+  --leafen-early-access-offset: var(--over-composer, 0px);
+}
+
+/* On a phone's width the card stands across the screen, over the bottom of
+   the list under it: the lists that end where it stands leave its room below
+   their last line, so the last message — the line saying someone joined, the
+   newest of a list — scrolls clear of it. */
+@media (max-width: 767px) {
+  /* A conversation's list goes to its foot (useListPlace.ts), which holds the room. */
+  .m-messages-foot {
+    padding-block-end: var(--leafen-early-access-room, 0px);
+  }
+  :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body, .m-all-files)::after {
+    content: "";
+    display: block;
+    flex: none;
+    block-size: var(--leafen-early-access-room, 0px);
+  }
+  /* At home it stands higher, over the round button for what is new too (phone.css). */
+  :root:has(.m-client[data-tab="home"]:not([data-inside]) > :not(.m-whole).m-panel) .m-sidebar-list::after {
+    block-size: calc(var(--leafen-early-access-room, -64px) + 64px);
+  }
+}

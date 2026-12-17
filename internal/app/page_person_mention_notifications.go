@@ -112,7 +112,7 @@ func movePagePersonMentions(app core.App, workspaceID, actorID, blockID, fromPag
 	if err != nil {
 		return err
 	}
-	if target == "/p/"+url.PathEscape(toPageID) {
+	if target == pagePathPrefix+url.PathEscape(toPageID) {
 		target += pageBlockAnchor(app, toPageID, blockID)
 	}
 	return tellPagePersonMention(app, toPageID, workspaceID, page.GetString("title"), blockID, target, actorID, preview, people)
@@ -126,7 +126,7 @@ func tellChildPagePersonMentions(app core.App, workspaceID, title, blockID, acto
 	if len(people) == 0 {
 		return nil
 	}
-	return tellPagePersonMention(app, blockID, workspaceID, title, blockID, "/p/"+url.PathEscape(blockID), actorID, title, people)
+	return tellPagePersonMention(app, blockID, workspaceID, title, blockID, pagePathPrefix+url.PathEscape(blockID), actorID, title, people)
 }
 
 func tellPagePersonMention(
@@ -246,7 +246,7 @@ func projectPagePersonMentions(
 		}
 		// On the page itself, the mention's block.
 		blockTarget := target
-		if blockTarget == "/p/"+url.PathEscape(pageID) {
+		if blockTarget == pagePathPrefix+url.PathEscape(pageID) {
 			blockTarget += pageBlockAnchor(app, pageID, blockID)
 		}
 		if err := insertPagePersonMentionEvent(app, pageID, workspaceID, title, blockID, blockTarget, block, fresh, now); err != nil {
@@ -365,7 +365,7 @@ func pageNotificationTarget(app core.App, pageID string) (string, error) {
 	// A page's own address, which a notice's email links to as well as its
 	// inbox row (2026-10-16: an access granted said so with no way to open it).
 	if !isDatabaseRowPageRecord(page) {
-		return "/p/" + url.PathEscape(pageID), nil
+		return pagePathPrefix + url.PathEscape(pageID), nil
 	}
 	if _, err := databaseRowPageContainer(app, page); isPermissionDenied(err) {
 		return "", nil
@@ -380,7 +380,7 @@ func pageNotificationTarget(app core.App, pageID string) (string, error) {
 // database. Emails
 // and pushes link there too.
 func databaseRowPageTarget(rowID string) string {
-	return "/p/" + url.PathEscape(rowID)
+	return pagePathPrefix + url.PathEscape(rowID)
 }
 
 func sortedContains(values []string, wanted string) bool {

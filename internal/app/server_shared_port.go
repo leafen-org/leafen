@@ -9,6 +9,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+
+	"leafen.org/leafen/internal/mediadoor"
 )
 
 // The server's own port takes HTTPS too while the administrator's address
@@ -147,7 +149,12 @@ func (listener *sharedPortListener) acceptAll() {
 			listener.deliver(conn)
 			continue
 		}
-		go listener.sort(conn)
+		// A defect in sorting one connection closes it alone (panic_guard.go).
+		go func() {
+			if guardedError(nil, "shared port", func() error { listener.sort(conn); return nil }) != nil {
+				_ = conn.Close()
+			}
+		}()
 	}
 }
 
@@ -229,7 +236,7 @@ func registerSharedServerPort(app core.App) {
 				}
 				event.Listener = listener
 			}
-			event.Listener = newSharedPortListener(event.Listener, serverSharedPort)
+			event.Listener = mediadoor.Split(newSharedPortListener(event.Listener, serverSharedPort))
 			return event.Next()
 		},
 	})

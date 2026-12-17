@@ -10,6 +10,7 @@ import { usePageLinkCopyNotice } from "@/lib/usePageLinkCopyNotice";
 import { copyPageLink } from "@/components/editor/pageLinkClipboard";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { pageLinkToCopy, readPageLinkToCopy } from "@/lib/databasePageLink";
+import { closePagePeek } from "@/lib/pagePeek";
 import { useInlineDatabaseAlone } from "@/components/editor/inlineDatabaseAlone";
 import type { PageDuplicationOptions } from "@/lib/pageDuplicationService";
 import type { Page, Session } from "@/types";
@@ -102,6 +103,14 @@ export function PagePeekActions({
 
   const notifyLinkCopied = usePageLinkCopyNotice(session, page.id, () => setShareOpen(true));
 
+  // Its page sent to the trash from its own menu closes the peek for good: brought back, by ⌘Z or the notice, it is
+  // where it was, the peek staying closed, as a row's does.
+  function trashFromPeek(target: Page, trash: boolean, signal: AbortSignal) {
+    const going = onTrashChange(target, trash, signal);
+    if (trash && target.id === page.id) closePagePeek();
+    return going;
+  }
+
   async function copyLink() {
     // A full-page database's names its view (databasePageLink.ts); a database
     // opened alone copies its own address, with the view the address names, else its own (TopBar).
@@ -177,7 +186,7 @@ export function PagePeekActions({
           {...inlineDatabase ? { inlineDatabase: inlineDatabase.blockId, databasePage: alone?.views ? "linked" as const : true,
             exportDatabase: alone?.views ? { id: inlineDatabase.blockId, title: inlineDatabase.title, linked: true } : alone ? { id: alone.dataSourceId, title: inlineDatabase.title } : undefined } : {}}
           onPageChange={onPageChange} onPresentationChange={onPresentationChange} onPageMetadataChange={onPageMetadataChange}
-          onDuplicatePage={onDuplicatePage} onTrashChange={onTrashChange} onStatus={onStatus} onClose={() => setMenuOpen(false)}
+          onDuplicatePage={onDuplicatePage} onTrashChange={trashFromPeek} onStatus={onStatus} onClose={() => setMenuOpen(false)}
           // Its "업데이트와 애널리틱스" opens the page whole, its updates beside it (usePageSidePanel).
           onOpenUpdatesPanel={() => openWholeWithUpdates(page.id, onOpenFullPage)} />
       </span>

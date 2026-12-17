@@ -255,7 +255,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 			PublishedBy: workspaceConnectionPerson{ID: row.PublisherID, Name: row.Publisher},
 		}
 		if row.Slug != "" {
-			item.Path = "/site/" + row.Slug
+			item.Path = pagesAddress("/site/" + row.Slug)
 		}
 		items, ids = append(items, item), append(ids, row.ItemID)
 		if len(items) == workspacePublicContentWindowSize && (index+1 < len(rows) || more) {

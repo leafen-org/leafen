@@ -17,17 +17,15 @@
   "startFailed": "Không thể khởi động Leafen ở đây. Vui lòng thử lại.",
   "later": "Để sau",
   "agentsTitle": "Kết nối các trợ lý AI của bạn",
-  "agentsBody": "Sao chép đoạn văn bản và dán vào một trợ lý như Claude Code hoặc Codex: trợ lý đó sẽ tự kết nối.",
+  "agentsBody": "Sao chép văn bản và dán vào cuộc trò chuyện với một trợ lý AI làm việc trên máy tính của bạn: nó sẽ tự kết nối.",
   "agentsConnected": "Đã kết nối: {{names}}",
   "agentsConnectedBody": "Trợ lý của bạn giờ có thể đọc và ghi Leafen bằng quyền truy cập của bạn.",
   "agentsContinue": "Tiếp tục",
   "agentsSkipCost": "Bạn có thể kết nối sau từ tên không gian làm việc trên thanh bên → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Bạn có thể kết nối sau trong trình duyệt, từ tên không gian làm việc trong thanh bên → {{connectAgent}}.",
   "managedServer": "Tổ chức của bạn đã đặt máy chủ mà máy tính này sử dụng",
   "freshBody": "Nếu bạn mới bắt đầu. Leafen nằm trên máy tính này, và bạn có thể chuyển nó đi nơi khác sau.",
-  "phoneOnlyBody": "Nếu bạn mới bắt đầu. Leafen nằm trên điện thoại này để dùng thử. Nó sẽ dừng khi bạn đóng ứng dụng, và bạn có thể chuyển nó đi nơi khác sau.",
-  "phoneOnly": "Dùng thử trên điện thoại này",
+  "phoneLeftData": "Điện thoại này vẫn còn dữ liệu Leafen mà một phiên bản trước của ứng dụng này đã chạy ngay trên điện thoại. Giờ ứng dụng đăng nhập vào máy chủ; những gì ứng dụng đã lưu vẫn nằm nguyên trên điện thoại này, không bị đụng đến.",
+  "phoneNoLeafenYet": "Bạn chưa có Leafen?",
   "otherConnect": "Đăng nhập",
-  "otherConnectNote": "Nếu bạn đã dùng Leafen — trên máy chủ công ty hoặc nhóm, thiết bị khác, hoặc chạy riêng trên máy tính này",
-  "phoneSignInNote": "Nếu bạn đã dùng Leafen — trên máy chủ công ty hoặc nhóm, hoặc thiết bị khác"
+  "otherConnectNote": "Nếu bạn đã dùng Leafen — trên máy chủ công ty hoặc nhóm, thiết bị khác, hoặc chạy riêng trên máy tính này"
 }

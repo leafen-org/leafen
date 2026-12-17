@@ -162,7 +162,7 @@ function preview(key: string, def: BlockDef): ReactNode {
 
 /** The sample of a slash item's block above its description, or none. */
 export function SlashTipPreview({ def }: { def: BlockDef }) {
-  if (def.action || def.group === "Embed" || def.group === "Apps" || def.group === "Import" || def.group === "Actions") return null;
+  if (def.action || def.group === "Embed" || def.group === "Plugins" || def.group === "Apps" || def.group === "Import" || def.group === "Actions") return null;
   const key = blockDefKey(def);
   if (key === "audio" || key === "pdf" || key.startsWith("embed")) return null;
   const sample = preview(key, def);

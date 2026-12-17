@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "id": "app.leafen.approvals",
+  "slug": "approvals",
+  "version": "2.0.16",
+  "name": {"en": "Approvals", "ko": "결재"},
+  "description": {"en": "Ask for approval, decide on what you're asked, and look back over every request.", "ko": "결재를 올리고, 받은 요청을 결정하고, 지난 요청을 모두 돌아봅니다."},
+  "developer": {"name": "Leafen"},
+  "icon": "ui/icon.png",
+  "screen": "ui/index.html",
+  "worker": "workers/main.wasm",
+  "actions": [
+    "overview",
+    "more",
+    "summary",
+    "list",
+    "history",
+    "people",
+    "page",
+    "submit",
+    "submit_question",
+    "draft",
+    "discard",
+    "approve",
+    "reject",
+    "withdraw",
+    "withdraw_question",
+    "speak",
+    "remind"
+  ],
+  "reads": ["overview", "more", "summary", "list", "history", "people", "page", "submit_question", "withdraw_question"],
+  "agent": {
+    "about": "Approvals: your person asks someone in their workspace to approve something, and sees where each request stands. Approving and rejecting are theirs alone, on the app’s page.",
+    "actions": [
+      {
+        "action": "summary",
+        "name": {"en": "Approvals at a glance", "ko": "결재 현황"},
+        "about": "Where your person stands: how many requests wait for their decision (waitingForPerson), how many they sent still wait (sentWaiting), their drafts, how many they see in each state, and the workspaces (places) they can ask in. Start here."
+      },
+      {
+        "action": "list",
+        "name": {"en": "List requests", "ko": "결재 목록"},
+        "about": "The sent requests your person may see, newest first. whose keeps those that went to them (approver) or that they sent (requester). For the next window, give the last one’s sentAt and id as past.",
+        "input": {
+          "type": "object",
+          "properties": {
+            "whose": {"type": "string", "enum": ["approver", "requester"]},
+            "workspace": {"type": "string"},
+            "status": {"type": "string", "enum": ["waiting", "approved", "rejected", "withdrawn"]},
+            "text": {"type": "string", "description": "Finds titles, people and reasons."},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+            "past": {"type": "object", "properties": {"sentAt": {"type": "string"}, "id": {"type": "string"}}, "required": ["sentAt", "id"], "additionalProperties": false}
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "action": "history",
+        "name": {"en": "A request’s history", "ko": "결재 내역"},
+        "about": "One request with everything done to it: who sent, withdrew, approved or rejected it, when and with what note.",
+        "input": {
+          "type": "object",
+          "properties": {"requestId": {"type": "string", "description": "A request, by its id in list."}},
+          "required": ["requestId"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "action": "people",
+        "name": {"en": "Find an approver", "ko": "결재자 찾기"},
+        "about": "Whom a request in a workspace may go to, with the ids submit takes. With more true, find them by name or email in text.",
+        "input": {
+          "type": "object",
+          "properties": {"workspace": {"type": "string", "description": "A workspace’s id, from summary’s places."}, "text": {"type": "string"}},
+          "required": ["workspace"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "action": "page",
+        "name": {"en": "Read a page for a request", "ko": "페이지에서 결재 내용 읽기"},
+        "about": "What a page or a database row gives a request about it: its title, its amount and currency, the approver it names and its workspace.",
+        "input": {"type": "object", "properties": {"pageId": {"type": "string"}}, "required": ["pageId"], "additionalProperties": false}
+      },
+      {
+        "action": "draft",
+        "name": {"en": "Start a draft", "ko": "초안 만들기"},
+        "about": "Starts a draft about a page, which your person finishes in the app. Nobody is told.",
+        "input": {"type": "object", "properties": {"pageId": {"type": "string"}}, "required": ["pageId"], "additionalProperties": false}
+      },
+      {
+        "action": "submit",
+        "name": {"en": "Ask for approval", "ko": "결재 올리기"},
+        "about": "Sends a request to its approver, who is told. Write the title in a line, and in the reason who needs what, why and for how much. With requestId, sends your person’s own draft or withdrawn request.",
+        "input": {
+          "type": "object",
+          "properties": {
+            "title": {"type": "string"},
+            "approver": {"type": "string", "description": "The approver’s id, from people."},
+            "amount": {"type": "number", "minimum": 0},
+            "reason": {"type": "string"},
+            "pageId": {"type": "string", "description": "The page or row it is about, if any: the request belongs to its workspace."},
+            "workspace": {"type": "string", "description": "Without a page: the workspace it belongs to, from summary’s places."},
+            "requestId": {"type": "string", "description": "A request, by its id in list."}
+          },
+          "required": ["title", "approver"],
+          "additionalProperties": false
+        },
+        "asks": "submit_question"
+      },
+      {
+        "action": "withdraw",
+        "name": {"en": "Withdraw a request", "ko": "결재 회수"},
+        "about": "Takes back your person’s own request while it waits; they can change it and send it again. Its approver is told.",
+        "input": {
+          "type": "object",
+          "properties": {"requestId": {"type": "string", "description": "A request, by its id in list."}, "note": {"type": "string"}},
+          "required": ["requestId"],
+          "additionalProperties": false
+        },
+        "asks": "withdraw_question"
+      },
+      {
+        "action": "discard",
+        "name": {"en": "Delete a draft", "ko": "초안 삭제"},
+        "about": "Deletes one of your person’s own drafts that was never sent.",
+        "input": {
+          "type": "object",
+          "properties": {"requestId": {"type": "string", "description": "A request, by its id in list."}},
+          "required": ["requestId"],
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  "uses": {"pages": "read"},
+  "why": {"pages": {"en": "Reads who is in your workspace, to choose approvers, and the page or row a request is about.", "ko": "결재자를 고르려고 워크스페이스에 누가 있는지, 그리고 요청이 가리키는 페이지나 행을 읽습니다."}},
+  "devices": ["mobile", "desktop"],
+  "license": "AGPL-3.0-only",
+  "changes": {"en": "It carries the app platform's SDK as Leafen has it now, its screen able to read its words in each language (words); what it does stays as it was.", "ko": "앱 플랫폼 SDK를 리펜의 지금 것으로 바꿨습니다(화면이 언어마다 자기 글을 읽을 수 있음 — words). 하는 일은 그대로입니다."},
+  "notices": true,
+  "schedules": [{"key": "morning", "name": {"en": "Weekday reminder of waiting approvals", "ko": "평일 아침 결재 대기 알림"}, "cron": "0 9 * * 1-5", "action": "remind", "perPerson": true}],
+  "pages": {
+    "blocks": [{"key": "summary", "name": {"en": "Approvals at a glance", "ko": "결재 현황"}, "entry": "ui/block.html", "defaultHeight": 132}],
+    "slashItems": [{"key": "summary", "name": {"en": "Approvals at a glance", "ko": "결재 현황"}, "keywords": ["approval", "결재", "dashboard"], "block": "summary"}],
+    "menuActions": [{"key": "draft", "name": {"en": "Ask for approval", "ko": "결재 올리기"}, "on": ["row", "page"], "action": "draft"}]
+  }
+}

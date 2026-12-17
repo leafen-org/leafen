@@ -2,6 +2,7 @@
   "loading": "Naglo-load",
   "startingOnDevice": "Sinisimulan ang Leafen sa device na ito…",
   "updatingOnDevice": "Ina-update ang Leafen sa device na ito…",
+  "waitingOnDevice": "Naghihintay na matapos ng ibang program ang paggamit sa data ng Leafen…",
   "keychainAsking": "Nagtatanong ang macOS kung maaaring gamitin ng Leafen ang iyong keychain. Sagutin iyon doon para magpatuloy.",
   "appUpdate": {
     "ready": "Handa na ang Leafen {{version}}. Magkakabisa ito kapag ni-restart mo ang app.",
@@ -19,6 +20,10 @@
     "moveToApplications": "May bagong Leafen {{version}}. Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili: ilipat ito sa Applications at buksan muli.",
     "insideZip": "Inilabas na ang Leafen {{version}}. Ang Leafen na binuksan mula sa loob ng zip nito ay hindi makapag-update sa sarili: i-extract ang zip, pagkatapos ay buksan ang Leafen mula sa na-extract na folder.",
     "folderLocked": "May bagong Leafen {{version}}. Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya i-download ang bagong bersyon at palitan ito.",
+    "update": "I-update",
+    "serverNewer": "Ginagamit ng server na ito ang Leafen {{version}}. I-update ang app para makasabay sa mga bagong feature at link nito.",
+    "serverNewerHere": "Ginagamit ng server na ito ang Leafen {{version}}, na mas bago kaysa sa app na ito. Maaaring mabuksan ng pag-update ng app ang address na ito.",
+    "serverNewerNone": "Ginagamit ng server na ito ang Leafen {{version}}. Wala pang bagong bersyon ng app na ito.",
     "dismiss": "Isara"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Dito, sa secure na address (https://) lamang kumokonekta ang Leafen, kaya hindi nito maabot ang {{host}}. Ilagay ang https address ng server.",
         "otherServer": "Ang {{host}} ay ibang Leafen server. Ilagay ang bagong address ng server na ito.",
         "unproven": "Hindi ipinakita ng {{host}} na ito ang server na ito, kaya walang ipinadala doon ang tab na ito. Suriin ang address sa administrator.",
+        "locked": "Hindi makakasama sa {{host}} ang mga pagbabagong naka-lock gamit ang iyong passphrase sa device na ito. I-unlock muna ang mga ito para maisama, o pindutin muli para magpatuloy nang wala ang mga ito.",
+        "services": "Ang mga file na binago offline sa browser na ito ay wala pa sa server. Mananatili ang mga ito sa address na ito at hindi makakasama sa {{host}}. Pindutin muli para magpatuloy nang wala ang mga ito.",
         "unsent": "May mga pagbabago sa tab na ito na hindi pa nakakaabot sa {{host}}. Subukan muli; hanggang doon, mananatili muna ang mga ito sa tab na ito.",
         "failed": "Hindi mabuksan ang page na ito sa {{host}}. Subukan muli."
       }

@@ -2,6 +2,7 @@
   "loading": "正在加载",
   "startingOnDevice": "正在此设备上启动 Leafen…",
   "updatingOnDevice": "正在更新此设备上的 Leafen…",
+  "waitingOnDevice": "正在等待其他程序用完 Leafen 的数据…",
   "keychainAsking": "macOS 正在询问是否允许 Leafen 使用你的钥匙串。请在该提示框中回答以继续。",
   "appUpdate": {
     "ready": "Leafen {{version}} 已就绪。重启应用后将生效。",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} 已推出。从磁盘映像或下载位置打开的 Leafen 无法自行更新：请将它移到“应用程序”文件夹，然后重新打开。",
     "insideZip": "Leafen {{version}} 已发布。从 zip 内打开的 Leafen 无法自行更新：请解压缩 zip，然后从解压后的文件夹中打开 Leafen。",
     "folderLocked": "Leafen {{version}} 已推出。此用户无法更改 Leafen 所在的文件夹，因此请下载新版本并替换它。",
+    "update": "更新",
+    "serverNewer": "此服务器运行 Leafen {{version}}。请更新应用，以用上它的新功能和链接。",
+    "serverNewerHere": "此服务器运行 Leafen {{version}}，比此应用更新。更新应用后可能会打开此地址。",
+    "serverNewerNone": "此服务器运行 Leafen {{version}}。此应用尚无更新版本可用。",
     "dismiss": "关闭"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "在这里，Leafen 只能连接到安全地址（https://），因此无法连接到 {{host}}。请输入服务器的 https 地址。",
         "otherServer": "{{host}} 是另一个 Leafen 服务器。请输入此服务器的新地址。",
         "unproven": "{{host}} 未表明自己是此服务器，因此此选项卡没有向那里发送任何内容。请与管理员核对地址。",
+        "locked": "在这台设备上用你的口令锁定的更改无法一起带到 {{host}}。请先解锁以带上它们，或再次按下按钮以不带它们继续。",
+        "services": "在此浏览器中离线更改的文件尚未上传到服务器。它们会留在这个地址，无法一起带到 {{host}}。再次按下按钮即可不带它们继续。",
         "unsent": "此选项卡中的部分更改尚未发送到 {{host}}。请再试一次；在此之前，这些更改会留在此选项卡中。",
         "failed": "无法在 {{host}} 上打开此页面。请再试一次。"
       }

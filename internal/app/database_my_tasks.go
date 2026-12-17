@@ -23,7 +23,10 @@ import (
 // (?assignee=me). Until the person picks a source there is none, and so no
 // task: My tasks shows "나에게 할당된 모든 작업이 여기에 표시됩니다." and
 // its Home widget the card that asks for sources. ?limit= and
-// ?cursor= read them all a window at a time (database_my_tasks_paged.go).
+// ?cursor= read them all a window at a time (database_my_tasks_paged.go);
+// ?counts=due counts them by when they are due, and ?due= keeps some of
+// them so, earliest due first (database_my_tasks_due.go); GET /my-tasks
+// does both across the person's workspaces (database_my_tasks_across.go).
 
 const (
 	maxMyTaskDatabases      = 200
@@ -62,32 +65,56 @@ func registerDatabaseMyTasksRoute(event *core.ServeEvent) {
 		if err != nil {
 			return writeDatabaseToolbarConfigError(event, err)
 		}
-		only := []string(nil)
-		if ask.sources {
-			if only, err = readMyTaskSourceIDs(event.App, user.Id, authorization.WorkspaceID); err != nil {
-				return writeDatabaseToolbarConfigError(event, err)
-			}
-			if only == nil {
-				only = []string{}
-			}
+		target, err := myTasksTargetOf(event.App, user.Id, authorization, ask.sources, ask.own)
+		if err != nil {
+			return writeDatabaseToolbarConfigError(event, err)
 		}
-		// Picked sources give everyone's tasks, as the My tasks page lists
-		// them (loadMyTaskSource reads the same); ?assignee=me keeps the
-		// person's own.
-		everyone := only != nil && !ask.own
-		if ask.windowed {
-			response, err := readDatabaseMyTasksWindow(event.Request.Context(), event.App, user.Id, authorization, ask.limit, ask.after, only, everyone)
-			if err != nil {
-				return writeDatabaseToolbarConfigError(event, err)
+		ctx, response := event.Request.Context(), databaseMyTasksResponse{}
+		switch {
+		// Each kind asked by when they are due, earliest due first, and their counts (database_my_tasks_by_due.go).
+		case ask.due.only != nil:
+			var read myTasksByDue
+			if read, err = readMyTasksByDue(ctx, event.App, user.Id, []myTasksDueTarget{target}, ask.due, ask.limit, ask.dueAfter); err == nil {
+				response = databaseMyTasksResponse{Tasks: read.tasks, NextCursor: read.next}
+				if ask.due.counts {
+					response.DueCounts = &read.counts[0]
+				}
 			}
-			return event.JSON(http.StatusOK, response)
+		case ask.windowed:
+			response, err = readDatabaseMyTasksWindow(ctx, event.App, user.Id, authorization, ask.limit, ask.after, target.only, target.everyone)
+		default:
+			response, err = readDatabaseMyTasks(ctx, event.App, user.Id, authorization, target.only, target.everyone)
 		}
-		response, err := readDatabaseMyTasks(event.Request.Context(), event.App, user.Id, authorization, only, everyone)
+		// How many of them fall where by when they are due, every one counted (database_my_tasks_due.go).
+		if err == nil && ask.due.counts && ask.due.only == nil {
+			response.DueCounts, err = countMyTasksDue(ctx, event.App, user.Id, authorization, target.only, target.everyone, ask.due)
+		}
 		if err != nil {
 			return writeDatabaseToolbarConfigError(event, err)
 		}
 		return event.JSON(http.StatusOK, response)
 	})
+}
+
+// myTasksTargetOf is which of a workspace's tasks a read of My tasks
+// covers: the person's own; with ?scope=sources those of the task databases
+// they picked as My tasks' sources, none until they pick some — everyone's,
+// as the My tasks page lists them (loadMyTaskSource reads the same), or
+// with ?assignee=me their own there.
+func myTasksTargetOf(app core.App, principalID string, workspace workspaceAuthorization, sources, own bool) (myTasksDueTarget, error) {
+	target := myTasksDueTarget{workspace: workspace}
+	if !sources {
+		return target, nil
+	}
+	only, err := readMyTaskSourceIDs(app, principalID, workspace.WorkspaceID)
+	if err != nil {
+		return target, err
+	}
+	if only == nil {
+		only = []string{}
+	}
+	target.only, target.everyone = only, !own
+	return target, nil
 }
 
 // readDatabaseMyTasks reads the person's tasks in every task database they
@@ -213,21 +240,13 @@ func readMyTaskDatabases(app core.App, workspace workspaceAuthorization) ([]stor
 
 // loadMyTasksInDatabase reads at most limit of a task database's rows that
 // are whose says past after, a row of the database's own order
-// (myTasksCursor), and says whether more follow and the last row it read.
-// Each task says when it was made, its page's time as a row's createdAt
-// does: a view places the tasks it never placed newest first
-// (myTasksViewOrder.ts).
+// (myTasksCursor), and says whether more follow and the last row it read;
+// of them the tasks the person sees (database_my_tasks_rows.go).
 func loadMyTasksInDatabase(
 	ctx context.Context, app core.App, principalID, owner string, database storedMyTaskDatabase, roles databaseTaskRoles, whose myTasksWhose,
 	after myTasksCursor, limit int,
 ) ([]databaseMyTaskWire, bool, myTasksCursor, error) {
-	rows := []struct {
-		ID       string `db:"id"`
-		Position string `db:"position"`
-		Icon     string `db:"icon"`
-		IconType string `db:"icon_type"`
-		Created  int64  `db:"created"`
-	}{}
+	rows := []myTaskRow{}
 	// Only a list that keeps its first rows puts the person's first; a
 	// window goes on in the rows' own order past its last row.
 	theirsFirst := ""
@@ -236,25 +255,8 @@ func loadMyTasksInDatabase(
 				AND EXISTS (SELECT 1 FROM json_each([[assignee]].[[value]]) WHERE [[value]] = {:principal}), 0) DESC,
 			`
 	}
-	params := dbx.Params{
-		"owner": owner, "pageId": database.PageID, "dataSourceId": database.DataSourceID, "everyone": whose != myTasksOwn,
-		"assigneeId": roles.AssigneePropertyID, "principal": principalID, "limit": limit + 1,
-	}
-	if err := app.DB().NewQuery(`
-		SELECT [[row]].[[id]], [[row]].[[position]], COALESCE([[page]].[[icon]], '') AS [[icon]],
-			COALESCE(NULLIF([[page]].[[icon_type]], ''), 'none') AS [[icon_type]],
-			COALESCE([[made]].[[created]], [[row]].[[created]]) AS [[created]]
-		FROM {{leafen_database_rows}} AS [[row]]
-		LEFT JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[row]].[[id]]
-		LEFT JOIN {{leafen_database_row_pages}} AS [[made]] ON [[made]].[[row_id]] = [[row]].[[id]]
-		LEFT JOIN {{leafen_database_row_values}} AS [[assignee]]
-			ON [[assignee]].[[row_id]] = [[row]].[[id]] AND [[assignee]].[[property_id]] = {:assigneeId}
-				AND [[assignee]].[[owner]] = {:owner} AND [[assignee]].[[page_id]] = {:pageId}
-		WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId} AND [[row]].[[data_source_id]] = {:dataSourceId}
-			AND ({:everyone} OR COALESCE(json_valid([[assignee]].[[value]])
-				AND EXISTS (SELECT 1 FROM json_each([[assignee]].[[value]]) WHERE [[value]] = {:principal}), 0))
-			AND COALESCE([[page]].[[archived_at]], '') = ''
-			AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + myTasksAfterSQL(after, params) + `
+	params := dbx.Params{"limit": limit + 1}
+	if err := app.DB().NewQuery(myTaskRowsSelect + myTaskRowsFrom(principalID, owner, database, roles, whose, after, "", params) + `
 		ORDER BY ` + theirsFirst + `[[row]].[[position]], [[row]].[[id]] LIMIT {:limit}
 	`).Bind(params).All(&rows); err != nil {
 		return nil, false, after, err
@@ -267,95 +269,12 @@ func loadMyTasksInDatabase(
 		return nil, false, after, nil
 	}
 	last := myTasksCursor{Page: database.PageID, Source: database.DataSourceID, Position: rows[len(rows)-1].Position, ID: rows[len(rows)-1].ID}
-	rowIDs := make([]string, len(rows))
-	for index, row := range rows {
-		rowIDs[index] = row.ID
-	}
-	values, err := loadGraphRowValues(app, owner, database.PageID, rowIDs)
+	sight, err := newMyTaskSight(app, principalID, database, roles)
 	if err != nil {
 		return nil, false, after, err
 	}
-	byRow := map[string]map[string]any{}
-	rawByRow := map[string]map[string][]byte{}
-	for _, value := range values {
-		decoded := any(nil)
-		_ = json.Unmarshal([]byte(value.Value), &decoded)
-		if byRow[value.RowID] == nil {
-			byRow[value.RowID], rawByRow[value.RowID] = map[string]any{}, map[string][]byte{}
-		}
-		byRow[value.RowID][value.PropertyID] = decoded
-		rawByRow[value.RowID][value.PropertyID] = []byte(value.Value)
-	}
-	titleID, status, err := loadMyTaskProperties(app, database.DataSourceID, roles.StatusPropertyID)
-	if err != nil {
-		return nil, false, after, err
-	}
-	// A task shows what its database's property access rules let the person
-	// see: none whose assignee they may not see, and no status or due date
-	// they may not see.
-	reader, err := newDatabasePropertyAccessReader(app, principalID, []string{database.DataSourceID})
-	if err != nil {
-		return nil, false, after, err
-	}
-	// Nor an unlinked item they have no role in (database_row_unlinked_access.go).
-	items, err := loadDatabaseRowAccess(app, principalID, []string{database.DataSourceID})
-	if err != nil {
-		return nil, false, after, err
-	}
-	// A task without a title is called after its database's default template.
-	untitled, err := databaseUntitledRowNameFor(ctx, app, principalID, database.DataSourceID)
-	if err != nil {
-		return nil, false, after, err
-	}
-	tasks := make([]databaseMyTaskWire, 0, len(rows))
-	for _, row := range rows {
-		if items.hides(row.ID) {
-			continue
-		}
-		values := status.withDefault(byRow[row.ID], roles.StatusPropertyID)
-		if reader != nil {
-			raw := rawByRow[row.ID]
-			accessRow := &databasePropertyAccessRow{ID: row.ID, People: func(propertyID string) []string { return peopleInValue(raw[propertyID]) }}
-			hidden := func(propertyID string) (bool, error) {
-				if propertyID == "" || !reader.restricted(database.DataSourceID, propertyID) {
-					return false, nil
-				}
-				level, err := reader.level(database.DataSourceID, propertyID, accessRow)
-				return !propertyAccessShowsValues(level), err
-			}
-			if gone, err := hidden(roles.AssigneePropertyID); err != nil {
-				return nil, false, after, err
-			} else if gone {
-				continue
-			}
-			visible := map[string]any{}
-			for propertyID, value := range values {
-				if hides, err := hidden(propertyID); err != nil {
-					return nil, false, after, err
-				} else if !hides {
-					visible[propertyID] = value
-				}
-			}
-			values = visible
-		}
-		task := databaseMyTaskWire{
-			RowID: row.ID, PageID: database.PageID, DataSourceID: database.DataSourceID,
-			DatabaseTitle: database.Title, Icon: row.Icon, IconType: row.IconType,
-			DatabaseIcon: database.Icon, DatabaseIconType: database.IconType, TitlePropertyID: titleID, DueDatePropertyID: roles.DueDatePropertyID,
-			UntitledName: untitled, Created: row.Created,
-		}
-		task.Assignees = peopleInValue(rawByRow[row.ID][roles.AssigneePropertyID])
-		task.Title, _ = values[titleID].(string)
-		task.StatusName, task.StatusColor, task.StatusGroup, task.Done = status.describe(values[roles.StatusPropertyID])
-		if roles.DueDatePropertyID != "" {
-			task.Due = myTaskDue(values[roles.DueDatePropertyID])
-		}
-		if task.Due != nil {
-			task.DueStart, task.DueEnd = task.Due.Start, task.Due.End
-		}
-		tasks = append(tasks, task)
-	}
-	return tasks, truncated, last, nil
+	tasks, err := myTasksOfRows(ctx, app, principalID, owner, database, sight, rows)
+	return tasks, truncated, last, err
 }
 
 // myTaskDue is a task's due date as its database keeps it: its days with

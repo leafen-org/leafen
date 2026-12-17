@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -77,6 +78,7 @@ func (change *mcpViewConfigure) formQuestions(words *mcpViewWords) error {
 		question, kept := asked[property.ID]
 		if !kept {
 			question = mcpNewFormQuestion(property)
+			question.ID = freeFormQuestionID(property.ID, form.Questions)
 		}
 		if err := change.formQuestionWords(words, &question, property); err != nil {
 			return err
@@ -148,6 +150,18 @@ func (change *mcpViewConfigure) formQuestionWords(words *mcpViewWords, question 
 		}
 	}
 	return nil
+}
+
+// freeFormQuestionID is a new question's ID, named for the property it asks
+// for and told apart from a question that kept that one as it was moved to
+// another property ("질문 유형" turning the title's question to a kind of its
+// own), as the screen's new question is (web/src/lib/formViewModel.ts).
+func freeFormQuestionID(propertyID string, questions []formQuestion) string {
+	id := "question:" + propertyID
+	for next := 2; formQuestionAt(questions, id) >= 0; next++ {
+		id = fmt.Sprintf("question:%s:%d", propertyID, next)
+	}
+	return id
 }
 
 // mcpNewFormQuestion asks a property as the screen's new question does.

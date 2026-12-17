@@ -31,6 +31,10 @@ func registerPageTextStoredRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+pageTextStoredPath, waitForPageTextStored)
 }
 
+// pageTextStateProblem is why what a client says its copy of the page holds
+// can't be read.
+const pageTextStateProblem = "state is a Yjs snapshot of the page's document, encoded (encodeSnapshot), in base64"
+
 func waitForPageTextStored(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -49,19 +53,23 @@ func waitForPageTextStored(event *core.RequestEvent) error {
 	}
 	raw, err := base64.StdEncoding.DecodeString(input.State)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the page's state.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page's state.", pageTextStateProblem))
 	}
-	held, err := crdt.DecodeSnapshot(raw)
+	snapshot, err := crdt.DecodeSnapshot(raw)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the page's state.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page's state.", pageTextStateProblem))
+	}
+	held, err := textHeldBySnapshot(snapshot)
+	if err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page's state.", pageTextStateProblem))
 	}
 	deadline := time.Now().Add(pageTextStoredWait)
 	for poll, first := 50*time.Millisecond, true; ; poll, first = min(poll*2, pageTextStoredMaxPoll), false {
 		// Read from what the stored text holds, kept up to date with each
 		// update stored (collaboration_stored_text_summary.go).
 		stored := false
-		if err := withStoredTextSummary(event.App, pageID, func(summary *crdt.Snapshot) error {
-			stored = storedTextSummaryHolds(summary, held)
+		if err := withStoredTextSummary(event.App, pageID, func(summary *storedTextHeld) error {
+			stored = summary.holds(held)
 			return nil
 		}); err != nil {
 			return writeGraphError(event, err, "read", errorCodeGraphReadFailed, "Could not read the page.")

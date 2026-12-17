@@ -1,4 +1,4 @@
-import { AddToPageIcon, Download, type GlyphFrame } from "@/icons/leafen";
+import { AddToPageIcon, CloudUploadIcon, Download, type GlyphFrame } from "@/icons/leafen";
 import { outlinedFrame } from "@/icons/leafen/iconPrimitives";
 
 // The marks before a file preview head's words ("다운로드하기", "페이지에
@@ -16,4 +16,9 @@ export function PreviewDownloadMark() {
 
 export function PreviewAddToPageMark() {
   return <AddToPageIcon size="small" trim frame={ADD_TO_PAGE_MARK} aria-hidden="true" />;
+}
+
+/** "Drive에 사본 저장": a cloud with an arrow up, the block menu's mark for it. */
+export function PreviewDriveCopyMark() {
+  return <CloudUploadIcon size="small" aria-hidden="true" />;
 }

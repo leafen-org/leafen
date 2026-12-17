@@ -20,6 +20,7 @@ import (
 // and the run said how far it got while it ran. A second run reads Notion
 // again and makes nothing twice.
 func TestNotionAPIImport(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the import walk starts the server program; skipped with -short")
 	}
@@ -29,8 +30,8 @@ func TestNotionAPIImport(t *testing.T) {
 			t.Logf("what the import asked Notion:\n%s", strings.Join(fake.questions(), "\n"))
 		}
 	})
-	t.Setenv("LEAFEN_NOTION_API_BASE_URL", fake.origin)
-	w := importHost(t)
+	// The server reads Notion's API at the made-up one's address.
+	w := importHost(t, "LEAFEN_NOTION_API_BASE_URL="+fake.origin)
 	base := "/workspaces/" + w.workspaceID
 	var connection struct {
 		ID string `json:"id"`

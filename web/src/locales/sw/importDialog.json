@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion haikubali tena tokeni ya muunganisho huu. Weka tokeni mpya.",
   "notionUnreachable": "Imeshindwa kufikia Notion. Hakikisha seva hii inaweza kufikia intaneti, kisha ujaribu tena.",
   "notionLimited": "Notion imetaka usubiri: maombi ni mengi kwa sasa. Jaribu tena baada ya muda kidogo.",
+  "notionLimitedWithWait": "Notion imeomba kusubiri: maombi ni mengi mno kwa sasa.",
+  "notionBlocked": "Notion imezuia ufikiaji wa API wa muunganisho huu, na kujaribu tena hakutafungua kizuizi hicho. Wasiliana na usaidizi wa Notion.",
   "notionFailed": "Notion haikujibu ombi. Jaribu tena baada ya muda kidogo.",
   "cantScanRoots": "Imeshindwa kuchanganua vipengele vya juu vya Notion",
   "fileRetryFinished": "Kujaribu tena kunakili faili kumekamilika: {{copied}} zimenakiliwa, {{skipped}} zimerukwa.",
@@ -496,7 +498,7 @@
     "leafenCard": "Rejesha kumbukumbu iliyohamishwa kutoka Leafen",
     "subtitle": "Leta data yako ndani ya Leafen kutoka kwa faili au programu zingine",
     "toolsTitle": "Ingiza kutoka zana nyingine",
-    "toolsDescription": "Programu huhamisha maudhui kutoka zana nyingine"
+    "toolsDescription": "Viongezi vya ukurasa huhamisha maudhui kutoka zana nyingine"
   },
   "kindWindow": {
     "title": "Leta {{name}} kwenye Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "Ili kuingiza tena, fungua kadi ya {{name}} chini ya “Ingiza kutoka zana nyingine”.",
     "peopleKept_one": "Mtu {{count}} wa Notion alibakiza jina lake la Notion. Mwoanishe na mwanachama katika Mipangilio → Watu → Watu walioletwa.",
     "peopleKept_other": "Watu {{count}} wa Notion walibakiza majina yao ya Notion. Waoanishe na wanachama katika Mipangilio → Watu → Watu walioletwa.",
-    "peopleKeptOpen": "Fungua watu walioletwa"
+    "peopleKeptOpen": "Fungua watu walioletwa",
+    "peopleNotInvited_one": "Mtu {{count}} wa Notion hajaalikwa bado kwa sababu mialiko mingi inasubiri, na amebaki na jina lake la Notion. Waalikwao wanapoingia, mialiko inayosubiri inaghairiwa, au msimamizi akiunda akaunti yake, kuingiza tena kunamwalika.",
+    "peopleNotInvited_other": "Watu {{count}} wa Notion hawajaalikwa bado kwa sababu mialiko mingi inasubiri, na wamebaki na majina yao ya Notion. Waalikwao wanapoingia, mialiko inayosubiri inaghairiwa, au msimamizi akiunda akaunti zao, kuingiza tena kunawalika waliobaki kutoka hapo.",
+    "peopleNotInvitedOpen": "Angalia mialiko inayosubiri",
+    "peopleMailLater_one": "Barua pepe ya mwaliko kwa mtu {{count}} wa Notion aliyealikwa itatumwa baadaye, karibu {{time}}. Ili kumfikia mapema, nakili kiungo chake cha mwaliko katika Mipangilio → Watu.",
+    "peopleMailLater_other": "Barua pepe za mialiko kwa watu {{count}} wa Notion walioalikwa zitatumwa baadaye, kwa zamu, ya mwisho karibu {{time}}. Ili kuwafikia mapema, nakili viungo vyao vya mwaliko katika Mipangilio → Watu.",
+    "peopleMailUnsent_one": "Hakuna barua pepe ya mwaliko iliyotumwa kwa mtu {{count}} wa Notion aliyealikwa. Nakili kiungo chake cha mwaliko katika Mipangilio → Watu na ukisambaze.",
+    "peopleMailUnsent_other": "Hakuna barua pepe ya mwaliko iliyotumwa kwa watu {{count}} wa Notion walioalikwa. Nakili viungo vyao vya mwaliko katika Mipangilio → Watu na uvisambaze.",
+    "peopleInviteRefused_one": "Mtu {{count}} wa Notion hakuruhusiwa kuingia kwenye nafasi ya kazi, kwa sababu ya sheria za seva hii au za shirika lake. Msimamizi akibadilisha sheria hizo, kuingiza tena kunamwalika.",
+    "peopleInviteRefused_other": "Watu {{count}} wa Notion hawakuruhusiwa kuingia kwenye nafasi ya kazi, kwa sababu ya sheria za seva hii au za mashirika yao. Msimamizi akibadilisha sheria hizo, kuingiza tena kunawalika."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "karibu kukamilika",
     "leftAbout": "Zimebaki takriban {{time}}",
     "leftAlmostDone": "Karibu kukamilika",
+    "notionWaiting": "Notion imeomba Leafen kusubiri kwa sasa. Itaendelea yenyewe baada ya takriban {{time}}.",
+    "notionWaitingShort": "Notion imeomba Leafen kusubiri kwa sasa. Itaendelea yenyewe hivi karibuni.",
     "durationHours_one": "saa {{count}}",
     "durationHours_other": "saa {{count}}",
     "durationMinutes_one": "dakika {{count}}",
@@ -732,6 +745,7 @@
     "open": "Fungua ukurasa ulioingizwa",
     "failure": {
       "provider": "Notion ilikataa ombi au haikujibu. Jaribu tena baada ya muda kidogo.",
+      "providerBlocked": "Notion imezuia ufikiaji wa API wa muunganisho huu, na kujaribu tena hakutafungua kizuizi hicho. Usaidizi wa Notion ukifungua, jaribu tena; kilichohamishwa tayari kinabaki.",
       "tokenRejected": "Notion haikubali tena tokeni ya muunganisho. Nakili tena tokeni ya integresheni (au tengeneza mpya) na uiunganishe, kisha jaribu tena; kile ambacho tayari kimehamishwa kinabaki.",
       "connection": "Muunganisho wa Notion hauwezi kutumika: integresheni iliondolewa au tokeni yake ilibadilika. Uiunganishe tena, kisha ujaribu tena.",
       "scope": "Notion haikuiruhusu muunganisho kusoma kurasa ulizochagua. Zishirikishe tena na integresheni, kisha ujaribu tena.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Hamisha kutoka {{name}}",
     "stagingName": "Inahamishwa kutoka {{name}}",
-    "bundleRefused": "Imeshindwa kuingiza kifurushi. Jaribu kukitengeneza tena kwenye programu.",
-    "bundleRefusedWhy": "Imeshindwa kuingiza kifurushi — {{detail}}. Kirekebishe kwenye programu na ukitengeneze tena.",
-    "bundleUnreadable": "Imeshindwa kusoma faili ya kifurushi iliyotengenezwa na programu. Jaribu kuitengeneza tena kwenye programu.",
-    "bundleNotFitting": "Leafen haiwezi kuingiza sehemu kadhaa za kifurushi kilichotengenezwa na programu. Tengeneza tena kwenye programu, na ikiwa hiyo haitasaidia, mjulishe mtengenezaji wa programu.",
+    "bundleRefused": "Imeshindwa kuingiza kifurushi. Jaribu kukitengeneza tena kwenye kiongezi.",
+    "bundleRefusedWhy": "Imeshindwa kuingiza kifurushi — {{detail}}. Kirekebishe kwenye kiongezi na ukitengeneze tena.",
+    "bundleUnreadable": "Imeshindwa kusoma faili ya kifurushi iliyoundwa na kiongezi. Jaribu kukitengeneza tena kwenye kiongezi.",
+    "bundleNotFitting": "Leafen haiwezi kuingiza sehemu kadhaa za kifurushi kilichoundwa na kiongezi. Kitengeneze tena kwenye kiongezi, na kama hiyo haisaidii, mweleze mtengenezaji wa kiongezi.",
     "bundleStopped": "Leafen ilisimama ilipokuwa ikileta kifurushi. Jaribu tena.",
     "chooseRoot": "Chagua ukurasa wa juu wa kuhamisha",
     "again": "Inaingiza tena kutoka kwenye kifurushi kipya",
     "againLead": "Inaendesha mpango wa mwisho tena: vipya huingia, kilichobadilika katika {{name}} husasishwa, na ulichobadilisha katika nafasi hii ya kazi kinabaki.",
     "earlier": "Umehamisha kutoka zana hii hadi kwenye nafasi hii ya kazi hapo awali. Kuhamisha maudhui yale yale tena kunaendeleza uingizaji huo; chochote kingine huhamishwa kivyake.",
     "earlierFailed": "Imeshindwa kupakia yaliyohamishwa kutoka zana hii awali",
+    "driveVaults": "Hazina za Obsidian kwenye hifadhi yako",
+    "driveVaultsFailed": "Imeshindwa kupakia hazina zilizo kwenye hifadhi yako",
+    "driveVaultsUnread_one": "Imeshindwa kusoma hazina {{count}} kwenye hifadhi yako",
+    "driveVaultsUnread_other": "Imeshindwa kusoma hazina {{count}} kwenye hifadhi yako",
+    "driveVaultGetting": "Inapata hazina ya {{name}} kutoka kwenye hifadhi yako…",
+    "driveVaultFailed": "Imeshindwa kupata hazina ya {{name}} kutoka kwenye hifadhi yako. Ichague tena ili ujaribu tena.",
     "staging": {
       "place": "Inatengeneza mahali pa kuingiza",
       "upload": "Inapakia kifurushi",
       "import": "Inakagua na kuingiza kifurushi"
     },
     "stagingLead": "Inapomaliza, rasimu ya kile kitakachohamishwa itaonekana. Mahali hapa hufutwa uingizaji ukikamilika.",
-    "findTitle": "Tafuta programu zaidi",
-    "findMore": "Programu za kuhamisha kutoka zana zingine",
-    "findFirst": "Programu za kuhamisha kutoka zana kama Obsidian",
+    "findTitle": "Tafuta viongezi zaidi",
+    "findMore": "Viongezi vinavyohamisha kutoka zana nyingine",
+    "findFirst": "Viongezi vinavyohamisha kutoka zana kama Obsidian",
     "scanning": "Inasoma kifurushi cha {{name}}…",
     "scanContinues": "Unaweza kufunga dirisha hili. Leafen inaendelea kusoma kifurushi cha {{name}}; kifungue tena ili kuona kinachohamishwa.",
-    "scanFailed": "Usomaji wa kifurushi umesimama. Kitume tena kutoka kwenye programu.",
+    "scanFailed": "Kusoma kifurushi kumesimama. Kitume tena kutoka kwenye kiongezi.",
     "draftLead": "Inahamisha kila kitu kama kilivyokuja kutoka {{name}}. Angalia kile kinachohamishwa na mahali kinapoenda.",
     "filesSkipped_one": "Faili {{count}} haikuweza kuhamishwa.",
     "filesSkipped_other": "Faili {{count}} hazikuweza kuhamishwa.",
@@ -868,7 +888,7 @@
       "finish": "Kukamilisha violezo na historia ya safu"
     },
     "failure": {
-      "file": "Faili kutoka {{name}} haikuweza kunakiliwa. Jaribu tena; ikiendelea kushindwa, usijumuishe faili hilo na utume tena kutoka kwenye programu.",
+      "file": "Faili kutoka {{name}} haikuweza kunakiliwa. Jaribu tena; kama kunaendelea kushindikana, acha faili hiyo na utume tena kutoka kwenye kiongezi.",
       "people": "Kuoanisha watu wa {{name}} na wanachama kumesimama. Jaribu tena kutoka Mipangilio → Ingiza."
     }
   },

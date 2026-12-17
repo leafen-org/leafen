@@ -1,0 +1,375 @@
+/* The pages, continued (after emoji.css): a send that failed, forwarding,
+   and drafts picked to delete together. */
+
+/* A send that failed: why, over the box its words came back to. */
+.m-failed-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-danger);
+  font-size: 13px;
+}
+.m-failed-line span {
+  flex: 1;
+}
+.m-field-error {
+  margin: 8px 0 0;
+  color: var(--m-danger);
+  font-size: 13px;
+}
+
+/* Forwarding: the window, and the original's card under a forwarded message. */
+.m-modal.m-forward {
+  position: relative;
+  width: min(520px, calc(100% - 40px));
+  padding: 24px 28px;
+}
+.m-forward .m-dialog-head h2 {
+  font: 900 22px/1.3 var(--m-font);
+}
+.m-forward-to {
+  position: relative;
+  margin: 16px 0 16px;
+}
+.m-forward-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  cursor: text;
+}
+.m-forward-field:focus-within {
+  border-color: var(--m-link);
+  box-shadow: 0 0 0 3px var(--m-link-soft);
+}
+.m-forward-field input {
+  flex: 1;
+  min-width: 120px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+}
+.m-forward-field .m-chip button {
+  display: flex;
+  color: var(--m-text-dim);
+}
+.m-forward-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: -12px;
+  right: -12px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding: 8px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  z-index: 3;
+}
+.m-forward-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 24px;
+  color: var(--m-text-bright);
+  text-align: left;
+}
+.m-forward-list button.m-forward-chosen {
+  background: var(--m-hover);
+}
+.m-forward-list kbd {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--m-hover-strong);
+  color: var(--m-text);
+  font: 12px var(--m-font);
+}
+.m-forward-none {
+  padding: 4px 24px;
+  color: var(--m-text-dim);
+}
+.m-forward .m-composer {
+  margin: 0 0 16px;
+}
+/* A link's preview, as Slack's unfurl card: words left, its picture right
+   past a line, a ✕ on the writer's own on a hover. */
+.m-link-card {
+  position: relative;
+  display: flex;
+  max-width: 716px;
+  margin-top: 4px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+  background: var(--m-view);
+  overflow: hidden;
+}
+.m-link-card-words {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+}
+.m-link-card-title {
+  display: block;
+  color: var(--m-text-bright);
+  font-weight: 700;
+  text-decoration: none;
+}
+.m-link-card-title:hover {
+  text-decoration: underline;
+}
+.m-link-card-text {
+  margin: 4px 0;
+  color: var(--m-text);
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.m-link-card-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-link-card {
+  overflow: visible;
+}
+.m-link-card-picture {
+  position: relative;
+  display: flex;
+}
+.m-link-card-image {
+  width: 106px;
+  object-fit: cover;
+  border-left: 1px solid var(--m-row-line);
+  border-radius: 0 12px 12px 0;
+}
+.m-link-card-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  display: none;
+  width: 340px;
+  padding: 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+.m-link-card-picture:hover .m-link-card-pop {
+  display: grid;
+  gap: 4px;
+}
+.m-link-card-pop strong {
+  color: var(--m-text-bright);
+}
+.m-link-card-big {
+  width: 100%;
+  max-height: 240px;
+  margin-top: 6px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.m-link-card-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--m-raised);
+  color: var(--m-text);
+}
+.m-link-card:hover .m-link-card-remove {
+  display: grid;
+}
+.m-shared-card {
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+  background: var(--m-view);
+}
+.m-shared-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.m-shared-name {
+  color: var(--m-text-bright);
+  font-weight: 900;
+}
+.m-shared-when {
+  margin-left: 6px;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+.m-shared-where {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-forward .m-dialog-foot {
+  margin-top: 16px;
+}
+/* Forward's ▾ menu opens upward from the window's foot. */
+.m-forward .m-menu-holder > .m-forward-later {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.m-forward .m-editor {
+  min-height: 66px;
+}
+
+/* Drafts picked to delete together. */
+.m-pick-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+.m-pick-all input,
+.m-outbox-picking > input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.m-outbox-picking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.m-outbox-picking > .m-channel-item {
+  flex: 1;
+  min-width: 0;
+}
+.m-red.m-small-red {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.m-quiet-button {
+  height: 28px;
+  padding: 0 12px;
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+}
+.m-quiet-button:disabled {
+  cursor: default;
+}
+.m-saved-when {
+  margin-left: 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-to-place {
+  color: var(--m-text-bright);
+}
+
+/* ⌘Z's "Unsend message": the message in a card, and "don't show again". */
+.m-unsend-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.m-unsend-text {
+  flex-basis: 100%;
+}
+.m-unsend-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-text);
+  font-size: 14px;
+}
+/* A link to a thing of the server's services: its card as the reader may
+   see it — a lock and the way to ask where they can't open it. */
+.m-service-card-shut {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--m-text);
+  text-decoration: none;
+}
+.m-service-card-shut:hover {
+  text-decoration: underline;
+}
+.m-service-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.m-service-card-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--m-link);
+  font-size: 22px;
+}
+.m-service-card-picture {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 10px;
+  border-radius: 6px;
+}
+/* Asked of the one who put such a link here: the access to give, given or left. */
+.m-link-ask-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 2px 0 2px 12px;
+  border-left: 4px solid var(--m-line);
+  border-radius: 4px;
+}
+.m-link-ask-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.m-link-ask-choices select {
+  width: 160px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-raised);
+  color: var(--m-text);
+  font: inherit;
+}
+.m-link-ask-said {
+  white-space: pre-line;
+}
+/* A channel's workspace after it, where two go by its name (Slack's Grid). */
+.m-forward-place,
+.m-forward-field .m-chip small {
+  color: var(--m-text-dim);
+  font-weight: 400;
+}

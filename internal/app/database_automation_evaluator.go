@@ -255,7 +255,7 @@ func evaluateDatabaseAutomationCandidate(
 			// turned it on, so it runs for anyone's change — a person
 			// who may edit only the row, or read only the database, sets it
 			// off without stopping it for everyone.
-			reason := databaseAutomationPausedReasonPermission
+			reason, detail := databaseAutomationPausedReasonPermission, ""
 			authorization, err := state.authorize(app, candidate)
 			// dropped read: words of the pause only; unread, it is paused for permission
 			if err == nil {
@@ -271,7 +271,7 @@ func evaluateDatabaseAutomationCandidate(
 					reason = databaseAutomationPausedReasonAction
 					normalized, normalizeErr := normalizeDatabaseAutomationDocument(json.RawMessage(candidate.ActionJSON))
 					if normalizeErr != nil {
-						viewErr = normalizeErr
+						viewErr, detail = normalizeErr, databaseAutomationPausedDetail(normalizeErr)
 					}
 					if normalizeErr == nil {
 						sourceKind := "database_event"
@@ -297,12 +297,13 @@ func evaluateDatabaseAutomationCandidate(
 							if errors.As(err, &mutationError) {
 								return false, err
 							}
-							return pauseDatabaseAutomationFilteredCandidate(app, state, candidate, databaseAutomationFailureReason(err))
+							return pauseDatabaseAutomationFilteredCandidate(app, state, candidate, err)
 						}
 						plan, planErr := planInteractiveAutomationActions(
 							app, authorization, source, normalized.Document, outcomeID,
 							time.UnixMilli(candidate.EventCreated).UTC(),
 						)
+						detail = databaseAutomationPausedDetail(planErr)
 						if planErr == nil {
 							dlpScanner, dlpErr := state.dlpScanner(app, authorization)
 							if dlpErr != nil {
@@ -336,7 +337,7 @@ func evaluateDatabaseAutomationCandidate(
 										}
 									}
 								} else {
-									reason = databaseAutomationFailureReason(applyErr)
+									reason, detail = databaseAutomationFailureReason(applyErr), databaseAutomationPausedDetail(applyErr)
 								}
 							}
 						}
@@ -344,7 +345,7 @@ func evaluateDatabaseAutomationCandidate(
 				}
 			}
 			status = databaseAutomationOutcomePaused
-			paused, err := pauseDatabaseAutomationDefinition(app, candidate, reason)
+			paused, err := pauseDatabaseAutomationDefinition(app, candidate, reason, detail)
 			if err != nil {
 				return false, err
 			}

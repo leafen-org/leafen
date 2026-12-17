@@ -6,29 +6,39 @@
   "building": "Ishlab chiqilmoqda",
   "messengerBuilding": "Messenjer yaratilmoqda.",
   "messengerSoon": "Tez orada",
+  "drive": "Disk",
+  "driveKinds": "Google Drive · Dropbox · OneDrive kabi vositalar",
+  "office": "Ofis",
+  "officeKinds": "Microsoft Office · Google Docs · Hancom Office kabi vositalar",
+  "agentsConnected_one": "{{count}} ta ulangan",
+  "agentsConnected_other": "{{count}} ta ulangan",
+  "officeDocument": "Word fayllari",
+  "officeSpreadsheets": "Excel fayllari",
+  "officePresentation": "PowerPoint fayllari",
+  "officeHwp": "Hangul fayllari",
   "opening": "Brauzeringizda ochilmoqda…",
   "opened": "Brauzeringizda ochildi.",
   "openFailed": "Brauzeringizda ochib bo‘lmadi. Qayta bosing.",
-  "openAsApp": "Ilova sifatida ochish",
-  "openInBrowser": "Brauzerda ochish",
-  "openingApp": "Ilova sifatida ochilmoqda…",
-  "openedInstalled": "O‘rnatilgan ilovada ochildi.",
-  "openedWindow": "Ilova sifatida ochildi.",
+  "switchService": "Xizmatni almashtirish",
+  "startScreen": "Boshlang‘ich ekran",
+  "openOnWeb": "Vebda ochish",
+  "openInAppWindow": "Ilova oynasida ochish",
+  "sendingFirst": "Bu oynada o‘zgartirganlaringiz serverga yuborilmoqda. Hammasi yuborilgach, u vebda ochiladi.",
+  "sendingAway": "Server javob bermayapti, shuning uchun bu oynada qilingan ba’zi o‘zgarishlar hali yuborilmadi. U javob berishi bilan ular yuboriladi, so‘ng bu vebda ochiladi.",
+  "sendingLeave": "Bu oynada o‘zgartirganlaringiz serverga yuborilmoqda. Hammasi yuborilgach, xizmatlarga qaytadi.",
+  "sendingStop": "To‘xtatish",
   "openAppFailed": "Ochib bo‘lmadi. Yana bosing.",
   "pagesWindow": {
-    "title": "Sahifalarni ilova sifatida ochish",
-    "help": "Sahifalar, bildirishnomalar va havolalar brauzer yorlig‘i o‘rniga Leafen’ning o‘z oynasida — Chrome yoki Edge o‘rnatgan ilovada yoki uning ilova oynasida — yorliq va manzil qatorisiz ochiladi.",
-    "noAppBrowser": "Bu Mac’da sahifalarni ilova sifatida ochish uchun Chrome yoki Edge yo‘q, shuning uchun ular brauzeringizda ochiladi. Safari’da Fayl › Dock’ga qo‘shish… orqali ularni ilovaga aylantirish mumkin."
-  },
-  "installOffer": {
-    "title": "Leafen’ni ilova sifatida o‘rnatish",
-    "detailMac": "O‘rnatilgach, u Dock’da va ⌘Tab’da o‘z belgisiga ega bo‘ladi, ish stoli ilovasi esa sahifalarni shu ilovada ochadi.",
-    "detailWindows": "O‘rnatilgach, u vazifalar panelida va Boshlash menyusida o‘z belgisiga ega bo‘ladi, ish stoli ilovasi esa sahifalarni shu ilovada ochadi.",
-    "install": "O‘rnatish"
+    "atLaunchTitle": "Leafen ishga tushganda Pages ochilsin",
+    "atLaunchHelpHere": "Leafen ishga tushganda, xizmat tanlash ekrani o‘rniga sahifalar brauzeringizda tizimga kirgan holda darhol ochiladi. Leafen belgisini bosish o‘sha ekranni ochadi."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "Yangi versiya tayyor"
+  },
+  "addApp": {
+    "cell": "Ilova qo‘shish",
+    "back": "Boshlang‘ich ekran"
   },
   "status": {
     "ownHere": "Bu kompyuter server · faqat shu kompyuterda ochiladi",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} va yana {{count}} ta"
   },
   "preferences": "Bu kompyuter",
-  "close": "Yopish",
-  "handedOver": {
-    "title": "Endi sahifalar brauzeringizda ochiladi",
-    "opened_one": "Ochiq turgan tabingiz brauzeringizda o‘z holicha ochildi.",
-    "opened_other": "Ochiq turgan {{count}} ta tabingiz brauzeringizda o‘z holicha ochildi.",
-    "unopened_one": "Bu ilovaga endi kirilmagan hisobning tabi ochilmadi.",
-    "unopened_other": "Bu ilovaga endi kirilmagan hisoblarning {{count}} ta tabi ochilmadi.",
-    "left_one": "Server qabul qilmagan matnli sahifa faqat shu qurilmada qoladi.",
-    "left_other": "Server qabul qilmagan matnli {{count}} ta sahifa faqat shu qurilmada qoladi.",
-    "noticesMac": "Bildirishnomalar menyu panelida Leafen’dan kelishda davom etadi.",
-    "noticesWindows": "Bildirishnomalar vazifalar panelining bildirishnoma sohasida Leafen’dan kelishda davom etadi."
-  }
+  "close": "Yopish"
 }

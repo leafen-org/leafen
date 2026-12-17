@@ -56,11 +56,24 @@
       "no-such-request": "pedido não encontrado",
       "only-its-approver-decides-it": "só o respetivo aprovador o pode decidir",
       "it-was-already-decided": "já foi decidido"
-    }
+    },
+    "showMore": "Mostrar mais",
+    "seeDecided": "Ver os pedidos já decididos na base de dados «Pedidos de aprovação»"
   },
   "mail": {
     "title": "E-mail",
     "inbox": "Caixa de entrada",
+    "folder": "Pasta",
+    "folders": {
+      "flagged": "Com estrela",
+      "important": "Importante",
+      "sent": "Enviados",
+      "drafts": "Rascunhos",
+      "all": "Todo o correio",
+      "archive": "Arquivo",
+      "junk": "Spam",
+      "trash": "Lixo"
+    },
     "compose": "Nova mensagem",
     "refresh": "Atualizar",
     "account": "Mudar de conta",
@@ -88,24 +101,30 @@
     "subject": "Assunto",
     "body": "Mensagem",
     "from": "De",
+    "toWho": "Para: {{names}}",
     "toLine": "Para",
     "ccLine": "Cc",
     "noSubject": "(sem assunto)",
     "empty": "A sua caixa de entrada está vazia.",
+    "emptyFolder": "Não há correio nesta pasta.",
     "pick": "Escolha uma mensagem para ler.",
-    "tooLong": "Esta mensagem excede os {{limit}} KB que esta aplicação envia de uma vez. Encurte-a ou envie-a em partes.",
+    "tooLong": "Esta mensagem excede os {{limit}} KB que este plugin envia de uma só vez. Reduza-a ou envie-a em várias partes.",
     "nearlyLong": "Esta mensagem tem {{kb}} KB, perto dos {{limit}} KB que esta aplicação envia de uma vez.",
     "loading": "A carregar…",
     "sent": "Enviada.",
+    "notKept": "Não foi possível guardar uma cópia na sua pasta Enviados.",
     "sending": "A enviar…",
     "attachments": "Anexos",
     "truncated": "A mensagem é grande; só o início é mostrado.",
     "total_one": "Mais recente de {{count}}",
     "total_many": "Mais recente de {{count}}",
     "total_other": "Mais recente de {{count}}",
+    "unopenable_one": "Não é possível abrir aqui {{count}} pasta por causa do nome — mude-lhe o nome no programa de correio para a ver",
+    "unopenable_many": "Não é possível abrir aqui {{count}} pastas por causa dos nomes — mude-lhes o nome no programa de correio para as ver",
+    "unopenable_other": "Não é possível abrir aqui {{count}} pastas por causa dos nomes — mude-lhes o nome no programa de correio para as ver",
     "unread": "Não lidas",
     "attachment": "Com anexos",
-    "off": "Pode ligar quando um administrador ativar «Permitir que as pessoas forneçam os dados da conta a esta aplicação» nas definições da aplicação.",
+    "off": "Pode ligar-se assim que um administrador ativar “Permitir que as pessoas deem as suas credenciais a este plugin” nas definições do plugin.",
     "connectTitle": "Email da empresa",
     "connectLead": "Introduza os dados da sua conta no servidor de email da organização na janela do Leafen: o Leafen guarda-os encriptados e utiliza-os apenas para ler e enviar o seu email. Esta aplicação nunca tem acesso a eles.",
     "connect": "Ligar conta de email",
@@ -117,7 +136,8 @@
       "server": "O servidor de email respondeu de forma inesperada. Tente novamente dentro de momentos.",
       "input": "Verifique os destinatários e o assunto.",
       "recipients": "O servidor de email não aceitou um destinatário. Verifique os endereços ou envie em partes, caso o servidor limite o número de destinatários por mensagem.",
-      "declined": "Não enviado."
+      "declined": "Não enviado.",
+      "folder": "Não foi possível abrir esta pasta — pode ter sido renomeada ou removida. Em alternativa, é mostrada a caixa de entrada."
     }
   },
   "vault": {
@@ -151,7 +171,7 @@
     "resetWarning": "Tudo no cofre é eliminado definitivamente. Utilize isto apenas se tiver esquecido a palavra-passe mestra.",
     "resetConfirm": "Eliminar",
     "keep": "Manter",
-    "footnote": "Se as aplicações do Bitwarden não conseguirem ligar-se, «Abrir sem iniciar sessão» tem de estar ativado em Administração do servidor → Catálogo de aplicações → Utilização do cofre. Um administrador do servidor pode ativá-lo.",
+    "footnote": "Se as aplicações do Bitwarden não conseguirem ligar-se, «Abrir sem iniciar sessão» tem de estar ativado em Administração do servidor → Aplicações → Instaladas → Utilização do Vault. Um administrador do servidor pode ativá-lo.",
     "loading": "A carregar…",
     "noOrganization": "O cofre é utilizado dentro de uma organização; abra-o a partir de um dos respetivos espaços de trabalho.",
     "shared": "Cofres partilhados",
@@ -207,7 +227,7 @@
       "that-email-has-a-vault-here-choose-another": "esse email já tem um cofre aqui; escolha outro",
       "that-email-is-someone-else-s-in-leafen-use-your": "esse email é de outra pessoa no Leafen; use o seu",
       "you-have-no-vault-here": "não tem nenhum cofre aqui",
-      "open-the-vault-app-in-an-organization": "abra a aplicação Cofre numa organização",
+      "open-the-vault-app-in-an-organization": "abrir o plugin Cofre numa organização",
       "only-the-organization-s-owners-and-people-admins": "Apenas os proprietários e os administradores de pessoas da organização veem os seus cofres partilhados",
       "make-your-vault-from-your-bitwarden-app-first": "Crie primeiro o seu cofre na sua aplicação Bitwarden",
       "that-shared-vault-isn-t-here": "Esse cofre partilhado não está aqui",
@@ -217,14 +237,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Demasiadas pessoas para acompanhar enquanto alguém espera; o agendamento acompanha-as",
       "the-organization-s-groups-couldn-t-be-read": "Não foi possível ler os grupos da organização",
       "the-groups-people-couldn-t-be-read": "Não foi possível ler as pessoas dos grupos",
-      "the-app-s-people-couldn-t-be-read": "Não foi possível ler as pessoas da aplicação"
+      "the-app-s-people-couldn-t-be-read": "não foi possível ler as pessoas do plugin"
     }
   },
   "web-clip": {
     "title": "Recortes Web",
     "lead": "As páginas web que o seu recortador envia são guardadas como páginas na sua própria base de dados Recortes Web. Enviar o mesmo endereço novamente cria uma nova página.",
     "connect": "Ligar um recortador",
-    "stepPassword": "Crie uma palavra-passe para esta aplicação em «Palavras-passe das aplicações», na página Aplicações do Leafen.",
+    "stepPassword": "Crie uma palavra-passe para este plugin em “Palavras-passe de aplicações”, na página Plugins de páginas do Leafen.",
     "openApps": "Criar palavra-passe da aplicação",
     "stepAddress": "Introduza isto como o endereço webhook do recortador.",
     "stepHeader": "Adicione-o como cabeçalho Authorization, com a palavra-passe que criou no lugar de <palavra-passe da aplicação>.",
@@ -320,7 +340,7 @@
     "obsidianSteps": {
       "item1": "Instale o Remotely Save a partir dos plugins da comunidade do Obsidian e escolha WebDAV como serviço remoto.",
       "item2": "Introduza o endereço abaixo como endereço do servidor, o nome de utilizador e a palavra-passe da palavra-passe de aplicação, o tipo de autenticação basic e a profundidade «only supports depth 1».",
-      "item3": "Verifique a ligação e sincronize: aparece uma pasta com o nome do cofre em «Os meus ficheiros». Os agentes encontram e leem as notas dessa pasta com as ferramentas desta aplicação."
+      "item3": "Verifique a ligação e sincronize: aparece uma pasta com o nome do cofre em “Os meus ficheiros”. Os agentes encontram e leem as suas notas com as ferramentas deste plugin."
     },
     "rcloneTitle": "rclone",
     "rclone": "Defina o vendor do remoto WebDAV como rclone. O Leafen preserva as datas dos ficheiros, por isso uma sincronização só move os ficheiros que mudaram."
@@ -396,7 +416,9 @@
     "markdownLead": "Para um cofre do Obsidian, compacte a pasta do cofre num ficheiro ZIP e selecione-o. A partir de outras ferramentas, exporte as suas notas como Markdown (Bear: Exportar notas › Markdown ou TextBundle; Joplin: Exportar › MD; Craft: Exportar › Markdown; Roam: Exportar tudo › Markdown), compacte a pasta num ficheiro ZIP e selecione-o.",
     "markdownReading": "A ler as notas… {{done}} de {{total}}",
     "markdownAgain": "Esta exportação já foi movida para aqui antes: só entra o que mudou desde então.",
+    "obsidianAgain": "Este cofre já foi movido para aqui antes: só entra o que mudou desde então.",
     "noMarkdown": "Não há notas Markdown (.md) neste ZIP.",
+    "vaultNoNotes": "Não há notas neste cofre.",
     "lossSameName": "Notas com o mesmo nome",
     "lossSameNameWhy": "[[Ligações]] vão para a mais próxima",
     "lossFrontMatter": "Metadados",
@@ -422,6 +444,19 @@
     "lossExcalidraw": "Desenhos Excalidraw",
     "lossExcalidrawWhy": "Mantido como ficheiros",
     "lossRoamRefWhy": "Não movido",
+    "lossDriveUnread": "Ficheiros que a unidade não conseguiu ler",
+    "lossDriveUnreadMore_one": "{{names}} e mais {{count}}",
+    "lossDriveUnreadMore_many": "{{names}} e mais {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} e mais {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "Uma [[ligação]] vai para a nota mais próxima",
+      "lossFrontMatterWhy": "Guardado como uma tabela no topo da página, não como propriedades",
+      "lossQuery": "Consultas do Dataview e do Tasks",
+      "lossFoldWhy": "Os destaques vêm abertos",
+      "lossAnchor": "Ligações para um título ou bloco",
+      "lossBrokenLink": "Ligações para notas ou ficheiros que não estão no cofre",
+      "lossTagsWhy": "Guardadas como texto, não como seleção múltipla"
+    },
     "siyuanPick": "Carregar cadernos SiYuan (.zip)",
     "siyuanLead": "Comprima a pasta data do espaço de trabalho (SiYuan › Definições › Acerca mostra onde está) ou escolha, num caderno, Exportar › SiYuan .sy.zip. Cada caderno torna-se uma página com os seus documentos por baixo.",
     "siyuanReading": "A ler os documentos… {{done}} de {{total}}",
@@ -460,7 +495,7 @@
     "disconnect": "Desconectar",
     "connected": "Conectado com o seu e-mail e token de API.",
     "notConnected": "Conecte a sua conta com o seu e-mail e um token de API.",
-    "credentialsOff": "Um administrador tem primeiro de permitir que as pessoas liguem contas a esta aplicação (as definições da aplicação em Administração do servidor → Catálogo de aplicações).",
+    "credentialsOff": "Um administrador tem primeiro de permitir que as pessoas liguem contas a este plugin (nas definições do plugin, em Administração do servidor → Aplicações → Instaladas).",
     "credentialsMissing": "Ligue primeiro a sua conta do Confluence.",
     "load": "Mostrar espaços",
     "loadingSpaces": "A ler os espaços do site…",
@@ -498,6 +533,7 @@
     "noIndex": "Isto não é uma exportação HTML do Confluence: não existe index.html.",
     "notZip": "Este ficheiro não é um ZIP.",
     "failed": "Não foi possível ler a exportação: {{reason}}",
+    "vaultFailed": "Não foi possível ler o cofre: {{reason}}",
     "again": "Já importado antes: só entra o que mudou desde então.",
     "space": "Espaço do Confluence",
     "expand": "Expandir",
@@ -580,7 +616,7 @@
   },
   "team-quiz": {
     "title": "Quiz de equipa",
-    "lead": "Jogue com as perguntas que a sua equipa adiciona a “Perguntas do quiz” no espaço de trabalho da aplicação.",
+    "lead": "Jogue com as perguntas que a sua equipa adiciona a “Perguntas do quiz”, no espaço de trabalho do plugin.",
     "example": "Exemplo",
     "table": "Mesa {{n}}",
     "name": "Nome",
@@ -599,7 +635,7 @@
     "points_many": "{{count}} de pontos",
     "points_other": "{{count}} pontos",
     "invite": "Ligação de convidado",
-    "inviteFail": "Um administrador tem primeiro de ativar os convidados para esta aplicação.",
+    "inviteFail": "Um administrador tem de ativar primeiro os convidados para este plugin.",
     "noQuestions": "Ainda não há perguntas: adicione algumas com quatro opções e o número certo em «Perguntas do quiz».",
     "lost": "Ligação perdida. Volte a sentar-se.",
     "guest": "Convidado",
@@ -634,7 +670,15 @@
     "downloadFailed": "Falha ao transferir",
     "openElsewhere": "Os outros ficheiros abrem-se a partir das respetivas páginas: esta janela edita o ficheiro que abriu aqui.",
     "newElsewhere": "Os novos documentos são criados na Biblioteca → Documentos do Leafen, com «Novo documento»: esta janela edita o ficheiro que abriu aqui.",
-    "exportElsewhere": "Não é possível exportar outros formatos a partir daqui. Transfira o ficheiro a partir da sua página ou imprima-o para o manter como PDF."
+    "exportElsewhere": "Não é possível exportar outros formatos a partir daqui. Transfira o ficheiro a partir da sua página ou imprima-o para o manter como PDF.",
+    "keepTitle": "A formatação aplicada só a uma parte de uma célula não será guardada",
+    "keepBody": "Algumas células deste ficheiro têm formatação aplicada só a uma parte do texto, como palavras a negrito, sublinhadas ou coloridas. Este editor não consegue mantê-la: guardar aqui dá a esse texto a formatação da própria célula.",
+    "keepBodyCells": "Alterou células cujo texto tinha formatação aplicada só a uma parte dele, como palavras a negrito, sublinhadas ou coloridas ({{cells}}). Este editor não consegue manter essa formatação: ao guardar, o texto dessas células fica com a formatação da própria célula. Todas as outras células mantêm a sua formatação.",
+    "keepCopy": "Guardar como cópia",
+    "keepCopyHint": "O original fica como está; as suas alterações vão para um novo ficheiro logo abaixo.",
+    "keepOriginal": "Guardar por cima do original",
+    "keepOriginalHint": "Essa formatação perde-se. O ficheiro tal como está agora fica no histórico de versões.",
+    "keepCancel": "Não guardar"
   },
   "outsideAddress": {
     "administrator": "Ative o Tailscale (endereço público gratuito) em Administração do servidor → Acesso do exterior: o Leafen recebe um endereço https e este endereço muda para esse.",
@@ -649,5 +693,17 @@
       "hangul": "O ficheiro está danificado ou não é um documento Hangul."
     },
     "next": "Transfira-o para o abrir com outra aplicação."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Os dados deste plugin ainda não estão prontos.",
+      "no_column": "Os dados deste plugin não têm a coluna que o plugin procura.",
+      "no_option": "Os dados deste plugin não têm a opção que o plugin procura.",
+      "closed": "A ligação ao Leafen foi fechada.",
+      "no_answer": "O Leafen não respondeu."
+    },
+    "other": "Não foi possível fazer isso.",
+    "next": "Tente novamente. Se continuar a acontecer, avise o administrador do seu servidor.",
+    "again": "Tentar novamente"
   }
 }

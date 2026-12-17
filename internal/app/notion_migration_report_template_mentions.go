@@ -16,7 +16,8 @@ import (
 // writes the report again at its end) is said as its template.
 
 // notionMigrationReportTemplateMentions writes each of markdown's mentions of
-// a database template's page as the template by its name.
+// a database template's page as the template by its name, written as words
+// (notionMigrationReportWords).
 func notionMigrationReportTemplateMentions(app core.App, language, markdown string) (string, error) {
 	found := notionMigrationReportWrittenMention.FindAllStringSubmatch(markdown, -1)
 	if len(found) == 0 {
@@ -46,7 +47,7 @@ func notionMigrationReportTemplateMentions(app core.App, language, markdown stri
 	}
 	said := make(map[string]string, len(templates))
 	for _, template := range templates {
-		said[template.ID] = notionImportIssuePlaceTitle(text, template.Title, true)
+		said[template.ID] = notionImportIssuePlaceTitle(text, notionMigrationReportWords(template.Title), true)
 	}
 	return notionMigrationReportWrittenMention.ReplaceAllStringFunc(markdown, func(mention string) string {
 		if words, isTemplate := said[notionMigrationReportWrittenMention.FindStringSubmatch(mention)[1]]; isTemplate {

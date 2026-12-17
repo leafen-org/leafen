@@ -30,7 +30,14 @@ export function settingsDraft(settings: AdministratorSettings): AdministratorSet
     sponsorCredit: { enabled: settings.sponsorCredit.enabled },
     switcherLists: { enabled: settings.switcherLists.enabled },
     readLog: { enabled: settings.readLog.enabled },
+    // A server of an earlier release has no relay to turn off (lib/earlierServer.ts).
+    ...(relayKept(settings) ? { pushRelay: { enabled: settings.pushRelay.enabled } } : {}),
   };
+}
+
+/** Whether the server keeps the phone apps' push relay switch: a server of an earlier release says nothing of it. */
+export function relayKept(settings: Partial<AdministratorSettings>): boolean {
+  return settings.pushRelay !== undefined;
 }
 
 export function placeSearchDraft(settings:AdministratorSettings): NonNullable<AdministratorSettingsInput["placeSearch"]> {

@@ -6,29 +6,39 @@
   "building": "Inajengwa",
   "messengerBuilding": "Mjumbe anajengwa.",
   "messengerSoon": "Inakuja hivi karibuni",
+  "drive": "Hifadhi",
+  "driveKinds": "Zana kama Google Drive · Dropbox · OneDrive",
+  "office": "Ofisi",
+  "officeKinds": "Zana kama Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} ameunganishwa",
+  "agentsConnected_other": "{{count}} wameunganishwa",
+  "officeDocument": "Faili za Word",
+  "officeSpreadsheets": "Faili za Excel",
+  "officePresentation": "Faili za PowerPoint",
+  "officeHwp": "Faili za Hangul",
   "opening": "Inafunguka kwenye kivinjari chako…",
   "opened": "Imefunguliwa kwenye kivinjari chako.",
   "openFailed": "Imeshindwa kufunguliwa kwenye kivinjari chako. Bonyeza tena.",
-  "openAsApp": "Fungua kama programu",
-  "openInBrowser": "Fungua kwenye kivinjari",
-  "openingApp": "Inafungua kama programu…",
-  "openedInstalled": "Imefunguliwa kwenye programu iliyosakinishwa.",
-  "openedWindow": "Imefunguliwa kama programu.",
+  "switchService": "Badilisha huduma",
+  "startScreen": "Skrini ya kuanza",
+  "openOnWeb": "Fungua kwenye wavuti",
+  "openInAppWindow": "Fungua katika dirisha la programu",
+  "sendingFirst": "Inatuma kwenye seva mabadiliko uliyoyafanya katika dirisha hili. Itafunguka kwenye wavuti baada ya kila kitu kutumwa.",
+  "sendingAway": "Seva haijibu, kwa hivyo baadhi ya mabadiliko yaliyofanywa katika dirisha hili hayajatumwa. Ikijibu, yatatumwa, kisha itafunguka kwenye wavuti.",
+  "sendingLeave": "Inatuma kwenye seva mabadiliko uliyoyafanya katika dirisha hili. Itarudi kwenye huduma baada ya kila kitu kutumwa.",
+  "sendingStop": "Simamisha",
   "openAppFailed": "Imeshindwa kuifungua. Bonyeza tena.",
   "pagesWindow": {
-    "title": "Fungua kurasa kama programu",
-    "help": "Kurasa, arifa na viungo hufunguka kwenye dirisha ambalo ni la Leafen pekee, lisilo na vichupo au upau wa anwani — programu iliyosakinishwa na Chrome au Edge, au dirisha lake la programu — badala ya kichupo cha kivinjari.",
-    "noAppBrowser": "Kwenye Mac hii hakuna Chrome au Edge ya kufungua kurasa kama programu, kwa hivyo hufunguka kwenye kivinjari chako. Katika Safari, Faili › Ongeza kwenye Dock… huzifanya kuwa programu."
-  },
-  "installOffer": {
-    "title": "Sakinisha Leafen kama programu",
-    "detailMac": "Ikisakinishwa, hupata aikoni yake kwenye Dock na kwenye ⌘Tab, na programu ya kompyuta hufungua kurasa ndani yake.",
-    "detailWindows": "Ikisakinishwa, hupata aikoni yake kwenye upau wa kazi na kwenye menyu ya Kuanza, na programu ya kompyuta hufungua kurasa ndani yake.",
-    "install": "Sakinisha"
+    "atLaunchTitle": "Fungua Pages Leafen inapoanza",
+    "atLaunchHelpHere": "Leafen inapoanza, kurasa hufunguka mara moja katika kivinjari chako, ukiwa umeingia, badala ya skrini ya kuchagua huduma. Kubonyeza aikoni ya Leafen hufungua skrini hiyo."
   },
   "serverTitle": "Seva",
   "server": {
     "updateWaits": "Toleo jipya zaidi lipo tayari"
+  },
+  "addApp": {
+    "cell": "Ongeza programu",
+    "back": "Skrini ya kuanza"
   },
   "status": {
     "ownHere": "Kompyuta hii ni seva · inafunguliwa kwenye kompyuta hii pekee",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} na {{count}} zaidi"
   },
   "preferences": "Kompyuta hii",
-  "close": "Funga",
-  "handedOver": {
-    "title": "Kurasa sasa zinafunguka kwenye kivinjari chako",
-    "opened_one": "Kichupo ulichokuwa umekifungua kimefunguliwa kwenye kivinjari chako kama kilivyokuwa.",
-    "opened_other": "Vichupo {{count}} ulivyokuwa umevifungua vimefunguliwa kwenye kivinjari chako kama vilivyokuwa.",
-    "unopened_one": "Kichupo cha akaunti ambayo haijaingia tena kwenye programu hii hakikufunguliwa.",
-    "unopened_other": "Vichupo {{count}} vya akaunti ambazo hazijaingia tena kwenye programu hii havikufunguliwa.",
-    "left_one": "Ukurasa wenye maandishi ambayo seva haikuyapokea unabaki kwenye kifaa hiki pekee.",
-    "left_other": "Kurasa {{count}} zenye maandishi ambayo seva haikuyapokea zinabaki kwenye kifaa hiki pekee.",
-    "noticesMac": "Arifa zinaendelea kufika kutoka Leafen kwenye upau wa menyu.",
-    "noticesWindows": "Arifa zinaendelea kufika kutoka Leafen kwenye eneo la arifa la upau wa kazi."
-  }
+  "close": "Funga"
 }

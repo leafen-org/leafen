@@ -18,7 +18,7 @@ import (
 // come after it in brief, newest first, for a person who meant another.
 
 type leafenMCPNotionMigrationStatusInput struct {
-	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id, or with no migration_id every workspace this connection reaches"`
+	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id, or, with neither, every workspace this connection reaches"`
 	MigrationID string `json:"migration_id,omitempty" jsonschema:"The migration to read; left out, the person's latest: the one whose run started last, else the one changed last"`
 	List        string `json:"list,omitempty" jsonschema:"Only to go over one list item by item, a window at a time: formats_left (what stays at Leafen's defaults), differences (what the check still finds different) or reported_values (the reported properties' values); left out, the answer says them by their groups and counts"`
 	Cursor      string `json:"start_cursor,omitempty" jsonschema:"next_cursor from the last call with the same list, for its next window"`

@@ -134,6 +134,8 @@ export interface Page extends Timestamped {
   smallText?: boolean;
   fullWidth?: boolean;
   isLocked?: boolean;
+  /** A database item shared with the reader to edit on its own in a database they only read: its values take their edits in every view (rowValuesReadOnly). */
+  editableForMe?: boolean;
   /** Who locked the page, for its lock's tip; none for a page locked before it was kept. */
   lockedBy?: string;
   backlinksDisplay?: BacklinksDisplay;

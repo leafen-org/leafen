@@ -77,7 +77,7 @@ func (runner *reminderRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "reminder runner", runner.done, runner.run)
 }
 
 func (runner *reminderRunner) Shutdown(ctx context.Context) error {
@@ -109,6 +109,10 @@ func (runner *reminderRunner) notify() {
 func (runner *reminderRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
+		// Its work waits while the server holds it (server_work_held.go).
+		if !waitWhileServerWorkHeld(ctx, runner.app) {
+			return
+		}
 		now := time.Now().UTC()
 		turn, err := runner.runTurn(ctx, now)
 		wait := reminderMaintenanceDelay
@@ -167,12 +171,13 @@ func (runner *reminderRunner) runTurn(ctx context.Context, now time.Time) (remin
 	runner.runMu.Lock()
 	defer runner.runMu.Unlock()
 	turn := reminderTurn{NextDue: -1}
-	dirty := []storedReminderDirtyPage{}
+	dirty, params := []storedReminderDirtyPage{}, dbx.Params{"limit": reminderDirtyPageLimit + 1}
 	if err := runner.app.DB().NewQuery(`
 		SELECT [[page_id]], [[version]] FROM {{leafen_reminder_dirty_pages}}
 		INDEXED BY [[idx_leafen_reminder_dirty_pages_order]]
+		WHERE TRUE` + reminderProjectionPace.withoutResting("[[page_id]]", params, time.Now()) + `
 		ORDER BY [[enqueued_at]], [[page_id]] LIMIT {:limit}
-	`).WithContext(ctx).Bind(dbx.Params{"limit": reminderDirtyPageLimit + 1}).All(&dirty); err != nil {
+	`).WithContext(ctx).Bind(params).All(&dirty); err != nil {
 		return turn, err
 	}
 	turn.HasMore = len(dirty) > reminderDirtyPageLimit
@@ -192,12 +197,16 @@ func (runner *reminderRunner) runTurn(ctx context.Context, now time.Time) (remin
 		// People's edits first (write_lane.go).
 		yieldToPeople(ctx)
 		began := time.Now()
-		if err := projectPageReminders(ctx, runner.app, page, now); err != nil {
+		if err := guardedError(runner.app, "page reminders", func() error { return projectPageReminders(ctx, runner.app, page, now) }); err != nil {
 			turnErrors = append(turnErrors, err)
 			// The pages after a busy one would each wait as long: the turn
 			// stops there and its next one goes on from it.
 			if isSQLiteBusyError(err) {
 				return turn, errors.Join(turnErrors...)
+			}
+			if panicReference(err) != "" {
+				reminderProjectionPace.rest(page.PageID, time.Now())
+				continue
 			}
 		}
 		reminderProjectionPace.made(page.PageID, began, time.Now())
@@ -224,7 +233,7 @@ func (runner *reminderRunner) runTurn(ctx context.Context, now time.Time) (remin
 		due = due[:reminderDeliveryLimit]
 	}
 	for _, reminder := range due {
-		if err := deliverReminder(ctx, runner.app, reminder, now); err != nil {
+		if err := guardedError(runner.app, "reminder", func() error { return deliverReminder(ctx, runner.app, reminder, now) }); err != nil {
 			turnErrors = append(turnErrors, err)
 			if isSQLiteBusyError(err) {
 				return turn, errors.Join(turnErrors...)
@@ -286,7 +295,7 @@ func deliverReminder(ctx context.Context, app core.App, reminder storedDueRemind
 			return err
 		}
 		title := strings.TrimSpace(page.GetString("title"))
-		target := "/p/" + url.PathEscape(reminder.PageID) + pageBlockAnchor(txApp, reminder.PageID, reminder.BlockID)
+		target := pagePathPrefix + url.PathEscape(reminder.PageID) + pageBlockAnchor(txApp, reminder.PageID, reminder.BlockID)
 		// A database date reminder names its item on the page holding the
 		// database, and a database page's own reminder is on that item; both
 		// open the item as its own page (databaseRowPageTarget).

@@ -46,7 +46,6 @@ export type FormShareMenuProps = {
   /** The form's link, once it has one. */
   link: string;
   workspaceName: string;
-  status: string;
   error: string;
   onAudience: (audience: FormAudience) => void;
   onSubmitterAccess: (access: FormSubmitterAccess) => void;
@@ -84,7 +83,7 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
   // The audience row names a web form "공개" and a closed one "비공개" beside its choice, as its list does.
   const audienceTag = (value: FormAudience) => {
     const tag = audiences.find((choice) => choice.value === value)?.tag;
-    return tag ? <span className={styles.shareTag} data-tone={tag.tone} data-form-share-tag>{tag.text}</span> : null;
+    return tag ? <span className={own.shareTag} data-tone={tag.tone} data-form-share-tag>{tag.text}</span> : null;
   };
   return { session, publishing, audienceLabel, audienceTag, audiences, accesses };
 }
@@ -97,7 +96,7 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
  * turns the window to the code that frames it in another site, "‹" back.
  */
 function FormSharePopover({
-  anchor, audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, status, error,
+  anchor, audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, error,
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
@@ -110,10 +109,10 @@ function FormSharePopover({
   [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   // A held row reads as the others but opens nothing while answers are anonymous.
   const row = (list: "audience" | "access", icon: React.ReactNode, label: string, value: string, disabled = false, held = false, tag: React.ReactNode = null) => (
-    <button type="button" className={styles.shareRow} aria-haspopup="menu" aria-expanded={open?.list === list} disabled={disabled}
+    <button type="button" className={own.shareRow} aria-haspopup="menu" aria-expanded={open?.list === list} disabled={disabled}
       aria-disabled={held || undefined} data-form-share-row={list}
       onClick={(event) => { if (!held) setOpen(open?.list === list ? null : { list, anchor: popoverRectOf(event.currentTarget)! }); }}>
-      {icon}<span>{label}</span><span className={styles.shareRowValue}>{value}</span>{tag}<ChevronRight size="small" aria-hidden="true" />
+      {icon}<span>{label}</span><span className={own.shareRowValue}>{value}</span>{tag}<ChevronRight size="small" aria-hidden="true" />
     </button>
   );
   // A form closed or kept to its workspace again goes back from the code to the window.
@@ -134,14 +133,14 @@ function FormSharePopover({
       {audience === "none" ? null : <>
       {/* A web form's answers come from no one known: its switch stands on and greyed, and its respondents
           get no page, so "제출물 사용 권한" goes. */}
-      <button type="button" role="switch" aria-checked={anonymous || audience === "web"} className={styles.shareRow} data-form-share-row="anonymous"
+      <button type="button" role="switch" aria-checked={anonymous || audience === "web"} className={own.shareRow} data-form-share-row="anonymous"
         disabled={audience === "web"} onClick={() => onAnonymous(!anonymous)}>
-        <AnonymousPersonIcon size="regular" aria-hidden="true" /><span>{t("anonymousResponses")}</span><span className={styles.shareRowValue} /><SwitchMark on={anonymous || audience === "web"} />
+        <AnonymousPersonIcon size="regular" aria-hidden="true" /><span>{t("anonymousResponses")}</span><span className={own.shareRowValue} /><SwitchMark on={anonymous || audience === "web"} />
       </button>
       {/* Another site may frame a form open to anyone with its link, while publishing is on. */}
       {audience === "web" ? (
-        <button type="button" className={styles.shareRow} disabled={!publishing} data-form-share-row="embed" onClick={() => setEmbedding(true)}>
-          <CodeIcon size="regular" aria-hidden="true" /><span>{t("embedForm")}</span><span className={styles.shareRowValue} />
+        <button type="button" className={own.shareRow} disabled={!publishing} data-form-share-row="embed" onClick={() => setEmbedding(true)}>
+          <CodeIcon size="regular" aria-hidden="true" /><span>{t("embedForm")}</span><span className={own.shareRowValue} />
           <ChevronRight size="small" aria-hidden="true" />
         </button>
       ) : null}
@@ -149,7 +148,7 @@ function FormSharePopover({
       {audience === "web" ? null : row("access", <LockedDocumentIcon size="regular" aria-hidden="true" />, t("submitterAccess"),
         t(submitterAccessLabels[anonymous ? formSubmitterAccesses.none : submitterAccess].replace("formView:", "")), false, anonymous)}
       </>}
-      <div className={styles.shareLink}>
+      <div className={own.shareLink}>
         <input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link />
         <button type="button" disabled={!canCopy || saving || audience === "none"} onClick={onCopy} data-form-copy-link>
           <LinkIcon size="regular" aria-hidden="true" />{t("copyLink")}
@@ -160,7 +159,6 @@ function FormSharePopover({
       {publishing ? null : <p className={own.publishingOff} data-form-publishing-off>{t("topBar:publishingTurnedOff")}</p>}
       {/* Open to anyone with its link on a server no one outside opens: said here, where it is chosen (LocalAddressHint `purpose`). */}
       {audience === "web" ? <LocalAddressHint session={session} address={link || undefined} purpose="form" /> : null}
-      {status ? <p className={styles.success} role="status">{status}</p> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {open?.list === "audience" ? (
         <ShareChoices anchor={open.anchor} label={t("whoCanFill")} choices={audiences} current={audience}
@@ -184,13 +182,13 @@ function ShareChoices<T extends string>({ anchor, label, choices, current, onCho
     textOf: (choice) => choice.label, firstKey: current, disabledKeys: choices.filter((choice) => choice.disabled).map((choice) => choice.value),
     onAction: (choice) => onChoose(choice.value) });
   return createPortal(
-    <div {...picker.menuProps} ref={list} className={styles.shareChoices} style={popoverPlacementStyle(place)}>
+    <div {...picker.menuProps} ref={list} className={own.shareChoices} style={popoverPlacementStyle(place)}>
       {choices.map((choice) => (
         <NativeMenuItem key={choice.value} state={picker.state} itemKey={choice.value} data-form-share-choice={choice.value}>
           {({ labelProps }) => <>
             <span {...labelProps}>{choice.label}</span>
-            {choice.tag ? <span className={styles.shareTag} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}
-            {choice.value === current ? <CheckIcon size="small" className={styles.shareCheck} aria-hidden="true" /> : null}
+            {choice.tag ? <span className={own.shareTag} data-tone={choice.tag.tone}>{choice.tag.text}</span> : null}
+            {choice.value === current ? <CheckIcon size="small" className={own.shareCheck} aria-hidden="true" /> : null}
           </>}
         </NativeMenuItem>
       ))}

@@ -1,0 +1,93 @@
+/* A file's activity dashboard: its tabs down a tinted panel at the start, the
+   tab's own at the end, closed by the cross at its top — as the original's. */
+.dialog.dashboard {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); width: min(879px, calc(100vw - 32px));
+  height: min(610px, calc(100vh - 48px)); padding: 0; overflow: hidden; border-radius: 28px;
+}
+/* As the original's: the title 32 under the window's top in the muted ink, its tabs 56 high one under another from 92,
+   their words 500 in the muted ink, the chosen one's 700 in the picked ink. */
+.dashboard-side { padding: 32px 12px 24px; background: var(--surface-tint, var(--fill)); }
+.dashboard-side h2 { margin: 0 0 32px; padding-inline: 12px; color: var(--muted); font-size: 22px; font-weight: 400; line-height: 28px; }
+.dashboard-tabs { display: grid; align-content: start; }
+.dashboard-tabs button {
+  display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px; border-radius: 28px; text-align: start;
+  color: var(--muted); font-weight: 500;
+}
+.dashboard-tabs button:hover { background: var(--hover); }
+.dashboard-tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--picked-ink); font-weight: 700; }
+.dashboard-body { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 56px 24px 20px; overflow: auto; }
+.dashboard-close { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
+/* Its history being read, the original's spinner: 32px, in the middle of the tab's place across, its middle 221px under the window's top,
+   a short arc going round a faint ring. */
+.dashboard-body > .dialog-wait {
+  width: 32px; height: 32px; margin: 149px auto auto; border-color: color-mix(in srgb, var(--accent) 22%, transparent); border-block-start-color: var(--accent);
+}
+.dashboard-alone { display: grid; place-content: center; justify-items: center; flex: 1; gap: 8px; text-align: center; }
+.dashboard-alone h3 { margin: 0; font-size: 20px; font-weight: 400; }
+.dashboard-alone p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.dashboard-alone .pill-button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--accent-soft); }
+/* Whom the viewers are of, as the original's: its words 78 under the window's top, 500 chosen or not. */
+.dashboard-whom { display: flex; justify-content: space-around; margin-top: 12px; border-bottom: 1px solid var(--line); }
+.dashboard-whom button { padding: 10px 16px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 500; }
+.dashboard-whom button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); }
+.dashboard-people { width: 100%; border-collapse: collapse; }
+.dashboard-people th { padding: 12px 8px; color: var(--muted); font-size: 14px; font-weight: 500; text-align: start; }
+.dashboard-people td { padding: 8px; border-top: 1px solid var(--line); }
+.dashboard-people th:nth-child(2), .dashboard-people td:nth-child(2) { width: 30%; }
+.dashboard-people th:last-child, .dashboard-people td:last-child { width: 40px; text-align: center; }
+.dashboard-people td:first-child { display: flex; align-items: center; gap: 12px; color: var(--muted); font-weight: 500; }
+.dashboard-foot { margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 20px; }
+/* The viewers' sum, its mark beside it telling of the week's start, as the original's: 14 in the muted ink, a 40 button. */
+.dashboard-sum { display: flex; align-items: center; gap: 6px; min-height: 40px; margin: -9px 0 0; color: var(--muted); font-size: 14px; font-weight: 400; }
+.dashboard-info { width: 40px; height: 40px; color: var(--text); }
+/* The thin line: 32 high, 24 under the sum, its handles a dashed line with a ring where the line crosses it. */
+.dashboard-range { height: 32px; margin-top: 24px; }
+.dashboard-range svg { display: block; overflow: visible; }
+.dashboard-range-frame { fill: none; stroke: var(--chart-frame); }
+.dashboard-range-line { fill: none; stroke: var(--chart-line); stroke-width: 1.6; }
+.dashboard-range-out { fill: var(--fill); opacity: .7; }
+.dashboard-handle { cursor: ew-resize; outline: none; }
+.dashboard-handle line { stroke: var(--chart-handle); stroke-dasharray: 3 2; }
+.dashboard-handle circle { fill: var(--chart-handle-fill); stroke: var(--chart-handle); }
+.dashboard-handle:focus-visible circle { stroke-width: 2.5; }
+.dashboard-grip { fill: transparent; }
+/* The bars' title 25 under the line, 14 in the muted ink at 500; the chart 29 under it, 180 high, its scale at the start. */
+.dashboard-chart-title { margin: 25px 0 0; color: var(--muted); font-size: 14px; font-weight: 500; line-height: 20px; }
+.dashboard-chart { position: relative; display: flex; height: 180px; margin-top: 29px; }
+.dashboard-scale { position: relative; flex: none; width: 21px; color: var(--muted); font-size: 10px; }
+.dashboard-scale > span { position: absolute; inset-inline-start: 5px; transform: translateY(-50%); line-height: 11px; }
+.dashboard-plot { position: relative; display: flex; flex: 1; align-items: stretch; border-bottom: 1px solid var(--chart-axis); }
+.dashboard-rule { position: absolute; inset-inline: 0; height: 1px; background: var(--chart-rule); }
+.dashboard-day { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.dashboard-bar { margin-inline: 19%; background: var(--chart-bar); }
+.dashboard-bar.dashboard-part-1 { opacity: .45; }
+.dashboard-days { display: flex; margin: 1px 0 0 21px; color: var(--muted); font-size: 10px; line-height: 11px; }
+.dashboard-days span { flex: 1; text-align: center; }
+.dashboard-legend { display: flex; gap: 16px; font-size: 12px; }
+.dashboard-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 2px; background: var(--chart-bar); }
+.dashboard-legend .dashboard-part-1::before { opacity: .45; }
+.dashboard-shared { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.dashboard-shared > span { display: inline-flex; align-items: center; gap: 12px; }
+.dashboard-privacy { display: flex; flex-direction: column; flex: 1; }
+.dashboard-privacy h3 { margin: 16px 0 8px; font-size: 14px; font-weight: 500; }
+.dashboard-editors-only { margin: 0 0 8px; padding: 12px 16px; border-radius: 8px; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); font-size: 14px; }
+.dashboard-privacy .dialog-actions { margin-top: auto; }
+.dashboard-switch { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px 0; }
+.dashboard-switch > span { display: grid; gap: 4px; font-size: 13px; }
+.dashboard-switch input[role="switch"] {
+  position: relative; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 10px;
+  background: var(--line); appearance: none; cursor: pointer; transition: background .15s;
+}
+.dashboard-switch input[role="switch"]::before {
+  content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--on-accent); transition: transform .15s;
+}
+.dashboard-switch input[role="switch"]:checked { background: var(--accent); }
+.dashboard-switch input[role="switch"]:checked::before { transform: translateX(16px); }
+[dir="rtl"] .dashboard-switch input[role="switch"]:checked::before { transform: translateX(-16px); }
+.dashboard-switch input[role="switch"]:disabled { opacity: .5; cursor: default; }
+@media (max-width: 640px) {
+  .dialog.dashboard { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-tabs { display: flex; overflow-x: auto; }
+  .dashboard-tabs button { white-space: nowrap; }
+}

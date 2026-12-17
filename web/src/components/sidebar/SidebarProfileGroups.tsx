@@ -10,6 +10,7 @@ import { isPackagedClient } from "@/lib/packagedClient";
 import { refreshServerLists, startServerConnect } from "@/lib/switcherLists";
 import { pushRoute } from "@/lib/router";
 import { LOCAL_PROFILE_ID, type ProfileWorkspace } from "@/lib/profileRegistry";
+import { accountOfProfileId, otherAccountSignedIn } from "@/lib/serverAccounts";
 import type { Workspace } from "@/types";
 import { styles } from "./sidebarStyles";
 import type { SwitcherProfile } from "./useServerProfiles";
@@ -29,11 +30,14 @@ import { ownWords } from "@/lib/textDirection";
  * account, here one per server profile, in the order they were
  * added, each with its "…", its workspaces and "New workspace"; the active one's then lists the server's apps the person may use,
  * whose own workspaces open from the app.
+ * Each group's workspaces stand in its own account's order, and are pulled
+ * into another only where that account can keep it (useWorkspaceOrderDrag.ts).
  * Another server's group shows the list it last answered at once and is
  * asked again while the menu is open (lib/switcherLists.ts); one whose list
  * can't be read offers to connect it.
  */
 export function SidebarProfileGroups({
+  userId,
   active,
   activeAt = 0,
   others,
@@ -48,6 +52,8 @@ export function SidebarProfileGroups({
   onSignOut,
   onSignOutProfile,
 }: {
+  /** The active account's ID, whose order the active group's workspaces stand in. */
+  userId: string;
   active: SwitcherProfile;
   /** How many of `others` come before the active one. */
   activeAt?: number;
@@ -66,7 +72,7 @@ export function SidebarProfileGroups({
   onSignOutProfile: (profileId: string) => void;
 }) {
   const { t, i18n } = useTranslation(["sidebar", "firstInstall"]);
-  // A phone's own server or the App Store edition browses to why it has no apps.
+  // The App Store edition browses to why it has no apps.
   const appPlatformHere = useAppPlatformAvailable();
   const appPlatformMissing = useAppPlatformMissing();
   const appPlatform = appPlatformHere || appPlatformMissing !== "";
@@ -91,7 +97,7 @@ export function SidebarProfileGroups({
   const toast = useOptionalProductToast();
 
   const ownWorkspaces = useMemo(() => workspaces.filter((item) => !item.appInstallId), [workspaces]);
-  const orderedWorkspaces = useWorkspaceOrderDrag(active.id, ownWorkspaces);
+  const orderedWorkspaces = useWorkspaceOrderDrag(userId, ownWorkspaces);
   // A workspace named as one on another server shows its server after it. Two of one name on one
   // server — in one group, or two accounts' there — have one server to show, which tells them nothing apart:
   // they show none.
@@ -115,15 +121,18 @@ export function SidebarProfileGroups({
   const sameHeads = new Set(heads.filter((head, index) => heads.indexOf(head) !== index));
 
   // The workspace one is in is a row like the others: it takes the
-  // pointer and the hover ground, and choosing it only closes the menu.
-  function workspaceRow(item: ProfileWorkspace, current: boolean, open: () => void, marked: boolean, server: string) {
+  // pointer and the hover ground, and choosing it only closes the menu. A row
+  // whose account can keep its order (`orderOf`, that account's ID) shows the
+  // handle that pulls it.
+  function workspaceRow(item: ProfileWorkspace, current: boolean, open: () => void, marked: boolean, server: string, orderOf: string) {
     return (
       <NativeActionMenuItem
         key={item.id}
         type="button"
         className={styles.workspaceMenuItem}
         data-workspace-menu-item
-        data-workspace-order-row={item.id}
+        data-workspace-order-row={orderOf ? item.id : undefined}
+        data-workspace-order-of={orderOf || undefined}
         role="menuitemradio"
         aria-checked={current}
         onClick={current ? () => onCloseMenu() : open}
@@ -132,7 +141,7 @@ export function SidebarProfileGroups({
           data-unread={marked && !current ? "true" : undefined}>
           <WorkspaceIconGlyph icon={item.icon} size={20} fallback={workspaceIconLetter(item.name)} />
           {marked && !current ? <span className={styles.workspaceUnreadDot} data-workspace-unread={item.id} /> : null}
-          <DragHandleIcon className={styles.profileWorkspaceHandle} aria-hidden="true" />
+          {orderOf ? <DragHandleIcon className={styles.profileWorkspaceHandle} aria-hidden="true" /> : null}
         </span>
         <span {...ownWords()}>{item.name}</span>
         {repeated.has(item.name) && server ? <span className={styles.profileWorkspaceServer} data-workspace-server>{server}</span> : null}
@@ -176,6 +185,7 @@ export function SidebarProfileGroups({
           () => { onCloseMenu(); markSwitcherEntry(item.id); onSelectWorkspace(item); },
           unread.has(item.id),
           profileServer(active, t("profiles.thisDevice")),
+          userId,
         ))}
         {newWorkspaceRow(onCreateWorkspace)}
         {apps.map((app) => {
@@ -214,6 +224,13 @@ export function SidebarProfileGroups({
       </NativeMenuSection>
   );
 
+  // Another account on this server signed in here keeps its order with its
+  // own sign-in; another server's keeps none from here.
+  const orderOwner = (profile: SwitcherProfile) => {
+    const account = profile.serverId ? "" : accountOfProfileId(profile.id);
+    return account && otherAccountSignedIn(account) ? account : "";
+  };
+
   const otherGroup = (profile: SwitcherProfile) => (
         <NativeMenuSection key={profile.id} className={styles.profileGroup} aria-label={profile.local ? t("profiles.thisDevice") : profile.email || profile.host}>
           <ProfileHeader profile={profile} actions={[
@@ -231,7 +248,7 @@ export function SidebarProfileGroups({
           ]} showHost sameHeads={sameHeads} options={options} onOptions={setOptions} />
           {profile.workspaces.map((item) => workspaceRow(
             item, false, () => { onCloseMenu(); onOpenProfile(profile.id, item.id); }, profile.unread.includes(item.id),
-            profileServer(profile, t("profiles.thisDevice")),
+            profileServer(profile, t("profiles.thisDevice")), orderOwner(profile),
           ))}
           {/* Opened there, an app goes by the workspace open there: one row each. */}
           {profile.apps.filter((app, index, all) => all.findIndex((other) => other.slug === app.slug) === index).map((app) => {

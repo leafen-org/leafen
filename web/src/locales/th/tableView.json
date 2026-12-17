@@ -164,8 +164,9 @@
   "appEditor": {
     "label": "แสดงโดย",
     "leafen": "ของ Leafen เอง",
-    "mark": "แอพ · {{app}}",
-    "unavailable": "แอพที่ใช้ที่นี่ไม่ได้"
+    "mark": "ปลั๊กอินหน้า · {{app}}",
+    "platformMark": "แอพ · {{app}}",
+    "unavailable": "เครื่องมือแก้ไขที่ใช้ที่นี่ไม่ได้"
   },
   "editRowTitle": "แก้ไขชื่อของ {{title}}",
   "editTitle": "แก้ไข",

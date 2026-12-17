@@ -37,10 +37,12 @@ func setupNotionNext(facts setupFacts) string {
 	return road + ". Left to do before the wait: its field and its button, to them; the next step comes once it is in."
 }
 
-// setupNotionScreen is the import screen's address on this computer, or its
-// path where the server named none.
+// setupNotionScreen is the import screen's address on this computer — on
+// the server's own network where an administrator opened it there, as the
+// person's browser mostly is (setUpLinkAddress) — or its path where the
+// server named none.
 func setupNotionScreen(facts setupFacts) string {
-	return facts.Here + notionImportScreenPath
+	return setUpLinkAddress(facts.Here, facts.Network) + pagesAddress(notionImportScreenPath)
 }
 
 // setupSignInNext is how the person opens Leafen signed in elsewhere.

@@ -31,9 +31,6 @@
     "donut": "Rosca",
     "number": "Número"
   },
-  "dateRangeDays_one": "{{count}} dia",
-  "dateRangeDays_many": "{{count}} dias",
-  "dateRangeDays_other": "{{count}} dias",
   "empty": "Vazio",
   "legend": "Legenda do gráfico",
   "missingProperty": "a propriedade salva",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Ainda não há nada para exibir no gráfico",
   "noGroupPropertyDesc": "Adicione uma propriedade de seleção, status, pessoa, caixa de seleção, data, número ou texto para agrupar este gráfico.",
   "total": "Total",
+  "donutCenterNames": {
+    "sum": "Soma de {{property}}",
+    "average": "Média de {{property}}",
+    "median": "Mediana de {{property}}",
+    "min": "Mínimo de {{property}}",
+    "max": "Máximo de {{property}}",
+    "unique": "Valores únicos de {{property}}"
+  },
   "unsupportedAggregateDesc": "Não é possível calcular {{aggregate}} a partir de {{property}}. Escolha uma propriedade ou um cálculo compatível.",
   "unsupportedAggregateTitle": "Este cálculo do gráfico não está disponível",
   "untitledProperty": "Sem título",
@@ -216,7 +221,7 @@
   "pictureFileName": "Gráfico",
   "editChart": "Editar gráfico",
   "chartSettings": "Configurações do gráfico",
-  "valueOfProperty": "{{aggregate}} de {{property}}",
+  "valueOfProperty": "{{property}} de {{aggregate}}",
   "numberTitle": "{{aggregate}} de {{property}}",
   "dateBy": {
     "relative": "Relativo",

@@ -42,10 +42,10 @@
     "open_form": "Open form",
     "open_url": "Open URL",
     "define_variables": "Define variables",
-    "send_email": "Send email",
+    "send_email": "Send mail",
     "send_webhook": "Send webhook",
     "send_slack": "Send Slack notification to…",
-    "run_app_action": "Run an app action"
+    "run_app_action": "Run a plugin action"
   },
   "actionHeadings": {
     "open": "Open {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "send an email",
     "send_webhook": "send a webhook",
     "send_slack": "send a Slack message",
-    "run_app_action": "run an app action",
+    "run_app_action": "run a plugin action",
     "editThisPage": "Edit this page",
     "archivePages": "archive pages",
     "setPageIcon": "edit the page icon"
@@ -165,6 +165,10 @@
     "webhooks_off": "Webhooks from automations are turned off in this workspace’s settings. Turn them on, then turn this back on.",
     "email_off": "This server doesn’t send email yet. An administrator sets up its mail in Server admin → Email delivery, or take out the email step; then turn this back on.",
     "unknown": "It stopped after an error. Open it to check, then turn it back on."
+  },
+  "automationPausedReasonAt": {
+    "action": "Action {{number}} can’t run. Fix it, then turn the automation back on.",
+    "delivery": "Action {{number}}’s notification, email or webhook couldn’t be sent after several tries. Check where it goes, then turn the automation back on."
   },
   "automationSaveFailed": "Couldn’t save the automation",
   "automationTrigger": "Trigger",
@@ -915,9 +919,9 @@
   "recipientMe": "Me",
   "removeRecipient": "Remove {{name}}",
   "recipientsClear": "Remove everyone",
-  "appForAction": "App for action {{number}}",
-  "appActionForAction": "App action for action {{number}}",
-  "chooseApp": "Select an app",
+  "appForAction": "Plugin for action {{number}}",
+  "appActionForAction": "Plugin action for action {{number}}",
+  "chooseApp": "Select a plugin",
   "appActionExternal": "This action can affect things outside Leafen, such as sending mail.",
   "noCardPreview": "None",
   "clearSelection": "Clear selection",
@@ -1173,7 +1177,7 @@
     "open_url": "Open URL",
     "send_slack": "Send Slack notification to…",
     "define_variables": "Define variables",
-    "run_app_action": "Run app action"
+    "run_app_action": "Run plugin action"
   },
   "editPropertySentence": "Set {{property}} to {{value}}",
   "editPropertyClearSentence": "Clear {{property}}",

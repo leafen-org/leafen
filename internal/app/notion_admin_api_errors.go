@@ -252,7 +252,14 @@ func writeNotionAdminError(
 	cause error,
 	position string,
 ) error {
-	status, code, message = notionAdminBusy(status, code, message, cause)
+	// One the server's stop ended is told so, as one that comes once it is
+	// stopping is (serverStopBusyAnswer), never that its token is no good.
+	if endedByServerStop(event, status) {
+		status, _, message = serverStopBusyAnswer(event)
+		code = notionRefusalCode(status)
+	} else {
+		status, code, message = notionAdminBusy(status, code, message, cause)
+	}
 	public := notionAdminPublicErrorRoute(event.Request)
 	code = notionAdminErrorCode(public, code)
 	requestID := notionRequestID(event)

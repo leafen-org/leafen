@@ -14,6 +14,8 @@ import (
 	"sync/atomic"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/mediadoor"
 )
 
 // addressCertificates answers the handshakes of one HTTPS listener of the
@@ -83,6 +85,8 @@ func (certificates *addressCertificates) tlsConfig() *tls.Config {
 		// The authority's challenge comes as its own protocol (RFC 8737).
 		protocols = append(protocols, "acme-tls/1")
 	}
+	// A call's sound and pictures come by the same port (mediadoor).
+	protocols = append(protocols, mediadoor.TURN)
 	return &tls.Config{GetCertificate: certificates.certificateFor, NextProtos: protocols, MinVersion: tls.VersionTLS12}
 }
 
@@ -128,7 +132,7 @@ func (certificates *addressCertificates) manage(ctx context.Context) error {
 	}
 	for _, name := range certificates.automatic {
 		if name != certificates.currentAutomatic {
-			go func() { _, _ = certificates.acme.config.CacheManagedCertificate(ctx, name) }()
+			go runGuarded(nil, "address certificate", func() { _, _ = certificates.acme.config.CacheManagedCertificate(ctx, name) })
 		}
 	}
 	if certificates.currentAutomatic == "" {
@@ -173,9 +177,13 @@ func takeTLSPort(port int, config *tls.Config) (net.Listener, error) {
 		if err != nil {
 			return nil, err
 		}
-		return tls.NewListener(conns, config), nil
+		return mediadoor.Split(tls.NewListener(conns, config)), nil
 	}
-	return tls.Listen("tcp", net.JoinHostPort("", strconv.Itoa(port)), config)
+	listener, err := tls.Listen("tcp", net.JoinHostPort("", strconv.Itoa(port)), config)
+	if err != nil {
+		return nil, err
+	}
+	return mediadoor.Split(listener), nil
 }
 
 // addressPortHeld is a port another program holds, which the address

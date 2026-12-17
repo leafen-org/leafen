@@ -12,13 +12,17 @@ import (
 	"leafen.org/leafen/web"
 )
 
-// A server added to a phone's home screen goes by the server's name, as its
+// The server's pages installed as an app — added to a phone's home screen,
+// installed from a computer's browser — go by the server's name, as its
 // people read it (linkPreviewNaming.title: its administrators' name, or its
 // alias in their language), under Leafen's icon: two servers added from one
-// phone were two icons named "Leafen" alike (2026-12-02). The web app's
-// manifests (light and dark, web/public) are served with that name, and the
-// app's document tells Safari the same, which names a home screen icon by
-// its own head.
+// phone were two icons alike (2026-12-02). A server without a name of its
+// own goes by the app's, Leafen Pages, as the phone apps name the pages. The
+// web app's manifests (light and dark, web/public) are served with that
+// name — their id stays the one every install was made with, so an app
+// installed before takes the name and the pages' start as its browser reads
+// the manifest again —, and the app's document tells Safari the same, which
+// names a home screen icon by its own head.
 
 var homeScreenManifests = []string{"/manifest.webmanifest", "/manifest-dark.webmanifest"}
 
@@ -28,15 +32,19 @@ func registerHomeScreenNameRoutes(event *core.ServeEvent) {
 	}
 }
 
+// pagesAppName is the installed pages' name where the server has none of
+// its own.
+const pagesAppName = "Leafen Pages"
+
 // homeScreenNames are the manifest's short name — the server's name alone,
 // which a home screen has room for — and its whole name, the server's and
-// Leafen's.
+// the app's.
 func homeScreenNames(naming linkPreviewNaming) (short, whole string) {
 	short = naming.title()
-	if short == "" || short == "Leafen" {
-		return "Leafen", "Leafen"
+	if short == "" || short == "Leafen" || short == pagesAppName {
+		return pagesAppName, pagesAppName
 	}
-	return short, short + " — Leafen"
+	return short, short + " — " + pagesAppName
 }
 
 // serveHomeScreenManifest serves the build's manifest named for this server.

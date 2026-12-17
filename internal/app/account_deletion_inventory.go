@@ -140,6 +140,9 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_saml_completions", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_scim_operation_members", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_search_cell_person_mentions", Key: "user_id", Disposition: accountDeletionWithParent},
+	{Table: "leafen_service_app_passwords", Key: "user_id", Disposition: accountDeletionCleared},
+	// What the sign-in log's lines of a person come to (sign_in_places_schema.go).
+	{Table: signInPlacesTable, Key: "owner_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_slack_notification_settings", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_sso_connection_administrators", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_sso_people", Key: "user_id", Disposition: accountDeletionCleared},
@@ -271,6 +274,8 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_sso_people", Key: "user_id"},
 	{Table: "leafen_company_group_members", Key: "user_id"},
 	{Table: "leafen_scim_operation_members", Key: "user_id"},
+	// The app passwords they made for a service (service_app_passwords.go).
+	{Table: "leafen_service_app_passwords", Key: "user_id"},
 }
 
 // administratorAccountLastStepTables are the rows the cleanup's last step

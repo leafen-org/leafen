@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Megjelenítés",
     "leafen": "Leafen saját",
-    "mark": "Alkalmazás · {{app}}",
-    "unavailable": "Egy itt nem használható alkalmazás"
+    "mark": "Oldalbővítmény · {{app}}",
+    "platformMark": "Alkalmazás · {{app}}",
+    "unavailable": "Egy szerkesztő, amelyet itt nem használhatsz"
   },
   "editRowTitle": "{{title}} címének szerkesztése",
   "editTitle": "Szerkesztés",

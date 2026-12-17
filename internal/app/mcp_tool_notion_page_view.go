@@ -75,8 +75,8 @@ func viewMCPPage(ctx context.Context, app core.App, input notionMCPPageViewInput
 // the address's, 32 hex digits, as Notion's gives a page's.
 func mcpPageViewOf(address, title string) notionMCPPageViewOutput {
 	pageID := address
-	if _, after, found := strings.Cut(address, "/p/"); found {
-		pageID = after
+	if at := pagesPageIndex(address); at >= 0 {
+		pageID = address[at:]
 	}
 	pageID, _, _ = strings.Cut(pageID, "?")
 	pageID, _, _ = strings.Cut(pageID, "#")

@@ -9,6 +9,7 @@ import { backupPlaceFieldLabel } from "@/lib/backupPlaceFields";
 import { productErrorLine, sayAuthLine, type AuthText } from "@/lib/authErrorPresentation";
 import { usePromiseKeptOnReadAgain } from "@/lib/readAgainPromise";
 import { serverOrigin } from "@/lib/serverOrigin";
+import { serverComputerContext } from "@/lib/serverComputer";
 import { keepSetupRestoreSignIn, takeSetupRestoreSignIn, type SetupRestoreAgentOutside, type SetupRestoreAgentSecrets,
   type SetupRestoreAgentState } from "@/lib/setupRestore";
 import { setupRestoreAgentSentence } from "@/lib/setupRestoreAgentText";
@@ -195,7 +196,7 @@ export function SetupRestoreAgent({ setupCode, onBack, onRestored }: {
           <strong>{t("setupRestoreAgentWhereTitle")}</strong>
           <p>{t("setupRestoreAgentWhereBody")}</p>
         </div>
-        {choice(t("setupRestoreAgentHere"), t("setupRestoreAgentHereNote"), () => void begin("", false), "here", true)}
+        {choice(t("setupRestoreAgentHere", { context: serverComputerContext() }), t("setupRestoreAgentHereNote", { context: serverComputerContext() }), () => void begin("", false), "here", true)}
         {choice(t("setupRestoreAgentElsewhere"), t("setupRestoreAgentElsewhereNote"), () => void chooseElsewhere(), "elsewhere")}
         {errorLine}
         {stopButton}
@@ -251,7 +252,7 @@ export function SetupRestoreAgent({ setupCode, onBack, onRestored }: {
           </div>
         ) : null}
         {outside?.state === "retrying" && outside.failure ? <><p className={agent.note} data-tunnel-failure-line>
-          {t(outside.mode === "tailscale" ? "setupRestoreAgentOutsideFailedTailscale" : "setupRestoreAgentOutsideFailedQuick")}</p>
+          {t(outside.mode === "tailscale" ? "setupRestoreAgentOutsideFailedTailscale" : "setupRestoreAgentOutsideFailedQuick", { context: serverComputerContext() })}</p>
           <TunnelFailureDetails failure={outside.failure} /></> : null}
         {stopButton}
       </div>

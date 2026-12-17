@@ -1,8 +1,6 @@
 package app
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,19 +8,24 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // sqlTraceDirEnvironment names a directory where a server writes each
-// different statement its data database runs, with its values as "?", one per
-// line, to a file named for the process: those of its two pools here, and
-// those of read snapshots, whose pool takes these pools' log as it opens
-// (read_snapshot.go). A query-plan audit reads them to find statements that
-// scan a growing table. It is off unless set.
+// different statement its data database runs, one per line, to a file named
+// for the process: those of its connections (sqlite_statement_cache.go), read
+// snapshots' among them, and an agent's SQL queries' own
+// (database_sql_query_connection.go). A query-plan audit reads them to find
+// statements that scan a growing table. It is off unless set.
+//
+// A statement is written as its connection compiles it: a value bound to it
+// is "?", and a value the statement writes itself stays — a status a partial
+// index names, a column's number in ORDER BY. Taken from the query builder's
+// log, which writes the bound values into the statement, every value had to
+// become "?", and the audit could not plan a statement that names a partial
+// index (INDEXED BY) or orders by a column's number.
 const sqlTraceDirEnvironment = "LEAFEN_SQL_TRACE_DIR"
 
 // sqlTraceMigrating is set while a start runs and checks the schema
@@ -30,31 +33,26 @@ const sqlTraceDirEnvironment = "LEAFEN_SQL_TRACE_DIR"
 // writes those to a file of their own so the audit keeps them apart.
 var sqlTraceMigrating atomic.Bool
 
-// The values the database log writes into a statement: quoted text, bytes
-// as hex, a missing value and numbers; and its table and column names as the
-// query builder writes them before quoting.
-var (
-	sqlTraceNames   = regexp.MustCompile(`\{\{([^}]+)\}\}|\[\[([^\]]+)\]\]`)
-	sqlTraceStrings = regexp.MustCompile(`'(?:[^']|'')*'`)
-	sqlTraceValues  = regexp.MustCompile(`\b0x[0-9a-fA-F]+\b|<nil>|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b`)
-	sqlTraceLists   = regexp.MustCompile(`(?i)\bIN\s*\(\s*\?(?:\s*,\s*\?)*\s*\)`)
-)
+// sqlTraceWrite writes a statement to the trace, set while there is one.
+var sqlTraceWrite atomic.Pointer[func(string)]
+
+// sqlTraceRan traces a statement a data connection runs or prepares; with no
+// trace it does nothing.
+func sqlTraceRan(statement string) {
+	if write := sqlTraceWrite.Load(); write != nil {
+		(*write)(statement)
+	}
+}
+
+// A list of bound values, which a statement has as many of as it was given.
+var sqlTraceLists = regexp.MustCompile(`(?i)\bIN\s*\(\s*\?(?:\s*,\s*\?)*\s*\)`)
 
 // sqlTraceStatement is a statement as the trace keeps it: on one line,
-// without its comments, with its names quoted, its values as "?" and a list
-// of them as one. A "--" comment kept on the joined line hid the rest of its
-// statement from the audit, which could not plan it.
+// without its comments, and a list of bound values as one. A "--" comment
+// kept on the joined line hid the rest of its statement from the audit,
+// which could not plan it.
 func sqlTraceStatement(statement string) string {
 	statement = strings.Join(strings.Fields(sqlTraceWithoutComments(statement)), " ")
-	statement = sqlTraceNames.ReplaceAllStringFunc(statement, func(name string) string {
-		parts := strings.Split(strings.Trim(name, "{}[]"), ".")
-		for index, part := range parts {
-			parts[index] = "`" + strings.TrimSpace(part) + "`"
-		}
-		return strings.Join(parts, ".")
-	})
-	statement = sqlTraceStrings.ReplaceAllString(statement, "?")
-	statement = sqlTraceValues.ReplaceAllString(statement, "?")
 	return sqlTraceLists.ReplaceAllString(statement, "IN (?)")
 }
 
@@ -96,18 +94,7 @@ func registerSQLTrace(pb *pocketbase.PocketBase) {
 			seen[kind][line] = struct{}{}
 			_, _ = files[kind].WriteString(line + "\n")
 		}
-		for _, builder := range []dbx.Builder{event.App.ConcurrentDB(), event.App.NonconcurrentDB()} {
-			db, ok := builder.(*dbx.DB)
-			if !ok {
-				continue
-			}
-			db.QueryLogFunc = func(_ context.Context, _ time.Duration, statement string, _ *sql.Rows, _ error) {
-				write(statement)
-			}
-			db.ExecLogFunc = func(_ context.Context, _ time.Duration, statement string, _ sql.Result, _ error) {
-				write(statement)
-			}
-		}
+		sqlTraceWrite.Store(&write)
 		return nil
 	})
 }

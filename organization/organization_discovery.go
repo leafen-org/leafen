@@ -8,7 +8,6 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,7 +16,7 @@ const organizationDiscoveryMaxBodyBytes = 256 * 1024
 func registerOrganizationDiscoveryRoutes(event *core.ServeEvent, jobs *leafen.DurableJobRunner) {
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationDiscoveryExportListPath, withJobs(jobs, listOrganizationDiscoveryExports))
 	event.Router.POST(leafen.APIRoot+leafen.OrganizationDiscoveryExportCreatePath, withJobs(jobs, createOrganizationDiscoveryExport)).
-		Bind(apis.BodyLimit(organizationDiscoveryMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(organizationDiscoveryMaxBodyBytes))
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationDiscoveryExportGetPath, withJobs(jobs, getOrganizationDiscoveryExport))
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationDiscoveryExportDownloadPath, withJobs(jobs, downloadOrganizationDiscoveryExport))
 }
@@ -59,7 +58,7 @@ func organizationDiscoveryListLimit(event *core.RequestEvent) (int, error) {
 	}
 	value, err := strconv.Atoi(raw)
 	if err != nil || value < 1 || value > leafen.OrganizationDiscoveryExportsPerPage {
-		return 0, errOrganizationDiscoveryInvalid
+		return 0, leafen.Refuse(errOrganizationDiscoveryInvalid, "limit is 1 to %d, not %.80q", leafen.OrganizationDiscoveryExportsPerPage, raw)
 	}
 	return value, nil
 }
@@ -73,7 +72,7 @@ func organizationDiscoveryError(event *core.RequestEvent, err error, stage strin
 			leafen.ErrorCodeOrganizationDiscoveryInvalid, "The same change ID can't be used for a different request."
 	case errors.Is(err, errOrganizationDiscoveryInvalid):
 		status, code, message = http.StatusBadRequest,
-			leafen.ErrorCodeOrganizationDiscoveryInvalid, "Check the search export request."
+			leafen.ErrorCodeOrganizationDiscoveryInvalid, leafen.RefusalMessage("Check the search export request.", leafen.RefusalReason(err))
 	case errors.Is(err, errOrganizationDiscoveryNotFound):
 		status, code, message = http.StatusNotFound,
 			leafen.ErrorCodeOrganizationDiscoveryNotFound, "Search export not found."

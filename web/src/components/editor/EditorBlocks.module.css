@@ -33,21 +33,12 @@
   [data-block-type="image"], [data-block-type="video"], [data-block-type="audio"], [data-block-type="file"], [data-block-type="pdf"]) {
   max-width: var(--page-block-max, none);
 }
-/* Nothing in a top block reads the page's column, which changes with the
-   page's width: it stops there, so a side peek narrowing the page works out
-   again only the boxes down to its top blocks, not every element of their
-   tables (pageColumn.module.css; otherwise some 100ms a time for a
-   page holding a table of 120 rows). */
+/* Nothing in a top block reads the page's column: a block of another page
+   drawn in it (a synced block's) keeps to its own column. The page's width
+   reaches only the top blocks that read it (a picture's, a video's, a PDF's,
+   an embed's: pageRoom.ts). */
 .blockGroup[data-depth="0"] > * {
   --page-block-max: initial;
-  --doc-start: initial;
-}
-/* But for a picture's, a video's, a PDF's and an embed's, whose box may reach
-   the page (EditorMediaBlocks, BlockCornerHandles frameShareStyle). */
-.blockGroup[data-depth="0"]:not([data-block-type="image"], [data-block-type="video"], [data-block-type="pdf"], [data-block-type="embed"]) > * {
-  --page-room: initial;
-  --page-full-room: initial;
-  --page-full-embed-room: initial;
 }
 /* An embed and a column list keep to it in the middle of the column (beside
    discussions: a 400px embed at 482.5, the middle of a column from 322.5 to
@@ -57,7 +48,9 @@
   margin-inline-start: calc((100% - min(100% + 12px, var(--page-block-max, 100% + 12px))) / 2);
 }
 /* Where a block runs on from the one above or into the one below, its view's
-   box says (nativeTiptapBlockRuns.ts): no rule reads a neighbour. */
+   box says (nativeTiptapBlockRuns.ts): no rule reads a neighbour. So does
+   whether it is its block's first or last child (`data-first-block`,
+   `data-last-block`): no rule asks a box its place among its siblings. */
 :global(.react-renderer[data-run-above]) > * > .blockGroup[data-run] {
   padding-top: 0;
 }
@@ -74,34 +67,34 @@
    29, as a list item there) — its own children, not ones under a block of
    another kind inside it. */
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup[data-run] {
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup[data-run] {
   padding-top: 0;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup[data-run] {
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup[data-run] {
   padding-bottom: 0;
 }
 /* Under a line, children that don't carry a run on start 1px up into it and
    end 1px further down: its line is 29 there and 1 under them. */
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup:not([data-run]),
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup:not([data-run]),
 .blockGroup[data-block-type="paragraph"]:not([data-run]) > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup {
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup {
   margin-top: -1px;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup:not([data-run]),
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup:not([data-run]),
 .blockGroup[data-block-type="paragraph"]:not([data-run]) > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup {
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup {
   margin-bottom: 1px;
 }
 /* A synced block is no line: its own blocks stand at its top and foot under
    a line too (its text 0px into it in a
    toggle as on the page); the synced block itself moves as a child does. */
-.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer):first-child > * > .blockGroup {
+.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup {
   margin-top: 0;
 }
-.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer):last-child > * > .blockGroup {
+.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup {
   margin-bottom: 0;
 }
 .blockGroup[data-block-type="inline_database"] {
@@ -132,6 +125,7 @@
    child keeps its parent's. */
 .blockGroup {
   --children-indent: 24px;
+  --children-end: 0px;
 }
 .blockGroup[data-block-type="paragraph"] {
   --children-indent: 28px;
@@ -140,8 +134,12 @@
   [data-block-type="toggle_heading_1"], [data-block-type="toggle_heading_2"], [data-block-type="toggle_heading_3"], [data-block-type="toggle_heading_4"]) {
   --children-indent: 30px;
 }
+/* A quote's blocks stop where its own text box does, 16px short of the
+   row's end (22px short of the block's, as its text's start stands 25px
+   in). */
 .blockGroup[data-block-type="quote"] {
   --children-indent: 23px;
+  --children-end: 16px;
 }
 /* A quote's line runs down its text and its children, 8px in from the
    block's top and bottom, where its own line stood (24px beside one line,
@@ -159,13 +157,16 @@
 .blockGroup[data-block-type="quote"] .quote {
   border-inline-start-color: transparent;
 }
-/* The line stands where the quote's text starts (an English quote's line on
-   its left in a right-to-left app): on the page's
-   far side when the text reads the other way from the app (<html dir>; its
-   text's way, `data-reads`, NativeTiptapTextView). Not :dir(): the build
-   rewrites it to the document's language. */
-:root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow [data-reads="rtl"])::before,
-:root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow [data-reads="ltr"])::before {
+/* The line stands where the quote's own text starts (an English quote's line
+   on its left in a right-to-left app): on the page's
+   far side when its text reads the other way from the app (<html dir>; its
+   text's way, `data-reads`, NativeTiptapTextView). The lines inside it read
+   their own way and don't move it (an English quote holding an Arabic line
+   keeps its line on the left); the rule reads its own text box alone, down
+   the chain, never every line in it. Not :dir(): the build rewrites it to the
+   document's language. */
+:root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="rtl"])::before,
+:root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="ltr"])::before {
   inset-inline-start: auto;
   inset-inline-end: 8px;
 }
@@ -199,6 +200,7 @@
 }
 .children {
   margin-inline-start: var(--children-indent);
+  margin-inline-end: var(--children-end);
   padding-inline-start: 2px;
 }
 /* A block reading the other way from the frame, set to or by its words,
@@ -209,7 +211,7 @@
 :root:not([dir="rtl"]) .children[data-direction="rtl"],
 :root[dir="rtl"] .children[data-direction="ltr"] {
   margin-inline-end: var(--children-indent);
-  margin-inline-start: 0;
+  margin-inline-start: var(--children-end);
   padding-inline-end: 2px;
   padding-inline-start: 0;
 }
@@ -243,6 +245,25 @@
    (2026-12-06, a toggle of 30,000 lines). */
 .blockRow[data-holds-overlay] {
   z-index: 50;
+}
+/* A text line's row holds nothing placed against it but what the pointer
+   or a menu brings — its handles, "💬+", marks, an open menu — and a nested
+   text line's frame but its wash, chosen or flashed: each is a box of its
+   own only while it does (boxHoldsPlaced.ts' data-places, data-selected).
+   Every row and frame a box, a long page held 60,000 more for the browser
+   to go through at each frame. A block of another kind keeps its boxes, and
+   a top block its frame (below). */
+.blockRow:is([data-type="paragraph"], [data-type="heading_1"], [data-type="heading_2"], [data-type="heading_3"], [data-type="heading_4"],
+  [data-type="toggle_heading_1"], [data-type="toggle_heading_2"], [data-type="toggle_heading_3"], [data-type="toggle_heading_4"],
+  [data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"]):not([data-places], [data-holds-overlay]) {
+  position: static;
+  z-index: auto;
+}
+.blockGroup:not([data-depth="0"]):is([data-block-type="paragraph"], [data-block-type="heading_1"], [data-block-type="heading_2"],
+  [data-block-type="heading_3"], [data-block-type="heading_4"], [data-block-type="toggle_heading_1"], [data-block-type="toggle_heading_2"],
+  [data-block-type="toggle_heading_3"], [data-block-type="toggle_heading_4"], [data-block-type="bulleted_list_item"],
+  [data-block-type="numbered_list_item"], [data-block-type="to_do"], [data-block-type="toggle"]):not([data-places], [data-selected]) {
+  position: static;
 }
 /* A top block is laid out and painted on its own, so a block coming or going
    above it moves it as one box: the browser went through every element under

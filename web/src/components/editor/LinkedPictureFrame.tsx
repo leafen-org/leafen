@@ -1,17 +1,25 @@
 import { useEffect, useState } from "react";
+import type { useImageLoadFailure } from "@/lib/imageLoadFailure";
+import type { Session } from "@/types";
+import { ImageLoadFailure } from "./ImageLoadFailure";
 import { blockTypeForPastedAssetUrl } from "./mediaEmbeds";
+import pictureStyles from "./LinkedPictureFrame.module.css";
 import styles from "./editorStyles.generated.module.css";
 
 /**
  * What a plain link's embed frames: a picture or a page. A picture's
- * address is drawn as the picture over the whole frame — "center / cover
+ * address whose link was read as the embed was made — the box the read gave
+ * it — is drawn as the picture over the whole frame — "center / cover
  * no-repeat", cut to the frame from its middle — on no ground of its own, a
  * link that opens the address in a new tab ("base target _blank"), where a
  * page's address is framed as the page (a 284 × 200 frame in a 300 × 216
  * block for "dummyimage.com/300x200", 84 × 100 for "httpbin.org/image/png").
- * Framed as a page, a picture whose site refuses frames (X-Frame-Options, as
- * dummyimage.com's) showed Chrome's broken page. The picture loads from its
- * own address.
+ * The picture loads from its own address. An embed whose link no one read —
+ * page Markdown's or an import's, across the column 320 high — frames an
+ * address with no file ending as the page it is, whatever it answers with:
+ * a picture shows as the browser shows one in a frame, one whose site
+ * refuses frames (X-Frame-Options, as dummyimage.com's) as the browser's
+ * broken page.
  */
 export type FramedKind = "picture" | "page";
 
@@ -51,11 +59,13 @@ function endingKind(url: string): FramedKind | undefined {
 
 /**
  * What the frame of a plain link's embed shows for `url`: undefined while the
- * address is first read (the frame stays empty while it is read). An empty
- * `url` is no plain link: its frame is a page.
+ * address is first read (the frame stays empty while it is read), which is
+ * only where its link was read as it was made (`linkRead`); another's frames
+ * the address by its file ending, a page without one. An empty `url` is no
+ * plain link: its frame is a page.
  */
-export function useFramedKind(url: string): FramedKind | undefined {
-  const settled: FramedKind | undefined = !url ? "page" : known.get(url) ?? endingKind(url);
+export function useFramedKind(url: string, linkRead: boolean): FramedKind | undefined {
+  const settled: FramedKind | undefined = !url ? "page" : endingKind(url) ?? (!linkRead ? "page" : known.get(url));
   const [read, setRead] = useState<{ url: string; kind: FramedKind } | null>(null);
   useEffect(() => {
     if (settled) return undefined;
@@ -83,4 +93,33 @@ export function LinkedPictureFrame({ url, label }: { url: string; label: string 
       <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} />
     </a>
   );
+}
+
+/**
+ * Whether a plain link's embed draws its picture at the picture's own size
+ * (LinkedPictureOwnSize): its address ends as a picture's and the embed has
+ * no size of its own — no height, as one page Markdown, an import or the
+ * block API made keeps none (a box's width alone, from the block API, still
+ * leaves the picture its own size inside it). One sized since, or whose
+ * picture the server read at its making, keeps its frame.
+ */
+export function pictureAtOwnSize(url: string, sized: boolean) {
+  return !sized && Boolean(url) && blockTypeForPastedAssetUrl(url) === "image";
+}
+
+/** The class its frame takes then: hugging the picture, a failure across the frame's width. */
+export const ownSizeFrameClass = pictureStyles.ownSize;
+
+/**
+ * Such an embed's picture, as a picture block draws one at its own size: no
+ * wider than its frame, at the frame's start, 300 × 200 drawn 300 × 200 and
+ * 1200 × 900 drawn across a 704 frame 704 × 528. One that will not load
+ * draws the picture block's failure, a square the frame's width ("couldn't
+ * find" over its host and error for a 404: 704 × 704 across the column, 384
+ * × 384 in the block API's 400 box), with no handles to size it.
+ */
+export function LinkedPictureOwnSize({ url, session, failure }: { url: string; session?: Session | null;
+  failure: ReturnType<typeof useImageLoadFailure> }) {
+  if (failure.failed) return <ImageLoadFailure url={url} session={session} />;
+  return <img className={pictureStyles.picture} src={url} alt="" referrerPolicy="no-referrer" draggable={false} onError={failure.fail} />;
 }

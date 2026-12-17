@@ -15,7 +15,8 @@
     "Actions": "Akce",
     "TextColor": "Barva textu",
     "BackgroundColor": "Barva pozadí",
-    "Apps": "Aplikace"
+    "Apps": "Aplikace",
+    "Plugins": "Pluginy stránek"
   },
   "itemStatus": "{{label}}, {{position}} z {{total}}. Pro vložení stiskněte Enter.",
   "listStatus_one": "{{count}} blokový příkaz k dispozici",
@@ -29,7 +30,10 @@
   "suggested": "Doporučené",
   "newMark": "Nové",
   "appMark": "Aplikace · {{app}}",
+  "pluginMark": "Plugin stránky · {{app}}",
   "appBlockDescription": "Blok, který aplikace {{app}} zobrazuje ve vlastním rámečku.",
+  "pluginBlockDescription": "Blok, který aplikace {{app}} zobrazuje ve vlastním rámečku.",
   "appActionDescription": "Spustí zde akci aplikace {{app}}.",
+  "pluginActionDescription": "Spustí zde akci aplikace {{app}}.",
   "betaMark": "Beta"
 }

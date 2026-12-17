@@ -101,7 +101,7 @@ func renderNotificationReadAnswer(
 		return settlement, nil
 	}
 	inbox, err := readNotificationInboxFilteredSnapshotInTransaction(
-		app, row.ActorID, row.WorkspaceID, 1, false, notificationInboxStateUnread, notificationInboxCursor{},
+		app, row.ActorID, row.WorkspaceID, 1, notificationInboxTab{state: notificationInboxStateUnread}, notificationInboxCursor{},
 	)
 	if err != nil {
 		// One the person can no longer read says nothing of it.

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -62,12 +63,20 @@ type storedAppInstall struct {
 // fingerprint is already kept: the files in the file storage first, then
 // the package's rows.
 func storeAppPackage(app core.App, pkg appPackage, trust, actorID string) error {
+	return storeAppPackageUntil(context.Background(), app, pkg, trust, actorID)
+}
+
+// storeAppPackageUntil is storeAppPackage until ctx ends: the files kept by
+// then stay, to be found kept the next time, and the package has no rows.
+func storeAppPackageUntil(ctx context.Context, app core.App, pkg appPackage, trust, actorID string) error {
 	var kept int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_app_packages}} WHERE [[hash]] = {:hash}`).
-		Bind(dbx.Params{"hash": pkg.Hash}).Row(&kept); err != nil || kept > 0 {
+		Bind(dbx.Params{"hash": pkg.Hash}).Row(&kept); err != nil {
 		return err
 	}
-	if err := keepAppPackageFiles(app, pkg.Files); err != nil {
+	// Those of one kept already are looked at too: read again, a package puts
+	// back files the storage lost (app_platform_files_back.go).
+	if err := keepAppPackageFiles(ctx, app, pkg.Files); err != nil || kept > 0 {
 		return err
 	}
 	return app.RunInTransaction(func(tx core.App) error {
@@ -192,6 +201,9 @@ func installAppPackage(app core.App, packageHash, acceptHash, actorID string, ac
 		}
 		if needs := appNeedsLeafen(manifest); needs != "" {
 			return fmt.Errorf("%w: the app needs Leafen %s or later; this server runs %s", errAppNeedsNewerLeafen, needs, leafenReleaseVersion)
+		}
+		if err := keptAppWorkerModuleFailure(tx, packageHash, manifest); err != nil {
+			return err
 		}
 		now := time.Now().UnixMilli()
 		existing, err := loadAppInstalls(tx, "[[app_id]] = {:appId}", dbx.Params{"appId": manifest.ID})
@@ -341,6 +353,7 @@ func removeAppInstall(app core.App, installID, actorID string) error {
 		for _, cleanup := range appRemovalCleanups {
 			cleanup(installID)
 		}
+		forgetAppCompiledCode(app.DataDir(), installID)
 		appsChanged()
 	}()
 	return app.RunInTransaction(func(tx core.App) error {

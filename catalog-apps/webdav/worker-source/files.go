@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"mime"
 	"net/url"
 	"path"
@@ -62,38 +61,22 @@ func fileContent(base map[string]any, file leafen.StoredFile, name string) map[s
 	return content
 }
 
+// blockOperation writes a file block: one already there keeps its place, and
+// a new one, given neither a place nor a block to follow, goes after the
+// page's last block.
 func blockOperation(block fileBlock, content map[string]any) map[string]any {
-	value := map[string]any{"id": block.ID, "parentId": block.ParentID, "position": block.Position, "type": block.Type, "content": content}
-	if block.AfterID != "" {
-		value["afterId"] = block.AfterID
-	} else {
-		value["afterId"] = nil
-	}
+	value := map[string]any{"id": block.ID, "parentId": block.ParentID, "position": block.Position, "afterId": nil, "type": block.Type,
+		"content": content}
 	return map[string]any{"kind": "upsertBlock", "block": value}
 }
 
-// nextPosition comes after a block's place in the page's order.
-func nextPosition(last *fileBlock) string {
-	if last == nil {
-		return "p0000000000"
-	}
-	if number, err := strconv.ParseInt(strings.TrimPrefix(last.Position, "p"), 10, 64); err == nil && strings.HasPrefix(last.Position, "p") {
-		return fmt.Sprintf("p%010d", number+1)
-	}
-	return last.Position + "z"
-}
-
-// appendFile puts a new file block at the page's end.
+// appendFile puts a new file block at the page's end, where Leafen places a
+// block given no place: the page isn't read for its last block first. That
+// read was the page's every file again, after the folder's listing had read
+// them for the name — a PUT into a folder of 300 files read some 130 KB
+// twice, the second time only for where its file went.
 func (d *dav) appendFile(pageID string, content map[string]any) error {
-	_, last, err := d.content(pageID)
-	if err != nil {
-		return err
-	}
-	block := fileBlock{ID: newID(), Type: "file", Position: nextPosition(last)}
-	if last != nil {
-		block.AfterID = last.ID
-	}
-	return d.mutate(pageID, blockOperation(block, content))
+	return d.mutate(pageID, blockOperation(fileBlock{ID: newID(), Type: "file"}, content))
 }
 
 // upload is the file a PUT sent, or nothing for an empty body.

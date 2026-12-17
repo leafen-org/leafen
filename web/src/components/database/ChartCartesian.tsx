@@ -43,7 +43,8 @@ export type ChartAxisNames = { x: string; y: string };
  * groups and the caption, all in the one picture "다른 이름으로 차트 저장" saves.
  * With no group left to draw — every one at 0 and "0 값 생략" on, say, under a
  * filter no row meets — it keeps its frame on a 0–60 scale, both axes named
- * and "데이터 없음" in the middle. A range set that holds none of the values
+ * and "데이터 없음" in the middle. Groups none of which has a value (noValues) draw the value axis alone, 0–4, no
+ * names along it or words over it, sideways bars from 10 in; a line keeps its legend. A range set that holds none of the values
  * draws one unnamed group with nothing in it: its value axis, no names, "축
  * 범위로 인해 데이터 없음" over bars, and a line's legend "No data"
  * with no words. Bars, lines and their areas run past a range they leave and
@@ -80,7 +81,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const [hovered, setHovered] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const width = useChartWidth(wrapRef, fixedWidth);
-  const { categories, stacked } = data;
+  const { categories, stacked, noValues = false } = data;
   const style = chartDrawnGroupStyle(kind, settings.groupStyle);
   const percent = stacked && style === "percent";
   const singleFill = chartLineColor(lineTheme);
@@ -89,19 +90,19 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const groups = holdsNone ? [] : categories;
   const slots = Math.max(1, groups.length);
   // A line of its own is named by its X axis's property under it ("— 상태", "— 날짜").
-  const singleLine = kind === "line" && !stacked && categories.length > 0 && settings.legend !== "off";
+  const singleLine = kind === "line" && !stacked && (categories.length > 0 || noValues) && settings.legend !== "off";
   const legendGroups = holdsNone ? kind === "line" && settings.legend !== "off" ? [{ key: "no-data", label: NO_DATA_SERIES, hidden: false, fill: singleFill }] : []
     : stacked && settings.legend !== "off" ? data.stackGroups.filter((group) => !group.hidden)
       : singleLine ? [{ key: "values", label: axisNames.x, hidden: false, fill: singleFill }] : [];
   const legendRows = chartLegendRows(legendGroups, width);
   // X and Y are the screen's axes: a horizontal bar chart's X is its
   // values', under the plot.
-  const empty = categories.length === 0;
+  const empty = categories.length === 0 && !noValues;
   const showX = empty || settings.axisLabels === "x_axis" || settings.axisLabels === "both";
   const showY = empty || settings.axisLabels === "y_axis" || settings.axisLabels === "both";
   const horizontal = kind === "horizontal_bar";
   // People along a column or line chart's X axis stand as their faces (ChartPersonFaces).
-  const personFaces = Boolean(data.personAxis) && !horizontal && !empty && !holdsNone;
+  const personFaces = Boolean(data.personAxis) && !horizontal && !empty && !holdsNone && !noValues;
   // The value axis names its ticks as the values read, shares' too without a percent sign.
   const tickText = formatTick;
   const grid = settings.gridLines;
@@ -122,7 +123,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const caption = Boolean(settings.showCaption && settings.caption);
   // The value axis, its range's steps by the room the plot leaves it: up a column or line chart's side first as
   // if its groups' names lie flat, again if they turn and take more; along a bar chart's foot once its side is known.
-  const valueAxisAlong = (length: number) => chartValueAxis(categories, stacked, kind, settings, { includeZero, counts, wholeSteps, percentFormat, length });
+  const valueAxisAlong = (length: number) => chartValueAxis(categories, stacked, kind, settings, { includeZero, counts, wholeSteps, percentFormat, length, noValues });
   // Each line under the plot by how far under its bottom it falls, whose chart makes room for a line of its labels
   // as tall as its typeface's line, `line`: 15 on a screen of one pixel to a pixel (chartLabelLine): the names'
   // baseline 20 under it, the X axis's name 16 and a line under them, a legend row's middle 17 and a line under what
@@ -138,7 +139,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     const line = chartLabelLine();
     const namesTallerByOne = (data.dateAxis || data.numberNames) && !namesTaller && !horizontal
       && groups.some((category) => EAST_ASIAN_LETTERS.test(category.label));
-    const namesBase = holdsNone && !horizontal ? (kind === "line" && !settings.hideLineFill ? 5 : 0) + 12 - line
+    const namesBase = noValues && !horizontal ? 12 - line : holdsNone && !horizontal ? (kind === "line" && !settings.hideLineFill ? 5 : 0) + 12 - line
       : 20 + namesTaller + (namesTallerByOne ? 1 : 0) + (personFaces ? CHART_FACES_TALLER : 0);
     const xNameUnder = namesBase + 16 + line;
     const legendUnder = (showX ? xNameUnder : namesBase) + 17 + line;
@@ -156,7 +157,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const flatLeft = Math.round(18 + Math.max(...flatAxis.ticks.map((tick) => chartTextWidth(tickText(tick))))) + (showY ? 30 : 0);
   const flatLength = width - 10 - flatLeft;
   const flatSlot = flatLength / slots;
-  const categoryNames = horizontal || data.numericAxis || data.timeAxis || empty || holdsNone || personFaces ? null
+  const categoryNames = horizontal || data.numericAxis || data.timeAxis || empty || holdsNone || noValues || personFaces ? null
     : chartCategoryNames(categories.map((category) => category.label), {
       slot: flatSlot, length: flatLength, height, date: Boolean(data.dateAxis),
       center: (index) => edgeToEdge ? flatLeft + flatLength * index / (categories.length - 1) : flatLeft + flatSlot * index + flatSlot / 2,
@@ -176,7 +177,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const crispX = (x: number) => Math.round(x) - 0.5;
   // A number's or a date property's groups along a continuous axis, by their values or their times.
   const axisValue = (category: ChartCategory) => category.numericValue ?? category.timeValue;
-  const continuousAxis = (length: number) => holdsNone ? null : data.numericAxis
+  const continuousAxis = (length: number) => holdsNone || noValues ? null : data.numericAxis
     ? chartCategoryAxis(categories.flatMap((category) => category.numericValue === undefined ? [] : [category.numericValue]),
       { descending: data.numericAxis.descending, line: kind === "line", length })
     : data.timeAxis ? chartTimeAxis(categories.flatMap((category) => category.timeValue === undefined ? [] : [category.timeValue]),
@@ -190,9 +191,9 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const sideNames = groups.map((category, index) => horizontal && index % sideStep === 0
     ? chartNameWithin(category.label, CHART_SIDE_NAME_WIDTH, Boolean(data.dateAxis)) : null);
   const sideLabels = sideAxis ? sideAxis.ticks.map(tickName) : sideNames.flatMap((name) => name === null ? [] : [name]);
-  // With no group named beside them, where a range holds none of the values, sideways bars start 10 in.
+  // With no group named beside them, where a range holds none of the values or no group has one, sideways bars start 10 in.
   const left = !horizontal ? flatLeft
-    : (holdsNone ? 10 : !sideLabels.length ? 150 : Math.round(18 + Math.max(...sideLabels.map(chartTextWidth)))) + (showY ? 30 : 0);
+    : (holdsNone || noValues ? 10 : !sideLabels.length ? 150 : Math.round(18 + Math.max(...sideLabels.map(chartTextWidth)))) + (showY ? 30 : 0);
   // The plot runs to 10 from the chart's end, sideways bars' too, the last value's name under them ending there. A
   // sideways bar's value named 6 past its end that would run past the chart's edge pulls that end in just enough for
   // the name to end at the edge, whole ("₩394,000" would show as "₩3").

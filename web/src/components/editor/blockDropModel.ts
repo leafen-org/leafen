@@ -1,8 +1,8 @@
-import { graphTextBlockTypes, type ContentGraph, type GraphOperation } from "@/contentGraph";
+import { graphTextBlockTypes, type ContentGraph } from "@/contentGraph";
 import { CONTAINER_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { placeBeside, tidyColumns, type EditorGraphChange } from "./columnLayoutModel";
-import { editorBlockChildren, moveEditorBlock } from "./editorGraphModel";
+import { editorBlockChildren, editorBlockMoves, editorBlockNeighbors } from "./editorGraphModel";
 import { syncedBlockKeepingOut } from "./syncedBlockModel";
 
 /**
@@ -52,25 +52,18 @@ export function placeDroppedBlocks(graph: ContentGraph, blockIds: readonly strin
     : drop.mode === "inside" ? siblings.at(-1)?.id ?? null
       : drop.mode === "after" ? target.id
         : siblings[siblings.findIndex((block) => block.id === target.id) - 1]?.id ?? null;
-  let current = graph;
-  const operations: GraphOperation[] = [];
+  const moves = editorBlockMoves(graph);
   for (const root of roots) {
-    const moved = moveEditorBlock(current, root.id, parentId, afterId);
-    if (!moved) return null;
-    current = moved.graph;
-    operations.push(...moved.operations);
+    if (!moves.move(root.id, parentId, afterId)) return null;
     afterId = root.id;
   }
-  const tidied = tidyColumns(current, roots.flatMap((root) => root.parentId ? [root.parentId] : []));
-  return { graph: tidied.graph, operations: [...operations, ...tidied.operations] };
+  return tidied(moves.done(), roots.flatMap((root) => root.parentId ? [root.parentId] : []));
 }
 
 /** Where blocks are now, in reading order, to put them back after a move. */
 export function blockPlaces(graph: ContentGraph, blockIds: readonly string[]): BlockPlace[] {
-  return selectedRootsInOrder(graph, new Set(blockIds)).map((root) => {
-    const siblings = editorBlockChildren(graph, root.parentId);
-    return { id: root.id, parentId: root.parentId, afterId: siblings[siblings.findIndex((block) => block.id === root.id) - 1]?.id ?? null };
-  });
+  return selectedRootsInOrder(graph, new Set(blockIds))
+    .map((root) => ({ id: root.id, parentId: root.parentId, afterId: editorBlockNeighbors(graph, root).previous?.id ?? null }));
 }
 
 /**
@@ -78,20 +71,19 @@ export function blockPlaces(graph: ContentGraph, blockIds: readonly string[]): B
  * is gone stays. Null when none can go back.
  */
 export function returnBlocks(graph: ContentGraph, places: readonly BlockPlace[]): EditorGraphChange | null {
-  let current = graph;
-  const operations: GraphOperation[] = [];
+  const moves = editorBlockMoves(graph);
   const left: string[] = [];
-  for (const place of places) {
-    const block = current.blocks.find((candidate) => candidate.id === place.id);
-    if (!block || (place.parentId && !current.blocks.some((candidate) => candidate.id === place.parentId))) continue;
-    const after = place.afterId ? current.blocks.find((candidate) => candidate.id === place.afterId) : undefined;
-    const moved = moveEditorBlock(current, place.id, place.parentId, after?.parentId === place.parentId ? after.id : null);
-    if (!moved) continue;
-    if (block.parentId) left.push(block.parentId);
-    current = moved.graph;
-    operations.push(...moved.operations);
+  for (const { id, parentId, afterId } of places) {
+    const from = moves.parentOf(id);
+    if (parentId && moves.parentOf(parentId) === undefined) continue;
+    if (moves.move(id, parentId, afterId && moves.parentOf(afterId) === parentId ? afterId : null) && from) left.push(from);
   }
-  if (operations.length === 0) return null;
-  const tidied = tidyColumns(current, left);
-  return { graph: tidied.graph, operations: [...operations, ...tidied.operations] };
+  const change = moves.done();
+  return change.operations.length ? tidied(change, left) : null;
+}
+
+/** A change with the columns it left tidied (tidyColumns). */
+function tidied(change: EditorGraphChange, columnIds: Iterable<string>): EditorGraphChange {
+  const tidy = tidyColumns(change.graph, columnIds);
+  return { graph: tidy.graph, operations: [...change.operations, ...tidy.operations] };
 }

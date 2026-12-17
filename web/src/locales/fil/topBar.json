@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Walang ipinapadalang mail ang server na ito, kaya ipasa ang link ng imbitasyon gamit ang “Kopyahin ang link ng imbitasyon” sa row nila.",
     "inviteMailNoLinkDetail": "Walang pampublikong address ang server na ito, kaya walang link ang mail: ipasa ito gamit ang “Kopyahin ang link ng imbitasyon” sa row nila.",
     "inviteMailLimitedDetail": "Lumampas sa limit ng mail ng imbitasyon, kaya walang naipadalang mail: ipasa ang link ng imbitasyon gamit ang “Kopyahin ang link ng imbitasyon” sa row nila.",
+    "inviteMailLaterDetail": "Lumampas sa limit ng invitation mail, kaya ipapadala ang mail mamaya, bandang {{time}}. Para maabot sila nang mas maaga, ipasa ang invite link gamit ang “Kopyahin ang invite link” sa kanilang row.",
     "inviteMailFailedDetail": "Hindi naipadala ang mail ng imbitasyon, kaya ipasa ang link ng imbitasyon gamit ang “Kopyahin ang link ng imbitasyon” sa row nila."
   },
   "user": "Gumagamit",
@@ -107,7 +108,7 @@
     "unknown": "Ibahagi o i-publish sa web"
   },
   "landingBanner": {
-    "text": "Dito nagsisimula ang mga bagong miyembro ng workspace",
+    "text": "Ito ang unang page na makikita ng mga taong ini-invite mo.",
     "change": "Palitan ang pahina"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Sa computer na ito lang bumubukas; wala pang ibang nakakakita nito.",
+    "loopback_away": "Bubukas lang ito sa computer kung saan tumatakbo ang Leafen; wala pang ibang nakakakita nito.",
     "home": "Sa network na ito lang bumubukas; wala pang nakakakita nito sa labas."
   },
   "requestEdit": "Humiling ng access sa pag-edit",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Hindi mahanap ang page na ito.",
   "editRequest_failed": "Hindi naipadala ang request. Subukan muli.",
   "guestInviteNeedsApproval": "Mga may-ari lang ng workspace ang puwedeng mag-imbita ng mga bisita. Hilingin sa isang may-ari na idagdag sila.",
-  "requestGuestInvite": "Hilingin sa may-ari",
-  "guestInviteRequested": "Hiniling sa may-ari na imbitahan si {{name}}",
+  "guestInviteRequested": "Hiniling ang access para kay {{name}}",
   "inviteFailed": "Hindi naproseso ang imbitasyon",
   "inviteFailedOk": "OK",
   "email": "Inimbitahan sa email",
   "emailNotSent": "Walang naipadalang email",
+  "emailLater": "Email bandang {{time}}",
   "emailNoLink": "Walang link ang email",
   "fullAccessDescription": "Mag-edit, magmungkahi, magkomento, at magbahagi",
   "canEditDescription": "Mag-edit, magmungkahi, at magkomento",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "Itapon ang mga hindi na-save na pagbabago?",
   "discardInvite": "Oo",
   "keepInvite": "Kanselahin",
-  "appManaged": "Pinamamahalaan ng app",
-  "openApp": "Buksan ang app",
+  "appManaged": "Pinamamahalaan ng plugin",
+  "platformManaged": "Pinamamahalaan ng app",
+  "openApp": "Buksan ang plugin",
+  "platformOpen": "Buksan ang app",
   "copiedRestrictedPageLink": "Nakopya ang link. Ang mga taong may access na lang ang makakabukas nito.",
   "copiedPageLinkWebLinkOn": "Nakopya ang link. Mabubuksan lang ito ng mga taong may access na — para sa pampublikong link, gamitin ang Kopyahin ang link sa Ibahagi.",
   "copiedPrivatePageLink": "Nakopya ang link. Ikaw lang ang makakabukas nito hanggang hindi mo pa naibabahagi ang page.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Walang koneksyon sa server",
     "body": "Maaaring magbago ang pagbabahagi at pag-publish kapag nakakonekta ka na muli."
+  },
+  "splitBand": {
+    "blockMove": "Nabigo ang paglipat sa pagitan ng page na ito at {{other}} at hindi na ito maibabalik, kaya hinayaan ng administrator ng server na manatili ito sa kinatatayuan nito.",
+    "workspaceMove": "Nabigo ang paglipat ng page na ito sa ibang workspace at hindi na ito maibabalik, kaya hinayaan ng administrator ng server na manatili ito sa kinatatayuan nito.",
+    "blockMoveGivenUp": "Nabigo ang paglipat ng mga block sa pagitan ng page na ito at {{other}}, at hindi silang lahat naibalik. Nanatili sa ganito ang mga block:",
+    "blockCopyGivenUp": "Nabigo ang pagkopya ng mga block sa pahinang ito, at hindi natanggal ang lahat ng nakopyang block. Nanatili ang mga ito:",
+    "moveStopped": "Nabigo ang paglilipat, at hindi naibalik ang lahat. Nasa dulo pa rin ng {{place}}: {{parts}}",
+    "copyStopped": "Nabigo ang pagkopya, at hindi natanggal ang lahat ng nakopya. Nasa {{place}} pa rin: {{parts}}",
+    "side": "Sa {{place}}: {{parts}}",
+    "sideLast": "Sa dulo ng {{place}}: {{parts}}",
+    "otherPage": "ibang pahina",
+    "otherWorkspace": "ibang workspace",
+    "untitledPage": "Bagong pahina",
+    "untitledWorkspace": "Walang pangalang workspace",
+    "databaseGroup": "{{parts}} ng “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} ng database",
+    "part": {
+      "blocks_one": "{{count}} block",
+      "blocks_other": "{{count}} block",
+      "database": "ang database mismo",
+      "views_one": "{{count}} view",
+      "views_other": "{{count}} view",
+      "properties_one": "{{count}} property",
+      "properties_other": "{{count}} property",
+      "rows_one": "{{count}} row",
+      "rows_other": "{{count}} row",
+      "databaseParts_one": "{{count}} ibang bahagi",
+      "databaseParts_other": "{{count}} ibang bahagi",
+      "pages": "pahina",
+      "content": "nilalaman",
+      "comments": "komento",
+      "databases": "database",
+      "files": "file",
+      "other": "iba pang rekord"
+    }
   }
 }

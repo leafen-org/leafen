@@ -19,6 +19,11 @@ import (
 // its line, and opens Settings › 요청; its inbox row decides it
 // (web/src/components/updates/InboxAccessRequest.tsx).
 
+// accessRequestActivityPrefix begins an access request's notice key: a
+// page's and a member's request's own key after it, a guest's after
+// guestRequestActivityPrefix (access_request_guest_notices.go).
+const accessRequestActivityPrefix = "access-request:"
+
 // memberAddRequestsTarget opens Settings › 요청 in the request's workspace.
 func memberAddRequestsTarget(app core.App, workspaceID string) string {
 	return workspacePath(app, workspaceID, "/settings?section=requests")
@@ -27,6 +32,15 @@ func memberAddRequestsTarget(app core.App, workspaceID string) string {
 // notifyMemberAddRequest tells the workspace's owners, but the one asking, of
 // a member's request to add someone.
 func notifyMemberAddRequest(app core.App, request storedAccessRequest) error {
+	return notifyRequestDeciders(app, request, accessRequestActivityPrefix+request.ID,
+		func(string) (string, error) { return request.PrincipalID, nil }, request.Message)
+}
+
+// notifyRequestDeciders tells the workspace's owners, but the one asking, of
+// a request only they decide: a notice naming the workspace, under the key,
+// with its title as each owner is to read it (titleTo) and its line, that
+// opens Settings › 요청.
+func notifyRequestDeciders(app core.App, request storedAccessRequest, activityKey string, titleTo func(userID string) (string, error), line string) error {
 	owners := []string{}
 	if err := app.DB().NewQuery(`SELECT DISTINCT [[user_id]] FROM (` + workspaceOwnersSQL("{:workspaceId}") + `)
 		WHERE [[user_id]]!={:requester} ORDER BY 1`).
@@ -40,11 +54,15 @@ func notifyMemberAddRequest(app core.App, request storedAccessRequest) error {
 	target := memberAddRequestsTarget(app, request.WorkspaceID)
 	projections := make([]productNotificationProjection, 0, len(owners))
 	for _, userID := range owners {
+		title, err := titleTo(userID)
+		if err != nil {
+			return err
+		}
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID("access-request", request.ID, userID), EventID: appNoticeID("access-request-event", request.ID),
-			WorkspaceID: request.WorkspaceID, UserID: userID, ActivityKey: "access-request:" + request.ID,
+			WorkspaceID: request.WorkspaceID, UserID: userID, ActivityKey: activityKey,
 			Kind: "access_request", PageID: workspaceNoticePagePrefix + request.WorkspaceID, ActorID: request.RequesterID,
-			Title: request.PrincipalID, Preview: request.Message, Target: target, OccurredAt: now, Personal: true,
+			Title: title, Preview: line, Target: target, OccurredAt: now, Personal: true,
 		})
 	}
 	for start := 0; start < len(projections); start += databaseRowNotificationBatch {
@@ -56,9 +74,11 @@ func notifyMemberAddRequest(app core.App, request storedAccessRequest) error {
 }
 
 // memberAddRequestNotice says whether a notice is of a member's request to
-// add someone: an access request naming the workspace, not a page.
+// add someone: an access request naming the workspace, not a page, nor a
+// guest's request (access_request_guest_notices.go).
 func memberAddRequestNotice(item storedNotificationEmailItem) bool {
-	return item.Kind == "access_request" && strings.HasPrefix(item.PageID, workspaceNoticePagePrefix)
+	return item.Kind == "access_request" && strings.HasPrefix(item.PageID, workspaceNoticePagePrefix) &&
+		!guestRequestNotice(item.Kind, item.ActivityKey)
 }
 
 // memberAddRequestHeadline is a member's request to add someone in words:

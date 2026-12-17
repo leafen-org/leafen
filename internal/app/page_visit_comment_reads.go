@@ -141,7 +141,7 @@ func unreadPageCommentNotices(app core.App, userID, workspaceID, pageID string) 
 			AND ` + notificationShownSQL("[[n]].") + `
 	`
 	params := dbx.Params{
-		"workspaceId": workspaceID, "userId": userID, "logical": "/p/" + url.PathEscape(pageID),
+		"workspaceId": workspaceID, "userId": userID, "logical": pagePathPrefix + url.PathEscape(pageID),
 		"limit": pageCommentNoticesWindow,
 	}
 	order := ` ORDER BY [[n]].[[occurred_at]] DESC, [[n]].[[id]] DESC LIMIT {:limit}`

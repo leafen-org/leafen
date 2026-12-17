@@ -16,7 +16,8 @@ var userKeyAdminRules = slices.Concat(
 		// Apps on this server: what is installed and its settings.
 		"POST /admin/apps/catalogs", "POST /admin/apps/catalogs/upload", "DELETE /admin/apps/catalogs/{catalogId}",
 		"POST /admin/apps/catalogs/{catalogId}/apps/{appId}/fetch", "POST /admin/apps/catalogs/{catalogId}/refresh",
-		"POST /admin/apps/packages", "POST /admin/apps/requests/{requestId}/decide",
+		"GET /admin/apps/catalogs/{catalogId}/apps/{appId}/screenshots/{device}/{index}", "POST /admin/apps/github/fetch",
+		"POST /admin/apps/packages",
 		"POST /admin/apps/installs", "DELETE /admin/apps/installs/{installId}", "POST /admin/apps/installs/{installId}/restore",
 		"PUT /admin/apps/installs/{installId}/endpoint-limits", "PUT /admin/apps/installs/{installId}/home-screen-icon",
 		"GET /admin/apps/installs/{installId}/guests/links", "GET /admin/apps/installs/{installId}/guests/reports",
@@ -80,7 +81,7 @@ var userKeyAdminRules = slices.Concat(
 		// Apps: which apps and how they install, how they connect, and each
 		// app's people, guests, open addresses, running and people's
 		// credentials.
-		"PUT /admin/apps/allowlist", "PUT /admin/apps/settings",
+		"PUT /admin/apps/settings",
 		"PATCH /admin/apps/installs/{installId}/status", "PUT /admin/apps/installs/{installId}/grants",
 		"PUT /admin/apps/installs/{installId}/guests", "PUT /admin/apps/installs/{installId}/endpoint-public",
 		"PUT /admin/apps/installs/{installId}/credentials",
@@ -114,6 +115,8 @@ var userKeyAdminRules = slices.Concat(
 		"POST /organizations/{organizationId}/legal-holds/{legalHoldId}/release",
 		// Who may use an app in the organization, and its apps' strict mode and oversight.
 		"PUT /organizations/{organizationId}/apps/{installId}/grant", "PUT /organizations/{organizationId}/apps/settings",
+		// Which of the platform's apps the organization's pages leave out.
+		"PUT /organizations/{organizationId}/platform-apps/{appId}",
 	),
 	// What can't be taken back — the server's data replaced or sent away, an
 	// account's session ended, a workspace's page or file gone for good, a

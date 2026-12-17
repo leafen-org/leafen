@@ -47,7 +47,6 @@ type appPagePack struct {
 }
 
 const (
-	appPagePacksFolder   = "app-page-packs"
 	appPagePackMaxBytes  = 128 << 20
 	appPagePackRetry     = time.Minute
 	appPagePackComplete  = ".complete"

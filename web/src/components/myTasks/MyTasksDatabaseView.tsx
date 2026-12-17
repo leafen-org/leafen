@@ -1,52 +1,42 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphBlock, GraphDataSource, GraphProperty, GraphRow, GraphView, GraphViewType } from "@/contentGraph";
-import { DatabaseFullPageLinkContext, DatabaseOwnPageContext } from "@/components/database/databaseFullPageLink";
+import { DatabaseFullPageLinkContext, DatabaseNamesAddressContext, DatabaseOwnPageContext } from "@/components/database/databaseFullPageLink";
 import {
-  DatabaseEmptyRowsContext, DatabaseNewRowControlContext, DatabaseOwnValueContext, DatabaseRowsAddableContext,
-  DatabaseSearchableContext, DatabaseSettingsFootContext, DatabaseSourceSettingsContext
+  DatabaseEmptyRowsContext, DatabaseGroupTrashContext, DatabaseNewRowControlContext, DatabaseOwnValueContext,
+  DatabaseRowsAddableContext, DatabaseSearchableContext, DatabaseSettingsFootContext, DatabaseSourceSettingsContext
 } from "@/components/database/databaseNewRowControl";
 import { NativeDatabaseViewMount } from "@/components/database/NativeDatabaseViewMount";
 import { projectRows } from "@/components/database/viewRowProjection";
-import { readMyTaskViews, saveMyTaskViews } from "@/databaseToolbarConfigApi";
-import { makeMyTask } from "@/lib/myTaskMadeHere";
-import { afterPageMade } from "@/lib/pagesNotYetMade";
-import { sendRowValues, sendTaskStatus } from "@/lib/rowValuesKept";
-import { holdTypedRowValue } from "@/lib/rowValuesTyped";
-import type { DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { DatabaseLockContext, DatabaseStructureLockContext, type DatabaseLockControls } from "../database/databaseStructureLock";
 import type { DatabaseMyTask, DatabaseMyTaskSource } from "@/databaseToolbarConfigWire.generated";
-import { sendRowTrash } from "@/lib/rowTrashKept";
-import { formFavoritesChanged } from "@/lib/formFavorites";
 import { newId } from "@/lib/ids";
 import { useProductToast } from "@/lib/productToast";
+import { chosenDatabaseView, useDatabaseViewChoices, writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
 import { rememberRowUntitledNames } from "@/lib/untitledRowNames";
 import type { NativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
 import type { NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
 import { currentUserFilterValue } from "@/shared/database/queryFilterPolicy";
 import type { Session } from "@/types";
-import { MyTaskDatabaseIcon } from "./MyTaskSourcesDialog";
+import { MyTaskSourceValue } from "./MyTaskSourcePath";
 import { useTaskEditsShownAtOnce } from "./useTaskEditsShownAtOnce";
 import { useMyTasksUndo, type MyTasksStep } from "./useMyTasksUndo";
+import { stepsTogether, useMyTaskWrites } from "./useMyTaskWrites";
+import { useMyTaskMaking } from "./useMyTaskMaking";
+import { useMyTasksTrash, type MyTaskShown } from "./useMyTasksTrash";
+import { myTasksTimelineAdapter } from "./myTasksTimeline";
 import { fitMyTaskViews, orderAsList, orderKept, ownOrderKept, taskIdsNewestFirst, withOrder, withOwnRowOrder, type MyTaskViewOrder } from "./myTasksViewOrder";
 import { myTasksDropGroupOf, type MyTasksPlacing } from "./myTasksDropGroup";
 import { changeMyTasksCover } from "./myTasksCover";
+import { useMyTaskViews } from "./myTaskViewsKept";
+import { withViewsChanged } from "./myTaskViewsMerge";
+import { MyTaskViewsFailed } from "./MyTaskViewsFailed";
 import type { MyTasksCover } from "./MyTasksHead";
-import { dueOf, dueValue, dueWritten, sameDue, taskWithDue } from "./myTaskDue";
-import { ASSIGNEE, DUE, GROUP_COLORS, GROUPS, groupOf, groupOfOption, MY_TASKS_PATH, MY_TASKS_TAB_ICON, nameOfOption, SOURCE, STATUS, statusChanges,
-  statusOptionOf, statusWrite, taskRow, TITLE, withAssigneeAsMe, withTabIcon, type Group } from "./myTaskRows";
-import styles from "./MyTasksPage.module.css";
-
-/** A task's source: its database's icon and name, underlined as a link. */
-function MyTaskSourceValue({ task }: { task: DatabaseMyTask }) {
-  return (
-    <span className={styles.source} data-my-task-source-value>
-      <MyTaskDatabaseIcon icon={task.databaseIcon} iconType={task.databaseIconType} size={20} onlyReader={task.databaseOnlyReader === true} />
-      <span className={styles.sourceName}>{task.databaseTitle}</span>
-    </span>
-  );
-}
+import { ASSIGNEE, CREATED_BY, CREATED_TIME, DUE, EDITED_BY, EDITED_TIME, GROUP_COLORS, GROUPS, groupOf, LIST_ORDER, MY_TASKS_PATH,
+  MY_TASKS_TAB_ICON, SOURCE, STATUS, TABLE_ORDER, taskRow, TITLE, withAssigneeAsMe,
+  withSystemProperties, withTableOrder, withTabIcon, type Group } from "./myTaskRows";
+import { switchedLayoutConfig } from "../database/viewLayoutDefaults";
 
 /**
  * "내 작업": a database view of its
@@ -56,7 +46,7 @@ function MyTaskSourceValue({ task }: { task: DatabaseMyTask }) {
  * changed here goes to the task's own database.
  */
 export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newRowControl, emptyRows = null, sourceSettings,
-  settingsFoot, widgetHead = null, onLockControls, onFavorite, onCover, onOpenRow, onChanged, onTaskMade }: {
+  settingsFoot, widgetHead = null, waiting = null, onLockControls, onFavorite, onCover, onOpenRow, onChanged, onTaskMade }: {
   session: Session;
   workspaceId: string;
   tasks: readonly DatabaseMyTask[];
@@ -77,12 +67,15 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
   onFavorite(favorite: boolean, change: (favorite: boolean) => void): void;
   /** The page's cover, which its first view keeps as it keeps the star, for the page's head to show and change. */
   onCover?(cover: MyTasksCover): void;
+  /** What stands in its place until the person's views are there (myTaskViewsKept.ts). */
+  waiting?: ReactNode;
   onOpenRow(rowId: string): void;
   onChanged(): void;
-  onTaskMade(task: DatabaseMyTask): void;
+  /** A task made here, or brought back from the trash, shown before the tasks are read again. */
+  onTaskMade: MyTaskShown;
 }) {
   const { t } = useTranslation("myTasks");
-  const { t: tRow } = useTranslation("rowMenu");
+  const { t: tType } = useTranslation("propertyTypes");
   const { notify } = useProductToast();
   const sourceId = `my-tasks:${workspaceId}`;
   const source = useMemo<GraphDataSource>(() => ({ id: sourceId, title: t("title") }), [sourceId, t]);
@@ -116,20 +109,24 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     { id: STATUS, dataSourceId: sourceId, type: "status", name: t("status"), position: "a1", config: statusConfig },
     { id: ASSIGNEE, dataSourceId: sourceId, type: "person", name: t("assignee"), position: "a2", config: {} },
     { id: DUE, dataSourceId: sourceId, type: "date", name: t("dueDate"), position: "a3", config: {} },
-    { id: SOURCE, dataSourceId: sourceId, type: "rich_text", name: t("source"), position: "a4", config: {} },
-  ], [sourceId, statusConfig, t]);
+    // Its source is no text of the task's: named by the location arrow wherever it is named, as where a task comes from.
+    { id: SOURCE, dataSourceId: sourceId, type: "rich_text", name: t("source"), position: "a4", config: { icon: "location:gray" } },
+    // Each task's page's own maker and last editor, and when (taskRow), named by their kinds.
+    { id: CREATED_BY, dataSourceId: sourceId, type: "created_by", name: tType("labels.created_by"), position: "a5", config: {} },
+    { id: CREATED_TIME, dataSourceId: sourceId, type: "created_time", name: tType("labels.created_time"), position: "a6", config: {} },
+    { id: EDITED_TIME, dataSourceId: sourceId, type: "last_edited_time", name: tType("labels.last_edited_time"), position: "a7", config: {} },
+    { id: EDITED_BY, dataSourceId: sourceId, type: "last_edited_by", name: tType("labels.last_edited_by"), position: "a8", config: {} },
+  ], [sourceId, statusConfig, t, tType]);
   const latestProperties = useRef(properties);
   latestProperties.current = properties;
   // A task without a title goes by its own database's default template's name.
   useMemo(() => rememberRowUntitledNames(tasks.map((task) => ({ id: task.rowId, untitledName: task.untitledName }))), [tasks]);
-  // Tasks sent to the trash leave the list at the press (a press answers on
-  // the next frame — they stayed until the
-  // server had trashed each), until the list read again leaves them out.
-  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => setGone((current) => {
-    const kept = [...current].filter((id) => tasks.some(({ rowId }) => rowId === id));
-    return kept.length === current.size ? current : new Set(kept);
-  }), [tasks]);
+  const byRow = useMemo(() => new Map(tasks.map((task) => [task.rowId, task])), [tasks]);
+  const latestTasks = useRef(byRow);
+  latestTasks.current = byRow;
+  // Each change made here is a step of the page's ⌘Z, put back through the way it was made.
+  const recordStep = useMyTasksUndo(sourceId);
+  const { gone, trashAsks, trashAskAhead, deleteRows, taskMadeStep } = useMyTasksTrash({ session, sources, list: tasks, tasks: latestTasks, recordStep, onChanged, onTaskShown: onTaskMade });
   // What is changed here shows at once, before the server has it (useTaskEditsShownAtOnce).
   const { shown: shownEdits, write: writeShown } = useTaskEditsShownAtOnce(tasks, onChanged);
   const rows = useMemo<GraphRow[]>(() => tasks.filter(({ rowId }) => !gone.has(rowId))
@@ -139,7 +136,11 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     config: {
       // Its tab's checkbox, and its filters folded until the filter button opens them.
       icon: MY_TASKS_TAB_ICON, filterBarHidden: true,
-      statusCheckboxPropertyId: STATUS, tasksAcrossSources: true, visibleProperties: [DUE, STATUS, SOURCE], propertyOrder: [TITLE, DUE, STATUS, ASSIGNEE, SOURCE],
+      // What it shows — its status, when it is due and where it comes from — in its list's order, its status first; who it
+      // is assigned to and who made and last changed it and when after them, hidden. Made a table, the task comes first
+      // (TABLE_ORDER).
+      statusCheckboxPropertyId: STATUS, tasksAcrossSources: true, visibleProperties: [STATUS, DUE, SOURCE],
+      propertyOrder: [...LIST_ORDER], layoutSettings: { table: { propertyOrder: [...TABLE_ORDER] } },
       // Not grouped, as a new person's in a new workspace;
       // the status grouping seen in a shared workspace that day was that view's own, set by someone.
       sorts: [{ propertyId: DUE, direction: "asc" }],
@@ -149,17 +150,14 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
       ],
     },
   }), [sourceId, t]);
-  const [views, setViews] = useState<readonly GraphView[]>([firstView]);
-  // A view's link opens that view (보기 링크 복사).
-  const [activeId, setActiveId] = useState(() => new URLSearchParams(window.location.search).get("v") ?? firstView.id);
-  useEffect(() => {
-    const controller = new AbortController();
-    void readMyTaskViews<GraphView>(session, workspaceId, controller.signal)
-      .then((saved) => { if (saved.views.length) setViews(saved.views.map((view) => withTabIcon(withAssigneeAsMe(view, me)))); }, () => undefined);
-    return () => controller.abort();
-  }, [me, session, workspaceId]);
-  const latestViews = useRef(views);
-  latestViews.current = views;
+  const { views, failed: viewsFailed, known: viewsKnown, waiting: viewsWaiting, kept: keptViews } = useMyTaskViews({ session, workspaceId, firstView,
+    asShown: (view) => withTableOrder(withSystemProperties(withTabIcon(withAssigneeAsMe(view, me)))) });
+  // The view it opens on is a database page's: the one a view's link names (보기 링크 복사), else the one the person last
+  // chose here in this browser, else its first tab — the first as its tabs stand now, one moved there too.
+  useDatabaseViewChoices(!widgetHead);
+  const chooseView = useCallback((viewId: string) => writeDatabaseViewChoice(me, sourceId, viewId), [me, sourceId]);
+  // As they are now, not as last drawn: what is changed next is changed over them.
+  const latestViews = useMemo(() => ({ get current() { return keptViews.views(); } }), [keptViews]);
   // Each view shows its tasks in its own order (myTasksViewOrder.ts), those it never placed newest first; it is saved with one once the screen gave it one.
   const taskIds = useMemo(() => taskIdsNewestFirst(tasks), [tasks]);
   const latestTaskIds = useRef(taskIds);
@@ -173,32 +171,34 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
       currentUserId: me, pageId: sourceId, workspaceId }, latestRows.current, made.current.values(), placing?.values);
     const { views: kept, refused } = fitMyTaskViews(next.map((view) => ownOrderKept(view, was.find(({ id }) => id === view.id), taskIds, groupOf, placing?.ids)), was, taskIds);
     if (refused) notify(t("orderFull"), "error");
-    latestViews.current = kept;
-    setViews(kept);
-    await saveMyTaskViews(session, workspaceId, kept);
-  }, [me, notify, session, sourceId, t, workspaceId]);
-  const activeView = (widgetHead ? undefined : shownViews.find((view) => view.id === activeId)) ?? shownViews[0];
+    await keptViews.save(kept);
+  }, [keptViews, latestViews, me, notify, sourceId, t, workspaceId]);
+  // What the page keeps for itself, in its first view's settings: shown at once, put back where the server refuses it.
+  const savePage = useCallback((config: GraphView["config"]) => saveViews(latestViews.current.map((view, index) =>
+    index ? view : { ...view, config: { ...view.config, ...config } })), [latestViews, saveViews]);
+  const activeView = widgetHead ? shownViews[0] : chosenDatabaseView(shownViews, me, sourceId, undefined);
+  const shownView = useRef(activeView.id);
+  shownView.current = activeView.id;
   // "보기 잠금" keeps its views as they are; its tasks stay editable, as a database's lock.
   const locked = views[0]?.config.viewsLocked === true;
   const [unlockedForMe, setUnlockedForMe] = useState(false);
   const lockControls = useMemo<DatabaseLockControls>(() => {
     const setLocked = (next: boolean) => {
       setUnlockedForMe(false);
-      void saveViews(latestViews.current.map((view, index) => index ? view : { ...view, config: { ...view.config, viewsLocked: next || undefined } }));
+      void savePage({ viewsLocked: next || undefined }).catch(() => undefined);
     };
     return { locked, page: true, views: true, unlockedForMe, lock: () => setLocked(true), unlockForEveryone: () => setLocked(false),
       unlockForMe: () => setUnlockedForMe(true), relock: () => setUnlockedForMe(false) };
-  }, [locked, saveViews, unlockedForMe]);
-  useEffect(() => onLockControls(lockControls), [lockControls, onLockControls]);
+  }, [locked, savePage, unlockedForMe]);
+  // What the page shows of its views — its lock, star and cover — it shows once they are there.
+  useEffect(() => { if (!viewsWaiting) onLockControls(lockControls); }, [lockControls, onLockControls, viewsWaiting]);
   const favorite = views[0]?.config.myTasksFavorite === true;
-  useEffect(() => onFavorite(favorite, (next) => {
-    void saveViews(latestViews.current.map((view, index) => index ? view : { ...view, config: { ...view.config, myTasksFavorite: next || undefined } }))
-      .then(formFavoritesChanged);
-  }), [favorite, onFavorite, saveViews]);
+  useEffect(() => { if (!viewsWaiting) onFavorite(favorite, (next) => void savePage({ myTasksFavorite: next || undefined }).catch(() => undefined)); },
+    [favorite, onFavorite, savePage, viewsWaiting]);
   const cover = typeof views[0]?.config.myTasksCover === "string" ? views[0].config.myTasksCover : "";
   const coverPosition = typeof views[0]?.config.myTasksCoverPosition === "number" ? views[0].config.myTasksCoverPosition : 50;
-  useEffect(() => onCover?.({ cover, coverPosition, change: (next) => changeMyTasksCover(latestViews, saveViews, setViews, next) }),
-    [cover, coverPosition, onCover, saveViews]);
+  useEffect(() => { if (!viewsWaiting) onCover?.({ cover, coverPosition, change: (next) => changeMyTasksCover(latestViews, savePage, next) }); },
+    [cover, coverPosition, latestViews, onCover, savePage, viewsWaiting]);
   const block = useMemo<GraphBlock>(() => ({
     id: sourceId, parentId: null, afterId: null, position: "a0", type: "inline_database",
     content: { dataSourceId: sourceId, viewId: activeView.id },
@@ -209,215 +209,144 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
   const shownProperties = useMemo(() => properties.map((property) => property.id === STATUS
     ? { ...property, config: { ...property.config, shownOptionIds: JSON.parse(shownKey) as string[] } } : property), [properties, shownKey]);
   const graph = useMemo(() => ({ properties: shownProperties, rows }), [shownProperties, rows]);
-  const byRow = useMemo(() => new Map(tasks.map((task) => [task.rowId, task])), [tasks]);
-  const latestTasks = useRef(byRow);
-  latestTasks.current = byRow;
+  const sourcesById = useMemo(() => new Map(sources.map((candidate) => [candidate.dataSourceId, candidate])), [sources]);
   const ownValue = useCallback((rowId: string, propertyId: string) => {
     const task = propertyId === SOURCE ? byRow.get(rowId) : undefined;
-    return task ? <MyTaskSourceValue task={task} /> : null;
-  }, [byRow]);
+    return task ? <MyTaskSourceValue task={task} source={sourcesById.get(task.dataSourceId)} /> : null;
+  }, [byRow, sourcesById]);
   // A new task goes to a source the reader may add to; with none, no "+ 새 작업" offers one.
   const addable = sources.some((candidate) => candidate.canEdit);
 
   const viewAdapter = useMemo<NativeDatabaseViewProductAdapter>(() => ({
     changeTitle() {}, changeIcon() {}, changeDescription() {}, changeCover() {}, showRowContent() {},
-    selectView: (_block, view) => setActiveId(view.id),
+    selectView: (_block, view) => chooseView(view.id),
     setLocked() {}, setArchived() {}, setLinkedPresentation() {},
-    createView: async (_block, _source, type: GraphViewType, _isCurrent, from) => {
+    // A new view of another layout than the one it is made from shows as that view would made that layout (switchedLayoutConfig).
+    // A step of the page's ⌘Z, which takes its tab away, the view it was made from shown again; ⌘⇧Z puts its tab back as it was.
+    createView: async (_block, _source, type: GraphViewType, _isCurrent, from, _config, shown) => {
+      const base = from ? ownOrderKept(from, latestViews.current.find(({ id }) => id === from.id), latestTaskIds.current) : firstView;
       const view: GraphView = { id: newId(), dataSourceId: sourceId, containerId: sourceId, type, name: from?.name ?? t("viewName"),
-        position: `a${latestViews.current.length}`, config: { ...(from ? ownOrderKept(from, latestViews.current.find(({ id }) => id === from.id), latestTaskIds.current).config : firstView.config) } };
-      await saveViews([...latestViews.current, view]);
-      setActiveId(view.id);
+        position: `a${latestViews.current.length}`, config: base.type === type ? { ...base.config } : switchedLayoutConfig(base.config, base.type, type, latestProperties.current) };
+      let taken = view;
+      const add = () => saveViews([...latestViews.current, taken]);
+      const step = { key: `view:${newId()}`, again: () => void add().catch(() => undefined), back: () => {
+        taken = latestViews.current.find(({ id }) => id === view.id) ?? taken;
+        if (from && shownView.current === view.id) chooseView(from.id);
+        void saveViews(latestViews.current.filter(({ id }) => id !== view.id)).catch(() => undefined);
+      } };
+      recordStep(step);
+      const saved = add();
+      chooseView(view.id);
+      shown?.(view);
+      await saved.catch((error: unknown) => {
+        // Refused, its tab is gone again; not taken yet, it shows here and goes as the server answers.
+        if (!latestViews.current.some(({ id }) => id === view.id)) recordStep.drop(step.key);
+        throw error;
+      });
       return view;
     },
     updateViews: async (next) => {
-      const changed = new Map(next.map((view) => [view.id, view]));
-      await saveViews(latestViews.current.map((view) => changed.get(view.id) ?? view));
+      await saveViews(withViewsChanged(latestViews.current, next));
     },
+    // A step of the page's ⌘Z, which puts its tab back where it stood, the view shown since staying.
     deleteView: async (view) => {
-      if (latestViews.current.length < 2) return;
-      await saveViews(latestViews.current.filter((candidate) => candidate.id !== view.id));
-      setActiveId((current) => current === view.id ? latestViews.current[0].id : current);
+      const at = latestViews.current.findIndex(({ id }) => id === view.id), taken = latestViews.current[at];
+      if (!taken || latestViews.current.length < 2) return;
+      const away = () => saveViews(latestViews.current.filter(({ id }) => id !== view.id));
+      const back = () => saveViews([...latestViews.current.slice(0, at), taken, ...latestViews.current.slice(at)]);
+      const step = { key: `view:${newId()}`, back: () => void back().catch(() => undefined), again: () => void away().catch(() => undefined) };
+      recordStep(step);
+      await away().catch((error: unknown) => {
+        // Refused, its tab is back; not taken yet, it is gone here and goes as the server answers.
+        if (latestViews.current.some(({ id }) => id === view.id)) recordStep.drop(step.key);
+        throw error;
+      });
     },
     restoreView: async (view) => { await saveViews([...latestViews.current, view]); },
     addDashboardWidget: async () => null, duplicateDashboardWidget: async () => null,
     retypeDashboardWidget: async () => {}, removeDashboardWidget: async () => null, arrangeDashboard: async () => {},
     turnViewIntoDashboard: async () => false, turnDashboardInto: async () => false,
-  }), [firstView.config, saveViews, sourceId, t]);
+  }), [chooseView, firstView, latestViews, recordStep, saveViews, sourceId, t]);
 
-  // What a row's cells change goes to its task: the status as its option (its group's first for a group's own), the name and date to their own properties.
-  // Each change is told from the task as it shows, a change of this device's not yet read back included.
-  const latestShown = useRef(shownEdits);
-  latestShown.current = shownEdits;
+  // What a row's cells change goes to its task (useMyTaskWrites), and a task made from any view starts with what its place gives it (useMyTaskMaking).
   const latestRows = useRef(rows);
   latestRows.current = rows;
-  // Each change made here is a step of the page's ⌘Z (useMyTasksUndo), put back through this same way.
-  const recordStep = useMyTasksUndo(sourceId);
-  // A group's own set over a task — its check, a card moved to a group's column — shows at once as the option its own
-  // database gives it there, its group's first (myTaskStatus.optionIn): checked off, a task stood under its
-  // database's first "완료" option, not the first of all its sources'.
-  const ownOption = useCallback((dataSourceId: string, option: string) => {
-    const group = groupOfOption(option);
-    const first = nameOfOption(option) ? undefined : sources.find((candidate) => candidate.dataSourceId === dataSourceId)?.statusOptions
-      ?.find((candidate) => candidate.group === group);
-    return first ? `${group}|${first.name}` : option;
-  }, [sources]);
-  // `alongside`: what the same press changed besides the task — its place in the view — taken back and made again with it.
-  // `typed`: its name typed into its cell, which goes as a database's typed values do (rowValuesTyped.ts).
-  const commitRow = useCallback((row: GraphRow, stepped = false, alongside?: MyTasksStep, typed = false) => {
-    const read = latestTasks.current.get(row.id);
-    if (!read) return;
-    const showing = latestShown.current.get(row.id)?.values ?? {};
-    const titled: DatabaseMyTask = { ...read, ...(showing[TITLE] ? { title: String(showing[TITLE].value ?? "") } : {}) };
-    const task = showing[DUE] ? taskWithDue(titled, dueValue(showing[DUE].value)) : titled;
-    // Each write kept in the outbox behind the task's making, on the page holding its database (rowValuesKept.ts).
-    const steps: Array<() => Promise<unknown>> = [], source = sources.find(({ dataSourceId }) => dataSourceId === read.dataSourceId), holder = source?.pageId;
-    const shown: GraphRow["values"] = {};
-    // The status goes as the option itself, so ⌘Z puts back the one the task
-    // had, not its group's first (useMyTasksUndo; a check's group's own goes as ownOption says).
-    const asked = row.values[STATUS]?.value;
-    const status = typeof showing[STATUS]?.value === "string" ? showing[STATUS].value : statusOptionOf(read);
-    if (typeof asked === "string" && statusChanges(asked, status)) {
-      const written = ownOption(read.dataSourceId, asked);
-      const input = statusWrite(written, newId(), source);
-      shown[STATUS] = { type: "status", value: written };
-      steps.push(() => sendTaskStatus(session, workspaceId, task.rowId, input, holder));
-    }
-    const values: Parameters<typeof sendRowValues>[2]["values"] = {};
-    const title = row.values[TITLE]?.value;
-    if (typeof title === "string" && title !== task.title && task.titlePropertyId) {
-      values[task.titlePropertyId] = { type: "title", value: title };
-      shown[TITLE] = row.values[TITLE];
-    }
-    // A date cell writes "start", "start/end" or an object with its reminder,
-    // deadline or zone; it goes whole, its times on their writer's clock, as a
-    // database's own table writes one (myTaskDue.ts) — a reminder alone set
-    // changes it too. A row that carries no date cell — a ⌘Z or ⌘⇧Z step's,
-    // which carries the cells it changed alone — leaves the task's date as it is.
-    const due = DUE in row.values ? dueWritten(row.values[DUE]?.value) : undefined;
-    if (due !== undefined && !sameDue(due, dueOf(task)) && task.dueDatePropertyId) {
-      values[task.dueDatePropertyId] = { type: "date", value: due };
-      shown[DUE] = { type: "date", value: due };
-    }
-    const titleTyped = typed && holder && task.titlePropertyId && Object.keys(values).length === 1 && values[task.titlePropertyId] ? task.titlePropertyId : "";
-    if (titleTyped) {
-      // Kept on the device at each key and sent once, as the typing pauses or ends, over the name it was typed on: one
-      // save, which the task's database's automations hear once (each key was one, 2026-11-27).
-      const value = values[titleTyped] as DatabaseRowPageValue, write = (base: DatabaseRowPageValue | null) => sendRowValues(session, task.rowId,
-        { values, ...(base ? { expected: { [titleTyped]: base } } : {}) }, holder).then(() => true);
-      steps.push(() => holdTypedRowValue({ rowId: task.rowId, propertyId: titleTyped, value, hostPageId: holder!, before: { type: "title", value: task.title } },
-        write).then((saved) => { if (!saved) throw new Error("The task's name wasn't saved."); }));
-    } else if (Object.keys(values).length) {
-      const mutationId = newId();
-      steps.push(() => sendRowValues(session, task.rowId, { mutationId, values }, holder));
-    }
-    if (!stepped && (steps.length || alongside)) {
-      // What the changed cells showed before, to put back, and them again — the
-      // changed cells alone, so a step leaves the task's other values as they
-      // are then; the task leaves and comes back with its status, a card
-      // moved to another group on a board too, in its place there.
-      const before = latestRows.current.find(({ id }) => id === row.id)?.values ?? {};
-      const back: GraphRow = { ...row, values: Object.fromEntries(Object.keys(shown).map((key) => [key, before[key]])) };
-      const again: GraphRow = { ...row, values: { ...shown } };
-      const changed = steps.length > 0;
-      recordStep({
-        back: () => { if (changed) commitRowRef.current(back, true); alongside?.back(); },
-        again: () => { if (changed) commitRowRef.current(again, true); alongside?.again(); },
-      });
-    }
-    writeShown(row.id, shown, steps);
-  }, [ownOption, recordStep, session, sources, workspaceId, writeShown]);
-  const commitRowRef = useRef(commitRow);
-  commitRowRef.current = commitRow;
+  const { ownOption, commitRows } = useMyTaskWrites({ session, workspaceId, sources, tasks: latestTasks, rows: latestRows, shownEdits, writeShown, recordStep });
+  const makeTask = useMyTaskMaking({ session, workspaceId, sources, sourceId, ownOption, writeShown, remember, recordStep, taskMadeStep, onTaskMade, onChanged });
+  const saveView = useCallback((view: GraphView) => saveViews(latestViews.current.map((candidate) => candidate.id === view.id ? view : candidate)), [latestViews, saveViews]);
   // A task moved in a view's own order: the view saved with it, and the order it had to put back with ⌘Z — no step when it wasn't kept.
   const placeInOrder = useCallback((placed: GraphView, placing: MyTasksPlacing) => {
     const orderOf = () => orderKept(latestViews.current.find(({ id }) => id === placed.id)?.config), was = JSON.stringify(orderOf());
-    const setOrder = (order: MyTaskViewOrder) => void saveViews(latestViews.current.map((view) => view.id === placed.id ? { ...view, config: withOrder(view.config, order) } : view));
+    const setOrder = (order: MyTaskViewOrder) => void saveViews(latestViews.current.map((view) => view.id === placed.id ? { ...view, config: withOrder(view.config, order) } : view))
+      .catch(() => undefined);
     const before = orderAsList(latestViews.current.find(({ id }) => id === placed.id)?.config, latestTaskIds.current);
     const saved = saveViews(latestViews.current.map((view) => view.id === placed.id ? placed : view), placing), after = orderOf();
     const step: MyTasksStep | undefined = JSON.stringify(after) === was ? undefined : { back: () => setOrder(before), again: () => setOrder(after) };
     return { step, saved };
-  }, [saveViews]);
+  }, [latestViews, saveViews]);
+  // The step a timeline's bar just made, moved along the days: its row let go in another place joins it (moveRows, `withDates`).
+  const barDates = useRef<MyTasksStep | null>(null);
   const tableAdapter = useMemo(() => ({
-    // "+ 새 작업" makes it in the source added last — the last one the reader may add to.
-    createRow: async (_source: GraphDataSource, _parent: string | null, _after: string | null, isCurrent: () => boolean) => {
-      const target = [...sources].reverse().find((candidate) => candidate.canEdit);
-      if (!target) return null;
-      // Made on this device first (myTaskMadeHere.ts).
-      const task = await makeMyTask(session, workspaceId, target);
-      onTaskMade(task);
-      if (!isCurrent()) return null;
-      // Drawn as the task the list shows (taskRow), with no template (myTaskMadeHere.ts).
-      return remember(taskRow(task, sourceId, "z"));
+    createRow: async (_source: GraphDataSource, _parent: string | null, _after: string | null, isCurrent: () => boolean, values?: Readonly<Record<string, unknown>>) => {
+      const row = await makeTask(values);
+      return isCurrent() ? row : null;
     },
     publishCreatedRow: (row: GraphRow) => row,
     // Shown at once and sent behind (useTaskEditsShownAtOnce).
-    commitRows: async (next: readonly GraphRow[], _isCurrent: () => boolean, typed?: boolean) => { next.forEach((row) => commitRow(row, false, undefined, typed)); },
-    // A list's, table's or gallery's tasks moved in the view's own order, a step of ⌘Z; one dropped in
-    // another status's group takes its status in that step, as a board's card (commitRow).
+    commitRows: async (next: readonly GraphRow[], _isCurrent: () => boolean, typed?: boolean) => { commitRows(next, { typed }); },
+    // A list's, table's, gallery's or timeline's tasks moved in the view's own order, a step of ⌘Z; those dropped in
+    // another status's group take its status in that step, as a board's card (commitRows).
     moveRows: async (_rows: readonly GraphRow[], view: GraphView | undefined, rowIds: readonly string[], _isCurrent: () => boolean,
-      values?: Readonly<Record<string, GraphRow["values"]>>) => {
+      values?: Readonly<Record<string, GraphRow["values"]>>, withDates?: boolean) => {
       if (!view) return;
       const placed = placeInOrder(view, { ids: rowIds, values });
-      const [moved] = Object.entries(values ?? {}).flatMap(([rowId, set]) => latestRows.current.filter(({ id }) => id === rowId).map((row) => ({ ...row, values: set })));
-      if (moved) commitRow(moved, false, placed.step); else if (placed.step) recordStep(placed.step);
+      const moved = Object.entries(values ?? {}).flatMap(([rowId, set]) => latestRows.current.filter(({ id }) => id === rowId).map((row) => ({ ...row, values: set })));
+      const dates = withDates ? barDates.current : null, alongside = [...(dates ? [dates] : []), ...(placed.step ? [placed.step] : [])];
+      if (dates?.key) recordStep.drop(dates.key);
+      barDates.current = null;
+      commitRows(moved, { alongside: alongside.length ? stepsTogether(alongside) : undefined });
       await placed.saved;
     },
     restoreValues: async () => false,
     commitProperties: async () => {},
     deleteProperties: async () => {},
-    deleteRows: async (ids: readonly string[]) => {
-      // Each by the page holding its task's database, kept for a server out of reach (rowTrashKept.ts); refused, they are back.
-      const pageOf = (id: string) => sources.find(({ dataSourceId }) => dataSourceId === latestRows.current.find((row) => row.id === id)?.dataSourceId)?.pageId;
-      const send = (trash: boolean) => Promise.all(ids.map((id) => sendRowTrash(session, [id], trash, { pageId: pageOf(id) })));
-      const back = () => setGone((current) => new Set([...current].filter((id) => !ids.includes(id))));
-      setGone((current) => new Set([...current, ...ids]));
-      await send(true).catch((error: unknown) => { back(); throw error; }).finally(onChanged);
-      // "휴지통으로 이동됨 · 복원하기".
-      notify(tRow("toast.movedToTrash"), "success", { label: tRow("trashDatabase.restore"), onClick: () => {
-        back();
-        void send(false).catch(() => notify(tRow("toast.couldntRestorePage"), "error")).finally(onChanged);
-      } });
-    },
+    trashAsks, trashAskAhead, deleteRows,
     duplicateRows: async () => [],
     // What a task's menu changed shows once the tasks are read again.
     rowsChanged: onChanged,
-    updateView: async (view: GraphView) => { await saveViews(latestViews.current.map((candidate) => candidate.id === view.id ? view : candidate)); },
-  }) as unknown as NativeTableProductAdapter, [commitRow, notify, onChanged, onTaskMade, placeInOrder, recordStep, remember, saveViews, session, sourceId, sources, tRow, workspaceId]);
+    updateView: saveView,
+  }) as unknown as NativeTableProductAdapter, [commitRows, deleteRows, makeTask, onChanged, placeInOrder, recordStep, saveView, trashAskAhead, trashAsks]);
 
   // A board's cards move between the status groups; a new card goes where the "+ 새 작업" line's does, in its group.
   const boardAdapter = useMemo<NativeBoardProductAdapter>(() => ({
     addProperty: async () => null,
-    // A card's move is a step of the page's own ⌘Z (commitRow), none of a page editor's.
+    // A card's move is a step of the page's own ⌘Z (commitRows), none of a page editor's.
     stepMove: async () => false,
-    createRow: async (_source, propertyId, value) => {
-      const target = [...sources].reverse().find((candidate) => candidate.canEdit);
-      if (!target) return null;
-      // Made on this device first (myTaskMadeHere.ts); another status than its first shows at once and is set once
-      // the server has it (useTaskEditsShownAtOnce), the card standing in its column throughout; the tasks are read
-      // again after that, a read before then missing it (useMyTasksRead).
-      const task = await makeMyTask(session, workspaceId, target);
-      // A column of an option gives the card that option, one of a group its database's first there (ownOption).
-      const option = propertyId === STATUS && typeof value === "string" && statusChanges(value, statusOptionOf(task)) ? ownOption(task.dataSourceId, value) : null;
-      onTaskMade(task);
-      const input = option ? statusWrite(option, newId(), target) : null;
-      if (option && input) writeShown(task.rowId, { [STATUS]: { type: "status", value: option } }, [() => sendTaskStatus(session, workspaceId, task.rowId, input, target.pageId)]);
-      else void afterPageMade(task.rowId).then(onChanged, onChanged);
-      return remember(taskRow(task, sourceId, "z", option ? { [STATUS]: { type: "status", value: option } } : undefined));
-    },
+    createRow: (_source, propertyId, value) => makeTask({ [propertyId]: value }),
     moveRow: async (rowId, change) => {
       const row = latestRows.current.find(({ id }) => id === rowId);
       if (!row || change.propertyId !== STATUS || typeof change.value !== "string") return;
       // The card stands in its new group and place at once, as a database's board's, its
-      // status alone changed as a cell's is — one step of ⌘Z with its place (commitRow).
+      // status alone changed as a cell's is — one step of ⌘Z with its place (commitRows).
       const placed = change.view ? placeInOrder(change.view, { ids: [rowId], values: { [rowId]: { [STATUS]: { type: "status", value: change.value } } } }) : undefined;
-      commitRow({ ...row, values: { [STATUS]: { type: "status", value: change.value } } }, false, placed?.step);
+      commitRows([{ ...row, values: { [STATUS]: { type: "status", value: change.value } } }], { alongside: placed?.step });
       await placed?.saved;
     },
     updateOptions: async () => {},
-    updateView: async (view) => { await saveViews(latestViews.current.map((candidate) => candidate.id === view.id ? view : candidate)); },
-  }), [commitRow, onChanged, onTaskMade, ownOption, placeInOrder, remember, saveViews, session, sourceId, sources, workspaceId, writeShown]);
+    updateView: saveView,
+  }), [commitRows, makeTask, placeInOrder, saveView]);
 
+  // A timeline's bars take and give the tasks' due dates, its groups' "+ 새로 만들기" make a task in them (myTasksTimeline.ts).
+  const timelineAdapter = useMemo(() => myTasksTimelineAdapter({
+    makeTask,
+    commitRows: (written, dates) => {
+      const step = commitRows(written.flatMap(({ id, values }) => latestRows.current.filter((row) => row.id === id).map((row) => ({ ...row, values }))), { key: newId() });
+      barDates.current = dates ? step : null;
+    },
+    updateView: saveView,
+  }), [commitRows, makeTask, saveView]);
+
+  if (viewsWaiting) return <>{waiting}</>;
   return (
     <DatabaseSourceSettingsContext.Provider value={sourceSettings}>
     <DatabaseSettingsFootContext.Provider value={settingsFoot}>
@@ -427,15 +356,19 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     <DatabaseEmptyRowsContext.Provider value={emptyRows}>
     <DatabaseRowsAddableContext.Provider value={addable}>
     <DatabaseSearchableContext.Provider value={sources.length > 0}>
+    <DatabaseGroupTrashContext.Provider value={false}>
     <DatabaseOwnValueContext.Provider value={ownValue}>
-      <DatabaseOwnPageContext.Provider value={!widgetHead}><DatabaseFullPageLinkContext.Provider value={widgetHead ? MY_TASKS_PATH : null}>
+      {viewsFailed ? <MyTaskViewsFailed inCard={Boolean(widgetHead)} onRead={() => void keptViews.read().catch(() => undefined)} /> : null}
+      {/* Until its views are read, the one drawn in their place isn't named in the address, which would choose it. */}
+      <DatabaseOwnPageContext.Provider value={!widgetHead}><DatabaseNamesAddressContext.Provider value={viewsKnown}><DatabaseFullPageLinkContext.Provider value={widgetHead ? MY_TASKS_PATH : null}>
         <NativeDatabaseViewMount block={block} source={source} displayTitle={t("title")} dataSources={[source]} filterGraph={graph}
           views={widgetHead ? [activeView] : shownViews} activeView={activeView} properties={shownProperties} rows={rows}
-          databaseViewAdapter={viewAdapter} tableAdapter={tableAdapter} boardAdapter={boardAdapter}
+          databaseViewAdapter={viewAdapter} tableAdapter={tableAdapter} boardAdapter={boardAdapter} timelineAdapter={timelineAdapter}
           pageId={sourceId} workspaceId={workspaceId} session={session} embedded={Boolean(widgetHead)} widgetHead={widgetHead ? { slot: widgetHead, mode: "home" } : null}
           onOpenRow={(rowId) => onOpenRow(rowId)} listOnly="tasks" configurationReady={false} />
-      </DatabaseFullPageLinkContext.Provider></DatabaseOwnPageContext.Provider>
+      </DatabaseFullPageLinkContext.Provider></DatabaseNamesAddressContext.Provider></DatabaseOwnPageContext.Provider>
     </DatabaseOwnValueContext.Provider>
+    </DatabaseGroupTrashContext.Provider>
     </DatabaseSearchableContext.Provider>
     </DatabaseRowsAddableContext.Provider>
     </DatabaseEmptyRowsContext.Provider>

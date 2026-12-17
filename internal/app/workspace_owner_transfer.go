@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -148,7 +147,7 @@ func registerWorkspaceOwnerTransferRoutes(
 ) {
 	event.Router.POST(apiRoot+workspaceOwnerTransferStartPath, func(request *core.RequestEvent) error {
 		return startWorkspaceOwnerTransfer(request, roomInvalidator)
-	}).Bind(apis.BodyLimit(workspaceOwnerTransferMaxBodyBytes))
+	}).Bind(requestBodyLimit(workspaceOwnerTransferMaxBodyBytes))
 	event.Router.GET(apiRoot+workspaceOwnerTransferReadPath, readWorkspaceOwnerTransfer)
 }
 
@@ -163,14 +162,14 @@ func startWorkspaceOwnerTransfer(
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := workspaceOwnerTransferInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceOwnerTransferInvalid, "Check the ownership transfer request.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceOwnerTransferInvalid, refusalMessage("Check the ownership transfer request.", bodyRefusalReason("ownership transfer", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.TargetUserID = strings.TrimSpace(input.TargetUserID)
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 		input.RequestID == "" || len(input.RequestID) > maxWorkspaceOwnerTransferRequestIDLength ||
 		input.TargetUserID == "" || len(input.TargetUserID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceOwnerTransferInvalid, "Check the ownership transfer request.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceOwnerTransferInvalid, refusalMessage("Check the ownership transfer request.", workspaceOwnerTransferProblem(input)))
 	}
 	if input.BasePermissionCursor < 0 {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceOwnerTransferInvalid, "Check the ownership transfer request: "+revisionReadOwnerTransfer+", 0 or more.")

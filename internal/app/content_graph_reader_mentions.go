@@ -306,20 +306,27 @@ func commentsAsRead(app core.App, readerID string, comments []commentRecord) {
 	}
 }
 
-// rowPageAsRead puts a database page as its reader reads it: its cells and
-// its body blocks, as its graph's are (graphItemsAsRead).
+// rowPageAsRead puts a database page as its reader reads it: its cells, the
+// cells of the rows its relations name and its body blocks, as its graph's
+// are (graphItemsAsRead).
 func rowPageAsRead(app core.App, readerID string, page *databaseRowPageSnapshot) {
 	walk := func(closer func() searchMentionCloser) {
-		if bytes.Contains(page.Row.Values, []byte(`"mention"`)) {
+		cellsAsRead := func(raw json.RawMessage) json.RawMessage {
 			values := map[string]map[string]any{}
-			if json.Unmarshal(page.Row.Values, &values) == nil {
-				for _, value := range values {
-					graphCellAsRead(value, closer)
-				}
-				if encoded, err := json.Marshal(values); err == nil {
-					page.Row.Values = encoded
-				}
+			if !bytes.Contains(raw, []byte(`"mention"`)) || json.Unmarshal(raw, &values) != nil {
+				return raw
 			}
+			for _, value := range values {
+				graphCellAsRead(value, closer)
+			}
+			if encoded, err := json.Marshal(values); err == nil {
+				return encoded
+			}
+			return raw
+		}
+		page.Row.Values = cellsAsRead(page.Row.Values)
+		for index := range page.RelatedPages {
+			page.RelatedPages[index].Values = cellsAsRead(page.RelatedPages[index].Values)
 		}
 		for index, block := range page.Body {
 			page.Body[index].Content, _, _ = rawBlockContentAsRead(block.Type, block.Content, closer)

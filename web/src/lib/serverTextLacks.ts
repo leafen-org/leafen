@@ -7,11 +7,19 @@ function base64Bytes(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
-/** Whether a document holds anything the server's stored copy doesn't: text,
- * or deletions — the server decides, given only what it is missing. */
+/**
+ * Whether an update holds anything the server's stored copy doesn't: text,
+ * or deletions — the server decides, given only what it is missing. The one
+ * rule every way of letting go of text kept here asks by: noting a page's
+ * copy sent (roomTextHeld.ts, keptPageTextSend.ts), sign-out, a server's new
+ * address and the desktop's hand-over (deviceSignOutData.ts).
+ */
 export async function serverLacks(session: Session, pageId: string, update: Uint8Array): Promise<boolean> {
   const stateVector = base64Bytes((await api.collaborationStateVector(session, pageId)).stateVector);
-  return (await api.collaborationStateLacks(session, pageId, Y.diffUpdate(update, stateVector))).lacks;
+  const missing = Y.diffUpdate(update, stateVector);
+  // No text past where the server's reaches and nothing deleted (a 0 for each): it holds all of it.
+  if (missing.byteLength === 2) return false;
+  return (await api.collaborationStateLacks(session, pageId, missing)).lacks;
 }
 
 // How long the server's stored copy is waited for, a wait after each look

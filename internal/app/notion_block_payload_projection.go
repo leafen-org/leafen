@@ -15,7 +15,7 @@ func notionBlockPayload(
 func notionBlockPayloadWithRichText(
 	blockType string,
 	content map[string]any,
-	plainText string,
+	_ string,
 	richText []map[string]any,
 ) (string, map[string]any) {
 	color := notionBlockColor(content)
@@ -54,10 +54,9 @@ func notionBlockPayloadWithRichText(
 		}
 		return blockType, map[string]any{"rich_text": richText, "caption": caption, "language": canonicalNotionCodeLanguage(language)}
 	case "equation":
+		// Its formula as the page draws it: any words its line still holds
+		// are no part of it.
 		expression, _ := content["expression"].(string)
-		if expression == "" {
-			expression = plainText
-		}
 		return blockType, map[string]any{"expression": expression}
 	case "divider", "breadcrumb", "column_list":
 		return blockType, map[string]any{}

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -46,9 +45,9 @@ type storedCommentThreadState struct {
 func registerCommentThreadStateRoutes(event *core.ServeEvent) {
 	event.Router.Route(commentThreadStateSetMethod, apiRoot+commentThreadStateSetPath, commentsOfRowPage(
 		refuseCommentWritesInTrash(setCommentThreadStateRoute), refuseCommentWritesInTrash(setDatabaseRowCommentThreadStateRoute),
-	)).Bind(apis.BodyLimit(1024))
+	)).Bind(requestBodyLimit(1024))
 	event.Router.Route(databaseRowCommentThreadStateSetMethod, apiRoot+databaseRowCommentThreadStateSetPath, refuseCommentWritesInTrash(setDatabaseRowCommentThreadStateRoute)).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 }
 
 func setCommentThreadStateRoute(event *core.RequestEvent) error {
@@ -57,8 +56,8 @@ func setCommentThreadStateRoute(event *core.RequestEvent) error {
 		return err
 	}
 	input := commentThreadStateInput{}
-	if event.BindBody(&input) != nil {
-		return commentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return commentAPIError(event, commentBodyRefused("discussion change", err), persistentWriteComment)
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	response, err := setCommentThreadStateForTarget(
@@ -79,8 +78,8 @@ func setDatabaseRowCommentThreadStateRoute(event *core.RequestEvent) error {
 		return err
 	}
 	input := commentThreadStateInput{}
-	if event.BindBody(&input) != nil {
-		return databaseRowCommentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return databaseRowCommentAPIError(event, commentBodyRefused("discussion change", err), persistentWriteComment)
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	authorize := func(app core.App) (commentAuthorization, error) {
@@ -114,7 +113,7 @@ func setCommentThreadStateForTarget(
 ) (commentMutationResponse, error) {
 	commentID = strings.TrimSpace(commentID)
 	if !validCommentIdentifier(commentID) || !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) {
-		return commentMutationResponse{}, errCommentInvalid
+		return commentMutationResponse{}, commentInvalid("%s", firstNonempty(commentIdentifierProblem("the comment ID in the path", commentID), commentIdentifierProblem("the page ID in the path", target.ID)))
 	}
 	// Each is a change of its own; one at least is sent.
 	if input.RepliesMuted == nil && input.Unread == nil {

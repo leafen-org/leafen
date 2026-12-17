@@ -63,6 +63,11 @@ export function onChangeAnswered(listener: (mutationId: string, answer: unknown)
   return () => { answerListeners.delete(listener); };
 }
 
+/** The server's answer to a change it took, as this page heard it or another page told it; undefined where neither did. */
+export function changeAnswer(mutationId: string): unknown {
+  return answered.get(mutationId);
+}
+
 // What the browser's pages of the app tell each other: the answers they heard, from when the page has a change
 // transport. Outside a browser (a script running this module) the channel keeps no process alive.
 function answersChannel() {

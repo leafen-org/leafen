@@ -26,7 +26,10 @@ func noteRestoredBackup(database string, source scheduledBackupSnapshotSource, n
 	for _, file := range source.manifest.Files {
 		bytes += file.Bytes
 	}
-	files := len(source.manifest.Files) + 1
+	for _, service := range source.manifest.Services {
+		bytes += service.Bytes
+	}
+	files := len(source.manifest.Files) + len(source.manifest.Services) + 1
 	// What it sent and how long it took went with the run that made it.
 	run, err := json.Marshal(administratorBackupProgress{
 		Kind: backupProgressKindBackup, Step: backupProgressStepDone, FinishedAt: made.UTC().Format(time.RFC3339),

@@ -64,5 +64,5 @@ func notionMovedViewPath(app core.App, workspaceID, id, link string) (string, er
 	if err != nil {
 		return link, err
 	}
-	return "/p/" + strings.ReplaceAll(public, "-", ""), nil
+	return pagePathPrefix + strings.ReplaceAll(public, "-", ""), nil
 }

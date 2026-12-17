@@ -25,6 +25,7 @@ import {
   type DatabaseToolbarMenu,
 } from "./databaseToolbarModel";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
+import type { TemplatesRead } from "./DatabaseTemplateMenu";
 import type { DatabaseTemplatePropertyCells } from "./DatabaseTemplateProperties";
 import { focusOpener } from "@/lib/overlayLayer";
 import { useDatabaseSourceLocked, useDatabaseStructureLocked } from "./databaseStructureLock";
@@ -49,7 +50,7 @@ export interface DatabaseToolbarSnapshot {
   filterSnapshot: DatabaseFilterSnapshot;
   templates: readonly DatabaseToolbarTemplateMetadataWire[];
   /** False while its templates aren't read yet: `templates` then holds none of the database's. */
-  templatesRead?: boolean;
+  templatesRead?: TemplatesRead;
   taskConfiguration: DatabaseToolbarTaskFeatureWire;
   writable: boolean;
   /** The cells a template's property values edit with. */

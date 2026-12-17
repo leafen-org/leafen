@@ -114,6 +114,8 @@
     "deletedPageForever": "Slettet for evigt",
     "legalHoldKeepsPage": "En aktiv lagringspligt beskytter denne side, så den ikke kan slettes. Den kan slettes, når lagringspligten er ophævet.",
     "couldntDeletePageForever": "Kunne ikke slette siden",
+    "pageGoneMeanwhile": "Denne side blev slettet for evigt et andet sted i mellemtiden, eller du kan ikke længere åbne den.",
+    "destinationGoneMeanwhile": "Siden, du flytter det til, blev slettet for evigt i mellemtiden, eller du kan ikke længere åbne den.",
     "couldntChangePageLock": "Kunne ikke ændre sidelåsen",
     "couldntChangeLockForMe": "Kunne ikke ændre sidelåsen for dig",
     "copiedContents": "Kopierede sideindhold",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}}-sprinterne er forbundet. Efterlades de, kan det give problemer, når de skilles.",
     "sprintsAlone": "Slet kun {{name}}",
     "sprintsBoth": "Slet også {{name}}-sprinter"
+  },
+  "trashRows": {
+    "titleOne": "Vil du flytte dette element til papirkurven?",
+    "titleMany": "Vil du flytte disse elementer til papirkurven?",
+    "detailOne_one": "{{count}} underelement under det flyttes også til papirkurven",
+    "detailOne_other": "{{count}} underelementer under det flyttes også til papirkurven",
+    "detailMany_one": "{{count}} underelement under dem kommer også i papirkurven",
+    "detailMany_other": "{{count}} underelementer under dem kommer også i papirkurven",
+    "detailUncounted": "Underelementerne under den kommer også i papirkurven"
   },
   "phone": {
     "page": "Side",

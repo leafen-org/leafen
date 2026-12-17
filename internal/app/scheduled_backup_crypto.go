@@ -142,7 +142,8 @@ func (key *scheduledBackupKey) reader(store scheduledBackupStore, path string) (
 	}
 	pipeReader, pipeWriter := io.Pipe()
 	go func() {
-		err := key.openSealed(pipeWriter, file)
+		// A defect in opening it is the read's error (panic_guard.go).
+		err := guardedError(nil, "backup file opening", func() error { return key.openSealed(pipeWriter, file) })
 		pipeWriter.CloseWithError(errors.Join(err, file.Close()))
 	}()
 	return pipeReader, nil
@@ -390,7 +391,12 @@ func (key *scheduledBackupKey) openSealed(output io.Writer, source io.Reader) er
 		return err
 	}
 	header := make([]byte, len(scheduledBackupSealedMagic)+8+7)
-	if _, err := io.ReadFull(source, header); err != nil || !bytes.HasPrefix(header, []byte(scheduledBackupSealedMagic)) {
+	if _, err := io.ReadFull(source, header); errors.Is(err, errBackupPlaceRead) {
+		return err
+	} else if err != nil {
+		return errSealedFileDamaged
+	}
+	if !bytes.HasPrefix(header, []byte(scheduledBackupSealedMagic)) {
 		return errors.New("the backup file is not encrypted")
 	}
 	if hex.EncodeToString(header[len(scheduledBackupSealedMagic):len(scheduledBackupSealedMagic)+8]) != key.id {
@@ -398,13 +404,16 @@ func (key *scheduledBackupKey) openSealed(output io.Writer, source io.Reader) er
 	}
 	prefix := header[len(scheduledBackupSealedMagic)+8:]
 	sealed := make([]byte, scheduledBackupSealedPiece+aead.Overhead())
-	// A source cut off midway, as a download whose connection dropped, says
-	// so: read as a short last piece it would say the password is wrong.
-	buffered := bufio.NewReaderSize(sealedSourceCut{source}, len(sealed))
+	buffered := bufio.NewReaderSize(source, len(sealed))
 	for number := uint32(0); ; number++ {
+		// io.ReadFull's own io.ErrUnexpectedEOF is the short last piece; a
+		// place that broke off says so in an error of its own
+		// (backup_place_read.go).
 		read, err := io.ReadFull(buffered, sealed)
-		if err != nil && (errors.Is(err, errSealedSourceCut) || !errors.Is(err, io.ErrUnexpectedEOF)) {
-			return errors.Join(errors.New("the backup file ends before its last piece"), err)
+		if errors.Is(err, io.EOF) {
+			return errSealedFileDamaged
+		} else if err != nil && err != io.ErrUnexpectedEOF {
+			return err
 		}
 		// A short piece is the last; so is a full one nothing follows.
 		last := read < len(sealed)
@@ -417,7 +426,9 @@ func (key *scheduledBackupKey) openSealed(output io.Writer, source io.Reader) er
 		}
 		plain, err := aead.Open(nil, scheduledBackupNonce(prefix, number, last), sealed[:read], header)
 		if err != nil {
-			return errScheduledBackupPassword
+			// Sealed under this key, as its header says: the password is
+			// right, and the piece isn't as it was sealed.
+			return errSealedFileDamaged
 		}
 		if _, err := output.Write(plain); err != nil {
 			return err
@@ -428,16 +439,6 @@ func (key *scheduledBackupKey) openSealed(output io.Writer, source io.Reader) er
 	}
 }
 
-// sealedSourceCut tells a source that ended before its end from the short
-// last piece reading up to its end leaves (io.ReadFull's io.ErrUnexpectedEOF).
-type sealedSourceCut struct{ source io.Reader }
-
-var errSealedSourceCut = errors.New("the backup file was cut off before its end")
-
-func (cut sealedSourceCut) Read(buffer []byte) (int, error) {
-	read, err := cut.source.Read(buffer)
-	if errors.Is(err, io.ErrUnexpectedEOF) {
-		err = errors.Join(errSealedSourceCut, err)
-	}
-	return read, err
-}
+// errSealedFileDamaged is a sealed file cut short or changed since it was
+// sealed, under the key that opens it.
+var errSealedFileDamaged = errors.New("the encrypted backup file was cut short or changed")

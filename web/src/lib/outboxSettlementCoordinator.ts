@@ -71,6 +71,7 @@ export interface OutboxSettlementCoordinator {
   ): Promise<OutboxRecoveryResult>;
 }
 
+/** A step the outbox's store itself failed: its connection gone, no room, its owner closing (deviceStoreLock.ts isDeviceStoreOut). */
 export class OutboxDurabilityError extends Error {
   readonly reference: string;
 
@@ -96,11 +97,9 @@ function assertPositiveSafeInteger(value: number, label: string): void {
   }
 }
 
-function durabilityError(cause: unknown): OutboxDurabilityError {
-  const reference = logProductError("error", "outbox.persistence", cause, {
-    causeStage: "outbox.batch",
-  });
-  return new OutboxDurabilityError(reference, cause);
+/** A step the store itself failed, logged once as the failure it is. */
+export function outboxDurabilityError(cause: unknown, causeStage: string): OutboxDurabilityError {
+  return new OutboxDurabilityError(logProductError("error", "outbox.persistence", cause, { causeStage }), cause);
 }
 
 export function createOutboxSettlementCoordinator(
@@ -163,7 +162,7 @@ export function createOutboxSettlementCoordinator(
           // while each change went in (2026-12-08: a tab beside holding the
           // store's lock or its database a few seconds). A write the store
           // itself failed (no room, an error) is one.
-          const error = options.storeKeptElsewhere?.(cause) === true ? cause : durabilityError(cause);
+          const error = options.storeKeptElsewhere?.(cause) === true ? cause : outboxDurabilityError(cause, "outbox.batch");
           for (const item of batch) {
             try {
               item.onFailure?.();

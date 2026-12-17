@@ -15,6 +15,7 @@ import { carryGraphChanges } from "./graphChangesCarried";
 import { startNativeEditorCommand } from "./nativeEditorUndoOwner";
 import { pageTitleContent } from "./pageBlock";
 import { turnLinesBackHere } from "./turnedLinesBack";
+import { turnedWords } from "./turnedBlockText";
 
 /**
  * "페이지 위치:": each block becomes a page inside the page picked, and a
@@ -90,7 +91,7 @@ export async function turnBlocksIntoPageIn(
       let links: GraphBlock[] = [];
       if (!adapter.changeLayout((graph) => {
         const made = insertEditorBlocksAfter(graph, roots.map((root) => ({ afterId: root.id, type: "link_to_page" as const, content: {
-          childPageId: root.id, childPageTitle: pageTitleContent(adapter.text(root), omit).childPageTitle, childPageKind: "page",
+          childPageId: root.id, childPageTitle: pageTitleContent(turnedWords(root, (block) => adapter.text(block)), omit).childPageTitle, childPageKind: "page",
         } })));
         links = made.blocks;
         return { graph: made.graph, operations: made.operations };
@@ -147,7 +148,7 @@ function pagesMade(adapter: NativeEditorGraphAdapter, roots: readonly GraphBlock
   const to = context.pages.find(({ id }) => id === destinationPageId);
   return roots.map((root) => ({
     ...pageCreationHere(session, { siblings: context.pages, parentId: destinationPageId, workspaceId: adapter.workspaceId,
-      title: pageTitleContent(adapter.text(root), omit).childPageTitle }).page,
+      title: pageTitleContent(turnedWords(root, (block) => adapter.text(block)), omit).childPageTitle }).page,
     id: root.id, teamspaceId: to?.teamspaceId ?? "",
   }));
 }

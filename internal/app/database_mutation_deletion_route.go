@@ -3,11 +3,11 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"unicode/utf8"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,7 +17,7 @@ func registerDatabaseMutationDeletionRoutes(
 	event *core.ServeEvent,
 ) {
 	event.Router.POST(apiRoot+databaseMutationStartPath, startDatabaseMutationDeletion).
-		Bind(apis.BodyLimit(databaseMutationMaxBodyBytes))
+		Bind(requestBodyLimit(databaseMutationMaxBodyBytes))
 	event.Router.GET(apiRoot+databaseMutationReadPath, readDatabaseMutationDeletion)
 }
 
@@ -29,7 +29,7 @@ func startDatabaseMutationDeletion(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := databaseMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return writeDatabaseMutationDeletionError(event, errDatabaseMutationInvalid, "bind")
+		return writeDatabaseMutationDeletionError(event, bodyRefusal(errDatabaseMutationInvalid, "database deletion", err), "bind")
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.MutationID = strings.TrimSpace(input.MutationID)
@@ -39,7 +39,7 @@ func startDatabaseMutationDeletion(event *core.RequestEvent) error {
 		utf8.RuneCountInString(input.RequestID) > maxDatabaseMutationRequestIDRunes ||
 		len(input.MutationID) > maxGraphIdentifierLength || len(input.TargetID) > maxGraphIdentifierLength ||
 		databaseMutationInitialPhase(input.TargetKind) == "" {
-		return writeDatabaseMutationDeletionError(event, errDatabaseMutationInvalid, "validate")
+		return writeDatabaseMutationDeletionError(event, refuse(errDatabaseMutationInvalid, "%s", databaseMutationDeletionProblem(input)), "validate")
 	}
 	if input.TargetKind == databaseMutationTargetProperty {
 		// A restricted property goes only for whoever may edit it.
@@ -83,7 +83,7 @@ func readDatabaseMutationDeletion(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))
 	if pageID == "" || jobID == "" {
-		return writeDatabaseMutationDeletionError(event, errDatabaseMutationInvalid, "validate-read")
+		return writeDatabaseMutationDeletionError(event, refuse(errDatabaseMutationInvalid, queryPathProblem), "validate-read")
 	}
 	job, err := loadDatabaseMutationDeletionByID(event.App, jobID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && job.PageID != pageID) {
@@ -103,6 +103,20 @@ func readDatabaseMutationDeletion(event *core.RequestEvent) error {
 		return writeDatabaseMutationDeletionError(event, err, "response-read")
 	}
 	return event.JSON(http.StatusOK, response)
+}
+
+// databaseMutationDeletionProblem is why what a deletion names can't be used.
+func databaseMutationDeletionProblem(input databaseMutationInput) string {
+	if problem := newIDProblem("requestId", input.RequestID, maxDatabaseMutationRequestIDRunes); problem != "" {
+		return problem
+	}
+	if problem := newIDBytesProblem("mutationId", input.MutationID, maxGraphIdentifierLength); problem != "" {
+		return problem
+	}
+	if databaseMutationInitialPhase(input.TargetKind) == "" {
+		return fmt.Sprintf("targetKind is %s, %s or %s, not %.80q", databaseMutationTargetSource, databaseMutationTargetProperty, databaseMutationTargetRow, input.TargetKind)
+	}
+	return firstNonempty(identifierFieldProblem("targetId", input.TargetID, maxGraphIdentifierLength, true), queryPathProblem)
 }
 
 func writeDatabaseMutationDeletionError(event *core.RequestEvent, err error, stage string) error {
@@ -125,7 +139,7 @@ func writeDatabaseMutationDeletionError(event *core.RequestEvent, err error, sta
 	switch {
 	case errors.Is(err, errDatabaseMutationInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodeDatabaseMutationInvalid, "Check the database deletion request."
+			errorCodeDatabaseMutationInvalid, refusalMessage("Check the database deletion request.", refusalReason(err))
 	case errors.Is(err, errDatabaseMutationNotFound), isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
 			errorCodeDatabaseMutationNotFound, "Database deletion job not found."

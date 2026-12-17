@@ -6,29 +6,39 @@
   "building": "Ginagawa pa",
   "messengerBuilding": "Ginagawa pa ang messenger.",
   "messengerSoon": "Malapit na",
+  "drive": "Drive",
+  "driveKinds": "Mga tool tulad ng Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Mga tool tulad ng Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} konektado",
+  "agentsConnected_other": "{{count}} konektado",
+  "officeDocument": "Mga Word file",
+  "officeSpreadsheets": "Mga Excel file",
+  "officePresentation": "Mga PowerPoint file",
+  "officeHwp": "Mga Hangul file",
   "opening": "Binubuksan sa browser mo…",
   "opened": "Nabuksan sa browser mo.",
   "openFailed": "Hindi ito mabuksan sa browser mo. Pindutin muli.",
-  "openAsApp": "Buksan bilang app",
-  "openInBrowser": "Buksan sa browser",
-  "openingApp": "Binubuksan bilang app…",
-  "openedInstalled": "Nabuksan sa naka-install na app.",
-  "openedWindow": "Nabuksan bilang app.",
+  "switchService": "Lumipat ng serbisyo",
+  "startScreen": "Simulang screen",
+  "openOnWeb": "Buksan sa web",
+  "openInAppWindow": "Buksan sa app window",
+  "sendingFirst": "Ipinapadala sa server ang mga binago mo sa window na ito. Bubukas ito sa web kapag naipadala na ang lahat.",
+  "sendingAway": "Hindi sumasagot ang server, kaya hindi pa naipapadala ang ilang pagbabagong ginawa sa window na ito. Kapag sumagot na ito, ipapadala ang mga iyon, at pagkatapos ay bubukas ito sa web.",
+  "sendingLeave": "Ipinapadala sa server ang mga binago mo sa window na ito. Babalik sa mga serbisyo kapag naipadala na ang lahat.",
+  "sendingStop": "Itigil",
   "openAppFailed": "Hindi ito mabuksan. Pindutin muli.",
   "pagesWindow": {
-    "title": "Pagbukas ng mga page bilang app",
-    "help": "Ang mga page, notification at link ay bumubukas sa isang window na para lang sa Leafen, na walang tab o address bar — ang app na in-install ng Chrome o Edge, o ang app window nito — sa halip na isang browser tab.",
-    "noAppBrowser": "Walang Chrome o Edge sa Mac na ito para buksan ang mga page bilang app, kaya sa browser mo sila binubuksan. Sa Safari, ginagawa silang app ng Mag-file › Idagdag sa Dock…"
-  },
-  "installOffer": {
-    "title": "I-install ang Leafen bilang app",
-    "detailMac": "Kapag naka-install ito, may sarili itong icon sa Dock at sa ⌘Tab, at binubuksan ng desktop app ang mga page dito.",
-    "detailWindows": "Kapag naka-install ito, may sarili itong icon sa taskbar at sa Start menu, at binubuksan ng desktop app ang mga page dito.",
-    "install": "I-install"
+    "atLaunchTitle": "Buksan ang Pages kapag nagsimula ang Leafen",
+    "atLaunchHelpHere": "Kapag nagsimula ang Leafen, agad na bumubukas ang mga page sa browser mo, naka-log in, sa halip na ang screen para pumili ng service. Bubukas ang screen na iyon kapag pinindot ang icon ng Leafen."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "May bagong bersyon na"
+  },
+  "addApp": {
+    "cell": "Magdagdag ng app",
+    "back": "Simulang screen"
   },
   "status": {
     "ownHere": "Ang computer na ito ang server · dito lang ito mabubuksan",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} at {{count}} pa"
   },
   "preferences": "Ang computer na ito",
-  "close": "Isara",
-  "handedOver": {
-    "title": "Bubukas na ang mga page sa browser mo",
-    "opened_one": "Ang tab na nakabukas mo ay nabuksan sa browser mo gaya ng dati.",
-    "opened_other": "Ang {{count}} tab na nakabukas mo ay nabuksan sa browser mo gaya ng dati.",
-    "unopened_one": "Hindi nabuksan ang isang tab ng account na hindi na naka-log in sa app na ito.",
-    "unopened_other": "Hindi nabuksan ang {{count}} tab ng mga account na hindi na naka-log in sa app na ito.",
-    "left_one": "Ang page na may tekstong hindi tinanggap ng server ay mananatili lang sa device na ito.",
-    "left_other": "Ang {{count}} page na may tekstong hindi tinanggap ng server ay mananatili lang sa device na ito.",
-    "noticesMac": "Patuloy na nagmumula sa Leafen ang mga notification sa menu bar.",
-    "noticesWindows": "Patuloy na nagmumula sa Leafen ang mga notification sa notification area ng taskbar."
-  }
+  "close": "Isara"
 }

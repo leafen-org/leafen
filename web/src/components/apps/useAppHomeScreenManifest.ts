@@ -1,7 +1,10 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { request } from "@/apiTransport";
 import { appPlatformOperations } from "@/appPlatformWire.generated";
+import { APP_TOUCH_ICON_HREF } from "@/lib/appIcons";
+import { keepAppAddressForNotices, manifestForWindow, onceWindowStarted } from "@/lib/installedAppWindow";
 import { isPackagedClient } from "@/lib/packagedClient";
+import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 import type { Session } from "@/types";
 
 /**
@@ -28,8 +31,9 @@ import type { Session } from "@/types";
  * sheet and home screen take only a PNG at a web address
  * (app_platform_home_screen_drawn.go).
  */
-export function useAppHomeScreenManifest(manifestUrl: string | undefined, settled: boolean, name = "",
+export function useAppHomeScreenManifest(appManifestUrl: string | undefined, settled: boolean, name = "",
   keep?: { session: Session; installId: string }) {
+  const manifestUrl = appManifestUrl && manifestForWindow(appManifestUrl);
   const keepRef = useRef(keep);
   keepRef.current = keep;
   useEffect(() => {
@@ -39,8 +43,10 @@ export function useAppHomeScreenManifest(manifestUrl: string | undefined, settle
     }
     let live = true;
     const ownsDocument = documentManifest === null || documentManifest === manifestUrl;
-    const appPath = window.location.pathname.split("/").slice(0, 3).join("/");
-    nameManifest(manifestUrl);
+    // The app's own address, /apps/<slug>, read in the root's form as the window may have it under /pages/.
+    const appPath = rootPagesPath(window.location.pathname).split("/").slice(0, 3).join("/");
+    const callOff = onceWindowStarted(() => nameManifest(manifestUrl));
+    keepAppAddressForNotices();
     if (ownsDocument) {
       void appHomeScreenLook(manifestUrl, keepRef.current).then((look) => {
         if (live && look) nameHomeScreenLook(look.title, look.icon, look.title);
@@ -48,13 +54,14 @@ export function useAppHomeScreenManifest(manifestUrl: string | undefined, settle
     }
     return () => {
       live = false;
+      callOff();
       nameLeafenManifest();
       if (!ownsDocument) return;
       nameHomeScreenLook(leafenLook.title, leafenLook.icon, leafenLook.cardTitle);
       // Read once the address has moved on: a new look of the same app stays.
       if (keepsFirstManifest()) {
         window.setTimeout(() => {
-          const path = window.location.pathname;
+          const path = rootPagesPath(window.location.pathname);
           if (path !== appPath && !path.startsWith(`${appPath}/`)) window.location.reload();
         }, 0);
       }
@@ -123,7 +130,7 @@ let documentManifest: string | null = typeof document === "undefined" ? null
  */
 const leafenLook = {
   title: typeof document === "undefined" ? "" : document.head.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute("content") ?? "",
-  icon: "/apple-touch-icon.png",
+  icon: APP_TOUCH_ICON_HREF,
   cardTitle: typeof document === "undefined" ? "" : document.head.querySelector('meta[property="og:title"]')?.getAttribute("content") ?? "",
 };
 

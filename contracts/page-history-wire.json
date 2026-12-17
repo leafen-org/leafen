@@ -166,6 +166,7 @@
         { "goName": "Databases", "jsonName": "databases", "goType": "[]pageHistoryDatabaseWire", "tsType": "PageHistoryDatabase[]", "optional": true },
         { "goName": "RelationRowTitles", "jsonName": "relationRowTitles", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
         { "goName": "RelationRowIcons", "jsonName": "relationRowIcons", "goType": "map[string]pageHistoryRelationRowIconWire", "tsType": "Record<string, PageHistoryRelationRowIcon>", "optional": true, "description": "How the icon of each row relationRowTitles names draws: its own, or a page's, empty while its body holds nothing." },
+        { "goName": "RelationRowsOutOfSight", "jsonName": "relationRowsOutOfSight", "goType": "map[string][]string", "tsType": "Record<string, string[]>", "optional": true, "description": "The rows the page's own relations named at this version that no one sees now (in the trash, deleted, moved), by property: left out of values, they still say what an update gained or lost." },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
       ]

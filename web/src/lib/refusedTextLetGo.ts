@@ -16,7 +16,8 @@ export type RefusedEditsHeard = (document: Y.Doc, lockedPageId?: string) => void
 /**
  * Lets a page's copy here go when the server takes none of the person's text
  * — the page turned read-only for them, or is shown locked for them — and
- * says what was let go (usePageCollaboration).
+ * lacks some of what was written here, and says what was let go
+ * (usePageCollaboration).
  */
 export function useRefusedTextLetGo(input: {
   session: Session | null;
@@ -37,9 +38,14 @@ export function useRefusedTextLetGo(input: {
   const wasEditable = useRef(false);
   // A page that turned read-only for the person, while open or since this
   // device last edited it, takes none of what they wrote: the server refuses
-  // it. Their copy here is let go so the page shows what everyone else sees,
-  // and they are told — that their changes were let go when the server lacks
-  // any of them, text or deletions, or else that the page turned read-only.
+  // it. When the server lacks any of their changes, text or deletions, their
+  // copy here is let go so the page shows what everyone else sees, and they
+  // are told so. When it holds them all, nothing of theirs is lost: the copy
+  // and its drawn body stay as they are, the room bringing what else changes,
+  // and they are told only that the page turned read-only. Let go then too,
+  // the page was opened again for nothing, every line drawn anew: on a page
+  // of 30,000 lines whose parent went to the trash, about a minute of frames
+  // a second apart after the band showed (2026-12-17, CPU ×2).
   useEffect(() => {
     if (editable === true) wasEditable.current = true;
   }, [editable, pageId]);
@@ -61,9 +67,11 @@ export function useRefusedTextLetGo(input: {
       const lacking = await serverLacks(session, pageId, Y.mergeUpdates(edited));
       if (stopped || heldRef.current) return;
       wasEditable.current = false;
-      if (!lacking && !turnedReadOnly) return;
-      if (lacking) onRefusedEdits.current?.(document);
-      else onTurnedReadOnly.current?.();
+      if (!lacking) {
+        if (turnedReadOnly) onTurnedReadOnly.current?.();
+        return;
+      }
+      onRefusedEdits.current?.(document);
       letGo.current();
     })().catch(() => {
       // The next turn to read-only asks again.

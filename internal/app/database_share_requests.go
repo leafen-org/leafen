@@ -147,7 +147,7 @@ func notifyDatabaseAccessRequest(app core.App, page *core.Record, request stored
 			ID: stableNotificationID("access-request", request.ID, userID), EventID: stableNotificationID("access-request-event", request.ID),
 			WorkspaceID: request.WorkspaceID, UserID: userID, ActivityKey: "access-request:" + request.ID,
 			Kind: "access_request", PageID: page.Id, ActorID: request.RequesterID, Title: names[request.ContainerID].Title,
-			Preview: request.Role, Target: "/p/" + request.ContainerID, OccurredAt: now, Personal: true,
+			Preview: request.Role, Target: pagePathPrefix + request.ContainerID, OccurredAt: now, Personal: true,
 		})
 	}
 	// Every approver is told, a hundred at a time.
@@ -156,14 +156,16 @@ func notifyDatabaseAccessRequest(app core.App, page *core.Record, request stored
 			return err
 		}
 	}
+	tellAccessRequest(request, pageLinkKindDatabase, names[request.ContainerID].Title, pagePathPrefix+request.ContainerID, approvers)
 	return nil
 }
 
 // grantAccessRequestOrDatabase grants an approved request: a page's,
 // a member's or a guest's as grantAccessRequest does, and one for a database
-// by its own share, to the person who asked — their account in the
-// organization, else their address, which brings them in as a guest — raised
-// to the role given where they have less, never lowered.
+// by its own share, to the person who asked as a page is shared with them
+// (pageSharePrincipal), by the rules a page's share is given by
+// (grantDatabaseShare) — raised to the role given where they have less,
+// never lowered.
 func grantAccessRequestOrDatabase(ctx context.Context, app core.App, deciderID string, request storedAccessRequest) error {
 	if request.ContainerID == "" || request.Kind != accessRequestKindPage {
 		return grantAccessRequest(ctx, app, deciderID, request)
@@ -176,31 +178,14 @@ func grantAccessRequestOrDatabase(ctx context.Context, app core.App, deciderID s
 		shared >= accessRequestRoleFromName(request.Role) {
 		return err
 	}
+	principalType, principalID, err := pageSharePrincipal(app, request.WorkspaceID, request.RequesterID)
+	if err != nil {
+		return err
+	}
 	input := publicMutationInput{
-		Action: publicMutationActionGrantPermission, PrincipalType: publicMutationPrincipalUser,
-		PrincipalID: request.RequesterID, Role: request.Role,
+		Action: publicMutationActionGrantPermission, PrincipalType: principalType, PrincipalID: principalID, Role: request.Role,
 	}
-	organizationID := decider.Workspace.Organization.OrganizationID
-	inOrganization := false
-	if organizationID != "" {
-		_, err := authorizeOrganization(app, request.RequesterID, organizationID, permissionOrganizationActive)
-		if err != nil && !isPermissionDenied(err) {
-			return err
-		}
-		inOrganization = err == nil
-	}
-	if !inOrganization {
-		requester, err := app.FindRecordById("users", request.RequesterID)
-		if err != nil {
-			return err
-		}
-		if email := normalizePageShareEmail(requester.GetString("email")); email != "" {
-			input.PrincipalType, input.PrincipalID = publicMutationPrincipalEmail, email
-		} else if err := admitAccessRequestGuest(app, organizationID, deciderID, request.RequesterID); err != nil {
-			return err
-		}
-	}
-	return grantDatabaseShare(app, decider, request.ContainerID, input, time.Now().UTC())
+	return grantDatabaseShare(withSharedAccount(ctx, request.RequesterID), app, decider, request.ContainerID, input, time.Now().UTC())
 }
 
 // accessRequestDatabaseNamed names a database's request where its reader is

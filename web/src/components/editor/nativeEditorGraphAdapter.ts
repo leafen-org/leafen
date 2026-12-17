@@ -1,5 +1,5 @@
 import { adoptNativeEditorCommandBlocks, startNativeEditorCommand } from "./nativeEditorUndoOwner";
-import { choosePageBlocks } from "./pageUndo";
+import { asPartOfStep, choosePageBlocks } from "./pageUndo";
 import { moveCutPage } from "./cutPagePaste";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { restoreDeletedDatabase } from "@/lib/deletedDatabases";
@@ -43,19 +43,16 @@ import { blockItemText } from "./blockItemLabels";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { insertEditorSyncedBlock, syncedLoneDuplicate } from "./syncedBlockModel";
 import type {
-  EditorBlockSpot,
-  EditorCommit,
-  EditorDatabaseAdapters,
-  EditorGraphSync,
-  EditorMoveContext,
-  NativeEditorGraphAdapter,
+  EditorBlockSpot, EditorCommit, EditorDatabaseAdapters, EditorGraphSync, EditorMoveContext, NativeEditorGraphAdapter,
 } from "./editorRuntimeTypes";
+import { placeServerDuplicates } from "./serverDuplicatePlaces";
 import type * as Y from "yjs";
 import type { Session } from "@/types";
 import type { BlockPickerSnapshot } from "./blockPickerModel";
 import { databaseStandingNow, noteDatabaseTurned } from "./databaseTurnStanding";
 import { isPageBlock } from "./pageBlock";
-import { keepTextTurnedIntoPages, subPagesTurnedBack, turnedPageTitles } from "./turnedPageOperations";
+import { keepTextTurnedIntoPages } from "./turnedPageOperations";
+import { textsAfterTurn, turnedTextChange, type TurnReader } from "./turnedBlockText";
 import { localGraphChanges } from "./localGraphChanges";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -112,10 +109,13 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
   let fillListener: ((blockId: string, type: GraphBlockType, content: Record<string, unknown>) => void) | null = null;
 
   function blockText(block: GraphBlock) {
-    return input.collaborationDocument
-      ? input.collaborationDocument.getText(`block:${block.id}`).toString()
-      : String(block.content.text ?? "");
+    return input.collaborationDocument ? input.collaborationDocument.getText(`block:${block.id}`).toString() : String(block.content.text ?? "");
   }
+  const reader: TurnReader = { line: blockText, document: input.collaborationDocument };
+  const writeTexts = (texts: { id: string; text: string }[]) => texts.forEach(({ id, text }) => {
+    const turned = editorBlockById(current, id);
+    if (turned) input.changeText(turned, text);
+  });
 
   /** A new tab block's tabs are named "Tab 1", "Tab 2"… in the reader's language. */
   function nameNewTabs(items: readonly GraphBlock[]) {
@@ -171,7 +171,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         ? { ...operation, block: { ...operation.block, baseContent: old.content } } : operation;
     });
     current = next;
-    if (recordHistory) localChanges.tell(previous, next, operations);
+    localChanges.tell(previous, next, operations, recordHistory);
     const document = input.collaborationDocument;
     if (recordHistory && document && operations.some((operation) => operation.kind === "deleteBlock")) {
       const present = new Set(next.blocks.map((block) => block.id));
@@ -423,7 +423,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
 
   return {
     observeLocalGraphChanges: localChanges.observe,
-    localGraphChanged: localChanges.tell,
+    localGraphChanged: (before, after, operations) => localChanges.tell(before, after, operations),
     pageId: input.pageId,
     workspaceId: input.workspaceId,
     session: input.session,
@@ -490,8 +490,8 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         if (!simple) {
           if (!commit(unwrapped.graph, unwrapped.operations)) return requested;
         } else {
-          const turned = changeEditorBlockTypes(unwrapped.graph, unwrapped.turned, type);
-          commit(turned.graph, [...unwrapped.operations, ...turned.operations]);
+          const turned = turnedTextChange(unwrapped.graph, changeEditorBlockTypes(unwrapped.graph, unwrapped.turned, type), type, reader);
+          if (commit(turned.graph, [...unwrapped.operations, ...turned.operations])) writeTexts(textsAfterTurn(unwrapped.graph, unwrapped.turned, type, reader));
           return unwrapped.ids;
         }
       }
@@ -530,21 +530,16 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
           return blockIds;
         }
       }
-      const result = changeEditorBlockTypes(current, blockIds, type);
-      const operations = turnedPageTitles(current, result.operations, type, blockText, options?.omit);
+      const result = turnedTextChange(current, changeEditorBlockTypes(current, blockIds, type), type, reader, options?.omit);
       const openPageId = type === "child_page" && options?.openPage ? blockIds[0] : undefined;
       // A full-page database is named after its line, as the page is.
       const database = openPageId && options?.database ? {
         title: input.collaborationDocument?.getText(`block:${openPageId}`).toString() ?? "",
         view: options.database.view,
       } : undefined;
-      // A sub-page turned back into a line reads as the page's title.
-      const unmade = type === "child_page" ? [] : subPagesTurnedBack(current, blockIds, input.moveContext?.pages);
-      if (!commit(result.graph, operations, openPageId, database)) return blockIds;
-      for (const { id, title } of unmade) {
-        const turned = editorBlockById(current, id);
-        if (turned && title.trim()) input.changeText(turned, title.trim());
-      }
+      // A sub-page turned back into a line reads as the page's title, an equation as its formula.
+      const texts = textsAfterTurn(current, blockIds, type, reader, input.moveContext?.pages);
+      if (commit(result.graph, result.operations, openPageId, database)) writeTexts(texts);
       return blockIds;
     },
     insertAfter(afterId, type, content) {
@@ -646,25 +641,25 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         if (!session || !sync || !canWrite() || roots.length === 0 || roots.some((root, index) => isPageBlock(root) && !pages[index])) return [];
         const service = createBlockMoveService(session);
         const copies: string[] = [];
-        // A page is copied as its menu copies it, which shows the copy in the
-        // list at once and reads the list once it is made (usePageMenuActions);
-        // a full-page database's line without content, its database without
-        // its pages, as its menu's "콘텐츠 제외 복제".
+        // A page is copied as its menu copies it, shown in the list at once and the list read once it is made
+        // (usePageMenuActions), a part of this step; a full-page database's line without content, its database
+        // without its pages, as its menu's "콘텐츠 제외 복제".
         const copyPage = context?.pageMenu?.onDuplicatePage;
         for (const [index, root] of roots.entries()) {
           const page = pages[index];
           const pageOptions = page?.kind === "database" && options?.withoutContent ? { withoutContent: true } : undefined;
           copies.push(page
-            ? copyPage ? (await copyPage(page, input.signal, pageOptions)).id
+            ? copyPage ? (await asPartOfStep(() => copyPage(page, input.signal, pageOptions))).id
               : (await duplicateNativePage(session, page, input.signal, pageOptions)).targetRootPageId
             : (await service.copy({ blockId: root.id, destinationPageId: input.pageId, sourcePageId: input.pageId, signal: input.signal,
               withoutContent: options?.withoutContent })).targetBlockId);
         }
+        if (options?.oneStep) await placeServerDuplicates(sync, roots, copies);
         const read = sync.reread();
         if (options?.oneStep && copies.length) {
           // The page takes in what the server made as it hears of it, or once
           // it is read; a ⌘Z waiting takes them then, not after the reading.
-          const here = () => copies.every((id) => current.blocks.some((block) => block.id === id));
+          const here = () => copies.every((id) => editorBlockById(current, id) !== undefined);
           let readDone = false;
           void read.then(() => { readDone = true; }, () => { readDone = true; });
           for (let waited = 0; waited < 300 && !here() && !(readDone && waited > 100); waited++) {
@@ -679,7 +674,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       } finally { if (!adopted) held.fail(); }
     },
     remove(blockIds, syncedCopiesGo) {
-      const sources = blockIds.map((id) => current.blocks.find((block) => block.id === id)?.parentId ?? "");
+      const sources = blockIds.map((id) => editorBlockById(current, id)?.parentId ?? "");
       const result = removeEditorBlocks(current, blockIds, syncedCopiesGo);
       const tidied = tidyColumns(result.graph, sources);
       commit(tidied.graph, [...result.operations, ...tidied.operations]);

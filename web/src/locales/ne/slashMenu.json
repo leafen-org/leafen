@@ -15,7 +15,8 @@
     "Actions": "कार्यहरू",
     "TextColor": "पाठको रङ",
     "BackgroundColor": "पृष्ठभूमि रङ",
-    "Apps": "एपहरू"
+    "Apps": "एपहरू",
+    "Plugins": "पृष्ठ प्लगइनहरू"
   },
   "itemStatus": "{{label}}, {{total}} मध्ये {{position}}. सम्मिलित गर्न Enter थिच्नुहोस्।",
   "listStatus_one": "{{count}} ब्लक कमाण्ड उपलब्ध",
@@ -27,7 +28,10 @@
   "suggested": "सुझावहरू",
   "newMark": "नयाँ",
   "appMark": "एप · {{app}}",
+  "pluginMark": "पृष्ठ प्लगइन · {{app}}",
   "appBlockDescription": "{{app}} एपले आफ्नै फ्रेममा देखाउने ब्लक।",
+  "pluginBlockDescription": "{{app}} एपले आफ्नै फ्रेममा देखाउने ब्लक।",
   "appActionDescription": "यहाँ {{app}} को एउटा कार्य चलाउँछ।",
+  "pluginActionDescription": "यहाँ {{app}} को एउटा कार्य चलाउँछ।",
   "betaMark": "बिटा"
 }

@@ -1,9 +1,7 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -64,7 +62,14 @@ func applyDatabaseRecordMutation(
 	options databaseRecordMutationOptions,
 ) error {
 	now := time.Now().UTC().UnixMilli()
+	// The rows' writes read what they ask of their rows at once (database_rows_ahead.go).
+	rowWrites := newDatabaseRowsAhead(operations)
 	for _, operation := range operations {
+		if !databaseRowsAheadKept(operation.Kind) {
+			if err := rowWrites.settle(app); err != nil {
+				return err
+			}
+		}
 		var err error
 		switch operation.Kind {
 		case graphOperationKindUpsertBlock, graphOperationKindMoveBlock, graphOperationKindDeleteBlock:
@@ -86,7 +91,7 @@ func applyDatabaseRecordMutation(
 		case graphOperationKindUpsertRow:
 			_, mirrored := options.PreserveEditStampsOf[operation.Row.ID]
 			err = writeDatabaseRowRecord(
-				app, owner, workspaceID, pageID, actorID, operation.Row, rowReferences, now, options.RowVersionsBy,
+				app, owner, workspaceID, pageID, actorID, operation.Row, rowReferences, rowWrites, now, options.RowVersionsBy,
 				options.PreserveRowEditStamps || mirrored, options.CommentMarks,
 			)
 		case graphOperationKindDeleteRow:
@@ -101,7 +106,7 @@ func applyDatabaseRecordMutation(
 			return err
 		}
 	}
-	return nil
+	return rowWrites.settle(app)
 }
 
 // databaseRowCreatedClock is the last created time a row took.
@@ -355,6 +360,7 @@ func writeDatabaseRowRecord(
 	owner, workspaceID, pageID, actorID string,
 	row *graphDatabaseRow,
 	rowReferences *graphReferenceCache,
+	rowWrites *databaseRowsAhead,
 	now int64, versionsBy string,
 	preserveEditStamps, commentMarks bool,
 ) error {
@@ -363,27 +369,18 @@ func writeDatabaseRowRecord(
 		subitemParentID = *row.SubitemParentID
 	}
 	knownNew := rowReferences.completeMissing(row.ID)
-	// A new row takes its page's ID; a page already using it stays a page
-	// unless it was turned into this source's database page first.
-	var claimed int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_pages}}
-		WHERE [[id]] = {:id} AND [[data_source_id]] != {:sourceId}
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_rows}} WHERE [[id]] = {:id})
-	`).Bind(dbx.Params{"id": row.ID, "sourceId": row.DataSourceID}).Row(&claimed); err != nil {
+	fact, err := rowWrites.take(app, row.ID)
+	if err != nil {
 		return err
 	}
-	if claimed > 0 {
-		return graphInputError(errorCodeGraphReferenceInvalid, "This ID is already used by a page.")
+	// A new row takes its page's ID; a page already using it stays a page
+	// unless it was turned into this source's database page first.
+	claimed, created, oldParentID, err := databaseRowBefore(app, owner, pageID, row, knownNew, fact)
+	if err != nil {
+		return err
 	}
-	created := knownNew
-	if !created {
-		var existing int
-		if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": row.ID}).Row(&existing); err != nil {
-			return err
-		}
-		created = existing == 0
+	if claimed {
+		return graphInputError(errorCodeGraphReferenceInvalid, "This ID is already used by a page.")
 	}
 	// A row made here takes a created time of its own (databaseRowCreatedAt):
 	// the rows one change makes keep its order in the views that show the
@@ -392,20 +389,9 @@ func writeDatabaseRowRecord(
 	if created {
 		rowNow = databaseRowCreatedAt(now)
 	}
-	historyChanged, err := beginDatabaseRowValueHistory(app, row, knownNew)
+	historyChanged, err := beginDatabaseRowValueHistory(app, row, knownNew, fact)
 	if err != nil {
 		return err
-	}
-	oldParentID := ""
-	if !knownNew {
-		if err := app.DB().NewQuery(`
-			SELECT [[subitem_parent_id]] FROM {{leafen_database_rows}}
-			WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[page_id]] = {:pageId}
-		`).Bind(dbx.Params{
-			"id": row.ID, "owner": owner, "pageId": pageID,
-		}).Row(&oldParentID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
 	}
 	childCountExpression := `(SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[owner]] = {:owner}
 		AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:sourceId}
@@ -538,7 +524,7 @@ func writeDatabaseRowRecord(
 	if err := reconcileDatabasePageRuleGrants(app, row.DataSourceID, row.ID); err != nil {
 		return err
 	}
-	return finishDatabaseRowValueHistory(app, row.ID, actorID, versionsBy, historyChanged, commentMarks, created)
+	return finishDatabaseRowValueHistory(app, row.ID, actorID, versionsBy, historyChanged, commentMarks, created, rowWrites.after(fact))
 }
 
 // deleteDatabaseRowValueProjection removes a cleared cell's projection with

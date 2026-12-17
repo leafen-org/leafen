@@ -74,10 +74,14 @@ func recordAppDataRead(authority userKeyAuthority, place userKeyPlace, target st
 	}
 	key := appDataReadKey{installID: authority.AppInstallID, personID: authority.OwnerID, tenancy: authority.TenancyKey,
 		day: now.UTC().Truncate(24 * time.Hour).UnixMilli(), kind: kind, target: target}
+	addAppDataReads(key, appDataReadCount{reads: 1, last: now.UnixMilli()})
+}
+
+func addAppDataReads(key appDataReadKey, more appDataReadCount) {
 	appDataReads.Lock()
+	defer appDataReads.Unlock()
 	count := appDataReads.pending[key]
-	appDataReads.pending[key] = appDataReadCount{reads: count.reads + 1, last: max(count.last, now.UnixMilli())}
-	appDataReads.Unlock()
+	appDataReads.pending[key] = appDataReadCount{reads: count.reads + more.reads, last: max(count.last, more.last)}
 }
 
 // saveAppDataReads writes the reads counted since the last save.
@@ -86,8 +90,8 @@ func saveAppDataReads(app core.App) error {
 	pending := appDataReads.pending
 	appDataReads.pending = map[appDataReadKey]appDataReadCount{}
 	appDataReads.Unlock()
-	for key, count := range pending {
-		if _, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_data_reads}}
+	return saveAppCounts(pending, func(key appDataReadKey, count appDataReadCount) error {
+		_, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_data_reads}}
 			([[install_id]], [[person_id]], [[tenancy_key]], [[day]], [[kind]], [[target_id]], [[reads]], [[last_at]])
 			SELECT {:install}, {:person}, {:tenancy}, {:day}, {:kind}, {:target}, {:reads}, {:last}
 			WHERE EXISTS (SELECT 1 FROM {{leafen_app_installs}} WHERE [[id]] = {:install})
@@ -95,11 +99,9 @@ func saveAppDataReads(app core.App) error {
 			ON CONFLICT ([[install_id]], [[person_id]], [[day]], [[kind]], [[target_id]]) DO UPDATE SET [[reads]] = [[reads]] + excluded.[[reads]],
 				[[last_at]] = MAX([[last_at]], excluded.[[last_at]])`).
 			Bind(dbx.Params{"install": key.installID, "person": key.personID, "tenancy": key.tenancy, "day": key.day, "kind": key.kind,
-				"target": key.target, "reads": count.reads, "last": count.last}).Execute(); err != nil {
-			return err
-		}
-	}
-	return nil
+				"target": key.target, "reads": count.reads, "last": count.last}).Execute()
+		return err
+	}, addAppDataReads)
 }
 
 // pruneAppDataReads keeps reads as long as each organization keeps its

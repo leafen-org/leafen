@@ -100,6 +100,10 @@
   "errors": {
     "notAllowed": "Anda tidak dapat melakukan perubahan ini pada diskusi.",
     "changed": "Diskusi berubah sementara itu. Coba lagi.",
+    "gone": "Sementara itu, komentar atau diskusi ini telah dihapus di tempat lain.",
+    "replyKeptInPageField": "Sementara itu, diskusi ini telah dihapus di tempat lain, jadi balasan yang sedang Anda tulis dipindahkan ke kolom ‘Tambahkan komentar’ di halaman.",
+    "resolvedMeanwhile": "Sementara itu, diskusi ini telah diselesaikan di tempat lain.",
+    "reopenedMeanwhile": "Sementara itu, diskusi ini telah dibuka kembali di tempat lain.",
     "failed": "Tidak dapat mengubah diskusi. Coba lagi.",
     "suggestFailed": "Tidak dapat mengirim saran. Coba lagi.",
     "loadFailed": "Tidak dapat memuat komentar. Coba lagi."

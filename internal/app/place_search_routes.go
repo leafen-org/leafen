@@ -16,14 +16,14 @@ func registerPlaceSearchRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+placeSearchPath, func(request *core.RequestEvent) error {
 		var input placeSearchInput
 		return servePlaceLookup(request, func() error {
-			if request.BindBody(&input) != nil {
-				return errPlaceSearchInvalid
+			if err := request.BindBody(&input); err != nil {
+				return bodyRefusal(errPlaceSearchInvalid, "place search", err)
 			}
 			if input.Query = strings.TrimSpace(input.Query); input.Query == "" {
 				return refusedMissingInput(errorCodePlaceSearchInvalid, "query", "the words to look places up by, as a map's search box takes them.")
 			}
 			if !validPlaceSearchQuery(input.Query) {
-				return errPlaceSearchInvalid
+				return refuse(errPlaceSearchInvalid, placeSearchQueryProblem)
 			}
 			return nil
 		}, func(config placeSearchConfig) (any, error) {
@@ -34,8 +34,8 @@ func registerPlaceSearchRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+placeReversePath, func(request *core.RequestEvent) error {
 		var input placeReverseInput
 		return servePlaceLookup(request, func() error {
-			if request.BindBody(&input) != nil || !validPlacePoint(input.Lat, input.Lon) {
-				return errPlaceSearchInvalid
+			if err := request.BindBody(&input); err != nil || !validPlacePoint(input.Lat, input.Lon) {
+				return refuse(errPlaceSearchInvalid, "%s", firstNonempty(requestBodyProblem("point on a map", err), "lat is -90 to 90 and lon -180 to 180"))
 			}
 			return nil
 		}, func(config placeSearchConfig) (any, error) {
@@ -56,6 +56,9 @@ func placeSearchProviderFor(app core.App) *placeSearchProvider {
 const placeSearchProviderStoreKey = "leafenPlaceSearchProvider"
 
 // validPlaceSearchQuery is a search's words: some, at most 200 characters, no control characters.
+// placeSearchQueryProblem is why words can't be looked up as a place.
+const placeSearchQueryProblem = "query is the words to look places up by, 1 to 200 characters on one line"
+
 func validPlaceSearchQuery(query string) bool {
 	return query != "" && len([]rune(query)) <= 200 && strings.IndexFunc(query, unicode.IsControl) < 0
 }
@@ -81,7 +84,7 @@ func servePlaceLookup(request *core.RequestEvent, bind func() error, lookup func
 	request.Request.Body = http.MaxBytesReader(request.Response, request.Request.Body, 4096)
 	// One left out is named (api_missing_input.go), as itself.
 	if err := bind(); err != nil {
-		return apiErrorFrom(request, http.StatusBadRequest, errorCodePlaceSearchInvalid, "Check the place search.", err)
+		return apiErrorFrom(request, http.StatusBadRequest, errorCodePlaceSearchInvalid, refusalMessage("Check the place search.", refusalReason(err)), err)
 	}
 	settings, err := loadAdministratorSettings(request.App)
 	if err != nil {
@@ -91,6 +94,8 @@ func servePlaceLookup(request *core.RequestEvent, bind func() error, lookup func
 	if err != nil {
 		return placeSearchRouteError(request, failedBecause(errPlaceSearchUnavailable, err))
 	}
+	// The provider answers in its own time, one search after another.
+	giveTurnsBack(request.Request)
 	output, err := lookup(config)
 	if err != nil {
 		return placeSearchRouteError(request, err)

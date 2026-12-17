@@ -4,12 +4,15 @@
 #   docker compose up -d && docker compose exec leafen leafen setup link
 #
 # The second command waits for the server and prints the address that sets
-# it up, with its one-time code; run again later, it gives it again.
+# it up, with its one-time code; run again later, it gives it again. It names
+# this machine (127.0.0.1): from another computer or a phone, put this
+# server's name or IP address in its place, as the line under it says; a
+# NAS's container screen shows the same lines.
 # One container runs Leafen's published image and keeps its data in the
 # "leafen-data" volume, and the backups written to /backups in the
 # "leafen-backups" volume beside it (docs/self-hosting.md, "Backup").
 # LEAFEN_IMAGE names another image or a release's tag
-# (ghcr.io/leafen-org/leafen:0.9.1), LEAFEN_PORT the port it is served on.
+# (ghcr.io/leafen-org/leafen:0.10.0), LEAFEN_PORT the port it is served on.
 # Write them in a .env file beside this one, one NAME=value a line: Compose
 # reads it each time, under sudo too, which drops what the shell set. After
 # `docker compose up -d`, `docker compose images` shows the image that runs,
@@ -36,7 +39,8 @@ services:
       - "${LEAFEN_PORT:-8090}:8090"
     environment:
       # Where the port is published, so the setup link the server gives
-      # (`leafen setup link`) opens from this machine.
+      # (`leafen setup link`) opens from this machine; another computer opens
+      # it at this server's name or IP address instead.
       LEAFEN_PUBLISHED_PORT: "${LEAFEN_PORT:-8090}"
       # The server's first address, for a server people reach at a fixed one
       # (its domain behind a reverse proxy): the setup link, links and codes

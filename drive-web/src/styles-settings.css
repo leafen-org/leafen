@@ -1,0 +1,77 @@
+/* The settings page, in the original's measures. */
+.settings-page { display: grid; grid-template: 64px 1fr / 220px 1fr; height: 100vh; height: 100dvh; background: var(--bg); color: var(--text); }
+/* Its head as the original's: the way back a button 48 across 12 in, its arrow as large as the original's, the title 8 after it. */
+.settings-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; }
+.settings-head > .settings-back { width: 48px; height: 48px; }
+.settings-head h1 { margin: 0; font-size: 20px; font-weight: 400; }
+.settings-tabs { display: flex; flex-direction: column; padding: 15px 16px; }
+.settings-tab { flex: none; height: 40px; padding: 0 20px; border-radius: 20px; text-align: left; font-weight: 500; }
+.settings-tab.on { background: var(--selected); color: var(--accent); }
+.settings-main { margin: 0 16px 16px 0; border-radius: 16px; background: var(--panel); overflow-y: auto; }
+.settings-body { max-width: 874px; padding: 0 48px 48px; }
+/* A section is its 48px head and what is under it, the next one 11px on with the line between. */
+.settings-section { padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid var(--line); }
+.settings-section:last-child { margin-bottom: 0; border-bottom: 0; }
+.settings-section h2 { margin: 0; padding: 16px 0 8px; font-size: 22px; line-height: 24px; font-weight: 400; }
+/* The storage's cloud as large as the original's, 3 in and 39 before its words. */
+.settings-storage { display: flex; align-items: center; gap: 39px; padding: 38px 4px 14px 3px; }
+.settings-storage-name { display: block; margin-bottom: 4px; color: var(--accent); font-size: 14px; line-height: 12px; }
+.settings-storage-used { font-size: 32px; line-height: 40px; }
+.settings-manage { height: 40px; margin: 4px 0; padding: 0 12px; }
+.settings-button { display: inline-flex; align-items: center; height: 40px; margin: 4px 0; padding: 0 24px; border-radius: 20px; text-decoration: none; }
+.settings-said { margin: 8px 0; color: var(--text); line-height: 20px; }
+.settings-under { margin: 0 0 12px 45px; }
+.settings-searches { margin: 8px 0; padding: 0; list-style: none; }
+.settings-searches li { display: flex; align-items: center; gap: 16px; height: 40px; }
+.settings-app-list, .connect-apps { margin: 8px 0; padding: 0; list-style: none; }
+.settings-app-list li, .connect-apps li { display: flex; align-items: center; gap: 16px; min-height: 56px; }
+.settings-app-list img, .connect-apps img { border-radius: 4px; }
+.settings-app-name { display: flex; flex-direction: column; min-width: 0; }
+.settings-app-name .settings-said { margin: 0; }
+.choices { display: flex; flex-direction: column; }
+.choice { display: flex; align-items: center; gap: 8px; }
+.settings-section .choice { min-height: 48px; gap: 23px; }
+.settings-section .choice input { width: 18px; height: 18px; margin: 0; }
+/* A choice of one 20 across, as the original's radio, its words where a box's are. */
+.settings-section .choice input[type="radio"] { width: 20px; height: 20px; }
+.settings-section .choice:has(> input[type="radio"]) { gap: 22px; }
+/* Below a thousand across the original keeps its page as wide and scrolls sideways; a phone has its own. */
+@media (min-width: 721px) {
+  .settings-page { min-width: 1000px; }
+}
+@media (max-width: 720px) {
+  .settings-page { grid-template: 64px auto 1fr / 1fr; }
+  .settings-tabs { flex-direction: row; overflow-x: auto; }
+  .settings-main { margin: 0; border-radius: 16px 16px 0 0; }
+  .settings-body { padding: 8px 20px 40px; }
+}
+/* A term in a setting's words that tells more on pointing at it, as the original's: in the words' flow, underlined by dots. */
+.choice .settings-term { display: inline; height: auto; min-width: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline dotted; }
+/* The apps' tab as the original's: no card's room at its start, its button 7 before "learn more". */
+.settings-body:has(> .settings-apps) { padding-inline-start: 24px; }
+.settings-apps-head { display: flex; align-items: center; gap: 7px; margin-top: 23px; }
+.settings-apps-head > a { font-size: 14px; }
+/* Its head stays as the original's does, the line 20 under its button; the apps scroll under it to the card's foot,
+   the list as wide as the card and its rows 24 in from either side. */
+.settings-body:has(> .settings-apps) { display: flex; flex-direction: column; height: 100%; padding-block-end: 0; }
+.settings-apps { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-block-end: 0; padding-block-end: 0; border-block-end: 0; }
+.settings-apps-head { padding-block-end: 20px; border-block-end: 1px solid var(--row-line); }
+.settings-apps-head > a { font-weight: 500; }
+.settings-app-list { flex: 1; min-height: 0; margin: 0 -24px; overflow-y: auto; }
+.settings-app-list::-webkit-scrollbar { width: 8px; }
+.settings-app-list::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
+/* An app's row as the original's: 82 high, its name 16 on 24 over what it does in 12, one line cut short; Use by
+   default in 12, its box 1 after the words before it; Options 32 high in 13. */
+.settings-app-list li { gap: 0; min-height: 0; margin: 0 24px; padding: 20px 5px 20px 0; border-block-end: 1px solid var(--row-line); }
+.settings-app-list li > :first-child { flex: none; margin-inline-end: 16px; }
+.settings-app-list .file-name { font-size: 16px; line-height: 24px; }
+.settings-app-list .settings-said { margin-block-start: 1px; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px;
+  white-space: nowrap; text-overflow: ellipsis; }
+.settings-app-list .choice { flex: none; gap: 16px; min-height: 0; margin-inline: 1px 18px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.settings-app-list .outline-button { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 32px; margin-inline-end: 7px;
+  padding: 0 18px; border-radius: 16px; font-size: 13px; }
+/* An app's Options menu as the original's: 320 across, its items in 13, words where a mark's would end. */
+.menu.apps-menu { width: 320px; max-width: none; font-size: 13px; }
+@media (max-width: 720px) {
+  .settings-app-list { margin-inline-end: -20px; }
+}

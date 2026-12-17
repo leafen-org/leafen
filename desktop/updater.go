@@ -27,7 +27,9 @@ import (
 // restarts. The Microsoft Store's app is the store's to update
 // (packaged_windows.go), as the Mac App Store's is; servers in Docker or on a
 // NAS never update themselves. LEAFEN_DESKTOP_AUTO_UPDATE=off, or the
-// person's switch, keeps the app as it is and says nothing.
+// person's switch, keeps the app as it is and says nothing; with the
+// person's switch off, a server newer than the app still has the band offer
+// an update, which a press fetches (update_server_newer.go).
 
 const (
 	autoUpdateEnv      = "LEAFEN_DESKTOP_AUTO_UPDATE"
@@ -136,7 +138,7 @@ func (updater *Updater) Run(ctx context.Context) {
 		updater.atStart(dir)
 	}
 	for {
-		err := updater.check(ctx)
+		err := updater.check(ctx, false)
 		if err != nil && !errors.Is(err, context.Canceled) {
 			fmt.Fprintln(os.Stderr, "leafen update:", err)
 		}
@@ -168,9 +170,12 @@ func (unreachable updateUnreachable) Error() string { return unreachable.err.Err
 func (unreachable updateUnreachable) Unwrap() error { return unreachable.err }
 
 // newerRelease reads the update list and answers its version when it is newer
-// than this one and not one that didn't come up here, or nil.
-func (updater *Updater) newerRelease(ctx context.Context, client *http.Client) (*app.DesktopRelease, error) {
-	if enabled, err := updater.Enabled(); err != nil || !enabled["enabled"] {
+// than this one and not one that didn't come up here, or nil. While the
+// person's switch has updating off it reads nothing, unless the person asked
+// for an update with a press (`asked`); a company's deployment that turned it
+// off keeps it off.
+func (updater *Updater) newerRelease(ctx context.Context, client *http.Client, asked bool) (*app.DesktopRelease, error) {
+	if enabled, err := updater.Enabled(); err != nil || !enabled["enabled"] && (!asked || enabled["managed"]) {
 		return nil, err
 	}
 	listURL := app.DesktopReleaseListURL()

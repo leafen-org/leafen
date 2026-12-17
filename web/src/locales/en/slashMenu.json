@@ -15,7 +15,8 @@
     "Actions": "Actions",
     "TextColor": "Text color",
     "BackgroundColor": "Background color",
-    "Apps": "Apps"
+    "Apps": "Apps",
+    "Plugins": "Page plugins"
   },
   "itemStatus": "{{label}}, {{position}} of {{total}}. Press Enter to insert.",
   "listStatus_one": "{{count}} block command available",
@@ -27,8 +28,11 @@
   "suggested": "Suggested",
   "newMark": "New",
   "appMark": "App · {{app}}",
+  "pluginMark": "Page plugin · {{app}}",
   "appBlockDescription": "A block shown by the {{app}} app in its own frame.",
+  "pluginBlockDescription": "A block shown by the {{app}} plugin in its own frame.",
   "appActionDescription": "Runs an action of {{app}} here.",
+  "pluginActionDescription": "Runs an action of {{app}} here.",
   "betaMark": "Beta",
   "searchWords": {
     "paragraph": "Text",

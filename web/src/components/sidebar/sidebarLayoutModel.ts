@@ -74,9 +74,8 @@ export function knownSidebarSection(key: string): KnownSidebarSectionId | null {
 
 /**
  * The layout drawn until the reader's is read: the sections a workspace starts with, as the server's — the
- * shared pages above the private ones (sidebar_layout.go). The shortcuts a new list starts with (a new page
- * and the library) come with the server's answer, not here, so a list kept without them never shows them
- * for a moment as a workspace opens.
+ * shared pages above the private ones (sidebar_layout.go) — and no shortcuts, which a list has only once
+ * its person adds them.
  */
 export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayout = {
   sections: [
@@ -93,7 +92,7 @@ export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayout = {
 };
 
 /** The sections a tab names, in its order; a tab that's gone has none. */
-function sidebarTabSections(layout: SidebarLayout, tab: string): readonly SidebarLayoutSection[] {
+export function sidebarTabSections(layout: SidebarLayout, tab: string): readonly SidebarLayoutSection[] {
   if (tab === SIDEBAR_HOME_TAB) return layout.sections;
   return layout.tabs.find((candidate) => candidate.id === tab)?.sections ?? [];
 }
@@ -181,11 +180,14 @@ export function canAddSidebarView(layout: SidebarLayout, tab: string): boolean {
     < workspaceMembershipBounds.sidebarViewsPerTab;
 }
 
-/** The layout with a database view's rows as a section, after the sections the tab shows. */
-export function addSidebarView(layout: SidebarLayout, tab: string, view: Omit<SidebarLayoutView, "name" | "showIcons">): SidebarLayout {
+/**
+ * The layout with a database view's rows as a section, after the sections the
+ * tab shows, with the settings it starts with (sidebarSectionSettings).
+ */
+export function addSidebarView(layout: SidebarLayout, tab: string, view: Omit<SidebarLayoutView, "name">): SidebarLayout {
   if (!canAddSidebarView(layout, tab)) return layout;
   const section: SidebarLayoutSection = {
-    id: "view", sort: "manual", limit: SIDEBAR_VIEW_LIMIT, hidden: false, view: { ...view, name: "", showIcons: true },
+    id: "view", sort: "manual", limit: SIDEBAR_VIEW_LIMIT, hidden: false, view: { ...view, name: "" },
   };
   return withTabSections(layout, tab, (sections) => {
     const after = sections.reduce((last, candidate, index) => (candidate.hidden ? last : index + 1), 0);

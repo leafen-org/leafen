@@ -1,0 +1,449 @@
+/* What a canvas and a list share: the page each is shown on, its own buttons
+   at its top, sharing it, and picking one. Colors only by the palette's
+   names (palettes.css). */
+.m-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-canvas-alone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.m-canvas-top {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-canvas-state {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-canvas-own {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-canvas-menu {
+  min-width: 220px;
+}
+.m-canvas-own .m-canvas-menu {
+  right: 0;
+  left: auto;
+}
+.m-canvas-pick {
+  width: min(560px, 92vw);
+}
+.m-canvas-pick-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.m-canvas-pick-list > button {
+  width: 100%;
+  text-align: left;
+}
+/* "탭 추가"'s foot: what makes a new one, at its start. */
+.m-canvas-pick-foot {
+  display: flex;
+  padding-block-start: 12px;
+}
+.m-canvas-share {
+  width: min(560px, 92vw);
+}
+.m-canvas-share > .m-dialog-head,
+.m-wf-publish > .m-dialog-head {
+  margin-bottom: 12px;
+}
+.m-canvas-share-to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-canvas-share-to:focus-within {
+  border-color: var(--m-link);
+}
+.m-canvas-share-to > input {
+  flex: 1 1 160px;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+}
+.m-canvas-share-found > button:is(:hover, :first-child) {
+  border-radius: 6px;
+  background: var(--m-hover);
+}
+.m-canvas-share-found {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.m-canvas-share-found > button,
+.m-canvas-share-list > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  text-align: left;
+}
+.m-canvas-share-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-canvas-share-list > li > span:nth-child(2) {
+  flex: 1;
+}
+.m-canvas-share-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* Narrow, the choice gives way and the button keeps its words on a line. */
+.m-canvas-share-link > select {
+  min-inline-size: 0;
+}
+.m-canvas-share-link > button {
+  flex: none;
+  white-space: nowrap;
+}
+/* A canvas or a list linked to: under the message, and in the box before it goes. */
+.m-given-card {
+  margin-top: 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-given-box {
+  width: fit-content;
+  min-width: min(320px, 100%);
+  max-width: min(594px, 100%);
+  margin-top: 4px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-view);
+  overflow: hidden;
+}
+.m-given-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+}
+.m-given-head > span:last-child,
+.m-given-wait > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+}
+.m-given-head strong,
+.m-given-wait strong {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-given-head small,
+.m-given-wait small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-given-head:hover strong {
+  text-decoration: underline;
+}
+.m-given-begins {
+  max-height: 160px;
+  padding: 12px;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-text);
+  font-size: 15px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.m-given-list {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.m-given-list :is(th, td) {
+  min-width: 96px;
+  max-width: 240px;
+  padding: 6px 12px 6px 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.m-given-list th {
+  color: var(--m-text-dim);
+  font-weight: 400;
+  font-size: 13px;
+}
+.m-given-list td {
+  border-top: 1px solid var(--m-line);
+}
+.m-given-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 12px 8px;
+}
+.m-given-wait {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 280px;
+  padding: 8px 34px 8px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-given-wait select {
+  width: fit-content;
+  min-height: 20px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-link);
+  font-size: 13px;
+}
+.m-given-wait > .m-icon-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+.m-list-templates {
+  width: 560px;
+}
+.m-list-template-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.m-list-template-cards button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  text-align: left;
+}
+.m-list-template-cards button:hover {
+  border-color: var(--m-link);
+}
+.m-list-template-cards small {
+  color: var(--m-text-dim);
+}
+
+/* The workspace menu's "모바일 앱 받기" window (MobileApp.tsx): the code
+   to scan, the one to type under it, and when the phone apps come. */
+.m-mobile-app .m-mobile-code-help {
+  margin: 16px 0 0;
+  text-align: center;
+}
+.m-mobile-app .m-mobile-code {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  letter-spacing: 1px;
+  text-align: center;
+  white-space: nowrap;
+}
+.m-mobile-app .m-mobile-later {
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+
+/* Comments on a canvas or a list. */
+.m-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.m-talk .m-composer {
+  margin: 0;
+}
+.m-talk-quote {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--m-text-dim);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.m-talk-settled {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.m-comment {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+.m-comment > div {
+  flex: 1;
+  min-width: 0;
+}
+.m-comment strong {
+  color: var(--m-text-bright);
+}
+.m-comment-tools {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  display: none;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-comment:hover > .m-comment-tools,
+.m-comment:focus-within > .m-comment-tools {
+  display: flex;
+}
+
+/* The head of a canvas or a list open on a page of its own, as Slack's:
+   ☆ · its name · when edited · its buttons · ⓘ · ⋮. */
+.m-given-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 50px;
+  padding-block: 10px 9px;
+  padding-inline: 12px 16px;
+  border-block-end: 1px solid var(--m-line);
+  box-sizing: border-box;
+}
+.m-given-name {
+  overflow: hidden;
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px / 28px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-given-edited {
+  padding-inline: 8px 16px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.m-given-edited:hover {
+  text-decoration: underline;
+}
+.m-given-head .m-outline.m-small {
+  block-size: 28px;
+  padding-block: 0 1px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  font: 700 13px / 1 var(--m-font);
+}
+.m-given-head .m-icon-button[aria-pressed="true"] {
+  background: var(--m-hover);
+}
+.m-given-head .m-canvas-menu {
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+}
+
+/* Its details beside it. */
+.m-given-details {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  inline-size: 414px;
+  min-height: 0;
+  border-inline-start: 1px solid var(--m-line);
+  background: var(--m-view);
+}
+.m-given-details-kind {
+  padding-block: 16px;
+  padding-inline: 16px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-given-details-about {
+  padding-block: 8px 24px;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-given-details-about h2 {
+  margin: 0 0 8px;
+  color: var(--m-text-bright);
+  font: 900 22px / 30px var(--m-font);
+}
+.m-given-details-about p {
+  margin: 0;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-given-details-places {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+.m-given-details-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  padding-block: 6px;
+  text-align: start;
+}
+.m-given-details-none {
+  margin-block-start: 30%;
+  text-align: center;
+}
+.m-given-details-none strong {
+  color: var(--m-text-bright);
+  font-size: 18px;
+}
+.m-given-details-none p {
+  color: var(--m-text-dim);
+}
+.m-given-details-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-given-details-share {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  block-size: 36px;
+}
+.m-given-details-foot .m-canvas-menu {
+  inset-block-end: 100%;
+  inset-block-start: auto;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+}

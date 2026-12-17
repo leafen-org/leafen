@@ -2,6 +2,7 @@
   "loading": "Cargando",
   "startingOnDevice": "Iniciando Leafen en este dispositivo…",
   "updatingOnDevice": "Actualizando Leafen en este dispositivo…",
+  "waitingOnDevice": "Esperando a que otro programa termine de usar los datos de Leafen…",
   "keychainAsking": "macOS pregunta si Leafen puede usar tu llavero. Responde en esa ventana para continuar.",
   "appUpdate": {
     "ready": "Leafen {{version}} ya está listo. Se aplicará cuando reinicies la app.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} ya está disponible. Leafen abierto desde su imagen de disco o desde la descarga no puede actualizarse solo: muévelo a la carpeta Aplicaciones y vuelve a abrirlo.",
     "insideZip": "Leafen {{version}} ya está disponible. Leafen abierto desde dentro de su ZIP no puede actualizarse por sí solo: extrae el ZIP y luego abre Leafen desde la carpeta extraída.",
     "folderLocked": "Leafen {{version}} ya está disponible. Este usuario no puede cambiar la carpeta en la que está Leafen, así que descarga la nueva versión y reemplázala.",
+    "update": "Actualizar",
+    "serverNewer": "Este servidor usa Leafen {{version}}. Actualiza la app para estar al día con sus nuevas funciones y enlaces.",
+    "serverNewerHere": "Este servidor usa Leafen {{version}}, una versión más reciente que esta app. Al actualizar la app, es posible que se abra esta dirección.",
+    "serverNewerNone": "Este servidor usa Leafen {{version}}. Aún no hay una versión más reciente de esta app disponible.",
     "dismiss": "Descartar"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Aquí Leafen solo se conecta a una dirección segura (https://), por lo que no puede acceder a {{host}}. Ingresa la dirección https del servidor.",
         "otherServer": "{{host}} es otro servidor de Leafen. Ingresa la nueva dirección de este.",
         "unproven": "{{host}} no mostró que sea este servidor, así que esta pestaña no envió nada allí. Comprueba la dirección con un administrador.",
+        "locked": "Los cambios bloqueados con tu frase de contraseña en este dispositivo no pueden ir a {{host}}. Desbloquéalos primero para llevarlos o presiona de nuevo para continuar sin ellos.",
+        "services": "Los archivos modificados sin conexión en este navegador aún no están en el servidor. Se quedan en esta dirección y no pueden ir a {{host}}. Presiona de nuevo para continuar sin ellos.",
         "unsent": "Algunos de los cambios de esta pestaña aún no llegaron a {{host}}. Inténtalo de nuevo; hasta entonces se quedan en esta pestaña.",
         "failed": "No se pudo abrir esta página en {{host}}. Reinténtalo."
       }

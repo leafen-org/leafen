@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { UsableApp, UsableAppFileOpener } from "@/appPlatformWire.generated";
+import type { UsableAppFileOpener } from "@/appPlatformWire.generated";
 import { fileOpenersFor } from "@/components/apps/AppFileOpener";
 import { openAppFile } from "@/components/apps/appFileOpening";
 import { fileOpening } from "@/components/apps/fileOpenRule";
-import { useUsableAppList, withAppInstalledAgain } from "@/components/apps/useUsableApps";
+import { withAppInstalledAgain } from "@/components/apps/useUsableApps";
+import { isServiceOpener, useFileOpenerApps, type FileOpenerApp } from "@/components/apps/serviceFileOpeners";
 import { MenuSelect } from "@/components/database/MenuSelect";
 import { TopBar } from "@/components/page/TopBar";
 import { PageIconGlyph } from "@/components/page/PageIcon";
@@ -81,10 +82,10 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
   const { phone } = useShellLayout(true);
   const [refresh, setRefresh] = useState(0);
   const listed = useWorkspaceDocuments(session, workspace.id, query, choice, refresh);
-  const usable = useUsableAppList(session);
+  const usable = useFileOpenerApps(session);
   const organizationId = useProductPages()?.organizationId;
   // The window belongs to the product, so it stays while the person moves elsewhere; the list reads again once it closes.
-  const openWith = ({ app, opener, document }: { app: UsableApp; opener: UsableAppFileOpener; document: WorkspaceDocument }) => openAppFile({
+  const openWith = ({ app, opener, document }: { app: FileOpenerApp; opener: UsableAppFileOpener; document: WorkspaceDocument }) => openAppFile({
     session, app, opener, onClosed: () => setRefresh((count) => count + 1),
     // Its page's lock changed while it is open shows in it, as on the page (useAwayPageLockedForMe).
     away: { canEdit: document.canEdit, containerPageId: document.containerPageId || undefined },
@@ -117,12 +118,13 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
   function createDocument({ app, opener, made }: LibraryNewDocumentChoice, pageId: string) {
     setCreating("busy");
     const kind = made.type.slice(1);
-    // The app as the list reads now, if it was installed again since (withAppInstalledAgain).
-    withAppInstalledAgain(session, app, (now) => api.createWorkspaceDocument(session, workspace.id, {
-      requestId: newId(), installId: now.installId, opener: opener.key, type: made.type,
+    // The app as the list reads now, if it was installed again since (withAppInstalledAgain); a service's blank, by the service.
+    const create = (now: FileOpenerApp) => api.createWorkspaceDocument(session, workspace.id, {
+      requestId: newId(), ...(now.service ? { service: now.service.name } : { installId: now.installId }), opener: opener.key, type: made.type,
       name: `${t(`library:documentList.untitled.${kind}`, { defaultValue: t("library:documentList.untitled.docx") })}${made.type}`,
       ...(pageId ? { pageId } : { homeTitle: t("library:documentList.homeTitle") }),
-    }).then(({ document }) => ({ document, now }))).then(({ document, now }) => {
+    }).then(({ document }) => ({ document, now }));
+    (isServiceOpener(app) ? create(app) : withAppInstalledAgain(session, app, create)).then(({ document, now }) => {
       setCreating(null);
       setRefresh((count) => count + 1);
       openWith({ app: now, opener, document });

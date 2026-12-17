@@ -25,13 +25,13 @@ const (
 
 func registerProductFileRoutes(event *core.ServeEvent) {
 	event.Router.Route(fileTransferDirectUploadMethod, apiRoot+fileTransferDirectUploadPath, uploadFile).
-		Bind(apis.BodyLimit(maxNativeDirectFileRequestSize))
+		Bind(requestBodyLimit(maxNativeDirectFileRequestSize))
 	event.Router.Route(fileTransferPrepareMethod, apiRoot+fileTransferPreparePath, prepareFileUpload).
-		Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+		Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	event.Router.Route(fileTransferPartMethod, apiRoot+fileTransferPartPath, uploadFilePart).
-		Bind(apis.BodyLimit(fileTransferPartBytes + fileUploadJSONBodyBytes))
+		Bind(requestBodyLimit(fileTransferPartBytes + fileUploadJSONBodyBytes))
 	event.Router.Route(fileTransferCompleteMethod, apiRoot+fileTransferCompletePath, completeFileUpload).
-		Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+		Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	event.Router.Route(fileTransferDownloadMethod, apiRoot+fileTransferDownloadPath, downloadFile)
 	event.Router.Route(
 		fileTransferIssueCapabilityMethod,
@@ -43,6 +43,8 @@ func registerProductFileRoutes(event *core.ServeEvent) {
 		apiRoot+fileTransferDownloadCapabilityPath,
 		downloadFileWithCapability,
 	)
+	// A copy into the person's own drive, made by the server (product_file_drive_copy.go).
+	event.Router.Route(fileTransferDriveCopyMethod, apiRoot+fileTransferDriveCopyPath, copyProductFileToDrive)
 	// The same, as a Notion-compatible answer names it: the file's name after
 	// its token (notion_hosted_file_address.go).
 	event.Router.Route(
@@ -51,7 +53,7 @@ func registerProductFileRoutes(event *core.ServeEvent) {
 		downloadFileWithCapability,
 	)
 	event.Router.Route(fileDeleteMethod, apiRoot+fileDeletePath, deleteFile).
-		Bind(apis.BodyLimit(fileDeleteMaxBodyBytes))
+		Bind(requestBodyLimit(fileDeleteMaxBodyBytes))
 }
 
 func uploadFile(event *core.RequestEvent) error {

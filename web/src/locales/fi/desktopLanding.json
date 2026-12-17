@@ -6,29 +6,39 @@
   "building": "Rakenteilla",
   "messengerBuilding": "Messengeriä rakennetaan.",
   "messengerSoon": "Tulossa pian",
+  "drive": "Drive",
+  "driveKinds": "Työkalut, kuten Google Drive · Dropbox · OneDrive",
+  "office": "Toimisto",
+  "officeKinds": "Työkalut, kuten Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} yhdistetty",
+  "agentsConnected_other": "{{count}} yhdistetty",
+  "officeDocument": "Word-tiedostot",
+  "officeSpreadsheets": "Excel-tiedostot",
+  "officePresentation": "PowerPoint-tiedostot",
+  "officeHwp": "Hangul-tiedostot",
   "opening": "Avataan selaimessa…",
   "opened": "Avattu selaimessa.",
   "openFailed": "Ei voitu avata selaimessa. Paina uudelleen.",
-  "openAsApp": "Avaa sovelluksena",
-  "openInBrowser": "Avaa selaimessa",
-  "openingApp": "Avataan sovelluksena…",
-  "openedInstalled": "Avattu asennetussa sovelluksessa.",
-  "openedWindow": "Avattu sovelluksena.",
+  "switchService": "Vaihda palvelua",
+  "startScreen": "Aloitusnäyttö",
+  "openOnWeb": "Avaa verkossa",
+  "openInAppWindow": "Avaa sovellusikkunassa",
+  "sendingFirst": "Tässä ikkunassa muuttamasi tiedot lähetetään palvelimelle. Se avautuu verkossa, kun kaikki on lähetetty.",
+  "sendingAway": "Palvelin ei vastaa, joten joitakin tässä ikkunassa tehtyjä muutoksia ei ole lähetetty. Kun se vastaa, ne lähetetään ja sitten tämä avautuu verkossa.",
+  "sendingLeave": "Tässä ikkunassa muuttamasi tiedot lähetetään palvelimelle. Palaat palveluihin, kun kaikki on lähetetty.",
+  "sendingStop": "Pysäytä",
   "openAppFailed": "Avaaminen epäonnistui. Paina uudelleen.",
   "pagesWindow": {
-    "title": "Avaa sivut sovelluksena",
-    "help": "Sivut, ilmoitukset ja linkit avautuvat selaimen välilehden sijaan ikkunassa, joka on vain Leafenin oma, ilman välilehtiä ja osoiteriviä – Chromen tai Edgen asentamassa sovelluksessa tai sen sovellusikkunassa.",
-    "noAppBrowser": "Tällä Macilla ei ole Chromea tai Edgeä, joilla sivut voisi avata sovelluksena, joten ne avautuvat selaimessasi. Safarissa voit tehdä niistä sovelluksen valitsemalla Tiedosto › Lisää Dockiin…"
-  },
-  "installOffer": {
-    "title": "Asenna Leafen sovelluksena",
-    "detailMac": "Asennettuna sillä on oma kuvake Dockissa ja ⌘Tabissa, ja työpöytäsovellus avaa sivut siinä.",
-    "detailWindows": "Asennettuna sillä on oma kuvake tehtäväpalkissa ja Käynnistä-valikossa, ja työpöytäsovellus avaa sivut siinä.",
-    "install": "Asenna"
+    "atLaunchTitle": "Avaa Pages, kun Leafen käynnistyy",
+    "atLaunchHelpHere": "Kun Leafen käynnistyy, sivut avautuvat heti selaimessa kirjautuneena palvelun valintanäytön sijaan. Valintanäyttö avautuu Leafen-kuvaketta painamalla."
   },
   "serverTitle": "Palvelin",
   "server": {
     "updateWaits": "Uudempi versio on valmis"
+  },
+  "addApp": {
+    "cell": "Lisää sovellus",
+    "back": "Aloitusnäyttö"
   },
   "status": {
     "ownHere": "Tämä tietokone on palvelin · vain tämä tietokone voi avata sen",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} ja {{count}} muuta"
   },
   "preferences": "Tämä tietokone",
-  "close": "Sulje",
-  "handedOver": {
-    "title": "Sivut avautuvat nyt selaimessa",
-    "opened_one": "Sinulla auki ollut välilehti avattiin selaimessasi sellaisenaan.",
-    "opened_other": "{{count}} sinulla auki ollutta välilehteä avattiin selaimessasi sellaisinaan.",
-    "unopened_one": "Välilehti ei avautunut, koska sen tili ei ole enää kirjautuneena tähän sovellukseen.",
-    "unopened_other": "{{count}} välilehteä ei avautunut, koska niiden tilit eivät ole enää kirjautuneina tähän sovellukseen.",
-    "left_one": "Sivu, jonka tekstiä palvelin ei ottanut vastaan, jää vain tälle laitteelle.",
-    "left_other": "{{count}} sivua, joiden tekstiä palvelin ei ottanut vastaan, jää vain tälle laitteelle.",
-    "noticesMac": "Ilmoitukset tulevat edelleen Leafenilta valikkopalkkiin.",
-    "noticesWindows": "Ilmoitukset tulevat edelleen Leafenilta tehtäväpalkin ilmoitusalueelle."
-  }
+  "close": "Sulje"
 }

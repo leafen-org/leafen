@@ -2,6 +2,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { DatabaseToolbarTemplateMetadataWire } from "@/databaseToolbarConfigWire.generated";
 import { pageHref } from "@/lib/navigation";
 import { pushRoute, replaceRoute, ROUTE_CHANGE_EVENT } from "@/lib/router";
+import { replaceShownAddress } from "@/lib/screenLeaveAsks";
+import { templateRefused } from "@/lib/templatesMadeHere";
 import { OpenDatabasePagesContext } from "./databaseRowOpeners";
 import { useRowWindowTemplateAddress } from "./rowWindowTemplate";
 
@@ -42,7 +44,7 @@ export function showTemplateWindowMode(templateId: string, mode: Exclude<Templat
   if (url.searchParams.get(TEMPLATE_PAGE_PARAM) !== templateId || url.searchParams.has("p")) return;
   if (mode === "side") url.searchParams.set("pm", "s");
   else url.searchParams.delete("pm");
-  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  replaceShownAddress(`${url.pathname}${url.search}${url.hash}`);
 }
 
 // The template opened whole a moment ago, which its own address draws at once from (StandaloneRowTemplates).
@@ -146,6 +148,13 @@ export function useTemplateAddress(templateIds: readonly string[], openId: strin
       publish(url);
     }
   }, [inWindow, openId, self]);
+  // One made here that the server refused, or wasn't there to make, is no template: its window goes, and its name from the address.
+  useEffect(() => {
+    if (!openId) return;
+    let open = true;
+    void templateRefused(openId).then((refused) => { if (refused && open) latestOpen.current(null); });
+    return () => { open = false; };
+  }, [openId]);
   useEffect(() => () => {
     for (const [templateId, holder] of addressWindows) if (holder === self) addressWindows.delete(templateId);
   }, [self]);

@@ -1,0 +1,469 @@
+/* Clips, as Slack's: a sound's card and a video in a message, the same in
+   the box before they go, the window a video is recorded in and the card a
+   sound is recorded with. */
+.m-wave {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  cursor: pointer;
+}
+.m-wave > span {
+  flex: 1;
+  max-width: 3px;
+  border-radius: 2px;
+  background: var(--m-text-faint);
+}
+.m-wave > span.m-played {
+  background: var(--m-link);
+}
+.m-clip-clock {
+  min-width: 34px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.m-pause-mark {
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin: 0 2px;
+  border-right: 3px solid currentColor;
+  border-left: 3px solid currentColor;
+}
+.m-audio-clip,
+.m-staged-sound {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.m-audio-clip {
+  position: relative;
+  width: min(426px, 100%);
+  height: 60px;
+  padding: 0 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+.m-audio-clip .m-file-tools {
+  position: static;
+  border: 0;
+  background: none;
+}
+.m-audio-clip:is(:hover, :focus-within) .m-file-tools {
+  display: flex;
+}
+.m-staged-sound {
+  width: 190px;
+}
+.m-clip-play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}
+.m-clip-speed {
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-clip-speed:hover {
+  background: var(--m-hover-strong);
+}
+.m-menu-holder > .m-menu.m-clip-speeds {
+  top: auto;
+  bottom: calc(100% + 4px);
+  min-width: 150px;
+}
+.m-attached-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--m-on-accent);
+  background: var(--m-shadow-mid);
+}
+.m-attached-card .m-attached-remove {
+  background: var(--m-text-bright);
+  color: var(--m-view);
+}
+.m-video-clip {
+  position: relative;
+  width: min(417px, 100%);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-video-clip video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--m-tip);
+}
+.m-clip-start,
+.m-clip-line,
+.m-clip-corner > button,
+.m-clip-corner .m-file-tools {
+  background: var(--m-clip-ground);
+  color: var(--m-on-tip);
+}
+.m-clip-start {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.m-video-clip:hover .m-clip-start {
+  display: none;
+}
+.m-clip-corner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: none;
+  gap: 4px;
+}
+.m-clip-corner > button {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.m-clip-corner .m-file-tools {
+  position: static;
+  display: flex;
+  padding: 1px;
+  border: 0;
+}
+.m-clip-line {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: none;
+  padding: 10px 12px 6px;
+  border-radius: 6px;
+}
+.m-video-clip:is(:hover, :focus-within) :is(.m-clip-corner, .m-clip-line) {
+  display: flex;
+}
+.m-video-clip:is(:hover, :focus-within) .m-clip-line {
+  flex-direction: column;
+  gap: 4px;
+}
+.m-clip-line > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+}
+.m-clip-line .m-menu-holder {
+  margin-left: auto;
+}
+.m-video-clip:has(.m-menu) {
+  overflow: visible;
+}
+:is(.m-clip-line input, .m-clip-scrub)[type="range"] {
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  appearance: none;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--m-link) var(--part, 0%), var(--m-text-faint) var(--part, 0%));
+  cursor: pointer;
+}
+:is(.m-clip-line input, .m-clip-scrub)[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  appearance: none;
+  border-radius: 50%;
+  background: var(--m-link);
+}
+
+/* Recording */
+.m-modal.m-clip-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, calc(100% - 40px));
+  height: min(640px, calc(100% - 40px));
+  padding: 0;
+  box-sizing: border-box;
+}
+.m-clip-dialog > .m-dialog-head {
+  flex: none;
+  height: 72px;
+  padding: 0 28px;
+}
+.m-clip-head-end,
+.m-clip-foot-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+.m-clip-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  min-height: 0;
+  padding: 0 38px;
+}
+.m-clip-ready > .m-dialog-head {
+  border-bottom: 1px solid var(--m-line);
+  box-sizing: border-box;
+}
+/* While it records, the picture's buttons come with the pointer. */
+.m-clip-recording .m-clip-picture:not(:hover, :focus-within) .m-clip-buttons {
+  opacity: 0;
+}
+.m-clip-picture {
+  position: relative;
+}
+.m-clip-picture > :is(canvas, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-clip-picture.m-mirrored > canvas {
+  transform: scaleX(-1);
+}
+.m-clip-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--m-backdrop);
+  color: var(--m-on-accent);
+  font-size: 22px;
+}
+.m-clip-buttons {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  gap: 8px;
+}
+.m-clip-buttons > button,
+.m-clip-buttons .m-menu-holder > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-clip-ground);
+  color: var(--m-on-tip);
+}
+.m-clip-buttons > .m-off::after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 2px;
+  transform: rotate(45deg);
+  background: currentColor;
+}
+.m-menu-holder > .m-menu.m-clip-devices {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 4px);
+  left: 0;
+  width: 280px;
+  padding: 12px 16px;
+}
+.m-clip-device {
+  display: grid;
+  gap: 4px;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-clip-device select {
+  height: 32px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+}
+.m-clip-warning {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 12px 40px 12px 16px;
+  border-radius: 8px;
+  background: var(--m-overdue-bg);
+  color: var(--m-text-bright);
+}
+.m-clip-warning .m-icon-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.m-clip-bar {
+  flex: none;
+  height: 8px;
+  margin: 0 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--m-text-faint);
+}
+.m-clip-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--m-link);
+}
+.m-modal .m-clip-scrub[type="range"] {
+  width: calc(100% - 32px);
+  margin: 0 16px;
+}
+.m-clip-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  height: 72px;
+  padding: 0 24px;
+  color: var(--m-text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.m-clip-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.m-clip-quiet:hover {
+  background: var(--m-hover);
+}
+.m-clip-foot :is(.m-red, .m-green) {
+  height: 36px;
+  min-width: 80px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: 700 15px var(--m-font);
+}
+.m-red:disabled {
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+}
+.m-still-dialog video {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--m-tip);
+}
+.m-film {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 52px;
+  margin-top: 28px;
+  border-radius: 6px;
+  background: var(--m-raised);
+}
+.m-film img {
+  width: 100%;
+  height: 52px;
+  object-fit: cover;
+}
+.m-film input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.m-film input::-webkit-slider-thumb {
+  width: 4px;
+  height: 66px;
+  appearance: none;
+  border-radius: 2px;
+  background: var(--m-link);
+}
+/* The rest of the box waits, dimmed. */
+.m-composer:has(.m-sound-recorder) > :not(.m-composer-bottom),
+.m-composer:has(.m-sound-recorder) > .m-composer-bottom > :not(.m-sound-recorder) {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.m-sound-card {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 210px;
+  height: 60px;
+  padding: 0 14px;
+  transform: translateX(-38%);
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+.m-sound-cancel {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--m-icon);
+  color: var(--m-view);
+}
+.m-sound-stop {
+  position: relative;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}
+.m-record-why {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--m-warning);
+  font-size: 13px;
+}

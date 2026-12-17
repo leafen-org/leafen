@@ -4,10 +4,10 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
@@ -21,8 +21,18 @@ import (
 //
 // People's edits come first: while one is under way, work in the
 // background waits before its next write, at most writeLaneYieldMax, so it
-// keeps a share of the connection however busy people are. A page's own
-// changes keep their order; only work on other pages waits.
+// keeps a share of the connection however busy people are. An edit is under
+// way from when its whole body has come (request_body_came.go), by one the
+// route's boundary let in (admitRouteClass): someone signed in, or a visitor
+// at a route that takes one — signing in, a form's answers, the first setup —
+// so nothing a sender is still sending, and no one the server turns away,
+// holds that work back. Nor does one that waits for an outside server, or for
+// anything else it gave its turns back for (giveTurnsBack, whileWaiting): each
+// held the imports and the index back a writeLaneYieldMax at every write for
+// as long as a server that doesn't answer was waited for. A page's own
+// changes keep their order; only work on other pages waits. The first
+// setup's claim, with no one else on the server, has it wait until it is
+// answered (write_lane_first_setup.go).
 //
 // A person's request that writes in bulk — an agent's change of hundreds of
 // blocks — is a big write too: it no longer counts as an edit to wait for,
@@ -39,63 +49,95 @@ const (
 
 type writeLaneEntryKey struct{}
 
-// writeLaneEntry is a person's writing request as the lane counts it.
+// writeLaneEntry is a person's writing request as the lane counts it: once,
+// from count until leave, and not at all when it left before, nor while it
+// steps aside.
 type writeLaneEntry struct {
-	counted atomic.Bool
+	state atomic.Int32
+}
+
+const (
+	writeLaneComing int32 = iota
+	writeLaneCounted
+	writeLaneAside
+	writeLaneLeft
+)
+
+func (entry *writeLaneEntry) count() {
+	if entry.state.CompareAndSwap(writeLaneComing, writeLaneCounted) {
+		peopleWriting.Add(1)
+	}
+}
+
+func (entry *writeLaneEntry) leave() {
+	if entry.state.Swap(writeLaneLeft) == writeLaneCounted {
+		peopleWriting.Add(-1)
+	}
+}
+
+// leaveWriteLane stops counting a request as an edit under way, for good:
+// what is left of it isn't one, or is someone else's to answer.
+func leaveWriteLane(ctx context.Context) {
+	if entry, _ := ctx.Value(writeLaneEntryKey{}).(*writeLaneEntry); entry != nil {
+		entry.leave()
+	}
+}
+
+// stepAsideInWriteLane stops counting a request as an edit under way until
+// back is called: it waits for something and writes nothing meanwhile.
+func stepAsideInWriteLane(ctx context.Context) (back func()) {
+	entry, _ := ctx.Value(writeLaneEntryKey{}).(*writeLaneEntry)
+	if entry == nil || !entry.state.CompareAndSwap(writeLaneCounted, writeLaneAside) {
+		return func() {}
+	}
+	peopleWriting.Add(-1)
+	return func() {
+		if entry.state.CompareAndSwap(writeLaneAside, writeLaneCounted) {
+			peopleWriting.Add(1)
+		}
+	}
 }
 
 // peopleWriting counts people's requests that may write, under way now.
 var peopleWriting atomic.Int64
 
-// writeLaneReadPaths are requests that are sent as writes but only read.
-var writeLaneReadPaths = []string{
-	"/database-query", "/places/search", "/blueprints/preview", "/library-pages", "/people/lookup",
-}
-
 // writeLanePersonWrite is whether a request is a person's that may write:
-// one of the product's API, other than a read sent as a write. Agents'
-// calls (MCP) are big writes of their own and don't hold the work behind
-// them back.
+// one of the product's API that the one rule of reads doesn't read
+// (requestReads) — a query or a search sent as a POST, or the setup screen
+// looking whether the server was set up elsewhere, holds nothing back.
+// Agents' calls (MCP) are big writes of their own and don't hold the work
+// behind them back.
 func writeLanePersonWrite(request *http.Request) bool {
-	switch request.Method {
-	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-	default:
-		return false
-	}
-	path := request.URL.Path
-	return strings.HasPrefix(path, "/api/leafen/v1/") && !requestOnlyReads(path)
+	return strings.HasPrefix(request.URL.Path, apiRoot+"/") && !requestReads(request)
 }
 
-// requestOnlyReads is whether a request sent as a write only reads.
-func requestOnlyReads(path string) bool {
-	for _, read := range writeLaneReadPaths {
-		if strings.HasSuffix(path, read) {
-			return true
-		}
-	}
-	return false
-}
-
-// registerWriteLane counts people's writing requests while they are under way.
+// registerWriteLane counts people's writing requests while they are under
+// way; bound after the routes' boundary (registerRouteClassBoundary), which a
+// caller it turns away never passes.
 func registerWriteLane(event *core.ServeEvent) {
 	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
-		Id: "leafenWriteLane", Priority: apis.DefaultLoadAuthTokenMiddlewarePriority + 10,
+		Id: "leafenWriteLane",
 		Func: func(request *core.RequestEvent) error {
 			if !writeLanePersonWrite(request.Request) {
 				return request.Next()
 			}
 			entry := &writeLaneEntry{}
-			entry.counted.Store(true)
-			peopleWriting.Add(1)
-			defer func() {
-				if entry.counted.Swap(false) {
-					peopleWriting.Add(-1)
-				}
-			}()
+			defer entry.leave()
+			whenBodyCame(request, entry.count)
 			request.Request = request.Request.WithContext(context.WithValue(request.Request.Context(), writeLaneEntryKey{}, entry))
 			return request.Next()
 		},
 	})
+}
+
+// writeAsPersonEdit counts a person's change that comes other than through
+// the product's API — access given from a link put in another service, one
+// person at a time as its share window gives it — as one of people's edits,
+// until done.
+func writeAsPersonEdit() (done func()) {
+	peopleWriting.Add(1)
+	var once sync.Once
+	return func() { once.Do(func() { peopleWriting.Add(-1) }) }
 }
 
 // bulkWriting lets one big write go at a time.
@@ -105,9 +147,7 @@ var bulkWriting = make(chan struct{}, 1)
 // an edit, takes its turn among big writes, and waits for people's edits
 // before it writes. done gives the turn back once it has written.
 func writeInBulk(ctx context.Context) (done func()) {
-	if entry, ok := ctx.Value(writeLaneEntryKey{}).(*writeLaneEntry); ok && entry.counted.Swap(false) {
-		peopleWriting.Add(-1)
-	}
+	leaveWriteLane(ctx)
 	select {
 	case bulkWriting <- struct{}{}:
 	case <-ctx.Done():
@@ -118,8 +158,11 @@ func writeInBulk(ctx context.Context) (done func()) {
 }
 
 // yieldToPeople waits, before a write of work in the background, while
-// people's edits are under way: until none is, or writeLaneYieldMax.
+// people's edits are under way: until none is, or writeLaneYieldMax — and
+// while the first setup's claim is under way, until it is answered
+// (write_lane_first_setup.go).
 func yieldToPeople(ctx context.Context) {
+	firstSetup.wait(ctx)
 	if peopleWriting.Load() == 0 {
 		return
 	}

@@ -44,7 +44,7 @@ func peoplePageLink(app core.App, principalID, id string) (map[string]string, bo
 		return nil, false, err
 	}
 	if row {
-		return map[string]string{"path": "/people/" + url.PathEscape(personID)}, true, nil
+		return map[string]string{"path": pagesAddress("/people/" + url.PathEscape(personID))}, true, nil
 	}
-	return map[string]string{"path": "/people"}, true, nil
+	return map[string]string{"path": pagesAddress("/people")}, true, nil
 }

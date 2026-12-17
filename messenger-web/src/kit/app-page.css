@@ -1,0 +1,231 @@
+/* An app's own page, where whoever looks after it sets it up. */
+.m-modal.m-app-new {
+  width: min(600px, calc(100% - 40px));
+}
+/* The page that asks for a person's yes as an app is installed, as Slack's:
+   a bar with the mark over two columns, the app on the left, what it asks on
+   the right in a panel of its own that scrolls. */
+.m-allow-page {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-allow-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 70px;
+  padding-inline: 24px;
+  border-block-end: 1px solid var(--m-line);
+  font-size: 20px;
+}
+.m-allow-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 80px;
+  justify-content: center;
+  padding: 72px 24px 40px;
+}
+.m-allow-app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 310px;
+}
+.m-allow-app h1 {
+  margin: 12px 0 4px;
+  color: var(--m-text-bright);
+  font-size: 22px;
+  line-height: 1.25;
+}
+.m-allow-app h3 {
+  margin: 16px 0 0;
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+.m-allow-app p {
+  margin: 0;
+  font-size: 13px;
+}
+.m-allow-place {
+  padding: 8px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+}
+.m-allow-asks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 410px;
+  max-width: 100%;
+}
+.m-allow-list {
+  position: relative;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 16px 24px;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+}
+.m-allow-part + .m-allow-part {
+  margin-block-start: 28px;
+}
+.m-allow-part h4 {
+  margin: 0 0 8px;
+  color: var(--m-text-bright);
+  font-size: 13px;
+}
+.m-allow-group > button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 0;
+  border-block-end: 1px solid var(--m-line);
+  color: var(--m-text);
+  text-align: start;
+}
+.m-allow-group > button > span {
+  flex: 1;
+}
+.m-allow-group > button[aria-expanded="true"] > :last-child {
+  transform: rotate(90deg);
+}
+.m-allow-group ul {
+  margin: 0;
+  padding: 8px 0 12px 32px;
+  list-style: none;
+}
+.m-allow-group li {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.m-allow-more {
+  position: sticky;
+  inset-block-end: -16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 0;
+  background: var(--m-hover-faint);
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-allow-shares {
+  margin: 0;
+  font-size: 13px;
+}
+.m-app-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+}
+.m-app-field input,
+.m-app-ask textarea,
+.m-app-manifest {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+}
+.m-app-manifest {
+  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+.m-app-problems {
+  margin: 0 0 12px;
+  padding: 8px 12px 8px 28px;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+  color: var(--m-danger);
+  font-size: 13px;
+}
+.m-app-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 760px;
+  padding: 16px 0 40px;
+}
+.m-app-part h2 {
+  margin: 0 0 4px;
+  color: var(--m-text-bright);
+  font-size: 16px;
+}
+.m-app-part > p {
+  margin: 0 0 8px;
+}
+.m-app-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-app-scopes code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--m-hover);
+  font-size: 13px;
+}
+.m-app-secret {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.m-app-secret > span:first-child {
+  flex: none;
+  min-width: 130px;
+  overflow-wrap: anywhere;
+}
+.m-app-secret code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-app-ask {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 8px 0;
+}
+
+.m-app-ask textarea {
+  resize: vertical;
+}
+
+.m-app-once {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-app-good {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-present);
+}
+.m-app-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

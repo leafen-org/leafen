@@ -31,7 +31,7 @@ func recordPageLeft(event *core.RequestEvent) error {
 		!pageAnalyticsIdentityPattern.MatchString(input.PageID) ||
 		(input.RowID != "" && !pageAnalyticsIdentityPattern.MatchString(input.RowID)) ||
 		(input.ContainerID != "" && (input.RowID != "" || !pageAnalyticsIdentityPattern.MatchString(input.ContainerID))) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, firstNonempty(requestBodyProblem("page left", err), pageAnalyticsTargetProblem("", input.PageID, input.RowID, input.ContainerID)))
 	}
 	authorization, err := authorizePage(event.App, user.Id, input.PageID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {

@@ -29,7 +29,11 @@ makes a visitor from the internet look like one from that network. In a
 container such a visitor sets the server up with a name alone only in the
 first 12 hours after it first started; after them, open the setup link the
 install printed (`docker compose exec leafen leafen setup link` shows it
-again).
+again). Behind a reverse proxy or a tunnel, have it pass each visitor's
+address on, and set the server up right after it starts; opened at a public
+name where none is passed, or only the container network's own (a proxy in a
+container behind such a port mapping), the setup takes the setup link's code
+([First administrator](self-hosting.md#first-administrator)).
 
 ## For agents
 
@@ -201,7 +205,8 @@ they are given.
    on that device (or choose "Log in with a code" on Leafen's login). Until
    Leafen has an address of its own (step 3), the link names this computer's
    (`127.0.0.1`), so another device opens Leafen at the address it reaches
-   and enters the code there. The same adds another device later. In the
+   and enters the code there; on a server an administrator has opened at
+   its address on the home or office network, the link names that address. The same adds another device later. In the
    desktop app, another Leafen (a company or team server) is added beside
    this one the same way:
    `leafen setup sign-in <address> --code <code>`, with a code from a device
@@ -407,16 +412,19 @@ they are given.
 4. Choose **Start new on this computer** (or **Log in** for a Leafen you use
    already) and enter your name. That is the first account. The app's window
    then shows its start screen, whose **Pages** opens your workspace in this
-   computer's browser, logged in. **Open as an app** in its corner opens it
-   once in a window of its own instead of a browser tab: the app Chrome or
-   Edge installed from it, else their app window, which offers to install
-   it. To open pages, notifications and links that way every time, turn on
-   **Open pages as an app** in the app's preferences; the corner then says
-   **Open in the browser**. On a Mac without Chrome or Edge they open in the
-   browser, where Safari's File › Add to Dock… makes them an app.
+   computer's browser, logged in — for several pages at once, use the
+   browser's tabs.
+
+   **Open in app window** on the corner of **Pages** opens it in the app's
+   own window instead, which has no tabs. Its title bar says where you
+   are, takes you back with **Start screen** (its nine dots) and opens what
+   you are looking at in the browser, logged in, with **Open on the web**.
+   What the window hasn't sent to the server yet goes first. To skip the
+   start screen, turn on **Open Pages when Leafen starts** in the app's
+   preferences.
 
 To use it from a phone or another computer, choose the workspace name in the
-browser's sidebar › **Add a device** (also in Settings › Account, the row with your
+sidebar › **Add a device** (also in Settings › Account, the row with your
 name) and scan its QR code with the other device's camera (or the Leafen app,
 once released), or choose **Log in with a code** on that device's login screen and type the code it shows. To reach it
 from outside your network, open **Access from outside** on the server admin page
@@ -431,6 +439,12 @@ On Linux, Docker's commands take `sudo` (`sudo docker compose up -d`) unless
 your user is in the `docker` group (`sudo usermod -aG docker $USER`, then sign
 in again) — a group that can do anything as root on that machine. The
 commands below are shown without `sudo`.
+
+The image is about 386 MB to download and about 690 MB on disk once pulled;
+a new server's data adds 31 MB. Compose gives the container 2 GiB of memory, of
+which a new server used 309 MB and one with a small team's synthetic data at
+most 787 MB when measured
+([Self-hosting: How much one server holds](self-hosting.md#how-much-one-server-holds)).
 
 The server needs no screen and no agent: its first run is a page that opens
 in a browser on any computer that reaches it (below), and an agent can do the
@@ -462,8 +476,10 @@ network, where the setup asks no code.
    `http://127.0.0.1:8090/setup#code=…` address with a one-time code, as the
    server's own computer opens it; run it again to see the link again. From
    another computer on the same network (a home's or an office's, or
-   Tailscale), open `http://<the server's name or IP address>:8090/setup`:
-   from there the setup asks no code. Where port 8090 isn't open to that computer, forward
+   Tailscale), open it with the server's name or IP address in place of
+   `127.0.0.1`, as the line under the link says, or open
+   `http://<the server's name or IP address>:8090/setup`: from there the
+   setup asks no code. Where port 8090 isn't open to that computer, forward
    it over SSH instead and open the address as printed:
 
    ```sh
@@ -549,8 +565,9 @@ Leafen is in Unraid's [**Apps**](https://ca.unraid.net/apps/leafen-1bc12r20r7qmn
 
 If the page asks for the setup link instead, open the **Docker** tab, click
 Leafen's icon and choose **Logs**: the link is on the line after "Open the
-Leafen first-run setup URL in a browser". Open it with `127.0.0.1:8090`
-replaced by the server's address and its WebUI port;
+Leafen first-run setup URL in a browser", and the line under it says to put
+the server's name or IP address in place of `127.0.0.1`. Open it so, with the
+WebUI port in place of `8090` where you changed it;
 `docker exec Leafen leafen setup link` in Unraid's terminal prints it again.
 Updating is a press on the **Docker** tab ([Updating](#updating)).
 

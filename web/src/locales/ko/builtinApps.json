@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "한글 문서",
-    "description": "페이지에 붙은 한글(HWP·HWPX) 문서를 한컴오피스 없이 열어 읽고 편집하며, 원래 형식으로 저장합니다.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "한글 문서",
-          "newFiles": {
-            "0": {
-              "name": "한글 문서"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "가져오기 도구함",
     "description": "다른 도구의 공간과 노트를 이사 계획·보고서와 함께 리펜으로 옮깁니다. Confluence·Evernote·Logseq·SiYuan·Obsidian 보관함·Markdown 내보내기.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API 토큰"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "한글 문서",
+    "description": "페이지에 붙은 한글(HWP·HWPX) 문서를 한컴오피스 없이 열어 읽고 편집하며, 원래 형식으로 저장합니다.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "한글 문서",
+          "newFiles": {
+            "0": {
+              "name": "한글 문서"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "내 결재 대기",
-        "description": "내가 결정할 결재 요청입니다."
+        "description": "내가 결정할 결재 요청을 50개씩 줍니다. 다음은 nextCursor를 cursor로 주세요."
       },
       "overview": {
         "name": "현황"
+      },
+      "more": {
+        "name": "더 보기"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "메일",
-    "description": "조직 메일 서버나 Gmail의 내 메일함: 받은편지함과 메일 읽기, 확인한 뒤 보내기, 새 메일이 오면 알림까지.",
+    "description": "조직 메일 서버나 Gmail의 내 메일함: 받은편지함과 다른 폴더, 메일 읽기, 확인한 뒤 보내기, 새 메일이 오면 알림까지.",
     "settings": {
       "imap": {
         "name": "받는 메일 서버(IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "받은편지함",
-        "description": "내 받은편지함의 최근 메일입니다."
+        "description": "내 받은편지함이나 다른 폴더의 최근 메일입니다."
+      },
+      "folders": {
+        "name": "폴더",
+        "description": "내 메일 폴더입니다. 받은편지함·보낸편지함·임시보관함·스팸·휴지통과 내가 만든 폴더, Gmail 라벨까지, 폴더마다 쓰임과 inbox·read가 folder로 받는 id가 있습니다. 답에 next가 있으면 일부이니 그것을 cursor로 주어 나머지를 받습니다."
       },
       "read": {
         "name": "메일 읽기",
-        "description": "메일 한 통의 본문을 읽고 읽음으로 표시합니다."
+        "description": "받은편지함이나 다른 폴더의 메일 한 통을 읽고 읽음으로 표시합니다."
       },
       "send": {
         "name": "메일 보내기",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "드라이브",
+    "name": "WebDAV 드라이브",
     "description": "Finder·Windows 탐색기·Office에서 리펜의 페이지와 파일을 WebDAV 폴더로 엽니다. 내 파일과 공유 파일 자리도 있습니다.",
     "surfaces": {
       "importSources": {

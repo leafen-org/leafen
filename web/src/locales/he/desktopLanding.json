@@ -6,29 +6,40 @@
   "building": "בבנייה",
   "messengerBuilding": "המסנג'ר נמצא בבנייה.",
   "messengerSoon": "בקרוב",
+  "drive": "כונן",
+  "driveKinds": "כלים כמו Google Drive · Dropbox · OneDrive",
+  "office": "משרד",
+  "officeKinds": "כלים כמו Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} מחובר",
+  "agentsConnected_two": "{{count}} מחוברים",
+  "agentsConnected_other": "{{count}} מחוברים",
+  "officeDocument": "קובצי Word",
+  "officeSpreadsheets": "קובצי Excel",
+  "officePresentation": "קובצי PowerPoint",
+  "officeHwp": "קובצי Hangul",
   "opening": "פותח בדפדפן...",
   "opened": "נפתח בדפדפן.",
   "openFailed": "לא ניתן היה לפתוח אותו בדפדפן. יש ללחוץ שוב.",
-  "openAsApp": "פתיחה כאפליקציה",
-  "openInBrowser": "פתיחה בדפדפן",
-  "openingApp": "פותח כאפליקציה…",
-  "openedInstalled": "נפתח באפליקציה המותקנת.",
-  "openedWindow": "נפתח כאפליקציה.",
+  "switchService": "החלפת שירות",
+  "startScreen": "מסך הפתיחה",
+  "openOnWeb": "פתיחה באינטרנט",
+  "openInAppWindow": "פתיחה בחלון האפליקציה",
+  "sendingFirst": "בתהליך שליחה לשרת של מה ששיניתם בחלון הזה. לאחר שהכול יישלח, זה ייפתח באינטרנט.",
+  "sendingAway": "השרת אינו מגיב, ולכן חלק מהשינויים שנעשו בחלון הזה טרם נשלחו. כשהשרת יענה הם יישלחו, ואז זה ייפתח באינטרנט.",
+  "sendingLeave": "בתהליך שליחה לשרת של מה ששיניתם בחלון הזה. חזרה לשירותים לאחר שהכול יישלח.",
+  "sendingStop": "עצירה",
   "openAppFailed": "לא ניתן היה לפתוח אותו. יש ללחוץ שוב.",
   "pagesWindow": {
-    "title": "פתיחת דפים כאפליקציה",
-    "help": "דפים, התראות וקישורים נפתחים בחלון של Leafen בלבד, בלי כרטיסיות ובלי שורת כתובת — באפליקציה ש-Chrome או Edge התקינו, או בחלון האפליקציה שלה — במקום בכרטיסיית דפדפן.",
-    "noAppBrowser": "אין Chrome או Edge ב-Mac הזה כדי לפתוח דפים כאפליקציה, ולכן הם נפתחים בדפדפן. ב-Safari, קובץ › הוספה ל-Dock… הופך אותם לאפליקציה."
-  },
-  "installOffer": {
-    "title": "התקנת Leafen כאפליקציה",
-    "detailMac": "כשהיא מותקנת, יש לה סמל משל עצמה ב-Dock וב-⌘Tab, ואפליקציית המחשב פותחת בה דפים.",
-    "detailWindows": "כשהיא מותקנת, יש לה סמל משל עצמה בשורת המשימות ובתפריט התחל, ואפליקציית המחשב פותחת בה דפים.",
-    "install": "התקנה"
+    "atLaunchTitle": "פתיחת Pages בעת הפעלת Leafen",
+    "atLaunchHelpHere": "כאשר Leafen מופעל, הדפים נפתחים מיד בדפדפן שלכם, כשאתם מחוברים, במקום מסך בחירת השירות. לחיצה על הסמל של Leafen פותחת את המסך הזה."
   },
   "serverTitle": "שרת",
   "server": {
     "updateWaits": "גרסה חדשה יותר מוכנה"
+  },
+  "addApp": {
+    "cell": "הוספת אפליקציה",
+    "back": "מסך הפתיחה"
   },
   "status": {
     "ownHere": "המחשב הזה הוא השרת · רק מהמחשב הזה אפשר לפתוח אותו",
@@ -46,19 +57,5 @@
     "moreWorkspaces_other": "{{names}} ועוד {{count}}"
   },
   "preferences": "המחשב הזה",
-  "close": "סגירה",
-  "handedOver": {
-    "title": "מעתה הדפים נפתחים בדפדפן",
-    "opened_one": "הכרטיסייה שהייתה פתוחה נפתחה בדפדפן כפי שהייתה.",
-    "opened_two": "{{count}} הכרטיסיות שהיו פתוחות נפתחו בדפדפן כפי שהיו.",
-    "opened_other": "{{count}} הכרטיסיות שהיו פתוחות נפתחו בדפדפן כפי שהיו.",
-    "unopened_one": "כרטיסייה של חשבון שכבר לא מחובר לאפליקציה הזו לא נפתחה.",
-    "unopened_two": "{{count}} כרטיסיות של חשבונות שכבר לא מחוברים לאפליקציה הזו לא נפתחו.",
-    "unopened_other": "{{count}} כרטיסיות של חשבונות שכבר לא מחוברים לאפליקציה הזו לא נפתחו.",
-    "left_one": "דף עם טקסט שהשרת לא קיבל נשאר במכשיר הזה בלבד.",
-    "left_two": "{{count}} דפים עם טקסט שהשרת לא קיבל נשארים במכשיר הזה בלבד.",
-    "left_other": "{{count}} דפים עם טקסט שהשרת לא קיבל נשארים במכשיר הזה בלבד.",
-    "noticesMac": "ההתראות ממשיכות להגיע מ-Leafen בסרגל התפריטים.",
-    "noticesWindows": "ההתראות ממשיכות להגיע מ-Leafen באזור ההתראות של שורת המשימות."
-  }
+  "close": "סגירה"
 }

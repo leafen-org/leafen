@@ -112,7 +112,7 @@ func spoolAppEndpointBody(app core.App, head []byte, rest io.Reader) (*os.File, 
 	// (data_disk_floor.go), with its spool and the parts and joined file it
 	// is staged as (dataDiskPartsBytes) on the disk at once.
 	limit := int64(fileTransferMaxFileBytes)
-	room, known := dataDiskRoom(app)
+	room, known := storedFileRoom(app)
 	if known && room/3 < limit {
 		limit = room / 3
 	}
@@ -299,7 +299,7 @@ func (host *appWorkerHost) joinFiles(payload []byte) ([]byte, error) {
 	if err != nil {
 		return json.Marshal(map[string]string{"error": "the app has no workspace for that organization"})
 	}
-	limits, err := loadAppEndpointLimits(host.app, host.install.ID)
+	limits, err := loadAppEndpointLimits(host.app, host.install.ID, host.manifest.Endpoints...)
 	if err != nil {
 		return nil, err
 	}

@@ -12,7 +12,6 @@ import (
 	"unicode"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -35,7 +34,7 @@ func registerWorkspaceSettingsRoutes(event *core.ServeEvent) {
 		workspaceSettingsUpdateMethod,
 		apiRoot+workspaceSettingsUpdatePath,
 		updateWorkspaceSettings,
-	).Bind(apis.BodyLimit(workspaceSettingsMaxBodyBytes))
+	).Bind(requestBodyLimit(workspaceSettingsMaxBodyBytes))
 }
 
 func stringPointer(value string) *string {

@@ -3,6 +3,8 @@ import { isDiagnosticReference } from "@/lib/diagnosticTrace";
 import { nativeNotionImportErrorCodes, type NativeNotionImportJob } from "@/notionImportWire.generated";
 import { errorField } from "@/lib/errorField";
 import { bundleSourceWord } from "@/lib/bundleSourceWords";
+import { retryWaitText } from "@/lib/retryWait";
+import { joinSentences } from "@/lib/sentenceGap";
 
 // Why a Notion import or migration stopped, from the code its job kept, so the
 // window says what happened and what to do instead of only that it stopped
@@ -11,6 +13,9 @@ const reasonKeys: Record<string, string> = {
   LEAFEN_NOTION_IMPORT_PROVIDER_FAILED: "provider",
   LEAFEN_NOTION_IMPORT_PROVIDER_LIMITED: "provider",
   LEAFEN_NOTION_IMPORT_PROVIDER_UNREACHABLE: "provider",
+  // Asking again won't lift a block on the connection's API access: the run
+  // says so, apart from Notion not answering for a while.
+  LEAFEN_NOTION_IMPORT_PROVIDER_BLOCKED: "providerBlocked",
   LEAFEN_NOTION_IMPORT_TOKEN_REJECTED: "tokenRejected",
   LEAFEN_NOTION_IMPORT_CONNECTION_FAILED: "connection",
   LEAFEN_NOTION_IMPORT_CONNECTION_NOT_FOUND: "connection",
@@ -28,7 +33,7 @@ const reasonKeys: Record<string, string> = {
 // What Notion's migration blames on Notion — its answers, its token, the
 // connection, what it shares — another tool's reads as Leafen's own stop:
 // Leafen read that tool's bundle itself.
-const notionSideReasons = new Set(["provider", "tokenRejected", "connection", "scope"]);
+const notionSideReasons = new Set(["provider", "providerBlocked", "tokenRejected", "connection", "scope"]);
 
 // Leafen's own stops: no one foresaw them, so the reference the server
 // logged the failure under shows once under what they say, as every job
@@ -73,6 +78,7 @@ export function notionImportFailure(
 const providerFailureKeys: Record<string, string> = {
   [nativeNotionImportErrorCodes.providerLimited]: "importDialog:notionLimited",
   [nativeNotionImportErrorCodes.providerUnreachable]: "importDialog:notionUnreachable",
+  [nativeNotionImportErrorCodes.providerBlocked]: "importDialog:notionBlocked",
   [nativeNotionImportErrorCodes.providerFailed]: "importDialog:notionFailed",
 };
 
@@ -80,11 +86,15 @@ const providerFailureKeys: Record<string, string> = {
  * Why a request to Notion failed: Notion refusing the token (one just typed,
  * or a saved connection's), asking to wait, out of reach or not answering,
  * apart from Leafen's own failure (2026-10-25: a made-up token read only
- * "Notion 연결을 저장하지 못했습니다").
+ * "Notion 연결을 저장하지 못했습니다"). A wait Notion named (the answer's
+ * Retry-After) is said with how long it is, as every limit's is.
  */
 export function notionRequestFailureText(t: TFunction, error: unknown, otherwise: string, saved = false): string {
   if (notionTokenRejected(error)) return t(saved ? "importDialog:savedTokenRejected" : "importDialog:tokenRejected");
-  const key = providerFailureKeys[String(errorField(error, "code") ?? "")];
+  const code = String(errorField(error, "code") ?? "");
+  const wait = code === nativeNotionImportErrorCodes.providerLimited ? retryWaitText(errorField(error, "retryAfter"), t) : "";
+  if (wait) return joinSentences([t("importDialog:notionLimitedWithWait"), wait]);
+  const key = providerFailureKeys[code];
   return key ? t(key) : otherwise;
 }
 

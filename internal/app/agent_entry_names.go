@@ -12,6 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"golang.org/x/text/unicode/norm"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // Leafen's entry in an agent's settings is named after the server, the same
@@ -198,6 +200,7 @@ func agentListNamePowerShell(program string, folder bool) string {
 func claudeCodeLeafenEntryName(ctx context.Context, program string) (string, error) {
 	list := exec.CommandContext(ctx, program, "mcp", "list")
 	list.Dir = claudeCodeFolder()
+	commandline.NoConsoleWindow(list)
 	output, _ := list.Output()
 	names := []string{}
 	for _, line := range strings.Split(string(output), "\n") {

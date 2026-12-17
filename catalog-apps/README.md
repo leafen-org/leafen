@@ -4,7 +4,10 @@ Leafen's own apps that aren't inside its executable: they ship through
 Leafen's official app catalog (docs: [Distribution](../docs/apps.md#distribution)),
 and an administrator chooses which to install from "Browse apps". The
 executable carries only the apps a person expects to find from the start
-(`internal/app/builtinapps/README.md`); the rest are here, to choose.
+(`internal/app/builtinapps/README.md`); the rest are here, to choose. The
+Office Editor's folder is here too, though it is no app any more: it is the
+office's Word, Excel and PowerPoint engine package, which the executable
+carries (`internal/drive/engine_packages.go`).
 
 - Each folder is an app's folder: `leafen-app.json` and the package's `ui/`,
   `workers/`, `data/`, `templates/` and `site/`, as `leafen app build
@@ -16,7 +19,12 @@ executable carries only the apps a person expects to find from the start
   on any machine, and copies into `ui/` the shared screen modules
   (`builtin-apps/shared-ui`) its `shared-ui.json` names and the app SDK's
   screen module (`ui/leafen-app-sdk.js`, from `sdk/app/dist/index.js`);
-  `--check` fails when they are stale. A changed app needs a new `version`.
+  `--check` fails when they are stale. A changed app needs a new `version`:
+  a server that installed it takes a newer version only.
+  `node scripts/check-app-package-versions.mjs`, among the web build's
+  checks, fails when an app's package files changed while its version
+  stayed, against each version's fingerprint in
+  `scripts/app-package-versions.json`; `--write` keeps a new version's.
 - An app that takes files from elsewhere in Leafen's source, which keeps each
   once, packs them with its folder's `build-package.mjs`, which a release runs
   to make its package.
@@ -40,25 +48,36 @@ executable carries only the apps a person expects to find from the start
 
 The apps:
 
-- Office Editor (`office-editor`), no longer offered to new installs: opens
-  Word, Excel and PowerPoint files in WordCraft, GridCraft and DeckCraft, to
-  read them and, for someone who may change the page, edit them and save them
-  back in their own format (`catalog-apps/office-editor/README.md`). Without
-  it a pressed file opens in Leafen's own preview.
+- Office Editor (`office-editor`): the office's Word, Excel and PowerPoint
+  engine package, which opens those files in WordCraft, GridCraft and
+  DeckCraft, to read them and, for someone who may change the page, edit them
+  and save them back in their own format
+  (`catalog-apps/office-editor/README.md`). The executable embeds this folder's
+  package files (`embed.go`) as the office's own. The catalog no longer offers
+  it to new installs (`retired.json`); since 0.10.0 a server's install of it
+  is the office's.
 - Approvals (`approvals`): ask for approval, decide, and an overview; its rules
   are the worker's, and its requests database is locked.
 - Daily Briefing (`briefing`): a person's tasks by due date and unread
   mentions on its page, beside a page and in a block, and a morning notice at
   the hour they choose (kept in their own store).
-- Mail (`mail`): the person's inbox on the organization's mail server (IMAP
+- Mail (`mail`): the person's mailbox on the organization's mail server (IMAP
   and SMTP at the addresses the administrator sets, with the mail account
   each person gives Leafen) or in Gmail (IMAP and SMTP with the address and
   an app password the person gives, or a Google sign-in where the
-  administrator made a Google client), reading, sending after approval, and
-  a notice for new mail every five minutes. Its inbox, read and send are also
-  agents' tools; `leafen://guides/gmail` walks an agent through connecting
-  Gmail.
-- Drive (`webdav`), no longer offered to new installs: Finder, Windows
+  administrator made a Google client): the inbox and the person's other
+  folders — sent mail, drafts, spam, trash and the like, named by their
+  special use in the person's language, their own folders and Gmail's labels,
+  to pick one and read its mail (every folder is listed, page by page, and
+  those whose names the app can't open are counted at the list's end;
+  folders are only read: nothing is moved, renamed, made or deleted) —,
+  reading, sending after approval (a copy of
+  what went out kept in the Sent folder, where the server doesn't keep one
+  itself as Gmail does), and a notice for new mail in the inbox every five
+  minutes. Its inbox, folders, read and
+  send are also agents' tools; `leafen://guides/gmail` walks an agent through
+  connecting Gmail.
+- WebDAV drive (`webdav`), no longer offered to new installs: Finder, Windows
   Explorer, Office and sync tools reach Leafen over WebDAV at the endpoint
   `dav`, logged in with the person's app password: "Pages" shows each
   workspace's page tree as folders and a page's file blocks as its files
@@ -68,7 +87,13 @@ The apps:
   read for an agent, and its Obsidian card (Settings › Import) moves a synced
   vault, or a vault folder's ZIP, into pages: notes and folders as pages under
   the vault's, [[links]] and aliases as page mentions, and the next move of
-  the same vault carrying the migration on.
+  the same vault carrying the migration on. A build whose Leafen Drive is on
+  takes this app's place as the server starts: "My files" go to each person's
+  My Drive and "Shared files" to a shared drive of their own, with their names,
+  bytes and times; `dav` leads to the drive's WebDAV address and "Pages" is
+  gone (410); the app passwords sign in there; and the app goes to the apps'
+  trash once all its files came. A file that couldn't come keeps the app as it
+  was until a later start brings the rest.
 - Vault (`vault`), no longer offered: it was a trial of the app platform. A
   password vault Bitwarden's own apps use as their server, at its public
   endpoint `bw` with the organization after it
@@ -82,3 +107,9 @@ The apps:
   opened (`internal/app/app_platform_page_packs.go`).
 - Team Quiz (`team-quiz`, an example): four tables whose room loops ask the
   questions people add, with guests by link; results are kept locked.
+
+- `platform-revoked.json` is what the official catalog revokes of the app
+  platform's apps: `[{"key": "<a signing key's fingerprint>", "reason": "…"}]`
+  stops every package that key signed, `[{"digest": "<a package's digest>",
+  "reason": "…"}]` one package. `leafen app catalog` signs it into the index
+  as `platformRevoked`; servers read it with the catalog and stop what it names.

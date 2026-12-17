@@ -32,9 +32,10 @@ const (
 )
 
 // The kind of notice an approval asked of the person goes under: an app
-// someone asks for. Leafen's own actions, an outside service's tools and an
-// app's tools ask inside the agent's conversation instead (person_ask.go)
-// and leave no notice.
+// someone asked for, while people asked for apps — such notices stay in the
+// inbox. Leafen's own actions, an outside service's tools and an app's tools
+// ask inside the agent's conversation instead (person_ask.go) and leave no
+// notice.
 const appRequestNoticeKind = "app-request:"
 
 // The notices an agent hears of are those the person's inbox shows — what
@@ -202,7 +203,7 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 			notice.Type = mcpInboxType(notice)
 			notice.At = personClockStamp(time.UnixMilli(notice.OccurredAt), location)
 			if strings.HasPrefix(notice.Target, "/") {
-				notice.URL = notice.Target
+				notice.URL = pagesAddressOf(notice.Target)
 			}
 			kept = append(kept, notice)
 			if len(kept) == limit {

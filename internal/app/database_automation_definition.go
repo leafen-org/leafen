@@ -31,6 +31,7 @@ type storedDatabaseAutomationDefinition struct {
 	UpdatedFrontier int    `db:"updated_frontier"`
 	NextRunAt       int64  `db:"next_run_at"`
 	PausedReason    string `db:"paused_reason"`
+	PausedDetail    string `db:"paused_detail"`
 	CreatedBy       string `db:"created_by"`
 	UpdatedBy       string `db:"updated_by"`
 	CreatedAt       int64  `db:"created"`
@@ -109,7 +110,7 @@ func loadDatabaseAutomationDefinition(
 			[[definition]].[[scope_type]], [[definition]].[[view_id]], [[definition]].[[trigger_type]],
 			[[definition]].[[trigger_json]], [[definition]].[[action_json]], [[definition]].[[status]],
 			[[definition]].[[revision]], [[definition]].[[created_frontier]], [[definition]].[[updated_frontier]],
-			[[definition]].[[next_run_at]], [[definition]].[[paused_reason]],
+			[[definition]].[[next_run_at]], [[definition]].[[paused_reason]], [[definition]].[[paused_detail]],
 			[[definition]].[[created_by]], [[definition]].[[updated_by]],
 			[[definition]].[[created]], [[definition]].[[updated]]
 		FROM {{leafen_database_automation_definitions}} AS [[definition]]
@@ -132,6 +133,9 @@ func renderDatabaseAutomationDefinition(row storedDatabaseAutomationDefinition) 
 		TriggerType: row.TriggerType, ActionDocument: json.RawMessage(row.ActionJSON),
 		Status: row.Status, Revision: row.Revision,
 		PausedReason: row.PausedReason, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}
+	if row.Status == databaseAutomationStatusPaused && row.PausedDetail != "" {
+		response.PausedDetail, response.PausedStep = row.PausedDetail, databaseAutomationPausedStep(row.PausedDetail)
 	}
 	if row.NextRunAt > 0 {
 		response.NextRunAt = time.UnixMilli(row.NextRunAt).UTC().Format(time.RFC3339Nano)

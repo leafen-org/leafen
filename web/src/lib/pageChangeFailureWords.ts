@@ -4,6 +4,7 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { isServerUnreachable } from "@/lib/settingsErrors";
+import { errorField } from "@/lib/errorField";
 
 /**
  * What a change to a page the server refused, or couldn't take, says
@@ -12,11 +13,25 @@ import { isServerUnreachable } from "@/lib/settingsErrors";
  * lock, the move, the icon, the cover, or its look. A name's says the title
  * save's own words, and a server out of reach that it isn't saved. Before,
  * every change but a move said the title's ("현재 제목을 확인하세요").
- * `moves`: whether the change puts the page elsewhere.
+ * One whose page, or the page a move sends it into, is gone since the screen
+ * read it says so (goneMeanwhileWords). `moves`: whether the change puts the page elsewhere.
  */
 export function pageChangeFailureWords(change: NativePageMetadataChange, moves: boolean, error: unknown): string {
   if (isServerUnreachable(error) || change.title !== undefined) return authenticatedProductErrorMessage(error, "pageTitleUpdate");
-  return moveRefusalWords(error, i18next.t(failedChange(change, moves)));
+  return moveRefusalWords(error, goneMeanwhileWords(error, change.parentId) || i18next.t(failedChange(change, moves)));
+}
+
+/**
+ * What a change refused as not found (404) says: what it changes — the page,
+ * a database item, or the page a move sends it into (`destination`, named by
+ * the refusal) — was deleted for good elsewhere, or closed to the person,
+ * since the screen showing it read it; the screen's own list is read again
+ * as it says it. "" for any other failure.
+ */
+export function goneMeanwhileWords(error: unknown, destination?: string): string {
+  if (errorField(error, "status") !== 404) return "";
+  return i18next.t(destination && errorField(error, "targetId") === destination
+    ? "rowMenu:toast.destinationGoneMeanwhile" : "rowMenu:toast.pageGoneMeanwhile");
 }
 
 function failedChange(change: NativePageMetadataChange, moves: boolean) {
@@ -53,9 +68,9 @@ export function pageChangeLanded<T>(result: T | false): T {
 /**
  * Says the failure of a page change its caller made: nothing for one said
  * already (PageChangeSaid), else why it was held — the page in the trash or
- * locked (productErrorHeldMeaning.ts) — or `failed`, the caller's words.
+ * locked (productErrorHeldMeaning.ts) — or gone since (goneMeanwhileWords), or `failed`, the caller's words.
  */
 export function sayPageChangeFailure(notify: (message: string, tone: "error") => void, error: unknown, failed: string) {
   if (error instanceof PageChangeSaid) return;
-  notify(heldRefusalReason(error) || failed, "error");
+  notify(heldRefusalReason(error) || goneMeanwhileWords(error) || failed, "error");
 }

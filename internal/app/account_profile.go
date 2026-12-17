@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -29,7 +28,7 @@ type storedAccountProfileReceipt struct {
 func registerAccountProfileRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/account/profile", readAccountProfile)
 	event.Router.PATCH(apiRoot+"/account/profile", updateAccountProfile).
-		Bind(apis.BodyLimit(accountProfileMaxBodyBytes))
+		Bind(requestBodyLimit(accountProfileMaxBodyBytes))
 }
 
 func accountProfileFor(user *core.Record, revision int) accountProfileResponse {
@@ -187,9 +186,13 @@ func updateAccountProfile(event *core.RequestEvent) error {
 	}
 	input := accountProfileMutationInput{}
 	sent := accountProfileSentFields{}
-	if err := rereadableRequestBody(event); err != nil || event.BindBody(&input) != nil || event.BindBody(&sent) != nil ||
-		!normalizeAccountProfileInput(&input, sent, event.Request) {
-		return apiError(event, http.StatusBadRequest, errorCodeAccountProfileInvalid, "Check the profile.")
+	err := rereadableRequestBody(event)
+	if err == nil {
+		err = errors.Join(event.BindBody(&input), event.BindBody(&sent))
+	}
+	if err != nil || !normalizeAccountProfileInput(&input, sent, event.Request) {
+		return apiError(event, http.StatusBadRequest, errorCodeAccountProfileInvalid, refusalMessage("Check the profile.",
+			firstNonempty(requestBodyProblem("profile change", err), accountProfileProblem(input, sent))))
 	}
 	requestHash, err := accountProfileRequestHash(input, sent)
 	if err != nil {

@@ -25,7 +25,10 @@
     "deletedForever": "Dihapus permanen",
     "couldntDelete": "Tidak dapat menghapus halaman",
     "couldntRestore": "Tidak dapat memulihkan halaman",
-    "deletingAlready": "Halaman ini sudah dalam proses dihapus secara permanen. Halaman akan hilang dari Sampah setelah selesai."
+    "deletingAlready": "Halaman ini sudah dalam proses dihapus secara permanen. Halaman akan hilang dari Sampah setelah selesai.",
+    "restoredMeanwhile": "Sementara itu, halaman ini dipulihkan di tempat lain, jadi tidak dihapus selamanya.",
+    "databaseGoneMeanwhile": "Sementara itu, database ini telah dihapus permanen di tempat lain, atau ditutup untuk Anda.",
+    "databaseRestoredMeanwhile": "Sementara itu, database ini dipulihkan di tempat lain, jadi tidak dihapus selamanya."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} memasukkan halaman ini ke Sampah {{when}}.",

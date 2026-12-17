@@ -31,8 +31,6 @@
     "donut": "Donati",
     "number": "Nambari"
   },
-  "dateRangeDays_one": "siku {{count}}",
-  "dateRangeDays_other": "siku {{count}}",
   "empty": "Tupu",
   "legend": "Kielelezo cha chati",
   "missingProperty": "sifa iliyohifadhiwa",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Bado hakuna cha kuonyesha kwenye chati",
   "noGroupPropertyDesc": "Ongeza sifa ya uteuzi, hali, mtu, kisanduku cha kuteua, tarehe, nambari au maandishi ili kupanga chati hii kwa vikundi.",
   "total": "Jumla",
+  "donutCenterNames": {
+    "sum": "Jumla ya {{property}}",
+    "average": "Wastani wa {{property}}",
+    "median": "Wasawazi wa {{property}}",
+    "min": "Kiwango cha chini cha {{property}}",
+    "max": "Kiwango cha juu cha {{property}}",
+    "unique": "Idadi ya kipekee ya {{property}}"
+  },
   "unsupportedAggregateDesc": "Haiwezekani kukokotoa {{aggregate}} kutoka kwa {{property}}. Chagua sifa au hesabu inayolingana.",
   "unsupportedAggregateTitle": "Hesabu hii ya chati haipatikani",
   "untitledProperty": "Bila jina",
@@ -214,7 +220,7 @@
   "pictureFileName": "Chati",
   "editChart": "Hariri chati",
   "chartSettings": "Mipangilio ya chati",
-  "valueOfProperty": "{{aggregate}} ya {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} ya {{property}}",
   "dateBy": {
     "relative": "Husiana",

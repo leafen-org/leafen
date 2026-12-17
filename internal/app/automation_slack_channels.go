@@ -82,7 +82,7 @@ func readAutomationSlackChannels(event *core.RequestEvent) error {
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInteractiveAutomationInvalid, "Check the workspace.")
+		return apiError(event, http.StatusBadRequest, errorCodeInteractiveAutomationInvalid, refusalMessage("Check the workspace.", queryPathProblem))
 	}
 	// Whoever may write an automation in the workspace may see where it can post.
 	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceWrite); err != nil {
@@ -94,6 +94,8 @@ func readAutomationSlackChannels(event *core.RequestEvent) error {
 	connections, valid := databaseAutomationSlackConnections(os.Getenv(databaseAutomationSlackConnectionsEnvironment))
 	response := automationSlackChannelsResponse{Connections: []automationSlackConnection{}}
 	if valid {
+		// Slack answers in its own time, page by page; nothing is kept but in memory.
+		giveTurnsBack(event.Request)
 		ids := make([]string, 0, len(connections))
 		for id := range connections {
 			ids = append(ids, id)

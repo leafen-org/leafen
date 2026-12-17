@@ -1,0 +1,487 @@
+/* The Activity tab, as Slack's: in the sidebar's colors, its head (title and
+   the two views), its tabs, the bar (picking, unread alone, the filter,
+   search), the items by day — unread ones lit — with their hover tools, and
+   what shows with none. The rail's badges, the header bell's menu, muted
+   rows, the profile menu (pausing notifications), the preferences window and
+   a paused person's band are here too. */
+.m-rail-tab-icon {
+  position: relative;
+}
+.m-rail-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--m-rail-badge);
+  color: var(--m-rail-badge-text);
+  font: 700 10px/16px var(--m-font);
+  text-align: center;
+  box-sizing: border-box;
+}
+.m-activity {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-activity-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 12px 0 16px;
+}
+.m-activity-head h1 {
+  flex: 1;
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px/22px var(--m-font);
+}
+.m-activity-views {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+}
+.m-activity-views [aria-pressed="true"] {
+  background: var(--m-hover);
+}
+.m-activity-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-activity-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 6px;
+  border-bottom: 2px solid transparent;
+  color: var(--m-text);
+  font: 700 13px var(--m-font);
+}
+.m-activity-tabs [aria-selected="true"] {
+  border-bottom-color: var(--m-accent-line);
+  color: var(--m-text-bright);
+}
+.m-activity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--m-accent-line);
+}
+.m-activity-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.m-activity-pickall,
+.m-activity-filterholder {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-activity-pickall {
+  height: 30px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+}
+.m-activity-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  color: var(--m-text);
+  font: 700 13px var(--m-font);
+}
+.m-activity-chip[aria-pressed="true"] {
+  border-color: var(--m-link);
+  background: var(--m-link-soft);
+  color: var(--m-link);
+}
+.m-activity-pickmenu,
+.m-activity-filter {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 30;
+}
+.m-activity-filter {
+  width: 280px;
+  padding-bottom: 8px;
+}
+.m-activity-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.m-menu .m-activity-filter-head .m-icon-button {
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+}
+.m-activity-filter-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  font-size: 14px;
+}
+.m-activity-filter-part {
+  padding-left: 40px;
+}
+.m-activity-picked {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--m-hover-faint);
+  font-size: 13px;
+}
+.m-activity-list {
+  flex: 1;
+  overflow-y: auto;
+}
+.m-activity-day {
+  padding: 16px 16px 8px;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+}
+.m-activity-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--m-line);
+  cursor: pointer;
+}
+.m-activity-row:hover {
+  background: var(--m-hover-faint);
+}
+.m-activity-row.m-unread {
+  background: var(--m-highlight);
+}
+.m-activity-row.m-compact {
+  align-items: center;
+  padding: 6px 16px;
+  font-size: 13px;
+}
+.m-activity-pick {
+  margin-top: 10px;
+}
+.m-activity-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-hover);
+}
+.m-compact .m-activity-icon {
+  width: 20px;
+  height: 20px;
+}
+.m-activity-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.m-activity-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.m-activity-top strong,
+.m-activity-who {
+  color: var(--m-text-bright);
+}
+.m-unread .m-activity-top strong,
+.m-unread .m-activity-who {
+  font-weight: 900;
+}
+.m-activity-when {
+  font-size: 12px;
+}
+.m-activity-text {
+  color: var(--m-text);
+  overflow-wrap: anywhere;
+}
+.m-activity-reacted {
+  display: flex;
+  gap: 6px;
+}
+.m-activity-emoji {
+  font-size: 16px;
+}
+.m-activity-where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.m-activity-complete,
+.m-activity-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font: 700 13px var(--m-font);
+}
+.m-activity-complete {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-activity-seen {
+  margin-top: 2px;
+}
+.m-activity-who,
+.m-activity-place {
+  flex: none;
+  max-width: 120px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-activity-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-activity-kind {
+  display: flex;
+}
+.m-activity-tools {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  display: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-activity-row:hover .m-activity-tools,
+.m-activity-tools:has([aria-expanded="true"]) {
+  display: flex;
+}
+.m-activity-menu {
+  width: 260px;
+}
+.m-activity-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 80px 24px;
+  text-align: center;
+}
+.m-activity-empty strong {
+  color: var(--m-text-bright);
+}
+.m-activity-empty-mark {
+  font-size: 28px;
+}
+
+/* A bell struck through (muted): the set's bell, a line drawn over it. */
+.m-bell-off {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.m-bell-off::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1.5px;
+  height: 100%;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+.m-row.m-muted {
+  opacity: 0.55;
+}
+.m-row.m-muted[aria-current="true"] {
+  opacity: 1;
+}
+.m-row-muted {
+  display: flex;
+  margin-left: 4px;
+}
+.m-notify-menu {
+  width: 300px;
+}
+.m-menu .m-notify-choice {
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.m-notify-choice .m-menu-words {
+  flex: 1;
+}
+.m-notify-choice small {
+  display: block;
+  color: var(--m-text-dim);
+}
+.m-notify-more {
+  min-width: 200px;
+}
+.m-menu.m-activity-shows {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  left: auto;
+  width: 280px;
+}
+.m-menu.m-activity-shows button {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.m-modal.m-preferences {
+  width: min(800px, calc(100% - 40px));
+  height: min(668px, 92vh);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  box-sizing: border-box;
+}
+.m-preferences > .m-dialog-head {
+  height: 70px;
+  padding: 0 24px 0 28px;
+  border-bottom: 1px solid var(--m-line);
+  box-sizing: border-box;
+}
+.m-preferences-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.m-preferences-nav {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 205px;
+  padding: 16px;
+}
+.m-preferences-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--m-text-bright);
+}
+.m-preferences-nav button:hover:not([aria-selected="true"]) {
+  background: var(--m-hover);
+}
+.m-preferences-nav [aria-selected="true"] {
+  background: var(--m-selected);
+  color: var(--m-on-accent);
+}
+.m-preferences-pane {
+  flex: 1;
+  /* Slack's part ends 43 short of the window's edge, its scrollbar's room
+     among them, kept whether it shows or not. */
+  padding-block: 0 24px;
+  padding-inline: 12px 31px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+/* On a phone, one at a time, as Slack's app: the list of parts, or the part
+   pressed in it with the way back. */
+@media (max-width: 767px) {
+  .m-modal.m-preferences {
+    width: calc(100vw - 16px);
+  }
+  .m-preferences > .m-dialog-head {
+    gap: 4px;
+    padding: 0 12px 0 16px;
+  }
+  .m-preferences.m-listing .m-preferences-pane,
+  .m-preferences.m-showing .m-preferences-nav {
+    display: none;
+  }
+  .m-preferences.m-listing .m-preferences-nav {
+    width: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  .m-preferences.m-showing .m-preferences-pane {
+    padding: 4px 16px 24px;
+  }
+}
+.m-preferences-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.m-preferences-note {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-preferences-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.m-preferences-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--m-text-bright);
+  font: 14px var(--m-font);
+  box-sizing: border-box;
+}
+.m-paused-band {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 20px 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--m-hover-faint);
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+
+/* What folds into the rail's More. */
+.m-rail-badge.m-rail-dot {
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+}
+.m-rail-count {
+  margin-left: auto;
+  color: var(--m-text-dim);
+}

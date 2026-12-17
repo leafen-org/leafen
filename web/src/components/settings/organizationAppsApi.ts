@@ -35,9 +35,10 @@ export function setOrganizationAppSettings(session: Session, organizationId: str
     { method: organizationOperations.setAppSettings.method, body: JSON.stringify(input) }, session);
 }
 
-/** The organization's people, for choosing who may use an app (the tenancy is the organization's own). */
+/** The organization's people, for choosing who may use an app (the tenancy is the organization's own),
+ * by name in the order the screen's language reads names (<html lang> follows it). */
 export function listOrganizationAppPeople(session: Session, tenancy: string, query: string) {
-  const search = new URLSearchParams({ q: query.trim() });
+  const search = new URLSearchParams({ q: query.trim(), ...(document.documentElement.lang ? { locale: document.documentElement.lang } : {}) });
   return request<AppTenancyPeople>(`${path(organizationOperations.appPeople.path, organizationIdOf(tenancy))}?${search}`,
     { method: organizationOperations.appPeople.method }, session);
 }

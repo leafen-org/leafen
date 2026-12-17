@@ -24,6 +24,10 @@ import (
 // goes to one document only — a second document of the page opened beside it
 // writes under a random number, since two documents from the same stored
 // state would give two items one ID. Outside a transaction nothing is kept.
+// The server writes in one transaction at a time, so a writer another
+// transaction took is free: that one has ended, if only by a defect, which
+// calls nothing at its end — left taken then, the page took a new number at
+// every change until the server started again.
 
 // ygoServerWritersKept bounds the pages whose writer the server keeps; a page
 // past it takes a new writer at its next change.
@@ -39,11 +43,11 @@ type ygoServerWriterBook struct {
 	mu      sync.Mutex
 	entries map[string]*list.Element
 	order   *list.List
-	leased  map[string]struct{}
+	leased  map[string]*core.TxAppInfo // the transaction each is in
 }
 
 var ygoServerWriters = &ygoServerWriterBook{
-	entries: map[string]*list.Element{}, order: list.New(), leased: map[string]struct{}{},
+	entries: map[string]*list.Element{}, order: list.New(), leased: map[string]*core.TxAppInfo{},
 }
 
 // ygoServerWriter is the number a transaction writes a page's server change
@@ -69,11 +73,11 @@ func (book *ygoServerWriterBook) lease(app core.App, stream ygoStreamTables, roo
 		return writer
 	}
 	book.mu.Lock()
-	if _, held := book.leased[writer.key]; held {
+	if book.leased[writer.key] == transaction {
 		book.mu.Unlock()
 		return writer
 	}
-	book.leased[writer.key] = struct{}{}
+	book.leased[writer.key] = transaction
 	if element := book.entries[writer.key]; element != nil {
 		entry := element.Value.(*ygoServerWriterEntry)
 		writer.known, writer.client, writer.clock = true, entry.client, entry.clock
@@ -82,7 +86,9 @@ func (book *ygoServerWriterBook) lease(app core.App, stream ygoStreamTables, roo
 	writer.leased = true
 	transaction.OnComplete(func(error) error {
 		book.mu.Lock()
-		delete(book.leased, writer.key)
+		if book.leased[writer.key] == transaction {
+			delete(book.leased, writer.key)
+		}
 		book.mu.Unlock()
 		return nil
 	})

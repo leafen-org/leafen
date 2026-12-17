@@ -27,6 +27,7 @@ import popoverStyles from "./PageLayoutCardPopover.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { ownWords } from "@/lib/textDirection";
+import { PageLayoutFindEnd, usePageLayoutFind, findStyles } from "./PageLayoutFind";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { revealMovedCard } from "./pageLayoutReveal";
 
@@ -69,6 +70,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const { t } = useTranslation(["pageLayout", "rowProperties"]);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
   // The section whose name is asked, and what has the focus back after.
   const [renaming, setRenaming] = useState<{ id: string; returnTo: HTMLElement | null } | null>(null);
   const [visibilityFor, setVisibilityFor] = useState<{ id: string; button: HTMLButtonElement } | null>(null);
@@ -77,8 +79,16 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const visibilityButton = useRef<HTMLButtonElement | null>(null);
   // In the pages' order, as the canvas card and the page list them.
   const listed = layoutPropertyOrder(properties);
-  const matches = (property: GraphProperty) => !query.trim() || property.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const byId = (id: string) => listed.find((property) => property.id === id);
+  // The search lights what it finds in place, beside the chosen card and in a phone's sheet alike
+  // (usePageLayoutFind): the group's rows stepped through as listed, the title's from the end of the list.
+  const groupChosen = selected && selected !== "heading" ? moduleLocation(layout, selected) : null;
+  const findOrder = selected === "heading" ? [...listed].reverse()
+    : groupChosen && layout[groupChosen.place][groupChosen.index].kind === "properties"
+      ? propertyGroupBlocks(propertyGroupItems(layout, listed.map((property) => property.id)))
+        .flatMap((block) => block.rows.flatMap(({ item }) => byId(item.propertyId) ?? []))
+      : [];
+  const find = usePageLayoutFind(query, findOrder, sideRef);
   // What an option does: on a phone a line under its name, elsewhere its name's ⓘ.
   const switchRow = (label: string, on: boolean, change: (on: boolean) => void, data: string, note?: string) => (
     <button type="button" role="switch" aria-checked={on} className={styles.optionRow} onClick={() => change(!on)} data-layout-option={data}
@@ -90,8 +100,10 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   );
   const group = (key: string, children: ReactNode) => phone
     ? <div key={key} className={phoneStyles.group}>{children}</div> : <Fragment key={key}>{children}</Fragment>;
-  const sideClass = popover ? undefined : phone ? `${styles.side} ${phoneStyles.side}` : styles.side;
+  const sideClass = popover ? popoverStyles.side : phone ? `${styles.side} ${phoneStyles.side}` : styles.side;
   const labelClass = popover ? popoverStyles.label : phone ? `${styles.sideLabel} ${phoneStyles.label}` : styles.sideLabel;
+  // Beside the card the lists alone scroll, the name and the search keeping their place over them.
+  const lists = (children: ReactNode) => popover ? <div className={popoverStyles.lists} data-layout-side-lists>{children}</div> : children;
   const groupIds = listed.map((property) => property.id);
   const groupDrag = usePageLayoutDrag(propertyGroupItems(layout, groupIds).map((_, index) => index),
     (from, to, after) => onLayout(dropGroupItem(layout, groupIds, from, to, after)));
@@ -110,8 +122,9 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
       {drag ? handle(property.name, drag.handle) : null}
       <PropertyIcon property={property} size="regular" />
       {menu && onPropertyMenu ? (
-        <button type="button" className={moduleStyles.listName} aria-haspopup="menu" data-layout-list-property-name {...ownWords()}>{property.name}</button>
-      ) : <span {...ownWords()}>{property.name}</span>}{action}
+        <button type="button" className={moduleStyles.listName} aria-haspopup="menu" data-layout-list-property-name {...ownWords()}>
+          {find.name(property.id, property.name)}</button>
+      ) : <span {...ownWords()}>{find.name(property.id, property.name)}</span>}{action}
     </div>
   );
   // A row of the group's or the title's lists opens its property's menu, its eye, pin and "⠿" keeping their own
@@ -125,20 +138,24 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const searchClass = popover ? popoverStyles.searchInput : phone ? phoneStyles.search : styles.search;
   const searchField = (
     <input ref={searchRef} className={searchClass} value={query} placeholder={t("searchProperties")}
-      aria-label={t("searchProperties")} autoFocus={popover && fieldFocusOnOpen()} onChange={(event) => setQuery(event.target.value)} />
+      aria-label={t("searchProperties")} autoFocus={popover && fieldFocusOnOpen()} onChange={(event) => setQuery(event.target.value)}
+      onKeyDown={find.onKeyDown} />
   );
-  // A phone's clears by the shared "입력 값 지우기".
-  const search = phone ? <label className={`${phoneStyles.searchRow} ${phoneStyles.sideSearch}`}><Search size="page" aria-hidden="true" />{searchField}
+  // Its end: while it finds, the count and its steps (PageLayoutFindEnd), then the shared "입력 값 지우기".
+  const search = phone ? <label className={`${phoneStyles.searchRow} ${phoneStyles.sideSearch} ${findStyles.phoneField}`}>
+    <Search size="page" aria-hidden="true" />{searchField}<PageLayoutFindEnd find={find} phone />
     <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} /></label>
-    : popover ? <label className={popoverStyles.search}><Search size="small" aria-hidden="true" />{searchField}</label> : searchField;
+    : popover ? <label className={popoverStyles.search}><Search size="micro" aria-hidden="true" />{searchField}<PageLayoutFindEnd find={find} />
+      <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} /></label> : searchField;
 
   if (selected === "heading") {
     const pinned = layout.heading.pinned.flatMap((id) => (byId(id) ? [byId(id)!] : []));
     const unpinned = listed.filter((property) => !layout.heading.pinned.includes(property.id));
     return (
-      <div className={sideClass} data-layout-side="heading">
+      <div ref={sideRef} className={sideClass} data-layout-side="heading">
         {phone ? null : <div className={popover ? popoverStyles.head : styles.sideHead}><span>{t("modules.heading")}</span></div>}
         {group("search", search)}
+        {lists(<>
         <div className={labelClass}>{t("pinnedProperties")}</div>
         {/* Fifteen at most: told as it comes near, and why pinning stops at it. */}
         {pinned.length >= PAGE_LAYOUT_MAX_PINNED - 3 ? (
@@ -148,7 +165,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
               : t("pinnedNear", { count: pinned.length, max: PAGE_LAYOUT_MAX_PINNED })}
           </p>
         ) : null}
-        {group("pinned", <>{pinned.filter(matches).map((property) => propertyRow(property, (
+        {group("pinned", <>{pinned.map((property) => propertyRow(property, (
           <button type="button" aria-label={t("unpin", { name: property.name })} aria-pressed="true"
             onClick={() => onLayout(unpinProperty(layout, property.id))}><PinIcon size="small" weight="fill" aria-hidden="true" /></button>
         ), { handle: pinnedDrag.handle(layout.heading.pinned.indexOf(property.id)), target: pinnedDrag.target(layout.heading.pinned.indexOf(property.id)) }, true))}
@@ -158,13 +175,14 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           </button>
         ) : null}</>)}
         <div className={labelClass}>{t("unpinnedProperties")}</div>
-        {group("unpinned", unpinned.filter(matches).map((property) => propertyRow(property, (
+        {group("unpinned", unpinned.map((property) => propertyRow(property, (
           <button type="button" aria-label={t("pin", { name: property.name })} aria-pressed="false" disabled={pinned.length >= PAGE_LAYOUT_MAX_PINNED}
             title={pinned.length >= PAGE_LAYOUT_MAX_PINNED ? t("pinnedFull", { count: PAGE_LAYOUT_MAX_PINNED, max: PAGE_LAYOUT_MAX_PINNED }) : undefined}
             onClick={() => onLayout(pinProperty(layout, property.id))}><PinIcon size="small" aria-hidden="true" /></button>
         ), undefined, true)))}
         <div className={labelClass}>{t("options")}</div>
         {group("options", switchRow(t("propertyLabels"), layout.heading.labels, (labels) => onLayout({ ...layout, heading: { ...layout.heading, labels } }), "labels"))}
+        </>)}
       </div>
     );
   }
@@ -211,7 +229,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
       setRenaming({ id, returnTo: event.currentTarget });
     };
     return (
-      <div className={sideClass} data-layout-side="properties">
+      <div ref={sideRef} className={sideClass} data-layout-side="properties">
         {phone ? null : (
           <div className={popover ? popoverStyles.head : styles.sideHead}>
             <span>{t("modules.properties")}</span>
@@ -219,7 +237,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           </div>
         )}
         {group("search", search)}
-        {propertyGroupBlocks(items).map((block) => {
+        {lists(propertyGroupBlocks(items).map((block) => {
           const section = block.section;
           const head = section ? (
             <PageLayoutSectionRow key={section.id} name={section.name} label={section.name || t("newSection")} renaming={renaming?.id === section.id ? renaming : null}
@@ -230,7 +248,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           ) : null;
           const rows = <>{block.rows.map(({ item, index }) => {
             const property = byId(item.propertyId);
-            if (!property || !matches(property)) return null;
+            if (!property) return null;
             const shown = visibilityOf(property);
             return propertyRow(property, <>
               {editing ? (
@@ -253,7 +271,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           // A phone's section names its white group from over it; elsewhere it heads its part of the list.
           return phone ? <Fragment key={section?.id ?? "rows"}>{head}{group(`rows-${section?.id ?? ""}`, rows)}</Fragment>
             : <div key={section?.id ?? "rows"} className={popover ? popoverStyles.groupBlock : undefined} data-layout-group-block>{head}{rows}</div>;
-        })}
+        }))}
         {phone ? group("section", (
           <button type="button" className={styles.textButton} onClick={newSection} data-layout-add-section>
             <Plus size="small" aria-hidden="true" />{t("addSection")}

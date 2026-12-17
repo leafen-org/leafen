@@ -1,0 +1,364 @@
+/* Slack's Huddles view: its header's "새 허들", the band about huddles, the
+   cards that suggest one where the reader huddled of late, the filters, and
+   the huddles had, under the days they fall in, each a bordered card. Its
+   parts stand 54px in from the view's edges, as Slack's (34px and 20px). */
+.m-huddles .m-header-end {
+  gap: 8px;
+}
+.m-huddles-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-block: 0 1px;
+  padding-inline: 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 4px;
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+}
+.m-huddles-new:hover {
+  background: var(--m-hover);
+}
+.m-huddles-list {
+  container-type: inline-size;
+  flex: 1;
+  overflow-y: auto;
+  padding-block-end: 24px;
+}
+.m-huddles-inset {
+  margin-inline: 34px;
+  padding-inline: 20px;
+}
+.m-huddles-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 44px;
+  border: 1px solid var(--m-row-line);
+  background: var(--m-band);
+}
+.m-huddles-hero > div {
+  max-width: 517px;
+}
+.m-huddles-hero h2 {
+  margin-block: 0 8px;
+  color: var(--m-text-bright);
+  font: 900 22px/27.5px var(--m-font);
+}
+.m-huddles-hero p {
+  margin-block: 0 16px;
+  color: var(--m-text-dim);
+  font: 15px/22.5px var(--m-font);
+}
+.m-huddles-hero .m-huddles-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding-block: 0 1px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  background: var(--m-primary);
+  color: var(--m-on-accent);
+  font: 700 15px var(--m-font);
+}
+.m-huddles-hero > button:last-child {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 16px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+.m-huddles-hero > button:last-child:hover {
+  background: var(--m-hover);
+}
+.m-huddles-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block-start: 20px;
+}
+.m-huddles-suggest > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 301px;
+  height: 200px;
+  margin-block-end: 16px;
+  padding-inline: 8px;
+  border: 1px dashed var(--m-row-line);
+  border-radius: 8px;
+  background: var(--m-done-band);
+  color: var(--m-text-bright);
+}
+.m-huddles-suggest > button:hover {
+  background: var(--m-hover);
+}
+.m-huddles-suggest-faces {
+  display: flex;
+  gap: 8px;
+}
+.m-huddles-suggest-faces .m-avatar {
+  border-radius: 8px;
+}
+.m-huddles-suggest strong {
+  display: block;
+  font: 700 13px/19.5px var(--m-font);
+}
+.m-huddles-suggest small {
+  display: block;
+  color: var(--m-text-faint);
+  font: 13px/19.5px var(--m-font);
+}
+.m-huddles-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-end: 20px;
+}
+.m-huddles-filters > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-huddles-filters,
+.m-huddles-chips {
+  flex-wrap: wrap;
+}
+.m-huddles-filters > .m-huddles-chips {
+  gap: 8px;
+}
+.m-huddles-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding-inline: 8px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
+  white-space: nowrap;
+}
+.m-huddles-chip:hover {
+  background: var(--m-hover);
+}
+.m-huddles-chip[aria-pressed="true"],
+.m-huddles-chip.m-huddles-chip-on {
+  border-color: var(--m-selected);
+  background: var(--m-selected);
+  color: var(--m-on-accent);
+}
+.m-huddles-day {
+  padding-block-end: 16px;
+  color: var(--m-text-bright);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-huddles-card {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+  cursor: pointer;
+}
+/* One day's huddles stand as one card, a line between each. */
+.m-huddles-card.m-huddles-joined-above {
+  margin-block-start: -1px;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.m-huddles-card.m-huddles-joined-below {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.m-huddles-card:hover {
+  background: var(--m-message-hover);
+}
+.m-huddles-card + .m-huddles-day,
+.m-huddles-day-gap {
+  margin-block-start: 24px;
+}
+.m-huddles-icon {
+  position: relative;
+  margin-inline-end: 12px;
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--m-hover-faint);
+  color: var(--m-text);
+}
+.m-huddles-icon.m-huddle-on {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-huddles-icon > i {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--m-view);
+  border-radius: 50%;
+  background: var(--m-danger);
+}
+.m-huddles-what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-align: start;
+}
+.m-huddles-what strong {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  overflow: hidden;
+  font: 700 15px/22.5px var(--m-font);
+  white-space: nowrap;
+}
+.m-huddles-what small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-icon);
+  font: 13px/19.5px var(--m-font);
+}
+.m-huddles-what small,
+.m-huddles-what strong > span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.m-huddles-what small > span:first-child,
+.m-huddles-what strong > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-huddles-what small > i {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--m-text-faint);
+}
+.m-huddles-replies {
+  display: inline-flex;
+  margin-inline-start: 16px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 4px;
+  color: var(--m-text);
+  font: 700 13px var(--m-font);
+}
+.m-huddles-replies:hover,
+.m-huddles-more:hover {
+  background: var(--m-hover);
+}
+/* Their faces stand as Slack's, at the end of a box 76px wide. */
+.m-huddles-what + .m-huddle-people-faces {
+  margin-inline-start: 36px;
+}
+.m-huddles-replies + .m-huddle-people-faces {
+  margin-inline-start: 28px;
+}
+.m-huddles-card > .m-green {
+  margin-inline-start: 12px;
+}
+.m-huddles-menu-count {
+  margin-inline-start: auto;
+  padding-inline-start: 16px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-huddles-more {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+.m-huddles-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-block: 48px;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-huddles-none h2 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 700 18px var(--m-font);
+}
+.m-huddles-none p {
+  margin: 0;
+}
+.m-huddles-pick {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.m-huddles-pick > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 16px;
+  color: var(--m-text);
+  text-align: start;
+}
+.m-huddles-pick > button:hover,
+.m-huddles-pick > button:focus-visible {
+  background: var(--m-hover);
+}
+
+/* A view narrower than its parts at Slack's insets keeps them to the edges. */
+@container (max-width: 560px) {
+  .m-huddles-inset {
+    margin-inline: 0;
+    padding-inline: 16px;
+  }
+  .m-huddles-what + .m-huddle-people-faces,
+  .m-huddles-replies + .m-huddle-people-faces {
+    margin-inline-start: 8px;
+  }
+  .m-huddles-replies {
+    margin-inline-start: 8px;
+  }
+}
+
+@media (max-width: 767px) {
+  .m-huddles-inset {
+    margin-inline: 0;
+    padding-inline: 16px;
+  }
+  .m-huddles-hero {
+    padding: 24px 16px;
+  }
+  .m-huddles-suggest > button {
+    width: 100%;
+  }
+}

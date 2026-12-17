@@ -1,10 +1,13 @@
-import { type Ref, useId } from "react";
+import { type RefObject, useEffect, useId, useRef } from "react";
+import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import type { TextSpan } from "@/lib/types";
 import { useCommentMentionSnapshot } from "@/components/comments/commentMentionContext";
 import { RichTextCellEditor, type RichTextCellHandle } from "./RichTextCellEditor";
 import { RichTextCellText } from "./RichTextCellText";
 import { cellSpans } from "./richTextCellModel";
 import editorStyles from "../editor/editorStyles.generated.module.css";
+import { listenForSteppedName } from "../editor/nameRunSteps";
+import { requestPageUndo } from "../editor/pageUndo";
 import styles from "./DatabaseTitleField.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { useNameRestsOnWideTouch } from "./restingNameTouch";
@@ -58,7 +61,7 @@ export function respelledName(spans: readonly TextSpan[] | undefined, from: stri
  * (databaseNameReading). On a wide touch screen it rests, its words only,
  * until a tap or the caret's coming makes it editable (useNameRestsOnWideTouch).
  */
-export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, className, dataAttributes, ...rest }: {
+export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, className, dataAttributes, steps, handleRef, ...rest }: {
   value: string;
   /** The name's formatting, when it has any. */
   spans?: readonly TextSpan[];
@@ -79,19 +82,29 @@ export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, cla
   onKeyDown?(event: KeyboardEvent): boolean | undefined;
   onFocus?(): void;
   onFinish?(): void;
-  handleRef?: Ref<RichTextCellHandle>;
+  handleRef?: RefObject<RichTextCellHandle | null>;
+  /** The page whose ⌘Z its typing is a step of, and whose name it is there (nameRunSteps.ts): ⌘Z in it is the page's. */
+  steps?: { pageId: string; target: string };
 }) {
+  const own = useRef<RichTextCellHandle>(null), field = handleRef ?? own, target = steps?.target;
+  // A name a step writes shows though the caret is in the field, which holds off others' till it leaves.
+  useEffect(() => target ? listenForSteppedName(target, ({ title, spans: stepped }) => field.current?.set(stepped.length ? stepped : title ? [{ text: title }] : []))
+    : undefined, [field, target]);
   const mentions = useCommentMentionSnapshot();
   const fieldId = useId();
   useNameRestsOnWideTouch(() => document.querySelector<HTMLElement>(`[data-name-field="${CSS.escape(fieldId)}"]`));
   return (
-    <RichTextCellEditor {...rest} className={`${editorStyles.plainMarks} ${databaseNameReading.className} ${className ?? ""}`} spans={spans} value={value}
+    <RichTextCellEditor {...rest} handleRef={field} className={`${editorStyles.plainMarks} ${databaseNameReading.className} ${className ?? ""}`} spans={spans} value={value}
       dataAttributes={{ dir: databaseNameReading.dir, ...dataAttributes, "data-name-field": fieldId }}
       mentionSnapshot={mentions} holds="title" typedRules phoneName
       onChange={(change) => onTitleChange(change.value, change.spans ?? [])}
       onKeyDown={(event) => {
-        const owned = onKeyDown?.(event);
+        const owned = onKeyDown?.(event), letter = chordLetter(event);
         if (owned !== undefined) return owned;
+        if (steps && primaryModifier(event) && !event.altKey && (letter === "z" || letter === "y")) {
+          requestPageUndo(steps.pageId, event.shiftKey || letter === "y");
+          return true;
+        }
         // Enter, with ⇧ or ⌘ too, keeps the caret in the name.
         return fieldEnter(event) ? true : undefined;
       }} />

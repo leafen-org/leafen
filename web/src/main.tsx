@@ -1,3 +1,5 @@
+// Nothing of the app runs in another site's frame (packagedPageFrames.ts).
+import "@/lib/packagedPageFrames";
 import "@/lib/fetchDeadlineInstall";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -7,24 +9,24 @@ import { keepDroppedFilesInApp } from "./lib/fileDropGuard";
 import { composePastedText } from "./lib/composedPastes";
 import { appStylesReady } from "./lib/appStyles";
 import { KeychainPromptNotice } from "@/components/loading/KeychainPromptNotice";
-import { InstallOffer } from "@/components/loading/InstallOffer";
-import { watchInstallOffer } from "@/lib/installOffer";
 import { ProductLoadingScreen } from "@/components/loading/ProductLoadingScreen";
 import { ServerKeyChangedScreen } from "@/components/loading/ServerKeyChangedScreen";
 import { StartupRecoveryScreen } from "@/components/loading/StartupRecoveryScreen";
-import { loadSession } from "@/lib/authSessionStore";
+import { loadSession, signInsRead } from "@/lib/authSessionStore";
 import { loadAuthenticatedSession } from "@/components/auth/authenticatedModules";
 import { takeAddressHandoff } from "@/lib/addressHandoff";
 import { initI18n } from "@/i18n";
 import { AppLocale } from "@/lib/appLocale";
 import { startLocalBundleFreshnessWatch } from "@/lib/devBundleFreshness";
-import { FirstRunPending, LocalServerFailedError, startPackagedClient } from "@/lib/packagedClient";
+import { FirstRunPending, LocalServerFailedError, startPackagedClient, type ServerStartState } from "@/lib/packagedClient";
+import { openKeptAccountsOnFirstStart } from "@/lib/firstStartAccounts";
 import { followAgentSignIns } from "@/lib/agentCodeSignIn";
 import { followKeychainPrompt, keychainPromptShowing } from "@/lib/keychainPrompt";
 import { FirstInstall } from "@/components/firstInstall/FirstInstall";
 import { ServerKeyChangedError } from "@/lib/serverKeyPin";
 import { registerServiceWorker } from "@/lib/serviceWorker";
-import { reloadAfterStartWithoutServer } from "@/lib/reloadAtRest";
+import { reloadAfterStartWithoutServer, reloadWhenAtRest } from "@/lib/reloadAtRest";
+import { watchCutAppFiles } from "@/lib/failedAppFiles";
 import { announceUpdateReady } from "@/lib/updateReadyNotice";
 import { watchStaleBuild } from "@/lib/staleBuild";
 import { watchOverflowTitles } from "@/lib/overflowTitles";
@@ -39,6 +41,7 @@ import { watchFocusThroughWaits } from "@/lib/focusThroughWaits";
 import { watchPressesBehindHeldTyping } from "@/lib/pressBehindHeldTyping";
 import { watchSwitchTurns } from "@/lib/switchTurns";
 import { watchWebKitPressFocus } from "@/lib/webkitPressFocus";
+import { followDesktopMenuKeys } from "@/lib/desktopMenuKeys";
 import { settleViewportKeys } from "@/lib/iosViewport";
 import { watchSoftKeyboard } from "@/lib/softKeyboard";
 import { watchKeyboardDownEndsEditing } from "@/lib/keyboardDownEndsEditing";
@@ -50,7 +53,7 @@ import { appWindowAccount, rememberAppWindowAccount } from "@/lib/appWindowAccou
 import { absorbRemoteSignOutAddress, checkRemoteSignOutRequest, takeRemoteSignOutRequest } from "@/lib/remoteSignOut";
 import { openHandedAccount } from "@/lib/serverAccounts";
 import { forwardOldPageAddress } from "@/lib/router";
-import { markQuickSearchWindow } from "@/lib/quickSearchWindow";
+import { isQuickSearchWindow, markQuickSearchWindow, quickSearchWithoutSearch } from "@/lib/quickSearchWindow";
 import { applyContrast, followContrastChanges, getContrastPref } from "@/lib/contrast";
 import { applyTheme, followThemeChanges, getThemePref } from "@/lib/theme";
 import { markScreenKind } from "@/lib/screenKind";
@@ -92,8 +95,6 @@ startLocalBundleFreshnessWatch();
 startEachInputFresh();
 // A press waits behind the words typed before it, still on their way to their place.
 watchPressesBehindHeldTyping();
-// A window of its own the desktop app opened the pages in offers to install them (installOffer.ts).
-watchInstallOffer();
 
 const rootElement = document.getElementById("root");
 
@@ -141,7 +142,7 @@ const styles = appStylesReady();
 let drawn = false;
 const root = { render: (node: ReactNode) => {
   drawn = true;
-  void styles.then(() => reactRoot.render(<AppLocale>{node}<KeychainPromptNotice /><InstallOffer /></AppLocale>));
+  void styles.then(() => reactRoot.render(<AppLocale>{node}<KeychainPromptNotice /></AppLocale>));
 } };
 // Before anything is drawn — the app opening another server waits on its
 // sign-in kept there — the loading screen comes up to say it.
@@ -164,10 +165,11 @@ function boot() {
   absorbAppComputerMark();
   absorbRemoteSignOutAddress();
   forwardOldPageAddress();
-  // A sign-in carried over from the server's earlier address comes first;
-  // then the account another server's page asked this one to open in, or
-  // to sign out of, becomes the one used here.
-  void takeAddressHandoff().then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
+  // The sign-ins this browser holds come first, as the disk has them where the
+  // page's storage lost them (signInsOnDisk.ts); then a sign-in carried over
+  // from the server's earlier address; then the account another server's page
+  // asked this one to open in, or to sign out of, becomes the one used here.
+  void signInsRead().then(takeAddressHandoff).then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
     const initialSession = loadSession();
     // Another server's page asking this one to sign out finds nobody signed
     // in here: nothing to end, so it goes straight back (a signed-in page
@@ -191,16 +193,13 @@ function boot() {
 }
 
 let started = false;
-function showStarting(updating = false) {
+// A new version bringing its data up to date, or a start waiting for another
+// program to finish with it, says so, not that it is slow.
+function showStarting(state: ServerStartState) {
   const render = () => {
-    if (!started) root.render(<StrictMode><ProductLoadingScreen deferred source="device" updating={updating} /></StrictMode>);
+    if (!started) root.render(<StrictMode><ProductLoadingScreen deferred source="device" start={state} /></StrictMode>);
   };
   void initI18n(appWindowAccount()).then(render, render);
-}
-
-// A new version bringing its data up to date says so, not that it is slow.
-function showUpdating() {
-  showStarting(true);
 }
 
 // Slow to start, the startup recovery screen shows what can be done while
@@ -216,19 +215,28 @@ function startPackaged() {
   // An agent may add another Leafen to the app from its conversation, past
   // the first screen (which takes its own while it shows).
   followAgentSignIns();
-  void startPackagedClient(showStarting, showSlow, showUpdating).then(() => {
+  void startPackagedClient(showStarting, showSlow).then(() => {
     started = true;
     boot();
   }, (error: unknown) => {
     started = true;
+    // The command search's window has no search before the app's own window
+    // has started it: the first screens stay that window's.
+    if (isQuickSearchWindow()) {
+      quickSearchWithoutSearch();
+      return;
+    }
     if (error instanceof FirstRunPending) {
       // A first start asks before anything; starting fresh here starts the
-      // app's own server, and the page then finds it.
+      // app's own server, and the page then finds it. One where another of
+      // the maker's apps signed in opens on those accounts instead.
       const render = () => root.render(<StrictMode><FirstInstall onStartHere={() => {
         started = false;
         startPackaged();
       }} /></StrictMode>);
-      void initI18n(appWindowAccount()).then(render, render);
+      const ask = () => void initI18n(appWindowAccount()).then(render, render);
+      if (error.firstStart) void openKeptAccountsOnFirstStart().then((opened) => { if (!opened) ask(); }, ask);
+      else ask();
       return;
     }
     failed(error);
@@ -266,6 +274,9 @@ registerServiceWorker(announceUpdateReady);
 reloadAfterStartWithoutServer();
 // A module a click needs that a newer build no longer has says so.
 watchStaleBuild();
+// A build file this browser kept cut short is fetched anew; a style sheet so
+// loads the page again once it is at rest (failedAppFiles.ts).
+watchCutAppFiles(() => reloadWhenAtRest({ shown: true, why: "cut-style" }));
 watchOverflowTitles();
 watchIconTips();
 watchFieldRefusals();
@@ -277,6 +288,7 @@ watchTypingFade();
 watchFocusThroughWaits();
 watchSwitchTurns();
 watchWebKitPressFocus();
+followDesktopMenuKeys();
 settleViewportKeys();
 watchSoftKeyboard();
 watchKeyboardDownEndsEditing();

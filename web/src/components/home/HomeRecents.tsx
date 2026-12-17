@@ -19,7 +19,7 @@ import { editorName } from "@/lib/peopleDirectory";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
 import { relativeAgoLabel } from "@/lib/relativeTime";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import type { Page, Session } from "@/types";
 import type { RecentEdit } from "@/workspaceMembershipWire.generated";
 import styles from "./HomeView.module.css";
@@ -176,7 +176,7 @@ export function HomeRecentEdits({ session, workspaceId }: { session: Session; wo
   const pages = useProductPages()?.pages;
   const key = `${session.user.id}\u0000${workspaceId}`;
   const [load, setLoad] = useState<EditsLoad>({ state: "loading", of: key });
-  const [attempt, setAttempt] = useState(0);
+  const [attempt, setAttempt] = useState(0), [tries] = useState(triesInRow);
   useEffect(() => {
     const controller = new AbortController();
     let stopRetry: (() => void) | undefined;
@@ -193,13 +193,13 @@ export function HomeRecentEdits({ session, workspaceId }: { session: Session; wo
           return;
         }
         setLoad(editsLastRead.get(key) ?? { state: "offline", of: key });
-        stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1));
+        stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1), tries);
       });
     return () => {
       controller.abort();
       stopRetry?.();
     };
-  }, [attempt, key, session, workspaceId]);
+  }, [attempt, key, session, tries, workspaceId]);
   const pagesById = pagesByIdOf(pages ?? []);
   const here: EditsLoad = load.of === key ? load : { state: "loading", of: key };
   const shown = (here.state === "ready" ? here.list : []).filter((edit) => {

@@ -233,7 +233,8 @@ export function AutomationAddPageTemplate({ action, number, templates, onChange 
       <span>{chosen ? chosen.name || t("untitled") : t("automationTemplateEmpty")}</span><ChevronDown size="tiny" aria-hidden="true" />
     </button>
     {after ? <span className={editorStyles.actionTitleText} data-head-word>{after}</span> : null}
-    {open ? <AutomationChoicePopover label={t("automationTemplatePick")} title={t("automationTemplatePick")} width={280} trigger={button.current}
+    {/* Its list right under the chip and centred on it, as the open target's way of opening is. */}
+    {open ? <AutomationChoicePopover label={t("automationTemplatePick")} title={t("automationTemplatePick")} width={280} align="center" flush trigger={button.current}
       choices={[...templates.map((template) => ({ key: template.id, text: template.name || t("untitled"),
         icon: <TemplateIconGlyph icon={template.icon} empty={!template.hasContent} pixels={TEMPLATE_MARK} />,
         badge: template.isDefault ? <span className={templateMenuStyles.templateMenuBadge}>{t("templateMenu.default")}</span> : undefined })),

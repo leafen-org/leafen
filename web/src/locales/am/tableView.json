@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "የማሳያ መተግበሪያ",
     "leafen": "የLeafen ነባሪ",
-    "mark": "መተግበሪያ · {{app}}",
-    "unavailable": "እዚህ መጠቀም የማይችሉት መተግበሪያ"
+    "mark": "የገጽ ፕለጊን · {{app}}",
+    "platformMark": "መተግበሪያ · {{app}}",
+    "unavailable": "እዚህ መጠቀም የማይችሉት አርታዒ"
   },
   "editRowTitle": "የ{{title}}ን ርዕስ አርትዕ",
   "editTitle": "አርትዕ",

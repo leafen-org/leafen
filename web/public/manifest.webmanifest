@@ -1,9 +1,9 @@
 {
-  "name": "Leafen",
-  "short_name": "Leafen",
+  "name": "Leafen Pages",
+  "short_name": "Leafen Pages",
   "description": "Your connected workspace for notes and databases.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/pages",
   "scope": "/",
   "lang": "en",
   "display": "standalone",

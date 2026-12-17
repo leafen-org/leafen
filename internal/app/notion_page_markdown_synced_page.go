@@ -72,9 +72,9 @@ func (w *notionMarkdownWriter) syncedPageReference(pageID, copyID, prefix string
 	if api {
 		tag, escaped, inside, closing = "synced_block_reference", notionMarkdownAPIAttributeEscaped.Replace, prefix+"\t", "/>"
 	}
-	address := w.mentions.Origin + "/p/" + read.Name + mcpDatabaseLinkFragment + pageID
+	address := w.mentions.Origin + pagesPagePath(read.Name) + mcpDatabaseLinkFragment + pageID
 	if w.mentions.APIForm || w.mentions.Version2 {
-		address = w.mentions.Origin + "/p/" + notionMarkdownUndashed(w.publicPageID) + "#" + notionMarkdownUndashed(read.Name)
+		address = w.mentions.Origin + pagesPagePath(notionMarkdownUndashed(w.publicPageID)) + "#" + notionMarkdownUndashed(read.Name)
 	}
 	opening := prefix + "<" + tag + ` url="` + escaped(address) + `"`
 	if read.Notice {

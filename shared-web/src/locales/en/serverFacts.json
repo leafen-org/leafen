@@ -1,0 +1,11 @@
+{
+  "loopbackOnly": "This address opens only on this computer: other people and other devices can’t open it.",
+  "loopbackServerOnly": "This address opens only on the computer Leafen runs on: other people and other devices, this one included, can’t open it.",
+  "homeOnly": "This address opens only on devices on the same network (the same office or home Wi‑Fi): people outside it can’t open it.",
+  "unreached": "Links are made with {{address}}, which no longer reaches this server: until an administrator changes the server’s start address (LEAFEN_PUBLIC_URL), they won’t open.",
+  "quick": "This is a temporary address: it changes each time Leafen starts again (after an update, or a restart of this computer or of Docker) and when the tunnel is turned off and on, and then agents, phones and links that use it stop working. For an address that stays, use your own domain, your own Cloudflare tunnel or Tailscale in Server admin → Access from outside.",
+  "quickAway": "This is a temporary address: it changes each time Leafen starts again (after an update, or a restart of the computer Leafen runs on or of Docker) and when the tunnel is turned off and on, and then agents, phones and links that use it stop working. For an address that stays, use your own domain, your own Cloudflare tunnel or Tailscale in Server admin → Access from outside.",
+  "turnOn": "Turn on outside access",
+  "fixAddress": "Change the address",
+  "keepAddress": "Set an address that stays"
+}

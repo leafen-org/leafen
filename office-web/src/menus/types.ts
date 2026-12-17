@@ -1,0 +1,310 @@
+// What the menu bar and the toolbar over an engine are made of: the
+// original's lines in the original's order, each running the engine's own
+// command for it, or doing something to the file as the page around the
+// engine does. A line the engine has no command for isn't there.
+import type { DrivePaneKind } from "../DrivePane";
+import type { MessageKey } from "../i18n";
+import type { Chip, ChipKind } from "./chipSources";
+import type { FileResource } from "../filesWire.generated";
+
+/** How the place the person is at is written, in one shape for the three engines. */
+export type Here = {
+  /** Whether the caret is in an equation (the word processor's). */
+  equation?: boolean;
+  /** Whether an object — a picture, a chart, a shape — is chosen in a document, and whether it is a picture. */
+  object?: boolean;
+  picture?: boolean;
+  /** The colours of the text and of its highlight or the cell's fill where the person is, RRGGBB; null for none set. */
+  colours?: { text?: string | null; fill?: string | null };
+  /** A workbook's sheets hidden, which View › Hidden sheets shows again. */
+  hiddenSheets?: { index: number; name: string }[];
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  superscript?: boolean;
+  subscript?: boolean;
+  smallCaps?: boolean;
+  bullets?: boolean;
+  numbering?: boolean;
+  wrap?: boolean;
+  font?: string;
+  size?: number | null;
+  /** A document's paragraph style, a workbook's number format. */
+  style?: string;
+  align?: string | null;
+  valign?: string | null;
+  /** Something is picked that can be written or drawn in: a slide's object, or its text. */
+  picked: boolean;
+  /** Nothing is selected to cut, copy or delete: a caret alone in a document, nothing picked on a slide nor in the list of slides. */
+  nothing?: boolean;
+  /** The keys are in a box of the engine's — a cell being typed in, a comment's card, a window — and not in the document. */
+  boxed?: boolean;
+  /** They are in a table. */
+  table?: boolean;
+  /** In a document's table: the cell is merged with others, and more than one cell is chosen. */
+  merged?: boolean;
+  cells?: boolean;
+  /** In a document's list: the level the paragraph is at, and whether that level is numbered (not bulleted). */
+  list?: { level: number; numbered: boolean };
+  /** The layouts the presentation has for a slide, by its own names. */
+  layouts?: string[];
+  /** In a document, the paragraph or table of its body the caret is in, by its place from 0; none in a header, a footer or a note. */
+  block?: number;
+  /** What the engine's window shows — its ruler, its gridlines —, by the engine's own names. */
+  view: Record<string, unknown>;
+};
+
+export type Choice = { value: string; label: string };
+export type Field = {
+  name: string;
+  label: MessageKey;
+  /** What it is called where it is no word of the screens' — an engine's own name for a value —, in place of the label. */
+  text?: string;
+  /** "check" is a box ticked or not, its value "true" or "false". */
+  kind?: "text" | "number" | "choice" | "lines" | "check";
+  value?: string;
+  choices?: Choice[];
+  least?: number;
+  most?: number;
+  /** The most letters it takes, as the server's limit says. */
+  longest?: number;
+  /** Left empty, it is left out. */
+  optional?: boolean;
+  placeholder?: string;
+};
+/** A small window that asks for what a command needs. */
+export type Ask = {
+  title: MessageKey;
+  fields: Field[];
+  /** What it says rather than asks. */
+  told?: [MessageKey, string][];
+  /** A sentence it says under its title, and whether it offers Cancel with no field to fill: the original's question before a step. */
+  says?: MessageKey;
+  cancel?: true;
+  press?: MessageKey;
+  then: (values: Record<string, string>) => unknown;
+};
+
+/** What the page does to the file itself, around the engine. */
+export type Page = {
+  /** A new blank file of the kind, opened beside; with "table", a table put in its first cell as it opens (a spreadsheet's New › Table). */
+  newFile: (then?: "table") => void;
+  gallery: () => void;
+  open: () => void;
+  copy: () => void;
+  /** A presentation's Make a copy › Selected slides: the window, the file and the slides chosen read from the engine as it is pressed; null where the kind has none. */
+  copySlides: ((make: () => Promise<{ bytes: Uint8Array; keep: number[] }>) => void) | null;
+  share: () => void;
+  download: () => void;
+  rename: (() => void) | null;
+  move: (() => void) | null;
+  shortcut: () => void;
+  trash: (() => void) | null;
+  nameVersion: () => void;
+  versions: () => void;
+  /** Whether the person asked for the file to open without the server here, and asks for it or no longer, where this device keeps files (`ready`); null where they may not keep it. */
+  offline: { on: boolean; ready: boolean; turn: () => void } | null;
+  details: () => void;
+  comment: () => void;
+  present: () => void;
+  fullScreen: () => void;
+  keys: () => void;
+  templates: (() => void) | null;
+  /** The file's activity dashboard. */
+  activity: () => void;
+  /** Compares the document with another of the drive (Compare documents); null where the kind has none. */
+  compare: (() => void) | null;
+  /** The citations side sheet (Citations); null where the kind has none. */
+  citations: (() => void) | null;
+  /** Format › Alternating colours' side sheet (AlternatingPanel.tsx); null where the kind has none. */
+  alternating: (() => void) | null;
+  /** Which of the file's comments the person is told of, and in a document its edits (Notification settings); a spreadsheet's edit rules apart. */
+  notifications: (which?: "rules") => void;
+  /** The font list's More fonts window. */
+  fonts: () => void;
+  /** One of the drive's panes for the file: its approvals, its labels, the limits on it. */
+  pane: (which: DrivePaneKind) => void;
+  /** Share › Publish to the web. */
+  publish: (() => void) | null;
+  /** Asks for signatures on the document, where the organization lets the person; null where not. */
+  sign: (() => void) | null;
+  /** Asks the owner for more access to a file the person may only read or comment on; null where they may edit it. */
+  askAccess: (() => void) | null;
+  /** Folds a document editor's outline sidebar shown, or unfolds it, and says which it is (menus/useEditorOutline.tsx). */
+  outline?: { shown: boolean; toggle: () => void };
+};
+
+/** A file of the drive, as its picker hands it. */
+export type DriveFile = Pick<FileResource, "id" | "name" | "mimeType">;
+
+/** A picture for the file, as the engines take one. */
+export type Picture = { name: string; mime: string; base64: string };
+
+export type Doing = {
+  /** Runs one of the engine's commands and goes back to the page written in. */
+  run: (command: string, params?: object) => Promise<unknown>;
+  ask: (window: Ask) => void;
+  /** Edit › Find and replace (FindReplace.tsx), what is sought filled in where given. */
+  findReplace: (text?: string) => void;
+  /** Opens the page's link box (LinkBox.tsx) over what is chosen. */
+  link: () => void;
+  /** Opens a sheet's note box (NoteBox.tsx) by the cell chosen. */
+  note: () => void;
+  /** Runs a command that answers with a file in another format, for the person to keep; `name` is its name, "." and its ending after the file's own. */
+  keep: (command: string, params: object, ending: string) => void;
+  /** A file the engine makes of the one open, by a command handing it over under `path`; null where it can't. */
+  made?: (path: string, command: string, params?: object) => Promise<Uint8Array | null>;
+  /** Hands the person a file the page made of this one, named for it, "." and `ending` after its name. */
+  give?: (bytes: Uint8Array, ending: string) => void;
+  /** The file's name without its ending, which files kept from it take. */
+  stem?: string;
+  /** The file as a PDF, to print (a workbook's sheet shown) or to keep (all of it). */
+  asPdf: (way: "print" | "keep") => void;
+  /** A picture from the person's computer, as the engines take one. */
+  picture: (then: (picture: Picture) => unknown) => void;
+  /** A picture from the drive, as Insert › Image › Drive picks one. */
+  drivePicture?: (then: (picture: Picture) => unknown) => void;
+  /** One the computer's camera takes, as Insert › Image › Camera (CameraWindow.tsx). */
+  cameraPicture?: (then: (picture: Picture) => unknown) => void;
+  /** A file of the drive of the types given, with its bytes, as File › Import picks one (pictureWindows.tsx). */
+  driveFile?: (types: string[], title: MessageKey, then: (file: DriveFile, bytes: Uint8Array) => unknown) => void;
+  /** One read from an address, as Insert › Image › By URL (UrlPicture.tsx). */
+  urlPicture?: (then: (picture: Picture) => unknown) => void;
+  /** A line drawn on a presentation's slide with the pointer, as Insert › Line › Curve, Polyline and Scribble (SlideDrawing.tsx). */
+  draw?: (kind: "curve" | "polyline" | "scribble") => void;
+  paste: (plain: boolean) => void;
+  copied: (cut: boolean) => void;
+  /** Opens the menus' search (MenuSearch.tsx). */
+  search: () => void;
+  page: Page;
+  /** Where the person is now, as the menus were drawn with: a toggle's side. */
+  here?: () => Here;
+  /** Smart chips' windows (useChipWindows.tsx). */
+  chips?: ChipWindows;
+};
+/** The windows smart chips are put in with, and the engine asked without a word to the person where it refuses. */
+export type ChipWindows = {
+  pick: (kind: ChipKind, then: (chip: Chip) => unknown) => void;
+  dropdown: (then: (items: string[]) => unknown) => void;
+  panel: (which: "variables" | "extract" | "questions" | "templates" | "columnStats" | "cleanup" | "themeColours" | "linkedObjects" | "prebuilt") => void;
+  /** A window of its own over the file: a presentation's Edit guides (GuidesWindow.tsx). */
+  window?: (which: "guides") => void;
+  /** A presentation's Print preview (SlidesPreview.tsx): its pages made by the engine's print, kept by `give`. */
+  preview?: (make: (printed: object) => Promise<Uint8Array>, give: (bytes: Uint8Array) => void) => void;
+  /** Import chart (ChartImport.tsx) over a spreadsheet of the drive chosen; `back` chooses another. */
+  importChart?: (file: DriveFile, bytes: Uint8Array, back: () => void) => void;
+  engine: (command: string, params?: object) => Promise<unknown>;
+  /** The person an address is, as the drive finds them. */
+  person: (email: string) => Promise<Chip | null>;
+};
+export type Do = (doing: Doing) => unknown;
+/** The engine asked without a word to the person where it refuses — a row past a table's last, a style the file hasn't —, as a line reads its way. */
+export const quietly = (doing: Doing): ((command: string, params?: object) => Promise<unknown>) => doing.chips?.engine ?? doing.run;
+/** A gradient as the slide engine takes one: from the first stop's colour to the last's. */
+export type Gradient = { stops: [number, string][]; kind: "linear" | "radial"; angle?: number; focus?: [number, number, number, number] };
+
+/** Lines, or those there are where the person is. */
+export type Lines = Line[] | ((here: Here) => Line[]);
+export type Line =
+  | "line"
+  | {
+      label: MessageKey;
+      /** What stands for the label where it is no word of the screens': 125%, SUM. */
+      text?: string;
+      /** The label as where the person is makes it: "Hidden sheets (2)". */
+      textAt?: (here: Here, page?: Page) => string;
+      /** The part of its words the original sets in bold, as a chosen column's in "Sort sheet by column A (A to Z)". */
+      strong?: (here: Here) => string;
+      do?: Do;
+      sub?: Lines;
+      /** Its lines under it are as wide as their words, as the original's zoom list, not as wide as its other lists beside a line. */
+      fitted?: true;
+      /** The engine's shortcut, "Mod+Shift+V". */
+      keys?: string;
+      /** The page answers the keys itself, not the engine: those the original's page has over its document (⌘O, ⌘P, ⌥/). */
+      own?: true;
+      /** A list's heading, as the original's above its lines, nothing to press. */
+      heading?: true;
+      /** Other keys the page answers for the line, which its menu doesn't show: Word's ⇧F7 for its Thesaurus beside the original's ⌘⇧Y. */
+      alsoKeys?: string;
+      /** An example beside it, as a number format shows. */
+      hint?: string;
+      /** What it does, in a smaller line under its name, as the original's modes say. */
+      note?: MessageKey;
+      /** Commands the line runs only to finish what it put in — a picture placeholder's shape —: their own names find them, not the line (reach.ts). */
+      finishing?: string[];
+      /** A mark before the line's words, where the original draws one: a shape's outline. */
+      mark?: ToolIcon;
+      on?: (here: Here, page: Page) => boolean;
+      off?: (here: Here, page: Page) => boolean;
+      /** A grid to pick a table's size in. */
+      grid?: (rows: number, columns: number) => Do;
+      /** The palette to pick a colour in; null for none. */
+      colour?: {
+        pick: (colour: string | null) => Do;
+        /** The line that takes the colour away, at the top or, as a slide's Transparent, at the foot. */
+        none?: MessageKey; noneLast?: true;
+        /** The colour where the person is, marked in the palette as the original checks it. */
+        current?: (here: Here) => string | null | undefined;
+        /** The file's theme colours as the original shows them: a sheet's eight under the palette, a slide's ten over it. */
+        theme?: "sheets" | "slides";
+        /** A slide's fill: the original's Gradient tab beside its Solid one. */
+        gradient?: (gradient: Gradient) => Do;
+      };
+      /** A grid of marks to pick one of: each shown as its first, picked as its second. */
+      symbols?: { chars: [string, string][]; pick: (value: string) => Do };
+      /** A row of the toolbar's marks to pick one of, as the original's Align list: the one where the person is pressed. */
+      icons?: { icon: ToolIcon; label: MessageKey; do: Do; on?: (here: Here) => boolean }[];
+      /** Tiles of a list's looks, as the original's list galleries: each a list of five lines at levels 1, 2, 2, 3 and 1, and their marks. */
+      tiles?: { label: MessageKey; marks: [string, string, string, string, string]; do: Do }[];
+      /** Tiles drawn as what they put in (DrawnTiles.tsx), so many to a row. */
+      drawn?: { columns: number; tiles: DrawnTile[] };
+    };
+/** The pictures drawn tiles show (DrawnTiles.tsx). */
+export type Drawing =
+  | "tocNumbers" | "tocDots" | "tocLinks" | "headerAll" | "headerSecond" | "footerAll" | "footerSecond" | "checkStrike" | "checkPlain";
+/** A tile drawn as what it puts in, or a mark of a list's in it. */
+export type DrawnTile = { label: MessageKey; picture?: Drawing; glyph?: string; do: Do; on?: (here: Here) => boolean };
+/**
+ * A menu of the bar; `off`, the whole of it greyed and shut, as the original's Insert and Format for one who only reads,
+ * or its Slide while the theme builder is open.
+ */
+export type Menu = { label: MessageKey; lines: Line[]; off?: true | ((here: Here) => boolean) };
+/** Whether a menu of the bar is greyed and shut where the person is. */
+export const menuOff = ({ off }: Menu, here: Here): boolean => (typeof off === "function" ? off(here) : Boolean(off));
+
+/** One of the toolbar's: a button, a list that opens under one, or a box written in. */
+export type Tool =
+  | "line"
+  | { icon: ToolIcon; label: MessageKey; keys?: string; do: Do; on?: (here: Here) => boolean; off?: (here: Here) => boolean;
+      /** The page answers its keys, as the original's toolbar has them where no menu line does (Line.own). */
+      own?: true;
+      /** With a list too, the original's split button: the action, and beside it a narrow one opening the list, greyed alone where `listOff`. */
+      lines?: Lines; listLabel?: MessageKey; listOff?: (here: Here) => boolean }
+  | { icon: ToolIcon; label: MessageKey; lines: Lines; off?: (here: Here) => boolean }
+  | { shown: (here: Here) => string; label: MessageKey; width: number; lines: Lines }
+  /** A word in place of a mark, its list opening under it, as the original's Background, Layout, Theme and Transition; `icon`, a mark before it, as its theme builder's Colours. */
+  | { word: MessageKey; label: MessageKey; width: number; icon?: ToolIcon; lines?: Lines; do?: Do; off?: (here: Here) => boolean }
+  | { number: (here: Here) => number | null | undefined; label: MessageKey; set: (value: number) => Do; less: Do; more: Do;
+      /** The keys the smaller and larger buttons say they answer, as the original's. */
+      lessKeys?: string; moreKeys?: string }
+  /** What the bar tells and nothing does, as the original's 'View only' for one who reads. */
+  /** What the file is to the person, as the 'View only' pill; with `ask`, pressed it offers to ask for edit access. */
+  | { told: MessageKey; ask?: Do };
+
+export type ToolIcon =
+  | "undo" | "redo" | "print" | "spell" | "paint" | "bold" | "italic" | "underline" | "strike" | "textColour" | "highlight" | "fill"
+  | "link" | "comment" | "image" | "left" | "center" | "right" | "justify" | "spacing" | "bullets" | "numbering" | "outdent" | "indent"
+  | "clear" | "currency" | "percent" | "fewer" | "further" | "number" | "borders" | "merge" | "middle" | "wrap" | "rotate" | "chart"
+  | "checklist" | "filter" | "sum" | "layout" | "theme" | "transition" | "add" | "select" | "textBox" | "shape" | "drawLine" | "stroke" | "weight" | "dash" | "more" | "search" | "zoomIn"
+  | "rectangle" | "roundedRectangle" | "ellipse" | "editing" | "suggesting" | "viewing" | "hideMenus" | "showMenus" | "palette";
+
+/** A line with no more to it than a command. */
+export const runs = (label: MessageKey, command: string, params?: object, more: Partial<Exclude<Line, "line">> = {}): Line =>
+  ({ label, do: (doing) => doing.run(command, params), ...more });
+/** A line whose label is no word of the screens'. */
+export const named = (text: string, command: string, params?: object, more: Partial<Exclude<Line, "line">> = {}): Line =>
+  ({ label: "menu.item", text, do: (doing) => doing.run(command, params), ...more });
+export const linesOf = (lines: Lines | undefined, here: Here): Line[] => (typeof lines === "function" ? lines(here) : lines ?? []);
+export const under = (label: MessageKey, sub: Lines, more: Partial<Exclude<Line, "line">> = {}): Line => ({ label, sub, ...more });

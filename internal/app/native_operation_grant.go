@@ -149,7 +149,7 @@ func (grant *nativeOperationGrant) of(operation nativeOperation) string {
 	}
 	// An operation that acts in no workspace is held by them all.
 	allows := grant.allows
-	if rule.place == userKeyPlacePerson || rule.place == userKeyPlacePublic {
+	if rule.place == userKeyPlacePerson || rule.place == userKeyPlacePublic || rule.service {
 		allows = min(allows, grant.anywhere)
 	}
 	least, most, more := rule.scope, rule.scope, "structural operations"

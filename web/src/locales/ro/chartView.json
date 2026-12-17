@@ -31,9 +31,6 @@
     "donut": "Inel",
     "number": "Număr"
   },
-  "dateRangeDays_one": "{{count}} zi",
-  "dateRangeDays_few": "{{count}} zile",
-  "dateRangeDays_other": "{{count}} de zile",
   "empty": "Gol",
   "legend": "Legendă",
   "missingProperty": "proprietatea salvată",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Nimic de reprezentat grafic încă",
   "noGroupPropertyDesc": "Adaugă o proprietate de tip selectare, stare, persoană, casetă de selectare, dată, număr sau text pentru a grupa acest grafic.",
   "total": "Total",
+  "donutCenterNames": {
+    "sum": "Suma {{property}}",
+    "average": "Media {{property}}",
+    "median": "Mediana {{property}}",
+    "min": "Minim {{property}}",
+    "max": "Maxim {{property}}",
+    "unique": "Valori unice {{property}}"
+  },
   "unsupportedAggregateDesc": "Nu se poate calcula {{aggregate}} din {{property}}. Alege o proprietate compatibilă sau un calcul compatibil.",
   "unsupportedAggregateTitle": "Acest calcul al graficului nu este disponibil",
   "untitledProperty": "Fără titlu",
@@ -216,7 +221,7 @@
   "pictureFileName": "Grafic",
   "editChart": "Editează graficul",
   "chartSettings": "Setări grafic",
-  "valueOfProperty": "{{aggregate}} pentru {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} din {{property}}",
   "dateBy": {
     "relative": "Relativ",

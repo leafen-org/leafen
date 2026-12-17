@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import styles from "./editorStyles.generated.module.css";
+import { codeAsPageStands } from "@/lib/screenLoad";
 import { touchScreen } from "@/lib/screenKind";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -12,7 +13,7 @@ let pdfJs: Promise<PdfJs> | null = null;
 // standard build, a browser before Safari 26.2, Chrome 147 or Firefox 144
 // drew no page, or no embedded font).
 function loadPdfJs() {
-  pdfJs ??= Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")]).then(([module, worker]) => {
+  pdfJs ??= codeAsPageStands(() => Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")])).then(([module, worker]) => {
     module.GlobalWorkerOptions.workerSrc = worker.default;
     return module;
   }).catch((error: unknown) => {

@@ -13,7 +13,7 @@ import { TeamspaceHeadCount } from "./TeamspaceHeadCount";
 import { TeamspaceJoinButton } from "./TeamspaceJoinButton";
 import { TeamspaceMembersView } from "./TeamspaceMembersView";
 import { TeamspaceSecurityTab, TeamspaceSettingsGeneral } from "./TeamspaceSettingsTabs";
-import { teamspaceLeaveLock, type DialogTeamspace } from "./teamspaceDialogModel";
+import { teamspaceLeaveLock, teamspaceLeftNotice, type DialogTeamspace } from "./teamspaceDialogModel";
 import { teamspaceLeaveQuestion } from "./teamspaceLeaveQuestion";
 import type { TeamspaceDialogController } from "./useTeamspaceDialog";
 import styles from "./TeamspaceSettings.module.css";
@@ -85,8 +85,9 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
   async function leave() {
     // The sidebar's question and notice (useSidebarTeamspaceActions).
     if (!await confirmAction(teamspaceLeaveQuestion(teamspace.name))) return;
-    if (await controller.leaveSelected(t("teamspaceDialog:notice.leftName", { name: teamspace.name }))) {
-      notify(t("teamspaceDialog:notice.leftName", { name: teamspace.name }), "success");
+    const left = teamspaceLeftNotice(teamspace), words = t(`teamspaceDialog:${left.key}`, left.values);
+    if (await controller.leaveSelected(words)) {
+      notify(words, "success");
       onDone();
     }
   }

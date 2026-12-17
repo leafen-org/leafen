@@ -14,16 +14,17 @@ import (
 	"leafen.org/leafen/internal/app"
 )
 
-// The browser the app opens on a server's page — a start screen card
-// (local_browser.go) or a notice pressed in the menu bar — carries the
-// app's mark for this computer on that server (noticePageAddress), so that
-// browser leaves the notices the menu bar shows to it. A notice's page
-// opens signed in, as a card's does: at the server's outside address when
-// it has one that reaches it, else where the app asks it (the app's own
-// server here), on the page of a one-time device code the app makes there
-// with the notice's account's sign-in; where no code can be made, at the
-// page itself, which its own sign-in guards. Either opens in a window of its
-// own where the person chose so (page_window.go).
+// The browser the app opens on a server's page — from its title bar
+// (local_browser.go, service_visit_press.go), a notice pressed, a command
+// search's pick or a link the app was handed, which open there unless the
+// app's window shows a service (windowTakesPlaces) — carries the app's mark for this computer on that
+// server (noticePageAddress), so that browser leaves the notices the menu
+// bar shows to it. A notice's page opens signed in, as the title bar's
+// "웹으로 열기" does: at the server's outside address when it has one that
+// reaches it, else where the app asks it (the app's own server here), on the
+// page of a one-time device code the app makes there with the notice's
+// account's sign-in; where no code can be made, at the page itself, which its
+// own sign-in guards.
 
 // noticeOpenWait is how long a notice pressed may take to open.
 const noticeOpenWait = 20 * time.Second
@@ -37,16 +38,29 @@ func markedPage(profile, address string) string {
 	return address
 }
 
-// openNoticePage opens a notice's page in the person's browser, signed in as
-// the notice's account (user) on its server (profile).
+// openNoticePage opens a notice's page — or a command search's pick — in the
+// person's browser, signed in as the notice's account (user) on its server
+// (profile); in the app's window while it shows a service the person opened
+// in it (windowTakesPlaces, service_window.go).
 func openNoticePage(profile, user, address string) {
 	go func() {
+		if windowTakesPlaces() && openInAppWindow(profile, user, address) {
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), noticeOpenWait)
 		defer cancel()
-		if page := signedInNoticePage(ctx, profile, user, address); page != "" {
-			_ = openServerPage(page)
-		}
+		openPlaceOnWeb(ctx, profile, user, address)
 	}()
+}
+
+// openPlaceOnWeb opens a place of a server's in the person's browser, signed
+// in as the account there (signedInNoticePage); the browser comes in front,
+// as the person's press brought the app there.
+func openPlaceOnWeb(ctx context.Context, profile, user, address string) {
+	if page := signedInNoticePage(ctx, profile, user, address); page != "" {
+		letBrowserTakeFront()
+		_ = openInBrowser(page)
+	}
 }
 
 // signedInNoticePage is where a notice's page opens: see above.

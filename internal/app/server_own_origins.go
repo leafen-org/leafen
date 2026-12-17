@@ -102,16 +102,17 @@ func serverOwnAddresses(app core.App) map[string]bool {
 }
 
 // ownPageLinkPath is a link's path in the app — /p/ID with its query and
-// anchor — when it is a whole address of one of the server's pages at one
-// of its addresses (own, by addressKey); "" for any other link.
+// anchor, the root's form whichever the link has (pagesLinkAtRoot) — when it
+// is a whole address of one of the server's pages at one of its addresses
+// (own, by addressKey); "" for any other link.
 func ownPageLinkPath(link string, own map[string]bool) string {
 	parsed, err := url.Parse(strings.TrimSpace(link))
 	if err != nil || parsed.Host == "" || parsed.Scheme != "http" && parsed.Scheme != "https" ||
 		!own[addressKey(parsed.Scheme+"://"+parsed.Host)] || notionMarkdownPageLinkID(parsed.EscapedPath()) == "" ||
-		!strings.HasPrefix(parsed.EscapedPath(), "/p/") {
+		!pagesPageAddress(parsed.EscapedPath()) {
 		return ""
 	}
-	path := parsed.EscapedPath()
+	path := pagesLinkAtRoot(parsed.EscapedPath())
 	if parsed.RawQuery != "" {
 		path += "?" + parsed.RawQuery
 	}
@@ -119,4 +120,35 @@ func ownPageLinkPath(link string, own map[string]bool) string {
 		path += "#" + parsed.EscapedFragment()
 	}
 	return path
+}
+
+// appPathHandedOut is a path in the app a text's link keeps as the server
+// hands it out: one naming a page or a database here in the form the server
+// makes its address in (pagesAddressOf), any other as written.
+func appPathHandedOut(app core.App, link string) string {
+	if id := notionMarkdownPageLinkID(link); id != "" {
+		// dropped read: unread, it is handed out as written, which opens the same
+		if here, err := pageLinkNamesHere(app, id); err == nil && here {
+			return pagesAddressOf(pagesLinkAtRoot(link))
+		}
+	}
+	return link
+}
+
+// ownHandedOutLink is the link a text kept for an address the server handed
+// out of it: the page's path in the app whose link reads as that address
+// (notionAPITextLink), as one at the app's address does. An agent writing
+// back the address it read keeps the link it read, so it goes on naming the
+// page at whatever address the server has next; "" for any other address,
+// which a text keeps as written.
+func ownHandedOutLink(app core.App, workspaceID, link string) string {
+	parsed, err := url.Parse(link)
+	if err != nil || parsed.Host == "" || !strings.HasPrefix(parsed.Path, PagesEntrancePath+"/") {
+		return ""
+	}
+	kept := ownPageLinkPath(link, serverOwnAddresses(app))
+	if kept == "" || notionAPITextLink(app, workspaceID, "", kept, parsed.Scheme+"://"+parsed.Host) != link {
+		return ""
+	}
+	return kept
 }

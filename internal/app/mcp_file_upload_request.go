@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -56,7 +55,7 @@ func mcpFileUploadWay() string {
 // answers any other method with the way.
 func registerMCPFileUploadRoutes(event *core.ServeEvent) {
 	event.Router.POST(mcpFileUploadCapabilityPath, uploadMCPFileWithCapability).
-		Bind(apis.BodyLimit(mcpFileUploadMaximumBytes + mcpFileUploadMultipartAllowance))
+		Bind(requestBodyLimit(mcpFileUploadMaximumBytes + mcpFileUploadMultipartAllowance))
 	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodPatch, http.MethodDelete} {
 		event.Router.Route(method, mcpFileUploadCapabilityPath, refuseMCPFileUploadMethod)
 	}

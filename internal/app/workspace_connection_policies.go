@@ -4,13 +4,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -105,7 +105,7 @@ func loadWorkspaceConnectionPolicies(app core.App, workspaceID string) (workspac
 func registerWorkspaceConnectionPolicyRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+workspaceConnectionPoliciesPath, readWorkspaceConnectionPolicies)
 	event.Router.PATCH(apiRoot+workspaceConnectionPoliciesPath, changeWorkspaceConnectionPolicies).
-		Bind(apis.BodyLimit(256 << 10))
+		Bind(requestBodyLimit(256 << 10))
 }
 
 func readWorkspaceConnectionPolicies(event *core.RequestEvent) error {
@@ -159,7 +159,9 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 		input.PersonalAccessTokens != nil && *input.PersonalAccessTokens != workspacePolicyMembers &&
 			*input.PersonalAccessTokens != workspacePolicyOwners &&
 			*input.PersonalAccessTokens != workspacePolicyOwnersAndGroups {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, "Check the policies.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, refusalMessage("Check the policies.",
+			firstNonempty(requestBodyProblem("change of policies", bound),
+				fmt.Sprintf("personalAccessTokens is %s, %s or %s", workspacePolicyMembers, workspacePolicyOwners, workspacePolicyOwnersAndGroups))))
 	}
 	policies := workspaceConnectionPolicies{}
 	err := event.App.RunInTransaction(func(txApp core.App) error {
@@ -184,7 +186,7 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 				return err
 			}
 			if !valid {
-				return errWorkspaceConnectionPolicyInvalid
+				return refuse(errWorkspaceConnectionPolicyInvalid, "personalAccessTokenGroups lists the IDs of groups of this workspace's organization")
 			}
 			policies.PersonalAccessTokenGroups = *input.PersonalAccessTokenGroups
 		}
@@ -207,7 +209,7 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 		if input.CustomMCPAllowlist != nil {
 			allowlist, valid := normalizeCustomMCPAllowlist(*input.CustomMCPAllowlist)
 			if !valid {
-				return errWorkspaceConnectionPolicyInvalid
+				return refuse(errWorkspaceConnectionPolicyInvalid, "customMcpAllowlist lists at most %d https addresses, without a query, a name or a password", maxCustomMCPAllowlist)
 			}
 			policies.CustomMCPAllowlist = allowlist
 		}
@@ -262,7 +264,7 @@ func changeWorkspaceConnectionPolicies(event *core.RequestEvent) error {
 		})
 	})
 	if errors.Is(err, errWorkspaceConnectionPolicyInvalid) {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, "Check the policies.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, refusalMessage("Check the policies.", refusalReason(err)))
 	}
 	if err != nil {
 		return workspaceConnectionError(event, err, "policies-change")

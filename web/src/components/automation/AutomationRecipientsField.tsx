@@ -8,6 +8,8 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PropertyIcon } from "@/components/database/PropertyIcon";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { WorkspacePerson } from "@/lib/workspacePeopleChoices";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
+import { automationPersonName } from "./automationPersonName";
 import type { DbProperty, SendNotificationAutomationAction } from "@/lib/types";
 import type { InteractiveAutomationRecipientSource } from "@/interactiveAutomationWire.generated";
 import { MAX_RECIPIENTS, type AutomationEditorSurface } from "./automationActionModel";
@@ -61,7 +63,9 @@ export function AutomationRecipientsField({ action, number, surface, properties,
   const { recipientIds } = action;
   const sources = action.recipientSources ?? [];
   const formula = sources.find(source => source.kind === "formula");
-  const name = (id: string) => people.find(candidate => candidate.id === id)?.name ?? t("databaseView:recipientUnavailable");
+  // Each by name as the workspace's people or, for a guest who lists none, the people directory names them.
+  usePeopleDirectoryRevision();
+  const name = (id: string) => automationPersonName(id, people) || t("databaseView:recipientUnavailable");
   const sourceName = (source: InteractiveAutomationRecipientSource) => {
     if (source.kind === "person_property") {
       return properties.find(property => property.id === source.propertyId)?.name ?? t("databaseView:recipientUnavailableProperty");

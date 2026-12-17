@@ -42,6 +42,9 @@ func readClip(contentType, rawQuery string, body []byte) (clipData, string) {
 	query, _ := url.ParseQuery(rawQuery)
 	media, _, _ := mime.ParseMediaType(contentType)
 	fields := map[string]string{}
+	// fromHTML is set for text made from HTML (clip_html.go), whose rule
+	// lines ("---") are the page's, never a note's front matter.
+	fromHTML := false
 	switch {
 	case media == "application/json" || strings.HasSuffix(media, "+json") || (media == "" && json.Valid(body)):
 		raw := map[string]any{}
@@ -61,19 +64,20 @@ func readClip(contentType, rawQuery string, body []byte) (clipData, string) {
 		}
 	case media == "text/html" || media == "application/xhtml+xml":
 		// A page or a part of one, as markdown (clip_html.go); its <title>
-		// names it, else its first heading.
+		// names it, else its text (titleFromMarkdown).
 		if !utf8.Valid(body) {
 			return clipData{}, "Send the clip as UTF-8 text."
 		}
 		fields["title"], fields["content"] = htmlClip(string(body))
+		fromHTML = true
 	default:
-		// The markdown alone: its first line names it.
+		// The markdown alone: its text names it (titleFromMarkdown).
 		fields["content"] = string(body)
 	}
 	// A JSON or form clip may carry its text as HTML alone, under "html".
 	if html := fields["html"]; strings.TrimSpace(html) != "" && strings.TrimSpace(fields[firstPresent(fields, clipNames["content"])]) == "" {
 		title, markdown := htmlClip(html)
-		fields["content"] = markdown
+		fields["content"], fromHTML = markdown, true
 		if strings.TrimSpace(fields[firstPresent(fields, clipNames["title"])]) == "" {
 			fields["title"] = title
 		}
@@ -86,7 +90,10 @@ func readClip(contentType, rawQuery string, body []byte) (clipData, string) {
 	// A note's front matter fills what the request left out, and stays out
 	// of the page's text.
 	name := firstPresent(fields, clipNames["content"])
-	front, rest := frontMatter(strings.ReplaceAll(fields[name], "\r\n", "\n"))
+	front, rest := map[string]string{}, fields[name]
+	if !fromHTML {
+		front, rest = frontMatter(strings.ReplaceAll(rest, "\r\n", "\n"))
+	}
 	fields[name] = rest
 	for key, value := range front {
 		if fields[key] == "" {
@@ -197,24 +204,6 @@ func titleFromPath(given string) string {
 		return ""
 	}
 	return strings.TrimSuffix(name, path.Ext(name))
-}
-
-// titleFromMarkdown is the first heading, or else the first line.
-func titleFromMarkdown(markdown string) string {
-	first := ""
-	for _, line := range strings.Split(markdown, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || line == "---" {
-			continue
-		}
-		if heading, ok := strings.CutPrefix(line, "# "); ok {
-			return heading
-		}
-		if first == "" {
-			first = strings.TrimLeft(line, "#> -*")
-		}
-	}
-	return first
 }
 
 func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }

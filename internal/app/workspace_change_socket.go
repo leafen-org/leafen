@@ -23,7 +23,9 @@ import (
 // server's settings changed (server_settings_follow.go), whose open settings
 // then read them again, {"apps":true} to everyone when the server's apps or
 // who may use them changed (apps_changed_follow.go), whose open app lists and
-// app places then read them again, {"account":true} when the person's own preferences
+// app places then read them again, {"standing":true} to everyone when whether
+// the server takes changes moved (server_standing_follow.go), whose band then
+// reads it again, {"account":true} when the person's own preferences
 // changed elsewhere (account_preferences_follow.go), which their screen then
 // reads again, {"connections":true} when their MCP connections' settings
 // changed (mcp_connections_follow.go), whose open token page then reads them
@@ -55,12 +57,14 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 	if rooms == nil {
 		return apiError(event, http.StatusInternalServerError, errorCodeWorkspaceChangeProbeFailed, "Couldn't follow the workspace's changes.")
 	}
-	token := socketToken(event.Request)
-	user, _, err := rooms.socketPerson(token)
-	if err != nil || user == nil || user.Collection().Name != "users" {
-		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
+	signIn, err := rooms.socketSignInOf(socketToken(event.Request))
+	if err != nil {
+		return refuseSocketSignIn(event, &workspaceChangeSocketUpgrader, err)
 	}
-	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
+	user, workspaceID := signIn.user, strings.TrimSpace(event.Request.PathValue("workspaceId"))
+	if !signIn.reaches(workspaceID) {
+		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
+	}
 	if _, member := workspacePageListSince(event.App, user.Id, workspaceID); !member {
 		if _, err := readGuestWorkspaceChangeSnapshot(event.App, user.Id, workspaceID, true); err != nil {
 			return refusalUnlessStorage(err, func() error {
@@ -91,16 +95,19 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 	// (workspace_change_graphs.go); a read ends when it closes.
 	conn.SetReadLimit(workspaceChangeSocketReadLimit)
 	go func() {
+		// A defect in reading ends this socket alone (panic_guard.go).
 		defer cancel()
-		for {
-			kind, message, err := conn.ReadMessage()
-			if err != nil {
-				return
+		runGuarded(event.App, "workspace change socket", func() {
+			for {
+				kind, message, err := conn.ReadMessage()
+				if err != nil {
+					return
+				}
+				if kind == websocket.TextMessage {
+					watch.takeWatchedGraphsWord(event.App, waiter, message)
+				}
 			}
-			if kind == websocket.TextMessage {
-				watch.takeWatchedGraphsWord(event.App, waiter, message)
-			}
-		}
+		})
 	}()
 	// What of the guest's the screen was last told of, read at its first wait
 	// and kept from one to the next so a change between them isn't missed;
@@ -134,8 +141,22 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 		// People changed: an open People list reads itself again (a guest's has none).
 		people := end.people && stillMember
 		since, member = after, stillMember
-		if changed || notified || layout != 0 || people || end.workspaces || end.server || end.apps || end.account || end.connections || end.sharing ||
-			len(end.graphs) > 0 {
+		tells := changed || notified || layout != 0 || people || end.workspaces || end.server || end.apps || end.standing || end.account ||
+			end.connections || end.sharing || len(end.graphs) > 0
+		// A sign-in of the person's ended, or the wait ran out: if this
+		// socket's own sign-in is gone, the screen is told to look again,
+		// finds it gone and shows the sign-in screen, and the socket closes
+		// as logged out (2026-11-05: an administrator's "로그아웃" left the
+		// person's open screen as it was; 2026-12-15: the token alone was
+		// read, which a sign-in that ended still had, so its socket went on
+		// hearing that something changed).
+		if (end.signInEnded || !tells) && rooms.socketSignInEnded(signIn) {
+			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			_ = conn.WriteJSON(map[string]bool{"changed": true, "notified": false})
+			closeSocketLoggedOut(conn)
+			return nil
+		}
+		if tells {
 			said := map[string]any{"changed": changed, "notified": notified}
 			if len(end.graphs) > 0 {
 				said["graphs"] = end.graphs
@@ -155,6 +176,9 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 			if end.apps {
 				said["apps"] = true
 			}
+			if end.standing {
+				said["standing"] = true
+			}
 			if end.account {
 				said["account"] = true
 			}
@@ -169,17 +193,8 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 				return nil
 			}
 		} else if time.Since(started) < time.Second {
-			// A wait ended early with nothing to tell: a sign-in of the
-			// person's ended. If it is this socket's own, the screen is told
-			// to look again, finds the sign-in gone and shows the sign-in
-			// screen, and the socket closes (2026-11-05: an administrator's
-			// "로그아웃" left the person's open screen as it was). Otherwise
-			// rest a moment rather than spin.
-			if current, _, err := rooms.socketPerson(token); err != nil || current == nil || current.Id != user.Id {
-				_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-				_ = conn.WriteJSON(map[string]bool{"changed": true, "notified": false})
-				return nil
-			}
+			// A wait ended early with nothing to tell: another sign-in of the
+			// person's ended. It rests a moment rather than spin.
 			select {
 			case <-ctx.Done():
 			case <-time.After(time.Second):

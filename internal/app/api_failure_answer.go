@@ -8,18 +8,19 @@ import (
 // answer takes: one refused as its page not found while an operation holds
 // the page is held (page_held_failure_answer.go), one its client left is the
 // client's (499), one a stopping server ended is said so (server_stopping.go),
-// and one whose write the stop ended with none of it kept
+// with the wait to come again after when nothing of it was kept
+// (stoppedRequestAnswer), and one whose write the stop ended so
 // (request_write_stop.go) or whose database stayed busy (api_error_busy.go)
 // is told busy — 503 with Retry-After, the shared busy code and words — so
-// the app sends it again. The error writer answers
-// every JSON failure through it (diagnostic.go); a route that answers in a
-// shape of its own — an empty body, plain text, a page, an OAuth error —
-// goes through answeredFailure.
+// the app sends it again. The error writer answers every JSON failure
+// through it (diagnostic.go); a route that answers in a shape of its own —
+// an empty body, plain text, a page, an OAuth error — goes through
+// answeredFailure.
 func failureAnswer(event *core.RequestEvent, status int, code, message string, cause error) (int, string, string) {
 	// A page an operation holds a while is held, not gone (page_held_failure_answer.go).
 	status, code, message = heldPageFailureAnswer(event, status, code, message)
 	status = requestFailureStatus(event, status)
-	status, code, message = stoppedRequestWriteAnswer(event, status, code, message)
+	status, code, message = stoppedRequestAnswer(event, status, code, message)
 	return busyRequestAnswer(event, status, code, message, cause)
 }
 

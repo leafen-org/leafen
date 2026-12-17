@@ -117,17 +117,9 @@ func workspaceImportRefusalDetail(app core.App, job storedJob, err error) string
 }
 
 func workspaceImportTargetGoneWords(app core.App, job storedJob, code string) string {
-	locale := workspaceImportLocaleEnglish
-	if payload, err := decodeWorkspaceImportPayload(job); err == nil && payload.Locale != "" {
-		locale = payload.Locale
-	} else if language, err := serverTextLanguage(app, job.Owner, nil); err == nil && language == accountLanguageKo { // dropped read: words' language only; unread, the English words are used
-		locale = workspaceImportLocaleKorean
-	}
-	text := workspaceImportTargetGoneText[workspaceImportLocaleEnglish]
-	if locale == workspaceImportLocaleKorean {
-		text = workspaceImportTargetGoneText[workspaceImportLocaleKorean]
-	}
-	return text[code]
+	// dropped read: words' language only; unread, its owner's is used
+	payload, _ := decodeWorkspaceImportPayload(job)
+	return workspaceImportTargetGoneText[workspaceImportLocaleOf(app, job.Owner, payload.Locale)][code]
 }
 
 var workspaceImportTargetGoneText = map[string]map[string]string{

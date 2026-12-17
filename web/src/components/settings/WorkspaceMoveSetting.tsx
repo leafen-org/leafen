@@ -8,6 +8,7 @@ import { displayDateTime } from "@/lib/displayDate";
 import { followAcrossTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { countText, languageIntlLocale } from "@/lib/i18n";
 import { productErrorKnownCause, productErrorMessage } from "@/lib/productErrorPresentation";
+import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
 import { openMovedServer } from "@/lib/profileSwitch";
 import { pageHref } from "@/lib/navigation";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -356,13 +357,17 @@ function moveMessage(error: unknown, t: Translate) {
 function WorkspaceMovedFollowUp({ session, workspaceId, moved }: { session: Session; workspaceId: string; moved: WorkspaceMovedSummary }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [invited, setInvited] = useState<Record<string, "busy" | "done" | "failed">>({});
+  // Why the last invitation wasn't made, said under the people.
+  const [failure, setFailure] = useState("");
   const invite = async (email: string) => {
+    setFailure("");
     setInvited((current) => ({ ...current, [email]: "busy" }));
     try {
       await api.addWorkspaceMemberByEmail(session, workspaceId, { email, role: "member" });
       setInvited((current) => ({ ...current, [email]: "done" }));
-    } catch {
+    } catch (error) {
       setInvited((current) => ({ ...current, [email]: "failed" }));
+      setFailure(settingsErrorMessage(error, t("memberAddFailed")));
     }
   };
   const pages = [...moved.links, ...moved.sites.filter((site) => !moved.links.some((link) => link.pageId === site.pageId))];
@@ -384,6 +389,7 @@ function WorkspaceMovedFollowUp({ session, workspaceId, moved }: { session: Sess
               </button>
             </div>
           ))}
+          {failure ? <div className={move.error} role="alert" {...writeUncertainMark(failure)}>{failure}</div> : null}
         </> : null}
         {pages.length ? <>
           <strong>{t("move.movedPublicTitle", { count: pages.length })}</strong>

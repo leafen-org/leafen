@@ -18,7 +18,7 @@ import { GuideSettingsRow, GuideWordsLink } from "@/components/GuideHelp";
 
 /**
  * Settings → Notifications: desktop push in this browser (a phone's app
- * refreshes in the background instead, and an iPhone's browser points to
+ * gets push through Leafen's push relay, and an iPhone's browser points to
  * Leafen added to the home screen, where web push comes), activity emails
  * and whether they wait until the person has been away, and the page update
  * and workspace digests. Email choices stay off while the server cannot send,
@@ -79,13 +79,11 @@ export function AccountNotificationSettings({ session, workspaceId = null }: { s
 
   const phone = phoneNoticesHere();
   const app = phone || desktopNoticesHere();
-  const iphone = /iPhone|iPad/u.test(navigator.userAgent);
   const keys = pushSettingKeys();
   const pushTitle = t(keys.title);
   const pushDescription = push === "unsupported" ? t(!iosBrowserWithoutPush() ? "notificationsPushUnsupported"
     : safariShareInMenu() ? "notificationsPushHomeScreen" : "notificationsPushHomeScreenShareButton")
     : push === "denied" ? t(app ? "notificationsAppDenied" : "notificationsPushDenied")
-    : phone ? `${t(keys.description)}${iphone ? ` ${t("notificationsRealtimeHomeScreen")}` : ""}`
     : t(keys.description);
 
   const pushLocked = pushBusy || !push || push === "unsupported" || push === "denied";

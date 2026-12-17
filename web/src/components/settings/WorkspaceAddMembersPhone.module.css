@@ -122,6 +122,12 @@
   color: var(--icon-secondary);
 }
 
+/* That the names couldn't be searched, in as far from the screen's sides as
+   the rows' words. */
+.namesUnread {
+  padding-inline: calc(6px + var(--phone-safe-start, 0px)) calc(6px + var(--phone-safe-end, 0px));
+}
+
 /* The refusal 16 in from the screen's sides, over the dialog's own margin
    at one class (WorkspaceAddMembersDialog.module.css .error) by naming its
    element. */

@@ -279,6 +279,7 @@ export function DatabaseToolbarControls({
               <span className={styles.dbSearchBox}>
                 <input
                   ref={searchRef}
+                  data-view-search-field
                   value={search}
                   aria-label={labels.searchDatabaseRows}
                   // A phone's box is the phone app's: its words without the trailing "…".

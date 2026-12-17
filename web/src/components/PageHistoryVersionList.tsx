@@ -69,7 +69,8 @@ export function PageHistoryVersionList({
   const groupRow = (group: PageHistoryGroup, index: number, bookmarked: boolean) => {
     const selected = !bookmarks.selectedId && selectedId === group.version.id;
     return (
-      <div key={group.version.id} className={pageHistoryBookmarkItemClass} role="presentation" data-version-entry="">
+      <div key={group.version.id} className={pageHistoryBookmarkItemClass} role="presentation" data-version-entry=""
+        data-entry-chosen={selected ? "true" : undefined}>
         <button
           type="button"
           role="option"

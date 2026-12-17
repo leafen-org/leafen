@@ -12,6 +12,7 @@ import {
   notionEquationMarkdown, paragraphParts, paragraphText, SKIPPED_TAGS, withBoxWords, withLineWords, type HtmlContext,
 } from "./htmlImportText";
 import { lineParts } from "./htmlImportLineElements";
+import { cellLines, quoteOpeningList } from "./htmlImportCellLines";
 import { holdsImageTable, imageTableBlocks } from "./htmlImportImageTables";
 import { withoutPageHead } from "./htmlImportPageHead";
 import { columnListBlocks, holdsIndented, isColumnList, pageLinkBlock } from "./htmlImportLayout";
@@ -303,13 +304,13 @@ function boxedItemBlocks({ checked, before, after }: ItemCheckbox, ordered: bool
   flush();
 }
 
-/** A quote, its words and blocks as openingParts reads them, the pictures in its words under it, a table as itemTable reads it. */
+/** A quote, its words and blocks as openingParts reads them, the pictures in its words under it, a table as itemTable reads it, a list opening it as quoteOpeningList does. */
 function quoteBlocks(quote: Element, indent: number, blocks: Block[], context: HtmlContext) {
   const { own, under, rest } = openingParts(Array.from(quote.childNodes), context);
-  const words = nodesText(own, context);
-  const { table, after } = itemTable(rest, !words && !under.length, context);
+  const words = nodesText(own, context), list = !words && !under.length ? quoteOpeningList(rest, context) : null;
+  const { table, after } = list ? { table: null, after: list.after } : itemTable(rest, !words && !under.length, context);
   const at = blocks.length;
-  const block = { prefix: "> ", text: table && !isColumnTable(table) ? tableLines(table, context) : words, indent, color: blockColor(quote, context) };
+  const block = { prefix: "> ", text: list ? oneLine(list.text) : table && !isColumnTable(table) ? tableLines(table, context) : words, indent, color: blockColor(quote, context) };
   blocks.push(block);
   drainInto(blocks, context, context.breaks ? indent + 1 : indent);
   paragraphBlocks(under, indent + 1, blocks, context);
@@ -451,21 +452,20 @@ function webBlockLine(figure: Element) {
   return `[](leafen-block:${kind}) [${name}](<${address}>)`;
 }
 
-
 /**
  * A table keeps the headers its cells mark: a header row when its first
  * row's cells are all headers (or it is the table's head), and a header
  * column when each other row starts with one (as Notion's export writes
  * them, 2026-11-13). One of a single column in a document that is no export
- * is its cells' blocks (columnTableBlocks), and one holding a picture there
- * an inline database (htmlImportImageTables.ts).
+ * is its cells' blocks (columnTableBlocks), one holding a picture there an
+ * inline database (htmlImportImageTables.ts); a cell's blocks are lines (cellLines).
  */
 function tableBlock(table: Element, indent: number, blocks: Block[], context: HtmlContext) {
   const lines = Array.from(table.querySelectorAll("tr"));
   if (context.breaks && lines.length && lines.every((line) => line.children.length <= 1)) return columnTableBlocks(lines, indent, blocks, context);
   if (holdsImageTable(table, context)) return imageTableBlocks(table, indent, blocks, context);
   const rows = lines
-    .map((row) => ({ row, cells: Array.from(row.children).map((cell) => oneLine(paragraphText(cell, context))) }))
+    .map((row) => ({ row, cells: Array.from(row.children).map((cell) => oneLine(cellLines(cell, context) ?? paragraphText(cell, context))) }))
     .filter(({ cells }) => cells.some(Boolean));
   if (!rows.length) return;
   const first = rows[0]!.row;

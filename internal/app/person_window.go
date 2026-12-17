@@ -85,7 +85,7 @@ func askWindowOpen(app core.App, state *setupState, what string, at int64) {
 func showInAppWindow(app core.App, what string) {
 	if owner := localOwnerOf(app); owner != nil && setupOpenPaths[what] != "" {
 		if show := owner.screens.Load(); show != nil {
-			(*show)(setupOpenPaths[what])
+			(*show)(pagesAddress(setupOpenPaths[what]))
 		}
 	}
 }

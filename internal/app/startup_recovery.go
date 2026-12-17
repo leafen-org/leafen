@@ -13,13 +13,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// The desktop and phone apps' startup recovery screen: when the app's own
-// server can't start, it says why in the
-// words a person acts on and offers the last backup to go back to. The
-// database may not open then, so the server notes its last backup beside the
-// data after each one: the schedule's place and what opens it, sealed as the
-// database keeps them — the key that opens those is the data folder's own
-// (.secrets), so the note shows nothing the folder didn't hold already.
+// The desktop app's startup recovery screen: when the app's own server
+// can't start, it says why in the words a person acts on and offers the
+// last backup to go back to. The database may not open then, so the server
+// notes its last backup beside the data after each one: the schedule's
+// place and what opens it, sealed as the database keeps them — the key that
+// opens those is the data folder's own (.secrets), so the note shows
+// nothing the folder didn't hold already.
 
 const lastBackupNoteName = "last-backup.json"
 

@@ -23,6 +23,7 @@
   "loading": "Loading tasks…",
   "failed": "Couldn’t load tasks.",
   "tryAgain": "Try again",
+  "viewsFailed": "Your saved views couldn’t be loaded. This is the default view.",
   "couldntSave": "Couldn’t save.",
   "orderFull": "This view can’t keep any more hand-placed tasks, so this place wasn’t saved.",
   "couldntCreate": "Couldn’t create the task",

@@ -23,6 +23,7 @@
   "loading": "Caricamento delle attività in corso…",
   "failed": "Impossibile caricare le attività.",
   "tryAgain": "Riprova",
+  "viewsFailed": "Impossibile caricare le viste salvate. Questa è la vista predefinita.",
   "couldntSave": "Impossibile salvare.",
   "orderFull": "Questa vista non può più contenere attività posizionate a mano, quindi questa posizione non è stata salvata.",
   "couldntCreate": "Impossibile creare l'attività",

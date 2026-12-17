@@ -60,7 +60,10 @@ export function useHolderGraph(session: Session, pageId: string, enabled = true,
     let live = true;
     // A change kept for the server meanwhile — a row made offline in the page's table here, or in another tab of this
     // device — shows at once on what was read, as the page's table shows it (2026-12-09: the section showed it only
-    // once sent). The outbox's word comes for every change kept: read a moment after the last of a burst.
+    // once sent): one of this tab as its lane tells the page's change kept, another tab's as the outbox tells of a
+    // change from elsewhere, read a moment after the last of a burst. Not at every change the outbox tells of: each
+    // read reads every change kept, and a page typed in with changes waiting read them all again at each of its own.
+    // A change of this tab answered at once shows as the page is read again.
     let settling: ReturnType<typeof setTimeout> | undefined;
     const showKept = () => {
       clearTimeout(settling);
@@ -69,7 +72,7 @@ export function useHolderGraph(session: Session, pageId: string, enabled = true,
           ? { ...shown, graph: { ...shown.graph, graph: withKeptWrites({ graph: shown.read }, writes as KeptGraphWrites).graph } } : shown);
       }, () => undefined), 250);
     };
-    const stopChanges = outbox.subscribeChanges(showKept);
+    const stopChanges = outbox.subscribeChangesElsewhere(showKept);
     const stopLane = outbox.subscribeGraphLane((event) => {
       if (event.kind === "kept" && event.pageId === pageId) {
         kept = true;

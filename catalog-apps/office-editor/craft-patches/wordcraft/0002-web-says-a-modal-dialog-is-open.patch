@@ -1,0 +1,18 @@
+diff --git a/crates/ui-egui/src/control/handler.rs b/crates/ui-egui/src/control/handler.rs
+index 1cc1f7f..5dcd58e 100644
+--- a/crates/ui-egui/src/control/handler.rs
++++ b/crates/ui-egui/src/control/handler.rs
+@@ -282,9 +282,11 @@ fn open_dialogs(app: &WordApp) -> Value {
+     dialogs::inspect(&app.dialog_host)
+ }
+ 
++/// The web build can't describe a dialog, but says that a modal one is open, so a page that hosts
++/// the canvas can show the whole of it while it is.
+ #[cfg(target_arch = "wasm32")]
+-fn open_dialogs(_app: &WordApp) -> Value {
+-    json!([])
++fn open_dialogs(app: &WordApp) -> Value {
++    if app.dialog_host.shows_modal() { json!([{ "modal": true }]) } else { json!([]) }
+ }
+ 
+ /// The input and dialog methods the control library implements.

@@ -6,29 +6,39 @@
   "building": "In aanbou",
   "messengerBuilding": "Die boodskapper word gebou.",
   "messengerSoon": "Binnekort",
+  "drive": "Drive",
+  "driveKinds": "Gereedskap soos Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Gereedskap soos Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} gekoppel",
+  "agentsConnected_other": "{{count}} gekoppel",
+  "officeDocument": "Word-lêers",
+  "officeSpreadsheets": "Excel-lêers",
+  "officePresentation": "PowerPoint-lêers",
+  "officeHwp": "Hangul-lêers",
   "opening": "Besig om in jou blaaier oop te maak…",
   "opened": "In jou blaaier oopgemaak.",
   "openFailed": "Kon dit nie in jou blaaier oopmaak nie. Druk weer.",
-  "openAsApp": "Open as 'n app",
-  "openInBrowser": "Open in die blaaier",
-  "openingApp": "Besig om as 'n app oop te maak…",
-  "openedInstalled": "In die geïnstalleerde app oopgemaak.",
-  "openedWindow": "As 'n app oopgemaak.",
+  "switchService": "Wissel diens",
+  "startScreen": "Beginskerm",
+  "openOnWeb": "Maak op die web oop",
+  "openInAppWindow": "Open in appvenster",
+  "sendingFirst": "Stuur wat jy in hierdie venster verander het na die bediener. Dit maak op die web oop sodra alles gestuur is.",
+  "sendingAway": "Die bediener antwoord nie, so sommige veranderinge wat in hierdie venster gemaak is, is nog nie gestuur nie. Sodra dit antwoord, word hulle gestuur en dan maak dit op die web oop.",
+  "sendingLeave": "Stuur wat jy in hierdie venster verander het na die bediener. Terug na die dienste sodra alles gestuur is.",
+  "sendingStop": "Stop",
   "openAppFailed": "Kon dit nie oopmaak nie. Druk weer.",
   "pagesWindow": {
-    "title": "Bladsye as 'n app oopmaak",
-    "help": "Bladsye, kennisgewings en skakels open in 'n venster wat alleen aan Leafen behoort, sonder oortjies of adresbalk — die app wat Chrome of Edge geïnstalleer het, of sy app-venster — eerder as in 'n blaaier-oortjie.",
-    "noAppBrowser": "Daar is geen Chrome of Edge op hierdie Mac om bladsye as 'n app oop te maak nie, so hulle open in jou blaaier. In Safari kan jy met Lêer › Voeg by Dock… 'n app daarvan maak."
-  },
-  "installOffer": {
-    "title": "Installeer Leafen as 'n app",
-    "detailMac": "Ná installasie kry dit sy eie ikoon in die Dock en in ⌘Tab, en die bureaublad-app maak bladsye daarin oop.",
-    "detailWindows": "Ná installasie kry dit sy eie ikoon op die taakbalk en in die Start-kieslys, en die bureaublad-app maak bladsye daarin oop.",
-    "install": "Installeer"
+    "atLaunchTitle": "Maak Pages oop wanneer Leafen begin",
+    "atLaunchHelpHere": "Wanneer Leafen begin, open die bladsye dadelik in jou blaaier, ingemeld, in plaas van die skerm waar jy 'n diens kies. As jy op Leafen se ikoon druk, open daardie skerm."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "’n Nuwer weergawe is gereed"
+  },
+  "addApp": {
+    "cell": "Voeg app by",
+    "back": "Beginskerm"
   },
   "status": {
     "ownHere": "Hierdie rekenaar is die server · net hierdie rekenaar maak dit oop",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} en nog {{count}}"
   },
   "preferences": "Hierdie rekenaar",
-  "close": "Sluit",
-  "handedOver": {
-    "title": "Bladsye open nou in jou blaaier",
-    "opened_one": "Die oortjie wat jy oop gehad het, is net soos dit was in jou blaaier oopgemaak.",
-    "opened_other": "Die {{count}} oortjies wat jy oop gehad het, is net soos hulle was in jou blaaier oopgemaak.",
-    "unopened_one": "’n Oortjie van ’n rekening wat nie meer by hierdie app aangemeld is nie, het nie oopgemaak nie.",
-    "unopened_other": "{{count}} oortjies van rekeninge wat nie meer by hierdie app aangemeld is nie, het nie oopgemaak nie.",
-    "left_one": "’n Bladsy met teks wat die server nie aanvaar het nie, bly net op hierdie toestel.",
-    "left_other": "{{count}} bladsye met teks wat die server nie aanvaar het nie, bly net op hierdie toestel.",
-    "noticesMac": "Kennisgewings kom steeds van Leafen in die kieslysbalk.",
-    "noticesWindows": "Kennisgewings kom steeds van Leafen in die kennisgewingarea van die taakbalk."
-  }
+  "close": "Sluit"
 }

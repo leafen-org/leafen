@@ -5,6 +5,7 @@ import { ServiceIcon } from "@/icons/leafen/serviceIcons";
 import type { TFunction } from "i18next";
 import type { AutomationActionType } from "./automationActionModel";
 import styles from "./automationActionEditor.module.css";
+import menuStyles from "./automationActionMenu.module.css";
 import markStyles from "./automationCardMark.module.css";
 
 type IconSize = "small" | "regular";
@@ -56,7 +57,7 @@ export function automationActionTone(type: AutomationActionType) {
 
 /** An action's icon in the list it is chosen from. */
 export function AutomationActionListIcon({ type }: { type: AutomationActionType }) {
-  return <span className={styles.listIcon} aria-hidden="true">{ICONS[type]("regular")}</span>;
+  return <span className={menuStyles.listIcon} aria-hidden="true">{ICONS[type]("regular")}</span>;
 }
 
 // The lacks a red chip names too: where its pages go, which its tip asks for (destination).

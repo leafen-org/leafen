@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Hindi nagawa ang database",
   "pasteRefused": "Masyadong malaki ang nilalaman ng clipboard na ito, masyadong malalim ang pagkaka-nest, o hindi ito sinusuportahan. Walang na-paste. Kopyahin ang mas maliit na bahagi at subukang muli.",
+  "pasteTooLarge": "Walang na-paste: hanggang {{lines}} linya lang ang isang paste. I-paste nang paunti-unti, o i-import bilang file.",
+  "pasteLimits": "Tingnan ang limitasyon",
   "starter": {
     "getStarted": "Magsimula",
     "region": "Panimula ng page",

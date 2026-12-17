@@ -122,8 +122,14 @@ var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 var notionMigrationFormatsLeftReasonOrder = []string{notionMigrationViewUnsaved, "not_matched", "not_read"}
 
 // notionMigrationFormatsLeftGroups are them by kind and reason, as the report
-// and the agent's status say them.
+// and the agent's status say them, their names as they are; the report writes
+// them as words (notionMigrationFormatsLeftGroupsWith).
 func notionMigrationFormatsLeftGroups(language string, left []leafenMCPNotionFormatLeft) []notionMigrationReportGroup {
+	return notionMigrationFormatsLeftGroupsWith(language, left, notionMigrationPlainWords)
+}
+
+// notionMigrationFormatsLeftGroupsWith are the groups, their names written by words.
+func notionMigrationFormatsLeftGroupsWith(language string, left []leafenMCPNotionFormatLeft, words func(string) string) []notionMigrationReportGroup {
 	text := notionMigrationFormatsReportText[language]
 	grouped := notionMigrationFormatsLeftGroupText[language]
 	if text == nil || grouped == nil {
@@ -139,7 +145,7 @@ func notionMigrationFormatsLeftGroups(language string, left []leafenMCPNotionFor
 			fallback = text["untitled"]
 		}
 		// Named where it is (notion_migration_formats_left_place.go).
-		title := notionMigrationFormatsLeftNamed(language, item, fallback)
+		title := words(notionMigrationFormatsLeftNamed(language, item, fallback))
 		// A line said for another kind too has words of its own (a table no reading read: "wrap+calculations").
 		words := notionMigrationFormatsLeftWords(item)
 		kind, named, weight := cmpOr(text[words], cmpOr(text[item.Kind], item.Kind)), title, 1
@@ -195,7 +201,7 @@ func renderNotionMigrationFormatsLeft(line func(string, ...any), language string
 		return
 	}
 	// One tally for the line and its groups: a database's rows count as rows.
-	groups := notionMigrationFormatsLeftGroups(language, details.FormatsLeft)
+	groups := notionMigrationFormatsLeftGroupsWith(language, details.FormatsLeft, notionMigrationReportWords)
 	line("- "+text["head"], notionMigrationReportGroupsCount(groups))
 	writeNotionMigrationReportGroups(line, language, 1, groups)
 }

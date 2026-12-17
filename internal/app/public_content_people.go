@@ -50,13 +50,5 @@ func publicGraphPeople(app core.App, items []graphReadItem) ([]commentActorProfi
 			}
 		}
 	}
-	people := []commentActorProfile{}
-	for start := 0; start < len(ids); start += commentNotificationInboxMaxSize {
-		profiles, err := readCanonicalActorProfiles(app, ids[start:min(start+commentNotificationInboxMaxSize, len(ids))])
-		if err != nil {
-			return nil, err
-		}
-		people = append(people, profiles...)
-	}
-	return people, nil
+	return readCanonicalActorProfiles(app, ids)
 }

@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -21,7 +23,8 @@ import (
 // account. Only the owner, who adds members, reads it, and only while the
 // server lets existing accounts be added; an app's account, a member already
 // here, a guest, and anyone else on the server aren't offered. Two of the same name are told apart by
-// when they joined.
+// when they joined. They come by name in the order the reader's language
+// reads names (?locale=, peopleNameOrder), as the people search's do.
 
 type storedWorkspaceMemberCandidate struct {
 	UserID      string  `db:"id"`
@@ -38,9 +41,17 @@ func readWorkspaceMemberCandidates(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	query := event.Request.URL.Query()
 	name := strings.TrimSpace(query.Get("q"))
+	locale := strings.TrimSpace(query.Get("locale"))
+	asked := 1
+	if query.Has("locale") {
+		asked++
+	}
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || name == "" ||
-		utf8.RuneCountInString(name) > maxWorkspaceMemberCandidateQueryRunes || len(query) != 1 {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, "Check the member query.")
+		utf8.RuneCountInString(name) > maxWorkspaceMemberCandidateQueryRunes || len(query) != asked ||
+		len(locale) > organizationSettingsLocaleBytes {
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, refusalMessage("Check the member query.",
+			firstNonempty(textFieldProblem("q", name, maxWorkspaceMemberCandidateQueryRunes, true), textFieldProblem("locale", locale, organizationSettingsLocaleBytes, false),
+				"it takes q, the name or address to look people up by, and locale, and nothing else")))
 	}
 	authorization, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
 	if isPermissionDenied(err) {
@@ -79,8 +90,6 @@ func readWorkspaceMemberCandidates(event *core.RequestEvent) error {
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[app_account]] WHERE [[app_account]].[[user_id]] = [[user]].[[id]])
 			AND EXISTS (SELECT 1 FROM {{leafen_administrator_account_states}} [[account]]
 				WHERE [[account]].[[user_id]] = [[user]].[[id]] AND [[account]].[[status]] = {:active})
-		ORDER BY lower(trim([[user]].[[name]])), [[user]].[[created]], [[user]].[[id]]
-		LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"organization": authorization.Organization.OrganizationID,
 		"owner":        authorization.WorkspaceOwnerID,
@@ -88,11 +97,20 @@ func readWorkspaceMemberCandidates(event *core.RequestEvent) error {
 		"workspaceId":  workspaceID,
 		"pattern":      pattern,
 		"active":       administratorAccountStatusActive,
-		"limit":        maxWorkspaceMemberCandidates,
 	}).All(&stored)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMemberListFailed, "Couldn't read the people.", err)
 	}
+	names := newPeopleNameOrder(locale)
+	keys := make(map[string]peopleNameKey, len(stored))
+	for _, candidate := range stored {
+		keys[candidate.UserID] = names.key(candidate.DisplayName)
+	}
+	slices.SortFunc(stored, func(left, right storedWorkspaceMemberCandidate) int {
+		return cmp.Or(comparePeopleNameKeys(keys[left.UserID], keys[right.UserID]),
+			strings.Compare(left.Joined, right.Joined), strings.Compare(left.UserID, right.UserID))
+	})
+	stored = stored[:min(len(stored), maxWorkspaceMemberCandidates)]
 	for _, candidate := range stored {
 		response.Candidates = append(response.Candidates, workspaceMemberCandidate{
 			UserID: candidate.UserID, DisplayName: candidate.DisplayName, Avatar: candidate.Avatar,

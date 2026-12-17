@@ -34,6 +34,7 @@
       "undo": "Serverin bərpası {{when}} vaxtı ləğv edildi.",
       "takeover": "Ehtiyat server və ya replika {{when}} vaxtı serverin məlumatlarını öz üzərinə götürdü.",
       "move": "{{when}} vaxtı başqa serverin məlumatları bu serverə köçürüldü.",
+      "reset": "{{when}} tarixində serverin sahibi serveri sıfırladı və boş server etdi.",
       "unknown": "{{when}} vaxtı serverin məlumatları dəyişdi: ehtiyat nüsxədən bərpa edildi və ya başqa serverin məlumatları ilə əvəz olundu."
     },
     "causeUnread": "Server ehtiyat nüsxədən bərpa edildi və ya başqa serverlə əvəz olundu.",
@@ -72,7 +73,9 @@
   "heldNotice": "Saxlanmadı · Bu səhifədə təşkilatınızın blokladığı termin var",
   "heldShowNotice": "Bildirişi göstər",
   "lockRefusedKept": "Burada edilən və göndərilə bilməyən dəyişikliklər silindi. Yazdıqlarınızı saxlamaq üçün kopyalayın.",
+  "lockRefusedFormHeld": "Formaya etdiyiniz dəyişikliklər hələ də onun qurucusundadır. Kilid açıldıqdan sonra formanı yenidən dəyişdirdikdə və ya başqa səhifəyə keçdikdə yadda saxlanılır.",
   "unsavedChanges": "Dəyişikliyiniz bu cihazda saxlanıla bilmədi və hələ yadda saxlanmayıb. Bu tabı açıq saxlayın — server və ya bu cihaz qəbul edə bildikdə yenidən göndəriləcək.",
+  "storeUnread": "Bu cihazda saxlanan məlumatlar hazırda oxuna bilmir · Yeni dəyişikliklər birbaşa serverə yazılır, burada saxlananlar isə oxuna biləndə göndərilir",
   "copyRefusedEdits": "Kopyala",
   "refusedEditsCopied": "Səhifə burada olduğu kimi kopyalandı",
   "refusedEditsNotCopied": "Səhifəni burada olduğu kimi kopyalamaq alınmadı",
@@ -97,6 +100,17 @@
     "retryHint": "İndi qoşulmaq üçün basın",
     "heldLabel": "Saxlanmadı",
     "heldHint": "Bildirişi yenidən görmək üçün basın"
+  },
+  "unsavedMark": {
+    "saving": "Saxlanılır…",
+    "lateIn_one": "Hələ yadda saxlanmayıb. {{count}} saniyədən sonra yenidən göndəriləcək.",
+    "lateIn_other": "Hələ yadda saxlanmayıb. {{count}} saniyədən sonra yenidən göndəriləcək.",
+    "lateNow": "Hələ yadda saxlanmayıb. İndi yenidən göndərilir.",
+    "tip_one": "{{count}} dəyişiklik bu cihazda saxlanılır və server onu qəbul edən kimi yadda saxlanılacaq.",
+    "tip_other": "{{count}} dəyişiklik bu cihazda saxlanılır və server onları qəbul edən kimi yadda saxlanılacaq.",
+    "retryHint": "İndi göndərmək üçün basın",
+    "notice_one": "{{count}} dəyişiklik hələ yadda saxlanmayıb · Bu cihazda saxlanılır və yadda saxlanana qədər yenidən göndərilir",
+    "notice_other": "{{count}} dəyişiklik hələ yadda saxlanmayıb · Onlar bu cihazda saxlanılır və yadda saxlanana qədər yenidən göndərilir"
   },
   "offlineMark": {
     "title": "Serverə bağlantı yoxdur",

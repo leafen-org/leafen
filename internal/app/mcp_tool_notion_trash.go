@@ -27,7 +27,7 @@ const mcpTrashMovedNote = "Moved to the trash; notion-restore-pages, or the tras
 
 type notionMCPDeletePagesInput struct {
 	PageIDs       []string `json:"page_ids" jsonschema:"IDs of the pages to move to the trash, 1 to 20; database pages are pages. A repeated ID counts once"`
-	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only after the person asked to delete these exact pages, or confirmed the list a call without it gave"`
+	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only once the person asked for these exact pages or confirmed the list a call without it gave"`
 }
 
 type notionMCPRestorePagesInput struct {
@@ -36,7 +36,7 @@ type notionMCPRestorePagesInput struct {
 
 type notionMCPDeleteDatabasesInput struct {
 	DatabaseIDs   []string `json:"database_ids" jsonschema:"IDs of the databases to move to the trash, 1 to 20. A repeated ID counts once"`
-	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only after the person asked to delete these exact databases, or confirmed the list a call without it gave"`
+	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only once the person asked for these exact databases or confirmed the list a call without it gave"`
 }
 
 type notionMCPTrashResult struct {

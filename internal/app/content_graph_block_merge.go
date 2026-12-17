@@ -43,7 +43,7 @@ func resolveGraphBlockContentUpdates(doc *crdt.Doc, operations []graphOperation)
 		}
 		base, next := map[string]any{}, map[string]any{}
 		if json.Unmarshal(block.BaseContent, &base) != nil || json.Unmarshal(block.Content, &next) != nil {
-			return nil, graphInputError(errorCodeGraphInvalid, "Check the block content.")
+			return nil, graphContentRefused("Check the block content.", "block.content and block.baseContent are each a JSON object")
 		}
 		merged, err := mergeGraphBlockContent(base, next, current.Content)
 		if err != nil {

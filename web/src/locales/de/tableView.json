@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Angezeigt von",
     "leafen": "Leafen-Standard",
-    "mark": "App · {{app}}",
-    "unavailable": "Eine App, die du hier nicht verwenden kannst"
+    "mark": "Seiten-Plugin · {{app}}",
+    "platformMark": "App · {{app}}",
+    "unavailable": "Ein Editor, den du hier nicht verwenden kannst"
   },
   "editRowTitle": "Titel von {{title}} bearbeiten",
   "editTitle": "Bearbeiten",

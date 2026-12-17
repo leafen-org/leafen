@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import type { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
-import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
 import { countText } from "@/lib/i18n";
 import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
-import { organizationErrorCodes } from "@/organizationWire.generated";
 import { publicMutationActions, publicMutationBounds, publicMutationErrorCodes, publicMutationFields } from "@/publicMutationWire.generated";
 import styles from "./ShareErrorLine.module.css";
 
@@ -46,15 +44,15 @@ export function shareFieldErrors(error: unknown, t: ReturnType<typeof useTransla
 
 /**
  * Why a change in the share window didn't take, in the reader's words, by
- * the server's refusal: the organization's or teamspace's sharing security,
- * a guest only owners invite, a private page's owner lowering their own
+ * the server's refusal: a private page's owner lowering their own
  * access with nobody else holding full access (page_private_owner_role.go),
  * another site's address, an address the site
  * can't have, the first site field a refusal names (shareFieldErrors), the
  * sharing changed elsewhere since it was read, the page
- * gone out of reach; else what any refusal says (userErrorText — the page
- * or database item in the trash, a page held for a while, the server busy or
- * unanswered),
+ * gone out of reach; else what any refusal says (userErrorText — the
+ * organization's or teamspace's sharing security, a guest only owners invite,
+ * the page or database item in the trash, a page held for a while, the server
+ * busy or unanswered),
  * else that the site or the sharing couldn't be changed. A person's page,
  * which doesn't unlink, goes back with no word
  * (people_page_linked.go).
@@ -63,8 +61,6 @@ export function shareErrorText(error: unknown, t: ReturnType<typeof useTranslati
   const site = change.action === publicMutationActions.publishSite || change.action === publicMutationActions.unpublishSite;
   const code = error instanceof LeafenApiError ? error.code : undefined;
   switch (code) {
-    case organizationErrorCodes.sharingSecurityBlocked: return t("topBar:sharingSecurityBlocked");
-    case accessRequestErrorCodes.guestInviteRequiresApproval: return t("topBar:guestInviteNeedsApproval");
     case publicMutationErrorCodes.siteAddressTaken: return t("siteBuilder:addressTaken");
     case publicMutationErrorCodes.personPageLinked: return "";
     case publicMutationErrorCodes.lastFullAccess: return t("topBar:ownerKeepsFullAccess");

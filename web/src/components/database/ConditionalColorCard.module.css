@@ -158,7 +158,6 @@
   box-shadow: var(--name-field-ring-focus);
 }
 
-/* A value picked in its own way (people, pages) sits bare in the card's box. */
 .valueField > * {
   flex: 1 1 auto;
   min-width: 0;
@@ -226,6 +225,51 @@
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Pages and people chosen, 18px of 12px words on a 24px line each, 6 apart:
+   a page's 14.4px icon in a 16px place 3 before its name in 500; a person's
+   16px picture 6 before theirs.
+   One alone keeps the box at its 30. */
+.valueChips[data-picks] {
+  flex: 1 1 auto;
+  gap: 0;
+}
+
+.valuePick {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 18px;
+  font-size: 12px;
+  line-height: 14.4px;
+}
+
+.valuePick:not(:only-child) {
+  margin-block-end: 6px;
+  margin-inline-end: 6px;
+}
+
+.valuePick > .valuePickIcon {
+  display: inline-flex;
+  flex: none;
+  margin-inline-end: 6px;
+}
+
+.valuePick[data-page] > .valuePickIcon {
+  margin-inline-end: 3px;
+  color: var(--icon-secondary);
+}
+
+.valuePickName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.valuePick[data-page] > .valuePickName {
+  font-weight: 500;
 }
 
 /* A status group among them in the list's mark and colour, unbolded (ListedValue). */

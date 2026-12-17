@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -72,7 +71,7 @@ var agentConnectScripts = map[string]func(agentConnectScriptFacts) string{
 }
 
 func registerAgentConnectScriptRoute(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+agentConnectScriptPath, serveAgentConnectScript).Bind(apis.BodyLimit(8 << 10))
+	event.Router.POST(apiRoot+agentConnectScriptPath, serveAgentConnectScript).Bind(requestBodyLimit(8 << 10))
 }
 
 // serveAgentConnectScript answers the script for the code the request sends.

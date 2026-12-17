@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, type RefObject } from "react";
+import { useContext, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
@@ -20,6 +20,7 @@ import type { DatabaseViewOpenMode } from "./DatabaseView";
 import { DatabasePagelessRowsContext } from "./databasePagelessRows";
 import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 import { galleryPresentationPage } from "./galleryViewModel";
+import { rowValuesReadOnly } from "./rowValuesLocked";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { useDatabaseRowActions } from "./useDatabaseRowActions";
 import { useRowPageDockedPanel } from "./useRowPageDockedPanel";
@@ -28,6 +29,7 @@ import { useRowPageUnderPageLock } from "./rowPageUnderPageLock";
 import { useRowPageReads } from "./useRowPageReads";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
 import { placesById } from "@/lib/rowsReplaced";
+import type { ViewRowsTrash } from "./cardSelection";
 
 /**
  * A database view's rows' menu and what it does to their pages: open,
@@ -41,7 +43,7 @@ const rowIdOf = (row: GraphRow) => row.id;
 export function useViewMountRowMenu({
   session, service, reread, rowPageSnapshot, menuRowPage, rowPageOf, tableAdapter, closeRow, closeRowAtPress, analyticsService, pathDatabase,
   workspaceId, pageId, source, dataSources, readOnly, rowsReadOnly, structureLocked, listOnly, selectedRowId, rowTitle,
-  rows, properties, titleProperty, activeView, cellEnvironment, toolbarCommands, openRow, rowPageFull = false,
+  rows, properties, titleProperty, activeView, cellEnvironment, toolbarCommands, openRow, rowPageMode,
   holderPageId, readOnlyHere = readOnly, rowPageHeld = false, rowPageAll = SHUT,
 }: {
   session: Session | null;
@@ -55,8 +57,8 @@ export function useViewMountRowMenu({
   closeRow(): void;
   closeRowAtPress(): void;
   analyticsService: PageAnalyticsPanelService | null;
-  /** The open row fills the page (⤢): its updates and its "모든 토론" (`rowPageAll`) dock beside it under its bar, as a page's do. */
-  rowPageFull?: boolean;
+  /** How the open row stands: filling the page (⤢, "full"), its updates and its "모든 토론" (`rowPageAll`) dock beside it under its bar, as a page's do. */
+  rowPageMode?: DatabaseViewOpenMode;
   rowPageAll?: { open: boolean; close: () => void };
   pathDatabase: NonNullable<RowContextMenuOptions["analytics"]>["pathDatabase"];
   workspaceId: string;
@@ -83,7 +85,7 @@ export function useViewMountRowMenu({
   openRow(rowId: string, mode: DatabaseViewOpenMode, fromMenu?: boolean): void;
 }) {
   const { t } = useTranslation(["rowMenu", "pageTreeItem"]);
-  const { notify } = useProductToast();
+  const { notify } = useProductToast(), rowPageFull = rowPageMode === "full";
   // A row moves to another database, or out of its database to the top level.
   const moveTargets = useMemo(() => [
     // A source in the trash takes no rows (dataSourceInTrash), as no list offers it.
@@ -122,10 +124,23 @@ export function useViewMountRowMenu({
   const snapshotOf = (rowId: string) => rowPageOf?.(rowId) ?? taskRowPageOf(rowId);
   const rowsReread = () => { tableAdapter?.rowsChanged?.(); return reread(); };
   const rowActions = useDatabaseRowActions({ session, service: menuService, reread: rowsReread, rowPageSnapshot: menuSnapshot, openedRowPage: rowPageSnapshot, rowPageOf: snapshotOf,
-    rowsTrashed: tableAdapter?.rowsTrashed, closeRow, pageId: source.pageId ?? holderPageId ?? pageId });
-  const { run: runRowAction, setArchived: setRowArchived, changePresentation: changeRowPresentation, changeTrash: changeRowTrash,
+    rowsTrashed: tableAdapter?.rowsTrashed, asksTrash: tableAdapter?.trashAsks, closeRow, pageId: source.pageId ?? holderPageId ?? pageId });
+  const { run: runRowAction, setArchived: setRowArchived, changePresentation: changeRowPresentation, trashAsks: rowTrashAsks, changeTrash: changeRowTrash,
     copyLink: copyRowLink, setFavorite: setRowFavorite } = rowActions;
   const rowWritable = !rowsReadOnly && Boolean(service);
+  // Chosen rows sent to the trash from a view of any kind; "내 작업" sends its tasks itself. Those taking sub-items with them ask
+  // first, and `going` is called once they go: kept after all, they stay chosen. Asked already, a second press asks nothing more.
+  const trashAsked = useRef("");
+  const trashRows: ViewRowsTrash | undefined = rowWritable || (tasks && !rowsReadOnly && tableAdapter) ? async (rowIds, going) => {
+    const asked = [...rowIds].sort().join(" ");
+    if (trashAsked.current === asked) return;
+    trashAsked.current = asked;
+    const goes = await rowTrashAsks(rowIds).finally(() => { trashAsked.current = ""; });
+    if (!goes) return;
+    going?.();
+    if (rowWritable) await changeRowTrash(rowIds, true, false, true);
+    else await tableAdapter?.deleteRows(rowIds, () => true, true);
+  } : undefined;
   // The open row's page under a locked page takes its own changes, its "…" menu with it.
   const underLock = useRowPageUnderPageLock({ holderPageId: holderPageId ?? pageId, readOnlyHere, held: rowPageHeld, snapshot: rowPageSnapshot, service });
   // People's rows have a menu of their own for whoever writes their values (databasePagelessRows.ts).
@@ -144,8 +159,10 @@ export function useViewMountRowMenu({
     const position = viewRowAt(rowId);
     return position < 0 ? undefined : galleryPresentationPage({ row: rows[position], titleProperty, workspaceId, position });
   };
-  const cells: RowContextMenuOptions["cells"] = !rowsReadOnly && tableAdapter && cellEnvironment
-    ? { properties, environment: cellEnvironment, row: viewRowPage } : undefined;
+  // Read only, a row shared with its reader to edit on its own takes their values from its menu, but its relations (rowValuesReadOnly).
+  const cells: RowContextMenuOptions["cells"] = tableAdapter && cellEnvironment
+    ? { properties, environment: cellEnvironment, row: viewRowPage, editable: rowsReadOnly ? (rowIds) => properties.filter(({ type }) =>
+      rowIds.every((rowId) => !rowValuesReadOnly(true, rows[viewRowAt(rowId)], type))) : undefined } : undefined;
   const viewSettings: RowContextMenuOptions["viewSettings"] = !rowsReadOnly && !structureLocked && ["board", "gallery"].includes(activeView.type)
     ? (screen) => toolbarCommands.current?.openViewSettings(screen) : undefined;
   const rowMenuOptions: RowContextMenuOptions = pageless ? {
@@ -171,7 +188,7 @@ export function useViewMountRowMenu({
     rowId: selectedRowId,
     rowTitle,
     snapshot: menuSnapshot, snapshotOf,
-    onWarm: (rowId) => warmRowPage(menuService, rowId),
+    onWarm: (rowId) => { warmRowPage(menuService, rowId); tableAdapter?.trashAskAhead?.(rowId); },
     viewRow: (rowId) => rows[viewRowAt(rowId)],
     viewRowPage,
     // Its own source's rows are where that source is; rows another source lent the list wait for their page's read.
@@ -186,14 +203,14 @@ export function useViewMountRowMenu({
     onCopyLink: copyRowLink,
     onCopyLinks: (rowIds) => copyLinks(rowIds, pageHref),
     onFavorite: setRowFavorite,
-    // A row of the view is copied as its chosen rows are, right after it (viewRowOrder.ts).
-    onDuplicate: async (rowId) => { await runRowAction(
+    // A row of the view is copied as its chosen rows are, right after it (viewRowOrder.ts). Copied from its open page's
+    // "…", the copy opens in its place, its title taking the caret as any row's a peek opens.
+    onDuplicate: async (rowId, opens) => { await runRowAction(
       async () => {
-        if (tableAdapter && !tasks && rows.some(({ id }) => id === rowId)) await tableAdapter.duplicateRows([rowId], () => true, activeView);
-        else {
-          await menuService?.duplicate(rowId);
-          if (tasks) tableAdapter?.rowsChanged?.();
-        }
+        const here = tableAdapter && !tasks && rows.some(({ id }) => id === rowId);
+        const copyId = here ? (await tableAdapter.duplicateRows([rowId], () => true, activeView))[0] : (await menuService?.duplicate(rowId))?.rowId;
+        if (tasks) tableAdapter?.rowsChanged?.();
+        if (opens && copyId && rowPageMode) openRow(copyId, rowPageMode);
       }, null, t("toast.couldntDuplicatePage"),
     ); },
     onMove: async (rowId, target, accepted) => { await runRowAction(
@@ -208,15 +225,17 @@ export function useViewMountRowMenu({
       ? (rowId, target) => menuService.previewMove(rowId, { kind: target.kind ?? "database", id: target.id })
       : undefined,
     // Its page slides out at the press and the row leaves the views right after that frame; one the server refuses comes back.
-    // A task leaves "내 작업" as its own Delete takes it (MyTasksDatabaseView).
+    // A row taking sub-items with it asks first, its page still open behind the question, which keeps it when kept.
+    // A task leaves "내 작업" as its own Delete takes it, its sub-items counted there (MyTasksDatabaseView).
     onTrash: async (rowId) => {
+      if (!await rowTrashAsks([rowId])) return;
       closeRowAtPress();
       await nextPaint();
-      if (tasks && tableAdapter) await tableAdapter.deleteRows([rowId], () => true);
-      else await changeRowTrash(rowId, true, true);
+      if (tasks && tableAdapter) await tableAdapter.deleteRows([rowId], () => true, true);
+      else await changeRowTrash(rowId, true, true, true);
     },
-    // The menu's icon, values, a board's or gallery's settings and a comment, by the row.
-    onPresentation: pageMenuWritable ? changeRowPresentation : undefined,
+    // The menu's icon, values, a board's or gallery's settings and a comment, by the row; read only, a row shared to edit takes them.
+    onPresentation: pageMenuWritable || rowsReadOnly ? changeRowPresentation : undefined,
     cells,
     viewSettings,
     comments: session && (!listOnly || tasks) ? { session, workspaceId, pageId } : undefined,
@@ -225,7 +244,7 @@ export function useViewMountRowMenu({
   // A full row page makes room for them, as StandaloneRowPage's does (useRowPageDockedPanel); opened from the trash or a template, it keeps none.
   const sidePanel = useRowPageDockedPanel({ rowId: selectedRowId, whole: rowPageFull, read: Boolean(rowPageSnapshot), keep: false,
     updates: { open: rowMenu.analyticsShown, close: rowMenu.closeAnalytics }, all: rowPageAll });
-  return { rowActions, rowMenu, rowWritable, analyticsDocked: sidePanel.docked, sidePanel, rowPageWritable: rowWritable || underLock, rowPageReadOnly: readOnly && !underLock };
+  return { rowActions, rowMenu, rowWritable, trashRows, analyticsDocked: sidePanel.docked, sidePanel, rowPageWritable: rowWritable || underLock, rowPageReadOnly: readOnly && !underLock };
 }
 
 // A row's page read for its menu, a comment on it or its updates, beside the

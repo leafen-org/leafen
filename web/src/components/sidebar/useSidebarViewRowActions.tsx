@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GraphRow } from "@/contentGraph";
 import { useTranslation } from "react-i18next";
 import { useRowPageReads } from "@/components/database/useRowPageReads";
@@ -8,6 +8,7 @@ import { pageHref } from "@/lib/navigation";
 import { openPageInNewTab } from "@/lib/databasePageLink";
 import { holdTypingWhile, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { openPagePeek } from "@/lib/pagePeek";
+import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { editorName } from "@/lib/peopleDirectory";
 import { pageEditedActivity, usePageLastEditVia } from "@/lib/pageEditedActivity";
 import { useProductToast } from "@/lib/productToast";
@@ -28,6 +29,9 @@ import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
 import { addFailedNotice } from "./addFailedNotice";
 import { usePageMoveTip } from "@/lib/dimmedRowTips";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
+import { copyRowPageAsStep, trashRowPageAsStep } from "../database/rowPageSteps";
+import { askRowsTrash } from "../database/rowTrashAsk";
+import { createRowTrashAlong } from "../database/rowTrashAlong";
 
 /**
  * A view section's row's "하위 페이지 추가"(+) and "삭제, 복제 등…"(…), as on
@@ -82,27 +86,29 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
 
   // The menu closes at the press and what was chosen goes on behind it; a
   // row it takes out of the section (`leaves`) goes at once, from the open
-  // page's databases and the sidebar's sections as they drew it — or,
-  // `back`, comes back to them — and is as it was when the server refuses
+  // page's databases and the sidebar's sections as they drew it, and is as it was when the server refuses
   // (a press answers on the next frame; the open
   // page's table showed it once the server had moved it, 988 ms on a NAS).
   // What it says it says at the press, and takes back when the server refuses. A result the sidebar shows
   // says nothing more. One kept for a server
   // out of reach (the trash, rowTrashKept.ts) stays as shown.
   function run(action: () => Promise<unknown>, success: string | null, failure: string | ((error: unknown) => string), undo?: ToastAction,
-    leaves?: { drawn: readonly GraphRow[]; back?: boolean }) {
+    leaves?: { drawn: readonly GraphRow[] }) {
     close();
-    const release = leaves ? holdRowsGone(store, leaves.drawn, leaves.back) : () => undefined;
+    const release = leaves ? holdRowsGone(store, leaves.drawn) : () => undefined;
     if (success) notify(success, "success", undo);
     return action().then((done) => {
       release(done === "kept" ? "kept" : false);
       onChanged();
+      return true;
     }, (error: unknown) => {
       release(true);
       if (success) dismissMessage(success);
       notify(typeof failure === "string" ? failure : failure(error), "error");
+      return false;
     });
   }
+  const trashRefused = (error: unknown) => notify(heldRefusalReason(error) || t("rowMenu:toast.couldntRestorePage"), "error");
 
   // A page inside the row's page opens at its title, taking what is typed
   // meanwhile, its path whole from its first frame: the row names itself as
@@ -129,6 +135,9 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
   const rowId = menu?.rowId ?? "";
   const access = usePageActionAccess(rowId, Boolean(menu));
   const row = rowId ? rowPageOf(rowId) : null;
+  // What its "휴지통으로 이동" asks by is read once the open menu's row says it holds sub-items.
+  const trashAlong = useMemo(() => createRowTrashAlong(session), [session]), holdsSubitems = Boolean(row?.row.holdsSubitems);
+  useEffect(() => { if (rowId) trashAlong.readAhead({ id: rowId, holdsSubitems }); }, [holdsSubitems, rowId, trashAlong]);
   // Its rows follow the row's access and its page's role, read as it opens: it shows once they are in (useAccessHold).
   const held = useAccessHold(menu ? rowId : null, !access.known || !row);
   const moveTip = usePageMoveTip(menu ? [rowId] : []);
@@ -151,7 +160,8 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
         void copyText(serverUrl(pageHref(rowId))).then((copied) => notify(t(copied ? "rowMenu:toast.copiedLink" : "rowMenu:toast.couldntCopyLink"), copied ? "success" : "error"));
       }}
       onDuplicate={() => void run(
-        () => writer().duplicate(rowId), null, t("rowMenu:toast.couldntDuplicatePage"),
+        () => copyRowPageAsStep({ session, rowId, store, settled: onChanged, refused: trashRefused }, writer().duplicate(rowId)), null,
+        t("rowMenu:toast.couldntDuplicatePage"),
       )}
       onFavorite={(favorite) => void run(
         () => writer().setFavorite(rowId, favorite), null, t("rowMenu:toast.couldntUpdateFavorites"),
@@ -159,7 +169,7 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
       onMove={(destination, accepted) => run(
         () => writer().move(rowId, { kind: destination.kind ?? "database", id: destination.id }, accepted),
         t("pageTreeItem:movedPage"), (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")), undefined, { drawn: rowsDrawn(store, [rowId]) },
-      )}
+      ).then(() => undefined)}
       onOpenInNewTab={() => {
         close(false);
         openPageInNewTab({ id: rowId }, session.user.id);
@@ -177,14 +187,22 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
         close(false);
         onRename(rowId, menu?.anchor.rightPress ? menu.anchor : undefined);
       }}
-      onTrash={() => {
+      onTrash={async () => {
+        // One taking sub-items with it asks first, as from its database
+        // (rowTrashAsk.ts), the menu closed at the press; kept, the focus
+        // goes back to the "…" and the row stays.
+        if (row?.row.holdsSubitems) {
+          const trigger = menu?.trigger;
+          close(false);
+          if (!await askRowsTrash(t, 1, await trashAlong.of(row.row), trigger)) return;
+        }
         // "복원하기" puts it back where it was drawn, at the press — once the
         // trash is written, whose hold would take it out again meanwhile.
-        const drawn = rowsDrawn(store, [rowId]), place = { pageId: rowsHolderPage(store, drawn), drawn };
-        const trashing: Promise<unknown> = run(() => writeRowPage(session, rowId, "trash", place), t("rowMenu:toast.movedToTrash"),
-          t("rowMenu:toast.couldntMoveToTrash"), { label: t("rowMenu:trashDatabase.restore"), onClick: () => void trashing.then(() => run(
-            () => writeRowPage(session, rowId, "restore", place), null, t("rowMenu:toast.couldntRestorePage"), undefined, { drawn, back: true },
-          )) }, { drawn });
+        const drawn = rowsDrawn(store, [rowId], true), place = { pageId: rowsHolderPage(store, drawn), drawn };
+        let restore = () => {};
+        const trashing = run(() => writeRowPage(session, rowId, "trash", place), t("rowMenu:toast.movedToTrash"),
+          t("rowMenu:toast.couldntMoveToTrash"), { label: t("rowMenu:trashDatabase.restore"), onClick: () => restore() }, { drawn });
+        restore = trashRowPageAsStep({ session, rowId, store, place, settled: onChanged, refused: trashRefused }, trashing);
       }}
     />
   ) : null;

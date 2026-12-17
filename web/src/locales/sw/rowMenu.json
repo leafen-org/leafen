@@ -114,6 +114,8 @@
     "deletedPageForever": "Imefutwa kabisa",
     "legalHoldKeepsPage": "Zuio la kisheria linaloendelea linalinda ukurasa huu, kwa hivyo hauwezi kufutwa. Unaweza kufutwa baada ya zuio hilo kuondolewa.",
     "couldntDeletePageForever": "Imeshindwa kufuta ukurasa",
+    "pageGoneMeanwhile": "Ukurasa huu ulifutwa kabisa mahali pengine wakati huo, au huwezi tena kuufungua.",
+    "destinationGoneMeanwhile": "Ukurasa unaouhamishia ulifutwa kabisa wakati huo, au huwezi tena kuufungua.",
     "couldntChangePageLock": "Imeshindwa kubadilisha kufuli la ukurasa",
     "couldntChangeLockForMe": "Imeshindwa kubadilisha kufuli la ukurasa kwa ajili yako",
     "copiedContents": "Maudhui ya ukurasa yamenakiliwa",
@@ -218,6 +220,15 @@
     "sprintsDetail": "Sprinti za {{name}} zimeunganishwa. Kuziacha kunaweza kusababisha matatizo baada ya kutengana.",
     "sprintsAlone": "Futa {{name}} pekee",
     "sprintsBoth": "Futa pia sprinti za {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Kuhamisha kipengele hiki kwenye Takataka?",
+    "titleMany": "Kuhamisha vipengele hivi kwenye Takataka?",
+    "detailOne_one": "Kipengele kidogo {{count}} kilicho chini yake pia kitaenda kwenye Takataka",
+    "detailOne_other": "Vipengele vidogo {{count}} vilivyo chini yake pia vitaenda kwenye Takataka",
+    "detailMany_one": "Kipengele kidogo {{count}} kilicho chini yao pia kitaenda kwenye Takataka",
+    "detailMany_other": "Vipengele vidogo {{count}} vilivyo chini yao pia vitaenda kwenye Takataka",
+    "detailUncounted": "Vipengele vidogo vilivyo chini yake pia vitaenda kwenye Takataka"
   },
   "phone": {
     "page": "Ukurasa",

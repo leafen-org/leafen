@@ -94,19 +94,19 @@ func admitPageDuplicationFrom(
 	actorID, sourcePageID string,
 	input pageDuplicationInput,
 ) (pageDuplicationAdmission, error) {
-	return admitPageDuplicationWith(app, surface, actorID, sourcePageID, input, "", "", "")
+	return admitPageDuplicationWith(app, surface, actorID, sourcePageID, input, "", "", "", false)
 }
 
-// admitPageDuplicationInPlace copies a page whose copy's block takes the
-// place of a placeholder block in the destination's body, under the ID the
-// blocks around it name when one is planned (planBlockCopyPages).
+// admitPageDuplicationInPlace copies a page whose copy's block takes the place
+// of a placeholder block in the destination's body, under the ID the blocks
+// around it name when one is planned (planBlockCopyPages), numbered if asked.
 func admitPageDuplicationInPlace(
 	app core.App,
 	actorID, sourcePageID string,
 	input pageDuplicationInput,
-	placeholderID, plannedID string,
+	placeholderID, plannedID string, numbered bool,
 ) (pageDuplicationAdmission, error) {
-	return admitPageDuplicationWith(app, pageDuplicationFromApp, actorID, sourcePageID, input, placeholderID, "", plannedID)
+	return admitPageDuplicationWith(app, pageDuplicationFromApp, actorID, sourcePageID, input, placeholderID, "", plannedID, numbered)
 }
 
 // publicLinkID, when set, is the published site's link a visitor copies its
@@ -118,7 +118,7 @@ func admitPageDuplicationWith(
 	input pageDuplicationInput,
 	placeholderID string,
 	publicLinkID string,
-	plannedID string,
+	plannedID string, numbered bool,
 ) (pageDuplicationAdmission, error) {
 	requestHash := pageDuplicationRequestHash(sourcePageID, input)
 	if placeholderID != "" {
@@ -225,12 +225,12 @@ func admitPageDuplicationWith(
 		}
 
 		// A page duplicated in its workspace, from its menu, its block's or a
-		// connection (Notion's MCP names it so too), is named as a
-		// copy (pageDuplicationCopyTitle); one sent to another workspace, or carried
-		// by a copy of other blocks (pageCopyNumbered), keeps its name.
+		// connection, is named as a copy (pageDuplicationCopyTitle); one sent to
+		// another workspace, or one a copy of blocks carries unless numbered
+		// says (copyBlockCopySubPages), keeps its name.
 		title := input.Title
 		if title == "" {
-			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, placeholderID, target.WorkspaceID == workspace.WorkspaceID); err != nil {
+			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, placeholderID == "" || numbered, target.WorkspaceID == workspace.WorkspaceID); err != nil {
 				return err
 			}
 		}
@@ -255,7 +255,7 @@ func admitPageDuplicationWith(
 			"kind": pageDuplicationJobKind, "pageId": sourcePageID,
 			"notBefore": now, "created": now, "updated": now,
 			"maxAttempts": pageDuplicationDefaultRetries,
-			"payloadJSON": pageDuplicationPayload(input.WithoutContent, placeholderID, input.DestinationTeamspaceID, input.ToPrivatePages,
+			"payloadJSON": pageDuplicationPayload(input.WithoutContent, placeholderID, numbered, input.DestinationTeamspaceID, input.ToPrivatePages,
 				surface != pageDuplicationFromApp || pageHistoryConnectionOf(app).Name != "", pageHistoryConnectionOf(app)),
 		}).Execute()
 		if err != nil {
@@ -635,20 +635,12 @@ func schedulePageDuplicationFailure(
 	); ok {
 		diagnosticCode = selection.Code
 	}
-	now := time.Now().UTC().UnixMilli()
+	// A cleanup's own failures rest and end as undoing does (page_duplication_cleanup_retry.go).
+	if detail.Phase == pageDuplicationPhaseCleaning {
+		return true, retryPageDuplicationCleanup(app, job, reference, diagnosticCode, applyErr)
+	}
 	if job.Attempt+1 >= job.MaxAttempts {
-		resultErr := app.RunInTransaction(func(txApp core.App) error {
-			if err := beginPageDuplicationCleanupInTransaction(
-				txApp, detail, diagnosticCode,
-			); err != nil {
-				return err
-			}
-			_, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_jobs}} SET [[diagnostic_reference]]={:reference}
-				WHERE [[id]]={:jobId} AND [[status]]='queued'
-			`).Bind(dbx.Params{"jobId": jobID, "reference": reference}).Execute()
-			return err
-		})
+		resultErr := turnPageDuplicationToCleanup(app, detail, diagnosticCode, reference)
 		if resultErr == nil {
 			logDurableJobDiagnostic(
 				app, diagnosticCode, reference, jobID,
@@ -657,20 +649,7 @@ func schedulePageDuplicationFailure(
 		}
 		return true, resultErr
 	}
-	_, err = app.DB().NewQuery(`
-		UPDATE {{leafen_jobs}}
-		SET [[attempt]]=[[attempt]]+1, [[diagnostic_reference]]={:reference},
-			[[not_before]]={:notBefore}, [[updated]]={:updatedAt}
-		WHERE [[id]]={:jobId} AND [[status]]='queued'
-	`).Bind(dbx.Params{
-		"jobId": jobID, "reference": reference,
-		"notBefore": now + durableJobReadyDelay.Milliseconds(), "updatedAt": now,
-	}).Execute()
-	if err == nil {
-		logDurableJobDiagnostic(
-			app, diagnosticCode, reference, jobID,
-			"page-duplication.apply", "retry-scheduled", applyErr,
-		)
-	}
-	return true, err
+	return true, schedulePageDuplicationRetry(
+		app, jobID, reference, diagnosticCode, applyErr, retryRest(job.Attempt), "retry-scheduled",
+	)
 }

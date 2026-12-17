@@ -5,6 +5,70 @@ export interface CursorPage<T> {
   values: T[];
 }
 
+interface KeptConnection {
+  database: IDBDatabase | null;
+  opening: Promise<IDBDatabase>;
+}
+
+/** The one connection a storage adapter keeps to its database (keptDatabaseConnection). */
+export interface KeptDatabaseConnection {
+  /** A transaction on the database, opened when first asked for; one on a connection gone fails. */
+  begin(stores: string | string[], mode: IDBTransactionMode): Promise<IDBTransaction>;
+  close(): void;
+}
+
+/**
+ * Keeps the one connection `open` makes to a database, opened when first
+ * asked for. It gives way at once to another tab's upgrade or deletion of
+ * the database, and is opened again when next asked for. One gone under it —
+ * the browser closes one itself on a tab long in the back (WebKit:
+ * "Connection to Indexed Database server lost"), as the site's data is
+ * cleared or for room — is told once (`onLost`) as the browser says so or as
+ * a step meets it closed: what it held may be gone with it, the key its
+ * values are sealed with too, so its owner opens the store from its start
+ * again. Kept on closed, every step of the tab on that store failed till the
+ * tab was read again (2026-12-13: each change made on the page after it was
+ * turned away, the server there all the while).
+ */
+export function keptDatabaseConnection(open: () => Promise<IDBDatabase>, onLost?: () => void): KeptDatabaseConnection {
+  let kept: KeptConnection | null = null;
+  const letGo = (connection: KeptConnection) => {
+    if (kept !== connection) return false;
+    kept = null;
+    return true;
+  };
+  const current = (): KeptConnection => {
+    if (kept) return kept;
+    const made: KeptConnection = { database: null, opening: open() };
+    kept = made;
+    made.opening.then((database) => {
+      made.database = database;
+      database.onversionchange = () => {
+        letGo(made);
+        database.close();
+      };
+      database.onclose = () => { if (letGo(made)) onLost?.(); };
+    }, () => { letGo(made); });
+    return made;
+  };
+  return {
+    async begin(stores, mode) {
+      const used = current();
+      const database = await used.opening;
+      try {
+        return database.transaction(stores, mode);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "InvalidStateError" && letGo(used)) onLost?.();
+        throw error;
+      }
+    },
+    close() {
+      kept?.database?.close();
+      kept = null;
+    },
+  };
+}
+
 export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);

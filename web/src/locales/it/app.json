@@ -2,6 +2,7 @@
   "loading": "Caricamento",
   "startingOnDevice": "Avvio di Leafen su questo dispositivo…",
   "updatingOnDevice": "Aggiornamento di Leafen in corso su questo dispositivo…",
+  "waitingOnDevice": "In attesa che un altro programma finisca di usare i dati di Leafen…",
   "keychainAsking": "macOS sta chiedendo se Leafen può usare il tuo portachiavi. Rispondi lì per continuare.",
   "appUpdate": {
     "ready": "La versione {{version}} di Leafen è pronta. Verrà applicata quando riavvii l'app.",
@@ -19,6 +20,10 @@
     "moveToApplications": "È disponibile Leafen {{version}}. Leafen aperto dalla sua immagine disco o da dove è stato scaricato non può aggiornarsi da solo: spostalo in Applicazioni e aprilo di nuovo.",
     "insideZip": "Leafen {{version}} è disponibile. Leafen aperto dall'interno del suo file ZIP non può aggiornarsi da solo: estrai il file ZIP, poi apri Leafen dalla cartella estratta.",
     "folderLocked": "È disponibile Leafen {{version}}. Questo utente non può modificare la cartella in cui si trova Leafen, quindi scarica la nuova versione e sostituiscila.",
+    "update": "Aggiorna",
+    "serverNewer": "Questo server esegue Leafen {{version}}. Aggiorna l'app per tenerti al passo con le sue nuove funzionalità e i suoi link.",
+    "serverNewerHere": "Questo server esegue Leafen {{version}}, più recente di questa app. L'aggiornamento dell'app potrebbe aprire questo indirizzo.",
+    "serverNewerNone": "Questo server esegue Leafen {{version}}. Non è ancora disponibile una versione più recente di questa app.",
     "dismiss": "Ignora"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Qui Leafen si connette solo a un indirizzo sicuro (https://), quindi non riesce a raggiungere {{host}}. Inserisci l'indirizzo https del server.",
         "otherServer": "{{host}} è un altro server Leafen. Inserisci il nuovo indirizzo di questo server.",
         "unproven": "{{host}} non ha dimostrato di essere questo server, quindi questa scheda non vi ha inviato nulla. Controlla l’indirizzo con un amministratore.",
+        "locked": "Le modifiche bloccate con la tua passphrase su questo dispositivo non possono essere portate su {{host}}. Sbloccale prima per portarle, oppure premi di nuovo per proseguire senza.",
+        "services": "I file modificati offline in questo browser non sono ancora sul server. Restano a questo indirizzo e non possono essere portati su {{host}}. Premi di nuovo per proseguire senza.",
         "unsent": "Alcune modifiche di questa scheda non hanno ancora raggiunto {{host}}. Riprova; fino ad allora restano in questa scheda.",
         "failed": "Impossibile aprire questa pagina su {{host}}. Riprova."
       }

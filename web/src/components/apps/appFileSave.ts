@@ -96,9 +96,16 @@ export type AppFileSaveTarget = {
 /** A page's lock refusing a save, as the editor's changes are refused. */
 const PAGE_LOCKED = "LEAFEN_PAGE_LOCKED";
 
-/** Saves what a file opener's screen sent, as the person through the app, with the frame's token. */
+/**
+ * Saves what a file opener's screen sent, as the person through the app, with
+ * the frame's token: over the version opened, or, with `copy`, as a copy
+ * beside it that later saves go to, the file opened left as it is (the
+ * screen asked the person, as an editor does that can't keep all of a file).
+ * A service's screen saves with the person's own sign-in and names its
+ * service (`service`), which the page's history names beside them.
+ */
 export async function saveAppFile(params: Record<string, unknown>, fileSave: MutableRefObject<AppFileSaveTarget | null> | undefined,
-  token: () => Promise<string>): Promise<unknown> {
+  token: () => Promise<string>, service?: string): Promise<unknown> {
   // As the person through the app: the bytes become a file in the page's
   // workspace, which then takes the block's place if the block still
   // holds the version opened. Over a newer one, the person chooses here,
@@ -110,7 +117,8 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
   // An app that tells what it has unsaved and has nothing keeps the version
   // it has: a new version of the same file met whoever had it open with
   // "someone saved first". A change of format still saves.
-  if (target.nothingToSave && params.name === undefined) return { ok: true, version: target.baseVersion };
+  const copy = params.copy === true;
+  if (target.nothingToSave && params.name === undefined && !copy) return { ok: true, version: target.baseVersion };
   const bearer = await token();
   if (!bearer) throw appBridgeRefusal("noDataAccess");
   const edits = { bytes, name: String(params.name ?? target.name), contentType: String(params.contentType ?? target.contentType) };
@@ -122,14 +130,30 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
   const file = uploaded;
   type Answer = { blockId?: string; version?: string; fileId?: string; name?: string; size?: number; error?: { code?: string };
     current?: AppFileConflict } | null;
-  const send = async (path: string, method: string, body: unknown) => {
+  const send = async (path: string, method: string, body: Record<string, unknown>) => {
     const response = await askServerForApp(() => fetch(serverPath(`${API_ROOT}${appFilePlacePath(target)}/${path}`), {
-      method, headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" }, body: JSON.stringify(body),
+      method, headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      body: JSON.stringify(service ? { ...body, service } : body),
     }));
     return { ok: response.ok, status: response.status, answer: await response.json().catch(() => null) as Answer };
   };
   // The page's lock is said as such, with where to unlock it; any other refusal leaves what was tried to save.
   const refused = (code: string) => (code === PAGE_LOCKED ? target.locked : target.notSaved)(edits);
+  // The bytes kept as a copy right below the file opened, which is the file in view from then on.
+  const keepCopy = async (found?: AppFileConflict) => {
+    const copied = await send("file-copy", "POST", { fileId: file.id, name: target.copyName, numberedName: target.copyNameNumbered });
+    const kept = copied.answer;
+    if (!copied.ok || !(kept?.blockId || target.propertyId && kept?.fileId) || !kept?.version) {
+      const code = kept?.error?.code ?? `http_${copied.status}`;
+      if (code === PAGE_LOCKED) target.locked(edits);
+      else if (!found) target.notSaved(edits);
+      return { ok: false, code, ...(found ? { conflict: found } : {}) };
+    }
+    target.kept({ blockId: kept.blockId ?? "", fileId: kept.fileId ?? file.id, name: kept.name ?? target.copyName, size: kept.size ?? bytes.byteLength,
+      version: kept.version });
+    return { ok: true, version: kept.version, fileId: kept.fileId, copied: { blockId: kept.blockId ?? "", name: kept.name ?? target.copyName } };
+  };
+  if (copy) return keepCopy();
   let base = target.baseVersion;
   for (;;) {
     const saved = await send("file", "PUT", { fileId: file.id, baseVersion: base });
@@ -156,18 +180,7 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
     }
     const choice = await target.choose(found);
     if (choice === "overwrite") { base = found.version; continue; }
-    if (choice === "copy") {
-      const copied = await send("file-copy", "POST", { fileId: file.id, name: target.copyName, numberedName: target.copyNameNumbered });
-      const copy = copied.answer;
-      if (!copied.ok || !(copy?.blockId || target.propertyId && copy?.fileId) || !copy?.version) {
-        const code = copy?.error?.code ?? `http_${copied.status}`;
-        if (code === PAGE_LOCKED) target.locked(edits);
-        return { ok: false, code, conflict: found };
-      }
-      target.kept({ blockId: copy.blockId ?? "", fileId: copy.fileId ?? file.id, name: copy.name ?? target.copyName, size: copy.size ?? bytes.byteLength,
-        version: copy.version });
-      return { ok: true, version: copy.version, fileId: copy.fileId, copied: { blockId: copy.blockId ?? "", name: copy.name ?? target.copyName } };
-    }
+    if (choice === "copy") return keepCopy(found);
     if (choice === "latest") target.reopen(found);
     return { ok: false, code, conflict: found };
   }

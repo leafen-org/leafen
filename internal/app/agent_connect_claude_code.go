@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // Claude Code connects to Leafen without its key passing through it
@@ -149,6 +151,7 @@ func addToClaudeCode(program, scope, folder, name, entry, key string) error {
 	defer cancel()
 	command := exec.CommandContext(ctx, program, "mcp", "add-json", "--scope", scope, name, entry)
 	command.Dir = folder
+	commandline.NoConsoleWindow(command)
 	output, err := command.CombinedOutput()
 	if err == nil {
 		return nil

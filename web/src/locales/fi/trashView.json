@@ -25,7 +25,10 @@
     "deletedForever": "Poistettu pysyvästi",
     "couldntDelete": "Sivun poistaminen epäonnistui",
     "couldntRestore": "Sivun palauttaminen epäonnistui",
-    "deletingAlready": "Tätä sivua poistetaan jo pysyvästi. Se poistuu roskakorista, kun poisto on valmis."
+    "deletingAlready": "Tätä sivua poistetaan jo pysyvästi. Se poistuu roskakorista, kun poisto on valmis.",
+    "restoredMeanwhile": "Tämä sivu palautettiin sillä välin muualla, joten sitä ei poistettu pysyvästi.",
+    "databaseGoneMeanwhile": "Tämä tietokanta poistettiin sillä välin muualla pysyvästi tai suljettiin sinulta.",
+    "databaseRestoredMeanwhile": "Tämä tietokanta palautettiin sillä välin muualla, joten sitä ei poistettu pysyvästi."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} siirsi tämän sivun roskakoriin {{when}}.",

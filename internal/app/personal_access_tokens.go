@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -109,9 +108,9 @@ type personalAccessTokenCreateResponse struct {
 func registerPersonalAccessTokenRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+personalAccessTokenCollectionPath, listPersonalAccessTokens)
 	event.Router.POST(apiRoot+personalAccessTokenCollectionPath, createPersonalAccessToken).
-		Bind(apis.BodyLimit(personalAccessTokenBodyBytes))
+		Bind(requestBodyLimit(personalAccessTokenBodyBytes))
 	event.Router.POST(apiRoot+personalAccessTokenRevokePath, revokePersonalAccessToken).
-		Bind(apis.BodyLimit(personalAccessTokenBodyBytes))
+		Bind(requestBodyLimit(personalAccessTokenBodyBytes))
 	registerPersonalAccessTokenRename(event)
 }
 

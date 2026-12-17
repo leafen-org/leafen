@@ -42,6 +42,39 @@ func sameShareholderSQL(first, second string) string {
 		address(first, second) + ` OR ` + address(second, first) + `)`
 }
 
+// shareNamingSQL is true when a share of table, bound as share and meeting
+// scope (its page, its database, and what else the caller asks of it),
+// names whom the share bound as other names, as sameShareholderSQL says —
+// each of its three ways looked up by the shares' own indexes: the same
+// principal, an account whose proven address other names (the account's
+// address read by the address, then the account's share), and an address
+// proven to the account other names (the account's addresses, then their
+// shares by the shares' address index, emailIndex, each address compared
+// without its column's text affinity (+) so the index finds it rather than
+// being read through for every address). Asked as one test of
+// either way round, the shares were read whole for each share they were
+// compared with: a page shared with a thousand addresses under one shared
+// with a thousand read a million pairs each time its share window opened.
+func shareNamingSQL(table, emailIndex, share, scope, other string) string {
+	return `(EXISTS (SELECT 1 FROM ` + table + ` ` + share + `
+			WHERE ` + share + `.[[principal_type]]=` + other + `.[[principal_type]] AND ` + share + `.[[principal_id]]=` + other + `.[[principal_id]]
+				AND ` + scope + `)
+		OR ` + other + `.[[principal_type]]='email' AND EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[named_email]]
+			JOIN ` + table + ` ` + share + ` ON ` + share + `.[[principal_type]]='user' AND ` + share + `.[[principal_id]]=[[named_email]].[[user_id]]
+			WHERE [[named_email]].[[email]]=lower(trim(` + other + `.[[principal_id]]))
+				AND ` + provenAccountEmailInSQL("[[named_email]].", other+`.[[workspace_id]]`) + ` AND ` + scope + `)
+		OR ` + other + `.[[principal_type]]='user' AND EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[named_email]]
+			JOIN ` + table + ` ` + share + ` INDEXED BY ` + emailIndex + `
+				ON ` + share + `.[[principal_type]]='email' AND lower(trim(` + share + `.[[principal_id]]))=+[[named_email]].[[email]]
+			WHERE [[named_email]].[[user_id]]=` + other + `.[[principal_id]]
+				AND ` + provenAccountEmailInSQL("[[named_email]].", share+`.[[workspace_id]]`) + ` AND ` + scope + `))`
+}
+
+// pageShareNamingSQL is shareNamingSQL over the pages' shares.
+func pageShareNamingSQL(share, scope, other string) string {
+	return shareNamingSQL(`{{leafen_page_permissions}}`, `[[idx_leafen_page_permissions_email_address]]`, share, scope, other)
+}
+
 // A share of a linked page's own that gives someone no more than a page above
 // gives the same one is listed under that page, with no row of its own and no
 // line saying the page differs (a sub-page sharing someone to edit, moved
@@ -59,12 +92,25 @@ func sameShareholderSQL(first, second string) string {
 // share aside. The same share, not only the same person: a person's account
 // shared here under their address above keeps its row, as taking the address
 // away from the group above would leave the account's share opening the page.
+//
+// The shares above it, those sharesAboveSQL names, are looked up by page and
+// principal, and the database's by principal: read as one list, each of a
+// page's own shares read that list again and indexed it afresh (a page with a
+// thousand shares under one with a thousand read a million rows each time
+// its share window opened).
 func ownShareCoveredSQL(own string) string {
+	same := func(covering string) string {
+		return `+` + covering + `.[[workspace_id]]=` + own + `.[[workspace_id]]
+				AND ` + covering + `.[[principal_type]]=` + own + `.[[principal_type]] AND ` + covering + `.[[principal_id]]=` + own + `.[[principal_id]]`
+	}
 	return `(` + own + `.[[rule_id]]='' AND NOT (` + own + `.[[principal_type]]='user' AND ` + own + `.[[principal_id]]={:ownerId})
-		AND EXISTS (SELECT 1 FROM ` + sharesAboveSQL() + ` [[covering]]
-			WHERE +[[covering]].[[workspace_id]]=` + own + `.[[workspace_id]]
-				AND [[covering]].[[principal_type]]=` + own + `.[[principal_type]] AND [[covering]].[[principal_id]]=` + own + `.[[principal_id]]
-				AND ` + pageShareRankSQL("[[covering]]") + ` >= ` + pageShareRankSQL(own) + `))`
+		AND (EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[covering]]
+			WHERE [[covering]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages})) AND ` + same("[[covering]]") + `
+				AND ` + pageShareRankSQL("[[covering]]") + ` >= ` + pageShareRankSQL(own) + `)
+		OR EXISTS (SELECT 1 FROM {{leafen_database_shares}} [[covering_share]] INDEXED BY [[idx_leafen_database_shares_page]]
+			WHERE [[covering_share]].[[page_id]]={:aboveDatabasePage} AND [[covering_share]].[[container_id]]={:aboveDatabase}
+				AND ` + databaseSharedHereSQL("[[covering_share]]") + ` AND ` + same("[[covering_share]]") + `
+				AND (CASE [[covering_share]].[[role]] WHEN 'content_edit' THEN 3 ELSE ` + pageShareRankSQL("[[covering_share]]") + ` END) >= ` + pageShareRankSQL(own) + `)))`
 }
 
 // pageShareRankSQL ranks the share bound as share by its role, as
@@ -92,24 +138,30 @@ func publicMutationSharesAbove(app core.App, workspaceID, pageID string) (string
 func populatePublicMutationShareDiffers(
 	ctx context.Context, app core.App, state *publicMutationState, ancestors []string, database databaseAbove,
 ) error {
+	if ctx.Value(shareDiffersUnread{}) != nil {
+		return nil
+	}
 	encoded, err := json.Marshal(ancestors)
 	if err != nil {
 		return err
 	}
 	var differs bool
-	// The page's own shares are few; the shares above are found by page and
-	// principal, their workspace read after (+), or SQLite, which keeps no
-	// statistics, reads the workspace's every role.
+	// Each of the page's own shares asks for the shares above naming its one
+	// by page and principal (pageShareNamingSQL), their workspace read after
+	// (+), or SQLite, which keeps no statistics, reads the workspace's every
+	// role; a database item's database's by its database and principal.
 	if err := app.DB().NewQuery(`
 		SELECT EXISTS (
 			SELECT 1 FROM {{leafen_page_permissions}} [[own]]
-			JOIN ` + sharesAboveSQL() + ` [[above]]
-				ON +[[above]].[[workspace_id]]=[[own]].[[workspace_id]]
-				AND ` + sameShareholderSQL("[[own]]", "[[above]]") + `
 			WHERE +[[own]].[[workspace_id]]={:workspaceId} AND [[own]].[[page_id]]={:pageId}
 				AND [[own]].[[principal_type]]!='workspace'
 				AND NOT ([[own]].[[principal_type]]='user' AND [[own]].[[principal_id]]={:ownerId})
 				AND NOT ` + ownShareCoveredSQL("[[own]]") + `
+				AND (` + pageShareNamingSQL("[[above]]",
+		"[[above]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages})) AND +[[above]].[[workspace_id]]=[[own]].[[workspace_id]]", "[[own]]") + `
+					OR ` + shareNamingSQL("{{leafen_database_shares}}", "[[idx_leafen_database_shares_email]]", "[[above]]",
+		"[[above]].[[page_id]]={:aboveDatabasePage} AND [[above]].[[container_id]]={:aboveDatabase} AND +[[above]].[[workspace_id]]=[[own]].[[workspace_id]] AND "+
+			databaseSharedHereSQL("[[above]]"), "[[own]]") + `)
 		)
 	`).WithContext(ctx).Bind(database.bind(dbx.Params{
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID, "ownerId": state.AccessOwner.PrincipalID, "pages": string(encoded),
@@ -145,4 +197,16 @@ func populatePublicMutationRowShareDiffers(
 	differs := state.ShareDiffers
 	differs.ParentTitle, differs.ParentDatabase, differs.ParentBlockID, differs.ParentViewID = database, true, blockID, viewID
 	return err
+}
+
+// shareDiffersUnread marks a read of a page's sharing that has no line saying
+// the page differs from its parent's (withoutShareDiffers).
+type shareDiffersUnread struct{}
+
+// withoutShareDiffers is a read of a page's sharing for another window, a
+// database's in it, that shows no line saying the page differs from its
+// parent's: the check compares each of the page's own shares with the ones
+// above it, the longest part of the read on a page shared with many.
+func withoutShareDiffers(ctx context.Context) context.Context {
+	return context.WithValue(ctx, shareDiffersUnread{}, true)
 }

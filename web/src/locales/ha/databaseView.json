@@ -45,7 +45,7 @@
     "send_email": "Aika imel",
     "send_webhook": "Aika webhook",
     "send_slack": "Aika sanarwar Slack zuwa…",
-    "run_app_action": "Gudanar da aikin manhaja"
+    "run_app_action": "Gudanar da aikin abun haɗi"
   },
   "actionHeadings": {
     "open": "Buɗe {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "aika imel",
     "send_webhook": "aika webhook",
     "send_slack": "aika saƙon Slack",
-    "run_app_action": "aiwatar da aikin manhaja",
+    "run_app_action": "gudanar da aikin abun haɗi",
     "editThisPage": "gyara wannan shafi",
     "archivePages": "taskace shafuka",
     "setPageIcon": "gyara alamar shafi"
@@ -165,6 +165,10 @@
     "webhooks_off": "An kashe webhook ɗin atomatik a cikin saitunan wannan wurin aiki. Kunna su, sannan sake kunna wannan.",
     "email_off": "Wannan uwar garken ba ta aika da imel ba tukuna. Mai gudanarwa yana saita imel ɗinta a Gudanar da uwar garke → Isar da imel, ko kuma cire matakin imel; sannan a sake kunna wannan.",
     "unknown": "Ya tsaya bayan kuskure. Buɗe shi don dubawa, sannan sake kunna shi."
+  },
+  "automationPausedReasonAt": {
+    "action": "Ba za a iya gudanar da mataki na {{number}} ba. Gyara shi, sannan ku sake kunna aikin atomatik.",
+    "delivery": "Bayan an gwada sau da yawa, ba a iya aika sanarwa, imel ko webhook na mataki na {{number}} ba. Ku duba inda yake zuwa, sannan ku sake kunna aikin atomatik."
   },
   "automationSaveFailed": "Ba a iya ajiye atomatik ɗin ba",
   "automationTrigger": "Mai jawo",
@@ -915,9 +919,9 @@
   "recipientMe": "Ni",
   "removeRecipient": "Cire {{name}}",
   "recipientsClear": "Cire kowa",
-  "appForAction": "Manhaja don aiki {{number}}",
-  "appActionForAction": "Aikin manhaja don aiki {{number}}",
-  "chooseApp": "Zaɓi manhaja",
+  "appForAction": "Abun haɗi don aiki {{number}}",
+  "appActionForAction": "Aikin abun haɗi don aiki {{number}}",
+  "chooseApp": "Zaɓi abun haɗi",
   "appActionExternal": "Wannan aikin na iya shafar abubuwa a wajen Leafen, kamar aika da imel.",
   "noCardPreview": "Babu",
   "clearSelection": "Share zaɓi",
@@ -1173,7 +1177,7 @@
     "open_url": "Buɗe URL",
     "send_slack": "Aika sanarwar Slack zuwa…",
     "define_variables": "Ayyana masu canji",
-    "run_app_action": "Gudanar da aikin manhaja"
+    "run_app_action": "Gudanar da aikin abun haɗi"
   },
   "editPropertySentence": "Saita {{property}} zuwa {{value}}",
   "editPropertyClearSentence": "Share {{property}}",

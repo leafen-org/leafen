@@ -1,5 +1,5 @@
 import { SwitchMark } from "@/components/Switch";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   COMMAND_SEARCH_KEY_TAKEN, commandSearchShortcutText, desktopBackground, desktopBackgroundAvailable,
@@ -41,8 +41,8 @@ const SWITCHES: Array<{ key: Switch; field: string; help: string }> = [
   { key: "menuBarIcon", field: "menuBarIcon", help: "menuBarIconHelp" },
 ];
 
-/** `initial` is the state read with the page's other parts (ThisComputerSettings). */
-export function DesktopBackground({ initial }: { initial?: DesktopBackgroundState | null } = {}) {
+/** `initial` is the state read with the page's other parts (ThisComputerSettings); `first`, a row before these. */
+export function DesktopBackground({ initial, first }: { initial?: DesktopBackgroundState | null; first?: ReactNode } = {}) {
   const { t } = useTranslation("desktopBackground");
   const shown = desktopBackgroundAvailable();
   const [state, setState] = useState<DesktopBackgroundState | null>(initial ?? null);
@@ -109,6 +109,7 @@ export function DesktopBackground({ initial }: { initial?: DesktopBackgroundStat
       </div>
       {error ? <ListNotice role="alert">{error}</ListNotice> : null}
       <div className={rows.rowStack}>
+        {first}
         {SWITCHES.filter((item) => shownRow(item.key)).map((item) => (<Fragment key={item.key}>
           {item.key === "menuBarIcon" ? shortcutRow : null}
           <div className={settingsStyles.securityRow}>

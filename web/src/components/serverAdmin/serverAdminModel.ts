@@ -90,6 +90,9 @@ export function isServerAdminSection(section: string): section is ServerAdminSec
   return section === SERVER_ADMIN_LINE || (SERVER_ADMIN_SECTIONS as readonly string[]).includes(section);
 }
 
+/** The data section's part that holds the moves stuck going back, which their notice opens at (internal/app/undo_holds.go). */
+export const HELD_MOVES_PART = "held-undos";
+
 /** Where the page opens: a section, at a part of it, a catalog app's review or an installed app's row in its apps. */
 export type ServerAdminPlace = {
   section: string;
@@ -98,6 +101,8 @@ export type ServerAdminPlace = {
   appRow?: string;
   /** The account whose profile the managed users open at. */
   account?: string;
+  /** The move its notice said is stuck going back, which the data section says when it no longer is; "" where the address names none. */
+  heldMove?: string;
   /** Rows lit as it opens, by title, as the settings search's found row is. */
   lit?: string[];
 };
@@ -153,7 +158,8 @@ export function serverAdminWayBack(): string {
 
 /** Goes to the page at a place; `replace` takes the current address's place in the history. */
 export function openServerAdmin(place: ServerAdminPlace, replace = false) {
-  const address = serverAdminAddress(place);
+  // The apps' rows the search finds — their rules — are Installed's.
+  const address = serverAdminAddress(place.section === "server-apps" && place.lit?.length && !place.part ? { ...place, part: "installed" } : place);
   if (!address) return;
   const section = place.section === SERVER_ADMIN_LINE ? "server-general" : place.section;
   arrivingLit = place.lit?.length ? { section, lit: place.lit } : null;
@@ -182,5 +188,6 @@ export function serverAdminPlaceAt(pathname: string, search: string): ServerAdmi
     ...(section === "server-apps" && params.get("install") ? { appInstall: params.get("install") ?? undefined } : {}),
     ...(section === "server-apps" && !params.get("install") && params.get("app") ? { appRow: params.get("app") ?? undefined } : {}),
     ...(section === "server-managed" && params.get("account") ? { account: params.get("account") ?? undefined } : {}),
+    ...(section === "server-data" && part === HELD_MOVES_PART ? { heldMove: params.get("move") ?? "" } : {}),
   };
 }

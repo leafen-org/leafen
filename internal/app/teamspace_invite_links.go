@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -41,7 +40,7 @@ func registerTeamspaceInviteLinkRoutes(event *core.ServeEvent) {
 		return serveTeamspaceInviteLink(event, true, func(app core.App, teamspace storedTeamspace, actorID string) (workspaceInviteLink, error) {
 			return setTeamspaceInviteLink(app, teamspace, actorID, input.Enabled)
 		})
-	}).Bind(apis.BodyLimit(accessRequestMaxBodyBytes))
+	}).Bind(requestBodyLimit(accessRequestMaxBodyBytes))
 }
 
 // serveTeamspaceInviteLink reads the link for whoever may invite members,

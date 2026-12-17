@@ -1,0 +1,102 @@
+// An app's own place: its home as it drew it for its reader, its messages,
+// and what it is (its Home, Messages and About tabs, as Slack's).
+import { useContext, useEffect, useState, type ReactNode } from "react";
+
+import { callMethod } from "../api";
+import { whyWords } from "../FailedLine";
+import { useLive } from "../liveBus";
+import type { Words } from "../words";
+import { AppConnect } from "./AppConnect";
+import { Blocks } from "./Blocks";
+import { KitContext } from "./context";
+import type { View } from "./model";
+import { PeopleContext } from "../usePeople";
+import { KitPlaceContext, SCREEN } from "./screen";
+import { useKitState } from "./useKitState";
+
+export type AppInfo = { id: string; name: string; description?: string; long_description?: string; home?: boolean; messages?: boolean; messages_read_only?: boolean; assistant?: boolean;
+  // Standardized sign-in to its own service (AppConnect.tsx).
+  user_connections?: boolean;
+  // An agent's Messages tab (AgentIntro.tsx).
+  agent?: { description: string; suggested_prompts: { title: string; message: string }[]; actions: { name: string; description?: string }[]; tasks: boolean } };
+export type AppPlace = "home" | "messages" | "history" | "about";
+
+/** The app a conversation with a bot is with, and which of its tabs is open:
+ * the app named on its bot's profile, or the installed app whose bot it is
+ * (a guest knows no bot outside their conversations). */
+export function useAppPlace(bot: string) {
+  const users = useContext(PeopleContext).users;
+  const offers = useContext(KitPlaceContext)?.offers;
+  const app = (bot && (users[bot]?.profile?.api_app_id || offers?.apps.find((one) => one.bot_user === bot)?.id)) || "";
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const [tab, setTab] = useState<AppPlace>("messages");
+  useEffect(() => {
+    setInfo(null);
+    if (!app) return;
+    let alive = true;
+    void callMethod("apps.info", { app_id: app }).then((answer) => {
+      if (!alive || !answer.ok) return;
+      const found = answer.app as AppInfo;
+      setInfo(found);
+      setTab(found.home && !found.assistant ? "home" : "messages");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [app]);
+  return { info, tab: app ? tab : ("messages" as AppPlace), setTab };
+}
+
+export function AppTabs({ t, info, tab, onTab }: { t: Words; info: AppInfo; tab: AppPlace; onTab: (tab: AppPlace) => void }) {
+  const tabs: [AppPlace, string][] = [...(info.home ? [["home", t("appHome")] as [AppPlace, string]] : []),
+    ["messages", t(info.assistant ? "talkNow" : "appMessages")], ...(info.assistant ? [["history", t("talkHistory")] as [AppPlace, string]] : []), ["about", t("appAbout")]];
+  return (
+    <div className="m-kit-tabs" role="tablist" aria-label={info.name}>
+      {tabs.map(([id, words]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)}>{words}</button>)}
+      {info.user_connections && <span className="m-kit-tabs-end"><AppConnect t={t} app={info.id} /></span>}
+    </div>
+  );
+}
+
+export function AppAbout({ t, info }: { t: Words; info: AppInfo }): ReactNode {
+  return (
+    <div className="m-kit-about">
+      <h2>{info.name}</h2>
+      <p>{info.long_description || info.description || <span className="m-dim">{t("appSaysNothing")}</span>}</p>
+    </div>
+  );
+}
+
+export function AppHome({ t, info }: { t: Words; info: AppInfo }) {
+  const [view, setView] = useState<View | null>(null);
+  const [why, setWhy] = useState("");
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setView(null);
+    setRead(false);
+    void callMethod("apps.home.open", { app_id: info.id, tab: "home", screen: SCREEN }).then((answer) => {
+      if (!alive) return;
+      setRead(true);
+      if (!answer.ok) setWhy(answer.error);
+      // Drawn anew while it was read, the newer stays.
+      else setView((now) => now ?? (answer.view as View | undefined) ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [info.id]);
+  useLive((event) => {
+    const drawn = event.view as View | undefined;
+    if (event.type === "view_updated" && drawn?.type === "home" && drawn.app_id === info.id) setView(drawn);
+  });
+  if (why) return <p className="m-kit-none" role="alert">{whyWords(t, why)}</p>;
+  if (!view) return read ? <p className="m-kit-none m-dim">{t("appHomeEmpty", { name: info.name })}</p> : <p className="m-kit-none m-dim" role="status">{t("kitLoading")}</p>;
+  return <Drawn key={view.id} view={view} />;
+}
+
+function Drawn({ view }: { view: View }) {
+  const { kit } = useKitState({ at: { view_id: view.id }, blocks: view.blocks });
+  if (!kit) return null;
+  return <KitContext.Provider value={kit}><div className="m-kit-home"><Blocks blocks={view.blocks} /></div></KitContext.Provider>;
+}

@@ -49,8 +49,11 @@ func notionMigrationReportSteps(written, next string, key func(string) string) [
 		changed += blocks
 	}
 	for a < len(after.texts) || b < len(before.texts) {
-		// Up to the next line both hold, the new report's lines come in, then
-		// the old one's go.
+		// Up to the next line both hold, a line of the new report comes in
+		// and a line of the old one goes, in turn: all the new lines first,
+		// a report written again with every line said anew (in another
+		// language) held both reports whole for a while, twice what one
+		// change reads of a page sooner.
 		held := b
 		for held < len(before.texts) && toAfter[held] < 0 {
 			held++
@@ -59,11 +62,15 @@ func notionMigrationReportSteps(written, next string, key func(string) string) [
 		if held < len(before.texts) {
 			heldAfter = toAfter[held]
 		}
-		for ; a < heldAfter; a++ {
-			take(notionMigrationReportUnitBlocks(after.texts[a]))
-		}
-		for ; b < held; b++ {
-			take(notionMigrationReportUnitBlocks(before.texts[b]))
+		for a < heldAfter || b < held {
+			if a < heldAfter {
+				take(notionMigrationReportUnitBlocks(after.texts[a]))
+				a++
+			}
+			if b < held {
+				take(notionMigrationReportUnitBlocks(before.texts[b]))
+				b++
+			}
 		}
 		if held < len(before.texts) {
 			a, b = a+1, b+1

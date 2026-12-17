@@ -6,7 +6,7 @@ import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { appleTouchDevice } from "@/lib/iosViewport";
-import { pageHref } from "@/lib/navigation";
+import { pageLinkToKeep } from "@/lib/navigation";
 import { pageIdFromPageHref } from "@/lib/pageLinks";
 import { usePageNames } from "@/lib/pageNames";
 import { phoneScreen } from "@/lib/screenKind";
@@ -101,7 +101,7 @@ export function PhoneLinkSheet({ href, source, edit, onClose, onLink }: {
         <SelectionToolbarLinkPicker inputRef={inputRef} value={value} onValue={next => { setValue(next); setTyped(true); }} enterKeyHint={nextKey}
           popoverRef={linkRef} onClose={close} pageIconSize={22} source={source} current={finding ? undefined : value} pageLink={pageLink}
           placeholder={edit ? t("selectionToolbar:linkEditor.editPlaceholder") : undefined}
-          onPage={page => (edit ? choose(pageHref(page.id)) : onLink(pageHref(page.id), pageNames.title(page)))}
+          onPage={page => (edit ? choose(pageLinkToKeep(page.id)) : onLink(pageLinkToKeep(page.id), pageNames.title(page)))}
           onAddress={() => {
             const next = normalizePastedLink(value);
             if (edit) { if (next) choose(next); } else if (next || !value.trim()) onLink(next);

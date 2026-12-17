@@ -34,6 +34,7 @@
       "undo": "’n Herstel van die server is op {{when}} ongedaan gemaak.",
       "takeover": "’n Bystandserver of ’n replika het op {{when}} die server se data oorgeneem.",
       "move": "’n Ander server se data is op {{when}} na hierdie server verskuif.",
+      "reset": "Die bediener se eienaar het die bediener op {{when}} na 'n leë een teruggestel.",
       "unknown": "Die server se data het op {{when}} verander: dit is uit ’n rugsteun herstel of deur ’n ander server se data vervang."
     },
     "causeUnread": "Die server is uit ’n rugsteun herstel of deur ’n ander een vervang.",
@@ -72,7 +73,9 @@
   "heldNotice": "Nie gestoor nie · Hierdie bladsy het ’n term wat jou organisasie blokkeer",
   "heldShowNotice": "Wys kennisgewing",
   "lockRefusedKept": "Veranderinge wat hier gemaak is en nie gestuur kon word nie, is verwyder. Kopieer wat jy geskryf het om dit te behou.",
+  "lockRefusedFormHeld": "Jou veranderings aan die vorm is nog in die vormbouer. Nadat die slot af is, word hulle gestoor sodra jy die vorm weer verander of na ’n ander bladsy gaan.",
   "unsavedChanges": "Jou wysiging kon nie op hierdie toestel bewaar word nie en is nog nie gestoor nie. Hou hierdie oortjie oop — dit word weer gestuur sodra die bediener of hierdie toestel dit kan aanvaar.",
+  "storeUnread": "Wat op hierdie toestel gehou word, kan nou nie gelees word nie · Nuwe veranderinge word direk op die bediener gestoor, en enige wat hier gehou word, word gestuur sodra dit gelees kan word",
   "copyRefusedEdits": "Kopieer",
   "refusedEditsCopied": "Bladsy gekopieer soos dit hier was",
   "refusedEditsNotCopied": "Kon nie die bladsy kopieer soos dit hier was nie",
@@ -97,6 +100,17 @@
     "retryHint": "Druk om nou weer te probeer verbind",
     "heldLabel": "Nie gestoor",
     "heldHint": "Druk om die kennisgewing weer te sien"
+  },
+  "unsavedMark": {
+    "saving": "Stoor…",
+    "lateIn_one": "Nog nie gestoor nie. Word oor {{count}} sekonde weer gestuur.",
+    "lateIn_other": "Nog nie gestoor nie. Word oor {{count}} sekondes weer gestuur.",
+    "lateNow": "Nog nie gestoor nie. Word nou weer gestuur.",
+    "tip_one": "{{count}} wysiging word op hierdie toestel bewaar en sal gestoor word sodra die bediener dit aanvaar.",
+    "tip_other": "{{count}} wysigings word op hierdie toestel bewaar en sal gestoor word sodra die bediener hulle aanvaar.",
+    "retryHint": "Druk om nou te stuur",
+    "notice_one": "{{count}} wysiging is nog nie gestoor nie · Dit word op hierdie toestel bewaar en weer gestuur totdat dit gestoor is",
+    "notice_other": "{{count}} wysigings is nog nie gestoor nie · Hulle word op hierdie toestel bewaar en weer gestuur totdat hulle gestoor is"
   },
   "offlineMark": {
     "title": "Geen verbinding met die bediener nie",

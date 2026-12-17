@@ -38,21 +38,22 @@ func normalizeDLPPolicyInput(input dlpPolicyInput) (dlpPolicyInput, error) {
 		input.ContentScanMode = dlpContentScanBlock
 	}
 	if input.ContentScanMode != dlpContentScanOff && input.ContentScanMode != dlpContentScanBlock {
-		return dlpPolicyInput{}, errDLPPolicyInvalid
+		return dlpPolicyInput{}, refuse(errDLPPolicyInvalid, "contentScanMode is %s or %s, not %.80q", dlpContentScanOff, dlpContentScanBlock, input.ContentScanMode)
 	}
 	if len(input.SensitiveTerms) > dlpMaxSensitiveTerms {
-		return dlpPolicyInput{}, errDLPPolicyInvalid
+		return dlpPolicyInput{}, refuse(errDLPPolicyInvalid, "sensitiveTerms is at most %d terms, not %d", dlpMaxSensitiveTerms, len(input.SensitiveTerms))
 	}
 	normalizedTerms := make([]string, 0, len(input.SensitiveTerms))
 	seen := make(map[string]struct{}, len(input.SensitiveTerms))
-	for _, rawTerm := range input.SensitiveTerms {
+	// A refusal names a term by its place in the list, never the term.
+	for index, rawTerm := range input.SensitiveTerms {
 		term := norm.NFKC.String(strings.TrimSpace(rawTerm))
 		if term == "" || utf8.RuneCountInString(term) > dlpMaxSensitiveTermRunes {
-			return dlpPolicyInput{}, errDLPPolicyInvalid
+			return dlpPolicyInput{}, refuse(errDLPPolicyInvalid, "sensitiveTerms[%d] is 1 to %d characters", index, dlpMaxSensitiveTermRunes)
 		}
 		key := dlpFold.String(term)
 		if _, duplicate := seen[key]; duplicate {
-			return dlpPolicyInput{}, errDLPPolicyInvalid
+			return dlpPolicyInput{}, refuse(errDLPPolicyInvalid, "sensitiveTerms[%d] is an earlier term again, in any case of its letters", index)
 		}
 		seen[key] = struct{}{}
 		normalizedTerms = append(normalizedTerms, term)

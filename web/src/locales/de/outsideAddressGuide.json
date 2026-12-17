@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Erste Schritte",
     "unreachable": "Diese Website ist nicht erreichbar",
-    "chatApp": "Claude",
+    "chatApp": "KI-App",
     "chatAsk": "Finde die Meeting-Notizen von letzter Woche in Leafen",
     "chatAnswer": "Habe sie in Leafens „Meeting-Notizen“ gefunden"
   }

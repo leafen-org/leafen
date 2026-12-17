@@ -148,7 +148,7 @@ organization or this page's teamspace.** Ask a workspace administrator.
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
-| Page export formats | PDF, HTML, Markdown & CSV, Leafen archive | PDF only through the browser's print window. |
+| Page export formats | PDF, HTML, Markdown & CSV, Leafen archive | PDF through the browser's print window; the Mac app's window saves the file itself. |
 | Workspace export formats | HTML, Markdown & CSV, Leafen archive | |
 | Page content | Everything | Or without files and images. |
 | Database views | Current view | Or the default view. |
@@ -167,7 +167,8 @@ download address. A workspace archive's format is in
 ## Differences from Notion
 
 - Notion's PDF export makes the file on its servers. Leafen opens the
-  browser's print window, where you save it as a PDF.
+  browser's print window, where you save it as a PDF; the Mac app's window
+  asks where to save the file and makes it there.
 - Notion has no lossless archive that goes back in. Leafen's **Leafen
   archive** brings a page or workspace into any Leafen as it was.
 - Notion emails the download link of an export that runs on its servers.

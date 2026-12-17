@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -87,13 +88,12 @@ func loadDatabaseRowPageWindowInTransactionFor(
 			return databaseRowPageSnapshot{}, err
 		}
 	}
-	load := loadDatabaseRowPageBodyWindow
+	var window []storedDatabaseRowPageBodyBlock
 	if card := databaseRowPageCardReads[body]; card != nil {
-		load = func(app core.App, rowID, _ string, _ int) ([]storedDatabaseRowPageBodyBlock, error) {
-			return card(app, rowID)
-		}
+		window, err = card(app, rowID)
+	} else {
+		window, err = loadDatabaseRowPageBodyWindow(app, authority.OwnerID, rowID, cursor.SortKey, limit)
 	}
-	window, err := load(app, rowID, cursor.SortKey, limit)
 	if err != nil {
 		return databaseRowPageSnapshot{}, err
 	}
@@ -205,7 +205,8 @@ func loadDatabaseRowPageWindowInTransactionFor(
 		Row: databaseRowPageRowWire{
 			ID: rowID, ContainerPageID: authority.ContainerPageID,
 			DataSourceID: authority.DataSourceID, SubitemParentID: subitemParentID,
-			Position: authority.Position, Values: values,
+			HoldsSubitems: !sourceInTrash && databaseRowHoldsSubitems(authority),
+			Position:      authority.Position, Values: values,
 			Icon: authority.Icon, IconType: authority.IconType,
 			Cover: authority.Cover, CoverPosition: authority.CoverPosition, Favorite: favoriteCount == 1,
 			Font: databaseRowPageFont(authority.Font), SmallText: authority.SmallText, FullWidth: authority.FullWidth,
@@ -221,6 +222,14 @@ func loadDatabaseRowPageWindowInTransactionFor(
 		Properties: properties, AccessRole: pageAccessRoleName(role), WorkspaceID: authority.WorkspaceID,
 		DatabaseWritable: databaseWritable, DatabaseLocked: databaseLocked, DatabaseStructureLocked: databaseHeld, HolderLocked: holderLocked, Template: authority.Template, TaskDatabase: taskRoles.Enabled,
 		UntitledName: untitledName,
+	}
+	// An item in the trash says whether its reader may bring it back, as its
+	// trash list does (page_trash_restore_access.go); one of a data source in
+	// the trash, or a template, comes back by its own way.
+	if authority.TrashedAt != 0 && !sourceInTrash && !authority.Template {
+		if snapshot.RestoreClosed, err = databaseRowRestoreClosedTo(app, principalID, rowID, databaseWritable || databaseLocked); err != nil {
+			return databaseRowPageSnapshot{}, err
+		}
 	}
 	// A People row's page is its person's profile, which the app opens in its place.
 	if snapshot.Person, err = peopleRowPersonOf(app, authority.DataSourceID, rowID); err != nil {
@@ -238,6 +247,10 @@ func loadDatabaseRowPageWindowInTransactionFor(
 		return databaseRowPageSnapshot{}, err
 	}
 	if snapshot.RelatedPages, err = databaseRowPageRelatedPages(ctx, app, principalID, snapshot.Row.Values); err != nil {
+		return databaseRowPageSnapshot{}, err
+	}
+	// Their values, for its rollups and formulas (database_row_page_related_values.go).
+	if err := fillDatabaseRowPageRelatedValues(app, principalID, &snapshot); err != nil {
 		return databaseRowPageSnapshot{}, err
 	}
 	return snapshot, nil
@@ -352,25 +365,49 @@ func loadDatabaseRowPageValues(
 	return json.Marshal(values)
 }
 
+// loadDatabaseRowPageBodyWindow reads a window of a row page's body in the
+// order of its blocks' parents, places and IDs, after the block a cursor's
+// key names. The key carries the three with ':' between them, and the window
+// goes on after them compared in that same order, never as the joined text:
+// ':' sorts after the digits a parent's ID or a place's end can begin with,
+// so the text's order isn't the blocks'.
 func loadDatabaseRowPageBodyWindow(
 	app core.App,
+	ownerID string,
 	rowID string,
 	cursor string,
 	limit int,
 ) ([]storedDatabaseRowPageBodyBlock, error) {
+	params := dbx.Params{"ownerId": ownerID, "rowId": rowID, "limit": limit + 1}
+	after := ""
+	if cursor != "" {
+		parentID, position, id, ok := splitDatabaseRowPageSortKey(cursor)
+		if !ok {
+			return nil, errDatabaseRowPageCursorInvalid
+		}
+		after = `AND ([[parent_id]], [[position]], [[id]]) > ({:afterParentId}, {:afterPosition}, {:afterId})`
+		params["afterParentId"], params["afterPosition"], params["afterId"] = parentID, position, id
+	}
 	blocks := []storedDatabaseRowPageBodyBlock{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]],
 			[[parent_id]] || ':' || [[position]] || ':' || [[id]] AS [[sort_key]]
-		FROM {{leafen_blocks}}
-		WHERE [[page_id]]={:rowId}
-			AND ([[parent_id]] || ':' || [[position]] || ':' || [[id]])>{:cursor}
+		FROM {{leafen_blocks}} INDEXED BY [[idx_leafen_blocks_page_order]]
+		WHERE [[owner]]={:ownerId} AND [[page_id]]={:rowId} ` + after + `
 		ORDER BY [[parent_id]], [[position]], [[id]]
 		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"rowId": rowID, "cursor": cursor, "limit": limit + 1,
-	}).All(&blocks)
+	`).Bind(params).All(&blocks)
 	return blocks, err
+}
+
+// splitDatabaseRowPageSortKey reads a window cursor's key back into its last
+// block's parent, place and ID; no part of any holds a ':'.
+func splitDatabaseRowPageSortKey(key string) (string, string, string, bool) {
+	parts := strings.Split(key, ":")
+	if len(parts) != 3 || parts[2] == "" {
+		return "", "", "", false
+	}
+	return parts[0], parts[1], parts[2], true
 }
 
 // loadDatabaseRowPageFirstBlock reads a body's first block and the first block
@@ -396,4 +433,11 @@ func loadDatabaseRowPageFirstBlock(app core.App, rowID string) ([]storedDatabase
 		blocks = append(blocks, block)
 	}
 	return blocks, nil
+}
+
+// validDatabaseRowPageSortKey says whether a cursor carries a key a window
+// gave.
+func validDatabaseRowPageSortKey(key string) bool {
+	_, _, _, ok := splitDatabaseRowPageSortKey(key)
+	return ok
 }

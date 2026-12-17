@@ -1,4 +1,5 @@
 import { useActiveCommentThreads } from "../comments/commentPanelEvents";
+import "@/app/commentPending.css";
 
 // Text a thread was left on: the
 // server marks it with the threads' ids in the page's text, and while a thread
@@ -16,11 +17,8 @@ const REST = "background: rgba(255, 203, 0, 0.12); border-bottom: 2px solid rgba
 const ACTIVE = "background: rgba(255, 203, 0, 0.24); border-bottom: 2px solid rgb(255, 203, 0); padding-bottom: 1px;";
 const OVERLAP = "background: rgba(255, 203, 0, 0.36); border-bottom: 2px solid rgb(255, 203, 0); padding-bottom: 1px;";
 const ACTIVE_OVERLAP = "background: rgba(255, 203, 0, 0.48); border-bottom: 2px solid rgb(255, 203, 0); padding-bottom: 1px;";
-// Text a new comment is being written on has no thread yet: the page's
-// editor wraps it (pendingCommentMark.ts), as dark as an open card's while it
-// is written and as faint as a resting one's while its draft is put away.
-const PENDING = `[data-rt-editable] [data-comment-pending="writing"] { ${ACTIVE} }
-[data-rt-editable] [data-comment-pending="kept"] { ${REST} }`;
+// Text a new comment is being written on has no thread yet, and its marks
+// are always the same (commentPending.css).
 // A suggested edit whose card is open is marked darker, in light and dark
 // alike: words suggested in or restyled on a darker blue tint and line,
 // their blue kept; words suggested away on a darker gray tint and line, in
@@ -48,13 +46,16 @@ export function CommentAnchorMarks({ pageId, openThreads }: { pageId: string; op
   // An open card's suggested words: its own edit's, words suggested away it shares (page_suggestion_shared.go), or the edits within a thread's words.
   const suggested = (id: string) => [`[data-page-id="${CSS.escape(pageId)}"] [data-rt-editable] [data-suggestion-id="${CSS.escape(id)}"]`,
     `[data-page-id="${CSS.escape(pageId)}"] [data-rt-editable] [data-suggestion-also~="${CSS.escape(id)}"]`, select(id)];
-  return <style data-comment-anchor-marks>{[
+  const rules = [
     rule(openThreads.map(({ id }) => plain(select(id))), REST),
     rule(overlaps.map((pair) => plain(both(pair))), OVERLAP),
     rule(openThreads.filter(({ id }) => active.includes(id)).map(({ id }) => plain(select(id))), ACTIVE),
     rule(overlaps.filter(({ first, second }) => active.includes(first) || active.includes(second)).map((pair) => plain(both(pair))), ACTIVE_OVERLAP),
     rule(active.flatMap(suggested).map((words) => `${words}:is([data-suggestion="insert"], [data-suggestion="format"])`), SUGGESTED_OPEN),
     rule(active.flatMap(suggested).map((words) => `${words}[data-suggestion="delete"]`), REMOVED_OPEN),
-    PENDING,
-  ].join("\n")}</style>;
+  ].filter(Boolean).join("\n");
+  // A page with no thread open and no card shown puts no style sheet in the
+  // document: one coming or going has the browser go through every element of
+  // it, a side peek's page as it opened beside a large page too.
+  return rules ? <style data-comment-anchor-marks>{rules}</style> : null;
 }

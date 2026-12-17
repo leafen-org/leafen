@@ -320,23 +320,14 @@ func completeBlockMove(app core.App, job storedBlockMoveJob, copySubPages bool) 
 		if err != nil {
 			return err
 		}
-		return rescheduleBlockMove(app, job)
+		return beginBlockMoveLanding(app, job)
 	}
 	return finishBlockMoveJob(app, job)
 }
 
 // finishBlockMoveJob answers a move done and starts what follows it.
 func finishBlockMoveJob(app core.App, job storedBlockMoveJob) error {
-	now := time.Now().UTC().UnixMilli()
-	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_jobs}}
-		SET [[status]]='completed',[[processed_items]]={:processed},[[total_items]]={:processed},
-			[[updated]]={:updatedAt},[[chunk_count]]=[[chunk_count]]+1
-		WHERE [[id]]={:jobId} AND [[status]]='queued'
-	`).Bind(dbx.Params{
-		"processed": job.DiscoveredCount, "updatedAt": now, "jobId": job.ID,
-	}).Execute()
-	if err != nil {
+	if err := endBlockMoveDoneAlone(app, job); err != nil {
 		return err
 	}
 	if err := endBlockCopyFiles(app, job); err != nil {
@@ -345,6 +336,10 @@ func finishBlockMoveJob(app core.App, job storedBlockMoveJob) error {
 	return continueBlockMoveReturns(app, job)
 }
 
+// failBlockMove ends a move or copy failed. What it counts as moved is what
+// still stands where it went: none for one that went back whole, and the
+// blocks left there for one whose way back ended part way
+// (giveUpBlockMoveRollback, letGoUndoHold).
 func failBlockMove(app core.App, job storedBlockMoveJob) error {
 	now := time.Now().UTC().UnixMilli()
 	errorCode := job.ErrorCode
@@ -353,7 +348,7 @@ func failBlockMove(app core.App, job storedBlockMoveJob) error {
 	}
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_block_move_jobs}}
-		SET [[phase]]='failed',[[moved_count]]=0,[[error_code]]={:errorCode},
+		SET [[phase]]='failed',[[moved_count]]=` + blockMoveStillThereSQL + `,[[error_code]]={:errorCode},
 			[[revision]]=[[revision]]+1,[[updated_at]]={:updatedAt},[[completed_at]]={:updatedAt}
 		WHERE [[job_id]]={:jobId} AND [[phase]] NOT IN ('completed','failed')
 	`).Bind(dbx.Params{

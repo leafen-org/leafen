@@ -138,9 +138,6 @@ func withClaudeConnectorPortNote(instructions, address string) string {
 // leafenMCPTailscale turns remote access to Tailscale and answers, within a
 // few seconds, where the person signs in or allows the public address.
 func leafenMCPTailscale(ctx context.Context, app core.App) (*mcp.CallToolResult, leafenMCPRemoteAccessOutput, error) {
-	if !tailscaleBuiltIn {
-		return nil, leafenMCPRemoteAccessOutput{Instructions: "Tailscale isn't built into Leafen on phones; use it on an always-on server."}, nil
-	}
 	tunnel := serverTunnelOf(app)
 	settings, err := loadServerTunnelSettings(app)
 	if err != nil {
@@ -321,7 +318,7 @@ func remoteAccessDownLine(status serverTunnelStatus) string {
 		line += "."
 	}
 	switch status.FailureKind {
-	case tunnelFailureToken, tunnelFailureCertificateElsewhere, tunnelFailureOutwardOff, tunnelFailureNoTailscale, tunnelFailurePortTaken:
+	case tunnelFailureToken, tunnelFailureCertificateElsewhere, tunnelFailureOutwardOff, tunnelFailurePortTaken:
 		return line + " It stays down until that is done."
 	case tunnelFailureCertificate:
 		// Its words say what to look at and when it is asked again.

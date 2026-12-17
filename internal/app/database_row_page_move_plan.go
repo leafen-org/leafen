@@ -30,6 +30,8 @@ type databaseRowPageMovePlan struct {
 	// leave, From, for To (database_row_page_move_kept.go).
 	Kept     map[string][]storedGraphRowValue
 	From, To string
+	// made is the move as it is noted (page_state_changes.go).
+	made pageStateChange
 }
 
 // planDatabaseRowPageMove plans the whole move inside the mutation that
@@ -46,9 +48,11 @@ func planDatabaseRowPageMove(
 ) (databaseRowPageMovePlan, error) {
 	plan := databaseRowPageMovePlan{
 		RowID: authority.RowID, OwnerID: authority.OwnerID,
-		WorkspaceID: authority.WorkspaceID, PageID: authority.ContainerPageID,
+		WorkspaceID: authority.WorkspaceID, PageID: authority.ContainerPageID, made: authority.mover.made,
 	}
 	if err := authorizeDatabaseRowPlaceMove(app, authority.mover.principalID, authority, nil); err != nil {
+		return plan, err
+	} else if err := admitPageMove(app, plan.RowID, plan.made); err != nil {
 		return plan, err
 	}
 	tree, err := databaseRowPageMoveTree(app, authority)
@@ -382,6 +386,8 @@ func (plan *databaseRowPageMovePlan) finish(app core.App, actorID, mutationID st
 		}
 	}
 	if err := keepDatabaseRowPageMoveValues(app, plan.Rows, plan.Kept, plan.From, plan.To); err != nil {
+		return err
+	} else if err := notePageStateChange(app, plan.RowID, pageStatePlace, plan.made); err != nil {
 		return err
 	}
 	return admitDatabaseRelationPairWork(

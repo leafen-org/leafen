@@ -1,0 +1,13 @@
+/* The building blocks' side sheet (TemplatesPanel.tsx), as the original's: a lead in two lines, kinds that open one at a time, rows with Insert on hover. */
+.templates-panel .comments-head h2 { flex: 1; font-size: 16px; font-weight: 500; }
+.templates-lead { display: grid; gap: 6px; margin: 0; color: var(--muted); font-size: 12px; }
+.templates-lead strong { color: var(--text); font-size: 14px; font-weight: 500; }
+.templates-kind { display: grid; }
+.templates-kind-head { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 4px; color: var(--text); font-size: 14px; text-align: start; }
+.templates-kind-head:hover { background: var(--hover); }
+.templates-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 0; padding-inline: 48px 12px; border-radius: 8px; font-size: 14px; }
+.templates-item > span { flex: 1; }
+.templates-item:hover { background: var(--hover); }
+.templates-item.off { color: var(--muted); }
+.templates-insert { visibility: hidden; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 500; }
+.templates-item:hover .templates-insert, .templates-insert:focus-visible { visibility: visible; }

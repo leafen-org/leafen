@@ -17,11 +17,14 @@ import { afterPageMade } from "@/lib/pagesNotYetMade";
 import type { Session } from "@/types";
 import type { EmbedDocumentKind } from "@/lib/documentKinds";
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
+import { readShownText } from "../../../../shared-web/src/readText";
+import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 import styles from "./AppFileOpener.module.css";
 import { DocumentPreviewFailedCard } from "./DocumentPreviewFailedCard";
 import { DocumentSheetTabs, useDocumentSheets } from "./DocumentSheetTabs";
 import { PreviewAddToPageMark, PreviewDownloadMark } from "./previewHeadMarks";
 import { DocumentPreviewZoom, documentPreviewZoomState, type DocumentPreviewZoomState, type DocumentPreviewZoomStep } from "./DocumentPreviewZoom";
+import { DocumentPreviewSheetZoom } from "./DocumentPreviewSheetZoom";
 import { ownWords } from "@/lib/textDirection";
 
 // Leafen's own preview of a Word, Excel or PowerPoint file (and an uploaded
@@ -66,6 +69,18 @@ const DOCUMENT_PREVIEW_PATH = "/api/leafen/v1/document-preview/index.html";
 const frameAddress = () => /^https?:$/u.test(window.location.protocol) && isActiveServerOrigin(window.location.origin)
   ? new URL(DOCUMENT_PREVIEW_PATH, window.location.origin).toString()
   : serverUrl(DOCUMENT_PREVIEW_PATH);
+
+/**
+ * Where the Office Editor's package files are for the person, at the frame's
+ * server: the frame draws a Word file's or a deck's text in the editor's faces
+ * from there (internal/app/documentpreview light-fonts.js), as the office's
+ * reading does. Asked once a page; null where the server has no editors.
+ */
+let editorFiles: Promise<string | null> | null = null;
+const editorFilesAt = () => (editorFiles ??= fetchSignedIn("/office/engine/info").then(async (answer) => {
+  const info = answer.ok ? ((await answer.json()) as { available?: boolean; base?: string }) : null;
+  return info?.available && info.base?.startsWith("/office/engine/") ? new URL(info.base, frameAddress()).href : null;
+}).catch(() => null));
 
 let previewing: DocumentPreviewFile | null = null;
 let version = 0;
@@ -130,6 +145,9 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
   }, [opener]);
   const [zoom, setZoom] = useState<DocumentPreviewZoomState | null>(null);
   const zoomStep = useRef<((which: DocumentPreviewZoomStep) => void) | null>(null);
+  // An Excel or CSV file's zoom, which its head shows and its frame draws at.
+  const sheetKind = file.kind === "xlsx" || file.kind === "csv";
+  const [sheetZoom, setSheetZoom] = useState(100);
   const [left, setLeft] = useState(pageAreaLeft);
   useEffect(() => {
     const follow = () => setLeft(pageAreaLeft());
@@ -156,6 +174,7 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
           {file.kind === "html" ? <span className={styles.htmlMark} title={t("htmlEmbed.markHint")}>{t("htmlEmbed.mark")}</span> : null}
           <span className={styles.spacer} />
           {file.kind === "pdf" ? <DocumentPreviewZoom zoom={zoom} step={(which) => zoomStep.current?.(which)} /> : null}
+          {sheetKind ? <DocumentPreviewSheetZoom percent={sheetZoom} onZoom={setSheetZoom} /> : null}
           {file.download ? <button type="button" className={styles.download} onClick={file.download} data-document-preview-download>
             <PreviewDownloadMark />{t(office ? "file.previewDownloadDocument" : "file.previewDownload")}</button> : null}
           {file.pageId && (file.blockId || file.commentFile) && file.workspaceId
@@ -165,7 +184,7 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
         </header>
         {file.kind === "html" ? file.html ? <HtmlFilePreview {...file.html} title={file.name} /> : null
           : <DocumentPreviewFrame kind={file.kind} title={file.name} read={() => readFile(file)} className={styles.frame}
-            failedClassName={styles.previewFailed} onEscape={onClose} sheet={sheets.at} zoomStep={zoomStep}
+            failedClassName={styles.previewFailed} onEscape={onClose} sheet={sheets.at} zoomStep={zoomStep} sheetZoom={sheetKind ? sheetZoom : undefined}
             onFrameMessage={(message) => { sheets.heard(message); const state = documentPreviewZoomState(message); if (state) setZoom(state); }} />}
       </div>
     </div>,
@@ -180,12 +199,20 @@ function HtmlFilePreview({ fileId, session, title }: NonNullable<DocumentPreview
 }
 
 /**
+ * A CSV file in UTF-8 with its mark, however its own letters are written: the
+ * frame's sheet reader takes one with no mark for Windows-1252.
+ */
+function csvInMarkedUTF8(data: ArrayBuffer) {
+  return new TextEncoder().encode(`\ufeff${readShownText(new Uint8Array(data)).text}`).buffer;
+}
+
+/**
  * The server's preview page in a frame with no origin, drawing the bytes
  * read posts to it once it listens; a document it can't draw says so. The
  * preview window, a page's document embed and a presentation use it.
  */
 export function DocumentPreviewFrame({ kind, title, read, className, style, failedClassName, onEscape, present, sheet, onFrameMessage, embedded, onDownload,
-  zoomStep }: {
+  zoomStep, sheetZoom }: {
   /** A CSV file's words are drawn as a sheet's (an embed of one). */
   kind: Exclude<DocumentPreviewFile["kind"], "html">; title: string; read: () => Promise<ArrayBuffer>;
   className?: string; style?: CSSProperties; failedClassName?: string;
@@ -199,6 +226,8 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   onFrameMessage?: (message: { type: string; count?: unknown; key?: unknown; names?: unknown; fitting?: unknown; canZoomIn?: unknown; canZoomOut?: unknown }) => void;
   /** Set to ask a PDF's frame for a step of its zoom, by its window's head (DocumentPreviewZoom). */
   zoomStep?: MutableRefObject<((which: DocumentPreviewZoomStep) => void) | null>;
+  /** The percent an Excel or CSV file is drawn at, as its window's head sets it (DocumentPreviewSheetZoom). */
+  sheetZoom?: number;
   /** Drawn in a page's document embed, whose pages and slides stand as an embed draws them (preview.js). */
   embedded?: boolean;
   /** Saves the file, from the card an embedded plain-table sheet shows when it can't be read. */
@@ -219,8 +248,7 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   // Leafen has it, else in English (preview.js).
   const words = useRef<Record<string, string>>({});
   words.current = {
-    zoom: t("file.previewZoom"),
-    zoomIn: t("file.previewZoomIn"), zoomOut: t("file.previewZoomOut"), pickCell: t("file.previewPickCell"),
+    pickCell: t("file.previewPickCell"),
     sheetsLeft: t("file.previewSheetsLeft"), sheetsRight: t("file.previewSheetsRight"),
     unreadable: t("file.previewSheetUnreadable"), unreadableWhy: t("file.previewSheetUnreadableWhy"), noSlides: t("file.previewNoSlides"),
   };
@@ -232,6 +260,12 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   useEffect(() => {
     if (sheet !== undefined) frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet", at: sheet }, "*");
   }, [sheet]);
+  // Said again once the sheet is drawn: one set while it was still drawing would be lost.
+  const sheetZoomNow = useRef(sheetZoom);
+  sheetZoomNow.current = sheetZoom;
+  useEffect(() => {
+    if (sheetZoom !== undefined) frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet-zoom", to: sheetZoom }, "*");
+  }, [sheetZoom]);
   useEffect(() => {
     if (!zoomStep) return undefined;
     zoomStep.current = (step) => frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:zoom", step }, "*");
@@ -240,19 +274,23 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   useEffect(() => {
     let live = true;
     setFailed(false);
-    const reading = reader.current();
+    const reading = kind === "csv" ? reader.current().then(csvInMarkedUTF8) : reader.current();
     reading.catch(() => { if (live) setFailed(true); });
     const answer = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || typeof event.data?.type !== "string") return;
       if (event.data.type === "leafen:document-preview:failed") setFailed(true);
       if (event.data.type === "leafen:document-preview:escape") escaped.current?.();
+      if (event.data.type === "leafen:document-preview:shown" && sheetZoomNow.current !== undefined && sheetZoomNow.current !== 100) {
+        frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet-zoom", to: sheetZoomNow.current }, "*");
+      }
       heard.current?.(event.data);
       if (event.data.type !== "leafen:document-preview:ready") return;
-      void reading.then((data) => {
+      const fonts = kind === "docx" || kind === "pptx" ? editorFilesAt() : Promise.resolve(null);
+      void Promise.all([reading, fonts]).then(([data, fontsAt]) => {
         if (!live) return;
         const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
         frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview", ext: kind, data, language: i18n.language, words: words.current,
-          theme, name: named.current, present: presenting.current, embed: embedding.current }, "*", [data]);
+          theme, name: named.current, present: presenting.current, embed: embedding.current, fonts: fontsAt }, "*", [data]);
       }, () => undefined);
     };
     window.addEventListener("message", answer);

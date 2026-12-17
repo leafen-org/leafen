@@ -104,6 +104,14 @@ func continueSCIMOperationApply(
 		if err := insertSCIMGenerationMembers(ctx, txApp, current, members, now); err != nil {
 			return err
 		}
+		// The organizations of the people this turn lists, told once the list is in use.
+		listed := make([]string, 0, len(members))
+		for _, member := range members {
+			listed = append(listed, member.UserID)
+		}
+		if err := leafen.NoteSCIMOperationOrganizations(ctx, txApp, current.ID, listed); err != nil {
+			return err
+		}
 		if err := deleteAppliedSCIMOperationMembers(ctx, txApp, current, len(members)); err != nil {
 			return err
 		}
@@ -250,13 +258,10 @@ func activateSCIMOperationGeneration(
 		return err
 	}
 	// The organizations whose members are on the group use it as theirs:
-	// their settings and the apps given to the group follow who is in it now.
-	listed := []string{}
-	if err := app.DB().NewQuery(`SELECT DISTINCT [[user_id]] FROM {{leafen_company_group_members}} WHERE [[group_id]] = {:groupId}`).
-		Bind(dbx.Params{"groupId": operation.ResourceID}).WithContext(ctx).Column(&listed); err != nil {
-		return err
-	}
-	if err := leafen.CompanyPeopleChanged(app, listed, now); err != nil {
+	// their settings and the apps given to the group follow who is in it
+	// now — those of the people on the new list, noted as its turns went;
+	// those of the people on the old list are told as it is cleared.
+	if err := leafen.TellSCIMOperationOrganizations(ctx, app, operation.ID, now); err != nil {
 		return err
 	}
 	action := "scim.group.updated"
@@ -317,6 +322,13 @@ func continueSCIMOperationCleanup(
 			return err
 		}
 		if err := deleteSCIMOldGenerationTurn(ctx, txApp, current, rows); err != nil {
+			return err
+		}
+		cleared := make([]string, 0, len(rows))
+		for _, row := range rows {
+			cleared = append(cleared, row.UserID)
+		}
+		if err := leafen.TellSCIMClearedOrganizations(ctx, txApp, cleared, time.Now().UTC().UnixMilli()); err != nil {
 			return err
 		}
 		hasMore, err := hasSCIMOldGenerationMembers(ctx, txApp, current)

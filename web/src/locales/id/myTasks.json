@@ -23,6 +23,7 @@
   "loading": "Memuat tugas…",
   "failed": "Tidak dapat memuat tugas.",
   "tryAgain": "Coba lagi",
+  "viewsFailed": "Tidak dapat memuat tampilan tersimpan Anda. Ini adalah tampilan default.",
   "couldntSave": "Tidak dapat menyimpan.",
   "orderFull": "Tampilan ini tidak dapat menampung lagi tugas yang ditempatkan manual, jadi posisi ini tidak disimpan.",
   "couldntCreate": "Tidak dapat membuat tugas",

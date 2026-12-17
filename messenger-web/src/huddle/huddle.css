@@ -1,0 +1,457 @@
+/* Huddles: the header's button, the line in a conversation, the band, and
+   the huddle's own window over the corner of the screen. */
+.m-huddle-start {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-huddle-start.m-huddle-on {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-huddle-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  padding: 8px 20px;
+  color: var(--m-text);
+}
+.m-huddle-line > span:nth-child(2) {
+  flex: 1;
+}
+.m-huddle-line.m-huddle-on {
+  background: color-mix(in srgb, var(--m-send) 16%, var(--m-clear));
+}
+.m-huddle-line .m-system-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+}
+.m-huddle-line.m-huddle-on .m-system-icon {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-huddle-message .m-thread-link {
+  margin-left: 64px;
+}
+.m-huddle-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+.m-huddle-faces {
+  display: inline-flex;
+  gap: 2px;
+}
+.m-huddle-band {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 5px 5px 1px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-huddle-band > button:first-of-type {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-huddle-band .m-plain {
+  border-color: currentColor;
+  background: none;
+  color: inherit;
+}
+.m-huddle-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--m-badge);
+  color: var(--m-on-accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.m-huddle-band .m-huddle-leave {
+  height: 28px;
+}
+
+/* The window. */
+.m-huddle-window {
+  position: fixed;
+  right: 20px;
+  bottom: 56px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(589px, calc(100vw - 40px));
+  height: min(479px, calc(100dvh - 96px));
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+  box-shadow: 0 8px 32px var(--m-shadow);
+  color: var(--m-text-bright);
+}
+.m-huddle-window[hidden] {
+  display: none;
+}
+.m-huddle-window.m-huddle-large {
+  inset: 20px;
+  width: auto;
+  height: auto;
+}
+.m-huddle-window > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+}
+.m-huddle-window > header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-huddle-corner {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.m-huddle-note {
+  margin: 0;
+  padding: 6px 16px;
+  background: var(--m-hover-faint);
+  font-size: 13px;
+}
+.m-huddle-note.m-huddle-bad {
+  color: var(--m-danger);
+}
+.m-huddle-stage {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+  padding: 4px 12px;
+}
+.m-huddle-tiles {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  grid-auto-rows: minmax(120px, 1fr);
+  overflow-y: auto;
+}
+.m-huddle-tiles[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.m-huddle-tile {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  place-items: center;
+  border: 2px solid var(--m-clear);
+  border-radius: 10px;
+  background: var(--m-message-hover);
+}
+.m-huddle-tile[data-speaking] {
+  border-color: var(--m-send);
+}
+.m-huddle-tile > .m-huddle-picture,
+.m-huddle-tile > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-huddle-picture > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-huddle-tile > video,
+.m-huddle-own {
+  transform: scaleX(-1);
+}
+.m-huddle-name,
+.m-huddle-sticker {
+  position: absolute;
+  left: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--m-raised);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-huddle-name {
+  bottom: 8px;
+}
+.m-huddle-sticker {
+  top: 8px;
+}
+.m-huddle-floats {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  font-size: 32px;
+}
+.m-huddle-floats > span {
+  display: inline-block;
+  animation: m-huddle-float 4s ease-out forwards;
+}
+@keyframes m-huddle-float {
+  to {
+    opacity: 0;
+    transform: translateY(-80px);
+  }
+}
+.m-huddle-screen {
+  position: relative;
+  flex: 3;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--m-view);
+}
+.m-huddle-screen > .m-huddle-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.m-huddle-screen > .m-huddle-picture > * {
+  object-fit: contain;
+}
+.m-huddle-screen figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--m-raised);
+  font-size: 13px;
+}
+.m-huddle-stage[data-sharing] {
+  flex-direction: column;
+}
+.m-huddle-stage[data-sharing] .m-huddle-tiles {
+  flex: 1;
+  min-height: 84px;
+  grid-auto-columns: minmax(120px, 1fr);
+  grid-auto-flow: column;
+  grid-auto-rows: auto;
+  grid-template-columns: none;
+}
+.m-huddle-window > footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+.m-huddle-window footer .m-menu-holder {
+  display: inline-flex;
+  align-items: center;
+}
+.m-huddle-tool {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+  color: var(--m-text-bright);
+}
+.m-huddle-tool:hover {
+  background: var(--m-hover-strong);
+}
+.m-huddle-tool[aria-pressed="true"] {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+.m-huddle-tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.m-huddle-more {
+  display: grid;
+  width: 18px;
+  height: 36px;
+  place-items: center;
+  color: var(--m-text-dim);
+}
+.m-huddle-window footer .m-huddle-leave {
+  margin-left: 8px;
+}
+.m-huddle-devices {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.m-huddle-devices label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.m-huddle-devices select {
+  max-width: 320px;
+}
+.m-huddle-ask {
+  display: grid;
+  gap: 8px;
+  width: 300px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 0 0 1px var(--m-line), 0 4px 12px var(--m-shadow);
+}
+
+/* Before joining. */
+.m-lobby .m-huddle-devices {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  padding: 12px 0 0;
+}
+.m-lobby .m-huddle-devices select {
+  width: 100%;
+}
+.m-lobby-me {
+  height: 240px;
+  margin-top: 12px;
+}
+.m-lobby-tools {
+  position: absolute;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+.m-lobby-tools .m-huddle-tool {
+  background: var(--m-raised);
+}
+.m-lobby-tools .m-huddle-tool[aria-pressed="true"] {
+  background: var(--m-send);
+}
+.m-lobby-why {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--m-danger);
+  background: var(--m-hover-faint);
+  font-size: 14px;
+}
+.m-lobby-mild {
+  border-color: var(--m-warning);
+}
+
+/* Someone wants the reader in one. */
+.m-huddle-ring {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+  box-shadow: 0 8px 32px var(--m-shadow);
+}
+.m-huddle-ring > div {
+  display: grid;
+  margin-right: 12px;
+}
+
+/* The huddles had. */
+.m-huddle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-huddle-row > button:first-of-type {
+  display: grid;
+  flex: 1;
+  color: var(--m-text-bright);
+  text-align: left;
+}
+.m-huddle-row small {
+  color: var(--m-text-dim);
+}
+.m-huddle-dot {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+}
+.m-huddle-dot.m-huddle-on {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+
+@media (max-width: 767px) {
+  .m-huddle-band {
+    grid-column: 1;
+    margin: 0;
+    border-radius: 0;
+  }
+  .m-huddle-window,
+  .m-huddle-window.m-huddle-large {
+    inset: 0;
+    width: auto;
+    height: auto;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+  }
+  .m-huddle-window > footer {
+    flex-wrap: wrap;
+  }
+  .m-huddle-ring {
+    right: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: 8px;
+  }
+}
+
+/* 허들 모션 off: reactions and effects stay still. */
+.m-huddle-still .m-huddle-floats > span {
+  animation: none;
+}
+
+/* Playing media held at the corner while its place is out of sight. */
+.m-media-pinned {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 320px;
+  box-shadow: 0 4px 16px var(--m-shadow);
+}

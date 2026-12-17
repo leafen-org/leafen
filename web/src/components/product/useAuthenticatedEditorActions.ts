@@ -25,6 +25,7 @@ import { markDashboardMade } from "@/components/database/dashboardJustMade";
 import { databaseBlockMembers, databaseViewBlock, linkDataSourceOperations, linkSourceInPlaceOperations, linkViewInPlaceOperations, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { showPageAhead } from "@/lib/pagesShownAhead";
+import { caretStandsInLine } from "@/lib/tiptapDomSelection";
 import { typedPageTitle } from "@/lib/pageNames";
 import { sendTypedPageTitles } from "@/lib/pageKindChange";
 import { createStartedDatabase, slashViewName } from "@/lib/databaseViewStart";
@@ -140,7 +141,9 @@ export function useAuthenticatedEditorActions({
   // editable was replaced — while no other caret was asked for since; one put
   // elsewhere stays (2026-11-30: a line sent off by "/페이지 위치:" then ⌘Z
   // and a letter, within that moment, the letter went before the title, and
-  // the ⌘Z's redraw took the caret to the first line's end, the next key there).
+  // the ⌘Z's redraw took the caret to the first line's end, the next key there),
+  // as one standing in a line does ("- " drew the line anew as a list's, and the
+  // caret came back there from the next line an Enter had made by the next frame).
   function keepCaretThroughRebuild(blockId: string) {
     let editable: HTMLElement | undefined, frames = 0;
     const asked = caretAsks();
@@ -148,7 +151,7 @@ export function useAuthenticatedEditorActions({
       if (caretAsks() !== asked) return;
       const now = getEditable(blockId);
       if (editable && !editable.isConnected && now && now !== editable) {
-        focusEditable(blockId, "end");
+        if (!caretStandsInLine()) focusEditable(blockId, "end");
         return;
       }
       editable ??= now;

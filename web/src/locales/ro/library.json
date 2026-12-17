@@ -141,7 +141,8 @@
   "documentList": {
     "partial": {
       "length": "Doar începutul poate fi căutat — restul depășește lungimea acoperită de căutare",
-      "size": "Conținutul nu poate fi căutat — fișierul este mai mare de 64 MB"
+      "size": "Conținutul nu poate fi căutat — fișierul este mai mare de 64 MB",
+      "unread": "Conținutul nu poate fi căutat — fișierul nu a putut fi citit"
     },
     "table": "Documente",
     "columns": {

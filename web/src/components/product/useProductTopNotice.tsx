@@ -41,7 +41,7 @@ export function useProductTopNotice({ session, administratorSettings, administra
   const updates = administratorSettings?.updates;
   const securityNotice = useSecurityUpdateNotice(ownServer ? null : administratorSettings, openUpdates);
   const appUpdate = useAppUpdateNotice(ownServer && updates?.newer && updates.security && updates.latestVersion
-    ? { version: updates.latestVersion } : null, openUpdates);
+    ? { version: updates.latestVersion } : null, openUpdates, session);
   const handoffNotice = useAddressHandoffNotice(session);
   const properAddressOffer = useProperAddressOffer(session);
   // What only advises comes in and goes with a page (useSteadyBand); what

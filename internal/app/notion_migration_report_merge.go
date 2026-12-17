@@ -200,7 +200,10 @@ func mergeNotionMigrationReport(written, current, next string, key func(string) 
 // back as <mention url="/p/ID">title</mention> and <toggle>: written in the
 // run's form, every such line the report kept was a change of its block
 // again, on each write, and on a large report those alone came past what
-// one change takes. As the page holds them, they change nothing.
+// one change takes. As the page holds them, they change nothing. A line that
+// holds a link the page made of a name written bare, before the report wrote
+// the source's words as words (notionMigrationReportLinkWords), is written
+// again, its name words.
 func notionMigrationReportAsHeld(next, current notionMigrationReportSpan) notionMigrationReportSpan {
 	if len(current.keys) == 0 || len(next.keys) == 0 {
 		return next
@@ -208,8 +211,8 @@ func notionMigrationReportAsHeld(next, current notionMigrationReportSpan) notion
 	held := notionMigrationReportSpan{texts: slices.Clone(next.texts), keys: next.keys}
 	toNext, _ := lineMatches(current.keys, next.keys)
 	for index, at := range toNext {
-		if at >= 0 {
-			held.texts[at] = current.texts[index]
+		if text := current.texts[index]; at >= 0 && (!strings.Contains(text, "](") || notionMigrationReportLinkWords(text) == text) {
+			held.texts[at] = text
 		}
 	}
 	return held

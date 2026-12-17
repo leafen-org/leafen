@@ -386,7 +386,7 @@ func (runner *databaseSprintRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.stop, runner.done = cancel, make(chan struct{})
-	go func(done chan struct{}) {
+	go runGuardedLoop(ctx, runner.app, "database sprint runner", runner.done, func(ctx context.Context, done chan struct{}) {
 		defer close(done)
 		ticker := time.NewTicker(databaseSprintRunnerInterval)
 		defer ticker.Stop()
@@ -398,7 +398,7 @@ func (runner *databaseSprintRunner) Start() {
 			case <-ticker.C:
 			}
 		}
-	}(runner.done)
+	})
 }
 
 func (runner *databaseSprintRunner) Shutdown(ctx context.Context) error {
@@ -419,8 +419,12 @@ func (runner *databaseSprintRunner) Shutdown(ctx context.Context) error {
 }
 
 // runTurn completes each due automatic sprint once; a failed rollover is
-// retried on the next turn with the same request, so it never doubles.
+// retried on the next turn with the same request, so it never doubles. None
+// is while the server holds its work (server_work_held.go).
 func (runner *databaseSprintRunner) runTurn(ctx context.Context, now time.Time) {
+	if serverWorkHeld(runner.app) {
+		return
+	}
 	due := []string{}
 	// dropped read: a turn of the sprint runner; unread, the due sprints wait for the next turn
 	if err := runner.app.DB().NewQuery(`
@@ -440,8 +444,11 @@ func (runner *databaseSprintRunner) runTurn(ctx context.Context, now time.Time) 
 			continue
 		}
 		requestID := "auto-" + strconv.FormatInt(stored.NextRolloverAt, 10)
-		if _, err := completeDatabaseSprint(ctx, runner.app, runner.ygo, stored.Owner, stored,
-			databaseSprintCompletion{Mode: stored.IncompleteTasks, Automatic: true}, requestID, now); err != nil {
+		if err := guardedError(runner.app, "database sprint", func() error {
+			_, err := completeDatabaseSprint(ctx, runner.app, runner.ygo, stored.Owner, stored,
+				databaseSprintCompletion{Mode: stored.IncompleteTasks, Automatic: true}, requestID, now)
+			return err
+		}); err != nil {
 			slog.Warn("database sprint rollover failed", "dataSourceId", dataSourceID, "error", err)
 		}
 	}

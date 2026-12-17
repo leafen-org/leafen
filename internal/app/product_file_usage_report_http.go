@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -20,12 +19,12 @@ func registerProductFileUsageReportRoutes(event *core.ServeEvent) {
 		workspaceFileUsageReportMethod,
 		apiRoot+workspaceFileUsageReportPath,
 		workspaceProductFileUsageReport,
-	).Bind(apis.BodyLimit(fileUsageReportMaxBodyBytes))
+	).Bind(requestBodyLimit(fileUsageReportMaxBodyBytes))
 	event.Router.Route(
 		organizationFileUsageReportMethod,
 		apiRoot+organizationFileUsageReportPath,
 		organizationProductFileUsageReport,
-	).Bind(apis.BodyLimit(fileUsageReportMaxBodyBytes))
+	).Bind(requestBodyLimit(fileUsageReportMaxBodyBytes))
 }
 
 func workspaceProductFileUsageReport(event *core.RequestEvent) error {
@@ -36,7 +35,8 @@ func workspaceProductFileUsageReport(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := fileUsageReportInput{}
 	if err := event.BindBody(&input); err != nil || workspaceID == "" {
-		return productFileUsageReportAPIError(event, errFileUsageReportInvalid, "validate")
+		return productFileUsageReportAPIError(event, refuse(errFileUsageReportInvalid, "%s",
+			firstNonempty(requestBodyProblem("file usage report", err), queryPathProblem)), "validate")
 	}
 	if strings.TrimSpace(input.RequestID) == "" {
 		return refuseMissingInput(event, errorCodeFileUsageReportInvalid, "requestId", "a new id of yours, so the same request sent again isn't done twice.")
@@ -70,7 +70,8 @@ func organizationProductFileUsageReport(event *core.RequestEvent) error {
 	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
 	input := fileUsageReportInput{}
 	if err := event.BindBody(&input); err != nil || organizationID == "" {
-		return productFileUsageReportAPIError(event, errFileUsageReportInvalid, "validate")
+		return productFileUsageReportAPIError(event, refuse(errFileUsageReportInvalid, "%s",
+			firstNonempty(requestBodyProblem("file usage report", err), queryPathProblem)), "validate")
 	}
 	if strings.TrimSpace(input.RequestID) == "" {
 		return refuseMissingInput(event, errorCodeFileUsageReportInvalid, "requestId", "a new id of yours, so the same request sent again isn't done twice.")
@@ -135,7 +136,7 @@ func productFileUsageReportAPIError(event *core.RequestEvent, err error, stage s
 		}
 	case errors.Is(err, errFileUsageReportInvalid):
 		status, code = http.StatusBadRequest, errorCodeFileUsageReportInvalid
-		message = "Check the file usage report request."
+		message = refusalMessage("Check the file usage report request.", refusalReason(err))
 	case errors.Is(err, errFileUsageReportContinuationInvalid):
 		status, code = http.StatusConflict, errorCodeFileUsageReportContinuationInvalid
 		message = "The file usage report continuation is invalid."

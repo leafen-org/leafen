@@ -56,11 +56,24 @@
       "no-such-request": "Solicitação não encontrada.",
       "only-its-approver-decides-it": "Somente o aprovador pode decidir.",
       "it-was-already-decided": "Já foi decidida."
-    }
+    },
+    "showMore": "Mostrar mais",
+    "seeDecided": "Ver solicitações decididas na base de dados “Solicitações de aprovação”"
   },
   "mail": {
     "title": "E-mail",
     "inbox": "Caixa de entrada",
+    "folder": "Pasta",
+    "folders": {
+      "flagged": "Com estrela",
+      "important": "Importante",
+      "sent": "Enviados",
+      "drafts": "Rascunhos",
+      "all": "Todos os e-mails",
+      "archive": "Arquivados",
+      "junk": "Spam",
+      "trash": "Lixeira"
+    },
     "compose": "Nova mensagem",
     "refresh": "Atualizar",
     "account": "Trocar de conta",
@@ -88,24 +101,30 @@
     "subject": "Assunto",
     "body": "Mensagem",
     "from": "De",
+    "toWho": "Para: {{names}}",
     "toLine": "Para",
     "ccLine": "CC",
     "noSubject": "(sem assunto)",
     "empty": "Sua caixa de entrada está vazia.",
+    "emptyFolder": "Não há e-mails nesta pasta.",
     "pick": "Escolha uma mensagem para ler.",
-    "tooLong": "Esta mensagem ultrapassa os {{limit}} KB que este app envia de uma vez. Encurte-a ou envie em partes.",
+    "tooLong": "Esta mensagem ultrapassa os {{limit}} KB que este plugin envia de uma vez. Reduza-a ou envie-a em partes.",
     "nearlyLong": "Esta mensagem tem {{kb}} KB, perto do limite de {{limit}} KB que este app envia de uma vez.",
     "loading": "Carregando…",
     "sent": "Enviado.",
+    "notKept": "Não foi possível manter uma cópia na sua pasta Enviados.",
     "sending": "Enviando…",
     "attachments": "Anexos",
     "truncated": "A mensagem é grande; apenas o início é exibido.",
     "total_one": "Mais recente de {{count}}",
     "total_many": "Mais recente de {{count}}",
     "total_other": "Mais recente de {{count}}",
+    "unopenable_one": "{{count}} pasta não pode ser aberta aqui por causa do nome — renomeie-a no seu programa de e-mail para vê-la",
+    "unopenable_many": "{{count}} pastas não podem ser abertas aqui por causa dos nomes — renomeie-as no seu programa de e-mail para vê-las",
+    "unopenable_other": "{{count}} pastas não podem ser abertas aqui por causa dos nomes — renomeie-as no seu programa de e-mail para vê-las",
     "unread": "Não lidas",
     "attachment": "Com anexos",
-    "off": "Você pode se conectar quando um administrador ativar “Permitir que as pessoas forneçam os dados da conta delas a este app” nas configurações do app.",
+    "off": "Você poderá conectar quando um administrador ativar “Permitir que as pessoas forneçam suas credenciais a este plugin” nas configurações do plugin.",
     "connectTitle": "E-mail da empresa",
     "connectLead": "Digite os dados da sua conta no servidor de e-mail da organização na janela do Leafen: o Leafen os armazena criptografados e os usa apenas para ler e enviar seus e-mails. Este app nunca os vê.",
     "connect": "Conectar conta de e-mail",
@@ -117,7 +136,8 @@
       "server": "O servidor de e-mail respondeu de forma inesperada. Tente novamente em instantes.",
       "input": "Verifique os destinatários e o assunto.",
       "recipients": "O servidor de e-mail não aceitou um destinatário. Verifique os endereços ou envie em partes se ele limitar o número de pessoas que uma mensagem pode alcançar.",
-      "declined": "Não enviado."
+      "declined": "Não enviado.",
+      "folder": "Não foi possível abrir esta pasta — ela pode ter sido renomeada ou removida. A caixa de entrada está sendo exibida em vez dela."
     }
   },
   "vault": {
@@ -151,7 +171,7 @@
     "resetWarning": "Tudo no cofre é excluído, de forma permanente. Use isto apenas se você esqueceu sua senha mestra.",
     "resetConfirm": "Excluir",
     "keep": "Manter",
-    "footnote": "Se os apps do Bitwarden não conseguirem se conectar, “Abrir sem fazer login” precisa estar ativado em Administração do servidor → Catálogo de apps → Uso do cofre. Um administrador do servidor pode ativá-lo.",
+    "footnote": "Se os aplicativos do Bitwarden não conseguirem se conectar, ‘Abrir sem fazer login’ precisa estar ativado em Administração do servidor → Aplicativos → Instalados → Uso do cofre. Um administrador do servidor pode ativá-lo.",
     "loading": "Carregando…",
     "noOrganization": "O cofre é usado dentro de uma organização. Abra-o a partir de um dos espaços de trabalho dela.",
     "shared": "Cofres compartilhados",
@@ -207,7 +227,7 @@
       "that-email-has-a-vault-here-choose-another": "esse e-mail já tem um cofre aqui; escolha outro",
       "that-email-is-someone-else-s-in-leafen-use-your": "esse e-mail é de outra pessoa no Leafen; use o seu",
       "you-have-no-vault-here": "você não tem um cofre aqui",
-      "open-the-vault-app-in-an-organization": "abra o aplicativo Cofre em uma organização",
+      "open-the-vault-app-in-an-organization": "abrir o plugin Vault em uma organização",
       "only-the-organization-s-owners-and-people-admins": "somente os proprietários da organização e os administradores de pessoas veem seus cofres compartilhados",
       "make-your-vault-from-your-bitwarden-app-first": "crie seu cofre primeiro pelo aplicativo Bitwarden",
       "that-shared-vault-isn-t-here": "esse cofre compartilhado não está aqui",
@@ -217,14 +237,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "pessoas demais para acompanhar enquanto alguém espera; a tarefa agendada as acompanha",
       "the-organization-s-groups-couldn-t-be-read": "não foi possível ler os grupos da organização",
       "the-groups-people-couldn-t-be-read": "não foi possível ler as pessoas dos grupos",
-      "the-app-s-people-couldn-t-be-read": "não foi possível ler as pessoas do aplicativo"
+      "the-app-s-people-couldn-t-be-read": "não foi possível ler as pessoas do plugin"
     }
   },
   "web-clip": {
     "title": "Clipes da web",
     "lead": "As páginas web enviadas pelo seu clipper são guardadas como páginas na sua própria base de dados de Web Clips. Enviar o mesmo endereço de novo cria uma nova página.",
     "connect": "Conectar um clipper",
-    "stepPassword": "Crie uma senha para este aplicativo em “Senhas de aplicativo”, na página Apps do Leafen.",
+    "stepPassword": "Crie uma senha para este plugin em “Senhas de app” na página Plugins de página do Leafen.",
     "openApps": "Criar uma senha de aplicativo",
     "stepAddress": "Insira isto como o endereço de webhook do clipper.",
     "stepHeader": "Adicione-o como o cabeçalho Authorization, com a senha que você criou no lugar de <senha de aplicativo>.",
@@ -320,7 +340,7 @@
     "obsidianSteps": {
       "item1": "Instale o Remotely Save nos plug-ins da comunidade do Obsidian e escolha WebDAV como serviço remoto.",
       "item2": "Insira o endereço abaixo como endereço do servidor, a senha de app como nome de usuário e senha, o tipo de autenticação basic e a profundidade “only supports depth 1”.",
-      "item3": "Verifique a conexão e sincronize: uma pasta com o nome do cofre aparece em “Meus arquivos”. Os agentes encontram e leem as anotações dela com as ferramentas deste app."
+      "item3": "Verifique a conexão e sincronize: uma pasta com o nome do cofre aparece em “Meus arquivos”. Os agentes encontram e leem as notas dela com as ferramentas deste plugin."
     },
     "rcloneTitle": "rclone",
     "rclone": "Defina o fornecedor do remoto WebDAV como rclone. O Leafen mantém os horários dos arquivos, então a sincronização move apenas os arquivos que mudaram."
@@ -396,7 +416,9 @@
     "markdownLead": "Para um cofre do Obsidian, compacte a pasta do cofre em ZIP e escolha-a. Em outras ferramentas, exporte suas notas como Markdown (Bear: Exportar notas › Markdown ou TextBundle; Joplin: Exportar › MD; Craft: Exportar › Markdown; Roam: Exportar tudo › Markdown), compacte a pasta em ZIP e escolha-a.",
     "markdownReading": "Lendo as notas… {{done}} de {{total}}",
     "markdownAgain": "Esta exportação já foi movida para cá antes: só entra o que mudou desde então.",
+    "obsidianAgain": "Este cofre já foi movido para cá antes: só entra o que mudou desde então.",
     "noMarkdown": "Nenhuma nota Markdown (.md) neste ZIP.",
+    "vaultNoNotes": "Não há notas nele.",
     "lossSameName": "Notas com o mesmo nome",
     "lossSameNameWhy": "[[Links]] vão para a mais próxima",
     "lossFrontMatter": "Metadados",
@@ -422,6 +444,19 @@
     "lossExcalidraw": "Desenhos do Excalidraw",
     "lossExcalidrawWhy": "Mantidos como arquivos",
     "lossRoamRefWhy": "Não movido",
+    "lossDriveUnread": "Arquivos que o drive não conseguiu ler",
+    "lossDriveUnreadMore_one": "{{names}} e mais {{count}}",
+    "lossDriveUnreadMore_many": "{{names}} e mais {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} e mais {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "Um [[link]] leva à nota mais próxima",
+      "lossFrontMatterWhy": "Mantido como uma tabela no topo da página, não como propriedades",
+      "lossQuery": "Consultas do Dataview e do Tasks",
+      "lossFoldWhy": "Frases de destaque abertas",
+      "lossAnchor": "Links para um cabeçalho ou bloco",
+      "lossBrokenLink": "Links para notas ou arquivos que não estão no cofre",
+      "lossTagsWhy": "Mantidas como texto, não como seleção múltipla"
+    },
     "siyuanPick": "Carregar cadernos do SiYuan (.zip)",
     "siyuanLead": "Compacte a pasta data do espaço de trabalho (SiYuan › Configurações › Sobre mostra onde ela fica) ou escolha Exportar › SiYuan .sy.zip em um caderno. Cada caderno vira uma página, com seus documentos dentro dela.",
     "siyuanReading": "Lendo os documentos… {{done}} de {{total}}",
@@ -460,7 +495,7 @@
     "disconnect": "Desconectar",
     "connected": "Conectado com seu e-mail e token de API.",
     "notConnected": "Conecte sua conta com seu e-mail e um token de API.",
-    "credentialsOff": "Um administrador precisa primeiro permitir que as pessoas conectem contas a este app (as configurações do app em Administração do servidor → Catálogo de apps).",
+    "credentialsOff": "Um administrador precisa primeiro permitir que as pessoas conectem contas a este plugin (as configurações do plugin em Administração do servidor → Apps → Instalados).",
     "credentialsMissing": "Conecte sua conta do Confluence primeiro.",
     "load": "Mostrar espaços",
     "loadingSpaces": "Lendo os espaços do site…",
@@ -498,6 +533,7 @@
     "noIndex": "Esta não é uma exportação HTML do Confluence: não há index.html.",
     "notZip": "Este arquivo não é um ZIP.",
     "failed": "Não foi possível ler a exportação: {{reason}}",
+    "vaultFailed": "Não foi possível ler o cofre: {{reason}}",
     "again": "Já foi movido para cá antes: só entra o que mudou desde então.",
     "space": "Espaço do Confluence",
     "expand": "Expandir",
@@ -580,7 +616,7 @@
   },
   "team-quiz": {
     "title": "Quiz da equipe",
-    "lead": "Jogue com as perguntas que sua equipe adiciona em “Perguntas do quiz”, no espaço de trabalho do app.",
+    "lead": "Jogue com as perguntas que sua equipe adiciona em “Perguntas do quiz” no espaço de trabalho do plugin.",
     "example": "Exemplo",
     "table": "Mesa {{n}}",
     "name": "Nome",
@@ -599,7 +635,7 @@
     "points_many": "{{count}} pontos",
     "points_other": "{{count}} pontos",
     "invite": "Link de convidado",
-    "inviteFail": "Um administrador precisa ativar os convidados para este app primeiro.",
+    "inviteFail": "Um administrador precisa ativar os convidados para este plugin primeiro.",
     "noQuestions": "Ainda não há perguntas: adicione algumas com quatro alternativas e o número correto em “Perguntas do quiz”.",
     "lost": "Desconectado. Sente-se novamente.",
     "guest": "Convidado",
@@ -634,7 +670,15 @@
     "downloadFailed": "Falha ao baixar",
     "openElsewhere": "Outros arquivos são abertos das suas páginas: esta janela edita o arquivo que você abriu aqui.",
     "newElsewhere": "Novos documentos são criados na Biblioteca → Documentos do Leafen, com “Novo documento”: esta janela edita o arquivo que você abriu aqui.",
-    "exportElsewhere": "Outros formatos não podem ser exportados daqui. Baixe o arquivo na página dele ou imprima-o para mantê-lo como PDF."
+    "exportElsewhere": "Outros formatos não podem ser exportados daqui. Baixe o arquivo na página dele ou imprima-o para mantê-lo como PDF.",
+    "keepTitle": "A formatação em parte de uma célula não será salva",
+    "keepBody": "Algumas células neste arquivo têm formatação apenas em parte do texto, como palavras em negrito, sublinhadas ou coloridas. Este editor não consegue mantê-la: salvar aqui deixa esse texto com a formatação da própria célula.",
+    "keepBodyCells": "Você alterou células cujo texto tinha formatação apenas em parte dele, como palavras em negrito, sublinhadas ou coloridas ({{cells}}). Este editor não consegue manter essa formatação: ao salvar, o texto delas fica com a formatação da própria célula. Todas as outras células mantêm a formatação.",
+    "keepCopy": "Salvar como cópia",
+    "keepCopyHint": "O original permanece como está; suas alterações vão para um novo arquivo logo abaixo dele.",
+    "keepOriginal": "Salvar sobre o original",
+    "keepOriginalHint": "Essa formatação é perdida. O arquivo como está agora permanece no histórico de versão.",
+    "keepCancel": "Não salvar"
   },
   "outsideAddress": {
     "administrator": "Ative o Tailscale (endereço público gratuito) em Administração do servidor → Acesso de fora: o Leafen recebe um endereço https, e este endereço passa a ser ele.",
@@ -649,5 +693,17 @@
       "hangul": "O arquivo está corrompido ou não é um documento do Hangul."
     },
     "next": "Baixe o arquivo para abri-lo com outro app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Os dados deste plugin ainda não estão prontos.",
+      "no_column": "Os dados deste plugin não têm nenhuma coluna que o plugin procura.",
+      "no_option": "Os dados deste plugin não têm nenhuma opção que o plugin procura.",
+      "closed": "A conexão com o Leafen foi fechada.",
+      "no_answer": "O Leafen não respondeu."
+    },
+    "other": "Não foi possível fazer isso.",
+    "next": "Tente novamente. Se isso continuar acontecendo, avise o administrador do servidor.",
+    "again": "Tentar novamente"
   }
 }

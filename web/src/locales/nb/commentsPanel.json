@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Du kan ikke gjøre denne endringen i diskusjonen.",
     "changed": "Diskusjonen ble endret i mellomtiden. Prøv på nytt.",
+    "gone": "Denne kommentaren eller diskusjonen ble slettet et annet sted i mellomtiden.",
+    "replyKeptInPageField": "Denne diskusjonen ble slettet et annet sted i mellomtiden, så svaret du var i ferd med å skrive, ble flyttet til feltet «Legg til en kommentar» på siden.",
+    "resolvedMeanwhile": "Denne diskusjonen ble allerede løst et annet sted i mellomtiden.",
+    "reopenedMeanwhile": "Denne diskusjonen ble allerede åpnet på nytt et annet sted i mellomtiden.",
     "failed": "Kunne ikke endre diskusjonen. Prøv på nytt.",
     "suggestFailed": "Kunne ikke sende forslaget. Prøv på nytt.",
     "loadFailed": "Kunne ikke laste inn kommentarene. Prøv på nytt."

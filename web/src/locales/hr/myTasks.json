@@ -23,6 +23,7 @@
   "loading": "Učitavanje zadataka…",
   "failed": "Nije moguće učitati zadatke.",
   "tryAgain": "Pokušajte ponovno",
+  "viewsFailed": "Nije moguće učitati vaše spremljene prikaze. Ovo je zadani prikaz.",
   "couldntSave": "Spremanje nije uspjelo.",
   "orderFull": "Ovaj prikaz ne može zadržati više ručno postavljenih zadataka, pa ovo mjesto nije spremljeno.",
   "couldntCreate": "Stvaranje zadatka nije uspjelo",

@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -46,7 +45,7 @@ var (
 
 func registerMCPHandsAllOverRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+mcpHandsAllOverPath, readOwnMCPTokenHandsAllOver)
-	event.Router.PUT(apiRoot+mcpHandsAllOverPath, setOwnMCPTokenHandsAllOver).Bind(apis.BodyLimit(mcpHandsAllOverBodyBytes))
+	event.Router.PUT(apiRoot+mcpHandsAllOverPath, setOwnMCPTokenHandsAllOver).Bind(requestBodyLimit(mcpHandsAllOverBodyBytes))
 }
 
 // mcpHandsAllOverTurnsOn says a request to the route turns the key's own
@@ -54,7 +53,7 @@ func registerMCPHandsAllOverRoutes(event *core.ServeEvent) {
 // handler read the request; a body that isn't one it refuses before asking.
 func mcpHandsAllOverTurnsOn(app core.App, key userKeyAuthority, body []byte) bool {
 	input := mcpHandsAllOverInput{}
-	if json.Unmarshal(body, &input) != nil {
+	if readUserKeyBodyInto(body, &input) != nil {
 		return true
 	}
 	if input.HandsAllOver == nil || !*input.HandsAllOver {

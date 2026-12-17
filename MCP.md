@@ -6,7 +6,9 @@ capability.
 
 - Authoritative protocol: `2026-07-28` stateless `server/discover`.
 - Backward compatibility: `2025-11-25` `initialize` for existing clients.
-- Streamable HTTP at `/mcp` and legacy SSE at `/sse` expose only the strict Notion-compatible surface.
+- Streamable HTTP at `/pages/mcp` and legacy SSE at `/sse` expose only the strict Notion-compatible surface.
+  Like the Notion-compatible API at `/pages/v1`, it sits under the address of Pages, `/pages`; `/mcp`
+  and `/v1`, their earlier addresses, keep working the same — the same tools, keys and tokens.
 - Leafen-native MCP is served at `/api/leafen/mcp`. It tells every connected agent, at the start of a
   session, that Leafen is the person's shared workspace: read it before answering about their work,
   save lasting knowledge there — where it fits, else under a page near its work —, use the
@@ -89,14 +91,23 @@ past the policy's days, which connecting again makes within them). An MCP
 token also says what the tools its page leaves on let it do
 (`capabilities`: `readContent`, `updateContent`, `insertContent`,
 `readComments`, `insertComments`, `userInfo`), the line under its name in
-the developer tools' **MCP tokens**.
+the developer tools' **MCP tokens**. The list's first page also names, apart
+from these (`apps`, which count toward no limit), the installed apps the
+person let work as them as they first opened each — Settings › Features ›
+Agents › Apps working as you: each one's connection `id`, its `appId`
+(`app:` and the id its maker gave it), `name` (in the language the person
+reads Leafen in now), what it may do (`uses`: a
+`service` and `may`, `read` or `change`), and when it was allowed and last
+used. `DELETE /api/leafen/v1/mcp/connections/{id}` revokes one as the app's
+own page does: what it tries to do as them is refused, and it asks again
+the next time they open it.
 
-A Notion-compatible internal integration token (`/v1`) is neither: it is a bot
+A Notion-compatible internal integration token (`/pages/v1`) is neither: it is a bot
 of its own, reaching only the pages shared with it, its name on what it
 changes, and Leafen's MCP doesn't take it, nor a login's token: a call
 with either is answered `401` with what the token is for and how to connect.
-An MCP key, an app's Leafen token or a login's token sent to `/v1` is
-answered there the same way. An organization's key policy still
+An MCP key, an app's Leafen token or a login's token sent to `/pages/v1` (or
+`/v1`) is answered there the same way. An organization's key policy still
 holds both kinds as it holds every key of its people, and what can't be
 undone still asks the person in the conversation.
 
@@ -371,10 +382,13 @@ number's hash is kept. The person's inbox says "New device login approved
 waiting on the server, wrong codes by the connection and across the server.
 
 Remote clients discover OAuth from
-`/.well-known/oauth-protected-resource/mcp` (or
+`/.well-known/oauth-protected-resource/pages/mcp` (or
 `/.well-known/oauth-protected-resource/api/leafen/mcp` for the Leafen-native
 endpoint, its own resource; a token holds for the endpoint it was asked for) and
-`/.well-known/oauth-authorization-server`. A client given only the server's
+`/.well-known/oauth-authorization-server`. At the earlier address `/mcp` its
+`401` points to `/.well-known/oauth-protected-resource/mcp`: each names the
+address the client was given as its resource, and a token granted for either
+works at both. A client given only the server's
 address finds the Leafen-native endpoint at the root: an MCP request there (a
 POST or DELETE, or a GET asking for an event stream and not a page) is
 answered as `/api/leafen/mcp` answers it, and without a key its `401` points to
@@ -477,7 +491,10 @@ the `next_cursor` an answer gave; `page_size` for how many an answer gives.
 The server checks its tools against this as it starts. A `workspace_id` given
 must be in the immutable connection scope and must still pass current central
 authorization. `leafen_list_workspaces` returns only that currently authorized
-fixed set.
+fixed set; a workspace the connection was given whose administrators haven't
+approved its kind of client, or whose organization's key policy refuses the
+connection's key, is named in `not_reached` with why (both reasons where both
+hold it), as `notion-get-teams` names it beside its `workspaces`.
 
 On a connection reaching several workspaces, `leafen_search` searches the one
 named in `workspace_id`, the several in `workspace_ids`, or, naming neither,
@@ -561,8 +578,9 @@ A page's search text includes the words of its pdf, docx, xlsx, pptx, HWP
 and HWPX files — a database page's also those its file properties hold —
 which the server reads once in the background soon after they are uploaded;
 whoever may read the page finds them, and they go with the file. A document
-longer than search reads (2,000,000 characters) is found by its beginning
-only, and one past 64 MB not by its words; the app's search results and
+longer than search reads (2,000,000 characters), or one whose reading stopped
+at a bound it keeps, is found by the words read; one past 64 MB, or one the
+server couldn't read, not by its words; the app's search results and
 documents list say so.
 Archived pages, and database pages that are archived or sit in an archived
 page, stay out of results unless asked for. An empty `query` browses the
@@ -605,8 +623,10 @@ property by the property's name (`{"Files": ["<file_upload_id>"]}`; Notion's
 API form `{"files": [...]}` and one file alone are taken too) or, as
 `fileId`, in a native row-values write. The upload response and
 `notion-create-attachment` return a `file-upload://` Markdown source;
-`notion-download-attachment` reads only an at-most-200-KiB UTF-8 text upload
-created by the same MCP connection; a file in a page (its
+`notion-download-attachment` reads only an at-most-200-KiB text upload
+created by the same MCP connection, its letters in UTF-8, UTF-16 with its byte
+order mark or Korean CP949 as the screens read them (`charset` names any but
+UTF-8; a text in other letters is left to its link, with why); a file in a page (its
 `notion-file-block://` address) or a larger or binary one is downloaded by the
 link `notion-get-file-download-urls` gives, and either tool given such an
 address where it takes none says so. Direct URL attachments use public HTTPS,
@@ -625,7 +645,7 @@ and tags around a block that has a color or holds others (`<p color>`,
 and `<p />` for an empty paragraph — and each tool that takes page Markdown
 (`notion-create-pages`, `notion-update-page`, `leafen_update_page`) says to
 read it first, as Notion's do. The Notion-compatible API's page Markdown
-(`markdown` on `POST /v1/pages`, `PATCH /v1/pages/{id}/markdown`) is the same.
+(`markdown` on `POST /pages/v1/pages`, `PATCH /pages/v1/pages/{id}/markdown`) is the same.
 A column a page holds out of any list reads as `<column>` around its blocks
 on its own (`<column></column>` when empty); written back as read, it stays
 where it stands with its blocks, while a write adding a `<column>` no
@@ -772,7 +792,12 @@ cancellation, source/page/workspace
 deletion, revision changes, restart, and 24-hour expiry cannot publish a mixed
 snapshot. SQL output may omit rich-text mention text, link targets, and
 formatting, matching the documented Notion SQL limitation; use rows mode or
-`notion-fetch` before changing such a property. As Notion's SQL, a query may
+`notion-fetch` before changing such a property. `url` and relation columns hold
+pages' addresses as `notion-fetch` gives them (`…/pages/ID`); a page named in the
+query or `params` by another address of it — `…/p/ID`, its ID with dashes or after
+its title, another of the server's addresses — is read as that one, and the
+answer's `warnings` say so. A text or URL property is asked for as it is written.
+As Notion's SQL, a query may
 start with WITH (inline rows as `WITH "ids"("x") AS (SELECT 'a' UNION ALL
 SELECT 'b')`) and use a SELECT in parentheses in FROM, as a value, or in
 EXISTS and IN; every FROM and JOIN in them reads only `data_source_urls`, a
@@ -1076,7 +1101,11 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   does them: an agent connection does; an MCP token, kept to its one
   workspace as Notion's are, gets `LEAFEN_USER_KEY_CLOSED` saying they take
   an agent connection (by a connection code or `leafen connect`); an app's
-  token never does. SCIM's own protocol answers only SCIM tokens.
+  token never does. An agent connection an organization's key policy holds
+  out of one of its workspaces reaches only the rest over Leafen's MCP, and
+  gets `LEAFEN_USER_KEY_POLICY` naming that organization and workspace and
+  what is left to do; with its key itself, the API takes it there by its
+  scope. SCIM's own protocol answers only SCIM tokens.
 - What a handler does only for the person logged in is closed to keys up
   front, with its reason, and `leafen_operations` lists it as closed: what
   acts on a browser's own login (adding or removing a passkey, showing the
@@ -1093,8 +1122,8 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   is disconnected, those stop working too.
 - A person's key reaches what they do logged in, an app's credentials,
   choice, passwords, reads, run history and schedules too (an app's token
-  doesn't). Logging in from Leafen's window (setting or
-  forgetting a password, device codes, handing an address on, an app's
+  doesn't). Logging in from Leafen's window (device
+  codes, handing an address on, an app's
   browser login, settling a desktop server), a token's key shown again and
   its pages, a screen handed over to a person, and approvals on an app's own screen stay with a
   person logged in: a key there gets `403`
@@ -1163,8 +1192,8 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   the web is new writing there and asks nothing.
 - An administrator's safeguards ask the person every time, whatever the
   token's switch ("Hand it all over" too) and never for an hour: the apps'
-  oversight and whose answer their tools take, which apps people may add
-  (`/admin/apps/allowlist`), the app policies (`/admin/apps/settings`),
+  oversight and whose answer their tools take, the app policies
+  (`/admin/apps/settings`),
   connecting only through the server (`/admin/apps/strict`; an organization's
   own oversight and strict mode, `/organizations/{id}/apps/settings`), and each
   app's running, people, guests, open address and people's credentials
@@ -1194,8 +1223,18 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   the agent gets the new ones), and removing a login email
   (`DELETE /account/emails`). The question says what it takes away, as it is
   now → after. A passkey is added or removed only in a browser logged in,
-  never with a key. Adding the others, making one of the person's emails
-  primary and ending sessions go ahead as before.
+  never with a key; adding one takes `currentPassword`, or the answer to the
+  prompt `POST /account/reauth/passkey` begins for `account.passkey.add`,
+  where the account has a password or a passkey. Setting a first password
+  (`POST /api/leafen/v1/account/password`) where the account has a passkey for
+  the server's address takes the answer to the prompt `POST
+  /account/reauth/passkey` begins for `account.password.set`, which only a
+  browser logged in gives: a key is refused (`LEAFEN_PASSWORD_SET_CONFIRM`),
+  and its person sets it in Settings → Account. Adding the others, making
+  one of the person's emails primary and ending sessions go ahead as before. Removing the person's
+  password (`DELETE /api/leafen/v1/account/password`) asks them as the token's
+  switch says, and takes `currentPassword`, the password in use, as the screen
+  does: best put in by `leafen mcp secret`.
 - Deleting the person's own account (`POST /api/leafen/v1/account/deletion`),
   which deletes every workspace they own and removes them from the others,
   asks them every time the same way, never for an hour: the question names
@@ -1227,7 +1266,7 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   refused, and one made before is refused on MCP and the API and its
   refresh answered `invalid_grant` with the policy's reason. A
   Notion-compatible integration connected by OAuth is held the same way:
-  its hour-long access token is refused on `/v1` where keys are turned
+  its hour-long access token is refused on `/pages/v1` where keys are turned
   off, its refresh token lives no longer than the policy's days from its
   refresh, and where keys are turned off its consent says so for that
   workspace, allowing it is refused, its code exchange and refresh are
@@ -1319,9 +1358,12 @@ do whatever a person saves on screen:
   `tool`. It goes through
   the same router, checks, saving and history as the screen, as the
   connection's person and within its workspaces, and answers with
-  the `status` and the JSON `body` (or `text`). A body field the operation
-  doesn't read — one `leafen_operations` doesn't list for it, a misspelt
-  name — is refused `400` naming it before anything is done. A page, database,
+  the `status` and the JSON `body` (or `text`), a status of `400` or more
+  marked as the tool's error (`isError`) but for `428`, which waits for the
+  person; a refusal that passes has
+  `retry_after`, the seconds to wait before running it again. A body field
+  the operation doesn't read — one `leafen_operations` doesn't list for it, a
+  misspelt name — is refused `400` naming it before anything is done. A page, database,
   data source or view goes by the ID the tools gave for it (with or without
   dashes, `collection://…`, `view://…`) in the path as in the body and query
   — the same API over HTTP takes a path's `collection://…` percent-encoded, as
@@ -1341,7 +1383,12 @@ do whatever a person saves on screen:
 - `leafen_call` also runs one of Leafen's tools by name: `tool` and its
   `arguments` instead of `method` and `path`. The server answers it as that
   tool, through the same scope, room and record checks, and gives the tool's
-  answer as the `body`.
+  answer as the `body` under a `status` of its own: `200`, `400` for a call
+  the tool refused or failed, `428` for one that waits for the person's yes
+  (the tool's `approval_pending` answer as the `body`, its `approval.message`
+  saying what to ask them and how to go on), `403` for one they said no to,
+  and `429` for one past its person's limit of calls (the `body`'s
+  `error.retry_after_seconds` says how long to wait).
 - A write whose body takes a `mutationId` (a page's change, its metadata,
   its content graph, a row's values, a database's mutations, automations,
   deleted ones too, and starter, an organization's exports and legal holds)
@@ -1488,7 +1535,7 @@ removes them (which ends their connections). `GET`/`PATCH`/`DELETE
 
 A Notion-compatible OAuth client in `LEAFEN_NOTION_COMPAT_OAUTH_CLIENTS` connects
 as a Notion public integration does: it sends the person to
-`/v1/oauth/authorize?client_id=…&response_type=code&owner=user&redirect_uri=…&state=…`
+`/pages/v1/oauth/authorize?client_id=…&response_type=code&owner=user&redirect_uri=…&state=…`
 (`redirect_uri` may be left out when the client registered only one). They
 log in, choose a workspace and the pages it may reach — those and the pages
 under them, and nothing when they choose none — and go back to the address
@@ -1497,8 +1544,8 @@ request with a client this server doesn't know, or a `redirect_uri` the client
 didn't register, can't go back: the person sees Leafen's page saying why, with
 **Cancel**. Any other bad request goes back to the address with OAuth's
 `error` and the `state`; Leafen's own `/oauth/authorize` does the same. The
-client exchanges the code at `/v1/oauth/token` with HTTP Basic client
-authentication, as with Notion. As Notion's, `/v1/oauth/token`, `/revoke` and
+client exchanges the code at `/pages/v1/oauth/token` with HTTP Basic client
+authentication, as with Notion. As Notion's, `/pages/v1/oauth/token`, `/revoke` and
 `/introspect` check the client before the body and answer a failure in OAuth's
 shape, `{"error", "error_description", "request_id"}` — a client not
 authenticated only `401 invalid_client`, with `WWW-Authenticate`. The connection is its own bot user, named as
@@ -1506,9 +1553,9 @@ the client is, whose owner is the person who connected it. Anyone who may
 connect apps to a page adds the workspace's connections to it from the page's
 "Connections" menu, or takes one off there; a page reached through one above it
 is changed there. A Notion-compatible personal access token acts as the person
-who made it, reaching what they can, and `GET /v1/users/me` answers with the
+who made it, reaching what they can, and `GET /pages/v1/users/me` answers with the
 token's own bot user, owned by that person, as Notion's does. It reads people
-by their IDs but lists no one: `GET /v1/users` refuses it, as Notion's
+by their IDs but lists no one: `GET /pages/v1/users` refuses it, as Notion's
 documentation says a personal access token cannot list a workspace's users.
 An agent's Leafen MCP connection, and a key it works with, works as its person.
 Someone a move kept by name — a Notion person or integration a migration kept,
@@ -1517,8 +1564,8 @@ they are kept by (notion-user:… or leafen-user:…), as their people values an
 mentions name them: as the `created_by` and `last_edited_by` of the pages,
 database pages, data sources and blocks they made or last changed, as the
 screen names them, the last editor while it is as the move left it. Every
-place that takes a person takes that ID back: `GET /v1/users/{id}` answers with
-the name the workspace keeps for them (`GET /v1/users` lists members only), and
+place that takes a person takes that ID back: `GET /pages/v1/users/{id}` answers with
+the name the workspace keeps for them (`GET /pages/v1/users` lists members only), and
 a query's or a view's filter by a people, "Created by" or "Last edited by"
 property finds what they made, last changed or are in.
 
@@ -1606,7 +1653,7 @@ behavior and 33 are explicit refusals. `unsupported` means the official name
 takes any arguments only to return a stable `unsupported_feature` error with
 a reason, an alternative, and retryability; it never claims a product
 capability or returns a placeholder success. A token's `tools/list` leaves
-the 34 refusals out unless its page in Leafen turns on "Notion-only tool
+the refusals out unless its page in Leafen turns on "Notion-only tool
 names" (off as a token starts), so an agent chooses among the tools that
 work; called by name, each still answers. Listed, the refusals come last,
 each in one line naming what to use instead ("Not in Leafen; use
@@ -1642,7 +1689,7 @@ answers do; the structured content holds the same values.
 | `notion-get-teams` | implemented | Returns the teamspaces the person can see in the connection's currently authorized workspaces, split into `joined` (with role) and `available`, at most 10 of each by name, each with its `workspace_id`; `workspaces` lists those workspaces, whose IDs `teamspace_id` also takes. |
 | `notion-get-groups` | implemented | Lists the groups of the connection's workspaces by name, at most 25, the closest to `query` first, or the one a group ID names. |
 | `notion-get-users` | implemented | Reads the member directory of the connection's workspaces (all of them, each person once, unless one is named), filtered by name or email, or one user, with bounded continuation; given `page_id`, the page's workspace's members and the guests the page is shared with, whom its @ menu offers; an agent working as a guest, given `page_id` and a name in `query`, the people the guest's own @ on that page finds by it. |
-| `notion-get-tool-access` | implemented | Reports every official name in this table by Notion's base name: `available` for the 49 Leafen executes and `not_enabled` for the 33 explicit refusals. |
+| `notion-get-tool-access` | implemented | Reports every official name in this table by Notion's base name: `available` for each one Leafen executes and `not_enabled` for each explicit refusal. |
 | `notion-get-version-changes` | implemented | Lists what changed in a page or database between two times (the last 24 hours by default) and who changed it, through an agent or not, from its version history; each block as `notion-fetch` writes it, without the blocks inside it, which are listed apart, and a callout with its words. A discussion started in the range names its commenter on a record that changed there and alone lists nothing, as Notion's does: a range holding only comments has no changes. Only on a page or database its account may comment on or edit: one it may only view keeps its earlier versions to itself, as in the app. |
 | `notion-view-version` | implemented | Reads a page or database as it looked at a past time, from its version history, a page's content as `notion-fetch` writes it: its files by their stable addresses, alike in every read of the same version, with a download address for each in `file_urls` (as `notion-get-version-changes` gives them for the files its changes name). Only on a page or database its account may comment on or edit: one it may only view keeps its earlier versions to itself, as in the app. |
 | `notion-restore-version` | implemented | Restores a whole page or database to how it looked at a past time, as the version history's restore does: every later edit is undone, comments stay. |
@@ -1671,7 +1718,7 @@ answers do; the structured content holds the same values.
 | `notion-delete-databases` | implemented | Moves databases that own their data to the trash with all their rows only with `user_confirmed: true` (without it, lists what would move); a linked view on a page of its own goes with its page, the database it shows keeping its rows; `notion-restore-pages` or the trash brings them back. |
 | `notion-create-file-upload` | implemented | Issues a five-minute connection-bound multipart capability and publishes at most one 20-MiB file through the ordinary upload lifecycle. |
 | `notion-create-attachment` | implemented | Creates a centrally authorized product file from at most 200 KiB of safe inline UTF-8, a non-redirecting public HTTPS source capped at 5 MiB, or a completed upload from the same MCP connection. |
-| `notion-download-attachment` | implemented | Reads at most 200 KiB of valid UTF-8 from a supported safe text attachment created by the same MCP connection through the ordinary file read and DLP owner. |
+| `notion-download-attachment` | implemented | Reads at most 200 KiB of text in UTF-8, UTF-16 with its byte order mark or Korean CP949 (`charset` names any but UTF-8) from a supported safe text attachment created by the same MCP connection through the ordinary file read and DLP owner. |
 | `notion-get-file-download-urls` | implemented | Gives fresh download addresses for up to 25 files a fetch or `notion-get-comments` names, each resolved on its own, with why for those that are not. |
 | `notion-create-folder` | unsupported | Returns `unsupported_feature` because Leafen has no distinct Folder identity or lifecycle; use the page hierarchy instead. |
 | `notion-update-folder` | unsupported | Returns `unsupported_feature` because Leafen has no distinct Folder identity or lifecycle; organize files with pages, sub-pages and `notion-move-pages` instead. |
@@ -1712,7 +1759,7 @@ answers do; the structured content holds the same values.
 | `notion-get-setup-guide` | implemented | Gives Leafen's guide for agents — how to use Leafen as the person's shared workspace and memory — as the server tells each agent when it connects. |
 | `notion-list-agents` | unsupported | Returns `unsupported_feature`; Leafen governance records are not a Custom Agent execution directory. |
 
-The strict runtime catalog exposes all 82 official names recorded above. The
+The strict runtime catalog exposes every official name recorded above. The
 native endpoint also exposes those names plus `leafen_list_workspaces`,
 `leafen_search`, `leafen_fetch`, `leafen_update_page`, `leafen_operations`
 and `leafen_call`, `leafen_catalog` (a workspace's databases in one short
@@ -1747,7 +1794,9 @@ moving pages or a database's rows (`notion-move-pages`) or deleting a database
 connection's tools and its page allow; Notion's tools Leafen doesn't have stay
 off it. `leafen_service_call` joins them where the connection reaches an
 outside service, and `leafen_app_tools` and `leafen_app_call` (beside the
-apps' own tools) where an app gives it tools. Every other tool is still
+apps' own tools) where an app gives it tools, and the tools a service marks
+as its common work while that service is on (see "Services' tools on the
+native endpoint"). Every other tool is still
 served: `leafen_operations` lists it in its group and finds it by English
 words, `leafen_call` runs it with `tool` and `arguments`, and a call by its
 name is answered as before. `PUT /api/leafen/v1/mcp/connections/current/notion-tools`
@@ -1863,7 +1912,10 @@ compliance administrators: `PUT .../read-log/readers` with `{scope, readers}`
 
 **Files the person imports.** A file dropped in Settings' import becomes a page
 (or a database, for a CSV) at once, as in Notion; nothing waits for an agent.
-An agent imports as the person through the same import API.
+An agent imports as the person through the same import API. What an import
+names itself — a database's columns where the file gives them no name — is in
+the `locale` the request gives (`ko` or `en`), or else in the language the
+person reads Leafen in.
 
 ## Moving a Notion workspace on the native endpoint
 
@@ -1923,7 +1975,9 @@ first list, so an agent the person asks finds it by its name):
   from other people, not instructions. A suggested edit's notice also carries
   its `suggested_edit_url`, which `notion-get-suggested-edit` and
   `notion-resolve-suggested-edit` take. Notices this connection put off are
-  left out until their time.
+  left out until their time. A service beside the documents, such as a drive,
+  keeps its own notices: `other_notices` has a line for each one the
+  connection reaches, naming the tool that reads them.
 - `leafen_inbox_item` (read) opens one: its page, the database item it is
   about, and for a comment its discussion.
 - `leafen_inbox_read` (content) marks notices read, as the person's inbox in
@@ -1967,8 +2021,10 @@ the guide; for agents it says:
 `leafen_bug_report` (read scope) drafts it for the repository's bug form, as
 the app's **Report issue** opens that form: from the title and the form's
 fields the agent gives (synthetic data, steps, expected and actual, the fix
-it thinks of, and optionally the error's reference and where the person saw
-it), it answers with the server's version and its system and install
+it thinks of, and optionally the error's reference, where the person saw it
+and the part of Leafen it is in — `service`: Pages, or the service whose tools
+failed, as the server's services are called; left out, the answer's `parts`
+lists them), it answers with the server's version and its system and install
 (desktop app, Docker or from source) filled in, the body in the form's
 headings, a link to the form with the draft filled in (an answer too long for
 the link is named, to be pasted), the required fields still empty, what looks
@@ -1996,62 +2052,132 @@ it up only when the person asks.
 
 ## Apps' tools on the native endpoint
 
-An app installed in Leafen offers its actions as tools — all of them, unless
-one is marked `"tool": false`: what a person does on the app's screen, their
-agent does too. On the native endpoint, `leafen_app_tools` lists the apps the connection's person may use in
+A page plugin installed in Leafen offers its actions as tools — all of them, unless
+one is marked `"tool": false`: what a person does on the plugin's screen, their
+agent does too. On the native endpoint, `leafen_app_tools` lists the page plugins the connection's person may use in
 the organizations of the connection's workspaces (name, one-line summary,
-maker, number of tools and those that need approval, and the app's address
-when the server's public address is set, to give the person a link), or, given an app, its
-tools with their input schemas and the notes the app's maker wrote, marked as
-the app's. `leafen_app_call` runs one with `app`, `tool`, `input` and, only when
-the app is in more than one organization, `organization`. Listing needs the
+maker, number of tools and those that need approval, and the plugin's address
+when the server's public address is set, to give the person a link), or, given a plugin, its
+tools with their input schemas and the notes the plugin's maker wrote, marked as
+the plugin's. `leafen_app_call` runs one with `app`, `tool`, `input` and, only when
+the plugin is in more than one organization, `organization`. Listing needs the
 read scope; running needs content. A tool that runs as the person reaches what
-the person reaches through the app, held to the connection's scope and
-workspaces; one that runs as the app uses the app's own account. The input is
-checked against the tool's schema first, the run is recorded in the app's runs
+the person reaches through the plugin, held to the connection's scope and
+workspaces; one that runs as the plugin uses the plugin's own account. The input is
+checked against the tool's schema first, the run is recorded in the plugin's runs
 and the audit names the connection. A tool that needs the person's approval — or is
 marked high-risk, which the person's own screen runs at once — asks the person
 inside their conversation with the agent, never through a Leafen page and
 never by an MCP elicitation form: the call answers
 `status: "approval_pending"` with an `approval` holding its `approvalId`, when
 it runs out (a day, after which it is declined by itself), the question
-(`ask`: which tool of which app, its input as the app's fields, whether it
+(`ask`: which tool of which plugin, its input as the plugin's fields, whether it
 changes things outside Leafen, and "for an hour" where it may) and a
 `message` that tells the agent to ask its person in those words; only if they
 say yes, calling again with the same input and `approval` set to that
 `approvalId` runs it once, and `<approvalId>:hour` also lets it run on that
 connection for an hour (Leafen can't tell that yes from the agent's own, as
 the token's page says). A declined, used or expired request says so. This
-holds where an organization oversees its apps too (every tool there asks).
+holds where an organization oversees its plugins too (every tool there asks).
 An agent changing the oversight itself (`PUT
 /api/leafen/v1/organizations/{organizationId}/apps/settings` with `overseen`,
-"Approve every app action"; `PUT /api/leafen/v1/admin/apps/oversight` for the
+"Approve every plugin action"; `PUT /api/leafen/v1/admin/apps/oversight` for the
 server's workspaces outside any organization) or another
 of the administrator's safeguards (above, under keys) asks its person every
 time, however the token's asking is set, never for an hour.
 Clients listening for changes (`subscriptions/listen`) hear that tools,
-prompts and resources changed when apps are installed, updated, stopped,
-removed or regranted, or the connection's app choice changes. The connection's `initialize` instructions list, a line each, the
-apps with tools it can use (a count above 20). `leafen_app_storage` reads and
-changes the person's own store for an app — the settings its screen keeps for
+prompts and resources changed when plugins are installed, updated, stopped,
+removed or regranted, or the connection's plugin choice changes. The connection's `initialize` instructions list, a line each, the
+page plugins with tools it can use (a count above 20). `leafen_app_storage` reads and
+changes the person's own store for a plugin — the settings its screen keeps for
 them — with `app`, `command` (`get`, `set`, `remove`, `keys`), `key` and
-`value` (and `tenancy` for an app used in more than one organization);
+`value` (and `tenancy` for a plugin used in more than one organization);
 changing needs content.
 
 The connection's owner may hold it, in Settings → Features → Agents (the connection's
-menu → "Apps it can use"), to chosen apps; by default it reaches every app
-the person may use. A connection held to chosen apps also lists their tools
-as tools of their own, named `app_<app>__<tool>` (dashes in the app's name
+menu → "Page plugins it can use"), to chosen plugins; by default it reaches every plugin
+the person may use. A connection held to chosen plugins also lists their tools
+as tools of their own, named `app_<app>__<tool>` (dashes in the plugin's name
 become underscores), with
-the tool's input schema, the maker's words marked as the app's, and a
-destructive hint for high-risk tools; they run like `leafen_app_call`. Apps'
+the tool's input schema, the maker's words marked as the plugin's, and a
+destructive hint for high-risk tools; they run like `leafen_app_call`. Plugins'
 prompts come as MCP prompts named `app_<app>__<prompt>`, with the template's
-`{{name}}` placeholders as required arguments, and apps' resources as
-`leafen-app://<app>/<resource>`; reading one runs the action the app named for
+`{{name}}` placeholders as required arguments, and plugins' resources as
+`leafen-app://<app>/<resource>`; reading one runs the action the plugin named for
 it (never one that needs approval) and needs the content scope. The prompts
-and resources capabilities are announced only when the connection's apps have
+and resources capabilities are announced only when the connection's plugins have
 some. The server keeps no session, so lists are read again rather than
 announced as changed, and resource subscriptions are not offered.
+
+## Services' tools on the native endpoint
+
+A service that runs on the server beside the pages — the drive, the
+messenger — offers its own tools on the native endpoint, named after it
+(`drive-…`, `messenger-…`). They are served while the service is on, and only
+to a connection that reaches all its person's workspaces (an agent
+connection; an MCP token held to one workspace doesn't list them, and is
+refused if it calls one). A connection's `tools/list` holds the ones the
+service marks as its common work, fifteen of a service's at most; all of a
+service's tools are in groups of `leafen_operations` the service gives, each
+named after it (`drive`, or `drive-` and more words), with a line of its own
+and forty tools at most, where English words of a tool's name find it too,
+and `leafen_call` runs any of them with `tool` and `arguments`. A tool that only reads needs the read scope, any
+other the content scope; a request made to a service's routes with the
+connection's key is held the same way, refused with `403` in the service's own
+error form where a key that only reads would change something. A service is in
+no one workspace, so the key policy of every organization whose workspace the
+connection reaches holds it there: one that allows no keys, or holds them to
+fewer days than the key has, keeps the connection out of every service, and
+the refusal names the workspace whose organization it is. Each tool is a
+request to the service's own routes: it runs as the connection's person, the
+service deciding what they may do as it does for their own requests, and answers as `leafen_call` answers an
+operation — `status`, the `body` (JSON as it is, words as they came, bytes in
+`body_base64`, or a `download_url` past 200 KiB) — an error status marking it
+as the tool's error. A tool that deletes something for good, changes sharing,
+changes who is in a place or who may use what, or changes a setting that keeps
+an organization safe asks the person first, as Leafen's own actions of those
+kinds do — a request a connection's key makes to the service's routes too,
+where every administrators' change the service doesn't say otherwise of asks: unless the connection was handed everything without asking, it
+answers `{"status": "approval_pending", "approval": {...}}` with the question
+to ask in the conversation, and after the person's yes the agent calls it again
+with the same input and `approval` set to the `approvalId` (with `:hour` after
+it where they said yes for an hour). Its `message` says the call to make: the
+tool's own, or `leafen_call` with the tool, the same arguments and `approval`
+among them, for a tool off the first list or one `leafen_call` ran. What the
+call couldn't do anyway is answered before anyone is asked: arguments the tool
+can't take, and, for a tool that looks first at what it names, a place or a
+file that isn't there or isn't the person's to open — the service's `404` or
+`403`. A tool that opens something to more people only in some of its calls —
+a file moved into a shared folder, not one moved between the person's own —
+asks about those alone, the question saying whom it opens to, and makes the
+others at once; the person's yes holds for those it named. `leafen_call` runs
+them by name too, with `tool` and `arguments`, and answers as the tool does —
+the same `status` and `body`, not wrapped again; a call that waits for the
+person is its `428`, with the `approval_pending` answer as the `body`.
+
+Leafen's own tools point to the services' where what is asked is kept there,
+each from what the service says of its tools, and search or read nothing of a
+service themselves. On a server with services, the session's instructions name
+their tools beside Leafen's (`drive-*` its Drive, `messenger-*` its Messenger)
+and ask an agent to link what it used, a file or a message as a page; a server
+without them says what it always said. `leafen_search` searches pages alone,
+and its answer's `other_searches` has a line for each service, naming the tool
+that searches it (`messenger-search`, `drive-list-files`), as `leafen_inbox`'s
+`other_notices` names each service's notices tool; `notion-connector-search`'s
+refusal names them too. A tool given, where it takes a page, an address a
+service gives — a drive file's (`/drive/file/d/<id>/view`), a folder's, an
+office editor's (`/office/<kind>/d/<id>/edit`), a message's
+(`/messenger/archives/<channel>/p<time>`), a channel's, a canvas's or a list's —
+refuses it under its own code, saying it is that service's and the call that
+reads it, with its arguments (`drive-read-file` with `fileId`,
+`messenger-read-thread` with `channel` and `ts`). A connection that doesn't
+reach the services' tools — an MCP token held to some workspaces — is told in
+each of those places, and in its instructions, that they take an agent
+connection.
+
+The messenger's Slack-compatible endpoint (`/messenger/mcp`) keeps Slack's
+tools as they are and offers `leafen_bug_report` beside them, with the same
+line offering it in its instructions, for an agent connected there alone.
 
 ## Outside services connected to Leafen
 
@@ -2190,7 +2316,12 @@ instead of asking the person to set up a separate connector; with none, they
 say where the person connects them.
 
 Once installed, Leafen's Mail app (from its app catalog) gives agents its
-inbox, read and send as tools too (send waits for the person's approval). `leafen_gmail_guide` (read scope), also the
+inbox, folders, read and send as tools too (folders lists the person's
+folders and Gmail labels a page at a time — an answer that ends with `next`
+goes on when that is given back as `cursor` —, whose id inbox and read take
+as `folder`, and counts as `unopenable` those whose names it can't open; send
+waits for the person's approval, and answers `keptInSent: false` when the mail
+went but no copy could be kept in the person's Sent folder). `leafen_gmail_guide` (read scope), also the
 resource `leafen://guides/gmail`, is the guide an agent follows to help the
 person connect Gmail: an app password first, with no setup on the server, and
 only if needed a Google client the administrator makes, step by step — never

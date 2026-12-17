@@ -124,9 +124,9 @@
   pointer-events: auto;
 }
 /* A key pressed in the title or the text puts the row away with the rest of
-   page's chrome until the mouse moves (typingFade.ts) — not
-   a row a key's focus is in. */
-:global(:root[data-typing]) .header:hover .controls:not([data-keys-within]):not(:has([aria-expanded="true"])):not(:has([data-backlinks-open="true"])) {
+   page's chrome until the mouse moves (typingFade.ts, whose flag the row
+   carries) — not a row a key's focus is in. */
+.header:hover .controls[data-typing]:not([data-keys-within]):not(:has([aria-expanded="true"])):not(:has([data-backlinks-open="true"])) {
   opacity: 0;
   pointer-events: none;
 }

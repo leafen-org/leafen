@@ -23,6 +23,7 @@
   "loading": "Naglo-load ng mga gawain…",
   "failed": "Hindi ma-load ang mga gawain.",
   "tryAgain": "Subukan muli",
+  "viewsFailed": "Hindi ma-load ang iyong mga naka-save na view. Ito ang default na view.",
   "couldntSave": "Hindi na-save.",
   "orderFull": "Hindi na kayang tumanggap ng iba pang manu-manong inilagay na gawain ang view na ito, kaya hindi na-save ang puwestong ito.",
   "couldntCreate": "Hindi nagawang likhain ang gawain",

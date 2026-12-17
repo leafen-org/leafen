@@ -252,7 +252,13 @@
     "replaceNamed": "Erstat {{fileName}}",
     "loadFailed": "Filen kunne ikke indlæses.",
     "downloadBlocked": "Din organisation blokerer for download af filer",
-    "downloadUnavailable": "Download utilgængelig"
+    "downloadUnavailable": "Download utilgængelig",
+    "saveCopyToDrive": "Gem en kopi i Drev",
+    "savingCopyToDrive": "Gemmer en kopi af “{{name}}” til Mit Drev…",
+    "savedCopyToDrive": "En kopi er gemt i Mit Drev",
+    "openInDrive": "Åbn i Drev",
+    "copyToDriveFailed": "Kunne ikke gemme en kopi i Drev.",
+    "copyToDriveNoRoom": "Dit Drev er løbet tør for plads, så kopien blev ikke gemt."
   },
   "childPage": {
     "iconFailed": "Kunne ikke ændre sidens ikon",
@@ -607,12 +613,15 @@
     "phoneChoose": "Vælg en fil"
   },
   "appBlock": {
-    "mark": "App",
+    "mark": "Sideplugin",
+    "platformMark": "App",
     "markNamed": "App · {{app}}",
-    "markHint": "Vises af denne app i dens egen ramme; den ser kun det, appen må læse af denne side.",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Vist af dette plugin i dets egen ramme; det ser kun det, som dette plugin må læse af denne side.",
+    "platformMarkHint": "Vist af denne app i dens egen ramme; den ser kun det, som appen må læse af denne side.",
     "more": "Flere",
-    "loading": "Åbner appen …",
-    "signedOut": "Appblokke vises ikke på en udgivet side.",
+    "loading": "Åbner blokken…",
+    "signedOut": "Denne blok vises ikke på en udgivet side.",
     "openInLeafen": "Åbn i Leafen"
   },
   "blockEmpty": {

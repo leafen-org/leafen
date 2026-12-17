@@ -103,6 +103,10 @@
   "errors": {
     "notAllowed": "Nie można wprowadzić tej zmiany w dyskusji.",
     "changed": "Dyskusja została w międzyczasie zmieniona. Spróbuj ponownie.",
+    "gone": "W międzyczasie ten komentarz lub dyskusję usunięto gdzie indziej.",
+    "replyKeptInPageField": "W międzyczasie tę dyskusję usunięto gdzie indziej, więc pisana przez Ciebie odpowiedź została przeniesiona do pola „Dodaj komentarz” na stronie.",
+    "resolvedMeanwhile": "W międzyczasie tę dyskusję już rozwiązano gdzie indziej.",
+    "reopenedMeanwhile": "W międzyczasie tę dyskusję już ponownie otwarto gdzie indziej.",
     "failed": "Nie udało się zmienić dyskusji. Spróbuj ponownie.",
     "suggestFailed": "Nie udało się dodać sugestii. Spróbuj ponownie.",
     "loadFailed": "Nie udało się wczytać komentarzy. Spróbuj ponownie."

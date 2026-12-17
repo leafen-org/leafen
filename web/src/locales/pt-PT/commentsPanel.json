@@ -102,6 +102,10 @@
   "errors": {
     "notAllowed": "Não é possível fazer esta alteração à discussão.",
     "changed": "A discussão foi alterada entretanto. Tente novamente.",
+    "gone": "Entretanto, este comentário ou discussão foi eliminado noutro local.",
+    "replyKeptInPageField": "Entretanto, esta discussão foi eliminada noutro local, por isso a resposta que estava a escrever foi movida para o campo «Adicionar um comentário» da página.",
+    "resolvedMeanwhile": "Entretanto, esta discussão já foi resolvida noutro local.",
+    "reopenedMeanwhile": "Entretanto, esta discussão já foi reaberta noutro local.",
     "failed": "Não foi possível alterar a discussão. Tente novamente.",
     "suggestFailed": "Não foi possível deixar a sugestão. Tente novamente.",
     "loadFailed": "Não foi possível carregar os comentários. Tente novamente."

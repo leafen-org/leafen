@@ -31,8 +31,6 @@
     "donut": "Rengas",
     "number": "Numero"
   },
-  "dateRangeDays_one": "{{count}} päivä",
-  "dateRangeDays_other": "{{count}} päivää",
   "empty": "Tyhjä",
   "legend": "Kaavion selitys",
   "missingProperty": "tallennettu ominaisuus",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Ei vielä mitään kaavioitavaa",
   "noGroupPropertyDesc": "Lisää valinta-, tila-, henkilö-, valintaruutu-, päivämäärä-, numero- tai tekstiominaisuus, jotta voit ryhmitellä tämän kaavion.",
   "total": "Yhteensä",
+  "donutCenterNames": {
+    "sum": "Summa {{property}}",
+    "average": "Keskiarvo {{property}}",
+    "median": "Mediaani {{property}}",
+    "min": "Pienin {{property}}",
+    "max": "Suurin {{property}}",
+    "unique": "Ainutlaatuinen {{property}}"
+  },
   "unsupportedAggregateDesc": "Laskentaa {{aggregate}} ei voi laskea ominaisuudesta {{property}}. Valitse yhteensopiva ominaisuus tai laskenta.",
   "unsupportedAggregateTitle": "Tämä kaaviolaskenta ei ole saatavilla",
   "untitledProperty": "Nimetön",
@@ -214,7 +220,7 @@
   "pictureFileName": "Kaavio",
   "editChart": "Muokkaa kaaviota",
   "chartSettings": "Kaavion asetukset",
-  "valueOfProperty": "{{aggregate}}/{{property}}",
+  "valueOfProperty": "{{property}}/{{aggregate}}",
   "numberTitle": "{{aggregate}}/{{property}}",
   "dateBy": {
     "relative": "Suhteellinen",

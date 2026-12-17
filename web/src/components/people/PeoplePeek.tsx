@@ -6,20 +6,21 @@ import type { DatabaseViewOpenMode } from "@/components/database/DatabaseView";
 import { sidePeekPressBeside } from "@/components/database/rowOpenPress";
 import { RowPeekViewOptions } from "@/components/database/RowPageTopBarItems";
 import { storedRowPeekWidth } from "@/components/database/sidePeekWidth";
-import { SuggestingModeContext, type SuggestingMode } from "@/components/editor/suggestingMode";
+import { SuggestingModeProvider, type SuggestingMode } from "@/components/editor/suggestingMode";
 import { DoubleChevronRight, OpenAsPage } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { pagePeekHref } from "@/lib/pagePeek";
+import { pagePeekHref, turnPeek } from "@/lib/pagePeek";
 import { peoplePeekHref } from "@/lib/peopleDatabasePage";
 import { usePeopleDatabaseName } from "@/lib/peopleDatabaseName";
 import { openPersonProfile, PEOPLE_DIRECTORY_HREF, usePeopleProfileSettings } from "@/lib/peopleProfiles";
-import { pushRoute, replaceRoute } from "@/lib/router";
+import { pushRoute } from "@/lib/router";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
 import type { Session, Workspace } from "@/types";
 import { PeopleDatabaseTopBarActions } from "./PeopleDatabaseTopBarActions";
 import { PeopleDirectoryBody, usePeopleDirectoryRead } from "./PeopleDirectoryBody";
 import styles from "./PeopleView.module.css";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 // A database in a peek: its view names no window title (useDatabaseDocumentViewName).
 const IN_PEEK: SuggestingMode = { active: false, suggest: async () => {}, inPeek: true };
@@ -48,8 +49,7 @@ export function PeoplePeek({ session, workspace, pageId, mode = "side", onClose:
   const [entered, setEntered] = useState(false);
   const [width] = useState(storedRowPeekWidth);
   const side = mode === "side";
-  const leave = useSidePeekMotion(panelRef, side, pageId);
-  const onClose = () => leave(closeGiven);
+  const onClose = useSidePeekMotion(panelRef, side, pageId, closeGiven);
   useOverlayLayer(true, { kind: side ? "side-peek" : "dialog", ref: panelRef, modal: !side, modalOwned: () => [panelRef.current?.previousElementSibling], onEscape: onClose,
     ...(side ? sidePeekPressBeside(onClose) : {}) });
   useEffect(() => {
@@ -60,7 +60,7 @@ export function PeoplePeek({ session, workspace, pageId, mode = "side", onClose:
   const openMode = (next: DatabaseViewOpenMode) => {
     if (next === "full") pushRoute(PEOPLE_DIRECTORY_HREF);
     else if (next === "new_tab") window.open(PEOPLE_DIRECTORY_HREF, "_blank", "noopener");
-    else replaceRoute(peoplePeekHref(pageId, next === "center" ? "center" : "side"));
+    else turnPeek(peoplePeekHref(pageId, next === "center" ? "center" : "side"));
   };
   const motion = entered ? "open" : "opening";
   const database = read.database;
@@ -71,7 +71,7 @@ export function PeoplePeek({ session, workspace, pageId, mode = "side", onClose:
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state={motion} data-people-peek={pageId}
         style={side ? { "--row-peek-width": `${width}px` } as CSSProperties : undefined}
         role="dialog" aria-modal={side ? undefined : true} tabIndex={-1} aria-label={peopleName}>
-        <div className={sheet.rowPeekTop}>
+        <div ref={fadesWhileTyping} className={sheet.rowPeekTop}>
           <div className={sheet.rowPeekChromeSide} aria-label={t("databaseView:peekOptions", { title: peopleName })}>
             {side ? (
               <button type="button" className={sheet.rowPeekIconAction} data-people-peek-close
@@ -96,11 +96,11 @@ export function PeoplePeek({ session, workspace, pageId, mode = "side", onClose:
         <div className={`${sheet.rowPeekScroll} nscroll`}>
           <div className={sheet.rowPeekDoc} data-database-peek="true" data-people-directory data-peek-mode={mode}>
             <div className={styles.peekDirectory}>
-              <SuggestingModeContext.Provider value={IN_PEEK}>
+              <SuggestingModeProvider value={IN_PEEK}>
                 <PeopleDirectoryBody session={session} workspace={workspace} directory={directory} read={read}
                   onOpenPerson={(userId, open) => open === "full" || open === "new_tab" ? openPersonProfile(userId, open === "new_tab")
                     : pushRoute(pagePeekHref(userId, open === "center" ? "center" : "side"))} />
-              </SuggestingModeContext.Provider>
+              </SuggestingModeProvider>
             </div>
           </div>
         </div>

@@ -1,0 +1,439 @@
+/* Workflows: their page and builder, the windows of their steps, the forms
+ * people fill in and what the messages they send carry. */
+
+/* A value among words: a chip gone as one. */
+.m-var {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  user-select: all;
+}
+
+/* A bot's message: the word beside its name, its buttons and small lines. */
+.m-bot-word {
+  margin: 0 4px;
+  padding: 1px 3px;
+  border-radius: 2px;
+  background: var(--m-hover-strong);
+  color: var(--m-text-dim);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  vertical-align: 1px;
+}
+.m-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.m-block-button {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.m-block-button:hover {
+  background: var(--m-hover-faint);
+}
+.m-block-button:disabled {
+  opacity: 0.5;
+}
+.m-block-primary {
+  border-color: var(--m-send);
+  color: var(--m-send);
+}
+.m-block-danger {
+  border-color: var(--m-danger);
+  color: var(--m-danger);
+}
+.m-block-context {
+  margin: 4px 0;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+
+/* A workflow's picture, or the sign in its place. */
+.m-wf-picture,
+.m-wf-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+}
+.m-wf-mark {
+  width: 36px;
+  height: 36px;
+}
+
+/* The list of them. */
+.m-wf-recent {
+  margin: 16px 18px 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-files-nav .m-wf-picture {
+  border-radius: 4px;
+}
+.m-wf-page,
+.m-wf-builder {
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.m-wf-page {
+  padding: 16px 24px;
+}
+.m-wf-page .m-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.m-wf-page > .m-tabs {
+  margin-bottom: 16px;
+}
+.m-wf-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--m-row-line);
+}
+.m-wf-line:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-line > button:not([class]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+}
+.m-wf-line strong {
+  color: var(--m-text-bright);
+}
+.m-wf-line small,
+.m-wf-card small,
+.m-wf-kinds small,
+.m-wf-shown small {
+  color: var(--m-text-dim);
+}
+.m-wf-line .m-wf-picture {
+  width: 36px;
+  height: 36px;
+}
+.m-wf-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 64px 0;
+  color: var(--m-text-dim);
+}
+.m-wf-none p {
+  margin: 0;
+  color: var(--m-text-bright);
+  font-size: 18px;
+  font-weight: 700;
+}
+.m-wf-templates button {
+  align-items: flex-start;
+  color: var(--m-link);
+}
+.m-wf-templates strong {
+  color: var(--m-text-bright);
+}
+.m-wf-channel .m-picker-field {
+  max-width: 420px;
+  margin-top: 12px;
+}
+.m-wf-channel > .m-plain {
+  margin-top: 12px;
+}
+/* A channel's "워크플로 추가" window (ChannelWorkflowAdd.tsx), as Slack's: 650
+   wide, its list from edge to edge in rows of 63, the one picked in blue, and
+   making a new one at the start of its foot. */
+.m-wf-featuring {
+  box-sizing: border-box;
+  width: min(650px, calc(100% - 96px));
+}
+.m-wf-featuring > .m-files-find {
+  box-sizing: border-box;
+  height: 36px;
+  margin: 16px -12px;
+  border-radius: 8px;
+}
+.m-wf-featuring-list {
+  display: flex;
+  flex-direction: column;
+  height: min(300px, 50vh);
+  margin-inline: -28px;
+  overflow-y: auto;
+}
+.m-wf-featuring-list > [role="option"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 63px;
+  padding: 0 25px;
+  text-align: start;
+}
+.m-wf-featuring-list > [role="option"]:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-featuring-list > [role="option"] > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-wf-featuring-list strong {
+  color: var(--m-text-bright);
+  font-weight: 400;
+}
+.m-wf-featuring-list small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.m-wf-featuring-list > [aria-selected="true"],
+.m-wf-featuring-list > [aria-selected="true"]:hover {
+  background: var(--m-selected);
+}
+.m-wf-featuring-list > [aria-selected="true"] :is(strong, small) {
+  color: var(--m-on-accent);
+}
+.m-wf-featuring .m-wf-featuring-make {
+  margin-inline-end: auto;
+}
+
+/* The builder. */
+.m-wf-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--m-line);
+  background: var(--m-view);
+}
+.m-wf-canvas {
+  display: flex;
+  flex-direction: column;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 24px 120px;
+}
+.m-wf-canvas h3 {
+  margin: 16px 0 8px;
+  color: var(--m-text-bright);
+  font: 700 15px/22px var(--m-font);
+}
+.m-wf-intro {
+  margin: 0 0 8px;
+  color: var(--m-text-dim);
+}
+.m-wf-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+  color: var(--m-icon);
+  text-align: left;
+  box-sizing: border-box;
+}
+.m-wf-card:hover {
+  border-color: var(--m-composer-border);
+  box-shadow: 0 1px 4px var(--m-shadow-soft);
+}
+.m-wf-unset {
+  border-style: dashed;
+}
+.m-wf-card > span:nth-child(2):not(.m-wf-tools),
+.m-wf-open > span:last-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-wf-card strong {
+  color: var(--m-text-bright);
+}
+.m-wf-card small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-wf-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.m-wf-tools {
+  display: flex;
+  opacity: 0;
+}
+.m-wf-card:hover > .m-wf-tools,
+.m-wf-card:focus-within > .m-wf-tools {
+  opacity: 1;
+}
+.m-wf-tools .m-icon-button:disabled {
+  opacity: 0.3;
+}
+.m-wf-item {
+  margin-bottom: 12px;
+}
+.m-wf-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  border: 1px dashed var(--m-composer-border);
+  border-radius: 12px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-wf-add:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-add:disabled {
+  opacity: 0.45;
+}
+.m-wf-branch {
+  margin: 12px 0 0 24px;
+  padding: 4px 0 4px 16px;
+  border-left: 3px solid var(--m-line);
+}
+.m-wf-branch h4 {
+  margin: 0 0 8px;
+  color: var(--m-text-bright);
+  font: 700 13px/20px var(--m-font);
+}
+.m-wf-branch[data-color="blue"], .m-wf-colors [data-color="blue"] { --branch: var(--m-choice-blue); }
+.m-wf-branch[data-color="green"], .m-wf-colors [data-color="green"] { --branch: var(--m-choice-green); }
+.m-wf-branch[data-color="yellow"], .m-wf-colors [data-color="yellow"] { --branch: var(--m-choice-yellow); }
+.m-wf-branch[data-color="orange"], .m-wf-colors [data-color="orange"] { --branch: var(--m-choice-orange); }
+.m-wf-branch[data-color="red"], .m-wf-colors [data-color="red"] { --branch: var(--m-choice-red); }
+.m-wf-branch[data-color="purple"], .m-wf-colors [data-color="purple"] { --branch: var(--m-choice-purple); }
+.m-wf-branch[data-color] {
+  border-left-color: var(--branch);
+}
+
+/* Published, and started. */
+.m-wf-publish-mark {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.m-wf-shown {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-wf-shown > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-wf-shown strong {
+  color: var(--m-text-bright);
+}
+.m-wf-start .m-dialog-head h2 {
+  flex: 1;
+  margin-left: 12px;
+}
+.m-wf-pills {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.m-wf-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 420px;
+  padding: 6px 8px 6px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 24px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow-mid);
+  color: var(--m-text-bright);
+}
+.m-wf-pill > button:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-wf-pill[data-status="failed"] span {
+  color: var(--m-danger);
+}
+
+/* What one did. */
+.m-wf-log .m-dialog-head h2 {
+  flex: 1;
+}
+.m-wf-log-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.m-wf-log table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.m-wf-log th,
+.m-wf-log td {
+  padding: 8px;
+  border-bottom: 1px solid var(--m-row-line);
+  text-align: left;
+  vertical-align: top;
+}
+.m-wf-log th {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-wf-stands[data-status="completed"] {
+  color: var(--m-send);
+}
+.m-wf-stands[data-status="failed"] {
+  color: var(--m-danger);
+}

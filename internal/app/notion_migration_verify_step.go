@@ -128,8 +128,16 @@ var notionMigrationVerifyText = map[string]map[string]string{
 // values: as many as each group has in all, as the check counted them, and
 // the ones the check kept listed under it — a group none of whose
 // differences it kept is its line alone. A check from before it counted its
-// groups counts what it kept.
+// groups counts what it kept. Their words from the source are as they are,
+// as the agent's status gives them; the report writes them as words
+// (notionMigrationVerifyGroupsWith).
 func notionMigrationVerifyGroups(verify *notionMigrationVerify, language, tool string, reasons map[string]string) []notionMigrationReportGroup {
+	return notionMigrationVerifyGroupsWith(verify, language, tool, reasons, notionMigrationPlainWords)
+}
+
+// notionMigrationVerifyGroupsWith are the groups, what came from the source —
+// a title, the two values, a setting as Notion gave it — written by words.
+func notionMigrationVerifyGroupsWith(verify *notionMigrationVerify, language, tool string, reasons map[string]string, words func(string) string) []notionMigrationReportGroup {
 	if verify == nil {
 		return nil
 	}
@@ -143,26 +151,30 @@ func notionMigrationVerifyGroups(verify *notionMigrationVerify, language, tool s
 	}
 	grouping, lines := newNotionMigrationReportGrouping(), map[string]string{}
 	for _, difference := range verify.Remaining {
-		title := cmpOr(strings.TrimSpace(difference.Title), text["untitled"])
+		title := text["untitled"]
+		if named := strings.TrimSpace(difference.Title); named != "" {
+			title = words(named)
+		}
+		notion, leafen := words(cmpOr(difference.Notion, "-")), words(cmpOr(difference.Leafen, "-"))
 		key := notionMigrationVerifyGroupKey(difference.Kind, difference.Setting, difference.Reason)
 		// What of Notion's setting didn't come, as the person reads it and
 		// as Notion gives it (notion_import_view_dropped.go), its first part
 		// followed by … where it was shortened.
 		dropped := []string{}
 		for _, part := range difference.Dropped {
-			notion := part.Notion
+			given := part.Notion
 			if part.Cut {
-				notion += " …"
+				given += " …"
 			}
-			dropped = append(dropped, strings.TrimSpace(part.Say+" ("+notion+")"))
+			dropped = append(dropped, strings.TrimSpace(words(part.Say)+" ("+words(given)+")"))
 		}
 		said := ""
 		if len(dropped) > 0 {
 			said = fmt.Sprintf(text["dropped"], strings.Join(dropped, "; "))
 		}
-		grouping.add(key, fmt.Sprintf(text["item"], title, cmpOr(difference.Notion, "-"), cmpOr(difference.Leafen, "-"))+said, 1)
+		grouping.add(key, fmt.Sprintf(text["item"], title, notion, leafen)+said, 1)
 		lines[key] = fmt.Sprintf(text["line"], title, text["kind:"+difference.Kind], text["setting:"+difference.Setting],
-			cmpOr(difference.Notion, "-"), cmpOr(difference.Leafen, "-"), why(difference.Reason)) + said
+			notion, leafen, why(difference.Reason)) + said
 	}
 	keys := []string{}
 	for _, counted := range verify.RemainingGroups {
@@ -230,7 +242,7 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 	default:
 		line("- "+text["checked"], verify.Rows, verify.Templates, verify.Views, verify.LinkedViews)
 		line("- "+text["differ"], verify.RemainingTotal)
-		writeNotionMigrationReportGroups(line, language, 1, notionMigrationVerifyGroups(verify, language, tool, reasons))
+		writeNotionMigrationReportGroups(line, language, 1, notionMigrationVerifyGroupsWith(verify, language, tool, reasons, notionMigrationReportWords))
 		// Each group says how many more it has than it lists; a check from
 		// before it counted its groups says it once.
 		if more := verify.RemainingTotal - len(verify.Remaining); more > 0 && len(verify.RemainingGroups) == 0 {

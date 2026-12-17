@@ -1,9 +1,12 @@
 package organization
 
 import (
-	"database/sql"
+	"context"
+	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,7 +103,9 @@ func loadSSOManagementSnapshot(app core.App, authority leafen.SSOAuthority) (lea
 		Domains: []leafen.ServerDomainResponse{}, Notices: []leafen.SSONoticeResponse{},
 	}
 	scope := dbx.Params{"ssoScope": authority.ScopeJSON()}
-	err := app.RunInTransaction(func(txApp core.App) error {
+	// It only reads: in a read snapshot of its own, beside a write in
+	// progress rather than behind it on the one write connection.
+	err := leafen.RunReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		connections := []struct {
 			ID       string `db:"id"`
 			Name     string `db:"name"`
@@ -134,7 +139,7 @@ func loadSSOManagementSnapshot(app core.App, authority leafen.SSOAuthority) (lea
 				return err
 			}
 			if err := txApp.DB().NewQuery(`SELECT
-					(SELECT COUNT(*) FROM {{users}} [[user]] WHERE EXISTS (`+connectionManagedDomainSQL("{:id}", "[[user]].[[id]]")+`)),
+					(SELECT COUNT(*) FROM {{users}} [[user]] WHERE [[user]].[[id]] IN (`+connectionManagedAccountsSQL("{:id}")+`)),
 					(SELECT COUNT(*) FROM {{leafen_company_groups}} WHERE [[connection_id]] = {:id} AND [[deleted_at]] = 0)`).
 				Bind(dbx.Params{"id": row.ID}).Row(&connection.ManagedPeople, &connection.CompanyGroups); err != nil {
 				return err
@@ -161,6 +166,15 @@ func loadSSOManagementSnapshot(app core.App, authority leafen.SSOAuthority) (lea
 	return response, err
 }
 
+// connectionManagedAccountsSQL selects the accounts with an address on a
+// verified domain of the connection named: read from the addresses, once,
+// rather than an address lookup for every account of the server.
+func connectionManagedAccountsSQL(connection string) string {
+	return `SELECT [[managed_email]].[[user_id]] FROM {{leafen_account_emails}} [[managed_email]]
+		WHERE lower(substr([[managed_email]].[[email]], instr([[managed_email]].[[email]], '@') + 1)) IN (` +
+		leafen.SSOConnectionDomainsSQL(connection) + `)`
+}
+
 // connectionManagedDomainSQL is true of the account the expression names
 // when an address of theirs is on a verified domain of the connection named.
 func connectionManagedDomainSQL(connection, user string) string {
@@ -172,6 +186,10 @@ func createSSOConnectionRoute(event *core.RequestEvent) error {
 	input := leafen.SSOConnectionInput{}
 	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, leafen.ErrSSOConnectionNameInvalid, "connection-bind")
+	}
+	// A request without what it needs is told which (internal/app/api_missing_input.go).
+	if strings.TrimSpace(input.Name) == "" {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeSSOConnectionNameInvalid, "name", ssoConnectionNameTakes)
 	}
 	id, err := leafen.CreateSSOConnection(event.App, user.Id, input.Name)
 	if err != nil {
@@ -199,8 +217,11 @@ func renameSSOConnectionRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, leafen.ErrSSOConnectionNameInvalid, "rename-bind")
 	}
+	if strings.TrimSpace(input.Name) == "" {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeSSOConnectionNameInvalid, "name", ssoConnectionNameTakes)
+	}
 	name := strings.TrimSpace(input.Name)
-	if name == "" || len([]rune(name)) > 100 {
+	if len([]rune(name)) > 100 {
 		return ssoAPIError(event, leafen.ErrSSOConnectionNameInvalid, "rename-name")
 	}
 	result, err := event.App.DB().NewQuery(`UPDATE {{leafen_sso_connections}}
@@ -260,41 +281,47 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 }
 
 // setSSOConnectionAdministratorsRoute makes the people named by email the
-// connection's administrators, and no one else.
+// connection's administrators, and no one else. A list with lines that
+// aren't accounts on the server is refused naming each
+// (connectionEmailAccounts).
 func setSSOConnectionAdministratorsRoute(event *core.RequestEvent) error {
 	user, _ := leafen.AuthenticatedUser(event)
 	connectionID := strings.TrimSpace(event.Request.PathValue("connectionId"))
 	input := leafen.SSOConnectionAdministratorsInput{}
-	if err := event.BindBody(&input); err != nil || len(input.Emails) > 100 {
+	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, errSSOAdministratorInvalid, "administrators-bind")
 	}
+	// The whole list, [] for none: one left out takes no one away.
+	if input.Emails == nil {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeSSOAdministratorInvalid, "emails",
+			"the administrators' emails, the whole list ([] for none).")
+	}
 	administrators := []leafen.SSOConnectionAdministratorResponse{}
-	err := event.App.RunInTransaction(func(txApp core.App) error {
+	err := requireSSOConnection(event.App, connectionID)
+	ids := map[string]bool{}
+	if err == nil {
+		ids, err = connectionEmailAccounts(event.App, input.Emails, "", leafen.ErrorCodeSSOAdministratorInvalid, administratorsRule)
+	}
+	if err != nil {
+		return ssoAPIError(event, err, "administrators-read")
+	}
+	// [] for none, never null, which would take no one off.
+	listed, _ := json.Marshal(slices.AppendSeq([]string{}, maps.Keys(ids)))
+	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if err := requireSSOConnection(txApp, connectionID); err != nil {
 			return err
 		}
-		ids := map[string]bool{}
-		for _, raw := range input.Emails {
-			email, ok := leafen.NormalizeEmailIdentity(raw)
-			if !ok {
-				return errSSOAdministratorInvalid
-			}
-			account, err := leafen.FindAccountByEmail(txApp, email)
-			if errors.Is(err, sql.ErrNoRows) {
-				return errSSOAdministratorInvalid
-			}
-			if err != nil {
-				return err
-			}
-			ids[account.Id] = true
-		}
-		if _, err := txApp.DB().Delete(leafen.SSOConnectionAdministratorsTable, dbx.HashExp{"connection_id": connectionID}).Execute(); err != nil {
-			return err
-		}
-		now := time.Now().UTC().UnixMilli()
-		for id := range ids {
-			if _, err := txApp.DB().Insert(leafen.SSOConnectionAdministratorsTable, dbx.Params{
-				"connection_id": connectionID, "user_id": id, "created_by": user.Id, "created_at": now,
+		// Those who stay keep when and by whom they were made administrators.
+		for _, statement := range []string{
+			`DELETE FROM {{leafen_sso_connection_administrators}}
+				WHERE [[connection_id]] = {:id} AND [[user_id]] NOT IN (SELECT [[value]] FROM json_each({:listed}))`,
+			`INSERT INTO {{leafen_sso_connection_administrators}} ([[connection_id]], [[user_id]], [[created_by]], [[created_at]])
+				SELECT {:id}, [[user]].[[id]], {:actorId}, {:now} FROM json_each({:listed}) [[listed]]
+				CROSS JOIN {{users}} [[user]] ON [[user]].[[id]] = [[listed]].[[value]]
+				WHERE TRUE ON CONFLICT ([[connection_id]], [[user_id]]) DO NOTHING`,
+		} {
+			if _, err := txApp.DB().NewQuery(statement).Bind(dbx.Params{
+				"id": connectionID, "listed": string(listed), "actorId": user.Id, "now": time.Now().UTC().UnixMilli(),
 			}).Execute(); err != nil {
 				return err
 			}
@@ -326,10 +353,17 @@ func dismissSSONoticeRoute(event *core.RequestEvent) error {
 
 var errSSOAdministratorInvalid = errors.New(leafen.ErrorCodeSSOAdministratorInvalid)
 
+// ssoConnectionNameTakes is what a connection's name takes, as a request
+// without one is told.
+const ssoConnectionNameTakes = "the connection's name, 1 to 100 characters."
+
 func ssoAPIError(event *core.RequestEvent, err error, stage string) error {
 	status, code, message := http.StatusServiceUnavailable, leafen.ErrorCodeSAMLUnavailable, "Couldn't change the server's login settings."
 	var refusal *samlRefusal
+	var lines *emailListRefusal
 	switch {
+	case errors.As(err, &lines):
+		return lines.answer(event, stage)
 	case errors.As(err, &refusal):
 		status, code, message = http.StatusBadRequest, refusal.code, refusal.message
 	case errors.Is(err, leafen.ErrSSOConnectionNotHeld):
@@ -346,9 +380,9 @@ func ssoAPIError(event *core.RequestEvent, err error, stage string) error {
 		status, code, message = http.StatusNotFound, leafen.ErrorCodeSSODomainNotFound, "The server's domain list has no such domain."
 	case errors.Is(err, errSSOAdministratorInvalid):
 		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSSOAdministratorInvalid,
-			"Each administrator must be the email of an account on this server (at most 100)."
+			"Check emails: give the administrators as a list of emails. "+administratorsRule
 	case errors.Is(err, leafen.ErrSAMLConfigurationInvalid):
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLConfigurationInvalid, "Check the SAML settings."
+		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLConfigurationInvalid, samlSettingsMessage(err)
 	case errors.Is(err, errCompanyGroupNotFound):
 		status, code, message = http.StatusNotFound, leafen.ErrorCodeCompanyGroupNotFound, "No company group you administer has this ID."
 	case errors.Is(err, errCompanyGroupNameInvalid):

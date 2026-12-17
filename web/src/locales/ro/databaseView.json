@@ -46,7 +46,7 @@
     "send_email": "Trimite e-mail",
     "send_webhook": "Trimite webhook",
     "send_slack": "Trimite notificare Slack către…",
-    "run_app_action": "Rulează o acțiune a aplicației"
+    "run_app_action": "Rulează o acțiune de plugin"
   },
   "actionHeadings": {
     "open": "Deschide {{target}}",
@@ -157,7 +157,7 @@
     "send_email": "trimite un e-mail",
     "send_webhook": "trimite un webhook",
     "send_slack": "trimite un mesaj Slack",
-    "run_app_action": "rulează o acțiune a aplicației",
+    "run_app_action": "rulează o acțiune de plugin",
     "editThisPage": "Editează această pagină",
     "archivePages": "arhivează paginile",
     "setPageIcon": "editează pictograma paginii"
@@ -172,6 +172,10 @@
     "webhooks_off": "Webhook-urile din automatizări sunt dezactivate în setările acestui spațiu de lucru. Activează-le, apoi reactiveaz-o.",
     "email_off": "Acest server nu trimite încă e-mailuri. Un administrator configurează e-mailul serverului în Administrare server → Livrare e-mail; altfel, elimină pasul de e-mail, apoi pornește-o din nou.",
     "unknown": "S-a oprit după o eroare. Deschide-o și verifică, apoi reactiveaz-o."
+  },
+  "automationPausedReasonAt": {
+    "action": "Acțiunea {{number}} nu poate rula. Remediaz-o, apoi reactivează automatizarea.",
+    "delivery": "Notificarea, e-mailul sau webhookul acțiunii {{number}} nu s-au putut trimite după mai multe încercări. Verifică unde ajung, apoi reactivează automatizarea."
   },
   "automationSaveFailed": "Nu s-a putut salva automatizarea",
   "automationTrigger": "Declanșator",
@@ -938,9 +942,9 @@
   "recipientMe": "Eu",
   "removeRecipient": "Elimină {{name}}",
   "recipientsClear": "Elimină pe toți",
-  "appForAction": "Aplicație pentru acțiunea {{number}}",
-  "appActionForAction": "Acțiunea aplicației pentru acțiunea {{number}}",
-  "chooseApp": "Selectează o aplicație",
+  "appForAction": "Plugin pentru acțiunea {{number}}",
+  "appActionForAction": "Acțiune de plugin pentru acțiunea {{number}}",
+  "chooseApp": "Alege un plugin",
   "appActionExternal": "Această acțiune poate afecta elemente din afara Leafen, cum ar fi trimiterea de e-mailuri.",
   "noCardPreview": "Niciunul",
   "clearSelection": "Șterge selecția",
@@ -1207,7 +1211,7 @@
     "open_url": "Deschide URL",
     "send_slack": "Trimite notificare Slack către…",
     "define_variables": "Definește variabile",
-    "run_app_action": "Rulează acțiunea aplicației"
+    "run_app_action": "Rulează acțiunea de plugin"
   },
   "editPropertySentence": "Setează {{property}} la {{value}}",
   "editPropertyClearSentence": "Golește {{property}}",

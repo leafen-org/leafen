@@ -185,6 +185,8 @@ func updateNotionDatabase(
 			input.Title = nil
 		}
 	}
+	// Its page's version comes after what was typed there before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, container.PageID)
 	if fullPage && (input.Title != nil || input.Icon != nil || input.Cover != nil || input.IsLocked != nil || moves) {
 		metadata := func(current *core.Record) pageMetadataInput {
 			value := pageMetadataInput{

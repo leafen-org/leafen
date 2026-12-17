@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -157,34 +156,34 @@ func registerWorkspaceImportRoutes(event *core.ServeEvent, jobs *durableJobRunne
 	event.Router.POST(
 		apiRoot+workspaceImportCreatePath,
 		jobs.createWorkspaceImport,
-	).Bind(apis.BodyLimit(workspaceImportRequestBytes))
+	).Bind(requestBodyLimit(workspaceImportRequestBytes))
 	event.Router.PUT(
 		apiRoot+workspaceMarkdownReplaceCreatePath,
 		jobs.createWorkspaceMarkdownReplace,
-	).Bind(apis.BodyLimit(workspaceImportRequestBytes))
+	).Bind(requestBodyLimit(workspaceImportRequestBytes))
 	event.Router.POST(
 		apiRoot+workspaceMarkdownAppendCreatePath,
 		jobs.createWorkspaceMarkdownAppend,
-	).Bind(apis.BodyLimit(workspaceImportRequestBytes))
+	).Bind(requestBodyLimit(workspaceImportRequestBytes))
 	registerWorkspaceCSVMergeRoutes(event, jobs)
 	event.Router.POST(apiRoot+workspaceImportArchiveCreatePath, jobs.createWorkspaceArchiveImport)
 	registerWorkspaceMoveRoutes(event, jobs)
 	event.Router.POST(
 		apiRoot+workspaceArchiveUploadPreparePath,
 		jobs.prepareWorkspaceArchiveImportUpload,
-	).Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+	).Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	event.Router.PUT(
 		apiRoot+workspaceArchiveUploadPartPath,
 		jobs.putWorkspaceArchiveImportUploadPart,
-	).Bind(apis.BodyLimit(fileTransferPartBytes + fileUploadJSONBodyBytes))
+	).Bind(requestBodyLimit(fileTransferPartBytes + fileUploadJSONBodyBytes))
 	event.Router.POST(
 		apiRoot+workspaceArchiveUploadCompletePath,
 		jobs.completeWorkspaceArchiveImportUpload,
-	).Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+	).Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	event.Router.POST(
 		apiRoot+workspaceArchiveUploadCancelPath,
 		jobs.cancelWorkspaceArchiveImportUpload,
-	).Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+	).Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	registerWorkspaceImportBatchRoutes(event, jobs)
 	event.Router.GET(apiRoot+workspaceImportListPath, jobs.listWorkspaceImports)
 	event.Router.GET(apiRoot+workspaceImportReadPath, jobs.getWorkspaceImport)
@@ -225,7 +224,7 @@ func (r *durableJobRunner) createWorkspaceImport(event *core.RequestEvent) error
 	if problem := firstNonempty(durableRequestIDProblem(input.RequestID), workspaceImportInputProblem(input)); problem != "" {
 		return workspaceImportRefused(event, problem)
 	}
-	if err := requireDataDiskRoom(event.App, 0); err != nil {
+	if err := requireImportRoom(event.App, 0); err != nil {
 		return writeServerDiskLow(event, "workspace-import", err)
 	}
 	if input.Format == workspaceImportFormatCSV && input.DataSourceID != "" {
@@ -343,14 +342,10 @@ func parseWorkspaceImportInput(
 	input workspaceImportInput, reserved []workspaceImportReservedRow, dataSourceID string, reading *workspaceImportCSVReading,
 ) (workspaceImportItemSource, error) {
 	if input.Format == workspaceImportFormatMarkdown {
-		return workspaceImportTitledMarkdownSource(input.Markdown, input.Title, input.Locale), nil
-	}
-	locale := input.Locale
-	if locale == "" {
-		locale = workspaceImportLocaleEnglish
+		return workspaceImportTitledMarkdownSource(input.Markdown, input.Title, input.Locale, reading), nil
 	}
 	return workspaceImportHeadedCSV(input.CSV, func(value string) (workspaceImportItemSource, error) {
-		return parseWorkspaceImportCSV(value, input.Title, locale, input.CSVViewName, input.CSVColumnTypes, input.CSVKeepFirstRow, reserved, dataSourceID, reading)
+		return parseWorkspaceImportCSV(value, input.Title, input.Locale, input.CSVViewName, input.CSVColumnTypes, input.CSVKeepFirstRow, reserved, dataSourceID, reading)
 	})
 }
 

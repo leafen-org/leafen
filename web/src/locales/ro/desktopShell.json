@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fișier",
-      "closeWindow": "Închide fereastra"
+      "closeWindow": "Închide fereastra",
+      "switchService": "Schimbă serviciul",
+      "openOnWeb": "Deschide pe web",
+      "print": "Imprimă…"
     },
     "edit": {
       "title": "Editare",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Vizualizare",
-      "developerTools": "Instrumente pentru dezvoltatori"
+      "reload": "Reîncarcă",
+      "forceReload": "Forțează reîncărcarea",
+      "developerTools": "Instrumente pentru dezvoltatori",
+      "sidebar": "Afișează/ascunde bara laterală",
+      "zoomIn": "Mărește",
+      "zoomOut": "Micșorează",
+      "actualSize": "Mărime reală",
+      "fullScreen": "Ecran complet"
+    },
+    "history": {
+      "title": "Istoric",
+      "back": "Înapoi",
+      "forward": "Înainte"
     },
     "window": {
       "title": "Fereastră",
@@ -73,7 +88,14 @@
     "keepInBackground": "Păstrează în fundal",
     "showImmediately": "Afișează imediat"
   },
+  "caption": {
+    "minimize": "Minimizare",
+    "maximize": "Maximizare",
+    "restore": "Restabilire",
+    "close": "Închidere"
+  },
   "text": {
+    "menu": "Meniu text",
     "addToDictionary": "Adaugă în dicționar",
     "disableSpellCheck": "Dezactivează verificarea ortografică",
     "enableSpellCheck": "Activează verificarea ortografică",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Toate fișierele"
   },
+  "page": {
+    "leaveAsk": "Sigur vrei să părăsești această pagină?",
+    "leave": "Părăsește pagina",
+    "stay": "Rămâi pe pagină"
+  },
   "fatal": {
     "windowFailed": "Leafen nu a putut deschide fereastra: {{error}}",
     "webviewMissing": "Leafen are nevoie de Microsoft Edge WebView2 Runtime pentru a-și deschide fereastra. Alege OK pentru a deschide pagina de unde îl poți obține, instalează-l și deschide din nou Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen folosește locația ta doar când alegi „Locația actuală” pentru un loc.",
     "camera": "Leafen folosește camera doar când alegi să scanezi codul QR al unui server.",
-    "faceId": "Leafen folosește Face ID doar când te conectezi din nou la Leafen de pe acest telefon."
+    "microphone": "Leafen folosește microfonul doar când ecranul pe care îl folosești îl cere, cum ar fi un clip sau un huddle în messenger ori o aplicație care înregistrează sunet.",
+    "computerCamera": "Leafen folosește camera doar când ecranul pe care îl folosești o cere, cum ar fi un clip video sau un huddle în messenger ori o aplicație care folosește camera."
+  },
+  "phonePush": {
+    "newNotice": "Notificare nouă"
   }
 }

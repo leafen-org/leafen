@@ -24,7 +24,7 @@ func sendAdministratorSMTPTest(event *core.RequestEvent) error {
 	administrator, _ := authenticatedUser(event)
 	input := administratorSMTPTestInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the recipient address.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the recipient address.", bodyRefusalReason("test mail", err)))
 	}
 	recipient := strings.TrimSpace(input.Recipient)
 	if recipient == "" {
@@ -32,8 +32,11 @@ func sendAdministratorSMTPTest(event *core.RequestEvent) error {
 	}
 	recipient, ok := normalizeEmailIdentity(recipient)
 	if !ok {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the recipient address.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the recipient address.",
+			"recipient is one address, such as kim@example.com, or left out for your own account's"))
 	}
+	// One test waits for another, and for the mail server; nothing is kept.
+	giveTurnsBack(event.Request)
 	release := acquireProductOperationLock("administrator-smtp-test", "default")
 	defer release()
 	settings, err := loadAdministratorSettings(event.App)

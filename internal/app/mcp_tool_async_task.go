@@ -44,7 +44,7 @@ func registerMCPAsyncTaskTool(
 ) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-async-task", Title: "Get a Leafen async task",
-		Description: "Get the current status and terminal result of a page duplication this connection's principal started: give task_id the copy's page_id that notion-duplicate-page answered.",
+		Description: "Read how a page duplication you started is going and how it ended: task_id is the copy's page_id that notion-duplicate-page answered.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPGetAsyncTaskInput) (*mcp.CallToolResult, notionMCPGetAsyncTaskOutput, error) {
 		return getMCPAsyncTask(ctx, app, input)

@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Farkon ne kawai ake iya bincikawa — sauran ya wuce iyakar tsawon da bincike ke ɗauka",
-      "size": "Ba a iya bincika abubuwan ciki ba — fayil ɗin ya fi 64 MB girma"
+      "size": "Ba a iya bincika abubuwan ciki ba — fayil ɗin ya fi 64 MB girma",
+      "unread": "Ba a iya bincika abubuwan da ke ciki ba — ba a iya karanta fayil ɗin ba"
     },
     "table": "Takardu",
     "columns": {

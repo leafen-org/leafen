@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -48,7 +47,7 @@ func registerWorkspaceChangeCatchupRoutes(event *core.ServeEvent) {
 		workspaceChangeProbeMethod,
 		apiRoot+workspaceChangeProbePath,
 		probeWorkspaceChange,
-	).Bind(apis.BodyLimit(workspaceChangeProbeMaxBodyBytes))
+	).Bind(requestBodyLimit(workspaceChangeProbeMaxBodyBytes))
 	registerWorkspaceChangeSocketRoute(event)
 }
 
@@ -61,14 +60,14 @@ func probeWorkspaceChange(event *core.RequestEvent) error {
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
 		return workspaceChangeProbeAPIError(
 			event, http.StatusBadRequest, errorCodeWorkspaceChangeProbeInvalid,
-			"Check the workspace change check request.", "input", errWorkspaceRefreshTokenInvalid,
+			refusalMessage("Check the workspace change check request.", queryPathProblem), "input", errWorkspaceRefreshTokenInvalid,
 		)
 	}
 	input := workspaceChangeProbeInput{}
 	if err := event.BindBody(&input); err != nil {
 		return workspaceChangeProbeAPIError(
 			event, http.StatusBadRequest, errorCodeWorkspaceChangeProbeInvalid,
-			"Check the workspace change check request.", "input", err,
+			refusalMessage("Check the workspace change check request.", bodyRefusalReason("change check", err)), "input", err,
 		)
 	}
 	input.WorkspaceRefreshToken = strings.TrimSpace(input.WorkspaceRefreshToken)

@@ -23,6 +23,7 @@
   "loading": "Ladataan tehtäviä…",
   "failed": "Tehtävien lataaminen epäonnistui.",
   "tryAgain": "Yritä uudelleen",
+  "viewsFailed": "Tallennettuja näkymiäsi ei voitu ladata. Tämä on oletusnäkymä.",
   "couldntSave": "Tallentaminen epäonnistui.",
   "orderFull": "Tämä näkymä ei voi säilyttää enempää käsin sijoitettuja tehtäviä, joten tätä sijaintia ei tallennettu.",
   "couldntCreate": "Tehtävän luominen epäonnistui",

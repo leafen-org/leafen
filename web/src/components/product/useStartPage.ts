@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "@/api";
 import { pageHref } from "@/lib/navigation";
 import { libraryHref, pagesStartAt, replaceRoute } from "@/lib/router";
@@ -16,8 +16,9 @@ type StartTarget = { page: Page } | { library: true } | null;
 // A reload the app made by itself on Home comes back on Home, not on the
 // start page: a tab in the background that took a new build at rest showed
 // the last page when brought forward. A reload of the person's
-// own at the pages' entrance still opens the start page.
-let keptHome = typeof window === "undefined" ? false : takeKeptPlace<boolean>("home") === true;
+// own at the pages' entrance still opens the start page. Another account's
+// sign-out that goes back to one on Home comes back on Home too.
+let keptHome = false;
 
 /**
  * Opens a workspace's start page (`lib/startPage.ts`) when
@@ -49,6 +50,7 @@ export function useStartPage({
   openPage: (page: Page, replace?: boolean) => void;
   openLibrary: (workspace: Workspace, replace?: boolean) => void;
 }) {
+  useState(() => { if (takeKeptPlace<boolean>("home") === true) keptHome = true; });
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
   const workspacesRef = useRef(workspaces);

@@ -4,22 +4,26 @@ import { createPortal } from "react-dom";
 import type { GraphProperty } from "@/contentGraph";
 import type { DatabaseToolbarTemplateMetadataWire, DatabaseToolbarTemplateRepeatWire } from "@/databaseToolbarConfigWire.generated";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
-import { readDatabaseRowPage, setDatabaseRowPageFavorite, setDatabaseRowPageLock, setDatabaseRowPageLockForMe,
+import { readDatabaseRowPage, setDatabaseRowPageFavorite, setDatabaseRowPageLockForMe,
   setDatabaseRowPagePresentation } from "@/databaseRowPageApi";
 import { PageIconGlyph, type PageIconSource } from "@/components/page/PageIcon";
 import type { Page, PropertyType, TextSpan } from "@/lib/types";
 import { copyText } from "@/lib/copyText";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
+import { keepRowPage, rowPageInPlaceOf } from "@/lib/keptRowPage";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { requestPageLayoutBuilder } from "@/lib/databasePageLayout";
 import { lockForMeShownFirstIn } from "@/lib/lockForMeShownFirst";
-import { rowLockShownFirstIn } from "@/lib/rowPageLockShownFirst";
+import { rowLockShownFirstIn, withRowLockPressed } from "@/lib/rowPageLockShownFirst";
+import { useRowPageReadAgain } from "./useRowPageReadAgain";
+import { sendRowLock } from "@/lib/rowValuesKept";
 import { requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { usePathname } from "@/lib/router";
 import { serverUrl } from "@/lib/serverOrigin";
+import { readUntilServerAnswers } from "@/lib/serverReach";
 import type { Session } from "@/types";
 import { useProductToast } from "@/lib/productToast";
-import { keepTemplateDraft, keptTemplateDraft, sendTemplateDraftNow, templateDraftPatch } from "@/lib/templateDraftSend";
+import { sendTemplateDraftNow } from "@/lib/templateDraftSend";
 import { templateMadeHere, templateTitleAskedAtPress } from "@/lib/templatesMadeHere";
 import { useRowTemplateChangedHere } from "@/lib/rowTemplateHere";
 import { keptIconPicture } from "../teamspace/KeptIconGlyph";
@@ -45,6 +49,7 @@ import { PageLayoutTabHolderContext } from "./pageLayoutTabEnvironment";
 import { OpenDatabasePagesContext } from "./databaseRowOpeners";
 import { TemplateWindowContext, type TemplateWindow } from "./templateWindow";
 import { useRowPageDockedPanel } from "./useRowPageDockedPanel";
+import { useTemplateDraft } from "./useTemplateDraft";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { useNamedPage } from "@/lib/pageNames";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -93,15 +98,6 @@ function templateWhileReading(template: DatabaseToolbarTemplateMetadataWire, pro
       .map(({ id, name, type, config, position, access }) => ({ id, name, type, config: config ?? {}, position, ...(access ? { access } : {}) })),
     accessRole: made ? "edit" : "view", workspaceId, ...(made ? { template: true } : {}),
   };
-}
-
-/**
- * A template as its page shows its title: one with a name and no title (made with a name alone, or a copy of one,
- * "Rpt" → "Rpt (1)") has its name as its title's text, a template having one name, what is typed going on
- * after it.
- */
-function titledTemplate(template: DatabaseToolbarTemplateMetadataWire) {
-  return template.title.trim() || !template.name.trim() ? template : { ...template, title: template.name };
 }
 
 const PageAnalyticsPanel = lazyScreen(() => (
@@ -180,7 +176,6 @@ export function DatabaseTemplateEditor({
 }) {
   const { t } = useTranslation(["databaseView", "rowMenu"]);
   const { notify } = useProductToast();
-  const [draft, setDraft] = useState(() => titledTemplate(template));
   const [read, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(null);
   // Shown on the press as the template holds it, until its page is read; one made here, its maker's to write.
   const maker = session && templateMadeHere(template.id) ? session.user.id : undefined;
@@ -198,6 +193,9 @@ export function DatabaseTemplateEditor({
   // A deleted template opens from the trash as a trashed page does: to read,
   // restore or delete for good.
   const editable = writable && !snapshot?.row.trashedAt;
+  // What its person writes in it, kept and sent as it is written (useTemplateDraft.ts).
+  const { draft, setDraft, draftNow, keepNow } = useTemplateDraft({ session, template, editable, pageId, dataSourceId,
+    onRefused: () => notify(t("databaseView:toast.couldntSaveChanges"), "error") });
   // "속성 추가" adds one to its database after its last, as a database page's does (rowPagePropertyAdd.ts).
   const addProperty = editable && onCommitProperties ? (type: PropertyType, name?: string, icon?: string) =>
     writeNewRowPageProperty(newRowPageProperty(type, dataSourceId, properties, name, icon), onCommitProperties) : undefined;
@@ -244,58 +242,27 @@ export function DatabaseTemplateEditor({
   // Its page shows its title and the properties it takes a value for.
   const pageProperties = useMemo(() => templatePageProperties(properties), [properties]);
 
-  // The draft follows another template, not a fresh copy of this one, which
-  // would drop what is being typed; a change kept here and not yet sent —
-  // left by a reload, or while the server was out of reach — shows in it.
-  const keptFor = useRef({ id: template.id, patch: JSON.stringify(templateDraftPatch(titledTemplate(template))) });
-  useEffect(() => {
-    setDraft(titledTemplate(template));
-    keptFor.current = { id: template.id, patch: JSON.stringify(templateDraftPatch(titledTemplate(template))) };
-    if (!session) return;
-    let live = true;
-    void keptTemplateDraft(session, template.id).then((kept) => {
-      if (live && kept) setDraft((current) => current.id === template.id ? { ...current, ...kept } : current);
-    });
-    return () => { live = false; };
-  }, [template.id]);
-  // What it holds is kept as it changes and sent behind, as any edit is.
-  const editableNow = useRef(editable);
-  editableNow.current = editable;
-  const draftNow = useRef(draft), keep = useRef((_held: typeof draft) => {});
-  draftNow.current = draft;
-  keep.current = (held) => {
-    if (!session || !editableNow.current || keptFor.current.id !== held.id) return;
-    const patch = templateDraftPatch(held);
-    const text = JSON.stringify(patch);
-    if (text === keptFor.current.patch) return;
-    keptFor.current.patch = text;
-    keepTemplateDraft(session, { templateId: held.id, pageId, dataSourceId, patch, revision: template.templateAuthorityRevision,
-      onRefused: () => notify(t("databaseView:toast.couldntSaveChanges"), "error") });
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => keep.current(draft), [draft.id, draft.icon, draft.name, draft.title, draft.properties, draft.propertySpans]);
-  // Left any way — closed, another address, the tab hidden or gone — what it holds goes at once.
-  useEffect(() => {
-    if (!session) return;
-    const now = () => sendTemplateDraftNow(session, template.id);
-    const hidden = () => { if (document.visibilityState === "hidden") now(); };
-    window.addEventListener("pagehide", now);
-    document.addEventListener("visibilitychange", hidden);
-    return () => {
-      window.removeEventListener("pagehide", now);
-      document.removeEventListener("visibilitychange", hidden);
-      now();
-    };
-  }, [session, template.id]);
   // Changed here, wherever it is open, it isn't copied into new rows from what was read of it before (rowTemplateHere.ts).
   useRowTemplateChangedHere(session, template.id);
-  // The template's page as the row page window reads one (database_template_row_page.go).
+  // The template's page as the row page window reads one (database_template_row_page.go), kept on this device as a
+  // row's is (keptRowPage.ts): with the server away its copy shows, to write too, and it is read once the server answers.
   useEffect(() => {
     if (!session) return;
     const controller = new AbortController();
-    void readDatabaseRowPage(session, template.id, { signal: controller.signal }).then(setSnapshot).catch(() => {});
-    return () => controller.abort();
+    const stop = readUntilServerAnswers(() => readDatabaseRowPage(session, template.id, { signal: controller.signal }).catch(async (error: unknown) => {
+      const kept = await rowPageInPlaceOf(session, template.id, error);
+      if (kept && !controller.signal.aborted) setSnapshot((current) => current?.row.id === template.id ? current : kept);
+      throw error;
+    }), (snapshot) => { keepRowPage(session, snapshot); setSnapshot(snapshot); });
+    return () => { stop(); controller.abort(); };
   }, [session, template.id]);
+
+  // Read again as an open database page is (useRowPageReadAgain): its lock or look changed elsewhere, or a change of it
+  // kept here refused — a lock pressed with the server away that a later one elsewhere overtook showed as pressed.
+  const readAgain = useCallback(async () => {
+    if (session) setSnapshot(withRowLockPressed(await readDatabaseRowPage(session, template.id)));
+  }, [session, template.id]);
+  useRowPageReadAgain(template.id, () => void readAgain().catch(() => undefined), () => false);
 
   // A template is a page, which keeps what was written however it is left:
   // what it holds was kept as it was written, and goes now.
@@ -325,10 +292,8 @@ export function DatabaseTemplateEditor({
       const held = Array.isArray(current.properties?.[propertyId]) ? current.properties[propertyId] as unknown[] : [];
       return held.includes(rowId) ? current : { ...current, properties: { ...current.properties, [propertyId]: [...held, rowId] } };
     };
-    draftNow.current = taken(draftNow.current);
-    keep.current(draftNow.current);
-    setDraft(taken);
-  }, [dataSourceId, properties]);
+    keepNow(taken);
+  }, [dataSourceId, keepNow, properties]);
   // A row a view of its body opens beside or over the page closes it, as its ✕ does (templateWindow.ts).
   const windowShown = useMemo<TemplateWindow>(() => ({ leave: () => latestClose.current() }), []);
   const thisPage = useMemo<FilterThisPage | null>(() => ownSourceId ? {
@@ -361,21 +326,22 @@ export function DatabaseTemplateEditor({
       return false;
     }
   };
-  // Its page's lock, as a database page's: for everyone, or undone for oneself.
-  const changeLock = async (change: () => Promise<unknown>, failed: string) => {
+  // Its page's lock, as a database page's: for everyone, or undone for oneself; only a refusal says it failed. One kept
+  // on this device for the server is no failure: the page is read once the server has it (readsAgain), or as one refused.
+  const changeLock = async (change: () => Promise<unknown>, failed: string, readsAgain = false) => {
     try {
       await change();
-      setSnapshot(await readDatabaseRowPage(session, template.id));
-    } catch {
-      notify(failed, "error");
+    } catch (error) {
+      notify(heldRefusalReason(error) || failed, "error");
     }
+    if (!readsAgain) await readAgain().catch(() => undefined);
   };
   const lock = editable ? {
     locked: snapshot.row.locked, unlockedForMe: snapshot.row.unlockedForMe,
     // For everyone too, it shows at the press (rowPageLockShownFirst.ts).
     onLock: (locked: boolean) => void changeLock(() => rowLockShownFirstIn(setSnapshot, snapshot, locked, session.user.id,
-      () => setDatabaseRowPageLock(session, template.id, { locked, expectedAuthorityRevision: snapshot.row.authorityRevision })),
-    t("rowMenu:toast.couldntChangePageLock")),
+      () => sendRowLock(session, template.id, locked, snapshot.row.containerPageId), readAgain),
+    t("rowMenu:toast.couldntChangePageLock"), true),
     // Undone for oneself, it shows at the press (lockForMeShownFirst.ts).
     onLockForMe: (unlocked: boolean) => void changeLock(() => lockForMeShownFirstIn(setSnapshot, template.id, unlocked,
       (input) => setDatabaseRowPageLockForMe(session, template.id, input)), t("rowMenu:toast.couldntChangeLockForMe")),

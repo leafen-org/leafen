@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -19,6 +20,15 @@ import (
 type organizationSettingsAuditSubject struct {
 	name, member, role string
 	userID, memberID   string
+	// people are the members a group took or lost together
+	// (secondaryTargetIds), each with a line of their own.
+	people []organizationSettingsAuditPerson
+}
+
+// organizationSettingsAuditPerson is one of several members a group change
+// named: their membership, their name and their account.
+type organizationSettingsAuditPerson struct {
+	membershipID, name, userID string
 }
 
 func readOrganizationSettingsAuditSubject(
@@ -30,8 +40,27 @@ func readOrganizationSettingsAuditSubject(
 	case organizationSettingsActionGroupUpdate, organizationSettingsActionGroupDelete:
 		subject.name, err = organizationSettingsAuditGroupName(app, organizationID, input.TargetID)
 	case organizationSettingsActionGroupMemberAdd, organizationSettingsActionGroupMemberRemove:
-		if subject.name, err = organizationSettingsAuditGroupName(app, organizationID, input.TargetID); err == nil {
+		if subject.name, err = organizationSettingsAuditGroupName(app, organizationID, input.TargetID); err != nil {
+			break
+		}
+		if len(input.SecondaryTargetIDs) == 0 {
 			subject.member, _, subject.memberID, err = organizationSettingsAuditMember(app, organizationID, input.SecondaryTargetID)
+			break
+		}
+		// Only those the change moves get a line: one already in the group isn't added again.
+		var inGroup map[string]bool
+		if inGroup, err = organizationSettingsAuditGroupHolds(app, input.TargetID, input.SecondaryTargetIDs); err != nil {
+			break
+		}
+		for _, membershipID := range input.SecondaryTargetIDs {
+			if inGroup[membershipID] == (input.Action == organizationSettingsActionGroupMemberAdd) {
+				continue
+			}
+			person := organizationSettingsAuditPerson{membershipID: membershipID}
+			if person.name, _, person.userID, err = organizationSettingsAuditMember(app, organizationID, membershipID); err != nil {
+				break
+			}
+			subject.people = append(subject.people, person)
 		}
 	case organizationSettingsActionMemberDeactivate, organizationSettingsActionMemberReactivate,
 		organizationSettingsActionMemberRemove, organizationSettingsActionMemberRole,
@@ -56,6 +85,27 @@ func organizationSettingsAuditGroupName(app core.App, organizationID, groupID st
 	return name, err
 }
 
+// organizationSettingsAuditGroupHolds are those of the memberships named the
+// group has now.
+func organizationSettingsAuditGroupHolds(app core.App, groupID string, membershipIDs []string) (map[string]bool, error) {
+	named, err := json.Marshal(membershipIDs)
+	if err != nil {
+		return nil, err
+	}
+	held := []string{}
+	if err := app.DB().NewQuery(`SELECT [[organization_member_id]] FROM {{leafen_organization_group_members}}
+		WHERE [[group_id]]={:groupId} AND [[organization_member_id]] IN (SELECT [[value]] FROM json_each({:named}))`).Bind(dbx.Params{
+		"groupId": strings.TrimSpace(groupID), "named": string(named),
+	}).Column(&held); err != nil {
+		return nil, err
+	}
+	holds := make(map[string]bool, len(held))
+	for _, id := range held {
+		holds[id] = true
+	}
+	return holds, nil
+}
+
 // organizationSettingsAuditMember is a membership's person by name, as the
 // organization's members list names them, their role and their account.
 func organizationSettingsAuditMember(app core.App, organizationID, membershipID string) (string, string, string, error) {
@@ -75,6 +125,35 @@ func organizationSettingsAuditMember(app core.App, organizationID, membershipID 
 		return "", "", "", nil
 	}
 	return row.Name, row.Role, row.User, err
+}
+
+// organizationSettingsAuditLine is one audit line a change leaves: what
+// its ID is told apart by among the change's lines, its target and what it
+// keeps.
+type organizationSettingsAuditLine struct {
+	part     string
+	target   string
+	metadata map[string]any
+}
+
+// lines are the change's audit lines: a line of its own for each of several
+// members a group took or lost together, as when they were added one by one;
+// else the one line.
+func (subject organizationSettingsAuditSubject) lines(
+	input organizationSettingsMutationInput, response organizationSettingsMutationResponse,
+) []organizationSettingsAuditLine {
+	if len(subject.people) == 0 {
+		target, metadata := subject.line(input, response)
+		return []organizationSettingsAuditLine{{target: target, metadata: metadata}}
+	}
+	lines := make([]organizationSettingsAuditLine, 0, len(subject.people))
+	for _, person := range subject.people {
+		one := subject
+		one.people, one.member, one.memberID = nil, person.name, person.userID
+		target, metadata := one.line(input, response)
+		lines = append(lines, organizationSettingsAuditLine{part: "\x00" + person.membershipID, target: target, metadata: metadata})
+	}
+	return lines
 }
 
 // line is the target the change's audit line names and what it keeps of

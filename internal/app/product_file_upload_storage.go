@@ -171,7 +171,7 @@ func streamAndPublishProductFileUpload(
 	// The joined file is written beside its parts: the room asked for when
 	// the upload was prepared, unless other writes took it since
 	// (dataDiskPartsBytes).
-	if err := requireDataDiskRoom(app, upload.TotalSize); err != nil {
+	if err := requireStoredFileRoom(app, upload.TotalSize); err != nil {
 		return nil, err
 	}
 	reader := newProductFileUploadPartsFileReader(app, parts, upload.TotalSize)

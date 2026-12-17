@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion ba ya ƙara karɓar token ɗin wannan haɗin. Saka sabon token.",
   "notionUnreachable": "An kasa isa Notion. Tabbatar cewa wannan uwar garken na iya isa intanet, sannan sake gwadawa.",
   "notionLimited": "Notion ya nemi a jira: buƙatu da yawa a yanzu. Sake gwadawa nan da ɗan lokaci.",
+  "notionLimitedWithWait": "Notion ya nemi a jira: buƙatoci sun yi yawa a yanzu.",
+  "notionBlocked": "Notion ya toshe damar API na wannan haɗin, kuma sake gwadawa ba zai warware ba. Tuntuɓi tallafin Notion.",
   "notionFailed": "Notion bai amsa buƙatar ba. Sake gwadawa nan da ɗan lokaci.",
   "cantScanRoots": "An kasa bincika manyan abubuwan Notion.",
   "fileRetryFinished": "An gama sake gwada kwafin fayil: an kwafa {{copied}}, an tsallake {{skipped}}.",
@@ -496,7 +498,7 @@
     "leafenCard": "Mayar da ajiyar da aka fitar daga Leafen",
     "subtitle": "Kawo bayananka cikin Leafen daga fayiloli ko wasu manhajoji.",
     "toolsTitle": "Shigo da daga wasu kayan aiki",
-    "toolsDescription": "Aikace-aikace suna motsa abun ciki daga wasu kayan aiki"
+    "toolsDescription": "Abubuwan haɗin shafi suna ɗauko abun ciki daga wasu kayan aiki"
   },
   "kindWindow": {
     "title": "Shigo da {{name}} cikin Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "Don sake shigo da, a buɗe katin {{name}} a ƙarƙashin “Shigo da daga wasu kayan aiki”.",
     "peopleKept_one": "Mutum {{count}} na Notion ya riƙe sunansa na Notion. A haɗa shi da memba a Saituna → Mutane → Mutanen da aka shigo da su.",
     "peopleKept_other": "Mutane {{count}} na Notion sun riƙe sunayensu na Notion. A haɗa su da membobi a Saituna → Mutane → Mutanen da aka shigo da su.",
-    "peopleKeptOpen": "Buɗe mutanen da aka shigo da su"
+    "peopleKeptOpen": "Buɗe mutanen da aka shigo da su",
+    "peopleNotInvited_one": "Ba a gayyaci {{count}} mutum na Notion ba tukuna, saboda gayyata da yawa suna jira, kuma an bar sunan Notion ɗinsu. Da zarar wanda aka gayyata ya shiga, ko an soke gayyatar da ke jira, ko wani mai gudanarwa ya ƙirƙiri asusunsu, sake shigo da su zai gayyace su.",
+    "peopleNotInvited_other": "Ba a gayyaci {{count}} mutane na Notion ba tukuna, saboda gayyata da yawa suna jira, kuma an bar sunayensu na Notion. Da zarar waɗanda aka gayyata sun shiga, ko an soke gayyatar da ke jira, ko wani mai gudanarwa ya ƙirƙiri asusunsu, sake shigo da su zai gayyace su.",
+    "peopleNotInvitedOpen": "Duba gayyata masu jira",
+    "peopleMailLater_one": "Wasikar gayyata ga {{count}} mutumin Notion da aka gayyata za ta tafi daga baya, kusan {{time}}. Don isa gare su da wuri, ku kwafi hanyar haɗin gayyatansu a Saituna → Mutane.",
+    "peopleMailLater_other": "Wasikar gayyata ga {{count}} mutanen Notion da aka gayyata za ta tafi daga baya, a bi-da-bi, ta ƙarshe kusan {{time}}. Don isa gare su da wuri, ku kwafi hanyoyin haɗin gayyatansu a Saituna → Mutane.",
+    "peopleMailUnsent_one": "Babu wasikar gayyata da ta je wa {{count}} mutumin Notion da aka gayyata. Ku kwafi hanyar haɗin gayyatansu a Saituna → Mutane, ku isar da ita.",
+    "peopleMailUnsent_other": "Babu wasikar gayyata da ta je wa {{count}} mutanen Notion da aka gayyata. Ku kwafi hanyoyin haɗin gayyatansu a Saituna → Mutane, ku isar da su.",
+    "peopleInviteRefused_one": "Ba a bar {{count}} mutum na Notion su shiga wurin aikin ba, saboda dokokin wannan uwar garke ko na ƙungiyar da suke ciki. Da zarar wani mai gudanarwa ya canza su, sake shigo da su zai gayyace su.",
+    "peopleInviteRefused_other": "Ba a bar {{count}} mutane na Notion su shiga wurin aikin ba, saboda dokokin wannan uwar garke ko na ƙungiyar da suke ciki. Da zarar wani mai gudanarwa ya canza su, sake shigo da su zai gayyace su."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "kusan gamawa",
     "leftAbout": "Kusan {{time}} ya rage",
     "leftAlmostDone": "Kusan gamawa",
+    "notionWaiting": "Notion ya nemi Leafen ya jira a yanzu. Zai ci gaba da kansa nan da kusan {{time}}.",
+    "notionWaitingShort": "Notion ya nemi Leafen ya jira a yanzu. Zai ci gaba da kansa nan ba da daɗewa ba.",
     "durationHours_one": "awa {{count}}",
     "durationHours_other": "awanni {{count}}",
     "durationMinutes_one": "minti {{count}}",
@@ -732,6 +745,7 @@
     "open": "Buɗe shafin da aka shigo da shi",
     "failure": {
       "provider": "Notion ya ƙi ko bai amsa buƙata ba. Ku sake gwadawa nan da ɗan lokaci.",
+      "providerBlocked": "Notion ya toshe damar API na wannan haɗin, kuma sake gwadawa ba zai warware ba. Da zarar tallafin Notion ya warware shi, ku sake gwadawa; abin da aka riga aka motsa yana nan.",
       "tokenRejected": "Notion ba ya ƙara karɓar token na haɗin. Ku sake kwafa token na integration (ko ku ƙirƙira sabo) ku haɗa shi, sannan ku sake gwadawa; abin da aka riga aka motsa yana nan.",
       "connection": "Ba a iya amfani da haɗin Notion ba: an cire integration ɗin ko token ɗinsa ya canza. Ku sake haɗa shi, sannan ku sake gwadawa.",
       "scope": "Notion bai bar haɗin ya karanta shafukan da kuka zaɓa ba. Ku sake raba su da integration ɗin, sannan ku sake gwadawa.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Matsawa daga {{name}}",
     "stagingName": "Ana matsawa daga {{name}}",
-    "bundleRefused": "Ba a iya shigo da fakitin ba. Gwada sake ƙirƙira shi a cikin manhaja.",
-    "bundleRefusedWhy": "Ba a iya shigo da fakitin ba — {{detail}}. A gyara shi a cikin manhaja sannan a sake ƙirƙira shi.",
-    "bundleUnreadable": "Ba a iya karanta fayil ɗin tarin da manhajar ta yi ba. Gwada sake ƙirƙira shi a cikin manhajar.",
-    "bundleNotFitting": "Leafen ba zai iya shigo da wasu sassan tarin da manhajar ta yi ba. Sake ƙirƙira shi a cikin manhajar, kuma idan hakan bai taimaka ba, gaya wa wanda ya yi manhajar.",
+    "bundleRefused": "Ba a iya shigo da tarin ba. Gwada sake ƙirƙirar shi a cikin abun haɗin.",
+    "bundleRefusedWhy": "Ba a iya shigo da tarin ba — {{detail}}. Gyara shi a cikin abun haɗin sannan ka sake ƙirƙirar shi.",
+    "bundleUnreadable": "Ba a iya karanta fayil ɗin tarin da abun haɗin ya yi ba. Gwada sake ƙirƙirar shi a cikin abun haɗin.",
+    "bundleNotFitting": "Leafen ba zai iya shigo da wasu ɓangarori na tarin da abun haɗin ya yi ba. Sake ƙirƙirar shi a cikin abun haɗin, kuma idan hakan bai taimaka ba, gaya wa wanda ya yi abun haɗin.",
     "bundleStopped": "Leafen ya tsaya yayin shigo da tarin. Sake gwadawa.",
     "chooseRoot": "Zaɓi babban shafin da za a matsar da shi",
     "again": "Ana sake shigo da shi daga sabon fakitin",
     "againLead": "Yana sake gudanar da shirin na ƙarshe: sabbin abubuwa suna shigowa, abin da ya canza a {{name}} ana sabunta shi, kuma abin da kuka canza a wannan wurin aiki yana nan.",
     "earlier": "An taɓa matsawa daga wannan kayan aiki zuwa wannan filin aiki a baya. Sake matsar da abu ɗaya yana ci gaba da wannan shigo da; duk wani abu dabam ana matsar da shi daban.",
     "earlierFailed": "Ba a iya loda abin da aka ƙaura daga wannan kayan aiki a baya ba",
+    "driveVaults": "Rumbunan Obsidian a drive ɗinku",
+    "driveVaultsFailed": "Ba a iya loda rumbunan da ke cikin drive ɗinku ba",
+    "driveVaultsUnread_one": "Ba a iya karanta rumbu {{count}} a cikin drive ɗinku ba",
+    "driveVaultsUnread_other": "Ba a iya karanta rumbuna {{count}} a cikin drive ɗinku ba",
+    "driveVaultGetting": "Ana ɗauko rumbun {{name}} daga drive ɗinku…",
+    "driveVaultFailed": "Ba a iya ɗauko rumbun {{name}} daga drive ɗinku ba. Sake zaɓe shi don sake gwadawa.",
     "staging": {
       "place": "Ana ƙirƙirar wurin da za a shigo da abu",
       "upload": "Ana loda fakitin",
       "import": "Ana duba da shigo da fakitin"
     },
     "stagingLead": "Idan ya ƙare, daftarin abin da zai motsa zai bayyana. Ana share wannan wurin idan shigo da ya ƙare.",
-    "findTitle": "Nemo ƙarin manhajoji",
-    "findMore": "Manhajojin da ke ƙaura daga wasu kayan aiki",
-    "findFirst": "Manhajojin da ke ƙaura daga kayan aiki kamar Obsidian",
+    "findTitle": "Nemo ƙarin abubuwan haɗi",
+    "findMore": "Abubuwan haɗin da ke ɗauko abun ciki daga wasu kayan aiki",
+    "findFirst": "Abubuwan haɗin da ke ɗauko abun ciki daga kayan aiki irin su Obsidian",
     "scanning": "Ana karanta fakitin {{name}}…",
     "scanContinues": "Za ka iya rufe wannan taga. Leafen yana ci gaba da karanta fakitin {{name}}; sake buɗe shi don ganin abin da zai motsa.",
-    "scanFailed": "An daina karanta fakitin. Sake aika shi daga manhajar.",
+    "scanFailed": "Karanta tarin ya tsaya. Sake aika shi daga abun haɗin.",
     "draftLead": "Yana matsar da komai kamar yadda ya zo daga {{name}}. Duba abin da zai motsa da inda zai je.",
     "filesSkipped_one": "Ba a iya matsar da fayil {{count}} ba.",
     "filesSkipped_other": "Ba a iya matsar da fayiloli {{count}} ba.",
@@ -868,7 +888,7 @@
       "finish": "kammala samfura da tarihin layuka"
     },
     "failure": {
-      "file": "Ba a iya kwafa wani fayil daga {{name}} ba. Sake gwadawa; idan ya ci gaba da gazawa, bar fayil ɗin sannan a sake aika shi daga manhajar.",
+      "file": "Ba a iya kwafin wani fayil daga {{name}} ba. Sake gwadawa; idan ya ci gaba da kasawa, cire fayil ɗin kuma sake aika shi daga abun haɗin.",
       "people": "Daidaita mutanen {{name}} da mambobi ya tsaya. Sake gwadawa daga Saituna → Shigo da."
     }
   },

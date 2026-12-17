@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import { request, requestBinaryResponse } from "@/apiTransport";
 import type { Session } from "@/types";
 import {
-  changesShowOtherSources,
+  changesReadWhole,
   collectAuthenticatedContentGraph,
   collectContentGraphChanges,
   withChangedRows,
@@ -49,7 +49,7 @@ async function freshenGraph(session: Session, pageId: string, mark: PageMark, ke
   const read = await collectContentGraphChanges(session, pageId, kept.value.graphRevision);
   if (!read) return;
   let { graph, snapshotRevision } = read;
-  if (read.changes && changesShowOtherSources(kept.value.graph, read.changes)) {
+  if (read.changes && changesReadWhole(kept.value.graph, read.changes)) {
     const whole = await collectAuthenticatedContentGraph(session, pageId, null);
     if (!whole) return;
     ({ graph, snapshotRevision } = whole);

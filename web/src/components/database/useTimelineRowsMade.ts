@@ -8,6 +8,7 @@ import { viewFilterSeedValues, type ViewFilterSeedValues } from "./query";
 import { dateKey } from "./dateUtils";
 import { filledFromTemplate } from "./freshRows";
 import { timelineColumnStart } from "./timelineViewModel";
+import { timelineShownRowIds } from "./timelineViewValues";
 import { dateTimeValue } from "./timelineDateValues";
 import { tableGroupSeedValue } from "./tableGrouping";
 import { lineGroup, lineRowId } from "./viewGroupLines";
@@ -79,7 +80,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
   const createAt = (first: number | null, duration: number, groupKey?: string, after?: string) => {
     // By a rollup, or from the table (`first` null), "+ 새로 만들기" makes a page of no date.
     if (readOnly || !startProperty) return;
-    const shown = [...new Set(lines.map((line) => lineRowId(line.id)))];
+    const shown = timelineShownRowIds(lines);
     const start = timelineColumnStart(anchor, first ?? 0, columnStep), end = timelineColumnStart(anchor, (first ?? 0) + duration, columnStep);
     const value = first === null ? "" : hourly ? `${dateTimeValue(start)}/${dateTimeValue(end)}` : duration ? `${dateKey(start)}/${dateKey(end)}` : dateKey(start);
     const given = following(seeds(groupKey), after), [from, to] = value.split("/");

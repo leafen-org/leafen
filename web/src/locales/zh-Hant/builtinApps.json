@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "韓文文件",
-    "description": "在頁面上開啟 Hangul（HWP 和 HWPX）文件，無須 Hancom Office 即可閱讀及編輯，並以其原始格式儲存。",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "韓文文件",
-          "newFiles": {
-            "0": {
-              "name": "韓文文件"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "匯入工具箱",
     "description": "透過移轉計畫和報告，將其他工具的空間和筆記移至 Leafen：Confluence、Evernote、Logseq、SiYuan、Obsidian 儲存庫及 Markdown 匯出檔。",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API 權杖"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "韓文文件",
+    "description": "在頁面上開啟 Hangul（HWP 和 HWPX）文件，無須 Hancom Office 即可閱讀及編輯，並以其原始格式儲存。",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "韓文文件",
+          "newFiles": {
+            "0": {
+              "name": "韓文文件"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "等待我核准的項目",
-        "description": "等待你決定的申請。"
+        "description": "等待你決定的請求，每次 50 筆：請將 nextCursor 作為 cursor 傳入，以取得下一批。"
       },
       "overview": {
         "name": "概觀"
+      },
+      "more": {
+        "name": "更多"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "郵件",
-    "description": "你在組織郵件伺服器或 Gmail 上的信箱：收件匣、每封郵件，以及你確認後送出的郵件，並在新郵件送達時通知你。",
+    "description": "你在組織郵件伺服器或 Gmail 上的信箱：包含收件匣和其他資料夾、每封郵件，以及你確認後傳送的郵件，並在新郵件送達時通知你。",
     "settings": {
       "imap": {
         "name": "收件伺服器（IMAP）",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "收件匣",
-        "description": "你收件匣中最新的郵件。"
+        "description": "你收件匣或其他資料夾中最新的郵件。"
+      },
+      "folders": {
+        "name": "資料夾",
+        "description": "你的郵件資料夾：收件匣、寄件備份、草稿、垃圾郵件、垃圾桶、你建立的資料夾和 Gmail 標籤；每個資料夾都有其特殊用途，以及 inbox 和 read 可作為 folder 傳入的 id。若回覆中含有 next，表示只包含部分結果：請將 next 作為 cursor 傳回，以取得其餘部分。"
       },
       "read": {
         "name": "讀取郵件",
-        "description": "讀取一封郵件的內容，並標記為已讀。"
+        "description": "讀取收件匣或其他資料夾中一封郵件的內容，並將其標記為已讀。"
       },
       "send": {
         "name": "傳送郵件",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "雲端硬碟",
+    "name": "WebDAV 雲端硬碟",
     "description": "透過 WebDAV，在 Finder、Windows 檔案總管和 Office 中將 Leafen 的頁面和檔案當作資料夾開啟，並為你的個人檔案和共享檔案提供存放位置。",
     "surfaces": {
       "importSources": {

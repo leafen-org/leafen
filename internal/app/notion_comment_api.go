@@ -483,5 +483,7 @@ func notionCommentRefusalReason(err error) string {
 	case errors.Is(err, errCommentBlockScope):
 		return "The block isn't on this page."
 	}
-	return notionAdminRefusalReason(err, "The comment request is invalid.")
+	// A refusal of Leafen's own comment rules says its reason apart
+	// (commentInvalid): an emoji that isn't one, a body too long.
+	return notionAdminRefusalReason(err, refusalMessage("The comment request is invalid.", refusalReason(err)))
 }

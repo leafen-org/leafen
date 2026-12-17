@@ -201,8 +201,8 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
           return row ? isHiddenRowProperty(row, galleryPresentationProperty(properties[index], index), propertyValueContext)
             : Boolean(properties[index].config?.hideInPagePanel);
         };
-        // Its parts as the page's: a section's head over its lines, "비어 있음" under one with none; each part but the last
-        // 20px over the next.
+        // Its parts as the page's: a section's head over its lines, "비어 있음" under one with none — and in a group with
+        // no property at all, under no head; each part but the last 20px over the next.
         const order = layoutPropertyOrder(properties).map(({ id }) => id);
         const parts = propertyGroupBlocks(propertyGroupItems(layout, order));
         const shown = parts.map((part) => part.rows.flatMap(({ item }) => property(item.propertyId) && !hides(item.propertyId) ? [item.propertyId] : []));
@@ -216,11 +216,11 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
         const restAt = (index: number) => place === "panel" && parts[index].section ? shown[index].length >= 3 : index === rest;
         // Each part closes its lines with its own "속성 N개 더 보기", right under its last line or its section's head.
         return parts.map((part, index) => {
-          const more = part.rows.filter(({ item }) => property(item.propertyId)).length - shown[index].length;
+          const lines = part.rows.filter(({ item }) => property(item.propertyId)).length, more = lines - shown[index].length;
           return <div key={part.section?.id ?? "lines"} className={moduleStyles.groupPart} data-last={index === parts.length - 1 || undefined}
             data-rest={restAt(index) || undefined}>
             {part.section ? <div className={moduleStyles.section}><span>{part.section.name || t("newSection")}</span><ChevronDown size="tiny" aria-hidden="true" /></div> : null}
-            {part.section && !part.rows.length ? <div className={moduleStyles.sectionEmpty} data-layout-preview-empty-section>{t("empty")}</div>
+            {!lines ? <div className={moduleStyles.sectionEmpty} data-layout-preview-empty-section>{t("empty")}</div>
               : <div className={moduleStyles.groupLines}>{shown[index].map(propertyLine)}{more > 0 ? <div className={rowPageStyles.rowProperty} data-layout-preview-more>
                 <span className={sheet.rowHiddenProperties}><ChevronDown className={sheet.rowHiddenPropertiesIcon} size="tiny" aria-hidden="true" />
                   {t("rowProperties:moreProperties", { count: more, n: more })}</span>

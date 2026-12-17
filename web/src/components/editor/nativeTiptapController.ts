@@ -13,6 +13,7 @@ import { Editor, Extension, type Extensions, type NodeViewRenderer } from "@tipt
 import { historyStepDrawing } from "./historyStepDrawing";
 import { ReplaceStep } from "@tiptap/pm/transform";
 import type { Mark, Node } from "@tiptap/pm/model";
+import { editorBlockById } from "./editorBlockIndex";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { createNativeEditorUndoOwner } from "./nativeEditorUndoOwner";
 import {
@@ -65,6 +66,7 @@ import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { CARET_SCROLL_MARGIN, CARET_SCROLL_THRESHOLD, keepCaretClear } from "./nativeTiptapCaretClear";
 import { caretFromField, pressesFromFields } from "./pressedFromField";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { letViewRowsGo } from "@/lib/stepRowChoice";
 
 /**
  * What a person holds when an action begins or ends: a caret, blocks chosen
@@ -112,8 +114,10 @@ export function createNativeTiptapController(
   const canInput = () => canWrite() || !!document && suggestions.active() && getAdapter().graph.blocks.length > 0; // no caret where nothing can be suggested on (an empty page)
   const held = (state = editor.state): Held => {
     const chosen = options.chosenBlocks?.();
-    const blocks = chosen?.size ? new Set(getAdapter().graph.blocks.map(block => block.id)) : null;
-    return { caret: editor.view.hasFocus(), chosen: blocks ? [...chosen!].filter(id => blocks.has(id)) : [],
+    // The chosen blocks the page still holds, each looked up by its ID: gathered from all of the page's blocks, every
+    // key over one line chosen in 30,000 went through them twice (before its step and after it).
+    const graph = chosen?.size ? getAdapter().graph : null;
+    return { caret: editor.view.hasFocus(), chosen: graph ? [...chosen!].filter(id => editorBlockById(graph, id)) : [],
       text: document ? binding?.selection(state) ?? nativeTiptapSelection(state, document) : undefined, marks: state.storedMarks };
   };
   // Taking the chosen blocks away leaves nothing in hand.
@@ -131,7 +135,7 @@ export function createNativeTiptapController(
         .setMeta(nativeProjectionMeta, true).setMeta("addToHistory", false));
       options.chooseBlocks?.(saved.chosen);
       if (saved.chosen.length || !saved.text) letGoOfText();
-      else if (!caretInDatabaseBack() && saved.caret) editor.view.focus();
+      else if (!caretInDatabaseBack() && saved.caret) { editor.view.focus(); letViewRowsGo(); }
     }, () => held(), (forward) => { historyStep(forward); });
   }
   const databaseRedo = databaseRedoCaret(() => getAdapter().graph, initial.pageId, ids => options.chooseBlocks?.(ids)), drawing = historyStepDrawing(() => binding);
@@ -449,7 +453,7 @@ export function createNativeTiptapController(
     /** Blocks the server made here are one step of the page's history, and are chosen. */
     adoptServerBlocks(ids: readonly string[]) {
       // A ⌘Z may have taken them away as they came (copyOnServer's oneStep).
-      if (!canWrite() || !ids.some((id) => getAdapter().graph.blocks.some((block) => block.id === id))) return;
+      if (!canWrite() || !ids.some((id) => editorBlockById(getAdapter().graph, id) !== undefined)) return;
       sync();
       owner?.run(() => owner?.adoptServerBlocks(ids, { caret: false, chosen: ids }), true, held(), () => ({ caret: false, chosen: ids }));
       options.chooseBlocks?.(ids);

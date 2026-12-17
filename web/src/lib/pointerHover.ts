@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from "react";
+import { useLayoutEffect, useState, type PointerEvent, type RefObject } from "react";
 import type { ListState } from "react-stately";
 import "@/app/heldHover.css";
 
@@ -20,17 +20,43 @@ let watching = false;
 // doesn't flash tools along the way. A table's rows keep their "+ ⋮⋮ ☐" away
 // so too, while the row now under the pointer shows its "열기" and a board's
 // card its tools, as :hover does.
-// The root carries `data-pointer-still` meanwhile for the tools' styles; it
-// names few elements, so marking it restyles little. Its value says why:
-// "wheel", "closed" or "came" (holdHoverUntilPointerMoves), or "keys" (a key
-// pressed after a close).
+// The parts whose tools wait carry `data-pointer-still` meanwhile for their
+// styles (holdsHoverStill): the sidebar, a database's view, a row page's
+// properties, a page's cover, a block's handles and "💬+". Its value says
+// why: "wheel", "closed" or "came" (holdHoverUntilPointerMoves), or "keys" (a
+// key pressed after a close). Carried by the document's root, every element
+// of the page was gone through for those tools at each change of it — the
+// first wheel of a scroll and the move after it, a menu's close — some 25 ms
+// each on a page of 30,000 lines at CPU ×2; carried by the parts, only what
+// each holds is.
 type Still = "wheel" | "closed" | "came" | "keys";
 let still: Still | null = null;
 let lastKind = "";
-function holdStill(why: Still) {
+const stillParts = new Set<Element>();
+function markStill(part: Element) {
+  if (!still) part.removeAttribute("data-pointer-still");
+  else if (part.getAttribute("data-pointer-still") !== still) part.setAttribute("data-pointer-still", still);
+}
+function holdStill(why: Still | null) {
   still = why;
-  document.documentElement.dataset.pointerStill = why;
+  for (const part of stillParts) markStill(part);
   if (why === "keys") letHeldRegionsGo();
+}
+
+/**
+ * A part whose hover tools wait for the pointer to move while it is still,
+ * as a ref: it carries the mark from now on, till its element goes.
+ */
+export function holdsHoverStill(part: Element | null) {
+  if (!part) return undefined;
+  stillParts.add(part);
+  markStill(part);
+  return () => { stillParts.delete(part); };
+}
+
+/** The same for an element its component holds by a ref of its own, whichever element that is now. */
+export function useHoverStillPart(ref: RefObject<Element | null>) {
+  useLayoutEffect(() => holdsHoverStill(ref.current));
 }
 function wheel(event: WheelEvent) {
   if (still || event.ctrlKey) return;
@@ -40,10 +66,7 @@ function wheel(event: WheelEvent) {
 function remember(event: globalThis.PointerEvent) {
   const moved = event.type === "pointermove" && last !== null && (last.x !== event.clientX || last.y !== event.clientY);
   if (moved) { movedEvent = event; movedFrom = last; }
-  if (still && (moved || event.type === "pointerdown")) {
-    still = null;
-    delete document.documentElement.dataset.pointerStill;
-  }
+  if (still && (moved || event.type === "pointerdown")) holdStill(null);
   if (event.type === "pointerdown" && held.size) letHeldRegionsGo();
   last = { x: event.clientX, y: event.clientY };
   lastKind = event.pointerType;
@@ -80,8 +103,33 @@ export function hoverHeldByClose() {
 // A page's head, whose buttons a pointer brings out by coming into it.
 const HELD_UNTIL_LEFT = "[data-page-header-root]";
 const held = new Set<Element>();
+// The pages' documents drawn now, each led by its head, one of its own children (holdsPageHead).
+const pageDocs = new Set<Element>();
+
+/** A page's document, a page's or a peek's (usePageColumn), whose head a close holds as it is under the pointer, till it goes. */
+export function holdsPageHead(doc: Element | null) {
+  if (!doc) return undefined;
+  pageDocs.add(doc);
+  return () => { pageDocs.delete(doc); };
+}
+
+/**
+ * Whether a page's head stands at the point: only then is the page asked
+ * what is there, which takes the browser through every line under the
+ * point — some 75 ms on a page of 30,000 lines at CPU ×2, at each close.
+ */
+function headAt(at: { x: number; y: number }) {
+  for (const doc of pageDocs) {
+    const head = doc.isConnected ? [...doc.children].find((child) => child.matches(HELD_UNTIL_LEFT)) : null;
+    const box = head?.getBoundingClientRect();
+    if (box && at.x >= box.left && at.x < box.right && at.y >= box.top && at.y < box.bottom) return true;
+  }
+  return false;
+}
+
 function holdRegionsUntilLeft(at: { x: number; y: number }) {
   for (const region of held) if (!region.isConnected) held.delete(region);
+  if (!headAt(at)) return;
   // Under what is closing, if it is still drawn there.
   const region = document.elementsFromPoint(at.x, at.y).map((element) => element.closest(HELD_UNTIL_LEFT)).find(Boolean);
   if (!region || held.has(region)) return;

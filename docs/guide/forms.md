@@ -72,6 +72,11 @@ and leaving it empty drops it.
 A question asking a Status or Rollup property, or another type a form can't
 ask, is not offered.
 
+Deleting a property from the database takes its question off the form people
+fill in. The builder keeps the question, saying "No property here", until you
+restore the property, pick another one under **Linked property** in its
+**Question options**, or delete the question.
+
 ### Answers by question type
 
 | Question | Answer |
@@ -96,7 +101,10 @@ open to anyone on the web can't ask them.
 - **Who can fill out**: **No access** (Private), **Anyone at 〈workspace〉
   with the link** (the default) or **Anyone on the web with link** (Public);
 - **Anonymous responses**: off at first; on, answers don't record who sent
-  them, and the form says "Submitting response anonymously";
+  them, and the form says "Submitting response anonymously". A form open to
+  **Anyone on the web with link** is always so, whoever answers it, an agent
+  for its person too. What an answer itself says stays with it: its words, its
+  files with their names, and when it came;
 - **Access to submission**: what a respondent can do with the row their
   answer made: **No access** (the default), **Can view**, **Can comment**,
   **Can edit** or **Full access**;
@@ -113,7 +121,21 @@ or not; its database restored from the trash, it opens again as it was. So
 does a link no form has — one cut short or mistyped: copy the whole link with
 **Copy form link**.
 
-**Preview** shows the form as a respondent sees it, without sending.
+**Preview** shows the form as a respondent sees it, and it is the form itself:
+**Submit** there sends a real answer, a new row of the database like any
+other's. It opens at an address of its own, a step in the browser's history
+as it opens and as it closes: **Back** opens it again, and so does the
+address opened again. **Edit form** in it goes to the form's view in its
+database.
+
+What you change in the form saves by itself, also as you go to another page
+or close the tab. Away from the server it stays on your device and saves once
+the server is back. Two people can change one form at once: what each of
+them changed stays, and where both changed the same thing, the later change
+wins. A form that can't be saved as it is — one open to the web that asks for a
+person or a relation — says why and keeps your changes on your device until you
+change it. **Preview** shows the form as saved: it opens once your last change
+is, and says why when it can't be yet.
 
 ## Fill out a form
 
@@ -147,7 +169,8 @@ from the web too ([Automations and buttons](automations-and-buttons.md)).
   response was sent.");
 - **More buttons**: **View my response** (on), **Email me a copy** (on;
   offered to logged-in members when the server's administrator has set up
-  email) and **Submit another** (off).
+  email, and sent only to whoever gave the answer; with **Anonymous
+  responses** on, within an hour of sending it) and **Submit another** (off).
 
 **Settings** also has **New question**, **Automations**, **Source** and
 **Delete form**, which asks "Permanently delete 〈form〉?": "The form will

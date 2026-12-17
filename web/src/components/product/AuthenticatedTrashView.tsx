@@ -2,15 +2,13 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { api } from "@/api";
-import { i18next } from "@/i18n";
-import {
-  deleteDatabaseRowPagePermanently,
-  readDatabaseRowTrash,
-  restoreDatabaseRowPage,
-} from "@/databaseRowPageApi";
+import { deleteDatabaseRowPagePermanently, readDatabaseRowTrash } from "@/databaseRowPageApi";
 import type { DatabaseRowTrashItem } from "@/databaseRowPageWire.generated";
 import { newId } from "@/lib/ids";
-import { commitNativePageMetadata } from "@/lib/nativePageMetadata";
+import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
+import { pageChangeLanded } from "@/lib/pageChangeFailureWords";
+import { sendRowTrash } from "@/lib/rowTrashKept";
+import { asPartOfStep } from "@/components/editor/pageUndo";
 import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
 import { drainPagePermanentDelete, sendUntilAnswered } from "@/lib/nativeTrashLifecycle";
 import { databasePagePlace, placeUnder } from "@/lib/pagePath";
@@ -58,6 +56,7 @@ export function AuthenticatedTrashView({
   onOpenPage,
   onOpenRow,
   onPageChange,
+  onPageMetadataChange,
   onRefresh,
   onStatus,
   pages,
@@ -71,6 +70,8 @@ export function AuthenticatedTrashView({
   /** Opens a trashed database row's page inside its database, or at its own address while its data source is in the trash. */
   onOpenRow?(item: DatabaseRowTrashItem): void;
   onPageChange(page: Page): void;
+  /** A page's change as every menu makes it: on the page as the server holds it now, said and read again if refused (usePageMenuActions). */
+  onPageMetadataChange(page: Page, change: NativePageMetadataChange): Promise<Page | false>;
   onRefresh(): Promise<void>;
   onStatus: ProductStatusSink;
   pages: Page[];
@@ -148,6 +149,17 @@ export function AuthenticatedTrashView({
     return promise;
   }
 
+  // A line restored or deleted for good elsewhere since the trash was read is refused: the
+  // trash reads the pages and the rows again then, as they are now, whatever it says of it.
+  async function readAgainIfRefused(signal: AbortSignal, operation: () => Promise<void>) {
+    try {
+      await operation();
+    } catch (error) {
+      if (!signal.aborted) await Promise.all([onRefresh(), loadRows(signal)]).catch(() => undefined);
+      throw error;
+    }
+  }
+
   return (
     <Suspense fallback={null}>
       <TrashView
@@ -184,7 +196,7 @@ export function AuthenticatedTrashView({
         session={session}
         workspace={workspace}
         onClose={onClose}
-        onDeletePage={(page) => runOperation(`delete:${page.id}`, async (signal) => {
+        onDeletePage={(page) => runOperation(`delete:${page.id}`, (signal) => readAgainIfRefused(signal, async () => {
           const row = rowsById.get(page.id);
           if (row) {
             // One whose answer the connection lost is sent again once the
@@ -206,7 +218,7 @@ export function AuthenticatedTrashView({
           aborted(signal);
           await onRefresh();
           aborted(signal);
-        })}
+        }))}
         onOpenPage={(page) => {
           const row = rowsById.get(page.id);
           const restored = restoredAsPagesRef.current.get(page.id);
@@ -217,12 +229,11 @@ export function AuthenticatedTrashView({
           // in the trash.
           else onOpenRow?.(row);
         }}
-        onRestorePage={(page) => runOperation(`restore:${page.id}`, async (signal) => {
+        onRestorePage={(page) => runOperation(`restore:${page.id}`, (signal) => readAgainIfRefused(signal, async () => {
           const row = rowsById.get(page.id);
           if (row) {
-            await restoreDatabaseRowPage(session, row.rowId, {
-              requestId: newId(), expectedAuthorityRevision: row.authorityRevision,
-            }, signal);
+            // As the row's menus send it, on the row as the server holds it now: one out of the trash already is left so.
+            await sendRowTrash(session, [row.rowId], false, { pageId: row.containerPageId });
             aborted(signal);
             await loadRows(signal);
             if (row.sourceInTrash) {
@@ -240,7 +251,7 @@ export function AuthenticatedTrashView({
           // again for.
           const nested = nestedPages.has(page.id) ? pagesById.get(page.id) : undefined;
           if (nested) {
-            const { page: restored } = await commitNativePageMetadata(session, nested, { parentId: "", teamspaceId: "" }, signal);
+            const restored = pageChangeLanded(await asPartOfStep(() => onPageMetadataChange(nested, { parentId: "", teamspaceId: "" })));
             restoredAsPagesRef.current.set(page.id, restored);
             onPageChange(restored);
             await onRefresh();
@@ -248,16 +259,17 @@ export function AuthenticatedTrashView({
           }
           // A page comes back at once, to the list and opened as the trash
           // closes (a press answers on the next
-          // frame); the server's answer follows past the trash, and a refusal
-          // puts the page back in the trash, saying so. One whose parent went
-          // to the trash after it comes back alone to the top of private pages.
+          // frame); the server's answer follows past the trash. It goes as a
+          // press, made on the page as the server holds it now — one restored
+          // or moved elsewhere since the trash was read is no refusal — and a
+          // refusal says why and reads the list again, which shows where the
+          // page is now, as the banner's restore does (PageTrashBanner). Out
+          // of the trash by it, as by the banner, is no step of ⌘Z. One whose
+          // parent went to the trash after it comes back alone to the top of private pages.
           const toTop = restoresToPrivatePages(page, (id) => pagesById.get(id)) ? { parentId: "", teamspaceId: "" } : {};
           onPageChange({ ...page, inTrash: false, trashedAt: undefined, ...toTop });
-          void commitNativePageMetadata(session, page, { inTrash: false, ...toTop }).then(({ page: restored }) => onPageChange(restored), () => {
-            onPageChange(page);
-            onStatus(i18next.t("trashView:toast.couldntRestore"), "error");
-          });
-        })}
+          void asPartOfStep(() => onPageMetadataChange(page, { inTrash: false, ...toTop }));
+        }))}
         onStatus={onStatus}
       />
     </Suspense>

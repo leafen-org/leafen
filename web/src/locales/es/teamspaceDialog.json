@@ -52,6 +52,7 @@
     "left": "Abandonó el espacio de equipo",
     "joinedName": "Te uniste a {{name}}",
     "leftName": "Saliste de {{name}}",
+    "leftKeptByGroups": "Sigues en {{name}} a través del grupo {{groupNames}}.",
     "duplicated": "Espacio de equipo duplicado"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Todos en el espacio de trabajo están en su espacio de equipo predeterminado, por lo que no se puede eliminar a nadie de él.",
     "lastOwner": "Un espacio de equipo necesita al menos un propietario. Primero haz propietario a otra persona.",
     "defaultRequired": "Un espacio de trabajo debe conservar al menos un espacio de equipo predeterminado.",
-    "conflict": "El espacio de equipo cambió mientras tanto. Compruébalo e inténtalo de nuevo."
+    "conflict": "El espacio de equipo cambió mientras tanto. Compruébalo e inténtalo de nuevo.",
+    "membersDenied": "No puedes cambiar los miembros de este espacio de equipo. Pídele a uno de sus propietarios que lo haga.",
+    "archiveDenied": "Solo los propietarios de este espacio de equipo pueden archivarlo o restaurarlo. Pídele a uno de ellos que lo haga.",
+    "defaultDenied": "Solo un propietario del espacio de trabajo que sea propietario de este espacio de equipo puede convertirlo en un espacio de equipo predeterminado.",
+    "accessDenied": "Solo los propietarios de este espacio de equipo pueden cambiar su nivel de acceso. Pídele a uno de ellos que lo haga.",
+    "settingsDenied": "No puedes cambiar la configuración de este espacio de equipo ni eliminarlo. Pídele a uno de sus propietarios que lo haga.",
+    "joinDenied": "No puedes unirte a este espacio de equipo directamente. Pídele a uno de sus propietarios que lo haga.",
+    "requestDenied": "Este espacio de equipo no acepta solicitudes para unirse.",
+    "leaveDenied": "No puedes abandonar este espacio de equipo porque formas parte de él a través de un grupo."
   },
   "memberList": {
     "search": "Buscar miembros",

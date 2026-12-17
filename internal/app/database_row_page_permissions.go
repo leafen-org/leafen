@@ -169,171 +169,6 @@ func databaseRowPageGrantee(app core.App, reference string) (string, error) {
 	return user.Id, nil
 }
 
-func validDatabaseRowPagePermissionRole(role string) bool {
-	switch role {
-	case "view", "comment", "edit", "full_access":
-		return true
-	}
-	return false
-}
-
-// changeDatabaseRowPagePermission grants, changes or removes one share of a
-// row page for someone with full access to it.
-func changeDatabaseRowPagePermission(
-	app core.App, principalID, rowID string, input databaseRowPagePermissionInput, now time.Time,
-) error {
-	return changeDatabaseRowPagePermissionNotifying(app, principalID, rowID, input, now, true)
-}
-
-// changeDatabaseRowPagePermissionNotifying is changeDatabaseRowPagePermission
-// telling the person a new share is theirs, or not, for a change that tells
-// them of the page itself (database_row_send.go).
-func changeDatabaseRowPagePermissionNotifying(
-	app core.App, principalID, rowID string, input databaseRowPagePermissionInput, now time.Time, invite bool,
-) error {
-	if err := app.RunInTransaction(databaseRowPagePermissionChange(principalID, rowID, input, now, invite)); err != nil {
-		return err
-	}
-	// A share of an unlinked item changes who its database's views show it to.
-	return announceUnlinkedRowShareChange(app, rowID)
-}
-
-// databaseRowPagePermissionChange is the change of who a row's page is
-// shared with, made in one transaction, which the webhooks that hear of a
-// page's permissions are told with it.
-func databaseRowPagePermissionChange(
-	principalID, rowID string, input databaseRowPagePermissionInput, now time.Time, invite bool,
-) func(txApp core.App) error {
-	write := databaseRowPagePermissionWrite(principalID, rowID, input, now, invite)
-	return func(txApp core.App) error {
-		if err := write(txApp); err != nil {
-			return err
-		}
-		recordPagePermissionsWebhookEvent(txApp, rowID, principalID)
-		return nil
-	}
-}
-
-// databaseRowPagePermissionWrite makes that change's shares.
-func databaseRowPagePermissionWrite(
-	principalID, rowID string, input databaseRowPagePermissionInput, now time.Time, invite bool,
-) func(txApp core.App) error {
-	return func(txApp core.App) error {
-		authority, err := authorizeDatabaseRowPage(txApp, principalID, rowID, permissionWorkspaceOwner)
-		if err == nil {
-			// Under a page in the trash it shares as it is, as a page in the trash does (refusePublicMutationInTrash).
-			err = refuseItemUnderTrash(txApp, authority)
-		}
-		if err != nil {
-			return err
-		}
-		params := dbx.Params{
-			"workspaceId": authority.WorkspaceID, "rowId": authority.RowID, "now": now.UnixMilli(),
-			"role": input.Role, "permissionId": strings.TrimSpace(input.PermissionID),
-		}
-		switch input.Action {
-		case "grant":
-			grantee, err := databaseRowPageGrantee(txApp, input.PrincipalID)
-			if err != nil {
-				return err
-			}
-			if grantee == "" {
-				return rowShareRefused("principalId is empty: it names whom the row's page is shared with, by id or email")
-			}
-			if !validDatabaseRowPagePermissionRole(input.Role) {
-				return rowShareRefused("role is %s, not %q", publicMutationRoles, input.Role)
-			}
-			workspace, err := txApp.FindRecordById(workspacesCollection, authority.WorkspaceID)
-			if err != nil {
-				return err
-			}
-			if _, err := authorizeOrganization(
-				txApp, grantee, workspace.GetString("organization"), permissionOrganizationActive,
-			); err != nil {
-				if isPermissionDenied(err) {
-					return rowShareOutsideRefused(false, "principalId names no person of this workspace's organization")
-				}
-				return err
-			}
-			if err := enforceSharingSecurityShare(
-				txApp, workspace.GetString("organization"), authority.WorkspaceID, publicMutationPrincipalUser, grantee,
-			); err != nil {
-				return err
-			}
-			if err := enforceTeamspaceShare(
-				txApp, authority.RowID, workspace.GetString("organization"), authority.WorkspaceID, publicMutationPrincipalUser, grantee,
-			); err != nil {
-				return err
-			}
-			actorRestricted, err := workspaceMemberRestricted(txApp, authority.WorkspaceID, principalID)
-			if err != nil {
-				return err
-			}
-			if err := enforceRestrictedUserShare(txApp, workspace.GetString("organization"), authority.WorkspaceID, principalID,
-				workspace.GetString("workspace_owner") == principalID, actorRestricted, grantee); err != nil {
-				return err
-			}
-			if err := refusePersonPageRestrictedShare(txApp, authority.WorkspaceID, authority.RowID, grantee); errors.Is(err, errPersonPageRestrictedInvite) {
-				return rowShareRefused("principalId names a restricted member of the workspace, with whom a person's page isn't shared")
-			} else if err != nil {
-				return err
-			}
-			stored, err := pageShareStoredPrincipal(txApp, authority.RowID, publicMutationPrincipalUser, grantee)
-			existed := stored != ""
-			if err != nil {
-				return err
-			}
-			shareID := securityRandomID()
-			params["id"], params["grantee"], params["actorId"] = shareID, grantee, principalID
-			if _, err := txApp.DB().NewQuery(`
-				INSERT INTO {{leafen_page_permissions}}
-					([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],
-					 [[created_by]],[[created_at]],[[updated_at]])
-				VALUES ({:id},{:workspaceId},{:rowId},'user',{:grantee},{:role},{:actorId},{:now},{:now})
-				ON CONFLICT ([[page_id]],[[principal_type]],[[principal_id]]) DO UPDATE SET
-					[[role]]=excluded.[[role]],[[updated_at]]=excluded.[[updated_at]],[[rule_id]]=''
-			`).Bind(params).Execute(); err != nil || existed || !invite {
-				return err
-			}
-			return notifyPageShareInvite(txApp, authority.WorkspaceID, authority.RowID, principalID, grantee, shareID, now)
-		case "update":
-			if params["permissionId"] == "" {
-				return rowShareRefused("permissionId is empty: it names the share to change")
-			}
-			if !validDatabaseRowPagePermissionRole(input.Role) {
-				return rowShareRefused("role is %s, not %q", publicMutationRoles, input.Role)
-			}
-			return expectOneDatabaseRowPagePermissionChange(txApp.DB().NewQuery(`
-				UPDATE {{leafen_page_permissions}} SET [[role]]={:role},[[updated_at]]={:now}
-				WHERE [[id]]={:permissionId} AND [[workspace_id]]={:workspaceId} AND [[page_id]]={:rowId} AND [[rule_id]]=''
-			`).Bind(params).Execute())
-		case "remove":
-			if params["permissionId"] == "" {
-				return rowShareRefused("permissionId is empty: it names the share to remove")
-			}
-			if err := expectOneDatabaseRowPagePermissionChange(txApp.DB().NewQuery(`
-				DELETE FROM {{leafen_page_permissions}}
-				WHERE [[id]]={:permissionId} AND [[workspace_id]]={:workspaceId} AND [[page_id]]={:rowId} AND [[rule_id]]=''
-			`).Bind(params).Execute()); err != nil {
-				return err
-			}
-			// A rule that names the person gives its share back.
-			return reconcileDatabasePageRuleGrantsOfPage(txApp, authority.RowID)
-		}
-		return rowShareRefused("action is grant, update or remove, not %q", input.Action)
-	}
-}
-
-func expectOneDatabaseRowPagePermissionChange(result sql.Result, err error) error {
-	if err != nil {
-		return err
-	}
-	if changed, _ := result.RowsAffected(); changed != 1 {
-		return rowShareRefused("permissionId names no share of this row's page; GET its shares for their ids")
-	}
-	return nil
-}
-
 // rowShareRefused refuses a change of who a row's page is shared with for
 // the reason given (request_refusal.go).
 func rowShareRefused(format string, args ...any) error {
@@ -355,6 +190,8 @@ func databaseRowPagePermissionError(event *core.RequestEvent, err error, step st
 	case errors.Is(err, errGuestInviteRequiresApproval):
 		return apiError(event, http.StatusForbidden, errorCodeGuestInviteRequiresApproval,
 			"Only the workspace's owners invite guests. Ask them to add this guest.")
+	case isDLPPolicyDecisionError(err):
+		return writeDLPPolicyError(event, err, "database-row-share-"+step)
 	}
 	return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeDatabaseRowPageFailed,
 		"Couldn't share the database row.", "database_row_page_permissions", step, errorCodeDatabaseRowPageFailed, err)
@@ -385,9 +222,17 @@ func mutateDatabaseRowPagePermission(event *core.RequestEvent) error {
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	now := time.Now().UTC()
-	// A key's call asks its person only for a change that would be made
+	// A key's call asks its person only for a change that would be made,
+	// made once and taken back under the page's sharing lock
 	// (user_key_acting_ask.go).
-	changed := rehearseBeforeAsking(event, databaseRowPagePermissionChange(user.Id, rowID, input, now, true))
+	var changed error
+	if userKeyAsksWhereItActs(event) {
+		release, err := lockDatabaseRowPageShares(event.App, rowID)
+		if changed = err; err == nil {
+			changed = rehearseBeforeAsking(event, databaseRowPagePermissionChange(user.Id, rowID, input, now, true))
+			release()
+		}
+	}
 	if changed == nil {
 		if asked, err := askBeforeActing(event); asked {
 			return err

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import { GuideCursor, GuideWindowBar } from "@/components/guide/GuideParts";
+import { GuideAgentFace, GuideChat, GuideChatAnswer, GuideChatAsk, GuideComposer, GuideWriteHint } from "@/components/guide/GuideChat";
+import { GuideCaret, GuideClick, GuideCursor, GuideWindowBar } from "@/components/guide/GuideParts";
 import { guideKeyCap } from "@/lib/menuKeyHint";
-import { serverUrl } from "@/lib/serverOrigin";
 import s from "./AgentPasteGuide.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 
@@ -16,7 +16,7 @@ export type AgentPasteGuideWords = {
   more: string;
   later: string;
   copied: string;
-  /** "Connected: Claude Code", as the step says it. */
+  /** "Connected: My AI agent", as the step says it. */
   connected: string;
   connectedBody: string;
   continueLabel: string;
@@ -24,126 +24,90 @@ export type AgentPasteGuideWords = {
   settingsLead: string;
   pasteHint: string;
   connectedListTitle: string;
+  /** The agent in the pictures: the person's own, whichever it is, so no product's name. */
+  agentName: string;
+  agentGreeting: string;
+  writeHint: string;
+  paste: string;
+  /** What the copied text asks, in a line; the rest of it shows as grey lines. */
+  pasted: string;
   agentStart: string;
+  agentAsks: string;
+  allow: string;
+  allowed: string;
   agentDone: string;
-  /** The text being copied: its first lines show as the agent got them. */
-  prompt: string;
 };
-
-/** The name an agent gives itself as it trades the code (the connect scripts name Claude Code so). */
-export const GUIDE_AGENT = "Claude Code";
-const AGENT = GUIDE_AGENT;
 
 const at = (ms: number) => ({ "--at": `${ms}ms` }) as CSSProperties;
 const between = (from: number, until: number) => ({ "--at": `${from}ms`, "--until": `${until}ms` }) as CSSProperties;
 const until = (ms: number) => ({ "--until": `${ms}ms` }) as CSSProperties;
 
-/** Where the text says agents reach Leafen: its first MCP address, or the active server's. */
-function mcpAddress(prompt: string): string {
-  return prompt.match(/https?:\/\/\S+\/api\/leafen\/mcp/u)?.[0] ?? serverUrl("/api/leafen/mcp");
-}
-
 /**
- * The guide's four screens: Leafen's [Copy text], the text pasted into Claude
- * Code and sent, Claude Code asking to run what adds Leafen, and Leafen saying
- * it connected. Leafen's screens are its own, drawn as they are where the
- * guide stands; Claude Code's are as it draws itself (the guide's stylesheet
- * says when they were seen), its long output cut short.
+ * The guide's four screens: Leafen's [Copy text], the text pasted into an
+ * agent's chat and sent, the agent asking to be allowed, and Leafen saying it
+ * connected. Leafen's screens are its own, drawn as they are where the guide
+ * stands; the agent's is the guides' plain chat (GuideChat), with no product's
+ * name, command, address or terminal in it, so that whoever never saw one
+ * sees the three things they do themselves: copy, paste, allow.
  */
 export function agentPasteGuideScreens(W: AgentPasteGuideWords): ReactNode[] {
-  const lines = W.prompt.split("\n");
-  // Claude Code folds a long paste to "[Pasted text #1 +n lines]", n its line breaks.
-  const pasted = `[Pasted text #1 +${lines.length - 1} lines]`;
-  // The text's one line for Claude Code (lib/agentConnection.ts), which runs
-  // the script Leafen makes for its code: it keeps a connection Claude Code
-  // holds to this Leafen that works, or trades the code and adds Leafen.
-  const command = lines.find((line) => line.includes("/connect/claude-code.sh"))?.trim()
-    ?? `curl -sSf '${mcpAddress(W.prompt).replace(/\/api\/leafen\/mcp$/u, "/api/leafen/v1/mcp/connect/claude-code.sh")}' -d 'code=lcc_…' | sh`;
-  const sent = (
-    <div className={s.sent}>
-      <span className={s.line}>{`❯ ${lines[0] ?? ""}`}</span>
-      <span className={s.line}>{`  ${lines[1] ?? ""}`}</span>
-      <span className={`${s.line} ${s.dim}`}>  …</span>
-    </div>
-  );
   const settings = W.place === "settings";
+  const pasted = (
+    <span className={s.pasted}>
+      {W.pasted}
+      <i aria-hidden="true" />
+      <i aria-hidden="true" />
+    </span>
+  );
   return [
     settings ? settingsScreen(W, false) : stepScreen(W, false),
-    <>
-      <GuideWindowBar title="~ — claude" />
-      <div className={s.terminal}>
-        <div className={s.welcome}>
-          <span className={s.line}>{" ▐▛███▜▌"}</span>
-          <span className={`${s.line} ${s.bold}`}>Claude Code</span>
-          <span className={s.line}>{"▝▜█████▛▘"}</span>
-          <span className={`${s.line} ${s.dim}`}>~/projects</span>
-          <span className={s.line}>{"  ▘▘ ▝▝"}</span>
-          <span />
-        </div>
-        <div className={s.gap} />
-        <div className={s.appear} style={at(2300)}>
-          {sent}
-          <div className={s.gap} />
-          <span className={`${s.line} ${s.claude}`}>✢ Envisioning…</span>
-          <div className={s.gap} />
-        </div>
-        <div className={s.rule} />
-        <div className={s.stack}>
-          <span className={`${s.line} ${s.vanish}`} style={until(1000)}>❯ </span>
-          <span className={`${s.line} ${s.flash}`} style={between(1000, 2300)}>{`❯ ${pasted}`}</span>
-          <span className={`${s.line} ${s.appear}`} style={at(2300)}>❯ </span>
-        </div>
-        <div className={s.rule} />
-        <div className={s.stack}>
-          <span className={`${s.line} ${s.dim} ${s.vanish}`} style={until(1000)}>  ? for shortcuts</span>
-          <span className={`${s.line} ${s.dim} ${s.flash}`} style={between(1000, 2300)}>  paste again to expand</span>
-          <span className={`${s.line} ${s.dim} ${s.appear}`} style={at(2300)}>  esc to interrupt</span>
-        </div>
-        <span className={`${s.keycap} ${s.flash}`} style={{ ...between(600, 1300), top: 62 }}>{guideKeyCap("⌘V")}</span>
-        <span className={`${s.keycap} ${s.flash}`} style={{ ...between(1800, 2400), top: 62 }}>{guideKeyCap("↵")}</span>
-      </div>
-    </>,
-    <>
-      <GuideWindowBar title="~ — claude" />
-      <div className={s.terminal}>
-        {sent}
-        <div className={s.gap} />
-        <span className={s.wrap}>{`⏺ ${W.agentStart}`}</span>
-        <div className={s.gap} />
-        <div className={s.stack}>
-          <span className={`${s.line} ${s.vanish}`} style={until(1600)}>
-            <span className={s.dim}>⏺</span>{` Bash(${command})`}
+    // Still, for a person who asked for less motion: the text in the box, and
+    // the key that put it there.
+    <GuideChat
+      title={W.agentName}
+      composer={(
+        <div className={s.writingPlace}>
+          <span className={`${s.keycap} ${s.flash} ${s.stillShown}`} style={between(700, 2300)}>
+            {W.paste}
+            <b dir="ltr">{guideKeyCap("⌘V")}</b>
           </span>
-          <span className={`${s.line} ${s.appear}`} style={at(1600)}>
-            <span className={s.ok}>⏺</span>{` Bash(${command})`}
-          </span>
-        </div>
-        <div className={s.stack}>
-          <div className={s.vanish} style={until(1600)}>
-            <span className={`${s.line} ${s.dim}`}>  ⎿  Waiting…</span>
-            <div className={s.gap} />
-            <div className={`${s.rule} ${s.askRule}`} />
-            <span className={`${s.line} ${s.ask} ${s.bold}`}> Bash command</span>
-            <span className={`${s.line} ${s.quoted}`}>{command}</span>
-            <span className={s.line}> Do you want to proceed?</span>
-            <span className={`${s.line} ${s.ask}`}> ❯ 1. Yes</span>
-            <span className={`${s.line} ${s.dim}`}>   2. Yes, and switch to auto mode</span>
-            <span className={`${s.line} ${s.dim}`}>   3. No</span>
-            <div className={s.gap} />
-            <span className={`${s.line} ${s.dim}`}> Esc to cancel · Tab to amend</span>
-          </div>
-          <div className={s.appear} style={at(1600)}>
-            {/* One line trades the code and adds Leafen: the key shows nowhere. */}
-            <span className={s.line}><span className={s.dim}>  ⎿  </span>Added http MCP server leafen to user config</span>
-            <div className={s.gap} />
-            <div className={s.appear} style={at(2400)}>
-              <span className={s.wrap}>{`⏺ ${W.agentDone}`}</span>
+          <GuideComposer send={<GuideCursor path={[{ at: 2100, on: "composer" }, { at: 2800, x: 0, y: 0 }]} clickAt={3000} />}>
+            <GuideClick at={300} />
+            <div className={s.stack}>
+              <span className={s.vanish} style={until(1100)}><GuideWriteHint><GuideCaret />{W.writeHint}</GuideWriteHint></span>
+              <span className={`${s.flash} ${s.stillShown}`} style={between(1100, 3200)}>{pasted}</span>
+              <span className={`${s.appear} ${s.stillLeftOut}`} style={at(3200)}><GuideWriteHint>{W.writeHint}</GuideWriteHint></span>
             </div>
+          </GuideComposer>
+        </div>
+      )}
+    >
+      <div className={`${s.stack} ${s.opening}`}>
+        <div className={`${s.greeting} ${s.vanish} ${s.stillShown}`} style={until(3200)}>
+          <GuideAgentFace large />
+          <span>{W.agentGreeting}</span>
+        </div>
+        <div className={`${s.sent} ${s.appear} ${s.stillLeftOut}`} style={at(3200)}><GuideChatAsk>{pasted}</GuideChatAsk></div>
+      </div>
+    </GuideChat>,
+    // Still: the agent asking, its button not pressed yet.
+    <GuideChat title={W.agentName} composer={<GuideComposer><GuideWriteHint>{W.writeHint}</GuideWriteHint></GuideComposer>}>
+      <GuideChatAsk>{pasted}</GuideChatAsk>
+      <GuideChatAnswer className={s.fadeIn} style={at(400)}>
+        {W.agentStart}
+        <div className={`${s.askCard} ${s.fadeIn}`} style={at(1100)}>
+          <strong>{W.agentAsks}</strong>
+          <div className={s.stack}>
+            <span className={`${s.allow} ${s.vanish} ${s.stillShown}`} style={until(3000)}>
+              {W.allow}
+              <GuideCursor path={[{ at: 1700, x: 60, y: 70 }, { at: 2500, x: 0, y: 0 }]} clickAt={2700} />
+            </span>
+            <span className={`${s.allowed} ${s.appear} ${s.stillLeftOut}`} style={at(3000)}>{`✓ ${W.allowed}`}</span>
           </div>
         </div>
-        <span className={`${s.keycap} ${s.flash}`} style={{ ...between(1000, 1600), top: 164 }}>{guideKeyCap("↵")}</span>
-      </div>
-    </>,
+      </GuideChatAnswer>
+      <GuideChatAnswer className={`${s.fadeIn} ${s.stillLeftOut}`} style={at(3500)}>{W.agentDone}</GuideChatAnswer>
+    </GuideChat>,
     settings ? settingsScreen(W, true) : stepScreen(W, true),
   ];
 }
@@ -216,7 +180,7 @@ function settingsScreen(W: AgentPasteGuideWords, connected: boolean): ReactNode 
               </div>
               <strong className={s.listTitle}>{W.connectedListTitle}</strong>
               <div className={`${s.listRow} ${s.fadeIn}`} style={at(300)}>
-                <strong>{AGENT}</strong>
+                <strong>{W.agentName}</strong>
               </div>
             </>
           ) : (

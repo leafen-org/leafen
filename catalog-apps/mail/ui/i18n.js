@@ -16,6 +16,12 @@ const SHAPE = {
     ],
     "total": [
       "count"
+    ],
+    "toWho": [
+      "names"
+    ],
+    "unopenable": [
+      "count"
     ]
   },
   "lists": [],

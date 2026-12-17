@@ -116,6 +116,8 @@ type notionImportJobPayload struct {
 	CommentPagesDone   int    `json:"commentPagesDone,omitzero"`
 	CommentPagesTotal  int    `json:"commentPagesTotal,omitzero"`
 	PeopleContinuation string `json:"peopleContinuation,omitempty"`
+	// Whom the plan invites and the workspace didn't take (notion_migration_people_step.go).
+	notionMigrationPeoplePassed
 	// Once the pages' comments came, the blocks' (notion_migration_comment_discussions.go).
 	notionMigrationRunOrder
 	CommentBlocks      bool   `json:"commentBlocks,omitzero"`

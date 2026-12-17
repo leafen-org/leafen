@@ -52,6 +52,7 @@ export async function makeMyTaskHere(session: Session, workspaceId: string, sour
   await pageReady;
   // The first To-do option is the first of its group the source lists (myTaskStatus.wire), as the server reads it back.
   const status = source.firstToDoOptionId ? source.statusOptions?.find(({ group }) => group === "todo") : undefined;
+  const made = Date.now();
   return taskWithDue({
     rowId: row.id, pageId: source.pageId, dataSourceId: source.dataSourceId, databaseTitle: source.title,
     title: "", icon: "", iconType: "none",
@@ -60,8 +61,9 @@ export async function makeMyTaskHere(session: Session, workspaceId: string, sour
     dueStart: "", dueEnd: "",
     titlePropertyId: source.titlePropertyId, dueDatePropertyId: source.dueDatePropertyId, assignees: [me],
     ...(source.untitledName ? { untitledName: source.untitledName } : {}),
-    // Made now, so the views that never placed it show it first among those (myTasksViewOrder.ts).
-    created: Date.now(),
+    // Made now, so the views that never placed it show it first among those (myTasksViewOrder.ts); by the person, who
+    // is its last editor too.
+    created: made, updated: made, createdBy: me, lastEditedBy: me,
   }, dueValue(undefined));
 }
 

@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fayl",
-      "closeWindow": "Oynani yopish"
+      "closeWindow": "Oynani yopish",
+      "switchService": "Xizmatni almashtirish",
+      "openOnWeb": "Vebda ochish",
+      "print": "Chop etish…"
     },
     "edit": {
       "title": "Tahrirlash",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Ko‘rinish",
-      "developerTools": "Ishlab chiquvchi vositalari"
+      "reload": "Qayta yuklash",
+      "forceReload": "Majburiy qayta yuklash",
+      "developerTools": "Ishlab chiquvchi vositalari",
+      "sidebar": "Yon panelni ko‘rsatish/yashirish",
+      "zoomIn": "Kattalashtirish",
+      "zoomOut": "Kichiklashtirish",
+      "actualSize": "Haqiqiy o‘lcham",
+      "fullScreen": "To‘liq ekranga o‘tish"
+    },
+    "history": {
+      "title": "Tarix",
+      "back": "Orqaga",
+      "forward": "Oldinga"
     },
     "window": {
       "title": "Oyna",
@@ -73,7 +88,14 @@
     "keepInBackground": "Fonda qoldirish",
     "showImmediately": "Darhol ko‘rsatish"
   },
+  "caption": {
+    "minimize": "Kichraytirish",
+    "maximize": "Kattalashtirish",
+    "restore": "Tiklash",
+    "close": "Yopish"
+  },
   "text": {
+    "menu": "Matn menyusi",
     "addToDictionary": "Lug‘atga qo‘shish",
     "disableSpellCheck": "Imlo tekshiruvini o‘chirish",
     "enableSpellCheck": "Imlo tekshiruvini yoqish",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Barcha fayllar"
   },
+  "page": {
+    "leaveAsk": "Rostdan ham bu sahifadan chiqmoqchimisiz?",
+    "leave": "Sahifadan chiqish",
+    "stay": "Sahifada qolish"
+  },
   "fatal": {
     "windowFailed": "Leafen o‘z oynasini ocha olmadi: {{error}}",
     "webviewMissing": "Leafen oynasini ochish uchun Microsoft Edge WebView2 Runtime kerak. OK tugmasini tanlasangiz, uni taqdim etuvchi sahifa ochiladi; uni o‘rnatib, Leafen’ni qayta oching."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen joylashuvingizdan faqat biror joy uchun “Joriy joylashuv”ni tanlaganingizda foydalanadi.",
     "camera": "Leafen kameradan faqat serverning QR kodini skanerlashni tanlaganingizda foydalanadi.",
-    "faceId": "Leafen Face ID’dan faqat ushbu telefoningizdagi Leafen’ga qayta kirganingizda foydalanadi."
+    "microphone": "Leafen mikrofondan faqat foydalanayotgan ekraningiz so‘raganda foydalanadi — masalan, messenjerdagi klip yoki huddle, yoki ovoz yozadigan ilova.",
+    "computerCamera": "Leafen kameradan faqat foydalanayotgan ekraningiz so‘raganda foydalanadi — masalan, messenjerdagi video klip yoki huddle, yoki kameradan foydalanadigan ilova."
+  },
+  "phonePush": {
+    "newNotice": "Yangi bildirishnoma"
   }
 }

@@ -11,22 +11,9 @@ import { CheckIcon, FilterIcon } from "@/icons/leafen";
 import { PhoneSheetGroup, PhoneSheetRow, PhoneSheetRowMore, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { useEdgeFadeAsSized } from "@/lib/edgeFade";
 import { SearchClearButton } from "@/components/PageActionSearch";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 
 type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
-
-/**
- * Whether what is typed finds a row: its letters, in order, case aside, in
- * the row's name followed by its type's name ("점수 숫자"), a fuzzy test over
- * the name and the type's name: "숫자" finds a number property, "prt" finds
- * "Priority", "tpr" and "number" nothing. A row stays in its place among the
- * others.
- */
-function pickerFound(text: string, query: string) {
-  const line = text.toLocaleLowerCase();
-  let at = 0;
-  for (let index = 0; index < line.length && at < query.length; index++) if (line[index] === query[at]) at++;
-  return at === query.length;
-}
 
 /** A sheet row's state, as the filter list marks a filter it has. */
 export type SheetRowMark = { applied?: boolean; unsaved?: boolean; value?: ReactNode };
@@ -80,13 +67,14 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
   const scrollRef = useRef<HTMLDivElement>(null);
   useEdgeFadeAsSized(scrollRef, 1.7);
   const [search, setSearch] = useState("");
-  const query = search.trim().toLocaleLowerCase();
+  // What is typed finds a row by its letters in order, as typed, in the row's name followed by its type's name
+  // ("점수 숫자", lettersInOrder): "숫자" finds a number property, "Prop 1" finds "Prop 01", " sco" finds no "Score".
   // The name property first, then the others by name, as every list of a
   // database's properties — not the table's column order.
-  const found = properties.filter((property) => !query || pickerFound(`${property.name} ${propertyTypeLabel(property.type)}`, query));
+  const found = properties.filter((property) => lettersInOrder(`${property.name} ${propertyTypeLabel(property.type)}`, search));
   const matches = keepOrder ? found : propertyPickerOrder(found);
   const rows: Array<{ id: string; label: string; property?: PickerProperty; pick(): void }> = [
-    ...(leading && (!query || pickerFound(leading.label, query)) && !sheet ? [{ id: "__leading", label: leading.label, pick: leading.onPick }] : []),
+    ...(leading && lettersInOrder(leading.label, search) && !sheet ? [{ id: "__leading", label: leading.label, pick: leading.onPick }] : []),
     ...matches.map((property) => ({ id: property.id, label: property.name, property, pick: () => onPick(property) })),
   ];
   const picker = useNativeAutocomplete({ items: rows, query: search, onQuery: setSearch, inputRef, listRef, popoverRef,
@@ -96,7 +84,7 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
     const check = <CheckIcon size="small" className={styles.sheetCheck} aria-hidden="true" />;
     const leadingRow = leading ? <PhoneSheetRow icon={leading.icon} label={leading.label} more={leadingApart}
       value={checked === "" ? check : undefined} onPress={leading.onPick} /> : null;
-    const leadingShown = Boolean(leadingRow) && !leadingApart && (!query || Boolean(leading && pickerFound(leading.label, query)));
+    const leadingShown = Boolean(leadingRow) && !leadingApart && Boolean(leading && lettersInOrder(leading.label, search));
     return (
       <div ref={popoverRef} className={`${sheetStyles.stack} ${sheetStyles.propertyRows}`} data-property-picker data-property-picker-sheet>
         {leadingApart && leadingRow ? <PhoneSheetGroup>{leadingRow}</PhoneSheetGroup> : null}
@@ -130,7 +118,12 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
         </PhoneSheetGroup>
         {/* Finding none, the search's group holds the search alone and "결과 없음" stands under it in small grey words. */}
         {!rows.length && !leadingShown ? <div className={styles.sheetEmpty} data-picker-empty data-apart={emptyApart ? "true" : undefined}>{labels.noSearchResults}</div> : null}
-        {footer ? <PhoneSheetGroup><PhoneSheetRow icon={footer.icon} label={footer.sheetLabel ?? footer.label} onPress={footer.onClick} /></PhoneSheetGroup> : null}
+        {/* Under properties that open more, the footer opens more too ("고급 필터 ›"); under ones picked at once it is an action in
+            grey, its hint at its end ("고급 필터 · 규칙 2개"), as the list's own footer. */}
+        {footer ? <PhoneSheetGroup className={sheetOpensMore ? undefined : styles.sheetAction}>
+          <PhoneSheetRow icon={footer.icon} label={footer.sheetLabel ?? footer.label} value={sheetOpensMore ? undefined : footer.hint}
+            more={sheetOpensMore} muted={!sheetOpensMore} onPress={footer.onClick} data={{ "data-picker-footer": "" }} />
+        </PhoneSheetGroup> : null}
       </div>
     );
   }

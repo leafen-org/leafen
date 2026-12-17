@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
-import { contentGraphOutboxOf, sendContentGraphChange } from "@/lib/contentGraphSend";
+import { contentGraphOutboxOf, keepContentGraphChange, sendContentGraphChange } from "@/lib/contentGraphSend";
 import { createNativeContentGraphWriteCoordinator } from "@/lib/nativeContentGraphWriteCoordinator";
 import { tellPageEditedHere } from "@/lib/pageEditedHere";
 import type { BlockChangeText } from "@/lib/blockChangeText";
@@ -61,7 +61,7 @@ export function usePeopleDatabaseWrites({ input, graph, setGraph, onReread }: {
       ...(outbox ? {
         pagesWaiting: outbox.graphPagesWaiting,
         keep: (pageId: string, mutationId: string, operations: GraphOperation[], text?: BlockChangeText) => {
-          void outbox.keepGraph({ mutationId, operations, pageId, ...text }).catch(() => undefined);
+          void keepContentGraphChange(outbox, pageId, mutationId, operations, text).catch(() => undefined);
         },
       } : {}),
       write: (pageId, mutationId, operations, signal, text) => sendContentGraphChange(session, pageId, operations, { mutationId, signal, ...text }),
@@ -105,7 +105,7 @@ export function usePeopleDatabaseWrites({ input, graph, setGraph, onReread }: {
     },
     onDateCommand: () => {},
     isLatestCommand: (key: string) => history.isLatest(key),
-    dropCommand: (key: string) => history.drop(key),
+    dropCommand: (key: string, taken?: boolean) => history.drop(key, taken),
   }) as ReturnType<typeof useDatabaseDateCommandHistory>, [history]);
   const onStatus = useCallback<ProductStatusSink>((message, tone) => {
     if (tone === "error") notify(message, "error");

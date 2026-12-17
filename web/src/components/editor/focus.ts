@@ -1,5 +1,5 @@
 import { afterNextPaint } from "@/lib/afterPress";
-import { holdTypingForField, holdingComposition, holdingTyping, waitForHeldComposition } from "@/lib/pageTitleFocus";
+import { focusWaitingHold, holdTypingForField, holdingComposition, holdingTyping, waitForHeldComposition } from "@/lib/pageTitleFocus";
 import { queryPlaced } from "@/lib/popoverLayer";
 import { liveField } from "@/lib/sleepingFields";
 import { childrenScope } from "./blockOccurrences";
@@ -70,7 +70,7 @@ const CARET_WAIT_MS = 5000;
  * next, the hold begun after the caret came taking the focus from it).
  */
 export function holdTypingForCaret() {
-  if (holdingTyping()) return;
+  if (holdingTyping() || focusWaitingHold()) return;
   endCaretWait?.(true);
   const back = document.activeElement;
   void holdTypingForField(() => new Promise<boolean>((resolve) => {
@@ -117,11 +117,7 @@ export function caretBeingPlaced() {
  * a few on, what is typed meanwhile waiting for it (holdTypingForCaret).
  */
 export function focusEditable(key: string, position: CaretPos = "end", attempts = 12, scope?: string): boolean {
-  const ask = ++latestAsk;
-  if (askFocus(ask, key, position, attempts, scope)) return true;
-  // From after this step: what asked may still be using the focus.
-  if (attempts > 0) queueMicrotask(() => { if (ask === latestAsk && settledAsk !== ask) holdTypingForCaret(); });
-  return false;
+  return askFocus(++latestAsk, key, position, attempts, scope, attempts > 0 ? 8 : 0);
 }
 
 /**
@@ -371,7 +367,7 @@ export function focusEditableNextFrame(key: string, position: CaretPos = "end", 
   focusNextFrame(() => ({ key, position }), unless);
 }
 
-function askFocus(ask: number, key: string, position: CaretPos, attempts: number, scope?: string): boolean {
+function askFocus(ask: number, key: string, position: CaretPos, attempts: number, scope?: string, tries = 0): boolean {
   if (ask !== latestAsk || settledAsk === ask) return false;
   // A syllable being made in what is held is let finish first, wherever the
   // caret was asked for: moved now it is cut (2026-11-05: a press on a new page's
@@ -385,6 +381,12 @@ function askFocus(ask: number, key: string, position: CaretPos, attempts: number
     placing -= 1;
   }
   if (placed || attempts <= 0) settle(ask, placed);
+  // A line made in this step is drawn by the page's render and its views a few microtasks on, before the next key: it
+  // takes the caret then, not a frame on, what is typed meanwhile not going through what holds the typing, where a
+  // syllable begun was cut or kept as the caret moved (2026-12-14); else it is asked for each frame, what is typed held.
+  else if (tries > 0) queueMicrotask(() => {
+    if (!askFocus(ask, key, position, attempts, scope, tries - 1) && tries === 1 && ask === latestAsk && settledAsk !== ask) holdTypingForCaret();
+  });
   else askFocusNextFrame(ask, key, position, attempts - 1, scope);
   return placed;
 }

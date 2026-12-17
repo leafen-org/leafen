@@ -3,9 +3,10 @@ import { readMyTaskSources, readMyTasksToTheEnd } from "@/databaseToolbarConfigA
 import type { DatabaseMyTask, DatabaseMyTaskSource, DatabaseMyTaskSources } from "@/databaseToolbarConfigWire.generated";
 import { keptSentFor } from "@/lib/keptSentFor";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import type { Session } from "@/types";
 import { tasksWithKept } from "./myTasksKept";
+import { readMyTaskViewsAhead } from "./myTaskViewsKept";
 
 /**
  * The sources "내 작업" reads its tasks from, wherever it shows — its page,
@@ -31,9 +32,10 @@ const lastRead = new Map<string, Read>();
  * read that began once the server had made it (2026-11-25: a board's
  * "+ 새 작업" card left empty with Escape went from view while the server kept
  * the task — the board reads the list again as it makes a task, and that read
- * came back before the server had it). With `keepOffline` (Home), a server that doesn't answer
- * leaves the tasks last read in view, or says they aren't available offline,
- * and they are read again when it may answer.
+ * came back before the server had it). A server out of reach leaves the tasks
+ * in view, and they are read again when it may answer; with none in view the
+ * page says they couldn't be read, and with `keepOffline` (Home) those last
+ * read in this visit show, or that they aren't available offline.
  */
 export function useMyTasksRead(session: Session | undefined, workspaceId: string | undefined, { keepOffline = false } = {}) {
   const key = session && workspaceId ? `${session.user.id}\u0000${workspaceId}` : "";
@@ -42,10 +44,10 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
   const [tasks, setTasks] = useState<DatabaseMyTask[] | null>(kept?.tasks ?? null);
   const [failed, setFailed] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [attempt, setAttempt] = useState(0), [tries] = useState(triesInRow);
   const tasksInView = useRef(false);
   tasksInView.current = tasks !== null;
-  // Each task made here, whether the server has made it yet (afterPageMade).
+  // Each task made here or brought back, whether the server has it yet (taskMade).
   const madeHere = useRef(new Map<string, { made: boolean }>());
   useEffect(() => {
     if (!session || !workspaceId) return undefined;
@@ -54,6 +56,8 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
     // This read tells of the tasks the server had made as it began; those made here since stay if it misses them.
     const before = new Map([...madeHere.current].map(([rowId, task]) => [rowId, { ...task }]));
     setFailed(false);
+    // The views that show them are read with them, so the person's own draws as they come (myTaskViewsKept.ts).
+    if (!tasksInView.current) readMyTaskViewsAhead(session, workspaceId);
     const sourcesRead = readMyTaskSources(session, workspaceId, controller.signal);
     // Each read shows what this device keeps for its tasks on top (myTasksKept.ts); its first window too, unless the whole list came first.
     let whole = false;
@@ -85,25 +89,33 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
       });
     }, (error: unknown) => {
       if (controller.signal.aborted) return;
-      if (!keepOffline || !isServerUnreachable(error)) {
-        setFailed(true);
-        return;
-      }
+      const away = isServerUnreachable(error);
+      // The tasks in view stay while the server is out of reach: a change made here then reads them again, and the list,
+      // with its ⌘Z, gave way to "couldn't be read" at that change.
+      if (!away || (!keepOffline && !tasksInView.current)) setFailed(true);
+      if (!away) return;
       setOffline(true);
-      stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1));
+      stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1), tries);
     });
     return () => {
       controller.abort();
       stopRetry?.();
     };
-  }, [attempt, keepOffline, session, workspaceId]);
+  }, [attempt, keepOffline, session, tries, workspaceId]);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
-  /** A task made here joins the list at once: first with `first`, else last. */
-  const taskMade = useCallback((task: DatabaseMyTask, first = false) => {
+  /**
+   * A task made here, or brought back from the trash, joins the list at once:
+   * first with `first`, else last. It stays though a read misses it until one
+   * that began once the server had it (`has`: its making's answer, else what is given).
+   */
+  const taskMade = useCallback((task: DatabaseMyTask, first = false, has: Promise<unknown> = afterPageMade(task.rowId)) => {
     const made = { made: false };
     madeHere.current.set(task.rowId, made);
-    void afterPageMade(task.rowId).then(() => { made.made = true; });
-    setTasks((current) => first ? [task, ...current ?? []] : [...current ?? [], task]);
+    void has.then(() => { made.made = true; });
+    setTasks((current) => {
+      const others = (current ?? []).filter(({ rowId }) => rowId !== task.rowId);
+      return first ? [task, ...others] : [...others, task];
+    });
   }, []);
   return { sources, setSources, tasks, failed, offline, reload, taskMade };
 }

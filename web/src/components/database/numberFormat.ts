@@ -277,18 +277,27 @@ function numberValueText(value: unknown, format: NumberFormat, decimals: number 
 }
 
 /**
- * A number chart's value: thousands and more in the reader's short words, its
- * currency kept ("US$1천" for 1,000 dollars in Korean); a percent, or chosen
- * decimals, as the property shows it.
+ * A number chart's value: a currency in the reader's short words whatever its
+ * size, its sign kept ("US$13" for 12.5 dollars, "US$999", "US$556만" for
+ * 5,555,555 dollars in Korean, "€0.12"); a number, one with commas, a percent
+ * and bitcoin as the property's cell writes them ("5555555", "5,555,555",
+ * "5555%"), as do chosen decimals.
  */
 export function compactNumberValue(value: number, format: NumberFormat = "number", decimals?: number) {
-  if (decimals !== undefined || format === "percent" || format === "bitcoin" || !Number.isFinite(value) || Math.abs(value) < 1000) {
+  if (decimals !== undefined || format === "bitcoin" || !numberFormatCode(format) || !Number.isFinite(value)) {
     return formatNumberValue(value, format, decimals);
   }
-  const plain = format === "number" || format === "comma";
-  const currency = plain ? {} : { style: "currency" as const, currency: CURRENCIES[format as Currency] };
-  // A currency in the language's own digits, as its cell (formatNumberValue).
-  return intlNumberText(new Intl.NumberFormat(plain ? activeNumberLocale() : ownDigitsNumberLocale(), { notation: "compact", ...currency }), value);
+  return compactCurrencyText(value, format);
+}
+
+/**
+ * A currency in the reader's short words at any size, its sign kept and in the
+ * language's own digits as its cell's (formatNumberValue): "US$1.2" for 1.23
+ * dollars, "US$0.12", "US$1.2천", "₩123만" in Korean.
+ */
+export function compactCurrencyText(value: number, format: NumberFormat) {
+  const currency = CURRENCIES[format as Currency];
+  return intlNumberText(new Intl.NumberFormat(ownDigitsNumberLocale(), { notation: "compact", style: "currency", currency }), value);
 }
 
 // Move the decimal point in the numeric text rather than multiplying a

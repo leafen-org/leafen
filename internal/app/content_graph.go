@@ -1,88 +1,14 @@
 package app
 
 import (
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
-
-type storedGraphMutation struct {
-	MutationID  string `db:"mutation_id"`
-	RequestHash string `db:"request_hash"`
-	Cursor      int    `db:"cursor"`
-	CountsJSON  string `db:"counts_json"`
-	StateVector string `db:"state_vector"`
-}
-
-type storedGraphMutationReceipt struct {
-	graphMutationCounts
-	TextUpdate         string                    `json:"textUpdate,omitempty"`
-	Page               *graphPageMutationReceipt `json:"page,omitempty"`
-	MergedBlockContent bool                      `json:"mergedBlockContent,omitzero"`
-	DateUndo           *databaseDateCommand      `json:"dateUndo,omitempty"`
-	DependencyShifts   int                       `json:"dependencyShifts,omitzero"`
-	// DependencyShiftTasks tells the moved rows are tasks.
-	DependencyShiftTasks bool `json:"dependencyShiftTasks,omitzero"`
-	// DependencyShiftsDenied counts the rows left where they were because
-	// the writer may not change them.
-	DependencyShiftsDenied int `json:"dependencyShiftsDenied,omitzero"`
-	// What the change alone changed in its page's graph, when that is its
-	// rows and its databases' sources, views and properties
-	// (content_graph_changed_rows.go).
-	graphChangedParts
-}
-
-// storedGraphMutationReplay finds the change a page already took under a
-// mutation ID and answers with its receipt as a duplicate. The same ID sent
-// with another request is a conflict.
-func storedGraphMutationReplay(
-	app core.App,
-	ownerID string,
-	pageID string,
-	mutationID string,
-	requestHash string,
-) (graphMutationReceipt, bool, error) {
-	var stored storedGraphMutation
-	err := app.DB().NewQuery(`
-		SELECT [[mutation_id]], [[request_hash]], [[cursor]], [[counts_json]], [[state_vector]]
-		FROM {{leafen_graph_mutations}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[mutation_id]] = {:mutationId}
-	`).Bind(dbx.Params{"owner": ownerID, "pageId": pageID, "mutationId": mutationID}).One(&stored)
-	if errors.Is(err, sql.ErrNoRows) {
-		return graphMutationReceipt{}, false, nil
-	}
-	if err != nil {
-		return graphMutationReceipt{}, false, err
-	}
-	if stored.RequestHash != requestHash {
-		return graphMutationReceipt{}, false, graphConflictError(
-			errorCodeGraphMutationIDReused, "This ID was used for a different content change.",
-		)
-	}
-	storedReceipt := storedGraphMutationReceipt{}
-	if err := json.Unmarshal([]byte(stored.CountsJSON), &storedReceipt); err != nil {
-		return graphMutationReceipt{}, false, err
-	}
-	dateCommand := ""
-	if storedReceipt.DateUndo != nil {
-		dateCommand = stored.MutationID
-	}
-	return graphMutationReceipt{
-		MutationID: stored.MutationID, Cursor: stored.Cursor,
-		Counts: storedReceipt.graphMutationCounts, Duplicate: true,
-		StateVector: stored.StateVector, TextUpdate: storedReceipt.TextUpdate,
-		Page: storedReceipt.Page, MergedBlockContent: storedReceipt.MergedBlockContent,
-		DateCommand: dateCommand, DependencyShifts: storedReceipt.DependencyShifts,
-		DependencyShiftTasks: storedReceipt.DependencyShiftTasks, DependencyShiftsDenied: storedReceipt.DependencyShiftsDenied,
-	}, true, nil
-}
 
 type storedGraphReadItem struct {
 	Kind             string `db:"kind"`
@@ -148,7 +74,26 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 	}
 	var answered graphMutationReceipt
 	taken := false
+	turns := input.InTurn
 	for turn, input := range changes {
+		// A row's values among them are taken as their own route takes them (content_graph_row_values_turn.go).
+		if inTurn && turns[turn].RowValues != nil {
+			receipt, refused, answer := p.takeRowValuesTurn(event, user.Id, pageID, turns[turn], turn)
+			if refused {
+				return answer
+			}
+			taken, answered = taken || !receipt.Duplicate, receipt
+			continue
+		}
+		// So is what only a route of its own takes: rows to the trash or back, a row's icon, a task's status (content_graph_route_turn.go).
+		if inTurn && len(turns[turn].ByRoute) > 0 {
+			receipt, refused, answer := takeRouteTurn(event, turns[turn], turn)
+			if refused {
+				return answer
+			}
+			taken, answered = taken || !receipt.Duplicate, receipt
+			continue
+		}
 		// A change of several refused says which (inTurn[n]).
 		placed := func(err error) error { return graphRefusalInTurn(err, inTurn, turn) }
 		// The templates the rows it writes start from or were chosen for, filled once it is taken (content_graph_row_templates.go).
@@ -167,7 +112,7 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		}
 		// A row's icon, cover and style change on its page, not with its row
 		// (content_graph_row_presentation.go); a button's Slack steps post where this server can.
-		if err := refuseGraphChangeBeforeSaving(p.app, pageID, input); err != nil {
+		if err := refuseGraphChangeBeforeSaving(event.Request, p.app, pageID, input); err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
 		if err := validateContentGraphCompoundInput(&input); err != nil {
@@ -196,8 +141,6 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		if err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphMutationFailed, "Couldn't save the content.")
 		}
-		// The typing the page's room took before the change is stored first.
-		storeRoomTypingAhead(event.Request.Context(), p.app, pageID)
 		receipt, err := p.applyContentGraphMutationContext(
 			event.Request.Context(), user.Id, pageID, input,
 			// A block added after the page's last goes in without its siblings'
@@ -208,7 +151,7 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 			// A column's options are checked against the ones it holds; an agent's key leaves none out that pages hold (database_option_removal.go).
 			contentGraphMutationHooks{EnforcePageLock: true, PersonChange: !fills, LiftedTextBlockIDs: lifted, SearchFromNamedBlocks: true,
 				StructuralAppend: true, Words: words, Typing: typing, TellRoom: true, CheckOperations: databaseOptionChangesChecked(event.Get(userKeyAuthorityKey) != nil),
-				KeepsEditTime: fills, LeafenOwn: fills, SuppressNotifications: fills, SuppressAutomationEvents: fills},
+				KeepsEditTime: fills, LeafenOwn: fills, SuppressNotifications: fills, SuppressAutomationEvents: fills, HidesPropertiesMadeOutsideViews: true},
 		)
 		if err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphMutationFailed, "Couldn't save the content.")
@@ -243,6 +186,9 @@ func readContentGraph(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("id"))
+	refused := func(problem string) error {
+		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, refusalMessage("Check the content query.", problem))
+	}
 	// A window holds maxGraphReadItems unless the reader asks for up to maxGraphReadWindowItems: a whole read
 	// takes fewer windows, each a round trip and the page's access read again (2026-12-05: a table of 50,000
 	// rows opened after its 500 windows, 80-90 s on a NAS-class server).
@@ -250,77 +196,90 @@ func readContentGraph(event *core.RequestEvent) error {
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 || parsed > maxGraphReadWindowItems {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+			return refused(queryCountProblem("limit", maxGraphReadWindowItems, raw))
 		}
 		limit = parsed
 	}
 	cursor, err := decodeGraphCursor(event.Request.URL.Query().Get("cursor"))
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query position.")
+		return refused(queryCursorProblem)
 	}
 	// rows=none reads the page without its databases' rows.
 	withRows := true
-	switch event.Request.URL.Query().Get("rows") {
+	rows := event.Request.URL.Query().Get("rows")
+	switch rows {
 	case "":
 	case "none":
 		withRows = false
 	default:
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+		return refused(queryChoiceProblem("rows", "none", rows))
 	}
 	// text=blocks gives the page's text blocks their words from its
 	// collaborative document, as a public page's read does
 	// (public_content_ygo_projection.go): a preview that draws the page
 	// without opening it, the layout builder's "콘텐츠", shows its words.
 	withText := false
-	switch event.Request.URL.Query().Get("text") {
+	text := event.Request.URL.Query().Get("text")
+	switch text {
 	case "":
 	case "blocks":
 		withText = true
 	default:
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+		return refused(queryChoiceProblem("text", "blocks", text))
 	}
 	// since=N reads only the rows the page's changes after position N
 	// changed, when they say which, or else its first window, as without it.
 	since := -1
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("since")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
-		if err != nil || parsed < 0 || cursor != "" || !withRows {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query position.")
+		if err != nil || parsed < 0 {
+			return refused(fmt.Sprintf("since is the position of one of the page's changes, 0 or more, not %.80q", raw))
+		}
+		if cursor != "" || !withRows {
+			return refused("since goes without cursor and rows")
 		}
 		since = parsed
 	}
 	// blocks=page with since says the reader takes the page's blocks among
-	// what its changes changed (changedBlocks); a reader that doesn't say so
-	// reads the page whole after a change of its blocks.
-	withBlocks := false
-	switch event.Request.URL.Query().Get("blocks") {
+	// what its changes changed (changedBlocks), blocks=changed those the
+	// changes named alone where they named them (changedBlocksOnly, the
+	// others gone in goneBlocks); a reader that doesn't say so reads the page
+	// whole after a change of its blocks.
+	blocksTaken := graphBlocksNotTaken
+	blocks := event.Request.URL.Query().Get("blocks")
+	switch blocks {
 	case "":
-	case "page":
+	case "page", "changed":
 		if since < 0 {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+			return refused("blocks goes with since, the position the page's blocks are read from")
 		}
-		withBlocks = true
+		blocksTaken = map[string]graphBlocksTaken{"page": graphBlocksTakenWhole, "changed": graphBlocksTakenChanged}[blocks]
 	default:
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+		return refused(queryChoiceProblem("blocks", "page, changed", blocks))
 	}
 	// external=<page>.<position>,… reads only the rows the changes of other
 	// pages the page shows rows of changed (content_graph_external_changed_rows.go).
 	external, ok := parseGraphExternalSince(event.Request.URL.Query().Get("external"))
-	if !ok || external != nil && (cursor != "" || !withRows || since >= 0) {
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query position.")
+	if !ok {
+		return refused(fmt.Sprintf("external lists other pages, each once and at most %d, with the position of its changes: "+
+			"<page ID>.<position>, with a comma between", maxGraphExternalPages))
+	}
+	if external != nil && (cursor != "" || !withRows || since >= 0) {
+		return refused("external goes without cursor, rows and since")
 	}
 	// words=page gives a page's first window its words at the same moment
 	// (content_graph_words.go).
 	withWords := false
-	switch event.Request.URL.Query().Get("words") {
+	asked := event.Request.URL.Query().Get("words")
+	switch asked {
 	case "":
 	case "page":
 		if cursor != "" || since >= 0 || external != nil {
-			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+			return refused("words goes with a page's first window: without cursor, since and external")
 		}
 		withWords = true
 	default:
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
+		return refused(queryChoiceProblem("words", "page", asked))
 	}
 
 	var response graphReadResponse
@@ -372,8 +331,8 @@ func readContentGraph(event *core.RequestEvent) error {
 		}
 		changed := false
 		if since >= 0 {
-			response, changed, err = loadContentGraphChangedParts(
-				txApp, authorization.Workspace.OwnerID, pageID, linkedScope, since, withBlocks,
+			response, changed, err = loadContentGraphChangedPartsTaking(
+				txApp, authorization.Workspace.OwnerID, pageID, linkedScope, since, blocksTaken,
 			)
 			if err != nil {
 				return err
@@ -440,6 +399,10 @@ func readContentGraph(event *core.RequestEvent) error {
 		if err == nil {
 			// Held by an operation under way: it takes edits again after.
 			response.Busy = pageHoldForMember(txApp, user.Id, pageID, response.CanEdit)
+		}
+		// What a move that couldn't all be taken back left of it elsewhere, said on the page.
+		if err == nil && cursor == "" && len(only) == 0 {
+			response.Splits, err = pageSplitsForReader(txApp, user.Id, pageID, workspaceID)
 		}
 		return err
 	}

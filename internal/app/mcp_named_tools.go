@@ -74,14 +74,20 @@ func mcpCallNamedTool(raw json.RawMessage) (string, json.RawMessage, bool) {
 // (mcpAnswersInOrder) — so that the body reads as the tool's own answer, not
 // as it again with <, > and & as \u003c… and its keys sorted (2026-11-26: a
 // page's values through leafen_call came wrapped in escapes a direct call
-// hasn't).
+// hasn't). The answer of a service's route is in that shape already, its
+// status and body (service_agent_tool_call.go), and is handed on as it is,
+// not wrapped in the shape again as the body of another status. Every other
+// answer of any tool — a wait for the person, a refusal — is put in it,
+// under the status that says which it is (mcpNamedToolStatus): an agent's
+// program checks each answer of leafen_call against its output schema, and
+// refuses one in another shape whole.
 func mcpRunNamedTool(ctx context.Context, next mcp.MethodHandler, call *mcp.CallToolRequest,
 	tool string, arguments json.RawMessage) (mcp.Result, error) {
 	if tool == "leafen_call" || tool == "leafen_operations" {
 		return mcpToolText("Call "+tool+" itself.", true), nil
 	}
 	call.Params.Name, call.Params.Arguments = tool, arguments
-	result, err := next(ctx, "tools/call", call)
+	result, err := next(context.WithValue(ctx, mcpCalledByNameKey{}, tool), "tools/call", call)
 	// An operation's name or id given as a tool says how to run it
 	// (native_operation_lookup.go).
 	if err != nil && strings.Contains(err.Error(), "unknown tool") {
@@ -96,10 +102,10 @@ func mcpRunNamedTool(ctx context.Context, next mcp.MethodHandler, call *mcp.Call
 	if !ok || answer == nil {
 		return result, nil
 	}
-	shaped := nativeOperationResult{Status: 200, Body: mcpNamedToolBody(answer)}
-	if answer.IsError {
-		shaped.Status = 400
+	if _, inShape := answer.StructuredContent.(nativeOperationResult); inShape {
+		return answer, nil
 	}
+	shaped := nativeOperationResult{Status: mcpNamedToolStatus(tool, answer), Body: mcpNamedToolBody(answer)}
 	if shaped.Body == nil {
 		shaped.Text = mcpToolResultText(answer)
 	}

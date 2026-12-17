@@ -63,6 +63,10 @@ func registerMCPTokenExpiryNotices(event *core.ServeEvent) {
 	// Stopped with the server (server_background.go).
 	event.App.Cron().MustAdd("leafenAgentKeyEndNotices", "17 * * * *", func() {
 		serverBackgroundOf(app).run("agent key end notices", func(context.Context) {
+			// Held, they wait for the next hour's turn (server_work_held.go).
+			if serverWorkHeld(app) {
+				return
+			}
 			if err := noticeEndingMCPTokens(app, time.Now()); err != nil {
 				app.Logger().Warn("leafen agent key end notices failed", "error", err)
 			}

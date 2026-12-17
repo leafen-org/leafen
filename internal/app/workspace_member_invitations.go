@@ -20,122 +20,104 @@ import (
 // and the organizations' policies as they are then — or until the owner
 // cancels it.
 // When the server sends email the address hears of it, within the limits
-// page invitations keep.
+// an owner's invitations keep (invitation_mail_line.go).
 
 var (
 	errWorkspaceMemberInvitationsFull   = errors.New(errorCodeWorkspaceMemberInvitationsFull)
 	errWorkspaceMemberInvitationMissing = errors.New("workspace member invitation is missing")
 )
 
+// workspaceInvitationMail is what becomes of an invitation's email.
+type workspaceInvitationMail struct {
+	// Sent: the address is mailed — it went or goes.
+	Sent bool
+	// WaitsUntil is when one the limits hold back goes in its turn
+	// (invitation_mail_line.go), else 0.
+	WaitsUntil int64
+}
+
 // inviteWorkspaceMember leaves an invitation for an address no account can
-// join by yet, or finds the one already waiting, and says whether the
-// address is mailed: the new invitation's email, or the waiting one's that
-// went or goes.
-func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organizationID, inviterID, email string, now time.Time) (bool, error) {
-	var waiting, pending int
-	var waitingMail string
+// join by yet, or finds the one already waiting, and says what becomes of its
+// email: the new invitation's, or the waiting one's.
+func inviteWorkspaceMember(ctx context.Context, app core.App, workspaceID, organizationID, inviterID, email string, now time.Time) (workspaceInvitationMail, error) {
+	none := workspaceInvitationMail{}
+	waiting := []struct {
+		Status string `db:"mail_status"`
+		Reason string `db:"mail_error"`
+		At     int64  `db:"mail_next_at"`
+	}{}
 	if err := app.DB().NewQuery(`
-		SELECT
-			(SELECT COUNT(*) FROM {{leafen_workspace_invitations}}
-				WHERE [[workspace_id]] = {:workspace} AND [[status]] = 'pending' AND [[email]] = {:email}),
-			(SELECT COUNT(*) FROM {{leafen_workspace_invitations}}
-				WHERE [[workspace_id]] = {:workspace} AND [[status]] = 'pending'),
-			COALESCE((SELECT [[mail_status]] FROM {{leafen_workspace_invitations}}
-				WHERE [[workspace_id]] = {:workspace} AND [[status]] = 'pending' AND [[email]] = {:email}), '')
-	`).Bind(dbx.Params{"workspace": workspaceID, "email": email}).Row(&waiting, &pending, &waitingMail); err != nil {
-		return false, err
+		SELECT [[mail_status]], COALESCE([[mail_error]], '') AS [[mail_error]], [[mail_next_at]]
+		FROM {{leafen_workspace_invitations}}
+		WHERE [[workspace_id]] = {:workspace} AND [[status]] = 'pending' AND [[email]] = {:email} LIMIT 1
+	`).Bind(dbx.Params{"workspace": workspaceID, "email": email}).All(&waiting); err != nil {
+		return none, err
 	}
-	if waiting > 0 {
-		return waitingMail == "pending" || waitingMail == "sent", nil
+	if len(waiting) > 0 {
+		mail := waiting[0]
+		return workspaceInvitationMail{Sent: mail.Status == "pending" || mail.Status == "sent",
+			WaitsUntil: inviteMailWaitsUntil(mail.Status, mail.Reason, mail.At)}, nil
+	}
+	pending := 0
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_workspace_invitations}}
+		WHERE [[workspace_id]] = {:workspace} AND [[status]] = 'pending'`).
+		Bind(dbx.Params{"workspace": workspaceID}).Row(&pending); err != nil {
+		return none, err
 	}
 	if pending >= maxWorkspaceMemberInvitations {
-		return false, errWorkspaceMemberInvitationsFull
+		return none, errWorkspaceMemberInvitationsFull
 	}
 	language, err := serverTextLanguageIn(ctx, app, inviterID)
 	if err != nil {
-		return false, err
+		return none, err
 	}
-	mailStatus, mailReason, err := inviteEmailStatus(app, inviterID, email, now)
+	mail, err := inviteEmailStart(app, inviteMailWorkspace, inviterID, email, now)
 	if err != nil {
-		return false, err
+		return none, err
 	}
 	id := core.GenerateDefaultRandomId()
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_workspace_invitations}}
 			([[id]], [[workspace_id]], [[email]], [[inviter_id]], [[status]], [[language]], [[mail_status]],
 			 [[mail_error]], [[mail_next_at]], [[created_at]], [[updated_at]])
-		VALUES ({:id}, {:workspace}, {:email}, {:inviter}, 'pending', {:language}, {:mail}, {:reason}, {:now}, {:now}, {:now})
+		VALUES ({:id}, {:workspace}, {:email}, {:inviter}, 'pending', {:language}, {:mail}, {:reason}, {:mailAt}, {:now}, {:now})
 	`).Bind(dbx.Params{
 		"id": id, "workspace": workspaceID, "email": email, "inviter": inviterID, "language": language,
-		"mail": mailStatus, "reason": mailReason, "now": now.UnixMilli(),
+		"mail": mail.Status, "reason": mail.Reason, "mailAt": mail.At, "now": now.UnixMilli(),
 	}).Execute(); err != nil {
-		return false, err
+		return none, err
 	}
 	if _, err := ensureSignupInvitation(app, signupInvitationWorkspace, id, email, now); err != nil {
-		return false, err
+		return none, err
 	}
 	if err := recordOrganizationAuditEvent(app, organizationAuditEvent{
 		OrganizationID: organizationID, WorkspaceID: workspaceID, ActorID: inviterID,
 		Action: "workspace_member.invite", TargetType: "workspace_invitation", TargetID: id,
 		Metadata: map[string]any{"role": workspaceRoleMember, "email": email}, OccurredAt: now.UnixMilli(),
 	}); err != nil {
-		return false, err
+		return none, err
 	}
-	if mailStatus == "pending" {
+	if mail.Status == "pending" {
 		notifyNotificationEmailRunnerAfterCommit(app)
 	}
-	return mailStatus == "pending", nil
-}
-
-// loadWorkspaceMemberInvitations lists a workspace's waiting invitations,
-// oldest first.
-func loadWorkspaceMemberInvitations(app core.App, workspaceID string) ([]workspaceMemberInvitation, error) {
-	rows := []struct {
-		ID         string `db:"id"`
-		Email      string `db:"email"`
-		CreatedAt  int64  `db:"created_at"`
-		SignupSeal string `db:"signup_seal"`
-		MailStatus string `db:"mail_status"`
-		MailError  string `db:"mail_error"`
-		Restricted bool   `db:"restricted"`
-	}{}
-	// An owner sees each invitation's sign-up token to copy its link where
-	// the server sends no mail (signup_invitations.go), opened from its seal
-	// (invitation_codes_at_rest.go).
-	if err := app.DB().NewQuery(`
-		SELECT [[invitation]].[[id]], [[invitation]].[[email]], [[invitation]].[[created_at]],
-			COALESCE([[signup]].[[token_cipher]], '') AS [[signup_seal]],
-			[[invitation]].[[mail_status]], COALESCE([[invitation]].[[mail_error]], '') AS [[mail_error]],
-			[[invitation]].[[restricted]]
-		FROM {{leafen_workspace_invitations}} [[invitation]]
-		LEFT JOIN {{leafen_signup_invitations}} [[signup]]
-			ON [[signup]].[[kind]] = 'workspace' AND [[signup]].[[source_id]] = [[invitation]].[[id]]
-		WHERE [[invitation]].[[workspace_id]] = {:workspace} AND [[invitation]].[[status]] = 'pending'
-		ORDER BY [[invitation]].[[created_at]], [[invitation]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"workspace": workspaceID, "limit": maxWorkspaceMemberInvitations}).All(&rows); err != nil {
-		return nil, err
-	}
-	invitations := make([]workspaceMemberInvitation, 0, len(rows))
-	for _, row := range rows {
-		token, err := openInvitationCode(app, row.SignupSeal)
-		if err != nil {
-			return nil, err
-		}
-		invitations = append(invitations, workspaceMemberInvitation{
-			ID: row.ID, WorkspaceID: workspaceID, Email: row.Email, CreatedAt: row.CreatedAt, SignupToken: token,
-			MailFailed: invitationMailFailed(row.MailStatus, row.MailError), Restricted: row.Restricted,
-		})
-	}
-	return invitations, nil
+	// Another owner's open People list shows it too.
+	noteWorkspaceInvitationsChangedAfterCommit(app, workspaceID)
+	return workspaceInvitationMail{Sent: mail.Status == "pending", WaitsUntil: inviteMailWaitsUntil(mail.Status, mail.Reason, mail.At)}, nil
 }
 
 // invitationMailFailed says whether a waiting invitation's mail didn't reach
-// its address: its last try failed, or every try did, or the limits held it
-// back. Whoever invited is told, wherever they see it, rather than left
-// thinking it went (2026-11-06: a mail server that couldn't be reached showed
-// only "초대 대기 중").
+// its address: its last try failed, or every try did, or its inviter's full
+// line didn't take it, or the server had stopped sending mail when its turn
+// came. Whoever invited is told, wherever they see it, rather than left
+// thinking it went (2026-11-06: a mail server that couldn't be reached
+// showed only "초대 대기 중"). One waiting its turn hasn't failed
+// (inviteMailWaitsUntil). The mail's runner tells the open People lists
+// when a try changes it (workspace_member_invitation_emails.go).
 func invitationMailFailed(status, reason string) bool {
-	return status == "failed" || (status == "pending" && reason != "") || reason == inviteEmailRateLimited
+	if status == "pending" {
+		return reason != "" && reason != inviteEmailRateLimited
+	}
+	return status == "failed" || reason == inviteEmailRateLimited || status == "skipped" && reason == "email_unavailable"
 }
 
 func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {
@@ -147,7 +129,7 @@ func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {
 	invitationID := strings.TrimSpace(event.Request.PathValue("invitationId"))
 	if workspaceID == "" || invitationID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 		len(invitationID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the invitation.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the invitation.", queryPathProblem))
 	}
 	change := func(txApp core.App) error {
 		authorization, err := authorizeWorkspace(txApp, user.Id, workspaceID, permissionWorkspaceOwner)
@@ -167,6 +149,10 @@ func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {
 		} else if changed == 0 {
 			return errWorkspaceMemberInvitationMissing
 		}
+		// Those behind its mail in line move up (invitation_mail_line.go),
+		// and it leaves the open People lists.
+		notifyNotificationEmailRunnerAfterCommit(txApp)
+		noteWorkspaceInvitationsChangedAfterCommit(txApp, workspaceID)
 		return recordOrganizationAuditEvent(txApp, organizationAuditEvent{
 			OrganizationID: authorization.Organization.OrganizationID, WorkspaceID: workspaceID, ActorID: user.Id,
 			Action: "workspace_member.invite_cancel", TargetType: "workspace_invitation", TargetID: invitationID,
@@ -282,6 +268,8 @@ func admitPendingWorkspaceInvitations(app core.App, user *core.Record) error {
 				}
 				_, err = txApp.DB().NewQuery(`UPDATE {{leafen_workspace_invitations}} SET [[status]] = 'joined', [[updated_at]] = {:now}
 					WHERE [[id]] = {:id} AND [[status]] = 'pending'`).Bind(dbx.Params{"id": invitation.ID, "now": now}).Execute()
+				// It leaves the open People lists, the account already there or not.
+				noteWorkspaceInvitationsChangedAfterCommit(txApp, invitation.WorkspaceID)
 				return err
 			})
 			if errors.Is(err, errExternalWorkspacesDisabled) || errors.Is(err, errOrganizationMemberInactive) {

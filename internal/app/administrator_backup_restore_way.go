@@ -14,25 +14,18 @@ import (
 // "Restore"), the screen filling in its file and SHA-256: in Leafen's image,
 // through Docker Compose; in the desktop app, the app's own program, which
 // restores into the app's data on a computer whose app has none yet;
-// elsewhere this program, into a new data folder. A phone app's own server
-// has no terminal to type one in, so the screen gives no command there and
-// says where it restores instead: a backup chosen on the screen, the file on
-// a computer, the whole server moved without one (2026-11-21: it gave the
-// app's program on the phone, which nothing there runs).
+// elsewhere this program, into a new data folder.
 const (
 	administratorBackupRestoreContainer = "container"
 	administratorBackupRestoreApp       = "app"
 	administratorBackupRestoreServer    = "server"
-	administratorBackupRestorePhone     = "phone"
 )
 
 // administratorBackupRestoreWay is where this server runs, for its restore
 // command, and its program as a terminal takes it ("" in a container, whose
-// program is the image's, and on a phone, which has no terminal).
+// program is the image's).
 func administratorBackupRestoreWay(app core.App) (string, string) {
 	switch {
-	case runtime.GOOS == "ios" || runtime.GOOS == "android":
-		return administratorBackupRestorePhone, ""
 	case runningInContainer() || strings.TrimSpace(os.Getenv(containerRuntimeEnvironment)) == "1":
 		return administratorBackupRestoreContainer, ""
 	case app.Store().Has(localOwnerStoreKey):

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -50,17 +51,19 @@ func listAdministratorAccounts(event *core.RequestEvent) error {
 	}
 	search := strings.ToLower(strings.TrimSpace(event.Request.URL.Query().Get("query")))
 	if utf8.RuneCountInString(search) > administratorAccountSearchRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the search query.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the account list query.",
+			fmt.Sprintf("query has at most %d characters", administratorAccountSearchRunes)))
 	}
 	cursor, err := decodeAdministratorAccountDirectoryCursor(strings.TrimSpace(event.Request.URL.Query().Get("cursor")))
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the list position.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the account list query.", queryCursorProblem))
 	}
 	expectedRevision := int64(0)
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("authorityRevision")); raw != "" {
 		expectedRevision, err = strconv.ParseInt(raw, 10, 64)
 		if err != nil || expectedRevision < 1 {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the list version.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the list version.",
+				"authorityRevision is the one the list's first page answered, 1 or more"))
 		}
 	}
 	if cursor.ID != "" && expectedRevision == 0 {

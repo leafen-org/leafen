@@ -122,7 +122,17 @@ if (typeof document !== "undefined") {
 // The one control marked so. A mark on the root instead had the browser
 // restyle every control on the page at each switch between keys and the
 // pointer (2026-11-12: 41 ms on a page holding two large tables).
+// Neither the page itself nor a page's editor takes the mark, though the
+// keys lead there: the ring's rules ask for the mark on a focused control
+// (styles.css), and the page is never one nor is the editor's text, which
+// draws no ring; the mark there drew nothing, while the browser restyled
+// every element the page or the editor holds as it came or went — a key on
+// a page with a block chosen moved it from the editor to the page, some
+// 60 ms at CPU ×1 on an open toggle of 30,000 lines. The rows the focus is
+// in still say so (markHolders).
 let marked: Element | null = null;
+const takesKeyMark = (element: Element) => element !== document.body && element !== document.documentElement
+  && !element.hasAttribute("data-native-editor-content");
 // The one the focus is on while the pointer leads (a press came last, not a
 // key) says so too, and draws no keyboard ring (styles.css): Chrome's
 // :focus-visible rings a control focused by code right after a text field
@@ -155,7 +165,7 @@ function markKeyFocus(target: EventTarget | null) {
   if (marked !== next) {
     marked?.removeAttribute("data-key-focus");
     marked = next;
-    marked?.setAttribute("data-key-focus", "");
+    if (marked && takesKeyMark(marked)) marked.setAttribute("data-key-focus", "");
     markHolders(next);
   }
   const by = finger ? "finger" : "";

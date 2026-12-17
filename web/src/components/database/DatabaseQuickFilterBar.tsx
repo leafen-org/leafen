@@ -29,13 +29,17 @@ import { giveFocusBack } from "@/lib/focusGiveBack";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { SheetWindowContext } from "@/components/shell/sheetWindow";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { queryConfigOverBounds } from "./queryBudget";
 import { sameViewQuery } from "./databasePersonalQuery";
-import { FilterBarPill, QuickFilterAddPicker } from "./QuickFilterAddPicker";
+import { FilterBarPill, QuickFilterAddPicker, QuickFilterAddSheet } from "./QuickFilterAddPicker";
 import { focusQuickFilterEditor } from "./quickFilterFirstFocus";
+import { FilterPageMakerScope } from "./filterPageMaker";
+import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import styles from "./DatabaseQuickFilterBar.module.css";
+import touchStyles from "./DatabaseQuickFilterSaveTouch.module.css";
 import { AdvancedFilterPill, SortPill } from "./DatabaseQuickFilterPills";
 import { LockedQuickFilterPill } from "./LockedQuickFilterPill";
 
@@ -102,7 +106,9 @@ export function databaseToolbarProperties(properties: readonly GraphProperty[]):
  * dashboard's is 26px, DashboardMultiSourceFilter.module.css) and at most half the
  * window tall to the fraction (361.5 in 723), over a widget's or the view
  * settings' filter list alike: inside them it scrolled them, their head out of sight;
- * a bar that scrolls sideways cut it off.
+ * a bar that scrolls sideways cut it off. A touch screen's is a phone's sheet,
+ * and wider than a phone that sheet is the window in the screen's middle, as
+ * the toolbar's "필터 추가" goes on to a filter's value (DatabaseTouchFilterMenu).
  */
 export function QuickFilterPill({ filter, properties, snapshot, writable, open, unsaved = false, onOpenChange, onChange, onRemove, onToAdvanced }: {
   filter: ViewFilter;
@@ -119,7 +125,9 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
   onToAdvanced?(): void;
 }) {
   const labels = databaseViewLabels(), pageNames = usePageNames();
-  const { phone } = useSidebarLayout(true);
+  const { phone, touch } = useSidebarLayout(true);
+  // A touch screen wider than a phone edits it as a phone does, in the window in its middle (below).
+  const sheet = phone || touch;
   const thisPage = useFilterThisPage();
   const wrapRef = useRef<HTMLSpanElement>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
@@ -127,16 +135,16 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
   // On a phone its sheet's own choices and menus rise over it and stay inside it.
   // On a desktop a press beside it goes on to what it pressed, as the bar's own (below).
   const layer = useOverlayLayer(open, { kind: "popover", ref: editorRef,
-    inside: () => [wrapRef.current, ...(phone ? document.querySelectorAll("[data-phone-sheet], [data-phone-sheet-menu], [data-phone-sheet-shade]") : [])],
-    onEscape: () => onOpenChange(false), onOutsidePress: () => onOpenChange(false), pressGoesOn: !phone });
-  const place = usePopoverPlacement(editorRef, open && !phone ? (size, viewport) => placeAround(
+    inside: () => [wrapRef.current, ...(sheet ? document.querySelectorAll("[data-phone-sheet], [data-phone-sheet-menu], [data-phone-sheet-shade]") : [])],
+    onEscape: () => onOpenChange(false), onOutsidePress: () => onOpenChange(false), pressGoesOn: !sheet });
+  const place = usePopoverPlacement(editorRef, open && !sheet ? (size, viewport) => placeAround(
     popoverRectOf(wrapRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start", cap: viewport.height / 2 }) : null, [], undefined, false);
   useEffect(() => {
     if (!open) return;
     // A pill out of sight in a bar scrolled sideways comes into it first; the editor then takes the focus.
     pillRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    focusQuickFilterEditor(editorRef.current, phone);
-  }, [open, phone]);
+    focusQuickFilterEditor(editorRef.current, sheet);
+  }, [open, sheet]);
   const property = properties.find(({ id }) => id === filter.propertyId);
   if (!property) return null;
   if (filter.locked) return <LockedQuickFilterPill filter={filter} property={property} summary={quickFilterSummary(filter, property, properties)} />;
@@ -157,11 +165,14 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
         <CountChevronDown size="tiny" trim className={styles.pillChevron} aria-hidden="true" />
         {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
       </button>
-      {open && phone ? (
-        // On a phone, a sheet over the filters' sheet, headed by its condition.
-        <QuickFilterSheet filter={filter} property={property} properties={properties} snapshot={snapshot} sheetRef={editorRef}
-          zIndex={layer.zIndex} onKeyDown={layer.onKeyDown} onChange={(patch) => onChange({ ...filter, ...patch })}
-          onRemove={onRemove} onToAdvanced={onToAdvanced} onClose={() => onOpenChange(false)} />
+      {open && sheet ? (
+        // On a phone, a sheet over the filters' sheet, headed by its condition; on a wider touch
+        // screen the same in the window in its middle, as a filter just added there (sheetWindow.ts).
+        <SheetWindowContext.Provider value={!phone}>
+          <QuickFilterSheet filter={filter} property={property} properties={properties} snapshot={snapshot} sheetRef={editorRef}
+            zIndex={layer.zIndex} alone={!phone} onKeyDown={layer.onKeyDown} onChange={(patch) => onChange({ ...filter, ...patch })}
+            onRemove={onRemove} onToAdvanced={onToAdvanced} onClose={() => onOpenChange(false)} />
+        </SheetWindowContext.Provider>
       ) : open ? (
         <PopoverLayer><div ref={editorRef} className={`${styles.popover} ${styles.placed}`} role="dialog" aria-label={labels.editQuickFilter(property.name)}
           data-quick-filter-editor data-quick-filter-dates={isDateFilterProperty(property) ? "" : undefined} tabIndex={-1}
@@ -192,6 +203,7 @@ export function DatabaseQuickFilterBar({
   sortRequest = 0,
   addLabel,
   toolbarSheet = false,
+  cells,
 }: {
   view: GraphView;
   properties: readonly GraphProperty[];
@@ -220,9 +232,13 @@ export function DatabaseQuickFilterBar({
   addLabel?: string;
   /** On a phone the view's filters and sorts are its toolbar sheet's alone. */
   toolbarSheet?: boolean;
+  /** The view's cells' ways: a relation filter's value field makes a page with them where its search finds none (useFilterPageMaker). */
+  cells?: PropertyCellEnvironment;
 }) {
   const labels = databaseViewLabels();
-  const { phone } = useSidebarLayout(true);
+  const { phone, touch } = useSidebarLayout(true);
+  // A touch screen wider than a phone lists "+ 필터"'s properties in a half sheet from its foot (QuickFilterAddSheet).
+  const addSheet = touch && !phone;
   const quick = (Array.isArray(view.config.quickFilters) ? view.config.quickFilters : []) as QuickFilter[];
   const toolbarProperties = databaseToolbarProperties(properties);
   const filterProperties = withRollupFilterTargets(toolbarProperties, snapshot.propertiesByDatabase);
@@ -291,9 +307,10 @@ export function DatabaseQuickFilterBar({
   // Its "고급 필터 추가" or "고급 필터" hands its place to the advanced filter's
   // window, the focus left on nothing.
   const toAdvanced = useRef(false);
-  const addLayer = useOverlayLayer(open === "add", { kind: "popover", ref: addMenuRef, restoreFocus: addByKeys.current, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
+  const addLayer = useOverlayLayer(open === "add", { kind: "popover", ref: addMenuRef, restoreFocus: addByKeys.current, onEscape: () => setOpen(null),
+    onOutsidePress: () => setOpen(null), pressGoesOn: !phone && !addSheet,
     inside: () => [addButtonRef.current], returnFocusRef: addButtonRef, shouldRestoreFocus: () => !toAdvanced.current });
-  const addPlace = usePopoverPlacement(addMenuRef, open === "add" ? (size, viewport) => placeAround(
+  const addPlace = usePopoverPlacement(addMenuRef, open === "add" && !addSheet ? (size, viewport) => placeAround(
     popoverRectOf(addButtonRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start", margin: 8, ...toolbarListFit(viewport.height) }) : null, [], undefined, false);
   const addQuick = (property: DbProperty) => {
     commit([...quick, { propertyId: property.id, operator: defaultOperator(property, filterProperties), value: defaultValue(property, filterProperties) }]);
@@ -333,7 +350,7 @@ export function DatabaseQuickFilterBar({
     { filterGroup: view.config.filterGroup, filters: view.config.filters, filterConjunction: view.config.filterConjunction },
     { filterGroup: saved?.config.filterGroup, filters: saved?.config.filters, filterConjunction: saved?.config.filterConjunction });
 
-  return (
+  return (<FilterPageMakerScope cells={cells}>
     <div ref={barRef} className={styles.bar} role="toolbar" aria-label={labels.quickFilters} data-quick-filter-bar data-dashboard-filter-bar={view.type === "dashboard" ? "" : undefined}>
       {/* One line that scrolls sideways past its end, "초기화 · 모두에게 저장" kept after it. */}
       <div className={styles.pills} data-quick-filter-pills>
@@ -394,18 +411,21 @@ export function DatabaseQuickFilterBar({
             <Plus size="tiny" trim /><span>{addLabel ?? labels.addQuickFilter}</span>
           </button>
           {/* The toolbar's "필터" picker: a focused "필터 기준" search, the properties, and
-              "고급 필터 추가" (QuickFilterAddPicker). */}
-          {open === "add" && (
-            <PopoverLayer><div ref={addMenuRef} className={`${styles.popover} ${styles.placed} ${styles.addPicker}`} role="dialog" aria-label={labels.addQuickFilter} data-property-picker-window=""
-              style={{ ...popoverPlacementStyle(addPlace), zIndex: addLayer.zIndex }}>
-              <QuickFilterAddPicker properties={addable}
-                footer={advancedParts ? advancedFilterPickerRow(advancedParts.items, {
-                  onAdd: () => { toAdvanced.current = true; advancedParts.add(); setOpen("advanced"); },
-                  onOpen: () => { toAdvanced.current = true; setOpen("advanced"); },
-                }) : undefined}
-                onPick={(picked) => { const property = addable.find(({ id }) => id === picked.id); if (property) addQuick(property); }} />
-            </div></PopoverLayer>
-          )}
+              "고급 필터 추가" (QuickFilterAddPicker); a wider touch screen's in a half sheet. */}
+          {open === "add" && (() => {
+            const footer = advancedParts ? advancedFilterPickerRow(advancedParts.items, {
+              onAdd: () => { toAdvanced.current = true; advancedParts.add(); setOpen("advanced"); },
+              onOpen: () => { toAdvanced.current = true; setOpen("advanced"); },
+            }) : undefined;
+            const pick = (picked: DbProperty) => { const property = addable.find(({ id }) => id === picked.id); if (property) addQuick(property); };
+            return addSheet ? <QuickFilterAddSheet properties={addable} footer={footer} sheetRef={addMenuRef} zIndex={addLayer.zIndex}
+              onKeyDown={addLayer.onKeyDown} onPick={pick} onClose={() => setOpen(null)} /> : (
+              <PopoverLayer><div ref={addMenuRef} className={`${styles.popover} ${styles.placed} ${styles.addPicker}`} role="dialog" aria-label={labels.addQuickFilter} data-property-picker-window=""
+                style={{ ...popoverPlacementStyle(addPlace), zIndex: addLayer.zIndex }}>
+                <QuickFilterAddPicker properties={addable} footer={footer} onPick={pick} />
+              </div></PopoverLayer>
+            );
+          })()}
         </span>
       )}
       {overBounds.filters && (
@@ -427,18 +447,18 @@ export function DatabaseQuickFilterBar({
       {/* "초기화" and "모두에게 저장" go away once pressed, so a mouse press on either leaves the focus where it was
           (the sort or filter button a closed window gave it back to, its ring kept) for the next key to go on from. */}
       {ownQuery && (
-        <span className={styles.ownQuery} data-own-view-query title={labels.ownViewQueryHint}>
-          <button type="button" className={styles.reset} data-own-view-query-reset onMouseDown={keepFocusAtPress} onClick={ownQuery.onReset}>
+        <span className={`${styles.ownQuery} ${touchStyles.group}`} data-own-view-query title={labels.ownViewQueryHint}>
+          <button type="button" className={`${styles.reset} ${touchStyles.reset}`} data-own-view-query-reset onMouseDown={keepFocusAtPress} onClick={ownQuery.onReset}>
             {labels.resetOwnViewQuery}
           </button>
           {ownQuery.onSaveForEveryone && (
             <span ref={saveGroupRef} className={styles.pillWrap}>
-              <button type="button" className={styles.saveForEveryone} data-save-view-for-everyone
+              <button type="button" className={`${styles.saveForEveryone} ${touchStyles.save}`} data-save-view-for-everyone
                 onMouseDown={keepFocusAtPress} onClick={ownQuery.onSaveForEveryone}>
                 {labels.saveViewForEveryone}
               </button>
               {saveItems.length > 0 && (
-                <button ref={saveButtonRef} type="button" className={styles.saveForEveryone} aria-label={labels.saveOptionsMore}
+                <button ref={saveButtonRef} type="button" className={`${styles.saveForEveryone} ${touchStyles.save} ${touchStyles.more}`} aria-label={labels.saveOptionsMore}
                   aria-haspopup="menu" aria-expanded={open === "save"} data-save-view-options onClick={() => setOpen(open === "save" ? null : "save")}>
                   <SplitChevronDown size="small" aria-hidden="true" />
                 </button>
@@ -459,5 +479,5 @@ export function DatabaseQuickFilterBar({
         </span>
       )}
     </div>
-  );
+  </FilterPageMakerScope>);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
@@ -21,7 +21,10 @@ import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { cardLine, useChooseCard } from "./cardSelection";
 import { databasePagesIn } from "@/lib/dataSourcePage";
 import { Backdrop } from "@/lib/overlayLayer";
-import { opensReadOnlyBox, ReadOnlyValueBoxAt } from "./ReadOnlyValueBox";
+import { opensReadOnlyBox, ReadOnlyValueBoxAt, shownValueBoxes } from "./ReadOnlyValueBox";
+import { CellCommentsContext } from "./cellCommentsContext";
+import { DatabaseOwnValueContext } from "./databaseNewRowControl";
+import { rowValuesReadOnly } from "./rowValuesLocked";
 
 /*
  * A card's or a list row's value, pressed, does there what its cell does,
@@ -97,12 +100,14 @@ function pressedBox(element: HTMLElement, line: boolean, whole: boolean, event: 
   return event.clientX >= box.left && event.clientX <= box.left + box.width ? box : null;
 }
 
-export function CardValuePress({ property, page, environment, shown = false, line = false, className, children, ...marks }: {
+export function CardValuePress({ property, page, environment, readOnly = false, shown = false, line = false, className, children, ...marks }: {
   property: DbProperty;
   page: Page;
   /** Edits it in place; without it, a press opens the row as the card's other room does. */
   environment?: PropertyCellEnvironment;
-  /** Its values only show: a text value's press opens its box to read (ReadOnlyValueBox). */
+  /** Its view takes no edits of values: they only show, but on an item shared with the reader to edit on its own (rowValuesReadOnly). */
+  readOnly?: boolean;
+  /** Its values only show: a text value's press opens its box to read where it has one (shownValueBoxes), else the row. */
   shown?: boolean;
   /** A card's line, pressed around its value; a list's value is pressed whole. */
   line?: boolean;
@@ -113,12 +118,19 @@ export function CardValuePress({ property, page, environment, shown = false, lin
   const { t } = useTranslation("propertyCell");
   const toast = useOptionalProductToast();
   const structureLocked = useDatabaseStructureLocked();
+  const comments = useContext(CellCommentsContext);
   const [open, setOpen] = useState<{ press: "editor" | "formula" | "rollup" | "read"; box: Box } | null>(null);
-  // A row whose values are locked for the reader (rowValuesLocked, its page's isLocked) only shows them, as its table cells do.
-  const valuesShown = shown || Boolean(page.isLocked);
-  const press = environment && !page.isLocked ? pressOf(property, !structureLocked && !environment.operations.addOptionsOnly) : null;
+  // A row whose values are locked for the reader (rowValuesLocked, its page's isLocked) only shows them, as its table cells do;
+  // so does one in a view they only read, but for an item shared with them to edit on its own.
+  const viewOnly = rowValuesReadOnly(readOnly, page, property.type);
+  const valuesShown = shown || viewOnly || Boolean(page.isLocked);
+  // A value its page draws its own way ("내 작업"'s source) is no value of the row's: it opens no box, a press on it being its own
+  // and one beside it the card's or row's (DatabaseOwnValueContext).
+  const own = useContext(DatabaseOwnValueContext)?.(page.id, property.id) != null;
+  const editing = viewOnly || own ? undefined : environment;
+  const press = editing && !page.isLocked ? pressOf(property, !structureLocked && !editing.operations.addOptionsOnly) : null;
   // A button shows as its ringed button on a card or a row.
-  const button = property.type === "button" && environment;
+  const button = property.type === "button" && editing;
 
   function onClick(event: MouseEvent<HTMLElement>) {
     const element = event.currentTarget;
@@ -128,21 +140,21 @@ export function CardValuePress({ property, page, environment, shown = false, lin
       return;
     }
     // Its picker, drawn over the page, sends its presses here through React.
-    if (!element.contains(event.target as Node)) return;
-    if (!press && valuesShown && opensReadOnlyBox(property, event)) {
+    if (own || !element.contains(event.target as Node)) return;
+    if (!press && valuesShown && opensReadOnlyBox(property, event) && shownValueBoxes(Boolean(page.isLocked), page, property.id, comments)) {
       const box = pressedBox(element, line, false, event);
       if (!box) return;
       event.stopPropagation();
       setOpen({ press: "read", box });
       return;
     }
-    if (!press || !environment) return;
+    if (!press || !editing) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const box = pressedBox(element, line, WHOLE_LINE.has(property.type), event);
     if (!box) return;
     event.stopPropagation();
     if (press === "checkbox") {
-      void environment.operations.setValue(page.id, property, !page.properties?.[property.id], environment.context);
+      void editing.operations.setValue(page.id, property, !page.properties?.[property.id], editing.context);
     } else if (press === "copy") {
       void copyText(element.innerText.trim()).then((copied) => { if (copied) toast?.notify(t("valueCopied")); });
     } else setOpen({ press, box });
@@ -162,20 +174,20 @@ export function CardValuePress({ property, page, environment, shown = false, lin
     <span {...marks} ref={ownRef} className={className} data-card-value-press={press ? property.id : undefined}
       data-card-button={button ? "" : undefined} data-value-type={property.type}
       role={press && !line ? "button" : undefined} tabIndex={press && !line ? -1 : undefined} onClick={onClick}>
-      {button ? <DatabaseButtonCell row={page} prop={property} {...environment} />
+      {button ? <DatabaseButtonCell row={page} prop={property} {...editing} />
         // People show as a card's or, in a list's row, as faces alone.
         : <PersonValueLookArea look={line ? "card" : "faces"}>{children}</PersonValueLookArea>}
       {open?.press === "read" && typeof document !== "undefined" ? createPortal(
         <ReadOnlyValueBoxAt at={open.box} page={page} property={property} onClose={close} />, document.body) : null}
-      {open && open.press !== "read" && environment && typeof document !== "undefined" ? createPortal(
+      {open && open.press !== "read" && editing && typeof document !== "undefined" ? createPortal(
         open.press === "editor" ? (
           // Its picker or field over the value, 1px left of it and 1px over it.
           <SelectedRowsPropertyEditor own at={{ x: open.box.left, y: open.box.top - 1 }}
-            size={{ width: open.box.width, height: open.box.height }} environment={environment} page={page}
-            property={graphPropertyOf(property)} onValue={typed(page, environment)} onClose={close} />
+            size={{ width: open.box.width, height: open.box.height }} environment={editing} page={page}
+            property={graphPropertyOf(property)} onValue={typed(page, editing)} onClose={close} />
         ) : open.press === "formula" ? (
-          <CardFormulaEditor property={property} page={page} environment={environment} box={open.box} onClose={close} />
-        ) : <CardRollupForm property={property} environment={environment} box={open.box} onClose={close} />,
+          <CardFormulaEditor property={property} page={page} environment={editing} box={open.box} onClose={close} />
+        ) : <CardRollupForm property={property} environment={editing} box={open.box} onClose={close} />,
         document.body) : null}
     </span>
   );

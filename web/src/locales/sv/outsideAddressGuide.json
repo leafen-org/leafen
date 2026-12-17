@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Komma igång",
     "unreachable": "Webbplatsen kan inte nås",
-    "chatApp": "Claude",
+    "chatApp": "AI-app",
     "chatAsk": "Hitta förra veckans mötesanteckningar i Leafen",
     "chatAnswer": "Hittade dem i Leafens ”Mötesanteckningar”"
   }

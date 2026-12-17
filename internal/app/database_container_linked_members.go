@@ -97,7 +97,7 @@ func validateDatabaseContainerLinkedMembers(raw map[string]json.RawMessage, cont
 	}
 	members := []databaseContainerLinkedMember{}
 	if err := json.Unmarshal(encoded, &members); err != nil || members == nil {
-		return graphInputError(errorCodeGraphInvalid, "Check the database's linked data source list.")
+		return graphContentRefused("Check the database's linked data source list.", databaseLinkedMembersProblem)
 	}
 	seen := map[string]struct{}{}
 	for _, id := range content.dataSourceIDs() {
@@ -106,7 +106,7 @@ func validateDatabaseContainerLinkedMembers(raw map[string]json.RawMessage, cont
 	for _, member := range members {
 		for _, id := range []string{member.DataSourceID, member.SourceContainerID} {
 			if id == "" || strings.TrimSpace(id) != id || len(id) > maxGraphIdentifierLength {
-				return graphInputError(errorCodeGraphInvalid, "Check the database's linked data source list.")
+				return graphContentRefused("Check the database's linked data source list.", databaseLinkedMembersProblem)
 			}
 		}
 		if _, duplicate := seen[member.DataSourceID]; duplicate {

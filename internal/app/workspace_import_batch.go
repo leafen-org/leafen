@@ -14,7 +14,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -61,7 +60,7 @@ func registerWorkspaceImportBatchRoutes(event *core.ServeEvent, jobs *durableJob
 	event.Router.POST(apiRoot+workspaceImportBatchItemsDeclarePath, jobs.declareWorkspaceImportBatchItems)
 	event.Router.GET(apiRoot+workspaceImportBatchItemsListPath, jobs.listWorkspaceImportBatchItems)
 	event.Router.POST(apiRoot+workspaceImportBatchDocumentsPath, jobs.receiveWorkspaceImportBatchDocuments).
-		Bind(apis.BodyLimit(workspaceImportRequestBytes))
+		Bind(requestBodyLimit(workspaceImportRequestBytes))
 	event.Router.POST(apiRoot+workspaceImportBatchStartPath, jobs.startWorkspaceImportBatch)
 }
 
@@ -139,7 +138,7 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 		}
 		jobID = security.RandomString(15)
 		payload, err := json.Marshal(workspaceImportJobPayload{
-			SchemaVersion: 1, Format: workspaceImportFormatFileBatch, Title: input.Title, Locale: input.Locale,
+			SchemaVersion: 1, Format: workspaceImportFormatFileBatch, Title: input.Title, Locale: workspaceImportLocaleOf(txApp, user.Id, input.Locale),
 			ParentPageID: input.ParentPageID, TeamspaceID: input.TeamspaceID, DataSourceID: input.DataSourceID,
 			FillEmptyPage: input.FillEmptyPage && input.ParentPageID != "",
 			Phase:         workspaceImportPhaseBatchUpload,

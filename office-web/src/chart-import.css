@@ -1,0 +1,25 @@
+/* Import chart (ChartImport.tsx), as the original's: 358 wide and rounded 28, its title 24px, each chart a 300-wide picture over its title, chosen in blue. */
+.dialog.chart-import { inline-size: min(358px, calc(100% - 32px)); gap: 12px; padding: 24px; border-radius: 28px; background: var(--bg); }
+.dialog.chart-import h2 { font-size: 24px; line-height: 32px; }
+.chart-import-file { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.chart-import-list { display: grid; gap: 12px; max-block-size: 52vh; overflow: auto; justify-items: center; }
+.chart-import-tile { display: grid; inline-size: 304px; padding: 0; border: 2px solid transparent; background: transparent; color: var(--muted);
+  font-size: 14px; line-height: 20px; text-align: start; }
+.chart-import-tile span { overflow: hidden; padding-inline: 2px; text-overflow: ellipsis; white-space: nowrap; }
+.chart-import-tile svg { box-shadow: 0 0 0 1px var(--line); }
+.chart-import-tile[aria-checked="true"] { border-color: var(--accent); }
+.chart-import-none { margin: 0; color: var(--muted); font-size: 14px; }
+.chart-import-loading { block-size: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) 30%, var(--line) 30%); }
+.chart-import-link { display: flex; align-items: center; gap: 16px; padding-block: 8px; padding-inline-start: 10px; font-size: 16px; line-height: 20px; }
+.chart-import-link input { inline-size: 18px; block-size: 18px; margin: 0; accent-color: var(--accent); }
+.chart-import-buttons { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; padding-block-start: 8px; }
+.chart-import-buttons .pill { block-size: 40px; padding-inline: 12px; border-radius: 20px; font-weight: 500; }
+.chart-import-buttons .pill.text { border-color: transparent; background: transparent; color: var(--accent); }
+.chart-import-buttons .pill.primary { padding-inline: 24px; }
+.chart-import-sheet { fill: var(--kind-excel); }
+.chart-import-sheet-lines { stroke: var(--on-color); }
+.chart-picture-ground { fill: var(--paper); }
+.chart-picture-title { fill: var(--muted); }
+.chart-picture-grid { stroke: var(--line); }
+.chart-picture-words { fill: var(--paper-ink); }
+.chart-import-buttons .pill.primary:disabled { border-color: transparent; background: var(--line); color: var(--muted); }

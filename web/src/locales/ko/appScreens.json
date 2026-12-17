@@ -56,11 +56,24 @@
       "waiting": "대기",
       "approved": "승인",
       "rejected": "반려"
-    }
+    },
+    "showMore": "더 보기",
+    "seeDecided": "결정된 결재는 '결재 요청' 데이터베이스에서 보기"
   },
   "mail": {
     "title": "메일",
     "inbox": "받은편지함",
+    "folder": "폴더",
+    "folders": {
+      "flagged": "별표편지함",
+      "important": "중요편지함",
+      "sent": "보낸편지함",
+      "drafts": "임시보관함",
+      "all": "전체보관함",
+      "archive": "보관함",
+      "junk": "스팸함",
+      "trash": "휴지통"
+    },
     "compose": "새 메일",
     "refresh": "새로고침",
     "account": "계정 바꾸기",
@@ -88,24 +101,28 @@
     "subject": "제목",
     "body": "내용",
     "from": "보낸 사람",
+    "toWho": "받는 사람: {{names}}",
     "toLine": "받는 사람",
     "ccLine": "참조",
     "noSubject": "(제목 없음)",
     "empty": "받은편지함이 비어 있습니다.",
+    "emptyFolder": "이 폴더에 메일이 없습니다.",
     "pick": "읽을 메일을 선택하세요.",
-    "tooLong": "메일이 이 앱에서 한 번에 보낼 수 있는 크기({{limit}} KB)를 넘었습니다. 내용을 줄이거나 나눠 보내세요.",
+    "tooLong": "메일이 이 플러그인에서 한 번에 보낼 수 있는 크기({{limit}} KB)를 넘었습니다. 내용을 줄이거나 나눠 보내세요.",
     "nearlyLong": "메일이 {{kb}} KB로, 한 번에 보낼 수 있는 {{limit}} KB에 가까워졌습니다.",
     "loading": "불러오는 중…",
     "sent": "보냈습니다.",
+    "notKept": "보낸편지함에는 사본을 남기지 못했습니다.",
     "sending": "보내는 중…",
     "attachments": "첨부",
     "truncated": "메일이 커서 앞부분만 보입니다.",
     "total_other": "모두 {{count}}통 중 최근 메일",
+    "unopenable_other": "이름 때문에 여기서 열 수 없는 폴더 {{count}}개 — 메일 프로그램에서 이름을 바꾸면 보입니다",
     "unread": "읽지 않음",
     "attachment": "첨부 있음",
-    "off": "관리자가 이 앱의 설정에서 ‘사람들이 이 앱에 자기 계정 정보를 줄 수 있게 하기’를 켜면 연결할 수 있습니다.",
+    "off": "관리자가 이 플러그인의 설정에서 ‘사람들이 이 플러그인에 자기 계정 정보를 줄 수 있게 하기’를 켜면 연결할 수 있습니다.",
     "connectTitle": "회사 메일",
-    "connectLead": "조직 메일 서버의 내 계정을 리펜 창에 넣으면 리펜이 암호화해 보관하고, 메일을 읽고 보낼 때만 씁니다. 이 앱은 그 값을 볼 수 없습니다.",
+    "connectLead": "조직 메일 서버의 내 계정을 리펜 창에 넣으면 리펜이 암호화해 보관하고, 메일을 읽고 보낼 때만 씁니다. 이 플러그인은 그 값을 볼 수 없습니다.",
     "connect": "메일 계정 연결",
     "errors": {
       "settings": "관리자가 메일 서버 주소를 아직 정하지 않았습니다.",
@@ -115,7 +132,8 @@
       "server": "메일 서버가 예상과 다르게 답했습니다. 잠시 뒤 다시 시도하세요.",
       "input": "받는 사람 주소나 제목을 확인하세요.",
       "recipients": "메일 서버가 받는 사람을 받지 않았습니다. 주소를 확인하거나, 서버가 한 메일의 받는 사람 수를 제한한다면 나눠 보내세요.",
-      "declined": "보내지 않았습니다."
+      "declined": "보내지 않았습니다.",
+      "folder": "폴더를 열 수 없습니다. 이름이 바뀌었거나 지워졌을 수 있어 받은편지함을 보여 드립니다."
     }
   },
   "vault": {
@@ -125,7 +143,7 @@
       "that-email-has-a-vault-here-choose-another": "이 이메일에는 이미 금고가 있습니다. 다른 이메일을 선택하세요.",
       "that-email-is-someone-else-s-in-leafen-use-your": "다른 사람이 리펜에서 쓰는 이메일입니다. 내 이메일을 쓰세요.",
       "you-have-no-vault-here": "이 서버에 내 금고가 없습니다.",
-      "open-the-vault-app-in-an-organization": "조직에서 금고 앱을 여세요.",
+      "open-the-vault-app-in-an-organization": "조직에서 금고 플러그인을 여세요.",
       "only-the-organization-s-owners-and-people-admins": "조직의 소유자와 멤버 관리자만 공유 금고를 볼 수 있습니다.",
       "make-your-vault-from-your-bitwarden-app-first": "먼저 Bitwarden 앱에서 금고를 만드세요.",
       "that-shared-vault-isn-t-here": "이 공유 금고를 찾을 수 없습니다.",
@@ -135,7 +153,7 @@
       "too-many-people-to-follow-while-someone-waits-th": "지금 맞추기에는 사람이 너무 많습니다. 예약된 작업이 맞춥니다.",
       "the-organization-s-groups-couldn-t-be-read": "조직의 그룹을 읽지 못했습니다.",
       "the-groups-people-couldn-t-be-read": "그룹의 사람을 읽지 못했습니다.",
-      "the-app-s-people-couldn-t-be-read": "앱의 사람을 읽지 못했습니다."
+      "the-app-s-people-couldn-t-be-read": "플러그인의 사람을 읽지 못했습니다."
     },
     "title": "금고",
     "lead": "Bitwarden 앱(브라우저 확장·휴대폰·데스크톱)이 리펜을 서버로 씁니다. 금고는 그 앱에서 암호화되어 리펜·관리자·에이전트도 내용을 볼 수 없습니다.",
@@ -165,7 +183,7 @@
     "resetWarning": "금고의 모든 항목이 지워지고 되돌릴 수 없습니다. 마스터 비밀번호를 잊었을 때만 쓰세요.",
     "resetConfirm": "지우기",
     "keep": "그대로 두기",
-    "footnote": "Bitwarden 앱이 접속하지 못하면 서버 관리 → 앱 카탈로그 → 금고의 사용량에서 ‘로그인 없이 열기’가 켜져 있어야 합니다. 서버 관리자가 켤 수 있습니다.",
+    "footnote": "Bitwarden 앱이 접속하지 못하면 서버 관리 → 앱 → 설치됨 → 금고의 사용량에서 ‘로그인 없이 열기’가 켜져 있어야 합니다. 서버 관리자가 켤 수 있습니다.",
     "loading": "불러오는 중…",
     "noOrganization": "금고는 조직 안에서 씁니다. 조직의 워크스페이스에서 여세요.",
     "shared": "공유 금고",
@@ -214,7 +232,7 @@
     "title": "웹 클립",
     "lead": "클리퍼가 보낸 웹 페이지가 내 \"웹 클립\" DB의 페이지로 저장됩니다. 같은 주소를 다시 보내면 새 페이지가 됩니다.",
     "connect": "클리퍼 연결",
-    "stepPassword": "\"앱\" 화면의 \"앱 비밀번호\"에서 이 앱의 비밀번호를 만듭니다.",
+    "stepPassword": "\"페이지 플러그인\" 화면의 \"앱 비밀번호\"에서 이 플러그인의 비밀번호를 만듭니다.",
     "openApps": "앱 비밀번호 만들기",
     "stepAddress": "클리퍼의 웹훅 주소에 넣습니다.",
     "stepHeader": "머리(header) Authorization에 넣습니다. 〈앱 비밀번호〉 자리에 만든 비밀번호를 씁니다.",
@@ -302,7 +320,7 @@
     "obsidianSteps": {
       "item1": "Obsidian 커뮤니티 플러그인에서 Remotely Save를 설치하고 원격 서비스로 WebDAV를 고릅니다.",
       "item2": "서버 주소에 아래 주소를, 사용자 이름과 비밀번호에 앱 비밀번호를 넣고, 인증 방식은 basic, 깊이(depth)는 ‘1만 지원’으로 둡니다.",
-      "item3": "연결을 확인하고 동기화하면 \"내 파일\" 안에 보관함 이름의 폴더가 생깁니다. 에이전트는 이 앱의 도구로 노트를 찾고 읽습니다."
+      "item3": "연결을 확인하고 동기화하면 \"내 파일\" 안에 보관함 이름의 폴더가 생깁니다. 에이전트는 이 플러그인의 도구로 노트를 찾고 읽습니다."
     },
     "rcloneTitle": "rclone",
     "rclone": "WebDAV 원격의 vendor를 rclone으로 둡니다. 파일 시각을 지켜 바뀐 파일만 옮깁니다. 한국어를 쓰지 않는 앱에는 Pages, Files, My files, Shared files로 보이고, 어느 이름으로 가도 같은 폴더입니다."
@@ -374,7 +392,9 @@
     "markdownLead": "Obsidian 보관함은 보관함 폴더를 ZIP으로 묶어 선택하세요. 다른 도구는 노트를 Markdown으로 내보내(Bear: 노트 내보내기 → Markdown이나 TextBundle, Joplin: 내보내기 → MD, Craft: 내보내기 → Markdown, Roam: 모두 내보내기 → Markdown) 폴더를 ZIP으로 묶어 선택하세요.",
     "markdownReading": "노트를 읽는 중… {{total}}개 중 {{done}}개",
     "markdownAgain": "전에 옮긴 내보내기입니다. 그사이 바뀐 것만 이어 옮깁니다.",
+    "obsidianAgain": "전에 옮긴 보관함입니다. 그사이 바뀐 것만 이어 옮깁니다.",
     "noMarkdown": "이 ZIP에 Markdown 노트(.md)가 없습니다.",
+    "vaultNoNotes": "노트가 없습니다.",
     "lossSameName": "이름이 같은 노트",
     "lossSameNameWhy": "[[링크]]는 가장 가까운 노트로",
     "lossFrontMatter": "머리말",
@@ -400,6 +420,17 @@
     "lossExcalidraw": "Excalidraw 그림",
     "lossExcalidrawWhy": "파일로 남김",
     "lossRoamRefWhy": "옮기지 않음",
+    "lossDriveUnread": "드라이브가 읽지 못한 파일",
+    "lossDriveUnreadMore_other": "{{names}} 외 {{count}}개",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[링크]]는 가장 가까운 노트로",
+      "lossFrontMatterWhy": "속성 대신 페이지 맨 위 표로 남김",
+      "lossQuery": "Dataview·Tasks 질의",
+      "lossFoldWhy": "펼친 채로",
+      "lossAnchor": "제목·블록으로 가는 링크",
+      "lossBrokenLink": "보관함에 없는 노트·파일로 가는 링크",
+      "lossTagsWhy": "다중 선택 대신 글로 남김"
+    },
     "siyuanPick": "SiYuan 노트북(.zip) 업로드하기",
     "siyuanLead": "워크스페이스의 data 폴더(SiYuan → 설정 → 정보에 위치가 나옵니다)를 ZIP으로 묶거나, 노트북의 내보내기 → SiYuan .sy.zip을 선택하세요. 노트북마다 페이지가 되고 문서는 그 아래로 갑니다.",
     "siyuanReading": "문서를 읽는 중… {{total}}개 중 {{done}}개",
@@ -434,7 +465,7 @@
     "disconnect": "연결 끊기",
     "connected": "메일 주소와 API 토큰으로 연결했습니다.",
     "notConnected": "메일 주소와 API 토큰으로 계정을 연결하세요.",
-    "credentialsOff": "관리자가 먼저 이 앱에 계정 연결을 허용해야 합니다(서버 관리 → 앱 카탈로그의 이 앱 설정).",
+    "credentialsOff": "관리자가 먼저 이 플러그인에 계정 연결을 허용해야 합니다(서버 관리 → 앱 → 설치됨의 이 플러그인 설정).",
     "credentialsMissing": "먼저 Confluence 계정을 연결하세요.",
     "load": "공간 불러오기",
     "loadingSpaces": "사이트의 공간을 읽는 중…",
@@ -460,6 +491,7 @@
     "noIndex": "Confluence HTML 내보내기가 아닙니다. index.html이 없습니다.",
     "notZip": "ZIP 파일이 아닙니다.",
     "failed": "내보내기를 읽지 못했습니다: {{reason}}",
+    "vaultFailed": "보관함을 읽지 못했습니다: {{reason}}",
     "again": "전에 옮긴 공간입니다. 그사이 바뀐 것만 이어 옮깁니다.",
     "space": "Confluence 공간",
     "expand": "펼치기",
@@ -542,7 +574,7 @@
   },
   "team-quiz": {
     "title": "팀 퀴즈",
-    "lead": "팀이 넣은 문제로 함께 겨룹니다. 문제는 앱 워크스페이스의 “퀴즈 문제”에 더하세요.",
+    "lead": "팀이 넣은 문제로 함께 겨룹니다. 문제는 플러그인 워크스페이스의 “퀴즈 문제”에 더하세요.",
     "example": "예시",
     "table": "테이블 {{n}}",
     "name": "이름",
@@ -557,7 +589,7 @@
     "ranking": "순위",
     "points_other": "{{count}}점",
     "invite": "게스트 초대 링크",
-    "inviteFail": "게스트를 받으려면 관리자가 이 앱의 게스트를 켜야 합니다.",
+    "inviteFail": "게스트를 받으려면 관리자가 이 플러그인의 게스트를 켜야 합니다.",
     "noQuestions": "문제가 없습니다. “퀴즈 문제”에 보기 넷과 정답 번호가 있는 문제를 더하세요.",
     "lost": "연결이 끊겼습니다. 다시 앉으세요.",
     "guest": "게스트",
@@ -590,7 +622,15 @@
     "downloadFailed": "다운로드하지 못함",
     "openElsewhere": "다른 파일은 그 파일이 있는 페이지에서 엽니다. 이 창은 여기서 연 파일만 편집합니다.",
     "newElsewhere": "새 문서는 리펜의 라이브러리 → 문서에서 “새 문서”로 만듭니다. 이 창은 여기서 연 파일만 편집합니다.",
-    "exportElsewhere": "여기서는 다른 형식으로 내보낼 수 없습니다. 페이지에서 파일을 다운로드하거나, 인쇄해 PDF로 남기세요."
+    "exportElsewhere": "여기서는 다른 형식으로 내보낼 수 없습니다. 페이지에서 파일을 다운로드하거나, 인쇄해 PDF로 남기세요.",
+    "keepTitle": "칸 일부의 서식은 저장되지 않습니다",
+    "keepBody": "이 파일에는 칸 글자의 일부에만 준 서식(굵게, 밑줄, 색 등)이 있습니다. 이 편집기는 그 서식을 지키지 못해, 여기서 저장하면 그 글자가 칸의 기본 서식으로 바뀝니다.",
+    "keepBodyCells": "글자 일부에만 서식(굵게, 밑줄, 색 등)이 있던 칸을 고쳤습니다({{cells}}). 이 편집기는 그 서식을 지키지 못해, 저장하면 그 칸의 글자가 칸의 기본 서식으로 바뀝니다. 다른 칸의 서식은 그대로 남습니다.",
+    "keepCopy": "사본으로 저장",
+    "keepCopyHint": "원본은 그대로 두고, 고친 내용은 바로 아래 새 파일로 들어갑니다.",
+    "keepOriginal": "원본에 저장",
+    "keepOriginalHint": "그 서식은 사라집니다. 지금 파일은 버전 기록에 남습니다.",
+    "keepCancel": "저장하지 않음"
   },
   "outsideAddress": {
     "administrator": "서버 관리 → 외부에서 접속에서 Tailscale(무료 공개 주소)을 켜면 리펜에 https 주소가 생기고, 이 주소도 그것으로 바뀝니다.",
@@ -605,5 +645,17 @@
       "hangul": "파일이 손상되었거나 한글 문서가 아닙니다."
     },
     "next": "다운로드해서 다른 앱으로 열어 보세요."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "이 플러그인의 자료가 아직 준비되지 않았습니다.",
+      "no_column": "이 플러그인의 자료에 플러그인이 찾는 칸이 없습니다.",
+      "no_option": "이 플러그인의 자료에 플러그인이 찾는 선택지가 없습니다.",
+      "closed": "리펜과의 연결이 끊겼습니다.",
+      "no_answer": "리펜이 답하지 않았습니다."
+    },
+    "other": "하려던 일을 하지 못했습니다.",
+    "next": "다시 해 보세요. 그래도 같으면 서버 관리자에게 알려 주세요.",
+    "again": "다시 시도"
   }
 }

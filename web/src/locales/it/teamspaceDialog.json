@@ -52,6 +52,7 @@
     "left": "Ha lasciato il teamspace",
     "joinedName": "Ora fai parte di {{name}}",
     "leftName": "Hai abbandonato {{name}}",
+    "leftKeptByGroups": "Sei ancora in {{name}} tramite il gruppo {{groupNames}}.",
     "duplicated": "Teamspace duplicato"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Tutti gli utenti dello spazio di lavoro fanno parte del teamspace predefinito, quindi nessuno può essere rimosso.",
     "lastOwner": "Un teamspace deve avere almeno un proprietario. Rendi prima qualcun altro proprietario.",
     "defaultRequired": "Uno spazio di lavoro deve mantenere almeno un teamspace predefinito.",
-    "conflict": "Nel frattempo il teamspace è cambiato. Verificalo e riprova."
+    "conflict": "Nel frattempo il teamspace è cambiato. Verificalo e riprova.",
+    "membersDenied": "Non puoi modificare i membri di questo teamspace. Chiedi a uno dei suoi proprietari.",
+    "archiveDenied": "Solo i proprietari di questo teamspace possono archiviarlo o ripristinarlo. Chiedi a uno di loro.",
+    "defaultDenied": "Solo un proprietario dello spazio di lavoro che possiede questo teamspace può renderlo un teamspace predefinito.",
+    "accessDenied": "Solo i proprietari di questo teamspace possono modificarne il livello di accesso. Chiedi a uno di loro.",
+    "settingsDenied": "Non puoi modificare le impostazioni di questo teamspace né eliminarlo. Chiedi a uno dei suoi proprietari.",
+    "joinDenied": "Non puoi unirti direttamente a questo teamspace. Chiedi a uno dei suoi proprietari.",
+    "requestDenied": "Questo teamspace non accetta richieste di adesione.",
+    "leaveDenied": "Fai parte di questo teamspace tramite un gruppo, quindi non puoi abbandonarlo."
   },
   "memberList": {
     "search": "Cerca membri",

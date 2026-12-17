@@ -5,6 +5,7 @@ package app
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -25,8 +26,9 @@ import (
 // executable, which vouches for their bytes (trust "builtin"). An
 // administrator finds them in "앱 둘러보기" as Leafen's own, reviews and
 // installs one like any other, on a closed network too, and a newer
-// executable's version shows as an update. None is installed at first but
-// those builtin.json marks so (app_platform_builtin_first.go).
+// executable's version shows as an update. None is installed at first: the
+// office's editors, which Word, Excel, PowerPoint and Hangul files open in,
+// are the office's own and no app (internal/drive engine_packages.go).
 
 //go:embed builtinapps
 var builtinAppFiles embed.FS
@@ -46,9 +48,6 @@ type appBuiltinListed struct {
 	Folder   string `json:"folder"`
 	Featured bool   `json:"featured,omitzero"`
 	Example  bool   `json:"example,omitzero"`
-	// InstalledAtFirst: Leafen installs the app itself
-	// (app_platform_builtin_first.go).
-	InstalledAtFirst bool `json:"installedAtFirst,omitzero"`
 }
 
 type appBuiltin struct {
@@ -142,9 +141,10 @@ func readAppBuiltinList(source fs.FS) ([]appBuiltinListed, error) {
 // readAppBuiltin reads one built-in app's folder as a package without holding
 // its files: each is fingerprinted as it streams by, and only the manifest,
 // the signature, data/ files and the icon keep their bytes. The executable
-// keeps the files themselves, which installing reads whole
-// (readAppBuiltinSpooled); holding them for "앱 둘러보기" kept about a hundred
-// megabytes in the server's memory.
+// keeps the files themselves, which keeping the package writes from there to
+// the file storage once (keepAppPackageFiles), with no copy on disk on the
+// way: holding them for "앱 둘러보기" kept about a hundred megabytes in the
+// server's memory.
 func readAppBuiltin(source fs.FS, folder string) (appPackage, error) {
 	icon := struct {
 		Icon string `json:"icon"`
@@ -183,12 +183,19 @@ func readAppBuiltin(source fs.FS, folder string) (appPackage, error) {
 		file := appPackageFile{Path: relative, Size: size, SHA256: hex.EncodeToString(digest.Sum(nil)), ContentType: appContentType(relative)}
 		if kept != nil {
 			file.Data = append([]byte{}, kept.Bytes()...)
+		} else {
+			file.Source, file.SourceName = source, name
 		}
 		files = append(files, file)
 		return nil
 	})
 	if err != nil {
 		return appPackage{}, fmt.Errorf("built-in app %s: %w", folder, err)
+	}
+	// A package's limits hold for the executable's own, as its catalog
+	// package, packed from the same folder, meets them.
+	if len(files) > appPackageMaxFiles || total > appPackageMaxUncompressedBytes {
+		return appPackage{}, fmt.Errorf("built-in app %s: %w", folder, errAppPackageTooLarge)
 	}
 	pkg, err := appPackageOf(files, signature, total)
 	if err != nil {
@@ -233,11 +240,6 @@ func walkAppFolder(source fs.FS, folder string, visit func(relative, name string
 // writeAppFolderPackage writes a folder's package to w a file at a time,
 // never holding more than one file's piece in memory.
 func writeAppFolderPackage(w io.Writer, source fs.FS, folder string) error {
-	return writeAppFolderPackageWith(w, source, folder, zip.Deflate)
-}
-
-// writeAppFolderPackageWith writes it with its files compressed by method.
-func writeAppFolderPackageWith(w io.Writer, source fs.FS, folder string, method uint16) error {
 	archive := zip.NewWriter(w)
 	err := walkAppFolder(source, folder, func(relative, name string) error {
 		data, err := source.Open(name)
@@ -245,7 +247,7 @@ func writeAppFolderPackageWith(w io.Writer, source fs.FS, folder string, method 
 			return err
 		}
 		defer data.Close()
-		file, err := archive.CreateHeader(&zip.FileHeader{Name: relative, Method: method})
+		file, err := archive.CreateHeader(&zip.FileHeader{Name: relative, Method: zip.Deflate})
 		if err == nil {
 			_, err = io.Copy(file, data)
 		}
@@ -326,26 +328,21 @@ func appManifestRisk(manifest appManifest) string {
 func fetchAppBuiltinPackage(app core.App, appID, actorID string) (string, error) {
 	for _, builtin := range loadAppBuiltins() {
 		if builtin.Package.Manifest.ID == appID {
-			pkg, done, err := readAppBuiltinSpooled(app.DataDir(), appBuiltinSourceNow(), builtin.Folder)
-			if err != nil {
-				return "", err
-			}
-			defer done()
-			return keepAppBuiltinPackage(app, pkg, actorID)
+			return keepAppBuiltinPackage(context.Background(), app, builtin.Package, actorID)
 		}
 	}
 	return "", errAppCatalogAppMissing
 }
 
 // keepAppBuiltinPackage stores a built-in app's package as the executable's
-// own, unless that version is revoked.
-func keepAppBuiltinPackage(app core.App, pkg appPackage, actorID string) (string, error) {
+// own, unless that version is revoked, until ctx ends.
+func keepAppBuiltinPackage(ctx context.Context, app core.App, pkg appPackage, actorID string) (string, error) {
 	if revoked, err := appPackageRevoked(app, pkg.Hash); err != nil {
 		return "", err
 	} else if revoked {
 		return "", errAppRevoked
 	}
-	if err := storeAppPackage(app, pkg, appTrustBuiltin, actorID); err != nil {
+	if err := storeAppPackageUntil(ctx, app, pkg, appTrustBuiltin, actorID); err != nil {
 		return "", err
 	}
 	if _, err := app.DB().Update(appPackagesTable, dbx.Params{"trust": appTrustBuiltin, "catalog_id": ""},

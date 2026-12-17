@@ -25,7 +25,10 @@
     "deletedForever": "Dipadam selamanya",
     "couldntDelete": "Tidak dapat memadam halaman",
     "couldntRestore": "Tidak dapat memulihkan halaman",
-    "deletingAlready": "Halaman ini sedang dipadam secara kekal. Halaman ini akan hilang daripada Tong Sampah apabila selesai."
+    "deletingAlready": "Halaman ini sedang dipadam secara kekal. Halaman ini akan hilang daripada Tong Sampah apabila selesai.",
+    "restoredMeanwhile": "Dalam pada itu, halaman ini telah dipulihkan di tempat lain, jadi ia tidak dipadam selamanya.",
+    "databaseGoneMeanwhile": "Dalam pada itu, pangkalan data ini telah dipadam selamanya di tempat lain atau ditutup untuk anda.",
+    "databaseRestoredMeanwhile": "Dalam pada itu, pangkalan data ini telah dipulihkan di tempat lain, jadi ia tidak dipadam selamanya."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} telah memasukkan halaman ini ke dalam Tong Sampah {{when}}.",

@@ -29,11 +29,11 @@ import (
 // invitationFromItsMakersPlace is whether a link many may use, still
 // letting people in, is opened at an address the person who made it or
 // last set it is signed in from now (a sign-in not ended or run out).
-func invitationFromItsMakersPlace(app core.App, token, address string, now time.Time) bool {
+func invitationFromItsMakersPlace(app core.App, token, address string, asked serviceInvitationsAsked, now time.Time) bool {
 	if strings.HasPrefix(token, signupInvitationTokenPrefix) || strings.HasPrefix(token, nameInvitationTokenPrefix) {
 		return false
 	}
-	admission, err := resolveSignupAdmission(app, token, "", now)
+	admission, err := resolveSignupAdmission(app, token, "", now, asked)
 	// dropped read: unread, it counts against the limit (above)
 	if err != nil || !admission.Invited || admission.Join.InviterID == "" {
 		return false
@@ -58,20 +58,20 @@ func invitationFromItsMakersPlace(app core.App, token, address string, now time.
 // person that still lets them in. A code it can't read as one — refused,
 // ended, or unread for whatever cause — counts against the address's limit,
 // the stricter way; the name step reads the code again and says why.
-func invitationForOnePerson(app core.App, token string, now time.Time) bool {
+func invitationForOnePerson(app core.App, token string, asked serviceInvitationsAsked, now time.Time) bool {
 	switch {
 	case strings.HasPrefix(token, nameInvitationTokenPrefix):
 		_, err := loadWaitingNameInvitation(app, token, now)
 		// dropped read: unread, it counts against the limit (above)
 		return err == nil
-	case strings.HasPrefix(token, signupInvitationTokenPrefix):
-		var email string
+	case strings.HasPrefix(token, signupInvitationTokenPrefix), strings.HasPrefix(token, serviceInvitationTokenPrefix):
+		email, err := invitedAddress(app, token)
+		// A service's link many may use names no address, and is counted.
 		// dropped read: unread, it counts against the limit (above)
-		if err := app.DB().NewQuery(`SELECT [[email]] FROM {{leafen_signup_invitations}} WHERE [[token_hash]] = {:hash}`).
-			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&email); err != nil {
+		if err != nil || email == "" {
 			return false
 		}
-		admission, err := resolveSignupAdmission(app, token, email, now)
+		admission, err := resolveSignupAdmission(app, token, email, now, asked)
 		// dropped read: unread, it counts against the limit (above)
 		return err == nil && admission.Invited
 	case strings.HasPrefix(token, pageGuestLinkTokenPrefix):

@@ -46,3 +46,45 @@ func leafenOwnRowVersionsBy(hooks contentGraphMutationHooks) string {
 	}
 	return ""
 }
+
+// contentGraphRowsBy is whom the rows a change writes are by — their pages'
+// last editor and versions — when it has no writer: a form's answer written
+// with another's access is its teller's, its related rows on the form's page
+// too, and the other side of its relations in another database is the same
+// teller's (hooks.RowsBy, carried by the pair work); else whoever writes it.
+// Without it the rows a respondent's answer related were kept as the
+// workspace owner's edits, an anonymous answer's among them.
+func contentGraphRowsBy(principalID string, hooks contentGraphMutationHooks) string {
+	switch {
+	case principalID != "" || hooks.LeafenOwn:
+		return principalID
+	case hooks.FormResponse:
+		return contentGraphMutationTeller(principalID, hooks)
+	}
+	return hooks.RowsBy
+}
+
+// contentGraphMutationOwnRows is the rows a change names itself, those it
+// writes besides keeping when and by whom they were last edited
+// (relationMirrorRows): a form's answer names its own row alone, the related
+// rows it writes being its relations' other side, as a person's relating
+// leaves the rows it relates.
+func contentGraphMutationOwnRows(own map[string]struct{}, hooks contentGraphMutationHooks) map[string]struct{} {
+	if own == nil || !hooks.FormResponse || hooks.FormRow == "" {
+		return own
+	}
+	return map[string]struct{}{hooks.FormRow: {}}
+}
+
+// relationPairWorkBy gives the pair work a change with no writer records
+// whom its other side's rows are by (contentGraphRowsBy).
+func relationPairWorkBy(work []databaseRelationPairWork, principalID string, hooks contentGraphMutationHooks) []databaseRelationPairWork {
+	by := contentGraphRowsBy(principalID, hooks)
+	if principalID != "" || by == "" {
+		return work
+	}
+	for index := range work {
+		work[index].Payload.RowsBy = by
+	}
+	return work
+}

@@ -179,10 +179,8 @@ func notionMarkdownLinkAnchor(address string) string {
 // notionMarkdownPageLinkID is the page a relative page address names.
 func notionMarkdownPageLinkID(address string) string {
 	address, _, _ = strings.Cut(strings.TrimSpace(address), "#")
-	for _, prefix := range []string{"/pages/", "/p/"} {
-		if id, named := strings.CutPrefix(address, prefix); named && workspaceImportReferenceIDPattern.MatchString(id) {
-			return id
-		}
+	if id, named := pagesPageAt(address); named && workspaceImportReferenceIDPattern.MatchString(id) {
+		return id
 	}
 	return ""
 }

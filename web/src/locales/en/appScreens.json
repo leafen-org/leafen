@@ -56,11 +56,24 @@
       "no-such-request": "no such request",
       "only-its-approver-decides-it": "only its approver decides it",
       "it-was-already-decided": "it was already decided"
-    }
+    },
+    "showMore": "Show more",
+    "seeDecided": "See decided requests in the Approval requests database"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Inbox",
+    "folder": "Folder",
+    "folders": {
+      "flagged": "Starred",
+      "important": "Important",
+      "sent": "Sent",
+      "drafts": "Drafts",
+      "all": "All mail",
+      "archive": "Archive",
+      "junk": "Spam",
+      "trash": "Trash"
+    },
     "compose": "New message",
     "refresh": "Refresh",
     "account": "Switch account",
@@ -88,23 +101,28 @@
     "subject": "Subject",
     "body": "Message",
     "from": "From",
+    "toWho": "To: {{names}}",
     "toLine": "To",
     "ccLine": "Cc",
     "noSubject": "(no subject)",
     "empty": "Your inbox is empty.",
+    "emptyFolder": "No mail in this folder.",
     "pick": "Choose a message to read.",
-    "tooLong": "This message is past the {{limit}} KB this app sends at once. Shorten it or send it in parts.",
+    "tooLong": "This message is past the {{limit}} KB this plugin sends at once. Shorten it or send it in parts.",
     "nearlyLong": "This message is {{kb}} KB, near the {{limit}} KB this app sends at once.",
     "loading": "Loading…",
     "sent": "Sent.",
+    "notKept": "No copy could be kept in your Sent folder.",
     "sending": "Sending…",
     "attachments": "Attachments",
     "truncated": "The message is large; only its beginning is shown.",
     "total_one": "Newest of {{count}}",
     "total_other": "Newest of {{count}}",
+    "unopenable_one": "{{count}} folder can’t be opened here because of its name — rename it in your mail program to see it",
+    "unopenable_other": "{{count}} folders can’t be opened here because of their names — rename them in your mail program to see them",
     "unread": "Unread",
     "attachment": "Has attachments",
-    "off": "You can connect once an administrator turns on ‘Let people give this app their account details’ in the app’s settings.",
+    "off": "You can connect once an administrator turns on “Let people give this plugin their credentials” in the plugin’s settings.",
     "connectTitle": "Company mail",
     "connectLead": "Type your account on the organization’s mail server into Leafen’s window: Leafen stores it encrypted and uses it only to read and send your mail. This app never sees it.",
     "connect": "Connect mail account",
@@ -116,7 +134,8 @@
       "server": "The mail server answered unexpectedly. Try again in a moment.",
       "input": "Check the recipients and the subject.",
       "recipients": "The mail server didn’t take a recipient. Check the addresses, or send in parts if it limits how many people one message reaches.",
-      "declined": "Not sent."
+      "declined": "Not sent.",
+      "folder": "This folder couldn’t be opened — it may have been renamed or removed. The inbox is shown instead."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Everything in the vault is deleted, for good. Use this only if you forgot your master password.",
     "resetConfirm": "Delete",
     "keep": "Keep it",
-    "footnote": "If Bitwarden’s apps can’t connect, ‘Open without logging in’ needs to be on in Server admin → App catalog → Vault’s usage. A server administrator can turn it on.",
+    "footnote": "If Bitwarden’s apps can’t connect, ‘Open without logging in’ needs to be on in Server admin → Apps → Installed → Vault’s usage. A server administrator can turn it on.",
     "loading": "Loading…",
     "noOrganization": "The vault is used inside an organization; open it from one of its workspaces.",
     "shared": "Shared vaults",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "that email has a vault here; choose another",
       "that-email-is-someone-else-s-in-leafen-use-your": "that email is someone else’s in Leafen; use your own",
       "you-have-no-vault-here": "you have no vault here",
-      "open-the-vault-app-in-an-organization": "open the Vault app in an organization",
+      "open-the-vault-app-in-an-organization": "open the Vault plugin in an organization",
       "only-the-organization-s-owners-and-people-admins": "only the organization’s owners and people admins see its shared vaults",
       "make-your-vault-from-your-bitwarden-app-first": "make your vault from your Bitwarden app first",
       "that-shared-vault-isn-t-here": "that shared vault isn’t here",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "too many people to follow while someone waits; the schedule follows them",
       "the-organization-s-groups-couldn-t-be-read": "the organization’s groups couldn’t be read",
       "the-groups-people-couldn-t-be-read": "the groups’ people couldn’t be read",
-      "the-app-s-people-couldn-t-be-read": "the app’s people couldn’t be read"
+      "the-app-s-people-couldn-t-be-read": "the plugin’s people couldn’t be read"
     }
   },
   "web-clip": {
     "title": "Web Clips",
     "lead": "Web pages your clipper sends are kept as pages in your own Web Clips database. Sending the same address again makes a new page.",
     "connect": "Connect a clipper",
-    "stepPassword": "Make a password for this app under “App passwords” on Leafen’s Apps page.",
+    "stepPassword": "Make a password for this plugin under “App passwords” on Leafen’s Page plugins page.",
     "openApps": "Make an app password",
     "stepAddress": "Enter this as the clipper’s webhook address.",
     "stepHeader": "Add it as the Authorization header, with the password you made in place of <app password>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Install Remotely Save from Obsidian’s community plugins and choose WebDAV as the remote service.",
       "item2": "Enter the address below as the server address, the app password’s user name and password, auth type basic, and depth ‘only supports depth 1’.",
-      "item3": "Check the connection and sync: a folder named after the vault appears in “My files”. Agents find and read its notes with this app’s tools."
+      "item3": "Check the connection and sync: a folder named after the vault appears in “My files”. Agents find and read its notes with this plugin’s tools."
     },
     "rcloneTitle": "rclone",
     "rclone": "Set the WebDAV remote’s vendor to rclone. Leafen keeps the file times, so a sync moves only the files that changed."
@@ -385,7 +404,9 @@
     "markdownLead": "For an Obsidian vault, zip the vault folder and choose it. From other tools, export your notes as Markdown (Bear: Export Notes › Markdown or TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), zip the folder and choose it.",
     "markdownReading": "Reading the notes… {{done}} of {{total}}",
     "markdownAgain": "Moved this export here before: only what changed since comes in.",
+    "obsidianAgain": "Moved this vault here before: only what changed since comes in.",
     "noMarkdown": "No Markdown notes (.md) in this ZIP.",
+    "vaultNoNotes": "There are no notes in it.",
     "lossSameName": "Notes with the same name",
     "lossSameNameWhy": "[[Links]] go to the nearest",
     "lossFrontMatter": "Front matter",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw drawings",
     "lossExcalidrawWhy": "Kept as files",
     "lossRoamRefWhy": "Not moved",
+    "lossDriveUnread": "Files the drive couldn’t read",
+    "lossDriveUnreadMore_one": "{{names}} and {{count}} more",
+    "lossDriveUnreadMore_other": "{{names}} and {{count}} more",
+    "vaultLosses": {
+      "lossSameNameWhy": "A [[link]] goes to the nearest one",
+      "lossFrontMatterWhy": "Kept as a table at the top of the page, not as properties",
+      "lossQuery": "Dataview and Tasks queries",
+      "lossFoldWhy": "Callouts come open",
+      "lossAnchor": "Links to a heading or block",
+      "lossBrokenLink": "Links to notes or files not in the vault",
+      "lossTagsWhy": "Kept as text, not as a multi-select"
+    },
     "siyuanPick": "Upload SiYuan notebooks (.zip)",
     "siyuanLead": "Zip the workspace’s data folder (SiYuan › Settings › About shows where it is), or choose a notebook’s Export › SiYuan .sy.zip. Each notebook becomes a page with its documents under it.",
     "siyuanReading": "Reading the documents… {{done}} of {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Disconnect",
     "connected": "Connected with your email and API token.",
     "notConnected": "Connect your account with your email and an API token.",
-    "credentialsOff": "An administrator has to let people connect accounts to this app first (the app’s settings in Server admin → App catalog).",
+    "credentialsOff": "An administrator has to let people connect accounts to this plugin first (the plugin’s settings in Server admin → Apps → Installed).",
     "credentialsMissing": "Connect your Confluence account first.",
     "load": "Show spaces",
     "loadingSpaces": "Reading the site’s spaces…",
@@ -479,6 +512,7 @@
     "noIndex": "This isn’t a Confluence HTML export: there’s no index.html.",
     "notZip": "This file isn’t a ZIP.",
     "failed": "Couldn’t read the export: {{reason}}",
+    "vaultFailed": "Couldn’t read the vault: {{reason}}",
     "again": "Moved here before: only what changed since comes in.",
     "space": "Confluence space",
     "expand": "Expand",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Team Quiz",
-    "lead": "Play with the questions your team adds to “Quiz questions” in the app’s workspace.",
+    "lead": "Play with the questions your team adds to “Quiz questions” in the plugin’s workspace.",
     "example": "Example",
     "table": "Table {{n}}",
     "name": "Name",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} point",
     "points_other": "{{count}} points",
     "invite": "Guest link",
-    "inviteFail": "An administrator turns on guests for this app first.",
+    "inviteFail": "An administrator turns on guests for this plugin first.",
     "noQuestions": "No questions yet: add some with four choices and the right number to “Quiz questions”.",
     "lost": "Disconnected. Sit down again.",
     "guest": "Guest",
@@ -612,7 +646,15 @@
     "downloadFailed": "Couldn’t download",
     "openElsewhere": "Other files open from their pages: this window edits the file you opened here.",
     "newElsewhere": "New documents are made in Leafen’s Library → Documents, with “New document”: this window edits the file you opened here.",
-    "exportElsewhere": "Other formats can’t be exported from here. Download the file from its page, or print it to keep it as a PDF."
+    "exportElsewhere": "Other formats can’t be exported from here. Download the file from its page, or print it to keep it as a PDF.",
+    "keepTitle": "Formatting on part of a cell won’t be saved",
+    "keepBody": "Some cells in this file have formatting on only part of their text, such as bold, underlined or coloured words. This editor can’t keep it: saving here gives that text its cell’s own formatting.",
+    "keepBodyCells": "You changed cells whose text had formatting on only part of it, such as bold, underlined or coloured words ({{cells}}). This editor can’t keep that formatting: saving gives their text the cell’s own formatting. Every other cell keeps its formatting.",
+    "keepCopy": "Save as a copy",
+    "keepCopyHint": "The original stays as it is; your changes go in a new file right below it.",
+    "keepOriginal": "Save over the original",
+    "keepOriginalHint": "That formatting is lost. The file as it is now stays in the version history.",
+    "keepCancel": "Don’t save"
   },
   "outsideAddress": {
     "administrator": "Turn on Tailscale (free public address) under Server admin → Access from outside: Leafen gets an https address, and this one changes to it.",
@@ -627,5 +669,17 @@
       "hangul": "The file is damaged or isn’t a Hangul document."
     },
     "next": "Download it to open it with another app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "This plugin’s data isn’t ready yet.",
+      "no_column": "This plugin’s data has no column the plugin looks for.",
+      "no_option": "This plugin’s data has no option the plugin looks for.",
+      "closed": "The connection to Leafen was closed.",
+      "no_answer": "Leafen didn’t answer."
+    },
+    "other": "That couldn’t be done.",
+    "next": "Try again. If it keeps happening, tell your server’s administrator.",
+    "again": "Try again"
   }
 }

@@ -45,7 +45,7 @@
     "send_email": "ਈਮੇਲ ਭੇਜੋ",
     "send_webhook": "ਵੈੱਬਹੁੱਕ ਭੇਜੋ",
     "send_slack": "Slack ਸੂਚਨਾ ਭੇਜੋ…",
-    "run_app_action": "ਐਪ ਕਾਰਵਾਈ ਚਲਾਓ"
+    "run_app_action": "ਪਲੱਗਇਨ ਕਾਰਵਾਈ ਚਲਾਓ"
   },
   "actionHeadings": {
     "open": "{{target}} ਖੋਲ੍ਹੋ",
@@ -150,7 +150,7 @@
     "send_email": "ਈਮੇਲ ਭੇਜੋ",
     "send_webhook": "ਵੈਬਹੁੱਕ ਭੇਜੋ",
     "send_slack": "Slack ਸੁਨੇਹਾ ਭੇਜੋ",
-    "run_app_action": "ਐਪ ਕਾਰਵਾਈ ਚਲਾਓ",
+    "run_app_action": "ਪਲੱਗਇਨ ਕਾਰਵਾਈ ਚਲਾਉਣਾ",
     "editThisPage": "ਇਹ ਪੰਨਾ ਸੋਧੋ",
     "archivePages": "ਪੰਨੇ ਆਰਕਾਈਵ ਕਰੋ",
     "setPageIcon": "ਪੇਜ ਆਈਕਨ ਸੋਧੋ"
@@ -165,6 +165,10 @@
     "webhooks_off": "ਇਸ ਵਰਕਸਪੇਸ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਆਟੋਮੇਸ਼ਨਾਂ ਤੋਂ ਆਉਣ ਵਾਲੇ ਵੈਬਹੁੱਕ ਬੰਦ ਹਨ। ਉਨ੍ਹਾਂ ਨੂੰ ਚਾਲੂ ਕਰੋ, ਫਿਰ ਇਸਨੂੰ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ।",
     "email_off": "ਇਹ ਸਰਵਰ ਅਜੇ ਈਮੇਲ ਨਹੀਂ ਭੇਜਦਾ। ਪ੍ਰਬੰਧਕ ਸਰਵਰ ਐਡਮਿਨ → ਈਮੇਲ ਡਿਲੀਵਰੀ ਵਿੱਚ ਇਸਦੀ ਮੇਲ ਸੈੱਟ ਕਰਦਾ ਹੈ, ਜਾਂ ਈਮੇਲ ਸਟੈਪ ਹਟਾ ਦਿਓ; ਫਿਰ ਇਸਨੂੰ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ।",
     "unknown": "ਕਿਸੇ ਗਲਤੀ ਤੋਂ ਬਾਅਦ ਇਹ ਰੁਕ ਗਿਆ। ਜਾਂਚ ਲਈ ਇਸਨੂੰ ਖੋਲ੍ਹੋ, ਫਿਰ ਇਸਨੂੰ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ।"
+  },
+  "automationPausedReasonAt": {
+    "action": "ਕਾਰਵਾਈ {{number}} ਨਹੀਂ ਚੱਲ ਸਕਦੀ। ਇਸਨੂੰ ਠੀਕ ਕਰੋ, ਫਿਰ ਆਟੋਮੇਸ਼ਨ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ।",
+    "delivery": "ਕਾਰਵਾਈ {{number}} ਦੀ ਸੂਚਨਾ, ਈਮੇਲ ਜਾਂ ਵੈਬਹੁੱਕ ਕਈ ਕੋਸ਼ਿਸ਼ਾਂ ਤੋਂ ਬਾਅਦ ਵੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਇਹ ਕਿੱਥੇ ਭੇਜੇ ਜਾਂਦੇ ਹਨ, ਜਾਂਚੋ, ਫਿਰ ਆਟੋਮੇਸ਼ਨ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ।"
   },
   "automationSaveFailed": "ਆਟੋਮੇਸ਼ਨ ਨੂੰ ਸੇਵ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ",
   "automationTrigger": "ਟ੍ਰਿਗਰ",
@@ -915,9 +919,9 @@
   "recipientMe": "ਮੈਂ",
   "removeRecipient": "{{name}} ਹਟਾਓ",
   "recipientsClear": "ਸਾਰਿਆਂ ਨੂੰ ਹਟਾਓ",
-  "appForAction": "ਕਾਰਵਾਈ {{number}} ਲਈ ਐਪ",
-  "appActionForAction": "ਕਾਰਵਾਈ {{number}} ਲਈ ਐਪ ਕਾਰਵਾਈ",
-  "chooseApp": "ਇੱਕ ਐਪ ਚੁਣੋ",
+  "appForAction": "ਕਾਰਵਾਈ {{number}} ਲਈ ਪਲੱਗਇਨ",
+  "appActionForAction": "ਕਾਰਵਾਈ {{number}} ਲਈ ਪਲੱਗਇਨ ਕਾਰਵਾਈ",
+  "chooseApp": "ਪਲੱਗਇਨ ਚੁਣੋ",
   "appActionExternal": "ਇਹ ਕਾਰਵਾਈ Leafen ਤੋਂ ਬਾਹਰ ਦੀਆਂ ਚੀਜ਼ਾਂ ਨੂੰ ਪ੍ਰਭਾਵਿਤ ਕਰ ਸਕਦੀ ਹੈ, ਜਿਵੇਂ ਈਮੇਲ ਭੇਜਣਾ।",
   "noCardPreview": "ਕੋਈ ਨਹੀਂ",
   "clearSelection": "ਚੋਣ ਸਾਫ਼ ਕਰੋ",
@@ -1173,7 +1177,7 @@
     "open_url": "URL ਖੋਲ੍ਹੋ",
     "send_slack": "Slack ਸੂਚਨਾ ਭੇਜੋ…",
     "define_variables": "ਵੇਰੀਏਬਲ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ",
-    "run_app_action": "ਐਪ ਕਾਰਵਾਈ ਚਲਾਓ"
+    "run_app_action": "ਪਲੱਗਇਨ ਕਾਰਵਾਈ ਚਲਾਓ"
   },
   "editPropertySentence": "{{property}} ਨੂੰ {{value}} 'ਤੇ ਸੈੱਟ ਕਰੋ",
   "editPropertyClearSentence": "{{property}} ਸਾਫ਼ ਕਰੋ",

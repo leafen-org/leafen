@@ -34,6 +34,7 @@
       "undo": "Na-undo ang pag-restore ng server noong {{when}}.",
       "takeover": "Pumalit ang isang standby server o replica sa data ng server noong {{when}}.",
       "move": "Inilipat ang data ng isa pang server sa server na ito noong {{when}}.",
+      "reset": "In-reset ng owner ng server ang server para maging walang laman noong {{when}}.",
       "unknown": "Nagbago ang data ng server noong {{when}}: na-restore ito mula sa backup o pinalitan ng data ng isa pang server."
     },
     "causeUnread": "Na-restore ang server mula sa backup o pinalitan ito ng isa pang server.",
@@ -72,7 +73,9 @@
   "heldNotice": "Hindi na-save · May termino sa page na ito na hinaharangan ng organisasyon mo",
   "heldShowNotice": "Ipakita ang abiso",
   "lockRefusedKept": "Inalis ang mga pagbabagong ginawa rito na hindi naipadala. Kopyahin ang isinulat mo para mapanatili ito.",
+  "lockRefusedFormHeld": "Nasa form builder pa rin ang mga pagbabago mo sa form. Kapag naka-off na ang lock, mase-save ang mga ito kapag binago mo muli ang form o pumunta ka sa ibang page.",
   "unsavedChanges": "Hindi naitago sa device na ito ang pagbabago mo at hindi pa ito naka-save. Panatilihing bukas ang tab na ito — ipapadala ulit ito kapag kaya nang tanggapin ng server o ng device na ito.",
+  "storeUnread": "Hindi mabasa ngayon ang mga naka-imbak sa device na ito · Direkta nang nase-save sa server ang mga bagong pagbabago, at ipapadala ang anumang naka-imbak dito kapag nabasa na ang mga ito",
   "copyRefusedEdits": "Kopyahin",
   "refusedEditsCopied": "Nakopya ang pahina gaya ng dati rito",
   "refusedEditsNotCopied": "Hindi nakopya ang pahina gaya ng dati rito",
@@ -97,6 +100,17 @@
     "retryHint": "Pindutin upang subukang kumonekta ngayon",
     "heldLabel": "Hindi na-save",
     "heldHint": "Pindutin para muling makita ang abiso"
+  },
+  "unsavedMark": {
+    "saving": "Sine-save…",
+    "lateIn_one": "Hindi pa na-save. Ipadadala ulit sa loob ng {{count}} segundo.",
+    "lateIn_other": "Hindi pa na-save. Ipadadala ulit sa loob ng {{count}} segundo.",
+    "lateNow": "Hindi pa na-save. Ipinapadala ulit ngayon.",
+    "tip_one": "Nakaimbak ang {{count}} pagbabago sa device na ito at ise-save ito sa sandaling tanggapin ng server.",
+    "tip_other": "Nakaimbak ang {{count}} pagbabago sa device na ito at ise-save ang mga ito sa sandaling tanggapin ng server.",
+    "retryHint": "Pindutin para ipadala ngayon",
+    "notice_one": "Hindi pa na-save ang {{count}} pagbabago · Nakaimbak ito sa device na ito at paulit-ulit na ipinapadala hanggang ma-save ito",
+    "notice_other": "Hindi pa na-save ang {{count}} pagbabago · Nakaimbak ang mga ito sa device na ito at paulit-ulit na ipinapadala hanggang ma-save ang mga ito"
   },
   "offlineMark": {
     "title": "Walang koneksyon sa server",

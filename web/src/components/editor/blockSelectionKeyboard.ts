@@ -1,13 +1,17 @@
-import type { ContentGraph, GraphBlock, GraphOperation } from "@/contentGraph";
+import type { ContentGraph, GraphBlock, GraphBlockMove, GraphOperation } from "@/contentGraph";
 import {
   STRUCTURAL_BLOCK_TYPES, TAB_INTO_BLOCK_TYPES, TAKES_FIRST_CHILD_BLOCK_TYPES, TOGGLE_BLOCK_TYPES,
 } from "@/lib/blockSemantics";
 import { tidyColumns, type EditorGraphChange } from "./columnLayoutModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { editorBlockChildren, editorDescendantIds, editorSelectionRoots, moveEditorBlock, updateEditorBlock } from "./editorGraphModel";
+import {
+  editorBlockById, editorBlockChildren, editorBlockMoves, editorBlockNeighbors, editorDescendantIds, editorSelectionRoots, updateEditorBlock,
+} from "./editorGraphModel";
+import { editorBlockChildrenNow, editorBlockListPlaces, editorBlockSiblingPlace } from "./editorBlockIndex";
 import { syncedBlockKeepingOut, syncedBlockSource } from "./syncedBlockModel";
 import { syncedCopyCrossingNow, syncedCopyEnterable, syncedCopyLeavable, type SyncedCopyCrossing } from "./syncedCopyPlaces";
 import { drawnBlocks, type DrawnBlock } from "./blockOccurrences";
+import { drawnOrder, walkable } from "./drawnBlockOrder";
 import { keepsItsBlocks } from "./outdentBoundary";
 
 /**
@@ -26,29 +30,81 @@ function visibleOrder(graph: ContentGraph, rootId: string | null) {
   return order;
 }
 
-/** The selected blocks whose parents are not selected, in reading order. */
+/**
+ * The selected blocks whose parents are not selected, in reading order. A
+ * few are each placed by the blocks around them (readingPlace); many, or on
+ * a page where an ID stands twice, the page's order is read through. Read
+ * through for each key, one line chosen in 30,000 had every key over it —
+ * a Shift held alone too — go through them all.
+ */
 export function selectedRootsInOrder(
   graph: ContentGraph, selection: ReadonlySet<string>, rootId: string | null = null,
 ): GraphBlock[] {
-  const roots = new Set(editorSelectionRoots(graph, [...selection]).map((block) => block.id));
-  return visibleOrder(graph, rootId).filter((block) => roots.has(block.id));
+  const roots = editorSelectionRoots(graph, [...selection]);
+  if (roots.length * 8 <= graph.blocks.length && editorBlockListPlaces(graph)) {
+    const placed = roots.flatMap((block) => {
+      const place = readingPlace(graph, block, rootId);
+      return place ? [{ block, place }] : [];
+    });
+    return placed.sort((left, right) => compareReadingPlaces(left.place, right.place)).map(({ block }) => block);
+  }
+  const ids = new Set(roots.map((block) => block.id));
+  return visibleOrder(graph, rootId).filter((block) => ids.has(block.id));
 }
 
-/** Tab: each selected root goes inside the block before it, keeping its order. */
+/**
+ * Where a block stands in reading order (visibleOrder): its place among its
+ * siblings under each block around it, from the editor's root down; null
+ * when it is not shown there — outside the root, or in a closed toggle.
+ */
+function readingPlace(graph: ContentGraph, block: GraphBlock, rootId: string | null): number[] | null {
+  const place: number[] = [];
+  // No more steps than the page has blocks, should parents name each other in a ring.
+  for (let at = block, steps = graph.blocks.length; steps > 0; steps -= 1) {
+    const index = editorBlockSiblingPlace(graph, at.id);
+    if (index === undefined) return null;
+    place.push(index);
+    if (at.parentId === rootId) return place.reverse();
+    const parent = at.parentId == null ? undefined : editorBlockById(graph, at.parentId);
+    if (!parent || TOGGLE_BLOCK_TYPES.has(parent.type as never) && parent.content.collapsed === true) return null;
+    at = parent;
+  }
+  return null;
+}
+
+function compareReadingPlaces(left: readonly number[], right: readonly number[]) {
+  for (let step = 0; step < Math.min(left.length, right.length); step += 1) {
+    if (left[step] !== right[step]) return left[step]! - right[step]!;
+  }
+  return left.length - right.length;
+}
+
+/** Tab: each selected root goes inside the block before it, keeping its order, all in one change; a closed toggle opens for it. */
 export function indentSelectedBlocks(adapter: NativeEditorGraphAdapter, selection: ReadonlySet<string>) {
-  for (const root of selectedRootsInOrder(adapter.graph, selection)) {
-    const current = adapter.graph.blocks.find((block) => block.id === root.id) ?? root;
-    const siblings = editorBlockChildren(adapter.graph, current.parentId);
-    const previous = siblings[siblings.findIndex(({ id }) => id === current.id) - 1];
+  const graph = adapter.graph, moves = editorBlockMoves(graph), opening = new Set<GraphBlock>();
+  for (const root of selectedRootsInOrder(graph, selection)) {
+    const before = moves.previous(root.id), previous = before ? editorBlockById(graph, before) : undefined;
     // A synced block's original takes it too, as its last child, under a
     // selected block's Tab; a copy shows another's.
-    const syncedOriginal = previous?.type === "synced_block" && !syncedBlockSource(previous, adapter.pageId, adapter.graph.blocks).copy;
+    const syncedOriginal = previous?.type === "synced_block" && !syncedBlockSource(previous, adapter.pageId, graph.blocks).copy;
     if (!previous || !(TAB_INTO_BLOCK_TYPES.has(previous.type as never) || syncedOriginal)) continue;
-    if (TOGGLE_BLOCK_TYPES.has(previous.type as never) && previous.content.collapsed === true) {
-      adapter.updateBlock(previous, { collapsed: false });
-    }
-    adapter.move(current.id, previous.id, editorBlockChildren(adapter.graph, previous.id).at(-1)?.id ?? null);
+    if (TOGGLE_BLOCK_TYPES.has(previous.type as never) && previous.content.collapsed === true) opening.add(previous);
+    moves.move(root.id, previous.id, moves.last(previous.id));
   }
+  for (const toggle of opening) adapter.updateBlock(toggle, { collapsed: false });
+  movedInOneChange(adapter, moves.done().operations);
+}
+
+// The moves worked out on the page as it stood, made on it as it stands now (a toggle opened for them).
+function movedInOneChange(adapter: NativeEditorGraphAdapter, operations: readonly GraphOperation[]) {
+  const asked = operations.flatMap((operation): GraphBlockMove[] => operation.kind === "moveBlock" ? [operation.move] : []);
+  if (!asked.length) return;
+  adapter.changeLayout((graph) => {
+    const moves = editorBlockMoves(graph), left = new Set(asked.flatMap(({ blockId }) => moves.parentOf(blockId) ?? []));
+    for (const { blockId, parentId, afterId } of asked) moves.move(blockId, parentId, afterId);
+    const moved = moves.done(), tidied = tidyColumns(moved.graph, left);
+    return { graph: tidied.graph, operations: [...moved.operations, ...tidied.operations] };
+  });
 }
 
 /**
@@ -58,17 +114,16 @@ export function indentSelectedBlocks(adapter: NativeEditorGraphAdapter, selectio
 export function outdentSelectedBlocks(
   adapter: NativeEditorGraphAdapter, selection: ReadonlySet<string>, rootId: string | null = null,
 ) {
-  const afterByParent = new Map<string, string>();
-  for (const root of selectedRootsInOrder(adapter.graph, selection, rootId)) {
-    const current = adapter.graph.blocks.find((block) => block.id === root.id) ?? root;
-    const parent = current.parentId ? adapter.graph.blocks.find((block) => block.id === current.parentId) : undefined;
+  const graph = adapter.graph, moves = editorBlockMoves(graph), afterByParent = new Map<string, string>();
+  for (const root of selectedRootsInOrder(graph, selection, rootId)) {
+    const parent = root.parentId ? editorBlockById(graph, root.parentId) : undefined;
     // A column's or a tab's blocks stay in it, as a line's ⇧Tab keeps them (keepsItsBlocks).
-    const holder = parent?.parentId ? adapter.graph.blocks.find((block) => block.id === parent.parentId) : undefined;
+    const holder = parent?.parentId ? editorBlockById(graph, parent.parentId) : undefined;
     if (!parent || parent.id === rootId || keepsItsBlocks(parent.type, holder?.type)) continue;
-    const after = afterByParent.get(parent.id) ?? parent.id;
-    adapter.move(current.id, parent.parentId, after);
-    afterByParent.set(parent.id, current.id);
+    moves.move(root.id, parent.parentId, afterByParent.get(parent.id) ?? parent.id);
+    afterByParent.set(parent.id, root.id);
   }
+  movedInOneChange(adapter, moves.done().operations);
 }
 
 /**
@@ -102,14 +157,14 @@ export function moveSelectedBlocks(
   adapter.changeLayout((graph) => {
     const runs: GraphBlock[][] = [];
     for (const root of selectedRootsInOrder(graph, selection, rootId)) {
-      const run = runs.at(-1), siblings = editorBlockChildren(graph, root.parentId);
-      if (run && siblings[siblings.findIndex(({ id }) => id === root.id) - 1]?.id === run.at(-1)!.id) run.push(root);
+      const run = runs.at(-1);
+      if (run && editorBlockNeighbors(graph, root).previous?.id === run.at(-1)!.id) run.push(root);
       else runs.push([root]);
     }
     let current = graph;
     const operations: GraphOperation[] = [];
     for (const run of direction === "up" ? runs : runs.reverse()) {
-      const blocks = run.map((root) => current.blocks.find((block) => block.id === root.id) ?? root);
+      const blocks = run.map((root) => editorBlockById(current, root.id) ?? root);
       const place = stepPlace(current, blocks, direction, selection, rootId, {
         pageId: adapter.pageId, shownIn, wholePage: rootId === null && !!adapter.moveContext?.syncedCopy,
         leaves: () => syncedCopyLeavable(adapter, blocks),
@@ -118,17 +173,11 @@ export function moveSelectedBlocks(
       if (place && "crossing" in place) { if (!crossings.length) crossings.push({ blocks, crossing: place.crossing }); continue; }
       if (!place || (direction === "up" && syncedBlockKeepingOut(current, place.parentId, blocks.map((block) => block.type)))) continue;
       if (place.outOfCopy) outOfCopy.push(blocks[0]!.id);
-      let afterId = place.afterId;
-      for (const block of blocks) {
-        const moved = moveEditorBlock(current, block.id, place.parentId, afterId);
-        if (!moved) break;
-        current = moved.graph;
-        operations.push(...moved.operations);
-        afterId = block.id;
-      }
-      const tidied = tidyColumns(current, blocks.flatMap((block) => block.parentId ? [block.parentId] : []));
+      const moves = editorBlockMoves(current);
+      blocks.every((block, at) => moves.move(block.id, place.parentId, blocks[at - 1]?.id ?? place.afterId));
+      const moved = moves.done(), tidied = tidyColumns(moved.graph, blocks.flatMap((block) => block.parentId ? [block.parentId] : []));
       current = tidied.graph;
-      operations.push(...tidied.operations);
+      operations.push(...moved.operations, ...tidied.operations);
     }
     return operations.length ? { graph: current, operations } : null;
   });
@@ -204,9 +253,6 @@ function takesBlocks(graph: ContentGraph, block: GraphBlock) {
 /** A Shift+arrow selection's ends: where it started from and where the end that moves is (occurrences, blockOccurrences). */
 export type BlockSelectionWalk = { anchor: string; focus: string };
 
-/** Blocks a selection walk takes, a column list among them: no columns or table rows (selectableOrder). */
-const walkable = ({ block }: DrawnBlock) => block.type === "column_list" || !STRUCTURAL_BLOCK_TYPES.has(block.type as never);
-
 /**
  * Drawn blocks chosen together, with where each was chosen: what a synced
  * copy draws goes with the copy when the copy is among them.
@@ -244,15 +290,10 @@ export function arrowBlockSelection(
   chosen: { pageId: string; at?(id: string): string; openTab?(tabsAt: string): string | undefined } = { pageId: "" },
 ): { selection: Set<string>; walk: BlockSelectionWalk | null; places: Map<string, string> } {
   // A tabs block's tab names one by one, then its open tab's blocks (drawnBlocks).
-  const shown = drawnBlocks(graph, rootId, chosen.pageId, chosen.openTab);
-  const selectable = shown.filter(walkable);
-  const order = selectable.some(({ block }) => selection.has(block.id)) ? selectable : shown;
+  const drawn = drawnOrder(graph, rootId, chosen.pageId, chosen.openTab);
+  const selectable = drawn.walkable;
+  const { order, places, firsts } = [...selection].some((id) => selectable.firsts.has(id)) ? selectable : drawn.shown;
   const unchanged = () => ({ selection: new Set(selection), walk, places: new Map<string, string>() });
-  const places = new Map<string, number>(), firsts = new Map<string, number>();
-  order.forEach(({ at, block }, index) => {
-    places.set(at, index);
-    if (!firsts.has(block.id)) firsts.set(block.id, index);
-  });
   const edges: number[] = [];
   for (const root of editorSelectionRoots(graph, [...selection])) {
     const edge = places.get(chosen.at?.(root.id) ?? root.id) ?? firsts.get(root.id);
@@ -268,7 +309,7 @@ export function arrowBlockSelection(
   const at = (place: string | undefined) => place === undefined ? -1 : places.get(place) ?? -1;
   let [anchor, focus] = [at(walk?.anchor), at(walk?.focus)];
   if (anchor < 0 || focus < 0) [anchor, focus] = direction === "up" ? [bottom, top] : [top, bottom];
-  const parents = new Map(shown.map((entry) => [entry.at, entry.parent]));
+  const parents = drawn.parents;
   const within = (index: number, outer: number) => {
     for (let parent = parents.get(order[index]!.at); parent; parent = parents.get(parent)) if (parent === order[outer]!.at) return true;
     return false;
@@ -312,7 +353,7 @@ export function spanBlockSelection(graph: ContentGraph, from: string, to: string
 
 /** The last block of the page or of the block whose body this is. */
 export function lastTopLevelBlock(graph: ContentGraph, rootId: string | null = null) {
-  return visibleOrder(graph, rootId).filter((block) => block.parentId === rootId).at(-1);
+  return editorBlockChildrenNow(graph, rootId).at(-1);
 }
 
 /** Cmd/Ctrl+A selects every block. */

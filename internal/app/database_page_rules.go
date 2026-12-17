@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -50,7 +49,7 @@ type storedDatabasePageRule struct {
 func registerDatabasePageRuleRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+publicMutationPageRulesPath, readDatabasePageRules)
 	event.Router.POST(apiRoot+publicMutationPageRuleChangePath, changeDatabasePageRule).
-		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
+		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 }
 
 // loadDatabasePageRules lists a database page's rules and the properties a

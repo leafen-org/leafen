@@ -5,9 +5,14 @@ import { appText } from "@/components/admin/administratorAppsApi";
 import { AppGrantPeopleDialog } from "@/components/admin/AppGrantPeopleDialog";
 import { AppGrantRow } from "@/components/admin/AppGrantRow";
 import { AppRowIcon } from "@/components/admin/AppRowIcon";
+import { AppMarket } from "@/components/appMarket/AppMarket";
 import { SwitchMark } from "@/components/Switch";
+import { Plus } from "@/icons/leafen";
 import { OrganizationAppPolicies } from "./OrganizationAppPolicies";
-import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { OrganizationPlatformApps } from "./OrganizationPlatformApps";
+import { onAddPluginRequest, takeAddPluginRequest } from "./addPluginRequest";
+import { requestSettingsWindow } from "./settingsWindowRequest";
+import { announceAppsChanged, onAppsChanged } from "@/lib/appsChangedEvents";
 import { userErrorText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import {
@@ -16,28 +21,42 @@ import {
 } from "./organizationAppsApi";
 import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import own from "./OrganizationApps.module.css";
+import rows from "./SettingsRows.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
 
 const OFF: OrganizationAppGrant = { everyone: false, userIds: [], groupIds: [] };
 const EVERYONE: OrganizationAppGrant = { everyone: true, userIds: [], groupIds: [] };
 
 /**
- * 조직's Apps: the Leafen apps installed on the server as this organization
- * uses them. A new install is on for its members until the organization
- * turns it off (guests never use one); its owner and IT admin turn each on or
- * off, for everyone or chosen people and groups, and its other admins read
- * it, who may use each one included. Off and on again, its data in the
- * organization stays. Who has opened it is listed by name; under the list,
- * the organization's strict mode and oversight for all its apps
- * (OrganizationAppPolicies). Installing, updating and removing an app is the
- * server's app catalog's.
+ * 조직's Page plugins: the page plugins installed on the server as this
+ * organization uses them — they go into its pages, so they are its pages'
+ * settings, while the apps on the app platform are Server admin › Apps'. A
+ * new install is on for its members until the organization turns it off
+ * (guests never use one); its owner and IT admin turn each on or off, for
+ * everyone or chosen people and groups, and its other admins read it, who
+ * may use each one included. Off and on again, its data in the organization
+ * stays. Who has opened it is listed by name. Under the list, the apps on
+ * the app platform that go into pages, each turned off or on in the
+ * organization's pages ("페이지에 넣는 앱", OrganizationPlatformApps), and
+ * the organization's strict mode and oversight for its page plugins
+ * (OrganizationAppPolicies).
+ *
+ * "플러그인 추가" browses the page plugins of the catalogs the server trusts
+ * (AppMarket, as the page plugins' market) to install one, for the server's
+ * administrator, who installs them for every organization; anyone else who
+ * presses it reads that the server's administrator installs them. Updating
+ * and removing one is Server admin › Apps'.
  */
-export function OrganizationApps({ session, organizationId, organizationName, appRow }: {
+export function OrganizationApps({ session, organizationId, organizationName, appRow, serverAdministrator, onNavigate }: {
   session: Session;
   organizationId: string;
   organizationName: string;
-  /** The app whose row it opens at, as an app's "사용할 사람 정하기" asks. */
+  /** The app whose row it opens at, as an app's "사용할 사람 정하기" or a turned-off block's "조직의 페이지 플러그인 열기" asks. */
   appRow?: string;
+  /** The person administers the server, whose page plugins they install. */
+  serverAdministrator: boolean;
+  /** Goes to another of the app's addresses — a plugin's own page — closing the settings window. */
+  onNavigate?: (path: string) => void;
 }) {
   const { t, i18n } = useTranslation(["workspaceSettingsDialog", "serverConsole"]);
   const [apps, setApps] = useState<OrganizationApp[] | null>(null);
@@ -48,6 +67,11 @@ export function OrganizationApps({ session, organizationId, organizationName, ap
   const [busy, setBusy] = useState("");
   const [changeError, setChangeError] = useState<{ installId: string; text: string } | null>(null);
   const [choosing, setChoosing] = useState<OrganizationApp | null>(null);
+  // "플러그인 추가": the page plugins' market for the server's administrator; for anyone else, who installs them.
+  // Pressed as it opens where another screen asked for it (addPluginRequest.ts), once.
+  const add = serverAdministrator ? "market" : "note";
+  const [adding, setAdding] = useState<"" | "market" | "note">(() => (takeAddPluginRequest() ? add : ""));
+  useEffect(() => onAddPluginRequest(() => { if (takeAddPluginRequest()) setAdding(add); }), [add]);
   // Apps whose everyone check is unticked with no one chosen yet, by
   // organization and install. Nothing is saved then: the app stays on for
   // everyone, as it is, and its "사람 선택" shows beside the check until the
@@ -76,6 +100,8 @@ export function OrganizationApps({ session, organizationId, organizationName, ap
     }, (cause) => { if (!controller.signal.aborted) setError(userErrorText(cause, t("organizationApps.readFailed"))); });
     return () => controller.abort();
   }, [organizationId, session, t, turn]);
+  // A plugin installed — here, or in a window over it — or changed elsewhere is read again.
+  useEffect(() => onAppsChanged(() => setTurn((value) => value + 1)), []);
 
   // The app asked for comes into sight once its row is drawn.
   const litRef = useRef<HTMLDivElement>(null);
@@ -138,7 +164,14 @@ export function OrganizationApps({ session, organizationId, organizationName, ap
   return (
     <>
     <section className={styles.section} aria-label={t("organizationTabs.apps")} aria-busy={apps === null && !error} data-organization-apps>
-      <p className={own.lead}>{t(canManage ? "organizationApps.lead" : "organizationApps.leadReadOnly")}</p>
+      <div className={styles.securityRow}>
+        <p className={own.lead}>{t(canManage ? "organizationApps.lead" : "organizationApps.leadReadOnly")}</p>
+        <button type="button" className={rows.addLink} aria-haspopup={serverAdministrator ? "dialog" : undefined} data-organization-plugin-add
+          onClick={() => setAdding(add)}>
+          <Plus size="small" aria-hidden="true" />{t("organizationApps.add")}
+        </button>
+      </div>
+      {adding === "note" ? <p className={own.lead} role="status" data-organization-plugin-add-note>{t("organizationApps.addAdministratorsOnly")}</p> : null}
       {apps?.map((app) => {
         const name = appText(app.name, i18n.language);
         const lit = appRow === app.slug || appRow === app.installId;
@@ -181,8 +214,13 @@ export function OrganizationApps({ session, organizationId, organizationName, ap
           onClose={() => setChoosing(null)} />
       ) : null}
     </section>
+    <OrganizationPlatformApps session={session} organizationId={organizationId} appRow={appRow} />
     {settings ? (
       <OrganizationAppPolicies session={session} organizationId={organizationId} settings={settings} canManage={canManage} onChange={setSettings} />
+    ) : null}
+    {adding === "market" ? (
+      <AppMarket session={session} kind="page-plugin" back={t("organizationTabs.apps")} onClose={() => setAdding("")}
+        open={(path) => onNavigate?.(path)} onInstalledApps={() => requestSettingsWindow({ section: "server-apps", part: "installed" })} />
     ) : null}
     </>
   );

@@ -114,6 +114,8 @@
     "deletedPageForever": "Véglegesen törölve",
     "legalHoldKeepsPage": "Egy aktív jogi zárolás védi ezt az oldalt, ezért nem törölhető. A zárolás feloldása után törölhető.",
     "couldntDeletePageForever": "Nem sikerült törölni az oldalt",
+    "pageGoneMeanwhile": "Ezt az oldalt közben máshol véglegesen törölték, vagy már nem tudod megnyitni.",
+    "destinationGoneMeanwhile": "Az az oldal, ahová áthelyezed, közben véglegesen törlődött, vagy már nem tudod megnyitni.",
     "couldntChangePageLock": "Nem sikerült módosítani az oldal zárolását",
     "couldntChangeLockForMe": "Nem sikerült módosítani az oldal zárolását a te számodra",
     "copiedContents": "Oldal tartalma másolva",
@@ -218,6 +220,15 @@
     "sprintsDetail": "A {{name}} sprintek csatlakoztatva vannak. Ha itt hagyja őket, a szétválás után problémák adódhatnak.",
     "sprintsAlone": "Csak {{name}} törlése",
     "sprintsBoth": "{{name}} sprintek törlése is"
+  },
+  "trashRows": {
+    "titleOne": "Áthelyezed ezt az elemet a Kukába?",
+    "titleMany": "Áthelyezed ezeket az elemeket a Kukába?",
+    "detailOne_one": "A hozzá tartozó {{count}} alelem is a Kukába kerül",
+    "detailOne_other": "A hozzá tartozó {{count}} alelem is a Kukába kerül",
+    "detailMany_one": "A hozzájuk tartozó {{count}} alelem is a Kukába kerül",
+    "detailMany_other": "A hozzájuk tartozó {{count}} alelem is a Kukába kerül",
+    "detailUncounted": "A hozzá tartozó alelemek is a Kukába kerülnek"
   },
   "phone": {
     "page": "Oldal",

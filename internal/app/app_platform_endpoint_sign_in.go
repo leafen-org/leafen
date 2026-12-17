@@ -15,7 +15,8 @@ import (
 // Basic with the person's email (or the password's ID) as the name, or a
 // bearer. An unknown password, a name that isn't its person's, or a person
 // no longer granted the app are all the same refusal; err is a read the
-// database failed, which is no refusal (nor a wrong password counted).
+// database failed, which is no refusal (nor a wrong password counted), or a
+// sign-in its log couldn't keep (appPasswordSignedIn).
 func appEndpointSignIn(app core.App, request *http.Request, install storedAppInstall, now time.Time) (appEndpointPerson, string, bool, error) {
 	username, secret, basic := request.BasicAuth()
 	if !basic {
@@ -55,8 +56,9 @@ func appEndpointSignIn(app core.App, request *http.Request, install storedAppIns
 	if workspaces, err := appPersonOrdinaryWorkspaces(app, stored.UserID, stored.TenancyKey); err != nil || len(workspaces) == 0 {
 		return appEndpointPerson{}, username, false, err
 	}
-	if now.Sub(time.UnixMilli(stored.LastUsedAt)) >= appPasswordUsedEvery {
-		_, _ = app.DB().Update(appPasswordsTable, dbx.Params{"last_used_at": now.UnixMilli()}, dbx.HashExp{"id": stored.ID}).Execute()
+	if err := appPasswordSignedIn(app, request, appPasswordUse{Door: appPasswordDoor{InstallID: install.ID}, PasswordID: stored.ID,
+		UserID: stored.UserID, LastUsedAt: stored.LastUsedAt}, now); err != nil {
+		return appEndpointPerson{}, username, false, err
 	}
 	return appEndpointPerson{PasswordID: stored.ID, UserID: stored.UserID, TenancyKey: stored.TenancyKey}, username, true, nil
 }

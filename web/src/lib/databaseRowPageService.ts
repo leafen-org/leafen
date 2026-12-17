@@ -5,8 +5,6 @@ import {
   moveDatabaseRowPage,
   readDatabaseRowPage,
   restoreDatabaseRowPage,
-  setDatabaseRowPageArchive,
-  setDatabaseRowPageLock,
   setDatabaseRowPageLockForMe,
   setDatabaseRowPageFavorite,
   trashDatabaseRowPage,
@@ -24,11 +22,11 @@ import { keepRowPage } from "./keptRowPage";
 import { keptSentFor } from "./keptSentFor";
 import { lockForMeShownFirst, withUnlockedForMe } from "./lockForMeShownFirst";
 import { rowLockShownFirst, withRowLockPressed } from "./rowPageLockShownFirst";
-import { pageWritesSent } from "./pageKindChange";
+import { sendTypedPageTitles } from "./pageKindChange";
 import { rowRevisionAfterKeptWrites, sentOnRowAsRead } from "./rowActionAsRead";
 import { sendUntilAnswered } from "./nativeTrashLifecycle";
 import { sendRowMove } from "./rowMoveKept";
-import { rowPageInPlaceWithKept, rowPageWithKept, sendRowPresentation } from "./rowValuesKept";
+import { rowPageInPlaceWithKept, rowPageWithKept, sendRowLock, sendRowPresentation } from "./rowValuesKept";
 
 export type DatabaseRowPageOpenMode = "side" | "center" | "full";
 
@@ -206,25 +204,6 @@ export function createDatabaseRowPageService(
     return currentSnapshot;
   }
 
-  // Archiving changes the row's authority, so the row page is read again.
-  async function setArchived(rowId: string, archived: boolean) {
-    const snapshot = await refresh(rowId);
-    if (!snapshot || !alive()) return null;
-    const controller = new AbortController();
-    actionControllers.add(controller);
-    try {
-      await sentOnRowAsRead((sent) => setDatabaseRowPageArchive(session, rowId, sent, controller.signal), {
-        archived,
-        expectedAuthorityRevision: snapshot.row.authorityRevision,
-      }, readAgain(rowId, controller.signal), { signal: controller.signal });
-    } finally {
-      actionControllers.delete(controller);
-    }
-    if (!alive()) return null;
-    currentSnapshot = null;
-    return refresh(rowId);
-  }
-
   // An icon or cover shows on the open page at the press and is kept in the
   // outbox behind the row's other changes, its making among them, on the page
   // holding its database (rowValuesKept.ts); the page is read again once it went.
@@ -244,10 +223,9 @@ export function createDatabaseRowPageService(
   }
 
   // Locking the page for everyone, or unlocking it, shows at the press over
-  // `shown`, the page as the view draws it (rowPageLockShownFirst.ts), sent
-  // on the revision drawn (read first for a page not read yet) and again on
-  // the row read again if it changed since (rowActionAsRead.ts); the page is
-  // read again once the server has it, after any read begun before.
+  // `shown`, the page as the view draws it (rowPageLockShownFirst.ts), and is
+  // kept in the outbox in the order pressed (rowValuesKept.ts sendRowLock); the
+  // page is read again once the server has it, after any read begun before.
   async function setLock(rowId: string, locked: boolean, shown?: DatabaseRowPageSnapshot | null) {
     if (shown?.row.id === rowId) lastShown = shown;
     const drawn = lastShown?.row.id === rowId && lastShown.row.authorityRevision > 0 ? lastShown : await refresh(rowId);
@@ -255,8 +233,7 @@ export function createDatabaseRowPageService(
     const after: { read: DatabaseRowPageSnapshot | null } = { read: null };
     const done = await rowLockShownFirst(drawn.row, locked, session.user.id, {
       show: () => { if (lastShown?.row.id === rowId) show(lastShown); },
-      write: () => sentOnRowAsRead((sent) => setDatabaseRowPageLock(session, rowId, sent),
-        { locked, expectedAuthorityRevision: drawn.row.authorityRevision }, readAgain(rowId)),
+      write: () => sendRowLock(session, rowId, locked, drawn.row.containerPageId),
       readAgain: async () => {
         if (!alive()) return;
         await reads.get(rowId)?.promise.catch(() => null);
@@ -313,12 +290,12 @@ export function createDatabaseRowPageService(
   }
 
   // A row's page moved is kept in the outbox and sent in turn by the row's
-  // move route (rowMoveKept.ts), once a title typed before it went: moved out
-  // as a page, or into another database, a wiki's page goes after it
-  // (pageKindChange.ts).
+  // move route (rowMoveKept.ts), behind a title typed before it, sent now:
+  // moved out as a page, or into another database, a wiki's page goes after
+  // it (pageKindChange.ts). The outbox sends the two in the order handed in.
   async function move(rowId: string, target: DatabaseRowMoveDestination, acceptDroppedPropertyIds: string[]) {
-    await pageWritesSent();
     if (!alive()) return null;
+    sendTypedPageTitles();
     const holder = currentSnapshot?.row.id === rowId ? currentSnapshot.row.containerPageId : null;
     return sendRowMove(session, rowId, { ...moveTargetInput(target), ...(acceptDroppedPropertyIds.length ? { acceptDroppedPropertyIds } : {}) }, holder);
   }
@@ -384,7 +361,6 @@ export function createDatabaseRowPageService(
     /** Starts reading the row page's body as its page is read (graphReadAhead.ts). */
     readBodyAhead: (rowId: string) => readGraphAhead(session, rowId),
     setFavorite,
-    setArchived,
     setPresentation,
     setLock,
     setLockForMe,

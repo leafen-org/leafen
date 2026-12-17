@@ -171,15 +171,18 @@ export function useDatabaseViewController(
       return adapter.updateViews(views, () => isCurrent(context), step);
     },
     // The view shown going, the first left shows at once, its address in the
-    // page's too; a stale address would reopen the gone view's fallback.
+    // page's too; a stale address would reopen the gone view's fallback. An
+    // address naming the view gone names it no more — a database in a page,
+    // opened on a `?v=` of one of its views, gives it up — so a reload, after
+    // ⌘Z brought the view back too, shows the view shown, not the one deleted.
     async deleteView(view, context) {
       forgetDatabaseViewAdded(view.id);
       const next = snapshot.activeView.id === view.id ? snapshot.views.find(({ id }) => id !== view.id) : undefined;
-      if (next && isCurrent(context)) {
-        adapter.selectView(snapshot.block, next);
-        if (ownPage && typeof window !== "undefined") {
-          publishUrl(databaseViewUrlWithSelection(currentUrl(), { viewId: next.id }), true);
-        }
+      const named = typeof window !== "undefined" && databaseViewUrlState(currentUrl()).viewId === view.id;
+      if (next && isCurrent(context)) adapter.selectView(snapshot.block, next);
+      if (isCurrent(context) && typeof window !== "undefined") {
+        if (ownPage && (next || named)) publishUrl(databaseViewUrlWithSelection(currentUrl(), { viewId: (next ?? snapshot.activeView).id }), true);
+        else if (named) publishUrl(databaseViewUrlWithSelection(currentUrl(), { viewId: null }), true);
       }
       await adapter.deleteView(view, () => isCurrent(context));
     },
@@ -252,6 +255,9 @@ export function useDatabaseViewController(
       // In a peek the address's view is the peek's: one another database
       // left there (the page behind, a peek closed before) is named over.
       const peeked = peekedHere(currentUrl());
+      // One in a peek the address opens no more is leaving with it (a form's
+      // "미리보기" there opening in its place): it names nothing.
+      if (inPeek && !peeked) return;
       if (peeked ? url.viewId && (url.viewId === snapshot.activeView.id || snapshot.views.some(({ id }) => id === url.viewId))
         : url.viewId || url.rowId) return;
       publishUrl(peeked ? addressWithView(currentUrl(), snapshot.activeView.id)
@@ -264,7 +270,7 @@ export function useDatabaseViewController(
       window.removeEventListener(ROUTE_CHANGE_EVENT, nameView);
       window.removeEventListener("popstate", nameView);
     };
-  }, [holderPageId, ownPage, peekedHere, snapshot.activeView.id, snapshot.views]);
+  }, [holderPageId, inPeek, ownPage, peekedHere, snapshot.activeView.id, snapshot.views]);
 
   // The view an address names (`?v=`, as "copy view link" makes it) opens when the
   // page opens or the address turns to it; the view the person picks afterwards

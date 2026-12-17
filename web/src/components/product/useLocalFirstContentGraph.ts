@@ -24,7 +24,7 @@ import { writeDownPageAccess } from "@/lib/pageAccessWrittenDown";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { LeafenApiError, request } from "@/apiTransport";
-import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { tellTabs } from "@/lib/followAcrossTabs";
 import { copyTopReadAgain, pageAccessTopic } from "@/lib/pageCopyProgress";
 import { followPageHold, hearPageHeld, keepingHeldRefusal } from "@/lib/pageBusy";
@@ -138,7 +138,7 @@ export function useLocalFirstContentGraph(input: {
   readSettled.current = input.readSettled;
   // A page that couldn't be read is read again: soon, then less often, and at
   // once when the browser is back online.
-  const [retry, setRetry] = useState(0);
+  const [retry, setRetry] = useState(0), [tries] = useState(triesInRow);
   const failed = useRef<{ pageId: string; times: number } | null>(null), deniedPage = useRef<string | null>(null);
   useEffect(() => {
     const again = () => { if (failed.current) setRetry((current) => current + 1); };
@@ -318,7 +318,7 @@ export function useLocalFirstContentGraph(input: {
       const unreachable = isServerUnreachable(error) && !isDefinitiveReadDenial(error);
       const answered = input.answersDenial && isDefinitiveReadDenial(error);
       if (times === 0 && !unreachable && !answered) input.onStatus(authenticatedProductErrorMessage(error, "contentGraphRead"), "error");
-      if (unreachable) stopWaiting = retryWhenServerMayAnswer(() => { stopWaiting?.(); stopWaiting = undefined; setRetry((current) => current + 1); });
+      if (unreachable) stopWaiting = retryWhenServerMayAnswer(() => { stopWaiting?.(); stopWaiting = undefined; setRetry((current) => current + 1); }, tries);
       if (unreachable && shownPageId.current === pageId) return;
       if (isDefinitiveReadDenial(error) || shownPageId.current === pageId) return;
       // Nothing of the page shows: it says so instead of an editor, and is

@@ -1,0 +1,119 @@
+/* The lists an automation's action card and its "+" open: the actions to add,
+   a card's own menu and the choices of a field, in the card or floating
+   over the dialog. */
+.menu {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  max-height: 280px;
+  margin-top: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 5px;
+  background: var(--bg-app);
+  box-shadow: 0 8px 24px rgba(15, 15, 15, 0.16);
+}
+
+.menu > button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 5px;
+  padding: 6px 9px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.menu > button:hover,
+.menu > button:focus-visible {
+  background: var(--bg-hover);
+}
+
+.menu > input {
+  width: 100%;
+  min-height: 32px;
+  padding: 7px 9px;
+  font: inherit;
+  color: inherit;
+  background: var(--name-field-bg);
+  border: 0;
+  box-shadow: var(--name-field-ring);
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+/* An action's mark and words in the list it is added from; "›" where it asks more first. */
+.menu > [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The dialog's list: rounded 10, rows 28px
+   1px apart and 4px in, the 242×28 search 12px in on the faint ground in its
+   1px ring, blue while it is typed in, and the rows 12px under it. */
+.menu[data-floating] {
+  gap: 1px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-menu);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+.menu[data-floating] > input {
+  height: 28px;
+  min-height: 28px;
+  margin: 8px 8px 11px;
+  width: auto;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--layout-search-bg);
+  box-shadow: var(--name-field-ring);
+  font-size: 14px;
+  outline: none;
+}
+.menu[data-floating] > input:focus {
+  box-shadow: var(--name-field-ring-focus);
+}
+.menu[data-floating] > button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 16.8px;
+}
+/* The row lit as the menu opens, or by the keys or the pointer since. */
+.menu[data-floating] > button[data-focused="true"] {
+  background: var(--bg-hover);
+}
+/* A line between a menu's groups, 12px in from its sides. */
+.menuRule {
+  height: 1px;
+  margin: 3px 8px;
+  background: var(--border-default);
+}
+
+/* A list row's 20px icon 8 before its name, in a slot of its own width so
+   every name starts at the same x: an action's mark in the list it is added
+   from grey; a card menu's in its words' colour. */
+.listIcon,
+.menuIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--icon-secondary);
+}
+
+.menuIcon {
+  color: inherit;
+}
+
+.menuMore {
+  margin-inline-start: auto;
+  color: var(--icon-tertiary);
+}

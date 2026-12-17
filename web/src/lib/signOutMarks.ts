@@ -66,16 +66,22 @@ export function markSignedOutByServer(session: Session, dataChanged = false) {
 }
 
 /**
- * How the server ended a sign-in, as the sign-in screen says it: "restored"
- * when it ended with the server's data (lib/dataEpoch.ts serverDataChangedFor),
- * true otherwise, false when it didn't end by itself.
+ * How the server ended a sign-in, as the sign-in screen says it: the account
+ * it was, which the screen names with its server (EndedSignInPlace.tsx), and
+ * whether it ended with the server's data (`restored`, lib/dataEpoch.ts
+ * serverDataChangedFor); false when it didn't end by itself.
  */
-export type SessionEndedBy = boolean | "restored";
+export type SessionEndedBy = false | { restored: boolean; name: string; email: string };
+
+/** A sign-in the server ended, as the sign-in screen names it. */
+export function endedSignIn(session: Session, restored = false): SessionEndedBy {
+  return { restored, name: session.user.name ?? "", email: session.user.email ?? "" };
+}
 
 /** How the server just ended this sign-in, seen from this tab or another, the person not signing out of it themselves. */
 export function signedOutByServer(session: Session): SessionEndedBy {
   const kept = signedOutByHand(session) ? null : marked(SIGNED_OUT_BY_SERVER_KEY, session);
-  return kept ? (kept.dataChanged === true ? "restored" : true) : false;
+  return kept ? endedSignIn(session, kept.dataChanged === true) : false;
 }
 
 /**
@@ -86,5 +92,5 @@ export function signedOutByServer(session: Session): SessionEndedBy {
 export async function markEndedByServer(session: Session): Promise<SessionEndedBy> {
   const dataChanged = await serverDataChangedFor(session.user.id);
   markSignedOutByServer(session, dataChanged);
-  return dataChanged ? "restored" : true;
+  return endedSignIn(session, dataChanged);
 }

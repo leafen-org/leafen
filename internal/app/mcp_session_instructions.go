@@ -54,7 +54,7 @@ func mcpPersonalInstructions(app core.App) mcp.Middleware {
 				return result, err
 			}
 			// The endpoint's rules, with the screens they name in the person's words.
-			base := mcpNativeInstructionsIn(mcpScreenLanguage(app, authority.owner()))
+			base := mcpNativeInstructionsIn(mcpScreenLanguage(app, authority.owner()), serviceToolWords(ctx, app, authority))
 			*instructions = mcpPersonalizedInstructions(ctx, app, authority, base, mcpInstructionsLimit)
 			if isDiscovery {
 				// They name this person's services: only their client keeps them.
@@ -74,10 +74,13 @@ func mcpPersonalInstructions(app core.App) mcp.Middleware {
 // the rules and the services' notice took 2,021 of the 2,048 and no app was
 // named at all); the rules leave room for both short lines whatever the
 // server's name and address, as the server checks when it starts
-// (checkMCPInstructionsRoom). Nothing about Leafen's commercial license is
+// (checkMCPInstructionsRoom). What the services' tools work in for the
+// person — the apps installed for them — comes last, in the room the lists
+// leave, whole, else short, else not at all (service_agent_offers.go).
+// Nothing about Leafen's commercial license is
 // in them: an agent answers with leafen_commercial_license only when the
 // person asks. A limit of 0 keeps every list whole.
-func mcpPersonalizedInstructions(_ context.Context, app core.App, authority mcpAuthority, base string, limit int) string {
+func mcpPersonalizedInstructions(ctx context.Context, app core.App, authority mcpAuthority, base string, limit int) string {
 	text := base
 	services, servicesShort := mcpServicesNotice(app, authority)
 	apps, appsShort := appAgentInstructions(app, authority)
@@ -112,6 +115,13 @@ func mcpPersonalizedInstructions(_ context.Context, app core.App, authority mcpA
 		if part != "" && (limit == 0 || room(part) >= 0) {
 			text += "\n\n" + part
 		}
+	}
+	offers, offersShort := serviceOffersInstructions(ctx, app, authority)
+	if limit > 0 && room(offers) < 0 {
+		offers = offersShort
+	}
+	if offers != "" && (limit == 0 || room(offers) >= 0) {
+		text += "\n\n" + offers
 	}
 	return text
 }

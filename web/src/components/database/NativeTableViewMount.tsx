@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
+import { madeAfterPaint } from "./madeAfterPaint";
 import type { GraphDataSource, GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
 import type { DbProperty, Page, ViewConfig } from "@/lib/types";
@@ -29,6 +30,7 @@ import type { SelectedRowsMenu } from "./useRowContextMenu";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { rowsUnderParents } from "./tableViewModel";
 import { HeldRowSourceContext } from "./heldRowSource";
+import type { ViewRowsTrash } from "./cardSelection";
 
 type NativeTableViewMountProps = {
   adapter?: NativeTableProductAdapter;
@@ -54,7 +56,7 @@ type NativeTableViewMountProps = {
   /** Several selected rows' menu, from their bar's "⋯". */
   openRowsContextMenuAt?(rows: SelectedRowsMenu, anchor: { x: number; y: number; top?: number }, returnTo: HTMLElement): void;
   /** Moves rows to the trash, as their menus do; without it they are deleted. */
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   pageId: string;
   /** The page the view is on, a linked view's own: "current page" in its filters. */
   contextPageId?: string;
@@ -170,6 +172,18 @@ export function NativeTableViewMount({
   windowRef.current = currentWindow;
   const projectedRowsRef = useRef(projectedRows);
   projectedRowsRef.current = projectedRows;
+  // Where among the table's first rows a row made after another (or last) stands once a search on the view is
+  // cleared, the rows it hid back (tableRowAfterSearch); with no search on, the rows as shown.
+  const madeRowPlace = useRef<(afterRowId: string | null) => number>(() => 0);
+  madeRowPlace.current = (afterRowId) => {
+    const search = view.config.search;
+    const rowsNow = typeof search === "string" && search.trim() ? projectRows({ currentUserId, pageId: contextPageId ?? pageId, properties, rows,
+      view: { ...view, config: { ...view.config, search: undefined } }, workspaceId }) : projectedRowsRef.current;
+    const ids = new Set(rowsNow.map(({ id }) => id));
+    const tops = rowsNow.filter((candidate) => !candidate.subitemParentId || !ids.has(candidate.subitemParentId));
+    const after = afterRowId ? tops.findIndex((candidate) => candidate.id === afterRowId) : -1;
+    return after >= 0 ? after + 1 : tops.length;
+  };
   const shownRows = useMemo(
     () => loadLimit === undefined ? { rows: projectedRows, hasMore: false } : tableRowWindow(projectedRows, currentWindow.count, currentWindow.made),
     [currentWindow.count, currentWindow.made, loadLimit, projectedRows],
@@ -225,7 +239,7 @@ export function NativeTableViewMount({
         notifyFailure: onError,
         // A relation picked for a property turned into one updates it; any
         // other makes a new property.
-        commit: async (command) => {
+        commit: (command) => madeAfterPaint(async () => {
           const existing = command.existingPropertyId
             ? properties.find((candidate) => candidate.id === command.existingPropertyId)
             : undefined;
@@ -233,7 +247,7 @@ export function NativeTableViewMount({
           const updated = { ...existing, type: "relation" as const, name: command.name, config: command.propertyConfig };
           await adapter?.commitProperties([updated], () => true);
           return updated;
-        },
+        }),
         searchDatabases: searchRelationDatabases,
       },
     } : undefined,
@@ -268,12 +282,17 @@ export function NativeTableViewMount({
         let shown = false;
         const along = (row: GraphRow) => {
           shown = true;
+          let drawn = true;
           // Named among the rows made here only where the rows shown would leave it out, a
           // group's first rows or the table's: the table isn't drawn again for it, ahead of its rows.
           if (!parentId && (grouped || (loadLimit !== undefined && topRowCount(projectedRowsRef.current) >= windowRef.current.count))) {
             setRowWindow({ ...windowRef.current, made: new Set([...windowRef.current.made, row.id]) });
+          } else if (!parentId && loadLimit !== undefined) {
+            // The search the press clears brings back the rows it hid: placed past the first rows the table then
+            // shows, the row waits behind "더 불러오기" with them.
+            drawn = madeRowPlace.current(afterRowId) < windowRef.current.count;
           }
-          alongside?.(row);
+          alongside?.(row, drawn);
         };
         const row = await (adapter?.createRow(dataSource, parentId, afterRowId, () => isCurrent(context), seeds, beforeRowId, subitemPairRef.current, atOnce, !atOnce, along)
           ?? Promise.resolve(null));
@@ -320,7 +339,7 @@ export function NativeTableViewMount({
   // A row whose value's editor is open, gone from these rows, closes it (useHeldCellEditor).
   const drawnFrom = useRef(rows);
   drawnFrom.current = rows;
-  const inSource = useCallback((rowId: string) => drawnFrom.current.some((row) => row.id === rowId), []);
+  const inSource = useCallback((rowId: string) => drawnFrom.current.find((row) => row.id === rowId), []);
   return <HeldRowSourceContext.Provider value={inSource}>
     <TableView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} staticReadOnlySemantics={staticReadOnlySemantics} />
   </HeldRowSourceContext.Provider>;

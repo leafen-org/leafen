@@ -113,6 +113,8 @@
     "deletedPageForever": "完全に削除しました",
     "legalHoldKeepsPage": "有効な訴訟ホールドがこのページを保護しているため、削除できません。ホールドが解除されると削除できます。",
     "couldntDeletePageForever": "ページを削除できませんでした",
+    "pageGoneMeanwhile": "このページは、その間に別の場所で完全に削除されたか、もう開けなくなりました。",
+    "destinationGoneMeanwhile": "移動先のページが、その間に完全に削除されたか、もう開けなくなりました。",
     "couldntChangePageLock": "ページのロックを変更できませんでした",
     "couldntChangeLockForMe": "自分用のページのロックを変更できませんでした",
     "copiedContents": "ページのコンテンツをコピーしました",
@@ -216,6 +218,13 @@
     "sprintsDetail": "{{name}}のスプリントは接続されています。そのままにすると、分離後に問題が発生する可能性があります。",
     "sprintsAlone": "{{name}}のみを削除する",
     "sprintsBoth": "{{name}}のスプリントも削除する"
+  },
+  "trashRows": {
+    "titleOne": "このアイテムをごみ箱に移動しますか？",
+    "titleMany": "これらのアイテムをごみ箱に移動しますか？",
+    "detailOne_other": "その下の{{count}}件のサブアイテムもごみ箱に移動します",
+    "detailMany_other": "それらの下の{{count}}件のサブアイテムもごみ箱に移動します",
+    "detailUncounted": "その下のサブアイテムも一緒にゴミ箱に移動されます"
   },
   "phone": {
     "page": "ページ",

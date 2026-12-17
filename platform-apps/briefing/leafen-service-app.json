@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "app.leafen.briefing",
+  "slug": "briefing",
+  "version": "2.0.16",
+  "name": {"en": "Daily Briefing", "ko": "하루 브리핑"},
+  "description": {"en": "Your day at a glance: tasks due, what's overdue and the mentions you haven't read.", "ko": "오늘 할 일, 밀린 일, 읽지 않은 멘션을 한눈에 봅니다."},
+  "developer": {"name": "Leafen"},
+  "icon": "ui/icon.png",
+  "screen": "ui/index.html",
+  "worker": "workers/main.wasm",
+  "actions": ["today", "settled", "keep", "morning"],
+  "reads": ["today"],
+  "agent": {
+    "about": "What is on your person’s plate today: their open tasks overdue, due today and this week, and their unread mentions, from every workspace the app may read.",
+    "actions": [{"action": "today", "name": {"en": "Today’s briefing", "ko": "오늘 브리핑"}, "about": "Today’s briefing: tasks by when they are due, with their pages, the newest mentions, and how many there are of each."}]
+  },
+  "uses": {"pages": "read"},
+  "why": {"pages": {"en": "Reads the tasks assigned to you and your unread mentions, to put them in your briefing.", "ko": "브리핑에 담으려고 나에게 맡겨진 할 일과 읽지 않은 멘션을 읽습니다."}},
+  "devices": ["mobile", "desktop"],
+  "license": "AGPL-3.0-only",
+  "changes": {"en": "It carries the app platform's SDK as Leafen has it now, its screen able to read its words in each language (words); what it does stays as it was.", "ko": "앱 플랫폼 SDK를 리펜의 지금 것으로 바꿨습니다(화면이 언어마다 자기 글을 읽을 수 있음 — words). 하는 일은 그대로입니다."},
+  "notices": true,
+  "schedules": [{"key": "hourly", "name": {"en": "Daily briefing at your chosen hour", "ko": "정한 시각의 하루 브리핑"}, "cron": "0 * * * *", "action": "morning", "perPerson": true}],
+  "pages": {"blocks": [{"key": "today", "name": {"en": "Today's tasks", "ko": "오늘 할 일"}, "entry": "ui/block.html", "defaultHeight": 220}], "sidePanel": {"entry": "ui/panel.html"}},
+  "storage": {
+    "migrations": ["CREATE TABLE settings (person TEXT PRIMARY KEY, enabled INTEGER NOT NULL, hour INTEGER NOT NULL, weekdays INTEGER NOT NULL, language TEXT NOT NULL DEFAULT '')"]
+  }
+}

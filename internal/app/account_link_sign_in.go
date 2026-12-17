@@ -75,8 +75,6 @@ func accountLinkFirstStep(method, path string) bool {
 	return false
 }
 
-const errorCodeAccountFirstStepsRequired = "LEAFEN_ACCOUNT_FIRST_STEPS_REQUIRED"
-
 // refuseHeldSignInCall answers a held sign-in's call outside its first steps
 // (true), or lets it go on.
 func refuseHeldSignInCall(event *core.RequestEvent, method, sessionID string) (bool, error) {

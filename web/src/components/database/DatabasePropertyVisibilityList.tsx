@@ -15,6 +15,7 @@ import {
 } from "./propertyVisibilityModel";
 import { timelineTableAsView, timelineTableFromView } from "./timelineTableModel";
 import { useDragReorder } from "@/lib/useDragReorder";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 import styles from "./DatabasePropertyVisibilityList.module.css";
 
 const PROPERTY_DRAG = "application/x-leafen-view-property";
@@ -102,8 +103,10 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
   const visibility = viewPropertyVisibility(listed, properties);
   const listedHere = (property: GraphProperty) => property.type !== "title" || viewListsTitle(listed);
   const shown = visibility.shown.filter(listedHere), hidden = visibility.hidden.filter(listedHere);
-  const query = search.trim().toLocaleLowerCase();
-  const matches = (property: GraphProperty) => !query || property.name.toLocaleLowerCase().includes(query);
+  // The search finds a property by its name's letters in order (lettersInOrder), read as typed: a field
+  // holding anything, a space too, is searching.
+  const searching = search !== "";
+  const matches = (property: GraphProperty) => lettersInOrder(property.name, search);
   const update = (config: Record<string, unknown> | null) => {
     if (!config) return;
     if (other) return other.onChange(config);
@@ -127,7 +130,7 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
       : { label: labels.showAll, show: true };
     return (
       <PropertyVisibilityGroup title={isShown ? shownIn : hiddenIn} kind={isShown ? "shown" : "hidden"}
-        action={!query && !other && writable
+        action={!searching && !other && writable
           ? { label: allAction.label, onPress: () => update(viewConfigAfterAllPropertiesShown(listed, properties, allAction.show)) } : null}>
         {rows.map((property) => {
           const title = pinnedTitle(property);
@@ -170,7 +173,7 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
   const shownGroup = group(shown, true);
   const hiddenGroup = group(hidden, false);
   return (
-    <PropertyVisibilityListBox searching={Boolean(query)} opensProperties={Boolean(onOpenProperty)}>
+    <PropertyVisibilityListBox searching={searching} opensProperties={Boolean(onOpenProperty)}>
       {shownGroup}
       {hiddenGroup}
       {!shownGroup && !hiddenGroup && <div className={styles.empty}>{labels.noSearchResults}</div>}

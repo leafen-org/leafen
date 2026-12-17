@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Copy, GlobeIcon, Trash } from "@/icons/leafen";
 import { PageIcon } from "@/components/page/PageIcon";
 import { copyText } from "@/lib/copyText";
-import { pageHref } from "@/lib/navigation";
+import { pageLinkToKeep } from "@/lib/navigation";
 import { usePageNames } from "@/lib/pageNames";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -346,7 +346,7 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
       <div className={styles.linkEditLabel}>{t("linkEditor.pageOrUrl")}</div>
       <SelectionToolbarLinkPicker inputRef={addressRef} value={address} onValue={setAddress} popoverRef={ref} placeholder={t("linkEditor.editPlaceholder")} current={shownAddress} pageLink={pageLink}
         source={adapter.session ? { session: adapter.session, workspaceId: adapter.workspaceId } : undefined}
-        onPage={(page) => close(pageHref(page.id))} onAddress={() => { if (normalizePastedLink(address)) close(); }} />
+        onPage={(page) => close(pageLinkToKeep(page.id))} onAddress={() => { if (normalizePastedLink(address)) close(); }} />
       {address.trim() && address !== shownAddress ? null : <>
       <label className={styles.linkEditLabel}>{t("linkEditor.title")}
         {/* The words change in the text as they are typed, the window open;

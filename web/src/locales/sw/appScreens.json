@@ -56,11 +56,24 @@
       "no-such-request": "Hakuna ombi kama hilo.",
       "only-its-approver-decides-it": "Mthibitishaji wake pekee ndiye anayeamua.",
       "it-was-already-decided": "Tayari imeamuliwa."
-    }
+    },
+    "showMore": "Onyesha zaidi",
+    "seeDecided": "Tazama maombi yaliyoamuliwa katika hifadhidata ya “Maombi ya idhini”"
   },
   "mail": {
     "title": "Barua pepe",
     "inbox": "Kikasha",
+    "folder": "Folda",
+    "folders": {
+      "flagged": "Yenye nyota",
+      "important": "Muhimu",
+      "sent": "Zilizotumwa",
+      "drafts": "Rasimu",
+      "all": "Barua zote",
+      "archive": "Kumbukumbu",
+      "junk": "Barua taka",
+      "trash": "Takataka"
+    },
     "compose": "Ujumbe mpya",
     "refresh": "Sasisha",
     "account": "Badilisha akaunti",
@@ -88,23 +101,28 @@
     "subject": "Mada",
     "body": "Ujumbe",
     "from": "Kutoka",
+    "toWho": "Kwa: {{names}}",
     "toLine": "Kwa",
     "ccLine": "Cc",
     "noSubject": "(hakuna mada)",
     "empty": "Kikasha chako ni tupu.",
+    "emptyFolder": "Hakuna barua kwenye folda hii.",
     "pick": "Chagua ujumbe wa kusoma.",
-    "tooLong": "Ujumbe huu umezidi {{limit}} KB ambazo programu hii hutuma kwa mara moja. Fupisha au utume kwa sehemu.",
+    "tooLong": "Ujumbe huu unazidi kikomo cha {{limit}} KB ambacho programu-jalizi hii hutuma kwa mara moja. Fupisha ujumbe au tuma kwa sehemu.",
     "nearlyLong": "Ujumbe huu ni {{kb}} KB, karibu na {{limit}} KB ambazo programu hii hutuma kwa mara moja.",
     "loading": "Inapakia…",
     "sent": "Imetumwa.",
+    "notKept": "Hakuna nakala iliyoweza kuhifadhiwa kwenye folda yako ya Zilizotumwa.",
     "sending": "Inatuma…",
     "attachments": "Viambatisho",
     "truncated": "Ujumbe ni mkubwa; mwanzo wake tu unaonyeshwa.",
     "total_one": "Mpya zaidi kati ya {{count}}",
     "total_other": "Mpya zaidi kati ya {{count}}",
+    "unopenable_one": "Folda {{count}} haiwezi kufunguliwa hapa kwa sababu ya jina lake — ibadilishe jina kwenye programu yako ya barua ili uione",
+    "unopenable_other": "Folda {{count}} haziwezi kufunguliwa hapa kwa sababu ya majina yao — zibadilishe majina kwenye programu yako ya barua ili uzione",
     "unread": "Haijasomwa",
     "attachment": "Ina viambatisho",
-    "off": "Unaweza kuunganisha mara msimamizi atakapowasha ‘Ruhusu watu watoe maelezo ya akaunti yao kwa programu hii’ katika mipangilio ya programu.",
+    "off": "Unaweza kuunganisha baada ya msimamizi kuwasha “Ruhusu watu wape programu-jalizi hii vitambulisho vyao” katika mipangilio ya programu-jalizi hii.",
     "connectTitle": "Barua pepe za kampuni",
     "connectLead": "Weka akaunti yako kwenye seva ya barua pepe ya shirika ndani ya dirisha la Leafen: Leafen huihifadhi kwa usimbaji fiche na kuitumia tu kusoma na kutuma barua pepe zako. Programu hii haioni kamwe.",
     "connect": "Unganisha akaunti ya barua pepe",
@@ -116,7 +134,8 @@
       "server": "Seva ya barua pepe imejibu kwa namna isiyotarajiwa. Jaribu tena baada ya muda mfupi.",
       "input": "Angalia wapokeaji na mada.",
       "recipients": "Seva ya barua pepe haikukubali mpokeaji. Angalia anwani, au tuma kwa awamu ikiwa inaweka kikomo cha idadi ya watu wanaopokea ujumbe mmoja.",
-      "declined": "Haijatumwa."
+      "declined": "Haijatumwa.",
+      "folder": "Folda hii haikuweza kufunguliwa — inaweza kuwa imebadilishwa jina au kuondolewa. Kikasha kinaonyeshwa badala yake."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Kila kitu katika hazina kitafutwa kabisa, hakiwezi kurudishwa. Tumia hii tu ikiwa umesahau nenosiri lako kuu.",
     "resetConfirm": "Futa",
     "keep": "Iache",
-    "footnote": "Ikiwa programu za Bitwarden haziwezi kuungana, ‘Fungua bila kuingia’ inahitaji kuwa imewashwa katika Usimamizi wa seva → Katalogi ya programu → Matumizi ya hazina. Msimamizi wa seva anaweza kuiwasha.",
+    "footnote": "Ikiwa programu za Bitwarden haziwezi kuunganisha, ‘Fungua bila kuingia’ lazima iwe imewashwa katika Msimamizi wa seva → Programu → Zilizosakinishwa → Matumizi ya Hazina. Msimamizi wa seva anaweza kuiwasha.",
     "loading": "Inapakia…",
     "noOrganization": "Hazina hutumika ndani ya shirika; ifungue kutoka kwenye mojawapo ya nafasi zake za kazi.",
     "shared": "Hazina zilizoshirikiwa",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "barua pepe hiyo ina ghala hapa; chagua nyingine",
       "that-email-is-someone-else-s-in-leafen-use-your": "barua pepe hiyo ni ya mtu mwingine katika Leafen; tumia yako",
       "you-have-no-vault-here": "huna ghala hapa",
-      "open-the-vault-app-in-an-organization": "fungua programu ya Ghala katika shirika",
+      "open-the-vault-app-in-an-organization": "Fungua programu-jalizi ya Vault katika shirika",
       "only-the-organization-s-owners-and-people-admins": "ni wamiliki wa shirika na wasimamizi wa watu pekee wanaoona hazina zake za pamoja",
       "make-your-vault-from-your-bitwarden-app-first": "tengeneza hazina yako kutoka kwenye programu yako ya Bitwarden kwanza",
       "that-shared-vault-isn-t-here": "hazina hiyo ya pamoja haipo hapa",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "watu ni wengi mno kufuatwa wakati mtu anasubiri; ratiba ndiyo inayowafuata",
       "the-organization-s-groups-couldn-t-be-read": "vikundi vya shirika havikuweza kusomwa",
       "the-groups-people-couldn-t-be-read": "watu wa vikundi hawakuweza kusomwa",
-      "the-app-s-people-couldn-t-be-read": "watu wa programu hawakuweza kusomwa"
+      "the-app-s-people-couldn-t-be-read": "watu wa programu-jalizi hawakuweza kusomwa"
     }
   },
   "web-clip": {
     "title": "Klipu za Wavuti",
     "lead": "Kurasa za wavuti ambazo programu yako ya klipu inatuma huhifadhiwa kama kurasa katika hifadhidata yako ya Klipu za Wavuti. Kutuma anwani hiyo hiyo tena huunda ukurasa mpya.",
     "connect": "Unganisha programu ya klipu",
-    "stepPassword": "Tengeneza nenosiri la programu hii chini ya “Manenosiri ya programu” kwenye ukurasa wa Programu wa Leafen.",
+    "stepPassword": "Tengeneza nenosiri la programu-jalizi hii chini ya “Manenosiri ya programu” kwenye ukurasa wa Leafen wa Programu-jalizi za ukurasa.",
     "openApps": "Tengeneza nenosiri la programu",
     "stepAddress": "Weka hii kama anwani ya webhook ya programu ya klipu.",
     "stepHeader": "Ongeza kama kichwa cha Authorization, ukitumia nenosiri ulilotengeneza mahali pa <nenosiri la programu>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Sakinisha Remotely Save kutoka programu-jalizi za jamii za Obsidian na uchague WebDAV kama huduma ya mbali.",
       "item2": "Weka anwani iliyo hapa chini kama anwani ya seva, jina la mtumiaji na nenosiri la programu kwenye sehemu za jina la mtumiaji na nenosiri, aina ya uthibitishaji basic, na kina ‘only supports depth 1’.",
-      "item3": "Angalia muunganisho na usawazishe: folda yenye jina la vault inaonekana katika “Faili zangu”. Mawakala hupata na kusoma madokezo yake kwa zana za programu hii."
+      "item3": "Angalia muunganisho na usawazishe: folda yenye jina la hazina inaonekana katika “Faili zangu”. Mawakala hupata na kusoma madokezo yake kwa zana za programu-jalizi hii."
     },
     "rcloneTitle": "rclone",
     "rclone": "Weka vendor ya mbali ya WebDAV kuwa rclone. Leafen huhifadhi nyakati za faili, kwa hivyo usawazishaji huhamisha faili zilizobadilika pekee."
@@ -385,7 +404,9 @@
     "markdownLead": "Kwa hifadhi ya Obsidian, funga folda ya hifadhi kuwa ZIP na uichague. Kutoka zana nyingine, hamisha noti zako kama Markdown (Bear: Hamisha Noti › Markdown au TextBundle; Joplin: Hamisha › MD; Craft: Hamisha › Markdown; Roam: Hamisha Zote › Markdown), funga folda kuwa ZIP na uichague.",
     "markdownReading": "Inasoma maelezo… {{done}} kati ya {{total}}",
     "markdownAgain": "Hamisho hili lilihamishwa hapa awali: ni yale yaliyobadilika tu tangu wakati huo yanayoingia.",
+    "obsidianAgain": "Hazina hii ilihamishwa hapa kabla: kinachoingia ni kilichobadilika tu tangu wakati huo.",
     "noMarkdown": "Hakuna maelezo ya Markdown (.md) kwenye ZIP hii.",
+    "vaultNoNotes": "Hakuna madokezo ndani yake.",
     "lossSameName": "Maelezo yenye jina moja",
     "lossSameNameWhy": "[[Viungo]] vinaenda kwa kilicho karibu zaidi",
     "lossFrontMatter": "Maelezo ya mbele",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Michoro ya Excalidraw",
     "lossExcalidrawWhy": "Imehifadhiwa kama faili",
     "lossRoamRefWhy": "Haijahamishwa",
+    "lossDriveUnread": "Faili ambazo hifadhi haikuweza kuzisoma",
+    "lossDriveUnreadMore_one": "{{names}} na {{count}} zaidi",
+    "lossDriveUnreadMore_other": "{{names}} na {{count}} zaidi",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[kiungo]] huenda kwenye noti ya karibu zaidi",
+      "lossFrontMatterWhy": "Imehifadhiwa kama jedwali la juu ya ukurasa, si kama sifa",
+      "lossQuery": "Maswali ya Dataview na Tasks",
+      "lossFoldWhy": "Callouts huwa wazi",
+      "lossAnchor": "Viungo vya kichwa au bloku",
+      "lossBrokenLink": "Viungo vya madokezo au faili zisizomo kwenye hazina",
+      "lossTagsWhy": "Imehifadhiwa kama maandishi, si kama uteuzi wa vitu vingi"
+    },
     "siyuanPick": "Pakia madaftari ya SiYuan (.zip)",
     "siyuanLead": "Unda ZIP ya folda ya data ya nafasi ya kazi (SiYuan › Mipangilio › Kuhusu inaonyesha ilipo), au chagua Hamisha › SiYuan .sy.zip kwenye daftari. Kila daftari linakuwa ukurasa na hati zake ziko chini yake.",
     "siyuanReading": "Inasoma hati… {{done}} kati ya {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Tenganisha",
     "connected": "Imeunganishwa kwa barua pepe yako na tokeni ya API.",
     "notConnected": "Unganisha akaunti yako kwa barua pepe yako na tokeni ya API.",
-    "credentialsOff": "Msimamizi lazima kwanza awawezeshe watu kuunganisha akaunti kwenye programu hii (mipangilio ya programu katika Usimamizi wa seva → Katalogi ya programu).",
+    "credentialsOff": "Msimamizi lazima kwanza aruhusu watu kuunganisha akaunti na programu-jalizi hii (mipangilio ya programu-jalizi katika Msimamizi wa seva → Programu → Zilizosakinishwa).",
     "credentialsMissing": "Unganisha akaunti yako ya Confluence kwanza.",
     "load": "Onyesha nafasi",
     "loadingSpaces": "Inasoma nafasi za tovuti…",
@@ -479,6 +512,7 @@
     "noIndex": "Hili si hamisho la Confluence la HTML: hakuna index.html.",
     "notZip": "Faili hii si ZIP.",
     "failed": "Imeshindwa kusoma hamisho: {{reason}}",
+    "vaultFailed": "Imeshindwa kusoma hazina: {{reason}}",
     "again": "Nafasi hii ilihamishwa hapa awali: ni mabadiliko tu tangu wakati huo yanayokuja.",
     "space": "Nafasi ya Confluence",
     "expand": "Panua",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Shindano la Timu",
-    "lead": "Cheza na maswali ambayo timu yako inaongeza kwenye “Maswali ya Shindano” katika nafasi ya kazi ya programu.",
+    "lead": "Cheza na maswali ambayo timu yako inaongeza kwenye “Maswali ya chemsha bongo” katika nafasi ya kazi ya programu-jalizi.",
     "example": "Mfano",
     "table": "Meza {{n}}",
     "name": "Jina",
@@ -578,7 +612,7 @@
     "points_one": "pointi {{count}}",
     "points_other": "pointi {{count}}",
     "invite": "Kiungo cha mgeni",
-    "inviteFail": "Msimamizi lazima awashe wageni kwa programu hii kwanza.",
+    "inviteFail": "Msimamizi huwasha wageni kwenye programu-jalizi hii kwanza.",
     "noQuestions": "Hakuna maswali bado: ongeza maswali yenye chaguo nne na nambari sahihi kwenye “Maswali ya Jaribio”.",
     "lost": "Muunganisho umekatika. Kaa tena.",
     "guest": "Mgeni",
@@ -612,7 +646,15 @@
     "downloadFailed": "Imeshindwa kupakua",
     "openElsewhere": "Faili nyingine hufunguliwa kutoka kurasa zake: dirisha hili huhariri faili uliyofungua hapa.",
     "newElsewhere": "Hati mpya huundwa katika Maktaba ya Leafen → Hati, kwa “Hati mpya”: dirisha hili huhariri faili uliyofungua hapa.",
-    "exportElsewhere": "Fomati zingine haziwezi kuhamishwa kutoka hapa. Pakua faili kutoka ukurasa wake, au ichapishe ili uihifadhi kama PDF."
+    "exportElsewhere": "Fomati zingine haziwezi kuhamishwa kutoka hapa. Pakua faili kutoka ukurasa wake, au ichapishe ili uihifadhi kama PDF.",
+    "keepTitle": "Muundo wa sehemu ya seli hautahifadhiwa",
+    "keepBody": "Seli kadhaa katika faili hii zina muundo kwenye sehemu ya maandishi yao pekee, kama maneno yaliyokolezwa, yaliyopigiwa mstari au yenye rangi. Kihariri hiki hakiwezi kuuhifadhi: kuhifadhi hapa kunampa maandishi hayo muundo wa seli yenyewe.",
+    "keepBodyCells": "Umebadilisha seli ambazo maandishi yake yalikuwa na muundo kwenye sehemu yake pekee, kama maneno yaliyokolezwa, yaliyopigiwa mstari au yenye rangi ({{cells}}). Kihariri hiki hakiwezi kuuhifadhi muundo huo: kuhifadhi kunampa maandishi yao muundo wa seli yenyewe. Kila seli nyingine huhifadhi muundo wake.",
+    "keepCopy": "Hifadhi kama nakala",
+    "keepCopyHint": "Faili asili litabaki kama lilivyo; mabadiliko yako yataenda kwenye faili jipya moja kwa moja chini yake.",
+    "keepOriginal": "Hifadhi juu ya faili asili",
+    "keepOriginalHint": "Umbizo hilo litapotea. Faili lililopo sasa litabaki katika historia ya matoleo.",
+    "keepCancel": "Usihifadhi"
   },
   "outsideAddress": {
     "administrator": "Washa Tailscale (anwani ya umma bila malipo) katika Usimamizi wa seva → Ufikiaji kutoka nje: Leafen itapata anwani ya https, na hii itabadilika kuwa hiyo.",
@@ -627,5 +669,17 @@
       "hangul": "Faili imeharibika au si hati ya Hangul."
     },
     "next": "Ipakue ili uifungue na programu nyingine."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Data ya programu-jalizi hii bado haijawa tayari.",
+      "no_column": "Data ya programu-jalizi hii haina safu ambayo programu-jalizi hutafuta.",
+      "no_option": "Data ya programu-jalizi hii haina chaguo ambalo programu-jalizi hutafuta.",
+      "closed": "Muunganisho na Leafen ulifungwa.",
+      "no_answer": "Leafen haikujibu."
+    },
+    "other": "Hilo halikuweza kufanyika.",
+    "next": "Jaribu tena. Ikiendelea kutokea, mwambie msimamizi wa seva yako.",
+    "again": "Jaribu tena"
   }
 }

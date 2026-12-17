@@ -135,6 +135,8 @@ export interface FormSubmitResult {
   rowId: string;
   replayed: boolean;
   confirmation: FormViewSubmitConfig;
+  /** What an anonymous answer's copy by email is asked for with. */
+  copyTicket?: string;
 }
 
 export type FilterOperator =

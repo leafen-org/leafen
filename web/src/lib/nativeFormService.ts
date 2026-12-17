@@ -36,7 +36,14 @@ export const nativeFormSurfaceBounds = {
 type FormConfigureInput = Omit<FormConfigureRequest, "action">;
 
 export interface NativeFormService extends PublicFormService {
+  /** The form as it stands read back with its link, its page not written: asked again for a form nothing changed in. */
   configure(input: FormConfigureInput): Promise<FormConfigureResponse>;
+  /**
+   * A form its builder changed, saved: kept on this device for a server out
+   * of reach (formSaveKept.ts), which `onKept` hears, and answered with what
+   * the server answers, null when only another tab or an earlier send heard it.
+   */
+  save?(input: FormConfigureInput, onKept?: () => void): Promise<FormConfigureResponse | null>;
   /**
    * False while the page's views are a copy kept on this device or held from
    * before, not yet the server's answer; a form isn't taken for a new one then.
@@ -59,6 +66,7 @@ function submission(result: FormSubmitResponse): FormSubmitResult {
     rowId: result.rowId,
     replayed: result.replayed,
     confirmation: result.confirmation,
+    ...(result.copyTicket ? { copyTicket: result.copyTicket } : {}),
   };
 }
 

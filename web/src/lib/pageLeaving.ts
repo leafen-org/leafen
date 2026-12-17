@@ -98,6 +98,36 @@ export function pageLeaving() {
   return leaving;
 }
 
+/**
+ * Runs `leave` each time the page goes, after all that hears it go by the time
+ * `last` was last called: what saves as the page goes has saved by then.
+ *
+ * Its place is taken anew at each `last`, and the one before given up only in
+ * a later task. Something else may hear the page going before the app does, an
+ * extension's script for one, and what the page was waiting for, cut off by
+ * its going, runs on between the two: `last` is called then in the midst of
+ * the going itself, and a browser calls no listener that came so, nor one
+ * taken off. Taken off at once, its place was lost with it: nothing left with
+ * the page, and the changes on their way stayed on the device until Leafen was
+ * opened again there. The last of its places the browser still calls runs it.
+ */
+export function hearPageGoLast(leave: () => void): { last: () => void; stop: () => void } {
+  if (typeof window === "undefined") return { last: () => undefined, stop: () => undefined };
+  const places: { at: number; hear: (event: Event) => void }[] = [];
+  let clearing: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = (gone: typeof places) => { for (const { hear } of gone) window.removeEventListener("pagehide", hear); };
+  const last = () => {
+    const place = { at: performance.now(), hear: (event: Event) => {
+      if (!places.slice(places.indexOf(place) + 1).some(({ at }) => at < event.timeStamp)) leave();
+    } };
+    places.push(place);
+    window.addEventListener("pagehide", place.hear);
+    clearing ??= setTimeout(() => { clearing = undefined; giveUp(places.splice(0, places.length - 1)); });
+  };
+  last();
+  return { last, stop: () => { clearTimeout(clearing); giveUp(places.splice(0)); } };
+}
+
 /** Holds a page the Mac or Windows app closes till `write`, begun as it goes, ends (goForTheApp). */
 export function holdGoingFor(write: Promise<unknown>) {
   const held = write.then(() => undefined, () => undefined);

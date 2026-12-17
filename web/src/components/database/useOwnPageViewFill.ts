@@ -8,8 +8,11 @@ import { DashboardWidgetHeightContext } from "./dashboardWidgetHeight";
  * sideways bar stands there. Its room under its rows is inside it, over the
  * bar (EditorDatabaseBlocks, the timeline's canvas), and nothing follows it:
  * a short view leaves the page unscrolled and a long one scrolls the page to
- * that room and the bar. What sits above it can change height (the filter bar
- * opening), so that is watched as well as the page. A dashboard widget's view
+ * that room and the bar. What sits above it can change (the filter bar
+ * opening, made anew over it) and so can its kept bar (its scrollbar coming
+ * once it measures the view, after the first fill): either moves the page's
+ * foot, so the page's contents are watched as well as the page, and the page
+ * is never left a scrollbar's room too tall. A dashboard widget's view
  * keeps to its card: a row fitted to its widgets' content is as tall as what
  * they show.
  */
@@ -70,9 +73,7 @@ export function useOwnPageViewFill(scrollRef: RefObject<HTMLElement | null>) {
     observer.observe(scroller);
     if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
     if (view) observer.observe(view);
-    for (let level: HTMLElement | null = scroller; level && level !== page; level = level.parentElement) {
-      for (let above = level.previousElementSibling; above; above = above.previousElementSibling) observer.observe(above);
-    }
+    for (const content of page.children) observer.observe(content);
     fill();
     return () => {
       observer.disconnect();

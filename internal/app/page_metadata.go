@@ -14,12 +14,13 @@ func updatePageMetadata(event *core.RequestEvent) error {
 	return updatePageMetadataWithRooms(event, nil, nil)
 }
 
-// updatePageMetadataWithRooms applies a page metadata change from the app;
-// a lock change also reconnects the page's open editors so they are
-// authorized under the new lock, and a page moved or restored into a wiki
-// becomes the wiki database's page with the pages under it.
+// updatePageMetadataWithRooms applies a page metadata change from the app.
+// What it leaves to do once kept — open editors reconnected under a new
+// lock, a page moved or restored into a wiki made the wiki's — the change
+// does itself, whichever way it came, through the server's own rooms and
+// documents (page_metadata_settle.go); those given here go unread.
 func updatePageMetadataWithRooms(
-	event *core.RequestEvent, rooms workspaceRoomInvalidator, ygo *pocketBaseYgoPersistence,
+	event *core.RequestEvent, _ workspaceRoomInvalidator, _ *pocketBaseYgoPersistence,
 ) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -64,8 +65,11 @@ func updatePageMetadataWithRooms(
 		status    pageMetadataMutationStatus
 		refreshed string
 	)
-	storeRoomTypingBeforeLock(event, pageID, input.IsLocked != nil)
+	// Its version comes after what was typed in the page before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, pageID)
 	err := event.App.RunInTransaction(func(txApp core.App) error {
+		// What it leaves to do is done for this request (page_metadata_settle.go).
+		defer holdTransactionCall(txApp, event.Request.Context())()
 		var err error
 		if input, err = pageMetadataInputKeepingUnsent(txApp, pageID, input, sent); err != nil {
 			return err
@@ -80,6 +84,11 @@ func updatePageMetadataWithRooms(
 	if status != pageMetadataApplied {
 		return answerPageMetadataRefused(event, user.Id, pageID, status)
 	}
+	// Kept, it failed to settle: the same change sent again settles it.
+	if failure := (*pageMetadataSettleFailure)(nil); errors.As(err, &failure) {
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed,
+			"Couldn't save the page details.", "page_metadata", failure.step, errorCodePageMetadataUpdateFailed, failure.err)
+	}
 	if isDLPPolicyDecisionError(err) {
 		return writeDLPPolicyError(event, err, "page-metadata")
 	}
@@ -90,36 +99,9 @@ func updatePageMetadataWithRooms(
 		}
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed, "Couldn't save the page details.", err)
 	}
-	if input.IsLocked != nil && !response.Receipt.Duplicate {
-		invalidateLockedPageRoom(rooms, pageID)
-	}
-	// A full-page database's name follows its page's title; a replayed
-	// change names it too, if it didn't the first time.
-	if ygo != nil {
-		if err := ygo.nameFullPageDatabase(event.Request.Context(), user.Id, pageID, input.TitleEdited, input.Icon != nil); err != nil {
-			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed,
-				"Couldn't save the page details.", "page_metadata", "database_name", errorCodePageMetadataUpdateFailed, err)
-		}
-	}
-	if ygo != nil {
-		adopted, err := ygo.adoptPageTreeIntoWiki(event.Request.Context(), user.Id, pageID)
-		if err != nil {
-			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed,
-				"Couldn't save the page details.", "page_metadata", "wiki", errorCodePageMetadataUpdateFailed, err)
-		}
-		if adopted {
-			page, err := event.App.FindRecordById(pagesCollection, pageID)
-			if err == nil {
-				response.Page, err = pageRecordResponseWithWiki(event.App, page)
-			}
-			if err != nil {
-				return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed, "Couldn't save the page details.", err)
-			}
-		}
-	}
-	if ygo != nil && !input.InTrash && !response.Receipt.Duplicate {
-		// Restoring an undone page conversion may have admitted a body move.
-		ygo.notifyJobsAfterCommit()
+	// A wiki that took it in answers it as the wiki's page.
+	if response.Page, err = pageAnsweredAfterSettling(event.App, response.Page); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed, "Couldn't save the page details.", err)
 	}
 	// The page's title as its writer reads it (page_name_mentions.go).
 	pageResponseAsRead(event.App, user.Id, &response.Page)
@@ -216,10 +198,14 @@ func applyPageMetadataTransactionWithLock(
 		if err != nil {
 			return pageMetadataResponse{}, pageMetadataApplied, err
 		}
+		// Made again, it settles what its first making may have left undone (page_metadata_settle.go).
+		if err := settlePageMetadataChange(app, pageChangeSettlementAgain(actorID, authorization.Page, input)); err != nil {
+			return pageMetadataResponse{}, pageMetadataApplied, err
+		}
 		return pageMetadataResponse{
 			Page: pageResponse,
 			Receipt: pageMetadataReceipt{
-				MutationID: input.MutationID, Cursor: receipt.GetInt("cursor"), Duplicate: true,
+				MutationID: input.MutationID, Cursor: pageMetadataReceiptCursor(receipt, authorization.Page), Duplicate: true,
 			},
 		}, pageMetadataApplied, nil
 	}
@@ -232,10 +218,18 @@ func applyPageMetadataTransactionWithLock(
 	}
 
 	page := authorization.Page
-	oldParentID := page.GetString("parent_id")
-	wasLocked, wasTrashed := page.GetBool("is_locked"), page.GetBool("in_trash")
-	if holds, err := pageMetadataBaseHolds(app, actorID, page, input); err != nil || !holds {
+	oldParentID, stateBefore := page.GetString("parent_id"), pageMetadataStateOf(page)
+	wasLocked, wasTrashed, titleBefore := stateBefore.locked, stateBefore.trashed, page.GetString("title")
+	// Parts of its state a device kept go unless changed since (page_metadata_state.go).
+	holds, err := pageMetadataBaseHolds(app, actorID, page, input)
+	if err != nil || !holds && !pageMetadataStateAlone(page, input) {
 		return pageMetadataResponse{}, pageMetadataCursorConflict, err
+	}
+	if input, err = keptPageMetadataState(app, actorID, page, input, holds); err != nil {
+		return pageMetadataResponse{}, pageMetadataApplied, err
+	}
+	if pageMetadataAsksNothing(page, actorID, input) {
+		return pageMetadataLeftAsIs(app, page, input)
 	}
 	// Its content's rules: DLP, and pictures for its look (page_metadata_content_checks.go).
 	if err := checkPageMetadataContent(app, authorization, page, input); err != nil {
@@ -252,7 +246,7 @@ func applyPageMetadataTransactionWithLock(
 	}
 	// The parent the request asks for; a restore that finds its parent gone
 	// puts the page at the top, a place its trash chose, not a move.
-	parentRequested := input.ParentID != page.GetString("parent_id")
+	parentRequested, moveAsked := input.ParentID != page.GetString("parent_id"), pageMetadataMoves(page, actorID, input)
 	input, err = placePageMetadataInputAgainstTrash(app, page, input)
 	if err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
@@ -396,7 +390,20 @@ func applyPageMetadataTransactionWithLock(
 	receipt.Set("mutation_id", input.MutationID)
 	receipt.Set("request_hash", requestHash)
 	receipt.Set("cursor", committed.Cursor)
+	if !holds {
+		receipt.Set("cursor", pageMetadataReceiptPastBase)
+	}
 	if err := savePageMetadataReceipts(app, receipt, input); err != nil {
+		return pageMetadataResponse{}, pageMetadataApplied, err
+	}
+	moved := page.GetString("parent_id") != oldParentID || placeChanges
+	if err := notePageMetadataState(app, page, stateBefore, moved && moveAsked, input); err != nil {
+		return pageMetadataResponse{}, pageMetadataApplied, err
+	}
+	// What it leaves to do once kept, whichever way it came (page_metadata_settle.go).
+	if err := settlePageMetadataChange(app, pageChangeSettlement(
+		actorID, page, input, wasLocked, wasTrashed, moved, titleBefore,
+	)); err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
 	pageResponse, err := pageRecordResponseWithWiki(app, page)

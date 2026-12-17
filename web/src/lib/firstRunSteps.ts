@@ -1,10 +1,9 @@
 import { request } from "@/apiTransport";
 import type { Session } from "@/types";
-import { desktopFirstRun } from "./desktopFirstRun";
 import { errorField } from "./errorField";
 import { WAITING_BEHIND_MS, followAcrossTabs, hearTabs, tellTabs } from "./followAcrossTabs";
-import { forgetFirstRunWrite, noteFirstRunWrite, unsentFirstRunWrites, type FirstRunWrite } from "./firstRunUnsent";
-import { isPackagedClient } from "./packagedClient";
+import { forgetFirstRunWrite, noteFirstRunWrite, unsentFirstRunWrites, unsentFirstRunWritesFromDisk, type FirstRunWrite } from "./firstRunUnsent";
+import { isPhoneApp } from "./packagedOrigins";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "./serverReach";
 import { isUncertainWrite } from "./uncertainWrites";
 
@@ -19,8 +18,7 @@ import { isUncertainWrite } from "./uncertainWrites";
 // are done are read and written there, through here alone — a press through
 // the list this browser keeps until the server has it (firstRunUnsent.ts),
 // so one made while the server couldn't be reached goes once it answers
-// again, and the screens go on as pressed meanwhile. A phone's own
-// Leafen, a trial, has no address to give and asks none. Settings brings back
+// again, and the screens go on as pressed meanwhile. Settings brings back
 // what was left for later.
 
 export type FirstRunStep = "address" | "agents";
@@ -70,11 +68,6 @@ const topic = (userId: string) => `first-run:${userId}`;
 const only = (values: unknown): FirstRunStep[] =>
   (Array.isArray(values) ? values : []).filter((step): step is FirstRunStep => FIRST_RUN_STEPS.includes(step));
 
-async function phoneApp(): Promise<boolean> {
-  if (!isPackagedClient()) return false;
-  return (await desktopFirstRun.state().catch(() => null))?.phone ?? false;
-}
-
 function keep(session: Session, answer: FirstRunState): FirstRunState {
   const steps = { steps: only(answer.steps), skipped: only(answer.skipped), done: answer.done === true,
     round: typeof answer.round === "number" ? answer.round : undefined,
@@ -97,9 +90,12 @@ function readSteps(session: Session, anew = false): Promise<FirstRunState> {
   if (!anew && known?.userId === userId && Date.now() - known.at < ANSWER_SERVES_MS) return Promise.resolve(known.state);
   if (reading?.userId === userId && reading.token === session.token) return reading.answer;
   const answer = (async () => {
-    if (await phoneApp()) return keep(session, NONE);
-    // Presses kept while the server couldn't be reached go first: what is
-    // read has them. Not sent yet, the read fails as one without its server.
+    // The phone app asks none of them: it serves nothing to set up.
+    if (isPhoneApp()) return keep(session, NONE);
+    // Presses kept while the server couldn't be reached go first, those the
+    // browser's storage lost taken from the disk: what is read has them. Not
+    // sent yet, the read fails as one without its server.
+    await unsentFirstRunWritesFromDisk(userId);
     if (unsentFirstRunWrites(userId).length > 0) await sendUnsent(session);
     const since = writes;
     const read = await request<FirstRunState>("/first-run", { method: "GET" }, session);
@@ -273,6 +269,7 @@ function sendUnsent(session: Session, again = false): Promise<void> {
 }
 
 async function sendKept(userId: string) {
+  await unsentFirstRunWritesFromDisk(userId);
   for (const write of unsentFirstRunWrites(userId)) {
     const session = sessions.get(userId);
     if (!session) return;

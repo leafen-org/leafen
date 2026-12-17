@@ -160,35 +160,67 @@ export function manualAddedLast(config: ViewConfigLike, propertyType = "") {
   return ["select", "multi_select", "status"].includes(propertyType) ? [] : strings(config.keptGroups) ?? [];
 }
 
-/** Shows or hides one group, one hidden no longer shown by its eye. */
+/** Shows or hides one group, one hidden no longer shown by its eye; a view keeping its groups' state keeps it (viewKeepsGroupStates). */
 export function tableConfigAfterGroupShown(config: ViewConfigLike, key: string, show: boolean) {
   const hidden = (strings(config.hiddenGroups) ?? []).filter((candidate) => !sameGroupKey(candidate, key));
   const next: Record<string, unknown> = { ...config, hiddenGroups: show ? hidden : [...hidden, key] };
   if (!show) next.shownGroups = (strings(config.shownGroups) ?? []).filter((candidate) => !sameGroupKey(candidate, key));
-  return withoutEmptyGroupLists(next);
+  return viewKeepsGroupStates(config) ? next : withoutEmptyGroupLists(next);
+}
+
+/**
+ * Whether a view keeps its groups' shown and hidden state as its own: once
+ * a group list's eye was pressed, "모두 숨기기" or "모두 표시하기" pressed or
+ * "빈 그룹 숨기기" turned on, even with no group in either list. A view just
+ * grouped by a property keeps none (GROUPING_AFRESH, viewLayoutDefaults.ts),
+ * its groups following "빈 그룹 숨기기" alone.
+ */
+export function viewKeepsGroupStates(config: ViewConfigLike) {
+  return Array.isArray(config.hiddenGroups) || Array.isArray(config.shownGroups);
 }
 
 /**
  * A press of a group's eye in a group list (`listed`, each as the list shows
- * it now): that group shows or hides, and every other one stays as the list
- * shows it — a shown one goes on showing while a search or filter or no row
- * leaves it empty, a hidden one, an empty one "빈 그룹 숨기기" left out too,
- * stays hidden once it holds rows. Groups not listed yet still follow "빈
- * 그룹 숨기기".
+ * it now). On a view keeping its groups' state, that group alone shows or
+ * hides as its eye says — one hidden, by hand or as an empty one "빈 그룹
+ * 숨기기" leaves out, then stays shown while a search, filter or no row leaves
+ * it empty — and the others keep theirs. On a view keeping none yet, the press
+ * first keeps every listed group as the list shows it — a shown one going on
+ * showing while a search or filter leaves it empty, a hidden one, an empty one
+ * "빈 그룹 숨기기" left out too, staying hidden once it holds rows — and keeps
+ * the list's order as it stands where the groups go by hand (`byHand`): the
+ * shown ones first, the others after them, so a group a search had left empty,
+ * shown by its eye, stands after the ones the search showed and keeps that
+ * place once the search is gone. Groups not listed yet still follow "빈 그룹
+ * 숨기기".
  */
-export function tableConfigAfterGroupEye(config: ViewConfigLike, listed: readonly { key: string; shown: boolean }[], key: string, show: boolean) {
+export function tableConfigAfterGroupEye(config: ViewConfigLike, listed: readonly { key: string; shown: boolean }[], key: string, show: boolean,
+  byHand = false) {
+  if (viewKeepsGroupStates(config)) {
+    const hidden = (strings(config.hiddenGroups) ?? []).filter((candidate) => !sameGroupKey(candidate, key));
+    const shown = (strings(config.shownGroups) ?? []).filter((candidate) => !sameGroupKey(candidate, key));
+    return { ...config, hiddenGroups: show ? hidden : [...hidden, key], shownGroups: show ? [...shown, key] : shown };
+  }
   const states = listed.map((group) => sameGroupKey(group.key, key) ? { key: group.key, shown: show } : group);
-  const unlisted = (name: string) => (strings(config[name]) ?? []).filter((candidate) => !states.some((group) => sameGroupKey(group.key, candidate)));
-  return withoutEmptyGroupLists({ ...config,
-    hiddenGroups: [...unlisted("hiddenGroups"), ...states.filter((group) => !group.shown).map((group) => group.key)],
-    shownGroups: [...unlisted("shownGroups"), ...states.filter((group) => group.shown).map((group) => group.key)] });
+  return { ...config, ...(byHand ? { groupOrder: listed.map((group) => group.key) } : {}),
+    hiddenGroups: states.filter((group) => !group.shown).map((group) => group.key),
+    shownGroups: states.filter((group) => group.shown).map((group) => group.key) };
 }
 
-/** Shows every group, or hides all of these; either way no group stays shown while empty by its eye. */
+/** Shows every group, or hides all of these; either way no group stays shown while empty by its eye, and the view keeps its groups' state. */
 export function tableConfigAfterAllGroupsShown(config: ViewConfigLike, keys: readonly string[], show: boolean) {
   const next: Record<string, unknown> = { ...config, hiddenGroups: show ? [] : [...keys] };
   delete next.shownGroups;
-  return withoutEmptyGroupLists(next);
+  return next;
+}
+
+/**
+ * "빈 그룹 숨기기" turned on or off (`hideEmptyGroups`, the setting's value
+ * for it); turned on, the view keeps its groups' state from then on
+ * (viewKeepsGroupStates).
+ */
+export function tableConfigAfterHideEmptyGroups(config: ViewConfigLike, hideEmptyGroups: boolean | undefined, on: boolean) {
+  return { ...config, hideEmptyGroups, ...(on && !viewKeepsGroupStates(config) ? { hiddenGroups: [] } : {}) };
 }
 
 function withoutEmptyGroupLists(config: Record<string, unknown>) {

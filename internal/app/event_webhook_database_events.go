@@ -74,10 +74,11 @@ type databaseTransactionNotes struct {
 	movingRows map[string]bool
 }
 
-var databaseContainerNotes = struct {
+var databaseContainerNotes struct {
+	// Held while any transaction's notes are read or written.
 	sync.Mutex
-	byTransaction map[*core.TxAppInfo]*databaseTransactionNotes
-}{byTransaction: map[*core.TxAppInfo]*databaseTransactionNotes{}}
+	of transactionKept[*databaseTransactionNotes]
+}
 
 // transactionDatabaseNotes are app's transaction's notes, kept until it
 // ends when some subscription in the workspace wants to hear of them; the
@@ -90,17 +91,8 @@ func transactionDatabaseNotes(app core.App, workspaceID string, eventTypes ...st
 	if transaction == nil || !eventWebhookWantsAny(app, workspaceID, eventTypes...) {
 		return nil
 	}
-	notes, known := databaseContainerNotes.byTransaction[transaction]
-	if !known {
-		notes = &databaseTransactionNotes{containers: map[string]*databaseContainerNote{}, moving: map[string]bool{}, movingRows: map[string]bool{}}
-		databaseContainerNotes.byTransaction[transaction] = notes
-		transaction.OnComplete(func(error) error {
-			databaseContainerNotes.Lock()
-			delete(databaseContainerNotes.byTransaction, transaction)
-			databaseContainerNotes.Unlock()
-			return nil
-		})
-	}
+	notes, _ := databaseContainerNotes.of.keep(transaction, &databaseTransactionNotes{
+		containers: map[string]*databaseContainerNote{}, moving: map[string]bool{}, movingRows: map[string]bool{}})
 	return notes
 }
 
@@ -165,7 +157,7 @@ func databaseRowMoving(app core.App, rowID string) bool {
 	}
 	databaseContainerNotes.Lock()
 	defer databaseContainerNotes.Unlock()
-	notes := databaseContainerNotes.byTransaction[transaction]
+	notes, _ := databaseContainerNotes.of.find(transaction)
 	return notes != nil && notes.movingRows[rowID]
 }
 
@@ -178,7 +170,7 @@ func takeDatabaseContainerNotes(app core.App, pageID string) (map[string]databas
 	}
 	databaseContainerNotes.Lock()
 	defer databaseContainerNotes.Unlock()
-	notes := databaseContainerNotes.byTransaction[transaction]
+	notes, _ := databaseContainerNotes.of.find(transaction)
 	if notes == nil {
 		return nil, nil, nil
 	}

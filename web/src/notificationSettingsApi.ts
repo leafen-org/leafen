@@ -1,5 +1,11 @@
 import type { Session } from "./types";
 import { request } from "./apiTransport";
+import {
+  WEB_PUSH_PATH,
+  WEB_PUSH_SUBSCRIPTION_PATH,
+  type WebPushState,
+  type WebPushSubscriptionInput,
+} from "../../shared-web/src/desktopPush";
 import { announceCommentFollowingChange } from "./lib/commentRefreshEvents";
 
 export type NotificationSettings = {
@@ -51,23 +57,10 @@ export type DatabaseRowNotificationPreference = {
   levels?: DatabaseRowNotificationLevel[];
 };
 
-/** The key a browser subscribes to desktop push with. */
 /** Slack notifications: whether the server has a Slack bot for them and whether they are on for you. */
 export type SlackNotificationState = {
   available: boolean;
   enabled: boolean;
-};
-
-export type WebPushState = {
-  available: boolean;
-  publicKey: string;
-};
-
-export type WebPushSubscriptionInput = {
-  endpoint: string;
-  keys: { p256dh: string; auth: string };
-  /** The mark of the desktop app on the browser's computer, when the app opened it (lib/appComputerMark.ts). */
-  computer?: string;
 };
 
 function followingChanged<T>(saved: T) {
@@ -104,13 +97,13 @@ export function createNotificationSettingsApi() {
       ).then(followingChanged)
     ),
     readWebPushState: (session: Session, signal?: AbortSignal) => request<WebPushState>(
-      "/account/web-push", { signal }, session,
+      WEB_PUSH_PATH, { signal }, session,
     ),
     saveWebPushSubscription: (session: Session, subscription: WebPushSubscriptionInput) => request<void>(
-      "/account/web-push/subscription", { method: "PUT", body: JSON.stringify(subscription) }, session,
+      WEB_PUSH_SUBSCRIPTION_PATH, { method: "PUT", body: JSON.stringify(subscription) }, session,
     ),
     deleteWebPushSubscription: (session: Session, endpoint: string) => request<void>(
-      "/account/web-push/subscription", { method: "DELETE", body: JSON.stringify({ endpoint }) }, session,
+      WEB_PUSH_SUBSCRIPTION_PATH, { method: "DELETE", body: JSON.stringify({ endpoint }) }, session,
     ),
     readSlackNotificationState: (session: Session, signal?: AbortSignal) => request<SlackNotificationState>(
       "/account/slack-notifications", { signal }, session,

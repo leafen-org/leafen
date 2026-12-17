@@ -1,3 +1,5 @@
+//go:build !ios && !android
+
 package main
 
 import (
@@ -16,8 +18,10 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"leafen.org/leafen/internal/app"
+	"leafen.org/leafen/internal/platformmount"
 	"leafen.org/leafen/web"
 )
 
@@ -25,7 +29,9 @@ import (
 // a Leafen instance runs, with the app's own data, listening only on the
 // loopback interface, at the port it had before when it is still free so
 // the window keeps what it keeps for its address. It starts behind the
-// app's window, which waits for it on the app's own page.
+// app's window, which waits for it on the app's own page. A computer's app
+// carries it; a phone app runs none and leaves it out of its build, signing
+// in to servers elsewhere (its own stand-in answers the window's page).
 type localServer struct {
 	// While the server is off (a first start not yet chosen, or a terminal of
 	// another server), what the window's local profile says (first_run.go).
@@ -75,6 +81,22 @@ func listenLocal(dataDir string) (net.Listener, error) {
 		_ = os.WriteFile(path, raw, 0o600)
 	}
 	return listener, nil
+}
+
+// ownServerBuilt says the app carries a server of its own, which it starts
+// when this computer serves (first_run.go).
+const ownServerBuilt = true
+
+// ownServerServices are the window's ways into the app's own server: the
+// folders its backups go to, starting it again to finish a restore, the
+// startup recovery screen and the device owner's sign-in back to it.
+func ownServerServices(local *localServer) []application.Service {
+	return []application.Service{
+		application.NewService(newFolderChooser()),
+		application.NewService(&ServerRestarter{local: local}),
+		application.NewService(&StartupRecovery{local: local}),
+		application.NewService(newDeviceOwner(local)),
+	}
 }
 
 func newLocalServer() *localServer {
@@ -152,8 +174,6 @@ func (local *localServer) run() error {
 		return err
 	}
 	listener := net.Listener(newReopeningListener(socket))
-	// A phone's backup folder opens through its document providers.
-	registerDeviceBackupFolders()
 	product := app.NewWithDataDir(dataDir)
 	origin := "http://" + listener.Addr().String()
 	owner, err := app.EnableLocalOwner(product, origin)
@@ -194,82 +214,79 @@ func (local *localServer) run() error {
 	return local.waitReady(done, origin+"/", 60*time.Second)
 }
 
-// Client is the app's own page, which only the app's window loads: the
-// product's web build, opened at once, and the local profile it asks for —
-// the app's server; while it isn't set up, the code that opens its first
-// setup and the name to suggest; while an earlier version's owner waits for
-// the window to keep a sign-in, the capability that signs it in — which says
-// whether the server is still starting or why it couldn't start. It always
-// answers 200: Android's window takes no other answer from the app's page.
+// Client is the app's own page (localPage): the product's web build and the
+// local profile.
 func (local *localServer) Client() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc(localProfilePath, func(response http.ResponseWriter, _ *http.Request) {
-		body := map[string]string{}
-		if local.idle != nil {
-			if state := local.idle(); state != "" {
-				body["state"] = state
-				response.Header().Set("Cache-Control", "no-store")
-				response.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(response).Encode(body)
-				return
-			}
+	return localPage(web.Dist(), local.profile)
+}
+
+// profile is what the local profile says now: the app's server; while it
+// isn't set up, the code that opens its first setup and the name to
+// suggest; while an earlier version's owner waits for the window to keep a
+// sign-in, the capability that signs it in — or whether the server is still
+// starting or why it couldn't start.
+func (local *localServer) profile() map[string]string {
+	body := map[string]string{}
+	if local.idle != nil {
+		if state := local.idle(); state != "" {
+			body["state"] = state
+			return body
 		}
-		ready, _, _, _ := local.current()
-		select {
-		case <-ready:
-			// Read again once ready: a restart may have begun meanwhile.
-			if _, err, url, owner := local.current(); err != nil {
-				// With why, for the startup recovery screen, and the last
-				// backup it may go back to (startup_recovery.go).
-				body["error"] = "Leafen couldn't start: " + err.Error()
-				if dir, dirErr := localDataDir(); dirErr == nil {
-					body["reason"] = app.StartupFailureReason(dir, err)
-					if made, ok := app.LastBackup(dir); ok {
-						body["backupAt"] = strconv.FormatInt(made.UnixMilli(), 10)
-					}
+	}
+	ready, _, _, _ := local.current()
+	select {
+	case <-ready:
+		// Read again once ready: a restart may have begun meanwhile.
+		if _, err, url, owner := local.current(); err != nil {
+			// With why, for the startup recovery screen, and the last
+			// backup it may go back to (startup_recovery.go).
+			body["error"] = "Leafen couldn't start: " + err.Error()
+			if dir, dirErr := localDataDir(); dirErr == nil {
+				body["reason"] = app.StartupFailureReason(dir, err)
+				if made, ok := app.LastBackup(dir); ok {
+					body["backupAt"] = strconv.FormatInt(made.UnixMilli(), 10)
 				}
-			} else if owner == nil {
+			}
+		} else if owner == nil {
+			body["state"] = "starting"
+		} else {
+			local.mu.RLock()
+			product := local.product
+			local.mu.RUnlock()
+			// Whether it is set up is read before the window is told the
+			// server: not read yet, it answers starting and the window asks
+			// again in a moment, rather than open a set-up server's sign-in.
+			code, waiting, err := "", false, error(nil)
+			if product != nil {
+				if code, err = owner.SetupCode(product); err == nil {
+					waiting, err = owner.Waiting(product)
+				}
+			}
+			if err != nil {
 				body["state"] = "starting"
 			} else {
-				local.mu.RLock()
-				product := local.product
-				local.mu.RUnlock()
-				// Whether it is set up is read before the window is told the
-				// server: not read yet, it answers starting and the window asks
-				// again in a moment, rather than open a set-up server's sign-in.
-				code, waiting, err := "", false, error(nil)
-				if product != nil {
-					if code, err = owner.SetupCode(product); err == nil {
-						waiting, err = owner.Waiting(product)
-					}
+				body["server"] = strings.TrimSuffix(url, "/")
+				if code != "" {
+					body["setupCode"] = code
+					body["name"] = ownerName()
 				}
-				if err != nil {
-					body["state"] = "starting"
-				} else {
-					body["server"] = strings.TrimSuffix(url, "/")
-					if code != "" {
-						body["setupCode"] = code
-						body["name"] = ownerName()
-					}
-					if waiting {
-						body["capability"] = owner.Capability()
-					}
+				if waiting {
+					body["capability"] = owner.Capability()
 				}
-			}
-		default:
-			// While it brings its data up to date the window says Leafen is
-			// updating, not slow to start (app.UpdateStep).
-			body["state"] = "starting"
-			if app.UpdateStep() != "" {
-				body["state"] = "updating"
 			}
 		}
-		response.Header().Set("Cache-Control", "no-store")
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(body)
-	})
-	mux.Handle("/", singlePageFiles(web.Dist()))
-	return mux
+	default:
+		// While it brings its data up to date the window says Leafen is
+		// updating, not slow to start (app.UpdateStep), and while another
+		// program holds that data, that it waits for it (app.StartWaits).
+		body["state"] = "starting"
+		if app.UpdateStep() != "" {
+			body["state"] = "updating"
+		} else if app.StartWaits() {
+			body["state"] = "waiting"
+		}
+	}
+	return body
 }
 
 // waitReady waits until the server answers its health check.
@@ -345,12 +362,13 @@ func (restarter *ServerRestarter) Restart() error {
 	return restarter.local.restart()
 }
 
-// runAppWorker runs this executable as one app's worker, when started so.
+// runAppWorker runs this executable as one app's worker, when started so: a
+// page plugin's, or the platform's engine child (internal/platformmount).
 func runAppWorker(args []string) (int, bool) {
 	if len(args) > 0 && args[0] == "app-worker" {
 		return app.RunAppWorker(os.Stdin, os.Stdout), true
 	}
-	return 0, false
+	return platformmount.RunWorker(args, os.Stdin, os.Stdout)
 }
 
 // updateProgressEvery is how often a version whose server brings its data
@@ -366,9 +384,10 @@ func markHealthyWhenUp(updater *Updater, firstRun *FirstRun, local *localServer)
 		return
 	}
 	ready, _, _, _ := local.current()
-	// While the server brings its data up to date, the update helper is told
-	// it is still coming up, so a long update isn't taken for a version that
-	// doesn't start (update_helper.go).
+	// While the server brings its data up to date, or waits for another
+	// program to let go of it, the update helper is told it is still coming
+	// up, so a long start isn't taken for a version that doesn't start
+	// (update_helper.go).
 	tick := time.NewTicker(updateProgressEvery)
 	defer tick.Stop()
 	for waiting := true; waiting; {
@@ -376,7 +395,7 @@ func markHealthyWhenUp(updater *Updater, firstRun *FirstRun, local *localServer)
 		case <-ready:
 			waiting = false
 		case <-tick.C:
-			if app.UpdateStep() != "" {
+			if app.UpdateStep() != "" || app.StartWaits() {
 				updater.MarkUpdating()
 			}
 		}

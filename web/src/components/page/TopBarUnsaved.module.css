@@ -1,0 +1,46 @@
+/* Changes not saved yet, at the head of the bar's right side as "오프라인"
+   stands there (TopBarChrome.module.css): no box, the next of the bar 28px
+   after it (26 here, the rail keeping 2 between its boxes). */
+.unsaved {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 24px;
+  padding: 0;
+  margin-inline-end: 26px;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 21px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.late,
+.late:disabled {
+  color: var(--danger);
+}
+
+.late svg {
+  width: 14px;
+  height: 14px;
+  margin-inline-start: 6px;
+}
+
+.ring {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-inline: 4px 8px;
+  border: 2px solid var(--button-outline);
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+  animation: unsavedRing 1.2s linear infinite;
+}
+
+@keyframes unsavedRing {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; }
+}

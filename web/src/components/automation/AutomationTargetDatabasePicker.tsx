@@ -20,6 +20,7 @@ import chipStyles from "./automationHeadChip.module.css";
 import menuStyles from "./automationTargetMenu.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 import { PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { AutomationPhoneSheets } from "./AutomationActionMenus";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
@@ -40,6 +41,9 @@ const SEARCH_DELAY = 150;
 const SIDE_BY = 290;
 
 type Option = { id: string; title: string; pageId?: string; sourceTitles?: DatabaseSourceTitle[]; databaseTitle?: string; icon?: PageIconSource };
+
+/** Whether a source shows an icon of its own: an emoji, a picture or a built-in icon given to its database. */
+const ownIcon = (option: Option) => Boolean(option.icon?.icon) && option.icon?.iconType !== "none";
 
 const named = (needle: string) => (option: { title: string }) => !needle || option.title.toLowerCase().includes(needle);
 
@@ -154,7 +158,9 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
     ...(options.length > shownCount ? [{ key: "more", pick: () => setShownCount(count => count + SHOWN_MORE) }] : []),
   ];
   const litKey = rows[Math.min(lit, rows.length - 1)]?.key;
-  const light = (key: string) => () => { const at = rows.findIndex(row => row.key === key); if (at >= 0) setLit(at); };
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLitLineScroll(menuRef, litKey);
+  const light = (key: string) => () => { if (key === litKey) return; const at = rows.findIndex(row => row.key === key); if (at >= 0) setLit(at); };
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!rows.length || imeComposing(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -166,10 +172,15 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
       rows[Math.min(lit, rows.length - 1)]?.pick();
     }
   };
-  // A source's mark: 16px on the desktop's list, 24 on a phone's.
-  const markOf = (option: Option, onPhone = false) => "icon" in option && option.icon
-    ? <PageIconGlyph page={option.icon} size={onPhone ? 24 : 16} emojiBox={onPhone ? 24 : 18} box={onPhone ? 24 : undefined} fallback="database" />
-    : <DatabaseCylinderIcon size={onPhone ? "large" : "small"} aria-hidden="true" />;
+  // A source's mark: its own icon, 16px on the desktop's list and 24 on a phone's. On the desktop one with no icon
+  // of its own is a database's cylinder filling the row's 20px box, in the icons' second grey (targetMark).
+  const markOf = (option: Option, onPhone = false) => onPhone
+    ? "icon" in option && option.icon
+      ? <PageIconGlyph page={option.icon} size={24} emojiBox={24} box={24} fallback="database" />
+      : <DatabaseCylinderIcon size="large" aria-hidden="true" />
+    : ownIcon(option)
+      ? <PageIconGlyph page={option.icon!} size={16} emojiBox={18} fallback="database" />
+      : <DatabaseCylinderIcon size="regular" aria-hidden="true" />;
   return <>
     <button ref={button} type="button" className={`${styles.targetButton} ${chipStyles.chip}`} aria-label={t("targetDatabaseForAction", { number })}
       aria-haspopup="dialog" aria-expanded={open} aria-invalid={invalid} data-icon-tip={unavailable ? invalidTip : undefined}
@@ -205,13 +216,13 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
         onPress={() => setShownCount(count => count + SHOWN_MORE)} /> : null}
     </PhoneSheetMenu> : null}
     {/* 280 wide, centred on its chip and right on it, under it or over it where the room below is short of SIDE_BY. */}
-    {open && !phone && <CellMenuPortal triggerRef={button} ariaLabel={t("targetDatabaseForAction", { number })}
+    {open && !phone && <CellMenuPortal triggerRef={button} popoverRef={menuRef} ariaLabel={t("targetDatabaseForAction", { number })}
       className={`${menuStyles.targetMenu} ${menuStyles.litRows}`} width={280} align="center" gap={0} sideBy={SIDE_BY} onClose={close} onKeyDown={keys}>
       <AutomationTargetSearch label={t("searchDataSources")} value={query} onValue={typed} />
       {fromRun(query) ? <div className={menuStyles.targetSection}>{t("openTargetFromAutomation")}</div> : null}
       {thisPage && thisPageShown ? <>
         <button type="button" role="option" aria-selected={thisPage.chosen} className={menuStyles.targetOption}
-          data-lit={litKey === "this-page" || undefined} onPointerEnter={light("this-page")}
+          data-lit={litKey === "this-page" || undefined} onPointerMove={light("this-page")}
           onClick={() => { thisPage.onPick(); close(); }} data-automation-target-this-page>
           <span className={menuStyles.targetMark}><ArrowUpRightIcon size="small" aria-hidden="true" /></span><span><span className={menuStyles.targetTitle}>{thisPageLabel}</span></span>
           {thisPage.chosen ? <CheckIcon size="small" aria-hidden="true" /> : null}
@@ -225,10 +236,10 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
         {shown.map(option => {
           const path = databaseSourcePlace(option.pageId, pagesById, option.sourceTitles, option.databaseTitle);
           return <button key={option.id} type="button" role="option" aria-selected={!own && option.id === value}
-            data-lit={litKey === `source:${option.id}` || undefined} onPointerEnter={light(`source:${option.id}`)}
+            data-lit={litKey === `source:${option.id}` || undefined} onPointerMove={light(`source:${option.id}`)}
             className={menuStyles.targetOption} onClick={() => { onChange(option.id); close(); }}>
             {/* Each by its own icon. */}
-            <span className={menuStyles.targetMark}>{markOf(option)}</span>
+            <span className={menuStyles.targetMark} data-faint-mark={!ownIcon(option) || undefined}>{markOf(option)}</span>
             <span>
               <span className={menuStyles.targetTitle}>{pageNames.title({ title: option.title, kind: "database" })}</span>
               {path?.length ? <span className={menuStyles.targetPath}><PlaceLine place={path} /></span> : null}
@@ -239,8 +250,9 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
         {!options.length && (answeredNow || !search) ? <p className={menuStyles.targetEmpty}>{t("noDataSourcesFound")}</p> : null}
       </div>
       {options.length > shownCount ? <button type="button" className={menuStyles.targetMore}
-        data-lit={litKey === "more" || undefined} onPointerEnter={light("more")}
-        onClick={() => setShownCount(count => count + SHOWN_MORE)}>··· {t("showMoreDataSources", { count: Math.min(SHOWN_MORE, options.length - shownCount) })}</button> : null}
+        data-lit={litKey === "more" || undefined} onPointerMove={light("more")}
+        onClick={() => setShownCount(count => count + SHOWN_MORE)}><span className={menuStyles.targetMark} data-faint-mark>
+          <DotsHorizontal size="regular" aria-hidden="true" /></span>{t("showMoreDataSources", { count: Math.min(SHOWN_MORE, options.length - shownCount) })}</button> : null}
     </CellMenuPortal>}
   </>;
 }

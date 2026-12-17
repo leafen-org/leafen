@@ -48,7 +48,7 @@ func (tunnel *serverTunnel) keepForwardingWays(ctx context.Context, changed <-ch
 						continue
 					}
 					wanted["tls:"+strconv.Itoa(forward.Port)+":"+forward.From] = forward
-				case forward.Kind == forwardKindTailscale && settings.Mode != serverTunnelTailscale && tailscaleBuiltIn:
+				case forward.Kind == forwardKindTailscale && settings.Mode != serverTunnelTailscale:
 					wanted["tailscale:"+forward.From] = forward
 				}
 			}
@@ -69,7 +69,7 @@ func (tunnel *serverTunnel) keepForwardingWays(ctx context.Context, changed <-ch
 			if tunnel.app != nil {
 				serverBackgroundOf(tunnel.app).run("address forwarding way", func(context.Context) { tunnel.runForwardingWay(wayCtx, forward) })
 			} else {
-				go tunnel.runForwardingWay(wayCtx, forward)
+				go runGuarded(nil, "address forwarding way", func() { tunnel.runForwardingWay(wayCtx, forward) })
 			}
 		}
 		select {

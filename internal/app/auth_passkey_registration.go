@@ -44,6 +44,11 @@ func beginPasskeyRegistration(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil || input.RequestID == "" || len(input.RequestID) > 128 {
 		return passkeyAPIError(event, errPasskeyInvalid)
 	}
+	// The account's password or passkey is asked for first where it has one (passkey_add_check.go).
+	checked, err := checkPasskeyAdd(event, input)
+	if err != nil {
+		return passkeyAddRefused(event, err, input.PasskeyTicket != "")
+	}
 	response := passkeyCeremonyResponse{}
 	err = event.App.RunInTransaction(func(tx core.App) error {
 		user, sessionID, err := currentPasskeyAccount(event, tx)
@@ -76,6 +81,10 @@ func beginPasskeyRegistration(event *core.RequestEvent) error {
 			}
 			response.Ticket = previous.ID
 			return json.Unmarshal([]byte(previous.OptionsJSON), &response.Options)
+		}
+		// Left unchecked for the prompt begun before, or for a refusal that no longer holds.
+		if !checked {
+			return errPasskeyConflict
 		}
 		excluded := []protocol.CredentialDescriptor{}
 		for _, credential := range identity.credentials {
@@ -134,7 +143,7 @@ func finishPasskeyRegistration(event *core.RequestEvent) error {
 	}
 	responseHash := hashAuthMFAValue(string(proof))
 	state := accountPasskeyState{}
-	owner := ""
+	owner, first := "", false
 	err = event.App.RunInTransaction(func(tx core.App) error {
 		user, sessionID, err := currentPasskeyAccount(event, tx)
 		if err != nil {
@@ -176,6 +185,12 @@ func finishPasskeyRegistration(event *core.RequestEvent) error {
 		if !state.CanAdd {
 			return errPasskeyLimit
 		}
+		// The account's first way in, where it had no passkey nor a password its person knows.
+		known, err := accountPasswordKnown(tx, user.Id)
+		if err != nil {
+			return err
+		}
+		first = len(state.Entries) == 0 && !known
 		session := webauthn.SessionData{}
 		if err := json.Unmarshal([]byte(row.SessionJSON), &session); err != nil {
 			return err
@@ -207,6 +222,9 @@ func finishPasskeyRegistration(event *core.RequestEvent) error {
 	})
 	if err != nil {
 		return passkeyAPIError(event, err)
+	}
+	if first {
+		noteFirstWay(event, owner)
 	}
 	noticeAccountSecurityChange(event, owner, securityChangePasskeyAdded, "")
 	return event.JSON(http.StatusOK, state)

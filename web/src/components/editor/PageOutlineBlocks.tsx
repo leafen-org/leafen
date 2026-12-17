@@ -7,7 +7,7 @@ import { pushRoute } from "@/lib/router";
 import { ownWords } from "@/lib/textDirection";
 import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { PageOutlineLink, usePageOutlineNavigation } from "./usePageOutlineNavigation";
+import { PageOutlineLinks, useLitOutlineItem, usePageOutlineNavigation } from "./usePageOutlineNavigation";
 import styles from "./editorStyles.generated.module.css";
 import {
   pageBreadcrumbChain,
@@ -57,11 +57,11 @@ export function BreadcrumbBlock({ adapter, block }: { adapter?: NativeEditorGrap
  */
 export function TableOfContentsBlock({ adapter, color }: { adapter: NativeEditorGraphAdapter; color?: string }) {
   const host = useRef<HTMLElement>(null);
-  const {headings,activeId,jump} = usePageOutlineNavigation(adapter,host);
+  const {headings,active,jump} = usePageOutlineNavigation(adapter,host);
+  useLitOutlineItem(host,headings,active,{location:true,shown:headings.length>0});
   return <nav ref={host} className={styles.toc} contentEditable={false} aria-label={blockItemText("toc.label")} data-table-of-contents
     data-toc-color={color || undefined}>
     {headings.length===0 ? <div className={styles.tocEmpty}>{blockItemText("toc.empty")}</div>
-      : headings.map(heading => <PageOutlineLink key={heading.block.id} className={styles.tocItem} adapter={adapter}
-          heading={heading} active={activeId===heading.block.id} onJump={jump} />)}
+      : <PageOutlineLinks className={styles.tocItem} adapter={adapter} headings={headings} onJump={jump} />}
   </nav>;
 }

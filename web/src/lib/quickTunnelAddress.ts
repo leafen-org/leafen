@@ -1,13 +1,3 @@
-/**
- * Whether an address — an origin or a link made at it — is a Cloudflare quick
- * tunnel's, the temporary address that changes each time Leafen starts again
- * (internal/app/server_tunnel.go reads the same name from cloudflared).
- */
-export function isQuickTunnelAddress(address: string | undefined | null): boolean {
-  if (!address) return false;
-  try {
-    return /\.trycloudflare\.com$/u.test(new URL(address).hostname);
-  } catch {
-    return false;
-  }
-}
+// Whether an address is a quick tunnel's is decided once for every app on
+// the server (shared-web/src/quickTunnelAddress.ts); the documents read it here.
+export * from "../../../shared-web/src/quickTunnelAddress";

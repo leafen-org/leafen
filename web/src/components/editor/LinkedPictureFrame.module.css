@@ -1,0 +1,21 @@
+/* A plain link's embed whose picture it draws at the picture's own size
+   (LinkedPictureOwnSize): its frame hugs the picture, no line or ground of
+   its own and no height but the picture's, so its handles stand round the
+   picture; a picture that will not load fills the frame's width with its
+   square failure. */
+.ownSize[data-embed-frame] {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+.ownSize[data-embed-frame]:has([data-image-failed]) {
+  width: 100%;
+}
+/* The picture is cut 2px round, as a picture block's is. */
+.picture {
+  display: block;
+  max-width: 100%;
+  border-radius: 2px;
+}

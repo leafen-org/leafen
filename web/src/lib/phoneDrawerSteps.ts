@@ -16,8 +16,12 @@ import { ROUTE_CHANGE_EVENT, type RouteMove } from "./router";
  */
 const FROM_DRAWER = "leafenFromDrawer";
 
+// The app's shell says how its sidebar lies, and its page is one of its
+// children: found by its id, not looked for through the document, which went
+// through every element of a page of 30,000 lines each time the address
+// changed — some 20 ms at CPU ×2 in the press that opened a side peek.
 function drawerOpenNow(): boolean {
-  return document.querySelector('[data-mobile-sidebar-layout="drawer"]') !== null;
+  return document.getElementById("app-main-content")?.parentElement?.getAttribute("data-mobile-sidebar-layout") === "drawer";
 }
 
 function chooserLeft(href: string): boolean {

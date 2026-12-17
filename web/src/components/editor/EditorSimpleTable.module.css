@@ -308,6 +308,26 @@
   background: var(--accent-blue);
   cursor: pointer;
 }
+/* Under the pointer, or with its cells' menu open, it is a button of three
+   white dots, its middle where it was. */
+.simpleTableRangeGrip:is(:hover, [data-open="true"]) {
+  width: 12px;
+  height: 16px;
+  border: 0;
+  border-radius: 4px;
+  transform: translate(-3px, -2px);
+}
+.simpleTableRangeGrip:is(:hover, [data-open="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 -3.6px #fff, 0 3.6px #fff;
+}
 /* A key puts the grips and the "+" bars away until the mouse moves but a
    chosen row's grip: the one list of what a key hides is with the block
    handles' (EditorBlocks). */

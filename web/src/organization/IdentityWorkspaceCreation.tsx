@@ -1,6 +1,6 @@
 import { SwitchMark } from "@/components/Switch";
 import { useTranslation } from "react-i18next";
-import type { OrganizationSettingsMutation } from "@/lib/workspaceOrganizationSettings";
+import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
 import { organizationSettingsActions, type OrganizationSettingsSummary } from "@/organizationWire.generated";
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 
@@ -13,7 +13,7 @@ import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 export function IdentityWorkspaceCreation({ organization, disabled, mutate }: {
   organization: OrganizationSettingsSummary;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const allowed = organization.workspaceCreationPolicy === "members";

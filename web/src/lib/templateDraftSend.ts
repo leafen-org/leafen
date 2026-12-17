@@ -8,11 +8,14 @@ import {
 } from "@/databaseToolbarConfigWire.generated";
 import type { Session } from "@/types";
 import { newId } from "./ids";
-import { localFirstProductCache } from "./localFirstProductCache";
 import { createRetryPacing } from "./retryPacing";
 import { onServerAnswersAgain } from "./serverAnswers";
-import { serverIdentity } from "./serverOrigin";
 import { isServerUnreachable } from "./serverReach";
+import {
+  nextKeptAt, persistTemplateDrafts, readKeptTemplateDrafts, templateDraftKey, templateDraftPartKey, templateDraftsAnswered,
+  templateDraftsHere as drafts, templateDraftsNow, type TemplateDraft,
+} from "./templateDraftsKept";
+import { templateHoldsPart, templatePartsWrite, withTemplateParts, type TemplateHolding, type TemplatePart, type TemplatePartNow } from "./templateParts";
 import { templateMade } from "./templatesMadeHere";
 
 /**
@@ -24,44 +27,33 @@ import { templateMade } from "./templatesMadeHere";
  * another address (2026-11-14). A change the server hasn't answered is kept
  * here through a reload, a closed tab or a server out of reach, and sent
  * once it answers again (sendKeptTemplateDrafts); the menus show it
- * meanwhile (useTemplateDraftsShown). Changes go one after another for a
- * template, each the whole of what the editor holds, by the revision the
- * server last gave; refused for one it moved past, the template is read
- * again and the change sent once more.
+ * meanwhile (useTemplateDraftsShown). A change is of the parts its person
+ * changed alone (templateParts.ts): what someone else, or another tab,
+ * changed of the template meanwhile stays, and of one part the later stays.
+ * Changes go one after another for a template, those waiting together, by
+ * the revision the server last gave; refused for one it moved past, the
+ * template is read again and they are sent once more over it. What is kept,
+ * and how many, is templateDraftsKept.ts's.
  */
 
-export type TemplateDraftPatch = Pick<DatabaseToolbarTemplateMetadataWire, "icon" | "name" | "title" | "properties"> & {
-  propertySpans: NonNullable<DatabaseToolbarTemplateMetadataWire["propertySpans"]>;
-};
-type TemplateDraft = {
-  templateId: string;
-  /** The page holding the database and its data source, whose settings hold the template. */
-  pageId: string;
-  dataSourceId: string;
-  patch: TemplateDraftPatch;
-  keptAt: number;
-};
-type KeptTemplateDrafts = { version: 1; serverKey: string; drafts: TemplateDraft[] };
-/** A change shown over the settings as read: until it is sent, or until they hold `revision`. */
-export type TemplateDraftShown = { templateId: string; patch: TemplateDraftPatch; revision?: number };
+/** A template's parts shown over the settings as read: each until it is sent, or until they hold the `revision` it went with. */
+export type TemplateDraftShown = { templateId: string; parts: readonly (TemplatePartNow & { revision?: number })[] };
 
 const SEND_AFTER_MS = 400;
 const NO_DRAFTS: readonly TemplateDraftShown[] = [];
 
-const drafts = new Map<string, TemplateDraft>();
 // Sent, shown until the settings are read again past them.
-const sent = new Map<string, TemplateDraftShown & { dataSourceId: string }>();
-// The revision each template's last answer gave, so the next change needs no read first.
-const revisions = new Map<string, number>();
+const sent = new Map<string, { templateId: string; dataSourceId: string; parts: Map<TemplatePart, TemplatePartNow & { revision: number }> }>();
+// Each template as it is held at the revision its last answer or read gave, so the next change needs no read first.
+type KnownTemplate = { revision: number; holding: TemplateHolding };
+const known = new Map<string, KnownTemplate>();
 const turns = new Map<string, Promise<void>>();
 const timers = new Map<string, number>();
 const refused = new Map<string, (error: unknown) => void>();
 const listeners = new Set<() => void>();
 const sentListeners = new Set<(dataSourceId: string) => void>();
 let latest: Session | null = null;
-let clock = 0;
 
-const keyOf = (userId: string, templateId: string) => `${userId}\u0000${templateId}`;
 const shownCache = new Map<string, readonly TemplateDraftShown[]>();
 
 function changed() {
@@ -69,49 +61,17 @@ function changed() {
   for (const listener of [...listeners]) listener();
 }
 
-/** The whole of what a template's editor holds, as one change sends it. */
-export function templateDraftPatch(template: DatabaseToolbarTemplateMetadataWire): TemplateDraftPatch {
-  return { icon: template.icon, name: template.name, title: template.title, properties: template.properties,
-    propertySpans: template.propertySpans ?? {} };
-}
+const holdingOf = ({ icon, name, title, properties, propertySpans }: TemplateHolding): TemplateHolding => ({ icon, name, title, properties, propertySpans });
 
-const samePatch = (template: DatabaseToolbarTemplateMetadataWire, patch: TemplateDraftPatch) => (
-  JSON.stringify(templateDraftPatch(template)) === JSON.stringify(patch)
-);
+// The changes held here for the template, or the person, the key begins with.
+const under = (key: string) => [...drafts].flatMap(([partKey, draft]) => partKey.startsWith(`${key}\u0000`) ? [draft] : []);
 
-// The person's kept changes go down in one record, one write at a time,
-// the last one again when changes came while one was written.
-let writing: Promise<void> | null = null;
-let writeAgain = false;
-function persist(session: Session) {
-  if (writing) {
-    writeAgain = true;
-    return;
-  }
-  const userId = session.user.id;
-  const record: KeptTemplateDrafts = { version: 1, serverKey: serverIdentity(),
-    drafts: [...drafts.entries()].filter(([key]) => key.startsWith(`${userId}\u0000`)).map(([, draft]) => draft) };
-  writing = localFirstProductCache.templateDrafts.keep(userId, record).catch(() => undefined).finally(() => {
-    writing = null;
-    if (writeAgain) {
-      writeAgain = false;
-      persist(session);
-    }
-  });
-}
+const readKept = (session: Session): Promise<TemplateDraft[]> => readKeptTemplateDrafts(session.user.id).catch(() => []);
 
-async function readKept(session: Session): Promise<TemplateDraft[]> {
-  const stored = await localFirstProductCache.templateDrafts.read(session.user.id).catch(() => null) as KeptTemplateDrafts | null;
-  if (!stored || stored.version !== 1 || stored.serverKey !== serverIdentity() || !Array.isArray(stored.drafts)) return [];
-  return stored.drafts.filter((draft) => typeof draft?.templateId === "string" && typeof draft.pageId === "string"
-    && typeof draft.dataSourceId === "string" && draft.patch && typeof draft.patch === "object");
-}
-
-function drop(session: Session, key: string, keptAt: number) {
-  if (drafts.get(key)?.keptAt !== keptAt) return;
-  drafts.delete(key);
-  persist(session);
-}
+// The changes another tab may have a later one of, or have had answered: read
+// from the device, waiting for the server, or met by another change there.
+// One just written in this tab is the latest.
+const maybeBehind = new Set<string>();
 
 async function templateNow(session: Session, draft: TemplateDraft) {
   let config: DatabaseToolbarConfigMetadataResponse = await readDatabaseToolbarConfig(session, draft.pageId, draft.dataSourceId);
@@ -127,59 +87,95 @@ const gone = (error: unknown) => error instanceof LeafenApiError && (error.statu
   || error.code === databaseToolbarConfigErrorCodes.notFound);
 const conflict = (error: unknown) => error instanceof LeafenApiError && error.code === databaseToolbarConfigErrorCodes.conflict;
 
-// Sends the template's change as it is now, again while a newer one came meanwhile.
-async function sendTurn(session: Session, key: string) {
+// The template's changes to send now: a later one another tab kept in its
+// place, none once the server answered it or a later one there.
+async function changesNow(session: Session, key: string): Promise<TemplateDraft[]> {
+  const userId = session.user.id;
   for (;;) {
-    const draft = drafts.get(key);
-    if (!draft) return;
-    await templateMade(draft.templateId);
-    let revision = revisions.get(key);
+    const held = under(key), asked = held.filter((draft) => maybeBehind.has(templateDraftPartKey(userId, draft)));
+    if (!asked.length) return held;
+    const now = new Map((await templateDraftsNow(userId, asked)).map((draft) => [draft.part, draft]));
+    let moved = false, written = false;
+    for (const draft of asked) {
+      const partKey = templateDraftPartKey(userId, draft), next = now.get(draft.part);
+      // Written again here meanwhile: asked of again.
+      if (drafts.get(partKey) !== draft) written = true;
+      else if (next !== draft) {
+        moved = true;
+        if (next) drafts.set(partKey, next);
+        else drafts.delete(partKey);
+      }
+    }
+    if (moved) changed();
+    if (!written) return under(key);
+  }
+}
+
+// Sends the template's changes as they are now, again while newer ones came meanwhile.
+async function sendTurn(session: Session, key: string) {
+  const userId = session.user.id;
+  for (;;) {
+    const held = under(key);
+    if (!held.length) return;
+    await templateMade(held[0].templateId);
+    const { templateId, dataSourceId } = held[0];
+    let going = held;
+    let at = known.get(key);
     let done = false;
     for (let tries = 3; tries > 0 && !done; tries -= 1) {
+      const now = await changesNow(session, key);
+      if (!now.length) {
+        // Answered in another tab: what is shown here is read again.
+        for (const listener of [...sentListeners]) listener(dataSourceId);
+        return;
+      }
+      going = now;
       try {
-        if (revision === undefined) {
-          const template = await templateNow(session, draft);
+        if (!at) {
+          const template = await templateNow(session, going[0]);
           // Gone, or in the trash: nothing to write it to.
           if (!template || template.deleted) {
-            drop(session, key, draft.keptAt);
+            templateDraftsAnswered(userId, going);
             changed();
             return;
           }
-          if (samePatch(template, draft.patch)) {
-            revisions.set(key, template.templateAuthorityRevision);
+          at = { revision: template.templateAuthorityRevision, holding: holdingOf(template) };
+          known.set(key, at);
+          if (going.every((draft) => templateHoldsPart(template, draft))) {
             done = true;
             break;
           }
-          revision = template.templateAuthorityRevision;
         }
-        const answer = await mutateDatabaseToolbarConfig(session, draft.pageId, draft.dataSourceId, {
+        const answer = await mutateDatabaseToolbarConfig(session, going[0].pageId, dataSourceId, {
           requestId: newId(), expectedWorkspaceContentRevision: 0,
-          operations: [{ kind: "updateTemplate", templateId: draft.templateId, expectedRevision: revision, ...draft.patch }],
+          operations: [{ kind: "updateTemplate", templateId, expectedRevision: at.revision, ...templatePartsWrite(at.holding, going) }],
         });
-        revisions.set(key, answer.templateAuthorityRevision);
-        sent.set(key, { templateId: draft.templateId, dataSourceId: draft.dataSourceId, patch: draft.patch,
-          revision: answer.templateAuthorityRevision });
+        const revision = answer.templateAuthorityRevision;
+        known.set(key, { revision, holding: withTemplateParts(at.holding, going) });
+        const parts = new Map(sent.get(key)?.parts);
+        for (const { part, value, spans } of going) parts.set(part, { part, value, spans, revision });
+        sent.set(key, { templateId, dataSourceId, parts });
         done = true;
       } catch (error) {
-        revisions.delete(key);
-        revision = undefined;
+        known.delete(key);
+        at = undefined;
+        for (const draft of going) maybeBehind.add(templateDraftPartKey(userId, draft));
         if (conflict(error) && tries > 1) continue;
         // Out of reach, it waits here to go once the server answers.
         if (isServerUnreachable(error)) {
           pacing.waited();
           return;
         }
-        drop(session, key, draft.keptAt);
+        templateDraftsAnswered(userId, going);
         changed();
         if (!gone(error)) refused.get(key)?.(error);
         return;
       }
     }
     pacing.answered();
-    drop(session, key, draft.keptAt);
+    templateDraftsAnswered(userId, going);
     changed();
-    for (const listener of [...sentListeners]) listener(draft.dataSourceId);
-    if (drafts.get(key) === undefined) return;
+    for (const listener of [...sentListeners]) listener(dataSourceId);
   }
 }
 
@@ -208,25 +204,32 @@ function hearServerAgain() {
 }
 
 /**
- * Keeps what a template's editor holds as its change, sent shortly after the
- * last keystroke; `revision` is the template's as the editor read it, and
- * `onRefused` hears a change the server won't take. A template made here and
- * not yet made by the server holds none (0, its revisions start at 1): its
- * revision is read once it is made (templatesMadeHere.ts), as one never read.
+ * Keeps the parts of a template its editor changed, sent shortly after the
+ * last keystroke; `template` is it as the editor read it, and `onRefused`
+ * hears a change the server won't take. A template made here and not yet
+ * made by the server holds no revision (0, its revisions start at 1): it is
+ * read once it is made (templatesMadeHere.ts), as one never read.
  */
 export function keepTemplateDraft(session: Session, input: {
-  templateId: string; pageId: string; dataSourceId: string; patch: TemplateDraftPatch; revision?: number;
+  templateId: string; pageId: string; dataSourceId: string; parts: readonly TemplatePartNow[];
+  template?: TemplateHolding & { templateAuthorityRevision: number };
   onRefused?(error: unknown): void;
 }) {
   latest = session;
   hearServerAgain();
-  const key = keyOf(session.user.id, input.templateId);
-  clock = Math.max(clock + 1, Date.now());
-  drafts.set(key, { templateId: input.templateId, pageId: input.pageId, dataSourceId: input.dataSourceId, patch: input.patch, keptAt: clock });
-  if (input.revision !== undefined && input.revision > 0 && !turns.has(key) && !revisions.has(key)) revisions.set(key, input.revision);
+  const { templateId, pageId, dataSourceId, template } = input, key = templateDraftKey(session.user.id, templateId);
+  for (const { part, value, spans } of input.parts) {
+    const draft: TemplateDraft = { templateId, pageId, dataSourceId, part, value, ...(spans?.length ? { spans } : {}), keptAt: nextKeptAt() };
+    const partKey = templateDraftPartKey(session.user.id, draft);
+    drafts.set(partKey, draft);
+    maybeBehind.delete(partKey);
+  }
+  if (template && template.templateAuthorityRevision > (known.get(key)?.revision ?? 0) && !turns.has(key)) {
+    known.set(key, { revision: template.templateAuthorityRevision, holding: holdingOf(template) });
+  }
   if (input.onRefused) refused.set(key, input.onRefused);
   changed();
-  persist(session);
+  persistTemplateDrafts(session.user.id);
   const timer = timers.get(key);
   if (timer !== undefined) window.clearTimeout(timer);
   timers.set(key, window.setTimeout(() => void send(session, key), SEND_AFTER_MS));
@@ -234,17 +237,17 @@ export function keepTemplateDraft(session: Session, input: {
 
 /** Sends the template's kept change now, as its editor closes. */
 export function sendTemplateDraftNow(session: Session, templateId: string) {
-  const key = keyOf(session.user.id, templateId);
+  const key = templateDraftKey(session.user.id, templateId);
   refused.delete(key);
   if (timers.has(key)) void send(session, key);
 }
 
-/** The change kept here for a template, from an earlier tab too, or none. */
-export async function keptTemplateDraft(session: Session, templateId: string): Promise<TemplateDraftPatch | null> {
-  const key = keyOf(session.user.id, templateId);
-  const here = drafts.get(key);
-  if (here) return here.patch;
-  return (await readKept(session)).find((draft) => draft.templateId === templateId)?.patch ?? null;
+/** The template's changed parts kept here, from an earlier tab too. */
+export async function keptTemplateParts(session: Session, templateId: string): Promise<TemplatePartNow[]> {
+  const here = under(templateDraftKey(session.user.id, templateId)), kept = new Map<TemplatePart, TemplateDraft>();
+  for (const draft of (await readKept(session)).filter((entry) => entry.templateId === templateId)) kept.set(draft.part, draft);
+  for (const draft of await templateDraftsNow(session.user.id, here)) if (draft.keptAt >= (kept.get(draft.part)?.keptAt ?? 0)) kept.set(draft.part, draft);
+  return [...kept.values()];
 }
 
 /**
@@ -256,12 +259,14 @@ export function sendKeptTemplateDrafts(session: Session) {
   hearServerAgain();
   void readKept(session).then((kept) => {
     for (const draft of kept) {
-      const key = keyOf(session.user.id, draft.templateId);
-      if (!drafts.has(key)) drafts.set(key, draft);
+      const partKey = templateDraftPartKey(session.user.id, draft);
+      if ((drafts.get(partKey)?.keptAt ?? 0) >= draft.keptAt) continue;
+      drafts.set(partKey, draft);
+      maybeBehind.add(partKey);
     }
     if (kept.length) changed();
-    for (const key of drafts.keys()) {
-      if (key.startsWith(`${session.user.id}\u0000`) && !turns.has(key) && !timers.has(key)) void send(session, key);
+    for (const key of new Set(under(session.user.id).map(({ templateId }) => templateDraftKey(session.user.id, templateId)))) {
+      if (!turns.has(key) && !timers.has(key)) void send(session, key);
     }
   });
 }
@@ -284,20 +289,22 @@ export function useTemplateDraftsShown(session: Session | null, dataSourceId: st
     const cached = shownCache.get(cacheKey);
     if (cached) return cached;
     const prefix = `${session.user.id}\u0000`;
-    const shown: TemplateDraftShown[] = [];
-    for (const [key, { dataSourceId: source, ...entry }] of sent) {
-      if (key.startsWith(prefix) && source === dataSourceId && !drafts.has(key)) shown.push(entry);
+    const shown = new Map<string, Map<TemplatePart, TemplatePartNow & { revision?: number }>>();
+    for (const [key, { dataSourceId: source, templateId, parts }] of sent) {
+      if (key.startsWith(prefix) && source === dataSourceId) shown.set(templateId, new Map(parts));
     }
-    for (const [key, draft] of drafts) {
-      if (key.startsWith(prefix) && draft.dataSourceId === dataSourceId) shown.push({ templateId: draft.templateId, patch: draft.patch });
+    for (const { part, value, spans, ...draft } of under(session.user.id)) {
+      if (draft.dataSourceId !== dataSourceId) continue;
+      const parts = shown.get(draft.templateId) ?? new Map<TemplatePart, TemplatePartNow>();
+      shown.set(draft.templateId, parts.set(part, { part, value, spans }));
     }
-    const value = shown.length ? shown : NO_DRAFTS;
+    const value = shown.size ? [...shown].map(([templateId, parts]) => ({ templateId, parts: [...parts.values()] })) : NO_DRAFTS;
     shownCache.set(cacheKey, value);
     return value;
   });
 }
 
-/** The templates as read with the changes shown over them; a sent one only until they hold its revision. */
+/** The templates as read with the changed parts shown over them; a sent one only until they hold its revision. */
 export function withTemplateDrafts<Template extends DatabaseToolbarTemplateMetadataWire>(
   templates: readonly Template[], shown: readonly TemplateDraftShown[],
 ): Template[] {
@@ -305,7 +312,7 @@ export function withTemplateDrafts<Template extends DatabaseToolbarTemplateMetad
   const byId = new Map(shown.map((entry) => [entry.templateId, entry]));
   return templates.map((template) => {
     const entry = byId.get(template.id);
-    if (!entry || (entry.revision !== undefined && template.templateAuthorityRevision >= entry.revision)) return template;
-    return { ...template, ...entry.patch };
+    return entry ? withTemplateParts(template, entry.parts.filter(({ revision }) => (
+      revision === undefined || template.templateAuthorityRevision < revision))) : template;
   });
 }

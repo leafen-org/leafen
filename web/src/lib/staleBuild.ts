@@ -1,5 +1,6 @@
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
 import { i18next } from "@/i18n";
+import { whenPageStays } from "./pageLeaving";
 import { announceUpdateReady, updateNoticeWordsReady } from "./updateReadyNotice";
 
 // Each build names its files by their content, so a tab still running an
@@ -58,6 +59,8 @@ let staleBuildAnnounced = false;
 async function announceIfStale(error: unknown) {
   const asset = failedBuildAsset(error);
   if (!asset || staleBuildAnnounced) return;
+  // One the page's going cut off says nothing of the build.
+  await whenPageStays();
   if (await buildAssetGone(asset.url.pathname) !== true || staleBuildAnnounced) return;
   staleBuildAnnounced = true;
   await updateNoticeWordsReady();

@@ -29,6 +29,61 @@ export function answerIsNotLeafen(status: number, text: string): boolean {
   }
 }
 
+/**
+ * The status to read from an answer that isn't Leafen's. Its own says nothing
+ * of what was asked: a network's "403, blocked" to every write read as Leafen
+ * refusing the change, which was then undone on the screen and dropped from
+ * the device. It reads as a gateway's that didn't reach the server (502) —
+ * but for one that says the request is too large for the way there, which no
+ * wait makes smaller.
+ */
+export function statusOfAnothersAnswer(status: number): number {
+  return status >= 502 || tooLargeForTheWay(status) ? status : 502;
+}
+
+/** Whether a status says the request itself is too large for something on its way. */
+export function tooLargeForTheWay(status: number): boolean {
+  return status === 413 || status === 414 || status === 431;
+}
+
+// What a network answers for a way it doesn't let a request go: a company's
+// proxy, a guest network that lets a page load and nothing be sent.
+const WAY_REFUSED = new Set([403, 405, 407, 451]);
+
+/**
+ * Whether a failed answer refuses the way to the server rather than speaks
+ * for it: Leafen's own refusals always name their code (`named`). One with
+ * a page or words in it is told by those (answerIsNotLeafen); this is the
+ * empty one, or another's JSON.
+ */
+export function answerRefusesTheWay(status: number, named: boolean): boolean {
+  return !named && WAY_REFUSED.has(status);
+}
+
+/** Whether an answer that says it went well is a web page, which Leafen's API never answers with: a network's own sign-in or notice page in its place. */
+export function pageInPlaceOfAnswer(answer: Pick<Response, "headers" | "ok">): boolean {
+  return answer.ok && /^text\/html\b/iu.test(answer.headers.get("content-type") ?? "");
+}
+
+/**
+ * Whether something else answered in Leafen's place, by the rules above, for a request that reads its answer itself
+ * (an app's calls, components/apps/appAskServer.ts); the product's own go by them in apiTransport.ts. `sends`: one that
+ * reads may be answered with a web page that is what it asked for, a file's bytes.
+ */
+export async function answeredByAnother(answer: Response, sends: boolean): Promise<boolean> {
+  if (answer.ok) return sends && pageInPlaceOfAnswer(answer);
+  if (tooLargeForTheWay(answer.status)) return false;
+  const text = await answer.clone().text().catch(() => "");
+  if (answerIsNotLeafen(answer.status, text)) return true;
+  let code: unknown;
+  try {
+    code = (JSON.parse(text) as { error?: { code?: unknown } } | null)?.error?.code;
+  } catch {
+    // An empty answer names nothing.
+  }
+  return answerRefusesTheWay(answer.status, typeof code === "string");
+}
+
 let notLeafen = false;
 const listeners = new Set<() => void>();
 

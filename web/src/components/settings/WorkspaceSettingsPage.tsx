@@ -31,7 +31,7 @@ import { canManageWorkspace } from "./workspaceSettingsPageModel";
 import type { OrganizationParts, SettingsSection } from "./settingsWindowModel";
 import { openServerAdmin, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
 import { requestSettingsWindow } from "./settingsWindowRequest";
-import { useOrganizationAdministered } from "@/lib/organizationAdministration";
+import { useOrganizationAppsManaged } from "@/lib/organizationAdministration";
 
 // The workspace's sections of the settings window: what the person may see
 // of them, read once the window is open, and each section's content.
@@ -151,12 +151,14 @@ export function WorkspaceSettingsContent({
   const adminRequiredId = useId();
   const { canManage, enterprise, organizationSettings } = access;
   const enterpriseSection = section === "enterprise" || section === "sharing-security";
-  // Who may use an app-managed workspace's app: the organization's own Apps for its owner and admins, else the server's app
-  // catalog for its administrators. Requests for apps are the catalog's, whose administrators install them.
-  const administersOrganization = useOrganizationAdministered(session, workspace.organizationId);
-  const openApps = administersOrganization && onSelectSection
+  // Who may use an app-managed workspace's app: the organization's own page plugins for its owner and IT admins, who change
+  // it there, else the server's app catalog for its administrators. Requests for apps are the catalog's, whose administrators
+  // install them. Neither while whether they change the organization's isn't known: a read that failed is no answer.
+  const managesApps = useOrganizationAppsManaged(session, workspace.organizationId);
+  const openApps = managesApps === true && onSelectSection
     ? () => requestSettingsWindow({ section: "organization", part: "apps" })
-    : serverAdministrator && onSelectSection ? () => onSelectSection("server-apps") : undefined;
+    : managesApps === false && serverAdministrator && onSelectSection
+      ? () => requestSettingsWindow({ section: "server-apps", part: "installed" }) : undefined;
   // The enterprise controls are the organization module's; the Admin API's
   // tokens, which are the core's, show within them or on their own.
   const EnterprisePanel = organizationModule()?.enterprise?.Panel;
@@ -249,7 +251,10 @@ export function WorkspaceSettingsContent({
           session={session}
           part={part}
           appRow={appRow}
+          serverAdministrator={serverAdministrator}
+          onNavigate={onNavigate}
           snapshot={organizationSettings.snapshot}
+          snapshotRead={organizationSettings.snapshotRead}
           userId={session.user.id}
           workspaceId={workspace.id}
           workspaceOwner={canManage}
@@ -328,7 +333,6 @@ export function WorkspaceSettingsContent({
         session={session}
         workspace={workspace}
         controls={controls}
-        onOpenApps={serverAdministrator && onSelectSection ? () => onSelectSection("server-apps") : undefined}
       />
     );
   } else if (section === "people") {

@@ -52,6 +52,7 @@
     "left": "Ai părăsit spațiul de echipă",
     "joinedName": "Ai aderat la {{name}}",
     "leftName": "Ai părăsit {{name}}",
+    "leftKeptByGroups": "Ești încă în {{name}} prin grupul {{groupNames}}.",
     "duplicated": "Spațiu de echipă duplicat"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Toți membrii spațiului de lucru fac parte din spațiul de echipă implicit, așa că nimeni nu poate fi eliminat din el.",
     "lastOwner": "Un spațiu de echipă trebuie să aibă cel puțin un proprietar. Desemnează mai întâi altă persoană ca proprietar.",
     "defaultRequired": "Un spațiu de lucru trebuie să păstreze cel puțin un spațiu de echipă implicit.",
-    "conflict": "Spațiul de echipă s-a modificat între timp. Verifică-l și încearcă din nou."
+    "conflict": "Spațiul de echipă s-a modificat între timp. Verifică-l și încearcă din nou.",
+    "membersDenied": "Nu poți modifica membrii acestui spațiu de echipă. Cere unuia dintre proprietarii lui.",
+    "archiveDenied": "Doar proprietarii acestui spațiu de echipă îl pot arhiva sau restaura. Cere unuia dintre ei.",
+    "defaultDenied": "Doar un proprietar al spațiului de lucru care deține acest spațiu de echipă îl poate face spațiu de echipă implicit.",
+    "accessDenied": "Doar proprietarii acestui spațiu de echipă îi pot schimba nivelul de acces. Cere unuia dintre ei.",
+    "settingsDenied": "Nu poți modifica setările acestui spațiu de echipă și nici nu îl poți șterge. Cere unuia dintre proprietarii lui.",
+    "joinDenied": "Nu poți intra direct în acest spațiu de echipă. Cere unuia dintre proprietarii lui.",
+    "requestDenied": "Acest spațiu de echipă nu acceptă cereri de intrare.",
+    "leaveDenied": "Ești în acest spațiu de echipă printr-un grup, așa că nu poți ieși din el."
   },
   "memberList": {
     "search": "Caută membri",

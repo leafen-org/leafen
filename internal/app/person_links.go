@@ -34,8 +34,11 @@ func appWindowLink(app core.App, path string) string {
 }
 
 // personLinkAt is path on this server as the person opens it: in the app, its
-// window; else the address the agent reached Leafen at.
+// window; else the address the agent reached Leafen at. A path of the pages
+// goes in the root's form and out in the form the server makes their
+// addresses in (pagesAddressOf).
 func personLinkAt(app core.App, authority mcpAuthority, path string) string {
+	path = pagesAddressOf(path)
 	if personWindowOf(app, authority.owner()) == personWindowApp {
 		if link := appWindowLink(app, path); link != "" {
 			return link
@@ -50,8 +53,10 @@ func personLinkAt(app core.App, authority mcpAuthority, path string) string {
 
 // personPublicLink is path as the person opens it where a link must reach
 // them anywhere: in the app, its window; else at the server's public
-// address, or none without one.
+// address, or none without one. A path of the pages goes in as
+// personLinkAt's does.
 func personPublicLink(app core.App, person, path string) string {
+	path = pagesAddressOf(path)
 	if personWindowOf(app, person) == personWindowApp {
 		if link := appWindowLink(app, path); link != "" {
 			return link

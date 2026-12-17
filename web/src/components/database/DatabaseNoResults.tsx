@@ -25,7 +25,7 @@ import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
  * a view link's visitor, a guest who may only read — says "결과 없음" with an ⓘ
  * whose tip says why, in the box's middle.
  */
-export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilters, onEditGroups, onClearSearch, onAddRow }: {
+export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilters, onEditGroups, onClearSearch, onAddWhileSearched, onAddRow }: {
   searching: boolean;
   /** No row at all and none the reader may add: "결과 없음" and its ⓘ instead of the actions. */
   nothingToAdd?: boolean;
@@ -33,6 +33,8 @@ export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilte
   /** In place of "필터 편집하기" where no filter narrows it. */
   onEditGroups?: (trigger: HTMLElement) => void;
   onClearSearch?: () => void;
+  /** What "+ 새 페이지" does first while searched: a timeline's clears the words and puts the box away, a list's clears them (a table's: madeRowLeftOut). */
+  onAddWhileSearched?: () => void;
   onAddRow?: () => void;
 }) {
   const { t } = useTranslation("boardView");
@@ -63,7 +65,7 @@ export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilte
         </button>
       )}
       {onAddRow && offersNewRows && !widgetEditing && (
-        <button type="button" className={styles.boardNothingAction} onClick={onAddRow}>
+        <button type="button" className={styles.boardNothingAction} onClick={() => { if (searching) onAddWhileSearched?.(); onAddRow?.(); }}>
           <Plus size="small" trim aria-hidden="true" />{newPageLabel}
         </button>
       )}
@@ -97,5 +99,8 @@ export function viewQuery(view: Pick<DbView, "config">, properties: readonly DbP
 /** What a view's no-results state offers: its toolbar's filter menu and search. */
 export type ViewNoResultsCommands = {
   openFilterSettings?: (trigger: HTMLElement) => void;
-  clearSearch?: () => void;
+  /** Clears the search; given the press (an element in the view), its box stays open with the caret in it. */
+  clearSearch?: (press?: { currentTarget?: EventTarget | null }) => void;
+  /** Clears the search and puts its box away, as the box's Escape does. */
+  closeSearch?: () => void;
 };

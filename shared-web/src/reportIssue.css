@@ -1,0 +1,50 @@
+/* A service's screen that couldn't be drawn, as the pages' error screen
+   (web/src/components/ErrorBoundary.tsx): in the service's own colours. */
+.leafen-screen-fault {
+  margin-block: 24px;
+  margin-inline: auto;
+  max-inline-size: 480px;
+  padding-block: 16px;
+  padding-inline: 20px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.leafen-screen-fault-whole {
+  margin-block-start: 15vh;
+}
+.leafen-screen-fault p {
+  margin-block: 4px;
+  opacity: 0.7;
+}
+.leafen-screen-fault small {
+  display: block;
+  margin-block-end: 12px;
+  font-size: 12px;
+  opacity: 0.55;
+}
+.leafen-screen-fault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.leafen-screen-fault-actions button {
+  padding-block: 4px;
+  padding-inline: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.leafen-report-issue {
+  padding-block: 4px;
+  padding-inline: 12px;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

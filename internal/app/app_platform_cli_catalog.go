@@ -21,7 +21,8 @@ import (
 // appCatalogCommand makes a catalog's signed index from the entries
 // `leafen app publish` wrote (docs/apps.md "Distribution"): every
 // apps/<id>/app.json under the folder, its featured.json and retired.json
-// (app ids) and revoked.json (id, packageHash, reason) when it has them,
+// (app ids), revoked.json (id, packageHash, reason) and platform-revoked.json
+// (the platform's apps: key or digest, reason) when it has them,
 // into catalog.json and catalog.json.sig, signed by the catalog's list
 // key. It reads the result back as a server would, so a catalog it writes
 // is one Leafen accepts. The official catalog is made this way at each
@@ -50,19 +51,27 @@ func appCatalogCommand() *cobra.Command {
 				return errors.New("no apps/<id>/app.json under " + folder + " (write them with `" + leafenCommand("app publish <package.leafenapp> -o "+typedDirWord(folder)) + "`)")
 			}
 			sort.Strings(paths)
-			apps := make([]json.RawMessage, 0, len(paths))
+			apps, schema := make([]json.RawMessage, 0, len(paths)), 1
 			for _, path := range paths {
 				raw, err := os.ReadFile(path)
 				if err != nil {
 					return err
 				}
-				if !json.Valid(raw) {
+				kind := struct {
+					Kind string `json:"kind"`
+				}{}
+				if json.Unmarshal(raw, &kind) != nil {
 					return errors.New(path + " isn't JSON")
+				}
+				// An app on the app platform's entry makes a schema 2 index, which a server older than it refuses
+				// (app_platform_catalog_service_apps.go); page plugins alone stay schema 1 for those.
+				if kind.Kind == appCatalogKindServiceApp {
+					schema = 2
 				}
 				apps = append(apps, json.RawMessage(raw))
 			}
-			index := map[string]any{"schema": 1, "catalog": name, "apps": apps}
-			for _, part := range []string{"featured", "retired", "revoked"} {
+			index := map[string]any{"schema": schema, "catalog": name, "apps": apps}
+			for _, part := range []string{"featured", "retired", "revoked", "platform-revoked"} {
 				raw, err := os.ReadFile(filepath.Join(folder, part+".json"))
 				if errors.Is(err, os.ErrNotExist) {
 					continue
@@ -72,6 +81,9 @@ func appCatalogCommand() *cobra.Command {
 				}
 				if !json.Valid(raw) {
 					return errors.New(part + ".json isn't JSON")
+				}
+				if part == "platform-revoked" {
+					part = "platformRevoked"
 				}
 				index[part] = json.RawMessage(raw)
 			}
@@ -94,7 +106,7 @@ func appCatalogCommand() *cobra.Command {
 			}
 			// A retired id no entry has retires nothing: a misspelt one would leave the app offered.
 			for _, id := range parsed.Retired {
-				if !slices.ContainsFunc(parsed.Apps, func(entry appCatalogApp) bool { return entry.ID == id }) {
+				if !slices.ContainsFunc(append(parsed.Apps, parsed.ServiceApps...), func(entry appCatalogApp) bool { return entry.ID == id }) {
 					return fmt.Errorf("retired.json names %q, which no apps/<id>/app.json lists", id)
 				}
 			}
@@ -107,7 +119,7 @@ func appCatalogCommand() *cobra.Command {
 			}
 			out := command.OutOrStdout()
 			digest := sha256.Sum256(encoded)
-			fmt.Fprintf(out, "wrote %s (%d apps, sha256 %s) and %s\n", indexPath, len(parsed.Apps), hex.EncodeToString(digest[:]), sigPath)
+			fmt.Fprintf(out, "wrote %s (%d apps, sha256 %s) and %s\n", indexPath, len(parsed.Apps)+len(parsed.ServiceApps), hex.EncodeToString(digest[:]), sigPath)
 			fmt.Fprintf(out, "list key (a catalog's address is trusted with it):\n%s\n", public)
 			fmt.Fprintf(out, "attach both to the release; a server reads <address of catalog.json> and that address with .sig\n")
 			return nil

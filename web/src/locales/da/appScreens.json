@@ -56,11 +56,24 @@
       "no-such-request": "Ingen sådan anmodning",
       "only-its-approver-decides-it": "Kun godkenderen kan beslutte det",
       "it-was-already-decided": "Det er allerede besluttet"
-    }
+    },
+    "showMore": "Vis mere",
+    "seeDecided": "Se afgjorte anmodninger i databasen “Godkendelsesanmodninger”"
   },
   "mail": {
     "title": "E-mail",
     "inbox": "Indbakke",
+    "folder": "Mappe",
+    "folders": {
+      "flagged": "Stjernemarkeret",
+      "important": "Vigtigt",
+      "sent": "Sendt",
+      "drafts": "Udkast",
+      "all": "Al e-mail",
+      "archive": "Arkiv",
+      "junk": "Spam",
+      "trash": "Papirkurv"
+    },
     "compose": "Ny meddelelse",
     "refresh": "Opdater",
     "account": "Skift konto",
@@ -88,23 +101,28 @@
     "subject": "Emne",
     "body": "Besked",
     "from": "Fra",
+    "toWho": "Til: {{names}}",
     "toLine": "Til",
     "ccLine": "Cc",
     "noSubject": "(intet emne)",
     "empty": "Din indbakke er tom.",
+    "emptyFolder": "Der er ingen e-mail i denne mappe.",
     "pick": "Vælg en besked, du vil læse.",
-    "tooLong": "Denne besked er større end de {{limit}} KB, som denne app sender på én gang. Gør den kortere, eller send den i dele.",
+    "tooLong": "Denne besked overstiger de {{limit}} KB, som dette plugin sender på én gang. Forkort den, eller send den i dele.",
     "nearlyLong": "Denne besked er {{kb}} KB og dermed tæt på de {{limit}} KB, som denne app sender på én gang.",
     "loading": "Indlæser …",
     "sent": "Sendt.",
+    "notKept": "Der kunne ikke gemmes en kopi i din Sendt-mappe.",
     "sending": "Sender …",
     "attachments": "Vedhæftede filer",
     "truncated": "Beskeden er stor; kun begyndelsen vises.",
     "total_one": "Nyeste af {{count}}",
     "total_other": "Nyeste af {{count}}",
+    "unopenable_one": "{{count}} mappe kan ikke åbnes her på grund af navnet – omdøb den i dit mailprogram for at se den",
+    "unopenable_other": "{{count}} mapper kan ikke åbnes her på grund af navnene – omdøb dem i dit mailprogram for at se dem",
     "unread": "Ulæst",
     "attachment": "Har vedhæftninger",
-    "off": "Du kan først oprette forbindelse, når en administrator slår »Tillad, at folk giver denne app deres kontooplysninger« til i appens indstillinger.",
+    "off": "Du kan oprette forbindelse, når en administrator har slået “Lad personer give dette plugin deres legitimationsoplysninger” til i indstillingerne for dette plugin.",
     "connectTitle": "Firmamail",
     "connectLead": "Indtast din konto på organisationens mailserver i Leafens vindue: Leafen opbevarer den krypteret og bruger den kun til at læse og sende din mail. Denne app ser den aldrig.",
     "connect": "Forbind mailkonto",
@@ -116,7 +134,8 @@
       "server": "Mailserveren svarede uventet. Prøv igen om et øjeblik.",
       "input": "Kontroller modtagerne og emnet.",
       "recipients": "Mailserveren tog ikke imod en modtager. Kontroller adresserne, eller send i flere omgange, hvis den begrænser, hvor mange personer én meddelelse kan nå.",
-      "declined": "Ikke sendt."
+      "declined": "Ikke sendt.",
+      "folder": "Denne mappe kunne ikke åbnes – den kan være blevet omdøbt eller fjernet. I stedet vises indbakken."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Alt i boksen slettes for altid. Brug kun dette, hvis du har glemt din hovedadgangskode.",
     "resetConfirm": "Slet",
     "keep": "Behold",
-    "footnote": "Hvis Bitwardens apps ikke kan oprette forbindelse, skal ‘Åbn uden at logge ind’ være slået til under Serveradmin → Appkatalog → webboksens forbrug. En serveradministrator kan slå det til.",
+    "footnote": "Hvis Bitwardens apps ikke kan oprette forbindelse, skal »Åbn uden at logge ind« være slået til i Serveradmin → Apps → Installeret → Vaults forbrug. En serveradministrator kan slå det til.",
     "loading": "Indlæser …",
     "noOrganization": "Boksen bruges i en organisation. Åbn den fra et af organisationens arbejdsområder.",
     "shared": "Delte bokse",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "den e-mail har en boks her; vælg en anden",
       "that-email-is-someone-else-s-in-leafen-use-your": "den e-mail tilhører en anden i Leafen; brug din egen",
       "you-have-no-vault-here": "du har ingen boks her",
-      "open-the-vault-app-in-an-organization": "åbn boks-appen i en organisation",
+      "open-the-vault-app-in-an-organization": "åbn Vault-plugin'et i en organisation",
       "only-the-organization-s-owners-and-people-admins": "kun organisationens ejere og personadministratorer ser dens delte bokse",
       "make-your-vault-from-your-bitwarden-app-first": "opret din boks i din Bitwarden-app først",
       "that-shared-vault-isn-t-here": "den delte boks er ikke her",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "for mange personer at følge, mens nogen venter; tidsplanen følger dem",
       "the-organization-s-groups-couldn-t-be-read": "organisationens grupper kunne ikke læses",
       "the-groups-people-couldn-t-be-read": "personerne i grupperne kunne ikke læses",
-      "the-app-s-people-couldn-t-be-read": "appens personer kunne ikke læses"
+      "the-app-s-people-couldn-t-be-read": "personerne i dette plugin kunne ikke læses"
     }
   },
   "web-clip": {
     "title": "Webklip",
     "lead": "De websider, din clipper sender, gemmes som sider i din egen Webklip-database. Sender du den samme adresse igen, oprettes der en ny side.",
     "connect": "Forbind en clipper",
-    "stepPassword": "Opret en adgangskode til denne app under »Appadgangskoder« på Apps-siden i Leafen.",
+    "stepPassword": "Opret en adgangskode til dette plugin under “App-adgangskoder” på Leafens Apps-side.",
     "openApps": "Opret en appadgangskode",
     "stepAddress": "Indtast dette som clipperens webhookadresse.",
     "stepHeader": "Tilføj den som godkendelsesheader, og sæt den adgangskode, du oprettede, i stedet for appadgangskoden.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Installér Remotely Save fra Obsidians fællesskabsplugins, og vælg WebDAV som fjernservice.",
       "item2": "Indtast adressen nedenfor som serveradresse, appadgangskodens brugernavn og adgangskode, godkendelsestype basic og dybde ‘understøtter kun dybde 1’.",
-      "item3": "Kontrollér forbindelsen, og synkronisér: en mappe med vaultets navn vises i “Mine filer”. Agenter finder og læser notaterne i den med denne apps værktøjer."
+      "item3": "Kontrollér forbindelsen, og synkronisér: en mappe opkaldt efter vaulten vises i “Mine filer”. Agenter finder og læser dens noter med dette plugins værktøjer."
     },
     "rcloneTitle": "rclone",
     "rclone": "Sæt WebDAV-fjernkildens vendor til rclone. Leafen bevarer filens tidspunkter, så en synkronisering kun flytter de filer, der er ændret."
@@ -385,7 +404,9 @@
     "markdownLead": "For et Obsidian-vault skal du zippe vault-mappen og vælge den. Fra andre værktøjer skal du eksportere dine noter som Markdown (Bear: Eksportér noter › Markdown eller TextBundle; Joplin: Eksportér › MD; Craft: Eksportér › Markdown; Roam: Eksportér alle › Markdown), zippe mappen og vælge den.",
     "markdownReading": "Læser noterne … {{done}} af {{total}}",
     "markdownAgain": "Denne eksport er flyttet hertil før: kun det, der er ændret siden, kommer med.",
+    "obsidianAgain": "Vaultet er flyttet hertil tidligere: kun det, der er ændret siden, kommer med.",
     "noMarkdown": "Ingen Markdown-noter (.md) i denne ZIP.",
+    "vaultNoNotes": "Det indeholder ingen noter.",
     "lossSameName": "Noter med samme navn",
     "lossSameNameWhy": "[[Links]] går til den nærmeste",
     "lossFrontMatter": "Metadata",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-tegninger",
     "lossExcalidrawWhy": "Bevaret som filer",
     "lossRoamRefWhy": "Ikke flyttet",
+    "lossDriveUnread": "Filer, som drevet ikke kunne læse",
+    "lossDriveUnreadMore_one": "{{names}} og {{count}} mere",
+    "lossDriveUnreadMore_other": "{{names}} og {{count}} mere",
+    "vaultLosses": {
+      "lossSameNameWhy": "Et [[link]] fører til den nærmeste",
+      "lossFrontMatterWhy": "Beholdt som en tabel øverst på siden, ikke som egenskaber",
+      "lossQuery": "Dataview- og Tasks-forespørgsler",
+      "lossFoldWhy": "Infobokse kommer åbne",
+      "lossAnchor": "Links til en overskrift eller blok",
+      "lossBrokenLink": "Links til noter eller filer, der ikke er i vaultet",
+      "lossTagsWhy": "Beholdt som tekst, ikke som flervalg"
+    },
     "siyuanPick": "Upload SiYuan-notesbøger (.zip)",
     "siyuanLead": "Zip arbejdsområdets datamappe (SiYuan › Indstillinger › Om viser, hvor den er), eller vælg en notesbogs Eksportér › SiYuan .sy.zip. Hver notesbog bliver en side med sine dokumenter under sig.",
     "siyuanReading": "Læser dokumenterne… {{done}} af {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Afbryd forbindelsen",
     "connected": "Forbundet med din e-mail og dit API-token.",
     "notConnected": "Forbind din konto med din e-mail og et API-token.",
-    "credentialsOff": "En administrator skal først tillade, at folk forbinder konti til denne app (appens indstillinger under Serveradmin → Appkatalog).",
+    "credentialsOff": "En administrator skal først tillade, at personer kan forbinde konti til dette plugin (indstillingerne for dette plugin under Serveradmin → Apps → Installeret).",
     "credentialsMissing": "Opret først forbindelse til din Confluence-konto.",
     "load": "Vis områder",
     "loadingSpaces": "Læser webstedets områder…",
@@ -479,6 +512,7 @@
     "noIndex": "Dette er ikke en Confluence HTML-eksport: der er ingen index.html.",
     "notZip": "Denne fil er ikke en ZIP-fil.",
     "failed": "Kunne ikke læse eksporten: {{reason}}",
+    "vaultFailed": "Kunne ikke læse vaultet: {{reason}}",
     "again": "Flyttet hertil før: der kommer kun det med, som er ændret siden.",
     "space": "Confluence-område",
     "expand": "Udvid",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Teamquiz",
-    "lead": "Spil med de spørgsmål, dit team tilføjer til “Quizspørgsmål” i appens arbejdsområde.",
+    "lead": "Spil med de spørgsmål, dit team tilføjer til “Quizspørgsmål” i dette plugins arbejdsområde.",
     "example": "Eksempel",
     "table": "Bord {{n}}",
     "name": "Navn",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} point",
     "points_other": "{{count}} point",
     "invite": "Gæstelink",
-    "inviteFail": "En administrator skal først slå gæster til for denne app.",
+    "inviteFail": "En administrator skal først slå gæster til for dette plugin.",
     "noQuestions": "Ingen spørgsmål endnu: tilføj nogle til “Quizspørgsmål” med fire svarmuligheder og det rigtige nummer.",
     "lost": "Forbindelsen blev afbrudt. Sæt dig ned igen.",
     "guest": "Gæst",
@@ -612,7 +646,15 @@
     "downloadFailed": "Kunne ikke downloade",
     "openElsewhere": "Andre filer åbnes fra deres sider: dette vindue redigerer den fil, du åbnede her.",
     "newElsewhere": "Nye dokumenter oprettes i Leafens Bibliotek → Dokumenter med “Nyt dokument”: dette vindue redigerer kun den fil, du åbnede her.",
-    "exportElsewhere": "Andre formater kan ikke eksporteres herfra. Download filen fra dens side, eller udskriv den for at gemme den som PDF."
+    "exportElsewhere": "Andre formater kan ikke eksporteres herfra. Download filen fra dens side, eller udskriv den for at gemme den som PDF.",
+    "keepTitle": "Formatering på en del af en celle gemmes ikke",
+    "keepBody": "Nogle celler i denne fil har formatering på kun en del af teksten, f.eks. fede, understregede eller farvede ord. Denne editor kan ikke bevare den: hvis du gemmer her, får teksten cellens egen formatering.",
+    "keepBodyCells": "Du har ændret celler, hvor kun en del af teksten var formateret, f.eks. fede, understregede eller farvede ord ({{cells}}). Denne editor kan ikke bevare den formatering: hvis du gemmer, får deres tekst cellens egen formatering. Alle andre celler beholder deres formatering.",
+    "keepCopy": "Gem som kopi",
+    "keepCopyHint": "Originalen forbliver, som den er; dine ændringer kommer i en ny fil lige nedenunder.",
+    "keepOriginal": "Overskriv originalen",
+    "keepOriginalHint": "Den formatering går tabt. Filen, som den er nu, bliver i versionshistorikken.",
+    "keepCancel": "Gem ikke"
   },
   "outsideAddress": {
     "administrator": "Slå Tailscale til (gratis offentlig adresse) under Serveradmin → Adgang udefra: så får Leafen en https-adresse, og denne adresse ændres til den.",
@@ -627,5 +669,17 @@
       "hangul": "Filen er beskadiget, eller også er den ikke et Hangul-dokument."
     },
     "next": "Download den for at åbne den med en anden app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Dette plugins data er ikke klare endnu.",
+      "no_column": "Dette plugins data har ingen kolonne, som dette plugin leder efter.",
+      "no_option": "Dette plugins data har ingen valgmulighed, som dette plugin leder efter.",
+      "closed": "Forbindelsen til Leafen blev lukket.",
+      "no_answer": "Leafen svarede ikke."
+    },
+    "other": "Det kunne ikke gøres.",
+    "next": "Prøv igen. Hvis problemet fortsætter, skal du fortælle det til serverens administrator.",
+    "again": "Prøv igen"
   }
 }

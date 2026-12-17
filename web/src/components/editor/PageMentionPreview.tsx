@@ -15,6 +15,7 @@ import { useGraphChangesHeard } from "@/lib/sidebarGraphFollow";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { yTextToRichText } from "@/lib/collaborationCrdtCodec";
 import { usePageTextHere } from "@/lib/pageTextsHere";
+import { pageTextsOpenHere } from "./nativeTiptapFocus";
 import type { PreviewLineBlock } from "@/components/search/SearchPagePreview";
 import type * as Y from "yjs";
 
@@ -125,7 +126,7 @@ function useShownPageChanges(pageId: string | null): number {
   const heard = useGraphChangesHeard(pageId ? [pageId] : NO_IDS).get(pageId ?? "") ?? 0;
   const [written, setWritten] = useState(0);
   useEffect(() => {
-    const texts = pageId ? document.querySelectorAll(`[data-editor-page="${CSS.escape(pageId)}"] [data-native-editor-content]`) : [];
+    const texts = pageId ? pageTextsOpenHere(pageId) : [];
     if (!texts.length) return undefined;
     let reads: number[] = [];
     const stop = () => { for (const read of reads) window.clearTimeout(read); };

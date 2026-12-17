@@ -5,6 +5,7 @@ import { personProfileHref } from "@/lib/peopleProfiles";
 import { pushRoute } from "@/lib/router";
 import type { Page } from "@/types";
 import type { SearchHit } from "./searchModel";
+import { PEOPLE_DIRECTORY_HREF } from "@/lib/peopleProfiles";
 
 // Search finds People and its people's pages; the server made them as its own, so they
 // are in no reader's list of pages (people_database.go).
@@ -17,8 +18,8 @@ export function peopleDatabaseHit(page: Page) {
 /** Opens a page a search found: People's database as People, any other as the app opens a page. */
 export function openSearchedPage(page: Page, newTab: boolean, open: (page: Page, newTab: boolean) => void) {
   if (!peopleDatabaseHit(page)) return open(page, newTab);
-  if (newTab) window.open("/people", "_blank", "noopener,noreferrer");
-  else pushRoute("/people");
+  if (newTab) window.open(PEOPLE_DIRECTORY_HREF, "_blank", "noopener,noreferrer");
+  else pushRoute(PEOPLE_DIRECTORY_HREF);
 }
 
 /**

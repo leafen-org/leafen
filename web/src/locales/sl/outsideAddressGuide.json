@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Prvi koraki",
     "unreachable": "Spletno mesto ni dosegljivo",
-    "chatApp": "Claude",
+    "chatApp": "AI aplikacija",
     "chatAsk": "Poišči v aplikaciji Leafen zapiske sestanka prejšnjega tedna",
     "chatAnswer": "Našel sem jih v aplikaciji Leafen, v »Zapiskih sestanka«"
   }

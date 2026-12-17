@@ -271,10 +271,9 @@ export function createNativeContentGraphWriteCoordinator({
     generation: number,
     claim?: TypedGraphClaim,
   ) {
-    if (pendingPageId && (pendingPageId !== pageId || pendingGeneration !== generation)) {
-      const saved = await flush(pendingPageId);
-      if (!saved || !active) return false;
-    }
+    // Another page's changes collected go first, ahead in the save chain, and are not waited for: this change takes its
+    // place in the outbox's line now, with those made after it behind it.
+    if (pendingPageId && (pendingPageId !== pageId || pendingGeneration !== generation)) void flush(pendingPageId);
     pendingPageId = pageId;
     pendingGeneration = generation;
     for (const operation of operations) {

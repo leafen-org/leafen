@@ -34,6 +34,7 @@
       "undo": "Am {{when}} wurde eine Wiederherstellung des Servers rückgängig gemacht.",
       "takeover": "Am {{when}} hat ein Standby-Server oder eine Replik die Daten des Servers übernommen.",
       "move": "Am {{when}} wurden die Daten eines anderen Servers auf diesen Server verschoben.",
+      "reset": "Der/die Besitzer/-in des Servers hat den Server {{when}} auf einen leeren Server zurückgesetzt.",
       "unknown": "Am {{when}} haben sich die Daten des Servers geändert: Sie wurden aus einem Backup wiederhergestellt oder durch die Daten eines anderen Servers ersetzt."
     },
     "causeUnread": "Der Server wurde aus einem Backup wiederhergestellt oder durch einen anderen Server ersetzt.",
@@ -72,7 +73,9 @@
   "heldNotice": "Nicht gespeichert · Diese Seite enthält einen Begriff, den deine Organisation blockiert",
   "heldShowNotice": "Hinweis anzeigen",
   "lockRefusedKept": "Änderungen, die hier vorgenommen, aber nicht gesendet werden konnten, wurden entfernt. Kopiere, was du geschrieben hast, um es zu behalten.",
+  "lockRefusedFormHeld": "Deine Änderungen am Formular sind noch in der Formularerstellung. Nach Aufhebung der Sperre werden sie gespeichert, sobald du das Formular erneut änderst oder zu einer anderen Seite wechselst.",
   "unsavedChanges": "Deine Änderung konnte auf diesem Gerät nicht behalten werden und ist noch nicht gespeichert. Lass diesen Tab geöffnet – sie wird erneut gesendet, sobald der Server oder dieses Gerät sie annehmen kann.",
+  "storeUnread": "Was auf diesem Gerät gespeichert ist, kann gerade nicht gelesen werden · Neue Änderungen werden direkt auf dem Server gespeichert, und alles, was hier gespeichert ist, wird gesendet, sobald es gelesen werden kann",
   "copyRefusedEdits": "Kopieren",
   "refusedEditsCopied": "Seite wurde so kopiert, wie sie hier war",
   "refusedEditsNotCopied": "Die Seite konnte nicht so kopiert werden, wie sie hier war",
@@ -97,6 +100,17 @@
     "retryHint": "Drücke, um jetzt eine Verbindung herzustellen",
     "heldLabel": "Nicht gespeichert",
     "heldHint": "Klicken, um den Hinweis erneut zu sehen"
+  },
+  "unsavedMark": {
+    "saving": "Wird gespeichert …",
+    "lateIn_one": "Noch nicht gespeichert. Wird in {{count}} Sekunde erneut gesendet.",
+    "lateIn_other": "Noch nicht gespeichert. Wird in {{count}} Sekunden erneut gesendet.",
+    "lateNow": "Noch nicht gespeichert. Wird jetzt erneut gesendet.",
+    "tip_one": "{{count}} Bearbeitung wird auf diesem Gerät aufbewahrt und gespeichert, sobald der Server sie annimmt.",
+    "tip_other": "{{count}} Bearbeitungen werden auf diesem Gerät aufbewahrt und gespeichert, sobald der Server sie annimmt.",
+    "retryHint": "Drücke, um jetzt zu senden",
+    "notice_one": "{{count}} Bearbeitung ist noch nicht gespeichert · Sie wird auf diesem Gerät aufbewahrt und erneut gesendet, bis sie gespeichert ist",
+    "notice_other": "{{count}} Bearbeitungen sind noch nicht gespeichert · Sie werden auf diesem Gerät aufbewahrt und erneut gesendet, bis sie gespeichert sind"
   },
   "offlineMark": {
     "title": "Keine Verbindung zum Server",

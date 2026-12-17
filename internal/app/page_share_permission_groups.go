@@ -18,15 +18,24 @@ import (
 // takes it away as before (mergePagePermissionNotice); the line's first
 // notice leads it, the others name it in their block_id — no block is ever
 // one of these notices' — and the feed lists the lead with the rest under it
-// (readWorkspacePermissionGroupMembers).
+// (readWorkspacePermissionGroupMembers). The lead's time is the line's last
+// change; each of the others keeps its own change's time.
 
-// pagePermissionGroupLead is the lead notice of the line in whoever changed
-// a page's shares' own updates that a change made now joins: its last change
-// within pagePermissionNoticeMerge. "" for none.
-func pagePermissionGroupLead(app core.App, workspaceID, pageID, actorID string, now time.Time) (string, error) {
-	var lead string
+// pagePermissionLine is a line in whoever changed a page's shares' own
+// updates: its lead notice and when the line began, the lead's first writing
+// — every notice under it was written since. The zero value is none.
+type pagePermissionLine struct {
+	Lead  string `db:"id"`
+	Begun int64  `db:"created_at"`
+}
+
+// pagePermissionGroupLead is the line in whoever changed a page's shares'
+// own updates that a change made now joins: its last change within
+// pagePermissionNoticeMerge. The zero value for none.
+func pagePermissionGroupLead(app core.App, workspaceID, pageID, actorID string, now time.Time) (pagePermissionLine, error) {
+	var line pagePermissionLine
 	err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_notifications}}
+		SELECT [[id]],[[created_at]] FROM {{leafen_notifications}}
 		WHERE [[workspace_id]]={:workspace} AND [[user_id]]={:actor} AND [[actor_id]]={:actor}
 			AND [[page_id]]={:page} AND [[kind]]='system' AND [[archived_at]]=0 AND [[block_id]]=''
 			AND [[occurred_at]]>={:since} AND [[activity_key]] NOT LIKE '%:` + pagePermissionRestricted + `:%'
@@ -34,11 +43,11 @@ func pagePermissionGroupLead(app core.App, workspaceID, pageID, actorID string, 
 		ORDER BY [[occurred_at]] DESC LIMIT 1`).Bind(dbx.Params{
 		"workspace": workspaceID, "actor": actorID, "page": pagePermissionNoticePrefix + pageID,
 		"since": now.Add(-pagePermissionNoticeMerge).UnixMilli(),
-	}).Row(&lead)
+	}).One(&line)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+		return pagePermissionLine{}, nil
 	}
-	return lead, err
+	return line, err
 }
 
 // A line's notices are all of one page, so they are found by the page's
@@ -46,22 +55,22 @@ func pagePermissionGroupLead(app core.App, workspaceID, pageID, actorID string, 
 // matched alone, across every notice's pages, read the whole notice table
 // at each change of a share.
 
-// touchPagePermissionGroup brings the line holding a notice of the page up
-// to time at, unread: every notice of it, so the line's last change is each
-// one's.
-func touchPagePermissionGroup(app core.App, noticeID, lead, pageID string, at int64) error {
-	if lead == "" {
-		lead = noticeID
-	}
+// touchPagePermissionGroup brings the line its lead leads up to time at,
+// unread: the lead alone, whose time the feed lists the line by and a change
+// joins it by (pagePermissionGroupLead). Every notice of the line brought up
+// with it made each change of a page's shares made one after another rewrite
+// the whole line (2026-12-15: 2,400 shares made in a row spent 8.5% of the
+// server's time there).
+func touchPagePermissionGroup(app core.App, lead string, at int64) error {
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_notifications}} SET [[occurred_at]]={:at}, [[read_at]]=0, [[updated_at]]={:at}
-		WHERE [[page_id]]={:page} AND ([[id]]={:lead} OR [[block_id]]={:lead})`).
-		Bind(dbx.Params{"lead": lead, "at": at, "page": pagePermissionNoticePrefix + pageID}).Execute()
+		WHERE [[id]]={:lead}`).Bind(dbx.Params{"lead": lead, "at": at}).Execute()
 	return err
 }
 
 // leavePagePermissionGroup takes a notice of the page going away out of its
-// line: one that leads others hands the line to the first of them.
+// line: one that leads others hands the line to the first of them, with the
+// line's last change.
 func leavePagePermissionGroup(app core.App, noticeID, pageID string) error {
 	params := dbx.Params{"lead": noticeID, "page": pagePermissionNoticePrefix + pageID}
 	members := []string{}
@@ -73,7 +82,9 @@ func leavePagePermissionGroup(app core.App, noticeID, pageID string) error {
 	}
 	params["next"] = members[0]
 	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_notifications}} SET [[block_id]]=CASE WHEN [[id]]={:next} THEN '' ELSE {:next} END
+		UPDATE {{leafen_notifications}} SET [[block_id]]=CASE WHEN [[id]]={:next} THEN '' ELSE {:next} END,
+			[[occurred_at]]=CASE WHEN [[id]]={:next} THEN max([[occurred_at]],
+				COALESCE((SELECT [[occurred_at]] FROM {{leafen_notifications}} WHERE [[id]]={:lead}), 0)) ELSE [[occurred_at]] END
 		WHERE [[page_id]]={:page} AND [[block_id]]={:lead}`).Bind(params).Execute()
 	return err
 }

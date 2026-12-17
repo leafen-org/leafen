@@ -33,10 +33,9 @@ const (
 	replicaHolderName         = ".leafen-replica-holder"
 	replicaFencedName         = ".leafen-replica-moved"
 	replicaOwnerName          = "owner.json"
-	// The database goes out each second; the files are compared as often,
-	// or, where the data folder takes long to read, ten times as long as the
-	// last reading took, so comparing takes at most a tenth of the time.
-	replicaFilesEvery = time.Second
+	// The runner's turn comes this often: the database goes out as often by
+	// itself, and the files at their own pace (replica_files_look.go).
+	replicaTurnEvery = time.Second
 	// How long an owner read stays good for the writes after it, and how
 	// long a server that takes a replica over waits before writing, so the
 	// one it replaced has read the new owner.
@@ -48,7 +47,8 @@ const (
 	// How often a running replica checks its place still restores to what
 	// was sent (replicationSession.verifyPlace).
 	replicaVerifyEvery = time.Minute
-	// How long the replica may stay behind before administrators hear.
+	// How long what waits may fail to go before administrators hear
+	// (replicationStatus.TroubleSince).
 	replicaFailingAfter = time.Minute
 	replicaRetryDelay   = 30 * time.Second
 	replicaIdleDelay    = time.Hour
@@ -89,10 +89,17 @@ func replicationFromEnvironment() (bool, bool) {
 
 // replicationStatus is what the screen shows of the replica.
 type replicationStatus struct {
-	State        string
-	LastSyncAt   time.Time
-	BehindSince  time.Time
-	ErrorCode    string
+	State string
+	// LastSyncAt is the last moment everything of which is in the replica,
+	// and BehindSince since when the change or file waiting longest waits,
+	// zero with none.
+	LastSyncAt  time.Time
+	BehindSince time.Time
+	ErrorCode   string
+	// TroubleSince is since when what waits isn't going: a send failing, or
+	// a change of the database's waiting a minute. A file or a copy of the
+	// database on its way is no trouble, however long it takes.
+	TroubleSince time.Time
 	FailingSince time.Time
 	MovedTo      string
 	// Paused is a paired primary that can't raise its beat: it takes no
@@ -110,12 +117,13 @@ type replicationRunner struct {
 	status  replicationStatus
 	lease   primaryLease
 	started time.Time
-	// paused is read by every change the server takes.
+	// paused is read by every change the server takes, and hold has those of
+	// its first moments wait (replica_start_hold.go).
 	paused atomic.Bool
-	// takeover asks a standby to take over now; standby is what the screen
-	// shows of a standby's following.
-	takeover chan struct{}
-	standby  standbyStatus
+	hold   atomic.Pointer[replicaStartHold]
+	// standby is what the screen shows of a standby's following, and whether
+	// it was asked to take over now.
+	standby standbyStatus
 	// direct is what a primary's last direct check of its standby found
 	// (replica_pair_check.go); primaryServing, when a standby last answered
 	// a check of its primary saying it takes changes.
@@ -123,11 +131,16 @@ type replicationRunner struct {
 	primaryServing time.Time
 	// pausedSince is when a pause began, 0 unpaused (replica_remote_access.go).
 	pausedSince atomic.Int64
+	// left is the files of a takeover still to come or to send, and leaving
+	// whether this server sends what it left (replica_left_behind.go).
+	left        replicaServerLeft
+	leaving     atomic.Bool
+	leavingWait sync.WaitGroup
 }
 
 func newReplicationRunner(app core.App) *replicationRunner {
 	return &replicationRunner{app: app, wake: make(chan struct{}, 1), moved: make(chan errReplicaMoved, 1),
-		takeover: make(chan struct{}, 1), status: replicationStatus{State: replicationStateOff}}
+		status: replicationStatus{State: replicationStateOff}}
 }
 
 func (runner *replicationRunner) Start() {
@@ -138,7 +151,8 @@ func (runner *replicationRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done, runner.started = cancel, make(chan struct{}), time.Now()
-	go runner.run(ctx, runner.done)
+	runner.holdAtStart()
+	go runGuardedLoop(ctx, runner.app, "replication runner", runner.done, runner.run)
 }
 
 // Shutdown stops the replica once everything else has stopped writing: the
@@ -214,11 +228,17 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 	}
 	defer stop()
 	defer stopStandby()
+	leavingCtx, stopLeaving := context.WithCancel(ctx)
+	defer func() { stopLeaving(); runner.leavingWait.Wait() }()
 	retry := replicaRetryDelay
+	// Whether a standby's copy may lie here, of a server that is one no more.
+	followed := true
 	for {
-		wait := replicaFilesEvery
+		wait, unsettled := replicaTurnEvery, false
 		stored, err := loadScheduledBackup(runner.app)
-		switch fence := readReplicaFence(runner.app.DataDir()); {
+		fence := readReplicaFence(runner.app.DataDir())
+		runner.startLeftBehind(leavingCtx, fence)
+		switch {
 		// Settings the store kept from being read leave the replica as it
 		// goes, neither off nor moved: the busy store's wait (failed).
 		case logRunnerTurnWait(runner.app, "replica.settings", err):
@@ -229,6 +249,7 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 		case fence != nil && (err != nil || !stored.StandbyEnabled):
 			stop()
 			stopStandby()
+			runner.setStandby(standbyStatus{})
 			runner.setStatus(func(status *replicationStatus) {
 				*status = replicationStatus{State: replicationStateMoved, MovedTo: fence.MovedTo}
 			})
@@ -236,14 +257,26 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 		case err == nil && stored.StandbyEnabled:
 			// A standby follows; it doesn't replicate data of its own.
 			stop()
+			followed = true
 			runner.setStatus(func(status *replicationStatus) { *status = replicationStatus{State: replicationStateOff} })
-			wait = replicaFilesEvery
 			if runner.standbyStatus().TakingOver {
 				wait = replicaIdleDelay
 				break
 			}
+			if standby != nil && standby.joinedAnew(stored) {
+				stopStandby()
+				runner.setStandby(standbyStatus{})
+			}
 			if standby == nil {
-				started, err := runner.startStandby(ctx, stored)
+				started, err := runner.beginStandby(ctx, stored)
+				if errors.Is(err, errReplicaPlaceAnew) && ctx.Err() == nil {
+					wait = 0
+					break
+				}
+				if errors.Is(err, errStandbyDismissed) {
+					runner.stopBeingStandby(stored)
+					break
+				}
 				if err != nil {
 					if ctx.Err() != nil {
 						return
@@ -259,49 +292,67 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 				standby, retry, wait = started, replicaRetryDelay, 0
 				break
 			}
-			gone, err := standby.tick(ctx, time.Now())
+			gone, err := runner.standbyTurn(ctx, standby, stored)
+			if errors.Is(err, errReplicaPlaceAnew) && ctx.Err() == nil {
+				// Another session asks anew (replica_place_silent.go).
+				stopStandby()
+				wait = 0
+				break
+			}
 			if errors.Is(err, errStandbyDismissed) {
 				stopStandby()
-				_, _ = runner.app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[standby_enabled]] = 0,
-					[[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).Execute()
-				runner.setStandby(standbyStatus{})
+				runner.stopBeingStandby(stored)
 				break
 			}
 			runner.noteStandby(standby, stored, err)
-			asked := false
-			select {
-			case <-runner.takeover:
-				asked = true
-			default:
-			}
+			// What is on its way comes first (replica_standby_files.go).
+			ready := standby.takesOver()
+			asked := ready && err == nil && runner.takeoverAsked()
 			// A primary that still answers directly that it takes changes,
 			// or asked lately saying so, isn't taken over by itself
 			// (replica_pair_check.go).
-			if err == nil && gone && !asked && stored.StandbyAutoTakeover &&
+			if err == nil && ready && gone && !asked && !standby.owned && stored.StandbyAutoTakeover &&
 				(runner.primaryServingHeard(time.Now()) || standby.askPrimary(ctx, stored.StandbyPrimaryOrigin)) {
 				gone = false
 				runner.noteStandby(standby, stored, nil)
 			}
-			if err == nil && (asked || (gone && stored.StandbyAutoTakeover)) {
+			if err == nil && ready && (asked || standby.owned || (gone && stored.StandbyAutoTakeover)) {
+				// A defect in it is its failure: left marked as taking over,
+				// this server neither followed nor took over again.
 				runner.markTakingOver(true)
-				if err := runner.takeOver(ctx, standby, stored); err != nil {
+				if err := guardedError(runner.app, "standby takeover", func() error { return runner.takeOver(ctx, standby, stored) }); err != nil {
 					runner.markTakingOver(false)
+					if errors.Is(err, errStandbyDismissed) {
+						stopStandby()
+						runner.stopBeingStandby(stored)
+						break
+					}
 					runner.noteStandby(standby, stored, err)
 					stopStandby()
 					break
 				}
 				closeScheduledBackupStore(standby.store)
+				standby.end()
 				standby = nil
 			} else if err != nil {
 				// Following that stopped starts again.
 				stopStandby()
+			}
+		case err == nil && session == nil && runner.hasLeftStandby(stored):
+			stopStandby()
+			runner.setStandby(standbyStatus{})
+			runner.setStatus(func(status *replicationStatus) { *status = replicationStatus{State: replicationStateOff} })
+			if wait = 0; !runner.settleLeftStandby(ctx, stored) {
+				unsettled, wait = true, replicaRetryDelay
 			}
 		case err != nil || !replicationWanted(stored):
 			stop()
 			stopStandby()
 			runner.setStandby(standbyStatus{})
 			runner.setStatus(func(status *replicationStatus) { *status = replicationStatus{State: replicationStateOff} })
-			wait = replicaIdleDelay
+			if wait = replicaIdleDelay; err == nil && runner.hasLeftStandby(stored) {
+				wait = 0
+			}
 		case session != nil && session.destination != replicaDestination(runner.app, stored):
 			stop()
 			wait = 0
@@ -311,11 +362,13 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 					status.State = replicationStateStarting
 				}
 			})
-			started, err := runner.startSession(ctx, stored)
+			started, err := runner.start(ctx, stored)
 			var moved errReplicaMoved
 			switch {
 			case errors.As(err, &moved):
 				runner.becomeMoved(moved)
+				wait = 0
+			case errors.Is(err, errReplicaPlaceAnew) && ctx.Err() == nil:
 				wait = 0
 			case err != nil:
 				if ctx.Err() != nil {
@@ -328,16 +381,20 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 			default:
 				session, retry = started, replicaRetryDelay
 				wait = 0
+				// Its files wait from now on, not only from its first turn.
+				runner.observe(session, nil)
 			}
 		default:
-			began := time.Now()
-			err := session.tick(ctx)
-			wait = max(replicaFilesEvery, 10*time.Since(began))
+			err := runner.turn(ctx, session, stored)
 			var moved errReplicaMoved
 			switch {
 			case errors.As(err, &moved):
 				stop()
 				runner.becomeMoved(moved)
+				wait = 0
+			case errors.Is(err, errReplicaPlaceAnew):
+				// Another session asks anew (replica_place_silent.go).
+				stop()
 				wait = 0
 			case errors.Is(err, errReplicaWentBack):
 				// The place lost what was sent: the replica goes again from
@@ -354,15 +411,35 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 				runner.observe(session, err)
 			}
 		}
-		runner.notePause(session)
-		select {
-		case <-ctx.Done():
-			return
-		case moved := <-runner.moved:
-			stop()
-			runner.becomeMoved(moved)
-		case <-runner.wake:
-		case <-time.After(wait):
+		if followed && err == nil && !stored.StandbyEnabled && standby == nil {
+			followed = false
+			dropLeftStandbyFolder(runner.app)
+		}
+		// A session read it as it began (startSession); none asks where nothing is sent.
+		if fence != nil || (err == nil && (stored.StandbyEnabled || (!replicationWanted(stored) && !unsettled && !runner.hasLeftStandby(stored)))) {
+			runner.ownerKnown()
+		}
+		// One that will pause unless its place answers looks at itself sooner than it tries again.
+		pausing, next := runner.notePauseAt(session, unsettled), time.Now().Add(wait)
+		for waiting := true; waiting; {
+			look := time.Until(next)
+			if pausing {
+				look = min(look, replicaBeatEvery)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case moved := <-runner.moved:
+				stop()
+				runner.becomeMoved(moved)
+				waiting = false
+			case <-runner.wake:
+				waiting = false
+			case <-time.After(look):
+				if waiting = pausing && time.Now().Before(next); waiting {
+					pausing = runner.notePauseAt(session, unsettled)
+				}
+			}
 		}
 	}
 }
@@ -381,17 +458,27 @@ func (runner *replicationRunner) resetPlaceReplica(ctx context.Context, stored s
 // notePause keeps whether a paired primary must pause: from its session's
 // beat, or, with no session going, from how long since its last beat.
 func (runner *replicationRunner) notePause(session *replicationSession) {
+	runner.notePauseAt(session, false)
+}
+
+// notePauseAt is notePause for one that has a standby left to tell (left), its
+// replication off (replica_standby_released.go). It answers whether a primary
+// with no session doesn't pause yet, and will.
+func (runner *replicationRunner) notePauseAt(session *replicationSession, left bool) (pausing bool) {
 	paused := false
 	if session != nil {
 		paused = session.paused()
 	} else if holder, err := loadReplicaHolder(runner.app.DataDir()); err == nil {
 		stored, loadErr := loadScheduledBackup(runner.app)
-		paused = loadErr == nil && replicationWanted(stored) && // dropped read: notes the pause for the screen only; unread, it isn't noted this time
-			runner.lease.pausedWithout(holder.Paired, runner.started, time.Now())
+		// dropped read: notes the pause for the screen only; unread, it isn't noted this time
+		if loadErr == nil && (left || replicationWanted(stored)) {
+			paused = runner.lease.pausedWithout(holder.Paired, runner.started, time.Now())
+			pausing = holder.Paired && !paused
+		}
 	}
 	runner.setStatus(func(status *replicationStatus) { status.Paused = paused && status.State != replicationStateMoved })
-	runner.paused.Store(paused)
-	runner.notePausedRemoteAccess(paused)
+	runner.notePaused(paused)
+	return pausing
 }
 
 // replicationPaused is whether this server takes no changes for now: a
@@ -400,99 +487,11 @@ func replicationPaused(app core.App) bool {
 	runner, ok := app.Store().Get(replicationRunnerStoreKey).(*replicationRunner)
 	// Judged at the request too: a primary waking from a sleep takes no
 	// change before its beat goes out again, which reads the owner first.
-	return ok && (runner.paused.Load() || runner.lease.staleNow(time.Now()))
-}
-
-// observe reads how far behind the replica is after a tick. A place that
-// fails is tried again as it was: the database's changes wait in its
-// working folder and go out once the place answers.
-func (runner *replicationRunner) observe(session *replicationSession, tickErr error) {
-	err := tickErr
-	if err == nil || logRunnerTurnWait(runner.app, "replica.files", err) {
-		err = session.client.lastError()
-	}
-	behind := session.behind()
-	if err == nil && !behind {
-		runner.setStatus(func(status *replicationStatus) {
-			*status = replicationStatus{State: replicationStateRunning, LastSyncAt: time.Now()}
-		})
-		return
-	}
-	if err == nil {
-		// Behind without an error: changes are on their way.
-		now := time.Now()
-		runner.setStatus(func(status *replicationStatus) {
-			if status.BehindSince.IsZero() {
-				status.BehindSince = now
-			}
-			if status.State != replicationStateFailing {
-				status.State = replicationStateRunning
-			}
-		})
-		if since := replicationStatusOfRunner(runner).BehindSince; now.Sub(since) < replicaFailingAfter {
-			return
-		}
-		err = errReplicaStaysBehind
-	}
-	runner.failed(err)
+	return ok && (runner.paused.Load() || runner.lease.staleNow(time.Now()) || runner.unknownTooLong(time.Now()))
 }
 
 func replicationStatusOfRunner(runner *replicationRunner) replicationStatus {
 	runner.mu.Lock()
 	defer runner.mu.Unlock()
 	return runner.status
-}
-
-func (runner *replicationRunner) standbyStatus() standbyStatus {
-	runner.mu.Lock()
-	defer runner.mu.Unlock()
-	return runner.standby
-}
-
-func (runner *replicationRunner) setStandby(status standbyStatus) {
-	runner.mu.Lock()
-	defer runner.mu.Unlock()
-	runner.standby = status
-}
-
-func (runner *replicationRunner) markTakingOver(taking bool) {
-	runner.mu.Lock()
-	defer runner.mu.Unlock()
-	runner.standby.TakingOver = taking
-}
-
-// noteStandby keeps what the screen shows of the standby's following.
-func (runner *replicationRunner) noteStandby(session *standbySession, stored storedScheduledBackup, err error) {
-	runner.mu.Lock()
-	defer runner.mu.Unlock()
-	status := runner.standby
-	status.PrimaryOrigin = stored.StandbyPrimaryOrigin
-	// A takeover refused for the primary's data from before the schema
-	// baseline stays said while this server follows: that data stays so.
-	if status.ErrorCode != errorCodeDataBeforeSchemaBaseline {
-		status.ErrorCode = ""
-	}
-	if err != nil {
-		status.ErrorCode = replicationErrorCode(err)
-		if errors.Is(err, errStandbyOlder) {
-			status.ErrorCode = errorCodeStandbyVersionOlder
-		}
-	}
-	if session != nil {
-		if session.primary.Origin != "" {
-			status.PrimaryOrigin = session.primary.Origin
-			// The primary's beat, which only its holder writes, gives its
-			// address now: one it changed is kept for when this server starts
-			// again before the next beat (2026-10-20).
-			if webOrigin(session.primary.Origin) != "" && session.primary.Origin != stored.StandbyPrimaryOrigin && stored.StandbyEnabled {
-				keepStandbyPrimaryOriginBehind(runner.app, stored.StandbyPrimaryOrigin, session.primary.Origin)
-			}
-		}
-		status.PrimaryVersion = session.primary.Version
-		status.SeenPrimary = session.primary.Holder != ""
-		status.PrimaryStill = session.watch.still(time.Now())
-		status.Followed, status.FollowedAt = session.followed, session.followedAt
-		status.DirectCheck = session.direct
-	}
-	runner.standby = status
 }

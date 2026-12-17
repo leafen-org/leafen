@@ -12,6 +12,7 @@ import {
   type PublicMutationPageRuleInput,
   type PublicMutationPageRules,
   type PublicMutationOperationResponse,
+  type PublicMutationPermission,
   type PublicMutationResponse,
   type PublicMutationShareInheritanceInput,
   type PublicMutationState,
@@ -30,20 +31,32 @@ type StateWindowListener = (state: PublicMutationState) => void;
 // out, and the window's own read brings it. An answer to a request asked
 // before the one kept doesn't replace it (a summary out since the page opened,
 // answered after a change made in the window).
+// Of those, the last whole list of each page's people, every window of it, is
+// kept apart (wholeKnown), by the same order of asking: a summary of its first
+// window alone, asked since, takes the window's first frame, and a change made
+// in the window puts its person's lines in the whole one (withChangedLines).
 const KNOWN_PAGES = 100;
-const lastKnown = new Map<string, { state: PublicMutationState; asked: number }>();
+type Known = { state: PublicMutationState; asked: number };
+const lastKnown = new Map<string, Known>();
+const wholeKnown = new Map<string, Known>();
 let asks = 0;
 
 function knownKey(session: Session, pageId: string) {
   return `${session.user.id}\u0000${pageId}`;
 }
 
+function keep<T>(known: Map<string, T>, key: string, value: T) {
+  known.delete(key);
+  known.set(key, value);
+  if (known.size > KNOWN_PAGES) known.delete(known.keys().next().value!);
+}
+
 function heard(session: Session, pageId: string, asked: number, state: PublicMutationState) {
   const key = knownKey(session, pageId);
+  const kept = { ...state, principalOptions: [], principalOptionsNextCursor: null };
+  if (!state.permissionsNextCursor && (wholeKnown.get(key)?.asked ?? 0) <= asked) keep(wholeKnown, key, { state: kept, asked });
   if ((lastKnown.get(key)?.asked ?? 0) > asked) return state;
-  lastKnown.delete(key);
-  lastKnown.set(key, { state: { ...state, principalOptions: [], principalOptionsNextCursor: null }, asked });
-  if (lastKnown.size > KNOWN_PAGES) lastKnown.delete(lastKnown.keys().next().value!);
+  keep(lastKnown, key, { state: kept, asked });
   return state;
 }
 
@@ -84,15 +97,11 @@ function throwIfAborted(signal: AbortSignal): void {
 async function stateWindow(
   session: Session,
   pageId: string,
-  permissionCursor: string | null,
-  principalCursor: string | null,
+  read: { permissionCursor?: string; principalQuery?: string; permissionsOf?: string; summary?: "1"; people?: "1" },
   signal: AbortSignal,
 ): Promise<PublicMutationStateResponse> {
-  const params = new URLSearchParams();
-  if (permissionCursor) params.set("permissionCursor", permissionCursor);
-  if (principalCursor) params.set("principalCursor", principalCursor);
   return request<PublicMutationStateResponse>(
-    mutationPath(pageId, params),
+    mutationPath(pageId, new URLSearchParams(read)),
     { method: publicMutationPaths.state.method, signal },
     session,
   );
@@ -121,7 +130,7 @@ async function drainPermissionWindows(
   let permissionCursor = initial.permissionsNextCursor;
   while (permissionCursor) {
     throwIfAborted(signal);
-    const next = await stateWindow(session, pageId, permissionCursor, null, signal);
+    const next = await stateWindow(session, pageId, { permissionCursor }, signal);
     assertContinuation(pageId, merged.revision, next.state);
     merged = {
       ...merged,
@@ -134,19 +143,138 @@ async function drainPermissionWindows(
   return { ...merged, permissionsNextCursor: null };
 }
 
+type LinesOf = { type: "user" | "email"; id: string };
+
+/** Whose lines a change of one person's or address's share makes anew: the one the input names, or the line it changes. */
+function changedLinesOf(held: PublicMutationState | undefined, input: PublicMutationInput): LinesOf | null {
+  if (input.action !== "grant_permission" && input.action !== "update_permission" && input.action !== "remove_permission") return null;
+  const line = input.permissionId ? held?.permissions.find(permission => permission.id === input.permissionId) : undefined;
+  const type = line?.principalType ?? input.principalType;
+  const raw = line?.principalId ?? input.principalId ?? "";
+  // An address is kept as the server lowers it (normalizePageShareEmail); one past ASCII is read again whole.
+  const id = type === "email" ? raw.trim().toLowerCase() : raw;
+  if ((type !== "user" && type !== "email") || !id || (type === "email" && /[^\x00-\x7f]/u.test(id))) return null;
+  return { type, id };
+}
+
+/** A page's people held before, with the lines of the one person or address `of` read anew (`lines`) in place of theirs. */
+function putLinesIn(held: PublicMutationPermission[], lines: PublicMutationPermission[], of: LinesOf) {
+  const fresh = new Map(lines.map(permission => [permission.id, permission]));
+  const theirs = (permission: PublicMutationPermission) => permission.principalType === of.type
+    && (of.type === "email" ? permission.principalId.trim().toLowerCase() : permission.principalId) === of.id;
+  const kept = held.flatMap(permission => fresh.has(permission.id)
+    ? [fresh.get(permission.id)!] : theirs(permission) ? [] : [permission]);
+  return [...kept, ...lines.filter(permission => !held.some(line => line.id === permission.id))];
+}
+
+/**
+ * The page's people after a change of one person's or address's share, from those held before it — every window,
+ * read at the revision the change was made against — with that one's lines read anew alone, instead of every window
+ * again (2026-12-14: a page shared with thousands read them all for each person invited, the window busy meanwhile).
+ * Null where it can't be told so: the held list isn't whole or not of that revision, the change isn't of one
+ * person's share, the page changed again meanwhile, or the first window the change answered with differs from it.
+ */
+async function withChangedLines(
+  session: Session,
+  pageId: string,
+  input: PublicMutationInput,
+  of: LinesOf | null,
+  answered: PublicMutationState,
+  signal: AbortSignal,
+): Promise<PublicMutationState | null> {
+  const held = wholeKnown.get(knownKey(session, pageId))?.state;
+  if (!of || !answered.permissionsNextCursor || subjectOf(pageId).database || !held || held.permissionsNextCursor
+      || held.revision !== input.expectedRevision) return null;
+  let lines: PublicMutationState;
+  try {
+    lines = (await stateWindow(session, pageId, { permissionsOf: `${of.type}:${of.id}` }, signal)).state;
+  } catch (error) {
+    // The change was made: a read of it that fails reads every window, as before.
+    if (signal.aborted) throw error;
+    return null;
+  }
+  if (lines.revision !== answered.revision) return null;
+  const all = putLinesIn(held.permissions, lines.permissions, of);
+  const first = answered.permissions;
+  if (first.some((permission, index) => all[index]?.id !== permission.id)) return null;
+  return { ...answered, permissions: [...first, ...all.slice(first.length)], permissionsNextCursor: null };
+}
+
+// This tab's last change of each page's sharing, for each person: the revision it answered with and whose share it
+// changed, if one person's or address's. The workspace's notices that come within a few seconds after it — of a page's
+// sharing changed, of the person's access maybe changed — are that change's own, as a rule (readAgain).
+const OWN_CHANGE_ECHO_MS = 10_000;
+const ownChanges = new Map<string, { revision: number; of: LinesOf | null; at: number }>();
+
+function changedHere(session: Session, pageId: string, revision: number, of: LinesOf | null) {
+  if (!subjectOf(pageId).database) keep(ownChanges, knownKey(session, pageId), { revision, of, at: Date.now() });
+}
+
+/**
+ * The people of a page read from its first window (first) with the rest of them held (held, every line), when nothing
+ * of the page's sharing moved since those were read: the same revision, the person managing it as then and reading its
+ * people, and the window's lines those the held list starts with. Null otherwise, or where the window is all there is.
+ */
+function withHeldLines(held: PublicMutationState, first: PublicMutationState): PublicMutationPermission[] | null {
+  const lines = first.permissions;
+  if (held.permissionsNextCursor || first.revision !== held.revision || first.canManage !== held.canManage || first.ownLineOnly
+      || lines.some((permission, index) => held.permissions[index]?.id !== permission.id)) return null;
+  return [...lines, ...held.permissions.slice(lines.length)];
+}
+
+/** What a share window reads again at: some page's sharing changed in its workspace, or the person's access may have. */
+export type ShareNotice = "sharing" | "access";
+
+/**
+ * A page's sharing read again at the workspace's notice that some page's sharing there changed, or that the person's
+ * access may have (pageShareEvents.ts), by a share window holding every line of the page's people (held). A notice
+ * just after this tab's own change of the page, the page still at the revision that change answered with, keeps the
+ * lines held — the list doesn't drop to its first window and fill again — and reads only the lines of the one the
+ * change was for (permissionsOf), which bring their invitation mail's fate as it is by now (sent, or failed
+ * meanwhile), or, for a change of no one's share, the first window without the people to invite; the rest of the
+ * sharing, as the person may see it now, comes with either. A notice of the person's access reads the first window,
+ * the people to invite with it, and keeps the rest of the lines held when nothing of the page's sharing moved
+ * (withHeldLines): one change of a page's sharing made elsewhere also moves everyone's access in its workspace, and
+ * the sharing notice it gave just before has read the page whole (2026-12-15: a page shared with thousands was read
+ * whole twice for it). Any other notice, the page changed meanwhile, or the person no longer managing it or reading
+ * its people, reads every window, as before — some page's sharing may change what this page's lines say without
+ * moving its revision (what the pages above give its people).
+ */
+async function readAgain(session: Session, pageId: string, held: PublicMutationState, signal: AbortSignal, notice: ShareNotice = "sharing") {
+  const own = ownChanges.get(knownKey(session, pageId)), asked = ++asks;
+  if (own && own.revision === held.revision && Date.now() - own.at < OWN_CHANGE_ECHO_MS && !held.permissionsNextCursor) {
+    const now = (await stateWindow(session, pageId, own.of ? { permissionsOf: `${own.of.type}:${own.of.id}` }
+      : { summary: "1", people: "1" }, signal)).state;
+    const permissions = now.revision !== held.revision || now.canManage !== held.canManage || now.ownLineOnly ? null
+      : own.of ? putLinesIn(held.permissions, now.permissions, own.of) : withHeldLines(held, now);
+    if (permissions) {
+      return { state: heard(session, pageId, asked, { ...now, permissions, permissionsNextCursor: null,
+        principalOptions: held.principalOptions, principalOptionsNextCursor: held.principalOptionsNextCursor }) };
+    }
+  }
+  return readState(session, pageId, signal, undefined, notice === "access" ? held : undefined);
+}
+
+/**
+ * A page's sharing, every window of its people; with a list of them held (held, at a notice of the person's access),
+ * the first window alone where it finds nothing of the page's sharing moved since (withHeldLines).
+ */
 async function readState(
   session: Session,
   pageId: string,
   signal: AbortSignal,
   onWindow?: StateWindowListener,
+  held?: PublicMutationState,
 ): Promise<PublicMutationStateResponse> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     throwIfAborted(signal);
     try {
       const asked = ++asks;
-      const initial = await stateWindow(session, pageId, null, null, signal);
+      const initial = await stateWindow(session, pageId, {}, signal);
+      const kept = held && !subjectOf(pageId).database && initial.state.permissionsNextCursor ? withHeldLines(held, initial.state) : null;
       return {
-        state: heard(session, pageId, asked, await drainPermissionWindows(session, pageId, initial.state, signal, onWindow)),
+        state: heard(session, pageId, asked, kept ? { ...initial.state, permissions: kept, permissionsNextCursor: null }
+          : await drainPermissionWindows(session, pageId, initial.state, signal, onWindow)),
       };
     } catch (error) {
       if (!(error instanceof LeafenApiError) ||
@@ -164,7 +292,8 @@ async function mutate(
   onWindow?: StateWindowListener,
 ): Promise<PublicMutationResponse> {
   throwIfAborted(signal);
-  const expectedRevision = input.expectedRevision, asked = ++asks;
+  const expectedRevision = input.expectedRevision, asked = ++asks, key = knownKey(session, pageId);
+  const of = changedLinesOf((wholeKnown.get(key) ?? lastKnown.get(key))?.state, input);
   const response = await request<PublicMutationResponse>(
     mutationPath(pageId),
     {
@@ -174,10 +303,13 @@ async function mutate(
     },
     session,
   );
+  changedHere(session, pageId, response.state.revision, of);
   try {
+    const changed = await withChangedLines(session, pageId, input, of, response.state, signal);
+    if (changed) onWindow?.(changed);
     return {
       ...response,
-      state: heard(session, pageId, asked, await drainPermissionWindows(session, pageId, response.state, signal, onWindow)),
+      state: heard(session, pageId, asked, changed ?? await drainPermissionWindows(session, pageId, response.state, signal, onWindow)),
     };
   } catch (error) {
     if (!(error instanceof LeafenApiError) || error.code !== publicMutationErrorCodes.revisionConflict) {
@@ -202,6 +334,7 @@ async function shareInheritance(
     { method: publicMutationPaths.shareInheritance.method, body: JSON.stringify(input), signal },
     session,
   );
+  changedHere(session, pageId, response.state.revision, null);
   return { state: heard(session, pageId, asked, await drainPermissionWindows(session, pageId, response.state, signal, onWindow)) };
 }
 
@@ -220,6 +353,7 @@ async function agentGrantScope(
     { method: publicMutationPaths.agentGrantScope.method, body: JSON.stringify(input), signal },
     session,
   );
+  changedHere(session, pageId, response.state.revision, null);
   return { state: heard(session, pageId, asked, await drainPermissionWindows(session, pageId, response.state, signal, onWindow)) };
 }
 
@@ -267,12 +401,16 @@ async function changeAppConnection(session: Session, pageId: string, input: Publ
   }
 }
 
-/** Everyone one page above gives a page, every window of them. */
-async function inheritedPeople(session: Session, pageId: string, fromPageId: string, signal?: AbortSignal) {
+/**
+ * Everyone one page above gives a page, every window of them; for a database's own share window (its subject), its
+ * page's people, the row it opens with naming the first of them (database_share_window_people.go).
+ */
+async function inheritedPeople(session: Session, subject: string, fromPageId: string, signal?: AbortSignal) {
+  const { pageId, database } = subjectOf(subject);
   const people: PublicMutationInheritedPerson[] = [];
   let cursor = "";
   do {
-    const search = new URLSearchParams({ from: fromPageId, ...(cursor ? { cursor } : {}) });
+    const search = new URLSearchParams({ from: fromPageId, ...(database ? { database } : {}), ...(cursor ? { cursor } : {}) });
     const read = await request<PublicMutationInheritedPeople>(
       `${publicMutationPaths.inheritedPeople.path.replace("{pageId}", encodeURIComponent(pageId))}?${search}`,
       { method: publicMutationPaths.inheritedPeople.method, signal },
@@ -313,6 +451,7 @@ export const publicMutationService = {
   appConnections,
   changeAppConnection,
   state: readState,
+  readAgain,
   /** What was last heard of a page's sharing here, as the share window opens with it (`heard`). */
   lastKnown: (session: Session, pageId: string) => lastKnown.get(knownKey(session, pageId))?.state ?? null,
   // A page's top bar and its database each read the summary as they open;
@@ -331,17 +470,10 @@ export const publicMutationService = {
     return response;
   },
   mutate,
-  principalWindow: async (
-    session: Session,
-    pageId: string,
-    principalCursor: string,
-    expectedRevision: number,
-    signal: AbortSignal,
-  ) => {
-    const next = await stateWindow(session, pageId, null, principalCursor, signal);
-    assertContinuation(pageId, expectedRevision, next.state);
-    return next;
-  },
+  /** The people and groups to invite whose name or address holds what is typed: those past the ones a read of the sharing gives. */
+  principalsNamed: async (session: Session, pageId: string, words: string, signal: AbortSignal) => (
+    await stateWindow(session, pageId, { principalQuery: words }, signal)
+  ).state.principalOptions,
   operation: (
     session: Session,
     pageId: string,

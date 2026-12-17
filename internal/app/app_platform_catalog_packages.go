@@ -194,7 +194,12 @@ func appPackageRevoked(app core.App, packageHash string) (bool, error) {
 
 // fetchAppCatalogPackage brings a catalog app's package, exactly the bytes
 // its index names, and keeps it as the catalog's for review.
-func fetchAppCatalogPackage(app core.App, catalogID, appID, actorID string) (string, error) {
+//
+// The download ends with ctx — whoever asked left, or the server is stopping:
+// it went on for up to two hours for no one, and asked for again it comes
+// again from its start. One that came whole is read and kept to its end
+// whoever left, so no package is kept by half.
+func fetchAppCatalogPackage(ctx context.Context, app core.App, catalogID, appID, actorID string) (string, error) {
 	if catalogID == appBuiltinCatalogID {
 		return fetchAppBuiltinPackage(app, appID, actorID)
 	}
@@ -258,7 +263,7 @@ func fetchAppCatalogPackage(app core.App, catalogID, appID, actorID string) (str
 		}
 		defer os.RemoveAll(spool)
 		packagePath, files := filepath.Join(spool, "package.leafenapp"), filepath.Join(spool, "files")
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
 		defer cancel()
 		limit := appPackageLimit(app)
 		digest, err := fetchAppCatalogFile(ctx, target.String(), limit, packagePath)

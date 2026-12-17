@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
@@ -53,18 +52,15 @@ func registerBlockMovePartRoutes(event *core.ServeEvent) {
 
 // blockMoveBodyLimit holds a move's request, and a part's, to one request's
 // bytes, and says past them how a larger move goes, where the server's own
-// limit answered only that the request was too large.
+// limit answered only that the request was too large — by its length or as
+// it was read alike.
 func blockMoveBodyLimit() *hook.Handler[*core.RequestEvent] {
-	limit := apis.BodyLimit(blockMoveMaxBodyBytes)
-	return &hook.Handler[*core.RequestEvent]{Id: limit.Id, Priority: limit.Priority, Func: func(event *core.RequestEvent) error {
-		if event.Request.ContentLength > blockMoveMaxBodyBytes {
-			return apiError(event, http.StatusRequestEntityTooLarge, errorCodeBlockMoveInvalid, fmt.Sprintf(
-				"A block move's request is at most %d bytes: a larger move goes as its request's JSON in parts of at most that size "+
-					"(POST %s with requestId, part from 0, and text), then as the move with only its requestId and parts.",
-				blockMoveMaxBodyBytes, apiRoot+blockMovePartSendPath))
-		}
-		return limit.Func(event)
-	}}
+	return bodyLimitRefusing(blockMoveMaxBodyBytes, func(event *core.RequestEvent) error {
+		return apiError(event, http.StatusRequestEntityTooLarge, errorCodeBlockMoveInvalid, fmt.Sprintf(
+			"A block move's request is at most %d bytes: a larger move goes as its request's JSON in parts of at most that size "+
+				"(POST %s with requestId, part from 0, and text), then as the move with only its requestId and parts.",
+			blockMoveMaxBodyBytes, apiRoot+blockMovePartSendPath))
+	})
 }
 
 // sendBlockMovePart keeps a part of a move's request, from a person who may
@@ -78,13 +74,13 @@ func sendBlockMovePart(event *core.RequestEvent) error {
 	blockID := strings.TrimSpace(event.Request.PathValue("blockId"))
 	input := blockMovePartInput{}
 	if err := event.BindBody(&input); err != nil {
-		return blockMoveError(event, errBlockMoveInvalid, "bind-part")
+		return blockMoveError(event, bodyRefusal(errBlockMoveInvalid, "part of a block move", err), "bind-part")
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if sourcePageID == "" || blockID == "" || input.RequestID == "" || input.Part < 0 || input.Text == "" ||
 		len([]rune(input.RequestID)) > maxBlockMoveRequestIDRunes ||
 		len(sourcePageID) > maxWorkspacePermissionIdentifierLength || len(blockID) > maxGraphIdentifierLength {
-		return blockMoveError(event, errBlockMoveInvalid, "validate-part")
+		return blockMoveError(event, blockMoveRefused("%s", blockMovePartProblem(sourcePageID, blockID, input)), "validate-part")
 	}
 	if _, err := authorizePageBody(event.App, user.Id, sourcePageID, permissionWorkspaceWrite); err != nil {
 		return blockMoveError(event, err, "authorize-part")
@@ -109,7 +105,7 @@ func sendBlockMovePart(event *core.RequestEvent) error {
 // texts in order, read as a move's request under the same request ID.
 func blockMoveInputOfParts(app core.App, actorID, sourcePageID, blockID string, input blockMoveInput) (blockMoveInput, error) {
 	if input.Parts < 0 || input.RequestID == "" {
-		return input, errBlockMoveInvalid
+		return input, blockMoveRefused("parts is how many parts the request was sent in, 1 or more, with the requestId they were sent under")
 	}
 	parts := []struct {
 		Part int    `db:"part"`
@@ -136,7 +132,7 @@ func blockMoveInputOfParts(app core.App, actorID, sourcePageID, blockID string, 
 	whole := blockMoveInput{}
 	if json.Unmarshal([]byte(text.String()), &whole) != nil ||
 		strings.TrimSpace(whole.RequestID) != input.RequestID || whole.Parts != 0 {
-		return input, errBlockMoveInvalid
+		return input, blockMoveRefused("the parts joined in their order are one block move's request in JSON, with the same requestId and no parts")
 	}
 	whole.RequestID = input.RequestID
 	return whole, nil

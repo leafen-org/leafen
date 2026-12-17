@@ -34,8 +34,8 @@ func (reader *workspaceImportMarkdownReader) inline(parent ast.Node) (string, []
 }
 
 func (reader *workspaceImportMarkdownReader) inlineChildren(spans *workspaceImportInlineParser, parent ast.Node, style workspaceImportInlineStyle) {
-	for node := parent.FirstChild(); node != nil; node = node.NextSibling() {
-		switch node := node.(type) {
+	for child := parent.FirstChild(); child != nil; child = child.NextSibling() {
+		switch node := child.(type) {
 		case *ast.Text:
 			spans.emit(reader.text(node.Segment.Value(reader.source), node.IsRaw()), style)
 			if node.SoftLineBreak() || node.HardLineBreak() {
@@ -76,14 +76,24 @@ func (reader *workspaceImportMarkdownReader) inlineChildren(spans *workspaceImpo
 				spans.emit(label, style)
 			}
 		case *ast.Image:
-			// An image inside text is kept as the text it was written as; a
-			// text color mark styles the words after it.
+			// An image inside text is kept as the text it was written as,
+			// but in a list item's words (takePicture); a text color mark
+			// styles the words after it.
 			if marked, ok := workspaceImportTextStyle(node, style); ok {
 				style = marked
 				continue
 			}
+			if reader.takePicture(parent, node) {
+				continue
+			}
 			spans.emit("!["+reader.plain(node)+"]("+string(node.Destination)+")", style)
 		case *ast.RawHTML:
+			// A <br> is a line break (workspace_import_markdown_breaks.go).
+			if reader.lineBreak(node) {
+				spans.emit("\n", style)
+				child = lineBreakEnd(node)
+				continue
+			}
 			for index := range node.Segments.Len() {
 				segment := node.Segments.At(index)
 				spans.emit(string(segment.Value(reader.source)), style)

@@ -3,6 +3,8 @@ import { EDITOR_PASTE_BOUNDS } from "./editorClipboardPolicy";
 import { parseInternalPastedBlocks, parsePastedHtml, parsePastedMarkdown, type PastedBlock } from "./markdownPaste";
 import { admitNativeTiptapClipboard } from "./nativeTiptapPasteBudget";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
+import { pasteRefusal } from "./pasteSizeLimit";
+import type { ToastAction } from "@/lib/toastStackView";
 
 // What a page's title doesn't keep of a paste (titlePaste.ts) goes to the start
 // of the body beside it, whose editor takes it as a paste of its own: its
@@ -37,12 +39,13 @@ function pastedBlocks(data: DataTransfer) {
  * it came from. What goes wrong is said through notify. The clipboard is read
  * here: it can't be read once the paste's event is over.
  */
-export function pasteAtBodyStart(pageId: string, data: DataTransfer, from: Element, notify: (message: string) => void) {
+export function pasteAtBodyStart(pageId: string, data: DataTransfer, from: Element, notify: (message: string, action?: ToastAction) => void) {
   let blocks: PastedBlock[];
   try { blocks = pastedBlocks(data); }
   catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    notify(i18next.t("editor:pasteRefused"));
+    const { message, action } = pasteRefusal(error);
+    notify(message, action);
     return;
   }
   if (!blocks.length) return;

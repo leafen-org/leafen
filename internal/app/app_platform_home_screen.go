@@ -27,7 +27,12 @@ import (
 // Home screen apps (docs/app-platform.md 17): while a person has an app's
 // screen open, Leafen names that app's web app manifest instead of its own,
 // so the browser's "install" puts the app on the home screen — its name,
-// icon and color, starting and staying within /apps/<slug>/, run by
+// icon and color, starting and staying within the app's screen address
+// (/pages/apps/<slug>/, pagesAddress) and known by its first one
+// (/apps/<slug>/) as its manifest's id, so a home screen app added before the
+// pages' addresses moved under /pages/ stays the same app — one that opens at
+// its first address stays within it, and asks for the manifest in that form
+// (web/src/lib/installedAppWindow.ts) —, run by
 // Leafen's own service worker and sign-in. A browser fetches a manifest and
 // its icons without a sign-in, so their addresses carry a value signed for
 // the install; administrators can turn home screen apps off.
@@ -125,7 +130,11 @@ func appHomeScreenManifestRoute(event *core.RequestEvent) error {
 	if manifest.PWA != nil && manifest.PWA.ThemeColor != "" {
 		color = manifest.PWA.ThemeColor
 	}
-	scope := "/apps/" + install.Slug + "/"
+	id := "/apps/" + install.Slug + "/"
+	scope := pagesAddress(id)
+	if event.Request.URL.Query().Get("root") != "" {
+		scope = id
+	}
 	address := apiRoot + strings.Replace(appHomeScreenIconPath, "{slug}", install.Slug, 1) + "?t=" + token
 	icon := map[string]string{"src": address, "purpose": "any"}
 	icons := []map[string]string{}
@@ -143,7 +152,7 @@ func appHomeScreenManifestRoute(event *core.RequestEvent) error {
 	}
 	icons = append(icons, icon)
 	body, err := json.Marshal(map[string]any{
-		"id": scope, "name": name, "short_name": shortName, "description": appLocalText(appTextOrEmpty(manifest.Description), language),
+		"id": id, "name": name, "short_name": shortName, "description": appLocalText(appTextOrEmpty(manifest.Description), language),
 		"lang": language, "start_url": scope, "scope": scope, "display": "standalone",
 		"theme_color": color, "background_color": color, "icons": icons,
 	})

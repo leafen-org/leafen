@@ -272,14 +272,15 @@ func deleteDeletedDatabaseForever(event *core.RequestEvent) error {
 		return holdTrashedDatabase(txApp, stored.BlockID, user.Id, "database-trash-delete:"+stored.BlockID)
 	}
 	if err := rehearseBeforeAsking(event, deletion); err != nil {
-		return deletedDatabaseRouteError(event, err, "delete")
+		// Restored elsewhere since the trash listed it, it stays (deleted_database_back_since.go).
+		return deletedDatabaseRouteError(event, deletedDatabaseNotThereNow(event.App, user.Id, workspaceID, blockID, err), "delete")
 	}
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
 	err := event.App.RunInTransaction(deletion)
 	if err != nil {
-		return deletedDatabaseRouteError(event, err, "delete")
+		return deletedDatabaseRouteError(event, deletedDatabaseNotThereNow(event.App, user.Id, workspaceID, blockID, err), "delete")
 	}
 	return event.NoContent(http.StatusNoContent)
 }
@@ -319,6 +320,14 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 		}
 		if isTrashedDatabaseContainerMissing(err) {
 			err = deletedDatabaseNotFound(event.App, user.Id, workspaceID, blockID, sql.ErrNoRows)
+		}
+		// Restored elsewhere since the trash listed it, it opens where it is (deleted_database_back_since.go).
+		if errors.Is(err, sql.ErrNoRows) || isPermissionDenied(err) {
+			if back, restored, readErr := deletedDatabaseBackSince(event.App, user.Id, workspaceID, blockID); readErr != nil {
+				err = readErr
+			} else if restored {
+				return event.JSON(http.StatusOK, back)
+			}
 		}
 		if err != nil {
 			return deletedDatabaseRouteError(event, err, "restore-container")

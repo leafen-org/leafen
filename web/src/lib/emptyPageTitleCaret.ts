@@ -4,8 +4,10 @@ import { caretOnceAnswered, placeCaret } from "@/components/editor/focus";
 import { peekedPageId } from "@/lib/pagePeek";
 import { openedInApp } from "@/lib/router";
 import { openedFirstInTab } from "@/lib/tabFirstDocument";
+import { pageBodyIn } from "@/lib/pagePlacesDrawn";
 import { actedSince } from "./actedSince";
 import { shutBehindModal } from "./modalFocus";
+import { historyArrival } from "./historyStep";
 import { holdingTyping, pageTitleFocusAsked } from "./pageTitleFocus";
 import { forgetTitleFocusAsked, takeTitleFocusAsked } from "./titleFocusAsked";
 
@@ -33,7 +35,8 @@ const SETTLE_MS = 120;
  * drawer or the sidebar, a link, the home or another screen first shown — an
  * untitled one takes the caret in its title and a titled one none, its body
  * empty or not (a tablet's empty row page too, openingTakesTitleCaret),
- * so no keyboard rises at the tap that opened it. Nothing is asked for at
+ * so no keyboard rises at the tap that opened it; come back to by the way
+ * back or forward, an untitled one takes none either. Nothing is asked for at
  * that tap: the ask held what is typed in a field of its own, whose focus
  * raised the keyboard, dropped a moment on as the page wanted no caret
  * (2026-11-24: each page opened on an unfolded Galaxy Fold, a touch screen
@@ -104,7 +107,7 @@ export function useEmptyPageTitleCaret(pageId: string, readOnly: boolean, titleR
     // (nothing in it) or it holds blocks; the title is read then. One only
     // read is read once it has loaded, its starter never showing.
     const decide = () => {
-      const surface = scope.querySelector<HTMLElement>(`[role="region"][data-editor-page="${CSS.escape(pageId)}"]`);
+      const surface = pageBodyIn(pageId, scope);
       if (!surface || surface.getAttribute("aria-busy") === "true" || read.current === pageId) return;
       const empty = surface.dataset.pageStarterVisible === "true";
       if (!readOnly && !empty && surface.dataset.pageBodyPopulated !== "true") return;
@@ -123,7 +126,9 @@ export function useEmptyPageTitleCaret(pageId: string, readOnly: boolean, titleR
         else caret();
       } else if (!typing()) {
         const phone = Boolean(title?.closest('[data-phone="true"]'));
-        if (untitled) caret(phone ? (shown) => scrollPageHeadAwayOnPhone(opening, shown, true) : undefined);
+        // Come back to by the way back or forward, an untitled one takes no caret either: no keyboard
+        // rises, a letter typed goes nowhere, and the next back goes back rather than shutting it.
+        if (untitled && historyArrival().by !== "history") caret(phone ? (shown) => scrollPageHeadAwayOnPhone(opening, shown, true) : undefined);
         else if (phone && title) scrollPageHeadAwayOnPhone(opening, title, false);
       }
     };
@@ -214,7 +219,7 @@ export function useRowPageHeadAwayOnPhone(rowId: string, headRef: RefObject<HTML
     if (!head || !scope || !head.closest('[data-phone="true"]') || head.dataset.compact === "true" || !openedInApp()) return;
     let settle = 0;
     const decide = () => {
-      const surface = scope.querySelector<HTMLElement>(`[role="region"][data-editor-page="${CSS.escape(rowId)}"]`);
+      const surface = pageBodyIn(rowId, scope);
       if (surface?.getAttribute("aria-busy") === "true") return;
       observer.disconnect();
       const title = head.querySelector<HTMLElement>("[data-row-page-title]");

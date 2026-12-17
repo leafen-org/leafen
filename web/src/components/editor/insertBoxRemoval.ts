@@ -1,5 +1,5 @@
 import { graphTextBlockTypes, type ContentGraph, type GraphBlock } from "@/contentGraph";
-import { editorBlockChildren } from "./editorBlockIndex";
+import { editorBlockById, editorBlockChildren } from "./editorBlockIndex";
 
 const textTypes = new Set<string>(graphTextBlockTypes);
 
@@ -20,9 +20,9 @@ export function insertBoxRemoval(graph: ContentGraph, ids: readonly string[]) {
   const going = new Set(ids);
   const remove = new Set(ids);
   const emptied: GraphBlock[] = [], refilled: string[] = [];
-  const roots = new Set(ids.map((id) => graph.blocks.find((block) => block.id === id)?.parentId ?? null));
+  const roots = new Set(ids.map((id) => editorBlockById(graph, id)?.parentId ?? null));
   for (const rootId of roots) {
-    if (!rootId || !insertBoxRoot(graph.blocks.find((block) => block.id === rootId))) continue;
+    if (!rootId || !insertBoxRoot(editorBlockById(graph, rootId))) continue;
     const children = editorBlockChildren(graph, rootId);
     const first = children[0];
     if (!first || !children.every((child) => going.has(child.id))) continue;

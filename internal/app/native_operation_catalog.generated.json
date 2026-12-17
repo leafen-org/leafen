@@ -108,6 +108,10 @@
    "contract": "app-platform",
    "name": "listCatalogs"
   },
+  "GET /admin/apps/catalogs/{catalogId}/apps/{appId}/screenshots/{device}/{index}": {
+   "contract": "app-platform",
+   "name": "catalogScreenshot"
+  },
   "GET /admin/apps/groups": {
    "contract": "app-platform",
    "name": "tenancyGroups"
@@ -176,10 +180,6 @@
    "contract": "app-platform",
    "name": "tenancyPeople"
   },
-  "GET /admin/apps/requests": {
-   "contract": "app-platform",
-   "name": "listRequests"
-  },
   "GET /admin/sso": {
    "contract": "enterprise-saml",
    "name": "managementSnapshot"
@@ -187,10 +187,6 @@
   "GET /app-availability": {
    "contract": "app-platform",
    "name": "availability"
-  },
-  "GET /app-catalog": {
-   "contract": "app-platform",
-   "name": "personCatalog"
   },
   "GET /app-data": {
    "contract": "app-platform",
@@ -279,6 +275,10 @@
    "contract": "database-row-page",
    "name": "permissions"
   },
+  "GET /database-rows/{rowId}/page/trash-along": {
+   "contract": "database-row-page",
+   "name": "trashAlong"
+  },
   "GET /database-rows/{rowId}/send-targets": {
    "contract": "structure",
    "name": "sendTargets"
@@ -286,6 +286,10 @@
   "GET /file-capabilities/{token}": {
    "contract": "file-transfer",
    "name": "downloadCapability"
+  },
+  "GET /file-openers": {
+   "contract": "workspace-membership",
+   "name": "listServiceFileOpeners"
   },
   "GET /files/{id}": {
    "contract": "file-transfer",
@@ -318,6 +322,14 @@
   "GET /mcp/oauth/requests/{request}": {
    "contract": "mcp-oauth",
    "name": "readConsent"
+  },
+  "GET /my-tasks": {
+   "contract": "database-toolbar-config",
+   "name": "myTasksAcross"
+  },
+  "GET /notifications": {
+   "contract": "comment",
+   "name": "listNotificationInboxAcross"
   },
   "GET /operation-answers/{token}": {
    "contract": "file-transfer",
@@ -394,6 +406,22 @@
   "GET /organizations/{organizationId}/people": {
    "contract": "organization",
    "name": "searchPeople"
+  },
+  "GET /organizations/{organizationId}/platform-apps": {
+   "contract": "organization",
+   "name": "listPlatformApps"
+  },
+  "GET /organizations/{organizationId}/settings-groups/{groupId}/candidates": {
+   "contract": "organization",
+   "name": "settingsGroupCandidates"
+  },
+  "GET /organizations/{organizationId}/settings-groups/{groupId}/members": {
+   "contract": "organization",
+   "name": "settingsGroupMembers"
+  },
+  "GET /organizations/{organizationId}/settings-members": {
+   "contract": "organization",
+   "name": "settingsMembers"
   },
   "GET /organizations/{organizationId}/settings-snapshot": {
    "contract": "organization",
@@ -627,6 +655,10 @@
    "contract": "workspace-import",
    "name": "read"
   },
+  "GET /workspaces/{workspaceId}/invitations": {
+   "contract": "workspace-membership",
+   "name": "listMemberInvitations"
+  },
   "GET /workspaces/{workspaceId}/invite-link": {
    "contract": "access-request",
    "name": "readInviteLink"
@@ -638,6 +670,10 @@
   "GET /workspaces/{workspaceId}/members": {
    "contract": "workspace-membership",
    "name": "listMembers"
+  },
+  "GET /workspaces/{workspaceId}/members/{userId}/memberships": {
+   "contract": "workspace-membership",
+   "name": "readMemberMemberships"
   },
   "GET /workspaces/{workspaceId}/membership-requests": {
    "contract": "access-request",
@@ -690,6 +726,10 @@
   "GET /workspaces/{workspaceId}/teamspaces/{teamspaceId}": {
    "contract": "teamspace",
    "name": "readTeamspaceManagement"
+  },
+  "GET /workspaces/{workspaceId}/teamspaces/{teamspaceId}/database-starter-used": {
+   "contract": "database-starter",
+   "name": "teamspaceUsed"
   },
   "GET /workspaces/{workspaceId}/teamspaces/{teamspaceId}/invite-link": {
    "contract": "access-request",
@@ -779,6 +819,10 @@
    "contract": "app-platform",
    "name": "refreshCatalog"
   },
+  "POST /admin/apps/github/fetch": {
+   "contract": "app-platform",
+   "name": "fetchGitHubApp"
+  },
   "POST /admin/apps/installs": {
    "contract": "app-platform",
    "name": "install"
@@ -803,10 +847,6 @@
    "contract": "app-platform",
    "name": "uploadPackage"
   },
-  "POST /admin/apps/requests/{requestId}/decide": {
-   "contract": "app-platform",
-   "name": "decideRequest"
-  },
   "POST /app-guests/kv": {
    "contract": "app-platform",
    "name": "guestKV"
@@ -818,14 +858,6 @@
   "POST /app-guests/sessions": {
    "contract": "app-platform",
    "name": "openGuestSession"
-  },
-  "POST /app-requests": {
-   "contract": "app-platform",
-   "name": "requestApp"
-  },
-  "POST /app-self-installs": {
-   "contract": "app-platform",
-   "name": "selfInstall"
   },
   "POST /app-storage": {
    "contract": "app-platform",
@@ -962,6 +994,10 @@
   "POST /files/{id}/capability": {
    "contract": "file-transfer",
    "name": "issueCapability"
+  },
+  "POST /files/{id}/drive-copy": {
+   "contract": "file-transfer",
+   "name": "driveCopy"
   },
   "POST /files/{id}/html-frame": {
    "contract": "app-platform",
@@ -1427,10 +1463,6 @@
    "contract": "app-platform",
    "name": "setPersonSchedule"
   },
-  "PUT /admin/apps/allowlist": {
-   "contract": "app-platform",
-   "name": "setAllowlist"
-  },
   "PUT /admin/apps/installs/{installId}/credentials": {
    "contract": "app-platform",
    "name": "setCredentialsPolicy"
@@ -1551,6 +1583,10 @@
    "contract": "enterprise-mcp-governance",
    "name": "updatePolicy"
   },
+  "PUT /organizations/{organizationId}/platform-apps/{appId}": {
+   "contract": "organization",
+   "name": "setPlatformApp"
+  },
   "PUT /organizations/{organizationId}/sharing-security-policy": {
    "contract": "organization",
    "name": "updateSharingSecurityPolicy"
@@ -1649,6 +1685,10 @@
      {
       "name": "role",
       "type": "\"view\" | \"comment\" | \"edit\" | \"full_access\""
+     },
+     {
+      "name": "message",
+      "type": "string"
      }
     ],
     "AccessRequestMemberInput": [
@@ -1719,6 +1759,10 @@
       "type": "Array<string | { title: string; linked: true }>"
      },
      {
+      "name": "pageClosed",
+      "type": "boolean"
+     },
+     {
       "name": "principalType",
       "type": "\"user\" | \"email\""
      },
@@ -1777,6 +1821,10 @@
      {
       "name": "mailFailed",
       "type": "boolean"
+     },
+     {
+      "name": "mailWaitsUntil",
+      "type": "number"
      }
     ],
     "AccessRequestList": [
@@ -2411,18 +2459,6 @@
      {
       "name": "settings",
       "type": "AppPlatformSettings"
-     },
-     {
-      "name": "allowlist",
-      "type": "AppAllowlistEntry[]"
-     },
-     {
-      "name": "requests",
-      "type": "AppRequest[]"
-     },
-     {
-      "name": "requestsNextCursor",
-      "type": "string"
      }
     ],
     "AppTenancy": [
@@ -2656,7 +2692,7 @@
     "AppAvailability": [
      {
       "name": "state",
-      "type": "\"usable\" | \"notInstalled\" | \"stopped\" | \"revoked\" | \"notGranted\" | \"otherOrganization\" | \"trashed\" | \"guest\""
+      "type": "\"usable\" | \"notInstalled\" | \"stopped\" | \"revoked\" | \"notGranted\" | \"otherOrganization\" | \"trashed\" | \"guest\" | \"service\""
      },
      {
       "name": "name",
@@ -2671,15 +2707,11 @@
       "type": "number"
      },
      {
-      "name": "installPolicy",
+      "name": "servicePath",
       "type": "string"
      },
      {
       "name": "canManage",
-      "type": "boolean"
-     },
-     {
-      "name": "canAdd",
       "type": "boolean"
      }
     ],
@@ -2775,6 +2807,10 @@
       "type": "Record<string, string>"
      },
      {
+      "name": "iconUrl",
+      "type": "string"
+     },
+     {
       "name": "description",
       "type": "Record<string, string>"
      },
@@ -2784,6 +2820,10 @@
      },
      {
       "name": "tenancyName",
+      "type": "string"
+     },
+     {
+      "name": "digest",
       "type": "string"
      },
      {
@@ -3181,6 +3221,10 @@
       "type": "string"
      },
      {
+      "name": "digest",
+      "type": "string"
+     },
+     {
       "name": "name",
       "type": "Record<string, string>"
      },
@@ -3241,10 +3285,6 @@
      {
       "name": "homeScreenAppsOff",
       "type": "boolean"
-     },
-     {
-      "name": "installPolicy",
-      "type": "\"admins\" | \"request\" | \"allowlist\""
      },
      {
       "name": "unsignedAppsOff",
@@ -3479,6 +3519,10 @@
       "type": "string"
      },
      {
+      "name": "service",
+      "type": "string"
+     },
+     {
       "name": "appName",
       "type": "Record<string, string>"
      },
@@ -3516,6 +3560,10 @@
      },
      {
       "name": "tenancy",
+      "type": "string"
+     },
+     {
+      "name": "service",
       "type": "string"
      },
      {
@@ -4931,6 +4979,172 @@
      {
       "name": "revoked",
       "type": "boolean"
+     },
+     {
+      "name": "kind",
+      "type": "\"page-plugin\" | \"service-app\""
+     },
+     {
+      "name": "minLeafen",
+      "type": "string"
+     },
+     {
+      "name": "fits",
+      "type": "boolean"
+     },
+     {
+      "name": "keyFingerprint",
+      "type": "string"
+     },
+     {
+      "name": "uses",
+      "type": "AppCatalogServiceUse[]"
+     },
+     {
+      "name": "agent",
+      "type": "boolean"
+     },
+     {
+      "name": "schedules",
+      "type": "number"
+     },
+     {
+      "name": "relay",
+      "type": "AppCatalogRelay[]"
+     },
+     {
+      "name": "reaches",
+      "type": "AppCatalogReaches"
+     },
+     {
+      "name": "devices",
+      "type": "(\"mobile\" | \"desktop\")[]"
+     },
+     {
+      "name": "screenshots",
+      "type": "AppCatalogScreenshots"
+     },
+     {
+      "name": "license",
+      "type": "string"
+     },
+     {
+      "name": "changes",
+      "type": "Record<string, string>"
+     },
+     {
+      "name": "repo",
+      "type": "string"
+     }
+    ],
+    "AppCatalogServiceUse": [
+     {
+      "name": "service",
+      "type": "string"
+     },
+     {
+      "name": "may",
+      "type": "\"read\" | \"change\""
+     },
+     {
+      "name": "why",
+      "type": "Record<string, string>"
+     }
+    ],
+    "AppCatalogRelay": [
+     {
+      "name": "url",
+      "type": "string"
+     },
+     {
+      "name": "privateNetwork",
+      "type": "boolean"
+     },
+     {
+      "name": "secrets",
+      "type": "string[]"
+     }
+    ],
+    "AppCatalogReaches": [
+     {
+      "name": "sockets",
+      "type": "AppCatalogSocket[]"
+     },
+     {
+      "name": "credentials",
+      "type": "Record<string, string>[]"
+     },
+     {
+      "name": "logins",
+      "type": "string[]"
+     },
+     {
+      "name": "direct",
+      "type": "string[]"
+     },
+     {
+      "name": "webhooks",
+      "type": "Record<string, string>[]"
+     },
+     {
+      "name": "endpoints",
+      "type": "AppCatalogEndpoint[]"
+     },
+     {
+      "name": "device",
+      "type": "string[]"
+     },
+     {
+      "name": "webrtc",
+      "type": "boolean"
+     }
+    ],
+    "AppCatalogSocket": [
+     {
+      "name": "url",
+      "type": "string"
+     },
+     {
+      "name": "privateNetwork",
+      "type": "boolean"
+     },
+     {
+      "name": "setting",
+      "type": "Record<string, string>"
+     }
+    ],
+    "AppCatalogEndpoint": [
+     {
+      "name": "name",
+      "type": "Record<string, string>"
+     },
+     {
+      "name": "public",
+      "type": "boolean"
+     }
+    ],
+    "AppCatalogScreenshots": [
+     {
+      "name": "mobile",
+      "type": "AppCatalogScreenshot[]"
+     },
+     {
+      "name": "desktop",
+      "type": "AppCatalogScreenshot[]"
+     }
+    ],
+    "AppCatalogScreenshot": [
+     {
+      "name": "url",
+      "type": "string"
+     },
+     {
+      "name": "width",
+      "type": "number"
+     },
+     {
+      "name": "height",
+      "type": "number"
      }
     ],
     "AppCatalogBrowse": [
@@ -4945,232 +5159,6 @@
      {
       "name": "categories",
       "type": "string[]"
-     }
-    ],
-    "AppPersonCatalogEntry": [
-     {
-      "name": "iconUrl",
-      "type": "string"
-     },
-     {
-      "name": "catalogId",
-      "type": "string"
-     },
-     {
-      "name": "catalogName",
-      "type": "string"
-     },
-     {
-      "name": "id",
-      "type": "string"
-     },
-     {
-      "name": "name",
-      "type": "Record<string, string>"
-     },
-     {
-      "name": "summary",
-      "type": "Record<string, string>"
-     },
-     {
-      "name": "developer",
-      "type": "string"
-     },
-     {
-      "name": "category",
-      "type": "string"
-     },
-     {
-      "name": "reviewed",
-      "type": "boolean"
-     },
-     {
-      "name": "network",
-      "type": "string"
-     },
-     {
-      "name": "risk",
-      "type": "string"
-     },
-     {
-      "name": "featured",
-      "type": "boolean"
-     },
-     {
-      "name": "allowed",
-      "type": "boolean"
-     },
-     {
-      "name": "request",
-      "type": "\"\" | \"pending\" | \"declined\""
-     },
-     {
-      "name": "usable",
-      "type": "boolean"
-     },
-     {
-      "name": "slug",
-      "type": "string"
-     },
-     {
-      "name": "fullPage",
-      "type": "boolean"
-     },
-     {
-      "name": "installed",
-      "type": "boolean"
-     },
-     {
-      "name": "inTrash",
-      "type": "boolean"
-     },
-     {
-      "name": "stopped",
-      "type": "\"stopped\" | \"emergency\" | \"revoked\""
-     },
-     {
-      "name": "unavailable",
-      "type": "\"guest\" | \"notGranted\""
-     }
-    ],
-    "AppPersonCatalog": [
-     {
-      "name": "policy",
-      "type": "\"admins\" | \"request\" | \"allowlist\""
-     },
-     {
-      "name": "apps",
-      "type": "AppPersonCatalogEntry[]"
-     },
-     {
-      "name": "categories",
-      "type": "string[]"
-     },
-     {
-      "name": "canManage",
-      "type": "boolean"
-     }
-    ],
-    "AppRequestInput": [
-     {
-      "name": "catalogId",
-      "type": "string"
-     },
-     {
-      "name": "appId",
-      "type": "string"
-     },
-     {
-      "name": "tenancyKey",
-      "type": "string"
-     },
-     {
-      "name": "reason",
-      "type": "string"
-     }
-    ],
-    "AppRequest": [
-     {
-      "name": "id",
-      "type": "string"
-     },
-     {
-      "name": "catalogId",
-      "type": "string"
-     },
-     {
-      "name": "appId",
-      "type": "string"
-     },
-     {
-      "name": "appName",
-      "type": "Record<string, string>"
-     },
-     {
-      "name": "personId",
-      "type": "string"
-     },
-     {
-      "name": "personName",
-      "type": "string"
-     },
-     {
-      "name": "tenancyKey",
-      "type": "string"
-     },
-     {
-      "name": "tenancyName",
-      "type": "string"
-     },
-     {
-      "name": "reason",
-      "type": "string"
-     },
-     {
-      "name": "status",
-      "type": "\"pending\" | \"approved\" | \"declined\""
-     },
-     {
-      "name": "created",
-      "type": "number"
-     },
-     {
-      "name": "installedId",
-      "type": "string"
-     },
-     {
-      "name": "listed",
-      "type": "boolean"
-     }
-    ],
-    "AppRequestList": [
-     {
-      "name": "requests",
-      "type": "AppRequest[]"
-     },
-     {
-      "name": "nextCursor",
-      "type": "string"
-     }
-    ],
-    "AppRequestDecision": [
-     {
-      "name": "approve",
-      "type": "boolean"
-     }
-    ],
-    "AppAllowlistEntry": [
-     {
-      "name": "catalogId",
-      "type": "string"
-     },
-     {
-      "name": "appId",
-      "type": "string"
-     }
-    ],
-    "AppAllowlist": [
-     {
-      "name": "apps",
-      "type": "AppAllowlistEntry[]"
-     }
-    ],
-    "AppSelfInstallInput": [
-     {
-      "name": "catalogId",
-      "type": "string"
-     },
-     {
-      "name": "appId",
-      "type": "string"
-     },
-     {
-      "name": "tenancyKey",
-      "type": "string"
-     },
-     {
-      "name": "acceptPermissionsHash",
-      "type": "string"
      }
     ],
     "AppConsent": [
@@ -5435,6 +5423,10 @@
       "type": "string"
      },
      {
+      "name": "targetBlockIds",
+      "type": "string[]"
+     },
+     {
       "name": "operation",
       "type": "BlockMoveOperation"
      },
@@ -5452,6 +5444,14 @@
      },
      {
       "name": "errorCode",
+      "type": "string"
+     },
+     {
+      "name": "split",
+      "type": "UndoHoldSplit"
+     },
+     {
+      "name": "message",
       "type": "string"
      },
      {
@@ -5987,7 +5987,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "preview",
@@ -6064,6 +6064,10 @@
      {
       "name": "changes",
       "type": "NotificationPropertyChange[]"
+     },
+     {
+      "name": "workspaceId",
+      "type": "string"
      }
     ],
     "NotificationPropertyChange": [
@@ -6073,11 +6077,15 @@
      },
      {
       "name": "before",
-      "type": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }"
+      "type": "{ type: string; value: unknown; spans?: TextSpan[] }"
      },
      {
       "name": "after",
-      "type": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }"
+      "type": "{ type: string; value: unknown; spans?: TextSpan[] }"
+     },
+     {
+      "name": "relationTitles",
+      "type": "Record<string, string>"
      }
     ],
     "NotificationChangedProperty": [
@@ -6166,6 +6174,54 @@
      {
       "name": "withoutAccess",
       "type": "string[]"
+     }
+    ],
+    "NotificationInboxAcrossResponse": [
+     {
+      "name": "items",
+      "type": "NotificationInboxRecord[]"
+     },
+     {
+      "name": "actorProfiles",
+      "type": "CommentActorProfile[]"
+     },
+     {
+      "name": "unreadCount",
+      "type": "number"
+     },
+     {
+      "name": "total",
+      "type": "number"
+     },
+     {
+      "name": "hasMore",
+      "type": "boolean"
+     },
+     {
+      "name": "workspaces",
+      "type": "NotificationInboxAcrossWorkspace[]"
+     },
+     {
+      "name": "unreached",
+      "type": "string[]"
+     }
+    ],
+    "NotificationInboxAcrossWorkspace": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "unreadCount",
+      "type": "number"
+     },
+     {
+      "name": "total",
+      "type": "number"
      }
     ],
     "NotificationActivityInput": [
@@ -6630,6 +6686,50 @@
      {
       "name": "typing",
       "type": "string"
+     },
+     {
+      "name": "rowTemplates",
+      "type": "GraphRowTemplateFill[]"
+     },
+     {
+      "name": "rowValues",
+      "type": "GraphRowValuesTurn"
+     },
+     {
+      "name": "byRoute",
+      "type": "GraphMutationRouteCall[]"
+     }
+    ],
+    "GraphMutationRouteCall": [
+     {
+      "name": "method",
+      "type": "string"
+     },
+     {
+      "name": "path",
+      "type": "string"
+     },
+     {
+      "name": "body",
+      "type": "unknown"
+     }
+    ],
+    "GraphRowValuesTurn": [
+     {
+      "name": "rowId",
+      "type": "string"
+     },
+     {
+      "name": "values",
+      "type": "Record<string, GraphRowValue>"
+     },
+     {
+      "name": "expected",
+      "type": "Record<string, GraphRowValue>"
+     },
+     {
+      "name": "options",
+      "type": "Record<string, { id: string; name: string; color: string; group?: string }[]>"
      }
     ],
     "GraphRowTemplateFill": [
@@ -7270,6 +7370,10 @@
       "type": "boolean"
      },
      {
+      "name": "existing",
+      "type": "boolean"
+     },
+     {
       "name": "values",
       "type": "Record<string, GraphRowValue>"
      },
@@ -7545,8 +7649,20 @@
       "type": "boolean"
      },
      {
+      "name": "changedBlocksOnly",
+      "type": "boolean"
+     },
+     {
+      "name": "goneBlocks",
+      "type": "string[]"
+     },
+     {
       "name": "words",
       "type": "string"
+     },
+     {
+      "name": "splits",
+      "type": "UndoSplitNote[]"
      }
     ],
     "GraphOperation": [
@@ -8539,6 +8655,10 @@
       "type": "string | null"
      },
      {
+      "name": "holdsSubitems",
+      "type": "boolean"
+     },
+     {
       "name": "position",
       "type": "string"
      },
@@ -8727,12 +8847,20 @@
       "type": "boolean"
      },
      {
+      "name": "restoreClosed",
+      "type": "boolean"
+     },
+     {
       "name": "manageAccess",
       "type": "boolean"
      },
      {
       "name": "relatedPages",
       "type": "DatabaseRowPageRelatedPage[]"
+     },
+     {
+      "name": "relatedProperties",
+      "type": "Record<string, DatabaseRowPageProperty[]>"
      },
      {
       "name": "wiki",
@@ -8783,6 +8911,10 @@
      {
       "name": "untitledName",
       "type": "string"
+     },
+     {
+      "name": "values",
+      "type": "Record<string, DatabaseRowPageValue>"
      }
     ],
     "DatabaseRowPageWiki": [
@@ -8943,6 +9075,18 @@
      {
       "name": "expectedAuthorityRevision",
       "type": "number"
+     },
+     {
+      "name": "mutationId",
+      "type": "string"
+     },
+     {
+      "name": "madeMsAgo",
+      "type": "number"
+     },
+     {
+      "name": "after",
+      "type": "string[]"
      }
     ],
     "DatabaseRowPageLockForMeInput": [
@@ -9005,6 +9149,14 @@
      {
       "name": "tableOfContentsDisplay",
       "type": "string"
+     },
+     {
+      "name": "mutationId",
+      "type": "string"
+     },
+     {
+      "name": "asHeld",
+      "type": "boolean"
      }
     ],
     "DatabaseRowPageArchiveInput": [
@@ -9015,6 +9167,18 @@
      {
       "name": "expectedAuthorityRevision",
       "type": "number"
+     },
+     {
+      "name": "mutationId",
+      "type": "string"
+     },
+     {
+      "name": "madeMsAgo",
+      "type": "number"
+     },
+     {
+      "name": "after",
+      "type": "string[]"
      }
     ],
     "DatabaseRowTrashItem": [
@@ -9163,6 +9327,14 @@
      {
       "name": "omitMissingProperties",
       "type": "boolean"
+     },
+     {
+      "name": "madeMsAgo",
+      "type": "number"
+     },
+     {
+      "name": "after",
+      "type": "string[]"
      }
     ],
     "DatabaseRowPageFromPageInput": [
@@ -9243,6 +9415,24 @@
      {
       "name": "inTrash",
       "type": "boolean | null"
+     },
+     {
+      "name": "madeMsAgo",
+      "type": "number"
+     },
+     {
+      "name": "after",
+      "type": "string[]"
+     }
+    ],
+    "DatabaseRowPageTrashAlongResponse": [
+     {
+      "name": "rowId",
+      "type": "string"
+     },
+     {
+      "name": "subitems",
+      "type": "number"
      }
     ],
     "DatabaseRowPageActionResponse": [
@@ -9440,7 +9630,7 @@
     "DatabaseStarterApplyResponse": [
      {
       "name": "receipt",
-      "type": "import(\"./contentGraphWire.generated\").GraphMutationReceipt"
+      "type": "GraphMutationReceipt"
      },
      {
       "name": "dataSourceId",
@@ -9454,7 +9644,7 @@
     "DatabaseStarterSourceViewsResponse": [
      {
       "name": "views",
-      "type": "import(\"./contentGraph\").GraphView[]"
+      "type": "GraphView[]"
      },
      {
       "name": "nextCursor",
@@ -10051,6 +10241,34 @@
      {
       "name": "created",
       "type": "number"
+     },
+     {
+      "name": "createdBy",
+      "type": "string"
+     },
+     {
+      "name": "updated",
+      "type": "number"
+     },
+     {
+      "name": "lastEditedBy",
+      "type": "string"
+     },
+     {
+      "name": "subitemParentId",
+      "type": "string"
+     },
+     {
+      "name": "holdsSubitems",
+      "type": "boolean"
+     },
+     {
+      "name": "workspaceId",
+      "type": "string"
+     },
+     {
+      "name": "dueKind",
+      "type": "\"overdue\" | \"today\" | \"soon\" | \"later\" | \"undated\""
      }
     ],
     "DatabaseMyTaskDue": [
@@ -10087,6 +10305,68 @@
      {
       "name": "nextCursor",
       "type": "string"
+     },
+     {
+      "name": "dueCounts",
+      "type": "DatabaseMyTasksDueCounts"
+     }
+    ],
+    "DatabaseMyTasksAcross": [
+     {
+      "name": "tasks",
+      "type": "DatabaseMyTask[]"
+     },
+     {
+      "name": "nextCursor",
+      "type": "string"
+     },
+     {
+      "name": "dueCounts",
+      "type": "DatabaseMyTasksDueCounts"
+     },
+     {
+      "name": "workspaces",
+      "type": "DatabaseMyTasksAcrossWorkspace[]"
+     },
+     {
+      "name": "unreached",
+      "type": "string[]"
+     }
+    ],
+    "DatabaseMyTasksAcrossWorkspace": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "dueCounts",
+      "type": "DatabaseMyTasksDueCounts"
+     }
+    ],
+    "DatabaseMyTasksDueCounts": [
+     {
+      "name": "overdue",
+      "type": "number"
+     },
+     {
+      "name": "today",
+      "type": "number"
+     },
+     {
+      "name": "soon",
+      "type": "number"
+     },
+     {
+      "name": "later",
+      "type": "number"
+     },
+     {
+      "name": "undated",
+      "type": "number"
      }
     ],
     "DatabaseMyTaskSource": [
@@ -10670,7 +10950,7 @@
      },
      {
       "name": "scim",
-      "type": "import(\"./enterpriseSCIMWire.generated\").SCIMConfiguration"
+      "type": "SCIMConfiguration"
      },
      {
       "name": "administrators",
@@ -10823,6 +11103,14 @@
      {
       "name": "members",
       "type": "SSOConnectionAdministrator[]"
+     },
+     {
+      "name": "hasMore",
+      "type": "boolean"
+     },
+     {
+      "name": "nextCursor",
+      "type": "string"
      }
     ],
     "CompanyGroupList": [
@@ -11473,6 +11761,16 @@
       "name": "expiresAt",
       "type": "number"
      }
+    ],
+    "FileDriveCopy": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "webViewLink",
+      "type": "string"
+     }
     ]
    },
    "enums": {
@@ -11492,7 +11790,9 @@
      "disk-full-administrator",
      "disk-small-administrator",
      "railway-volume-full",
-     "railway-volume-small"
+     "railway-volume-small",
+     "disk-away",
+     "disk-away-administrator"
     ]
    }
   },
@@ -12091,6 +12391,24 @@
      {
       "name": "form",
       "type": "FormViewConfiguration"
+     },
+     {
+      "name": "base",
+      "type": "FormConfigureBase"
+     }
+    ],
+    "FormConfigureBase": [
+     {
+      "name": "audience",
+      "type": "FormAudience"
+     },
+     {
+      "name": "submitterAccess",
+      "type": "FormSubmitterAccess"
+     },
+     {
+      "name": "form",
+      "type": "FormViewConfiguration"
      }
     ],
     "FormLinkResponse": [
@@ -12377,6 +12695,10 @@
      {
       "name": "confirmation",
       "type": "FormSubmitConfiguration"
+     },
+     {
+      "name": "copyTicket",
+      "type": "string"
      }
     ],
     "FormResponseCopyRequest": [
@@ -12390,6 +12712,10 @@
      },
      {
       "name": "requestId",
+      "type": "string"
+     },
+     {
+      "name": "copyTicket",
       "type": "string"
      }
     ],
@@ -12549,6 +12875,46 @@
       "type": "number"
      }
     ],
+    "MCPConnectionListAppUse": [
+     {
+      "name": "service",
+      "type": "string"
+     },
+     {
+      "name": "title",
+      "type": "string"
+     },
+     {
+      "name": "may",
+      "type": "\"read\" | \"change\""
+     }
+    ],
+    "MCPConnectionListApp": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "appId",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "uses",
+      "type": "MCPConnectionListAppUse[]"
+     },
+     {
+      "name": "allowedAt",
+      "type": "number"
+     },
+     {
+      "name": "lastUsedAt",
+      "type": "number | null"
+     }
+    ],
     "MCPConnectionListResponse": [
      {
       "name": "authorityRevision",
@@ -12573,6 +12939,10 @@
      {
       "name": "keyDays",
       "type": "MCPConnectionListKeyDays[]"
+     },
+     {
+      "name": "apps",
+      "type": "MCPConnectionListApp[]"
      }
     ],
     "OrganizationUserKeyPolicy": [
@@ -13046,7 +13416,7 @@
      },
      {
       "name": "usedBy",
-      "type": "import(\"./appPlatformWire.generated\").AppTenancyPerson[]"
+      "type": "AppTenancyPerson[]"
      }
     ],
     "OrganizationAppList": [
@@ -13080,6 +13450,54 @@
      },
      {
       "name": "overseen",
+      "type": "boolean"
+     }
+    ],
+    "OrganizationPlatformAppList": [
+     {
+      "name": "canManage",
+      "type": "boolean"
+     },
+     {
+      "name": "off",
+      "type": "string[]"
+     },
+     {
+      "name": "apps",
+      "type": "OrganizationPlatformAppListing[]"
+     }
+    ],
+    "OrganizationPlatformAppListing": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "slug",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "icon",
+      "type": "string"
+     }
+    ],
+    "OrganizationPlatformAppInput": [
+     {
+      "name": "on",
+      "type": "boolean"
+     }
+    ],
+    "OrganizationPlatformApp": [
+     {
+      "name": "appId",
+      "type": "string"
+     },
+     {
+      "name": "on",
       "type": "boolean"
      }
     ],
@@ -13675,6 +14093,10 @@
       "type": "boolean"
      },
      {
+      "name": "membersNextCursor",
+      "type": "string | null"
+     },
+     {
       "name": "createdAt",
       "type": "string"
      },
@@ -13781,6 +14203,18 @@
       "type": "OrganizationSettingsMember[]"
      },
      {
+      "name": "memberCount",
+      "type": "number"
+     },
+     {
+      "name": "membersNextCursor",
+      "type": "string | null"
+     },
+     {
+      "name": "adminRoleMembers",
+      "type": "OrganizationSettingsMember[]"
+     },
+     {
       "name": "groups",
       "type": "OrganizationSettingsGroup[]"
      },
@@ -13795,6 +14229,92 @@
      {
       "name": "hasMore",
       "type": "boolean"
+     }
+    ],
+    "OrganizationSettingsMembers": [
+     {
+      "name": "organizationId",
+      "type": "string"
+     },
+     {
+      "name": "sort",
+      "type": "OrganizationSettingsMemberSort"
+     },
+     {
+      "name": "order",
+      "type": "OrganizationSettingsMemberOrder"
+     },
+     {
+      "name": "query",
+      "type": "string"
+     },
+     {
+      "name": "members",
+      "type": "OrganizationSettingsMember[]"
+     },
+     {
+      "name": "memberCount",
+      "type": "number"
+     },
+     {
+      "name": "nextCursor",
+      "type": "string | null"
+     },
+     {
+      "name": "hasMore",
+      "type": "boolean"
+     }
+    ],
+    "OrganizationSettingsGroupMembers": [
+     {
+      "name": "organizationId",
+      "type": "string"
+     },
+     {
+      "name": "groupId",
+      "type": "string"
+     },
+     {
+      "name": "managedBy",
+      "type": "OrganizationGroupAuthority"
+     },
+     {
+      "name": "query",
+      "type": "string"
+     },
+     {
+      "name": "members",
+      "type": "OrganizationSettingsGroupMember[]"
+     },
+     {
+      "name": "nextCursor",
+      "type": "string | null"
+     },
+     {
+      "name": "hasMore",
+      "type": "boolean"
+     }
+    ],
+    "OrganizationSettingsGroupCandidates": [
+     {
+      "name": "organizationId",
+      "type": "string"
+     },
+     {
+      "name": "groupId",
+      "type": "string"
+     },
+     {
+      "name": "query",
+      "type": "string"
+     },
+     {
+      "name": "limit",
+      "type": "number"
+     },
+     {
+      "name": "people",
+      "type": "OrganizationSettingsGroupMember[]"
      }
     ],
     "OrganizationSettingsMutationInput": [
@@ -13817,6 +14337,10 @@
      {
       "name": "secondaryTargetId",
       "type": "string"
+     },
+     {
+      "name": "secondaryTargetIds",
+      "type": "string[]"
      },
      {
       "name": "value",
@@ -13861,6 +14385,14 @@
     ]
    },
    "enums": {
+    "OrganizationSettingsMemberSort": [
+     "user",
+     "role"
+    ],
+    "OrganizationSettingsMemberOrder": [
+     "asc",
+     "desc"
+    ],
     "OrganizationRole": [
      "owner",
      "admin",
@@ -14964,6 +15496,10 @@
       "type": "Record<string, PageHistoryRelationRowIcon>"
      },
      {
+      "name": "relationRowsOutOfSight",
+      "type": "Record<string, string[]>"
+     },
+     {
       "name": "nextCursor",
       "type": "string | null"
      },
@@ -15079,11 +15615,11 @@
      },
      {
       "name": "fromSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "toSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      }
     ],
     "PageHistoryChangesResponse": [
@@ -15582,7 +16118,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "icon",
@@ -15886,7 +16422,11 @@
      },
      {
       "name": "inviteMail",
-      "type": "\"limited\" | \"failed\""
+      "type": "\"waiting\" | \"limited\" | \"failed\""
+     },
+     {
+      "name": "mailWaitsUntil",
+      "type": "number"
      }
     ],
     "PublicMutationOtherAccess": [
@@ -16867,7 +17407,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "pageKind",
@@ -16893,7 +17433,7 @@
      },
      {
       "name": "nameSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "recording",
@@ -17446,6 +17986,10 @@
      },
      {
       "name": "principalOptions",
+      "type": "TeamspacePrincipalOption[]"
+     },
+     {
+      "name": "listedPrincipals",
       "type": "TeamspacePrincipalOption[]"
      },
      {
@@ -18379,7 +18923,7 @@
      },
      {
       "name": "spans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "propertyType",
@@ -18400,6 +18944,14 @@
      {
       "name": "propertyConfig",
       "type": "Record<string, unknown>"
+     },
+     {
+      "name": "cleared",
+      "type": "boolean"
+     },
+     {
+      "name": "relationTitles",
+      "type": "Record<string, string>"
      },
      {
       "name": "blockType",
@@ -18427,7 +18979,7 @@
      },
      {
       "name": "wasSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      }
     ],
     "WorkspaceActivityChangesResponse": [
@@ -19162,7 +19714,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "content",
@@ -19576,7 +20128,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "icon",
@@ -19622,7 +20174,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "icon",
@@ -20061,6 +20613,28 @@
       "type": "WorkspaceMemberGroup[]"
      }
     ],
+    "WorkspaceMemberMembershipsResponse": [
+     {
+      "name": "userId",
+      "type": "string"
+     },
+     {
+      "name": "teamspaceCount",
+      "type": "number"
+     },
+     {
+      "name": "teamspaces",
+      "type": "WorkspaceMemberTeamspace[]"
+     },
+     {
+      "name": "groupCount",
+      "type": "number"
+     },
+     {
+      "name": "groups",
+      "type": "WorkspaceMemberGroup[]"
+     }
+    ],
     "WorkspaceMemberTeamspace": [
      {
       "name": "id",
@@ -20127,6 +20701,10 @@
       "type": "boolean"
      },
      {
+      "name": "mailWaitsUntil",
+      "type": "number"
+     },
+     {
       "name": "restricted",
       "type": "boolean"
      }
@@ -20157,12 +20735,32 @@
       "type": "WorkspaceMemberInvitation[]"
      },
      {
+      "name": "invitationCount",
+      "type": "number"
+     },
+     {
+      "name": "invitationsNext",
+      "type": "string"
+     },
+     {
       "name": "nextCursor",
       "type": "string | null"
      },
      {
       "name": "memberRequests",
       "type": "boolean"
+     },
+     {
+      "name": "peopleCount",
+      "type": "number"
+     },
+     {
+      "name": "ownerCount",
+      "type": "number"
+     },
+     {
+      "name": "listedCount",
+      "type": "number"
      }
     ],
     "WorkspaceGuestPage": [
@@ -20342,6 +20940,32 @@
      },
      {
       "name": "url",
+      "type": "string"
+     },
+     {
+      "name": "signupToken",
+      "type": "string"
+     },
+     {
+      "name": "mailWaitsUntil",
+      "type": "number"
+     }
+    ],
+    "WorkspaceMemberInvitationListResponse": [
+     {
+      "name": "workspaceId",
+      "type": "string"
+     },
+     {
+      "name": "invitations",
+      "type": "WorkspaceMemberInvitation[]"
+     },
+     {
+      "name": "count",
+      "type": "number"
+     },
+     {
+      "name": "nextCursor",
       "type": "string"
      }
     ],
@@ -20626,7 +21250,7 @@
      },
      {
       "name": "database",
-      "type": "import(\"./workspaceSearchWire.generated\").WorkspaceSearchDatabaseResult"
+      "type": "WorkspaceSearchDatabaseResult"
      }
     ],
     "DatabaseVisit": [
@@ -20648,7 +21272,7 @@
      },
      {
       "name": "database",
-      "type": "import(\"./workspaceSearchWire.generated\").WorkspaceSearchDatabaseResult"
+      "type": "WorkspaceSearchDatabaseResult"
      },
      {
       "name": "viewBlock",
@@ -20680,7 +21304,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "icon",
@@ -20768,7 +21392,7 @@
      },
      {
       "name": "titleSpans",
-      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
+      "type": "TextSpan[]"
      },
      {
       "name": "icon",
@@ -20928,7 +21552,7 @@
      },
      {
       "name": "partial",
-      "type": "\"length\" | \"size\""
+      "type": "\"length\" | \"size\" | \"unread\""
      }
     ],
     "WorkspaceDocumentActor": [
@@ -20969,6 +21593,10 @@
       "type": "string"
      },
      {
+      "name": "service",
+      "type": "string"
+     },
+     {
       "name": "opener",
       "type": "string"
      },
@@ -20993,6 +21621,60 @@
      {
       "name": "document",
       "type": "WorkspaceDocument"
+     }
+    ],
+    "ServiceFileOpeners": [
+     {
+      "name": "openers",
+      "type": "ServiceFileOpener[]"
+     }
+    ],
+    "ServiceFileOpener": [
+     {
+      "name": "service",
+      "type": "string"
+     },
+     {
+      "name": "key",
+      "type": "string"
+     },
+     {
+      "name": "slug",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "Record<string, string>"
+     },
+     {
+      "name": "types",
+      "type": "string[]"
+     },
+     {
+      "name": "edit",
+      "type": "boolean"
+     },
+     {
+      "name": "newFiles",
+      "type": "ServiceNewFile[]"
+     },
+     {
+      "name": "screen",
+      "type": "string"
+     },
+     {
+      "name": "alpha",
+      "type": "boolean"
+     }
+    ],
+    "ServiceNewFile": [
+     {
+      "name": "type",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "Record<string, string>"
      }
     ]
    },
@@ -21076,7 +21758,11 @@
      "pptx",
      "pdf",
      "hwp",
-     "hwpx"
+     "hwpx",
+     "image",
+     "video",
+     "audio",
+     "other"
     ],
     "WorkspaceDocumentSort": [
      "recent",

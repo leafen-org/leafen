@@ -114,6 +114,8 @@
     "deletedPageForever": "Permanent verwyder",
     "legalHoldKeepsPage": "'n Aktiewe regsbewaring beskerm hierdie bladsy, so dit kan nie verwyder word nie. Dit kan verwyder word sodra die bewaring opgehef is.",
     "couldntDeletePageForever": "Kon nie bladsy verwyder nie",
+    "pageGoneMeanwhile": "Hierdie bladsy is intussen elders permanent uitgevee, of jy kan dit nie meer oopmaak nie.",
+    "destinationGoneMeanwhile": "Die bladsy waarna jy dit skuif, is intussen permanent uitgevee, of jy kan dit nie meer oopmaak nie.",
     "couldntChangePageLock": "Kon nie die bladsyslot verander nie",
     "couldntChangeLockForMe": "Kon nie die bladsyslot vir jou verander nie",
     "copiedContents": "Bladsyinhoud gekopieer",
@@ -218,6 +220,15 @@
     "sprintsDetail": "Die {{name}}-sprints is gekoppel. As jy hulle agterlaat, kan dit probleme veroorsaak nadat hulle skei.",
     "sprintsAlone": "Verwyder net {{name}}",
     "sprintsBoth": "Verwyder ook {{name}}-sprints"
+  },
+  "trashRows": {
+    "titleOne": "Skuif hierdie item na die asblik?",
+    "titleMany": "Skuif hierdie items na die asblik?",
+    "detailOne_one": "{{count}} subitem daaronder gaan ook na die asblik",
+    "detailOne_other": "{{count}} subitems daaronder gaan ook na die asblik",
+    "detailMany_one": "{{count}} subitem onder dié items gaan ook na die asblik",
+    "detailMany_other": "{{count}} subitems onder dié items gaan ook na die asblik",
+    "detailUncounted": "Die subitems daaronder gaan ook na die asblik"
   },
   "phone": {
     "page": "Bladsy",

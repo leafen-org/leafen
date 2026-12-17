@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -105,8 +104,8 @@ func setMCPServiceAlwaysAllowed(app core.App, userID, serviceID string, allowed 
 // approval's address ("approvals/{approvalId}").
 func registerMCPServiceToolChoiceRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/mcp-services/tools/{serviceId}", listMCPServiceToolsRoute)
-	event.Router.PATCH(apiRoot+"/mcp-services/tools/{serviceId}/{tool}", setMCPServiceToolRoute).Bind(apis.BodyLimit(1024))
-	event.Router.PATCH(apiRoot+"/mcp-services/{serviceId}", setMCPServiceRunRoute).Bind(apis.BodyLimit(1024))
+	event.Router.PATCH(apiRoot+"/mcp-services/tools/{serviceId}/{tool}", setMCPServiceToolRoute).Bind(requestBodyLimit(1024))
+	event.Router.PATCH(apiRoot+"/mcp-services/{serviceId}", setMCPServiceRunRoute).Bind(requestBodyLimit(1024))
 }
 
 // listMCPServiceToolsRoute is a window of the service's tools, as its person sets them.

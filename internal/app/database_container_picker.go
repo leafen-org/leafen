@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -61,6 +62,24 @@ type databaseContainerPickerResponse struct {
 	NextCursor string                        `json:"nextCursor,omitempty"`
 }
 
+// databaseContainerPickerProblem is why a list of databases can't be read as
+// asked.
+func databaseContainerPickerProblem(workspaceID, query, adds, lead string, limit, first int) string {
+	switch {
+	case workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength:
+		return queryPathProblem
+	case utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery:
+		return textFieldProblem("q", query, databaseContainerPickerMaximumQuery, false)
+	case first > databaseContainerPickerMaximumFirst:
+		return fmt.Sprintf("first lists %d databases, over %d", first, databaseContainerPickerMaximumFirst)
+	case limit < 1 || limit > databaseContainerPickerMaximumLimit:
+		return queryCountProblem("limit", databaseContainerPickerMaximumLimit, strconv.Itoa(limit))
+	case adds != "" && adds != "rows":
+		return queryChoiceProblem("adds", "rows", adds)
+	}
+	return queryChoiceProblem("lead", "held", lead)
+}
+
 func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -69,11 +88,14 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	query := strings.TrimSpace(event.Request.URL.Query().Get("q"))
 	after := strings.TrimSpace(event.Request.URL.Query().Get("cursor"))
+	refused := func(problem string) error {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the database search scope.", problem))
+	}
 	limit := databaseContainerPickerDefaultLimit
 	if rawLimit := strings.TrimSpace(event.Request.URL.Query().Get("limit")); rawLimit != "" {
 		parsed, err := strconv.Atoi(rawLimit)
 		if err != nil {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the database search scope.")
+			return refused(queryCountProblem("limit", databaseContainerPickerMaximumLimit, rawLimit))
 		}
 		limit = parsed
 	}
@@ -82,7 +104,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	if after != "" {
 		key, ok := readDatabaseContainerPickerCursor(after)
 		if !ok {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the database search scope.")
+			return refused(queryCursorProblem)
 		}
 		cursor = &key
 	}
@@ -90,7 +112,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	for _, id := range strings.Split(event.Request.URL.Query().Get("first"), ",") {
 		if id = strings.TrimSpace(id); id != "" {
 			if len(id) > maxGraphIdentifierLength {
-				return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the database search scope.")
+				return refused(identifierFieldProblem("one of first's IDs", id, maxGraphIdentifierLength, true))
 			}
 			first = append(first, id)
 		}
@@ -106,7 +128,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 		utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery ||
 		len(first) > databaseContainerPickerMaximumFirst ||
 		limit < 1 || limit > databaseContainerPickerMaximumLimit || (adds != "" && adds != "rows") || (lead != "" && lead != "held") {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the database search scope.")
+		return refused(databaseContainerPickerProblem(workspaceID, query, adds, lead, limit, len(first)))
 	}
 	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {

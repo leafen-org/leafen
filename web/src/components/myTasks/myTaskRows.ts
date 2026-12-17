@@ -2,6 +2,7 @@ import type { GraphRow, GraphView } from "@/contentGraph";
 import type { DatabaseMyTask, DatabaseMyTaskSource, DatabaseMyTaskSourceProperty } from "@/databaseToolbarConfigWire.generated";
 import { currentUserFilterValue } from "@/shared/database/queryFilterPolicy";
 import { dueOf } from "./myTaskDue";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 // "내 작업"'s rows: each task of its sources as its own view draws it, and
 // what a change of its status writes to the task's own database
@@ -9,8 +10,22 @@ import { dueOf } from "./myTaskDue";
 
 /** The properties of "내 작업"'s own view over its sources' tasks. */
 export const TITLE = "my-tasks-title", STATUS = "my-tasks-status", ASSIGNEE = "my-tasks-assignee", DUE = "my-tasks-due", SOURCE = "my-tasks-source";
+/** Who made each task and when, who changed it last and when: its page's own, hidden until a view shows them. */
+export const CREATED_BY = "my-tasks-created-by", CREATED_TIME = "my-tasks-created-time", EDITED_TIME = "my-tasks-edited-time",
+  EDITED_BY = "my-tasks-edited-by";
+export const SYSTEM_PROPERTIES = [CREATED_BY, CREATED_TIME, EDITED_TIME, EDITED_BY] as const;
+/**
+ * The order its list shows them in — the status before the task, the hidden
+ * ones by their names — and the one its table does: the task, its status,
+ * when it is due and where it comes from, then who it is assigned to and
+ * who made and last changed it. Each layout keeps its own order
+ * (viewLayoutDefaults.ts); its others start with the task first and the
+ * rest by name.
+ */
+export const LIST_ORDER = [STATUS, TITLE, DUE, SOURCE, ASSIGNEE, CREATED_TIME, CREATED_BY, EDITED_TIME, EDITED_BY];
+export const TABLE_ORDER = [TITLE, STATUS, DUE, SOURCE, ASSIGNEE, ...SYSTEM_PROPERTIES];
 export const GROUPS = ["todo", "inProgress", "complete"] as const;
-export const MY_TASKS_TAB_ICON = "checkmark-square:lightgray", MY_TASKS_PATH = "/my-tasks";
+export const MY_TASKS_TAB_ICON = "checkmark-square:lightgray", MY_TASKS_PATH = pagesAddress("/my-tasks");
 export const GROUP_COLORS = { todo: "default", inProgress: "blue", complete: "green" } as const;
 
 export type Group = (typeof GROUPS)[number];
@@ -97,9 +112,15 @@ export function taskWithStatusSet(task: DatabaseMyTask, source: DatabaseMyTaskSo
  */
 export const taskRow = (task: DatabaseMyTask, sourceId: string, position: string, shown?: GraphRow["values"]): GraphRow => ({
   id: task.rowId, dataSourceId: sourceId, subitemParentId: null, position,
+  // Its page's own times and people, which its system properties read as a database's rows' do.
+  ...(task.created ? { createdAt: new Date(task.created).toISOString() } : {}), ...(task.createdBy ? { createdBy: task.createdBy } : {}),
+  ...(task.updated ? { updatedAt: new Date(task.updated).toISOString() } : {}), ...(task.lastEditedBy ? { lastEditedBy: task.lastEditedBy } : {}),
   ...(task.icon && task.iconType !== "none" ? { icon: task.icon, iconType: task.iconType } : {}),
   // A task in a database the reader may only view takes no check or edit there.
   ...(task.canEdit ? {} : { readOnlyForMe: true }),
+  // Its source is its database, no value of the task's: it only shows, a table's cell taking no typing, paste or fill
+  // in it, drawn as a link to that database in every layout (MyTasksDatabaseView's own value).
+  readOnlyValues: [SOURCE],
   values: {
     [TITLE]: { type: "title", value: task.title },
     [STATUS]: { type: "status", value: statusOptionOf(task) },
@@ -127,3 +148,30 @@ export function withAssigneeAsMe(view: GraphView, me: string): GraphView {
 /** Its tab's check is the light grey, a view kept with the earlier grey too. */
 export const withTabIcon = (view: GraphView): GraphView =>
   view.config.icon === "checkmark-square:gray" ? { ...view, config: { ...view.config, icon: MY_TASKS_TAB_ICON } } : view;
+
+/**
+ * A view kept before its layouts had orders of their own, never a table
+ * since, becomes one in the table's order (TABLE_ORDER), as a new view does;
+ * the order it shows now stays.
+ */
+export function withTableOrder(view: GraphView): GraphView {
+  const kept = typeof view.config.layoutSettings === "object" && view.config.layoutSettings !== null
+    ? view.config.layoutSettings as Record<string, unknown> : {};
+  if (view.type === "table" || "table" in kept) return view;
+  return { ...view, config: { ...view.config, layoutSettings: { ...kept, table: { propertyOrder: [...TABLE_ORDER] } } } };
+}
+
+/**
+ * A view kept before its tasks had their system properties lists them after
+ * its own, in their order, hidden as a new view has them.
+ */
+export function withSystemProperties(view: GraphView): GraphView {
+  const order = view.config.propertyOrder;
+  if (!Array.isArray(order)) return view;
+  const missing = SYSTEM_PROPERTIES.filter((id) => !order.includes(id));
+  if (!missing.length) return view;
+  const hidden = view.config.hiddenProperties;
+  const listsHidden = !Array.isArray(view.config.visibleProperties);
+  return { ...view, config: { ...view.config, propertyOrder: [...order, ...missing],
+    ...(listsHidden ? { hiddenProperties: [...(Array.isArray(hidden) ? hidden : []), ...missing] } : {}) } };
+}

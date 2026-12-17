@@ -119,6 +119,16 @@ func (signIns *noticeSignIns) kept(profile, secret string) {
 	signIns.poke()
 }
 
+// any says whether the app keeps a sign-in for some server, its own or
+// another: the command search has something to search
+// (quick_search_desktop.go show).
+func (signIns *noticeSignIns) any() bool {
+	signIns.mu.Lock()
+	defer signIns.mu.Unlock()
+	signIns.load()
+	return len(signIns.file.Profiles) > 0
+}
+
 // profiles are the servers to ask: the app's own and those it keeps a
 // sign-in for.
 func (signIns *noticeSignIns) profiles() []string {
@@ -147,7 +157,11 @@ func (signIns *noticeSignIns) secret(profile string) string {
 	signIns.read[profile] = true
 	signIns.mu.Unlock()
 	account, err := profileAccount(profile)
-	store := platformSecretStore()
+	// Where the broker keeps it (CredentialBroker.storeFor).
+	store := sharedSecretStore()
+	if profile == localProfile {
+		store = platformSecretStore()
+	}
 	if err != nil || store == nil {
 		return ""
 	}

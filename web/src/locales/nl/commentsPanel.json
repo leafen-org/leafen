@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Je kunt deze wijziging niet in de discussie aanbrengen.",
     "changed": "De discussie is ondertussen gewijzigd. Probeer het opnieuw.",
+    "gone": "Deze opmerking of discussie is in de tussentijd ergens anders verwijderd.",
+    "replyKeptInPageField": "Deze discussie is in de tussentijd ergens anders verwijderd, dus het antwoord dat je aan het schrijven was, is verplaatst naar het veld ‘Opmerking toevoegen’ van de pagina.",
+    "resolvedMeanwhile": "Deze discussie is in de tussentijd al ergens anders opgelost.",
+    "reopenedMeanwhile": "Deze discussie is in de tussentijd al ergens anders opnieuw geopend.",
     "failed": "Kan de discussie niet wijzigen. Probeer het opnieuw.",
     "suggestFailed": "Kan de suggestie niet achterlaten. Probeer het opnieuw.",
     "loadFailed": "Kan de opmerkingen niet laden. Probeer het opnieuw."

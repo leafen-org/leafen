@@ -262,19 +262,20 @@ func callMCPServiceTool(ctx context.Context, app core.App, authority mcpAuthorit
 		case err != nil:
 			return nil, err
 		case outcome.Declined:
-			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "The person declined this call."}},
-				StructuredContent: map[string]any{"status": "declined"}}, nil
+			return mcpDeclinedByPerson(), nil
 		case !outcome.Proceed:
-			message := personAskConversation(ask, "call leafen_service_call again with the same input and approval set to "+outcome.ID+".")
-			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: message}},
-				StructuredContent: map[string]any{"status": "approval_pending", "approval": map[string]any{
-					"approvalId": outcome.ID, "expiresAt": outcome.ExpiresAt, "ask": ask, "message": message}}}, nil
+			message := personAskConversation(ask, mcpPassYesOn(ctx, "leafen_service_call", "approval", outcome.ID, true))
+			return mcpWaitsForPerson(outcome, ask, message), nil
 		}
 	}
 	ctx, cancel := mcpServiceContext(ctx, mcpServiceCallSeconds*time.Second)
 	defer cancel()
 	var answer *mcp.CallToolResult
 	err = withMCPServiceSession(ctx, app, stored, func(session mcpServiceSession) (err error) {
+		// What it changes there stays, however this call ends.
+		if !tool.ReadOnly {
+			noteRequestWriteKept(ctx)
+		}
 		answer, err = session.CallTool(ctx, &mcp.CallToolParams{Name: tool.Name, Arguments: input.Arguments})
 		if err == nil {
 			maskMCPServiceAnswer(app, stored.ID, answer, session.signIn.headers)

@@ -24,6 +24,7 @@ type contentGraphMutationRecord struct {
 	historyDatabases                                                      *pageHistoryDatabaseCapture
 	historyRows                                                           *pageHistoryRowCapture
 	historyGraphDeltas                                                    []pageHistoryGraphDelta
+	placedAgain                                                           []string
 	createdAt                                                             int64
 	interactionActorID, interactionOrganizationID, interactionWorkspaceID string
 	automationAuthorization                                               pageAuthorization
@@ -39,7 +40,7 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 	m.receipt.StateVector = base64.StdEncoding.EncodeToString(stateVector)
 	err := storeGraphMutationReceipt(
 		operationContext, txApp, m.contentOwnerID, m.pageID, m.requestHash, *m.receipt, m.dateCommand,
-		graphChangeParts(m.input, m.hooks, *m.receipt, m.sprintRowsMade, m.historyDatabases, m.historyGraphDeltas), m.createdAt,
+		graphChangeParts(m.input, m.hooks, *m.receipt, m.sprintRowsMade, m.historyDatabases, m.historyGraphDeltas, m.placedAgain), m.createdAt,
 	)
 	if err != nil {
 		return err
@@ -75,7 +76,8 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 		return err
 	}
 	if err := admitDatabaseRelationPairWork(
-		txApp, m.contentOwnerID, m.interactionWorkspaceID, m.principalID, m.pageID+":"+m.input.MutationID, m.relationPairWork,
+		txApp, m.contentOwnerID, m.interactionWorkspaceID, m.principalID, m.pageID+":"+m.input.MutationID,
+		relationPairWorkBy(m.relationPairWork, m.principalID, m.hooks),
 	); err != nil {
 		return err
 	}

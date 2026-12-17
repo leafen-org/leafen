@@ -6,9 +6,11 @@
   "search": "https://api.github.com/search/issues",
   "guide": "https://github.com/leafen-org/leafen/blob/main/docs/bug-reports.md",
   "security": "https://github.com/leafen-org/leafen/security/advisories/new",
+  "parts": ["Pages", "Messenger", "Drive", "Office", "Apps", "Desktop app", "Phone app", "Other"],
   "fields": [
     { "id": "version", "label": "Leafen version", "required": true },
     { "id": "system", "label": "Operating system and install", "required": true },
+    { "id": "service", "label": "Part of Leafen", "required": false },
     { "id": "data", "label": "Synthetic data", "required": true },
     { "id": "steps", "label": "Steps to reproduce", "required": true },
     { "id": "result", "label": "Expected and actual", "required": true },

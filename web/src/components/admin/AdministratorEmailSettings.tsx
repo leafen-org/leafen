@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { AdministratorSettings, AdministratorSettingsInput } from "../../administratorWire.generated";
 import { AppSelect } from "@/components/AppSelect";
 import type { Session } from "../../types";
+import { serverComputerContext } from "@/lib/serverComputer";
 import { AdministratorSMTPTest } from "./AdministratorSMTPTest";
 import { SettingField, SettingRow, SettingSwitch } from "./AdministratorSettingRows";
 import own from "./AdministratorSettingRows.module.css";
@@ -45,7 +46,7 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
               <SettingField title={t("email.port")}>
                 <input className={own.short} type="number" min="1" max="65535" value={smtp.port} onChange={(event) => onChange({ port: Number(event.target.value) })} disabled={busy} />
               </SettingField>
-              <SettingField title={t("email.username")} description={t("email.noSignInHint")}>
+              <SettingField title={t("email.username")} description={t("email.noSignInHint", { context: serverComputerContext() })}>
                 <input value={smtp.username} autoComplete="username" onChange={(event) => onChange({ username: event.target.value })} disabled={busy} />
               </SettingField>
               <SettingField title={t("email.password")} description={t("email.secretHelp")} error={errorOf("password")}>

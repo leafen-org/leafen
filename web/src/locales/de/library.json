@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Nur der Anfang ist durchsuchbar – der Rest liegt außerhalb der Länge, die die Suche abdeckt.",
-      "size": "Inhalte sind nicht durchsuchbar – die Datei ist größer als 64 MB."
+      "size": "Inhalte sind nicht durchsuchbar – die Datei ist größer als 64 MB.",
+      "unread": "Inhalte sind nicht durchsuchbar — die Datei konnte nicht gelesen werden"
     },
     "table": "Dokumente",
     "columns": {

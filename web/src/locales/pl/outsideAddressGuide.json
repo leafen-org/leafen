@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Pierwsze kroki",
     "unreachable": "Ta witryna jest nieosiągalna",
-    "chatApp": "Claude",
+    "chatApp": "Aplikacja AI",
     "chatAsk": "Znajdź w Leafen notatki ze spotkań z zeszłego tygodnia",
     "chatAnswer": "Znaleziono je w „Notatkach ze spotkań” w Leafen."
   }

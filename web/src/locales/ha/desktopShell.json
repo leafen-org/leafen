@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fayil",
-      "closeWindow": "Rufe Taga"
+      "closeWindow": "Rufe Taga",
+      "switchService": "Canza Sabis",
+      "openOnWeb": "Buɗe a yanar gizo",
+      "print": "Buga…"
     },
     "edit": {
       "title": "Gyara",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Duba",
-      "developerTools": "Juya kayan aikin haɓakawa"
+      "reload": "Sake loda",
+      "forceReload": "Tilasta sake loda",
+      "developerTools": "Juya kayan aikin haɓakawa",
+      "sidebar": "Nuna/Ɓoye Sidebar",
+      "zoomIn": "Ƙara girma",
+      "zoomOut": "Rage girma",
+      "actualSize": "Girman ainihi",
+      "fullScreen": "Juya cikakken allo"
+    },
+    "history": {
+      "title": "Tarihi",
+      "back": "Baya",
+      "forward": "Gaba"
     },
     "window": {
       "title": "Taga",
@@ -73,7 +88,14 @@
     "keepInBackground": "Ci gaba a baya",
     "showImmediately": "Nuna Nan Take"
   },
+  "caption": {
+    "minimize": "Rage",
+    "maximize": "Faɗaɗa",
+    "restore": "Maido",
+    "close": "Rufe"
+  },
   "text": {
+    "menu": "Menu na rubutu",
     "addToDictionary": "Ƙara zuwa ƙamus",
     "disableSpellCheck": "Kashe duba kalmomi",
     "enableSpellCheck": "Kunna duba kalmomi",
@@ -94,6 +116,11 @@
     "format": "Tsari:",
     "allFiles": "Duk Fayiloli"
   },
+  "page": {
+    "leaveAsk": "Ka tabbata kana son barin wannan shafi?",
+    "leave": "Bar shafi",
+    "stay": "Zauna a shafi"
+  },
   "fatal": {
     "windowFailed": "Leafen ya kasa buɗe tagarsa: {{error}}",
     "webviewMissing": "Leafen na buƙatar Microsoft Edge WebView2 Runtime domin buɗe tagarsa. Zaɓi OK domin buɗe shafin da ke bayar da shi, shigar da shi sannan ka sake buɗe Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen na amfani da wurin da kake ne kawai sa’ad da ka zaɓi “Wuri na yanzu” domin wani wuri.",
     "camera": "Leafen na amfani da kyamara ne kawai sa’ad da ka zaɓi duba lambar QR ta uwar garke.",
-    "faceId": "Leafen na amfani da Face ID ne kawai sa’ad da ka sake shiga Leafen ɗin wannan wayar."
+    "microphone": "Leafen yana amfani da makirufo ne kawai lokacin da fuskar da kake amfani da ita ta nemi yin amfani da shi, kamar clip ko huddle a cikin manzannin saƙo, ko manhaja da ke ɗaukar sauti.",
+    "computerCamera": "Leafen yana amfani da kyamara ne kawai lokacin da fuskar da kake amfani da ita ta nemi yin amfani da ita, kamar clip na bidiyo ko huddle a cikin manzannin saƙo, ko manhaja da ke amfani da kyamara."
+  },
+  "phonePush": {
+    "newNotice": "Sabuwar sanarwa"
   }
 }

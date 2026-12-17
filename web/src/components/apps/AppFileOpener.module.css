@@ -22,6 +22,9 @@
 .others { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 13px; }
 .othersUnder { margin: 0; padding: 6px 16px; border-bottom: 1px solid var(--border-secondary); color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
 .mark { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12px; }
+/* An app still in alpha says so beside its mark, as the drive's office screens do: amber, 12px 500 on a normal line, 1px 6px, 4px corners, in either theme. */
+.alpha { flex: none; padding: 1px 6px; border: 1px solid transparent; border-radius: 4px; background: #ffefc2; color: #9a6700;
+  font-size: 12px; font-weight: 500; line-height: normal; white-space: nowrap; }
 /* "나가기": 24px, its × 9.4px across in the icons' grey; ours fills 86% of its box. */
 .close {
   flex: none;

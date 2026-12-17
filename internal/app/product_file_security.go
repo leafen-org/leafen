@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 )
@@ -21,7 +22,7 @@ func (failure *storedFileTypeAdmissionError) Error() string {
 // type only where the server serves them safely: HTML, named so, in a build
 // with the app platform, to open only in a frame with no origin
 // (docs/app-platform.md 14), and an SVG drawing, served as the drawing the
-// server cleans (notion_import_svg.go). HTML otherwise is a plain file.
+// server cleans (servedfiles.CleanDrawing). HTML otherwise is a plain file.
 func admitStoredFileType(name string, contentType string) (string, error) {
 	normalized, err := normalizeStoredFileContentType(contentType)
 	if err != nil {
@@ -77,6 +78,10 @@ func validStoredFileContentTypeToken(value string) bool {
 	}
 	return true
 }
+
+// storedFileTypeRefusal is what a file sent with a type that isn't one is told.
+var storedFileTypeRefusal = refusalMessage("Check the file type.",
+	fmt.Sprintf("contentType is a media type such as image/png, up to %d characters, or left out", maxFileContentTypeLength))
 
 func storedFileTypeAdmissionCode(err error) string {
 	var failure *storedFileTypeAdmissionError

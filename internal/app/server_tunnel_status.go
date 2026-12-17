@@ -46,8 +46,6 @@ type serverTunnelStatus struct {
 	// Tailscale's address is open but its name isn't in the public DNS yet
 	// (server_tunnel_tailscale_published.go).
 	TailscalePublishing bool `json:"tailscalePublishing,omitzero"`
-	// Whether Tailscale is built into this server (not on phones).
-	TailscaleAvailable bool `json:"tailscaleAvailable"`
 	// The administrator's own address: the port the server takes HTTPS on
 	// with its own certificate (0 behind their proxy), and what it found
 	// there (server_address_tls.go).

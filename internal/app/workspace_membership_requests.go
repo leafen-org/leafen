@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -53,7 +52,7 @@ func registerWorkspaceMembershipRequestRoutes(event *core.ServeEvent) {
 			return accessRequestError(event, err)
 		}
 		return event.JSON(http.StatusCreated, response)
-	}).Bind(apis.BodyLimit(accessRequestMaxBodyBytes))
+	}).Bind(requestBodyLimit(accessRequestMaxBodyBytes))
 	registerWorkspaceInviteLinkRoutes(event)
 	registerPageGuestLinkRoutes(event)
 	registerTeamspaceInviteLinkRoutes(event)
@@ -219,7 +218,7 @@ func requestMemberAddInTransaction(app core.App, requesterID, workspaceID, rawEm
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "the workspace ID in the path is empty")
 	}
 	if !ok || len(email) > accessRequestEmailRunes {
-		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "email is one email address, at most %d characters", accessRequestEmailRunes)
+		return accessRequestResponse{}, errAccessRequestEmailInvalid
 	}
 	message, ok := accessRequestMessage(rawMessage)
 	if !ok {
@@ -247,7 +246,7 @@ func requestMemberAddInTransaction(app core.App, requesterID, workspaceID, rawEm
 		if memberRole, err := workspaceRoleOf(app, existing.Id, workspaceID); err != nil {
 			return accessRequestResponse{}, err
 		} else if memberRole != "" {
-			return accessRequestResponse{}, refuse(errAccessRequestInvalid, "email is a member of the workspace already")
+			return accessRequestResponse{}, errAccessRequestAlreadyMember
 		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return accessRequestResponse{}, err

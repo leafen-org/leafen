@@ -48,11 +48,12 @@ import { newRowPageProperty } from "./rowPagePropertyAdd";
 import styles from "./DatabasePageLayoutBuilder.module.css";
 import { useLayoutBuilderPanel } from "./useLayoutBuilderPanel";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
-import { PageIconGlyph } from "../page/PageIcon";
-import { pageIconSource } from "./DatabaseFilterValueInput";
+import { useLayoutPreviewMenuRows } from "./layoutPreviewMenu";
 
 // The property group's "관계형" line while "+" › "관계형" asks for its database.
 const RELATION_LINE = "relation-line";
+// The preview picker searches the pages: its rows stand further under its search (SidebarMenus.module.css).
+const PAGE_SEARCH = { "data-page-search": "" };
 
 export type DatabasePageLayoutBuilderProps = {
   session: Session;
@@ -126,7 +127,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     if (count > panelCount.current) setPanelShown(true);
     panelCount.current = count;
   }, [draft]);
-  const row = previewRows.find((candidate) => candidate.id === previewId) ?? (previewId || previewRowId !== null ? previewRows[0] : undefined);
+  const row = useMemo(() => previewRows.find((candidate) => candidate.id === previewId) ?? (previewId || previewRowId !== null ? previewRows[0] : undefined), [previewId, previewRowId, previewRows]);
   const listed = useMemo(() => shownProperties.filter((property) => property.type !== "title"), [shownProperties]);
 
   async function leave() {
@@ -194,19 +195,11 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
       }} />
   ) : null;
 
+  // Every page to preview with, found by its title (useLayoutPreviewMenuRows).
+  const previewMenuRows = useLayoutPreviewMenuRows(menu?.kind === "preview", previewRows, previewQuery, row?.id, (id) => { setPreviewId(id); setMenu(null); });
   const menuRows = (): SidebarMenuRow[] => {
     if (!draft || !menu) return [];
-    if (menu.kind === "preview") {
-      // Every row to preview with, found by its title, its page's icon
-      // before its name, a page's glyph where it has none.
-      const query = previewQuery.trim().toLocaleLowerCase();
-      return previewRows.filter((candidate) => !query || (candidate.title || untitledPageDisplayTitle(candidate)).toLocaleLowerCase().includes(query))
-        .map((candidate) => ({
-        key: candidate.id, label: candidate.title || untitledPageDisplayTitle(candidate), checked: candidate.id === row?.id,
-        icon: <span className={styles.previewIcon} aria-hidden="true"><PageIconGlyph page={pageIconSource(candidate)} size={18} box={20} /></span>,
-        run: () => { setPreviewId(candidate.id); setMenu(null); },
-      }));
-    }
+    if (menu.kind === "preview") return previewMenuRows;
     if (menu.kind === "save") {
       return [{ key: "reset", label: t("reset"), description: t("resetNote"), disabled: saved.revision === 0, run: () => void reset() }];
     }
@@ -378,8 +371,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           wide={wide ? { previewLabel: t("previewOf", { title: row?.title || untitledPageDisplayTitle(row ?? "page") }), previewRef: previewButton,
             previewDisabled: previewRows.length === 0, onPreview: () => { setPreviewQuery(""); setMenu({ kind: "preview" }); },
             previewMenu: menu?.kind === "preview" ? (
-              <SidebarActionMenu button={previewButton} label={t("moduleMenu")} width={300}
-                close={() => setMenu(null)} rows={menuRows()} search={{ label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery }} />
+              <SidebarActionMenu button={previewButton} label={t("moduleMenu")} width={300} data={PAGE_SEARCH}
+                close={() => setMenu(null)} rows={menuRows()} search={{ label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery, empty: t("previewNoResults"), clears: true }} />
             ) : null } : undefined} />
         {tabMenus}
         {newPropertyMenu(true)}
@@ -492,8 +485,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           label={t("moduleMenu")}
           // The preview picker is 300 wide.
           width={menu.kind === "save" ? 260 : menu.kind === "preview" ? 300 : 220}
-          close={() => setMenu(null)} rows={menuRows()}
-          search={menu.kind === "preview" ? { label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery } : undefined} />
+          close={() => setMenu(null)} rows={menuRows()} data={menu.kind === "preview" ? PAGE_SEARCH : undefined}
+          search={menu.kind === "preview" ? { label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery, empty: t("previewNoResults"), clears: true } : undefined} />
       ) : null}
     </div>
   );

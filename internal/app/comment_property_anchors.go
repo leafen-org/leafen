@@ -40,13 +40,13 @@ func validateCommentPropertyAnchor(
 ) error {
 	propertyID, ok := commentPropertyAnchor(string(input.Body))
 	if !ok {
-		return errCommentInvalid
+		return commentInvalid("body.propertyId is the ID of the property the comment is on, text")
 	}
 	if propertyID == "" {
 		return nil
 	}
 	if authorization.Target.Kind != commentTargetDatabaseRow || input.BlockID != "" || input.ParentID != "" {
-		return errCommentInvalid
+		return commentInvalid("body.propertyId goes with a first comment on a database row's page, not on a block or in reply")
 	}
 	var count int
 	if err := app.DB().NewQuery(`
@@ -58,7 +58,7 @@ func validateCommentPropertyAnchor(
 		return err
 	}
 	if count != 1 {
-		return errCommentInvalid
+		return commentInvalid("body.propertyId names no property of the row's data source")
 	}
 	return nil
 }

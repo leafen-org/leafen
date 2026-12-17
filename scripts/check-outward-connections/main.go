@@ -6,7 +6,8 @@
 // and refuses:
 //
 //   - an http.Transport whose Proxy isn't set, or is set to something that
-//     doesn't go by netproxy.ForRequest (outboundPublicProxy does);
+//     doesn't go by netproxy.ForRequest (outboundPublicProxy does, and what
+//     it asks for a destination, outbound.PublicProxy);
 //   - a transport's Proxy set to anything else afterwards;
 //   - a net.Dialer or tls.Dialer made, or net.Dial…, tls.Dial…, smtp.Dial
 //     or smtp.SendMail called, in a function that doesn't pass the boundary
@@ -35,13 +36,13 @@ import (
 var sources = []string{"internal", "cmd", "organization"}
 
 // proxies are the Proxy values that pass the boundary.
-var proxies = []string{"netproxy.ForRequest", "outboundPublicProxy", "ForRequest"}
+var proxies = []string{"netproxy.ForRequest", "outboundPublicProxy", "outbound.PublicProxy", "ForRequest"}
 
 // passes are the names a function holding a dial calls to pass it.
 // A function that sets a transport's Proxy to one of proxies dials for
 // that transport, so it passes too.
 var passes = []string{"outwardDial", "outwardDestinationRefused", "outboundPublicDialContext", "netproxy.Guard", "Guard(",
-	"outboundPublicProxy", "netproxy.ForRequest"}
+	"outboundPublicProxy", "outbound.PublicProxy", "netproxy.ForRequest"}
 
 var dials = map[string]bool{
 	"net.Dial": true, "net.DialTimeout": true, "net.DialTCP": true, "net.DialUDP": true, "net.DialIP": true,

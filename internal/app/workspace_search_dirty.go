@@ -93,6 +93,20 @@ func markSearchDirtyAuthority(ctx context.Context, app core.App, pageID, workspa
 }
 
 func markSearchDirtyTargets(ctx context.Context, app core.App, targets []searchDirtyTarget) error {
+	if err := markSearchDirtyTargetsAlone(ctx, app, targets); err != nil || len(targets) == 0 {
+		return err
+	}
+	// Content that changes for search may change reminders too.
+	pageIDs := make([]string, 0, len(targets))
+	for _, target := range targets {
+		pageIDs = append(pageIDs, target.PageID)
+	}
+	return markReminderPagesDirty(ctx, app, pageIDs, time.Now().UTC())
+}
+
+// markSearchDirtyTargetsAlone is markSearchDirtyTargets for the search index
+// alone, for a change its caller knows changed no page's reminders.
+func markSearchDirtyTargetsAlone(ctx context.Context, app core.App, targets []searchDirtyTarget) error {
 	if len(targets) == 0 {
 		return nil
 	}
@@ -121,12 +135,7 @@ func markSearchDirtyTargets(ctx context.Context, app core.App, targets []searchD
 		return err
 	}
 	wakeWorkspaceSearchIndexer(app)
-	// Content that changes for search may change reminders too.
-	pageIDs := make([]string, 0, len(targets))
-	for _, target := range targets {
-		pageIDs = append(pageIDs, target.PageID)
-	}
-	return markReminderPagesDirty(ctx, app, pageIDs, time.Now().UTC())
+	return nil
 }
 
 func markSearchDirtyByPageID(app core.App, pageID string) error {

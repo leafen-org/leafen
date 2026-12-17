@@ -1,0 +1,76 @@
+/* People or pages to choose (PhoneChoiceList) in the window in the middle
+   of a touch screen wider than a phone, a quick filter's and a rule's screen
+   alike, its classes joined to the phone's: right under the window's head
+   the phone's field on white across it, 14px 16px in with a line under it —
+   a person's 53px, a page's 55px, 61px once it holds a person's chip — then
+   8px under it the computer's list, 28px rows a pixel apart of 14px words
+   8px in, the first lit as it opens and the light following the finger or
+   pointer: "나" bare, a person's 24px picture with the 16px name 6px after
+   it, a page's 24px icon with its name 8px after it, and a chosen one's 18px
+   "✓" at the row's end. Words no page has leave, in the list's place, the
+   row making one, its 22px "+" 8px before the words. */
+:global([data-phone-sheet-window-rows]) .choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:global([data-phone-sheet-window-rows]) .search {
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+:global([data-phone-sheet-window-rows]) .list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+:global([data-phone-sheet-window-rows]) .list .choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+}
+
+:global([data-phone-sheet-window-rows]) .list .choice[data-lit="true"] {
+  background: var(--bg-hover);
+}
+
+:global([data-phone-sheet-window-rows]) .list .choice .choiceIcon {
+  width: 24px;
+  height: 24px;
+}
+
+:global([data-phone-sheet-window-rows]) .list:not([data-pages="true"]) .choice:not([data-bare="true"]) {
+  gap: 6px;
+}
+
+:global([data-phone-sheet-window-rows]) .list:not([data-pages="true"]) .choice .choiceIcon + span {
+  font-size: 16px;
+}
+
+:global([data-phone-sheet-window-rows]) .list .choice > .check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+:global([data-phone-sheet-window-rows]) .choices button[data-filter-create-page] {
+  gap: 8px;
+}
+
+:global([data-phone-sheet-window-rows]) .choices button[data-filter-create-page] > span[data-phone-sheet-part="icon"]:first-child,
+:global([data-phone-sheet-window-rows]) .choices button[data-filter-create-page] > span[data-phone-sheet-part="icon"] svg {
+  width: 22px;
+  height: 22px;
+}

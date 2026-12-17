@@ -7,6 +7,7 @@ import type { Page, Session } from "@/types";
 import { keptFurther, mentionedNow, useMentionWindow } from "./mentionedOnScreen";
 import type { MentionIconPage } from "./pageMentionIconCss";
 import { forgetPagePreviews, pagePreviewAgain, pagePreviewOnce, readShownPreviews } from "./pagePreviews";
+import { pagesPageAt } from "@/lib/pagesAddressSpace.mjs";
 
 /** The page mentions on screen with their pages' IDs. */
 export const MENTIONED_PAGES = ':is(a[data-mention="page"], span[data-mention="page"][href])[data-page-id]';
@@ -17,7 +18,7 @@ const NAMED_PAGES = `${MENTIONED_PAGES}, ${MARKED_PAGES}`;
 
 export const pageIdOf = (element: HTMLElement) => element.dataset.pageId;
 export const markedPageIdOf = (element: HTMLElement) => {
-  const id = /^\/p\/([^/?#]+)$/u.exec(element.getAttribute("href") ?? "")?.[1];
+  const id = /^([^/?#]+)$/u.exec(pagesPageAt(element.getAttribute("href") ?? "") ?? "")?.[1];
   try { return id ? decodeURIComponent(id) : undefined; } catch { return undefined; }
 };
 const namedPageIdOf = (element: HTMLElement) => pageIdOf(element) ?? markedPageIdOf(element);

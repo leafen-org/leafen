@@ -9,6 +9,7 @@ import { openProfile } from "./profileSwitch";
 import { endSignIn } from "./serverAccounts";
 import { answeringServer, typedServerAddress } from "./typedServerAddress";
 import { errorField } from "@/lib/errorField";
+import { deviceCodeEnded } from "@/lib/deviceCodeRefusal";
 import { i18next } from "@/i18n";
 import { carryLanguage } from "./firstRunLanguage";
 
@@ -100,8 +101,12 @@ export async function signInWithAgentCode(origin: string, code: string, signOutL
   return session;
 }
 
+/** The refusal of a code the server gave that ended (lib/deviceCodeRefusal.ts). */
+export const AGENT_SIGN_IN_CODE_ENDED = "code-ended";
+
 /** Why a sign-in failed, as the agent's command reads it. */
 export function agentSignInRefusal(caught: unknown): string {
+  if (deviceCodeEnded(caught)) return AGENT_SIGN_IN_CODE_ENDED;
   const code = errorField(caught, "code");
   return typeof code === "string" && code ? code : "LEAFEN_TRANSPORT_UNAVAILABLE";
 }

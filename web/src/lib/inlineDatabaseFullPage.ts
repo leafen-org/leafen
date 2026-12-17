@@ -1,3 +1,4 @@
+import { blockNameTarget, sourceNameTarget } from "@/lib/databaseNameTarget";
 import type { ReactNode } from "react";
 import type { ContentGraph, GraphBlock, GraphDataSource } from "@/contentGraph";
 import type { GraphDataSourceIconType } from "@/contentGraphWire.generated";
@@ -234,6 +235,8 @@ export type InlineDatabasePage = {
   locked?: boolean;
   /** What the window is called. */
   windowTitle: string;
+  /** Whose name its title is, for the steps of its typing (databaseNameTarget.ts). */
+  nameTarget?: string;
   /** The inline database it is named from, which names it anew as its sources are named (useInlineDatabaseWindowTitle). */
   namedFrom?: OpenedInlineDatabase;
   /** What its title shows while it has none: an untitled database with several sources is named by them. */
@@ -274,6 +277,7 @@ export function inlineDatabasePageView(
       title: own.title,
       titleSpans: own.titleSpans as GraphDataSource["titleSpans"],
       linked: true,
+      nameTarget: blockNameTarget(block.id),
       windowTitle: inlineDatabaseShownName(opened).title,
       namedFrom: opened,
       icon: { icon: own.icon, iconType: own.iconType, workspaceId: page.workspaceId },
@@ -303,6 +307,7 @@ export function inlineDatabasePageView(
     titleSpans: name.titleSpans,
     ...(viewBlock ? { viewBlock } : block.content.locked === true ? { locked: true } : {}),
     windowTitle: inlineDatabaseShownName(opened).title,
+    nameTarget: name.own ? blockNameTarget(block.id) : sourceNameTarget(source.id),
     namedFrom: opened,
     placeholder,
     icon: { ...(name.own ? databaseOwnIcon(block) : null) ?? { icon: source.icon ?? "", iconType: source.iconType ?? "none" }, workspaceId: page.workspaceId },
@@ -323,7 +328,7 @@ export function inlineDatabasePageView(
  * or null while it has never had one, its
  * first source's showing as before (database_own_icon.go).
  */
-function databaseOwnIcon(block: GraphBlock): { icon: string; iconType: GraphDataSourceIconType } | null {
+export function databaseOwnIcon(block: GraphBlock): { icon: string; iconType: GraphDataSourceIconType } | null {
   const iconType = block.content.databaseIconType;
   if (typeof iconType !== "string" || !iconType) return null;
   const icon = typeof block.content.databaseIcon === "string" && iconType !== "none" ? block.content.databaseIcon : "";

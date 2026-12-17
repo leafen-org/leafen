@@ -52,6 +52,7 @@
     "left": "Jamoa maydonidan chiqdingiz",
     "joinedName": "{{name}} maydoniga qo‘shildingiz",
     "leftName": "{{name}} maydonidan chiqdingiz",
+    "leftKeptByGroups": "Siz {{groupNames}} guruhi orqali {{name}} ichida qolmoqdasiz.",
     "duplicated": "Jamoa maydoni nusxalandi"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Ish maydonidagi har bir kishi standart jamoa maydonida bo‘ladi, shuning uchun hech kimni undan olib tashlab bo‘lmaydi.",
     "lastOwner": "Jamoa maydonida kamida bitta egasi bo‘lishi kerak. Avval boshqa birovni egasi qiling.",
     "defaultRequired": "Ish maydonida kamida bitta standart jamoa maydoni qolishi kerak.",
-    "conflict": "Jamoa maydoni shu orada o‘zgarib ketdi. Tekshirib ko‘ring va qayta urinib ko‘ring."
+    "conflict": "Jamoa maydoni shu orada o‘zgarib ketdi. Tekshirib ko‘ring va qayta urinib ko‘ring.",
+    "membersDenied": "Ushbu jamoa maydonining a’zolarini o‘zgartira olmaysiz. Uning egalaridan biriga murojaat qiling.",
+    "archiveDenied": "Ushbu jamoa maydonini faqat uning egalari arxivlashi yoki tiklashi mumkin. Ulardan biriga murojaat qiling.",
+    "defaultDenied": "Faqat ushbu jamoa maydoniga ega bo‘lgan ish maydoni egasi uni standart jamoa maydoni qila oladi.",
+    "accessDenied": "Ushbu jamoa maydonining kirish darajasini faqat uning egalari o‘zgartira oladi. Ulardan biriga murojaat qiling.",
+    "settingsDenied": "Ushbu jamoa maydonining sozlamalarini o‘zgartira olmaysiz yoki uni o‘chira olmaysiz. Uning egalaridan biriga murojaat qiling.",
+    "joinDenied": "Ushbu jamoa maydoniga to‘g‘ridan-to‘g‘ri qo‘shila olmaysiz. Uning egalaridan biriga murojaat qiling.",
+    "requestDenied": "Ushbu jamoa maydoni qo‘shilish so‘rovlarini qabul qilmaydi.",
+    "leaveDenied": "Siz ushbu jamoa maydoniga guruh orqali qo‘shilgansiz, shuning uchun undan chiqa olmaysiz."
   },
   "memberList": {
     "search": "A’zolarni qidirish",

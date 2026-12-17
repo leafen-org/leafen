@@ -46,5 +46,5 @@ func formLinkAddress(request *http.Request, token string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return origin + "/form/" + url.PathEscape(token), nil
+	return origin + pagesAddress("/form/"+url.PathEscape(token)), nil
 }

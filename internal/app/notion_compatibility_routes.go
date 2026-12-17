@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -50,11 +49,11 @@ func registerNotionCompatibilityRoutes(event *core.ServeEvent, ygo *pocketBaseYg
 	event.Router.POST(
 		apiRoot+"/notion/oauth/authorizations",
 		issueNotionOAuthAuthorizationCode,
-	).Bind(apis.BodyLimit(128 << 10))
+	).Bind(requestBodyLimit(128 << 10))
 	event.Router.POST(
 		apiRoot+"/notion/oauth/requests",
 		readNotionOAuthRequest,
-	).Bind(apis.BodyLimit(16 << 10))
+	).Bind(requestBodyLimit(16 << 10))
 	// Its body is read as every public API body is (refuseNotionBodyByType).
 	event.Router.POST(notionMeetingNotesQueryPath, func(request *core.RequestEvent) error {
 		return serveNotionAnswer(request, func() error { return serveUnsupportedNotionMeetingNotesQuery(request) })
@@ -228,27 +227,39 @@ func notionCompatibilityErrorWithData(
 	if words, refused := refusalWords(cause); refused && status >= http.StatusInternalServerError {
 		status, code, message, data = http.StatusBadRequest, "validation_error", words, nil
 	}
+	// One the server's stop ended is told so (notion_stop_answer.go).
+	if serverStopping(event.App) {
+		status, code, message, data = notionStopAnswer(event, status, code, message, data)
+		return writeNotionError(event, status, code, message, data, "response", code, cause, diagnosticSourcePosition(1))
+	}
 	// So is a page an operation holds for a while (notion_held_page.go).
 	if isSQLiteBusyError(cause) || notionHeldAnswer(event, status, code, cause) {
 		status, code, message, data = http.StatusConflict, "conflict_error", notionConflictWhileSaving, nil
 	}
 	status, code, message, data = notionNotFoundSaid(event, status, code, message, data)
+	return writeNotionError(event, status, code, message, data, "response", code, cause, diagnosticSourcePosition(1))
+}
+
+// writeNotionError answers with a Notion error as it is given, logged with
+// the stage it was made at, the code of its cause, its cause and where it
+// was made: a refusal of the whole server's (refuseInOwnForm), whose status
+// none of a route failure's readings above changes, and every route's
+// error once read.
+func writeNotionError(
+	event *core.RequestEvent,
+	status int,
+	code, message string,
+	data map[string]any,
+	stage, causeCode string,
+	cause error,
+	position string,
+) error {
 	requestID := notionRequestID(event)
 	// JSON in UTF-8 wherever it is answered, a limit before the route too.
 	event.Response.Header().Set("Content-Type", notionJSONAnswerContentType)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	event.Response.Header().Set("X-Content-Type-Options", "nosniff")
-	logAPIDiagnostic(
-		event,
-		status,
-		code,
-		requestID,
-		diagnosticOperation(event),
-		"response",
-		code,
-		cause,
-		diagnosticSourcePosition(1),
-	)
+	logAPIDiagnostic(event, status, code, requestID, diagnosticOperation(event), stage, causeCode, cause, position)
 	return event.JSON(status, notionAPIErrorBody{
 		Object:         "error",
 		Status:         status,

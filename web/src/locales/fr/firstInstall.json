@@ -17,17 +17,15 @@
   "startFailed": "Impossible de démarrer Leafen ici. Réessayez.",
   "later": "Plus tard",
   "agentsTitle": "Connecter vos agents d’IA",
-  "agentsBody": "Copiez le texte et collez-le dans un agent comme Claude Code ou Codex : il se connecte tout seul.",
+  "agentsBody": "Copiez le texte et collez-le dans la discussion avec un agent IA qui travaille sur votre ordinateur : il se connecte tout seul.",
   "agentsConnected": "Connecté : {{names}}",
   "agentsConnectedBody": "Votre agent peut désormais lire et écrire dans Leafen avec vos droits d’accès.",
   "agentsContinue": "Continuer",
   "agentsSkipCost": "Vous pouvez en connecter un plus tard depuis le nom de l’espace de travail dans la barre latérale → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Vous pourrez en connecter un plus tard dans votre navigateur, depuis le nom de l’espace de travail dans la barre latérale → {{connectAgent}}.",
   "managedServer": "Votre organisation a défini le serveur que cet ordinateur utilise",
   "freshBody": "Si vous débutez. Leafen est hébergé sur cet ordinateur, et vous pourrez le déplacer ailleurs plus tard.",
-  "phoneOnlyBody": "Si vous débutez. Leafen est hébergé sur ce téléphone pour l’essayer. Il s’arrête à la fermeture de l’application, et vous pourrez le déplacer ailleurs plus tard.",
-  "phoneOnly": "Essayer sur ce téléphone",
+  "phoneLeftData": "Ce téléphone contient encore les données Leafen avec lesquelles une version précédente de cette application fonctionnait directement sur le téléphone. Désormais, l’application se connecte à un serveur ; ce qu’elle a conservé reste sur ce téléphone, intact.",
+  "phoneNoLeafenYet": "Vous n’avez pas encore Leafen ?",
   "otherConnect": "Connexion",
-  "otherConnectNote": "Si vous utilisez déjà Leafen — sur un serveur d’entreprise ou d’équipe, sur un autre appareil, ou exécuté séparément sur cet ordinateur",
-  "phoneSignInNote": "Si vous utilisez déjà Leafen — sur un serveur d’entreprise ou d’équipe, ou sur un autre appareil"
+  "otherConnectNote": "Si vous utilisez déjà Leafen — sur un serveur d’entreprise ou d’équipe, sur un autre appareil, ou exécuté séparément sur cet ordinateur"
 }

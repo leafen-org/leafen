@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"sort"
@@ -123,6 +124,17 @@ func notionOAuthAuthorizationRedirect(redirectURI, code, state string) (string, 
 	return parsed.String(), nil
 }
 
+// notionOAuthRedirectProblem is why an address isn't one a connection's
+// sign-in goes back to.
+const notionOAuthRedirectProblem = "redirectUri is one of the redirect URIs the connection is registered with, the same to the letter"
+
+// notionOAuthRequestProblem is why a connection can't be allowed as asked.
+func notionOAuthRequestProblem(input notionOAuthAuthorizationInput, resources int) string {
+	return firstNonempty(newIDBytesProblem("requestId", input.RequestID, 255), identifierFieldProblem("clientId", input.ClientID, 1024, true),
+		identifierFieldProblem("workspaceId", input.WorkspaceID, 1024, true), identifierFieldProblem("state", input.State, 1024, false),
+		fmt.Sprintf("resourceIds lists %d pages, over %d", resources, maxNotionOAuthResources))
+}
+
 func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -130,7 +142,7 @@ func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 	}
 	var input notionOAuthAuthorizationInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Check the Notion connection request.")
+		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion connection request.", bodyRefusalReason("connection", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.ClientID = strings.TrimSpace(input.ClientID)
@@ -140,18 +152,20 @@ func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 	resources := uniqueNonemptyStrings(input.ResourceIDs)
 	if input.RequestID == "" || len(input.RequestID) > 255 || input.ClientID == "" || input.WorkspaceID == "" ||
 		len(input.State) > 1024 || len(resources) > maxNotionOAuthResources {
-		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Check the Notion connection request.")
+		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion connection request.",
+			notionOAuthRequestProblem(input, len(resources))))
 	}
 	client, err := resolveNotionOAuthClient(input.ClientID)
 	if err != nil {
 		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Registered Notion connection not found.")
 	}
 	if err := validateNotionOAuthRedirectURI(client, input.RedirectURI); err != nil {
-		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Check the Notion return URL.")
+		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion return URL.", notionOAuthRedirectProblem))
 	}
 	scopes, err := normalizeNotionOAuthScopes(input.Scopes)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Check the Notion permission scope.")
+		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion permission scope.",
+			"scopes lists one or more of "+graphNamesList(notionOAuthScopeSet)+", or is left out for all"))
 	}
 	sort.Strings(resources)
 	requestHash := notionOAuthAuthorizationRequestHash(input, scopes, resources)

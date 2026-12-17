@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 )
@@ -45,7 +44,7 @@ type productFilePosterInput struct {
 
 func registerProductFilePosterRoutes(event *core.ServeEvent) {
 	event.Router.PUT(apiRoot+productFilePosterPath, saveProductFilePoster).
-		Bind(apis.BodyLimit(productFilePosterRequestMaxBytes))
+		Bind(requestBodyLimit(productFilePosterRequestMaxBytes))
 }
 
 // productFileIsVideo is a stored file a video block plays.

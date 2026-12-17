@@ -25,7 +25,10 @@
     "deletedForever": "Natrvalo odstránené",
     "couldntDelete": "Nepodarilo sa odstrániť stránku",
     "couldntRestore": "Nepodarilo sa obnoviť stránku",
-    "deletingAlready": "Táto stránka sa už natrvalo odstraňuje. Po dokončení zmizne z koša."
+    "deletingAlready": "Táto stránka sa už natrvalo odstraňuje. Po dokončení zmizne z koša.",
+    "restoredMeanwhile": "Táto stránka bola medzitým inde obnovená, takže nebola natrvalo odstránená.",
+    "databaseGoneMeanwhile": "Táto databáza bola medzitým inde natrvalo odstránená alebo vám bol k nej zamedzený prístup.",
+    "databaseRestoredMeanwhile": "Táto databáza bola medzitým inde obnovená, takže nebola natrvalo odstránená."
   },
   "rowBanner": {
     "movedToTrash": "Táto stránka bola {{when}} presunutá do koša používateľom {{actor}}.",

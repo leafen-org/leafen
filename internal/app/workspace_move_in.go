@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -103,19 +102,19 @@ func registerWorkspaceMoveRoutes(event *core.ServeEvent, jobs *durableJobRunner)
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-in", in.open)
 	event.Router.DELETE(apiRoot+"/workspaces/{workspaceId}/move-in", in.close)
 	event.Router.GET(apiRoot+"/workspace-move/in/{id}/accounts", in.accounts)
-	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/bundle", in.bundle).Bind(apis.BodyLimit(0))
-	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/history", in.history).Bind(apis.BodyLimit(0))
-	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/history-files/{file}", in.historyFile).Bind(apis.BodyLimit(0))
-	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/access", in.access).Bind(apis.BodyLimit(0))
-	event.Router.POST(apiRoot+"/workspace-move/in/{id}/finish", in.finish).Bind(apis.BodyLimit(4 << 20))
+	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/bundle", in.bundle).Bind(requestBodyLimit(0))
+	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/history", in.history).Bind(requestBodyLimit(0))
+	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/history-files/{file}", in.historyFile).Bind(requestBodyLimit(0))
+	event.Router.PUT(apiRoot+"/workspace-move/in/{id}/access", in.access).Bind(requestBodyLimit(0))
+	event.Router.POST(apiRoot+"/workspace-move/in/{id}/finish", in.finish).Bind(requestBodyLimit(4 << 20))
 	event.Router.GET(apiRoot+"/workspace-move/in/{id}/status", in.status)
-	event.Router.POST(apiRoot+"/workspace-move/in/{id}/public", in.public).Bind(apis.BodyLimit(256 << 10))
+	event.Router.POST(apiRoot+"/workspace-move/in/{id}/public", in.public).Bind(requestBodyLimit(256 << 10))
 	out := workspaceMoveOutOf(event.App, jobs)
 	serverBackgroundOf(event.App).run("workspace moves under way", out.resume)
 	serverBackgroundOf(event.App).run("moved workspaces' follow-up", out.follow)
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/move-out", out.read)
-	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out/check", out.check).Bind(apis.BodyLimit(64 << 10))
-	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out", out.start).Bind(apis.BodyLimit(4 << 20))
+	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out/check", out.check).Bind(requestBodyLimit(64 << 10))
+	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/move-out", out.start).Bind(requestBodyLimit(4 << 20))
 }
 
 // current is a workspace's open move, closing one that ran out unused.
@@ -390,8 +389,8 @@ type workspaceMoveFinishInput struct {
 // paired members join the workspace.
 func (in *workspaceMoveIn) finish(event *core.RequestEvent) error {
 	input := workspaceMoveFinishInput{}
-	if event.BindBody(&input) != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveFailed, "Check the move's people.")
+	if err := event.BindBody(&input); err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMoveFailed, refusalMessage("Check the move's people.", bodyRefusalReason("list of people", err)))
 	}
 	in.mu.Lock()
 	slot := in.held(event)

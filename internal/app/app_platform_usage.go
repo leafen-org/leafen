@@ -82,8 +82,14 @@ func loadAppUsage(app core.App, install storedAppInstall, manifest appManifest, 
 	appBudgets.Unlock()
 
 	since := dbx.Params{"install": install.ID, "first": first.UnixMilli()}
-	if err := app.DB().NewQuery(`SELECT COUNT(*), COALESCE(SUM([[status]] NOT IN ('ok', 'running')), 0), COALESCE(SUM([[duration_ms]]), 0), COALESCE(SUM([[host_calls]]), 0)
-		FROM {{leafen_app_runs}} WHERE [[install_id]] = {:install} AND [[created]] >= {:first}`).Bind(since).
+	// The endpoint requests no longer kept one by one, by their hours' sums
+	// (app_platform_run_log_retention.go), in the one read: a cut moves them
+	// from one to the other.
+	if err := app.DB().NewQuery(`SELECT COALESCE(SUM([[runs]]), 0), COALESCE(SUM([[failures]]), 0), COALESCE(SUM([[ms]]), 0), COALESCE(SUM([[calls]]), 0) FROM (
+			SELECT COUNT(*) AS [[runs]], SUM([[status]] NOT IN ('ok', 'running')) AS [[failures]], SUM([[duration_ms]]) AS [[ms]], SUM([[host_calls]]) AS [[calls]]
+			FROM {{leafen_app_runs}} WHERE [[install_id]] = {:install} AND [[created]] >= {:first}
+			UNION ALL SELECT SUM([[cut_runs]]), SUM([[cut_failures]]), SUM([[cut_run_ms]]), SUM([[cut_host_calls]])
+			FROM {{leafen_app_endpoint_usage}} WHERE [[install_id]] = {:install} AND [[hour]] >= {:first})`).Bind(since).
 		Row(&usage.Runs, &usage.RunFailures, &usage.RunMs, &usage.HostCalls); err != nil {
 		return usage, err
 	}
@@ -181,6 +187,13 @@ func appLogExportRoute(event *core.RequestEvent) error {
 		Delayed int64 `db:"delayed" json:"delayed"`
 		Refused int64 `db:"refused" json:"refused"`
 	}{}
+	endpoints := []struct {
+		Hour          int64 `db:"hour" json:"hour"`
+		Requests      int64 `db:"requests" json:"requests"`
+		Refused       int64 `db:"refused" json:"refused"`
+		ReceivedBytes int64 `db:"received_bytes" json:"receivedBytes"`
+		SentBytes     int64 `db:"sent_bytes" json:"sentBytes"`
+	}{}
 	audit := []struct {
 		Created int64  `db:"created" json:"created"`
 		Action  string `db:"action" json:"action"`
@@ -196,6 +209,8 @@ func appLogExportRoute(event *core.RequestEvent) error {
 			FROM {{leafen_app_relay_log}} WHERE [[install_id]] = {:install} AND [[created]] >= {:first} ORDER BY [[created]]`, &relay},
 		{`SELECT [[hour]], [[reads]], [[writes]], [[delayed]], [[refused]] FROM {{leafen_app_usage}}
 			WHERE [[install_id]] = {:install} AND [[hour]] >= {:first} ORDER BY [[hour]]`, &usage},
+		{`SELECT [[hour]], [[requests]], [[refused]], [[received_bytes]], [[sent_bytes]] FROM {{leafen_app_endpoint_usage}}
+			WHERE [[install_id]] = {:install} AND [[hour]] >= {:first} ORDER BY [[hour]]`, &endpoints},
 		{`SELECT [[created]], [[action]], [[actor_id]] FROM {{leafen_app_audit_events}}
 			WHERE [[install_id]] = {:install} AND [[created]] >= {:first} ORDER BY [[id]]`, &audit},
 	} {
@@ -205,7 +220,8 @@ func appLogExportRoute(event *core.RequestEvent) error {
 	}
 	encoded, err := json.MarshalIndent(map[string]any{
 		"app":        map[string]string{"id": manifest.ID, "slug": manifest.Slug, "version": manifest.Version, "installId": install.ID},
-		"exportedAt": now.UnixMilli(), "days": appLogExportDays, "runs": runs, "relay": relay, "apiCallsByHour": usage, "audit": audit,
+		"exportedAt": now.UnixMilli(), "days": appLogExportDays, "runs": runs, "relay": relay, "apiCallsByHour": usage,
+		"endpointRequestsByHour": endpoints, "audit": audit,
 	}, "", "  ")
 	if err != nil {
 		return appPlatformFailure(event, err)

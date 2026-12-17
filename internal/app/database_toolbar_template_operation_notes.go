@@ -17,7 +17,7 @@ func init() {
 	for id, note := range map[string]string{
 		databaseToolbarTemplatesRead: "Lists the database's templates, each with its id and templateAuthorityRevision, which its " +
 			"changes (POST …/toolbar-config/mutations) name: " + databaseToolbarTemplateNames + " A template's own address, " +
-			"which notion-fetch reads and notion-create-pages takes as template_id, is /p/{its id}.",
+			"which notion-fetch reads and notion-create-pages takes as template_id, is /pages/{its id}.",
 		"POST /pages/{pageId}/databases/{dataSourceId}/toolbar-config/mutations": "As GET …/toolbar-config lists them: " +
 			databaseToolbarTemplateNames + " createTemplate takes a new templateId of yours and no expectedRevision. " +
 			"duplicateTemplate copies the template templateId names into a new one whose id is targetTemplateId, a new id of yours; " +

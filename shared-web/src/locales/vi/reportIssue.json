@@ -1,0 +1,7 @@
+{
+  "title": "Đã xảy ra lỗi.",
+  "detail": "Hãy thử lại. Nếu lỗi vẫn tiếp diễn, hãy báo cáo kèm mã tham chiếu bên dưới.",
+  "reference": "Tham chiếu lỗi: {{reference}}",
+  "retry": "Thử lại",
+  "report": "Báo cáo sự cố"
+}

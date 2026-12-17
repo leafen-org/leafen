@@ -11,12 +11,30 @@
  * `afterNextPaint` without a signal, or a signal of its own.
  */
 
-type YieldingScheduler = { yield?: () => Promise<void> };
+type YieldingScheduler = {
+  yield?: () => Promise<void>;
+  postTask?: (callback: () => void, options: { priority: "background" }) => Promise<unknown>;
+};
 
 const SLICE_MS = 5;
 // A page sent to the background meanwhile paints no frame: what waits for
 // one runs anyway after this long (longer than a slow frame).
 const UNPAINTED_WAIT_MS = 1_000;
+/**
+ * How long work given back may resume ahead of the tasks waiting before
+ * they run first: a timer, a reply or a message from the server, a render
+ * the page set off (a menu opening). No longer than a long task. Resumed
+ * ahead each time, work of seconds held them all as long: a 30,000-line
+ * page drawing its lines that way for 5–10 s at CPU ×2 showed a block
+ * another tab added up to 8 s late, and a menu a press opened drew its
+ * items after 2–5 s (2026-12-17).
+ */
+const AHEAD_MS = 50;
+// Work waiting for the page to have nothing else to do goes on anyway
+// after this long, the page never quiet.
+const QUIET_WAIT_MS = 1_000;
+// When work given back last let the tasks waiting run first.
+let behindAt = Number.NEGATIVE_INFINITY;
 
 let pressController: AbortController | null = null;
 let listening = false;
@@ -102,13 +120,41 @@ export function nextPaint(signal?: AbortSignal): Promise<boolean> {
 
 /**
  * Gives the main thread back for a moment, so a press waiting is handled
- * first: the browser's own scheduler where it has one (it resumes this work
- * ahead of other tasks), else the next task.
+ * first: the browser's own scheduler where it has one, which resumes this
+ * work ahead of other tasks, for AHEAD_MS since the tasks waiting last ran;
+ * then, and where there is no such scheduler, the task after those waiting.
  */
 export function yieldToPress(): Promise<void> {
   const scheduler = (globalThis as { scheduler?: YieldingScheduler }).scheduler;
-  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  const now = performance.now();
+  if (typeof scheduler?.yield === "function" && now - behindAt < AHEAD_MS) return scheduler.yield();
+  behindAt = now;
   return new Promise((resolve) => nextTask(resolve));
+}
+
+/**
+ * Gives the main thread back until the page has nothing else to do: what
+ * waits runs first, and what that sets off in turn (a message from the
+ * server applied and drawn, a save's reply written down) — for long work
+ * nobody looks at yet, such as lines far off the screen. A press still
+ * comes first. Where the browser can't tell, the task after those waiting;
+ * a page never quiet goes on after QUIET_WAIT_MS.
+ */
+export function yieldToOtherWork(): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: YieldingScheduler }).scheduler;
+  if (typeof scheduler?.postTask !== "function") return new Promise((resolve) => nextTask(resolve));
+  const postTask = scheduler.postTask.bind(scheduler);
+  return new Promise((resolve) => {
+    let waiting = true;
+    const go = () => {
+      if (!waiting) return;
+      waiting = false;
+      clearTimeout(late);
+      resolve();
+    };
+    const late = setTimeout(go, QUIET_WAIT_MS);
+    postTask(go, { priority: "background" }).catch(go);
+  });
 }
 
 /**

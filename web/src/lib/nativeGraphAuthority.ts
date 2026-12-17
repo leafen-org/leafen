@@ -90,10 +90,10 @@ export function graphOperationRuns(
 
 /**
  * Sends each page its run of the writes in turn, stopping at the first
- * refused (graphOperationRuns); writes to copies drawn here go once their
- * making is kept (copiesOnTheirWay.ts).
+ * refused (graphOperationRuns); writes to copies drawn here go behind their
+ * making (copiesOnTheirWay.ts).
  *
- * A run sent only once another was answered, or once copies were kept, is
+ * A run sent only once another was answered, or copies were made, is
  * written as made on `graph`, the graph the write was made against
  * (`madeOn`): the screen shows the write by then (saveShownAtOnce), so read
  * from it, a view the write makes would go as a change from itself and one

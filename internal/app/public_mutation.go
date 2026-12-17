@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -31,7 +30,7 @@ func registerPublicMutationRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+publicMutationStatePath, readPublicMutationStateOrDatabase)
 	event.Router.GET(apiRoot+publicMutationInheritedPeoplePath, readInheritedSharePeople)
 	event.Router.POST(apiRoot+publicMutationMutatePath, mutatePublicVisibilityOrDatabase).
-		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
+		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 	registerPublicMutationRunnerRoutes(event)
 	registerPageShareInheritanceRoute(event)
 	registerPageAppConnectionRoutes(event)
@@ -64,15 +63,14 @@ func readPublicMutationManagementState(event *core.RequestEvent) error {
 	if err != nil {
 		return publicMutationRouteError(event, err, "state-authorization")
 	}
-	permissionCursor := strings.TrimSpace(event.Request.URL.Query().Get("permissionCursor"))
-	principalCursor := strings.TrimSpace(event.Request.URL.Query().Get("principalCursor"))
-	if permissionCursor != "" && principalCursor != "" {
-		return publicMutationRouteError(event, publicMutationRefused("permissionCursor and principalCursor go one at a time"), "state-cursors")
+	read, err := askedShareWindowRead(event)
+	if err != nil {
+		return publicMutationRouteError(event, err, "state-cursors")
 	}
 	manages := authorization.AccessRole >= pageAccessRoleFullAccess
 	state, err := readPublicMutationState(
-		event.Request.Context(), event.App, authorization, permissionCursor, principalCursor,
-		(!summary || people) && principalCursor == "", manages && !summary && permissionCursor == "",
+		event.Request.Context(), event.App, authorization, read,
+		(!summary || people) && !read.ofInvitees(), manages && !summary && read.Permission == "" && read.Of.Type == "",
 	)
 	if err != nil {
 		return publicMutationRouteError(event, err, "state-read")
@@ -220,7 +218,7 @@ func grantPublicMutationPermission(
 		}
 	}
 	if input.PrincipalType == publicMutationPrincipalUser {
-		if err := admitAccountShareGuest(app, authorization, input.PrincipalID); err != nil {
+		if err := admitAccountShareGuest(ctx, app, authorization, input.PrincipalID); err != nil {
 			return err
 		}
 	}
@@ -281,7 +279,7 @@ func grantPublicMutationPermission(
 			return err
 		}
 	}
-	if existed {
+	if existed || sharesToldOtherwise(ctx) {
 		return nil
 	}
 	if input.PrincipalType == publicMutationPrincipalEmail && invited == "" {

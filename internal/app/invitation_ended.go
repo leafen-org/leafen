@@ -30,7 +30,11 @@ import (
 //     teamspace archived or gone, or whoever turned it on no longer an
 //     owner, among them), or its workspace being deleted;
 //   - an invitation by name or an invite link where the server no longer
-//     lets workspaces add members.
+//     lets workspaces add members;
+//   - a service's own invitation (service_invitations.go): a link turned off
+//     by its service or past its time; one to an address keeps one line of
+//     every way it may have ended, as an email invitation does, whose time
+//     is the service's to give.
 //
 // A code no invitation of its kind has says only that, in its kind's words
 // (its holder may have copied it short; a workspace's link made anew keeps
@@ -50,6 +54,8 @@ const (
 	nameInvitationUnknown       = "nameInvitationUnknown"
 	inviteLinkOff               = "inviteLinkOff"
 	inviteLinkUnknown           = "inviteLinkUnknown"
+	inviteLinkExpired           = "inviteLinkExpired"
+	serviceInvitationUnusable   = "serviceInvitationUnusable"
 	invitationWorkspaceDeleted  = "invitationWorkspaceDeleted"
 	invitationMemberAddsStopped = "invitationMemberAddsStopped"
 )
@@ -67,6 +73,8 @@ var invitationEndedSaid = map[string]string{
 	nameInvitationUnknown:       "No invitation has this code: check the whole link was copied, or ask whoever invited you for a new one.",
 	nameInvitationOtherPerson:   "This invitation was written for someone of another name, so this account can't take it: open it where that person logs in, or ask whoever invited you to add this account.",
 	inviteLinkOff:               "This invite link was turned off: ask whoever sent it for a new one.",
+	inviteLinkExpired:           "This invite link has expired: ask whoever sent it for a new one.",
+	serviceInvitationUnusable:   "This invitation can't be used: it is for another address, already used, withdrawn or past its time. Ask whoever invited you for a new one.",
 	inviteLinkUnknown:           "No invite link has this code: check the whole link was copied; it may also have been replaced by a new one: ask whoever sent it for the current link.",
 	invitationWorkspaceDeleted:  "This invitation's workspace has been deleted.",
 	invitationMemberAddsStopped: "This server doesn't let workspaces add members now, so this invitation can't be used: ask its administrator.",

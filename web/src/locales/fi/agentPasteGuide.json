@@ -1,28 +1,40 @@
 {
   "region": "Näin liität tekstin palvelijaasi",
-  "scenes": [
+  "steps": [
     {
       "title": "Kopioi teksti",
-      "caption": "Leafenissä ”Kopioi teksti” kopioi tekstin, jossa on kertakäyttöinen yhdistämiskoodi."
+      "caption": "”Kopioi teksti” kopioi palvelijallesi kerrottavan asian. Sinun ei tarvitse lukea sitä."
     },
     {
-      "title": "Liitä se palvelijaan",
-      "caption": "Liitä se Claude Coden tai Codexin kaltaiseen palvelijaan ja paina Enter."
+      "title": "Liitä se keskusteluun",
+      "caption": "Liitä se tietokoneellasi työskentelevän tekoälypalvelijan keskusteluun ja lähetä."
     },
     {
-      "title": "Salli sen suorittaa",
-      "caption": "Palvelija lisää Leafenin itse. Kun se kysyy, saako komennon suorittaa, valitse ”Yes”."
+      "title": "Salli se",
+      "caption": "Kun palvelija kysyy, saako se, salli se. Jotkin sovellukset näyttävät siinä kohdassa ”Yes”."
     },
     {
       "title": "Yhdistetty",
-      "caption": "Kun Leafen näyttää palvelijan nimen, yhteys on muodostettu."
+      "caption": "Kun Leafen näyttää ”Yhdistetty” ja palvelijasi nimen, olet valmis."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Yhdistän Leafeniin. Vaihdan ensin kertaluonteisen koodin avaimeksi.",
-    "agentDone": "Yhdistetty Leafeniin. Miten haluaisit aloittaa: siirrätkö Notion-työtilasi tänne vai aloitatko tyhjästä työtilasta?",
-    "agentDoneConnected": "Yhdistetty Leafeniin. Voit käyttää sitä nyt tässä keskustelussa."
+    "agentName": "Oma tekoälypalvelijani",
+    "agentGreeting": "Miten voin auttaa sinua?",
+    "writeHint": "Kirjoita viesti",
+    "paste": "Liitä",
+    "pasted": "Yhdistä itsesi Leafeniini.",
+    "agentBegins": "Yhdistän Leafeniin.",
+    "agentAsks": "Saanko lisätä Leafenin?",
+    "allow": "Salli",
+    "allowed": "Sallittu",
+    "agentConnected": "Yhdistetty Leafeniin."
   },
-  "shows": "Kun liität tekstin palvelijaan, se yhdistyy näin."
+  "shows": "Kun liität tekstin palvelijaan, se yhdistyy näin.",
+  "tried": "Kokeiltu: Claude-sovellus (Code-välilehti), Claude Code ja Codex.",
+  "chatOnly": {
+    "otherWays": "Vain keskusteleva sovellus ei voi yhdistää itseään: yhdistä se kohdasta <way>”{{ways}}”</way>.",
+    "publicAddress": "Vain keskusteleva sovellus ei voi yhdistää itseään: se tarvitsee ensin <way>julkisen osoitteen</way>."
+  }
 }

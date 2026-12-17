@@ -20,6 +20,10 @@ bool leafenQuitWithComputer(void) {
 static id leafenGoingActivity = nil;
 static int leafenGoingPages = 0;
 
+// Whether the app is taking the window's page away itself (pagesGoing): its
+// leaving asks nothing (leave_ask_darwin.m); on the main thread.
+bool leafenPagesAreGoing(void) { return leafenGoingPages > 0; }
+
 void leafenPagesGoing(bool going) {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if (going) {

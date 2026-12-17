@@ -50,6 +50,8 @@ func init() {
 		"GET /workspaces/{workspaceId}/change-socket": "the socket a logged-in screen keeps open for a workspace's changes as they " +
 			"come; a webhook (POST /workspaces/{workspaceId}/webhooks) hears them for a program",
 		"GET /app-rooms/{room}": "an app's live room, a socket its pages open with a ticket the app gives them",
+		"GET /account/open-socket": "the socket a logged-in screen holds while in view, by which the server counts its person " +
+			"as having it open; nothing a program does needs it",
 		// What a person's browser opens or sends.
 		"POST /notion-migration-formats":           formats,
 		"GET /notion-migration-formats/reading":    formats,

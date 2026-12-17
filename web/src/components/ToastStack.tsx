@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { onLayersChanged } from "@/lib/overlayLayer";
 import { overlayRoot } from "@/lib/overlayRoot";
+import { overOpenLayers } from "@/lib/pageFloats";
 import { logProductError } from "@/lib/safeErrorLog";
 import {
   invokeToastAction,
@@ -158,6 +159,8 @@ export function ToastStack({
   const stackRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const showing = toasts.length > 0;
+  // Over a menu, panel or popover open, the layer says so (pageFloats.ts, ToastStack.module.css).
+  useLayoutEffect(() => overOpenLayers(layerRef.current), []);
 
   // While a toast shows it keeps clear of a window opened over the page and
   // of the sync status badge, measured again as those come and go: the

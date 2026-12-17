@@ -1,0 +1,47 @@
+// A reply also sent to its conversation, as Slack's. In the conversation it
+// stands under its sender's name with a line naming the thread it answers:
+// the start of the thread's first message, pressed, the thread — or, the
+// first message not at hand (or not words), "replied to a thread" with the
+// thread a link. In the thread, a link under it goes to where it stands in
+// the conversation.
+import { broadcast } from "./liveBus";
+import "./broadcast.css";
+import type { ShownMessage } from "./Message";
+import { MrkdwnText } from "./MessageText";
+import type { Words } from "./words";
+
+/** The line over a reply also sent to the conversation, in the conversation. */
+export function RepliedTo(props: { t: Words; root?: ShownMessage; names: Record<string, string>; me: string; onOpen?: () => void }) {
+  const { t, root, onOpen } = props;
+  const words = root && root.subtype !== "tombstone" && !root.hidden ? root.text.trim() : "";
+  if (!words) {
+    const [before, after = ""] = t("repliedToShort").split("{link}");
+    return (
+      <div className="m-broadcast">
+        {before}
+        <button type="button" className="m-broadcast-link" onClick={onOpen}>{t("repliedToShortLink")}</button>
+        {after}
+      </div>
+    );
+  }
+  return (
+    <div className="m-broadcast m-broadcast-cut">
+      <span className="m-broadcast-meta">{t("repliedTo")}</span>{" "}
+      <button type="button" className="m-broadcast-link" onClick={onOpen}>
+        <MrkdwnText text={words.split("\n")[0] ?? ""} names={props.names} me={props.me} />
+      </button>
+    </div>
+  );
+}
+
+/** The link under a reply also sent, in its thread: where it stands in the
+ * conversation (a channel, a group, a person). */
+export function AlsoSent(props: { t: Words; channel: string; ts: string; kind: "channel" | "dm" | "group" }) {
+  const { t } = props;
+  const words = t(props.kind === "dm" ? "alsoSentDm" : props.kind === "group" ? "alsoSentGroup" : "alsoSentChannel");
+  return (
+    <div className="m-broadcast">
+      <button type="button" className="m-broadcast-link" onClick={() => broadcast({ type: "open_message", channel: props.channel, ts: props.ts })}>{words}</button>
+    </div>
+  );
+}

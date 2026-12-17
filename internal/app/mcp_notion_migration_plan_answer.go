@@ -22,14 +22,14 @@ import (
 // differs from the draft.
 
 type leafenMCPNotionMigrationPlanReadInput struct {
-	WorkspaceID  string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	WorkspaceID  string `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id"`
 	MigrationID  string `json:"migration_id" jsonschema:"The migration whose plan to read"`
 	ChangesOnly  bool   `json:"changes_only,omitzero" jsonschema:"Give only what the plan changes from the as-is draft: the databases and properties it names otherwise than as they are"`
 	IncludeDraft bool   `json:"include_draft,omitzero" jsonschema:"Also give the as-is draft: everything as it is in Notion, what a plan of {\"format\": 1} saves"`
 }
 
 type leafenMCPNotionMigrationPlanInput struct {
-	WorkspaceID  string         `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	WorkspaceID  string         `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id"`
 	MigrationID  string         `json:"migration_id" jsonschema:"The migration to plan"`
 	BaseRevision int            `json:"base_revision" jsonschema:"The plan revision last read, 0 when there is none yet"`
 	Plan         map[string]any `json:"plan" jsonschema:"The migration plan (format 1) as described: only what changes; what it doesn't name comes as it is"`

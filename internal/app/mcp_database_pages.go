@@ -79,7 +79,8 @@ func mcpVerificationEnd(app core.App, principalID string, verification mcpPageVe
 		return nil, mcpInvalid("verification_expires_on is a day, YYYY-MM-DD")
 	}
 	if !day.After(time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, location)) {
-		return nil, mcpInvalid("verification_expires_on is tomorrow or a later day, as the screen's 날짜 선택 takes")
+		return nil, mcpInvalid("verification_expires_on is tomorrow or a later day, not %s: today is %s in the person's time zone",
+			verification.ExpiresOn, today.Format(time.DateOnly))
 	}
 	end := day.UTC()
 	return &end, nil

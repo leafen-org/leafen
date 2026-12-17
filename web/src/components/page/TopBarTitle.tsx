@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { styles } from "./topBarStyles";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 /** The top bar's current-page crumb when only a title is known; children draw it, its custom emoji among them. */
 export function TopBarTitleCrumb({ title, children }: { title: string; children?: ReactNode }) {
@@ -19,7 +20,7 @@ export function TopBarTitleCrumb({ title, children }: { title: string; children?
  */
 export function StandaloneTopBarTitle({ title }: { title: string }) {
   return (
-    <header className={styles.topbar}>
+    <header ref={fadesWhileTyping} className={styles.topbar}>
       <div className={styles.left}><TopBarTitleCrumb title={title} /></div>
       <div className={styles.right} data-topbar-action-rail />
     </header>

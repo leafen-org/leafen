@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -44,23 +45,62 @@ const dayMillis = int64(24 * time.Hour / time.Millisecond)
 // organizationKeyDenialOf says why the organizations of these workspaces
 // refuse a key made at created that ends at expiresAt (0: never), or nothing.
 func organizationKeyDenialOf(app core.App, workspaceIDs []string, created, expiresAt int64) (string, error) {
+	policies, err := workspaceKeyPolicies(app, workspaceIDs)
+	if err != nil {
+		return "", err
+	}
 	for _, workspaceID := range workspaceIDs {
-		organizationID, err := workspaceOrganizationOf(app, workspaceID)
-		if err != nil {
-			return "", err
-		}
-		if organizationID == "" {
-			continue
-		}
-		policy, err := loadOrganizationUserKeyPolicy(app, organizationID)
-		if err != nil {
-			return "", err
-		}
-		if denial := organizationUserKeyDenial(policy, created, expiresAt); denial != "" {
-			return denial, nil
+		if policy, ok := policies[workspaceID]; ok {
+			if denial := organizationUserKeyDenial(policy, created, expiresAt); denial != "" {
+				return denial, nil
+			}
 		}
 	}
 	return "", nil
+}
+
+// workspaceKeyPolicies is the key policy of each of these workspaces'
+// organizations, by workspace, read in one statement however many there are:
+// a workspace in none, or gone, has none here, and an organization that set
+// none has the default. Each workspace's organization and then its policy, a
+// statement apart, were 418 statements for a key reaching 209 workspaces,
+// read again at every call an app made as its person, every MCP call, every
+// list of connections.
+func workspaceKeyPolicies(app core.App, workspaceIDs []string) (map[string]organizationUserKeyPolicy, error) {
+	policies := make(map[string]organizationUserKeyPolicy, len(workspaceIDs))
+	if len(workspaceIDs) == 0 {
+		return policies, nil
+	}
+	encoded, err := json.Marshal(workspaceIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows := []struct {
+		WorkspaceID string `db:"id"`
+		Set         bool   `db:"policy_set"`
+		KeysAllowed int    `db:"keys_allowed"`
+		MaxScope    string `db:"max_scope"`
+		MaxDays     int    `db:"max_days"`
+		GuestAgents int    `db:"guest_agents"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT [[workspace]].[[id]], [[policy]].[[organization_id]] IS NOT NULL AS [[policy_set]],
+			COALESCE([[policy]].[[keys_allowed]], 1) AS [[keys_allowed]], COALESCE([[policy]].[[max_scope]], '') AS [[max_scope]],
+			COALESCE([[policy]].[[max_days]], 0) AS [[max_days]], COALESCE([[policy]].[[guest_agents]], 1) AS [[guest_agents]]
+		FROM {{leafen_workspaces}} [[workspace]]
+		LEFT JOIN {{leafen_organization_user_key_policies}} [[policy]] ON [[policy]].[[organization_id]] = [[workspace]].[[organization]]
+		WHERE [[workspace]].[[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[workspace]].[[organization]] != ''`).
+		Bind(dbx.Params{"ids": string(encoded)}).All(&rows); err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		policy := defaultOrganizationUserKeyPolicy
+		if row.Set {
+			policy = organizationUserKeyPolicy{KeysAllowed: row.KeysAllowed == 1, MaxScope: row.MaxScope, MaxDays: row.MaxDays,
+				GuestAgents: row.GuestAgents == 1}
+		}
+		policies[row.WorkspaceID] = policy
+	}
+	return policies, nil
 }
 
 // workspaceOrganizationOf is the organization a workspace is in, or "".
@@ -78,13 +118,13 @@ func workspaceOrganizationOf(app core.App, workspaceID string) (string, error) {
 // made at created ends: expiresAt (0: never) or, where its organization
 // holds keys to fewer days, sooner — or a refusal where it allows no keys.
 func notionTokenHeldExpiry(app core.App, workspaceID string, created, expiresAt int64) (int64, error) {
-	organizationID, err := workspaceOrganizationOf(app, workspaceID)
-	if err != nil || organizationID == "" {
-		return expiresAt, err
-	}
-	policy, err := loadOrganizationUserKeyPolicy(app, organizationID)
+	policies, err := workspaceKeyPolicies(app, []string{workspaceID})
 	if err != nil {
 		return 0, err
+	}
+	policy, ok := policies[workspaceID]
+	if !ok {
+		return expiresAt, nil
 	}
 	if !policy.KeysAllowed {
 		return 0, userKeyPolicyError{organizationKeysOffDenial}

@@ -22,3 +22,17 @@
   line-height: 20px;
   outline: none;
 }
+
+/* Left with a refused name in it (a group's name another group has), the
+ * field rests on its grey ring, its reason under it: 4 below, 12px/16px in
+ * the refusal's red, what follows 4 below that. */
+.field:not(:focus) {
+  box-shadow: var(--name-field-ring);
+}
+
+.reason {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 16px;
+}

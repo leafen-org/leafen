@@ -45,7 +45,7 @@
     "send_email": "Skicka e-post",
     "send_webhook": "Skicka webhook",
     "send_slack": "Skicka Slack-meddelande till …",
-    "run_app_action": "Kör en appåtgärd"
+    "run_app_action": "Kör en pluginåtgärd"
   },
   "actionHeadings": {
     "open": "Öppna {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "skicka e-post",
     "send_webhook": "skicka en webhook",
     "send_slack": "skicka ett Slack-meddelande",
-    "run_app_action": "kör en appåtgärd",
+    "run_app_action": "köra en pluginåtgärd",
     "editThisPage": "Redigera den här sidan",
     "archivePages": "arkivera sidor",
     "setPageIcon": "redigera sidikonen"
@@ -165,6 +165,10 @@
     "webhooks_off": "Webhooks från automatiseringar är inaktiverade i inställningarna för den här arbetsytan. Aktivera dem och aktivera sedan den här igen.",
     "email_off": "Den här servern skickar ingen e-post ännu. En administratör ställer in serverns e-post i Serveradministratör → E-postleverans, eller så tar du bort e-poststeget; slå sedan på automatiseringen igen.",
     "unknown": "Den stoppades efter ett fel. Öppna den för att kontrollera och aktivera den sedan igen."
+  },
+  "automationPausedReasonAt": {
+    "action": "Åtgärd {{number}} kan inte köras. Åtgärda den och aktivera sedan automatiseringen igen.",
+    "delivery": "Aviseringen, e-postmeddelandet eller webhooken från åtgärd {{number}} kunde inte skickas efter flera försök. Kontrollera vart den skickas och aktivera sedan automatiseringen igen."
   },
   "automationSaveFailed": "Det gick inte att spara automatiseringen",
   "automationTrigger": "Utlösare",
@@ -915,9 +919,9 @@
   "recipientMe": "Jag",
   "removeRecipient": "Ta bort {{name}}",
   "recipientsClear": "Ta bort alla",
-  "appForAction": "App för åtgärd {{number}}",
-  "appActionForAction": "Appåtgärd för åtgärd {{number}}",
-  "chooseApp": "Välj en app",
+  "appForAction": "Plugin för åtgärd {{number}}",
+  "appActionForAction": "Pluginåtgärd för åtgärd {{number}}",
+  "chooseApp": "Välj ett plugin",
   "appActionExternal": "Den här åtgärden kan påverka saker utanför Leafen, till exempel att skicka e-post.",
   "noCardPreview": "Ingen",
   "clearSelection": "Rensa urval",
@@ -1173,7 +1177,7 @@
     "open_url": "Öppna webbadress",
     "send_slack": "Skicka Slack-meddelande till …",
     "define_variables": "Definiera variabler",
-    "run_app_action": "Kör appåtgärd"
+    "run_app_action": "Kör pluginåtgärd"
   },
   "editPropertySentence": "Ställ in {{property}} till {{value}}",
   "editPropertyClearSentence": "Rensa {{property}}",

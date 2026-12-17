@@ -37,7 +37,7 @@ export interface PublicFormService {
     answers: Record<string, unknown>;
   }, authority: FormTransportAuthority): Promise<FormSubmitResult>;
   /** Mails the signed-in respondent a copy of the response their submit made. */
-  copyResponse(input: { token: string; requestId: string }): Promise<boolean>;
+  copyResponse(input: { token: string; requestId: string; copyTicket?: string }): Promise<boolean>;
   /** Sends a file for a file question; its answer names it by the id. */
   uploadFile?(input: { token: string; propertyId: string; requestId: string; file: File }, authority: FormTransportAuthority):
     Promise<{ fileId: string; name: string; size: number; contentType: string }>;

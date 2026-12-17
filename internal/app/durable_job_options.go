@@ -40,10 +40,11 @@ func durableJobWithoutContent(app core.App, jobID string) (bool, error) {
 }
 
 // pageDuplicationPayload is a page duplication's job payload: whether it
-// leaves database rows behind, the placeholder its copy's block replaces, and
+// leaves database rows behind, the placeholder its copy's block replaces and
+// whether that copy is named as a duplicate (pageDuplicationNumbered), and
 // the connection its call came through, which its writes name
 // (durable_job_connection.go).
-func pageDuplicationPayload(withoutContent bool, placeholderID, teamspaceID string, private, quietMentions bool,
+func pageDuplicationPayload(withoutContent bool, placeholderID string, numbered bool, teamspaceID string, private, quietMentions bool,
 	connection pageHistoryConnection) string {
 	payload := withJobConnection(connection, map[string]any{})
 	if quietMentions {
@@ -57,6 +58,7 @@ func pageDuplicationPayload(withoutContent bool, placeholderID, teamspaceID stri
 	}
 	if placeholderID != "" {
 		payload["copyPlaceholderId"] = placeholderID
+		payload["copyNumbered"] = numbered
 	}
 	if teamspaceID != "" {
 		payload["destinationTeamspaceId"] = teamspaceID
@@ -97,6 +99,23 @@ func pageDuplicationPlaceholder(app core.App, jobID string) (string, error) {
 	}{}
 	_ = json.Unmarshal([]byte(raw), &payload)
 	return payload.Placeholder, nil
+}
+
+// pageDuplicationPlaceholderNumbered is the block a page duplication's copy
+// takes the place of, if any, and whether its copy is named as a duplicate,
+// nil for one admitted before its payload said.
+func pageDuplicationPlaceholderNumbered(app core.App, jobID string) (string, *bool, error) {
+	raw := ""
+	if err := app.DB().NewQuery(`SELECT [[payload_json]] FROM {{leafen_jobs}} WHERE [[id]]={:id}`).
+		Bind(dbx.Params{"id": jobID}).Row(&raw); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", nil, err
+	}
+	payload := struct {
+		Placeholder string `json:"copyPlaceholderId"`
+		Numbered    *bool  `json:"copyNumbered"`
+	}{}
+	_ = json.Unmarshal([]byte(raw), &payload)
+	return payload.Placeholder, payload.Numbered, nil
 }
 
 // databaseCopyKindCopied reports whether a copy that leaves rows behind still

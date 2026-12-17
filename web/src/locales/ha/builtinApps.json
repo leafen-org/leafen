@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Takardun Hangul",
-    "description": "Yana buɗe takardun Hangul (HWP da HWPX) a kan shafuka don karantawa da gyara su ba tare da Hancom Office ba, yana adana su cikin tsarin nasu.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Takardun Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Takardar Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Akwatin Shigo da Bayanai",
     "description": "Yana motsa sarari da bayanai daga wasu kayan aiki zuwa Leafen ta hanyar shirin ƙaura da rahotonsa: Confluence, Evernote, Logseq, SiYuan, vault ɗin Obsidian da fitar da Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token ɗin API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Takardun Hangul",
+    "description": "Yana buɗe takardun Hangul (HWP da HWPX) a kan shafuka don karantawa da gyara su ba tare da Hancom Office ba, yana adana su cikin tsarin nasu.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Takardun Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Takardar Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Abin da ke jirana",
-        "description": "Buƙatun da ke jiran mutum ya yanke shawara."
+        "description": "Buƙatun da ke jiran mutum ya yanke shawara, 50 a lokaci: a ba da nextCursor a matsayin cursor don na gaba."
       },
       "overview": {
         "name": "Gabaɗaya"
+      },
+      "more": {
+        "name": "Ƙari"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Imel",
-    "description": "Akwatin imel ɗinku a sabar imel ta ƙungiyarku ko a Gmail: akwatin shigowa, kowane saƙo, da imel ɗin da kuka aika bayan kun amince da shi — tare da sanarwa idan sabon imel ya zo.",
+    "description": "Akwatin wasikun ku a uwar garken wasiku na ƙungiyarku ko a Gmail: akwatin saƙo mai shigowa da sauran manyan fayilolinku, kowane saƙo, da wasikun da kuke aikawa bayan kun amince da su — tare da sanarwa idan sabon wasiku ya zo.",
     "settings": {
       "imap": {
         "name": "Sabar imel mai shigowa (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Akwatin shigowa",
-        "description": "Sabbin saƙonni a cikin akwatin shigowar mutum."
+        "description": "Sabbin saƙonni a akwatin saƙon mutumin, ko a wani babban fayil ɗinsa."
+      },
+      "folders": {
+        "name": "Manyan fayiloli",
+        "description": "Manyan fayilolin wasikun mutumin — akwatin saƙo mai shigowa, wasikun da aka aika, daftari, saƙon banza, shara, manyan fayilolinsa, da lakabin Gmail — kowanne da amfaninsa na musamman da id ɗin da inbox da read suke karɓa a matsayin folder; amsa da ke ɗauke da next tana ɗauke da kaɗan ne kawai: a mayar da next a matsayin cursor don sauran."
       },
       "read": {
         "name": "Karanta saƙo",
-        "description": "Nassin saƙo ɗaya, an yi masa alamar karantacce."
+        "description": "Rubutun saƙo ɗaya daga akwatin saƙo mai shigowa ko wani babban fayil, wanda aka yi masa alama a matsayin an karanta."
       },
       "send": {
         "name": "Aika imel",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Faifai",
+    "name": "Drive ɗin WebDAV",
     "description": "Yana buɗe shafuka da fayilolin Leafen a matsayin manyan fayiloli a cikin Finder, Windows Explorer da Office ta WebDAV, tare da wuri don fayilolinka da na rabawa.",
     "surfaces": {
       "importSources": {

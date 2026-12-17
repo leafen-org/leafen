@@ -34,6 +34,7 @@
       "undo": "{{when}} visszavonták a szerver visszaállítását.",
       "takeover": "{{when}} egy készenléti szerver vagy egy replika vette át a szerver adatait.",
       "move": "{{when}} egy másik szerver adatait áthelyezték erre a szerverre.",
+      "reset": "A szerver tulajdonosa {{when}} visszaállította a szervert üres állapotba.",
       "unknown": "{{when}} megváltoztak a szerver adatai: biztonsági mentésből állították vissza, vagy egy másik szerver adatai léptek a helyükre."
     },
     "causeUnread": "A szervert biztonsági mentésből állították vissza, vagy egy másik szerver vette át a helyét.",
@@ -72,7 +73,9 @@
   "heldNotice": "Nincs mentve · Az oldalon van egy kifejezés, amit a szervezeted tilt",
   "heldShowNotice": "Értesítés megjelenítése",
   "lockRefusedKept": "Az itt végzett, elküldeni nem sikerült módosítások törlődtek. Másold ki a beírt szöveget, hogy megőrizd.",
+  "lockRefusedFormHeld": "Az űrlapon végzett módosításaid még mindig az űrlapkészítőben vannak. A zárolás feloldása után akkor mentődnek, ha újra módosítod az űrlapot, vagy átlépsz egy másik oldalra.",
   "unsavedChanges": "A módosításodat nem sikerült ezen az eszközön megtartani, és még nincs mentve. Tartsd nyitva ezt a lapot — újra elküldjük, amint a szerver vagy ez az eszköz fogadni tudja.",
+  "storeUnread": "Az ezen az eszközön tárolt tartalom most nem olvasható · Az új módosítások közvetlenül a szerverre mentődnek, az itt tárolt módosításokat pedig elküldjük, amint olvashatók lesznek",
   "copyRefusedEdits": "Másolás",
   "refusedEditsCopied": "Az oldal az itteni állapotában másolva",
   "refusedEditsNotCopied": "Nem sikerült az oldalt az itteni állapotában másolni.",
@@ -97,6 +100,17 @@
     "retryHint": "Nyomd meg, ha most megpróbálsz újra csatlakozni.",
     "heldLabel": "Nincs mentve",
     "heldHint": "Kattints, hogy újra lásd az értesítést"
+  },
+  "unsavedMark": {
+    "saving": "Mentés…",
+    "lateIn_one": "Még nincs mentve. {{count}} másodperc múlva újra elküldjük.",
+    "lateIn_other": "Még nincs mentve. {{count}} másodperc múlva újra elküldjük.",
+    "lateNow": "Még nincs mentve. Most újra elküldjük.",
+    "tip_one": "{{count}} módosítás ezen az eszközön van tárolva, és elmentődik, amint a kiszolgáló átveszi.",
+    "tip_other": "{{count}} módosítás ezen az eszközön van tárolva, és elmentődik, amint a kiszolgáló átveszi.",
+    "retryHint": "Kattints az azonnali küldéshez",
+    "notice_one": "{{count}} módosítás még nincs elmentve · Ezen az eszközön van tárolva, és addig küldjük újra, amíg el nem mentődik",
+    "notice_other": "{{count}} módosítás még nincs elmentve · Ezen az eszközön van tárolva, és addig küldjük újra, amíg el nem mentődik"
   },
   "offlineMark": {
     "title": "Nincs kapcsolat a szerverrel",

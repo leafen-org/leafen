@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Služby",
+    "failed": "Aplikace se neotevřela.",
+    "opening": "Otevírání…",
+    "again": "Zkusit znovu",
+    "unreachable": "Leafen neodpověděl.",
+    "app_not_found": "Na této adrese není nainstalovaná žádná aplikace.",
+    "not_given": "Tato aplikace není pro váš účet otevřená. Kdo ji může používat, určuje správce serveru.",
+    "place_not_found": "Tato verze aplikace zde nic nezobrazuje.",
+    "log_in": "Přihlaste se, abyste tuto aplikaci viděli.",
+    "app_paused": "Tato aplikace je pozastavená. Správce serveru ji může znovu zapnout."
+  },
+  "allow": {
+    "title": "{app} žádá, aby mohl tyto věci používat vaším jménem",
+    "held": "Co {app} dělá vaším jménem",
+    "note": "Vidí jen to, co vidíte vy, a to, co změní, nese vaše jméno. Nemůže se dostat k vašemu přihlášení, vašim klíčům ani ke správě tohoto serveru nebo vaší organizace.",
+    "back": "Oprávnění můžete kdykoli odebrat v horní části aplikace.",
+    "allow": "Povolit a otevřít",
+    "without": "Otevřít bez povolení",
+    "allowOnly": "Povolit",
+    "end": "Odebrat",
+    "close": "Zavřít",
+    "ended": "Nyní není povoleno. To, co aplikace chce udělat vaším jménem, je zamítnuto.",
+    "unreviewed": "Leafen tuto aplikaci nezkontroloval: váš správce ji nainstaloval mimo seznam aplikací Leafen.",
+    "button": "Co smí dělat",
+    "notices": "Upozornit mě",
+    "schedules": "V určených časech vaším jménem",
+    "unreachable": "Leafen neodpověděl.",
+    "refusals.uses_changed": "Aplikace se od otevření této stránky změnila. Obnovte stránku.",
+    "failed": "Nepovedlo se. Zkuste to znovu."
+  },
+  "asks": {
+    "title": "{app} žádá, aby mohl tuto akci provést vaším jménem",
+    "final": "Toto nelze vrátit zpět.",
+    "once": "Po povolení to provede jednou.",
+    "sent": "Co dalšího odesílá",
+    "allow": "Povolit",
+    "decline": "Odmítnout",
+    "close": "Zavřít",
+    "changed": "To, co by aplikace udělala, se změnilo během otevření tohoto okna. Přečtěte si to znovu.",
+    "gone": "Tato žádost už není aktivní.",
+    "failed": "Nebylo provedeno.",
+    "unreachable": "Leafen neodpověděl. Než to zkusíte znovu, ověřte, zda už to nebylo provedeno."
+  },
+  "seat": {
+    "notAllowed": "Nepovolili jste aplikaci {app}, aby pracovala vaším jménem, takže některé části mohou chybět.",
+    "allow": "Povolit v aplikaci",
+    "waits": "{app} čeká na vaši odpověď.",
+    "answer": "Odpovědět v aplikaci"
+  },
+  "uses": {
+    "read": "čte",
+    "change": "čte a mění",
+    "gone": "na tomto serveru není",
+    "fresh": "nové",
+    "services.pages": "Stránky",
+    "services.messenger": "Messenger",
+    "services.drive": "Disk",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} žádá o {name}",
+    "lead": "Leafen ho uchovává zašifrovaný a vloží ho jen tam, kde se {app} připojuje. Aplikace ho nikdy neuvidí.",
+    "save": "Uložit",
+    "cancel": "Zrušit",
+    "remove": "Odebrat, co jsem zadal",
+    "off": "Správce serveru nepovolil, aby lidé této aplikaci dávali své přihlašovací údaje.",
+    "invalid": "Vyplňte každé pole, každé na jednom řádku.",
+    "failed": "Nepodařilo se uložit.",
+    "unreachable": "Leafen neodpověděl. Zkuste to znovu."
+  },
+  "guest": {
+    "gone": "Platnost tohoto odkazu vypršela nebo byl zrušen. Požádejte toho, kdo vám ho dal, o nový.",
+    "unreachable": "Leafen neodpověděl. Zkuste to za chvíli znovu."
+  }
+}

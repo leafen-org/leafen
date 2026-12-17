@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -62,8 +61,8 @@ var userKeySessionHandleRoutes = map[string]string{
 
 // userKeySecretPatterns are the listed routes' own patterns, so a call a
 // broad rule admits is still found by its route.
-var userKeySecretPatterns = func() map[string]*regexp.Regexp {
-	patterns := map[string]*regexp.Regexp{}
+var userKeySecretPatterns = func() map[string]userKeyPath {
+	patterns := map[string]userKeyPath{}
 	for _, route := range slices.Concat(slices.Collect(maps.Keys(userKeyAnsweredSecrets)), slices.Collect(maps.Keys(userKeySessionHandleRoutes))) {
 		method, path, _ := strings.Cut(route, " ")
 		patterns[route] = userKeyRoute(method, path, userKeyScopeRead, userKeyPlacePerson, "").pattern

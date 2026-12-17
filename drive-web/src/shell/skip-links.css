@@ -1,0 +1,7 @@
+.skip-links {
+  position: fixed; z-index: 60; top: 0; left: 50%; display: flex; align-items: center; justify-content: space-between;
+  width: min(784px, calc(100vw - 32px)); height: 48px; padding: 0 8px; border-radius: 0 0 4px 4px; background: var(--panel); box-shadow: 0 2px 6px var(--shade-25);
+  transform: translate(-50%, -64px);
+}
+.skip-links:focus-within { transform: translate(-50%, 0); }
+.skip-links .text-button { color: var(--text); }

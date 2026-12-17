@@ -23,11 +23,14 @@ Not in an issue:
   after the task they asked for — once per problem, and never about the
   content of their own data. A security weakness never goes in an issue: it
   is reported privately, as [SECURITY.md](../SECURITY.md) describes.
-- Connected to Leafen, draft it with `leafen_bug_report`: it fills in the
-  version and the system, gives the body in the form's headings and a link to
-  the form with the draft filled in, finds issues with the same words — when
-  one is the same problem, add to it instead of opening another — and posts
-  nothing.
+- Connected to Leafen, draft it with `leafen_bug_report` — Leafen's own
+  connection and the Messenger's Slack-compatible one (`/messenger/mcp`) both
+  have it: it fills in the version and the system, takes the part of Leafen
+  the problem is in (the service whose tools failed: Pages for `notion-*` and
+  `leafen_*`, Drive for `drive-*`, Messenger for `messenger-*`), gives the
+  body in the form's headings and a link to the form with the draft filled
+  in, finds issues with the same words — when one is the same problem, add to
+  it instead of opening another — and posts nothing.
 - On a server that holds Leafen's commercial license
   ([self-hosting](self-hosting.md#commercial-license)), the report can also go
   privately, by mail to the address the license names with the license
@@ -73,6 +76,10 @@ The form asks for these six, and each is required.
 6. **The fix you think of.** In words: where you think it goes wrong and what
    should happen instead. No code, patches or diffs here: code comes as a
    pull request.
+
+**Part of Leafen** says where the problem is: Pages, Messenger, Drive,
+Office, Apps, the desktop app, the phone app, or Other. It is optional;
+Leafen's **Report issue** and `leafen_bug_report` fill it in.
 
 The form's last field, **Error reference, logs and screenshots**, is
 optional: the error's reference (`LF-…`) when one shows — Leafen's **Report

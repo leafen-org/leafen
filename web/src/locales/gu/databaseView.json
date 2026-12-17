@@ -42,10 +42,10 @@
     "open_form": "ફોર્મ ખોલો",
     "open_url": "URL ખોલો",
     "define_variables": "વેરિએબલ્સ વ્યાખ્યાયિત કરો",
-    "send_email": "ઇમેઇલ મોકલો",
+    "send_email": "મેઇલ મોકલો",
     "send_webhook": "વેબહૂક મોકલો",
     "send_slack": "Slack સૂચના મોકલો…",
-    "run_app_action": "એપ ક્રિયા ચલાવો"
+    "run_app_action": "પ્લગિન ક્રિયા ચલાવો"
   },
   "actionHeadings": {
     "open": "{{target}} ખોલો",
@@ -150,7 +150,7 @@
     "send_email": "ઇમેઇલ મોકલો",
     "send_webhook": "વેબહૂક મોકલો",
     "send_slack": "Slack સંદેશ મોકલો",
-    "run_app_action": "એપ ક્રિયા ચલાવો",
+    "run_app_action": "પ્લગિન ક્રિયા ચલાવો",
     "editThisPage": "આ પેજ સંપાદિત કરો",
     "archivePages": "પેજ આર્કાઇવ કરો",
     "setPageIcon": "પેજ આઇકોન સંપાદિત કરો"
@@ -165,6 +165,10 @@
     "webhooks_off": "આ વર્કસ્પેસની સેટિંગ્સમાં ઓટોમેશનના વેબહૂક બંધ છે. તેમને ચાલુ કરો, પછી આને ફરી ચાલુ કરો.",
     "email_off": "આ સર્વર હજી ઈમેલ મોકલતું નથી. વ્યવસ્થાપક સર્વર એડમિન → ઈમેલ ડિલિવરીમાં તેનો મેલ સેટ કરે, અથવા ઈમેલ પગલું દૂર કરો; પછી આને ફરી ચાલુ કરો.",
     "unknown": "એક ભૂલ પછી તે અટકી ગયું. તપાસવા માટે તેને ખોલો, પછી તેને ફરી ચાલુ કરો."
+  },
+  "automationPausedReasonAt": {
+    "action": "ક્રિયા {{number}} ચલાવી શકાતી નથી. તેને ઠીક કરો, પછી ઓટોમેશન ફરી ચાલુ કરો.",
+    "delivery": "ક્રિયા {{number}}ની સૂચના, ઇમેઇલ અથવા વેબહૂક કેટલાય પ્રયાસો પછી મોકલી શકાઈ નથી. તે ક્યાં જાય છે તે તપાસો, પછી ઓટોમેશન ફરી ચાલુ કરો."
   },
   "automationSaveFailed": "ઓટોમેશન સાચવી શકાયું નહીં",
   "automationTrigger": "ટ્રિગર",
@@ -915,9 +919,9 @@
   "recipientMe": "હું",
   "removeRecipient": "{{name}} દૂર કરો",
   "recipientsClear": "બધાને દૂર કરો",
-  "appForAction": "ક્રિયા {{number}} માટેની એપ",
-  "appActionForAction": "ક્રિયા {{number}} માટેની એપ ક્રિયા",
-  "chooseApp": "એપ પસંદ કરો",
+  "appForAction": "ક્રિયા {{number}} માટેનું પ્લગિન",
+  "appActionForAction": "ક્રિયા {{number}} માટેની પ્લગિન ક્રિયા",
+  "chooseApp": "પ્લગિન પસંદ કરો",
   "appActionExternal": "આ ક્રિયા Leafenની બહારની વસ્તુઓને અસર કરી શકે છે, જેમ કે મેલ મોકલવો.",
   "noCardPreview": "કંઈ નહીં",
   "clearSelection": "પસંદગી સાફ કરો",
@@ -1173,7 +1177,7 @@
     "open_url": "URL ખોલો",
     "send_slack": "Slack સૂચના મોકલો…",
     "define_variables": "ચલો વ્યાખ્યાયિત કરો",
-    "run_app_action": "એપ ક્રિયા ચલાવો"
+    "run_app_action": "પ્લગિન ક્રિયા ચલાવો"
   },
   "editPropertySentence": "{{property}} ને {{value}} પર સેટ કરો",
   "editPropertyClearSentence": "{{property}} સાફ કરો",

@@ -161,11 +161,12 @@ func rebuildWorkspaceSearch(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := workspaceSearchRebuildInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, "Check the search rebuild position.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid,
+			refusalMessage("Check the search rebuild details.", bodyRefusalReason("search rebuild", err)))
 	}
 	cursor, err := decodeWorkspaceSearchRebuildCursor(input.Cursor, user.Id, workspaceID)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, "Check the search rebuild position.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, refusalMessage("Check the search rebuild details.", queryCursorProblem))
 	}
 	authorization, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
 	if isPermissionDenied(err) {
@@ -298,13 +299,13 @@ func searchWorkspace(event *core.RequestEvent) error {
 		event.Request.URL.Query().Get("cursor"), user.Id, workspaceID, queryHash, filter.bestMatch(),
 	)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, "Check the search position.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, refusalMessage("Check the search query.", workspaceSearchCursorProblem))
 	}
 	indexCursor, hasIndexCursor, err := decodeWorkspaceSearchIndexCursor(
 		event.Request.URL.Query().Get("indexCursor"), user.Id, workspaceID, queryHash, filter.bestMatch(),
 	)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, "Check the search index position.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, refusalMessage("Check the search query.", workspaceSearchCursorProblem))
 	}
 
 	authorization, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID)

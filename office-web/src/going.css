@@ -1,0 +1,4 @@
+/* What the page gone to shows first, over this one till the browser has that page (going.tsx). */
+.going { position: fixed; inset: 0; z-index: 60; }
+.office.going { background: var(--bg); }
+.home.going { overflow: hidden; background: var(--home); }

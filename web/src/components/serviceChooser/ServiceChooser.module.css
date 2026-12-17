@@ -1,6 +1,6 @@
 /* The server's service chooser (ServiceChooser.tsx) — a browser's root, the
    desktop app's window — on the sign-in window's own ground and mark
-   (AuthGate): wide enough for its two cards side by side. */
+   (AuthGate): wide enough for four icons side by side. */
 section.panel {
   width: min(100%, 560px);
 }
@@ -11,24 +11,6 @@ section.panel {
   inset-block-start: 0;
   inset-inline: 0;
   z-index: 1;
-}
-
-/* The first start after the window stopped showing pages: what happened, once. */
-.handedOver {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 20px;
-  padding: 12px 14px;
-  border-radius: var(--radius);
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.handedOver strong {
-  color: var(--text-default);
-  font-weight: 600;
 }
 
 /* The server's state, one line under the mark; its ways (another server,
@@ -77,145 +59,201 @@ section.panel {
   font: inherit;
 }
 
-/* The two cards side by side; one over the other where the window is
-   narrow. */
+/* The grid of the server's services and apps, as a computer's app launcher
+   draws it: four large icons a row, each over its name — Leafen's services
+   on the first row, the apps installed under a thin rule, the same size.
+   Where the window is narrow the icons shrink, four still to a row. */
 .cards {
+  --cell-icon: 96px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "pages messenger";
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 8px;
+  margin-block-start: 8px;
 }
 
-/* The pages' card with its corner over it, the card filling the cell. */
-.pagesCard {
-  grid-area: pages;
-  position: relative;
-  display: grid;
-  container-type: inline-size;
-}
-
-.messengerCard {
-  grid-area: messenger;
+.apps {
+  margin-block-start: 20px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--border-subtle);
 }
 
 @media (max-width: 520px) {
   .cards {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "pages" "messenger";
+    --cell-icon: 64px;
   }
 }
 
-/* A card is one button: its title over a line naming tools of its kind,
-   and at its foot what a press did. */
-.card {
+/* A place of the grid, and what stands over its icon's corner (the
+   service's other way), a button of its own. */
+.cell {
+  position: relative;
   display: grid;
-  grid-template-rows: auto auto 1fr;
-  align-content: start;
-  gap: 6px;
-  min-height: 112px;
-  padding: 18px 16px;
-  border: 1px solid var(--button-outline);
-  border-radius: var(--radius);
+  min-width: 0;
+}
+
+/* One button: the icon over its name, and under the name what a press did. */
+.cellButton {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 4px 4px;
+  border: 0;
+  border-radius: 16px;
   background: transparent;
   color: var(--text-default);
-  text-align: start;
+  font: inherit;
   cursor: pointer;
 }
 
-.card:hover:not(:disabled) {
-  background: var(--bg-hover);
-}
-
-.card:disabled {
+.cellButton:disabled {
   cursor: default;
 }
 
-/* Pressed, the card stays marked while what it opens comes. */
-.card[data-desktop-landing-opening="busy"] {
-  background: var(--bg-hover);
+.cellButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
-/* The messenger's card, being built: drawn dashed from the start. */
-.card.building {
-  border-style: dashed;
+/* Pressed, its icon darkens a little, and stays so while what it opens comes. */
+.cellButton:active:not(:disabled) .cellPicture,
+.cellButton[data-desktop-landing-opening="busy"] .cellPicture {
+  filter: brightness(0.82);
 }
 
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.cellIcon {
+  position: relative;
+  display: block;
+  width: var(--cell-icon);
+  height: var(--cell-icon);
 }
 
-.cardTitle {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
+/* Every icon in the same rounded square, an app's own picture too. */
+.cellPicture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 22.5%;
 }
 
-.kinds {
-  color: var(--text-tertiary);
-  font-size: 12px;
-  line-height: 1.4;
+.cellPicture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A service still being built: its icon quieter, its state on the icon's foot. */
+.building .cellPicture {
+  opacity: 0.55;
 }
 
 .badge {
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
   padding: 0 6px;
+  border: 1px solid var(--button-outline);
   border-radius: 4px;
-  background: var(--bg-muted);
+  background: var(--bg-elevated);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 16px;
 }
 
-/* What a press did, on the card's last line: one line, kept even while
-   empty so the card never changes its height; words longer than the card
-   end in an ellipsis, whole in its title. */
-.cardLine,
-.cardLineFailed {
-  align-self: end;
-  min-width: 0;
+.cellName {
+  max-width: 100%;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cardLine {
+/* What a press did: one line under the name, kept even while empty so no
+   row changes its height; words longer than the place end in an ellipsis,
+   whole in its title. */
+.cellLine,
+.cellLineFailed {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  /* The early-access mark's height, so the line is as tall with it as with a press's words. */
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cellLine {
   color: var(--text-tertiary);
 }
 
-.cardLineFailed {
+/* Why a place didn't open, and what to do about it, is read whole: it goes on
+   to a second line, over the gap under the row, whose height stays. */
+.cellLineFailed {
+  display: -webkit-box;
+  min-height: 32px;
+  margin-block-end: -16px;
   color: var(--danger);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-/* The pages the other way this once, in the card's top corner beside its
-   title: small, quiet words after a mark of the way. Where the card is too
-   narrow for the words only the mark stays (its title and name keep them). */
+/* A service's early-access mark, from the line's top. A narrow window's
+   place may be a little narrower than the mark, which then stands over the
+   place's edges evenly rather than cut. */
+.cellLineMarked {
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+.cellMark {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+/* The administrator's place for adding an app: a dashed square with a "+" in it. */
+.addMark {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed var(--button-outline);
+  border-radius: 22.5%;
+  color: var(--text-secondary);
+}
+
+/* A service the other way this once, over the top corner of its icon: a
+   small round mark of the way, its words in a tip and its name
+   (ChooserCorner.tsx). */
 .corner {
   position: absolute;
-  inset-block-start: 14px;
-  inset-inline-end: 12px;
+  inset-block-start: 0;
+  inset-inline-end: calc(50% - var(--cell-icon) / 2 - 10px);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  max-width: calc(100% - 80px);
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--button-outline);
+  border-radius: 50%;
+  background: var(--bg-elevated);
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
   cursor: pointer;
 }
 
 .corner:hover:not(:disabled) {
-  border-color: var(--button-outline);
-  background: var(--bg-elevated);
   color: var(--text-default);
 }
 
@@ -228,21 +266,7 @@ section.panel {
 }
 
 .cornerWords {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@container (max-width: 220px) {
-  .cornerWords {
-    display: none;
-  }
-
-  .corner {
-    justify-content: center;
-    width: 28px;
-    padding: 0;
-  }
+  display: none;
 }
 
 /* The server management link that couldn't open, under its line. */
@@ -253,8 +277,10 @@ section.panel {
   line-height: 1.4;
 }
 
-/* The server management page's link, for its administrators. */
-.server {
+/* The line under the cards: the account's ways in for a new device and an
+   agent, and the server management page's link for its administrators —
+   on a second line, centered, where they don't fit. */
+.links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -265,6 +291,26 @@ section.panel {
   border-top: 1px solid var(--border-subtle);
   font-size: 13px;
   line-height: 1.4;
+}
+
+.server {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A link with a count after it: only its words are underlined, the count
+   (how many agents are connected) quieter beside them. */
+.serverLink.counted {
+  text-decoration: none;
+}
+
+.linkWords {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.linkCount {
+  color: var(--text-tertiary);
 }
 
 .serverLink {

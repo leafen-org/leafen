@@ -81,6 +81,8 @@
   "savedTokenRejected": "A Notion már nem fogadja el ennek a kapcsolatnak a tokenjét. Adj hozzá újat.",
   "notionUnreachable": "Nem sikerült elérni a Notiont. Ellenőrizd, hogy ez a kiszolgáló eléri-e az internetet, majd próbáld újra.",
   "notionLimited": "A Notion azt kérte, várjunk: egyelőre túl sok kérés érkezik. Próbáld újra egy kicsit később.",
+  "notionLimitedWithWait": "A Notion azt kérte, hogy várj: egyelőre túl sok a kérés.",
+  "notionBlocked": "A Notion letiltotta ennek a kapcsolatnak az API-hozzáférését, és az újrapróbálkozás nem oldja fel. Fordulj a Notion támogatásához.",
   "notionFailed": "A Notion nem válaszolt a kérésre. Próbáld újra egy kicsit később.",
   "cantScanRoots": "Nem sikerült beolvasni a Notion legfelső elemeit",
   "fileRetryFinished": "Fájlmásolás újrapróbálása kész: {{copied}} másolva, {{skipped}} kihagyva.",
@@ -496,7 +498,7 @@
     "leafenCard": "A Leafenből exportált archívum visszaállítása",
     "subtitle": "Hozd be adataidat a Leafenbe fájlokból vagy más alkalmazásokból",
     "toolsTitle": "Importálás más eszközökből",
-    "toolsDescription": "Alkalmazások tartalomátvitele más eszközökből"
+    "toolsDescription": "Az oldalbővítmények más eszközökből hoznak tartalmat"
   },
   "kindWindow": {
     "title": "{{name}} importálása a Leafenbe",
@@ -563,7 +565,16 @@
     "toolAgain": "Az újbóli importáláshoz nyissa meg az „Importálás más eszközökből” alatt található {{name}} kártyát.",
     "peopleKept_one": "{{count}} Notion-személy megtartotta a Notion nevét. Rendeld hozzá egy taghoz a Beállítások → Személyek → Importált személyek menüpontban.",
     "peopleKept_other": "{{count}} Notion-személy megtartotta a Notion nevét. Rendeld hozzá őket tagokhoz a Beállítások → Személyek → Importált személyek menüpontban.",
-    "peopleKeptOpen": "Importált személyek megnyitása"
+    "peopleKeptOpen": "Importált személyek megnyitása",
+    "peopleNotInvited_one": "{{count}} Notion-személyt még nem hívtunk meg, mert túl sok meghívó vár, és megtartotta a Notion nevét. Miután a meghívottak csatlakoznak, a várakozó meghívókat törlik, vagy egy adminisztrátor létrehozza a fiókját, az újbóli importálás meghívja.",
+    "peopleNotInvited_other": "{{count}} Notion-személyt még nem hívtunk meg, mert túl sok meghívó vár, és megtartották a Notion nevüket. Miután a meghívottak csatlakoznak, a várakozó meghívókat törlik, vagy egy adminisztrátor létrehozza a fiókjaikat, az újbóli importálás onnan meghívja a többieket.",
+    "peopleNotInvitedOpen": "Várakozó meghívók megtekintése",
+    "peopleMailLater_one": "{{count}} meghívott Notion-személy meghívólevele később megy el, {{time}} körül. Ha hamarabb szeretnéd elérni, másold ki a meghívólinkjét a Beállítások → Személyek alatt.",
+    "peopleMailLater_other": "{{count}} meghívott Notion-személy meghívólevele később, sorban megy el, az utolsó {{time}} körül. Ha hamarabb szeretnéd elérni őket, másold ki a meghívólinkjeiket a Beállítások → Személyek alatt.",
+    "peopleMailUnsent_one": "{{count}} meghívott Notion-személynek nem ment el meghívólevél. Másold ki a meghívólinkjét a Beállítások → Személyek alatt, és add tovább.",
+    "peopleMailUnsent_other": "{{count}} meghívott Notion-személynek nem ment el meghívólevél. Másold ki a meghívólinkjeiket a Beállítások → Személyek alatt, és add tovább nekik.",
+    "peopleInviteRefused_one": "{{count}} Notion-személyt nem engedett be a munkaterületre ennek a szervernek vagy a saját szervezetének a szabályai miatt. Miután egy adminisztrátor módosítja őket, az újbóli importálás meghívja.",
+    "peopleInviteRefused_other": "{{count}} Notion-személyt nem engedett be a munkaterületre ennek a szervernek vagy a szervezetüknek a szabályai miatt. Miután egy adminisztrátor módosítja őket, az újbóli importálás meghívja őket."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "majdnem kész",
     "leftAbout": "Kb. {{time}} van hátra",
     "leftAlmostDone": "Majdnem kész",
+    "notionWaiting": "A Notion arra kérte a Leafent, hogy egyelőre várjon. Körülbelül {{time}} múlva magától folytatódik.",
+    "notionWaitingShort": "A Notion arra kérte a Leafent, hogy egyelőre várjon. Hamarosan magától folytatódik.",
     "durationHours_one": "{{count}} óra",
     "durationHours_other": "{{count}} óra",
     "durationMinutes_one": "{{count}} perc",
@@ -732,6 +745,7 @@
     "open": "Importált oldal megnyitása",
     "failure": {
       "provider": "A Notion elutasított egy kérést, vagy nem válaszolt rá. Próbáld újra egy kis idő múlva.",
+      "providerBlocked": "A Notion letiltotta ennek a kapcsolatnak az API-hozzáférését, és az újrapróbálkozás nem oldja fel. Miután a Notion támogatása feloldja, próbáld újra; ami már átkerült, megmarad.",
       "tokenRejected": "A Notion már nem fogadja el a kapcsolat tokenjét. Másold ki újra az integráció tokenjét (vagy hozz létre újat), és kapcsold össze, majd próbáld újra; ami már átkerült, az megmarad.",
       "connection": "A Notion-kapcsolat nem használható: az integrációt eltávolították, vagy megváltozott a tokenje. Kapcsold össze újra, majd próbáld újra.",
       "scope": "A Notion nem engedte, hogy a kapcsolat olvassa a kiválasztott oldalakat. Ossza meg őket újra az integrációval, majd próbálja újra.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Áthelyezés innen: {{name}}",
     "stagingName": "Áthelyezés: {{name}}",
-    "bundleRefused": "A csomag importálása nem sikerült. Próbáld meg újra létrehozni az alkalmazásban.",
-    "bundleRefusedWhy": "A csomag importálása nem sikerült – {{detail}}. Javítsd az alkalmazásban, majd hozd létre újra.",
-    "bundleUnreadable": "Nem sikerült beolvasni az alkalmazás által készített csomagfájlt. Próbáld meg újra létrehozni az alkalmazásban.",
-    "bundleNotFitting": "A Leafen nem tudja importálni az alkalmazás által készített csomag egyes részeit. Hozd létre újra az alkalmazásban, és ha ez nem segít, értesítsd az alkalmazás készítőjét.",
+    "bundleRefused": "Nem sikerült importálni a csomagot. Próbáld meg újra létrehozni a bővítményben.",
+    "bundleRefusedWhy": "Nem sikerült importálni a csomagot — {{detail}}. Javítsd a bővítményben, és hozd létre újra.",
+    "bundleUnreadable": "Nem sikerült beolvasni a bővítmény által készített csomagfájlt. Próbáld meg újra létrehozni a bővítményben.",
+    "bundleNotFitting": "A Leafen nem tudja importálni a bővítmény által készített csomag bizonyos részeit. Hozd létre újra a bővítményben, és ha az sem segít, szólj a bővítmény készítőjének.",
     "bundleStopped": "A Leafen leállt a csomag importálása közben. Próbáld újra.",
     "chooseRoot": "Válassza ki az áthelyezendő legfelső oldalt",
     "again": "Újraimportálás az új csomagból",
     "againLead": "Újra lefuttatja az utolsó tervet: az új elemek bekerülnek, a {{name}} forrásban történt változások frissülnek, a munkaterületen végzett módosítások pedig megmaradnak.",
     "earlier": "Korábban már áthelyezett tartalmat ebből az eszközből ebbe a munkaterületbe. Ha ugyanazt a tartalmat ismét áthelyezi, az folytatja a korábbi importálást; minden más külön kerül áthelyezésre.",
     "earlierFailed": "Nem sikerült betölteni a korábban ebből az eszközből áthelyezett elemeket",
+    "driveVaults": "Obsidian-tárolók a meghajtódon",
+    "driveVaultsFailed": "Nem sikerült betölteni a meghajtódon lévő tárolókat",
+    "driveVaultsUnread_one": "Nem sikerült beolvasni {{count}} tárolót a meghajtódról",
+    "driveVaultsUnread_other": "Nem sikerült beolvasni {{count}} tárolót a meghajtódról",
+    "driveVaultGetting": "{{name}} tároló lekérése a meghajtódról…",
+    "driveVaultFailed": "Nem sikerült lekérni a(z) {{name}} tárolót a meghajtódról. Az újrapróbálkozáshoz válaszd ki újra.",
     "staging": {
       "place": "Importálási hely létrehozása",
       "upload": "Csomag feltöltése",
       "import": "A csomag ellenőrzése és importálása"
     },
     "stagingLead": "Amikor befejeződik, megjelenik az áthelyezendő tartalom vázlata. Ez a hely az importálás befejezése után törlődik.",
-    "findTitle": "További alkalmazások keresése",
-    "findMore": "Más eszközökből áthelyezhető alkalmazások",
-    "findFirst": "Az Obsidianhoz hasonló eszközökből áthelyezhető alkalmazások",
+    "findTitle": "További bővítmények keresése",
+    "findMore": "Bővítmények más eszközökből származó tartalom átmozgatásához",
+    "findFirst": "Bővítmények olyan eszközökből, mint az Obsidian",
     "scanning": "A(z) {{name}} csomag beolvasása…",
     "scanContinues": "Bezárhatod ezt az ablakot. A Leafen tovább olvassa a {{name}} csomagot; nyisd meg újra, hogy lásd, mi kerül át.",
-    "scanFailed": "A csomag beolvasása leállt. Küldd újra az alkalmazásból.",
+    "scanFailed": "A csomag beolvasása leállt. Küldd el újra a bővítményből.",
     "draftLead": "Minden úgy kerül át, ahogy a(z) {{name}} eszközből érkezett. Ellenőrizd, mi hova kerül.",
     "filesSkipped_one": "{{count}} fájlt nem sikerült áthelyezni.",
     "filesSkipped_other": "{{count}} fájlt nem sikerült áthelyezni.",
@@ -868,7 +888,7 @@
       "finish": "Sablonok és sorok előzményeinek befejezése"
     },
     "failure": {
-      "file": "Egy fájlt nem sikerült átmásolni a(z) {{name}} eszközből. Próbáld újra; ha továbbra sem sikerül, hagyd ki a fájlt, és küldd újra az alkalmazásból.",
+      "file": "{{name}} egyik fájlját nem sikerült átmásolni. Próbáld újra; ha továbbra sem sikerül, hagyd ki a fájlt, és küldd el újra a bővítményből.",
       "people": "A(z) {{name}} személyeinek tagokhoz párosítása leállt. Próbáld újra a Beállítások → Importálás menüben."
     }
   },

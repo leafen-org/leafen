@@ -17,6 +17,14 @@ import (
 func executePublicMutationTransaction(
 	ctx context.Context, app core.App, actorID, pageID string, input publicMutationInput,
 ) (publicMutationResponse, bool, error) {
+	return executePublicMutationTransactionAt(ctx, app, actorID, pageID, input, time.Now().UTC())
+}
+
+// executePublicMutationTransactionAt is that change made at now, for a
+// caller whose own change has its time.
+func executePublicMutationTransactionAt(
+	ctx context.Context, app core.App, actorID, pageID string, input publicMutationInput, now time.Time,
+) (publicMutationResponse, bool, error) {
 	normalizePublicMutationInput(&input)
 	if actorID == "" || pageID == "" {
 		return publicMutationResponse{}, false, errPublicMutationInvalid
@@ -50,19 +58,8 @@ func executePublicMutationTransaction(
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if err := enforcePublicMutationPolicies(txApp, currentAuthorization, input); err != nil {
+		if err := enforceShareChange(ctx, txApp, currentAuthorization, input); err != nil {
 			return err
-		}
-		if err := enforcePersonPageShare(txApp, currentAuthorization, input); err != nil {
-			return err
-		}
-		if !approvedGuestInvite(ctx) {
-			if err := enforceGuestInvitePolicy(txApp, currentAuthorization, input); err != nil {
-				return err
-			}
-			if err := enforceRestrictedMemberShare(txApp, currentAuthorization, input); err != nil {
-				return err
-			}
 		}
 
 		stored, err := loadStoredPublicMutationState(txApp, pageID)
@@ -81,7 +78,6 @@ func executePublicMutationTransaction(
 		if err != nil {
 			return err
 		}
-		now := time.Now().UTC()
 		applied, err := applyPublicMutation(
 			ctx, txApp, currentAuthorization, stored, input, expectedRevision+1, now,
 		)
@@ -98,7 +94,7 @@ func executePublicMutationTransaction(
 			return err
 		}
 		// Who may only take their own share away reads no one they could share with.
-		state, err := readPublicMutationState(ctx, txApp, currentAuthorization, "", "", true,
+		state, err := readPublicMutationState(ctx, txApp, currentAuthorization, shareWindowRead{}, true,
 			currentAuthorization.AccessRole >= pageAccessRoleFullAccess)
 		if err != nil {
 			return err
@@ -137,4 +133,26 @@ func executePublicMutationTransaction(
 		return publicMutationResponse{}, false, err
 	}
 	return turn.Response, turn.Fresh, nil
+}
+
+// enforceShareChange refuses a change of a page's sharing that the
+// organization's, the workspace's or the page's rules keep out — sharing
+// outside it, guests, data protection, People's pages, who may invite guests,
+// a restricted member's shares —, and a share of a database in a page given
+// as one is, however it is given (grantDatabaseShare). A guest's request an
+// owner approved goes past who may invite guests.
+func enforceShareChange(ctx context.Context, app core.App, authorization pageAuthorization, input publicMutationInput) error {
+	if err := enforcePublicMutationPolicies(app, authorization, input); err != nil {
+		return err
+	}
+	if err := enforcePersonPageShare(app, authorization, input); err != nil {
+		return err
+	}
+	if approvedGuestInvite(ctx) {
+		return nil
+	}
+	if err := enforceGuestInvitePolicy(app, authorization, input); err != nil {
+		return err
+	}
+	return enforceRestrictedMemberShare(app, authorization, input)
 }

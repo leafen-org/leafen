@@ -1,9 +1,7 @@
 package app
 
 import (
-	"encoding/json"
 	"maps"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -82,7 +80,7 @@ var userKeyPlaceLookups = map[userKeyPlace]string{
 
 type userKeyRule struct {
 	methods string
-	pattern *regexp.Regexp
+	pattern userKeyPath
 	scope   userKeyScope
 	place   userKeyPlace
 	// The path value that names the workspace, page, row, organization,
@@ -112,6 +110,8 @@ type userKeyRule struct {
 	// It crosses the workspaces a key names, so only a key that reaches all
 	// its person's workspaces does it.
 	across bool
+	// It works in a service beside the documents (service_key_policy.go).
+	service bool
 	// Why no key does a closed route, said to the key that calls it.
 	reason string
 	// The scope each action a body names needs, where it isn't the rule's.
@@ -122,18 +122,48 @@ type userKeyRule struct {
 	// It asks where its handler finds a key's call opens a page to more
 	// people (agent_page_opening_ask.go).
 	asksWhereItOpens bool
+	// What an installed app's request to it meets besides (opensToMore, neverApps).
+	apps userKeyAppReach
 }
 
-var (
-	userKeyRouteRest  = regexp.MustCompile(`\\\{[A-Za-z]+\\\.\\\.\\\.\\\}`)
-	userKeyRouteValue = regexp.MustCompile(`\\\{[A-Za-z]+\\\}`)
+// userKeyAppReach is what an app installed on the server, acting as its
+// person (person_app_calls.go), does of a route beyond what the rest of its
+// rule says. It is said here, where each route is written, and nowhere
+// else: a route made later that lets more people in, or has the server go
+// outside, says so as it is made.
+type userKeyAppReach int
+
+const (
+	// userKeyAppsAsRule is a route an app does as its person's key does.
+	userKeyAppsAsRule userKeyAppReach = iota
+	// userKeyAppsAsk is done only with the person's yes each time.
+	userKeyAppsAsk
+	// userKeyAppsNever is never an app's.
+	userKeyAppsNever
 )
 
+// opensToMore marks a route that brings someone in, or opens something to
+// more people, without asking an agent's person (askedWhereItActs marks one
+// that does): an installed app's person is asked each time.
+func (rule userKeyRule) opensToMore() userKeyRule { rule.apps = userKeyAppsAsk; return rule }
+
+// neverApps marks a route no installed app takes: one that has the server
+// reach outside Leafen with what the request says, hands out an address or a
+// token that opens something by itself, takes a code of its own rather than
+// a key, or sets how the person's own account is and where its notices go.
+func (rule userKeyRule) neverApps() userKeyRule { rule.apps = userKeyAppsNever; return rule }
+
+// userKeyNeverApps marks each of these rules so.
+func userKeyNeverApps(rules []userKeyRule) []userKeyRule {
+	for index, rule := range rules {
+		rules[index] = rule.neverApps()
+	}
+	return rules
+}
+
 func userKeyRoute(methods, pattern string, scope userKeyScope, place userKeyPlace, param string) userKeyRule {
-	// {name} is one segment; {name...}, the rest of the path.
-	expression := userKeyRouteRest.ReplaceAllString(regexp.QuoteMeta(pattern), `.*`)
-	expression = "^" + userKeyRouteValue.ReplaceAllString(expression, `[^/]+`) + "$"
-	return userKeyRule{methods: methods, pattern: regexp.MustCompile(expression), scope: scope, place: place, param: param, path: pattern}
+	// {name} is one segment; {name...}, the rest of the path (user_key_route_paths.go).
+	return userKeyRule{methods: methods, pattern: newUserKeyPath(pattern), scope: scope, place: place, param: param, path: pattern}
 }
 
 // userKeyEach makes a rule for each of several routes, written "METHOD
@@ -166,11 +196,8 @@ func (rule userKeyRule) scopeFor(body []byte) userKeyScope {
 	if rule.actionScopes == nil {
 		return rule.scope
 	}
-	request := struct {
-		Action string `json:"action"`
-	}{}
-	if json.Unmarshal(body, &request) == nil {
-		if scope, known := rule.actionScopes[request.Action]; known {
+	if action, read := userKeyBodyAction(body); read {
+		if scope, known := rule.actionScopes[action]; known {
 			return scope
 		}
 	}
@@ -218,10 +245,8 @@ func (rule userKeyRule) asksConfirmation(app core.App, key userKeyAuthority, bod
 	if !rule.confirm || rule.confirmActions == nil {
 		return rule.confirm
 	}
-	request := struct {
-		Action string `json:"action"`
-	}{}
-	return json.Unmarshal(body, &request) != nil || slices.Contains(rule.confirmActions, request.Action)
+	action, read := userKeyBodyAction(body)
+	return !read || slices.Contains(rule.confirmActions, action)
 }
 
 func (rule userKeyRule) operations() userKeyRule { rule.byOperations = true; return rule }
@@ -243,7 +268,7 @@ const (
 // user_key_admin_routes.go), then the person's own more broadly, then each
 // write route by its own path (user_key_write_routes.go), then reads, which
 // may be broad.
-var userKeyRules = userKeyServerWide(slices.Concat(userKeyClosedRules, userKeyKeylessRules, userKeyPublicRules, userKeyCodeRules,
+var userKeyRules = userKeyServerWide(slices.Concat(userKeyClosedRules, userKeyKeylessRules, userKeyNeverApps(userKeyPublicRules), userKeyNeverApps(userKeyCodeRules),
 	userKeyOwnRules, userKeyAdminRules, userKeySSORules, userKeyPersonRules, userKeyWriteRules, userKeyReadRules))
 
 // userKeyServerWide makes the server's administration and an organization's
@@ -335,6 +360,8 @@ var userKeyPersonRules = []userKeyRule{
 	userKeyRoute(userKeyReads, "/bootstrap", userKeyScopeRead, userKeyPlacePerson, "").crossing(),
 	// When and why the server's data took its history (data_epoch_cause.go).
 	userKeyRoute(userKeyReads, "/data-epoch", userKeyScopeRead, userKeyPlacePerson, ""),
+	// The release the server runs, which the desktop app compares with its own (server_release_answer.go).
+	userKeyRoute(userKeyReads, "/server-release", userKeyScopeRead, userKeyPlacePerson, ""),
 	// An app removed from a workspace loses it and its keys at once, as the screen confirms it.
 	userKeyRoute("DELETE", "/workspaces/{workspaceId}/apps/{appId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	userKeyRoute(userKeyWrites, "/workspaces/{workspaceId}/apps/{appId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
@@ -366,7 +393,7 @@ var userKeyPublicRules = []userKeyRule{
 
 var userKeyReadRules = []userKeyRule{
 	// The key's own person.
-	userKeyRoute(userKeyReads, "/account/{setting}", userKeyScopeRead, userKeyPlacePerson, ""),
+	userKeyRoute(userKeyReads, "/account/{setting}", userKeyScopeRead, userKeyPlacePerson, "").neverApps(),
 	userKeyRoute(userKeyReads, "/operations", userKeyScopeRead, userKeyPlacePerson, ""),
 	// An app's own outside sign-ins: the route takes only that app's token.
 	userKeyRoute(userKeyReads, "/apps/{installId}/oauth", userKeyScopeRead, userKeyPlacePerson, ""),
@@ -420,6 +447,11 @@ var userKeyReadRules = []userKeyRule{
 	// (user_key_write_routes.go): an agent that made a link can see who opened
 	// it (2026-11-07: its key could make and revoke a link but not read this).
 	userKeyRoute(userKeyReads, "/view-links/{viewLinkId}/opens", userKeyScopeRead, userKeyPlacePerson, ""),
+	// My tasks by when they are due and a tab of the inbox across the
+	// person's workspaces: the handler reads only the workspaces the key
+	// reaches, each as its own route would (person_read_across_workspaces.go).
+	userKeyRoute(userKeyReads, "/my-tasks", userKeyScopeRead, userKeyPlacePerson, ""),
+	userKeyRoute(userKeyReads, "/notifications", userKeyScopeRead, userKeyPlacePerson, ""),
 }
 
 // The content-graph operations that change a database's structure rather

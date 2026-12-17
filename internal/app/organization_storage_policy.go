@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -33,7 +32,7 @@ func registerOrganizationStoragePolicyRoutes(event *core.ServeEvent) {
 		organizationStorageLimitUpdateMethod,
 		apiRoot+organizationStorageLimitUpdatePath,
 		updateOrganizationStorageLimit,
-	).Bind(apis.BodyLimit(organizationStorageMutationMaxBodyBytes))
+	).Bind(requestBodyLimit(organizationStorageMutationMaxBodyBytes))
 }
 
 func updateOrganizationStorageLimit(event *core.RequestEvent) error {
@@ -44,7 +43,7 @@ func updateOrganizationStorageLimit(event *core.RequestEvent) error {
 	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
 	input := organizationStorageLimitUpdateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return organizationStoragePolicyError(event, errOrganizationStorageLimitInvalid, "bind")
+		return organizationStoragePolicyError(event, bodyRefusal(errOrganizationStorageLimitInvalid, "storage limit", err), "bind")
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if organizationID == "" || input.RequestID == "" ||
@@ -52,7 +51,7 @@ func updateOrganizationStorageLimit(event *core.RequestEvent) error {
 		utf8.RuneCountInString(input.RequestID) > organizationStoragePolicyRequestIDRunes ||
 		input.ExpectedPolicyVersion < 0 ||
 		(input.StorageLimitBytes != nil && *input.StorageLimitBytes < 0) {
-		return organizationStoragePolicyError(event, errOrganizationStorageLimitInvalid, "validate")
+		return organizationStoragePolicyError(event, refuse(errOrganizationStorageLimitInvalid, "%s", organizationStorageLimitProblem(input)), "validate")
 	}
 	requestHash, err := organizationStoragePolicyRequestHash(input)
 	if err != nil {
@@ -340,7 +339,7 @@ func organizationStoragePolicyError(event *core.RequestEvent, err error, stage s
 	case errors.Is(err, errOrganizationStorageLimitInvalid):
 		return apiErrorWithCause(
 			event, http.StatusBadRequest, errorCodeOrganizationStorageLimitInvalid,
-			"Check the organization storage limit.", "organization_storage.policy", stage,
+			refusalMessage("Check the organization storage limit.", refusalReason(err)), "organization_storage.policy", stage,
 			errorCodeOrganizationStorageLimitInvalid, err,
 		)
 	case errors.Is(err, errOrganizationStoragePolicyIdentityReuse):

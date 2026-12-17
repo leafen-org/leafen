@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Den här servern skickar ingen e-post, så skicka vidare inbjudningslänken med ”Kopiera inbjudningslänk” på personens rad.",
     "inviteMailNoLinkDetail": "Den här servern har ingen offentlig adress, så e-postmeddelandet saknar länk: skicka vidare den med ”Kopiera inbjudningslänk” på personens rad.",
     "inviteMailLimitedDetail": "Gränsen för inbjudningsmeddelanden har överskridits, så inget meddelande skickades: skicka vidare inbjudningslänken med ”Kopiera inbjudningslänk” på personens rad.",
+    "inviteMailLaterDetail": "Över gränsen för inbjudningsmail, så mailet skickas senare, omkring {{time}}. För att nå dem tidigare kan du skicka vidare inbjudningslänken med ”Kopiera inbjudningslänk” på deras rad.",
     "inviteMailFailedDetail": "Inbjudningsmeddelandet kunde inte skickas, så skicka vidare inbjudningslänken med ”Kopiera inbjudningslänk” på personens rad."
   },
   "user": "Användare",
@@ -107,7 +108,7 @@
     "unknown": "Dela eller publicera på webben"
   },
   "landingBanner": {
-    "text": "Nya medlemmar i arbetsytan börjar på den här sidan",
+    "text": "Personerna du bjuder in ser den här sidan först",
     "change": "Ändra sida"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Öppnas bara på den här datorn; ingen annan ser den ännu.",
+    "loopback_away": "Öppnas bara på den dator där Leafen körs; ingen annan ser den än.",
     "home": "Öppnas bara i det här nätverket; ingen utanför ser den ännu."
   },
   "requestEdit": "Begär åtkomst för att redigera",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Det gick inte att hitta den här sidan.",
   "editRequest_failed": "Det gick inte att skicka begäran. Försök igen.",
   "guestInviteNeedsApproval": "Bara ägare av arbetsytan kan bjuda in gäster. Be en ägare att lägga till dem.",
-  "requestGuestInvite": "Fråga en ägare",
-  "guestInviteRequested": "Bad en ägare att bjuda in {{name}}",
+  "guestInviteRequested": "Begärde åtkomst för {{name}}",
   "inviteFailed": "Det gick inte att behandla inbjudan",
   "inviteFailedOk": "OK",
   "email": "Inbjuden via e-post",
   "emailNotSent": "E-postmeddelande ej skickat",
+  "emailLater": "E-post skickas omkring {{time}}",
   "emailNoLink": "E-postmeddelandet saknar länk",
   "fullAccessDescription": "Redigera, föreslå, kommentera och dela",
   "canEditDescription": "Redigera, föreslå och kommentera",
@@ -275,7 +277,9 @@
   "discardInvite": "Ja",
   "keepInvite": "Avbryt",
   "appManaged": "Hanteras av appen",
-  "openApp": "Öppna app",
+  "platformManaged": "Hanteras av appen",
+  "openApp": "Öppna appen",
+  "platformOpen": "Öppna appen",
   "copiedRestrictedPageLink": "Länken har kopierats. Bara personer som redan har åtkomst kan öppna den.",
   "copiedPageLinkWebLinkOn": "Länken har kopierats. Bara personer som redan har åtkomst kan öppna den – för den offentliga länken använder du Kopiera länk i Dela.",
   "copiedPrivatePageLink": "Länken har kopierats. Bara du kan öppna den tills du delar sidan.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Ingen anslutning till servern",
     "body": "Delning och publicering kan ändras när du är ansluten igen."
+  },
+  "splitBand": {
+    "blockMove": "En flytt mellan den här sidan och {{other}} misslyckades och kunde inte ångras, så serverns administratör lät den vara som den var.",
+    "workspaceMove": "Att flytta den här sidan till en annan arbetsyta misslyckades och kunde inte ångras, så serverns administratör lät den vara som den var.",
+    "blockMoveGivenUp": "Det gick inte att flytta block mellan den här sidan och {{other}}, och alla kunde inte sättas tillbaka. Blocken blev kvar så här:",
+    "blockCopyGivenUp": "Det gick inte att kopiera block till den här sidan, och alla kopierade block kunde inte tas bort. De här blev kvar:",
+    "moveStopped": "Det gick inte att flytta, och allt kunde inte sättas tillbaka. Detta finns fortfarande i slutet av {{place}}: {{parts}}",
+    "copyStopped": "Det gick inte att kopiera, och allt som kopierats kunde inte tas bort. Detta finns fortfarande i {{place}}: {{parts}}",
+    "side": "I {{place}}: {{parts}}",
+    "sideLast": "I slutet av {{place}}: {{parts}}",
+    "otherPage": "en annan sida",
+    "otherWorkspace": "en annan arbetsyta",
+    "untitledPage": "Ny sida",
+    "untitledWorkspace": "Namnlös arbetsyta",
+    "databaseGroup": "{{parts}} av ”{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} av en databas",
+    "part": {
+      "blocks_one": "{{count}} block",
+      "blocks_other": "{{count}} block",
+      "database": "själva databasen",
+      "views_one": "{{count}} visning",
+      "views_other": "{{count}} visningar",
+      "properties_one": "{{count}} egenskap",
+      "properties_other": "{{count}} egenskaper",
+      "rows_one": "{{count}} rad",
+      "rows_other": "{{count}} rader",
+      "databaseParts_one": "{{count}} annan del",
+      "databaseParts_other": "{{count}} andra delar",
+      "pages": "sidorna",
+      "content": "sidinnehåll",
+      "comments": "kommentarer",
+      "databases": "Databaser",
+      "files": "filer",
+      "other": "andra poster"
+    }
   }
 }

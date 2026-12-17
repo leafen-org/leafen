@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -147,7 +148,7 @@ func prepareWikiRowValues(app core.App, principalID string, operations []graphOp
 		}
 		ownerIDs := []string{}
 		if strings.TrimSpace(owners) != "" && json.Unmarshal([]byte(owners), &ownerIDs) != nil {
-			return ownersFilled, graphInputError(errorCodeGraphInvalid, "Check the page's owners.")
+			return ownersFilled, graphContentRefused("Check the page's owners.", fmt.Sprintf("row.values.%s.value is a list of user IDs", source.Owner))
 		}
 		// The owners as they read: an Owner that defaults to the creator is the
 		// page's creator while it names no one (databaseValueAsRead).
@@ -185,7 +186,7 @@ func prepareWikiRowValues(app core.App, principalID string, operations []graphOp
 // verification names the owner as its verifier and starts now unless it
 // says when it starts; an expired verification is read, not written.
 func canonicalWikiVerificationValue(raw json.RawMessage, principalID string, now time.Time) (json.RawMessage, error) {
-	invalid := graphInputError(errorCodeGraphInvalid, "Check the verification.")
+	invalid := graphContentRefused("Check the verification.", `the value is {"state": verified or unverified, "date": {"start", "end"}}, each a time such as 2026-01-31T09:00:00Z or left out, the end later than now and the start`)
 	given := struct {
 		State string `json:"state"`
 		Date  *struct {

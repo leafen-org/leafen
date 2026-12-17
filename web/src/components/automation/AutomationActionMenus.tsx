@@ -9,7 +9,7 @@ import { PhoneSheetMenu, PhoneSheetRow } from "../shell/PhoneSheet";
 import { AutomationActionListIcon } from "./AutomationActionIcon";
 import { AutomationSearchNone } from "./AutomationSearchNone";
 import type { AutomationActionType } from "./automationActionModel";
-import styles from "./automationActionEditor.module.css";
+import styles from "./automationActionMenu.module.css";
 import checkStyles from "./automationMenuCheck.module.css";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { fieldFocusOnOpen } from "@/lib/screenKind";

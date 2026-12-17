@@ -174,8 +174,9 @@
   "appEditor": {
     "label": "Mostrado por",
     "leafen": "De Leafen",
-    "mark": "App · {{app}}",
-    "unavailable": "Una app que no puedes usar aquí"
+    "mark": "Plugin de página · {{app}}",
+    "platformMark": "App · {{app}}",
+    "unavailable": "Un editor que no puedes usar aquí"
   },
   "editRowTitle": "Editar título de {{title}}",
   "editTitle": "Editar",

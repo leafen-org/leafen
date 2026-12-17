@@ -34,6 +34,7 @@
       "undo": "En återställning av servern ångrades den {{when}}.",
       "takeover": "En standby-server eller en replik tog över serverns data den {{when}}.",
       "move": "En annan servers data flyttades till den här servern den {{when}}.",
+      "reset": "Serverns ägare återställde servern till en tom server {{when}}.",
       "unknown": "Serverns data ändrades den {{when}}: den återställdes från en säkerhetskopia eller ersattes av en annan servers data."
     },
     "causeUnread": "Servern återställdes från en säkerhetskopia eller ersattes av en annan.",
@@ -72,7 +73,9 @@
   "heldNotice": "Ej sparat · Den här sidan innehåller en term som din organisation blockerar",
   "heldShowNotice": "Visa meddelande",
   "lockRefusedKept": "Ändringar som gjorts här och inte kunde skickas har tagits bort. Kopiera det du skrev för att behålla det.",
+  "lockRefusedFormHeld": "Dina ändringar i formuläret finns fortfarande kvar i formulärskaparen. När låset har släppts sparas de så snart du ändrar formuläret igen eller går till en annan sida.",
   "unsavedChanges": "Det gick inte att behålla din ändring på den här enheten och den är inte sparad än. Håll fliken öppen – den skickas igen så snart servern eller den här enheten kan ta emot den.",
+  "storeUnread": "Det som sparas på den här enheten kan inte läsas just nu · Nya ändringar sparas direkt till servern, och allt som sparas här skickas så snart det kan läsas",
   "copyRefusedEdits": "Kopiera",
   "refusedEditsCopied": "Sidan har kopierats som den var här",
   "refusedEditsNotCopied": "Det gick inte att kopiera sidan som den var här",
@@ -97,6 +100,17 @@
     "retryHint": "Tryck för att försöka ansluta nu",
     "heldLabel": "Ej sparat",
     "heldHint": "Tryck för att visa meddelandet igen"
+  },
+  "unsavedMark": {
+    "saving": "Sparar …",
+    "lateIn_one": "Inte sparat än. Skickar igen om {{count}} sekund.",
+    "lateIn_other": "Inte sparat än. Skickar igen om {{count}} sekunder.",
+    "lateNow": "Inte sparat än. Skickar igen nu.",
+    "tip_one": "{{count}} redigering finns kvar på den här enheten och sparas så snart servern tar emot den.",
+    "tip_other": "{{count}} redigeringar finns kvar på den här enheten och sparas så snart servern tar emot dem.",
+    "retryHint": "Tryck för att skicka nu",
+    "notice_one": "{{count}} redigering är inte sparad än · Den finns kvar på den här enheten och skickas igen tills den är sparad",
+    "notice_other": "{{count}} redigeringar är inte sparade än · De finns kvar på den här enheten och skickas igen tills de är sparade"
   },
   "offlineMark": {
     "title": "Ingen anslutning till servern",

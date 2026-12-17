@@ -9,14 +9,14 @@ import type { DbProperty, Page } from "@/lib/types";
 import { unreadableRelationIds, valueAsIds } from "./rollup";
 import { abortWhileRunning, capturePropertyCellRequest, type PropertyCellEnvironment, type PropertyCellPresentation } from "./propertyCellTypes";
 import { useRelatedPageOpener } from "./relatedPageOpen";
-import { PropertyRelationCellView } from "./PropertyRelationCellView";
+import { PropertyRelationCellView, type PropertyRelationCellViewProps } from "./PropertyRelationCellView";
+import { CREATE_CHOICE, type CreateChoice, type RelationChoice } from "./PropertyRelationPicker";
 import { useRelationTargetRowName } from "./useRelationTargetRowName";
-import { useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { useTranslation } from "react-i18next";
 import { restoreFocusUnlessChosen } from "./tableCellKeys";
 import { confirmAction } from "../ConfirmActionDialog";
 import { ArrowUpRightIcon } from "@/icons/leafen";
-import { relationPagesFound, useRelationPageVisits, useRelationPagesInOrder } from "./relationPageOrder";
+import { useRelationPageVisits, useRelationPagesFound, useRelationPagesInOrder } from "./relationPageOrder";
 import { useCellReadOnly } from "./cellReadOnly";
 import type { RelationNewPage } from "./relationSection";
 import { afterNextPaint } from "@/lib/afterPress";
@@ -25,9 +25,6 @@ import { namesReadNow } from "@/lib/closedMentions";
 import { keyCameLast } from "@/lib/lastPress";
 import { inSubitemPair, subitemPairSide } from "@/lib/subitemPairsRead";
 import { subitemPickCycle } from "./subitemCycle";
-
-// The picker's last row, which makes a page under the name searched for.
-const CREATE_CHOICE = "__create";
 
 // The picker shows what its database's rows already hold; it asks for nothing more.
 const PICKER_SCHEMA_READ_OWNER = Object.freeze({ request: () => false, retire: () => {} });
@@ -107,13 +104,15 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   const candidates = inOrder ?? NONE_OFFERED, ordering = open && !inOrder;
   const unnamedCandidate = useMemo(() => candidates.some((page) => !page.title), [candidates]);
   const targetRowName = useRelationTargetRowName(targetDbId, prop.databaseId, selectedPages.some((page) => !page.title) || (open && unnamedCandidate));
-  const titleOf = useCallback((page: Page) => !page.title && targetRowName ? targetRowName : pageNames.title(page), [targetRowName, pageNames]);
   // A related page's title naming someone reads them by their name now, drawn again as it changes.
-  usePeopleDirectoryRevision(open || selectedPages.some((page) => namesReadNow(page.titleSpans)));
+  const peopleNamed = usePeopleDirectoryRevision(open || selectedPages.some((page) => namesReadNow(page.titleSpans)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- made again as the people's names it reads change
+  const titleOf = useCallback((page: Page) => !page.title && targetRowName ? targetRowName : pageNames.title(page), [targetRowName, pageNames, peopleNamed]);
   // Found word by word (relationPagesFound), once for each search, not
-  // again as the highlight moves; "〈database〉에 새 '〈words〉' 페이지 생성"
+  // again as the highlight moves, the pages named once for all the letters
+  // typed (useRelationPagesFound); "〈database〉에 새 '〈words〉' 페이지 생성"
   // is offered even where a row bears that name already.
-  const filtered = useMemo(() => relationPagesFound(candidates, queryText, titleOf), [candidates, queryText, titleOf]);
+  const filtered = useRelationPagesFound(candidates, queryText, titleOf, open);
   const canCreate = queryText.trim().length > 0 && targetDb?.kind === "database";
   useEffect(() => {
     if (!targetDbId) return;
@@ -242,14 +241,14 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   const createLabel = canCreate && targetDb ? t("newRelation", { title: queryText.trim(), database: pageNames.database(targetDb) }) : "";
   const { chosen, others, choices } = useMemo(() => {
     const ids = selectedKey ? selectedKey.split("\n") : [], picked = new Set(ids);
-    const pickedById = new Map((filtered.length ? candidates : filtered).filter((page) => picked.has(page.id)).map((page) => [page.id, page]));
-    const chosen = ids.flatMap((id) => pickedById.get(id) ?? []);
-    const others = filtered.filter((page) => !picked.has(page.id));
-    // Each page's name read as its line is (PickerCollection), not 100,000 of them at once.
-    const choices: { id: string; label?: string; page?: Page }[] = [...chosen, ...others].map((page) => ({ id: page.id, page }));
-    if (createLabel) choices.push({ id: CREATE_CHOICE, label: createLabel });
+    // The chosen ones read by their ids among the pages offered, not looked for among them all.
+    const chosen = filtered.length && offered ? ids.flatMap((id) => { const page = snapshot.pagesById[id]; return page && offered(page) ? [page] : []; }) : [];
+    const others = picked.size ? filtered.filter((page) => !picked.has(page.id)) : filtered;
+    // The pages are the rows themselves, each named as its line is read (PickerCollection), not 100,000 of them at once.
+    const pages = chosen.length ? [...chosen, ...others] : others;
+    const choices: readonly RelationChoice[] = createLabel ? [...pages, { id: CREATE_CHOICE, label: createLabel }] : pages;
     return { chosen, others, choices };
-  }, [candidates, createLabel, filtered, selectedKey, titleOf]);
+  }, [createLabel, filtered, offered, selectedKey, snapshot.pagesById]);
   // A page already chosen is opened when picked again, never taken off: its
   // "−" alone does that. By a key it opens over the picker, in the middle,
   // the picker and its search left under it; pressed, it opens as the cell's
@@ -265,8 +264,8 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   const [peekedOver, setPeekedOver] = useState<string | null>(null);
   useEffect(() => { if (!open) setPeekedOver(null); }, [open]);
 
-  const picker = useNativeAutocomplete({ items: choices, query: queryText, onQuery: setQueryText, open, inputRef, listRef, popoverRef,
-    keyOf: item => item.id, textOf: item => item.label ?? titleOf(item.page!),
+  const picker: PropertyRelationCellViewProps["picker"] = { items: choices, query: queryText, onQuery: setQueryText, open, inputRef, listRef, popoverRef,
+    keyOf: item => item.id, textOf: item => item.id === CREATE_CHOICE ? (item as CreateChoice).label : titleOf(item as Page),
     onPick: item => {
       if (item.id === CREATE_CHOICE) void createRelatedPage();
       else if (selectedSet.has(item.id)) openChosen(item.id, false);
@@ -277,7 +276,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
         if (!keyCameLast()) inputRef.current?.closest<HTMLElement>("[data-relation-panel]")?.focus({ preventScroll: true });
       }
     },
-    onClose: () => closeMenu(true), label: t("searchRelatedPages") });
+    onClose: () => closeMenu(true), label: t("searchRelatedPages") };
 
   // A related page is no link: in a table cell pressing it opens the picker,
   // its typing going to the search; on a row's page it opens the page in a

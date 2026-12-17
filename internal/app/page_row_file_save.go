@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -26,7 +25,7 @@ import (
 const pageRowFilePath = "/pages/{pageId}/properties/{propertyId}/files/{fileId}"
 
 func registerPageRowFileSaveRoutes(event *core.ServeEvent) {
-	limit := apis.BodyLimit(4096)
+	limit := requestBodyLimit(4096)
 	event.Router.PUT(apiRoot+pageRowFilePath+"/file", savePageRowFileRoute).Bind(limit)
 	event.Router.POST(apiRoot+pageRowFilePath+"/file-copy", copyPageRowFileRoute).Bind(limit)
 	event.Router.PUT(apiRoot+pageRowFilePath+"/file-open", openPageRowFileRoute).Bind(limit)
@@ -169,6 +168,7 @@ func savePageRowFileRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	namePageFileService(event, personID, input.Service)
 	saved, err := pageRowFilePut(event, personID, target, rowFilePut{
 		Record: record, BaseVersion: strings.TrimSpace(input.BaseVersion), MutationID: "file-save:" + security.RandomString(20),
 	})
@@ -218,6 +218,7 @@ func copyPageRowFileRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	namePageFileService(event, personID, input.Service)
 	copied, err := pageRowFilePut(event, personID, target, rowFilePut{
 		Record: record, AsCopy: true, Name: strings.TrimSpace(input.Name), Numbered: strings.TrimSpace(input.NumberedName),
 		MutationID: "file-copy:" + security.RandomString(20),

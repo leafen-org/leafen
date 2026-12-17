@@ -24,6 +24,7 @@ import { cellValueFromSpans } from "../database/richTextCellModel";
 import type { MenuField } from "../editor/useFieldMenus";
 import { TiptapReadOnlyMark } from "@/lib/tiptapReadOnlyMark";
 import { compositionEnds, fieldKey, imeComposing } from "@/lib/fieldKeyBoundary";
+import { followSpelling, spellcheckAttribute } from "@/lib/spellingSwitch";
 
 const projection = "page-title-field-projection";
 
@@ -98,7 +99,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
       attributes: () => {
         const attributes = options.attributes();
         return { ...attributes, class: `${attributes.class ?? ""} ${editorStyles.richMarks} ${editorStyles.plainMarks}`,
-          "data-empty": String(!(initialized ? read() : initial.title)) };
+          "data-empty": String(!(initialized ? read() : initial.title)),
+          ...(attributes.spellcheck === "true" ? { spellcheck: spellcheckAttribute(true) } : {}) };
       },
       transformPastedHTML: html => clipboardHtmlForEngine(html, EDITOR_PASTE_BOUNDS.richtext.maxHtmlCharacters),
       handleKeyDown: (view, event) => {
@@ -162,6 +164,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   });
   initialized = editor;
   const release = registerIndependentTiptapFocus(element, editor);
+  // The app's spelling switch turned while it is shown (lib/spellingSwitch.ts).
+  const unfollow = followSpelling(() => { if (!editor.isDestroyed) editor.setOptions({ editorProps: editor.options.editorProps }); });
   function dispatch(tr: Transaction, remote: boolean) {
     if (remote) tr.setMeta(projection, true).setMeta("addToHistory", false); else closeHistory(tr);
     projected = remote;
@@ -247,7 +251,7 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
       editor.setOptions({ editorProps: editor.options.editorProps });
     },
     insert,
-    destroy() { disposed = true; composition.stop(); release(); editor.destroy(); },
+    destroy() { disposed = true; composition.stop(); release(); unfollow(); editor.destroy(); },
   };
 }
 

@@ -9,6 +9,7 @@ import { LeafenApiError } from "@/apiTransport";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
 import { organizationErrorCodes } from "@/organizationWire.generated";
 import { workspaceExportErrorCodes } from "@/workspaceExportWire.generated";
+import { savesPdfFile } from "@/lib/desktopMenuCommands";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { phoneWindowForm } from "@/lib/phoneWindowSheet";
@@ -144,7 +145,8 @@ export function ExportChoiceRows({ choice, update, formats, archiveNote, everyPa
       {everyPage && readable ? toggle("includePrivatePages", t("includePrivatePages")) : null}
       {readable ? toggle("createFolders", t("createFolders"), !everyPage && !choice.includeSubpages) : null}
       {choice.format === "html" ? toggle("includeComments", t("includeComments")) : null}
-      {choice.format === "pdf" ? <p className={styles.note}>{t("pdfNote")}</p> : null}
+      {/* The Mac app's window saves the PDF straight to a file, with no print window to explain. */}
+      {choice.format === "pdf" && !savesPdfFile() ? <p className={styles.note}>{t("pdfNote")}</p> : null}
     </>}
   </>;
 }

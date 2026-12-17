@@ -119,23 +119,14 @@ func issueBrowserSessionWithReplayInTransaction(
 		if err != nil {
 			return response, err
 		}
-		result, err := app.DB().NewQuery(`
-			UPDATE {{leafen_auth_sessions}}
-			SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[id]] = {:id} AND [[owner_id]] = {:ownerId}
-				AND [[revoked_at]] = 0 AND [[expires_at]] > {:now}
-		`).Bind(dbx.Params{
-			"id": victimID, "ownerId": user.Id, "now": nowMillis,
-		}).Execute()
+		ended, err := endSignIns(app, `[[id]] = {:id} AND [[owner_id]] = {:ownerId} AND [[expires_at]] > {:now}`,
+			dbx.Params{"id": victimID, "ownerId": user.Id, "now": nowMillis})
 		if err != nil {
 			return response, err
 		}
-		changed, err := result.RowsAffected()
-		if err != nil || changed != 1 {
-			return response, refusedUnlessStorage(errAuthSessionCapacity, err)
+		if ended != 1 {
+			return response, errAuthSessionCapacity
 		}
-		recheckCollaborationAccessAfterCommit(app)
-		endSignInWaits(app, user.Id)
 	}
 
 	sessionID := authSessionIDPrefix + security.RandomString(authSessionIDRandomLength)
@@ -161,7 +152,7 @@ func issueBrowserSessionWithReplayInTransaction(
 	secondFactor, providerSecondFactor := authSessionSecondFactorColumns(proof.SecondFactor)
 	_, err = app.DB().Insert(authSessionsTable, dbx.Params{
 		"id": sessionID, "owner_id": user.Id,
-		"user_agent": metadata.UserAgent, "ip": metadata.IP,
+		"user_agent": metadata.UserAgent, "ip": metadata.IP, "app_window": appWindowFlag(metadata.AppWindow),
 		"expires_at": expiresAt, "rotated_at": nil, "revoked_at": 0, "deadline_at": deadline,
 		"request_id": replay.RequestID, "request_hash": replay.RequestHash,
 		"sign_in_method": boundedAuthSessionMetadata(proof.Method, 32), "second_factor": secondFactor,

@@ -11,17 +11,17 @@ import { simpleTableCellColor, simpleTableColumnFloor } from "./simpleTableColum
 import { mergeSpanAt, simpleTableMergeSpans, tableHasMergedCells, type SimpleTableMergeSpan } from "./simpleTableMerges";
 import { useTableCellPlace } from "./useTableCellPlace";
 import { tableCellColorStyle } from "./blockHandleModel";
-import { useSuggestingMode } from "./suggestingMode";
+import { useSuggestingActive } from "./suggestingMode";
 import { useShownLineWay } from "./nativeTiptapLineWay";
 import { captionOffersAlt, ImageCaptionAlt } from "./ImageCaptionAlt";
 import altStyles from "./ImageCaptionAlt.module.css";
 
 export function NativeTiptapCaptionView(props: NodeViewProps) {
   const { block, adapter } = useNativeTiptapNode(props);
-  const suggesting = useSuggestingMode();
+  const suggesting = useSuggestingActive();
   // An empty caption closes once the caret has left it (an image's opened
   // and left, a board's written and cleared).
-  const inside = useCaretInsideNode(props, !suggesting.active);
+  const inside = useCaretInsideNode(props, !suggesting);
   const wasInside = useRef(false);
   // Its "ALT" window, while open, holds an empty caption open; closed, the caption closes if still empty.
   const altOpen = useRef(false);
@@ -41,9 +41,9 @@ export function NativeTiptapCaptionView(props: NodeViewProps) {
   // An empty caption asks "캡션 작성" under a code block, image, file or
   // embed alike, apart from the "캡션 추가하기" button over an image. A
   // picture with no alt text offers "ALT" at its end while it is empty.
-  const offersAlt = captionOffersAlt(block, adapter, suggesting.active);
+  const offersAlt = captionOffersAlt(block, adapter, suggesting);
   return <NodeViewWrapper as="figcaption" className={offersAlt ? `${styles.caption} ${altStyles.host}` : styles.caption} data-native-caption="true" data-block-caption="true" data-block-control="block-caption"
-    data-caret={inside ? "true" : undefined} contentEditable={suggesting.active ? false : undefined}>
+    data-caret={inside ? "true" : undefined} contentEditable={suggesting ? false : undefined}>
     {/* Its words read their own way in any screen, as a text block's: a
         Hebrew caption from the right under a Korean screen. */}
     <NodeViewContent className={styles.richMarks} data-rt-editable="true" dir="auto" data-empty={props.node.content.size === 0 ? "true" : "false"}

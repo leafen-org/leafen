@@ -22,8 +22,13 @@ function placeChanged(was: Page, page: Page) {
  * reaches the list. A change made here shows in the list before the server
  * has it, so a read it starts may answer for the old place (a restored page
  * read again at the restore's press was still in the trash): `settling`
- * keeps the pages that changed place, whose next new copy in the list — the
- * server's answer to the change — has them forgotten once more. `before` is
+ * keeps the pages that changed place, with the cursor of the copy that
+ * showed it, and the first copy of each with another cursor — the server's
+ * answer to the change, which moved it — has them forgotten once more. A copy
+ * the screen shows meanwhile keeps that cursor and settles nothing: the
+ * trash window's restore put the page back in the list and the change put
+ * it there again before the server had it, so the page was read again before
+ * the server's answer and kept the trash's answer (2026-12-17). `before` is
  * the list the last call saw (null or empty at first: nothing is
  * forgotten as the list is first read). A list
  * changed otherwise — a title kept, a page placed among its siblings — is
@@ -31,7 +36,7 @@ function placeChanged(was: Page, page: Page) {
  * its place.
  */
 export function forgetPlaceChanges(access: Pick<PageActionAccessReader, "forget">, pages: readonly Page[], before: readonly Page[] | null,
-  settling: Set<string>) {
+  settling: Map<string, number>) {
   if (!before?.length || before === pages) return;
   const changed = new Set<string>();
   // Whether a listed page moved or left, which a page past the list may be under.
@@ -39,9 +44,10 @@ export function forgetPlaceChanges(access: Pick<PageActionAccessReader, "forget"
   const changedFrom = (was: Page | undefined, page: Page) => {
     if (!was || placeChanged(was, page)) {
       changed.add(page.id);
-      settling.add(page.id);
+      settling.set(page.id, page.cursor);
       moved ||= Boolean(was);
-    } else if (settling.delete(page.id)) {
+    } else if (settling.has(page.id) && settling.get(page.id) !== page.cursor) {
+      settling.delete(page.id);
       changed.add(page.id);
       moved = true;
     }

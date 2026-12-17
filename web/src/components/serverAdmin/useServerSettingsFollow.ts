@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvents";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
-import { socketProtocols } from "@/lib/roomParams";
+import { SOCKET_LOGGED_OUT, signInProtocols } from "@/lib/roomParams";
 import { askServer } from "@/lib/serverAnswers";
 import { serverWebSocketUrl } from "@/lib/serverOrigin";
 import { announceServerSettingsChanged } from "@/lib/serverSettingsEvents";
 import type { Session } from "@/types";
+import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
 
 // A closed socket opens again after a pause twice as long each time, up to
 // half a minute; one that stayed open a while starts again from a second.
@@ -20,9 +21,12 @@ const SOCKET_RETRY_MAX_MS = 30_000;
  * socket on a workspace of theirs says so (server_settings_follow.go), and
  * the page's sections read again (lib/serverSettingsEvents.ts). Opened or
  * back in view it asks for what it missed meanwhile. Without a workspace,
- * what shows is read again when the page comes back into view.
+ * what shows is read again when the page comes back into view, and the
+ * page holds the socket every other signed-in screen holds instead
+ * (openOnServer.ts), which the server counts the person having it open by.
  */
 export function useServerSettingsFollow(session: Session, workspaceId: string | null) {
+  useEffect(() => (workspaceId ? undefined : holdOpenOnServer()), [workspaceId]);
   useEffect(() => {
     let stopped = false;
     let socket: WebSocket | null = null;
@@ -36,7 +40,7 @@ export function useServerSettingsFollow(session: Session, workspaceId: string | 
       if (!workspaceId || socket || stopped || document.visibilityState !== "visible") return;
       // Its sign-in goes in a subprotocol, out of the address (lib/roomParams.ts).
       const opened = new WebSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket`),
-        socketProtocols(() => session.token));
+        signInProtocols(session));
       socket = opened;
       let openedAt = 0;
       opened.onopen = () => {
@@ -54,10 +58,16 @@ export function useServerSettingsFollow(session: Session, workspaceId: string | 
         // The administrator's own preferences: the newer version they saw in Updates on another screen.
         if (said.account) announceAccountPreferencesChanged();
       };
-      opened.onclose = () => {
+      opened.onclose = (event) => {
         if (socket !== opened) return;
         socket = null;
         if (stopped) return;
+        // Its sign-in ended: the page reads what it shows again, finds it and shows the sign-in screen;
+        // the socket isn't opened again until the page is shown anew.
+        if (event.code === SOCKET_LOGGED_OUT) {
+          missed();
+          return;
+        }
         askServer();
         const wait = openedAt && Date.now() - openedAt > SOCKET_RETRY_MAX_MS ? SOCKET_RETRY_FIRST_MS : retryDelay;
         retryDelay = Math.min(wait * 2, SOCKET_RETRY_MAX_MS);

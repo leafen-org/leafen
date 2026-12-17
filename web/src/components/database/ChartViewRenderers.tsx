@@ -4,6 +4,7 @@ import { sizeAtChartHeight, truncatedLabel } from "./chartGeometry";
 import { ChartLegendItem, LEGEND_ROW, chartLegendRows } from "./ChartLegend";
 import { ChartTip } from "./ChartTip";
 import { chartInkColor } from "./chartViewPalette";
+import { chartShareText } from "./chartNumberText";
 import type { ChartCategory } from "./chartViewSeries";
 import type { ChartSettings } from "./chartViewSettings";
 import chartStyles from "./chartView.module.css";
@@ -13,25 +14,44 @@ function tt(key: string): string {
   return i18next.t(`chartView:${key}`) as string;
 }
 
-// A number chart's title and value at each of the chart's heights.
+// A number chart's title and value at each of the chart's heights. A
+// short value is drawn larger, as a donut's middle total is: 16 over the
+// height's size less 5 for each of its letters, never under that size —
+// at 400 "5" 75px, "55" 70px, "50%" 65px, "5555" and longer 64px.
 const NUMBER_TITLE = [[300, 16], [400, 20], [600, 24], [800, 32]] as const;
 const NUMBER_VALUE = [[300, 48], [400, 64], [600, 80], [800, 96]] as const;
+const SHORT_VALUE_GROWTH = 16, SHORT_VALUE_STEP = 5;
+
+function numberValueSize(height: number, value: string) {
+  return Math.round(sizeAtChartHeight(height, NUMBER_VALUE)) + Math.max(0, SHORT_VALUE_GROWTH - SHORT_VALUE_STEP * value.length);
+}
 
 /**
  * A number chart: its title over one large value, in its color or the
  * color the first rule that holds gives, in the middle of a box as tall as
- * the other charts.
+ * the other charts. With no value to show (null) — an average, a least, a
+ * greatest, a range or a date calculation over no values — "데이터 없음" alone in
+ * its middle, as a chart along axes or a donut with nothing to draw says it,
+ * with no title whatever its settings give.
  */
 export function NumberChart({ value, title, color, height, ariaLabel }: {
-  value: string; title?: string; color: string; height: number; ariaLabel: string;
+  value: string | null; title?: string; color: string; height: number; ariaLabel: string;
 }) {
+  if (value === null) {
+    return (
+      <div className={chartStyles.numberChart} role="img" aria-label={`${ariaLabel}: ${tt("noData")}`} data-chart-number
+        style={{ height }}>
+        <span className={chartStyles.numberNoData} data-chart-no-data>{tt("noData")}</span>
+      </div>
+    );
+  }
   return (
     <div className={chartStyles.numberChart} role="img" aria-label={`${ariaLabel}: ${value}`} data-chart-number
       style={{ height }}>
       {title !== undefined && <span className={chartStyles.numberTitle} data-chart-number-title
         style={{ fontSize: Math.round(sizeAtChartHeight(height, NUMBER_TITLE)) }}>{title}</span>}
       <span className={chartStyles.numberValue}
-        style={{ color: chartInkColor(color), fontSize: Math.round(sizeAtChartHeight(height, NUMBER_VALUE)) }}>{value}</span>
+        style={{ color: chartInkColor(color), fontSize: numberValueSize(height, value) }}>{value}</span>
     </div>
   );
 }
@@ -50,18 +70,24 @@ function arcPath(cx: number, cy: number, radius: number, start: number, end: num
 const RING = [[300, 126], [400, 252], [600, 360], [800, 468]] as const;
 const CENTER_TOTAL = [[300, 48], [400, 72], [600, 84], [800, 108]] as const;
 const CENTER_LABEL = [[300, 12], [400, 12], [600, 14], [800, 16]] as const;
+// The room between a slice's name and its value when its label shows both.
+const NAME_VALUE_GAP = 5;
 
 /**
  * A donut: a thin ring of the slices from the top clockwise, each slice's
- * value and share ("2 (50%)") or name outside it on a short line, the total
- * and "합계" in the middle, and the legend under it (or beside it, or none),
- * all in the one picture "다른 이름으로 차트 저장" saves. With no slice — no row, or
- * every value 0 — only "데이터 없음" in its middle. A slice hovered is drawn a
+ * value and share ("2 (50%)") or name outside it on a short line, the
+ * calculation over its rows and its name ("합계", "평균 점수") in the middle,
+ * and the legend under it (or beside it, or none),
+ * all in the one picture "다른 이름으로 차트 저장" saves. With no slice — no row, every
+ * value 0, none with a value — its ring in the border color, in the middle of the
+ * chart's height with no room kept for a legend, and "데이터 없음" in its middle. A slice hovered is drawn a
  * tenth lighter with its tip over the pointer, "Done · 2 (40%)"; clicked,
  * its rows open.
  */
-export function DonutChart({ categories, settings, height, width: fixedWidth, centerValue, ariaLabel, onOpen }: {
+export function DonutChart({ categories, settings, height, width: fixedWidth, centerValue, centerName, ariaLabel, onOpen }: {
   categories: ChartCategory[]; settings: ChartSettings; height: number; centerValue?: string; ariaLabel: string;
+  /** The words under the middle value when the settings give none (donutCenterName). */
+  centerName?: string;
   /** A width of its own, as its saved picture's; otherwise as wide as its box. */
   width?: number;
   /** Opens a slice's rows, where they open. */
@@ -88,7 +114,7 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
   // row's.
   const captionY = height - 12;
   const legendY = height - 21 - (caption ? 26 : 0) - Math.max(0, legendRows.length - 1) * LEGEND_ROW;
-  const plotBottom = legendUnder ? legendY - 29 : caption ? captionY - 20 : height - 8;
+  const plotBottom = legendUnder && positive.length > 0 ? legendY - 29 : caption ? captionY - 20 : height - 8;
   const ringRadius = Math.max(0, Math.min(sizeAtChartHeight(height, RING), plotBottom - 8, width - 20)) / 2;
   const stroke = ringRadius * 0.15, radius = ringRadius - stroke / 2;
   const cx = side ? Math.max(radius + 90, width / 2 - 80) : width / 2, cy = (8 + plotBottom) / 2;
@@ -103,10 +129,11 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
     angle += sweep;
     return slice;
   });
-  // Its share to one decimal where it has one, "3 (37.5%)".
-  const share = (category: ChartCategory) => total > 0 ? `${Math.round((category.value / total) * 1000) / 10}%` : "0%";
+  const share = (category: ChartCategory) => chartShareText(category.value, total);
+  // "이름과 값" keeps the name and the value 5 apart, wider than a space, so the two read as two things.
   const labelText = (category: ChartCategory) => settings.donutLabels === "name" ? category.label
-    : settings.donutLabels === "name_and_value" ? `${category.label} ${category.formatted} (${share(category)})`
+    : settings.donutLabels === "name_and_value"
+      ? <>{category.label}<tspan dx={NAME_VALUE_GAP}>{`${category.formatted} (${share(category)})`}</tspan></>
       : `${category.formatted} (${share(category)})`;
   const point = (key: string) => (event: ReactPointerEvent<SVGElement>) => {
     const box = svgRef.current?.getBoundingClientRect();
@@ -122,7 +149,8 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
     <div ref={wrapRef} className={chartStyles.canvasWrap} data-chart-picture>
       <svg ref={svgRef} className={chartStyles.canvas} width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img"
         aria-label={ariaLabel} data-chart-svg data-chart-donut onPointerLeave={() => setHovered(null)}>
-        {slices.length === 0 && <text className={chartStyles.noData} x={width / 2} y={cy + 5} textAnchor="middle" data-chart-no-data>{tt("noData")}</text>}
+        {slices.length === 0 && <circle className={chartStyles.emptyRing} cx={cx} cy={cy} r={radius} fill="none" strokeWidth={stroke} data-chart-empty-ring />}
+        {slices.length === 0 && <text className={chartStyles.noData} x={cx} y={cy + 5} textAnchor="middle" data-chart-no-data>{tt("noData")}</text>}
         {slices.map(({ category, start, end }) => slices.length === 1
           ? <circle key={category.key} cx={cx} cy={cy} r={radius} {...slice(category)} />
           : <path key={category.key} d={arcPath(cx, cy, radius, start, end)} {...slice(category)} />)}
@@ -148,7 +176,7 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
             style={{ fontSize: totalSize }}>{centerValue}</text>)}
         {slices.length > 0 && centerValue !== undefined && !settings.hideCenterLabel && (
           <text className={chartStyles.donutTotalLabel} x={cx} y={centerTop + totalLine + labelLine / 2} textAnchor="middle" dominantBaseline="central"
-            style={{ fontSize: labelSize }}>{settings.centerLabel || tt("total")}</text>)}
+            style={{ fontSize: labelSize }}>{settings.centerLabel || centerName || tt("total")}</text>)}
         {/* Under the ring in rows, in the middle, or down its right side. */}
         {legendRows.flatMap((row, index) => row.map(({ entry, x }) => (
           <ChartLegendItem key={`legend:${entry.key}`} entry={entry} x={x} y={legendY + index * LEGEND_ROW} />

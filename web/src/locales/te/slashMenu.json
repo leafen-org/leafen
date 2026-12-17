@@ -15,7 +15,8 @@
     "Actions": "చర్యలు",
     "TextColor": "వచన రంగు",
     "BackgroundColor": "నేపథ్య రంగు",
-    "Apps": "యాప్లు"
+    "Apps": "యాప్లు",
+    "Plugins": "పేజీ ప్లగిన్లు"
   },
   "itemStatus": "{{label}}, {{total}}లో {{position}}వది. చొప్పించడానికి Enter నొక్కండి.",
   "listStatus_one": "{{count}} బ్లాక్ కమాండ్ అందుబాటులో ఉంది",
@@ -27,7 +28,10 @@
   "suggested": "సూచించినవి",
   "newMark": "కొత్త",
   "appMark": "యాప్ · {{app}}",
+  "pluginMark": "పేజీ ప్లగిన్ · {{app}}",
   "appBlockDescription": "{{app}} యాప్ తన స్వంత ఫ్రేమ్లో చూపించే బ్లాక్.",
+  "pluginBlockDescription": "{{app}} ప్లగిన్ తన స్వంత ఫ్రేమ్లో చూపించే బ్లాక్.",
   "appActionDescription": "ఇక్కడ {{app}} యొక్క చర్యను అమలు చేస్తుంది.",
+  "pluginActionDescription": "ఇక్కడ {{app}} యొక్క చర్యను అమలు చేస్తుంది.",
   "betaMark": "బీటా"
 }

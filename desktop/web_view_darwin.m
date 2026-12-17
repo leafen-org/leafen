@@ -8,6 +8,7 @@
 // WebKit's and AppKit's private calls the app uses here (WKWebViewPrivate,
 // WKUIDelegatePrivate, NSTextInputContext): they have no public ones.
 @interface WKWebView (LeafenWebKit)
+- (NSPrintOperation *)_printOperationWithPrintInfo:(NSPrintInfo *)printInfo forFrame:(id)frame;
 - (void)_evaluateJavaScript:(NSString *)javaScriptString asAsyncFunction:(BOOL)asAsyncFunction
 	withSourceURL:(NSURL *)sourceURL withArguments:(NSDictionary *)arguments forceUserGesture:(BOOL)forceUserGesture
 	inFrame:(WKFrameInfo *)frame inWorld:(WKContentWorld *)world completionHandler:(void (^)(id, NSError *))completionHandler;
@@ -16,6 +17,90 @@
 @interface NSTextInputContext (LeafenWebKit)
 - (void)handleEvent:(NSEvent *)event completionHandler:(void (^)(BOOL handled))completionHandler;
 @end
+
+// ---- Printing ----
+//
+// A page's window.print() asks the web view's delegate to print the frame it
+// was called in, and nothing happens when the delegate has no answer, as
+// Wails' has none: File › Print and "PDF로 내보내기" opened no panel
+// (2026-11-08). The answer is the system's print panel over the window, for
+// that frame alone — the export's hidden frame, an app's PDF, the page — and
+// the page waits in print() until the panel closes, as in a browser.
+
+@interface LeafenPrintEnd : NSObject
+@property(nonatomic, copy) void (^done)(void);
+@end
+
+static NSMutableSet<LeafenPrintEnd *> *leafenPrinting;
+
+// A PDF export the page armed saves its frame to a file instead
+// (print_file_darwin.m).
+BOOL leafenPrintToFile(WKWebView *webView, id frame, void (^done)(void));
+void leafenAnswerPrintFeet(Class delegate);
+
+@implementation LeafenPrintEnd
+- (void)printOperationDidRun:(NSPrintOperation *)operation success:(BOOL)success contextInfo:(void *)info {
+	if (self.done) self.done();
+	[leafenPrinting removeObject:self];
+}
+@end
+
+// leafenPrint opens the print panel for a frame of a web view (its main frame
+// when frame is nil) and calls done once the panel has closed. A PDF wider
+// than tall prints across the page, as Safari does.
+static void leafenPrint(WKWebView *webView, id frame, CGSize pdfPage, void (^done)(void)) {
+	if (leafenPrintToFile(webView, frame, done)) return;
+	NSWindow *window = webView.window;
+	if (!window || window.attachedSheet) {
+		if (done) done();
+		return;
+	}
+	NSPrintInfo *info = [[NSPrintInfo sharedPrintInfo] copy];
+	if (pdfPage.width > pdfPage.height && pdfPage.height > 0) info.orientation = NSPaperOrientationLandscape;
+	NSPrintOperation *operation = nil;
+	if (frame && [webView respondsToSelector:@selector(_printOperationWithPrintInfo:forFrame:)]) {
+		operation = [webView _printOperationWithPrintInfo:info forFrame:frame];
+	} else if (!frame) {
+		operation = [webView printOperationWithPrintInfo:info];
+	}
+	if (!operation) {
+		if (done) done();
+		return;
+	}
+	operation.showsPrintPanel = YES;
+	operation.showsProgressPanel = YES;
+	// The web view's printing view starts with no size, which the operation refuses.
+	operation.view.frame = webView.bounds;
+	LeafenPrintEnd *end = [LeafenPrintEnd new];
+	end.done = done;
+	if (!leafenPrinting) leafenPrinting = [NSMutableSet set];
+	[leafenPrinting addObject:end];
+	[operation runOperationModalForWindow:window delegate:end
+		didRunSelector:@selector(printOperationDidRun:success:contextInfo:) contextInfo:NULL];
+}
+
+// The delegate's answer to window.print(): WebKit holds the page until done.
+static void leafenPrintFrameUntilDone(id delegate, SEL command, WKWebView *webView, id frame, CGSize pdfPage,
+		void (^done)(void)) {
+	leafenPrint(webView, frame, pdfPage, done);
+}
+
+// The same answer to a WebKit that asks without waiting: the panel opens once
+// the page has gone on.
+static void leafenPrintFrame(id delegate, SEL command, WKWebView *webView, id frame) {
+	dispatch_async(dispatch_get_main_queue(), ^{ leafenPrint(webView, frame, CGSizeZero, nil); });
+}
+
+// leafenAnswerPrinting gives a web view delegate's class the answer, and the
+// foot a PDF saved to a file draws (print_file_darwin.m); WebKit reads which
+// answers a delegate has when it becomes one.
+void leafenAnswerPrinting(Class delegate) {
+	if (!delegate) return;
+	class_addMethod(delegate, NSSelectorFromString(@"_webView:printFrame:pdfFirstPageSize:completionHandler:"),
+		(IMP)leafenPrintFrameUntilDone, "v@:@@{CGSize=dd}@?");
+	class_addMethod(delegate, NSSelectorFromString(@"_webView:printFrame:"), (IMP)leafenPrintFrame, "v@:@@");
+	leafenAnswerPrintFeet(delegate);
+}
 
 // ---- Presses after typing ----
 //
@@ -235,19 +320,28 @@ static void leafenDrawFramesAsTheyLoad(void) {
 void leafenAnswerContextMenus(Class delegate);
 void leafenAnswerOpenPanels(Class delegate);
 void leafenAnswerLocation(Class delegate);
+void leafenAnswerDownloads(Class delegate);
+void leafenAnswerLeaving(Class delegate);
 
 // leafenPrepareWebViews sets these once, before the app's first window:
 // Wails' window delegate and the app's pop-ups (new_window_darwin.m) answer
-// a right press's menu (text_menu_darwin.m) and a file input's open panel
-// (open_panel_darwin.m), Wails' window delegate alone a page's ask for the
+// printing, a right press's menu (text_menu_darwin.m), a file input's open panel
+// (open_panel_darwin.m), a download (page_downloads_darwin.m) and a page
+// asking to stay (leave_ask_darwin.m), Wails' window delegate alone a page's ask for the
 // device's location (geolocation_darwin.m), every web view's mouse events keep their order, the
 // app's scripts leave the person's presses alone, spelling is checked as
 // above, and frames draw as they load.
 void leafenPrepareWebViews(void) {
+	leafenAnswerPrinting(objc_getClass("WebviewWindowDelegate"));
+	leafenAnswerPrinting(objc_getClass("LeafenPopup"));
 	leafenAnswerContextMenus(objc_getClass("WebviewWindowDelegate"));
 	leafenAnswerContextMenus(objc_getClass("LeafenPopup"));
 	leafenAnswerOpenPanels(objc_getClass("WebviewWindowDelegate"));
 	leafenAnswerOpenPanels(objc_getClass("LeafenPopup"));
+	leafenAnswerDownloads(objc_getClass("WebviewWindowDelegate"));
+	leafenAnswerDownloads(objc_getClass("LeafenPopup"));
+	leafenAnswerLeaving(objc_getClass("WebviewWindowDelegate"));
+	leafenAnswerLeaving(objc_getClass("LeafenPopup"));
 	leafenAnswerLocation(objc_getClass("WebviewWindowDelegate"));
 	leafenOrderMouseEvents();
 	leafenRunScriptsWithoutPress();

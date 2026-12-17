@@ -106,19 +106,19 @@ func (plan *interactiveAutomationPlan) targetRows(
 	}
 	if json.Unmarshal(action.Target, &target) != nil || len(target.Filter.RowIDs) < 1 ||
 		len(target.Filter.RowIDs) > target.Limit || len(target.Filter.RowIDs) > interactiveAutomationMaxTargetRows {
-		return "", nil, errInteractiveAutomationUnsupported
+		return "", nil, automationUnsupported("target.filter.rowIds names 1–%d pages, at most target.limit", interactiveAutomationMaxTargetRows)
 	}
 	ids := append([]string(nil), target.Filter.RowIDs...)
 	for index := range ids {
 		ids[index] = strings.TrimSpace(ids[index])
 		if !boundedAutomationString(ids[index], interactiveAutomationMaxIdentifierRunes) {
-			return "", nil, errInteractiveAutomationInvalid
+			return "", nil, automationRefused("target.filter.rowIds[%d] is 1–%d characters", index, interactiveAutomationMaxIdentifierRunes)
 		}
 	}
 	sort.Strings(ids)
 	for index := 1; index < len(ids); index++ {
 		if ids[index] == ids[index-1] {
-			return "", nil, errInteractiveAutomationInvalid
+			return "", nil, automationRefused("target.filter.rowIds names %q a second time", ids[index])
 		}
 	}
 	return target.DatabaseID, ids, plan.rowsExist(app, authorization, target.DatabaseID, ids)
@@ -141,7 +141,7 @@ func (plan *interactiveAutomationPlan) rowsExist(app core.App, authorization pag
 		return err
 	}
 	if count != len(ids) {
-		return errInteractiveAutomationNotFound
+		return automationNotFound("the page it acts on isn't there any more")
 	}
 	return nil
 }

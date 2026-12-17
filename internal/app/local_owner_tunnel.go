@@ -181,9 +181,9 @@ func (owner *LocalOwner) waitingPage(event *core.RequestEvent) error {
 	header.Set("Content-Type", "text/html; charset=utf-8")
 	header.Set("Cache-Control", "no-store")
 	header.Set("Referrer-Policy", "no-referrer")
-	header.Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+script+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; script-src 'nonce-"+script+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	page := `<!doctype html><html lang="` + words["lang"] + `"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>` + html.EscapeString(words["title"]) + `</title>
+<title>` + html.EscapeString(words["title"]) + `</title>` + appIconLink() + `
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#37352f;background:#fff}
 main{max-width:420px;padding:24px}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 12px;color:#5f5e5b}#state{color:#787774}#state.error{color:#d44c47}
 @media (prefers-color-scheme:dark){body{background:#191919;color:#e3e2e0}p{color:#aeada9}}</style></head>

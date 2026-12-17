@@ -58,10 +58,11 @@ func setupCodeRequired() bool {
 }
 
 // setupCodeAsked says whether the first setup asks this request for a code:
-// one from outside the server's network, or through a container network's
-// gateway past the server's first twelve hours (setup_same_network.go),
-// where the code is on; and always on a packaged client's own server, whose
-// window alone sets it up with the code its shell hands it.
+// one from outside the server's network or not shown to be from it, or
+// through a container network's gateway past the server's first twelve hours
+// (setup_same_network.go), where the code is on; and always on a packaged
+// client's own server, whose window alone sets it up with the code its shell
+// hands it.
 func setupCodeAsked(event *core.RequestEvent) bool {
 	if !setupCodeRequired() {
 		return false

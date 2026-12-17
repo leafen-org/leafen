@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sort"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -30,18 +31,27 @@ type workspaceSearchApartPage struct {
 	Title  string `db:"title_folded"`
 }
 
-// workspaceSearchApartMatches is, of a workspace's pages whose words are
-// apart, those whose title or chunks hold every term, in their rows' order;
-// with notTitle, less those whose row matches it.
-func workspaceSearchApartMatches(app core.App, workspaceID string, terms []string, notTitle string) ([]workspaceSearchApartPage, error) {
-	if len(terms) == 0 {
-		return nil, nil
-	}
+// workspaceSearchApartPages is a workspace's pages whose words are apart, in
+// their rows' order.
+func workspaceSearchApartPages(app core.App, workspaceID string) ([]workspaceSearchApartPage, error) {
 	pages := []workspaceSearchApartPage{}
 	if err := app.DB().NewQuery(`SELECT [[page_id]], [[fts_row]], [[title_folded]] FROM {{leafen_search_pages}}
 		INDEXED BY [[idx_leafen_search_pages_words_apart]]
 		WHERE [[workspace_id]] = {:workspaceId} AND [[words_apart]] = 1`).Bind(dbx.Params{"workspaceId": workspaceID}).All(&pages); err != nil {
 		return nil, err
+	}
+	sort.Slice(pages, func(left, right int) bool { return pages[left].Row < pages[right].Row })
+	return pages, nil
+}
+
+// workspaceSearchApartMatches is, of pages whose words are apart, in their
+// rows' order, those whose title or chunks hold every term, less those whose
+// row matches one of notTitles: asked of the index a term and a batch of
+// pages at a time, for a workspace of many (workspace_search_apart_rows.go).
+func workspaceSearchApartMatches(app core.App, pages []workspaceSearchApartPage, terms, notTitles []string) ([]workspaceSearchApartPage, error) {
+	notTitle := ""
+	if len(notTitles) > 0 {
+		notTitle = "(" + strings.Join(notTitles, ") OR (") + ")"
 	}
 	// A row's page is in its token, a page's row ("p") or a chunk's ("c"),
 	// each its page's own: one question a term, naming the pages' tokens.
@@ -101,7 +111,6 @@ func workspaceSearchApartMatches(app core.App, workspaceID string, terms []strin
 			}
 		}
 	}
-	sort.Slice(matched, func(left, right int) bool { return matched[left].Row < matched[right].Row })
 	return matched, nil
 }
 

@@ -1,0 +1,354 @@
+/* Colours are named once, here, in two sets: the original's, which the
+   drive ships with, light and dark, and is measured in beside the original
+   product, and Leafen's own (the root's data-palette "leafen" picks it),
+   whose dark mode is the original's. Everywhere else a colour
+   is named only by its token: scripts/check-colors.mjs refuses one written
+   outside these blocks, so a set can change without touching a screen. */
+/* palette:start */
+/* A part that is light on any ground: the comments beside a file previewed. */
+:root, :root[data-palette="leafen"], .light-parts {
+  /* The plain pages an address whose item went for good shows, as the original's: black words, a pale blue box, its old link blue. */
+  --gone-ink: #000000;
+  --gone-paper: #f0f6ff;
+  --gone-link: #112abb;
+  --gone-plain-ink: #222222;
+  --gone-plain-muted: #777777;
+  /* The fields of each signer on a PDF, whose paper is light on any ground, what is written on it, and the band that tells how its signatures stand. */
+  --signer-1: #dfeaf9;
+  --signer-2: #cfe5d3;
+  --signer-3: #fbe3c6;
+  --signer-4: #e6dcf3;
+  --signer-5: #f8d9dd;
+  --signer-6: #cfe8ea;
+  --signer-7: #f3ebbf;
+  --signer-8: #ead9cd;
+  --signer-9: #dcdfe4;
+  --signer-10: #d9ecc0;
+  --signed-ink: #171c2e;
+  --sign-band: #a9c9f2;
+  --sign-band-ink: #14315a;
+  --sign-done: #b5dcbc;
+  --sign-off: #d7d5d1;
+  --sign-go: #7fd497;
+  --sign-go-ink: #10331b;
+  --sign-ask: #cfe0fa;
+  --sign-ask-ink: #123a78;
+  --kind-folder: #8f8f8f;
+  --kind-shortcut: #5f6368;
+  --kind-word: #2b579a;
+  --kind-excel: #1e7145;
+  --kind-powerpoint: #c43e1c;
+  --kind-hangul: #1a73c8;
+  --kind-pdf: #d93025;
+  --kind-image: #d97706;
+  --kind-video: #c026d3;
+  --kind-audio: #7c3aed;
+  --kind-archive: #6b7280;
+  --kind-text: #4b5563;
+  --kind-file: #6b7280;
+  --bg: #f9f8f7;
+  --panel: #ffffff;
+  --text: #2c2c2b;
+  --muted: #6f6c67;
+  --line: #e6e5e3;
+  --hover: rgba(33, 27, 23, 0.05);
+  --outline: #6f6c67;
+  --row-line: #e6e5e3;
+  --fill: rgba(33, 27, 23, 0.05);
+  --search: rgba(33, 27, 23, 0.05);
+  --tile: #f9f8f7;
+  --picked: rgba(35, 131, 226, 0.14);
+  --picked-ink: #2c2c2b;
+  --selected: rgba(35, 131, 226, 0.14);
+  --accent: #1f6fc5;
+  --accent-soft: rgba(35, 131, 226, 0.14);
+  --nav-current: rgba(33, 27, 23, 0.08);
+  --chip-on: rgba(35, 131, 226, 0.14);
+  --danger: #c4423a;
+  --on-accent: #ffffff;
+  --on-color: #ffffff;
+  --paper: #ffffff;
+  --shade-20: rgba(0, 0, 0, 0.2);
+  --shade-8: rgba(0, 0, 0, 0.08);
+  --shade-25: rgba(0, 0, 0, 0.25);
+  --scrim: rgba(0, 0, 0, 0.32);
+  --shade-28: rgba(0, 0, 0, 0.28);
+  --shade-15: rgba(0, 0, 0, 0.15);
+  --shade-30: rgba(0, 0, 0, 0.3);
+  --scroll-thumb: rgba(0, 0, 0, 0.28);
+  --tip-bg: #303030;
+  --tip-text: #f2f2f2;
+  /* A film's player, the same in every theme: its pills dark, its play pill light, as the original's. */
+  --player: #1f1f1f;
+  --player-ink: #e3e3e3;
+  --player-play: #ffffff;
+  /* A comment's mark under the film's line while it is open, light blue as the original's. */
+  --player-mark: #c2e7ff;
+  --player-mark-ink: #001d35;
+  /* The shared card to copy by hand (shared-web copyText), in the drive's tokens. */
+  --copy-by-hand-card: var(--panel);
+  --copy-by-hand-shadow: 0 4px 16px var(--shade-28);
+  --copy-by-hand-field: var(--bg);
+  --copy-by-hand-ring: 0 0 0 2px var(--accent);
+  --copy-by-hand-text: var(--text);
+  --copy-by-hand-hint: var(--muted);
+  --avatar: #7d7a75;
+  --ok: #188038;
+  --amber-soft: #ffefc2;
+  --amber-ink: #9a6700;
+  --peach-soft: #fde3d6;
+  --violet-soft: #ecdcff;
+  --violet-ink: #5b3e96;
+  --good-soft: #d8f0dd;
+  --good-ink: #146c2e;
+  --bad-soft: #fbe0dd;
+  --bad-ink: #8c1d18;
+  --open-soft: #ceead6;
+  --open-ink: #137333;
+  --art-1: #f8d6c3;
+  --art-2: #c9dcf7;
+  --art-3: #cbe8d0;
+  --toast-bg: #2c2c2b;
+  --toast-ink: #f0efed;
+  --toast-action: #7db7f0;
+  --preview-bg: rgba(12, 12, 11, 0.92);
+  --preview-ground: #191919;
+  --preview-ink: #f0efed;
+  --preview-tool: #2f2f2e;
+  --preview-step: rgba(32, 32, 31, 0.9);
+  --preview-hint: #7db7f0;
+  --preview-focus: #7db7f0;
+  --preview-hint-ink: #191919;
+  --archive-paper: #f0efed;
+  --archive-ink: #37352f;
+  --archive-line: #d3d1cb;
+  --archive-hover: #cfe3f7;
+  --preview-line: rgba(255, 255, 255, 0.3);
+  --paper-ink: #1f1f1f;
+  /* A link on paper, light on any ground: the light accent. */
+  --paper-link: #1f6fc5;
+  --preview-hover: rgba(255, 255, 255, 0.12);
+  --preview-dim: rgba(0, 0, 0, 0.45);
+  --preview-mark: #f6e0b5;
+  --preview-words: rgba(255, 212, 0, 0.35);
+  --preview-words-on: rgba(255, 178, 0, 0.6);
+  --on-color-hover: rgb(255 255 255 / 0.16);
+  --on-color-panel: rgb(255 255 255 / 0.92);
+  --sheen: rgb(255 255 255 / 0.18);
+  --theme-sky: #4f8ad8;
+  --theme-meadow: #3f9a6a;
+  --theme-dune: #c9883a;
+  --theme-rose: #c2577a;
+  --theme-slate: #5b6578;
+  --theme-violet: #7b5cc4;
+  --theme-teal: #2f8f94;
+  --theme-sunset: #d4643b;
+  /* The activity dashboard's charts, as the original's editors draw them: bars, the thin line, its frame and handles, the scale's lines and its foot. */
+  --chart-bar: #1b6ef3;
+  --chart-line: #1a73e8;
+  --chart-frame: #e0e0e0;
+  --chart-handle: #4285f4;
+  --chart-handle-fill: #c6dafc;
+  --chart-rule: #e8e8e8;
+  --chart-axis: #aaaaaa;
+  /* A filled button that is off, as the original's: a faint grey ground and faint ink. */
+  --off-fill: rgba(31, 31, 31, 0.12);
+  --off-ink: rgba(31, 31, 31, 0.38);
+}
+/* The preview is dark in either mode, its menus and panes with it, and so is a film's captions page (captions/). The dark
+   colours are the original's dark set below, with Leafen's own red and green
+   for what the original's dark set leaves to its light ones. */
+:root[data-theme="dark"], :root[data-palette="leafen"][data-theme="dark"], .preview, .preview ~ .scrim, .captions-dark {
+  /* The way to sign in over a file read with no sign-in, as the original's tonal pill. */
+  --preview-pill: #c2e7ff;
+  --preview-pill-ink: #001d35;
+  --bg: #1b1b1f;
+  --panel: #232329;
+  --text: #e3e3e6;
+  --muted: #a6a8ad;
+  --line: #3a3b40;
+  --hover: #2d2e34;
+  --outline: #a6a8ad;
+  --row-line: #3a3b40;
+  --fill: #2d2e34;
+  --search: #2d2e34;
+  --tile: #1b1b1f;
+  --picked: #24395c;
+  --picked-ink: #e3e3e6;
+  --selected: #24395c;
+  --accent: #a8c7fa;
+  --accent-soft: #2c3f63;
+  --nav-current: #244a6b;
+  --chip-on: #2c3f63;
+  --good-soft: #1b4a2b;
+  --good-ink: #7ed998;
+  --bad-soft: #5c1f1b;
+  --bad-ink: #f2b8b5;
+  --scroll-thumb: rgba(255, 255, 255, 0.3);
+  --tip-bg: #e3e3e3;
+  --tip-text: #303030;
+  --danger: #ef8078;
+  --ok: #4fb27a;
+  --on-accent: #062e6f;
+  --chart-bar: #a8c7fa;
+  --chart-line: #a8c7fa;
+  --chart-frame: #3a3b40;
+  --chart-handle: #a8c7fa;
+  --chart-handle-fill: #2c3f63;
+  --chart-rule: #3a3b40;
+  --chart-axis: #a6a8ad;
+  --off-fill: rgba(227, 227, 230, 0.12);
+  --off-ink: rgba(227, 227, 230, 0.38);
+}
+:root:not([data-palette="leafen"]), :root:not([data-palette="leafen"]) .light-parts {
+  /* The plain pages an address whose item went for good shows, as the original's: black words, a pale blue box, its old link blue. */
+  --gone-ink: #000000;
+  --gone-paper: #f0f6ff;
+  --gone-link: #112abb;
+  --gone-plain-ink: #222222;
+  --gone-plain-muted: #777777;
+  /* A folder no one coloured as the original draws it, in its icons' colour, not the API's grey. */
+  --kind-folder: #444746;
+  --kind-shortcut: #5f6368;
+  --kind-word: #2b579a;
+  --kind-excel: #1e7145;
+  --kind-powerpoint: #c43e1c;
+  --kind-hangul: #1a73c8;
+  --kind-pdf: #d93025;
+  --kind-image: #d97706;
+  --kind-video: #c026d3;
+  --kind-audio: #7c3aed;
+  --kind-archive: #6b7280;
+  --kind-text: #4b5563;
+  --kind-file: #6b7280;
+  --bg: #f8fafd;
+  --panel: #ffffff;
+  --text: #1f1f1f;
+  --muted: #444746;
+  --line: #e1e3e1;
+  --hover: rgba(31, 31, 31, 0.08);
+  --outline: #747775;
+  --row-line: #c4c7c5;
+  --fill: #f0f4f9;
+  --search: #e9eef6;
+  --tile: #f0f4f9;
+  --picked: #c2e7ff;
+  --picked-ink: #004a77;
+  --selected: #dbe8fd;
+  --accent: #0b57d0;
+  --accent-soft: #d3e3fd;
+  --nav-current: #c2e7ff;
+  --chip-on: #c2e7ff;
+  --danger: #b3261e;
+  --on-accent: #ffffff;
+  --on-color: #ffffff;
+  --paper: #ffffff;
+  --shade-20: rgba(0, 0, 0, 0.2);
+  --shade-8: rgba(0, 0, 0, 0.08);
+  --shade-25: rgba(0, 0, 0, 0.25);
+  --scrim: rgba(0, 0, 0, 0.32);
+  --shade-28: rgba(0, 0, 0, 0.28);
+  --shade-15: rgba(0, 0, 0, 0.15);
+  --shade-30: rgba(0, 0, 0, 0.3);
+  --scroll-thumb: rgba(0, 0, 0, 0.28);
+  --tip-bg: #303030;
+  --tip-text: #f2f2f2;
+  /* A film's player, the same in every theme: its pills dark, its play pill light, as the original's. */
+  --player: #1f1f1f;
+  --player-ink: #e3e3e3;
+  --player-play: #ffffff;
+  /* A comment's mark under the film's line while it is open, light blue as the original's. */
+  --player-mark: #c2e7ff;
+  --player-mark-ink: #001d35;
+  --avatar: #5c6bc0;
+  --ok: #188038;
+  --amber-soft: #ffefc2;
+  --amber-ink: #9a6700;
+  --peach-soft: #fde3d6;
+  --violet-soft: #ecdcff;
+  --violet-ink: #5b3e96;
+  --good-soft: #d8f0dd;
+  --good-ink: #146c2e;
+  --bad-soft: #fbe0dd;
+  --bad-ink: #8c1d18;
+  --open-soft: #ceead6;
+  --open-ink: #137333;
+  --art-1: #f8d6c3;
+  --art-2: #c9dcf7;
+  --art-3: #cbe8d0;
+  --toast-bg: #303030;
+  --toast-ink: #f2f2f2;
+  --toast-action: #a8c7fa;
+  --preview-bg: rgba(0, 0, 0, 0.92);
+  --preview-ground: #1b1b1b;
+  --preview-ink: #e3e3e3;
+  --preview-tool: #333437;
+  --preview-step: rgba(30, 31, 32, 0.9);
+  --preview-hint: #7cacf8;
+  --preview-focus: #a8c7fa;
+  --preview-hint-ink: #062e6f;
+  --note-ink: #062e6f;
+  --limited-ink: #0842a0;
+  --dialog-tint: #e9eef6;
+  --alert-ink: #f4b400;
+  --archive-paper: #e3e3e3;
+  --archive-ink: #303030;
+  --archive-line: #c4c7c5;
+  --archive-hover: #a8c7fa;
+  --preview-line: rgba(255, 255, 255, 0.3);
+  --paper-ink: #1f1f1f;
+  --paper-link: #0b57d0;
+  --preview-hover: rgba(255, 255, 255, 0.12);
+  --preview-dim: rgba(0, 0, 0, 0.45);
+  --preview-mark: #f6e0b5;
+  --preview-words: rgba(255, 212, 0, 0.35);
+  --preview-words-on: rgba(255, 178, 0, 0.6);
+  --on-color-hover: rgb(255 255 255 / 0.16);
+  --on-color-panel: rgb(255 255 255 / 0.92);
+  --sheen: rgb(255 255 255 / 0.18);
+  --theme-sky: #4f8ad8;
+  --theme-meadow: #3f9a6a;
+  --theme-dune: #c9883a;
+  --theme-rose: #c2577a;
+  --theme-slate: #5b6578;
+  --theme-violet: #7b5cc4;
+  --theme-teal: #2f8f94;
+  --theme-sunset: #d4643b;
+}
+:root:not([data-palette="leafen"])[data-theme="dark"], :root:not([data-palette="leafen"]) .preview, :root:not([data-palette="leafen"]) .preview ~ .scrim,
+:root:not([data-palette="leafen"]) .captions-dark {
+  --kind-folder: #c4c7c5;
+  --bg: #1b1b1f;
+  --panel: #232329;
+  --text: #e3e3e6;
+  --muted: #a6a8ad;
+  --line: #3a3b40;
+  --hover: #2d2e34;
+  --outline: #a6a8ad;
+  --row-line: #3a3b40;
+  --fill: #2d2e34;
+  --search: #2d2e34;
+  --tile: #1b1b1f;
+  --picked: #24395c;
+  --picked-ink: #e3e3e6;
+  --selected: #24395c;
+  --accent: #a8c7fa;
+  --accent-soft: #2c3f63;
+  --nav-current: #244a6b;
+  --chip-on: #2c3f63;
+  --good-soft: #1b4a2b;
+  --good-ink: #7ed998;
+  --bad-soft: #5c1f1b;
+  --bad-ink: #f2b8b5;
+  --scroll-thumb: rgba(255, 255, 255, 0.3);
+  --tip-bg: #e3e3e3;
+  --tip-text: #303030;
+  --on-accent: #062e6f;
+  --note-ink: #d3e3fd;
+  --limited-ink: #d3e3fd;
+  --dialog-tint: #2b2d31;
+  --alert-ink: #fdd663;
+  --danger: #ef8078;
+  --ok: #4fb27a;
+}
+/* palette:end */

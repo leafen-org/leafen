@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isPackagedClient } from "./packagedClient";
+import { openOutsidePage } from "./outsidePage";
 
 /**
  * A page outside Leafen the person goes on to after a press, whose address
@@ -45,8 +46,7 @@ export function useOutsideOpener(address: string, finished: boolean) {
     done.current.add(address);
     if (isPackagedClient()) {
       setOpened(address);
-      void import("@wailsio/runtime").then(({ Browser }) => Browser.OpenURL(address))
-        .catch(() => window.open(address, "_blank", "noopener,noreferrer"));
+      void openOutsidePage(address);
       return;
     }
     // A tab lost or closed leaves the button to press.

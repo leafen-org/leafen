@@ -5,7 +5,7 @@
   "route": {
     "trash": "Smeti",
     "settings": "Nastavitve",
-    "apps": "Aplikacije",
+    "apps": "Vtičniki za strani",
     "people": "Osebe",
     "noAccess": "Stran, do katere nimate dostopa",
     "notFound": "Stran, ki je ni mogoče najti"

@@ -58,10 +58,10 @@ export type NativeDatabaseViewProductAdapter = {
   /** Locks or unlocks an inline database for everyone. */
   setLocked(block: GraphBlock, locked: boolean): void;
   /**
-   * Names a linked database, with its formatting as changeTitle takes it, or
-   * gives it an icon of its own, its source's staying as they are.
+   * Names a linked database, with its formatting as changeTitle takes it, or gives it an icon of its own, its source's
+   * staying as they are; null leaves a database of several sources with none of its own, as before it had one.
    */
-  setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon }): void;
+  setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon | null }): void;
   /** Archives an inline database in place, or brings it back. */
   setArchived(block: GraphBlock, archived: boolean): void;
   /** Takes an inline database off a page its lock holds, to the trash (heldDatabaseTrash.ts); the page is read again if refused. */
@@ -227,7 +227,7 @@ export function createNativeDatabaseViewProductAdapter({
 
   // A linked database's own name, its formatting beside it, and icon are its block's; empty, it has none. So is the
   // icon of a database of several sources of its own, "none" kept for one taken away (database_own_icon.go).
-  function setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon }) {
+  function setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon | null }) {
     if (!pageId) return;
     const content = { ...block.content };
     if (change.title !== undefined) {
@@ -238,12 +238,12 @@ export function createNativeDatabaseViewProductAdapter({
       if (named.spans) content.linkedTitleSpans = named.spans;
       else delete content.linkedTitleSpans;
     }
-    if (change.icon && block.content.linkedDatabaseSource !== true) {
+    if (change.icon === null) for (const key of ["databaseIcon", "databaseIconType"]) delete content[key];
+    else if (change.icon && block.content.linkedDatabaseSource !== true) {
       Object.assign(content, change.icon.icon ? { databaseIcon: change.icon.icon, databaseIconType: change.icon.iconType } : { databaseIcon: "", databaseIconType: "none" });
     } else if (change.icon) {
       if (change.icon.iconType !== "none" && change.icon.icon) {
-        content.linkedIcon = change.icon.icon;
-        content.linkedIconType = change.icon.iconType;
+        Object.assign(content, { linkedIcon: change.icon.icon, linkedIconType: change.icon.iconType });
       } else {
         delete content.linkedIcon;
         delete content.linkedIconType;
@@ -569,12 +569,12 @@ export function createNativeDatabaseViewProductAdapter({
       const moved = next ? graph.blocks
         .filter((block) => block.type === "inline_database" && block.content.viewId === view.id)
         .map((block) => ({ ...block, content: { ...block.content, viewId: next.id } })) : [];
-      // Gone at once and deleted behind it, as a view added shows (saveShownAtOnce): a phone showed it for seconds on a busy NAS.
+      // Gone at once and deleted behind it, as a view added shows (saveShownAtOnce), a step of the page's ⌘Z, which puts its tab back (lib/graphViewSteps.ts).
       const movedById = new Map(moved.map((block) => [block.id, block]));
-      if (!await saveShownAtOnce(graph, pageId, [{ kind: "deleteView", viewDeletion: { id: view.id } },
-        ...moved.map((block) => ({ kind: "upsertBlock" as const, block }))], persist, isCurrent, () => setGraph((current) => ({
+      if (!await saveShownAtOnce(graph, pageId, [{ kind: "deleteView", viewDeletion: { id: view.id } }, ...moved.map((block) => ({ kind: "upsertBlock" as const, block }))],
+        (operations) => persistGraphOperationRuns(graph, pageId, operations, persistViewStep ?? persistGraphOperations), isCurrent, () => setGraph((current) => ({
         ...current,
-        views: current.views.filter((candidate) => candidate.id !== view.id),
+        views: current.views.filter((candidate) => candidate.id !== view.id && candidate.config.dashboardViewId !== view.id), // The server takes a dashboard's widgets with it.
         blocks: movedById.size ? current.blocks.map((block) => movedById.get(block.id) ?? block) : current.blocks,
       })))) return;
       setMessage(i18next.t("databaseView:status.deleted"));

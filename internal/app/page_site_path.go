@@ -44,7 +44,7 @@ func markPagesSitePath(app core.App, pages []*pageResponse) error {
 	}
 	paths := make(map[string]string, len(rows))
 	for _, row := range rows {
-		paths[row.PageID] = "/site/" + row.Slug
+		paths[row.PageID] = pagesAddress("/site/" + row.Slug)
 	}
 	for _, page := range pages {
 		path := paths[page.ID]

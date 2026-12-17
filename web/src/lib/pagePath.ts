@@ -122,8 +122,8 @@ export function rowBodyDatabasePlace(
 
 /**
  * Where a database sits, as lists of data sources show it under its name —
- * to relate to, for a new view or a linked one, a layout tab, in the new
- * page window: the pages above a full-page
+ * to relate to, for a new view or a linked one, a layout tab, in the add
+ * windows (addWindowSourcePlace): the pages above a full-page
  * database, or the page holding an inline one and those above it — "Top /
  * Page", each title its own piece (PlaceLine). Nothing while the page
  * isn't among the reader's.
@@ -140,7 +140,7 @@ export function databaseSourcePlace(
 
 /**
  * A place as lists of data sources show it (the layout builder, the relation
- * window, the linked view's list and the new database gallery alike): up to
+ * window and the linked view's list alike): up to
  * four titles all shown, more as the first two,
  * "..." and the last two.
  */
@@ -180,6 +180,22 @@ export function foundDatabaseSourcePlace(
   const holder = ownPage ? "" : source.pageTitle || (source.pageKind ? untitledPageDisplayTitle(listedPageNameKind(source)) : "");
   return databaseSourcePlace(source.pageId, pagesById, source.sourceTitles, source.databaseTitle, fold)
     ?? fold([holder, ...severalSourcesDatabaseName(source.sourceTitles, undefined, source.databaseTitle)].filter(Boolean));
+}
+
+/**
+ * Where a source sits in the add windows (a page's, a database's, an empty
+ * page's database start), a teamspace's name counted as a title: under a row
+ * a search found, up to three titles all shown, more as the first two, "..."
+ * and the last; on a card before anything is typed, narrower, past two the
+ * first and the last, as a page's path — "Team / ... / Page".
+ */
+export function addWindowSourcePlace(source: Parameters<typeof foundDatabaseSourcePlace>[0], pagesById: Record<string, Page>, on: "row" | "card"): Place {
+  return foundDatabaseSourcePlace(source, pagesById, on === "row" ? foundRowPlace : shortPlace);
+}
+
+/** A found row's place in the add windows: past three, the first two, "..." and the last. */
+function foundRowPlace(labels: string[]): Place {
+  return labels.length > 3 ? [labels[0], labels[1], null, labels[labels.length - 1]] : labels;
 }
 
 /**

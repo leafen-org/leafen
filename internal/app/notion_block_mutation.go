@@ -401,7 +401,7 @@ func appendNotionBlockChildren(
 	}
 	plan := notionBlockAppendPlan{ContentCheck: notionCustomEmojiContentCheck(
 		event.App, target.Identity.PrincipalID, target.Page.Workspace.WorkspaceID,
-	)}
+	), Links: notionBlockLinkReaderFor(event, target.Identity.PrincipalID)}
 	if target.ParentType == graphBlockTypeTable {
 		// The rows are as many cells as the table is wide.
 		parent, exists, err := loadStoredNotionBlock(event.App, target.ParentID)

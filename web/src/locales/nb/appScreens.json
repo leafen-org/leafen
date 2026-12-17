@@ -56,11 +56,24 @@
       "no-such-request": "ingen slik forespørsel",
       "only-its-approver-decides-it": "bare godkjenneren avgjør den",
       "it-was-already-decided": "den ble allerede avgjort"
-    }
+    },
+    "showMore": "Vis mer",
+    "seeDecided": "Se avgjorte forespørsler i databasen Godkjenningsforespørsler"
   },
   "mail": {
     "title": "E-post",
     "inbox": "Innboks",
+    "folder": "Mappe",
+    "folders": {
+      "flagged": "Stjernemerket",
+      "important": "Viktig",
+      "sent": "Sendt",
+      "drafts": "Utkast",
+      "all": "All e-post",
+      "archive": "Arkiv",
+      "junk": "Søppelpost",
+      "trash": "Papirkurv"
+    },
     "compose": "Ny melding",
     "refresh": "Oppdater",
     "account": "Bytt konto",
@@ -88,23 +101,28 @@
     "subject": "Emne",
     "body": "Melding",
     "from": "Fra",
+    "toWho": "Til: {{names}}",
     "toLine": "Til",
     "ccLine": "Kopi",
     "noSubject": "(uten emne)",
     "empty": "Innboksen din er tom.",
+    "emptyFolder": "Ingen e-post i denne mappen.",
     "pick": "Velg en melding du vil lese.",
-    "tooLong": "Denne meldingen er over {{limit}} KB, som er det denne appen sender om gangen. Kort den ned eller send den i flere deler.",
+    "tooLong": "Denne meldingen er større enn {{limit}} KB, som er størrelsen dette programtillegget sender om gangen. Gjør den kortere, eller send den i deler.",
     "nearlyLong": "Denne meldingen er {{kb}} KB, nær grensen på {{limit}} KB som denne appen sender om gangen.",
     "loading": "Laster inn …",
     "sent": "Sendt.",
+    "notKept": "Kunne ikke beholde en kopi i Sendt-mappen.",
     "sending": "Sender …",
     "attachments": "Vedlegg",
     "truncated": "Meldingen er stor; bare begynnelsen vises.",
     "total_one": "Nyeste av {{count}}",
     "total_other": "Nyeste av {{count}}",
+    "unopenable_one": "{{count}} mappe kan ikke åpnes her på grunn av navnet – gi den nytt navn i e-postprogrammet ditt for å se den",
+    "unopenable_other": "{{count}} mapper kan ikke åpnes her på grunn av navnene – gi dem nytt navn i e-postprogrammet ditt for å se dem",
     "unread": "Ulest",
     "attachment": "Har vedlegg",
-    "off": "Du kan koble til når en administrator slår på «La folk gi denne appen kontoopplysningene sine» i appens innstillinger.",
+    "off": "Du kan koble til når en administrator har slått på «La folk gi dette programtillegget tilgangsopplysningene sine» i innstillingene for programtillegget.",
     "connectTitle": "Bedriftsmail",
     "connectLead": "Skriv inn kontoen din på organisasjonens e-postserver i Leafen-vinduet: Leafen lagrer den kryptert og bruker den bare til å lese og sende e-posten din. Denne appen ser den aldri.",
     "connect": "Koble til e-postkonto",
@@ -116,7 +134,8 @@
       "server": "E-postserveren svarte uventet. Prøv på nytt om et øyeblikk.",
       "input": "Sjekk mottakerne og emnet.",
       "recipients": "E-postserveren godtok ikke en mottaker. Sjekk adressene, eller send i flere deler hvis den begrenser hvor mange personer én melding kan nå.",
-      "declined": "Ikke sendt."
+      "declined": "Ikke sendt.",
+      "folder": "Kunne ikke åpne denne mappen – den kan ha fått nytt navn eller blitt fjernet. Innboksen vises i stedet."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Alt i hvelvet slettes for godt. Bruk dette bare hvis du har glemt hovedpassordet.",
     "resetConfirm": "Slett",
     "keep": "Behold det",
-    "footnote": "Hvis Bitwarden-appene ikke får tilkobling, må «Åpne uten å logge inn» være slått på i Serveradministrasjon → Appkatalog → Velvets bruk. En serveradministrator kan slå den på.",
+    "footnote": "Hvis Bitwarden-appene ikke får koblet til, må «Åpne uten å logge inn» være slått på i Serveradministrasjon → Apper → Installert → Hvelvets bruk. En serveradministrator kan slå den på.",
     "loading": "Laster inn …",
     "noOrganization": "Hvelvet brukes i en organisasjon. Åpne det fra et av organisasjonens arbeidsområder.",
     "shared": "Delte hvelv",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "den e-postadressen har et hvelv her; velg en annen",
       "that-email-is-someone-else-s-in-leafen-use-your": "den e-postadressen tilhører noen andre i Leafen; bruk din egen",
       "you-have-no-vault-here": "du har ikke noe hvelv her",
-      "open-the-vault-app-in-an-organization": "åpne Vault-appen i en organisasjon",
+      "open-the-vault-app-in-an-organization": "åpne Vault-programtillegget i en organisasjon",
       "only-the-organization-s-owners-and-people-admins": "bare organisasjonens eiere og personadministratorer ser de delte hvelvene",
       "make-your-vault-from-your-bitwarden-app-first": "lag hvelvet ditt i Bitwarden-appen din først",
       "that-shared-vault-isn-t-here": "det delte hvelvet er ikke her",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "for mange personer å følge mens noen venter; den planlagte kjøringen følger dem",
       "the-organization-s-groups-couldn-t-be-read": "kunne ikke lese organisasjonens grupper",
       "the-groups-people-couldn-t-be-read": "kunne ikke lese personene i gruppene",
-      "the-app-s-people-couldn-t-be-read": "Kunne ikke lese personene i appen"
+      "the-app-s-people-couldn-t-be-read": "personene i programtillegget kunne ikke leses"
     }
   },
   "web-clip": {
     "title": "Nettklipp",
     "lead": "Nettsider som klipperen din sender, lagres som sider i din egen Nettklipp-database. Sender du samme adresse igjen, opprettes en ny side.",
     "connect": "Koble til en klipper",
-    "stepPassword": "Lag et passord for denne appen under «App-passord» på Apper-siden til Leafen.",
+    "stepPassword": "Lag et passord for dette programtillegget under «App-passord» på Leafens side for apper.",
     "openApps": "Lag et app-passord",
     "stepAddress": "Skriv inn dette som klipperens webhook-adresse.",
     "stepHeader": "Legg det til som Authorization-header, med passordet du lagde i stedet for <app-passord>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Installer Remotely Save fra Obsidians fellesskapsutvidelser og velg WebDAV som ekstern tjeneste.",
       "item2": "Skriv inn adressen nedenfor som serveradresse, app-passordets brukernavn og passord, godkjenningstype basic og dybde «støtter bare dybde 1».",
-      "item3": "Sjekk tilkoblingen og synkroniser: en mappe med navn etter hvelvet dukker opp i «Mine filer». Agenter finner og leser notatene i den med denne appens verktøy."
+      "item3": "Sjekk tilkoblingen og synkroniser: en mappe med samme navn som hvelvet vises i «Mine filer». Agenter finner og leser notatene i hvelvet med verktøyene til dette programtillegget."
     },
     "rcloneTitle": "rclone",
     "rclone": "Angi leverandøren for WebDAV-fjerntilkoblingen til rclone. Leafen beholder filtidene, slik at en synkronisering bare flytter filene som er endret."
@@ -385,7 +404,9 @@
     "markdownLead": "Har du et Obsidian-hvelv, pakker du hvelvmappen til en ZIP-fil og velger den. Fra andre verktøy eksporterer du notatene som Markdown (Bear: Export Notes › Markdown eller TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), pakker mappen til en ZIP-fil og velger den.",
     "markdownReading": "Leser notatene … {{done}} av {{total}}",
     "markdownAgain": "Denne eksporten er flyttet hit tidligere: bare det som er endret siden, blir med.",
+    "obsidianAgain": "Har flyttet dette hvelvet hit før: bare det som er endret siden, blir med.",
     "noMarkdown": "Ingen Markdown-notater (.md) i denne ZIP-filen.",
+    "vaultNoNotes": "Det er ingen notater i det.",
     "lossSameName": "Notater med samme navn",
     "lossSameNameWhy": "[[Lenker]] går til den nærmeste",
     "lossFrontMatter": "Frontmatter",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-tegninger",
     "lossExcalidrawWhy": "Beholdt som filer",
     "lossRoamRefWhy": "Ikke flyttet",
+    "lossDriveUnread": "Filer som Drive ikke kunne lese",
+    "lossDriveUnreadMore_one": "{{names}} og {{count}} til",
+    "lossDriveUnreadMore_other": "{{names}} og {{count}} til",
+    "vaultLosses": {
+      "lossSameNameWhy": "En [[lenke]] går til den nærmeste",
+      "lossFrontMatterWhy": "Beholdes som en tabell øverst på siden, ikke som egenskaper",
+      "lossQuery": "Dataview- og Tasks-spørringer",
+      "lossFoldWhy": "Uthevede blokker står åpne",
+      "lossAnchor": "Lenker til en overskrift eller blokk",
+      "lossBrokenLink": "Lenker til notater eller filer som ikke finnes i hvelvet",
+      "lossTagsWhy": "Beholdes som tekst, ikke som flervalg"
+    },
     "siyuanPick": "Last opp SiYuan-notatbøker (.zip)",
     "siyuanLead": "Pakk arbeidsområdets datamappe som en ZIP-fil (SiYuan › Innstillinger › Om viser hvor den ligger), eller velg en notatboks Eksporter › SiYuan .sy.zip. Hver notatbok blir en side med dokumentene sine under seg.",
     "siyuanReading": "Leser dokumentene … {{done}} av {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Koble fra",
     "connected": "Tilkoblet med e-postadressen og API-tokenet ditt.",
     "notConnected": "Koble til kontoen din med e-postadressen og et API-token.",
-    "credentialsOff": "En administrator må først tillate at folk kobler kontoer til denne appen (appens innstillinger i Serveradministrasjon → Appkatalog).",
+    "credentialsOff": "En administrator må først la folk koble kontoer til dette programtillegget (innstillingene for programtillegget i Serveradministrasjon → Apper → Installert).",
     "credentialsMissing": "Koble til Confluence-kontoen din først.",
     "load": "Vis områder",
     "loadingSpaces": "Leser områdene på nettstedet …",
@@ -479,6 +512,7 @@
     "noIndex": "Dette er ikke en Confluence HTML-eksport: det finnes ingen index.html.",
     "notZip": "Denne filen er ikke en ZIP-fil.",
     "failed": "Kunne ikke lese eksporten: {{reason}}",
+    "vaultFailed": "Kunne ikke lese hvelvet: {{reason}}",
     "again": "Flyttet hit tidligere: bare det som er endret siden, blir med.",
     "space": "Confluence-område",
     "expand": "Utvid",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Teamquiz",
-    "lead": "Spill med spørsmålene teamet ditt legger til under «Quizspørsmål» i arbeidsområdet til appen.",
+    "lead": "Lek med spørsmålene teamet ditt legger til i «Quizspørsmål» i arbeidsområdet til programtillegget.",
     "example": "Eksempel",
     "table": "Bord {{n}}",
     "name": "Navn",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} poeng",
     "points_other": "{{count}} poeng",
     "invite": "Gjestelenke",
-    "inviteFail": "En administrator må først slå på gjester for denne appen.",
+    "inviteFail": "En administrator må først slå på gjester for dette programtillegget.",
     "noQuestions": "Ingen spørsmål ennå: legg til noen med fire svaralternativer og riktig nummer i «Quizspørsmål».",
     "lost": "Tilkoblingen er brutt. Sett deg igjen.",
     "guest": "Gjest",
@@ -612,7 +646,15 @@
     "downloadFailed": "Kunne ikke laste ned",
     "openElsewhere": "Andre filer åpnes fra sidene sine: dette vinduet redigerer filen du åpnet her.",
     "newElsewhere": "Nye dokumenter lages i Leafens Bibliotek → Dokumenter med «Nytt dokument»: dette vinduet redigerer filen du åpnet her.",
-    "exportElsewhere": "Andre formater kan ikke eksporteres herfra. Last ned filen fra siden den ligger på, eller skriv den ut for å beholde den som PDF."
+    "exportElsewhere": "Andre formater kan ikke eksporteres herfra. Last ned filen fra siden den ligger på, eller skriv den ut for å beholde den som PDF.",
+    "keepTitle": "Formatering på en del av en celle blir ikke lagret",
+    "keepBody": "Enkelte celler i denne filen har formatering på bare en del av teksten, for eksempel fete, understrekede eller fargede ord. Denne redigereren kan ikke beholde den: lagrer du her, får teksten cellens egen formatering.",
+    "keepBodyCells": "Du endret celler der bare en del av teksten var formatert, for eksempel fete, understrekede eller fargede ord ({{cells}}). Denne redigereren kan ikke beholde den formateringen: lagrer du, får teksten cellens egen formatering. Alle andre celler beholder sin formatering.",
+    "keepCopy": "Lagre som kopi",
+    "keepCopyHint": "Originalen blir som den er; endringene dine havner i en ny fil rett under den.",
+    "keepOriginal": "Lagre over originalen",
+    "keepOriginalHint": "Den formateringen går tapt. Filen slik den er nå, bevares i versjonshistorikken.",
+    "keepCancel": "Ikke lagre"
   },
   "outsideAddress": {
     "administrator": "Slå på Tailscale (gratis offentlig adresse) under Serveradministrasjon → Tilgang utenfra: Leafen får en https-adresse, og denne endres til den.",
@@ -627,5 +669,17 @@
       "hangul": "Filen er skadet eller er ikke et Hangul-dokument."
     },
     "next": "Last den ned for å åpne den i en annen app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Dataene til dette programtillegget er ikke klare ennå.",
+      "no_column": "Dataene til dette programtillegget har ingen kolonne som programtillegget ser etter.",
+      "no_option": "Dataene til dette programtillegget har ikke noe alternativ som programtillegget ser etter.",
+      "closed": "Tilkoblingen til Leafen ble lukket.",
+      "no_answer": "Leafen svarte ikke."
+    },
+    "other": "Kunne ikke gjøre det.",
+    "next": "Prøv på nytt. Hvis det fortsetter å skje, sier du fra til serveradministratoren din.",
+    "again": "Prøv på nytt"
   }
 }

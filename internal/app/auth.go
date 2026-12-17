@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -30,6 +29,7 @@ func registerAuthRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/auth/password-reset/check", checkPasswordReset)
 	registerAccountPasswordRoutes(event)
 	registerAccountEmailRoutes(event)
+	registerReauthRoutes(event)
 	registerPasskeyRoutes(event)
 	registerAuthProviderRoutes(event)
 	registerAuthMFARoutes(event)
@@ -41,7 +41,7 @@ func registerAccount(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodPasswordSignup, authAuditPhaseVerify,
-			http.StatusBadRequest, errorCodeInvalidInput, "Check the account details.",
+			http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the account details.", bodyRefusalReason("sign-up", err)),
 		)
 	}
 
@@ -55,7 +55,7 @@ func registerAccount(event *core.RequestEvent) error {
 		!authPasswordAcceptable(input.Password) {
 		return recordRejectedAuthAttempt(
 			event, "", input.Email, authAuditMethodPasswordSignup, authAuditPhaseVerify,
-			http.StatusBadRequest, errorCodeInvalidInput, "Check the account details.",
+			http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the account details.", registrationProblem(input, emailOK)),
 		)
 	}
 
@@ -66,6 +66,8 @@ func registerAccount(event *core.RequestEvent) error {
 	var response sessionResponse
 	existingOwnerID := ""
 	requiresVerification := false
+	// The invitation that let the account be made, when one did.
+	joined := accountJoin{}
 	// The password is checked against the address's unproven account, or
 	// hashed for a new one, before the transaction (password_outside_transaction.go).
 	var existingPassword passwordCheck
@@ -87,6 +89,8 @@ func registerAccount(event *core.RequestEvent) error {
 	// A guest invite link shares its pages as it is taken, under their sharing locks.
 	release := lockPageGuestLinkPages(event.App, input.Invitation)
 	defer release()
+	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
+	asked := askServiceInvitations(event.Request.Context(), event.App, input.Invitation, input.Email)
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		if existing, err := findAccountByEmail(txApp, input.Email); err == nil {
 			existingOwnerID = existing.Id
@@ -100,18 +104,18 @@ func registerAccount(event *core.RequestEvent) error {
 			}
 			// An invitation the server mailed takes the address from an
 			// account that never proved it (account_email_proof.go).
-			if err := freeAddressForMailedInvitation(txApp, input.Invitation, input.Email, "", mailed); err != nil {
+			if err := freeAddressForMailedInvitation(txApp, input.Invitation, input.Email, "", mailed, asked); err != nil {
 				return err
 			}
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		admission, err := resolveSignupAdmission(txApp, input.Invitation, input.Email, time.Now())
+		admission, err := resolveSignupAdmission(txApp, input.Invitation, input.Email, time.Now(), asked)
 		if err != nil {
 			return err
 		}
 		if !admission.Invited {
-			if admission, err = signupAddressAdmission(txApp, input.Email); err != nil {
+			if admission, err = signupAddressAdmission(txApp, input.Email, asked); err != nil {
 				return err
 			}
 		}
@@ -137,6 +141,7 @@ func registerAccount(event *core.RequestEvent) error {
 		if err := recordAccountJoin(txApp, record.Id, admission.Join, time.Now()); err != nil {
 			return err
 		}
+		joined = admission.Join
 		// Without confirmation nobody proved the address: it signs in, but
 		// isn't trusted where an address decides access; as the address it
 		// signed up with, it still gets its password reset link
@@ -181,7 +186,7 @@ func registerAccount(event *core.RequestEvent) error {
 	}
 	// A guest invite link whose page is held says so (page_guest_link_held.go).
 	failure, refused := guestLinkHeldFailure(event, err)
-	if !refused && (errors.Is(err, errSignupRestricted) || errors.Is(err, errSignupPolicyUnavailable) || errors.Is(err, errSignupInvitationInvalid)) {
+	if !refused && signupPolicyRefused(err) {
 		failure, refused = signupPolicyFailure(event, err), true
 	}
 	if refused {
@@ -200,6 +205,9 @@ func registerAccount(event *core.RequestEvent) error {
 	}
 	if input.Invitation != "" {
 		recheckCollaborationAccessAfterCommit(event.App)
+		if joined.Service != "" {
+			tellServiceArrival(event.Request.Context(), event.App, input.Invitation, record.Id, true)
+		}
 	}
 	if requiresVerification {
 		if err := createAndDeliverAuthMessage(event, record, authMessageVerification); err != nil {
@@ -215,7 +223,7 @@ func loginAccount(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodPasswordSignin, authAuditPhaseVerify,
-			http.StatusBadRequest, errorCodeInvalidInput, "Check the login details.",
+			http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the login details.", bodyRefusalReason("sign-in", err)),
 		)
 	}
 
@@ -231,7 +239,8 @@ func loginAccount(event *core.RequestEvent) error {
 	if !replayOK {
 		return recordRejectedAuthAttempt(
 			event, "", input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
-			http.StatusBadRequest, errorCodeInvalidInput, "Check the login details.",
+			http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the login details.",
+				newIDProblem("requestId", strings.TrimSpace(input.RequestID), maxAuthLoginRequestIDRunes)),
 		)
 	}
 	metadata := browserSessionMetadataFromEvent(event)
@@ -239,76 +248,82 @@ func loginAccount(event *core.RequestEvent) error {
 	challenge := authMFAChallengeResponse{}
 	ownerID := ""
 	mfaRequired := false
-	// Checked before the transaction (password_outside_transaction.go). An
-	// account that guessing slowed waits first, answered without a hash
-	// (password_backoff.go).
 	var password passwordCheck
-	if account, err := findAccountByEmail(event.App, input.Email); storageFailure(err) {
-		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
-	} else if err == nil {
-		wait, err := passwordSignInWait(event.App, account.Id, time.Now())
-		if err != nil {
-			return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
+	signIn := func() (proven bool, err error) {
+		err = event.App.RunInTransaction(func(txApp core.App) error {
+			record, err := findAccountByEmail(txApp, input.Email)
+			if err != nil {
+				return refusedUnlessStorage(errLoginCredentials, err)
+			}
+			ownerID = record.Id
+			if !password.holds(record, input.Password) {
+				return errLoginCredentials
+			}
+			// An app's account never signs in.
+			if _, integration, err := integrationAccountOf(txApp, record.Id); err != nil || integration {
+				return refusedUnlessStorage(errLoginCredentials, err)
+			}
+			settings, err := loadAdministratorSettings(txApp)
+			if err != nil {
+				return err
+			}
+			if settings.RequireEmailVerification && !matchedAccountEmailVerified(record, input.Email) {
+				return errLoginVerificationRequired
+			}
+			response, challenge, mfaRequired, err = beginMFAChallengeInTransaction(
+				txApp, record, metadata, input.ReplaceOldestSession, replay,
+			)
+			if err != nil {
+				return err
+			}
+			return recordAuthAttemptInTransactionSuccess(
+				txApp, event, record.Id, input.Email,
+				authAuditMethodPasswordSignin, signInStepPhase(mfaRequired),
+			)
+		})
+		if errors.Is(err, errAuthSessionReplayRace) {
+			recovered, found, replayErr := recoverBrowserSessionReplay(event.App, ownerID, replay)
+			if replayErr != nil {
+				err = replayErr
+			} else if found {
+				response = recovered
+				err = nil
+			}
 		}
-		if wait > 0 {
-			event.Response.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		return err == nil && !mfaRequired, err
+	}
+	// An account's password is checked before the transaction
+	// (password_outside_transaction.go) and counted: one that guessing slowed
+	// waits first, answered without a hash, and however many come at once are
+	// checked one after another (person_check_count.go). The right password
+	// starts the count over where it is all the account asks: where a 2-step
+	// code comes next, the code does.
+	account, err := findAccountByEmail(event.App, input.Email)
+	if storageFailure(err) {
+		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
+	}
+	if err != nil {
+		// No account of the address, so none to count by: refused as a wrong password is.
+		_, err = signIn()
+	} else {
+		checked, wait := false, personCheckWait{}
+		err = countedCheck(event.App, account.Id, func() (bool, error) {
+			checked = true
+			password = checkPassword(account, input.Password)
+			return signIn()
+		})
+		if errors.As(err, &wait) {
+			event.Response.Header().Set("Retry-After", strconv.Itoa(wait.seconds()))
 			return recordRejectedAuthAttempt(
 				event, account.Id, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
-				http.StatusTooManyRequests, errorCodePasswordWait, "Too many wrong passwords for this account; try again later.",
+				http.StatusTooManyRequests, errorCodePasswordWait, "Too many wrong passwords or codes for this account; try again later.",
 			)
 		}
-		password = checkPassword(account, input.Password)
-	}
-	err := event.App.RunInTransaction(func(txApp core.App) error {
-		record, err := findAccountByEmail(txApp, input.Email)
-		if err != nil {
-			return refusedUnlessStorage(errLoginCredentials, err)
-		}
-		ownerID = record.Id
-		if !password.holds(record, input.Password) {
-			return errLoginCredentials
-		}
-		// An app's account never signs in.
-		if _, integration, err := integrationAccountOf(txApp, record.Id); err != nil || integration {
-			return refusedUnlessStorage(errLoginCredentials, err)
-		}
-		settings, err := loadAdministratorSettings(txApp)
-		if err != nil {
-			return err
-		}
-		if settings.RequireEmailVerification && !matchedAccountEmailVerified(record, input.Email) {
-			return errLoginVerificationRequired
-		}
-		response, challenge, mfaRequired, err = beginMFAChallengeInTransaction(
-			txApp, record, metadata, input.ReplaceOldestSession, replay,
-		)
-		if err != nil {
-			return err
-		}
-		// The right password starts the count over.
-		if err := clearPasswordBackoff(txApp, record.Id); err != nil {
-			return err
-		}
-		return recordAuthAttemptInTransactionSuccess(
-			txApp, event, record.Id, input.Email,
-			authAuditMethodPasswordSignin, signInStepPhase(mfaRequired),
-		)
-	})
-	if errors.Is(err, errAuthSessionReplayRace) {
-		recovered, found, replayErr := recoverBrowserSessionReplay(event.App, ownerID, replay)
-		if replayErr != nil {
-			err = replayErr
-		} else if found {
-			response = recovered
-			err = nil
+		if err != nil && !checked {
+			return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeServerBusy, "Leafen couldn't check the login; try again.", err)
 		}
 	}
 	if errors.Is(err, errLoginCredentials) {
-		if ownerID != "" {
-			if err := notePasswordFailure(event.App, ownerID, time.Now()); err != nil {
-				event.App.Logger().Warn("leafen: password sign-in backoff unrecorded", "error", err)
-			}
-		}
 		return recordRejectedAuthAttempt(
 			event, ownerID, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
 			http.StatusUnauthorized, errorCodeInvalidCredentials, "The email or password is incorrect.",

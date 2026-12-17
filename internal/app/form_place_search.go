@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -40,20 +39,20 @@ func registerFormPlaceSearchRoute(event *core.ServeEvent) {
 	provider := placeSearchProviderFor(event.App)
 	event.Router.POST(apiRoot+formPlaceSearchPath, func(request *core.RequestEvent) error {
 		return serveFormPlaceSearch(request, provider)
-	}).Bind(apis.BodyLimit(maxFormPlaceSearchRequestBody))
+	}).Bind(requestBodyLimit(maxFormPlaceSearchRequestBody))
 }
 
 func serveFormPlaceSearch(event *core.RequestEvent, provider *placeSearchProvider) error {
 	input := formPlaceSearchInput{}
-	if event.BindBody(&input) != nil {
-		return writeFormError(event, errFormInvalid, "place-search")
+	if err := event.BindBody(&input); err != nil {
+		return writeFormError(event, bodyRefusal(errFormInvalid, "place search", err), "place-search")
 	}
 	input.Token, input.PropertyID, input.Query = strings.TrimSpace(input.Token), strings.TrimSpace(input.PropertyID), strings.TrimSpace(input.Query)
 	if input.Query == "" {
 		return refuseMissingInput(event, errorCodePlaceSearchInvalid, "query", "the words to look places up by, as a map's search box takes them.")
 	}
 	if !validPlaceSearchQuery(input.Query) {
-		return apiError(event, http.StatusBadRequest, errorCodePlaceSearchInvalid, "Check the place search.")
+		return apiError(event, http.StatusBadRequest, errorCodePlaceSearchInvalid, refusalMessage("Check the place search.", placeSearchQueryProblem))
 	}
 	grant, err := authorizeFormQuestion(event, input.Token, input.PropertyID, graphValueTypePlace)
 	if err != nil {
@@ -67,6 +66,8 @@ func serveFormPlaceSearch(event *core.RequestEvent, provider *placeSearchProvide
 	if err != nil {
 		return placeSearchRouteError(event, err)
 	}
+	// The provider answers in its own time, one search after another.
+	giveTurnsBack(event.Request)
 	output, err := provider.search(event.Request.Context(), config, input.Query)
 	if err != nil {
 		return placeSearchRouteError(event, err)

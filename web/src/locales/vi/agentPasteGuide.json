@@ -1,28 +1,40 @@
 {
   "region": "Cách dán văn bản vào trợ lý của bạn",
-  "scenes": [
+  "steps": [
     {
       "title": "Sao chép văn bản",
-      "caption": "Trong Leafen, “Sao chép văn bản” sẽ sao chép một đoạn văn bản có kèm mã dùng một lần để kết nối."
+      "caption": "“Sao chép văn bản” sao chép nội dung để gửi cho trợ lý của bạn. Bạn không cần đọc nội dung đó."
     },
     {
-      "title": "Dán vào trợ lý",
-      "caption": "Bạn dán đoạn văn bản đó vào một trợ lý như Claude Code hoặc Codex rồi nhấn Enter."
+      "title": "Dán vào cuộc trò chuyện",
+      "caption": "Bạn dán nó vào cuộc trò chuyện với trợ lý AI làm việc trên máy tính của bạn rồi gửi đi."
     },
     {
-      "title": "Cho phép chạy",
-      "caption": "Trợ lý sẽ tự thêm Leafen. Khi trợ lý hỏi có chạy lệnh không, bạn chọn “Yes”."
+      "title": "Cho phép",
+      "caption": "Khi trợ lý hỏi có được phép không, bạn cho phép. Một số ứng dụng ghi “Có” ở đó."
     },
     {
       "title": "Đã kết nối",
-      "caption": "Khi Leafen hiển thị tên của trợ lý, nghĩa là đã kết nối."
+      "caption": "Khi Leafen báo “Đã kết nối” cùng tên trợ lý của bạn, bạn đã xong."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Tôi sẽ kết nối tới Leafen. Trước tiên, tôi sẽ đổi mã dùng một lần lấy khóa.",
-    "agentDone": "Đã kết nối với Leafen. Bạn muốn bắt đầu thế nào: chuyển không gian làm việc Notion của bạn tới đây, hay bắt đầu từ một không gian làm việc trống?",
-    "agentDoneConnected": "Đã kết nối với Leafen. Bạn có thể sử dụng Leafen trong cuộc trò chuyện này ngay bây giờ."
+    "agentName": "Trợ lý AI của tôi",
+    "agentGreeting": "Tôi có thể giúp gì cho bạn?",
+    "writeHint": "Nhập tin nhắn",
+    "paste": "Dán",
+    "pasted": "Hãy kết nối với Leafen của tôi.",
+    "agentBegins": "Tôi sẽ kết nối với Leafen.",
+    "agentAsks": "Tôi có thể thêm Leafen không?",
+    "allow": "Cho phép",
+    "allowed": "Đã cho phép",
+    "agentConnected": "Đã kết nối với Leafen."
   },
-  "shows": "Dán văn bản vào trợ lý sẽ kết nối như thế này"
+  "shows": "Dán văn bản vào trợ lý sẽ kết nối như thế này",
+  "tried": "Đã thử với ứng dụng Claude (tab Code), Claude Code và Codex.",
+  "chatOnly": {
+    "otherWays": "Ứng dụng chỉ trò chuyện không thể tự kết nối: hãy kết nối nó trong <way>“{{ways}}”</way>.",
+    "publicAddress": "Ứng dụng chỉ trò chuyện không thể tự kết nối: trước tiên nó cần <way>địa chỉ công khai</way>."
+  }
 }

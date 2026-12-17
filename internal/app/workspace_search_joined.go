@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"sort"
 	"strings"
 
@@ -115,6 +116,7 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 	if joined.read {
 		return joined, nil
 	}
+	defer tiers.rows.timed()()
 	joined.read, joined.titles, joined.bodies = true, map[string]bool{}, map[string]bool{}
 	joined.lines, joined.held = map[string]map[int][]workspaceSearchFoundRow{}, map[string]bool{}
 	runs := tiers.match.Keywords.Joined
@@ -253,10 +255,10 @@ func (keywords workspaceSearchKeywords) joinedLinePhrases(index int) [][]string 
 	return phrases
 }
 
-// readJoined reads up to n of a joined tier's pages after a position, in
-// the index's order: the titles holding the runs, or the body tier's pages
-// holding them.
-func (tiers workspaceSearchTiers) readJoined(tier int64, from workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, error) {
+// listJoined is up to n of the pages a joined tier may hold after a row, in
+// the index's order: the titles holding the runs, or the pages of the body
+// tier that may hold them (settleJoined).
+func (tiers workspaceSearchTiers) listJoined(tier, after int64, n int) ([]workspaceSearchTierRow, error) {
 	if len(tiers.match.Joined) == 0 {
 		return nil, nil
 	}
@@ -268,34 +270,30 @@ func (tiers workspaceSearchTiers) readJoined(tier int64, from workspaceSearchCan
 	if tier == workspaceSearchTierTitleJoined {
 		of = joined.titles
 	}
-	at := sort.Search(len(joined.rows), func(index int) bool { return joined.rows[index].Row > from.Row })
-	for at < len(joined.rows) {
-		batch := []workspaceSearchTierRow{}
-		for ; at < len(joined.rows) && len(batch) < n; at++ {
-			if row := joined.rows[at]; of[row.PageID] {
-				batch = append(batch, row)
-			}
-		}
-		var held map[string]bool
-		if tier == workspaceSearchTierBodyJoined {
-			if batch, err = tiers.joinedHeldRows(joined, batch); err != nil {
-				return nil, err
-			}
-			if held, err = tiers.bodyHolds(batch); err != nil {
-				return nil, err
-			}
-		}
-		matches := []workspaceSearchCandidate{}
-		for _, row := range batch {
-			if held == nil || held[row.PageID] {
-				matches = append(matches, workspaceSearchCandidate{PageID: row.PageID, Score: tier, Row: row.Row})
-			}
-		}
-		if len(matches) > 0 {
-			return matches, nil
+	rows := []workspaceSearchTierRow{}
+	for at := sort.Search(len(joined.rows), func(index int) bool { return joined.rows[index].Row > after }); at < len(joined.rows) && len(rows) < n; at++ {
+		if row := joined.rows[at]; of[row.PageID] {
+			rows = append(rows, row)
 		}
 	}
-	return nil, nil
+	return rows, nil
+}
+
+// settleJoined is which of the pages listed for the joined body tier stand
+// in it: those holding every joined run, and every keyword.
+func (tiers workspaceSearchTiers) settleJoined(rows []workspaceSearchTierRow) ([]workspaceSearchTierRow, error) {
+	joined, err := tiers.joinedPages()
+	if err != nil {
+		return nil, err
+	}
+	if rows, err = tiers.joinedHeldRows(joined, rows); err != nil {
+		return nil, err
+	}
+	held, err := tiers.bodyHolds(rows)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(rows, func(row workspaceSearchTierRow) bool { return !held[row.PageID] }), nil
 }
 
 // bodyHolds is which of the pages holding the joined runs, their titles not

@@ -25,6 +25,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { SettingsTouchWorkspaceInfo } from "@/components/settings/SettingsTouchWorkspaceInfo";
 import { GuideInlineLink } from "@/components/GuideHelp";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 
 function todayIsoDate() {
   const today = new Date();
@@ -48,6 +49,8 @@ const START_PAGE_KEYS: Record<StartPage, string> = {
  * search window searches all of them, the switch its globe turns too
  * (components/search/searchScope.ts). A choice shows as it is made and goes to the server behind it; a
  * refused one is put back with why by its control (lib/shownChanges.ts).
+ * The phone app has neither Enter's switch, whose sending keys its keyboard
+ * lacks, nor the language, which follows the device (i18n/index.ts).
  */
 // The keys in the Enter row's description are bold.
 function boldKeys(text: string) {
@@ -62,6 +65,7 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
 }) {
   const { t, i18n } = useTranslation(["workspaceSettingsDialog", "blockItem"]);
   const { phone: phoneScreen, touch } = useSidebarLayout(true);
+  const phoneApp = isPhoneApp();
   const [themePref, setThemePref] = useTheme();
   const [contrastPref, setContrastPref] = useContrast();
   const [language, setLanguage] = useState(() => currentLanguagePreference(session.user.id));
@@ -277,7 +281,7 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
       {wideTouch ? <SettingsTouchWorkspaceInfo workspaceId={workspaceId} /> : null}
       {phoneScreen ? startPageSection : null}
       {phoneScreen ? <section className={styles.section} role="region" aria-label={t("weekStartMondayField")}>{weekStartRow}</section> : null}
-      <section className={styles.section} role="region" aria-label={t("inputOptionsSection")}>
+      {phoneApp ? null : <section className={styles.section} role="region" aria-label={t("inputOptionsSection")}>
         <div className={styles.sectionTitle}>{t("inputOptionsSection")}</div>
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
@@ -296,10 +300,10 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
           </button>
         </div>
         {error && failedIn === "input" ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null}
-      </section>
+      </section>}
       <section className={styles.section} role="region" aria-label={t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}>
         <div className={styles.sectionTitle}>{t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}</div>
-        <div className={styles.securityRow}>
+        {phoneApp ? null : <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("languageField")}</strong>
             <span>{t("languageDescription")}</span>
@@ -321,7 +325,7 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
             ))}
             <option value="system">{t("languageSystem")}</option>
           </AppSelect>
-        </div>
+        </div>}
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("numberFormatField")}</strong>

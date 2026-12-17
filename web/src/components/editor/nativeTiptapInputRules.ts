@@ -9,6 +9,7 @@ import { blockShortcutChecked, blockShortcutForText, numberedListShortcut, numbe
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import { fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt } from "./nativeTiptapInline";
 import { nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
+import { letLinesGoAfter } from "./leafBlockLines";
 import { endsToggleHeadingFollowers, takesInFollowersAsToggleHeading, toggleHeadingType } from "./toggleHeadingModel";
 
 /**
@@ -214,12 +215,13 @@ export const NativeTiptapInputRules = Extension.create<{ enabled(): boolean }>({
               nativeRichTextToFragment(fragmentToNativeRichText(body.content), state.schema, true))
               : state.schema.nodes.nativeWidget.create();
             tr.replaceWith(bodyAt, bodyAt + body.nodeSize, next);
+            // Neither holds blocks: what the line held stands after it.
+            const after = letLinesGoAfter(tr, position);
             // "```": the caret stays in the code it made, the next letter
             // typed going into it.
             if (blockType === "code") tr.setSelection(TextSelection.create(tr.doc, bodyAt + 1));
             if (blockType === "divider") {
-              // "---": an empty line follows the divider and takes the caret.
-              const after = position + tr.doc.nodeAt(position)!.nodeSize;
+              // "---": an empty line follows the divider, past what it held, and takes the caret.
               tr.insert(after, state.schema.nodes.nativeBlock.create(newNativeTiptapAttrs("paragraph", {}, nativeTiptapInstance(container)),
                 state.schema.nodes.nativeText.create()));
               tr.setSelection(TextSelection.create(tr.doc, after + 2));

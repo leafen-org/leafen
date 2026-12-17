@@ -6,7 +6,7 @@ import {
   createWorkspaceMCPConnectionService,
   type WorkspaceMCPConnectionContext,
 } from "@/lib/workspaceMCPConnections";
-import type { MCPConnectionListItem, MCPConnectionListKeyDays } from "@/mcpConnectionListWire.generated";
+import type { MCPConnectionListApp, MCPConnectionListItem, MCPConnectionListKeyDays } from "@/mcpConnectionListWire.generated";
 import type { MCPConnectionInput } from "@/mcpOAuthWire.generated";
 import type { Session, Workspace } from "@/types";
 import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
@@ -19,6 +19,8 @@ type ConnectionState = {
   capacity: { active: number; limit: number } | null;
   /** The days organizations hold the person's keys to, by workspace (lib/heldKeyDays). */
   keyDays: MCPConnectionListKeyDays[];
+  /** The installed apps the person lets work as them, in every workspace and service. */
+  apps: MCPConnectionListApp[];
   contextKey: string;
   createdConnectionUri: string;
   /** The connection just made, for choosing its apps at once. */
@@ -62,6 +64,7 @@ export function useWorkspaceAIConnections({
     connections: [],
     capacity: null,
     keyDays: [],
+    apps: [],
     contextKey,
     createdConnectionUri: "",
     createdConnectionId: "",
@@ -124,6 +127,7 @@ export function useWorkspaceAIConnections({
           connections: [],
           capacity: null,
           keyDays: [],
+          apps: [],
           contextKey,
           createdConnectionUri: "",
           createdConnectionId: "",
@@ -144,6 +148,7 @@ export function useWorkspaceAIConnections({
           connections: snapshot.connections,
           capacity: { active: snapshot.activeConnections, limit: snapshot.connectionLimit },
           keyDays: snapshot.keyDays,
+          apps: snapshot.apps,
           contextKey,
           error: "",
           readFailed: "",
@@ -214,6 +219,7 @@ export function useWorkspaceAIConnections({
           connections: snapshot.connections,
           capacity: { active: snapshot.activeConnections, limit: snapshot.connectionLimit },
           keyDays: snapshot.keyDays,
+          apps: snapshot.apps,
           contextKey,
           error: "",
           readFailed: "",
@@ -237,7 +243,7 @@ export function useWorkspaceAIConnections({
 
   // A connection's own actions answer with what failed (or ""), which its row
   // says under it (WorkspaceAIConnections); the section's line is the list's.
-  const revokeConnection = useCallback(async (connectionId: string): Promise<string> => {
+  const revokeConnection = useCallback(async (connectionId: string, revokedNotice?: string): Promise<string> => {
     const action = `revoke:${connectionId}`;
     const controller = startController();
     const context = createContext(controller);
@@ -245,7 +251,8 @@ export function useWorkspaceAIConnections({
     setActionBusy(action, true);
     setState((current) => ({ ...current, error: "", notice: "" }));
     try {
-      const snapshot = await connectionService.revokeConnection(context, connectionId);
+      const snapshot = await connectionService.revokeConnection(context, connectionId,
+        { app: state.apps.some((app) => app.id === connectionId) });
       announceMcpConnectionsChanged();
       if (!context.isCurrent()) return "";
       // A key just made and disconnected no longer shows as new, to copy.
@@ -261,11 +268,12 @@ export function useWorkspaceAIConnections({
           connections: snapshot.connections,
           capacity: { active: snapshot.activeConnections, limit: snapshot.connectionLimit },
           keyDays: snapshot.keyDays,
+          apps: snapshot.apps,
           contextKey,
           error: "",
           readFailed: "",
           loading: false,
-          notice: t("aiConnectionRevoked"),
+          notice: revokedNotice ?? t("aiConnectionRevoked"),
         });
       return "";
     } catch (error) {
@@ -275,13 +283,14 @@ export function useWorkspaceAIConnections({
       finishController(controller);
       if (context.isCurrent()) setActionBusy(action, false);
     }
-  }, [connectionService, contextKey, createContext, finishController, setActionBusy, startController, t]);
+  }, [connectionService, contextKey, createContext, finishController, setActionBusy, startController, state.apps, t]);
 
   const current = state.contextKey === contextKey ? state : {
     authorityRevision: -1,
     connections: [],
     capacity: null,
     keyDays: [],
+    apps: [],
     contextKey,
     createdConnectionUri: "",
     createdConnectionId: "",

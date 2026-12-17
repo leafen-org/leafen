@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "无法创建数据库",
   "pasteRefused": "此剪贴板内容过大、嵌套过深或不受支持，未粘贴任何内容。请拷贝较小的部分，然后再试一次。",
+  "pasteTooLarge": "未粘贴任何内容：一次最多可粘贴 {{lines}} 行。请分次粘贴，或将其作为文件导入。",
+  "pasteLimits": "查看限制",
   "starter": {
     "getStarted": "立即开始",
     "region": "页面入门模板",

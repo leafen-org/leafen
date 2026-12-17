@@ -34,7 +34,8 @@ import { applyBlockColor, blockMenuCountedTexts, blockMenuOwnTextReads, blockMen
 import { blockMenuActions } from "./blockMenuActions";
 import { chosenBlocksTakeColor } from "./blockMenuSeveral";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
-import { type BlockTurnChoice, chosenAfterTurn, turnBlocksInto } from "./blockTurnInto";
+import { turnFromBlockMenu } from "./blockMenuTurn";
+import type { BlockTurnChoice } from "./blockTurnInto";
 import { PageInPicker } from "./PageInPicker";
 import { pageInUnavailable } from "./pageInPickerModel";
 import { blockItemText } from "./blockItemLabels";
@@ -342,10 +343,8 @@ export function ActiveBlockHandle({
       setPageInOpen(true);
       return;
     }
-    // One step of the page's history with what was held as it began: ⌘Z gives the lines back chosen as they were, no caret.
-    const turn = () => { const chosen = chosenAfterTurn(choice, selectedIds, turnBlocksInto(adapter, selectedIds, choice)); if (chosen) editorContext?.setSelection(chosen); };
-    if (editorContext) editorContext.controller.run(turn); else turn();
-    setActionOpen(false);
+    turnFromBlockMenu({ adapter, blockIds: selectedIds, choice, run: editorContext?.controller.run, setSelection: editorContext?.setSelection,
+      close: () => setActionOpen(false) });
   }
 
   function toggleCaption() {

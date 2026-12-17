@@ -1,28 +1,40 @@
 {
   "region": "Matnni agentingizga qanday joylashtirish haqida",
-  "scenes": [
+  "steps": [
     {
       "title": "Matnni nusxalash",
-      "caption": "Leafen’da “Matnni nusxalash” tugmasi ulanish uchun bir martalik kodli matnni nusxalaydi."
+      "caption": "“Matnni nusxalash” agentingizga aytadigan matnni nusxalaydi. Uni o‘qishingiz shart emas."
     },
     {
-      "title": "Uni agentingizga joylashtiring",
-      "caption": "Uni Claude Code yoki Codex kabi agentga joylashtirib, Enter tugmasini bosasiz."
+      "title": "Chatga joylash",
+      "caption": "Uni kompyuteringizda ishlaydigan AI agent bilan chatga joylashtirasiz va yuborasiz."
     },
     {
-      "title": "Ishlashiga ruxsat bering",
-      "caption": "Agent Leafen’ni o‘zi qo‘shadi. Buyruqni bajarishga ruxsat so‘rasa, “Yes”ni tanlaysiz."
+      "title": "Ruxsat berish",
+      "caption": "Agent ruxsat so‘raganda, siz ruxsat berasiz. Ba’zi ilovalarda bu yerda “Ha” deb yoziladi."
     },
     {
       "title": "Ulangan",
-      "caption": "Leafen agentning nomini ko‘rsatsa, u ulangan bo‘ladi."
+      "caption": "Leafen agentingiz nomi bilan “Ulangan” deb ko‘rsatsa, tayyor."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Leafen’ga ulanaman. Avval bir martalik kodni kalitga almashtiraman.",
-    "agentDone": "Leafen’ga ulandim. Qanday boshlashni xohlaysiz: Notion ish maydoningizni shu yerga ko‘chirasizmi yoki bo‘sh ish maydonidan boshlaysizmi?",
-    "agentDoneConnected": "Leafenga ulandi. Endi undan bu suhbatda foydalanishingiz mumkin."
+    "agentName": "AI agentim",
+    "agentGreeting": "Nima bilan yordam bera olaman?",
+    "writeHint": "Xabar yozing",
+    "paste": "Qo‘yish",
+    "pasted": "Mening Leafenimga ulaning.",
+    "agentBegins": "Leafenga ulanaman.",
+    "agentAsks": "Leafenni qo‘shsam maylimi?",
+    "allow": "Ruxsat",
+    "allowed": "Ruxsat berildi",
+    "agentConnected": "Leafenga ulandi."
   },
-  "shows": "Matnni agentga joylashtirsangiz, u shunday ulanadi"
+  "shows": "Matnni agentga joylashtirsangiz, u shunday ulanadi",
+  "tried": "Claude ilovasi (Code yorlig‘i), Claude Code va Codex bilan sinab ko‘rildi.",
+  "chatOnly": {
+    "otherWays": "Faqat chat qiladigan ilova o‘zini o‘zi ulay olmaydi: uni <way>“{{ways}}”</way> bo‘limida ulang.",
+    "publicAddress": "Faqat chat qiladigan ilova o‘zini o‘zi ulay olmaydi: unga avval <way>ochiq manzil</way> kerak."
+  }
 }

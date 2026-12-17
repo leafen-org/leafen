@@ -16,11 +16,10 @@ import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/key
 import { addNextCover } from "./coverAdded";
 import { useEmptyPageTitleCaret } from "@/lib/emptyPageTitleCaret";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
-import {
-  type BodyFocus, consumePageTitleFocus, enterBodyFromTitle, PAGE_TITLE_FOCUS_EVENT, scrollPastPageOptionsOnPhone,
-  typeHeldTypingIntoTitle, waitForHeldComposition, whenPageTitleCanTakeFocus
-} from "@/lib/pageTitleFocus";
+import { type BodyFocus, consumePageTitleFocus, enterBodyFromTitle, PAGE_TITLE_FOCUS_EVENT, scrollPastPageOptionsOnPhone,
+  typeHeldTypingIntoTitle, waitForHeldComposition, whenPageTitleCanTakeFocus } from "@/lib/pageTitleFocus";
 import { useOptionalProductToast } from "@/lib/productToast";
+import { letViewRowsGo } from "@/lib/stepRowChoice";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import { useSidebarLayout } from "../shell/AppShell";
@@ -50,6 +49,7 @@ import { onPageRenameRequest } from "./pageRenameRequest";
 import styles from "./PageHeader.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keysFocusHolder } from "@/lib/lastPress";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 // The head's options stay up while the keys' focus is in them (data-keys-within).
 keysFocusHolder(styles.controls);
@@ -185,7 +185,7 @@ function PageHeaderBody({
     const core = coreRef.current, steps = titleSteps.current;
     if (!core) return Promise.resolve(false);
     steps.stepping = true;
-    core.editor.view.focus();
+    core.editor.view.focus(); letViewRowsGo();
     const stepped = forward ? core.editor.commands.redo() : core.editor.commands.undo();
     steps.stepping = false;
     steps.depth = undoDepth(core.editor.state);
@@ -399,7 +399,7 @@ function PageHeaderBody({
       const spans = html ? titleHtmlSpans(event.clipboardData, paste.text) : pastedFieldSpans(paste.text, EDITOR_PASTE_BOUNDS);
       core.insert(spans ?? paste.text, !html && !spans);
     } else if (paste.into === "refused") toast?.notify(t("titlePasteTooLong", { count: graphWireBounds.titleRunes, max: countText(graphWireBounds.titleRunes) }), "error");
-    else if (paste.into === "body") pasteAtBodyStart(page.id, event.clipboardData, element, message => toast?.notify(message, "error"));
+    else if (paste.into === "body") pasteAtBodyStart(page.id, event.clipboardData, element, (message, action) => toast?.notify(message, "error", action));
   }
 
   function addCover() {
@@ -485,9 +485,8 @@ function PageHeaderBody({
           keeps the comment entry above its title, and a locked one its verification, a locked database its description's showing (useDatabaseDescription); the icon and cover ones go.
           A phone's are rows of the page's "…" sheet instead (usePageHeadSheet). */}
       {(backlinks || verifyControl || rowOptions && (readOnly ? Boolean(onOpenComments || databaseDescription?.control) :
-        (!hasIcon || !page.cover || onOpenComments || databaseDescription?.control))) &&
-        (
-        <div
+        (!hasIcon || !page.cover || onOpenComments || databaseDescription?.control))) && (
+        <div ref={fadesWhileTyping}
           className={styles.controls}
           role="toolbar"
           aria-label={t("pageOptions")}

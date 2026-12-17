@@ -96,7 +96,7 @@ func loadGraphProjectionWithAllReferenceCaches(
 	viewIDs := map[string]struct{}{}
 	propertyIDs := map[string]struct{}{}
 	rowIDs := map[string]struct{}{}
-	for _, operation := range operations {
+	for index, operation := range operations {
 		switch operation.Kind {
 		case graphOperationKindUpsertBlock:
 			blockIDs[operation.Block.ID] = struct{}{}
@@ -106,12 +106,12 @@ func loadGraphProjectionWithAllReferenceCaches(
 			if operation.Block.Type == graphBlockTypeInlineDatabase {
 				content, err := parseDatabaseContainerBlockContent(operation.Block.Content)
 				if err != nil {
-					return graphProjection{}, graphInputError(errorCodeGraphInvalid, "Check the inline database content.")
+					return graphProjection{}, graphOperationRefusalAt(graphContentRefused("Check the inline database content.", databaseContainerProblem(err)), index, "block")
 				}
 				content.DataSourceID = strings.TrimSpace(content.DataSourceID)
 				content.ViewID = strings.TrimSpace(content.ViewID)
 				if content.DataSourceID == "" || content.ViewID == "" {
-					return graphProjection{}, graphInputError(errorCodeGraphReferenceInvalid, "Check the inline database link.")
+					return graphProjection{}, graphRefused(errorCodeGraphReferenceInvalid, "Check the inline database link.", "%s", graphInlineDatabaseLinkProblem(index, content))
 				}
 				// One its page took away, unable to show it, names what the
 				// page doesn't hold, as it did (database_unavailable_blocks.go).
@@ -157,7 +157,7 @@ func loadGraphProjectionWithAllReferenceCaches(
 					GroupBy string `json:"groupBy"`
 				}
 				if json.Unmarshal(operation.View.Config, &config) != nil {
-					return graphProjection{}, graphInputError(errorCodeGraphInvalid, "Check the board view configuration.")
+					return graphProjection{}, graphRefused(errorCodeGraphInvalid, "Check the board view configuration.", "operations[%d].view.config.groupBy is the ID of the property the board groups by, text", index)
 				}
 				if config.GroupBy != "" {
 					propertyIDs[config.GroupBy] = struct{}{}

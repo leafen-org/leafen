@@ -18,7 +18,8 @@ import { Copy, DotsHorizontal, MoveIcon, Plus, Trash, X } from "@/icons/leafen";
 import { DataSourceMark, LinkedDataSourceMark } from "./DataSourceMark";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { newId } from "@/lib/ids";
-import { dropNativeEditorCommand, recordCommittedNativeEditorCommand } from "../editor/nativeEditorUndoOwner";
+import { recordCommittedNativeEditorCommand } from "../editor/nativeEditorUndoOwner";
+import { stepBackNativeEditorCommand } from "../editor/nativeEditorUndoScopes";
 import { DatabaseDataSourcesContext, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
 import type { DatabaseSettingsStart } from "./DatabaseMoreSettingsMenu";
 import { DatabaseTaskSettings } from "./DatabaseTaskSettings";
@@ -168,9 +169,30 @@ export function DatabaseDataSourcesPanel({
     })) return;
     await run(async () => {
       if (!await surface.trash(dataSourceId)) return;
-      toast?.notify(t("databaseView:dataSourceTrashed", { title }), "default",
-        { label: t("databaseView:undo"), onClick: () => { void surface.restore(dataSourceId); } });
+      const message = t("databaseView:dataSourceTrashed", { title });
+      const key = offerTrashBack(dataSourceId, message);
+      toast?.notify(message, "default",
+        { label: t("databaseView:undo"), onClick: () => stepBackNativeEditorCommand(key, () => { void surface.restore(dataSourceId); }) });
     });
+  }
+
+  // A source sent to the trash is a step of the page's ⌘Z, which brings it
+  // back and ⌘⇧Z sends again; the notice's "실행 취소" is the page's ⌘Z: it
+  // takes back the page's latest step, the trash or what was done after it
+  // (a title typed meanwhile goes, the source staying in the trash). Where
+  // the page keeps no history, the notice brings the source back itself.
+  // Brought back, its notice goes.
+  function offerTrashBack(dataSourceId: string, message: string) {
+    const user = surface.session?.user.id;
+    const scope = user ? `${surface.workspaceId}/${surface.pageId}/${user}` : null;
+    const key = `data-source-trash:${dataSourceId}:${newId()}`;
+    const step = async (forward: boolean) => {
+      const done = forward ? await surface.trash(dataSourceId) : await surface.restore(dataSourceId);
+      if (done && !forward) toast?.dismissMessage(message);
+      return done;
+    };
+    if (scope) recordCommittedNativeEditorCommand(scope, key, step);
+    return key;
   }
 
   function sourceMenu(dataSourceId: string): SidebarMenuRow[] {
@@ -226,21 +248,25 @@ export function DatabaseDataSourcesPanel({
         // A page's new database goes by the source's name, "새 데이터베이스" while it has none.
         : t("databaseView:dataSourceMovedToPage", { title: dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId)?.title),
           page: pageNames.title(destination) });
-      const undo = offerMoveBack(dataSourceId, message, answer === "views" || !moved.databaseId ? null
+      const back = offerMoveBack(dataSourceId, message, answer === "views" || !moved.databaseId ? null
         : { fromDatabaseId: moved.databaseId, index, viewId: moved.viewId });
       toast?.notify(message, "default", [
         // A database a page's body holds opens as its own page, a page or a full-page database as itself.
         { label: t("databaseView:dataSourceMovedGo"), onClick: () => pushRoute(destination.kind === "database" && destination.parentId
           && !pages?.some(({ id }) => id === destination.id) ? inlineDatabaseFullPageHref(destination.parentId, destination.id) : pageHref(destination.id)) },
-        { label: t("databaseView:undo"), onClick: () => { void undo(); } },
+        { label: t("databaseView:undo"), onClick: () => stepBackNativeEditorCommand(back.key, () => { void back.own(); }) },
       ]);
     });
   }
 
-  // The notice's "실행 취소" and ⌘Z take a move of the source alone back; one
-  // that took the views along is refused, "이 이동은 허용되지 않습니다." with "확인",
-  // and so does this when the databases have changed since. Undone from the
-  // notice it leaves the page's history; undone with ⌘Z its notice goes.
+  // A move of the source alone is a step of the page's ⌘Z, which takes it
+  // back; one that took the views along is refused, "이 이동은 허용되지 않습니다."
+  // with "확인", and so does this when the databases have changed since. The
+  // notice's "실행 취소" is the page's ⌘Z, as the trash's is: it takes back
+  // the page's latest step, the move or what was done after it (a title typed
+  // meanwhile goes, the source staying where it went). Where the page keeps
+  // no history, the notice takes the move back itself (`own`). Taken back,
+  // its notice goes.
   function offerMoveBack(dataSourceId: string, message: string, back: Parameters<typeof surface.moveBack>[1] | null) {
     const user = surface.session?.user.id;
     const scope = user ? `${surface.workspaceId}/${surface.pageId}/${user}` : null;
@@ -266,9 +292,7 @@ export function DatabaseDataSourcesPanel({
       return true;
     };
     if (scope) recordCommittedNativeEditorCommand(scope, key, step);
-    return async () => {
-      if (await step(false) && scope) dropNativeEditorCommand(scope, key);
-    };
+    return { key, own: () => step(false) };
   }
 
   if (screen.kind === "link") {

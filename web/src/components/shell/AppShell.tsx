@@ -3,22 +3,17 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useCallback,
-  createContext,
   useEffect,
   useLayoutEffect,
-  useContext,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { createFocusManager } from "@react-aria/focus";
 import { deviceValue, storeDeviceValue } from "@/lib/browserStorage";
 import { notePageFramePress, takePageFramePress } from "@/lib/pageTitleFocus";
 import { markAppInteractiveForOfflineWarm } from "@/lib/appInteractive";
-import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
-import { windowOverProduct } from "@/lib/productWindows";
 import { ROUTE_CHANGE_EVENT, usePathname } from "@/lib/router";
 import {
   SIDE_ROW_PEEK_LAYOUT_EVENT,
@@ -29,14 +24,16 @@ import { useInboxDock } from "@/components/updates/inboxDock";
 import { inlineSign } from "@/lib/readingDirection";
 import { appleTouchDevice } from "@/lib/iosViewport";
 import { holdPhoneWindow } from "@/lib/phoneWindowHold";
-import { followScreenKind, narrowScreen, phoneScreen, touchScreen } from "@/lib/screenKind";
+import { followScreenKind, narrowScreen, touchScreen } from "@/lib/screenKind";
 import { shutBehindModal } from "@/lib/modalFocus";
 import { usePhoneDrawerShut } from "./usePhoneDrawerShut";
+import { useSidebarToggleKeys } from "./useSidebarToggleKeys";
 import { keyCameLast } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { usePeekRoom } from "./usePeekRoom";
 import { useSidePeekFoldsSidebar } from "./sidePeekSidebarFold";
 import { RouteLabel } from "./RouteLabel";
+import { createSidebarRoomStore, SidebarShellProvider } from "./sidebarLayout";
 
 const SIDEBAR_WIDTH_KEY = "leafen:sidebar-width";
 const SIDEBAR_COLLAPSED_KEY = "leafen:sidebar-collapsed";
@@ -85,79 +82,8 @@ export type SidebarLayoutState = {
   onToggle: () => void;
 };
 
-type SidebarLayoutContextValue = {
-  mobile: boolean;
-  /** Narrow touch devices use the phone's content as well as its drawer. */
-  phone: boolean;
-  /**
-   * A touch screen with no pointer to hover with, a phone's or wider (a
-   * tablet's, an opened fold's): what a wider touch screen shows as a phone does
-   * (TouchSheetLayout) or leaves out goes by this.
-   */
-  touch: boolean;
-  sidebarCollapsed: boolean;
-  sidebarOpen: boolean;
-  /** The screen stands in the app's frame, beside a sidebar it can open;
-   * a published page, a share or a view link has none. */
-  frame: boolean;
-  /** The desktop sidebar's width as it takes room now, 0 while collapsed. */
-  sidebarWidth: number;
-  toggleSidebarChrome: () => void;
-  /** Collapses the desktop sidebar, as a panel that needs its room does. */
-  collapseSidebar: () => void;
-  /** Leaves Leafen's sidebar out while a screen takes the whole window, as
-   * an app in its full window does. */
-  setChromeHidden: (hidden: boolean) => void;
-};
-
-const SidebarLayoutContext = createContext<SidebarLayoutContextValue | null>(null);
-const standaloneSidebarLayout: SidebarLayoutContextValue = {
-  mobile: false,
-  phone: false,
-  touch: false,
-  sidebarCollapsed: false,
-  sidebarOpen: false,
-  frame: false,
-  sidebarWidth: 0,
-  toggleSidebarChrome: () => {},
-  collapseSidebar: () => {},
-  setChromeHidden: () => {},
-};
-
-// A screen outside the app's frame — a published page, a share or view
-// link — is a phone's by the frame's own rule (screenKind.ts), as a
-// published database on a phone has its views behind one picker.
-const standalonePhoneLayout: SidebarLayoutContextValue = { ...standaloneSidebarLayout, mobile: true, phone: true, touch: true };
-const standaloneTouchLayout: SidebarLayoutContextValue = { ...standaloneSidebarLayout, touch: true };
-const noSubscription = () => () => {};
-function standaloneScreen() {
-  if (!touchScreen()) return "desktop";
-  return phoneScreen() ? "phone" : "touch";
-}
-
-export function useSidebarLayout(standalone = false) {
-  const value = useContext(SidebarLayoutContext);
-  const outside = !value && standalone;
-  const screen = useSyncExternalStore(outside ? followScreenKind : noSubscription,
-    () => outside ? standaloneScreen() : "desktop", () => "desktop");
-  if (outside) return screen === "phone" ? standalonePhoneLayout : screen === "touch" ? standaloneTouchLayout : standaloneSidebarLayout;
-  if (!value) {
-    throw Object.assign(new Error("The sidebar layout context is missing."), {
-      code: "LEAFEN_SIDEBAR_LAYOUT_CONTEXT_MISSING" as const,
-    });
-  }
-  return value;
-}
-
-/**
- * Draws what it holds as a phone's on a touch screen wider than one, as
- * its share opens as the phone's "공유 설정" sheet: the windows inside read `phone`.
- */
-export function TouchSheetLayout({ children }: { children: ReactNode }) {
-  const layout = useSidebarLayout(true);
-  const sheets = useMemo(() => layout.touch && !layout.phone ? { ...layout, phone: true } : layout, [layout]);
-  return <SidebarLayoutContext.Provider value={sheets}>{children}</SidebarLayoutContext.Provider>;
-}
+// The frame's layout and its sidebar's room are read by every screen in it, through these (sidebarLayout.tsx).
+export { TouchSheetLayout, useSidebarLayout, useSidebarRoom } from "./sidebarLayout";
 
 export function AppShell({
   children,
@@ -276,32 +202,6 @@ export function AppShell({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const toggleCollapsed = useCallback(() => {
-    setSidebarCollapsed((current) => {
-      const next = !current;
-      storeDeviceValue(SIDEBAR_COLLAPSED_KEY, String(next));
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    function toggle() {
-      if (isMobile) setSidebarOpen((current) => !current);
-      else toggleCollapsed();
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      // A key of the whole app (keyboardShortcuts.ts "global"), wherever the focus is — a page's text or title, a database's cell,
-      // a comment; not under search or another window over the product (productWindows.ts).
-      if (windowOverProduct() || !matchesKeyboardShortcut("toggleSidebar", event)) return;
-      event.preventDefault();
-      toggle();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isMobile, toggleCollapsed]);
-
   function startSidebarResize(event: ReactPointerEvent<HTMLDivElement>) {
     if (isMobile) return;
     event.preventDefault();
@@ -354,8 +254,28 @@ export function AppShell({
   const inboxDock = useInboxDock();
   const besidePeek = sidebarWidth + (inboxDock.docked && !isMobile && !chromeHidden ? inboxDock.width : 0) + (sideRowPeek.width ?? 0);
   const foldForGood = useCallback(() => setSidebarCollapsed(true), []);
-  const sidePeekFoldsSidebar = useSidePeekFoldsSidebar(sideRowPeekOpen && !isMobile, besidePeek, foldForGood);
+  const [sidePeekFoldsSidebar, sidebarOpensBesidePeek] = useSidePeekFoldsSidebar(sideRowPeekOpen && !isMobile, besidePeek, foldForGood);
   const effectiveDesktopSidebarCollapsed = sidebarCollapsed || sidePeekFoldsSidebar;
+  // Opened, the sidebar takes its room from a side peek that folds it (sidePeekSidebarFold.ts).
+  const openSidebar = useCallback(() => {
+    storeDeviceValue(SIDEBAR_COLLAPSED_KEY, "false");
+    setSidebarCollapsed(false);
+    sidebarOpensBesidePeek();
+  }, [sidebarOpensBesidePeek]);
+  const collapseSidebar = useCallback(() => {
+    if (isMobile) return;
+    storeDeviceValue(SIDEBAR_COLLAPSED_KEY, "true");
+    setSidebarCollapsed(true);
+  }, [isMobile]);
+  // Its key, the Mac app's menu and the sidebar's own ⊟ open the sidebar as
+  // it shows folded, by the person or by a side peek, and fold it as it shows open.
+  const shownFolded = useRef(effectiveDesktopSidebarCollapsed);
+  shownFolded.current = effectiveDesktopSidebarCollapsed;
+  const toggleCollapsed = useCallback(() => {
+    if (shownFolded.current) openSidebar();
+    else collapseSidebar();
+  }, [collapseSidebar, openSidebar]);
+  useSidebarToggleKeys(isMobile, toggleCollapsed, setSidebarOpen);
   const mobileSidebarSlot = useRef<HTMLDivElement>(null);
   const drawerOpener = useRef<HTMLElement | null>(null);
   const toggleSidebarChrome = useCallback(() => {
@@ -366,10 +286,9 @@ export function AppShell({
       if (active instanceof HTMLElement && !mobileSidebarSlot.current?.contains(active)) drawerOpener.current = active;
       setSidebarOpen((current) => !current);
     } else {
-      storeDeviceValue(SIDEBAR_COLLAPSED_KEY, "false");
-      setSidebarCollapsed(false);
+      openSidebar();
     }
-  }, [isMobile]);
+  }, [isMobile, openSidebar]);
   // A phone's drawer opened from the keys takes the focus on its first
   // control; opened by a
   // tap it leaves the focus where it was. Every move of the focus there walks
@@ -399,28 +318,23 @@ export function AppShell({
   }, [drawerOpen]);
   // All beside the drawer is shut while it is open, Tab going round it; Android's back closes it (usePhoneDrawerShut).
   usePhoneDrawerShut(drawerOpen, mobileSidebarSlot, setSidebarOpen);
-  const collapseSidebar = useCallback(() => {
-    if (isMobile) return;
-    storeDeviceValue(SIDEBAR_COLLAPSED_KEY, "true");
-    setSidebarCollapsed(true);
-  }, [isMobile]);
   // A phone's window stays at the top, the page scrolling under its top bar.
   const phone = isMobile && touchPhone;
   useEffect(() => phone && mainRef.current ? holdPhoneWindow(mainRef.current) : undefined, [phone]);
   // Sheets, windows and menus drawn into the body, outside the shell, are
   // reached by the body's phone and touch marks (screenKind.ts).
-  const sidebarLayout = useMemo(() => ({
-    mobile: isMobile,
-    phone: isMobile && touchPhone,
-    touch: touchPhone,
+  // How the sidebar stands is told to those that read it (sidebarLayout.tsx), not handed down with the layout.
+  const sidebarRoom = useMemo(() => ({
     sidebarCollapsed: effectiveDesktopSidebarCollapsed,
     sidebarOpen: effectiveMobileSidebarOpen,
-    frame: true,
     sidebarWidth: isMobile || effectiveDesktopSidebarCollapsed ? 0 : sidebarWidth,
-    toggleSidebarChrome,
-    collapseSidebar,
-    setChromeHidden,
-  }), [collapseSidebar, effectiveDesktopSidebarCollapsed, effectiveMobileSidebarOpen, isMobile, touchPhone, sidebarWidth, toggleSidebarChrome]);
+  }), [effectiveDesktopSidebarCollapsed, effectiveMobileSidebarOpen, isMobile, sidebarWidth]);
+  const [roomStore] = useState(() => createSidebarRoomStore(sidebarRoom));
+  useLayoutEffect(() => roomStore.tell(sidebarRoom), [roomStore, sidebarRoom]);
+  const sidebarLayout = useMemo(() => ({
+    layout: { mobile: isMobile, phone: isMobile && touchPhone, touch: touchPhone, frame: true, toggleSidebarChrome, collapseSidebar, setChromeHidden },
+    room: roomStore,
+  }), [collapseSidebar, isMobile, touchPhone, toggleSidebarChrome, roomStore]);
 
   // A pinned inbox docks beside the sidebar and the page moves over for it.
   const inboxDocked = inboxDock.docked && !isMobile && !effectiveDesktopSidebarCollapsed && !chromeHidden;
@@ -453,7 +367,7 @@ export function AppShell({
   } : undefined;
 
   return (
-    <SidebarLayoutContext.Provider value={sidebarLayout}>
+    <SidebarShellProvider value={sidebarLayout}>
     <div
       className={styles.shell}
       data-phone={isMobile && touchPhone ? "true" : undefined}
@@ -542,6 +456,6 @@ export function AppShell({
       <RouteLabel label={routeLabel} main={mainRef} className={styles.srOnly} />
       {status}
     </div>
-    </SidebarLayoutContext.Provider>
+    </SidebarShellProvider>
   );
 }

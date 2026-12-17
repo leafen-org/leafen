@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -16,7 +15,7 @@ import (
 
 func registerCommentFileAddToPageRoute(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/pages/{pageId}/comments/{commentId}/attachments/{fileId}/add-to-page",
-		commentsOfRowPage(addPageCommentFileToPageRoute, addDatabaseRowCommentFileToPageRoute)).Bind(apis.BodyLimit(4096))
+		commentsOfRowPage(addPageCommentFileToPageRoute, addDatabaseRowCommentFileToPageRoute)).Bind(requestBodyLimit(4096))
 }
 
 func addPageCommentFileToPageRoute(event *core.RequestEvent) error {

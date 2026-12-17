@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -12,6 +14,77 @@ import (
 // transaction as the change (content_graph_mutation_owner.go): the cursor it
 // takes and the row a replay of its mutation ID answers from
 // (storedGraphMutationReplay).
+
+type storedGraphMutation struct {
+	MutationID  string `db:"mutation_id"`
+	RequestHash string `db:"request_hash"`
+	Cursor      int    `db:"cursor"`
+	CountsJSON  string `db:"counts_json"`
+	StateVector string `db:"state_vector"`
+}
+
+type storedGraphMutationReceipt struct {
+	graphMutationCounts
+	TextUpdate         string                    `json:"textUpdate,omitempty"`
+	Page               *graphPageMutationReceipt `json:"page,omitempty"`
+	MergedBlockContent bool                      `json:"mergedBlockContent,omitzero"`
+	DateUndo           *databaseDateCommand      `json:"dateUndo,omitempty"`
+	DependencyShifts   int                       `json:"dependencyShifts,omitzero"`
+	// DependencyShiftTasks tells the moved rows are tasks.
+	DependencyShiftTasks bool `json:"dependencyShiftTasks,omitzero"`
+	// DependencyShiftsDenied counts the rows left where they were because
+	// the writer may not change them.
+	DependencyShiftsDenied int `json:"dependencyShiftsDenied,omitzero"`
+	// What the change alone changed in its page's graph, when that is its
+	// rows and its databases' sources, views and properties
+	// (content_graph_changed_rows.go).
+	graphChangedParts
+}
+
+// storedGraphMutationReplay finds the change a page already took under a
+// mutation ID and answers with its receipt as a duplicate. The same ID sent
+// with another request is a conflict.
+func storedGraphMutationReplay(
+	app core.App,
+	ownerID string,
+	pageID string,
+	mutationID string,
+	requestHash string,
+) (graphMutationReceipt, bool, error) {
+	var stored storedGraphMutation
+	err := app.DB().NewQuery(`
+		SELECT [[mutation_id]], [[request_hash]], [[cursor]], [[counts_json]], [[state_vector]]
+		FROM {{leafen_graph_mutations}}
+		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[mutation_id]] = {:mutationId}
+	`).Bind(dbx.Params{"owner": ownerID, "pageId": pageID, "mutationId": mutationID}).One(&stored)
+	if errors.Is(err, sql.ErrNoRows) {
+		return graphMutationReceipt{}, false, nil
+	}
+	if err != nil {
+		return graphMutationReceipt{}, false, err
+	}
+	if stored.RequestHash != requestHash {
+		return graphMutationReceipt{}, false, graphConflictError(
+			errorCodeGraphMutationIDReused, "This ID was used for a different content change.",
+		)
+	}
+	storedReceipt := storedGraphMutationReceipt{}
+	if err := json.Unmarshal([]byte(stored.CountsJSON), &storedReceipt); err != nil {
+		return graphMutationReceipt{}, false, err
+	}
+	dateCommand := ""
+	if storedReceipt.DateUndo != nil {
+		dateCommand = stored.MutationID
+	}
+	return graphMutationReceipt{
+		MutationID: stored.MutationID, Cursor: stored.Cursor,
+		Counts: storedReceipt.graphMutationCounts, Duplicate: true,
+		StateVector: stored.StateVector, TextUpdate: storedReceipt.TextUpdate,
+		Page: storedReceipt.Page, MergedBlockContent: storedReceipt.MergedBlockContent,
+		DateCommand: dateCommand, DependencyShifts: storedReceipt.DependencyShifts,
+		DependencyShiftTasks: storedReceipt.DependencyShiftTasks, DependencyShiftsDenied: storedReceipt.DependencyShiftsDenied,
+	}, true, nil
+}
 
 // nextGraphMutationCursor is the cursor a page's next change takes, one past
 // the last its receipts hold.

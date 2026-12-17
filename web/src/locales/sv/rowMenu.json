@@ -114,6 +114,8 @@
     "deletedPageForever": "Raderad permanent",
     "legalHoldKeepsPage": "En aktiv arkiveringsskyldighet skyddar den här sidan, så den kan inte raderas. Den kan raderas när arkiveringsskyldigheten har tagits bort.",
     "couldntDeletePageForever": "Det gick inte att radera sidan",
+    "pageGoneMeanwhile": "Den här sidan har raderats permanent någon annanstans under tiden, eller så kan du inte längre öppna den.",
+    "destinationGoneMeanwhile": "Sidan som du flyttar det till har raderats permanent under tiden, eller så kan du inte längre öppna den.",
     "couldntChangePageLock": "Det gick inte att ändra sidlåset",
     "couldntChangeLockForMe": "Det gick inte att ändra sidlåset för dig",
     "copiedContents": "Sidinnehållet har kopierats",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}}-sprintarna är anslutna. Om de lämnas kvar kan det orsaka problem när de separeras.",
     "sprintsAlone": "Radera endast {{name}}",
     "sprintsBoth": "Radera även {{name}}-sprintar"
+  },
+  "trashRows": {
+    "titleOne": "Vill du flytta det här objektet till papperskorgen?",
+    "titleMany": "Vill du flytta de här objekten till papperskorgen?",
+    "detailOne_one": "{{count}} underobjekt under det går också till papperskorgen",
+    "detailOne_other": "{{count}} underobjekt under det går också till papperskorgen",
+    "detailMany_one": "{{count}} underpost under dem hamnar också i papperskorgen",
+    "detailMany_other": "{{count}} underobjekt under dem hamnar också i papperskorgen",
+    "detailUncounted": "Underobjekten under den hamnar också i papperskorgen"
   },
   "phone": {
     "page": "Sida",

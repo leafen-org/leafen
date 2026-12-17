@@ -114,6 +114,8 @@
     "deletedPageForever": "Deleted forever",
     "legalHoldKeepsPage": "An active legal hold protects this page, so it can’t be deleted. It can be deleted once the hold is released.",
     "couldntDeletePageForever": "Couldn’t delete page",
+    "pageGoneMeanwhile": "This page was deleted forever elsewhere in the meantime, or you can no longer open it.",
+    "destinationGoneMeanwhile": "The page you’re moving it to was deleted forever in the meantime, or you can no longer open it.",
     "couldntChangePageLock": "Couldn’t change the page lock",
     "couldntChangeLockForMe": "Couldn’t change the page lock for you",
     "copiedContents": "Copied page contents",
@@ -218,6 +220,15 @@
     "sprintsDetail": "The {{name}} sprints are connected. Leaving them behind may cause problems after they separate.",
     "sprintsAlone": "Delete {{name}} only",
     "sprintsBoth": "Delete {{name}} sprints too"
+  },
+  "trashRows": {
+    "titleOne": "Move this item to Trash?",
+    "titleMany": "Move these items to Trash?",
+    "detailOne_one": "{{count}} sub-item under it goes to Trash too",
+    "detailOne_other": "{{count}} sub-items under it go to Trash too",
+    "detailMany_one": "{{count}} sub-item under them goes to Trash too",
+    "detailMany_other": "{{count}} sub-items under them go to Trash too",
+    "detailUncounted": "The sub-items under it go to Trash too"
   },
   "phone": {
     "page": "Page",

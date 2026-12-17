@@ -8,6 +8,7 @@ import { announceSettledBlockSuggestion } from "@/components/editor/suggestingMo
 import type { NativeComment } from "@/lib/commentService";
 import { commentServiceFor, databaseRowCommentServiceFor } from "@/lib/commentService";
 import { motionSafeScrollBehavior } from "@/lib/motion";
+import { replaceShownAddress } from "@/lib/screenLeaveAsks";
 import type { Block, TextSpan } from "@/lib/types";
 import type { Session } from "@/types";
 import {
@@ -24,6 +25,7 @@ import { useCommentAttachmentDraft } from "./commentAttachmentDraft";
 import { useCommentDraftsKeptOnEnd } from "./commentDraftsKeptOnEnd";
 import { useCommentDraftStore, type CommentDraftStore } from "./commentDraftStore";
 import { keptCommentDraftStore } from "./commentDraftsKept";
+import { keepGoneThreadReply, onReplyMoved } from "./goneThreadReplies";
 import { commentChangeRefusal, commentReadGone } from "./commentRefusal";
 import {
   discussionPeople,
@@ -120,6 +122,8 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   }
   const [submittingReply, setSubmittingReply] = useState(false);
   useCommentDraftsKeptOnEnd(input.canComment, () => [draftStore, ...replyDrafts.current.values()]);
+  // A reply being written to a discussion whose first comment was deleted elsewhere goes on in the reply leading it now (goneThreadReplies.ts).
+  useEffect(() => onReplyMoved((from, to) => setReplyingId((current) => current === from ? to : current)), []);
   const [commentView, setCommentView] = useState<"open" | "resolved">("open");
   const [filter, setFilter] = useState<DiscussionFilter>(EVERY_DISCUSSION);
   const panelRef = useRef<HTMLElement>(null);
@@ -277,7 +281,10 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
       const back = wordsBack(sentReply, replyDraft.get());
       replyDraft.set(back);
       if (replyingNow.current === parent.id) replyRef.current?.set(back);
-      report(error);
+      // Its thread deleted elsewhere meanwhile, they go to the page's field, said so (goneThreadReplies.ts).
+      const gone = keepGoneThreadReply(userId, target, parent.id, service.getSnapshot(target).comments);
+      if (!gone.kept) report(error);
+      else if (!gone.said) input.onStatus?.(i18next.t("commentsPanel:errors.replyKeptInPageField"), "error");
     } finally {
       inFlight.current.replies -= 1;
       if (inFlight.current.replies === 0) setSubmittingReply(false);
@@ -288,7 +295,12 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     // A page's own thread reopened shows again under the title with its
     // replies and its reply row open (titleThreadReveal).
     if (comment.resolved && !comment.blockId && !commentPropertyId(comment.body)) reopenTitleThread(comment.id);
-    void service.update(target, comment, { resolved: !comment.resolved }).catch(report);
+    void service.update(target, comment, { resolved: !comment.resolved }).catch((error: unknown) => {
+      // Resolved or reopened elsewhere meanwhile, the thread, read again, is as asked: said so, with nothing to try again.
+      const now = service.getSnapshot(target).comments.find(({ id }) => id === comment.id);
+      if (now?.resolved !== !comment.resolved) report(error);
+      else input.onStatus?.(i18next.t(now.resolved ? "commentsPanel:errors.resolvedMeanwhile" : "commentsPanel:errors.reopenedMeanwhile"), "default");
+    });
   }
 
   function settle(comment: NativeComment, decision: "accept" | "reject") {
@@ -353,7 +365,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     if (comment.blockId) {
       const url = new URL(window.location.href);
       url.hash = `comment-${encodeURIComponent(comment.id)}`;
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      replaceShownAddress(`${url.pathname}${url.search}${url.hash}`);
     }
     const inline = document.querySelector<HTMLElement>(`[data-rt-editable] [data-comment-id~="${CSS.escape(comment.id)}"]`);
     const block = comment.blockId ? commentBlockElement(comment.blockId) : null;

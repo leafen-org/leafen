@@ -21,6 +21,7 @@ import (
 // accounts and keys — and changes nothing: a write, a schema change, a
 // setting or a second statement is refused, and the rows stay as they were.
 func TestSQLQueryGuard(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the query guard test starts the server program; skipped with -short")
 	}
@@ -28,8 +29,7 @@ func TestSQLQueryGuard(t *testing.T) {
 	// the walk's hundred or so queries: the server runs with its request
 	// windows lifted, as a benchmark's does — what is checked here is what a
 	// query reads, not how often it may run.
-	t.Setenv("LEAFEN_RATE_LIMIT_PROFILE", "test")
-	g := &queryGuard{owner: t, c: startContractServer(t)}
+	g := &queryGuard{owner: t, c: startContractServer(t, "LEAFEN_RATE_LIMIT_PROFILE=test")}
 	g.session = connectMCPAs(t, g.c.mcpURL, g.c.key, "")
 	steps := []struct {
 		name string
@@ -40,6 +40,7 @@ func TestSQLQueryGuard(t *testing.T) {
 		{"RefusesWrites", g.refusesWrites},
 		{"RefusesSourcesNotNamed", g.refusesSourcesNotNamed},
 		{"RefusesServerTables", g.refusesServerTables},
+		{"RefusesDisguisedNames", g.refusesDisguisedNames},
 		{"StaysInTheConnectionsWorkspaces", g.staysInTheConnectionsWorkspaces},
 	}
 	for _, step := range steps {

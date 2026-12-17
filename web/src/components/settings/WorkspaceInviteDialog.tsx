@@ -4,6 +4,8 @@ import { useClosedForLink } from "@/lib/productWindows";
 import type { Session, Workspace } from "@/types";
 import { invitationsMailFollow, useInvitationToast } from "./useInvitationToast";
 import { useWorkspacePeople } from "./useWorkspacePeople";
+import { useWholeWorkspaceInvitations } from "./useWorkspaceInvitations";
+import { useWholeWorkspaceMembers } from "./useWholeWorkspaceMembers";
 import { WorkspaceAddMembersDialog, type WorkspaceAddMembersResult } from "./WorkspaceAddMembersDialog";
 import { addWorkspaceMembers } from "./workspaceMemberAdds";
 
@@ -25,6 +27,9 @@ export function WorkspaceInviteDialog({ onClose, onOpenPeople, session, workspac
   useClosedForLink(onClose);
   const people = useWorkspacePeople({ onWorkspaceRefresh: keepWorkspaces, session, workspace });
   const snapshot = people.snapshot;
+  // Those already here, which it doesn't offer again: all of them, read whole past the first window.
+  const everyone = useWholeWorkspaceMembers({ session, workspaceId: workspace.id, snapshot, wanted: true });
+  const { invitations } = useWholeWorkspaceInvitations({ session, workspaceId: workspace.id, snapshot, wanted: true });
   // The window opens at once: the people here and the policy
   // come as the list is read, sending waits for them (a busy server held the
   // window back with no sign for as long as its read was retried).
@@ -37,7 +42,7 @@ export function WorkspaceInviteDialog({ onClose, onOpenPeople, session, workspac
   if (addsOff || failed) return null;
 
   async function addMembers(emails: string[], message: string, picked: readonly { userId: string }[] = [], restricted = false): Promise<WorkspaceAddMembersResult> {
-    const result = await addWorkspaceMembers(people.addMember, t, emails, message, picked, people.addMemberById, restricted);
+    const result = await addWorkspaceMembers(people.addMembers, t, emails, message, picked, restricted);
     // A line to read, with the next step: the invitation's link to hand on
     // where no mail carries it, as its pending row's "링크 복사" copies it;
     // else the way to who was added or is waiting. A mail the server then
@@ -49,7 +54,7 @@ export function WorkspaceInviteDialog({ onClose, onOpenPeople, session, workspac
 
   return (
     <WorkspaceAddMembersDialog session={session} workspace={workspace} request={!canManage}
-      members={snapshot ? snapshot.members.filter((member) => !member.app) : []} invitations={snapshot?.invitations ?? []}
+      members={(everyone ?? snapshot?.members ?? []).filter((member) => !member.app)} invitations={invitations}
       busy={people.busyActions.has("addMember")} loading={!snapshot}
       onAdd={addMembers} onClose={onClose} />
   );

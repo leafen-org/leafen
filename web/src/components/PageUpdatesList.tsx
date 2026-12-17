@@ -37,6 +37,7 @@ import { pageUpdateRecordDiff, type PageUpdateRecordProperty } from "@/lib/pageU
 import type { PageHistoryActorProfile, PageHistorySnapshotResponse } from "@/pageHistoryWire.generated";
 import type { Page, Session } from "@/types";
 import { ActivityTarget } from "./updates/ActivityTarget";
+import { leafenOwnActorProfiles } from "./updates/updatesPanelModel";
 import { useProductPages } from "./product/productPagesContext";
 
 import styles from "./PageAnalyticsPanel.module.css";
@@ -49,7 +50,7 @@ import { keptPageUpdate, pageUpdateMark, shownPageUpdates } from "@/lib/pageUpda
 // The updates the tab lists at most.
 const UPDATE_LIMIT = 10;
 
-type Snapshot = Pick<PageHistorySnapshotResponse, "title" | "blocks" | "values">;
+type Snapshot = Pick<PageHistorySnapshotResponse, "title" | "blocks" | "values" | "relationRowTitles" | "relationRowsOutOfSight">;
 
 /** An inline database whose own locks and updates the list shows, named and linked as itself, where it sits. */
 export type PageUpdatesLockTarget = {
@@ -76,9 +77,10 @@ type ListedEntry = PageUpdateEntry | { activity: WorkspaceActivityRecord; at: nu
   | { permission: WorkspaceActivityRecord; at: number };
 
 function readSnapshot(session: Session, pageId: string, versionId: string, signal: AbortSignal): Promise<Snapshot> {
-  let values: Snapshot["values"];
+  let first: Pick<Snapshot, "values" | "relationRowTitles" | "relationRowsOutOfSight"> | undefined; // its values, its relations' pages' names and those out of sight
   return readWholeSnapshot((cursor) => readPageHistorySnapshot(session, pageId, versionId, { ...(cursor ? { cursor } : {}), signal })
-    .then((window) => { values ??= window.values; return window; })).then((whole) => ({ ...whole, values }));
+    .then((window) => { first ??= window; return window; })).then((whole) => ({ ...whole, values: first?.values,
+      relationRowTitles: first?.relationRowTitles, relationRowsOutOfSight: first?.relationRowsOutOfSight }));
 }
 
 // When an update was, in the steps of the recent times (recentTimeStep:
@@ -263,7 +265,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
       // Read again, the edits it shows stay as they are.
       const shown = shownPageUpdates(again ? shownNow.current.entries : null, shownNow.current.diffs);
       for (;;) {
-        const actorProfiles = [...reading?.actorProfiles ?? [], ...locks.actorProfiles, ...activity?.actorProfiles ?? [], ...trashMoves?.actorProfiles ?? []];
+        // Leafen's own and an anonymous answer's name themselves (leafenOwnActorProfiles).
+        const actorProfiles = [...leafenOwnActorProfiles(), ...reading?.actorProfiles ?? [], ...locks.actorProfiles, ...activity?.actorProfiles ?? [], ...trashMoves?.actorProfiles ?? []];
         const apps = new Set(actorProfiles.filter((profile) => profile.app).map((profile) => profile.userId));
         // A database row's record and body are its updates apart.
         const grouped = reading ? groupPageUpdates(reading.versions, reading.read, PAGE_UPDATE_GAP_MS, apps, row) : { updates: [], waitingFrom: null };

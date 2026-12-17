@@ -5,6 +5,7 @@ import {
   RECORD_CACHE_META_STORE,
   RECORD_CACHE_RECORD_STORE,
 } from "./recordCacheIndexedDbSchema";
+import { keptDatabaseConnection } from "./outboxIndexedDbPrimitives";
 import type {
   RecordCacheStorageAdapter,
   RecordCacheTableStepInput,
@@ -28,6 +29,8 @@ export interface RecordCacheIndexedDbStorageOptions {
   factory?: IDBFactory;
   maxDatabaseNameCharacters: number;
   name: string;
+  /** Hears once that the connection went under it (keptDatabaseConnection): the store is opened from its start again. */
+  onLost?: () => void;
 }
 
 /** A value as the store keeps it, sealed or not, under its own key. */
@@ -165,13 +168,10 @@ export function createIndexedDbRecordCacheStorage(
   const factory = resolveFactory(options.factory);
   const keyRange = resolveKeyRange();
   if (!factory || !keyRange) return null;
-  let databasePromise: Promise<IDBDatabase> | null = null;
-  let openedDatabase: IDBDatabase | null = null;
   const tableWrites = createRecordCacheTableWrites();
 
-  const open = (): Promise<IDBDatabase> => {
-    if (databasePromise) return databasePromise;
-    databasePromise = new Promise((resolve, reject) => {
+  const connection = keptDatabaseConnection(() => (
+    new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false;
       let upgradeError: unknown = null;
       const request = factory.open(options.name, RECORD_CACHE_INDEXED_DB_SCHEMA_VERSION);
@@ -202,13 +202,7 @@ export function createIndexedDbRecordCacheStorage(
           return;
         }
         settled = true;
-        openedDatabase = request.result;
-        openedDatabase.onversionchange = () => {
-          openedDatabase?.close();
-          openedDatabase = null;
-          databasePromise = null;
-        };
-        resolve(openedDatabase);
+        resolve(request.result);
       };
       request.onerror = () => {
         if (settled) return;
@@ -224,18 +218,13 @@ export function createIndexedDbRecordCacheStorage(
         settled = true;
         reject(new Error("Browser record-cache database upgrade was blocked."));
       };
-    });
-    void databasePromise.catch(() => {
-      databasePromise = null;
-    });
-    return databasePromise;
-  };
+    })
+  ), options.onLost);
 
   return {
     async clear() {
       tableWrites.forget();
-      const database = await open();
-      const transaction = database.transaction(
+      const transaction = await connection.begin(
         [RECORD_CACHE_RECORD_STORE, RECORD_CACHE_META_STORE],
         "readwrite",
       );
@@ -246,22 +235,18 @@ export function createIndexedDbRecordCacheStorage(
     },
 
     close() {
-      openedDatabase?.close();
-      openedDatabase = null;
-      databasePromise = null;
+      connection.close();
     },
 
     async getMeta(key) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_META_STORE, "readonly");
+      const transaction = await connection.begin(RECORD_CACHE_META_STORE, "readonly");
       return runTransaction(transaction, async () => await requestResult(
         transaction.objectStore(RECORD_CACHE_META_STORE).get(key),
       ));
     },
 
     async getMetaMany(keys) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_META_STORE, "readonly");
+      const transaction = await connection.begin(RECORD_CACHE_META_STORE, "readonly");
       const store = transaction.objectStore(RECORD_CACHE_META_STORE);
       return runTransaction(transaction, () => Promise.all(
         keys.map((key) => requestResult(store.get(key)) as Promise<unknown>),
@@ -269,8 +254,7 @@ export function createIndexedDbRecordCacheStorage(
     },
 
     async listTableStep({ afterId, limit, table }: RecordCacheTableStepInput) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_RECORD_STORE, "readonly");
+      const transaction = await connection.begin(RECORD_CACHE_RECORD_STORE, "readonly");
       return runTransaction(transaction, async () => collectTablePage(
         transaction.objectStore(RECORD_CACHE_RECORD_STORE)
           .index(RECORD_CACHE_BY_TABLE_INDEX)
@@ -282,8 +266,7 @@ export function createIndexedDbRecordCacheStorage(
     },
 
     async listStoredMeta(afterKey, limit) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_META_STORE, "readonly");
+      const transaction = await connection.begin(RECORD_CACHE_META_STORE, "readonly");
       return runTransaction(transaction, async () => collectStoredStep(
         transaction.objectStore(RECORD_CACHE_META_STORE)
           .openCursor(afterKey === null ? null : keyRange.lowerBound(afterKey, true)),
@@ -295,8 +278,7 @@ export function createIndexedDbRecordCacheStorage(
     },
 
     async listStoredRecords(afterKey, limit) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_RECORD_STORE, "readonly");
+      const transaction = await connection.begin(RECORD_CACHE_RECORD_STORE, "readonly");
       return runTransaction(transaction, async () => collectStoredStep(
         transaction.objectStore(RECORD_CACHE_RECORD_STORE)
           .openCursor(afterKey === null ? null : keyRange.lowerBound(afterKey, true)),
@@ -315,8 +297,7 @@ export function createIndexedDbRecordCacheStorage(
     async putRecords(table, records) {
       if (records.length === 0) return;
       tableWrites.forget(table);
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_RECORD_STORE, "readwrite");
+      const transaction = await connection.begin(RECORD_CACHE_RECORD_STORE, "readwrite");
       return runTransaction(transaction, async () => {
         const store = transaction.objectStore(RECORD_CACHE_RECORD_STORE);
         for (const record of records) {
@@ -331,8 +312,7 @@ export function createIndexedDbRecordCacheStorage(
     },
 
     async removeMeta(key) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_META_STORE, "readwrite");
+      const transaction = await connection.begin(RECORD_CACHE_META_STORE, "readwrite");
       return runTransaction(transaction, async () => {
         await requestResult(transaction.objectStore(RECORD_CACHE_META_STORE).delete(key));
       });
@@ -341,8 +321,7 @@ export function createIndexedDbRecordCacheStorage(
     async removeRecords(table, ids) {
       if (ids.length === 0) return;
       tableWrites.forget(table);
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_RECORD_STORE, "readwrite");
+      const transaction = await connection.begin(RECORD_CACHE_RECORD_STORE, "readwrite");
       return runTransaction(transaction, async () => {
         const store = transaction.objectStore(RECORD_CACHE_RECORD_STORE);
         for (const id of ids) await requestResult(store.delete(storageKey(table, id)));
@@ -355,8 +334,7 @@ export function createIndexedDbRecordCacheStorage(
       const before = tableWrites.take(table);
       const writer = tableWrites.nextWriter();
       let checkId: string | null = null;
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_RECORD_STORE, "readwrite");
+      const transaction = await connection.begin(RECORD_CACHE_RECORD_STORE, "readwrite");
       await runTransaction(transaction, async () => {
         const store = transaction.objectStore(RECORD_CACHE_RECORD_STORE);
         const byTable = store.index(RECORD_CACHE_BY_TABLE_INDEX);
@@ -396,8 +374,7 @@ export function createIndexedDbRecordCacheStorage(
     async rewriteStored({ meta, records }) {
       if (meta.length === 0 && records.length === 0) return;
       tableWrites.forget();
-      const database = await open();
-      const transaction = database.transaction(
+      const transaction = await connection.begin(
         [RECORD_CACHE_RECORD_STORE, RECORD_CACHE_META_STORE],
         "readwrite",
       );
@@ -420,8 +397,7 @@ export function createIndexedDbRecordCacheStorage(
     },
 
     async setMeta(key, value) {
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_META_STORE, "readwrite");
+      const transaction = await connection.begin(RECORD_CACHE_META_STORE, "readwrite");
       return runTransaction(transaction, async () => {
         await requestResult(transaction.objectStore(RECORD_CACHE_META_STORE).put(value, key));
       });
@@ -429,8 +405,7 @@ export function createIndexedDbRecordCacheStorage(
 
     async writeMeta(entries) {
       if (entries.length === 0) return;
-      const database = await open();
-      const transaction = database.transaction(RECORD_CACHE_META_STORE, "readwrite");
+      const transaction = await connection.begin(RECORD_CACHE_META_STORE, "readwrite");
       return runTransaction(
         transaction,
         () => writeMetaEntries(transaction.objectStore(RECORD_CACHE_META_STORE), entries),

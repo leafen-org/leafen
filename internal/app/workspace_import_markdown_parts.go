@@ -34,7 +34,7 @@ func parseWorkspaceImportMarkdown(markdown string) ([]workspaceImportStagedItem,
 // workspaceImportMarkdownSource stages a Markdown file's blocks a part at a
 // time.
 func workspaceImportMarkdownSource(markdown string) workspaceImportItemSource {
-	return workspaceImportTitledMarkdownSource(markdown, "", "")
+	return workspaceImportTitledMarkdownSource(markdown, "", "", nil)
 }
 
 // workspaceImportTitledMarkdownSource stages the Markdown of a page whose
@@ -42,8 +42,9 @@ func workspaceImportMarkdownSource(markdown string) workspaceImportItemSource {
 // a first heading naming them being its title
 // (workspace_import_field_pages.go). What the import names, it names in the
 // import's language. An inline database's data source, properties and view
-// go right before its block, its rows right after.
-func workspaceImportTitledMarkdownSource(markdown, title, locale string) workspaceImportItemSource {
+// go right before its block, its rows right after; the dates in its cells
+// are read as reading says.
+func workspaceImportTitledMarkdownSource(markdown, title, locale string, reading *workspaceImportCSVReading) workspaceImportItemSource {
 	return func(emit func(workspaceImportStagedItem) error) error {
 		normalized := strings.ReplaceAll(strings.ReplaceAll(markdown, "\r\n", "\n"), "\r", "\n")
 		normalized, head, headed := workspaceImportPageHeadOf(normalized)
@@ -61,7 +62,9 @@ func workspaceImportTitledMarkdownSource(markdown, title, locale string) workspa
 				part += "\n\n" + definitions
 			}
 			source := []byte(part)
-			reader := workspaceImportMarkdownReader{source: source, locale: locale, placed: placed, named: fields.inline, inlineDatabases: inline}
+			reader := workspaceImportMarkdownReader{
+				source: source, locale: locale, reading: reading, placed: placed, named: fields.inline, inlineDatabases: inline,
+			}
 			if !reader.children(workspaceImportMarkdown.Parser().Parse(text.NewReader(source)), 0) {
 				return workspaceImportInputError()
 			}

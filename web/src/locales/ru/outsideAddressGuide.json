@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Начало работы",
     "unreachable": "Сайт недоступен",
-    "chatApp": "Claude",
+    "chatApp": "ИИ-приложение",
     "chatAsk": "Найди в Leafen заметки о встрече за прошлую неделю",
     "chatAnswer": "Нашёл их в разделе «Заметки о встречах» в Leafen"
   }

@@ -25,7 +25,10 @@
     "deletedForever": "Butunlay o‘chirildi",
     "couldntDelete": "Sahifani o‘chirib bo‘lmadi",
     "couldntRestore": "Sahifani tiklab bo‘lmadi",
-    "deletingAlready": "Bu sahifa allaqachon butunlay o‘chirilmoqda. Tugagach, chiqindi qutisidan yo‘qoladi."
+    "deletingAlready": "Bu sahifa allaqachon butunlay o‘chirilmoqda. Tugagach, chiqindi qutisidan yo‘qoladi.",
+    "restoredMeanwhile": "Bu sahifa shu orada boshqa joyda tiklandi, shuning uchun butunlay o‘chirilmadi.",
+    "databaseGoneMeanwhile": "Bu ma’lumotlar bazasi shu orada boshqa joyda butunlay o‘chirildi yoki siz uchun yopildi.",
+    "databaseRestoredMeanwhile": "Bu ma’lumotlar bazasi shu orada boshqa joyda tiklandi, shuning uchun butunlay o‘chirilmadi."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} bu sahifani {{when}} Savatga tashladi.",

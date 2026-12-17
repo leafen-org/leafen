@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -324,7 +323,7 @@ func releaseDuePageDeletionHold(app core.App, now int64) (bool, error) {
 	}
 	judgement, err := judgeHeldPageTreeHoldsBefore(app, due.WorkspaceID, due.PageID)
 	if err == nil {
-		err = app.RunInTransaction(func(txApp core.App) error {
+		err = runGuardedTransaction(app, "page deletion hold", func(txApp core.App) error {
 			workspace, err := txApp.FindRecordById(workspacesCollection, due.WorkspaceID)
 			if err != nil {
 				return err
@@ -358,9 +357,9 @@ func releaseDuePageDeletionHold(app core.App, now int64) (bool, error) {
 func registerPageDeletionHoldRoutes(event *core.ServeEvent, rooms workspaceRoomInvalidator) {
 	event.Router.GET(apiRoot+pageDeletedPagesPath, readDeletedPages)
 	event.Router.POST(apiRoot+pageDeletedPageRecoverPath, recoverDeletedPage(rooms)).
-		Bind(apis.BodyLimit(pagePermanentDeleteMaxBodyBytes))
+		Bind(requestBodyLimit(pagePermanentDeleteMaxBodyBytes))
 	event.Router.POST(apiRoot+pageDeletedPagePurgePath, purgeDeletedPage(rooms)).
-		Bind(apis.BodyLimit(pagePermanentDeleteMaxBodyBytes))
+		Bind(requestBodyLimit(pagePermanentDeleteMaxBodyBytes))
 }
 
 // recoverDeletedPage puts a page back in the trash, for its own 30 days there;
@@ -436,11 +435,11 @@ func purgeDeletedPage(rooms workspaceRoomInvalidator) func(*core.RequestEvent) e
 		pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 		input := pageDeletedPagePurgeInput{}
 		if err := event.BindBody(&input); err != nil {
-			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "deleted-page-purge-bind")
+			return pagePermanentDeleteError(event, bodyRefusal(errPagePermanentDeleteInvalid, "permanent deletion", err), "deleted-page-purge-bind")
 		}
 		input.RequestID = strings.TrimSpace(input.RequestID)
 		if input.RequestID == "" || len([]rune(input.RequestID)) > maxPagePermanentDeleteRequestIDRunes {
-			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "deleted-page-purge-validate")
+			return pagePermanentDeleteError(event, refuse(errPagePermanentDeleteInvalid, "%s", newIDProblem("requestId", input.RequestID, maxPagePermanentDeleteRequestIDRunes)), "deleted-page-purge-validate")
 		}
 		job := storedPagePermanentDeleteJob{}
 		// The legal holds of the page's tree are read before the purge's

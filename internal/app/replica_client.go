@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/benbjohnson/litestream"
@@ -28,6 +29,10 @@ const (
 	replicaFolderName   = "replica"
 	replicaDatabaseName = "db"
 	replicaClientType   = "leafen-backups"
+	// replicaSlowPace is the slowest line a file on its way is thought to
+	// go over, in bytes a second: the first copy of a small database then
+	// has minutes, and a change of a few pages the minute every one has.
+	replicaSlowPace = 4 << 10
 )
 
 // replicaStoreClient is Litestream's replica client over a backup store.
@@ -46,6 +51,21 @@ type replicaStoreClient struct {
 
 	mu      sync.Mutex
 	lastErr error
+	// going counts the files on their way now, goingBytes their bytes, and
+	// movedAt is when one of them last moved.
+	going               atomic.Int32
+	goingBytes, movedAt atomic.Int64
+}
+
+// onItsWay is whether a file is on its way and moves, however long it takes:
+// the first copy of a large database on a slow line, or a change as large.
+// Nothing of it may be seen to move for as long as its bytes take on a line as
+// slow as replicaSlowPace, as S3's client takes several parts at once and a
+// place may work on a file it has whole before it answers; a small change
+// that doesn't move for a minute isn't on its way.
+func (client *replicaStoreClient) onItsWay(now time.Time) bool {
+	still := time.Duration(client.goingBytes.Load()/replicaSlowPace) * time.Second
+	return client.going.Load() > 0 && now.Sub(time.Unix(0, client.movedAt.Load())) < min(max(still, replicaFailingAfter), replicaStuckAfter)
 }
 
 // lastError is the last write's failure, or nil once one went.
@@ -174,14 +194,20 @@ func (client *replicaStoreClient) writeLTXFile(ctx context.Context, level int, m
 	if _, err := local.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}
-	if err := client.store.MakeDir(client.levelFolder(level)); err != nil {
+	moved := func(int) { client.movedAt.Store(time.Now().UnixNano()) }
+	moved(0)
+	client.going.Add(1)
+	client.goingBytes.Add(size)
+	defer func() { client.going.Add(-1); client.goingBytes.Add(-size) }()
+	store := countingBackupStore{client.store, moved}
+	if err := store.MakeDir(client.levelFolder(level)); err != nil {
 		return nil, err
 	}
 	path := client.filePath(level, minTXID, maxTXID)
-	output, err := client.store.Create(path)
+	output, err := store.Create(path)
 	if errors.Is(err, fs.ErrExist) {
-		if err = client.store.RemoveAll(path); err == nil {
-			output, err = client.store.Create(path)
+		if err = store.RemoveAll(path); err == nil {
+			output, err = store.Create(path)
 		}
 	}
 	if err != nil {

@@ -62,11 +62,11 @@ import { newNamedOption } from "./optionNameText";
 import { popoverAnchorOf } from "@/lib/popoverPlacement";
 import { useKeepNewGroup } from "./useKeepNewGroup";
 import { ListGroupMore, useListGroupLoads } from "./ListGroupLoads";
-import { CardSelectionProvider, useCardSelection } from "./cardSelection";
+import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import { useRowDisplayTitle, useUntitledRowName } from "./untitledRowName";
 import { useCollapsedGroups } from "./useCollapsedGroups";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
-import { DatabaseEmptyRowsContext, DatabaseOwnValueContext } from "./databaseNewRowControl";
+import { DatabaseEmptyRowsContext } from "./databaseNewRowControl";
 import { useNewPageExtra } from "./tableNewRowExtra";
 import { ROW_ICON_START, SUBITEM_INDENT, ListViewRow, liveEnvironment, useSteadyFrame, type ListRowWays } from "./ListViewRow";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -132,7 +132,7 @@ export interface ListViewOperations extends ViewNoResultsCommands, ViewRowsWrite
   /** What a group's "⋯" changes: the view's settings (a person's change, `step`, a step of the page's ⌘Z), its property's colors, its pages to the trash, and the grouping settings it opens. */
   updateViewConfig?(config: Record<string, unknown>, context: ListViewOperationContext, step?: boolean): Promise<void>;
   commitProperty?(property: GraphProperty, context: ListViewOperationContext): Promise<void>;
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   duplicateRows?(rowIds: readonly string[], place?: CopiesPlace): Promise<readonly string[] | void>;
   openGroupSettings?(trigger: HTMLElement): void;
   /** Its first cards and how to show more, when the list shows only its first. */
@@ -172,7 +172,6 @@ export function ListView({
   const offersNewRows = useViewOffersNewRows();
   const emptyRows = useContext(DatabaseEmptyRowsContext);
   const adds = !readOnly && offersNewRows;
-  const ownValue = useContext(DatabaseOwnValueContext);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set());
   // A row shown for a sub-item the filter keeps opens onto it.
   useEffect(() => {
@@ -422,7 +421,7 @@ export function ListView({
   // A page made in a group starts with the group's value: from its head's "+" first and opened, from its "+ 새 페이지" last.
   // A row made from "+ 새 작업" is chosen; Delete moves the chosen ones to the trash.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow,
-    onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids),
+    onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void operations.trashRows?.(ids, going),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
       const { rowIds, place } = copiesPlace((groups ?? [{ key: undefined, rows: shownRows }]).map((group) => group.rows.map(({ id }) => groupLine(group.key, id))), ids, shownRows.map(({ id }) => id));
       return operations.duplicateRows?.(rowIds, place);
@@ -504,7 +503,7 @@ export function ListView({
   environmentNow.current = snapshot.propertyCellEnvironment;
   const [latestEnvironment] = useState(() => liveEnvironment(environmentNow));
   const rowFrame = useSteadyFrame({
-    leading, others, environment: snapshot.propertyCellEnvironment ? latestEnvironment : undefined, ownValue, readOnly, adds: adds && !tasksAcrossSources,
+    leading, others, environment: snapshot.propertyCellEnvironment ? latestEnvironment : undefined, readOnly, adds: adds && !tasksAcrossSources,
     moves: !readOnly && !viewingArchived && Boolean(operations.moveRows), expandable: hierarchy.expandable, completion: completionBinding, showIcons, directEdit,
     titled: Boolean(titleProperty), contextIdentity: snapshot.contextIdentity, flattened: flattenedSubtasks, hiddenSubtasks,
   });
@@ -544,10 +543,10 @@ export function ListView({
   return (
     <CardSelectionProvider value={selection.value}>
     <div className={styles.list} data-grouped={groups ? "true" : undefined}>
-      {/* A page's own empty list ("내 작업"'s) stands for the filters' "no results" too, but not for a search's. */}
+      {/* A page's own empty list ("내 작업"'s) stands for the filters' "no results" too, but not for a search's, whose "+ 새 페이지" clears the words (the box stays open). */}
       {ownEmpty ? emptyRows!(adds ? () => void createRow() : undefined) : null}
       {ownEmpty ? null : noResults ? <DatabaseNoResults searching={query.searching} onEditFilters={operations.openFilterSettings}
-        onClearSearch={operations.clearSearch} onAddRow={adds ? () => void createRow(null, newRowOpensItsPage()) : undefined} /> :
+        onClearSearch={operations.clearSearch} onAddWhileSearched={operations.clearSearch} onAddRow={adds ? () => void createRow(null, newRowOpensItsPage()) : undefined} /> :
         viewNothingToAdd((groups ?? hierarchy.items).length, query.queried, readOnly)}
       <div ref={listRef} data-list-rows
         onFocus={(event) => setFocusedRowId((event.target as Element).closest("[data-list-row-id]")?.getAttribute("data-list-row-id") ?? null)}

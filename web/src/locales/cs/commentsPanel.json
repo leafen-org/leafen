@@ -103,6 +103,10 @@
   "errors": {
     "notAllowed": "V diskuzi nemůžete provést tuto změnu.",
     "changed": "Diskuze se mezitím změnila. Zkuste to znovu.",
+    "gone": "Tento komentář nebo tato diskuze byly mezitím jinde smazány.",
+    "replyKeptInPageField": "Tato diskuze byla mezitím jinde smazána, takže odpověď, kterou jste psali, byla přesunuta do pole „Přidat komentář“ na stránce.",
+    "resolvedMeanwhile": "Tato diskuze už byla mezitím jinde vyřešena.",
+    "reopenedMeanwhile": "Tato diskuze už byla mezitím jinde znovu otevřena.",
     "failed": "Diskuzi se nepodařilo změnit. Zkuste to znovu.",
     "suggestFailed": "Návrh se nepodařilo odeslat. Zkuste to znovu.",
     "loadFailed": "Komentáře se nepodařilo načíst. Zkuste to znovu."

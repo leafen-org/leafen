@@ -1,4 +1,5 @@
 import { request } from "@/apiTransport";
+import type { AccountDeletionBlocker, AccountDeletionKeeping } from "@/authWire.generated";
 import type { Session } from "@/types";
 
 export type ManagedUserWorkspace = {
@@ -29,7 +30,9 @@ export type ManagedUser = {
 export type ManagedUserDeletionPreview = {
   transferred: Array<{ id: string; name: string }>;
   deleted: Array<{ id: string; name: string }>;
-  blocker: "none" | "last_administrator" | "server_owner" | "shared_organization";
+  blocker: AccountDeletionBlocker;
+  /** For a blocker a service gives: the service, and what it says. */
+  keeping?: AccountDeletionKeeping;
 };
 
 export type ManagedUserFilter = {

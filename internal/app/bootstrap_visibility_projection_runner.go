@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"sync"
 	"time"
 
@@ -43,7 +42,7 @@ func (runner *bootstrapVisibilityProjectionRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "visibility projection runner", runner.done, runner.run)
 }
 
 func (runner *bootstrapVisibilityProjectionRunner) Shutdown(ctx context.Context) error {
@@ -108,6 +107,8 @@ func (runner *bootstrapVisibilityProjectionRunner) run(ctx context.Context, done
 			wait = bootstrapVisibilityProjectionFailureDelay
 		} else if hasMore {
 			wait = bootstrapVisibilityProjectionTurnDelay
+		} else {
+			wait = bootstrapVisibilityProjectionRests(runner.app).wait(wait, time.Now())
 		}
 		timer := time.NewTimer(wait)
 		select {
@@ -144,8 +145,8 @@ func registerBootstrapVisibilityProjectionWake(
 		Id: bootstrapVisibilityProjectionWakeHandlerID,
 		Func: func(request *core.RequestEvent) error {
 			err := request.Next()
-			if request.Request.Method != http.MethodGet && request.Request.Method != http.MethodHead &&
-				request.Request.Method != http.MethodOptions {
+			// A change may have queued work; a read, sent as a POST too (requestReads), queued none.
+			if !requestReads(request.Request) {
 				runner.notify()
 			}
 			return err

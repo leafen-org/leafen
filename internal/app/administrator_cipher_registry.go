@@ -28,11 +28,13 @@ const (
 	cipherAppHook         administratorCipherPurpose = "app-hook"
 	cipherAppCredential   administratorCipherPurpose = "app-credential"
 	cipherPasskeyTicket   administratorCipherPurpose = "passkey-ticket"
+	cipherFormCopyTicket  administratorCipherPurpose = "form-copy-ticket"
 	cipherMCPService      administratorCipherPurpose = "mcp-service"
 	cipherServerTunnel    administratorCipherPurpose = "server-tunnel"
 	cipherNetworkProxy    administratorCipherPurpose = "network-proxy"
 	cipherMCPToken        administratorCipherPurpose = "mcp-token"
 	cipherInvitationCode  administratorCipherPurpose = "invitation-code"
+	cipherServiceSecret   administratorCipherPurpose = "service-secret"
 )
 
 type administratorCipherColumn struct {
@@ -84,12 +86,19 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 	cipherInvitationCode: {
 		{"leafen_workspace_name_invitations", "token_cipher"},
 		{"leafen_signup_invitations", "token_cipher"},
+		{serviceInvitationsTable, "token_cipher"},
 		{"leafen_workspace_invite_links", "token_cipher"},
 		{"leafen_teamspace_invite_links", "token_cipher"},
 	},
 	// Login tickets and app-return receipts live only on the client. Losing the
 	// key rejects them and the person starts sign-in again; no DB cipher is lost.
 	cipherPasskeyTicket: nil,
+	// An anonymous answer's ticket lives on its respondent's screen alone.
+	cipherFormCopyTicket: nil,
+	// What a service seals for itself (account.Checks.Seal) lives in its own
+	// file, not here: a key made anew leaves it unread, and the service asks
+	// for it again — an app's secret, a sign-in, a credential.
+	cipherServiceSecret: nil,
 }
 
 func requireNoAdministratorSecretCiphertext(app core.App) error {

@@ -1,0 +1,7 @@
+{
+  "title": "Er is iets misgegaan.",
+  "detail": "Probeer het opnieuw. Als het blijft gebeuren, meld het dan met de referentie hieronder.",
+  "reference": "Foutreferentie: {{reference}}",
+  "retry": "Probeer het opnieuw",
+  "report": "Probleem melden"
+}

@@ -37,21 +37,28 @@ func databaseRowPageLockError(event *core.RequestEvent, err error, step string) 
 	case errors.Is(err, errDatabaseRowPageConflict):
 		return apiError(event, http.StatusConflict, errorCodeDatabaseRowPageConflict, "The database row changed. Try again.")
 	}
+	if refused := (*graphRequestError)(nil); errors.As(err, &refused) {
+		return apiError(event, refused.status, refused.code, refused.message)
+	}
 	return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeDatabaseRowPageFailed,
 		"Couldn't change the lock.", "database_row_page_lock", step, errorCodeDatabaseRowPageFailed, err)
 }
 
-func setDatabaseRowPageLock(event *core.RequestEvent, rooms workspaceRoomInvalidator) error {
+func setDatabaseRowPageLock(event *core.RequestEvent, _ workspaceRoomInvalidator) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	input := databaseRowPageLockInput{}
-	if rowID == "" || event.BindBody(&input) != nil || input.ExpectedAuthorityRevision < 1 {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the lock details.")
+	if err := event.BindBody(&input); rowID == "" || err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the lock details.",
+			firstNonempty(requestBodyProblem("lock change", err), queryPathProblem)))
 	}
-	storeRoomTypingBeforeLock(event, rowID, true)
+	if _, fits := databaseRowLockAsked(input); !fits {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the lock details.", databaseRowStateProblem))
+	}
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, rowID) // page_history_room_typing.go
 	response, err := updateDatabaseRowPageLock(event.App, user.Id, rowID, input)
 	if answered, answer := answerItemWriteRefusal(event, user.Id, rowID, err, "database-row-lock"); answered {
 		return answer
@@ -59,42 +66,7 @@ func setDatabaseRowPageLock(event *core.RequestEvent, rooms workspaceRoomInvalid
 	if err != nil {
 		return databaseRowPageLockError(event, err, "lock")
 	}
-	invalidateLockedPageRoom(rooms, rowID)
 	return event.JSON(http.StatusOK, response)
-}
-
-// updateDatabaseRowPageLock locks a database page for everyone or unlocks
-// it; everyone's own unlocks stay (page_lock_policy.go).
-func updateDatabaseRowPageLock(
-	app core.App, principalID, rowID string, input databaseRowPageLockInput,
-) (databaseRowPageActionResponse, error) {
-	response := databaseRowPageActionResponse{}
-	err := app.RunInTransaction(func(txApp core.App) error {
-		authority, err := authorizeDatabaseRowOrTemplatePage(txApp, principalID, rowID, permissionWorkspaceWrite)
-		if err != nil {
-			return err
-		}
-		// A template's lock is its page record's, set last-wins
-		// (database_template_row_page.go).
-		if !authority.Template && authority.AuthorityRevision != input.ExpectedAuthorityRevision {
-			return errDatabaseRowPageConflict
-		}
-		if err := setDatabaseRowPageLocked(txApp, rowID, input.Locked, principalID); err != nil {
-			return err
-		}
-		if !authority.Template {
-			recordDatabaseRowPageLockWebhookEvent(txApp, authority, principalID, input.Locked)
-		}
-		response = databaseRowPageActionResponse{
-			RowID: rowID, ContainerPageID: authority.ContainerPageID, AuthorityRevision: authority.AuthorityRevision + 1,
-		}
-		if authority.Template {
-			response.AuthorityRevision = authority.AuthorityRevision
-			return nil
-		}
-		return announceDatabaseRowPageChange(txApp, rowID)
-	})
-	return response, err
 }
 
 // setDatabaseRowPageLocked locks a database page for everyone or unlocks it,
@@ -125,6 +97,13 @@ func setDatabaseRowPageLocked(app core.App, rowID string, locked bool, actorID s
 	}
 	if was != locked {
 		if err := recordPageHistoryPageLock(app, rowID, actorID); err != nil {
+			return err
+		}
+		if err := notePageStateChange(app, rowID, pageStateLock, pageStateChangeNow("")); err != nil {
+			return err
+		}
+		// Its open editors reconnect under it once kept, whichever way it was set (page_metadata_settle.go).
+		if err := settlePageMetadataChange(app, pageLockSettlement(rowID)); err != nil {
 			return err
 		}
 	}
@@ -248,17 +227,17 @@ func refuseLockedRowValueChanges(app core.App, principalID string, operations []
 // graphRowValuesChange reports whether an upsert changes any of a row's
 // stored values or their formatting.
 func graphRowValuesChange(app core.App, row *graphDatabaseRow) (bool, error) {
-	stored := []struct {
-		PropertyID string `db:"property_id"`
-		Type       string `db:"type"`
-		Value      string `db:"value"`
-		Spans      string `db:"spans"`
-	}{}
+	stored := []databaseRowStoredCell{}
 	if err := app.DB().NewQuery(`
 		SELECT [[property_id]], [[type]], [[value]], [[spans]] FROM {{leafen_database_row_values}} WHERE [[row_id]]={:rowId}
 	`).Bind(dbx.Params{"rowId": row.ID}).All(&stored); err != nil {
 		return false, err
 	}
+	return graphRowValuesChangeFrom(row, stored)
+}
+
+// graphRowValuesChangeFrom is graphRowValuesChange of the values stored for the row, read before.
+func graphRowValuesChangeFrom(row *graphDatabaseRow, stored []databaseRowStoredCell) (bool, error) {
 	cells := make(map[string]int, len(stored))
 	for index, cell := range stored {
 		cells[cell.PropertyID] = index

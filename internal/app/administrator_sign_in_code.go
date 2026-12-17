@@ -84,8 +84,12 @@ func administratorAway(app core.App) (string, error) {
 	return administrators[0], nil
 }
 
-// personOnline says whether the person has a page or a workspace of the
-// server open now: a live socket counted against them.
+// personOnline says whether the person has a screen of the server open now:
+// a live socket counted against them — a page's, the workspace's change
+// socket the pages and the server management page hold while in view, or the
+// one every other signed-in screen holds while in view, the service
+// chooser's, the account page's, a service's and an app's, and the pages'
+// and the server management page's with no workspace (person_open_socket.go).
 func (a *ygoRoomAuthorization) personOnline(userID string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

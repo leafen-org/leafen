@@ -1,5 +1,5 @@
 import { optionKeyName } from "@/lib/keyboardShortcuts";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { i18next } from "@/i18n";
 import { DragHandleIcon, Plus } from "@/icons/leafen";
@@ -9,7 +9,9 @@ import { useEditorBlockCommand } from "./editorCommands";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { useNativeTiptapUi } from "./nativeTiptapReactContext";
 import { useHandlesAwayUnderCaretMenu, useHandlesDrawn } from "./drawnHandles";
+import { useHoldsPlaced } from "./boxHoldsPlaced";
 import styles from "./editorStyles.generated.module.css";
+import { holdsHoverStill, useHoverStillPart } from "@/lib/pointerHover";
 
 // A block's handle draws its two gutter buttons while its row draws them
 // (drawnHandles: the pointer at its height, or the focus in it) and stays
@@ -52,10 +54,13 @@ function UnseenBlockHandle({ blockId, row, onWake }: { blockId: string; row: Ref
 // The awake handle follows the editor's selection as it changes, for its
 // menu's count; a sleeping one isn't told (nativeTiptapLiveState.ts). It
 // shows nothing while a menu at the caret is open, as a sleeping one draws
-// nothing then (drawnHandles.ts).
+// nothing then (drawnHandles.ts). Its gutter, as a sleeping one's, carries
+// the pointer's still mark (pointerHover.ts, EditorBlockHandles.module.css).
 function ActiveBlockHandle({ row, ...props }: Parameters<typeof HandleWithMenus>[0] & { row: RefObject<HTMLElement | null> }) {
   const selection = useNativeTiptapUi(state => state.selection, props.selection);
   useHandlesAwayUnderCaretMenu(row);
+  useHoldsPlaced(row, true);
+  useLayoutEffect(() => holdsHoverStill(row.current && [...row.current.children].find((child) => child.classList.contains(styles.gutter)) || null), [row]);
   return <HandleWithMenus {...props} selection={selection} />;
 }
 
@@ -63,6 +68,8 @@ function SleepingBlockHandle({ blockId, row, onWake }: { blockId: string; row: R
   const gutter = useRef<HTMLDivElement>(null);
   const hoverWake = useRef<number | null>(null);
   const drawn = useHandlesDrawn(row);
+  useHoldsPlaced(row, drawn);
+  useHoverStillPart(gutter);
   // A command finds its block by the row while the buttons are not drawn.
   useEditorBlockCommand(blockId, (command, anchor) => onWake({ kind: "command", command, anchor }), () => gutter.current ?? row.current);
   // The pointer wakes it a frame after it arrives, at once. A press in that

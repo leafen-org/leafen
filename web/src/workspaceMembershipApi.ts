@@ -18,7 +18,9 @@ import {
   type WorkspaceGuestRemoveResponse,
   type WorkspaceMemberCandidatesResponse,
   type WorkspaceMemberDirectoryResponse,
+  type WorkspaceMemberMembershipsResponse,
   type WorkspaceMemberInvitationCancelResponse,
+  type WorkspaceMemberInvitationListResponse,
   type WorkspaceSettingsInput,
   type WorkspaceSettingsMutationResponse,
   type WorkspaceDeletionInput,
@@ -194,6 +196,18 @@ export function createWorkspaceMembershipApi() {
       },
       session,
     ),
+    /** A window of the invitations waiting, oldest first, from the cursor on. */
+    listWorkspaceMemberInvitations: (session: Session, workspaceId: string, cursor = "", limit?: number, signal?: AbortSignal) => {
+      const query = new URLSearchParams();
+      if (cursor) query.set("cursor", cursor);
+      if (limit !== undefined) query.set("limit", String(limit));
+      return request<WorkspaceMemberInvitationListResponse>(
+        workspaceMembershipOperations.listMemberInvitations.path.replace("{workspaceId}", encodeURIComponent(workspaceId))
+          + (query.size > 0 ? `?${query}` : ""),
+        { method: workspaceMembershipOperations.listMemberInvitations.method, signal },
+        session,
+      );
+    },
     /** Cancels an invitation still waiting for its address to sign up. */
     cancelWorkspaceMemberInvitation: (
       session: Session,
@@ -214,12 +228,23 @@ export function createWorkspaceMembershipApi() {
       limit?: number,
       authorityRevision?: number,
       signal?: AbortSignal,
+      /** A window in the table's order, by name or role, of those the words find (sort, order, locale, q, roles). */
+      order?: { sort: "user" | "role"; descending: boolean; locale: string; query: string; roles?: readonly string[] },
     ) => {
       const query = new URLSearchParams();
       if (cursor) query.set("cursor", cursor);
       if (limit !== undefined) query.set("limit", String(limit));
       if (authorityRevision !== undefined) {
         query.set("authorityRevision", String(authorityRevision));
+      }
+      if (order) {
+        query.set("sort", order.sort);
+        if (order.descending) query.set("order", "desc");
+        if (order.locale) query.set("locale", order.locale);
+        if (order.query.trim()) {
+          query.set("q", order.query.trim());
+          if (order.roles?.length) query.set("roles", order.roles.join(","));
+        }
       }
       const suffix = query.size > 0 ? `?${query}` : "";
       return request<WorkspaceMemberDirectoryResponse>(
@@ -234,6 +259,15 @@ export function createWorkspaceMembershipApi() {
         session,
       );
     },
+    /** All of a member's teamspaces and groups, past the member directory's first few. */
+    readWorkspaceMemberMemberships: (session: Session, workspaceId: string, userId: string, signal?: AbortSignal) =>
+      request<WorkspaceMemberMembershipsResponse>(
+        workspaceMembershipOperations.readMemberMemberships.path
+          .replace("{workspaceId}", encodeURIComponent(workspaceId))
+          .replace("{userId}", encodeURIComponent(userId)),
+        { method: workspaceMembershipOperations.readMemberMemberships.method, signal },
+        session,
+      ),
     /** A window of the workspace's guests from the cursor on. */
     listWorkspaceGuests: (session: Session, workspaceId: string, cursor = "", signal?: AbortSignal) =>
       request<WorkspaceGuestDirectoryResponse>(
@@ -242,11 +276,12 @@ export function createWorkspaceMembershipApi() {
         { method: workspaceMembershipOperations.listGuests.method, signal },
         session,
       ),
-    /** The organization's people with no address to add by, found by name, whom the owner can add back. */
+    /** The organization's people with no address to add by, found by name, whom the owner can add back,
+     * by name in the order the screen's language reads names (<html lang> follows it). */
     listWorkspaceMemberCandidates: (session: Session, workspaceId: string, name: string, signal?: AbortSignal) =>
       request<WorkspaceMemberCandidatesResponse>(
         `${workspaceMembershipOperations.listMemberCandidates.path.replace("{workspaceId}", encodeURIComponent(workspaceId))}?${
-          new URLSearchParams({ q: name })}`,
+          new URLSearchParams({ q: name, ...(document.documentElement.lang ? { locale: document.documentElement.lang } : {}) })}`,
         { method: workspaceMembershipOperations.listMemberCandidates.method, signal },
         session,
       ),

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DatabaseContainerPickerResponse, DatabaseContainerSource } from "@/lib/databaseContainerPicker";
-import { databaseStarterLabel as label, databaseStarterTemplates, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
-import { foundDatabaseSourcePlace } from "@/lib/pagePath";
+import { databaseStarterLabel as label, databaseStarterTemplates, heldTemplatesLast, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
+import { addWindowSourcePlace } from "@/lib/pagePath";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { DatabaseStarterPreview, StarterSketch } from "./DatabaseStarterPreview";
 import { PlaceLine } from "../PlaceLine";
@@ -24,8 +24,15 @@ export function starterSourceTone(source: DatabaseContainerSource) {
 
 export type DatabaseStarterSourceLoader = (query: string, cursor: string | undefined, signal: AbortSignal) => Promise<DatabaseContainerPickerResponse>;
 
-export function DatabaseStarterGallery({ query, busy, loadSources, onSource, onTemplate }: {
-  query: string; busy: boolean; loadSources?: DatabaseStarterSourceLoader;
+/**
+ * The add windows' cards before anything is typed: the existing sources
+ * (their first page, more on asking) over the templates. What is typed turns
+ * them into AddPageSearchList's rows.
+ */
+export function DatabaseStarterGallery({ busy, loadSources, held, onSource, onTemplate }: {
+  busy: boolean; loadSources?: DatabaseStarterSourceLoader;
+  /** The templates the place it adds to already holds, listed last (useStarterTemplatesHeldAt); null while read, the templates not shown yet. */
+  held?: ReadonlySet<string> | null;
   onSource(source: DatabaseContainerSource): void; onTemplate(template: DatabaseStarterTemplate): void;
 }) {
   const { t } = useTranslation(["sidebar", "editor", "formView"]);
@@ -36,16 +43,14 @@ export function DatabaseStarterGallery({ query, busy, loadSources, onSource, onT
   const [loading, setLoading] = useState(false), [failed, setFailed] = useState(false);
   const work = useRef<AbortController | null>(null);
   const failedCursor = useRef<string | undefined>(undefined);
-  const freshQuery = useRef(query); freshQuery.current = query;
   async function load(after?: string) {
     work.current?.abort();
     if (!loadSources) return;
     const controller = new AbortController(); work.current = controller;
-    const requestedQuery = query.trim();
     setLoading(true); setFailed(false); failedCursor.current = after;
     try {
-      const result = await loadSources(requestedQuery, after, controller.signal);
-      if (controller.signal.aborted || work.current !== controller || freshQuery.current.trim() !== requestedQuery) return;
+      const result = await loadSources("", after, controller.signal);
+      if (controller.signal.aborted || work.current !== controller) return;
       if (after && result.nextCursor === after) throw new Error("Invalid continuation");
       setSources(current => [...new Map([...(after ? current : []), ...result.items].map(source => [source.id + ":" + source.dataSourceId, source])).values()]);
       setCursor(result.nextCursor);
@@ -56,8 +61,8 @@ export function DatabaseStarterGallery({ query, busy, loadSources, onSource, onT
     work.current?.abort(); setSources([]); setCursor(undefined); setFailed(false); setLoading(Boolean(loadSources));
     const timer = window.setTimeout(() => void load(), 120);
     return () => { window.clearTimeout(timer); work.current?.abort(); };
-  }, [query, loadSources]);
-  const visibleTemplates = databaseStarterTemplates.filter(template => !query.trim() || label(template.name).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  }, [loadSources]);
+  const visibleTemplates = held === null ? [] : heldTemplatesLast(databaseStarterTemplates, held ?? new Set());
   return <div className={styles.gallery} data-database-starter-gallery>
     {(sources.length || loading || failed || cursor) ? <section>
       <h2><ArrowUpRightIcon size="small" aria-hidden="true" />{t("editor:starter.sources")}</h2>
@@ -65,7 +70,7 @@ export function DatabaseStarterGallery({ query, busy, loadSources, onSource, onT
         data-tone={starterSourceTone(source)} disabled={busy || loading} data-starter-source={source.dataSourceId} onClick={() => onSource(source)}>
         <div className={styles.cardText}>
           <strong>{dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)}</strong>
-          <small><PlaceLine place={foundDatabaseSourcePlace(source, pagesById)} /></small>
+          <small><PlaceLine place={addWindowSourcePlace(source, pagesById, "card")} /></small>
         </div>
         <DatabaseStarterPreview title={dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)} mark={<SketchSourceMark source={source} />}
           properties={source.sketchProperties ?? source.previewProperties ?? []} thumbnail titled localize={false} firstSample={place} />

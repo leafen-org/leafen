@@ -25,7 +25,10 @@
     "deletedForever": "Permanent verwyder",
     "couldntDelete": "Kon nie bladsy verwyder nie",
     "couldntRestore": "Kon nie bladsy herstel nie",
-    "deletingAlready": "Hierdie bladsy word reeds vir altyd verwyder. Dit verlaat die asblik wanneer dit klaar is."
+    "deletingAlready": "Hierdie bladsy word reeds vir altyd verwyder. Dit verlaat die asblik wanneer dit klaar is.",
+    "restoredMeanwhile": "Hierdie bladsy is intussen elders herstel, so dit is nie permanent verwyder nie.",
+    "databaseGoneMeanwhile": "Hierdie databasis is intussen elders permanent verwyder of vir jou gesluit.",
+    "databaseRestoredMeanwhile": "Hierdie databasis is intussen elders herstel, so dit is nie permanent verwyder nie."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} het hierdie bladsy {{when}} in die asblik gesit.",

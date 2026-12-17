@@ -20,13 +20,15 @@ func markOrganizationSettingsReceiptDuplicate(response *organizationSettingsMuta
 }
 
 func organizationSettingsRequestHash(input organizationSettingsMutationInput) (string, error) {
+	// A change naming one member hashes as it did before secondaryTargetIds was taken.
 	canonical, err := json.Marshal(struct {
-		ExpectedRevision  int    `json:"expectedRevision"`
-		Action            string `json:"action"`
-		TargetID          string `json:"targetId"`
-		SecondaryTargetID string `json:"secondaryTargetId"`
-		Value             string `json:"value"`
-	}{input.ExpectedRevision, input.Action, input.TargetID, input.SecondaryTargetID, input.Value})
+		ExpectedRevision   int      `json:"expectedRevision"`
+		Action             string   `json:"action"`
+		TargetID           string   `json:"targetId"`
+		SecondaryTargetID  string   `json:"secondaryTargetId"`
+		Value              string   `json:"value"`
+		SecondaryTargetIDs []string `json:"secondaryTargetIds,omitempty"`
+	}{input.ExpectedRevision, input.Action, input.TargetID, input.SecondaryTargetID, input.Value, input.SecondaryTargetIDs})
 	if err != nil {
 		return "", err
 	}

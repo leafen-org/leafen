@@ -17,12 +17,15 @@ import (
 // one is shown once however its asks overlap.
 const noticesShownKept = 200
 
-// DesktopNotices shows the person's comments and mentions as the system's
-// notifications while the app runs, and the unread count on the app's icon
-// (the Dock on macOS, the taskbar and the tray on Windows). The app has no
-// push service: its menu bar asks the servers for what is new
-// (notices_watch_desktop.go); clicking a notification opens its page in the
-// person's browser.
+// DesktopNotices shows the person's comments and mentions, and the other
+// services' notices — a messenger's direct messages, mentions and thread
+// replies, a drive's shares — as the system's notifications while the app
+// runs, and the unread count on the app's icon (the Dock on macOS, the
+// taskbar and the tray on Windows). The app has no push service: its menu
+// bar asks the servers for what is new (notices_watch_desktop.go); clicking
+// a notification opens its page, or its place in the service, in the
+// person's browser, logged in, or in the app's window while it shows a
+// service (browser_open_desktop.go).
 type DesktopNotices struct {
 	notifier *notifications.NotificationService
 	badge    *dock.DockService
@@ -40,8 +43,8 @@ type DesktopNotices struct {
 
 func newDesktopNotices() *DesktopNotices {
 	notices := &DesktopNotices{notifier: notifications.New(), badge: dock.New()}
-	// Clicking a notification opens its page in the browser, signed in as
-	// its account (browser_open_desktop.go).
+	// Clicking a notification opens its page as its account
+	// (browser_open_desktop.go).
 	notices.notifier.OnNotificationResponse(func(result notifications.NotificationResult) {
 		if result.Error != nil {
 			return
@@ -99,7 +102,7 @@ func (n *DesktopNotices) KnowIdentities(identities map[string]string) error {
 }
 
 // show shows one notification; clicking it opens address, its page on the
-// profile's server, in the browser.
+// profile's server.
 func (n *DesktopNotices) show(notice phoneNotice, profile, user, address string) error {
 	// Asks that overlap may both bring one: it shows once.
 	if !n.firstShow(notice.ID) {

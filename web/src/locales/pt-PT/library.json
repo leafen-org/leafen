@@ -141,7 +141,8 @@
   "documentList": {
     "partial": {
       "length": "Só o início é pesquisável — o resto excede o limite de comprimento da pesquisa",
-      "size": "O conteúdo não é pesquisável — o ficheiro tem mais de 64 MB"
+      "size": "O conteúdo não é pesquisável — o ficheiro tem mais de 64 MB",
+      "unread": "O conteúdo não é pesquisável — não foi possível ler o ficheiro"
     },
     "table": "Documentos",
     "columns": {

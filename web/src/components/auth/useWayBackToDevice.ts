@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { deviceToReturnTo } from "@/lib/desktopFirstRun";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 import { returnToLocalProfile } from "@/lib/profileSwitch";
 
 /**
@@ -20,6 +21,6 @@ export function useWayBackToDevice(offered: boolean): { leave?: () => void; toSt
   }, [offered]);
   return {
     leave: offered && there ? returnToLocalProfile : undefined,
-    toStart: offered && /Android|iPhone|iPad/u.test(navigator.userAgent),
+    toStart: offered && isPhoneApp(),
   };
 }

@@ -287,8 +287,8 @@ input.field,
   padding-block: 14px; padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
 }
 
-/* A person's field 52px with its words 14px in, a page's 54px with them 2px
-   lower. */
+/* A person's field 52px with its words 14px in (60px once it holds a chip),
+   a page's 54px with them 2px lower. */
 .picks {
   display: flex;
   flex: 1;
@@ -302,13 +302,14 @@ input.field,
   padding-top: 2px;
 }
 
-/* Its words take what is left of the line, from 60 across, 8 short of its
-   "ⓧ". */
+/* Its words, 17px, take what is left of the line, from 60 across, 8 short
+   of its "ⓧ". */
 .search input {
   flex: 1 1 60px;
   min-width: 60px;
   height: 24px;
   margin-inline-end: 8px;
+  font-size: 17px;
   line-height: 24px;
 }
 
@@ -318,6 +319,14 @@ input.field,
   max-width: 100%;
   font-size: 16px;
   line-height: 24px;
+}
+
+/* A person's chip: its name 8px in, and 8px past its "×" and under it before
+   the next chip, the words or the field's foot. */
+.search:not([data-pages="true"], [data-condition="true"]) .chip {
+  margin-block-end: 8px;
+  margin-inline-end: 8px;
+  padding-inline-start: 8px;
 }
 
 .chipIcon {
@@ -379,7 +388,7 @@ input.field,
   color: var(--icon-secondary);
 }
 
-[data-pages="true"] > .choice .choiceIcon {
+[data-pages="true"] .choice .choiceIcon {
   color: var(--icon-secondary);
 }
 
@@ -406,7 +415,7 @@ input.field,
 
 /* "나" bare and pages' names 17px. */
 .choice[data-bare="true"],
-[data-pages="true"] > .choice {
+[data-pages="true"] .choice {
   font-size: 17px;
 }
 
@@ -435,11 +444,6 @@ input.field,
 .search[data-condition="true"] .picks {
   gap: 0;
   padding-top: 0;
-}
-
-/* Its words 17px, as the condition screen's other searches (PhoneAutomationCondition.module.css). */
-.search[data-condition="true"] input {
-  font-size: 17px;
 }
 
 .search[data-condition="true"] .chip {
@@ -471,6 +475,6 @@ input.field,
   height: 12px;
 }
 
-[data-condition="true"] > .choice .choiceIcon {
+[data-condition="true"] .choice .choiceIcon {
   width: 24px;
 }

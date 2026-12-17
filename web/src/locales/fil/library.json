@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Simula lang ang mahahanap — ang natitira ay lampas na sa habang sakop ng paghahanap",
-      "size": "Hindi mahahanap ang mga nilalaman — mas malaki sa 64 MB ang file"
+      "size": "Hindi mahahanap ang mga nilalaman — mas malaki sa 64 MB ang file",
+      "unread": "Hindi mahanap ang mga nilalaman — hindi mabasa ang file"
     },
     "table": "Mga Dokumento",
     "columns": {

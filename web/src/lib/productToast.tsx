@@ -42,7 +42,8 @@ type ProductToastContextValue = {
 const ANNOUNCEMENT_KEPT_MS = 7000;
 
 const ProductToastContext = createContext<ProductToastContextValue | null>(null);
-// The stack the app has mounted, for what is drawn outside the app's tree.
+// The stack the app has mounted, for what is drawn outside the app's tree
+// (the Mac app's right-press menu, components/desktop/DesktopTextMenu.tsx).
 let mountedStack: ProductToastContextValue | null = null;
 
 // The messages the mounted stack shows now, for what stands in for one put

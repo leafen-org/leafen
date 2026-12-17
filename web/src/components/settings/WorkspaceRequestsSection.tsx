@@ -1,5 +1,5 @@
 import { PersonAvatar } from "@/components/people/PersonAvatar";
-import { ChevronRight, EnvelopeIcon } from "@/icons/leafen";
+import { EnvelopeIcon } from "@/icons/leafen";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, LeafenApiError } from "@/api";
@@ -8,7 +8,6 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
 import { readEveryWindow } from "@/lib/listWindows";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
-import { listAppRequests } from "@/components/admin/administratorAppsApi";
 import styles from "./SettingsItemRows.module.css";
 import tabStyles from "./WorkspaceAnalytics.module.css";
 import requestStyles from "./WorkspaceRequests.module.css";
@@ -56,7 +55,7 @@ function requestTime(at: number, t: (key: string, options?: Record<string, unkno
  * own rows (controls). A guest's page request is listed here too, for
  * those who may decide it, beside the inbox.
  */
-export function WorkspaceRequestsSection({ session, workspace, controls, onOpenApps, touchTab = false, onOpenSecurity }: {
+export function WorkspaceRequestsSection({ session, workspace, controls, touchTab = false, onOpenSecurity }: {
   session: Session;
   workspace: Workspace;
   /**
@@ -69,19 +68,12 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
   onOpenSecurity?: () => void;
   /** Who may invite whom, for those who may see the security settings. */
   controls?: ReactNode;
-  /**
-   * Opens the server's apps, where a server administrator handles the
-   * requests to install an app; the waiting ones are counted here so this
-   * list doesn't read as empty while they wait.
-   */
-  onOpenApps?: () => void;
 }) {
   const pageNames = usePageNames();
   const { t } = useTranslation("workspaceSettingsDialog");
   // A page the reader's list holds is named as it is there, by its kind when untitled.
   const pages = useProductPages()?.pages;
   const [requests, setRequests] = useState<AccessRequest[] | null>(null);
-  const [appRequests, setAppRequests] = useState({ count: 0, more: false });
   const [error, setError] = useState("");
   // A failed read of the list, said in its loading line's place with a way to
   // read it again; an approval or decline that failed is `error`.
@@ -98,18 +90,6 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
     tabs: [{ key: "members", text: t("requestsTypeMembers") }],
     selected: "members", onSelect: () => undefined, label: t("requestsTypesLabel"), listRef: typesRef,
   });
-  const appsShown = Boolean(onOpenApps);
-
-  useEffect(() => {
-    if (!appsShown) return undefined;
-    const controller = new AbortController();
-    listAppRequests(session, "", controller.signal).then(
-      (list) => { if (!controller.signal.aborted) setAppRequests({ count: list.requests.length, more: Boolean(list.nextCursor) }); },
-      () => undefined,
-    );
-    return () => controller.abort();
-  }, [appsShown, session]);
-
   // A read asked for from outside (`again`, which asks it once more) waits
   // while a pointer rests on the list, as the inbox's (lib/listHoldUnderPointer.ts).
   const { bind: listHold, settle } = useListHoldUnderPointer();
@@ -185,16 +165,18 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
     setBusy("");
   }
 
-  // In each kind's own words, naming who asks as `name`.
+  // In each kind's own words, naming who asks as `name`. A page closed to
+  // the reader is named by no title: the sentence says a page, as its mail
+  // does, not its closed mark between quotation marks as if it were a title.
   function describe(request: AccessRequest, name = request.requesterName) {
-    const page = pageNames.listed(pages?.find(({ id }) => id === request.pageId), request.pageTitle, undefined,
-      listedPageNameKind(request));
+    const page = pageNames.listed(pages?.find(({ id }) => id === request.pageId), request.pageTitle, undefined, listedPageNameKind(request));
     if (request.kind === "membership") return t("requestMembershipText", { name });
     if (request.kind === "member") return t("requestMemberText", { name, email: request.principalLabel });
     if (request.kind === "guest") {
-      return t("requestGuestText", { name, guest: request.principalLabel, page, role: t(`requestRole_${request.role}`) });
+      return t(request.pageClosed ? "requestGuestClosedText" : "requestGuestText",
+        { name, guest: request.principalLabel, page, role: t(`requestRole_${request.role}`) });
     }
-    return t(`requestPage_${request.role}`, { name, page });
+    return request.pageClosed ? t(`requestClosedPage_${request.role}`, { name }) : t(`requestPage_${request.role}`, { name, page });
   }
   // A row's sentence is grey with the one who asks in the default ink at
   // 500, wherever the language puts their name; its review window's is grey
@@ -243,15 +225,6 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
       ) : undefined}
       onDecide={(approve) => void decide(reviewed, approve)} onClose={() => { setReviewing(""); setError(""); }} />
   ) : null;
-  const appRow = onOpenApps && appRequests.count ? (
-    <button type="button" className={`${styles.row} ${styles.linkRow}`} data-requests-apps onClick={onOpenApps}>
-      <span className={styles.text}>
-        {t(appRequests.more ? "requestsAppRowMore" : "requestsAppRow", { count: appRequests.count })}
-        <span>{t("requestsAppRowDescription")}</span>
-      </span>
-      <ChevronRight size="small" aria-hidden="true" />
-    </button>
-  ) : null;
   if (touchTab) return (
     <div className={requestStyles.touchTab} data-workspace-requests="touch" {...listHold}>
       {onOpenSecurity ? <div className={requestStyles.securityNote} data-requests-security-note>
@@ -265,9 +238,9 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
       {error && !reviewWindow ? <ListNotice role="alert">{error}</ListNotice> : null}
       {readFailed ? <ListNotice role="alert" onRetry={readAgain} data-requests-read-failed>{readFailed}</ListNotice> : null}
       {requests === null ? (readFailed ? null : <div className={requestStyles.touchEmpty} role="status">{t("requestsLoading")}</div>)
-        : requests.length === 0 && !appRequests.count ? <div className={requestStyles.touchEmpty} data-requests-empty>
+        : requests.length === 0 ? <div className={requestStyles.touchEmpty} data-requests-empty>
           <EnvelopeIcon size="regular" aria-hidden="true" />{t("requestsTouchEmpty")}
-        </div> : <>{rows}{appRow}</>}
+        </div> : rows}
       {reviewWindow}
     </div>
   );
@@ -298,10 +271,9 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
           {readFailed ? <ListNotice role="alert" onRetry={readAgain} data-requests-read-failed>{readFailed}</ListNotice> : null}
           {requests === null ? (readFailed ? null : (
             <div className={requestStyles.empty} role="status">{t("requestsLoading")}</div>
-          )) : requests.length === 0 && !appRequests.count ? (
+          )) : requests.length === 0 ? (
             <div className={requestStyles.empty} data-requests-empty>{t("requestsEmpty")}</div>
           ) : rows}
-          {appRow}
         </div>
       )}
       {reviewWindow}

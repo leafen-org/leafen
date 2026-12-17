@@ -49,16 +49,18 @@ function daysLeft(trashedAt: string) {
  * Whether the reader may delete a database page in the trash forever (the
  * workspace's owners and admins, as a page's band reads it), whether an
  * active legal hold keeps it (lib/trashLegalHolds.ts), and whether they may
- * bring it back — its page's access, edit or more, as the server's restore
- * asks — for its band to say each before the press. Unknown workspaces keep
- * the button.
+ * bring it back — its page's access, edit or more, and its database's
+ * (`restoreClosed`, the server's word: an item shared to edit on its own in
+ * a database they read only comes back by its toast alone) — for its
+ * band to say each before the press. Unknown workspaces keep the button.
  */
 export function useRowTrashDeletion(session: Session | undefined, workspaceId: string, rowId: string, trashedAt: string,
-  accessRole?: "view" | "comment" | "edit" | "full_access") {
+  accessRole?: "view" | "comment" | "edit" | "full_access", restoreClosed = false) {
   const workspace = useProductPagesSelect((pages) => pages?.workspaces?.find((candidate) => candidate.id === workspaceId));
   const canDeleteForever = workspace ? canManageNativeWorkspace(workspace) : true;
   const held = useTrashLegalHoldAnswer(session, workspaceId, Boolean(trashedAt), trashedAt, { pageIds: [rowId] });
-  return { canDeleteForever, canRestore: accessRole !== "view" && accessRole !== "comment", ...trashHoldShown(held, rowId, canDeleteForever) };
+  const canRestore = accessRole !== "view" && accessRole !== "comment" && !restoreClosed;
+  return { canDeleteForever, canRestore, ...trashHoldShown(held, rowId, canDeleteForever) };
 }
 
 /**
@@ -97,9 +99,9 @@ export function DatabaseRowTrashBanner({
   onRestore?: () => Promise<boolean>;
   onDeleteForever?: () => Promise<boolean>;
   /**
-   * Whether the reader may bring it back (edit access to it, as the server's
-   * restore asks): someone who may only read or comment sees the button dim
-   * and, on it, why, rather than a refusal after the press.
+   * Whether the reader may bring it back (edit access to it, and to its
+   * database for an item, as the trash offers it): someone who may not sees
+   * the button dim and, on it, why, rather than a refusal after the press.
    */
   canRestore?: boolean;
   /**

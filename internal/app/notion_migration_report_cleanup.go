@@ -129,27 +129,30 @@ func notionMigrationCleanupLines(
 		if dataSourceID == "" {
 			continue
 		}
+		// Names, titles and options as the source's words (notionMigrationReportWords).
 		name := cmpOr(strings.TrimSpace(planned.Title), titles[notionMigrationSourceKey(planned.SourceID)])
 		if name = strings.TrimSpace(name); name == "" {
 			name = notionMigrationReportText[language]["untitled"]
+		} else {
+			name = notionMigrationReportWords(name)
 		}
 		found, err := notionMigrationCleanupOf(app, jobID, dataSourceID, now)
 		if err != nil {
 			return nil, err
 		}
 		if len(found.same) > 0 {
-			shown := list(found.sameShown(text["times"]))
+			shown := list(notionMigrationReportWordsEach(found.sameShown(text["times"])))
 			add("same", fmt.Sprintf(text["same"], name, shown), name, shown)
 		}
 		for _, options := range found.options {
-			alike := strings.Join(options.names, " / ")
-			add("options", fmt.Sprintf(text["options"], name, options.property, alike), name+" · "+options.property, alike)
+			alike, property := strings.Join(notionMigrationReportWordsEach(options.names), " / "), notionMigrationReportWords(options.property)
+			add("options", fmt.Sprintf(text["options"], name, property, alike), name+" · "+property, alike)
 		}
-		if len(found.empty) > 0 {
-			add("empty", fmt.Sprintf(text["empty"], name, list(found.empty)), name, list(found.empty))
+		if empty := list(notionMigrationReportWordsEach(found.empty)); len(found.empty) > 0 {
+			add("empty", fmt.Sprintf(text["empty"], name, empty), name, empty)
 		}
-		if len(found.tests) > 0 {
-			add("test", fmt.Sprintf(text["test"], name, list(found.tests)), name, list(found.tests))
+		if tests := list(notionMigrationReportWordsEach(found.tests)); len(found.tests) > 0 {
+			add("test", fmt.Sprintf(text["test"], name, tests), name, tests)
 		}
 		if found.lastChanged > 0 {
 			// The day on the person's clock, as the report's other times.

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -222,7 +223,8 @@ func loadServerSignInState(app core.App, reader serverSignInReader) (serverSignI
 		Domains: []serverSignInDomainResponse{}, CanManageArrivals: reader.Manage,
 		Arrivals: []ssoArrivalResponse{}, Workspaces: []samlWorkspaceResponse{},
 	}
-	err := app.RunInTransaction(func(txApp core.App) error {
+	// It only reads: in a read snapshot of its own (read_snapshot.go).
+	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		domains := []struct {
 			Domain     string `db:"domain"`
 			Connection string `db:"connection_id"`

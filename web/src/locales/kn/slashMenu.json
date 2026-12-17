@@ -15,7 +15,8 @@
     "Actions": "ಕ್ರಿಯೆಗಳು",
     "TextColor": "ಪಠ್ಯದ ಬಣ್ಣ",
     "BackgroundColor": "ಹಿನ್ನೆಲೆ ಬಣ್ಣ",
-    "Apps": "ಆ್ಯಪ್ಗಳು"
+    "Apps": "ಆ್ಯಪ್ಗಳು",
+    "Plugins": "ಪುಟ ಪ್ಲಗಿನ್‌ಗಳು"
   },
   "itemStatus": "{{label}}, {{total}} ರಲ್ಲಿ {{position}}ನೇ. ಸೇರಿಸಲು Enter ಒತ್ತಿ.",
   "listStatus_one": "{{count}} ಬ್ಲಾಕ್ ಆಜ್ಞೆ ಲಭ್ಯವಿದೆ",
@@ -27,7 +28,10 @@
   "suggested": "ಸೂಚಿಸಲಾಗಿದೆ",
   "newMark": "ಹೊಸ",
   "appMark": "ಆ್ಯಪ್ · {{app}}",
+  "pluginMark": "ಪುಟ ಪ್ಲಗಿನ್ · {{app}}",
   "appBlockDescription": "{{app}} ಆ್ಯಪ್ ತನ್ನದೇ ಫ್ರೇಮ್ನಲ್ಲಿ ತೋರಿಸುವ ಬ್ಲಾಕ್.",
+  "pluginBlockDescription": "{{app}} ಪ್ಲಗಿನ್ ತನ್ನದೇ ಫ್ರೇಮ್ನಲ್ಲಿ ತೋರಿಸುವ ಬ್ಲಾಕ್.",
   "appActionDescription": "{{app}} ಆ್ಯಪ್ನ ಕ್ರಿಯೆಯನ್ನು ಇಲ್ಲಿ ಚಲಾಯಿಸುತ್ತದೆ.",
+  "pluginActionDescription": "{{app}} ಆ್ಯಪ್ನ ಕ್ರಿಯೆಯನ್ನು ಇಲ್ಲಿ ಚಲಾಯಿಸುತ್ತದೆ.",
   "betaMark": "ಬೀಟಾ"
 }

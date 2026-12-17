@@ -8,10 +8,14 @@
    centered on the block's first line: --handle-line-top is where that line
    starts in the block's row and --handle-line its height, a text's 3px and
    its page line unless its type says otherwise below (for every block
-   type). */
+   type). How far out the handles stand is --handles-out (and
+   --handles-further in a synced block's lines): a type that stands them
+   elsewhere sets it, never their place itself, so their bridge (below)
+   still meets its row. */
 .gutter {
+  --handles-out: 58px;
   position: absolute;
-  inset-inline-start: -58px;
+  inset-inline-start: calc(-1 * var(--handles-out));
   top: 0;
   bottom: 0;
   display: flex;
@@ -25,14 +29,26 @@
      media, and other blocks without losing the block actions. */
   pointer-events: auto;
   transition: opacity 0.1s;
+  /* A stacking context at every opacity, as it is while it fades: turning
+     one or not as its opacity reached 1 or left it, it had the browser lay
+     the whole page out again — a page of 30,000 lines some 42 ms at CPU ×2
+     at the first key after a move, and as the pointer brought it back. */
+  isolation: isolate;
 }
+/* The bridge from the handles to their block, which keeps them shown while
+   the pointer crosses: it stops where the block's row starts, its handles'
+   way out less their own width (16px; 21px in a synced block's lines). What
+   a row holds first — a line's first letters, a list's mark, a to-do's box,
+   a toggle's arrow, a quote's bar, a callout's frame, a divider — is
+   pressed as itself there, to the row's very edge: reaching 8px over it,
+   the bridge took those presses and did nothing with them. */
 .gutter::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   inset-inline-start: 100%;
-  width: 24px;
+  width: calc(var(--handles-out) + var(--handles-further, 0px) - 100%);
 }
 /* A column group draws no handle of its own, but its menu, move window and
    colors open from one woken by a key or a right press that is never seen
@@ -93,12 +109,12 @@
   --handle-line: 24px;
 }
 .blockRow[data-type="table"] > .gutter {
-  inset-inline-start: calc(var(--simple-table-inset, 2px) - 60px);
+  --handles-out: calc(60px - var(--simple-table-inset, 2px));
   --handle-line-top: 19px;
   --handle-line: 20px;
 }
 .blockRow[data-type="inline_database"] > .gutter {
-  inset-inline-start: -64px;
+  --handles-out: 64px;
   --handle-line-top: 0px;
   --handle-line: 40px;
 }
@@ -126,7 +142,7 @@
   --handle-line: 24px;
 }
 .blockRow[data-type="synced_block"] > .gutter {
-  inset-inline-start: -62px;
+  --handles-out: 62px;
   --handle-line-top: 7px;
 }
 .blockRow:is([data-type="image"], [data-type="video"], [data-type="pdf"], [data-type="embed"]) > .gutter {
@@ -196,6 +212,8 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.1s;
+  /* A stacking context at every opacity, as the handles are (.gutter). */
+  isolation: isolate;
 }
 .blockCommentAddButton {
   display: flex;
@@ -259,13 +277,16 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* A database's row, and one a database stands in, aren't looked into:
-     the mark is only ever on the row the pointer is on (trackBlockEnd), so
-     it is not asked the pointer's state either. Asked it, an inline
-     database's row was worked out with all it holds that any pointer state
-     shows (every table row's "+ ⋮⋮" and "열기") as the pointer came into the
-     table or left it. */
-  .blockRow[data-pointer-end="true"]:where(:not([data-type="inline_database"], [data-holds-database])):hover:not(:has(.blockRow:hover)) > .blockCommentAdd,
+  /* The mark is only ever on the row the pointer is on, not on a row
+     holding it (trackBlockEnd), so no row looks into the blocks it holds
+     for a hovered one: asked so (":has()" on the row), a toggle holding
+     30,000 lines had the browser restyle everything in it at each pointer
+     move or block chosen inside it, about 1.5 s at CPU ×1. A database's
+     row, and one a database stands in, aren't asked the pointer's state
+     either: asked it, an inline database's row was worked out with all it
+     holds that any pointer state shows (every table row's "+ ⋮⋮" and
+     "열기") as the pointer came into the table or left it. */
+  .blockRow[data-pointer-end="true"]:where(:not([data-type="inline_database"], [data-holds-database])):hover > .blockCommentAdd,
   .blockRow[data-pointer-end="true"]:where([data-type="inline_database"], [data-holds-database]) > .blockCommentAdd,
   .blockRow[data-pointer-end="true"][data-pointer-near="true"] > .blockCommentAdd {
     opacity: 1;
@@ -335,11 +356,10 @@
    with the menu ⌘/ opened (typed with the pointer resting on the "+", its
    tip goes too, IconTipButton). A block's
    are only ever shown for the row the pointer is on or beside, which alone
-   the key marks (typingFade.ts). */
+   the key marks (typingFade.ts); the others carry the key's flag themselves. */
 .blockGroup .blockRow[data-type][data-typing-pointed] > .gutter:not(:focus-visible, :focus-within),
 .blockGroup .blockRow[data-type][data-typing-pointed] > .blockCommentAdd:not(:focus-within),
-:global(:root[data-typing="true"])
-  :is(.simpleTableHandle, .simpleTableAdd, .simpleTableRangeGrip, .syncedToolbar):not(:hover, :focus-visible,
+:is(.simpleTableHandle, .simpleTableAdd, .simpleTableRangeGrip, .syncedToolbar)[data-typing="true"]:not(:hover, :focus-visible,
     :focus-within, [aria-expanded="true"], [data-chosen="true"], [data-menu-open="true"], [data-pointer-arrived="true"],
     :has([aria-expanded="true"])) {
   opacity: 0;
@@ -353,7 +373,7 @@
 }
 
 .blockGroup[data-block-type="column_list"] > .blockRow > .gutter {
-  inset-inline-start: -96px;
+  --handles-out: 96px;
   z-index: 2;
   align-items: flex-end;
   padding-top: 0;
@@ -386,7 +406,9 @@
   opacity: 0;
   pointer-events: none;
 }
-/* The caret's line asked by the handle, not by the row (above). A field of
+/* The caret's line by its row's mark (data-caret-row, nativeTiptapCaretLine.ts),
+   not by a rule reaching from the handle into the row's text, which had the
+   browser restyle all the row holds as a caret came or went. A field of
    the block's own — a database's name — keeps its caret with the keyboard
    put away (richCellCaretKept), and the block its "+ ⋮⋮".
    A focus in the row shows them only as a person put it there — a field's
@@ -401,7 +423,7 @@
 :global([data-touch="true"]) .blockGroup[data-selected="true"] > .blockRow[data-type][data-person-pressed] > .gutter,
 :global([data-touch="true"]) .blockGroup > .blockRow[data-type][data-handle-held] > .gutter,
 :global([data-touch="true"]) .blockGroup > .blockRow[data-type][data-caret-kept-in="true"] > .gutter,
-:global([data-touch="true"]) .blockGroup > .blockRow[data-type]:not([data-touch-typed]) > .gutter:has(~ .blockBody > * > * > [data-caret-block="true"]) {
+:global([data-touch="true"]) .blockGroup > .blockRow[data-type][data-caret-row]:not([data-touch-typed]) > .gutter {
   opacity: 1;
   pointer-events: auto;
 }
@@ -415,8 +437,8 @@
 }
 /* A menu or picker just closed over a still pointer leaves a block's "+ ⋮⋮"
    and "💬+" away, the pointer or the focus given back on them or not, until
-   the pointer moves (pointerHover.ts holdHoverUntilPointerMoves): above
-   every rule that shows them but an open menu's own. */
-:global(:root[data-pointer-still="closed"]) .blockRow > :is(.gutter, .blockCommentAdd):not([data-menu-open="true"]) {
+   the pointer moves (pointerHover.ts holdHoverUntilPointerMoves, whose mark
+   they carry): above every rule that shows them but an open menu's own. */
+.blockRow > :is(.gutter, .blockCommentAdd)[data-pointer-still="closed"]:not([data-menu-open="true"]) {
   opacity: 0 !important;
 }

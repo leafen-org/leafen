@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "การเริ่มต้นใช้งาน",
     "unreachable": "ไม่สามารถเข้าถึงเว็บไซต์นี้ได้",
-    "chatApp": "Claude",
+    "chatApp": "แอพ AI",
     "chatAsk": "ค้นหาบันทึกการประชุมสัปดาห์ที่แล้วใน Leafen",
     "chatAnswer": "พบใน “บันทึกการประชุม” ของ Leafen"
   }

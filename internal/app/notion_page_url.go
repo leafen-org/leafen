@@ -6,8 +6,8 @@ import (
 )
 
 // A page's url in the API names it as Notion's does (seen 2026-11-16, API
-// 2025-09-03, twenty-one titles): /p/, its title's slug, a dash and its ID's
-// 32 hexadecimal digits. The slug is the plain title with every run of
+// 2025-09-03, twenty-one titles): its title's slug, a dash and its ID's 32
+// hexadecimal digits, as a page's address (pagesPagePath, /pages/…). The slug is the plain title with every run of
 // anything but ASCII letters, digits and "_" made one "-", the dashes at
 // either end left out, then cut at 100 characters ("Café Ünï" → "Caf-n",
 // "w1365 한글 제목" → "w1365", "a/b c.d" → "a-b-c-d"). A title with nothing
@@ -28,9 +28,9 @@ func notionPageObjectURL(origin, publicID string, title []map[string]any) string
 		return notionPageURL(origin, publicID)
 	}
 	if slug := notionPageTitleSlug(notionRichTextPlain(title)); slug != "" {
-		return origin + "/p/" + slug + "-" + hexID
+		return origin + pagesPagePath(slug+"-"+hexID)
 	}
-	return origin + "/p/" + hexID
+	return origin + pagesPagePath(hexID)
 }
 
 // notionRowPageObjectURL is the url of a database row's page, titled by its

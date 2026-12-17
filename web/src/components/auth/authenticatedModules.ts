@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { desktopLandingHere } from "@/lib/desktopLanding";
 import { withLoadDeadline } from "@/lib/lazyScreen";
 import { chooserAtRoot } from "@/lib/pagesEntrance";
 import { fetchAhead } from "@/lib/startSettled";
@@ -19,8 +18,8 @@ function loadOnce<T>(load: () => Promise<T>) {
 }
 
 // Bounded as a screen's code is (lib/lazyScreen.ts), so a stalled load is asked again.
-export const loadAuthenticatedProduct = loadOnce(() => withLoadDeadline(import("../product/AuthenticatedProduct")));
-const loadSessionModule = loadOnce(() => withLoadDeadline(import("./AuthenticatedSession")));
+export const loadAuthenticatedProduct = loadOnce(() => withLoadDeadline(() => import("../product/AuthenticatedProduct")));
+const loadSessionModule = loadOnce(() => withLoadDeadline(() => import("./AuthenticatedSession")));
 
 export function loadAuthenticatedSession() {
   void loadAuthenticatedProduct().catch(() => undefined);
@@ -30,14 +29,14 @@ export function loadAuthenticatedSession() {
 /**
  * The session's code with the server's service chooser's, where this client
  * shows the chooser — a browser's root, a Mac or Windows app window
- * (lib/pagesEntrance.ts, lib/desktopLanding.ts) — for a way in that may land
+ * (lib/pagesEntrance.ts) — for a way in that may land
  * on it (a first setup, a sign-in at the root): the chooser then draws in the
  * same pass as the step before it, with no loading screen between them while
  * its code comes.
  */
 export function loadSessionWithChooser() {
   return loadAuthenticatedSession().then(async (module) => {
-    if (chooserAtRoot() || desktopLandingHere()) await module.preloadServiceChooser();
+    if (chooserAtRoot()) await module.preloadServiceChooser();
     return module;
   });
 }

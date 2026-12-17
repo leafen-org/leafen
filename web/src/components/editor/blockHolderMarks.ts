@@ -29,9 +29,24 @@ const ROW = `.${styles.blockRow}`;
 const TOP_BLOCK = `.${styles.blockGroup}[data-depth="0"]`;
 const DATABASE_ROW = '[data-type="inline_database"], [data-holds-database]';
 
+// Each watched editor's parts, as its marks follow them.
+const followed = new WeakMap<Element, ReadonlySet<Element>>();
+
+/**
+ * The parts the editor at `root` holds as its marks follow them — every
+ * picker, menu, card, list, window and tip drawn in it, and its databases —
+ * some perhaps gone or changed since (look at each); none while it isn't
+ * watched. What asks whether one is open in a page takes them from here
+ * rather than looking through all the page holds (lib/typingFade).
+ */
+export function followedEditorParts(root: Element): ReadonlySet<Element> | undefined {
+  return followed.get(root);
+}
+
 /** Keeps the marks on the rows and top blocks of the editor at `root` as what they hold comes and goes; returns how to stop. */
 export function watchBlockHolderMarks(root: HTMLElement): () => void {
   const parts = new Set<Element>();
+  followed.set(root, parts);
   const rows = new Set<HTMLElement>(), tops = new Set<HTMLElement>();
   // An element put in is looked through; one whose marks changed is looked at alone, as a part is
   // told by its own marks (PLACED): the editor's root, whose class the engine sets again at each
@@ -75,6 +90,7 @@ export function watchBlockHolderMarks(root: HTMLElement): () => void {
   look(root, true);
   mark();
   return () => {
+    if (followed.get(root) === parts) followed.delete(root);
     watcher.disconnect();
     layers.disconnect();
     swap(rows, new Set(), "holdsOverlay");

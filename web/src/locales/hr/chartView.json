@@ -31,9 +31,6 @@
     "donut": "Prsten",
     "number": "Broj"
   },
-  "dateRangeDays_one": "{{count}} dan",
-  "dateRangeDays_few": "{{count}} dana",
-  "dateRangeDays_other": "{{count}} dana",
   "empty": "Prazno",
   "legend": "Legenda",
   "missingProperty": "spremljeno svojstvo",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Još nema podataka za grafikon",
   "noGroupPropertyDesc": "Dodajte svojstvo odabira, statusa, osobe, potvrdnog okvira, datuma, broja ili teksta da biste grupirali ovaj grafikon.",
   "total": "Ukupno",
+  "donutCenterNames": {
+    "sum": "Zbroj {{property}}",
+    "average": "Prosjek {{property}}",
+    "median": "Medijan {{property}}",
+    "min": "Minimum {{property}}",
+    "max": "Maksimum {{property}}",
+    "unique": "Jedinstveno {{property}}"
+  },
   "unsupportedAggregateDesc": "Nije moguće izračunati {{aggregate}} iz {{property}}. Odaberite kompatibilno svojstvo ili izračun.",
   "unsupportedAggregateTitle": "Ovaj izračun grafikona nije dostupan",
   "untitledProperty": "Bez naslova",
@@ -216,7 +221,7 @@
   "pictureFileName": "Grafikon",
   "editChart": "Uredi grafikon",
   "chartSettings": "Postavke grafikona",
-  "valueOfProperty": "{{aggregate}} za {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} od {{property}}",
   "dateBy": {
     "relative": "Relativno",

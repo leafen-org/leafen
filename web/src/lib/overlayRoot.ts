@@ -21,6 +21,22 @@ export function overlayRoot(): HTMLElement {
   return root;
 }
 
+/**
+ * The layers over the page that `selector` names, oldest first: those the
+ * body holds beside the app, and those drawn into the box at its end
+ * (overlayRoot) — a peek, a window. Only the layers themselves are looked
+ * at, never what is drawn in them or the page: a long page's tens of
+ * thousands of boxes were gone through at each window, menu or key.
+ */
+export function layersOverPage(selector: string): Element[] {
+  const found: Element[] = [];
+  for (const layer of document.body.children) {
+    if (layer.id === "root") continue;
+    for (const one of layer.hasAttribute("data-overlay-root") ? layer.children : [layer]) if (one.matches(selector)) found.push(one);
+  }
+  return found;
+}
+
 /** React's createPortal, a layer for the body drawn into the box at its end (overlayRoot). */
 export function createPortal(...[children, container, key]: Parameters<typeof reactCreatePortal>): ReturnType<typeof reactCreatePortal> {
   return reactCreatePortal(children, typeof document !== "undefined" && container === document.body ? overlayRoot() : container, key);

@@ -40,6 +40,7 @@
     { "goName": "errorCodeNotionImportNotFound", "tsName": "notFound", "value": "LEAFEN_NOTION_IMPORT_NOT_FOUND" },
     { "goName": "errorCodeNotionImportProviderFailed", "tsName": "providerFailed", "value": "LEAFEN_NOTION_IMPORT_PROVIDER_FAILED" },
     { "goName": "errorCodeNotionImportProviderLimited", "tsName": "providerLimited", "value": "LEAFEN_NOTION_IMPORT_PROVIDER_LIMITED" },
+    { "goName": "errorCodeNotionImportProviderBlocked", "tsName": "providerBlocked", "value": "LEAFEN_NOTION_IMPORT_PROVIDER_BLOCKED" },
     { "goName": "errorCodeNotionImportProviderUnreachable", "tsName": "providerUnreachable", "value": "LEAFEN_NOTION_IMPORT_PROVIDER_UNREACHABLE" },
     { "goName": "errorCodeNotionImportTokenRejected", "tsName": "tokenRejected", "value": "LEAFEN_NOTION_IMPORT_TOKEN_REJECTED" },
     { "goName": "errorCodeNotionImportFileTransient", "tsName": "fileTransient", "value": "LEAFEN_NOTION_IMPORT_FILE_TRANSIENT" },
@@ -329,7 +330,8 @@
         { "goName": "Tally", "jsonName": "tally", "goType": "*notionMigrationRunTally", "tsType": "NativeNotionMigrationRunTally | null", "optional": true },
         { "goName": "MovedAsOf", "jsonName": "movedAsOf", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "LeftSay", "jsonName": "leftSay", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "PercentDone", "jsonName": "percentDone", "goType": "int", "tsType": "number", "optional": true }
+        { "goName": "PercentDone", "jsonName": "percentDone", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "WaitUntil", "jsonName": "waitUntil", "goType": "int64", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -721,6 +723,12 @@
         { "goName": "PeopleMapped", "jsonName": "peopleMapped", "goType": "int", "tsType": "number" },
         { "goName": "PeopleSkippedPages", "jsonName": "peopleSkippedPages", "goType": "int", "tsType": "number" },
         { "goName": "PeopleKept", "jsonName": "peopleKept", "goType": "int", "tsType": "number" },
+        { "goName": "PeopleNotInvited", "jsonName": "peopleNotInvited", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "PeopleInviteRefused", "jsonName": "peopleInviteRefused", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "PeopleInvited", "jsonName": "peopleInvited", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "PeopleMailLater", "jsonName": "peopleMailLater", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "PeopleMailLaterUntil", "jsonName": "peopleMailLaterUntil", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "PeopleMailUnsent", "jsonName": "peopleMailUnsent", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "BlocksRemoved", "jsonName": "blocksRemoved", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "BlocksKept", "jsonName": "blocksKept", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "BlocksMoved", "jsonName": "blocksMoved", "goType": "int", "tsType": "number", "optional": true },

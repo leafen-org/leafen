@@ -34,6 +34,12 @@
       "path": "/database-rows/{rowId}/page/trash"
     },
     {
+      "goName": "databaseRowPageTrashAlong",
+      "tsName": "trashAlong",
+      "method": "GET",
+      "path": "/database-rows/{rowId}/page/trash-along"
+    },
+    {
       "goName": "databaseRowPageArchive",
       "tsName": "archive",
       "method": "PUT",
@@ -229,6 +235,13 @@
           "jsonName": "subitemParentId",
           "goType": "*string",
           "tsType": "string | null"
+        },
+        {
+          "goName": "HoldsSubitems",
+          "jsonName": "holdsSubitems",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         },
         {
           "goName": "Position",
@@ -529,6 +542,13 @@
           "optional": true
         },
         {
+          "goName": "RestoreClosed",
+          "jsonName": "restoreClosed",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "ManageAccess",
           "jsonName": "manageAccess",
           "goType": "bool",
@@ -540,6 +560,13 @@
           "jsonName": "relatedPages",
           "goType": "[]databaseRowPageRelatedPageWire",
           "tsType": "DatabaseRowPageRelatedPage[]",
+          "optional": true
+        },
+        {
+          "goName": "RelatedProperties",
+          "jsonName": "relatedProperties",
+          "goType": "map[string][]databaseRowPagePropertyWire",
+          "tsType": "Record<string, DatabaseRowPageProperty[]>",
           "optional": true
         },
         {
@@ -624,6 +651,13 @@
           "jsonName": "untitledName",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "Values",
+          "jsonName": "values",
+          "goType": "json.RawMessage",
+          "tsType": "Record<string, DatabaseRowPageValue>",
           "optional": true
         }
       ]
@@ -906,6 +940,27 @@
           "jsonName": "expectedAuthorityRevision",
           "goType": "int",
           "tsType": "number"
+        },
+        {
+          "goName": "MutationID",
+          "jsonName": "mutationId",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "MadeMsAgo",
+          "jsonName": "madeMsAgo",
+          "goType": "*int64",
+          "tsType": "number",
+          "optional": true
+        },
+        {
+          "goName": "After",
+          "jsonName": "after",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
         }
       ]
     },
@@ -1018,6 +1073,20 @@
           "goType": "*string",
           "tsType": "string",
           "optional": true
+        },
+        {
+          "goName": "MutationID",
+          "jsonName": "mutationId",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "AsHeld",
+          "jsonName": "asHeld",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },
@@ -1036,6 +1105,27 @@
           "jsonName": "expectedAuthorityRevision",
           "goType": "int",
           "tsType": "number"
+        },
+        {
+          "goName": "MutationID",
+          "jsonName": "mutationId",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "MadeMsAgo",
+          "jsonName": "madeMsAgo",
+          "goType": "*int64",
+          "tsType": "number",
+          "optional": true
+        },
+        {
+          "goName": "After",
+          "jsonName": "after",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
         }
       ]
     },
@@ -1290,6 +1380,20 @@
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
+        },
+        {
+          "goName": "MadeMsAgo",
+          "jsonName": "madeMsAgo",
+          "goType": "*int64",
+          "tsType": "number",
+          "optional": true
+        },
+        {
+          "goName": "After",
+          "jsonName": "after",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
         }
       ]
     },
@@ -1432,6 +1536,38 @@
           "goType": "*bool",
           "tsType": "boolean | null",
           "optional": true
+        },
+        {
+          "goName": "MadeMsAgo",
+          "jsonName": "madeMsAgo",
+          "goType": "*int64",
+          "tsType": "number",
+          "optional": true
+        },
+        {
+          "goName": "After",
+          "jsonName": "after",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "goName": "databaseRowPageTrashAlongResponse",
+      "tsName": "DatabaseRowPageTrashAlongResponse",
+      "fields": [
+        {
+          "goName": "RowID",
+          "jsonName": "rowId",
+          "goType": "string",
+          "tsType": "string"
+        },
+        {
+          "goName": "Subitems",
+          "jsonName": "subitems",
+          "goType": "int",
+          "tsType": "number"
         }
       ]
     },

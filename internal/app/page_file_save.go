@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"github.com/google/uuid"
@@ -51,6 +50,9 @@ type pageFileOpener struct {
 type pageFileSaveInput struct {
 	FileID      string `json:"fileId"`
 	BaseVersion string `json:"baseVersion"`
+	// Service names the service whose screen saved it, which the page's
+	// history names (page_file_service_save.go); none for an app or a person.
+	Service string `json:"service"`
 }
 
 type pageFileCopyInput struct {
@@ -61,6 +63,8 @@ type pageFileCopyInput struct {
 	// number from 2 (2026-11-07: a second conflict copy took the first's
 	// name, and the page held two of one name). Words are the caller's.
 	NumberedName string `json:"numberedName"`
+	// Service, as a save's (pageFileSaveInput).
+	Service string `json:"service"`
 }
 
 type pageFileVersion struct {
@@ -75,7 +79,7 @@ type pageFileVersion struct {
 }
 
 func registerPageFileSaveRoutes(event *core.ServeEvent) {
-	limit := apis.BodyLimit(4096)
+	limit := requestBodyLimit(4096)
 	event.Router.PUT(apiRoot+"/pages/{pageId}/blocks/{blockId}/file", savePageBlockFileRoute).Bind(limit)
 	event.Router.PUT(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-attach", attachPageBlockFileRoute).Bind(limit)
 	event.Router.POST(apiRoot+"/pages/{pageId}/blocks/{blockId}/file-copy", copyPageBlockFileRoute).Bind(limit)
@@ -210,6 +214,7 @@ func copyPageBlockFileRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	namePageFileService(event, personID, input.Service)
 	copied, blockID, err := insertPageFileCopy(event.Request.Context(), event.App, personID, block, record, strings.TrimSpace(input.Name), strings.TrimSpace(input.NumberedName))
 	if answered, answer := answerPageWrite(event, personID, block.PageID, err, false, "page-file-copy"); answered {
 		return answer
@@ -345,6 +350,7 @@ func savePageBlockFileRoute(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
+	namePageFileService(event, personID, input.Service)
 	persistence, ok := event.App.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
 		return apiError(event, http.StatusInternalServerError, errorCodePageFileSaveInvalid, "The file couldn't be saved.")

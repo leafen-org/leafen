@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Storitve",
+    "failed": "Ta aplikacija se ni odprla.",
+    "opening": "Odpiranje …",
+    "again": "Poskusite znova",
+    "unreachable": "Leafen se ni odzval.",
+    "app_not_found": "Na tem naslovu ni nameščene aplikacije.",
+    "not_given": "Ta aplikacija ni odprta za vaš račun. Skrbnik strežnika določi, kdo jo sme uporabljati.",
+    "place_not_found": "Ta različica aplikacije tukaj ne prikazuje ničesar.",
+    "log_in": "Prijavite se, da vidite to aplikacijo.",
+    "app_paused": "Ta aplikacija je zaustavljena. Skrbnik strežnika jo lahko znova vklopi."
+  },
+  "allow": {
+    "title": "{app} prosi za uporabo teh stvari v vašem imenu",
+    "held": "Kaj {app} počne v vašem imenu",
+    "note": "Vidi samo to, kar lahko vidite vi, in kar spremeni, nosi vaše ime. Ne more dostopati do vaše prijave, vaših ključev ali upravljanja tega strežnika ali vaše organizacije.",
+    "back": "Dovoljenje lahko kadar koli odvzamete na vrhu aplikacije.",
+    "allow": "Dovoli in odpri",
+    "without": "Odpri brez dovoljenja",
+    "allowOnly": "Dovoli",
+    "end": "Odvzemi",
+    "close": "Zapri",
+    "ended": "Zdaj ni dovoljeno. Kar aplikacija zahteva v vašem imenu, je zavrnjeno.",
+    "unreviewed": "Leafen te aplikacije ni pregledal: vaš skrbnik jo je namestil zunaj Leafenovega seznama aplikacij.",
+    "button": "Kaj lahko počne",
+    "notices": "Obveščaj me",
+    "schedules": "Ob določenih časih, v vašem imenu",
+    "unreachable": "Leafen se ni odzval.",
+    "refusals.uses_changed": "Aplikacija se je spremenila, odkar je bila ta stran odprta. Ponovno naložite stran.",
+    "failed": "To ni uspelo. Poskusite znova."
+  },
+  "asks": {
+    "title": "{app} prosi, da to stori v vašem imenu",
+    "final": "Tega ni mogoče razveljaviti.",
+    "once": "Če dovolite, se to izvede enkrat.",
+    "sent": "Kaj še pošilja",
+    "allow": "Dovoli",
+    "decline": "Zavrni",
+    "close": "Zapri",
+    "changed": "Medtem ko je bilo to odprto, se je spremenilo, kaj bi aplikacija storila. Znova preberite.",
+    "gone": "Ta zahteva ni več v čakanju.",
+    "failed": "Ni bilo izvedeno.",
+    "unreachable": "Leafen se ni odzval. Preden poskusite znova, preverite, ali je bilo že izvedeno."
+  },
+  "seat": {
+    "notAllowed": "{app} niste dovolili, da deluje v vašem imenu, zato morda nekaj manjka.",
+    "allow": "Dovoli v aplikaciji",
+    "waits": "{app} čaka na vaš odgovor.",
+    "answer": "Odgovori v aplikaciji"
+  },
+  "uses": {
+    "read": "bere",
+    "change": "bere in spreminja",
+    "gone": "ni na tem strežniku",
+    "fresh": "novo",
+    "services.pages": "Strani",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} zahteva, da vnesete {name}",
+    "lead": "Leafen jo hrani šifrirano in jo vstavi samo na mesto, kjer se {app} z njo poveže. Aplikacija je nikoli ne vidi.",
+    "save": "Shrani",
+    "cancel": "Prekliči",
+    "remove": "Odstrani moje podatke",
+    "off": "Skrbnik strežnika ni dovolil, da bi uporabniki tej aplikaciji dali svoje poverilnice.",
+    "invalid": "Izpolnite vsa polja, vsako v eni vrstici.",
+    "failed": "Ni bilo shranjeno.",
+    "unreachable": "Leafen se ni odzval. Poskusite znova."
+  },
+  "guest": {
+    "gone": "Ta povezava je potekla ali je bila preklicana. Prosite osebo, ki vam jo je dala, naj vam pošlje novo.",
+    "unreachable": "Leafen se ni odzval. Poskusite znova čez trenutek."
+  }
+}

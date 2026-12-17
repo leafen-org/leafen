@@ -5,6 +5,8 @@ import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
 import { nativeNotionImportErrorCodes } from "@/notionImportWire.generated";
 import { databaseAutomationErrorCodes } from "@/databaseAutomationWire.generated";
 import { organizationErrorCodes } from "@/organizationWire.generated";
+import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
+import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
 import { limitWithWait } from "./retryWait";
 import { isRefusedForNow } from "./serverBusy";
 import { isUncertainWrite } from "./uncertainWrites";
@@ -34,7 +36,6 @@ const KNOWN_BACKEND_ERROR_KEYS: Record<string, string> = {
   "Only admin, member, and guest roles can be assigned.": "onlyAssignableRoles",
   "Workspace member was not found.": "memberNotFound",
   "Workspace invitation was not found.": "invitationNotFound",
-  "This workspace has too many invitations waiting. Cancel some first.": "invitationsFull",
   "Workspace owner transfer target must be another member.": "transferTargetMustBeMember",
   "Email is required.": "emailRequired",
   "Email is invalid.": "emailInvalid",
@@ -43,7 +44,8 @@ const KNOWN_BACKEND_ERROR_KEYS: Record<string, string> = {
   "Workspace URL is already in use.": "workspaceUrlInUse",
 };
 
-// Error codes whose reason the reader should see in their own words.
+// Error codes whose reason the reader should see in their own words: a key of
+// settingsErrors:backend, or another catalog's with its name before ":".
 const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   LEAFEN_MCP_CONNECTION_CAPACITY: "mcpConnectionsFull",
   // An organization group's name another of its groups has, a SCIM one too, and a workspace group's another of its groups has.
@@ -58,8 +60,21 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   [enterpriseDLPErrorCodes.policyBlocked]: "dlpPolicyBlocked",
   LEAFEN_ORGANIZATION_STORAGE_LIMIT_EXCEEDED: "organizationStorageLimitExceeded",
   LEAFEN_LEGAL_HOLD_PREVENTS_PERMANENT_DELETE: "legalHoldKeeps",
-  // An added person the organization deactivated (2026-11-06: it read "couldn't add").
-  LEAFEN_WORKSPACE_MEMBER_DEACTIVATED: "memberDeactivated",
+  // Why someone wasn't invited, added or asked for, wherever that is done —
+  // the add window, the share window, "@"'s invite, an invitation by name, a
+  // request approved in the inbox or settings, joining by a link —: each
+  // read "couldn't add the member" or "couldn't invite", with the reason the
+  // server gave dropped.
+  [workspaceMembershipErrorCodes.memberDeactivated]: "memberDeactivated",
+  [workspaceMembershipErrorCodes.memberInvitationsFull]: "invitationsFull",
+  [workspaceMembershipErrorCodes.memberAddInvalid]: "memberAddInvalid",
+  [workspaceMembershipErrorCodes.memberAddDisabled]: "workspaceSettingsDialog:memberAddDisabledNotice",
+  LEAFEN_EXTERNAL_WORKSPACES_DISABLED: "externalWorkspacesDisabled",
+  LEAFEN_USER_NOT_FOUND: "accountGone",
+  [accessRequestErrorCodes.alreadyMember]: "alreadyMember",
+  [accessRequestErrorCodes.notAllowed]: "requestNotTaken",
+  [accessRequestErrorCodes.guestInviteRequiresApproval]: "topBar:guestInviteNeedsApproval",
+  [organizationErrorCodes.sharingSecurityBlocked]: "topBar:sharingSecurityBlocked",
   LEAFEN_ORGANIZATION_STORAGE_RECONCILIATION_PENDING: "organizationStorageRecounting",
   // Which version, and that another will do (2026-11-04: it read "couldn't change the app").
   LEAFEN_APP_REVOKED: "appVersionRevoked",
@@ -172,7 +187,7 @@ function knownErrorText(error: unknown, readsAgain = false): string | null {
   const dlpRule = dlpRuleRefusal(error);
   if (dlpRule) return dlpRule;
   const codeKey = typeof code === "string" ? KNOWN_BACKEND_ERROR_CODES[code] : undefined;
-  if (codeKey) return i18next.t(`settingsErrors:backend.${codeKey}`);
+  if (codeKey) return i18next.t(codeKey.includes(":") ? codeKey : `settingsErrors:backend.${codeKey}`);
   const knownKey = KNOWN_BACKEND_ERROR_KEYS[messageText(error).trim()];
   return knownKey ? i18next.t(`settingsErrors:backend.${knownKey}`) : null;
 }

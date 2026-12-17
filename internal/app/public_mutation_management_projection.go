@@ -19,7 +19,7 @@ func populatePublicMutationPrincipalDirectory(
 	ctx context.Context,
 	app core.App,
 	authorization pageAuthorization,
-	principalCursor string,
+	read shareWindowRead,
 	includePrincipals bool,
 	state *publicMutationState,
 ) error {
@@ -61,7 +61,7 @@ func populatePublicMutationPrincipalDirectory(
 		return err
 	}
 	cursor, err := decodePublicMutationPrincipalCursor(
-		principalCursor, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID,
+		read.Principal, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID,
 		state.Revision, authority,
 	)
 	if err != nil {
@@ -73,9 +73,16 @@ func populatePublicMutationPrincipalDirectory(
 	if err != nil || guest {
 		return err
 	}
-	options, err := loadWorkspacePrincipalDirectory(
-		ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, cursor.ID, publicMutationPrincipalWindow+1, true,
-	)
+	var options []storedWorkspacePrincipalOption
+	if read.Words != "" {
+		options, err = searchWorkspacePrincipals(
+			ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, read.Words, publicMutationPrincipalWindow, true,
+		)
+	} else {
+		options, err = loadWorkspacePrincipalDirectory(
+			ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, cursor.ID, publicMutationPrincipalWindow+1, true,
+		)
+	}
 	if err != nil {
 		if errors.Is(err, errWorkspacePrincipalDirectoryInvalid) {
 			return errPublicMutationCursor

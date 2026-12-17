@@ -38,64 +38,89 @@ func wakeRowPageContentCleanup(app core.App) error {
 }
 
 // cleanRowPageContentSlice clears a bounded part of one queued database
-// page's content and reports whether more is queued.
+// page's content and reports whether more is queued. A page that fails rests,
+// the others going on (block_trash_purge.go).
 func cleanRowPageContentSlice(app core.App) (bool, error) {
-	return cleanRowPageContentSliceIn(app, "")
-}
-
-// cleanRowPageContentSliceIn is cleanRowPageContentSlice for one workspace's
-// queue, or all with none: a workspace being deleted clears its own before
-// its queue goes (workspace_deletion_cleanup.go).
-func cleanRowPageContentSliceIn(app core.App, workspaceID string) (bool, error) {
-	queued := struct {
-		PageID string `db:"page_id"`
-		Lane   int    `db:"lane"`
-	}{}
-	// The queue's first entry by its queued order, or the workspace's first by
-	// its own (idx_leafen_row_page_content_cleanup_workspace_queue), not a walk
-	// of the whole queue past other workspaces' entries; and whether any is
-	// left.
-	pick := `SELECT [[page_id]], [[lane]] FROM {{leafen_row_page_content_cleanup}} ORDER BY [[queued_at]], [[page_id]] LIMIT 1`
-	left := `SELECT EXISTS (SELECT 1 FROM {{leafen_row_page_content_cleanup}})`
-	if workspaceID != "" {
-		pick = `SELECT [[page_id]], [[lane]] FROM {{leafen_row_page_content_cleanup}} WHERE [[workspace_id]] = {:workspace}
-			ORDER BY [[queued_at]], [[page_id]] LIMIT 1`
-		left = `SELECT EXISTS (SELECT 1 FROM {{leafen_row_page_content_cleanup}} WHERE [[workspace_id]] = {:workspace})`
-	}
-	err := app.DB().NewQuery(pick).Bind(dbx.Params{"workspace": workspaceID}).One(&queued)
+	params := dbx.Params{}
+	leftOut := ` WHERE 1` + trashRetentionLeftOut(app, trashRetentionRowContent, "[[page_id]]", params)
+	pageID := ""
+	err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_row_page_content_cleanup}}` + leftOut + `
+		ORDER BY [[queued_at]], [[page_id]] LIMIT 1`).Bind(params).Row(&pageID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
+	if err := retireTrashItem(app, trashRetentionRowContent, pageID, func(txApp core.App) error {
+		return cleanRowPageContentOf(txApp, pageID)
+	}); err != nil {
+		return false, err
+	}
+	params = dbx.Params{}
+	leftOut = ` WHERE 1` + trashRetentionLeftOut(app, trashRetentionRowContent, "[[page_id]]", params)
+	var more bool
+	err = app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_row_page_content_cleanup}}` + leftOut + `)`).Bind(params).Row(&more)
+	return more, err
+}
+
+// cleanRowPageContentSliceIn is cleanRowPageContentSlice for one workspace's
+// queue: a workspace being deleted clears its own before its queue goes
+// (workspace_deletion_cleanup.go), and stops at a page that fails.
+func cleanRowPageContentSliceIn(app core.App, workspaceID string) (bool, error) {
+	// The workspace's first by its own order
+	// (idx_leafen_row_page_content_cleanup_workspace_queue), not a walk of the
+	// whole queue past other workspaces' entries; and whether any is left.
+	pageID := ""
+	err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_row_page_content_cleanup}} WHERE [[workspace_id]] = {:workspace}
+		ORDER BY [[queued_at]], [[page_id]] LIMIT 1`).Bind(dbx.Params{"workspace": workspaceID}).Row(&pageID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := cleanRowPageContentOf(app, pageID); err != nil {
+		return false, err
+	}
+	var more bool
+	err = app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_row_page_content_cleanup}} WHERE [[workspace_id]] = {:workspace})`).
+		Bind(dbx.Params{"workspace": workspaceID}).Row(&more)
+	return more, err
+}
+
+// cleanRowPageContentOf clears a bounded part of a queued database page's
+// content, and takes the page off the queue once it is all gone.
+func cleanRowPageContentOf(app core.App, pageID string) error {
+	lane := 0
+	if err := app.DB().NewQuery(`SELECT [[lane]] FROM {{leafen_row_page_content_cleanup}} WHERE [[page_id]] = {:id}`).
+		Bind(dbx.Params{"id": pageID}).Row(&lane); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
 	// The row page is gone; a page of the same ID again would not be its.
 	var page int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": queued.PageID}).Row(&page); err != nil {
-		return false, err
+		Bind(dbx.Params{"id": pageID}).Row(&page); err != nil {
+		return err
 	}
-	lane := queued.Lane
 	for runs := 0; page == 0 && lane < pagePermanentDeleteCleanupLaneCount && runs < rowPageContentCleanupTurn; runs++ {
-		more, err := cleanPagePermanentDeleteResidueLane(app, queued.PageID, lane)
+		more, err := cleanPagePermanentDeleteResidueLane(app, pageID, lane)
 		if err != nil {
-			return false, err
+			return err
 		}
 		if !more {
 			lane++
 		}
 	}
 	if page != 0 || lane >= pagePermanentDeleteCleanupLaneCount {
-		_, err = app.DB().NewQuery(`DELETE FROM {{leafen_row_page_content_cleanup}} WHERE [[page_id]] = {:id}`).
-			Bind(dbx.Params{"id": queued.PageID}).Execute()
-	} else {
-		_, err = app.DB().NewQuery(`UPDATE {{leafen_row_page_content_cleanup}} SET [[lane]] = {:lane} WHERE [[page_id]] = {:id}`).
-			Bind(dbx.Params{"id": queued.PageID, "lane": lane}).Execute()
+		_, err := app.DB().NewQuery(`DELETE FROM {{leafen_row_page_content_cleanup}} WHERE [[page_id]] = {:id}`).
+			Bind(dbx.Params{"id": pageID}).Execute()
+		return err
 	}
-	if err != nil {
-		return false, err
-	}
-	var more bool
-	err = app.DB().NewQuery(left).Bind(dbx.Params{"workspace": workspaceID}).Row(&more)
-	return more, err
+	_, err := app.DB().NewQuery(`UPDATE {{leafen_row_page_content_cleanup}} SET [[lane]] = {:lane} WHERE [[page_id]] = {:id}`).
+		Bind(dbx.Params{"id": pageID, "lane": lane}).Execute()
+	return err
 }

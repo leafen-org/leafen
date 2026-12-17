@@ -264,7 +264,13 @@
     "replaceNamed": "Nahradit {{fileName}}",
     "loadFailed": "Soubor se nepodařilo načíst.",
     "downloadBlocked": "Vaše organizace blokuje stahování souborů",
-    "downloadUnavailable": "Stahování není k dispozici"
+    "downloadUnavailable": "Stahování není k dispozici",
+    "saveCopyToDrive": "Uložit kopii na Disk Google",
+    "savingCopyToDrive": "Ukládání kopie „{{name}}“ na Můj disk…",
+    "savedCopyToDrive": "Kopie uložena na Můj disk",
+    "openInDrive": "Otevřít na Disku",
+    "copyToDriveFailed": "Nepodařilo se uložit kopii na Disk Google.",
+    "copyToDriveNoRoom": "Na vašem disku není dost místa, takže se kopie neuložila."
   },
   "childPage": {
     "iconFailed": "Nepodařilo se změnit ikonu stránky",
@@ -653,12 +659,15 @@
     "phoneChoose": "Vybrat soubor"
   },
   "appBlock": {
-    "mark": "Aplikace",
-    "markNamed": "Aplikace · {{app}}",
-    "markHint": "Toto zobrazuje aplikace ve svém vlastním rámci; vidí jen to, co smí z této stránky přečíst.",
+    "mark": "Plugin stránky",
+    "platformMark": "Aplikace",
+    "markNamed": "Plugin stránky · {{app}}",
+    "platformMarkNamed": "Aplikace · {{app}}",
+    "markHint": "Tento plugin jej zobrazuje ve svém vlastním rámu; ten vidí jen to, co plugin smí z této stránky přečíst.",
+    "platformMarkHint": "Toto zobrazuje aplikace ve svém vlastním rámci; vidí jen to, co smí z této stránky přečíst.",
     "more": "Další",
-    "loading": "Otevírání aplikace…",
-    "signedOut": "Bloky aplikací se na publikované stránce nezobrazují.",
+    "loading": "Otevírání bloku…",
+    "signedOut": "Tento blok se na publikované stránce nezobrazuje.",
     "openInLeafen": "Otevřít v Leafenu"
   },
   "blockEmpty": {

@@ -61,7 +61,7 @@ export type DashboardWidgetEditing = {
   sources: readonly { id: string; title: string; name: string }[];
   /** Whether a new widget asks its source first (dashboardWidgetEditing). */
   asksSource: boolean;
-  /** The database's views a new widget can take after: its tabs and widgets. */
+  /** The database's views a new widget can take after: this dashboard's widgets, then its tabs, a dashboard by its widgets. */
   views: readonly GraphView[];
   add(dataSourceId: string, type: GraphViewType, placement: DashboardPlacement): Promise<GraphView | null>;
   /** A chart of the source asked for, which the database links with it where it neither holds nor links it. */

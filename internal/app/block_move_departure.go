@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -33,17 +34,17 @@ func blockMoveDeparture(raw string, roots, made []string) ([]graphOperation, err
 	operations := []graphOperation{}
 	if len(made) == 0 || json.Unmarshal([]byte(raw), &operations) != nil ||
 		len(operations) == 0 || len(operations) > maxBlockMoveDepartureOperations*len(made) {
-		return nil, errBlockMoveInvalid
+		return nil, blockMoveRefused("%s", blockMoveDepartureShape)
 	}
 	moving, pages, linked := blockMoveIDSet(roots), blockMoveIDSet(made), map[string]bool{}
 	for _, operation := range operations {
 		if operation.Kind != graphOperationKindUpsertBlock || operation.Block == nil ||
 			operation.Block.Type != graphBlockTypeLinkToPage || moving[nativeIDWithDashes(operation.Block.ID)] {
-			return nil, errBlockMoveInvalid
+			return nil, blockMoveRefused("%s", blockMoveDepartureShape)
 		}
 		target := blockMoveLinkTarget(*operation.Block)
 		if !pages[target] || linked[target] {
-			return nil, errBlockMoveInvalid
+			return nil, blockMoveRefused("%s", blockMoveDepartureShape)
 		}
 		linked[target] = true
 	}
@@ -81,7 +82,7 @@ func blockMoveDepartureStanding(app core.App, doc *crdt.Doc, job storedBlockMove
 	view := newStructuralMetadataView(doc)
 	standing, departed := []graphOperation{}, map[string]string{}
 	var end *string
-	for _, operation := range placement.Departure {
+	for _, operation := range blockMoveDepartureInOrder(placement) {
 		link := *operation.Block
 		link.ID = nativeIDWithDashes(link.ID)
 		lineID := blockMoveLinkTarget(link)
@@ -126,6 +127,29 @@ func blockMoveDepartureStanding(app core.App, doc *crdt.Doc, job storedBlockMove
 		departed[lineID] = link.ID
 	}
 	return standing, nil
+}
+
+// blockMoveDepartureInOrder is a departure change's links as their lines
+// stood, each after the links of the lines right before it, however the
+// change names them: links that go first stand in the order they are made.
+func blockMoveDepartureInOrder(placement blockMovePlacement) []graphOperation {
+	links := make(map[string]graphOperation, len(placement.Departure))
+	for _, operation := range placement.Departure {
+		links[blockMoveLinkTarget(*operation.Block)] = operation
+	}
+	ordered, passed := make([]graphOperation, 0, len(links)), map[string]bool{}
+	for _, operation := range placement.Departure {
+		run := []graphOperation{}
+		for lineID := blockMoveLinkTarget(*operation.Block); lineID != "" && !passed[lineID]; lineID = placement.Before[lineID] {
+			passed[lineID] = true
+			if link, left := links[lineID]; left {
+				run = append(run, link)
+			}
+		}
+		slices.Reverse(run)
+		ordered = append(ordered, run...)
+	}
+	return ordered
 }
 
 // blockMoveSpot is where a departed line's link goes: inside parentID, after

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { GraphBlock, GraphTextSpan } from "@/contentGraph";
 import { requestEditorBlockCommand, requestEditorBlockSelection } from "./editorCommands";
+import { dropTextRangeIn } from "./editorScope";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { chordLetter, matchesKeyboardShortcut, primaryModifier, shortcutModifierHeld } from "@/lib/keyboardShortcuts";
 import { isTextField } from "@/lib/menuKeyboard";
 import { placeCaretInCell, readTableCells, writeTableCells } from "./simpleTableClipboard";
+import { cellAfterMove, cellsAfterMove, type TableLinesMoved } from "./simpleTableLinesMoved";
 import { mergeSpanAt, spanWithMerges, type SimpleTableMergeSpan } from "./simpleTableMerges";
 import { shortcutTextMark } from "./editorInputModel";
 import { tableCaretQuiet } from "./simpleTableQuietCaret";
@@ -18,8 +20,8 @@ export type TableCell = { row: number; column: number };
  * line — which shows its grip blue.
  */
 export type TableCellRange = { from: TableCell; to: TableCell; line?: "row" | "column";
-  /** Chosen by Shift and a press on its "to" cell, before whose words a typed letter goes. */
-  pressed?: true };
+  /** Chosen by Shift and a press on its "to" cell, before whose words a typed letter goes; a merge's or an unmerge's, none. */
+  pressed?: true; letters?: "dropped" | "held" };
 /** What a chosen line's keys do: Backspace or Delete deletes it, ⌘D duplicates it. */
 export type TableLineKey = "delete" | "duplicate";
 export type TableRangeCorner = "tl" | "tr" | "bl" | "br";
@@ -300,13 +302,17 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       // A typed letter goes to the end of the range's last cell, the range or
       // line let go ("q" on its second row makes "c2q", "k" over a1:b2
       // "b2k"); over cells chosen by Shift and a press, before the pressed
-      // cell's words ("Z표E2").
+      // cell's words ("Z표E2"). The cells a merge or an unmerge just chose
+      // take none: merged, they are let go with it; unmerged, they stay.
       if (event.key.length === 1 && !shortcutModifierHeld(event) && !imeContinuing(event)) {
+        if (range.letters) { event.preventDefault(); event.stopPropagation(); }
+        if (range.letters === "held") return;
+        if (range.letters) dropTextRangeIn(canvasRef.current?.closest('[contenteditable="true"]') ?? null);
         const { bottom, right } = tableRangeSpan(range), at = range.pressed ? range.to : { row: bottom, column: right };
         // A merged cell there takes it in its first cell.
         const merged = mergeSpanAt(current.current.spans, at.row, at.column);
         const row = current.current.rows[merged?.top ?? at.row];
-        if (row) placeCaretInCell(canvasRef.current, row.id, merged?.left ?? at.column, range.pressed ? "start" : "end");
+        if (row && !range.letters) placeCaretInCell(canvasRef.current, row.id, merged?.left ?? at.column, range.pressed ? "start" : "end");
       }
       setRange(null);
     };
@@ -423,11 +429,12 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
     row: corner.startsWith("t") ? span.bottom : span.top, column: corner.endsWith("l") ? span.right : span.left }, false) : null;
 
   // A press elsewhere, or a menu taking the keys, lets the cells go; a menu's
-  // end or a moved line chooses them again (blurring the caret's cell). A
-  // closing menu gives its opener the focus back after this, so the caret's
-  // cell is blurred again a frame later: chosen cells show no caret, and the
-  // focus is the page's; an opener outside the
-  // page (its "⋯") keeps it, as there. Let go caretless, none is chosen and no caret shows.
+  // end or a moved line chooses them again (blurring the caret's cell, again a
+  // frame later where a press gave it the focus after this): chosen cells show
+  // no caret, and the focus is the page's; an opener outside the page (its
+  // "⋯") keeps it, as there. Let go caretless, none is chosen and no caret
+  // shows, nor is its place left, which Safari's engine writes at with the
+  // focus gone.
   const choose = (next: TableCellRange | null, caretless = next !== null) => {
     const blurCaret = () => {
       if (document.activeElement instanceof HTMLElement && canvasRef.current?.closest('[contenteditable="true"]')?.contains(document.activeElement)) {
@@ -435,10 +442,23 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       }
     };
     if (caretless) { blurCaret(); requestAnimationFrame(blurCaret); }
+    if (caretless && !next) dropTextRangeIn(canvasRef.current?.closest('[contenteditable="true"]') ?? null);
     setRange(next);
   };
 
-  return { caret, range, gripProps, cornerProps, choose };
+  // Lines moved (useSimpleTableLinesMoved): the caret's cell is where its words are, and what someone else moved takes
+  // the chosen cells, and the cell a drag began on, with it. Let go, they leave no caret for the next key to write at.
+  const follow = (theirs: TableLinesMoved | null, all: TableLinesMoved) => {
+    setCaret((at) => at && cellAfterMove(at, all));
+    if (!theirs) return;
+    const kept = chosenCells && cellsAfterMove(chosenCells, theirs);
+    if (kept) setRange(kept);
+    else if (chosenCells) choose(null, true);
+    const from = drag.current && cellAfterMove(drag.current.from, theirs);
+    if (drag.current && from) drag.current.from = from; else drag.current = null;
+  };
+
+  return { caret, range, gripProps, cornerProps, choose, follow };
 }
 
 /**

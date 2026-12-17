@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -61,7 +60,7 @@ func registerMCPRoutes(event *core.ServeEvent, sseSessions *mcpSSESessionRuntime
 	registerMCPTokenSettingsRoutes(event)
 	event.Router.Route(mcpConnectionCodeCreateMethod, apiRoot+mcpConnectionCodeCreatePath, createMCPConnectionCode)
 	event.Router.Route(mcpConnectionCodeExchangeMethod, apiRoot+mcpConnectionCodeExchangePath, exchangeMCPConnectionCode).
-		Bind(apis.BodyLimit(maxMCPOAuthRequestBytes))
+		Bind(requestBodyLimit(maxMCPOAuthRequestBytes))
 	registerAgentConnectScriptRoute(event)
 	registerMCPDeviceConnectionRoutes(event)
 	event.Router.Route(mcpOAuthReadConsentMethod, apiRoot+mcpOAuthReadConsentPath, readMCPOAuthConsent)
@@ -73,28 +72,29 @@ func registerMCPRoutes(event *core.ServeEvent, sseSessions *mcpSSESessionRuntime
 	event.Router.OPTIONS(mcpProtectedResourceMetadataPath+nativeMCPPath, serveMCPProtectedResourceMetadata)
 	event.Router.GET("/.well-known/oauth-authorization-server", serveMCPAuthorizationServerMetadata)
 	event.Router.OPTIONS("/.well-known/oauth-authorization-server", serveMCPAuthorizationServerMetadata)
-	event.Router.POST("/oauth/register", registerMCPOAuthClient).Bind(apis.BodyLimit(64 << 10))
+	event.Router.POST("/oauth/register", registerMCPOAuthClient).Bind(requestBodyLimit(64 << 10))
 	event.Router.GET("/oauth/authorize", beginMCPOAuthAuthorization)
 	event.Router.POST("/oauth/token", func(request *core.RequestEvent) error {
 		return exchangeMCPOAuthToken(request, oauthRuntime)
-	}).Bind(apis.BodyLimit(64 << 10))
-	event.Router.POST("/oauth/revoke", revokeMCPOAuthToken).Bind(apis.BodyLimit(64 << 10))
+	}).Bind(requestBodyLimit(64 << 10))
+	event.Router.POST("/oauth/revoke", revokeMCPOAuthToken).Bind(requestBodyLimit(64 << 10))
 	registerMCPFileUploadRoutes(event)
 	strictHTTP := newMCPHTTPHandler(event.App, mcpToolSurfaceStrict)
 	strictSSE := newMCPSSEHandler(event.App, mcpToolSurfaceStrict, sseSessions)
 	nativeHTTP := newMCPHTTPHandler(event.App, mcpToolSurfaceNative)
-	registerMCPRoute(event, mcpRoutePath, strictHTTP, true)
-	registerMCPRoute(event, mcpSSERoutePath, strictSSE, false)
-	registerMCPRoute(event, nativeMCPPath, nativeHTTP, true)
+	registerMCPRoute(event, mcpRoutePath, strictHTTP, true, mcpRequestBodyBytes(mcpToolSurfaceStrict))
+	registerMCPRoute(event, mcpSSERoutePath, strictSSE, false, mcpEventsRequestBodyBytes)
+	registerMCPRoute(event, nativeMCPPath, nativeHTTP, true, mcpRequestBodyBytes(mcpToolSurfaceNative))
 	registerMCPServerRoot(event, nativeHTTP)
 }
 
-func registerMCPRoute(event *core.ServeEvent, path string, handler http.Handler, allowDelete bool) {
+// registerMCPRoute serves an endpoint whose calls hold most bytes (mcp_request_body_size.go).
+func registerMCPRoute(event *core.ServeEvent, path string, handler http.Handler, allowDelete bool, most int64) {
 	serve := func(request *core.RequestEvent) error {
 		// Served over the request's own app (mcp_request_app.go).
 		return serveMCPRequest(request, handler)
 	}
-	event.Router.POST(path, serve)
+	event.Router.POST(path, serve).Bind(requestBodyLimit(most))
 	event.Router.GET(path, serve)
 	if allowDelete {
 		event.Router.DELETE(path, serve)
@@ -104,7 +104,7 @@ func registerMCPRoute(event *core.ServeEvent, path string, handler http.Handler,
 func newMCPServer(app core.App, surface mcpToolSurface) *mcp.Server {
 	options := &mcp.ServerOptions{SchemaCache: mcpSchemaCache}
 	if surface == mcpToolSurfaceNative {
-		options.Instructions = mcpNativeInstructionsIn(accountLanguageEn)
+		options.Instructions = mcpNativeInstructionsIn(accountLanguageEn, "")
 	}
 	server := mcp.NewServer(&mcp.Implementation{Name: "leafen", Version: "2"}, options)
 	// Middleware added later wraps what came before: the tools' own come
@@ -124,6 +124,8 @@ func newMCPServer(app core.App, surface mcpToolSurface) *mcp.Server {
 	// the outside services it reaches (mcp_session_instructions.go).
 	if surface == mcpToolSurfaceNative {
 		server.AddReceivingMiddleware(mcpPersonalInstructions(app))
+		// A page tool handed a service's address says what reads it (service_agent_links.go).
+		server.AddReceivingMiddleware(mcpServiceLinkRefusals(app))
 	}
 	// Every tool listed, apps' too, in schemas every model's engine takes
 	// (mcp_tool_schemas.go); what a client may cache, cached as its own (mcp_answer_cache_scope.go).
@@ -184,23 +186,8 @@ func newMCPAuthenticatedHandler(app core.App, next http.Handler) http.Handler {
 			writeMCPHTTPError(response, http.StatusForbidden, errorCodeMCPOriginDenied)
 			return
 		}
-		authority, ok, err := authenticateMCPRequest(app, request)
-		if err != nil {
-			code := errorCodeMCPConnectionFailed
-			if errors.Is(err, errMCPGovernanceUnavailable) || errors.Is(err, errMCPGovernanceInvalid) {
-				code = errorCodeMCPGovernanceUnavailable
-			}
-			writeMCPHTTPDiagnosticError(
-				app, response, http.StatusInternalServerError, code,
-				"request-authentication", err,
-			)
-			return
-		}
+		authority, ok := admitMCPRequest(app, response, request)
 		if !ok {
-			if metadataURL, metadataErr := mcpProtectedResourceMetadataURL(request); metadataErr == nil {
-				response.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+metadataURL+`", scope="mcp"`)
-			}
-			writeMCPUnauthorized(app, response, request)
 			return
 		}
 		ctx := context.WithValue(request.Context(), mcpAuthorityContextKey{}, authority)

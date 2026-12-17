@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"time"
@@ -118,14 +119,16 @@ const pageShareAccountAdmittedVia = "page_share_account"
 
 // admitAccountShareGuest takes a page's share with an account: someone of
 // the workspace's organization, or someone the sharer works with in another
-// workspace on this server (accountColleaguesSQL), whom the share brings into
-// the organization as a guest, as a share by email does — found by name in
-// the share box, with or without an address (2026-12-02: an account made by
-// a name invitation could be shared with only through a new link). The
+// workspace on this server (accountColleaguesSQL) — or an account the server
+// named by its ID (withSharedAccount: the person who asked for it, someone in
+// a conversation with the sharer) —, whom the share brings into the
+// organization as a guest, as a share by email does — found by name in the
+// share box, with or without an address (2026-12-02: an account made by a
+// name invitation could be shared with only through a new link). The
 // organization's and the teamspace's sharing settings were checked first
 // (enforceSharingSecurityShare). Anyone else, and someone the organization
 // already holds without being active in it, is refused.
-func admitAccountShareGuest(app core.App, authorization pageAuthorization, userID string) error {
+func admitAccountShareGuest(ctx context.Context, app core.App, authorization pageAuthorization, userID string) error {
 	organizationID := authorization.Workspace.Organization.OrganizationID
 	refused := publicMutationRefused("principalId names no person of this workspace's organization or of your other workspaces on this server; share by email to invite someone new")
 	if _, err := authorizeOrganization(app, userID, organizationID, permissionOrganizationActive); err == nil {
@@ -133,10 +136,13 @@ func admitAccountShareGuest(app core.App, authorization pageAuthorization, userI
 	} else if !isPermissionDenied(err) {
 		return refusedUnlessStorage(refused, err)
 	}
+	colleagues := "AND [[user]].[[id]] IN (" + accountColleaguesSQL(app, "{:actor}") + ")"
+	if sharedAccount(ctx, userID) {
+		colleagues = ""
+	}
 	var colleague bool
 	if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{users}} [[user]]
-		WHERE [[user]].[[id]] = {:user} AND [[user]].[[id]] != {:actor}
-			AND [[user]].[[id]] IN (` + accountColleaguesSQL(app, "{:actor}") + `)
+		WHERE [[user]].[[id]] = {:user} AND [[user]].[[id]] != {:actor} ` + colleagues + `
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[held]]
 				WHERE [[held]].[[organization]] = {:organization} AND [[held]].[[user]] = [[user]].[[id]])
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[app_account]] WHERE [[app_account]].[[user_id]] = [[user]].[[id]])

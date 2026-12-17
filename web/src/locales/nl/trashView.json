@@ -25,7 +25,10 @@
     "deletedForever": "Permanent verwijderd",
     "couldntDelete": "Kan de pagina niet verwijderen",
     "couldntRestore": "Kan de pagina niet herstellen",
-    "deletingAlready": "Deze pagina wordt al permanent verwijderd. Zodra dat klaar is, verdwijnt de pagina uit de prullenbak."
+    "deletingAlready": "Deze pagina wordt al permanent verwijderd. Zodra dat klaar is, verdwijnt de pagina uit de prullenbak.",
+    "restoredMeanwhile": "Deze pagina is in de tussentijd ergens anders hersteld en daarom niet voor altijd verwijderd.",
+    "databaseGoneMeanwhile": "Deze database is in de tussentijd ergens anders definitief verwijderd of voor je gesloten.",
+    "databaseRestoredMeanwhile": "Deze database is in de tussentijd ergens anders hersteld en daarom niet voor altijd verwijderd."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} heeft deze pagina {{when}} in de prullenbak gezet.",

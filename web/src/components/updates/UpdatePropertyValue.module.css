@@ -57,3 +57,24 @@
   line-height: 18px;
   margin-block: 3px;
 }
+
+/* A relation's pages, each on a line of its own, those it lost struck and
+   faded. */
+.pages,
+.page {
+  display: block;
+}
+
+.removed {
+  text-decoration: line-through;
+  opacity: 0.4;
+}
+
+/* A relation's change that names no page its reader can open, where it held
+   one before: "비어 있음" in the 12px faint words on an 18px line of its own. */
+.noPage {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}

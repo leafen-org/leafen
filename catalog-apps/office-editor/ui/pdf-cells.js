@@ -36,11 +36,15 @@ function stringBytes(word) {
  * each `<hex> Tj` in font `name` — counted as pdf-fonts.js counts them — its
  * style ({ bold, italic }) where the block's standard-font text tells it:
  * that of the nearest such run before it, else after it; null where the
- * block has none. `standard` names the page's standard fonts by resource name.
+ * block has none. `standard` names the page's standard fonts by resource name,
+ * and `extended` those it sets the Latin Extended-A letters in (byte 128 + n
+ * is U+0100 + n, in the face its name says).
  */
-export function cellBlocks(content, name, standard) {
+export function cellBlocks(content, name, standard, extended = new Map()) {
   const blocks = [], styles = [], operands = [], open = [];
-  let font = "", rectangle = null, serial = 0;
+  // A text object's baseline and whether its first text was counted: a block of several on one baseline is a cell
+  // formatted in part, whose runs the engine sets one text object each.
+  let font = "", rectangle = null, serial = 0, baseline = null, counted = true;
   const token = contentTokens();
   for (let found = token.exec(content); found; found = token.exec(content)) {
     const word = found[0];
@@ -50,23 +54,29 @@ export function cellBlocks(content, name, standard) {
     else if (word === "re" && operands.length >= 4) rectangle = operands.slice(-4).map((operand) => Number(operand.word));
     else if ((word === "W" || word === "W*") && open.length) open.at(-1).clip = rectangle;
     else if (word === "Tf" && operands.length >= 2) font = operands.at(-2).word;
+    else if (word === "BT") counted = false;
+    else if (word === "Tm" && operands.length >= 6) baseline = operands.at(-1).word;
     else if (word === "Tj" && operands.length >= 1) {
       const string = operands.at(-1).word, own = open.at(-1) ?? { clip: null, block: null };
       if (!own.block) {
         const clip = own.clip ?? open.findLast((one) => one.clip)?.clip;
-        own.block = { top: clip ? Math.round((clip[1] + clip[3]) * 100) / 100 : null, text: "", runs: [], marks: [] };
+        own.block = { top: clip ? Math.round((clip[1] + clip[3]) * 100) / 100 : null, text: "", runs: [], marks: [], at: [], objects: [] };
         blocks.push(own.block);
       }
       const block = own.block;
+      if (!counted) block.objects.push(baseline);
+      counted = true;
       if (font === `/${name}` && string.startsWith("<") && !string.startsWith("<<")) {
+        block.at.push(block.text === null ? null : bare(block.text).length);
         block.runs.push(styles.length);
         block.marks.push({ run: styles.length });
         styles.push(null);
         if (block.text !== null) block.text += String.fromCharCode(...codeUnits(string.slice(1, -1)));
-      } else if (standard.has(font)) {
-        const face = standard.get(font);
+      } else if (standard.has(font) || extended.has(font)) {
+        const face = standard.get(font) ?? extended.get(font), latin = !standard.has(font);
         block.marks.push({ style: { bold: /Bold/u.test(face), italic: /Oblique|Italic/u.test(face) } });
-        if (block.text !== null) block.text += stringBytes(string).map((code) => (code >= 128 && code < 160 ? winAnsiHigh[code - 128] : String.fromCharCode(code))).join("");
+        const letter = (code) => (latin && code >= 128 ? String.fromCharCode(code + 0x80) : code >= 128 && code < 160 ? winAnsiHigh[code - 128] : String.fromCharCode(code));
+        if (block.text !== null) block.text += stringBytes(string).map(letter).join("");
       } else block.text = null;
     }
     if (/^[A-Za-z'"*]/u.test(word) && !/^(true|false|null)$/u.test(word)) operands.length = 0;
@@ -74,6 +84,8 @@ export function cellBlocks(content, name, standard) {
   }
   for (const block of blocks) {
     block.text = block.text === null ? null : bare(block.text);
+    block.inParts = new Set(block.objects).size < block.objects.length;
+    delete block.objects;
     block.marks.forEach((mark, index) => {
       if (!("run" in mark)) return;
       const near = block.marks.slice(0, index).findLast((one) => "style" in one) ?? block.marks.slice(index).find((one) => "style" in one);
@@ -290,4 +302,37 @@ export function weighFromWorkbook(pages, { pages: printed, sheets, slack }) {
       for (const run of block.runs) if (styles[run] === null) styles[run] = style;
     }
   });
+}
+
+/**
+ * The styles of the runs of the cells formatted in part — one word bold, the
+ * next not —, which the engine prints one text object each, so that a run of
+ * Chinese-collection letters can't take its style from the text beside it:
+ * each takes that of the string's run it is part of (the engine's workbook
+ * JSON, `rich_strings`: each run's text and the font it states, or none, which
+ * is the cell's and leaves the run as it was). Asked of the engine only where
+ * a page has such a cell.
+ */
+export async function weighRichRuns(pages, control) {
+  if (!control || !pages.some(({ blocks }) => blocks.some((block) => block.inParts && block.text))) return;
+  const json = JSON.parse(decoded(await control.request("file.saveBytes", { format: "json" })));
+  const strings = new Map();
+  for (const runs of Object.values(json?.rich_strings ?? {})) {
+    const text = bare(runs.map((run) => run.text ?? "").join(""));
+    // Two strings of one text but for their spaces can't tell a block which is its own.
+    strings.set(text, strings.has(text) ? null : runs);
+  }
+  for (const { blocks, styles } of pages) {
+    for (const block of blocks) {
+      const runs = block.inParts && block.text ? strings.get(block.text) : null;
+      if (!runs) continue;
+      // Each run's end in the string's text without its spaces, and the style it states.
+      let end = 0;
+      const ends = runs.map((run) => ({ end: (end += bare(run.text ?? "").length), font: run.font }));
+      block.runs.forEach((run, index) => {
+        const font = ends.find((one) => block.at[index] < one.end)?.font;
+        if (font) styles[run] = { bold: Boolean(font.bold), italic: Boolean(font.italic) };
+      });
+    }
+  }
 }

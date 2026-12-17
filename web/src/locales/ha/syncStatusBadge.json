@@ -34,6 +34,7 @@
       "undo": "An soke mayar da sabar a {{when}}.",
       "takeover": "Wata sabar jira ko kwafi ta karɓi bayanan sabar a {{when}}.",
       "move": "An matsar da bayanan wata sabar zuwa wannan sabar a {{when}}.",
+      "reset": "Mai uwar garken ya sake saita uwar garken zuwa wadda ba ta da komai a {{when}}.",
       "unknown": "Bayanan sabar sun canza a {{when}}: an mayar da su daga ajiya ko an maye gurbin su da na wata sabar."
     },
     "causeUnread": "An mayar da sabar daga ajiya ko an maye gurbin ta da wata.",
@@ -72,7 +73,9 @@
   "heldNotice": "Ba a ajiye ba · Akwai kalmar da ƙungiyarka ta hana a wannan shafin",
   "heldShowNotice": "Nuna sanarwa",
   "lockRefusedKept": "An cire sauye-sauyen da aka yi a nan waɗanda ba a iya aikawa ba. Kwafi abin da aka rubuta don adana shi.",
+  "lockRefusedFormHeld": "Canje-canjenku ga fom ɗin har yanzu suna cikin magininsa. Bayan an kashe kulle, ana adana su da zarar kun sake canza fom ɗin ko kuka je wani shafi.",
   "unsavedChanges": "Ba a iya ajiye canjin naka a wannan na'urar ba kuma ba a adana shi ba tukuna. Ka bar wannan shafin burauza a buɗe — za a sake aika shi da zarar uwar garken ko wannan na'urar ta iya karɓa.",
+  "storeUnread": "Ba a iya karanta abin da aka ajiye a wannan na'ura a yanzu · Ana ajiye sabbin canje-canje kai tsaye a uwar garke, kuma duk abin da aka ajiye a nan ana aika shi da zarar an iya karanta shi",
   "copyRefusedEdits": "Kwafi",
   "refusedEditsCopied": "An kwafa shafin yadda yake a nan",
   "refusedEditsNotCopied": "An kasa kwafa shafin yadda yake a nan",
@@ -97,6 +100,17 @@
     "retryHint": "Danna don gwada haɗawa yanzu",
     "heldLabel": "Ba a ajiye ba",
     "heldHint": "Danna don sake ganin sanarwar"
+  },
+  "unsavedMark": {
+    "saving": "Ana ajiyewa…",
+    "lateIn_one": "Ba a ajiye ba tukuna. Za a sake aikawa cikin daƙiƙa {{count}}.",
+    "lateIn_other": "Ba a ajiye ba tukuna. Za a sake aikawa cikin daƙiƙoƙi {{count}}.",
+    "lateNow": "Ba a ajiye ba tukuna. Ana sake aikawa yanzu.",
+    "tip_one": "Ana adana gyara {{count}} a wannan na'urar kuma za a ajiye shi da zaran uwar garken ta karɓe shi.",
+    "tip_other": "Ana adana gyare-gyare {{count}} a wannan na'urar kuma za a ajiye su da zaran uwar garken ta karɓe su.",
+    "retryHint": "Danna don aika yanzu",
+    "notice_one": "Ba a ajiye gyara {{count}} ba tukuna · Ana adana shi a wannan na'urar kuma ana sake aikawa har sai an ajiye shi",
+    "notice_other": "Ba a ajiye gyare-gyare {{count}} ba tukuna · Ana adana su a wannan na'urar kuma ana sake aikawa har sai an ajiye su"
   },
   "offlineMark": {
     "title": "Babu haɗi da uwar garke",

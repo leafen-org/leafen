@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul-Dokumente",
-    "description": "Öffnet Hangul-Dokumente (HWP und HWPX) auf Seiten, um sie ohne Hancom Office zu lesen und zu bearbeiten, und speichert sie in ihrem eigenen Format.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul-Dokumente",
-          "newFiles": {
-            "0": {
-              "name": "Hangul-Dokument"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Import-Toolbox",
     "description": "Verschiebt Bereiche und Notizen aus anderen Tools über Plan und Bericht der Migration nach Leafen: Confluence, Evernote, Logseq, SiYuan, Obsidian-Vaults und Markdown-Exporte.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API-Token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul-Dokumente",
+    "description": "Öffnet Hangul-Dokumente (HWP und HWPX) auf Seiten, um sie ohne Hancom Office zu lesen und zu bearbeiten, und speichert sie in ihrem eigenen Format.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul-Dokumente",
+          "newFiles": {
+            "0": {
+              "name": "Hangul-Dokument"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Was auf mich wartet",
-        "description": "Anfragen, die auf eine Entscheidung warten."
+        "description": "Anfragen, die auf die Entscheidung der Person warten, jeweils 50: Gib nextCursor als cursor für die nächsten an."
       },
       "overview": {
         "name": "Überblick"
+      },
+      "more": {
+        "name": "Mehr"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "E-Mail",
-    "description": "Dein Postfach auf dem Mailserver deiner Organisation oder in Gmail: der Posteingang, jede einzelne Nachricht und E-Mails, die du nach der Freigabe sendest – mit einer Benachrichtigung, wenn neue E-Mail eintrifft.",
+    "description": "Dein Postfach auf dem Mailserver deiner Organisation oder in Gmail: der Posteingang und deine anderen Ordner, einzelne Nachrichten und E-Mails, die du nach deiner Freigabe sendest – mit einem Hinweis, wenn neue E-Mail eingeht.",
     "settings": {
       "imap": {
         "name": "Eingehender Mailserver (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Posteingang",
-        "description": "Die neuesten Nachrichten im Posteingang der jeweiligen Person."
+        "description": "Die neuesten Nachrichten im Posteingang der jeweiligen Person oder in einem ihrer anderen Ordner."
+      },
+      "folders": {
+        "name": "Ordner",
+        "description": "Die E-Mail-Ordner der Person – Posteingang, Gesendete, Entwürfe, Spam, Papierkorb, ihre eigenen Ordner und Gmail-Labels – jeweils mit ihrem besonderen Zweck und der ID, die inbox und read als folder annehmen; eine Antwort mit next enthält nur einen Teil: Gib next als cursor für den Rest zurück."
       },
       "read": {
         "name": "Nachricht lesen",
-        "description": "Der Text einer Nachricht, als gelesen markiert."
+        "description": "Der Text einer Nachricht aus dem Posteingang oder einem anderen Ordner, als gelesen markiert."
       },
       "send": {
         "name": "E-Mail versenden",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "WebDAV-Laufwerk",
     "description": "Öffnet die Seiten und Dateien von Leafen über WebDAV als Ordner im Finder, im Windows-Explorer und in Office – mit einem Platz für deine eigenen und geteilten Dateien.",
     "surfaces": {
       "importSources": {

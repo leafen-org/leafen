@@ -21,6 +21,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	ygowebsocket "github.com/reearth/ygo/provider/websocket"
 	"golang.org/x/time/rate"
+
+	"leafen.org/leafen/internal/approoms"
 )
 
 // Apps' realtime rooms (docs/app-platform.md 9): a shared Y.Doc, who is
@@ -140,19 +142,19 @@ type appRoomMessage struct {
 	from appRoomSender
 }
 
-// appRoomSenderOf names the holder of a room grant.
+// appRoomSenderOf names the holder of a room grant: a person by their id and
+// display name — empty when they have none, never their email, as an app
+// learns people everywhere else (its people list, a file's author).
 func appRoomSenderOf(app core.App, grant appRoomGrant) appRoomSender {
 	if guest, ok := strings.CutPrefix(grant.PersonID, "guest:"); ok {
 		return appRoomSender{Guest: guest}
 	}
 	sender := appRoomSender{Person: grant.PersonID}
-	var name, email string
+	var name string
 	// dropped read: the name only labels the sender's messages in the room;
 	// unread, they show without one.
-	_, _ = queryRow(app.DB().NewQuery(`SELECT [[name]], [[email]] FROM {{users}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": grant.PersonID}), &name, &email)
-	if sender.Name = strings.TrimSpace(name); sender.Name == "" {
-		sender.Name = email
-	}
+	_, _ = queryRow(app.DB().NewQuery(`SELECT [[name]] FROM {{users}} WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": grant.PersonID}), &name)
+	sender.Name = strings.TrimSpace(name)
 	return sender
 }
 
@@ -171,7 +173,7 @@ func (rooms *appRooms) ticket(install storedAppInstall, tenancy, room, personID 
 // than its session.
 func (rooms *appRooms) guestTicket(install storedAppInstall, guest appGuestSession, guestToken string, now time.Time) (string, time.Time) {
 	return rooms.issue(appRoomGrant{InstallID: install.ID, Tenancy: guest.Tenancy, Room: guest.Room,
-		PersonID: "guest:" + appGuestTokenHash(guestToken)[:16], GuestLink: guest.LinkID, SessionEnds: guest.Expires}, now)
+		PersonID: approoms.GuestName(guestToken), GuestLink: guest.LinkID, SessionEnds: guest.Expires}, now)
 }
 
 func (rooms *appRooms) issue(grant appRoomGrant, now time.Time) (string, time.Time) {
@@ -435,7 +437,7 @@ func registerAppRoomRoutes(event *core.ServeEvent) {
 	}
 	appStopCleanups = append(appStopCleanups, closeApp)
 	appRemovalCleanups = append(appRemovalCleanups, closeApp)
-	event.Router.GET(apiRoot+appRoomsPath+"/{room}", appRoomRegistry.serve(event.App))
+	event.Router.GET(appRoomSocketPath, appRoomRegistry.serve(event.App))
 	event.Router.POST(apiRoot+appPlatformRoomTicketPath, roomTicketRoute)
 }
 

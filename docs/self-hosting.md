@@ -64,7 +64,7 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `0.9.1-dev`), which does none of these by itself:
+(version `0.10.0-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -164,12 +164,21 @@ The server sizes its caches from the memory it plans for: its container's
 limit, else `LEAFEN_MEMORY_LIMIT`, else half of the machine's memory (at least
 2 GiB). SQLite's page cache shares a quarter of it across every connection the
 server may open (32 MB each at most; `leafen doctor`'s `pageCacheKiB` is one
-connection's share), and under 2 GiB the server keeps half as many database
-connections. The database's memory map covers its first 2 GB whatever the
-memory (`memoryMapMiB` 2047): its pages are the system's file cache, the same a
-read fills and reclaimed the same way, not memory of the server's own, so it
-may be larger than the container's limit. `leafen doctor` prints the plan, and
-the server prints it as it starts.
+connection's share). Every database connection also holds the database's
+schema and the statements it keeps ready, about 13 MB, so the server opens no
+more of them than a quarter of the memory holds: 32 reading connections and 16
+for reads that must see one moment (`dataConnections`, `snapshotConnections`)
+from about 2.7 GiB, fewer below (10 and 5 at 1 GiB). Of each, it keeps as
+many open between visits as it works on requests at once, at most half, so a
+first visit doesn't wait for them, and for its first minute it opens no more
+than those, while everything it starts reads at once. The database's memory
+map covers its first 2 GB whatever the memory (`memoryMapMiB` 2047): its
+pages are the system's file cache, the same a read fills and reclaimed the
+same way, not memory of the server's own, so it may be larger than the
+container's limit. `leafen doctor` prints the plan, and the server prints it
+as it starts. A server that has had nothing to do for a minute empties its
+open connections' page caches and gives back the memory its runtime holds
+free; its next work takes them again as it needs.
 
 A setting the server can't use doesn't stop it: as it starts, it prints which
 one, why and what it uses instead, and `leafen doctor` lists the same under
@@ -201,14 +210,33 @@ a private network, every original address the proxy passes on
 (`Forwarded`, `X-Forwarded-For`, `X-Real-IP`) has to be in the network too.
 Those headers are read only behind such a proxy, and a person outside can't
 pass for someone inside through one: the proxy adds their real address after
-anything they send. Nothing is set up for this. A proxy that passes no
-original address at all makes everyone look like its own network, so add one
-(`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` in Nginx;
-Caddy, Traefik and Synology's reverse proxy add it themselves). A port
+anything they send. Nothing is set up for this. A proxy or a tunnel that
+passes no original address at all makes everyone look like its own network.
+Where no address is passed, the setup asks no code only of a request that
+opened the server at an address of its network — `localhost` or a
+`.localhost` name, a private address, a name with no dot or ending in
+`.local`, `.lan`, `.internal`, `.home.arpa` and the like, or a tailnet's
+`.ts.net` name — and one that opened it at a public name or address takes the
+setup link's code, from home too. That keeps out bots that open the public
+address, not someone who writes such a request by hand: through such a proxy
+nothing tells the two apart. So have the proxy pass the address on
+(`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` and
+`proxy_set_header Host $host;` in Nginx; Caddy, Traefik and Synology's
+reverse proxy pass both themselves), and set the server up right after it
+starts, before it is opened to the internet. An address no visitor has counts
+as none passed: a proxy in a container behind a port mapping that hides the
+client's address (below) — Caddy or Traefik in a Compose project — passes its
+network's gateway (such as `172.18.0.1`) for everyone; behind a tunnel's
+container, such as cloudflared's, it passes that container's address unless
+`trusted_proxies` in Caddy or `forwardedHeaders.trustedIPs` in Traefik names
+it; and behind a tunnel of bytes on its own computer, `127.0.0.1`. There too
+a public name takes the setup link's code, and `localhost`, a private address
+or a local name a name alone. A port
 mapping that hides the client's address (rootless Podman's, Docker Desktop's
 and Colima's, Synology's Container Manager, or Docker's own proxy for IPv6
 visitors) shows every visitor as the container network's gateway (such as
-`172.17.0.1`), a visitor from the internet through a forwarded port too, and
+`172.17.0.1`, or Docker Desktop's own, `192.168.65.1`), a visitor from the
+internet through a forwarded port too, and
 passes on whatever headers the visitor wrote. So a server in a container
 counts a visitor through its gateway as its own network only for the first
 12 hours after it first started on its data folder, which a NAS's first
@@ -218,19 +246,25 @@ all the same. The audit log, the device lists and the approvals an agent
 shows name such a visitor as the gateway's address beyond the Docker
 network, and the request limits count each browser behind it on its own, so
 one person's wrong logins don't stop an office's, nor one visitor's files sent
-to a public form the next visitor's. On a Synology NAS, the
+to a public form the next visitor's. Both do the same where a proxy passes
+such an address for everyone (above). On a Synology NAS, the
 visitors' own addresses come back with the container on the host's network
 (`network_mode: host` in the Compose file), or with DSM's reverse proxy
 (Control Panel → Login Portal → Advanced → Reverse Proxy) in front of
 Leafen's port: it connects from the NAS itself and passes each visitor's
 address on in `X-Forwarded-For`, which the lists and limits read with
 nothing to set; the first setup still takes the setup link after its first
-12 hours there, as headers through the gateway prove nothing.
+12 hours there, as headers through the gateway prove nothing. For the same
+reason the limits count everyone named through the gateway together as well,
+up to ten times each limit, beside each visitor's own count: a visitor who
+reaches the port mapping directly and writes a new address for each try gets
+no more tries than an office.
 
 From the outside internet nobody becomes the administrator just by opening a
 new server first, as bots look for new servers: the setup page shows no code
-field there but says where to go instead — the server's own network (with an
-address there, when the server knows one), or the setup link. The window the
+field there but says what to open instead — `localhost` or a private address
+on the server's own network (naming the one it knows, if any), or the setup
+link. The window the
 install command ran in shows it: Compose's install line and
 `scripts/run-self-hosted.sh` end with `leafen setup link`. The page says
 where it shows again — `docker compose exec leafen leafen setup link`,
@@ -263,8 +297,15 @@ listening on every interface. A container is told the port it is published on
 set), so its URL opens on this machine, and `leafen setup status`, device
 codes' links and the MCP address for agents here say the same; behind another
 port mapping, open the same path on the mapped address. From another
-computer, open it with the server's name or IP address in place of
-`127.0.0.1`, or over SSH (`ssh -L 8090:127.0.0.1:8090 <server>`) as printed.
+computer or a phone, open it with the server's name or IP address in place
+of `127.0.0.1` — the line under such an address says so, where the server
+prints its setup URL as it starts (a NAS's container screen shows it) and in
+`leafen setup link`, `leafen setup status` and `leafen account device-code` —
+or over SSH (`ssh -L 8090:127.0.0.1:8090 <server>`) as printed. Once
+Leafen is set up and an administrator has opened it at an address on its
+own network (the one `leafen setup status` names "Address on this
+network"), `leafen setup link` and `leafen account device-code` give that
+address instead, which opens as it is there.
 For a container, this prints it (with Compose; `docker exec leafen leafen
 setup link` for the launcher's container):
 
@@ -287,8 +328,10 @@ workspace menu's **Add a device**, also in Settings → Account). Settings →
 Account → Backup login adds a way in
 from any browser: an email with a password, or a passkey. An account made
 with a name only sets its first password there without a current one, and no
-device is logged out; changing a password logs the other devices out, and
-removing it leaves the account to its devices. Someone who lost every device gets a one-time
+device is logged out (one with a passkey for the server's address answers it
+first); changing a password logs the other devices out, and
+removing it, which takes the password in use or a passkey, leaves the account
+to its devices. Adding a passkey takes the same where the account has either. Someone who lost every device gets a one-time
 code another way: a member from an administrator, who makes one with **Device
 code** on the account's row in Server admin → Users and hands it to
 that person only; anyone from the server's machine:
@@ -298,16 +341,19 @@ that person only; anyone from the server's machine:
 ```
 
 `--name` names the account by its name where no other account has it, and
-`--id` by its ID. On the desktop app on a Mac or Windows and the phone app on
-an iPhone (once released), the app's own server's login page also offers **Log in as this
-device's owner**: Touch ID, Face ID or the device's password on Apple devices,
-Windows Hello or the Windows account's password on Windows, and the app makes
+`--id` by its ID. On the desktop app on a Mac or Windows, the app's own
+server's login page also offers **Log in as this device's owner**: Touch ID
+or the Mac's password on a Mac, Windows Hello or the Windows account's
+password on Windows, and the app makes
 the code itself (no page can ask for one without that check). The code signs
 one device in, once, within ten minutes: open the link it shows — on
 `LEAFEN_PUBLIC_URL` when it is set, else on the outside address chosen under
 Server admin → Access from outside, else on the address Leafen serves
-on, as the setup URL does ([First administrator](#first-administrator)) — or
-choose **Log in with a code** on the login page and type it. It works while
+on, as the setup URL does ([First administrator](#first-administrator)),
+or where that is this computer's `127.0.0.1`, on the address on its
+network an administrator last opened it at, when there is one — or
+choose **Log in with a code** on that server's login page (its code screen
+shows **This server:** and its address) and type it. It works while
 the server runs, and the server audit log keeps who made it. The desktop app takes
 the same command on its own server's data, run as its program:
 `Leafen.app/Contents/MacOS/leafen-desktop account device-code --name "Your Name"`
@@ -328,7 +374,7 @@ screens show; and an agent that runs the server can be asked for it. A
 login page opened from outside says nothing of it and makes no code. The
 code logs one device in, once, within ten minutes, and is never put in an
 address; asking again after that prints a new one, and the server audit log
-keeps each. On the desktop and phone apps, a window that
+keeps each. On the desktop app, a window that
 lands on its own server's login page without its person having logged out
 there signs the person who set that server up back in by itself; after a
 logout the person asked for, the owner check above is the way back.
@@ -409,7 +455,7 @@ Two-step login stays on; add `--turn-off-two-step` when the authenticator and
 its recovery codes are lost too, and turn it on again after logging in. Its AI
 connections end with its logins, as with a reset on the server's screen.
 
-The desktop and phone apps' own server is set up and logged in to as any
+The desktop app's own server is set up and logged in to as any
 server is: its first setup, in the app's window, takes a name (the person's
 name on the device, or a friendly one), and the window keeps its login in
 the system's secret storage until it logs out. An account an earlier version
@@ -489,12 +535,17 @@ setting to make:
   behind one company address don't share one count. Searches, writes, link
   reads and starting an export or import count for more than a plain read.
 - Password login slows down per account, from whatever addresses the
-  attempts come: five wrong passwords within 15 minutes and the account's next
-  password login waits a minute, answered at once without checking the
-  password; each wrong one after a wait doubles it — 2, 4, 8 minutes — up to
-  15. It never locks the account: a logged-in device's code, a passkey or SSO
-  still log in at once, the right password starts the count over, and so does
-  a quiet quarter hour.
+  attempts come: five wrong passwords or 2-step codes within 15 minutes and
+  the account's next one waits a minute, answered at once without checking
+  it; each wrong one after a wait doubles it — 2, 4, 8 minutes — up to
+  15. One account's tries are checked one after another, so sending many at
+  once checks no more. It never locks the account: a logged-in device's
+  code, a passkey or SSO still log in at once, logging in starts the count
+  over — the right password alone doesn't while the account's 2-step code is
+  still to come — and so does a quiet quarter hour. A password or 2-step
+  code typed while logged in, to confirm it's the person before a change
+  such as turning off 2-step verification or resetting the server, is
+  counted with them and waits too.
 - A person holds at most 100 live page connections at once; one connection
   sends at most 32 MiB in a message, 100 messages and 8 MiB a second (with
   room for a burst). Past that the editor reconnects and syncs again.
@@ -506,11 +557,27 @@ setting to make:
   plus a twentieth of the disk, at least 64 MiB and at most 2 GiB — uploads,
   imports and exports are refused with the reason, editing goes on, and
   administrators get one notice in their inbox while it stays under, a
-  restart of the server included; another comes only after there was room
-  again. It lifts on its own once there is room. The reason says whether the
-  disk is too full, which freeing space mends, or too small for what was
-  sent, which only a larger disk mends; an administrator is told what to do
-  (on Railway, to grow the service's volume), anyone else whom to ask.
+  restart of the server included, which opens Server admin → Backups;
+  another comes only after there was room again. It lifts on its own once
+  there is room. The reason says whether the disk is too full, which freeing
+  space mends, or too small for what was sent, which only a larger disk
+  mends; an administrator is told what to do (on Railway, to grow the
+  service's volume), anyone else whom to ask. Where `storage` is on another
+  disk, uploads go by that disk's room instead, a twentieth of it kept free
+  within the same bounds, and administrators get a notice of their own for it.
+- While the disk `storage` is on isn't connected, uploads and imports are
+  refused with that reason, so nothing is put in the empty folder it leaves
+  behind, out of sight once it is back.
+- Text typed while the database can't be written — another program holds it,
+  its disk is full — waits in the server's memory and is saved once the
+  database answers; its page says meanwhile that saving is paused. Past 64 MiB
+  of it, and when the server stops first, it waits as files in the data
+  folder's `.leafen-unsaved-text`, readable by the server's user alone, and is
+  saved from there, at the next start at the latest. Backups and the replica
+  carry those files. Leave them be: each goes once its text is saved.
+  What came of an app's call waits the same way, in
+  `.leafen-app-outcomes.json`, when the server stops before the database took
+  it: the next start notes it and doesn't make the call again.
 
 ## How much one server holds
 
@@ -528,6 +595,31 @@ people acting every 10 seconds, ten times Microsoft's typical pace — and
 aren't comparable. More cores help reading and search more than writing:
 Leafen writes through one database connection, so a server where many people
 write at once tops out near the same rate whatever its cores.
+
+**What a server starts with.** Measured once on 2026-12-17 with the release
+build (as the image builds it, `leafen_release`, debug information kept), on
+the Mac Studio above, with `LEAFEN_MEMORY_LIMIT=2g` as Compose gives it.
+Memory is the server's own, as macOS counts it (its footprint); resident
+memory also counts the parts of the program it has read, which the system can
+drop. The synthetic data was 1,000 pages of about a dozen paragraphs, 40 files
+of 1 MiB that don't compress, 234 Word, Excel, PowerPoint and Hangul files
+from the office's templates, and 2,000 messages in five channels.
+
+| What | Measured |
+| --- | --- |
+| The program, Linux x86-64 | 683 MB; the image's layer that holds it is 385 MB compressed |
+| The program, macOS on Apple silicon | 671 MB |
+| A new server's data folder, after its first setup | 31 MB |
+| The data folder with the synthetic data | 222 MB: the files 41 MB, the main database 80 MB and its write-ahead log 80 MB |
+| A new server's memory, a minute after its first setup | 309 MB (550 MB resident) |
+| With the synthetic data, after the pages, the drive, the four editors and the messenger were opened in a browser | 537 MB, at most 787 MB (1.16 GB resident) |
+| The same, two minutes later with nothing to do | 453 MB |
+
+The program has grown from 0.9.1's 425 MB (217 MB compressed): it now carries
+the office's Word, Excel and PowerPoint editors, which a 0.9.1 server fetched
+from the app catalog as an app, and the drive's, the office's and the
+messenger's screens grew with them. A server keeps no copy of the editors in
+its data folder.
 
 **Storage.** Under a heavy run — 400 people at twice the real pace and 125
 people typing without pause — the main database grew about 400–470 MB an hour:
@@ -575,10 +667,21 @@ a tenth of a second on the NAS, while the rest of the page draws for 5–15
 seconds. Past that the whole page grows heavy: at 30,000 lines a letter
 takes a third of a second on the NAS, the page draws for half a minute to a
 minute after it opens (a press made meanwhile can wait 1.4 s here and 2.6 s
-on the NAS), and scrolling stutters. Opening it again on the same device
+on the NAS), and scrolling stutters. Moving the pointer from line to line,
+which brings each line's handles, stutters the same way: about 60 / 140 ms a
+line at 10,000 lines and 180 / 400 ms at 30,000 (measured on 2026-12-16), and
+moving the caret from the title into the page takes about as long as a typed
+letter (under 0.1 s on the NAS at 10,000 lines, a third of a second at
+30,000). Opening it again on the same device
 starts from the copy kept there and is only a little quicker (first lines in
-3.6 / 8.3 s). Split a page longer than about 10,000 lines into sub-pages: a
-page holding sub-pages draws only their titles. The same sizes count for a
+3.6 / 8.3 s). A line someone else adds to a page of 30,000 lines shows on a
+copy open elsewhere after 0.1–0.3 / 0.6 s and keeps that copy busy for about
+0.25 / 0.55 s, in pieces a press made then waits for, up to 0.2 / 0.35 s
+(measured on 2026-12-17). Now and then the page's history keeps a whole
+copy of the page, and the change that takes it is answered late, other
+people's changes waiting behind it: about 0.7 / 5 s at 30,000 lines. Split a
+page longer than about 10,000 lines into sub-pages: a page holding sub-pages
+draws only their titles. The same sizes count for a
 toggle holding that many lines once it is open, and for pasting or importing
 that much text into one page. Such a paste reaches the server in pieces of
 1,000 lines, and each piece costs more as the server holds more such pages:
@@ -604,19 +707,49 @@ showed its first sub-pages after 0.4 / 2.0 s from the sidebar and drew the
 last after 1.9 / 6.0 s; group sub-pages under a few pages when one page would
 hold thousands.
 
+A workspace of 30,000 pages (measured 2026-12-13 and again 2026-12-14 with
+synthetic pages while the machine was busy, load average 25–110, so the spans
+are wide) answered a search listed by when pages were last edited or made in
+0.2–0.3 / 0.8–1.5 s for two words most of its pages hold. A last word still
+being typed costs more the more of the workspace's words begin with it: three
+letters that begin hundreds of them took 0.3–0.5 / 1.1–2.8 s, one or two
+letters, which begin a thousand and more, 0.5–2 / 2–7 s, while four letters
+took 0.2 / 0.9 s and the whole word 0.1–0.3 / 0.6–1.5 s. Results by best
+match came in 0.05–0.7 / 0.3–1.7 s; kept to the pages inside one page, to a
+teamspace or to what one person made, in 0.2–0.4 / 1.0–1.3 s for such words and
+0.5–0.6 / 1.5–1.9 s for the three letters. Kept to the pages inside a page, or
+to a teamspace, of up to about 2,000 pages, a search reads only that place, so
+listed by time it comes in 0.1–0.3 / 0.5–1.4 s (measured 2026-12-14); inside a
+page holding a database it looks through the workspace's pages, 0.3–1.1 /
+2.3–3 s by time. In a workspace that large, a letter or two more before
+reading results sorted by time brings them back near a second.
+
 Work that goes through every row or page takes longer as they grow, a little
 for each (measured the same day, while the machine was busy with other work,
 so the spans are wide). Sorting a 4,000-row table by a rollup counting 40,000
-related rows took 2–4 / 12–14 s. Moving in a vault another tool made, of 2,401
-pages, read it in 20–80 / 70–170 s before the move itself began, and moving the
-same vault again first removed the copy the last move left, another 50–110 s on
-the NAS. Where a big table is sorted often, sorting it by its own properties
+related rows took about 3 / 7–11 s (measured again 2026-12-16). Moving in a
+vault another tool made, of 2,401 pages, read it in 20–80 / 70–170 s before the move itself began, and moving the
+same vault again first removed the copy the last move left, another 5–13 / 35–60 s
+(measured 2026-12-14 and 2026-12-16). Importing an export of 3,300 pages, 300 pages with ten
+sub-pages each, took about five minutes on this Mac, whether the files came in
+at once or the ones a stopped import left were chosen again (measured
+2026-12-16). Where a big table is sorted often, sorting it by its own properties
 rather than a rollup keeps it quick. Sending a page's 1,001 lines of about
 1,100 characters to another page as pages of their own (Turn into › Page in;
 measured 2026-12-11) took about 7 / 28–38 s: the lines moved in 3–4 / 12–18 s,
 then their pages were made in 3–4 / 15–19 s. Until it ends both pages say
 their blocks are being moved and can't be edited, so send a few hundred lines
 at a time when people are working on either page.
+
+While a legal hold is active in the organization, a page in the trash shows
+its owners whether the hold keeps it once the server has judged every page
+under it, a database's rows among them (measured 2026-12-12 while the machine
+was very busy, load average 90–450, so the spans are wide). A trashed page
+holding a database of 10,000 rows told it after 0.1 / 0.9–2.1 s, one holding
+3,000 sub-pages after 0.03 / 0.2–0.4 s; until then its band keeps its place,
+empty. The wait grows with the rows under the page: past about 10,000 rows, as
+for tables above, keep finished rows in a second database or split it by
+period.
 
 **Past the limit.** Search slows first (on few cores); then writes slow and
 are refused with `LEAFEN_SERVER_BUSY`, which the apps try again. Everything
@@ -633,6 +766,19 @@ edits and reads go on. Only past 95% (or the limit less 64 MiB) are people's
 requests refused too, with `LEAFEN_MEMORY_PRESSURE`, which the apps try again
 for up to 20 seconds before saying the server is too busy; that lifts a little
 under 95%.
+
+These refusals — busy, near the memory limit, past the request limit, and a
+stopping server's — each say when to come back in `Retry-After`. Under a
+service's path they come in that service's own error form, at an app's address
+as a line of text the program there shows, at the Notion-compatible API and
+the MCP server of its tools (`/mcp`, `/sse`) in that API's own (the wait again
+in `additional_data.retry_after` and Leafen's code in
+`additional_data.leafen_code`) — at the API `429 rate_limited` past the
+request limit and `529 service_overload` for the others, which its clients
+send again after the wait, writes too, since nothing of it was saved; at the MCP server
+`429 rate_limited` and `503 service_unavailable`, which MCP clients ask again
+on — and at the OAuth endpoints an agent's client registers and gets its
+tokens at in OAuth's (`temporarily_unavailable`).
 
 **Seeing you are near.** `leafen doctor` prints the memory plan. The request
 log keeps every failed request and every one that took a second or more
@@ -652,6 +798,7 @@ sends no use or analytics data anywhere.
 | `https://leafen.org/lists` | Once a day (24 hours, give or take 2) | The signed release notice ([release lists](release-lists.md)); a plain request asking whether it changed | Server admin → Updates, or `LEAFEN_UPDATE_CHECK=off` |
 | `https://github.com/leafen-org/leafen/releases` | The app catalog every 6 hours; an app's package when an administrator installs or updates it | The signed app catalog, and the package chosen (checked against the catalog's SHA-256) | The switch below |
 | `https://github.com/dani-garcia/bw_web_builds` | Once, when the password vault app's web pages are first opened | Its pinned web pages, checked against their SHA-256 | Don't install that app |
+| `https://raw.githubusercontent.com/notofonts/noto-cjk` | Once for each font, the first time a Word or PowerPoint file mostly set in a Japanese or Chinese face with serifs asks for it, a Japanese or Chinese screen reads its fonts ahead, or the server is first set up in Japanese or Chinese, which reads them ahead in the background | Noto Serif JP, SC and TC — font files alone, pinned in the office's editors, which the program carries, and checked against their SHA-256 —, kept with the drive's data; without them those files are drawn in the plain faces | The switch below |
 | `https://tile.openstreetmap.org` (or the tile server set) | When a person opens a map view — fetched by their browser, not the server | Map tiles for the area shown | Server admin → Map, or `LEAFEN_MAP_TILES_DISABLED=1` |
 | `https://github.com/cloudflare/cloudflared/releases` | Once, the first time a Cloudflare tunnel is turned on with no `cloudflared` installed | The pinned `cloudflared` release, checked against its SHA-256 before it runs | Install `cloudflared` yourself, or set `LEAFEN_CLOUDFLARED` |
 | Cloudflare's network | While a quick tunnel or your own Cloudflare tunnel is on | The tunnel `cloudflared` keeps open | Server admin → Access from outside |
@@ -666,6 +813,7 @@ sends no use or analytics data anywhere.
 | `https://api.notion.com` and Notion's file addresses | While a person moves a Notion workspace in | That workspace, read with the person's own Notion connection | Don't start a Notion import |
 | The mail server, sign-in providers, backup targets, a replica or standby, another server to move to | As an administrator set them | Mail, sign-ins, backups and moves, to the places named | Each one's own setting |
 | Webhooks, Slack, browsers' push services, the remote services you connect, apps' declared addresses | As a workspace, an administrator or an installed app set them | The events, notifications and requests they were set up for | Each one's own setting |
+| `https://push.leafen.org` | When a person signed in to an official Leafen phone app has a notification unseen for ten seconds | The notification, encrypted to that phone's keys so the relay can't read it, to the receiving address the app gave, with the server's signed VAPID token | Server admin → Access from outside → Send push notifications to the official phone apps |
 | The address an agent names itself by | When an agent signing in by OAuth gives the address of its client ID metadata document instead of registering | A read of that document, at most 5 KiB, to check the name and return addresses it gives; read again at a later sign-in after a few minutes | The switch below |
 | `www.googletagmanager.com`, then Google Analytics' own addresses | When someone visits a published site that has a Google Analytics ID — fetched by the visitor's browser, not the server | Google's tag, which sends Google the visit, as Google Analytics does on any site | Remove the ID in the site's **Customize site styling** › **Google Analytics** |
 | `https://api.github.com` | When a person files a bug report | The report's title words, to find similar reports | Don't file one from Leafen |
@@ -678,7 +826,7 @@ automatically, or `LEAFEN_DESKTOP_AUTO_UPDATE=off`).
 For a closed network, one switch turns off every one the server opens:
 Server admin → Access from outside → Outside connections, or
 `LEAFEN_OUTWARD_CONNECTIONS=off` for the whole deployment. The server then
-reaches nothing past this computer and its network — its loopback, private,
+reaches nothing past the computer it runs on and its network — its loopback, private,
 link-local and tailnet addresses, and the names that resolve to them — so a
 mail server, sign-in provider, proxy, backup target or tile server inside the
 network keeps working; the update notice uses the list bundled with the
@@ -834,7 +982,7 @@ through no longer forwards. About 14 days before an old address stops
 forwarding, and again when it stops, each person whose agents, programs with
 keys or Notion-compatible integrations still came through it last is told in
 their inbox, with their names, to move them to the new address. While the old address forwards, the desktop and
-phone apps move their server to the new address when they next start (once
+phone apps move to the server's new address when they next start (once
 the server there names the old one its own and, if they remembered its
 identity, shows the same), keeping the login; the desktop app points this
 computer's Claude Code and Codex settings there too; a link to the old
@@ -891,7 +1039,7 @@ and the redirect carries them on. Server admin › Sign-up and login
 provider; once it is added there, say so with "I've added it", and the first
 login that comes back to it ends the note. If the provider refuses the new
 one, "Switch back to the earlier address" sends logins the old way again. An
-app's outside logins do the same, from the app's secrets in Server admin › App catalog, and an organization's SAML login from its identity
+app's outside logins do the same, from the app's secrets in Server admin › Apps › Installed, and an organization's SAML login from its identity
 settings: logins start under the entity ID and come back to the ACS the
 identity provider has, and its owners are told the new metadata and ACS
 addresses to add. The SAML metadata at either address says that address's
@@ -1081,7 +1229,8 @@ email verification, Google login, and a discovery-based OIDC provider on the
 server admin page (`/server`). These settings do not require rebuilding the binary or
 container. An OIDC issuer URL can be typed with or without its closing `/`:
 Leafen saves it the way the provider itself publishes it (authentik's, for one,
-end in `/`). Moving the OIDC login to another issuer address (a new tenant or
+end in `/`). Where a provider later adds or drops that `/`, saving the server
+settings once lets people log in again. Moving the OIDC login to another issuer address (a new tenant or
 host) keeps everyone's account: a person who logs in through the new issuer
 lands in the account the old one opened, as long as the new issuer vouches for
 the same email address.
@@ -1109,7 +1258,9 @@ already confirmed, and is a member at once. A workspace's or teamspace's
 invite link makes an account with no email, which then asks to join; an
 owner approves it in Requests while the link is on. Accounts made this way
 are limited to ten an hour from one address, except where the link's maker
-is logged in from (an office behind one address). Someone who already has an
+is logged in from (an office behind one address); behind an address every
+visitor shares ([Reverse proxy](#reverse-proxy)), to ten an hour from each
+browser there and a hundred from all of them. Someone who already has an
 account here logs in instead and the invitation is theirs.
 
 Workspace members can read the workspace's People list. When member additions
@@ -1157,7 +1308,9 @@ guests are not asked, so no owner is locked out.
 The server records the requests it answers in `auxiliary.db`, for finding out
 what went wrong. It always keeps failed requests, requests that take a second
 or more, and changes made by administrators, logins and setup; of the other
-successful requests it keeps one in a hundred. Server admin → Audit log →
+successful requests it keeps one in a hundred. An answer to an anonymous form,
+and a file sent with one, leave no entry once they are taken, as it would hold
+the address and browser they came from. Server admin → Audit log →
 **Request log** sets how many days entries are kept (5 unless changed) and
 whether successful requests are kept one in a hundred, all, or none. At most
 300,000 entries are kept, the oldest going first. The organization audit, the
@@ -1294,14 +1447,26 @@ it sends no location query to the provider.
 
 ## Mobile push
 
-Leafen runs no push relay. Real-time notifications reach a phone as the same
-Web Push a desktop browser gets (see `docs/architecture.md`): in the browser
-on Android, and on iOS once Leafen is added to the home screen (iOS 16.4 or
-later). The Leafen phone apps, once released, get no push: while open they
-keep the unread count on the app icon, and when the phone lets them check in
-the background (about every 15 minutes) they ask the server they last showed
-what came since and notify about it. A server at its Tailscale address must show the identity
-the app remembers there before the app's login goes to it.
+Real-time notifications reach a phone two ways. In a browser they are the
+same Web Push a desktop browser gets (see `docs/architecture.md`): in the
+browser on Android, and on iOS once Leafen is added to the home screen (iOS
+16.4 or later). The official Leafen phone apps, once released, get them
+through Leafen's push relay, `push.leafen.org`, which hands each one on to
+Apple's or Google's push service still encrypted to keys the app made on the
+phone: the relay can't read a notification and keeps no record of people or
+phones. Signing out of an account in the app takes its address back from the
+server, so that account's pushes stop coming to that phone; so does that
+sign-in ending anywhere else (signed out on another device, expired, ended
+from the sessions list), as the server keeps each push subscription with the
+sign-in that gave it. Server admin → Access from outside → Send push notifications to
+the official phone apps (on by default) stops this server sending to the
+relay: the phone apps then get no push from it, while push in browsers stays
+as it is. Either way the apps keep the unread count on their icon while open,
+and when the phone lets them check in the background (about every 15 minutes)
+they ask the server they last showed what came since and notify about it.
+With Outside connections off, the server sends the relay nothing either. A
+server at its Tailscale address must show the identity the app remembers
+there before the app's login goes to it.
 
 ## Logging in on another device
 
@@ -1327,7 +1492,7 @@ Access from outside › Network proxy — its address, the hosts reached
 directly (names, `.corp.example` for its subdomains, addresses and ranges
 such as `10.0.0.0/8`) and a user name and password, the password sealed
 with the administrator settings key; the desktop app sets its own in
-Server accounts › Network proxy. The loopback is always reached directly.
+This device › Network proxy. The loopback is always reached directly.
 
 It carries the server's requests out — link previews, webhooks, imports,
 the services it connects — which still reach only public addresses: a name
@@ -1363,7 +1528,9 @@ LEAFEN_PUBLIC_URL=https://leafen.example.com \
 ```
 
 With `LEAFEN_PUBLIC_URL` set, that is the server's address from its first
-start: links, invitations and agent connections use it. A way chosen later
+start: links, invitations and agent connections use it. Agents can't connect to
+an `http://` one outside the server's computer and network: they connect at the
+address Leafen is opened at on that computer or its network. A way chosen later
 under Server admin → Access from outside (Tailscale, a quick tunnel, a
 different domain), or through an agent or `leafen tailscale`, takes over at
 once with no restart; the screen then notes that the start settings still name
@@ -1394,7 +1561,23 @@ public address — a CDN, or a proxy on another server — is named in
 `LEAFEN_TRUSTED_PROXIES` (addresses or ranges separated by commas, such as
 `203.0.113.7,198.51.100.0/24`); until then every request through it counts as
 the proxy's. So does a request whose headers disagree, such as an
-`X-Real-IP` naming neither the address read nor a proxy after it. On
+`X-Real-IP` naming neither the address read nor a proxy after it. Where the
+proxy passes an address no visitor has, the same for everyone — its container
+network's gateway, a tunnel's container, `127.0.0.1`
+([First administrator](#first-administrator)) — or, on the same computer or in
+a container beside Leafen, passes none at all, each browser is
+counted on its own, and all of them together up to ten times each limit.
+Visitors a proxy names past a container network's gateway — a proxy on the
+host in front of a port mapping, or one in a container that trusts its whole
+private network — or from a computer's loopback — a proxy on the same
+computer, or a tunnel there that passes on bytes as they came, such as an SSH
+or TCP tunnel to Leafen's port — are counted each by their own address and,
+with that place's others, together up to ten times each limit: a port mapping
+or such a tunnel passes on whatever headers a visitor wrote, and nothing in a
+request tells it from a proxy.
+Behind a tunnel, each visitor's own address comes back once the proxy is told
+to trust the tunnel's container (`trusted_proxies` in Caddy,
+`forwardedHeaders.trustedIPs` in Traefik). On
 Railway, which Leafen knows by the variables Railway sets in every
 deployment, the visitor is the `X-Real-IP` Railway's edge writes, taken
 from Railway's inner proxies only: its `X-Forwarded-For` can carry another
@@ -1425,6 +1608,32 @@ Write backups outside the active data directory:
 
 The command returns the absolute path, byte count, and SHA-256 receipt. Keep the
 archive and receipt together. Existing output paths are refused.
+A backup stopped on its way, by Ctrl-C or a time limit, leaves no archive and
+ends with a code other than 0, as any that fails does.
+
+A folder in the data directory that links to another disk, such as `storage`
+moved to a larger one, is in every backup — these files, the scheduled ones and
+the continuous replica — with what it holds, and a restore puts it back as a
+folder of the data directory. While that disk isn't connected, a backup fails
+and names the link — or, where the disk was mounted there and left an empty
+folder behind, the folder whose files are missing: files Leafen's records still
+name weren't deleted. The replica then keeps the copies it has and says why it
+stopped, and all of them go on once the disk is back. If the disk died, restore
+the files from a backup. To back up what is left without them, delete
+`.leafen-files-there.json` in the data directory.
+
+A folder of the data directory may be a disk of its own mounted there, as when
+a container is given a second volume at `/data/storage`. A restore into a new
+data directory with such a disk, empty, puts those files on it. A restore from
+Restore and move, and a standby taking over, keep the files on that disk: the
+ones that come in and the ones they replace are in its `.leafen-restore`
+meanwhile, so it needs room for both, and backups leave that folder out. Where
+another folder than `storage` is such a disk, Restore and move says so before
+it starts. Where `backups` is on
+another disk, what Leafen switches with the data — a restore being put in
+place, the data it replaces, the data from before an update, a standby's copy
+of its primary — is in `.leafen-backups/` in the data directory instead, as it
+has to be on the data's disk.
 
 In a container, write backups to `/backups`: `compose.yaml` and the launcher
 mount the `leafen-backups` volume there, beside the data, so it needs nothing
@@ -1509,14 +1718,18 @@ this computer needs (below). Keep the data
 directory itself out of a synced folder: only the backups go there.
 
 When a run fails it tries again within the hour, and the settings show why.
+A location that takes what it is asked and answers nothing, as a NAS whose disk
+hangs, fails the run once nothing moved for ten minutes; a large backup on a slow
+line takes as long as it needs.
 From the second failure in a row the server's administrators see a band at
 the top of the app, and get a mail when the server sends mail (Server admin → Email delivery) — at most one a day while it keeps failing. Both stop
 once a backup succeeds.
 
 The first backup runs when backups are turned on. Each snapshot is a folder
-`Leafen backups/snapshots/<time>/` holding the whole database (`data.db.gz`) and
-`snapshot.json`, which lists every other file of the data directory by its
-SHA-256. File contents are stored once in `Leafen backups/blobs/` and shared
+`Leafen backups/snapshots/<time>/` holding the whole database (`data.db.gz`),
+each service's own database the same way (`<name>.db.gz`, for a service beside
+the pages that keeps one), and `snapshot.json`, which lists every other file of
+the data directory by its SHA-256. File contents are stored once in `Leafen backups/blobs/` and shared
 between snapshots, so a run adds only new files. Each snapshot names the server
 that wrote it in a `writer` file, and the number kept counts a server's own:
 past it, that server's oldest snapshots are removed, with the contents no
@@ -1568,8 +1781,9 @@ always remains. Backups that only a password sealed, from before, still open
 with it. Without the code and the password, no one can open the backups. It leaves out logs (`auxiliary.db`), the backup
 archives of the section above, the work folders of exports and imports, and
 what belongs to the machine rather than the data: downloaded programs (`bin`),
-the desktop app's updates and window state, diagnostics and the replica's
-working state.
+the apps' screenshots in the app market, which the server downloads again when
+asked for (`app-screenshots`), the desktop app's updates and window state,
+diagnostics and the replica's working state.
 
 ### Continuous replication
 
@@ -1582,12 +1796,27 @@ another server given that place restores from it, a few seconds behind. Set
   files each second, into `Leafen backups/replica/db/`. The files people put
   in and the secret keys go into the backups' own contents within about a
   second (longer on a very large data folder), listed in
-  `Leafen backups/replica/files/`. With backup protection, all of it is
-  sealed with the backups' key.
-- The settings show how far behind the replica is. Past a minute behind,
-  administrators see a band and get a mail once a day while it lasts. The
-  server itself keeps working while the place is unreachable; the changes wait
-  and go out once it answers again.
+  `Leafen backups/replica/files/`. Files over 4 MB take as long as their size
+  needs, one after another beside the others, so a small one put in meanwhile
+  doesn't wait for them; the files of the apps installed on the server go
+  last (a new server has none: the office's editors are in the program).
+  With backup protection, all of it is sealed with the backups' key.
+- The settings show how far behind the replica is, counting from the oldest
+  change or file that isn't there yet. Once changes haven't gone through for a
+  minute, administrators see a band and get a mail once a day while it lasts;
+  a long file or the first copy of a large database still on its way isn't
+  that. A place that takes connections and answers nothing is unreachable too,
+  from when it stopped answering. The server itself keeps working
+  while the place is unreachable; the changes wait and go out once it answers
+  again.
+- As the server stops, it sends what is left for up to 4.5 seconds, what
+  people put in before the apps' files. What doesn't get there in time goes
+  first when the server starts again; until then the replica lacks it.
+- A server restored from the replica puts back the files of its built-in apps
+  the replica lacked from its own program, and fetches a catalog's app again
+  while the catalog offers that version. If an installed app still lacks
+  files, administrators get a notice to install it again; its settings and
+  data stay.
 - Measured on a development machine with a local folder (25 MB database): the
   changes of the last 0.1–1.3 seconds before the server was killed were lost,
   files none; restoring took 2.6 seconds, then the server started again.
@@ -1609,9 +1838,18 @@ taken over, as that server would save no more changes. The screen says so; stop
 that server first, or choose **Take over anyway**. The
 server it replaced, if it comes back, reads that and takes no more changes:
 everyone logged in there sees a band pointing to the new server's address
-(`LEAFEN_PUBLIC_URL`), and its refusals (`503 LEAFEN_SERVER_MOVED`) name that
-address. Its Notion-compatible API (`/v1`) refuses reads the same way, as what
-it holds is from before the move. An administrator can keep it apart as a
+(`LEAFEN_PUBLIC_URL`), and its refusals (`503 LEAFEN_SERVER_MOVED`; under a
+service's path in that service's own error form, at an app's address as a line
+of text the program there shows, at the Notion-compatible API and its MCP
+server as that API's `service_unavailable` with the address in
+`additional_data.go_to`) name that address. What a program reads there is refused the same way, as what it
+holds is from before the move: its Notion-compatible API (`/pages/v1`, and
+`/v1`), Leafen's own API read with a key or an OAuth token (a script, an
+outside program, an agent's tools and operations, an app session a key
+opened), and a service's API or an app's address read with a key or an app
+password — the drive's, a file program's WebDAV folder, the messenger's. The
+screens still read, signed in, under that band — an installed app's screen
+too, which still opens there. An administrator can keep it apart as a
 server of its own, with replication off, in the same settings.
 
 From the command line, into a fresh data root:
@@ -1659,9 +1897,17 @@ server of your own.
    replica (the database through Litestream's following restore, the files
    through the replica's list) into `backups/.leafen-standby/` and shows how
    far it has followed. From then on it takes no changes of its own — logging
-   in, its backup settings and its own **Access from outside** aside: a band
-   says so to everyone logged in there, with the primary to open, and its
-   refusals (`503 LEAFEN_SERVER_STANDBY`) name the primary's address. When it
+   in (another device's too, by a one-time code from a signed-in one), its
+   backup settings and its own **Access from outside** aside: a band
+   says so to everyone logged in there, with the primary to open, an account's
+   first login asks for nothing it couldn't keep, such as its language, and its
+   refusals (`503 LEAFEN_SERVER_STANDBY`; under a service's path such as the
+   drive's or the messenger's, in that service's own error form; at an app's
+   address, such as a file program's WebDAV folder, as a line of text the
+   program shows; at the Notion-compatible API and its MCP server as that
+   API's `service_unavailable`, the address in `additional_data.go_to`) name
+   the primary's address. Reads still work there, a file program listing a WebDAV
+   folder too. When it
    takes over, its own data, accounts and administrators included, is
    replaced by the primary's.
 
@@ -1672,17 +1918,22 @@ in `standby.json`:
 - If the primary's beat stands still for 30 seconds by the standby's clock,
   the standby takes over (a switch turns this off). It names itself the
   replica's owner, applies the last changes and starts again as the primary
-  with the followed data, as a restore does. It then replicates to the same
+  with the followed data, as a restore does (one stopped after it named
+  itself goes on as it starts again, the switch off too). It then replicates to the same
   place, and its scheduled backups keep the primary's times. Administrators
   get a mail. Its Standby server page says when and from where it took over,
   and, for the minute or two a tunnel or Tailscale address takes to connect
   there, that the public address is connecting again. A standby's own
   backups wait while it follows, so it shows no suggestion to turn them on.
 - If the primary can't raise its beat for 10 seconds, it stops taking changes
-  until it can (everyone sees a band), so a primary cut off from the place
+  until it can (everyone sees a band at once), so a primary cut off from the place
   never goes on writing while the standby takes over. The changes it took in
   those 10 seconds couldn't reach the replica and are lost if the standby takes
   over; with no standby, a server keeps working when its place is unreachable.
+- Started again, a primary that had a standby first asks the place whether the
+  standby took over meanwhile. A change that comes before the answer waits for
+  it, less than a second as a rule; with no answer in 10 seconds the server
+  pauses as above.
 - The two also ask each other directly, at the address each has (the
   primary's in the code, the standby's in its beat), signed with a secret only
   the pair holds. Each beat also carries the server's other addresses — the one
@@ -1694,7 +1945,8 @@ in `standby.json`:
   (if the primary then fails too, what it took meanwhile isn't in the replica);
   a standby takes over only when it reads the place, the primary's beat stood
   still, and the primary doesn't answer directly or answers that it takes no
-  changes. A standby that can't read the place never takes over. Two servers
+  changes. A standby that can't read the place never takes over, and its
+  Standby server page says that the place doesn't answer. Two servers
   that can't reach each other's address (on different private networks, or
   without a public address) judge by the place alone; Standby server shows
   which, under **Direct check**.
@@ -1713,11 +1965,26 @@ in `standby.json`:
   can't raise its beat for about 25 seconds lets go of its Tailscale device,
   Cloudflare tunnel and own certificate (before the standby may take over at
   30) and takes them back when its beat goes out again.
+- A server that takes no changes of its own — a standby, an old primary that
+  found another owner, a primary paused or still asking the place as it
+  starts — does none of its own work on its own time either: mail, pushes,
+  Slack messages and webhooks that fall due wait, and so do automations and
+  repeating templates, reminders, digests and notices, its jobs, the installed
+  apps' schedules, hooks and long runs, and its scheduled backups. They go on
+  once it takes changes again; an old primary's never go, so nothing is sent
+  twice beside the server that took over.
 
 **Take over now** on the standby switches while the primary still answers:
 the primary stops taking changes, sends the last ones, and says how far the
 replica goes; the standby follows that far before it switches, so nothing is
-lost. This is how to update a pair with only a moment's pause:
+lost. It waits 30 seconds for that: with a long file or a first send still on
+its way, it switches without the files that aren't there yet. It doesn't wait
+for the built-in apps' files, which the new primary puts back itself. The question
+before it switches says how many those are and about how long they take. Files
+the replica has and the standby doesn't yet come first, after a primary that
+stopped too: the standby's page says how many are on their way and about how
+long that takes. This
+is how to update a pair with only a moment's pause:
 
 1. Update the standby to the new version.
 2. **Take over now**: the standby starts as the primary and upgrades the data
@@ -1727,6 +1994,40 @@ lost. This is how to update a pair with only a moment's pause:
    and can take over again the same way. (Restoring the old primary from the
    replica takes it over as well: the old primary takes changes again and the
    other server stops.)
+
+Files that hadn't reached the replica when a server was taken over — by
+**Take over now**, by its standby after it stopped, or by a restore from the
+replica elsewhere — are on that server's disk alone. Once it runs, it sends
+them to the server that took over, through `Leafen backups/replica/left/`,
+also while it follows as the new standby. Standby server on the new primary
+says how many are still to come, and on the old one how many it still sends.
+Keep the old primary, or start it again, until that line is gone. Changes to
+the database that hadn't reached the replica don't come back this way.
+
+A server that stops being a standby — **Stop being a standby** there, or
+**Remove the standby** on its primary — takes what it had followed off its disk.
+One removed while it was off stops as it comes back, and takes nothing over. To
+make it a standby again, paste a new code on it. A primary has one standby:
+another server that joins with its code takes the place of the one there was,
+one of an earlier version too, which the standby there finds within seconds.
+The standby is told at the backup place: where that can't be reached,
+**Remove the standby** says so, and the standby stays one. Where the place is
+gone for good, choosing another backup location lets this server go on. For
+half a minute after it removed its standby, the primary still pauses when it
+can't read the place, as a paired one does, and one paused as it removed it
+stays so until it reads the place: a standby that was taking over just then
+leaves one server taking changes, not two.
+
+Turning **Continuous replication** or scheduled backups off on the primary, or
+sending them to another place, means that this server goes on alone: its standby
+is let go first, the same way, and the primary takes changes all along. So does a
+restore or a reset of the primary that leaves it without the replica, as it
+starts again. While the standby can't be told, turning them off is refused, since
+it may take over. A primary that starts with replication off
+(`LEAFEN_BACKUP_REPLICATION=off`) and a standby it never told tells it then, or
+finds that the standby took over and takes no changes; until the place answers it
+pauses as any primary cut off from its place. To change the place in the
+environment instead, remove the standby before.
 
 A standby older than its primary can't pair or take over: an older version
 can't open the newer data.
@@ -1797,12 +2098,11 @@ with its key on the API — it lists the snapshots
 `{"snapshot": "<name>"}`). Server admin → Restore and move does the
 same by hand (below). When the server can't start at all, the command below
 is the only way. The settings give it filled in for where the server runs,
-under **Restoring from this file** and **Restoring without this screen**; a
-phone app's own server, which has no terminal, says instead to restore a
-backup on the screen, the file on a computer with Leafen, or to move the whole
-server with **Move this server**.
+under **Restoring from this file** and **Restoring without this screen**.
 
-Restore only into a fresh data root, using the SHA-256 from the backup receipt:
+Restore only into a fresh data root — an empty folder, or one a server started
+on and nobody has set up yet, with that server stopped — using the SHA-256 from
+the backup receipt:
 
 ```sh
 ./dist/leafen --dir=/srv/leafen-restored restore \
@@ -1817,7 +2117,10 @@ and no failed backups are counted against it: those the restored data held
 were the runs before its backup, so the band and mails about failing backups
 or replication wait for the restored server's own runs.
 Stopping a server makes no backup. Restore refuses a populated target before
-anything opens it, so nothing in it is brought up to date, and a refused restore — one the command's start
+anything opens it, so nothing in it is brought up to date, and so it refuses a backup it can't take (no
+receipt or a wrong one, nothing at the path, a damaged file, a password file that isn't there, no replica in
+the folder or no place named for one) and a target holding files of its own, at once. Into a folder with no
+database it restores without making one there first. A refused restore — one the command's start
 refused too — leaves the target as it found it: a folder it had to make goes again, with the folders above it
 that it had to make too, and a data folder keeps its own files.
 
@@ -1830,6 +2133,56 @@ settings, and may be left out:
   --input="/srv/leafen-backups/Leafen backups/snapshots/20261004T010000Z" \
   --sha256=<64-character-receipt>
 ```
+
+A service beside the pages that keeps its data in a database of its own
+(`<name>.db` in the data directory) is in every backup: the backup file and
+each snapshot carry a copy of it as it was at one moment, the continuous
+replica and a standby server take it along with `data.db`, and the restores
+above bring it back with everything else. A backup made before backups
+carried more than `data.db` restores as the pages alone. One service's
+database also comes back alone, leaving the pages, the accounts and every
+other service as they are: in the server admin's Restore and move, under
+Service data, "Restore from a backup" picks one of the backups listed there
+that holds it, and the server restarts to put it back as it does for a
+whole restore. From the command line it goes into the data directory of a
+stopped server, from a backup file or a snapshot:
+
+```sh
+./dist/leafen --dir=/srv/leafen/data restore-service <service> \
+  --input=/srv/leafen-backups/leafen-20260826-120000.zip \
+  --sha256=<64-character-receipt>
+```
+
+A service that keeps people's files keeps their contents in a folder of its
+own in the data directory's `storage` (`storage/services/<service>`), which
+every backup carries with the pages' files; restoring the service alone puts
+that folder back as the backup held it too, so its database and its files
+agree: either both come back or, where the restore fails or is stopped, both
+stay as they were, and the command says so. One cut off in the middle of
+switching them, by a power cut say, is finished by the server's next start;
+where that start can't finish or undo it, the service stays closed, no backup
+is made, saying why, and the replica keeps the service as it was before.
+The database it replaces, and the service's files with it, move
+to `backups/service-restores/` in the data directory, where the server keeps
+them for 7 days, and the server's audit
+log keeps a line of it, as it does of every restore. Where `storage`, or the
+service's folder in it, is on another disk, the files come back on that disk
+and the ones they replace stay on it, in the service's folder under
+`.before-restore-<time>`, for 7 days too: the disk needs room for both,
+backups leave that folder out, and the command names it (`filesBefore`). A service's files that
+none of its records names any more are cleared from its folder a day after
+they were written. `data.db` holds the accounts, logins and server settings with the
+pages, so it comes back only with a whole restore, which brings those back
+too. When a server starts, `data.db` is brought up to its version first, and
+the server doesn't start if that fails; each service's database follows,
+copied to `backups/service-upgrades/` just before, and one that fails leaves
+that service alone under maintenance while the rest of the server serves.
+While a server runs, its data is brought up to date by that server alone: a
+command of a newer release beside it (`docker run` with a newer image on the
+same volume) stops and changes nothing. Service data in Restore and move says
+why a service's update failed, and `leafen update-failure` prints it with the
+error as it came, from the note the start leaves in that service's folder
+there; a start that opens the service's database takes the note away.
 
 Every file is checked against the SHA-256 the snapshot lists before the data
 directory is replaced. A sealed snapshot opens with its recovery code, from
@@ -1876,9 +2229,14 @@ WebDAV server or S3 storage, in Server admin → Restore and move. The running s
 puts the snapshot together beside its data, checking every file, and on its
 next start moves the current data aside and the snapshot's in. A server
 starts itself again (on Windows, its program anew); the desktop app's own
-server restores when the app starts it again. The data from before is kept
-for 7 days, or until the next scheduled backup succeeds, and the restore can
-be undone from the same place until then. If that start can't open what the
+server restores when the app starts it again. Until then the data stays as it
+is: a command run meanwhile, `leafen backup` say, works on it, says that a
+restore waits, and leaves the restore to the server. On Windows no file moves
+while another program has it open, so the start waits for such a command to
+end, up to 3 minutes; where the data is still held then, nothing is restored,
+and Restore and move says why. The data from before is
+kept for 7 days, or until the next scheduled backup succeeds, and the restore
+can be undone from the same place until then. If that start can't open what the
 snapshot holds — this release can't bring it up to date, say — nothing is
 restored: the data from before comes back in its place, the server starts on
 it, Restore and move says the restore couldn't finish, and the refused data
@@ -1886,7 +2244,7 @@ stays 7 days in the data folder's `backups/.leafen-restore`. A first setup's
 restore that ends so leaves the new server as it was, and its screen says the
 backup couldn't be restored. Undoing a restore ends the same way.
 
-When the desktop or phone app's own server can't start — its data folder
+When the desktop app's own server can't start — its data folder
 served by another Leafen server (one server, `serve` or the app's own, serves a
 data folder at a time), its database held by
 another program, damaged, its disk full, or its folder refusing Leafen's
@@ -1903,9 +2261,11 @@ server's data a new epoch. A device that held copies from before (an open
 tab, the desktop or mobile app, edits made offline) names the old epoch, so
 the server refuses its writes and live edits instead of letting them carry
 the replaced history back in; its reads still go through, so it still shows
-its pages and opens invite links. The device says the server was restored, counts
-the changes it never sent, and lets its copies go and takes the restored
-content once its person agrees; until then the copies stay on the device.
+its pages and opens invite links, and so does what says nothing of its
+copies — logging out, letting another device in, taking an invitation. The
+device says the server was restored, counts the changes it never sent, and
+lets its copies go and takes the restored content once its person agrees;
+until then the copies stay on the device.
 
 ## Moving to another server
 
@@ -2040,7 +2400,9 @@ keeping the data from before, applying its migrations — a server started with
 answers `503` with `{"status":"migrating","step":"…","fromSchema":<m>,"toSchema":<n>}`
 (the step is `checking`, `keeping`, `migrating` or `starting`), a browser gets
 a page saying Leafen is updating, which opens Leafen once it is done, and the
-API answers `503` for a moment. A script waiting for the new release takes
+API answers `503` for a moment. A start that waits for another program to let
+go of the data before it finishes a restore answers so too, with
+`{"status":"starting","step":"waiting"}`. A script waiting for the new release takes
 `migrating` for progress; once the update is done the health check answers
 `200` as always. An update that fails answers `{"status":"failed","code":"…"}`
 with why in a few words — `reasonKind` (`no-room`, `no-write`, `no-copy`,
@@ -2062,7 +2424,7 @@ the same migrations into the same failure. Another build tries it again — a
 newer release, or the same one built again — and so does this one once another
 release has served the data since (you went back, then updated again) or once
 `backups/migrations/leafen_update_failed.json` in the data folder is deleted.
-The desktop and phone apps and the server's other commands try it again each
+The desktop app and the server's other commands try it again each
 time they start.
 
 The data from before is kept as a data folder of its own in the data folder,
@@ -2140,6 +2502,19 @@ and the band then offers **Restart now**; with updating turned off, **Open
 update settings** opens the switch. A server the app runs, seen in a browser
 elsewhere, asks its administrators to update the Leafen app on that computer.
 
+Signed in to another server that runs a newer Leafen than the app, the band
+says so with **Update**: the app draws that server's pages with the screens it
+carries, which may not know the newer server's addresses yet. **Update**
+fetches the newest version on the app's update list and the band then offers
+**Restart now**; a store's app opens its page in the store. A page the app
+can't open there says the same beside its way back. Nothing shows when the
+server runs the app's version or an older one, nor where a company turned
+updating off; with the person's own switch off, the band still offers the
+update, which only that press fetches. The server tells its release to
+signed-in people only (`GET /api/leafen/v1/server-release`). Apps from before
+this band never ask it: they learn of a newer version from their own update
+list, as above.
+
 The switch keeps the data safe:
 
 1. The app ends as it does when closed, so its server stops cleanly.
@@ -2207,11 +2582,14 @@ The app asks before anything, **How would you like to start?**: **Log in**
 to a Leafen already in use — an invite link or the server's address, an
 address without a scheme tried over https and then http — or **Start new on
 this computer**, which makes this computer a server. A computer connected to a server is its terminal and
-runs no server of its own; a phone connects by the QR code a logged-in
-device shows too, or offers **Try it on this phone** instead — Leafen on the
-phone for one person to try, which stops with the app and runs no apps.
+runs no server of its own. The phone apps run no server at all and follow the
+phone: their first screen is the login — also by the QR code a logged-in
+device shows — in the phone's language, with no language step, and for
+someone new to Leafen a line under it, **Don’t have Leafen yet?**, which opens
+the [install guide](install.md); data an earlier phone app kept of its own
+server stays on the phone, untouched, and the first screen says so.
 Starting fresh sets the new server up in the window, with a name only: the
-person's name on the device, or a friendly one where it has none (a phone's),
+person's name on the device, or a friendly one where it has none,
 which they may change; the window is the account's first device and stays logged in. Then
 the language, which goes to the account. A computer that started fresh — like
 a browser that set a server up — goes on through a few steps, each of which
@@ -2254,8 +2632,8 @@ browser until it has an outside address (Server admin → **Access from
 outside**: the built-in Tailscale, a tunnel or the server's own address).
 There it answers as any server does:
 
-- **This computer's browser.** **Pages** on the app's start screen opens the
-  server in the browser here — at its outside address once it has one, else at
+- **This computer's browser.** The app's start screen, and **Open on the web**
+  in the app window's title bar, open the server in the browser here — at its outside address once it has one, else at
   its address on this computer — logged in to the account as a new device by a
   one-time device code (a browser already logged in to it just goes there).
 - **A phone or another computer.** The workspace menu's **Add a device** (also in
@@ -2271,8 +2649,6 @@ There it answers as any server does:
   → Agents, in a browser logged in to it.
 
 Turning the outside address off closes it again: requests there are refused.
-A phone's own server opens no outside address; for other devices and people,
-move it to an always-on server.
 
 ### Docker servers
 

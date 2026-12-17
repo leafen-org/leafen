@@ -252,7 +252,13 @@
     "replaceNamed": "Palitan ang {{fileName}}",
     "loadFailed": "Hindi na-load ang file.",
     "downloadBlocked": "Hinaharang ng iyong organisasyon ang pag-download ng mga file",
-    "downloadUnavailable": "Hindi available ang download"
+    "downloadUnavailable": "Hindi available ang download",
+    "saveCopyToDrive": "I-save ang kopya sa Drive",
+    "savingCopyToDrive": "Sine-save ang kopya ng “{{name}}” sa My Drive…",
+    "savedCopyToDrive": "Na-save ang kopya sa My Drive",
+    "openInDrive": "Buksan sa Drive",
+    "copyToDriveFailed": "Hindi ma-save ang kopya sa Drive.",
+    "copyToDriveNoRoom": "Wala nang espasyo ang drive mo, kaya hindi na-save ang kopya."
   },
   "childPage": {
     "iconFailed": "Hindi nabago ang icon ng page",
@@ -607,12 +613,15 @@
     "phoneChoose": "Pumili ng file"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Ipinapakita ng app na ito sa sarili nitong frame; nakikita lamang nito ang maaaring basahin ng app sa page na ito.",
+    "mark": "Plugin ng pahina",
+    "platformMark": "App",
+    "markNamed": "Plugin ng pahina · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Ipinapakita ng plugin na ito sa sarili nitong frame; nakikita lamang nito ang maaaring basahin ng plugin sa page na ito.",
+    "platformMarkHint": "Ipinapakita ng app na ito sa sarili nitong frame; nakikita lamang nito ang maaaring basahin ng app sa page na ito.",
     "more": "Higit pa",
-    "loading": "Binubuksan ang app…",
-    "signedOut": "Hindi lumalabas ang mga app block sa isang nai-publish na page.",
+    "loading": "Binubuksan ang block…",
+    "signedOut": "Hindi lumalabas ang block na ito sa isang naka-publish na page.",
     "openInLeafen": "Buksan sa Leafen"
   },
   "blockEmpty": {

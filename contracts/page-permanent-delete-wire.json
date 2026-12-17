@@ -1103,6 +1103,11 @@
       "table": "leafen_page_lock_records",
       "key": "page_id",
       "disposition": "sqlite_cascade"
+    },
+    {
+      "table": "leafen_page_state_changes",
+      "key": "page_id",
+      "disposition": "sqlite_cascade"
     }
   ],
   "preservedAuthorities": [

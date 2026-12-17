@@ -1,6 +1,7 @@
 import type { TextSpan } from "@/lib/types";
 import { safeDateReminderValue } from "@/lib/dateReminders";
 import { bigFontSize } from "@/lib/clipboardHtml";
+import { pagesLinkToKeep } from "@/lib/pagesAddressSpace.mjs";
 import { MENTION_SERVER_ATTRIBUTE, isServerMention, otherMentionServer } from "@/lib/clipboardServer";
 import { safeDateMentionFormat, safeDateMentionTimeFormat } from "./dateMentions";
 import { safeInlineEquationValue } from "./richtextEquationPolicy";
@@ -87,7 +88,7 @@ function elementMarks(element: HTMLElement, inherited: Partial<TextSpan>, bounds
     const rawHref = element.getAttribute("href") ?? undefined;
     if (rawHref) consumeRichtextInput(rawHref, bounds, budget);
     const href = safeUrl(rawHref);
-    if (href) marks.link = href;
+    if (href) marks.link = pagesLinkToKeep(href);
   }
   const { fontWeight, fontStyle, textDecoration, textDecorationLine } = element.style;
   for (const value of [fontWeight, fontStyle, textDecoration, textDecorationLine]) {

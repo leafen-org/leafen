@@ -239,7 +239,7 @@ func validateGraphCalloutIcon(block *graphBlock) error {
 	}
 	if json.Unmarshal(block.Content, &icon) == nil && icon.IconType == graphCalloutIconTypeImage &&
 		graphCalloutIconFileID(block.Type, block.Content) == "" {
-		return graphInputError(errorCodeGraphInvalid, "Check the callout's icon file.")
+		return graphContentRefused("Check the callout's icon file.", `content.icon is the ID of a picture uploaded to this workspace, as content.iconType is "image"`)
 	}
 	return nil
 }

@@ -37,6 +37,21 @@ func beginPageDuplicationCleanupInTransaction(
 	return err
 }
 
+// turnPageDuplicationToCleanup has a copy going forward begin taking away
+// what it made.
+func turnPageDuplicationToCleanup(app core.App, detail storedPageDuplicationJob, code, reference string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
+		if err := beginPageDuplicationCleanupInTransaction(txApp, detail, code); err != nil {
+			return err
+		}
+		_, err := txApp.DB().NewQuery(`
+			UPDATE {{leafen_jobs}} SET [[diagnostic_reference]]={:reference}
+			WHERE [[id]]={:jobId} AND [[status]]='queued'
+		`).Bind(dbx.Params{"jobId": detail.ID, "reference": reference}).Execute()
+		return err
+	})
+}
+
 func cleanPageDuplicationFailureWindow(
 	app core.App,
 	job storedPageDuplicationJob,

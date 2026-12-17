@@ -470,7 +470,7 @@ func notionImportOwnedFileSource(sourceID string) bool {
 }
 
 // refreshNotionImportPropertyFileURL reads the row again for a fresh address
-// of a hosted file in one of its files values.
+// of a hosted file in one of its files values (errNotionFileNotGiven: none).
 func refreshNotionImportPropertyFileURL(
 	ctx context.Context, client notionProviderClient, sourceID string,
 ) (string, string, error) {
@@ -480,7 +480,7 @@ func refreshNotionImportPropertyFileURL(
 	}
 	row, err := client.page(ctx, rowID)
 	if err != nil || row.ID != rowID {
-		return "", "", errors.New(errorCodeNotionImportFileRefreshFailed)
+		return "", "", notionFileRefreshError(err)
 	}
 	for _, property := range row.Properties {
 		if property.ID != propertyID || property.Type != "files" {
@@ -503,7 +503,7 @@ func refreshNotionImportPropertyFileURL(
 		}
 		return strings.TrimSpace(files[index].File.URL), name, nil
 	}
-	return "", "", errors.New(errorCodeNotionImportFileRefreshFailed)
+	return "", "", errNotionFileNotGiven
 }
 
 // notionImportFittedList keeps a list's items as far as a row value holds

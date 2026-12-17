@@ -12,6 +12,7 @@ export interface NativeSyncStatusSource {
   flushAllPending(): Promise<void>;
   readPendingCount(): Promise<number>;
   retrySyncHealth(): Promise<void>;
+  nextTryIn?(): number | null;
   subscribeChanges(listener: () => void): () => void;
   subscribePending(listener: (
     pendingCount: number,
@@ -130,6 +131,7 @@ export function createNativeSyncStatusService(options: {
     retrySyncHealth() {
       return source.retrySyncHealth();
     },
+    nextTryIn: () => source.nextTryIn?.() ?? null,
     subscribeChanges(listener) {
       return combine(options.sources.map((item) => item.subscribeChanges(listener)));
     },

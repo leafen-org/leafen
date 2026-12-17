@@ -71,7 +71,9 @@ func switcherFailure(event *core.RequestEvent, err error) error {
 }
 
 // issueSwitcherKeyRoute gives a page of another server a list key; a key
-// given to the same page before is taken back.
+// given to the same page before is taken back. An account holds one for each
+// server's pages, however many servers it reaches: none is taken back to make
+// room, which left that server's switcher without this account unsaid.
 func issueSwitcherKeyRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -102,20 +104,6 @@ func issueSwitcherKeyRoute(event *core.RequestEvent) error {
 			WHERE [[user_id]] = {:user} AND [[holder]] = {:holder} AND [[revoked_at]] = 0`).
 			Bind(dbx.Params{"now": entry.CreatedAt, "user": user.Id, "holder": holder}).Execute(); err != nil {
 			return err
-		}
-		var active int
-		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_switcher_keys}} WHERE [[user_id]] = {:user} AND [[revoked_at]] = 0`).
-			Bind(dbx.Params{"user": user.Id}).Row(&active); err != nil {
-			return err
-		}
-		if active >= switcherKeyLimit {
-			// The least recently used key makes room.
-			if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_switcher_keys}} SET [[revoked_at]] = {:now}
-				WHERE [[id]] = (SELECT [[id]] FROM {{leafen_switcher_keys}} WHERE [[user_id]] = {:user} AND [[revoked_at]] = 0
-					ORDER BY MAX([[used_at]], [[created]]) LIMIT 1)`).
-				Bind(dbx.Params{"now": entry.CreatedAt, "user": user.Id}).Execute(); err != nil {
-				return err
-			}
 		}
 		_, err := txApp.DB().Insert("leafen_switcher_keys", dbx.Params{
 			"id": entry.ID, "user_id": user.Id, "holder": holder, "key_hash": switcherKeyHash(key),
@@ -272,6 +260,12 @@ func readSwitcherListRoute(event *core.RequestEvent) error {
 		})
 		ids = append(ids, row.ID)
 	}
+	// In the order the person dragged them to, as their own menu shows them.
+	order, err := loadAccountWorkspaceOrder(event.App, user.Id)
+	if err != nil {
+		return switcherFailure(event, err)
+	}
+	switcherWorkspacesInOrder(response.Workspaces, order.WorkspaceIDs)
 	unread, err := readWorkspaceUnread(event.App, user.Id, ids)
 	if err != nil {
 		return switcherFailure(event, err)

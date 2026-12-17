@@ -1,5 +1,3 @@
-//go:build !leafen_noapps
-
 package app
 
 import (
@@ -8,13 +6,15 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// The app passwords' routes, in every build: the apps' passwords where the
+// app platform is, the services' wherever a service takes them
+// (service_app_passwords.go).
 func registerAppPasswordRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformPersonPasswordsPath, listAppPasswordsRoute)
-	event.Router.POST(apiRoot+appPlatformPersonPasswordCreatePath, createAppPasswordRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.POST(apiRoot+appPlatformPersonPasswordCreatePath, createAppPasswordRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.DELETE(apiRoot+appPlatformPersonPasswordDeletePath, deleteAppPasswordRoute)
 }
 
@@ -38,11 +38,13 @@ func appPasswordFailure(event *core.RequestEvent, err error) error {
 	case errors.Is(err, errAppPasswordInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeAppPasswordInvalid, "Name the password in up to 100 characters on one line.")
 	case errors.Is(err, errAppPasswordLimit):
-		return apiError(event, http.StatusConflict, errorCodeAppPasswordLimit, "An app can have up to 20 passwords; revoke one you don't use.")
+		return apiError(event, http.StatusConflict, errorCodeAppPasswordLimit,
+			"An app or a service can have up to 20 passwords; revoke one you don't use.")
 	case errors.Is(err, errAppNotUsable), errors.Is(err, sql.ErrNoRows):
 		return apiError(event, http.StatusNotFound, errorCodeAppInstallNotFound, "Not found.")
 	}
-	return appPlatformFailure(event, err)
+	return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAppPlatformFailed, "Couldn't change the app.",
+		"app.platform", "response", errorCodeAppPlatformFailed, err)
 }
 
 func appPasswordList(event *core.RequestEvent, userID string) (appPasswordListResponse, error) {
@@ -50,7 +52,7 @@ func appPasswordList(event *core.RequestEvent, userID string) (appPasswordListRe
 	if err != nil {
 		return appPasswordListResponse{}, err
 	}
-	return listAppPasswords(event.App, userID, origin)
+	return listAppPasswords(event.Request.Context(), event.App, userID, origin)
 }
 
 func listAppPasswordsRoute(event *core.RequestEvent) error {
@@ -74,14 +76,28 @@ func createAppPasswordRoute(event *core.RequestEvent) error {
 	if event.BindBody(&input) != nil {
 		return appPasswordFailure(event, errAppPasswordInvalid)
 	}
-	// The app a password signs in to is named: one left out is the request's
-	// to fix, not an app missing (2026-11-26, an agent asked for a password
-	// without one was told "Not found.").
-	if strings.TrimSpace(input.InstallID) == "" || strings.TrimSpace(input.Tenancy) == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeAppPasswordInvalid,
-			"Check the app password: installId and tenancy name the app it logs in to, as GET /account/app-passwords lists its apps.")
+	// Its name, whichever it signs in to.
+	if strings.TrimSpace(input.Name) == "" {
+		return apiError(event, http.StatusBadRequest, errorCodeAppPasswordInvalid, "Name the password in up to 100 characters on one line.")
 	}
-	password, secret, err := createAppPassword(event.App, user.Id, input.InstallID, input.Tenancy, input.Name)
+	// The app a password signs in to is named, or the service: one left out
+	// is the request's to fix, not an app missing (2026-11-26, an agent asked
+	// for a password without one was told "Not found.").
+	service := strings.TrimSpace(input.Service)
+	if service == "" && (strings.TrimSpace(input.InstallID) == "" || strings.TrimSpace(input.Tenancy) == "") ||
+		service != "" && (input.InstallID != "" || input.Tenancy != "") {
+		return apiError(event, http.StatusBadRequest, errorCodeAppPasswordInvalid,
+			"Check the app password: installId and tenancy name the app it logs in to, or service the service, "+
+				"as GET /account/app-passwords lists them.")
+	}
+	var password appPasswordWire
+	var secret string
+	var err error
+	if service != "" {
+		password, secret, err = createServiceAppPassword(event.Request.Context(), event.App, user.Id, service, input.Name)
+	} else {
+		password, secret, err = createAppPassword(event.App, user.Id, input.InstallID, input.Tenancy, input.Name)
+	}
 	if err != nil {
 		return appPasswordFailure(event, err)
 	}

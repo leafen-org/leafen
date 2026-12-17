@@ -15,7 +15,9 @@ import (
 // Leafen can be in, the longest server line — its name at the most an
 // administrator may give (serverNameRunes; an alias is shorter), an address
 // of mcpInstructionsLongestOrigin and another as long that the agent reaches
-// it at (agentAddressNow) — the rules and both lists' longest short lines
+// it at (agentAddressNow), the rules the longer of a server's without
+// services and its with them, its services' tools named at their longest
+// (serviceToolWordsLongest) — the rules and both lists' longest short lines
 // leave mcpInstructionsHeadroom to spare, with the line counting the
 // connection's workspaces (mcp_instructions_reach.go). A longer address takes
 // from that spare first, and so does the desktop app's program where its own
@@ -35,7 +37,7 @@ const (
 
 // appAgentShortLine is the apps' short line, for a count of apps with tools.
 func appAgentShortLine(apps int) string {
-	return fmt.Sprintf("Leafen apps with tools: %d (leafen_app_tools).", apps)
+	return fmt.Sprintf("Leafen page plugins with tools: %d (leafen_app_tools).", apps)
 }
 
 // mcpInstructionsLongest is how long a language's instructions come to at
@@ -48,7 +50,11 @@ func mcpInstructionsLongest(language string) int {
 	services := max(utf16Length(mcpServicesNoneLine), utf16Length(mcpServicesCountLine(fmt.Sprintf("more than %d", mcpServiceInstructionServices))))
 	apps := utf16Length(appAgentShortLine(mcpInstructionsLongestAppCount))
 	reach := utf16Length(mcpReachShortLongest())
-	return utf16Length(server) + 2 + reach + 2 + utf16Length(asServerProgram(mcpNativeInstructionsIn(language))) + 2 + services + 2 + apps
+	rules := utf16Length(asServerProgram(mcpNativeInstructionsIn(language, "")))
+	if tools := serviceToolWordsLongest(); tools != "" {
+		rules = max(rules, utf16Length(asServerProgram(mcpNativeInstructionsIn(language, tools))))
+	}
+	return utf16Length(server) + 2 + reach + 2 + rules + 2 + services + 2 + apps
 }
 
 // checkMCPInstructionsRoom says which languages' instructions leave too

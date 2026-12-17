@@ -1,21 +1,19 @@
 package organization
 
 import (
-	"database/sql"
-	"encoding/json"
-	"errors"
 	"strings"
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // Managed people are the server's: the accounts on the verified domains of
 // an SSO connection, which that connection manages. The server's
 // administrators act on every connection's people, a connection's
-// administrators on theirs (internal/app/sso_connections.go); a call may
+// administrators on theirs (internal/app/sso_connections.go) — whom a
+// connection reaches is the core's one rule, which a service's end of a
+// person's sessions goes by too (internal/app/sso_connection_reach.go); a call may
 // narrow the people to one connection (?connection=). The server's audit log
 // keeps what is done to them; which workspaces are external to them the
 // documents' own rules say (leafen.SSOExternalWorkspaceSQL).
@@ -34,11 +32,9 @@ type managedAuthorization struct {
 }
 
 // managedPersonSQL is true of an account on a verified domain of a
-// connection in scope ({:ssoScope}).
-var managedPersonSQL = `EXISTS (SELECT 1 FROM {{leafen_server_domains}} [[domain]]
-		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != ''
-			AND ` + leafen.SSOScopeSQL("[[domain]].[[connection_id]]") + `
-			AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `))`
+// connection in scope ({:ssoScope}): the core's one rule of whom a
+// connection manages (leafen.SSOManagedPersonSQL).
+var managedPersonSQL = leafen.SSOManagedPersonSQL
 
 // suspendedPersonSQL is true of an account a connection in scope suspended,
 // whom it may still see and unsuspend after their email leaves its domains.
@@ -62,8 +58,7 @@ var heldElsewhereSQL = `(` + suspendedAnywhereSQL + ` AND NOT ` + suspendedPerso
 
 // scopeOf is the scope of one connection.
 func scopeOf(connectionID string) string {
-	encoded, _ := json.Marshal([]string{connectionID})
-	return string(encoded)
+	return leafen.SSOScopeOf(connectionID)
 }
 
 // authorizeManagedUsers holds the managed people to the server's
@@ -97,20 +92,7 @@ func authorizeManagedUsers(event *core.RequestEvent) (managedAuthorization, bool
 // managedPersonConnection is the connection in scope that manages a person:
 // the one of their domain, else the one that suspended them.
 func managedPersonConnection(app core.App, scope, userID string) (string, error) {
-	var connectionID string
-	err := app.DB().NewQuery(`SELECT [[connection_id]] FROM (
-			SELECT [[domain]].[[connection_id]] FROM {{leafen_server_domains}} [[domain]]
-			WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != ''
-				AND ` + leafen.SSOScopeSQL("[[domain]].[[connection_id]]") + `
-				AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + `)
-			UNION ALL
-			SELECT [[suspension]].[[connection_id]] FROM {{leafen_managed_user_suspensions}} [[suspension]]
-			WHERE [[suspension]].[[user_id]] = {:userId} AND ` + leafen.SSOScopeSQL("[[suspension]].[[connection_id]]") + `
-		) ORDER BY [[connection_id]] LIMIT 1`).Bind(dbx.Params{"ssoScope": scope, "userId": userID}).Row(&connectionID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", errManagedUserNotFound
-	}
-	return connectionID, err
+	return leafen.SSOManagedPersonConnection(app, scope, userID)
 }
 
 // recordManagedAudit keeps a line of an action on a managed person in the

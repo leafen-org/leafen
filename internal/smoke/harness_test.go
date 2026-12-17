@@ -29,9 +29,36 @@ const (
 	requestWait = 30 * time.Second
 )
 
+// The tests run side by side (t.Parallel): each starts servers of its own,
+// on empty folders or copies of its own, on ports of its own, with what it
+// sets in their environment given to them alone — never through this
+// process's environment, which every test shares — so a test's data, ports
+// and settings meet no other's. A run takes about as long as its longest
+// test, or as its tests' work spread over the computer's processors, not all
+// of their times added up. go test's -parallel says how many run at once
+// (the computer's processors, by default).
+
+// built is the server program built from this checkout, once for every
+// test of the run; TestMain takes it away when they end.
+var built struct {
+	once      sync.Once
+	dir, path string
+	err       error
+}
+
+// TestMain runs the tests and then takes away the program they built, if
+// they built one.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if built.dir != "" {
+		_ = os.RemoveAll(built.dir)
+	}
+	os.Exit(code)
+}
+
 // program is the server program the walk runs: LEAFEN_SMOKE_BINARY (a
 // relative path from the repository's root, as dist/leafen), or one built
-// from this checkout into the test's own folder.
+// from this checkout once, into a folder of the run's own.
 func program(t *testing.T) string {
 	t.Helper()
 	// go test runs in the package's folder, two below the root.
@@ -49,55 +76,132 @@ func program(t *testing.T) string {
 		}
 		return path
 	}
+	built.once.Do(func() { built.path, built.err = buildProgram(root) })
+	if built.err != nil {
+		t.Fatal(built.err)
+	}
+	return built.path
+}
+
+// buildProgram builds the server program from the checkout at root.
+func buildProgram(root string) (string, error) {
 	if _, err := os.Stat(filepath.Join(root, "web", "dist", "index.html")); err != nil {
-		t.Fatalf("no web build in %s: run npm --prefix web run build first, or name a built program with LEAFEN_SMOKE_BINARY",
+		return "", fmt.Errorf("no web build in %s: run npm --prefix web run build first, or name a built program with LEAFEN_SMOKE_BINARY",
 			filepath.Join(root, "web", "dist"))
 	}
-	out := filepath.Join(t.TempDir(), "leafen")
+	dir, err := os.MkdirTemp("", "leafen-smoke-")
+	if err != nil {
+		return "", err
+	}
+	built.dir = dir
+	out := filepath.Join(dir, "leafen")
 	if runtime.GOOS == "windows" {
 		out += ".exe"
 	}
 	build := exec.Command("go", "build", "-ldflags=-s -w", "-o", out, "./cmd/leafen")
 	build.Dir = root
 	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("building the server program: %v\n%s", err, output)
+		return "", fmt.Errorf("building the server program: %v\n%s", err, output)
 	}
-	return out
+	return out, nil
 }
 
-// ports are the server's port and its tunnel door's: LEAFEN_SMOKE_PORTS, or
-// two free loopback ports.
+// smokePorts lends out the ports the tests serve on: the pairs
+// LEAFEN_SMOKE_PORTS names, each to one test at a time, or free loopback
+// ports, none twice in a run.
+var smokePorts struct {
+	once sync.Once
+	// named holds the named pairs no test holds now; nil when none are named.
+	named chan [2]int
+	err   error
+
+	sync.Mutex
+	// given are the free ports handed out so far.
+	given map[int]bool
+}
+
+// ports are the server's port and its tunnel door's, the test's own until
+// it ends: a pair LEAFEN_SMOKE_PORTS names, which a test waits for while
+// others hold every one, or two free loopback ports.
 func ports(t *testing.T) (int, int) {
 	t.Helper()
-	if named := strings.TrimSpace(os.Getenv("LEAFEN_SMOKE_PORTS")); named != "" {
-		serving, door, found := strings.Cut(named, ",")
-		first, err1 := strconv.Atoi(strings.TrimSpace(serving))
-		second, err2 := strconv.Atoi(strings.TrimSpace(door))
-		if !found || err1 != nil || err2 != nil {
-			t.Fatalf("LEAFEN_SMOKE_PORTS is \"<http port>,<door port>\", not %q", named)
-		}
-		return first, second
+	smokePorts.once.Do(func() { smokePorts.named, smokePorts.err = namedPorts(os.Getenv("LEAFEN_SMOKE_PORTS")) })
+	if smokePorts.err != nil {
+		t.Fatal(smokePorts.err)
 	}
-	var listeners [2]net.Listener
-	for index := range listeners {
+	if smokePorts.named != nil {
+		pair := <-smokePorts.named
+		// Registered before the test's servers, it runs after their stops.
+		t.Cleanup(func() { smokePorts.named <- pair })
+		return pair[0], pair[1]
+	}
+	return freePort(t), freePort(t)
+}
+
+// namedPorts reads LEAFEN_SMOKE_PORTS: "<http port>,<door port>", or more
+// pairs in a row ("<http>,<door>,<http>,<door>…") for tests that run at once.
+func namedPorts(named string) (chan [2]int, error) {
+	named = strings.TrimSpace(named)
+	if named == "" {
+		return nil, nil
+	}
+	refused := fmt.Errorf("LEAFEN_SMOKE_PORTS is \"<http port>,<door port>\", or more such pairs in a row for tests "+
+		"that run at once, not %q", named)
+	fields := strings.Split(named, ",")
+	if len(fields)%2 != 0 {
+		return nil, refused
+	}
+	pairs := make(chan [2]int, len(fields)/2)
+	for index := 0; index < len(fields); index += 2 {
+		first, err1 := strconv.Atoi(strings.TrimSpace(fields[index]))
+		second, err2 := strconv.Atoi(strings.TrimSpace(fields[index+1]))
+		if err1 != nil || err2 != nil {
+			return nil, refused
+		}
+		pairs <- [2]int{first, second}
+	}
+	return pairs, nil
+}
+
+// freePort is a loopback port free as it is picked that no test of the run
+// was given before.
+func freePort(t *testing.T) int {
+	t.Helper()
+	smokePorts.Lock()
+	defer smokePorts.Unlock()
+	if smokePorts.given == nil {
+		smokePorts.given = map[int]bool{}
+	}
+	// Each port asked for stays held until one is found, so the system
+	// doesn't answer the same one again.
+	var held []net.Listener
+	defer func() {
+		for _, listener := range held {
+			listener.Close()
+		}
+	}()
+	for {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer listener.Close()
-		listeners[index] = listener
+		held = append(held, listener)
+		if port := listener.Addr().(*net.TCPAddr).Port; !smokePorts.given[port] {
+			smokePorts.given[port] = true
+			return port
+		}
 	}
-	return listeners[0].Addr().(*net.TCPAddr).Port, listeners[1].Addr().(*net.TCPAddr).Port
 }
 
 // environment is what the server and its commands run with: no browser to
-// open and no update check, so the walk asks nothing of the network.
-func environment(door int) []string {
-	return append(os.Environ(),
+// open and no update check, so the walk asks nothing of the network; and
+// env (NAME=value), what the test sets for this one.
+func environment(door int, env ...string) []string {
+	return append(append(os.Environ(),
 		"LEAFEN_SETUP_OPEN_MODE=print",
 		"LEAFEN_UPDATE_CHECK=off",
 		"LEAFEN_TUNNEL_DOOR_PORT="+strconv.Itoa(door),
-	)
+	), env...)
 }
 
 // server is one run of `leafen serve` on a data folder.
@@ -109,9 +213,10 @@ type server struct {
 	once   sync.Once
 }
 
-// serve starts the program on dir and waits until its health answers ok.
-// It runs until stopped or until the walk (owner) ends.
-func serve(t, owner *testing.T, program, dir string, port, door int) *server {
+// serve starts the program on dir, with env (NAME=value) added to its
+// environment, and waits until its health answers ok. It runs until stopped
+// or until the walk (owner) ends.
+func serve(t, owner *testing.T, program, dir string, port, door int, env ...string) *server {
 	t.Helper()
 	logFile, err := os.Create(dir + ".log")
 	if err != nil {
@@ -121,7 +226,7 @@ func serve(t, owner *testing.T, program, dir string, port, door int) *server {
 	address := "127.0.0.1:" + strconv.Itoa(port)
 	s := &server{origin: "http://" + address, log: logFile.Name(), exited: make(chan error, 1)}
 	s.cmd = exec.Command(program, "--dir", dir, "serve", "--http", address)
-	s.cmd.Env = environment(door)
+	s.cmd.Env = environment(door, env...)
 	s.cmd.Stdout, s.cmd.Stderr = logFile, logFile
 	if err := s.cmd.Start(); err != nil {
 		t.Fatal(err)

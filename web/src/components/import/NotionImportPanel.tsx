@@ -301,6 +301,7 @@ export function NotionImportPanel({
           <span data-notion-migration-phase={job.phase} data-notion-migration-stage={jobProgress.stage}>{jobProgress.phase}</span>
           <UploadProgressBar className={styles.progressTrack} label={t("importDialog:stepProgress")} progress={jobProgress.bar} />
           {jobProgress.count ? <small>{jobProgress.count}</small> : null}
+          {jobProgress.leftWhy ? <p data-notion-migration-estimate-changed>{jobProgress.leftWhy}</p> : null}
         </div>
       ) : null}
       {/* Before a job starts there is nothing being handled yet; one that

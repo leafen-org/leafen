@@ -264,7 +264,13 @@
     "replaceNamed": "Zastąp {{fileName}}",
     "loadFailed": "Nie udało się wczytać pliku.",
     "downloadBlocked": "Twoja organizacja blokuje pobieranie plików",
-    "downloadUnavailable": "Pobieranie niedostępne"
+    "downloadUnavailable": "Pobieranie niedostępne",
+    "saveCopyToDrive": "Zapisz kopię na Dysku Google",
+    "savingCopyToDrive": "Zapisywanie kopii „{{name}}” na Moim dysku…",
+    "savedCopyToDrive": "Zapisano kopię na Moim dysku",
+    "openInDrive": "Otwórz na Dysku",
+    "copyToDriveFailed": "Nie udało się zapisać kopii na Dysku Google.",
+    "copyToDriveNoRoom": "Na Twoim dysku brakuje miejsca, więc kopia nie została zapisana."
   },
   "childPage": {
     "iconFailed": "Nie udało się zmienić ikony strony",
@@ -653,12 +659,15 @@
     "phoneChoose": "Wybierz plik"
   },
   "appBlock": {
-    "mark": "Aplikacja",
-    "markNamed": "Aplikacja · {{app}}",
-    "markHint": "Wyświetlane przez tę aplikację w jej własnej ramce; widzi tylko to, co aplikacja może odczytać z tej strony.",
+    "mark": "Wtyczka strony",
+    "platformMark": "Aplikacja",
+    "markNamed": "Wtyczka strony · {{app}}",
+    "platformMarkNamed": "Aplikacja · {{app}}",
+    "markHint": "Wyświetlany przez tę wtyczkę w jej własnej ramce; widzi tylko to, co wtyczka może odczytać z tej strony.",
+    "platformMarkHint": "Wyświetlane przez tę aplikację w jej własnej ramce; widzi tylko to, co aplikacja może odczytać z tej strony.",
     "more": "Więcej",
-    "loading": "Otwieranie aplikacji…",
-    "signedOut": "Bloki aplikacji nie są wyświetlane na opublikowanej stronie.",
+    "loading": "Otwieranie bloku…",
+    "signedOut": "Ten blok nie jest wyświetlany na opublikowanej stronie.",
     "openInLeafen": "Otwórz w Leafen"
   },
   "blockEmpty": {

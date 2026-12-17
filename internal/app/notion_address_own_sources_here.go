@@ -74,7 +74,7 @@ func (site *notionMarkdownSitePages) sourceLinkTarget(raw string) (string, bool)
 // address, and of /p/ and the ID for a view's.
 func notionOwnSourceLinkElsewhere(address string) string {
 	if id, viewed := strings.CutPrefix(address, notionMarkdownViewAddress); viewed {
-		return "/p/" + strings.ReplaceAll(id, "-", "")
+		return pagePathPrefix + strings.ReplaceAll(id, "-", "")
 	}
 	return "/"
 }
@@ -159,5 +159,5 @@ func notionOwnSourcePath(app core.App, workspaceID, id string, sources, views bo
 	if err != nil {
 		return "", err
 	}
-	return "/p/" + strings.ReplaceAll(public, "-", ""), nil
+	return pagePathPrefix + strings.ReplaceAll(public, "-", ""), nil
 }

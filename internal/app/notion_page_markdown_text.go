@@ -219,38 +219,38 @@ func notionMarkdownReaderLink(span graphTextSpan, mentions notionMarkdownMention
 // notionMarkdownMentions.TextLink: through the public API, the address its
 // JSON reads (notionAPITextLink: /ID, /ID#block), as Notion's page Markdown
 // writes a link as its JSON reads it (seen 2026-11-11), and an anchor Notion
-// takes (#block) as written; by Leafen's IDs, this server's /p/ID and the
-// app's anchor; to anyone else, the page's address here with Notion's anchor,
-// as the page's block mentions read. A page the reader may not open keeps
-// only its words, and so does an anchor in the page alone that names nothing
-// to follow there but through the API.
+// takes (#block) as written; by Leafen's IDs, the page's path and the app's
+// anchor; to anyone else, the page's address here with Notion's anchor, as
+// its block mentions read. A page the reader may not open keeps only its
+// words, as does an anchor in the page alone, but through the API.
 func (reader notionMarkdownReader) textLink(
 	app core.App, workspaceID string, readable func(string) bool,
 ) func(link, pageID string) (string, bool) {
 	api := !reader.InternalIDs && (reader.APIForm || reader.Version2)
 	return func(link, pageID string) (string, bool) {
-		// One a write kept at the app's address reads with the server's
-		// address before it, to every reader (notionAppAddressLink).
-		if notionAppAddressLink(link) {
-			return reader.Origin + link, true
+		// One a write kept at the app's address reads with the server's address
+		// before it, as the server makes it (pagesAddressOf), to every reader.
+		kept := pagesLinkAtRoot(link)
+		if notionAppAddressLink(kept) {
+			return reader.Origin + pagesAddressOf(kept), true
 		}
-		address := strings.TrimSpace(link)
+		address := strings.TrimSpace(kept)
 		if api && reader.Origin != "" && notionAppPathLink(link) {
-			if _, page := notionAPIAppLink(app, workspaceID, pageID, link); !page || address != link {
+			if _, page := notionAPIAppLink(app, workspaceID, pageID, kept); !page || address != kept {
 				// A path in the app that names no page reads with the
 				// server's address before it, as its JSON does
 				// (notionAPITextLink), and as written after it.
-				return reader.Origin + link, true
+				return reader.Origin + appPathHandedOut(app, link), true
 			}
 		}
 		// One written with whitespace about it names no page: a "v1" write
 		// kept it as written (seen 2026-11-11: "[a]( /p/x)" and "[a]( #x)"
 		// read back so).
-		if address != link {
+		if address != kept {
 			return "", false
 		}
 		if strings.HasPrefix(address, "#block-") && pageID != "" {
-			address = "/p/" + pageID + address
+			address = pagePathPrefix + pageID + address
 		}
 		id := notionMarkdownPageLinkID(address)
 		switch {
@@ -261,7 +261,7 @@ func (reader notionMarkdownReader) textLink(
 		case id == "":
 			return "", false
 		case reader.InternalIDs:
-			return "/p/" + id + notionMarkdownLinkAnchor(address), true
+			return pagePathPrefix + id + notionMarkdownLinkAnchor(address), true
 		case api:
 			// The public API's Markdown reads a link as its JSON does, one to
 			// a page the reader can't open or that isn't there as written
@@ -271,7 +271,7 @@ func (reader notionMarkdownReader) textLink(
 		if _, err := notionPagePublicID(app, id); err == nil && !readable(id) {
 			return "", true
 		}
-		read, ok := notionAPIAppPageLink(app, workspaceID, "/p/"+id+notionMarkdownLinkAnchor(address))
+		read, ok := notionAPIAppPageLink(app, workspaceID, pagePathPrefix+id+notionMarkdownLinkAnchor(address))
 		if !ok {
 			return read, true
 		}
@@ -398,7 +398,7 @@ func notionMarkdownLinkTarget(link string) string {
 		return target
 	}
 	if id := notionMarkdownPageLinkID(link); id != "" {
-		return "/pages/" + id + notionMarkdownLinkAnchor(link)
+		return pagesPagePath(id) + notionMarkdownLinkAnchor(link)
 	}
 	// Any other link the text keeps — an address written without its scheme,
 	// as the public API takes it, or an anchor its reader keeps

@@ -72,7 +72,8 @@ func normalizeAdministratorMapInput(input *administratorMapSettingsInput) error 
 	input.TileURL = strings.TrimSpace(input.TileURL)
 	input.Attribution = strings.TrimSpace(input.Attribution)
 	input.AttributionURL = strings.TrimSpace(input.AttributionURL)
-	invalid := errors.New(errorCodeAdministratorSettingsInvalid)
+	invalid := administratorSettingsInvalid("map.tileUrl and map.attributionUrl are at most %d bytes each, and map.attribution %d characters on one line",
+		maxAdministratorMapURLLength, maxAdministratorMapAttributionLength)
 	if len(input.TileURL) > maxAdministratorMapURLLength || len(input.AttributionURL) > maxAdministratorMapURLLength ||
 		len([]rune(input.Attribution)) > maxAdministratorMapAttributionLength ||
 		strings.IndexFunc(input.Attribution, unicode.IsControl) >= 0 {

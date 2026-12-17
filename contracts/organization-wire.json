@@ -10,12 +10,17 @@
     { "goName": "organizationSharingSecurityPolicyUpdate", "tsName": "updateSharingSecurityPolicy", "method": "PUT", "path": "/organizations/{organizationId}/sharing-security-policy" },
     { "goName": "organizationSettingsSnapshot", "tsName": "settingsSnapshot", "method": "GET", "path": "/organizations/{organizationId}/settings-snapshot" },
     { "goName": "organizationSettingsMutation", "tsName": "mutateSettings", "method": "POST", "path": "/organizations/{organizationId}/settings-mutations" },
+    { "goName": "organizationSettingsMembers", "tsName": "settingsMembers", "method": "GET", "path": "/organizations/{organizationId}/settings-members" },
+    { "goName": "organizationSettingsGroupMembers", "tsName": "settingsGroupMembers", "method": "GET", "path": "/organizations/{organizationId}/settings-groups/{groupId}/members" },
+    { "goName": "organizationSettingsGroupCandidates", "tsName": "settingsGroupCandidates", "method": "GET", "path": "/organizations/{organizationId}/settings-groups/{groupId}/candidates" },
     { "goName": "organizationWorkspaceDirectory", "tsName": "workspaceDirectory", "method": "GET", "path": "/organizations/{organizationId}/workspace-directory" },
     { "goName": "organizationAppList", "tsName": "listApps", "method": "GET", "path": "/organizations/{organizationId}/apps" },
     { "goName": "organizationAppGrantSet", "tsName": "setAppGrant", "method": "PUT", "path": "/organizations/{organizationId}/apps/{installId}/grant" },
     { "goName": "organizationAppPeople", "tsName": "appPeople", "method": "GET", "path": "/organizations/{organizationId}/apps/people" },
     { "goName": "organizationAppGroups", "tsName": "appGroups", "method": "GET", "path": "/organizations/{organizationId}/apps/groups" },
-    { "goName": "organizationAppSettingsSet", "tsName": "setAppSettings", "method": "PUT", "path": "/organizations/{organizationId}/apps/settings" }
+    { "goName": "organizationAppSettingsSet", "tsName": "setAppSettings", "method": "PUT", "path": "/organizations/{organizationId}/apps/settings" },
+    { "goName": "organizationPlatformAppList", "tsName": "listPlatformApps", "method": "GET", "path": "/organizations/{organizationId}/platform-apps" },
+    { "goName": "organizationPlatformAppSet", "tsName": "setPlatformApp", "method": "PUT", "path": "/organizations/{organizationId}/platform-apps/{appId}" }
   ],
   "bounds": [
     { "goName": "maxOrganizationsPerResponse", "tsName": "organizationsPerResponse", "value": 100 },
@@ -24,6 +29,7 @@
     { "goName": "organizationPeopleDefaultResults", "tsName": "peopleDefaultResults", "value": 8 },
     { "goName": "organizationPeopleMaxResults", "tsName": "peopleMaxResults", "value": 50 },
     { "goName": "organizationPeopleQueryRunes", "tsName": "peopleQueryRunes", "value": 120 },
+    { "goName": "organizationSettingsGroupCandidatesExcludeMost", "tsName": "settingsGroupCandidatesExcludeMost", "value": 500 },
     { "goName": "organizationIdentifierMaxRunes", "tsName": "identifierRunes", "value": 255 },
     { "goName": "organizationStorageMutationMaxBodyBytes", "tsName": "storageMutationBodyBytes", "value": 4096 },
     { "goName": "organizationStoragePolicyRequestIDRunes", "tsName": "storagePolicyRequestIdRunes", "value": 255 },
@@ -33,15 +39,18 @@
     { "goName": "organizationSharingSecurityRequestIDRunes", "tsName": "sharingSecurityRequestIdRunes", "value": 255 },
     { "goName": "organizationSharingSecurityReceiptLimit", "tsName": "sharingSecurityReceiptLimit", "value": 100 },
     { "goName": "organizationSharingSecurityResponseBytes", "tsName": "sharingSecurityResponseBytes", "value": 16384 },
-    { "goName": "organizationSettingsCursorVersion", "tsName": "settingsCursorVersion", "value": 1 },
+    { "goName": "organizationSettingsCursorVersion", "tsName": "settingsCursorVersion", "value": 3 },
     { "goName": "organizationSettingsCursorBytes", "tsName": "settingsCursorBytes", "value": 4096 },
     { "goName": "organizationSettingsMemberPageSize", "tsName": "settingsMemberPageSize", "value": 50 },
+    { "goName": "organizationSettingsMembersReadMost", "tsName": "settingsMembersReadMost", "value": 5000 },
+    { "goName": "organizationSettingsMemberFirstWindowSize", "tsName": "settingsMemberFirstWindowSize", "value": 500 },
     { "goName": "organizationSettingsGroupPageSize", "tsName": "settingsGroupPageSize", "value": 25 },
     { "goName": "organizationSettingsDomainPageSize", "tsName": "settingsDomainPageSize", "value": 25 },
     { "goName": "organizationSettingsMutationBodyBytes", "tsName": "settingsMutationBodyBytes", "value": 16384 },
     { "goName": "organizationSettingsRequestIDRunes", "tsName": "settingsRequestIdRunes", "value": 255 },
     { "goName": "organizationSettingsMutationValueRunes", "tsName": "settingsMutationValueRunes", "value": 512 },
     { "goName": "organizationSettingsGroupNameRunes", "tsName": "settingsGroupNameRunes", "value": 100 },
+    { "goName": "organizationSettingsGroupMembersPerChange", "tsName": "settingsGroupMembersPerChange", "value": 500 },
     { "goName": "organizationSettingsReceiptLimit", "tsName": "settingsReceiptLimit", "value": 100 },
     { "goName": "organizationSettingsResponseBytes", "tsName": "settingsResponseBytes", "value": 131072 }
   ],
@@ -72,6 +81,22 @@
     { "goName": "errorCodeOrganizationSettingsDomainInvalid", "tsName": "settingsDomainInvalid", "value": "LEAFEN_ORGANIZATION_SETTINGS_DOMAIN_INVALID" }
   ],
   "enums": [
+    {
+      "tsName": "OrganizationSettingsMemberSort",
+      "tsValuesName": "organizationSettingsMemberSorts",
+      "values": [
+        { "goName": "organizationSettingsMemberSortUser", "tsName": "user", "value": "user" },
+        { "goName": "organizationSettingsMemberSortRole", "tsName": "role", "value": "role" }
+      ]
+    },
+    {
+      "tsName": "OrganizationSettingsMemberOrder",
+      "tsValuesName": "organizationSettingsMemberOrders",
+      "values": [
+        { "goName": "organizationSettingsMemberOrderAscending", "tsName": "ascending", "value": "asc" },
+        { "goName": "organizationSettingsMemberOrderDescending", "tsName": "descending", "value": "desc" }
+      ]
+    },
     {
       "tsName": "OrganizationRole",
       "tsValuesName": "organizationRoles",
@@ -192,6 +217,40 @@
       "fields": [
         { "goName": "Strict", "jsonName": "strict", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "Overseen", "jsonName": "overseen", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "organizationPlatformAppListWire",
+      "tsName": "OrganizationPlatformAppList",
+      "fields": [
+        { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Off", "jsonName": "off", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]organizationPlatformAppListingWire", "tsType": "OrganizationPlatformAppListing[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "organizationPlatformAppListingWire",
+      "tsName": "OrganizationPlatformAppListing",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "organizationPlatformAppInput",
+      "tsName": "OrganizationPlatformAppInput",
+      "fields": [
+        { "goName": "On", "jsonName": "on", "goType": "*bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "organizationPlatformAppWire",
+      "tsName": "OrganizationPlatformApp",
+      "fields": [
+        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
+        { "goName": "On", "jsonName": "on", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {
@@ -444,6 +503,7 @@
         { "goName": "Members", "jsonName": "members", "goType": "[]organizationSettingsGroupMember", "tsType": "OrganizationSettingsGroupMember[]" },
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
         { "goName": "MembersHasMore", "jsonName": "membersHasMore", "goType": "bool", "tsType": "boolean" },
+        { "goName": "MembersNextCursor", "jsonName": "membersNextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
         { "goName": "UpdatedAt", "jsonName": "updatedAt", "goType": "string", "tsType": "string" }
       ]
@@ -487,10 +547,51 @@
         { "goName": "SnapshotIdentity", "jsonName": "snapshotIdentity", "goType": "string", "tsType": "string" },
         { "goName": "Organization", "jsonName": "organization", "goType": "organizationSettingsSummary", "tsType": "OrganizationSettingsSummary" },
         { "goName": "Members", "jsonName": "members", "goType": "[]organizationSettingsMember", "tsType": "OrganizationSettingsMember[]" },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
+        { "goName": "MembersNextCursor", "jsonName": "membersNextCursor", "goType": "*string", "tsType": "string | null" },
+        { "goName": "AdminRoleMembers", "jsonName": "adminRoleMembers", "goType": "[]organizationSettingsMember", "tsType": "OrganizationSettingsMember[]" },
         { "goName": "Groups", "jsonName": "groups", "goType": "[]organizationSettingsGroup", "tsType": "OrganizationSettingsGroup[]" },
         { "goName": "Domains", "jsonName": "domains", "goType": "[]organizationSettingsDomain", "tsType": "OrganizationSettingsDomain[]" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "organizationSettingsMembersResponse",
+      "tsName": "OrganizationSettingsMembers",
+      "fields": [
+        { "goName": "OrganizationID", "jsonName": "organizationId", "goType": "string", "tsType": "string" },
+        { "goName": "Sort", "jsonName": "sort", "goType": "string", "tsType": "OrganizationSettingsMemberSort" },
+        { "goName": "Order", "jsonName": "order", "goType": "string", "tsType": "OrganizationSettingsMemberOrder" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" },
+        { "goName": "Members", "jsonName": "members", "goType": "[]organizationSettingsMember", "tsType": "OrganizationSettingsMember[]" },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
+        { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "organizationSettingsGroupMembersResponse",
+      "tsName": "OrganizationSettingsGroupMembers",
+      "fields": [
+        { "goName": "OrganizationID", "jsonName": "organizationId", "goType": "string", "tsType": "string" },
+        { "goName": "GroupID", "jsonName": "groupId", "goType": "string", "tsType": "string" },
+        { "goName": "ManagedBy", "jsonName": "managedBy", "goType": "string", "tsType": "OrganizationGroupAuthority" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" },
+        { "goName": "Members", "jsonName": "members", "goType": "[]organizationSettingsGroupMember", "tsType": "OrganizationSettingsGroupMember[]" },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
+        { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "organizationSettingsGroupCandidatesResponse",
+      "tsName": "OrganizationSettingsGroupCandidates",
+      "fields": [
+        { "goName": "OrganizationID", "jsonName": "organizationId", "goType": "string", "tsType": "string" },
+        { "goName": "GroupID", "jsonName": "groupId", "goType": "string", "tsType": "string" },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" },
+        { "goName": "Limit", "jsonName": "limit", "goType": "int", "tsType": "number" },
+        { "goName": "People", "jsonName": "people", "goType": "[]organizationSettingsGroupMember", "tsType": "OrganizationSettingsGroupMember[]" }
       ]
     },
     {
@@ -502,6 +603,7 @@
         { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "OrganizationSettingsAction" },
         { "goName": "TargetID", "jsonName": "targetId", "goType": "string", "tsType": "string" },
         { "goName": "SecondaryTargetID", "jsonName": "secondaryTargetId", "goType": "string", "tsType": "string" },
+        { "goName": "SecondaryTargetIDs", "jsonName": "secondaryTargetIds", "goType": "[]string", "tsType": "string[]", "optional": true },
         { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" }
       ]
     },

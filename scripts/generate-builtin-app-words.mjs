@@ -21,6 +21,7 @@ const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const localesRoot = resolve(productRoot, 'web/src/locales')
 const builtinRoot = resolve(productRoot, 'internal/app/builtinapps')
 const catalogRoot = resolve(productRoot, 'catalog-apps')
+const sourcesRoot = resolve(productRoot, 'builtin-apps')
 const NAMESPACE = 'builtinApps'
 const write = process.argv.includes('--write')
 if (!write && !process.argv.includes('--check')) {
@@ -29,7 +30,13 @@ if (!write && !process.argv.includes('--check')) {
 }
 
 const manifests = [
-  ...JSON.parse(readFileSync(resolve(builtinRoot, 'builtin.json'), 'utf8')).apps.map((app) => resolve(builtinRoot, app.folder, 'leafen-app.json')),
+  ...JSON.parse(readFileSync(resolve(builtinRoot, 'builtin.json'), 'utf8')).apps.map((app) => app.folder)
+    .filter((folder) => existsSync(resolve(builtinRoot, folder, 'leafen-app.json')))
+    .map((folder) => resolve(builtinRoot, folder, 'leafen-app.json')),
+  // The office's Hangul engine, whose package is in its source folder; its
+  // Word, Excel and PowerPoint engine's is read with the catalog's folders.
+  ...readdirSync(sourcesRoot, { withFileTypes: true }).filter((item) => item.isDirectory())
+    .map((item) => resolve(sourcesRoot, item.name, 'leafen-app.json')).filter((file) => existsSync(file)).sort(),
   ...readdirSync(catalogRoot, { withFileTypes: true }).filter((item) => item.isDirectory())
     .map((item) => resolve(catalogRoot, item.name, 'leafen-app.json')).filter((file) => existsSync(file)).sort(),
 ]

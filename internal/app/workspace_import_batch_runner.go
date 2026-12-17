@@ -162,7 +162,7 @@ func loadWorkspaceImportBatchItemsInState(app core.App, jobID, state string, lim
 // stays for that cleanup. One that ended without coming in leaves no empty
 // page (takeBackWorkspaceImportBatchEmptyPage).
 func (r *durableJobRunner) settleWorkspaceImportBatchChildren(
-	job storedJob, payload workspaceImportJobPayload,
+	ctx context.Context, job storedJob, payload workspaceImportJobPayload,
 ) ([]storedWorkspaceImportBatchItem, error) {
 	active, err := loadWorkspaceImportBatchItemsInState(r.app, job.ID, workspaceImportBatchItemImporting, workspaceImportBatchDocumentsAtOnce*2)
 	if err != nil {
@@ -244,7 +244,7 @@ func (r *durableJobRunner) settleWorkspaceImportBatchChildren(
 			return nil, err
 		}
 		if state != workspaceImportBatchItemImported {
-			if err := r.takeBackWorkspaceImportBatchEmptyPage(job, payload, item); err != nil {
+			if err := r.takeBackWorkspaceImportBatchEmptyPage(ctx, job, payload, item); err != nil {
 				return nil, err
 			}
 		}
@@ -321,7 +321,7 @@ func (r *durableJobRunner) finishWorkspaceImportBatch(job storedJob, status, pha
 // left an empty page and the count says them; one that can't go on asks them
 // to stop.
 func (r *durableJobRunner) cleanupWorkspaceImportBatch(ctx context.Context, job storedJob, payload workspaceImportJobPayload) error {
-	going, err := r.settleWorkspaceImportBatchChildren(job, payload)
+	going, err := r.settleWorkspaceImportBatchChildren(ctx, job, payload)
 	if err != nil {
 		return err
 	}

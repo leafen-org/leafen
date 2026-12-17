@@ -48,18 +48,22 @@ func databaseRowTrashedChildrenSQL(row string) string {
 
 // trashDatabaseRowEvent puts the row and those of its sub-items that are not
 // in trash yet into one trash event named by the row.
-func trashDatabaseRowEvent(
-	app core.App,
-	authority databaseRowPageAuthority,
-	actorID string,
-	now time.Time,
-) (int, error) {
+func trashDatabaseRowEvent(app core.App, authority databaseRowPageAuthority, actorID string, now time.Time) (int, error) {
 	// The walk goes through sub-items already in trash to those under them,
 	// and marks each item not yet in trash, however many there are.
 	tree, err := databaseRowTreeRead(app, authority, false)
 	if err != nil {
 		return 0, err
 	}
+	return trashDatabaseRowTree(app, authority, actorID, now, tree)
+}
+
+// trashDatabaseRowTree puts those of the rows of the row's tree given — all
+// of it, or what its trasher may change of it — not in trash yet into one
+// trash event named by the row.
+func trashDatabaseRowTree(
+	app core.App, authority databaseRowPageAuthority, actorID string, now time.Time, tree []databaseRowTreeRow,
+) (int, error) {
 	ids := make([]string, len(tree))
 	for index, row := range tree {
 		ids[index] = row.ID
@@ -98,6 +102,9 @@ func trashDatabaseRowEvent(
 	if err := noteRowTrashSubPagesChanged(app, authority.RowID); err != nil {
 		return 0, err
 	}
+	if err := notePageStateChange(app, authority.RowID, pageStateTrash, pageStateChangeNow("")); err != nil {
+		return 0, err
+	}
 	notifyRecoverableBlockTrashRetentionAfterCommit(app)
 	recordDatabaseRowTrashWebhookEvent(app, authority, actorID, true)
 	return count, touchDatabaseRowTrashEvent(app, authority.RowID, now)
@@ -116,6 +123,9 @@ func restoreDatabaseRowEvent(app core.App, rootRowID, actorID string, now time.T
 		return 0, errDatabaseRowPageConflict
 	}
 	if err := touchDatabaseRowTrashEvent(app, rootRowID, now); err != nil {
+		return 0, err
+	}
+	if err := notePageStateChange(app, rootRowID, pageStateTrash, pageStateChangeNow("")); err != nil {
 		return 0, err
 	}
 	// The pages under them come back with them (database_row_trash_page_list.go).
@@ -178,25 +188,29 @@ func deleteExpiredDatabaseRowTrashSlice(app core.App, now int64) (int64, error) 
 		RootRowID   string `db:"root_row_id"`
 		WorkspaceID string `db:"workspace_id"`
 	}{}
+	params := dbx.Params{"now": now, "limit": databaseRowTrashPurgeSize}
 	if err := app.DB().NewQuery(`
 		SELECT [[trash]].[[root_row_id]], MIN([[trash]].[[workspace_id]]) AS [[workspace_id]]
 		FROM {{leafen_database_row_trash}} AS [[trash]]
 		INDEXED BY [[idx_leafen_database_row_trash_expiry]]
-		WHERE [[trash]].[[deleting]] = 0 AND [[trash]].[[expires_at]] <= {:now}
+		WHERE [[trash]].[[deleting]] = 0 AND [[trash]].[[expires_at]] <= {:now}` +
+		trashRetentionLeftOut(app, trashRetentionRow, "[[trash]].[[root_row_id]]", params) + `
 		GROUP BY [[trash]].[[root_row_id]] HAVING NOT ` + databaseRowTrashHeldSQL("[[trash]].[[root_row_id]]") + `
 		ORDER BY MIN([[trash]].[[expires_at]]), [[trash]].[[root_row_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"now": now, "limit": databaseRowTrashPurgeSize}).All(&events); err != nil {
+	`).Bind(params).All(&events); err != nil {
 		return 0, err
 	}
 	for _, event := range events {
-		workspace, err := app.FindRecordById(workspacesCollection, event.WorkspaceID)
-		if err != nil {
-			return 0, err
-		}
-		if err := holdDatabaseRowTrashEvent(
-			app, event.RootRowID, workspacePermissionOwnerID(workspace), event.WorkspaceID,
-			pageTrashRetentionRequestPrefix+event.RootRowID,
-		); err != nil {
+		if err := retireTrashItem(app, trashRetentionRow, event.RootRowID, func(txApp core.App) error {
+			workspace, err := txApp.FindRecordById(workspacesCollection, event.WorkspaceID)
+			if err != nil {
+				return err
+			}
+			return holdDatabaseRowTrashEvent(
+				txApp, event.RootRowID, workspacePermissionOwnerID(workspace), event.WorkspaceID,
+				pageTrashRetentionRequestPrefix+event.RootRowID,
+			)
+		}); err != nil {
 			return 0, err
 		}
 	}
@@ -232,6 +246,17 @@ type storedDatabaseRowTrash struct {
 // a bounded batch of events each time; next goes on from the last one looked
 // at, "" once all are.
 func listDatabaseRowTrashFor(ctx context.Context, app core.App, principalID, workspaceID, cursor string) ([]databaseRowTrashItem, string, error) {
+	return listDatabaseRowTrashWindow(ctx, app, principalID, workspaceID, cursor, databaseRowTrashListWindow, true)
+}
+
+// listDatabaseRowTrashWindow is listDatabaseRowTrashFor with window lines a
+// window: the trash's own list takes them all at once (page_trash_list.go),
+// where window after window read its database pages, every source in the
+// trash and each page they sit on again each time, and names those it shows
+// after (titled false: databaseRowTrashTitleSQL).
+func listDatabaseRowTrashWindow(
+	ctx context.Context, app core.App, principalID, workspaceID, cursor string, window int, titled bool,
+) ([]databaseRowTrashItem, string, error) {
 	if _, err := authorizeWorkspace(app, principalID, workspaceID, permissionWorkspaceRead); err != nil {
 		return nil, "", err
 	}
@@ -239,18 +264,12 @@ func listDatabaseRowTrashFor(ctx context.Context, app core.App, principalID, wor
 	if err != nil {
 		return nil, "", errDatabaseRowTrashCursor
 	}
-	scan := databaseRowTrashListWindow * 4
+	scan := window * 4
 	stored := []storedDatabaseRowTrash{}
 	if err := app.DB().NewQuery(`
 		SELECT [[trash]].[[row_id]], [[row]].[[page_id]], [[row]].[[data_source_id]],
 			[[trash]].[[trashed_at]], [[trash]].[[trashed_by]], [[row_record]].[[icon]], [[row_record]].[[icon_type]],
-			[[page]].[[authority_revision]],
-			COALESCE((
-				SELECT [[value]].[[value]] FROM {{leafen_database_row_values}} AS [[value]]
-				JOIN {{leafen_database_properties}} AS [[property]]
-					ON [[property]].[[id]] = [[value]].[[property_id]] AND [[property]].[[type]] = 'title'
-				WHERE [[value]].[[row_id]] = [[trash]].[[row_id]] LIMIT 1
-			), '') AS [[title]]
+			[[page]].[[authority_revision]], ` + databaseRowTrashTitleSQL("[[trash]].[[row_id]]", titled) + ` AS [[title]]
 		FROM {{leafen_database_row_trash}} AS [[trash]]
 		INDEXED BY [[idx_leafen_database_row_trash_workspace]]
 		JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[id]] = [[trash]].[[row_id]]
@@ -277,7 +296,7 @@ func listDatabaseRowTrashFor(ctx context.Context, app core.App, principalID, wor
 	}
 	stored = append(stored, templates...)
 	// So are the pages of data sources in the trash.
-	sourceRows, err := listTrashedSourceRows(app, workspaceID, after, scan+1)
+	sourceRows, err := listTrashedSourceRows(app, workspaceID, after, scan+1, titled)
 	if err != nil {
 		return nil, "", err
 	}
@@ -349,7 +368,7 @@ func listDatabaseRowTrashFor(ctx context.Context, app core.App, principalID, wor
 		// so is a template with neither a title nor a name of its own.
 		item.UntitledName = location.UntitledRow
 		items = append(items, item)
-		if len(items) == databaseRowTrashListWindow && (index+1 < len(stored) || more) {
+		if len(items) == window && (index+1 < len(stored) || more) {
 			return items, encodeTimeIDCursor(row.TrashedAt, row.RowID), nil
 		}
 	}

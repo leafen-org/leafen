@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Documenti Hangul",
-    "description": "Apre i documenti Hangul (HWP e HWPX) nelle pagine per leggerli e modificarli senza Hancom Office, salvandoli nel loro formato originale.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Documenti Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Documento Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Strumenti di importazione",
     "description": "Sposta spazi e note da altri strumenti in Leafen tramite il piano e il report della migrazione: Confluence, Evernote, Logseq, SiYuan, vault Obsidian ed esportazioni Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Documenti Hangul",
+    "description": "Apre i documenti Hangul (HWP e HWPX) nelle pagine per leggerli e modificarli senza Hancom Office, salvandoli nel loro formato originale.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Documenti Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Documento Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Cosa attende una mia decisione",
-        "description": "Richieste in attesa che tu decida."
+        "description": "Richieste in attesa che la persona decida, 50 alla volta: passa nextCursor come cursor per le successive."
       },
       "overview": {
         "name": "Panoramica"
+      },
+      "more": {
+        "name": "Altro"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Posta",
-    "description": "La tua casella di posta sul server di posta della tua organizzazione o in Gmail: la posta in arrivo, ogni messaggio e la posta che invii dopo averla approvata, con un avviso quando arriva nuova posta.",
+    "description": "La tua casella di posta sul server di posta dell'organizzazione o in Gmail: la posta in arrivo e le altre cartelle, ogni messaggio e le e-mail che invii dopo averle approvate, con un avviso quando arriva nuova posta.",
     "settings": {
       "imap": {
         "name": "Server di posta in arrivo (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Posta in arrivo",
-        "description": "I messaggi più recenti nella posta in arrivo della persona."
+        "description": "I messaggi più recenti nella casella di posta in arrivo della persona o in un'altra delle sue cartelle."
+      },
+      "folders": {
+        "name": "Cartelle",
+        "description": "Le cartelle di posta della persona — posta in arrivo, posta inviata, bozze, spam, cestino, le sue cartelle e le etichette di Gmail — ciascuna con il proprio uso specifico e l'id che inbox e read accettano come folder; una risposta con next contiene solo una parte: restituisci next come cursor per le altre."
       },
       "read": {
         "name": "Leggi un messaggio",
-        "description": "Il testo di un messaggio, contrassegnato come letto."
+        "description": "Il testo di un messaggio, dalla posta in arrivo o da un'altra cartella, contrassegnato come letto."
       },
       "send": {
         "name": "Invia e-mail",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "Unità WebDAV",
     "description": "Apre le pagine e i file di Leafen come cartelle in Finder, Windows Explorer e Office tramite WebDAV, con uno spazio per i tuoi file e quelli condivisi.",
     "surfaces": {
       "importSources": {

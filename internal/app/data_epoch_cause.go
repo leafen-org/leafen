@@ -10,8 +10,8 @@ import (
 // Why the server's data took a new epoch, and when (data_epoch.go), for the
 // question a device asks once its copies are from before
 // (ServerRestoredDialog.tsx): a backup restored here or by the command line,
-// a restore taken back, a standby or replica that took the data over, or
-// another server's data brought in. A device that was away sees what happened
+// a restore taken back, a standby or replica that took the data over,
+// another server's data brought in, or the server reset to an empty one. A device that was away sees what happened
 // and when, rather than that one of them did. A signed-in person reads it;
 // the health answer, open to anyone, keeps the epoch alone.
 
@@ -24,14 +24,15 @@ const (
 	dataEpochCauseUndo     = "undo"
 	dataEpochCauseTakeover = "takeover"
 	dataEpochCauseMove     = "move"
+	dataEpochCauseReset    = "reset"
 )
 
 type dataEpochChangeResponse struct {
 	Epoch string `json:"epoch"`
 	// ChangedAt is when it took the epoch, in Unix milliseconds.
 	ChangedAt int64 `json:"changedAt"`
-	// Cause is why: restore, undo, takeover or move; "" for one noted before
-	// causes were, or a new server's first.
+	// Cause is why: restore, undo, takeover, move or reset; "" for one noted
+	// before causes were, or a new server's first.
 	Cause string `json:"cause"`
 }
 
@@ -43,6 +44,8 @@ func dataEpochCauseOf(dataDir string, applied bool, waiting *pendingRestore) str
 		return dataEpochCauseRestore
 	case waiting.Kind == restoreKindUndo:
 		return dataEpochCauseUndo
+	case waiting.Kind == restoreKindReset:
+		return dataEpochCauseReset
 	case waiting.TakesOver:
 		return dataEpochCauseTakeover
 	}

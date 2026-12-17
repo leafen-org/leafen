@@ -1,0 +1,13 @@
+/* The console's retention rules and legal matters. */
+.vault-form input:not([type="checkbox"], [type="radio"]), .vault-form select { width: 100%; box-sizing: border-box; }
+.vault-days { display: grid; gap: 6px; color: var(--muted); }
+.vault-then { color: var(--muted); }
+.vault-agree { padding: 12px; border-radius: 4px; background: var(--accent-soft); }
+.vault-settings { padding: 20px 24px 24px; }
+.vault-search { display: grid; min-width: 0; }
+.vault-saved { display: flex; align-items: center; gap: 12px; padding: 16px 24px 0; color: var(--muted); }
+.ac-form.vault-ask { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: none; align-items: end; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.vault-ask .vault-whom, .vault-ask .vault-terms { grid-column: 1 / -1; }
+.vault-whom { display: grid; gap: 12px; }
+.vault-acts { display: flex; gap: 8px; grid-column: 1 / -1; justify-content: flex-end; }
+.vault-name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }

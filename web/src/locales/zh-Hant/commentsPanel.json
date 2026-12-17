@@ -100,6 +100,10 @@
   "errors": {
     "notAllowed": "無法對此討論進行這項變更。",
     "changed": "討論已在期間變更，請重新嘗試。",
+    "gone": "在此期間，此留言或討論已在其他地方刪除。",
+    "replyKeptInPageField": "在此期間，此討論已在其他地方刪除，因此你正在撰寫的回覆已移至頁面的「新增留言」欄位。",
+    "resolvedMeanwhile": "在此期間，此討論已經在其他地方解決。",
+    "reopenedMeanwhile": "在此期間，此討論已經在其他地方重啟。",
     "failed": "無法變更討論，請重新嘗試。",
     "suggestFailed": "無法留下建議，請重新嘗試。",
     "loadFailed": "無法載入留言，請重新嘗試。"

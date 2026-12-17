@@ -141,7 +141,8 @@
   "documentList": {
     "partial": {
       "length": "Só o início pode ser buscado — o restante ultrapassa o limite de tamanho da busca",
-      "size": "O conteúdo não pode ser buscado — o arquivo é maior que 64 MB"
+      "size": "O conteúdo não pode ser buscado — o arquivo é maior que 64 MB",
+      "unread": "O conteúdo não é pesquisável — não foi possível ler o arquivo"
     },
     "table": "Documentos",
     "columns": {

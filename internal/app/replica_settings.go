@@ -17,18 +17,9 @@ import (
 // for a server whose data moved elsewhere, keeping it apart. Migration 546
 // keeps the switch and when administrators last heard the replica failing.
 
-// registerReplication starts the replica with the server, leaves this
-// machine's parts out of one-off backups, and refuses changes once the
-// server's data moved elsewhere.
+// registerReplication starts the replica with the server, and refuses
+// changes once the server's data moved elsewhere.
 func registerReplication(pb core.App, runner *replicationRunner) {
-	pb.OnBackupCreate().BindFunc(func(event *core.BackupEvent) error {
-		// The read log's gathered records go in (read_log_buffer.go).
-		flushReadLog(event.App)
-		for name := range scheduledBackupMachineOnly {
-			event.Exclude = append(event.Exclude, name)
-		}
-		return event.Next()
-	})
 	pb.OnServe().BindFunc(func(event *core.ServeEvent) error {
 		noteServerListenAddress(event)
 		event.Router.BindFunc(refuseChangesWhenMoved)
@@ -67,7 +58,8 @@ func projectReplication(app core.App, stored storedScheduledBackup) administrato
 		projected.LastSyncAt = status.LastSyncAt.UTC().Format(time.RFC3339)
 	}
 	if !status.BehindSince.IsZero() {
-		projected.BehindSeconds = int(time.Since(status.BehindSince).Seconds())
+		// 0 is nothing waiting: what waits under a second says one.
+		projected.BehindSeconds = max(1, int(time.Since(status.BehindSince).Seconds()))
 	}
 	return projected
 }
@@ -117,6 +109,12 @@ func updateReplication(event *core.RequestEvent) error {
 			}
 		}
 	}
+	// Turned off, this server goes on alone: its standby is let go first.
+	if !input.Enabled && replicationWanted(stored) {
+		if answered, err := letStandbyGoFirst(event, stored, storedScheduledBackup{}); answered {
+			return err
+		}
+	}
 	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[replication_enabled]] = {:enabled},
 		[[replication_alerted_at]] = 0, [[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).
 		Bind(dbx.Params{"enabled": input.Enabled}).Execute(); err != nil {
@@ -143,6 +141,10 @@ func keepServerApart(event *core.RequestEvent) error {
 	}
 	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[replication_enabled]] = 0,
 		[[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).Execute(); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the replication setting.", err)
+	}
+	// On its own from here, it asks no more who holds the replica (replica_standby_released.go).
+	if err := goOnAlone(event.App, standbyPairing{}); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the replication setting.", err)
 	}
 	if err := os.Remove(replicaFencePath(event.App)); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -211,10 +213,17 @@ func describeReplica(event *core.RequestEvent) error {
 	if !stored.targetSet() {
 		return event.JSON(http.StatusOK, administratorReplicaResult{Replica: administratorReplica{Owner: replicaOwnerNone}})
 	}
-	source, err := openReplicaSource(event.Request.Context(), event.App, stored)
+	ctx, app := event.Request.Context(), event.App
+	replica, err := readBackupPlaceAnswering(app, stored, func(heard *replicaPlaceHeard) (administratorReplica, error) {
+		source, err := openReplicaSource(ctx, app, stored, heard.over)
+		if err != nil {
+			return administratorReplica{}, err
+		}
+		defer source.close()
+		return source.describe(ctx, app), nil
+	})
 	if err != nil {
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backup place.", err)
 	}
-	defer source.close()
-	return event.JSON(http.StatusOK, administratorReplicaResult{Replica: source.describe(event.Request.Context(), event.App)})
+	return event.JSON(http.StatusOK, administratorReplicaResult{Replica: replica})
 }

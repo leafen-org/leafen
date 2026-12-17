@@ -75,6 +75,13 @@
   color: var(--danger);
 }
 
+/* What an invitation waits on is said whole beside its two buttons, on a
+   second line where it needs one. */
+.waits {
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .role {
   display: flex;
   flex: none;

@@ -25,7 +25,10 @@
     "deletedForever": "Trajno izbrisano",
     "couldntDelete": "Strani ni bilo mogoče izbrisati",
     "couldntRestore": "Strani ni bilo mogoče obnoviti",
-    "deletingAlready": "Ta stran se že trajno briše. Ko bo končano, bo odstranjena iz smeti."
+    "deletingAlready": "Ta stran se že trajno briše. Ko bo končano, bo odstranjena iz smeti.",
+    "restoredMeanwhile": "To stran je vmes nekdo drugje obnovil, zato ni bila dokončno izbrisana.",
+    "databaseGoneMeanwhile": "To zbirko podatkov je vmes nekdo drugje dokončno izbrisal ali pa vam je bila zaprta.",
+    "databaseRestoredMeanwhile": "To zbirko podatkov je vmes nekdo drugje obnovil, zato ni bila dokončno izbrisana."
   },
   "rowBanner": {
     "movedToTrash": "Ta stran je bila {{when}} premaknjena v smetnjak ({{actor}}).",

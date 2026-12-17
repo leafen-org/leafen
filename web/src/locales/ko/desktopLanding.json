@@ -6,29 +6,38 @@
   "building": "공사 중",
   "messengerBuilding": "메신저를 만들고 있습니다.",
   "messengerSoon": "곧 열립니다",
+  "drive": "드라이브",
+  "driveKinds": "Google Drive · Dropbox · OneDrive 같은 도구",
+  "office": "오피스",
+  "officeKinds": "Microsoft Office · Google Docs · 한컴오피스 같은 도구",
+  "agentsConnected_other": "{{count}}개 연결됨",
+  "officeDocument": "Word 파일",
+  "officeSpreadsheets": "Excel 파일",
+  "officePresentation": "PowerPoint 파일",
+  "officeHwp": "한글 파일",
   "opening": "브라우저에서 여는 중…",
   "opened": "브라우저에서 열었습니다.",
   "openFailed": "브라우저에서 열지 못했습니다. 다시 눌러 보세요.",
-  "openAsApp": "앱처럼 열기",
-  "openInBrowser": "브라우저로 열기",
-  "openingApp": "앱처럼 여는 중…",
-  "openedInstalled": "설치된 앱으로 열었습니다.",
-  "openedWindow": "앱처럼 열었습니다.",
+  "switchService": "서비스 바꾸기",
+  "startScreen": "시작 화면",
+  "openOnWeb": "웹으로 열기",
+  "openInAppWindow": "앱 창에서 열기",
+  "sendingFirst": "이 창에서 고친 것을 서버에 보내고 있습니다. 다 보내면 웹으로 엽니다.",
+  "sendingAway": "서버가 답하지 않아 이 창에서 고친 것을 아직 보내지 못했습니다. 다시 닿으면 보낸 뒤 웹으로 엽니다.",
+  "sendingLeave": "이 창에서 고친 것을 서버에 보내고 있습니다. 다 보내면 서비스로 돌아갑니다.",
+  "sendingStop": "그만두기",
   "openAppFailed": "열지 못했습니다. 다시 눌러 보세요.",
   "pagesWindow": {
-    "title": "페이지를 앱처럼 열기",
-    "help": "페이지·알림·링크를 브라우저 탭 대신 탭과 주소창 없는 리펜만의 창(Chrome이나 Edge가 설치한 앱, 또는 그 앱 창)으로 엽니다.",
-    "noAppBrowser": "이 Mac에는 페이지를 앱처럼 여는 Chrome이나 Edge가 없어 브라우저에서 엽니다. Safari에서는 파일 → Dock에 추가…로 앱을 만들 수 있습니다."
-  },
-  "installOffer": {
-    "title": "리펜을 앱으로 설치",
-    "detailMac": "설치하면 Dock과 ⌘Tab에 리펜 아이콘이 생기고, 데스크톱 앱이 페이지를 그 앱으로 엽니다.",
-    "detailWindows": "설치하면 작업 표시줄과 시작 메뉴에 리펜 아이콘이 생기고, 데스크톱 앱이 페이지를 그 앱으로 엽니다.",
-    "install": "설치"
+    "atLaunchTitle": "열 때 바로 페이지 열기",
+    "atLaunchHelpHere": "리펜을 시작하면 서비스 선택 화면 대신 브라우저에서 페이지가 로그인된 채 바로 열립니다. 선택 화면은 리펜 아이콘을 누르면 열립니다."
   },
   "serverTitle": "서버 관리",
   "server": {
     "updateWaits": "새 버전이 있습니다"
+  },
+  "addApp": {
+    "cell": "앱 추가",
+    "back": "시작 화면"
   },
   "status": {
     "ownHere": "이 컴퓨터가 서버입니다 · 이 컴퓨터에서만 열립니다",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} 외 {{count}}개"
   },
   "preferences": "이 컴퓨터",
-  "close": "닫기",
-  "handedOver": {
-    "title": "이제 페이지는 브라우저에서 열립니다",
-    "opened_other": "열려 있던 탭 {{count}}개를 브라우저에서 그대로 열었습니다.",
-    "unopened_other": "이 앱에 로그인되어 있지 않은 계정의 탭 {{count}}개는 열지 못했습니다.",
-    "left_other": "서버가 받지 않은 글이 있는 페이지 {{count}}개는 이 기기에만 남아 있습니다.",
-    "noticesMac": "알림은 메뉴 막대의 리펜이 계속 보냅니다.",
-    "noticesWindows": "알림은 작업 표시줄 알림 영역의 리펜이 계속 보냅니다."
-  }
+  "close": "닫기"
 }

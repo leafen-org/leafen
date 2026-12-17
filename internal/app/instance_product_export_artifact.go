@@ -21,6 +21,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/servedfiles"
 )
 
 const instanceProductExportDirectory = "instance-product-exports"
@@ -429,7 +430,7 @@ func (r *durableJobRunner) downloadInstanceProductExport(event *core.RequestEven
 	}
 	defer file.Close()
 	event.Response.Header().Set("Content-Type", artifact.ContentType)
-	event.Response.Header().Set("Content-Disposition", contentDisposition("attachment", artifact.Filename))
+	event.Response.Header().Set("Content-Disposition", servedfiles.Disposition("attachment", artifact.Filename))
 	event.Response.Header().Set("Content-Length", strconv.FormatInt(artifact.Bytes, 10))
 	event.Response.Header().Set("ETag", fmt.Sprintf("\"sha256:%s\"", artifact.SHA256))
 	event.Response.Header().Set("X-Content-Type-Options", "nosniff")

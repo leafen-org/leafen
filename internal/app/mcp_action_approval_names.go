@@ -33,6 +33,8 @@ var mcpActionNames = map[string]mcpWords{
 	"POST /admin/backups/schedule/restore":                                     {"백업에서 복원", "Restore from a backup"},
 	"DELETE /admin/backups/schedule/restore":                                   {"복원하지 않기", "Don’t restore"},
 	"POST /admin/backups/schedule/restore/undo":                                {"복원 취소", "Undo the restore"},
+	"POST /admin/held-undos/{jobId}/let-go":                                    {"멈춘 이동을 갈라진 채 놓기", "Let a stuck move go split"},
+	"POST /admin/backups/schedule/restore/service":                             {"서비스 데이터 복원", "Restore a service’s data"},
 	"POST /admin/backups/replica/restore":                                      {"연속 복제본으로 복원", "Restore the continuous replica"},
 	"PUT /admin/backups/standby/join":                                          {"예비 서버가 되기", "Become a standby server"},
 	"POST /admin/backups/standby/takeover":                                     {"지금 전환", "Take over now"},
@@ -46,7 +48,6 @@ var mcpActionNames = map[string]mcpWords{
 	"POST /workspaces/{workspaceId}/content/pages/{pageId}/delete-permanently": {"페이지 영구 삭제", "Delete a page permanently"},
 	"POST /workspaces/{workspaceId}/content/pages/{pageId}/take-over":          {"떠난 사람의 개인 페이지를 소유자에게 넘기기", "Give a private page of someone who left to the workspace owner"},
 	"PUT /admin/apps/oversight":                                                {"‘앱의 모든 동작을 사람이 승인’ 바꾸기", "Change “Approve every app action”"},
-	"PUT /admin/apps/allowlist":                                                {"사람이 직접 추가할 수 있는 앱 바꾸기", "Change which apps people may add themselves"},
 	"PUT /admin/apps/settings":                                                 {"앱 정책 바꾸기", "Change the app policies"},
 	"PUT /admin/apps/strict":                                                   {"‘앱 연결은 이 서버를 거쳐서만’ 바꾸기", "Change “Apps connect only through this server”"},
 	"PUT /organizations/{organizationId}/apps/settings":                        {"조직의 앱 설정 바꾸기", "Change an organization’s app settings"},
@@ -120,10 +121,18 @@ var mcpActionNames = map[string]mcpWords{
 	"POST /apps/{installId}/my-guest-links":                 {"앱 게스트 링크 만들기", "Make an app guest link"},
 	"POST /pages/{pageId}/share-inheritance":                {"상위 페이지에서 이어받은 공유 설정 바꾸기", "Change the share settings the page inherits from its parent"},
 	"POST /pages/{pageId}/leave":                            {"페이지에서 나가기", "Leave the page"},
-	"POST /pages/{pageId}/app-connections":                  {"페이지의 연결 바꾸기", "Change the page’s connections"},
-	"POST /pages/{pageId}/agent-grant-scope":                {"에이전트 사용 권한을 부여할 수 있는 사람 바꾸기", "Change who can grant agents access"},
-	"POST /pages/{pageId}/page-rules":                       {"페이지 수준 사용 권한 바꾸기", "Change the page-level access"},
-	"POST /access-requests/{requestId}/approve":             {"액세스 요청 승인하기", "Approve an access request"},
+	// What opens something to more people with no question to an agent's
+	// person, and one to an installed app's (opensToMore).
+	"POST /pages/{pageId}/guest-requests":                                {"게스트 초대 요청하기", "Ask for a guest to be invited"},
+	"POST /pages/{pageId}/teamspace-conversion":                          {"페이지를 팀스페이스로 바꾸기", "Turn the page into a teamspace"},
+	"POST /pages/{pageId}/workspace-move":                                {"다른 워크스페이스로 옮기기", "Move to another workspace"},
+	"POST /workspaces/{workspaceId}/membership-requests":                 {"멤버 추가 요청하기", "Ask for a member to be added"},
+	"PUT /workspaces/{workspaceId}/teamspaces/{teamspaceId}/invite-link": {"팀스페이스 초대 링크 바꾸기", "Change the teamspace’s invite link"},
+	"POST /workspaces/{workspaceId}/teamspace-mutations":                 {"팀스페이스 바꾸기", "Change a teamspace"},
+	"POST /pages/{pageId}/app-connections":                               {"페이지의 연결 바꾸기", "Change the page’s connections"},
+	"POST /pages/{pageId}/agent-grant-scope":                             {"에이전트 사용 권한을 부여할 수 있는 사람 바꾸기", "Change who can grant agents access"},
+	"POST /pages/{pageId}/page-rules":                                    {"페이지 수준 사용 권한 바꾸기", "Change the page-level access"},
+	"POST /access-requests/{requestId}/approve":                          {"액세스 요청 승인하기", "Approve an access request"},
 	// Workspaces and their people. PUT …/members/{userId} adds an account by
 	// its ID, as the add dialog and POST …/members with a userId do: its
 	// role can only be member, one already a member stays as is.
@@ -201,6 +210,15 @@ var mcpActionBodyNames = map[string]map[string]mcpWords{
 		"grant_permission": {"페이지 공유하기", "Share the page"}, "update_permission": {"공유 권한 바꾸기", "Change someone’s access"},
 		"remove_permission": {"공유에서 제거", "Remove someone’s access"},
 	},
+	"POST /workspaces/{workspaceId}/teamspace-mutations": {
+		"create": {"팀스페이스 만들기", "Make a teamspace"}, "delete": {"팀스페이스 삭제", "Delete a teamspace"},
+		"archive": {"팀스페이스 보관", "Archive a teamspace"}, "restore": {"팀스페이스 복원", "Restore a teamspace"},
+		"add_member": {"팀스페이스에 사람 추가", "Add someone to a teamspace"}, "update_member": {"팀스페이스 멤버의 권한 바꾸기", "Change a teamspace member’s access"},
+		"remove_member": {"팀스페이스에서 제거", "Remove someone from a teamspace"}, "join": {"팀스페이스 참가", "Join a teamspace"},
+		"leave": {"팀스페이스에서 나가기", "Leave a teamspace"}, "request": {"팀스페이스 참가 요청", "Ask to join a teamspace"},
+		"respond": {"팀스페이스 참가 요청에 답하기", "Answer a request to join a teamspace"}, "update_settings": {"팀스페이스 설정 바꾸기", "Change a teamspace’s settings"},
+		"set_default": {"기본 팀스페이스 바꾸기", "Change the default teamspace"}, "set_defaults": {"기본 팀스페이스 바꾸기", "Change the default teamspaces"},
+	},
 	"POST /organizations/{organizationId}/settings-mutations": {
 		"group_delete":  {"조직 그룹 삭제", "Delete a group"},
 		"member_remove": {"조직에서 멤버 제거", "Remove a member from the organization"}, "owner_transfer": {"조직 소유자로 변경", "Make someone the organization’s owner"},
@@ -225,7 +243,8 @@ var mcpActionFieldNames = map[string]mcpWords{
 	"pageIds": {"페이지", "Pages"}, "navigationPageIds": {"탐색 페이지", "Navigation pages"}, "workspaceIds": {"워크스페이스", "Workspaces"},
 	"parentId": {"옮길 곳", "Move under"}, "targetPageId": {"옮길 곳", "Move under"}, "targetDataSourceId": {"옮길 데이터베이스", "Move into"},
 	"destinationPageId": {"옮길 곳", "Move to"},
-	"groupId":           {"그룹", "Group"}, "slug": {"주소", "Address"}, "title": {"제목", "Title"}, "administrator": {"서버 관리자", "Administrator"},
+	"teamspaceName":     {"이름", "Name"}, "teamspaceAccess": {"들어올 수 있는 사람", "Who can join"},
+	"groupId": {"그룹", "Group"}, "slug": {"주소", "Address"}, "title": {"제목", "Title"}, "administrator": {"서버 관리자", "Administrator"},
 	"state": {"상태", "State"}, "restricted": {"제한", "Restricted"}, "inviteMessage": {"초대 메시지", "Invitation message"},
 	"tenancyKey": {"조직", "Organization"}, "snapshot": {"백업", "Backup"},
 	// A member's role, an account's state and the account history's switch,
@@ -237,9 +256,9 @@ var mcpActionFieldNames = map[string]mcpWords{
 	// An administrator's safeguards, in their screens' words (a route's own
 	// field by its alias, below).
 	"strict": {"앱 연결은 이 서버를 거쳐서만", "Apps connect only through this server"}, "strictNetwork": {"앱 연결은 이 서버를 거쳐서만", "Apps connect only through this server"},
-	"installPolicy": {"앱 설치", "Who installs apps"}, "homeScreenAppsOff": {"홈 화면 앱 끄기", "Home screen apps off"},
-	"unsignedAppsOff": {"서명 없는 앱 파일 끄기", "Unsigned app files off"}, "maxPackageBytes": {"앱 파일 최대 크기", "Largest app file"},
-	"allowedApps": {"허용한 앱", "Allowed apps"}, "appStatus": {"실행 상태", "Whether it runs"}, "appGrants": {"사용할 수 있는 사람", "Who can use it"},
+	"homeScreenAppsOff": {"홈 화면 앱 끄기", "Home screen apps off"},
+	"unsignedAppsOff":   {"서명 없는 앱 파일 끄기", "Unsigned app files off"}, "maxPackageBytes": {"앱 파일 최대 크기", "Largest app file"},
+	"appStatus": {"실행 상태", "Whether it runs"}, "appGrants": {"사용할 수 있는 사람", "Who can use it"},
 	"appEveryone": {"조직 멤버 모두", "Everyone in the organization"}, "appGroups": {"그룹", "Groups"},
 	"appEndpoint": {"엔드포인트", "Endpoint"}, "endpointOpen": {"로그인 없이 열기", "Open without logging in"},
 	"workspaceId": {"워크스페이스", "Workspace"}, "guestTwoStep": {"게스트 2단계 인증 요구", "Require 2-step verification for guests"},
@@ -281,7 +300,8 @@ var mcpActionFieldNames = map[string]mcpWords{
 // mcpActionFieldAliases name a route's own field apart from the same name
 // elsewhere, for its words above and below.
 var mcpActionFieldAliases = map[string]map[string]string{
-	"PUT /admin/apps/allowlist":                                  {"apps": "allowedApps"},
+	"POST /pages/{pageId}/workspace-move":                        {"destinationWorkspaceId": "workspaceId", "destinationParentId": "parentId"},
+	"POST /workspaces/{workspaceId}/teamspace-mutations":         {"name": "teamspaceName", "access": "teamspaceAccess", "memberRole": "role"},
 	"PATCH /admin/apps/installs/{installId}/status":              {"status": "appStatus"},
 	"PUT /admin/apps/installs/{installId}/grants":                {"grants": "appGrants"},
 	"PUT /organizations/{organizationId}/apps/{installId}/grant": {"everyone": "appEveryone", "groupIds": "appGroups"},
@@ -315,8 +335,6 @@ var mcpActionValueNames = func() map[string]map[string]mcpWords {
 		"memberAddPolicy": {administratorMemberAddPolicyEnabled: {"켜짐", "On"}, administratorMemberAddPolicyDisabled: {"꺼짐", "Off"}},
 		"smtp.tlsMode": {administratorSMTPTLSNone: {"없음", "None"}, administratorSMTPTLSStartTLS: {"STARTTLS", "STARTTLS"},
 			administratorSMTPTLSTLS: {"TLS", "TLS"}},
-		"installPolicy": {"admins": {"관리자만 설치", "Only administrators"}, "request": {"사람이 요청하면 관리자가 설치", "People ask, administrators install"},
-			"allowlist": {"허용한 앱은 사람이 직접 추가", "People add allowed apps"}},
 		"principalType": {
 			publicMutationPrincipalUser: {"사람", "Person"}, publicMutationPrincipalEmail: {"이메일", "Email"},
 			publicMutationPrincipalGroup: {"그룹", "Group"}, publicMutationPrincipalIntegration: {"연결", "Connection"},

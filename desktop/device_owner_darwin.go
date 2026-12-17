@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && !ios
 
 package main
 
@@ -41,7 +41,7 @@ import (
 	"unsafe"
 )
 
-// macOS and iOS check the device's owner with LocalAuthentication.
+// macOS checks the device's owner with LocalAuthentication.
 
 func deviceOwnerCheckAvailable() bool { return C.leafenDeviceOwnerAvailable() == 1 }
 

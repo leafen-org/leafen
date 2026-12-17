@@ -10,7 +10,8 @@ import { errorField } from "@/lib/errorField";
  * server's administrator" to the administrator who had just set it up): the
  * disk too full or too small for the write, and what to do — to an
  * administrator of the server, what to do there (on Railway, grow its
- * volume); to anyone else, whom to ask. A refusal that names no cause (a
+ * volume); to anyone else, whom to ask. Or the disk files are kept on isn't
+ * connected at all. A refusal that names no cause (a
  * server from before, a job's stored code) reads as a full disk to anyone.
  */
 const SAID: Record<ServerDiskRefusal, readonly [cause: string, nextAction: string]> = {
@@ -20,6 +21,8 @@ const SAID: Record<ServerDiskRefusal, readonly [cause: string, nextAction: strin
   [serverDiskRefusals.smallAdministrator]: ["meanings.serverDiskTooSmall", "meanings.moveDataFolderToLargerDisk"],
   [serverDiskRefusals.fullRailway]: ["meanings.railwayVolumeAlmostFull", "meanings.growRailwayVolume"],
   [serverDiskRefusals.smallRailway]: ["meanings.railwayVolumeTooSmall", "meanings.growRailwayVolume"],
+  [serverDiskRefusals.away]: ["meanings.storedFilesDiskAway", "meanings.askServerAdministratorToConnectDisk"],
+  [serverDiskRefusals.awayAdministrator]: ["meanings.storedFilesDiskAway", "meanings.connectStoredFilesDisk"],
 };
 
 // Read as the product's error presentation reads a failure (lib/errorField.ts):

@@ -19,18 +19,26 @@ import { firstRunLanguage, keepFirstRunLanguage } from "@/lib/firstRunLanguage";
 import { FirstRunLanguageStep } from "@/components/auth/LanguageStep";
 import { pageMarkSource } from "@/lib/pageMark";
 import { coverDocumentChrome } from "@/lib/documentChrome";
+import { LEAFEN_SITE_START_URL } from "@/lib/legalLinks";
+import { openOutsidePage } from "@/lib/outsidePage";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 
 // How often the first screen looks for what an agent chose from the terminal.
 const AGENT_REQUEST_EVERY = 1500;
 
 // The app's first start asks its language first, chosen ahead from the
 // device's, then how to start: start new on
-// this computer — which makes this device the server, movable later; on a
-// phone a trial for one person that stops with the app — or sign in to a
-// Leafen used already, on a company or team server, another device or run
-// apart on this same computer (by 127.0.0.1 and its port), by an invite link
-// or its address (on a phone, also by the QR code another device shows),
-// which runs no server here. Signing in opens that server's own sign-in,
+// this computer — which makes this device the server, movable later — or
+// sign in to a Leafen used already, on a company or team server, another
+// device or run apart on this same computer (by 127.0.0.1 and its port), by
+// an invite link or its address, which runs no server here. The phone app
+// runs no server of its own and follows its device: it asks no language
+// (the device's is the one, lib/firstRunLanguage.ts) and opens at signing
+// in, by an invite link, an address or the QR code another device shows,
+// with one small line under it for whom has no Leafen yet, which opens the
+// site's start guide in the device's browser; what an earlier phone app
+// kept of its own server stays on the phone, and the screen says so.
+// Signing in opens that server's own sign-in,
 // where the app can also sign in with the browser. The rest is the browser's
 // flow too: the name, which takes
 // the language chosen here, then the outside address and agents
@@ -169,10 +177,11 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
     }
   }
 
-  const phone = state?.phone ?? false;
+  // Known as the page starts, so the phone's first screen draws at once.
+  const phone = isPhoneApp();
   const managedServer = state?.managed?.serverUrl ?? "";
   const managed = Boolean(managedServer);
-  const view = managed ? "managed" : other ? "other" : "first";
+  const view = managed ? "managed" : other || phone ? "other" : "first";
   // Each view takes the focus as it replaces the other; "뒤로" from signing
   // in gives it back to the "로그인" that opened it, not to the first way,
   // the first view opening on its own button's autofocus.
@@ -200,21 +209,22 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
 
   if (!languageChosen) return <FirstRunLanguageStep onChosen={() => setLanguageChosen(true)} onPick={(next) => { picked.current = next; }} />;
 
-  // The first screen asks how to start, each way a button with who it is
-  // for under it: on a computer
-  // starting new is the big one, focused, signing in the outlined one under
-  // it; on a phone signing in is the big one, trying it on the phone the
-  // outlined one. Signing in opens its screen in their place, with "뒤로"; a
-  // computer whose server is set by its management has only that sign-in.
+  // A computer's first screen asks how to start, each way a button with who
+  // it is for under it: starting new is the big one, focused, signing in the
+  // outlined one under it, which opens its screen in their place, with
+  // "뒤로"; a computer whose server is set by its management has only that
+  // sign-in, and so has the phone app.
   const connectPath = (
     <form className={`${styles.form} ${css.path}`} onSubmit={(event) => void connect(event)} data-first-install-connect>
+      {phone && state?.leftData ? <div className={styles.notice} data-first-install-left-data><p>{t("phoneLeftData")}</p></div> : null}
       <div className={styles.notice}>
         <strong>{t("connectTitle")}</strong>
         <p>{phone ? t("phoneConnectBody") : t("connectBody")}</p>
       </div>
-      {/* Named over the field and said under it. */}
+      {/* Named over the field and said under it; a touch keyboard opens as an address's. */}
       <label className={styles.label} htmlFor="first-install-address">{t("address")}</label>
       <input id="first-install-address" className={styles.input} value={address} placeholder={t("addressPlaceholder")} autoFocus={fieldFocusOnOpen()}
+        inputMode="url" enterKeyHint="go" autoComplete="url"
         autoCapitalize="off" autoCorrect="off" spellCheck={false} disabled={busy} readOnly={Boolean(state?.managed?.serverUrl)}
         aria-invalid={error ? true : undefined} aria-describedby={error ? "first-install-error" : "first-install-address-help"}
         onChange={(event) => setAddress(event.target.value)} />
@@ -232,26 +242,27 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
   const openSignIn = () => { setError(""); setOther(true); };
   const freshWay = (
     <div className={styles.otherWay} key="fresh">
-      <button className={phone ? styles.outlined : styles.primary} type="button" disabled={busy} autoFocus={!phone} onClick={() => void startHere()}
+      <button className={styles.primary} type="button" disabled={busy} autoFocus onClick={() => void startHere()}
         aria-describedby="first-install-fresh-note" data-first-install-fresh>
-        {phone ? t("phoneOnly") : t("fresh")}
+        {t("fresh")}
       </button>
-      <p id="first-install-fresh-note" className={styles.otherWayNote}>{phone ? t("phoneOnlyBody") : t("freshBody")}</p>
+      <p id="first-install-fresh-note" className={styles.otherWayNote}>{t("freshBody")}</p>
     </div>
   );
   const signInWay = (
     <div className={styles.otherWay} key="sign-in">
-      <button className={phone ? styles.primary : styles.outlined} type="button" disabled={busy} autoFocus={phone} onClick={openSignIn}
+      <button className={styles.outlined} type="button" disabled={busy} onClick={openSignIn}
         aria-describedby="first-install-sign-in-note" data-first-install-other="connect">
         {t("otherConnect")}
       </button>
-      <p id="first-install-sign-in-note" className={styles.otherWayNote}>{phone ? t("phoneSignInNote") : t("otherConnectNote")}</p>
+      <p id="first-install-sign-in-note" className={styles.otherWayNote}>{t("otherConnectNote")}</p>
     </div>
   );
   const choice = (
     <div className={`${styles.form} ${css.path}`} data-first-install-start>
       <h2 className={css.choiceHead}>{t("choiceHead")}</h2>
-      {phone ? [signInWay, freshWay] : [freshWay, signInWay]}
+      {freshWay}
+      {signInWay}
       {error ? <p id="first-install-error" className={styles.error} role="alert" aria-live="assertive">{error}</p> : null}
     </div>
   );
@@ -263,22 +274,36 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
           <div><h1>Leafen</h1><p>{t("serverSubtitle")}</p></div>
         </div>
         <div className={css.paths} data-first-install-view={view}>
-          {managed || other ? connectPath : choice}
+          {view === "first" ? choice : connectPath}
           {managed ? (
             <div className={`${styles.form} ${css.path}`} data-first-install-managed>
               <div className={styles.notice}><p>{t("managedServer")}</p></div>
             </div>
           ) : null}
         </div>
-        {other && !managed ? (
+        {other && !managed && !phone ? (
           <button className={styles.linkButton} type="button" disabled={busy} onClick={() => { setError(""); setOther(false); }}
             data-first-install-other="back">
             {t("common:actions.back")}
           </button>
         ) : null}
+        {phone ? (
+          <button className={styles.linkButton} type="button" disabled={busy} onClick={openStartGuide} data-first-install-start-guide>
+            {t("phoneNoLeafenYet")}
+          </button>
+        ) : null}
       </section>
     </main>
   );
+}
+
+/**
+ * The site's start guide, in the device's browser: the phone app runs no
+ * Leafen of its own, so the person new to Leafen starts it on a computer or
+ * a server first.
+ */
+function openStartGuide() {
+  void openOutsidePage(LEAFEN_SITE_START_URL);
 }
 
 /** Whether an address names the same server as another, however each was written. */

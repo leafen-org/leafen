@@ -1,0 +1,13 @@
+/* The home's main menu, its drawer (Home.tsx). */
+/* The home's drawer, as the original's: over the page from the side, with a shadow and no scrim (Home.tsx; its motion, motion.css). */
+.drawer { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 10; display: flex; flex-direction: column; width: 280px; padding: 2px 0 8px;
+  overflow-y: auto; background: var(--home); box-shadow: 0 4px 4px var(--shade-30), 0 8px 12px 6px var(--shade-15); outline: none; }
+.drawer .menu-line { flex: none; margin: 6px 0; }
+/* As the original's: its marks 24 at 24 and its words at 64; at its head the maker's name and the home's at 22, 8 apart. */
+.drawer-brand { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 24px; color: var(--muted); font-size: 22px; }
+.drawer-maker { color: var(--text); }
+.drawer > :is(a, button) { display: flex; flex: none; align-items: center; gap: 16px; min-height: 40px; padding: 0 24px; margin-inline-end: 8px;
+  border-start-end-radius: 20px; border-end-end-radius: 20px; color: var(--text); font-weight: 500; text-align: start; text-decoration: none; }
+.drawer > :is(a, button):hover { background: var(--hover); }
+.drawer > :is(a, button) > :is(svg, img) { flex: none; color: var(--muted); }
+.drawer .kind-mark.small { width: 24px; height: 24px; border-radius: 5px; font-size: 14px; }

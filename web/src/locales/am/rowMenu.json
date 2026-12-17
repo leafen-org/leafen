@@ -114,6 +114,8 @@
     "deletedPageForever": "ለዘላለም ተሰርዟል",
     "legalHoldKeepsPage": "ንቁ ህጋዊ እገዳ ይህን ገጽ ስለሚከላከል ሊሰረዝ አይችልም። እገዳው ከተነሳ በኋላ መሰረዝ ይችላል።",
     "couldntDeletePageForever": "ገጹን መሰረዝ አልተቻለም",
+    "pageGoneMeanwhile": "በዚህ ጊዜ ውስጥ ይህ ገጽ በሌላ ቦታ ለቋሚነት ተሰርዟል፣ ወይም ከእንግዲህ መክፈት አይችሉትም።",
+    "destinationGoneMeanwhile": "ገጹን የሚያዛውሩት ገጽ በዚህ ጊዜ ውስጥ ለቋሚነት ተሰርዟል፣ ወይም ከእንግዲህ መክፈት አይችሉትም።",
     "couldntChangePageLock": "የገጹን መቆለፊያ መቀየር አልተቻለም",
     "couldntChangeLockForMe": "ለእርስዎ የገጹን መቆለፊያ መቀየር አልተቻለም",
     "copiedContents": "የገጹ ይዘት ተቀድቷል",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}} ስፕሪንቶች ተገናኝተዋል። አብረው ካልተዛወሩ ከተለያዩ በኋላ ችግር ሊፈጠር ይችላል።",
     "sprintsAlone": "{{name}}ን ብቻ ሰርዝ",
     "sprintsBoth": "{{name}} ስፕሪንቶችንም ሰርዝ"
+  },
+  "trashRows": {
+    "titleOne": "ይህን ንጥል ወደ ቆሻሻ ማዛወር ይፈልጋሉ?",
+    "titleMany": "እነዚህን ንጥሎች ወደ ቆሻሻ ማዛወር ይፈልጋሉ?",
+    "detailOne_one": "በእሱ ስር ያለው {{count}} ንዑስ ንጥል እንዲሁ ወደ ቆሻሻ ይሄዳል",
+    "detailOne_other": "በእሱ ስር ያሉት {{count}} ንዑስ ንጥሎች እንዲሁ ወደ ቆሻሻ ይሄዳሉ",
+    "detailMany_one": "በእነሱ ስር ያለው {{count}} ንዑስ ንጥል እንዲሁ ወደ ቆሻሻ ይሄዳል",
+    "detailMany_other": "በእነሱ ስር ያሉት {{count}} ንዑስ ንጥሎች እንዲሁ ወደ ቆሻሻ ይሄዳሉ",
+    "detailUncounted": "በእሱ ስር ያሉት ንዑስ ንጥሎችም ወደ ቆሻሻ ይሄዳሉ"
   },
   "phone": {
     "page": "ገጽ",

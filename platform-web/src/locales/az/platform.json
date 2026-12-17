@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Xidmətlər",
+    "failed": "Bu tətbiq açılmadı.",
+    "opening": "Açılır…",
+    "again": "Yenidən cəhd edin",
+    "unreachable": "Leafen cavab vermədi.",
+    "app_not_found": "Bu ünvanda quraşdırılmış tətbiq yoxdur.",
+    "not_given": "Bu tətbiq hesabınız üçün açıq deyil. Kimin istifadə edə biləcəyini serverin administratoru seçir.",
+    "place_not_found": "Tətbiqin bu versiyası burada heç nə göstərmir.",
+    "log_in": "Bu tətbiqi görmək üçün daxil olun.",
+    "app_paused": "Bu tətbiq dayandırılıb. Serverin administratoru onu yenidən işə sala bilər."
+  },
+  "allow": {
+    "title": "{app} bunları sizin adınızdan istifadə etmək istəyir",
+    "held": "{app} sizin adınızdan nə edir",
+    "note": "O yalnız sizin görə bildiklərinizi görür, etdiyi dəyişikliklər isə sizin adınızı daşıyır. O, sizin giriş məlumatlarınıza, açarlarınıza və ya bu serverin və təşkilatınızın idarəetməsinə çata bilməz.",
+    "back": "Onu istənilən vaxt tətbiqin yuxarı hissəsindən ləğv edə bilərsiniz.",
+    "allow": "İcazə verib açın",
+    "without": "İcazə vermədən açın",
+    "allowOnly": "İcazə verin",
+    "end": "Ləğv edin",
+    "close": "Bağlayın",
+    "ended": "Hazırda icazə verilmir. Tətbiqin sizin adınızdan istədikləri rədd edilir.",
+    "unreviewed": "Leafen bu tətbiqi yoxlamayıb: administratorunuz onu Leafen tətbiq siyahısından kənar quraşdırıb.",
+    "button": "Nə edə bilər",
+    "notices": "Mənə bildirin",
+    "schedules": "Müəyyən vaxtlarda, sizin adınızdan",
+    "unreachable": "Leafen cavab vermədi.",
+    "refusals.uses_changed": "Bu səhifə açıldıqdan sonra tətbiq dəyişdi. Səhifəni yeniləyin.",
+    "failed": "Bu alınmadı. Yenidən cəhd edin."
+  },
+  "asks": {
+    "title": "{app} bunu sizin adınızdan etmək istəyir",
+    "final": "Bu geri qaytarıla bilməz.",
+    "once": "İcazə verilsə, bunu bir dəfə edəcək.",
+    "sent": "Digər göndərdikləri",
+    "allow": "İcazə verin",
+    "decline": "İmtina edin",
+    "close": "Bağla",
+    "changed": "Bu pəncərə açıq ikən onun nə edəcəyi dəyişdi. Yenidən oxu.",
+    "gone": "Bu artıq gözləmədə deyil.",
+    "failed": "Edilmədi.",
+    "unreachable": "Leafen cavab vermədi. Yenidən cəhd etməzdən əvvəl bunun edilib-edilmədiyini yoxla."
+  },
+  "seat": {
+    "notAllowed": "{app} tətbiqinə sənin adından işləməyə icazə verməmisən, buna görə də onun bəzi hissələri görünməyə bilər.",
+    "allow": "Tətbiqdə icazə ver",
+    "waits": "{app} sənin cavabını gözləyir.",
+    "answer": "Tətbiqdə cavab ver"
+  },
+  "uses": {
+    "read": "oxuyur",
+    "change": "oxuyur və dəyişdirir",
+    "gone": "bu serverdə yoxdur",
+    "fresh": "yeni",
+    "services.pages": "Səhifələr",
+    "services.messenger": "Messencer",
+    "services.drive": "Disk",
+    "services.office": "Ofis"
+  },
+  "credential": {
+    "title": "{app} sizdən {name} istəyir",
+    "lead": "Leafen onu şifrələyərək saxlayır və yalnız {app} onunla bağlandığı zaman həmin yerə qoyur. Tətbiq onu heç vaxt görmür.",
+    "save": "Saxla",
+    "cancel": "Ləğv et",
+    "remove": "Verdiklərimi sil",
+    "off": "Serverin administratoru bu tətbiqə öz hesab məlumatlarını verməyə icazə verməyib.",
+    "invalid": "Hər sahəni doldurun, hər biri bir sətirdə olsun.",
+    "failed": "Saxlanmadı.",
+    "unreachable": "Leafen cavab vermədi. Yenidən cəhd edin."
+  },
+  "guest": {
+    "gone": "Bu linkin vaxtı bitdi və ya ləğv edildi. Onu sizə verən şəxsdən yenisini istəyin.",
+    "unreachable": "Leafen cavab vermədi. Bir az sonra yenidən cəhd edin."
+  }
+}

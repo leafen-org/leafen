@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { GraphProperty, GraphView } from "@/contentGraph";
 import { Plus } from "@/icons/leafen";
@@ -19,7 +19,7 @@ import { ConditionalColorCard } from "./ConditionalColorCard";
 import { ConditionalColorPreview } from "./ConditionalColorPreview";
 import { ConditionalColorPropertySheet, ConditionalColorSheet } from "./ConditionalColorSheet";
 import { DatabasePropertyPicker } from "./DatabasePropertyPicker";
-import { withFilterAdded, withFilterRemoved, withGroupAdded, withGroupRemoved } from "./filterGroupTerms";
+import { withFilterRemoved, withGroupRemoved, withNextFilterAdded, withNextGroupAdded } from "./filterGroupTerms";
 import cardStyles from "./ConditionalColorMenu.module.css";
 import filterStyles from "./filterGroups.module.css";
 import styles from "./databaseSheet";
@@ -50,7 +50,7 @@ function AddSetting({ label, first, properties, onPick }: {
     <button ref={buttonRef} type="button" className={first ? cardStyles.addFirst : cardStyles.addMore} data-conditional-color-add
       data-first={first ? "true" : undefined} disabled={!properties.length} aria-haspopup="dialog" aria-expanded={open}
       onClick={() => setOpen(!open)}>
-      <Plus size="tiny" aria-hidden="true" />{label}
+      <Plus size="small" trim aria-hidden="true" /><span>{label}</span>
     </button>
     {open && typeof document !== "undefined" && createPortal(
       <div ref={pickerRef} role="dialog" aria-label={labels.searchProperties} className={cardStyles.picker} data-property-picker-window=""
@@ -94,6 +94,17 @@ export function ConditionalColorMenu({
 }) {
   const labels = databaseViewLabels();
   const [adding, setAdding] = useState(false);
+  const screenRef = useRef<HTMLDivElement>(null);
+  // Opened, its last card whose value is typed (a number's or words') has the caret at that value's end, so
+  // the rule being written goes on where it was left; with none, the focus stays where the screen put it.
+  useLayoutEffect(() => {
+    if (sheet) return;
+    const fields = screenRef.current?.querySelectorAll<HTMLInputElement>("[data-conditional-color] [data-filter-typed-value] input");
+    const field = fields?.[fields.length - 1];
+    if (!field) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only as the screen opens
   const settings = conditionalColorSettings(view.config);
   const commit = (next: ConditionalColorSetting[]) => onUpdateView({
     ...view, config: { ...view.config, conditionalColors: next.length ? next : undefined },
@@ -115,7 +126,7 @@ export function ConditionalColorMenu({
       onCommit={commit} onAdd={addFor} />;
   }
   return (
-    <div className={sheet ? cardStyles.sheet : cardStyles.screen} data-heading={heading ? "" : undefined}>
+    <div ref={screenRef} className={sheet ? cardStyles.sheet : cardStyles.screen} data-heading={heading ? "" : undefined}>
       {heading && <div className={styles.toolbarMenuLabel}>{labels.conditionalColor}</div>}
       {settings.length === 0 && <ConditionalColorPreview className={sheet ? styles.conditionalColorPreview : cardStyles.preview} layout={view.type} />}
       {settings.length === 0 && (
@@ -127,6 +138,10 @@ export function ConditionalColorMenu({
             const tree = setting.filterGroup;
             const edit = (next: FilterGroup) => change(setting.id, (current) => ({ ...current, filterGroup: next }));
             const target = dbProperties.find(({ id }) => id === setting.propertyId) ?? dbProperties[0];
+            // A rule or group added starts as the advanced filter's do: a copy of the group's last rule (the setting's
+            // property's empty rule in a group with none), a new group joining the other way from its parent.
+            const first = () => target
+              ? { propertyId: target.id, operator: defaultOperator(target, dbProperties), value: defaultValue(target, dbProperties) } : undefined;
             const conditions = conditionalColorHasOneCondition(setting) ? undefined : (
               <FilterGroupEditor group={tree} path={[]} props={dbProperties} snapshot={filterSnapshot}
                 propertyOptions={databasePropertyOptions(dbProperties)}
@@ -137,13 +152,8 @@ export function ConditionalColorMenu({
                 onRemoveFilter={(path, filterIndex) => edit(updateFilterGroupAt(tree, path, (group) => withFilterRemoved(group, filterIndex)))}
                 onRemoveGroup={(path, groupIndex) => edit(updateFilterGroupAt(tree, path, (group) => withGroupRemoved(group, groupIndex)))}
                 onEdit={(path, next) => edit(updateFilterGroupAt(tree, path, next))}
-                onAddFilter={(path) => {
-                  if (target) {
-                    edit(updateFilterGroupAt(tree, path, (group) => withFilterAdded(group,
-                      { propertyId: target.id, operator: defaultOperator(target, dbProperties), value: defaultValue(target, dbProperties) })));
-                  }
-                }}
-                onAddGroup={(path) => edit(updateFilterGroupAt(tree, path, (group) => withGroupAdded(group, { conjunction: "and", filters: [] })))} />
+                onAddFilter={(path) => edit(updateFilterGroupAt(tree, path, (group) => withNextFilterAdded(group, first)))}
+                onAddGroup={(path) => edit(updateFilterGroupAt(tree, path, (group) => withNextGroupAdded(group, first)))} />
             );
             return (
               <ConditionalColorCard key={setting.id} view={view} setting={setting} index={index} dbProperties={dbProperties}

@@ -1,0 +1,49 @@
+/* A spreadsheet's Column stats and Cleanup suggestions side sheets (SheetPanels.tsx), as the original's: a column picker, cards with tabs, a list of facts. */
+.sheet-panel .comments-head h2 { flex: 1; font-size: 16px; font-weight: 500; }
+.stats-column { display: flex; align-items: center; gap: 4px; padding-block: 6px; padding-inline: 16px 6px; border-radius: 8px; background: var(--home-strip); }
+.stats-column strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.stats-skip { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--muted); font-size: 12px; }
+.stats-skip button { width: 24px; height: 24px; border-radius: 4px; }
+.stats-skip output { min-width: 36px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); text-align: center; }
+.stats-card { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.stats-tabs { display: flex; justify-content: flex-end; gap: 12px; }
+.stats-tabs button { color: var(--muted); font-size: 13px; }
+.stats-tabs button[aria-selected="true"] { color: var(--ok); font-weight: 500; }
+.stats-bars { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding-block-end: 18px; border-block-end: 1px solid var(--line); }
+.stats-bar { position: relative; display: flex; flex: 1; align-items: flex-end; height: 100%; }
+.stats-bar span { flex: 1; background: var(--accent); }
+.stats-bar small { position: absolute; inset-block-start: 100%; inset-inline: 0; overflow: hidden; color: var(--muted); font-size: 11px; text-align: center;
+  text-overflow: ellipsis; white-space: nowrap; }
+.stats-table { display: grid; grid-template-columns: 1fr auto; gap: 10px 8px; font-size: 13px; }
+.stats-table > span:nth-child(-n + 2) { color: var(--muted); font-size: 11px; }
+.stats-facts { display: grid; grid-template-columns: 1fr auto; gap: 10px 8px; margin: 0; font-size: 13px; }
+.stats-facts dd { margin: 0; text-align: end; }
+.stats-note { margin: 0; color: var(--muted); font-size: 12px; }
+.cleanup-none { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+.cleanup-card { align-items: center; justify-items: start; }
+.cleanup-done { justify-items: center; background: var(--home-strip); text-align: center; }
+.cleanup-done p { margin: 0; color: var(--muted); font-size: 13px; }
+.cleanup-stats { color: var(--ok); font-weight: 500; }
+/* A presentation's Theme colours side sheet (ThemeColours.tsx): the colour chosen beside its hex, then the palette. */
+.theme-colours select { padding-block: 6px; padding-inline: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); }
+.theme-colour-swatch { flex: none; inline-size: 24px; block-size: 24px; border: 1px solid var(--line); border-radius: 4px; }
+.theme-colours .stats-column input { flex: 1; min-inline-size: 0; border: 0; background: transparent; color: var(--text); font: inherit; }
+.theme-colour-pick { position: relative; }
+.theme-colour-pick > button { display: flex; position: relative; align-items: center; gap: 8px; inline-size: 100%; min-block-size: 40px; padding-inline: 12px;
+  border: 1px solid var(--line); border-radius: 4px; color: var(--text); text-align: start; }
+.theme-colour-pick > button small { position: absolute; inset-block-start: -8px; inset-inline-start: 8px; padding-inline: 4px; background: var(--panel); color: var(--muted); font-size: 11px; }
+.theme-colour-pick [role="listbox"] { position: absolute; z-index: 2; inset-inline: 0; display: grid; padding-block: 6px; border-radius: 4px; background: var(--panel);
+  box-shadow: 0 2px 6px 2px var(--shade-15), 0 1px 2px var(--shade-30); }
+.theme-colour-pick [role="option"] { display: flex; align-items: center; gap: 12px; padding-block: 6px; padding-inline: 12px; color: var(--text); text-align: start; }
+.theme-colour-pick [role="option"]:hover { background: var(--home-strip); }
+.theme-colours .theme-colour-swatch { border-radius: 50%; }
+/* The picker's card and its outlined boxes, their names on their lines, as the original's; the Basic palette opened and closed by its name. */
+.theme-colour-card { gap: 16px; border: 0; border-radius: 12px; background: var(--home-strip); }
+.theme-colour-field { position: relative; display: grid; }
+.theme-colour-field > span { position: absolute; inset-block-start: -7px; inset-inline-start: 10px; padding-inline: 4px; background: var(--home-strip); color: var(--muted); font-size: 12px;
+  line-height: 14px; }
+.theme-colour-field input { block-size: 40px; padding-inline: 14px; border: 1px solid var(--muted); border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+.theme-colour-basic { display: grid; gap: 12px; padding: 0 12px 12px; border-radius: 12px; background: var(--home-strip); }
+.theme-colour-basic > button { display: flex; align-items: center; gap: 8px; block-size: 40px; font-size: 14px; font-weight: 500; text-align: start; }
+.theme-colour-rgb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.theme-colour-caret { margin-inline-start: auto; color: var(--muted); }

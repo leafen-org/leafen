@@ -1,0 +1,53 @@
+/* Smart chips' windows (useChipWindows.tsx), as the original's. */
+
+/* The box at the caret to pick a person, a file or a space in (ChipPicker.tsx), as the @ menu: the kind's heading, rows with a face or a mark, the name and its address. */
+.chip-box { width: 340px; }
+.chip-head { padding: 8px 16px 4px; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+.chip-row { min-height: 40px; }
+.chip-row.lit { background: var(--hover); }
+.chip-row b { font-weight: 700; }
+.chip-face { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--avatar); color: var(--on-color);
+  font-size: 11px; font-weight: 600; }
+.chip-words { display: grid; min-width: 0; }
+.chip-words > span, .chip-words > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-words > small { color: var(--muted); font-size: 12px; }
+.chip-none { margin: 0; padding: 8px 16px 16px; color: var(--muted); font-size: 14px; }
+
+/* The dropdown's options (DropdownWindow.tsx): a row for each, one more under them. */
+.dropdown-window { width: 400px; }
+.dropdown-options { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dropdown-options li { display: flex; align-items: center; gap: 8px; }
+.dropdown-options input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
+.dropdown-add { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 36px; padding: 0 12px; border-radius: 18px; color: var(--accent); font-weight: 500; }
+.dropdown-add:hover { background: var(--hover); }
+.dropdown-add:disabled { color: var(--muted); }
+
+/* A document's variables (VariablesPanel.tsx), as the original's side sheet: New variable across it, a card for each. */
+.variables .comments-head h2 { flex: 1; font-size: 16px; font-weight: 500; }
+.variables-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 20px; background: var(--accent-soft); color: var(--text); font-weight: 500; }
+.variables-new:hover { filter: brightness(.97); }
+.variables-none { margin: auto 0; text-align: center; }
+.variables-none strong { font-size: 15px; font-weight: 500; }
+.variables-none p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.variable-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.variable-head { position: relative; display: flex; align-items: center; gap: 8px; }
+.variable-head strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.variable-card input { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
+.variable-insert { justify-self: end; }
+.variable-menu { position: absolute; inset-inline-end: 0; top: 32px; z-index: 2; padding: 8px 0; border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px 2px var(--shade-15); }
+.variable-menu button { display: block; width: 100%; min-width: 120px; padding: 6px 16px; text-align: start; }
+.variable-menu button:hover { background: var(--hover); }
+
+/* A sheet's data extraction (ExtractPanel.tsx): with no chip picked, how one comes there; with one, its facts to draw out and where to. */
+.extract .comments-head h2 { flex: 1; font-size: 18px; font-weight: 400; }
+.extract-none { display: grid; gap: 24px; margin: auto 0; text-align: center; color: var(--text); font-size: 13px; }
+.extract-none p { margin: 0; line-height: 1.45; }
+.extract-picture { position: relative; height: 180px; border-block: 1px solid var(--line); background: var(--bg); text-align: start; }
+.extract-typed { position: absolute; inset-inline-start: 12px; top: 12px; font-size: 22px; }
+.extract-menu { position: absolute; inset-inline-start: 48px; top: 52px; display: grid; gap: 8px; padding: 12px 16px; border-radius: 4px; background: var(--panel);
+  box-shadow: 0 2px 6px 2px var(--shade-15); font-size: 14px; }
+.extract-menu small { color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.extract-fields { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; font-size: 14px; }
+.extract-fields legend { margin-bottom: 8px; padding: 0; font-weight: 500; }
+.extract-kind { margin-block-start: 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.extract-go { justify-self: end; }

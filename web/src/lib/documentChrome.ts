@@ -5,6 +5,7 @@ import { nativeWorkspaceFileIdFromLocator } from "./workspaceFileTransport";
 import { namesReadNow, titleWithClosedMentions } from "./closedMentions";
 import { subscribePeopleDirectory } from "./peopleDirectory";
 import type { TextSpan } from "./types";
+import { APP_FAVICON_HREF } from "./appIcons";
 
 const FAVICON_MARKER = "leafen-dynamic-favicon";
 
@@ -26,10 +27,10 @@ function emojiFaviconHref(emoji: string) {
   );
 }
 
-// The app's own mark, which the page head loads with: a page or database
-// with no icon of its own, and one whose picture is yet to be read, shows it,
-// so its tab, history and bookmarks say Leafen rather than an icon it lacks.
-const APP_FAVICON_HREF = "/favicon.ico";
+// The app's own mark, which the page head loads with (its marked address,
+// appIcons.ts): a page or database with no icon of its own, and one whose
+// picture is yet to be read, shows it, so its tab, history and bookmarks say
+// Leafen rather than an icon it lacks.
 
 /**
  * A page's icon as the window's, where it needs nothing read: an emoji, a

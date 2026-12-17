@@ -3,8 +3,8 @@ import { routeInfoFromPath } from "@/lib/router";
 import { serverPath } from "@/lib/serverOrigin";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
 
-/** The workspace a page is in, its icon, and the app's address when it is an app's own. */
-export type PageWorkspace = { name: string; icon?: string; appSlug?: string };
+/** The workspace a page is in, its icon, and where its app opens when it is an app's own (workspaceApp.ts). */
+export type PageWorkspace = { name: string; icon?: string; appSlug?: string; appPlatform?: boolean };
 
 /**
  * A read of a page's workspace the server didn't answer about the page: it
@@ -34,7 +34,7 @@ async function readPageWorkspace(pageId: string, signal: AbortSignal): Promise<P
     throw new PageWorkspaceUnread(Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : undefined);
   }
   const answer = response.ok ? await response.json().catch(() => { throw new PageWorkspaceUnread(); }) as LoginWallAnswer : null;
-  return { ...workspaceOf(answer), ...(answer?.appSlug ? { appSlug: answer.appSlug } : {}) };
+  return { ...workspaceOf(answer), ...(answer?.appSlug ? { appSlug: answer.appSlug, ...(answer.appPlatform === true ? { appPlatform: true } : {}) } : {}) };
 }
 
 // How long a read that wasn't answered waits before it is asked again: the
@@ -44,7 +44,7 @@ function readAgainAfter(error: unknown, tries: number): number {
   return Math.min(named ?? 1000 * 2 ** tries, named ? 60_000 : 16_000);
 }
 
-type LoginWallAnswer = { workspaceName?: string; workspaceIcon?: string; appSlug?: string } | null;
+type LoginWallAnswer = { workspaceName?: string; workspaceIcon?: string; appSlug?: string; appPlatform?: boolean } | null;
 
 function workspaceOf(answer: LoginWallAnswer): PageWorkspace {
   return { name: answer?.workspaceName ?? "", ...(answer?.workspaceIcon ? { icon: answer.workspaceIcon } : {}) };

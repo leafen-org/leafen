@@ -13,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // Page update and workspace digest emails. Once a day a person
@@ -213,7 +214,7 @@ func buildNotificationDigestEmail(
 		}
 		body.WriteString(title + " — " + notificationDigestItemWords(language, kind, item, editors) + "\r\n")
 		if origin != "" {
-			body.WriteString("  " + origin + "/p/" + url.PathEscape(item.PageID) + "\r\n")
+			body.WriteString("  " + origin + pagesPagePath(url.PathEscape(item.PageID)) + "\r\n")
 		}
 	}
 	body.WriteString("\r\n--\r\n")
@@ -227,12 +228,12 @@ func buildNotificationDigestEmail(
 	}
 	settingsLink := ""
 	if origin != "" {
-		settingsLink = origin + "/settings?section=notifications"
+		settingsLink = origin + pagesSettingsAddress("section=notifications")
 	}
-	message := leafenMail{
+	message := delivery.Mail{
 		Subject: subject, Language: language, Plain: body.String(), Origin: origin,
 		Body:      notificationDigestBody(language, kind, subject, items, more, editors, origin),
-		FootLinks: []mailAction{{Label: notificationEmailSettingsLabel(language), URL: settingsLink}, {Label: stop, URL: unsubscribe}},
+		FootLinks: []delivery.MailAction{{Label: notificationEmailSettingsLabel(language), URL: settingsLink}, {Label: stop, URL: unsubscribe}},
 		FootNote:  note,
 	}
 	if unsubscribe != "" {
@@ -363,7 +364,7 @@ func (runner *notificationDigestRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "notification digest runner", runner.done, runner.run)
 }
 
 func (runner *notificationDigestRunner) Shutdown(ctx context.Context) error {
@@ -386,6 +387,10 @@ func (runner *notificationDigestRunner) Shutdown(ctx context.Context) error {
 func (runner *notificationDigestRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
+		// Its work waits while the server holds it (server_work_held.go).
+		if !waitWhileServerWorkHeld(ctx, runner.app) {
+			return
+		}
 		now := time.Now().UTC()
 		more, err := runner.runTurn(ctx, now)
 		wait := notificationDigestIdleWait
@@ -449,8 +454,9 @@ func (runner *notificationDigestRunner) runTurn(ctx context.Context, now time.Ti
 		if err := ctx.Err(); err != nil {
 			return more, errors.Join(append(turnErrors, err)...)
 		}
-		if err := sendNotificationDigest(ctx, runner.app, administrator, digest, now); err != nil &&
-			!errors.Is(err, sql.ErrNoRows) {
+		if err := guardedError(runner.app, "notification digest", func() error {
+			return sendNotificationDigest(ctx, runner.app, administrator, digest, now)
+		}); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			turnErrors = append(turnErrors, err)
 		}
 	}

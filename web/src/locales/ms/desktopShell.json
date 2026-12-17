@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fail",
-      "closeWindow": "Tutup Tetingkap"
+      "closeWindow": "Tutup Tetingkap",
+      "switchService": "Tukar Perkhidmatan",
+      "openOnWeb": "Buka di Web",
+      "print": "Cetak…"
     },
     "edit": {
       "title": "Sunting",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Paparan",
-      "developerTools": "Togol Alat Pembangun"
+      "reload": "Muat Semula",
+      "forceReload": "Paksa Muat Semula",
+      "developerTools": "Togol Alat Pembangun",
+      "sidebar": "Tunjuk/Sembunyi Bar Sisi",
+      "zoomIn": "Zum Masuk",
+      "zoomOut": "Zum Keluar",
+      "actualSize": "Saiz Sebenar",
+      "fullScreen": "Togol Skrin Penuh"
+    },
+    "history": {
+      "title": "Sejarah",
+      "back": "Kembali",
+      "forward": "Ke Hadapan"
     },
     "window": {
       "title": "Tetingkap",
@@ -73,7 +88,14 @@
     "keepInBackground": "Kekal di Latar Belakang",
     "showImmediately": "Tunjuk Segera"
   },
+  "caption": {
+    "minimize": "Minimumkan",
+    "maximize": "Maksimumkan",
+    "restore": "Pulihkan",
+    "close": "Tutup"
+  },
   "text": {
+    "menu": "Menu teks",
     "addToDictionary": "Tambah ke kamus",
     "disableSpellCheck": "Lumpuhkan semakan ejaan",
     "enableSpellCheck": "Dayakan semakan ejaan",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Semua Fail"
   },
+  "page": {
+    "leaveAsk": "Adakah anda pasti mahu meninggalkan halaman ini?",
+    "leave": "Tinggalkan halaman",
+    "stay": "Kekal di halaman"
+  },
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka tetingkapnya: {{error}}",
     "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka tetingkapnya. Pilih OK untuk membuka halaman yang menawarkannya, pasangnya dan buka Leafen semula."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen menggunakan lokasi anda hanya apabila anda memilih Lokasi semasa untuk sesuatu tempat.",
     "camera": "Leafen menggunakan kamera hanya apabila anda memilih untuk mengimbas kod QR pelayan.",
-    "faceId": "Leafen menggunakan Face ID hanya apabila anda mendaftar masuk semula ke Leafen telefon ini."
+    "microphone": "Leafen menggunakan mikrofon hanya apabila skrin yang anda gunakan memintanya, seperti klip atau huddle dalam pemesej, atau apl yang merakam bunyi.",
+    "computerCamera": "Leafen menggunakan kamera hanya apabila skrin yang anda gunakan memintanya, seperti klip video atau huddle dalam pemesej, atau apl yang menggunakan kamera."
+  },
+  "phonePush": {
+    "newNotice": "Pemberitahuan baharu"
   }
 }

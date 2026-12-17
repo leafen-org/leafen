@@ -2,6 +2,7 @@
 // game. A guest sits at the table their link names. The referee — the
 // app's worker, one for each table — holds the game; this screen sends
 // what the player does and draws what the table sees.
+import { failureLine } from "./app-failure.js";
 import { connect } from "./leafen-app-sdk.js";
 import { nameScreen, shapedWords } from "./screen-words.js";
 
@@ -64,8 +65,8 @@ async function sit() {
     joined = await app.joinRoom(table);
     room = joined;
   } catch (error) {
-    message = String(error?.message || error);
-    if (message.includes("LEAFEN_APP_ROOM_FULL")) message = w.full;
+    // A full table in the game's own words; anything else in the shared ones, never the SDK's English.
+    message = `${error?.code ?? ""} ${error?.message ?? error}`.includes("LEAFEN_APP_ROOM_FULL") ? w.full : failureLine(app.context, error);
     render();
     return;
   }
@@ -133,7 +134,7 @@ async function removeGuest(guest) {
     await app.reportGuest(guest, { reason: w.blockReason, block: true });
     send({ t: "remove", guest });
   } catch (error) {
-    message = String(error?.message || error);
+    message = failureLine(app.context, error);
   }
   render();
 }

@@ -1,5 +1,5 @@
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
-import { changeEditorBlockTypes, editorBlockChildren, moveEditorBlock } from "./editorGraphModel";
+import { changeEditorBlockTypes, editorBlockChildren, editorBlockMoves } from "./editorGraphModel";
 
 // A heading that becomes a toggle heading holds the blocks after it up to
 // the next heading of its size or a larger one, by its
@@ -48,17 +48,14 @@ export function changeToToggleHeading(
 ): { graph: ContentGraph; operations: GraphOperation[] } | null {
   const level = Number(type.slice(-1));
   const changed = changeEditorBlockTypes(graph, [blockId], type);
-  let next = changed.graph;
-  const operations = [...changed.operations];
+  const moves = editorBlockMoves(changed.graph);
   // The last follower goes first, each right after the heading's own last
   // child: a move in one change is placed after a block its parent held
   // before the change.
-  const afterId = editorBlockChildren(next, blockId).at(-1)?.id ?? null;
+  const afterId = moves.last(blockId);
   for (const followerId of toggleHeadingFollowers(graph, blockId, level).reverse()) {
-    const moved = moveEditorBlock(next, followerId, blockId, afterId);
-    if (!moved) return null;
-    next = moved.graph;
-    operations.push(...moved.operations);
+    if (!moves.move(followerId, blockId, afterId)) return null;
   }
-  return { graph: next, operations };
+  const moved = moves.done();
+  return { graph: moved.graph, operations: [...changed.operations, ...moved.operations] };
 }

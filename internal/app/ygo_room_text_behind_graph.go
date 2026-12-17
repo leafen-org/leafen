@@ -22,7 +22,7 @@ import (
 
 // roomGraphPositions are, per transaction under way, the graph positions its
 // changes reached, by room.
-var roomGraphPositions sync.Map // *core.TxAppInfo -> *roomGraphReached
+var roomGraphPositions transactionKept[*roomGraphReached]
 
 type roomGraphReached struct {
 	mu      sync.Mutex
@@ -32,14 +32,8 @@ type roomGraphReached struct {
 // roomGraphReachedIn is the positions the transaction's changes reach, kept
 // till it ends: what is told after it holds them.
 func roomGraphReachedIn(transaction *core.TxAppInfo) *roomGraphReached {
-	found, loaded := roomGraphPositions.LoadOrStore(transaction, &roomGraphReached{reached: map[string]int{}})
-	if !loaded {
-		transaction.OnComplete(func(error) error {
-			roomGraphPositions.Delete(transaction)
-			return nil
-		})
-	}
-	return found.(*roomGraphReached)
+	positions, _ := roomGraphPositions.keep(transaction, &roomGraphReached{reached: map[string]int{}})
+	return positions
 }
 
 func (positions *roomGraphReached) reach(room string, cursor int) {

@@ -69,7 +69,10 @@ export interface LeafenContext {
      * and page, its id — read its bytes with api("GET", `/files/${fileId}`) —
      * name, type and size, and whether the person may change the page. Nobody
      * holds a file: anyone who may change the page edits it, and Leafen shows
-     * who else has it open.
+     * who else has it open. An opener that edits, for a person who may change
+     * the page, also learns the person's display name (author.name, absent
+     * when they have none) — only that, for the comments and tracked changes
+     * they write in the file.
      */
     file?: {
         pageId: string;
@@ -79,6 +82,19 @@ export interface LeafenContext {
         contentType: string;
         size: number;
         canEdit: boolean;
+        /** The workspace the page is in. */
+        workspaceId: string;
+        /** A database page's files property holding the file, when it is one of its files; blockId is then "". */
+        propertyId?: string;
+        /** The version opened, which a save goes over. */
+        version: string;
+        /** Opened away from its page (the library): true when the page's lock keeps the file as it is, so the person only reads it. */
+        locked?: boolean;
+        /** True when the screen may keep a save as a copy beside the file (`saveFile(data, { copy: true })`): an opener that edits, for a person who may change the page. */
+        canSaveCopy?: boolean;
+        author?: {
+            name: string;
+        };
     };
     /** The page a block is in or a panel is beside; read it with `api` within what the app may read. */
     pageId?: string;
@@ -309,6 +325,20 @@ export interface PersonStorage {
     /** Every key kept, in order. */
     keys(): Promise<string[]>;
 }
+/**
+ * A word of the screen's by its key ("title", or "status.waiting" within a
+ * table), its {{name}} places filled from values; with a number count among
+ * them, the form the language takes for it (key_one, key_few, key_other …, as
+ * Intl.PluralRules names them). A key no file has reads as itself; a list or a
+ * table at the key comes as it is.
+ */
+export interface Say {
+    (key: string, values?: Record<string, unknown>): string;
+    /** The language the words are in: the person's where the app has it, else "en". */
+    readonly language: string;
+    /** Its direction. */
+    readonly dir: "ltr" | "rtl";
+}
 export interface LeafenApp {
     /** What Leafen told the app when it connected; theme and path stay current. */
     readonly context: LeafenContext;
@@ -379,14 +409,26 @@ export interface LeafenApp {
     /** A short message Leafen shows outside the app's frame. */
     notice(message: string): Promise<void>;
     /**
+     * The screen's words in the person's language (or the one given), from the
+     * app's ui/locales/: a JSON file a language, named by Leafen's language
+     * codes (en.json, ko.json, ja.json, zh-Hans.json, pt-BR.json …), English's
+     * the original that stands in for a word, or a whole language, the app
+     * lacks. Leafen reads them for the frame. The screen's page takes the
+     * language its words are in and its direction (<html lang dir>).
+     */
+    words(language?: string): Promise<Say>;
+    /**
      * Saves the file a person opened with the app (an opener with `edit`) as a
-     * new version of its block, while they are the one editing it
-     * (`context.file.editing`). If someone saved it since it was opened, it
-     * isn't saved: `conflict` names what is there now.
+     * new version of its block, over the version opened, while the person may
+     * change the page. If someone saved it since, Leafen asks the person how to
+     * keep theirs (`FileSaveResult`). With `copy: true` (where
+     * `context.file.canSaveCopy`) the bytes are kept at once as a copy in a new
+     * block right below, the file opened left as it is (`copied`).
      */
     saveFile(data: Blob | ArrayBuffer | Uint8Array, options?: {
         name?: string;
         contentType?: string;
+        copy?: boolean;
     }): Promise<FileSaveResult>;
     /**
      * Tells Leafen whether the opened file has changes not saved yet. While it

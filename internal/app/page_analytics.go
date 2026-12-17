@@ -51,7 +51,7 @@ func recordPageAnalyticsMember(
 		return apiError(event, http.StatusRequestEntityTooLarge, errorCodePageAnalyticsBatchLimitExceeded, "The number of pages recorded at once was exceeded.")
 	}
 	if !normalizePageAnalyticsMemberInput(&input) {
-		return apiError(event, http.StatusBadRequest, errorCodePageAnalyticsInvalid, "Check the analytics record details.")
+		return apiError(event, http.StatusBadRequest, errorCodePageAnalyticsInvalid, refusalMessage("Check the analytics record details.", pageAnalyticsMemberProblem(input)))
 	}
 
 	response, status, err := recordPageAnalyticsMemberBatch(event.App, user.Id, input)

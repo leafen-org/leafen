@@ -1,6 +1,5 @@
 import { administratorErrorCodes } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
-import { pickedFoldersOnly } from "../../lib/deviceFolder";
 import { protectionRequiredText } from "./scheduledBackupFolderWords";
 import { joinSentences } from "@/lib/sentenceGap";
 
@@ -11,15 +10,14 @@ export function scheduledBackupFailureText(code: string, target: string, t: Tran
   if (code === administratorErrorCodes.scheduledBackupFolderUnavailable) {
     if (target === "s3") return t("schedule.failedS3");
     if (target === "webdav") return t("schedule.failedWebdav");
-    // A phone's picked folder is checked by picking it again, not by its path.
-    return t(pickedFoldersOnly() ? "schedule.failedFolderDevice" : "schedule.failedFolder");
+    return t("schedule.failedFolder");
   }
   // The common causes, each said for the place it is about (2026-11-22: a
   // WebDAV address answering 301 said only "백업하지 못했습니다").
   if (code === administratorErrorCodes.scheduledBackupPlaceMissing) {
     if (target === "s3") return t("schedule.failedMissingS3");
     if (target === "webdav") return t("schedule.failedMissingWebdav");
-    return t(pickedFoldersOnly() ? "schedule.failedFolderDevice" : "schedule.failedMissingFolder");
+    return t("schedule.failedMissingFolder");
   }
   if (code === administratorErrorCodes.scheduledBackupPlaceMoved) {
     if (target === "s3") return t("schedule.failedMovedS3");
@@ -27,14 +25,13 @@ export function scheduledBackupFailureText(code: string, target: string, t: Tran
   }
   if (code === administratorErrorCodes.scheduledBackupPlaceUnreachable) {
     if (target === "s3") return t("schedule.failedUnreachableS3");
-    if (target === "webdav") return t("schedule.failedUnreachableWebdav");
+    return t(target === "webdav" ? "schedule.failedUnreachableWebdav" : "schedule.failedUnreachableFolder");
   }
-  if (code === administratorErrorCodes.scheduledBackupPlaceMoved || code === administratorErrorCodes.scheduledBackupPlaceUnreachable) {
-    return t(pickedFoldersOnly() ? "schedule.failedFolderDevice" : "schedule.failedFolder");
-  }
+  if (code === administratorErrorCodes.scheduledBackupPlaceMoved) return t("schedule.failedFolder");
   if (code === administratorErrorCodes.scheduledBackupWebDAVUnauthorized) return t("schedule.failedWebdavUnauthorized");
   if (code === administratorErrorCodes.scheduledBackupS3Unauthorized) return t("schedule.failedS3Unauthorized");
   if (code === administratorErrorCodes.scheduledBackupNoSpace) return t("schedule.failedSpace");
+  if (code === administratorErrorCodes.backupStoredFilesAway) return t("schedule.failedFilesAway");
   if (code === administratorErrorCodes.backupProtectionRequired) return protectionRequiredText(t);
   if (code === administratorErrorCodes.scheduledBackupPlaceForeign) return t("schedule.failedForeign");
   if (code === administratorErrorCodes.scheduledBackupPlaceOpened) return t("schedule.failedOpened");

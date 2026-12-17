@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Nepodarilo sa vytvoriť databázu",
   "pasteRefused": "Tento obsah schránky je príliš veľký, príliš hlboko vnorený alebo nie je podporovaný. Nič sa nevložilo. Skopírujte menšiu časť a skúste to znova.",
+  "pasteTooLarge": "Nič sa nevložilo: jedno vloženie môže mať najviac {{lines}} riadkov. Vložte ho po častiach alebo ho importujte ako súbor.",
+  "pasteLimits": "Zobraziť limity",
   "starter": {
     "getStarted": "Začať",
     "region": "Štartér stránky",

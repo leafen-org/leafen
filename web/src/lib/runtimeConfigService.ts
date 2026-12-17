@@ -4,6 +4,9 @@ import { isServerUnreachable } from "./serverReach";
 import { DEFAULT_LEGAL_LINKS, type LegalLinks } from "./legalLinks";
 import { DISABLED_MAP_TILES, normalizeMapConfig } from "./mapTileConfig";
 import { serverOrigin, serverScopedName, setEarlierAddresses, setLinkedAddresses, setPublishedAddress } from "./serverOrigin";
+import { isPackagedClient } from "./packagedOrigins";
+import { setPagesAddressesRead } from "./pagesAddressSpace.mjs";
+import { serverStandingOf } from "../../../shared-web/src/serverStanding";
 import {
   runtimeEmailRecoveryAvailable,
   type PublicRuntimeConfig,
@@ -88,6 +91,7 @@ function fallbackRuntimeConfig(): PublicRuntimeConfig {
 
 function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const standing = serverStandingOf(record);
   return {
     allowAnonymousBootstrap: record.allowAnonymousBootstrap === true,
     oauthProviders: Array.isArray(record.oauthProviders)
@@ -128,13 +132,14 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     appPlatform: record.appPlatform === true,
     appWorkers: record.appWorkers === "process" ? record.appWorkers : "none",
     // Why a build has no app platform, which its screens say where apps would be.
-    appPlatformMissing: record.appPlatformMissing === "phone" || record.appPlatformMissing === "store" ? record.appPlatformMissing : "",
-    // A server whose data moved to another one, and where it went.
-    serverMoved: record.serverMoved === true,
-    movedTo: typeof record.movedTo === "string" && /^https?:\/\/[^/\s]+$/u.test(record.movedTo) ? record.movedTo : "",
-    // A paired primary that can't reach its backup place, and a standby's primary.
-    serverPaused: record.serverPaused === true,
-    standbyOf: typeof record.standbyOf === "string" ? record.standbyOf.slice(0, 300) : "",
+    appPlatformMissing: record.appPlatformMissing === "store" ? record.appPlatformMissing : "",
+    // A server whose data moved to another one, and where it went; a paired
+    // primary that can't reach its backup place, and a standby's primary — read
+    // as every app's screens read them (shared-web/src/serverStanding.ts).
+    serverMoved: standing.moved,
+    movedTo: standing.movedTo,
+    serverPaused: standing.paused,
+    standbyOf: standing.standbyOf,
     // The other server of its standby pair, where a client looks once it stops answering.
     pairAddress: typeof record.pairAddress === "string" && /^https?:\/\/[^/\s]+$/u.test(record.pairAddress) ? record.pairAddress : "",
     // The hosting platform it runs on, whose computer it is (the agent window leaves out an agent on it).
@@ -143,10 +148,29 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     map: normalizeMapConfig(record.map),
     // The workspace menu's GitHub line, unless the server turned it off.
     githubSupportLine: record.githubSupportLine === true,
+    // The services beside the documents that answer now (lib/serverServices.ts).
+    services: Array.isArray(record.services)
+      ? record.services.filter((name): name is string => typeof name === "string" && /^[a-z][a-z0-9-]{0,31}$/u.test(name)).slice(0, 32) : [],
     // Where its pages start (lib/pagesEntrance.ts); a server that doesn't say opens them at its root.
     ...(typeof record.pagesEntrance === "string" && /^\/[a-z][a-z-]{0,31}$/u.test(record.pagesEntrance) ? { pagesEntrance: record.pagesEntrance } : {}),
+    // That it reads the pages' addresses under that entrance (lib/pagesAddressSpace.mjs); one that doesn't say, the root's alone.
+    ...(record.pagesAddressSpace === true ? { pagesAddressSpace: true } : {}),
   };
 }
+
+// Whether the server the app is signed in to reads the pages' addresses
+// under /pages/, as its settings last said, and which server said it. The
+// desktop and phone apps' links are for it, and one a release older reads
+// there a page's ID alone: their links to it are in the root's form
+// (pagesAddressSpace.mjs). Until it has answered they are under /pages/, as
+// every server of their own release reads them; the screens a server serves
+// are its own, and their links are always under /pages/.
+let pagesAddressesRead: { server: string; reads: boolean } | null = null;
+function notePagesAddresses(config: PublicRuntimeConfig) {
+  pagesAddressesRead = { server: serverOrigin(), reads: config.pagesAddressSpace === true };
+}
+setPagesAddressesRead(() => !isPackagedClient() || !pagesAddressesRead
+  || pagesAddressesRead.server !== serverOrigin() || pagesAddressesRead.reads);
 
 export const apiRuntimeConfigTransport: RuntimeConfigTransport = () => api.runtimeConfig();
 
@@ -154,6 +178,8 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
   let runtimeConfigPromise: Promise<PublicRuntimeConfig> | null = null;
   let readFrom = "";
   let askedAt = 0;
+  // The settings last read, and from which server: what a screen drawing as it first renders takes at once.
+  let loaded: { from: string; config: PublicRuntimeConfig } | null = null;
   const load = (): Promise<PublicRuntimeConfig> => {
     // The settings are the active server's: a packaged app picks its server
     // after its page starts, and settings read before (the phone's own
@@ -168,9 +194,11 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
         .then(normalizeRuntimeConfig)
         .then((config) => {
           if (server() !== from) return load();
+          loaded = { from, config };
           setPublishedAddress(config.publicAddress ?? "", config.publicAddressUnreached === true);
           setEarlierAddresses(config.earlierAddresses ?? []);
           setLinkedAddresses(config.linkedAddresses ?? []);
+          notePagesAddresses(config);
           keepRuntimeConfig(config);
           return config;
         })
@@ -185,7 +213,7 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
   // `refresh` reads them anew; `{ within }` anew unless they were asked less
   // than that many ms ago, as a start's own read is (2026-11-13: the server
   // pair's first look read them again 300 ms after the start had).
-  return async (refresh: boolean | { within: number } = false) => {
+  const read = async (refresh: boolean | { within: number } = false) => {
     if (refresh === true || (typeof refresh === "object" && Date.now() - askedAt >= refresh.within)) runtimeConfigPromise = null;
     try {
       return { config: await load(), degradation: null } satisfies RuntimeConfigLoadResult;
@@ -198,6 +226,7 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
           setPublishedAddress(kept.publicAddress ?? "", kept.publicAddressUnreached === true);
           setEarlierAddresses(kept.earlierAddresses ?? []);
           setLinkedAddresses(kept.linkedAddresses ?? []);
+          notePagesAddresses(kept);
         }
         return { config: kept ?? fallbackRuntimeConfig(), degradation: null, unreachable: true } satisfies RuntimeConfigLoadResult;
       }
@@ -207,6 +236,9 @@ export function createRuntimeConfigLoader(transport: RuntimeConfigTransport, ser
       } satisfies RuntimeConfigLoadResult;
     }
   };
+  /** The settings the active server last answered, at once; null before it has. */
+  const loadedNow = () => (loaded && loaded.from === server() ? loaded.config : null);
+  return Object.assign(read, { loaded: loadedNow });
 }
 
 export const fetchRuntimeConfig = createRuntimeConfigLoader(apiRuntimeConfigTransport);

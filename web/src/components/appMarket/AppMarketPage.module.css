@@ -1,0 +1,237 @@
+/* An app's page in the market: its head, its screenshots and words, and
+   beside them what it uses and what is known of its version. */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.detailIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: var(--border-subtle);
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-secondary);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.detailTitle {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detailTitle h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.detailTitle > span {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.detailColumns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.detailMain {
+  display: flex;
+  flex: 999 1 520px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sectionTitle,
+.box h3,
+.reviewedBox h3,
+.unreviewedBox h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sectionTitle {
+  font-size: 17px;
+}
+
+.detailMain p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* A sample's source, a link in its line's own colour. */
+.sourceLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sourceLink:hover,
+.sourceLink:focus-visible {
+  color: var(--text-default);
+}
+
+.detailSide {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.box,
+.reviewedBox,
+.unreviewedBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--border-default);
+  font-size: 13px;
+}
+
+.box ul,
+.reviewedBox ul,
+.unreviewedBox ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* A service an app uses: its name and how far on a line, why under it. */
+.use {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border-default);
+}
+
+.useHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.useLevel {
+  margin-inline-start: auto;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.useWhy {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* An app's screenshots, a row for each device: two wide ones a row for computers, five tall ones for phones. */
+.shots {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shots h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.desktopShots,
+.mobileShots {
+  display: grid;
+  gap: 12px;
+}
+
+.desktopShots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mobileShots {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.desktopShot,
+.mobileShot {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-hover);
+}
+
+.desktopShot {
+  aspect-ratio: 16 / 10;
+}
+
+.mobileShot {
+  aspect-ratio: 9 / 19;
+  border-radius: 14px;
+}
+
+.desktopShot img,
+.mobileShot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.boxNote {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.reviewedBox {
+  background: var(--c-bg-green);
+}
+
+.unreviewedBox {
+  background: var(--c-bg-orange);
+}
+
+@media (max-width: 599px) {
+  .mobileShots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .desktopShots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

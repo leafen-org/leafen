@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -60,7 +59,7 @@ const mcpConnectionSwitchesUsage = `PUT ` + mcpNotionToolsPath + ` {"notionTools
 
 func registerMCPNotionToolsRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+mcpNotionToolsPath, readOwnMCPTokenNotionTools)
-	event.Router.PUT(apiRoot+mcpNotionToolsPath, setOwnMCPTokenNotionTools).Bind(apis.BodyLimit(mcpNotionToolsBodyBytes))
+	event.Router.PUT(apiRoot+mcpNotionToolsPath, setOwnMCPTokenNotionTools).Bind(requestBodyLimit(mcpNotionToolsBodyBytes))
 }
 
 // ownMCPTokenNotionTools reads the request's own token's two Notion

@@ -30,7 +30,7 @@ and the databases inside it. A notice says **Moved to Trash**, with
 ## Open the trash
 
 The four squares at the foot of the sidebar, beside the workspace name (its
-tip reads **Library, Trash, more…**), open **Library**, **Apps**, **My
+tip reads **Library, Trash, more…**), open **Library**, **Page plugins**, **My
 tasks** and **Trash**. **Trash** opens the trash beside the sidebar:
 
 - **Search pages in Trash** finds a page by its title.

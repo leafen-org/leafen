@@ -17,22 +17,29 @@ import "strings"
 // legalHoldCustodianKeepsPageSQL is true, in SQL, when the custodian
 // (custodian, an SQL value) the hold (hold, the alias of a
 // leafen_organization_legal_holds row) names keeps the page (page, the alias
-// of a leafen_pages row). The page's blocks are read along the index of its
-// own body, by its owner and its ID, and its kept edits along the page's.
+// of a leafen_pages row). Its blocks and kept edits are looked up by the
+// workspace, the person and the page, along the indexes that key each by
+// them (legal_hold_custodian_page_order_schema.go): one lookup a way, however
+// many blocks the page holds or the person made.
 func legalHoldCustodianKeepsPageSQL(hold, custodian, page string) string {
+	block := func(person string) string {
+		return `EXISTS (SELECT 1 FROM {{leafen_blocks}} AS [[custodian_block]]
+				INDEXED BY [[idx_leafen_blocks_workspace_` + person + `_page]]
+				WHERE [[custodian_block]].[[workspace_id]] = ` + page + `.[[workspace]]
+					AND [[custodian_block]].[[` + person + `]] = ` + custodian + `
+					AND [[custodian_block]].[[page_id]] = ` + page + `.[[id]])`
+	}
 	interactions := `SELECT 1 FROM {{leafen_page_interactions}} AS [[custodian_interaction]]
-		INDEXED BY [[idx_leafen_page_interactions_page_window]]
+		INDEXED BY [[idx_leafen_page_interactions_member_pages]]
 		WHERE [[custodian_interaction]].[[workspace_id]] = ` + page + `.[[workspace]]
-			AND [[custodian_interaction]].[[page_id]] = ` + page + `.[[id]]
-			AND [[custodian_interaction]].[[user_id]] = ` + custodian
+			AND [[custodian_interaction]].[[user_id]] = ` + custodian + `
+			AND [[custodian_interaction]].[[page_id]] = ` + page + `.[[id]]`
 	return `((` + hold + `.[[notion_admin_version]] = 0 AND (
 			` + page + `.[[created_by]] = ` + custodian + ` OR ` + page + `.[[last_edited_by]] = ` + custodian + `
-			OR EXISTS (
-				SELECT 1 FROM {{leafen_blocks}} AS [[custodian_block]] INDEXED BY [[idx_leafen_blocks_page_order]]
-				WHERE [[custodian_block]].[[owner]] = ` + page + `.[[owner]] AND [[custodian_block]].[[page_id]] = ` + page + `.[[id]]
-					AND ([[custodian_block]].[[created_by]] = ` + custodian + ` OR [[custodian_block]].[[last_edited_by]] = ` + custodian + `))
+			OR ` + block("created_by") + ` OR ` + block("last_edited_by") + `
 			OR EXISTS (` + interactions + ` AND ` + legalHoldMadeOrEditedSQL("[[custodian_interaction]]") + `)))
 		OR (` + hold + `.[[notion_admin_version]] != 0 AND EXISTS (` + interactions + `
+			AND [[custodian_interaction]].[[interaction_type]] IN ('` + pageInteractionCreated + `', '` + pageInteractionEdited + `', '` + pageInteractionViewed + `')
 			AND ` + legalHoldInteractionChosenSQL(hold, "[[custodian_interaction]]") + `)))`
 }
 
@@ -53,8 +60,8 @@ func legalHoldCustodianKeepsWorkspaceSQL(hold, custodian, workspace string) stri
 	return `((` + hold + `.[[notion_admin_version]] = 0 AND (
 			` + by("leafen_pages", "idx_leafen_pages_workspace_created_by_id", "workspace", "created_by") + `
 			OR ` + by("leafen_pages", "idx_leafen_pages_workspace_last_edited_by_id", "workspace", "last_edited_by") + `
-			OR ` + by("leafen_blocks", "idx_leafen_blocks_workspace_created_by_id", "workspace_id", "created_by") + `
-			OR ` + by("leafen_blocks", "idx_leafen_blocks_workspace_last_edited_by_id", "workspace_id", "last_edited_by") + `
+			OR ` + by("leafen_blocks", "idx_leafen_blocks_workspace_created_by_page", "workspace_id", "created_by") + `
+			OR ` + by("leafen_blocks", "idx_leafen_blocks_workspace_last_edited_by_page", "workspace_id", "last_edited_by") + `
 			OR EXISTS (` + interactions + ` AND ` + legalHoldMadeOrEditedSQL("[[custodian_interaction]]") + `)))
 		OR (` + hold + `.[[notion_admin_version]] != 0 AND EXISTS (` + interactions + `
 			AND ` + legalHoldInteractionChosenSQL(hold, "[[custodian_interaction]]") + `)))`
@@ -102,11 +109,12 @@ func legalHoldCustodianPagesSQL(workspace string) string {
 // hold's pages and its export all read this one set. The holds are what
 // from (a FROM clause) gives where where (an SQL condition) is true, hold
 // the alias of their leafen_organization_legal_holds row and custodian (an
-// SQL value) the person each keeps. Each SELECT is read along the index of
-// its workspace and the person; given after (an SQL value), it takes only
-// the pages after it, and given limit as well, only the first limit of them
-// in page order — along its index where the index keeps that order (the
-// pages the person made or last edited), else sorting the person's own.
+// SQL value) the person each keeps. Each SELECT reads one way a person
+// keeps a page along the index of its workspace, the person (and the kind
+// of edit) and the page, so in page order; given after (an SQL value), it
+// takes only the pages after it, and given limit as well, only the first
+// limit of them, stopping there: a window reads the person's blocks (edits)
+// on its own pages, not all they wrote.
 func legalHoldCustodianPageTermsSQL(from, where, hold, custodian, workspace, after, limit string) []string {
 	term := func(column, body string) string {
 		if after != "" {
@@ -125,20 +133,47 @@ func legalHoldCustodianPageTermsSQL(from, where, hold, custodian, workspace, aft
 				AND [[custodian_item]].[[`+personColumn+`]] = `+custodian+`
 			WHERE `+where+` AND `+hold+`.[[notion_admin_version]] = 0`)
 	}
-	interactions := func(kept string) string {
+	// The pages holding blocks a person made or last edited, read whole: one
+	// look along the index from each page to the next, so as many looks as
+	// pages, not one a block.
+	blockPages := func(index, personColumn string) string {
+		if after != "" || limit != "" {
+			return by("page_id", "leafen_blocks", index, "workspace_id", personColumn)
+		}
+		next := func(person, page string) string {
+			return `(SELECT MIN([[custodian_item]].[[page_id]]) FROM {{leafen_blocks}} AS [[custodian_item]] INDEXED BY [[` + index + `]]
+				WHERE [[custodian_item]].[[workspace_id]] = ` + workspace + ` AND [[custodian_item]].[[` + personColumn + `]] = ` + person + page + `)`
+		}
+		return `SELECT [[id]] FROM (WITH RECURSIVE [[custodian_walk]] ([[person]], [[id]]) AS (
+				SELECT ` + custodian + `, ` + next(custodian, "") + ` ` + from + `
+				WHERE ` + where + ` AND ` + hold + `.[[notion_admin_version]] = 0
+				UNION ALL
+				SELECT [[custodian_walk]].[[person]], ` + next("[[custodian_walk]].[[person]]", ` AND [[custodian_item]].[[page_id]] > [[custodian_walk]].[[id]]`) + `
+				FROM [[custodian_walk]] WHERE [[custodian_walk]].[[id]] IS NOT NULL
+			) SELECT [[id]] FROM [[custodian_walk]] WHERE [[id]] IS NOT NULL)`
+	}
+	// One SELECT a kind of edit, as the index keeps each kind's pages in
+	// their order.
+	interactions := func(kind, kept string) string {
 		return term(`[[custodian_interaction]].[[page_id]]`, from+`
 			CROSS JOIN {{leafen_page_interactions}} AS [[custodian_interaction]]
-				INDEXED BY [[idx_leafen_page_interactions_member_window]]
+				INDEXED BY [[idx_leafen_page_interactions_member_pages]]
 				ON [[custodian_interaction]].[[workspace_id]] = `+workspace+`
 				AND [[custodian_interaction]].[[user_id]] = `+custodian+`
+				AND [[custodian_interaction]].[[interaction_type]] = '`+kind+`'
 			WHERE `+where+` AND `+kept)
 	}
+	// A hold made in Leafen keeps what they made or edited; one made
+	// through the Admin API what it chose of those and of what they viewed.
+	chosen := hold + `.[[notion_admin_version]] != 0 AND ` + legalHoldInteractionChosenSQL(hold, "[[custodian_interaction]]")
+	madeOrEdited := `(` + hold + `.[[notion_admin_version]] = 0 OR (` + chosen + `))`
 	return []string{
 		by("id", "leafen_pages", "idx_leafen_pages_workspace_created_by_id", "workspace", "created_by"),
 		by("id", "leafen_pages", "idx_leafen_pages_workspace_last_edited_by_id", "workspace", "last_edited_by"),
-		by("page_id", "leafen_blocks", "idx_leafen_blocks_workspace_created_by_id", "workspace_id", "created_by"),
-		by("page_id", "leafen_blocks", "idx_leafen_blocks_workspace_last_edited_by_id", "workspace_id", "last_edited_by"),
-		interactions(hold + `.[[notion_admin_version]] = 0 AND ` + legalHoldMadeOrEditedSQL("[[custodian_interaction]]")),
-		interactions(hold + `.[[notion_admin_version]] != 0 AND ` + legalHoldInteractionChosenSQL(hold, "[[custodian_interaction]]")),
+		blockPages("idx_leafen_blocks_workspace_created_by_page", "created_by"),
+		blockPages("idx_leafen_blocks_workspace_last_edited_by_page", "last_edited_by"),
+		interactions(pageInteractionCreated, madeOrEdited),
+		interactions(pageInteractionEdited, madeOrEdited),
+		interactions(pageInteractionViewed, chosen),
 	}
 }

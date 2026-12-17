@@ -51,6 +51,12 @@ func userKeyLife(app core.App, key userKeyAuthority) (int64, int64, error) {
 	if key.ConnectionID == "" {
 		return key.Created, key.ExpiresAt, nil
 	}
+	// An installed app's has no key: each call made for it is let for that
+	// call, as an OAuth connection's access token is for its hour.
+	if key.personApp() {
+		madeAt, endsAt := oauthAccessLife(time.Now().Add(mcpOAuthAccessLifetime).UnixMilli())
+		return madeAt, endsAt, nil
+	}
 	stored := storedMCPConnection{}
 	err := app.DB().NewQuery(`SELECT [[token_hash]], [[token_made_at]], [[token_expires_at]], [[oauth_client_id]],
 			[[previous_token_hash]], [[previous_token_made_at]], [[previous_token_expires_at]], [[previous_token_until]]
@@ -99,13 +105,14 @@ func oauthAccessLife(endsAt int64) (int64, int64) {
 // made at madeAt that ends at expiresAt (0: never), and says why the first
 // one that doesn't refuses it.
 func organizationKeyTaking(app core.App, workspaceIDs []string, madeAt, expiresAt int64) ([]string, string, error) {
+	denials, err := organizationKeyDenials(app, workspaceIDs, madeAt, expiresAt)
+	if err != nil {
+		return nil, "", err
+	}
 	taking := make([]string, 0, len(workspaceIDs))
 	refusal := ""
 	for _, workspaceID := range workspaceIDs {
-		denial, err := organizationKeyDenialOf(app, []string{workspaceID}, madeAt, expiresAt)
-		switch {
-		case err != nil:
-			return nil, "", err
+		switch denial := denials[workspaceID]; {
 		case denial == "":
 			taking = append(taking, workspaceID)
 		case refusal == "":
@@ -115,34 +122,61 @@ func organizationKeyTaking(app core.App, workspaceIDs []string, madeAt, expiresA
 	return taking, refusal, nil
 }
 
+// organizationKeyDenials is, for each of these workspaces whose organization
+// refuses a key made at madeAt that ends at expiresAt, why; their policies
+// read at once (workspaceKeyPolicies).
+func organizationKeyDenials(app core.App, workspaceIDs []string, madeAt, expiresAt int64) (map[string]string, error) {
+	policies, err := workspaceKeyPolicies(app, workspaceIDs)
+	if err != nil {
+		return nil, err
+	}
+	denials := map[string]string{}
+	for workspaceID, policy := range policies {
+		if denial := organizationUserKeyDenial(policy, madeAt, expiresAt); denial != "" {
+			denials[workspaceID] = denial
+		}
+	}
+	return denials, nil
+}
+
 // mcpKeyPolicyHolds holds an MCP connection's key presented by its hash
 // out of the workspaces it would reach whose organizations refuse it: those
 // left, and false when it reached some and none is left — the key refused,
 // as an API call is.
 func mcpKeyPolicyHolds(app core.App, connection storedMCPConnection, presentedHash string,
 	approved []mcpGovernanceWorkspace) ([]mcpGovernanceWorkspace, bool, error) {
+	held, _, reached, err := mcpKeyPolicyReach(app, connection, presentedHash, approved, approved)
+	return held, reached, err
+}
+
+// mcpKeyPolicyReach is mcpKeyPolicyHolds over the approved workspaces, with
+// why the policy refuses the key in each of the given ones (scoped) whose
+// organization refuses it — those its client approval holds out of too —,
+// for the lists of its workspaces to say beside the ones they list
+// (notReachedWorkspaces): left out unsaid, an agent couldn't tell why a
+// workspace its person gave it is missing.
+func mcpKeyPolicyReach(app core.App, connection storedMCPConnection, presentedHash string,
+	scoped, approved []mcpGovernanceWorkspace) ([]mcpGovernanceWorkspace, map[string]string, bool, error) {
+	refused := map[string]string{}
 	if len(approved) == 0 {
-		return approved, true, nil
-	}
-	ids := make([]string, 0, len(approved))
-	for _, workspace := range approved {
-		ids = append(ids, workspace.ID)
+		return approved, refused, true, nil
 	}
 	madeAt, endsAt := presentedKeyLife(connection, presentedHash)
-	taking, _, err := organizationKeyTaking(app, ids, madeAt, endsAt)
-	if err != nil {
-		return nil, false, err
+	scopedIDs := make([]string, 0, len(scoped))
+	for _, workspace := range scoped {
+		scopedIDs = append(scopedIDs, workspace.ID)
 	}
-	held := make([]mcpGovernanceWorkspace, 0, len(taking))
+	refused, err := organizationKeyDenials(app, scopedIDs, madeAt, endsAt)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	held := make([]mcpGovernanceWorkspace, 0, len(approved))
 	for _, workspace := range approved {
-		for _, id := range taking {
-			if workspace.ID == id {
-				held = append(held, workspace)
-				break
-			}
+		if refused[workspace.ID] == "" {
+			held = append(held, workspace)
 		}
 	}
-	return held, len(held) > 0, nil
+	return held, refused, len(held) > 0, nil
 }
 
 // mcpKeyPolicyRefusal is why the organizations of the workspaces the MCP
@@ -241,17 +275,14 @@ func oauthRefreshHeld(app core.App, workspaceIDs []string, madeAt, endsAt int64)
 // The person's list of connections says so (mcp_connection_list_key_policy.go).
 func keyPolicyRefusalsOf(app core.App, connection storedMCPConnection, refreshEndsAt int64,
 	workspaceIDs []string) (map[string]string, int64, error) {
-	refused := map[string]string{}
 	taking := []string{}
 	madeAt, endsAt := storedKeyLife(connection)
+	refused, err := organizationKeyDenials(app, workspaceIDs, madeAt, endsAt)
+	if err != nil {
+		return nil, 0, err
+	}
 	for _, workspaceID := range workspaceIDs {
-		denial, err := organizationKeyDenialOf(app, []string{workspaceID}, madeAt, endsAt)
-		if err != nil {
-			return nil, 0, err
-		}
-		if denial != "" {
-			refused[workspaceID] = denial
-		} else {
+		if refused[workspaceID] == "" {
 			taking = append(taking, workspaceID)
 		}
 	}

@@ -28,6 +28,7 @@ import { PublicSiteActions } from "./PublicSiteActions";
 import { PublicSiteSearch } from "./PublicSiteSearch";
 import { SharedPageLoading } from "./SharedPageLoading";
 import styles from "./PublicSiteView.module.css";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 function reportLink(errorClass: ErrorReportClass, failure: Pick<PublicContentFailure, "reference" | "status">) {
   return errorReportUrl({
@@ -74,7 +75,7 @@ export function PublicSiteView({
   const titlesLanguage = useMemo(() => page ? contentLanguageOf(contentWordsOf(page.page.title, page.graph), i18n.language ?? "") : "",
     [i18n.language, page]) || undefined;
   const sourceRevision = document?.sourceRevision;
-  const basePath = slug ? `/site/${encodeURIComponent(slug)}` : "/";
+  const basePath = slug ? pagesAddress(`/site/${encodeURIComponent(slug)}`) : "/";
   // A page link in an embedded page stays embedded.
   const embedSuffix = [embedded ? `embed=1${embeddedTitle ? "" : "&title=0"}` : "", previewing ? "preview=1" : ""]
     .filter(Boolean).join("&");

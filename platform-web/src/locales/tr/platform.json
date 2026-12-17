@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Hizmetler",
+    "failed": "Bu uygulama açılamadı.",
+    "opening": "Açılıyor…",
+    "again": "Tekrar deneyin",
+    "unreachable": "Leafen yanıt vermedi.",
+    "app_not_found": "Bu adreste yüklü bir uygulama yok.",
+    "not_given": "Bu uygulama hesabınıza açık değil. Kimlerin kullanabileceğini sunucu yöneticisi belirler.",
+    "place_not_found": "Uygulamanın bu sürümü burada hiçbir şey göstermiyor.",
+    "log_in": "Bu uygulamayı görmek için oturum açın.",
+    "app_paused": "Bu uygulama duraklatıldı. Sunucu yöneticisi onu yeniden açabilir."
+  },
+  "allow": {
+    "title": "{app} bunları sizin adınıza kullanmak istiyor",
+    "held": "{app} uygulamasının sizin adınıza yaptıkları",
+    "note": "Yalnızca sizin görebildiklerinizi görür ve değiştirdikleri sizin adınızla kaydedilir. Giriş bilgilerinize, anahtarlarınıza, bu sunucunun ya da kuruluşunuzun yönetimine erişemez.",
+    "back": "Uygulamanın üst kısmından istediğiniz zaman bunu geri alabilirsiniz.",
+    "allow": "İzin ver ve aç",
+    "without": "İzin vermeden aç",
+    "allowOnly": "İzin ver",
+    "end": "Geri al",
+    "close": "Kapat",
+    "ended": "Şu anda izin verilmedi. Uygulamanın sizin adınıza talep ettikleri reddedildi.",
+    "unreviewed": "Leafen bu uygulamayı incelemedi: yöneticiniz onu Leafen'in uygulama listesinin dışından yükledi.",
+    "button": "Neler yapabilir",
+    "notices": "Bana bildir",
+    "schedules": "Belirlenen zamanlarda, sizin adınıza",
+    "unreachable": "Leafen yanıt vermedi.",
+    "refusals.uses_changed": "Bu sayfa açıldığından beri uygulama değişti. Sayfayı yeniden yükleyin.",
+    "failed": "İşlem başarısız oldu. Tekrar deneyin."
+  },
+  "asks": {
+    "title": "{app} bunu sizin adınıza yapmak istiyor",
+    "final": "Bu işlem geri alınamaz.",
+    "once": "İzin verirseniz bu işlem bir kez yapılır.",
+    "sent": "Ayrıca gönderdikleri",
+    "allow": "İzin ver",
+    "decline": "Reddet",
+    "close": "Kapat",
+    "changed": "Bu pencere açıkken yapmak istedikleri değişti. Tekrar okuyun.",
+    "gone": "Bu istek artık beklemede değil.",
+    "failed": "Yapılmadı.",
+    "unreachable": "Leafen yanıt vermedi. Tekrar denemeden önce yapılıp yapılmadığını kontrol edin."
+  },
+  "seat": {
+    "notAllowed": "{app} uygulamasının sizin adınıza çalışmasına izin vermediniz; bu nedenle bazı kısımları eksik olabilir.",
+    "allow": "Uygulamada izin ver",
+    "waits": "{app} yanıtınızı bekliyor.",
+    "answer": "Uygulamada yanıtla"
+  },
+  "uses": {
+    "read": "Okur",
+    "change": "Okur, değiştirir",
+    "gone": "Bu sunucuda yok",
+    "fresh": "Yeni",
+    "services.pages": "Sayfalar",
+    "services.messenger": "Mesajlar",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app}, {name} bilgilerinizi istiyor",
+    "lead": "Leafen bunu şifreleyerek saklar ve yalnızca {app} uygulaması bununla bağlandığında gereken yere yerleştirir. Uygulama bunu asla görmez.",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "remove": "Verdiğimi kaldır",
+    "off": "Sunucu yöneticisi kişilerin bu uygulamaya kimlik bilgilerini vermesine izin vermemiş.",
+    "invalid": "Her alanı tek satırda doldurun.",
+    "failed": "Kaydedilemedi.",
+    "unreachable": "Leafen yanıt vermedi. Yeniden deneyin."
+  },
+  "guest": {
+    "gone": "Bu bağlantının süresi doldu ya da iptal edildi. Size verenden yeni bir bağlantı isteyin.",
+    "unreachable": "Leafen yanıt vermedi. Birazdan yeniden deneyin."
+  }
+}

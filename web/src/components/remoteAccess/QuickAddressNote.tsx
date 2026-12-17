@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { isQuickTunnelAddress } from "@/lib/quickTunnelAddress";
+import { serverComputerContext } from "@/lib/serverComputer";
 
 /**
  * The one sentence every place that shows a quick tunnel's address — or a
@@ -12,5 +13,5 @@ export function QuickAddressNote({ address, className, block = false }: { addres
   const { t } = useTranslation("common");
   if (!isQuickTunnelAddress(address)) return null;
   const Tag = block ? "p" : "span";
-  return <Tag className={className} data-quick-address-note>{t("quickAddressChanges")}</Tag>;
+  return <Tag className={className} data-quick-address-note>{t("quickAddressChanges", { context: serverComputerContext() })}</Tag>;
 }

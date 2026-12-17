@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "此伺服器不會傳送郵件，因此請透過對方資料列上的「複製邀請連結」轉交邀請連結。",
     "inviteMailNoLinkDetail": "此伺服器沒有公開位址，所以郵件裡沒有連結：請使用對方資料列上的「複製邀請連結」將連結轉交給他。",
     "inviteMailLimitedDetail": "已超過邀請郵件上限，因此未寄出郵件：請使用對方資料列上的「複製邀請連結」轉交邀請連結。",
+    "inviteMailLaterDetail": "已超過邀請郵件上限，因此郵件會延後至約 {{time}} 寄出。如要更快通知對方，請在對方那一列使用「複製邀請連結」來傳送邀請連結。",
     "inviteMailFailedDetail": "邀請郵件無法寄出，請使用對方資料列上的「複製邀請連結」轉交邀請連結。"
   },
   "user": "使用者",
@@ -103,7 +104,7 @@
     "unknown": "分享或發表到網路上"
   },
   "landingBanner": {
-    "text": "新的工作空間成員會從此頁面開始",
+    "text": "你邀請的人會先看到此頁面",
     "change": "變更頁面"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "僅能在此電腦上開啟，其他人目前還看不到。",
+    "loopback_away": "僅能在執行 Leafen 的電腦上開啟；其他人目前還看不到。",
     "home": "僅能在此網路上開啟，網路外的人目前還看不到。"
   },
   "requestEdit": "要求編輯權限",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "無法找到此頁面。",
   "editRequest_failed": "要求未成功送出，請重新嘗試。",
   "guestInviteNeedsApproval": "只有工作空間擁有者可以邀請訪客。請要求擁有者新增他們。",
-  "requestGuestInvite": "詢問擁有者",
-  "guestInviteRequested": "已詢問擁有者邀請「{{name}}」",
+  "guestInviteRequested": "已為 {{name}} 要求存取權限",
   "inviteFailed": "無法處理邀請",
   "inviteFailedOk": "好的",
   "email": "以電子郵件邀請",
   "emailNotSent": "未傳送電子郵件",
+  "emailLater": "電子郵件約於 {{time}} 寄出",
   "emailNoLink": "電子郵件沒有連結",
   "fullAccessDescription": "編輯、建議、留言及分享",
   "canEditDescription": "編輯、建議並留言",
@@ -263,7 +265,9 @@
   "discardInvite": "是",
   "keepInvite": "取消",
   "appManaged": "由應用程式管理",
-  "openApp": "開啟應用程式",
+  "platformManaged": "由應用程式管理",
+  "openApp": "打開應用程式",
+  "platformOpen": "開啟應用程式",
   "copiedRestrictedPageLink": "已複製連結。只有已擁有存取權限的人可以打開。",
   "copiedPageLinkWebLinkOn": "已複製連結。只有原本就有存取權限的人可以開啟；如需公開連結，請使用分享中的「複製連結」。",
   "copiedPrivatePageLink": "已複製連結。在你分享此頁面之前，只有你可以開啟。",
@@ -354,5 +358,35 @@
   "shareOffline": {
     "title": "沒有伺服器連線",
     "body": "重新連線後即可變更分享與發布設定。"
+  },
+  "splitBand": {
+    "blockMove": "此頁面與 {{other}} 之間的移動失敗且無法復原，因此伺服器管理員將其維持原狀。",
+    "workspaceMove": "將此頁面移動至另一個工作空間的操作失敗且無法復原，因此伺服器管理員將其維持原狀。",
+    "blockMoveGivenUp": "在此頁面與 {{other}} 之間移動區塊失敗，且無法將它們全部放回。這些區塊維持如下：",
+    "blockCopyGivenUp": "將區塊複製到此頁面失敗，且無法移除所有已複製的區塊。以下區塊仍保留：",
+    "moveStopped": "移動失敗，且無法將所有內容放回。仍留在 {{place}} 末端：{{parts}}",
+    "copyStopped": "複製失敗，且無法移除所有已複製的內容。仍留在 {{place}}：{{parts}}",
+    "side": "在{{place}}：{{parts}}",
+    "sideLast": "在 {{place}} 末端：{{parts}}",
+    "otherPage": "另一個頁面",
+    "otherWorkspace": "另一個工作空間",
+    "untitledPage": "新頁面",
+    "untitledWorkspace": "無標題工作空間",
+    "databaseGroup": "「{{name}}」的{{parts}}",
+    "databaseGroupUnnamed": "資料庫的{{parts}}",
+    "part": {
+      "blocks_other": "{{count}} 個區塊",
+      "database": "資料庫本身",
+      "views_other": "{{count}} 個瀏覽模式",
+      "properties_other": "{{count}} 個屬性",
+      "rows_other": "{{count}} 列",
+      "databaseParts_other": "{{count}} 個其他部分",
+      "pages": "頁面",
+      "content": "頁面內容",
+      "comments": "留言",
+      "databases": "資料庫",
+      "files": "檔案",
+      "other": "其他記錄"
+    }
   }
 }

@@ -38,7 +38,9 @@ function restoreCodeMessage(code: string, target: string, t: Translate): string 
   if (code === administratorErrorCodes.scheduledBackupPlaceMoved || code === administratorErrorCodes.scheduledBackupPlaceUnreachable
     || code === administratorErrorCodes.scheduledBackupWebDAVUnauthorized || code === administratorErrorCodes.scheduledBackupS3Unauthorized
     || code === administratorErrorCodes.scheduledBackupFolderUnavailable) return scheduledBackupFailureText(code, target, t);
-  if (code === administratorErrorCodes.scheduledBackupSnapshotUnavailable) return t("restore.snapshotUnavailable");
+  if (code === administratorErrorCodes.scheduledBackupSnapshotUnavailable || code === administratorErrorCodes.replicaUnavailable) {
+    return t("restore.snapshotUnavailable");
+  }
   // Data a restore can't take says why, and what to do instead.
   if (code === administratorErrorCodes.dataBeforeSchemaBaseline) return t("restore.earlierLeafen");
   if (code === administratorErrorCodes.dataFromNewerLeafen) return t("restore.newerLeafen");

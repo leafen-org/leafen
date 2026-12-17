@@ -18,7 +18,7 @@ const SCENE_MS = [3400, 3600, 3000, 3800];
  * the guide stands (the first run's full-window step or Settings' dialog).
  */
 export function OutsideAddressGuide({ look }: { look: TailscaleGuideLook }) {
-  const { t } = useTranslation(["outsideAddressGuide", "serverConsole"]);
+  const { t } = useTranslation(["outsideAddressGuide", "agentPasteGuide", "serverConsole"]);
   type Scene = { title: string; caption: string };
   // Opened at a LAN address, the first scene is the same network's: its phones get in already.
   const network = sameNetworkOrigin() !== "";
@@ -35,6 +35,7 @@ export function OutsideAddressGuide({ look }: { look: TailscaleGuideLook }) {
     chatApp: t("outsideAddressGuide:mock.chatApp"),
     chatAsk: t("outsideAddressGuide:mock.chatAsk"),
     chatAnswer: t("outsideAddressGuide:mock.chatAnswer"),
+    writeHint: t("agentPasteGuide:mock.writeHint"),
   };
   const screens = outsideAddressGuideScreens(look, words);
   return (

@@ -170,6 +170,12 @@
   white-space: nowrap;
 }
 
+.reading {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 .error {
   margin: 0;
   color: var(--danger);

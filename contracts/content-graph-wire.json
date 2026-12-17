@@ -13,6 +13,11 @@
       "value": 64
     },
     {
+      "goName": "maxGraphRouteCallsInTurn",
+      "tsName": "routeCallsInTurn",
+      "value": 200
+    },
+    {
       "goName": "maxGraphReadItems",
       "tsName": "readItems",
       "value": 100
@@ -1047,6 +1052,83 @@
           "jsonName": "typing",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "RowTemplates",
+          "jsonName": "rowTemplates",
+          "goType": "[]graphRowTemplateFill",
+          "tsType": "GraphRowTemplateFill[]",
+          "optional": true
+        },
+        {
+          "goName": "RowValues",
+          "jsonName": "rowValues",
+          "goType": "*graphRowValuesTurn",
+          "tsType": "GraphRowValuesTurn",
+          "optional": true
+        },
+        {
+          "goName": "ByRoute",
+          "jsonName": "byRoute",
+          "goType": "[]graphMutationRouteCall",
+          "tsType": "GraphMutationRouteCall[]",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "goName": "graphMutationRouteCall",
+      "tsName": "GraphMutationRouteCall",
+      "fields": [
+        {
+          "goName": "Method",
+          "jsonName": "method",
+          "goType": "string",
+          "tsType": "string"
+        },
+        {
+          "goName": "Path",
+          "jsonName": "path",
+          "goType": "string",
+          "tsType": "string"
+        },
+        {
+          "goName": "Body",
+          "jsonName": "body",
+          "goType": "json.RawMessage",
+          "tsType": "unknown"
+        }
+      ]
+    },
+    {
+      "goName": "graphRowValuesTurn",
+      "tsName": "GraphRowValuesTurn",
+      "fields": [
+        {
+          "goName": "RowID",
+          "jsonName": "rowId",
+          "goType": "string",
+          "tsType": "string"
+        },
+        {
+          "goName": "Values",
+          "jsonName": "values",
+          "goType": "map[string]graphRowValue",
+          "tsType": "Record<string, GraphRowValue>"
+        },
+        {
+          "goName": "Expected",
+          "jsonName": "expected",
+          "goType": "map[string]graphRowValue",
+          "tsType": "Record<string, GraphRowValue>",
+          "optional": true
+        },
+        {
+          "goName": "Options",
+          "jsonName": "options",
+          "goType": "map[string][]databaseRowPageNewOption",
+          "tsType": "Record<string, { id: string; name: string; color: string; group?: string }[]>",
           "optional": true
         }
       ]
@@ -2158,6 +2240,13 @@
           "optional": true
         },
         {
+          "goName": "Existing",
+          "jsonName": "existing",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "Values",
           "jsonName": "values",
           "goType": "map[string]graphRowValue",
@@ -2624,10 +2713,31 @@
           "optional": true
         },
         {
+          "goName": "ChangedBlocksOnly",
+          "jsonName": "changedBlocksOnly",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "GoneBlocks",
+          "jsonName": "goneBlocks",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        },
+        {
           "goName": "Words",
           "jsonName": "words",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "Splits",
+          "jsonName": "splits",
+          "goType": "[]undoSplitNote",
+          "tsType": "import(\"@/undoHoldApi\").UndoSplitNote[]",
           "optional": true
         }
       ]

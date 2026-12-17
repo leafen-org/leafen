@@ -1,6 +1,7 @@
 import { i18next } from "@/i18n";
 import { forgetFullPageDatabaseOf } from "./inlineDatabaseAddress";
 import { replaceRoute } from "./router";
+import { pagesPagePath } from "./pagesAddressSpace.mjs";
 
 // A page's database start the server refused, whoever makes its database:
 // the server (an existing source, a template, a form — databaseStartKept.ts)
@@ -40,8 +41,8 @@ function pageStaysPage(pageId: string) {
   refused.add(pageId);
   const address = forgetFullPageDatabaseOf(pageId);
   if (typeof window === "undefined") return;
-  const { pathname, search, hash } = window.location, own = `/p/${encodeURIComponent(pageId)}`;
-  if (pathname !== own && (address === undefined || pathname !== `/p/${encodeURIComponent(address)}`)) return;
+  const { pathname, search, hash } = window.location, own = pagesPagePath(encodeURIComponent(pageId));
+  if (pathname !== own && (address === undefined || pathname !== pagesPagePath(encodeURIComponent(address)))) return;
   const rest = new URLSearchParams(search);
   rest.delete("v");
   const next = `${own}${rest.size ? `?${rest}` : ""}${hash}`;

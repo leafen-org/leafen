@@ -1,0 +1,106 @@
+diff --git a/crates/layout/src/math.rs b/crates/layout/src/math.rs
+index d5b086f..10d49bf 100644
+--- a/crates/layout/src/math.rs
++++ b/crates/layout/src/math.rs
+@@ -22,11 +22,13 @@ use wordcraft_fonts::{FaceRef, FontDb};
+ mod bx;
+ mod glyphs;
+ mod nodes;
++mod prompt;
+ mod rows;
+ mod state;
+ mod structs;
+ 
+ use bx::St;
++pub use prompt::{EQUATION_PROMPT, set_equation_prompt};
+ use state::Ctx;
+ 
+ /// Something to draw.
+diff --git a/crates/layout/src/math/nodes.rs b/crates/layout/src/math/nodes.rs
+index c50d3c4..68b6109 100644
+--- a/crates/layout/src/math/nodes.rs
++++ b/crates/layout/src/math/nodes.rs
+@@ -42,7 +42,8 @@ impl Ctx {
+     pub(super) fn hint(&mut self, st: St) -> Bx {
+         let size = self.size(st);
+         let rs = wordcraft_fonts::word::resolve(&self.text_font, false, false);
+-        let mut g = self.glyphs(rs.face, "Type an equation", size, 0, Rgb(0x80, 0x80, 0x80), (rs.synth_bold, rs.synth_italic));
++        let (face, prompt) = super::prompt::equation_prompt(rs.face);
++        let mut g = self.glyphs(face, &prompt, size, 0, Rgb(0x80, 0x80, 0x80), (rs.synth_bold, rs.synth_italic));
+         g.items = std::mem::take(&mut g.items).into_iter().map(|i| MItem::ScreenOnly(Box::new(i))).collect();
+         g.glyph = None;
+         g.cuts.clear();
+diff --git a/crates/layout/src/math/prompt.rs b/crates/layout/src/math/prompt.rs
+new file mode 100644
+index 0000000..506e5fa
+--- /dev/null
++++ b/crates/layout/src/math/prompt.rs
+@@ -0,0 +1,56 @@
++//! The grey prompt an empty equation shows on screen, worded in the interface's language. The
++//! layout knows no catalogs: the interface hands it the wording ([`set_equation_prompt`]) when
++//! its language is bound, and an empty equation is drawn with it in a face that has its letters.
++
++use std::sync::RwLock;
++
++use wordcraft_fonts::{FaceRef, FontDb};
++
++/// The prompt's English, and the catalogs' key for it.
++pub const EQUATION_PROMPT: &str = "Type an equation";
++
++static PROMPT: RwLock<Option<String>> = RwLock::new(None);
++
++/// Sets the prompt an empty equation shows; `None` puts back the English.
++pub fn set_equation_prompt(text: Option<&str>) {
++    *PROMPT.write().unwrap_or_else(std::sync::PoisonError::into_inner) = text.map(str::to_owned);
++}
++
++/// The prompt, and `face` or, when `face` lacks some of its letters, a face that has them all.
++pub(super) fn equation_prompt(face: FaceRef) -> (FaceRef, String) {
++    let text = PROMPT.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone().unwrap_or_else(|| EQUATION_PROMPT.to_owned());
++    let lacking: Vec<char> = text.chars().filter(|c| !c.is_whitespace() && !face.covers(*c)).collect();
++    let face = match FontDb::global().fallback_for_run(&lacking, face.id(), false, false) {
++        Some(other) if !lacking.is_empty() => FaceRef::of(&other),
++        _ => face,
++    };
++    (face, text)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::math::{MItem, MathProps, layout_equation};
++    use wordcraft_doc::math::Math;
++
++    #[test]
++    fn an_empty_equation_prompts_in_the_interface_language() {
++        crate::test_fonts();
++        let rc = wordcraft_doc::styles::StyleSheet::default().resolve_char(None, &Default::default());
++        let prompt = |m: &crate::math::MathLayout| {
++            m.items.iter().find_map(|i| match i {
++                MItem::ScreenOnly(item) => match &**item {
++                    MItem::Glyphs { text, .. } => Some(text.clone()),
++                    _ => None,
++                },
++                _ => None,
++            })
++        };
++        set_equation_prompt(Some("Formel eingeben"));
++        let worded = layout_equation(&Math::default(), "", &rc, true, 400.0, &MathProps::default(), &mut 0);
++        set_equation_prompt(None);
++        let english = layout_equation(&Math::default(), "", &rc, true, 400.0, &MathProps::default(), &mut 0);
++        assert_eq!(prompt(&worded).as_deref(), Some("Formel eingeben"));
++        assert_eq!(prompt(&english).as_deref(), Some(EQUATION_PROMPT));
++    }
++}
+diff --git a/crates/ui-egui/src/i18n.rs b/crates/ui-egui/src/i18n.rs
+index 1fb267f..95251e2 100644
+--- a/crates/ui-egui/src/i18n.rs
++++ b/crates/ui-egui/src/i18n.rs
+@@ -350,6 +350,7 @@ pub fn apply_language(lang: Lang) {
+         return;
+     }
+     CURRENT.set(lang);
++    wordcraft_layout::math::set_equation_prompt(Some(tr(lang, wordcraft_layout::math::EQUATION_PROMPT)));
+ }
+ 
+ /// The language the UI is drawn in.

@@ -1,4 +1,4 @@
-import type { NativeComment } from "./commentService";
+import type { CommentPageSnapshot, NativeComment } from "./commentService";
 
 /**
  * The parts of a first comment's body that are its discussion's: what it was
@@ -54,4 +54,18 @@ export function commentsAfterDelete(comments: readonly NativeComment[], deletedI
     }
     return item.parentId === deletedId ? { ...item, parentId: newParent ?? null } : item;
   });
+}
+
+type GoneThreadRepliesKeeper = (userId: string, pageId: string, before: CommentPageSnapshot, change: Partial<CommentPageSnapshot>) => void;
+let keepGoneThreadReplies: GoneThreadRepliesKeeper | null = null;
+
+/** What keeps the reply words of the threads a page's comments lose (components/comments/goneThreadReplies.ts), once loaded. */
+export function keepGoneThreadRepliesBy(keeper: GoneThreadRepliesKeeper) {
+  keepGoneThreadReplies = keeper;
+}
+
+/** A page's comments as `change` leaves them, the reply words of threads it takes away kept (goneThreadReplies.ts). */
+export function withGoneThreadRepliesKept(userId: string, pageId: string, before: CommentPageSnapshot, change: Partial<CommentPageSnapshot>) {
+  keepGoneThreadReplies?.(userId, pageId, before, change);
+  return { ...before, ...change };
 }

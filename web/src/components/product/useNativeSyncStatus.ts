@@ -5,9 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import { nativePageMutationFailure } from "@/lib/nativePageMutationFailure";
 import { createNativePageMutationRecovery } from "@/lib/nativePageMutationRecovery";
-import { isDeviceStoreLockWaitExceeded } from "@/lib/deviceStoreLock";
+import { isDeviceStoreLockWaitExceeded, isDeviceStoreOut } from "@/lib/deviceStoreLock";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
-import { onServerAnswersAgain, onServerAway, serverAway, serverHealthOrSilence } from "@/lib/serverAnswers";
+import { askServer, onServerAnswersAgain, onServerAway, serverAway, serverHealthOrSilence } from "@/lib/serverAnswers";
 import { sendKeptPageText } from "@/lib/keptPageTextSend";
 import { holdWhileStoreKeeps } from "@/lib/pageSending";
 import { sendKeptTemplateDrafts } from "@/lib/templateDraftSend";
@@ -32,6 +32,13 @@ const serverConnectivity = {
   },
 };
 
+// What sending the changes kept here last met: nothing, the connection lost,
+// or this device's store failed, which loses no connection.
+type SendingTrouble = "" | "connection" | "store";
+
+// Another tab's turn drops what the server refused a round trip apart: read back once.
+const REFUSALS_SETTLE_MS = 300;
+
 export function useNativeSyncStatus<TResult>({
   blocked,
   mutationOutbox,
@@ -45,11 +52,13 @@ export function useNativeSyncStatus<TResult>({
   refresh(activeSession?: Session): Promise<unknown>;
   session: Session;
 }) {
-  const [degradedState, setDegradedState] = useState({
+  const [sendingTrouble, setSendingTrouble] = useState({
     sessionToken: session.token,
     userId: session.user.id,
-    value: false,
+    value: "" as SendingTrouble,
   });
+  // How many of the entries kept here wait for no server: a newer app's, which this one can't read.
+  const [unsendable, setUnsendable] = useState(0);
   const refreshRef = useRef(refresh);
   const statusRef = useRef(onStatus);
   const currentRef = useRef({
@@ -91,9 +100,9 @@ export function useNativeSyncStatus<TResult>({
     );
     // Each word on it, so a waiting turn's question to the server (onDeferred) heard after a later one says nothing.
     let said = 0;
-    const publishDegraded = (value: boolean) => {
+    const publishTrouble = (value: SendingTrouble) => {
       said += 1;
-      setDegradedState((current) => (current.value === value && current.sessionToken === context.sessionToken
+      setSendingTrouble((current) => (current.value === value && current.sessionToken === context.sessionToken
         && current.userId === context.userId ? current : { sessionToken: context.sessionToken, userId: context.userId, value }));
     };
     const turns = createNativePageMutationRecovery({
@@ -102,16 +111,18 @@ export function useNativeSyncStatus<TResult>({
       async onCommitted() {
         if (!isCurrent()) return;
         await refreshRef.current(session);
-        if (isCurrent()) publishDegraded(false);
+        if (isCurrent()) publishTrouble("");
       },
       // Nothing waits here any more, whoever sent it: another tab may have
       // (2026-11-05: tabs that kept changes through a short outage said the
       // connection was lost for good once one of them had sent them). The
       // page text kept here goes after the block changes it was written with,
       // a page's only once none of them is kept (lib/keptPageTextSend.ts).
-      onCaughtUp() {
+      onCaughtUp(unreadable) {
         if (!isCurrent()) return;
-        publishDegraded(false);
+        publishTrouble("");
+        // What is still kept then is what this app can't read.
+        void (unreadable ? mutationOutbox.readPendingCount() : Promise.resolve(0)).then((left) => { if (isCurrent()) setUnsendable(left); }, () => undefined);
         sendKeptPageText(session);
         // A database template's changes kept here go too (templateDraftSend.ts).
         sendKeptTemplateDrafts(session);
@@ -132,10 +143,10 @@ export function useNativeSyncStatus<TResult>({
         void serverHealthOrSilence().then((health) => {
           if (!isCurrent() || asked !== said) return;
           if (health === "answers") {
-            publishDegraded(false);
+            publishTrouble("");
             return turns.trigger();
           }
-          publishDegraded(true);
+          publishTrouble("connection");
           statusRef.current(i18next.t("syncStatusBadge:status.offlineRetryPending"));
         });
       },
@@ -143,7 +154,11 @@ export function useNativeSyncStatus<TResult>({
         // Another tab holding this device's store is no failure here: it
         // sends what it keeps, and this turn is taken again.
         if (!isCurrent() || isDeviceStoreLockWaitExceeded(error)) return;
-        publishDegraded(true);
+        // The store itself failed: what is changed here goes straight to the
+        // server, and what the store may hold is tried again as after a lost
+        // connection, which this isn't (SyncStatusBadge.tsx says the store's).
+        if (isDeviceStoreOut(error)) return publishTrouble("store");
+        publishTrouble("connection");
         const contextName = stage === "legacy"
           ? "pageMutation.legacy"
           : stage === "refresh"
@@ -159,11 +174,20 @@ export function useNativeSyncStatus<TResult>({
   // A page change kept because the server couldn't be reached, though the
   // browser is online: try the outbox once, which shows the changes waiting.
   // One kept nowhere (no room on the device while another tab keeps its
-  // store) is said so: it is on screen only, sent again until it lands.
-  useEffect(() => mutationOutbox.subscribeGraphLane((event) => {
-    if (event.kind === "kept" && !serverAway()) recovery.trigger();
-    if (event.kind === "unsaved") statusRef.current(i18next.t("syncStatusBadge:unsavedChanges"), "error");
-  }), [mutationOutbox, recovery]);
+  // store) is said so: it is on screen only, sent again until it lands. What
+  // the server refused and another tab's turn dropped is read back, as after a turn here.
+  useEffect(() => {
+    let readingBack = 0;
+    const stop = mutationOutbox.subscribeGraphLane((event) => {
+      if (event.kind === "kept" && !serverAway()) recovery.trigger();
+      if (event.kind === "rejected" && event.elsewhere) {
+        window.clearTimeout(readingBack);
+        readingBack = window.setTimeout(() => void refreshRef.current(session).catch(() => undefined), REFUSALS_SETTLE_MS);
+      }
+      if (event.kind === "unsaved") statusRef.current(i18next.t("syncStatusBadge:unsavedChanges"), "error");
+    });
+    return () => { stop(); window.clearTimeout(readingBack); };
+  }, [mutationOutbox, recovery, session]);
 
   const service = useMemo(() => createNativeSyncStatusService({
     bounds: NATIVE_SYNC_STATUS_BOUNDS,
@@ -171,8 +195,13 @@ export function useNativeSyncStatus<TResult>({
     sources: [{
       flushAllPending: () => recovery.flush(),
       readPendingCount: () => mutationOutbox.readPendingCount(),
-      // The badge's "다시 시도" goes at once, past the pause (retryPacing.ts).
-      retrySyncHealth: () => recovery.flush(true),
+      // The badge's "다시 시도" goes at once, past the pause (retryPacing.ts); while a request last found the server
+      // away nothing is sent, so it is asked first.
+      retrySyncHealth: async () => {
+        if (serverAway()) await askServer();
+        await recovery.flush(true);
+      },
+      nextTryIn: () => recovery.dueIn(),
       subscribeChanges: (listener) => mutationOutbox.subscribeChanges(listener),
       subscribePending: (listener) => mutationOutbox.subscribePending(listener),
     }],
@@ -195,17 +224,18 @@ export function useNativeSyncStatus<TResult>({
     return () => { current = false; };
   }, [blocked, recovery, session]);
 
-  const degraded = degradedState.sessionToken === session.token
-    && degradedState.userId === session.user.id
-    && degradedState.value;
+  const trouble = sendingTrouble.sessionToken === session.token
+    && sendingTrouble.userId === session.user.id
+    && sendingTrouble.value;
+  const degraded = trouble === "connection";
   // What waits for the server goes once it may answer, without anyone asking,
   // and once it answers again what another tab kept goes too.
   useEffect(() => {
-    if (!degraded) return;
+    if (!trouble) return;
     return retryWhenServerMayAnswer(() => recovery.trigger());
-  }, [degraded, recovery]);
+  }, [trouble, recovery]);
   useEffect(() => onServerAnswersAgain(() => recovery.trigger()), [recovery]);
   // While the store keeps a change, the Mac app keeps this page going though no window shows it (lib/pageSending.ts).
   useEffect(() => holdWhileStoreKeeps(mutationOutbox), [mutationOutbox]);
-  return { bounds: NATIVE_SYNC_STATUS_BOUNDS, degraded, service };
+  return { bounds: NATIVE_SYNC_STATUS_BOUNDS, degraded, service, unsendable };
 }

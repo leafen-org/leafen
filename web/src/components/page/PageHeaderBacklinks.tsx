@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 import type { BacklinksDisplay } from "@/lib/modelTypes/page";
 import {
   createPageBacklinksService,
@@ -55,7 +55,7 @@ export function PageHeaderBacklinks({
   session: Session;
   onPageChange?: (page: Page) => void;
 }) {
-  const { mobile, sidebarOpen, toggleSidebarChrome } = useSidebarLayout();
+  const { mobile, toggleSidebarChrome } = useSidebarLayout(), { sidebarOpen } = useSidebarRoom();
   const listBacklinks = useMemo(() => createPageBacklinksService(session), [session]);
   const localPagesById = useMemo(() => retainedPagesById(pages), [pages]);
   // A page read for its databases alone shows its reader none of its links (pageReadAlone.ts).

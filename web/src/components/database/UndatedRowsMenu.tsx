@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefCallback } from "react";
+import { useEffect, useMemo, useRef, useState, type RefCallback } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -8,10 +8,13 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { layerOpenOver, onLayersChanged } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { usePageNames } from "@/lib/pageNames";
+import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import type { Page } from "@/lib/types";
 import { PageIconGlyph } from "../page/PageIcon";
 import { RowTitleText } from "./RichTextCellText";
 import styles from "./UndatedRowsMenu.module.css";
+
+const NO_ROWS: readonly Page[] = [];
 
 type UndatedRowsMenuProps = {
   rows: readonly Page[]; readOnly: boolean; timeline?: boolean; place?: boolean;
@@ -43,7 +46,9 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
   const [open, setOpen] = useState(false), [query, setQuery] = useState("");
   const trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null);
-  const shown = rows.filter(row => pageNames.title(row).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  // Found by the search, all of them without one, once for each search and each list of rows, not at each draw.
+  const found = query.trim().toLocaleLowerCase();
+  const shown = useMemo(() => found ? rows.filter(row => pageNames.title(row).toLocaleLowerCase().includes(found)) : rows, [found, pageNames, rows]);
   // A count past 99 reads "99+", as a group's count does (cappedCount): "위치 없음(99+개)", "날짜 없음(99+)".
   const label = t(place ? "placelessRows.heading" : "undatedRows.heading", cappedCountOptions(rows.length));
   // Escape after a press leaves the page's body focused with no ring, a typed letter landing nowhere (a
@@ -52,7 +57,8 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
   // The row last opened from it, lit again as it shows once more.
   const opened = useRef<string | null>(null);
   function close(restore = false) { setOpen(false); setQuery(""); if (restore) trigger.current?.focus({ preventScroll: true }); }
-  const menu = useNativeMenu<Page>({ items: shown, open, menuRef, focusOwnerRef: search, label,
+  // Closed, it lists nothing: its rows were made into a menu at each draw of the view.
+  const menu = useNativeMenu<Page>({ items: open ? shown : NO_ROWS, open, menuRef, focusOwnerRef: search, label,
     keyOf: row => row.id, textOf: row => pageNames.title(row), onClose: () => close(openedByKey.current),
     onAction: row => { if (place || readOnly || row.isLocked) { opened.current = row.id; onOpen(row.id); } else onAssignToday(row); } });
   const placement = usePopoverPlacement(panel, open ? (size, viewport) => placeAround(popoverRectOf(trigger.current)!, size, viewport,
@@ -75,15 +81,15 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
     return () => { stop(); setCovered(false); };
   }, [open]);
   const searchLabel = t(place ? "placelessRows.search" : "undatedRows.search");
-  // Every row shows its page's icon (an empty page's blank sheet) and an "열기" that is always there, in a
-  // 320px panel from the button's start, the calendar's and the timeline's "날짜 없음(N)" alike, as tall as its rows
-  // up to seven tenths of the window, the rows scrolling under its search.
-  const popup = open && <div ref={panel} className={styles.panel} style={{ position: "fixed", width: 320, ...popoverPlacementStyle(placement), ...covered ? { visibility: "hidden" } : {} }}>
-    <div className={styles.search}><input {...menu.ownerProps} ref={search} value={query} aria-label={searchLabel} placeholder={searchLabel}
-      onChange={event => setQuery(event.currentTarget.value)} /></div>
-    <div className={styles.list}>{!readOnly && !place && <p>{t(timeline ? "undatedRows.timelineHint" : "undatedRows.hint")}</p>}
-    <div {...menu.menuProps} ref={menuRef} className={styles.rows}>{shown.map(row => <div key={row.id}
-      ref={rowRef?.(row.id)} className={place ? styles.row : `${styles.row} ${styles.withOpen}`} data-undated-row={row.id}>
+  const lit = menu.state.selectionManager.focusedKey;
+  // Past 100 rows only those around what its list shows are drawn, as a long picker's are (usePickerWindow): each
+  // 28 high and 1 apart, the lit one always, in the rows' own scrolling box.
+  const lines = usePickerWindow({ scrollRef: menuRef, open, count: shown.length, lines: shown, keyAt: (index) => shown[index].id,
+    sizeAt: () => 28, gap: 1, focused: open && lit != null ? shown.findIndex(row => row.id === lit) : -1 });
+  const line = (at: PickerWindowLine) => {
+    const row = shown[at.index], placed = at.top === undefined ? undefined : pickerWindowLine(at, lines.measure);
+    const dragged = rowRef?.(row.id), ref = placed?.ref && dragged ? (element: HTMLDivElement | null) => { placed.ref!(element); dragged(element); } : placed?.ref ?? dragged;
+    return <div key={row.id} {...placed} role={undefined} ref={ref} className={place ? styles.row : `${styles.row} ${styles.withOpen}`} data-undated-row={row.id}>
       <NativeMenuItem itemKey={row.id} state={menu.state} className={styles.item}>
         {() => <><span className={styles.icon} aria-hidden="true"><PageIconGlyph emojiBox={20} page={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId,
             kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={18} /></span>
@@ -92,7 +98,18 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
       {place ? null : <button type="button" className={styles.open} onKeyDown={event => event.stopPropagation()}
         aria-label={t("undatedRows.openPage", { title: pageNames.title(row) })}
         onClick={event => { event.stopPropagation(); opened.current = row.id; onOpen(row.id); }}>{t("undatedRows.open")}</button>}
-    </div>)}</div></div>
+    </div>;
+  };
+  // Every row shows its page's icon (an empty page's blank sheet) and an "열기" that is always there, in a
+  // 320px panel from the button's start, the calendar's and the timeline's "날짜 없음(N)" alike, as tall as its rows
+  // up to seven tenths of the window, the rows scrolling under its search.
+  const popup = open && <div ref={panel} className={styles.panel} style={{ position: "fixed", width: 320, ...popoverPlacementStyle(placement), ...covered ? { visibility: "hidden" } : {} }}>
+    <div className={styles.search}><input {...menu.ownerProps} ref={search} value={query} aria-label={searchLabel} placeholder={searchLabel}
+      onChange={event => setQuery(event.currentTarget.value)} /></div>
+    <div className={styles.list}>{!readOnly && !place && <p>{t(timeline ? "undatedRows.timelineHint" : "undatedRows.hint")}</p>}
+    <div {...menu.menuProps} ref={menuRef} className={styles.rows}>{lines.windowed
+      ? <div ref={lines.linesRef} role="presentation" style={pickerWindowBox(lines.height)}>{lines.lines.map(line)}</div>
+      : lines.lines.map(line)}</div></div>
   </div>;
   return <><button ref={trigger} type="button" className={styles.trigger} aria-haspopup="menu" aria-expanded={open}
     onClick={() => { if (open) close(); else { openedByKey.current = keyCameLast(); setOpen(true); } }}>{label}</button>

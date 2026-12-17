@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Et voi tehdä tätä muutosta keskusteluun.",
     "changed": "Keskustelu on muuttunut sillä välin. Yritä uudelleen.",
+    "gone": "Tämä kommentti tai keskustelu on poistettu sillä välin muualla.",
+    "replyKeptInPageField": "Tämä keskustelu on poistettu sillä välin muualla, joten kirjoittamasi vastaus siirrettiin sivun ”Lisää kommentti” -kenttään.",
+    "resolvedMeanwhile": "Tämä keskustelu on jo ratkaistu muualla sillä välin.",
+    "reopenedMeanwhile": "Tämä keskustelu on jo avattu uudelleen muualla sillä välin.",
     "failed": "Keskustelun muuttaminen epäonnistui. Yritä uudelleen.",
     "suggestFailed": "Ehdotuksen jättäminen epäonnistui. Yritä uudelleen.",
     "loadFailed": "Kommentteja ei voitu ladata. Yritä uudelleen."

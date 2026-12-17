@@ -1,28 +1,40 @@
 {
   "region": "Jak vložit text do agenta",
-  "scenes": [
+  "steps": [
     {
-      "title": "Zkopírujte text",
-      "caption": "V Leafenu „Kopírovat text“ zkopíruje text s jednorázovým kódem pro připojení."
+      "title": "Zkopírovat text",
+      "caption": "„Zkopírovat text“ zkopíruje text, který máte sdělit svému agentovi. Nemusíte ho číst."
     },
     {
-      "title": "Vložte ho do agenta",
-      "caption": "Vložíte ho do agenta, jako je Claude Code nebo Codex, a stisknete Enter."
+      "title": "Vložit do chatu",
+      "caption": "Vložíte ho do chatu s AI agentem, který pracuje na vašem počítači, a odešlete ho."
     },
     {
-      "title": "Povolte spuštění",
-      "caption": "Agent přidá Leafen sám. Když se zeptá, zda má příkaz spustit, zvolte „Yes“."
+      "title": "Povolit",
+      "caption": "Když se agent zeptá, jestli smí, povolíte mu to. Některé aplikace tam uvádějí „Ano“."
     },
     {
       "title": "Připojeno",
-      "caption": "Když Leafen zobrazí název agenta, je připojeno."
+      "caption": "Když Leafen zobrazí „Připojeno“ s názvem vašeho agenta, máte hotovo."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Připojím se k Leafenu. Nejprve vyměním jednorázový kód za klíč.",
-    "agentDone": "Připojeno k Leafenu. Jak byste chtěli začít: přesunout sem svůj pracovní prostor Notion, nebo začít s prázdným pracovním prostorem?",
-    "agentDoneConnected": "Připojeno k Leafenu. Teď ho můžete v této konverzaci používat."
+    "agentName": "Můj AI agent",
+    "agentGreeting": "S čím vám mohu pomoci?",
+    "writeHint": "Napište zprávu",
+    "paste": "Vložit",
+    "pasted": "Připojte se k mému Leafenu.",
+    "agentBegins": "Připojím se k Leafenu.",
+    "agentAsks": "Mohu přidat Leafen?",
+    "allow": "Povolit",
+    "allowed": "Povoleno",
+    "agentConnected": "Připojeno k Leafenu."
   },
-  "shows": "Vložení textu do agenta ho připojí takto"
+  "shows": "Vložení textu do agenta ho připojí takto",
+  "tried": "Vyzkoušeno s aplikací Claude (karta Code), Claude Code a Codex.",
+  "chatOnly": {
+    "otherWays": "Aplikace, která jen chatuje, se nemůže připojit sama: připojte ji v části <way>„{{ways}}“</way>.",
+    "publicAddress": "Aplikace, která jen chatuje, se nemůže připojit sama: nejprve potřebuje <way>veřejnou adresu</way>."
+  }
 }

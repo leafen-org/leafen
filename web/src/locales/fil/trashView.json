@@ -25,7 +25,10 @@
     "deletedForever": "Permanenteng na-delete",
     "couldntDelete": "Hindi na-delete ang page",
     "couldntRestore": "Hindi na-restore ang page",
-    "deletingAlready": "Kasalukuyang permanenteng dine-delete ang page na ito. Aalis ito sa Basurahan kapag natapos na."
+    "deletingAlready": "Kasalukuyang permanenteng dine-delete ang page na ito. Aalis ito sa Basurahan kapag natapos na.",
+    "restoredMeanwhile": "Samantala, naibalik ang page na ito sa ibang lugar, kaya hindi ito tuluyang na-delete.",
+    "databaseGoneMeanwhile": "Samantala, tuluyan nang na-delete ang database na ito sa ibang lugar, o wala ka nang access dito.",
+    "databaseRestoredMeanwhile": "Samantala, naibalik ang database na ito sa ibang lugar, kaya hindi ito tuluyang na-delete."
   },
   "rowBanner": {
     "movedToTrash": "Inilagay ni {{actor}} ang page na ito sa Basurahan {{when}}.",

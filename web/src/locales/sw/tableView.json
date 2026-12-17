@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Inaonyeshwa na",
     "leafen": "Ya Leafen yenyewe",
-    "mark": "Programu · {{app}}",
-    "unavailable": "Programu isiyoweza kutumika hapa"
+    "mark": "Kiongezi cha ukurasa · {{app}}",
+    "platformMark": "Programu · {{app}}",
+    "unavailable": "Kihariri usichoweza kutumia hapa"
   },
   "editRowTitle": "Hariri kichwa cha {{title}}",
   "editTitle": "Hariri",

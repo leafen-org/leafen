@@ -10,7 +10,6 @@ import (
 	leafen "leafen.org/leafen/internal/app"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -50,7 +49,7 @@ type organizationSignInPolicyState struct {
 func registerOrganizationSignInPolicyRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+organizationSignInPolicyPath, readOrganizationSignInPolicy)
 	event.Router.PUT(leafen.APIRoot+organizationSignInPolicyPath, updateOrganizationSignInPolicy).
-		Bind(apis.BodyLimit(organizationSignInPolicyMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(organizationSignInPolicyMaxBodyBytes))
 }
 
 func authorizeOrganizationSignInPolicy(event *core.RequestEvent) (leafen.OrganizationAuthorization, bool) {
@@ -108,7 +107,8 @@ func updateOrganizationSignInPolicy(event *core.RequestEvent) error {
 	}
 	input := organizationSignInPolicy{}
 	if err := event.BindBody(&input); err != nil {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeOrganizationSettingsInvalid, "Check the login policy.")
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeOrganizationSettingsInvalid,
+			leafen.RefusalMessage("Check the login policy.", leafen.RequestBodyProblem("login policy", err)))
 	}
 	now := time.Now().UTC().UnixMilli()
 	change := func(txApp core.App) error {

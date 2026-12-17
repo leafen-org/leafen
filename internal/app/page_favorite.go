@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -35,7 +34,7 @@ type storedPageFavoriteState struct {
 
 func registerPageFavoriteRoutes(event *core.ServeEvent) {
 	event.Router.PUT(apiRoot+pageFavoriteUpdatePath, updatePageFavoriteRoute).
-		Bind(apis.BodyLimit(pageFavoriteMaxBodyBytes))
+		Bind(requestBodyLimit(pageFavoriteMaxBodyBytes))
 }
 
 func updatePageFavoriteRoute(event *core.RequestEvent) error {
@@ -45,8 +44,8 @@ func updatePageFavoriteRoute(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := pageFavoriteMutationInput{}
-	if pageID == "" || event.BindBody(&input) != nil || !validPageFavoriteInput(input) {
-		return apiError(event, http.StatusBadRequest, errorCodePageFavoriteInvalid, "Check the favorite change details.")
+	if err := event.BindBody(&input); pageID == "" || err != nil || !validPageFavoriteInput(input) {
+		return apiError(event, http.StatusBadRequest, errorCodePageFavoriteInvalid, refusalMessage("Check the favorite change details.", pageFavoriteProblem(input, err)))
 	}
 	response, err := updatePageFavorite(event.App, user.Id, pageID, input)
 	switch {
@@ -71,6 +70,18 @@ func validPageFavoriteInput(input pageFavoriteMutationInput) bool {
 	requestID := strings.TrimSpace(input.RequestID)
 	return requestID != "" && len([]byte(requestID)) <= pageFavoriteRequestIdBytes &&
 		requestID == input.RequestID && input.ExpectedRevision >= 0
+}
+
+// pageFavoriteProblem is why a favorite can't change as asked.
+func pageFavoriteProblem(input pageFavoriteMutationInput, bodyErr error) string {
+	switch requestID := strings.TrimSpace(input.RequestID); {
+	case bodyErr != nil:
+		return bodyRefusalReason("favorite change", bodyErr)
+	case requestID != "" && requestID != input.RequestID:
+		return "requestId has spaces at its ends"
+	}
+	return firstNonempty(newIDBytesProblem("requestId", input.RequestID, pageFavoriteRequestIdBytes),
+		expectedRevisionProblem("expectedRevision", input.ExpectedRevision, 0, "the favorite's revision as it was read"), queryPathProblem)
 }
 
 func pageFavoriteRequestHash(input pageFavoriteMutationInput) string {

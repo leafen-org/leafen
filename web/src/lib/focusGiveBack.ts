@@ -3,15 +3,16 @@ import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
 import { focusAsByKeys } from "./lastPress";
 
 /**
- * The focus given back as a window, menu or question closes, by the sixteen
+ * The focus given back as a window, menu or question closes, by the seventeen
  * closings that give it themselves rather than through their layer
  * (overlayLayer's restoreFocus): the inbox's phone sheet, a comment's card,
  * the move picker, a reply's "delete?" question, a database's filter pill and
  * advanced filter window, a property's type-change card, the "+" line menu,
  * a phone's drawer, the sign-out question, a files cell's add window, the
  * reaction picker, ⌘N's menu, a picture's alt text window, a table cell's
- * editor left by Tab (to the cell beside) and a template's "기본으로 설정"
- * question answered (to its row's "⋯").
+ * editor left by Tab (to the cell beside), a template's "기본으로 설정"
+ * question answered (to its row's "⋯") and an account's password removed (to
+ * the row's other button, its own gone with the password).
  *
  * Each site keeps where the focus goes and when it may — judged site by site
  * (the comment beside each call) — and passes

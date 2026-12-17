@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Gösteren",
     "leafen": "Leafen'in kendisi",
-    "mark": "Uygulama · {{app}}",
-    "unavailable": "Burada kullanılamayan bir uygulama"
+    "mark": "Sayfa eklentisi · {{app}}",
+    "platformMark": "Uygulama · {{app}}",
+    "unavailable": "Burada kullanamayacağınız bir düzenleyici"
   },
   "editRowTitle": "{{title}} başlığını düzenle",
   "editTitle": "Düzenle",

@@ -37,6 +37,13 @@ type graphChangedParts struct {
 	OnlyRows   []string `json:"onlyRows,omitempty"`
 	Databases  bool     `json:"databases,omitzero"`
 	PageBlocks bool     `json:"pageBlocks,omitzero"`
+	// OnlyBlocks names, beside PageBlocks, the blocks the change wrote or took
+	// away when it knows them (graphChangedBlockIDs); without them its
+	// reader reads all the page's blocks again.
+	OnlyBlocks []string `json:"onlyBlocks,omitempty"`
+	// wholeBlocks, of changes gathered, is that one of them changed the
+	// page's blocks without naming them.
+	wholeBlocks bool
 }
 
 // graphChangeParts is what a change made by its operations alone changed in
@@ -59,6 +66,7 @@ func graphChangeParts(
 	sprintRowsMade []string,
 	before *pageHistoryDatabaseCapture,
 	deltas []pageHistoryGraphDelta,
+	placedAgain []string,
 ) graphChangedParts {
 	ownSteps := len(input.Operations) == 0 && hooks.ChangedRows != nil
 	stepsKeep := hooks.StepsKeepGraph || hooks.StepsChangeGraph != nil && !hooks.StepsChangeGraph()
@@ -93,6 +101,9 @@ func graphChangeParts(
 		len(parts.OnlyRows) > maxGraphChangedRows ||
 		parts.PageBlocks && graphBlocksHoldDatabases(before, input.Operations, deltas) {
 		return graphChangedParts{}
+	}
+	if parts.PageBlocks {
+		parts.OnlyBlocks = graphChangedBlockIDs(input.Operations, deltas, placedAgain)
 	}
 	return parts
 }
@@ -182,15 +193,9 @@ func loadContentGraphChangedRows(
 	return loadContentGraphChangedParts(app, owner, pageID, linkedScope, since, false)
 }
 
-// loadContentGraphChangedParts reads the page's rows its changes after the
-// position `since` changed, as of the read's moment, and those of them it no
-// longer has — those its reader no longer sees are added once the read is
-// filtered for them (redactGraphReadForReader) — with its databases'
-// containers, sources, views and properties whole when the changes changed
-// those (ChangedDatabases), and its blocks whole when they changed those
-// and the reader takes them (withBlocks, ChangedBlocks); false when one of
-// those changes doesn't say what it changed, or that is too much, and the
-// page is read whole.
+// loadContentGraphChangedParts is loadContentGraphChangedPartsTaking for a
+// reader taking the page's blocks whole after a change of them (withBlocks)
+// or not at all.
 func loadContentGraphChangedParts(
 	app core.App,
 	owner, pageID string,
@@ -198,10 +203,38 @@ func loadContentGraphChangedParts(
 	since int,
 	withBlocks bool,
 ) (graphReadResponse, bool, error) {
+	blocks := graphBlocksNotTaken
+	if withBlocks {
+		blocks = graphBlocksTakenWhole
+	}
+	return loadContentGraphChangedPartsTaking(app, owner, pageID, linkedScope, since, blocks)
+}
+
+// loadContentGraphChangedPartsTaking reads the page's rows its changes after the
+// position `since` changed, as of the read's moment, and those of them it no
+// longer has — those its reader no longer sees are added once the read is
+// filtered for them (redactGraphReadForReader) — with its databases'
+// containers, sources, views and properties whole when the changes changed
+// those (ChangedDatabases), and its blocks when they changed those and the
+// reader takes them (blocks, ChangedBlocks): whole, or those the changes
+// named alone for a reader taking them so (ChangedBlocksOnly); false when one
+// of those changes doesn't say what it changed, or that is too much, and the
+// page is read whole.
+func loadContentGraphChangedPartsTaking(
+	app core.App,
+	owner, pageID string,
+	linkedScope linkedDatabaseReadScope,
+	since int,
+	blocks graphBlocksTaken,
+) (graphReadResponse, bool, error) {
 	parts, count, said, err := graphPageChangesParts(app, owner, pageID, since)
-	if err != nil || !said || parts.PageBlocks && !withBlocks {
+	if err != nil || !said || parts.PageBlocks && blocks == graphBlocksNotTaken {
 		return graphReadResponse{}, false, err
 	}
+	if blocks != graphBlocksTakenChanged || parts.wholeBlocks {
+		parts.OnlyBlocks = nil
+	}
+	sort.Strings(parts.OnlyBlocks)
 	response, read, err := readGraphChangedParts(app, owner, pageID, linkedScope, parts)
 	// Changes made while it was read are the page's next.
 	if err != nil || !read || response.SnapshotRevision != since+count {
@@ -233,7 +266,7 @@ func graphPageChangesParts(app core.App, owner, pageID string, since int) (graph
 	}).All(&changes); err != nil {
 		return graphChangedParts{}, 0, false, err
 	}
-	rows := map[string]struct{}{}
+	rows, blocks := map[string]struct{}{}, map[string]struct{}{}
 	gathered := graphChangedParts{}
 	for index, change := range changes {
 		// A change missing between (one trimmed away) isn't known.
@@ -247,6 +280,7 @@ func graphPageChangesParts(app core.App, owner, pageID string, since int) (graph
 		}
 		gathered.Databases = gathered.Databases || stored.Databases
 		gathered.PageBlocks = gathered.PageBlocks || stored.PageBlocks
+		gathered.gatherBlocks(stored.graphChangedParts, blocks)
 		for _, id := range stored.OnlyRows {
 			rows[id] = struct{}{}
 		}
@@ -265,8 +299,9 @@ func graphPageChangesParts(app core.App, owner, pageID string, since int) (graph
 
 // readGraphChangedParts reads the page's rows of those named that it still
 // has, as of the read's moment, and the others as gone, with its databases
-// and its blocks whole when they changed; false when that doesn't fit one
-// read.
+// whole when they changed and its blocks when they did — those named alone,
+// the others of them as gone, when the parts name some; false when that
+// doesn't fit one read.
 func readGraphChangedParts(
 	app core.App,
 	owner, pageID string,
@@ -283,16 +318,22 @@ func readGraphChangedParts(
 		limit += maxGraphChangedBlocks
 	}
 	response, err := readContentGraphWindow(app, owner, pageID, linkedScope, "", limit, true, &graphChangedParts{
-		OnlyRows: ids, Databases: parts.Databases, PageBlocks: parts.PageBlocks,
+		OnlyRows: ids, Databases: parts.Databases, PageBlocks: parts.PageBlocks, OnlyBlocks: parts.OnlyBlocks,
 	})
 	if err != nil || response.HasMore {
 		return graphReadResponse{}, false, err
 	}
-	read := map[string]struct{}{}
+	read, readBlocks := map[string]struct{}{}, map[string]struct{}{}
 	for _, item := range response.Items {
 		if id, _ := item.Value["id"].(string); item.Kind == graphReadKindRow {
 			read[id] = struct{}{}
+		} else if item.Kind == graphReadKindBlock {
+			readBlocks[id] = struct{}{}
 		}
+	}
+	if len(parts.OnlyBlocks) > 0 {
+		response.ChangedBlocksOnly = true
+		response.GoneBlocks = graphBlocksGone(parts.OnlyBlocks, readBlocks)
 	}
 	gone := make([]string, 0, len(ids))
 	for _, id := range ids {

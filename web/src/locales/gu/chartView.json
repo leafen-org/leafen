@@ -31,8 +31,6 @@
     "donut": "ડોનટ",
     "number": "સંખ્યા"
   },
-  "dateRangeDays_one": "{{count}} દિવસ",
-  "dateRangeDays_other": "{{count}} દિવસ",
   "empty": "ખાલી",
   "legend": "ચાર્ટની લેજેન્ડ",
   "missingProperty": "સાચવેલી પ્રોપર્ટી",
@@ -42,6 +40,14 @@
   "noGroupProperty": "હજી ચાર્ટ કરવા માટે કંઈ નથી",
   "noGroupPropertyDesc": "આ ચાર્ટને જૂથ કરવા માટે સિલેક્ટ, સ્ટેટસ, વ્યક્તિ, ચેકબોક્સ, તારીખ, સંખ્યા અથવા ટેક્સ્ટ પ્રોપર્ટી ઉમેરો.",
   "total": "કુલ",
+  "donutCenterNames": {
+    "sum": "{{property}}નો સરવાળો",
+    "average": "{{property}}ની સરેરાશ",
+    "median": "{{property}}નો મધ્યક",
+    "min": "ન્યૂનતમ {{property}}",
+    "max": "મહત્તમ {{property}}",
+    "unique": "અનન્ય {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} માંથી {{aggregate}} ગણી શકાય નહીં. સુસંગત પ્રોપર્ટી અથવા ગણતરી પસંદ કરો.",
   "unsupportedAggregateTitle": "આ ચાર્ટની ગણતરી ઉપલબ્ધ નથી",
   "untitledProperty": "શીર્ષક વગરનું",
@@ -214,7 +220,7 @@
   "pictureFileName": "ચાર્ટ",
   "editChart": "ચાર્ટ સંપાદિત કરો",
   "chartSettings": "ચાર્ટ સેટિંગ્સ",
-  "valueOfProperty": "{{property}} નું {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} માટે {{aggregate}}",
   "dateBy": {
     "relative": "સાપેક્ષ",

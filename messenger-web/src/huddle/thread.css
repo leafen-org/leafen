@@ -1,0 +1,50 @@
+/* A huddle's thread inside its window (HuddleThread.tsx): under the tiles,
+   its messages scrolling, its box at the foot. */
+.m-huddle-window[data-thread] {
+  height: min(760px, calc(100dvh - 96px));
+}
+.m-huddle-window[data-thread] .m-huddle-stage {
+  flex: 0 1 45%;
+}
+.m-huddle-thread {
+  display: flex;
+  flex: 1 1 55%;
+  flex-direction: column;
+  min-block-size: 0;
+  border-block-start: 1px solid var(--m-line);
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-huddle-thread > header {
+  padding-block: 8px;
+  padding-inline: 16px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-huddle-thread-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.m-huddle-thread-none {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding-block: 16px;
+  padding-inline: 24px;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-huddle-thread-none > span {
+  font-size: 28px;
+}
+.m-huddle-thread-none strong {
+  color: var(--m-text-bright);
+}
+.m-huddle-thread-none p {
+  margin: 0;
+}
+.m-huddle-thread .m-composer {
+  margin-block: 0 12px;
+  margin-inline: 12px;
+}

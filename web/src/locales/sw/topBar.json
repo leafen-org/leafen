@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Seva hii haitumi barua pepe, kwa hivyo wasilisha kiungo cha mwaliko kwa kutumia \"Nakili kiungo cha mwaliko\" kwenye mstari wao.",
     "inviteMailNoLinkDetail": "Seva hii haina anwani ya umma, kwa hivyo barua pepe haina kiungo: wasilisha kiungo hicho kwa kutumia \"Nakili kiungo cha mwaliko\" kwenye mstari wao.",
     "inviteMailLimitedDetail": "Kikomo cha barua pepe za mwaliko kimepitwa, kwa hivyo hakuna barua pepe iliyotumwa: wasilisha kiungo cha mwaliko kwa kutumia \"Nakili kiungo cha mwaliko\" kwenye mstari wao.",
+    "inviteMailLaterDetail": "Barua pepe za mwaliko zimezidi kikomo, kwa hivyo barua itatumwa baadaye, karibu {{time}}. Ili kuwafikia mapema, tuma kiungo cha mwaliko kwa “Nakili kiungo cha mwaliko” kwenye safu yao.",
     "inviteMailFailedDetail": "Barua pepe ya mwaliko haikuweza kutumwa, kwa hivyo wasilisha kiungo cha mwaliko kwa kutumia \"Nakili kiungo cha mwaliko\" kwenye mstari wao."
   },
   "user": "Mtumiaji",
@@ -107,7 +108,7 @@
     "unknown": "Shiriki au chapisha kwenye wavuti"
   },
   "landingBanner": {
-    "text": "Wanachama wapya wa nafasi ya kazi huanza kwenye ukurasa huu",
+    "text": "Watu unaowaalika wanaona ukurasa huu kwanza",
     "change": "Badilisha ukurasa"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Hufunguka kwenye kompyuta hii pekee; hakuna mtu mwingine anayeiona bado.",
+    "loopback_away": "Hufunguka tu kwenye kompyuta inayoendesha Leafen; hakuna mtu mwingine anayeiona bado.",
     "home": "Hufunguka kwenye mtandao huu pekee; hakuna mtu nje anayeiona bado."
   },
   "requestEdit": "Omba ufikiaji wa uhariri",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Imeshindwa kupata ukurasa huu.",
   "editRequest_failed": "Ombi halikufanikiwa. Jaribu tena.",
   "guestInviteNeedsApproval": "Ni wamiliki wa nafasi ya kazi pekee wanaoweza kualika wageni. Mwombe mmiliki awaongeze.",
-  "requestGuestInvite": "Mwombe mmiliki",
-  "guestInviteRequested": "Umemwomba mmiliki amwalike {{name}}",
+  "guestInviteRequested": "Umeomba ufikiaji kwa {{name}}",
   "inviteFailed": "Imeshindwa kushughulikia mwaliko.",
   "inviteFailedOk": "Sawa",
   "email": "Amealikwa kwa barua pepe",
   "emailNotSent": "Barua pepe haijatumwa",
+  "emailLater": "Barua pepe hutumwa karibu {{time}}",
   "emailNoLink": "Barua pepe haina kiungo",
   "fullAccessDescription": "Kuhariri, kupendekeza, kutoa maoni na kushiriki",
   "canEditDescription": "Kuhariri, kupendekeza na kutoa maoni",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "Tupa mabadiliko yako ambayo hayajahifadhiwa?",
   "discardInvite": "Ndiyo",
   "keepInvite": "Ghairi",
-  "appManaged": "Inasimamiwa na programu",
-  "openApp": "Fungua programu",
+  "appManaged": "Inasimamiwa na programu jalizi",
+  "platformManaged": "Inasimamiwa na programu",
+  "openApp": "Fungua programu jalizi",
+  "platformOpen": "Fungua programu",
   "copiedRestrictedPageLink": "Kiungo kimenakiliwa. Ni watu tu waliokwisha kuwa na ufikiaji wanaoweza kukifungua.",
   "copiedPageLinkWebLinkOn": "Kiungo kimenakiliwa. Wanaoweza kukifungua ni watu walio na ufikiaji tayari pekee — kwa kiungo cha umma, tumia Nakili kiungo kwenye Shiriki.",
   "copiedPrivatePageLink": "Kiungo kimenakiliwa. Wewe pekee unaweza kukifungua hadi utakaposhiriki ukurasa.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Hakuna muunganisho na seva",
     "body": "Kushiriki na kuchapisha kunaweza kubadilika pindi utakapounganishwa tena."
+  },
+  "splitBand": {
+    "blockMove": "Uhamishaji kati ya ukurasa huu na {{other}} ulishindikana na haukuweza kurudishwa, kwa hivyo msimamizi wa seva uliuacha kama ulivyokuwa.",
+    "workspaceMove": "Kuhamisha ukurasa huu hadi nafasi nyingine ya kazi kulishindikana na hakuweza kurudishwa, kwa hivyo msimamizi wa seva uliuacha kama ulivyokuwa.",
+    "blockMoveGivenUp": "Kuhamisha bloku kati ya ukurasa huu na {{other}} kumeshindikana, na hazikuweza zote kurudishwa mahali pao. Bloku zimebaki hivi:",
+    "blockCopyGivenUp": "Kunakili bloku kwenye ukurasa huu kumeshindikana, na bloku zilizonakiliwa hazikuweza zote kuondolewa. Hizi zimebaki:",
+    "moveStopped": "Uhamishaji umeshindikana, na si kila kitu kiliweza kurudishwa mahali pake. Bado mwisho wa {{place}} kuna: {{parts}}",
+    "copyStopped": "Kunakili kumeshindikana, na si kila kitu kilichonakiliwa kiliweza kuondolewa. Bado ndani ya {{place}} kuna: {{parts}}",
+    "side": "Katika {{place}}: {{parts}}",
+    "sideLast": "Mwisho wa {{place}}: {{parts}}",
+    "otherPage": "ukurasa mwingine",
+    "otherWorkspace": "nafasi nyingine ya kazi",
+    "untitledPage": "Ukurasa mpya",
+    "untitledWorkspace": "Nafasi ya kazi isiyo na jina",
+    "databaseGroup": "{{parts}} za “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} za hifadhidata",
+    "part": {
+      "blocks_one": "bloku {{count}}",
+      "blocks_other": "bloku {{count}}",
+      "database": "hifadhidata yenyewe",
+      "views_one": "mwonekano {{count}}",
+      "views_other": "mwonekano {{count}}",
+      "properties_one": "sifa {{count}}",
+      "properties_other": "sifa {{count}}",
+      "rows_one": "safu {{count}}",
+      "rows_other": "safu {{count}}",
+      "databaseParts_one": "sehemu nyingine {{count}}",
+      "databaseParts_other": "sehemu nyingine {{count}}",
+      "pages": "kurasa",
+      "content": "maudhui ya ukurasa",
+      "comments": "maoni",
+      "databases": "hifadhidata",
+      "files": "faili",
+      "other": "rekodi zingine"
+    }
   }
 }

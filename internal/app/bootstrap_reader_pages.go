@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -30,24 +32,6 @@ func readReaderBootstrapPages(ctx context.Context, app core.App, principalID str
 		return err
 	})
 	return response, err
-}
-
-// readReaderBootstrapPageRows reads the pages of one workspace the start-up
-// read gives a reader, as they are stored: without what the read works out
-// for each page the sidebar draws (its title as read, its templates and
-// anchors), which a list that orders them all and shows a window of them
-// works out for that window alone (the trash's lines, page_trash_list.go).
-func readReaderBootstrapPageRows(ctx context.Context, app core.App, principalID, workspaceID string) ([]storedBootstrapPage, error) {
-	kept := []storedBootstrapPage{}
-	err := walkReaderBootstrapPages(ctx, app, principalID, func(_ core.App, rows []storedBootstrapPage, _ bool) error {
-		for _, row := range rows {
-			if row.WorkspaceID == workspaceID {
-				kept = append(kept, row)
-			}
-		}
-		return nil
-	})
-	return kept, err
 }
 
 // walkReaderBootstrapPages hands visit the pages the start-up read gives a
@@ -93,4 +77,62 @@ func walkReaderBootstrapPages(
 		}
 		return nil
 	})
+}
+
+// readReaderBootstrapPageRowsAmong reads, of some pages of one workspace,
+// those the start-up read gives a reader, as they are stored, the way the
+// read of changed pages finds them (bootstrapPageChanges): theirs and their
+// teamspaces' pages by the same rule, then those shared with them. columns
+// are what is read of each: the start-up read's (bootstrapPageColumnsSQL),
+// or fewer for a read that only places the pages.
+func readReaderBootstrapPageRowsAmong(app core.App, columns, principalID, workspaceID string, ids []string) ([]storedBootstrapPage, error) {
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	seen := []storedBootstrapPage{}
+	if err := app.DB().NewQuery(`
+		SELECT ` + columns + `
+		FROM {{leafen_pages}} [[page]]
+		CROSS JOIN {{leafen_workspaces}} [[workspace]]
+		LEFT JOIN {{leafen_page_favorites}} [[favorite_state]]
+			ON [[favorite_state]].[[page_id]] = [[page]].[[id]]
+			AND [[favorite_state]].[[principal_id]] = {:principalId}
+		WHERE [[page]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+			AND +[[page]].[[workspace]] = {:workspaceId}
+			AND [[workspace]].[[id]] = [[page]].[[workspace]]
+			AND [[workspace]].[[deletion_job_id]] = ''
+			AND [[page]].[[owner]] = [[workspace]].[[owner]]
+			AND +[[page]].[[notion_import_staging]] = FALSE
+			AND ` + bootstrapPageSeenSQL("[[page]]", "{:principalId}") + `
+			AND ` + pageNotHeldForDeletionSQL("[[page]]", "{:workspaceId}") + `
+			AND ` + bootstrapPageCompleteSQL + `
+		ORDER BY [[page]].[[created]], [[page]].[[id]]
+	`).Bind(dbx.Params{"principalId": principalID, "workspaceId": workspaceID, "ids": string(encoded)}).All(&seen); err != nil {
+		return nil, err
+	}
+	visible, err := withoutHiddenBootstrapPages(app, principalID, seen)
+	if err != nil {
+		return nil, err
+	}
+	read := make(map[string]bool, len(seen))
+	for _, row := range seen {
+		read[row.ID] = true
+	}
+	others := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if !read[id] {
+			others = append(others, id)
+		}
+	}
+	shared, err := loadSharedPagesAmong(app, columns, principalID, others)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range shared {
+		if row.WorkspaceID == workspaceID {
+			visible = append(visible, row)
+		}
+	}
+	return visible, nil
 }

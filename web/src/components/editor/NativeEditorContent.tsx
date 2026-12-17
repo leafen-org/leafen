@@ -4,6 +4,7 @@ import { PureEditorContent, type ReactRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { NODE_VIEWS_DRAWN_EVENT } from "./nativeTiptapLiveState";
 import { listenOnceReached } from "./nodeViewListenersOnReach";
+import { tellNodeViews } from "./nodeViewPacing";
 
 // Tiptap draws every React node view in one list: a change to one view —
 // each typed letter — drew the list of all of them again, and a long page
@@ -18,6 +19,12 @@ import { listenOnceReached } from "./nodeViewListenersOnReach";
 // ⌘V at CPU ×2 on a 1,031-block page, 2026-11-14). A view coming or going
 // now draws its own group again, and the list goes through the groups only.
 //
+// The groups stand on shelves of their own, as a long page's list held so
+// many groups that going through them was the cost: a change to one view —
+// the block menu opening, its Escape — went past every group of the list on
+// its way to the view, some 30 ms of each change at CPU ×2 on a page of
+// 30,000 lines, and past only a shelf's groups now.
+//
 // A long page opening drew all its views in one task, a second with the
 // screen still. The views it opens with are drawn from the top, the first
 // screenful at once and the rest a part a frame, as a long page fills; the
@@ -29,8 +36,9 @@ const OPENING_AT_ONCE = 240;
 const OPENING_PART = 480;
 // A page opening, or a change, makes more views at once than this to be drawn a part a frame.
 const OPENING_FROM = 600;
-// Views in a group of the list.
+// Views in a group of the list, and groups on a shelf of it.
 const GROUP_SIZE = 64;
+const SHELF_SIZE = 64;
 
 
 type Slot = {
@@ -53,25 +61,37 @@ let renamed = 0;
 const freshName = () => `view-${(renamed += 1)}`;
 
 // A group of the list: the views it holds, kept as the same list while none
-// of them comes or goes.
-type Group = { key: number; members: Set<string>; ids: readonly string[] };
+// of them comes or goes. It stays on the shelf it was made on.
+type Group = { key: number; members: Set<string>; ids: readonly string[]; shelf: Shelf };
+// A shelf of the list: its groups, and them as last drawn, kept as the same
+// while none of them changes.
+type DrawnShelf = { key: number; groups: readonly { key: number; ids: readonly string[] }[] };
+type Shelf = { key: number; groups: Group[]; drawn: DrawnShelf | null };
 // `added`: the views that came since the list last drawn (seen), in the order made.
-type ViewList = { ids: readonly string[]; groups: readonly Group[]; added: readonly string[] };
+type ViewList = { ids: readonly string[]; shelves: readonly DrawnShelf[]; added: readonly string[] };
 const NONE_ADDED: readonly string[] = [];
 
 function slotContent(existing: Record<string, ReactPortal>) {
   const slots = new Map<string, Slot>();
   const groups: Group[] = [];
+  const shelves: Shelf[] = [];
   const groupOf = new Map<string, Group>();
   const touched = new Set<Group>();
   let added: string[] = [];
-  let nextGroup = 0;
-  // A new view joins the last group made, or a new one when that is full.
+  let nextGroup = 0, nextShelf = 0;
+  // A new view joins the last group made, or a new one when that is full, on
+  // the last shelf made or a new one when that is full.
   const join = (id: string) => {
     let group = groups.at(-1);
     if (!group || group.members.size >= GROUP_SIZE) {
-      group = { key: nextGroup++, members: new Set(), ids: [] };
+      let shelf = shelves.at(-1);
+      if (!shelf || shelf.groups.length >= SHELF_SIZE) {
+        shelf = { key: nextShelf++, groups: [], drawn: null };
+        shelves.push(shelf);
+      }
+      group = { key: nextGroup++, members: new Set(), ids: [], shelf };
       groups.push(group);
+      shelf.groups.push(group);
     }
     group.members.add(id);
     groupOf.set(id, group);
@@ -86,10 +106,20 @@ function slotContent(existing: Record<string, ReactPortal>) {
     touched.add(group);
   };
   const viewList = (): ViewList => {
-    for (const group of touched) group.ids = [...group.members];
+    for (const group of touched) {
+      group.ids = [...group.members];
+      group.shelf.drawn = null;
+    }
     touched.clear();
-    for (let at = groups.length - 1; at >= 0; at -= 1) if (!groups[at].members.size) groups.splice(at, 1);
-    return { ids: [...slots.keys()], groups: [...groups], added: added.length ? [...added] : NONE_ADDED };
+    for (let at = groups.length - 1; at >= 0; at -= 1) {
+      const group = groups[at];
+      if (group.members.size) continue;
+      groups.splice(at, 1);
+      group.shelf.groups.splice(group.shelf.groups.indexOf(group), 1);
+    }
+    for (let at = shelves.length - 1; at >= 0; at -= 1) if (!shelves[at].groups.length) shelves.splice(at, 1);
+    const drawn = shelves.map((shelf) => shelf.drawn ??= { key: shelf.key, groups: shelf.groups.map(({ key, ids }) => ({ key, ids })) });
+    return { ids: [...slots.keys()], shelves: drawn, added: added.length ? [...added] : NONE_ADDED };
   };
   for (const [id, portal] of Object.entries(existing)) {
     // The views a page opens with were made before this list took over: their elements wait the same way.
@@ -136,6 +166,7 @@ function slotContent(existing: Record<string, ReactPortal>) {
       for (const listener of [...listListeners]) listener();
     });
   };
+  // Many changed at once draw on the screen first, the rest a part a frame (nodeViewPacing.ts).
   const slotChanged = (slot: Slot) => {
     changed.add(slot);
     if (slotsQueued) return;
@@ -144,7 +175,9 @@ function slotContent(existing: Record<string, ReactPortal>) {
       slotsQueued = false;
       const now = [...changed];
       changed.clear();
-      for (const each of now) for (const listener of [...each.listeners]) listener();
+      const element = now.find((each) => each.owner)?.owner?.element;
+      const root = element?.closest<HTMLElement>("[data-native-editor-content]");
+      tellNodeViews(root, now.flatMap((each) => [...each.listeners].map((tell) => ({ tell, element: each.owner?.element ?? null }))));
     });
   };
   return {
@@ -225,9 +258,22 @@ const NodeViewGroup = memo(function NodeViewGroup({ content, ids, hidden }: {
   return <>{ids.map((id) => hidden?.has(id) ? null : <NodeViewSlot key={id} content={content} id={id} />)}</>;
 });
 
+// A shelf of the list draws again only when a group of it does. A group
+// whose views all wait to be shown isn't drawn yet, and comes in whole when
+// they are: put into the list one view at a time, each view looked past every
+// view drawn after it for a place in the page, some 36 million steps as a
+// page of 30,000 lines opened.
+const NodeViewShelf = memo(function NodeViewShelf({ content, shelf, hidden }: {
+  content: SlotContent; shelf: DrawnShelf; hidden: ReadonlySet<string> | null;
+}) {
+  return <>{shelf.groups.map((group) => hidden && group.ids.length && group.ids.every((id) => hidden.has(id)) ? null
+    : <NodeViewGroup key={group.key} content={content} ids={group.ids}
+      hidden={hidden && group.ids.some((id) => hidden.has(id)) ? hidden : null} />)}</>;
+});
+
 const NodeViewSlots = memo(function NodeViewSlots({ content }: { content: SlotContent }) {
   const list = useSyncExternalStore(content.subscribeList, content.list);
-  const { ids, groups, added } = list;
+  const { ids, shelves, added } = list;
   // The views still to draw, top first: of the page's opening, and of a
   // change that made as many at once — a closed toggle's lines as it opens
   // (closedToggleLines.ts) — drawn the same way. `seen`: the list they were
@@ -259,8 +305,8 @@ const NodeViewSlots = memo(function NodeViewSlots({ content }: { content: SlotCo
     if (seen && !waiting.length) openedContents.add(content);
   }, [content, seen, waiting]);
   const hidden = waiting.length ? new Set(waiting) : null;
-  return <>{groups.map((group) => <NodeViewGroup key={group.key} content={content} ids={group.ids}
-    hidden={hidden && group.ids.some((id) => hidden.has(id)) ? hidden : null} />)}</>;
+  return <>{shelves.map((shelf) => <NodeViewShelf key={shelf.key} content={content} shelf={shelf}
+    hidden={hidden && shelf.groups.some((group) => group.ids.some((id) => hidden.has(id))) ? hidden : null} />)}</>;
 });
 
 // The editors with views still to draw a part a frame (viewsWaiting).

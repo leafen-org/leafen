@@ -8,13 +8,14 @@ import type { Session, Workspace } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { useWorkspaceAIConnections } from "./useWorkspaceAIConnections";
 import { WorkspaceUserKeyPolicy } from "./WorkspaceUserKeyPolicy";
+import { PersonAppConnections } from "./PersonAppConnections";
 import { ConnectionAppsDialog } from "@/components/mcp/ConnectionAppsDialog";
 import { ConnectionServicesDialog } from "@/components/mcp/ConnectionServicesDialog";
 import { useAppPlatformAvailable } from "@/lib/appPlatformAvailability";
-import { serverUrl } from "@/lib/serverOrigin";
+import { linkOrigin, serverOrigin } from "@/lib/serverOrigin";
 import { claudeConnectorBlockingPort } from "@/lib/claudeConnector";
 import { AgentConnect } from "./AgentConnect";
-import { NATIVE_MCP_PATH, connectionKey } from "@/lib/agentConnection";
+import { NATIVE_MCP_PATH, agentConnectAddress, connectionKey } from "@/lib/agentConnection";
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
 import { displayDate, displayDateTime } from "@/lib/displayDate";
 import { useCopyNotice } from "@/lib/copyNotice";
@@ -35,7 +36,10 @@ const CAPACITY_NOTICE_LEFT = 4;
 // this section gave the strict /mcp, whose agents had no Leafen memory).
 export function currentMCPServerUrl() {
   if (typeof window === "undefined") return "";
-  return serverUrl(NATIVE_MCP_PATH);
+  // At the address links are made at, unless agents can't take that one while
+  // this page's can (agentConnectAddress), as the agents' text gives it.
+  const linked = linkOrigin();
+  return agentConnectAddress(linked === serverOrigin() ? "" : linked, serverOrigin()).origin + NATIVE_MCP_PATH;
 }
 
 function activeConnections<T extends { status: string }>(connections: T[]): T[] {
@@ -263,7 +267,7 @@ export function WorkspaceAIConnections({
                   const names = placeNames(connection, (place) => place.keyRefusal === refusal);
                   return names ? (
                     <span key={refusal} className={styles.errorText} data-connection-key-refused={refusal}>
-                      {refusalWords(refusal, connection.kind === "token" ? "page" : "connect", names)}
+                      {refusalWords(refusal, connection.kind === "token" ? "page" : "connect", names, true)}
                     </span>
                   ) : null;
                 })}
@@ -331,6 +335,8 @@ export function WorkspaceAIConnections({
         connectedNow={idsWhenCodeMade ? connected.filter((connection) => !idsWhenCodeMade.has(connection.id))
           .map((connection) => connection.clientName || connection.clientId) : []} />
       {connectedList}
+      {/* The installed apps working as them, beside the agents that do. */}
+      <PersonAppConnections session={session} apps={connections.apps} busy={connections.busyActions} revoke={connections.revokeConnection} />
       <WorkspaceUserKeyPolicy session={session} organizationId={workspace.organizationId} />
 
       <details className={styles.securityDetails} data-agent-advanced>

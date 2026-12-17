@@ -1,5 +1,6 @@
-// The Mail app's screen: the inbox beside the message being read (one at a
-// time on a phone) and a new message. Everything goes through the app's
+// The Mail app's screen: a folder's mail — the inbox unless the person
+// picks another — beside the message being read (one at a time on a phone)
+// and a new message. Everything goes through the app's
 // actions, run as the person. Their mailbox is on the organization's mail
 // server — the account they give Leafen in its own window — or in Gmail,
 // with an app password given the same way or a Google sign-in through
@@ -21,6 +22,16 @@ let options = { imap: false, imapOff: false, "gmail-imap": false, gmail: false }
 let problem = "";
 let messages = [];
 let total = 0;
+// The person's folders as the worker lists them, and the one shown: its id, the inbox's "INBOX".
+let folders = [];
+let folder = "INBOX";
+// How many folders the server lists whose names the app can't open, said at the end of the picker.
+let unopenable = 0;
+let listLoading = false;
+// Why a folder other than the inbox couldn't be listed, said in its list; the inbox's goes on the whole screen as before.
+let listProblem = "";
+// Each listing asked for, so an answer for a folder left since is dropped.
+let listAsked = 0;
 let open = null;
 let view = "list"; // list, read, compose
 let draft = null;
@@ -30,6 +41,13 @@ let formError = "";
 let busy = false;
 
 const errorText = (code) => w.errors[code] ?? w.errors.server;
+const isInbox = (id) => !id || id.toUpperCase() === "INBOX";
+// What a folder is called: its special use in the person's language, else its own name — also on a
+// Leafen older than this app, whose catalogs lack the folders' words (as the other new words below).
+const folderName = (each) => (each.role === "inbox" ? w.inbox : each.role && w.folders?.[each.role]) || each.name;
+const currentFolder = () => folders.find((each) => each.id === folder) ?? { id: folder, role: isInbox(folder) ? "inbox" : "", name: folder, depth: 0 };
+// The inbox goes as before, with no folder; any other by its id.
+const inFolder = (id, input = {}) => (isInbox(id) ? input : { ...input, folder: id });
 
 // Which mailbox the person chose, and what each way stands at.
 async function account() {
@@ -46,16 +64,71 @@ async function account() {
 }
 
 async function loadInbox() {
-  const { output } = await app.action("inbox");
+  const asked = ++listAsked;
+  const shown = folder;
+  const { output } = await app.action("inbox", inFolder(shown));
+  if (asked !== listAsked) return;
   if (output?.error === "credentials") {
     state = "choose";
     return;
   }
-  problem = output?.error ?? "";
-  if (!problem) {
+  if (output?.error === "folder" && !isInbox(shown)) {
+    // Gone or renamed since it was listed: back to the inbox, with the folders listed again.
+    folder = "INBOX";
+    notice = w.errors.folder ?? w.errors.server;
+    await Promise.all([loadInbox(), loadFolders()]);
+    return;
+  }
+  const error = output?.error ?? "";
+  listProblem = error && !isInbox(shown) && !["login", "credentials", "settings"].includes(error) ? error : "";
+  problem = listProblem ? "" : error;
+  if (!error) {
     messages = output.messages ?? [];
     total = output.total ?? messages.length;
   }
+}
+
+// The folders to pick from, every page the worker answers them in, each asked for by the cursor the one
+// before ended with; without them the picker shows the folder open now. A listing that fails partway
+// leaves the last whole one as it was, never some folders shown as all of them.
+async function loadFolders() {
+  try {
+    const listed = new Map();
+    let cursor = "";
+    let skipped = 0;
+    do {
+      const { output } = await app.action("folders", cursor ? { cursor } : {});
+      if (!Array.isArray(output?.folders)) return;
+      for (const each of output.folders) if (!listed.has(each.id)) listed.set(each.id, each);
+      skipped = output.unopenable ?? 0;
+      const next = typeof output.next === "string" ? output.next : "";
+      if (next && next === cursor) return;
+      cursor = next;
+    } while (cursor);
+    folders = [...listed.values()];
+    unopenable = skipped;
+  } catch {
+    // The listing stays as it was.
+  }
+}
+
+async function chooseFolder(id) {
+  folder = id;
+  open = null;
+  view = "list";
+  notice = "";
+  messages = [];
+  total = 0;
+  listProblem = "";
+  listLoading = true;
+  render();
+  try {
+    await loadInbox();
+  } catch {
+    listProblem = "server";
+  }
+  listLoading = false;
+  render();
 }
 
 async function start() {
@@ -63,7 +136,7 @@ async function start() {
   render();
   try {
     state = await account();
-    if (state === "ready") await loadInbox();
+    if (state === "ready") await Promise.all([loadInbox(), loadFolders()]);
   } catch {
     state = "ready";
     problem = "server";
@@ -84,6 +157,8 @@ async function connectWith(next) {
     if (String(error?.code || error?.message || error).includes("OAUTH_NOT_READY")) notice = w.gmailNotReady;
   }
   messages = [];
+  folders = [];
+  folder = "INBOX";
   open = null;
   view = "list";
   await start();
@@ -101,25 +176,30 @@ async function disconnect() {
   else await app.disconnectCredential(kind === "gmail-imap" ? "gmail" : "mail").catch(() => undefined);
   await app.storage.remove("account").catch(() => undefined);
   messages = [];
+  folders = [];
+  folder = "INBOX";
   open = null;
   view = "list";
   await start();
 }
 
 async function read(id) {
+  const from = folder;
+  const role = currentFolder().role;
   view = "read";
-  open = { id, loading: true };
+  open = { id, folder: from, role, loading: true };
   notice = "";
   render();
   try {
-    const { output } = await app.action("read", { id });
+    const { output } = await app.action("read", inFolder(from, { id }));
+    if (open?.id !== id || open.folder !== from) return;
     if (output?.error) {
       open = null;
       view = "list";
       notice = errorText(output.error);
     } else {
-      open = output;
-      messages = messages.map((message) => (message.id === id ? { ...message, seen: true } : message));
+      open = { ...output, folder: from, role };
+      if (folder === from) messages = messages.map((message) => (message.id === id ? { ...message, seen: true } : message));
     }
   } catch {
     open = null;
@@ -131,9 +211,12 @@ async function read(id) {
 
 function compose(reply) {
   const message = reply?.message;
+  // A reply to mail the person sent goes to those they sent it to.
+  const sentByThem = reply?.role === "sent" || reply?.role === "drafts";
   draft = message
     ? {
-      to: message.from?.address ?? "", cc: "", showCc: false, body: "", inReplyTo: message.messageId || "",
+      to: sentByThem ? (message.to ?? []).map((person) => person.address).filter(Boolean).join(", ") : message.from?.address ?? "",
+      cc: "", showCc: false, body: "", inReplyTo: message.messageId || "",
       subject: /^re:/iu.test(message.subject || "") ? message.subject : `Re: ${message.subject || ""}`,
     }
     : { to: "", cc: "", showCc: false, subject: "", body: "", inReplyTo: "" };
@@ -175,7 +258,10 @@ async function send() {
     } else {
       draft = null;
       view = open && !open.loading ? "read" : "list";
-      notice = w.sent;
+      // Sent all the same when no copy could go in Sent; a Leafen older than this app lacks that line.
+      notice = output?.keptInSent === false && w.notKept ? `${w.sent} ${w.notKept}` : w.sent;
+      // The copy shows in Sent when that is the folder open.
+      if (currentFolder().role === "sent") void loadInbox().then(render, () => {});
     }
   } catch {
     formError = w.errors.declined;
@@ -227,25 +313,55 @@ function linked(text) {
   return parts;
 }
 
+// Mail the person sent or is writing is known by whom it goes to.
+const byRecipients = () => ["sent", "drafts"].includes(currentFolder().role);
+
 function row(message) {
+  const recipients = (message.to ?? []).map(who).join(", ");
   return h("li", {},
     h("button", {
-      type: "button", class: "row", "data-mail-row": message.id, "data-unread": !message.seen, "aria-current": open?.id === message.id ? "true" : false,
+      type: "button", class: "row", "data-mail-row": message.id, "data-unread": !message.seen, "aria-current": open?.id === message.id && open.folder === folder ? "true" : false,
       on: { click: () => void read(message.id) },
     },
     h("span", { class: "line" },
       message.seen ? null : h("span", { class: "dot", "aria-label": w.unread, role: "img" }),
-      h("span", { class: "from" }, who(message.from)),
+      h("span", { class: "from" }, byRecipients() ? w.toWho?.(recipients || "—") ?? recipients : who(message.from)),
       h("span", { class: "date" }, shortDate(message.date))),
     h("span", { class: "line" },
       h("span", { class: "subject" }, message.subject || w.noSubject),
       message.attachment ? clip(w.attachment) : null)));
 }
 
+// The folder shown, picked from the person's folders: the special ones first, then their own, each inside the one above it.
+function folderPicker() {
+  const listed = folders.some((each) => each.id === folder) ? folders : [currentFolder(), ...folders.filter((each) => each.id !== folder)];
+  const options = [];
+  listed.forEach((each, index) => {
+    if (index > 0 && !each.role && listed[index - 1].role) options.push(h("hr"));
+    options.push(h("option", { value: each.id, selected: each.id === folder, "data-mail-folder-role": each.role || null },
+      `${"\u00a0\u00a0\u00a0".repeat(each.depth || 0)}${folderName(each)}`));
+  });
+  // Folders the app can't open by their names are said, not left out unsaid; renamed in a mail program, they show.
+  if (unopenable) {
+    options.push(h("hr"), h("option", { value: "", disabled: true, "data-mail-folders-unopenable": unopenable },
+      w.unopenable?.(unopenable) ?? `${unopenable} folders can’t be opened here because of their names`));
+  }
+  return h("select", {
+    class: "folder-pick", "aria-label": w.folder ?? "Folder", "data-mail-folder": true,
+    on: { change: (event) => void chooseFolder(event.target.value) },
+  }, options);
+}
+
 function listPane() {
-  return h("section", { class: "list", "aria-label": w.inbox, "data-mail-list": true },
-    h("div", { class: "list-head" }, h("h2", {}, w.inbox), total > messages.length ? h("span", { class: "meta" }, w.total(total)) : null),
-    messages.length ? h("ul", {}, messages.map(row)) : h("p", { class: "empty" }, w.empty),
+  const name = folderName(currentFolder());
+  let body;
+  if (listLoading) body = h("p", { class: "status empty", role: "status" }, w.loading);
+  else if (listProblem) body = h("p", { class: "empty", role: "alert", "data-mail-list-problem": listProblem }, errorText(listProblem));
+  else if (messages.length) body = h("ul", {}, messages.map(row));
+  else body = h("p", { class: "empty" }, isInbox(folder) ? w.empty : w.emptyFolder ?? "—");
+  return h("section", { class: "list", "aria-label": name, "data-mail-list": true, "data-mail-shown": folder },
+    h("div", { class: "list-head" }, folderPicker(), !listLoading && total > messages.length ? h("span", { class: "meta" }, w.total(total)) : null),
+    body,
     h("div", { class: "account" },
       h("span", { class: "meta", "data-mail-kind": kind }, kind === "imap" ? w.company : w.gmail),
       h("button", { type: "button", class: "plain", "data-mail-account": true, on: { click: () => void choose() } }, w.account),
@@ -343,12 +459,15 @@ function render() {
   } else {
     content = h("div", { class: "panes", "data-view": view }, listPane(), view === "compose" ? composePane() : readerPane());
   }
+  // The folder picker keeps the keyboard while the folder it chose opens.
+  const picking = document.activeElement?.hasAttribute?.("data-mail-folder");
   root.replaceChildren(...[head, notice ? h("p", { class: "status", role: "status" }, notice) : null, content].filter(Boolean));
+  if (picking) root.querySelector("[data-mail-folder]")?.focus();
 }
 
 // New mail shows up while the screen is open.
 setInterval(() => {
-  if (document.visibilityState !== "visible" || state !== "ready" || problem || view === "compose" || busy) return;
+  if (document.visibilityState !== "visible" || state !== "ready" || problem || view === "compose" || busy || listLoading) return;
   loadInbox().then(() => { if (view !== "compose") render(); }, () => undefined);
 }, 30_000);
 

@@ -31,10 +31,6 @@
     "donut": "Кільце",
     "number": "Число"
   },
-  "dateRangeDays_one": "{{count}} день",
-  "dateRangeDays_few": "{{count}} дні",
-  "dateRangeDays_many": "{{count}} днів",
-  "dateRangeDays_other": "{{count}} дня",
   "empty": "Порожньо",
   "legend": "Легенда діаграми",
   "missingProperty": "збережена властивість",
@@ -44,6 +40,14 @@
   "noGroupProperty": "Ще немає даних для діаграми",
   "noGroupPropertyDesc": "Додайте властивість типу «Вибір», «Статус», «Особа», «Прапорець», «Дата», «Число» або «Текст», щоб згрупувати цю діаграму.",
   "total": "Усього",
+  "donutCenterNames": {
+    "sum": "Сума {{property}}",
+    "average": "Середнє {{property}}",
+    "median": "Медіана {{property}}",
+    "min": "Мінімум {{property}}",
+    "max": "Максимум {{property}}",
+    "unique": "Унікальні {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} не можна обчислити для {{property}}. Виберіть сумісну властивість або обчислення.",
   "unsupportedAggregateTitle": "Це обчислення діаграми недоступне",
   "untitledProperty": "Без назви",
@@ -218,7 +222,7 @@
   "pictureFileName": "Діаграма",
   "editChart": "Редагувати діаграму",
   "chartSettings": "Налаштування діаграми",
-  "valueOfProperty": "{{aggregate}} за {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} для {{property}}",
   "dateBy": {
     "relative": "Відносна",

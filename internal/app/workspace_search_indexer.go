@@ -36,10 +36,12 @@ type workspaceSearchIndexer struct {
 	done   chan struct{}
 	// A merge of the index is under way (workspace_search_merge.go).
 	merging bool
+	// The workspaces a defect past any one page's own work keeps waiting.
+	workspaces *projectionPace
 }
 
 func newWorkspaceSearchIndexer(app core.App) *workspaceSearchIndexer {
-	return &workspaceSearchIndexer{app: app, wakeup: make(chan struct{}, 1)}
+	return &workspaceSearchIndexer{app: app, wakeup: make(chan struct{}, 1), workspaces: newProjectionPace(0)}
 }
 
 // wakeWorkspaceSearchIndexer tells the indexer pages are waiting; it looks
@@ -61,8 +63,8 @@ func (indexer *workspaceSearchIndexer) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	indexer.stop, indexer.done = cancel, make(chan struct{})
-	go warmSearchKorean(indexer.app)
-	go func(done chan struct{}) {
+	go runGuarded(indexer.app, "search Korean warm-up", func() { warmSearchKorean(indexer.app) })
+	go runGuardedLoop(ctx, indexer.app, "search index runner", indexer.done, func(ctx context.Context, done chan struct{}) {
 		defer close(done)
 		ticker := time.NewTicker(workspaceSearchIndexInterval)
 		defer ticker.Stop()
@@ -83,7 +85,7 @@ func (indexer *workspaceSearchIndexer) Start() {
 				}
 			}
 		}
-	}(indexer.done)
+	})
 }
 
 func (indexer *workspaceSearchIndexer) Shutdown(ctx context.Context) error {
@@ -123,10 +125,11 @@ func (indexer *workspaceSearchIndexer) runTurn(ctx context.Context) {
 			if failed[workspaceID] || ctx.Err() != nil {
 				continue
 			}
-			stripe := workspaceSearchStripe(workspaceID)
-			stripe.Lock()
-			settled, more, err := drainWorkspaceSearchProjection(indexer.app, workspaceID, true, 0)
-			stripe.Unlock()
+			if ready, _ := indexer.workspaces.ready(workspaceID, time.Now()); !ready {
+				failed[workspaceID] = true
+				continue
+			}
+			settled, more, err := indexer.settleWorkspace(workspaceID)
 			if err != nil {
 				failed[workspaceID] = true
 				indexer.app.Logger().Warn("search index: settling pages failed", "workspaceId", workspaceID, "error", err)
@@ -137,6 +140,28 @@ func (indexer *workspaceSearchIndexer) runTurn(ctx context.Context) {
 			return
 		}
 	}
+}
+
+// settleWorkspace settles a window of a workspace's waiting pages under its
+// stripe, let go of however it ends: held after a defect, it kept the
+// indexer, started again after its rest, waiting on it for good, and no page
+// of any workspace was indexed until the server started again. A defect past
+// any one page's work is the workspace's failure, which rests while the
+// others go on.
+func (indexer *workspaceSearchIndexer) settleWorkspace(workspaceID string) (settled int, more bool, err error) {
+	stripe := workspaceSearchStripe(workspaceID)
+	stripe.Lock()
+	defer stripe.Unlock()
+	returned, err := guardedReturn(indexer.app, "search index", func() (err error) {
+		settled, more, err = drainWorkspaceSearchProjection(indexer.app, workspaceID, true, 0)
+		return err
+	})
+	if now := time.Now(); returned {
+		indexer.workspaces.made(workspaceID, now, now)
+	} else {
+		indexer.workspaces.rest(workspaceID, now)
+	}
+	return settled, more, err
 }
 
 // workspaceSearchBacklog is whether more of a workspace's pages wait for the

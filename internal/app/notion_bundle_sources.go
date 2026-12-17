@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -99,7 +100,7 @@ func createBundleSourceRoute(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := bundleSourceInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the bundle source.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the bundle source.", bodyRefusalReason("bundle source", err)))
 	}
 	input.RequestID, input.StagingWorkspaceID, input.Label = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.StagingWorkspaceID), strings.TrimSpace(input.Label)
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > 255 || input.StagingWorkspaceID == "" || input.StagingWorkspaceID == workspaceID ||
@@ -107,7 +108,8 @@ func createBundleSourceRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Name the tool, and give the empty workspace its bundle will go into.")
 	}
 	if !bundleSourceKey(input.Tool, bundleSourceToolRunes) || !bundleSourceKey(input.Origin, bundleSourceOriginRunes) {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the source's tool and origin.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the source's tool and origin.",
+			fmt.Sprintf("tool is up to %d characters and origin up to %d, each on one line", bundleSourceToolRunes, bundleSourceOriginRunes)))
 	}
 	digest := sha256.Sum256([]byte("bundle\x00" + workspaceID + "\x00" + input.StagingWorkspaceID + "\x00" + input.Label +
 		"\x00" + input.Tool + "\x00" + input.Origin))
@@ -237,7 +239,7 @@ func moveBundleSourceRoute(event *core.RequestEvent) error {
 	connectionID := strings.TrimSpace(event.Request.PathValue("connectionId"))
 	input := bundleSourceInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the bundle source.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the bundle source.", bodyRefusalReason("bundle source", err)))
 	}
 	staging := strings.TrimSpace(input.StagingWorkspaceID)
 	if staging == "" || staging == workspaceID {

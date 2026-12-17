@@ -53,7 +53,8 @@ func (r *durableJobRunner) watchProgress(ctx context.Context, progress *durableJ
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			r.checkProgress(progress, time.Now())
+			// A defect in one look is logged; the watch goes on (panic_guard.go).
+			runGuarded(r.app, "durable job watch", func() { r.checkProgress(progress, time.Now()) })
 		}
 	}
 }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { MakeOnce } from "@/lib/uncertainWrites";
 import { useTranslation } from "react-i18next";
 import { useNoticeFor } from "@/lib/useNoticeFor";
-import { LeafenApiError } from "@/apiTransport";
 import { userFailureText } from "@/lib/settingsErrors";
 import { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
@@ -20,9 +19,10 @@ import type {
   TeamspaceSettings,
   TeamspaceSnapshotResponse,
 } from "@/teamspaceWire.generated";
-import { teamspaceErrorCodes } from "@/teamspaceWire.generated";
+import { withPrincipalsFound } from "@/components/people/usePrincipalSearch";
 import { teamspaceDialogCommands } from "./teamspaceDialogCommands";
-import { followTeamspaceMemberChange } from "./teamspaceMemberChange";
+import { followTeamspaceMemberChange, teamspaceRefusalKey } from "./teamspaceMemberChange";
+import { useProductToast } from "@/lib/productToast";
 import {
   type DialogTeamspace,
   type DialogView,
@@ -30,7 +30,6 @@ import {
   mergeById,
   optionLabel,
   ownedTeamspace,
-  principalKey,
   projectTeamspaceSnapshot,
 } from "./teamspaceDialogModel";
 
@@ -87,6 +86,8 @@ export function useTeamspaceDialog({
   const [members, setMembers] = useState<TeamspaceMember[]>([]);
   const [requests, setRequests] = useState<TeamspaceJoinRequest[]>([]);
   const [principalOptions, setPrincipalOptions] = useState<TeamspacePrincipalOption[]>([]);
+  // Those with the members and askers listed past them, whose rows are named and marked from here.
+  const [named, setNamed] = useState<TeamspacePrincipalOption[]>([]);
   const [memberCursor, setMemberCursor] = useState<string | null>(null);
   const [requestCursor, setRequestCursor] = useState<string | null>(null);
   const [principalCursor, setPrincipalCursor] = useState<string | null>(null);
@@ -99,15 +100,12 @@ export function useTeamspaceDialog({
   // for the workspace's teamspace rules; none for a line about nothing that
   // changes.
   const [noticeTarget, setNoticeTarget] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [icon, setIcon] = useState("");
-  const [description, setDescription] = useState("");
-  const [access, setAccess] = useState<TeamspaceAccess>("open");
+  const [name, setName] = useState(""), [icon, setIcon] = useState("");
+  const [description, setDescription] = useState(""), [access, setAccess] = useState<TeamspaceAccess>("open");
   // A new teamspace's members start with full access.
   const [memberPageRole, setMemberPageRole] = useState<TeamspacePageRole>("full_access");
   const [openPageRole, setOpenPageRole] = useState<TeamspacePageRole>("full_access");
-  const [membersCanInvite, setMembersCanInvite] = useState(true);
-  const [membersCanEditSidebar, setMembersCanEditSidebar] = useState(true);
+  const [membersCanInvite, setMembersCanInvite] = useState(true), [membersCanEditSidebar, setMembersCanEditSidebar] = useState(true);
 
   const selected = useMemo(() => teamspaces.find((teamspace) => teamspace.id === selectedId), [selectedId, teamspaces]);
   const workspaceAdmin = canManageNativeWorkspace(workspace);
@@ -146,6 +144,7 @@ export function useTeamspaceDialog({
     setMembers(result.members);
     setRequests(result.requests);
     setPrincipalOptions(result.principalOptions);
+    setNamed(withPrincipalsFound(result.principalOptions, result.listedPrincipals ?? []));
     setMemberCursor(result.membersHaveMore ? result.nextMemberCursor ?? null : null);
     setRequestCursor(result.requestsHaveMore ? result.nextRequestCursor ?? null : null);
     setPrincipalCursor(result.principalOptionsHaveMore ? result.nextPrincipalCursor ?? null : null);
@@ -358,7 +357,8 @@ export function useTeamspaceDialog({
     return sent;
   }
 
-  const memberFollow = { currentUserId: session.user.id, setMembers, setTeamspaces, browser, publishSnapshot };
+  const { notify } = useProductToast();
+  const memberFollow = { currentUserId: session.user.id, setMembers, setTeamspaces, browser, publishSnapshot, notify };
   async function send(input: WriteInput, success: string, make: MakeOnce | undefined, generation: number): Promise<TeamspaceMutationResponse | false> {
     if (generation !== actionGeneration.current) return false;
     try {
@@ -372,15 +372,10 @@ export function useTeamspaceDialog({
       return result;
     } catch (cause) {
       if (generation === actionGeneration.current) {
-        followTeamspaceMemberChange(input, false, memberFollow);
-        // The teamspace's rules are said in the reader's words.
-        const code = cause instanceof LeafenApiError ? cause.code : "";
-        setError(code === teamspaceErrorCodes.privateDefault ? t("teamspaceDialog:error.privateDefault")
-          : code === teamspaceErrorCodes.defaultMember ? t("teamspaceDialog:error.defaultMember")
-            : code === teamspaceErrorCodes.lastOwner ? t("teamspaceDialog:error.lastOwner")
-              : code === teamspaceErrorCodes.defaultRequired ? t("teamspaceDialog:error.defaultRequired")
-                : code === teamspaceErrorCodes.conflict ? t("teamspaceDialog:error.conflict")
-                  : messageFor(cause, t("teamspaceDialog:error.action"), Boolean(make)));
+        // The teamspace's rules are said in the reader's words; a member's row refused, where it was pressed.
+        const refusal = teamspaceRefusalKey(input, cause);
+        const said = refusal ? t(`teamspaceDialog:${refusal}`) : messageFor(cause, t("teamspaceDialog:error.action"), Boolean(make));
+        if (!followTeamspaceMemberChange(input, false, memberFollow, said)) setError(said);
       }
       return false;
     }
@@ -396,7 +391,7 @@ export function useTeamspaceDialog({
     setMembersCanInvite(true); setMembersCanEditSidebar(true);
   }
 
-  async function loadMore(kind: "browse" | "archived" | "members" | "requests" | "principals") {
+  async function loadMore(kind: "browse" | "archived" | "members" | "requests") {
     if (actionPending.current) return;
     const generation = ++actionGeneration.current;
     actionPending.current = true;
@@ -416,22 +411,15 @@ export function useTeamspaceDialog({
         const result = await browser.readManagement(selected.id, { memberCursor });
         if (result && generation === actionGeneration.current) {
           setMembers((current) => mergeById(current, result.members));
+          setNamed((current) => withPrincipalsFound(current, result.listedPrincipals ?? []));
           setMemberCursor(result.membersHaveMore ? result.nextMemberCursor ?? null : null);
         }
       } else if (selected && kind === "requests" && requestCursor) {
         const result = await browser.readManagement(selected.id, { requestCursor });
         if (result && generation === actionGeneration.current) {
           setRequests((current) => mergeById(current, result.requests));
+          setNamed((current) => withPrincipalsFound(current, result.listedPrincipals ?? []));
           setRequestCursor(result.requestsHaveMore ? result.nextRequestCursor ?? null : null);
-        }
-      } else if (selected && kind === "principals" && principalCursor) {
-        const result = await browser.readManagement(selected.id, { principalCursor });
-        if (result && generation === actionGeneration.current) {
-          setPrincipalOptions((current) => mergeById(
-            current.map((item) => ({ ...item, id: principalKey(item.principalType, item.principalId) })),
-            result.principalOptions.map((item) => ({ ...item, id: principalKey(item.principalType, item.principalId) })),
-          ).map(({ id: _, ...item }) => item));
-          setPrincipalCursor(result.principalOptionsHaveMore ? result.nextPrincipalCursor ?? null : null);
         }
       }
     } catch (cause) {
@@ -474,7 +462,7 @@ export function useTeamspaceDialog({
     access, actionBusy, archived, archivedCursor, busy, canCreate, canInviteSelected, canManageSelected, description,
     error, readFailed, icon, memberCursor, memberPageRole, managementRead: Boolean(selected) && managedId === selected?.id,
     loading, members, membersCanEditSidebar, membersCanInvite, name, notice, openPageRole,
-    principalCursor, principalOptions, requestCursor,
+    named, principalCursor, principalOptions, requestCursor,
     requests, selected, settings, snapshotCursor, teamspaces, view, workspaceAdmin,
     memberCount: workspace.memberCount,
     setAccess, setDescription, setIcon, setMemberPageRole, setMembersCanEditSidebar,
@@ -489,10 +477,10 @@ export function useTeamspaceDialog({
     loadMore,
     refreshSnapshot,
     memberLabel(member: TeamspaceMember) {
-      return optionLabel(principalOptions, member.principalType, member.principalId);
+      return optionLabel(named, member.principalType, member.principalId);
     },
     requestLabel(request: TeamspaceJoinRequest) {
-      return optionLabel(principalOptions, "user", request.userId);
+      return optionLabel(named, "user", request.userId);
     },
     ...teamspaceDialogCommands({
       execute, selected, settings, teamspaces,

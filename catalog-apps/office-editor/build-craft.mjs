@@ -7,15 +7,20 @@
 // `trunk build --release` in apps/<app>-web with the release's version, date
 // and commit, and the craft-i18n and craft-fonts commits it took), with the
 // crates their Cargo.lock pins raised where a pinned one has a known
-// vulnerability, and Noto Sans KR (SIL OFL 1.1) as OpenType for the
+// vulnerability and Leafen's patches applied on the tag in name order
+// (craft-patches/<app>/*.patch, each kept with the build in leafen-changes/;
+// one that no longer applies stops the build) and on the craft-i18n catalogs
+// a build takes (craft-patches/craft-i18n/*.patch, kept there too), and Noto Sans KR (SIL OFL 1.1) as OpenType for the
 // presentations' Hangul (their engine takes no WOFF2, which the word
 // processor gets from the Hangul app), checked against its SHA-256. The
 // release refreshed contributors/contributors.json from GitHub as it built,
 // which it doesn't keep, so the About window's credits are the tag's. The
 // source paths Rust keeps for its panic messages name /cargo and /build
-// instead of this computer's folders. The WebAssembly and the fonts are kept
-// gzip-compressed (the app unpacks them in the browser), so the package
-// carries a third of their size; the rest is kept as built.
+// instead of this computer's folders. The WebAssembly is kept
+// zstd-compressed, a fifth of its size, at level 19 with a window of 8 MB,
+// the most a browser unpacks, and naming its size (the server answers it as
+// the WebAssembly: internal/keptzstd); the fonts are kept zstd-compressed the
+// same way, which the server answers as the fonts; the rest is kept as built.
 // Needs git, curl, cargo with the wasm32-unknown-unknown target, trunk
 // 0.21.14 (the releases'), and the wasm-bindgen each lockfile names and
 // wasm-opt, which trunk downloads unless they are on PATH (TRUNK_OFFLINE=true
@@ -24,14 +29,16 @@
 // checkouts stay in the work folder. A file name of an engine's build
 // follows its module, so ui/craft-host.js names each build.
 //
-//	node catalog-apps/office-editor/build-craft.mjs <work folder>
+//	node catalog-apps/office-editor/build-craft.mjs <work folder> [app …]
+//
+// Names of apps build only those (wordcraft, gridcraft, deckcraft).
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gzipSync } from 'node:zlib'
+import { constants, zstdCompressSync } from 'node:zlib'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const vendor = resolve(here, 'ui/vendor')
@@ -41,8 +48,8 @@ const work = resolve(process.argv[2])
 // craft-i18n and craft-fonts commits its web build took (none: the ones its
 // dependencies hold, and no craft fonts).
 const engines = [
-  { app: 'wordcraft', version: '0.19.1', commit: '5d658dc033f3139926839bffd6ae0eef558c210c', date: '2026-11-25',
-    i18n: 'e56d26244bbac099bfd42e23fb12f78a4be418a7', fonts: 'b076417b5880bd4154bd22f00695b1d28c6bea83' },
+  { app: 'wordcraft', version: '0.21.0', commit: '261c6192c03d90fe6de6ca2ccd4beae37f865159', date: '2026-12-09',
+    i18n: '02f5956811881daad9ea25c87501671b1e140a97', fonts: 'b076417b5880bd4154bd22f00695b1d28c6bea83' },
   { app: 'gridcraft', version: '0.20.0', commit: 'fc9fd456b70041e7beced6d295085b83349c3ea3', date: '2026-11-29' },
   { app: 'deckcraft', version: '0.20.0', commit: '99f845c691382f9d6e38d224cd19b617ac49096d', date: '2026-11-28' },
 ]
@@ -50,6 +57,14 @@ const engines = [
 // fixes what the pinned one has: serde_json 1.0.154 has RUSTSEC-2026-0649,
 // RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 const raised = [['serde_json', '1.0.157']]
+const only = process.argv.slice(3)
+const unknown = only.filter((app) => !engines.some((engine) => engine.app === app))
+if (unknown.length) throw new Error(`No engine is called ${unknown.join(', ')}.`)
+// Leafen's patches to an app, in the order they are applied.
+const patchesOf = (app) => {
+  const folder = join(here, 'craft-patches', app)
+  return existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('.patch')).sort().map((name) => join(folder, name)) : []
+}
 const fonts = {
   folder: 'noto-sans-kr-2.004',
   files: [
@@ -64,7 +79,11 @@ const fonts = {
 const run = (command, args, options = {}) => execFileSync(command, args, { stdio: 'inherit', ...options })
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 const fetchOnce = (file, url) => { if (!existsSync(file)) run('curl', ['-fL', '-o', file, url]) }
-const gzip = (from, to) => writeFileSync(to, gzipSync(readFileSync(from), { level: 9 }))
+const zstd = (from, to) => {
+  const bytes = readFileSync(from)
+  writeFileSync(to, zstdCompressSync(bytes, { pledgedSrcSize: bytes.length,
+    params: { [constants.ZSTD_c_compressionLevel]: 19, [constants.ZSTD_c_windowLog]: 23, [constants.ZSTD_c_checksumFlag]: 1 } }))
+}
 const head = (folder) => execFileSync('git', ['-C', folder, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 // A repository of storytold's at one commit, in folder.
 function checkout(repository, commit, folder) {
@@ -81,10 +100,19 @@ const cargoHome = resolve(process.env.CARGO_HOME || join(homedir(), '.cargo'))
 const flags = [...(process.env.RUSTFLAGS ?? '').split(/\s+/u).filter(Boolean),
   `--remap-path-prefix=${work}=/build`, `--remap-path-prefix=${cargoHome}=/cargo`]
 const builds = {}
-for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines) {
+for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines.filter(({ app }) => !only.length || only.includes(app))) {
   const source = join(work, 'src', app)
   if (!existsSync(source)) run('git', ['clone', '-q', '--depth', '1', '--branch', `v${version}`, `https://github.com/storytold/${app}.git`, source])
   if (head(source) !== commit) throw new Error(`${source} isn't ${app} ${version} (${commit})`)
+  // The tag's files as released (the checkout is this script's: what a build
+  // before left there, a patch or the raised lockfile, goes), then the patches.
+  run('git', ['-C', source, 'checkout', '-q', '--', '.'])
+  const patches = patchesOf(app)
+  // A file a patch adds is the patch's, left there by the build before: it goes first.
+  for (const patch of patches) {
+    for (const [, path] of readFileSync(patch, 'utf8').matchAll(/^--- \/dev\/null\n\+\+\+ b\/(.+)$/gmu)) rmSync(join(source, path), { force: true })
+  }
+  for (const patch of patches) run('git', ['-C', source, 'apply', patch])
   const prefix = app.toUpperCase()
   const env = {
     ...process.env, CARGO_INCREMENTAL: '0', CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f'),
@@ -97,6 +125,9 @@ for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines) 
     env.CRAFT_I18N_DIR = join(work, 'inputs', app, 'craft-i18n')
     env.CRAFT_I18N_REQUIRED = '1'
     checkout('craft-i18n', i18n, env.CRAFT_I18N_DIR)
+    // Its catalogs as at that commit, then Leafen's rows (craft-patches/craft-i18n).
+    run('git', ['-C', env.CRAFT_I18N_DIR, 'checkout', '-q', '--', '.'])
+    for (const patch of patchesOf('craft-i18n')) run('git', ['-C', env.CRAFT_I18N_DIR, 'apply', patch])
   }
   if (fontsCommit) {
     env.CRAFT_FONTS_DIR = join(work, 'inputs', app, 'craft-fonts')
@@ -126,13 +157,13 @@ for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines) 
   rmSync(target, { recursive: true, force: true })
   mkdirSync(join(target, 'licenses'), { recursive: true })
   // The glue module and the snippet it imports as built; the WebAssembly
-  // compressed; the tag's licenses, notice and list of the fonts and other
+  // compressed (named as the WebAssembly with .zst after it); the tag's licenses, notice and list of the fonts and other
   // material the app carries (ATTRIBUTION.md), and the licenses of the craft
   // fonts a build embeds, as its release's packaging copies them. The page
   // and the icon stay out: the app has its own.
   cpSync(join(site, `${app}-web-${build}.js`), join(target, `${app}-web-${build}.js`))
   cpSync(join(site, 'snippets'), join(target, 'snippets'), { recursive: true })
-  gzip(wasm, join(target, `${app}-web-${build}_bg.wasm.gz`))
+  zstd(wasm, join(target, `${app}-web-${build}_bg.wasm.zst`))
   for (const file of ['LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE', 'ATTRIBUTION.md']) {
     if (existsSync(join(source, file))) cpSync(join(source, file), join(target, file))
   }
@@ -143,6 +174,12 @@ for (const { app, version, commit, date, i18n, fonts: fontsCommit } of engines) 
     }
   }
   if (!readdirSync(join(target, 'licenses')).length) rmSync(join(target, 'licenses'), { recursive: true })
+  const catalogPatches = i18n ? patchesOf('craft-i18n') : []
+  if (patches.length || catalogPatches.length) {
+    mkdirSync(join(target, 'leafen-changes'))
+    for (const patch of patches) cpSync(patch, join(target, 'leafen-changes', patch.split('/').pop()))
+    for (const patch of catalogPatches) cpSync(patch, join(target, 'leafen-changes', `craft-i18n-${patch.split('/').pop()}`))
+  }
 }
 
 const fontDownloads = join(work, 'dl', 'fonts')
@@ -154,7 +191,7 @@ for (const { name, url, sha256: want } of [...fonts.files, fonts.license]) {
   fetchOnce(join(fontDownloads, name), url)
   if (sha256(join(fontDownloads, name)) !== want) throw new Error(`${name} doesn't match its SHA-256`)
 }
-for (const { name } of fonts.files) gzip(join(fontDownloads, name), join(fontTarget, `${name}.gz`))
+for (const { name } of fonts.files) zstd(join(fontDownloads, name), join(fontTarget, `${name}.zst`))
 cpSync(join(fontDownloads, fonts.license.name), join(fontTarget, 'LICENSE'))
 console.log(`Craft engines and fonts written to ${vendor}`)
 const host = readFileSync(join(here, 'ui/craft-host.js'), 'utf8')

@@ -11,10 +11,11 @@ import (
 	"strings"
 	"time"
 	"unicode"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/searchengine"
 )
 
 // A database item is found by its unique ID ("W3UQZX-4", or "w3uqzx-4",
@@ -33,12 +34,13 @@ import (
 // no word a person types starts it, so the prefix alone, its number alone or
 // the two apart reach nothing, and keywords written as an ID ask that word
 // besides their own (searchUniqueIDQueryTerm). The line is shown as the
-// table shows the ID (searchLineShown), and the index adds no grams for it
-// (searchWithoutUniqueIDs).
+// table shows the ID (searchLineShown), and the index adds no grams for it:
+// the marks are the search engine's for a word it keeps whole
+// (searchengine.WholeMark).
 
 const (
-	searchUniqueIDMark   = '\uE001'
-	searchUniqueIDHyphen = '\uE002'
+	searchUniqueIDMark   = searchengine.WholeMark
+	searchUniqueIDHyphen = searchengine.WholeJoiner
 )
 
 // databaseUniqueIDSearchText is an ID value as its table shows it.
@@ -72,32 +74,6 @@ func searchUniqueIDShown(line string) string {
 		return line
 	}
 	return searchUniqueIDShownReplacer.Replace(line)
-}
-
-// searchWithoutUniqueIDs is a line of folded search text without its IDs'
-// words, a space for each, whose grams the index doesn't add.
-func searchWithoutUniqueIDs(line string) string {
-	at := strings.IndexRune(line, searchUniqueIDMark)
-	if at < 0 {
-		return line
-	}
-	kept := strings.Builder{}
-	for at >= 0 {
-		kept.WriteString(line[:at])
-		kept.WriteByte(' ')
-		line = line[at+utf8.RuneLen(searchUniqueIDMark):]
-		end := strings.IndexFunc(line, func(r rune) bool {
-			return r != searchUniqueIDHyphen && !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsMark(r)
-		})
-		if end < 0 {
-			line = ""
-			break
-		}
-		line = line[end:]
-		at = strings.IndexRune(line, searchUniqueIDMark)
-	}
-	kept.WriteString(line)
-	return kept.String()
 }
 
 // searchUniqueIDQueryPattern is keywords written as an ID with a prefix: a

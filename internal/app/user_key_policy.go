@@ -57,8 +57,8 @@ func loadOrganizationUserKeyPolicy(app core.App, organizationID string) (organiz
 // was last made (organization_key_policy_reach.go). A lower scope doesn't
 // refuse the key; it holds what the key does (userKeyPolicyCap).
 func userKeyPolicyDenial(app core.App, key userKeyAuthority, required userKeyScope, workspaceIDs []string) (string, error) {
-	// An organization decides on apps through their grants, not its key policy.
-	if key.AppInstallID != "" || len(workspaceIDs) == 0 {
+	// An organization decides on page plugins through their grants, not its key policy.
+	if key.pagePlugin() || len(workspaceIDs) == 0 {
 		return "", nil
 	}
 	madeAt, endsAt, err := userKeyLife(app, key)
@@ -68,8 +68,13 @@ func userKeyPolicyDenial(app core.App, key userKeyAuthority, required userKeySco
 	return organizationKeyDenialOf(app, workspaceIDs, madeAt, endsAt)
 }
 
+// organizationKeySubject opens every denial of an organization's: whose it
+// is, for a call in one of its workspaces; one in none names the workspace
+// instead (service_key_policy.go).
+const organizationKeySubject = "This workspace's organization"
+
 // organizationKeysOffDenial is the denial of an organization that allows no keys.
-const organizationKeysOffDenial = "This workspace's organization doesn't allow keys."
+const organizationKeysOffDenial = organizationKeySubject + " doesn't allow keys."
 
 func organizationUserKeyDenial(policy organizationUserKeyPolicy, created int64, expiresAt int64) string {
 	if !policy.KeysAllowed {
@@ -83,7 +88,7 @@ func organizationUserKeyDenial(policy organizationUserKeyPolicy, created int64, 
 
 // organizationKeyDaysDenial is the denial of an organization that holds keys to days.
 func organizationKeyDaysDenial(days int) string {
-	return fmt.Sprintf("This workspace's organization requires keys to expire within %d days.", days)
+	return fmt.Sprintf("%s requires keys to expire within %d days.", organizationKeySubject, days)
 }
 
 func registerOrganizationUserKeyPolicyRoutes(event *core.ServeEvent) {
@@ -136,10 +141,12 @@ func saveOrganizationUserKeyPolicy(event *core.RequestEvent) error {
 	}
 	input.GuestAgents = current.GuestAgents
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeOrganizationUserKeyPolicyInput, "Check the key policy.")
+		return apiError(event, http.StatusBadRequest, errorCodeOrganizationUserKeyPolicyInput, refusalMessage("Check the key policy.", bodyRefusalReason("key policy", err)))
 	}
 	if _, known := parseUserKeyScope(input.MaxScope); !known || input.MaxDays < 0 || input.MaxDays > maxUserKeyDays {
-		return apiError(event, http.StatusBadRequest, errorCodeOrganizationUserKeyPolicyInput, "Check the key policy.")
+		return apiError(event, http.StatusBadRequest, errorCodeOrganizationUserKeyPolicyInput, refusalMessage("Check the key policy.",
+			fmt.Sprintf("maxScope is %s, %s, %s or %s, and maxDays 0 to %d", userKeyScopeNames[userKeyScopeRead], userKeyScopeNames[userKeyScopeContent],
+				userKeyScopeNames[userKeyScopeStructure], userKeyScopeNames[userKeyScopeAdmin], maxUserKeyDays)))
 	}
 	// A key's call asks its person once the policy reads (user_key_acting_ask.go).
 	if asked, err := askBeforeActing(event); asked {
@@ -193,6 +200,9 @@ var userKeyConfirmations = struct {
 func requireUserKeyConfirmation(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, body []byte) (bool, error) {
 	digest := sha256.Sum256(append([]byte(event.Request.Method+" "+event.Request.URL.RequestURI()+"\x00"), body...))
 	request := hex.EncodeToString(digest[:])
+	if key.personApp() {
+		return requireMCPActionApproval(event, key, rule, request, body)
+	}
 	if asks, err := mcpTokenAsksAction(event.App, key.ConnectionID); err != nil {
 		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check the key.", err)
 	} else if asks || rule.everyTime {
@@ -228,22 +238,12 @@ func requireUserKeyConfirmation(event *core.RequestEvent, key userKeyAuthority, 
 // less only what an
 // organization chose to hold back.
 func userKeyPolicyCap(app core.App, workspaceIDs []string) (userKeyScope, error) {
+	policies, err := workspaceKeyPolicies(app, workspaceIDs)
+	if err != nil {
+		return userKeyScopeClosed, err
+	}
 	capped := userKeyScopeAdmin
-	seen := map[string]bool{}
-	for _, workspaceID := range workspaceIDs {
-		var organizationID string
-		if err := app.DB().NewQuery(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": workspaceID}).Row(&organizationID); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return userKeyScopeClosed, err
-		}
-		if organizationID == "" || seen[organizationID] {
-			continue
-		}
-		seen[organizationID] = true
-		policy, err := loadOrganizationUserKeyPolicy(app, organizationID)
-		if err != nil {
-			return userKeyScopeClosed, err
-		}
+	for _, policy := range policies {
 		if limit, ok := parseUserKeyScope(policy.MaxScope); ok && limit < capped {
 			capped = limit
 		}

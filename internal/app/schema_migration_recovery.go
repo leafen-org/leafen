@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // The recovery point a start keeps before it applies new migrations to data
@@ -179,6 +178,17 @@ func settleMigrationRecoveryPoint(root string, point migrationRecoveryPointName,
 	return expected, writeMigrationRecoveryReceipt(receiptPath, expected)
 }
 
+// migrationRecoveryFolder holds the recovery points, on the data folder's own
+// disk (data_disk_work.go), and migrationRecoveryPlace is its place in the data
+// folder, as it is said.
+func migrationRecoveryFolder(dataDir string) string {
+	return filepath.Join(dataDir, filepath.FromSlash(migrationRecoveryPlace(dataDir)))
+}
+
+func migrationRecoveryPlace(dataDir string) string {
+	return dataDiskWorkPlace(dataDir) + "/migrations"
+}
+
 // ensureMigrationRecovery keeps the data as it is before migrations from
 // fromVersion to toVersion apply. A point kept for the same pair before — an
 // attempt that failed — stands while the data is still as it holds it (a
@@ -190,7 +200,7 @@ func settleMigrationRecoveryPoint(root string, point migrationRecoveryPointName,
 // database's copy, page for page the same while nothing was written: a
 // zip of the earlier form can't be told so, and is kept again too.
 func ensureMigrationRecovery(pb *pocketbase.PocketBase, fromVersion int, toVersion int) error {
-	recoveryRoot := filepath.Join(pb.DataDir(), core.LocalBackupsDirName, "migrations")
+	recoveryRoot := migrationRecoveryFolder(pb.DataDir())
 	base := migrationRecoveryName(fromVersion, toVersion)
 	if err := os.MkdirAll(recoveryRoot, 0o700); err != nil {
 		return err

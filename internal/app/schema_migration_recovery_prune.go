@@ -93,7 +93,7 @@ func letGoOfPassedMigrationRecoveryPoints(app core.App) {
 // letGoOfMigrationRecoveryPoints applies the rule to the points of a data
 // folder at schema current, and names the points it removed.
 func letGoOfMigrationRecoveryPoints(dataDir string, current int) ([]string, error) {
-	root := filepath.Join(dataDir, core.LocalBackupsDirName, "migrations")
+	root := migrationRecoveryFolder(dataDir)
 	entries, err := os.ReadDir(root)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil

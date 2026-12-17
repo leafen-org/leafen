@@ -6,12 +6,11 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerAccessRequestRoutes(event *core.ServeEvent) {
-	limit := apis.BodyLimit(accessRequestMaxBodyBytes)
+	limit := requestBodyLimit(accessRequestMaxBodyBytes)
 	event.Router.Route(accessRequestPageCreateMethod, apiRoot+accessRequestPageCreatePath, createPageAccessRequestRoute).Bind(limit)
 	event.Router.Route(accessRequestGuestCreateMethod, apiRoot+accessRequestGuestCreatePath, createGuestAccessRequestRoute).Bind(limit)
 	registerWorkspaceMembershipRequestRoutes(event)
@@ -171,6 +170,11 @@ func accessRequestError(event *core.RequestEvent, err error) error {
 		return answerPageHeld(event, pageID, busy)
 	}
 	switch {
+	case errors.Is(err, errAccessRequestEmailInvalid):
+		// An address no one can be added by is refused as adding it directly is.
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, refusalMessage("Check the request.", refusalReason(err)))
+	case errors.Is(err, errAccessRequestAlreadyMember):
+		return apiError(event, http.StatusBadRequest, errorCodeAccessRequestAlreadyMember, refusalMessage("Check the request.", refusalReason(err)))
 	case errors.Is(err, errAccessRequestInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeAccessRequestInvalid, refusalMessage("Check the request.", refusalReason(err)))
 	case errors.Is(err, errGuestRequestNeedsFullAccess):
@@ -188,8 +192,10 @@ func accessRequestError(event *core.RequestEvent, err error) error {
 	case isDLPPolicyDecisionError(err):
 		// Approving a share the DLP policy blocks says so, as the share would.
 		return writeDLPPolicyError(event, err, "access-request")
-	case errors.Is(err, errWorkspaceMemberAddDisabled):
-		return apiError(event, http.StatusForbidden, errorCodeWorkspaceMemberAddDisabled, "Adding members is turned off.")
+	}
+	// Approving adds or invites whoever was asked for, refused as adding them directly is.
+	if refused, answer := answerWorkspaceMemberAddRefusal(event, err); refused {
+		return answer
 	}
 	// What stopped it is logged by its code, for the diagnostic reference.
 	return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAccessRequestFailed, "The request couldn't be handled.",

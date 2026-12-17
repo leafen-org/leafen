@@ -27,6 +27,7 @@ import (
 //   - lists come a page at a time by their cursor, each item once, up to
 //     the contract's bound.
 func TestAPIContract(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the contract test starts the server program; skipped with -short")
 	}

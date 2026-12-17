@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -154,10 +153,10 @@ func registerDatabasePageLayoutRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+databasePageLayoutPath, readDatabasePageLayout)
 	event.Router.PUT(apiRoot+databasePageLayoutPath, func(request *core.RequestEvent) error {
 		return writeDatabasePageLayout(request, false)
-	}).Bind(apis.BodyLimit(databasePageLayoutMaxBodyBytes))
+	}).Bind(requestBodyLimit(databasePageLayoutMaxBodyBytes))
 	event.Router.DELETE(apiRoot+databasePageLayoutPath, func(request *core.RequestEvent) error {
 		return writeDatabasePageLayout(request, true)
-	}).Bind(apis.BodyLimit(databasePageLayoutMaxBodyBytes))
+	}).Bind(requestBodyLimit(databasePageLayoutMaxBodyBytes))
 }
 
 func readDatabasePageLayout(event *core.RequestEvent) error {

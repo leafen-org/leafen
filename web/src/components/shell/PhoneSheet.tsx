@@ -17,6 +17,7 @@ import headFit from "./PhoneSheetHeadFit.module.css";
 import markStyles from "./PhoneSheetMarks.module.css";
 import { useSheetBodyDrag, type SheetLanding } from "./sheetBodyDrag";
 import { useSheetDrag } from "./sheetGripDrag";
+import { useSheetRise } from "./sheetRise";
 import parts from "./PhoneSheetRowParts.module.css";
 import windowStyles from "./PhoneSheetWindow.module.css";
 import { useInSheetWindow } from "./sheetWindow";
@@ -249,6 +250,7 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
   // Its rows pull it down too, once they stand at their top (sheetBodyDrag.ts).
   const bodyRef = useRef<HTMLDivElement>(null);
   useSheetBodyDrag(bodyRef, size !== "screen" && !halfOpen && !windowed, onClose, settle);
+  useSheetRise(bodyRef, size === "full" && !windowed);
   // A keyboard that shortens the window leaves a half sheet the height it had without one (PhoneSheet.module.css).
   useLayoutEffect(() => size === "half" && !appleTouchDevice() ? followKeyboardShortening(bodyRef.current?.parentElement) : undefined, [size]);
   // The heads its screens name, the one named last shown (usePhoneSheetHead).
@@ -271,9 +273,11 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
   const closes = closeButton && !headAction;
   const sheet = (
     <SheetContext.Provider value={context}>
-      {/* Over a modal window (the share window on a phone) a sheet is the modal's own top layer: its page-wide inert leaves it alone. */}
-      <Backdrop className={windowed && size === "full" ? `${styles.shade} ${windowStyles.goesOn}` : styles.shade} style={layer} {...shadePress} data-phone-sheet-shade data-press-keeps-focus
-        data-react-aria-top-layer="" data-apple={apple} />
+      {/* Over a modal window (the share window on a phone) a sheet is the modal's own top layer: its page-wide inert leaves it alone.
+          A window in a wider touch screen's middle stands over the darker shade of a short list (.menuShade), in either theme, as the
+          toolbar's lists' window does (DatabaseTouchMenuWindow); one going on in its place adds none. */}
+      <Backdrop className={windowed && size === "full" ? `${styles.shade} ${windowStyles.goesOn}` : windowed ? `${styles.shade} ${styles.menuShade}` : styles.shade}
+        style={layer} {...shadePress} data-phone-sheet-shade data-press-keeps-focus data-react-aria-top-layer="" data-apple={windowed ? undefined : apple} />
       <div ref={sheetRef} className={windowed ? `${styles.sheet} ${windowStyles.window}` : styles.sheet} style={layer} role="dialog"
         data-react-aria-top-layer="" data-apple={apple} data-sheet-window={windowed ? "true" : undefined}
         aria-label={label ?? (typeof title === "string" ? title : undefined)}

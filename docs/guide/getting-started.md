@@ -41,9 +41,11 @@ Leafen window that is open follows each step it finishes.
    one-time code comes with it. Opened from the outside internet without
    that address, the page says where to find it instead; a server started
    with a setup code (a hosting template makes one) asks for it under the
-   name, with where it is. Type your **Name** over the made-up one filled in —
-   "Others see you by this name. You can change it any time." — and choose
-   **Continue**. You are the first
+   name, with where it is. Type your **Name** — "Others see you by this
+   name. You can change it any time." — and choose **Continue**; the empty
+   field shows a made-up name, which is yours if you type none. Where the
+   server's scheduled backups are off, the page says so: you turn them on in
+   Server admin › Backups once you are in. You are the first
    person here, so you look after this Leafen: you are its administrator and
    the owner of its first workspace. No email or password is asked for; you
    can add one later in Settings › Account (the row with your name) as a
@@ -61,29 +63,53 @@ Leafen window that is open follows each step it finishes.
    **Later** leaves it as it is. A server started with an address of its own
    (`LEAFEN_PUBLIC_URL`) shows that address here instead, with **Done**. The
    ways are explained in [Outside address](outside-address.md).
-4. **Connect your AI agents.** **Copy text** copies a text you paste into an
-   agent such as Claude Code or Codex, and the agent connects itself; the
-   step goes on once Leafen sees it connected. An agent connected this way
-   reaches all you reach; the line under the key's says how to give one less,
-   an MCP token for one workspace. **Later** skips it: you can
-   connect one any time from the workspace name in the sidebar › **Connect an
-   AI agent** ([Agents](agents.md)) — in the desktop app, in your browser,
-   where its pages open.
+4. **Connect your AI agents.** **Copy text** copies a text you paste into the
+   chat with an AI agent that works on your computer, such as Claude Code or
+   Codex, and the agent connects itself once you allow it; a moving example
+   under the button shows it, and the step goes on once Leafen sees the agent
+   connected. An app that only chats connects under **The text and other
+   ways** instead. An agent connected this way reaches all you reach; the line
+   under the key's says how to give one less, an MCP token for one workspace.
+   **Later** skips it: you can connect one any time from the workspace name in
+   the sidebar › **Connect an AI agent** ([Agents](agents.md)).
 
 Leafen then shows its start screen, the same in a browser at the server's
-address and in the desktop app's window: a line on the server, a **Pages**
-card, a **Messenger** card (under construction) and, for you as its
-administrator, a **Server** line that opens the server admin page. **Pages** opens the
+address and in the desktop app's window: a line on the server, then large
+icons over their names — **Pages**, **Messenger**, **Drive** and **Office**
+(the messenger, the drive and the office are in early access and say
+**Early access** under their names), under a thin line the apps installed and, for you as its
+administrator, **Add app** —, and under the icons **Add a device**,
+**Connect an AI agent** and, for you as its administrator, **Server**, which
+opens the server admin page. **Pages** opens the
 workspace on its welcome page: in a browser right there, at the server's
-address followed by `/pages`; from the desktop app in your browser, logged in
+address followed by `/pages`; in the desktop app in its window
 ([Desktop and phone apps](desktop-and-phone-apps.md#the-start-screen)).
 Later visits to the server's address show the start screen too; **Pages**
 then opens your start page, the page you visited last unless you chose
 another. A link to a page, to a workspace's Home or to a workspace still
-opens it directly; `/home` opens the Home of the workspace you were in.
+opens it directly; `/pages/home` opens the Home of the workspace you were in.
 A step left for **Later**
 waits in Settings › **Preferences** › **Install** › **Finish what was skipped
 at install**.
+
+## What the start screen opens
+
+Leafen runs four services on one server, and one account signs in to them
+all:
+
+- **Pages**: the workspace's pages and databases. The rest of this chapter
+  starts there; [Pages](pages.md) and [Databases](databases.md) go on.
+- **Messenger**: channels, direct messages, threads and huddles with your
+  team; a team moving from Slack brings its messages along
+  ([Messenger](messenger.md)).
+- **Drive**: your files and folders, and sharing them with others
+  ([Drive](drive.md)).
+- **Office**: Word, Excel, PowerPoint and Hangul files, opened and edited
+  from the drive ([Word, Excel, PowerPoint and Hangul files](office.md)).
+
+Under the thin line are the apps the server's administrator added with **Add
+app**: services of their own, such as a team quiz or an app an agent made for
+you ([Apps](apps.md)).
 
 ## Your workspace
 
@@ -105,7 +131,9 @@ described in [The interface](interface.md).
 
 1. In the sidebar, choose **New** (the pencil at the top) and then **Page**.
    A new page opens in full, its title field ready: the sidebar lists it
-   under **Private** as **New page** until you name it.
+   under **Private** as **New page** until you name it. Left with nothing in
+   it — no title, words, icon or cover — when you open another page, it goes
+   and is listed nowhere, not even in the trash.
 2. Type a title and press Enter: the caret moves into the page.
 3. Type. Each paragraph is a block. Type **/** to choose another kind of
    block — a heading, a to-do, a table, an image, a database — from the menu,
@@ -116,8 +144,11 @@ The **+** beside **Private** (**Add a page**) also makes a page at once.
 While the Private section lists two pages or fewer, and always on a phone, it ends with **Add new**,
 which opens the add window instead: **Empty page**, **Empty database**, the
 workspace's **Existing data sources** and database **Templates**, with **Add
-to** at its top to choose where it goes. **New** › **Database** opens the same
-window for a database.
+to** at its top to choose where it goes. Typing in its search field turns them
+into one list — **Top results** (the data sources the words find),
+**Templates** and **More options** (a new page or database named what you
+typed) — and Enter makes the highlighted row, the first at the start.
+**New** › **Database** opens the same window for a database.
 
 An empty new page shows **Get started** at its foot, with **Database**,
 **Form** and **More starter options**, to turn it into a database or a form
@@ -164,7 +195,8 @@ logged in, not with a password.
    choose **Scan a QR code** where the device has a camera.
 
 The line under that button always says where the code comes from: "Get a
-code on a logged-in device: sidebar → workspace name → Add a device." Right
+code on a logged-in device: sidebar → workspace name → Add a device (in the
+messenger, Sign in on mobile)." Right
 under it is **Log in with AI**, where an agent connected to Leafen approves
 the login the browser shows. Below that the screen offers **Log in with
 email**, **Log in with a passkey**, **Continue with** each login provider
@@ -176,7 +208,7 @@ on the server ([Self-hosting](../self-hosting.md#logging-in-on-another-device)).
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
-| Setup code | Printed in the setup address after `#code=`, or `LEAFEN_SETUP_CODE` (at least 8 characters) | Asked only from the outside internet; from the server's own network (the same computer, a private network, Tailscale) the setup takes a name alone. Wrong codes are limited by address. |
+| Setup code | Printed in the setup address after `#code=`, or `LEAFEN_SETUP_CODE` (at least 8 characters) | Asked only from the outside internet, and at a public name behind a proxy that doesn't pass each visitor's own address on; from the server's own network (the same computer, a private network, Tailscale) the setup takes a name alone. Wrong codes are limited by address. |
 | Name | Asked once; changed in Settings › Account | The only thing the first run needs. |
 | Language | The browser's language until you choose; 58 languages | Settings › Preferences › Language. |
 | Workspace name | `<your name>’s Space`, up to 65 characters | Changed in Settings › General. |
@@ -196,6 +228,9 @@ on the server ([Self-hosting](../self-hosting.md#logging-in-on-another-device)).
   or under a page, database or teamspace) with Markdown content.
 - `notion-get-setup-guide` gives the guide the server hands every agent when
   it connects.
+- An agent connection also has the messenger's and the drive's own tools,
+  `messenger-…` and `drive-…` ([Messenger](messenger.md#for-agents-and-the-api),
+  [Drive](drive.md#for-agents-and-the-api)).
 - `leafen account device-code` on the server makes a login code for an
   account, for a person with no logged-in device or for an agent's own
   browser ([Installing Leafen](../install.md#for-agents)).
@@ -215,6 +250,9 @@ on the server ([Self-hosting](../self-hosting.md#logging-in-on-another-device)).
 - [Concepts](concepts.md)
 - [The interface](interface.md)
 - [Pages](pages.md)
+- [Messenger](messenger.md)
+- [Drive](drive.md)
+- [Apps](apps.md)
 - [Editor blocks](editor-blocks.md)
 - [Workspaces and members](workspaces-and-members.md)
 - [Language and time](language-and-time.md)

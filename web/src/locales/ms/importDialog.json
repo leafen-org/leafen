@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion tidak lagi menerima token sambungan ini. Tambah token baharu.",
   "notionUnreachable": "Tidak dapat menghubungi Notion. Pastikan pelayan ini boleh mengakses internet, kemudian cuba lagi.",
   "notionLimited": "Notion meminta agar menunggu: terlalu banyak permintaan buat masa ini. Cuba lagi sebentar lagi.",
+  "notionLimitedWithWait": "Notion meminta untuk menunggu: terlalu banyak permintaan buat masa ini.",
+  "notionBlocked": "Notion telah menyekat akses API sambungan ini, dan mencuba lagi tidak akan membuka sekatan itu. Hubungi sokongan Notion.",
   "notionFailed": "Notion tidak menjawab permintaan itu. Cuba lagi sebentar lagi.",
   "cantScanRoots": "Tidak dapat mengimbas item peringkat teratas Notion",
   "fileRetryFinished": "Cubaan semula salinan fail selesai: {{copied}} disalin, {{skipped}} dilangkau.",
@@ -434,7 +436,7 @@
     "leafenCard": "Pulihkan arkib yang dieksport daripada Leafen",
     "subtitle": "Bawa data anda ke Leafen daripada fail atau aplikasi lain",
     "toolsTitle": "Import daripada alat lain",
-    "toolsDescription": "Aplikasi memindahkan kandungan daripada alat lain"
+    "toolsDescription": "Pemalam halaman memindahkan kandungan daripada alat lain"
   },
   "kindWindow": {
     "title": "Import {{name}} ke Leafen",
@@ -497,7 +499,12 @@
     "toolMigration": "Import daripada {{name}}",
     "toolAgain": "Untuk mengimport semula, buka kad {{name}} di bawah “Import daripada alat lain”.",
     "peopleKept_other": "{{count}} orang Notion mengekalkan nama Notion mereka. Padankan mereka dengan ahli dalam Tetapan → Orang → Orang diimport.",
-    "peopleKeptOpen": "Buka orang diimport"
+    "peopleKeptOpen": "Buka orang diimport",
+    "peopleNotInvited_other": "{{count}} orang Notion belum dijemput kerana terlalu banyak jemputan sedang menunggu, dan mereka mengekalkan nama Notion masing-masing. Setelah orang yang dijemput menyertai, jemputan yang menunggu dibatalkan, atau pentadbir mencipta akaun mereka, mengimport semula akan menjemput selebihnya.",
+    "peopleNotInvitedOpen": "Lihat jemputan tertunda",
+    "peopleMailLater_other": "E-mel jemputan untuk {{count}} orang Notion yang dijemput akan dihantar kemudian, secara giliran, yang terakhir sekitar {{time}}. Untuk menghubungi mereka lebih awal, salin pautan jemputan mereka dalam Tetapan → Orang.",
+    "peopleMailUnsent_other": "Tiada e-mel jemputan dihantar kepada {{count}} orang Notion yang dijemput. Salin pautan jemputan mereka dalam Tetapan → Orang dan sampaikan kepada mereka.",
+    "peopleInviteRefused_other": "{{count}} orang Notion tidak dibenarkan masuk ke ruang kerja, kerana peraturan pelayan ini atau organisasi mereka. Setelah pentadbir mengubah peraturan itu, mengimport semula akan menjemput mereka."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -579,6 +586,8 @@
     "phaseAlmostDone": "hampir siap",
     "leftAbout": "Kira-kira {{time}} lagi",
     "leftAlmostDone": "Hampir siap",
+    "notionWaiting": "Notion meminta Leafen menunggu buat masa ini. Ia akan diteruskan secara automatik dalam kira-kira {{time}}.",
+    "notionWaitingShort": "Notion meminta Leafen menunggu buat masa ini. Ia akan diteruskan secara automatik tidak lama lagi.",
     "durationHours_other": "{{count}} jam",
     "durationMinutes_other": "{{count}} minit",
     "phaseStill": "tidak berubah selama {{time}} — ia terus berjalan sendiri",
@@ -628,6 +637,7 @@
     "open": "Buka halaman yang diimport",
     "failure": {
       "provider": "Notion menolak atau tidak membalas permintaan. Cuba lagi sebentar nanti.",
+      "providerBlocked": "Notion telah menyekat akses API sambungan ini, dan mencuba lagi tidak akan membuka sekatan itu. Setelah sokongan Notion membuka sekatan itu, cuba lagi; apa yang sudah dipindahkan akan kekal.",
       "tokenRejected": "Notion tidak lagi menerima token sambungan. Salin semula token integrasi (atau cipta yang baharu) dan sambungkannya, kemudian cuba lagi; apa yang telah dipindahkan kekal.",
       "connection": "Sambungan Notion tidak boleh digunakan: integrasi telah dibuang atau tokennya berubah. Sambungkan semula, kemudian cuba lagi.",
       "scope": "Notion tidak membenarkan sambungan membaca halaman yang anda pilih. Kongsi semula halaman itu dengan integrasi, kemudian cuba lagi.",
@@ -713,28 +723,33 @@
   "tools": {
     "windowTitle": "Pindah daripada {{name}}",
     "stagingName": "Memindahkan daripada {{name}}",
-    "bundleRefused": "Tidak dapat mengimport pakej. Cuba cipta semula pakej itu dalam aplikasi.",
-    "bundleRefusedWhy": "Tidak dapat mengimport pakej — {{detail}}. Betulkannya dalam aplikasi dan cipta semula.",
-    "bundleUnreadable": "Tidak dapat membaca fail bundel yang dibuat oleh aplikasi. Cuba cipta semula dalam aplikasi.",
-    "bundleNotFitting": "Leafen tidak dapat mengimport sebahagian daripada bundel yang dibuat oleh aplikasi. Cipta semula dalam aplikasi, dan jika masih tidak berjaya, beritahu pembuat aplikasi itu.",
+    "bundleRefused": "Tidak dapat mengimport bundel. Cuba buat semula dalam pemalam.",
+    "bundleRefusedWhy": "Tidak dapat mengimport bundel — {{detail}}. Betulkan dalam pemalam dan buat semula.",
+    "bundleUnreadable": "Tidak dapat membaca fail bundel yang dibuat oleh pemalam. Cuba buat semula dalam pemalam.",
+    "bundleNotFitting": "Leafen tidak dapat mengimport sebahagian daripada bundel yang dibuat oleh pemalam. Buat semula dalam pemalam, dan jika masih tidak berjaya, beritahu pembuat pemalam.",
     "bundleStopped": "Leafen berhenti semasa membawa masuk bundel. Cuba lagi.",
     "chooseRoot": "Pilih halaman teratas untuk dipindahkan",
     "again": "Mengimport semula daripada pakej baharu",
     "againLead": "Menjalankan semula pelan terakhir: perkara baharu akan masuk, perubahan dalam {{name}} akan dikemas kini, dan perubahan yang anda buat dalam ruang kerja ini akan kekal.",
     "earlier": "Anda pernah memindahkan kandungan daripada alat ini ke ruang kerja ini. Memindahkan kandungan yang sama sekali lagi akan meneruskan import itu; yang lain dipindahkan secara berasingan.",
     "earlierFailed": "Tidak dapat memuatkan apa yang dipindahkan daripada alat ini sebelum ini",
+    "driveVaults": "Vault Obsidian di pemacu anda",
+    "driveVaultsFailed": "Tidak dapat memuatkan vault di pemacu anda",
+    "driveVaultsUnread_other": "Tidak dapat membaca {{count}} vault di pemacu anda",
+    "driveVaultGetting": "Mendapatkan vault {{name}} daripada pemacu anda…",
+    "driveVaultFailed": "Tidak dapat mengambil vault {{name}} daripada pemacu anda. Pilihnya semula untuk mencuba lagi.",
     "staging": {
       "place": "Mencipta tempat untuk import",
       "upload": "Memuat naik pakej",
       "import": "Menyemak dan mengimport pakej"
     },
     "stagingLead": "Apabila selesai, draf tentang perkara yang akan dipindahkan akan muncul. Tempat ini dipadamkan selepas import selesai.",
-    "findTitle": "Cari aplikasi lain",
-    "findMore": "Aplikasi yang berpindah daripada alat lain",
-    "findFirst": "Aplikasi yang berpindah daripada alat seperti Obsidian",
+    "findTitle": "Cari pemalam lain",
+    "findMore": "Pemalam yang memindahkan kandungan daripada alat lain",
+    "findFirst": "Pemalam yang memindahkan kandungan daripada alat seperti Obsidian",
     "scanning": "Membaca pakej {{name}}…",
     "scanContinues": "Anda boleh menutup tetingkap ini. Leafen terus membaca himpunan {{name}}; buka semula untuk melihat apa yang dipindahkan.",
-    "scanFailed": "Pembacaan pakej terhenti. Hantar semula daripada aplikasi.",
+    "scanFailed": "Proses membaca bundel terhenti. Hantar semula daripada pemalam.",
     "draftLead": "Memindahkan semuanya seperti asalnya daripada {{name}}. Semak apa yang dipindahkan dan ke mana.",
     "filesSkipped_other": "{{count}} fail tidak dapat dipindahkan.",
     "phaseReading": "Membaca {{name}}…",
@@ -751,7 +766,7 @@
       "finish": "menyelesaikan templat dan sejarah baris"
     },
     "failure": {
-      "file": "Fail daripada {{name}} tidak dapat disalin. Cuba lagi; jika masih gagal, abaikan fail itu dan hantar semula daripada aplikasi.",
+      "file": "Fail daripada {{name}} tidak dapat disalin. Cuba lagi; jika masih gagal, kecualikan fail itu dan hantar semula daripada pemalam.",
       "people": "Proses memadankan orang {{name}} dengan ahli terhenti. Cuba lagi daripada Tetapan → Import."
     }
   },

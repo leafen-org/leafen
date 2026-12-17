@@ -33,14 +33,18 @@ var (
 )
 
 // accountDeletionBlockedError is what keeps a person's account from being
-// deleted yet, by the preview's blocker.
-type accountDeletionBlockedError struct{ blocker string }
+// deleted yet, by the preview's blocker and, for one a service gives, the
+// service and what it says (service_account_deletion.go).
+type accountDeletionBlockedError struct {
+	blocker string
+	keeping *accountDeletionKeeping
+}
 
 func (blocked accountDeletionBlockedError) Error() string { return errorCodeAccountDeletionBlocked }
 func (blocked accountDeletionBlockedError) Is(target error) bool {
 	return target == errAccountDeletionBlocked ||
-		(blocked.blocker == accountDeletionBlockerLegalHold || blocked.blocker == accountDeletionBlockerLegalHoldCustodian) &&
-			target == errLegalHoldPreventsPermanentDelete
+		(blocked.blocker == accountDeletionBlockerLegalHold || blocked.blocker == accountDeletionBlockerLegalHoldCustodian ||
+			blocked.blocker == accountDeletionBlockerServiceLegalHold) && target == errLegalHoldPreventsPermanentDelete
 }
 
 // accountDeletionRefusal is how a deletion the blocker keeps from going
@@ -48,8 +52,15 @@ func (blocked accountDeletionBlockedError) Is(target error) bool {
 // (workspaceSettingsDialog's accountDeletionBlocked…), whoever asks: the
 // person signed in, or their agent's key before the person is asked
 // (mcp_action_current_values.go). It is no refusal when nothing blocks it.
-func accountDeletionRefusal(blocker string) (status int, code, message string) {
+func accountDeletionRefusal(blocker string, keeping *accountDeletionKeeping) (status int, code, message string) {
 	switch blocker {
+	case accountDeletionBlockerServiceOwnership, accountDeletionBlockerServiceLegalHold:
+		said := accountDeletionKeeping{}
+		if keeping != nil {
+			said = *keeping
+		}
+		said.Blocker = blocker
+		return keptAccountRefusal(&said)
 	case accountDeletionBlockerLastAdministrator:
 		return http.StatusConflict, errorCodeAccountDeletionBlocked,
 			"You're this server's only administrator. Make someone else an administrator before you delete your account."
@@ -171,8 +182,10 @@ func accountDeletionPreview(app core.App, userID string) (accountDeletionPreview
 	}
 	if shared == 1 {
 		preview.Blocker = accountDeletionBlockerSharedOrganization
+		return preview, nil
 	}
-	return preview, nil
+	// A service beside the documents may keep it too (service_account_deletion.go).
+	return preview, previewServiceKeeping(&preview, userID)
 }
 
 func startAccountDeletion(rooms workspaceRoomInvalidator) func(*core.RequestEvent) error {
@@ -183,12 +196,12 @@ func startAccountDeletion(rooms workspaceRoomInvalidator) func(*core.RequestEven
 		}
 		input := accountDeletionInput{}
 		if err := event.BindBody(&input); err != nil {
-			return accountDeletionError(event, errAccountDeletionInvalid, "bind")
+			return accountDeletionError(event, bodyRefusal(errAccountDeletionInvalid, "account deletion", err), "bind")
 		}
 		input.RequestID = strings.TrimSpace(input.RequestID)
 		if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > maxAccountDeletionRequestIDRunes ||
 			strings.TrimSpace(input.Email) == "" || len(input.Email) > maxAuthEmailLength {
-			return accountDeletionError(event, errAccountDeletionInvalid, "validate")
+			return accountDeletionError(event, refuse(errAccountDeletionInvalid, "%s", accountDeletionProblem(input)), "validate")
 		}
 		if !accountDeletionConfirmed(user, input.Email) {
 			return accountDeletionError(event, errAccountDeletionConfirmationMismatch, "confirm")
@@ -208,7 +221,7 @@ func startAccountDeletion(rooms workspaceRoomInvalidator) func(*core.RequestEven
 				return err
 			}
 			if preview.Blocker != accountDeletionBlockerNone {
-				return accountDeletionBlockedError{blocker: preview.Blocker}
+				return accountDeletionBlockedError{blocker: preview.Blocker, keeping: preview.Keeping}
 			}
 			state, err := loadAdministratorAccountState(txApp, user.Id)
 			if err != nil {
@@ -383,11 +396,11 @@ func accountDeletionError(event *core.RequestEvent, err error, stage string) err
 	blocked := accountDeletionBlockedError{}
 	switch {
 	case errors.As(err, &blocked):
-		if refusal, refusedCode, said := accountDeletionRefusal(blocked.blocker); refusal != 0 {
+		if refusal, refusedCode, said := accountDeletionRefusal(blocked.blocker, blocked.keeping); refusal != 0 {
 			status, code, message = refusal, refusedCode, said
 		}
 	case errors.Is(err, errAccountDeletionInvalid):
-		status, code, message = http.StatusBadRequest, errorCodeAccountDeletionInvalid, "Check the account deletion request."
+		status, code, message = http.StatusBadRequest, errorCodeAccountDeletionInvalid, refusalMessage("Check the account deletion request.", refusalReason(err))
 	case errors.Is(err, errAccountDeletionConfirmationMismatch):
 		status, code, message = http.StatusBadRequest,
 			errorCodeAccountDeletionConfirmationMismatch, "The email doesn't match your account."

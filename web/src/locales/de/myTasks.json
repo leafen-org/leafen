@@ -23,6 +23,7 @@
   "loading": "Aufgaben werden geladen…",
   "failed": "Aufgaben konnten nicht geladen werden.",
   "tryAgain": "Erneut versuchen",
+  "viewsFailed": "Deine gespeicherten Ansichten konnten nicht geladen werden. Dies ist die Standardansicht.",
   "couldntSave": "Speichern fehlgeschlagen.",
   "orderFull": "Diese Ansicht kann keine weiteren manuell platzierten Aufgaben aufnehmen, daher wurde diese Position nicht gespeichert.",
   "couldntCreate": "Aufgabe konnte nicht erstellt werden",

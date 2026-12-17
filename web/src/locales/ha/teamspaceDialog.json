@@ -52,6 +52,7 @@
     "left": "An bar sararin ƙungiya",
     "joinedName": "An shiga cikin {{name}}",
     "leftName": "An bar {{name}}",
+    "leftKeptByGroups": "Har yanzu kuna cikin {{name}} ta hanyar rukunin {{groupNames}}.",
     "duplicated": "An kwafa sararin ƙungiya"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Kowa a cikin wurin aiki yana cikin sararin ƙungiya na asali, don haka ba za a iya cire kowa daga gare shi ba.",
     "lastOwner": "Sararin ƙungiya yana buƙatar aƙalla mai sararin ƙungiya ɗaya. Da farko, a sa wani ya zama mai sararin ƙungiya.",
     "defaultRequired": "Dole ne filin aiki ya kasance da aƙalla sararin ƙungiya na asali ɗaya.",
-    "conflict": "Sararin ƙungiya ya canza a tsakanin. A duba shi sannan a sake gwadawa."
+    "conflict": "Sararin ƙungiya ya canza a tsakanin. A duba shi sannan a sake gwadawa.",
+    "membersDenied": "Ba za ku iya canza membobin wannan sararin ƙungiyar ba. Tambayi ɗaya daga cikin masu wannan sararin.",
+    "archiveDenied": "Masu wannan sararin ƙungiyar ne kawai za su iya ajiye shi a tarihi ko dawo da shi. Tambayi ɗaya daga cikinsu.",
+    "defaultDenied": "Mai wurin aikin da ya mallaki wannan sararin ƙungiyar ne kawai zai iya mai da shi sararin ƙungiya ta asali.",
+    "accessDenied": "Masu wannan sararin ƙungiya ne kawai za su iya canza matakin shigarsa. Nemi ɗaya daga cikinsu.",
+    "settingsDenied": "Ba a iya canza saitunan wannan sararin ƙungiya ko share shi ba. Nemi ɗaya daga cikin masu shi.",
+    "joinDenied": "Ba a iya shiga wannan sararin ƙungiya kai tsaye ba. Nemi ɗaya daga cikin masu shi.",
+    "requestDenied": "Wannan sararin ƙungiya ba ya karɓar buƙatun shiga.",
+    "leaveDenied": "Kana cikin wannan sararin ƙungiya ta hanyar wata ƙungiya, don haka ba za ka iya barinsa ba."
   },
   "memberList": {
     "search": "Nemo membobi",

@@ -35,6 +35,7 @@ func assembleReplicaFiles(store scheduledBackupStore, root string, key *schedule
 	if err != nil {
 		return 0, 0, err
 	}
+	dropServiceFileEntries(held)
 	var bytes, total int64
 	for _, entry := range held {
 		total += entry.Bytes
@@ -43,7 +44,7 @@ func assembleReplicaFiles(store scheduledBackupStore, root string, key *schedule
 	for _, entry := range held {
 		content, err := key.reader(store, scheduledBackupBlobStorePath(root, key.blobName(entry.SHA256)))
 		if err != nil {
-			return 0, 0, errors.Join(errors.New("the replica's content for "+entry.Path+" is missing"), err)
+			return 0, 0, backupContentUnopened("the replica's content for "+entry.Path, err)
 		}
 		path := filepath.Join(target, filepath.FromSlash(entry.Path))
 		err = errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), restoreScheduledBackupFile(progress.reader(content), path, entry))

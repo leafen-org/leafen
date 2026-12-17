@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -75,6 +76,10 @@ type memoryPressureController struct {
 }
 
 func registerMemoryPressure(event *core.ServeEvent) error {
+	// Idle, the server gives back what its last work left it holding
+	// (memory_idle_release.go).
+	app := event.App
+	serverBackgroundOf(app).run("idle memory release", func(ctx context.Context) { releaseMemoryWhenIdle(ctx, app) })
 	root := strings.TrimSpace(os.Getenv(cgroupRootEnvironment))
 	if root == "" {
 		root = defaultCgroupRoot
@@ -119,28 +124,18 @@ func registerMemoryPressure(event *core.ServeEvent) error {
 				return request.Next()
 			}
 			request.Response.Header().Set("Retry-After", strconv.Itoa(decision.RetryAfterSeconds))
-			if decision.denial == memoryAdmissionSensorUnavailable {
-				return apiErrorWithCause(
-					request,
-					http.StatusServiceUnavailable,
-					errorCodeMemorySensorUnavailable,
-					"The server couldn't check its memory state, so the request didn't start. Try again shortly.",
-					diagnosticOperation(request),
-					"admission",
-					"MEMORY_SENSOR_UNAVAILABLE",
-					decision.cause,
-				)
+			// In the form of the place it came to (refusal_own_form.go).
+			refusal := serverRefusal{
+				status: http.StatusTooManyRequests, code: errorCodeMemoryPressure,
+				message: "The server is stabilizing its memory use. Try again shortly.",
+				stage:   "admission", causeCode: "MEMORY_PRESSURE", cause: decision.cause, position: diagnosticSourcePosition(0),
 			}
-			return apiErrorWithCause(
-				request,
-				http.StatusTooManyRequests,
-				errorCodeMemoryPressure,
-				"The server is stabilizing its memory use. Try again shortly.",
-				diagnosticOperation(request),
-				"admission",
-				"MEMORY_PRESSURE",
-				decision.cause,
-			)
+			if decision.denial == memoryAdmissionSensorUnavailable {
+				refusal.status, refusal.code, refusal.causeCode = http.StatusServiceUnavailable, errorCodeMemorySensorUnavailable,
+					"MEMORY_SENSOR_UNAVAILABLE"
+				refusal.message = "The server couldn't check its memory state, so the request didn't start. Try again shortly."
+			}
+			return refuseInOwnForm(request, refusal)
 		},
 	})
 	return nil

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { AppEvent, AppJobs, AppRun } from "@/appPlatformWire.generated";
+import { formatFileSize } from "@/components/database/files";
 import { countText } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -49,6 +50,8 @@ function runFailure(error: string, t: TFunction) {
     case "server_restarted": return t("apps.jobs.failure.serverRestarted");
     case "output_too_large": return t("apps.jobs.failure.outputTooLarge", { count: Number(detail), bytes: detail });
     case "worker_stopped": return t("apps.jobs.failure.workerStopped");
+    case "module_too_large": return t("apps.jobs.failure.moduleTooLarge", { limit: formatFileSize(Number(detail)) });
+    case "module_not_loaded": return t("apps.jobs.failure.moduleNotLoaded");
   }
   const past = /^the call ran past (.+)$/u.exec(error);
   if (past) return limit(past[1]);

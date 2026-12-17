@@ -1,0 +1,141 @@
+/* What styles.css leaves to a file of its own: the left side's folder tree,
+   a folder's colours, the Storage page, the history and the account's menu. */
+
+.nav-branch { position: relative; padding: 0; gap: 0; }
+.nav-arrow { position: absolute; left: calc(4px + var(--depth) * 16px); display: grid; place-items: center; width: 16px; height: 24px; border-radius: 4px; color: var(--text); }
+.nav-arrow .icon, .nav-arrow svg { transition: transform 0.1s; }
+.nav-arrow.open svg { transform: rotate(90deg); }
+.nav-go {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; height: 100%;
+  padding: 0 16px 0 calc(18px + var(--depth) * 16px); color: inherit; font-weight: inherit; text-align: left;
+}
+.nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-inside { max-height: none; }
+.nav-list > .nav-inside li, .nav-inside li { margin-bottom: 0 !important; }
+.nav-console { margin-top: 12px; }
+.menu-swatches { display: grid; grid-template-columns: repeat(8, 30px); gap: 8px; padding: 4px 12px 8px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--on-color); }
+.swatch:hover, .swatch:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+
+.storage-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 16px 0; padding: 8px 8px 8px 16px; border-radius: var(--radius); background: var(--hover); }
+.storage-band.full strong { color: var(--danger); }
+/* The total as the original's: the cloud 32, the label 14/12 in the accent, the amount 32/40 4px under it. */
+/* Storage's head sits 3 higher than a list's, as the original's (title 81, chips 139); its summary 100 high, the table 9 under it. */
+.file-view:not(.home) > .view-head.storage-head { top: 5px; margin-top: -3px; }
+.file-view:not(.home) > .storage-head + :is(.chip-bar, .selection-bar) { top: 64px; }
+.storage-summary { display: flex; align-items: center; gap: 37px; padding: 27px 16px 9px 17px; }
+.storage-total { display: grid; gap: 4px; min-width: 105px; }
+.storage-total > span { line-height: 12px; color: var(--accent); }
+.storage-total strong { font-size: 32px; font-weight: 400; line-height: 40px; }
+/* The services past a line, as the original's: each 73 across, its mark 24, its name 12 in the accent, its size 16. */
+.storage-line { align-self: stretch; width: 1px; margin: 3px -15px 2px 1px; background: var(--line); }
+.storage-service { display: grid; justify-items: center; gap: 0; min-width: 73px; }
+.storage-service > img { margin-bottom: 12px; }
+.storage-service > span:first-of-type { color: var(--accent); font-size: 12px; line-height: 16px; }
+.storage-service > span:last-of-type { margin-top: 8px; font-size: 16px; line-height: 24px; }
+.storage-part { display: grid; gap: 8px; padding-left: 32px; border-left: 1px solid var(--line); }
+
+.activity-list { display: grid; align-content: start; padding: 0 16px; }
+.activity-day { position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: 18px 16px; background: var(--panel); border-bottom: 1px solid transparent; font-size: 16px; font-weight: 400; }
+.activity-row { display: flex; gap: 24px; align-items: flex-start; padding: 20px 0 24px; }
+.activity-row > .avatar { width: 36px; height: 36px; flex: none; }
+/* The drive itself as who did it: its mark in a light round, as the original's. */
+.activity-row > .avatar.activity-drive { display: grid; place-items: center; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.activity-drive > img { width: 22px; height: 22px; }
+.activity-said { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 8px; line-height: 20px; }
+.activity-when { margin-top: -8px; font-size: 12px; color: var(--muted); line-height: 16px; }
+.activity-ended { margin-top: -8px; font-size: 12px; line-height: 16px; color: var(--ok); }
+.activity-ended.declined { color: var(--danger); }
+/* An item named in an activity, as the original's: 28 high, a dark line round 8, its picture 9 in, its name 14/500 9 past it. */
+.activity-item {
+  display: inline-flex; align-items: center; gap: 9px; max-width: 188px; height: 28px; padding: 0 16px 0 9px;
+  border: 1px solid var(--outline); border-radius: 8px; color: var(--text); font-weight: 500;
+}
+.activity-inside { display: flex; padding-left: 29px; position: relative; max-width: 100%; }
+.activity-inside::before { content: ""; position: absolute; left: 12px; top: -6px; width: 9px; height: 10px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.activity-person { display: flex; align-items: center; gap: 8px; }
+.activity-person > span:last-child { display: grid; }
+.activity-person .gone > span:first-child { text-decoration: line-through; }
+
+.account-menu {
+  position: fixed; top: 64px; right: 16px; z-index: 40; width: 372px; padding: 16px; border-radius: 28px;
+  background: var(--bg); box-shadow: 0 1px 3px var(--shade-20), 0 4px 8px var(--shade-8); display: grid; justify-items: center; gap: 12px; text-align: center;
+}
+.account-menu .avatar { width: 80px; height: 80px; font-size: 32px; }
+.account-menu h2 { margin: 0; font-size: 22px; font-weight: 400; overflow-wrap: anywhere; }
+.account-menu .outline-button { text-decoration: none; }
+.account-mail { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.account-out { width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-radius: 20px; background: var(--panel); }
+.account-out:hover { background: var(--hover); }
+a.account-out { color: inherit; text-decoration: none; }
+
+.folder-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; padding: 4px 0 16px; }
+.folder-card { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 4px 0 12px; border-radius: 12px; background: var(--tile); cursor: default; user-select: none; }
+.folder-card:hover { background: var(--hover); }
+.folder-card.selected { background: var(--picked); color: var(--picked-ink); box-shadow: 0 0 0 2px var(--accent); }
+.folder-card.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
+.folder-card-said { flex: 1; min-width: 0; display: grid; font-weight: 500; line-height: 20px; }
+.folder-card-place { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-view > .selection-bar {
+  position: sticky; top: 0; z-index: 4; box-shadow: 0 0 0 4px var(--panel);
+  background: linear-gradient(var(--fill), var(--fill)), var(--panel);
+}
+/* Over the first section's name, as the original's: what is being clicked doesn't move from under the pointer. */
+.file-view.home > .selection-bar { height: 40px; min-height: 0; margin-bottom: -40px; }
+.file-row.selected:hover:not(.file-head), .tile.selected:hover { background: color-mix(in srgb, var(--picked-ink) 8%, var(--picked)); }
+.folder-card.selected:hover { background: color-mix(in srgb, var(--picked-ink) 8%, var(--picked)); }
+.path-bar {
+  position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; height: 57px; padding: 4px; overflow: hidden;
+  background: var(--panel); border-top: 1px solid var(--line);
+}
+.path-part { display: flex; align-items: center; min-width: 0; }
+.path-step { display: flex; align-items: center; gap: 12px; min-width: 0; height: 40px; padding: 0 16px 0 12px; border-radius: 20px; color: var(--text); font-weight: 500; }
+.path-count { color: var(--accent); }
+.nav-branch.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.path-step:disabled { opacity: 1; color: var(--text); }
+.path-step:not(:disabled):hover { background: var(--hover); }
+/* Home's sections as the original's: each name's button 11 out, its chevron 12 in and 12 before the words. */
+/* Its sections' folding mark as large as the original's, in its place 22 across, 8 before the words. */
+.file-view.home .section-toggle { height: 32px; margin: 9px 0 9px -11px; padding: 0 16px 0 12px; gap: 8px; font-size: 16px; }
+.file-view.home .section-toggle > svg { margin-inline: 2px; }
+.file-view.home .section-row .section-toggle { margin: 8px 0 8px -11px; }
+
+/* What names a list stays while it scrolls, as the original's: its title, its chips or what is picked, and its columns. */
+.file-view:not(.home) > .view-head { position: sticky; top: 8px; z-index: 4; background: var(--panel); box-shadow: 0 -8px 0 var(--panel); }
+.file-view:not(.home) > .chip-bar { position: sticky; top: 67px; z-index: 4; background: var(--panel); box-shadow: 0 -5px 0 var(--panel); }
+.file-view:not(.home) > .selection-bar { top: 67px; }
+/* Stuck where they stand, as the original's: its title at 72, its chips at 131, its columns at 175 4 under them. */
+.file-head { position: sticky; top: 111px; z-index: 2; background: var(--panel); box-shadow: 0 -4px 0 var(--panel); }
+.file-view:not(.home) > :is(.chip-bar, .selection-bar) + .file-table { margin-top: 4px; }
+.file-view.home .file-head { top: 0; }
+.file-view.home:has(> .selection-bar) .file-head { top: 44px; }
+
+/* The details pane's tabs share its width and stay over what they show, as
+   the original's; what sticks is measured from inside the pane's padding. */
+.details > .tabs { position: sticky; top: 55px; z-index: 2; gap: 0; margin: -8px -16px 0; background: var(--panel); }
+/* The pane's tabs as the original's: each as wide as its word and an equal share of the rest, the line under the chosen one as wide as its word. */
+.details > .tabs .tab {
+  flex: 1 1 auto; display: grid; grid-template-columns: auto; justify-content: center; align-content: start; row-gap: 10px;
+  padding: 14px 8px 0; border-bottom: 0; font-weight: 500; line-height: 20px;
+}
+.details > .tabs .tab:hover { background: var(--hover); }
+.details > .tabs .tab::after { content: ""; height: 3px; border-radius: 3px 3px 0 0; }
+.details > .tabs .tab.selected::after { background: var(--accent); }
+.details > .details-head, .details > .tabs { flex: none; }
+/* Its head as the original's: the kind's icon 24px in, the name beside it, the close button 40 across, 71 high in all. */
+.details > .details-head { position: sticky; top: -16px; z-index: 2; min-height: 71px; margin: -16px -16px 0; padding: 13px 16px 18px 24px; background: var(--panel); }
+.details > .details-head > .icon-button { width: 40px; height: 40px; }
+/* With tabs, the head and the tabs stay and what is under them scrolls, the
+   original's thin bar at the pane's edge and 16px each side of the content. */
+.details:has(> .tabs) { overflow: hidden; }
+.details:has(> .tabs) > .tabs ~ * { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: -8px -16px -24px; padding: 0 16px 24px; }
+.details:has(> .tabs) > .tabs ~ .details-body.parted { padding: 0 0 24px; }
+.details:has(> .tabs) > .tabs ~ *::-webkit-scrollbar { width: 8px; }
+.details:has(> .tabs) > .tabs ~ *::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
+.details .activity-day { top: 0; }
+.details:not(:has(> .tabs)) .activity-day { top: 102px; }
+/* The pane's activity in the original's measures: the day 56 high and bold, a
+   line's person 18px under it, its items 4px under its time. */
+.details .activity-day { padding: 16px 16px 15px; font-weight: 500; line-height: 24px; }
+.details .activity-row { padding-top: 18px; }
+.details .activity-when { margin-bottom: -4px; }

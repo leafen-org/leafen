@@ -26,16 +26,17 @@ func readDatabaseStarterSourceViews(event *core.RequestEvent) error {
 		Position    string
 		ID          string
 	}{}
-	invalid := func() error {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseStarterInvalid, "Check the database view scope.")
+	invalid := func(problem string) error {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseStarterInvalid, refusalMessage("Check the database view scope.", problem))
 	}
 	if containerID == "" || sourceID == "" || len(containerID) > maxGraphIdentifierLength || len(sourceID) > maxGraphIdentifierLength || len(cursor) > databaseStarterSourceCursorBytes {
-		return invalid()
+		return invalid(firstNonempty(identifierFieldProblem("dataSourceId", sourceID, maxGraphIdentifierLength, true),
+			identifierFieldProblem("the database ID in the path", containerID, maxGraphIdentifierLength, true), queryCursorProblem))
 	}
 	if cursor != "" {
 		raw, err := base64.RawURLEncoding.DecodeString(cursor)
 		if err != nil || json.Unmarshal(raw, &after) != nil || after.ContainerID != containerID || after.SourceID != sourceID || after.Position == "" || after.ID == "" {
-			return invalid()
+			return invalid(queryCursorProblem)
 		}
 	}
 	container := struct {

@@ -26,15 +26,29 @@ func appCatalogIndexRetires(index appCatalogIndex, appID string) bool {
 }
 
 // appCatalogOffered is the entries of a catalog's index a server is shown:
-// a retired app's only where it is installed.
-func appCatalogOffered(index appCatalogIndex, installed map[string]string) []appCatalogApp {
+// a retired app's only where it is installed, and none for an app the
+// executable carries (builtin), which comes and updates with Leafen and shows
+// once, as Leafen's own.
+func appCatalogOffered(index appCatalogIndex, installed map[string]string, builtin map[string]bool) []appCatalogApp {
 	offered := make([]appCatalogApp, 0, len(index.Apps))
 	for _, entry := range index.Apps {
+		if builtin[entry.ID] {
+			continue
+		}
 		if _, has := installed[entry.ID]; has || !appCatalogIndexRetires(index, entry.ID) {
 			offered = append(offered, entry)
 		}
 	}
 	return offered
+}
+
+// appBuiltinIDs are the IDs of the apps the executable carries.
+func appBuiltinIDs() map[string]bool {
+	ids := map[string]bool{}
+	for _, builtin := range loadAppBuiltins() {
+		ids[builtin.Package.Manifest.ID] = true
+	}
+	return ids
 }
 
 // appCatalogRetiredFor reports whether a catalog app is one its catalog no

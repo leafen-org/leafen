@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -85,7 +84,7 @@ type internalConnectionWebhookInput struct {
 }
 
 func registerInternalConnectionWebhookRoutes(event *core.ServeEvent) {
-	limit := apis.BodyLimit(internalConnectionBodyBytes)
+	limit := requestBodyLimit(internalConnectionBodyBytes)
 	event.Router.GET(apiRoot+internalConnectionWebhooksPath, listInternalConnectionWebhooks)
 	event.Router.POST(apiRoot+internalConnectionWebhooksPath, createInternalConnectionWebhook).Bind(limit)
 	event.Router.PATCH(apiRoot+internalConnectionWebhookPath, updateInternalConnectionWebhook).Bind(limit)

@@ -228,16 +228,16 @@ func interactiveAutomationError(event *core.RequestEvent, err error, stage strin
 		status, code, message = graphErr.status, graphErr.code, graphErr.message
 	case isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
-			errorCodeInteractiveAutomationNotFound, "Button, template or target content not found."
+			errorCodeInteractiveAutomationNotFound, automationNotFoundWords
 	case errors.Is(err, errInteractiveAutomationInvalid):
 		status, code, message = http.StatusBadRequest,
 			errorCodeInteractiveAutomationInvalid, interactiveAutomationRefusalMessage("Check what to run.", err)
 	case errors.Is(err, errInteractiveAutomationNotFound):
 		status, code, message = http.StatusNotFound,
-			errorCodeInteractiveAutomationNotFound, "Button, template or target content not found."
+			errorCodeInteractiveAutomationNotFound, interactiveAutomationRefusalMessage(automationNotFoundWords, err)
 	case errors.Is(err, errInteractiveAutomationUnsupported):
 		status, code, message = http.StatusConflict,
-			errorCodeInteractiveAutomationUnsupported, "This action can't run yet."
+			errorCodeInteractiveAutomationUnsupported, interactiveAutomationRefusalMessage("This action can't run yet.", err)
 	case errors.Is(err, errInteractiveAutomationConflict):
 		status, code, message = http.StatusConflict,
 			errorCodeInteractiveAutomationConflict, interactiveAutomationConflictMessage(err)

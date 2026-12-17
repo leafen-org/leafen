@@ -127,3 +127,8 @@ div.field {
 div.field > [data-filter-value-clear] {
   margin-inline-start: -11px;
 }
+
+/* A checkbox's states in a wider touch screen's middle window: 8px under its head. */
+.windowStates {
+  margin-top: 4px;
+}

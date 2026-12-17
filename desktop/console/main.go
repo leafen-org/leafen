@@ -42,13 +42,24 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	// Ctrl+C reaches the program too where it shares the console; where
-	// its output goes elsewhere, it ends a few seconds on.
+	// Ctrl+C reaches the program too where it shares the console, and it
+	// ends as it needs to, clearing what it made or putting a server's data
+	// in order; where its output goes elsewhere, it ends a few seconds on.
 	interrupted := make(chan os.Signal, 1)
 	signal.Notify(interrupted, os.Interrupt)
 	go func() {
 		<-interrupted
-		time.Sleep(5 * time.Second)
+		if onThisConsole(command.Process.Pid) {
+			return
+		}
+		// One that takes the console only now was still starting, and hasn't
+		// heard it: it ends before it does anything.
+		for range 50 {
+			time.Sleep(100 * time.Millisecond)
+			if onThisConsole(command.Process.Pid) {
+				break
+			}
+		}
 		_ = command.Process.Kill()
 	}()
 	err = command.Wait()

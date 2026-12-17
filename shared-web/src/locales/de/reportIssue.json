@@ -1,0 +1,7 @@
+{
+  "title": "Es ist ein Fehler aufgetreten.",
+  "detail": "Versuche es erneut. Wenn das Problem weiterhin besteht, melde es mit der unten angegebenen Referenz.",
+  "reference": "Fehlerreferenz: {{reference}}",
+  "retry": "Erneut versuchen",
+  "report": "Problem melden"
+}

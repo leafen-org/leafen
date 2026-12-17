@@ -1,5 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { historyStepShown } from "@/lib/router";
 import { useSideRowPeekItem } from "@/lib/sideRowPeekLayout";
+import { closeSidePeekOnScreen } from "@/lib/sidePeekMotion";
 
 // A side peek folds the sidebar where the page beside them would be left
 // under this, and gives it back as the peek is narrowed.
@@ -13,14 +15,26 @@ function subscribeWindowWidth(onChange: () => void) {
 /**
  * Whether the side peek beside the page (`open`, with `besidePeek` the room
  * the sidebar, a docked inbox and the peek take) folds the sidebar now. The
- * fold goes as the peek narrows again — unless another item was opened in
- * the peek while it held the sidebar folded: the person went on working
- * beside the wide peek, which then leaves the sidebar folded as if they had
- * folded it (`foldForGood`), after the peek narrows or closes too.
+ * fold goes as the peek narrows again or closes by its own close ("»",
+ * Escape, a press beside it) — unless the person went on beside the wide
+ * peek, which then leaves the sidebar folded as if they had folded it
+ * (`foldForGood`): another item opened in the peek while it held the sidebar
+ * folded, or the way back or forward taking the peek away, the step leaving
+ * the page as it shows.
+ *
+ * Answers too what the person opening the sidebar (the bar's ☰, its key, the
+ * Mac app's menu) does to the peek: the sidebar takes its room back, so a
+ * peek that folds it closes as its "»" closes it, the sidebar opening as it
+ * slides out; beside one that leaves the page room enough, the peek stays.
  */
-export function useSidePeekFoldsSidebar(open: boolean, besidePeek: number, foldForGood: () => void): boolean {
+export function useSidePeekFoldsSidebar(open: boolean, besidePeek: number, foldForGood: () => void): [boolean, () => void] {
   const folds = useSyncExternalStore(subscribeWindowWidth,
     () => open && window.innerWidth - besidePeek < SIDE_PEEK_LEAVES_PAGE, () => false);
+  // Read as the sidebar opens: one press for every fold, so what the shell
+  // hands its bars is not made anew as the fold comes and goes (AppShell).
+  const foldsNow = useRef(folds);
+  foldsNow.current = folds;
+  const sidebarOpened = useCallback(() => { if (foldsNow.current) closeSidePeekOnScreen(); }, []);
   const item = useSideRowPeekItem();
   // The item shown as the peek came to fold the sidebar.
   const foldedFor = useRef<string | null>(null);
@@ -35,5 +49,13 @@ export function useSidePeekFoldsSidebar(open: boolean, besidePeek: number, foldF
       foldForGood();
     }
   }, [folds, item, foldForGood]);
-  return folds;
+  // Taken away by the way back or forward, the peek leaves the sidebar
+  // folded from the frame it goes in, the person's fold from then on.
+  const held = useRef(folds);
+  const leftByHistory = held.current && !open && historyStepShown();
+  useLayoutEffect(() => {
+    held.current = folds;
+    if (leftByHistory) foldForGood();
+  }, [folds, leftByHistory, foldForGood]);
+  return [folds || leftByHistory, sidebarOpened];
 }

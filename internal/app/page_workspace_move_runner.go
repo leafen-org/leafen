@@ -356,9 +356,13 @@ func reindexPageWorkspaceMovePages(app core.App, move storedPageWorkspaceMove, w
 	return nil
 }
 
-// schedulePageWorkspaceMoveFailure has a move whose step keeps failing go
-// back once its attempts are spent, as a block move does
-// (scheduleBlockMoveFailure); one going back tries again.
+// schedulePageWorkspaceMoveFailure has a move whose step fails rest longer
+// after each failure (undo_retry.go) and go back once its attempts are spent,
+// as a block move does (scheduleBlockMoveFailure); one going back tries again
+// the same way and goes on at the longest rest rather than end: stopped part
+// way, its tree's rows would be left split between the two workspaces — pages
+// in one, their blocks or comments in the other — so it holds its pages until
+// they are back.
 func schedulePageWorkspaceMoveFailure(app core.App, jobID, reference string, applyErr error) (bool, error) {
 	job, err := loadStoredJob(app, jobID, "")
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && job.Kind != pageWorkspaceMoveJobKind) {
@@ -373,33 +377,45 @@ func schedulePageWorkspaceMoveFailure(app core.App, jobID, reference string, app
 	}
 	now := time.Now().UTC().UnixMilli()
 	if move.Phase == pageWorkspaceMovePhaseMoving && job.Attempt+1 >= job.MaxAttempts {
-		err = app.RunInTransaction(func(txApp core.App) error {
-			if err := beginPageWorkspaceMoveRollback(txApp, move, errorCodePageWorkspaceMoveUnavailable); err != nil {
-				return err
-			}
-			_, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_jobs}} SET [[attempt]]=0,[[diagnostic_reference]]={:reference},[[updated]]={:now}
-				WHERE [[id]]={:jobId}
-			`).Bind(dbx.Params{"jobId": jobID, "reference": reference, "now": now}).Execute()
-			return err
-		})
+		err = turnPageWorkspaceMoveBack(app, move, reference)
 		if err == nil {
 			logDurableJobDiagnostic(app, errorCodePageWorkspaceMoveUnavailable, reference, jobID,
 				"page-workspace-move.apply", "rollback-scheduled", applyErr)
 		}
 		return true, err
 	}
+	rest, stage := retryRest(job.Attempt), "retry-scheduled"
+	if move.Phase == pageWorkspaceMovePhaseRollingBack {
+		stage = "rollback-retry-scheduled"
+		// Held, its administrators are told after about a day (undo_holds.go).
+		notePageWorkspaceMoveUndoHeld(app, move, reference)
+	}
 	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_jobs}}
-		SET [[attempt]]=MIN([[attempt]]+1, [[max_attempts]]-1),[[diagnostic_reference]]={:reference},
+		SET [[attempt]]=[[attempt]]+1,[[diagnostic_reference]]={:reference},
 			[[not_before]]={:notBefore},[[updated]]={:now}
 		WHERE [[id]]={:jobId} AND [[status]]='queued'
 	`).Bind(dbx.Params{
-		"jobId": jobID, "reference": reference, "notBefore": now + durableJobReadyDelay.Milliseconds(), "now": now,
+		"jobId": jobID, "reference": reference, "notBefore": now + rest.Milliseconds(), "now": now,
 	}).Execute()
 	if err == nil {
 		logDurableJobDiagnostic(app, errorCodePageWorkspaceMoveUnavailable, reference, jobID,
-			"page-workspace-move.apply", "retry-scheduled", applyErr)
+			"page-workspace-move.apply", stage, applyErr)
 	}
 	return true, err
+}
+
+// turnPageWorkspaceMoveBack begins the way back of a move going forward,
+// whose attempts count from 0.
+func turnPageWorkspaceMoveBack(app core.App, move storedPageWorkspaceMove, reference string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
+		if err := beginPageWorkspaceMoveRollback(txApp, move, errorCodePageWorkspaceMoveUnavailable); err != nil {
+			return err
+		}
+		_, err := txApp.DB().NewQuery(`
+			UPDATE {{leafen_jobs}} SET [[attempt]]=0,[[diagnostic_reference]]={:reference},[[updated]]={:now}
+			WHERE [[id]]={:jobId}
+		`).Bind(dbx.Params{"jobId": move.JobID, "reference": reference, "now": time.Now().UTC().UnixMilli()}).Execute()
+		return err
+	})
 }

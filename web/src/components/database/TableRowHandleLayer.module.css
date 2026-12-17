@@ -44,6 +44,6 @@
   width: 16px;
 }
 /* After a wheel under a still pointer, till it moves, no row's "+ ⋮⋮" (pointerHover.ts), as the rows' own margin. */
-:global(:root[data-pointer-still]) .strip {
+:global([data-view-type][data-pointer-still]) .strip {
   visibility: hidden;
 }

@@ -6,29 +6,40 @@
   "building": "În construcție",
   "messengerBuilding": "Mesagerul este în construcție.",
   "messengerSoon": "În curând",
+  "drive": "Drive",
+  "driveKinds": "Instrumente precum Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Instrumente precum Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} conectat",
+  "agentsConnected_few": "{{count}} conectați",
+  "agentsConnected_other": "{{count}} conectați",
+  "officeDocument": "Fișiere Word",
+  "officeSpreadsheets": "Fișiere Excel",
+  "officePresentation": "Fișiere PowerPoint",
+  "officeHwp": "Fișiere Hangul",
   "opening": "Se deschide în browserul tău…",
   "opened": "S-a deschis în browserul tău.",
   "openFailed": "Nu s-a putut deschide în browserul tău. Apasă din nou.",
-  "openAsApp": "Deschide ca aplicație",
-  "openInBrowser": "Deschide în browser",
-  "openingApp": "Se deschide ca aplicație…",
-  "openedInstalled": "Deschis în aplicația instalată.",
-  "openedWindow": "Deschis ca aplicație.",
+  "switchService": "Schimbă serviciul",
+  "startScreen": "Ecran de start",
+  "openOnWeb": "Deschide pe web",
+  "openInAppWindow": "Deschide în fereastra aplicației",
+  "sendingFirst": "Se trimite la server ce ai modificat în această fereastră. Se deschide pe web după ce totul a fost trimis.",
+  "sendingAway": "Serverul nu răspunde, așa că unele modificări făcute în această fereastră nu au fost trimise. Când răspunde, acestea sunt trimise, iar apoi se deschide pe web.",
+  "sendingLeave": "Se trimit la server modificările făcute în această fereastră. După ce totul este trimis, te întorci la servicii.",
+  "sendingStop": "Oprește",
   "openAppFailed": "Nu l-am putut deschide. Apasă din nou.",
   "pagesWindow": {
-    "title": "Deschiderea paginilor ca aplicație",
-    "help": "Paginile, notificările și linkurile se deschid într-o fereastră numai a Leafen, fără file și fără bară de adrese — aplicația instalată de Chrome sau Edge, sau fereastra ei — în loc de o filă de browser.",
-    "noAppBrowser": "Pe acest Mac nu există Chrome sau Edge ca să deschizi paginile ca aplicație, așa că se deschid în browser. În Safari, Fișier › Adaugă în Dock… le transformă în aplicație."
-  },
-  "installOffer": {
-    "title": "Instalează Leafen ca aplicație",
-    "detailMac": "După instalare, are propria pictogramă în Dock și în ⌘Tab, iar aplicația desktop deschide paginile în ea.",
-    "detailWindows": "După instalare, are propria pictogramă pe bara de activități și în meniul Start, iar aplicația desktop deschide paginile în ea.",
-    "install": "Instalează"
+    "atLaunchTitle": "Deschide Pages la pornirea Leafen",
+    "atLaunchHelpHere": "Când pornește Leafen, paginile se deschid imediat în browser, cu autentificarea deja făcută, în locul ecranului de alegere a serviciului. Apăsarea pictogramei Leafen deschide acel ecran."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "O versiune nouă este disponibilă"
+  },
+  "addApp": {
+    "cell": "Adaugă aplicație",
+    "back": "Ecran de pornire"
   },
   "status": {
     "ownHere": "Acest computer este serverul · doar acest computer îl deschide",
@@ -46,19 +57,5 @@
     "moreWorkspaces_other": "{{names}} și încă {{count}}"
   },
   "preferences": "Acest computer",
-  "close": "Închide",
-  "handedOver": {
-    "title": "Paginile se deschid acum în browserul tău",
-    "opened_one": "Fila pe care o aveai deschisă s-a deschis în browser așa cum era.",
-    "opened_few": "Cele {{count}} file pe care le aveai deschise s-au deschis în browser așa cum erau.",
-    "opened_other": "Cele {{count}} de file pe care le aveai deschise s-au deschis în browser așa cum erau.",
-    "unopened_one": "O filă a unui cont care nu mai este conectat la această aplicație nu s-a deschis.",
-    "unopened_few": "{{count}} file ale unor conturi care nu mai sunt conectate la această aplicație nu s-au deschis.",
-    "unopened_other": "{{count}} de file ale unor conturi care nu mai sunt conectate la această aplicație nu s-au deschis.",
-    "left_one": "O pagină cu text pe care serverul nu l-a preluat rămâne doar pe acest dispozitiv.",
-    "left_few": "{{count}} pagini cu text pe care serverul nu l-a preluat rămân doar pe acest dispozitiv.",
-    "left_other": "{{count}} de pagini cu text pe care serverul nu l-a preluat rămân doar pe acest dispozitiv.",
-    "noticesMac": "Notificările continuă să vină de la Leafen în bara de meniu.",
-    "noticesWindows": "Notificările continuă să vină de la Leafen în zona de notificări a barei de activități."
-  }
+  "close": "Închide"
 }

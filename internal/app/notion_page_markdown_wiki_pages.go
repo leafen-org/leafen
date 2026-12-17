@@ -61,6 +61,8 @@ func (reference notionMarkdownReference) pageID() string {
 func (p *pocketBaseYgoPersistence) renameNotionMarkdownTagPages(
 	ctx context.Context, app core.App, principalID string, renames []notionMarkdownRename,
 ) error {
+	// Their versions come after what was typed in them before (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(ctx, app, notionMarkdownRenamedPages(renames)...)
 	pages := []notionMarkdownRename{}
 	for _, rename := range renames {
 		if rename.DatabaseBlockID != "" {

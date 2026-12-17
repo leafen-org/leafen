@@ -1,0 +1,7 @@
+{
+  "title": "Prišlo je do napake.",
+  "detail": "Poskusi znova. Če se napaka ponavlja, jo prijavi s spodnjo referenco.",
+  "reference": "Referenca napake: {{reference}}",
+  "retry": "Poskusi znova",
+  "report": "Prijavi težavo"
+}

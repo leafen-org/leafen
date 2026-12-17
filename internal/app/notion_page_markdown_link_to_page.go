@@ -242,7 +242,8 @@ func notionMarkdownLinkBlockTarget(
 }
 
 // notionMarkdownLinkAddressID is the ID a link's address names: this
-// server's /p/ or /pages/ address, as fetch writes it, or a path of one;
+// server's /p/ or /pages/ address (pagesPageAt), as fetch writes it, or a
+// path of one;
 // one of Notion's web addresses naming what is here, or what a Notion move
 // made here of it (notionAddressHere); or an ID alone. "" for any other.
 func notionMarkdownLinkAddressID(app core.App, workspaceID, origin, address string) (string, error) {
@@ -254,7 +255,7 @@ func notionMarkdownLinkAddressID(app core.App, workspaceID, origin, address stri
 		address = pointed
 	}
 	if !strings.ContainsAny(address, "/:") {
-		address = "/p/" + address
+		address = pagePathPrefix + address
 	}
 	parsed, err := url.Parse(address)
 	if err != nil {
@@ -268,10 +269,8 @@ func notionMarkdownLinkAddressID(app core.App, workspaceID, origin, address stri
 		}
 	}
 	path := strings.TrimSuffix(parsed.Path, "/")
-	for _, prefix := range []string{"/p/", "/pages/"} {
-		if id, named := strings.CutPrefix(path, prefix); named && id != "" && !strings.Contains(id, "/") {
-			return id, nil
-		}
+	if id, named := pagesPageAt(path); named && id != "" && !strings.Contains(id, "/") {
+		return id, nil
 	}
 	return "", nil
 }
@@ -284,7 +283,7 @@ func notionMarkdownLinkPageID(app core.App, id string, database bool) (string, e
 	if database {
 		return "", nil
 	}
-	pageID, _, err := mcpInternalPageID("/p/"+id, pageLinkHere(app))
+	pageID, _, err := mcpInternalPageID(pagePathPrefix+id, pageLinkHere(app))
 	if err != nil {
 		return "", err
 	}

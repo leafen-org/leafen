@@ -4,6 +4,8 @@ import type {
 } from "./nativePageMutationOutbox";
 import { tellPagesNotYetMade } from "./pagesNotYetMade";
 import { notePageMade, notePageMaking } from "./pagesMadeAheadOfLists";
+import type { NativeLaneAnswers } from "./nativeLaneKeeping";
+import { hearRefusedElsewhere, tellRefused, tellRowsRefused } from "./refusedElsewhere";
 
 // How long the outbox stays still before a tab whose pages wait reads it again, and the longest it waits so.
 const STILL_MS = 1_000;
@@ -58,10 +60,23 @@ export interface NativeGraphPagesTracker {
   /** A change kept before this tab opened, moved into the outbox as it opens (one kept past it as a page went). */
   keptBefore(input: Pick<NativeGraphMutation, "mutationId" | "pageId">): void;
   settle(input: NativeGraphMutation): void;
+  /** Marks a settings change or a text that stays kept here as this tab's, which hears another tab's turn refused it (refusedElsewhere.ts). */
+  waitsHere<Delivery extends { state: string }>(input: { mutationId: string }, delivered: Promise<Delivery>): Promise<Delivery>;
+  /**
+   * A change of this tab's kept past the store, which can't be had: its page
+   * waits for it as for one kept in it, until it is answered
+   * (nativePageMutationPastStore.ts).
+   */
+  keptPast(input: NativeGraphMutation): void;
+  /** The changes kept past the store and not yet answered. */
+  keptPastStore(): NativeGraphMutation[];
+  /** One of them went into the store this tab has open: its page waits for the store's changes. */
+  pastIntoStore(input: NativeGraphMutation): void;
   /** Whether an older change to the page, kept or sent, hasn't been answered. */
   olderGraphUnsettled(input: NativeGraphMutation): boolean;
   creationKept(pageId: string): void;
   creationAnswered(pageId: string): void;
+  /** Forgets the pages made here and what was kept past the store, as this device's changes are let go. */
   forgetCreations(): void;
   /**
    * Tells what asks the server about a page that its making waits in this
@@ -89,7 +104,27 @@ function dataSourcesUpserted(operations: readonly unknown[]): string[] {
   return ids;
 }
 
+// The pages whose making this tab heard answered, by any outbox of its, the latest few hundred; and what each tracker
+// of this tab hears it by. A read of the store under way may still find such a making kept, its entry leaving the store
+// only once the step that sent it ends; and an outbox let go (its account signed out and in again in this tab) leaves
+// its step to go on, the one made after hearing nothing of what that step sent. Taken for one still being made, the
+// page waited for an answer already given, and so did what asked the server about it (2026-12-14: a title typed in a
+// new page as the tab reloaded at once, its making sent again by the first of two outboxes the app made as it opened
+// and answered just before the second's first read; the title's send waited on the page, gave up, and the page stayed
+// untitled, 3 in 6 — the tab keeps one outbox for an account now, components/auth/useAccountOutbox.ts).
+const makingsAnswered = new Set<string>();
+const MAKINGS_ANSWERED_MOST = 512;
+const trackersHere = new Set<(pageId: string) => void>();
+function makingAnswered(pageId: string) {
+  makingsAnswered.delete(pageId);
+  makingsAnswered.add(pageId);
+  if (makingsAnswered.size > MAKINGS_ANSWERED_MOST) makingsAnswered.delete(makingsAnswered.values().next().value!);
+  for (const heard of [...trackersHere]) heard(pageId);
+}
+
 export function createNativeGraphPagesTracker(options: {
+  /** What the lane's turns answered, another tab's refusals with them. */
+  answers: NativeLaneAnswers;
   /** Reads what the outbox keeps, or null when there is no store to read. */
   readKept(): Promise<NativeGraphKept | null>;
   /** Watches the outbox's changes; the returned function stops it. */
@@ -107,6 +142,13 @@ export function createNativeGraphPagesTracker(options: {
   // drains, which a step listed before the page was kept could tell
   // meanwhile. What asks the server about one waits for it (pagesNotYetMade).
   const creating = new Set<string>();
+  // A page's making answered by another outbox of this tab: made (or refused) for this one too.
+  const answeredElsewhere = (pageId: string) => {
+    if (!creating.delete(pageId)) return;
+    notePageMade(pageId);
+    announceWaiting();
+  };
+  trackersHere.add(answeredElsewhere);
   const waitingListeners = new Set<() => void>();
   const laneListeners = new Set<(event: NativeGraphLaneEvent) => void>();
   let drains = 0;
@@ -125,6 +167,15 @@ export function createNativeGraphPagesTracker(options: {
   // again, a page read between two of them drew the server's state between,
   // a row trashed then brought back gone for a moment (2026-11-25).
   const keptBeforeOpening = new Map<string, string[]>();
+  // This tab's graph changes kept past the store, by their IDs. A page read
+  // without waiting for them drew what the server held as it answered again:
+  // a line typed while neither could be had went from the screen, the caret
+  // with it, until it was sent two to thirty seconds later (2026-12-13).
+  const past = new Map<string, NativeGraphMutation>();
+  const pastWaits = (pageId: string) => {
+    for (const input of past.values()) if (input.pageId === pageId) return true;
+    return false;
+  };
   let openingRead = true;
   // The changes answered while that first read is under way, which it may still find.
   let answeredWhileOpening: Set<string> | null = null;
@@ -166,12 +217,12 @@ export function createNativeGraphPagesTracker(options: {
   const settle = (input: Pick<NativeGraphMutation, "mutationId" | "pageId">) => {
     answeredWhileOpening?.add(input.mutationId);
     unsettledChanges.delete(input.mutationId);
-    const kept = unsettledGraph.get(input.pageId) ?? [];
+    const wentPast = past.delete(input.mutationId), kept = unsettledGraph.get(input.pageId) ?? [];
     const left = kept.filter((id) => id !== input.mutationId);
     if (left.length) unsettledGraph.set(input.pageId, left);
     else unsettledGraph.delete(input.pageId);
     const before = forgetKeptBefore(input.pageId, (id) => id !== input.mutationId);
-    if (sourceChangeAnswered(input.mutationId) || left.length !== kept.length || before) announceWaiting();
+    if (sourceChangeAnswered(input.mutationId) || left.length !== kept.length || before || wentPast) announceWaiting();
   };
   const addKeptBefore = (pageId: string, mutationId: string) => {
     const kept = keptBeforeOpening.get(pageId) ?? [];
@@ -208,6 +259,8 @@ export function createNativeGraphPagesTracker(options: {
         keptBeforeOpening.clear();
         waiting.clear();
         sourcesOfChange.clear();
+        // What is kept past the store the store's lane didn't send.
+        for (const input of past.values()) unsettle(input);
         announceWaiting();
       }
     } else if (event.kind === "answered") {
@@ -219,6 +272,11 @@ export function createNativeGraphPagesTracker(options: {
       // A page list read begun before lists it only as it read it (pagesMadeAheadOfLists.ts).
       if (event.kind === "made" || creating.has(event.pageId)) notePageMade(event.pageId);
       if (creating.delete(event.pageId)) announceWaiting();
+      makingAnswered(event.pageId);
+    }
+    if (event.kind === "rejected") {
+      tellRefused(event);
+      tellRowsRefused(event);
     }
     for (const listener of [...laneListeners]) listener(event);
   };
@@ -246,7 +304,7 @@ export function createNativeGraphPagesTracker(options: {
         changed = creating.delete(pageId) || changed;
       }
       for (const { pageId } of made) {
-        if (!creating.has(pageId)) {
+        if (!creating.has(pageId) && !makingsAnswered.has(pageId)) {
           creating.add(pageId);
           notePageMaking(pageId);
           changed = true;
@@ -325,7 +383,7 @@ export function createNativeGraphPagesTracker(options: {
     }, Math.max(0, Math.min(STILL_MS, changedSince + LATEST_READ_MS - Date.now())));
   };
   const pages: NativeGraphPagesWaiting = {
-    has: (pageId) => waiting.has(pageId) || creating.has(pageId),
+    has: (pageId) => waiting.has(pageId) || creating.has(pageId) || pastWaits(pageId),
     unanswered: (pageId) => [...unsettledGraph.get(pageId) ?? []],
     ownUnanswered: (pageId) => {
       const own = unsettledGraph.get(pageId) ?? [];
@@ -342,6 +400,8 @@ export function createNativeGraphPagesTracker(options: {
       return () => waitingListeners.delete(listener);
     },
   };
+  const elsewhere = hearRefusedElsewhere({ answers: options.answers, onGraphLane, holds: (kind, pageId, mutationId) => (
+    kind === "page_create" ? creating.has(pageId) : pages.ownUnanswered(pageId).includes(mutationId)) });
   // Told only once the outbox is the one in use (tellNotYetMade), not as it
   // is made: one made for a screen drawn and then thrown away was told too,
   // never heard its lane, and held a page made here as not yet made after
@@ -370,6 +430,19 @@ export function createNativeGraphPagesTracker(options: {
       if (!disposed && addKeptBefore(input.pageId, input.mutationId)) announceWaiting();
     },
     settle,
+    waitsHere: elsewhere.waitsHere,
+    keptPast(input) {
+      if (disposed) return;
+      past.set(input.mutationId, input);
+      announceWaiting();
+    },
+    keptPastStore: () => [...past.values()],
+    pastIntoStore(input) {
+      past.delete(input.mutationId);
+      waiting.add(input.pageId);
+      announceWaiting();
+      readAgain();
+    },
     olderGraphUnsettled,
     creationKept(pageId) {
       creating.add(pageId);
@@ -381,9 +454,10 @@ export function createNativeGraphPagesTracker(options: {
       if (creating.delete(pageId)) announceWaiting();
     },
     forgetCreations() {
-      if (creating.size) {
+      if (creating.size || past.size) {
         for (const pageId of creating) notePageMade(pageId);
         creating.clear();
+        past.clear();
         announceWaiting();
       }
     },
@@ -404,6 +478,8 @@ export function createNativeGraphPagesTracker(options: {
     },
     dispose() {
       disposed = true;
+      trackersHere.delete(answeredElsewhere);
+      elsewhere.stop();
       // What waits for a page made here asks the outbox that follows.
       stopTellingNotYetMade();
       announceWaiting();

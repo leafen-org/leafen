@@ -2,8 +2,6 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,7 +19,10 @@ import (
 // page of theirs in the app's workspace holds it (titled with the app's
 // name; {{root}} in its steps), named in their language, and only they see
 // it. A new version's new per-person steps are made the next time; what was
-// made stays as it is.
+// made stays as it is; what a run cut short made before its record is
+// found again, not made twice (app_platform_data_made_once.go). A platform
+// app's tables kept per person are made by this code too
+// (platform_app_person_tables.go).
 
 const appDataPlacePerson = "person"
 
@@ -43,7 +44,7 @@ func loadAppPersonDataSteps(app core.App, packageHash string, manifest appManife
 			continue
 		}
 		done[data.File] = true
-		raw, err := loadAppPackageFile(app, packageHash, data.File)
+		raw, err := appDataSetupFile(app, packageHash, data.File)
 		if err != nil {
 			return nil, err
 		}
@@ -115,34 +116,20 @@ func makeAppPersonData(app core.App, install storedAppInstall, manifest appManif
 	// The person's private root page, made as them.
 	root := results["root-person"]["id"]
 	if root == "" {
-		key := userKeyAuthority{
-			ConnectionID: connectionID, Name: name, OwnerID: userID, Scope: userKeyScopeStructure,
-			WorkspaceIDs: []string{workspace.WorkspaceID}, Created: time.Now().UnixMilli(), AppInstallID: install.ID,
-		}
-		digest := sha256.Sum256([]byte(install.ID + "\x00" + workspace.TenancyKey + "\x00" + userID + "\x00person-root"))
-		body, _ := json.Marshal(map[string]any{"requestId": "app-person-root-" + hex.EncodeToString(digest[:12]), "workspaceId": workspace.WorkspaceID, "title": rootTitles[appDataPlacePerson]})
-		result, err := callNativeOperation(context.Background(), key, "POST", "/pages", "", body, "")
-		if err != nil {
+		if root, err = makeAppPersonRoot(app, install, workspace, userID, connectionID, name, rootTitles[appDataPlacePerson]); err != nil {
 			return err
-		}
-		if result.Status >= 300 {
-			return fmt.Errorf("the person's page answered %d", result.Status)
-		}
-		answer, _ := result.Body.(map[string]any)
-		page, _ := answer["page"].(map[string]any)
-		if root, _ = page["id"].(string); root == "" {
-			return errors.New("the person's page wasn't made")
 		}
 		if err := record("root-person", root, "", "", ""); err != nil {
 			return err
 		}
 	}
 	scoped := []mcpGovernanceWorkspace{{ID: workspace.WorkspaceID, OrganizationID: appTenancyOrganization(workspace.TenancyKey), Name: name}}
-	session := appDataSession{connectionID: connectionID, mcp: context.WithValue(context.Background(), mcpAuthorityContextKey{}, mcpAuthority{
-		ConnectionID: connectionID, Resource: "leafen-app", PrincipalID: userID,
+	session := appDataSession{connectionID: connectionID, madeFor: appDataMadeFor(install, workspace.TenancyKey, userID)}
+	session.mcp = context.WithValue(context.Background(), mcpAuthorityContextKey{}, mcpAuthority{
+		ConnectionID: connectionID, Resource: appDataSessionResource, PrincipalID: userID,
 		ClientID: appConnectionClientID + install.ID, ClientName: name, Scope: userKeyScopeStructure,
 		ScopedWorkspaces: scoped, ApprovedWorkspaces: scoped, WorkspaceIDs: []string{workspace.WorkspaceID},
-	})}
+	})
 	for _, step := range steps {
 		if _, made := results[step.Key]; made {
 			continue
@@ -159,6 +146,37 @@ func makeAppPersonData(app core.App, install storedAppInstall, manifest appManif
 		}
 	}
 	return nil
+}
+
+// makeAppPersonRoot answers the person's private root page for the app's
+// data in the tenancy: made as them, under the one request ID it always
+// takes; or the one a run cut short before its record made, titled as it was
+// then (app_platform_data_made_once.go).
+func makeAppPersonRoot(app core.App, install storedAppInstall, workspace storedAppWorkspace, userID, connectionID, name, title string) (string, error) {
+	requestID := appDataRequestID("app-person-root-", install, workspace.TenancyKey, userID, "person-root")
+	if root, err := appDataPageMadeBefore(app, userID, workspace.WorkspaceID, requestID); err != nil || root != "" {
+		return root, err
+	}
+	key := userKeyAuthority{
+		ConnectionID: connectionID, Name: name, OwnerID: userID, Scope: userKeyScopeStructure,
+		WorkspaceIDs: []string{workspace.WorkspaceID}, Created: time.Now().UnixMilli(), AppInstallID: install.ID,
+	}
+	body, _ := json.Marshal(map[string]any{"requestId": requestID, "workspaceId": workspace.WorkspaceID, "title": title})
+	// Leafen's own work, not a call of the app's (app_platform_leafen_work.go).
+	result, err := callNativeOperation(withAppLeafenWork(context.Background()), key, "POST", "/pages", "", body, "")
+	if err != nil {
+		return "", err
+	}
+	if result.Status >= 300 {
+		return "", fmt.Errorf("the person's page answered %d", result.Status)
+	}
+	answer, _ := result.Body.(map[string]any)
+	page, _ := answer["page"].(map[string]any)
+	root, _ := page["id"].(string)
+	if root == "" {
+		return "", errors.New("the person's page wasn't made")
+	}
+	return root, nil
 }
 
 // readyAppPersonData makes what is missing of the person's own data wherever

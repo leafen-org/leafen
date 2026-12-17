@@ -20,6 +20,11 @@ var (
 	errCommentSnapshotChanged  = errors.New(errorCodeCommentSnapshotChanged)
 	errCommentDeleteBusy       = errors.New(errorCodeCommentDeleteBusy)
 	errCommentFailed           = errors.New(errorCodeCommentFailed)
+	// A reply whose discussion was deleted after the screen that wrote it
+	// read the discussion: the app's route answers it as the discussion gone
+	// (comment_routes.go), and the public API and MCP as the parent they
+	// already refuse.
+	errCommentParentGone = errors.Join(errCommentParentScope, errCommentNotFound)
 )
 
 type commentAuthorization struct {
@@ -160,12 +165,14 @@ func refuseCommentsDuringDeletion(app core.App, pageID, allowedDeletionJobID str
 // whose block a line join took away, its words standing in the line above,
 // took the screen's replies, while the public API, sending the thread's
 // block with one, heard "The block isn't on this page." (2026-12-02).
+// A reply whose parent comment was deleted since its writer read it goes
+// where its discussion now is (commentParentNow).
 func validateCommentAnchor(
 	app core.App,
 	authorization commentAuthorization,
-	blockID *string, parentID string,
+	blockID, parentID *string,
 ) error {
-	if *blockID != "" && parentID == "" {
+	if *blockID != "" && *parentID == "" {
 		if !validCommentIdentifier(*blockID) {
 			return errCommentBlockScope
 		}
@@ -185,10 +192,10 @@ func validateCommentAnchor(
 			return errCommentBlockScope
 		}
 	}
-	if parentID == "" {
+	if *parentID == "" {
 		return nil
 	}
-	if !validCommentIdentifier(parentID) {
+	if !validCommentIdentifier(*parentID) {
 		return errCommentParentScope
 	}
 	var parent struct {
@@ -200,9 +207,14 @@ func validateCommentAnchor(
 	err := app.DB().NewQuery(`
 		SELECT [[workspace_id]],[[target_kind]],[[target_id]],[[block_id]]
 		FROM {{leafen_comments}} WHERE [[id]]={:id}
-	`).Bind(dbx.Params{"id": parentID}).One(&parent)
+	`).Bind(dbx.Params{"id": *parentID}).One(&parent)
 	if errors.Is(err, sql.ErrNoRows) {
-		return errCommentParentScope
+		now, err := commentParentNow(app, authorization, *parentID)
+		if err != nil {
+			return err
+		}
+		*parentID = now
+		return validateCommentAnchor(app, authorization, blockID, parentID)
 	}
 	if err != nil {
 		return err

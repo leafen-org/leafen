@@ -225,7 +225,7 @@ export function SearchResults({
                     {({ labelProps }) => card(<>
                       <span className={styles.pageIcon}><SearchHitIcon page={hit.page} row={hit.row} /></span>
                       <span className={styles.compactLine} data-search-compact-line>
-                        <span {...labelProps} className={styles.compactTitle}><PageTitleText page={hit.page} /></span>
+                        <span {...labelProps} className={styles.compactTitle} data-search-compact-title><PageTitleText page={hit.page} /></span>
                         {archived || hit.page.archivedAt ? <SearchArchivedMark /> : null}
                         <PageNameVerifiedMark page={hit.page} />
                         {place.length || elsewhere ? <>
@@ -275,8 +275,8 @@ export function SearchResults({
                       {hit.row?.template && (
                         <span className={styles.resultBadge} data-search-template>{t("searchDialog:templateBadge")}</span>
                       )}
-                      {/* A source's row has no mark after it, the current page's either. */}
-                      {hit.page.id === shownPageId && !hit.source && (
+                      {/* A source's row has no mark after it, the current page's either; a phone marks no current page. */}
+                      {hit.page.id === shownPageId && !hit.source && !phone && (
                         <span className={styles.resultBadge} data-search-current-page>{t("searchDialog:currentPage")}</span>
                       )}
                     </span>

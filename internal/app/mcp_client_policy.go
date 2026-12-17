@@ -69,7 +69,7 @@ func assertMCPClientApprovedForWorkspaces(
 		return check(app, workspaces, context)
 	}
 	if len(workspaces) == 0 {
-		return errMCPGovernanceInvalid
+		return refuse(errMCPGovernanceInvalid, "workspaceIds names no workspace")
 	}
 	_, err := normalizeMCPGovernanceClientID(context.ClientID)
 	return err
@@ -79,7 +79,7 @@ func normalizeMCPGovernanceClientID(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" || utf8.RuneCountInString(value) > mcpGovernanceMaxClientIDRunes ||
 		strings.IndexFunc(value, unicode.IsSpace) >= 0 {
-		return "", errMCPGovernanceInvalid
+		return "", refuse(errMCPGovernanceInvalid, "the client's ID is 1 to %d characters without spaces", mcpGovernanceMaxClientIDRunes)
 	}
 	return value, nil
 }
@@ -89,7 +89,7 @@ func loadMCPGovernanceWorkspaces(
 	workspaceIDs []string,
 ) ([]mcpGovernanceWorkspace, error) {
 	if len(workspaceIDs) == 0 || slices.Contains(workspaceIDs, "") {
-		return nil, errMCPGovernanceInvalid
+		return nil, refuse(errMCPGovernanceInvalid, "workspaceIds lists the IDs of one workspace or more, none empty")
 	}
 	encoded, err := json.Marshal(workspaceIDs)
 	if err != nil {
@@ -124,7 +124,7 @@ func mcpGovernanceManagementError(event *core.RequestEvent, err error, stage str
 	code := errorCodeMCPGovernanceUnavailable
 	message := "Couldn't process the MCP approval policy."
 	if errors.Is(err, errMCPGovernanceInvalid) {
-		status, code, message = http.StatusBadRequest, errorCodeMCPGovernanceInvalid, "Check the MCP approval policy."
+		status, code, message = http.StatusBadRequest, errorCodeMCPGovernanceInvalid, refusalMessage("Check the MCP approval policy.", refusalReason(err))
 	} else if errors.Is(err, errMCPClientNotApproved) {
 		status, code, message = http.StatusForbidden, errorCodeMCPClientNotApproved, "This MCP client isn't approved for this workspace."
 	} else if isPermissionDenied(err) {

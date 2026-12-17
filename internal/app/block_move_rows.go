@@ -60,11 +60,11 @@ func blockMoveRowsLanding(input blockMoveInput, sourcePageID, blockID string) (b
 	landing := blockMoveLanding{blockID: blockID, rows: &blockMoveRows{DataSourceID: input.DataSourceID, CheckedPropertyID: input.CheckedPropertyID}}
 	ids := append([]string{blockID}, input.FollowingBlockIDs...)
 	if operation, ok := normalizeBlockMoveOperation(input.Operation); !ok || operation != blockMoveOperationMove || input.ArrivalChange != "" {
-		return landing, errBlockMoveInvalid
+		return landing, blockMoveRefused("%s", firstNonempty(blockMoveOperationProblem(input), "arrivalChange doesn't go with dataSourceId: the blocks go in as the database's rows"))
 	}
 	operations := []graphOperation{}
 	if input.DepartureChange != "" && (json.Unmarshal([]byte(input.DepartureChange), &operations) != nil || len(operations) > 2*len(ids)) {
-		return landing, errBlockMoveInvalid
+		return landing, blockMoveRefused("%s", blockMoveRowsShape)
 	}
 	rows := map[string]*blockMoveRow{}
 	for _, id := range ids {
@@ -82,12 +82,12 @@ func blockMoveRowsLanding(input blockMoveInput, sourcePageID, blockID string) (b
 			content := map[string]any{}
 			_ = json.Unmarshal(operation.Block.Content, &content)
 			if target, _ := content["childPageId"].(string); target != "" && nativeIDWithDashes(target) != operation.Block.ID {
-				return landing, errBlockMoveInvalid
+				return landing, blockMoveRefused("%s", blockMoveRowsShape)
 			}
 			if row := rows[operation.Block.ID]; row != nil && len(row.Made) == 0 {
 				row.Made = []graphOperation{operation}
 			} else if _, named := pages[operation.Block.ID]; row != nil || named || operation.Block.ID == "" {
-				return landing, errBlockMoveInvalid
+				return landing, blockMoveRefused("%s", blockMoveRowsShape)
 			} else {
 				pages[operation.Block.ID] = operation
 			}
@@ -95,16 +95,16 @@ func blockMoveRowsLanding(input blockMoveInput, sourcePageID, blockID string) (b
 			row, page := rows[nativeIDWithDashes(operation.Move.BlockID)], nativeIDWithDashes(*operation.Move.ParentID)
 			made, named := pages[page]
 			if row == nil || !named || len(row.Made) > 0 {
-				return landing, errBlockMoveInvalid
+				return landing, blockMoveRefused("%s", blockMoveRowsShape)
 			}
 			delete(pages, page)
 			row.PageID, row.Made = page, []graphOperation{made, operation}
 		default:
-			return landing, errBlockMoveInvalid
+			return landing, blockMoveRefused("%s", blockMoveRowsShape)
 		}
 	}
 	if len(pages) > 0 {
-		return landing, errBlockMoveInvalid
+		return landing, blockMoveRefused("%s", blockMoveRowsShape)
 	}
 	return landing, nil
 }
@@ -150,7 +150,7 @@ func (rows *blockMoveRows) admit(app core.App, actorID, sourcePageID, destinatio
 		}
 		switch {
 		case page && len(row.Made) > 0, !page && len(row.Made) == 0:
-			return errBlockMoveInvalid
+			return blockMoveRefused("%s; a page's own block goes in without one", blockMoveRowsShape)
 		case len(row.Made) == 1:
 			row.Was = &graphBlock{ID: row.BlockID, Type: stored.Type, Content: json.RawMessage(stored.Content)}
 		case page:
@@ -204,7 +204,7 @@ func landBlockMoveRowsNext(app core.App, job storedBlockMoveJob) error {
 	`).Bind(dbx.Params{"updatedAt": now, "jobId": job.ID}).Execute(); err != nil {
 		return err
 	}
-	return rescheduleBlockMove(app, job)
+	return beginBlockMoveLanding(app, job)
 }
 
 // landBlockMoveRows puts a move's blocks into the database, each in its
@@ -294,12 +294,21 @@ func (p *pocketBaseYgoPersistence) blockMoveRowRefused(ctx context.Context, job 
 	if len(row.Made) == 0 {
 		return nil
 	}
-	back := p.applyBlockMoveLandingChange(ctx, job, job.SourcePageID, "row-back:"+row.BlockID,
-		func(_ core.App, doc *crdt.Doc) ([]graphOperation, error) { return blockMoveRowBackStanding(doc, row) })
+	back := p.turnBlockMoveRowBack(ctx, job, row)
 	if back != nil && (storageFailure(back) || ctx.Err() != nil) {
 		return back
 	}
 	return nil
+}
+
+// turnBlockMoveRowBack turns the page made of a block going in back into the
+// block as it stood, while it is still that page.
+func (p *pocketBaseYgoPersistence) turnBlockMoveRowBack(ctx context.Context, job storedBlockMoveJob, row blockMoveRow) error {
+	if len(row.Made) == 0 {
+		return nil
+	}
+	return p.applyBlockMoveLandingChange(ctx, job, job.SourcePageID, "row-back:"+row.BlockID,
+		func(_ core.App, doc *crdt.Doc) ([]graphOperation, error) { return blockMoveRowBackStanding(doc, row) })
 }
 
 // blockMoveRowMadeStanding is what of the change making a block's page where

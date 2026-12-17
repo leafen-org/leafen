@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -27,7 +26,7 @@ func administratorSettingsChangeSafeguards(app core.App, _ userKeyAuthority, bod
 	}
 	input := administratorSettingsInput{}
 	fillAdministratorSettingsInput(&input, current)
-	if json.Unmarshal(body, &input) != nil || normalizeAdministratorSettingsInput(&input) != nil {
+	if readUserKeyBodyInto(body, &input) != nil || normalizeAdministratorSettingsInput(&input) != nil {
 		return true
 	}
 	google, oidc := input.Providers.Google, input.Providers.OIDC

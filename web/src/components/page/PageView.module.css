@@ -4,16 +4,16 @@
   overflow-x: hidden;
 }
 /* Beside a docked panel the page gives up its right side; a side peek opened over it takes that room instead, the panel kept under it. */
-.scroll[data-side-panel="true"]:not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"])) .scroll) {
+.scroll[data-side-panel="true"]:not(:global(:where([data-phone="true"])) .scroll, [data-side-row-peek-room="true"]) {
   margin-inline-end: var(--page-side-panel-width);
 }
 /* With a row open in the side peek, the page behind keeps its own column
    (pageColumn.module.css) and scrolls sideways. A database's own page keeps it too but only
    its view moves sideways, under its one bar (OwnPageViewBar);
    its head stays, its hidden options' row folding beside the peek while its title keeps the page's own width as if a scrollbar stood, the
-   peek's room with it. */
-:global([data-side-row-peek-room="true"]:not([data-phone="true"])) .scroll:not([data-database-canvas="true"]) { overflow-x: auto; }
-:global([data-side-row-peek-room="true"]:not([data-phone="true"])) .doc[data-database-page="true"] {
+   peek's room with it. The scroll and the page carry the room's mark themselves (usePageColumn). */
+.scroll[data-side-row-peek-room="true"]:not([data-phone="true"]):not([data-database-canvas="true"]) { overflow-x: auto; }
+.doc[data-side-row-peek-room="true"][data-database-page="true"]:not([data-phone="true"]) {
   --head-room: calc(var(--page-width) + var(--page-peek-room, 0px) - var(--page-scrollbar-room, 0px) - 206px);
   --head-fold: calc(var(--page-width) - 95px);
 }

@@ -1,0 +1,494 @@
+/* A canvas: its page, its words as they read, the bar at its foot, the bar
+   over chosen words, the ⠿ beside a block, and its windows. Colors only by
+   the palette's names (palettes.css). */
+.m-canvas-news {
+  top: 12px;
+  z-index: 4;
+}
+.m-canvas-page {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 56px 0 96px;
+}
+.m-canvas-page > * {
+  flex: none;
+  width: min(100% - 112px, 720px);
+  margin-inline: auto;
+}
+.m-canvas-cover {
+  height: 180px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--m-hover);
+}
+.m-canvas-cover-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  opacity: 0;
+}
+.m-canvas-page:hover > .m-canvas-cover-add,
+.m-canvas-cover-add:focus-visible {
+  opacity: 1;
+}
+.m-canvas-rest {
+  flex: 1 0 160px;
+  cursor: text;
+}
+
+/* The words. */
+.m-canvas-words {
+  outline: none;
+  font: 400 16px / 1.5 var(--m-font);
+  color: var(--m-text-bright);
+  overflow-wrap: anywhere;
+}
+.m-canvas-words :where(p, pre, blockquote, figure, h1, h2, h3) {
+  margin: 0;
+}
+.m-canvas-words > * + *,
+.m-canvas-words [data-callout] > * + *,
+.m-canvas-words [data-column] > * + *,
+.m-canvas-words blockquote > * + * {
+  margin-top: 8px;
+}
+.m-canvas-words h1[data-title] {
+  margin: 0 0 16px;
+  font: 900 34px / 1.2 var(--m-font);
+}
+.m-canvas-words h1:not([data-title]) {
+  margin-top: 24px;
+  font: 900 26px / 1.3 var(--m-font);
+}
+.m-canvas-words h2 {
+  margin-top: 20px;
+  font: 900 21px / 1.35 var(--m-font);
+}
+.m-canvas-words h3 {
+  margin-top: 16px;
+  font: 700 17px / 1.4 var(--m-font);
+}
+.m-canvas-words .m-blank::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--m-text-dim);
+  pointer-events: none;
+}
+.m-canvas-words ul,
+.m-canvas-words ol {
+  margin: 0;
+  padding-left: 26px;
+}
+.m-canvas-words ul {
+  list-style: disc;
+}
+.m-canvas-words ol {
+  list-style: decimal;
+}
+.m-canvas-words ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.m-canvas-words ul[data-type="taskList"] li {
+  display: flex;
+  gap: 10px;
+}
+.m-canvas-words ul[data-type="taskList"] li > label {
+  flex: none;
+  margin-top: 3px;
+}
+.m-canvas-words ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.m-canvas-words ul[data-type="taskList"] li[data-checked="true"] > div > p {
+  color: var(--m-text-dim);
+  text-decoration: line-through;
+}
+.m-canvas-words blockquote {
+  padding-left: 14px;
+  border-left: 4px solid var(--m-line);
+}
+.m-canvas-words [data-callout] {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--m-link-soft);
+}
+.m-canvas-words pre {
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-hover);
+  font: 400 13px / 1.5 Monaco, Menlo, Consolas, "Courier New", monospace;
+  white-space: pre-wrap;
+}
+.m-canvas-words :not(pre) > code {
+  padding: 2px 4px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  font: 400 0.86em Monaco, Menlo, Consolas, "Courier New", monospace;
+}
+.m-canvas-words a {
+  color: var(--m-link);
+}
+.m-canvas-words hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 2px solid var(--m-line);
+}
+.m-canvas-words [data-columns] {
+  display: flex;
+  gap: 24px;
+}
+.m-canvas-words [data-column] {
+  flex: 1;
+  min-width: 0;
+}
+.m-canvas-table {
+  overflow-x: auto;
+}
+.m-canvas-words table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.m-canvas-words th,
+.m-canvas-words td {
+  position: relative;
+  min-width: 60px;
+  padding: 8px 10px;
+  border: 1px solid var(--m-line);
+  text-align: left;
+  vertical-align: top;
+}
+.m-canvas-words th {
+  background: var(--m-hover);
+  font-weight: 700;
+}
+.m-canvas-words .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--m-link-soft);
+  pointer-events: none;
+}
+.m-canvas-words .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 4px;
+  background: var(--m-link);
+  pointer-events: none;
+}
+.m-canvas-words.resize-cursor {
+  cursor: col-resize;
+}
+/* What someone else just changed, until it is said to be seen. */
+.m-canvas-words .m-canvas-edited {
+  border-radius: 4px;
+  background: var(--m-saved);
+}
+
+/* Words a comment is on: pressed, its thread. */
+.m-canvas-words .m-canvas-said {
+  padding-bottom: 1px;
+  border-bottom: 2px solid var(--m-mention-me);
+  background: var(--m-choice-yellow);
+  cursor: pointer;
+}
+
+/* Cards, pictures and what stands in a line. */
+.m-canvas-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+}
+.m-canvas-card .m-attached-words {
+  flex: 1;
+  min-width: 0;
+}
+.m-canvas-card.m-chosen,
+.m-canvas-image.m-chosen > img {
+  box-shadow: 0 0 0 2px var(--m-link);
+}
+.m-canvas-image > img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.m-canvas-missing {
+  display: block;
+  padding: 24px;
+  border-radius: 8px;
+  background: var(--m-hover);
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-canvas-emoji {
+  font-size: 1.15em;
+}
+.m-canvas-date > label {
+  position: relative;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-hover);
+}
+.m-canvas-date input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.m-mention-off {
+  opacity: 0.7;
+}
+
+/* The ⠿ beside a block. */
+.m-canvas-page > .m-canvas-handle {
+  position: absolute;
+  left: max(8px, calc(50% - 360px - 40px));
+  width: 28px;
+  margin: 0;
+}
+.m-canvas-handle > button {
+  width: 24px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--m-icon);
+  cursor: grab;
+}
+.m-canvas-handle > button:hover {
+  background: var(--m-hover);
+}
+.m-canvas-handle > .m-menu {
+  top: 28px;
+  left: 0;
+  min-width: 220px;
+}
+.m-canvas-sub {
+  padding-left: 32px;
+}
+.m-menu-note {
+  padding: 8px 16px 4px;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+
+/* The bars. */
+.m-canvas-bar {
+  position: absolute;
+  right: 0;
+  bottom: 20px;
+  left: 0;
+  /* Not moved by a transform: what closes its menu covers the whole screen. */
+  width: max-content;
+  margin: 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-view);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+.m-canvas-bar > button:first-child {
+  background: var(--m-send);
+  color: var(--m-on-accent);
+}
+/* A menu of the bar at the bottom opens upward. */
+.m-menu-holder > .m-menu.m-canvas-up {
+  top: auto;
+  bottom: calc(100% + 12px);
+}
+.m-canvas-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+  background: var(--m-view);
+  box-shadow: 0 4px 12px var(--m-shadow);
+}
+.m-canvas-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.m-canvas-tools .m-menu {
+  top: 34px;
+  left: 0;
+}
+.m-canvas-link {
+  display: flex;
+  gap: 6px;
+  padding: 2px;
+}
+.m-canvas-link input {
+  width: 240px;
+}
+.m-canvas-insert {
+  position: fixed;
+  width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.m-canvas-insert [aria-selected="true"] {
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}
+
+/* Its windows. */
+.m-canvas-versions {
+  width: min(960px, 94vw);
+}
+.m-canvas-versions-body {
+  display: flex;
+  gap: 16px;
+  height: 60vh;
+}
+.m-canvas-version {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-canvas-versions nav {
+  flex: 0 0 220px;
+  overflow-y: auto;
+}
+.m-canvas-versions nav > button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-align: left;
+}
+.m-canvas-versions nav > button[aria-current="true"] {
+  background: var(--m-hover);
+}
+
+/* Printed, only the canvas's page. */
+@media print {
+  .m-canvas-top,
+  .m-canvas-bar,
+  .m-canvas-handle,
+  .m-canvas-cover-add,
+  .m-canvas-rest {
+    display: none;
+  }
+  .m-canvas-page {
+    overflow: visible;
+    padding: 0;
+  }
+}
+
+/* Its comments: how many at a block's right end, and the thread beside it. */
+.m-canvas-talk {
+  position: absolute;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--m-icon);
+  font-size: 13px;
+}
+.m-canvas-talk:hover {
+  background: var(--m-hover);
+}
+.m-canvas-talks {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  padding: 16px 20px;
+  border-left: 1px solid var(--m-line);
+  background: var(--m-view);
+  box-sizing: border-box;
+}
+/* The canvas goes on beside its comments, not under them. */
+@media (min-width: 768px) {
+  .m-canvas:has(> .m-canvas-talks) > .m-canvas-page {
+    margin-right: 360px;
+  }
+  .m-canvas:has(> .m-canvas-talks) > :is(.m-canvas-bar, .m-canvas-top) {
+    right: 360px;
+  }
+}
+.m-canvas-talks .m-dialog-head h2 {
+  flex: 1;
+  margin: 0;
+  font: 900 18px/26px var(--m-font);
+}
+.m-canvas-talks-body {
+  flex: 1;
+  min-height: 0;
+  padding-top: 12px;
+  overflow-y: auto;
+}
+.m-talk-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 8px;
+  border-radius: 8px;
+  color: var(--m-text);
+  text-align: left;
+}
+.m-talk-line:hover {
+  background: var(--m-hover-faint);
+}
+.m-talk-line small {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--m-text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-talk-line strong {
+  color: var(--m-text-bright);
+}
+.m-talk-line em {
+  color: var(--m-link);
+  font-style: normal;
+}
+.m-canvas-page > .m-canvas-talk {
+  width: auto;
+  margin: 0;
+}
+.m-menu.m-canvas-names {
+  position: fixed;
+  right: auto;
+  z-index: 41;
+  width: 260px;
+}
+.m-canvas-names [aria-selected="true"] {
+  background: var(--m-link-soft);
+}

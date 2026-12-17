@@ -23,15 +23,16 @@ func linkedPageID(app core.App, link string) (string, error) {
 	return pageLinkPartID(app, linkedPagePart(link))
 }
 
-// linkedPagePart is a link's last part at leafen://page/ or after /p/, ""
-// for any other link.
+// linkedPagePart is a link's last part at leafen://page/ or at a page's
+// address (/p/ or /pages/, pagesPageIndex), "" for any other link.
 func linkedPagePart(link string) string {
 	part, _ := linkedPageAddress(link)
 	return part
 }
 
-// linkedPageAddress is a link's last part at leafen://page/ or after /p/,
-// and what follows it — another part, a query, an anchor.
+// linkedPageAddress is a link's last part at leafen://page/ or at a page's
+// address (pagesPageIndex), and what follows it — another part, a query, an
+// anchor.
 func linkedPageAddress(link string) (part, rest string) {
 	link = strings.TrimSpace(link)
 	start := -1
@@ -39,13 +40,7 @@ func linkedPageAddress(link string) (part, rest string) {
 		start = len(prefix)
 	}
 	if start < 0 || start == len(link) {
-		index := strings.Index(link, "/p/")
-		if upper := strings.Index(link, "/P/"); upper >= 0 && (index < 0 || upper < index) {
-			index = upper
-		}
-		if start = -1; index >= 0 {
-			start = index + 3
-		}
+		start = pagesPageIndex(link)
 	}
 	if start < 0 {
 		return "", ""

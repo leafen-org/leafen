@@ -31,8 +31,6 @@
     "donut": "डोनट",
     "number": "संख्या"
   },
-  "dateRangeDays_one": "{{count}} दिवस",
-  "dateRangeDays_other": "{{count}} दिवस",
   "empty": "रिक्त",
   "legend": "चार्ट लेजेंड",
   "missingProperty": "जतन केलेली प्रॉपर्टी",
@@ -42,6 +40,14 @@
   "noGroupProperty": "अजून चार्टसाठी काही नाही",
   "noGroupPropertyDesc": "हा चार्ट गटबद्ध करण्यासाठी निवड, स्थिती, व्यक्ती, चेकबॉक्स, तारीख, संख्या किंवा मजकूर प्रॉपर्टी जोडा.",
   "total": "एकूण",
+  "donutCenterNames": {
+    "sum": "बेरीज: {{property}}",
+    "average": "सरासरी: {{property}}",
+    "median": "मध्यक: {{property}}",
+    "min": "किमान: {{property}}",
+    "max": "कमाल: {{property}}",
+    "unique": "अद्वितीय: {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} वरून {{aggregate}} ची गणना करता येत नाही. सुसंगत प्रॉपर्टी किंवा गणना निवडा.",
   "unsupportedAggregateTitle": "ही चार्ट गणना उपलब्ध नाही",
   "untitledProperty": "शीर्षकहीन",
@@ -214,7 +220,7 @@
   "pictureFileName": "चार्ट",
   "editChart": "चार्ट संपादित करा",
   "chartSettings": "चार्ट सेटिंग्ज",
-  "valueOfProperty": "{{aggregate}} ({{property}})",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} ({{property}})",
   "dateBy": {
     "relative": "सापेक्ष",

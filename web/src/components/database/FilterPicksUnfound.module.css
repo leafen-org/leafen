@@ -1,0 +1,32 @@
+/* Where a people or pages field's list was when its words find none
+   (FilterPicksUnfound): one 28px row 8px in, as the list's own rows stand —
+   "결과 없음" in the secondary gray, or the new page's row, its "+" a 20px
+   place in the icons' quieter color and its words 8px after it, lit under
+   the pointer. */
+.none,
+.make {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: start;
+}
+.none {
+  color: var(--text-secondary);
+}
+.make {
+  color: var(--text-default);
+}
+.make:hover {
+  background: var(--bg-hover);
+}
+.plus {
+  flex: none;
+  color: var(--icon-secondary);
+}

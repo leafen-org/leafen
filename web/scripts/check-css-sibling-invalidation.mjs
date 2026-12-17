@@ -105,19 +105,33 @@
 // cost 2.5 ms of each focus move in a table inside a toggle, 0.4 without it
 // (2026-11-15). So this check refuses either mark inside a :has(): ask the
 // element itself (`button.x[data-key-focus]:focus::after` drawn over its row).
+// The same holds for the mark an editor block takes as it is chosen,
+// data-selected, which every block of a page carries: a :has() asking for it
+// anywhere — a page history entry's `:has(> [data-selected="true"])` — had
+// Chrome work out again, at each block chosen or let go inside another, all
+// that the outer block holds: 1.6 s at CPU ×1 for a line of an open toggle
+// of 30,000 lines (2026-12-12). Let the element the :has() is on say it
+// itself (the entry's own data-entry-chosen).
 //
-// A mark the code moves on the page's root at a press — lib/overlayLayer's
-// body[data-layer-open] as the first layer opens and the last closes,
-// usePeekRoom's :root[data-side-row-peek-room] as a side peek opens and
-// closes, typingFade's :root[data-typing], pointerHover's
-// :root[data-pointer-still] — before a descendant or child combinator in a
-// selector ending in a compound with no class, id or attribute (`*`, a type)
-// has Chrome work out again every element of the page (or every one of that
-// type) at that press, even inside :where() or :not() of a rule that names
-// its element: `:where(body[data-layer-open] *)` restyled the whole page as
-// an icon picker closed, its 7,300 elements forced by their own removal, 100
-// ms of the icon's pick at CPU ×2 (2026-11-18). End it in the element's own
-// class (`:where(body[data-layer-open] .blockRow)`).
+// A mark the code moves on the page's root or body at a press — pageFloats'
+// body[data-layer-open] as the first layer opens and the last closes (a tip
+// too), usePeekRoom's :root[data-side-row-peek-room] as a side peek opens
+// and closes, typingFade's :root[data-typing] at a key — before a
+// descendant or child combinator has Chrome go through every element of the
+// page at that press for what the rest names, even inside :where() or :not()
+// of a rule that names its element: `:where(body[data-layer-open] *)`
+// restyled the whole page as an icon picker closed, its 7,300 elements forced
+// by their own removal, 100 ms of the icon's pick at CPU ×2 (2026-11-18), and
+// ended in a class it still went through all of a page of 30,000 lines for
+// that class, some 25 ms each change at CPU ×2 (2026-12-15). So this check
+// refuses those marks anywhere but in the compound a rule styles: the part
+// the mark is about carries it itself (typingFade's fadesWhileTyping,
+// usePeekRoom's takesPeekRoom) or a mark of its own (pageFloats'
+// overOpenLayers, data-over-layer). pointerHover's data-pointer-still is
+// carried by the parts whose tools wait on it (holdsHoverStill), never by the
+// root: before a combinator it is asked of an element named by a class, an
+// id, a type or another attribute (`[data-app-sidebar]:not([data-pointer-still])`),
+// in a rule ending in the element's own class, id or attribute.
 //
 // CSS modules' :global() counts as what it holds. The generated editor
 // styles are made from sources this check reads; index.html's own styles are
@@ -157,17 +171,25 @@ function holderAttributeScans(selector) {
   return found
 }
 
-// The marks above that the code moves on the page's root at a press.
-const pressMarksOnRoot = /\[\s*data-(?:layer-open|side-row-peek-room|typing|pointer-still)\s*(?:[~|^$*]?=|\])/u
+// The marks above that the code moves on the page's root or body at a press,
+// and pointerHover's, which the parts it holds carry.
+const pressMarksOnRoot = /\[\s*data-(?:layer-open|side-row-peek-room|typing)\s*(?:[~|^$*]?=|\])/u
+const pointerStillMark = /\[\s*data-pointer-still\s*(?:[~|^$*]?=|\])/u
+
+/** Whether a compound names its element by more than pointerHover's mark: a class, an id, a type or another attribute. */
+function namesItsPart(compound) {
+  return simples(compound).some((simple) => /^[.#]/u.test(simple) || (simple.startsWith('[') && !pointerStillMark.test(simple))
+    || (/^[a-z][\w-]*$/iu.test(simple) && !/^(?:html|body)$/iu.test(simple)))
+}
 
 function rootMarkSweeps(selector) {
   const found = []
   const { items, nested } = compounds(selector)
   const last = (items.at(-1)?.text ?? '').replace(/::[\w-]+(?:\([^)]*\))?$/u, '')
-  if (bareEnd(last)) {
-    for (let i = 0; i < items.length - 1; i++) {
-      if ((items[i + 1].combinator === ' ' || items[i + 1].combinator === '>') && pressMarksOnRoot.test(items[i].text)) found.push(`${items[i].text} … ${items.at(-1).text}`)
-    }
+  for (let i = 0; i < items.length - 1; i++) {
+    if (items[i + 1].combinator !== ' ' && items[i + 1].combinator !== '>') continue
+    const text = items[i].text
+    if (pressMarksOnRoot.test(text) || (pointerStillMark.test(text) && (!namesItsPart(text) || bareEnd(last)))) found.push(`${text} … ${items.at(-1).text}`)
   }
   for (const inner of nested) found.push(...rootMarkSweeps(inner))
   return found
@@ -280,7 +302,7 @@ function focusMarkHas(selector) {
       if (selector[end] === '(') depth++
       else if (selector[end] === ')' && --depth === 0) break
     }
-    if (/\[\s*data-(?:key|pointer)-focus\b/u.test(selector.slice(match.index, end))) found.push(selector.slice(match.index, end + 1))
+    if (/\[\s*data-(?:(?:key|pointer)-focus|selected)(?![\w-])/u.test(selector.slice(match.index, end))) found.push(selector.slice(match.index, end + 1))
   }
   return found
 }
@@ -335,13 +357,13 @@ if (databaseLooksIn.length) {
   console.error('Keep a database\'s block and one a database stands in out before the :has() (:not([data-type="inline_database"], [data-holds-database])), ask it on the element the rule styles or beside what is held, or have the database tell its row (databaseBlockRowMarks.ts, check-css-sibling-invalidation.mjs).')
 }
 if (focusMarks.length) {
-  console.error(':has() rules holding a focus mark (data-key-focus, data-pointer-focus), every :has() over a focus worked out again at each focus move:')
+  console.error(':has() rules holding a focus or choice mark (data-key-focus, data-pointer-focus, data-selected), every :has() over it worked out again at each focus move or block chosen:')
   for (const failure of focusMarks) console.error(`  ${failure}`)
-  console.error('Ask the focused element itself, its ::after spread over what it stands in (check-css-sibling-invalidation.mjs).')
+  console.error('Ask the focused element itself, its ::after spread over what it stands in, or have the element the :has() is on carry a mark of its own (check-css-sibling-invalidation.mjs).')
 }
 if (rootMarks.length) {
-  console.error('Marks moved on the page\'s root at a press, before a selector ending in no class, id or attribute, the whole page worked out again at that press:')
+  console.error('Marks moved on the page\'s root or body at a press, asked of an element over the one styled, the whole page gone through at that press:')
   for (const failure of rootMarks) console.error(`  ${failure}`)
-  console.error('End it in the element\'s own class, as :where(body[data-layer-open] .blockRow) (check-css-sibling-invalidation.mjs).')
+  console.error('Let the part the rule styles carry the mark itself (fadesWhileTyping, takesPeekRoom, overOpenLayers), or ask data-pointer-still of a part named by its class or attribute in a rule ending in a class (check-css-sibling-invalidation.mjs).')
 }
 if (sweeps.length || holds.length || scans.length || afterHas.length || databaseLooksIn.length || focusMarks.length || rootMarks.length) process.exit(1)

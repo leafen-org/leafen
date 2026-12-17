@@ -18,11 +18,7 @@ import (
 
 // appTypedCommand is `leafen app <words>`, each word typed as one.
 func appTypedCommand(command string, words ...string) string {
-	line := "app " + command
-	for _, word := range words {
-		line += " " + typedDirWord(word)
-	}
-	return leafenCommand(line)
+	return TypedCommand("app "+command, words...)
 }
 
 // appArguments checks a command's arguments: one, what (required), or at

@@ -25,7 +25,10 @@
     "deletedForever": "Trajno izbrisano",
     "couldntDelete": "Nije moguće izbrisati stranicu",
     "couldntRestore": "Nije moguće vratiti stranicu",
-    "deletingAlready": "Ova se stranica već trajno briše. Kad brisanje završi, uklonit će se iz smeća."
+    "deletingAlready": "Ova se stranica već trajno briše. Kad brisanje završi, uklonit će se iz smeća.",
+    "restoredMeanwhile": "Ova je stranica u međuvremenu obnovljena negdje drugdje pa nije trajno izbrisana.",
+    "databaseGoneMeanwhile": "Ova je baza podataka u međuvremenu negdje drugdje trajno izbrisana ili vam je zatvorena.",
+    "databaseRestoredMeanwhile": "Ova je baza podataka u međuvremenu negdje drugdje obnovljena pa nije trajno izbrisana."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} je stavio/la ovu stranicu u smeće {{when}}.",

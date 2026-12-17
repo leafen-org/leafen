@@ -207,7 +207,7 @@ func setAuthProviderReturnAdded(event *core.RequestEvent) error {
 	}
 	input := authProviderReturnInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorSettingsInputError(event)
+		return administratorSettingsRefused(event, bodyRefusalReason("redirect URI's state", err))
 	}
 	administrator, ok := authenticatedUser(event)
 	if !ok {

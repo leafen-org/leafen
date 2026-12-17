@@ -104,7 +104,7 @@ func saveDatabaseNotificationPreference(event *core.RequestEvent) error {
 	}
 	input := pageNotificationPreferenceInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the notification settings.", bodyRefusalReason("notification setting", err)))
 	}
 	if input.Level == "" {
 		return refuseMissingInput(event, errorCodeNotificationSettingsInvalid, "level", "all_comments or replies_and_mentions.")

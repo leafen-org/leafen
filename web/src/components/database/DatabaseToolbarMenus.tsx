@@ -362,7 +362,7 @@ export function DatabaseToolbarMenus({
       onCreateProperty={onCreateProperty} onUpdateView={onUpdateView}
       searchRelationDatabases={searchRelationDatabases} deletedProperties={deletedProperties} pagesById={pagesById}
       propertiesByDataSourceId={propertiesByDataSourceId}
-      onDeleteProperty={onDeleteProperty} mode="edit" initialDetailId={propertyId} onDone={phone ? undefined : () => onClose(false)}
+      onDeleteProperty={onDeleteProperty} mode="edit" initialDetailId={propertyId} onDone={phone ? undefined : (restoreFocus = false) => onClose(restoreFocus)}
       phoneBack={inPanel && phone ? back : undefined} />
   ) : menu === "layout" ? (
     // A locked database shows its layout without changing it.
@@ -429,7 +429,7 @@ export function DatabaseToolbarMenus({
       sheet={inPanel && phone} onUpdateView={onUpdateView} />
   ) : menu === "subGroup" ? (
     <DatabaseSubGroupMenu activeView={activeView} properties={properties} rows={rows} query={filterSnapshot} pagesById={pagesById}
-      propsByDatabaseId={propertiesByDataSourceId} subitems={taskConfiguration.subitems?.enabled === true} onUpdateView={onUpdateView} />
+      propsByDatabaseId={propertiesByDataSourceId} subitems={taskConfiguration.subitems?.enabled === true} sheet={inPanel && phone} onUpdateView={onUpdateView} />
   ) : menu === "properties" || menu === "timelineTable" ? (
     <DatabasePropertiesMenu contextIdentity={contextIdentity} dataSource={dataSource}
       dataSources={dataSources} properties={properties} snapshotIdentity={snapshotIdentity}

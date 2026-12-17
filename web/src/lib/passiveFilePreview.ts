@@ -1,3 +1,4 @@
+import { readShownText } from "../../../shared-web/src/readText";
 import { createPdfPreviewObjectURL } from "./pdfPreview";
 
 const PREVIEW_MAX_BYTES = 100 * 1024 * 1024;
@@ -39,5 +40,11 @@ export async function createPassiveFilePreviewObjectURL(url: string, contentType
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
-  return URL.createObjectURL(new Blob(chunks, { type }));
+  const read = new Blob(chunks, { type });
+  if (type !== "text/plain") return URL.createObjectURL(read);
+  // The tab is told how the text's letters are written, as a file's address
+  // tells it — a UTF-8 text with a few broken bytes as UTF-8, so only they
+  // show as "�"; where that can't be told, it goes by what it makes of them.
+  const { letters } = readShownText(new Uint8Array(await read.arrayBuffer()));
+  return URL.createObjectURL(letters !== "windows-1252" ? new Blob([read], { type: `${type};charset=${letters}` }) : read);
 }

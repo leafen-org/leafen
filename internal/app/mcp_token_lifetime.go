@@ -1,12 +1,10 @@
 package app
 
 import (
-	"database/sql"
 	"errors"
 	"math"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -47,6 +45,21 @@ var mcpTokenLifetimeDays = map[string]int{"7d": 7, "30d": 30, "90d": 90, "180d":
 func mcpTokenLifetimeKnown(lifetime string) bool {
 	_, known := mcpTokenLifetimeDays[lifetime]
 	return lifetime == "" || known
+}
+
+// mcpTokenLifetimeProblem is why a key can't be given the life asked for.
+const mcpTokenLifetimeProblem = "expiresIn is 7d, 30d, 90d, 180d, 1y or " + mcpTokenLifetimeNever + ", or left out"
+
+// mcpConnectionProblem is why a token can't be made as asked.
+func mcpConnectionProblem(input mcpConnectionInput, workspaceIDs []string) string {
+	switch {
+	case agentConnectionRequest(input.RequestID):
+		return "requestId starts with a word the server keeps for its own: give another"
+	case len(workspaceIDs) == 0:
+		return "workspaceIds is empty: the ID of the workspace the token is for"
+	}
+	return firstNonempty(newIDProblem("requestId", input.RequestID, maxMCPConnectionRequestIDRunes),
+		textFieldProblem("clientName", input.ClientName, 255, true), mcpTokenLifetimeProblem)
 }
 
 // mcpTokenLifetimeOfDays is the life a code's days stand for.
@@ -121,21 +134,12 @@ func mcpTokenHeldExpiry(app core.App, workspaceIDs []string, from, expires int64
 // organizationKeyMaxDays is the fewest days the organizations of these
 // workspaces give a key, or 0 when none holds keys to a life.
 func organizationKeyMaxDays(app core.App, workspaceIDs []string) (int, error) {
+	policies, err := workspaceKeyPolicies(app, workspaceIDs)
+	if err != nil {
+		return 0, err
+	}
 	shortest := 0
-	for _, workspaceID := range workspaceIDs {
-		var organizationID string
-		err := app.DB().NewQuery(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": workspaceID}).Row(&organizationID)
-		if errors.Is(err, sql.ErrNoRows) || err == nil && organizationID == "" {
-			continue
-		}
-		if err != nil {
-			return 0, err
-		}
-		policy, err := loadOrganizationUserKeyPolicy(app, organizationID)
-		if err != nil {
-			return 0, err
-		}
+	for _, policy := range policies {
 		if policy.MaxDays > 0 && (shortest == 0 || policy.MaxDays < shortest) {
 			shortest = policy.MaxDays
 		}

@@ -5,7 +5,7 @@ import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { TFunction } from "i18next";
-import { inviteMail } from "@/lib/inviteMail";
+import { inviteMail, inviteMailTime } from "@/lib/inviteMail";
 import { listNames } from "@/lib/listNames";
 import {
   publicMutationPrincipalTypes,
@@ -204,19 +204,20 @@ export function expiryAt(choice: ExpiryChoice, now = Date.now()) {
 
 /** People and groups to invite: by name or email, not already shared with,
  * and never the people named in `excludedUserIds` (the person sharing), with
- * `leadUserId` first when offered. */
+ * `leadUserId` first when offered; `found` tells one the server found by these words. */
 export function matchingPrincipalOptions(
   options: PublicMutationPrincipalOption[],
   permissions: Array<{ principalType: PublicMutationPrincipalType; principalId: string }>,
   query: string,
   excludedUserIds: string[] = [],
   leadUserId = "",
+  found: (option: PublicMutationPrincipalOption) => boolean = () => false,
 ) {
   const normalized = query.trim().toLocaleLowerCase();
   const leads = (option: PublicMutationPrincipalOption) => option.principalType === publicMutationPrincipalTypes.user && option.principalId === leadUserId;
   // Someone from the person's other workspaces is found by name, never suggested (workspace_principal_directory.go).
   return [...options.filter(leads), ...options.filter(option => !leads(option))].filter((option) => (
-    (!normalized ? !option.colleague : personTextHolds(`${option.label} ${option.email}`, normalized))
+    (!normalized ? !option.colleague : personTextHolds(`${option.label} ${option.email}`, normalized) || found(option))
     && !(option.principalType === publicMutationPrincipalTypes.user && excludedUserIds.includes(option.principalId))
     && !permissions.some((permission) => (
       permission.principalType === option.principalType && permission.principalId === option.principalId
@@ -296,8 +297,8 @@ export function principalForTypedAddress(address: string, options: readonly Publ
  * "〈이름〉님에게 초대 보냄" when everyone shared with is an address or a guest,
  * else "〈이름〉님과 공유" — with more than one, the first and how many
  * others, "〈이름〉님 외 2명에게 초대 보냄". Where an address's invitation mail went without
- * its link, or didn't go — no mail from this server, or held back by the
- * limits (lib/inviteMail.ts) — a line under it says so and where the link
+ * its link, or didn't go — no mail from this server, its turn still to come
+ * or held back by the limits (lib/inviteMail.ts) — a line under it says so and where the link
  * is: its row's "초대 링크 복사", as the row itself says; its "초대했습니다"
  * names them in a list form (listNames).
  */
@@ -305,14 +306,16 @@ export function shareDoneNotice(shared: readonly SelectedPrincipal[], state: Pub
   { message: string; detail?: string } {
   const labels = shared.map(principal => principal.label), name = labels[0] ?? "", others = labels.length - 1;
   const invited = shared.every(principal => principal.principalType === publicMutationPrincipalTypes.email || principal.guest);
-  const fates = shared.flatMap(principal => state?.permissions.filter(permission => permission.signupToken
+  const invitations = shared.flatMap(principal => state?.permissions.filter(permission => permission.signupToken
     && permission.principalType === principal.principalType
-    && permission.principalId.toLocaleLowerCase() === principal.principalId.toLocaleLowerCase())
-    .map(permission => inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "")) ?? []);
+    && permission.principalId.toLocaleLowerCase() === principal.principalId.toLocaleLowerCase()) ?? []);
+  const fates = invitations.map(permission => inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? ""));
   // The one that most needs the link handed on is said.
-  const mail = (["notSent", "limited", "failed", "sentWithoutLink"] as const).find(fate => fates.includes(fate)) ?? "sent";
+  const mail = (["notSent", "limited", "failed", "waiting", "sentWithoutLink"] as const).find(fate => fates.includes(fate)) ?? "sent";
   if (mail !== "sent" && mail !== "sentWithoutLink") return { message: t("topBar:toast.invitedNoMail", { name: listNames(labels, t) }),
     detail: mail === "notSent" ? t("topBar:toast.invitedNoMailDetail")
+      : mail === "waiting" ? t("topBar:toast.inviteMailLaterDetail",
+        { time: inviteMailTime(Math.max(...invitations.map(permission => permission.mailWaitsUntil ?? 0))) })
       : mail === "limited" ? t("topBar:toast.inviteMailLimitedDetail") : t("topBar:toast.inviteMailFailedDetail") };
   const message = others > 0
     ? t(invited ? "topBar:toast.inviteSentToMore" : "topBar:toast.sharedWithMore", { name, count: others })

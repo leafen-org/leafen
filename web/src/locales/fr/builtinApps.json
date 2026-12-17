@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Documents Hangul",
-    "description": "Ouvre les documents Hangul (HWP et HWPX) des pages pour les lire et les modifier sans Hancom Office, et les enregistre dans leur format d’origine.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Documents Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Document Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Outils d’importation",
     "description": "Importe dans Leafen les espaces et les notes d’autres outils, avec le plan et le rapport de migration : Confluence, Evernote, Logseq, SiYuan, coffres Obsidian et exportations Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Jeton d’API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Documents Hangul",
+    "description": "Ouvre les documents Hangul (HWP et HWPX) des pages pour les lire et les modifier sans Hancom Office, et les enregistre dans leur format d’origine.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Documents Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Document Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Mes demandes en attente",
-        "description": "Demandes en attente d’une décision."
+        "description": "Demandes qui attendent la décision de la personne, 50 à la fois : indiquez nextCursor comme cursor pour la suite."
       },
       "overview": {
         "name": "Aperçu"
+      },
+      "more": {
+        "name": "Plus"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "E-mail",
-    "description": "Votre boîte mail sur le serveur de messagerie de votre organisation ou dans Gmail : la boîte de réception, chaque message et les e-mails que vous envoyez après approbation — avec une notification à l’arrivée de nouveaux messages.",
+    "description": "Votre boîte mail, sur le serveur de messagerie de votre organisation ou dans Gmail : la boîte de réception et vos autres dossiers, chaque message, et les e-mails que vous envoyez après approbation — avec une notification à l’arrivée de nouveaux e-mails.",
     "settings": {
       "imap": {
         "name": "Serveur de messagerie entrant (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Boîte de réception",
-        "description": "Les messages les plus récents dans la boîte de réception de la personne."
+        "description": "Les messages les plus récents de la boîte de réception de la personne, ou d’un autre de ses dossiers."
+      },
+      "folders": {
+        "name": "Dossiers",
+        "description": "Les dossiers de messagerie de la personne — boîte de réception, messages envoyés, brouillons, spam, corbeille, ses propres dossiers et libellés Gmail — chacun avec son usage particulier et l’id que inbox et read prennent comme folder ; une réponse avec next n’en contient qu’une partie : renvoyez next comme cursor pour le reste."
       },
       "read": {
         "name": "Lire un message",
-        "description": "Le texte d’un message, marqué comme lu."
+        "description": "Le texte d’un message, de la boîte de réception ou d’un autre dossier, marqué comme lu."
       },
       "send": {
         "name": "Envoyer un e-mail",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Lecteur",
+    "name": "Lecteur WebDAV",
     "description": "Ouvre les pages et fichiers de Leafen sous forme de dossiers dans Finder, l’Explorateur Windows et Office via WebDAV, avec un emplacement pour vos fichiers personnels et partagés.",
     "surfaces": {
       "importSources": {

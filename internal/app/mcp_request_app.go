@@ -56,10 +56,16 @@ type mcpRequestServer struct {
 	// busy: a stopping server turned it away before any of it ran
 	// (turnMCPRequestAwayBusy).
 	busy bool
+	// refused: a refusal of the whole server's met before the protocol took
+	// it, left to be answered in the endpoint's form (leaveMCPRefusal).
+	refused *serverRefusal
 	// id is its call's JSON-RPC id and answered what its tool answered, for
 	// the answer the stop cut (mcp_answer_kept.go).
 	id       json.RawMessage
 	answered atomic.Pointer[mcp.CallToolResult]
+	// failed: a message of it was answered with a failure or a refusal, which
+	// the server's stop may be why (mcpAnswerStopped).
+	failed atomic.Bool
 	// partly is what its call's tool answered of what it made before the
 	// stop cut it (mcpCreatedPagesPartly, mcpMadeUnfinished), for the answer the stop cut.
 	partly atomic.Pointer[string]
@@ -88,12 +94,24 @@ func turnMCPRequestAwayBusy(request *http.Request) bool {
 	return ok
 }
 
+// mcpAnswerStopped is whether the answer about to go out to an MCP request is
+// one the server's stop made, with nothing the request wrote kept: the stop
+// ended its write, or a call of it failed or was refused while the server
+// stops, when a page, a workspace or a right that couldn't be read is taken
+// for one that isn't there (stopMayBeWhy). Its client then gets what one that
+// asks again needs, 503 with Retry-After, in place of a tool's error that
+// goes out as a call done — and, made again, the call gets its answer.
+func mcpAnswerStopped(request *core.RequestEvent, held *mcpRequestServer) bool {
+	return requestWriteStopped(request) || held.failed.Load() && stopMayBeWhy(request, http.StatusInternalServerError)
+}
+
 // serveMCPRequest serves an MCP request over its own app, and answers it
-// busy, as any request is when the server's stop ended its write with none
-// of it kept (registerRequestWriteStop), in place of the answer its tools
-// gave then — and when the stop ended it before anything of its answer was
-// written (answerMCPRequestCutByStop), or a stopping server would not take
-// it (turnMCPRequestAwayBusy).
+// busy when the server's stop made the answer its tools gave
+// (mcpAnswerStopped), in its place — and when the stop ended it before
+// anything of its answer was written (answerMCPRequestCutByStop), or a
+// stopping server would not take it (turnMCPRequestAwayBusy); and a refusal
+// of the whole server's its handler met first in the endpoint's form
+// (leaveMCPRefusal).
 func serveMCPRequest(request *core.RequestEvent, handler http.Handler) error {
 	held := &mcpRequestServer{app: request.App}
 	defer func() {
@@ -103,7 +121,7 @@ func serveMCPRequest(request *core.RequestEvent, handler http.Handler) error {
 	}()
 	response := &mcpStoppedWriteResponse{
 		ResponseWriter: request.Response,
-		stopped:        func() bool { return requestWriteStopped(request) },
+		stopped:        func() bool { return mcpAnswerStopped(request, held) },
 	}
 	ctx := context.WithValue(request.Request.Context(), mcpRequestServerKey{}, held)
 	handler.ServeHTTP(response, request.Request.WithContext(ctx))
@@ -112,7 +130,10 @@ func serveMCPRequest(request *core.RequestEvent, handler http.Handler) error {
 		request.Set(serverStoppingTurnedAwayKey, true)
 		request.Response.Header().Set("Connection", "close")
 		return serverBusy(request)
+	case held.refused != nil && !response.started:
+		return refuseInOwnForm(request, *held.refused)
 	case response.dropped:
+		request.Response.Header().Set("Connection", "close")
 		return serverBusy(request)
 	case !response.started && request.Request.Context().Err() != nil && serverStopping(request.App):
 		return answerMCPRequestCutByStop(request, held)
@@ -149,11 +170,15 @@ func answerMCPRequestCutByStop(request *core.RequestEvent, held *mcpRequestServe
 	if body := mcpKeptAnswerBody(held); body != nil {
 		return request.Blob(http.StatusOK, "application/json", body)
 	}
+	// Said in the form of the endpoint, as the stopping server's busy answer
+	// beside it is (refusal_own_form.go).
+	lost := serverRefusal{status: http.StatusServiceUnavailable, code: errorCodeMCPAnswerLost, message: mcpAnswerLostMessage,
+		position: diagnosticSourcePosition(0)}
 	if partly := held.partly.Load(); partly != nil {
-		return apiError(request, http.StatusServiceUnavailable, errorCodeMCPAnswerLost,
-			"The server stopped before this call's answer went out. Its tool had answered: "+strings.TrimPrefix(*partly, errorCodeMCPPagesPartlyMade+": "))
+		lost.message = "The server stopped before this call's answer went out. Its tool had answered: " +
+			strings.TrimPrefix(*partly, errorCodeMCPPagesPartlyMade+": ")
 	}
-	return apiError(request, http.StatusServiceUnavailable, errorCodeMCPAnswerLost, mcpAnswerLostMessage)
+	return refuseInOwnForm(request, lost)
 }
 
 // mcpRequestCutByStop notes a request the server's stop ended before it
@@ -254,9 +279,10 @@ func (app *mcpCallApp) RunInTransaction(fn func(txApp core.App) error) error {
 }
 
 // mcpCallMayWrite is whether an MCP request calls a tool not marked
-// read-only, and its call's JSON-RPC id when it is one call. Its body, read
-// here, is put back for the library to read, with the error reading it ended
-// in, which the library answers.
+// read-only — a tool leafen_call names counted as that tool, which it runs
+// (mcpNamedTools) — and its call's JSON-RPC id when it is one call. Its body,
+// read here, is put back for the library to read, with the error reading it
+// ended in, which the library answers.
 func mcpCallMayWrite(request *http.Request, readOnly map[string]bool) (bool, json.RawMessage) {
 	if request.Body == nil {
 		return false, nil
@@ -289,9 +315,16 @@ func mcpCallMayWrite(request *http.Request, readOnly map[string]bool) (bool, jso
 			continue
 		}
 		call := struct {
-			Name string `json:"name"`
+			Name      string          `json:"name"`
+			Arguments json.RawMessage `json:"arguments"`
 		}{}
-		if json.Unmarshal(each.Params, &call) != nil || !readOnly[call.Name] {
+		if json.Unmarshal(each.Params, &call) != nil {
+			return true, id
+		}
+		if tool, _, named := mcpCallNamedTool(call.Arguments); call.Name == "leafen_call" && named {
+			call.Name = tool
+		}
+		if !readOnly[call.Name] {
 			return true, id
 		}
 	}
@@ -314,9 +347,9 @@ func mcpReadOnlyTools(server *mcp.Server) map[string]bool {
 	return names
 }
 
-// mcpStoppedWriteResponse passes an MCP answer on, but for one given once
-// the server's stop ended its request's write with none of it kept: that
-// one is dropped, for the request to be answered busy.
+// mcpStoppedWriteResponse passes an MCP answer on, but for one the server's
+// stop made with nothing of its request kept (mcpAnswerStopped): that one is
+// dropped, for the request to be answered busy.
 type mcpStoppedWriteResponse struct {
 	http.ResponseWriter
 	stopped          func() bool

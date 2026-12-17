@@ -1,0 +1,50 @@
+/* A filter's options, people or pages under their search (useFilterListWalk),
+   in a pill's editor, an advanced rule's list and a colour rule's value
+   alike: the window's head and the search stay where they are and the list
+   alone scrolls under them, 12px below the search, its scrollbar beside it
+   down to the window's foot and its lines 4px in all round. */
+:is([data-quick-filter-editor], [data-filter-value-panel], [data-filter-rule-options-list]):has(> .choices.choices) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-block-end: 0;
+}
+
+.choices.choices {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.choices.choices > * {
+  flex: none;
+}
+
+.choices.choices.choices > .list.list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-block-start: 12px;
+  margin-inline: -4px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.choices .list > * {
+  flex: none;
+}
+
+/* The line the keys light wears the ring, and the field's goes meanwhile. */
+.list [data-lit-by-keys] {
+  position: relative;
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+.choices.choices.choices.choices > [data-keys-in-list]:focus-within {
+  box-shadow: var(--filter-field-ring);
+}
+
+/* People's and pages' field: its chips 3px apart and their lines 5px, the
+   typed words after them in a 20px line, the box 30px high over one line. */
+.picks.picks {
+  column-gap: 3px;
+  row-gap: 5px;
+}

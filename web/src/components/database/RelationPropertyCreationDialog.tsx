@@ -2,7 +2,7 @@
 import { pagesByIdOf } from "@/lib/pageIndex";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { distinctPropertyName, type GraphProperty } from "@/contentGraph";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -13,10 +13,7 @@ import { usePageNames } from "@/lib/pageNames";
 import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import {
-  placeAround, popoverPlacementStyle, popoverRectAt, popoverRectOf, usePopoverPlacement,
-  type PopoverRequest, type PopoverSize, type PopoverViewport,
-} from "@/lib/popoverPlacement";
+import { popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import {
   createRelationPropertyOperationOwner,
   createRelationPropertyCommand,
@@ -35,17 +32,16 @@ import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { DataSourceMark } from "./DataSourceMark";
 import { RelationCreateTargetRow } from "./RelationCreateTargetRow";
 import { scrollOpenerUpForPanel } from "@/lib/openerScroll";
-import { toolbarMenuColumn } from "./databaseToolbarModel";
 import { MenuSelect } from "./MenuSelect";
 import { PropertySettingButton } from "./PropertySettingRow";
-import { databaseToolbarOf, toolbarButtonsEnd } from "./useDatabaseToolbarController";
+import { relationCreationPlace } from "./relationCreationPlace";
+import { databaseToolbarOf } from "./useDatabaseToolbarController";
 import { useDockedPanelTop } from "./useDockedPanelTop";
 import { useSettingsPlaceWindow } from "./relationSettingsPlace";
-import { EXISTING_COUNTED, EXISTING_FIRST_SHOWN as FIRST_SHOWN, useSourceListLimit } from "./linkableSources";
+import { EXISTING_COUNTED, useSourceListLimit } from "./linkableSources";
 import { SearchClearButton } from "../PageActionSearch";
 import styles from "./RelationPropertyCreationDialog.module.css";
 import dockColumn from "./dockedPanelColumn.module.css";
-import { inlineStartX, readsRightToLeft } from "@/lib/readingDirection";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { PanelGuideLink } from "@/components/GuideHelp";
 
@@ -65,64 +61,6 @@ export type RelationPropertyCreationContext = {
 };
 
 const relationDatabaseSearchDelay = 150;
-// The databases listed before "N개 더 보기", which counts the rest of the hundred it holds or found and shows twenty more a
-// press, a search the first twenty, the reach kept through searches, each source by its mark (DataSourceMark). The
-// picker's height with those five and "N개 더 보기": its search 48, its heading 34, five 45px sources 1px apart, the more
-// line and the foot.
-const PICKER_HEIGHT = 48 + 34 + FIRST_SHOWN * 46 - 1 + 29 + 4;
-
-type RelationPlace =
-  // `bare`: by what it was opened from, it has no head, as when opened by
-  // its new property's button or line.
-  | { kind: "popover"; request: (size: PopoverSize, viewport: PopoverViewport) => PopoverRequest; holder?: HTMLElement; bare?: true }
-  | { kind: "docked"; toolbar: HTMLElement | null; top: number | null; holder?: HTMLElement }
-  | { kind: "modal" };
-
-/**
- * Where the window opens (at 1280px): an inline database's where its view
- * settings open, 3px under the settings button from 6px past the toolbar's
- * end; a database's own page's at the window's right under its toolbar row,
- * as its settings panel; from the settings themselves, in their place; from
- * a new property's button or line, by it. A phone, and any other place with
- * no toolbar, keep the window over the screen.
- */
-function relationPlace(anchor: HTMLElement | null | undefined, phone: boolean, ownPage: boolean): RelationPlace {
-  if (!anchor || phone) return { kind: "modal" };
-  // From a database page's "속성 추가" it opens under the button, its start at the
-  // button's, 1px off, or over it where the room under it is short; from a layout
-  // builder's "+", by its "관계형" line, its middle on the line's, 4px off. Its side
-  // is chosen by the picker's full height, which it holds from opening, so
-  // it stays as its sources come and as it turns to "새 관계형".
-  const row = anchor.closest("[data-row-add-property-row]");
-  if (row || anchor.closest("[data-layout-add-menu]")) {
-    return { kind: "popover", bare: true, request: (size, viewport) => {
-      const opener = popoverRectOf(anchor)!;
-      const cap = Math.round(viewport.height * 0.8);
-      return placeAround(opener, size, viewport, row
-        ? { gap: 1, cap, sideBy: PICKER_HEIGHT }
-        : { gap: 4, cap, sideBy: PICKER_HEIGHT, align: "center" });
-    } };
-  }
-  const holder = anchor.closest<HTMLElement>("[data-database-view-settings]");
-  if (holder?.dataset.dockedPanel === "true") return { kind: "docked", toolbar: null, top: Math.round(holder.getBoundingClientRect().top), holder };
-  if (holder) {
-    return { kind: "popover", holder, request: (size, viewport) => {
-      const at = holder.getBoundingClientRect();
-      return placeAround(popoverRectAt({ top: at.top, bottom: at.top, left: inlineStartX(at, 0, holder), contextElement: holder }), size, viewport,
-        { gap: 0, margin: 12, keepSide: true });
-    } };
-  }
-  const toolbar = databaseToolbarOf(anchor);
-  if (!toolbar) return { kind: "modal" };
-  if (ownPage) return { kind: "docked", toolbar, top: null };
-  return { kind: "popover", request: (size, viewport) => {
-    const trigger = toolbar.querySelector<HTMLElement>("[data-database-settings-trigger]");
-    const opener = trigger && trigger.getBoundingClientRect().width > 0 ? trigger : toolbar;
-    const rect = popoverRectOf(opener)!;
-    const column = toolbarMenuColumn(rect, "view", viewport.width, toolbarButtonsEnd(opener), undefined, readsRightToLeft(opener));
-    return placeAround({ ...rect, left: column.left, right: column.left }, size, viewport, { gap: column.gap, margin: column.margin });
-  } };
-}
 
 export function RelationPropertyCreationDialog({
   anchor,
@@ -131,12 +69,13 @@ export function RelationPropertyCreationDialog({
   existingProperty,
   initialName,
   initialTarget,
+  onBack,
   onCancel,
   onCreated,
   snapshot,
   takenNames,
 }: {
-  /** What it was opened from, inside the database or its settings: where it opens follows (relationPlace). */
+  /** What it was opened from, inside the database or its settings: where it opens follows (relationCreationPlace). */
   anchor?: HTMLElement | null;
   context: RelationPropertyCreationContext;
   databaseId: string;
@@ -145,7 +84,10 @@ export function RelationPropertyCreationDialog({
   initialName?: string;
   /** The database the relation is to, already chosen (a layout tab's "새 관계형 추가"). */
   initialTarget?: RelationDatabaseOption;
-  onCancel: () => void;
+  /** Opened from a screen of the view settings: the head's "←", back to that screen. */
+  onBack?: () => void;
+  /** Put away: by the keys, or by a press. */
+  onCancel: (byKeys: boolean) => void;
   onCreated?: (property: GraphProperty) => void;
   snapshot: RelationPropertyCreationSnapshot;
   /** The names its database's properties have, which a new one's is told apart from (proposedName). */
@@ -154,7 +96,7 @@ export function RelationPropertyCreationDialog({
   const { t } = useTranslation(["propertyTypeConfig", "rowProperties", "databaseView"]), pageNames = usePageNames();
   const { phone } = useSidebarLayout(true);
   const ownPage = useDatabaseOwnPage();
-  const [where] = useState(() => relationPlace(anchor, phone, ownPage));
+  const [where] = useState(() => relationCreationPlace(anchor, phone, ownPage));
   const [targetDatabaseId, setTargetDatabaseId] = useState<string | null>(initialTarget?.id ?? null);
   const [returnTarget, setReturnTarget] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -171,12 +113,13 @@ export function RelationPropertyCreationDialog({
   const relatedRef = useRef<HTMLInputElement>(null);
   const operationOwner = useRef(createRelationPropertyOperationOwner());
   const dialogRef = useRef<HTMLDivElement>(null);
-  const cancel = () => { if (!busyRef.current) onCancel(); };
+  const cancel = (byKeys = false) => { if (!busyRef.current) onCancel(byKeys); };
   // Over the screen it is a modal layer over the property menu: Escape
   // cancels it, and only it, unless it is creating. In a database's place it
   // is that place's window, which a press elsewhere closes as well.
   const popover = where.kind === "popover";
-  useSettingsPlaceWindow(where.kind === "docked" ? where.toolbar : popover && !where.bare && !where.holder && anchor ? databaseToolbarOf(anchor) : null, cancel);
+  useSettingsPlaceWindow(where.kind === "modal" || where.holder ? null : where.kind === "docked" ? where.dock?.current ?? null
+    : !where.bare && anchor ? databaseToolbarOf(anchor) : null, cancel);
   // From an inline database low on the page it brings the bar up first: the
   // view settings' rule (openerScroll.ts).
   useEffect(() => {
@@ -188,14 +131,13 @@ export function RelationPropertyCreationDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [where]);
   const placement = usePopoverPlacement(dialogRef, popover ? where.request : null, [where], undefined, {
-    kind: "picker", restoreFocus: false, onEscape: cancel, onOutsidePress: cancel,
+    kind: "picker", restoreFocus: false, onEscape: () => cancel(true), onOutsidePress: () => cancel(),
     // Its limit's choices open over it.
     inside: () => [...document.querySelectorAll("[data-notion-select-menu]")],
   });
   const { zIndex } = useOverlayLayer(!popover, { kind: "dialog", ref: dialogRef, modal: where.kind === "modal",
-    modalOwned: () => [dialogRef.current?.parentElement], onEscape: cancel });
-  const dockRef = useMemo(() => ({ current: where.kind === "docked" ? where.toolbar : null }), [where]);
-  const dockTop = useDockedPanelTop(dockRef, where.kind === "docked" && Boolean(where.toolbar), dialogRef, true);
+    modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => cancel(true) });
+  const dockTop = useDockedPanelTop(where.kind === "docked" ? where.dock : undefined, where.kind === "docked" && Boolean(where.dock), dialogRef, true);
   // In the settings' place the settings wait under it; a database's own page
   // narrows beside it, as beside its settings panel.
   useEffect(() => {
@@ -268,6 +210,8 @@ export function RelationPropertyCreationDialog({
       searchDatabases && search.trim() && found.search === search.trim() ? found.databases.map(({ id }) => id) : undefined),
     [context.bounds, databases, found, search, searchDatabases],
   );
+  // Five listed before "N개 더 보기" (useSourceListLimit), which counts the rest of the hundred it holds or found and shows twenty more
+  // a press, a search the first twenty, the reach kept through searches, each source by its mark (DataSourceMark).
   const listedDatabases = filteredDatabases.slice(0, EXISTING_COUNTED), shownDatabases = listedDatabases.slice(0, shownCount);
   // The related property is named "{database}에 다시 관계됨" on its own database;
   // on another database the server names it after this one.
@@ -359,7 +303,7 @@ export function RelationPropertyCreationDialog({
         context.notifyFailure();
         return;
       }
-      onCreated?.(property);
+      flushSync(() => onCreated?.(property)); // what it opens has the focus before the next key
     } catch {
       if (isCurrentOperation(operation)) context.notifyFailure();
     } finally {
@@ -378,7 +322,7 @@ export function RelationPropertyCreationDialog({
     void createRelation();
   };
   const style: CSSProperties | undefined = where.kind === "popover" ? popoverPlacementStyle(placement)
-    : where.kind === "docked" ? { zIndex, ...((where.top ?? dockTop) === null ? {} : { top: `max(var(--page-panel-top, var(--topbar-height)), ${where.top ?? dockTop}px)` }) }
+    : where.kind === "docked" ? { zIndex, ...(dockTop === null ? {} : { top: `max(var(--page-panel-top, var(--topbar-height)), ${dockTop}px)` }) }
     : undefined;
   const dialog = (
     <div
@@ -392,7 +336,7 @@ export function RelationPropertyCreationDialog({
     >
       {where.kind === "popover" && where.bare ? null : (
         <RelationCreationHead title={t(targetDatabase ? "propertyTypeConfig:newRelation" : "propertyTypeConfig:relationTarget")}
-          busy={busy} onCancel={onCancel} onBack={!targetDatabase && returnTarget ? () => chooseTarget(returnTarget, true) : undefined} />
+          busy={busy} onCancel={onCancel} onBack={!targetDatabase && returnTarget ? () => chooseTarget(returnTarget, true) : onBack} />
       )}
 
       {!targetDatabase ? (
@@ -523,7 +467,7 @@ export function RelationPropertyCreationDialog({
         <Backdrop
           className={styles.relationCreateBackdrop}
           disabled={busy}
-          onClick={onCancel}
+          onClick={() => onCancel(false)}
         />
         {dialog}
       </div>

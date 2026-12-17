@@ -6,19 +6,28 @@ import type { PendingSignOutPrompt } from "@/lib/productSignOut";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { joinSentences } from "@/lib/sentenceGap";
 import { thisWindowKey } from "@/lib/thisWindowWords";
+import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 
 // The preserved sidebar's discard confirmation: sign-out waits here while
 // this device still holds unsynced changes, or cannot tell whether it does,
 // or the account has no way back in. The app's one confirmation card;
-// cancelling goes back to the workspace button.
+// cancelling goes back to the workspace button. The sign-out's own address
+// (components/auth/SignOutPage.tsx) asks here too, and where that is the
+// whole question it names the account it would sign out. Asked as a page
+// starts — another account's, signed out of from here — it stays in front of
+// any window opened after it, and what the page opens by itself waits for the
+// answer (windowsBesideProduct.ts).
 export function SidebarPendingSignOut({
   pending,
+  account = "",
   returnFocusRef,
 }: {
   pending: PendingSignOutPrompt;
+  account?: string;
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation(["sidebar", "common"]);
+  useWindowBesideProduct(true);
   const readFailed = pending.count === null;
   // Asked with nothing waiting: only the way back is the question.
   const nothingWaiting = pending.count === 0;
@@ -30,10 +39,10 @@ export function SidebarPendingSignOut({
     : wayBack === "unread" ? t(thisWindowKey("sidebar:logOutWayBackUnreadBody", "sidebar:logOutWayBackUnreadBodyApp")) : "";
   const wayBackLine = wayBackBody ? ` ${wayBackBody}` : "";
   const dialog = (
-    <ConfirmCard danger={!nothingWaiting}
+    <ConfirmCard above danger={!nothingWaiting}
       message={nothingWaiting ? t("sidebar:logOutNoEmailTitle")
         : readFailed ? t("sidebar:pendingSignOutReadFailedTitle") : t("sidebar:pendingSignOutTitle")}
-      detail={nothingWaiting ? wayBackBody
+      detail={nothingWaiting ? wayBackBody || account
         : pending.count === null
           ? `${t("sidebar:pendingSignOutReadFailedDescription")}${wayBackLine}`
           : `${joinSentences([t("sidebar:pendingSignOutCount", { count: pending.count }), t("sidebar:pendingSignOutDescription")])}${wayBackLine}`}

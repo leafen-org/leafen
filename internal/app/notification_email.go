@@ -2,31 +2,22 @@ package app
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"strconv"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 const (
-	notificationEmailDelay        = 5 * time.Minute
-	notificationEmailLease        = 2 * time.Minute
-	notificationEmailBatchLimit   = 20
-	notificationEmailMaxAttempts  = 5
-	notificationEmailRetention    = 30 * 24 * time.Hour
-	notificationEmailCleanupLimit = 100
+	notificationEmailDelay = 5 * time.Minute
+	// The documents' mail to addresses, invitations and notices, keeps the
+	// same limits as their activity mail's outbox (internal/delivery).
+	notificationEmailRetention    = delivery.MailRetention
+	notificationEmailCleanupLimit = delivery.CleanupLimit
 )
-
-type storedNotificationEmail struct {
-	NotificationID string `db:"notification_id"`
-	WorkspaceID    string `db:"workspace_id"`
-	UserID         string `db:"user_id"`
-	Attempts       int    `db:"attempts"`
-}
 
 type storedNotificationEmailItem struct {
 	ID          string `db:"id"`
@@ -65,7 +56,8 @@ func enqueueNotificationEmails(
 	now int64,
 ) error {
 	settingsByUser := map[string]storedNotificationSettings{}
-	queued := false
+	// The mails are queued together, not a statement each (delivery.MailOutbox.Queue).
+	items := []delivery.Queued{}
 	for _, projection := range projections {
 		if !personInboxTells(projection) {
 			continue
@@ -99,247 +91,49 @@ func enqueueNotificationEmails(
 		if settings.EmailAlways || deadline {
 			due = now
 		}
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_notification_emails}} (
-				[[notification_id]], [[workspace_id]], [[user_id]], [[status]], [[due_at]],
-				[[attempts]], [[next_attempt_at]], [[created_at]], [[updated_at]]
-			) VALUES ({:id}, {:workspaceId}, {:userId}, 'pending', {:due}, 0, {:due}, {:now}, {:now})
-			ON CONFLICT ([[notification_id]]) DO NOTHING
-		`).Bind(dbx.Params{
-			"id": projection.ID, "workspaceId": projection.WorkspaceID, "userId": projection.UserID,
-			"due": due, "now": now,
-		}).Execute(); err != nil {
-			return err
-		}
-		queued = true
+		items = append(items, delivery.Queued{ID: projection.ID, Place: projection.WorkspaceID, UserID: projection.UserID, Due: due})
 	}
-	if queued {
-		notifyNotificationEmailRunnerAfterCommit(app)
+	if len(items) == 0 {
+		return nil
 	}
+	if err := documentsDeliveryOf(app).mail.Queue(context.Background(), appStore{app: app}, now, items...); err != nil {
+		return err
+	}
+	notifyNotificationEmailRunnerAfterCommit(app)
 	return nil
 }
 
-func skipPendingNotificationEmails(app core.App, userID, reason string, now time.Time) error {
-	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_notification_emails}}
-		SET [[status]] = 'skipped', [[error_code]] = {:reason}, [[lease_token]] = '',
-			[[lease_until]] = 0, [[settled_at]] = {:now}, [[updated_at]] = {:now}
-		WHERE [[user_id]] = {:userId} AND [[status]] = 'pending'
-	`).Bind(dbx.Params{"userId": userID, "reason": reason, "now": now.UnixMilli()}).Execute()
-	return err
-}
-
-func releaseExpiredNotificationEmailLeases(ctx context.Context, app core.App, now time.Time) error {
-	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_notification_emails}}
-		SET [[status]] = 'pending', [[lease_token]] = '', [[lease_until]] = 0, [[updated_at]] = {:now}
-		WHERE [[rowid]] IN (
-			SELECT [[rowid]] FROM {{leafen_notification_emails}}
-			INDEXED BY [[idx_leafen_notification_emails_claimed]]
-			WHERE [[status]] = 'claimed' AND [[lease_until]] <= {:now}
-			ORDER BY [[lease_until]], [[notification_id]] LIMIT {:limit}
-		)
-	`).WithContext(ctx).Bind(dbx.Params{
-		"now": now.UnixMilli(), "limit": notificationEmailCleanupLimit,
-	}).Execute()
-	return err
-}
-
-// dueNotificationEmailRecipients lists the people whose emails are due,
-// earliest first.
-func dueNotificationEmailRecipients(ctx context.Context, app core.App, now time.Time, limit int) ([]string, error) {
-	userIDs := []string{}
-	err := app.DB().NewQuery(`
-		SELECT [[user_id]] FROM {{leafen_notification_emails}}
-		INDEXED BY [[idx_leafen_notification_emails_due]]
-		WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now}
-		GROUP BY [[user_id]] ORDER BY MIN([[next_attempt_at]]), [[user_id]] LIMIT {:limit}
-	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "limit": limit}).Column(&userIDs)
-	return userIDs, err
-}
-
-func nextNotificationEmailDue(ctx context.Context, app core.App) (int64, error) {
-	var due int64 = -1
-	err := app.DB().NewQuery(`
-		SELECT COALESCE(MIN([[next_attempt_at]]), -1) FROM {{leafen_notification_emails}}
-		INDEXED BY [[idx_leafen_notification_emails_due]]
-		WHERE [[status]] = 'pending'
-	`).WithContext(ctx).Row(&due)
-	return due, err
-}
-
-// claimNotificationEmails leases one person's due emails so a single batch
-// sends them; a lease that lapses returns them to the queue.
-func claimNotificationEmails(
+// notificationEmailLetter is what a person's due activity emails come to as
+// they go, as one mail (delivery.MailOutbox). A notification already read or
+// archived, one whose page the person can no longer open, and everything
+// after activity emails were turned off is dropped — but a deadline's notice
+// is dropped only once it is acknowledged.
+func notificationEmailLetter(
 	ctx context.Context,
 	app core.App,
 	userID string,
+	due []delivery.Queued,
 	now time.Time,
-) (string, []storedNotificationEmail, error) {
-	tokenBytes := make([]byte, 16)
-	if _, err := rand.Read(tokenBytes); err != nil {
-		return "", nil, err
-	}
-	lease := hex.EncodeToString(tokenBytes)
-	rows := []storedNotificationEmail{}
-	err := app.RunInTransaction(func(txApp core.App) error {
-		if err := txApp.DB().NewQuery(`
-			SELECT [[notification_id]], [[workspace_id]], [[user_id]], [[attempts]]
-			FROM {{leafen_notification_emails}}
-			INDEXED BY [[idx_leafen_notification_emails_due]]
-			WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now} AND [[user_id]] = {:userId}
-			ORDER BY [[next_attempt_at]], [[notification_id]] LIMIT {:limit}
-		`).WithContext(ctx).Bind(dbx.Params{
-			"now": now.UnixMilli(), "userId": userID, "limit": notificationEmailBatchLimit,
-		}).All(&rows); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_notification_emails}}
-				SET [[status]] = 'claimed', [[lease_token]] = {:lease}, [[lease_until]] = {:until},
-					[[updated_at]] = {:now}
-				WHERE [[notification_id]] = {:id} AND [[status]] = 'pending'
-			`).WithContext(ctx).Bind(dbx.Params{
-				"id": row.NotificationID, "lease": lease,
-				"until": now.Add(notificationEmailLease).UnixMilli(), "now": now.UnixMilli(),
-			}).Execute(); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	return lease, rows, err
-}
-
-// settleNotificationEmails ends the claimed emails of one lease as sent,
-// skipped or failed, or returns them for a later attempt.
-func settleNotificationEmails(
-	ctx context.Context,
-	app core.App,
-	lease string,
-	rows []storedNotificationEmail,
-	status string,
-	code string,
-	now time.Time,
-) error {
-	return app.RunInTransaction(func(txApp core.App) error {
-		for _, row := range rows {
-			attempts := row.Attempts
-			settledAt := now.UnixMilli()
-			nextStatus := status
-			nextAttemptAt := int64(0)
-			if status == "retry" {
-				attempts++
-				nextStatus = "pending"
-				settledAt = 0
-				nextAttemptAt = now.Add(notificationEmailRetryDelay(attempts)).UnixMilli()
-				if attempts >= notificationEmailMaxAttempts {
-					nextStatus = "failed"
-					settledAt = now.UnixMilli()
-					nextAttemptAt = 0
-				}
-			} else if status == "sent" || status == "failed" {
-				attempts++
-			}
-			if _, err := txApp.DB().NewQuery(`
-				UPDATE {{leafen_notification_emails}}
-				SET [[status]] = {:status}, [[attempts]] = {:attempts},
-					[[next_attempt_at]] = CASE WHEN {:status} = 'pending'
-						THEN MAX([[due_at]], {:nextAttemptAt}) ELSE [[next_attempt_at]] END,
-					[[lease_token]] = '', [[lease_until]] = 0, [[error_code]] = {:errorCode},
-					[[settled_at]] = {:settledAt}, [[updated_at]] = {:now}
-				WHERE [[notification_id]] = {:id} AND [[status]] = 'claimed' AND [[lease_token]] = {:lease}
-			`).WithContext(ctx).Bind(dbx.Params{
-				"id": row.NotificationID, "lease": lease, "status": nextStatus, "attempts": attempts,
-				"nextAttemptAt": nextAttemptAt, "errorCode": code, "settledAt": settledAt,
-				"now": now.UnixMilli(),
-			}).Execute(); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-func notificationEmailRetryDelay(attempt int) time.Duration {
-	switch {
-	case attempt <= 1:
-		return time.Minute
-	case attempt == 2:
-		return 5 * time.Minute
-	case attempt == 3:
-		return 15 * time.Minute
-	default:
-		return time.Hour
-	}
-}
-
-func pruneSettledNotificationEmails(ctx context.Context, app core.App, now time.Time) error {
-	_, err := app.DB().NewQuery(`
-		DELETE FROM {{leafen_notification_emails}}
-		WHERE [[rowid]] IN (
-			SELECT [[rowid]] FROM {{leafen_notification_emails}}
-			INDEXED BY [[idx_leafen_notification_emails_settled]]
-			WHERE [[settled_at]] > 0 AND [[settled_at]] < {:before}
-			ORDER BY [[settled_at]], [[notification_id]] LIMIT {:limit}
-		)
-	`).WithContext(ctx).Bind(dbx.Params{
-		"before": now.Add(-notificationEmailRetention).UnixMilli(), "limit": notificationEmailCleanupLimit,
-	}).Execute()
-	return err
-}
-
-// sendNotificationEmailBatch sends one person's claimed emails as a single
-// message. A notification already read or archived, one whose page the person
-// can no longer open, and everything after activity emails were turned off
-// is skipped — but a deadline's notice is skipped only once it is
-// acknowledged; only an unsent message is retried, so an uncertain send never
-// repeats.
-func sendNotificationEmailBatch(
-	ctx context.Context,
-	app core.App,
-	lease string,
-	rows []storedNotificationEmail,
-	now time.Time,
-) error {
-	if len(rows) == 0 {
-		return nil
-	}
-	userID := rows[0].UserID
-	skip := func(code string) error {
-		return settleNotificationEmails(ctx, app, lease, rows, "skipped", code, now)
-	}
-	user, err := app.FindRecordById("users", userID)
-	if err != nil {
-		return refusalUnlessStorage(err, func() error { return skip("recipient_missing") })
-	}
-	recipient := strings.TrimSpace(user.Email())
-	if recipient == "" {
-		return skip("recipient_missing")
-	}
-	if active, err := accountMayAct(app, userID); err != nil {
-		return err
-	} else if !active {
-		return skip("recipient_inactive")
-	}
+) (delivery.Letter, error) {
 	settings, err := loadNotificationSettings(app, userID)
 	if err != nil {
-		return err
+		return delivery.Letter{}, err
 	}
-	items, err := loadNotificationEmailItems(ctx, app, rows)
+	ids := make([]string, len(due))
+	for index, queued := range due {
+		ids[index] = queued.ID
+	}
+	items, err := loadNotificationEmailItems(ctx, app, userID, ids)
 	if err != nil {
-		return err
+		return delivery.Letter{}, err
 	}
-	sending := []storedNotificationEmail{}
-	skipped := []storedNotificationEmail{}
-	off := []storedNotificationEmail{}
+	letter := delivery.Letter{Skip: map[string]string{}}
 	messageItems := []storedNotificationEmailItem{}
-	for _, row := range rows {
-		item, found := items[row.NotificationID]
+	for _, queued := range due {
+		item, found := items[queued.ID]
 		notice := deadlineNoticeOfActivity(item.ActivityKey)
 		if !settings.EmailActivity && notice == "" {
-			off = append(off, row)
+			letter.Skip[queued.ID] = "email_activity_off"
 			continue
 		}
 		seen := found && !settings.EmailAlways && (item.ReadAt != 0 || item.ArchivedAt != 0)
@@ -347,95 +141,64 @@ func sendNotificationEmailBatch(
 			var acknowledged int
 			if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_deadline_acknowledgements}} WHERE [[notice_id]] = {:id} AND [[user_id]] = {:userId}`).
 				Bind(dbx.Params{"id": notice, "userId": userID}).Row(&acknowledged); err != nil {
-				return err
+				return delivery.Letter{}, err
 			}
 			seen = acknowledged > 0
 		}
 		if found && !seen {
 			if authErr := authorizeNotificationSubject(app, userID, item.PageID, item.Target); authErr != nil {
 				if !isPermissionDenied(authErr) {
-					return authErr
+					return delivery.Letter{}, authErr
 				}
 				found = false
 			}
 		}
 		if !found || seen {
-			skipped = append(skipped, row)
+			letter.Skip[queued.ID] = "seen_or_unavailable"
 			continue
 		}
-		sending = append(sending, row)
 		messageItems = append(messageItems, item)
 	}
-	if len(off) > 0 {
-		if err := settleNotificationEmails(ctx, app, lease, off, "skipped", "email_activity_off", now); err != nil {
-			return err
-		}
-	}
-	if len(skipped) > 0 {
-		if err := settleNotificationEmails(ctx, app, lease, skipped, "skipped", "seen_or_unavailable", now); err != nil {
-			return err
-		}
-	}
-	if len(sending) == 0 {
-		return nil
-	}
-	administrator, err := loadAdministratorSettings(app)
-	if err != nil {
-		return err
-	}
-	if !notificationEmailConfigured(administrator) {
-		return settleNotificationEmails(ctx, app, lease, sending, "skipped", "email_unavailable", now)
-	}
-	password, err := decryptAdministratorSetting(app, administrator.SMTPPasswordCipher)
-	if err != nil {
-		return settleNotificationEmails(ctx, app, lease, sending, "retry", "smtp_settings_unreadable", now)
-	}
-	language, err := serverTextLanguage(app, userID, nil)
-	if err != nil {
-		return err
-	}
-	actors, err := loadNotificationEmailActors(app, userID, language, messageItems)
-	if err != nil {
-		return err
-	}
-	location := accountLocation(app, userID)
-	for index := range messageItems {
-		item := &messageItems[index]
-		item.Preview, item.PreviewSpans = notificationEmailLineAsItStands(app, *item, language, location, now)
-	}
-	unsubscribe := ""
-	if origin := othersLinkOrigin(); origin != "" {
-		token, err := notificationEmailUnsubscribeToken(app, userID)
+	letter.Write = func(context.Context) (delivery.Mail, error) {
+		language, err := serverTextLanguage(app, userID, nil)
 		if err != nil {
-			return err
+			return delivery.Mail{}, err
 		}
-		unsubscribe = origin + apiRoot + "/notification-email/unsubscribe?token=" + token
+		actors, err := loadNotificationEmailActors(app, userID, language, messageItems)
+		if err != nil {
+			return delivery.Mail{}, err
+		}
+		location := accountLocation(app, userID)
+		for index := range messageItems {
+			item := &messageItems[index]
+			item.Preview, item.PreviewSpans = notificationEmailLineAsItStands(app, *item, language, location, now)
+		}
+		unsubscribe := ""
+		if origin := othersLinkOrigin(); origin != "" {
+			token, err := notificationEmailUnsubscribeToken(app, userID)
+			if err != nil {
+				return delivery.Mail{}, err
+			}
+			unsubscribe = origin + apiRoot + "/notification-email/unsubscribe?token=" + token
+		}
+		return notificationEmailMail(language, messageItems, actors, othersLinkOrigin(), unsubscribe, location), nil
 	}
-	message := buildNotificationEmail(administrator, recipient, language, messageItems, actors,
-		othersLinkOrigin(), unsubscribe, location)
-	outcome, sendErr := sendConfiguredSMTP(administrator, password, recipient, message)
-	switch outcome {
-	case smtpDeliveryAccepted:
-		return settleNotificationEmailsAfterSend(ctx, app, lease, sending, "sent", "", now)
-	case smtpDeliveryUncertain:
-		logNotificationEmailFailure(app, "delivery-uncertain", sendErr)
-		return settleNotificationEmailsAfterSend(ctx, app, lease, sending, "failed", "delivery_uncertain", now)
-	default:
-		logNotificationEmailFailure(app, "delivery-failed", sendErr)
-		return settleNotificationEmails(ctx, app, lease, sending, "retry", "delivery_failed", now)
-	}
+	return letter, nil
 }
 
+// loadNotificationEmailItems reads a person's notifications by ID, as their
+// mails and pushes word them.
 func loadNotificationEmailItems(
 	ctx context.Context,
 	app core.App,
-	rows []storedNotificationEmail,
+	userID string,
+	ids []string,
 ) (map[string]storedNotificationEmailItem, error) {
-	params := dbx.Params{"userId": rows[0].UserID}
-	placeholders := make([]string, 0, len(rows))
-	for index, row := range rows {
+	params := dbx.Params{"userId": userID}
+	placeholders := make([]string, 0, len(ids))
+	for index, id := range ids {
 		name := "id" + strconv.Itoa(index)
-		params[name] = row.NotificationID
+		params[name] = id
 		placeholders = append(placeholders, "{:"+name+"}")
 	}
 	items := []storedNotificationEmailItem{}
@@ -448,7 +211,7 @@ func loadNotificationEmailItems(
 	`).WithContext(ctx).Bind(params).All(&items); err != nil {
 		return nil, err
 	}
-	notificationEmailItemsAsRead(app, rows[0].UserID, items)
+	notificationEmailItemsAsRead(app, userID, items)
 	byID := make(map[string]storedNotificationEmailItem, len(items))
 	for _, item := range items {
 		byID[item.ID] = item

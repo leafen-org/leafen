@@ -3,21 +3,29 @@ import { personValue, storePersonValue } from "@/lib/browserStorage";
 import { loadSession } from "@/lib/authSessionStore";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { calendarCells, calendarShowsToday, type CalendarLayout } from "./calendarViewModel";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { useCalendarScrolledWeek } from "./useCalendarScrolledWeek";
 
 /**
  * On its database's own page a month runs on below its last week into the
  * weeks after it; its head names the month of the week scrolled to
- * (useCalendarScrolledWeek). Inline, a month is its own weeks.
+ * (useCalendarScrolledWeek). Inline, a month is its own weeks, and so is a
+ * phone's small month of dots, its ‹ › going from month to month: four,
+ * five or six rows.
  */
 const FIRST_WEEKS = 27;
 const MORE_WEEKS = 26;
 
+/** Whether a month runs on into the weeks after it (above). */
+function useMonthRunsOn(layout: CalendarLayout) {
+  const ownPage = useDatabaseOwnPage(), { phone } = useSidebarLayout(true);
+  return { ownPage, running: ownPage && layout === "month" && !phone };
+}
+
 /** The days a calendar shows, whether it is on its database's own page, and the week it has scrolled to there. */
 export function useCalendarCells(anchor: Date, layout: CalendarLayout, weekStart: 0 | 1, gridRef: RefObject<HTMLElement | null>) {
-  const ownPage = useDatabaseOwnPage();
-  const running = ownPage && layout === "month";
+  const { ownPage, running } = useMonthRunsOn(layout);
   const [shown, setShown] = useState({ at: anchor.getTime(), weeks: FIRST_WEEKS });
   // A month newly shown starts again from its first weeks.
   const weeks = shown.at === anchor.getTime() ? shown.weeks : FIRST_WEEKS;
@@ -69,7 +77,7 @@ const KEPT_KEY = "leafen:calendar-shown";
 export function useKeptCalendarAnchor(viewer: string | undefined, viewId: string, layout: CalendarLayout): [Date, Dispatch<SetStateAction<Date>>] {
   // The person signed in here where the view names none.
   const [userId] = useState(() => viewer ?? loadSession()?.user.id);
-  const weekStart = useWeekStartDay(), running = useDatabaseOwnPage() && layout === "month";
+  const weekStart = useWeekStartDay(), { running } = useMonthRunsOn(layout);
   const [anchor, setAnchor] = useState(() => {
     const kept = userId ? Number(personValue(KEPT_KEY, { userId, part: viewId })) : Number.NaN;
     return Number.isFinite(kept) && kept > 0 ? new Date(kept) : new Date();

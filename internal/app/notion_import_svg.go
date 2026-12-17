@@ -3,29 +3,17 @@ package app
 import (
 	"bytes"
 	"encoding/json"
-	"encoding/xml"
-	"errors"
-	"html"
 	"io"
 	"net/url"
 	"path"
 	"strings"
+
+	"leafen.org/leafen/internal/servedfiles"
 )
 
-// An SVG drawing goes out of Leafen with what could run or reach out taken
-// from it: every SVG Leafen serves from its own origin is this cleaned
-// drawing (product_file_served_type.go), and a Notion migration cleans one as
-// it brings it, so the file it keeps is the drawing (2026-11-16, a real
-// migration left a company's logo out). What is kept is the drawing —
-// shapes, text, gradients, styles and pictures held in the file — without
-// scripts, event handlers, embedded documents or links and references to
-// anything outside the file. It is served under a sandbox, and an image
-// block draws it as an image, which never runs a script. The scan names each
-// one a migration brings beforehand.
-
-// maxCleanedSVGSize bounds an SVG read whole to be cleaned; a larger one is
-// kept as a plain file, served only to save.
-const maxCleanedSVGSize = 16 << 20
+// A Notion migration cleans an SVG drawing of what could run or reach out as
+// it brings it (servedfiles.CleanDrawing), so the file it keeps is the
+// drawing. The scan names each one a migration brings beforehand.
 
 // svgDrawingFile is a file named or typed as an SVG drawing (not a
 // compressed one, which is a plain file).
@@ -41,169 +29,14 @@ func svgDrawingFile(name, contentType string) bool {
 // as one; one too large to clean, or not an SVG drawing, comes as the plain
 // file it is, as any file is kept.
 func readNotionImportSVG(body io.Reader) (io.Reader, string, error) {
-	data, err := io.ReadAll(io.LimitReader(body, maxCleanedSVGSize+1))
+	data, err := io.ReadAll(io.LimitReader(body, servedfiles.MaxDrawing+1))
 	if err != nil {
 		return nil, "", &notionFileFetchFailure{code: errorCodeNotionImportFileTransient, kind: "transient"}
 	}
-	if len(data) <= maxCleanedSVGSize {
-		if cleaned, err := cleanSVGDrawing(data); err == nil {
-			return bytes.NewReader(cleaned), cleanedSVGContentType, nil
-		}
+	if cleaned, err := servedfiles.CleanDrawing(data); err == nil {
+		return bytes.NewReader(cleaned), cleanedSVGContentType, nil
 	}
 	return io.MultiReader(bytes.NewReader(data), body), defaultFileContentType, nil
-}
-
-// notionImportSVGElementsLeftOut are the elements taken out whole, with all
-// they hold: what runs, embeds another document, or changes a link as it
-// plays.
-var notionImportSVGElementsLeftOut = map[string]bool{
-	"script": true, "foreignobject": true, "iframe": true, "object": true, "embed": true,
-	"handler": true, "listener": true, "audio": true, "video": true, "set": true,
-}
-
-// cleanSVGDrawing writes the drawing of an SVG again without what could run
-// or reach out. It refuses a file that isn't an SVG drawing.
-func cleanSVGDrawing(data []byte) ([]byte, error) {
-	decoder := xml.NewDecoder(bytes.NewReader(data))
-	decoder.Strict = false
-	decoder.Entity = xml.HTMLEntity
-	var out bytes.Buffer
-	skipping, depth, root := 0, 0, false
-	for {
-		token, err := decoder.RawToken()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, err
-		}
-		switch current := token.(type) {
-		case xml.StartElement:
-			depth++
-			local := strings.ToLower(current.Name.Local)
-			if !root {
-				if local != "svg" {
-					return nil, errors.New(errorCodeFileUnsafeType)
-				}
-				root = true
-			}
-			if skipping > 0 || notionImportSVGElementsLeftOut[local] || strings.HasPrefix(local, "animate") && notionImportSVGAnimatesLink(current) {
-				skipping++
-				continue
-			}
-			out.WriteString("<" + notionImportSVGName(current.Name))
-			for _, attribute := range current.Attr {
-				if value, keep := notionImportSVGAttribute(attribute); keep {
-					out.WriteString(" " + notionImportSVGName(attribute.Name) + `="` + html.EscapeString(value) + `"`)
-				}
-			}
-			out.WriteString(">")
-		case xml.EndElement:
-			depth--
-			if skipping > 0 {
-				skipping--
-				continue
-			}
-			out.WriteString("</" + notionImportSVGName(current.Name) + ">")
-		case xml.CharData:
-			if skipping == 0 && depth > 0 {
-				out.WriteString(html.EscapeString(notionImportSVGStyleText(string(current))))
-			}
-		}
-		// Comments, processing instructions and declarations (a DOCTYPE's
-		// entities among them) are left out.
-	}
-	if !root || depth != 0 {
-		return nil, errors.New(errorCodeFileUnsafeType)
-	}
-	return out.Bytes(), nil
-}
-
-func notionImportSVGName(name xml.Name) string {
-	if name.Space == "" {
-		return name.Local
-	}
-	return name.Space + ":" + name.Local
-}
-
-// notionImportSVGAttribute keeps an attribute unless it handles an event, is
-// a link or reference out of the file, or names a script.
-func notionImportSVGAttribute(attribute xml.Attr) (string, bool) {
-	local := strings.ToLower(attribute.Name.Local)
-	value := attribute.Value
-	squeezed := strings.ToLower(strings.Join(strings.Fields(value), ""))
-	switch {
-	case strings.HasPrefix(local, "on"):
-		return "", false
-	case strings.Contains(squeezed, "javascript:") || strings.Contains(squeezed, "vbscript:"):
-		return "", false
-	case local == "href" || local == "src" || local == "base" && attribute.Name.Space == "xml":
-		// A reference within the file, or a picture held in it.
-		return value, strings.HasPrefix(strings.TrimSpace(value), "#") || notionImportSVGHeldPicture(squeezed)
-	case local == "style":
-		return notionImportSVGStyleText(value), true
-	}
-	if strings.Contains(squeezed, "url(") {
-		return notionImportSVGStyleText(value), true
-	}
-	return value, true
-}
-
-// notionImportSVGHeldPicture is a raster picture written into the file.
-func notionImportSVGHeldPicture(value string) bool {
-	for _, kind := range []string{"png", "jpeg", "jpg", "gif", "webp"} {
-		if strings.HasPrefix(value, "data:image/"+kind+";") || strings.HasPrefix(value, "data:image/"+kind+",") {
-			return true
-		}
-	}
-	return false
-}
-
-// notionImportSVGAnimatesLink is an animation that changes a link as it plays.
-func notionImportSVGAnimatesLink(element xml.StartElement) bool {
-	for _, attribute := range element.Attr {
-		if strings.EqualFold(attribute.Name.Local, "attributeName") && strings.Contains(strings.ToLower(attribute.Value), "href") {
-			return true
-		}
-	}
-	return false
-}
-
-// notionImportSVGStyleText takes out of styles what reaches outside the file:
-// an @import, and a url() not naming a part of it.
-func notionImportSVGStyleText(text string) string {
-	lower := strings.ToLower(text)
-	if !strings.Contains(lower, "url(") && !strings.Contains(lower, "@import") {
-		return text
-	}
-	var out strings.Builder
-	for index := 0; index < len(text); {
-		rest := strings.ToLower(text[index:])
-		switch {
-		case strings.HasPrefix(rest, "@import"):
-			end := strings.IndexByte(text[index:], ';')
-			if end < 0 {
-				return out.String()
-			}
-			index += end + 1
-		case strings.HasPrefix(rest, "url("):
-			end := strings.IndexByte(text[index:], ')')
-			if end < 0 {
-				return out.String()
-			}
-			inner := strings.Trim(strings.TrimSpace(text[index+4:index+end]), `"'`)
-			if strings.HasPrefix(inner, "#") || notionImportSVGHeldPicture(strings.ToLower(strings.Join(strings.Fields(inner), ""))) {
-				out.WriteString(text[index : index+end+1])
-			} else {
-				out.WriteString("none")
-			}
-			index += end + 1
-		default:
-			out.WriteByte(text[index])
-			index++
-		}
-	}
-	return out.String()
 }
 
 // notionMigrationSVGIssue names, in the scan, an SVG file and its page, so a

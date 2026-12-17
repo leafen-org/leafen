@@ -42,10 +42,10 @@
     "open_form": "Buksan ang form",
     "open_url": "Buksan ang URL",
     "define_variables": "Tukuyin ang mga variable",
-    "send_email": "Ipadala ang email",
+    "send_email": "Magpadala ng mail",
     "send_webhook": "Ipadala ang webhook",
     "send_slack": "Ipadala ang Slack notification sa…",
-    "run_app_action": "Patakbuhin ang aksyon ng app"
+    "run_app_action": "Magpatakbo ng aksyon ng plugin"
   },
   "actionHeadings": {
     "open": "Buksan ang {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "magpadala ng email",
     "send_webhook": "magpadala ng webhook",
     "send_slack": "magpadala ng mensahe sa Slack",
-    "run_app_action": "magpatakbo ng aksyon ng app",
+    "run_app_action": "magpatakbo ng aksyon ng plugin",
     "editThisPage": "I-edit ang page na ito",
     "archivePages": "i-archive ang mga page",
     "setPageIcon": "i-edit ang icon ng page"
@@ -165,6 +165,10 @@
     "webhooks_off": "Naka-off ang mga webhook mula sa automation sa mga setting ng workspace na ito. I-on ang mga ito, pagkatapos ay i-on muli ito.",
     "email_off": "Hindi pa nagpapadala ng email ang server na ito. Nagse-set up ang administrator ng email nito sa Admin ng server → Paghahatid ng email, o alisin ang hakbang sa email; pagkatapos, i-on itong muli.",
     "unknown": "Huminto ito pagkatapos ng isang error. Buksan ito para suriin, pagkatapos ay i-on muli ito."
+  },
+  "automationPausedReasonAt": {
+    "action": "Hindi mai-run ang Aksyon {{number}}. Ayusin ito, pagkatapos ay i-on muli ang automation.",
+    "delivery": "Hindi naipadala ang notification, email o webhook ng Aksyon {{number}} pagkatapos ng ilang pagsubok. Tingnan kung saan ito ipinapadala, pagkatapos ay i-on muli ang automation."
   },
   "automationSaveFailed": "Hindi nai-save ang automation",
   "automationTrigger": "Trigger",
@@ -915,9 +919,9 @@
   "recipientMe": "Ako",
   "removeRecipient": "Alisin si {{name}}",
   "recipientsClear": "Alisin ang lahat",
-  "appForAction": "App para sa aksyon {{number}}",
-  "appActionForAction": "Aksyon ng app para sa aksyon {{number}}",
-  "chooseApp": "Pumili ng app",
+  "appForAction": "Plugin para sa aksyon {{number}}",
+  "appActionForAction": "Aksyon ng plugin para sa aksyon {{number}}",
+  "chooseApp": "Pumili ng plugin",
   "appActionExternal": "Maaaring makaapekto ang aksyong ito sa mga bagay sa labas ng Leafen, gaya ng pagpapadala ng email.",
   "noCardPreview": "Wala",
   "clearSelection": "I-clear ang seleksyon",
@@ -1173,7 +1177,7 @@
     "open_url": "Buksan ang URL",
     "send_slack": "Ipadala ang Slack notification sa…",
     "define_variables": "Tukuyin ang mga variable",
-    "run_app_action": "Patakbuhin ang aksyon ng app"
+    "run_app_action": "Patakbuhin ang aksyon ng plugin"
   },
   "editPropertySentence": "Itakda ang {{property}} sa {{value}}",
   "editPropertyClearSentence": "I-clear ang {{property}}",

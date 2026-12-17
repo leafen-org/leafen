@@ -70,6 +70,11 @@
   line-height: 1.35;
 }
 
+/* The server and account an ended sign-in was (EndedSignInPlace.tsx): a long address or email wraps inside the card. */
+.brand p[data-ended-sign-in-place] {
+  overflow-wrap: anywhere;
+}
+
 .form {
   display: grid;
   gap: 10px;

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -28,7 +27,7 @@ func registerWorkspaceDeletionRoutes(
 		workspaceDeleteMethod,
 		apiRoot+workspaceDeletePath,
 		deleteWorkspaceDurably(roomInvalidator),
-	).Bind(apis.BodyLimit(workspaceDeletionMaxBodyBytes))
+	).Bind(requestBodyLimit(workspaceDeletionMaxBodyBytes))
 	event.Router.GET(apiRoot+workspaceDeletionPreviewPath, previewWorkspaceDeletion)
 }
 
@@ -68,14 +67,14 @@ func deleteWorkspaceDurably(
 		workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 		input := workspaceDeletionInput{}
 		if err := event.BindBody(&input); err != nil {
-			return workspaceDeletionError(event, errWorkspaceDeleteInvalid, "bind")
+			return workspaceDeletionError(event, bodyRefusal(errWorkspaceDeleteInvalid, "workspace deletion", err), "bind")
 		}
 		input.RequestID = strings.TrimSpace(input.RequestID)
 		if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 			input.RequestID == "" || len(input.RequestID) > maxWorkspaceDeletionRequestIDLength ||
 			input.ConfirmationName == "" ||
 			len([]rune(input.ConfirmationName)) > maxWorkspaceStoredNameRunes {
-			return workspaceDeletionError(event, errWorkspaceDeleteInvalid, "validate")
+			return workspaceDeletionError(event, refuse(errWorkspaceDeleteInvalid, "%s", workspaceDeletionProblem(input)), "validate")
 		}
 
 		release := acquireProductOperationLock("permanent-workspace-delete", workspaceID)
@@ -135,7 +134,7 @@ func workspaceDeletionError(event *core.RequestEvent, err error, stage string) e
 	switch {
 	case errors.Is(err, errWorkspaceDeleteInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodeWorkspaceDeleteInvalid, "Check the workspace deletion request."
+			errorCodeWorkspaceDeleteInvalid, refusalMessage("Check the workspace deletion request.", refusalReason(err))
 	case errors.Is(err, errWorkspaceDeleteConfirmationMismatch):
 		status, code, message = http.StatusConflict,
 			errorCodeWorkspaceDeleteConfirmationMismatch, "The workspace name doesn't match."

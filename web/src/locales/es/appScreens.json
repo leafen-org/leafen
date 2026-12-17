@@ -56,11 +56,24 @@
       "no-such-request": "no existe esa solicitud",
       "only-its-approver-decides-it": "solo su aprobador puede decidirlo",
       "it-was-already-decided": "ya se decidió"
-    }
+    },
+    "showMore": "Mostrar más",
+    "seeDecided": "Ver las solicitudes ya decididas en la base de datos «Solicitudes de aprobación»"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Bandeja de entrada",
+    "folder": "Carpeta",
+    "folders": {
+      "flagged": "Destacados",
+      "important": "Importantes",
+      "sent": "Enviados",
+      "drafts": "Borradores",
+      "all": "Todos los correos",
+      "archive": "Archivo",
+      "junk": "Spam",
+      "trash": "Papelera"
+    },
     "compose": "Nuevo mensaje",
     "refresh": "Actualizar",
     "account": "Cambiar de cuenta",
@@ -88,24 +101,30 @@
     "subject": "Asunto",
     "body": "Mensaje",
     "from": "De",
+    "toWho": "Para: {{names}}",
     "toLine": "Para",
     "ccLine": "CC",
     "noSubject": "(sin asunto)",
     "empty": "Tu bandeja de entrada está vacía.",
+    "emptyFolder": "No hay correo en esta carpeta.",
     "pick": "Elige un mensaje para leer.",
-    "tooLong": "Este mensaje supera los {{limit}} KB que esta app envía a la vez. Acórtalo o envíalo por partes.",
+    "tooLong": "Este mensaje supera los {{limit}} KB que este complemento envía a la vez. Acórtalo o envíalo por partes.",
     "nearlyLong": "Este mensaje ocupa {{kb}} KB, cerca de los {{limit}} KB que esta app envía a la vez.",
     "loading": "Cargando…",
     "sent": "Enviado.",
+    "notKept": "No se pudo conservar ninguna copia en tu carpeta Enviados.",
     "sending": "Enviando…",
     "attachments": "Adjuntos",
     "truncated": "El mensaje es grande; solo se muestra su comienzo.",
     "total_one": "El más reciente de {{count}}",
     "total_many": "El más reciente de {{count}}",
     "total_other": "El más reciente de {{count}}",
+    "unopenable_one": "No se puede abrir {{count}} carpeta aquí debido a su nombre — cámbiale el nombre en tu programa de correo para verla",
+    "unopenable_many": "No se pueden abrir {{count}} carpetas aquí debido a su nombre — cámbiales el nombre en tu programa de correo para verlas",
+    "unopenable_other": "No se pueden abrir {{count}} carpetas aquí debido a su nombre — cámbiales el nombre en tu programa de correo para verlas",
     "unread": "No leído",
     "attachment": "Con adjuntos",
-    "off": "Puedes conectarte cuando un administrador active “Permitir que las personas den los datos de su cuenta a esta app” en la configuración de la app.",
+    "off": "Puedes conectarte una vez que un administrador active “Permitir que las personas den sus credenciales a este complemento” en la configuración del complemento.",
     "connectTitle": "Correo de la empresa",
     "connectLead": "Ingresa tu cuenta del servidor de correo de la organización en la ventana de Leafen: Leafen la guarda cifrada y solo la usa para leer y enviar tu correo. Esta app nunca la ve.",
     "connect": "Conectar cuenta de correo",
@@ -117,7 +136,8 @@
       "server": "El servidor de correo respondió de forma inesperada. Inténtalo de nuevo en unos segundos.",
       "input": "Revisa los destinatarios y el asunto.",
       "recipients": "El servidor de correo no aceptó un destinatario. Revisa las direcciones o envía por partes si limita cuántas personas reciben un mismo mensaje.",
-      "declined": "No enviado."
+      "declined": "No enviado.",
+      "folder": "No se pudo abrir esta carpeta — es posible que se le haya cambiado el nombre o que se haya eliminado. En su lugar se muestra la bandeja de entrada."
     }
   },
   "vault": {
@@ -151,7 +171,7 @@
     "resetWarning": "Todo lo que hay en la caja fuerte se elimina de forma permanente. Usa esto solo si olvidaste tu contraseña maestra.",
     "resetConfirm": "Eliminar",
     "keep": "Mantenerla",
-    "footnote": "Si las apps de Bitwarden no pueden conectarse, “Abrir sin iniciar sesión” debe estar activado en Administración del servidor → Catálogo de apps → Uso de la caja fuerte. Un administrador del servidor puede activarlo.",
+    "footnote": "Si las apps de Bitwarden no pueden conectarse, la opción “Abrir sin iniciar sesión” debe estar activada en Administración del servidor → Apps → Instaladas → Uso de la bóveda. Un administrador del servidor puede activarla.",
     "loading": "Cargando…",
     "noOrganization": "La caja fuerte se usa dentro de una organización; ábrela desde uno de sus espacios de trabajo.",
     "shared": "Cajas fuertes compartidas",
@@ -207,7 +227,7 @@
       "that-email-has-a-vault-here-choose-another": "ese correo electrónico ya tiene una bóveda aquí; elige otro",
       "that-email-is-someone-else-s-in-leafen-use-your": "ese correo electrónico es de otra persona en Leafen; usa el tuyo",
       "you-have-no-vault-here": "no tienes ninguna bóveda aquí",
-      "open-the-vault-app-in-an-organization": "abre la app Bóveda en una organización",
+      "open-the-vault-app-in-an-organization": "abrir el complemento Vault en una organización",
       "only-the-organization-s-owners-and-people-admins": "solo los propietarios de la organización y los administradores de personas ven sus bóvedas compartidas",
       "make-your-vault-from-your-bitwarden-app-first": "crea primero tu bóveda desde tu app de Bitwarden",
       "that-shared-vault-isn-t-here": "esa bóveda compartida no está aquí",
@@ -217,14 +237,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "hay demasiadas personas para seguirlas mientras alguien espera; la tarea programada se encarga de ellas",
       "the-organization-s-groups-couldn-t-be-read": "no se pudieron leer los grupos de la organización",
       "the-groups-people-couldn-t-be-read": "no se pudieron leer las personas de los grupos",
-      "the-app-s-people-couldn-t-be-read": "No se pudieron leer las personas de la app"
+      "the-app-s-people-couldn-t-be-read": "no se pudieron leer las personas del complemento"
     }
   },
   "web-clip": {
     "title": "Clips web",
     "lead": "Las páginas web que envía tu clipper se guardan como páginas en tu propia base de datos de Clips web. Si envías la misma dirección otra vez, se crea una página nueva.",
     "connect": "Conectar un clipper",
-    "stepPassword": "Crea una contraseña para esta app en “Contraseñas de apps”, en la página Apps de Leafen.",
+    "stepPassword": "Crea una contraseña para este complemento en “Contraseñas de apps”, en la página Complementos de página de Leafen.",
     "openApps": "Crear una contraseña de app",
     "stepAddress": "Ingresa esto como la dirección del webhook del clipper.",
     "stepHeader": "Agrégalo como el encabezado Authorization, con la contraseña que creaste en lugar de <contraseña de app>.",
@@ -320,7 +340,7 @@
     "obsidianSteps": {
       "item1": "Instala Remotely Save desde los complementos de la comunidad de Obsidian y elige WebDAV como servicio remoto.",
       "item2": "Ingresa la dirección de abajo como dirección del servidor; como usuario y contraseña, los de la contraseña de app; el tipo de autenticación, basic; y en profundidad, “solo admite profundidad 1”.",
-      "item3": "Revisa la conexión y sincroniza: en “My files” aparece una carpeta con el nombre de la bóveda. Los agentes encuentran y leen sus notas con las herramientas de esta app."
+      "item3": "Revisa la conexión y sincroniza: en “Mis archivos” aparece una carpeta con el nombre de la bóveda. Los agentes encuentran y leen sus notas con las herramientas de este complemento."
     },
     "rcloneTitle": "rclone",
     "rclone": "Establece el proveedor del remoto de WebDAV en rclone. Leafen conserva las horas de los archivos, así que una sincronización solo mueve los archivos que cambiaron."
@@ -396,7 +416,9 @@
     "markdownLead": "Para una bóveda de Obsidian, comprime la carpeta de la bóveda en un ZIP y selecciónala. Desde otras herramientas, exporta tus notas como Markdown (Bear: Exportar notas › Markdown o TextBundle; Joplin: Exportar › MD; Craft: Exportar › Markdown; Roam: Exportar todo › Markdown), comprime la carpeta en un ZIP y selecciónala.",
     "markdownReading": "Leyendo las notas… {{done}} de {{total}}",
     "markdownAgain": "Esta exportación ya se movió aquí antes: solo entra lo que cambió desde entonces.",
+    "obsidianAgain": "Ya moviste esta bóveda aquí antes: solo entra lo que cambió desde entonces.",
     "noMarkdown": "No hay notas de Markdown (.md) en este ZIP.",
+    "vaultNoNotes": "No hay notas en ella.",
     "lossSameName": "Notas con el mismo nombre",
     "lossSameNameWhy": "Los [[enlaces]] van al más cercano",
     "lossFrontMatter": "Encabezado YAML",
@@ -422,6 +444,19 @@
     "lossExcalidraw": "Dibujos de Excalidraw",
     "lossExcalidrawWhy": "Como archivos",
     "lossRoamRefWhy": "No se movió",
+    "lossDriveUnread": "Archivos que el Drive no pudo leer",
+    "lossDriveUnreadMore_one": "{{names}} y {{count}} más",
+    "lossDriveUnreadMore_many": "{{names}} y {{count}} más",
+    "lossDriveUnreadMore_other": "{{names}} y {{count}} más",
+    "vaultLosses": {
+      "lossSameNameWhy": "Un [[enlace]] lleva al más cercano",
+      "lossFrontMatterWhy": "Se conserva como tabla en la parte superior de la página, no como propiedades",
+      "lossQuery": "Consultas de Dataview y Tasks",
+      "lossFoldWhy": "Los destacados vienen abiertos",
+      "lossAnchor": "Enlaces a un encabezado o bloque",
+      "lossBrokenLink": "Enlaces a notas o archivos que no están en la bóveda",
+      "lossTagsWhy": "Se conserva como texto, no como selección múltiple"
+    },
     "siyuanPick": "Subir libretas de SiYuan (.zip)",
     "siyuanLead": "Comprime la carpeta data del espacio de trabajo (SiYuan › Configuración › Acerca de indica dónde está) o elige Exportar › SiYuan .sy.zip en una libreta. Cada libreta se convierte en una página con sus documentos dentro.",
     "siyuanReading": "Leyendo los documentos… {{done}} de {{total}}",
@@ -460,7 +495,7 @@
     "disconnect": "Desconectar",
     "connected": "Conectado con tu correo electrónico y tu token de API.",
     "notConnected": "Conecta tu cuenta con tu correo electrónico y un token de API.",
-    "credentialsOff": "Un administrador tiene que permitir primero que las personas conecten cuentas a esta app (la configuración de la app en Administración del servidor → Catálogo de apps).",
+    "credentialsOff": "Primero, un administrador debe permitir que las personas conecten cuentas a este complemento (la configuración del complemento en Administración del servidor → Apps → Instaladas).",
     "credentialsMissing": "Primero, conecta tu cuenta de Confluence.",
     "load": "Mostrar espacios",
     "loadingSpaces": "Leyendo los espacios del sitio…",
@@ -498,6 +533,7 @@
     "noIndex": "Esta no es una exportación HTML de Confluence: no hay ningún index.html.",
     "notZip": "Este archivo no es un ZIP.",
     "failed": "No se pudo leer la exportación: {{reason}}",
+    "vaultFailed": "No se pudo leer la bóveda: {{reason}}",
     "again": "Ya se movió aquí antes: solo se importa lo que cambió desde entonces.",
     "space": "Espacio de Confluence",
     "expand": "Expandir",
@@ -580,7 +616,7 @@
   },
   "team-quiz": {
     "title": "Cuestionario de equipo",
-    "lead": "Juega con las preguntas que tu equipo agrega a “Preguntas del cuestionario” en el espacio de trabajo de la app.",
+    "lead": "Juega con las preguntas que tu equipo agrega a “Preguntas del cuestionario” en el espacio de trabajo del complemento.",
     "example": "Ejemplo",
     "table": "Mesa {{n}}",
     "name": "Nombre",
@@ -599,7 +635,7 @@
     "points_many": "{{count}} puntos",
     "points_other": "{{count}} puntos",
     "invite": "Enlace de invitado",
-    "inviteFail": "Primero, un administrador debe activar los invitados en esta app.",
+    "inviteFail": "Un administrador debe activar primero los invitados de este complemento.",
     "noQuestions": "Aún no hay preguntas: agrega algunas con cuatro opciones y el número correcto en “Preguntas del cuestionario”.",
     "lost": "Se perdió la conexión. Vuelve a sentarte.",
     "guest": "Invitado",
@@ -634,7 +670,15 @@
     "downloadFailed": "No se pudo descargar",
     "openElsewhere": "Los demás archivos se abren desde sus páginas: esta ventana edita el archivo que abriste aquí.",
     "newElsewhere": "Los documentos nuevos se crean en la Biblioteca de Leafen → Documentos, con “Documento nuevo”: esta ventana edita el archivo que abriste aquí.",
-    "exportElsewhere": "Los demás formatos no se pueden exportar desde aquí. Descarga el archivo desde su página o imprímelo para conservarlo como PDF."
+    "exportElsewhere": "Los demás formatos no se pueden exportar desde aquí. Descarga el archivo desde su página o imprímelo para conservarlo como PDF.",
+    "keepTitle": "El formato en parte de una celda no se guardará",
+    "keepBody": "Algunas celdas de este archivo tienen formato solo en parte de su texto, como palabras en negrita, subrayadas o de color. Este editor no puede conservarlo: si guardas aquí, ese texto toma el formato de su celda.",
+    "keepBodyCells": "Cambiaste celdas cuyo texto tenía formato solo en parte, como palabras en negrita, subrayadas o de color ({{cells}}). Este editor no puede conservar ese formato: al guardar, su texto toma el formato de la celda. Todas las demás celdas conservan su formato.",
+    "keepCopy": "Guardar como copia",
+    "keepCopyHint": "El original queda tal como está; tus cambios van en un archivo nuevo justo debajo.",
+    "keepOriginal": "Guardar sobre el original",
+    "keepOriginalHint": "Ese formato se pierde. El archivo tal como está ahora queda en el historial de versiones.",
+    "keepCancel": "No guardar"
   },
   "outsideAddress": {
     "administrator": "Activa Tailscale (dirección pública gratuita) en Administración del servidor → Acceso desde fuera: Leafen obtiene una dirección https y esta cambia a esa.",
@@ -649,5 +693,17 @@
       "hangul": "El archivo está dañado o no es un documento de Hangul."
     },
     "next": "Descárgalo para abrirlo con otra app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Los datos de este complemento aún no están listos.",
+      "no_column": "Los datos de este complemento no tienen la columna que el complemento busca.",
+      "no_option": "Los datos de este complemento no tienen la opción que el complemento busca.",
+      "closed": "Se cerró la conexión con Leafen.",
+      "no_answer": "Leafen no respondió."
+    },
+    "other": "No se pudo hacer.",
+    "next": "Inténtalo de nuevo. Si sigue ocurriendo, avisa al administrador de tu servidor.",
+    "again": "Reintentar"
   }
 }

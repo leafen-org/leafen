@@ -1,6 +1,6 @@
 import { ServerAppsIcon, X } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { useCallback, useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -15,12 +15,19 @@ import windowStyles from "./NotionMigrationWindow.module.css";
 import styles from "./ToolImportWindow.module.css";
 import { appBridgeRefusal } from "@/components/apps/appFrameBridge";
 import { ReadFailed } from "@/components/ReadFailed";
+import { useServiceAnswers } from "@/lib/serverServices";
+import { DriveVaultChoices } from "./DriveVaultChoices";
+import { DRIVE_VAULT_CARD } from "./vaultCards";
 
 // "〈도구〉에서 옮기기": a centred window over the import
 // screen — the tool's name and line, Leafen's "앱 · 〈앱〉" mark so no app
 // passes as another, then the app's own screen for the tool (an account to
 // connect, an export to choose). When the app hands Leafen its bundle,
 // Leafen takes it and the migration's draft, run and report follow here.
+// Above the screen of the card that moves Obsidian vaults, while the drive
+// answers, the vaults in the person's drive: one picked opens the screen
+// again with its folder's ZIP handed in (importSource.driveFolder), as a ZIP
+// the person chose.
 
 export function ToolImportWindow({ usable, source, onClose, session, workspaceId }: {
   usable: UsableApp;
@@ -52,6 +59,8 @@ export function ToolImportWindow({ usable, source, onClose, session, workspaceId
     return null;
   }, [handOff]);
   const onDone = useCallback(() => { void finish(); }, [finish]);
+  const driveVaults = useServiceAnswers("drive") && `${usable.appId}:${source.key}` === DRIVE_VAULT_CARD;
+  const [handed, setHanded] = useState<{ id: string; name: string; file: File; turn: number } | null>(null);
 
   const window_ = (
     <div className={importStyles.overlay} style={{ zIndex }} data-tool-import-window={`${usable.appId}:${source.key}`}>
@@ -75,9 +84,11 @@ export function ToolImportWindow({ usable, source, onClose, session, workspaceId
             earlierFailed ? <ReadFailed message={t("importDialog:tools.earlierFailed")} onRetry={readEarlierAgain} /> : ready ? (
               <>
                 {earlier.length ? <p className={styles.note} data-tool-import-earlier>{t("importDialog:tools.earlier")}</p> : null}
-                <AppPlaceFrame session={session} usable={usable} place="importSource" title={name}
+                {driveVaults ? <DriveVaultChoices session={session} chosen={handed?.id ?? ""}
+                  onHand={(vault, file) => setHanded((last) => ({ id: vault.id, name: vault.name, file, turn: (last?.turn ?? 0) + 1 }))} /> : null}
+                <AppPlaceFrame key={handed?.turn ?? 0} session={session} usable={usable} place="importSource" title={name}
                   opens={{ surface: "importSource", importSource: source.key }}
-                  context={() => ({ importSource: { key: source.key, earlier } })}
+                  context={() => ({ importSource: { key: source.key, earlier, ...(handed ? { driveFolder: { name: handed.name, file: handed.file } } : {}) } })}
                   extra={extra} port={port} style={{ height: 380 }} />
               </>
             ) : <p className={styles.note} role="status">{t("importDialog:migration.reading")}</p>

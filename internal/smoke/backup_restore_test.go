@@ -16,6 +16,7 @@ import (
 // folder as it was, and then restores the backup into a new folder that has
 // it all.
 func TestBackupRestore(t *testing.T) {
+	t.Parallel()
 	b := newBackupWalk(t)
 	var backup, receipt string
 	steps := []backupStep{{"ServeEmptyFolder", b.serveEmptyFolder}}

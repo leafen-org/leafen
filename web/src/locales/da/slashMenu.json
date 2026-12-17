@@ -15,7 +15,8 @@
     "Actions": "Handlinger",
     "TextColor": "Tekstfarve",
     "BackgroundColor": "Baggrundsfarve",
-    "Apps": "Apps"
+    "Apps": "Apps",
+    "Plugins": "Apps"
   },
   "itemStatus": "{{label}}, {{position}} af {{total}}. Tryk på Enter for at indsætte.",
   "listStatus_one": "{{count}} blokkommando tilgængelig",
@@ -27,7 +28,10 @@
   "suggested": "Foreslået",
   "newMark": "Ny",
   "appMark": "App · {{app}}",
+  "pluginMark": "App · {{app}}",
   "appBlockDescription": "En blok, som {{app}}-appen viser i sin egen ramme.",
+  "pluginBlockDescription": "En blok, som appen {{app}} viser i sin egen ramme.",
   "appActionDescription": "Kører en handling fra {{app}} her.",
+  "pluginActionDescription": "Kører en handling fra {{app}} her.",
   "betaMark": "Beta"
 }

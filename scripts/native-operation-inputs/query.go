@@ -11,9 +11,9 @@ import (
 // and whether it refuses the request without one (2026-11-16: an agent
 // couldn't find that a list took workspaceId, not workspaces, or which
 // scope= a log read took; several reads it never found). They are read
-// where the handler, or a function it hands the request or the query to,
-// calls Get or Has on the request's query, or takes a value from it by
-// name.
+// where the handler, or a function it hands the event, its request or the
+// query to, calls Get or Has on the request's query, or takes a value from
+// it by name.
 
 // addQueries adds the query each route's handler reads to what it binds,
 // for every handler a route names: functions and methods that take a
@@ -239,7 +239,7 @@ func (code source) queries(body *ast.BlockStmt, params *ast.FieldList, seen map[
 	// it is empty, or that it is one written out (required_checks.go), and
 	// a switch on it whose default refuses.
 	for _, statement := range ownSteps(body) {
-		if check, isIf := statement.(*ast.IfStmt); isIf && refuses(check.Body) {
+		if check, isIf := statement.(*ast.IfStmt); isIf && refuses(check.Body) && !errorless(check.Body) {
 			for _, term := range joined(check.Cond, token.LOR) {
 				binary, isBinary := term.(*ast.BinaryExpr)
 				if !isBinary {
@@ -282,8 +282,13 @@ func (code source) queries(body *ast.BlockStmt, params *ast.FieldList, seen map[
 			}
 			hands := mentionsEvent(call)
 			for _, argument := range call.Args {
-				if ident, isIdent := argument.(*ast.Ident); isIdent && holders[ident.Name] {
-					hands = true
+				switch argument := argument.(type) {
+				case *ast.Ident:
+					hands = hands || holders[argument.Name]
+				case *ast.SelectorExpr:
+					// The event's request alone, to a reader of *http.Request
+					// (a member list's was told to read its cursor and nothing else).
+					hands = hands || argument.Sel.Name == "Request"
 				}
 			}
 			if !hands {
@@ -337,6 +342,13 @@ func stripped(expression ast.Expr) ast.Expr {
 		}
 		expression = call.Args[0]
 	}
+}
+
+// errorless tells a branch that ends with an answer and no error (return 0,
+// false, nil), which a reader of one query value gives where none was sent.
+func errorless(block *ast.BlockStmt) bool {
+	last, returns := block.List[len(block.List)-1].(*ast.ReturnStmt)
+	return returns && len(last.Results) > 1 && identOf(last.Results[len(last.Results)-1]) == "nil"
 }
 
 // lenCall is whether an expression is len(…).

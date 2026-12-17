@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "文件",
-      "closeWindow": "关闭窗口"
+      "closeWindow": "关闭窗口",
+      "switchService": "切换服务",
+      "openOnWeb": "在网页中打开",
+      "print": "打印…"
     },
     "edit": {
       "title": "编辑",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "视图",
-      "developerTools": "切换开发者工具"
+      "reload": "重新加载",
+      "forceReload": "强制重新加载",
+      "developerTools": "切换开发者工具",
+      "sidebar": "显示/隐藏侧边栏",
+      "zoomIn": "放大",
+      "zoomOut": "缩小",
+      "actualSize": "实际大小",
+      "fullScreen": "切换全屏"
+    },
+    "history": {
+      "title": "历史记录",
+      "back": "返回",
+      "forward": "前进"
     },
     "window": {
       "title": "窗口",
@@ -73,7 +88,14 @@
     "keepInBackground": "在后台保持运行",
     "showImmediately": "立即显示"
   },
+  "caption": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "还原",
+    "close": "关闭"
+  },
   "text": {
+    "menu": "文本菜单",
     "addToDictionary": "添加到词典",
     "disableSpellCheck": "禁用拼写检查",
     "enableSpellCheck": "启用拼写检查",
@@ -94,6 +116,11 @@
     "format": "格式：",
     "allFiles": "所有文件"
   },
+  "page": {
+    "leaveAsk": "确定要离开此页面吗？",
+    "leave": "离开页面",
+    "stay": "留在页面"
+  },
   "fatal": {
     "windowFailed": "Leafen 无法打开窗口：{{error}}",
     "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 运行时才能打开窗口。选择“确定”可打开提供该运行时的页面，安装后请重新打开 Leafen。"
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen 仅在你为地点选择“当前位置”时使用你的位置。",
     "camera": "Leafen 仅在你选择扫描服务器二维码时使用摄像头。",
-    "faceId": "只有在重新登录此手机上的 Leafen 时，Leafen 才会使用面容 ID。"
+    "microphone": "Leafen 仅在正在使用的屏幕请求时才使用麦克风，例如信使中的片段或短会，或录制声音的应用。",
+    "computerCamera": "Leafen 仅在正在使用的屏幕请求时才使用摄像头，例如信使中的视频片段或短会，或使用摄像头的应用。"
+  },
+  "phonePush": {
+    "newNotice": "新通知"
   }
 }

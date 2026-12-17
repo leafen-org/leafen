@@ -25,7 +25,10 @@
     "deletedForever": "Kalıcı olarak silindi",
     "couldntDelete": "Sayfa silinemedi",
     "couldntRestore": "Sayfa geri yüklenemedi",
-    "deletingAlready": "Bu sayfa zaten kalıcı olarak siliniyor. İşlem bittiğinde çöp kutusundan kalkar."
+    "deletingAlready": "Bu sayfa zaten kalıcı olarak siliniyor. İşlem bittiğinde çöp kutusundan kalkar.",
+    "restoredMeanwhile": "Bu sayfa bu arada başka bir yerde geri yüklendi, bu yüzden kalıcı olarak silinmedi.",
+    "databaseGoneMeanwhile": "Bu veritabanı bu arada başka bir yerde kalıcı olarak silindi veya erişiminize kapatıldı.",
+    "databaseRestoredMeanwhile": "Bu veritabanı bu arada başka bir yerde geri yüklendi, bu yüzden kalıcı olarak silinmedi."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}}, bu sayfayı {{when}} Çöp Kutusu'na taşıdı.",

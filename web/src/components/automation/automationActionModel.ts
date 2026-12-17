@@ -102,8 +102,9 @@ export function defaultLineValue(property?: DbProperty): AutomationValueExpressi
 
 /**
  * Where a property stands in an automation's property lists ("속성 편집...",
- * a page's "속성 편집 ⌄" and a line's property): the name first, then the
- * rest by name.
+ * a page's "속성 편집 ⌄", a line's property and the properties "+ 새 조건"
+ * offers): the name first, then the rest by name, character by character —
+ * not where they stand in the database.
  */
 export function automationPropertyOrder(a: DbProperty, b: DbProperty) {
   return Number(b.type === "title") - Number(a.type === "title") || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);

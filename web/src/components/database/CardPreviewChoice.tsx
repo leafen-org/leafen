@@ -31,7 +31,8 @@ const fixed: CSSProperties = { position: "fixed", right: "auto", bottom: "auto",
  */
 export function CardPreviewChoice({ label, value, properties, disabled, onChange, onCreateFilesProperty }: {
   label: string; value: string; properties: readonly GraphProperty[]; disabled?: boolean;
-  onChange(value: string): void;
+  /** `made`: the property chosen was just made here, from this view. */
+  onChange(value: string, made?: boolean): void;
   onCreateFilesProperty?(name: string): Promise<GraphProperty | null>;
 }) {
   const { t } = useTranslation("databaseView");
@@ -58,7 +59,7 @@ export function CardPreviewChoice({ label, value, properties, disabled, onChange
       </button>
     </span>
     {open ? createPortal(<PreviewMenu row={row} button={button} label={label} value={value} listed={listed} named={named}
-      onClose={() => setOpen(false)} onChange={(next) => { setOpen(false); if (next !== value) onChange(next); }}
+      onClose={() => setOpen(false)} onChange={(next, made) => { setOpen(false); if (next !== value) onChange(next, made); }}
       onCreate={onCreateFilesProperty} />, document.body) : null}
   </div>;
 }
@@ -66,7 +67,7 @@ export function CardPreviewChoice({ label, value, properties, disabled, onChange
 function PreviewMenu({ row, button, label, value, listed, named, onClose, onChange, onCreate }: {
   row: RefObject<HTMLDivElement | null>; button: RefObject<HTMLButtonElement | null>; label: string; value: string;
   listed: readonly GraphProperty[]; named(property: GraphProperty): string;
-  onClose(): void; onChange(value: string): void; onCreate?(name: string): Promise<GraphProperty | null>;
+  onClose(): void; onChange(value: string, made?: boolean): void; onCreate?(name: string): Promise<GraphProperty | null>;
 }) {
   const { t } = useTranslation("databaseView");
   const menuRef = useRef<HTMLDivElement>(null), propertiesRef = useRef<HTMLButtonElement>(null), subRef = useRef<HTMLDivElement>(null);
@@ -116,7 +117,7 @@ function PreviewMenu({ row, button, label, value, listed, named, onClose, onChan
 function PropertiesMenu({ menuRef, menuOptions, focusOnOpen, style, value, listed, named, onPick, onCreate }: {
   menuRef: RefObject<HTMLDivElement | null>; menuOptions: NonNullable<Parameters<typeof useNativeMenu>[0]["menuOptions"]>;
   focusOnOpen: boolean; style: CSSProperties; value: string; listed: readonly GraphProperty[]; named(property: GraphProperty): string;
-  onPick(value: string): void; onCreate?(name: string): Promise<GraphProperty | null>;
+  onPick(value: string, made?: boolean): void; onCreate?(name: string): Promise<GraphProperty | null>;
 }) {
   const { t } = useTranslation("databaseView");
   const nameRef = useRef<HTMLInputElement>(null);
@@ -134,7 +135,7 @@ function PropertiesMenu({ menuRef, menuOptions, focusOnOpen, style, value, liste
     setMaking(true);
     const made = await onCreate(name.trim() || propertyTypeLabel("files"));
     setMaking(false);
-    if (made) onPick(made.id);
+    if (made) onPick(made.id, true);
   }
   return <div {...picker.menuProps} ref={menuRef} className={`${styles.menuSelectMenu} ${styles.settingsRowMenu} ${styles.propertyChoiceMenu}`}
     data-notion-select-menu data-card-preview-properties style={style}>

@@ -31,8 +31,6 @@
     "donut": "Δακτύλιος",
     "number": "Αριθμός"
   },
-  "dateRangeDays_one": "{{count}} ημέρα",
-  "dateRangeDays_other": "{{count}} ημέρες",
   "empty": "Κενό",
   "legend": "Υπόμνημα γραφήματος",
   "missingProperty": "η αποθηκευμένη ιδιότητα",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Δεν υπάρχει ακόμη τίποτα για γράφημα",
   "noGroupPropertyDesc": "Προσθέστε μια ιδιότητα επιλογής, κατάστασης, ατόμου, πλαισίου ελέγχου, ημερομηνίας, αριθμού ή κειμένου για να ομαδοποιήσετε αυτό το γράφημα.",
   "total": "Σύνολο",
+  "donutCenterNames": {
+    "sum": "Άθροισμα {{property}}",
+    "average": "Μέσος όρος {{property}}",
+    "median": "Διάμεσος {{property}}",
+    "min": "Ελάχιστο {{property}}",
+    "max": "Μέγιστο {{property}}",
+    "unique": "Μοναδικά {{property}}"
+  },
   "unsupportedAggregateDesc": "Δεν είναι δυνατός ο υπολογισμός {{aggregate}} από την ιδιότητα {{property}}. Επιλέξτε μια συμβατή ιδιότητα ή υπολογισμό.",
   "unsupportedAggregateTitle": "Αυτός ο υπολογισμός γραφήματος δεν είναι διαθέσιμος",
   "untitledProperty": "Χωρίς τίτλο",
@@ -214,7 +220,7 @@
   "pictureFileName": "Γράφημα",
   "editChart": "Επεξεργασία γραφήματος",
   "chartSettings": "Ρυθμίσεις γραφήματος",
-  "valueOfProperty": "{{aggregate}} της ιδιότητας {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} της ιδιότητας {{property}}",
   "dateBy": {
     "relative": "Σχετική",

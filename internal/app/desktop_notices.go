@@ -19,7 +19,9 @@ import (
 // twenty come one by one, and one more notice tells how many more came
 // there, to see in the inbox: the computer's browsers leave the
 // workspace's notices to the app (desktop_notice_watches.go), so the ones
-// past twenty had shown nowhere.
+// past twenty had shown nowhere. Asked so, the other services' notices join
+// them in the one list, and what waits unread there joins the count
+// (desktop_notice_services.go).
 
 const (
 	desktopNoticeWorkspaces = 64
@@ -58,13 +60,18 @@ type desktopNoticesResponse struct {
 
 const desktopNoticesAbout = "notices are the unread personal notifications that came after the time asked after (after) and up to through, " +
 	"each given once — none when after is left out, as the app starts; a workspace's newest 20 come one by one, and a notice whose id starts " +
-	"with more- tells how many more came there (99+ past 99), to see in the inbox; unreadCount counts every unread one, as the inbox does. " +
+	"with more- tells how many more came there (99+ past 99), to see in the inbox; unreadCount is how many unread lines the inbox " +
+	"shows in those workspaces, where one page's comments are one line however many came — not how many notifications came. " +
 	"A notice's workspaceId is where POST /workspaces/{workspaceId}/notifications/read (mode selected) and …/archive take its id; " +
-	"a comment's notice has reply, the comments path a reply goes to with parentId."
+	"a comment's notice has reply, the comments path a reply goes to with parentId. " +
+	"With services=1 the other services' notices come too (the messenger's, the drive's, installed apps'), as their pushes read, " +
+	"the newest 20 and a more- notice; they have no workspaceId, and url opens their place in the service. " +
+	"unreadCount then holds what waits unread in those services too, as each badges it (the messenger's Activity, installed apps' cards)."
 
 func registerDesktopNoticeRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/account/desktop-notices", listDesktopNoticesRoute)
 	event.Router.GET(apiRoot+"/account/desktop-notices/workspaces", listDesktopNoticeWorkspacesRoute)
+	event.Router.POST(apiRoot+"/account/desktop-notices/computer", tellDesktopComputerState)
 }
 
 func listDesktopNoticesRoute(event *core.RequestEvent) error {
@@ -84,13 +91,16 @@ func listDesktopNoticesRoute(event *core.RequestEvent) error {
 		}
 		after = parsed
 	}
-	if len(workspaceIDs) == 0 || len(workspaceIDs) > desktopNoticeWorkspaces {
+	// The services' notices come in an ask that names services=1, with
+	// workspaces or none (desktop_notice_services.go).
+	services := query.Get("services") == "1"
+	if len(workspaceIDs) == 0 && !services || len(workspaceIDs) > desktopNoticeWorkspaces {
 		// None named is told by the operation's query (api_error_details.go), with any name it doesn't read.
 		if len(workspaceIDs) > 0 {
 			apiErrorAboutOnly(event, nil, apiErrorField{Name: "?workspaceId", Problem: "more than 64 named"})
 		}
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,
-			"Check ?workspaceId: name one to 64 workspaces, the parameter once for each (?workspaceId=…&workspaceId=…).")
+			"Check ?workspaceId: name one to 64 workspaces, the parameter once for each (?workspaceId=…&workspaceId=…), or none with ?services=1.")
 	}
 	language, err := serverTextLanguage(event.App, user.Id, event.Request)
 	if err != nil {
@@ -101,9 +111,28 @@ func listDesktopNoticesRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return notificationInboxAPIError(event, err)
 	}
+	if services {
+		unread, err := desktopServiceUnread(event.Request.Context(), event.App, user.Id)
+		if err != nil {
+			return notificationInboxAPIError(event, err)
+		}
+		response.UnreadCount += unread
+	}
+	if services && after >= 0 {
+		notices, err := desktopServiceNotices(event.Request.Context(), event.App, user.Id, language, after, response.Through, now)
+		if err != nil {
+			return notificationInboxAPIError(event, err)
+		}
+		response.Notices = append(response.Notices, notices...)
+	}
 	// The desktop app names the computer it asks from, so that computer's
-	// browsers leave these workspaces' notices to it (desktop_notice_watches.go).
-	desktopNoticeWatchesOf(event.App).note(user.Id, desktopComputerMark(query.Get("computer")), workspaceIDs, now)
+	// browsers leave these workspaces' notices to it (desktop_notice_watches.go),
+	// and the services' when it asks for them.
+	mark := desktopComputerMark(query.Get("computer"))
+	desktopNoticeWatchesOf(event.App).note(user.Id, mark, workspaceIDs, now)
+	if services {
+		desktopNoticeWatchesOf(event.App).noteServices(user.Id, mark, now)
+	}
 	return event.JSON(http.StatusOK, response)
 }
 
@@ -172,7 +201,7 @@ func readDesktopNotices(
 			ID:          item.ID,
 			Title:       notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
 			Body:        inviteMessageQuoted(item.Kind, notificationEmailLine(notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now), notificationEmailPreviewRunes)),
-			URL:         item.Target,
+			URL:         pagesAddressForApps(item.Target),
 			OccurredAt:  item.OccurredAt,
 			WorkspaceID: workspaceOf[item.ID],
 			Place:       notificationEmailTitle(language, item),

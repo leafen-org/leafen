@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { useStateUnlessSame } from "@/lib/useStateUnlessSame";
 import { keepUntakenTyping } from "@/lib/pageTitleFocus";
 import { rowNotYetMade } from "@/lib/rowMadeHere";
 import { ROW_FILLED_FROM_TEMPLATE_EVENT } from "@/lib/databaseTemplateRequests";
-import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { followAccess } from "@/lib/workspaceChangeCheck";
 import { onRowChanged } from "@/lib/rowChangeWords";
 import type { GraphRow } from "@/contentGraph";
@@ -37,7 +38,8 @@ export function useRowPageRead(
   rowsHere.current = rows;
   const latest = useRef({ clear, fail, keepTitle, showMadeHere });
   latest.current = { clear, fail, keepTitle, showMadeHere };
-  const [unanswered, setUnanswered] = useState<string | null>(null);
+  // Put back as each row opens: the view isn't drawn again, inside the press that opens it, for a mark already so.
+  const [unanswered, setUnanswered] = useStateUnlessSame<string | null>(null);
   // Before the effects of what the peek draws while it reads — its backlinks,
   // comments, verification, layout — so its own read and its body's go to the
   // server first.
@@ -52,6 +54,7 @@ export function useRowPageRead(
     let stopped = false;
     let stopWaiting = () => {};
     let notYetTries = 0;
+    const unansweredTries = triesInRow();
     const madeHere = rowNotYetMade(rowId) ? rowsHere.current.find((row) => row.id === rowId) : undefined;
     if (madeHere) latest.current.showMadeHere?.(madeHere);
     // A read fails at once while the connection is known lost, so the page
@@ -67,7 +70,7 @@ export function useRowPageRead(
         if (unreachable) setUnanswered(rowId);
         if (rowsHere.current.some((row) => row.id === rowId) && (unreachable || notYetTries++ < ROW_PAGE_NOT_YET_TRIES)) {
           stopWaiting();
-          if (unreachable) stopWaiting = retryWhenServerMayAnswer(read);
+          if (unreachable) stopWaiting = retryWhenServerMayAnswer(read, unansweredTries);
           else {
             const timer = window.setTimeout(read, ROW_PAGE_NOT_YET_MS);
             stopWaiting = () => window.clearTimeout(timer);

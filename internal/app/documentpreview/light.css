@@ -6,11 +6,99 @@
 @font-face { font-family: "Cambria"; src: local("Cambria"), local("Caladea"), local("Times New Roman"), local("Georgia"); }
 @font-face { font-family: "Calibri"; src: local("Calibri"), local("Carlito"), local("Helvetica Neue"), local("Arial"); }
 @font-face { font-family: "Calibri Light"; src: local("Calibri Light"), local("Carlito"), local("Helvetica Neue Light"), local("Arial"); }
-/* Their Hangul in Word's East Asian default, a sans (Malgun Gothic); without
+/* Their bold in a bold face. Chrome and Firefox find a face by its full name ("Helvetica Neue Bold") and, given the
+   regular face for bold text, thicken it only faintly, so bold words read as regular; WebKit finds a font by its
+   family's name and takes the face the text asks for, so the family names come last, for it. Calibri Light has no
+   bold, so its bold is Calibri's. */
+@font-face { font-family: "Cambria"; font-weight: 700; src: local("Cambria Bold"), local("Caladea Bold"), local("Times New Roman Bold"), local("Georgia Bold"), local("Cambria"), local("Caladea"), local("Times New Roman"), local("Georgia"); }
+@font-face { font-family: "Calibri"; font-weight: 700; src: local("Calibri Bold"), local("Carlito Bold"), local("Helvetica Neue Bold"), local("Arial Bold"), local("Calibri"), local("Carlito"), local("Helvetica Neue"), local("Arial"); }
+@font-face { font-family: "Calibri Light"; font-weight: 700; src: local("Calibri Bold"), local("Carlito Bold"), local("Helvetica Neue Bold"), local("Arial Bold"), local("Calibri Light"), local("Carlito"), local("Helvetica Neue"), local("Arial"); }
+/* Their italic in an italic face, and bold italic in a bold italic one, for the letters such faces have (Latin,
+   Greek, Cyrillic, their marks and signs): given the regular face, Chrome and Firefox slant it, its letters not
+   the italic's. By full name, then by PostScript name, which WebKit finds a face by. Hangul has no italic face:
+   past these, an italic run's Hangul goes on to the next family its list names, "Leafen Hangul" below, which
+   light-hangul.js puts right after an Office face in every list, and is drawn slanted from the face its upright
+   Hangul is drawn in. */
+@font-face {
+  font-family: "Cambria";
+  font-style: italic;
+  src: local("Cambria Italic"), local("Caladea Italic"), local("Times New Roman Italic"), local("Georgia Italic"),
+    local("Cambria-Italic"), local("Caladea-Italic"), local("TimesNewRomanPS-ItalicMT"), local("Georgia-Italic");
+  unicode-range: U+0000-10FF, U+1E00-1FFF, U+2000-2BFF, U+FB00-FB06;
+}
+@font-face {
+  font-family: "Calibri";
+  font-style: italic;
+  src: local("Calibri Italic"), local("Carlito Italic"), local("Helvetica Neue Italic"), local("Arial Italic"),
+    local("Calibri-Italic"), local("Carlito-Italic"), local("HelveticaNeue-Italic"), local("Arial-ItalicMT");
+  unicode-range: U+0000-10FF, U+1E00-1FFF, U+2000-2BFF, U+FB00-FB06;
+}
+@font-face {
+  font-family: "Calibri Light";
+  font-style: italic;
+  src: local("Calibri Light Italic"), local("Carlito Italic"), local("Helvetica Neue Light Italic"), local("Arial Italic"),
+    local("Calibri-LightItalic"), local("Carlito-Italic"), local("HelveticaNeue-LightItalic"), local("Arial-ItalicMT");
+  unicode-range: U+0000-10FF, U+1E00-1FFF, U+2000-2BFF, U+FB00-FB06;
+}
+@font-face {
+  font-family: "Cambria";
+  font-style: italic;
+  font-weight: 700;
+  src: local("Cambria Bold Italic"), local("Caladea Bold Italic"), local("Times New Roman Bold Italic"), local("Georgia Bold Italic"),
+    local("Cambria-BoldItalic"), local("Caladea-BoldItalic"), local("TimesNewRomanPS-BoldItalicMT"), local("Georgia-BoldItalic");
+  unicode-range: U+0000-10FF, U+1E00-1FFF, U+2000-2BFF, U+FB00-FB06;
+}
+@font-face {
+  font-family: "Calibri";
+  font-style: italic;
+  font-weight: 700;
+  src: local("Calibri Bold Italic"), local("Carlito Bold Italic"), local("Helvetica Neue Bold Italic"), local("Arial Bold Italic"),
+    local("Calibri-BoldItalic"), local("Carlito-BoldItalic"), local("HelveticaNeue-BoldItalic"), local("Arial-BoldItalicMT");
+  unicode-range: U+0000-10FF, U+1E00-1FFF, U+2000-2BFF, U+FB00-FB06;
+}
+@font-face {
+  font-family: "Calibri Light";
+  font-style: italic;
+  font-weight: 700;
+  src: local("Calibri Bold Italic"), local("Carlito Bold Italic"), local("Helvetica Neue Bold Italic"), local("Arial Bold Italic"),
+    local("Calibri-BoldItalic"), local("Carlito-BoldItalic"), local("HelveticaNeue-BoldItalic"), local("Arial-BoldItalicMT");
+  unicode-range: U+0000-10FF, U+1E00-1FFF, U+2000-2BFF, U+FB00-FB06;
+}
+/* Their Hangul in Word's East Asian default, a sans (Malgun Gothic), its bold too; without
    it WebKit falls back from a serif face to a serif Hangul (iOS and the desktop app, 2026-11-06). */
 @font-face { font-family: "Cambria"; src: local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR"); unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF; }
 @font-face { font-family: "Calibri"; src: local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR"); unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF; }
 @font-face { font-family: "Calibri Light"; src: local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR"); unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF; }
+@font-face {
+  font-family: "Cambria";
+  font-weight: 700;
+  src: local("Malgun Gothic Bold"), local("Apple SD Gothic Neo Bold"), local("Noto Sans CJK KR Bold"), local("Noto Sans KR Bold"),
+    local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR");
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
+}
+@font-face {
+  font-family: "Calibri";
+  font-weight: 700;
+  src: local("Malgun Gothic Bold"), local("Apple SD Gothic Neo Bold"), local("Noto Sans CJK KR Bold"), local("Noto Sans KR Bold"),
+    local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR");
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
+}
+@font-face {
+  font-family: "Calibri Light";
+  font-weight: 700;
+  src: local("Malgun Gothic Bold"), local("Apple SD Gothic Neo Bold"), local("Noto Sans CJK KR Bold"), local("Noto Sans KR Bold"),
+    local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR");
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
+}
+/* Hangul alone in those same faces, with no italic: the family an italic run's Hangul goes on to (above). */
+@font-face { font-family: "Leafen Hangul"; src: local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR"); unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF; }
+@font-face {
+  font-family: "Leafen Hangul";
+  font-weight: 700;
+  src: local("Malgun Gothic Bold"), local("Apple SD Gothic Neo Bold"), local("Noto Sans CJK KR Bold"), local("Noto Sans KR Bold"),
+    local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR"), local("Noto Sans KR");
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
+}
 .light { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 16px 48px; }
 /* Hidden whatever its look's own display says: an Excel file's flex (.light.xlsx) kept a hidden
    preview drawn under the editor that took its place, sharing the frame's height with it
@@ -31,7 +119,8 @@
 .light.docx .fit > section.docx { margin: 0; transform-origin: top left; background: white; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
 /* A sheet (light-sheet.js showXLSX), in both themes:
    the bar, the letters and the numbers on the page's color with lines a step lighter, white cells with gray lines in
-   the file's own face (Calibri 11pt), the chosen cell's letter and number lit, and under them the sheet bar. */
+   Calibri 11pt — an Excel file's cells in their own formats over that (light-looks.js) —, the chosen cell's letter and
+   number lit, and under them the sheet bar. */
 .light.xlsx, .sheets { --sheet-chrome: #ffffff; --sheet-line: #f0efed; --sheet-bar: #f9f8f7; --sheet-lit: #e5f2fc; --sheet-faint: #a19e99; --sheet-ink: var(--ink); }
 :root[data-theme="dark"] .light.xlsx,
 :root[data-theme="dark"] .sheets {
@@ -92,6 +181,16 @@
 .grid td.spill { overflow: visible; }
 .grid td.spill > span { width: max-content; }
 .grid td.chosen { outline: 2px solid #2383e2; outline-offset: -2px; }
+/* A range chosen whole (a named range gone to): its cells tinted over their own fill. */
+.grid td.in-range { box-shadow: inset 0 0 0 100vmax rgba(35, 131, 226, 0.14); }
+/* The view of formulas, which the page turns on and off with show-formulas on the sheet's root: a formula cell
+   shows its formula (light-sheet.js sets data-formula) where its value stood — in its own letters at its foot, from
+   its start whatever its value's place, on one line cut at its edges and running over no cell beside it; every
+   other cell and every column's width stay as they are. */
+.light.xlsx.show-formulas .grid td[data-formula] { overflow: hidden; }
+.light.xlsx.show-formulas .grid td[data-formula] > span { display: none; }
+.light.xlsx.show-formulas .grid td[data-formula]::after { content: attr(data-formula); display: block; box-sizing: border-box;
+  max-height: var(--formula-room); padding-block-end: 2px; overflow: hidden; text-align: start; }
 .grid th { position: sticky; z-index: 1; box-sizing: border-box; padding: 0 5px; border: 0 solid var(--head-line); background: var(--sheet-chrome);
   color: var(--sheet-ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 11px; font-weight: 400; overflow: hidden; }
 .grid th.lit { background: var(--sheet-lit); }
@@ -123,21 +222,6 @@
   font-size: 11px;
 }
 .sheets [role="tab"][aria-selected="true"] { height: 28px; background: var(--sheet-chrome); color: var(--ink); font-size: 13px; font-weight: 600; }
-.sheetZoom { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; align-self: center; color: var(--muted); }
-.sheetZoom .zoomStep { width: 18px; height: 18px; font-size: 14px; line-height: 18px; }
-.zoomSlider { -webkit-appearance: none; appearance: none; width: 90px; height: 15px; margin: 0 1px; background: none; cursor: pointer; }
-.zoomSlider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--sheet-line); }
-.zoomSlider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--sheet-line); }
-.zoomSlider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 1px solid var(--sheet-line); border-radius: 50%; background: var(--sheet-chrome); }
-.zoomSlider::-moz-range-thumb { width: 10px; height: 10px; border: 1px solid var(--sheet-line); border-radius: 50%; background: var(--sheet-chrome); }
-.zoomSlider:hover::-webkit-slider-thumb { background: var(--muted); }
-.zoomSlider:hover::-moz-range-thumb { background: var(--muted); }
-.zoomPercent { width: 42px; font-size: 12px; text-align: end; }
-/* A CSV file's bar: its name 12px in, and − 100% + at its end, the percent
-   in the bar's ink between the steps 45px apart. */
-.sheets.csv { align-items: center; padding-inline: 12px 16px; }
-.sheetName { min-width: 0; overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.sheets.csv .zoomPercent { width: 68px; color: var(--ink); font-size: 14px; font-weight: 500; text-align: center; }
 /* A PowerPoint file's slides (light.js showPPTX), in an embed's frame: 8px above the first, 16px at the sides, 8px between and 16px under the last, flat on the page's color
    with no shadow; pptx-renderer sets each slide's own gap and shadow inline. */
 .light.pptx { padding: 8px 16px; }

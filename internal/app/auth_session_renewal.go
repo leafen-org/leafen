@@ -12,8 +12,9 @@ import (
 // extends it by another thirty days and hands the browser a token, one
 // generation on, that lasts as long. Only a request that says it takes the
 // new token renews (the app's own requests), so no renewal is lost on a path
-// that can't keep it. The token the request carried keeps working until the
-// device uses the new one, and a short while after
+// that can't keep it, and none to the forms' own place, whose moment the
+// renewal would keep (validateBrowserSession). The token the request carried
+// keeps working until the device uses the new one, and a short while after
 // (auth_session_token_rotation.go); a revoked or expired sign-in is never
 // renewed. A managed user's sign-in is never renewed past its organization's
 // session duration (deadline_at). A device that joined with a code

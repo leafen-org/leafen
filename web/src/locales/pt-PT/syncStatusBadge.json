@@ -34,6 +34,7 @@
       "undo": "Uma reposição do servidor foi anulada em {{when}}.",
       "takeover": "Um servidor de reserva ou uma réplica assumiu os dados do servidor em {{when}}.",
       "move": "Os dados de outro servidor foram movidos para este servidor em {{when}}.",
+      "reset": "O proprietário do servidor repôs o servidor num estado vazio em {{when}}.",
       "unknown": "Os dados do servidor mudaram em {{when}}: foi reposto a partir de uma cópia de segurança ou substituído pelos de outro servidor."
     },
     "causeUnread": "O servidor foi reposto a partir de uma cópia de segurança ou substituído por outro.",
@@ -77,7 +78,9 @@
   "heldNotice": "Não guardado · Esta página tem um termo que a sua organização bloqueia",
   "heldShowNotice": "Ver aviso",
   "lockRefusedKept": "As alterações feitas aqui que não puderam ser enviadas foram removidas. Copie o que escreveu para o guardar.",
+  "lockRefusedFormHeld": "As suas alterações ao formulário continuam no respetivo construtor. Depois de o bloqueio ser desativado, são guardadas assim que alterar novamente o formulário ou mudar para outra página.",
   "unsavedChanges": "Não foi possível manter a sua alteração neste dispositivo e ela ainda não está guardada. Mantenha este separador aberto — será enviada novamente quando o servidor ou este dispositivo a puderem receber.",
+  "storeUnread": "O que está guardado neste dispositivo não pode ser lido neste momento · As novas alterações são guardadas diretamente no servidor e as que estiverem guardadas aqui são enviadas assim que puderem ser lidas",
   "copyRefusedEdits": "Copiar",
   "refusedEditsCopied": "Página copiada tal como estava aqui",
   "refusedEditsNotCopied": "Não foi possível copiar a página tal como estava aqui",
@@ -103,6 +106,20 @@
     "retryHint": "Carregue para tentar ligar agora",
     "heldLabel": "Não guardado",
     "heldHint": "Clique para ver o aviso novamente"
+  },
+  "unsavedMark": {
+    "saving": "A guardar…",
+    "lateIn_one": "Ainda não guardado. A enviar novamente dentro de {{count}} segundo.",
+    "lateIn_many": "Ainda não guardado. A enviar novamente dentro de {{count}} segundos.",
+    "lateIn_other": "Ainda não guardado. A enviar novamente dentro de {{count}} segundos.",
+    "lateNow": "Ainda não guardado. A enviar novamente agora.",
+    "tip_one": "{{count}} alteração é mantida neste dispositivo e será guardada assim que o servidor a receber.",
+    "tip_many": "{{count}} alterações são mantidas neste dispositivo e serão guardadas assim que o servidor as receber.",
+    "tip_other": "{{count}} alterações são mantidas neste dispositivo e serão guardadas assim que o servidor as receber.",
+    "retryHint": "Clique para enviar agora",
+    "notice_one": "{{count}} alteração ainda não está guardada · É mantida neste dispositivo e reenviada até ser guardada",
+    "notice_many": "{{count}} alterações ainda não estão guardadas · São mantidas neste dispositivo e reenviadas até serem guardadas",
+    "notice_other": "{{count}} alterações ainda não estão guardadas · São mantidas neste dispositivo e reenviadas até serem guardadas"
   },
   "offlineMark": {
     "title": "Sem ligação ao servidor",

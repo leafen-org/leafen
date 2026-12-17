@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"math"
+	"net/http"
 	"strconv"
 	"sync"
 	"time"
@@ -59,6 +60,12 @@ func (limiter *requestWindowLimiter) admit(key string, now time.Time) (bool, tim
 
 // admitN counts a request of weight n for key at now.
 func (limiter *requestWindowLimiter) admitN(key string, n int, now time.Time) (bool, time.Duration) {
+	return limiter.admitWithin(key, n, limiter.limit, now)
+}
+
+// admitWithin counts a request of weight n for key at now against limit, for
+// counts whose limit each key's owner sets (an app's own).
+func (limiter *requestWindowLimiter) admitWithin(key string, n, limit int, now time.Time) (bool, time.Duration) {
 	limiter.mu.Lock()
 	defer limiter.mu.Unlock()
 	// Ended windows go at most once a span, so the map holds only the keys
@@ -76,7 +83,7 @@ func (limiter *requestWindowLimiter) admitN(key string, n int, now time.Time) (b
 		window = &requestWindow{start: now}
 		limiter.windows[key] = window
 	}
-	if window.count+n > limiter.limit {
+	if window.count+n > limit {
 		return false, window.start.Add(limiter.span).Sub(now)
 	}
 	window.count += n
@@ -95,6 +102,13 @@ func (limiter *requestWindowLimiter) refundN(key string, n int) {
 	if window := limiter.windows[key]; window != nil && window.count > 0 {
 		window.count = max(window.count-n, 0)
 	}
+}
+
+// forget ends key's window: its next request starts another.
+func (limiter *requestWindowLimiter) forget(key string) {
+	limiter.mu.Lock()
+	defer limiter.mu.Unlock()
+	delete(limiter.windows, key)
 }
 
 type requestWindows struct {
@@ -153,10 +167,10 @@ func admitNotionConnectionRequest(event *core.RequestEvent) (bool, error) {
 	return true, notionRateLimitError(event, "public_api_request_rate_limit", retryAfter, nil)
 }
 
-// mcpToolRequestWindows counts MCP tool calls against their person's windows,
-// as Notion's MCP does: a wait of two seconds or less is waited out and the
-// call tried once more; a longer one is the call's tool error at once, with
-// its code, wait and reason.
+// mcpToolRequestWindows counts MCP tool calls against their person's windows:
+// a wait of two seconds or less is waited out and the call tried once more; a
+// longer one is the call's tool error at once, with its code, wait and
+// reason.
 func mcpToolRequestWindows(app core.App) mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
@@ -209,16 +223,14 @@ func (windows *requestWindows) admitTool(personID, tool string, now time.Time) (
 	return "", 0
 }
 
-// mcpRateLimitedResult is a tool call over its limit as Notion's MCP gives
-// it: a tool error whose structured content and text carry the error.
+// mcpRateLimitedResult is a tool call over its limit: a tool error whose text
+// is the error as JSON — its code, the wait left in whole seconds and the
+// limit it hit (mcpRefusedInJSON).
 func mcpRateLimitedResult(reason string, wait time.Duration) *mcp.CallToolResult {
-	detail := map[string]any{
+	answer := &mcp.CallToolResult{}
+	answer.SetError(mcpRefusalInJSON(http.StatusTooManyRequests, map[string]any{"error": map[string]any{
 		"code": "rate_limited", "message": "Too many requests for now; try again in a little while.",
 		"retry_after_seconds": requestWindowRetryAfter(wait), "rate_limit_reason": reason,
-	}
-	structured := map[string]any{"error": detail}
-	body, _ := mcpFetchJSON(structured)
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: body}}, IsError: true, StructuredContent: structured,
-	}
+	}}))
+	return answer
 }

@@ -11,22 +11,28 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // An address a page is shared with that no account has verified is invited
 // by email when the server can send email, as someone invited expects:
 // once for the share, retried a few times, and within limits per
 // inviter and per address so the server can't be used to mail anyone at
-// will — limits workspace invitations share. One the limits hold back is
-// kept as skipped with its reason, so the share window says it didn't go.
+// will — limits workspace invitations share. One past them waits its turn
+// (invitation_mail_line.go), and the share window says so.
 // A share taken back, or an address an account verifies meanwhile, is no
 // longer mailed.
+// The share window says on the address's line what became of its mail —
+// gone, failed, or waiting its turn. A try, or a turn of the line, that
+// changes that after the share's answer and its notices tells the open
+// screens of the page's workspace as a change of its sharing does
+// (page_sharing_follow.go), so an open share window says so within about a
+// second rather than at its next opening (2026-12-15: a mail server that
+// took five seconds to fail left the line saying the mail went).
 
 const (
-	pageInviteEmailsPerInviterHour = 20
-	pageInviteEmailsPerAddressDay  = 3
-	pageInviteEmailMaxAttempts     = 5
-	pageInviteEmailBatch           = 16
+	pageInviteEmailMaxAttempts = 5
+	pageInviteEmailBatch       = 16
 )
 
 type storedPageInviteEmail struct {
@@ -38,20 +44,37 @@ type storedPageInviteEmail struct {
 	RecipientEmail string `db:"recipient_email"`
 	Language       string `db:"language"`
 	Attempts       int    `db:"attempts"`
+	ErrorCode      string `db:"error_code"`
+}
+
+// pageInviteMailFailedSQL is a page invitation whose mail its share window
+// says didn't go (populatePublicMutationOwnPermissions), of the row whose
+// columns are named: failed, every try or the last one so far, or not tried
+// as the server sends no mail. One waiting its turn is told apart before it
+// (inviteMailWaitingSQL). pageInviteMailFailed says the same of a row's
+// values.
+func pageInviteMailFailedSQL(status, code string) string {
+	status, code = "[["+status+"]]", "[["+code+"]]"
+	return "(" + status + " = 'failed' OR (" + status + " = 'pending' AND " + code + " != '')" +
+		" OR (" + status + " = 'skipped' AND " + code + " = 'email_unavailable'))"
+}
+
+func pageInviteMailFailed(status, code string) bool {
+	return status == "failed" || status == "pending" && code != "" || status == "skipped" && code == "email_unavailable"
 }
 
 // queuePageInviteEmail queues the invitation email for an address no
-// account has verified, or keeps the one the limits hold back as skipped.
+// account has verified, in its turn where the limits hold it back; one its
+// inviter's full line doesn't take is kept as skipped.
 func queuePageInviteEmail(ctx context.Context, app core.App, workspaceID, pageID, inviterID, email, shareID string, now time.Time) error {
 	recipient := normalizePageShareEmail(email)
 	nowMillis := now.UnixMilli()
-	status, reason, err := inviteEmailStatus(app, inviterID, recipient, now)
-	if err != nil || status == "none" && reason == "" {
+	mail, err := inviteEmailStart(app, inviteMailPage, inviterID, recipient, now)
+	if err != nil || mail.Status == "none" && mail.Reason == "" {
 		return err
 	}
-	due := nowMillis
-	if status == "none" {
-		status, due = "skipped", 0
+	if mail.Status == "none" {
+		mail.Status, mail.At = "skipped", 0
 	}
 	language, err := serverTextLanguageIn(ctx, app, inviterID)
 	if err != nil {
@@ -67,12 +90,12 @@ func queuePageInviteEmail(ctx context.Context, app core.App, workspaceID, pageID
 		ON CONFLICT ([[share_id]]) DO NOTHING
 	`).Bind(dbx.Params{
 		"id": hex.EncodeToString(digest[:16]), "shareId": shareID, "workspaceId": workspaceID, "pageId": pageID,
-		"inviter": inviterID, "recipient": recipient, "language": language, "status": status, "reason": reason,
-		"due": due, "now": nowMillis,
+		"inviter": inviterID, "recipient": recipient, "language": language, "status": mail.Status, "reason": mail.Reason,
+		"due": mail.At, "now": nowMillis,
 	}).Execute(); err != nil {
 		return err
 	}
-	if status == "pending" {
+	if mail.Status == "pending" {
 		notifyNotificationEmailRunnerAfterCommit(app)
 	}
 	return nil
@@ -112,9 +135,9 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 	rows := []storedPageInviteEmail{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[share_id]], [[workspace_id]], [[page_id]], [[inviter_id]], [[recipient_email]],
-			[[language]], [[attempts]]
+			[[language]], [[attempts]], [[error_code]]
 		FROM {{leafen_page_invite_emails}}
-		WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now}
+		WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now} AND NOT ` + inviteMailWaitingSQL("status", "error_code") + `
 		ORDER BY [[next_attempt_at]], [[id]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "limit": pageInviteEmailBatch}).All(&rows); err != nil {
 		return err
@@ -122,6 +145,7 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 	if len(rows) == 0 {
 		return nil
 	}
+	// Every row here is pending, and its line says the mail failed where an earlier try did.
 	settle := func(row storedPageInviteEmail, status, code string, attempts int, next int64) error {
 		_, err := app.DB().NewQuery(`
 			UPDATE {{leafen_page_invite_emails}} SET [[status]] = {:status}, [[error_code]] = {:code},
@@ -130,11 +154,14 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 		`).WithContext(ctx).Bind(dbx.Params{
 			"status": status, "code": code, "attempts": attempts, "next": next, "now": now.UnixMilli(), "id": row.ID,
 		}).Execute()
+		if err == nil && pageInviteMailFailed(status, code) != pageInviteMailFailed("pending", row.ErrorCode) {
+			notePageSharingChangedAfterCommit(app, row.WorkspaceID)
+		}
 		return err
 	}
 	retry := func(row storedPageInviteEmail, code string) error {
 		if row.Attempts+1 >= pageInviteEmailMaxAttempts {
-			return settle(row, "failed", code, row.Attempts+1, 0)
+			return settle(row, "failed", code, row.Attempts+1, now.UnixMilli())
 		}
 		return settle(row, "pending", code, row.Attempts+1, now.Add(time.Minute<<row.Attempts).UnixMilli())
 	}
@@ -179,11 +206,11 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 		switch outcome {
 		case smtpDeliveryAccepted:
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "page-invite.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "sent", "", row.Attempts+1, 0) }))
+				func() error { return settle(row, "sent", "", row.Attempts+1, now.UnixMilli()) }))
 		case smtpDeliveryUncertain:
 			logNotificationEmailFailure(app, "invite-delivery-uncertain", sendErr)
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "page-invite.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, 0) }))
+				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, now.UnixMilli()) }))
 		default:
 			logNotificationEmailFailure(app, "invite-delivery-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))
@@ -248,9 +275,9 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 			return nil, err
 		}
 		if target == "" {
-			target = "/p/" + url.PathEscape(row.PageID)
+			target = pagePathPrefix + url.PathEscape(row.PageID)
 		}
-		link = origin + target
+		link = origin + pagesAddressOf(target)
 		// With the mark that proves the address it came to (invitation_mail_mark.go).
 		token, err := signupInvitationToken(app, signupInvitationPage, row.ShareID)
 		if err == nil && token != "" {
@@ -278,7 +305,7 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 			body.WriteString(strings.ReplaceAll(inviteMessage, "\n", "\r\n") + "\r\n\r\n")
 		}
 		body.WriteString("이 주소(" + row.RecipientEmail + ")로 가입하면 페이지를 볼 수 있습니다.\r\n")
-		body.WriteString(invitationLinkLine(row.Language, link))
+		body.WriteString(delivery.InvitationLinkLine(row.Language, link))
 		body.WriteString("\r\n--\r\n이 초대를 기대하지 않았다면 이 메일은 무시해도 됩니다.\r\n")
 	} else {
 		subject = name + " invited you to " + title
@@ -288,7 +315,7 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 			body.WriteString(strings.ReplaceAll(inviteMessage, "\n", "\r\n") + "\r\n\r\n")
 		}
 		body.WriteString("Sign up with this address (" + row.RecipientEmail + ") to open the page.\r\n")
-		body.WriteString(invitationLinkLine(row.Language, link))
+		body.WriteString(delivery.InvitationLinkLine(row.Language, link))
 		body.WriteString("\r\n--\r\nIf you didn’t expect this invitation, you can ignore this email.\r\n")
 	}
 	workspaceLabel, workspaceIcon, people, err := invitationMailWorkspace(app, workspace, row.Language)
@@ -299,11 +326,11 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 	if row.Language == accountLanguageKo {
 		sentence = name + "님이 " + plainTitle + " 페이지에 회원님을 초대했습니다."
 	}
-	return writeLeafenMail(settings, row.RecipientEmail, leafenMail{
+	return writeLeafenMail(settings, row.RecipientEmail, delivery.Mail{
 		Subject: subject, Language: row.Language, Plain: body.String(), Origin: othersLinkOrigin(), Narrow: true,
 		Body: invitationMailBody(invitationMailPage{
 			Language: row.Language, Inviter: name, InviterEmail: strings.TrimSpace(inviter.Email()), Sentence: sentence,
-			Name: plainTitle, Link: link, Nowhere: strings.TrimSpace(invitationLinkLine(row.Language, "")), Note: inviteMessage,
+			Name: plainTitle, Link: link, Nowhere: strings.TrimSpace(delivery.InvitationLinkLine(row.Language, "")), Note: inviteMessage,
 			Address:   invitationMailAddressLine(row.Language, row.RecipientEmail, false),
 			Workspace: workspaceLabel, WorkIcon: workspaceIcon, WorkPeople: people,
 		}),

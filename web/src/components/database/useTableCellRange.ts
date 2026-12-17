@@ -1,34 +1,20 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { nextTableCell, type TablePart } from "./tableInteractionModel";
-import { cellLine } from "./tableCellLine";
+import { cellRow } from "./tableCellLine";
 import { tablePasteArea } from "./tableCellPaste";
+import { rangeAfterMove, rangeCells, rangeOf, type CellPoint, type CellRange, type RangeCells } from "./tableCellRangeModel";
+import type { LinesMoved } from "./linesMoved";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { useViewSwitchLetsGo } from "./viewPanel";
 import { arrowAlongRow } from "@/lib/readingDirection";
 
-export type CellPoint = { row: number; column: number };
-/** The cells a range covers, both ends in. */
-export type CellBox = { top: number; bottom: number; left: number; right: number };
+export type { CellPoint, RangeCells };
 
-type Range = { anchor: CellPoint; focus: CellPoint };
-
-function boxOf({ anchor, focus }: Range): CellBox {
-  return {
-    top: Math.min(anchor.row, focus.row), bottom: Math.max(anchor.row, focus.row),
-    left: Math.min(anchor.column, focus.column), right: Math.max(anchor.column, focus.column),
-  };
-}
-
-function withinPart(box: CellBox, { first, end }: TablePart): CellBox | null {
-  const within = { ...box, top: Math.max(box.top, first), bottom: Math.min(box.bottom, end - 1) };
-  return within.top < within.bottom || (within.top === within.bottom && within.left < within.right) ? within : null;
-}
-
-function cellAt(grid: HTMLElement | null, x: number, y: number): CellPoint | null {
+function cellAt(grid: HTMLElement | null, lines: readonly string[], x: number, y: number): CellPoint | null {
   const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-table-cell]");
   if (!cell || !grid?.contains(cell)) return null;
-  const row = cellLine(cell), column = Number(cell.dataset.colIndex);
-  return Number.isFinite(row) && Number.isFinite(column) ? { row, column } : null;
+  const row = cellRow(cell, lines), column = Number(cell.dataset.colIndex);
+  return row >= 0 && Number.isFinite(column) ? { row, column } : null;
 }
 
 const ARROWS = new Set(["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp"]);
@@ -47,50 +33,66 @@ const ARROWS = new Set(["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp"]);
  * group's rows is not followed. Another view shown in its place lets it go,
  * the new view and the one come back to drawing none (useViewSwitchLetsGo):
  * its lines are that view's, another's rows standing on them.
+ * It is held by its rows' and its columns' names (tableCellRangeModel.ts):
+ * rows someone else brings in, takes away or moves change none of the rows it
+ * covers, and a press held meanwhile goes on from the cell it began on. This
+ * person's own change leaves it on its lines (`moved`, linesMoved.ts).
  */
 export function useTableCellRange(options: {
   gridRef: RefObject<HTMLElement | null>;
+  /** The table's lines in order (viewGroupLines.ts), and its columns' properties. */
+  lines: readonly string[];
+  columns: readonly string[];
+  moved: RefObject<LinesMoved>;
   /** The lines of the part of the table a line stands in. */
   part(line: number): TablePart;
-  columns: number;
   focusCell(row: number, column: number): void;
   onRows(rows: readonly number[]): void;
-  onClear(box: CellBox): void;
-  onCopy(box: CellBox): void;
+  onClear(cells: RangeCells): void;
+  onCopy(cells: RangeCells): void;
   onFill(from: CellPoint, rows: readonly number[]): void;
 }) {
-  const [range, setRange] = useState<Range | null>(null);
+  const [range, setRange] = useState<CellRange | null>(null);
   const latest = useRef(options);
   latest.current = options;
   const stopDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => stopDrag.current?.(), []);
   useViewSwitchLetsGo(options.gridRef, () => { stopDrag.current?.(); setRange(null); });
+  const { lines, columns, moved } = options, columnsKey = columns.join("\n");
+  useLayoutEffect(() => {
+    const { before, here } = moved.current;
+    // Read as it is by then: another view shown in the table's place let it go just before.
+    if (range && before !== lines) setRange((current) => current && rangeAfterMove(current, before, lines, here));
+  }, [lines, moved]); // eslint-disable-line react-hooks/exhaustive-deps
   // Within the lines of its part as they are now: a paste's rows still to come, or taken back by ⌘Z, are no lines of it.
-  const box = range && withinPart(boxOf(range), latest.current.part(range.anchor.row));
+  const cells = useMemo(() => range && rangeCells(range, lines, columnsKey.split("\n"), latest.current.part), [range, lines, columnsKey]);
+
+  const make = (anchor: CellPoint, focus: CellPoint) => setRange(rangeOf(anchor, focus, latest.current.lines, latest.current.columns));
 
   function inRange(row: number, column: number) {
-    return Boolean(box && row >= box.top && row <= box.bottom && column >= box.left && column <= box.right);
+    return Boolean(cells && column >= cells.left && column <= cells.right && row >= cells.rows[0] && row <= cells.rows[cells.rows.length - 1]
+      && (cells.whole || cells.rows.includes(row)));
   }
 
   /** Handles a key on a chosen cell; true when the range took it. */
   function keyDown(event: KeyboardEvent<HTMLElement>, row: number, column: number) {
     const command = primaryModifier(event);
     if (event.shiftKey && !command && !event.altKey && ARROWS.has(event.key)) {
-      const from = range ?? { anchor: { row, column }, focus: { row, column } };
-      const { columns } = latest.current, { first, end } = latest.current.part(from.anchor.row);
+      const from = cells ?? { anchor: { row, column }, focus: { row, column } };
+      const { first, end } = latest.current.part(from.anchor.row);
       // ← and → as the screen shows the columns, as a chosen cell's arrows do (chosenCellAfterKey).
       const step = arrowAlongRow(event.key, event.currentTarget) as "ArrowDown" | "ArrowLeft" | "ArrowRight" | "ArrowUp";
-      const focus = nextTableCell({ ...from.focus, first, rows: end, columns, key: step });
+      const focus = nextTableCell({ ...from.focus, first, rows: end, columns: latest.current.columns.length, key: step });
       event.preventDefault();
-      setRange({ anchor: from.anchor, focus });
+      make(from.anchor, focus);
       return true;
     }
-    if (!box) {
+    if (!cells) {
       // A chosen cell copies its value as shown when ⌘C is pressed on the cell itself
       // rather than on words being edited in it; ⌘X copies it and clears it.
       const letter = chordLetter(event);
       if (command && !event.shiftKey && !event.altKey && (letter === "c" || letter === "x") && event.target === event.currentTarget) {
-        const cell = { top: row, bottom: row, left: column, right: column };
+        const cell = { rows: [row], left: column, right: column };
         latest.current.onCopy(cell);
         if (letter === "x") latest.current.onClear(cell);
         return stop(event);
@@ -98,14 +100,14 @@ export function useTableCellRange(options: {
       return false;
     }
     if (event.key === "Escape" && !command && !event.shiftKey) {
-      latest.current.onRows(Array.from({ length: box.bottom - box.top + 1 }, (_, index) => box.top + index));
+      latest.current.onRows(cells.rows);
     } else if ((event.key === "Delete" || event.key === "Backspace") && !command && !event.shiftKey && !event.altKey) {
-      latest.current.onClear(box);
+      latest.current.onClear(cells);
       return stop(event);
     } else if (command && !event.shiftKey && !event.altKey && (chordLetter(event) === "c" || chordLetter(event) === "x")) {
       // ⌘X copies them and clears them as Delete does, the range staying.
-      latest.current.onCopy(box);
-      if (chordLetter(event) === "x") latest.current.onClear(box);
+      latest.current.onCopy(cells);
+      if (chordLetter(event) === "x") latest.current.onClear(cells);
       return stop(event);
     } else if (command || event.key === "Shift" || event.key === "Meta" || event.key === "Control" || event.key === "Alt") {
       // ⌘Z and the other commands leave it.
@@ -126,12 +128,12 @@ export function useTableCellRange(options: {
   function pointerDown(event: PointerEvent<HTMLElement>, row: number, column: number) {
     if (event.button !== 0 || event.pointerType !== "mouse" || event.shiftKey || event.metaKey || event.ctrlKey) return;
     setRange(null);
-    follow(event, row, (at) => {
-      if (at.row === row && at.column === column) return;
+    follow(event, row, (from, at) => {
+      if (at.row === from && at.column === column) return;
       window.getSelection()?.removeAllRanges();
       const active = document.activeElement as HTMLElement | null;
-      if (!active?.matches("[data-table-cell]")) latest.current.focusCell(row, column);
-      setRange({ anchor: { row, column }, focus: at });
+      if (!active?.matches("[data-table-cell]")) latest.current.focusCell(from, column);
+      make({ row: from, column }, at);
     });
   }
 
@@ -139,32 +141,34 @@ export function useTableCellRange(options: {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    let to = row;
-    follow(event, row, (at) => {
-      to = at.row;
-      setRange({ anchor: { row, column }, focus: { row: to, column } });
-    }, () => {
-      if (to === row) return;
-      const step = to > row ? 1 : -1;
-      const rows: number[] = [];
-      for (let at = row + step; at !== to + step; at += step) rows.push(at);
-      latest.current.onFill({ row, column }, rows);
+    // The lines it passed over as they then stood: one that comes among them later takes no value.
+    let passed = new Set<string>();
+    follow(event, row, (from, at) => {
+      passed = new Set(latest.current.lines.slice(Math.min(from, at.row), Math.max(from, at.row) + 1));
+      make({ row: from, column }, { row: at.row, column });
+    }, (from) => {
+      const rows = latest.current.lines.flatMap((line, at) => at !== from && passed.has(line) ? [at] : []);
+      if (rows.length) latest.current.onFill({ row: from, column }, rows);
     });
   }
 
-  // The pointer pressed on a line's cell, followed over the cells of that line's part of the table.
-  function follow(event: PointerEvent<HTMLElement>, line: number, move: (at: CellPoint) => void, done?: () => void) {
+  // The pointer pressed on a line's cell, followed over the cells of that line's part of the table; where the line
+  // stands now is told with each, the rows over it coming and going meanwhile, and the press ends with its row.
+  function follow(event: PointerEvent<HTMLElement>, row: number, move: (from: number, at: CellPoint) => void, done?: (from: number) => void) {
     stopDrag.current?.();
-    const pointerId = event.pointerId, part = latest.current.part(line);
+    const pointerId = event.pointerId, line = latest.current.lines[row];
     const onMove = (next: globalThis.PointerEvent) => {
       if (next.pointerId !== pointerId || (next.buttons & 1) === 0) return;
-      const at = cellAt(latest.current.gridRef.current, next.clientX, next.clientY);
-      if (at && at.row >= part.first && at.row < part.end) move(at);
+      const { gridRef, lines } = latest.current, at = cellAt(gridRef.current, lines, next.clientX, next.clientY), from = lines.indexOf(line);
+      if (!at || from < 0) return;
+      const part = latest.current.part(from);
+      if (at.row >= part.first && at.row < part.end) move(from, at);
     };
     const onUp = (next: globalThis.PointerEvent) => {
       if (next.pointerId !== pointerId) return;
       stopDrag.current?.();
-      done?.();
+      const from = latest.current.lines.indexOf(line);
+      if (from >= 0) done?.(from);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -179,26 +183,31 @@ export function useTableCellRange(options: {
 
   /** A range starts at the chosen cell; another cell chosen lets it go. */
   function chosen(row: number, column: number) {
-    if (range && (range.anchor.row !== row || range.anchor.column !== column)) setRange(null);
+    if (range && (range.anchor.line !== latest.current.lines[row] || range.anchor.column !== latest.current.columns[column])) setRange(null);
   }
 
   /**
    * Where a paste on the chosen cell goes (tablePasteArea): over the range, or
    * from the cell; the cells it fills become the range, rows it makes past the
-   * part's last line too as they come (withinPart).
+   * part's last line too as they come (rangeCells). `rows` are the lines each of
+   * its lines is written on: the range's own rows first, then those under them.
    */
-  function paste(row: number, column: number, cells: readonly (readonly string[])[]) {
-    const area = tablePasteArea(cells, { row, column }, box);
-    const bottom = area.row + area.lines.length - 1;
-    const right = Math.min(latest.current.columns - 1, area.column + Math.max(1, ...area.lines.map((line) => line.length)) - 1);
+  function paste(row: number, column: number, copied: readonly (readonly string[])[]) {
+    const area = tablePasteArea(copied, { row, column }, cells);
+    const covered = cells?.rows ?? [row], { end } = latest.current.part(area.row), last = covered[covered.length - 1];
+    const rows = [...covered, ...Array.from({ length: Math.max(0, end - last - 1) }, (_, at) => last + 1 + at)].slice(0, area.lines.length);
+    const bottom = area.lines.length > rows.length ? end - 1 + area.lines.length - rows.length : rows[rows.length - 1];
+    const right = Math.min(latest.current.columns.length - 1, area.column + Math.max(1, ...area.lines.map((line) => line.length)) - 1);
     // The chosen cell stays the range's own end where the paste covers it; else the paste's first cell is chosen.
     const inside = row >= area.row && row <= bottom && column >= area.column && column <= right;
     if (!inside) latest.current.focusCell(area.row, area.column);
     const anchor = inside ? { row, column } : { row: area.row, column: area.column };
     const focus = { row: anchor.row === area.row ? bottom : area.row, column: anchor.column === area.column ? right : area.column };
-    setRange(focus.row === anchor.row && focus.column === anchor.column ? null : { anchor, focus });
-    return area;
+    if (focus.row === anchor.row && focus.column === anchor.column) setRange(null);
+    // Over a range with others' rows among its own, its own stay the range.
+    else if (!cells || cells.whole || area.lines.length !== covered.length) make(anchor, focus);
+    return { ...area, rows };
   }
 
-  return { box, inRange, keyDown, pointerDown, fillPointerDown, paste, chosen, clear: () => setRange(null) };
+  return { cells, inRange, keyDown, pointerDown, fillPointerDown, paste, chosen, clear: () => setRange(null) };
 }

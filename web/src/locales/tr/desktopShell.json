@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Dosya",
-      "closeWindow": "Pencereyi Kapat"
+      "closeWindow": "Pencereyi Kapat",
+      "switchService": "Hizmet değiştir",
+      "openOnWeb": "Web'de aç",
+      "print": "Yazdır…"
     },
     "edit": {
       "title": "Düzen",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Görünüm",
-      "developerTools": "Geliştirici Araçlarını Aç/Kapat"
+      "reload": "Yeniden Yükle",
+      "forceReload": "Yeniden Yüklemeye Zorla",
+      "developerTools": "Geliştirici Araçlarını Aç/Kapat",
+      "sidebar": "Kenar Çubuğunu Göster/Gizle",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "actualSize": "Gerçek Boyut",
+      "fullScreen": "Tam Ekranı Aç/Kapat"
+    },
+    "history": {
+      "title": "Geçmiş",
+      "back": "Geri",
+      "forward": "İleri"
     },
     "window": {
       "title": "Pencere",
@@ -73,7 +88,14 @@
     "keepInBackground": "Arka Planda Çalıştır",
     "showImmediately": "Hemen Göster"
   },
+  "caption": {
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Geri yükle",
+    "close": "Kapat"
+  },
   "text": {
+    "menu": "Metin menüsü",
     "addToDictionary": "Sözlüğe ekle",
     "disableSpellCheck": "Yazım denetimini kapat",
     "enableSpellCheck": "Yazım denetimini aç",
@@ -94,6 +116,11 @@
     "format": "Biçim:",
     "allFiles": "Tüm Dosyalar"
   },
+  "page": {
+    "leaveAsk": "Bu sayfadan ayrılmak istediğinizden emin misiniz?",
+    "leave": "Sayfadan Ayrıl",
+    "stay": "Sayfada Kal"
+  },
   "fatal": {
     "windowFailed": "Leafen penceresini açamadı: {{error}}",
     "webviewMissing": "Leafen penceresini açmak için Microsoft Edge WebView2 Çalışma Zamanı gerekiyor. Sunulan sayfayı açmak için Tamam'ı seçin, yükleyin ve Leafen'i yeniden açın."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen konumunuzu yalnızca bir yer için “Mevcut konum”u seçtiğinizde kullanır.",
     "camera": "Leafen kamerayı yalnızca bir sunucunun QR kodunu taramayı seçtiğinizde kullanır.",
-    "faceId": "Leafen, Face ID’yi yalnızca bu telefonun kendi Leafen’ine yeniden giriş yaptığınızda kullanır."
+    "microphone": "Leafen, mikrofonu yalnızca kullandığınız ekran bunu istediğinde kullanır; örneğin mesajlaşma uygulamasındaki bir klip veya toplu görüşme ya da ses kaydeden bir uygulama.",
+    "computerCamera": "Leafen, kamerayı yalnızca kullandığınız ekran bunu istediğinde kullanır; örneğin mesajlaşma uygulamasındaki bir video klip veya toplu görüşme ya da kamerayı kullanan bir uygulama."
+  },
+  "phonePush": {
+    "newNotice": "Yeni bildirim"
   }
 }

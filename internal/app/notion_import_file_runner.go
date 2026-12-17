@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -60,6 +61,11 @@ func (r *durableJobRunner) discoverNotionFileChunk(
 		fetched, fetchErr = r.refreshAndFetchNotionFile(ctx, job, payload, sourceID, task.Kind, client)
 	}
 	if fetchErr != nil {
+		// Notion failing for the whole connection is no failure of this
+		// file's: the turn ends on it as it is, the file waiting as it was.
+		if notionProviderConnectionFailure(fetchErr) {
+			return fetchErr
+		}
 		if errors.As(fetchErr, &failure) && failure.kind == "permanent" {
 			if task.Blueprint {
 				return errors.New(failure.code)
@@ -91,6 +97,49 @@ func (r *durableJobRunner) discoverNotionFileChunk(
 	return r.commitNotionFileCopied(job, payload, task, fetched)
 }
 
+// notionFileRefreshFailure is how reading a file's new link from Notion
+// failed (err, or nil for an answer without the file): Notion failing for
+// the whole connection (notionProviderConnectionFailure) is the turn's as it
+// is — Notion asking to wait is waited out without spending an attempt, a
+// token refused or the API access blocked ends the turn as that, Notion out
+// of reach or failing is tried again as any read is. Notion no longer giving
+// the file — its block, page, database or row gone, no longer shared or not
+// readable (notionProviderRefused), or given without the file
+// (errNotionFileNotGiven) — is the file's own and for good: it is left out,
+// as a file whose download Notion says is gone is (fetchNotionFile). Taken
+// as a file that didn't come this time, each later turn spent one of the
+// run's attempts and half a minute on it, and the third stopped the whole
+// move. Anything else is a file that didn't come this time, tried again in a
+// later turn.
+func notionFileRefreshFailure(err error) error {
+	switch {
+	case notionProviderConnectionFailure(err):
+		return err
+	case err == nil || notionProviderRefused(err) || errors.Is(err, errNotionFileNotGiven):
+		return &notionFileFetchFailure{code: errorCodeNotionImportFilePermanent, kind: "permanent"}
+	}
+	return &notionFileFetchFailure{code: errorCodeNotionImportFileRefreshFailed, kind: "transient"}
+}
+
+// errNotionFileNotGiven is a read of a file's owner again that Notion
+// refused for that owner alone, or answered without the file: the refresh's
+// code, as copying the file again says it.
+var errNotionFileNotGiven = errors.New(errorCodeNotionImportFileRefreshFailed)
+
+// notionFileRefreshError is notionFileRefreshFailure for the reads that name
+// the file's link, which fail with the refresh's code and what failed them: a
+// person copying the file again hears of a Notion that ran out of their time
+// as Notion not answering (notionFileReadAgainFailure).
+func notionFileRefreshError(err error) error {
+	switch {
+	case notionProviderConnectionFailure(err):
+		return err
+	case err == nil || notionProviderRefused(err):
+		return errNotionFileNotGiven
+	}
+	return fmt.Errorf("%s: %w", errorCodeNotionImportFileRefreshFailed, err)
+}
+
 func (r *durableJobRunner) refreshAndFetchNotionFile(
 	ctx context.Context,
 	job storedJob,
@@ -110,7 +159,7 @@ func (r *durableJobRunner) refreshAndFetchNotionFile(
 			rawURL, name, err = refreshNotionImportPresentationFileURL(ctx, client, target, owner)
 		}
 		if err != nil {
-			return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFileRefreshFailed, kind: "transient"}
+			return notionFetchedFile{}, notionFileRefreshFailure(err)
 		}
 		key, err := notionImportEncryptionKey(r.app)
 		if err != nil {
@@ -125,9 +174,12 @@ func (r *durableJobRunner) refreshAndFetchNotionFile(
 		}
 		return fetchNotionFile(ctx, r.app, rawURL)
 	}
+	// A block that no longer holds a file Notion keeps — another kind now,
+	// or a link to a file elsewhere — is an answer without the file.
 	block, err := client.block(ctx, sourceID)
-	if err != nil || block.ID != sourceID || notionImportFileKind(block) != blockKind {
-		return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFileRefreshFailed, kind: "transient"}
+	providerFile, hosted := notionProviderBlockFile(block)
+	if err != nil || block.ID != sourceID || notionImportFileKind(block) != blockKind || !hosted || providerFile.Type != "file" {
+		return notionFetchedFile{}, notionFileRefreshFailure(err)
 	}
 	staged, err := prepareNotionFileSource(r.app, "", "", false, 0, block)
 	if err != nil {
@@ -135,10 +187,6 @@ func (r *durableJobRunner) refreshAndFetchNotionFile(
 	}
 	if err := r.updateNotionFileCipher(job, payload, sourceID, staged.Title, staged.FileURLCipher); err != nil {
 		return notionFetchedFile{}, err
-	}
-	providerFile, ok := notionProviderBlockFile(block)
-	if !ok || providerFile.Type != "file" {
-		return notionFetchedFile{}, &notionFileFetchFailure{code: errorCodeNotionImportFileRefreshFailed, kind: "transient"}
 	}
 	return fetchNotionFile(ctx, r.app, providerFile.File.URL)
 }

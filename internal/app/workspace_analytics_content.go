@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/url"
 	"slices"
 	"strings"
@@ -105,7 +106,33 @@ func parseWorkspaceAnalyticsContentFilter(values url.Values) (workspaceAnalytics
 	return filter, nil
 }
 
+// loadWorkspaceAnalyticsContent reads the list in a read snapshot: its two
+// lists of candidates stay open while the pages they name are placed and
+// checked for access, so all of it reads on the one connection the snapshot
+// holds. Held open on the shared read connections, with more of them asked
+// for meanwhile, a few of these at once held every one and each waited on
+// the others, and no read of the server was answered until it started again.
+// ctx is its request's: one whose reader left gives the connection back.
 func loadWorkspaceAnalyticsContent(
+	ctx context.Context,
+	app core.App,
+	authorization workspaceAuthorization,
+	principalID string,
+	window workspaceAnalyticsWindow,
+	filter workspaceAnalyticsContentFilter,
+) (content []workspaceAnalyticsPage, more bool, err error) {
+	err = runReadSnapshot(ctx, app, func(readApp core.App) (err error) {
+		content, more, err = readWorkspaceAnalyticsContent(ctx, readApp, authorization, principalID, window, filter)
+		return err
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	return content, more, nil
+}
+
+func readWorkspaceAnalyticsContent(
+	ctx context.Context,
 	app core.App,
 	authorization workspaceAuthorization,
 	principalID string,
@@ -116,7 +143,7 @@ func loadWorkspaceAnalyticsContent(
 	// Both lists come in the same order — most viewed, then most recently
 	// edited, then by id — and are read a row at a time, so the filters and
 	// access checks below see every candidate until the page fills.
-	pages, err := openWorkspaceAnalyticsStream(app, `
+	pages, err := openWorkspaceAnalyticsStream(ctx, app, `
 		WITH [[views]] AS (
 			SELECT [[page_id]], SUM([[total_views]]) AS [[views]] FROM {{leafen_page_analytics_daily}}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[day]] >= {:fromDay} GROUP BY [[page_id]]
@@ -146,7 +173,7 @@ func loadWorkspaceAnalyticsContent(
 	// Each viewed row's page is found by id; its workspace and owner are
 	// read after (+), or SQLite, which keeps no statistics, reads the
 	// workspace's every row page.
-	items, err := openWorkspaceAnalyticsStream(app, `
+	items, err := openWorkspaceAnalyticsStream(ctx, app, `
 		SELECT [[item]].[[row_id]] AS [[id]], [[item]].[[container_page_id]],
 			COALESCE((
 				SELECT json_extract([[value]].[[value]], '$') FROM {{leafen_database_row_values}} [[value]]
@@ -221,7 +248,10 @@ func loadWorkspaceAnalyticsContent(
 		if err != nil {
 			return nil, false, err
 		}
-		// Access is asked once per page holding candidates, within a batch.
+		// Access is asked once per page holding candidates, within a batch,
+		// and what its checks read is kept as long: a large workspace's whole
+		// list would hold every page it read.
+		checks := &accessMemoApp{App: app, memo: map[any]accessMemoEntry{}}
 		readable := map[string]bool{}
 		for _, candidate := range batch {
 			if _, inTrash := trashed[candidate.ID]; inTrash {
@@ -242,7 +272,7 @@ func loadWorkspaceAnalyticsContent(
 			// analytics doesn't show someone's private page.
 			allowed, seen := readable[anchor]
 			if !seen {
-				_, err := authorizePageAccessRole(app, principalID, anchor, pageAccessRoleView)
+				_, err := authorizePageAccessRole(checks, principalID, anchor, pageAccessRoleView)
 				if err != nil && !isPermissionDenied(err) {
 					return nil, false, err
 				}
@@ -324,8 +354,8 @@ type workspaceAnalyticsStream struct {
 	err  error
 }
 
-func openWorkspaceAnalyticsStream(app core.App, query string, params dbx.Params) (*workspaceAnalyticsStream, error) {
-	rows, err := app.DB().NewQuery(query).Bind(params).Rows()
+func openWorkspaceAnalyticsStream(ctx context.Context, app core.App, query string, params dbx.Params) (*workspaceAnalyticsStream, error) {
+	rows, err := app.DB().NewQuery(query).WithContext(ctx).Bind(params).Rows() // one connection: in its reader's snapshot
 	if err != nil {
 		return nil, err
 	}

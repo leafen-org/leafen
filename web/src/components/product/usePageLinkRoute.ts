@@ -3,13 +3,13 @@ import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { inlineDatabaseAtAddress, rememberFullPageDatabase, rememberInlineDatabaseAddress } from "@/lib/inlineDatabaseAddress";
 import { pageHref } from "@/lib/navigation";
-import { PEOPLE_DIRECTORY_HREF } from "@/lib/peopleProfiles";
 import { replaceRoute, routeInfoFromPath } from "@/lib/router";
 import { mayBeHomeAddress } from "@/lib/workspaceHomeAddress";
 import type { Page, Session } from "@/types";
 import { useHeldSignIn } from "@/lib/heldSignIn";
 import { rowPageHandedOver } from "@/lib/rowPageHandoff";
 import { rowNotYetMade } from "@/lib/rowMadeHere";
+import { pagesPageAt, rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 
 // A page URL from the Notion-compatible API names a page or a database row
 // page by its public ID, and a row opened as a full page names the row. When
@@ -102,7 +102,7 @@ function pageAtAddressOnScreen() {
 // A full-page database's page named by its own ID shows at its database's.
 function showAtDatabaseAddress(pageId: string) {
   const address = pageHref(pageId);
-  if (address !== window.location.pathname && window.location.pathname === `/p/${encodeURIComponent(pageId)}`) {
+  if (address !== window.location.pathname && pagesPageAt(window.location.pathname) === encodeURIComponent(pageId)) {
     replaceRoute(`${address}${window.location.search}${window.location.hash}`);
   }
 }
@@ -124,13 +124,16 @@ export function askPageLink(session: Session, id: string, signal: AbortSignal) {
  */
 export function followPageLink({ path, holderPageId, databasePageId }: { path: string; holderPageId?: string; databasePageId?: string }) {
   // People's database and its rows open as People and its people (page_links_people.go).
-  if (path === PEOPLE_DIRECTORY_HREF || path.startsWith(`${PEOPLE_DIRECTORY_HREF}/`)) {
+  const people = rootPagesPath(path);
+  if (people === "/people" || people.startsWith("/people/")) {
     replaceRoute(`${path}${window.location.hash}`);
     return true;
   }
-  if (!path.startsWith("/p/")) return false;
+  // A page's path, in either form (pagesAddressSpace.mjs).
   const next = new URL(path, window.location.origin);
-  const blockId = decodeURIComponent(next.pathname.slice("/p/".length));
+  const part = pagesPageAt(next.pathname);
+  if (part === null) return false;
+  const blockId = decodeURIComponent(part);
   if (holderPageId) rememberInlineDatabaseAddress(blockId, holderPageId, true);
   else if (databasePageId) rememberFullPageDatabase(blockId, databasePageId);
   new URLSearchParams(window.location.search).forEach((value, key) => {

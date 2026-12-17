@@ -55,8 +55,9 @@ func (client notionProviderClient) searchRootsMatching(ctx context.Context, curs
 			HasMore    bool                      `json:"has_more"`
 		}
 		err := client.requestVersion(ctx, notionProviderDataSourceAPIVersion, http.MethodPost, "/v1/search", payload, &page)
-		if err != nil && read > 0 && ctx.Err() != nil {
-			// Out of time after a page or more: answer with what was read.
+		if err != nil && read > 0 && (ctx.Err() != nil || notionProviderNamedWait(err)) {
+			// Out of time after a page or more, or Notion asks to wait past
+			// it: answer with what was read.
 			break
 		}
 		if err != nil {

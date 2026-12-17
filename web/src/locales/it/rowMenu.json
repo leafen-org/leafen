@@ -115,6 +115,8 @@
     "deletedPageForever": "Eliminata per sempre",
     "legalHoldKeepsPage": "Un blocco a fini legali attivo protegge questa pagina, quindi non può essere eliminata. Potrà essere eliminata una volta rimosso il blocco.",
     "couldntDeletePageForever": "Impossibile eliminare la pagina",
+    "pageGoneMeanwhile": "Nel frattempo questa pagina è stata eliminata definitivamente altrove oppure non puoi più aprirla.",
+    "destinationGoneMeanwhile": "La pagina in cui stai spostando l'elemento è stata eliminata definitivamente nel frattempo oppure non puoi più aprirla.",
     "couldntChangePageLock": "Impossibile modificare il blocco della pagina",
     "couldntChangeLockForMe": "Impossibile modificare il blocco della pagina per te",
     "copiedContents": "Contenuto della pagina copiato",
@@ -220,6 +222,17 @@
     "sprintsDetail": "Gli sprint {{name}} sono connessi. Se non li sposti insieme potrebbero sorgere problemi dopo la separazione.",
     "sprintsAlone": "Elimina solo {{name}}",
     "sprintsBoth": "Elimina anche gli sprint {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Spostare questo elemento nel cestino?",
+    "titleMany": "Spostare questi elementi nel cestino?",
+    "detailOne_one": "Anche {{count}} elemento secondario sotto di esso viene spostato nel cestino",
+    "detailOne_many": "Anche {{count}} elementi secondari sotto di esso vengono spostati nel cestino",
+    "detailOne_other": "Anche {{count}} elementi secondari sotto di esso vengono spostati nel cestino",
+    "detailMany_one": "Anche {{count}} elemento secondario sotto di essi va nel cestino.",
+    "detailMany_many": "Anche {{count}} elementi secondari sotto di essi vanno nel cestino.",
+    "detailMany_other": "Anche {{count}} elementi secondari sotto di essi vanno nel cestino.",
+    "detailUncounted": "Anche gli elementi secondari sotto di esso vanno nel cestino."
   },
   "phone": {
     "page": "Pagina",

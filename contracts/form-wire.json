@@ -10,6 +10,7 @@
   ],
   "bounds": [
     { "goName": "maxFormRequestBytes", "tsName": "requestBytes", "value": 65536 },
+    { "goName": "maxFormConfigureRequestBytes", "tsName": "configureRequestBytes", "value": 131072 },
     { "goName": "maxFormScalarBytes", "tsName": "scalarBytes", "value": 8192 },
     { "goName": "maxFormIdentifierCharacters", "tsName": "identifierCharacters", "value": 255 },
     { "goName": "maxFormTokenCharacters", "tsName": "tokenCharacters", "value": 64 },
@@ -162,6 +163,16 @@
         { "goName": "ViewID", "jsonName": "viewId", "goType": "string", "tsType": "string" },
         { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "FormAudience" },
         { "goName": "SubmitterAccess", "jsonName": "submitterAccess", "goType": "string", "tsType": "FormSubmitterAccess", "optional": true },
+        { "goName": "Form", "jsonName": "form", "goType": "formViewConfiguration", "tsType": "FormViewConfiguration" },
+        { "goName": "Base", "jsonName": "base", "goType": "*formConfigureBase", "tsType": "FormConfigureBase", "optional": true }
+      ]
+    },
+    {
+      "goName": "formConfigureBase",
+      "tsName": "FormConfigureBase",
+      "fields": [
+        { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "FormAudience", "optional": true },
+        { "goName": "SubmitterAccess", "jsonName": "submitterAccess", "goType": "string", "tsType": "FormSubmitterAccess", "optional": true },
         { "goName": "Form", "jsonName": "form", "goType": "formViewConfiguration", "tsType": "FormViewConfiguration" }
       ]
     },
@@ -305,7 +316,8 @@
       "fields": [
         { "goName": "RowID", "jsonName": "rowId", "goType": "string", "tsType": "string" },
         { "goName": "Replayed", "jsonName": "replayed", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Confirmation", "jsonName": "confirmation", "goType": "*formSubmitConfiguration", "tsType": "FormSubmitConfiguration", "optional": true }
+        { "goName": "Confirmation", "jsonName": "confirmation", "goType": "*formSubmitConfiguration", "tsType": "FormSubmitConfiguration", "optional": true },
+        { "goName": "CopyTicket", "jsonName": "copyTicket", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -314,7 +326,8 @@
       "fields": [
         { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "\"responseCopy\"" },
         { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string" },
-        { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" }
+        { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
+        { "goName": "CopyTicket", "jsonName": "copyTicket", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

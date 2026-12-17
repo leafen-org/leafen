@@ -11,6 +11,7 @@ import { PropertyIcon } from "../database/PropertyIcon";
 import { RichTextLine } from "../database/RichTextCellText";
 import { richTextParts } from "@/lib/richTextSummary";
 import { addedText } from "@/lib/pageUpdates";
+import { pageUpdateRelation } from "@/lib/pageUpdateRecord";
 import { blockAnchor } from "@/lib/blockAddress";
 import type { Page } from "@/types";
 import { ActivityChangePage } from "./ActivityChangePage";
@@ -58,12 +59,15 @@ function ChangedLine({ change }: { change: WorkspaceActivityChange }) {
 
 /**
  * A property's value in an update: a text by its words, those added marked,
- * any other by its stored value as its cell shows it (UpdatePropertyValue).
+ * any other by its stored value as its cell shows it, a relation by the pages
+ * it gained and lost that the change names (UpdatePropertyValue, pageUpdateRelation).
  */
 function PropertyChange({ change }: { change: WorkspaceActivityChange }) {
   const property = { id: change.blockId, name: change.text, type: change.propertyType || "rich_text", config: change.propertyConfig };
+  const relation = change.propertyType === "relation" ? pageUpdateRelation(change.previousValue, change.value, change.relationTitles ?? {}) : null;
+  if (relation) return <UpdatePropertyValue property={property} value={change.value} relation={relation} />;
   if (change.value !== undefined) return <UpdatePropertyValue property={property} value={change.value} was={change.previousValue} />;
-  const cleared = !change.after;
+  const cleared = Boolean(change.cleared);
   const shown = cleared ? change.before : change.after;
   const words = cleared ? { before: shown, added: "", after: "" } : addedText(change.before, change.after);
   const spans = change.spans && richTextParts(change.spans, change.spans.map((span) => span.text).join(""), words);
@@ -130,7 +134,7 @@ export function WorkspaceActivityChanges({ item, read, onOpen, pageOf, untitledP
           // The property's icon and name, then its new value, or
           // the old one struck when it was cleared, drawn
           // as the page's updates tab draws it (UpdatePropertyValue).
-          <a key={change.blockId} className={styles.activityChange} data-change={change.after ? "property" : "clearedProperty"} href={href}
+          <a key={change.blockId} className={styles.activityChange} data-change={change.cleared ? "clearedProperty" : "property"} href={href}
             onClick={follow(href)}>
             <span className={styles.activityChangeProperty}>
               <PropertyIcon property={{ type: change.propertyType || "rich_text", config: { icon: change.propertyIcon } }} size="tiny" />

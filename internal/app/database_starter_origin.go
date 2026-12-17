@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"sort"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -32,7 +33,7 @@ func readDatabaseStarterUsed(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	if pageID == "" || len(pageID) > maxGraphIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseStarterInvalid, "Check the page.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseStarterInvalid, refusalMessage("Check the page.", queryPathProblem))
 	}
 	auth, err := authorizePage(event.App, user.Id, pageID, permissionWorkspaceRead)
 	if storageFailure(err) {
@@ -71,5 +72,63 @@ func readDatabaseStarterUsed(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the page's databases.", err)
 	}
+	return event.JSON(http.StatusOK, response)
+}
+
+// readDatabaseStarterTeamspaceUsed answers which templates a teamspace's top
+// already holds, as the add window reads them to list those templates last
+// when it adds there: the full-page databases right at the teamspace's top
+// that the reader may open, made from a template. One moved into a page or
+// to the trash no longer counts; renaming it keeps it. The private pages
+// have no such answer: the add window keeps the templates' own order there.
+func readDatabaseStarterTeamspaceUsed(event *core.RequestEvent) error {
+	user, ok := authenticatedUser(event)
+	if !ok {
+		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
+	}
+	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
+	teamspaceID := strings.TrimSpace(event.Request.PathValue("teamspaceId"))
+	if workspaceID == "" || teamspaceID == "" || len(workspaceID) > maxGraphIdentifierLength || len(teamspaceID) > maxGraphIdentifierLength {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseStarterInvalid, refusalMessage("Check the workspace and the teamspace.", queryPathProblem))
+	}
+	if _, _, _, err := authorizeTeamspace(event.App, user.Id, workspaceID, teamspaceID, false); err != nil {
+		return teamspaceRouteError(event, err, "starter-used", "")
+	}
+	held := []struct {
+		PageID   string `db:"page_id"`
+		Template string `db:"starter_template"`
+	}{}
+	err := event.App.DB().NewQuery(`SELECT DISTINCT [[page]].[[id]] AS [[page_id]], [[source]].[[starter_template]]
+	 FROM {{leafen_pages}} [[page]]
+	 JOIN {{leafen_database_containers}} [[container]] ON [[container]].[[page_id]]=[[page]].[[id]] AND [[container]].[[parent_block_id]]=''
+	 JOIN {{leafen_database_container_sources}} [[member]] ON [[member]].[[container_id]]=[[container]].[[id]]
+	 JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]]=[[member]].[[data_source_id]]
+	 WHERE [[page]].[[workspace]]={:workspace} AND [[page]].[[teamspace_id]]={:teamspace} AND [[page]].[[parent_id]]=''
+	 AND [[page]].[[kind]]={:database} AND [[page]].[[in_trash]]=FALSE AND [[source]].[[starter_template]]!=''
+	 AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_trash}} WHERE [[container_id]]=[[container]].[[id]])
+	 ORDER BY 1, 2`).
+		Bind(dbx.Params{"workspace": workspaceID, "teamspace": teamspaceID, "database": pageKindDatabase}).All(&held)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the teamspace's databases.", err)
+	}
+	response := databaseStarterUsedResponse{Templates: []string{}}
+	opened := map[string]bool{}
+	named := map[string]bool{}
+	for _, row := range held {
+		readable, seen := opened[row.PageID]
+		if !seen {
+			_, err := authorizePage(event.App, user.Id, row.PageID, permissionWorkspaceRead)
+			if storageFailure(err) {
+				return err
+			}
+			readable = err == nil
+			opened[row.PageID] = readable
+		}
+		if readable && !named[row.Template] {
+			named[row.Template] = true
+			response.Templates = append(response.Templates, row.Template)
+		}
+	}
+	sort.Strings(response.Templates)
 	return event.JSON(http.StatusOK, response)
 }

@@ -46,12 +46,12 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
       tabOccurrence = resolved!.node(index).attrs.id; break;
     }
   }
-  const openTab = useNativeTiptapUi(state => tabOccurrence ? state.activeTabs.get(tabOccurrence) : undefined);
+  const openTab = useNativeTiptapUi(state => tabOccurrence ? state.activeTabs.get(tabOccurrence) : undefined, undefined, !!tabOccurrence);
   // A synced block shows its frame and toolbar while the caret is in it, and
   // while it, or what is chosen inside it, is chosen there (syncedFrameChoice).
   const caretInside = useCaretInsideNode(props, block?.type === "synced_block");
   const synced = block?.type === "synced_block" && occurrenceId ? occurrenceId : null;
-  const chosen = useNativeTiptapUi(state => synced ? syncedFrameChoice(state.selection, synced, graphIndex.byId) : null, null);
+  const chosen = useNativeTiptapUi(state => synced ? syncedFrameChoice(state.selection, synced, graphIndex.byId) : null, null, !!synced);
   const source = block && syncedBlockSource(block, adapter.pageId, adapter.graph.blocks);
   const localSynced = block?.type === "synced_block" && !!source && (!source.copy || source.pageId === adapter.pageId && !source.page);
   // A column list as wide as its outer edges were dragged (columnListWidth).

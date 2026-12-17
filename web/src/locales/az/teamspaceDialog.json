@@ -52,6 +52,7 @@
     "left": "Komanda sahəsini tərk etdiniz",
     "joinedName": "{{name}} komanda sahəsinə qoşuldunuz",
     "leftName": "{{name}} komanda sahəsini tərk etdiniz",
+    "leftKeptByGroups": "{{groupNames}} qrupu vasitəsilə hələ də {{name}} komanda sahəsindəsiniz.",
     "duplicated": "Komanda sahəsinin dublikatı yaradıldı"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "İş sahəsindəki hər kəs standart komanda sahəsində olduğu üçün heç kim oradan çıxarıla bilməz.",
     "lastOwner": "Komanda sahəsinin ən azı bir sahibi olmalıdır. Əvvəlcə başqasını sahib təyin edin.",
     "defaultRequired": "İş sahəsi ən azı bir standart komanda sahəsini saxlamalıdır.",
-    "conflict": "Komanda sahəsi bu arada dəyişdi. Yoxlayın və yenidən cəhd edin."
+    "conflict": "Komanda sahəsi bu arada dəyişdi. Yoxlayın və yenidən cəhd edin.",
+    "membersDenied": "Bu komanda sahəsinin üzvlərini dəyişə bilməzsiniz. Sahiblərindən birinə müraciət edin.",
+    "archiveDenied": "Bu komanda sahəsini yalnız sahibləri arxivləşdirə və ya bərpa edə bilər. Onlardan birinə müraciət edin.",
+    "defaultDenied": "Yalnız bu komanda sahəsinə sahib olan iş sahəsi sahibi onu standart komanda sahəsi edə bilər.",
+    "accessDenied": "Bu komanda sahəsinin giriş səviyyəsini yalnız sahibləri dəyişə bilər. Onlardan birinə müraciət edin.",
+    "settingsDenied": "Bu komanda sahəsinin parametrlərini dəyişə və ya onu silə bilməzsiniz. Sahiblərindən birinə müraciət edin.",
+    "joinDenied": "Bu komanda sahəsinə birbaşa qoşula bilməzsiniz. Sahiblərindən birinə müraciət edin.",
+    "requestDenied": "Bu komanda sahəsi qoşulma sorğuları qəbul etmir.",
+    "leaveDenied": "Bu komanda sahəsinə qrup vasitəsilə daxilsiniz, ona görə ondan çıxa bilməzsiniz."
   },
   "memberList": {
     "search": "Üzvləri axtar",

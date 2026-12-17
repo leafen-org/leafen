@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Tidak dapat membuat database",
   "pasteRefused": "Konten clipboard ini terlalu besar, terlalu bertumpuk, atau tidak didukung. Tidak ada yang ditempelkan. Salin bagian yang lebih kecil lalu coba lagi.",
+  "pasteTooLarge": "Tidak ada yang ditempel: satu kali tempel maksimal {{lines}} baris. Tempel dalam beberapa bagian, atau impor sebagai file.",
+  "pasteLimits": "Lihat batas",
   "starter": {
     "getStarted": "Memulai",
     "region": "Pembuka halaman",

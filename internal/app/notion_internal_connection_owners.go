@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -30,7 +29,7 @@ type internalConnectionOwner struct {
 
 func registerInternalConnectionOwnerRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+internalConnectionOwnersPath, listInternalConnectionOwners)
-	event.Router.POST(apiRoot+internalConnectionOwnersPath, addInternalConnectionOwner).Bind(apis.BodyLimit(internalConnectionBodyBytes))
+	event.Router.POST(apiRoot+internalConnectionOwnersPath, addInternalConnectionOwner).Bind(requestBodyLimit(internalConnectionBodyBytes))
 	event.Router.DELETE(apiRoot+internalConnectionOwnerPath, removeInternalConnectionOwner)
 }
 

@@ -1,0 +1,121 @@
+/* The advanced search window and a search's chips, as the original's. */
+
+/* As tall as the page leaves it, 128 short of the page's height, as the original's: 595 on a page 723 high. */
+.dialog-search { width: min(722px, calc(100vw - 32px)); max-height: calc(100vh - 128px); border-radius: 28px; padding: 0; gap: 0; background: var(--bg); }
+/* Its head 68 high, the close button 18 in from its corner; tinted while the fields under it are scrolled. */
+.dialog-search > .dialog-title { position: relative; padding: 24px 24px 16px; font-size: 22px; line-height: 28px; }
+.dialog-search.scrolled > .dialog-title { background: var(--hover); border-start-start-radius: 28px; border-start-end-radius: 28px; }
+.advanced-head { display: flex; align-items: center; }
+.advanced-head > .icon-button { position: absolute; inset-block-start: 18px; inset-inline-end: 18px; color: var(--text); }
+/* The fields scroll between the head and the foot, their scroll bar 8 across at the window's edge. */
+.dialog-search > .dialog-body { padding: 0 24px 8px; }
+.dialog-search > .dialog-body::-webkit-scrollbar { width: 8px; }
+.dialog-search > .dialog-body::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
+.dialog-search > .dialog-actions { margin: 0; padding: 16px 24px 24px; border-block-start: 1px solid var(--line); }
+.advanced-grid { display: grid; gap: 22px; }
+.advanced-row { display: grid; grid-template-columns: 134px minmax(0, 1fr); align-items: start; gap: 12px; }
+.advanced-name { padding-block-start: 12px; font-weight: 700; font-size: 14px; line-height: 20px; color: var(--muted); }
+.advanced-row .text-field { height: 40px; padding: 0 15px; border-radius: 4px; font-size: 16px; }
+.advanced-pick { width: 256px; }
+/* Its triangle 19 in from the field's end; a place's mark 24 across, 12 in from its start, a kind's 22 across, 8 before its name. */
+.advanced-menu { display: flex; align-items: center; gap: 12px; text-align: start; color: var(--text); }
+.advanced-row .advanced-menu { padding-inline-end: 11px; }
+.advanced-menu > .advanced-mark:first-child, .advanced-menu > svg.icon:first-child { flex: none; margin-inline-start: -4px; }
+.advanced-menu > .kind-icon:first-child { flex: none; margin-inline: -8px -4px; }
+.advanced-menu.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.advanced-menu.open > svg:last-child { transform: rotate(180deg); }
+.advanced-mark { flex: none; }
+/* Its choices as the original's list box: under the field and as wide, rows 32 high in words 16 across, the one picked by its row. */
+.menu.advanced-list { min-width: var(--pick-width, 256px); max-width: var(--pick-width, 256px); max-height: 336px; overflow-y: auto; font-size: 16px; }
+/* Its scroll bar thin as the original's, 8 across, so its rows keep 248 of the 256. */
+.menu.advanced-list::-webkit-scrollbar { width: 8px; }
+.menu.advanced-list::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
+.advanced-list-width { display: contents; }
+.advanced-list .menu-item { gap: 12px; padding-inline-start: 16px; }
+.advanced-list .menu-icon { width: auto; }
+.advanced-list .menu-icon:empty { display: none; }
+/* A list whose rows have marks, the kinds' 22 across and the places' 24, starts them 12 in; a row without one keeps its words in line. */
+.advanced-list:has(.menu-icon:not(:empty)) .menu-item { padding-inline-start: 12px; }
+.advanced-list:has(.menu-icon:not(:empty)) .menu-icon:empty { display: inline-grid; width: 22px; }
+.advanced-list .menu-item.selected { background: var(--hover); }
+.advanced-owner { display: flex; gap: 12px; flex-wrap: wrap; }
+.advanced-owner input[type="email"] { width: 252px; }
+.advanced-day { width: 120px; }
+.advanced-place { display: grid; margin-block-end: -4px; }
+/* Each box 18 across in a place 48 square, its words 16 across 8 beyond it, the next 12 on. */
+.advanced-checks { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: center; }
+.advanced-checks .choice { gap: 8px; min-height: 48px; font-size: 16px; }
+.advanced-checks .choice input { width: 18px; height: 18px; margin: 15px; accent-color: var(--accent); }
+/* The chips on one line that scrolls under a round button 28 across at either end, as the original's; what clears them 16 after the last. */
+.chip-line { position: relative; display: flex; min-width: 0; }
+.chip-row { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+.chip-row > * { flex: none; }
+/* A touch screen points at nothing to press the buttons by: a finger also slides the line. */
+@media (hover: none), (pointer: coarse) { .chip-row { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } }
+.chip-scroll { position: absolute; inset-block: 0; display: flex; align-items: center; }
+.chip-scroll.back { inset-inline-start: 2px; }
+.chip-scroll.on { inset-inline-end: 2px; }
+.chip-scroll-button {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--panel); color: var(--text);
+  box-shadow: 0 1px 2px var(--shade-30), 0 1px 3px 1px var(--shade-15);
+}
+.chip-scroll-button:dir(rtl) > svg { transform: scaleX(-1); }
+.chip-bar > .chip-clear { flex: none; height: 28px; margin-inline-start: 8px; padding: 0 12px; border-radius: 16px; }
+span.chip { display: inline-flex; align-items: center; padding: 0; overflow: hidden; }
+/* The keyboard's ring inside the chip, as the original's, where the chips' line would cut one drawn outside it. */
+:is(.chip-part, button.chip):focus-visible { outline: none; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--accent); }
+.chip-part { display: inline-flex; align-items: center; gap: 9px; height: 100%; padding: 0 9px 0 16px; color: inherit; font: inherit; }
+.chip-off { padding: 0 8px; border-left: 1px solid var(--line); }
+.chip:disabled { opacity: 0.45; }
+/* Under the search box, as the original's. */
+.scrim:has(> .dialog-search) { place-items: start; padding: 55px 16px 16px 256px; }
+/* Narrower, it is a window in the middle of the page, as the original's at 800. */
+@media (max-width: 1000px) { .scrim:has(> .dialog-search) { place-items: center; padding: 16px; } }
+
+/* The search box, which opens to a panel of one piece with it. */
+.search { position: relative; flex: 1; max-width: 754px; height: 48px; color: var(--muted); }
+/* Folded to its magnifier where the window is too narrow to say "Search in Drive", nothing searched and the box not open. */
+.search-fold { display: none; }
+@media (max-width: 760px) {
+  .search:not(.search-open, .searched) { display: flex; align-items: center; justify-content: flex-end; }
+  .search:not(.search-open, .searched) > .search-line { display: none; }
+  .search:not(.search-open, .searched) > .search-fold { display: inline-grid; }
+}
+.search-line { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px 0 16px; border-radius: 24px; background: var(--search); }
+.search-typed { position: relative; flex: 1; min-width: 0; }
+.search-typed input { position: relative; z-index: 1; width: 100%; border: 0; outline: 0; background: none; font-size: 16px; color: var(--text); padding: 0; }
+.search-ghost { position: absolute; inset: 0; overflow: hidden; white-space: pre; font-size: 16px; line-height: normal; pointer-events: none; opacity: 0.6; }
+.search-before { visibility: hidden; }
+.search-ghost kbd { margin-left: 8px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 12px; }
+/* Open, it reaches a little past its place, as the original's. */
+.search-open { z-index: 20; }
+.search-open .search-line, .search-panel { margin-right: -80px; }
+@media (max-width: 1200px) { .search-open .search-line, .search-panel { margin-right: 0; } }
+.search-open .search-line { border-radius: 28px 28px 0 0; background: var(--panel); box-shadow: 0 1px 3px var(--shade-20); }
+.search-panel {
+  position: absolute; left: 0; right: 0; top: 48px; border-radius: 0 0 28px 28px; background: var(--panel); color: var(--text);
+  box-shadow: 0 4px 6px var(--shade-20), 0 0 0 1px var(--line); overflow: hidden; clip-path: inset(0 -8px -8px -8px);
+}
+.search-chips { display: flex; gap: 8px; padding: 6px 9px 8px; border-bottom: 1px solid var(--line); }
+.search-lines { padding-top: 10px; max-height: min(420px, calc(100vh - 200px)); overflow-y: auto; }
+/* Each line 9 in from the panel's sides and rounded 8 under the pointer, its mark 10 in and its words 52 from the panel's edge, as the original's. */
+.search-row { display: flex; align-items: center; gap: 16px; min-height: 34px; margin-inline: 9px; padding: 0 7px 0 10px; border-radius: 8px; cursor: default; }
+.search-row:hover, .search-row.on { background: var(--hover); }
+/* Unseen, not gone: the keyboard gets to it, and a touch screen, which points at nothing, shows it always. */
+.search-row > .icon-button { opacity: 0; }
+.search-row:is(:hover, .on) > .icon-button, .search-row > .icon-button:focus-visible { opacity: 1; }
+@media (hover: none), (pointer: coarse) { .search-row > .icon-button { opacity: 1; } }
+.search-file { min-height: 52px; gap: 17px; }
+.search-said { display: grid; min-width: 0; line-height: 18px; }
+.search-said .muted { font-size: 12px; line-height: 16px; }
+.search-when { font-size: 12px; }
+/* Its two buttons 122 across and 40 high at least, 13 in from the panel's sides, as the original's. */
+.search-foot { display: flex; justify-content: space-between; padding: 8px 13px; }
+.search-foot > .text-button { display: inline-flex; align-items: center; justify-content: center; min-width: 122px; height: 40px; border-radius: 20px; }
+/* A word's suggestion as the original's: an outlined chip with its kind's icon or the person's face, taken by a click or Tab. */
+.search-chips .search-hint { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 8px; }
+.search-chips .search-hint .avatar { width: 18px; height: 18px; font-size: 9px; }
+/* The advanced search's help, at the start of its foot as the original's. */
+.dialog-actions .advanced-help { margin-right: auto; display: inline-flex; align-items: center; color: var(--accent); text-decoration: none; }
+/* A search that found nothing lets go of its chips by a filled button 40 high, 28 under the words, as the original's. */
+.empty .empty-narrow { margin-top: 20px; height: 40px; padding: 0 24px; font-weight: 500; }

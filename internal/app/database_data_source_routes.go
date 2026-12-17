@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -21,16 +20,16 @@ const databaseDataSourceMoveWait = 10 * time.Second
 func registerDatabaseDataSourceRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence) {
 	event.Router.POST(apiRoot+databaseDataSourceMovePath, func(event *core.RequestEvent) error {
 		return moveDatabaseDataSource(event, ygo)
-	}).Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+	}).Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseDataSourceMoveBackPath, func(event *core.RequestEvent) error {
 		return moveDatabaseDataSourceBack(event, ygo)
-	}).Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+	}).Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseDataSourceTrashPath, func(event *core.RequestEvent) error {
 		return trashDatabaseDataSource(event, ygo)
-	}).Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+	}).Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 	event.Router.POST(apiRoot+databaseDataSourceRestorePath, func(event *core.RequestEvent) error {
 		return restoreDatabaseDataSource(event, ygo)
-	}).Bind(apis.BodyLimit(databaseDataSourceMaxBodyBytes))
+	}).Bind(requestBodyLimit(databaseDataSourceMaxBodyBytes))
 }
 
 // authorizeDatabaseDataSourceSession finds the own source on the requested

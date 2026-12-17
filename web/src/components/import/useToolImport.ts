@@ -15,6 +15,7 @@ import type { NativeNotionMigration } from "../../notionImportWire.generated";
 import type { Session } from "../../types";
 import { createWorkspaceDeletionDriver } from "../settings/workspaceDeletionDriver";
 import { announceWorkspaceListChanged } from "@/lib/workspaceListEvents";
+import { toolsCarriedOn } from "./vaultCards";
 
 // "다른 도구에서 가져오기" (docs/bundle.md): the tool's app hands Leafen a workspace bundle; Leafen,
 // as the person, puts it in a new workspace of its own for the migration —
@@ -22,7 +23,9 @@ import { announceWorkspaceListChanged } from "@/lib/workspaceListEvents";
 // and moves it with the migration's plan, run and report. The source is the
 // tool's and the bundle's own (its descriptor's source id): the next bundle
 // of the same vault or space carries on its migration, another vault starts
-// its own. When the run is done, the workspace that held the bundle goes.
+// its own — a vault moved through another card that moves vaults too
+// (vaultCards.ts) included. When the run is done, the workspace that held
+// the bundle goes.
 
 const deletion = createWorkspaceDeletionDriver({ deleteWorkspace: api.deleteWorkspace });
 const jobPollMs = 1000;
@@ -70,8 +73,10 @@ async function removeBundlePlace(session: Session, id: string, name: string) {
  * in, while its migration scans or runs, while an agent has its plan, and
  * after its run stopped, which goes on from it in the import history.
  */
-export async function clearLeftBundlePlaces(session: Session, workspaceId: string, tools: ReadonlySet<string>, signal?: AbortSignal) {
-  if (!tools.size) return;
+export async function clearLeftBundlePlaces(session: Session, workspaceId: string, cards: ReadonlySet<string>, signal?: AbortSignal) {
+  if (!cards.size) return;
+  // A card's tool and the tools whose moves it carries on, whose own card may be gone.
+  const tools = new Set([...cards].flatMap(toolsCarriedOn));
   const [sources, migrations] = await Promise.all([
     api.bundleSources(session, workspaceId, "", signal),
     api.notionMigrations(session, workspaceId, { signal }),
@@ -135,8 +140,9 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
     live.current = true;
     const controller = new AbortController();
     setEarlierFailed(false);
-    api.bundleSources(session, workspaceId, tool, controller.signal)
-      .then((list) => setEarlier(list.items))
+    // The card's own sources first, then those it carries on.
+    Promise.all(toolsCarriedOn(tool).map((each) => api.bundleSources(session, workspaceId, each, controller.signal)))
+      .then((lists) => setEarlier(lists.flatMap((list) => list.items)))
       .catch(() => { if (!controller.signal.aborted) setEarlierFailed(true); });
     return () => { live.current = false; controller.abort(); };
   }, [earlierTurn, session, tool, workspaceId]);

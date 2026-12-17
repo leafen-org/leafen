@@ -512,6 +512,20 @@
           "optional": true
         },
         {
+          "goName": "Cleared",
+          "jsonName": "cleared",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "RelationTitles",
+          "jsonName": "relationTitles",
+          "goType": "map[string]string",
+          "tsType": "Record<string, string>",
+          "optional": true
+        },
+        {
           "goName": "BlockType",
           "jsonName": "blockType",
           "goType": "string",

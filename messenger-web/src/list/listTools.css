@@ -1,0 +1,338 @@
+/* A list's head on a page of its own, the line of its tools with their
+   chips and "보기 편집", a new field's small window, and the circles of
+   what is done — as Slack's. Colors only by the palette's names
+   (palettes.css). */
+.m-list-whole {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--m-view);
+}
+.m-list-tools-line {
+  align-self: stretch;
+  inline-size: 1px;
+  margin-block: 4px;
+  background: var(--m-line);
+}
+.m-list-tool,
+.m-list-chip,
+.m-list-tools .m-view-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 32px;
+  padding-block: 0;
+  padding-inline: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  color: var(--m-text-bright);
+  font: 700 13px / 1 var(--m-font);
+}
+.m-list-tool:hover,
+.m-list-chip:hover,
+.m-list-tools .m-view-pick:hover {
+  background: var(--m-hover);
+}
+.m-list-tools .m-list-find {
+  inline-size: 200px;
+  block-size: 32px;
+  border-radius: 8px;
+}
+.m-list-chip-body,
+.m-list-edit-view {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 240px;
+  padding-block: 4px;
+}
+.m-list-edit-view {
+  min-inline-size: 280px;
+}
+.m-list-chip-body .m-view-line {
+  padding-block: 4px;
+  padding-inline: 12px;
+}
+.m-list-chip-find {
+  margin-block: 4px 8px;
+  margin-inline: 12px;
+}
+.m-list-chip-field {
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-list-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  padding-inline: 16px 8px;
+}
+.m-list-chip-row > span {
+  flex: 1;
+}
+.m-list-chip-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  color: var(--m-link);
+}
+.m-list-edit-view .m-dialog-head {
+  padding-block: 4px 8px;
+  padding-inline: 16px 8px;
+}
+.m-list-edit-view .m-dialog-head h2 {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+  font: 900 15px / 22px var(--m-font);
+}
+.m-list-edit-label {
+  padding-block: 8px 4px;
+  padding-inline: 16px;
+  color: var(--m-text-bright);
+}
+.m-list-edit-view .m-view-layouts {
+  display: flex;
+  gap: 8px;
+  padding-inline: 16px;
+}
+.m-list-edit-view .m-view-layouts button {
+  flex: 1;
+  flex-direction: column;
+  block-size: 74px;
+  justify-content: center;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  font-weight: 700;
+}
+.m-list-edit-view .m-view-layouts button[aria-checked="true"] {
+  border-color: var(--m-link);
+}
+.m-list-edit-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px 8px;
+  padding-inline: 16px;
+}
+
+/* What is done: a circle before the item's name, and the column's own head. */
+.m-list-done {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-inline-end: 8px;
+  border: 1.5px solid var(--m-text-faint);
+  border-radius: 50%;
+  color: var(--m-on-accent);
+}
+.m-list-done[aria-checked="true"] {
+  border-color: var(--m-kit-good);
+  background: var(--m-kit-good);
+}
+.m-list-done-head > button {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  color: var(--m-text-dim);
+}
+.m-cell-mark {
+  display: inline-flex;
+  color: var(--m-text-faint);
+}
+
+/* A new field: "필드 유형" from a dropdown, then its name and settings. */
+.m-field-pop {
+  inline-size: 272px;
+  padding-block: 16px 12px;
+  padding-inline: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  box-sizing: border-box;
+}
+.m-field-pop .m-field-kind .m-field-kinds {
+  inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.m-field-pop .m-field-name {
+  margin-block: 8px;
+}
+.m-field-label {
+  display: block;
+  margin-block-end: 6px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-field-kind {
+  display: block;
+}
+.m-field-kind-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 36px;
+  padding-inline: 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  text-align: start;
+}
+.m-field-kind-button > span {
+  flex: 1;
+}
+.m-field-kind-button:focus-visible,
+.m-field-kind-button[aria-expanded="true"] {
+  border-color: var(--m-link);
+}
+.m-field-kinds button[aria-selected="true"] {
+  background: var(--m-selected);
+}
+
+/* The list's "워크플로". */
+.m-list-workflows {
+  inline-size: min(520px, 92vw);
+}
+.m-list-wf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-end: 16px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-list-wf-card > small,
+.m-list-wf-card > p {
+  margin: 0 0 8px;
+  color: var(--m-text-dim);
+}
+.m-list-wf-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+}
+.m-list-wf-mark {
+  display: inline-flex;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--m-hover);
+}
+.m-list-wf-words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.m-list-wf-words > strong {
+  color: var(--m-text-bright);
+}
+.m-list-wf-words > small {
+  color: var(--m-text-dim);
+}
+.m-list-wf-own {
+  color: var(--m-link);
+}
+.m-field-pop .m-field-kind-button,
+.m-field-pop .m-field-name input {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+.m-field-pop .m-modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.m-field-pop .m-modal-buttons > button {
+  flex: none;
+  min-inline-size: 0;
+  block-size: 28px;
+  padding-block: 0;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.m-list-chip-row > .m-icon-button {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  justify-content: center;
+}
+.m-list-chip-row > span {
+  min-inline-size: 0;
+}
+.m-list-chip-body .m-view-line select {
+  min-inline-size: 96px;
+}
+.m-list-chip-body .m-view-line > .m-icon-button {
+  flex: none;
+  inline-size: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* An item's window: its done and comment buttons, as Slack's, and its thread. */
+.m-item-wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 100%;
+  block-size: 36px;
+  margin-block-end: 8px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.m-item-talk-row {
+  display: flex;
+  gap: 8px;
+}
+.m-item-talk-row > .m-item-wide {
+  flex: 1;
+}
+.m-item-talk-menu {
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border-radius: 8px;
+}
+.m-item-talk .m-dialog-head {
+  gap: 8px;
+}
+.m-item-talk .m-dialog-head h2 {
+  flex: none;
+}
+.m-item-talk-of {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.m-item-talk-about {
+  margin-block-end: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--m-hover);
+}
+.m-item-talk-about strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-text-bright);
+}
+.m-item-talk-about p {
+  margin-block: 6px 0;
+}

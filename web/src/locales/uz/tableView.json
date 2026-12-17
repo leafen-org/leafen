@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Ko‘rsatuvchi",
     "leafen": "Leafen o‘zi",
-    "mark": "Ilova · {{app}}",
-    "unavailable": "Bu yerda foydalanib bo‘lmaydigan ilova"
+    "mark": "Sahifa plagini · {{app}}",
+    "platformMark": "Ilova · {{app}}",
+    "unavailable": "Bu yerda foydalanib bo‘lmaydigan muharrir"
   },
   "editRowTitle": "{{title}} sarlavhasini tahrirlash",
   "editTitle": "Tahrirlash",

@@ -41,10 +41,15 @@ func (r *durableJobRunner) createWorkspaceArchiveImport(event *core.RequestEvent
 	requestID := strings.TrimSpace(event.Request.Header.Get("x-leafen-request-id"))
 	mediaType, _, mediaErr := mime.ParseMediaType(event.Request.Header.Get("content-type"))
 	if requestID == "" || len([]rune(requestID)) > maxDurableJobRequestIDRunes || mediaErr != nil || mediaType != workspaceExportArchiveMIME {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, "Check the Leafen archive details.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, refusalMessage("Check the Leafen archive details.",
+			firstNonempty(newIDProblem("the x-leafen-request-id header", requestID, maxDurableJobRequestIDRunes), "the content-type header is "+workspaceExportArchiveMIME)))
 	}
 	if event.Request.ContentLength > workspaceImportArchiveDirectBytes {
 		return workspaceArchiveResumableRequired(event)
+	}
+
+	if err := requireImportRoom(event.App, event.Request.ContentLength); err != nil {
+		return writeServerDiskLow(event, "workspace-import", err)
 	}
 
 	jobID := security.RandomString(15)

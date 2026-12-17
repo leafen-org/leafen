@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LeafenApiError } from "@/apiTransport";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { TeamspaceArchiveConfirm } from "@/components/teamspace/TeamspaceArchiveConfirm";
 import { TeamspaceRequestWindow } from "@/components/teamspace/TeamspaceRequestWindow";
 import { teamspaceLeaveQuestion } from "@/components/teamspace/teamspaceLeaveQuestion";
 import { teamspacePrivilegedQuestion } from "@/components/teamspace/teamspacePrivilegedQuestion";
-import { duplicateTeamspaceName, teamspaceLeaveGroups, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { duplicateTeamspaceName, teamspaceLeaveGroups, teamspaceLeftNotice, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
+import { teamspaceRefusalKey } from "@/components/teamspace/teamspaceMemberChange";
 import { newId } from "@/lib/ids";
 import { useProductToast } from "@/lib/productToast";
 import { createTeamspaceApi } from "@/teamspaceApi";
-import { teamspaceErrorCodes, type TeamspaceMutationInput, type TeamspaceMutationResponse } from "@/teamspaceWire.generated";
+import type { TeamspaceMutationInput, TeamspaceMutationResponse } from "@/teamspaceWire.generated";
 import type { Session, Workspace } from "@/types";
 
 export type SidebarTeamspaceAction = "join" | "request" | "joinAsMember" | "joinAsOwner" | "becomeOwner" | "duplicate" | "leave" | "archive";
@@ -22,7 +22,8 @@ export type SidebarTeamspaceAction = "join" | "request" | "joinAsMember" | "join
  * its settings, opened at once; leaving it, which the
  * last owner is told needs another owner first, and someone in it only
  * through a group which groups keep them in, asked first
- * (teamspaceLeaveQuestion) and said as "〈팀〉 팀에서 나옴"; archiving it
+ * (teamspaceLeaveQuestion) and said as "〈팀〉 팀에서 나옴" — or, for one
+ * also in it through groups, which groups keep them (teamspaceLeftNotice); archiving it
  * once its name is typed; and, for a workspace owner in 설정 › 팀스페이스,
  * putting themselves in it as its member or its owner — an open one joined
  * as ever, the rest asked first in a privileged step
@@ -42,11 +43,8 @@ export function useSidebarTeamspaceActions({ session, workspace, teamspaces, onC
     try {
       return await createTeamspaceApi().mutateTeamspace(session, workspace.id, { ...input, requestId: newId() });
     } catch (cause) {
-      const code = cause instanceof LeafenApiError ? cause.code : "";
-      notify(code === teamspaceErrorCodes.lastOwner ? t("leave.lastOwner")
-        : code === teamspaceErrorCodes.defaultMember ? t("error.defaultMember")
-          : code === teamspaceErrorCodes.defaultRequired ? t("error.defaultRequired")
-            : code === teamspaceErrorCodes.conflict ? t("error.conflict") : t("error.action"), "error");
+      // A refusal says why, by the change (teamspaceRefusalKey).
+      notify(t(teamspaceRefusalKey(input, cause) || "error.action"), "error");
       return null;
     }
   }
@@ -103,7 +101,8 @@ export function useSidebarTeamspaceActions({ session, workspace, teamspaces, onC
     }
     const confirmed = await confirmAction(teamspaceLeaveQuestion(teamspace.name));
     if (!confirmed || !await mutate({ action: "leave", teamspaceId: teamspace.id, expectedRevision: teamspace.revision })) return;
-    notify(t("notice.leftName", { name: teamspace.name }), "success");
+    const left = teamspaceLeftNotice(teamspace);
+    notify(t(left.key, left.values), "success");
     onChanged();
   }
 

@@ -52,6 +52,7 @@
     "left": "Đã rời khỏi không gian nhóm",
     "joinedName": "Đã tham gia {{name}}",
     "leftName": "Đã rời {{name}}",
+    "leftKeptByGroups": "Bạn vẫn ở trong {{name}} thông qua nhóm {{groupNames}}.",
     "duplicated": "Không gian nhóm đã sao chép"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Mọi người trong không gian làm việc đều thuộc không gian nhóm mặc định, nên không thể xóa ai khỏi đó.",
     "lastOwner": "Không gian nhóm cần có ít nhất một chủ sở hữu. Hãy chỉ định người khác làm chủ sở hữu trước.",
     "defaultRequired": "Không gian làm việc phải giữ ít nhất một không gian nhóm mặc định.",
-    "conflict": "Không gian nhóm đã thay đổi trong lúc đó. Hãy kiểm tra và thử lại."
+    "conflict": "Không gian nhóm đã thay đổi trong lúc đó. Hãy kiểm tra và thử lại.",
+    "membersDenied": "Bạn không thể thay đổi thành viên của không gian nhóm này. Hãy liên hệ với một trong những chủ sở hữu của nó.",
+    "archiveDenied": "Chỉ chủ sở hữu của không gian nhóm này mới có thể lưu trữ hoặc khôi phục nó. Hãy liên hệ với một trong số họ.",
+    "defaultDenied": "Chỉ chủ sở hữu không gian làm việc sở hữu không gian nhóm này mới có thể đặt nó làm không gian nhóm mặc định.",
+    "accessDenied": "Chỉ chủ sở hữu của không gian nhóm này mới có thể thay đổi cấp độ truy cập của nó. Hãy liên hệ với một trong số họ.",
+    "settingsDenied": "Bạn không thể thay đổi cài đặt của không gian nhóm này hoặc xóa nó. Hãy liên hệ với một trong những chủ sở hữu của nó.",
+    "joinDenied": "Bạn không thể tham gia trực tiếp không gian nhóm này. Hãy liên hệ với một trong những chủ sở hữu của nó.",
+    "requestDenied": "Không gian nhóm này không nhận yêu cầu tham gia.",
+    "leaveDenied": "Bạn đang ở trong không gian nhóm này thông qua một nhóm nên không thể rời khỏi."
   },
   "memberList": {
     "search": "Tìm thành viên",

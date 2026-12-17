@@ -211,7 +211,7 @@ func admitDatabaseContainerTrashRetentionDeletion(
 func databaseContainerTrashRootDue(
 	app core.App, now int64,
 ) (string, bool, error) {
-	rootID := ""
+	rootID, params := "", dbx.Params{"now": now}
 	err := app.DB().NewQuery(`
 		SELECT [[tombstone]].[[root_block_id]]
 		FROM {{leafen_block_trash_tombstones}} AS [[tombstone]]
@@ -222,9 +222,10 @@ func databaseContainerTrashRootDue(
 			SELECT 1 FROM {{leafen_database_container_trash}} AS [[source_trash]]
 			WHERE [[source_trash]].[[root_block_id]] = [[tombstone]].[[root_block_id]]
 				AND [[source_trash]].[[kind]] = 'source'
-		) AND NOT ` + legalHoldRetainsPageSQL("[[tombstone]].[[page_id]]", "[[tombstone]].[[workspace_id]]") + `
+		) AND NOT ` + legalHoldRetainsPageSQL("[[tombstone]].[[page_id]]", "[[tombstone]].[[workspace_id]]") +
+		trashRetentionLeftOut(app, trashRetentionBlock, "[[tombstone]].[[root_block_id]]", params) + `
 		ORDER BY [[tombstone]].[[expires_at]],[[tombstone]].[[root_block_id]] LIMIT 1
-	`).Bind(dbx.Params{"now": now}).Row(&rootID)
+	`).Bind(params).Row(&rootID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", false, nil
 	}
@@ -290,8 +291,7 @@ func completeDatabaseContainerTrashRetentionJob(
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*)
 		FROM {{leafen_database_mutation_jobs}}
-		WHERE [[status]] = 'pending'
-			AND instr([[request_id]], 'block-trash-retention:' || {:rootBlockId} || ':') = 1
+		WHERE ` + blockTrashRetentionJobsSQL("{:rootBlockId}") + `
 	`).Bind(dbx.Params{"rootBlockId": rootBlockID}).Row(&pending); err != nil {
 		return err
 	}

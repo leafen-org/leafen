@@ -68,7 +68,9 @@ function renamedRow(row: GraphRow, titleId: string | undefined, name: PageNameFi
 type Drawn = {
   /** The rows last noted. */
   rows: readonly GraphRow[] | null;
-  /** Rows whose name may be known newer than the body holds. */
+  /** The title property of each source, by the properties drawn with them. */
+  titles: ReadonlyMap<string, string>;
+  /** Rows whose name may be known newer than the body holds: once drawn, those drawn with it. */
   stale: Set<string>;
   /** Where each row stands, for the rows it was made for. */
   index: Map<string, number> | null;
@@ -92,6 +94,7 @@ function indexOf(drawn: Drawn, rows: readonly GraphRow[]) {
  * name wasn't taken is named anew as it is drawn.
  */
 function noteRows(drawn: Drawn, rows: readonly GraphRow[], titles: ReadonlyMap<string, string>) {
+  drawn.titles = titles;
   if (rows === drawn.rows) return;
   const before = drawn.rows, made = itemsReplacedFrom(rows), spliced = made ? undefined : itemsSplicedFrom(rows);
   const note = (row: GraphRow, name: HeldPageName, from: "local" | "read") => {
@@ -147,7 +150,7 @@ function namedGraph(graph: ContentGraph, drawn: Drawn, titles: ReadonlyMap<strin
 export function useGraphRowNames(graph: ContentGraph): ContentGraph {
   const [heard, redraw] = useReducer((count: number) => count + 1, 0);
   const own = useRef<Drawn | null>(null);
-  const drawn = (own.current ??= { rows: null, stale: new Set(), index: null, indexed: null });
+  const drawn = (own.current ??= { rows: null, titles: new Map(), stale: new Set(), index: null, indexed: null });
   const shown = useMemo(() => {
     const titles = titleIds(graph.properties);
     noteRows(drawn, graph.rows, titles);
@@ -163,7 +166,11 @@ export function useGraphRowNames(graph: ContentGraph): ContentGraph {
     let held = false;
     // The fewer of the two looked through: a whole list read names every page.
     for (const id of ids.size <= index.size ? ids : index.keys()) {
-      if (!index.has(id) || !ids.has(id)) continue;
+      const at = index.get(id), row = at === undefined ? undefined : drawn.rows[at];
+      if (!row || !ids.has(id)) continue;
+      // Named as it is drawn already: a row's page names its row as it opens, in the press
+      // that opens it, and the page's whole body was drawn again for the same name.
+      if (!drawn.stale.has(id) && !newerPageName(rowName(row, drawn.titles.get(row.dataSourceId)))) continue;
       drawn.stale.add(id);
       held = true;
     }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -11,6 +12,10 @@ const (
 	workspaceExportModeMarkdown = "markdown"
 	workspaceExportModePrint    = "print"
 )
+
+// workspaceExportPlainHeadings are the headings that hold no blocks on the
+// screen's menus, which a page may still show some under.
+var workspaceExportPlainHeadings = []string{graphBlockTypeHeading1, graphBlockTypeHeading2, graphBlockTypeHeading3, graphBlockTypeHeading4}
 
 // workspaceExportRenderer writes one page (or row page) of a readable export.
 type workspaceExportRenderer struct {
@@ -51,7 +56,7 @@ func (document *workspaceExportDocument) pageAddress(targetID string) string {
 	if page := document.Pages[targetID]; targetID == "" || document.Origin == "" || page != nil && page.Trashed {
 		return ""
 	}
-	return document.Origin + "/p/" + url.PathEscape(workspaceExportNameID(targetID))
+	return document.Origin + pagesPagePath(url.PathEscape(workspaceExportNameID(targetID)))
 }
 
 // exportedLink is where a page or a row page is in the export, "" for one it
@@ -199,6 +204,11 @@ func (renderer *workspaceExportRenderer) blocksHTML(blocks []*workspaceExportDoc
 				`</span><div class="indented">` + children + "</div></li></ul>"
 		default:
 			builder.WriteString(renderer.blockHTML(block))
+			// What a block that takes none holds, or a plain heading, comes
+			// after it, as the page shows it (blocksMarkdown).
+			if _, leaf := graphLeafBlockTypes[block.Type]; leaf || slices.Contains(workspaceExportPlainHeadings, block.Type) {
+				builder.WriteString(children)
+			}
 			continue
 		}
 		if color != "" {

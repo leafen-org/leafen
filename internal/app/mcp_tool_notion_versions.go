@@ -59,8 +59,8 @@ type notionMCPRestoreDatabaseOptions struct {
 
 type notionMCPRestoreVersionInput struct {
 	Page                   string                           `json:"page" jsonschema:"The page or database to restore: its address or ID, or a data source's collection:// URL"`
-	Time                   string                           `json:"time" jsonschema:"The past moment to restore to, as an ISO 8601 time with a time zone; the page keeps every edit made at or before it"`
-	UserConfirmed          bool                             `json:"user_confirmed,omitempty" jsonschema:"Set to true only after the person has seen what this restore changes and said yes; without it nothing is restored and the call says what it would do"`
+	Time                   string                           `json:"time" jsonschema:"The past moment to restore to, an ISO 8601 time with a time zone; edits made at or before it stay"`
+	UserConfirmed          bool                             `json:"user_confirmed,omitempty" jsonschema:"true only after the person has seen what this restore changes and said yes"`
 	IncludeInlineDatabases bool                             `json:"include_inline_databases,omitempty" jsonschema:"For a page: true restores the databases inside it as well; left out, they stay as they are"`
 	DatabaseOptions        *notionMCPRestoreDatabaseOptions `json:"database_options,omitempty" jsonschema:"For a database: which parts to restore; left out, all"`
 }
@@ -100,7 +100,7 @@ func registerMCPVersionTools(server *mcp.Server, app core.App, readOnly *mcp.Too
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-restore-version", Title: "Restore a Leafen page",
-		Description: "Restore a whole page or database to how it looked at a past time, from its version history, as restoring a version from the page's history does: every edit made after that time is undone, other people's too; comments stay. To undo one change and keep later edits, edit the page instead. First list what will be undone with notion-get-version-changes from that time to now and show it to the person. Without user_confirmed nothing is restored and the call says what it would do. Databases inside a page are restored only with include_inline_databases. To undo a restore, restore the page to its started_at time.",
+		Description: "Restore a whole page or database to how it looked at a past time, as its version history does: every edit made after that time is undone, other people's too; comments stay. To undo one change and keep later edits, edit the page instead. First list what will be undone with notion-get-version-changes from that time to now and show it to the person. Without user_confirmed nothing is restored and the call says what it would do. Databases inside a page are restored only with include_inline_databases. To undo a restore, restore the page to its started_at time.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: boolPointer(true)},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPRestoreVersionInput) (*mcp.CallToolResult, notionMCPRestoreVersionOutput, error) {
 		return restoreMCPPageVersion(ctx, app, input)

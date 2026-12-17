@@ -41,7 +41,10 @@ type leafenMCPInboxInput struct {
 type leafenMCPInboxOutput struct {
 	Notices    []mcpInboxNotice `json:"notices"`
 	NextCursor string           `json:"next_cursor,omitempty"`
-	Note       string           `json:"note"`
+	// OtherNotices say where the services beside the documents keep theirs
+	// (service_agent_notices.go).
+	OtherNotices []string `json:"other_notices,omitempty" jsonschema:"A line for each of Leafen's other services, such as its drive, that keeps its own notices, which aren't in this list: the tool that reads them"`
+	Note         string   `json:"note"`
 }
 
 type leafenMCPInboxItemInput struct {
@@ -135,7 +138,8 @@ func readMCPInbox(ctx context.Context, app core.App, input leafenMCPInboxInput) 
 	if err != nil {
 		return nil, leafenMCPInboxOutput{}, failedBecause(errMCPToolFailed, err)
 	}
-	output := leafenMCPInboxOutput{Notices: []mcpInboxNotice{}, Note: mcpInboxNote + personLinksNote(app, authority.owner())}
+	output := leafenMCPInboxOutput{Notices: []mcpInboxNotice{}, OtherNotices: serviceNoticesLines(ctx, app, authority),
+		Note: mcpInboxNote + personLinksNote(app, authority.owner())}
 	if len(notices) > limit {
 		notices = notices[:limit]
 		last := notices[len(notices)-1]
@@ -196,7 +200,7 @@ func loadMCPInboxNotice(ctx context.Context, app core.App, authority mcpAuthorit
 	notice.Type = mcpInboxType(notice)
 	notice.At = personClockStamp(time.UnixMilli(notice.OccurredAt), accountLocation(app, authority.PrincipalID))
 	if strings.HasPrefix(notice.Target, "/") {
-		notice.URL = notice.Target
+		notice.URL = pagesAddressOf(notice.Target)
 	}
 	return notice, nil
 }

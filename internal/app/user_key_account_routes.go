@@ -37,6 +37,29 @@ var userKeyKeylessRules = slices.Concat(
 			closedBecause("Only the person does this, logged in to Leafen itself on that computer: a key doesn't.")
 	},
 		"POST /admin/backups/schedule/restore/restart", "GET /admin/backups/this-computer", "POST /admin/backups/this-computer/folder"),
+	// The desktop app says its computer goes to sleep or it ends, for that
+	// computer's browsers (desktop_notice_asleep.go): a key has no computer.
+	userKeyEach(func(methods, path string) userKeyRule {
+		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
+			closedBecause("Only the desktop app tells this, logged in on its computer: a key doesn't.")
+	},
+		"POST /account/desktop-notices/computer"),
+	// Resetting the server, and bringing back the backup made before it,
+	// are its owner's or an administrator's own presses on the server's page,
+	// after the owner proves again it is them (server_reset.go).
+	userKeyEach(func(methods, path string) userKeyRule {
+		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
+			closedBecause("Only a person resets the server, logged in to Leafen itself: no key or agent does.")
+	},
+		"GET POST /admin/server-reset", "POST /admin/server-reset/passkey", "POST /admin/server-reset/backup/restore"),
+	// Proving again that it is them, right before what can't be taken back on
+	// a service's screen, is the person's own answer there; what an agent asks
+	// a service to do waits for their yes instead (reauth.go).
+	userKeyEach(func(methods, path string) userKeyRule {
+		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
+			closedBecause("Only the person proves it's them, logged in to Leafen itself: a key doesn't. Make the request itself: it asks them.")
+	},
+		"GET POST /account/reauth", "POST /account/reauth/passkey"),
 	// What acts on a browser's own sign-in — a passkey made on it or taken
 	// away, its 2-step code shown for it — answers only that browser's
 	// session, and a key has none.
@@ -92,6 +115,8 @@ var userKeyCodeRules = userKeyEach(func(methods, path string) userKeyRule {
 	"POST /app-guests/sessions", "POST /app-guests/kv", "POST /app-guests/rooms/ticket", "GET /app-rooms/{room}",
 	"POST /apps/{slug}/hooks/{hook}", "GET /apps/oauth/callback",
 	"GET /app-icon/{install}", "GET /app-home-screen/{slug}/icon", "GET /app-home-screen/{slug}/manifest",
+	// A picture a link's preview named, at the address the server signed for it.
+	"GET /outside-image/signed",
 	// A service's sign-in coming back, and what the service is told of Leafen.
 	"GET /mcp-services/oauth/callback", "GET /mcp-services/oauth/callback-address", "GET /mcp-services/oauth/client-metadata",
 	// Pictures and frames anyone may fetch, and the name a login wall shows.
@@ -183,16 +208,16 @@ var userKeyOwnRules = slices.Concat(
 		"POST /mcp-services", "POST /mcp-services/probe",
 		"POST /mcp-services/{serviceId}/check",
 		"POST /mcp-services/{serviceId}/return", "POST /mcp-services/{serviceId}/sign-in",
-		"POST /apps", "POST /app-requests", "POST /app-self-installs",
+		"POST /apps",
 		"POST /installed-apps/{installId}/consent", "POST /installed-apps/{installId}/sessions",
 		"GET /apps/{installId}/credentials", "PUT DELETE /apps/{installId}/credentials/{key}",
 	),
 	userKeyEach(func(methods, path string) userKeyRule {
 		return userKeyRoute(methods, path, userKeyScopeRead, userKeyPlacePerson, "").crossing()
 	},
-		"GET /first-run", "GET /switcher/list", "GET /account/desktop-notices/workspaces",
+		"GET /first-run", "GET /file-openers", "GET /switcher/list", "GET /account/desktop-notices/workspaces",
 		"GET /mcp-services", "GET /mcp-services/{serviceId}", "GET /mcp-services/tools/{serviceId}",
-		"GET /app-availability", "GET /app-catalog", "GET /installed-apps",
+		"GET /app-availability", "GET /installed-apps",
 		"GET /installed-apps/{installId}/reads", "GET /installed-apps/{installId}/runs",
 		"GET /installed-apps/{installId}/runs/{runId}/changes",
 	),
@@ -229,7 +254,7 @@ var userKeyOwnRules = slices.Concat(
 	},
 	// The person's picture, as their profile; the browser they hear on.
 	[]userKeyRule{
-		userKeyRoute("POST", "/account/avatar-photo", userKeyScopeContent, userKeyPlacePerson, ""),
+		userKeyRoute("POST", "/account/avatar-photo", userKeyScopeContent, userKeyPlacePerson, "").neverApps(),
 		userKeyRoute("PUT DELETE", "/account/web-push/subscription", userKeyScopeAdmin, userKeyPlacePerson, "").persons(),
 	},
 )

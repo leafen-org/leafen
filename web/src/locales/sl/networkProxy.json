@@ -28,8 +28,7 @@
   "save": "Shrani proxy",
   "saved": "Proxy je shranjen in v uporabi.",
   "loading": "Nalaganje omrežnega proxyja…",
-  "managedByApp": "Ta strežnik je del namizne aplikacije: njegov proxy se nastavi v nastavitvah aplikacije, Računi strežnikov → Omrežni proxy.",
-  "phoneServer": "Ta strežnik je Leafen v telefonu: povezuje se neposredno, brez posrednika.",
+  "managedByApp": "Ta strežnik pripada namizni aplikaciji: njegov proxy je nastavljen v nastavitvah aplikacije, Ta naprava → Omrežni proxy.",
   "readFailed": "Omrežnega proxyja ni bilo mogoče prebrati.",
   "saveFailed": "Omrežnega proxyja ni bilo mogoče shraniti."
 }

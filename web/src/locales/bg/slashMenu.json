@@ -15,7 +15,8 @@
     "Actions": "Действия",
     "TextColor": "Цвят на текста",
     "BackgroundColor": "Цвят на фона",
-    "Apps": "Приложения"
+    "Apps": "Приложения",
+    "Plugins": "Плъгини за страници"
   },
   "itemStatus": "{{label}}, {{position}} от {{total}}. Натиснете Enter за вмъкване.",
   "listStatus_one": "{{count}} налична команда за блок",
@@ -27,7 +28,10 @@
   "suggested": "Предложени",
   "newMark": "Ново",
   "appMark": "Прил. · {{app}}",
+  "pluginMark": "Прил. · {{app}}",
   "appBlockDescription": "Блок, който приложението {{app}} показва в собствената си рамка.",
+  "pluginBlockDescription": "Блок, който плъгинът {{app}} показва в собствената си рамка.",
   "appActionDescription": "Изпълнява действие на {{app}} тук.",
+  "pluginActionDescription": "Изпълнява действие на {{app}} тук.",
   "betaMark": "Бета"
 }

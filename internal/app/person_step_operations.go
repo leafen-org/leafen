@@ -2,7 +2,6 @@ package app
 
 import (
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -234,8 +233,8 @@ var personStepSectionOperations = func() map[string][]string {
 
 // personStepPatterns are the operations' own paths, as a call's path is
 // matched to them.
-var personStepPatterns = func() map[string]*regexp.Regexp {
-	patterns := map[string]*regexp.Regexp{}
+var personStepPatterns = func() map[string]userKeyPath {
+	patterns := map[string]userKeyPath{}
 	for id := range personStepOperations {
 		method, path, _ := strings.Cut(id, " ")
 		patterns[id] = userKeyRoute(method, path, userKeyScopeRead, userKeyPlacePerson, "").pattern

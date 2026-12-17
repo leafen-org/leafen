@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Tämä palvelin ei lähetä sähköpostia, joten välitä kutsulinkki eteenpäin rivin ”Kopioi kutsulinkki” -toiminnolla.",
     "inviteMailNoLinkDetail": "Tällä palvelimella ei ole julkista osoitetta, joten sähköpostissa ei ole linkkiä: välitä linkki eteenpäin rivin ”Kopioi kutsulinkki” -toiminnolla.",
     "inviteMailLimitedDetail": "Kutsusähköpostien raja ylittyi, joten sähköpostia ei lähetetty: välitä kutsulinkki eteenpäin rivin ”Kopioi kutsulinkki” -toiminnolla.",
+    "inviteMailLaterDetail": "Kutsusähköpostien raja on ylitetty, joten sähköposti lähtee myöhemmin, noin {{time}}. Tavoitat heidät aiemmin välittämällä kutsulinkin heidän rivillään olevalla ”Kopioi kutsulinkki” -toiminnolla.",
     "inviteMailFailedDetail": "Kutsusähköpostia ei voitu lähettää, joten välitä kutsulinkki eteenpäin rivin ”Kopioi kutsulinkki” -toiminnolla."
   },
   "user": "Käyttäjä",
@@ -107,7 +108,7 @@
     "unknown": "Jaa tai julkaise verkossa"
   },
   "landingBanner": {
-    "text": "Uudet työtilan jäsenet aloittavat tältä sivulta",
+    "text": "Kutsumasi henkilöt näkevät tämän sivun ensimmäisenä",
     "change": "Vaihda sivu"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Avautuu vain tällä tietokoneella; kukaan muu ei vielä näe sitä.",
+    "loopback_away": "Avautuu vain tietokoneella, jolla Leafen toimii; kukaan muu ei näe sitä vielä.",
     "home": "Avautuu vain tässä verkossa; kukaan ulkopuolinen ei vielä näe sitä."
   },
   "requestEdit": "Pyydä muokkausoikeutta",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Sivua ei löytynyt.",
   "editRequest_failed": "Pyyntö ei mennyt läpi. Yritä uudelleen.",
   "guestInviteNeedsApproval": "Vain työtilan omistajat voivat kutsua vieraita. Pyydä omistajaa lisäämään heidät.",
-  "requestGuestInvite": "Pyydä omistajalta",
-  "guestInviteRequested": "Pyydettiin omistajaa kutsumaan {{name}}",
+  "guestInviteRequested": "Käyttöoikeutta pyydettiin: {{name}}",
   "inviteFailed": "Kutsun käsittely epäonnistui",
   "inviteFailedOk": "OK",
   "email": "Kutsuttu sähköpostilla",
   "emailNotSent": "Sähköpostia ei lähetetty",
+  "emailLater": "Sähköposti lähtee noin {{time}}",
   "emailNoLink": "Sähköpostissa ei ole linkkiä",
   "fullAccessDescription": "Muokkaa, ehdota, kommentoi ja jaa",
   "canEditDescription": "Muokkaa, ehdota ja kommentoi",
@@ -275,7 +277,9 @@
   "discardInvite": "Kyllä",
   "keepInvite": "Peruuta",
   "appManaged": "Sovelluksen hallinnoima",
+  "platformManaged": "Sovelluksen hallinnoima",
   "openApp": "Avaa sovellus",
+  "platformOpen": "Avaa sovellus",
   "copiedRestrictedPageLink": "Linkki kopioitu. Vain henkilöt, joilla on jo käyttöoikeus, voivat avata sen.",
   "copiedPageLinkWebLinkOn": "Linkki kopioitu. Vain henkilöt, joilla on jo käyttöoikeus, voivat avata sen – käytä julkista linkkiä varten Jaa-valikossa toimintoa Kopioi linkki.",
   "copiedPrivatePageLink": "Linkki kopioitu. Vain sinä voit avata sen, kunnes jaat sivun.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Ei yhteyttä palvelimeen",
     "body": "Jakamista ja julkaisua voi muuttaa, kun yhteys palaa."
+  },
+  "splitBand": {
+    "blockMove": "Siirto tämän sivun ja {{other}} välillä epäonnistui eikä sitä voitu perua, joten palvelimen ylläpitäjä jätti sen ennalleen.",
+    "workspaceMove": "Tämän sivun siirtäminen toiseen työtilaan epäonnistui eikä siirtoa voitu perua, joten palvelimen ylläpitäjä jätti sen ennalleen.",
+    "blockMoveGivenUp": "Lohkojen siirtäminen tämän sivun ja kohteen {{other}} välillä epäonnistui, eikä kaikkia voitu palauttaa. Lohkot jäivät näin:",
+    "blockCopyGivenUp": "Lohkojen kopioiminen tälle sivulle epäonnistui, eikä kaikkia kopioituja lohkoja voitu poistaa. Nämä jäivät:",
+    "moveStopped": "Siirto epäonnistui, eikä kaikkea voitu palauttaa. Yhä paikan {{place}} lopussa: {{parts}}",
+    "copyStopped": "Kopiointi epäonnistui, eikä kaikkea kopioitua voitu poistaa. Yhä paikassa {{place}}: {{parts}}",
+    "side": "{{place}}: {{parts}}",
+    "sideLast": "Paikan {{place}} lopussa: {{parts}}",
+    "otherPage": "toinen sivu",
+    "otherWorkspace": "toinen työtila",
+    "untitledPage": "Uusi sivu",
+    "untitledWorkspace": "Nimetön työtila",
+    "databaseGroup": "{{parts}} tietokannasta ”{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} tietokannasta",
+    "part": {
+      "blocks_one": "{{count}} block",
+      "blocks_other": "{{count}} lohkoa",
+      "database": "itse tietokanta",
+      "views_one": "{{count}} näkymä",
+      "views_other": "{{count}} näkymää",
+      "properties_one": "{{count}} ominaisuus",
+      "properties_other": "{{count}} ominaisuutta",
+      "rows_one": "{{count}} rivi",
+      "rows_other": "{{count}} riviä",
+      "databaseParts_one": "{{count}} muu osa",
+      "databaseParts_other": "{{count}} muuta osaa",
+      "pages": "sivut",
+      "content": "sivun sisältö",
+      "comments": "kommentit",
+      "databases": "tietokannat",
+      "files": "tiedostot",
+      "other": "muut tietueet"
+    }
   }
 }

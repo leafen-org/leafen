@@ -25,7 +25,10 @@
     "deletedForever": "Se eliminó para siempre",
     "couldntDelete": "No se pudo eliminar la página",
     "couldntRestore": "No se pudo restaurar la página",
-    "deletingAlready": "Esta página ya se está eliminando de forma permanente. Saldrá de la Papelera cuando termine."
+    "deletingAlready": "Esta página ya se está eliminando de forma permanente. Saldrá de la Papelera cuando termine.",
+    "restoredMeanwhile": "Mientras tanto, esta página se restauró en otro lugar, así que no se eliminó para siempre.",
+    "databaseGoneMeanwhile": "Mientras tanto, esta base de datos se eliminó para siempre en otro lugar o se te cerró el acceso.",
+    "databaseRestoredMeanwhile": "Mientras tanto, esta base de datos se restauró en otro lugar, así que no se eliminó para siempre."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} puso esta página en la Papelera {{when}}.",

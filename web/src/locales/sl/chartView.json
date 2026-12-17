@@ -31,10 +31,6 @@
     "donut": "Kolobar",
     "number": "Število"
   },
-  "dateRangeDays_one": "{{count}} dan",
-  "dateRangeDays_two": "{{count}} dneva",
-  "dateRangeDays_few": "{{count}} dni",
-  "dateRangeDays_other": "{{count}} dni",
   "empty": "Prazno",
   "legend": "Legenda grafikona",
   "missingProperty": "shranjena lastnost",
@@ -44,6 +40,14 @@
   "noGroupProperty": "Ni še podatkov za grafikon",
   "noGroupPropertyDesc": "Dodajte lastnost, na primer izbiro, status, osebo, potrditveno polje, datum, število ali besedilo, da združite ta grafikon.",
   "total": "Skupaj",
+  "donutCenterNames": {
+    "sum": "Vsota {{property}}",
+    "average": "Povprečje {{property}}",
+    "median": "Mediana {{property}}",
+    "min": "Minimum {{property}}",
+    "max": "Maksimum {{property}}",
+    "unique": "Edinstvene {{property}}"
+  },
   "unsupportedAggregateDesc": "Izračuna »{{aggregate}}« ni mogoče izvesti za {{property}}. Izberite združljivo lastnost ali izračun.",
   "unsupportedAggregateTitle": "Ta izračun za grafikon ni na voljo",
   "untitledProperty": "Brez naslova",
@@ -218,7 +222,7 @@
   "pictureFileName": "Grafikon",
   "editChart": "Uredi grafikon",
   "chartSettings": "Nastavitve grafikona",
-  "valueOfProperty": "{{aggregate}} lastnosti {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} lastnosti {{property}}",
   "dateBy": {
     "relative": "Relativno",

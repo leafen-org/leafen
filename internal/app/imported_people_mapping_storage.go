@@ -38,7 +38,7 @@ func admitImportedPeopleMappingJob(
 		if err == nil {
 			if existing.WorkspaceID != workspaceID || existing.RequestHash != requestHash ||
 				(input.Continuation != "" && input.Continuation != existing.ID) {
-				return errImportedPeopleMappingFailed
+				return refuse(errImportedPeopleMappingFailed, "requestId was used for other mappings: give a new one, or send the same mappings with the continuation it answered")
 			}
 			job = existing
 			if job.Status == "pending" {
@@ -48,7 +48,7 @@ func admitImportedPeopleMappingJob(
 		}
 		if !errors.Is(err, sql.ErrNoRows) || input.Continuation != "" {
 			if errors.Is(err, sql.ErrNoRows) {
-				return errImportedPeopleMappingFailed
+				return refuse(errImportedPeopleMappingFailed, "continuation goes with the requestId it was answered to: leave it out to start")
 			}
 			return err
 		}
@@ -152,7 +152,7 @@ func validateImportedPeopleTargets(app core.App, authorization workspaceAuthoriz
 	}
 	for _, targetID := range targets {
 		if _, invited := invitees[targetID]; !eligible[targetID] && !invited && targetID != importedPeopleCleared {
-			return errImportedPeopleMappingFailed
+			return refuse(errImportedPeopleMappingFailed, "a user ID in mappings isn't a member or a guest of this workspace")
 		}
 	}
 	return nil

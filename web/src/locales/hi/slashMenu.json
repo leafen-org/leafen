@@ -15,7 +15,8 @@
     "Actions": "क्रियाएँ",
     "TextColor": "टेक्स्ट रंग",
     "BackgroundColor": "पृष्ठभूमि रंग",
-    "Apps": "ऐप्स"
+    "Apps": "ऐप्स",
+    "Plugins": "पेज प्लगइन"
   },
   "itemStatus": "{{label}}, {{total}} में से {{position}}। सम्मिलित करने के लिए Enter दबाएँ।",
   "listStatus_one": "{{count}} ब्लॉक कमांड उपलब्ध है",
@@ -27,7 +28,10 @@
   "suggested": "सुझाए गए",
   "newMark": "नया",
   "appMark": "ऐप · {{app}}",
+  "pluginMark": "पेज प्लगइन · {{app}}",
   "appBlockDescription": "{{app}} ऐप द्वारा अपने ही फ़्रेम में दिखाया गया ब्लॉक।",
+  "pluginBlockDescription": "{{app}} प्लगइन द्वारा अपने ही फ़्रेम में दिखाया गया ब्लॉक।",
   "appActionDescription": "यहाँ {{app}} की कार्रवाई चलाता है।",
+  "pluginActionDescription": "यहाँ {{app}} की कार्रवाई चलाता है।",
   "betaMark": "बीटा"
 }

@@ -83,7 +83,7 @@ func serveNotionDatabaseRowPageCreate(
 	origin, _ := outwardServerOrigin(event.Request)
 	contentPlan, err := planNotionPageCreateContent(input, notionCustomEmojiContentCheck(
 		event.App, workspace.Identity.PrincipalID, workspace.Identity.WorkspaceID,
-	), origin, event.App)
+	), origin, event.App, notionBlockLinkReaderFor(event, workspace.Identity.PrincipalID))
 	if unknown := (notionMarkdownCreateUnknownError{}); errors.As(err, &unknown) {
 		return notionPageValidationError(event, unknown.answer(origin))
 	}
@@ -247,6 +247,8 @@ func updateNotionDatabaseRowPageRest(
 	if input.Properties.count() == 0 && input.Icon == nil && input.Cover == nil && input.IsArchived == nil && input.IsLocked == nil {
 		return mark()
 	}
+	// Its version comes after what was typed before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, admission.Authority.RowID)
 	// The icon, cover, archive and lock alone, when no value is written.
 	applyRest := func() error {
 		return event.App.RunInTransaction(func(txApp core.App) error {
@@ -324,6 +326,8 @@ func serveNotionDatabaseRowPageMove(
 	if refused, err := refuseNotionTrashedEdit(event, admission.Authority.RowID, true, false, notionTrashedMove); refused {
 		return err
 	}
+	// Its version comes after what was typed in the page before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, admission.Authority.RowID)
 	switch notionPageParentKind(input.Parent) {
 	case "data_source":
 	case "page":

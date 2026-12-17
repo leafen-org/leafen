@@ -5,7 +5,9 @@
 // origin "null": it is handed on again with the page's address, and only the
 // parent's (its ports go along, and everything after travels on them).
 // IndexedDB, which such a frame can't open, is hidden so the studio keeps its
-// recent files and history in memory.
+// recent files and history in memory; so are localStorage and sessionStorage,
+// which throw there, so its view commands (paragraph and layout marks, the
+// toolbox, the zoom to the page) work and keep their settings until it closes.
 //
 // In any frame, each press that may change the document is told to the app
 // at once ({ leafenStudio: "input", edit, escape }; edit when it puts in or
@@ -23,6 +25,11 @@
 // through: a hidden textarea, or on an iPad a contentEditable box, both named
 // "문서 편집 입력".
 //
+// The studio's windows have the keys while they are up, and give them back to
+// the document as they go (windowsHaveKeys, below), as most of its dialogs
+// already do: some left them with the document behind them, so what was typed
+// went into it, and Escape didn't close them; others, gone, left them nowhere.
+//
 // Leafen's changes in the studio's own code: a host's notifySaved with a new
 // file name (an HWP saved as HWPX, a copy kept) also refreshes the status
 // line, which kept the old name until the file was opened again; and where
@@ -36,6 +43,7 @@
 // longer holds what they change.
 (() => {
   if (window.parent === window) return;
+  windowsHaveKeys();
   let left = null;
   window.addEventListener("focusout", (event) => { if (event.target instanceof Element) left = event.target; }, true);
   window.addEventListener("message", (event) => {
@@ -58,9 +66,44 @@
   window.addEventListener("keydown", (event) => tell(typing(event), event.key === "Escape" && !event.isComposing && !event.repeat), true);
   for (const name of ["paste", "cut", "drop", "compositionend"]) window.addEventListener(name, () => tell(true), true);
   window.addEventListener("pointerup", () => tell(false), true);
+  // The studio's engine is megabytes: what of it has come is told to the app as it comes
+  // ({ leafenStudio: "coming", bytes }), which waits on a slow line and gives up on a studio
+  // that doesn't start, and can say how far it is.
+  const fetched = window.fetch;
+  window.fetch = async (input, options) => {
+    const answer = await fetched.call(window, input, options);
+    const address = String(input?.url ?? input).split(/[?#]/, 1)[0];
+    if (!answer.ok || !answer.body || !address.endsWith(".wasm")) return answer;
+    let bytes = 0;
+    const counted = new TransformStream({
+      transform(piece, out) {
+        bytes += piece.byteLength;
+        try { window.parent.postMessage({ leafenStudio: "coming", bytes }, "*"); } catch { /* nobody waits */ }
+        out.enqueue(piece);
+      },
+    });
+    return new Response(answer.body.pipeThrough(counted), { status: answer.status, headers: answer.headers });
+  };
   plainStatus();
   if (self.origin !== "null") return;
+  workersFromCopies((input, options) => fetched.call(window, input, options));
   try { Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true }); } catch { /* left as it is */ }
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      void window[name];
+    } catch {
+      const kept = new Map();
+      const memory = {
+        get length() { return kept.size; },
+        key: (at) => [...kept.keys()][at] ?? null,
+        getItem: (key) => (kept.has(String(key)) ? kept.get(String(key)) : null),
+        setItem: (key, value) => void kept.set(String(key), String(value)),
+        removeItem: (key) => void kept.delete(String(key)),
+        clear: () => kept.clear(),
+      };
+      try { Object.defineProperty(window, name, { value: memory, configurable: true }); } catch { /* left as it is */ }
+    }
+  }
   const address = new URL(location.href).origin;
   window.addEventListener("message", (event) => {
     if (event.origin !== "null" || event.source !== window.parent || event.leafenAgain) return;
@@ -142,4 +185,195 @@ function plainStatus() {
     new MutationObserver(() => keep(line)).observe(line, { childList: true, characterData: true, subtree: true });
   });
   found.observe(document, { childList: true, subtree: true });
+}
+
+// The studio's windows — its dialogs over a dimmed page, and Find and the
+// document's history, which the document can be worked beside — each appended
+// to the page's body. One that comes has the keys, wherever they were: some
+// of the studio's left them with the document (its paragraph shape, symbols
+// and history; a menu pressed left them on nothing), so what was typed went
+// into the document behind them. While one over a dimmed page is up, the
+// document taking them back (a late focus of the studio's) gives them to it
+// again. Escape that nothing in the studio answered closes the window it was
+// pressed in, as its × does (the paragraph shape with nothing in it focused, the
+// history). And once the last of them goes, keys left on nothing go to the
+// document by the studio's own way back from a dialog (the event
+// "rhwp-modal-dialog-closed"), else its typing field: closed, Find and the
+// equation editor left them nowhere, and what was typed next was lost.
+function windowsHaveKeys() {
+  const windows = ".modal-overlay, .cp-overlay, .find-dialog, .compare-dialog";
+  const dimming = ".modal-overlay, .cp-overlay";
+  const typingField = '[aria-label="문서 편집 입력"]';
+  // Where a window takes the keys: its first field to write or choose in, else its default button, else what takes them but its ×.
+  const fields = "input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=button]):not(:disabled), textarea:not(:disabled), select:not(:disabled)";
+  const takers = "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), [tabindex]:not([tabindex='-1'])";
+  const shown = (one) => one.getClientRects().length > 0;
+  const topmost = () => [...document.querySelectorAll(windows)].filter(shown).at(-1) ?? null;
+  const had = new WeakMap();
+  const give = (open) => {
+    const before = had.get(open);
+    const to = before?.isConnected && open.contains(before) && shown(before) ? before
+      : [...open.querySelectorAll(fields)].find(shown) ?? open.querySelector(".dialog-btn-primary")
+        ?? [...open.querySelectorAll(takers)].find((one) => shown(one) && !one.matches(".dialog-close"));
+    to?.focus({ preventScroll: true });
+  };
+  const free = () => !document.activeElement || document.activeElement === document.body;
+  let up = new Set();
+  const look = () => {
+    const now = new Set([...document.querySelectorAll(windows)].filter(shown));
+    const came = [...now].some((one) => !up.has(one));
+    const went = [...up].some((one) => !now.has(one));
+    up = now;
+    const open = topmost();
+    if (open && came && !open.contains(document.activeElement)) give(open);
+    if (open || !went || !free() || !document.hasFocus()) return;
+    document.dispatchEvent(new Event("rhwp-modal-dialog-closed"));
+    if (free()) document.querySelector(typingField)?.focus({ preventScroll: true });
+  };
+  const watch = () => new MutationObserver(look).observe(document.body, { childList: true });
+  if (document.body) watch();
+  else document.addEventListener("DOMContentLoaded", watch, { once: true });
+  window.addEventListener("focusin", (event) => {
+    const open = topmost();
+    if (!open || !(event.target instanceof Element)) return;
+    if (open.contains(event.target)) had.set(open, event.target);
+    else if (open.matches(dimming) && event.target.matches(typingField)) give(open);
+  }, true);
+  // A key pressed with the keys behind a dimming window is that window's.
+  window.addEventListener("keydown", (event) => {
+    const open = topmost();
+    if (!open?.matches(dimming) || event.isComposing || !(event.target instanceof Element)) return;
+    if (event.target === document.body || event.target.matches(typingField)) give(open);
+  }, true);
+  // Last of all, once the studio has had its say.
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    const open = topmost();
+    if (open && (open.matches(dimming) || event.target instanceof Element && open.contains(event.target))) open.querySelector(".dialog-close")?.click();
+  });
+}
+
+// A frame with no origin starts no worker from an address, not even one of
+// its own folder's, and the studio starts two: the one that brings a PDF in
+// and the one that runs a form's command button, which stopped at "Failed to
+// construct 'Worker'". Each starts instead from a copy of its script made
+// here (a classic worker: browsers refuse such a frame module workers),
+// read as the frame reads the studio's other files — the office's page hands
+// them over, an app's frame asks its own folder — and what the worker reads
+// of its folder (the PDF worker's engine) goes through this page the same
+// way. The studio's script finds its folder by its own address, which a
+// copy doesn't have: the address it was asked at is written in for it.
+// Until the copy has started, what the studio sends the worker waits here.
+// `read` is the frame's own fetch, which says nothing of what it brings.
+function workersFromCopies(read) {
+  const Started = window.Worker;
+  if (!Started) return;
+  const where = (address) => new URL(String(address), location.href);
+  // Hands one file of the worker's folder over the port as it comes: its status, its parts, its end.
+  const handOver = async (port, folder, { id, address }) => {
+    try {
+      const wanted = where(address);
+      if (!wanted.href.startsWith(folder) || wanted.search || wanted.hash) throw new Error("not the worker's folder");
+      const answer = await read(wanted.href);
+      port.postMessage({ id, status: answer.status, type: answer.headers.get("Content-Type") ?? "" });
+      const reader = answer.body?.getReader();
+      for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
+        const bytes = part.value.byteOffset === 0 && part.value.byteLength === part.value.buffer.byteLength ? part.value.buffer : part.value.slice().buffer;
+        port.postMessage({ id, part: bytes }, [bytes]);
+      }
+      port.postMessage({ id, end: true });
+    } catch {
+      port.postMessage({ id, failed: true });
+    }
+  };
+  window.Worker = class Worker extends EventTarget {
+    #real = null;
+    #waiting = [];
+    #ended = false;
+    #copy = "";
+    onmessage = null;
+    onmessageerror = null;
+    onerror = null;
+    constructor(address, options) {
+      super();
+      const wanted = where(address);
+      if (!/^https?:$/u.test(wanted.protocol)) return new Started(address, options);
+      for (const kind of ["message", "messageerror", "error"]) this.addEventListener(kind, (event) => this[`on${kind}`]?.call(this, event));
+      const folder = new URL(".", wanted).href;
+      void (async () => {
+        const answer = await read(wanted.href);
+        if (!answer.ok) throw new Error(`the worker's script didn't come (${answer.status})`);
+        const script = (await answer.text()).replaceAll("self.location.href", JSON.stringify(wanted.href));
+        if (this.#ended) return;
+        const copy = URL.createObjectURL(new Blob([`(${readsThroughPage})(${JSON.stringify(folder)});\n`, script], { type: "text/javascript" }));
+        const real = new Started(copy, { name: options?.name });
+        this.#copy = copy;
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = ({ data }) => void handOver(port1, folder, data);
+        real.postMessage({ leafenWorkerReads: true }, [port2]);
+        real.onmessage = (event) => this.dispatchEvent(new MessageEvent("message", { data: event.data, ports: [...event.ports] }));
+        real.onmessageerror = () => this.dispatchEvent(new MessageEvent("messageerror"));
+        real.onerror = (event) => {
+          event.preventDefault();
+          this.dispatchEvent(new ErrorEvent("error", { message: event.message, filename: wanted.href, lineno: event.lineno, colno: event.colno, error: event.error }));
+        };
+        this.#real = real;
+        for (const sent of this.#waiting.splice(0)) real.postMessage(...sent);
+      })().catch((error) => {
+        if (!this.#ended) this.dispatchEvent(new ErrorEvent("error", { message: String(error?.message ?? error), filename: wanted.href, error }));
+      });
+    }
+    postMessage(...sent) {
+      if (this.#ended) return;
+      if (this.#real) this.#real.postMessage(...sent);
+      else this.#waiting.push(sent);
+    }
+    terminate() {
+      this.#ended = true;
+      this.#waiting = [];
+      this.#real?.terminate();
+      if (this.#copy) URL.revokeObjectURL(this.#copy);
+    }
+  };
+}
+
+// Runs first in such a worker, before the studio's script: what the worker
+// fetches of its folder asks the page that started it, over the port that
+// page sends first.
+function readsThroughPage(folder) {
+  let port = null;
+  let count = 0;
+  const waiting = new Map();
+  self.addEventListener("message", (event) => {
+    if (port || !event.data?.leafenWorkerReads || !event.ports[0]) return;
+    event.stopImmediatePropagation();
+    port = event.ports[0];
+    port.onmessage = ({ data }) => {
+      const one = waiting.get(data.id);
+      if (!one) return;
+      if ("status" in data) {
+        one.head = true;
+        one.answered(new Response(data.status === 204 ? null : one.body, { status: data.status, headers: { "Content-Type": data.type || "application/octet-stream" } }));
+      } else if (data.part) {
+        one.parts.enqueue(new Uint8Array(data.part));
+      } else {
+        waiting.delete(data.id);
+        if (data.end) one.parts.close();
+        else if (one.head) one.parts.error(new TypeError("Failed to fetch"));
+        else one.failed(new TypeError("Failed to fetch"));
+      }
+    };
+  });
+  const fetched = self.fetch.bind(self);
+  self.fetch = (input, options) => {
+    const address = String(typeof input === "string" ? input : (input?.url ?? input));
+    if (!port || (options?.method ?? input?.method ?? "GET") !== "GET" || !address.startsWith(folder)) return fetched(input, options);
+    return new Promise((answered, failed) => {
+      const id = (count += 1);
+      const one = { answered, failed, head: false };
+      one.body = new ReadableStream({ start: (parts) => void (one.parts = parts) });
+      waiting.set(id, one);
+      port.postMessage({ id, address });
+    });
+  };
 }

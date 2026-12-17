@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -61,53 +60,9 @@ func startAccessSite(t *testing.T, program string, env ...string) *accessSite {
 		t.Fatal(err)
 	}
 	s := &accessSite{program: program, dir: dir, door: door}
-	s.server = serveWithEnvironment(t, program, dir, port, door, env)
+	s.server = serve(t, t, program, dir, port, door, env...)
 	s.origin = s.server.origin
 	return s
-}
-
-// serveWithEnvironment is serve with env added to the server's environment.
-func serveWithEnvironment(t *testing.T, program, dir string, port, door int, env []string) *server {
-	t.Helper()
-	logFile, err := os.Create(dir + ".log")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer logFile.Close()
-	address := "127.0.0.1:" + strconv.Itoa(port)
-	s := &server{origin: "http://" + address, log: logFile.Name(), exited: make(chan error, 1)}
-	s.cmd = exec.Command(program, "--dir", dir, "serve", "--http", address)
-	s.cmd.Env = append(environment(door), env...)
-	s.cmd.Stdout, s.cmd.Stderr = logFile, logFile
-	if err := s.cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	go func() { s.exited <- s.cmd.Wait() }()
-	t.Cleanup(func() {
-		s.stop()
-		if t.Failed() {
-			s.showLog(t)
-		}
-	})
-	deadline := time.Now().Add(serverStart)
-	for {
-		var health struct {
-			Status string `json:"status"`
-		}
-		if status, err := request(http.MethodGet, s.origin+apiPath+"/health", "", nil, &health); err == nil &&
-			status == http.StatusOK && health.Status == "ok" {
-			return s
-		}
-		select {
-		case err := <-s.exited:
-			s.exited <- err
-			t.Fatalf("the server stopped before it answered: %v", err)
-		case <-time.After(250 * time.Millisecond):
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the server's health didn't answer ok within %s", serverStart)
-		}
-	}
 }
 
 // leafen runs one of the program's commands on the site's folder, as its

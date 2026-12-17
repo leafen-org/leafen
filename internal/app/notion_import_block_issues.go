@@ -43,10 +43,14 @@ func readNotionImportBlockIssues(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
-	limit, err := notionImportBlockIssueLimit(event.Request.URL.Query().Get("limit"))
-	cursor := event.Request.URL.Query().Get("cursor")
-	if err != nil || len(cursor) > maxNotionImportBlockIssueCursorBytes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the block result range.")
+	rawLimit, cursor := event.Request.URL.Query().Get("limit"), event.Request.URL.Query().Get("cursor")
+	limit, err := notionImportBlockIssueLimit(rawLimit)
+	if err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,
+			refusalMessage("Check the block result query.", queryCountProblem("limit", notionImportBlockIssueItems, rawLimit)))
+	}
+	if len(cursor) > maxNotionImportBlockIssueCursorBytes {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the block result query.", queryCursorProblem))
 	}
 	stored := []storedNotionImportBlockIssue{}
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))

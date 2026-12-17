@@ -32,6 +32,7 @@ func registerScheduledBackupRestoreRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore", requestScheduledBackupRestore)
 	event.Router.DELETE(apiRoot+"/admin/backups/schedule/restore", cancelScheduledBackupRestore)
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore/undo", requestScheduledBackupRestoreUndo)
+	event.Router.POST(apiRoot+serviceRestorePath, requestServiceRestore)
 	event.Router.POST(scheduledBackupRestoreRestartPath, restartForWaitingRestore)
 }
 
@@ -68,30 +69,43 @@ func listScheduledBackupSnapshots(event *core.RequestEvent) error {
 	// Why the backups can't be read says what the place answered
 	// (backup_failure_reason.go).
 	secrets := scheduledBackupSecrets(event.App, schedule)
-	store, err := openScheduledBackupStore(event.Request.Context(), event.App, schedule)
-	if err != nil {
-		apiErrorBecause(event, backupFailureReason(err, secrets...), backupFailureCause(err))
-		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable,
-			"Couldn't read the backups: "+backupFailureReason(err, secrets...)+".", err)
-	}
-	defer closeScheduledBackupStore(store)
-	snapshots, err := listBackupSnapshotsIn(store, secret)
-	if err != nil {
+	ctx, app := event.Request.Context(), event.App
+	snapshots, err := readBackupPlaceAnswering(app, schedule, func(heard *replicaPlaceHeard) ([]administratorScheduledBackupSnapshot, error) {
+		store, err := openScheduledBackupStore(ctx, app, schedule)
+		if err != nil {
+			return nil, err
+		}
+		defer closeScheduledBackupStore(store)
+		store = heard.over(store)
+		snapshots, err := listBackupSnapshotsIn(store, secret)
+		if err != nil {
+			return nil, err
+		}
+		// Another server's backups in the place show apart from this server's
+		// (scheduled_backup_writer.go).
+		if err := markOtherServerSnapshots(app, store, snapshots); err != nil {
+			return nil, errBackupWritersUnread{err}
+		}
+		return snapshots, nil
+	})
+	if errors.As(err, &errBackupWritersUnread{}) {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
+	} else if err != nil {
 		apiErrorBecause(event, backupFailureReason(err, secrets...), backupFailureCause(err))
 		return apiErrorFrom(event, http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups: "+backupFailureReason(err, secrets...)+".", err)
-	}
-	// Another server's backups in the place show apart from this server's
-	// (scheduled_backup_writer.go).
-	if err := markOtherServerSnapshots(event.App, store, snapshots); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
 	}
 	list.Snapshots = snapshots
 	return event.JSON(http.StatusOK, list)
 }
 
+// errBackupWritersUnread is this server's own record of its backups not read,
+// where the place was.
+type errBackupWritersUnread struct{ error }
+
 // listBackupSnapshotsIn lists a place's whole snapshots, newest first: when
-// each was made, how much it holds, and whether it is sealed and opens with
-// the secret given. A place with no backups yet lists none.
+// each was made, how much it holds, whether it is sealed and opens with the
+// secret given, and whether its list is damaged, which nothing opens. A
+// place with no backups yet lists none.
 func listBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSecret) ([]administratorScheduledBackupSnapshot, error) {
 	snapshots := []administratorScheduledBackupSnapshot{}
 	root := scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName)
@@ -109,11 +123,23 @@ func listBackupSnapshotsIn(store scheduledBackupStore, secret scheduledBackupSec
 		}
 		item := administratorScheduledBackupSnapshot{Name: entry.Name}
 		item.Sealed = !scheduledBackupStoreExists(store, scheduledBackupStoreJoin(path, scheduledBackupManifestName))
-		if source, err := openScheduledBackupSnapshotWith(store, scheduledBackupRootName, path, "", secret); err == nil {
+		source, err := openScheduledBackupSnapshotWith(store, scheduledBackupRootName, path, "", secret)
+		// A place that broke off as it was read is not a backup the secret
+		// doesn't open.
+		if errors.Is(err, errBackupPlaceCut) {
+			return nil, err
+		}
+		// Nothing opens one whose list is damaged: no secret, nor waiting.
+		item.Damaged = errors.Is(err, errBackupListDamaged)
+		if err == nil {
 			item.Readable, item.CreatedAt, item.Files = true, source.manifest.CreatedAt, len(source.manifest.Files)
 			item.Bytes = source.manifest.Database.Bytes
 			for _, file := range source.manifest.Files {
 				item.Bytes += file.Bytes
+			}
+			// The services whose files it holds, any of which comes back alone.
+			for _, service := range source.manifest.Services {
+				item.Services = append(item.Services, service.Service)
 			}
 		}
 		snapshots = append(snapshots, item)
@@ -143,6 +169,18 @@ func requestScheduledBackupRestore(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil || !restoreSnapshotNameValid(strings.TrimSpace(input.Snapshot)) {
 		return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupInputInvalid, "Choose a backup to restore.")
 	}
+	return restoreFromSnapshot(event, strings.TrimSpace(input.Snapshot),
+		func(work string, source scheduledBackupSnapshotSource, name string, now time.Time) error {
+			return stageRestore(work, source, name, now)
+		})
+}
+
+// restoreFromSnapshot opens the snapshot by its name in the backups' place
+// and has stage put it together beside the data, apart from the request,
+// leaving the note the next start follows: the whole server's data, or a
+// service's alone (backup_restore_service_screen.go).
+func restoreFromSnapshot(event *core.RequestEvent, name string,
+	stage func(work string, source scheduledBackupSnapshotSource, name string, now time.Time) error) error {
 	schedule, err := loadScheduledBackup(event.App)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
@@ -172,12 +210,12 @@ func requestScheduledBackupRestore(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
 	}
-	name := strings.TrimSpace(input.Snapshot)
 	// Read apart from the request, which may be answered first.
 	store, err := openScheduledBackupStore(context.WithoutCancel(event.Request.Context()), event.App, schedule)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backups.", err)
 	}
+	store = restoreBackupStore(event.App, schedule, store)
 	defer func() {
 		if !handed {
 			closeScheduledBackupStore(store)
@@ -185,10 +223,15 @@ func requestScheduledBackupRestore(event *core.RequestEvent) error {
 	}()
 	source, err := openScheduledBackupSnapshotWith(store, scheduledBackupRootName,
 		scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName, name), "", secret)
-	if err != nil {
+	if code := restoreUnopened(err); err != nil && code != "" {
+		reason := backupFailureReason(err, scheduledBackupSecrets(event.App, schedule)...)
+		apiErrorBecause(event, reason, backupFailureCause(err))
+		return answerRestoreFailure(event, code, restoreDamagedMessage, reason)
+	} else if err != nil {
 		return apiError(event, http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "That backup can't be opened.")
 	}
 	source.writers, _ = scheduledBackupWritersOf(event.App.DataDir())
+	source.requestedBy = requestingAdministrator(event)
 	// A key's call asks its person once the backup opens
 	// (user_key_acting_ask.go); whether it holds what its list says shows
 	// only as it is put together.
@@ -202,7 +245,7 @@ func requestScheduledBackupRestore(event *core.RequestEvent) error {
 		operation: "scheduled-backup",
 		stage: func(_ context.Context, progress *backupProgress) error {
 			source.progress = progress
-			return stageRestore(work, source, name, time.Now())
+			return stage(work, source, name, time.Now())
 		},
 		release: func() { closeScheduledBackupStore(store) },
 		codeOf:  snapshotRestoreFailureCode,
@@ -211,18 +254,24 @@ func requestScheduledBackupRestore(event *core.RequestEvent) error {
 			if err == nil {
 				return answerRestoreRequest(event, schedule)
 			}
-			var refused restoreRefused
-			message := "Couldn't put the backup together"
-			switch code := snapshotRestoreFailureCode(err); {
-			case errors.As(err, &refused):
-				// The refusal says why itself.
-				message, reason = "That backup can't be restored here: "+refused.message, ""
-			case code == errorCodeScheduledBackupSnapshotUnavailable:
-				message = "That backup doesn't hold what its list says"
-			}
-			return answerRestoreFailure(event, snapshotRestoreFailureCode(err), message, reason)
+			return answerSnapshotRestoreFailure(event, err, reason)
 		},
 	})
+}
+
+// answerSnapshotRestoreFailure answers a snapshot's restore that stopped:
+// refused here, the backup damaged, or what its place or this server said.
+func answerSnapshotRestoreFailure(event *core.RequestEvent, err error, reason string) error {
+	var refused restoreRefused
+	code, message := snapshotRestoreFailureCode(err), "Couldn't put the backup together"
+	switch {
+	case errors.As(err, &refused):
+		// The refusal says why itself.
+		message, reason = "That backup can't be restored here: "+refused.message, ""
+	case code == errorCodeScheduledBackupSnapshotUnavailable:
+		message = restoreDamagedMessage
+	}
+	return answerRestoreFailure(event, code, message, reason)
 }
 
 // snapshotRestoreFailureCode is why a snapshot couldn't be put together, as
@@ -235,13 +284,15 @@ func snapshotRestoreFailureCode(err error) string {
 	if code := restorePlaceFailureCode(err); code != "" {
 		return code
 	}
-	if errors.Is(err, errRestoreAssemble) {
+	if errors.Is(err, errRestoreAssemble) && damagedBackup(err) {
 		return errorCodeScheduledBackupSnapshotUnavailable
 	}
 	return errorCodeScheduledBackupRestoreFailed
 }
 
-// errRestoreAssemble is a backup that doesn't hold what its list says.
+// errRestoreAssemble is a backup that couldn't be put together: it doesn't
+// hold what its list says, unless its place or this server stopped it
+// (backup_place_read.go).
 var errRestoreAssemble = errors.New("the backup doesn't hold what its list says")
 
 // stageRestore puts a snapshot together in the restore's work folder and
@@ -249,36 +300,40 @@ var errRestoreAssemble = errors.New("the backup doesn't hold what its list says"
 // to undo the restore, and the snapshot's comes in. prepare, if given, works
 // on the put-together data before the note is left.
 func stageRestore(work string, source scheduledBackupSnapshotSource, name string, now time.Time, prepare ...func(staged string) error) error {
+	if err := requireRestoreSwitch(restoreWorkDataDir(work)); err != nil {
+		return err
+	}
 	staged := filepath.Join(work, restoreStagedName)
-	if err := errors.Join(os.RemoveAll(staged), os.MkdirAll(staged, 0o700)); err != nil {
+	if err := newRestoreFolder(staged); err != nil {
 		return err
 	}
 	if _, err := source.assemble(staged); err != nil {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		return errors.Join(errRestoreAssemble, err)
 	}
 	source.progress.step(backupProgressStepFinishing, 0, 0)
 	if err := stagedRestoreRefusal(staged); err != nil {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		return err
 	}
 	// It comes in knowing it is the backup it was restored from
 	// (restored_last_backup.go).
 	if err := noteRestoredBackup(filepath.Join(staged, dataDatabaseFile), source, name); err != nil {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		return err
 	}
 	for _, step := range prepare {
 		if err := step(staged); err != nil {
-			_ = os.RemoveAll(staged)
+			_ = dropRestoreFolder(staged)
 			return err
 		}
 	}
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: name, SHA256: source.manifestSHA256,
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
+		RequestedBy: source.requestedBy,
 	}); err != nil {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		return err
 	}
 	return nil
@@ -313,6 +368,7 @@ func requestScheduledBackupRestoreUndo(event *core.RequestEvent) error {
 	if err := writeRestoreFile(restoreWorkDir(event.App.DataDir()), restorePendingName, pendingRestore{
 		Kind: restoreKindUndo, Phase: restorePhaseReady, Snapshot: state.Snapshot,
 		Source: state.Before, Keep: restoreUndonePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
+		RequestedBy: requestingAdministrator(event),
 	}); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't ask for the undo.", err)
 	}
@@ -343,8 +399,9 @@ func cancelScheduledBackupRestore(event *core.RequestEvent) error {
 		if err := os.Remove(filepath.Join(work, restorePendingName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't undo the restore.", err)
 		}
-		if pending.Kind == restoreKindRestore {
-			_ = os.RemoveAll(filepath.Join(work, restoreStagedName))
+		if pending.Kind == restoreKindRestore || pending.Kind == restoreKindReset || pending.Kind == restoreKindService {
+			_ = dropRestoreFolder(filepath.Join(work, restoreStagedName))
+			dropServiceRestore(event.App.DataDir(), *pending)
 		}
 	}
 	return event.JSON(http.StatusOK, administratorScheduledBackupResult{Schedule: projectScheduledBackupWithRestore(event.App, schedule)})
@@ -396,12 +453,16 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 		return projected
 	}
 	projected.RestoreRestart = restoreRestartMode(app)
+	// Each service's file, as it opened and was last put back alone (backup_restore_service_screen.go).
+	projected.Services = projectDataServices(app)
 	if pending != nil {
 		projected.RestorePending, projected.RestorePendingSnapshot = pending.Kind, pending.Snapshot
+		projected.RestorePendingService = pending.Service
 	} else if failure := readRestoreFailure(app.DataDir()); failure != nil {
 		// One that couldn't finish at the last start (restore_pending_broken.go).
 		projected.RestoreFailed, projected.RestoreFailedSnapshot = failure.Kind, failure.Snapshot
 		projected.RestoreFailedAt = time.UnixMilli(failure.FailedAt).UTC().Format(time.RFC3339)
+		projected.RestoreFailedCause = failure.Cause
 	}
 	if state != nil {
 		restoredAt := time.UnixMilli(state.RestoredAt).UTC()

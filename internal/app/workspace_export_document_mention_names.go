@@ -1,8 +1,6 @@
 package app
 
 import (
-	"strings"
-
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -33,7 +31,7 @@ type workspaceExportMentionNames struct {
 // of one of the server's pages at any of its addresses, which the export
 // then links as the page it is (server_own_origins.go); "" for any other.
 func (names *workspaceExportMentionNames) ownPageLink(link string) string {
-	if !strings.Contains(link, "/p/") {
+	if pagesPageIndex(link) < 0 {
 		return ""
 	}
 	if names.own == nil {

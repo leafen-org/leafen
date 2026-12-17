@@ -19,10 +19,16 @@ const OUTBOX_VALUE_CONTEXT = "leafen-outbox-value";
 const OPENED_TOGETHER_BYTES = 128 * 1024;
 
 // The main thread given back for a moment, as afterPress.ts yieldToPress does (this module imports nothing at run
-// time): the browser's scheduler resumes the read ahead of other tasks, else the next task.
+// time): the browser's scheduler resumes the read ahead of other tasks for no longer than a long task since those
+// waiting last ran (a reply or message from the server, a timer), then, and where there is no such scheduler, the task
+// after them.
+const AHEAD_MS = 50;
+let behindAt = Number.NEGATIVE_INFINITY;
 const yieldToPress = (): Promise<void> => {
   const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
-  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  const now = performance.now();
+  if (typeof scheduler?.yield === "function" && now - behindAt < AHEAD_MS) return scheduler.yield();
+  behindAt = now;
   return new Promise((resolve) => {
     const channel = new MessageChannel();
     channel.port1.onmessage = () => {

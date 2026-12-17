@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion no longer accepts this connection’s token. Add a new one.",
   "notionUnreachable": "Couldn’t reach Notion. Check that this server can reach the internet, then try again.",
   "notionLimited": "Notion asked to wait: too many requests for now. Try again in a little while.",
+  "notionLimitedWithWait": "Notion asked to wait: too many requests for now.",
+  "notionBlocked": "Notion has blocked this connection’s API access, and trying again won’t lift it. Contact Notion support.",
   "notionFailed": "Notion didn’t answer the request. Try again in a little while.",
   "cantScanRoots": "Couldn’t scan Notion roots",
   "fileRetryFinished": "File copy retry finished: {{copied}} copied, {{skipped}} skipped.",
@@ -496,7 +498,7 @@
     "leafenCard": "Restore an archive exported from Leafen",
     "subtitle": "Bring your data into Leafen from files or other apps",
     "toolsTitle": "Import from other tools",
-    "toolsDescription": "Apps move content from other tools"
+    "toolsDescription": "Page plugins move content from other tools"
   },
   "kindWindow": {
     "title": "Import {{name}} into Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "To import again, open the {{name}} card under “Import from other tools”.",
     "peopleKept_one": "{{count}} Notion person kept their Notion name. Match them to a member in Settings → People → Imported people.",
     "peopleKept_other": "{{count}} Notion people kept their Notion names. Match them to members in Settings → People → Imported people.",
-    "peopleKeptOpen": "Open Imported people"
+    "peopleKeptOpen": "Open Imported people",
+    "peopleNotInvited_one": "{{count}} Notion person wasn’t invited yet, as too many invitations are waiting, and kept their Notion name. Once those invited join, waiting invitations are canceled, or an administrator makes their account, importing again invites them.",
+    "peopleNotInvited_other": "{{count}} Notion people weren’t invited yet, as too many invitations are waiting, and kept their Notion names. Once those invited join, waiting invitations are canceled, or an administrator makes their accounts, importing again invites the rest from there.",
+    "peopleNotInvitedOpen": "See waiting invitations",
+    "peopleMailLater_one": "The invitation mail of {{count}} invited Notion person goes later, around {{time}}. To reach them sooner, copy their invite link in Settings → People.",
+    "peopleMailLater_other": "The invitation mail of {{count}} invited Notion people goes later, in turn, the last around {{time}}. To reach them sooner, copy their invite links in Settings → People.",
+    "peopleMailUnsent_one": "No invitation mail went to {{count}} invited Notion person. Copy their invite link in Settings → People and pass it on.",
+    "peopleMailUnsent_other": "No invitation mail went to {{count}} invited Notion people. Copy their invite links in Settings → People and pass them on.",
+    "peopleInviteRefused_one": "{{count}} Notion person wasn’t let into the workspace, by this server’s rules or their organization’s. Once an administrator changes them, importing again invites them.",
+    "peopleInviteRefused_other": "{{count}} Notion people weren’t let into the workspace, by this server’s rules or their organization’s. Once an administrator changes them, importing again invites them."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "almost done",
     "leftAbout": "About {{time}} left",
     "leftAlmostDone": "Almost done",
+    "notionWaiting": "Notion asked Leafen to wait for now. It goes on by itself in about {{time}}.",
+    "notionWaitingShort": "Notion asked Leafen to wait for now. It goes on by itself shortly.",
     "durationHours_one": "{{count}} hour",
     "durationHours_other": "{{count}} hours",
     "durationMinutes_one": "{{count}} minute",
@@ -732,6 +745,7 @@
     "open": "Open the imported page",
     "failure": {
       "provider": "Notion rejected or didn’t respond to a request. Try again in a little while.",
+      "providerBlocked": "Notion has blocked this connection’s API access, and trying again won’t lift it. Once Notion support lifts it, try again; what was already moved stays.",
       "tokenRejected": "Notion no longer accepts the connection’s token. Copy the integration’s token again (or create a new one) and connect it, then try again; what was already moved stays.",
       "connection": "The Notion connection can’t be used: the integration was removed or its token changed. Connect it again, then try again.",
       "scope": "Notion didn’t let the connection read the pages you chose. Share them with the integration again, then try again.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Move from {{name}}",
     "stagingName": "Moving from {{name}}",
-    "bundleRefused": "Couldn’t import the bundle. Try creating it again in the app.",
-    "bundleRefusedWhy": "Couldn’t import the bundle — {{detail}}. Fix it in the app and create it again.",
-    "bundleUnreadable": "Couldn’t read the bundle file the app made. Try creating it again in the app.",
-    "bundleNotFitting": "Leafen can’t import some parts of the bundle the app made. Create it again in the app, and if that doesn’t help, tell the app’s maker.",
+    "bundleRefused": "Couldn’t import the bundle. Try creating it again in the plugin.",
+    "bundleRefusedWhy": "Couldn’t import the bundle — {{detail}}. Fix it in the plugin and create it again.",
+    "bundleUnreadable": "Couldn’t read the bundle file the plugin made. Try creating it again in the plugin.",
+    "bundleNotFitting": "Leafen can’t import some parts of the bundle the plugin made. Create it again in the plugin, and if that doesn’t help, tell the plugin’s maker.",
     "bundleStopped": "Leafen stopped while bringing the bundle in. Try again.",
     "chooseRoot": "Select the top page to move",
     "again": "Importing again from the new bundle",
     "againLead": "Runs the last plan again: what’s new comes in, what changed in {{name}} is updated, and what you changed in this workspace stays.",
     "earlier": "You’ve moved from this tool into this workspace before. Moving the same content again continues that import; anything else is moved separately.",
     "earlierFailed": "Couldn’t load what was moved from this tool before",
+    "driveVaults": "Obsidian vaults in your drive",
+    "driveVaultsFailed": "Couldn’t load the vaults in your drive",
+    "driveVaultsUnread_one": "Couldn’t read {{count}} vault in your drive",
+    "driveVaultsUnread_other": "Couldn’t read {{count}} vaults in your drive",
+    "driveVaultGetting": "Getting the {{name}} vault from your drive…",
+    "driveVaultFailed": "Couldn’t get the {{name}} vault from your drive. Choose it again to retry.",
     "staging": {
       "place": "Creating a place to import into",
       "upload": "Uploading the bundle",
       "import": "Checking and importing the bundle"
     },
     "stagingLead": "When it finishes, a draft of what moves appears. This place is deleted once the import is done.",
-    "findTitle": "Find more apps",
-    "findMore": "Apps that move from other tools",
-    "findFirst": "Apps that move from tools like Obsidian",
+    "findTitle": "Find more plugins",
+    "findMore": "Plugins that move from other tools",
+    "findFirst": "Plugins that move from tools like Obsidian",
     "scanning": "Reading the {{name}} bundle…",
     "scanContinues": "You can close this window. Leafen keeps reading the {{name}} bundle; open it again to see what moves.",
-    "scanFailed": "Reading the bundle stopped. Send it again from the app.",
+    "scanFailed": "Reading the bundle stopped. Send it again from the plugin.",
     "draftLead": "Moves everything as it came from {{name}}. Check what moves and where it goes.",
     "filesSkipped_one": "{{count}} file couldn’t be moved.",
     "filesSkipped_other": "{{count}} files couldn’t be moved.",
@@ -868,7 +888,7 @@
       "finish": "finishing templates and rows’ history"
     },
     "failure": {
-      "file": "A file from {{name}} couldn’t be copied. Try again; if it keeps failing, leave the file out and send it again from the app.",
+      "file": "A file from {{name}} couldn’t be copied. Try again; if it keeps failing, leave the file out and send it again from the plugin.",
       "people": "Matching {{name}}’s people to members stopped. Try again from Settings → Import."
     }
   },

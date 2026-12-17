@@ -11,7 +11,6 @@ import (
 	"unicode"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/google/uuid"
 	"golang.org/x/text/cases"
@@ -102,11 +101,11 @@ func registerCustomEmojiRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+customEmojiItemPath, getCustomEmoji)
 	event.Router.GET(apiRoot+customEmojiByIDPath, getCustomEmojiByID)
 	event.Router.POST(apiRoot+customEmojiCollectionPath, createCustomEmoji).
-		Bind(apis.BodyLimit(customEmojiMutationBodyBytes))
+		Bind(requestBodyLimit(customEmojiMutationBodyBytes))
 	event.Router.PATCH(apiRoot+customEmojiItemPath, renameCustomEmoji).
-		Bind(apis.BodyLimit(customEmojiMutationBodyBytes))
+		Bind(requestBodyLimit(customEmojiMutationBodyBytes))
 	event.Router.DELETE(apiRoot+customEmojiItemPath, deleteCustomEmoji).
-		Bind(apis.BodyLimit(customEmojiMutationBodyBytes))
+		Bind(requestBodyLimit(customEmojiMutationBodyBytes))
 }
 
 func createCustomEmoji(event *core.RequestEvent) error {

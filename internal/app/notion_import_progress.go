@@ -170,14 +170,21 @@ func notionImportProgressOfFor(ctx context.Context, app core.App, job storedJob,
 		}
 		progress.InnerRead, progress.InnerTotal = bodies.ofRows(run).innerReads(counted)
 	}
+	// While Notion holds its connection, until when; its time left counts
+	// the wait (notion_import_wait.go).
+	waitingUntil := notionImportWaitingUntil(app, payload.ConnectionID)
+	if !waitingUntil.IsZero() {
+		progress.WaitUntil = waitingUntil.UnixMilli()
+	}
 	switch {
 	case run.EndsAt > 0:
 		// Its bar fills by the same reckoning (notionMigrationTimeShare), and
 		// the line beside it says why it is far from the time said
 		// (notion_migration_time_said.go).
 		now := time.Now()
-		progress.MinutesLeft = notionMigrationMinutesLeft(&run, now)
-		progress.TimeShare = notionMigrationTimeShare(run, now)
+		waited := notionMigrationWaitedEstimate(run, waitingUntil)
+		progress.MinutesLeft = notionMigrationMinutesLeft(&waited, now)
+		progress.TimeShare = notionMigrationTimeShare(waited, now)
 		// The same share in whole percent, its unit in its name, for an
 		// answer an agent reads: timeShare counts thousandths for the bar,
 		// and an agent said 63 of them as "63%" (2026-11-23).
@@ -291,6 +298,11 @@ func notionImportProgressText(job notionImportJob, now time.Time) string {
 	}
 	if still := now.Sub(time.UnixMilli(progress.ChangedAt)); progress.ChangedAt > 0 && still >= 5*time.Minute {
 		text += " Its counts haven't moved for " + notionMigrationDuration(accountLanguageEn, int(still.Minutes())) + "; the run keeps trying by itself."
+	}
+	// Notion holding the connection is said, as the import window says it
+	// (notion_import_wait.go).
+	if progress.WaitUntil > now.UnixMilli() {
+		text += " Notion asked Leafen to wait; the run goes on by itself at " + time.UnixMilli(progress.WaitUntil).UTC().Format(time.RFC3339) + "."
 	}
 	return strings.TrimSpace(text)
 }

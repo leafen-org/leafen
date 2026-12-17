@@ -102,6 +102,10 @@
   "errors": {
     "notAllowed": "Ovu promjenu u diskusiji ne možete napraviti.",
     "changed": "Diskusija se u međuvremenu promijenila. Pokušajte ponovno.",
+    "gone": "Ovaj komentar ili rasprava u međuvremenu su izbrisani na drugom mjestu.",
+    "replyKeptInPageField": "Ova rasprava je u međuvremenu izbrisana na drugom mjestu, pa je odgovor koji ste pisali premješten u polje „Dodaj komentar” na stranici.",
+    "resolvedMeanwhile": "Ova rasprava je u međuvremenu već riješena na drugom mjestu.",
+    "reopenedMeanwhile": "Ova rasprava je u međuvremenu već ponovno otvorena na drugom mjestu.",
     "failed": "Nije moguće promijeniti diskusiju. Pokušajte ponovno.",
     "suggestFailed": "Nije moguće ostaviti prijedlog. Pokušajte ponovno.",
     "loadFailed": "Nije moguće učitati komentare. Pokušajte ponovno."

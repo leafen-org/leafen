@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -183,7 +184,8 @@ func listOrganizationManagedUsers(event *core.RequestEvent) error {
 	}
 	if filter.TwoStep != "" && filter.TwoStep != organizationManagedUserTwoStepTOTP &&
 		filter.TwoStep != organizationManagedUserTwoStepNone {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, "Check the 2-step verification filter.")
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, leafen.RefusalMessage("Check the 2-step verification filter.",
+			fmt.Sprintf("twoStep is %s or %s, or left out, not %.80q", organizationManagedUserTwoStepTOTP, organizationManagedUserTwoStepNone, filter.TwoStep)))
 	}
 	after, err := decodeManagedUsersCursor(values.Get("cursor"))
 	if err != nil {
@@ -395,8 +397,9 @@ func managedUsersError(event *core.RequestEvent, err error, stage string) error 
 	case errors.Is(err, errManagedUserDeletionConfirm):
 		return leafen.APIError(event, http.StatusBadRequest, errorCodeManagedUserDeletionConfirm, "Type the person's email to delete them.")
 	case errors.Is(err, errManagedUserDeletionBlocked):
-		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserDeletionBlocked,
-			"This person owns an organization with other people's workspaces; a server administrator deletes the account.")
+		blocked := managedUserDeletionBlocked{}
+		errors.As(err, &blocked)
+		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserDeletionBlocked, blocked.message())
 	case errors.Is(err, errManagedUserDeletionStarted):
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserDeletionStarted, "The deletion has already started.")
 	case errors.Is(err, errManagedUserHeldElsewhere):

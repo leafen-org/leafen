@@ -1,3 +1,4 @@
+import { commentPlacesDrawn } from "@/lib/pagePlacesDrawn";
 import { caretBesideLine } from "./caretBesideLine";
 
 // The caret crosses between a page's title and its body by line, keeping
@@ -54,11 +55,14 @@ function lineOf(field: HTMLElement, edge: "first" | "last"): Box | null {
  */
 function bodyFirstField(title: HTMLElement, pageId: string): HTMLElement | null | undefined {
   const selector = `[data-editor-page="${CSS.escape(pageId)}"]`;
+  const takes = (candidate: HTMLElement) => candidate.isContentEditable && candidate.getClientRects().length > 0;
   for (let around = title.parentElement; around; around = around.parentElement) {
     const body = around.querySelector(selector);
     if (!body) continue;
-    const field = [...body.querySelectorAll<HTMLElement>("[data-rt-editable]")].find((candidate) => (
-      candidate.isContentEditable && candidate.getClientRects().length > 0));
+    // Its first line takes text as a rule: the lines of a page of 30,000 were
+    // all gathered only for the first to be taken, some 25 ms at CPU ×2.
+    const first = body.querySelector<HTMLElement>("[data-rt-editable]");
+    const field = first && takes(first) ? first : [...body.querySelectorAll<HTMLElement>("[data-rt-editable]")].find(takes);
     return field ?? (body.querySelector("[data-block-id]") ? undefined : null);
   }
   return null;
@@ -66,13 +70,19 @@ function bodyFirstField(title: HTMLElement, pageId: string): HTMLElement | null 
 
 /**
  * The field for a new comment between the page's title and its body — a
- * database page's "댓글 추가", always open — when the page shows one.
+ * database page's "댓글 추가", always open — when the page shows one: the
+ * one nearest the title, in a place drawn for the page's discussion
+ * (pagePlacesDrawn.ts).
  */
 function titleCommentField(title: HTMLElement, pageId: string): HTMLElement | null {
-  const host = `page-comments-inline-${CSS.escape(pageId)}`;
-  const selector = `:is([id^="${host}-"], [id="${host}"]) [data-comments-composer] [contenteditable="true"]`;
+  const host = `page-comments-inline-${pageId}`;
+  const fields = commentPlacesDrawn().filter((place) => place.id === host || place.id.startsWith(`${host}-`))
+    .map((place) => place.querySelector<HTMLElement>('[data-comments-composer] [contenteditable="true"]'))
+    .filter((field): field is HTMLElement => field !== null);
   for (let around = title.parentElement; around; around = around.parentElement) {
-    const field = around.querySelector<HTMLElement>(selector);
+    const within = around;
+    const field = fields.filter((candidate) => within.contains(candidate))
+      .reduce<HTMLElement | null>((first, candidate) => (!first || candidate.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING ? candidate : first), null);
     if (field) return field.getClientRects().length > 0 ? field : null;
   }
   return null;

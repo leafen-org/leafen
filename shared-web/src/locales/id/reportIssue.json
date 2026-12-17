@@ -1,0 +1,7 @@
+{
+  "title": "Terjadi kesalahan.",
+  "detail": "Coba lagi. Jika masalah berlanjut, laporkan dengan referensi di bawah ini.",
+  "reference": "Referensi kesalahan: {{reference}}",
+  "retry": "Coba lagi",
+  "report": "Laporkan masalah"
+}

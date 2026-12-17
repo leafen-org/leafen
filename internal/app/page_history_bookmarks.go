@@ -3,13 +3,13 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -27,9 +27,9 @@ var errPageHistoryBookmarkMissing = errors.New(errorCodePageHistoryBookmarkMissi
 func registerPageHistoryBookmarkRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+pageHistoryBookmarkListPath, listPageHistoryBookmarks)
 	event.Router.POST(apiRoot+pageHistoryBookmarkCreatePath, createPageHistoryBookmark).
-		Bind(apis.BodyLimit(pageHistoryBookmarkMaxBodyBytes))
+		Bind(requestBodyLimit(pageHistoryBookmarkMaxBodyBytes))
 	event.Router.PATCH(apiRoot+pageHistoryBookmarkUpdatePath, updatePageHistoryBookmark).
-		Bind(apis.BodyLimit(pageHistoryBookmarkMaxBodyBytes))
+		Bind(requestBodyLimit(pageHistoryBookmarkMaxBodyBytes))
 	event.Router.DELETE(apiRoot+pageHistoryBookmarkDeletePath, deletePageHistoryBookmark)
 }
 
@@ -85,7 +85,8 @@ func listPageHistoryBookmarks(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	if pageID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history bookmark.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the page history bookmark.",
+			queryPathProblem))
 	}
 	after, err := decodeTimeIDCursor(event.Request.URL.Query().Get("cursor"))
 	if err != nil {
@@ -129,11 +130,13 @@ func createPageHistoryBookmark(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := pageHistoryBookmarkCreateRequest{}
 	if err := event.BindBody(&input); err != nil || pageID == "" || strings.TrimSpace(input.VersionID) == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history bookmark.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the page history bookmark.",
+			firstNonempty(requestBodyProblem("bookmark", err), "versionId is empty: the ID of the version it marks, as the page's history lists it")))
 	}
 	name, valid := pageHistoryBookmarkName(input.Name)
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history bookmark.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the page history bookmark.",
+			fmt.Sprintf("name is at most %d characters, on one line", pageHistoryBookmarkNameMaxChars)))
 	}
 	response := pageHistoryBookmarkResponse{}
 	err := event.App.RunInTransaction(func(txApp core.App) error {
@@ -190,19 +193,24 @@ func updatePageHistoryBookmark(event *core.RequestEvent) error {
 	var sent struct {
 		Name *string `json:"name"`
 	}
-	if err := rereadableRequestBody(event); err != nil || event.BindBody(&input) != nil || event.BindBody(&sent) != nil ||
-		pageID == "" || bookmarkID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history bookmark.")
+	err := rereadableRequestBody(event)
+	if err == nil {
+		err = errors.Join(event.BindBody(&input), event.BindBody(&sent))
+	}
+	if err != nil || pageID == "" || bookmarkID == "" {
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the page history bookmark.",
+			firstNonempty(requestBodyProblem("bookmark", err), queryPathProblem)))
 	}
 	if sent.Name == nil {
 		return refuseMissingInput(event, errorCodePageHistoryInvalid, "name", "the bookmark's new name, \"\" to clear it.")
 	}
 	name, valid := pageHistoryBookmarkName(input.Name)
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history bookmark.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the page history bookmark.",
+			fmt.Sprintf("name is at most %d characters, on one line", pageHistoryBookmarkNameMaxChars)))
 	}
 	response := pageHistoryBookmarkResponse{}
-	err := event.App.RunInTransaction(func(txApp core.App) error {
+	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if _, err := authorizePageHistoryRestore(txApp, user.Id, pageID); err != nil {
 			return err
 		}
@@ -239,7 +247,8 @@ func deletePageHistoryBookmark(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	bookmarkID := strings.TrimSpace(event.Request.PathValue("bookmarkId"))
 	if pageID == "" || bookmarkID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history bookmark.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the page history bookmark.",
+			queryPathProblem))
 	}
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		if _, err := authorizePageHistoryRestore(txApp, user.Id, pageID); err != nil {

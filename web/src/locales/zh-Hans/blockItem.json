@@ -246,7 +246,13 @@
     "replaceNamed": "替换 {{fileName}}",
     "loadFailed": "文件加载失败。",
     "downloadBlocked": "你的组织已阻止文件下载",
-    "downloadUnavailable": "无法下载"
+    "downloadUnavailable": "无法下载",
+    "saveCopyToDrive": "将副本保存到云端硬盘",
+    "savingCopyToDrive": "正在将“{{name}}”的副本保存到我的云端硬盘…",
+    "savedCopyToDrive": "已将副本保存到我的云端硬盘",
+    "openInDrive": "在云端硬盘中打开",
+    "copyToDriveFailed": "无法将副本保存到云端硬盘。",
+    "copyToDriveNoRoom": "你的云端硬盘空间已满，因此未能保存副本。"
   },
   "childPage": {
     "iconFailed": "无法更改页面图标",
@@ -584,12 +590,15 @@
     "phoneChoose": "选择文件"
   },
   "appBlock": {
-    "mark": "应用",
-    "markNamed": "应用 · {{app}}",
-    "markHint": "由此应用在其独立框架中显示；它只能看到此页面上该应用可读取的内容。",
+    "mark": "页面插件",
+    "platformMark": "应用",
+    "markNamed": "页面插件 · {{app}}",
+    "platformMarkNamed": "应用 · {{app}}",
+    "markHint": "由此插件在自己的框架中显示；它只能看到该插件可读取的此页面内容。",
+    "platformMarkHint": "由此应用在其独立框架中显示；它只能看到此页面上该应用可读取的内容。",
     "more": "更多",
-    "loading": "正在打开应用…",
-    "signedOut": "应用区块不会在已发布的页面上显示。",
+    "loading": "正在打开区块…",
+    "signedOut": "此区块不会在已发布的页面上显示。",
     "openInLeafen": "在 Leafen 中打开"
   },
   "blockEmpty": {

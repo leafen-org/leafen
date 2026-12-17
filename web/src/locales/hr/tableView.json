@@ -174,8 +174,9 @@
   "appEditor": {
     "label": "Prikazuje",
     "leafen": "Leafenov vlastiti",
-    "mark": "Aplikacija · {{app}}",
-    "unavailable": "Aplikacija koja se ovdje ne može koristiti"
+    "mark": "Dodatak za stranice · {{app}}",
+    "platformMark": "Aplikacija · {{app}}",
+    "unavailable": "Uređivač koji ovdje ne možete koristiti"
   },
   "editRowTitle": "Uredi naslov: {{title}}",
   "editTitle": "Uredi",

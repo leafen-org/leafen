@@ -125,7 +125,7 @@ func checkSuggestionBlock(app core.App, authorization commentAuthorization, bloc
 		return "", err
 	}
 	if _, ok := suggestionBlockTypes[block.Type]; !ok {
-		return "", errCommentInvalid
+		return "", commentInvalid("blockId names a %s block, whose text takes no suggestion", block.Type)
 	}
 	return graphBlockSuggestion(block.Content), nil
 }

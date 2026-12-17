@@ -15,6 +15,7 @@
     { "goName": "commentDeletionRead", "tsName": "readCommentDeletion", "method": "GET", "path": "/pages/{pageId}/comment-deletions/{jobId}" },
     { "goName": "commentDeletionContinue", "tsName": "continueCommentDeletion", "method": "POST", "path": "/pages/{pageId}/comment-deletions/{jobId}" },
     { "goName": "notificationInboxList", "tsName": "listNotificationInbox", "method": "GET", "path": "/workspaces/{workspaceId}/notifications" },
+    { "goName": "notificationInboxAcross", "tsName": "listNotificationInboxAcross", "method": "GET", "path": "/notifications" },
     { "goName": "notificationActivitySync", "tsName": "syncNotificationActivities", "method": "POST", "path": "/workspaces/{workspaceId}/notifications/sync" },
     { "goName": "notificationReadMutate", "tsName": "mutateNotificationRead", "method": "POST", "path": "/workspaces/{workspaceId}/notifications/read" },
     { "goName": "notificationReadGet", "tsName": "getNotificationReadSettlement", "method": "GET", "path": "/workspaces/{workspaceId}/notification-read-settlements/{settlementId}" },
@@ -350,7 +351,8 @@
         { "goName": "ItemTitle", "jsonName": "itemTitle", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ItemIcon", "jsonName": "itemIcon", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ItemIconType", "jsonName": "itemIconType", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Changes", "jsonName": "changes", "goType": "[]notificationPropertyChange", "tsType": "NotificationPropertyChange[]", "optional": true }
+        { "goName": "Changes", "jsonName": "changes", "goType": "[]notificationPropertyChange", "tsType": "NotificationPropertyChange[]", "optional": true },
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -359,7 +361,8 @@
       "fields": [
         { "goName": "Property", "jsonName": "property", "goType": "notificationChangedProperty", "tsType": "NotificationChangedProperty" },
         { "goName": "Before", "jsonName": "before", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" },
-        { "goName": "After", "jsonName": "after", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" }
+        { "goName": "After", "jsonName": "after", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" },
+        { "goName": "RelationTitles", "jsonName": "relationTitles", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "description": "A relation's pages before and after, by name, those the reader can open." }
       ]
     },
     {
@@ -404,6 +407,29 @@
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "WithoutAccess", "jsonName": "withoutAccess", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "notificationInboxAcrossResponse",
+      "tsName": "NotificationInboxAcrossResponse",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]notificationInboxRecord", "tsType": "NotificationInboxRecord[]" },
+        { "goName": "ActorProfiles", "jsonName": "actorProfiles", "goType": "[]commentActorProfile", "tsType": "CommentActorProfile[]" },
+        { "goName": "UnreadCount", "jsonName": "unreadCount", "goType": "int", "tsType": "number" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" },
+        { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Workspaces", "jsonName": "workspaces", "goType": "[]notificationInboxAcrossWorkspace", "tsType": "NotificationInboxAcrossWorkspace[]" },
+        { "goName": "Unreached", "jsonName": "unreached", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "notificationInboxAcrossWorkspace",
+      "tsName": "NotificationInboxAcrossWorkspace",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "UnreadCount", "jsonName": "unreadCount", "goType": "int", "tsType": "number" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" }
       ]
     },
     {

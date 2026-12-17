@@ -1,3 +1,5 @@
+//go:build !ios && !android
+
 package main
 
 import (
@@ -13,8 +15,9 @@ import (
 // back in): the system checks the owner — Touch ID, Face ID or the
 // device's password, Windows Hello or the Windows account's password — and
 // the shell then makes a one-time device code inside the server, which the
-// window joins with. Where the system has no such check (Android), the
-// window says where else a code comes from. A sign-in the window lost
+// window joins with. Where the system has no such check, the window says
+// where else a code comes from. A phone app runs no server of its own, so it
+// has none of this. A sign-in the window lost
 // without its person signing out needs no check: the window signs the person
 // who set the server up back in by itself (SignInBack).
 type DeviceOwner struct {

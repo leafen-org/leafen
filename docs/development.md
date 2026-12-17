@@ -58,6 +58,16 @@ go build -trimpath -buildvcs=false -tags leafen_core -o dist/leafen-core ./deskt
 The core never imports the module; `node scripts/check-organization-boundary.mjs`
 checks that.
 
+An app that carries only some of the screens' parts builds the Web with two
+more values (`web/scripts/carried-parts.mjs`): `LEAFEN_LOCALE_BUNDLES`, the
+language bundles to keep (`locales/<language>/<bundle>.json`, their names
+comma-separated, or `all`), each other one built empty; and
+`LEAFEN_DOCUMENT_FONTS=off`, which leaves the documents' own faces (the serif
+and the monospace) out. Unset, the build carries everything, as the server
+and the desktop app take it. The phone apps run no Leafen server: the
+desktop package's server and the files that call it are built for computers
+alone, and a phone build lays its own files on the package in their place.
+
 ## Run the frontend development loop
 
 Start the native API with a disposable data directory:
@@ -125,6 +135,27 @@ Files under `contracts/` are the shared Go/TypeScript wire authority. Scripts
 under `scripts/generate-*-wire.mjs` generate both declarations. Do not hand-edit
 a generated file or change only one language's view of a payload.
 
+The messenger, the drive and the office editors speak their originals' APIs
+(Slack's Web API, Google Drive's) to their screens. A resource's calls are
+written once, with the original's own names, in
+`contracts/<service>-<resource>-wire.json`, and one generator,
+`scripts/generate-service-wire.mjs`, writes every such contract's Go records
+into the service's package and its `*Wire.generated.ts` into the service's
+screens (`messenger-web/src`, `drive-web/src`, `office-web/src`): the
+methods' names, what each answers, its live events and the records they are
+made of. A record may hold another contract's of the same service (a
+conversation its newest message, a file its permissions, a shared drive its
+creator): the Go shares one package and the TypeScript imports it from that
+contract's file. The messenger's screens read a contracted method's answer as
+its contract types it (`callMethod` in `messenger-web/src/api.ts`), and its
+server answers with the generated records (`slackapi.Answer`); what it passes
+on inside itself as a JSON object (a message on the live line, in an app's
+event) is made from the record too (`slackapi.Fields`). The drive's server
+answers with its records as well, a request's `fields` keeping some of a
+record's fields at any depth (`internal/drive/v3/wire.go`), and the drive's
+and the office's screens read a file, who has it, the requests for access to
+it and a shared drive as the drive's contracts type them.
+
 The Web build runs each generator with `--check`. To change a contract, update
 the neutral contract, run its generator without `--check`, and then repeat the
 complete build.
@@ -133,23 +164,48 @@ complete build.
 
 Schema changes are ordered migrations. The first is the schema baseline
 (`internal/app/schema_baseline.go`): the schema the migrations up to version
-831 left, kept in `internal/app/schema_baseline.json` and applied by a new data
-root in one step, which records it as version 831. The migrations after it, from
-832 on, are in `internal/app/schema_migration_definitions_0832.go`; a new one goes
-at the end with the next version, and its checksum is a constant beside it. An
-existing data root applies the ones it lacks; a new one applies the baseline and
-then each later migration.
+831 left, kept in `internal/app/schema_baseline.json` and applied in one step,
+which records it as version 831. The migrations after it are
+in `internal/app/schema_migration_definitions_NNNN.go` files, each named by the
+first version it holds (832, 967, 969, …) and joined in that order by
+`productMigrations` in `internal/app/schema_migration_definitions.go`. A new
+one goes at the end of the last file with the next version, and its checksum is
+a constant beside it; a new file starts at a migration's version, is joined at
+the end of `productMigrations`, and leaves the files before it as they are. An
+existing data root applies the ones it lacks, one by one.
 
-The baseline stays as it is: adding a migration changes nothing in it. Only the
-instance export policy's schema version follows the last migration: run
+A new data root takes them all in one step: the new data roots' baseline
+(`internal/app/schema_baseline_fresh.go`) holds what the schema baseline and
+every later migration leave on a fresh database, kept in
+`internal/app/schema_baseline_fresh.json`, and the new data root records each of
+those migrations as applied. Run one by one, every `ALTER TABLE` has SQLite read
+the whole schema again, which made a first start take seconds. A new migration
+has it stamped again, which runs the migrations one by one on a fresh database
+in a scratch folder, records what they leave, and checks that a fresh database
+given the stamp comes out the same before writing it:
+
+```sh
+go run ./cmd/leafen-schema-baseline -stamp
+```
+
+It builds the server, so run it after a Web build. Until it's stamped again the
+Web build fails (`scripts/check-schema-baseline.mjs`), and a new data root takes
+the stamp as far as it reaches and runs the later migrations one by one. Where
+two branches each added a migration and stamped it, stamp it again after
+merging them.
+
+The schema baseline stays as it is: adding a migration changes nothing in it.
+The instance export policy's schema version follows the last migration: run
 `node scripts/generate-schema-migration-impact.mjs --write`, which the Web build
 checks. A migration that adds a table the instance export carries
 (`internal/app/instance_product_export_policy.go`) puts the export's change
 tracking triggers on it with `trackInstanceProductExportSourceRevisions` once it
-has created the table. The Web build fails when the baseline file isn't the one
-the Go code names (`scripts/check-schema-baseline.mjs`). To check that it
-still fits this build's PocketBase and that a fresh database takes it and the
-later migrations and passes their checks:
+has created the table. The Web build fails when the schema baseline file isn't
+the one the Go code names. To check that it still fits this build's
+PocketBase, that a fresh database takes it and the later migrations one by one
+and passes their checks, and that a fresh database given the new data roots'
+baseline is the same — `sqlite_master` and every table, row for row, but for
+times and what each server makes its own:
 
 ```sh
 go run ./cmd/leafen-schema-baseline
@@ -159,7 +215,8 @@ The baseline replaces PocketBase's own `users` table and collection, and holds
 them as PocketBase made them when it was recorded. A PocketBase update that
 changes them stops a new data root's start instead of losing the change: update
 the baseline's statements for it, then record what they replace again with
-`go run ./cmd/leafen-schema-baseline -write`. A migration that takes out or
+`go run ./cmd/leafen-schema-baseline -write`, and stamp the new data roots'
+baseline again. A migration that takes out or
 reshapes something the baseline made names it in `schemaBaselineRetired`
 (`internal/app/schema_baseline_standing.go`), whose check otherwise holds every
 later migration to the baseline's tables, columns, indexes and triggers.
@@ -213,11 +270,88 @@ adapters.
 A change to an established surface belongs in `web/src/` and must keep its
 direct style, asset, locale, focus, and error-state dependencies coherent.
 
+The documents' screens (`web/`), a service's own screens (`messenger-web/`,
+`drive-web/`, `office-web/`) and the frame an installed app's screen opens in
+(`platform-web/`) are web apps of their own, each with its own design, and none imports
+another's code. What they truly share lives in `shared-web/src/`: TypeScript
+and CSS that each app builds with its own packages, so they import none but
+React and the icons' (below), which an app that takes such a file depends on. It holds the sign-in this browser keeps on the
+server, with its renewals and its end (`authSessionStore.ts`); requests to the server as that person
+(`signedInRequests.ts`), with the one line a service's screen goes to the
+sign-in screen by once the server no longer takes the login, or holds it to
+its first steps (a password to choose, 2-step verification),
+`signInAnewOnceEnded()`; the sign-in side's addresses, the way there with
+nobody logged in, `leaveForSignIn()`, and the one way a
+service's screen logs the person out, `openSignOut(place)` from the press
+(`commonSignIn.ts`);
+which server the page works with (`serverOrigin.ts`); turning push to this
+browser on and off — the permission, the subscription of the service worker
+that shows it and the server's keeping of it for the person signed in, with
+a service's name when it wants its own pushes alone (`desktopPush.ts`); the generated sign-in
+wire types (`authWire.generated.ts`, from `contracts/auth-wire.json`); the
+languages and which one a person reads (`languages.ts`) — each app loads its
+own words for it; how a screen reads a text file it draws or brings in, whose
+letters may be in UTF-8, UTF-16 or Korean CP949 (`readText.ts`); what a
+service keeps on the person's device for when the server doesn't answer, and
+whose it is (`keptByServices.ts`: a service that keeps something is a line of
+its list, and a logout, an account's deletion and a login the server ended
+take it away, what was changed there and not sent only once the person is
+asked); and the declarations of the faces the server bundles, a
+sheet a face (`faces/`, generated with the documents' by
+`web/scripts/vendor-typography-fonts.mjs`; a face only a service's screens
+draw, the messenger's Lato, is in none of the documents' sheets). The server serves the faces' files
+once, for every app, at `/fonts/leafen/`: an app draws a face by importing its
+sheet, its build leaving those addresses as they are
+(`build.rolldownOptions.external`) and its development server passing them on
+to a Leafen server. The documents keep importing these by their earlier names under
+`web/src/`, each of which hands the shared one on.
+
+It holds, too, Leafen's one set of icons for the services' screens
+(`icons.tsx`): Phosphor's glyphs (`@phosphor-icons/react`, the release the
+documents' own icons draw from), each named for what it shows or means, at
+the original service's size for its place, in the regular weight with the
+fill for a chosen or on state only, their lines heavier below 18px as the
+documents' small marks are, in the text's colour. A service keeps the
+original service's icon places and draws each from this set; it never
+imports Phosphor itself. The set imports React and Phosphor, which come from
+the app that builds it: each service's `vite.config.ts` takes them from its
+own folder (`resolve.dedupe`), and each app's `tsconfig.json` reads their
+types there (`paths`).
+
+`node scripts/check-web-app-boundaries.mjs`, part of the web build, fails
+when an app imports another app's code, when a service's screens import
+anything but their own folder and the shared one, or Phosphor, when a shared
+file imports anything outside it but the packages the set imports, when an
+app takes a shared file without depending on the packages it imports, when
+the apps lock Phosphor at different releases, and when an app's screens call
+the browser's clipboard themselves rather than the shared one way
+(`shared-web/src/copyText.ts` for a text, `copyParts.ts` for a picture, rich
+text or a text still being made — it also works over plain http, where the
+browser's clipboard is missing); the documents' editor keeps its own way for
+what it copies of a page (`web/src/lib/clipboard.ts`).
+
+A service's screens are built with the service's own packages, never the
+documents': `npm --prefix messenger-web ci` and then
+`npm --prefix messenger-web run build` make `messenger-web/dist`, which the
+server embeds and serves under `/messenger/`;
+`npm --prefix drive-web ci` and `npm --prefix drive-web run build` make
+`drive-web/dist`, served under `/drive/`, and
+`npm --prefix office-web ci` and `npm --prefix office-web run build` make
+`office-web/dist`, the office's pages — each kind's home and the editors
+around the engines the program carries (`catalog-apps/office-editor` and
+`builtin-apps/hwp-viewer`, served by `internal/drive/engine_packages.go`) —
+served under `/office/` beside it. `npm --prefix platform-web ci` and
+`npm --prefix platform-web run build` make `platform-web/dist`, the frame the
+app platform draws each installed app's screen in, served under `/a/` when the
+server runs the platform. A tree without such a build still builds the server;
+that service's pages then say the build isn't there.
+
 ## Third-party notices
 
 `web/notices/` holds the license notices of everything Leafen is distributed
-with: the packages bundled into the web client, the Go modules linked into the
-executable and into the desktop apps, and the libraries in the built-in
+with: the packages bundled into the web clients (every web app's), the fonts
+they draw in, the Go modules linked into the executable and into the desktop apps, and the
+libraries in the built-in
 apps' screens the executable carries — one
 file per edition, each naming only what that edition holds.
 `THIRD-PARTY-NOTICES.txt` is Leafen's with the app platform;
@@ -225,13 +359,15 @@ file per edition, each naming only what that edition holds.
 App Store's), which carries no app runtime and, of the built-in
 apps, only the PDF reader its file preview uses. The executable embeds its
 edition's file and serves it at `/THIRD-PARTY-NOTICES.txt` (the login
-screen's foot and settings' server accounts link it beside the source and the
+screen's foot and settings' This device link it beside the source and the
 license for everyone — AGPL-3.0's section 13 — and the server admin page's version
 line beside the source; `web/embed.go`, `web/src/components/LegalNotice.tsx`), the
 container image copies it to `/usr/share/licenses/leafen/` and the packaged
 executables carry it beside `LICENSE` and `NOTICE`. After changing a
 dependency, run `node scripts/generate-third-party-notices.mjs` (it needs the
-web build, `web/node_modules` and the Go module cache); `--check` fails when a committed
+web build, `web/node_modules`, another web app's `node_modules` —
+`messenger-web/`, `drive-web/`, `office-web/` — when it bundles a package the documents'
+screens don't, and the Go module cache); `--check` fails when a committed
 file is stale, and the script stops on a license it can't name, for review.
 
 Code copied or closely followed from another project — its code, not only
@@ -331,7 +467,9 @@ To check a downloaded file, in the folder that holds it and `SHA256SUMS`:
 
 ### Desktop packages
 
-After the web build, `node scripts/package-desktop.mjs --target <os>-<arch>`
+After the web builds — the documents' and each service's (`messenger-web`,
+`drive-web`, `office-web`, `platform-web`), which the app's own server
+serves — `node scripts/package-desktop.mjs --target <os>-<arch>`
 writes the system's files to `dist/desktop` and prints each one's kind,
 SHA-256 and size for the [desktop update list](release-lists.md#the-desktop-update-list).
 macOS gets two: the zipped app (`app-zip`), which the app updates itself from,
@@ -340,7 +478,7 @@ zipped (`app-zip` too), which people download and the zip updates itself
 from; `--msix` adds the Microsoft Store's package (`msix`), which the store
 updates. The package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `0.9.1-dev`) instead, which starts without the
+development build (version `0.10.0-dev`) instead, which starts without the
 production keys, to try the steps.
 
 `--check` makes no package and needs no web build: it runs the same steps
@@ -509,14 +647,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:0.9.1 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.9.1 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:0.10.0 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.10.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.9.1` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.10.0` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.9.1
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.10.0
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -562,5 +700,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.9.1-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.10.0-dev docker compose up -d
 ```

@@ -1,8 +1,9 @@
 /* The outside address's example (outsideAddressGuideScreens.tsx): a
  * computer's window beside a phone, Leafen's workspace drawn in grey lines,
- * a browser that can't reach it, and a chat app on the internet. Colors come
- * from the player's --rec-* palette; the phone and Leafen's step are the
- * Tailscale guide's (TailscaleAddressGuide.module.css). */
+ * a browser that can't reach it, and an AI app's chat on the internet
+ * (guide/GuideChat.module.css). Colors come from the player's --rec-*
+ * palette; the phone and Leafen's step are the Tailscale guide's
+ * (TailscaleAddressGuide.module.css). */
 
 .pair {
   display: flex;
@@ -109,32 +110,7 @@
   background: linear-gradient(135deg, transparent 46%, var(--rec-text3) 46% 54%, transparent 54%);
 }
 
-.chat {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 14px;
-}
-
-.ask,
 .answer {
-  max-width: 85%;
-  padding: 6px 9px;
-  border-radius: 10px;
-  font-size: 9.5px;
-  line-height: 1.45;
-}
-
-.ask {
-  align-self: flex-end;
-  background: var(--rec-chip-bg);
-  color: var(--rec-text);
-}
-
-.answer {
-  align-self: flex-start;
-  color: var(--rec-text);
   animation: pageIn 0.5s ease-out 1.2s both;
 }
 

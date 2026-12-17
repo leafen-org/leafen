@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -19,13 +20,13 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportUpload(event *core.Reque
 	}
 	input := workspaceArchiveImportUploadPrepareInput{}
 	if err := event.BindBody(&input); err != nil {
-		return workspaceArchiveUploadInvalid(event)
+		return workspaceArchiveUploadInvalid(event, bodyRefusalReason("archive upload", err))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.Filename = strings.TrimSpace(input.Filename)
 	input.SHA256 = strings.ToLower(strings.TrimSpace(input.SHA256))
 	if !validWorkspaceArchiveUploadInput(input) {
-		return workspaceArchiveUploadInvalid(event)
+		return workspaceArchiveUploadInvalid(event, workspaceArchiveUploadProblem(input))
 	}
 	if existing, found, err := r.workspaceArchiveUploadJob(
 		user.Id, workspaceID, input.RequestID, input.SHA256,
@@ -45,7 +46,7 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportUpload(event *core.Reque
 		Size: input.Bytes, ContentType: workspaceExportArchiveMIME,
 	}
 	if err := normalizeProductFileUploadInput(&uploadInput); err != nil {
-		return workspaceArchiveUploadInvalid(event)
+		return workspaceArchiveUploadInvalid(event, refusalReason(err))
 	}
 	release := acquireProductFileOperationLock(
 		productFileOperationScopedNamespace(productFileOperationUploadRequest, user.Id),
@@ -104,7 +105,7 @@ func (r *durableJobRunner) completeWorkspaceArchiveImportUpload(event *core.Requ
 	}
 	input := workspaceArchiveImportUploadCompleteInput{}
 	if err := event.BindBody(&input); err != nil {
-		return workspaceArchiveUploadInvalid(event)
+		return workspaceArchiveUploadInvalid(event, bodyRefusalReason("archive upload", err))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	uploadID := strings.TrimSpace(event.Request.PathValue("uploadId"))
@@ -164,7 +165,7 @@ func (r *durableJobRunner) cancelWorkspaceArchiveImportUpload(event *core.Reques
 	}
 	input := workspaceArchiveImportUploadCompleteInput{}
 	if err := event.BindBody(&input); err != nil {
-		return workspaceArchiveUploadInvalid(event)
+		return workspaceArchiveUploadInvalid(event, bodyRefusalReason("archive upload", err))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	uploadID := strings.TrimSpace(event.Request.PathValue("uploadId"))
@@ -244,13 +245,27 @@ func workspaceArchiveUploadNamed(event *core.RequestEvent, requestID, uploadID s
 	}
 	if !validProductFileUploadRequestID(requestID) {
 		apiErrorAbout(event, nil, apiErrorField{Name: "requestId", Problem: "required: the requestId the upload was prepared with"})
-		return false, workspaceArchiveUploadInvalid(event)
+		return false, workspaceArchiveUploadInvalid(event, "requestId is the one the upload was prepared with")
 	}
 	return true, nil
 }
 
-func workspaceArchiveUploadInvalid(event *core.RequestEvent) error {
-	return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, "Check the Leafen archive details.")
+func workspaceArchiveUploadInvalid(event *core.RequestEvent, reason string) error {
+	return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, refusalMessage("Check the Leafen archive details.", reason))
+}
+
+// workspaceArchiveUploadProblem is why an archive can't be sent as described.
+func workspaceArchiveUploadProblem(input workspaceArchiveImportUploadPrepareInput) string {
+	if problem := newIDProblem("requestId", input.RequestID, fileTransferRequestIDChars); problem != "" {
+		return problem
+	}
+	switch {
+	case filepath.Base(input.Filename) != input.Filename || !strings.HasSuffix(strings.ToLower(input.Filename), ".zip"):
+		return "filename is the archive's name without folders, ending in .zip"
+	case input.Bytes <= 0 || input.Bytes > maxNativeFileSize:
+		return fmt.Sprintf("bytes is the archive's size, 1 to %d, not %d", int64(maxNativeFileSize), input.Bytes)
+	}
+	return "sha256 is the archive's SHA-256 hash, 64 characters of 0–9 and a–f"
 }
 
 func workspaceArchiveUploadState(

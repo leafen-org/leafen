@@ -180,6 +180,8 @@ type databaseAutomationDefinitionResponse struct {
 \tRevision int \`json:"revision"\`
 \tNextRunAt string \`json:"nextRunAt,omitempty"\`
 \tPausedReason string \`json:"pausedReason,omitempty"\`
+\tPausedStep *int \`json:"pausedStep,omitempty"\`
+\tPausedDetail string \`json:"pausedDetail,omitempty"\`
 \tCreatedBy string \`json:"createdBy,omitempty"\`
 \tCreatedAt int64 \`json:"createdAt"\`
 \tUpdatedAt int64 \`json:"updatedAt"\`
@@ -226,7 +228,7 @@ export type DatabaseAutomationTrigger = DatabaseAutomationEventTrigger | Databas
 export type DatabaseAutomationDefinitionWire = {
   id: string; workspaceId: string; pageId: string; databaseId: string; name: string;
   scope: DatabaseAutomationScope; triggerType: typeof databaseAutomationTriggerTypes[number]; trigger: DatabaseAutomationTrigger; actionDocument: Record<string, unknown>;
-  status: typeof databaseAutomationStatuses[number]; revision: number; pausedReason?: string;
+  status: typeof databaseAutomationStatuses[number]; revision: number; pausedReason?: string; pausedStep?: number; pausedDetail?: string;
   nextRunAt?: string; createdBy?: string; createdAt: number; updatedAt: number;
 };
 export type DatabaseAutomationDefinitionInput = {

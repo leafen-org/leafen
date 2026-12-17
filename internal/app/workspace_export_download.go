@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/servedfiles"
 )
 
 func (r *durableJobRunner) downloadWorkspaceExport(event *core.RequestEvent) error {
@@ -87,7 +88,7 @@ func serveWorkspaceExportArtifact(
 	file *os.File,
 ) {
 	event.Response.Header().Set("Content-Type", artifact.ContentType)
-	event.Response.Header().Set("Content-Disposition", contentDisposition("attachment", artifact.Filename))
+	event.Response.Header().Set("Content-Disposition", servedfiles.Disposition("attachment", artifact.Filename))
 	event.Response.Header().Set("ETag", fmt.Sprintf("\"sha256:%s\"", artifact.SHA256))
 	event.Response.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Range, ETag")
 	event.Response.Header().Set("X-Content-Type-Options", "nosniff")

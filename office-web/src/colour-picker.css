@@ -1,0 +1,14 @@
+/* The custom colour picker (ColourPicker.tsx), as the original's: a 48 mark and a 48 dropper beside a 204×108 square rounded 8, a 12-high strip of hues under them. */
+.colour-picker { display: grid; grid-template-columns: 48px 1fr; gap: 12px; }
+.colour-picker-marks { display: grid; align-content: start; gap: 12px; }
+.colour-picker-mark { display: grid; place-items: center; box-sizing: border-box; inline-size: 48px; block-size: 48px; padding: 0; border-radius: 50%; color: var(--picker-black); font-size: 24px; }
+.colour-picker-mark.on-dark { color: var(--picker-white); }
+.colour-picker-marks .round { inline-size: 48px; block-size: 48px; border-radius: 50%; color: var(--muted); }
+.colour-picker-square { position: relative; block-size: 108px; border-radius: 8px; cursor: crosshair; touch-action: none;
+  background-image: linear-gradient(to top, var(--picker-black), transparent), linear-gradient(to right, var(--picker-white), transparent); }
+.colour-picker-handle { position: absolute; inline-size: 20px; block-size: 20px; margin-block-start: -10px; margin-inline-start: -10px; border: 2px solid var(--picker-white);
+  border-radius: 50%; box-shadow: 0 0 0 1px var(--shade-30); pointer-events: none; }
+.colour-picker-hue { grid-column: 1 / -1; block-size: 12px; margin: 0; border-radius: 8px; appearance: none;
+  background: linear-gradient(to right, var(--hue-0), var(--hue-60), var(--hue-120), var(--hue-180), var(--hue-240), var(--hue-300), var(--hue-0)); }
+.colour-picker-hue::-webkit-slider-thumb { inline-size: 12px; block-size: 24px; border: 2px solid var(--picker-white); border-radius: 6px; background: var(--thumb);
+  box-shadow: 0 0 0 1px var(--shade-30); appearance: none; }

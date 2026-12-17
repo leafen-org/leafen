@@ -43,7 +43,7 @@ func invitationMailMarkOf(secret, code string) string {
 func readInvitationLinkCode(app core.App, given string) (string, bool) {
 	given = strings.TrimSpace(given)
 	code, mark, marked := strings.Cut(given, invitationMailMarkSeparator)
-	if !marked || !strings.HasPrefix(code, signupInvitationTokenPrefix) {
+	if !marked || (!strings.HasPrefix(code, signupInvitationTokenPrefix) && !strings.HasPrefix(code, serviceInvitationTokenPrefix)) {
 		return given, false
 	}
 	secret, err := administratorSettingsSecret(app)

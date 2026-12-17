@@ -4,6 +4,9 @@ export type { LegalLinks } from "../runtimeConfigWire.generated";
 
 const UPSTREAM_REPOSITORY_URL = "https://github.com/leafen-org/leafen";
 
+/** The site's guide to starting Leafen, for whom has none yet (the phone app's first screen). */
+export const LEAFEN_SITE_START_URL = "https://leafen.org/docs/install";
+
 /**
  * A page of Leafen's own documentation (`docs/<path>` of its repository, with
  * a section's anchor after "#"): the one address every help link of the

@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "파일",
-      "closeWindow": "창 닫기"
+      "closeWindow": "창 닫기",
+      "switchService": "서비스 바꾸기",
+      "openOnWeb": "웹으로 열기",
+      "print": "인쇄"
     },
     "edit": {
       "title": "편집",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "보기",
-      "developerTools": "개발자 도구 토글"
+      "reload": "다시 불러오기",
+      "forceReload": "강제 새로고침",
+      "developerTools": "개발자 도구 토글",
+      "sidebar": "사이드바 표시/숨기기",
+      "zoomIn": "확대",
+      "zoomOut": "축소",
+      "actualSize": "실제 크기",
+      "fullScreen": "전체 화면 토글"
+    },
+    "history": {
+      "title": "기록",
+      "back": "뒤로",
+      "forward": "앞으로"
     },
     "window": {
       "title": "창",
@@ -73,7 +88,14 @@
     "keepInBackground": "백그라운드에서 계속 실행",
     "showImmediately": "즉시 표시"
   },
+  "caption": {
+    "minimize": "최소화",
+    "maximize": "최대화",
+    "restore": "복원",
+    "close": "닫기"
+  },
   "text": {
+    "menu": "글 메뉴",
     "addToDictionary": "사전에 추가",
     "disableSpellCheck": "맞춤법 검사 비활성화",
     "enableSpellCheck": "맞춤법 검사 활성화",
@@ -94,6 +116,11 @@
     "format": "형식:",
     "allFiles": "모든 파일"
   },
+  "page": {
+    "leaveAsk": "이 페이지를 유지하겠습니까?",
+    "leave": "페이지 나가기",
+    "stay": "페이지 유지"
+  },
   "fatal": {
     "windowFailed": "리펜 창을 열지 못했습니다: {{error}}",
     "webviewMissing": "리펜 창을 열려면 Microsoft Edge WebView2 런타임이 필요합니다. 확인을 누르면 런타임을 다운로드하는 페이지가 열립니다. 설치한 뒤 리펜을 다시 여세요."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "리펜은 장소에서 ‘현재 위치’를 선택할 때만 위치를 사용합니다.",
     "camera": "리펜은 서버의 QR 코드를 찍을 때만 카메라를 사용합니다.",
-    "faceId": "리펜은 이 휴대폰의 리펜에 다시 로그인할 때만 Face ID를 사용합니다."
+    "microphone": "리펜은 메신저의 클립·허들이나 마이크를 쓰는 앱처럼, 쓰고 있는 화면이 요청할 때만 마이크를 사용합니다.",
+    "computerCamera": "리펜은 메신저의 비디오 클립·허들이나 카메라를 쓰는 앱처럼, 쓰고 있는 화면이 요청할 때만 카메라를 사용합니다."
+  },
+  "phonePush": {
+    "newNotice": "새 알림"
   }
 }

@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} cseréje",
     "loadFailed": "Nem sikerült betölteni a fájlt.",
     "downloadBlocked": "A szervezete letiltja a fájlok letöltését.",
-    "downloadUnavailable": "Letöltés nem elérhető"
+    "downloadUnavailable": "Letöltés nem elérhető",
+    "saveCopyToDrive": "Másolat mentése a Drive-ba",
+    "savingCopyToDrive": "„{{name}}” másolatának mentése a Saját Drive-ba…",
+    "savedCopyToDrive": "Másolat elmentve a Saját Drive-ba",
+    "openInDrive": "Megnyitás a Drive-ban",
+    "copyToDriveFailed": "Nem sikerült másolatot menteni a Drive-ba.",
+    "copyToDriveNoRoom": "A meghajtódon elfogyott a tárhely, ezért a másolatot nem sikerült elmenteni."
   },
   "childPage": {
     "iconFailed": "Nem sikerült módosítani az oldal ikonját",
@@ -607,12 +613,15 @@
     "phoneChoose": "Fájl kiválasztása"
   },
   "appBlock": {
-    "mark": "Alkalmazás",
-    "markNamed": "Alkalmazás · {{app}}",
-    "markHint": "Ezt az alkalmazás a saját keretében jeleníti meg; csak azt látja, amit ebből az oldalból olvashat.",
+    "mark": "Oldalbővítmény",
+    "platformMark": "Alkalmazás",
+    "markNamed": "Oldalbővítmény · {{app}}",
+    "platformMarkNamed": "Alkalmazás · {{app}}",
+    "markHint": "Ezt a bővítmény a saját keretében jeleníti meg; csak azt látja, amit a bővítmény erről az oldalról olvashat.",
+    "platformMarkHint": "Ezt az alkalmazás a saját keretében jeleníti meg; csak azt látja, amit ebből az oldalból olvashat.",
     "more": "Továbbiak",
-    "loading": "Alkalmazás megnyitása…",
-    "signedOut": "Az alkalmazásblokkok nem jelennek meg a közzétett oldalon.",
+    "loading": "A blokk megnyitása…",
+    "signedOut": "Ez a blokk nem jelenik meg közzétett oldalon.",
     "openInLeafen": "Megnyitás a Leafenben"
   },
   "blockEmpty": {

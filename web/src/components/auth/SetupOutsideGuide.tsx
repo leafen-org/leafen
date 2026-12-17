@@ -11,11 +11,13 @@ import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
 export { useSetupStart } from "./SetupCodePlace";
 
 /**
- * A server not set up yet, opened from the outside internet without its
- * setup link: no code field, but what to do in
- * plain words — open it from the server's own network, where it asks no
- * code (internal/app/setup_same_network.go), at the address the server knows
- * there if it knows one; from outside, the setup link the install command
+ * A server not set up yet, opened from the outside internet — or at a public
+ * name through a proxy that doesn't say who visits — without its setup link:
+ * no code field, but what to do in plain words — what to open it at, as the
+ * address decides and not where the person is (someone at home came here by
+ * the public name): localhost or a private address, where it asks no code
+ * (internal/app/setup_same_network.go), and the address the server knows
+ * there if it knows one; or, outside too, the setup link the install command
  * printed in its own window, and where it shows again — the one command
  * that prints only it, where to click on a NAS or a desktop — or the words
  * to ask an agent for it (no person is sent to read the server's log for it).

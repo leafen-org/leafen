@@ -8,6 +8,14 @@ let hanging = 0;
 // The page they hang on, held still with its scrollbar's room while they do.
 let held: HTMLElement | null = null;
 const DRAWN_ROW_LOOKS = 120;
+// What each hanging panel hangs under.
+const docks = new WeakMap<HTMLElement, RefObject<HTMLElement | null>>();
+
+/** What a hanging panel hangs under, for a window that stands in its place
+ * to hang there itself, its column and top following the same row. */
+export function panelDock(panel: HTMLElement) {
+  return docks.get(panel);
+}
 
 /**
  * While a panel hangs, the page under it stands still and keeps its
@@ -103,6 +111,7 @@ export function useDockedPanelTop(dockRef: RefObject<HTMLElement | null> | undef
     let frame = 0, looks = 0;
     hanging += 1;
     const panel = panelRef?.current ?? null;
+    if (panel) docks.set(panel, dockRef);
     let gap: number | null = null, watched: HTMLElement | null = null;
     // The page's frame changing width moves the column with its end — the frame
     // a side peek had narrowed widening as the page made there opens whole.
@@ -144,6 +153,7 @@ export function useDockedPanelTop(dockRef: RefObject<HTMLElement | null> | undef
       window.removeEventListener("resize", schedule);
       resized?.disconnect();
       panel?.style.removeProperty("--dock-gap");
+      if (panel) docks.delete(panel);
       hanging -= 1;
       if (hanging === 0) holdPage(null);
     };

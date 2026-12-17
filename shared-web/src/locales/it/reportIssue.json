@@ -1,0 +1,7 @@
+{
+  "title": "Si è verificato un errore.",
+  "detail": "Riprova. Se il problema persiste, segnalalo con il riferimento di seguito.",
+  "reference": "Riferimento errore: {{reference}}",
+  "retry": "Riprova",
+  "report": "Segnala problema"
+}

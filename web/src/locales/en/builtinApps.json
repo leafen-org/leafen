@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul Documents",
-    "description": "Opens Hangul (HWP and HWPX) documents on pages to read and edit them without Hancom Office, saving them in their own format.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul Documents",
-          "newFiles": {
-            "0": {
-              "name": "Hangul document"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Import Toolbox",
     "description": "Moves spaces and notes from other tools into Leafen through the migration's plan and report: Confluence, Evernote, Logseq, SiYuan, Obsidian vaults and Markdown exports.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul Documents",
+    "description": "Opens Hangul (HWP and HWPX) documents on pages to read and edit them without Hancom Office, saving them in their own format.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul Documents",
+          "newFiles": {
+            "0": {
+              "name": "Hangul document"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "What waits for me",
-        "description": "Requests waiting for the person to decide."
+        "description": "Requests waiting for the person to decide, 50 at a time: give nextCursor as cursor for the next."
       },
       "overview": {
         "name": "Overview"
+      },
+      "more": {
+        "name": "More"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Mail",
-    "description": "Your mailbox on your organization's mail server or in Gmail: the inbox, each message, and mail you send after approving it — with a notice when new mail comes.",
+    "description": "Your mailbox on your organization's mail server or in Gmail: the inbox and your other folders, each message, and mail you send after approving it — with a notice when new mail comes.",
     "settings": {
       "imap": {
         "name": "Incoming mail server (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Inbox",
-        "description": "The newest messages in the person's inbox."
+        "description": "The newest messages in the person's inbox, or in another of their folders."
+      },
+      "folders": {
+        "name": "Folders",
+        "description": "The person's mail folders — inbox, sent mail, drafts, spam, trash, their own folders and Gmail labels — each with its special use and the id inbox and read take as folder; an answer with next holds only some: give next back as cursor for the rest."
       },
       "read": {
         "name": "Read a message",
-        "description": "One message's text, marked read."
+        "description": "One message's text, from the inbox or another folder, marked read."
       },
       "send": {
         "name": "Send mail",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "WebDAV drive",
     "description": "Opens Leafen's pages and files as folders in Finder, Windows Explorer and Office over WebDAV, with a place for your own and shared files.",
     "surfaces": {
       "importSources": {

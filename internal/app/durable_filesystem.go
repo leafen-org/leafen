@@ -45,7 +45,7 @@ func syncRestoredTree(root string, synchronize func(string) error) error {
 		if info.Mode().IsRegular() {
 			return synchronize(path)
 		}
-		if !info.IsDir() {
+		if !info.IsDir() && !storagePartLink(path) {
 			return fmt.Errorf("restore contains an unsupported entry: %s", filepath.Base(path))
 		}
 		return nil

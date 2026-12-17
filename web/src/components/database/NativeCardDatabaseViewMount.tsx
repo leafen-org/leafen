@@ -37,6 +37,7 @@ import type { DatabaseViewOpenMode, DatabaseViewSnapshot } from "./DatabaseView"
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { makeRowThatOpens } from "./newViewRow";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
+import type { ViewRowsTrash } from "./cardSelection";
 
 const schemaReadOwner: PropertyValueSchemaReadOwner = Object.freeze({ request: () => false, retire: () => {} });
 // An imported list view's settings over however many properties and
@@ -59,7 +60,9 @@ type Props = {
   relationValueContext?: PropertyValueReadContext;
   /** The database's sub-items, when on: a list nests them, cards follow their view's option. */
   subitems?: DatabaseSubitemsFeature | null;
-  onAddProperty?: (type: GraphProperty["type"], name: string, config?: Record<string, unknown>) => Promise<GraphProperty | null>;
+  /** `place`: the view as it shows the property made, written with it. */
+  onAddProperty?: (type: GraphProperty["type"], name: string, config?: Record<string, unknown>,
+    place?: (made: GraphProperty) => GraphView) => Promise<GraphProperty | null>;
   onError(error?: unknown): void;
   onOpenRow(rowId: string, mode: DatabaseViewOpenMode): void;
   openRowContextMenu(rowId: string, event: ReactMouseEvent<HTMLElement>, duplicate?: () => void): void;
@@ -70,7 +73,7 @@ type Props = {
   /** The toolbar's grouping settings, for a list group's "그룹 편집하기". */
   onOpenGroupSettings?(trigger: HTMLElement): void;
   /** Moves rows to the trash, for a list group's "휴지통으로 이동". */
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   duplicateRows?(rowIds: readonly string[], place?: CopiesPlace): Promise<readonly string[] | void>;
   /** Edits a value in place: a gallery card's property slots while its name is typed. */
   propertyCellEnvironment?: PropertyCellEnvironment;
@@ -365,12 +368,13 @@ export function NativeCardDatabaseViewMount({
 
   if (view.type === "calendar") {
     const calendarSnapshot: CalendarViewSnapshot = shared;
-    // The date chosen is a step of ⌘Z; the one a date property just made for it is written with, part of making it.
+    // The date chosen is a step of ⌘Z; a date property made for it is written with the calendar dated by it, in
+    // the one write that makes it and that ⌘Z takes back, kept out of the table the calendar left behind as another
+    // layout as one made from it is (madePropertyViews).
     const updateView = (next: GraphView, context: CalendarViewOperationContext, step?: boolean) => tableAdapter?.updateView(next, () => isCurrent(context), step) ?? Promise.resolve();
     const operations: CalendarViewOperations = {
-      async createDatePropertyAndSelect(name, context) {
-        const property = await onAddProperty?.("date", name);
-        if (property && isCurrent(context)) await updateView({ ...view, config: { ...view.config, calendarBy: property.id } }, context);
+      async createDatePropertyAndSelect(name) {
+        await onAddProperty?.("date", name, undefined, (made) => ({ ...view, config: { ...view.config, calendarBy: made.id } }));
       },
       createDatedRow: (dayKey, seeds, context) => {
         // The date the calendar shows by when it names none (CalendarView).

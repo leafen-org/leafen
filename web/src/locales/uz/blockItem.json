@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} ni almashtirish",
     "loadFailed": "Fayl yuklanmadi.",
     "downloadBlocked": "Tashkilotingiz fayl yuklab olishni bloklaydi",
-    "downloadUnavailable": "Yuklab olish mavjud emas"
+    "downloadUnavailable": "Yuklab olish mavjud emas",
+    "saveCopyToDrive": "Drive’ga nusxa saqlash",
+    "savingCopyToDrive": "“{{name}}” nusxasi Mening Drive’imga saqlanmoqda…",
+    "savedCopyToDrive": "Nusxa Mening Drive’imga saqlandi",
+    "openInDrive": "Drive’da ochish",
+    "copyToDriveFailed": "Drive’ga nusxa saqlab bo‘lmadi.",
+    "copyToDriveNoRoom": "Drive’ingizda joy yetarli emas, shu sababli nusxa saqlanmadi."
   },
   "childPage": {
     "iconFailed": "Sahifa belgisini o‘zgartirib bo‘lmadi",
@@ -607,12 +613,15 @@
     "phoneChoose": "Fayl tanlang"
   },
   "appBlock": {
-    "mark": "Ilova",
-    "markNamed": "Ilova · {{app}}",
-    "markHint": "Bu ilova o‘z ramkasida ko‘rsatiladi; u bu sahifadan faqat ilova o‘qiy oladigan narsalarni ko‘radi.",
+    "mark": "Sahifa plagini",
+    "platformMark": "Ilova",
+    "markNamed": "Sahifa plagini · {{app}}",
+    "platformMarkNamed": "Ilova · {{app}}",
+    "markHint": "Ushbu plagin tomonidan o‘z ramkasida ko‘rsatiladi; u bu sahifadan faqat plagin o‘qishi mumkin bo‘lgan qismini ko‘radi.",
+    "platformMarkHint": "Bu ilova o‘z ramkasida ko‘rsatiladi; u bu sahifadan faqat ilova o‘qiy oladigan narsalarni ko‘radi.",
     "more": "Ko‘proq",
-    "loading": "Ilova ochilmoqda…",
-    "signedOut": "Ilova bloklari nashr etilgan sahifada ko‘rinmaydi.",
+    "loading": "Blok ochilmoqda…",
+    "signedOut": "Bu blok e’lon qilingan sahifada ko‘rinmaydi.",
     "openInLeafen": "Leafen’da ochish"
   },
   "blockEmpty": {

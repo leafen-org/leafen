@@ -43,6 +43,15 @@ type formViewPickerItem struct {
 // the open list names "회의 신청".
 const formViewPickerNameSQL = `COALESCE(NULLIF(trim(json_extract([[view]].[[config]], '$.leafenForm.title')), ''), [[view]].[[name]])`
 
+// formViewPickerProblem is why a list of forms can't be read as asked.
+func formViewPickerProblem(workspaceID, viewID, query string, limit int) string {
+	if limit < 1 || limit > formViewPickerMaximumLimit {
+		return queryCountProblem("limit", formViewPickerMaximumLimit, strconv.Itoa(limit))
+	}
+	return firstNonempty(identifierFieldProblem("view", viewID, maxGraphIdentifierLength, false),
+		textFieldProblem("q", query, databaseContainerPickerMaximumQuery, false), queryPathProblem)
+}
+
 func readFormViewPicker(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -57,13 +66,15 @@ func readFormViewPicker(event *core.RequestEvent) error {
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the form search.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the form search.",
+				queryCountProblem("limit", formViewPickerMaximumLimit, raw)))
 		}
 		limit = parsed
 	}
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(viewID) > maxGraphIdentifierLength ||
 		utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery || limit < 1 || limit > formViewPickerMaximumLimit {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the form search.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the form search.",
+			formViewPickerProblem(workspaceID, viewID, query, limit)))
 	}
 	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {

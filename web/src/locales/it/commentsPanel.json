@@ -102,6 +102,10 @@
   "errors": {
     "notAllowed": "Non è possibile apportare questa modifica alla conversazione.",
     "changed": "La conversazione è cambiata nel frattempo. Riprova.",
+    "gone": "Questo commento o questa discussione è stato eliminato altrove nel frattempo.",
+    "replyKeptInPageField": "Nel frattempo, questa discussione è stata eliminata altrove, quindi la risposta che stavi scrivendo è stata spostata nel campo «Aggiungi un commento» della pagina.",
+    "resolvedMeanwhile": "Nel frattempo, questa discussione è già stata risolta altrove.",
+    "reopenedMeanwhile": "Nel frattempo, questa discussione è già stata riaperta altrove.",
     "failed": "Impossibile modificare la conversazione. Riprova.",
     "suggestFailed": "Impossibile lasciare il suggerimento. Riprova.",
     "loadFailed": "Impossibile caricare i commenti. Riprova."

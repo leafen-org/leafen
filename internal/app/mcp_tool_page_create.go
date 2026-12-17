@@ -26,19 +26,19 @@ const (
 type notionMCPCreatePagesParent struct {
 	Type         string `json:"type,omitempty" jsonschema:"page_id, database_id or data_source_id"`
 	PageID       string `json:"page_id,omitempty" jsonschema:"Parent page ID"`
-	DatabaseID   string `json:"database_id,omitempty" jsonschema:"Parent database, when it has one data source; its pages take properties as SQLite values"`
-	DataSourceID string `json:"data_source_id,omitempty" jsonschema:"Parent data source (collection:// URL or ID); its pages take properties as SQLite values"`
-	TeamspaceID  string `json:"teamspace_id,omitempty" jsonschema:"A team from notion-get-teams: the pages go at its top (a workspace's top: leave parent out and give workspace_id)"`
+	DatabaseID   string `json:"database_id,omitempty" jsonschema:"Parent database, when it has one data source"`
+	DataSourceID string `json:"data_source_id,omitempty" jsonschema:"Parent data source: its collection:// URL or ID"`
+	TeamspaceID  string `json:"teamspace_id,omitempty" jsonschema:"A team from notion-get-teams: the pages go at its top"`
 	// memory is the parent "memory" (mcp_memory_parent.go).
 	memory bool
 }
 
 type notionMCPCreatePagesInput struct {
-	Parent       notionMCPCreatePagesParent      `json:"parent,omitempty" jsonschema:"Parent page, database, data source or team; left out, the pages are private pages at the workspace's top (on a connection reaching several, the one workspace_id names)"`
+	Parent       notionMCPCreatePagesParent      `json:"parent,omitempty" jsonschema:"Parent page, database, data source or team; left out, the pages are private ones at the top of the workspace (workspace_id's, where this connection reaches several)"`
 	Pages        []notionMCPCreatePageDefinition `json:"pages" jsonschema:"One to 100 pages under the parent, made in their order"`
-	AllowAsync   *bool                           `json:"allow_async,omitempty" jsonschema:"Leafen creates the pages within the call and answers with them, so true and false answer the same"`
-	CreationMode string                          `json:"creation_mode,omitempty" jsonschema:"draft makes private pages at the workspace's top, as leaving the parent out does; not with a parent"`
-	Position     *notionMCPInsertPosition        `json:"position,omitempty" jsonschema:"Where the pages go in a page parent's content, in the order given; at its end when left out. Only for a page_id parent"`
+	AllowAsync   *bool                           `json:"allow_async,omitempty" jsonschema:"Changes nothing: the pages are made within the call"`
+	CreationMode string                          `json:"creation_mode,omitempty" jsonschema:"draft makes private pages, as leaving the parent out does; not with a parent"`
+	Position     *notionMCPInsertPosition        `json:"position,omitempty" jsonschema:"Only with a page_id parent: where the pages go in its content, in the order given; at its end when left out"`
 }
 
 // notionMCPCreatedPage is a page create-pages made, as Notion's answer names
@@ -228,7 +228,7 @@ func createMCPPagesIn(
 			WorkspaceID: parent.Workspace.WorkspaceID,
 		}, permissionWorkspaceWrite)
 		if err != nil || workspace.WorkspaceID != parent.Workspace.WorkspaceID {
-			return nil, notionMCPCreatePagesOutput{}, mcpDenied("the parent is outside the workspaces this connection was given, or this account can't add pages there")
+			return nil, notionMCPCreatePagesOutput{}, mcpRefusedUnlessStorage(mcpDenied("the parent is outside the workspaces this connection was given, or this account can't add pages there"), err)
 		}
 	}
 	mcpBringMarkdownUploads(app, authority, parent.Workspace.WorkspaceID, mcpCreatePagesUploads(input.Pages)...)
@@ -354,7 +354,7 @@ func createMCPPagesIn(
 			return nil, notionMCPCreatePagesOutput{}, mcpCreatePagesItemRefusal(mcpReasoned(err), len(input.Pages), index)
 		}
 		readable := mcpLinkTargetReadable(app, authority, parent.Workspace.OwnerID, parent.Workspace.WorkspaceID)
-		if err := mentionMCPInternalLinks(app, readable, mcpSitePages(authority), plan.Operations, plan.TextUpdates, preserve); err != nil {
+		if err := mentionMCPInternalLinks(app, readable, mcpSitePages(authority).knowingHere(app), plan.Operations, plan.TextUpdates, preserve); err != nil {
 			return nil, notionMCPCreatePagesOutput{}, failedBecause(errMCPToolFailed, err)
 		}
 		// Its mentions are checked, and its :name: resolved, as the

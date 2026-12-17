@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Dienste",
+    "failed": "Hierdie app het nie oopgemaak nie.",
+    "opening": "Oopmaak…",
+    "again": "Probeer weer",
+    "unreachable": "Leafen het nie geantwoord nie.",
+    "app_not_found": "Geen app is by hierdie adres geïnstalleer nie.",
+    "not_given": "Hierdie app is nie oop vir jou rekening nie. Die administrateur van die bediener kies wie dit mag gebruik.",
+    "place_not_found": "Hierdie weergawe van die app wys niks hier nie.",
+    "log_in": "Teken in om hierdie app te sien.",
+    "app_paused": "Hierdie app is gestaak. Die administrateur van die bediener kan dit weer aanskakel."
+  },
+  "allow": {
+    "title": "{app} vra om hierdie dinge namens jou te gebruik",
+    "held": "Wat {app} namens jou doen",
+    "note": "Dit sien net wat jy kan sien, en wat dit verander, dra jou naam. Dit kan nie toegang kry tot jou aanmelding, jou sleutels of die administrasie van hierdie bediener of jou organisasie nie.",
+    "back": "Jy kan dit enige tyd vanaf die bokant van die app herroep.",
+    "allow": "Laat toe en maak oop",
+    "without": "Maak oop sonder toelating",
+    "allowOnly": "Laat toe",
+    "end": "Herroep",
+    "close": "Sluit",
+    "ended": "Nie tans toegelaat nie. Wat die app namens jou vra, word geweier.",
+    "unreviewed": "Leafen het hierdie app nie beoordeel nie: jou administrateur het dit van buite Leafen se lys van apps geïnstalleer.",
+    "button": "Wat dit mag doen",
+    "notices": "Laat my weet",
+    "schedules": "Op vaste tye, namens jou",
+    "unreachable": "Leafen antwoord nie.",
+    "refusals.uses_changed": "Die app het verander sedert hierdie bladsy oopgemaak is. Laai die bladsy weer.",
+    "failed": "Dit het nie gewerk nie. Probeer weer."
+  },
+  "asks": {
+    "title": "{app} vra om dit namens jou te doen",
+    "final": "Dit kan nie ongedaan gemaak word nie.",
+    "once": "As jy dit toelaat, word dit een keer gedoen.",
+    "sent": "Wat dit nog stuur",
+    "allow": "Laat toe",
+    "decline": "Weier",
+    "close": "Sluit",
+    "changed": "Wat dit sou doen, het verander terwyl dit oop was. Lees dit weer.",
+    "gone": "Dit wag nie meer nie.",
+    "failed": "Dit is nie gedoen nie.",
+    "unreachable": "Leafen het nie geantwoord nie. Kyk of dit gedoen is voordat jy weer probeer."
+  },
+  "seat": {
+    "notAllowed": "Jy het nie {app} toegelaat om namens jou te werk nie, so sommige daarvan kan ontbreek.",
+    "allow": "Laat in die app toe",
+    "waits": "{app} wag vir jou antwoord.",
+    "answer": "Antwoord in die app"
+  },
+  "uses": {
+    "read": "lees",
+    "change": "lees en verander",
+    "gone": "nie op hierdie bediener nie",
+    "fresh": "nuut",
+    "services.pages": "Bladsye",
+    "services.messenger": "Boodskapper",
+    "services.drive": "Skyf",
+    "services.office": "Kantoor"
+  },
+  "credential": {
+    "title": "{app} vra vir jou {name}",
+    "lead": "Leafen hou dit versleutel en voeg dit net in waar {app} daarmee verbind. Die app sien dit nooit.",
+    "save": "Stoor",
+    "cancel": "Kanselleer",
+    "remove": "Verwyder wat ek gegee het",
+    "off": "Die bediener se administrateur het mense nie toegelaat om hierdie app hul aanmeldgegewens te gee nie.",
+    "invalid": "Vul elke veld in, elk op een reël.",
+    "failed": "Dit is nie gestoor nie.",
+    "unreachable": "Leafen het nie geantwoord nie. Probeer weer."
+  },
+  "guest": {
+    "gone": "Hierdie skakel het verval of is herroep. Vra die persoon wat dit aan jou gegee het om ’n nuwe een.",
+    "unreachable": "Leafen het nie geantwoord nie. Probeer oor ’n oomblik weer."
+  }
+}

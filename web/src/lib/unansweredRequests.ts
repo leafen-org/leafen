@@ -1,5 +1,5 @@
 import { LeafenApiError, LeafenTransportError, REMOTE_ERROR_CODE, statusSaysServerAway } from "@/apiTransport";
-import { retryWhenServerMayAnswer } from "./serverReach";
+import { retryWhenServerMayAnswer, triesInRow, type TriesInRow } from "./serverReach";
 
 /**
  * Whether a request that asks the server to do something went unanswered:
@@ -17,11 +17,14 @@ import { retryWhenServerMayAnswer } from "./serverReach";
  */
 export function requestUnanswered(error: unknown) {
   if (error instanceof LeafenTransportError) return true;
-  return error instanceof LeafenApiError && error.code === REMOTE_ERROR_CODE && statusSaysServerAway(error.status, false);
+  return error instanceof LeafenApiError && error.code === REMOTE_ERROR_CODE && statusSaysServerAway(error.status, "");
 }
 
-/** Once the server may answer again (retryWhenServerMayAnswer); refused with `aborted()` as the signal aborts. */
-export function serverMayAnswerAgain(signal: AbortSignal | undefined, aborted: () => unknown) {
+/**
+ * Once the server may answer again (retryWhenServerMayAnswer); refused with `aborted()` as the signal aborts. A send
+ * that waits again after each try gives its `tries` (triesInRow), so its pause goes on doubling.
+ */
+export function serverMayAnswerAgain(signal: AbortSignal | undefined, aborted: () => unknown, tries?: TriesInRow) {
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(aborted());
@@ -30,7 +33,7 @@ export function serverMayAnswerAgain(signal: AbortSignal | undefined, aborted: (
     const stop = retryWhenServerMayAnswer(() => {
       end();
       resolve();
-    });
+    }, tries);
     const onAbort = () => {
       end();
       reject(aborted());
@@ -52,12 +55,13 @@ export function serverMayAnswerAgain(signal: AbortSignal | undefined, aborted: (
  * keeps what the press showed, and the connection's notice says it is lost.
  */
 export async function sentUntilAnswered<Answer>(send: () => Promise<Answer>, signal?: AbortSignal): Promise<Answer> {
+  const tries = triesInRow();
   for (;;) {
     try {
       return await send();
     } catch (error) {
       if (signal?.aborted || !requestUnanswered(error)) throw error;
     }
-    await serverMayAnswerAgain(signal, () => new DOMException("Aborted", "AbortError"));
+    await serverMayAnswerAgain(signal, () => new DOMException("Aborted", "AbortError"), tries);
   }
 }

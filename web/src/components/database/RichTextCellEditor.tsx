@@ -28,6 +28,7 @@ import { registerPhoneTitleTools, type PhoneTitleWords } from "../editor/phoneTi
 import { selectionColorChange } from "../editor/selectionToolbarModel";
 import { rememberUsedEditorColor } from "../editor/colorMemory";
 import { keepWritingLookWhileCaretStays } from "./richCellCaretKept";
+import { spellingMarked } from "@/lib/spellingSwitch";
 import { showTypedPageTitle } from "@/lib/pageNames";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 
@@ -271,7 +272,7 @@ export function RichTextCellEditor(props: {
           }
           const paste = titlePaste(text, around);
           if (paste.into === "title") return paste.text;
-          if (paste.into === "body") pasteAtBodyStart(lines.titleOf, data, ref.current!, message => toastRef.current?.notify(message, "error"));
+          if (paste.into === "body") pasteAtBodyStart(lines.titleOf, data, ref.current!, (message, action) => toastRef.current?.notify(message, "error", action));
           return null;
         },
         linesOnOneLine: () => latest.current.pastedLines === "keep",
@@ -295,7 +296,7 @@ export function RichTextCellEditor(props: {
         } } : {}),
       });
       coreRef.current = current; setCore(current); updated();
-      current.editor.on("focus", () => { current.editor.view.dom.spellcheck = true; latest.current.onFocus?.(); });
+      current.editor.on("focus", () => { current.editor.view.dom.spellcheck = spellingMarked(); latest.current.onFocus?.(); });
       current.editor.on("blur", () => { current.editor.view.dom.spellcheck = false; });
       held = { active: true, core: current }; lease.current = held;
       return held;
@@ -324,7 +325,7 @@ export function RichTextCellEditor(props: {
       element.classList.remove(...added);
       make();
       // Focus that woke it is the editor's from now on.
-      if (document.activeElement === element) { element.spellcheck = true; latest.current.onFocus?.(); }
+      if (document.activeElement === element) { element.spellcheck = spellingMarked(); latest.current.onFocus?.(); }
     };
     const sleeper = { redraw: draw, wake };
     const forget = sleepUntilWoken(element, wake);

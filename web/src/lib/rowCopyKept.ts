@@ -2,8 +2,9 @@ import type { GraphRow } from "@/contentGraph";
 import { duplicateDatabaseRowPage, readDatabaseRowPage } from "@/databaseRowPageApi";
 import type { Session } from "@/types";
 import { contentGraphOutboxOf } from "./contentGraphSend";
+import { copiesAnswered, copiesKept } from "./copiesOnTheirWay";
 import { keptChangeRoutes } from "./keptChangeRoutes";
-import { whenKeptChangeWent } from "./keptChangeWent";
+import { hearFromLane, whenKeptChangeWent } from "./keptChangeWent";
 import type { NativeRowCopy } from "./nativePageLaneEntries";
 import { pageLeaving } from "./pageLeaving";
 import { duplicateRowAsRead, sentOnRowAsRead } from "./rowActionAsRead";
@@ -22,10 +23,11 @@ import { duplicateRowAsRead, sentOnRowAsRead } from "./rowActionAsRead";
 /**
  * Keeps the copy of `rowId` its press drew (`drawn`, the item's copy and its
  * sub-items'), as the server names it for `requestId` (`copyId`), on
- * `pageId`'s lane, and sends it in its turn: kept as it is called, so a
- * change kept after the call goes behind it. Settles with the copy's ID once
- * the server made it; refused, it throws. Without an outbox it goes at once,
- * until the server answers it.
+ * `pageId`'s lane, and sends it in its turn: handed to the outbox as it is
+ * called, so what is done after the call goes behind it, what is done to the
+ * copy too (copiesKept). Settles with the copy's ID once the server made it;
+ * refused, it throws. Without an outbox it goes at once, until the server
+ * answers it.
  */
 export function keepRowCopy(session: Session, copy: { rowId: string; copyId: string; requestId: string; position?: string; drawn: GraphRow[] },
   pageId: string): Promise<string> {
@@ -38,13 +40,15 @@ export function keepRowCopy(session: Session, copy: { rowId: string; copyId: str
       { requestId, expectedAuthorityRevision, ...(position ? { position } : {}) }, undefined, revision)).then((answer) => answer.rowId);
   }
   const change = { mutationId: requestId, operations: [], pageId, rowCopy };
+  const stopHearing = hearFromLane(outbox, requestId, () => copiesAnswered(drawn.map(({ id }) => id)));
   void outbox.keepGraph(change).catch(() => undefined);
+  copiesKept(drawn, pageId);
   return (async () => {
     const delivery = await outbox.admitAndSendGraph(change);
     if (delivery.state === "committed") return (delivery.result as { rowId?: string } | null)?.rowId ?? copyId;
-    if (!(await whenKeptChangeWent(outbox, pageId, requestId))) throw new Error("The row's kept copy was refused.");
+    await whenKeptChangeWent(outbox, pageId, requestId);
     return copyId;
-  })();
+  })().finally(stopHearing);
 }
 
 /**
@@ -53,8 +57,9 @@ export function keepRowCopy(session: Session, copy: { rowId: string; copyId: str
  * now, read first — the changes kept before it went already, in their turn —
  * and read and sent again when it changed between. One the server made
  * already, its answer lost to a reload, a closed tab or the network, is
- * answered as made. As the page goes there is no time to read: it stays kept
- * and goes once Leafen opens again.
+ * answered as made. As the page goes there is no time to read: it goes in its
+ * turn among the page's changes, as the server holds the item
+ * (nativeLeavingTogether.ts), and stays kept should that not arrive.
  */
 export async function sendKeptRowCopy(session: Session, input: { mutationId: string; rowCopy: NativeRowCopy }, signal?: AbortSignal) {
   const { mutationId, rowCopy: { rowId, position } } = input;

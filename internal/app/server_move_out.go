@@ -212,6 +212,9 @@ func (out *serverMoveOut) run(code serverMoveCode, from string) {
 			}
 		})
 	}
+	// A defect in the move fails it as a failed step does: this server
+	// takes changes again (panic_guard.go).
+	defer failOnPanic(app, "server move", func(err error) { fail("defect", err) })
 	if app.Store().Has(core.StoreKeyActiveBackup) {
 		fail("busy", errors.New("a backup or restore is running"))
 		return

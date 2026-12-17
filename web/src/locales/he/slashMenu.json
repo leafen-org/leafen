@@ -15,7 +15,8 @@
     "Actions": "פעולות",
     "TextColor": "צבע טקסט",
     "BackgroundColor": "צבע רקע",
-    "Apps": "אפליקציות"
+    "Apps": "אפליקציות",
+    "Plugins": "אפליקציות"
   },
   "itemStatus": "{{label}}, {{position}} מתוך {{total}}. יש ללחוץ על Enter כדי להוסיף.",
   "listStatus_one": "{{count}} פקודת בלוק זמינה",
@@ -28,7 +29,10 @@
   "suggested": "הצעות",
   "newMark": "חדש",
   "appMark": "אפליקציה · {{app}}",
+  "pluginMark": "תוסף דף · {{app}}",
   "appBlockDescription": "בלוק שמוצג על ידי האפליקציה {{app}} במסגרת משלה.",
+  "pluginBlockDescription": "בלוק שמוצג על ידי האפליקציה {{app}} במסגרת משלה.",
   "appActionDescription": "מריץ כאן פעולה של {{app}}.",
+  "pluginActionDescription": "מריץ כאן פעולה של {{app}}.",
   "betaMark": "בטא"
 }

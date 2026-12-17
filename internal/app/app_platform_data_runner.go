@@ -85,6 +85,9 @@ type appDataSession struct {
 	connectionID string
 	native       func(method, path string, body any) (map[string]any, error)
 	mcp          context.Context
+	// madeFor is what its steps are made for (appDataMadeFor), which keys
+	// their calls (stepCall).
+	madeFor string
 }
 
 func newAppDataSession(app core.App, install storedAppInstall, manifest appManifest, workspace storedAppWorkspace) (appDataSession, error) {
@@ -97,7 +100,8 @@ func newAppDataSession(app core.App, install storedAppInstall, manifest appManif
 		ConnectionID: connectionID, Name: name, OwnerID: workspace.AccountID, Scope: userKeyScopeStructure,
 		WorkspaceIDs: []string{workspace.WorkspaceID}, Created: time.Now().UnixMilli(), AppInstallID: install.ID, AppAccount: true,
 	}
-	ctx := context.Background()
+	// Leafen's own work, not a call of the app's (app_platform_leafen_work.go).
+	ctx := withAppLeafenWork(context.Background())
 	native := func(method, path string, body any) (map[string]any, error) {
 		encoded, err := json.Marshal(body)
 		if err != nil {
@@ -114,15 +118,17 @@ func newAppDataSession(app core.App, install storedAppInstall, manifest appManif
 		return answer, nil
 	}
 	scoped := []mcpGovernanceWorkspace{{ID: workspace.WorkspaceID, OrganizationID: appTenancyOrganization(workspace.TenancyKey), Name: name}}
-	return appDataSession{connectionID: connectionID, native: native, mcp: context.WithValue(ctx, mcpAuthorityContextKey{}, mcpAuthority{
-		ConnectionID: connectionID, Resource: "leafen-app", PrincipalID: workspace.AccountID,
+	return appDataSession{connectionID: connectionID, native: native, madeFor: appDataMadeFor(install, workspace.TenancyKey, ""), mcp: context.WithValue(ctx, mcpAuthorityContextKey{}, mcpAuthority{
+		ConnectionID: connectionID, Resource: appDataSessionResource, PrincipalID: workspace.AccountID,
 		ClientID: appConnectionClientID + install.ID, ClientName: name, Scope: userKeyScopeStructure,
 		ScopedWorkspaces: scoped, ApprovedWorkspaces: scoped, WorkspaceIDs: []string{workspace.WorkspaceID},
 	})}, nil
 }
 
-// runStep makes what one setup step says, as Leafen's MCP creation call.
+// runStep makes what one setup step says, as Leafen's MCP creation call,
+// keyed by what it is made for: sent again it answers with what it made.
 func (session appDataSession) runStep(app core.App, step appDataStep, args json.RawMessage) (map[string]string, error) {
+	session.mcp = session.stepCall(step, args)
 	switch step.Tool {
 	case appDataToolDatabase:
 		input := notionMCPCreateDatabaseInput{}
@@ -173,67 +179,22 @@ func makeAppData(app core.App, install storedAppInstall, manifest appManifest, w
 	for _, row := range rows {
 		made[row.Key] = row
 	}
-	name, language := appOrganizationName(app, manifest, workspace.TenancyKey), appOrganizationLanguage(app, workspace.TenancyKey)
-	viewTeamspace, rootTitles := appPlaceTitles(name, language)
-	pageID := func(answer map[string]any) string {
-		page, _ := answer["page"].(map[string]any)
-		id, _ := page["id"].(string)
-		return id
-	}
+	language := appOrganizationLanguage(app, workspace.TenancyKey)
 
-	// The places the data goes: a teamspace the workspace's people edit, one
-	// they only view, and the account's own pages, each with a root page.
+	// The places the data goes (app_platform_data_places.go): the one people
+	// edit always, the others where an entry goes.
 	roots := map[string]string{}
-	needed := map[string]bool{}
+	needed := map[string]bool{appDataPlaceEdit: true}
 	for _, data := range manifest.Data {
 		if !data.PerPerson {
 			needed[appDataPlace(manifest, data.Key)] = true
 		}
 	}
-	needed[appDataPlaceEdit] = true
-	for _, place := range []string{appDataPlaceEdit, appDataPlaceView, appDataPlaceHidden} {
+	for _, place := range appDataPlaces {
 		if !needed[place] {
 			continue
 		}
-		if root, found := made[appRootKey(place)]; found {
-			roots[place] = root.Page
-			continue
-		}
-		input := map[string]any{"requestId": security.RandomString(20), "workspaceId": workspace.WorkspaceID, "title": rootTitles[place]}
-		if teamspace, found := made[appTeamspaceKey(place)]; found {
-			input["teamspaceId"] = teamspace.Page
-		} else if place != appDataPlaceHidden {
-			// The view-only one says so in its name and wears a lock.
-			role, icon, teamspaceName := "edit", "", name
-			if place == appDataPlaceView {
-				role, icon, teamspaceName = "view", "🔒", viewTeamspace
-			}
-			answer, err := session.native("POST", "/workspaces/"+workspace.WorkspaceID+"/teamspace-mutations", map[string]any{
-				"requestId": security.RandomString(20), "action": "create", "expectedRevision": 0, "name": teamspaceName, "icon": icon,
-				"access": "open", "openPageRole": role, "memberPageRole": role,
-				"membersCanInvite": false, "membersCanEditSidebar": false,
-			})
-			if err != nil {
-				return err
-			}
-			teamspace, _ := answer["teamspace"].(map[string]any)
-			teamspaceID, _ := teamspace["id"].(string)
-			if teamspaceID == "" {
-				return errors.New("the app's teamspace wasn't made")
-			}
-			input["teamspaceId"] = teamspaceID
-			if err := recordAppData(app, install, workspace, appTeamspaceKey(place), teamspaceID, "", "", ""); err != nil {
-				return err
-			}
-		}
-		answer, err := session.native("POST", "/pages", input)
-		if err != nil {
-			return err
-		}
-		if roots[place] = pageID(answer); roots[place] == "" {
-			return errors.New("the app's root page wasn't made")
-		}
-		if err := recordAppData(app, install, workspace, appRootKey(place), roots[place], "", "", ""); err != nil {
+		if roots[place], err = makeAppDataPlace(app, session, install, manifest, workspace, made, place); err != nil {
 			return err
 		}
 	}
@@ -264,18 +225,7 @@ func makeAppData(app core.App, install storedAppInstall, manifest appManifest, w
 		return err
 	}
 	// The people already in the workspace join its teamspaces.
-	members := []string{}
-	if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_workspace_memberships}}
-		WHERE [[workspace_id]] = {:workspace} AND [[role]] = 'member' AND [[user_id]] != {:account}`).
-		Bind(dbx.Params{"workspace": workspace.WorkspaceID, "account": workspace.AccountID}).Column(&members); err != nil {
-		return err
-	}
-	for _, userID := range members {
-		if err := joinAppTeamspaces(app, workspace, session.connectionID, userID); err != nil {
-			return err
-		}
-	}
-	return nil
+	return joinAppWorkspaceMembers(app, workspace)
 }
 
 func appTeamspaceKey(place string) string {
@@ -298,14 +248,16 @@ func recordAppData(app core.App, install storedAppInstall, workspace storedAppWo
 	return err
 }
 
-// joinAppTeamspaces makes a person a member of the app's teamspaces in the
+// joinAppTeamspaces makes people members of the app's teamspaces in the
 // workspace, as the app's account adds them, so the app's pages are in
 // their sidebar with the role each teamspace gives. One who left the
 // workspace keeps their old teamspace places as gone (deleted_at), and
 // joins again like anyone else once they are let back in (2026-12-09: a
 // person whose use of the app was taken away and given back stayed out of
-// its teamspace).
-func joinAppTeamspaces(app core.App, workspace storedAppWorkspace, connectionID, userID string) error {
+// its teamspace). Everyone given at once joins a teamspace in one change
+// (addTeamspaceMembersTogether), Leafen's own work for the app: no request
+// of the account's, none of its budget.
+func joinAppTeamspaces(app core.App, workspace storedAppWorkspace, userIDs ...string) error {
 	teamspaces := []string{}
 	if err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_app_data}} WHERE [[install_id]] = {:install}
 		AND [[tenancy_key]] = {:tenancy} AND [[data_key]] LIKE 'teamspace-%'`).Bind(dbx.Params{
@@ -313,31 +265,13 @@ func joinAppTeamspaces(app core.App, workspace storedAppWorkspace, connectionID,
 	}).Column(&teamspaces); err != nil {
 		return err
 	}
-	key := userKeyAuthority{
-		ConnectionID: connectionID, OwnerID: workspace.AccountID, Scope: userKeyScopeStructure,
-		WorkspaceIDs: []string{workspace.WorkspaceID}, Created: time.Now().UnixMilli(), AppInstallID: workspace.InstallID, AppAccount: true,
-	}
 	for _, teamspaceID := range teamspaces {
-		var revision, member int
-		if err := app.DB().NewQuery(`SELECT [[revision]], (SELECT COUNT(*) FROM {{leafen_teamspace_members}}
-			WHERE [[teamspace_id]] = {:teamspace} AND [[principal_type]] = 'user' AND [[principal_id]] = {:user} AND [[deleted_at]] = 0)
-			FROM {{leafen_teamspaces}} WHERE [[id]] = {:teamspace}`).
-			Bind(dbx.Params{"teamspace": teamspaceID, "user": userID}).Row(&revision, &member); err != nil {
-			return err
-		}
-		if member > 0 {
-			continue
-		}
-		body, _ := json.Marshal(map[string]any{
-			"requestId": security.RandomString(20), "action": "add_member", "teamspaceId": teamspaceID,
-			"expectedRevision": revision, "principalType": "user", "principalId": userID, "memberRole": "member",
-		})
-		result, err := callNativeOperation(context.Background(), key, "POST", "/workspaces/"+workspace.WorkspaceID+"/teamspace-mutations", "", body, "")
-		if err != nil {
-			return err
-		}
-		if result.Status >= 300 {
-			return fmt.Errorf("adding to the app's teamspace answered %d", result.Status)
+		for joining := userIDs; len(joining) > 0; {
+			taken := min(len(joining), appWorkspaceLeavers)
+			if _, err := addTeamspaceMembersTogether(app, workspace.AccountID, workspace.WorkspaceID, teamspaceID, joining[:taken]); err != nil {
+				return err
+			}
+			joining = joining[taken:]
 		}
 	}
 	return nil

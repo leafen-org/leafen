@@ -245,11 +245,15 @@ func decide() int32 {
 	return 0
 }
 
-// pending lists what waits for the person to decide.
+// pending lists what waits for the person to decide, a window at a time
+// (cursor, from the last answer's nextCursor).
 //
 //go:wasmexport pending
 func pending() int32 {
-	call, err := leafen.Action(nil)
+	asked := struct {
+		Cursor string `json:"cursor"`
+	}{}
+	call, err := leafen.Action(&asked)
 	if err != nil {
 		return fail("the input isn't JSON")
 	}
@@ -257,20 +261,36 @@ func pending() int32 {
 	if err != nil {
 		return fail(err.Error())
 	}
-	waiting := []request{}
-	if err := found.each(waitingFor(call.Person), func(item request) { waiting = append(waiting, item) }); err != nil {
+	waiting, next, err := found.window(waitingFor(call.Person), asked.Cursor)
+	if err != nil {
 		return fail(err.Error())
 	}
-	_ = leafen.OutputJSON(map[string]any{"waiting": waiting})
+	_ = leafen.OutputJSON(map[string]any{"waiting": waiting, "nextCursor": next})
 	return 0
 }
 
-// overview is the person's own view: what waits for them, what they asked
-// for, and how many requests the organization has in each state.
+// openOf keeps the person's own requests not decided yet: drafts and those
+// that wait.
+func openOf(person string) []leafen.Where {
+	return []leafen.Where{
+		{Column: columnRequester, Operator: "contains", Value: person},
+		{Column: columnStatus, Operator: "does_not_equal", Value: statusApproved},
+		{Column: columnStatus, Operator: "does_not_equal", Value: statusRejected},
+	}
+}
+
+// overview is the person's own view: the first window of what waits for
+// them and of their own requests not decided yet (more reads on; the decided
+// ones are the requests database's, which the screen opens), how many
+// requests the organization has in each state and how many wait for them or
+// on others for them, and the draft a notice opens at where it names one.
 //
 //go:wasmexport overview
 func overview() int32 {
-	call, err := leafen.Action(nil)
+	asked := struct {
+		Draft string `json:"draft"`
+	}{}
+	call, err := leafen.Action(&asked)
 	if err != nil {
 		return fail("the input isn't JSON")
 	}
@@ -278,13 +298,12 @@ func overview() int32 {
 	if err != nil {
 		return fail(err.Error())
 	}
-	waiting, mine := []request{}, []request{}
-	if err := found.each(waitingFor(call.Person), func(item request) { waiting = append(waiting, item) }); err != nil {
+	waiting, waitingNext, err := found.window(waitingFor(call.Person), "")
+	if err != nil {
 		return fail(err.Error())
 	}
-	if err := found.each([]leafen.Where{{Column: columnRequester, Operator: "contains", Value: call.Person}}, func(item request) {
-		mine = append(mine, item)
-	}); err != nil {
+	mine, mineNext, err := found.window(openOf(call.Person), "")
+	if err != nil {
 		return fail(err.Error())
 	}
 	counts := map[string]int{}
@@ -293,7 +312,53 @@ func overview() int32 {
 			return fail(err.Error())
 		}
 	}
-	_ = leafen.OutputJSON(map[string]any{"waiting": waiting, "mine": mine, "counts": counts})
+	waitingCount, err := found.Count(leafen.Query{Where: waitingFor(call.Person)})
+	if err != nil {
+		return fail(err.Error())
+	}
+	mineWaiting, err := found.Count(leafen.Query{Where: []leafen.Where{{Column: columnRequester, Operator: "contains", Value: call.Person},
+		{Column: columnStatus, Operator: "equals", Value: statusWaiting}}})
+	if err != nil {
+		return fail(err.Error())
+	}
+	shown := map[string]any{"waiting": waiting, "waitingNext": waitingNext, "mine": mine, "mineNext": mineNext, "counts": counts,
+		"waitingCount": waitingCount, "mineWaiting": mineWaiting, "database": found.PageID}
+	if asked.Draft != "" {
+		if item, ok, err := found.find(asked.Draft); err == nil && ok && item.Requester == call.Person && item.Status == statusDraft {
+			shown["draft"] = item
+		}
+	}
+	_ = leafen.OutputJSON(shown)
+	return 0
+}
+
+// more is the next window of what waits for the person ("waiting") or of
+// their own requests not decided yet ("mine"), from the cursor the last one
+// gave.
+//
+//go:wasmexport more
+func more() int32 {
+	asked := struct {
+		Which  string `json:"which"`
+		Cursor string `json:"cursor"`
+	}{}
+	call, err := leafen.Action(&asked)
+	if err != nil {
+		return fail("the input isn't JSON")
+	}
+	where := map[string][]leafen.Where{"waiting": waitingFor(call.Person), "mine": openOf(call.Person)}[asked.Which]
+	if where == nil || asked.Cursor == "" {
+		return fail("which is waiting or mine, with the cursor the last window gave")
+	}
+	found, err := loadRequests(call.Tenancy)
+	if err != nil {
+		return fail(err.Error())
+	}
+	items, next, err := found.window(where, asked.Cursor)
+	if err != nil {
+		return fail(err.Error())
+	}
+	_ = leafen.OutputJSON(map[string]any{"requests": items, "nextCursor": next})
 	return 0
 }
 

@@ -5,7 +5,7 @@ import { withArchiveLocks, type DialogTeamspace } from "@/components/teamspace/t
 import { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import { currentKeptTeamspaces, keepTeamspaces, onTeamspacesReadRequest, readKeptTeamspaces, readTeamspacesShared, readWorkspaceTeamspaces } from "@/lib/workspaceTeamspaces";
 import { canCreateNativeTeamspace } from "@/lib/nativeWorkspaceRolePolicy";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { settleTeamspacesShown, useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
 import type { Session, Workspace } from "@/types";
 
@@ -34,7 +34,7 @@ export function useSidebarTeamspaces({
   const identity = workspace
     ? `${session.user.id}\u0000${workspace.id}`
     : "";
-  const [reloadGeneration, setReloadGeneration] = useState(0);
+  const [reloadGeneration, setReloadGeneration] = useState(0), [tries] = useState(triesInRow);
   const [state, setState] = useState<SidebarTeamspaceState>(EMPTY_STATE);
   const refresh = useCallback(() => setReloadGeneration((value) => value + 1), []);
   // Read again when a page's band brought an archived teamspace back.
@@ -97,7 +97,7 @@ export function useSidebarTeamspaces({
         setState((existing) => existing.identity === identity ? existing : kept ? {
           ownersOnlyCreate: kept.ownersOnlyCreate, error: null, identity, teamspaces: kept.teamspaces,
         } : { ...EMPTY_STATE, identity });
-        stopRetry = retryWhenServerMayAnswer(refresh);
+        stopRetry = retryWhenServerMayAnswer(refresh, tries);
         return;
       }
       const message = i18next.t("sidebar:couldntLoadTeamspaces");
@@ -110,7 +110,7 @@ export function useSidebarTeamspaces({
       stopRetry?.();
       browser.dispose();
     };
-  }, [guest, identity, listRevision, refresh, reloadGeneration, session, workspaceId]);
+  }, [guest, identity, listRevision, refresh, reloadGeneration, session, tries, workspaceId]);
   const visible = state.identity === identity ? state : EMPTY_STATE;
   // A name or icon changed in a teamspace's settings, from its press (lib/teamspaceShownAtPress.ts).
   const teamspaces = useTeamspacesShown(visible.teamspaces);

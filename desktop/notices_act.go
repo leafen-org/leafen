@@ -17,8 +17,10 @@ import (
 // A phone's notification has buttons as the inbox's line has: 읽음으로
 // 표시 and 보관 on every one, and 답글 on a comment's, whose words go into
 // the discussion it is about. Each acts on the server the notification came
-// from, with the sign-in the app keeps for it, over a connection showing the
-// identity remembered there as fetchNotices' does.
+// from, as the account that received it — the caller gives that account's
+// own token, never whichever sign-in the app keeps for the server by the
+// time a button is pressed — over a connection showing the identity
+// remembered there as fetchNotices' does.
 //
 // A reply's words are the person's: they go whole — the server's own limit
 // is the only one, and it refuses with its reason — and a press that doesn't

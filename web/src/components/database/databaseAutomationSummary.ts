@@ -28,13 +28,16 @@ export type DatabaseAutomationReferences = {
   databaseId: string;
   properties: readonly DbProperty[];
   views: readonly DbView[];
+  /** The databases on other pages its steps name that are gone (useAutomationGoneDatabases). */
+  goneDatabases?: ReadonlySet<string>;
 };
 
 // An automation naming a property its database no longer has is invalid before
 // anything runs, marked in the list the moment the property goes: a
 // trigger on it, an action editing it, a value or recipient read from it, a
 // webhook sending it. Another database's properties are that database's; a
-// page added or edited there stays as it is.
+// page added or edited there stays as it is, unless that database itself is
+// gone.
 function property(references: DatabaseAutomationReferences, propertyId: string) {
   return references.properties.find((candidate) => candidate.id === propertyId);
 }
@@ -57,6 +60,9 @@ function automationTriggerConditionBroken(
 
 function automationActionBroken(action: AutomationAction, references: DatabaseAutomationReferences) {
   if (readsGoneProperty(action, references)) return true;
+  const target = action.type === "add_page" ? action.databaseId
+    : (action.type === "edit_pages" || action.type === "archive_pages") && action.target.type !== "this_page" ? action.target.databaseId : "";
+  if (target && references.goneDatabases?.has(target)) return true;
   const gone = (propertyId: string) => !property(references, propertyId);
   if (action.type === "edit_property") {
     const edited = property(references, action.propertyId);
@@ -267,4 +273,15 @@ export function databaseAutomationSummary(
   const actions = joinSentences(storedActions(automation).map((action) => actionText(action, summary)), t("databaseView:automationSummary.and"), t);
   return t(trigger.type === "schedule" ? "databaseView:automationSummary.schedule" : "databaseView:automationSummary.event",
     { trigger: triggerText(trigger, summary), actions });
+}
+
+/**
+ * Why a paused automation stopped, as its list says it: the step that stopped
+ * it by its number when the server names one ("2번째 작업을 …"), else its reason.
+ */
+export function databaseAutomationPausedText(t: TFunction, automation: DatabaseAutomationDefinition, reason: string) {
+  const step = automation.pausedStep;
+  return typeof step === "number" && (reason === "action" || reason === "delivery")
+    ? t(`databaseView:automationPausedReasonAt.${reason}`, { number: step + 1 })
+    : t(`databaseView:automationPausedReason.${reason}`);
 }

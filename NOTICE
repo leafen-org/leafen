@@ -7,11 +7,12 @@ licensed under the GNU Affero General Public License, version 3 only
 
 What others use to build on Leafen is licensed under the Apache License,
 Version 2.0, each with that license's text beside it:
-- the app SDK (sdk/, its LICENSE in sdk/app),
+- the app SDKs (sdk/, a LICENSE in each: sdk/app, sdk/platform),
 - the connection contracts (contracts/),
 - the examples (examples/) and the benchmark tools (bench/),
 - the MCP connection reference (MCP.md) and the guides to building on Leafen
-  and to Leafen apps (docs/developers.md, docs/apps.md), with their examples,
+  and to Leafen apps and page plugins (docs/developers.md,
+  docs/platform-apps.md, docs/apps.md), with their examples,
 - the workspace bundle file format (docs/bundle.md).
 
 A company that wants other terms than the AGPL can get a commercial license
@@ -27,19 +28,31 @@ web/notices/THIRD-PARTY-NOTICES.txt, and for a build without the app platform
 (leafen_noapps) in web/notices/THIRD-PARTY-NOTICES-noapps.txt. The edition's
 list goes with every distribution: the executable and the desktop and phone
 apps serve it at /THIRD-PARTY-NOTICES.txt
-(the sign-in screen and settings' server accounts link it beside the source
+(the sign-in screen and settings' This device link it beside the source
 and the license for everyone, as "Open source notices", and so does the server
 console's version line), the
 container image keeps it in /usr/share/licenses/leafen/, and the packaged
 executables have it beside this file.
 
+The office's Word, Excel and PowerPoint editors (catalog-apps/office-editor;
+in every build, a leafen_noapps one too) open their files with the published
+web builds of WordCraft, GridCraft and DeckCraft, each under the MIT License or
+the Apache License 2.0 at your option and each with its own NOTICE, and draws
+text with Noto Sans KR, Noto Serif KR, Noto Sans JP, SC and TC, Noto Sans,
+Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Sans Arabic, Thai, Devanagari,
+Hebrew, Ethiopic, Bengali, Gujarati, Gurmukhi, Kannada, Malayalam, Tamil,
+Telugu, Sinhala, Khmer and Myanmar, Carlito, Caladea and the Liberation fonts
+(SIL Open Font License 1.1), each as its maker publishes it, and with Noto Serif
+JP, SC and TC (SIL Open Font License 1.1), which the server reads from their
+maker, with their license, when a file needs them. Their licenses and notices are in that list, and
+its package carries them too.
+
+The office's screens (office-web) find and name the editors' commands in Korean
+with names taken from the Craft editors' translations (craft-i18n,
+https://github.com/storytold/craft-i18n), under the MIT License or the Apache
+License 2.0 at your option (office-web/src/menus/command-coverage.json).
+
 Not included in Leafen:
-- The Office Editor app (catalog-apps/office-editor, from the app catalog),
-  which opens Word, Excel and PowerPoint files with the published web builds of
-  WordCraft, GridCraft and DeckCraft, each under the MIT License or the Apache
-  License 2.0 at your option and each with its own NOTICE, and draws Korean text
-  with Noto Sans KR (SIL Open Font License 1.1). Its package carries their
-  licenses and notices.
 - The web vault of the Vault app (catalog-apps/vault, from the app catalog),
   Bitwarden's, under the GNU GPL version 3. The server fetches its published
   release the first time it is opened.

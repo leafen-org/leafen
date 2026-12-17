@@ -3,6 +3,7 @@ import type { Session } from "@/types";
 import { keptChangeRoutes } from "./keptChangeRoutes";
 import type { NativeRowMove } from "./nativePageLaneEntries";
 import type { NativePageMetadataChange, PageMetadataBaseline } from "./nativePageMetadata";
+import type { ChangeMade } from "./pageStateMade";
 
 /**
  * Where a kept change of a wiki's page takes it out of its wiki, as its
@@ -28,15 +29,15 @@ export async function wikiPageLeaving(session: Session, pageId: string, baseline
 
 /**
  * Takes a wiki's page out of its wiki to `target` by its database page's
- * move, the kept change's ID naming the move, and answers what of the change
+ * move, the kept change's ID naming the move and `pressed` when it was made, and answers what of the change
  * is left to go on the page it then is: its place among the pages there, or
  * anything else it held besides the move.
  */
 export async function leaveWiki(session: Session, pageId: string, target: NativeRowMove["target"], change: NativePageMetadataChange,
-  mutationId: string, signal?: AbortSignal): Promise<NativePageMetadataChange> {
+  mutationId: string, pressed: Partial<ChangeMade>, signal?: AbortSignal): Promise<NativePageMetadataChange> {
   const move = keptChangeRoutes.rowMove;
   if (!move) throw new Error("The row move route isn't loaded.");
-  await move(session, { mutationId, rowMove: { rowId: pageId, target } }, signal);
+  await move(session, { mutationId, rowMove: { rowId: pageId, target, ...pressed } }, signal);
   const rest: NativePageMetadataChange = { ...change };
   delete rest.parentId;
   delete rest.teamspaceId;

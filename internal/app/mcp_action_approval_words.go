@@ -100,11 +100,8 @@ const mcpActionChangesMax = 12
 
 // mcpActionBodyAction is the action a body picks, or "".
 func mcpActionBodyAction(body []byte) string {
-	picked := struct {
-		Action string `json:"action"`
-	}{}
-	_ = json.Unmarshal(body, &picked)
-	return picked.Action
+	action, _ := userKeyBodyAction(body)
+	return action
 }
 
 // mcpActionFinal says the action can't be undone once done.

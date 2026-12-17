@@ -167,11 +167,12 @@ func normalizeDatabaseAutomationRule(
 			nextRunAt = next.UnixMilli()
 		}
 	default:
-		return normalizedDatabaseAutomationDefinition{}, errDatabaseAutomationUnsupported
+		return normalizedDatabaseAutomationDefinition{}, refuse(errDatabaseAutomationUnsupported, "trigger.type is %s or %s, not %q",
+			databaseAutomationTriggerEvents, databaseAutomationTriggerSchedule, input.Trigger.Type)
 	}
 	normalizedAction, err := normalizeDatabaseAutomationDocument(input.ActionDocument)
 	if errors.Is(err, errInteractiveAutomationUnsupported) {
-		return normalizedDatabaseAutomationDefinition{}, errDatabaseAutomationUnsupported
+		return normalizedDatabaseAutomationDefinition{}, refuse(errDatabaseAutomationUnsupported, "%s", databaseAutomationActionReason(err))
 	}
 	if err != nil {
 		return normalizedDatabaseAutomationDefinition{}, joinedDatabaseAutomationRefusals(append(refusals, databaseAutomationActionRefusal(err)))
@@ -179,14 +180,15 @@ func normalizeDatabaseAutomationRule(
 	if err := joinedDatabaseAutomationRefusals(refusals); err != nil {
 		return normalizedDatabaseAutomationDefinition{}, err
 	}
-	for _, action := range normalizedAction.Document.Actions {
+	for index, action := range normalizedAction.Document.Actions {
 		switch action.Type {
 		case interactiveAutomationActionDefineVariables, interactiveAutomationActionEditProperty,
 			interactiveAutomationActionAddPage, interactiveAutomationActionEditPages, interactiveAutomationActionArchivePages, interactiveAutomationActionSetPageIcon,
 			interactiveAutomationActionSendNotification, interactiveAutomationActionSendEmail,
 			interactiveAutomationActionSendWebhook, interactiveAutomationActionSendSlack, interactiveAutomationActionRunAppAction:
 		default:
-			return normalizedDatabaseAutomationDefinition{}, errDatabaseAutomationUnsupported
+			return normalizedDatabaseAutomationDefinition{}, refuse(errDatabaseAutomationUnsupported,
+				"actionDocument.actions[%d].type %s is a button's, not an automation's", index, action.Type)
 		}
 		// A schedule sets off no page: what it edits or archives is a database's, and it sets no page's icon.
 		if input.Trigger.Type == databaseAutomationTriggerSchedule && interactiveAutomationWritesTriggerPage(action) {

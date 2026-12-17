@@ -3,9 +3,11 @@ package app
 // The core names the organization module uses for the server's sign-in —
 // its SSO connections, verified domains, directories' people and company
 // groups (sso_connections.go) — exported for it alone, beside
-// organization_kernel.go.
+// organization_kernel.go. A managed user's deletion names a service that
+// keeps their account (AccountDeletionKeeping), as the person's own does.
 
 type (
+	AccountDeletionKeeping             = accountDeletionKeeping
 	SSOAuthority                       = ssoAuthority
 	SSOConnectionResponse              = ssoConnectionResponse
 	SSOConnectionAdministratorResponse = ssoConnectionAdministratorResponse
@@ -19,14 +21,13 @@ type (
 	CompanyGroupListResponse           = companyGroupListResponse
 	CompanyGroupInput                  = companyGroupInput
 	CompanyGroupMembersInput           = companyGroupMembersInput
+	APIErrorField                      = apiErrorField
 )
 
 const (
 	SSOConnectionsTable                  = ssoConnectionsTable
-	SSOConnectionAdministratorsTable     = ssoConnectionAdministratorsTable
 	SSOConnectionNoticesTable            = ssoConnectionNoticesTable
 	SSOPeopleTable                       = ssoPeopleTable
-	CompanyGroupMembersTable             = companyGroupMembersTable
 	ManagedUserSuspensionsTable          = managedUserSuspensionsTable
 	ManagedUserPoliciesTable             = managedUserPoliciesTable
 	SSONoticeKindDomainKept              = ssoNoticeKindDomainKept
@@ -44,6 +45,15 @@ const (
 	ErrorCodeCompanyGroupNameInvalid     = errorCodeCompanyGroupNameInvalid
 	ErrorCodeCompanyGroupNameTaken       = errorCodeCompanyGroupNameTaken
 	ErrorCodeCompanyGroupDirectoryOwned  = errorCodeCompanyGroupDirectoryOwned
+	ErrorCodeCompanyGroupMembersInvalid  = errorCodeCompanyGroupMembersInvalid
+	// What keeps an account from being deleted, as a managed person's
+	// deletion says it (organization_managed_user_deletion.go).
+	AccountDeletionBlockerLastAdministrator  = accountDeletionBlockerLastAdministrator
+	AccountDeletionBlockerServerOwner        = accountDeletionBlockerServerOwner
+	AccountDeletionBlockerLegalHold          = accountDeletionBlockerLegalHold
+	AccountDeletionBlockerLegalHoldCustodian = accountDeletionBlockerLegalHoldCustodian
+	AccountDeletionBlockerServiceOwnership   = accountDeletionBlockerServiceOwnership
+	AccountDeletionBlockerServiceLegalHold   = accountDeletionBlockerServiceLegalHold
 )
 
 var (
@@ -59,9 +69,18 @@ var (
 	SSOExternalJoinSQL                 = ssoExternalJoinSQL
 	SSOProtectedAccountSQL             = ssoProtectedAccountSQL
 	SSOAccountProtected                = ssoAccountProtected
+	SSOManagedPersonSQL                = ssoManagedPersonSQL
+	SSOScopeOf                         = ssoScopeOf
+	SSOManagedPersonConnection         = ssoManagedPersonConnection
+	SSOConnectionActsOn                = ssoConnectionActsOn
+	ErrSSOManagedPersonNotFound        = errSSOManagedPersonNotFound
+	ErrSSOManagedPersonProtected       = errSSOManagedPersonProtected
 	CreateSSOConnection                = createSSOConnection
 	InsertServerAuditLine              = insertServerAuditLine
 	AdministratorRequestChangedNothing = administratorRequestChangedNothing
+	GiveTurnsBack                      = giveTurnsBack
 	ErrSSOConnectionNameInvalid        = errSSOConnectionNameInvalid
 	ErrSSOConnectionNotHeld            = errSSOConnectionNotHeld
+	APIErrorAboutOnly                  = apiErrorAboutOnly
+	RefuseMissingInput                 = refuseMissingInput
 )

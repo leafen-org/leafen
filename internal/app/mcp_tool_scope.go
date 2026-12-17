@@ -79,6 +79,10 @@ func mcpToolScope(name string) userKeyScope {
 	if scope, ok := mcpToolScopes[name]; ok {
 		return scope
 	}
+	// A service's tool needs read when it only reads (service_agent_tools.go).
+	if scope, ok := serviceAgentToolScope(name); ok {
+		return scope
+	}
 	return userKeyScopeContent
 }
 

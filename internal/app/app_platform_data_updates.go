@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,7 +42,7 @@ func loadAppDataSteps(app core.App, packageHash string, manifest appManifest) ([
 			continue
 		}
 		done[data.File] = true
-		raw, err := loadAppPackageFile(app, packageHash, data.File)
+		raw, err := appDataSetupFile(app, packageHash, data.File)
 		if err != nil {
 			return nil, err
 		}
@@ -336,8 +337,8 @@ func appDataChangeLine(change appDataChangeWire) string {
 // catchUpAppDataEverywhere brings each of the app's workspaces up to the
 // installed version right after an update; one that fails is kept for the
 // administrators (app_platform_data_failure.go) and tries again when the app
-// opens there.
-func catchUpAppDataEverywhere(app core.App, install storedAppInstall) {
+// opens there, as one left when ctx ends is brought up.
+func catchUpAppDataEverywhere(ctx context.Context, app core.App, install storedAppInstall) {
 	_, manifest, err := loadAppPackage(app, install.PackageHash)
 	// dropped read: catches up now only; a workspace not caught up tries again when the app opens there, as said above
 	if err != nil {
@@ -349,6 +350,9 @@ func catchUpAppDataEverywhere(app core.App, install storedAppInstall) {
 		return
 	}
 	for _, workspace := range workspaces {
+		if ctx.Err() != nil {
+			return
+		}
 		if err := runAppDataSetup(app, install, manifest, workspace); err != nil {
 			app.Logger().Warn("app data update failed", "install", install.ID, "tenancy", workspace.TenancyKey, "error", err.Error())
 		}

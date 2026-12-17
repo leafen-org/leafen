@@ -22,6 +22,7 @@ const (
 // wrong, or one of whose files was damaged, is refused, leaving the folder
 // as it was.
 func TestScheduledBackupSnapshot(t *testing.T) {
+	t.Parallel()
 	b := newBackupWalk(t)
 	var snapshot, receipt, laterID string
 	steps := []backupStep{{"ServeWithScheduledBackups", func(t *testing.T) {
@@ -29,8 +30,7 @@ func TestScheduledBackupSnapshot(t *testing.T) {
 			t.Fatal(err)
 		}
 		// Only the server's start takes it: the folder it backs up to.
-		t.Setenv("LEAFEN_BACKUP_FOLDER", b.backupsDir())
-		b.serveEmptyFolder(t)
+		b.serveEmptyFolderWith(t, "LEAFEN_BACKUP_FOLDER="+b.backupsDir())
 	}}}
 	steps = append(steps, b.dataSteps()...)
 	steps = append(steps, []backupStep{

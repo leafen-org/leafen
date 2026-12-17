@@ -119,7 +119,10 @@ someone too, and the addition waits for the owner's approval (see
   **Invitation pending**, its role followed by **Copy link** and **Cancel
   invitation** (a link and a × named in their tips), until it is used or for
   7 days. Where the server sends no mail, the invitation is
-  still made and **Copy link** is how it reaches the person. A name typed
+  still made and **Copy link** is how it reaches the person. The mail is
+  tried just after the invite: where it couldn't be sent, the row reads
+  **Invitation pending · The email couldn’t be sent** within a second or so,
+  even with People already open. A name typed
   there finds the people on this server you may add by name — the
   workspace's organization's, and those in another workspace you are in
   (not one where you are a restricted member) — with an email or without;
@@ -191,9 +194,13 @@ a note then says what was done.
 | Take page access requests from non-members who have the link | On or off | On |
 | Guests waiting to become members can make private pages | On or off | On |
 
-A member's request to add someone also reaches every owner in the inbox, where
-its row has **Approve**, **Decline** and **View all**, which opens Settings ›
-**Requests**. Approving a member's request to add an email no account on the
+A member's request to add someone, or to bring a guest or a restricted
+member onto a page, also reaches every owner in the inbox, where its row has
+**Approve**, **Decline** and **View all**, which opens Settings ›
+**Requests**. A request for a page you can't open — a member's private page —
+never shows you its title: the inbox row and an agent's inbox say **No
+access** in its place, and Settings › **Requests**, the mail and the push
+say "requested access to a page". Approving a member's request to add an email no account on the
 server has invites it, as adding it yourself does: where the server sends no
 mail, the note that says so keeps **Copy link** for its link until you close it.
 
@@ -268,7 +275,8 @@ default, and any other waits until another is chosen in **Default teamspaces**
 | --- | --- | --- |
 | Workspace name | Up to 65 characters | Default: `<your name>’s Space`. |
 | Workspace owner | At least 1 per workspace | Made from a member's role menu; the last one stays. |
-| Pending invitations | 100 per workspace | Email and by name together. |
+| Pending invitations | 1,000 by email and 100 by name per workspace | |
+| Invitation emails | 100 an hour from a workspace owner into their workspace (people invited or added, and those a move from Notion invites); 20 an hour from one person for pages shared and other invitations; 3 a day to one address | The rest wait their turn: Settings › **People** says when each goes, and **Copy link** hands it over sooner. |
 | Invitation | 7 days, used once | By email or by name. |
 | Accounts made from one address through links | 10 an hour | Links many may use (**Add members via link**, a teamspace's link) and codes that let no one in. Invitations made for one person aren't counted, nor a link opened where the person who made it is logged in from (their office's address), so a whole office can join at once. |
 | Invitation message | Up to 2,000 characters | |
@@ -286,7 +294,15 @@ default, and any other waits until another is chosen in **Default teamspaces**
   teamspaces (joined and available) and `notion-get-groups` its groups.
 - Members, invitations and teamspaces are native API operations, reached on
   MCP through `leafen_operations` and `leafen_call`: for example
-  `GET /api/leafen/v1/workspaces/{workspaceId}/members`,
+  `GET /api/leafen/v1/workspaces/{workspaceId}/members` (each member with
+  their first 20 teamspaces and groups and how many in all; with `sort` —
+  `user` or `role`, and `order`, `locale` and `q` — a window of up to 100 in
+  the order **Settings** › **People** lists them, those whose name or email
+  holds `q` (with `roles` — `owner`, `member`, `restricted`, comma between —
+  and those of these roles), with `peopleCount`, `ownerCount` and
+  `listedCount` and a `nextCursor` to read on),
+  `GET /api/leafen/v1/workspaces/{workspaceId}/members/{userId}/memberships`
+  (all of one member's),
   `POST /api/leafen/v1/workspaces/{workspaceId}/members` (an `email` to
   invite, or the `userId` of an account on the server, which joins at once as
   **Add members** adds a person it lists),

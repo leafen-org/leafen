@@ -36,17 +36,25 @@ func serverSpoolFile(dataDir, name string) (*os.File, error) {
 }
 
 // dropServerSpools clears the spools of a server that stopped with them, for
-// the server that now holds the data folder.
+// the server that now holds the data folder. A backup file's it leaves while
+// another process makes one — the command line's, begun before this start —
+// which holds the stored files' lease (stored_files_backup_lease.go).
 func dropServerSpools(dataDir string) {
 	root := leafenTempDir(dataDir)
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return
 	}
+	release, alone, err := tryStoredFilesClearLease(dataDir)
+	if err == nil && alone {
+		defer release()
+	}
 	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), serverSpoolPrefix) {
-			_ = os.RemoveAll(filepath.Join(root, entry.Name()))
+		name, spooled := strings.CutPrefix(entry.Name(), serverSpoolPrefix)
+		if !spooled || (!alone && strings.HasPrefix(name, backupPackSpool)) {
+			continue
 		}
+		_ = os.RemoveAll(filepath.Join(root, entry.Name()))
 	}
 }
 

@@ -9,7 +9,6 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
@@ -134,7 +133,7 @@ func registerPageSuggestionRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPers
 		if !route.row {
 			handle = commentsOfRowPage(handle, handle)
 		}
-		event.Router.Route(route.method, apiRoot+route.path, handle).Bind(apis.BodyLimit(limit))
+		event.Router.Route(route.method, apiRoot+route.path, handle).Bind(requestBodyLimit(limit))
 	}
 }
 
@@ -354,7 +353,7 @@ func (p *pocketBaseYgoPersistence) resolveSuggestion(
 	accept := input.Decision == "accept"
 	switch {
 	case !validCommentIdentifier(surface.Room) || !validCommentIdentifier(commentID):
-		return commentMutationResponse{}, errCommentInvalid
+		return commentMutationResponse{}, commentInvalid("%s", firstNonempty(commentIdentifierProblem("the comment ID in the path", commentID), queryPathProblem))
 	case commentIdentifierProblem("requestId", input.RequestID) != "":
 		return commentMutationResponse{}, commentInvalid("%s", commentIdentifierProblem("requestId", input.RequestID))
 	case commentRevisionProblem(input.ExpectedRevision) != "":

@@ -11,10 +11,11 @@ import { styles } from "./workspaceSettingsOverviewStyles";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { useNoticeFor } from "@/lib/useNoticeFor";
 import phoneCss from "./WorkspacePeoplePhone.module.css";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 /** The address an invite link opens; its key rides after "#", out of logs. */
 export function workspaceInviteAddress(token: string) {
-  return serverUrl(`/join#${encodeURIComponent(token)}`);
+  return serverUrl(`${pagesAddress("/join")}#${encodeURIComponent(token)}`);
 }
 
 /**

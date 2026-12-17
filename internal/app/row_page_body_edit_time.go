@@ -116,7 +116,12 @@ func rowPageBodyWordsDrawn(app core.App, rowID string, written []crdt.TextChange
 		return false, err
 	}
 	if feeds {
-		post, err := loadDatabaseRowPageBodyWindow(app, rowID, "", feedPostBodyBlocks)
+		var owner string
+		if err := app.DB().NewQuery(`SELECT [[owner]] FROM {{leafen_database_rows}} WHERE [[id]]={:rowId}`).
+			Bind(dbx.Params{"rowId": rowID}).Row(&owner); err != nil {
+			return false, err
+		}
+		post, err := loadDatabaseRowPageBodyWindow(app, owner, rowID, "", feedPostBodyBlocks)
 		if err != nil {
 			return false, err
 		}

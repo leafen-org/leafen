@@ -112,9 +112,10 @@ opening Notion.
 
 A file Notion no longer gives, or one Leafen doesn't keep, keeps an empty
 place on its page, named after it. The window and the report say how many
-weren't copied and where; **Copy files again** copies them once Notion gives
-them again and puts each in its place, as importing again does, and you can
-also add one into its place by hand.
+weren't copied and where; **Copy files again**, in the window or later on the
+import's line under **Completed**, copies them once Notion gives them again
+and puts each in its place, as importing again does, and you can also add one
+into its place by hand.
 
 ## Match Notion's people
 
@@ -175,8 +176,12 @@ opens this section in a new tab.
 **Leafen** restores a workspace exported from Leafen, from a file or from a
 running server. Apps move content from other tools: the **Import Toolbox**
 moves Confluence, Evernote, Logseq and SiYuan, and an Obsidian vault or other
-Markdown notes under **Markdown tools**. **Find more apps** under **Import from
-other tools** lists the apps, and
+Markdown notes under **Markdown tools** — a vault's folder as a ZIP or, while
+the server's drive is on, a vault in your drive, picked under **Obsidian vaults
+in your drive**. Files the drive couldn't read are named among what didn't
+move, on the card and in the report. Moving the same vault again brings in
+only what changed, whichever card moved it before. **Find more plugins** under **Import from
+other tools** lists the page plugins that move content, and
 [Leafen workspace bundles](../bundle.md#moving-from-another-tool) shows how they
 work. For Docmost, the community tool
 [docmost-to-leafen](https://github.com/AbramPeterson/docmost-to-leafen), which
@@ -203,15 +208,16 @@ An agent moves a Notion workspace with the `leafen_notion_migration_*` tools:
 `leafen_notion_migration_status` and `leafen_notion_migration_verify`. A token the
 agent made in the person's browser, after their yes, or one they pasted into
 the conversation goes to Leafen with `leafen_notion_migration_connect`. `leafen_notion_migration_formats` reads
-what Notion's API leaves out (page widths, fonts, picture sizes, view groups
-set by hand, a table's calculations, forms) in the person's logged-in Notion. The order and the plan format are in
+what Notion's API leaves out (page widths, fonts, picture and embed sizes, what the link
+of a video or an embed Notion read was, view groups set by hand, a table's calculations, forms) in the person's logged-in Notion. The order and the plan format are in
 the [MCP reference](../../MCP.md#moving-a-notion-workspace-on-the-native-endpoint).
 
 Programs written for Notion's API keep working after the move with only the
 address changed and a Leafen connection's token: the Notion-compatible API
-(`/v1`) takes `Notion-Version` 2022-06-28 (the version before data sources,
-which the JavaScript SDK 4.x and older, the Python SDK (`notion_client`) 2.4 and
-older and the LlamaIndex and LangChain Notion readers send), 2025-09-03 and
+(`/pages/v1`; `/v1`, its earlier address, answers the same) takes
+`Notion-Version` 2022-06-28 (the version before data sources, which the
+JavaScript SDK 4.x and older, the Python SDK (`notion_client`) 2.4 and older
+and the LlamaIndex and LangChain Notion readers send), 2025-09-03 and
 2026-03-11. At 2022-06-28 a database of more than one data source is refused
 with the reason, as Notion refuses it. See
 [Building on Leafen](../developers.md).

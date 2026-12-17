@@ -44,7 +44,7 @@
     "send_email": "メールを送信",
     "send_webhook": "Webhookを送信する",
     "send_slack": "Slack通知を送信...",
-    "run_app_action": "アプリのアクションを実行"
+    "run_app_action": "プラグインのアクションを実行"
   },
   "actionHeadings": {
     "open": "{{target}}を開く",
@@ -143,7 +143,7 @@
     "send_email": "メールを送信",
     "send_webhook": "Webhookを送信する",
     "send_slack": "Slackメッセージを送信",
-    "run_app_action": "アプリのアクションを実行",
+    "run_app_action": "プラグインのアクションを実行",
     "editThisPage": "このページを編集",
     "archivePages": "ページをアーカイブ",
     "setPageIcon": "ページアイコンを編集する"
@@ -158,6 +158,10 @@
     "webhooks_off": "このワークスペースの設定で、オートメーションからのWebhookがオフになっています。Webhookをオンにしてから、このオートメーションを再度オンにしてください。",
     "email_off": "このサーバーはまだメールを送信していません。管理者がサーバー管理 → メール配信でメールを設定するか、メールのステップを削除してから、もう一度オンにしてください。",
     "unknown": "エラーが発生したため停止しました。開いて確認してから、もう一度オンにしてください。"
+  },
+  "automationPausedReasonAt": {
+    "action": "アクション{{number}}を実行できません。修正してから、オートメーションを再びオンにしてください。",
+    "delivery": "アクション{{number}}の通知、メール、またはWebhookを何度か試しても送信できませんでした。送信先を確認してから、オートメーションを再びオンにしてください。"
   },
   "automationSaveFailed": "オートメーションを保存できませんでした",
   "automationTrigger": "トリガー",
@@ -892,9 +896,9 @@
   "recipientMe": "自分",
   "removeRecipient": "{{name}}を削除",
   "recipientsClear": "全員を削除",
-  "appForAction": "アクション{{number}}のアプリ",
-  "appActionForAction": "アクション{{number}}のアプリアクション",
-  "chooseApp": "アプリを選択",
+  "appForAction": "アクション{{number}}のプラグイン",
+  "appActionForAction": "アクション{{number}}のプラグインアクション",
+  "chooseApp": "プラグインを選択",
   "appActionExternal": "このアクションは、メールの送信など、Leafenの外部に影響する可能性があります。",
   "noCardPreview": "なし",
   "clearSelection": "選択をクリア",
@@ -1139,7 +1143,7 @@
     "open_url": "URLを開く",
     "send_slack": "Slack通知を送信...",
     "define_variables": "変数を定義",
-    "run_app_action": "アプリのアクションを実行"
+    "run_app_action": "プラグインのアクションを実行"
   },
   "editPropertySentence": "{{property}}を{{value}}に設定",
   "editPropertyClearSentence": "{{property}}をクリア",

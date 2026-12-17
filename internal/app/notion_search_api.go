@@ -96,35 +96,46 @@ func serveNotionSearch(event *core.RequestEvent) error {
 		return notionPageValidationError(event, message)
 	}
 	identity := workspace.Identity
-	visible, incomplete, refused, err := notionSearchVisible(event, identity, options, input.StartCursor)
+	var (
+		incomplete, refused bool
+		next                any
+		results             []any
+		listed              []contentRead
+	)
+	err = readNotionSearchWindow(event.Request.Context(), event, func() error {
+		visible, more, cursorRefused, err := notionSearchVisible(event, identity, options, input.StartCursor)
+		if err != nil || cursorRefused {
+			incomplete, refused = false, cursorRefused
+			return err
+		}
+		incomplete, next, results, listed = more, nil, make([]any, 0, len(visible)), []contentRead{}
+		if len(visible) > options.pageSize {
+			if next, err = notionSearchPublicID(event.App, identity.WorkspaceID, visible[options.pageSize]); err != nil {
+				return err
+			}
+			visible = visible[:options.pageSize]
+		}
+		for _, candidate := range visible {
+			object, err := notionSearchObject(event, identity, candidate)
+			if err != nil {
+				return err
+			}
+			results = append(results, object)
+			// A page or an item found comes with its properties, which is reading them.
+			switch candidate.Kind {
+			case notionSearchPage:
+				listed = append(listed, contentRead{Kind: "page", ID: candidate.ID, How: contentReadList})
+			case notionSearchRowPage:
+				listed = append(listed, contentRead{Kind: "row", ID: candidate.ID, How: contentReadList})
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return notionDataSourceReadError(event, err)
 	}
 	if refused {
 		return notionStartCursorRefused(event, *input.StartCursor)
-	}
-	var next any
-	if len(visible) > options.pageSize {
-		if next, err = notionSearchPublicID(event.App, identity.WorkspaceID, visible[options.pageSize]); err != nil {
-			return notionDataSourceReadError(event, err)
-		}
-		visible = visible[:options.pageSize]
-	}
-	results := make([]any, 0, len(visible))
-	listed := []contentRead{}
-	for _, candidate := range visible {
-		object, err := notionSearchObject(event, identity, candidate)
-		if err != nil {
-			return notionDataSourceReadError(event, err)
-		}
-		results = append(results, object)
-		// A page or an item found comes with its properties, which is reading them.
-		switch candidate.Kind {
-		case notionSearchPage:
-			listed = append(listed, contentRead{Kind: "page", ID: candidate.ID, How: contentReadList})
-		case notionSearchRowPage:
-			listed = append(listed, contentRead{Kind: "row", ID: candidate.ID, How: contentReadList})
-		}
 	}
 	recordAPIReads(event.App, identity, listed)
 	// Notion's answer names a request_status only when it stopped short

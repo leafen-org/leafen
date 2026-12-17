@@ -194,8 +194,15 @@ func upsertPagePermissionLine(app core.App, workspaceID string, page *core.Recor
 	// A panel open on the page's updates reads its line (page_updates_room_word.go).
 	announcePageUpdatesAfterCommit(app, page.Id)
 	restricted := to == pagePermissionRestricted
+	line := pagePermissionLine{}
+	if person != "" && holderID == actorID && !restricted {
+		var err error
+		if line, err = pagePermissionGroupLead(app, workspaceID, page.Id, actorID, now); err != nil {
+			return err
+		}
+	}
 	if !restricted {
-		if merged, err := mergePagePermissionNotice(app, workspaceID, page.Id, actorID, holderID, person, to, now); err != nil || merged {
+		if merged, err := mergePagePermissionNotice(app, workspaceID, page.Id, actorID, holderID, person, to, line, now); err != nil || merged {
 			return err
 		}
 	}
@@ -203,12 +210,7 @@ func upsertPagePermissionLine(app core.App, workspaceID string, page *core.Recor
 	if err != nil {
 		return err
 	}
-	lead := ""
-	if person != "" && holderID == actorID && !restricted {
-		if lead, err = pagePermissionGroupLead(app, workspaceID, page.Id, actorID, now); err != nil {
-			return err
-		}
-	}
+	lead := line.Lead
 	identity := []string{page.Id, holderID, key}
 	if person != "" {
 		identity = append(identity, person)
@@ -225,7 +227,7 @@ func upsertPagePermissionLine(app core.App, workspaceID string, page *core.Recor
 	if err != nil || lead == "" {
 		return err
 	}
-	return touchPagePermissionGroup(app, lead, lead, page.Id, at)
+	return touchPagePermissionGroup(app, lead, at)
 }
 
 // pagePermissionNoticeKey is a permission line's key: its page, time and
@@ -253,20 +255,30 @@ const pagePermissionNoticeMerge = 5 * time.Minute
 // with person the line of whoever changed it: the line, brought up unread,
 // then tells one change, from the role before that first change (none for a
 // share given) to `to`; where the two are the same nothing has changed and
-// the line goes. False when there is no such line.
-func mergePagePermissionNotice(app core.App, workspaceID, pageID, actorID, holderID, person, to string, now time.Time) (bool, error) {
+// the line goes. On the line of whoever changed it, the share's notice under
+// the line its change joins (line, pagePermissionGroupLead) is its last
+// change too, however long ago its own came: the line's last change is its
+// lead's time alone (touchPagePermissionGroup). False when there is no such
+// line.
+func mergePagePermissionNotice(app core.App, workspaceID, pageID, actorID, holderID, person, to string, line pagePermissionLine, now time.Time) (bool, error) {
 	var last struct {
 		ID          string `db:"id"`
 		ActivityKey string `db:"activity_key"`
 		Lead        string `db:"block_id"`
 	}
+	since := now.Add(-pagePermissionNoticeMerge).UnixMilli()
+	earliest := since
+	if line.Lead != "" {
+		earliest = min(earliest, line.Begun)
+	}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[activity_key]], [[block_id]] FROM {{leafen_notifications}}
-		WHERE [[workspace_id]] = {:workspace} AND [[user_id]] = {:user} AND [[occurred_at]] >= {:since}
+		WHERE [[workspace_id]] = {:workspace} AND [[user_id]] = {:user} AND [[occurred_at]] >= {:earliest}
+			AND ([[occurred_at]] >= {:since} OR ({:lead} != '' AND [[block_id]] = {:lead}))
 			AND [[page_id]] = {:page} AND [[actor_id]] = {:actor} AND [[kind]] = 'system' AND [[archived_at]] = 0
 			AND ({:person} = '' OR substr([[activity_key]], -length({:person}) - 1) = ':' || {:person})
 		ORDER BY [[occurred_at]] DESC LIMIT 1`).Bind(dbx.Params{
-		"workspace": workspaceID, "user": holderID, "since": now.Add(-pagePermissionNoticeMerge).UnixMilli(),
+		"workspace": workspaceID, "user": holderID, "since": since, "earliest": earliest, "lead": line.Lead,
 		"page": pagePermissionNoticePrefix + pageID, "actor": actorID, "person": person,
 	}).One(&last)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -292,9 +304,9 @@ func mergePagePermissionNotice(app core.App, workspaceID, pageID, actorID, holde
 			WHERE [[id]] = {:id}`).Bind(dbx.Params{
 			"id": last.ID, "at": at, "key": pagePermissionNoticeKey(pageID, at, from, to, person),
 		}).Execute()
-		if err == nil && person != "" {
+		if err == nil && person != "" && last.Lead != "" {
 			// Its line's last change is this one (page_share_permission_groups.go).
-			err = touchPagePermissionGroup(app, last.ID, last.Lead, pageID, at)
+			err = touchPagePermissionGroup(app, last.Lead, at)
 		}
 	}
 	if err != nil {

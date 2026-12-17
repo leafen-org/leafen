@@ -82,7 +82,7 @@ func (runner *databaseUniqueIDRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "unique ID runner", runner.done, runner.run)
 }
 
 func (runner *databaseUniqueIDRunner) Shutdown(ctx context.Context) error {
@@ -212,12 +212,12 @@ func (runner *databaseUniqueIDRunner) runTurn(ctx context.Context) (time.Duratio
 	if work == nil {
 		return max(retry, 10*time.Millisecond), nil
 	}
-	var err error
-	if !work.HasAllocator || !work.Initialized {
-		err = scanDatabaseUniqueIDMaximum(runner.app, *work)
-	} else {
-		err = runner.ygo.backfillDatabaseUniqueIDs(ctx, *work)
-	}
+	err := guardedError(runner.app, "unique ID", func() error {
+		if !work.HasAllocator || !work.Initialized {
+			return scanDatabaseUniqueIDMaximum(runner.app, *work)
+		}
+		return runner.ygo.backfillDatabaseUniqueIDs(ctx, *work)
+	})
 	runner.mu.Lock()
 	defer runner.mu.Unlock()
 	if err != nil {

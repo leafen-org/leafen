@@ -59,12 +59,14 @@ func planWikiRowsLeaving(app core.App, authority databaseRowPageAuthority) (wiki
 		return leaving, ignoreNoRows(err)
 	}
 	ids := []string{}
+	// The page reached leads the join (CROSS JOIN), or SQLite reads the
+	// wiki's every page again for each one under it.
 	if err := app.DB().NewQuery(`
 		WITH RECURSIVE [[tree]]([[id]]) AS (
 			SELECT {:rowId}
 			UNION
 			SELECT [[row]].[[id]] FROM [[tree]]
-			JOIN {{leafen_database_rows}} AS [[row]] INDEXED BY [[idx_leafen_database_rows_subitem_order]]
+			CROSS JOIN {{leafen_database_rows}} AS [[row]] INDEXED BY [[idx_leafen_database_rows_subitem_order]]
 				ON [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:pageId}
 				AND [[row]].[[data_source_id]] = {:sourceId} AND [[row]].[[subitem_parent_id]] = [[tree]].[[id]]
 			WHERE NOT EXISTS (SELECT 1 FROM {{leafen_database_row_trash}} AS [[deleting]]

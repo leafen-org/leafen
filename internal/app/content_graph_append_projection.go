@@ -3,9 +3,6 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"fmt"
-	"strconv"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -19,8 +16,9 @@ type structuralAppendTail struct {
 
 type structuralAppendState struct {
 	tailID string
-	next   int
-	fast   bool
+	// tailPlace is the last block's place, after which the next one goes.
+	tailPlace string
+	fast      bool
 }
 
 type structuralAppendProjection struct {
@@ -40,6 +38,7 @@ func (projection *structuralAppendProjection) insert(
 	doc *crdt.Doc,
 	owner, pageID, blockID, parentID string,
 	afterID *string,
+	kept string,
 ) (string, bool, error) {
 	if !projection.enabled || parentID != "" {
 		return "", false, nil
@@ -57,19 +56,15 @@ func (projection *structuralAppendProjection) insert(
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return "", false, err
 		}
-		state = structuralAppendState{tailID: tail.ID, fast: true}
-		if tail.ID != "" {
-			if !strings.HasPrefix(tail.Position, "p") || len(tail.Position) != 11 {
-				state.fast = false
-			} else if index, parseErr := strconv.Atoi(strings.TrimPrefix(tail.Position, "p")); parseErr != nil {
-				state.fast = false
-			} else {
-				state.next = index + 1
-			}
-		}
+		// The last block by place is the last in the order, with a place a
+		// next one goes after (content_graph_structure_places.go); the places
+		// are no longer one number each, as a block put in among others takes
+		// one between its neighbours'.
+		state = structuralAppendState{tailID: tail.ID, tailPlace: tail.Position, fast: true}
 		array := doc.GetArray(blockOrderRoot(parentID))
-		if array.Len() != state.next ||
-			(state.next > 0 && array.Get(state.next-1) != state.tailID) {
+		if tail.ID == "" {
+			state.fast = array.Len() == 0
+		} else if !storedStructuralPlace(tail.Position) || array.Len() == 0 || array.Get(array.Len()-1) != tail.ID {
 			state.fast = false
 		}
 	}
@@ -81,12 +76,20 @@ func (projection *structuralAppendProjection) insert(
 		projection.states[parentID] = structuralAppendState{fast: false}
 		return "", false, nil
 	}
+	position, ok := structuralPlaceBetween(state.tailPlace, "")
+	if storedStructuralPlace(kept) && kept > state.tailPlace {
+		// The place it was given, where it stands after the last block's
+		// (content_graph_position_place.go).
+		position, ok = kept, true
+	}
+	if !ok || len(position) > maxStructuralPlaceLength {
+		projection.states[parentID] = structuralAppendState{fast: false}
+		return "", false, nil
+	}
 	doc.Transact(func(txn *crdt.Transaction) {
 		txn.GetArray(blockOrderRoot(parentID)).Push(txn, []any{blockID})
 	})
-	position := fmt.Sprintf("p%010d", state.next)
-	state.tailID = blockID
-	state.next++
+	state.tailID, state.tailPlace = blockID, position
 	projection.states[parentID] = state
 	return position, true, nil
 }

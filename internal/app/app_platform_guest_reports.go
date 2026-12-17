@@ -16,6 +16,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/approoms"
 )
 
 // Reporting a guest (docs/app-platform.md 9): someone using the app reports
@@ -27,6 +29,13 @@ import (
 // stay.
 
 const appGuestReportReasonRunes = 500
+
+// appGuestID is the ID an app knows a guest by, from the session the guest
+// opened: their name in a room without its "guest:" mark — the one the
+// guest's room messages carry.
+func appGuestID(sessionToken string) string {
+	return strings.TrimPrefix(approoms.GuestName(sessionToken), "guest:")
+}
 
 // appGuestAddressHash names a guest's address for one link only.
 func appGuestAddressHash(linkID, address string) string {
@@ -70,7 +79,7 @@ func reportAppGuest(event *core.RequestEvent, install storedAppInstall, tenancy,
 	var session appGuestSession
 	appGuests.mu.Lock()
 	for candidate, kept := range appGuests.sessions {
-		if kept.InstallID == install.ID && kept.Tenancy == tenancy && appGuestTokenHash(candidate)[:16] == guestID {
+		if kept.InstallID == install.ID && kept.Tenancy == tenancy && appGuestID(candidate) == guestID {
 			token, session = candidate, kept
 		}
 	}
@@ -104,7 +113,7 @@ func reportAppGuest(event *core.RequestEvent, install storedAppInstall, tenancy,
 		return appPlatformFailure(event, err)
 	}
 	if input.Block {
-		appRoomRegistry.closeGuest(install.ID, "guest:"+guestID)
+		appRoomRegistry.closeGuest(install.ID, approoms.GuestName(token))
 	}
 	return event.JSON(http.StatusOK, appGuestReportResult{Blocked: input.Block})
 }

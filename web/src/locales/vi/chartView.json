@@ -31,7 +31,6 @@
     "donut": "Biểu đồ vòng",
     "number": "Số"
   },
-  "dateRangeDays_other": "{{count}} ngày",
   "empty": "Trống",
   "legend": "Chú thích biểu đồ",
   "missingProperty": "thuộc tính đã lưu",
@@ -41,6 +40,14 @@
   "noGroupProperty": "Chưa có gì để vẽ biểu đồ",
   "noGroupPropertyDesc": "Thêm thuộc tính chọn, trạng thái, người, hộp kiểm, ngày, số hoặc văn bản để nhóm biểu đồ này.",
   "total": "Tổng",
+  "donutCenterNames": {
+    "sum": "Tổng {{property}}",
+    "average": "Trung bình {{property}}",
+    "median": "Trung vị {{property}}",
+    "min": "{{property}} thấp nhất",
+    "max": "{{property}} cao nhất",
+    "unique": "{{property}} duy nhất"
+  },
   "unsupportedAggregateDesc": "Không thể tính {{aggregate}} từ {{property}}. Hãy chọn một thuộc tính hoặc phép tính tương thích.",
   "unsupportedAggregateTitle": "Phép tính biểu đồ này không khả dụng",
   "untitledProperty": "Chưa có tiêu đề",
@@ -212,7 +219,7 @@
   "pictureFileName": "Biểu đồ",
   "editChart": "Chỉnh sửa biểu đồ",
   "chartSettings": "Cài đặt biểu đồ",
-  "valueOfProperty": "{{aggregate}}/{{property}}",
+  "valueOfProperty": "{{property}}/{{aggregate}}",
   "numberTitle": "{{aggregate}}/{{property}}",
   "dateBy": {
     "relative": "Tương đối",

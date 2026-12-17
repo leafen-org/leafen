@@ -45,7 +45,7 @@ import { turnBlocksInto } from "./blockTurnInto";
 import { requestNativeTiptapEquation } from "./nativeTiptapInlineUiEvents";
 import { registerMentionQuery, showMentionQuery, withoutMentionQuery } from "./mentionQuery";
 import { SLASH_INLINE_REQUEST, type SlashInlineRequest } from "./slashInlineEvents";
-import { PASTED_BLOCKS_MENU_REQUEST, PASTED_URL_MENU_REQUEST, type PastedBlocksMenuRequest, type PastedUrlMenuRequest } from "./textBlockClipboardModel";
+import { PASTED_BLOCKS_MENU_REQUEST, PASTED_URL_MENU_REQUEST, pastedBlocksIn, type PastedBlocksMenuRequest, type PastedUrlMenuRequest } from "./textBlockClipboardModel";
 import { PastedLinkMenu, type PastedLinkPlace } from "./PastedLinkMenu";
 import { pastedLinkField, pastedLinkPlace } from "./pastedLinkPlace";
 import { PastedBlocksMenu } from "./PastedBlocksMenu";
@@ -139,9 +139,9 @@ export function NativeTiptapMenus() {
       if (!request || current.readOnly || !current.isCurrent() || request.source.pageId === current.pageId) return;
       window.requestAnimationFrame(() => {
         const { graph } = latest.current.adapter;
-        if (editor.isDestroyed || !request.blockIds.every(id => graph.blocks.some(block => block.id === id))) return;
+        const here = pastedBlocksIn(graph, request.blockIds);
         // Synced blocks come as synced copies already, with nothing to choose.
-        if (request.blockIds.every(id => graph.blocks.find(block => block.id === id)?.type === "synced_block")) return;
+        if (editor.isDestroyed || !here.all || here.synced) return;
         const last = editor.view.dom.querySelector(`[data-block-id="${CSS.escape(request.blockIds.at(-1)!)}"]`);
         // A table by its own edges, narrower or wider than the text as it may
         // run, the menu then reaching past its left.

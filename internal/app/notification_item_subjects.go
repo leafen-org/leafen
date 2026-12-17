@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -115,7 +114,7 @@ func shownNotificationSubjectsOn(app core.App, userID string, notices []notifica
 // notices are read as how many each page's address has, and their items
 // judged together.
 func notificationInboxItemsOnClosedPages(
-	app core.App, principalID, workspaceID string, personalOnly bool, state string, closedPages []string,
+	app core.App, principalID, workspaceID string, tab notificationInboxTab, closedPages []string,
 ) (int, error) {
 	if len(closedPages) == 0 {
 		return 0, nil
@@ -128,16 +127,18 @@ func notificationInboxItemsOnClosedPages(
 		notificationSubjectRef
 		Count int `db:"count"`
 	}{}
+	params := tab.params(workspaceID, principalID)
+	params["pages"] = string(encoded)
 	if err := app.DB().NewQuery(`
 		SELECT [[page_id]], [[target]], COUNT(*) AS [[count]]
 		FROM {{leafen_notifications}}
 		INDEXED BY [[idx_leafen_notifications_user_activity]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
 			AND [[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
-			AND ` + notificationInboxStateCondition(state) + `
+			AND ` + tab.condition() + `
 			AND ` + notificationGroupedAwaySQL() + `
 		GROUP BY [[page_id]], [[target]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": principalID, "personalOnly": personalOnly, "pages": string(encoded)}).All(&rows); err != nil {
+	`).Bind(params).All(&rows); err != nil {
 		return 0, err
 	}
 	notices := make([]notificationSubjectRef, 0, len(rows))
@@ -159,9 +160,7 @@ func notificationInboxItemsOnClosedPages(
 
 // notificationInboxCount counts a tab's notifications on pages the person
 // still sees, every one of them: by page, then each page's visibility.
-func notificationInboxCount(
-	app core.App, principalID, workspaceID string, personalOnly bool, state string,
-) (int, error) {
+func notificationInboxCount(app core.App, principalID, workspaceID string, tab notificationInboxTab) (int, error) {
 	rows := []struct {
 		PageID string `db:"page_id"`
 		Count  int    `db:"count"`
@@ -171,10 +170,10 @@ func notificationInboxCount(
 		FROM {{leafen_notifications}}
 		INDEXED BY [[idx_leafen_notifications_user_activity]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
-			AND ` + notificationInboxStateCondition(state) + `
+			AND ` + tab.condition() + `
 			AND ` + notificationGroupedAwaySQL() + `
 		GROUP BY [[page_id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": principalID, "personalOnly": personalOnly}).All(&rows); err != nil {
+	`).Bind(tab.params(workspaceID, principalID)).All(&rows); err != nil {
 		return 0, err
 	}
 	pageIDs := make([]string, 0, len(rows))
@@ -193,10 +192,10 @@ func notificationInboxCount(
 			closed = append(closed, row.PageID)
 		}
 	}
-	hidden, err := notificationInboxHiddenItems(app, principalID, workspaceID, personalOnly, state, visiblePages)
+	hidden, err := notificationInboxHiddenItems(app, principalID, workspaceID, tab, visiblePages)
 	if err != nil {
 		return 0, err
 	}
-	shownItems, err := notificationInboxItemsOnClosedPages(app, principalID, workspaceID, personalOnly, state, closed)
+	shownItems, err := notificationInboxItemsOnClosedPages(app, principalID, workspaceID, tab, closed)
 	return count - hidden + shownItems, err
 }

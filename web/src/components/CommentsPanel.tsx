@@ -38,6 +38,7 @@ import { DiscussionSide } from "./comments/DiscussionSideView";
 import { useListOpensAtEnd } from "./comments/listOpensAtEnd";
 import { giveNewCommentCaret } from "./editor/openedFieldCaret";
 import { focusedOpener } from "@/lib/lastPress";
+import { noteCommentPlaceDrawn } from "@/lib/pagePlacesDrawn";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { phoneScreen } from "@/lib/screenKind";
@@ -170,6 +171,8 @@ function DiscussionsPanel({
   useLayoutEffect(() => {
     if (inline && !inlineHost?.isConnected) setInlineHost(document.getElementById(inlineHostId));
   });
+  // A title's ↓ finds the field for a new comment in the place it is drawn in (titleBodyCaret.ts).
+  useLayoutEffect(() => (inline && inlineHost ? noteCommentPlaceDrawn(inlineHost) : undefined), [inline, inlineHost]);
   const close = useCallback(() => onClose(), [onClose]);
   // On a comment's own buttons ("…", a reaction, resolve) Escape leaves the
   // card and the focus where they are; from its reply field or the

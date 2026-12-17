@@ -41,7 +41,7 @@ func loadGraphViewContainers(
 		}
 		content, err := parseDatabaseContainerBlockContent(operation.Block.Content)
 		if err != nil {
-			return nil, graphInputError(errorCodeGraphInvalid, "Check the inline database content.")
+			return nil, graphContentRefused("Check the inline database content.", databaseContainerProblem(err))
 		}
 		containers[operation.Block.ID] = content
 		delete(wanted, operation.Block.ID)
@@ -98,7 +98,7 @@ func validateGraphViewContainer(projection graphProjection, view *graphDatabaseV
 	_, linkedMember := content.linkedSourceContainers()[view.DataSourceID]
 	if !sourceExists || !blockExists || !contentExists || block.PageID != pageID ||
 		block.Type != graphBlockTypeInlineDatabase || !linkedMember {
-		return graphInputError(errorCodeGraphReferenceInvalid, "Check the linked database's views.")
+		return graphRefused(errorCodeGraphReferenceInvalid, "Check the linked database's views.", "containerId names an inline database block of this page that links the view's dataSourceId; a view of a database's own data source leaves it out")
 	}
 	return nil
 }

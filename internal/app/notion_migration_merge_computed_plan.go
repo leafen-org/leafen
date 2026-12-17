@@ -267,7 +267,8 @@ var notionMigrationComputedBesideText = map[string]string{
 }
 
 // notionMigrationComputedBesideLines are the report's lines for the
-// agenda's formulas and rollups kept beside their target's.
+// agenda's formulas and rollups kept beside their target's, their names the
+// source's words (notionMigrationReportWords); name gives a database's.
 func notionMigrationComputedBesideLines(language string, summary notionMigrationSummary, name func(string) string) []string {
 	text := cmpOr(notionMigrationComputedBesideText[language], notionMigrationComputedBesideText[accountLanguageEn])
 	lines := []string{}
@@ -286,7 +287,7 @@ func notionMigrationComputedBesideLines(language string, summary notionMigration
 				}
 			}
 		}
-		lines = append(lines, fmt.Sprintf(text, name(issue.SourceTitle), property, issue.Detail))
+		lines = append(lines, fmt.Sprintf(text, name(issue.SourceTitle), notionMigrationReportWords(property), notionMigrationReportWords(issue.Detail)))
 	}
 	return lines
 }

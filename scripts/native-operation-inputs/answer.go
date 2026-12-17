@@ -51,9 +51,19 @@ const answerDepth = 3
 // answerNone is the answer of a handler that answers with no body.
 const answerNone = "none"
 
-// errorRecord is every refusal's form (internal/app/diagnostic.go), which a
+// refusalRecords are the forms a refusal is written in — Leafen's
+// (internal/app/diagnostic.go), and the Notion-compatible API's, its body
+// parser's and its Admin API's, which a refusal the whole server makes
+// answers in at their paths too (internal/app/refusal_own_form.go) — which a
 // handler's refusals hand the event to write: never what it answers.
-const errorRecord = "errorResponse"
+var refusalRecords = []string{
+	"errorResponse", "notionAPIErrorBody", "notionBodyParserBody", "notionAdminAPIErrorBody", "notionAdminPublicAPIErrorBody",
+}
+
+// refusalRecord is whether a record is a refusal's form.
+func refusalRecord(name string) bool {
+	return slices.Contains(refusalRecords, name)
+}
 
 // addAnswers adds to each route's handler the record it answers with, by the
 // name the operation list gives it (nativeOperationHandler): a named
@@ -155,7 +165,7 @@ func (code source) answer(scope answerScope, event string, depth int) (string, i
 			if receiver, named := selector.X.(*ast.Ident); named && receiver.Name == event && successStatus(call.Args[0]) {
 				if index := parameterIndex(scope.params, call.Args[1]); index >= 0 {
 					parameter = index
-				} else if record = code.valueType(scope, call.Args[1]); record == errorRecord {
+				} else if record = code.valueType(scope, call.Args[1]); refusalRecord(record) {
 					record = ""
 				}
 				return false
@@ -179,7 +189,7 @@ func (code source) answer(scope answerScope, event string, depth int) (string, i
 			}
 			found, handed := code.answer(funcScope(callee), name, depth+1)
 			switch {
-			case found == errorRecord:
+			case refusalRecord(found):
 			case found == answerNone:
 				noBody = true
 			case found != "":
@@ -187,7 +197,7 @@ func (code source) answer(scope answerScope, event string, depth int) (string, i
 			case handed >= 0 && handed < len(call.Args):
 				if index := parameterIndex(scope.params, call.Args[handed]); index >= 0 {
 					parameter = index
-				} else if record = code.valueType(scope, call.Args[handed]); record == errorRecord {
+				} else if record = code.valueType(scope, call.Args[handed]); refusalRecord(record) {
 					record = ""
 				}
 			}

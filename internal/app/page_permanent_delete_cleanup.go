@@ -357,11 +357,15 @@ func deleteWorkspacePageThroughPermanentDeleteOwner(
 	if page.GetString("workspace") != workspaceID {
 		return errPagePermanentDeleteConflict
 	}
-	page.Set("icon", "")
-	page.Set("icon_type", "none")
-	page.Set("cover", "")
-	if err := app.Save(page); err != nil {
-		return err
+	// A page with an icon or a cover lets them go first; one with neither,
+	// most of a staged bundle's, isn't written again only to be deleted.
+	if page.GetString("icon") != "" || page.GetString("cover") != "" {
+		page.Set("icon", "")
+		page.Set("icon_type", "none")
+		page.Set("cover", "")
+		if err := app.Save(page); err != nil {
+			return err
+		}
 	}
 	if err := replaceProductFilePageReferences(
 		app, workspaceID, page.Id, "", "none", "",

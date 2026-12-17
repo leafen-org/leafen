@@ -1,10 +1,11 @@
-import { memo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { memo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
 import { PageIconGlyph } from "../page/PageIcon";
 import { CaretRightFill, DragHandleIcon, Plus } from "../icons";
 import { CardValueTip } from "./CardValueTip";
 import { CardValuePress } from "./CardValuePress";
+import { rowValuesReadOnly } from "./rowValuesLocked";
 import { fromWithinCard } from "./CardPropertySlots";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
@@ -36,7 +37,6 @@ export type ListRowFrame = {
   leading: readonly DbProperty[];
   others: readonly DbProperty[];
   environment: PropertyCellEnvironment | undefined;
-  ownValue: ((rowId: string, propertyId: string) => ReactNode) | null | undefined;
   readOnly: boolean;
   adds: boolean;
   /** Rows move by their handles (a view not read only, its archived rows not shown). */
@@ -117,9 +117,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   const { readOnly, completion } = frame;
   const listCell = (property: DbProperty, key?: string) => (
     <CardValueTip key={key} name={property.name}><CardValuePress className={styles.listField} property={property} page={row}
-      environment={readOnly || locked ? undefined : frame.environment} shown={readOnly || locked}>
-      {frame.ownValue?.(row.id, property.id) ?? <PropValue context={context} row={row} prop={property} interactive={false}
-        onOpenPage={(pageId) => ways.openRow(pageId)} />}
+      environment={locked ? undefined : frame.environment} readOnly={readOnly} shown={locked}>
+      <PropValue context={context} row={row} prop={property} interactive={false} onOpenPage={(pageId) => ways.openRow(pageId)} />
     </CardValuePress></CardValueTip>
   );
   const listValue = (property: DbProperty) => added && property.type === "date" && !row.properties?.[property.id] ? (
@@ -136,7 +135,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   const statusValue = completion ? valueAsRead(row, completion.property) : null;
   // Checked when finished, a dash while in progress, as a status shown as a checkbox.
   const checkState = completion ? statusCheckboxState(completion.property.config, statusValue) : "unchecked";
-  const completed = checkState === "checked";
+  // Its finish is a value: it takes a change where its values do (rowValuesReadOnly).
+  const completed = checkState === "checked", completionFixed = rowValuesReadOnly(readOnly, row) || locked;
   const subitemLabel = expanded ? t("tableView:collapseSubitems", { title }) : t("tableView:expandSubitems", { title });
   // A row moves among those under the same parent, by the handle its pointer shows.
   const moves = frame.moves && !isStructuralPlaceholder;
@@ -180,10 +180,10 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
         </button>
       )}
       {!isStructuralPlaceholder && completion && (
-        <label className={styles.listCompletion} data-readonly={readOnly || locked ? "true" : undefined}>
+        <label className={styles.listCompletion} data-readonly={completionFixed ? "true" : undefined}>
           <input type="checkbox" ref={(box) => { if (box) box.indeterminate = checkState === "mixed"; }}
             aria-label={t(completed ? "listView:markIncomplete" : "listView:markComplete", { title })}
-            checked={completed} disabled={readOnly || locked}
+            checked={completed} disabled={completionFixed}
             onChange={() => {
               // An unfinished one finishes; a finished one goes back, as its table's checkbox does.
               const next = statusAfterCheckboxClick(completion.property.config, statusValue);
@@ -198,7 +198,7 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
       ) : (
         // What its values' pickers, drawn over the page, send here through React isn't the row's (CardValuePress).
         <div className={styles.listRow} role="button" tabIndex={0} data-row-card data-card-choice={line ?? row.id} data-card-title={title}
-          aria-label={t("listView:openRow", { title })} style={valueShare(frame.leading.length, frame.others.length)}
+          aria-label={t("listView:openRow", { title })} style={valueShare(frame.leading.length, frame.others.length, Boolean(completion))}
           onClick={(e) => {
             if (!fromWithinCard(e)) return;
             // "페이지 이름 직접 편집": a plain press on the row, not on its values, types its title (titleCaretAt) on the line pressed.
@@ -340,11 +340,14 @@ function sameListRow(previous: ListViewRowProps, next: ListViewRowProps) {
 
 /**
  * A value's share of its row, past which it ends in "…" (DatabaseListRowRoom):
- * the row over the properties shown, its title among them, rounded down; a
- * files value takes that share of its own slot. Those before the title share
- * the row less the title's room among them, so it counts them.
+ * the row over the properties shown, its title among them and its checkbox
+ * where one stands before it, rounded down — the row reckoned with that
+ * checkbox's room (--list-checkbox-room) — a files value taking that share of
+ * its own slot. Those before the title share the row less the title's room
+ * among them, so it counts them.
  */
-function valueShare(leading: number, others: number): CSSProperties {
-  const share = Math.floor(100 / (leading + others + 1));
-  return { "--list-value-share": `${share}cqi`, "--list-value-part": `${share}%`, "--list-lead-count": Math.max(1, leading) } as CSSProperties;
+function valueShare(leading: number, others: number, checkbox: boolean): CSSProperties {
+  const share = Math.floor(100 / (leading + others + 1 + Number(checkbox)));
+  return { "--list-value-share": `calc((100cqi + var(--list-checkbox-room, 0px)) * ${share} / 100)`, "--list-value-part": `${share}%`,
+    "--list-lead-count": Math.max(1, leading) } as CSSProperties;
 }

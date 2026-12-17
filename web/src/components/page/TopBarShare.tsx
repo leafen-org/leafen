@@ -48,6 +48,7 @@ import { shareSubjectOf, useShareRules } from "./useShareRules";
 import { tellShareEditedPage } from "./shareEditsPage";
 import { sharesThroughDevice, shareThroughDevice } from "./shareThroughDevice";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 type ShareTab = "share" | "publish";
 /** Unlinking a page's sharing from its parent's, or linking it again; or who may connect agents. */
@@ -59,7 +60,7 @@ const clipboardBounds = { maxTextCharacters: 4096, maxHtmlCharacters: 0, maxEntr
 function publicHref(state: PublicMutationState | null) {
   const link = state?.shareLink;
   if (!state?.webSharingEnabled || !link?.enabled || !link.token) return "";
-  return serverUrl(`/share/${encodeURIComponent(link.token)}`);
+  return serverUrl(pagesAddress(`/share/${encodeURIComponent(link.token)}`));
 }
 
 /** The page's share window: a touch screen's is the phone's sheet (TouchSheetLayout). */
@@ -154,34 +155,62 @@ function ShareWindow({
   // A read following a change made elsewhere (readAgain) keeps what a refused change just said: its words stay
   // until the next change, a retry or another page, as the line under the switch is for (ShareErrorLine). Words
   // that promised this read (a change sent without the answer) are kept once it lands, and go (promisesReadAgain).
-  const readFor = useRef("");
+  // A window holding all of the page's people keeps them shown while it reads them again, rather than dropping to
+  // the first window and filling again; at a notice alone it asks first whether the change was its own
+  // (publicMutationService readAgain). A notice of the person's access coming while a read is on its way — the
+  // change check asked at a sharing notice finds the workspace's access moved by that same change — doesn't stop
+  // that read to start another: it asks once that read lands, and reads its first window alone when nothing of the
+  // page's sharing moved (2026-12-15: one change made elsewhere read a page shared with thousands whole twice).
+  const readFor = useRef(""), readKept = useRef(readAgain);
+  const reading = useRef<{ controller: AbortController; landed: Promise<PublicMutationState | null> } | null>(null);
   useEffect(() => {
-    const controller = new AbortController();
-    operationRef.current?.abort();
-    operationRef.current = controller;
-    setLoading(true);
-    const asked = `${page.id}\n${session.user.id}\n${loadAttempt}`;
+    const asked = `${page.id}\n${session.user.id}\n${loadAttempt}`, kept = readKept.current, onWay = reading.current;
+    const going = onWay && operationRef.current === onWay.controller && !onWay.controller.signal.aborted ? onWay : null;
+    const moved = readFor.current !== asked || kept.uncertain !== readAgain.uncertain ? null
+      : kept.sharing !== readAgain.sharing ? "sharing" : kept.access !== readAgain.access ? "access" : "none";
+    // Run again with nothing moved (a development build's second run), the read on its way stays, or one starts.
+    if (moved === "none" && going) return;
+    const notice = moved === "none" ? null : moved;
     if (readFor.current !== asked) { setErrorCode(""); setErrorAt(""); }
     readFor.current = asked;
-    void publicMutationService.state(session, subject, controller.signal, (next) => {
-      if (operationRef.current === controller && !controller.signal.aborted) setState(next);
-    }).then(({ state: next }) => {
-      if (operationRef.current !== controller || controller.signal.aborted) return;
-      // Read again while the site editor is open (its publish unanswered,
-      // then answered), what is being edited there stays, as after a refusal.
-      hydrate(next, site.styling);
-      setErrorCode(said => promisesReadAgain(said) ? "" : said);
-    }).catch((error: unknown) => {
-      if (operationRef.current !== controller || controller.signal.aborted) return;
-      setErrorCode(userErrorText(error, t("topBar:shareLoadFailed")));
-    }).finally(() => {
+    readKept.current = readAgain;
+    const read = (controller: AbortController, held: PublicMutationState | null) => {
+      if (operationRef.current !== controller || controller.signal.aborted) return Promise.resolve(null);
+      setLoading(true);
+      return (held && notice ? publicMutationService.readAgain(session, subject, held, controller.signal, notice)
+        : publicMutationService.state(session, subject, controller.signal, held ? undefined : (next) => {
+          if (operationRef.current === controller && !controller.signal.aborted) setState(next);
+        })).then(({ state: next }) => {
+        if (operationRef.current !== controller || controller.signal.aborted) return null;
+        // Read again while the site editor is open (its publish unanswered,
+        // then answered), what is being edited there stays, as after a refusal.
+        hydrate(next, site.styling);
+        setErrorCode(said => promisesReadAgain(said) ? "" : said);
+        return next;
+      }, (error: unknown) => {
+        if (operationRef.current === controller && !controller.signal.aborted) setErrorCode(userErrorText(error, t("topBar:shareLoadFailed")));
+        return null;
+      });
+    };
+    const whole = (state: PublicMutationState | null) => state?.permissionsNextCursor === null ? state : null;
+    const after = notice === "access" ? going : null;
+    const controller = after?.controller ?? new AbortController();
+    if (!after) {
+      operationRef.current?.abort();
+      operationRef.current = controller;
+    }
+    const landed = after ? after.landed.then((state) => read(controller, whole(state ?? stateRef.current)))
+      : read(controller, whole(stateRef.current));
+    reading.current = { controller, landed };
+    void landed.finally(() => {
+      if (reading.current?.landed !== landed) return;
+      reading.current = null;
       if (operationRef.current === controller) {
         operationRef.current = null;
         setLoading(false);
       }
     });
-    return () => controller.abort();
-  }, [page.id, session.user.id, loadAttempt, readAgain]);
+  }, [page.id, session.user.id, loadAttempt, readAgain.uncertain, readAgain.sharing, readAgain.access]);
 
   // A refusal the grey note above already explains says so once, by turning
   // that note red.
@@ -364,50 +393,13 @@ function ShareWindow({
     });
   }
 
-  async function loadMorePrincipalOptions() {
-    const principalCursor = state?.principalOptionsNextCursor;
-    if (!principalCursor || busy) return;
-    const controller = new AbortController();
-    operationRef.current?.abort();
-    operationRef.current = controller;
-    const current = state;
-    const pageID = page.id;
-    const userID = session.user.id;
-    setBusy(true);
-    try {
-      const result = await publicMutationService.principalWindow(
-        session,
-        subject,
-        principalCursor,
-        current.revision,
-        controller.signal,
-      );
-      if (operationRef.current !== controller || controller.signal.aborted) return;
-      if (page.id !== pageID || session.user.id !== userID) return;
-      setState({
-        ...current,
-        principalOptions: [...current.principalOptions, ...result.state.principalOptions],
-        principalOptionsNextCursor: result.state.principalOptionsNextCursor,
-      });
-      invite.focusField();
-    } catch (error: unknown) {
-      if (operationRef.current !== controller || controller.signal.aborted) return;
-      setErrorCode(shareErrorText(error, t));
-    } finally {
-      if (operationRef.current === controller) {
-        operationRef.current = null;
-        setBusy(false);
-        keepFocusInDialog();
-      }
-    }
-  }
-
   // Drawn from what was last heard, it answers at once; a change the server's newer sharing refuses is read again (runMutation).
   const controlsDisabled = busy || !state;
   const webLink = typeof window === "undefined" ? "" : publicHref(state);
   const { phone } = useSidebarLayout(true);
   const fill = publishSheetFill(phone, activeShareTab === "publish");
-  const invite = useShareInviteDraft({ session, pageId: page.id, pageTop: page.parentId === "" || page.parentId === null, initialInvite, state, stateRef, busy, setBusy, setErrorCode, runMutation,
+  const invite = useShareInviteDraft({ session, pageId: page.id, subject, pageTop: page.parentId === "" || page.parentId === null,
+    initialInvite, state, stateRef, setBusy, setErrorCode, runMutation,
     onStatus, toast, phone, inputRef: inviteInputRef, t });
 
   const [returnFocusRef] = useState<RefObject<HTMLElement | null>>(() => { const asker = takePageShareOpener(page.id); return asker ? { current: asker } : anchorRef; });
@@ -435,7 +427,7 @@ function ShareWindow({
           <TopBarShareAccessPanel state={rules.state} currentUser={session.user} disabled={controlsDisabled} busy={busy} pageRowsFixed={subject !== page.id}
             visible={Boolean(placement)} policyRefused={policyRefused} loading={loading}
             inTrash={state?.inTrash === true && !restoring}
-            dialogRef={dialogRef} {...invite.panel} onMore={() => void loadMorePrincipalOptions()} onPermission={updatePermission}
+            dialogRef={dialogRef} {...invite.panel} onPermission={updatePermission}
             onRemove={permission => void removePermission(permission)}
             onGeneralAccess={updateGeneralAccess} writeNote={{ at: errorAt, text: errorCode }} onWorkspaceRole={role => void changeAt<unknown>("general", () =>
               lowersInheritedWorkspace() && shareRoleRank(role) < shareRoleRank(state?.workspaceInheritedRole) ? changeInheritedWorkspace(role)
@@ -460,14 +452,14 @@ function ShareWindow({
               return <PageIconGlyph page={{ icon: above?.icon ?? "", iconType: above?.iconType ?? "none", kind: above?.kind,
                 hasContent: above?.hasContent, workspaceId: above?.workspaceId }} size={18} emojiBox={20} />; }}
             onParentDefaults={href => { close(); pushRoute(href); }} onRelink={() => void relinkSharing()}
-            loadInheritedPeople={pageAboveId => publicMutationService.inheritedPeople(session, page.id, pageAboveId)} />
+            loadInheritedPeople={pageAboveId => publicMutationService.inheritedPeople(session, subject, pageAboveId)} />
           {/* Said to whoever hands the link on: a reader can't change it, and has it from someone who could open it. */}
           {state?.canManage ? <LocalAddressHint session={session} address={webLink || (pageUrl ?? absolutePageUrl(page.id))} onLeave={close}
             className={phone ? `${styles.shareSecurityNote} ${sharePhoneStyles.note}` : styles.shareSecurityNote} /> : null}
           {!invite.guestRequest && !policyRefused && !errorAt ? <ShareErrorLine text={errorCode} className={styles.shareError}>
             {!state && !loading ? <> <button type="button" className={access.readStripRequest} data-share-load-retry
               onClick={() => setLoadAttempt(value => value + 1)}>{t("common:retry")}</button></> : null}</ShareErrorLine> : null}
-          {invite.guestNote}{invite.linkedClosed}
+          {invite.linkedClosed}
         </TabPanel>
         <TabPanel id="publish" className={fill.panel}>
           <TopBarSharePublishTab site={site} state={state} session={session} page={page} pages={pages} untitled={untitled} busy={busy}

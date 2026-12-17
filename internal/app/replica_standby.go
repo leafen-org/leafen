@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/benbjohnson/litestream"
+
+	"leafen.org/leafen/internal/storedfiles"
 )
 
 // A standby server: a second Leafen server given the
@@ -30,7 +32,6 @@ const (
 	standbyCodePrefix   = "leafen-standby-1:"
 	standbyFolderName   = ".leafen-standby"
 	standbyTakeoverName = "takeover.json"
-	standbyDismissName  = "standby-dismissed.json"
 	// The standby beats, reads the primary's beat and its file list this
 	// often; while taking over it goes on following long enough for the
 	// primary it replaces to read the new owner.
@@ -70,7 +71,12 @@ type standbyCode struct {
 }
 
 func standbyFolder(app core.App) string {
-	return filepath.Join(app.DataDir(), core.LocalBackupsDirName, standbyFolderName)
+	return filepath.Join(dataDiskWorkFolder(app.DataDir()), standbyFolderName)
+}
+
+// dropStandbyFolder takes away what a standby followed.
+func dropStandbyFolder(app core.App) error {
+	return errors.Join(dropRestoreFolder(filepath.Join(standbyFolder(app), "files")), os.RemoveAll(standbyFolder(app)))
 }
 
 // standbyStatus is what the screen shows of the pair on either side.
@@ -83,15 +89,34 @@ type standbyStatus struct {
 	SeenPrimary    bool
 	ErrorCode      string
 	TakingOver     bool
-	DirectCheck    string
+	// TakeoverAsked is an administrator having asked to take over now, until
+	// it begins, or this server is let go, joins anew or starts again.
+	TakeoverAsked bool
+	DirectCheck   string
+	// PrimaryWaiting is the files that hadn't reached the replica at the
+	// primary's last beat.
+	PrimaryWaiting replicaFilesLeft
+	// Coming is the replica's files this server has still to receive, before
+	// which it doesn't take over (replica_standby_files.go).
+	Coming replicaFilesLeft
 }
 
 // standbySession follows one primary's replica.
 type standbySession struct {
-	runner  *replicationRunner
-	place   string
-	holder  string
+	runner *replicationRunner
+	stored storedScheduledBackup
+	place  string
+	holder string
+	// pairing is the joining this server follows by, and beaten whether it is
+	// kept that it beat (replica_standby_pairing.go).
+	pairing standbyPairing
+	beaten  bool
 	store   scheduledBackupStore
+	// heard is told of the place's answers, and end ends what it is asked,
+	// within ctx (replica_standby_waits.go).
+	heard   *replicaPlaceHeard
+	ctx     context.Context
+	end     context.CancelFunc
 	key     *scheduledBackupKey
 	keyID   string
 	folder  string
@@ -107,22 +132,52 @@ type standbySession struct {
 	lastBeat  time.Time
 	lastWatch time.Time
 	lastFiles time.Time
-	applied   map[string]string
+	// lastBeatLook is when the place's standby beat was last read
+	// (replacedByEarlier).
+	lastBeatLook time.Time
+	applied      map[string]string
+	// receiving brings the files along beside the turns, and alone has
+	// applied meanwhile (replica_standby_files.go).
+	receiving standbyReceiving
 	// The pair's direct check (replica_pair_check.go): the secret, the
 	// primary's address from the code, the last check and what it found.
 	pairSecret        string
 	primaryOrigin     string
 	lastAsk           time.Time
 	direct, primaryAt string
+	// services follow the services' files (replica_services.go).
+	services []standbyService
+	// owned is that the place names this server the replica's owner already:
+	// a takeover cut off before its restart — the server stopped, or killed,
+	// after it named itself — which goes on whether or not taking over by
+	// itself is on, and whoever asked: the primary it replaced, reading the
+	// owner, takes no changes any more, so left there, neither server took
+	// any (2026-12-16, a "take over now" cut off with taking over by itself
+	// off).
+	owned bool
 }
 
-func (runner *replicationRunner) startStandby(ctx context.Context, stored storedScheduledBackup) (*standbySession, error) {
+// startStandby begins to follow the primary; heard is told of its place's
+// answers, and end ends what the place is asked, which ctx does too.
+func (runner *replicationRunner) startStandby(ctx context.Context, stored storedScheduledBackup, heard *replicaPlaceHeard, end context.CancelFunc) (*standbySession, error) {
 	app := runner.app
 	store, err := openScheduledBackupStore(ctx, app, stored)
 	if err != nil {
 		return nil, err
 	}
+	store = heard.over(store)
 	secret, err := scheduledBackupSecretOf(app, stored)
+	if err != nil {
+		closeScheduledBackupStore(store)
+		return nil, err
+	}
+	holder, err := loadReplicaHolder(app.DataDir())
+	if err != nil {
+		closeScheduledBackupStore(store)
+		return nil, err
+	}
+	// One let go while it was off stops before it follows anything.
+	pairing, err := runner.startingPairing(store, replicaPlace(stored), holder)
 	if err != nil {
 		closeScheduledBackupStore(store)
 		return nil, err
@@ -135,37 +190,69 @@ func (runner *replicationRunner) startStandby(ctx context.Context, stored stored
 		}
 		return nil, err
 	}
-	holder, err := loadReplicaHolder(app.DataDir())
-	if err != nil {
-		closeScheduledBackupStore(store)
-		return nil, err
-	}
-	session := &standbySession{runner: runner, place: replicaPlace(stored), holder: holder.Holder, store: store, key: source.key,
+	session := &standbySession{runner: runner, stored: stored, place: replicaPlace(stored), holder: holder.Holder, pairing: pairing, store: store,
+		heard: heard, ctx: ctx, end: end, key: source.key,
 		keyID: source.keyID, folder: standbyFolder(app), applied: map[string]string{}, beat: time.Now().UnixMilli(),
 		pairSecret: holder.PairSecret, primaryOrigin: stored.StandbyPrimaryOrigin}
-	if err := os.MkdirAll(filepath.Join(session.folder, "files"), 0o700); err != nil {
+	// A copy left from before may still be going (replica_standby_left.go), or
+	// goes now.
+	waited := heard.excuse()
+	standbyFolderTurn.Lock()
+	if err = session.keepFollowedBy(); err == nil {
+		session.loadApplied()
+		err = session.makeFiles(app.DataDir())
+	}
+	standbyFolderTurn.Unlock()
+	waited()
+	if err != nil {
 		session.close()
 		return nil, err
 	}
-	session.loadApplied()
 	followCtx, cancel := context.WithCancel(context.Background())
 	session.cancel, session.done = cancel, make(chan error, 1)
 	go func() {
-		replica := followingReplica(app, source.client())
-		options := litestream.NewRestoreOptions()
-		options.OutputPath = filepath.Join(session.folder, dataDatabaseFile)
-		options.Follow = true
-		options.FollowInterval = time.Second
-		err := replica.Restore(followCtx, options)
-		// What was followed can't go on from the replica as it is now: the copy
-		// is only a copy, so it is read anew rather than asked for again forever.
-		if err != nil && strings.Contains(err.Error(), "cannot resume follow mode") {
-			removeFollowedCopy(options.OutputPath)
-			err = replica.Restore(followCtx, options)
-		}
-		session.done <- err
+		// A defect in following ends the follow with its error (panic_guard.go).
+		session.done <- guardedError(app, "standby follow", func() error {
+			replica := readingReplica(app, source.client(), dataDatabaseFile)
+			options := litestream.NewRestoreOptions()
+			options.OutputPath = filepath.Join(session.folder, dataDatabaseFile)
+			options.Follow = true
+			options.FollowInterval = time.Second
+			err := replica.Restore(followCtx, options)
+			// What was followed can't go on from the replica as it is now: the copy
+			// is only a copy, so it is read anew rather than asked for again forever.
+			if err != nil && followCannotResume(err) {
+				removeFollowedCopy(options.OutputPath)
+				err = replica.Restore(followCtx, options)
+			}
+			return err
+		})
 	}()
+	session.followServices(ctx, app)
 	return session, nil
+}
+
+// files is the folder the replica's files are followed into.
+func (session *standbySession) files() string {
+	return filepath.Join(session.folder, "files")
+}
+
+// makeFiles makes that folder, its stored files on the disk they are switched
+// in on (restore_storage_disk.go). Those followed onto the data folder's disk
+// while the large-file folder was no disk of its own, or by a version before,
+// are read again, as all are where a takeover cut off took the folder away.
+func (session *standbySession) makeFiles(dataDir string) error {
+	files := session.files()
+	if _, err := os.Stat(files); errors.Is(err, fs.ErrNotExist) {
+		clear(session.applied)
+	}
+	if storagePart(dataDir, files) == "" && storageStays(dataDir) {
+		if err := errors.Join(os.RemoveAll(filepath.Join(files, storedfiles.Folder)), os.RemoveAll(ownStoragePart(dataDir, files))); err != nil {
+			return err
+		}
+		maps.DeleteFunc(session.applied, func(path, _ string) bool { return strings.HasPrefix(path, storedfiles.Folder+"/") })
+	}
+	return errors.Join(os.MkdirAll(files, 0o700), makeStoragePart(dataDir, files), requireStoragePart(dataDir, files))
 }
 
 func removeFollowedCopy(path string) {
@@ -174,8 +261,8 @@ func removeFollowedCopy(path string) {
 	}
 }
 
-// tick beats, watches the primary, and brings the files along; it answers
-// whether the primary is gone long enough to take over.
+// tick beats, watches the primary, and has the files brought along; it
+// answers whether the primary is gone long enough to take over.
 func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, error) {
 	select {
 	case err := <-session.done:
@@ -187,9 +274,14 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 		return false, err
 	default:
 	}
-	dismissed := map[string]string{}
-	if present, err := readReplicaJSON(session.store, standbyDismissName, &dismissed); err == nil && present && dismissed["holder"] == session.holder {
-		return false, errStandbyDismissed
+	if err := errors.Join(session.servicesStopped(), session.filesReceived(0)); err != nil {
+		return false, err
+	}
+	watching := now.Sub(session.lastWatch) >= standbyWatchEvery
+	if watching {
+		if err := errors.Join(standbyGone(session.store, session.pairing), session.replacedByEarlier(now)); err != nil {
+			return false, err
+		}
 	}
 	if now.Sub(session.lastBeat) >= standbyBeatEvery {
 		session.lastBeat = now
@@ -198,13 +290,14 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 		if uint64(followed) != session.followed {
 			session.followed, session.followedAt = uint64(followed), now
 		}
-		if err := writeReplicaJSON(session.store, replicaStandbyName, replicaStandbyBeat{Holder: session.holder, Beat: session.beat,
+		if err := writeReplicaJSON(session.store, replicaStandbyName, replicaStandbyBeat{Holder: session.holder, Pairing: session.pairing.Pairing, Beat: session.beat,
 			Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: pairReach(session.runner.app), Followed: uint64(followed), PairedAt: now.UnixMilli()}); err != nil {
 			return false, err
 		}
+		session.noteBeaten()
 	}
 	gone := false
-	if now.Sub(session.lastWatch) >= standbyWatchEvery {
+	if watching {
 		session.lastWatch = now
 		lease := replicaLease{}
 		present, err := readReplicaJSON(session.store, replicaLeaseName, &lease)
@@ -216,7 +309,8 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 			return false, err
 		}
 		if owner != nil && owner.Holder == session.holder {
-			// Taken over already (a takeover cut off before its restart).
+			// Taken over already (owned).
+			session.owned = true
 			return true, nil
 		}
 		// The primary's beat, by this server's clock: standing still from
@@ -237,65 +331,19 @@ func (session *standbySession) tick(ctx context.Context, now time.Time) (bool, e
 	}
 	if now.Sub(session.lastFiles) >= standbyFilesEvery {
 		session.lastFiles = now
-		if err := session.syncFiles(); err != nil {
+		session.followServices(ctx, session.runner.app)
+		if err := session.receiveFiles(); err != nil {
 			return gone, err
 		}
 	}
 	return gone, nil
 }
 
-var errStandbyDismissed = errors.New("the primary let this standby go")
+var errStandbyDismissed = errors.New("the primary let this standby go, or another joined in its place")
 
 // errStandbyReplicaUnreadable is a place with no primary's replica a standby
 // can open.
 var errStandbyReplicaUnreadable = errors.New("the primary's replica isn't there, or doesn't open")
-
-// syncFiles brings the followed files to the replica's list.
-func (session *standbySession) syncFiles() error {
-	held, err := readReplicaFileList(session.store, scheduledBackupRootName, session.key)
-	if err != nil {
-		return err
-	}
-	root := filepath.Join(session.folder, "files")
-	changed := false
-	for path, entry := range held {
-		if session.applied[path] == entry.SHA256 {
-			continue
-		}
-		content, err := session.key.reader(session.store, scheduledBackupBlobStorePath(scheduledBackupRootName, session.key.blobName(entry.SHA256)))
-		if err != nil {
-			return err
-		}
-		target := filepath.Join(root, filepath.FromSlash(path))
-		partial := target + ".partial"
-		_ = os.Remove(partial)
-		err = os.MkdirAll(filepath.Dir(target), 0o700)
-		if err == nil {
-			err = restoreScheduledBackupFile(content, partial, entry)
-		}
-		content.Close()
-		if err == nil {
-			err = os.Rename(partial, target)
-		}
-		if err != nil {
-			_ = os.Remove(partial)
-			return err
-		}
-		session.applied[path] = entry.SHA256
-		changed = true
-	}
-	for path := range session.applied {
-		if _, ok := held[path]; !ok {
-			_ = os.Remove(filepath.Join(root, filepath.FromSlash(path)))
-			delete(session.applied, path)
-			changed = true
-		}
-	}
-	if changed {
-		return session.saveApplied()
-	}
-	return nil
-}
 
 func (session *standbySession) appliedPath() string {
 	return filepath.Join(session.folder, "applied.json")
@@ -313,186 +361,15 @@ func (session *standbySession) saveApplied() error {
 }
 
 func (session *standbySession) close() {
+	// What the place hasn't answered ends with it, rather than being waited for.
 	if session.cancel != nil {
 		session.cancel()
+		session.end()
 		<-session.done
 		session.cancel = nil
 	}
+	session.end()
+	session.stopReceiving()
+	_ = session.stopServices()
 	closeScheduledBackupStore(session.store)
-}
-
-// takeOver makes the standby the primary: it names itself the replica's
-// owner, follows long enough for the primary it replaces to stop, brings the
-// files along, and leaves the followed data for the next start to switch in.
-func (runner *replicationRunner) takeOver(ctx context.Context, session *standbySession, stored storedScheduledBackup) error {
-	app := runner.app
-	if NewerReleaseVersion(session.primary.Version, ReleaseVersion()) {
-		return errStandbyOlder
-	}
-	// The primary's data from before the schema baseline isn't taken over:
-	// this server wouldn't start on it, after the primary had stopped.
-	if err := schemaHistoryRefusal(session.folder); errors.Is(err, errSchemaHistoryBeforeBaseline) {
-		return err
-	}
-	// A primary that still answers hands over first, so nothing it took is
-	// lost; one that doesn't answer in time is taken over as it stands.
-	var ready replicaHandoverReady
-	if session.primary.Holder != "" && session.watch.still(time.Now()) < replicaPauseAfter {
-		nonce, err := randomHex(16)
-		if err != nil {
-			return err
-		}
-		// An answer left from an earlier asking goes first: what comes after
-		// answers this one, carrying its nonce, or none from a primary of a
-		// version before nonces (a pair updates the standby first).
-		if err := store404(session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaHandoverReadyName))); err != nil {
-			return err
-		}
-		if err := writeReplicaJSON(session.store, replicaHandoverName, replicaHandover{Holder: session.holder, Nonce: nonce}); err != nil {
-			return err
-		}
-		for deadline := time.Now().Add(replicaHandoverWait); time.Now().Before(deadline); {
-			answer := replicaHandoverReady{}
-			if present, err := readReplicaJSON(session.store, replicaHandoverReadyName, &answer); err == nil && present &&
-				answer.Holder == session.primary.Holder && (answer.Nonce == nonce || answer.Nonce == "") {
-				ready = answer
-				break
-			}
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(time.Second):
-			}
-		}
-	}
-	previous, err := standbyPredecessor(session)
-	if err != nil {
-		return err
-	}
-	if err := succeedReplicaOwner(session.store, app.DataDir(), previous, replicaOwner{Origin: configuredPublicOrigin(),
-		KeyID: session.keyID, Since: time.Now().UnixMilli()}, func(holder *replicaHolder) {
-		holder.Claimed, holder.Paired = replicaPlace(stored), false
-	}); err != nil {
-		return err
-	}
-	for _, name := range []string{replicaHandoverName, replicaHandoverReadyName} {
-		_ = store404(session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), name)))
-	}
-	// Follow on until the handed-over transaction is here, or, from a
-	// primary that didn't answer, long enough for it to read the new owner.
-	wait, step := standbyFinalWait, standbyFinalWait
-	if ready.TXID > 0 {
-		wait, step = replicaHandoverWait, 250*time.Millisecond
-	}
-	followed := filepath.Join(session.folder, dataDatabaseFile)
-	for deadline := time.Now().Add(wait); time.Now().Before(deadline); {
-		if txid, err := litestream.ReadTXIDFile(followed); err == nil && ready.TXID > 0 && uint64(txid) >= ready.TXID {
-			break
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(step):
-		}
-	}
-	session.cancel()
-	if err := <-session.done; err != nil && !errors.Is(err, context.Canceled) {
-		return fmt.Errorf("following the replica: %w", err)
-	}
-	session.cancel = nil
-	if err := session.syncFiles(); err != nil {
-		return err
-	}
-	_ = store404(session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaStandbyName)))
-	work := restoreWorkDir(app.DataDir())
-	staged := filepath.Join(work, restoreStagedName)
-	if err := errors.Join(os.RemoveAll(staged), os.MkdirAll(work, 0o700)); err != nil {
-		return err
-	}
-	if err := os.Rename(filepath.Join(session.folder, "files"), staged); err != nil {
-		return err
-	}
-	for _, name := range []string{dataDatabaseFile, dataDatabaseFile + "-wal", dataDatabaseFile + "-shm"} {
-		if err := os.Rename(filepath.Join(session.folder, name), filepath.Join(staged, name)); err != nil &&
-			(name == dataDatabaseFile || !errors.Is(err, fs.ErrNotExist)) {
-			return err
-		}
-	}
-	if stored.Target == scheduledBackupTargetFolder {
-		if err := keepBackupFolderAfterRestore(filepath.Join(staged, dataDatabaseFile), stored.Folder); err != nil {
-			return err
-		}
-	}
-	now := time.Now()
-	if err := leaveRestoreNote(staged, work, pendingRestore{
-		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: "standby-" + now.UTC().Format("20060102T150405Z"),
-		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true,
-	}, func() error {
-		return writeRestoreFile(work, standbyTakeoverName, map[string]any{"at": now.UnixMilli(), "from": session.primary.Origin, "reach": session.primary.Reach})
-	}); err != nil {
-		return err
-	}
-	_ = os.RemoveAll(session.folder)
-	app.Logger().Warn("standby: took the replica over; starting again as the primary", "from", session.primary.Origin)
-	go func() {
-		time.Sleep(restoreRestartDelay)
-		if err := restartForRestore(app); err != nil {
-			app.Logger().Error("standby: couldn't start again to take over", "error", err)
-		}
-	}()
-	return nil
-}
-
-var errStandbyOlder = errors.New("this standby is older than the primary")
-
-func store404(err error) error {
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	return err
-}
-
-// takeoverMailOrigin is the primary's address in brackets after "the
-// primary", lead before them, or nothing for a primary with no outside
-// address (2026-11-11: the mail said "(no address)").
-func takeoverMailOrigin(lead, from string) string {
-	if from == "" {
-		return ""
-	}
-	return lead + "(" + from + ")"
-}
-
-// announceTakeover tells administrators, once, after a standby took over.
-func announceTakeover(app core.App) {
-	work := restoreWorkDir(app.DataDir())
-	marker := filepath.Join(work, standbyTakeoverName)
-	takeover := map[string]any{}
-	if readRestoreFile(marker, &takeover) != nil {
-		return
-	}
-	if err := os.Rename(marker, filepath.Join(work, "announced-"+standbyTakeoverName)); err != nil {
-		return
-	}
-	recordStandbyTakeoverAudit(app, takeoverFrom(takeover))
-	settings, err := loadAdministratorSettings(app)
-	if err != nil || !notificationEmailConfigured(settings) { // dropped read: a mail only; unread, none is sent this time and the takeover stands
-		return
-	}
-	from := takeoverFrom(takeover)
-	_ = mailServerAdministrators(app, settings, "standby-takeover-alert-failed", func(recipient, language string) []byte {
-		var subject, body string
-		if language == accountLanguageKo {
-			subject = "리펜 예비 서버로 전환했습니다"
-			body = "주 서버" + takeoverMailOrigin("", from) + "가 응답하지 않아 예비 서버로 전환했습니다. 마지막 몇 초의 변경이 빠졌을 수 있습니다.\r\n" +
-				"옛 주 서버는 다시 켜져도 변경을 받지 않습니다. 서버 관리 → 예비 서버에서 새 예비 서버를 추가하세요.\r\n"
-		} else {
-			subject = "Leafen’s standby server took over"
-			body = "The primary" + takeoverMailOrigin(" ", from) + " stopped answering, so the standby took over. Changes from the last few seconds may be missing.\r\n" +
-				"The old primary takes no changes if it comes back. Pair a new standby in Server admin → Standby server.\r\n"
-		}
-		if origin := configuredPublicOrigin(); origin != "" {
-			body += "\r\n" + origin + "\r\n"
-		}
-		return serverAdministratorMail(settings, recipient, subject, body)
-	})
 }

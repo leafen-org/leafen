@@ -90,17 +90,23 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		// The workspace menu's GitHub line, unless this server turned it off (sponsor_credit.go).
 		GitHubSupportLine: sponsorCreditShown(settings, err == nil),
 		// Where its pages start, which a desktop app signed in to it opens in the browser.
-		PagesEntrance: pagesEntrancePath,
+		PagesEntrance: PagesEntrancePath,
+		// That it reads every address of the pages under the entrance
+		// (pages_address_space.go), which an app signed in to it makes its
+		// links in; one that doesn't say reads the root's alone.
+		PagesAddressSpace: true,
+		// The services beside the documents that answer now (service_routes.go).
+		Services: answeringServices(event.Request.Context()),
 		Legal: publicRuntimeLegalLinks{
 			SourceURL: upstreamRepositoryURL,
 		},
 	})
 }
 
-// pagesEntrancePath is where the web app's pages start (web/src/lib/pagesEntrance.ts):
+// PagesEntrancePath is where the web app's pages start (web/src/lib/pagesEntrance.ts):
 // the root is the service chooser, whose "페이지" card leads here. A server
 // that doesn't say it is one where the root itself opens the pages.
-const pagesEntrancePath = "/pages"
+const PagesEntrancePath = "/pages"
 
 func configuredPublicAppHostname() string {
 	raw := strings.TrimSpace(os.Getenv("LEAFEN_PUBLIC_URL"))

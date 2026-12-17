@@ -1,6 +1,6 @@
 // Korean copy writes English "page" as "페이지" inside sentences and
-// "{{name}}님" without a space (2026-10-16) but on the lines that space it
-// (NAME_SPACED), and a renamed word keeps a
+// "{{name}}님" without a space (2026-10-16) but on the lines and screens that
+// space it (NAME_SPACED, NAME_SPACED_SCREENS), and a renamed word keeps a
 // particle that fits it (2026-10-17: "멤버이", "워크스페이스으로" left by a
 // rename). Which word stands for which thing is docs/screen-words.md's,
 // checked by scripts/check-screen-words.mjs.
@@ -64,35 +64,40 @@ const PARTICLE_FIXED = new Set(['blockHandle.tip.menu',
 const particlePair = rules.find(([, advice]) => advice.startsWith('write the particle pair'))[0]
 // Lines that space a person's name from "님": the trashed page's band, the
 // share list's role tips, the personal task list's name, a person's pages
-// heading and its empty box's line, and the access and membership request
-// lines. The version history's changes space it too ("속성을 변경함" stays
-// joined, as its pair is). The inbox's and the updates' lines join it, the
-// name's ending chosen by who it is (koreanActorSubject). The question before
-// a teamspace member is removed spaces it too ("〈이름〉 님을 …
-// 삭제하시겠습니까?").
+// heading and its empty box's line. The version history's changes space it
+// too ("속성을 변경함" stays joined, as its pair is). The inbox's and the
+// updates' lines join it, the name's ending chosen by who it is
+// (koreanActorSubject). The question before a teamspace member is removed
+// spaces it too ("〈이름〉 님을 … 삭제하시겠습니까?").
 const NAME_SPACED = new Set([
   'updatesPanel.versions.changes.typeChanged', 'updatesPanel.versions.changes.renamed', 'updatesPanel.versions.changes.rowAdded',
   'updatesPanel.versions.changes.rowRemoved', 'updatesPanel.versions.changes.edited', 'updatesPanel.versions.changes.editedBlock',
   'updatesPanel.versions.changes.pageEdited',
   'trashView.rowBanner.movedToTrash', 'topBar.rowTipFullAccess', 'topBar.rowTipEdit', 'topBar.rowTipComment', 'topBar.rowTipView',
-  'myTasks.personalDatabasePlaceholder', 'peopleProfiles.pagesOf', 'peopleProfiles.noPages', 'workspaceSettingsDialog.requestPage_view',
-  'workspaceSettingsDialog.requestPage_comment', 'workspaceSettingsDialog.requestPage_edit', 'workspaceSettingsDialog.requestPage_full_access',
-  'workspaceSettingsDialog.requestGuestText', 'workspaceSettingsDialog.requestMemberText', 'workspaceSettingsDialog.requestMembershipText',
+  'myTasks.personalDatabasePlaceholder', 'peopleProfiles.pagesOf', 'peopleProfiles.noPages',
   'teamspaceDialog.memberList.removeQuestion',
 ])
 const attachedName = rules.find(([, advice]) => advice === 'attach "님" to the name')[0]
+// Screens whose every line spaces a person's name from "님": settings ›
+// requests — a page's access, a guest's or a member's invitation, joining the
+// workspace, a page the reader can't open alike. A line there that joins it
+// fails, so a line added to the screen keeps its one way.
+const NAME_SPACED_SCREENS = [/^workspaceSettingsDialog\.request/u]
+const joinedName = /(?:\}\}|<\/name>)님/u
 
 const failures = []
 const seen = new Map()
 function visit(value, path) {
   if (typeof value === 'string') {
     seen.set(path, value)
+    const spacedScreen = NAME_SPACED_SCREENS.some((screen) => screen.test(path))
     for (const [pattern, advice] of rules) {
       if (pattern === straightQuote && QUOTED_STRAIGHT.has(path)) continue
       if (pattern === particlePair && PARTICLE_FIXED.has(path)) continue
-      if (pattern === attachedName && NAME_SPACED.has(path)) continue
+      if (pattern === attachedName && (NAME_SPACED.has(path) || spacedScreen)) continue
       if (pattern.test(value)) failures.push(`${path}: ${advice}: ${value.slice(0, 80)}`)
     }
+    if (spacedScreen && joinedName.test(value)) failures.push(`${path}: space "님" from the name, as this screen's other lines do: ${value.slice(0, 80)}`)
     if (copied.test(value) && !copiedElsewhere.has(path)) failures.push(`${path}: say a copy as "… 복사됨": ${value.slice(0, 80)}`)
     if (pathStep.test(value)) failures.push(`${path}: write a path to a setting with " → ": ${value.slice(0, 80)}`)
     return

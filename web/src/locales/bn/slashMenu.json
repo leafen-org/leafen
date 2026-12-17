@@ -15,7 +15,8 @@
     "Actions": "অ্যাকশন",
     "TextColor": "টেক্সটের রঙ",
     "BackgroundColor": "পটভূমির রঙ",
-    "Apps": "অ্যাপ"
+    "Apps": "অ্যাপ",
+    "Plugins": "পেজ প্লাগইন"
   },
   "itemStatus": "{{label}}, {{total}}টির মধ্যে {{position}}। সন্নিবেশ করতে Enter চাপুন।",
   "listStatus_one": "{{count}}টি ব্লক কমান্ড উপলব্ধ",
@@ -27,7 +28,10 @@
   "suggested": "প্রস্তাবিত",
   "newMark": "নতুন",
   "appMark": "অ্যাপ · {{app}}",
+  "pluginMark": "পৃষ্ঠা প্লাগইন · {{app}}",
   "appBlockDescription": "{{app}} অ্যাপের নিজস্ব ফ্রেমে প্রদর্শিত একটি ব্লক।",
+  "pluginBlockDescription": "{{app}} প্লাগইনের নিজস্ব ফ্রেমে প্রদর্শিত একটি ব্লক।",
   "appActionDescription": "এখানে {{app}} অ্যাপের একটি অ্যাকশন চালায়।",
+  "pluginActionDescription": "এখানে {{app}} অ্যাপের একটি অ্যাকশন চালায়।",
   "betaMark": "বেটা"
 }

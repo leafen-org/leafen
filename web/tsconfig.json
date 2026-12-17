@@ -18,7 +18,12 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "types": ["vite/client"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@phosphor-icons/react": ["./node_modules/@phosphor-icons/react"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"]
+    }
   },
-  "include": ["src"]
+  "include": ["src", "../shared-web/src"]
 }

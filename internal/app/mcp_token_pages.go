@@ -21,8 +21,8 @@ func chooseMCPTokenPages(event *core.RequestEvent, ownerID string, stored stored
 		AllPages bool     `json:"allPages"`
 		PageIDs  []string `json:"pageIds"`
 	}{}
-	if event.BindBody(&input) != nil {
-		return errMCPTokenInvalid
+	if err := event.BindBody(&input); err != nil {
+		return bodyRefusal(errMCPTokenInvalid, "choice of pages", err)
 	}
 	// An agent connection reaches every page its person reads: it has no
 	// pages to choose (connection_person_rights.go).
@@ -35,7 +35,7 @@ func chooseMCPTokenPages(event *core.RequestEvent, ownerID string, stored stored
 	}
 	pageIDs := uniqueNonemptyStrings(input.PageIDs)
 	if len(pageIDs) > mcpTokenMostPages {
-		return errMCPTokenInvalid
+		return refuse(errMCPTokenInvalid, "pageIds lists %d pages, over %d: choose the pages above them, or turn allPages on", len(pageIDs), mcpTokenMostPages)
 	}
 	workspaces := []string{}
 	if err := event.App.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_mcp_connection_workspaces}} WHERE [[connection_id]] = {:id}`).

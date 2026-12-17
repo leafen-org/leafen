@@ -1,13 +1,15 @@
 /* The agent paste guide's screens (agentPasteGuideScreens.tsx): Leafen's own
- * agents step and settings page on the player's --rec-* palette, and Claude
- * Code in a dark terminal, as it draws itself with its "Dark mode" theme. */
+ * agents step and settings page on the player's --rec-* palette, and what the
+ * guides' plain chat (guide/GuideChat.module.css) holds while the text is
+ * pasted into it and allowed. */
 
 /* ---- what comes and goes within a scene: --at / --until ms in ----
  * A part that comes takes no room until it does; one that goes gives its room
  * back. Each keyframe holds one value from its start to its end, so where an
  * animation ends a hair short of its last frame (1ms ones do) nothing
- * flickers back. People who ask for reduced motion see what a scene ends on:
- * what comes stays, what comes and goes does not show. */
+ * flickers back. People who ask for reduced motion see a still picture: what
+ * comes stays, what goes does not show — except where that would lose the
+ * scene's point, which .stillShown and .stillLeftOut name. */
 
 .appear {
   max-height: 0;
@@ -282,140 +284,160 @@
   }
 }
 
-/* ---- Claude Code in a terminal ----
- * Its colors are xterm-256's it draws with: 174 for its mark and spinner,
- * 244/246 for rules and dim lines, 237 behind what the person sent, 153 for
- * a permission question, 114 for a command that ran. A terminal reads left
- * to right in every language, so it keeps that in a right-to-left screen. */
+/* ---- the agent's chat ---- */
 
-.terminal {
-  direction: ltr;
-  --term-bg: #1c1c1c;
-  --term-text: #e4e4e4;
-  --term-dim: #949494;
-  --term-rule: #808080;
-  --term-claude: #d78787;
-  --term-sent: #3a3a3a;
-  --term-ask: #afd7ff;
-  --term-ok: #87d787;
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  height: calc(100% - 26px);
-  padding: 8px 10px;
-  overflow: hidden;
-  background: var(--term-bg);
-  color: var(--term-text);
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 9.5px;
-  line-height: 13px;
-}
-
-.line {
-  display: block;
-  min-width: 0;
-  min-height: 13px;
-  overflow: hidden;
-  white-space: pre;
-  text-overflow: ellipsis;
-}
-
-.wrap {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  white-space: pre-wrap;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.gap {
-  height: 13px;
-  flex: 0 0 auto;
-}
-
-.dim {
-  color: var(--term-dim);
-}
-
-.claude {
-  color: var(--term-claude);
-}
-
-.ask {
-  color: var(--term-ask);
-}
-
-.ok {
-  color: var(--term-ok);
-}
-
-.bold {
-  font-weight: 700;
-}
-
-.welcome {
+/* The text as it is pasted: what it asks, and lines for the rest of it. */
+.pasted {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
+  gap: 6px;
+  min-width: min(190px, 100%);
+  padding-block: 1px 3px;
 }
 
-.welcome > span:nth-child(odd) {
-  color: var(--term-claude);
+.pasted i {
+  display: block;
+  width: 92%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rec-chip-bg);
+}
+
+.pasted i:last-child {
+  width: 64%;
+}
+
+/* The chat before anything is in it, then what was sent where it stays. */
+.opening {
+  flex: 1;
+}
+
+.greeting {
+  display: grid;
+  align-self: center;
+  justify-items: center;
+  gap: 8px;
+  color: var(--rec-text2);
+  font-size: 14px;
 }
 
 .sent {
   display: grid;
-  background: var(--term-sent);
+  align-self: start;
+  justify-items: end;
 }
 
-.rule {
-  height: 13px;
-  flex: 0 0 auto;
-  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
-  color: var(--term-rule);
+.writingPlace {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
 }
 
-.askRule {
-  color: var(--term-ask);
-}
-
-.quoted {
-  padding-inline-start: 2ch;
-}
-
-.quoted::before {
-  content: "│ ";
-  color: var(--term-dim);
-}
-
-/* A key pressed, over the terminal for a moment. */
+/* The key that pastes and what it does, over the box for a moment. */
 .keycap {
   position: absolute;
-  inset-inline-end: 14px;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-start: 10px;
   z-index: 4;
-  padding: 3px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-block: 4px;
+  padding-inline: 10px 5px;
+  border-radius: 8px;
+  background: var(--rec-tooltip-bg);
+  color: var(--rec-tooltip-text);
+  font-size: 11px;
+  box-shadow: var(--rec-menu-shadow);
+}
+
+.keycap b {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
   border-radius: 5px;
-  background: rgba(60, 60, 60, 0.92);
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 10px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  font-weight: 600;
+}
+
+/* The agent asking to be allowed: one thing to press. */
+.askCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 320px;
+  margin-block-start: 7px;
+  padding: 8px;
+  padding-inline-start: 12px;
+  border: 1px solid var(--rec-input-border);
+  border-radius: 11px;
+  background: var(--rec-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.allow,
+.allowed {
+  display: grid;
+  place-items: center;
+  min-width: 78px;
+  height: 27px;
+  padding-inline: 12px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.allow {
+  position: relative;
+  background: var(--rec-blue);
+  color: #fff;
+}
+
+.allowed {
+  background: var(--rec-hover);
+  color: var(--rec-text2);
+}
+
+/* ---- under the guide ---- */
+
+/* The apps the text was pasted into and connected from, and where one that
+ * only chats connects. */
+.tried {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.way {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.way:hover,
+.way:focus-visible {
+  color: var(--text-default);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .appear,
-  .fadeIn {
+  .fadeIn,
+  .stillShown {
     max-height: none;
     visibility: visible;
     animation: none;
   }
 
-  .vanish,
-  .flash {
+  .vanish:not(.stillShown),
+  .flash:not(.stillShown),
+  .stillLeftOut {
     display: none;
   }
 }

@@ -32,8 +32,10 @@ var (
 	// Its progress keeps what Leafen's import window shows: the share done, in
 	// whole percent (percentDone; timeShare counts thousandths for the
 	// window's bar, and an agent told a person 63 of them as "63%",
-	// 2026-11-23), and the time left in minutes.
-	notionImportProgressShortKeys = []string{"percentDone", "minutesLeft", "changedAt", "tally"}
+	// 2026-11-23), the time left in minutes, and while Notion has asked the
+	// connection to wait, until when (waitUntil): a wait is no failure, and
+	// the import's errorCode says none meanwhile.
+	notionImportProgressShortKeys = []string{"percentDone", "minutesLeft", "changedAt", "tally", "waitUntil"}
 	// The noughts a short answer keeps: the share done and the time left say so at nought too.
 	notionStatusZeroSays = map[string]bool{"percentDone": true, "minutesLeft": true}
 )

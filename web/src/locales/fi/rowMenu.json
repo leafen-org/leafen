@@ -114,6 +114,8 @@
     "deletedPageForever": "Poistettu pysyvästi",
     "legalHoldKeepsPage": "Aktiivinen säilyttämismääräys suojaa tätä sivua, joten sitä ei voi poistaa. Sivu voidaan poistaa, kun määräys on vapautettu.",
     "couldntDeletePageForever": "Sivun poistaminen epäonnistui",
+    "pageGoneMeanwhile": "Tämä sivu poistettiin sillä välin pysyvästi muualla, tai et voi enää avata sitä.",
+    "destinationGoneMeanwhile": "Sivu, jolle olet siirtämässä sitä, poistettiin sillä välin pysyvästi, tai et voi enää avata sitä.",
     "couldntChangePageLock": "Sivun lukituksen muuttaminen epäonnistui",
     "couldntChangeLockForMe": "Sivun henkilökohtaisen lukituksen muuttaminen epäonnistui",
     "copiedContents": "Sivun sisältö kopioitu",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}}-sprintit on yhdistetty. Jos ne jätetään, voi syntyä ongelmia niiden erottamisen jälkeen.",
     "sprintsAlone": "Poista vain {{name}}",
     "sprintsBoth": "Poista myös {{name}}-sprintit"
+  },
+  "trashRows": {
+    "titleOne": "Siirretäänkö tämä kohde roskakoriin?",
+    "titleMany": "Siirretäänkö nämä kohteet roskakoriin?",
+    "detailOne_one": "Sen alla oleva {{count}} alakohde siirtyy myös roskakoriin",
+    "detailOne_other": "Sen alla olevat {{count}} alakohdetta siirtyvät myös roskakoriin",
+    "detailMany_one": "Niiden alla oleva {{count}} alakohde siirtyy myös roskakoriin",
+    "detailMany_other": "Niiden alla olevat {{count}} alakohdetta siirtyvät myös roskakoriin",
+    "detailUncounted": "Sen alla olevat alakohteet siirtyvät myös roskakoriin"
   },
   "phone": {
     "page": "Sivu",

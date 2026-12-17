@@ -23,7 +23,7 @@ import type { BlockMenuFile } from "./useBlockFileMenu";
 import { databaseMenuTopRows, type BlockMenuDatabase } from "./useBlockDatabaseMenu";
 import type { BlockMenuSeveral } from "./blockMenuSeveral";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
-import { addFileMenuRows } from "./blockActionMenuFileRows";
+import { addFileMenuRows, fileCopyRow } from "./blockActionMenuFileRows";
 import { addImageMenuRows, type BlockMenuImage, type BlockMenuImageFields } from "./blockActionMenuImageRows";
 import type { BlockClickEffect } from "./blockOwnMenuRows";
 import { codeLanguageFound, codeMenuRows } from "./blockActionMenuCodeRows";
@@ -189,7 +189,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       <span {...labelProps} className={styles.menuBadged}><span>{title}</span><span className={styles.menuBadge}>{t("blockHandle:menu.beta")}</span></span></>;
   };
   // A reader's picture or file of any kind leads its menu with its editor's rows that change nothing — a picture's
-  // copy, the download (any picture's; of a link, a PDF block's only), a full screen where it has one, the original —
+  // copy, the download (any picture's; of a link, a PDF block's only), an upload's copy to Drive, a full screen where it has one, the original —
   // and a link's own link, a linked picture's too, goes before the block's (ReadOnlyBlockHandle, a version's preview;
   // a guest's alike for a PDF, picture, video, audio, uploaded and linked file, an uploaded PDF or text file's, a
   // linked PDF's and a page's embed).
@@ -199,6 +199,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
   const mediaRows = media ? [
     image && media === image ? { id: "copy-image", title: t("blockHandle:media.copyImage"), en: "copy image", run: image.onCopyImage, hint: undefined } : null,
     image || !source || activeType === "pdf" ? { id: "download", title: t("blockHandle:media.download"), en: "download", run: media.onDownload, hint: undefined } : null,
+    fileCopyRow(file, t),
     media.onFullScreen ? { id: "full-screen", title: t("blockHandle:media.fullScreen"), en: "full screen", run: media.onFullScreen, hint: keysFor("fullScreen") } : null,
     { id: "view-original", title: t("blockHandle:media.viewOriginal"), en: "view original", run: media.onViewOriginal, hint: undefined },
   ].filter((action) => action !== null) : [];
@@ -288,7 +289,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         en: onTurnDatabase.into === "page" ? "turn into page" : "turn into inline", run: () => void turnDatabase() } : null,
       ...(!many && (image || file) ? [
         { id: "replace", title: t("blockHandle:media.replace"), en: "replace", run: (image ?? file)!.onReplace },
-        { id: "download", title: t("blockHandle:media.download"), en: "download", run: (image ?? file)!.onDownload },
+        { id: "download", title: t("blockHandle:media.download"), en: "download", run: (image ?? file)!.onDownload }, fileCopyRow(file, t),
         { id: "view-original", title: t("blockHandle:media.viewOriginal"), en: "view original", run: (image ?? file)!.onViewOriginal },
         image?.onCrop ? { id: "crop", title: t("blockHandle:media.crop"), en: "crop", run: image.onCrop } : null,
         (image ?? file)?.onFullScreen ? { id: "full-screen", title: t("blockHandle:media.fullScreen"), en: "full screen", run: (image ?? file)!.onFullScreen!,

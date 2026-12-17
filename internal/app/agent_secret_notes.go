@@ -72,6 +72,7 @@ var agentSecretOperations = map[string]agentSecretFields{
 	"POST /account/mfa/recovery-codes":                          {In: []string{"password", "code"}, Out: []string{"recoveryCodes"}},
 	"POST /account/password":                                    {In: []string{"newPassword", "newPasswordConfirm"}, Out: []string{"password"}, Made: ownPasswordMade},
 	"PUT /account/password":                                     {In: []string{"currentPassword", "newPassword", "newPasswordConfirm"}, Out: []string{"password"}, Made: ownPasswordMade},
+	"DELETE /account/password":                                  {In: []string{"currentPassword"}},
 	"DELETE /account/mfa/totp":                                  {In: []string{"password", "code"}},
 	"PUT /apps/{installId}/credentials/{key}":                   {In: []string{"values.<the app's secret field>"}},
 	"POST /admin/apps/installs/{installId}/hooks/{hook}/secret": {Out: []string{"secret"}},

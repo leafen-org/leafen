@@ -76,6 +76,9 @@ func continueSCIMOperationDiscard(
 				return deleteSCIMDiscardGenerationTurn(ctx, txApp, current, members)
 			}
 		}
+		if err := leafen.ForgetSCIMOperationOrganizations(ctx, txApp, current.ID); err != nil {
+			return err
+		}
 		now := time.Now().UTC().UnixMilli()
 		_, err = txApp.DB().NewQuery(`
 			UPDATE {{leafen_scim_operations}}

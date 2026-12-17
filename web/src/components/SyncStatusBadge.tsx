@@ -13,7 +13,7 @@ import {
   type SyncStatusService,
 } from "@/lib/syncStatusView";
 
-import { isDeviceStoreLockWaitExceeded } from "@/lib/deviceStoreLock";
+import { isDeviceStoreLockWaitExceeded, isDeviceStoreOut } from "@/lib/deviceStoreLock";
 import { askAboutRestoredServer, onRestoredQuestionShown, onServerRestored, restoredQuestionShown, serverWasRestored } from "@/lib/dataEpoch";
 import styles from "./SyncStatusBadge.module.css";
 import { troubleLastedAlready } from "@/lib/connectionQuiet";
@@ -25,6 +25,7 @@ import { usePhoneToolsRoom } from "@/lib/phoneToolsRoom";
 import { useAddressNotLeafen } from "@/lib/addressNotLeafen";
 import { dlpHeldNoticeWords, type DLPHeldPage } from "@/lib/dlpHeldText";
 import { useToastMessageShown } from "@/lib/productToast";
+import { useUnsavedStage } from "@/lib/useUnsavedStage";
 
 // Connection trouble shows only once it has lasted this long; a blip that
 // heals sooner shows nothing. Once shown it stays a moment, so it doesn't
@@ -56,6 +57,7 @@ export default function SyncStatusBadge({
   readOnly = false,
   serverRefuses = null,
   service,
+  unsendable = 0,
   userId,
 }: {
   bounds: SyncStatusBounds;
@@ -68,11 +70,18 @@ export default function SyncStatusBadge({
   /** The server answers but takes no changes, as the band above says: this is no lost connection. */
   serverRefuses?: "moved" | "paused" | "standby" | null;
   service: SyncStatusService;
+  /** How many of the changes kept here wait for no server (useNativeSyncStatus.ts). */
+  unsendable?: number;
   userId: string | null;
 }) {
   const { t } = useTranslation(["syncStatusBadge", "common"]);
   const [offline, setOffline] = useState(() => service.initialOffline());
   const [pending, setPending] = useState(0);
+  // What the device's store holds, as last read, not what this tab alone put there; and a count that goes up as the
+  // server takes one of them, from here or another tab (useUnsavedStage.ts).
+  const [kept, setKept] = useState({ count: 0, taken: 0 });
+  // Whether that was read since the window was last out of sight, where it isn't read: what went meanwhile isn't said to wait.
+  const [keptFresh, setKeptFresh] = useState(true);
   const [failure, setFailure] = useState("");
   const [shown, setShown] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -101,13 +110,23 @@ export default function SyncStatusBadge({
   // and in settings too (2026-11-06: after "나중에" it went once off the page).
   const trouble = connectionLost || Boolean(failure) || restored;
 
+  // How many changes the device's store was last read to hold, not told by what is on its way there; null before it was read.
+  const counted = useRef<number | null>(null);
   const reportFailure = useCallback((
     error: unknown,
     stage: SyncStatusFailureStage,
   ) => {
     // Another tab holding this device's store is no failure here: it sends
-    // what it keeps, and this tab's changes go straight to the server.
+    // what it keeps, and this tab's changes go straight to the server. So do
+    // they with the store itself failed, each telling when it can't
+    // (unsavedChanges): nothing is said unless it may hold some from before
+    // (2026-12-13: with every change on the server, the notice said for good
+    // that the cause couldn't be told, as if none were saved).
     if (isDeviceStoreLockWaitExceeded(error)) return;
+    if (isDeviceStoreOut(error)) {
+      if (counted.current !== 0) setFailure(t("syncStatusBadge:storeUnread"));
+      return;
+    }
     setFailure(syncStatusFailureMessage(
       error,
       stage,
@@ -167,6 +186,7 @@ export default function SyncStatusBadge({
   useEffect(() => {
     if (!userId) {
       setPending(0);
+      setKept({ count: 0, taken: 0 });
       return;
     }
     let activeUserId: string;
@@ -178,6 +198,7 @@ export default function SyncStatusBadge({
     }
     let mounted = true;
     let dirty = true;
+    counted.current = null;
     let trailing = false;
     let inFlight: Promise<void> | null = null;
     const isVisible = () => {
@@ -202,8 +223,14 @@ export default function SyncStatusBadge({
       const current = service.readPendingCount(activeUserId)
         .then((count) => {
           if (!mounted) return;
+          counted.current = count;
           // Drawn after the frame that shows what was changed (below).
-          startTransition(() => { setPending(admitSyncPendingCount(count, bounds)); setFailure(""); });
+          startTransition(() => {
+            setPending(admitSyncPendingCount(count, bounds));
+            setKept((was) => (was.count === count ? was : { count, taken: count < was.count ? was.taken + 1 : was.taken }));
+            setKeptFresh(true);
+            setFailure("");
+          });
         })
         .catch((error: unknown) => {
           if (mounted) reportFailure(error, "pending.read");
@@ -246,8 +273,9 @@ export default function SyncStatusBadge({
     });
     const unsubscribeChanges = service.subscribeChanges(requestReconcile);
     const unsubscribeVisibility = service.subscribeVisibility(() => {
-      if (isVisible()) requestReconcile();
-      else dirty = true;
+      if (isVisible()) return requestReconcile();
+      dirty = true;
+      setKeptFresh(false);
     });
     requestReconcile();
     return () => {
@@ -267,8 +295,15 @@ export default function SyncStatusBadge({
       .finally(() => setRetrying(false));
   }, [reportFailure, service]);
 
-  // The band says what stopped; here only what that means for changes waiting.
-  const refused = !offline && !restored ? serverRefuses : null;
+  // Changes the server hasn't taken, the connection up as far as anything else tells.
+  const waiting = Math.max(0, kept.count - unsendable);
+  const stage = useUnsavedStage(waiting > 0, kept.taken), unsaved = keptFresh ? stage : "";
+  const [unsavedClosed, setUnsavedClosed] = useState(false);
+  useEffect(() => { if (!stage) setUnsavedClosed(false); }, [stage]);
+
+  // The band says what stopped; here only what that means for changes waiting. Each change it refuses has the server
+  // found away for the moment it takes to ask it: that is no connection lost till it lasts.
+  const refused = !(offline && shown) && !restored ? serverRefuses : null;
   // A connection lost, not a refusal, a restored server or a failure with
   // the connection up: the bar's "오프라인" says it where a bar shows it, as
   // a phone's open drawer does with its cloud.
@@ -296,10 +331,16 @@ export default function SyncStatusBadge({
   // and, pressed, its notice again — not "offline" (the hold once read as a
   // lost connection, promising to sync once back).
   const heldMark = held && !trouble ? held : null;
+  // Changes not saved yet, where nothing else on screen says what stopped. A request of theirs that failed has the
+  // server found away for the moment it takes to ask it (serverAnswers.ts), which is no word of its own yet.
+  const unsavedMark = unsaved !== "" && !shown && !heldMark && !restored && !serverRefuses;
+  const late = unsaved === "late";
+  const dueIn = useCallback(() => service.nextTryIn?.() ?? null, [service]);
   useEffect(() => {
     showOfflinePill(pillShown ? { pending, readOnly, addressGone, retrying, retry }
-      : heldMark ? { pending, readOnly, addressGone: false, held: { line: heldMark.line }, retrying: false, retry: heldMark.sayAgain } : null, knownLost);
-  }, [addressGone, heldMark, knownLost, pending, pillShown, readOnly, retry, retrying]);
+      : heldMark ? { pending, readOnly, addressGone: false, held: { line: heldMark.line }, retrying: false, retry: heldMark.sayAgain }
+      : unsavedMark ? { pending: waiting, readOnly, addressGone: false, unsaved: { late, dueIn }, retrying, retry } : null, knownLost);
+  }, [addressGone, dueIn, heldMark, knownLost, late, pending, pillShown, readOnly, retry, retrying, unsavedMark, waiting]);
   useEffect(() => () => showOfflinePill(null), []);
   // With no bar to say it (a phone's has no "저장 안 됨"), the held page says
   // so here once its notice is closed: it stays until the term is out, with
@@ -317,7 +358,16 @@ export default function SyncStatusBadge({
       </div>
     );
   }
-  if (!shown || dismissed) return null;
+  if (unsavedMark && !inBar && !unsavedClosed) return (
+    <div ref={place} className={styles.badge} data-testid="sync-status-badge" data-sync-status-unsaved={unsaved} data-react-aria-top-layer="true" role="status">
+      <span aria-hidden className={styles.dot} />
+      <span className={styles.label} data-sync-status-label>{t("syncStatusBadge:unsavedMark.notice", { count: waiting })}</span>
+      <button type="button" className={styles.retry} disabled={retrying} onClick={retry}>{t(retrying ? "syncStatusBadge:retrying" : "syncStatusBadge:retry")}</button>
+      <button type="button" className={styles.close} aria-label={t("syncStatusBadge:dismiss")} onClick={() => setUnsavedClosed(true)}><X size="small" aria-hidden="true" /></button>
+    </div>
+  );
+  // Changes a server refuses for now wait without its answers stopping: their time says so, as no trouble does.
+  if ((!shown || dismissed) && !(refused && unsaved && !unsavedClosed)) return null;
   if (restored && !offline && questionShown) return null;
   if (lostMark && inBar) return null;
   if (refused && pending === 0) return null;
@@ -356,7 +406,7 @@ export default function SyncStatusBadge({
         type="button"
         className={styles.close}
         aria-label={t("syncStatusBadge:dismiss")}
-        onClick={() => setDismissed(true)}
+        onClick={() => { setDismissed(true); setUnsavedClosed(true); }}
       >
         <X size="small" aria-hidden="true" />
       </button>

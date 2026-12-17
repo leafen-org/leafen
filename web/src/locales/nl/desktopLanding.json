@@ -6,29 +6,39 @@
   "building": "In aanbouw",
   "messengerBuilding": "De messenger wordt gebouwd.",
   "messengerSoon": "Binnenkort",
+  "drive": "Drive",
+  "driveKinds": "Tools zoals Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Tools zoals Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} gekoppeld",
+  "agentsConnected_other": "{{count}} gekoppeld",
+  "officeDocument": "Word-bestanden",
+  "officeSpreadsheets": "Excel-bestanden",
+  "officePresentation": "PowerPoint-bestanden",
+  "officeHwp": "Hangul-bestanden",
   "opening": "Openen in je browser…",
   "opened": "Geopend in je browser.",
   "openFailed": "Kan het niet openen in je browser. Druk nog eens.",
-  "openAsApp": "Openen als app",
-  "openInBrowser": "Openen in browser",
-  "openingApp": "Openen als app…",
-  "openedInstalled": "Geopend in de geïnstalleerde app.",
-  "openedWindow": "Geopend als app.",
+  "switchService": "Service wisselen",
+  "startScreen": "Startscherm",
+  "openOnWeb": "Openen op het web",
+  "openInAppWindow": "Openen in app-venster",
+  "sendingFirst": "Wat je in dit venster hebt gewijzigd, wordt naar de server gestuurd. Zodra alles is verzonden, wordt het op het web geopend.",
+  "sendingAway": "De server reageert niet, dus sommige wijzigingen in dit venster zijn nog niet verzonden. Zodra de server weer reageert, worden ze verzonden en wordt dit op het web geopend.",
+  "sendingLeave": "Wat je in dit venster hebt gewijzigd, wordt naar de server gestuurd. Zodra alles is verzonden, ga je terug naar de services.",
+  "sendingStop": "Stoppen",
   "openAppFailed": "Kon het niet openen. Probeer het opnieuw.",
   "pagesWindow": {
-    "title": "Pagina's als app openen",
-    "help": "Pagina's, meldingen en links openen in een venster dat alleen van Leafen is, zonder tabbladen of adresbalk — de app die Chrome of Edge heeft geïnstalleerd, of het app-venster daarvan — in plaats van in een browsertabblad.",
-    "noAppBrowser": "Er is geen Chrome of Edge op deze Mac om pagina's als app te openen, dus worden ze in je browser geopend. In Safari maak je er via Archief › Voeg toe aan Dock… een app van."
-  },
-  "installOffer": {
-    "title": "Leafen als app installeren",
-    "detailMac": "Eenmaal geïnstalleerd krijgt het een eigen pictogram in het Dock en in ⌘Tab, en opent de desktop-app pagina's erin.",
-    "detailWindows": "Eenmaal geïnstalleerd krijgt het een eigen pictogram op de taakbalk en in het Startmenu, en opent de desktop-app pagina's erin.",
-    "install": "Installeren"
+    "atLaunchTitle": "Pagina's openen wanneer Leafen opstart",
+    "atLaunchHelpHere": "Als Leafen start, openen de pagina’s meteen in je browser, ingelogd, in plaats van het scherm voor het kiezen van een service. Wanneer je op het pictogram van Leafen klikt, wordt dat scherm geopend."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "Er is een nieuwere versie beschikbaar"
+  },
+  "addApp": {
+    "cell": "App toevoegen",
+    "back": "Startscherm"
   },
   "status": {
     "ownHere": "Deze computer is de server · alleen deze computer opent het",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} en nog {{count}}"
   },
   "preferences": "Deze computer",
-  "close": "Sluiten",
-  "handedOver": {
-    "title": "Pagina's worden nu in je browser geopend",
-    "opened_one": "Het tabblad dat je open had, is in je browser geopend zoals het was.",
-    "opened_other": "De {{count}} tabbladen die je open had, zijn in je browser geopend zoals ze waren.",
-    "unopened_one": "Een tabblad van een account dat niet meer bij deze app is ingelogd, is niet geopend.",
-    "unopened_other": "{{count}} tabbladen van accounts die niet meer bij deze app zijn ingelogd, zijn niet geopend.",
-    "left_one": "Een pagina met tekst die de server niet heeft overgenomen, blijft alleen op dit apparaat staan.",
-    "left_other": "{{count}} pagina's met tekst die de server niet heeft overgenomen, blijven alleen op dit apparaat staan.",
-    "noticesMac": "Meldingen blijven van Leafen komen in de menubalk.",
-    "noticesWindows": "Meldingen blijven van Leafen komen in het meldingsgebied van de taakbalk."
-  }
+  "close": "Sluiten"
 }

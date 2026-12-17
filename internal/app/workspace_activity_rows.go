@@ -112,6 +112,17 @@ func recordWorkspaceRowActivities(app core.App, actor, origin string, at int64, 
 	for _, id := range pagesMadeRows {
 		madeFromPage[id] = true
 	}
+	// The rows' pages are read together, not one by one (database_rows_ahead.go).
+	pages := make(map[string]*core.Record, len(capture.ids))
+	for start := 0; start < len(capture.ids); start += 500 {
+		records, err := app.FindRecordsByIds(pagesCollection, capture.ids[start:min(start+500, len(capture.ids))])
+		if err != nil {
+			return false, err
+		}
+		for _, record := range records {
+			pages[record.Id] = record
+		}
+	}
 	changed := false
 	for _, id := range capture.ids {
 		was, existed := capture.activityBefore[id]
@@ -146,9 +157,9 @@ func recordWorkspaceRowActivities(app core.App, actor, origin string, at int64, 
 			changed = changed || wrote
 			continue
 		}
-		page, err := app.FindRecordById(pagesCollection, id)
-		if err != nil {
-			return changed, err
+		page := pages[id]
+		if page == nil {
+			return changed, sql.ErrNoRows
 		}
 		metadata := workspaceActivityMetadata{OperationJobID: jobID, Name: now.Name, Kind: kind, LocationID: now.PageID, SourceID: now.SourceID}
 		if action == "rename" {

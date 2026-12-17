@@ -17,7 +17,7 @@ import (
 // address, keeps its words and is reported.
 
 const (
-	notionImportPendingPageLinkPrefix = "/p/" + notionImportPendingPagePrefix
+	notionImportPendingPageLinkPrefix = pagePathPrefix + notionImportPendingPagePrefix
 	notionImportPendingLinkAnchor     = "#" + notionImportPendingBlockPrefix
 	// notionImportPendingLinkKept parts a pending link from the web address
 	// it was written as, which it keeps when the import did not bring its
@@ -166,7 +166,7 @@ func (resolver *notionImportReferenceResolver) resolveLink(value string) (string
 		resolver.outside = true
 		return notionImportOutsideAddress(notionImportPendingPagePrefix+pageID, notionImportPendingBlockPrefix+blockID), nil
 	}
-	target := "/p/" + nativeID
+	target := pagePathPrefix + nativeID
 	if blockID != "" {
 		nativeBlock, err := resolver.lookup(blockID, "block")
 		if err != nil {

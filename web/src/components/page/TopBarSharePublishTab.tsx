@@ -13,6 +13,7 @@ import { shareDatabaseOf } from "./useShareRules";
 import {
   defaultSiteSlug, normalizeSiteSlug, shareChangeTook, siteNavigationCandidates, type ShareMutationOutcome, type SharePage,
 } from "./topBarShareModel";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * What the "게시" tab publishes: the page, or its database opened on its own,
@@ -106,7 +107,7 @@ export type ShareSiteDraft = ReturnType<typeof useShareSiteDraft>;
 
 function publishedSiteHref(state: PublicMutationState | null) {
   if (!state?.site?.published) return "";
-  return serverUrl(`/site/${encodeURIComponent(state.site.slug)}`);
+  return serverUrl(pagesAddress(`/site/${encodeURIComponent(state.site.slug)}`));
 }
 
 /**

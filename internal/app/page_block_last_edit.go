@@ -31,7 +31,8 @@ func readPageBlockLastEdit(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	ids := pageBlockLastEditIDs(event.Request.URL.Query().Get("ids"))
 	if pageID == "" || len(ids) == 0 || len(ids) > pageHistoryBlockLastEditIDs {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the blocks.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the blocks.",
+			fmt.Sprintf("ids lists the IDs of 1 to %d blocks of the page, with a comma between", pageHistoryBlockLastEditIDs)))
 	}
 	if _, err := authorizePage(event.App, user.Id, pageID, permissionWorkspaceRead); err != nil {
 		// A database of the page read alone by its own shares names its own

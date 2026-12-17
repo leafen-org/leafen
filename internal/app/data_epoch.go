@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -66,25 +67,40 @@ func currentDataEpoch(app core.App) string {
 	return epoch
 }
 
+// restoreEpochMarker is that note: the backup the data came from, which the
+// restore's line in the server audit log names, "" for a copy no backup
+// made. One a version before wrote reads as naming none.
+type restoreEpochMarker struct {
+	Backup string `json:"backup"`
+}
+
 // markRestoredDataRootForNewEpoch leaves the note that makes a restored
 // data folder's first start take a new epoch.
-func markRestoredDataRootForNewEpoch(dataRoot string) error {
+func markRestoredDataRootForNewEpoch(dataRoot, backup string) error {
 	work := restoreWorkDir(dataRoot)
 	if err := os.MkdirAll(work, 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(work, restoreEpochMarkerName), []byte("restored\n"), 0o600)
+	raw, err := json.Marshal(restoreEpochMarker{Backup: backup})
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(work, restoreEpochMarkerName), raw, 0o600)
 }
 
-// takeRestoreEpochMarker is whether the data folder holds that note, which
-// it then lets go.
-func takeRestoreEpochMarker(dataDir string) bool {
+// takeRestoreEpochMarker is whether the data folder holds that note, and
+// the backup it names, which it then lets go.
+func takeRestoreEpochMarker(dataDir string) (bool, string) {
 	path := filepath.Join(restoreWorkDir(dataDir), restoreEpochMarkerName)
-	if _, err := os.Stat(path); err != nil {
-		return false
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return false, ""
 	}
 	_ = os.Remove(path)
-	return true
+	marker := restoreEpochMarker{}
+	// dropped read: an older note, or one that doesn't read, names no backup
+	_ = json.Unmarshal(raw, &marker)
+	return true, marker.Backup
 }
 
 // guardDataEpoch refuses a write, or a live connection, from a device that

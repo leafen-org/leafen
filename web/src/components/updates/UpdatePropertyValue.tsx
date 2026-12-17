@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "@/icons/leafen";
+import type { PageUpdateRelation } from "@/lib/pageUpdateRecord";
 import type { RichTextParts } from "@/lib/richTextSummary";
+import { ownWords } from "@/lib/textDirection";
 import type { TextSpan } from "@/lib/types";
 import { PersonValueLookArea } from "../database/PersonBadge";
 import { RichTextLine } from "../database/RichTextCellText";
@@ -15,9 +17,14 @@ import styles from "./UpdatePropertyValue.module.css";
  * faint 14px "›", 6px either side; one that had none after "비어 있음 ›" in 12px type, a box that was unchecked none. Several
  * options sit 4px apart and several people 8px apart, each their 18px face and
  * 12px name as a card's, with nothing between them ("Alpha Beta"). A cleared
- * value is its old one, which the caller strikes.
+ * value is its old one, which the caller strikes. A relation's change names
+ * its pages, each on a 21px line: those it gained — marked as added words
+ * are where it held pages before — then those it lost, struck and faded; one
+ * that names none its reader can open says "비어 있음" where it held one
+ * they can open before, in the 12px faint words on an 18px line, and
+ * nothing where it held none (pageUpdateRelation).
  */
-export function UpdatePropertyValue({ property, value, was, words, spans }: {
+export function UpdatePropertyValue({ property, value, was, words, spans, relation }: {
   property: PageHistoryProperty;
   /** The value shown, as stored: the new one, or the old one where it was cleared. */
   value: unknown;
@@ -26,8 +33,22 @@ export function UpdatePropertyValue({ property, value, was, words, spans }: {
   /** A text's words split around what the update added to them, and its spans so. */
   words?: RichTextParts<string>;
   spans?: RichTextParts<TextSpan[]>;
+  /** A relation's change, its pages by name (pageUpdateRelation). */
+  relation?: PageUpdateRelation;
 }) {
   const { t } = useTranslation("updatesPanel");
+  if (relation) return (
+    <span className={styles.pages} data-update-relation>
+      {relation.added.map(({ id, title }) => (
+        <span key={id} className={styles.page} {...ownWords()}>{relation.marked ? <span data-added>{title}</span> : title}</span>
+      ))}
+      {relation.removed.map(({ id, title }) => (
+        <span key={`removed:${id}`} className={styles.page} data-removed {...ownWords()}><span className={styles.removed}>{title}</span></span>
+      ))}
+      {relation.marked && !relation.added.length && !relation.removed.length
+        ? <span className={styles.noPage} data-update-none>{t("rows.emptyLine")}</span> : null}
+    </span>
+  );
   if (words) return (
     <>
       <RichTextLine text={words.before} spans={spans?.before} />

@@ -65,8 +65,9 @@ type workspacePageListWaiter struct {
 	workspaces bool
 	// server: the server's settings changed, for an administrator
 	// (server_settings_follow.go); apps: the server's apps or who may use
-	// them (apps_changed_follow.go); each ends the wait at the next look.
-	server, apps bool
+	// them (apps_changed_follow.go); standing: whether the server takes
+	// changes (server_standing_follow.go); each ends the wait at the next look.
+	server, apps, standing bool
 	// account: the person's own preferences changed elsewhere
 	// (account_preferences_follow.go), ending the wait at the next look;
 	// connections: their MCP connections' settings (mcp_connections_follow.go).
@@ -83,8 +84,8 @@ type workspacePageListWaiter struct {
 	// is open rather than for one wait (hold); armed while it waits.
 	held  bool
 	armed bool
-	// ended: one of the person's sign-ins ended (endUsers) while a held
-	// waiter wasn't waiting, which ends its next wait at once.
+	// ended: one of the person's sign-ins ended (endUsers), which ends its
+	// wait, a held one's next at once where it wasn't waiting.
 	ended   bool
 	changed chan struct{}
 }
@@ -144,9 +145,12 @@ type workspacePageListWaitEnd struct {
 	workspaces  bool
 	server      bool
 	apps        bool
+	standing    bool
 	account     bool
 	connections bool
 	sharing     bool
+	// signInEnded: one of the person's sign-ins ended.
+	signInEnded bool
 	// graphs: the pages drawn in the sidebar whose graphs changed (workspace_change_graphs.go).
 	graphs []string
 }
@@ -166,7 +170,8 @@ func (watch *workspacePageListWatch) await(
 	watch.mu.Lock()
 	// What came for a held waiter between its waits ends this one at once.
 	if waiter.held && (waiter.notified || waiter.joined || waiter.layout != 0 || waiter.people || waiter.favorites || waiter.workspaces ||
-		waiter.server || waiter.apps || waiter.account || waiter.connections || waiter.sharing || len(waiter.graphs) > 0 || waiter.ended) {
+		waiter.server || waiter.apps || waiter.standing || waiter.account || waiter.connections || waiter.sharing || len(waiter.graphs) > 0 ||
+		waiter.ended) {
 		end := waiter.take()
 		watch.mu.Unlock()
 		return end
@@ -210,10 +215,10 @@ func (watch *workspacePageListWatch) await(
 // take is why the waiter's wait ended, which a held one then forgets for its next.
 func (waiter *workspacePageListWaiter) take() workspacePageListWaitEnd {
 	end := workspacePageListWaitEnd{notified: waiter.notified, joined: waiter.joined, layout: waiter.layout, people: waiter.people,
-		favorites: waiter.favorites, workspaces: waiter.workspaces, server: waiter.server, apps: waiter.apps, account: waiter.account,
-		connections: waiter.connections, sharing: waiter.sharing, graphs: waiter.changedGraphs()}
-	waiter.notified, waiter.joined, waiter.layout, waiter.people, waiter.favorites, waiter.workspaces, waiter.server, waiter.apps, waiter.account,
-		waiter.connections, waiter.sharing, waiter.ended = false, false, 0, false, false, false, false, false, false, false, false, false
+		favorites: waiter.favorites, workspaces: waiter.workspaces, server: waiter.server, apps: waiter.apps, standing: waiter.standing,
+		account: waiter.account, connections: waiter.connections, sharing: waiter.sharing, signInEnded: waiter.ended, graphs: waiter.changedGraphs()}
+	waiter.notified, waiter.joined, waiter.layout, waiter.people, waiter.favorites, waiter.workspaces, waiter.server, waiter.apps, waiter.standing,
+		waiter.account, waiter.connections, waiter.sharing, waiter.ended = false, false, 0, false, false, false, false, false, false, false, false, false, false
 	return end
 }
 
@@ -397,7 +402,7 @@ func (watch *workspacePageListWatch) endUsers(userIDs map[string]struct{}) {
 	defer watch.mu.Unlock()
 	for waiter := range watch.waiters {
 		if _, ended := userIDs[waiter.userID]; ended {
-			waiter.ended = waiter.held && !waiter.armed
+			waiter.ended = true
 			watch.wake(waiter)
 		}
 	}
@@ -442,7 +447,7 @@ func (watch *workspacePageListWatch) look(ctx context.Context, app core.App) {
 		for waiter := range watch.waiters {
 			revision, found := revisions[waiter.workspaceID]
 			if waiter.armed && (waiter.notified || waiter.joined || waiter.layout != 0 || waiter.people || waiter.favorites || waiter.workspaces ||
-				waiter.server || waiter.apps || waiter.account || waiter.connections || waiter.sharing || len(waiter.graphs) > 0 ||
+				waiter.server || waiter.apps || waiter.standing || waiter.account || waiter.connections || waiter.sharing || len(waiter.graphs) > 0 ||
 				(err == nil && waiter.follows && found && revision != waiter.since) ||
 				(guests && accessErr == nil && waiter.followsAccess && access != waiter.access)) {
 				watch.wake(waiter)

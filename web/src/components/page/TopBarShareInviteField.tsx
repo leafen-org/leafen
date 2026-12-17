@@ -1,3 +1,4 @@
+import { PeopleSearchFailed, type PeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createFocusManager } from "@react-aria/focus";
@@ -54,18 +55,20 @@ export function InviteChip({ chip, disabled, onRemove }: { chip: SelectedPrincip
  * into the invite step listing who it isn't shared with yet and who already
  * has it. Choosing only prepares the invite; the caller's submit shares. */
 export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites,
-  alreadyShared, alreadySharedRole, inviting, disabled, busy, visible, focusRequest, role, roles, onRole, onSubmit, onOpen, hasMore, onMore, message, onMessage,
+  alreadyShared, alreadySharedRole, inviting, disabled, visible, focusRequest, role, roles, onRole, onSubmit, onOpen, peopleSearch, message, onMessage,
   lockedReason, onGuestLink }: {
   inputRef: RefObject<HTMLInputElement | null>; dialogRef: RefObject<HTMLDivElement | null>; query: string; onQuery(next: string): void;
   chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
   addressRows: boolean; invalidInvites: string[];
   alreadyShared: ShareAlreadyShared[]; alreadySharedRole(row: ShareAlreadyShared): ReactNode; inviting: boolean;
-  disabled: boolean; busy: boolean; visible: boolean; focusRequest: number; role: PublicMutationRole; onRole(next: PublicMutationRole): void;
+  disabled: boolean; visible: boolean; focusRequest: number; role: PublicMutationRole; onRole(next: PublicMutationRole): void;
   /** The roles it offers, a database's own (DATABASE_SHARE_ROLES) where it shares one; a page's otherwise. */
   roles?: ShareRoleChoice[];
   message: string; onMessage(next: string): void;
-  onSubmit(): void; onOpen(): void; hasMore: boolean; onMore(): void;
+  onSubmit(): void; onOpen(): void;
+  /** The search past the people read (usePrincipalSearch), which says under the list that it failed. */
+  peopleSearch: PeopleSearch;
   /**
    * Why the field and "공유하기" are greyed for this person, said in the dark
    * tip beside them while the pointer rests on either — dimmedRowTip's rule for a dimmed row.
@@ -78,7 +81,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
    */
   onGuestLink?(): void;
 }) {
-  const { t } = useTranslation(["topBar", "siteBuilder"]);
+  const { t } = useTranslation("topBar");
   const listRef = useRef<HTMLDivElement>(null), ready = useRef(false);
   const focusedRequest = useRef(-1);
   // Someone chosen with the pointer leaves the field without its ring until a
@@ -181,8 +184,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
           </NativePickerOption>)}
         </div>
       </> : null}
-      {hasMore ? <button type="button" className={styles.shareAccessLoadMore} disabled={busy} onClick={onMore}>
-        {t("siteBuilder:navigationLoadMore")}</button> : null}
+      <PeopleSearchFailed search={peopleSearch} />
       {onGuestLink && query.trim() && !query.includes("@") && (addressRows || !candidates.length) ? <>
         <div className={access.sectionLabel}>{t("topBar:inviteNoAddress")}</div>
         <button type="button" className={address.offer} data-share-guest-link-offer

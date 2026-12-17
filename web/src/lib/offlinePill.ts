@@ -27,6 +27,12 @@ export interface OfflinePill {
    * holds it, which the words name; pressed, it says the page's notice again.
    */
   held?: { line: string };
+  /**
+   * Changes the server hasn't taken though it answers the rest
+   * (useUnsavedStage.ts): still being saved, or `late`, not saved yet, with
+   * how long until they go again (`dueIn`, ms; null as they go).
+   */
+  unsaved?: { late: boolean; dueIn: () => number | null };
   retrying: boolean;
   retry: () => void;
 }

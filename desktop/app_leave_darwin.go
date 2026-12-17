@@ -14,11 +14,16 @@ import "C"
 import (
 	"time"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// pageLoadedEvent is the app window's web view having loaded a page (app_leave.go).
-var pageLoadedEvent = events.Mac.WebViewDidFinishNavigation
+// onPageLoaded calls loaded each time the window's web view has loaded a
+// page (app_leave.go) until the call it returns: WebKit tells of no
+// navigation the app stopped before it began (new_window_darwin.m).
+func onPageLoaded(window *application.WebviewWindow, loaded func()) func() {
+	return window.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(*application.WindowEvent) { loaded() })
+}
 
 // computerEnding says the app is asked to end as the Mac logs out, restarts
 // or shuts down, and so ends at once.

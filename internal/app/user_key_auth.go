@@ -63,6 +63,8 @@ type userKeyAuthority struct {
 	DelegationHash string
 	// presentedHash is the carried key's hash, one a refresh left working too (key_refresh_left.go).
 	presentedHash string
+	// grade is its scope on this call, held to what its organizations allow keys.
+	grade userKeyScope
 	// What its page narrowed it to: an MCP token's tools and pages, nothing
 	// for an agent connection (connection_person_rights.go).
 	connectionNarrowing
@@ -111,7 +113,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	internal, isInternal := event.Request.Context().Value(userKeyInternalContextKey{}).(userKeyAuthority)
 	app := strings.HasPrefix(token, mcpOAuthAccessPrefix)
 	delegated := strings.HasPrefix(token, appDelegationPrefix)
-	if (path != apiRoot && !strings.HasPrefix(path, apiRoot+"/")) ||
+	if (path != apiRoot && !strings.HasPrefix(path, apiRoot+"/") && !serviceRoute(path)) ||
 		(!isInternal && !strings.HasPrefix(token, userKeyPrefix) && !app && !delegated) {
 		return event.Next()
 	}
@@ -122,7 +124,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		// An app's token, granted for the native API, is its person's key.
 		resource, resourceErr := nativeOAuthResource(event.Request)
 		if resourceErr != nil {
-			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", resourceErr)
+			return refuseUserKeyUnchecked(event, resourceErr)
 		}
 		authority, ok, err = findUserKeyBy(event.App, "token_hash", mcpTokenHash(token), resource)
 	} else if !isInternal && delegated {
@@ -131,28 +133,28 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		authority, ok, err = findUserKey(event.App, token)
 	}
 	if errors.Is(err, errAppStopped) {
-		return apiError(event, http.StatusForbidden, errorCodeAppStopped, appStoppedMessage)
+		return refuseUserKey(event, http.StatusForbidden, errorCodeAppStopped, appStoppedMessage)
 	}
 	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
+		return refuseUserKeyUnchecked(event, err)
 	}
 	if !ok {
 		if !isInternal && !delegated && keyHeldBySignInRule(event.App, token) {
-			return apiError(event, http.StatusForbidden, errorCodeAccountFirstStepsRequired, "This key is held: "+signInRuleKeyRefusal)
+			return refuseUserKey(event, http.StatusForbidden, errorCodeAccountFirstStepsRequired, "This key is held: "+signInRuleKeyRefusal)
 		}
-		return apiError(event, http.StatusUnauthorized, errorCodeUserKeyInvalid,
+		return refuseUserKey(event, http.StatusUnauthorized, errorCodeUserKeyInvalid,
 			"This key isn’t valid: it may be revoked or expired, or its workspaces are no longer yours.")
 	}
 	// The API is what leafen_call runs: a token whose page turned that off,
 	// or narrowed it to chosen pages the API can't be held to, doesn't reach it.
 	if !isInternal && (slices.Contains(authority.DisabledTools, "leafen_call") || authority.PagesNarrowed) {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed,
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed,
 			"This token's page doesn't let it use the API: turn on leafen_call and \"모든 페이지\" there.")
 	}
 	noteKeyUse(event.App, event.Request, authority, isInternal)
-	rule, found := userKeyRuleFor(event.Request.Method, strings.TrimPrefix(path, apiRoot))
+	rule, found := userKeyRuleOfCall(event.Request)
 	if !found && !userKeyRouteExists(event.Request.Method, strings.TrimPrefix(path, apiRoot)) {
-		return apiError(event, http.StatusNotFound, errorCodeAPIRouteNotFound,
+		return refuseUserKey(event, http.StatusNotFound, errorCodeAPIRouteNotFound,
 			"This server has no such API: leafen_operations (GET "+apiRoot+"/operations) lists what a key can run.")
 	}
 	if !found {
@@ -165,37 +167,46 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		}
 		// Where the person does it, and the one step there (user_key_person_only_screens.go).
 		reason = userKeyClosedWhere(event.App, authority.OwnerID, rule.path, reason)
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed, reason)
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed, reason)
+	}
+	// Of a service's requests, an installed app makes those the service says (person_app_calls.go).
+	if service, mounted := serviceOfRoute(path); mounted && authority.personApp() {
+		untaken := ""
+		if rule, untaken = personAppServiceRule(service, event.Request, rule); untaken != "" {
+			return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed, untaken)
+		}
 	}
 	if rule.own && authority.AppInstallID != "" {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed, "An app can’t do this; it’s its person’s own.")
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed, "An app can’t do this; it’s its person’s own.")
 	}
 	if rule.across {
-		reachesAll, err := userKeyReachesAllWorkspaces(event.App, authority)
-		if err != nil {
-			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
-		}
-		if !reachesAll {
-			return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed, userKeyReachesSomeRefusal(event.App, authority))
+		if code, refusal, err := userKeyCrossingRefusal(event.App, authority, rule); err != nil {
+			return refuseUserKeyUnchecked(event, err)
+		} else if refusal != "" {
+			return refuseUserKey(event, http.StatusForbidden, code, refusal)
 		}
 	}
-	if authority.AppInstallID != "" && appTokenClosedPath(strings.TrimPrefix(path, apiRoot)) {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed,
-			"An app reaches outside Leafen only through the addresses approved for it.")
+	if authority.personApp() && personAppClosed(rule, strings.TrimPrefix(path, apiRoot)) {
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed,
+			"An app can’t do this: it goes outside Leafen, or is its person’s or a page plugin’s own.")
+	}
+	if authority.pagePlugin() && appTokenClosedPath(strings.TrimPrefix(path, apiRoot)) {
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed, appOutsideRefusal(authority))
 	}
 	if rule.place == userKeyPlacePublic {
 		return event.Next()
 	}
 	var body []byte
-	if rule.byOperations || rule.confirm || rule.asksWhereItOpens || rule.place == userKeyPlaceBodyWorkspace || rule.place == userKeyPlaceBodyPage ||
+	if rule.byOperations || rule.confirm || rule.asksWhereItOpens || authority.personApp() && rule.apps == userKeyAppsAsk ||
+		rule.place == userKeyPlaceBodyWorkspace || rule.place == userKeyPlaceBodyPage ||
 		rule.place == userKeyPlaceForm || rule.actionScopes != nil || len(rule.bodyTargets) > 0 || authority.OpenedPageID != "" {
 		if body, err = readUserKeyBody(event.Request); err != nil {
-			return apiError(event, http.StatusBadRequest, errorCodeUserKeyFailed, "Couldn’t read the request.")
+			return refuseUserKey(event, http.StatusBadRequest, errorCodeUserKeyFailed, "Couldn’t read the request.")
 		}
 	}
 	if authority.OpenedPageID != "" {
 		if err := appOpenedFileAllows(event.App, event.Request, authority, strings.TrimPrefix(path, apiRoot), body); err != nil {
-			return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed, "This app reaches only the file it was opened on.")
+			return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed, "This app reaches only the file it was opened on.")
 		}
 	}
 	required := rule.scopeFor(body)
@@ -203,50 +214,51 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		required = max(required, userKeyScopeStructure)
 	}
 	if authority.ownScope() < required {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyScope, userKeyScopeRefusal(event.App, authority, required))
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyScope, userKeyScopeRefusal(event.App, authority, required))
 	}
 	// The fields a key's checks read, as its handler will; a body they need and can't read is refused.
 	fields := readUserKeyBodyFields(event.Request.Header.Get("Content-Type"), body)
+	fields.addForm(event.Request.URL.Query())
 	// A form's file part is the body itself, its form named in a header.
 	needsBody := len(rule.bodyTargets) > 0 || rule.place == userKeyPlaceBodyWorkspace || rule.place == userKeyPlaceBodyPage ||
 		rule.place == userKeyPlaceForm && event.Request.Header.Get(formFileTokenHeader) == ""
 	if needsBody && !fields.readable {
-		return apiError(event, http.StatusBadRequest, errorCodeUserKeyFailed, "Send the request body as JSON or a form.")
+		return refuseUserKey(event, http.StatusBadRequest, errorCodeUserKeyFailed, "Send the request body as JSON or a form.")
 	}
 	workspaces, err := userKeyWorkspacesOf(event, rule, fields, authority)
 	if errors.Is(err, errUserKeyFormNamesNothing) {
-		return apiError(event, http.StatusBadRequest, errorCodeFormInvalid,
+		return refuseUserKey(event, http.StatusBadRequest, errorCodeFormInvalid,
 			"Check the form details: a form call names the page it configures (pageId) or the form it reads or answers (token).")
 	}
 	if errors.Is(err, errUserKeyOutsideWorkspaces) {
 		return refuseUserKeyPlace(event, rule, fields, err)
 	}
 	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
+		return refuseUserKeyUnchecked(event, err)
 	}
 	reached, within, err := userKeyTargetsWithin(event.App, rule, path, fields, authority)
 	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
+		return refuseUserKeyUnchecked(event, err)
 	} else if !within {
-		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound,
+		return refuseUserKey(event, http.StatusNotFound, errorCodeWorkspaceNotFound,
 			"What this call names besides its own place — a destination, a source — isn’t in the workspaces this key reaches, "+
 				"or doesn’t exist.")
 	}
-	if effective, err := userKeyEffectiveScope(event.App, authority, workspaces); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
-	} else if effective < required {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyPolicy, userKeyPolicyCapRefusal(event.App, authority, workspaces, effective, required))
+	if authority.grade, err = userKeyEffectiveScope(event.App, authority, rule.policed(workspaces)); err != nil {
+		return refuseUserKeyUnchecked(event, err)
+	} else if authority.grade < required {
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyPolicy, rule.policyCapRefusal(event.App, authority, workspaces, authority.grade, required))
 	}
 	if denial, err := userKeyPolicyDenial(event.App, authority, required, workspaces); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
+		return refuseUserKeyUnchecked(event, err)
 	} else if denial != "" {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyPolicy, denial)
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyPolicy, denial)
 	}
 	// An app asks a person before such a change (docs/app-platform.md 5); a
 	// repeated request is no person's approval.
-	asks := rule.asksConfirmation(event.App, authority, body)
-	if asks && authority.AppInstallID != "" {
-		return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed, "An app can’t do this without the person’s approval.")
+	asks := rule.asksConfirmation(event.App, authority, body) || authority.personApp() && rule.apps == userKeyAppsAsk
+	if asks && authority.pagePlugin() {
+		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyClosed, "An app can’t do this without the person’s approval.")
 	}
 	pending := userKeyOpeningPending(rule, authority, body)
 	if asks && rule.asksWhereItActs {
@@ -266,7 +278,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	}
 	owner, err := event.App.FindRecordById("users", authority.OwnerID)
 	if err != nil {
-		return apiError(event, http.StatusUnauthorized, errorCodeUserKeyInvalid, "This key isn’t valid.")
+		return refuseUserKey(event, http.StatusUnauthorized, errorCodeUserKeyInvalid, "This key isn’t valid.")
 	}
 	event.Auth = owner
 	event.Set(userKeyAuthorityKey, authority)
@@ -283,11 +295,11 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	noteUserKeyActedUnasked(event, pending)
 	noteUserKeyWorkedIn(event, authority, workspaces, reached)
 	// A change, not a read sent as a POST (a query, a search): its route needs more than reading (the audit log's "연결로 변경", 2026-11-06).
-	if event.Request.Method != http.MethodGet && required > userKeyScopeRead && event.Status() < http.StatusBadRequest {
+	if event.Request.Method != http.MethodGet && required > userKeyScopeRead && event.Status() < http.StatusBadRequest && !requestUnnamed(event) {
 		recordUserKeyChange(event, authority, workspaces)
 	}
 	// What an app read of the person's data (docs/app-platform.md 15).
-	if event.Request.Method == http.MethodGet && event.Status() < http.StatusBadRequest && authority.AppInstallID != "" && !authority.AppAccount {
+	if event.Request.Method == http.MethodGet && event.Status() < http.StatusBadRequest && authority.pagePlugin() && !authority.AppAccount {
 		appReadRecorder(authority, rule.place, userKeyPathValue(path), time.Now())
 	}
 	return nil
@@ -431,15 +443,14 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 	}, true, nil
 }
 
-// readUserKeyBody reads the body a rule needs to see and leaves it for the
-// handler to read again.
-// userKeyReadBody is a request body put back after the key's checks read
-// its start.
+// userKeyReadBody is a request body put back after the key's checks read its start.
 type userKeyReadBody struct {
 	io.Reader
 	io.Closer
 }
 
+// readUserKeyBody reads the body a rule needs to see and leaves it for the
+// handler to read again.
 func readUserKeyBody(request *http.Request) ([]byte, error) {
 	if request.Body == nil {
 		return nil, nil
@@ -535,15 +546,4 @@ func userKeyWorkspaceIn(app core.App, organizationID string, authority userKeyAu
 		}
 	}
 	return nil, errUserKeyOutsideWorkspaces
-}
-
-// userKeyPathValue is the identifier every classified route carries second
-// in its path: /pages/{id}/…, /workspaces/{id}/…, /database-rows/{id}/… and
-// so on.
-func userKeyPathValue(path string) string {
-	segments := strings.Split(strings.Trim(strings.TrimPrefix(path, apiRoot), "/"), "/")
-	if len(segments) > 1 {
-		return segments[1]
-	}
-	return ""
 }

@@ -108,17 +108,22 @@ export function createWorkspaceDeletionDriver({
         input.onProgress(result);
         if (result.status === "completed") return result;
 
+        // An answer that moved the deletion on is followed at once: the
+        // server bounds each request's work itself, and a pause after each
+        // only left it idle while the person waited (a staged bundle's
+        // workspace went in ten to thirty requests). One that didn't move
+        // it waits a moment before asking again.
         const signature = deletionProgressSignature(result);
         if (signature === previousSignature) {
           stalledResponses += 1;
           if (stalledResponses >= WORKSPACE_DELETION_MAX_STALLED_RESPONSES) {
             throw new Error("Workspace deletion stopped advancing. Resume to retry.");
           }
+          await wait(input.signal);
         } else {
           previousSignature = signature;
           stalledResponses = 0;
         }
-        await wait(input.signal);
       }
     })().finally(() => {
       if (sameWorkspaceFlights.get(key) === task) sameWorkspaceFlights.delete(key);

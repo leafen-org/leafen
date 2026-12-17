@@ -5,7 +5,7 @@ import {
   Settings as Gear,
   SharePeopleIcon as Invite,
 } from "@/icons/leafen";
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PendingSignOutPrompt } from "@/lib/productSignOut";
 import type { Session, Workspace } from "@/types";
@@ -28,9 +28,18 @@ import { useGitHubLineShown, WorkspaceMenuGitHubLine } from "./WorkspaceMenuGitH
 import { WorkspaceIconGlyph, workspaceIconKind } from "@/components/page/PageIcon";
 import { useEnteredFromSwitcher } from "./switcherEntry";
 import { useWorkspaceMenuConnect } from "./WorkspaceMenuConnectRows";
+import { WorkspaceMenuStartRow } from "./WorkspaceMenuStartRow";
 import { SidebarOfflineMark } from "./SidebarOfflineMark";
 import { ownWords } from "@/lib/textDirection";
 import { nameInitial } from "@/lib/nameInitial";
+import { useEdgeFadeAsSized } from "@/lib/edgeFade";
+
+/** The menu's account groups, one list that rolls where they are many: the rows above and under it stay. */
+function AccountsList({ children }: { children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
+  useEdgeFadeAsSized(list);
+  return <div ref={list} className={styles.workspaceMenuAccounts} data-edge-fade="" data-workspace-menu-accounts>{children}</div>;
+}
 
 /**
  * The workspace switcher and its menu, at the foot of the sidebar; the menu opens above it and
@@ -272,6 +281,7 @@ export function SidebarHeader({
           <NativeActionMenu aria-label={t("workspaceMenu")} className={styles.workspacePhoneMenu}>
             {githubLine ? <WorkspaceMenuGitHubLine session={session} phone onOpen={() => closeWorkspaceMenu(false)} /> : null}
             <SidebarProfileGroups
+              userId={session.user.id}
               active={profiles.active}
               activeAt={profiles.activeAt}
               others={profiles.others}
@@ -307,6 +317,7 @@ export function SidebarHeader({
               <span>{t("phoneAddAccount")}</span>
             </NativeActionMenuItem>
             {connect.rows(() => closeWorkspaceMenu(false))}
+            <WorkspaceMenuStartRow onClose={() => closeWorkspaceMenu(false)} />
             {signOutRows}
           </NativeActionMenu>
         </PhoneSheet>
@@ -336,7 +347,7 @@ export function SidebarHeader({
                 </span>
               </span>
             </div>
-            <NativeActionMenu aria-label={t("workspaceMenu")} autoFocus={fromKeyboard ? "first" : true}>
+            <NativeActionMenu aria-label={t("workspaceMenu")} className={styles.workspaceMenuRows} sectionsIn={AccountsList} autoFocus={fromKeyboard ? "first" : true}>
             <NativeMenuSeparator className={styles.workspaceMenuDivider} />
             {/* The GitHub line under the head. */}
             {githubLine ? <WorkspaceMenuGitHubLine session={session} onOpen={() => closeWorkspaceMenu(false)} /> : null}
@@ -387,8 +398,10 @@ export function SidebarHeader({
               <span>{t("profiles.addAccount")}</span>
             </NativeActionMenuItem>
             {connect.rows(() => closeWorkspaceMenu(true))}
+            <WorkspaceMenuStartRow onClose={() => closeWorkspaceMenu(false)} />
             <NativeMenuSeparator className={styles.workspaceMenuDivider} />
             <SidebarProfileGroups
+                userId={session.user.id}
                 active={profiles.active}
                 activeAt={profiles.activeAt}
                 others={profiles.others}

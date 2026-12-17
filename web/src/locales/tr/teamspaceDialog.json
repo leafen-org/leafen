@@ -52,6 +52,7 @@
     "left": "Ekip alanından ayrıldınız",
     "joinedName": "{{name}} ekip alanına katıldınız",
     "leftName": "{{name}} ekip alanından ayrıldınız",
+    "leftKeptByGroups": "{{groupNames}} grubu aracılığıyla hâlâ {{name}} ekip alanının üyesisiniz.",
     "duplicated": "Ekip alanı çoğaltıldı"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Çalışma alanındaki herkes varsayılan ekip alanında olduğundan oradan kimse kaldırılamaz.",
     "lastOwner": "Bir ekip alanında en az bir sahip olmalıdır. Önce başka birini sahip olarak belirleyin.",
     "defaultRequired": "Bir çalışma alanında en az bir varsayılan ekip alanı kalmalıdır.",
-    "conflict": "Ekip alanı bu sırada değişti. Kontrol edip yeniden deneyin."
+    "conflict": "Ekip alanı bu sırada değişti. Kontrol edip yeniden deneyin.",
+    "membersDenied": "Bu ekip alanının üyelerini değiştiremezsiniz. Sahiplerinden birine başvurun.",
+    "archiveDenied": "Bu ekip alanını yalnızca sahipleri arşivleyebilir veya geri yükleyebilir. Sahiplerinden birine başvurun.",
+    "defaultDenied": "Bu ekip alanını yalnızca bu ekip alanına sahip bir çalışma alanı sahibi varsayılan ekip alanı yapabilir.",
+    "accessDenied": "Bu ekip alanının erişim düzeyini yalnızca sahipleri değiştirebilir. Sahiplerinden birine başvurun.",
+    "settingsDenied": "Bu ekip alanının ayarlarını değiştiremezsiniz veya onu silemezsiniz. Sahiplerinden birine başvurun.",
+    "joinDenied": "Bu ekip alanına doğrudan katılamazsınız. Sahiplerinden birine başvurun.",
+    "requestDenied": "Bu ekip alanı katılma isteklerini kabul etmiyor.",
+    "leaveDenied": "Bu ekip alanına bir grup aracılığıyla üye olduğunuz için ondan ayrılamazsınız."
   },
   "memberList": {
     "search": "Üyeleri ara",

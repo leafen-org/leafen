@@ -15,7 +15,8 @@
     "Actions": "ક્રિયાઓ",
     "TextColor": "ટેક્સ્ટ રંગ",
     "BackgroundColor": "પૃષ્ઠભૂમિ રંગ",
-    "Apps": "એપ્સ"
+    "Apps": "એપ્સ",
+    "Plugins": "પેજ પ્લગિન્સ"
   },
   "itemStatus": "{{label}}, {{total}}માંથી {{position}}. દાખલ કરવા Enter દબાવો.",
   "listStatus_one": "{{count}} બ્લોક કમાન્ડ ઉપલબ્ધ છે",
@@ -27,7 +28,10 @@
   "suggested": "સૂચિત",
   "newMark": "નવું",
   "appMark": "એપ · {{app}}",
+  "pluginMark": "પેજ પ્લગિન · {{app}}",
   "appBlockDescription": "{{app}} એપ પોતાના ફ્રેમમાં દર્શાવે છે તે બ્લોક.",
+  "pluginBlockDescription": "{{app}} એપ પોતાના ફ્રેમમાં દર્શાવે છે તે બ્લોક.",
   "appActionDescription": "અહીં {{app}}ની ક્રિયા ચલાવે છે.",
+  "pluginActionDescription": "અહીં {{app}}ની ક્રિયા ચલાવે છે.",
   "betaMark": "બીટા"
 }

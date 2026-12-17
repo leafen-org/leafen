@@ -1,9 +1,14 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { onLayersChanged } from "./overlayLayer";
+import { layersOverPage } from "./overlayRoot";
 
 // A page's or a row's peek, beside the page or over it; a row page opened
 // whole is the page itself. The copy of a side peek sliding out keeps none
-// of these marks (sidePeekMotion.ts).
+// of these marks (sidePeekMotion.ts). Each is a layer over the page
+// (PagePeek, DatabaseRowPage, RowPageUnavailable), so the layers are all
+// that is looked through (layersOverPage): the whole document was, at each
+// window, menu or tip opening and closing, some 45 ms on a page of 30,000
+// lines at CPU ×2 for each view that sets its choice aside.
 const OPEN_PEEK = '[data-page-peek], [data-row-peek-panel]:not([data-mode="full"])';
 const SIDE = '[data-mode="side"]';
 // The Escape that closed a peek: one pressed this shortly before it went.
@@ -35,7 +40,7 @@ export function usePeekSetsChoiceAside(root: RefObject<HTMLElement | null>, chos
     const peekOver = () => {
       const here = root.current;
       if (!here?.isConnected) return null;
-      return [...document.querySelectorAll(OPEN_PEEK)].find(peek => !peek.contains(here)) ?? null;
+      return layersOverPage(OPEN_PEEK).find(peek => !peek.contains(here)) ?? null;
     };
     let shown = peekOver();
     let aside: ReadonlySet<string> | null = null;

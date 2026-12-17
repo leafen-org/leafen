@@ -6,29 +6,39 @@
   "building": "Under opbygning",
   "messengerBuilding": "Messengeren er ved at blive bygget.",
   "messengerSoon": "Kommer snart",
+  "drive": "Drive",
+  "driveKinds": "Værktøjer som Google Drev · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Værktøjer som Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} er forbundet",
+  "agentsConnected_other": "{{count}} er forbundet",
+  "officeDocument": "Word-filer",
+  "officeSpreadsheets": "Excel-filer",
+  "officePresentation": "PowerPoint-filer",
+  "officeHwp": "Hangul-filer",
   "opening": "Åbner i browseren…",
   "opened": "Åbnet i din browser.",
   "openFailed": "Kunne ikke åbne det i din browser. Tryk igen.",
-  "openAsApp": "Åbn som app",
-  "openInBrowser": "Åbn i browser",
-  "openingApp": "Åbner som app…",
-  "openedInstalled": "Åbnet i den installerede app.",
-  "openedWindow": "Åbnet som app.",
+  "switchService": "Skift tjeneste",
+  "startScreen": "Startskærm",
+  "openOnWeb": "Åbn på web",
+  "openInAppWindow": "Åbn i appvindue",
+  "sendingFirst": "Sender det, du har ændret i dette vindue, til serveren. Det åbnes på web, når alt er sendt.",
+  "sendingAway": "Serveren svarer ikke, så nogle ændringer foretaget i dette vindue er ikke sendt endnu. Når den svarer, sendes de, og derefter åbnes dette på web.",
+  "sendingLeave": "Sender det, du har ændret i dette vindue, til serveren. Tilbage til tjenesterne, når alt er sendt.",
+  "sendingStop": "Stop",
   "openAppFailed": "Kunne ikke åbne det. Prøv igen.",
   "pagesWindow": {
-    "title": "Åbn sider som app",
-    "help": "Sider, notifikationer og links åbnes i et vindue, der kun er Leafens eget, uden faner eller adresselinje – den app, som Chrome eller Edge installerede, eller dens appvindue – i stedet for en browserfane.",
-    "noAppBrowser": "Der er ikke Chrome eller Edge på denne Mac til at åbne sider som app, så de åbnes i din browser. I Safari kan du gøre dem til en app via Arkiv › Føj til Dock…."
-  },
-  "installOffer": {
-    "title": "Installér Leafen som app",
-    "detailMac": "Når den er installeret, får den sit eget ikon i Dock og i ⌘Tab, og computerappen åbner sider i den.",
-    "detailWindows": "Når den er installeret, får den sit eget ikon på proceslinjen og i Startmenuen, og computerappen åbner sider i den.",
-    "install": "Installér"
+    "atLaunchTitle": "Åbn Pages, når Leafen starter",
+    "atLaunchHelpHere": "Når Leafen starter, åbnes siderne straks i din browser, hvor du er logget ind, i stedet for skærmen, hvor du vælger en tjeneste. Trykker du på Leafens ikon, åbnes den skærm."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "En nyere version er klar"
+  },
+  "addApp": {
+    "cell": "Tilføj app",
+    "back": "Startskærm"
   },
   "status": {
     "ownHere": "Denne computer er serveren · kun denne computer åbner den",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} og {{count}} mere"
   },
   "preferences": "Denne computer",
-  "close": "Luk",
-  "handedOver": {
-    "title": "Sider åbner nu i din browser",
-    "opened_one": "Den fane, du havde åben, blev åbnet i din browser, som den var.",
-    "opened_other": "De {{count}} faner, du havde åbne, blev åbnet i din browser, som de var.",
-    "unopened_one": "En fane fra en konto, der ikke længere er logget ind i denne app, blev ikke åbnet.",
-    "unopened_other": "{{count}} faner fra konti, der ikke længere er logget ind i denne app, blev ikke åbnet.",
-    "left_one": "En side med tekst, som serveren ikke tog imod, bliver kun på denne enhed.",
-    "left_other": "{{count}} sider med tekst, som serveren ikke tog imod, bliver kun på denne enhed.",
-    "noticesMac": "Notifikationer kommer fortsat fra Leafen i menulinjen.",
-    "noticesWindows": "Notifikationer kommer fortsat fra Leafen i proceslinjens meddelelsesområde."
-  }
+  "close": "Luk"
 }

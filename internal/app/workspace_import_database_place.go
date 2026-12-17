@@ -2,9 +2,7 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -103,9 +101,9 @@ func (r *durableJobRunner) turnWorkspaceImportPageIntoRow(
 	if r.ygo == nil || dataSourceID == "" || pageID == "" {
 		return false, nil
 	}
-	var rowOf string
-	err = r.app.DB().NewQuery(`SELECT [[data_source_id]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": pageID}).Row(&rowOf)
+	var rowOf, made string
+	err = r.app.DB().NewQuery(`SELECT [[data_source_id]], [[created]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": pageID}).Row(&rowOf, &made)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && rowOf != "" {
 		return false, nil
 	}
@@ -119,10 +117,12 @@ func (r *durableJobRunner) turnWorkspaceImportPageIntoRow(
 	if err != nil {
 		return false, err
 	}
-	digest := sha256.Sum256([]byte("workspace-import-row\x00" + pageID + "\x00" + dataSourceID))
+	// A page made again under its ID, the same file chosen again after its row was taken back
+	// (workspace_import_batch_failed_row.go), turns into a row anew.
+	mutationID, requestHash := workspaceImportBatchRowMutationID("row", pageID, dataSourceID, made)
 	_, err = r.ygo.convertPageToDatabaseRow(ctx, pageToDatabaseRowRequest{
 		PrincipalID: ownerID, PageID: pageID, DataSourceID: dataSourceID, ContainerPageID: containerPageID, Imported: true,
-		MutationID: "workspace-import-row:" + pageID, RequestHash: hex.EncodeToString(digest[:]), Lock: pageLockIgnored,
+		MutationID: mutationID, RequestHash: requestHash, Lock: pageLockIgnored,
 	})
 	if err == nil || ctx.Err() != nil || workspaceImportBatchMayWait(err) {
 		return false, err

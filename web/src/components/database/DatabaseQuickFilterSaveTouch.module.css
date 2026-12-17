@@ -1,0 +1,36 @@
+/* "모두에게 저장 ⌄" (DatabaseQuickFilterBar.module.css .ownQuery) touch, a
+   line of the orange's own edge colour 1px inside the "⌄"'s start between
+   them, on a pointer and a touch screen alike. */
+.more[data-save-view-options] {
+  box-shadow: inset calc(1px * var(--inline-sign, 1)) 0 0 rgba(196, 88, 0, 0.204);
+}
+
+:global([data-theme="dark"]) .more[data-save-view-options] {
+  box-shadow: inset calc(1px * var(--inline-sign, 1)) 0 0 rgba(255, 147, 75, 0.278);
+}
+
+/* A touch screen's "초기화 · 모두에게 저장 ⌄" is a size up: "초기화" in 16px,
+   "모두에게 저장" and its "⌄" 30 high, the "⌄" 28 wide round an 18px chevron. On a database's own page it
+   ends where the toolbar does, 8px short of the line's end, rather than
+   reaching past the view's column as a pointer's does. */
+:global([data-touch="true"]) .reset {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+:global([data-touch="true"]) .save {
+  min-height: 30px;
+}
+
+:global([data-touch="true"]) .more[data-save-view-options] {
+  width: 28px;
+}
+
+:global([data-touch="true"]) .more[data-save-view-options] svg {
+  width: 18px;
+  height: 18px;
+}
+
+:global([data-touch="true"] [data-database-page="true"]) .group {
+  margin-inline-end: 8px;
+}

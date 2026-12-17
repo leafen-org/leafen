@@ -6,7 +6,7 @@ import { displayDate } from "@/lib/displayDate";
 import { dateKey, rangeArrow, shownDate, shownEndDate } from "@/components/database/dateUtils";
 import { dueOf } from "@/components/myTasks/myTaskDue";
 import { lazyScreen } from "@/lib/lazyScreen";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import type { Session } from "@/types";
 import { CalendarIcon, CheckboxIcon, Plus, TaskPileIcon } from "@/icons/leafen";
 import { PageIconGlyph } from "@/components/page/PageIcon";
@@ -61,7 +61,7 @@ export function useHomeMyTasks(session: Session, workspaceId: string): { load: L
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const shown = useRef(load);
   shown.current = load;
-  const [attempt, setAttempt] = useState(0);
+  const [attempt, setAttempt] = useState(0), [tries] = useState(triesInRow);
   const key = `${session.user.id}\u0000${workspaceId}`;
   useEffect(() => {
     const controller = new AbortController();
@@ -85,13 +85,13 @@ export function useHomeMyTasks(session: Session, workspaceId: string): { load: L
         // Without its server Home shows the tasks it last read, or that they
         // aren't available offline, and reads them when the server answers.
         setLoad(lastRead.get(key) ?? { state: "offline" });
-        stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1));
+        stopRetry = retryWhenServerMayAnswer(() => setAttempt((value) => value + 1), tries);
       });
     return () => {
       controller.abort();
       stopRetry?.();
     };
-  }, [attempt, key, session, workspaceId]);
+  }, [attempt, key, session, tries, workspaceId]);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
   return { load, reload };
 }
@@ -184,7 +184,8 @@ export function HomeMyTasks({ session, workspaceId, workspaceName, samples = tru
       {shown && !view ? <HomeMyTasksStart workspaceName={workspaceName} samples={samples} onAddSources={() => setPicking(true)} /> : null}
       {/* What the view waits for holds the view alone, not Home with the head its tools go in. */}
       {view && tools ? <Suspense fallback={null}>
-        <HomeMyTasksView session={session} workspaceId={workspaceId} read={read} tools={tools} onSourcesSaved={onSourcesSaved} />
+        <HomeMyTasksView session={session} workspaceId={workspaceId} read={read} tools={tools} onSourcesSaved={onSourcesSaved}
+          waiting={<p className={styles.myTasksNote}>{t("myTasksLoading")}</p>} />
       </Suspense> : null}
       {picking && read.sources ? (
         <MyTaskSourcesDialog candidates={read.sources.candidates} picked={[...picked]} onClose={() => setPicking(false)} onSave={saveSources} />

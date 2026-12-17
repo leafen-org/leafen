@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Bu tartışmada bu değişikliği yapamazsınız.",
     "changed": "Tartışma bu sırada değişti. Tekrar deneyin.",
+    "gone": "Bu yorum veya tartışma bu arada başka bir yerde silindi.",
+    "replyKeptInPageField": "Bu tartışma bu arada başka bir yerde silindiği için yazdığınız yanıt sayfanın ‘Yorum ekle’ alanına taşındı.",
+    "resolvedMeanwhile": "Bu tartışma bu arada başka bir yerde zaten çözüldü.",
+    "reopenedMeanwhile": "Bu tartışma bu arada başka bir yerde zaten yeniden açıldı.",
     "failed": "Tartışma değiştirilemedi. Tekrar deneyin.",
     "suggestFailed": "Öneri bırakılamadı. Tekrar deneyin.",
     "loadFailed": "Yorumlar yüklenemedi. Tekrar deneyin."

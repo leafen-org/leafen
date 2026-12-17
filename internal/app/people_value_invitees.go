@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -57,6 +58,20 @@ type peopleValueInvitee struct {
 	Invited bool `db:"invited"`
 }
 
+// peopleValueInviteeInvitedSQL holds while the address emailExpression
+// (lower-cased and trimmed) holds the invitation of the workspace
+// workspaceExpression: a page there shared with it or a membership waiting
+// for it. The share is found by the address shares' own index, the address
+// compared without its column's text affinity (+) so the index takes it: each
+// address reads the few shares naming it, where looking through the
+// workspace's address shares read all of them for every address asked.
+func peopleValueInviteeInvitedSQL(workspaceExpression, emailExpression string) string {
+	return `(EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[invited_share]] INDEXED BY [[idx_leafen_page_permissions_email_address]]
+			WHERE [[invited_share]].[[principal_type]] = 'email' AND lower(trim([[invited_share]].[[principal_id]])) = +` + emailExpression + `
+				AND [[invited_share]].[[workspace_id]] = ` + workspaceExpression + `)
+		OR ` + pendingMembershipInvitationSQL(workspaceExpression, emailExpression, false) + `)`
+}
+
 // loadPeopleValueInvitees reads the workspace's invitees of these IDs.
 func loadPeopleValueInvitees(app core.App, workspaceID string, ids []string) (map[string]peopleValueInvitee, error) {
 	wanted := make([]string, 0, len(ids))
@@ -79,12 +94,7 @@ func loadPeopleValueInvitees(app core.App, workspaceID string, ids []string) (ma
 			COALESCE((SELECT [[proof]].[[user_id]] FROM {{leafen_account_emails}} [[proof]]
 				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `
 				ORDER BY [[proof]].[[user_id]] LIMIT 1), '') AS [[account_id]],
-			(EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[share]]
-				WHERE [[share]].[[workspace_id]] = [[invitee]].[[workspace_id]] AND [[share]].[[principal_type]] = 'email'
-					AND lower(trim([[share]].[[principal_id]])) = [[invitee]].[[email]])
-			OR EXISTS (SELECT 1 FROM {{leafen_workspace_invitations}} [[invitation]]
-				WHERE [[invitation]].[[workspace_id]] = [[invitee]].[[workspace_id]]
-					AND [[invitation]].[[email]] = [[invitee]].[[email]] AND [[invitation]].[[status]] = 'pending')) AS [[invited]]
+			` + peopleValueInviteeInvitedSQL("[[invitee]].[[workspace_id]]", "[[invitee]].[[email]]") + ` AS [[invited]]
 		FROM {{leafen_people_value_invitees}} [[invitee]]
 		WHERE [[invitee]].[[workspace_id]] = {:workspaceId} AND [[invitee]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded)}).All(&rows); err != nil {
@@ -232,10 +242,11 @@ func registerPeopleValueInvitees(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Name between 1 and 20 addresses.")
 	}
 	emails := make([]string, 0, len(input.Emails))
-	for _, raw := range input.Emails {
+	for index, raw := range input.Emails {
 		email, valid := normalizeWorkspaceMemberEmail(raw)
 		if !valid {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the addresses.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the addresses.",
+				fmt.Sprintf("emails[%d] is one address, such as kim@example.com", index)))
 		}
 		emails = append(emails, email)
 	}
@@ -253,12 +264,7 @@ func registerPeopleValueInvitees(event *core.RequestEvent) error {
 			if _, err := txApp.DB().NewQuery(`
 				INSERT INTO {{leafen_people_value_invitees}} ([[id]], [[workspace_id]], [[email]], [[invited_by]], [[created_at]])
 				SELECT {:id}, {:workspaceId}, {:email}, {:inviter}, {:now}
-				WHERE EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[share]]
-						WHERE [[share]].[[workspace_id]] = {:workspaceId} AND [[share]].[[principal_type]] = 'email'
-							AND lower(trim([[share]].[[principal_id]])) = {:email})
-					OR EXISTS (SELECT 1 FROM {{leafen_workspace_invitations}} [[invitation]]
-						WHERE [[invitation]].[[workspace_id]] = {:workspaceId} AND [[invitation]].[[email]] = {:email}
-							AND [[invitation]].[[status]] = 'pending')
+				WHERE ` + peopleValueInviteeInvitedSQL("{:workspaceId}", "{:email}") + `
 				ON CONFLICT ([[id]]) DO NOTHING
 			`).Bind(dbx.Params{
 				"id": id, "workspaceId": workspaceID, "email": email, "inviter": user.Id, "now": time.Now().UnixMilli(),

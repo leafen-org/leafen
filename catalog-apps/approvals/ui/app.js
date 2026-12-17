@@ -1,6 +1,7 @@
 // The Approvals app's screen: what waits for the person, what they asked
 // for, and a new request. Every change goes through the app's actions,
 // whose rules run on the server; the screen only shows and asks.
+import { failureLine, failureNext } from "./app-failure.js";
 import { connect } from "./leafen-app-sdk.js";
 import { nameScreen } from "./screen-words.js";
 import { applyTheme, element as h, wordsFor } from "./i18n.js";
@@ -13,7 +14,9 @@ nameScreen(app.context, w.title);
 const root = document.getElementById("app");
 const tabs = ["waiting", "mine", "new"];
 let tab = tabs.includes(placeOf(app.context.path)) ? placeOf(app.context.path) : "waiting";
-let data = { waiting: [], mine: [], counts: {} };
+// The lists come a window at a time (waitingNext, mineNext: the next one's cursor); the person's own are those
+// not decided yet, the decided ones the requests database's (database: its page).
+let data = { waiting: [], waitingNext: "", mine: [], mineNext: "", counts: {}, database: "" };
 let people = new Map();
 let members = [];
 let more = false;
@@ -34,7 +37,7 @@ function draftOf(path) {
 }
 
 function openDraft(id) {
-  const found = data.mine.find((item) => item.id === id && item.status === "초안");
+  const found = data.mine.find((item) => item.id === id && item.status === "초안") ?? (data.draft?.id === id ? data.draft : null);
   if (!found) return false;
   draft = found;
   tab = "new";
@@ -78,11 +81,24 @@ async function loadNames() {
   }
 }
 
-async function load() {
-  const result = await app.action("overview");
+// The draft a notice opens the form at, read with the lists wherever it is in them.
+async function load(draftId = "") {
+  const result = await app.action("overview", draftId ? { draft: draftId } : {});
   data = result.output;
-  // What waits is oldest first; the person's own requests newest first.
-  data.mine.sort((a, b) => String(b.requestedAt).localeCompare(String(a.requestedAt)));
+}
+
+// The next window of a list, on from the last one read.
+async function readMore(which, button) {
+  button.disabled = true;
+  try {
+    const { output } = await app.action("more", { which, cursor: data[`${which}Next`] });
+    data = { ...data, [which]: [...data[which], ...output.requests], [`${which}Next`]: output.nextCursor };
+    await loadNames();
+  } catch (error) {
+    message = failure(error);
+  }
+  render();
+  showPageFacts();
 }
 
 // What the lists take from the pages requests are about, each read once as the person: its title, which names a
@@ -108,9 +124,9 @@ function failure(error) {
   const text = String(error?.message || error || "");
   // The person chose not to allow it: nothing went wrong, so nothing is said.
   if (error?.code === "LEAFEN_APP_APPROVAL_DECLINED" || text.startsWith("LEAFEN_APP_APPROVAL_DECLINED")) return "";
-  const reason = text.includes(": ") ? text.slice(text.indexOf(": ") + 2) : text;
-  // The worker says why in English, for agents too; the screen says it in the person's words.
-  return w.reasons?.[reason] ?? reason;
+  // The worker says why in English, for agents too; the screen says it in the person's words, its own reasons
+  // or the shared ones (app-failure.js) — never the English.
+  return failureLine(app.context, error, (reason) => w.reasons?.[reason]);
 }
 
 function counts() {
@@ -356,6 +372,10 @@ function render() {
     tab === "new" ? newForm()
       : list.length ? h("section", {}, list.map(tab === "waiting" ? waitingItem : mineItem))
         : h("p", { class: "empty" }, tab === "waiting" ? w.emptyWaiting : w.emptyMine),
+    tab !== "new" && data[`${tab}Next`]
+      ? h("button", { class: "secondary more", type: "button", "data-more": tab, on: { click: (event) => void readMore(tab, event.currentTarget) } }, w.showMore) : null,
+    tab === "mine" && data.database
+      ? h("a", { class: "link", href: "#", "data-decided": true, on: { click: (event) => { event.preventDefault(); void app.openPage(data.database); } } }, w.seeDecided) : null,
   ].filter(Boolean));
 }
 
@@ -372,13 +392,13 @@ function move(next) {
   go(next);
 }
 
-async function refresh() {
+async function refresh(draftId = "") {
   try {
-    await load();
+    await load(draftId);
     await loadNames();
     trouble = "";
   } catch (error) {
-    trouble = `${w.failed} ${failure(error)}`;
+    trouble = `${w.failed} ${failure(error)} ${failureNext(app.context)}`;
   }
   render();
   showPageFacts();
@@ -390,7 +410,7 @@ app.onLocation((path) => {
     message = "";
     // A draft made since the list was read is read again.
     const id = draftOf(path);
-    void (openDraft(id) ? Promise.resolve() : refresh().then(() => openDraft(id))).then(render);
+    void (openDraft(id) ? Promise.resolve() : refresh(id).then(() => openDraft(id))).then(render);
     return;
   }
   if (tabs.includes(next)) {
@@ -400,10 +420,10 @@ app.onLocation((path) => {
   }
 });
 try {
-  await Promise.all([loadPeople(), load()]);
+  await Promise.all([loadPeople(), load(placeOf(app.context.path) === "new" ? draftOf(app.context.path) : "")]);
   await loadNames();
 } catch (error) {
-  trouble = `${w.failed} ${failure(error)}`;
+  trouble = `${w.failed} ${failure(error)} ${failureNext(app.context)}`;
 }
 if (placeOf(app.context.path) === "new" && draftOf(app.context.path)) openDraft(draftOf(app.context.path));
 render();

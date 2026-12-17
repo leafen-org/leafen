@@ -47,7 +47,8 @@
     { "goName": "errorCodeCompanyGroupNotFound", "tsName": "companyGroupNotFound", "value": "LEAFEN_COMPANY_GROUP_NOT_FOUND" },
     { "goName": "errorCodeCompanyGroupNameInvalid", "tsName": "companyGroupNameInvalid", "value": "LEAFEN_COMPANY_GROUP_NAME_INVALID" },
     { "goName": "errorCodeCompanyGroupNameTaken", "tsName": "companyGroupNameTaken", "value": "LEAFEN_COMPANY_GROUP_NAME_TAKEN" },
-    { "goName": "errorCodeCompanyGroupDirectoryOwned", "tsName": "companyGroupDirectoryOwned", "value": "LEAFEN_COMPANY_GROUP_DIRECTORY_OWNED" }
+    { "goName": "errorCodeCompanyGroupDirectoryOwned", "tsName": "companyGroupDirectoryOwned", "value": "LEAFEN_COMPANY_GROUP_DIRECTORY_OWNED" },
+    { "goName": "errorCodeCompanyGroupMembersInvalid", "tsName": "companyGroupMembersInvalid", "value": "LEAFEN_COMPANY_GROUP_MEMBERS_INVALID" }
   ],
   "enums": [
     {
@@ -193,7 +194,9 @@
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "ExternalID", "jsonName": "externalId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
-        { "goName": "Members", "jsonName": "members", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]", "optional": true }
+        { "goName": "Members", "jsonName": "members", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]", "optional": true },
+        { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

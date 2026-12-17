@@ -6,7 +6,6 @@ import type {
   AdministratorScheduledBackupSnapshot,
 } from "../../administratorWire.generated";
 import { useCopyNotice } from "@/lib/copyNotice";
-import { deviceFolderName } from "@/lib/deviceFolder";
 import { psQuoted } from "@/lib/powerShellQuoted";
 import styles from "./AdministratorSettingsPage.module.css";
 import own from "./BackupRestoreCommand.module.css";
@@ -30,9 +29,7 @@ export type RestoreWay = Pick<AdministratorBackupCurrentResult, "restoreRuns" | 
  * (administrator_backup_restore_way.go; docs/self-hosting.md "Restore"): the
  * steps in words and the one command to copy — in Leafen's image through
  * Docker Compose; in the desktop app, its program on a computer whose app has
- * no data yet; elsewhere the server's program, into a new data folder. A
- * phone's own server has no terminal, so its words alone say where it
- * restores, with no command.
+ * no data yet; elsewhere the server's program, into a new data folder.
  */
 function RestoreCommand({ runs, words, command }: { runs: string; words: string; command: string }) {
   const { t } = useTranslation("serverConsole");
@@ -40,12 +37,10 @@ function RestoreCommand({ runs, words, command }: { runs: string; words: string;
   return (
     <div data-backup-restore-command={runs}>
       <p className={own.way}>{words}</p>
-      {runs === "phone" ? null : (
-        <p className={own.command}>
-          <code className={own.code}>{command}</code>
-          <button type="button" className={styles.secondaryButton} onClick={() => void copy(command)}>{t("backup.copyCommand")}</button>
-        </p>
-      )}
+      <p className={own.command}>
+        <code className={own.code}>{command}</code>
+        <button type="button" className={styles.secondaryButton} onClick={() => void copy(command)}>{t("backup.copyCommand")}</button>
+      </p>
     </div>
   );
 }
@@ -95,11 +90,10 @@ export function BackupFolderRestoreCommand({ way, schedule, newest }: {
   const powershell = way.restoreProgram.startsWith("& ");
   const quote = (value: string) => (powershell ? psQuoted(value) : `'${value.replaceAll("'", "'\\''")}'`);
   const remote = schedule.target !== "folder";
-  const picked = !remote && deviceFolderName(schedule.folder) !== null;
   const separator = !container && /\\/u.test(schedule.folder) && !schedule.folder.includes("/") ? "\\" : "/";
   const root = remote
     ? (container ? "/restore/Leafen backups" : t("restore.folderDownloadedPlace"))
-    : `${picked ? t("restore.folderPlace") : schedule.folder.replace(/[\\/]+$/u, "")}${separator}Leafen backups`;
+    : `${schedule.folder.replace(/[\\/]+$/u, "")}${separator}Leafen backups`;
   const input = [root, "snapshots", newest?.name ?? t("restore.folderBackupPlace")].join(separator);
   const encrypted = newest ? newest.sealed : schedule.protection.code || schedule.protection.password;
   const { code: byCode, password: byPassword } = schedule.protection;
@@ -110,8 +104,8 @@ export function BackupFolderRestoreCommand({ way, schedule, newest }: {
   const command = container
     ? `docker compose run --rm ${remote || encrypted ? `-v "\${PWD}:/restore:ro" ` : ""}leafen restore --input=${quote(input)}${secretFile}`
     : `${way.restoreProgram}${way.restoreRuns === "server" ? " --dir=leafen-restored" : ""} restore --input=${quote(input)}${secretFile}`;
-  // What the command needs said goes with it: a phone gives none.
-  const words = way.restoreRuns === "phone" ? t("restore.folderWay_phone") : joinSentences([
+  // What the command needs said goes with it.
+  const words = joinSentences([
     remote ? t(container ? "restore.folderDownloadContainer" : "restore.folderDownload") : "",
     t(`restore.folderWay_${way.restoreRuns}`),
     newest ? t("restore.folderNewest") : "",

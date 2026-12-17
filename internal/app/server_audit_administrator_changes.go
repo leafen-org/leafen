@@ -48,6 +48,9 @@ func init() {
 		"its route (POST /admin/backups/schedule/run a backup run by hand, PUT /admin/tunnel outside access), not a change of " +
 		"who is an administrator, and a request that changed nothing (a backup asked for while one runs, values saved as " +
 		"they were, the same request sent again) keeps none; " + serverAuditStandbyTakeover + " a standby that took over (fromValue the primary); " +
+		serverAuditRestore + " a restore, kept in the data it brought back (toValue the backup, fromValue the service when one service's " +
+		"data came back alone), and " + serverAuditRestoreUndo + " a restore undone; " + serverAuditReset + " the server reset to an empty one by its owner (toValue the backup made " +
+		"before it); " +
 		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); " + serverAuditWorkspaceContentField +
 		"<action> (trash_page, delete_page, take_over_page, delete_file, disable_public) an administrator's change in a workspace, " +
 		"fromValue the workspace's name and toValue the page's or file's, kept from before a workspace's content went to its owners. sign_in: one login " +

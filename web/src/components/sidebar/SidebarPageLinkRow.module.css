@@ -25,7 +25,7 @@
   opacity: 0;
   pointer-events: none;
 }
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .row:not([data-hover-stale]):hover .arrow,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .row:not([data-hover-stale]):hover .arrow,
 .row:focus-visible .arrow,
 .row[data-keys-within] .arrow {
   opacity: 1;

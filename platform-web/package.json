@@ -1,0 +1,14 @@
+{
+  "name": "leafen-platform-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node ../scripts/check-web-app-boundaries.mjs && tsc --noEmit",
+    "build": "npm run check && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  }
+}

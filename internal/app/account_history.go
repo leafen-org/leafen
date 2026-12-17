@@ -115,13 +115,14 @@ func readAccountHistoryRoute(event *core.RequestEvent) error {
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 || parsed > accountHistoryPerPage {
-			return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, "Check the history's page size.")
+			return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, refusalMessage("Check the history query.",
+				queryCountProblem("limit", accountHistoryPerPage, raw)))
 		}
 		limit = parsed
 	}
 	cursor, ok := parseAccountHistoryCursor(strings.TrimSpace(event.Request.URL.Query().Get("cursor")))
 	if !ok {
-		return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, "Check the history's position.")
+		return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, refusalMessage("Check the history query.", queryCursorProblem))
 	}
 	// Reads gathered in the last second show too (read_log_buffer.go).
 	flushReadLog(event.App)

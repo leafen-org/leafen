@@ -74,6 +74,8 @@
    narrower window than 600px takes a page's 24px. */
 .rowPeek[data-mode="full"] .rowPeekDoc {
   --content-pad: 102px;
+  /* Its sides stand 2px further in than a page's (its paddings below), which its full-width blocks' widest counts (pageColumn.module.css). */
+  --doc-side-past: 2px;
   /* What it is centred by: half the room beside it, not automatic margins (VerticalScroller.module.css). */
   --doc-centred: 912px;
   width: 100%;
@@ -94,8 +96,9 @@
 .rowPeek[data-mode="full"]:not([data-phone="true"]) .rowPeekEditor {
   min-height: 0;
 }
-/* Behind a side peek it keeps its column and scrolls sideways, as a page does (PageView .scroll, pageColumn.module.css). */
-:global([data-side-row-peek-room="true"]:not([data-phone="true"])) .rowPeek[data-mode="full"] .rowPeekScroll { overflow-x: auto; }
+/* Behind a side peek it keeps its column and scrolls sideways, as a page does (PageView .scroll, pageColumn.module.css):
+   its scroll carries the room's mark (usePageColumn). */
+.rowPeek[data-mode="full"] .rowPeekScroll[data-side-row-peek-room="true"]:not([data-phone="true"]) { overflow-x: auto; }
 /* A row's page, in a peek or full, scrolls down only, as a page does
    (PageView .scroll) and as a peek's and a page's scrollers do: what
    stands past its sides — a line's "💬+" past its end on a phone — is

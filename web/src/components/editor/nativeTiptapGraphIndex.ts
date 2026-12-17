@@ -61,16 +61,20 @@ const SIBLINGS_READ = new Set(["column_list", "tab"]);
  */
 export function besideReads(index: NativeTiptapGraphIndex, id: string | undefined, copied: boolean): readonly unknown[] {
   let known = readsByGraph.get(index);
-  if (!known) readsByGraph.set(index, known = new Map());
-  const key = `${copied ? "copy" : "own"}:${id ?? ""}`;
-  const kept = known.get(key);
+  if (!known) readsByGraph.set(index, known = { own: new Map(), copied: new Map() });
+  // Kept by the block's own ID, not a key made of it: a key made for each of
+  // a page's 30,000 views, each a string new to hash, took most of the time
+  // every view took to look past a change another tab made (2026-12-17).
+  const byId = copied ? known.copied : known.own;
+  const kept = byId.get(id);
   if (kept) return kept;
   const reads = readBeside(index, id, copied);
-  known.set(key, reads);
+  byId.set(id, reads);
   return reads;
 }
 
-const readsByGraph = new WeakMap<NativeTiptapGraphIndex, Map<string, readonly unknown[]>>();
+type ReadsById = Map<string | undefined, readonly unknown[]>;
+const readsByGraph = new WeakMap<NativeTiptapGraphIndex, { own: ReadsById; copied: ReadsById }>();
 
 function readBeside(index: NativeTiptapGraphIndex, id: string | undefined, copied: boolean): readonly unknown[] {
   const block = id ? index.byId.get(id) : undefined;

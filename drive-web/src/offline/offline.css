@@ -1,0 +1,11 @@
+/* Without the server the head says so, in words. */
+.offline-away {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--text); font-weight: 500; white-space: nowrap;
+}
+/* Offline's note under its switch, as the original's: 4 in from its words, right under its line, the section's end 20 after it. */
+.settings-note { margin: 1px 0 0 45px; }
+.settings-note:last-child { margin-bottom: 15px; }
+/* Without the server, what isn't on this device can't be opened. */
+[data-away] .file-row:not(:has([data-here])), [data-away] .tile:not(:has([data-here])) { opacity: 0.45; }
+.on-device { display: inline-flex; color: var(--muted); }

@@ -124,14 +124,19 @@ func updateFailureCommand(pb *pocketbase.PocketBase) *cobra.Command {
 
 func writeUpdateFailure(out io.Writer, dataDir string) error {
 	raw, err := os.ReadFile(updateFailurePath(dataDir))
+	// A service's file that didn't update leaves that service under
+	// maintenance while the rest serves (update_failure_services.go).
+	services := serviceUpdateFailures(dataDir)
 	if errors.Is(err, fs.ErrNotExist) {
 		if !holdsServerData(dataDir) {
 			return noServerDataError(dataDir)
 		}
-		fmt.Fprintln(out, "No update of this data is noted as failed: the last one finished, or a newer version is trying it again. "+
-			"If Leafen still says its update didn't finish, it couldn't note it in the data folder — a full disk, or a folder it can't "+
-			"write to — and the page at its address says why in a few words.")
-		return nil
+		if len(services) == 0 {
+			fmt.Fprintln(out, "No update of this data is noted as failed: the last one finished, or a newer version is trying it again. "+
+				"If Leafen still says its update didn't finish, it couldn't note it in the data folder — a full disk, or a folder it can't "+
+				"write to — and the page at its address says why in a few words.")
+		}
+		return writeServiceUpdateFailures(out, dataDir, services)
 	} else if err != nil {
 		return err
 	}
@@ -146,5 +151,5 @@ func writeUpdateFailure(out io.Writer, dataDir string) error {
 	fmt.Fprintf(out, "Leafen's update to %s didn't finish (data schema %d to %d), at %s.\n", failure.Build, failure.FromSchema, failure.ToSchema, failure.FailedAt)
 	fmt.Fprintf(out, "Why: %s\n  %s: %s\n", failure.reason(0), failure.Code, failure.Error)
 	fmt.Fprintln(out, failure.wayBack(0))
-	return nil
+	return writeServiceUpdateFailures(out, dataDir, services)
 }

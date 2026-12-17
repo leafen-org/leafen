@@ -25,8 +25,8 @@ const (
 
 type notionMCPSearchFilters struct {
 	TitleOnly           bool                      `json:"title_only,omitzero" jsonschema:"Match the query only against page and database titles"`
-	CreatedByUserIDs    []string                  `json:"created_by_user_ids,omitempty" jsonschema:"Only pages created by these users (user IDs from notion-get-users, or self)"`
-	EditedByUserIDs     []string                  `json:"edited_by_user_ids,omitempty" jsonschema:"Only pages last edited by these users (user IDs from notion-get-users, or self)"`
+	CreatedByUserIDs    []string                  `json:"created_by_user_ids,omitempty" jsonschema:"Only pages these users created (IDs from notion-get-users, or self)"`
+	EditedByUserIDs     []string                  `json:"edited_by_user_ids,omitempty" jsonschema:"Only pages these users edited last (IDs from notion-get-users, or self)"`
 	CreatedDateRange    *notionMCPSearchDateRange `json:"created_date_range,omitempty" jsonschema:"Only pages created within this date range"`
 	LastEditedDateRange *notionMCPSearchDateRange `json:"last_edited_date_range,omitempty" jsonschema:"Only pages last edited within this date range"`
 	TeamspaceIDs        []string                  `json:"teamspace_ids,omitempty" jsonschema:"Only pages inside one of these teams (teamspaces) from notion-get-teams"`
@@ -34,8 +34,8 @@ type notionMCPSearchFilters struct {
 }
 
 type notionMCPSearchDateRange struct {
-	StartDate string `json:"start_date,omitempty" jsonschema:"First day of the range, as an ISO 8601 date, a day in the person's time zone"`
-	EndDate   string `json:"end_date,omitempty" jsonschema:"Last day of the range, as an ISO 8601 date, a day in the person's time zone"`
+	StartDate string `json:"start_date,omitempty" jsonschema:"First day, an ISO 8601 date in the person's time zone"`
+	EndDate   string `json:"end_date,omitempty" jsonschema:"Last day, an ISO 8601 date in the person's time zone"`
 }
 
 // notionMCPSearchFilter reads the official search options into the native

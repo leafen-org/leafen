@@ -52,6 +52,7 @@
     "left": "Left teamspace",
     "joinedName": "Joined {{name}}",
     "leftName": "Left {{name}}",
+    "leftKeptByGroups": "You’re still in {{name}} through the group {{groupNames}}.",
     "duplicated": "Duplicated teamspace"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Everyone in the workspace is in its default teamspace, so no one can be removed from it.",
     "lastOwner": "A teamspace needs at least one owner. Make someone else an owner first.",
     "defaultRequired": "A workspace must keep at least one default teamspace.",
-    "conflict": "The teamspace changed in the meantime. Check it and try again."
+    "conflict": "The teamspace changed in the meantime. Check it and try again.",
+    "membersDenied": "You can’t change this teamspace’s members. Ask one of its owners.",
+    "archiveDenied": "Only this teamspace’s owners can archive or restore it. Ask one of them.",
+    "defaultDenied": "Only a workspace owner who owns this teamspace can make it a default teamspace.",
+    "accessDenied": "Only this teamspace’s owners can change its access level. Ask one of them.",
+    "settingsDenied": "You can’t change this teamspace’s settings or delete it. Ask one of its owners.",
+    "joinDenied": "You can’t join this teamspace directly. Ask one of its owners.",
+    "requestDenied": "This teamspace doesn’t take requests to join.",
+    "leaveDenied": "You’re in this teamspace through a group, so you can’t leave it."
   },
   "memberList": {
     "search": "Search members",

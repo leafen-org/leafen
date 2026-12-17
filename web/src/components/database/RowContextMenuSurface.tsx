@@ -30,7 +30,7 @@ import { SelectedRowsPropertyEditor, selectionEditableProperties } from "./Table
 import type { RowContextMenuOptions, SelectedRowsMenu } from "./useRowContextMenu";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
-import { usePageMoveTip } from "@/lib/dimmedRowTips";
+import { usePageMenuDimmedTips, usePageMoveTip } from "@/lib/dimmedRowTips";
 import { useAheadMenuKey } from "@/lib/aheadMenuKey";
 
 /** A row's menu as opened: by its row or card, by several rows, or by its open page's "…". */
@@ -224,6 +224,13 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   };
   // A timeline's bars and rows open.
   const timelineRow = Boolean(menu?.element?.closest("[data-timeline-row-id], [data-timeline-table-row-id]"));
+  // One who only reads the rows has the page's lines they may use (useRowContextMenu): "즐겨찾기에 추가", "다음에서
+  // 열기" and "링크 복사"; on a row shared with them to edit on its own its editor's too, but "복제", which makes a row in
+  // the database they only read, and "옮기기" dimmed, it taking the page's full access.
+  const reader = Boolean(options.readOnly && menu && !menu.rowPage && !menu.rows);
+  const readerEdits = reader && Boolean(menu && options.viewRow?.(menu.rowId)?.editableForMe);
+  const editsRow = !reader || readerEdits;
+  const dimmedTips = usePageMenuDimmedTips();
   const selectedRows = menu?.rows;
   const rowLines = selectedRows ? {
     byKey: selectedRows.byKey,
@@ -231,11 +238,11 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     editProperties: cells && selectedRows.onValue && !options.readOnly
       ? { properties: selectionEditableProperties(cells.editable?.(selectedRows.rowIds) ?? cells.properties), onEdit: (propertyId: string) => openByRow("property", propertyId) } : undefined,
   } : menu?.element && !menu.rowPage ? {
-    onEditIcon: options.onPresentation ? () => openByRow("icon") : undefined,
-    editProperties: cells?.row(menu.rowId) && !options.readOnly
+    onEditIcon: options.onPresentation && editsRow ? () => openByRow("icon") : undefined,
+    editProperties: cells?.row(menu.rowId) && (!options.readOnly || readerEdits)
       ? { properties: cells.editable?.([menu.rowId]) ?? cells.properties, onEdit: (propertyId: string) => openByRow("property", propertyId) } : undefined,
-    onViewSettings: menu.pageItem ? undefined : options.viewSettings,
-    onComment: options.comments && (!timelineRow || menu.pageItem) ? () => openByRow("comment") : undefined,
+    onViewSettings: menu.pageItem || reader ? undefined : options.viewSettings,
+    onComment: options.comments && editsRow && (!timelineRow || menu.pageItem) ? () => openByRow("comment") : undefined,
     openInline: timelineRow || menu.pageItem,
     byKey: menu.pageItem,
     pageItem: menu.pageItem ? {
@@ -333,7 +340,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       moveTargets={options.moveTargets}
       searchMoveTargets={options.searchMoveTargets}
       notifications={notifications}
-      readOnly={menu.rowPage ? options.pageReadOnly ?? options.readOnly : options.readOnly}
+      readOnly={menu.rowPage ? options.pageReadOnly ?? options.readOnly : options.readOnly && !reader}
       rowTitle={menuTitle}
       suggesting={menu.rowPage?.suggesting}
       lock={liveLock(menu.rowPage?.lock, rowSnapshot)}
@@ -344,7 +351,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       onCustomizeLayout={menu.rowPage?.onCustomizeLayout}
       page={menu.rowPage?.page}
       variant="database-row"
-      onArchive={onArchive
+      onArchive={onArchive && !reader
         ? async (archived) => { if (archived) closeTakingRowAway(); else close(); await onArchive(menu.rowId, archived); }
         : undefined}
       // For one who may open them (opensPageUpdates), a peek's page opens whole for its updates, docked beside it
@@ -355,24 +362,24 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       } : undefined}
       onClose={close}
       onCopyLink={async () => { close(); await options.onCopyLink(menu.rowId); }}
-      onDuplicate={options.onDuplicate ? async () => {
+      onDuplicate={options.onDuplicate && !reader ? async () => {
         // The view's duplicate chooses the copy; the cell or item the menu came from isn't focused again.
         if (menu.duplicate) { returnToRef.current = null; close(); menu.duplicate(); return; }
-        close(); await options.onDuplicate?.(menu.rowId);
+        close(); await options.onDuplicate?.(menu.rowId, Boolean(menu.rowPage));
       } : undefined}
       onFavorite={options.onFavorite ? (favorite) => options.onFavorite!(menu.rowId, favorite) : undefined}
-      onMove={onMove ? async (target, accepted) => { closeTakingRowAway(); await onMove(menu.rowId, target, accepted); } : undefined}
+      onMove={onMove && editsRow ? async (target, accepted) => { closeTakingRowAway(); await onMove(menu.rowId, target, accepted); } : undefined}
       onMoveLeaves={menu.rowPage ? undefined : () => { returnToRef.current = null; }}
-      moveTip={moveTip}
+      moveTip={readerEdits && rowSnapshot?.accessRole !== "full_access" ? dimmedTips.move : moveTip}
       onPreviewMove={options.onPreviewMove ? (target) => options.onPreviewMove!(menu.rowId, target) : undefined}
       // Read or not, "옮기기" opens the pages' move: until the row's page is read, with the row as its view holds it.
       moveSubject={rowSnapshot ? databaseRowMoveSubject(rowSnapshot, pressedRow ? pressedRow.title : options.rowTitle)
         : viewRow ? databaseViewRowMoveSubject(viewRow, options.rowPlace?.(viewRow)) : undefined}
       onOpenMode={(mode) => { close(); options.onOpenMode(menu.rowId, mode); }}
-      onTrash={options.onTrash ? async () => { closeTakingRowAway(); await options.onTrash?.(menu.rowId); } : undefined}
-      appTargetId={pages ? menu.rowId : undefined}
+      onTrash={options.onTrash && editsRow ? async () => { closeTakingRowAway(); await options.onTrash?.(menu.rowId); } : undefined}
+      appTargetId={pages && !reader ? menu.rowId : undefined}
       lines={rowLines}
-      foot={!rowSnapshot ? options.foot?.(menu.rowId) ?? (viewRow ? { ...viewRowMenuFoot(viewRow, menu.pageItem || menu.rowPage ? null
+      foot={!editsRow ? undefined : !rowSnapshot ? options.foot?.(menu.rowId) ?? (viewRow ? { ...viewRowMenuFoot(viewRow, menu.pageItem || menu.rowPage ? null
         : (words, chars) => wordAndCharacterCounts(words, chars, t), footSession?.user.id ?? ""), via: rowVia } : undefined) : menu.pageItem
         // ⌘/'s names when and by whom it was last edited, with no counts.
         ? { ...rowMenuFoot(rowSnapshot, () => "", footSession?.user.id ?? ""), counts: undefined, via: rowVia } : menu.rowPage ? { ...rowPageMenuFoot(rowSnapshot, (count) => t("rowMenu:meta.wordCount", { count }),

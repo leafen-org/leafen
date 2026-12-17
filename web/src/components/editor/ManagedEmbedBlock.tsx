@@ -4,6 +4,7 @@ import { DocumentSheetTabs, useDocumentSheets } from "@/components/apps/Document
 import { embedDocumentKind } from "@/lib/documentKinds";
 import { api } from "../../api";
 import type { GraphBlock } from "../../contentGraph";
+import { readShownText } from "../../../../shared-web/src/readText";
 import { createFileDownloadCapabilityResolver } from "../../lib/fileDownloadCapability";
 import { usePublicFileUrl } from "../../lib/publicFileUrls";
 import { blockItemText, blockTypeLabel } from "./blockItemLabels";
@@ -109,7 +110,7 @@ export function ManagedEmbedBlock({ adapter, block, nested = false }: { adapter:
       if (blob.size > MANAGED_EMBED_MAX_BYTES) throw new Error("embed file exceeds the preview limit");
       if (!current) return;
       if (kind === "text") {
-        const text = await blob.text();
+        const { text } = readShownText(new Uint8Array(await blob.arrayBuffer()));
         if (current) setPreview({ kind, url: "", text });
         return;
       }

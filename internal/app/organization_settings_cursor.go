@@ -8,18 +8,18 @@ import (
 )
 
 type organizationSettingsCursor struct {
-	Version          int    `json:"v"`
-	PrincipalID      string `json:"principalId"`
-	OrganizationID   string `json:"organizationId"`
-	Revision         int    `json:"revision"`
-	MemberAfter      string `json:"memberAfter,omitempty"`
-	MembersDone      bool   `json:"membersDone"`
-	GroupAuthority   string `json:"groupAuthority,omitempty"`
-	GroupAfter       string `json:"groupAfter,omitempty"`
-	GroupMemberAfter string `json:"groupMemberAfter,omitempty"`
-	GroupsDone       bool   `json:"groupsDone"`
-	DomainAfter      string `json:"domainAfter,omitempty"`
-	DomainsDone      bool   `json:"domainsDone"`
+	Version        int    `json:"v"`
+	PrincipalID    string `json:"principalId"`
+	OrganizationID string `json:"organizationId"`
+	Revision       int    `json:"revision"`
+	// MembersDone: the members came in the first page, their first window
+	// (readOrganizationSettingsMembers reads on).
+	MembersDone    bool   `json:"membersDone"`
+	GroupAuthority string `json:"groupAuthority,omitempty"`
+	GroupAfter     string `json:"groupAfter,omitempty"`
+	GroupsDone     bool   `json:"groupsDone"`
+	DomainAfter    string `json:"domainAfter,omitempty"`
+	DomainsDone    bool   `json:"domainsDone"`
 }
 
 func decodeOrganizationSettingsCursor(
@@ -42,8 +42,7 @@ func decodeOrganizationSettingsCursor(
 	cursor := organizationSettingsCursor{}
 	if json.Unmarshal(data, &cursor) != nil || cursor.Version != organizationSettingsCursorVersion ||
 		cursor.PrincipalID != principalID || cursor.OrganizationID != organizationID || cursor.Revision < 0 ||
-		len(cursor.MemberAfter) > 255 || len(cursor.GroupAuthority) > 16 || len(cursor.GroupAfter) > 255 ||
-		len(cursor.GroupMemberAfter) > 255 ||
+		len(cursor.GroupAuthority) > 16 || len(cursor.GroupAfter) > 255 ||
 		len(cursor.DomainAfter) > 253 {
 		return organizationSettingsCursor{}, errors.New(errorCodeOrganizationSettingsCursorInvalid)
 	}

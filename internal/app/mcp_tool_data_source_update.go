@@ -28,13 +28,13 @@ const (
 )
 
 type notionMCPUpdateDataSourceInput struct {
-	DataSourceID string `json:"data_source_id" jsonschema:"collection:// data source URL or bare Leafen data source ID"`
-	Title        string `json:"title,omitempty" jsonschema:"Optional non-empty replacement data source title"`
-	Statements   string `json:"statements,omitempty" jsonschema:"Optional semicolon-separated statements with quoted names: ADD COLUMN \"Name\" <type> (a column as CREATE TABLE writes one: names in double quotes, a type's options and other text in single quotes, as ADD COLUMN \"Priority\" SELECT('High':red, 'Medium':yellow, 'Low')); DROP COLUMN \"Name\" (to Deleted properties); RENAME COLUMN \"Old\" TO \"New\"; ALTER COLUMN \"Name\" SET <type> to change its type or options. For SELECT, MULTI_SELECT and STATUS, SET lists the options to keep: one no page holds may be left out, and leaving out one pages hold is refused, naming it and how many pages hold it. ALTER COLUMN \"Name\" ADD OPTION 'New':blue adds one option without the others (a status's 'New':blue:in_progress; an option written without a color is default), and ALTER COLUMN \"Name\" DROP OPTION 'Old' deletes one, clearing it from its pages. Existing options keep their id and can be recolored. STATUS options keep their group when the group is omitted"`
+	DataSourceID string `json:"data_source_id" jsonschema:"The data source's collection:// URL or ID"`
+	Title        string `json:"title,omitempty" jsonschema:"New data source title, not empty"`
+	Statements   string `json:"statements,omitempty" jsonschema:"Semicolon-separated statements, names in double quotes, a type's options and other text in single quotes: ADD COLUMN \"Priority\" SELECT('High':red, 'Medium':yellow, 'Low') (types as notion-create-database's schema writes them); DROP COLUMN \"Name\" (to Deleted properties); RENAME COLUMN \"Old\" TO \"New\"; ALTER COLUMN \"Name\" SET <type> to change its type or options. For SELECT, MULTI_SELECT and STATUS, SET lists the options to keep: leaving out one pages hold is refused. ALTER COLUMN \"Name\" ADD OPTION 'New':blue adds one option without the others (a status's 'New':blue:in_progress), and ALTER COLUMN \"Name\" DROP OPTION 'Old' deletes one, clearing it from its pages. An option listed again keeps its id, takes the color given (default without one) and, in a STATUS, keeps its group when none is given"`
 	// PageLayout is Notion's page_layout (mcp_data_source_page_layout.go).
-	PageLayout *notionMCPPageLayout `json:"page_layout,omitempty" jsonschema:"Not with statements, which go in a call before it. Replaces the layout every page in the data source uses: pinned properties under the title, the property group's order, sections and each property's visibility, a sidebar, the relations group and a content tab. Fetch the data source first for its current layout (<page-layout>), then edit it; refer to properties by name. Example: {\"main\":[{\"type\":\"title\",\"pinnedProperties\":[\"Status\"]},{\"type\":\"properties\",\"properties\":[{\"property\":\"Notes\",\"visibility\":\"hide_if_empty\"}]},{\"type\":\"discussions\"},{\"type\":\"editor\"}],\"sidebar\":[{\"type\":\"property\",\"property\":\"Owner\"}]}"`
+	PageLayout *notionMCPPageLayout `json:"page_layout,omitempty" jsonschema:"Not with statements, which go in a call before it. Replaces the layout every page in the data source uses. Fetch the data source first for its current layout (<page-layout>, none meaning the original one), then edit it; refer to properties by name. Example: {\"main\":[{\"type\":\"title\",\"pinnedProperties\":[\"Status\"]},{\"type\":\"properties\"},{\"type\":\"discussions\"},{\"type\":\"editor\"}],\"sidebar\":[{\"type\":\"property\",\"property\":\"Owner\"}]}"`
 	// IsInline turns the database holding it (mcp_data_source_inline.go).
-	IsInline *bool `json:"is_inline,omitempty" jsonschema:"true shows a full-page database inline in the page it is under; false turns an inline database into a full-page database right after where it was"`
+	IsInline *bool `json:"is_inline,omitempty" jsonschema:"true shows a full-page database inline in the page it is under; false turns an inline one into a full-page database where it was"`
 }
 
 type mcpDataSourceUpdateStatement struct {
@@ -62,9 +62,9 @@ func registerMCPDataSourceUpdateTool(server *mcp.Server, app core.App) {
 		// Each field's own description says how it goes; this names them once
 		// (mcp_tool_list_weight.go).
 		Description: "Update a data source's title; its properties and a select's options (statements); the layout every page in it " +
-			"uses (page_layout, none meaning the original layout); or whether its database shows inline (is_inline), the " +
-			"database keeping its address and data source. Answers with its database as fetch gives it, the data source's schema and " +
-			"SQLite table as they are now, and warnings naming each two-way relation's other side it made.",
+			"uses (page_layout); or whether its database shows inline (is_inline), the database keeping its address and data source. " +
+			"Answers with its database as fetch gives it, its schema and SQLite table as they are now, and warnings naming each " +
+			"two-way relation's other side it made.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPUpdateDataSourceInput) (*mcp.CallToolResult, notionMCPDatabaseAnswer, error) {
 		return updateMCPDataSourceSayingNames(ctx, request, app, input)

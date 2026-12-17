@@ -76,7 +76,7 @@ func readWorkspacePermissionGroups(event *core.RequestEvent) error {
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the workspace.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace.", queryPathProblem))
 	}
 	access, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
 	if err != nil {
@@ -148,15 +148,19 @@ func createWorkspacePermissionGroup(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	var input workspacePermissionGroupCreateInput
 	body, err := io.ReadAll(io.LimitReader(event.Request.Body, 64<<10))
-	if err != nil || json.Unmarshal(body, &input) != nil || workspaceID == "" ||
-		len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the group.")
+	if err == nil {
+		err = json.Unmarshal(body, &input)
+	}
+	if err != nil || workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group.",
+			firstNonempty(requestBodyProblem("group", err), queryPathProblem)))
 	}
 	name := strings.TrimSpace(input.Name)
 	members := uniqueTrimmed(input.MemberIDs)
 	icon, iconOK := normalizeWorkspacePermissionGroupIcon(input.Icon)
 	if name == "" || len([]rune(name)) > 200 || !iconOK {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the group's name and members.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group's name and members.",
+			firstNonempty(workspaceGroupNameProblem(name), workspaceGroupIconProblem)))
 	}
 	access, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
 	if err != nil {
@@ -173,7 +177,7 @@ func createWorkspacePermissionGroup(event *core.RequestEvent) error {
 	case errors.Is(err, errWorkspacePermissionGroupMember):
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, workspacePermissionGroupMemberRefusal("memberIds", err))
 	case errors.Is(err, errWorkspacePermissionGroupIcon):
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the group's icon.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group's icon.", workspaceGroupIconProblem))
 	case err != nil:
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceMemberMutationFailed,
 			"Couldn't make the group.", "workspace_permission_groups", "create", errorCodeWorkspaceMemberMutationFailed, err)

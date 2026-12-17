@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "ファイル",
-      "closeWindow": "ウィンドウを閉じる"
+      "closeWindow": "ウィンドウを閉じる",
+      "switchService": "サービスを切り替える",
+      "openOnWeb": "Webで開く",
+      "print": "プリント…"
     },
     "edit": {
       "title": "編集",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "表示",
-      "developerTools": "開発者ツールを切り替え"
+      "reload": "再読み込み",
+      "forceReload": "強制再読み込み",
+      "developerTools": "開発者ツールを切り替え",
+      "sidebar": "サイドバーの表示/非表示",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "actualSize": "実際のサイズ",
+      "fullScreen": "全画面表示の切り替え"
+    },
+    "history": {
+      "title": "履歴",
+      "back": "戻る",
+      "forward": "進む"
     },
     "window": {
       "title": "ウィンドウ",
@@ -73,7 +88,14 @@
     "keepInBackground": "バックグラウンドで実行",
     "showImmediately": "すぐに表示"
   },
+  "caption": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "元のサイズに戻す",
+    "close": "閉じる"
+  },
   "text": {
+    "menu": "テキストメニュー",
     "addToDictionary": "辞書に追加",
     "disableSpellCheck": "スペルチェックを無効にする",
     "enableSpellCheck": "スペルチェックを有効にする",
@@ -94,6 +116,11 @@
     "format": "形式:",
     "allFiles": "すべてのファイル"
   },
+  "page": {
+    "leaveAsk": "このページを離れてもよろしいですか？",
+    "leave": "ページを離れる",
+    "stay": "ページに留まる"
+  },
   "fatal": {
     "windowFailed": "Leafenのウィンドウを開けませんでした: {{error}}",
     "webviewMissing": "Leafenのウィンドウを開くには、Microsoft Edge WebView2ランタイムが必要です。「OK」を選択すると、ランタイムを入手できるページが開きます。インストールしてから、Leafenをもう一度開いてください。"
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafenは、場所として「現在の場所」を選択したときにのみ位置情報を使用します。",
     "camera": "Leafenは、サーバーのQRコードを読み取るときにのみカメラを使用します。",
-    "faceId": "Leafenは、このスマートフォンのLeafenに再度サインインするときにのみFace IDを使用します。"
+    "microphone": "Leafenは、使用中の画面が要求したときにのみマイクを使用します。たとえば、メッセンジャーのクリップやハドル、音声を録音するアプリなどです。",
+    "computerCamera": "Leafenは、使用中の画面が要求したときにのみカメラを使用します。たとえば、メッセンジャーのビデオクリップやハドル、カメラを使用するアプリなどです。"
+  },
+  "phonePush": {
+    "newNotice": "新しい通知"
   }
 }

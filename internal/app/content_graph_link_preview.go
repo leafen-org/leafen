@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strings"
 )
@@ -20,15 +21,15 @@ func parseGraphLinkPreviewBlockContent(raw json.RawMessage) (graphLinkPreviewBlo
 	content := graphLinkPreviewBlockContent{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&content) != nil {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the link preview block content.")
+	if err := decoder.Decode(&content); err != nil {
+		return content, graphContentRefused("Check the link preview block content.", strictJSONProblem("content", content, err))
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the link preview block content.")
+		return content, graphContentRefused("Check the link preview block content.", strictJSONProblem("content", content, nil))
 	}
 	content.URL = strings.TrimSpace(content.URL)
 	if !validGraphExternalFileURL(content.URL) {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the link preview block content.")
+		return content, graphContentRefused("Check the link preview block content.", fmt.Sprintf("content.url is an http:// or https:// address, not %.80q", content.URL))
 	}
 	return content, nil
 }

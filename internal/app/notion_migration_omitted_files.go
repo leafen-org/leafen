@@ -37,7 +37,11 @@ func notionMigrationFilesOmittedNext(migration notionMigration) string {
 	next := ""
 	if omitted := migration.FilesNotCopied; omitted > 0 {
 		next += " " + strconv.Itoa(omitted) + " file(s) this run couldn't bring because Notion no longer gives them (migration.filesNotCopied): " +
-			"they are only in Notion, so deleting the Notion originals loses them; once restored in Notion, \"Copy files again\" in the migration's window brings them."
+			"they are only in Notion, so deleting the Notion originals loses them. Once they are restored in Notion, copy them again with leafen_call: " +
+			"GET /workspaces/" + migration.WorkspaceID + "/notion-import/jobs/" + migration.ImportJobID + "/file-outcomes lists this run's files, and " +
+			"POST …/file-outcomes/{sourceId}/retry (a # in sourceId as %23) copies one whose status isn't copied (but not one with errorCode " +
+			errorCodeNotionMigrationFileSkipped + ", which the plan left in Notion). The person's \"Copy files again\" does the same, " +
+			"in the migration's window and on its line in Settings › Import › Completed."
 	}
 	if earlier := migration.FilesNotCopiedEarlier; earlier > 0 {
 		lead := " "

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -52,7 +51,7 @@ type storedViewLink struct {
 }
 
 func registerViewLinkRoutes(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+viewLinkCreatePath, createViewLink).Bind(apis.BodyLimit(4096))
+	event.Router.POST(apiRoot+viewLinkCreatePath, createViewLink).Bind(requestBodyLimit(4096))
 	event.Router.DELETE(apiRoot+viewLinkRevokePath, revokeViewLink)
 	event.Router.GET(apiRoot+viewLinkOpensPath, listViewLinkOpens)
 }
@@ -82,7 +81,7 @@ func createViewLink(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := viewLinkCreateRequest{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeViewLinkInvalid, "Check the view link.")
+		return apiError(event, http.StatusBadRequest, errorCodeViewLinkInvalid, refusalMessage("Check the view link.", bodyRefusalReason("view link", err)))
 	}
 	viewport, theme, language, viewID := input.Viewport, input.Theme, strings.TrimSpace(input.Language), strings.TrimSpace(input.ViewID)
 	if viewport == "" {
@@ -191,7 +190,7 @@ func createViewLink(event *core.RequestEvent) error {
 		Bind(dbx.Params{"before": now.Add(-24 * time.Hour).UnixMilli()}).Execute()
 	width, height := viewLinkSize(viewport)
 	// Its page's shape and its screen ride beside the token, for the screen shown while the page comes.
-	address := origin + "/view#token=" + token + publicOpeningShapeViewSuffix(event.App, pageID, viewport)
+	address := origin + pagesAddress("/view") + "#token=" + token + publicOpeningShapeViewSuffix(event.App, pageID, viewport)
 	return event.JSON(http.StatusCreated, viewLinkResponse{
 		ID: link.ID, URL: address, PageID: pageID, Viewport: viewport, Width: width, Height: height, Theme: theme,
 		Language: language, SingleUse: singleUse, ExpiresAt: link.ExpiresAt, ViewID: viewID,

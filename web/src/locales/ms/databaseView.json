@@ -44,7 +44,7 @@
     "send_email": "Hantar e-mel",
     "send_webhook": "Hantar webhook",
     "send_slack": "Hantar pemberitahuan Slack kepada…",
-    "run_app_action": "Jalankan tindakan aplikasi"
+    "run_app_action": "Jalankan aksi pemalam"
   },
   "actionHeadings": {
     "open": "Buka {{target}}",
@@ -143,7 +143,7 @@
     "send_email": "hantar e-mel",
     "send_webhook": "hantar webhook",
     "send_slack": "hantar mesej Slack",
-    "run_app_action": "jalankan tindakan aplikasi",
+    "run_app_action": "jalankan aksi pemalam",
     "editThisPage": "Edit halaman ini",
     "archivePages": "arkibkan halaman",
     "setPageIcon": "edit ikon halaman"
@@ -158,6 +158,10 @@
     "webhooks_off": "Webhook daripada automasi dimatikan dalam tetapan ruang kerja ini. Hidupkannya, kemudian hidupkan semula automasi ini.",
     "email_off": "Pelayan ini belum menghantar e-mel. Pentadbir menyediakan e-melnya dalam Pentadbir pelayan → Penghantaran e-mel, atau buang langkah e-mel; kemudian hidupkan semula ini.",
     "unknown": "Ia berhenti selepas ralat. Buka untuk menyemak, kemudian hidupkannya semula."
+  },
+  "automationPausedReasonAt": {
+    "action": "Tindakan {{number}} tidak dapat dijalankan. Betulkannya, kemudian aktifkan semula automasi.",
+    "delivery": "Pemberitahuan, e-mel atau webhook bagi tindakan {{number}} tidak dapat dihantar selepas beberapa cubaan. Semak destinasinya, kemudian aktifkan semula automasi."
   },
   "automationSaveFailed": "Automasi tidak dapat disimpan",
   "automationTrigger": "Pencetus",
@@ -892,9 +896,9 @@
   "recipientMe": "Saya",
   "removeRecipient": "Alih keluar {{name}}",
   "recipientsClear": "Buang semua",
-  "appForAction": "Apl untuk tindakan {{number}}",
-  "appActionForAction": "Tindakan apl untuk tindakan {{number}}",
-  "chooseApp": "Pilih apl",
+  "appForAction": "Pemalam untuk aksi {{number}}",
+  "appActionForAction": "Aksi pemalam untuk aksi {{number}}",
+  "chooseApp": "Pilih pemalam",
   "appActionExternal": "Tindakan ini boleh menjejaskan perkara di luar Leafen, seperti menghantar e-mel.",
   "noCardPreview": "Tiada",
   "clearSelection": "Kosongkan pilihan",
@@ -1139,7 +1143,7 @@
     "open_url": "Buka URL",
     "send_slack": "Hantar pemberitahuan Slack kepada…",
     "define_variables": "Tentukan pemboleh ubah",
-    "run_app_action": "Jalankan tindakan aplikasi"
+    "run_app_action": "Jalankan aksi pemalam"
   },
   "editPropertySentence": "Tetapkan {{property}} kepada {{value}}",
   "editPropertyClearSentence": "Kosongkan {{property}}",

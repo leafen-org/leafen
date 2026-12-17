@@ -2,13 +2,14 @@ import type { MutableRefObject } from "react";
 import type { TFunction } from "i18next";
 import { request, API_ROOT } from "@/apiTransport";
 import {
-  appPlatformErrorCodes, appPlatformOperations, type AppApprovalGrant, type AppApprovalRequest, type AppGuestLinkMade, type AppGuestReportResult, type AppSession,
+  appPlatformBounds, appPlatformErrorCodes, appPlatformOperations, type AppApprovalGrant, type AppApprovalRequest, type AppGuestLinkMade, type AppGuestReportResult, type AppSession,
   type AppCredentialList, type AppSessionInput, type AppStorageResult,
 } from "@/appPlatformWire.generated";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { askAppApproval } from "./AppApprovalDialog";
 import { enterAppCredential } from "./AppCredentialDialog";
 import { appText } from "@/components/admin/administratorAppsApi";
+import { formatFileSize } from "@/components/database/files";
 import { pushRoute, routeInfoFromPath } from "@/lib/router";
 import { legacyServerAdminAddress, legacySettingsAddress } from "@/components/settings/settingsWindowModel";
 import { noteServerAdminCameFrom } from "@/components/serverAdmin/serverAdminModel";
@@ -22,8 +23,10 @@ import { APP_TOKEN_REFRESH_BEFORE_MS, openAppSession } from "./appSessions";
 import { callsOnCurrentInstall } from "./appInstallMove";
 import { saveAppFile, type AppFileSaveTarget } from "./appFileSave";
 import { askServerForApp } from "./appAskServer";
-import { pressedInFrame } from "./appFramePress";
+import { pageUsed, pressedInFrame } from "./appFramePress";
 import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
+import { readAppScreenWords } from "./appScreenWords";
 
 /** The code an app sees when the person didn't allow its action, one of the platform's own. */
 const APPROVAL_DECLINED = appPlatformErrorCodes.approvalDeclined;
@@ -39,7 +42,7 @@ const APPROVAL_DECLINED = appPlatformErrorCodes.approvalDeclined;
 const API_METHODS = new Set(["GET", "POST", "PATCH", "PUT", "DELETE"]);
 
 /** A call to Leafen for an app's frame, asked again while the server or a limit refuses it for now (appAskServer.ts). */
-const askServer = (input: string, init?: RequestInit) => askServerForApp(() => fetch(input, init), init?.signal);
+const askServer = (input: string, init?: RequestInit) => askServerForApp(() => fetch(input, init), init?.signal, (init?.method ?? "GET") !== "GET");
 
 export type AppToken = { token: string; expiresAt: number };
 
@@ -50,6 +53,7 @@ function actionFailure(status: number, error: { code?: string; message?: string 
   const code = error?.code ?? "failed";
   const words = code === appPlatformErrorCodes.actionFailed ? t(status === 503 ? "appPlace.actionBusy" : "appPlace.actionBroke")
     : code === appPlatformErrorCodes.actionTimedOut ? t("appPlace.actionPastLimit")
+    : code === appPlatformErrorCodes.workerModuleTooLarge ? t("appPlace.actionModuleTooLarge", { limit: formatFileSize(appPlatformBounds.workerModuleMaxBytes) })
     : code === appPlatformErrorCodes.appStopped ? t("appPlace.stopped")
     : code === appPlatformErrorCodes.approvalInvalid ? t("appPlace.approvalInvalid")
     : error?.message ?? "";
@@ -166,7 +170,7 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
   // server lets a press approve (not reaching outside Leafen, not under
   // oversight), the press in the app's frame that set the call off: the
   // person pressed the app's own "Approve" or "Send" and isn't asked the
-  // same again. Read as the call comes, before the server's answer.
+  // same again. Read as the call comes, alongside the server's answer.
   async function runAction(key: string, input: unknown): Promise<unknown> {
     const pressed = pressedInFrame(frame?.());
     const fill = (path: string, values: Record<string, string>) =>
@@ -187,7 +191,7 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       const asked = body.approval;
       const decided = (verb: "approve" | "decline") =>
         fill(appPlatformOperations[verb].path, { installId: app.installId, approvalId: asked.approvalId });
-      const choice = asked.pressApproves && pressed ? "once" : await askAppApproval({
+      const choice = asked.pressApproves && await pressed ? "once" : await askAppApproval({
         appName: name, actionName: appText(asked.actionName, language), risk: asked.risk, fields: asked.fields ?? [], allowHour: asked.allowHour,
         externalEffect: asked.externalEffect,
       });
@@ -358,7 +362,7 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       const pageId = String(params.pageId ?? "");
       // A row of an app's table is a page too, under its own longer ID.
       if (!/^[A-Za-z0-9_-]{1,255}$/u.test(pageId)) throw appBridgeRefusal("invalidCall");
-      pushRoute(`/p/${pageId}`);
+      pushRoute(pagesPagePath(pageId));
       return null;
     }
     if (method === "printDocument") {
@@ -366,7 +370,7 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       // frame that asked is open, once the person has used the page, so an app can't open one by itself.
       if (!ended) throw appBridgeRefusal("unknownCall");
       if (!(params.bytes instanceof ArrayBuffer)) throw appBridgeRefusal("invalidCall");
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) throw appBridgeRefusal("needsClick");
+      if (!(await pageUsed())) throw appBridgeRefusal("needsClick");
       focusFrameAfterPrint(frame?.(), ended);
       await printPdfDocument(params.bytes, ended).catch(() => { throw appBridgeRefusal("invalidCall"); });
       return null;
@@ -377,6 +381,8 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       return printAppPages(params, ended, frame?.());
     }
     if (method === "downloadFile") return downloadAppFile(params, frame?.());
+    // The screen's words, which Leafen reads from the app's own files for its frame.
+    if (method === "words") return readAppScreenWords(app.frameUrl, typeof params.language === "string" ? params.language : language);
     if (method === "notice") {
       notice(String(params.message ?? "").slice(0, 200));
       return null;

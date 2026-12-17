@@ -1,28 +1,40 @@
 {
   "region": "Como colar o texto no seu agente",
-  "scenes": [
+  "steps": [
     {
       "title": "Copiar o texto",
-      "caption": "No Leafen, «Copiar texto» copia um texto com um código de utilização única para a ligação."
+      "caption": "«Copiar texto» copia o que deve dizer ao seu agente. Não precisa de o ler."
     },
     {
-      "title": "Cole-o no seu agente",
-      "caption": "Cole-o num agente como o Claude Code ou o Codex e prima Enter."
+      "title": "Colar no chat",
+      "caption": "Cole-o no chat com um agente de IA que trabalha no seu computador e envie a mensagem."
     },
     {
-      "title": "Permitir a execução",
-      "caption": "O agente adiciona o Leafen automaticamente. Quando pedir para executar um comando, escolha «Yes»."
+      "title": "Permitir",
+      "caption": "Quando o agente perguntar se pode, permita. Algumas aplicações mostram «Sim» nessa altura."
     },
     {
       "title": "Ligado",
-      "caption": "Quando o Leafen mostrar o nome do agente, está ligado."
+      "caption": "Quando o Leafen mostrar «Ligado» com o nome do seu agente, está pronto."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Vou ligar-me ao Leafen. Primeiro, troco o código de utilização única por uma chave.",
-    "agentDone": "Ligado ao Leafen. Como gostaria de começar: mover o seu espaço de trabalho do Notion para aqui ou começar com um espaço de trabalho vazio?",
-    "agentDoneConnected": "Ligado ao Leafen. Já pode utilizá-lo nesta conversa."
+    "agentName": "O meu agente de IA",
+    "agentGreeting": "Em que posso ajudar?",
+    "writeHint": "Escreva uma mensagem",
+    "paste": "Colar",
+    "pasted": "Ligue-se ao meu Leafen.",
+    "agentBegins": "Vou ligar-me ao Leafen.",
+    "agentAsks": "Posso adicionar o Leafen?",
+    "allow": "Permitir",
+    "allowed": "Permitido",
+    "agentConnected": "Ligado ao Leafen."
   },
-  "shows": "Colar o texto num agente liga-o desta forma"
+  "shows": "Colar o texto num agente liga-o desta forma",
+  "tried": "Testado com a aplicação Claude (o separador Code), o Claude Code e o Codex.",
+  "chatOnly": {
+    "otherWays": "Uma aplicação que só tem chat não se consegue ligar sozinha: ligue-a em <way>«{{ways}}»</way>.",
+    "publicAddress": "Uma aplicação que só tem chat não se consegue ligar sozinha: precisa primeiro de um <way>endereço público</way>."
+  }
 }

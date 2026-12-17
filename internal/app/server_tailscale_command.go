@@ -26,9 +26,6 @@ func tailscaleCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		Long: "Turns remote access to Tailscale. The running server logs in to your Tailscale account (this prints where, for any browser) " +
 			"and takes a public https address from Tailscale Funnel. Connections pass Tailscale but are decrypted on this server.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if !tailscaleBuiltIn {
-				return errors.New("Tailscale isn't built into Leafen on phones; use it on an always-on server")
-			}
 			started := time.Now().UnixMilli()
 			if _, err := pb.DB().NewQuery(`
 				INSERT INTO {{leafen_server_tunnel}} ([[id]], [[mode]], [[updated]]) VALUES ('tunnel', 'tailscale', {:updated})

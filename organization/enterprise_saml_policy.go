@@ -20,8 +20,8 @@ import (
 // samlHeldAccountsSQL selects the accounts a connection's enforcement holds
 // to its single sign-on, the connection bound as {:connectionId}.
 func samlHeldAccountsSQL(enforcement string) string {
-	held := `SELECT [[user]].[[id]] FROM {{users}} [[user]] WHERE EXISTS (` +
-		connectionManagedDomainSQL("{:connectionId}", "[[user]].[[id]]") + `)`
+	held := `SELECT [[user]].[[id]] FROM {{users}} [[user]] WHERE [[user]].[[id]] IN (` +
+		connectionManagedAccountsSQL("{:connectionId}") + `)`
 	if enforcement == leafen.SAMLEnforcementAllMembers {
 		held += ` UNION SELECT [[person]].[[user_id]] FROM {{leafen_sso_people}} [[person]]
 			WHERE [[person]].[[connection_id]] = {:connectionId}`

@@ -10,7 +10,7 @@ import { sameTitle } from "@/lib/titleMerge";
 import { DatabaseTitleField } from "../database/DatabaseTitleField";
 import type { RichTextCellHandle } from "../database/RichTextCellEditor";
 import { cellSpans } from "../database/richTextCellModel";
-import { notePageHistoryStep, requestPageUndo } from "../editor/pageUndo";
+import { asPartOfStep, notePageHistoryStep, requestPageUndo } from "../editor/pageUndo";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /** A full-page database's name, which its page's title shows, and its writing. */
@@ -76,7 +76,8 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
     const after = { title: next.title, spans: next.spans };
     if (sameTitle(before, after)) return;
     written.current = after;
-    latest.current.name.onChange(after.title, after.spans);
+    // Its run of typing is the step `changed` notes.
+    asPartOfStep(() => latest.current.name.onChange(after.title, after.spans));
   }
 
   function changed(next: Named) {

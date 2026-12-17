@@ -34,6 +34,7 @@
       "undo": "Vraćanje poslužitelja poništeno je {{when}}.",
       "takeover": "Pripravni poslužitelj ili replika preuzeli su podatke poslužitelja {{when}}.",
       "move": "Podaci drugog poslužitelja premješteni su na ovaj poslužitelj {{when}}.",
+      "reset": "Vlasnik poslužitelja je {{when}} resetirao poslužitelj na prazan.",
       "unknown": "Podaci poslužitelja promijenili su se {{when}}: vraćeni su iz sigurnosne kopije ili zamijenjeni podacima drugog poslužitelja."
     },
     "causeUnread": "Poslužitelj je vraćen iz sigurnosne kopije ili zamijenjen drugim.",
@@ -77,7 +78,9 @@
   "heldNotice": "Nije spremljeno · Ova stranica sadrži pojam koji vaša organizacija blokira",
   "heldShowNotice": "Prikaži obavijest",
   "lockRefusedKept": "Promjene napravljene ovdje koje nisu mogle biti poslane su uklonjene. Kopirajte napisano kako biste to sačuvali.",
+  "lockRefusedFormHeld": "Promjene obrasca još su u njegovu sastavljaču. Nakon što se zaključavanje isključi, spremit će se čim ponovno promijenite obrazac ili odete na drugu stranicu.",
   "unsavedChanges": "Vašu promjenu nije bilo moguće zadržati na ovom uređaju i još nije spremljena. Ostavite ovu karticu otvorenom — ponovno će se poslati kad poslužitelj ili ovaj uređaj budu mogli primiti promjenu.",
+  "storeUnread": "Ono što je pohranjeno na ovom uređaju trenutačno se ne može pročitati · Nove se promjene odmah spremaju na poslužitelj, a sve što je ovdje pohranjeno šalje se čim se bude moglo pročitati.",
   "copyRefusedEdits": "Kopiraj",
   "refusedEditsCopied": "Stranica je kopirana onako kako je bila ovdje",
   "refusedEditsNotCopied": "Nije moguće kopirati stranicu kako je bila ovdje",
@@ -103,6 +106,20 @@
     "retryHint": "Pritisnite da biste se odmah pokušali povezati",
     "heldLabel": "Nije spremljeno",
     "heldHint": "Pritisnite da biste ponovno vidjeli obavijest"
+  },
+  "unsavedMark": {
+    "saving": "Spremanje…",
+    "lateIn_one": "Još nije spremljeno. Ponovno šaljem za {{count}} sekundu.",
+    "lateIn_few": "Još nije spremljeno. Ponovno šaljem za {{count}} sekunde.",
+    "lateIn_other": "Još nije spremljeno. Ponovno šaljem za {{count}} sekundi.",
+    "lateNow": "Još nije spremljeno. Ponovno šaljem sada.",
+    "tip_one": "{{count}} promjena čuva se na ovom uređaju i spremit će se čim je poslužitelj prihvati.",
+    "tip_few": "{{count}} promjene čuvaju se na ovom uređaju i spremit će se čim ih poslužitelj prihvati.",
+    "tip_other": "{{count}} promjena čuva se na ovom uređaju i spremit će se čim ih poslužitelj prihvati.",
+    "retryHint": "Pritisnite da pošaljete sada",
+    "notice_one": "{{count}} promjena još nije spremljena · Čuva se na ovom uređaju i ponovno šalje dok se ne spremi",
+    "notice_few": "{{count}} promjene još nisu spremljene · Čuvaju se na ovom uređaju i ponovno šalju dok se ne spreme",
+    "notice_other": "{{count}} promjena još nije spremljeno · Čuva se na ovom uređaju i ponovno šalje dok se ne spremi"
   },
   "offlineMark": {
     "title": "Nema veze s poslužiteljem",

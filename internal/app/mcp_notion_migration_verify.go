@@ -20,7 +20,7 @@ import (
 // choice of its own — verify and formats: their input says only which one,
 // where the scan's also says how to stop it.
 type leafenMCPNotionMigrationOfInput struct {
-	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id"`
 	MigrationID string `json:"migration_id" jsonschema:"The migration leafen_notion_migration_start made"`
 }
 

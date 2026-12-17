@@ -31,12 +31,15 @@ import footStyles from "./DatabaseSourcePropertiesFoot.module.css";
 import scrollStyles from "./DatabaseSourcePropertiesScroll.module.css";
 import { watchEdgeFadeAsSized } from "@/lib/edgeFade";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { DatabaseNewPropertyScreen, type NewPropertyChoice } from "./DatabaseNewPropertyScreen";
 import { newPropertySource } from "./tableAddPropertyModel";
 import { DatabaseDataSourcesContext, surfaceDataSourceName } from "./databaseDataSourcesContext";
 import { PhoneSettingsListContext } from "./PropertySettingRow";
 import { ownWords } from "@/lib/textDirection";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 import { revealColumnBesidePanel } from "./revealColumnBesidePanel";
+import { useMadePropertyWrite } from "./useMadePropertyWrite";
 import { PanelGuideLink } from "@/components/GuideHelp";
 
 type PropertiesMenuProps = {
@@ -74,8 +77,8 @@ type PropertiesMenuProps = {
   onClose?(): void;
   /** Moves a property to the deleted properties. */
   onDeleteProperty?(propertyId: string): void;
-  /** Closes the settings these are in, as a property copied from its settings does. */
-  onDone?(): void;
+  /** Closes the settings these are in, as a property copied from its settings does; the focus back to their button when the keys did. */
+  onDone?(restoreFocus?: boolean): void;
   /**
    * In a phone's settings sheet the list heads the sheet, "속성", back to the
    * settings, and a property's settings head it "속성 편집", back to the list.
@@ -131,6 +134,8 @@ export function DatabasePropertiesMenu({
   // list has "새 속성" alone.
   const panelScreen = useInSettingsPanel() && !phoneBack;
   const [newOpen, setNewOpen] = useState(false);
+  // Come back to from a relation's databases, the screen is a fresh one: its name empty and holding the keys, its types from the top.
+  const [newScreen, setNewScreen] = useState(0);
   const [madeFromNew, setMadeFromNew] = useState(false);
   const screenRef = useRef<HTMLDivElement>(null);
   const [typesOpen, setTypesOpen] = useState(false);
@@ -141,21 +146,18 @@ export function DatabasePropertiesMenu({
   const typesPlace = usePopoverPlacement(typesRef, typesOpen ? (size, viewport) => placeBesideRow(newRef.current, size, viewport) : null,
     [typesOpen], undefined, { kind: "submenu", onEscape: () => setTypesOpen(false), onOutsidePress: () => setTypesOpen(false),
       inside: () => [newRef.current] });
-  // A property made here is made from the view whose settings these are: it
-  // comes last in that view and shows there (viewShowingMadeProperty), and
-  // the database's other tables that set what they show leave it out, as
-  // one made from a table's column does. A timeline's table panel leaves its
-  // view as it is.
+  // A property made here, a relation too, is made from the view whose
+  // settings these are: it comes last in that view and shows there
+  // (viewShowingMadeProperty), and the database's other tables that set what
+  // they show leave it out, as one made from a table's column does — all in
+  // one write. A timeline's table panel leaves its view as it is.
+  // Its settings open at once and the write follows the frame (useMadePropertyWrite).
   const shownWhereMade = (made: GraphProperty) => mode === "timelineTable" ? undefined : viewShowingMadeProperty(view, properties, made);
+  const madeWrite = useMadePropertyWrite(onCommitProperties, properties);
   function make(type: PropertyType, name: string, config?: Record<string, unknown>) {
     const { property } = createGraphProperty([...properties], dataSource.id, type, name, config);
-    onCommitProperties([property], shownWhereMade(property));
+    madeWrite.write(property, shownWhereMade(property));
     return property;
-  }
-  // A relation, made by its own screen (relationDialog), takes its place in the view once made.
-  function placeMadeRelation(made: GraphProperty) {
-    const shown = shownWhereMade(made);
-    if (shown) onUpdateView(shown);
   }
   function chooseType(type: PropertyType | null) {
     setTypesOpen(false);
@@ -256,8 +258,8 @@ export function DatabasePropertiesMenu({
   // In the view's order.
   const ordered = orderViewProperties(properties, Array.isArray(view.config.propertyOrder)
     ? view.config.propertyOrder.filter((id): id is string => typeof id === "string") : undefined);
-  const visible = ordered.filter((property) => property.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
-  const detail = properties.find((property) => property.id === detailId);
+  const visible = ordered.filter((property) => lettersInOrder(property.name, search));
+  const detail = properties.find((property) => property.id === detailId) ?? (madeWrite.made?.id === detailId ? madeWrite.made : undefined);
   // The panel's heading: "속성" over the list, "← 삭제한 속성" over the deleted
   // ones and "← 속성 편집" over a property opened from the list, each "←" back
   // to the list.
@@ -275,7 +277,14 @@ export function DatabasePropertiesMenu({
     : mode === "timelineTable" ? null
     : deletedOpen ? { title: labels.deletedProperties, onBack: () => setDeletedOpen(false) }
     : { title: labels.properties });
-  // A relation asks which database first, in the settings' place; its settings follow.
+  // The window still stands over the screen as it is drawn anew: its name takes the keys once it is gone, what is typed from the press going in.
+  function backToNew() {
+    setRelationOpen(null);
+    setNewScreen((screen) => screen + 1);
+    if (fieldFocusOnOpen()) focusOpenedField(() => screenRef.current?.querySelector<HTMLElement>("[data-new-property-name]"), { scroll: false });
+  }
+  // A relation asks which database first, in the settings' place; its settings follow. From "새 속성" its "←" comes back there, and
+  // putting it away puts the settings away with it.
   const relationDialog = (open: { anchor: HTMLElement | null; name?: string }) => onCreateProperty ? (
     <RelationPropertyCreationDialog anchor={open.anchor} initialName={open.name} databaseId={dataSource.id}
       snapshot={{ databases: relationDatabaseOptions(dataSources), snapshotIdentity }}
@@ -283,13 +292,13 @@ export function DatabasePropertiesMenu({
         bounds: RELATION_CREATION_BOUNDS,
         identity: contextIdentity,
         notifyFailure: () => {},
-        commit: (command) => onCreateProperty("relation", command.name, command.propertyConfig),
+        commit: async (command) => make("relation", command.name, command.propertyConfig),
         searchDatabases: searchRelationDatabases,
       }}
-      onCancel={() => setRelationOpen(null)}
+      onBack={newOpen ? backToNew : undefined}
+      onCancel={(byKeys) => { setRelationOpen(null); if (newOpen) onDone?.(byKeys); }}
       onCreated={(property) => {
         setRelationOpen(null);
-        placeMadeRelation(property);
         if (newOpen) { setNewOpen(false); setMadeFromNew(true); }
         openDetail(property.id, open.anchor);
       }} />
@@ -300,9 +309,10 @@ export function DatabasePropertiesMenu({
         {phoneBack ? <DatabaseTaskSettingsHeader title={labels.editProperties} backLabel={labels.backToProperties}
           onBack={() => { setOpenedAtDetail(false); setDetailId(null); }} /> : null}
         <DatabasePropertyEditPanel property={detail} focusName={madeFromNew ? "select" : undefined}
-          onClose={() => { setOpenedAtDetail(false); setDetailId(null); }} onDuplicated={onDone} editing={{
+          onClose={() => { setOpenedAtDetail(false); setDetailId(null); }} onDuplicated={onDone && (() => onDone())} editing={{
           contextIdentity, dataSource, dataSources, properties, snapshotIdentity, view, writable, pagesById,
-          propertiesByDataSourceId, onCommitProperties, onUpdateView, onDeleteProperty,
+          propertiesByDataSourceId, onCommitProperties: madeWrite.after(onCommitProperties)!, onUpdateView: madeWrite.after(onUpdateView)!,
+          onDeleteProperty: madeWrite.after(onDeleteProperty),
         }} />
       </>
     );
@@ -311,7 +321,7 @@ export function DatabasePropertiesMenu({
   if (newOpen && onCreateProperty) {
     return (
       <div ref={screenRef} className={styles.sourcePropertiesMenu} data-property-edit="new" data-new-property-screen>
-        <DatabaseNewPropertyScreen onMake={makeNew}
+        <DatabaseNewPropertyScreen key={newScreen} onMake={makeNew}
           idSource={newPropertySource(dataSource.id, properties)} />
         {relationOpen ? relationDialog(relationOpen) : null}
       </div>
@@ -358,14 +368,15 @@ export function DatabasePropertiesMenu({
   }
 
   return (
-    <div className={styles.sourcePropertiesMenu} data-closable={onClose ? "true" : undefined}>
+    <div className={styles.sourcePropertiesMenu} data-closable={onClose ? "true" : undefined} data-settings-list-holder={panelScreen ? "" : undefined}>
       {phoneBack && <DatabaseTaskSettingsHeader title={labels.properties} backLabel={labels.backToViewSettings} onBack={phoneBack} />}
       <label className={styles.sourcePropertySearch}>
         {/* The view's property list and "속성 편집" open with their search focused. */}
         <input ref={searchRef} value={search} placeholder={labels.searchProperties} aria-label={labels.searchProperties}
           autoFocus={(mode === "visibility" || !phoneBack) && fieldFocusOnOpen()} onChange={(event) => setSearch(event.currentTarget.value)} />
-        {/* A phone's sheet clears it with "입력 값 지우기". */}
-        {phoneBack || phoneSettings ? <SearchClearButton value={search} inputRef={searchRef} className={styles.sourcePropertySearchClear} onClear={() => setSearch("")} /> : null}
+        {/* "입력 값 지우기" once it holds words: over the field's end, or at the end of a phone sheet's row. */}
+        <SearchClearButton value={search} inputRef={searchRef} over className={phoneBack || phoneSettings ? styles.sourcePropertySearchClear : undefined}
+          onClear={() => setSearch("")} />
       </label>
       {/* In the view settings panel the list scrolls alone between the search and the foot, its scrollbar
           only beside it (DatabaseSourcePropertiesScroll.module.css); elsewhere it lies among the screen's rows. */}

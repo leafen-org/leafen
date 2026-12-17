@@ -1,6 +1,6 @@
 import { useId, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 import { untitledDatabaseSourcesName } from "@/components/editor/databaseTitles";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { markFreshPage } from "@/components/page/freshPages";
@@ -68,7 +68,7 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
       iconType: (link.iconType ?? "none") as Page["iconType"], kind: "page" as const, hasContent: link.hasContent };
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const { phone, touch, sidebarOpen, sidebarCollapsed } = useSidebarLayout(true);
+  const { phone, touch } = useSidebarLayout(true), { sidebarOpen, sidebarCollapsed } = useSidebarRoom();
   // As a page row's, a touch screen's shown sidebar reads who may add here once the page has come up.
   const touchReads = useSettledPage(phone ? sidebarOpen : touch && !sidebarCollapsed);
   const access = usePageActionAccess(link.targetPageId, touchReads);

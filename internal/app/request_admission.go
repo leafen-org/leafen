@@ -2,8 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
-	"io"
 	"net/http"
 	"runtime"
 	"strings"
@@ -12,7 +10,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 )
 
 // When more requests come than the server can work on at once, they wait
@@ -57,14 +54,17 @@ var (
 	requestAdmissionSearches = make(chan struct{}, max(2, runtime.GOMAXPROCS(0)/2))
 )
 
-// requestAdmissionWrite is whether a request may write.
+// requestAdmissionWrite is whether a request may write: what the one rule of
+// reads doesn't read (requestReads).
 func requestAdmissionWrite(request *http.Request) bool {
-	return request.Method != http.MethodGet && request.Method != http.MethodHead && request.Method != http.MethodOptions
+	return !requestReads(request)
 }
 
 // requestTurns are the turns a request holds, kept on its context so a
 // handler that waits for something to happen gives them back while it waits
-// (whileWaiting) and takes them again to answer.
+// (whileWaiting) and takes them again to answer; they are given back too
+// while the server waits for more of the request's body
+// (request_body_came.go).
 type requestTurns struct {
 	slots chan struct{}
 	write bool
@@ -107,9 +107,11 @@ func (turns *requestTurns) take(request *http.Request) bool {
 // answer, so its work waits its turn as any other's and its waiting holds
 // none (2026-10-28: ten open windows, each waiting, held every turn of a
 // ten-processor server, and every other request waited ten seconds and was
-// refused). False when the turns could not be had again; the request is
-// answered busy then (serverBusy).
+// refused). Nor is it an edit under way meanwhile (write_lane.go). False when
+// the turns could not be had again; the request is answered busy then
+// (serverBusy).
 func whileWaiting(request *http.Request, wait func()) bool {
+	defer stepAsideInWriteLane(request.Context())()
 	turns, _ := request.Context().Value(requestTurnsKey{}).(*requestTurns)
 	if turns == nil || !turns.held {
 		wait()
@@ -124,10 +126,13 @@ func whileWaiting(request *http.Request, wait func()) bool {
 // context ended while it waited is told so as any failure is: busy when the
 // server is stopping, its client still waiting, and as the client's (499)
 // when the client left (server_stopping.go) — not as PocketBase's refusal of
-// a bad request (400), which a screen doesn't ask again.
+// a bad request (400), which a screen doesn't ask again. A stopping server
+// turns away every request but the app's own files, each told in the form
+// of the place it came to (refusal_own_form.go).
 func serverBusy(request *core.RequestEvent) error {
 	request.Response.Header().Set("Retry-After", requestAdmissionRetryAfter)
-	return apiError(request, http.StatusServiceUnavailable, errorCodeServerBusy, serverBusyMessage)
+	return refuseInOwnForm(request, serverRefusal{status: http.StatusServiceUnavailable, code: errorCodeServerBusy,
+		message: serverBusyMessage, position: diagnosticSourcePosition(1)})
 }
 
 // takeRequestTurn takes a turn from slots by the deadline, false when the
@@ -180,45 +185,21 @@ func requestAdmitted(request *http.Request) bool {
 
 // A write let in is answered when it is done, however long it holds the
 // one write connection (it waits for the connection itself at most
-// writeConnectionWait, sqlite_write_gate.go): the server's limits of five
-// minutes to read a request and to answer it end for a write once its body
-// is read. At the read limit the server ends a request's context as if its
-// sender had gone, and at the answer limit it cuts the connection: queued
-// behind a transaction that held the connection longer (2026-11-08: a
-// 466-second read), an app's change and an agent's were kept, and their
-// senders were told the connection failed. What a write is told — done, or
-// refused as any refusal — is now what happened. Its body is still read
-// within the limit.
+// writeConnectionWait, sqlite_write_gate.go): the server's limit of five
+// minutes to answer a request ends for it. At that limit the server cuts the
+// connection: queued behind a transaction that held the connection longer
+// (2026-11-08: a 466-second read), an app's change and an agent's were kept,
+// and their senders were told the connection failed. What a write is told —
+// done, or refused as any refusal — is now what happened. Its body is still
+// read within the five minutes a request's is; that limit ends by itself, for
+// a write as for any request, once the body has come (Go's server watches
+// from then on only for its sender going).
 func answerWritesWhenDone(request *core.RequestEvent) error {
 	if !requestAdmissionWrite(request.Request) {
 		return request.Next()
 	}
-	control := http.NewResponseController(request.Response)
-	_ = control.SetWriteDeadline(time.Time{})
-	unbounded := func() { _ = control.SetReadDeadline(time.Time{}) }
-	body, rereadable := request.Request.Body.(*router.RereadableReadCloser)
-	switch {
-	case request.Request.Body == nil || request.Request.Body == http.NoBody:
-		unbounded()
-	case rereadable:
-		body.ReadCloser = &readUntilEnd{ReadCloser: body.ReadCloser, end: unbounded}
-	}
+	_ = http.NewResponseController(request.Response).SetWriteDeadline(time.Time{})
 	return request.Next()
-}
-
-// readUntilEnd is a request's body that says when it was read to its end.
-type readUntilEnd struct {
-	io.ReadCloser
-	end func()
-}
-
-func (body *readUntilEnd) Read(p []byte) (int, error) {
-	n, err := body.ReadCloser.Read(p)
-	if errors.Is(err, io.EOF) && body.end != nil {
-		body.end()
-		body.end = nil
-	}
-	return n, err
 }
 
 // registerRequestAdmission has the product's requests take a turn before
@@ -255,6 +236,7 @@ func registerRequestAdmission(event *core.ServeEvent) {
 			}
 			turns.held = true
 			defer turns.give()
+			lendTurnWhileBodyComes(request, turns)
 			request.Request = request.Request.WithContext(context.WithValue(request.Request.Context(), requestTurnsKey{}, turns))
 			return request.Next()
 		},

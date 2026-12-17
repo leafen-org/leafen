@@ -64,16 +64,17 @@ function groupLabel(group: BlockDef["group"]) {
 // Untyped, the list has its "가져오기" after the embeds, then "전환", "작업"
 // and the colors, on an empty line or after words, drawn as the list is
 // scrolled on (slashMenuPages). A phone's sheet ends with the imports. An
-// installed app's blocks stay with the blocks.
+// installed page plugin's blocks stay with the blocks, and after them an app
+// of the platform's.
 const GROUP_ORDER: BlockDef["group"][] = [
-  "Basic", "Media", "Database", "Advanced", "Inline", "Embed", "Apps", "Import",
+  "Basic", "Media", "Database", "Advanced", "Inline", "Embed", "Plugins", "Apps", "Import",
 ];
 const LINE_GROUP_ORDER: BlockDef["group"][] = ["TurnInto", "Actions", "TextColor", "BackgroundColor"];
 
 // Named, the menu is one list without group titles; a "Turn into", a
 // database or an embed item names its group after it ("Heading 1 · Turn
 // into", "보드 보기 · 데이터베이스").
-// An app's line says "App · its name" at its end, so "Apps" takes no suffix (2026-10-16).
+// A page plugin's line says "Page plugin · its name" at its end, an app's "App · its name", so neither group takes a suffix.
 const NAMED_GROUP_SUFFIX = new Set<BlockDef["group"]>(["TurnInto", "Database", "Embed", "Import"]);
 
 // A row of "추천" stands for an item of its group, which keeps its own row;
@@ -446,7 +447,7 @@ export function SlashMenu({
                       {d.betaMark ? <span className={styles.slashBeta} data-slash-beta>{t("slashMenu:betaMark")}</span> : null}
                     </span>
                     {d.app ? (
-                      <span className={styles.slashAppMark} data-slash-app-mark>{t("slashMenu:appMark", { app: d.app.name })}</span>
+                      <span className={styles.slashAppMark} data-slash-app-mark>{t(d.app.platform ? "slashMenu:appMark" : "slashMenu:pluginMark", { app: d.app.name })}</span>
                     ) : d.pageIn ? <span className={styles.slashShortcut} aria-hidden="true"><ChevronRight size="small" /></span>
                     : d.action === "turn_into" && d.type === currentType ? <span className={styles.slashShortcut} aria-hidden="true"><CheckIcon size="small" /></span>
                     : rowShortcut(d) ? <span className={styles.slashShortcut} data-slash-shortcut>{rowShortcut(d)}</span> : null}

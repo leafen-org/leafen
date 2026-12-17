@@ -8,16 +8,24 @@ import { desktopBackgroundAvailable, followLanguageOnDevice } from "./desktopBac
 import { saveFileToDevice, saveUrlToDevice } from "./deviceFiles";
 import { changeKeptSignIn } from "./keptSignIns";
 import { gateWebKitKeySteps, packagedCredentials } from "./packagedCredentials";
-import { isPackagedClient } from "./packagedOrigins";
+import { keepProfileListInApp } from "./keptProfileList";
+import { isPackagedClient, isPhoneApp } from "./packagedOrigins";
 import { activeProfileId, LOCAL_PROFILE_ID, profileAddress } from "./profileRegistry";
 import { followAddressChange } from "./addressChangeFollow";
 import { sendNewWindowsToApp } from "./newWindowRequests";
 import { installDesktopClipboard } from "./desktopClipboard";
+import { installDesktopTextMenu } from "./desktopTextMenu";
 import { checkServerKey } from "./serverKeyPin";
 import { setServerOrigin } from "./serverOrigin";
 
 
 const PROFILE_PATH = "/leafen-local/profile";
+
+/**
+ * What the start of the app's own server is at: its data being brought up to
+ * date by a new version, or held by another program it waits for.
+ */
+export type ServerStartState = "starting" | "updating" | "waiting";
 
 // What the shell answers: the server once it answers — with the code that
 // opens its first setup and the name to suggest while it isn't set up, and
@@ -60,13 +68,18 @@ export class LocalServerFailedError extends Error {
 
 /**
  * The app's own server is off and the window has no other server to open:
- * a first start not yet chosen, or a terminal whose server was taken away.
- * The first screens show (components/firstInstall).
+ * a first start not yet chosen (`firstStart`), or a terminal whose server was
+ * taken away. The first screens show (components/firstInstall), unless a
+ * first start finds accounts another of the maker's apps signed in
+ * (firstStartAccounts.ts).
  */
 export class FirstRunPending extends Error {
-  constructor() {
+  readonly firstStart: boolean;
+
+  constructor(firstStart = false) {
     super("first run");
     this.name = "FirstRunPending";
+    this.firstStart = firstStart;
   }
 }
 
@@ -92,7 +105,7 @@ export function startPageOverAt(path: string): void {
  * focus, which saves it as leaving it does.
  */
 function closeEditsWhenSuspended(): void {
-  if (!/Android|iPhone|iPad/u.test(navigator.userAgent)) return;
+  if (!isPhoneApp()) return;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden") return;
     const focused = document.activeElement;
@@ -162,27 +175,30 @@ export async function settleEarlierOwner(session: Session): Promise<void> {
  * owner is kept for the sign-in page (appServerEntry). Rejects with
  * LocalServerFailedError when the server couldn't start, or with
  * ServerKeyChangedError for another server showing a key other than the one
- * remembered. While the server is still starting, starting is called once,
- * and slow once it has taken STARTUP_SLOW_MS; while it brings its data up to
- * date (a new version's update), updating is called once instead and the
- * slow screen's time counts from the update's end.
+ * remembered. While the server is still starting, says hears what its start
+ * is at (ServerStartState), and slow is called once it has taken
+ * STARTUP_SLOW_MS; the time it brings its data up to date (a new version's
+ * update) or waits for another program to finish with it isn't counted.
  */
-export async function startPackagedClient(starting?: () => void, slow?: () => void, updating?: () => void): Promise<void> {
+export async function startPackagedClient(says?: (state: ServerStartState) => void, slow?: () => void): Promise<void> {
   if (!isPackagedClient()) return;
   closeEditsWhenSuspended();
   followThemeOnDevice();
   followLanguageOnDevice();
   // A computer's app opens the page's new windows and tabs in the browser,
-  // and a Mac page keeps the HTML it copies.
+  // and a Mac page draws its own right-press menu and keeps the HTML it copies.
   if (desktopBackgroundAvailable()) sendNewWindowsToApp();
+  installDesktopTextMenu();
   installDesktopClipboard();
   // The window can't download; the app saves files onto the device.
   saveDownloadsOnDevice({
     saveFile: (file, name) => saveFileToDevice(file, name),
     saveUrl: (url, name) => saveUrlToDevice(url, name),
   });
-  // The app's runtime comes with its secret storage, as in any Wails app.
+  // The app's runtime comes with its secret storage, as in any Wails app,
+  // which keeps the list of other servers' accounts too.
   void packagedCredentials();
+  keepProfileListInApp();
   // A computer's app reads WebKit's key for the page's stored keys first.
   if (desktopBackgroundAvailable()) gateWebKitKeySteps();
   const active = activeProfileId();
@@ -199,6 +215,13 @@ export async function startPackagedClient(starting?: () => void, slow?: () => vo
     return;
   }
   let began = Date.now();
+  let said: ServerStartState | null = null;
+  const say = (state: ServerStartState) => {
+    // The last moment of an update's start keeps its words.
+    if (state === said || (state === "starting" && said === "updating")) return;
+    said = state;
+    says?.(state);
+  };
   for (;;) {
     let profile: LocalProfile | null = null;
     try {
@@ -220,17 +243,14 @@ export async function startPackagedClient(starting?: () => void, slow?: () => vo
     if (profile?.error) {
       throw new LocalServerFailedError(profile.error, profile.reason ?? "", profile.backupAt ? Number(profile.backupAt) : null);
     }
-    if (profile?.state === "first-run" || profile?.state === "off") throw new FirstRunPending();
-    if (profile?.state === "updating") {
-      updating?.();
-      updating = undefined;
-      starting = undefined;
+    if (profile?.state === "first-run" || profile?.state === "off") throw new FirstRunPending(profile.state === "first-run");
+    if (profile?.state === "updating" || profile?.state === "waiting") {
+      say(profile.state);
       began = Date.now();
       await new Promise((resolve) => setTimeout(resolve, 100));
       continue;
     }
-    starting?.();
-    starting = undefined;
+    say("starting");
     if (slow && Date.now() - began >= STARTUP_SLOW_MS) {
       slow();
       slow = undefined;

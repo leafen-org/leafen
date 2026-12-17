@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"os"
@@ -59,7 +60,7 @@ func dataDigest() string {
 }
 
 // besideData is where the app keeps a file of its own beside its data folder
-// — its first start's choices, the tabs an earlier version kept —, so that a
+// — its first start's choices, whether its window starts on the pages —, so that a
 // restore leaves them. A development build pointed at other data names its
 // own by that folder's digest, as it does its secret items (appItemAccount):
 // data folders side by side in one folder shared them, and one started on a
@@ -94,6 +95,22 @@ func webViewDataPath() string {
 }
 
 const localProfilePath = "/leafen-local/profile"
+
+// localPage is the app's own page, which only the app's window loads: the
+// web build it carries, opened at once, and the local profile it asks for —
+// what profile says now (the app's own server, why it couldn't start, or
+// that the first screens show). It always answers 200: Android's window
+// takes no other answer from the app's page.
+func localPage(dist fs.FS, profile func() map[string]string) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(localProfilePath, func(response http.ResponseWriter, _ *http.Request) {
+		response.Header().Set("Cache-Control", "no-store")
+		response.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(response).Encode(profile())
+	})
+	mux.Handle("/", singlePageFiles(dist))
+	return mux
+}
 
 // singlePageFiles serves the web build, and its page for any address that
 // isn't one of its files, the page routing it itself. The page is served

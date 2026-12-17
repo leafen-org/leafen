@@ -6,29 +6,40 @@
   "building": "En construction",
   "messengerBuilding": "La messagerie est en cours de création.",
   "messengerSoon": "Bientôt disponible",
+  "drive": "Drive",
+  "driveKinds": "Outils comme Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Outils comme Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} connecté",
+  "agentsConnected_many": "{{count}} connectés",
+  "agentsConnected_other": "{{count}} connectés",
+  "officeDocument": "Fichiers Word",
+  "officeSpreadsheets": "Fichiers Excel",
+  "officePresentation": "Fichiers PowerPoint",
+  "officeHwp": "Fichiers Hangul",
   "opening": "Ouverture dans votre navigateur en cours…",
   "opened": "Ouvert dans votre navigateur.",
   "openFailed": "Impossible de l’ouvrir dans votre navigateur. Appuyez à nouveau.",
-  "openAsApp": "Ouvrir en tant qu’application",
-  "openInBrowser": "Ouvrir dans le navigateur",
-  "openingApp": "Ouverture en tant qu’application…",
-  "openedInstalled": "Ouvert dans l’application installée.",
-  "openedWindow": "Ouvert en tant qu’application.",
+  "switchService": "Changer de service",
+  "startScreen": "Écran d’accueil",
+  "openOnWeb": "Ouvrir sur le Web",
+  "openInAppWindow": "Ouvrir dans la fenêtre de l’application",
+  "sendingFirst": "Envoi au serveur de ce que vous avez modifié dans cette fenêtre. L’ouverture sur le Web se fera une fois tout envoyé.",
+  "sendingAway": "Le serveur ne répond pas : certaines modifications apportées dans cette fenêtre n’ont pas été envoyées. Dès qu’il répond, elles seront envoyées, puis cela s’ouvrira sur le Web.",
+  "sendingLeave": "Envoi au serveur de ce que vous avez modifié dans cette fenêtre. Retour aux services une fois tout envoyé.",
+  "sendingStop": "Arrêter",
   "openAppFailed": "Impossible de l’ouvrir. Appuyez à nouveau.",
   "pagesWindow": {
-    "title": "Ouvrir les pages en tant qu’application",
-    "help": "Les pages, les notifications et les liens s’ouvrent dans une fenêtre propre à Leafen, sans onglets ni barre d’adresse — l’application installée par Chrome ou Edge, ou sa fenêtre d’application — plutôt que dans un onglet du navigateur.",
-    "noAppBrowser": "Ce Mac n’a ni Chrome ni Edge pour ouvrir les pages comme des applications : elles s’ouvrent donc dans votre navigateur. Dans Safari, Fichier › Ajouter au Dock… permet d’en faire une application."
-  },
-  "installOffer": {
-    "title": "Installer Leafen en tant qu’application",
-    "detailMac": "Une fois installée, elle a sa propre icône dans le Dock et dans ⌘Tab, et l’application de bureau y ouvre les pages.",
-    "detailWindows": "Une fois installée, elle a sa propre icône dans la barre des tâches et dans le menu Démarrer, et l’application de bureau y ouvre les pages.",
-    "install": "Installer"
+    "atLaunchTitle": "Ouvrir Pages au démarrage de Leafen",
+    "atLaunchHelpHere": "Au démarrage de Leafen, les pages s’ouvrent immédiatement dans votre navigateur, avec la session ouverte, au lieu de l’écran de sélection d’un service. Appuyer sur l’icône de Leafen ouvre cet écran."
   },
   "serverTitle": "Serveur",
   "server": {
     "updateWaits": "Une version plus récente est prête"
+  },
+  "addApp": {
+    "cell": "Ajouter une application",
+    "back": "Écran d’accueil"
   },
   "status": {
     "ownHere": "Cet ordinateur est le serveur · seul cet ordinateur peut l’ouvrir",
@@ -46,19 +57,5 @@
     "moreWorkspaces_other": "{{names}} et {{count}} de plus"
   },
   "preferences": "Cet ordinateur",
-  "close": "Fermer",
-  "handedOver": {
-    "title": "Les pages s’ouvrent désormais dans votre navigateur",
-    "opened_one": "L’onglet que vous aviez ouvert a été ouvert dans votre navigateur tel quel.",
-    "opened_many": "Les {{count}} onglets que vous aviez ouverts ont été ouverts dans votre navigateur tels quels.",
-    "opened_other": "Les {{count}} onglets que vous aviez ouverts ont été ouverts dans votre navigateur tels quels.",
-    "unopened_one": "L’onglet d’un compte qui n’est plus connecté à cette application ne s’est pas ouvert.",
-    "unopened_many": "Les {{count}} onglets de comptes qui ne sont plus connectés à cette application ne se sont pas ouverts.",
-    "unopened_other": "Les {{count}} onglets de comptes qui ne sont plus connectés à cette application ne se sont pas ouverts.",
-    "left_one": "Une page contenant du texte que le serveur n’a pas accepté reste uniquement sur cet appareil.",
-    "left_many": "Les {{count}} pages contenant du texte que le serveur n’a pas accepté restent uniquement sur cet appareil.",
-    "left_other": "Les {{count}} pages contenant du texte que le serveur n’a pas accepté restent uniquement sur cet appareil.",
-    "noticesMac": "Leafen continue d’envoyer les notifications dans la barre des menus.",
-    "noticesWindows": "Leafen continue d’envoyer les notifications dans la zone de notification de la barre des tâches."
-  }
+  "close": "Fermer"
 }

@@ -20,7 +20,7 @@ import type { LocalFirstSnapshotLoadResult } from "@/lib/localFirstSnapshotLifec
 import type { Bootstrap, Page, Session } from "@/types";
 import type { NativeMetadataMutation } from "@/lib/nativePageMutationOutbox";
 import { notePageTitlesFromServer } from "@/lib/pageTitleFollow";
-import { peekWorkspaceOpenRequest, takeWorkspaceOpenRequest } from "@/lib/profileRegistry";
+import { settleWorkspaceOpenAsk, workspaceOpenAsked } from "@/lib/startAsks";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { BOOTSTRAP_CACHE, cacheBehind, clearCacheBehind, markCacheBehind } from "@/lib/cacheStaleness";
 import { observeServerDataEpoch } from "@/lib/dataEpoch";
@@ -49,7 +49,7 @@ const emptyBootstrap: Bootstrap = {
 
 export interface AuthenticatedBootstrapLifecycle {
   load(input: {
-    cacheBehind?: () => boolean;
+    cacheBehind?: (copy: Bootstrap) => boolean;
     copyUnneeded?: boolean;
     isCurrent(): boolean;
     key: string;
@@ -125,9 +125,7 @@ export function useAuthenticatedBootstrap({
     if (!screenDrawsPage() || letGoAfterPaint.current) setSelectedPageId(null);
     letGoAfterPaint.current = false;
   }), []);
-  // A profile switch may ask for one of the profile's workspaces; the ask
-  // stays until a list that has the workspace arrives.
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(() => peekWorkspaceOpenRequest() || null);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
   useHomeAddressWorkspace(pathname, list.workspaces, selectedWorkspaceId, setSelectedWorkspaceId);
   // The address's page in the list is picked as the address moves, in the
   // same drawing, as home lets the page go above (the effect below picks it
@@ -185,12 +183,12 @@ export function useAuthenticatedBootstrap({
     const requestedPage = requestedPageId
       ? normalized.pages.find((page) => page.id === requestedPageId)
       : undefined;
-    const asked = peekWorkspaceOpenRequest();
+    // The workspace the start was asked to open goes with the first list it
+    // opens on, held by it or not (lib/startAsks.ts).
+    const asked = workspaceOpenAsked();
+    settleWorkspaceOpenAsk();
     const askedWorkspace = asked && normalized.workspaces.some(({ id }) => id === asked) ? asked : "";
-    if (askedWorkspace) {
-      takeWorkspaceOpenRequest();
-      markSwitcherEntry(askedWorkspace);
-    }
+    if (askedWorkspace) markSwitcherEntry(askedWorkspace);
     // A link naming its workspace opens there (lib/workspaceAddress.ts);
     // opened again, the app goes back to where the person last was
     // (lib/landingWorkspace.ts).
@@ -252,7 +250,10 @@ export function useAuthenticatedBootstrap({
     const loadStarted = Date.now(), madeHere = pageListReadBegins();
     try {
       result = await lifecycle.load({
-        cacheBehind: () => cacheBehind(activeSession.user.id, BOOTSTRAP_CACHE),
+        // A copy without the workspace asked for — one just joined — waits for the
+        // server: opened on it, the start chose the last place instead.
+        cacheBehind: (copy) => cacheBehind(activeSession.user.id, BOOTSTRAP_CACHE)
+          || (workspaceOpenAsked() !== "" && !copy.workspaces.some(({ id }) => id === workspaceOpenAsked())),
         // A list shown is the server's or newer than the copy (onSnapshot
         // below leaves the copy unshown then), and stays shown without the
         // server: the copy isn't read.

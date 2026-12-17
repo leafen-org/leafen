@@ -7,6 +7,7 @@ import { useHoverTip } from "@/components/IconTipButton";
 import { automationCardWords } from "@/components/automation/AutomationActionCard";
 import { GonePropertyMark, GonePropertyMenu, GonePropertyWords } from "@/components/automation/AutomationGoneProperty";
 import { AutomationChoicePopover, AutomationPropertyMark, type AutomationChoice } from "@/components/automation/AutomationChoicePopover";
+import { automationPropertyOrder } from "@/components/automation/automationActionModel";
 import { PropertyIcon } from "./PropertyIcon";
 import { AutomationScheduleDetails } from "./AutomationScheduleDetails";
 import { TriggerConditionSentence, type TriggerConditionValue } from "./PhoneAutomationCondition";
@@ -85,7 +86,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
     ...(!conditions.length && events ? [{ key: "schedule", icon: <RepeatIcon size="regular" />, text: t("databaseView:automationEvery"), group: group.events }] : []),
     ...offered.filter((property) => isDatabaseAutomationListedProperty(property)
       && !hasTriggerCondition(draftTrigger, { type: "property_edited", propertyId: property.id }))
-      .map((property) => ({ key: `property:${property.id}`, icon: <AutomationPropertyMark property={property} />, text: labelOf(property.id),
+      .sort(automationPropertyOrder).map((property) => ({ key: `property:${property.id}`, icon: <AutomationPropertyMark property={property} />, text: labelOf(property.id),
         group: group.properties, more: triggerConditionKind(property) !== "none" })),
   ];
   const pick = async (key: string) => {

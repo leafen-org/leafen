@@ -2,6 +2,7 @@
   "loading": "A carregar",
   "startingOnDevice": "A iniciar o Leafen neste dispositivo…",
   "updatingOnDevice": "A atualizar o Leafen neste dispositivo…",
+  "waitingOnDevice": "A aguardar que outro programa termine de usar os dados do Leafen…",
   "keychainAsking": "O macOS está a perguntar se o Leafen pode usar o seu porta-chaves. Responda aí para continuar.",
   "appUpdate": {
     "ready": "O Leafen {{version}} está pronto. Aplica-se quando reiniciar a aplicação.",
@@ -19,6 +20,10 @@
     "moveToApplications": "O Leafen {{version}} já saiu. O Leafen aberto a partir da imagem de disco ou da transferência não se consegue atualizar sozinho: mova-o para Aplicações e abra-o novamente.",
     "insideZip": "O Leafen {{version}} já saiu. O Leafen aberto a partir do interior do ficheiro zip não consegue atualizar-se sozinho: extraia o zip e abra o Leafen a partir da pasta extraída.",
     "folderLocked": "O Leafen {{version}} já saiu. Este utilizador não pode alterar a pasta onde o Leafen está, por isso transfira a nova versão e substitua-o.",
+    "update": "Atualizar",
+    "serverNewer": "Este servidor executa o Leafen {{version}}. Atualize a aplicação para acompanhar as novas funcionalidades e links.",
+    "serverNewerHere": "Este servidor executa o Leafen {{version}}, mais recente do que esta aplicação. Atualizar a aplicação pode abrir este endereço.",
+    "serverNewerNone": "Este servidor executa o Leafen {{version}}. Ainda não está disponível uma versão mais recente desta aplicação.",
     "dismiss": "Ignorar"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Aqui, o Leafen só se liga a um endereço seguro (https://), por isso não consegue chegar a {{host}}. Introduza o endereço https do servidor.",
         "otherServer": "{{host}} é outro servidor Leafen. Introduza o novo endereço deste servidor.",
         "unproven": "{{host}} não mostrou que é este servidor, por isso este separador não enviou nada para aí. Verifique o endereço com um administrador.",
+        "locked": "As alterações bloqueadas com a sua frase-passe neste dispositivo não podem ser levadas para {{host}}. Desbloqueie-as primeiro para as levar, ou carregue novamente para continuar sem elas.",
+        "services": "Os ficheiros alterados offline neste navegador ainda não estão no servidor. Ficam neste endereço e não podem ser levados para {{host}}. Carregue novamente para continuar sem eles.",
         "unsent": "Algumas das alterações deste separador ainda não chegaram a {{host}}. Tente novamente; até lá, ficam neste separador.",
         "failed": "Não foi possível abrir esta página em {{host}}. Tente novamente."
       }

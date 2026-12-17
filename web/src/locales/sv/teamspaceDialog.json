@@ -52,6 +52,7 @@
     "left": "Har lämnat teamutrymmet",
     "joinedName": "Gick med i {{name}}",
     "leftName": "Lämnade {{name}}",
+    "leftKeptByGroups": "Du är fortfarande med i {{name}} via gruppen {{groupNames}}.",
     "duplicated": "Duplicerat teamutrymme"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Alla i arbetsytan är med i dess standardteamutrymme, så ingen kan tas bort från det.",
     "lastOwner": "Ett teamutrymme måste ha minst en ägare. Gör någon annan till ägare först.",
     "defaultRequired": "En arbetsyta måste behålla minst ett standardteamutrymme.",
-    "conflict": "Teamutrymmet ändrades under tiden. Kontrollera det och försök igen."
+    "conflict": "Teamutrymmet ändrades under tiden. Kontrollera det och försök igen.",
+    "membersDenied": "Du kan inte ändra medlemmarna i detta teamutrymme. Be en av dess ägare.",
+    "archiveDenied": "Endast ägarna till detta teamutrymme kan arkivera eller återställa det. Be en av dem.",
+    "defaultDenied": "Endast en ägare till arbetsytan som äger detta teamutrymme kan göra det till ett standardteamutrymme.",
+    "accessDenied": "Endast ägarna till detta teamutrymme kan ändra dess åtkomstnivå. Be en av dem.",
+    "settingsDenied": "Du kan inte ändra inställningarna för detta teamutrymme eller ta bort det. Be en av dess ägare.",
+    "joinDenied": "Du kan inte gå med i detta teamutrymme direkt. Be en av dess ägare.",
+    "requestDenied": "Detta teamutrymme tar inte emot förfrågningar om att gå med.",
+    "leaveDenied": "Du är med i detta teamutrymme via en grupp, så du kan inte lämna det."
   },
   "memberList": {
     "search": "Sök medlemmar",

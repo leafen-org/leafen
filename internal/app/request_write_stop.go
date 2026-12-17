@@ -179,6 +179,21 @@ type requestWriteNote struct {
 
 type requestWriteNoteContextKey struct{}
 
+// requestWriteAskerContextKey holds the note of the request an inner
+// operation runs for (serveInnerOperation): what the operation keeps is that
+// request's too, or an agent's call the server's stop then ended would be
+// told that nothing of it was kept, and made again.
+type requestWriteAskerContextKey struct{}
+
+// carryRequestWriteNote is to, an inner operation's context, naming the
+// request it runs for, whose context is from.
+func carryRequestWriteNote(from, to context.Context) context.Context {
+	if note, ok := from.Value(requestWriteNoteContextKey{}).(*requestWriteNote); ok {
+		return context.WithValue(to, requestWriteAskerContextKey{}, note)
+	}
+	return to
+}
+
 // noteRequestWriteKept notes a write kept for the request whose context
 // ctx is, or derives from, while it hasn't answered.
 func noteRequestWriteKept(ctx context.Context) {
@@ -290,7 +305,11 @@ func registerRequestWriteStop(event *core.ServeEvent) {
 			request.Set(requestWriteNoteKey, note)
 			request.Request = request.Request.WithContext(context.WithValue(request.Request.Context(), requestWriteNoteContextKey{}, note))
 			request.App = requestWriteApp{App: request.App, writes: requestWritesOf(request.App), note: note}
+			asker, inner := request.Request.Context().Value(requestWriteAskerContextKey{}).(*requestWriteNote)
 			err := request.Next()
+			if inner && note.committed.Load() && !asker.answered.Load() {
+				asker.committed.Store(true)
+			}
 			if !request.Written() && requestWriteStopped(request) {
 				return serverBusy(request)
 			}
@@ -309,12 +328,33 @@ func requestWriteStopped(event *core.RequestEvent) bool {
 	return note != nil && note.stopped.Load() && !note.committed.Load()
 }
 
-// stoppedRequestWriteAnswer is what a failed request is answered: busy when
-// the server's stop ended its write with none of it kept, else as it was.
-func stoppedRequestWriteAnswer(event *core.RequestEvent, status int, code, message string) (int, string, string) {
-	if status < http.StatusBadRequest || !requestWriteStopped(event) {
+// endedByServerStop is whether a request answered status is one to tell
+// busy for the server's stop: the stop ended its write with none of it kept,
+// or may be why it was answered so (stopMayBeWhy).
+func endedByServerStop(event *core.RequestEvent, status int) bool {
+	return status >= http.StatusBadRequest && (requestWriteStopped(event) || stopMayBeWhy(event, status))
+}
+
+// stoppedRequestAnswer is what a failed request of Leafen's own API is
+// answered when the server's stop ended it (endedByServerStop): told to come
+// again after the wait, in the busy answer's words — but for a failure other
+// than its write's, which says the server is away under its route's own code
+// (requestFailureStatus). Any other is as it was.
+func stoppedRequestAnswer(event *core.RequestEvent, status int, code, message string) (int, string, string) {
+	if !endedByServerStop(event, status) {
 		return status, code, message
 	}
+	busyStatus, busyCode, busyMessage := serverStopBusyAnswer(event)
+	if status >= http.StatusInternalServerError && !requestWriteStopped(event) {
+		return busyStatus, code, message
+	}
+	return busyStatus, busyCode, busyMessage
+}
+
+// serverStopBusyAnswer is the answer to a request the server's stop ended
+// with nothing of it kept, its wait and its connection's end set on it: the
+// one to a request that comes once the server is stopping.
+func serverStopBusyAnswer(event *core.RequestEvent) (int, string, string) {
 	header := event.Response.Header()
 	header.Set("Retry-After", requestAdmissionRetryAfter)
 	header.Set("Connection", "close")

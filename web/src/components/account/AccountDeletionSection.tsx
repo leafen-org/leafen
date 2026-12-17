@@ -21,6 +21,7 @@ import cardStyles from "./AccountCardDialog.module.css";
 import emailStyles from "./AccountEmailManagement.module.css";
 import devices from "./AccountDevices.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { ownKeptAccountWords, previewKeeping } from "@/lib/accountKeepingWords";
 import { ownWords } from "@/lib/textDirection";
 
 // Deleting one's own account: a row
@@ -152,7 +153,10 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
                       // A hold naming the person, not a workspace of theirs, says so.
                       : preview.blocker === "legal_hold_custodian"
                         ? t("accountDeletionLegalHoldPerson")
-                        : t("accountDeletionBlockedSharedOrganization")}
+                        // A service beside the pages keeps the account: which one, why, and what it says of it.
+                        : preview.blocker === "service_ownership" || preview.blocker === "service_legal_hold"
+                          ? ownKeptAccountWords(previewKeeping(preview))
+                          : t("accountDeletionBlockedSharedOrganization")}
                 </p>
               ) : (
                 <div className={deletionStyles.confirm}>

@@ -8,7 +8,9 @@ package app
 // member list count those with guest 0, its guests' card those with guest 1.
 // Versions that are Leafen's own (People's upkeep, a repeating template's or
 // an automation's page, an anonymous form response) are no one's activity,
-// and people who left aren't counted.
+// and people who left aren't counted. An app's own account, installed as a
+// member or a guest, is no person (integrationAccountSQL): neither listed nor
+// counted, its edits and views no one's activity, as the member list counts it.
 var workspaceAnalyticsPeopleSQL = workspaceGuestSharesSQL + `
 	SELECT [[workspace_owner]] AS [[user_id]], '` + workspaceRoleOwner + `' AS [[role]], 0 AS [[guest]]
 	FROM {{leafen_workspaces}} WHERE [[id]] = {:workspaceId}
@@ -16,8 +18,10 @@ var workspaceAnalyticsPeopleSQL = workspaceGuestSharesSQL + `
 	SELECT [[membership]].[[user_id]], ` + workspaceMemberRoleSQL + `, 0 FROM {{leafen_workspace_memberships}} [[membership]]
 	WHERE [[membership]].[[workspace_id]] = {:workspaceId}
 		AND [[membership]].[[user_id]] NOT IN (SELECT [[workspace_owner]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspaceId})
+		AND NOT ` + integrationAccountSQL("[[membership]].[[user_id]]") + `
 	UNION
-	SELECT [[account_id]], '` + workspaceRoleGuest + `', 1 FROM [[guest_share]] WHERE [[account_id]] IS NOT NULL`
+	SELECT [[account_id]], '` + workspaceRoleGuest + `', 1 FROM [[guest_share]]
+	WHERE [[account_id]] IS NOT NULL AND NOT ` + integrationAccountSQL("[[guest_share]].[[account_id]]")
 
 // workspaceAnalyticsEditSQL reads the page versions of the workspace that are
 // someone's edit from the moment the parameter since names: a discussion's

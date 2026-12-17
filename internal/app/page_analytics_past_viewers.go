@@ -37,7 +37,7 @@ func readPagePastViewers(event *core.RequestEvent) error {
 		!pageAnalyticsIdentityPattern.MatchString(input.PageID) ||
 		(input.RowID != "" && !pageAnalyticsIdentityPattern.MatchString(input.RowID)) ||
 		(input.ContainerID != "" && (input.RowID != "" || !pageAnalyticsIdentityPattern.MatchString(input.ContainerID))) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, firstNonempty(requestBodyProblem("page to read viewers of", err), pageAnalyticsTargetProblem("", input.PageID, input.RowID, input.ContainerID)))
 	}
 	viewers := []pageAnalyticsRecentViewer{}
 	answer := func() error {

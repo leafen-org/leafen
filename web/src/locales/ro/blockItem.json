@@ -258,7 +258,13 @@
     "replaceNamed": "Înlocuiește {{fileName}}",
     "loadFailed": "Fișierul nu s-a putut încărca.",
     "downloadBlocked": "Organizația ta blochează descărcarea fișierelor",
-    "downloadUnavailable": "Descărcare indisponibilă"
+    "downloadUnavailable": "Descărcare indisponibilă",
+    "saveCopyToDrive": "Salvează o copie în Drive",
+    "savingCopyToDrive": "Se salvează o copie a „{{name}}” în Drive-ul meu…",
+    "savedCopyToDrive": "Copie salvată în Drive-ul meu",
+    "openInDrive": "Deschide în Drive",
+    "copyToDriveFailed": "Nu am putut salva o copie în Drive.",
+    "copyToDriveNoRoom": "Drive-ul tău nu mai are spațiu, așa că copia nu a fost salvată."
   },
   "childPage": {
     "iconFailed": "Nu s-a putut schimba pictograma paginii",
@@ -630,12 +636,15 @@
     "phoneChoose": "Alege un fișier"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Afișat de această aplicație în propriul cadru; vede doar ce poate citi aplicația din această pagină.",
+    "mark": "Plugin de pagină",
+    "platformMark": "App",
+    "markNamed": "Plugin de pagină · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Afișat de acest plugin în propriul cadru; vede doar ce poate citi pluginul din această pagină.",
+    "platformMarkHint": "Afișat de această aplicație în propriul cadru; vede doar ce poate citi aplicația din această pagină.",
     "more": "Mai multe",
-    "loading": "Se deschide aplicația…",
-    "signedOut": "Blocurile de aplicații nu apar pe o pagină publicată.",
+    "loading": "Se deschide blocul…",
+    "signedOut": "Acest bloc nu apare pe o pagină publicată.",
     "openInLeafen": "Deschide în Leafen"
   },
   "blockEmpty": {

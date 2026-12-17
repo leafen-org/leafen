@@ -23,6 +23,7 @@ import type {
   EnterpriseOperationContext,
 } from "@/lib/enterpriseSettingsAdapter";
 import type { Session } from "@/types";
+import { emailListRefusal } from "./ssoEmailListRefusal";
 
 // The server's single sign-on (internal/app/sso_connections.go): its SSO
 // connections — each a SAML setting, the domains it signs in and a SCIM
@@ -46,7 +47,8 @@ export const ssoConnectionsApi = {
     request<{ id: string; name: string }>(connectionPath(connectionId), json("PATCH", { name }), session),
   remove: (session: Session, connectionId: string) => request<void>(connectionPath(connectionId), { method: "DELETE" }, session),
   setAdministrators: (session: Session, connectionId: string, emails: string[]) =>
-    request<{ administrators: SSOConnectionAdministrator[] }>(`${connectionPath(connectionId)}/administrators`, json("PUT", { emails }), session),
+    request<{ administrators: SSOConnectionAdministrator[] }>(`${connectionPath(connectionId)}/administrators`, json("PUT", { emails }), session)
+      .catch((error: unknown) => { throw emailListRefusal(error, emails, "administrators"); }),
   dismissNotice: (session: Session, noticeId: string) =>
     request<void>(`/admin/sso/notices/${encodeURIComponent(noticeId)}/dismiss`, { method: "POST" }, session),
   addDomain: (session: Session, domain: string, connectionId: string) =>
@@ -57,14 +59,26 @@ export const ssoConnectionsApi = {
   removeDomain: (session: Session, domain: string) => request<void>(domainPath(domain), { method: "DELETE" }, session),
   listGroups: (session: Session, connectionId: string, signal?: AbortSignal) =>
     request<CompanyGroupList>(`/admin/sso/company-groups?connection=${encodeURIComponent(connectionId)}`, { signal }, session),
-  readGroup: (session: Session, groupId: string, signal?: AbortSignal) =>
-    request<CompanyGroup>(`/admin/sso/company-groups?groupId=${encodeURIComponent(groupId)}`, { signal }, session),
+  // Every one of the group's people, a window at a time to the last: what
+  // the members dialog holds is saved whole as the group's list.
+  readGroupMembers: async (session: Session, groupId: string, signal?: AbortSignal) => {
+    const people: SSOConnectionAdministrator[] = [];
+    let cursor = "";
+    do {
+      const group = await request<CompanyGroup>(`/admin/sso/company-groups?groupId=${encodeURIComponent(groupId)}`
+        + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""), { signal }, session);
+      people.push(...(group.members ?? []));
+      cursor = group.hasMore && group.nextCursor ? group.nextCursor : "";
+    } while (cursor);
+    return people;
+  },
   createGroup: (session: Session, connectionId: string, name: string) =>
     request<CompanyGroup>(`${connectionPath(connectionId)}/company-groups`, json("POST", { name }), session),
   renameGroup: (session: Session, groupId: string, name: string) => request<CompanyGroup>(groupPath(groupId), json("PATCH", { name }), session),
   removeGroup: (session: Session, groupId: string) => request<void>(groupPath(groupId), { method: "DELETE" }, session),
   setGroupMembers: (session: Session, groupId: string, emails: string[]) =>
-    request<CompanyGroup>(`${groupPath(groupId)}/members`, json("PUT", { emails }), session),
+    request<CompanyGroup>(`${groupPath(groupId)}/members`, json("PUT", { emails }), session)
+      .catch((error: unknown) => { throw emailListRefusal(error, emails, "group"); }),
 };
 
 /**

@@ -8,8 +8,8 @@ import (
 // and its lead, and its first lines are what didn't come at all (2026-11-20,
 // the person: what matters — values that didn't move, failures — at the
 // top): what the tool said it couldn't carry, the files not copied, the
-// comments Notion didn't give, a people mapping that didn't finish, what
-// changed meanwhile and the problems the scan found. Then what didn't come
+// comments Notion didn't give, a people mapping that didn't finish, the people
+// not invited, what changed meanwhile and the problems the scan found. Then what didn't come
 // whole, each why with the pages it was on folded under it; who made what;
 // what no move brings; what stays at Leafen's defaults; the forms; and how
 // the comments and people went. The check against Notion follows it, then
@@ -24,7 +24,9 @@ var notionMigrationReportGeneralCodes = map[string]bool{
 	notionMigrationAgendaAutomationsNotMoved: true,
 }
 
-// renderNotionMigrationReportNotMoved writes the section.
+// renderNotionMigrationReportNotMoved writes the section. What a tool said it
+// couldn't carry is its words, the files it names ("Projects/Later.md") names
+// (notionMigrationReportWords).
 func renderNotionMigrationReportNotMoved(
 	line func(string, ...any), language string, text map[string]string, plan notionMigrationPlan,
 	summary notionMigrationSummary, report notionMigrationRunReport, job notionImportJob, origin notionMigrationOrigin,
@@ -32,15 +34,18 @@ func renderNotionMigrationReportNotMoved(
 ) {
 	line("## %s", text["notMoved"])
 	for _, loss := range origin.Losses {
-		line("- "+text["toolLoss"], loss.What, loss.Count, cmpOr(loss.Why, "—"))
+		line("- "+text["toolLoss"], notionMigrationReportWords(loss.What), loss.Count, notionMigrationReportWords(cmpOr(loss.Why, "—")))
 	}
-	writeNotionMigrationReportGroups(line, language, 0, notionMigrationReportFileGroups(details, text))
+	writeNotionMigrationReportGroups(line, language, 0, notionMigrationReportFileGroupsWith(details, text, notionMigrationReportWords))
 	missedComments, saidComments := notionMigrationReportCommentLines(language, text, report, origin.Tool, details.Resolved, details.PageThreads)
 	for _, comment := range missedComments {
 		line("- %s", comment)
 	}
 	if report.PeopleError != "" {
 		line("- "+text["people"], report.PeopleError)
+	}
+	for _, people := range notionMigrationNotInvitedLines(language, details.NotInvited) {
+		line("- %s", people)
 	}
 	if report.ChangedMeanwhile > 0 {
 		line("- "+text["changedMeanwhile"], report.ChangedMeanwhile)
@@ -84,7 +89,10 @@ func renderNotionMigrationReportNotMoved(
 	}
 	agenda(false)
 	renderNotionImportNotWhole(line, language, text, job.Report, details.Issues)
-	notionMigrationPeopleReport(language, text["importerAuthored"], importerAuthored, plan, summary, line)
+	notionMigrationPeopleReport(language, text["importerAuthored"], importerAuthored, plan, summary, details.NotInvited, line)
+	for _, mail := range details.InviteMail.lines(language, details.Place) {
+		line("- %s", mail)
+	}
 	agenda(true)
 	// Notion's API has no page layouts (its help "Layouts"; read 2026-10-12),
 	// page formats, a simple table block's colors and column widths, or a

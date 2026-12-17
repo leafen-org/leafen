@@ -117,7 +117,7 @@ func interactiveAutomationBlockFingerprints(app core.App, pageID string, doc *cr
 	for _, id := range ids {
 		block, exists := metadata[id]
 		if !exists {
-			return nil, errInteractiveAutomationConflict
+			return nil, errAutomationUndoBlockGone
 		}
 		value, err := json.Marshal(struct {
 			Block structuralBlockMetadata
@@ -134,10 +134,14 @@ func interactiveAutomationBlockFingerprints(app core.App, pageID string, doc *cr
 func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
 	progress *interactiveAutomationProgress) (graphMutationInput, error) {
 	input := graphMutationInput{}
-	if progress == nil || (len(progress.UndoBlocks) == 0 && len(progress.CopyJobs) == 0 && len(progress.UndoRows) == 0 && len(progress.UndoArchives) == 0 &&
-		len(progress.UndoIcons) == 0) ||
-		progress.Undone || progress.PendingCopyJob != "" {
-		return input, errInteractiveAutomationConflict
+	switch {
+	case progress != nil && progress.Undone:
+		return input, automationRunRefused("it was undone already")
+	case progress != nil && progress.PendingCopyJob != "":
+		return input, automationRunRefused("it is still copying its blocks; undo waits for that to finish")
+	case progress == nil || (len(progress.UndoBlocks) == 0 && len(progress.CopyJobs) == 0 && len(progress.UndoRows) == 0 && len(progress.UndoArchives) == 0 &&
+		len(progress.UndoIcons) == 0):
+		return input, automationRunRefused("it changed nothing to undo")
 	}
 	if len(progress.UndoBlocks) == 0 && len(progress.CopyJobs) == 0 {
 		return input, nil
@@ -158,7 +162,7 @@ func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
 			}
 			for _, item := range items {
 				if item.Fingerprint == "" || item.TargetID == "" {
-					return input, errInteractiveAutomationConflict
+					return input, errAutomationUndoBlockGone
 				}
 				undoBlocks[item.TargetID] = item.Fingerprint
 			}
@@ -177,7 +181,7 @@ func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
 		return input, err
 	}
 	if len(events) > pageHistoryMaxReplayEvents {
-		return input, errInteractiveAutomationConflict
+		return input, automationRunRefused("the page changed too many times since it ran for undo to tell its changes apart")
 	}
 	for _, event := range events {
 		ownCopy := false
@@ -191,7 +195,7 @@ func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
 			continue
 		}
 		if event.Kind == pageHistoryEventRewrite {
-			return input, errInteractiveAutomationConflict
+			return input, automationRunRefused("the page was restored or replaced since it ran")
 		}
 		if event.Kind != pageHistoryEventGraph {
 			continue
@@ -202,11 +206,11 @@ func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
 		}
 		// A later database change must not disappear with a copied database.
 		if len(progress.CopyJobs) > 0 && (len(payload.Databases) > 0 || len(payload.Rows) > 0) {
-			return input, errInteractiveAutomationConflict
+			return input, automationRunRefused("a database on the page changed since it ran, which undoing its copy would take away")
 		}
 		for _, delta := range payload.GraphDeltas {
 			if _, inserted := undoBlocks[delta.BlockID]; inserted && delta.Moved {
-				return input, errInteractiveAutomationConflict
+				return input, errAutomationUndoBlockChanged
 			}
 		}
 	}
@@ -226,14 +230,14 @@ func interactiveAutomationUndoInput(app core.App, pageID string, doc *crdt.Doc,
 	for id, block := range metadata {
 		if _, ownedParent := undoBlocks[block.ParentID]; ownedParent {
 			if _, ownedChild := undoBlocks[id]; !ownedChild {
-				return input, errInteractiveAutomationConflict
+				return input, errAutomationUndoBlockChanged
 			}
 		}
 	}
 
 	for _, id := range ids {
 		if fingerprints[id] != undoBlocks[id] {
-			return input, errInteractiveAutomationConflict
+			return input, errAutomationUndoBlockChanged
 		}
 
 		if _, insertedParent := undoBlocks[metadata[id].ParentID]; !insertedParent {

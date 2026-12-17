@@ -115,6 +115,8 @@
     "deletedPageForever": "Excluída permanentemente",
     "legalHoldKeepsPage": "Uma retenção legal ativa protege esta página, então ela não pode ser excluída. Ela poderá ser excluída quando a retenção for liberada.",
     "couldntDeletePageForever": "Não foi possível excluir a página",
+    "pageGoneMeanwhile": "Enquanto isso, esta página foi excluída permanentemente em outro lugar, ou você não pode mais abri-la.",
+    "destinationGoneMeanwhile": "Enquanto isso, a página para a qual você está movendo o item foi excluída permanentemente, ou você não pode mais abri-la.",
     "couldntChangePageLock": "Não foi possível alterar o bloqueio da página",
     "couldntChangeLockForMe": "Não foi possível alterar o bloqueio da página para você",
     "copiedContents": "Conteúdo da página copiado",
@@ -220,6 +222,17 @@
     "sprintsDetail": "Os sprints do {{name}} estão conectados. Deixá-los para trás pode causar problemas após a separação.",
     "sprintsAlone": "Excluir somente {{name}}",
     "sprintsBoth": "Excluir os sprints do {{name}} também"
+  },
+  "trashRows": {
+    "titleOne": "Mover este item para a lixeira?",
+    "titleMany": "Mover estes itens para a lixeira?",
+    "detailOne_one": "{{count}} subitem abaixo dele também vai para a lixeira",
+    "detailOne_many": "{{count}} subitens abaixo dele também vão para a lixeira",
+    "detailOne_other": "{{count}} subitens abaixo dele também vão para a lixeira",
+    "detailMany_one": "{{count}} subitem abaixo deles também vai para a lixeira",
+    "detailMany_many": "{{count}} subitens abaixo deles também vão para a lixeira",
+    "detailMany_other": "{{count}} subitens abaixo deles também vão para a lixeira",
+    "detailUncounted": "Os subitens abaixo dele também vão para a lixeira"
   },
   "phone": {
     "page": "Página",

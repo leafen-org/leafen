@@ -14,12 +14,21 @@ import (
 
 // Trash and restore are content graph mutations of the row's container page
 // without graph operations: the page revision moves, so query results and
-// other open pages read the database again.
+// other open pages read the database again. Whoever may change the row may
+// move it to the trash and bring it back, as a page's editor does a page:
+// its database's editors, and one it is shared with to edit on its own,
+// the database theirs to read only.
 func (p *pocketBaseYgoPersistence) changeDatabaseRowTrash(
-	ctx context.Context,
-	principalID, rowID string,
-	input databaseRowPageActionInput,
-	trash bool,
+	ctx context.Context, principalID, rowID string, input databaseRowPageActionInput, trash bool,
+) (databaseRowPageActionResponse, error) {
+	return p.changeDatabaseRowTrashMade(ctx, principalID, rowID, input, trash, pageStateChange{})
+}
+
+// changeDatabaseRowTrashMade is changeDatabaseRowTrash for a change its
+// person's device kept (made), which goes unless the row's trash was changed
+// since (page_state_changes.go).
+func (p *pocketBaseYgoPersistence) changeDatabaseRowTrashMade(
+	ctx context.Context, principalID, rowID string, input databaseRowPageActionInput, trash bool, made pageStateChange,
 ) (databaseRowPageActionResponse, error) {
 	action := "restore"
 	if trash {
@@ -34,12 +43,17 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrash(
 		return databaseRowPageActionResponse{}, err
 	}
 	current := databaseRowPageAuthority{}
+	// Whether they change the row by its own share alone, the database theirs
+	// to read only: its sub-items are then each their own
+	// (database_row_trash_by_share.go).
+	byOwnShare := false
 	// The rows the event puts in the trash or brings back, and those naming
 	// them, which the change names (database_row_changed_reads.go).
 	var changedRows []string
+	changeID := databaseRowPageActionIdentity(action, principalID, rowID, input.RequestID)
 	receipt, err := p.applyContentGraphMutationContext(
 		ctx, principalID, preliminary.ContainerPageID,
-		graphMutationInput{MutationID: databaseRowPageActionIdentity(action, principalID, rowID, input.RequestID)},
+		graphMutationInput{MutationID: changeID},
 		contentGraphMutationHooks{
 			HistoryRows: []pageHistoryRowChange{{ID: rowID, Change: historyChange}},
 			ChangedRows: func() []string { return changedRows },
@@ -51,15 +65,23 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrash(
 				if authority.ContainerPageID != preliminary.ContainerPageID {
 					return pageAuthorization{}, errDatabaseRowPageConflict
 				}
-				return authorizeRowDatabase(txApp, principalID, authority, permissionWorkspaceWrite)
+				// Its database's editors, and one the row is shared with to edit on its own.
+				page, own, err := authorizeRowChange(txApp, principalID, authority, permissionWorkspaceWrite)
+				byOwnShare = own
+				return page, err
 			},
-			ResolveRequestHash: func(_ core.App, _ pageAuthorization, _ *crdt.Doc) (string, error) {
-				return databaseRowPageActionRequestHash(action, rowID, input), nil
+			ResolveRequestHash: func(txApp core.App, page pageAuthorization, _ *crdt.Doc) (string, error) {
+				return databaseRowActionKnownHash(txApp, page, action, changeID, rowID, input)
 			},
 			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				authority, err := authorizeDatabaseRowPageInTrash(txApp, principalID, rowID, permissionWorkspaceWrite)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
+				}
+				if goes, err := admitPageStateChange(txApp, rowID, pageStateTrash, made, (authority.TrashedAt != 0) == trash); err != nil {
+					return contentGraphMutationPreparation{}, err
+				} else if made.Kept && !goes {
+					return contentGraphMutationPreparation{Deferred: true}, nil
 				}
 				switch {
 				case input.AsHeld && (authority.TrashedAt != 0) == trash:
@@ -78,21 +100,32 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrash(
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				if trash {
-					_, err := trashDatabaseRowEvent(txApp, current, principalID, time.Now().UTC())
-					if err == nil {
-						changedRows, err = databaseRowTrashEventAsRead(txApp, current.RowID)
+					trashEvent := trashDatabaseRowEvent
+					if byOwnShare {
+						trashEvent = trashDatabaseRowEventByShare
 					}
-					return err
+					if _, err := trashEvent(txApp, current, principalID, time.Now().UTC()); err != nil {
+						return err
+					}
+					changedRows, err = databaseRowTrashEventAsRead(txApp, current.RowID)
+					return errors.Join(err, notePageStateChange(txApp, current.RowID, pageStateTrash, made))
 				}
 				root, err := databaseRowTrashEventRoot(current)
 				if err != nil {
 					return err
 				}
+				if byOwnShare {
+					if err := databaseRowTrashEventChangedByShare(txApp, principalID, root); err != nil {
+						return err
+					}
+				}
 				if changedRows, err = databaseRowTrashEventAsRead(txApp, root); err != nil {
 					return err
 				}
-				_, err = restoreDatabaseRowEvent(txApp, root, principalID, time.Now().UTC())
-				return err
+				if _, err = restoreDatabaseRowEvent(txApp, root, principalID, time.Now().UTC()); err != nil {
+					return err
+				}
+				return notePageStateChange(txApp, root, pageStateTrash, made)
 			},
 		},
 	)
@@ -138,7 +171,7 @@ func (p *pocketBaseYgoPersistence) serveDatabaseRowTrashChange(event *core.Reque
 	// had no time to read the row's revision first.
 	rowID, input, err := bindDatabaseRowActionAsHeld(event)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the trash details.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the trash details.", refusalReason(err)))
 	}
 	if refused, err := refuseDatabaseRowActionUnread(event, "trash", input); refused {
 		return err
@@ -151,10 +184,11 @@ func (p *pocketBaseYgoPersistence) serveDatabaseRowTrashChange(event *core.Reque
 		// A page of a data source in the trash comes out of it to private pages.
 		response, err = p.restoreTrashedSourceRow(event, user.Id, rowID, input)
 	default:
-		response, err = p.changeDatabaseRowTrash(event.Request.Context(), user.Id, rowID, input, trash)
+		response, err = p.changeDatabaseRowTrashMade(event.Request.Context(), user.Id, rowID, input, trash, databaseRowActionMade(input))
 	}
-	if !trash && errors.Is(err, errDatabaseRowPageNotFound) {
-		// A deleted template comes back from the trash as a row does.
+	if !trash && errors.Is(err, errDatabaseRowPageNotFound) && !errors.Is(err, errDatabaseRowPageReadOnly) {
+		// A deleted template comes back from the trash as a row does; a row
+		// read but not theirs to bring back is told so.
 		response, err = changeDatabaseTemplateTrash(event.App, user.Id, rowID, input.ExpectedAuthorityRevision, false)
 	}
 	if err != nil {
@@ -178,7 +212,7 @@ func deleteDatabaseRowPagePermanently(event *core.RequestEvent) error {
 	}
 	rowID, input, err := bindDatabaseRowPageAction(event)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the permanent deletion details.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the permanent deletion details.", refusalReason(err)))
 	}
 	if refused, err := refuseDatabaseRowActionUnread(event, "delete-permanently", input); refused {
 		return err

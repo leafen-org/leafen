@@ -49,12 +49,14 @@ func (r *durableJobRunner) createNotionImportConnection(event *core.RequestEvent
 	}
 	var input notionImportConnectionInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the connection details.", bodyRefusalReason("connection", err)))
 	}
+	// Notion answers in its own time, and may ask to be asked again; kept after it is the one connection.
+	giveTurnsBack(event.Request)
 	connection, created, err := saveNotionImportConnection(event.Request.Context(), event.App, user.Id, workspaceID, input)
 	switch {
 	case errors.Is(err, errNotionConnectionInputInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the connection details.", refusalReason(err)))
 	case errors.Is(err, errNotionConnectionRequestReused):
 		return apiError(event, http.StatusConflict, errorCodeJobIdentityReused, "The request ID was used for a different connection.")
 	case errors.Is(err, errNotionConnectionReadFailed):
@@ -86,13 +88,17 @@ var (
 // import screen's hidden field sends, and what an agent hands over from its
 // conversation (mcp_notion_migration_connect.go).
 // The same request id answers the connection it made (created false), and
-// any other error is Notion's (notionProviderAPIError).
+// any other error is Notion's (notionProviderAPIError): a wait Notion asks
+// for is waited out within the request, and one too long for it is answered
+// at once with how long it is.
 func saveNotionImportConnection(ctx context.Context, app core.App, owner, workspaceID string, input notionImportConnectionInput) (storedNotionImportConnection, bool, error) {
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.Token = strings.TrimSpace(input.Token)
 	input.Label = strings.TrimSpace(input.Label)
 	if input.RequestID == "" || len([]rune(input.RequestID)) > 255 || input.Token == "" || len(input.Token) > 4096 || input.Label == "" || len([]rune(input.Label)) > 255 {
-		return storedNotionImportConnection{}, false, errNotionConnectionInputInvalid
+		// The token is named, never said.
+		return storedNotionImportConnection{}, false, refuse(errNotionConnectionInputInvalid, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, 255),
+			textFieldProblem("label", input.Label, 255, true), "token is the Notion connection's, 1 to 4096 bytes"))
 	}
 	requestHash := notionConnectionRequestHash(workspaceID, input)
 	if existing, err := loadNotionConnectionByRequest(app, owner, input.RequestID); err == nil {
@@ -104,13 +110,13 @@ func saveNotionImportConnection(ctx context.Context, app core.App, owner, worksp
 		return storedNotionImportConnection{}, false, failedBecause(errNotionConnectionReadFailed, err)
 	}
 
-	validateContext, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
 	// The connection is named by the names Notion gives it — the
 	// integration's and its workspace's (connectionName); the client's label,
 	// in the person's words, stands in only when Notion gives none
 	// (2026-10-26: every connection read "Leafen Notion import" in English).
-	notionName, err := newNotionProviderClient(input.Token).connectionName(validateContext)
+	client, asking, cancel := newNotionProviderClient(input.Token).awaited(ctx, notionProviderAwaitedMost)
+	defer cancel()
+	notionName, err := client.connectionName(asking)
 	if err != nil {
 		return storedNotionImportConnection{}, false, err
 	}
@@ -196,16 +202,18 @@ func (r *durableJobRunner) readNotionImportScope(event *core.RequestEvent) error
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotionImportConnectionFailed, "Couldn't open the connection.", err)
 	}
-	requestContext, cancel := context.WithTimeout(event.Request.Context(), 30*time.Second)
+	requestContext, cancel := context.WithTimeout(event.Request.Context(), notionProviderAwaitedMost)
 	defer cancel()
 	started := time.Now()
+	// Notion answers in its own time, and may ask to be asked again; nothing is kept.
+	giveTurnsBack(event.Request)
 	scope, err := r.notionProviderClient(connection.ID, token).searchRoots(
 		requestContext,
 		strings.TrimSpace(event.Request.URL.Query().Get("cursor")),
 		event.Request.URL.Query().Get("query"),
 	)
 	if err != nil {
-		return notionProviderAPIError(event, err, "Notion no longer accepts this connection's token.",
+		return notionProviderAPIError(event, err, notionImportSavedTokenRejected,
 			r.notionProviderAdmission.askedToWaitSince(connection.ID, started))
 	}
 	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceWrite); isPermissionDenied(err) {

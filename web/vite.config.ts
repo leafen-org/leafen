@@ -9,7 +9,7 @@ import { prismStartScriptLookup } from "./scripts/prism-start-script-lookup.mjs"
 import { yjsRootTypeKeyLookup } from "./scripts/yjs-root-type-key-lookup.mjs";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
 
 import { writeServiceWorkerPrecache } from "./scripts/generate-sw-precache.mjs";
 import { startChunks } from "./scripts/start-chunks.mjs";
@@ -17,6 +17,8 @@ import { composedSheetImports } from "./scripts/composed-sheets-once.mjs";
 import { firstScreenSplit, shippedStyleRules } from "./scripts/shipped-bundle-rules.mjs";
 import { firstScreenFontPreload } from "./scripts/first-screen-font-preload.mjs";
 import { pageOwnParts } from "./scripts/page-own-parts.mjs";
+import { appIconAddressesPlugin } from "./scripts/app-icon-addresses.mjs";
+import { carriedDocumentFaces, carriedLocaleBundles } from "./scripts/carried-parts.mjs";
 
 // The worker's precache list and build generation go into the folder the
 // build wrote, wherever --outDir put it.
@@ -79,16 +81,29 @@ export default defineConfig({
     firstScreenFontPreload(__dirname),
     // What the loading screen needs, in the page itself (page-own-parts.mjs).
     pageOwnParts(__dirname),
+    // The app's icons at addresses that change with their pictures (app-icon-addresses.mjs).
+    appIconAddressesPlugin(__dirname),
     // What ships keeps the hover, height and first-screen rules (shipped-bundle-rules.mjs).
     shippedStyleRules(), firstScreenSplit(__dirname),
     // A sheet composed from ships once, ahead of the sheets that compose from it (composed-sheets-once.mjs).
-    composedSheetImports(resolve(__dirname, "src"))],
+    composedSheetImports(resolve(__dirname, "src")),
+    // An app carrying some of the screens' parts keeps only its language bundles and faces (carried-parts.mjs).
+    carriedLocaleBundles(), carriedDocumentFaces()],
   resolve: {
     alias: { "@": resolve(__dirname, "src") },
-    dedupe: ["yjs"],
+    // React too for the shared layer's parts the pages draw (shared-web), which
+    // import it from outside this folder: one React, this app's.
+    dedupe: ["yjs", "react"],
   },
   build: {
     manifest: true,
+    // The styles are written for browsers that read :has(): Chrome, Edge and
+    // Safari read it before the default target's versions, Firefox from 121.
+    // Told Firefox 114, the minifier made each selector list holding a :has()
+    // one :is(), every selector in it taking the list's highest specificity
+    // and leaving the browser's lookup by class and its ancestor filter
+    // (2026-12-12). The scripts keep the default target.
+    cssTarget: ["chrome111", "edge111", "firefox121", "safari16.4", "ios16.4"],
     // Vite gzips every output file only to print a size table; nothing reads it, so builds skip it.
     reportCompressedSize: false,
     // The code a start needs in a few files, not hundreds (start-chunks.mjs).
@@ -97,6 +112,8 @@ export default defineConfig({
   server: {
     port: 3000,
     strictPort: true,
+    // The thin layer every app on the server shares lives beside the app (shared-web).
+    fs: { allow: [searchForWorkspaceRoot(__dirname), resolve(__dirname, "../shared-web")] },
     // The server serves the third-party notices of its own edition (embed.go).
     proxy: { "/api": "http://127.0.0.1:8787", "/THIRD-PARTY-NOTICES.txt": "http://127.0.0.1:8787" },
   },

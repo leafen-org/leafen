@@ -165,17 +165,17 @@ func createWorkspaceWithWelcome(event *core.RequestEvent, ygo *pocketBaseYgoPers
 	}
 	var input workspaceCreateInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the workspace details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace details.", bodyRefusalReason("workspace", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.Name = strings.TrimSpace(input.Name)
 	if input.RequestID == "" || len(input.RequestID) > maxWorkspaceCreationRequestIDLength ||
 		input.Name == "" || len([]rune(input.Name)) > maxWorkspaceCreationNameRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the workspace details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace details.", workspaceCreateProblem(input)))
 	}
 	welcome, valid := normalizeWorkspaceWelcomePage(input.WelcomePage)
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the workspace details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace details.", workspaceWelcomePageProblem(input.WelcomePage)))
 	}
 	// A workspace that starts from an import has no welcome page.
 	if input.SkipDefaultPages {

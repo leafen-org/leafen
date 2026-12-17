@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Fragment, memo, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent,
+  Fragment, memo, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent,
   type ReactNode
 } from "react";
 import type { DbProperty, Page } from "@/lib/types";
@@ -10,6 +10,7 @@ import { AddHereTip, HandleTip, IconTipButton } from "../IconTipButton";
 import { optionKeyName } from "@/lib/keyboardShortcuts";
 import { PageIconGlyph } from "../page/PageIcon";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
+import { DatabaseOwnValueContext } from "./databaseNewRowControl";
 import { OTHER_ROWS_LOOKUPS, PropertyCell, liveCellWays } from "./PropertyCell";
 import { LOCAL_PROPERTY_CELL_TYPES, type PropertyCellEnvironment, type PropertyCellSnapshot } from "./propertyCellTypes";
 import styles from "./databaseSheet";
@@ -26,13 +27,17 @@ import { TimelineTableColumnHead } from "./TimelineTableColumnHead";
 import { sameOwnRowValues, useLiveWays } from "./memoizedViewItems";
 import { readsOtherRows } from "./otherRowsRead";
 import { holdMeasure } from "./heldStyleWrites";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useRowNameTyped } from "./rowNameTyped";
 import { TimelineTableCell, TimelineTableNameCell, type TimelineTableCellWays } from "./TimelineTableCell";
+import { rollPageToOpenedCell } from "./tableCellReveal";
 import { toolsCellKey, useCellToolsShown, type CellToolsShown } from "./cellToolsShown";
 import { TableCellValueTools, shownValueText, type TableCellValueReading } from "./TableCellValueTools";
 import { useKeysHideRowTools } from "./useKeysHideRowTools";
 import { tablePart } from "./tableInteractionModel";
 import { useTimelineTableRange, type TimelineTableCells } from "./useTimelineTableRange";
+import { rowValuesReadOnly } from "./rowValuesLocked";
+import { useTimelineTableNoResults } from "./TimelineTableNoResults";
 
 export type TimelineHierarchyRow = {
   row: Page;
@@ -105,14 +110,27 @@ export function TimelineSubitemControls({
   );
 }
 
-/** The title of a row just made here, ready for typing; `byKey` says Enter or Esc closed it, not a press elsewhere, `escaped` Esc. */
-export function NewRowTitle({ row, label, onCommit }: { row: Page; label: string; onCommit(value: string, byKey: boolean, escaped: boolean): void }) {
-  const [value, setValue] = useState(row.title), finished = useRef(false), typed = useRef(false);
+/**
+ * The title of a row just made here, ready for typing; `byKey` says Enter or Esc closed it, not a press elsewhere, `escaped` Esc.
+ * In the table's pane (`inPane`), which scrolls only sideways, it takes the caret without rolling anything and the page
+ * brings its line into view as an opened cell's (rollPageToOpenedCell): left to the caret's own roll, a row made while
+ * the pane was still as short as the view it replaced (a search's empty view's "+ 새 페이지" over many rows) rolled the
+ * pane down its own rows instead of the page, the table's head with them, out of its place over the rows.
+ */
+export function NewRowTitle({ row, label, onCommit, inPane = false }: { row: Page; label: string; inPane?: boolean; onCommit(value: string, byKey: boolean, escaped: boolean): void }) {
+  const [value, setValue] = useState(row.title), finished = useRef(false), typed = useRef(false), name = useRowNameTyped(row.id);
+  const field = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (!inPane || !field.current) return;
+    field.current.focus({ preventScroll: true });
+    rollPageToOpenedCell(field.current);
+  }, [inPane]);
   // Until typed into it shows the title as it is: opened again by ⌘Z, the title taken back arrives after it opens.
   if (!typed.current && value !== row.title) setValue(row.title);
-  function finish(byKey: boolean, escaped = false) { if (!finished.current) { finished.current = true; onCommit(value, byKey, escaped); } }
-  return <input autoFocus className={styles.timelineNewRowTitle} value={value} aria-label={label} placeholder={label}
-    onChange={event => { typed.current = true; setValue(event.currentTarget.value); }} onBlur={() => finish(false)} onPointerDown={event => event.stopPropagation()}
+  function finish(byKey: boolean, escaped = false) { if (!finished.current) { finished.current = true; name.flush(); onCommit(value, byKey, escaped); } }
+  return <input ref={field} autoFocus={!inPane} className={styles.timelineNewRowTitle} value={value} aria-label={label} placeholder={label}
+    onChange={event => { typed.current = true; setValue(event.currentTarget.value); name.typed(event.currentTarget.value, imeComposing(event.nativeEvent as InputEvent)); }}
+    onCompositionEnd={event => name.typed(event.currentTarget.value)} onBlur={() => finish(false)} onPointerDown={event => event.stopPropagation()}
     onKeyDown={event => { event.stopPropagation(); if (fieldEnter(event) || event.key === "Escape") { event.preventDefault(); finish(true, event.key === "Escape"); } }} />;
 }
 
@@ -188,6 +206,8 @@ export function TimelineTableRows({
   cells?: TimelineTableCells;
 }) {
   const grouped = lanes.groups.length > 0;
+  // A search or filter leaving it no row: the table's two actions in place of "+ 새로 만들기".
+  const noResults = useTimelineTableNoResults(!grouped && items.length === 0, lanes.kinds.length + 1, onCreate);
   const moving = reorder?.moves ? reorder : undefined, choose = useChooseCard(), chooseLines = useChooseCards();
   // A grouped table's first head and its columns' names stand beside the
   // month and the days, held at the page's top with them as it scrolls.
@@ -263,7 +283,10 @@ export function TimelineTableRows({
     return () => { active = false; dropFirst(); observer.disconnect(); };
   }, [lanes, items, onLaneHeightsChange]);
   return (
-    <div className={styles.timelineTablePane} data-timeline-table-pane="true" data-grouped={grouped ? "true" : undefined} aria-label={props.t("timelineView:table.ariaLabel")}>
+    // It scrolls only sideways: its rows stand beside their bars, the page scrolling them both, so anything that
+    // rolls it down (a caret's or a find's roll to a row under its foot) is put back at once.
+    <div className={styles.timelineTablePane} data-timeline-table-pane="true" data-grouped={grouped ? "true" : undefined} aria-label={props.t("timelineView:table.ariaLabel")}
+      onScroll={(event) => { if (event.currentTarget.scrollTop) event.currentTarget.scrollTop = 0; }}>
       {grouped ? null : <div className={styles.timelineTableHead} data-sticky-head="">{heads()}</div>}
       <div ref={rowsRef} className={styles.timelineTableRows} role="grid" onPaste={range.paste}
         onPointerOver={(event) => { if (rowsRef.current?.dataset.keysPressed !== "true") cellTools.pointerOver(event.target); }}
@@ -289,10 +312,10 @@ export function TimelineTableRows({
             line={lineOf.get(item.line ?? item.row.id) ?? 0} openIn={openRowIn} closes={Boolean(onCloseRow)}
             moves={Boolean(moving)} rowRef={moving?.row(item.line ?? item.row.id).ref} dragging={moving?.dragging === (item.line ?? item.row.id)} />;
         })}
-        {onCreate && !grouped ? <button type="button" className={styles.timelineTableCreate} style={{ gridRow: lanes.kinds.length + 1 }}
-          onClick={onCreate}><Plus size="small" aria-hidden="true" />{props.t("timelineView:toolbar.createInCanvas")}</button> : null}
+        {noResults ?? (onCreate && !grouped ? <button type="button" className={styles.timelineTableCreate} style={{ gridRow: lanes.kinds.length + 1 }}
+          onClick={onCreate}><Plus size="small" aria-hidden="true" />{props.t("timelineView:toolbar.createInCanvas")}</button> : null)}
         {/* Under "+ 새로 만들기" a 36px row of its calculations, a title's "계산" at its end. */}
-        {summary && !grouped ? <div className={styles.timelineTableSummary} style={{ gridRow: lanes.kinds.length + (onCreate ? 2 : 1) }}>
+        {summary && !grouped ? <div className={styles.timelineTableSummary} style={{ gridRow: lanes.kinds.length + (onCreate || noResults ? 2 : 1) }}>
           {summary(columns.map((column) => `${column.width}px`).join(" "))}</div> : null}
       </div>
     </div>
@@ -373,6 +396,12 @@ function sameCellSnapshot(before: PropertyCellSnapshot | undefined, after: Prope
  */
 const TimelineTableRow = memo(function TimelineTableRow({ item, title, editingNew, columns, cellSnapshot, cellWays, cellsReadOnly,
   context, ways, adds, moves, rowRef, dragging, line, openIn, closes }: TimelineTableRowProps) {
+  // Its values only show where the table does, but for an item shared with the reader to edit on its own (rowValuesReadOnly).
+  const shownOnly = (type?: string) => rowValuesReadOnly(cellsReadOnly, item.row, type);
+  // A value its page draws its own way ("내 작업"'s source) is shown so, never written here, its link pressed and a press
+  // beside it doing nothing, as a table's (DatabaseOwnValueContext).
+  const ownValue = useContext(DatabaseOwnValueContext), owned = (property: DbProperty) => Boolean(ownValue?.(item.row.id, property.id));
+  const written = (property: DbProperty) => !item.row.isLocked && !owned(property);
   return (
     // The row stands for its item among the view's chosen ones (cardSelection), its bar being the item: Shift and a
     // press on its name or a cell chooses it as on its bar, as a table's row.
@@ -392,9 +421,9 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, title, editingNe
       {columns.map((column, index) => column.title ? <Fragment key={column.property.id}>
         {/* Written in place as a table's title cell, opened from its "열기" (TimelineTableNameCell); it only opens where nothing is written here. */}
         {cellSnapshot && !editingNew ? <TimelineTableNameCell row={item.row} property={column.property} column={index} snapshot={cellSnapshot}
-          cellWays={cellWays} readOnly={cellsReadOnly} context={context} ways={ways} openIn={openIn} closes={closes}
+          cellWays={cellWays} readOnly={shownOnly()} context={context} ways={ways} openIn={openIn} closes={closes}
           before={<>{ways.subitemControls(item)}<PeekHalo itemId={item.row.id} style={{ borderRadius: 6 }} /></>} /> : <>{ways.subitemControls(item)}{editingNew ? <NewRowTitle row={item.row} label={ways.t("timelineView:bar.newTitle")}
-          onCommit={(value, _byKey, escaped) => ways.commitTitle(item.row, value, escaped)} /> : <button
+          inPane onCommit={(value, _byKey, escaped) => ways.commitTitle(item.row, value, escaped)} /> : <button
           type="button"
           className={styles.timelineTableRow}
           data-row-id={item.row.id}
@@ -419,13 +448,14 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, title, editingNe
       </Fragment> : cellSnapshot ? (
         // Written in place as a table's cell (TimelineTableCell).
         <TimelineTableCell key={column.property.id} row={item.row} property={column.property} column={index} width={column.width} wrap={column.wrap}
-          editable={!cellsReadOnly && !item.row.isLocked && LOCAL_PROPERTY_CELL_TYPES.has(column.property.type)} readOnly={cellsReadOnly} ways={ways}
+          editable={!shownOnly(column.property.type) && written(column.property) && LOCAL_PROPERTY_CELL_TYPES.has(column.property.type)}
+          readOnly={shownOnly(column.property.type) && !owned(column.property)} ways={ways}
           after={<TableCellValueTools shown={ways.toolsShown()} cell={toolsCellKey(item.line ?? item.row.id, index)} page={item.row} property={column.property}
             read={() => ways.reading(item.row, column.property)} />}>
-          {!item.row.isLocked && LOCAL_PROPERTY_CELL_TYPES.has(column.property.type) ? (
-            <PropertyCell snapshot={cellSnapshot} {...cellWays} row={item.row} prop={column.property} readOnly={cellsReadOnly}
+          {written(column.property) && LOCAL_PROPERTY_CELL_TYPES.has(column.property.type) ? (
+            <PropertyCell snapshot={cellSnapshot} {...cellWays} row={item.row} prop={column.property} readOnly={shownOnly(column.property.type)}
               onOpenPage={(id) => ways.open(id)} />
-          ) : <PropValue context={context} row={item.row} prop={column.property} interactive={!cellsReadOnly} />}
+          ) : <PropValue context={context} row={item.row} prop={column.property} interactive={!shownOnly(column.property.type)} />}
         </TimelineTableCell>
       ) : (
         <div key={column.property.id} className={styles.timelineTableCell} style={{ width: column.width }}

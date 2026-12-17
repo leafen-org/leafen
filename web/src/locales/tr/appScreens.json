@@ -56,11 +56,24 @@
       "no-such-request": "böyle bir talep yok",
       "only-its-approver-decides-it": "yalnızca onaylayanı karar verebilir",
       "it-was-already-decided": "zaten karara bağlanmış"
-    }
+    },
+    "showMore": "Daha fazla göster",
+    "seeDecided": "Karara bağlanan istekleri “Onay istekleri” veritabanında görün"
   },
   "mail": {
     "title": "Posta",
     "inbox": "Gelen Kutusu",
+    "folder": "Klasör",
+    "folders": {
+      "flagged": "Yıldızlı",
+      "important": "Önemli",
+      "sent": "Gönderilenler",
+      "drafts": "Taslaklar",
+      "all": "Tüm postalar",
+      "archive": "Arşiv",
+      "junk": "Spam",
+      "trash": "Çöp Kutusu"
+    },
     "compose": "Yeni mesaj",
     "refresh": "Yenile",
     "account": "Hesap değiştir",
@@ -88,23 +101,28 @@
     "subject": "Konu",
     "body": "Mesaj",
     "from": "Kimden",
+    "toWho": "Kime: {{names}}",
     "toLine": "Kime",
     "ccLine": "Bilgi",
     "noSubject": "(konu yok)",
     "empty": "Gelen kutunuz boş.",
+    "emptyFolder": "Bu klasörde posta yok.",
     "pick": "Okumak için bir mesaj seçin.",
-    "tooLong": "Bu mesaj, uygulamanın tek seferde gönderebileceği {{limit}} KB sınırını aşıyor. Mesajı kısaltın veya parçalar halinde gönderin.",
+    "tooLong": "Bu mesaj, bu eklentinin tek seferde gönderdiği {{limit}} KB sınırını aşıyor. Kısaltın veya parça parça gönderin.",
     "nearlyLong": "Bu mesaj {{kb}} KB ve uygulamanın tek seferde gönderdiği {{limit}} KB sınırına yaklaşıyor.",
     "loading": "Yükleniyor…",
     "sent": "Gönderildi.",
+    "notKept": "Gönderilenler klasörünüze kopya kaydedilemedi.",
     "sending": "Gönderiliyor…",
     "attachments": "Ekler",
     "truncated": "İleti büyük; yalnızca başlangıcı gösteriliyor.",
     "total_one": "{{count}} iletinin en yenisi",
     "total_other": "{{count}} iletinin en yenisi",
+    "unopenable_one": "{{count}} klasör adı nedeniyle burada açılamıyor — görmek için posta programınızda adını değiştirin",
+    "unopenable_other": "{{count}} klasör adları nedeniyle burada açılamıyor — görmek için posta programınızda adlarını değiştirin",
     "unread": "Okunmamış",
     "attachment": "Ekli",
-    "off": "Bir yönetici uygulama ayarlarında ‘Kişilerin bu uygulamaya hesap bilgilerini vermesine izin ver’ seçeneğini açtığında bağlanabilirsiniz.",
+    "off": "Bir yönetici eklentinin ayarlarında “Kişilerin bu eklentiye kimlik bilgilerini vermesine izin ver” seçeneğini açtığında bağlanabilirsiniz.",
     "connectTitle": "Şirket e-postası",
     "connectLead": "Kuruluşun posta sunucusundaki hesabınızı Leafen penceresine yazın: Leafen bunu şifreleyerek saklar ve yalnızca e-postalarınızı okumak ve göndermek için kullanır. Bu uygulama bunu hiçbir zaman görmez.",
     "connect": "E-posta hesabını bağla",
@@ -116,7 +134,8 @@
       "server": "Posta sunucusu beklenmedik bir yanıt verdi. Birazdan tekrar deneyin.",
       "input": "Alıcıları ve konuyu kontrol edin.",
       "recipients": "Posta sunucusu bir alıcıyı kabul etmedi. Adresleri kontrol edin ya da sunucu tek bir iletinin ulaşabileceği kişi sayısını sınırlıyorsa parçalar hâlinde gönderin.",
-      "declined": "Gönderilmedi."
+      "declined": "Gönderilmedi.",
+      "folder": "Bu klasör açılamadı — yeniden adlandırılmış veya kaldırılmış olabilir. Bunun yerine gelen kutusu gösteriliyor."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Kasadaki her şey kalıcı olarak silinir. Bunu yalnızca ana parolanızı unuttuysanız kullanın.",
     "resetConfirm": "Sil",
     "keep": "Kalsın",
-    "footnote": "Bitwarden uygulamaları bağlanamıyorsa, Sunucu yönetimi → Uygulama kataloğu → Kasa kullanımı bölümünde ‘Oturum açmadan aç’ seçeneğinin açık olması gerekir. Bir sunucu yöneticisi bunu açabilir.",
+    "footnote": "Bitwarden uygulamaları bağlanamazsa Sunucu yönetimi → Uygulamalar → Yüklü → Kasa kullanımı bölümünde ‘Oturum açmadan aç’ seçeneği açık olmalıdır. Bir sunucu yöneticisi bunu açabilir.",
     "loading": "Yükleniyor…",
     "noOrganization": "Kasa bir kuruluş içinde kullanılıyor; kuruluşun çalışma alanlarından birinden açın.",
     "shared": "Paylaşılan kasalar",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "bu e-postanın burada bir kasası var; başka bir e-posta seçin",
       "that-email-is-someone-else-s-in-leafen-use-your": "bu e-posta Leafen'de başka birine ait; kendinizinkini kullanın",
       "you-have-no-vault-here": "burada kasanız yok",
-      "open-the-vault-app-in-an-organization": "bir kuruluşta Kasa uygulamasını açın",
+      "open-the-vault-app-in-an-organization": "Kasa eklentisini bir kuruluşta açın",
       "only-the-organization-s-owners-and-people-admins": "kuruluşun paylaşılan kasalarını yalnızca kuruluşun sahipleri ve üye yöneticileri görür",
       "make-your-vault-from-your-bitwarden-app-first": "önce kasanı Bitwarden uygulamandan oluştur",
       "that-shared-vault-isn-t-here": "bu paylaşılan kasa burada yok",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "birisi beklerken izlenecek çok fazla kişi var; onları zamanlanmış görev izler",
       "the-organization-s-groups-couldn-t-be-read": "kuruluşun grupları okunamadı",
       "the-groups-people-couldn-t-be-read": "grupların kişileri okunamadı",
-      "the-app-s-people-couldn-t-be-read": "uygulamanın kişileri okunamadı"
+      "the-app-s-people-couldn-t-be-read": "Eklentinin kişileri okunamadı"
     }
   },
   "web-clip": {
     "title": "Web Klipleri",
     "lead": "Kırpıcının gönderdiği web sayfaları, kendi Web Klipleri veritabanında sayfa olarak saklanır. Aynı adresi tekrar gönderdiğinde yeni bir sayfa oluşur.",
     "connect": "Kırpıcı bağla",
-    "stepPassword": "Bu uygulamanın şifresini Leafen’in Uygulamalar sayfasındaki “Uygulama şifreleri” bölümünden oluştur.",
+    "stepPassword": "Leafen'in Sayfa eklentileri sayfasındaki “Uygulama şifreleri” bölümünden bu eklenti için bir şifre oluşturun.",
     "openApps": "Uygulama şifresi oluştur",
     "stepAddress": "Bunu kırpıcının webhook adresi olarak gir.",
     "stepHeader": "Bunu Authorization başlığı olarak ekle; <uygulama şifresi> yerine oluşturduğun şifreyi yaz.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Obsidian’ın topluluk eklentilerinden Remotely Save’i kurun ve uzak hizmet olarak WebDAV’ı seçin.",
       "item2": "Sunucu adresi olarak aşağıdaki adresi, kullanıcı adı ve parola olarak uygulama parolasını girin; kimlik doğrulama türünü basic, derinliği “yalnızca derinlik 1 desteklenir” olarak ayarlayın.",
-      "item3": "Bağlantıyı ve eşitlemeyi kontrol edin: “Dosyalarım” içinde kasanın adını taşıyan bir klasör görünür. Ajanlar notları bu uygulamanın araçlarıyla bulup okur."
+      "item3": "Bağlantıyı kontrol edin ve eşitleyin: “Dosyalarım” içinde kasanın adını taşıyan bir klasör belirir. Ajanlar kasanın notlarını bu eklentinin araçlarıyla bulur ve okur."
     },
     "rcloneTitle": "rclone",
     "rclone": "WebDAV uzak bağlantısının vendor değerini rclone olarak ayarlayın. Leafen dosya zamanlarını korur, böylece eşitleme yalnızca değişen dosyaları taşır."
@@ -385,7 +404,9 @@
     "markdownLead": "Bir Obsidian kasası için kasa klasörünü ZIP olarak sıkıştırıp seçin. Diğer araçlardan notlarınızı Markdown olarak dışa aktarın (Bear: Notları Dışa Aktar › Markdown veya TextBundle; Joplin: Dışa Aktar › MD; Craft: Dışa Aktar › Markdown; Roam: Tümünü Dışa Aktar › Markdown), klasörü ZIP olarak sıkıştırıp seçin.",
     "markdownReading": "Notlar okunuyor… {{done}} / {{total}}",
     "markdownAgain": "Bu dışa aktarım daha önce buraya taşınmış: yalnızca o zamandan bu yana değişenler içe aktarılır.",
+    "obsidianAgain": "Bu kasa daha önce buraya taşındı: yalnızca o zamandan beri değişenler içeri alınır.",
     "noMarkdown": "Bu ZIP’te Markdown notu (.md) yok.",
+    "vaultNoNotes": "İçinde not yok.",
     "lossSameName": "Aynı ada sahip notlar",
     "lossSameNameWhy": "[[Bağlantılar]] en yakın nota yönlendirilir",
     "lossFrontMatter": "Ön bilgi",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw çizimleri",
     "lossExcalidrawWhy": "Dosya olarak tutuldu",
     "lossRoamRefWhy": "Taşınmadı",
+    "lossDriveUnread": "Sürücünün okuyamadığı dosyalar",
+    "lossDriveUnreadMore_one": "{{names}} ve {{count}} daha",
+    "lossDriveUnreadMore_other": "{{names}} ve {{count}} daha",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[link]] en yakın olana gider",
+      "lossFrontMatterWhy": "Özellik olarak değil, sayfanın üstünde tablo olarak tutulur",
+      "lossQuery": "Dataview ve Tasks sorguları",
+      "lossFoldWhy": "Çağrılar açık gelir",
+      "lossAnchor": "Başlığa veya bloğa giden bağlantılar",
+      "lossBrokenLink": "Kasada bulunmayan notlara veya dosyalara giden bağlantılar",
+      "lossTagsWhy": "Çoklu seçim olarak değil, metin olarak tutulur"
+    },
     "siyuanPick": "SiYuan not defterlerini yükle (.zip)",
     "siyuanLead": "Çalışma alanının data klasörünü (nerede olduğunu SiYuan › Ayarlar › Hakkında gösterir) ZIP olarak sıkıştırın veya bir not defterinin Dışa Aktar › SiYuan .sy.zip seçeneğini seçin. Her not defteri bir sayfa olur; belgeleri bu sayfanın altında yer alır.",
     "siyuanReading": "Belgeler okunuyor… {{total}} belgeden {{done}} tanesi",
@@ -447,7 +480,7 @@
     "disconnect": "Bağlantıyı kes",
     "connected": "E-posta adresiniz ve API tokeninizle bağlandı.",
     "notConnected": "Hesabınızı e-posta adresiniz ve bir API token ile bağlayın.",
-    "credentialsOff": "Bir yönetici önce kişilerin bu uygulamaya hesap bağlamasına izin vermelidir (Sunucu yönetimi → Uygulama kataloğu bölümündeki bu uygulamanın ayarları).",
+    "credentialsOff": "Önce bir yöneticinin kişilerin bu eklentiye hesap bağlamasına izin vermesi gerekir (Sunucu yönetimi → Uygulamalar → Yüklü bölümündeki eklenti ayarları).",
     "credentialsMissing": "Önce Confluence hesabınızı bağlayın.",
     "load": "Alanları göster",
     "loadingSpaces": "Sitenin alanları okunuyor…",
@@ -479,6 +512,7 @@
     "noIndex": "Bu bir Confluence HTML dışa aktarımı değil: index.html yok.",
     "notZip": "Bu dosya bir ZIP değil.",
     "failed": "Dışa aktarım okunamadı: {{reason}}",
+    "vaultFailed": "Kasa okunamadı: {{reason}}",
     "again": "Daha önce buraya taşınmış: yalnızca o zamandan beri değişenler aktarılır.",
     "space": "Confluence alanı",
     "expand": "Genişlet",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Takım Testi",
-    "lead": "Uygulamanın çalışma alanındaki “Test soruları” bölümüne takımınızın eklediği sorularla oynayın.",
+    "lead": "Eklentinin çalışma alanındaki “Quiz soruları” bölümüne ekibinizin eklediği sorularla oynayın.",
     "example": "Örnek",
     "table": "Masa {{n}}",
     "name": "Ad",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} puan",
     "points_other": "{{count}} puan",
     "invite": "Konuk bağlantısı",
-    "inviteFail": "Önce bir yöneticinin bu uygulama için konukları açması gerekir.",
+    "inviteFail": "Önce bir yönetici bu eklenti için konukları açar.",
     "noQuestions": "Henüz soru yok: “Quiz soruları” bölümüne dört seçenekli ve doğru cevabın numarasını içeren sorular ekleyin.",
     "lost": "Bağlantı kesildi. Tekrar oturun.",
     "guest": "Konuk",
@@ -612,7 +646,15 @@
     "downloadFailed": "İndirilemedi",
     "openElsewhere": "Diğer dosyalar kendi sayfalarından açılır: bu pencere yalnızca burada açtığınız dosyayı düzenler.",
     "newElsewhere": "Yeni belgeler Leafen'ın Kitaplık → Belgeler bölümünde “Yeni belge” ile oluşturulur; bu pencere yalnızca burada açtığınız dosyayı düzenler.",
-    "exportElsewhere": "Diğer biçimler buradan dışa aktarılamaz. Dosyayı sayfasından indirin veya PDF olarak saklamak için yazdırın."
+    "exportElsewhere": "Diğer biçimler buradan dışa aktarılamaz. Dosyayı sayfasından indirin veya PDF olarak saklamak için yazdırın.",
+    "keepTitle": "Hücrenin yalnızca bir bölümündeki biçimlendirme kaydedilmeyecek",
+    "keepBody": "Bu dosyadaki bazı hücrelerde metnin yalnızca bir bölümünde biçimlendirme var (kalın, altı çizili veya renkli sözcükler gibi). Bu düzenleyici bunu koruyamaz: burada kaydetmek, o metne hücrenin kendi biçimlendirmesini verir.",
+    "keepBodyCells": "Kalın, altı çizili veya renkli sözcükler gibi yalnızca metninin bir bölümünde biçimlendirme olan hücreleri değiştirdiniz ({{cells}}). Bu düzenleyici bu biçimlendirmeyi koruyamaz: kaydetmek, bu hücrelerin metnine hücrenin kendi biçimlendirmesini verir. Diğer tüm hücreler biçimlendirmesini korur.",
+    "keepCopy": "Kopya olarak kaydet",
+    "keepCopyHint": "Orijinal olduğu gibi kalır; değişiklikleriniz hemen altındaki yeni bir dosyaya gider.",
+    "keepOriginal": "Orijinalin üzerine kaydet",
+    "keepOriginalHint": "Bu biçimlendirme kaybolur. Dosyanın şu anki hali sürüm geçmişinde kalır.",
+    "keepCancel": "Kaydetme"
   },
   "outsideAddress": {
     "administrator": "Sunucu yönetimi → Dışarıdan erişim bölümünde Tailscale'i (ücretsiz genel adres) açın: Leafen bir https adresi alır ve bu adres de ona dönüşür.",
@@ -627,5 +669,17 @@
       "hangul": "Dosya hasarlı veya bir Hangul belgesi değil."
     },
     "next": "Başka bir uygulamayla açmak için indirin."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Bu eklentinin verileri henüz hazır değil.",
+      "no_column": "Bu eklentinin verilerinde eklentinin aradığı bir sütun yok.",
+      "no_option": "Bu eklentinin verilerinde eklentinin aradığı bir seçenek yok.",
+      "closed": "Leafen ile bağlantı kapatıldı.",
+      "no_answer": "Leafen yanıt vermedi."
+    },
+    "other": "Bu işlem yapılamadı.",
+    "next": "Tekrar deneyin. Sorun devam ederse sunucunuzun yöneticisine bildirin.",
+    "again": "Tekrar deneyin"
   }
 }

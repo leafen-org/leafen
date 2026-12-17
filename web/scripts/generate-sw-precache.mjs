@@ -3,17 +3,33 @@
 // product graph warmed after activation. The worker publishes a new offline
 // shell only after the latter has been staged atomically. The build's own
 // plugin (vite.config.ts) calls it for the folder the build wrote, so a build
-// given another --outDir carries its list too.
+// given another --outDir carries its list too. It also names the size of
+// every build file (sizes), so a copy of one read back shorter is known for
+// one a browser kept cut short (public/sw.js, shared-web/src/appFiles.ts).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
+import { buildFileSizes } from '../../shared-web/build/appFiles.mjs';
 import { planOfflineFontFormatSelection } from './sw-precache-font-formats.mjs';
+import { publicEntryRoots, startRoots } from './start-chunks.mjs';
 
 export function writeServiceWorkerPrecache(dist) {
   const html = readFileSync(resolve(dist, 'index.html'), 'utf8');
+  // An address's file in the build: the shell is the page, and a marked
+  // address (the page's icons) is its file without the mark.
+  const fileOf = (url) => (url === '/' ? resolve(dist, 'index.html') : resolve(dist, url.slice(1).split('?')[0]));
   const viteManifest = JSON.parse(readFileSync(resolve(dist, '.vite/manifest.json'), 'utf8'));
+  // The page's icon and touch icon at the addresses its head names, marked
+  // with their pictures (app-icon-addresses.mjs): kept by those addresses, as
+  // the page asks for them.
+  const pageIcons = ['icon', 'apple-touch-icon'].map((rel) => {
+    const named = html.match(new RegExp(`<link rel="${rel}" href="(/[^"]+)"`));
+    if (!named) throw new Error(`The page names no ${rel}; refusing a precache without it.`);
+    return named[1];
+  });
   const brandAssets = [
+    ...pageIcons,
     '/favicon.ico', '/favicon-16.png', '/favicon-32.png',
     '/icon-48.png', '/icon-96.png', '/mark-128.png', '/icon-192.png', '/icon-512.png',
     '/icon-maskable-192.png', '/icon-maskable-384.png', '/icon-maskable-512.png',
@@ -22,7 +38,7 @@ export function writeServiceWorkerPrecache(dist) {
   const bootAssets = new Set(
     [
       // The loading screen's mark is the page's own (page-own-parts.mjs).
-      '/favicon.ico', '/manifest.webmanifest', '/manifest-dark.webmanifest',
+      pageIcons[0], '/manifest.webmanifest', '/manifest-dark.webmanifest',
       ...[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]),
       // Synchronous root scripts (for example the CSP-safe pre-paint theme
       // initializer) are part of the app shell just as much as hashed modules.
@@ -95,20 +111,57 @@ export function writeServiceWorkerPrecache(dist) {
   const fontFormatSelection = planOfflineFontFormatSelection(viteManifest, assets, bootAssets);
   for (const asset of fontFormatSelection.removedAssets) assets.delete(asset);
 
+  // The code a page draws with past the boot — the reading view and editor,
+  // the signed-in product, a database view (start-chunks.mjs) — which a new
+  // build's worker keeps before the rest: kept in the list's order, the
+  // reading view came near the end of a new build's 190 changed files, and
+  // a tab opened while the worker kept them fetched it alone, a megabyte
+  // over the link the worker was using (2026-12-14, NAS-class link).
+  const startAssets = new Set();
+  for (const path of Object.values(startRoots).flat()) {
+    includeManifestEntry(`src/${path}`, startAssets, false, new Set(), deferredLanguageEntries);
+  }
+  // Its code alone, in the order the screens import it (the fonts a style
+  // names come when a page shows what uses them).
+  for (const asset of [...startAssets]) {
+    if (bootAssets.has(asset) || !assets.has(asset) || !/\.(js|css)$/.test(asset)) startAssets.delete(asset);
+  }
+
+  // What a share link's and a published site's screen draw with past the
+  // boot, and a database view's: the server names them in that address's
+  // page, so a first visit fetches them beside the boot
+  // (public_entry_preloads.go).
+  const entryAssets = {};
+  for (const [name, path] of Object.entries(publicEntryRoots)) {
+    const files = new Set();
+    includeManifestEntry(`src/${path}`, files, false, new Set(), deferredLanguageEntries);
+    entryAssets[name] = [...files].filter((asset) => !bootAssets.has(asset) && assets.has(asset) && /\.(js|css)$/.test(asset));
+    if (!entryAssets[name].some((asset) => asset.endsWith('.js'))) {
+      throw new Error(`generate-sw-precache.mjs: ${path} has no code of its own past the boot; name the screen the ${name} address starts at now.`);
+    }
+  }
+
   const sortedAssets = ['/', ...Array.from(assets).sort()];
   const versionHash = createHash('sha256');
   for (const url of sortedAssets) {
-    const file = url === '/' ? resolve(dist, 'index.html') : resolve(dist, url.slice(1));
+    const file = fileOf(url);
     versionHash.update(url);
     versionHash.update('\0');
     versionHash.update(readFileSync(file));
     versionHash.update('\0');
   }
 
+  // Every file the build wrote under assets/, kept or not, by its address
+  // (the one list every app's build makes, shared-web/build/appFiles.mjs).
+  const sizes = buildFileSizes(dist, '/');
+
   const manifest = {
     version: versionHash.digest('hex').slice(0, 24),
     assets: sortedAssets,
     bootAssets: ['/', ...Array.from(bootAssets).sort()],
+    startAssets: Array.from(startAssets),
+    entryAssets,
+    sizes,
   };
   const workerPath = resolve(dist, 'sw.js');
   const workerSource = readFileSync(workerPath, 'utf8');
@@ -133,10 +186,7 @@ export function writeServiceWorkerPrecache(dist) {
     resolve(dist, 'sw-precache.json'),
     JSON.stringify(manifest, null, 2) + '\n'
   );
-  const rawBytes = (urls) => urls.reduce((total, url) => {
-    const file = url === '/' ? resolve(dist, 'index.html') : resolve(dist, url.slice(1));
-    return total + readFileSync(file).byteLength;
-  }, 0);
+  const rawBytes = (urls) => urls.reduce((total, url) => total + readFileSync(fileOf(url)).byteLength, 0);
   const bootBytes = rawBytes(manifest.bootAssets);
   const totalBytes = rawBytes(manifest.assets);
   const removedFontBytes = rawBytes(fontFormatSelection.removedAssets);

@@ -51,7 +51,7 @@ func noteServerSettingsWrite(event *core.RequestEvent) error {
 // holding a lock the read of who administers the server mustn't wait under.
 func noteServerSettingsChangedSoon(app core.App) {
 	if app != nil {
-		go noteServerSettingsChanged(app)
+		go runGuarded(app, "server settings change", func() { noteServerSettingsChanged(app) })
 	}
 }
 

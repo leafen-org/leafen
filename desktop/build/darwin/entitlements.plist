@@ -16,5 +16,13 @@
          entitlements-store.plist carries it alone. -->
     <key>com.apple.security.personal-information.location</key>
     <true/>
+    <!-- The camera and the microphone, which the messenger's clips and
+         huddles and an app's frame allowed them ask for in the app's
+         window: under the hardened runtime macOS refuses them without
+         these, asking no one. -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
 </dict>
 </plist>

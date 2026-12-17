@@ -1,28 +1,40 @@
 {
   "region": "Hoe je de tekst in je agent plakt",
-  "scenes": [
+  "steps": [
     {
       "title": "Tekst kopiëren",
-      "caption": "In Leafen kopieert ‘Tekst kopiëren’ een tekst met een eenmalige code om verbinding te maken."
+      "caption": "“Tekst kopiëren” kopieert de tekst die je aan je agent geeft. Je hoeft die niet te lezen."
     },
     {
-      "title": "Plak het in je agent",
-      "caption": "Je plakt het in een agent zoals Claude Code of Codex en drukt op Enter."
+      "title": "In de chat plakken",
+      "caption": "Je plakt het in de chat met een AI-agent die op je computer werkt, en verstuurt het."
     },
     {
-      "title": "Uitvoering toestaan",
-      "caption": "De agent voegt Leafen zelf toe. Als er wordt gevraagd een opdracht uit te voeren, kies je ‘Yes’."
+      "title": "Toestaan",
+      "caption": "Als de agent vraagt of het mag, sta je het toe. Sommige apps zeggen daar “Ja”."
     },
     {
       "title": "Verbonden",
-      "caption": "Als Leafen de naam van de agent toont, is de verbinding gemaakt."
+      "caption": "Als Leafen “Verbonden” zegt met de naam van je agent, ben je klaar."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Ik maak verbinding met Leafen. Eerst wissel ik de eenmalige code in voor een sleutel.",
-    "agentDone": "Verbonden met Leafen. Hoe wil je beginnen: je Notion-workspace hierheen verplaatsen, of beginnen met een lege workspace?",
-    "agentDoneConnected": "Verbonden met Leafen. Je kunt het nu in dit gesprek gebruiken."
+    "agentName": "Mijn AI-agent",
+    "agentGreeting": "Waar kan ik je mee helpen?",
+    "writeHint": "Typ een bericht",
+    "paste": "Plakken",
+    "pasted": "Verbind je met mijn Leafen.",
+    "agentBegins": "Ik maak verbinding met Leafen.",
+    "agentAsks": "Mag ik Leafen toevoegen?",
+    "allow": "Toestaan",
+    "allowed": "Toegestaan",
+    "agentConnected": "Verbonden met Leafen."
   },
-  "shows": "Zo wordt een agent gekoppeld als je de tekst erin plakt"
+  "shows": "Zo wordt een agent gekoppeld als je de tekst erin plakt",
+  "tried": "Geprobeerd met de Claude-app (het tabblad Code), Claude Code en Codex.",
+  "chatOnly": {
+    "otherWays": "Een app die alleen kan chatten, kan zichzelf niet verbinden: verbind hem onder <way>“{{ways}}”</way>.",
+    "publicAddress": "Een app die alleen kan chatten, kan zichzelf niet verbinden: daarvoor is eerst een <way>openbaar adres</way> nodig."
+  }
 }

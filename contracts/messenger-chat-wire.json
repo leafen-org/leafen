@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-chat",
+  "methods": [
+    { "goName": "chatPostMessage", "tsName": "postMessage", "name": "chat.postMessage", "answer": "ChatPostMessageAnswer" },
+    { "goName": "chatMeMessage", "tsName": "meMessage", "name": "chat.meMessage", "answer": "ChatMeMessageAnswer" },
+    { "goName": "chatUpdate", "tsName": "update", "name": "chat.update", "answer": "ChatUpdateAnswer" },
+    { "goName": "chatDelete", "tsName": "delete", "name": "chat.delete", "answer": "ChatDeleteAnswer" },
+    { "goName": "chatPostEphemeral", "tsName": "postEphemeral", "name": "chat.postEphemeral", "answer": "ChatPostEphemeralAnswer" },
+    { "goName": "chatGetPermalink", "tsName": "getPermalink", "name": "chat.getPermalink", "answer": "ChatGetPermalinkAnswer" },
+    { "goName": "chatScheduleMessage", "tsName": "scheduleMessage", "name": "chat.scheduleMessage", "answer": "ChatScheduleMessageAnswer" },
+    { "goName": "chatScheduledMessagesList", "tsName": "scheduledMessagesList", "name": "chat.scheduledMessages.list", "answer": "ChatScheduledMessagesListAnswer" },
+    { "goName": "chatDeleteScheduledMessage", "tsName": "deleteScheduledMessage", "name": "chat.deleteScheduledMessage" }
+  ],
+  "records": [
+    {
+      "goName": "chatPostMessageAnswer",
+      "tsName": "ChatPostMessageAnswer",
+      "about": "A message posted: where, its time, and the message as it stands.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "messageWire", "tsType": "MessageObject" }
+      ]
+    },
+    {
+      "goName": "chatMeMessageAnswer",
+      "tsName": "ChatMeMessageAnswer",
+      "about": "What someone does, said of them: where and when — no message, as\nSlack's.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "chatUpdateAnswer",
+      "tsName": "ChatUpdateAnswer",
+      "about": "A message edited: where, its time, its words now, and the message as\nit stands.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "*messageWire", "tsType": "MessageObject", "optional": true, "about": "None where another server holds the conversation: it is told there." }
+      ]
+    },
+    {
+      "goName": "chatDeleteAnswer",
+      "tsName": "ChatDeleteAnswer",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "chatPostEphemeralAnswer",
+      "tsName": "ChatPostEphemeralAnswer",
+      "about": "When a message shown one person alone was shown: it is kept nowhere.",
+      "fields": [
+        { "goName": "MessageTS", "jsonName": "message_ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "chatGetPermalinkAnswer",
+      "tsName": "ChatGetPermalinkAnswer",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Permalink", "jsonName": "permalink", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "chatScheduleMessageAnswer",
+      "tsName": "ChatScheduleMessageAnswer",
+      "about": "A message to go later: where, its ID, when (Unix seconds), and the\nmessage it will be.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "ScheduledMessageID", "jsonName": "scheduled_message_id", "goType": "string", "tsType": "string" },
+        { "goName": "PostAt", "jsonName": "post_at", "goType": "int64", "tsType": "number" },
+        { "goName": "Message", "jsonName": "message", "goType": "chatMessageToBeWire", "tsType": "MessageToBe" }
+      ]
+    },
+    {
+      "goName": "chatMessageToBeWire",
+      "tsName": "MessageToBe",
+      "about": "The message a scheduled one will be, as Slack's answer says it: its\nwriter (an app's bot as its messages say it), words, thread, blocks and\nattachments — no time yet.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Team", "jsonName": "team", "goType": "string", "tsType": "string" },
+        { "goName": "BotID", "jsonName": "bot_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "BotProfile", "jsonName": "bot_profile", "goType": "*messageBotProfileWire", "tsType": "MessageBotProfile", "optional": true },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Attachments", "jsonName": "attachments", "goType": "json.RawMessage", "tsType": "unknown", "optional": true }
+      ]
+    },
+    {
+      "goName": "chatScheduledMessageWire",
+      "tsName": "ScheduledMessage",
+      "about": "A message waiting to go, as Slack's list says it — with its thread,\nblocks and attachments, by which the screens edit it.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "PostAt", "jsonName": "post_at", "goType": "int64", "tsType": "number" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Attachments", "jsonName": "attachments", "goType": "json.RawMessage", "tsType": "unknown", "optional": true }
+      ]
+    },
+    {
+      "goName": "chatScheduledMessagesListAnswer",
+      "tsName": "ChatScheduledMessagesListAnswer",
+      "fields": [
+        { "goName": "ScheduledMessages", "jsonName": "scheduled_messages", "goType": "[]chatScheduledMessageWire", "tsType": "ScheduledMessage[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "messageChangedEventWire",
+      "tsName": "MessageChangedEvent",
+      "about": "The live line's word that a message says something else now — edited,\nits previews or its state changed —, as Slack's message event of subtype\nmessage_changed: hidden, the message as it stands and as it was.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" },
+        { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "\"message_changed\"" },
+        { "goName": "Hidden", "jsonName": "hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelType", "jsonName": "channel_type", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "messageWire", "tsType": "MessageObject" },
+        { "goName": "PreviousMessage", "jsonName": "previous_message", "goType": "*messageWire", "tsType": "MessageObject", "optional": true },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "messageDeletedEventWire",
+      "tsName": "MessageDeletedEvent",
+      "about": "The live line's word that a message was deleted, as Slack's message\nevent of subtype message_deleted: hidden, and its time.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" },
+        { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "\"message_deleted\"" },
+        { "goName": "Hidden", "jsonName": "hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelType", "jsonName": "channel_type", "goType": "string", "tsType": "string" },
+        { "goName": "DeletedTS", "jsonName": "deleted_ts", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

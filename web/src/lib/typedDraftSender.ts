@@ -5,6 +5,7 @@ import { openTypedDrafts, type TypedDraft, type TypedDrafts, type TypedValue } f
 import { afterNextPaint } from "./afterPress";
 import { endsTyping, holdUntilTypingEnds, TYPING_PAUSE_MS } from "./typedWrites";
 import { sameTitle } from "./titleMerge";
+import { heldLettersStillToPlay } from "./heldTypingPlayback";
 import { graphOperationSubject, type GraphOperation } from "@/contentGraph";
 import type { Page } from "@/types";
 
@@ -26,7 +27,9 @@ import type { Page } from "@/types";
  * description, an option's, a view's — typed in its field, kept as the
  * change its field saves it as (typedName.ts), and a page's content changes
  * collected as typed (nativeContentGraphWriteCoordinator.ts), which go as a
- * page's content changes do (typedGraphChanges.ts).
+ * page's content changes do (typedGraphChanges.ts); and a form in its builder,
+ * whole at each change of it (useFormBuilderDraft.ts), which goes as its
+ * saving does (formSaveKept.ts).
  */
 
 let current: { userId: string; drafts: TypedDrafts } | null = null;
@@ -38,12 +41,15 @@ const waiting = new Set<{ stop(): void }>();
 /** The account whose typing this tab keeps, from its session's opening; gives what stops it. */
 export function keepTypedDrafts(userId: string): () => void {
   const held = { userId, drafts: openTypedDrafts(userId) };
+  held.drafts.openAhead();
   current = held;
   return () => { if (current === held) current = null; };
 }
 
 /** The record of a page's title. */
 export const pageTitleRecord = (pageId: string) => `page:${pageId}:title`;
+/** The record of a form in its builder, by its view. */
+export const formRecord = (viewId: string) => `form:${viewId}`;
 /** The record of a row's value. */
 export const rowValueRecord = (rowId: string, propertyId: string) => `row:${rowId}:${propertyId}`;
 
@@ -144,6 +150,19 @@ function typedNothing({ kind, value, base }: Omit<TypedDraft, "mutationId">) {
 }
 
 /**
+ * A title's or a row's value typed by a letter of what was held as its place
+ * opened (heldTypingPlayback.ts), kept with the letters still to play after
+ * it: they go in a letter a turn, and a browser killed meanwhile kept the
+ * first letters only (2026-12-14, a slow device: "Hello" typed as a row's
+ * page opened came back as "He", 2 of 2). Played at the end of what the
+ * field holds, where a new page's or row's title has its caret.
+ */
+function withHeldStillToPlay(draft: Omit<TypedDraft, "mutationId">): Omit<TypedDraft, "mutationId"> {
+  const rest = draft.value && (draft.kind === "pageTitle" || draft.kind === "rowValue") ? heldLettersStillToPlay() : "";
+  return rest && draft.value ? { ...draft, value: { ...draft.value, title: draft.value.title + rest } } : draft;
+}
+
+/**
  * A field's typing: each key keeps its value on this device (`key`), and the
  * field sends it (`send`) once the typing pauses or ends. Each field has its
  * own — a page's title in its head and in a rename box write the same record,
@@ -186,7 +205,7 @@ export function typedField() {
     pending.send = send;
     pending.subjects = draft.operations ? new Set((draft.operations as GraphOperation[]).map(graphOperationSubject)) : undefined;
     waiting.add(self);
-    if (current) pending.turn = current.drafts.keep({ ...draft, mutationId: pending.mutationId });
+    if (current) pending.turn = current.drafts.keep({ ...withHeldStillToPlay(draft), mutationId: pending.mutationId });
     return pending;
   };
   return {
@@ -201,21 +220,25 @@ export function typedField() {
     /**
      * A key typed: its value is kept on this device now, and `send` — the
      * field's own, through `send` below — runs once the typing pauses or ends.
+     * Answers whether it will: false for one back at the words it was typed
+     * on, with nothing to send. What was kept of it goes then, `send` is not
+     * run, and an owner that holds the typing, or has something wait for its
+     * sending, lets go of it here (rowValuesTyped.ts).
      */
-    key(draft: Omit<TypedDraft, "mutationId">, send: () => void) {
-      // Back to the words it was typed on, what was kept of it goes, and nothing is sent.
+    key(draft: Omit<TypedDraft, "mutationId">, send: () => void): boolean {
       if (typedNothing(draft)) {
         if (pending?.recordKey === draft.recordKey) sent();
-        return;
+        return false;
       }
       keep(draft, send);
-      if (!pending) return;
+      if (!pending) return true;
       window.clearTimeout(pending.timer);
       pending.timer = window.setTimeout(fire, TYPING_PAUSE_MS);
       pending.release ??= holdUntilTypingEnds(fire);
       // Typed by a key that ends the typing itself — a step of ⌘Z — it goes after that key's frame.
       const by = window.event, typing = pending;
       if (by instanceof KeyboardEvent && by.type === "keydown" && endsTyping(by)) afterNextPaint(() => { if (pending === typing && typing.release) fire(); });
+      return true;
     },
     /**
      * Sends what the field typed: `make` makes the change under the ID the
@@ -252,9 +275,11 @@ export type TypedDraftsRecovery = Pick<LeavingChangesStore, "keepGraph" | "keepM
 /**
  * Puts what a tab gone kept — closed, reloaded, its browser killed or its
  * app ended mid-word — into the outbox as it opens, before it sends what it
- * holds: each value as the change it would have been, under the same ID.
+ * holds: each value as the change it would have been, under the same ID. A
+ * form that can't be sent stays on this device, for its builder
+ * (`holdForm`).
  */
-export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecovery) {
+export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecovery, holdForm: (draft: TypedDraft) => Promise<void>) {
   const left = await openTypedDrafts(userId).takeLeft();
   // A change the outbox holds already — kept there as it went, or written
   // down as its page went and moved in as the store opened, its tab gone
@@ -267,10 +292,15 @@ export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecov
   const held = async (pending?: () => KeptByPage) => pending
     ? [...(await pending().catch(() => new Map())).values()].flat().map(({ mutationId }) => mutationId) : [];
   const outboxHolds = left.drafts.length ? new Set([...await held(store.pendingGraph), ...await held(store.pendingMetadata)]) : null;
+  const forms: TypedDraft[] = [];
   let kept = 0;
   for (const draft of left.drafts) {
-    const { value, row, operations } = draft;
+    const { value, row, operations, formSave } = draft;
     if (outboxHolds?.has(draft.mutationId)) continue;
+    if (draft.kind === "form" && draft.refused !== undefined) {
+      forms.push(draft);
+      continue;
+    }
     // One the outbox refuses to keep (its page or value not one it takes) goes no further.
     const keeping = draft.kind === "pageTitle" && value ? store.keepMetadata({ baseline: draft.base as PageMetadataBaseline, mutationId: draft.mutationId,
       pageId: draft.hostPageId, change: { title: value.title, ...(value.spans ? { titleSpans: [...value.spans] } : {}) } })
@@ -278,10 +308,12 @@ export async function recoverTypedDrafts(userId: string, store: TypedDraftsRecov
         rowValues: { rowId: row.rowId, input: typedRowValuesInput(row, value, draft.base) } })
         // A page's content change — a name typed, changes collected as typed — as its page's writes keep it.
         : draft.kind === "graph" && operations?.length ? store.keepGraph({ mutationId: draft.mutationId, operations: [...operations], pageId: draft.hostPageId })
-          : null;
+          : draft.kind === "form" && formSave ? store.keepGraph({ mutationId: draft.mutationId, operations: [], pageId: draft.hostPageId, formSave })
+            : null;
     await keeping?.then(() => { kept += 1; }, () => undefined);
   }
-  await left.taken();
+  await left.taken(forms);
+  for (const form of forms) await holdForm(form).catch(() => undefined);
   if (kept) void store.replay().catch(() => undefined);
 }
 

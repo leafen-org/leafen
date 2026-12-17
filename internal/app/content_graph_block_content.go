@@ -45,7 +45,7 @@ func normalizeGraphBlockTypedContent(block *graphBlock) error {
 			CaptionVisible *bool `json:"captionVisible"`
 		}
 		if err := json.Unmarshal(block.Content, &visibility); err != nil {
-			return graphInputError(errorCodeGraphInvalid, "Check the file caption visibility.")
+			return graphContentRefused("Check the file caption visibility.", "content.captionVisible is true or false, or left out")
 		}
 		if visibility.CaptionVisible != nil {
 			content["captionVisible"] = *visibility.CaptionVisible
@@ -156,7 +156,7 @@ func validateGraphBlockCaptionSize(block *graphBlock) error {
 	// One that doesn't read as spans is its kind's own to refuse.
 	caption := []graphTextSpan{}
 	if json.Unmarshal(fields.Caption, &caption) == nil && !graphRichTextFits(caption, maxGraphTextCharacters) {
-		return graphInputError(errorCodeGraphInvalid, "Check the block caption.")
+		return graphContentRefused("Check the block caption.", graphCaptionProblem("content.caption", caption))
 	}
 	return nil
 }

@@ -116,7 +116,7 @@ func listPageLockRecords(event *core.RequestEvent) error {
 	blockID := strings.TrimSpace(query.Get("blockId"))
 	limit, err := parsePageHistoryLimit(query.Get("limit"), pageLockRecordPageSize)
 	if err != nil || pageID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page lock records query.")
+		return refusePageHistoryQuery(event, "Check the page lock records query.", err)
 	}
 	response := pageLockRecordListResponse{PageID: pageID, BlockID: blockID, Records: []pageLockRecordWire{}}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {

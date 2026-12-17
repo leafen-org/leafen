@@ -4,11 +4,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"sort"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,7 +18,12 @@ import (
 // its new place in a phone's "계정과 워크스페이스" too). It is kept with the
 // account's display preferences (account_display_preferences.go), apart
 // from them: the workspaces in the order dragged, those not named after them
-// in the menu's own order.
+// in the menu's own order; another server's or another account's group of the
+// menu, which reads the person's list (account_switcher_lists.go), shows them
+// so too. An order is the person's own workspaces: one named
+// that isn't theirs — another account's, dragged in another account's group
+// of the menu — is left out, and an order of none of theirs is refused, so
+// what the person set stays as it was.
 
 const (
 	accountWorkspaceOrderPath      = "/account/workspace-order"
@@ -36,7 +42,7 @@ type accountWorkspaceOrder struct {
 func registerAccountWorkspaceOrderRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+accountWorkspaceOrderPath, readAccountWorkspaceOrder)
 	event.Router.PUT(apiRoot+accountWorkspaceOrderPath, saveAccountWorkspaceOrder).
-		Bind(apis.BodyLimit(accountWorkspaceOrderBodyBytes))
+		Bind(requestBodyLimit(accountWorkspaceOrderBodyBytes))
 }
 
 // validAccountWorkspaceOrder holds an order to distinct, bounded IDs.
@@ -98,8 +104,28 @@ func saveAccountWorkspaceOrder(event *core.RequestEvent) error {
 	}
 	input := accountWorkspaceOrder{}
 	if err := event.BindBody(&input); err != nil || input.WorkspaceIDs == nil || !validAccountWorkspaceOrder(input.WorkspaceIDs) {
-		return apiError(event, http.StatusBadRequest, errorCodeAccountWorkspaceOrderInvalid, "Check the workspace order.")
+		return apiError(event, http.StatusBadRequest, errorCodeAccountWorkspaceOrderInvalid, refusalMessage("Check the workspace order.",
+			firstNonempty(requestBodyProblem("workspace order", err),
+				fmt.Sprintf("workspaceIds lists each workspace's ID once, in the order they are to show, at most %d", accountWorkspaceOrderMax))))
 	}
+	if ready, err := ensureBootstrapVisibilityProjectionReadiness(
+		event, user.Id, errorCodeAccountWorkspaceOrderFailed, "Couldn't save the workspace order.", "account_workspace_order.save",
+	); !ready {
+		return err
+	}
+	own, err := accountOwnWorkspaceOrder(event.App, user.Id, input.WorkspaceIDs)
+	if err != nil {
+		return apiErrorWithCause(
+			event, http.StatusInternalServerError, errorCodeAccountWorkspaceOrderFailed,
+			"Couldn't save the workspace order.", "account_workspace_order.save", "storage-read",
+			errorCodeAccountWorkspaceOrderFailed, err,
+		)
+	}
+	if len(own) == 0 && len(input.WorkspaceIDs) > 0 {
+		return apiError(event, http.StatusBadRequest, errorCodeAccountWorkspaceOrderInvalid,
+			"None of these workspaces is yours, so your workspace order stays as it was.")
+	}
+	input.WorkspaceIDs = own
 	encoded, err := json.Marshal(input.WorkspaceIDs)
 	if err == nil {
 		_, err = event.App.DB().NewQuery(`
@@ -117,4 +143,43 @@ func saveAccountWorkspaceOrder(event *core.RequestEvent) error {
 		)
 	}
 	return event.JSON(http.StatusOK, input)
+}
+
+// accountOwnWorkspaceOrder is an order kept to the workspaces the person is
+// in, as the menu lists them (loadSwitcherWorkspaces), in the order given.
+func accountOwnWorkspaceOrder(app core.App, userID string, ids []string) ([]string, error) {
+	rows, guests, err := loadSwitcherWorkspaces(app, userID)
+	if err != nil {
+		return nil, err
+	}
+	theirs := make(map[string]bool, len(rows)+len(guests))
+	for _, row := range append(rows, guests...) {
+		theirs[row.ID] = true
+	}
+	own := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if theirs[id] {
+			own = append(own, id)
+		}
+	}
+	return own, nil
+}
+
+// switcherWorkspacesInOrder puts a person's workspaces in the order they
+// dragged them to: those it names first, as it names them, the rest after in
+// their own order.
+func switcherWorkspacesInOrder(workspaces []switcherListWorkspace, order []string) {
+	at := make(map[string]int, len(order))
+	for index, id := range order {
+		at[id] = index
+	}
+	rank := func(id string) int {
+		if index, named := at[id]; named {
+			return index
+		}
+		return len(order)
+	}
+	sort.SliceStable(workspaces, func(left, right int) bool {
+		return rank(workspaces[left].ID) < rank(workspaces[right].ID)
+	})
 }

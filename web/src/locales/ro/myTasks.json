@@ -23,6 +23,7 @@
   "loading": "Se încarcă sarcinile…",
   "failed": "Nu am putut încărca sarcinile.",
   "tryAgain": "Încearcă din nou",
+  "viewsFailed": "Nu am putut încărca vizualizările salvate. Aceasta este vizualizarea implicită.",
   "couldntSave": "Nu s-a putut salva.",
   "orderFull": "Această vizualizare nu mai poate păstra sarcini plasate manual, așa că acest loc nu a fost salvat.",
   "couldntCreate": "Nu s-a putut crea sarcina",

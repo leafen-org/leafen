@@ -1,0 +1,81 @@
+/* Print settings over the page (PrintSettings.tsx), as the original's: a dark band, the pages on grey, the choices in a column of 300 beside them. */
+.print-settings {
+  position: fixed; inset: 0; z-index: 28; display: grid; grid-template: 60px 1fr / 1fr 300px; background: var(--print-ground); color: var(--text);
+  font-size: 13px;
+}
+.print-settings:focus { outline: 0; }
+.print-settings > header {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 17px 0 40px; background: var(--print-band);
+  color: var(--print-band-ink);
+}
+.print-settings > header h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.print-settings > header span { flex: 1; font-weight: 500; }
+.print-settings > header button { min-width: 86px; height: 32px; padding: 0 16px; border-radius: 2px; color: inherit; font-weight: 500; }
+.print-settings > header button:hover { background: var(--print-band-over); }
+.print-settings > header .go { background: var(--accent); color: var(--on-accent); }
+.print-settings > header .go:disabled { opacity: 0.5; }
+.print-settings > header .back { display: flex; align-items: center; gap: 8px; margin-inline: -16px auto; }
+.print-pages { position: relative; min-height: 0; min-width: 0; }
+.print-scroll { display: flex; flex-direction: column; align-items: safe center; gap: 24px; height: 100%; padding: 27px 32px; overflow: auto; outline: 0; box-sizing: border-box; }
+.print-page { position: relative; flex: none; background: var(--paper); box-shadow: 0 2px 8px var(--shade-30); }
+.print-page canvas { display: block; width: 100%; height: 100%; }
+.print-failed { margin: 0; padding: 48px; color: var(--danger); text-align: center; }
+.print-zoom { position: absolute; inset-block-end: 24px; inset-inline-end: 22px; display: grid; gap: 12px; }
+.print-zoom button {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--paper); color: var(--paper-ink);
+  box-shadow: 0 1px 4px var(--shade-20); font-size: 20px;
+}
+.print-zoom button:disabled { opacity: 0.5; }
+/* The margins of one's own, over the first page: where each runs, and how wide it is. */
+.print-margin { position: absolute; border: 0 dashed var(--print-line); pointer-events: none; }
+.print-margin.left, .print-margin.right { top: 0; bottom: 0; border-inline-start-width: 2px; }
+.print-margin.top, .print-margin.bottom { left: 0; right: 0; border-block-start-width: 2px; }
+.print-margin-of {
+  position: absolute; display: grid; align-content: center; gap: 4px; padding: 0 14px; border: 2px dashed var(--print-line); background: var(--paper);
+  color: var(--paper-ink); box-sizing: border-box;
+}
+.print-margin-of span { font-size: 11px; opacity: 0.7; }
+.print-margin-of input { width: 60px; border: 0; border-block-end: 1px solid currentcolor; background: transparent; color: inherit; font: inherit; }
+.print-margin-of.top, .print-margin-of.bottom { left: calc(50% - 47px); width: 95px; height: 67px; }
+.print-margin-of.left, .print-margin-of.right { top: calc(50% - 35px); width: 94px; height: 70px; }
+.print-panel { display: flex; flex-direction: column; gap: 16px; padding: 28px 16px 24px; overflow-y: auto; background: var(--panel); }
+.print-choice, .print-percent { display: grid; gap: 8px; min-width: 0; }
+.print-choice > span:first-child, .print-percent > span, .print-turn legend { color: var(--muted); font-size: 11px; }
+.print-select { position: relative; display: flex; align-items: center; }
+.print-select select {
+  width: 100%; height: 42px; padding: 0 32px 0 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--text);
+  font: inherit; appearance: none; text-overflow: ellipsis;
+}
+.print-select svg { position: absolute; inset-inline-end: 10px; pointer-events: none; }
+.print-turn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 0; margin: 0; padding: 0; border: 0; }
+.print-turn legend { padding: 0; margin-block-end: 12px; }
+.print-turn label, .print-check { display: flex; align-items: center; gap: 10px; min-height: 20px; }
+.print-turn input, .print-check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.print-scale { display: grid; grid-template-columns: 1fr 84px; gap: 20px; }
+.print-percent input {
+  width: 100%; height: 30px; border: 0; border-block-end: 1px solid var(--muted); background: transparent; color: var(--text); font: inherit;
+  box-sizing: border-box;
+}
+.print-part { margin: 0 -16px; border-block-start: 1px solid var(--line); }
+.print-part > button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 43px; padding: 0 16px; color: var(--text); font: inherit; }
+.print-part > button:hover { background: var(--hover); }
+.print-part > div { display: grid; gap: 18px; padding: 8px 16px 20px; }
+.print-part h3 { margin: 8px 0 0; font-size: 13px; font-weight: 500; }
+.print-part p { margin: -8px 0 0; color: var(--muted); font-size: 11px; }
+.print-part + .print-part { margin-block-start: -16px; }
+.print-check:has(input:disabled) { opacity: 0.5; }
+.print-align { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.print-link { justify-self: start; color: var(--accent); font: inherit; font-weight: 500; }
+.print-link:hover { text-decoration: underline; }
+/* Edit custom fields: the page drawn plain, its six fields where they stand. */
+.print-settings.writing { grid-template-columns: 1fr; }
+.print-sketch {
+  display: grid; grid-template-rows: auto 1fr auto; gap: 12px; width: min(752px, calc(100% - 48px)); height: min(582px, calc(100% - 80px));
+  margin: 40px auto; padding: 14px 9px 9px; background: var(--paper); box-shadow: 0 2px 8px var(--shade-30); box-sizing: border-box;
+}
+.print-sketch p { display: grid; place-items: center; margin: 0 40px; color: var(--muted); font-size: 32px; font-weight: 500; opacity: 0.5;
+  background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 15px), repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 73px); }
+.print-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.print-row input { min-width: 0; height: 24px; padding: 0 8px; border: 1px dotted var(--muted); background: var(--paper); color: var(--paper-ink); font: inherit; font-size: 11px; }
+.print-row input:nth-child(2) { text-align: center; }
+.print-row input:nth-child(3) { text-align: end; }

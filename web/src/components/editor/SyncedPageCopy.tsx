@@ -1,5 +1,4 @@
 import { useContext, useEffect, useState } from "react";
-import { api } from "@/api";
 import type { GraphBlock } from "@/contentGraph";
 import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -7,6 +6,7 @@ import { SyncedOriginalTrail, syncedPageShownAround } from "./syncedBlockContext
 import type { SyncedBlockSource } from "./syncedBlockModel";
 import { SyncedOriginalEditor } from "./SyncedOriginalEditor";
 import { SyncedOriginalGone } from "./SyncedOriginalGone";
+import { syncedOriginalPlace } from "./syncedOriginalPlace";
 import styles from "./editorStyles.generated.module.css";
 
 /**
@@ -34,11 +34,11 @@ export function SyncedPageCopy({ adapter, block, source }: {
   useEffect(() => {
     if (!session || inside) return;
     let cancelled = false;
-    api.syncedBlockLocations(session, adapter.pageId, block.id)
-      .then((read) => { if (!cancelled) setTrashed(read.original.inTrash === true); })
+    syncedOriginalPlace(session, adapter.pageId, block.id, `page ${source.pageId}`)
+      .then((original) => { if (!cancelled) setTrashed(original.inTrash === true); })
       .catch(() => { if (!cancelled) setTrashed(false); });
     return () => { cancelled = true; };
-  }, [adapter.pageId, block.id, inside, session]);
+  }, [adapter.pageId, block.id, inside, session, source.pageId]);
   if (!session) return <div className={styles.syncedMissing}>{blockItemText("synced.unavailable")}</div>;
   if (inside || trashed === null) return null;
   if (trashed) return <SyncedOriginalGone pageId={source.pageId} pageCopy />;

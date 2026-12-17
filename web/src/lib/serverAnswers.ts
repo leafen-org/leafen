@@ -1,5 +1,5 @@
 import { serverChosenForPage, serverIdentity, serverPath } from "./serverOrigin";
-import { answerIsNotLeafen, noteAddressNotLeafen, noteLeafenAnswered } from "./addressNotLeafen";
+import { answerIsNotLeafen, noteAddressNotLeafen, noteLeafenAnswered, pageInPlaceOfAnswer } from "./addressNotLeafen";
 import { noteServerAnsweredAt, noteServerAwayAt, serverAwaySince } from "./serverAwayMemory";
 
 // Whether the server answers, as the app's own requests find it: a request it
@@ -12,16 +12,21 @@ import { noteServerAnsweredAt, noteServerAwayAt, serverAwaySince } from "./serve
 // while every edit was saved). The browser's word only has the server asked.
 
 let awaySince: number | null = null;
+// Whether all that went unanswered since was something sent, nothing read: a network may let reads through and block the rest.
+let awayForSentOnly = false;
 // This device's memory of the server away is cleared at its first answer here.
 let answeredHere = false;
 const listeners = new Set<(awaySince: number) => void>();
 const awayListeners = new Set<() => void>();
 
-export function noteServerAway() {
+/** Notes the server away, as a request found it; `sent`, one that sends something. */
+export function noteServerAway(sent = false) {
   // What this device knows goes on while requests keep finding it away (serverAwayMemory.ts).
   noteServerAwayAt(serverIdentity());
+  awayForSentOnly = sent && (awaySince === null || awayForSentOnly);
   if (awaySince !== null) return;
   awaySince = performance.now();
+  askTillAnswered();
   for (const listener of [...awayListeners]) listener();
 }
 
@@ -33,12 +38,18 @@ export function noteServerAnswered() {
   if (awaySince === null) return;
   const since = awaySince;
   awaySince = null;
+  clearTimeout(nextAsk);
   for (const listener of [...listeners]) listener(since);
 }
 
 /** Whether the app's requests last found the server away, until one is answered again. */
 export function serverAway(): boolean {
   return awaySince !== null;
+}
+
+/** Whether the last time the server was away, going on or over, was found by nothing that reads. */
+export function awayOnlyForWhatWasSent(): boolean {
+  return awayForSentOnly;
 }
 
 /**
@@ -153,7 +164,7 @@ export async function serverHealthOrSilence(): Promise<ServerHealth | "silent"> 
   try {
     const answer = await fetch(serverPath(HEALTH_PATH), { cache: "no-store", redirect: serverChosenForPage() ? "follow" : "manual", signal });
     // A page of another's at this address — a temporary tunnel address gone — is no answer of Leafen's (addressNotLeafen.ts).
-    if (!answer.ok && answer.status !== 503 && answerIsNotLeafen(answer.status, await answer.text().catch(() => ""))) {
+    if (pageInPlaceOfAnswer(answer) || (!answer.ok && answer.status !== 503 && answerIsNotLeafen(answer.status, await answer.text().catch(() => "")))) {
       noteAddressNotLeafen();
       return "away";
     }
@@ -247,15 +258,40 @@ export async function serverAnswersNow(): Promise<boolean> {
 // says is noted as any request's answer is: the lost connection shows before
 // anything is written (2026-11-29: a screen left open was taken for live).
 let asking: Promise<void> | null = null;
-export function askServer() {
+export function askServer(): Promise<void> {
   asking ??= serverAnswersNow()
     .then((answers) => { if (answers) noteServerAnswered(); else noteServerAway(); })
     .finally(() => { asking = null; });
+  return asking;
+}
+
+// While it is found away the server is asked until it answers, after a second
+// and then twice as long each time, up to half a minute: nothing else may be
+// asking. One request cut on its way — the network changed under it, a proxy
+// reloaded — with the socket that tells changes still open left the screen
+// "오프라인", its changes unsent, until something else was read (24 s,
+// 2026-12-16), and so did one whose changes another tab had sent meanwhile.
+// One that fails by itself time after time, the others answered, is no lost
+// connection: what waits for it says so itself (useUnsavedStage.ts).
+const ASK_FIRST_MS = 1_000;
+const ASK_LONGEST_MS = 30_000;
+let nextAsk: ReturnType<typeof setTimeout> | undefined;
+function askTillAnswered() {
+  if (typeof window === "undefined") return;
+  let askPause = 0;
+  const again = () => {
+    askPause = Math.min(ASK_LONGEST_MS, askPause ? askPause * 2 : ASK_FIRST_MS);
+    clearTimeout(nextAsk);
+    nextAsk = setTimeout(() => {
+      void askServer().then(() => { if (serverAway()) again(); });
+    }, askPause);
+  };
+  again();
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("offline", askServer);
-  window.addEventListener("online", askServer);
+  window.addEventListener("offline", () => void askServer());
+  window.addEventListener("online", () => void askServer());
 }
 
 /**

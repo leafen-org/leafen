@@ -5,6 +5,7 @@ import dataStyles from "./AdministratorDataManagement.module.css";
 import { SettingRow } from "./AdministratorSettingRows";
 import { AddressCertificateHandOff } from "./AddressCertificateHandOff";
 import type { Session } from "@/types";
+import { serverComputerContext } from "@/lib/serverComputer";
 
 /** How HTTPS comes at your own address: your proxy, the certificate Leafen gets itself, or your own files. */
 export type AddressCertificate = "proxy" | "automatic" | "own";
@@ -53,7 +54,7 @@ export function AddressCertificateChoice({ session, status, address, value, disa
   const port = status?.addressForwardPort ?? 443;
   const choices: Array<[AddressCertificate, string, string]> = [
     ["proxy", t("tunnel.certificateProxy"), t("tunnel.certificateProxyDescription")],
-    ["automatic", t("tunnel.certificateAutomatic"), t("tunnel.certificateAutomaticDescription", { issuer, port })],
+    ["automatic", t("tunnel.certificateAutomatic"), t("tunnel.certificateAutomaticDescription", { issuer, port, context: serverComputerContext() })],
   ];
   if (status?.addressCertificate === "own" || value === "own") {
     choices.push(["own", t("tunnel.certificateOwn"), t("tunnel.certificateOwnDescription", { port: status?.addressTlsPort ?? 443 })]);
@@ -95,7 +96,7 @@ export function AddressCertificateState({ status, chosen }: { status: AddressCer
       {status.addressPortHeld ? (
         <p className={styles.errorText} role="alert" data-tunnel-port-held={status.addressPortHeld.port}>
           {t(status.addressPortHeld.program ? "tunnel.portHeld" : "tunnel.portHeldUnknown",
-            { port: status.addressPortHeld.port, program: status.addressPortHeld.program })}</p>
+            { port: status.addressPortHeld.port, program: status.addressPortHeld.program, context: serverComputerContext() })}</p>
       ) : null}
     </>
   );

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, LeafenApiError } from "@/api";
 import { accessRequestBounds, accessRequestErrorCodes, type AccessRequest, type AccessRequestDecisionInput } from "@/accessRequestWire.generated";
-import { isPageBusyRefusal } from "@/lib/pageBusy";
+import { i18next } from "@/i18n";
 import { userErrorText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 
@@ -15,8 +15,8 @@ export function useAccessRequestDecisions({ requestIds, session, workspaceId }: 
   workspaceId: string;
 }) {
   const [records, setRecords] = useState<Record<string, AccessRequest>>({});
-  // A decision the server refused, which leaves the request waiting and its row says so: why, for a page an
-  // operation holds a while ("" for any other refusal, said in general).
+  // A decision the server refused, which leaves the request waiting and its row says so, with why where the
+  // server gave a reason.
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
@@ -58,7 +58,7 @@ export function useAccessRequestDecisions({ requestIds, session, workspaceId }: 
     } catch (error) {
       // Someone else decided it meanwhile: it reads again, saying who.
       if (error instanceof LeafenApiError && error.code === accessRequestErrorCodes.decided) setAttempt((current) => current + 1);
-      else setFailed((current) => ({ ...current, [requestId]: isPageBusyRefusal(error) ? userErrorText(error, "") : "" }));
+      else setFailed((current) => ({ ...current, [requestId]: userErrorText(error, i18next.t("updatesPanel:rows.request_failed")) }));
     }
     setBusy("");
     return result;

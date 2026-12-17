@@ -8,7 +8,6 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,17 +16,17 @@ func registerEnterpriseSCIMRoutes(event *core.ServeEvent, operations *scimOperat
 		return serveEnterpriseSCIM(request, operations)
 	}
 	event.Router.PUT(leafen.APIRoot+"/admin/sso/connections/{connectionId}/scim", updateSCIMConfiguration).
-		Bind(apis.BodyLimit(leafen.SCIMMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.SCIMMaxBodyBytes))
 	event.Router.POST(leafen.APIRoot+"/admin/sso/connections/{connectionId}/scim/tokens", createSCIMTokenRoute).
-		Bind(apis.BodyLimit(leafen.SCIMMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.SCIMMaxBodyBytes))
 	event.Router.DELETE(leafen.APIRoot+"/admin/sso/connections/{connectionId}/scim/tokens/{tokenId}", revokeSCIMTokenRoute)
 	event.Router.GET(leafen.APIRoot+"/scim/v2/{path...}", serveProtocol)
 	event.Router.POST(leafen.APIRoot+"/scim/v2/{path...}", serveProtocol).
-		Bind(apis.BodyLimit(leafen.SCIMMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.SCIMMaxBodyBytes))
 	event.Router.PUT(leafen.APIRoot+"/scim/v2/{path...}", serveProtocol).
-		Bind(apis.BodyLimit(leafen.SCIMMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.SCIMMaxBodyBytes))
 	event.Router.PATCH(leafen.APIRoot+"/scim/v2/{path...}", serveProtocol).
-		Bind(apis.BodyLimit(leafen.SCIMMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.SCIMMaxBodyBytes))
 	event.Router.DELETE(leafen.APIRoot+"/scim/v2/{path...}", serveProtocol)
 }
 
@@ -38,7 +37,7 @@ func updateSCIMConfiguration(event *core.RequestEvent) error {
 	}
 	input := leafen.SCIMConfigurationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return scimManagementError(event, errConnectionDomainNotVerified, "configuration-bind")
+		return scimManagementError(event, leafen.BodyRefusal(errConnectionDomainNotVerified, "SCIM configuration", err), "configuration-bind")
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
@@ -65,7 +64,7 @@ func createSCIMTokenRoute(event *core.RequestEvent) error {
 	}
 	input := leafen.SCIMTokenCreateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return scimManagementError(event, errConnectionDomainNotVerified, "token-bind")
+		return scimManagementError(event, leafen.BodyRefusal(errConnectionDomainNotVerified, "SCIM token", err), "token-bind")
 	}
 	response, err := createSCIMToken(event.App, access, input)
 	if err != nil {
@@ -102,7 +101,8 @@ func scimManagementError(event *core.RequestEvent, err error, stage string) erro
 	message := "Couldn't process the SCIM settings."
 	switch {
 	case errors.Is(err, errConnectionDomainNotVerified):
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSCIMConfigurationInvalid, "Check the SCIM settings."
+		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSCIMConfigurationInvalid,
+			leafen.RefusalMessage("Check the SCIM settings.", leafen.RefusalReason(err))
 	case errors.Is(err, sql.ErrNoRows):
 		status, code, message = http.StatusNotFound, leafen.ErrorCodeSCIMTokenNotFound, "SCIM token not found."
 	}

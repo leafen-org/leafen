@@ -1,7 +1,8 @@
 # The Leafen guide
 
-This guide explains Leafen one feature at a time. A person reads the chapter
-they need. An agent connected to Leafen reads the same chapter and gets the
+This guide explains Leafen one feature at a time: its four services — the
+pages, the messenger, the drive and the office — and the apps a server adds.
+A person reads the chapter they need. An agent connected to Leafen reads the same chapter and gets the
 exact names, limits, defaults and steps, so it can act without guessing.
 
 Every chapter is written from Leafen's source and checked against it. The
@@ -19,9 +20,14 @@ documents. This guide links to them and does not repeat them.
 | new to Leafen | [Installing Leafen](../install.md), then [Getting started](getting-started.md) and [Concepts](concepts.md) |
 | writing pages | [Pages](pages.md), then [Editor blocks](editor-blocks.md) |
 | building a database | [Databases](databases.md), then [Properties](properties.md) and [Views](views.md) |
+| talking with your team | [Messenger](messenger.md) |
+| keeping and sharing files | [Drive](drive.md), then [Word, Excel, PowerPoint and Hangul files](office.md) |
+| adding apps to a server | [Apps](apps.md) |
 | moving from Notion | [Moving from Notion](moving-from-notion.md), then [Differences from Notion](differences-from-notion.md) |
+| moving from Slack | [Messenger: Moving from Slack](messenger.md#moving-from-slack), then [Differences from Slack](differences-from-slack.md) |
+| moving from Google Workspace | [Drive](drive.md), then [Differences from Google Workspace](differences-from-google-workspace.md) |
 | connecting an AI agent | [Agents](agents.md), then [Leafen MCP](../../MCP.md) |
-| building on the API, or making an app | [Building on Leafen](../developers.md), [Building Leafen apps](../apps.md) |
+| building on the API, or making an app | [Building on Leafen](../developers.md), [Building an app for Leafen's app platform](../platform-apps.md), [Page plugins](../apps.md) |
 | running Leafen for other people | [Self-hosting](../self-hosting.md), then [Outside address](outside-address.md) and [Backups](backups.md) |
 | stuck | [Troubleshooting](troubleshooting.md) |
 
@@ -43,6 +49,7 @@ documents. This guide links to them and does not repeat them.
 - [Templates](templates.md): page templates
 - [Favorites, recents and notifications](favorites-recents-and-notifications.md)
 - [Keyboard shortcuts](keyboard-shortcuts.md)
+- [Limits](limits.md): what Leafen refuses for its size — a paste, a file, an app — and what to do instead
 
 ### Databases
 
@@ -56,11 +63,20 @@ documents. This guide links to them and does not repeat them.
 - [Database templates](database-templates.md): row templates and repeating rows
 - [Sprints](sprints.md)
 
+### Messenger, drive, office and apps
+
+- [Messenger](messenger.md): channels, direct messages, threads, huddles, canvases, workflows, and moving from Slack
+- [Drive](drive.md): files and folders, uploading, finding, sharing, shared drives and the trash
+- [Word, Excel, PowerPoint and Hangul files](office.md): the drive's office homes, templates, editing and versions
+- [Apps](apps.md): adding apps to a server, who may use them, the sample apps, and having an agent make one
+
 ### Leafen and connections
 
 - [Moving from Notion](moving-from-notion.md): importing, matching people, importing again
 - [Exporting](exporting.md): every way out of Leafen
 - [Differences from Notion](differences-from-notion.md): what Leafen does differently on purpose
+- [Differences from Slack](differences-from-slack.md): what the messenger does differently from Slack on purpose
+- [Differences from Google Workspace](differences-from-google-workspace.md): what the drive and the office do differently from Google Workspace on purpose
 - [Outside address](outside-address.md): reaching Leafen from outside, through Tailscale, your own domain or a temporary link
 - [Desktop and phone apps](desktop-and-phone-apps.md): logging in, device codes, notifications
 - [Accounts and devices](accounts-and-devices.md): login, devices, sessions
@@ -77,7 +93,8 @@ documents. This guide links to them and does not repeat them.
 - [Leafen in a regulated organization](../regulated-organizations.md)
 - [Leafen MCP](../../MCP.md): connecting, keys, and every MCP tool
 - [Building on Leafen](../developers.md): keys, registered apps, the API, webhooks, view links
-- [Building Leafen apps](../apps.md)
+- [Building an app for Leafen's app platform](../platform-apps.md)
+- [Page plugins](../apps.md)
 - [Leafen workspace bundles](../bundle.md): the file format Leafen imports and exports
 - [Architecture](../architecture.md)
 - [Development](../development.md): building Leafen from source and its checks

@@ -25,7 +25,10 @@
     "deletedForever": "已永久删除",
     "couldntDelete": "无法删除页面",
     "couldntRestore": "无法恢复页面",
-    "deletingAlready": "此页面已在永久删除中。完成后它将从垃圾箱中移除。"
+    "deletingAlready": "此页面已在永久删除中。完成后它将从垃圾箱中移除。",
+    "restoredMeanwhile": "在此期间，此页面已在其他地方恢复，因此未被永久删除。",
+    "databaseGoneMeanwhile": "在此期间，此数据库已在其他地方被永久删除，或已对你关闭。",
+    "databaseRestoredMeanwhile": "在此期间，此数据库已在其他地方恢复，因此未被永久删除。"
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} 于 {{when}} 将此页面移至垃圾箱。",

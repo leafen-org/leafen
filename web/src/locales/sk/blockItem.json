@@ -264,7 +264,13 @@
     "replaceNamed": "Nahradiť {{fileName}}",
     "loadFailed": "Súbor sa nepodarilo načítať.",
     "downloadBlocked": "Vaša organizácia blokuje sťahovanie súborov",
-    "downloadUnavailable": "Sťahovanie nedostupné"
+    "downloadUnavailable": "Sťahovanie nedostupné",
+    "saveCopyToDrive": "Uložiť kópiu na Disk",
+    "savingCopyToDrive": "Ukladá sa kópia „{{name}}“ na Môj Disk…",
+    "savedCopyToDrive": "Kópia bola uložená na Môj Disk",
+    "openInDrive": "Otvoriť v Disku",
+    "copyToDriveFailed": "Nepodarilo sa uložiť kópiu na Disk.",
+    "copyToDriveNoRoom": "Na disku nie je dostatok miesta, preto sa kópia neuložila."
   },
   "childPage": {
     "iconFailed": "Nepodarilo sa zmeniť ikonu stránky",
@@ -653,12 +659,15 @@
     "phoneChoose": "Vybrať súbor"
   },
   "appBlock": {
-    "mark": "Aplikácia",
-    "markNamed": "Aplikácia · {{app}}",
-    "markHint": "Toto zobrazuje táto aplikácia vo svojom rámci; vidí len to, čo môže z tejto stránky prečítať.",
+    "mark": "Doplnok stránky",
+    "platformMark": "Aplikácia",
+    "markNamed": "Doplnok stránky · {{app}}",
+    "platformMarkNamed": "Aplikácia · {{app}}",
+    "markHint": "Tento plugin ho zobrazuje vo vlastnom rámci; vidí iba to, čo môže plugin z tejto stránky prečítať.",
+    "platformMarkHint": "Toto zobrazuje táto aplikácia vo svojom rámci; vidí len to, čo môže z tejto stránky prečítať.",
     "more": "Viac",
-    "loading": "Aplikácia sa otvára…",
-    "signedOut": "Bloky aplikácií sa na publikovanej stránke nezobrazujú.",
+    "loading": "Otvára sa blok…",
+    "signedOut": "Tento blok sa na publikovanej stránke nezobrazuje.",
     "openInLeafen": "Otvoriť v Leafen"
   },
   "blockEmpty": {

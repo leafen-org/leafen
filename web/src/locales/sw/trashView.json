@@ -25,7 +25,10 @@
     "deletedForever": "Imefutwa kabisa",
     "couldntDelete": "Imeshindwa kufuta ukurasa",
     "couldntRestore": "Imeshindwa kurejesha ukurasa",
-    "deletingAlready": "Ukurasa huu tayari unafutwa kabisa. Utaondoka kwenye Jalada la taka ukishakamilika."
+    "deletingAlready": "Ukurasa huu tayari unafutwa kabisa. Utaondoka kwenye Jalada la taka ukishakamilika.",
+    "restoredMeanwhile": "Wakati huo ukurasa huu ulirejeshwa mahali pengine, kwa hivyo haukufutwa kabisa.",
+    "databaseGoneMeanwhile": "Wakati huo hifadhidata hii ilifutwa kabisa mahali pengine, au ikafungwa kwako.",
+    "databaseRestoredMeanwhile": "Wakati huo hifadhidata hii ilirejeshwa mahali pengine, kwa hivyo haikufutwa kabisa."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} aliweka ukurasa huu kwenye Takataka {{when}}.",

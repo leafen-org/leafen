@@ -60,13 +60,18 @@ func addressReachesThisServer(app core.App, origin string, wait bool) (reaches b
 	if !fresh && !wait && !asking {
 		addressReachAsking[origin] = true
 		go func() {
-			answer := askAddressHealth(app, origin)
+			// A defect in the ask leaves the address unknown, asked again
+			// later (panic_guard.go).
+			var answer addressReachAnswer
+			runGuarded(app, "address reach", func() { answer = askAddressHealth(app, origin) })
 			addressReachMu.Lock()
 			addressReachCache[origin], addressReachAsking[origin] = answer, false
 			addressReachMu.Unlock()
 			// The start settings' address reaching nothing: the administrators are told, once for it.
 			if answer.known && !answer.reaches && origin == strings.TrimRight(standingStartAddress(), "/") {
-				notifyAdministratorsOfAddress(app, startAddressUnreachedActivityPrefix, origin, setupHostingPlatform(), "/server/tunnel")
+				runGuarded(app, "address reach notice", func() {
+					notifyAdministratorsOfAddress(app, startAddressUnreachedActivityPrefix, origin, setupHostingPlatform(), "/server/tunnel")
+				})
 			}
 		}()
 	}

@@ -1,28 +1,40 @@
 {
   "region": "Metni ajanınıza nasıl yapıştıracağınız",
-  "scenes": [
+  "steps": [
     {
       "title": "Metni kopyala",
-      "caption": "Leafen'de “Metni kopyala”, bağlanmak için tek kullanımlık kod içeren bir metni kopyalar."
+      "caption": "“Metni kopyala” ajanınıza söyleyeceğiniz metni kopyalar. Okumanıza gerek yok."
     },
     {
-      "title": "Ajanınıza yapıştırın",
-      "caption": "Claude Code veya Codex gibi bir ajana yapıştırıp Enter'a basın."
+      "title": "Sohbete yapıştır",
+      "caption": "Bunu bilgisayarınızda çalışan bir yapay zeka ajanıyla sohbete yapıştırıp gönderin."
     },
     {
-      "title": "Çalışmasına izin verin",
-      "caption": "Ajan Leafen'i kendisi ekler. Bir komut çalıştırmak için izin istediğinde “Yes”i seçin."
+      "title": "İzin ver",
+      "caption": "Ajan, izin verilip verilmeyeceğini sorduğunda izin verin. Bazı uygulamalarda burada “Evet” yazar."
     },
     {
       "title": "Bağlandı",
-      "caption": "Leafen ajanın adını gösterdiğinde bağlantı kurulmuş olur."
+      "caption": "Leafen, ajanınızın adıyla “Bağlandı” dediğinde işlem tamamdır."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Leafen'e bağlanacağım. Önce tek kullanımlık kodu bir anahtarla değiştireceğim.",
-    "agentDone": "Leafen'e bağlandım. Nasıl başlamak istersiniz: Notion çalışma alanınızı buraya taşıyayım mı, yoksa boş bir çalışma alanından mı başlayalım?",
-    "agentDoneConnected": "Leafen'e bağlandım. Artık bu konuşmada Leafen'i kullanabilirsiniz."
+    "agentName": "Yapay zeka ajanım",
+    "agentGreeting": "Neye yardımcı olabilirim?",
+    "writeHint": "Mesaj yazın",
+    "paste": "Yapıştır",
+    "pasted": "Kendini Leafen'ime bağla.",
+    "agentBegins": "Leafen'e bağlanacağım.",
+    "agentAsks": "Leafen'i ekleyebilir miyim?",
+    "allow": "İzin ver",
+    "allowed": "İzin verildi",
+    "agentConnected": "Leafen'e bağlandı."
   },
-  "shows": "Metni bir ajana yapıştırdığınızda bağlantı böyle kurulur."
+  "shows": "Metni bir ajana yapıştırdığınızda bağlantı böyle kurulur.",
+  "tried": "Claude uygulaması (Code sekmesi), Claude Code ve Codex ile denendi.",
+  "chatOnly": {
+    "otherWays": "Yalnızca sohbet eden bir uygulama kendini bağlayamaz: <way>“{{ways}}”</way> seçeneğinden bağlayın.",
+    "publicAddress": "Yalnızca sohbet eden bir uygulama kendini bağlayamaz: önce <way>herkese açık adres</way> gerekir."
+  }
 }

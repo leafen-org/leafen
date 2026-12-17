@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "File",
-      "closeWindow": "Close Window"
+      "closeWindow": "Close Window",
+      "switchService": "Switch Service",
+      "openOnWeb": "Open on the Web",
+      "print": "Print…"
     },
     "edit": {
       "title": "Edit",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "View",
-      "developerTools": "Toggle Developer Tools"
+      "reload": "Reload",
+      "forceReload": "Force Reload",
+      "developerTools": "Toggle Developer Tools",
+      "sidebar": "Show/Hide Sidebar",
+      "zoomIn": "Zoom In",
+      "zoomOut": "Zoom Out",
+      "actualSize": "Actual Size",
+      "fullScreen": "Toggle Full Screen"
+    },
+    "history": {
+      "title": "History",
+      "back": "Back",
+      "forward": "Forward"
     },
     "window": {
       "title": "Window",
@@ -73,7 +88,14 @@
     "keepInBackground": "Keep in Background",
     "showImmediately": "Show Immediately"
   },
+  "caption": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
   "text": {
+    "menu": "Text menu",
     "addToDictionary": "Add to dictionary",
     "disableSpellCheck": "Disable spell check",
     "enableSpellCheck": "Enable spell check",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "All Files"
   },
+  "page": {
+    "leaveAsk": "Are you sure you want to leave this page?",
+    "leave": "Leave Page",
+    "stay": "Stay on Page"
+  },
   "fatal": {
     "windowFailed": "Leafen couldn’t open its window: {{error}}",
     "webviewMissing": "Leafen needs the Microsoft Edge WebView2 Runtime to open its window. Choose OK to open the page that offers it, install it and open Leafen again."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen uses your location only when you choose Current location for a place.",
     "camera": "Leafen uses the camera only when you choose to scan a server’s QR code.",
-    "faceId": "Leafen uses Face ID only when you sign back in to this phone’s own Leafen."
+    "microphone": "Leafen uses the microphone only when the screen you are using asks for it, such as a clip or a huddle in the messenger, or an app that records sound.",
+    "computerCamera": "Leafen uses the camera only when the screen you are using asks for it, such as a video clip or a huddle in the messenger, or an app that uses the camera."
+  },
+  "phonePush": {
+    "newNotice": "New notification"
   }
 }

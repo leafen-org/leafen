@@ -6,8 +6,12 @@ import type { Page } from "@/lib/types";
 // A page's outline, as a breadcrumb and a table of contents show it: they
 // follow the page's current place and headings.
 
-/** A heading in the outline, at the level it shows: at most one deeper than the one before. */
-export type PageOutlineHeading = { block: GraphBlock; level: 1 | 2 | 3 | 4 };
+/**
+ * A heading in the outline, at the level it shows: at most one deeper than
+ * the one before; `top` is the page's own block it stands in — itself, or the
+ * column list, callout or synced block holding it.
+ */
+export type PageOutlineHeading = { block: GraphBlock; level: 1 | 2 | 3 | 4; top: string };
 
 const headingLevels: Readonly<Record<string, 1 | 2 | 3 | 4>> = {
   heading_1: 1, heading_2: 2, heading_3: 3, heading_4: 4,
@@ -49,7 +53,7 @@ export function pageOutlineHeadings(blocks: readonly GraphBlock[]): PageOutlineH
   const seen = new Set<string>();
   // The headings the next one may sit under, by their own level and the level shown.
   const above: Array<{ level: number; shown: PageOutlineHeading["level"] }> = [];
-  const visit = (parentId: string) => {
+  const visit = (parentId: string, top?: string) => {
     for (const block of children.get(parentId)?.sort(compareGraphOrder) ?? []) {
       if (seen.has(block.id)) continue;
       seen.add(block.id);
@@ -57,9 +61,9 @@ export function pageOutlineHeadings(blocks: readonly GraphBlock[]): PageOutlineH
       if (level) {
         while (above.length && above[above.length - 1].level >= level) above.pop();
         const shown = Math.min(4, (above.at(-1)?.shown ?? 0) + 1) as PageOutlineHeading["level"];
-        headings.push({ block, level: shown });
+        headings.push({ block, level: shown, top: top ?? block.id });
         above.push({ level, shown });
-      } else if (outlineContainers.has(block.type)) visit(block.id);
+      } else if (outlineContainers.has(block.type)) visit(block.id, top ?? block.id);
     }
   };
   visit("");

@@ -3,6 +3,7 @@ import {
   collectPage,
   collectKeyCursorPage,
   collectPrimaryKeys,
+  keptDatabaseConnection,
   requestResult,
   runIndexedDbTransaction,
 } from "./outboxIndexedDbPrimitives";
@@ -46,6 +47,8 @@ export interface OutboxIndexedDbStorageOptions {
   bounds: OutboxIndexedDbBounds;
   factory?: IDBFactory;
   name: string;
+  /** Hears once that the connection went under it (keptDatabaseConnection): the store is opened from its start again. */
+  onLost?: () => void;
 }
 
 export interface OutboxIndexedDbStorage extends OutboxStorageModel {
@@ -133,16 +136,13 @@ export function createIndexedDbOutboxStorage(
   const keyRange = resolveKeyRange();
   if (!factory || !keyRange) return null;
   const bounds = options.bounds.storage;
-  let databasePromise: Promise<IDBDatabase> | null = null;
-  let openedDatabase: IDBDatabase | null = null;
   // Given up past the store's wait, as another tab may hold the database (deviceStoreLock.ts).
   const inTransaction = <T>(transaction: IDBTransaction, work: () => Promise<T>) => (
     runIndexedDbTransaction(transaction, work, options.name)
   );
 
-  const open = (): Promise<IDBDatabase> => {
-    if (databasePromise) return databasePromise;
-    databasePromise = new Promise((resolve, reject) => {
+  const connection = keptDatabaseConnection(() => (
+    new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false;
       let upgradeError: unknown = null;
       const request = factory.open(options.name, OUTBOX_INDEXED_DB_SCHEMA_VERSION);
@@ -173,13 +173,7 @@ export function createIndexedDbOutboxStorage(
           return;
         }
         settled = true;
-        openedDatabase = request.result;
-        openedDatabase.onversionchange = () => {
-          openedDatabase?.close();
-          openedDatabase = null;
-          databasePromise = null;
-        };
-        resolve(openedDatabase);
+        resolve(request.result);
       };
       request.onerror = () => {
         if (settled) return;
@@ -191,12 +185,8 @@ export function createIndexedDbOutboxStorage(
         settled = true;
         reject(new Error("Browser outbox database upgrade was blocked."));
       };
-    });
-    databasePromise.catch(() => {
-      databasePromise = null;
-    });
-    return databasePromise;
-  };
+    })
+  ), options.onLost);
 
   // A list is read its entries' keys first, then a few entries a
   // transaction: a big change's parts are kept as files the browser reads
@@ -205,18 +195,20 @@ export function createIndexedDbOutboxStorage(
   // thirty parts its paste left, every other tab's step on the outbox given
   // up behind it — what the server had taken stayed on the device a minute
   // more (2026-12-10, CPU x4). Between two of its transactions another tab's
-  // steps go; an entry gone meanwhile is gone from the list.
-  async function listInParts(database: IDBDatabase, indexName: string, range: IDBKeyRange, limit: number): Promise<OutboxEntryPage> {
+  // steps go; an entry gone meanwhile is gone from the list. A list that
+  // ends at an entry (`through`, its stored key) reads none after it.
+  async function listInParts(indexName: string, range: IDBKeyRange, limit: number, through?: string): Promise<OutboxEntryPage> {
     for (;;) {
-      const keysRead = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+      const keysRead = await connection.begin(OUTBOX_ENTRY_STORE, "readonly");
       const index = keysRead.objectStore(OUTBOX_ENTRY_STORE).index(indexName);
       const listing = collectPrimaryKeys(index, range, limit);
       if (!listing) return inTransaction(keysRead, async () => entryPage(await collectPage<StoredOutboxEntry>(index, range, limit)));
       const keys = await inTransaction(keysRead, () => listing);
-      const wanted = keys.slice(0, limit);
+      const end = through === undefined ? -1 : keys.indexOf(through);
+      const wanted = keys.slice(0, end >= 0 && end < limit ? end + 1 : limit);
       const values: StoredOutboxEntry[] = [];
       for (let at = 0; at < wanted.length; at += ENTRIES_PER_READ) {
-        const read = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+        const read = await connection.begin(OUTBOX_ENTRY_STORE, "readonly");
         const store = read.objectStore(OUTBOX_ENTRY_STORE);
         const found = await inTransaction(read, () => Promise.all(wanted.slice(at, at + ENTRIES_PER_READ)
           .map((key) => requestResult(store.get(key) as IDBRequest<StoredOutboxEntry | undefined>))));
@@ -224,7 +216,7 @@ export function createIndexedDbOutboxStorage(
       }
       // Every one listed gone meanwhile: the list is read again from where it began.
       if (wanted.length > 0 && values.length === 0) continue;
-      return entryPage({ hasMore: keys.length > limit, values });
+      return entryPage({ hasMore: keys.length > wanted.length, values });
     }
   }
 
@@ -233,8 +225,7 @@ export function createIndexedDbOutboxStorage(
   ): Promise<OutboxStorageMutationResult[]> {
     validateOutboxStorageMutationBatch(mutations, bounds);
     if (mutations.length === 0) return [];
-    const database = await open();
-    const transaction = database.transaction(
+    const transaction = await connection.begin(
       [OUTBOX_ENTRY_STORE, OUTBOX_META_STORE],
       "readwrite",
     );
@@ -308,8 +299,7 @@ export function createIndexedDbOutboxStorage(
       assertOutboxTabId(fromTabId, bounds);
       assertOutboxTabId(toTabId, bounds);
       assertOutboxEntryStep(afterSeq, limit, bounds);
-      const database = await open();
-      const transaction = database.transaction(OUTBOX_ENTRY_STORE, "readwrite");
+      const transaction = await connection.begin(OUTBOX_ENTRY_STORE, "readwrite");
       return inTransaction(transaction, async () => {
         const store = transaction.objectStore(OUTBOX_ENTRY_STORE);
         const sourcePage = await collectCursorPage<StoredOutboxEntry>(
@@ -347,8 +337,7 @@ export function createIndexedDbOutboxStorage(
     },
 
     async clear() {
-      const database = await open();
-      const transaction = database.transaction(
+      const transaction = await connection.begin(
         [OUTBOX_ENTRY_STORE, OUTBOX_META_STORE],
         "readwrite",
       );
@@ -359,35 +348,31 @@ export function createIndexedDbOutboxStorage(
     },
 
     async countEntries() {
-      const database = await open();
-      const transaction = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+      const transaction = await connection.begin(OUTBOX_ENTRY_STORE, "readonly");
       return inTransaction(transaction, () => requestResult(
         transaction.objectStore(OUTBOX_ENTRY_STORE).count(),
       ));
     },
 
     close() {
-      openedDatabase?.close();
-      openedDatabase = null;
-      databasePromise = null;
+      connection.close();
     },
 
-    async listEntries({ afterSeq, limit, tabId }) {
+    async listEntries({ afterSeq, limit, tabId, through }) {
       assertOutboxEntryStep(afterSeq, limit, bounds);
       if (tabId !== undefined) assertOutboxTabId(tabId, bounds);
-      const database = await open();
       const indexName = tabId === undefined ? OUTBOX_BY_SEQUENCE_INDEX : OUTBOX_BY_TAB_SEQUENCE_INDEX;
       const range = tabId === undefined
         ? sequenceRange(keyRange, afterSeq)
         : groupedSequenceRange(keyRange, tabId, afterSeq);
-      return listInParts(database, indexName, range, limit);
+      return listInParts(indexName, range, limit,
+        through === undefined || tabId === undefined ? undefined : outboxCompositeKey(tabId, through));
     },
 
     async listEntriesByKey({ afterSeq, entryKey, limit }) {
       assertOutboxEntryKey(entryKey, bounds);
       assertOutboxEntryStep(afterSeq, limit, bounds);
-      const database = await open();
-      const transaction = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+      const transaction = await connection.begin(OUTBOX_ENTRY_STORE, "readonly");
       return inTransaction(transaction, async () => entryPage(
         await collectPage<StoredOutboxEntry>(
           transaction.objectStore(OUTBOX_ENTRY_STORE).index(OUTBOX_BY_ENTRY_KEY_SEQUENCE_INDEX),
@@ -399,8 +384,7 @@ export function createIndexedDbOutboxStorage(
 
     async listTabIds({ afterTabId, limit }): Promise<OutboxTabIdPage> {
       assertOutboxTabStep(afterTabId, limit, bounds);
-      const database = await open();
-      const transaction = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+      const transaction = await connection.begin(OUTBOX_ENTRY_STORE, "readonly");
       return inTransaction(transaction, async () => {
         const range = afterTabId === null ? null : keyRange.lowerBound(afterTabId, true);
         const page = await collectKeyCursorPage<string>(

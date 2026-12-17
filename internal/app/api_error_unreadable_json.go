@@ -28,19 +28,19 @@ const errorCodeInvalidJSON = "LEAFEN_INVALID_JSON"
 
 // refuseAPIUnreadableJSON refuses, before its route, a request whose JSON
 // body up to apiErrorBodyBytes doesn't read; the route reads it again as
-// sent.
-func refuseAPIUnreadableJSON(event *core.RequestEvent) (bool, error) {
+// sent. read is whether the whole body was read here.
+func refuseAPIUnreadableJSON(event *core.RequestEvent) (read, refused bool, _ error) {
 	request := event.Request
 	rereader, rereads := request.Body.(router.Rereader)
 	if !apiBodySentAsJSON(request) || !rereads || request.ContentLength <= 0 || request.ContentLength > apiErrorBodyBytes {
-		return false, nil
+		return false, false, nil
 	}
 	raw, err := io.ReadAll(request.Body)
 	rereader.Reread()
 	if err != nil || apiJSONBodyReads(raw) {
-		return false, nil
+		return err == nil, false, nil
 	}
-	return true, apiError(event, http.StatusBadRequest, errorCodeInvalidJSON, notionInvalidJSONMessage)
+	return true, true, apiError(event, http.StatusBadRequest, errorCodeInvalidJSON, notionInvalidJSONMessage)
 }
 
 // apiBodyUnreadableJSON says whether a request's body sent as JSON, as its

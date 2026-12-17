@@ -105,7 +105,8 @@ func deleteAdministratorWorkspacePage(roomInvalidator workspaceRoomInvalidator) 
 		input := administratorContentActionInput{}
 		if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.RequestID) == "" ||
 			len([]rune(input.RequestID)) > maxPagePermanentDeleteRequestIDRunes {
-			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "administrator-validate")
+			return pagePermanentDeleteError(event, refuse(errPagePermanentDeleteInvalid, "%s",
+				firstNonempty(requestBodyProblem("permanent deletion", err), newIDProblem("requestId", strings.TrimSpace(input.RequestID), maxPagePermanentDeleteRequestIDRunes))), "administrator-validate")
 		}
 		page, ok := administratorContentPage(event, workspace)
 		if !ok {

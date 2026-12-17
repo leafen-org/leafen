@@ -16,8 +16,10 @@ export function openAppSession(session: Session, installId: string, tenancyKey: 
 }
 
 // Sessions shared by many frames of one place — a database's cells — so a
-// table of them opens the app once, until its token is nearly spent.
-const sharedSessions = new Map<string, { installId: string; reading: Promise<AppSession>; expiresAt: number }>();
+// table of them opens the app once, until its token is nearly spent; each
+// with the package it opened, once it answered.
+type SharedSession = { installId: string; reading: Promise<AppSession>; expiresAt: number; digest?: string };
+const sharedSessions = new Map<string, SharedSession>();
 
 /** The person's session for an app in a place, shared with other frames of that place. */
 export function sharedAppSession(session: Session, installId: string, tenancyKey: string, place: Omit<AppSessionInput, "tenancyKey">) {
@@ -25,9 +27,12 @@ export function sharedAppSession(session: Session, installId: string, tenancyKey
   const known = sharedSessions.get(key);
   if (known && known.expiresAt - Date.now() > APP_TOKEN_REFRESH_BEFORE_MS) return known.reading;
   const reading = openAppSession(session, installId, tenancyKey, place);
-  const entry = { installId, reading, expiresAt: Date.now() + 5 * 60_000 };
+  const entry: SharedSession = { installId, reading, expiresAt: Date.now() + 5 * 60_000 };
   sharedSessions.set(key, entry);
-  reading.then((opened) => { entry.expiresAt = opened.expiresAt ?? 0; }, () => { if (sharedSessions.get(key) === entry) sharedSessions.delete(key); });
+  reading.then((opened) => {
+    entry.expiresAt = opened.expiresAt ?? 0;
+    entry.digest = opened.digest;
+  }, () => { if (sharedSessions.get(key) === entry) sharedSessions.delete(key); });
   return reading;
 }
 
@@ -38,4 +43,13 @@ export function sharedAppSession(session: Session, installId: string, tenancyKey
  */
 export function forgetSharedAppSessions(installId: string) {
   for (const [key, entry] of sharedSessions) if (entry.installId === installId) sharedSessions.delete(key);
+}
+
+/**
+ * Drops the shared sessions of an install that opened the package `digest`,
+ * which a frame of them found replaced by a new version: the next frame of
+ * the place opens the new version, and the others share that one.
+ */
+export function forgetSharedAppSessionsDrawnFrom(installId: string, digest: string) {
+  for (const [key, entry] of sharedSessions) if (entry.installId === installId && entry.digest === digest) sharedSessions.delete(key);
 }

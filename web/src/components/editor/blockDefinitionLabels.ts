@@ -35,8 +35,8 @@ export function blockInsertLabel(def: BlockDef): string {
 
 /** Display description for a block def in the active UI language. */
 export function blockDefDescription(def: BlockDef): string {
-  if (def.appAction && def.app) return i18next.t("slashMenu:appActionDescription", { app: def.app.name });
-  if (def.app) return i18next.t("slashMenu:appBlockDescription", { app: def.app.name });
+  if (def.appAction && def.app) return i18next.t(def.app.platform ? "slashMenu:appActionDescription" : "slashMenu:pluginActionDescription", { app: def.app.name });
+  if (def.app) return i18next.t(def.app.platform ? "slashMenu:appBlockDescription" : "slashMenu:pluginBlockDescription", { app: def.app.name });
   if (def.action === "turn_into") return i18next.t("blocks:defs.turn_into.description");
   return i18next.t(`blocks:defs.${blockDefKey(def)}.description`);
 }

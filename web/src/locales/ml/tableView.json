@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "പ്രദർശിപ്പിക്കുന്നത്",
     "leafen": "Leafen-ന്റേത്",
-    "mark": "ആപ്പ് · {{app}}",
-    "unavailable": "ഇവിടെ ഉപയോഗിക്കാൻ കഴിയാത്ത ആപ്പ്"
+    "mark": "പേജ് പ്ലഗിൻ · {{app}}",
+    "platformMark": "ആപ്പ് · {{app}}",
+    "unavailable": "ഇവിടെ ഉപയോഗിക്കാൻ കഴിയാത്ത എഡിറ്റർ"
   },
   "editRowTitle": "{{title}}-ന്റെ ശീർഷകം തിരുത്തുക",
   "editTitle": "തിരുത്തുക",

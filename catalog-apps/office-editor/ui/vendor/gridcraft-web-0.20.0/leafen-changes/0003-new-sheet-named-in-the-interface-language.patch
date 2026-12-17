@@ -1,0 +1,83 @@
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index 68694b0..d4bf7b1 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -16,6 +16,27 @@ impl SheetApp {
+         r
+     }
+ 
++    /// `home.insertSheet`'s params with a name in the interface language when they name none:
++    /// its catalog's `Sheet name|Sheet{n}` with the first number no sheet of the workbook has.
++    /// English, and a language without that row, leave the name to the engine.
++    fn new_sheet_named(&self, mut params: Json) -> Json {
++        let template = self.ui.language.tr("Sheet name|Sheet{n}");
++        if template == "Sheet{n}" || !template.contains("{n}") || params.get("name").is_some_and(|n| !n.is_null()) {
++            return params;
++        }
++        let Ok(doc) = self.session.doc() else { return params };
++        let Some(name) = (1..256).map(|n| template.replace("{n}", &n.to_string())).find(|n| doc.wb.sheet_index(n).is_none()) else {
++            return params;
++        };
++        if params.is_null() {
++            params = json!({});
++        }
++        if let Some(o) = params.as_object_mut() {
++            o.insert("name".into(), json!(name));
++        }
++        params
++    }
++
+     pub(super) fn run_command(&mut self, id: &str, params: Json) -> Result<Json, String> {
+         let switches_window = id.starts_with("window.")
+             || matches!(id, "view.newWindow" | "view.hideWindow" | "view.unhideWindow")
+@@ -46,6 +67,9 @@ impl SheetApp {
+         ) {
+             self.commit_text_box_edit()?;
+         }
++        // A new sheet is named in the interface language (시트2), as Google Sheets names it; the
++        // engine's own name is English (Sheet2).
++        let params = if id == "home.insertSheet" { self.new_sheet_named(params) } else { params };
+         if let Some(r) = self.run_ui_command(id, &params) {
+             return r;
+         }
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index 9490134..f7ac6a8 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -671,6 +671,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "연한 빨강 채우기",
+         "Red Text" => "빨강 텍스트",
+         "Red Border" => "빨강 테두리",
++        "Sheet name|Sheet{n}" => "시트{n}",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/tabs.rs b/crates/ui-egui/src/tabs.rs
+index 2c2572b..e9406e3 100644
+--- a/crates/ui-egui/src/tabs.rs
++++ b/crates/ui-egui/src/tabs.rs
+@@ -622,6 +622,24 @@ mod tests {
+         app.session.active().unwrap().wb.sheets.iter().map(|s| s.name.clone()).collect()
+     }
+ 
++    /// A sheet added in Korean is named as Google Sheets names it (시트2), after the first number
++    /// no sheet has; a name given, and English, stay as they were (Leafen).
++    #[test]
++    fn a_new_sheet_is_named_in_the_interface_language() {
++        let mut session = gridcraft_engine::Session::default();
++        session.new_workbook();
++        let mut app = SheetApp::new(session, Default::default());
++        app.run("sheet.rename", json!({"sheet": 0, "name": "시트1"})).unwrap();
++        app.run("app.language.set", json!({"language": "ko"})).unwrap();
++        app.run("home.insertSheet", json!({})).unwrap();
++        app.run("home.insertSheet", json!({"name": "Data"})).unwrap();
++        app.run("home.insertSheet", json!({"before": 0})).unwrap();
++        assert_eq!(names(&app), ["시트3", "시트1", "시트2", "Data"]);
++        app.run("app.language.set", json!({"language": "en"})).unwrap();
++        app.run("home.insertSheet", json!({})).unwrap();
++        assert!(names(&app).contains(&"Sheet1".to_string()), "English leaves the engine's name: {:?}", names(&app));
++    }
++
+     #[test]
+     fn status_bar_statistics_follow_the_interface_language() {
+         use crate::i18n::Language;

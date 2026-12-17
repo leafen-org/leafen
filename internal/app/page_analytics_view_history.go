@@ -16,7 +16,7 @@ import (
 func getPageAnalyticsViewHistory(event *core.RequestEvent, user *core.Record, input pageAnalyticsViewHistoryRequest) error {
 	input.WorkspaceID = strings.TrimSpace(input.WorkspaceID)
 	if input.Action != pageAnalyticsActionGetViewHistory || !pageAnalyticsIdentityPattern.MatchString(input.WorkspaceID) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, pageAnalyticsIDProblem("workspaceId", input.WorkspaceID, true))
 	}
 	response := pageAnalyticsViewHistoryResponse{}
 	notFound := false
@@ -51,7 +51,7 @@ func updatePageAnalyticsViewHistory(
 ) error {
 	input.WorkspaceID = strings.TrimSpace(input.WorkspaceID)
 	if input.Action != pageAnalyticsActionUpdateViewHistory || !pageAnalyticsIdentityPattern.MatchString(input.WorkspaceID) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, pageAnalyticsIDProblem("workspaceId", input.WorkspaceID, true))
 	}
 	notFound, decided := false, false
 	err := event.App.RunInTransaction(func(txApp core.App) error {

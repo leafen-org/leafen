@@ -55,6 +55,10 @@ text or on a property stays unread until you open it, and so does a
 notification line that holds one. Hover
 it to **Mark this notification as read** (or unread) or **Archive this
 notification**; an access request has **Approve** and **Decline** in place.
+If you use the Messenger, a request for a page or a database you hold, or for
+a Drive file or folder you may share, also comes there as a direct message
+from the **Pages** or **Drive** app, with **Grant access**, **Decline** and
+**Open**; your answer there is the same as in the inbox.
 When your access to a page or database is taken away while the inbox is
 open, its notifications stay where they are, with **No access** in place of
 its name and nothing under it, and open nothing; the next time the inbox
@@ -97,8 +101,8 @@ Settings › **Notifications** (in the **Account** group):
 | --- | --- | --- |
 | **Desktop app push notifications** | Notify this browser or app about mentions, replies and pages you follow if you have not seen them after 10 seconds. | Off |
 | **Slack notifications** | Sends notifications to Slack, where the server's administrator set up a Slack app. | Off |
-| **Activity in my workspace** | Emails about comments, mentions, page invites, reminders, access requests and database property changes. | On |
-| **Always send email notifications** | Emails even while you are active in Leafen. | Off |
+| **Activity in my workspace** | Emails about comments, mentions, page invites, reminders, access requests and database property changes, and the messenger's mentions and direct messages still unread a while later. | On |
+| **Always send email notifications** | Emails even while you are active in Leafen, the messenger's at once. | Off |
 | **Page updates** | A daily email digest of the pages you follow or made that others changed. | On |
 | **Workspace digest** | A weekly email digest of what is most read in your workspaces. | On |
 
@@ -141,8 +145,10 @@ turned it off, and your own choice is kept for when it is allowed again.
 
 - The notification settings have no line for Notion's announcements and
   update emails.
-- The phone apps, once released, get no real-time push from Leafen; web push
-  reaches Leafen added to a phone's home screen.
+- Notion's phone apps get push from Notion's servers. Leafen's phone apps,
+  once released, get it from your own server, handed on still encrypted by
+  Leafen's push relay, which a server's administrator can turn off; web push
+  also reaches Leafen added to a phone's home screen.
 
 ## Related chapters
 

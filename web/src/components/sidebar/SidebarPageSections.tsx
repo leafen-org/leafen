@@ -2,6 +2,7 @@ import { useFormFavorites } from "@/lib/formFavorites";
 import { SidebarFavoriteFormRow, SidebarFavoriteMyTasksRow } from "./SidebarFavoriteFormRow";
 import { ArrowUpRightIcon, DotsHorizontal, Plus, SidebarChevronDown, SlidersIcon, type LeafenIconSize } from "@/icons/leafen";
 import { SidebarSectionGlyph } from "./SidebarSectionGlyph";
+import { addSidebarSource, useSidebarLayoutNow } from "./sidebarSectionStart";
 import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { sidebarListWithDrops } from "./sidebarDropMap";
 import { useTranslation } from "react-i18next";
@@ -18,11 +19,9 @@ import { usePageTreeRowContext } from "./pageTreeContext";
 import { usePageSectionDrop } from "./usePageTreeRowDrag";
 import { SectionOrderProvider, useSectionHeadDrop } from "./sidebarSectionOrder";
 import { privateRootsOf, rootTreePages, sharedSectionPages } from "./pageTreeModel";
-import { SidebarStartCollaboration } from "./SidebarStartCollaboration";
 import {
   addSidebarShortcut,
   addSidebarTeamspace,
-  addSidebarView,
   canAddSidebarShortcut,
   canAddSidebarView,
   changeSidebarSection,
@@ -179,7 +178,7 @@ export function SidebarPageSections({
   phone?: boolean;
   footer?: ReactNode;
 }) {
-  const { t } = useTranslation("sidebar"), pageNames = usePageNames();
+  const { t } = useTranslation("sidebar"), pageNames = usePageNames(), layoutNow = useSidebarLayoutNow(layout, onLayoutChange);
   const [collapsedSections, setCollapsedSections] = useState(readCollapsedSections);
   // A drag held near the list's top or bottom scrolls it, it fades where it scrolls on, and a page lands where its drop map says.
   const listEdges = useCallback((element: HTMLElement | null) =>
@@ -222,14 +221,13 @@ export function SidebarPageSections({
   const onSidebar = sidebarShownSections(layout, tab).filter(forReader);
   // A teamspace with a section of its own leaves the teamspaces section.
   const teamspacesWithoutSection = joinedTeamspaces.filter((teamspace) => !onSidebar.includes(teamspaceSectionKey(teamspace.id)));
-  // None shared, the section stays with "+ 공동 작업 시작하기" for one who makes private pages (SidebarStartCollaboration).
+  // The shared pages' section is there only while a page is shared with the reader: none shared, none of it shows.
   const sharedEmpty = sharedRoots.length + sharedRowPages.length + sharedAloneHere.length === 0;
-  const startsCollaboration = sharedEmpty && !guest && privateAdds;
   const shownSections = onSidebar.filter((id) => (
     id === "favorites" ? favoriteMyTasks || favoriteRoots.length + favoriteDatabasesHere.length + favoriteRowPages.length + favoriteForms.length > 0
       // With none joined, the section still holds the row to browse the open ones.
       : id === "teamspaces" ? joinedTeamspaces.length > 0 || teamspaceBrowseCount > 0
-        : id === "shared" ? !sharedEmpty || startsCollaboration
+        : id === "shared" ? !sharedEmpty
           : id === "recents" || id === "private" ? workspaceId !== null
             // A phone's sidebar leaves the developer links out.
             : id === "developer" ? !phone
@@ -449,9 +447,7 @@ export function SidebarPageSections({
         viewPicker={workspaceId && canAddSidebarView(layout, tab) ? (close, anchor, back, byKeys) => (
           <SidebarViewPicker anchor={anchor} session={session} workspaceId={workspaceId} searchFirst={byKeys} onClose={back} onChoose={(source) => {
             close();
-            onLayoutChange(addSidebarView(layout, tab, {
-              key: newSidebarTabId(), pageId: source.pageId, dataSourceId: source.dataSourceId, viewId: source.viewId,
-            }));
+            addSidebarSource(session, source, tab, layoutNow);
           }} />
         ) : undefined}
         onMove={(id, before) => onLayoutChange(moveSidebarSectionBefore(layout, tab, id, before))}
@@ -562,7 +558,6 @@ export function SidebarPageSections({
               {sharedListed.pages.map((page, index) => <PageTreeItem key={page.id} pageId={page.id} depth={0} index={index}
                 setSize={sharedListed.pages.length} sharedRoot />)}
             </SectionOrderProvider>
-            {startsCollaboration ? <SidebarStartCollaboration creating={creatingPage} onAddPrivatePage={onAddPrivatePage} /> : null}
             {shownSharedRowPages.map((rowPage) => (
               <SidebarFavoriteRowPage key={rowPage.page.id} {...rowPage} session={session} sharedFavorite={favoritePageIds.includes(rowPage.page.id)} />
             ))}{sharedAloneHere.map((database) => <SidebarFavoriteDatabaseRow key={`shared:${database.containerId}`} database={database} session={session} />)}

@@ -24,7 +24,7 @@ func publicOpenPageLink(span map[string]any, pageID string) (map[string]any, boo
 	} else {
 		rest = ""
 	}
-	address := "/p/" + url.PathEscape(pageID) + rest
+	address := pagePathPrefix + url.PathEscape(pageID) + rest
 	if address == link {
 		return nil, false
 	}

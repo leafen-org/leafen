@@ -376,7 +376,7 @@ func normalizeGraphBlock(block *graphBlock) error {
 		base := *block
 		base.Content, base.BaseContent = block.BaseContent, nil
 		if err := normalizeGraphBlock(&base); err != nil {
-			return err
+			return graphBaseContentRefusal(err)
 		}
 		block.BaseContent = base.Content
 	}
@@ -431,15 +431,15 @@ func validateGraphReferences(projection graphProjection, operations []graphOpera
 					continue
 				}
 				if err := validateDatabaseContainerMemberReferences(projection, operation.Block.ID, content, pageID); err != nil {
-					return err
+					return graphOperationRefusalAt(err, index, "block")
 				}
 			}
 		case graphOperationKindUpsertView:
 			if err := validateGraphViewContainer(projection, operation.View, pageID); err != nil {
-				return err
+				return graphOperationRefusalAt(err, index, "view")
 			}
 			if err := validateGraphDashboardView(projection, operation.View, pageID); err != nil {
-				return err
+				return graphOperationRefusalAt(err, index, "view")
 			}
 			if operation.View.Type == graphViewTypeBoard {
 				var config struct {

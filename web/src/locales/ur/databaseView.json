@@ -42,10 +42,10 @@
     "open_form": "فارم کھولیں",
     "open_url": "URL کھولیں",
     "define_variables": "متغیرات کی وضاحت کریں",
-    "send_email": "ای میل بھیجیں",
+    "send_email": "میل بھیجیں",
     "send_webhook": "ویب ہک بھیجیں",
     "send_slack": "کس کو Slack کی اطلاع بھیجیں…",
-    "run_app_action": "ایپ کی کارروائی چلائیں"
+    "run_app_action": "پلگ ان کی کارروائی چلانا"
   },
   "actionHeadings": {
     "open": "{{target}} کھولیں",
@@ -150,7 +150,7 @@
     "send_email": "ای میل بھیجیں",
     "send_webhook": "ویب ہک بھیجیں",
     "send_slack": "Slack پیغام بھیجیں",
-    "run_app_action": "ایپ ایکشن چلائیں",
+    "run_app_action": "پلگ ان کی کارروائی چلانا",
     "editThisPage": "اس صفحے میں ترمیم کریں",
     "archivePages": "صفحات آرکائیو کریں",
     "setPageIcon": "صفحہ آئیکن میں ترمیم کریں"
@@ -165,6 +165,10 @@
     "webhooks_off": "اس ورک اسپیس کی ترتیبات میں آٹومیشنز کے ویب ہکس بند ہیں۔ انہیں فعال کریں، پھر اسے دوبارہ فعال کریں۔",
     "email_off": "یہ سرور ابھی ای میل نہیں بھیجتا۔ کوئی ایڈمنسٹریٹر سرور ایڈمن ← ای میل ڈیلیوری میں اس کی میل ترتیب دے، یا ای میل کا مرحلہ نکال دے؛ پھر اسے دوبارہ آن کریں۔",
     "unknown": "کسی خرابی کے بعد یہ رک گیا۔ جانچنے کے لیے اسے کھولیں، پھر اسے دوبارہ فعال کریں۔"
+  },
+  "automationPausedReasonAt": {
+    "action": "ایکشن {{number}} نہیں چل سکتا۔ اسے درست کریں، پھر آٹومیشن دوبارہ آن کریں۔",
+    "delivery": "ایکشن {{number}} کا نوٹیفکیشن، ای میل یا ویب ہک کئی کوششوں کے باوجود نہیں بھیجا جا سکا۔ دیکھیں کہ یہ کہاں جاتا ہے، پھر آٹومیشن دوبارہ آن کریں۔"
   },
   "automationSaveFailed": "آٹومیشن کو محفوظ نہیں کیا جا سکا",
   "automationTrigger": "ٹرگر",
@@ -915,9 +919,9 @@
   "recipientMe": "میں",
   "removeRecipient": "{{name}} کو ہٹائیں",
   "recipientsClear": "سب کو ہٹائیں",
-  "appForAction": "کارروائی {{number}} کے لیے ایپ",
-  "appActionForAction": "کارروائی {{number}} کے لیے ایپ کارروائی",
-  "chooseApp": "ایک ایپ منتخب کریں",
+  "appForAction": "کارروائی {{number}} کے لیے پلگ ان",
+  "appActionForAction": "کارروائی {{number}} کے لیے پلگ ان کی کارروائی",
+  "chooseApp": "پلگ ان منتخب کریں",
   "appActionExternal": "یہ ایکشن Leafen سے باہر کی چیزوں کو متاثر کر سکتا ہے، جیسے ای میل بھیجنا۔",
   "noCardPreview": "کوئی نہیں",
   "clearSelection": "انتخاب صاف کریں",
@@ -1173,7 +1177,7 @@
     "open_url": "URL کھولیں",
     "send_slack": "کس کو Slack کی اطلاع بھیجیں…",
     "define_variables": "متغیرات کی تعریف کریں",
-    "run_app_action": "ایپ ایکشن چلائیں"
+    "run_app_action": "پلگ ان کی کارروائی چلائیں"
   },
   "editPropertySentence": "{{property}} کو {{value}} پر سیٹ کریں",
   "editPropertyClearSentence": "{{property}} صاف کریں",

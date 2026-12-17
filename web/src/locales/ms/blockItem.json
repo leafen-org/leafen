@@ -246,7 +246,13 @@
     "replaceNamed": "Ganti {{fileName}}",
     "loadFailed": "Fail gagal dimuatkan.",
     "downloadBlocked": "Organisasi anda menyekat muat turun fail",
-    "downloadUnavailable": "Muat turun tidak tersedia"
+    "downloadUnavailable": "Muat turun tidak tersedia",
+    "saveCopyToDrive": "Simpan salinan ke Drive",
+    "savingCopyToDrive": "Menyimpan salinan “{{name}}” ke My Drive…",
+    "savedCopyToDrive": "Salinan disimpan ke My Drive",
+    "openInDrive": "Buka dalam Drive",
+    "copyToDriveFailed": "Tidak dapat menyimpan salinan ke Drive.",
+    "copyToDriveNoRoom": "Ruang pemacu anda tidak mencukupi, jadi salinan tidak disimpan."
   },
   "childPage": {
     "iconFailed": "Tidak dapat menukar ikon halaman",
@@ -584,12 +590,15 @@
     "phoneChoose": "Pilih fail"
   },
   "appBlock": {
-    "mark": "Aplikasi",
-    "markNamed": "Apl · {{app}}",
-    "markHint": "Dipaparkan oleh apl ini dalam bingkainya sendiri; ia hanya melihat apa yang apl ini dibenarkan baca daripada halaman ini.",
+    "mark": "Pemalam halaman",
+    "platformMark": "Aplikasi",
+    "markNamed": "Pemalam halaman · {{app}}",
+    "platformMarkNamed": "Apl · {{app}}",
+    "markHint": "Dipaparkan oleh pemalam ini dalam bingkainya sendiri; ia hanya melihat apa yang boleh dibaca oleh pemalam daripada halaman ini.",
+    "platformMarkHint": "Dipaparkan oleh apl ini dalam bingkainya sendiri; ia hanya melihat apa yang apl ini dibenarkan baca daripada halaman ini.",
     "more": "Lagi",
-    "loading": "Membuka aplikasi…",
-    "signedOut": "Blok apl tidak dipaparkan pada halaman yang diterbitkan.",
+    "loading": "Membuka blok…",
+    "signedOut": "Blok ini tidak dipaparkan pada halaman yang diterbitkan.",
     "openInLeafen": "Buka dalam Leafen"
   },
   "blockEmpty": {

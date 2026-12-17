@@ -9,7 +9,8 @@ const CARD_VIEWS = new Set(["board", "gallery", "calendar"]);
 /**
  * The rows a view's grouping settings list its groups and sub-groups by: those its filters and search leave, as
  * the view draws them (projectRows). A group they leave empty is listed with the hidden ones while empty groups
- * hide — so its eye, pressed then, keeps it hidden as the list shows it (tableConfigAfterGroupEye) — and a group
+ * hide — so on a view just grouped another group's first eye keeps it hidden as the list shows it, and its own ✕ eye
+ * shows it (tableConfigAfterGroupEye) — and a group
  * only the rows they leave out make isn't listed. With the database's sub-items on (`subitems`), the rows its
  * sub-item option shows: a table's, list's or timeline's top rows, faded ones too, each sub-item nested under one
  * going with its group; a board's, gallery's or calendar's cards (cardRowsWithSubitems). Without what its filters

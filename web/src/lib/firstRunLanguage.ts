@@ -12,8 +12,14 @@
 // first screen and was asked it again after joining). Someone signing in to
 // an account that has its language meets that language. Once an account
 // here has its language, the choice is spent (forgetFirstRunLanguage).
+// The phone app asks none: the language set on the device — for all its apps
+// or for this one in the system's settings — is the person's choice there,
+// read anew each time, so a device's language changed meanwhile counts.
 //
 // No i18n here: the page's start (i18n/index.ts) reads it.
+
+import { browserLanguage } from "@/i18n/languages";
+import { isPhoneApp } from "./packagedOrigins";
 
 const STORAGE_KEY = "leafen:first-run-language";
 
@@ -21,6 +27,7 @@ let chosen: string | null = null;
 
 /** The language preference chosen before an account in this browser, or "". */
 export function firstRunLanguage(): string {
+  if (isPhoneApp()) return browserLanguage();
   if (chosen !== null) return chosen;
   try {
     chosen = localStorage.getItem(STORAGE_KEY) ?? "";

@@ -1,3 +1,4 @@
+import type { KeptSignInChange } from "../../../shared-web/src/keptSignIns";
 import { packagedCredentials } from "./packagedCredentials";
 
 // The app keeps a server profile's sign-ins as one secret in its secret
@@ -35,13 +36,15 @@ export function followKeptSignIn(profile: string, changed: () => void): () => vo
   return () => channel.removeEventListener("message", take);
 }
 
-/**
- * A change of what a profile keeps: `now` is what is kept ("" for nothing),
- * or undefined when it couldn't be read; it answers the value to keep, null
- * to keep nothing, or undefined to leave it as it is. A change that throws
- * leaves it too.
- */
-export type KeptSignInChange = (now: string | undefined) => string | null | undefined;
+/** Calls `changed` when another tab or window of the app changes what it keeps for any profile; returns the way to stop. */
+export function followAnyKeptSignIn(changed: () => void): () => void {
+  const channel = noticeChannel();
+  if (!channel) return () => undefined;
+  const take = () => changed();
+  channel.addEventListener("message", take);
+  return () => channel.removeEventListener("message", take);
+}
+
 
 async function acrossTabs<T>(profile: string, work: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;

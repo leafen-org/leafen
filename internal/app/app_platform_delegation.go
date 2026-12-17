@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,28 +39,6 @@ var errAppNotUsable = errors.New(errorCodeAppInstallNotFound)
 var errAppStopped = errors.New(errorCodeAppStopped)
 
 const appStoppedMessage = "This app is stopped on this server. Only an administrator can bring it back."
-
-// An app reaches outside Leafen only through the addresses an administrator
-// approved (docs/app-platform.md 7, T7): its token can't make the server
-// fetch an address, deliver to one, or open content to people outside.
-var appTokenClosedPaths = []*regexp.Regexp{
-	regexp.MustCompile(`^/url-metadata$`),
-	regexp.MustCompile(`^/workspaces/[^/]+/webhooks(/.*)?$`),
-	regexp.MustCompile(`^/pages/[^/]+/databases/[^/]+/automations(/.*)?$`),
-	regexp.MustCompile(`^/workspaces/[^/]+/(notion-import|onboarding/notion-import)(/.*)?$`),
-	regexp.MustCompile(`^/pages/[^/]+/(view-links|public-mutations|share-inheritance|app-connections|agent-grant-scope)(/.*)?$`),
-	regexp.MustCompile(`^/view-links/.*$`),
-	regexp.MustCompile(`^/forms(/.*)?$`),
-}
-
-func appTokenClosedPath(path string) bool {
-	for _, pattern := range appTokenClosedPaths {
-		if pattern.MatchString(path) {
-			return true
-		}
-	}
-	return false
-}
 
 type usableApp struct {
 	Install     storedAppInstall
@@ -320,9 +297,9 @@ func prepareAppForPerson(app core.App, usable usableApp, userID string) (storedA
 	// next opening, and the app still opens.
 	if err := runAppDataSetup(app, usable.Install, usable.Manifest, workspace); err != nil {
 		app.Logger().Warn("leafen app data setup failed", "install", usable.Install.ID, "error", err)
-	} else if connectionID, err := appAccountConnection(app, usable.Install, usable.Manifest, workspace); err != nil {
+	} else if _, err := appAccountConnection(app, usable.Install, usable.Manifest, workspace); err != nil {
 		return storedAppWorkspace{}, err
-	} else if err := joinAppTeamspaces(app, workspace, connectionID, userID); err != nil {
+	} else if err := joinAppTeamspaces(app, workspace, userID); err != nil {
 		app.Logger().Warn("leafen app teamspace join failed", "install", usable.Install.ID, "error", err)
 	}
 	return workspace, nil

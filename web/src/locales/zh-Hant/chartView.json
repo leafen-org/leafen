@@ -31,7 +31,6 @@
     "donut": "環形圖",
     "number": "數字"
   },
-  "dateRangeDays_other": "{{count}} 天",
   "empty": "空白",
   "legend": "圖表圖例",
   "missingProperty": "已儲存的屬性",
@@ -41,6 +40,14 @@
   "noGroupProperty": "尚無可繪製成圖表的內容",
   "noGroupPropertyDesc": "新增選取、狀態、人員、核取方塊、日期、數字或文字屬性，即可為此圖表分組。",
   "total": "總計",
+  "donutCenterNames": {
+    "sum": "{{property}} 總和",
+    "average": "{{property}} 平均值",
+    "median": "{{property}} 中位數",
+    "min": "{{property}} 最小值",
+    "max": "{{property}} 最大值",
+    "unique": "{{property}} 不重複值"
+  },
   "unsupportedAggregateDesc": "無法從 {{property}} 計算 {{aggregate}}。請選擇相容的屬性或其他計算方式。",
   "unsupportedAggregateTitle": "無法使用此圖表計算",
   "untitledProperty": "無標題",
@@ -212,7 +219,7 @@
   "pictureFileName": "圖表",
   "editChart": "編輯圖表",
   "chartSettings": "圖表設定",
-  "valueOfProperty": "{{aggregate}}/{{property}}",
+  "valueOfProperty": "{{property}}/{{aggregate}}",
   "numberTitle": "{{aggregate}}/{{property}}",
   "dateBy": {
     "relative": "相對日期",

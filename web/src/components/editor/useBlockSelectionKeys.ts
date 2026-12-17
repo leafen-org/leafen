@@ -11,7 +11,7 @@ import { wordlessBlock } from "./blockOwnComment";
 import { holdChosenBlockKeys, requestEditorBlockCommand, type EditorBlockCommand } from "./editorCommands";
 import { spaceShowsFullScreen } from "./blockFileMenuModel";
 import { duplicateChosenBlocks } from "./editorBlockDuplicate";
-import { editorDescendantIds } from "./editorGraphModel";
+import { editorBlockById, editorDescendantIds } from "./editorGraphModel";
 import { printableTextKey, shortcutBlockType, shortcutTextMark } from "./editorInputModel";
 import { dropTextRangeIn, editorOwnsKeyboard, focusedControlPresses, notePointedEditor, windowOpenOver } from "./editorScope";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -28,6 +28,7 @@ import { childPageBlockPageId } from "./useBlockPageMenu";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { lineChosenByKey } from "./nativeTiptapProductKeys";
 import { markChosenBlocks } from "./chosenBlockMarks";
+import { admitPasteLines, pasteRefusal } from "./pasteSizeLimit";
 import { pageViewEdgeHandoff, pageViewHandoff, startPageChoice, useViewTabBlockChoice, viewOutSelection } from "./pageViewChoice";
 import { dropStaleJoin, joinedViewKey, joinFromView, joinViewFromBelow, keepJoin, type PageViewJoin } from "./pageViewJoin";
 import { enterChosenBlock, openLinkedPage } from "./chosenBlockEnter";
@@ -103,7 +104,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
     // A full-page database's database is its page, which is never selected.
     function selectable(selection: Set<string>) {
       if (!adapter.fixedBody) return selection;
-      return new Set([...selection].filter((id) => adapter.graph.blocks.find((block) => block.id === id)?.parentId));
+      return new Set([...selection].filter((id) => editorBlockById(adapter.graph, id)?.parentId));
     }
 
     function onKeyDown(event: KeyboardEvent) {
@@ -389,6 +390,15 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         let made: readonly string[] = [];
         core.run(() => { made = insertEditorFiles(adapter, after, files, "pasted", core.follow); });
         if (made.length) core.choosePasted(made);
+        return;
+      }
+      // One too large is refused whole, as at a caret (pasteSizeLimit.ts).
+      try { admitPasteLines(data); }
+      catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        event.preventDefault();
+        const { message, action } = pasteRefusal(error);
+        toastRef.current?.notify(message, "error", action);
         return;
       }
       const pasted = readSelectionPaste(data);

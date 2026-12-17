@@ -83,7 +83,7 @@ export async function confirmMoveUnder(session: Session, page: MovingPage, title
  * shared with its mover, made the mover's private page (confirmMovePrivate),
  * and a page of the private pages that reaches others — shared with people,
  * the workspace or the web — going to a teamspace's top, whose members' access
- * takes the place of its own sharing. Its action white on red. The page's reach is
+ * takes the place of its own sharing, in the 406px card. Its action white on red. The page's reach is
  * read as it is now (pageReachNow): a teamspace's page moved under a private
  * page and back goes without asking. The question names the teamspace on every path: `teamspace` where the caller knows it, else the name the sidebar read
  * (a drop on its heading or among its pages).
@@ -101,5 +101,7 @@ export async function confirmPlaceMove(session: Session, page: MovingPage, title
     detail: i18next.t("moveToDialog:intoTeamspaceConfirmDetail", { teamspace: name }),
     confirmLabel: i18next.t("moveToDialog:intoTeamspaceConfirmAction"),
     danger: "filled",
+    // Wide enough for the teamspace's name to keep the question on one line.
+    roomy: true,
   });
 }

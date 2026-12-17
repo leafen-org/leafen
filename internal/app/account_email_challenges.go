@@ -206,6 +206,8 @@ func deliverAccountEmailChallenge(event *core.RequestEvent, settings storedAdmin
 		if language == accountLanguageKo {
 			subject, body = "리펜 이메일 확인", "10분 안에 계정의 이메일 관리에서 다음 코드를 입력해 주세요:\r\n\r\n"+claim.Code
 		}
+		// The mail server answers in its own time; kept after it is whether it took the codes.
+		giveTurnsBack(event.Request)
 		outcome, err = sendConfiguredSMTP(settings, password, claim.Email, buildAuthEmail(settings, claim.Email, subject, body))
 		// The account's own address gets its code too; the worse of the two deliveries stands.
 		if outcome != smtpDeliverySettledFailure && claim.CurrentEmail != "" {

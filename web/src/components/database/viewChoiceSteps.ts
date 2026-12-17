@@ -69,7 +69,9 @@ export function choiceStep(all: readonly string[], chosen: ReadonlySet<string>, 
  * settings, "새로 만들기 ⌄" — and its filter bar's filter pills, the windows they
  * open being menus and dialogs of their own. The bar's sort pill is not one:
  * pressed, it lets them go as it opens its window, while "정렬" opening that
- * same window keeps them. So do the view bar's: "N개 더 보기" and the window of
+ * same window keeps them; nor is its advanced filter's "규칙 N개" pill, whose
+ * press lets a chosen cell, ticked rows and chosen cards go as its window
+ * opens (advancedPillPress). So do the view bar's: "N개 더 보기" and the window of
  * views it opens, and the chosen tab opening its menu — a table's chosen
  * cell drawn on under either window, and still chosen with the ring back on
  * the tab once the tab's menu closed, ↓ then choosing the cell under it; a
@@ -77,7 +79,7 @@ export function choiceStep(all: readonly string[], chosen: ReadonlySet<string>, 
  * another view, leaving the choice behind (useChosenCellOutlivesRow.ts).
  */
 export const VIEW_CHOICE_KEEPING_PRESS = "[data-database-toolbar] [aria-haspopup], "
-  + "[data-quick-filter-bar] :is([data-quick-filter], [data-quick-advanced-filter]), "
+  + "[data-quick-filter-bar] [data-quick-filter], "
   + "[data-view-tabs] :is([data-view-tab], [data-view-overflow-wrap] button)[aria-haspopup], [data-view-overflow-menu]";
 
 /**
@@ -98,7 +100,8 @@ export const VIEW_ADD_PRESS = "[data-add-view-opener], [data-add-view-menu]";
  * "열기" in the middle or beside, or one beside a menu or window open on top — a
  * row's center peek, a template's being edited, the automation window, a
  * toolbar's menu, the view bar's menus — that closes only it
- * (pressBesideWindow). A press beside one of the view's own windows (필터, 정렬,
+ * (pressBesideWindow), or one on a table's cell of a value its page draws its
+ * own way (`data-own-value`), which does nothing (ownValueCellPress). A press beside one of the view's own windows (필터, 정렬,
  * ⚡, 설정, 새로 만들기 ⌄, the chosen tab's menu, "N개 더 보기", "+") closes it and keeps
  * a chosen cell, ticked rows and chosen cards, ↓ and a letter going on to
  * them. The peek a row's "열기" opens, in the middle or beside,
@@ -109,7 +112,7 @@ export const VIEW_ADD_PRESS = "[data-add-view-opener], [data-add-view-menu]";
  * focused (chosenItemFocus.ts).
  */
 export function keepsViewChoice(target: Element) {
-  return Boolean(target.closest(`[role="menu"], [role="dialog"], [role="listbox"], [data-row-peek-backdrop], [data-table-row-open="center"], [data-table-row-open="side"], ${VIEW_CHOICE_KEEPING_PRESS}, ${VIEW_ADD_PRESS}`)
+  return Boolean(target.closest(`[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [data-row-peek-backdrop], [data-table-row-open="center"], [data-table-row-open="side"], [data-own-value], ${VIEW_CHOICE_KEEPING_PRESS}, ${VIEW_ADD_PRESS}`)
     || itemMenuDrawn(target.ownerDocument) || pressBesideWindow(target));
 }
 
@@ -118,7 +121,7 @@ export function keepsViewChoice(target: Element) {
 // itself. A view tab's press still chooses its view, letting the choice go as any other tab's does (viewTabChoice.ts).
 function pressBesideWindow(target: Element) {
   if (target.closest("[data-view-tab]")) return false;
-  const top = escapeClosing({ target }), window = '[role="menu"], [role="dialog"], [role="listbox"]';
+  const top = escapeClosing({ target }), window = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';
   // Its box may only hold the window, deeper in: "N개 더 보기" draws its list of views inside a plain box.
   return Boolean(top && (top.matches(window) || top.querySelector(window)) && !holdsPlaced(top, target) && !top.matches(SIDE_PEEK));
 }

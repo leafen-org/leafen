@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowUpRightIcon, DotsHorizontal, FileBlank, ReturnKeyIcon, TableIcon, TemplatesIcon } from "@/icons/leafen";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { databaseStarterLabel as label, databaseStarterTemplates, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
-import { foundDatabaseSourcePlace } from "@/lib/pagePath";
+import { addWindowSourcePlace } from "@/lib/pagePath";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { keysMovedHighlight, pointerTakenRow } from "@/lib/pointerHover";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -47,31 +47,27 @@ function useFoundSources(query: string, load?: DatabaseStarterSourceLoader) {
  * its cards: "↗ 상위 검색 결과" — the
  * existing sources the search finds, each its mark and name over its place —
  * then "템플릿" — the templates the words name, each its icon and name over its
- * line — then "··· 추가 옵션" — a new page or database named what was typed; a
+ * line — then "··· 추가 옵션" — a new page or database named what was typed
+ * (the page window's a page first, the database windows' a database alone); a
  * group with nothing in it is left out. The first row is picked; the arrows
  * take the pick through all of them, round past the ends, and Enter makes the
  * picked one. There is no "마켓플레이스에서 더 보기": Leafen has no
  * template marketplace.
- *
- * That is the database window's (`starters`). The page window lists "추가
- * 옵션" alone, its first row a new page, Enter making a page named what was
- * typed, the starter gallery staying
- * under it.
  */
 export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
-  query: string; kinds: readonly AddPageKind[]; busy: boolean; starters: boolean; loadSources?: DatabaseStarterSourceLoader;
+  query: string; kinds: readonly AddPageKind[]; busy: boolean; loadSources?: DatabaseStarterSourceLoader;
   onKind(kind: AddPageKind): void; onSource(source: DatabaseContainerSource): void; onTemplate(template: DatabaseStarterTemplate): void;
-}>(function AddPageSearchList({ query, kinds, busy, starters, loadSources, onKind, onSource, onTemplate }, ref) {
+}>(function AddPageSearchList({ query, kinds, busy, loadSources, onKind, onSource, onTemplate }, ref) {
   const { t } = useTranslation("sidebar");
   const listRef = useRef<HTMLDivElement>(null);
   const pagesById = pagesByIdOf(useProductPages()?.pages ?? []);
-  const sources = useFoundSources(query, starters ? loadSources : undefined);
+  const sources = useFoundSources(query, loadSources);
   const needle = query.toLocaleLowerCase();
-  const templates = starters ? databaseStarterTemplates.filter((template) => label(template.name).toLocaleLowerCase().includes(needle)) : [];
+  const templates = databaseStarterTemplates.filter((template) => label(template.name).toLocaleLowerCase().includes(needle));
   const groups: { key: string; head: ReactNode; rows: Row[] }[] = [];
   if (sources.length) groups.push({ key: "sources", head: <><ArrowUpRightIcon size="small" aria-hidden="true" />{t("addWindow.topResults")}</>,
     rows: sources.map((source) => {
-      const place = foundDatabaseSourcePlace(source, pagesById);
+      const place = addWindowSourcePlace(source, pagesById, "row");
       return { key: "source:" + source.id + ":" + source.dataSourceId, act: () => onSource(source),
         icon: <DataSourceMark source={source} size="page" />, name: dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1),
         line: place.length ? <PlaceLine place={place} /> : undefined, data: { "data-starter-source": source.dataSourceId } };
@@ -98,7 +94,7 @@ export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
     choose() { if (!busy) rows[pickedRow]?.act(); },
   }), [rows, pickedRow, busy]);
   return (
-    <div ref={listRef} className={styles.options} role="menu" aria-label={t(starters ? "addWindow.search" : "addWindow.moreOptions")}
+    <div ref={listRef} className={styles.options} role="menu" aria-label={t("addWindow.search")}
       onPointerMove={(event) => { const key = pointerTakenRow(event); if (key !== null) setPicked(rows.findIndex((row) => row.key === key)); }}>
       {groups.map((group) => <div key={group.key} role="group" className={styles.optionsGroup}>
         <div className={styles.optionsHead}>{group.head}</div>

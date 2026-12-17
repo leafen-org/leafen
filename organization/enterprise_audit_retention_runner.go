@@ -68,7 +68,7 @@ func (r *enterpriseAuditRetentionRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel = cancel
 	r.done = make(chan struct{})
-	go r.run(ctx, r.done)
+	go leafen.RunGuardedLoop(ctx, r.app, "audit retention runner", r.done, r.run)
 }
 
 func (r *enterpriseAuditRetentionRunner) Shutdown(ctx context.Context) error {
@@ -239,9 +239,11 @@ func (r *enterpriseAuditRetentionRunner) runSlice(
 		if remainingEvents <= 0 {
 			break
 		}
-		deleted, preserved, processErr := r.processAuditRetentionWork(
-			ctx, work, sweep, now, remainingEvents,
-		)
+		deleted, preserved := 0, false
+		processErr := leafen.GuardedError(r.app, "audit retention", func() (err error) {
+			deleted, preserved, err = r.processAuditRetentionWork(ctx, work, sweep, now, remainingEvents)
+			return err
+		})
 		if processErr != nil {
 			if err := ctx.Err(); err != nil {
 				return result, err

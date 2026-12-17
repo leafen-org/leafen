@@ -38,7 +38,7 @@ var mcpIdempotentTools = map[string]bool{
 
 // mcpIdempotencyKeyArgument is idempotency_key as tools/list lists it.
 const mcpIdempotencyKeyArgument = "Leafen's own: your key for this call, at most 255 characters; " +
-	"sent again after a lost answer, the call answers what it first made, making nothing more."
+	"sent again after a lost answer, it answers what it made, making no more."
 
 // mcpIdempotencyKeyRunes is the longest key the tools take.
 const mcpIdempotencyKeyRunes = 255

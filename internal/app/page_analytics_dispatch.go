@@ -2,12 +2,12 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -15,34 +15,34 @@ const maxPageAnalyticsRequestBytes = 64 << 10
 
 func registerPageAnalyticsRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/page-analytics", dispatchPageAnalyticsRequest).
-		Bind(apis.BodyLimit(maxPageAnalyticsRequestBytes))
+		Bind(requestBodyLimit(maxPageAnalyticsRequestBytes))
 	event.Router.POST(apiRoot+"/page-past-viewers", readPagePastViewers).
-		Bind(apis.BodyLimit(maxPageAnalyticsRequestBytes))
+		Bind(requestBodyLimit(maxPageAnalyticsRequestBytes))
 	event.Router.POST(apiRoot+"/page-left", recordPageLeft).
-		Bind(apis.BodyLimit(maxPageAnalyticsRequestBytes))
+		Bind(requestBodyLimit(maxPageAnalyticsRequestBytes))
 }
 
 func dispatchPageAnalyticsRequest(event *core.RequestEvent) error {
 	body, err := io.ReadAll(event.Request.Body)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodePageAnalyticsInvalid, "Check the analytics request.")
+		return pageAnalyticsRefused(event, "the body can't be read")
 	}
 	var envelope pageAnalyticsActionEnvelope
 	if err := json.Unmarshal(body, &envelope); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodePageAnalyticsInvalid, "Check the analytics request.")
+		return pageAnalyticsBodyRefused(event, err)
 	}
 
 	switch envelope.Action {
 	case pageAnalyticsActionRecordPublic:
 		var input pageAnalyticsPublicRecordRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return recordPageAnalyticsPublic(event, input)
 	case pageAnalyticsActionRecordPublicSite:
 		var input pageAnalyticsPublicSiteRecordRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return recordPageAnalyticsPublicSite(event, input)
 	}
@@ -55,56 +55,56 @@ func dispatchPageAnalyticsRequest(event *core.RequestEvent) error {
 	case pageAnalyticsActionRecord:
 		var input pageAnalyticsMemberRecordRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return recordPageAnalyticsMember(event, user, input)
 	case pageAnalyticsActionGet:
 		var input pageAnalyticsReadRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		input.PageID, input.RowID = rowPageAnalyticsTarget(event.App, input.PageID, input.RowID, input.ContainerID)
 		return readPageAnalytics(event, user, input)
 	case pageAnalyticsActionGetRowViews:
 		var input pageAnalyticsRowViewsRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return readRowPageAnalyticsViews(event, user, input)
 	case pageAnalyticsActionGetPreferences:
 		var input pageAnalyticsPreferencesRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		input.PageID, input.RowID = rowPageAnalyticsTarget(event.App, input.PageID, input.RowID, input.ContainerID)
 		return getPageAnalyticsPreferences(event, user, input)
 	case pageAnalyticsActionUpdatePreferences:
 		var input pageAnalyticsUpdatePreferencesRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		input.PageID, input.RowID = rowPageAnalyticsTarget(event.App, input.PageID, input.RowID, input.ContainerID)
 		return updatePageAnalyticsPreferences(event, user, input)
 	case pageAnalyticsActionUpdatePolicy:
 		var input pageAnalyticsUpdatePolicyRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return updatePageAnalyticsPolicy(event, user, input)
 	case pageAnalyticsActionGetViewHistory:
 		var input pageAnalyticsViewHistoryRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return getPageAnalyticsViewHistory(event, user, input)
 	case pageAnalyticsActionUpdateViewHistory:
 		var input pageAnalyticsUpdateViewHistoryRequest
 		if err := json.Unmarshal(body, &input); err != nil {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsBodyRefused(event, err)
 		}
 		return updatePageAnalyticsViewHistory(event, user, input)
 	default:
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, fmt.Sprintf("action is one of %s, not %.80q", pageAnalyticsActions(), envelope.Action))
 	}
 }
 
@@ -129,8 +129,4 @@ func rowPageAnalyticsTarget(app core.App, pageID, rowID, containerID string) (st
 		return pageID, rowID
 	}
 	return holder, pageID
-}
-
-func pageAnalyticsInvalidRequest(event *core.RequestEvent) error {
-	return apiError(event, http.StatusBadRequest, errorCodePageAnalyticsInvalid, "Check the analytics request.")
 }

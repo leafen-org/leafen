@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds the license notices of the software Leafen is distributed with —
-// the packages bundled into its screens and the code adapted into them from
-// other projects, the Go modules linked into its
+// the packages bundled into its screens (every web app's: the documents',
+// the messenger's, the drive's), the code adapted into them from
+// other projects and the fonts they draw in, the Go modules linked into its
 // executable and into its desktop apps and the code adapted into
 // its Go source, and the libraries in the
 // screens the executable carries (the built-in apps', the file preview's) — one
@@ -11,195 +12,55 @@
 // leafen_noapps (the Mac App Store's). The executable serves
 // its edition's file at /THIRD-PARTY-NOTICES.txt (web/embed.go). With
 // --check it fails when a committed file differs. A license the script can't
-// name stops it, to be reviewed before anything ships with it.
+// name stops it, to be reviewed before anything ships with it. The license
+// texts come from third-party-notices-licenses.mjs; the parts below are
+// exported for a build that composes an edition of its own from them.
 //
-// Needs web/node_modules and the Go module cache.
+// Needs web/node_modules, the node_modules of another web app (messenger-web/,
+// drive-web/, office-web/) when it bundles a package the documents' screens don't, and
+// the Go module cache.
 //
 //	node scripts/generate-third-party-notices.mjs [--check]
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { aboutLines, apacheAppendix, goModules, licenseOf, npmPackages, ownModule, problems, section } from './third-party-notices-licenses.mjs'
+import { bundledData, bundledFaces } from './third-party-notices-screen-data.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const web = join(product, 'web')
+// The web apps the program embeds the builds of, each built from a lock file
+// and packages of its own (scripts/check-web-app-boundaries.mjs). The app
+// platform's frame (platform-web/) bundles no package, only its own code and
+// the shared one, so there is nothing of it to list; with a first package in
+// its dependencies it joins these.
+const webApps = ['web', 'messenger-web', 'drive-web', 'office-web']
 const outputs = { full: join(web, 'notices', 'THIRD-PARTY-NOTICES.txt'), noapps: join(web, 'notices', 'THIRD-PARTY-NOTICES-noapps.txt') }
 const check = process.argv.includes('--check')
-const ownModule = 'leafen.org/leafen'
-const licenseFile = /^(licen[cs]e|copying|notice|patents)([._-][a-z0-9.]+)?$/i
-
-// The license a text grants, by its words; anything else is reviewed first.
-function licenseOf(original) {
-  const text = original.replace(/\s+/g, ' ')
-  if (/Apache License\s+Version 2\.0/i.test(text)) return 'Apache-2.0'
-  if (/Licensed under the Apache License,? Version 2\.0/i.test(text)) return 'Apache-2.0 (its text in the appendix)'
-  if (/Mozilla Public License,? (version|v\.?)?\s*2\.0/i.test(text)) return 'MPL-2.0'
-  // elkjs (in Mermaid 12) is offered under EPL-2.0 or GPL-3.0-or-later; its file holds the EPL's text.
-  if (/Eclipse Public License - v 2\.0/i.test(text)) return 'EPL-2.0'
-  if (/SIL OPEN FONT LICENSE Version 1\.1/i.test(text)) return 'OFL-1.1'
-  if (/Blue Oak Model License/i.test(text)) return 'BlueOak-1.0.0'
-  if (/Permission is hereby granted, free of charge|Licensed under the MIT license/i.test(text)) return 'MIT'
-  if (/Permission to use, copy, modify, (and\/or|and) distribute this software for any purpose/i.test(text)) return 'ISC-like'
-  if (/Redistribution and use in source and binary forms/i.test(text)) return 'BSD'
-  if (/This is free and unencumbered software released into the public domain/i.test(text)) return 'Unlicense'
-  if (/Creative Commons (Legal Code|Zero|CC0)|^CC0 1\.0 Universal/i.test(text)) return 'CC0-1.0'
-  if (/The author disclaims copyright to this source code|has been dedicated to the public\s+domain/i.test(text)) return 'public domain'
-  if (/Additional IP Rights Grant \(Patents\)/i.test(text)) return 'patent grant'
-  if (/^\s*(Copyright|This product includes|[A-Za-z0-9 .,-]+ Copyright)/i.test(text) && text.length < 4000) return 'notice'
-  return ''
+// The packages bundled into every web app's build, each listed once: one
+// that only a single app uses is in the notices as much as one they share.
+// A package an app shares with one listed before it is read from there, so
+// an app's own node_modules is needed only for the packages it alone has.
+function screenPackages() {
+  const entries = new Map()
+  for (const app of webApps) {
+    for (const entry of npmPackages(join(product, app), entries)) entries.set(entry.name, entry)
+  }
+  return [...entries.values()]
 }
 
-const problems = []
-
-function readLicenses(directory, label) {
-  try {
-    return licenseTexts(directory, label)
-  } catch (error) {
-    problems.push(error.message)
-    return ''
-  }
-}
-
-function licenseTexts(directory, label) {
-  // A logo's license covers artwork Leafen doesn't ship; a source file named
-  // so (tailscale.com's license_test.go) is code.
-  const files = readdirSync(directory).filter((name) => licenseFile.test(name) && !/logo/i.test(name) && !/\.(go|js|mjs|ts|py|rs|c|h)$/i.test(name)).sort()
-  const texts = files.map((name) => readFileSync(join(directory, name), 'utf8').replace(/\r\n/g, '\n').trim())
-  // A few packages keep their license in their README's License section.
-  const readme = readdirSync(directory).find((name) => /^readme(\.md)?$/i.test(name))
-  if (!texts.length && readme) {
-    const section = readFileSync(join(directory, readme), 'utf8').replace(/\r\n/g, '\n').match(/^#+ *Licen[cs]e *\n([\s\S]*?)(?=\n#+ |(?![\s\S]))/im)?.[1]?.trim()
-    if (section && licenseOf(section) && licenseOf(section) !== 'notice') texts.push(section)
-  }
-  const kinds = texts.map(licenseOf)
-  if (!texts.length) throw new Error(`no license file: ${label}`)
-  const unknown = kinds.findIndex((kind) => !kind)
-  if (unknown >= 0) throw new Error(`review the license of ${label} (${files[unknown]})`)
-  if (!kinds.some((kind) => kind !== 'notice' && kind !== 'patent grant')) throw new Error(`no license text, only notices: ${label}`)
-  return texts.join('\n\n')
-}
-
-
-// The bundled web packages: every package the screens' dependencies need.
-// The npm packages a lock file installs at a root, with their licenses.
-function npmPackages(root) {
-  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
-  const located = (name, parent) => {
-    for (;;) {
-      const path = `${parent ? `${parent}/` : ''}node_modules/${name}`
-      if (lock.packages[path]) return path
-      if (!parent) return ''
-      const index = parent.lastIndexOf('/node_modules/')
-      parent = index < 0 ? '' : parent.slice(0, index)
-    }
-  }
-  const seen = new Set()
-  // pdf.js draws in Node with @napi-rs/canvas; the screens draw on the
-  // browser's own canvas, so it and its builds aren't shipped.
-  const nodeOnly = new Set(['node_modules/@napi-rs/canvas'])
-  const visit = (path) => {
-    if (!path || seen.has(path) || nodeOnly.has(path)) return
-    seen.add(path)
-    const entry = lock.packages[path]
-    for (const name of [...Object.keys(entry.dependencies ?? {}), ...Object.keys(entry.optionalDependencies ?? {})]) visit(located(name, path))
-  }
-  for (const name of Object.keys(lock.packages[''].dependencies ?? {})) {
-    const path = located(name, '')
-    if (!path) throw new Error(`missing locked dependency: ${name}`)
-    visit(path)
-  }
-  const entries = []
-  for (const path of [...seen].sort()) {
-    const directory = join(root, path)
-    // Optional packages for other platforms aren't installed or shipped.
-    if (!existsSync(directory)) {
-      if (lock.packages[path].optional) continue
-      throw new Error(`not installed: ${path}`)
-    }
-    const pkg = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
-    if (pkg.version !== lock.packages[path].version) throw new Error(`installed version differs from the lock: ${pkg.name}`)
-    let text = ''
-    // The client-only 0.0.1 tarball declares MIT and leaves its LICENSE out:
-    // the upstream React repository's (v19.2.4) stands in.
-    if (pkg.name === 'client-only' && pkg.version === '0.0.1') text = readFileSync(join(web, 'vendor-licenses/client-only-0.0.1.LICENSE'), 'utf8').trim()
-    // @wailsio/runtime declares MIT and leaves its LICENSE out: the Wails
-    // repository's (v3.1.0) stands in.
-    else if (pkg.name === '@wailsio/runtime' && pkg.version === '3.1.0') text = readFileSync(join(web, 'vendor-licenses/wailsio-runtime-3.1.0.LICENSE'), 'utf8').trim()
-    else if (existsSync(join(root, 'vendor-licenses', `${pkg.name.replace(/^@/u, '').replace('/', '__')}-${pkg.version}.LICENSE`))) {
-      text = readFileSync(join(root, 'vendor-licenses', `${pkg.name.replace(/^@/u, '').replace('/', '__')}-${pkg.version}.LICENSE`), 'utf8').trim()
-    } else text = readLicenses(directory, `${pkg.name} ${pkg.version}`)
-    // DOMPurify keeps its copyright line in its build.
-    if (pkg.name === 'dompurify') text = `${readFileSync(join(directory, 'dist/purify.es.mjs'), 'utf8').split('\n')[0]}\n\n${text}`
-    entries.push({ name: `${pkg.name} ${pkg.version}`, text })
-    // The PDF pages load pdfjs-dist's legacy build, which carries core-js's
-    // newer JavaScript methods inside it for browsers without them, at the
-    // release its store names; that release's license is kept in
-    // web/vendor-licenses (3.51.0's: core-js 3.50.0's text, the same terms).
-    if (pkg.name === 'pdfjs-dist') {
-      const coreJs = readFileSync(join(directory, 'legacy/build/pdf.mjs'), 'utf8').match(/__core-js_shared__[\s\S]{0,300}?version: '([\d.]+)'/u)?.[1]
-      const license = join(web, `vendor-licenses/core-js-${coreJs}.LICENSE`)
-      if (!coreJs || !existsSync(license)) problems.push(`pdfjs-dist ${pkg.version}: keep the license of the core-js its legacy build carries in web/vendor-licenses`)
-      else entries.push({ name: `core-js ${coreJs} (inside pdfjs-dist ${pkg.version}'s legacy build)`, text: readFileSync(license, 'utf8').trim() })
-    }
-  }
-  return entries
-}
-
-// The Go modules linked into the builds, each a folder, a package pattern and
-// its platforms and build tags. A linked package that keeps a license of its
-// own between it and its module's root — code a module carries from another
-// project, as go-keyring 0.2.7 took shellescape in — has that text after the
-// module's.
-function goModules(builds) {
-  const modules = new Map()
-  const packages = new Map()
-  for (const [cwd, pattern, goos, goarch, tags] of builds) {
-    const listed = execFileSync('go', ['list', '-deps', ...(tags ? ['-tags', tags] : []), '-f',
-      '{{.Dir}}\t{{with .Module}}{{.Path}}\t{{.Version}}\t{{.Dir}}\t{{with .Replace}}{{.Path}}\t{{.Dir}}{{end}}{{end}}', pattern], {
-      cwd, encoding: 'utf8', maxBuffer: 64 << 20,
-      env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: '1', GOFLAGS: '-mod=readonly' },
-    })
-    for (const line of listed.split('\n')) {
-      const [packageDirectory, path, version, directory, replacement, replacedDirectory] = line.split('\t')
-      if (!path || path === ownModule || path.startsWith(`${ownModule}/`)) continue
-      const copy = replacement && (replacement.startsWith('.') || replacement.startsWith('/'))
-      const name = copy ? `${path} (Leafen's modified copy, ${relative(product, replacedDirectory)})` : `${path} ${version}`
-      modules.set(name, replacedDirectory || directory)
-      if (!packages.has(name)) packages.set(name, new Set())
-      packages.get(name).add(packageDirectory)
-    }
-  }
-  return [...modules].sort(([left], [right]) => left.localeCompare(right))
-    .map(([name, directory]) => {
-      const own = readLicenses(directory, name)
-      return { name, text: [own, ...carriedLicenses(directory, packages.get(name), name, own)].join('\n\n') }
-    })
-}
-
-// The license texts kept in the folders from each package up to, not
-// including, its module's root, each under the folder it covers.
-function carriedLicenses(root, packageDirectories, label, own) {
-  const folders = new Set()
-  for (let directory of packageDirectories) {
-    while (directory && directory !== root && relative(root, directory) && !relative(root, directory).startsWith('..')) {
-      folders.add(directory)
-      directory = dirname(directory)
-    }
-  }
-  return [...folders].sort().flatMap((folder) => {
-    if (!readdirSync(folder).some((name) => licenseFile.test(name) && !/logo/i.test(name) && !/\.(go|js|mjs|ts|py|rs|c|h)$/i.test(name))) return []
-    const text = readLicenses(folder, `${label} ${relative(root, folder)}`)
-    return text && text !== own ? [`${relative(root, folder)}:\n\n${text}`] : []
-  })
-}
-
-// The files internal/app embeds in a build with these tags, as paths under
-// internal/app: an edition names only the libraries it carries.
-function embeddedFiles(tags) {
-  const listed = execFileSync('go', ['list', ...(tags ? ['-tags', tags] : []), '-f', '{{join .EmbedFiles "\\n"}}', './internal/app'], {
+// The files a build with these tags embeds, as paths in the product: internal/app's, and, where the server
+// program links them, the file preview's and the office's engine packages'.
+const officeEngines = [['catalog-apps/office-editor', 'the office\'s Word, Excel and PowerPoint editors'], ['builtin-apps/hwp-viewer', 'the office\'s Hangul editor']]
+const embeddingPackages = ['internal/app/documentpreview', ...officeEngines.map(([folder]) => folder)]
+export function embeddedFiles(tags) {
+  const list = (format, target, ...more) => execFileSync('go', ['list', ...(tags ? ['-tags', tags] : []), ...more, '-f', format, target], {
     cwd: product, encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, GOFLAGS: '-mod=readonly' },
-  })
-  return new Set(listed.split('\n').filter(Boolean))
+  }).split('\n').filter(Boolean)
+  const linked = new Set(list('{{.ImportPath}}', './cmd/leafen', '-deps'))
+  return new Set(['internal/app', ...embeddingPackages.filter((folder) => linked.has(`${ownModule}/${folder}`))]
+    .flatMap((folder) => list('{{join .EmbedFiles "\\n"}}', `./${folder}`).map((file) => `${folder}/${file}`)))
 }
 
 // Libraries a screen the executable carries keeps in a vendor folder — a
@@ -208,11 +69,13 @@ function embeddedFiles(tags) {
 // <name>-<version>-LICENSE.txt, or in its own <name>-<version>/ folder with
 // its license files and those of what it bundles (any LICENSE…, NOTICE…,
 // COPYING… or THIRD_PARTY… file, and every file under a licenses/ folder).
-// Only those the build embeds are listed.
+// Only those the build embeds are listed; with no embedded list (null), every
+// one the folders hold.
 function vendoredLibraries(embedded, folders) {
   const root = join(product, 'internal/app')
   const carried = (path) => {
-    const own = relative(root, path)
+    if (embedded === null) return true
+    const own = relative(product, path)
     return [...embedded].some((file) => file === own || file.startsWith(`${own}/`))
   }
   const apacheOnly = (text, license) => license === 'Apache-2.0' && /limitations under the License\.$/.test(text)
@@ -255,41 +118,27 @@ function vendoredLibraries(embedded, folders) {
 }
 
 // The built-in apps' screens' libraries.
-function builtinAppLibraries(embedded) {
+export function builtinAppLibraries(embedded) {
   const root = join(product, 'internal/app/builtinapps')
-  const apps = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
-  return vendoredLibraries(embedded, apps.map((app) => ({ owner: `the ${app} app`, vendor: join(root, app, 'ui', 'vendor') })))
+  const apps = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => [entry.name, join(root, entry.name)])
+  return vendoredLibraries(embedded, apps.sort(([a], [b]) => a.localeCompare(b)).map(([app, folder]) => ({ owner: `the ${app} app`, vendor: join(folder, 'ui', 'vendor') })))
+}
+
+// The office's editors' libraries: the engines and fonts its engine packages carry.
+export function officeEngineLibraries(embedded) {
+  return vendoredLibraries(embedded, officeEngines.map(([folder, owner]) => ({ owner, vendor: join(product, folder, 'ui', 'vendor') })))
+}
+
+// The service web apps' screens' libraries (<app>/src/vendor — the drive's
+// fonts, say), which their builds bundle into the screens the program carries.
+export function serviceWebLibraries(apps = webApps.filter((app) => app !== 'web')) {
+  return vendoredLibraries(null, apps
+    .map((app) => ({ owner: `the ${app.replace(/-web$/u, '')} screens`, vendor: join(product, app, 'src', 'vendor') })))
 }
 
 // The file preview's libraries, which draw Word, Excel and PowerPoint files.
-function filePreviewLibraries(embedded) {
+export function filePreviewLibraries(embedded) {
   return vendoredLibraries(embedded, [{ owner: 'the file preview', vendor: join(product, 'internal/app/documentpreview/vendor') }])
-}
-
-// The data the screens carry beside software: the emoji picker's names and
-// search words (generate-emoji-catalog.mjs, generate-emoji-names.mjs) and the
-// time zone lists' city names (generate-zone-city-names.mjs). The emoji
-// packages are installed at the versions the catalog was written from; CLDR's
-// are read only to write their tables, their licenses kept in vendor-licenses.
-function bundledData() {
-  const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
-  const installed = (name) => {
-    const root = join(web, 'node_modules', name)
-    return { version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, license: text(join(root, 'LICENSE')) }
-  }
-  const emojibase = installed('emojibase-data')
-  const iamcal = installed('emoji-datasource')
-  const emojilib = installed('emojilib')
-  const cities = JSON.parse(readFileSync(join(web, 'src/components/database/zoneCities/manifest.json'), 'utf8')).source.split('@')[1]
-  const names = JSON.parse(readFileSync(join(web, 'src/emojiNames/manifest.json'), 'utf8')).cldr.split(' ')[1]
-  return [
-    { name: `Unicode CLDR cldr-annotations-full and cldr-annotations-derived-full ${names} (https://github.com/unicode-org/cldr-json: emoji names and search words, in web/src/emojiNames)`, text: text(join(web, `vendor-licenses/cldr-annotations-full-${names}.LICENSE`)) },
-    { name: `emojibase-data ${emojibase.version} (emoji names and search words)`, text: emojibase.license },
-    { name: `emoji-datasource ${iamcal.version} (https://github.com/iamcal/emoji-data: the emoji picker's English names and short names, in web/src/emojiCatalog.generated.json)`, text: iamcal.license },
-    { name: `emojilib ${emojilib.version} (https://github.com/muan/emojilib: the emoji picker's English search words, in web/src/emojiCatalog.generated.json)`, text: emojilib.license },
-    { name: `Unicode CLDR cldr-dates-full ${cities} (https://github.com/unicode-org/cldr-json: the time zone lists' city names, in web/src/components/database/zoneCities and the English, Korean, Arabic and Hebrew web/src/locales/<language>/timeZones.json)`,
-      text: text(join(web, `vendor-licenses/cldr-dates-full-${cities}.LICENSE`)) },
-  ]
 }
 
 // V8's math functions (src/base/ieee754.cc), which the formulas follow on the
@@ -304,7 +153,7 @@ function v8Math() {
 // installed as a package, each with its project's license, which the file it
 // is in also carries at its head; the license text is kept in
 // web/vendor-licenses as that project's release has it.
-function adaptedCode() {
+export function adaptedCode() {
   const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
   const v8 = v8Math()
   return [
@@ -334,7 +183,7 @@ function adaptedCode() {
 // Code adapted from another project into the program's own Go source, as
 // adaptedCode() lists the screens'; its license text is kept in
 // web/vendor-licenses too, and the file it is in carries it at its head.
-function adaptedProgramCode() {
+export function adaptedProgramCode() {
   const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
   const v8 = v8Math()
   return [
@@ -349,114 +198,130 @@ function adaptedProgramCode() {
   ]
 }
 
-// Packages under the same license text are listed together.
-function section(title, entries) {
-  const groups = new Map()
-  for (const { name, text } of entries) groups.set(text, [...(groups.get(text) ?? []), name])
-  return `${'='.repeat(72)}\n${title}\n${'='.repeat(72)}\n\n` +
-    [...groups].map(([text, names]) => `${names.join('\n')}\n\n${text}`).join(`\n\n${'-'.repeat(72)}\n\n`)
+// What the program's own Go packages carry beside code: PDFium, which the
+// go-pdfium module has as a WebAssembly file with no license but its own, and
+// the font the server draws with.
+export function carriedByProgram() {
+  const text = (path) => readFileSync(join(product, path), 'utf8').replace(/\r\n/g, '\n').trim()
+  return [
+    { name: 'PDFium chromium/8111 (https://pdfium.googlesource.com/pdfium: in github.com/klippa-app/go-pdfium, run by internal/pdfpages)', text: text('internal/pdfpages/PDFium-LICENSES.txt') },
+    { name: 'Noto Sans KR 2.004 (https://github.com/notofonts/noto-cjk: internal/hangulfont)', text: text('internal/hangulfont/NotoSansKR-LICENSE.txt') },
+  ]
 }
 
-// Each edition's build embeds its own file (web/notices*.go), so listing the
-// build needs the file there; a new one starts empty.
-for (const output of Object.values(outputs)) {
-  if (existsSync(output)) continue
-  if (check) {
-    console.error(`${relative(product, output)} is missing; run node scripts/generate-third-party-notices.mjs`)
+// The program's two editions, each written to its file (checked with --check).
+function generate() {
+  // Each edition's build embeds its own file (web/notices*.go), so listing the
+  // build needs the file there; a new one starts empty.
+  for (const output of Object.values(outputs)) {
+    if (existsSync(output)) continue
+    if (check) {
+      console.error(`${relative(product, output)} is missing; run node scripts/generate-third-party-notices.mjs`)
+      process.exit(1)
+    }
+    writeFileSync(output, '')
+  }
+
+  // The desktop module builds the desktop apps; Linux, which has no
+  // desktop app, gets the server alone (cmd/leafen), as the Docker image does.
+  const desktopPlatforms = [['darwin', 'arm64'], ['darwin', 'amd64'], ['windows', 'amd64'], ['windows', 'arm64']]
+  const serverPlatforms = [['linux', 'amd64'], ['linux', 'arm64']]
+  const programModules = (tags, extra = []) => {
+    return goModules([
+      ...[...desktopPlatforms.map(([goos, goarch]) => [goos, goarch, tags]), ...extra].map((platform) => [join(product, 'desktop'), '.', ...platform]),
+      ...serverPlatforms.map(([goos, goarch]) => [product, './cmd/leafen', goos, goarch, tags]),
+    ])
+  }
+  const embedded = { full: embeddedFiles(''), noapps: embeddedFiles('leafen_noapps') }
+  const screens = section('Leafen\'s screens (JavaScript packages bundled into its web clients)', screenPackages())
+  const screenData = section('Leafen\'s screens (data bundled into the web client)', bundledData(web))
+  const screenFaces = section('Leafen\'s screens (fonts bundled into its web clients)', bundledFaces(web))
+  const screenCode = section('Leafen\'s screens (code adapted from other projects into the web client)', adaptedCode())
+  const programCarries = section('The Leafen program (a library and a font its Go packages carry)', carriedByProgram())
+  const programCode = section('The Leafen program (code adapted from other projects into its Go source)', adaptedProgramCode())
+  const appendix = apacheAppendix()
+  const about = aboutLines()
+  const notices = {
+    // Leafen is one program: its desktop apps (the desktop module's main) and its Docker image (cmd/leafen).
+    full: [
+      'Third-party software notices for Leafen',
+      '',
+      ...about,
+      '',
+      screens,
+      '',
+      screenData,
+      '',
+      screenFaces,
+      '',
+      screenCode,
+      '',
+      section('The Leafen program — its desktop apps and its Docker image (Go modules)',
+        programModules('')),
+      '',
+      programCode,
+      '',
+      programCarries,
+      '',
+      section('Leafen\'s built-in apps (libraries in their screens, inside the program)', builtinAppLibraries(embedded.full)),
+      '',
+      section('Leafen\'s office (libraries of its editors, inside the program)', officeEngineLibraries(embedded.full)),
+      '',
+      section('Leafen\'s file preview (libraries in its screen, inside the program)', filePreviewLibraries(embedded.full)),
+      '',
+      section('Leafen\'s service screens (libraries their screens carry, inside the program)', serviceWebLibraries()),
+      '',
+      appendix,
+    ].join('\n') + '\n',
+    // The program without the app platform: the Mac App Store's edition and
+    // any build tagged leafen_noapps. It carries no app
+    // runtime and, of the built-in apps, only the PDF reader its file preview
+    // draws with; the office and its editors it carries whole.
+    noapps: [
+      'Third-party software notices for Leafen without the app platform',
+      '',
+      ...about,
+      '',
+      screens,
+      '',
+      screenData,
+      '',
+      screenFaces,
+      '',
+      screenCode,
+      '',
+      section('The Leafen program without the app platform — its Mac App Store edition and any build tagged leafen_noapps (Go modules)',
+        programModules('leafen_noapps', [['darwin', 'arm64', 'appstore,leafen_noapps'], ['darwin', 'amd64', 'appstore,leafen_noapps']])),
+      '',
+      programCode,
+      '',
+      programCarries,
+      '',
+      section('Leafen\'s built-in apps (the libraries of their screens this edition carries, inside the program)', builtinAppLibraries(embedded.noapps)),
+      '',
+      section('Leafen\'s office (libraries of its editors, inside the program)', officeEngineLibraries(embedded.noapps)),
+      '',
+      section('Leafen\'s file preview (libraries in its screen, inside the program)', filePreviewLibraries(embedded.noapps)),
+      '',
+      section('Leafen\'s service screens (libraries their screens carry, inside the program)', serviceWebLibraries()),
+      '',
+      appendix,
+    ].join('\n') + '\n',
+  }
+
+  if (problems.length) {
+    console.error(problems.join('\n'))
     process.exit(1)
   }
-  writeFileSync(output, '')
-}
-
-// The desktop module builds the desktop apps; Linux, which has no
-// desktop app, gets the server alone (cmd/leafen), as the Docker image does.
-const desktopPlatforms = [['darwin', 'arm64'], ['darwin', 'amd64'], ['windows', 'amd64'], ['windows', 'arm64']]
-const serverPlatforms = [['linux', 'amd64'], ['linux', 'arm64']]
-const programModules = (tags, extra = []) => {
-  return goModules([
-    ...[...desktopPlatforms.map(([goos, goarch]) => [goos, goarch, tags]), ...extra].map((platform) => [join(product, 'desktop'), '.', ...platform]),
-    ...serverPlatforms.map(([goos, goarch]) => [product, './cmd/leafen', goos, goarch, tags]),
-  ])
-}
-const embedded = { full: embeddedFiles(''), noapps: embeddedFiles('leafen_noapps') }
-const screens = section('Leafen\'s screens (JavaScript packages bundled into the web client)', npmPackages(web))
-const screenData = section('Leafen\'s screens (data bundled into the web client)', bundledData())
-const screenCode = section('Leafen\'s screens (code adapted from other projects into the web client)', adaptedCode())
-const programCode = section('The Leafen program (code adapted from other projects into its Go source)', adaptedProgramCode())
-const appendix = section('Appendix: the Apache License, Version 2.0, which the entries above that name it refer to',
-  [{ name: 'Apache License, Version 2.0', text: readFileSync(join(product, 'sdk/app/LICENSE'), 'utf8').trim() }])
-const about = [
-  'Leafen is licensed under AGPL-3.0-only. It is distributed with the software',
-  'below, each under its own license, listed with the license text it comes',
-  'with. Leafen batches DOM selection snapshots in the bundled @tiptap/react',
-  'contentDOM attachment helper; DOMPurify is used under its Apache-2.0 option.',
-  'The Go module github.com/reearth/ygo is Leafen\'s modified copy; its changes',
-  'are listed in third_party/ygo/LEAFEN_UPSTREAM.md of Leafen\'s source.',
-  'A device\'s country comes from DB-IP\'s IP to Country Lite (https://db-ip.com),',
-  'under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): IP Geolocation',
-  'by DB-IP.',
-]
-const notices = {
-  // Leafen is one program: its desktop apps (the desktop module's main) and its Docker image (cmd/leafen).
-  full: [
-    'Third-party software notices for Leafen',
-    '',
-    ...about,
-    '',
-    screens,
-    '',
-    screenData,
-    '',
-    screenCode,
-    '',
-    section('The Leafen program — its desktop apps and its Docker image (Go modules)',
-      programModules('')),
-    '',
-    programCode,
-    '',
-    section('Leafen\'s built-in apps (libraries in their screens, inside the program)', builtinAppLibraries(embedded.full)),
-    '',
-    section('Leafen\'s file preview (libraries in its screen, inside the program)', filePreviewLibraries(embedded.full)),
-    '',
-    appendix,
-  ].join('\n') + '\n',
-  // The program without the app platform: the Mac App Store's edition and
-  // any build tagged leafen_noapps. It carries no app
-  // runtime and, of the built-in apps, only the PDF reader its file preview
-  // draws with.
-  noapps: [
-    'Third-party software notices for Leafen without the app platform',
-    '',
-    ...about,
-    '',
-    screens,
-    '',
-    screenData,
-    '',
-    screenCode,
-    '',
-    section('The Leafen program without the app platform — its Mac App Store edition and any build tagged leafen_noapps (Go modules)',
-      programModules('leafen_noapps', [['darwin', 'arm64', 'appstore,leafen_noapps'], ['darwin', 'amd64', 'appstore,leafen_noapps']])),
-    '',
-    programCode,
-    '',
-    section('Leafen\'s built-in apps (the libraries of their screens this edition carries, inside the program)', builtinAppLibraries(embedded.noapps)),
-    '',
-    section('Leafen\'s file preview (libraries in its screen, inside the program)', filePreviewLibraries(embedded.noapps)),
-    '',
-    appendix,
-  ].join('\n') + '\n',
-}
-
-if (problems.length) {
-  console.error(problems.join('\n'))
-  process.exit(1)
-}
-for (const [edition, output] of Object.entries(outputs)) {
-  if (!check) {
-    writeFileSync(output, notices[edition])
-  } else if (!existsSync(output) || readFileSync(output, 'utf8') !== notices[edition]) {
-    console.error(`${relative(product, output)} is stale; run node scripts/generate-third-party-notices.mjs`)
-    process.exitCode = 1
+  for (const [edition, output] of Object.entries(outputs)) {
+    if (!check) {
+      writeFileSync(output, notices[edition])
+    } else if (!existsSync(output) || readFileSync(output, 'utf8') !== notices[edition]) {
+      console.error(`${relative(product, output)} is stale; run node scripts/generate-third-party-notices.mjs`)
+      process.exitCode = 1
+    }
   }
 }
+
+// Run as a script (a path through a link included), not imported for its parts.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) generate()

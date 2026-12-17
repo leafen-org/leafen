@@ -1,0 +1,9 @@
+/* Insert › Prebuilt tables (PrebuiltTables.tsx), as the original's Tables side sheet: categories opened by their chevron, a table's Insert shown as it is pointed at. */
+.prebuilt-list { display: grid; align-content: start; gap: 2px; overflow: auto; }
+.prebuilt-head { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 56px; padding-inline: 12px; border-radius: 12px; font-size: 14px; text-align: start; }
+.prebuilt-head[aria-expanded="true"] { background: var(--accent-soft); }
+.prebuilt-row { display: flex; align-items: center; gap: 16px; min-block-size: 56px; padding-inline: 16px 12px; border-radius: 12px; font-size: 14px; }
+.prebuilt-row > span { flex: 1; }
+.prebuilt-row:hover, .prebuilt-row:focus-within { background: var(--hover); }
+.prebuilt-row .pill { visibility: hidden; block-size: 28px; padding-inline: 12px; border-radius: 14px; font-size: 13px; font-weight: 500; }
+.prebuilt-row:hover .pill, .prebuilt-row:focus-within .pill { visibility: visible; }

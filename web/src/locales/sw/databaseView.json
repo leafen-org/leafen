@@ -45,7 +45,7 @@
     "send_email": "Tuma barua pepe",
     "send_webhook": "Tuma webhook",
     "send_slack": "Tuma arifa ya Slack kwa…",
-    "run_app_action": "Endesha kitendo cha programu"
+    "run_app_action": "Endesha kitendo cha kiongezi"
   },
   "actionHeadings": {
     "open": "Fungua {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "tuma barua pepe",
     "send_webhook": "tuma webhook",
     "send_slack": "tuma ujumbe wa Slack",
-    "run_app_action": "endesha kitendo cha programu",
+    "run_app_action": "endesha kitendo cha kiongezi",
     "editThisPage": "Hariri ukurasa huu",
     "archivePages": "weka kurasa kwenye kumbukumbu",
     "setPageIcon": "hariri aikoni ya ukurasa"
@@ -165,6 +165,10 @@
     "webhooks_off": "Webhook kutoka kwa otomatiki zimezimwa katika mipangilio ya nafasi hii ya kazi. Ziwashe, kisha iwashe tena.",
     "email_off": "Seva hii bado haitumi barua pepe. Msimamizi husanidi barua pepe zake katika Usimamizi wa seva → Uwasilishaji wa barua pepe, au uondoe hatua ya barua pepe; kisha iwashe tena.",
     "unknown": "Ilisimama baada ya hitilafu. Ifungue ili uikague, kisha iwashe tena."
+  },
+  "automationPausedReasonAt": {
+    "action": "Kitendo namba {{number}} hakiwezi kuendeshwa. Kirekebishe, kisha uwashe tena uendeshaji wa kiotomatiki.",
+    "delivery": "Arifa, barua pepe au webhook ya Kitendo namba {{number}} haikuweza kutumwa baada ya majaribio kadhaa. Angalia inakoenda, kisha uwashe tena uendeshaji wa kiotomatiki."
   },
   "automationSaveFailed": "Imeshindwa kuhifadhi otomatiki",
   "automationTrigger": "Kichocheo",
@@ -915,9 +919,9 @@
   "recipientMe": "Mimi",
   "removeRecipient": "Ondoa {{name}}",
   "recipientsClear": "Ondoa kila mtu",
-  "appForAction": "Programu ya hatua {{number}}",
-  "appActionForAction": "Kitendo cha programu cha hatua {{number}}",
-  "chooseApp": "Chagua programu",
+  "appForAction": "Kiongezi cha kitendo {{number}}",
+  "appActionForAction": "Kitendo cha kiongezi kwa kitendo {{number}}",
+  "chooseApp": "Chagua kiongezi",
   "appActionExternal": "Kitendo hiki kinaweza kuathiri mambo nje ya Leafen, kama vile kutuma barua pepe.",
   "noCardPreview": "Hakuna",
   "clearSelection": "Futa uteuzi",
@@ -1173,7 +1177,7 @@
     "open_url": "Fungua URL",
     "send_slack": "Tuma arifa ya Slack kwa…",
     "define_variables": "Bainisha vigeu",
-    "run_app_action": "Endesha kitendo cha programu"
+    "run_app_action": "Endesha kitendo cha kiongezi"
   },
   "editPropertySentence": "Weka {{property}} kuwa {{value}}",
   "editPropertyClearSentence": "Futa {{property}}",

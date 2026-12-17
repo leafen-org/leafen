@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "韩文文档",
-    "description": "在页面上打开韩文（HWP 和 HWPX）文档，无需 Hancom Office 即可阅读和编辑，并以原格式保存。",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "韩文文档",
-          "newFiles": {
-            "0": {
-              "name": "韩文文档"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "导入工具箱",
     "description": "通过迁移方案和报告，将其他工具中的空间和笔记移入 Leafen：Confluence、Evernote、Logseq、SiYuan、Obsidian 仓库和 Markdown 导出文件。",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API 令牌"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "韩文文档",
+    "description": "在页面上打开韩文（HWP 和 HWPX）文档，无需 Hancom Office 即可阅读和编辑，并以原格式保存。",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "韩文文档",
+          "newFiles": {
+            "0": {
+              "name": "韩文文档"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "待我审批",
-        "description": "等待审批人做出决定的请求。"
+        "description": "等待你决定的审批请求，每次 50 条：将 nextCursor 作为 cursor 传入，以获取下一批。"
       },
       "overview": {
         "name": "概览"
+      },
+      "more": {
+        "name": "更多"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "邮箱",
-    "description": "你在组织邮件服务器或 Gmail 上的邮箱：收件箱、每封邮件，以及经你确认后发送的邮件，并在新邮件到达时发出通知。",
+    "description": "组织邮件服务器或 Gmail 中的邮箱：收件箱和其他文件夹、每封邮件，以及你批准后发出的邮件，新邮件到达时还会通知你。",
     "settings": {
       "imap": {
         "name": "接收邮件服务器（IMAP）",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "收件箱",
-        "description": "收件箱中最新的邮件。"
+        "description": "你收件箱或其他文件夹中的最新邮件。"
+      },
+      "folders": {
+        "name": "文件夹",
+        "description": "你的邮件文件夹：收件箱、已发送、草稿、垃圾邮件、垃圾箱、你自己创建的文件夹和 Gmail 标签，每个都有各自的用途，以及 inbox 和 read 作为 folder 接收的 id；回答中含 next 时只包含一部分：将 next 作为 cursor 传回，以获取其余部分。"
       },
       "read": {
         "name": "阅读邮件",
-        "description": "读取一封邮件的正文，并标记为已读。"
+        "description": "收件箱或其他文件夹中一封邮件的正文，并标记为已读。"
       },
       "send": {
         "name": "发送邮件",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "云端硬盘",
+    "name": "WebDAV 驱动器",
     "description": "通过 WebDAV 在 Finder、Windows 资源管理器和 Office 中将 Leafen 的页面和文件作为文件夹打开，并为你自己的文件和共享文件提供位置。",
     "surfaces": {
       "importSources": {

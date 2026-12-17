@@ -113,7 +113,8 @@ func mcpOAuthResource(request *http.Request) (string, error) {
 // mcpEndpointResource is the OAuth resource of the MCP endpoint a request
 // reached: the Notion-compatible /mcp (and its /sse) or the Leafen-native
 // endpoint, each its own resource, as clients check the metadata's resource
-// against the address they were given.
+// against the address they were given — the Notion-compatible one at the
+// pages' door, /pages/mcp, where it came in there (pages_compatibility_doors.go).
 func mcpEndpointResource(request *http.Request) (string, error) {
 	origin, err := answeredAtOrigin(request)
 	if err != nil {
@@ -122,6 +123,9 @@ func mcpEndpointResource(request *http.Request) (string, error) {
 	if request.URL.Path == nativeMCPPath || request.URL.Path == mcpProtectedResourceMetadataPath+nativeMCPPath ||
 		mcpServerRootPath(request.URL.Path) {
 		return origin + nativeMCPPath, nil
+	}
+	if atPagesMCPDoor(request) {
+		return origin + pagesMCPPath, nil
 	}
 	return origin + "/mcp", nil
 }
@@ -202,8 +206,10 @@ func nativeOAuthResource(request *http.Request) (string, error) {
 }
 
 // mcpOAuthResourceKnown reports whether a resource is one of this server's
-// MCP endpoints or its native API.
+// MCP endpoints or its native API — the Notion-compatible one at the pages'
+// door too, kept as it was asked for (pages_compatibility_doors.go).
 func mcpOAuthResourceKnown(request *http.Request, resource string) bool {
+	resource = pagesDoorResourceAtRoot(resource)
 	mcpResource, err := mcpOAuthResource(request)
 	if err == nil && (resource == mcpResource || resource == strings.TrimSuffix(mcpResource, "/mcp")+nativeMCPPath) {
 		return true

@@ -122,11 +122,18 @@ func databaseViewDateSource(property notionMCPDataSourceProperty) bool {
 		slices.Contains([]string{"earliest_date", "latest_date", "date_range"}, function)
 }
 
+// errDatabaseViewNotFound is a view the page a view shown names doesn't hold.
+var errDatabaseViewNotFound = errors.New("database view not found")
+
 // databaseViewShownChange is the change a view shown makes: its settings
-// with its default or fallback (databaseViewShownConfig), or none.
+// with its default or fallback (databaseViewShownConfig), or none; a view
+// the page doesn't hold is errDatabaseViewNotFound.
 func databaseViewShownChange(app core.App, pageID, viewID, principalID string) ([]graphOperation, error) {
 	view, exists, err := loadDatabaseViewRecord(app, pageID, viewID)
-	if err != nil || !exists {
+	if err == nil && !exists {
+		err = errDatabaseViewNotFound
+	}
+	if err != nil {
 		return nil, err
 	}
 	reader, err := newDatabasePropertyAccessReader(app, principalID, []string{view.DataSourceID})

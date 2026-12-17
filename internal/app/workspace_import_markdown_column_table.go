@@ -7,15 +7,15 @@ import (
 	"github.com/yuin/goldmark/ast"
 )
 
-// columnTable reads a Markdown table of one column as Notion's Markdown and
-// HTML import reads one (seen 2026-11-13, a cell of a header alone too):
-// each row is its cell's blocks and a divider after them, an empty cell its
+// columnTable reads a Markdown table of one column, a header alone too: each
+// row is its cell's blocks and a divider after them, an empty cell its
 // divider alone. A cell's words between its formatted parts are a paragraph,
 // each formatted part — bold, italic, strikethrough, a link — a paragraph of
-// its own, inline code a code block, and a line break ends a paragraph
-// ("| a **b** `c` |" is the paragraphs "a" and "b", the code "c" and a
-// divider). A converted document's table that names its headers stays a
-// table (workspaceImportTableHeaders).
+// its own, inline code a code block, a picture a block, one in a formatted
+// part after its words, and a line break ends a paragraph
+// ("| a **b** `c` ![](d) |" is the paragraphs "a" and "b", the code "c", the
+// picture and a divider). A converted document's table that names its headers
+// stays a table (workspaceImportTableHeaders).
 func (reader *workspaceImportMarkdownReader) columnTable(rows [][]ast.Node, indent int) bool {
 	for _, row := range rows {
 		if len(row) > 0 && !reader.columnCell(row[0], indent) {
@@ -70,23 +70,23 @@ func (reader *workspaceImportMarkdownReader) columnCell(cell ast.Node, indent in
 			if !flush() {
 				return false
 			}
-			words = append(words, node)
-			if !flush() {
+			pictures := []workspaceImportPicture(nil)
+			if image, ok := node.(*ast.Image); !ok {
+				pictures = reader.allPictures(node)
+			} else if picture, mark, made := reader.imagePicture(image); made {
+				node, pictures = nil, append(pictures, picture)
+				if mark != nil {
+					next = mark.NextSibling()
+				}
+			}
+			if node != nil {
+				words = append(words, node)
+			}
+			if !flush() || !reader.addPictures(pictures, indent) {
 				return false
 			}
 		}
 		node = next
 	}
 	return flush()
-}
-
-// lineBreak is whether inline HTML is a <br> alone.
-func (reader *workspaceImportMarkdownReader) lineBreak(node *ast.RawHTML) bool {
-	raw := strings.Builder{}
-	for index := range node.Segments.Len() {
-		segment := node.Segments.At(index)
-		raw.Write(segment.Value(reader.source))
-	}
-	written := strings.TrimSpace(raw.String())
-	return markdownLineBreakPattern.MatchString(written) && strings.TrimSpace(markdownLineBreakPattern.ReplaceAllString(written, "")) == ""
 }

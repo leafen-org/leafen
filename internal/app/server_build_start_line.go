@@ -26,7 +26,7 @@ func sayServerBuildStart(app core.App, build serverBuild, previous string) {
 		line += fmt.Sprintf(", brought up from schema %d as it started", from)
 		// The copy ensureMigrationRecovery keeps before migrating, the
 		// pair's latest: a data folder, or a zip an earlier build made.
-		root := filepath.Join(app.DataDir(), core.LocalBackupsDirName, "migrations")
+		root := migrationRecoveryFolder(app.DataDir())
 		if kept, err := newestMigrationRecoveryPoint(root, migrationRecoveryName(from, build.SchemaVersion)); err == nil && kept.name != "" {
 			path := filepath.Join(root, kept.name)
 			if kept.zip {

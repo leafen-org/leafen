@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { appText } from "@/components/admin/administratorAppsApi";
@@ -7,7 +7,8 @@ import { useOverlayLayer } from "@/lib/overlayLayer";
 import type { DbProperty, Page } from "@/lib/types";
 import { AppPlaceFrame } from "./AppPlaceFrame";
 import styles from "./AppPropertyCell.module.css";
-import { usableAppFor, useUsableAppList } from "./useUsableApps";
+import { pagesPropertyEditorDrawer, usePagesApps } from "./platformPageApps";
+import { PlatformSeatFrame } from "./PlatformSeatFrame";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { appBridgeRefusal } from "./appFrameBridge";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -18,7 +19,11 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 // the cell and taking no clicks, and choosing the cell opens the editor in a
 // box Leafen draws under it. The value keeps the property's own type —
 // checked here before it is written — so without the app the cell is
-// Leafen's own again.
+// Leafen's own again. An app of the platform layer with the editor draws it
+// in the platform's place for it (PlatformSeatFrame), the same way and in
+// the same box; a page plugin of the same app id draws it only where the
+// platform's doesn't give that editor, and one its organization turned off in
+// its pages leaves the cells Leafen's own.
 
 const EDITOR_HEIGHT = 240;
 const EDITOR_WIDTH = 320;
@@ -45,6 +50,11 @@ function appCellValue(type: string, options: readonly Option[], raw: unknown): {
   }
 }
 
+/** A property's editable value as an app's editor draws it, where its property names one, else Leafen's own (`own`). */
+export function withAppEditor(prop: DbProperty, row: Page, onSet: (value: unknown) => void, own: ReactNode): ReactNode {
+  return prop.config?.appEditor ? <AppPropertyCell row={row} prop={prop} editable onSet={onSet} fallback={own} /> : own;
+}
+
 export function AppPropertyCell({ row, prop, editable, onSet, fallback }: {
   row: Page;
   prop: DbProperty;
@@ -56,10 +66,11 @@ export function AppPropertyCell({ row, prop, editable, onSet, fallback }: {
   const { t, i18n } = useTranslation("common");
   const pages = useProductPages();
   const session = pages?.session;
+  const organizationId = pages?.organizationId;
   const named = prop.config?.appEditor;
-  const { apps } = useUsableAppList(session, Boolean(session && named));
-  const usable = named ? usableAppFor(apps, named.app, pages?.organizationId) : undefined;
-  const editor = usable?.propertyEditors?.find((candidate) => candidate.key === named?.editor && candidate.types.includes(prop.type));
+  const apps = usePagesApps(session, organizationId, Boolean(session && named));
+  // Drawn by an app once the apps are read, so a cell never shows one app and then another.
+  const drawer = named && apps.loaded ? pagesPropertyEditorDrawer(apps, named.app, named.editor, prop.type, organizationId) : null;
   const value = row.properties?.[prop.id] ?? null;
   const options = useMemo(() => (prop.config?.options ?? []).map(({ id, name, color }) => ({ id, name, color })), [prop.config?.options]);
   const shown = JSON.stringify({ value, options });
@@ -69,69 +80,112 @@ export function AppPropertyCell({ row, prop, editable, onSet, fallback }: {
   const editorPort = useRef<MessagePort | null>(null);
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState<{ left: number; top: number; width: number } | null>(null);
+  // The box as drawn, which a line its place adds over the editor's height makes taller (PlatformSeatFrame).
+  const [boxHeight, setBoxHeight] = useState(0);
   // The cell keeps focus while the app's editor is open (the frame can't
-  // hear the page's keys), so it counts as the box's for Escape.
+  // hear the page's keys), so it counts as the box's for Escape; pressed in
+  // the editor's frame, an Escape the app left unused is told by the frame.
   const { zIndex } = useOverlayLayer(Boolean(open), { kind: "menu", ref: boxRef, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null),
     inside: () => [cellRef.current], returnFocusRef: cellRef });
 
   // A cell's frame opens only once the cell is on screen.
+  const drawn = Boolean(drawer);
   useEffect(() => {
     const cell = cellRef.current;
-    if (!cell || !editor || visible) return undefined;
+    if (!cell || !drawn || visible) return undefined;
     const watch = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) setVisible(true); });
     watch.observe(cell);
     return () => watch.disconnect();
-  }, [editor, visible]);
-  // The value changed here or elsewhere: both frames hear it.
+  }, [drawn, visible]);
+  const opened = Boolean(open);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!opened || !box) return undefined;
+    const watch = new ResizeObserver(() => setBoxHeight(box.offsetHeight));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [opened]);
+  // The value changed here or elsewhere: both frames hear it (a platform
+  // app's places hear it from their own frame, PlatformSeatFrame).
   useEffect(() => {
     const message = { type: "value", ...(JSON.parse(shown) as object) };
     displayPort.current?.postMessage(message);
     editorPort.current?.postMessage(message);
   }, [shown]);
 
-  if (!session || !usable || !editor) return <>{fallback}</>;
-  const name = appText(editor.name, i18n.language);
-  const context = (place: "propertyCell" | "propertyEditor") => () => ({
+  if (!session || !drawer) return <>{fallback}</>;
+  const platform = "platform" in drawer ? drawer.platform : null;
+  const usable = "plugin" in drawer ? drawer.plugin : null;
+  const name = "platform" in drawer ? drawer.editor.name : appText(drawer.editor.name, i18n.language);
+  const appName = "platform" in drawer ? drawer.platform.name : appText(drawer.plugin.name, i18n.language);
+  const context = (place: "propertyCell" | "propertyEditor") => ({
     rowId: row.id, propertyId: prop.id, type: prop.type, editable: place === "propertyEditor" && editable, ...(JSON.parse(shown) as object),
   });
+  // A platform app's place hears it as its frame says it (PlatformSeatFrame): the type by its own name.
+  const seatContext = (place: "propertyCell" | "propertyEditor") => {
+    const { type, ...rest } = context(place);
+    return { place, propertyType: type, ...rest };
+  };
+  // The value the editor sets, written once it holds to the property's type; else why not.
+  const write = (raw: unknown): string | null => {
+    const checked = appCellValue(prop.type, options, raw);
+    if ("refused" in checked) return checked.refused;
+    onSet(checked.value);
+    return null;
+  };
   const choose = () => {
     if (!editable || !cellRef.current) return;
     const box = cellRef.current.getBoundingClientRect();
     const width = Math.min(Math.max(box.width, EDITOR_WIDTH), window.innerWidth - POPOVER_MARGIN * 2);
     setOpen({ left: Math.max(POPOVER_MARGIN, Math.min(box.left, window.innerWidth - width - POPOVER_MARGIN)), top: box.bottom + 4, width });
   };
-  const height = editor.height || EDITOR_HEIGHT;
+  // An Escape the editor's frame told of closes the box as one pressed outside it does, the focus back on the cell.
+  const closeByEscape = () => {
+    setOpen(null);
+    cellRef.current?.focus({ preventScroll: true });
+  };
+  const height = drawer.editor.height || EDITOR_HEIGHT;
+  // The box stays 7 above the window's foot: as drawn, or, before, its head (37) over the editor.
+  const reach = boxHeight ? boxHeight + 7 : height + 44;
+  const seat = `propertyEditor/${drawer.editor.key}`;
+  const cellStyle = { position: "absolute", inset: 0, height: "100%", pointerEvents: "none" } as const;
   return (
     <>
       <div ref={cellRef} className={styles.cell} role={editable ? "button" : undefined} tabIndex={editable ? 0 : undefined}
         aria-label={t("appPlace.cellLabel", { name: prop.name, editor: name })} data-app-property-cell={prop.id}
         onClick={choose} onKeyDown={(event) => { if (fieldEnter(event) || event.key === " ") { event.preventDefault(); choose(); } }}>
-        {visible ? (
-          <AppPlaceFrame session={session} usable={usable} place="propertyCell" opens={{ surface: "propertyEditor", editor: editor.key }} shared
-            title={name} style={{ position: "absolute", inset: 0, height: "100%", pointerEvents: "none" }} context={context("propertyCell")}
-            port={displayPort} />
+        {!visible ? null : platform ? (
+          <PlatformSeatFrame app={platform} seat={seat} title={name} style={cellStyle} queued={false}
+            context={seatContext("propertyCell")} />
+        ) : usable ? (
+          <AppPlaceFrame session={session} usable={usable} place="propertyCell" opens={{ surface: "propertyEditor", editor: drawer.editor.key }} shared
+            title={name} style={cellStyle} context={() => context("propertyCell")} port={displayPort} />
         ) : null}
       </div>
       {open && typeof document !== "undefined" ? createPortal(
         <div ref={boxRef} className={styles.editor} role="dialog" aria-label={name} data-app-property-editor={prop.id}
-          style={{ left: open.left, top: Math.min(open.top, window.innerHeight - height - 44), width: open.width, zIndex }}>
+          style={{ left: open.left, top: Math.min(open.top, window.innerHeight - reach), width: open.width, zIndex }}>
           <div className={styles.head}>
             <span className={styles.name}>{name}</span>
-            <span className={styles.mark}>{t("appPlace.markNamed", { app: appText(usable.name, i18n.language) })}</span>
+            <span className={styles.mark}>{t(platform ? "appPlace.platformMarkNamed" : "appPlace.markNamed", { app: appName })}</span>
           </div>
-          <AppPlaceFrame session={session} usable={usable} place="propertyEditor" opens={{ surface: "propertyEditor", editor: editor.key }}
-            title={name} style={{ height }} context={context("propertyEditor")} port={editorPort}
-            extra={async (method, params) => {
-              if (method === "closeEditor") {
-                setOpen(null);
+          {platform ? (
+            <PlatformSeatFrame app={platform} seat={seat} title={name} style={{ height, flex: "0 0 auto" }} queued={false}
+              context={seatContext("propertyEditor")} onSetValue={write} onCloseEditor={() => setOpen(null)} onEscape={closeByEscape} />
+          ) : usable ? (
+            <AppPlaceFrame session={session} usable={usable} place="propertyEditor" opens={{ surface: "propertyEditor", editor: drawer.editor.key }}
+              title={name} style={{ height }} context={() => context("propertyEditor")} port={editorPort} onEscape={closeByEscape}
+              extra={async (method, params) => {
+                if (method === "closeEditor") {
+                  setOpen(null);
+                  return null;
+                }
+                if (method !== "setValue") throw appBridgeRefusal("unknownCall");
+                const refused = write(params.value);
+                if (refused) throw new Error(`invalid_value: ${refused}`);
                 return null;
-              }
-              if (method !== "setValue") throw appBridgeRefusal("unknownCall");
-              const checked = appCellValue(prop.type, options, params.value);
-              if ("refused" in checked) throw new Error(`invalid_value: ${checked.refused}`);
-              onSet(checked.value);
-              return null;
-            }} />
+              }} />
+          ) : null}
         </div>,
         document.body,
       ) : null}

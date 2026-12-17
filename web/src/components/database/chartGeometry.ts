@@ -29,8 +29,17 @@ function niceStep(rough: number) {
   return step * magnitude;
 }
 
-const clean = (tick: number, step: number) => Math.abs(tick) < step / 1e6 ? 0 : Number(tick.toFixed(6));
 const exact = (value: number) => Number(value.toPrecision(12));
+/**
+ * A tick rid of what adding steps leaves over: zero where only that keeps it off zero, else kept to six digits past
+ * its step's first, however small or large — ticks 1e-7 apart stay apart, as their bars do, and a date's
+ * milliseconds stay whole.
+ */
+const clean = (tick: number, step: number) => {
+  if (Math.abs(tick) < step / 1e6) return 0;
+  const digits = Math.floor(Math.log10(Math.abs(tick))) - Math.floor(Math.log10(step)) + 7;
+  return Number(tick.toPrecision(Math.min(100, Math.max(1, digits))));
+};
 /** The most ticks an axis draws: a step that cannot move along its values ends the ticks sooner. */
 const MAX_TICKS = 1000;
 
@@ -65,7 +74,9 @@ function stepsFrom(rough: number, whole: boolean): number[] {
  * step a quarter of the span rounded up to 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 or
  * 10 times its power of ten — 5 → 2, 10 → 3, 23 → 6, 27 → 8, 44 → 12, 48 →
  * 15, 130 → 40, 0.45 → 0.12 — whole unless a quarter of the span is under 0.3
- * (0.5 → 0.15, 1.1 → 0.3) or the values are counts, a whole step under 10 being
+ * (0.5 → 0.15, 1.1 → 0.3) or `fractions` lets it be one (values read as
+ * percents step by their hundredths as by whole ones: 1.23 → 0.4, 123% by 40%),
+ * or the values are counts, a whole step under 10 being
  * 1, 2, 3, 4, 5, 6, 8 or 10; an end landing on a value other than zero goes a
  * step past it (4 → 0–8, 1 → 0–1.2, −3 and 5 → −6–6); five ticks are kept,
  * the step growing to the next of those while they are too many (40 → 0–48),
@@ -74,9 +85,9 @@ function stepsFrom(rough: number, whole: boolean): number[] {
  * is passed over; with none left the axis runs from the lowest value to the
  * highest.
  */
-function defaultTicks(min: number, max: number, counts: boolean): number[] {
+function defaultTicks(min: number, max: number, counts: boolean, fractions = false): number[] {
   const span = max - min;
-  const decimals = !counts && span / 4 < 0.3;
+  const decimals = !counts && (fractions || span / 4 < 0.3);
   for (const step of stepsFrom(exact(span / 4), !decimals)) {
     let below = Math.ceil(exact(-min / step)), above = Math.ceil(exact(max / step));
     if (min < 0 && exact(below * step) === exact(-min)) below += 1;
@@ -93,13 +104,15 @@ function defaultTicks(min: number, max: number, counts: boolean): number[] {
 /**
  * A value axis's ticks with no range set: the chart's own around the values and
  * zero (above), or round steps around the values alone on a chart of dates.
- * `integers`: the values are counts.
+ * `integers`: the values are counts; `fractions`: they read as percents, whose
+ * steps may be fractions at any span. With nothing to span — every value 0, or
+ * none — 0 to 4 by ones, whatever the values are.
  */
-export function valueTicks(values: readonly number[], includeZero = true, integers = false): number[] {
+export function valueTicks(values: readonly number[], includeZero = true, integers = false, fractions = false): number[] {
   const finite = values.filter(Number.isFinite);
   if (includeZero) {
     const low = Math.min(0, ...finite), high = Math.max(0, ...finite);
-    return defaultTicks(low, high > low ? high : low + 1, integers);
+    return high > low ? defaultTicks(low, high, integers, fractions) : defaultTicks(low, low + 1, true);
   }
   let min = finite.length ? Math.min(...finite) : 0;
   let max = finite.length ? Math.max(...finite) : 1;
@@ -138,7 +151,8 @@ export function chartDrawnGroupStyle(kind: "bar" | "horizontal_bar" | "line", st
  * What a chart's values are, for its value axis: `counts` the values count rows (stepping by whole
  * numbers); `wholeSteps` they are a count of rows or of unique values, whose set range never steps by a
  * fraction; `percentFormat` they show as percents, whose set range may; `length` the axis's pixels,
- * which step a set range's ticks (its ends never depend on it).
+ * which step a set range's ticks (its ends never depend on it); `noValues` its groups have no value to draw
+ * (chartData). A percent's steps may be fractions with a range set or not: 123% at most steps by 40%.
  */
 export type ChartValueAxisBasis = {
   includeZero: boolean;
@@ -146,12 +160,13 @@ export type ChartValueAxisBasis = {
   wholeSteps?: boolean;
   percentFormat?: boolean;
   length?: number;
+  noValues?: boolean;
 };
 
 /**
  * A column, bar or line chart's value axis as it draws it: its ends and its ticks — around its values and
  * zero, never its reference lines (a line at 50 by counts up to 3 keeps 0–4),
- * or its shares' 0–100% by 25, or the empty chart's scale; or across a range it sets, an axis without a
+ * or its shares' 0–100% by 25, or the empty chart's scale, or 0–4 where no group has a value; or across a range it sets, an axis without a
  * count of ticks: the range's ends where they are set
  * — where one is not, the values' lowest (5% past it below zero) or their highest and 1% — and a tick at each
  * multiple of a step near 72 pixels of the axis inside them, neither end its own tick unless it falls on
@@ -165,13 +180,14 @@ export type ChartValueAxisBasis = {
 export function chartValueAxis(categories: readonly ChartCategory[], stacked: boolean, kind: "bar" | "horizontal_bar" | "line",
   settings: Pick<ChartSettings, "groupStyle" | "yMin" | "yMax">, basis: ChartValueAxisBasis): { min: number; max: number; ticks: number[]; holdsNone: boolean } {
   const ends = (ticks: number[]) => ({ min: ticks[0], max: ticks[ticks.length - 1], ticks, holdsNone: false });
-  if (categories.length === 0) return ends(EMPTY_TICKS);
+  if (categories.length === 0) return ends(basis.noValues ? valueTicks([]) : EMPTY_TICKS);
   const style = chartDrawnGroupStyle(kind, settings.groupStyle);
   const percent = stacked && style === "percent";
   const values = chartExtent(categories, stacked, style).filter(Number.isFinite);
   const { yMin, yMax } = settings;
   if (yMin === undefined && yMax === undefined) {
-    return ends(percent ? SHARE_TICKS : valueTicks(values, basis.includeZero, basis.counts || (!basis.includeZero && values.every(Number.isInteger))));
+    return ends(percent ? SHARE_TICKS : valueTicks(values, basis.includeZero, basis.counts || (!basis.includeZero && values.every(Number.isInteger)),
+      Boolean(basis.percentFormat)));
   }
   const low = values.length ? (basis.includeZero ? Math.min(0, ...values) : Math.min(...values)) : 0;
   const high = values.length ? (basis.includeZero ? Math.max(0, ...values) : Math.max(...values)) : 1;

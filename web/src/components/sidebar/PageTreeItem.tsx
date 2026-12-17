@@ -1,12 +1,13 @@
 "use client";
 
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PageRenamePopover, renamePopoverAt, renamePopoverAtPoint } from "@/components/page/PageRenamePopover";
-import { presentationBefore, type PagePresentationChange } from "@/components/page/pagePresentation";
-import { notePageChangeStep, renameStep } from "@/components/editor/pageUndo";
+import type { PagePresentationChange } from "@/components/page/pagePresentation";
+import { asPartOfStep } from "@/components/editor/pageUndo";
+import { renameStep } from "@/components/editor/pageChangeSteps";
 import { RowMenu } from "@/components/RowMenu";
 import { newPagePeekHref, openPagePeek } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
@@ -122,7 +123,7 @@ function PageTreeItemComponent({
   // A touch screen's shown sidebar — a phone's open drawer, a tablet's
   // sidebar — reads its rows' access once the page has come up, so a row it
   // may add to shows "+ ⋯".
-  const { phone, touch, sidebarOpen, sidebarCollapsed } = useSidebarLayout(true);
+  const { phone, touch } = useSidebarLayout(true), { sidebarOpen, sidebarCollapsed } = useSidebarRoom();
   const touchReads = useSettledPage(phone ? sidebarOpen : touch && !sidebarCollapsed);
   const access = usePageActionAccess(pageId, active || menuOpen || renaming || touchReads);
   // Under the row are its sub-pages, the databases the page holds in its body
@@ -227,29 +228,27 @@ function PageTreeItemComponent({
   function saveTitle(title: string, titleSpans?: TextSpan[]) {
     if (!pageAccess.canEdit(pageId)) return;
     const controller = startOperation();
-    const saving = onPageMetadataChange(page, { title, ...(titleSpans ? { titleSpans } : {}) }, controller.signal).then((result) => {
+    // Its rename, however many saves, is the one step noted as it closes.
+    const saving = asPartOfStep(() => onPageMetadataChange(page, { title, ...(titleSpans ? { titleSpans } : {}) }, controller.signal)).then((result) => {
       if (typeof result === "object" && !controller.signal.aborted) onPageChange(result);
       return result;
     });
     renameSteps.current?.saved({ title, titleSpans: titleSpans ?? [] }, saving); return saving;
   }
 
-  // A change ⌘Z or ⌘⇧Z saves again, on the page as it is then.
-  function saveChange(change: PageName | PagePresentationChange) {
+  // A name ⌘Z or ⌘⇧Z saves again, on the page as it is then.
+  function saveChange(change: PageName) {
     return onPageMetadataChange(store.get().pagesById[pageId] ?? page, change, new AbortController().signal).then((result) => {
       if (typeof result === "object") onPageChange(result);
       return result;
     });
   }
 
-  // The icon picked is a step of its own.
   function savePresentation(change: PagePresentationChange) {
     if (!pageAccess.canEdit(pageId)) return;
-    const before = presentationBefore(page, change);
     const controller = startOperation();
     void onPageMetadataChange(page, change, controller.signal).then((result) => {
       if (typeof result === "object" && !controller.signal.aborted) onPageChange(result);
-      if (result !== false) notePageChangeStep(pageId, before, change, saveChange);
     });
   }
 
@@ -258,8 +257,7 @@ function PageTreeItemComponent({
   // (focusRowAfterRename).
   function endRename() {
     setRenameAt(null);
-    renameSteps.current?.close();
-    renameSteps.current = null;
+    renameSteps.current?.close(); renameSteps.current = null;
     if (renameByKey.current) window.requestAnimationFrame(() => rowRef.current?.focus());
   }
 

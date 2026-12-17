@@ -133,6 +133,17 @@
 .menuSelectSearch > input:focus-visible {
   box-shadow: var(--name-field-ring-focus);
 }
+/* What a search of the server says of itself, under the field and over the
+   options, in the list's own type. */
+.menuSelectNotice {
+  flex: 0 0 auto;
+  padding: 8px 12px 0;
+  font-size: 12px;
+}
+.menuSelectNotice > * {
+  margin-block-end: 4px;
+  font-size: inherit;
+}
 .menuSelectOptions {
   min-height: 0;
   overflow-y: auto;

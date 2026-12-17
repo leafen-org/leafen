@@ -10,7 +10,9 @@ import { setDocumentChrome } from "@/lib/documentChrome";
 import { useProductToast } from "@/lib/productToast";
 import { admissionRefusal, fetchAskingAgain } from "@/lib/serverBusy";
 import { serverPath } from "@/lib/serverOrigin";
+import { leafensAnswer } from "./appAskServer";
 import { appCallResult, appFrameTheme, bridgeAppFrame, appBridgeRefusal } from "./appFrameBridge";
+import { readAppScreenWords } from "./appScreenWords";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { AppFrameBox } from "./AppFrameBox";
 import { AppFrameStopped } from "./AppFrameStopped";
@@ -60,9 +62,9 @@ export function GuestAppView() {
     void (async () => {
       try {
         // Asked again while the server refuses it for now (lib/serverBusy.ts).
-        const response = await fetchAskingAgain(() => fetch(serverPath(`${API_ROOT}${appPlatformOperations.openGuestSession.path}`), {
+        const response = await leafensAnswer(await fetchAskingAgain(() => fetch(serverPath(`${API_ROOT}${appPlatformOperations.openGuestSession.path}`), {
           method: appPlatformOperations.openGuestSession.method, headers: { "content-type": "application/json" }, body: JSON.stringify({ token }),
-        }));
+        })));
         if (!live) return;
         // The server busy for a moment (a slow write held the database) or
         // short of memory isn't the guests' limit: it says so, with a way to
@@ -102,9 +104,9 @@ export function GuestAppView() {
   useEffect(() => {
     if (!app) return undefined;
     const call = async <T,>(path: string, body: unknown) => {
-      const response = await fetch(serverPath(`${API_ROOT}${path}`), {
+      const response = await leafensAnswer(await fetch(serverPath(`${API_ROOT}${path}`), {
         method: "POST", headers: { "x-leafen-guest": app.guestToken, "content-type": "application/json" }, body: JSON.stringify(body),
-      });
+      }));
       // Refused before the link's time is up, the session was ended — the link
       // cut, guests turned off, the app stopped or removed — and says so as an
       // opening refused does, not that the time ran out.
@@ -126,6 +128,7 @@ export function GuestAppView() {
         return null;
       }
       if (method === "navigate") return null;
+      if (method === "words") return readAppScreenWords(app.frameUrl, typeof params.language === "string" ? params.language : i18n.language);
       throw appBridgeRefusal("notForGuests");
     };
     return bridgeAppFrame({

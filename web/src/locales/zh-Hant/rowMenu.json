@@ -113,6 +113,8 @@
     "deletedPageForever": "已永久刪除",
     "legalHoldKeepsPage": "此頁面受到有效的法務保存措施保護，因此無法刪除。待保存措施解除後即可刪除。",
     "couldntDeletePageForever": "無法刪除頁面",
+    "pageGoneMeanwhile": "在此期間，此頁面已在其他地方被永久刪除，或你已無法開啟。",
+    "destinationGoneMeanwhile": "在此期間，你要移入的頁面已被永久刪除，或你已無法開啟。",
     "couldntChangePageLock": "無法變更頁面鎖定",
     "couldntChangeLockForMe": "無法為你變更頁面鎖定",
     "copiedContents": "已複製頁面內容",
@@ -216,6 +218,13 @@
     "sprintsDetail": "{{name}} 衝刺已連接。若未一併刪除，分離後可能會發生問題。",
     "sprintsAlone": "僅刪除{{name}}",
     "sprintsBoth": "一併刪除 {{name}} 衝刺"
+  },
+  "trashRows": {
+    "titleOne": "要將此項目移至「垃圾桶」嗎？",
+    "titleMany": "要將這些項目移至「垃圾桶」嗎？",
+    "detailOne_other": "其下方的 {{count}} 個子項目也會一併移至「垃圾桶」",
+    "detailMany_other": "其下方的 {{count}} 個子項目也會一併移至「垃圾桶」",
+    "detailUncounted": "其下的子項目也會一併移至「垃圾桶」"
   },
   "phone": {
     "page": "頁面",

@@ -11,11 +11,12 @@ import { SidebarShortcutIcon, SidebarShortcutsEditor, sidebarShortcutLabel, type
 import { SidebarViewPicker } from "@/components/sidebar/SidebarViewPicker";
 import { SidebarViewSectionMenu } from "@/components/sidebar/SidebarViewSectionMenu";
 import {
-  addSidebarShortcut, addSidebarView, canAddSidebarShortcut, canAddSidebarView, changeSidebarSection, changeSidebarShortcut, changeSidebarView,
+  addSidebarShortcut, canAddSidebarShortcut, canAddSidebarView, changeSidebarSection, changeSidebarShortcut, changeSidebarView,
   knownSidebarSection, moveSidebarSection, moveSidebarSectionBefore, moveSidebarShortcut, moveSidebarShortcutBefore, newSidebarTabId,
   removeSidebarShortcut, setSidebarSectionHidden, sidebarAddableSections, sidebarSection, sidebarSectionTeamspace, sidebarShownSections,
   sidebarTabShortcuts,
 } from "@/components/sidebar/sidebarLayoutModel";
+import { addSidebarSource, useSidebarLayoutNow } from "@/components/sidebar/sidebarSectionStart";
 import { Copy, UndoIcon, WarningTriangleIcon } from "@/icons/leafen";
 import { SidebarSectionGlyph } from "@/components/sidebar/SidebarSectionGlyph";
 import { SIDEBAR_PRESET_TAB, sidebarPresetFromLayout, sidebarPresetLayout, type SidebarPreset } from "@/lib/sidebarPresets";
@@ -64,6 +65,7 @@ export function SidebarPresetEditor({ session, workspaceId, preset, homeSections
   const [iconAnchor, setIconAnchor] = useState<{ top: number; bottom: number; left: number } | null>(null);
   const layout = preset ? sidebarPresetLayout(preset) : null;
   const change = (next: SidebarLayout) => preset && onChange(sidebarPresetFromLayout(preset, next));
+  const layoutNow = useSidebarLayoutNow(layout, change);
   const shown = layout ? sidebarShownSections(layout, TAB) : homeSections.map((section) => section.id);
   // One teamspace's own section goes by the teamspace's name, as the sidebar's does.
   const sectionName = (key: string) => (knownSidebarSection(key) ? t(`sidebar:${key === "private" ? "privatePages" : key}`)
@@ -147,7 +149,7 @@ export function SidebarPresetEditor({ session, workspaceId, preset, homeSections
       viewPicker={canAddSidebarView(layout, TAB) ? (close, anchor, back, byKeys) => (
         <SidebarViewPicker anchor={anchor} session={session} workspaceId={workspaceId} searchFirst={byKeys} onClose={back} onChoose={(source) => {
           close();
-          change(addSidebarView(layout, TAB, { key: newSidebarTabId(), pageId: source.pageId, dataSourceId: source.dataSourceId, viewId: source.viewId }));
+          addSidebarSource(session, source, TAB, layoutNow);
         }} />
       ) : undefined}
       onMove={(key, before) => change(moveSidebarSectionBefore(layout, TAB, key, before))}

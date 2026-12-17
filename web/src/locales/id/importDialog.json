@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion tidak lagi menerima token koneksi ini. Tambahkan token baru.",
   "notionUnreachable": "Tidak dapat menghubungi Notion. Periksa apakah server ini dapat mengakses internet, lalu coba lagi.",
   "notionLimited": "Notion meminta untuk menunggu: terlalu banyak permintaan untuk saat ini. Coba kembali sebentar lagi.",
+  "notionLimitedWithWait": "Notion meminta untuk menunggu: terlalu banyak permintaan untuk saat ini.",
+  "notionBlocked": "Notion telah memblokir akses API koneksi ini, dan mencoba lagi tidak akan membuka blokir tersebut. Hubungi dukungan Notion.",
   "notionFailed": "Notion tidak menjawab permintaan. Coba kembali sebentar lagi.",
   "cantScanRoots": "Tidak dapat memindai item tingkat atas Notion",
   "fileRetryFinished": "Percobaan ulang penyalinan file selesai: {{copied}} disalin, {{skipped}} dilewati.",
@@ -434,7 +436,7 @@
     "leafenCard": "Pulihkan arsip yang diekspor dari Leafen",
     "subtitle": "Bawa data Anda ke Leafen dari file atau aplikasi lain",
     "toolsTitle": "Impor dari alat lain",
-    "toolsDescription": "Aplikasi memindahkan konten dari alat lain"
+    "toolsDescription": "Plugin halaman memindahkan konten dari alat lain"
   },
   "kindWindow": {
     "title": "Impor {{name}} ke Leafen",
@@ -497,7 +499,12 @@
     "toolMigration": "Impor dari {{name}}",
     "toolAgain": "Untuk mengimpor lagi, buka kartu {{name}} di bagian \"Impor dari alat lain\".",
     "peopleKept_other": "{{count}} orang Notion tetap memakai nama Notion mereka. Cocokkan dengan anggota di Pengaturan → Orang → Orang yang diimpor.",
-    "peopleKeptOpen": "Buka orang yang diimpor"
+    "peopleKeptOpen": "Buka orang yang diimpor",
+    "peopleNotInvited_other": "{{count}} orang Notion belum diundang karena terlalu banyak undangan yang menunggu, dan tetap memakai nama Notion mereka. Setelah orang yang diundang bergabung, undangan yang menunggu dibatalkan, atau administrator membuatkan akun untuk mereka, mengimpor lagi akan mengundang sisanya dari sana.",
+    "peopleNotInvitedOpen": "Lihat undangan yang menunggu",
+    "peopleMailLater_other": "Email undangan untuk {{count}} orang Notion yang diundang akan dikirim belakangan secara bergiliran, dengan yang terakhir sekitar {{time}}. Agar mereka bisa dihubungi lebih cepat, salin tautan undangan mereka di Pengaturan → Orang.",
+    "peopleMailUnsent_other": "Tidak ada email undangan yang terkirim kepada {{count}} orang Notion yang diundang. Salin tautan undangan mereka di Pengaturan → Orang dan teruskan.",
+    "peopleInviteRefused_other": "{{count}} orang Notion tidak diizinkan masuk ke ruang kerja, karena aturan server ini atau organisasi mereka. Setelah administrator mengubahnya, mengimpor lagi akan mengundang mereka."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -579,6 +586,8 @@
     "phaseAlmostDone": "hampir selesai",
     "leftAbout": "Sekitar {{time}} tersisa",
     "leftAlmostDone": "Hampir selesai",
+    "notionWaiting": "Notion meminta Leafen menunggu untuk sementara. Proses akan berlanjut sendiri dalam sekitar {{time}}.",
+    "notionWaitingShort": "Notion meminta Leafen menunggu untuk sementara. Proses akan berlanjut sendiri sebentar lagi.",
     "durationHours_other": "{{count}} jam",
     "durationMinutes_other": "{{count}} menit",
     "phaseStill": "tidak berubah selama {{time}} — prosesnya berjalan sendiri",
@@ -628,6 +637,7 @@
     "open": "Buka halaman yang diimpor",
     "failure": {
       "provider": "Notion menolak atau tidak merespons permintaan. Coba lagi beberapa saat lagi.",
+      "providerBlocked": "Notion telah memblokir akses API koneksi ini, dan mencoba lagi tidak akan membuka blokirnya. Setelah dukungan Notion membukanya, coba lagi; data yang sudah dipindahkan tetap ada.",
       "tokenRejected": "Notion tidak lagi menerima token koneksi. Salin lagi token integrasi (atau buat yang baru) lalu hubungkan, kemudian coba lagi; apa yang sudah dipindahkan tetap ada.",
       "connection": "Koneksi Notion tidak dapat digunakan: integrasi telah dihapus atau tokennya berubah. Hubungkan lagi, lalu coba lagi.",
       "scope": "Notion tidak mengizinkan koneksi membaca halaman yang Anda pilih. Bagikan lagi halaman tersebut ke integrasi, lalu coba lagi.",
@@ -713,28 +723,33 @@
   "tools": {
     "windowTitle": "Pindahkan dari {{name}}",
     "stagingName": "Memindahkan dari {{name}}",
-    "bundleRefused": "Tidak dapat mengimpor bundel. Coba buat lagi di aplikasi.",
-    "bundleRefusedWhy": "Tidak dapat mengimpor bundel — {{detail}}. Perbaiki di aplikasi lalu buat lagi.",
-    "bundleUnreadable": "Tidak dapat membaca file bundel yang dibuat aplikasi. Coba buat lagi di aplikasi.",
-    "bundleNotFitting": "Leafen tidak dapat mengimpor sebagian bundel yang dibuat aplikasi. Buat lagi di aplikasi, dan jika masih belum berhasil, beri tahu pembuat aplikasi.",
+    "bundleRefused": "Tidak dapat mengimpor bundel. Coba buat lagi di plugin.",
+    "bundleRefusedWhy": "Tidak dapat mengimpor bundel — {{detail}}. Perbaiki di plugin, lalu buat lagi.",
+    "bundleUnreadable": "Tidak dapat membaca file bundel yang dibuat plugin. Coba buat lagi di plugin.",
+    "bundleNotFitting": "Leafen tidak dapat mengimpor beberapa bagian dari bundel yang dibuat plugin. Buat lagi di plugin, dan jika masih tidak berhasil, beri tahu pembuat plugin.",
     "bundleStopped": "Leafen berhenti saat mengimpor bundel. Coba lagi.",
     "chooseRoot": "Pilih halaman teratas yang akan dipindahkan",
     "again": "Mengimpor lagi dari bundel baru",
     "againLead": "Menjalankan rencana terakhir lagi: yang baru akan masuk, yang berubah di {{name}} diperbarui, dan yang Anda ubah di ruang kerja ini tetap dipertahankan.",
     "earlier": "Anda pernah memindahkan konten dari alat ini ke ruang kerja ini. Memindahkan konten yang sama lagi akan melanjutkan impor tersebut; konten lainnya dipindahkan secara terpisah.",
     "earlierFailed": "Tidak dapat memuat apa yang sebelumnya dipindahkan dari alat ini",
+    "driveVaults": "Vault Obsidian di Drive Anda",
+    "driveVaultsFailed": "Tidak dapat memuat vault di Drive Anda",
+    "driveVaultsUnread_other": "Tidak dapat membaca {{count}} vault di Drive Anda",
+    "driveVaultGetting": "Mengambil vault {{name}} dari Drive Anda…",
+    "driveVaultFailed": "Tidak dapat mengambil vault {{name}} dari Drive Anda. Pilih ulang untuk mencoba lagi.",
     "staging": {
       "place": "Membuat tempat untuk impor",
       "upload": "Mengunggah bundel",
       "import": "Memeriksa dan mengimpor bundel"
     },
     "stagingLead": "Setelah selesai, draf konten yang dipindahkan akan muncul. Tempat ini dihapus setelah impor selesai.",
-    "findTitle": "Cari aplikasi lain",
-    "findMore": "Aplikasi yang dipindahkan dari alat lain",
-    "findFirst": "Aplikasi yang dipindahkan dari alat seperti Obsidian",
+    "findTitle": "Temukan plugin lainnya",
+    "findMore": "Plugin yang memindahkan konten dari alat lain",
+    "findFirst": "Plugin yang memindahkan konten dari alat seperti Obsidian",
     "scanning": "Membaca bundel {{name}}…",
     "scanContinues": "Anda dapat menutup jendela ini. Leafen terus membaca bundel {{name}}; buka lagi untuk melihat apa yang dipindahkan.",
-    "scanFailed": "Pembacaan bundel berhenti. Kirim ulang dari aplikasi.",
+    "scanFailed": "Pembacaan bundel berhenti. Kirim lagi dari plugin.",
     "draftLead": "Memindahkan semuanya apa adanya dari {{name}}. Periksa apa yang dipindahkan dan ke mana tujuannya.",
     "filesSkipped_other": "{{count}} file tidak dapat dipindahkan.",
     "phaseReading": "Membaca {{name}}…",
@@ -751,7 +766,7 @@
       "finish": "menyelesaikan templat dan riwayat baris"
     },
     "failure": {
-      "file": "File dari {{name}} tidak dapat disalin. Coba lagi; jika masih gagal, lewati file tersebut dan kirim ulang dari aplikasi.",
+      "file": "File dari {{name}} tidak dapat disalin. Coba lagi; jika terus gagal, jangan sertakan file itu dan kirim lagi dari plugin.",
       "people": "Pencocokan orang dari {{name}} dengan anggota terhenti. Coba lagi dari Pengaturan → Impor."
     }
   },

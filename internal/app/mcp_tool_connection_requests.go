@@ -77,7 +77,7 @@ func mcpDeviceAsk(ctx context.Context, app core.App, request mcpDeviceConnection
 	return personAsk{
 		Question: fmt.Sprintf(mcpDeviceAskQuestion.in(language), appOneLine(request.ClientName, 80), appOneLine(account, 80)) + "\n" +
 			fmt.Sprintf(mcpDeviceAskFrom.in(language), from, when),
-		Effect:   agentConnectEffect(app, plan.OwnerID, plan.WorkspaceIDs, plan.Lifetime, language) + " " + mcpDeviceAskOwn.in(language),
+		Effect:   agentConnectEffect(ctx, app, plan.OwnerID, plan.WorkspaceIDs, plan.Lifetime, language) + " " + mcpDeviceAskOwn.in(language),
 		Language: language,
 	}
 }
@@ -222,9 +222,7 @@ func answerMCPDeviceConnection(app core.App, authority mcpAuthority, input leafe
 		// The other agent's request, not the question, is what runs out first.
 		message := strings.Replace(personAskConversation(ask, "call leafen_connection_requests again with the same code and approval set to "+
 			outcome.ID+"."), "The request waits for a day.", "The other agent's request lasts ten minutes from when it asked.", 1)
-		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: message}},
-			StructuredContent: map[string]any{"status": "approval_pending", "approval": map[string]any{
-				"approvalId": outcome.ID, "expiresAt": outcome.ExpiresAt, "ask": ask, "message": message}}}, none, nil
+		return mcpWaitsForPerson(outcome, ask, message), none, nil
 	}
 	note := "Allowed “%s”. Its next poll gets its key and it adds Leafen with it itself: don't ask for the key or pass it on. " +
 		"It shows in Leafen's settings with the other connections."

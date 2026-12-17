@@ -46,7 +46,7 @@
     "send_email": "Enviar e-mail",
     "send_webhook": "Enviar webhook",
     "send_slack": "Enviar notificação do Slack para…",
-    "run_app_action": "Executar uma ação do app"
+    "run_app_action": "Executar uma ação de plugin"
   },
   "actionHeadings": {
     "open": "Abrir {{target}}",
@@ -157,7 +157,7 @@
     "send_email": "enviar um e-mail",
     "send_webhook": "enviar um webhook",
     "send_slack": "enviar uma mensagem no Slack",
-    "run_app_action": "executar uma ação do app",
+    "run_app_action": "executar uma ação de plugin",
     "editThisPage": "Editar esta página",
     "archivePages": "arquivar páginas",
     "setPageIcon": "editar o ícone da página"
@@ -172,6 +172,10 @@
     "webhooks_off": "Os webhooks das automações estão desativados nas configurações deste espaço de trabalho. Ative-os e depois ative a automação novamente.",
     "email_off": "Este servidor ainda não envia e-mail. Um administrador configura o e-mail dele em Administração do servidor → Entrega de e-mail, ou remove a etapa de e-mail; depois, ative isto novamente.",
     "unknown": "Ela parou após um erro. Abra-a para verificar e ative-a novamente."
+  },
+  "automationPausedReasonAt": {
+    "action": "A ação {{number}} não pode ser executada. Corrija-a e ative a automação novamente.",
+    "delivery": "Não foi possível enviar a notificação, o e-mail ou o webhook da ação {{number}} após várias tentativas. Verifique para onde ele vai e ative a automação novamente."
   },
   "automationSaveFailed": "Não foi possível salvar a automação",
   "automationTrigger": "Gatilho",
@@ -938,9 +942,9 @@
   "recipientMe": "Eu",
   "removeRecipient": "Remover {{name}}",
   "recipientsClear": "Remover todos",
-  "appForAction": "App para a ação {{number}}",
-  "appActionForAction": "Ação do app para a ação {{number}}",
-  "chooseApp": "Selecione um app",
+  "appForAction": "Plugin da ação {{number}}",
+  "appActionForAction": "Ação do plugin para a ação {{number}}",
+  "chooseApp": "Selecione um plugin",
   "appActionExternal": "Esta ação pode afetar coisas fora do Leafen, como enviar e-mail.",
   "noCardPreview": "Nenhum",
   "clearSelection": "Limpar seleção",
@@ -1207,7 +1211,7 @@
     "open_url": "Abrir URL",
     "send_slack": "Enviar notificação do Slack para…",
     "define_variables": "Definir variáveis",
-    "run_app_action": "Executar ação do app"
+    "run_app_action": "Executar ação do plugin"
   },
   "editPropertySentence": "Definir {{property}} como {{value}}",
   "editPropertyClearSentence": "Limpar {{property}}",

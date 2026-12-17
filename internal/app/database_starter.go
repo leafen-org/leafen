@@ -11,15 +11,15 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/reearth/ygo/crdt"
 )
 
 func registerDatabaseStarterRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence) {
 	event.Router.GET(apiRoot+databaseStarterSourceViewsPath, readDatabaseStarterSourceViews)
-	event.Router.POST(apiRoot+databaseStarterApplyPath, ygo.applyDatabaseStarter).Bind(apis.BodyLimit(databaseStarterRequestBytes))
+	event.Router.POST(apiRoot+databaseStarterApplyPath, ygo.applyDatabaseStarter).Bind(requestBodyLimit(databaseStarterRequestBytes))
 	event.Router.GET(apiRoot+databaseStarterUsedPath, readDatabaseStarterUsed)
+	event.Router.GET(apiRoot+databaseStarterTeamspaceUsedPath, readDatabaseStarterTeamspaceUsed)
 }
 
 func databaseStarterInvalid() error {

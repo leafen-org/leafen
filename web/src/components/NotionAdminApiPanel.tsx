@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { displayDateTime } from "@/lib/displayDate";
+import { pagesAddressesRead } from "@/lib/pagesAddressSpace.mjs";
 
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import {
@@ -61,11 +62,14 @@ export function NotionAdminApiPanel({
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
 
-  // The Admin API's root on this server (2026-11-07: the retired generation's
-  // /api/functions/admin stood here, which answers nothing).
-  const baseUrl = typeof window === "undefined"
-    ? "/admin/v1"
-    : serverUrl("/admin/v1");
+  // The Admin API's root on this server, under the pages' own address as
+  // their other Notion-compatible APIs are (/admin/v1, its earlier address,
+  // answers the same; 2026-11-07: the retired generation's
+  // /api/functions/admin stood here, which answers nothing). A server a
+  // release older, which the desktop and phone apps may be signed in to, has
+  // it at /admin/v1 alone (pagesAddressSpace.mjs).
+  const root = pagesAddressesRead() ? "/pages/admin/v1" : "/admin/v1";
+  const baseUrl = typeof window === "undefined" ? root : serverUrl(root);
 
   useEffect(() => {
     if (!organizationId || !canManageSecurity) return;

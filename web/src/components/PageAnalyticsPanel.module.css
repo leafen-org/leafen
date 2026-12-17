@@ -216,24 +216,24 @@
   width: auto;
 }
 
-/* The period button: blue, borderless, a calendar before and a chevron after. */
+/* The period button: a borderless 24px pill on the filter pills' blue ground, a 16px calendar 8 in, a chevron after, 6 apart. */
 .viewsHead .rangeButton {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   width: auto;
-  height: 28px;
+  height: 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 32px;
   color: var(--accent-blue);
-  /* A pale blue pill. */
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  background: var(--action-mark-blue-bg);
   padding: 0 8px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 14px; font-weight: 400; line-height: 24px;
 }
 
-.viewsHead .rangeButton:hover { background: color-mix(in srgb, var(--accent-blue) 22%, transparent); }
+.viewsHead .rangeButton > [data-notion-select-icon] { width: 16px; height: 16px; }
+
+.viewsHead .rangeButton:hover { background: var(--action-mark-blue-bg-hover); }
 
 .chart {
   position: relative;
@@ -318,16 +318,13 @@
 .personName { overflow: hidden; flex: 1 1 auto; color: var(--text-default); font-size: 14px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .personAgo { flex: 0 0 auto; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
 
-.avatar {
+/* A face's 20px place: an 18px circle in its middle, an app's square a little further in. */
+.face {
   display: grid;
   width: 20px;
   height: 20px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 50%;
-  color: var(--text-secondary);
-  background: var(--bg-hover);
-  font-size: 11px;
 }
 
 .error { margin: 12px 0; color: var(--danger); font-size: 12px; }

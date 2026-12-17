@@ -1,27 +1,27 @@
 import * as Y from "yjs";
-import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { clearLegacyPageMutations, countLegacyPageMutations } from "@/lib/nativePageMutationLegacy";
-import { forgetYgoRecovery, listYgoRecoveryLocalEdits } from "@/lib/ygoRecoveryLog";
-import { forgetWrittenDownPageText, keepWrittenDownPageTexts } from "@/lib/pageTextLeaving";
+import { localLockOnlineOnly } from "@/lib/localLock";
+import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
+import { forgetYgoRecovery, listYgoRecoveryLocalEdits, listYgoRecoveryUnsentPages } from "@/lib/ygoRecoveryLog";
+import { forgetWrittenDownPageText, keepWrittenDownPageTexts, pageTextWrittenDown } from "@/lib/pageTextLeaving";
 import { forgetPageAccessWrittenDown } from "@/lib/pageAccessWrittenDown";
 import { pageNotYetMade } from "@/lib/pagesNotYetMade";
+import { serverLacks } from "@/lib/serverTextLacks";
+import { countKeptTemplateDrafts, templateDraftsLockedAway } from "@/lib/templateDraftsKept";
 import type { Session } from "@/types";
 
 // What sign-out finds and removes on this device besides the outbox: page
 // text edited here that the server may not have yet, page changes from
-// before the outbox, and the offline copies of the pages this account opened.
-
-function base64Bytes(value: string): Uint8Array {
-  const binary = atob(value);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
+// before the outbox, a database template's changes kept here, and the
+// offline copies of the pages this account opened.
 
 /** Where a page's copy edited here stands: the server holds it, lacks some of it, or can't be asked (a page this account no longer opens). */
 export type PageCopyStanding = "held" | "unsent" | "unasked";
 
 /**
- * Whether the server holds what this device's copy of a page has: a page
+ * Whether the server holds what this device's copy of a page has, its text
+ * and what was deleted in it (serverTextLacks.ts): a page
  * made here the server hasn't made has none of its text there, and isn't
  * asked about until it is made (apiTransport.ts); a page the server refuses
  * to be asked about — one this account no longer opens, or gone — is
@@ -29,37 +29,66 @@ export type PageCopyStanding = "held" | "unsent" | "unasked";
  */
 export async function pageCopyStanding(session: Session, page: { pageId: string; updates: Uint8Array[] }): Promise<PageCopyStanding> {
   if (await pageNotYetMade(page.pageId)) return "unsent";
-  let serverStateVector: Uint8Array;
   try {
-    serverStateVector = base64Bytes((await api.collaborationStateVector(session, page.pageId)).stateVector);
+    return await serverLacks(session, page.pageId, Y.mergeUpdates(page.updates)) ? "unsent" : "held";
   } catch (error) {
     if (error instanceof LeafenApiError && (error.status === 403 || error.status === 404)) return "unasked";
     throw error;
   }
-  const missing = Y.decodeUpdate(Y.diffUpdate(Y.mergeUpdates(page.updates), serverStateVector));
-  return missing.structs.length > 0 ? "unsent" : "held";
 }
 
+// How many pages the server is asked about at once.
+const PAGES_ASKED_AT_ONCE = 4;
+
 /**
- * Counts the pages whose text edits the server does not have yet, and the
- * page changes from before the outbox. A page the server cannot be asked
+ * Counts the pages whose text edits the server does not have yet, the page
+ * changes from before the outbox, and the database templates with changes
+ * kept here (templateDraftsKept.ts). A page the server cannot be asked
  * about counts, so it is never read as nothing. With `unseenOnly`,
  * a page the server was seen to hold since its last edit here is not asked
  * about again (ygoRecoveryLog.ts listYgoRecoveryLocalEdits).
  */
 export async function readUnsyncedDeviceChangeCount(session: Session, { unseenOnly = false } = {}): Promise<number> {
-  let count = await countLegacyPageMutations();
+  let count = await countLegacyPageMutations() + await countKeptTemplateDrafts(session.user.id);
   // Text written down as a page went is counted with its page's copy.
   await keepWrittenDownPageTexts(session.user.id);
-  for (const page of await listYgoRecoveryLocalEdits(session.user.id, { unsent: unseenOnly })) {
-    if (page.updates.length === 0) continue;
+  const pages = (await listYgoRecoveryLocalEdits(session.user.id, { unsent: unseenOnly })).filter((page) => page.updates.length > 0);
+  for (let at = 0; at < pages.length; at += PAGES_ASKED_AT_ONCE) {
     // A page this account can no longer open keeps its edits here only, and
     // one the server can't be asked about may too (2026-11-05: offline, the
     // count failed and sign-out could only say it could not tell).
-    const standing = await pageCopyStanding(session, page).catch(() => "unasked" as const);
-    if (standing !== "held") count += 1;
+    const standings = await Promise.all(pages.slice(at, at + PAGES_ASKED_AT_ONCE)
+      .map((page) => pageCopyStanding(session, page).catch(() => "unasked" as const)));
+    count += standings.filter((standing) => standing !== "held").length;
   }
   return count;
+}
+
+/**
+ * Whether page text or a template's changes the server may lack lie here
+ * behind the passphrase lock, which this tab goes on without (online only):
+ * text written down as its page went, or in a copy the server wasn't seen to
+ * hold since its last edit here, and the templates' changes, as their notes
+ * say — what is locked itself can't be opened to ask.
+ */
+export async function lockedChangesMayWait(userId: string): Promise<boolean> {
+  return localLockOnlineOnly(userId)
+    && (pageTextWrittenDown(userId) || templateDraftsLockedAway(userId) || (await listYgoRecoveryUnsentPages(userId)).length > 0);
+}
+
+/**
+ * The changes of the account only this device holds, counted before they are
+ * let go with it — it signs out, or the server's data is taken anew: queued
+ * changes, page text the server doesn't have yet, page changes from before
+ * the queue, and database templates' changes. Throws when there may be some that can't be told, which
+ * is never read as none: those behind a lock this tab goes on without
+ * (2026-12-13: such a tab signed out without asking, and text written away
+ * from the server, locked, was gone).
+ */
+export async function countChangesLeavingDevice(session: Session, outbox: Pick<NativePageMutationBrowser<unknown>, "readHeldCount">): Promise<number> {
+  const queued = await outbox.readHeldCount();
+  if (await lockedChangesMayWait(session.user.id)) throw new Error("Changes kept here are locked away from this tab.");
+  return queued + await readUnsyncedDeviceChangeCount(session);
 }
 
 /** Removes the account's page copies and old page changes from this device. */

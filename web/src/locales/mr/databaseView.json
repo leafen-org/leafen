@@ -42,10 +42,10 @@
     "open_form": "फॉर्म उघडा",
     "open_url": "URL उघडा",
     "define_variables": "व्हेरिएबल्स परिभाषित करा",
-    "send_email": "ईमेल पाठवा",
+    "send_email": "मेल पाठवा",
     "send_webhook": "वेबहूक पाठवा",
     "send_slack": "Slack सूचना …ला पाठवा",
-    "run_app_action": "ॲप क्रिया चालवा"
+    "run_app_action": "प्लगइन क्रिया चालवणे"
   },
   "actionHeadings": {
     "open": "{{target}} उघडा",
@@ -150,7 +150,7 @@
     "send_email": "ईमेल पाठवा",
     "send_webhook": "वेबहूक पाठवा",
     "send_slack": "Slack संदेश पाठवा",
-    "run_app_action": "अॅप क्रिया चालवा",
+    "run_app_action": "प्लगइन क्रिया चालवणे",
     "editThisPage": "हे पृष्ठ संपादित करा",
     "archivePages": "पृष्ठे संग्रहित करा",
     "setPageIcon": "पृष्ठ आयकॉन संपादित करा"
@@ -165,6 +165,10 @@
     "webhooks_off": "या वर्कस्पेसच्या सेटिंग्जमध्ये ऑटोमेशन्सकडून येणारे वेबहूक्स बंद आहेत. ते सुरू करा, नंतर हे पुन्हा सुरू करा.",
     "email_off": "हा सर्व्हर अजून ईमेल पाठवत नाही. प्रशासकाने सर्व्हर प्रशासन → ईमेल वितरण मध्ये त्याची ईमेल व्यवस्था सेट करणे आवश्यक आहे, किंवा ईमेल स्टेप काढून टाका; नंतर हे पुन्हा चालू करा.",
     "unknown": "त्रुटीनंतर ते थांबले. तपासण्यासाठी ते उघडा, नंतर ते पुन्हा सुरू करा."
+  },
+  "automationPausedReasonAt": {
+    "action": "कृती {{number}} चालू शकत नाही. ती दुरुस्त करा, मग ऑटोमेशन पुन्हा चालू करा.",
+    "delivery": "कृती {{number}} ची सूचना, ईमेल किंवा वेबहुक अनेक प्रयत्नांनंतरही पाठवता आली नाही. ती कुठे जाते ते तपासा, मग ऑटोमेशन पुन्हा चालू करा."
   },
   "automationSaveFailed": "ऑटोमेशन जतन करता आले नाही",
   "automationTrigger": "ट्रिगर",
@@ -915,9 +919,9 @@
   "recipientMe": "मी",
   "removeRecipient": "{{name}} काढा",
   "recipientsClear": "सर्वांना काढा",
-  "appForAction": "क्रिया {{number}} साठी अॅप",
-  "appActionForAction": "क्रिया {{number}} साठी अॅप क्रिया",
-  "chooseApp": "अॅप निवडा",
+  "appForAction": "क्रिया {{number}} साठी प्लगइन",
+  "appActionForAction": "क्रिया {{number}} साठी प्लगइन क्रिया",
+  "chooseApp": "प्लगइन निवडा",
   "appActionExternal": "ही क्रिया Leafen बाहेरील गोष्टींवर परिणाम करू शकते, जसे की ईमेल पाठवणे.",
   "noCardPreview": "काहीही नाही",
   "clearSelection": "निवड साफ करा",
@@ -1173,7 +1177,7 @@
     "open_url": "URL उघडा",
     "send_slack": "Slack सूचना पाठवा…",
     "define_variables": "व्हेरिएबल्स परिभाषित करा",
-    "run_app_action": "ॲप क्रिया चालवा"
+    "run_app_action": "प्लगइन क्रिया चालवा"
   },
   "editPropertySentence": "{{property}} {{value}} वर सेट करा",
   "editPropertyClearSentence": "{{property}} साफ करा",

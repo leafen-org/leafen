@@ -25,7 +25,10 @@
     "deletedForever": "An share har abada",
     "couldntDelete": "An kasa share shafin",
     "couldntRestore": "An kasa mayar da shafin",
-    "deletingAlready": "An riga an fara share wannan shafin har abada. Zai bar Kwandon shara da zarar an gama."
+    "deletingAlready": "An riga an fara share wannan shafin har abada. Zai bar Kwandon shara da zarar an gama.",
+    "restoredMeanwhile": "An dawo da wannan shafi a wani wuri a tsakanin haka, don haka ba a share shi har abada ba.",
+    "databaseGoneMeanwhile": "An share wannan tarin bayanai har abada a wani wuri, ko kuma an rufe shi gare ku, a tsakanin haka.",
+    "databaseRestoredMeanwhile": "An dawo da wannan tarin bayanai a wani wuri a tsakanin haka, don haka ba a share shi har abada ba."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} ya saka wannan shafin a Shara {{when}}.",

@@ -34,6 +34,7 @@
     { "goName": "errorCodeAccessRequestInvalid", "tsName": "invalid", "value": "LEAFEN_ACCESS_REQUEST_INVALID" },
     { "goName": "errorCodeAccessRequestNotFound", "tsName": "notFound", "value": "LEAFEN_ACCESS_REQUEST_NOT_FOUND" },
     { "goName": "errorCodeAccessRequestNotAllowed", "tsName": "notAllowed", "value": "LEAFEN_ACCESS_REQUEST_NOT_ALLOWED" },
+    { "goName": "errorCodeAccessRequestAlreadyMember", "tsName": "alreadyMember", "value": "LEAFEN_ACCESS_REQUEST_ALREADY_MEMBER" },
     { "goName": "errorCodeAccessRequestDecided", "tsName": "decided", "value": "LEAFEN_ACCESS_REQUEST_DECIDED" },
     { "goName": "errorCodeAccessRequestFailed", "tsName": "failed", "value": "LEAFEN_ACCESS_REQUEST_FAILED" },
     { "goName": "errorCodeGuestInviteRequiresApproval", "tsName": "guestInviteRequiresApproval", "value": "LEAFEN_GUEST_INVITE_REQUIRES_APPROVAL" },
@@ -57,7 +58,8 @@
       "fields": [
         { "goName": "PrincipalType", "jsonName": "principalType", "goType": "string", "tsType": "\"user\" | \"email\"" },
         { "goName": "PrincipalID", "jsonName": "principalId", "goType": "string", "tsType": "string" },
-        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"edit\" | \"full_access\"" }
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"edit\" | \"full_access\"" },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -97,6 +99,7 @@
         { "goName": "PageKind", "jsonName": "pageKind", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
+        { "goName": "PageClosed", "jsonName": "pageClosed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "PrincipalType", "jsonName": "principalType", "goType": "string", "tsType": "\"user\" | \"email\"", "optional": true },
         { "goName": "PrincipalID", "jsonName": "principalId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PrincipalLabel", "jsonName": "principalLabel", "goType": "string", "tsType": "string", "optional": true },
@@ -111,7 +114,8 @@
         { "goName": "Invited", "jsonName": "invited", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "InviteEmail", "jsonName": "inviteEmail", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SignupToken", "jsonName": "signupToken", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "MailFailed", "jsonName": "mailFailed", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "MailFailed", "jsonName": "mailFailed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "MailWaitsUntil", "jsonName": "mailWaitsUntil", "goType": "int64", "tsType": "number", "optional": true }
       ]
     },
     {

@@ -116,14 +116,15 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
     } });
   // Under its opener, kept on the screen: over it where it fits there and
   // not under it — its foot then stays on
-  // the opener as it grows or shrinks.
+  // the opener as it grows or shrinks. Over it, it sits right on the
+  // opener's top edge, with no gap, whatever its gap under it.
   const [above, setAbove] = useState<number | null>(null);
   const place = useMemo((): CSSProperties => {
     const rect = trigger?.getBoundingClientRect();
     if (!rect || typeof window === "undefined") return { top: 0, left: 0, width };
     const start = align === "center" ? rect.left + rect.width / 2 - width / 2 : align === "end" ? rect.right - width : rect.left;
     const left = Math.max(POPOVER_MARGIN, Math.min(start, window.innerWidth - width - POPOVER_MARGIN));
-    if (above !== null) return { bottom: window.innerHeight - rect.top + (flush ? 0 : 4), left, width, maxHeight: rect.top - POPOVER_MARGIN - 4 };
+    if (above !== null) return { bottom: window.innerHeight - rect.top, left, width, maxHeight: rect.top - POPOVER_MARGIN };
     return { top: rect.bottom + (flush ? 0 : 4), left, width, maxHeight: Math.max(160, window.innerHeight - rect.bottom - 16) };
   }, [above, align, flush, trigger, width]);
   // Its whole height, its list's hidden rows too (the list shrinks to the room
@@ -134,7 +135,7 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
     const height = (ref.current?.scrollHeight ?? 0) + Math.max(0, (list?.scrollHeight ?? 0) - (list?.clientHeight ?? 0));
     if (!rect || above !== null) return;
     const below = window.innerHeight - rect.bottom - POPOVER_MARGIN - 4;
-    if (height > below && rect.top - POPOVER_MARGIN - 4 > below) setAbove(height);
+    if (height > below && rect.top - POPOVER_MARGIN > below) setAbove(height);
   });
   const highlighted = menu.ownerProps["aria-activedescendant"];
   useLayoutEffect(() => {

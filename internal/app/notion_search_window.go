@@ -173,10 +173,16 @@ func notionSearchVisible(
 			}
 		}
 		visible = make([]notionSearchCandidate, 0, options.pageSize+1)
+		primed := offset
 		for index := offset; index < len(candidates); index++ {
 			candidate := candidates[index]
 			if len(visible) > options.pageSize {
 				break
+			}
+			if index == primed {
+				if primed, err = primeNotionSearchPages(event.App, identity.PrincipalID, candidates, index, options.pageSize+1); err != nil {
+					return nil, false, false, err
+				}
 			}
 			if left, err := trash.leftOut(index); err != nil {
 				return nil, false, false, err

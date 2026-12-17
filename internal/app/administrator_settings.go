@@ -47,6 +47,7 @@ type storedAdministratorSettings struct {
 	SponsorCreditEnabled     bool   `db:"sponsor_credit_enabled"`
 	SwitcherListsEnabled     bool   `db:"switcher_lists_enabled"`
 	ReadLogEnabled           bool   `db:"read_log_enabled"`
+	PushRelayEnabled         bool   `db:"push_relay_enabled"`
 	ServerName               string `db:"server_name"`
 	ServerAlias              string `db:"server_alias"`
 }
@@ -62,7 +63,7 @@ func loadAdministratorSettings(app core.App) (storedAdministratorSettings, error
 			[[oidc_issuer]], [[oidc_client_id]], [[oidc_secret_cipher]], [[oidc_scopes]],
 			[[map_tiles_enabled]], [[map_tile_url]], [[map_attribution]], [[map_attribution_url]],
 			[[update_check_enabled]], [[sponsor_credit_enabled]], [[switcher_lists_enabled]], [[read_log_enabled]],
-			[[server_name]], (SELECT [[alias]] FROM {{leafen_server_identity}} WHERE [[id]] = 'current') AS [[server_alias]]
+			[[push_relay_enabled]], [[server_name]], (SELECT [[alias]] FROM {{leafen_server_identity}} WHERE [[id]] = 'current') AS [[server_alias]]
 		FROM {{leafen_server_settings}} WHERE [[id]] = 'default'
 	`).One(&settings)
 	return settings, err
@@ -118,6 +119,7 @@ func projectAdministratorSettings(app core.App, settings storedAdministratorSett
 		SponsorCredit: projectAdministratorSponsorCreditSettings(settings),
 		SwitcherLists: administratorSwitcherListSettings{Enabled: settings.SwitcherListsEnabled},
 		ReadLog:       administratorReadLogSettings{Enabled: settings.ReadLogEnabled},
+		PushRelay:     administratorPushRelaySettings{Enabled: settings.PushRelayEnabled},
 		// What the update check and the map say when the server keeps to its network.
 		OutwardConnectionsOff: outwardConnectionsOff(),
 	}
@@ -141,7 +143,7 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	input := administratorSettingsInput{}
 	fillAdministratorSettingsInput(&input, current)
 	if err := event.BindBody(&input); err != nil {
-		return administratorSettingsInputError(event)
+		return administratorSettingsRefused(event, bodyRefusalReason("administrator settings change", err))
 	}
 	if err := normalizeAdministratorSettingsInput(&input); err != nil {
 		return administratorSettingsFieldError(event, err)
@@ -174,19 +176,20 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	// An OpenID provider is saved only once its issuer answers with usable
 	// settings (2026-10-16: an unreachable issuer was saved, and its sign-in
 	// button led to an error), and as the provider itself writes it.
-	if input.Providers.OIDC.Enabled && (!current.OIDCEnabled || current.OIDCIssuer != input.Providers.OIDC.Issuer) {
-		discoveryContext, cancel := context.WithTimeout(requestContext, 10*time.Second)
-		issuer, discoveryErr := publishedOIDCIssuer(discoveryContext, input.Providers.OIDC.Issuer)
-		cancel()
-		if discoveryErr != nil {
-			code := errorCodeAuthProviderUnavailable
-			if discoveryErr.Error() == errorCodeAuthProviderResponseInvalid {
-				code = errorCodeAuthProviderResponseInvalid
-			}
-			return apiError(event, http.StatusUnprocessableEntity, code, "Couldn't find usable OpenID settings at this issuer.")
-		}
-		input.Providers.OIDC.Issuer = issuer
+	if input.Providers.OIDC.Enabled {
+		// The provider answers in its own time; kept after it is the one row of settings,
+		// by the revision it was read at.
+		giveTurnsBack(event.Request)
 	}
+	issuer, err := oidcIssuerToSave(requestContext, current, input.Providers.OIDC)
+	if err != nil {
+		code := errorCodeAuthProviderUnavailable
+		if err.Error() == errorCodeAuthProviderResponseInvalid {
+			code = errorCodeAuthProviderResponseInvalid
+		}
+		return apiError(event, http.StatusUnprocessableEntity, code, "Couldn't find usable OpenID settings at this issuer.")
+	}
+	input.Providers.OIDC.Issuer = issuer
 
 	next := storedSettingsFromInput(input, smtpCipher, googleCipher, oidcCipher)
 	applyAdministratorMapInput(&next, input.Map, current)
@@ -218,6 +221,10 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	if input.ReadLog != nil {
 		next.ReadLogEnabled = input.ReadLog.Enabled
 	}
+	next.PushRelayEnabled = current.PushRelayEnabled
+	if input.PushRelay != nil {
+		next.PushRelayEnabled = input.PushRelay.Enabled
+	}
 	next.ServerName, next.ServerAlias = current.ServerName, current.ServerAlias
 	if input.ServerName != nil {
 		next.ServerName = *input.ServerName
@@ -248,7 +255,8 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 				[[map_tiles_enabled]] = {:mapTilesEnabled}, [[map_tile_url]] = {:mapTileUrl},
 				[[map_attribution]] = {:mapAttribution}, [[map_attribution_url]] = {:mapAttributionUrl},
 				[[update_check_enabled]] = {:updateCheckEnabled}, [[sponsor_credit_enabled]] = {:sponsorCreditEnabled},
-				[[switcher_lists_enabled]] = {:switcherListsEnabled}, [[read_log_enabled]] = {:readLogEnabled}, [[server_name]] = {:serverName},
+				[[switcher_lists_enabled]] = {:switcherListsEnabled}, [[read_log_enabled]] = {:readLogEnabled},
+				[[push_relay_enabled]] = {:pushRelayEnabled}, [[server_name]] = {:serverName},
 				[[updated_at]] = {:updatedAt}
 			WHERE [[id]] = 'default' AND [[format_version]] = {:version} AND [[revision]] = {:revision}
 		`).WithContext(requestContext).
@@ -314,7 +322,8 @@ func administratorSettingsParams(input administratorSettingsInput, next storedAd
 		"mapAttribution": next.MapAttribution, "mapAttributionUrl": next.MapAttributionURL,
 		"updateCheckEnabled": next.UpdateCheckEnabled, "sponsorCreditEnabled": next.SponsorCreditEnabled,
 		"switcherListsEnabled": next.SwitcherListsEnabled, "readLogEnabled": next.ReadLogEnabled,
-		"serverName": next.ServerName,
-		"updatedAt":  updatedAt, "version": input.Version, "revision": input.Revision,
+		"pushRelayEnabled": next.PushRelayEnabled,
+		"serverName":       next.ServerName,
+		"updatedAt":        updatedAt, "version": input.Version, "revision": input.Revision,
 	}
 }

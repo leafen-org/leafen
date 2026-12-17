@@ -112,7 +112,7 @@ from it starts the schedule afresh), and **Enable** waits until it can run.
 | **Send webhook** | sends the row's properties checked under **Content** as JSON to an address, with custom headers |
 | **Send Slack notification to…** | posts a message to a Slack channel |
 | **Define variables** | names values (text, or a formula) that later actions use |
-| **Run app action** | runs an action of an installed app, where an app offers one |
+| **Run plugin action** | runs an action of an installed page plugin, where a plugin offers one |
 
 Messages, values and variables can mention the row's properties and these
 names: **Whoever triggered** (the person whose edit ran it), **Page creator**,

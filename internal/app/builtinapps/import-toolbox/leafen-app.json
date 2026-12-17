@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.importtoolbox",
   "slug": "import-toolbox",
-  "version": "1.5.23",
+  "version": "1.5.28",
   "name": { "en": "Import Toolbox", "ko": "가져오기 도구함" },
   "description": {
     "en": "Moves spaces and notes from other tools into Leafen through the migration's plan and report: Confluence, Evernote, Logseq, SiYuan, Obsidian vaults and Markdown exports.",

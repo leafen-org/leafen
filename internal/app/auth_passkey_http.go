@@ -5,20 +5,20 @@ import (
 	"net/http"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerPasskeyRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/auth/passkeys", readPasskeyCapability)
-	event.Router.POST(apiRoot+"/auth/passkeys/begin", beginPasskeyLogin).Bind(apis.BodyLimit(4096))
-	event.Router.POST(apiRoot+"/auth/passkeys/finish", finishPasskeyLogin).Bind(apis.BodyLimit(passkeyMaxBodyBytes))
-	event.Router.POST(apiRoot+"/auth/passkeys/app/exchange", exchangePasskeyApp).Bind(apis.BodyLimit(32768))
+	event.Router.POST(apiRoot+"/auth/passkeys/begin", beginPasskeyLogin).Bind(requestBodyLimit(4096))
+	event.Router.POST(apiRoot+"/auth/passkeys/finish", finishPasskeyLogin).Bind(requestBodyLimit(passkeyMaxBodyBytes))
+	event.Router.POST(apiRoot+"/auth/passkeys/app/exchange", exchangePasskeyApp).Bind(requestBodyLimit(32768))
 	event.Router.GET(apiRoot+"/auth/passkeys/app/manage-return", passkeyManageReturn)
 	event.Router.GET(apiRoot+"/account/passkeys", readAccountPasskeys)
-	event.Router.POST(apiRoot+"/account/passkeys/begin", beginPasskeyRegistration).Bind(apis.BodyLimit(4096))
-	event.Router.POST(apiRoot+"/account/passkeys/finish", finishPasskeyRegistration).Bind(apis.BodyLimit(passkeyMaxBodyBytes))
-	event.Router.DELETE(apiRoot+"/account/passkeys", removeAccountPasskey).Bind(apis.BodyLimit(4096))
+	// A passkey added may carry the answer to another's prompt (passkey_add_check.go).
+	event.Router.POST(apiRoot+"/account/passkeys/begin", beginPasskeyRegistration).Bind(requestBodyLimit(reauthBodyLimit))
+	event.Router.POST(apiRoot+"/account/passkeys/finish", finishPasskeyRegistration).Bind(requestBodyLimit(passkeyMaxBodyBytes))
+	event.Router.DELETE(apiRoot+"/account/passkeys", removeAccountPasskey).Bind(requestBodyLimit(4096))
 }
 
 func passkeyManageReturn(event *core.RequestEvent) error {

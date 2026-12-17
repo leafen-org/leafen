@@ -179,8 +179,9 @@
   "appEditor": {
     "label": "Zobrazuje",
     "leafen": "Vlastné Leafen",
-    "mark": "Aplikácia · {{app}}",
-    "unavailable": "Aplikácia, ktorú tu nemôžete použiť"
+    "mark": "Doplnok stránky · {{app}}",
+    "platformMark": "Aplikácia · {{app}}",
+    "unavailable": "Editor, ktorý tu nemôžete použiť"
   },
   "editRowTitle": "Upraviť názov: {{title}}",
   "editTitle": "Upraviť",

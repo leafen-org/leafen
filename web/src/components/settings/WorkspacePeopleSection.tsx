@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { ImportedPeopleMapping } from "@/components/ImportedPeopleMapping";
+import { keptByPlatformApp } from "@/components/apps/workspaceApp";
 import { OpenInNew } from "@/icons/leafen";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import { organizationModule } from "@/lib/organizationModule";
@@ -14,6 +15,11 @@ import { workspaceMembershipBounds, type WorkspaceGuestDirectoryItem } from "@/w
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { EmptyLineReadFailed } from "./SettingsRowNotice";
 import { useWorkspacePeople } from "./useWorkspacePeople";
+import { useWholeWorkspaceMembers } from "./useWholeWorkspaceMembers";
+import { useWorkspaceInvitationWindows, useWholeWorkspaceInvitations } from "./useWorkspaceInvitations";
+import { useWorkspaceMemberWindows } from "./useWorkspaceMemberWindows";
+import { workspaceMemberLabel, type WorkspaceMemberSort } from "./workspaceMemberTableModel";
+import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.generated";
 import { WorkspaceGuestList } from "./WorkspaceGuestList";
 import { WorkspaceInviteLinkControls } from "./WorkspaceInviteLinkControls";
 import { WorkspaceMemberTable } from "./WorkspaceMemberTable";
@@ -42,6 +48,8 @@ const PEOPLE_TABS: readonly PeopleTab[] = ["members", "guests", "groups"];
 // shown too, the tabs at the page's top and the invite link under them in
 // 멤버's own; its 요청 is this tab, not an item of the settings' list.
 const TOUCH_PEOPLE_TABS: readonly PeopleTab[] = ["members", "groups", "guests", "requests"];
+// The roles a search by a role's name finds the people of.
+const MEMBER_ROLES = ["owner", "member", "restricted"] as const;
 
 export function WorkspacePeopleSection({
   initialAddOpen = false,
@@ -66,7 +74,7 @@ export function WorkspacePeopleSection({
   session: Session;
   workspace: Workspace;
 }) {
-  const { t } = useTranslation("workspaceSettingsDialog");
+  const { t, i18n } = useTranslation("workspaceSettingsDialog");
   const { phone, touch } = useSidebarLayout(true);
   const touchTabs = touch && !phone;
   const people = useWorkspacePeople({ onWorkspaceRefresh, session, workspace });
@@ -76,19 +84,32 @@ export function WorkspacePeopleSection({
   // The addresses the add window opens with: guests being made members.
   const [addInitial, setAddInitial] = useState<string[]>([]);
   const [guestReload, setGuestReload] = useState(0);
+  // The members' first window, by name; all of them where the workspace has no more.
   const members = people.snapshot?.members ?? [];
-  const invitations = people.snapshot?.invitations ?? [];
+  const membersWhole = !people.snapshot?.membersNext;
+  const [chosenTab, setTab] = useState<PeopleTab | null>(touchTabs ? initialTab ?? null : null);
+  const tab = chosenTab ?? "members";
+  // Every member, read whole only where they are all needed: the groups tab, the add window, the imported people's choices.
+  const [mappingWanted, setMappingWanted] = useState(false);
+  const everyone = useWholeWorkspaceMembers({ session, workspaceId: workspace.id, snapshot: people.snapshot,
+    wanted: tab === "groups" || memberAddOpen || mappingWanted });
+  const allMembers = everyone ?? members;
+  // How many invitations wait, and all of them, read whole past their first window where an address is looked for.
+  const invitationCount = people.snapshot?.invitationCount ?? 0;
   // The people the last add named, and the line saying what it did, held to
   // how they stand — a member, an invitation waiting — so it goes once that is
   // otherwise: an invitation accepted or cancelled, a request let in, a
   // member removed (lib/useNoticeFor).
-  const [addedPeople, setAddedPeople] = useState<readonly string[]>([]);
-  const addedStanding = JSON.stringify(addedPeople.map((key) => {
+  const [addedPeople, setAddedPeople] = useState<{ all: readonly string[]; invited: readonly string[] }>({ all: [], invited: [] });
+  const { invitations, reading: invitationsReading } = useWholeWorkspaceInvitations({ session, workspaceId: workspace.id, snapshot: people.snapshot,
+    wanted: memberAddOpen || addedPeople.all.length > 0 });
+  const addedStanding = JSON.stringify(addedPeople.all.map((key) => {
     const userId = key.startsWith("user:") ? key.slice("user:".length) : "";
     const email = key.toLowerCase();
     return [
-      members.some((member) => userId ? member.userId === userId : member.email.toLowerCase() === email),
-      !userId && invitations.some((invitation) => invitation.email.toLowerCase() === email),
+      allMembers.some((member) => userId ? member.userId === userId : member.email.toLowerCase() === email),
+      // As the add left them until the invitations are read whole.
+      !userId && (invitationsReading ? addedPeople.invited.includes(key) : invitations.some((invitation) => invitation.email.toLowerCase() === email)),
     ];
   }));
   const [memberAddNotice, setMemberAddNotice] = useNoticeFor<MemberAddNotice>(addedStanding);
@@ -97,26 +118,36 @@ export function WorkspacePeopleSection({
     invitation.mailFailed && memberAddNotice.mailed?.includes(invitation.email.toLowerCase()))
     ? memberAddNotice.mailFailedText : memberAddNotice?.text ?? "";
   // Imported people map to the owner and the members, not to apps.
-  const mappingMembers = useMemo(() => members
+  const mappingMembers = useMemo(() => allMembers
     .filter((member) => !member.app && (member.role === "owner" || member.role === "member"))
-    .map((member) => ({ userId: member.userId, displayName: member.displayName, email: member.email, role: member.role })), [members]);
+    .map((member) => ({ userId: member.userId, displayName: member.displayName, email: member.email, role: member.role })), [allMembers]);
   const memberAddPolicy = people.snapshot?.memberAddPolicy ?? "enabled";
   const normalizedMemberQuery = memberQuery.trim().toLowerCase();
-  const filteredMembers = useMemo(() => normalizedMemberQuery
-    ? members.filter((member) => [
-        member.displayName,
-        member.email,
-        member.userId,
-        workspaceMemberRoleName(t, member.role === "owner" ? "owner" : member.restricted ? "restricted" : "member"),
-      ].join(" ").toLowerCase().includes(normalizedMemberQuery))
-    : members, [members, normalizedMemberQuery, t]);
-  const filteredInvitations = normalizedMemberQuery
-    ? invitations.filter((invitation) => invitation.email.includes(normalizedMemberQuery))
-    : invitations;
+  // The table's order and words: made here when every member is in hand,
+  // else asked of the server a window at a time (useWorkspaceMemberWindows).
+  const [memberSort, setMemberSort] = useState<WorkspaceMemberSort>({ key: "user", descending: false });
+  const memberLabel = useCallback((member: WorkspaceMemberDirectoryItem) => member.app
+    ? t("appAccountName", { name: workspaceMemberLabel(member) }) : workspaceMemberLabel(member), [t]);
+  const memberMatches = useCallback((member: WorkspaceMemberDirectoryItem, words: string) => [
+    member.displayName,
+    member.email,
+    member.userId,
+    workspaceMemberRoleName(t, member.role === "owner" ? "owner" : member.restricted ? "restricted" : "member"),
+  ].join(" ").toLowerCase().includes(words), [t]);
+  const rolesNamed = useCallback((words: string) => MEMBER_ROLES
+    .filter((role) => workspaceMemberRoleName(t, role).toLowerCase().includes(words)), [t]);
+  const listedMembers = useWorkspaceMemberWindows({ session, workspaceId: workspace.id, snapshot: people.snapshot,
+    sort: memberSort, query: memberQuery, locale: i18n.language, label: memberLabel, matches: memberMatches, rolesNamed });
+  const filteredMembers = listedMembers.shown;
+  const listedInvitations = useWorkspaceInvitationWindows({ session, workspaceId: workspace.id, snapshot: people.snapshot, query: memberQuery });
+  const filteredInvitations = listedInvitations.shown;
+  // The list's reads: the members' first, then the invitations' after them.
+  const listRead = listedMembers.failure || !listedMembers.ended ? listedMembers : listedInvitations;
   // A search that finds no one keeps the table's head and says so in it;
   // a phone's list has no head and keeps its own empty line.
-  const searchMissedInTable = !phone && normalizedMemberQuery !== "" && !people.loading && people.snapshot !== null
+  const noOneListed = !listedMembers.pending && !listedMembers.failure && !listedInvitations.pending && !listedInvitations.failure
     && filteredMembers.length === 0 && filteredInvitations.length === 0;
+  const searchMissedInTable = !phone && normalizedMemberQuery !== "" && !people.loading && people.snapshot !== null && noOneListed;
   const canManage = people.snapshot?.currentMember.role === "owner";
   // A restricted member sees no counts and
   // nothing about adding members: only the people they share a place with
@@ -135,8 +166,6 @@ export function WorkspacePeopleSection({
   const appManaged = Boolean(workspace.appInstallId);
   const reasonShown = !restricted && (appManaged || Boolean(people.snapshot && memberAddsDisabled));
   const currentError = memberAddError || people.error;
-  const [chosenTab, setTab] = useState<PeopleTab | null>(touchTabs ? initialTab ?? null : null);
-  const tab = chosenTab ?? "members";
   const [guestCount, setGuestCount] = useState<number | null>(null);
   const [groupCount, setGroupCount] = useState<number | null>(null);
   const [requestCount, setRequestCount] = useState<number | null>(null);
@@ -160,7 +189,10 @@ export function WorkspacePeopleSection({
   // A tab's count: none at 0, and none at all to a restricted
   // member. It counts people: an app's account is listed
   // among the members, marked as the app it is, and counted with no one.
-  const memberCount = useMemo(() => members.filter((member) => !member.app).length, [members]);
+  const memberCount = useMemo(() => membersWhole ? members.filter((member) => !member.app).length : people.snapshot?.peopleCount ?? 0,
+    [members, membersWhole, people.snapshot]);
+  const ownerCount = useMemo(() => membersWhole ? members.filter((member) => member.role === "owner" && !member.app).length
+    : people.snapshot?.ownerCount ?? 0, [members, membersWhole, people.snapshot]);
   const tabCount = (item: PeopleTab) => restricted ? 0
     : item === "members" ? memberCount : (item === "guests" ? guestCount : item === "groups" ? groupCount : requestCount) ?? 0;
   const countShown = (item: PeopleTab) => !restricted && (touchTabs || tabCount(item) > 0);
@@ -185,21 +217,16 @@ export function WorkspacePeopleSection({
       setMemberAddOpen(true);
       return;
     }
-    for (const guest of guests) {
-      const result = await people.addMemberById(guest.userId);
-      if ("failed" in result && result.failed) {
-        setMemberAddError(result.failed);
-        break;
-      }
-    }
+    const { failed } = await people.addMembers(guests.map(({ userId }) => ({ userId })));
+    if (failed) setMemberAddError(failed);
     setGuestReload((value) => value + 1);
   }
 
   async function addMembers(emails: string[], message: string, picked: readonly { userId: string }[] = [], restricted = false): Promise<WorkspaceAddMembersResult> {
     setMemberAddError("");
     setMemberAddNotice(null);
-    const result = await addWorkspaceMembers(people.addMember, t, emails, message, picked, people.addMemberById, restricted);
-    setAddedPeople(result.added);
+    const result = await addWorkspaceMembers(people.addMembers, t, emails, message, picked, restricted);
+    setAddedPeople({ all: result.added, invited: result.invited });
     if (result.follow) setMemberAddNotice(result.follow);
     return { added: result.added, error: result.error };
   }
@@ -272,11 +299,12 @@ export function WorkspacePeopleSection({
 
       {reasonShown ? (
         <div id={memberAddsReasonId} className={styles.notice} data-tone="neutral" data-app-workspace-members={appManaged ? "" : undefined}>
-          {appManaged ? t(onOpenApps ? "appWorkspaceMembersAdmin" : "appWorkspaceMembers") : memberAddsReason}
+          {appManaged ? t(keptByPlatformApp(workspace) ? (onOpenApps ? "platformWorkspaceMembersAdmin" : "platformWorkspaceMembers")
+            : onOpenApps ? "appWorkspaceMembersAdmin" : "appWorkspaceMembers") : memberAddsReason}
           {appManaged && onOpenApps ? <>
             {" "}
             <button type="button" className={styles.noticeLink} data-app-workspace-members-open onClick={onOpenApps}>
-              {t("appWorkspaceMembersOpen")}
+              {t(keptByPlatformApp(workspace) ? "platformWorkspaceMembersOpen" : "appWorkspaceMembersOpen")}
             </button>
           </> : null}
         </div>
@@ -308,9 +336,9 @@ export function WorkspacePeopleSection({
       {/* A wider touch screen's search and add stand in their own line over the list. */}
       {touchTabs && tab !== "requests" ? <div className={phoneCss.touchActions}>{tabActions}</div> : null}
       {tab === "requests" ? (
-        <WorkspaceRequestsSection session={session} workspace={workspace} onOpenApps={onOpenApps} touchTab onOpenSecurity={onOpenSecurity} />
+        <WorkspaceRequestsSection session={session} workspace={workspace} touchTab onOpenSecurity={onOpenSecurity} />
       ) : tab === "groups" ? (
-        <WorkspaceGroupsTab session={session} workspace={workspace} members={members} canManage={canManage}
+        <WorkspaceGroupsTab session={session} workspace={workspace} members={allMembers} membersReading={!membersWhole && !everyone} canManage={canManage}
           createOpen={groupCreateOpen} onCreateOpenChange={setGroupCreateOpen} onCount={setGroupCount} />
       ) : <>
       {tab === "guests" ? (
@@ -319,20 +347,21 @@ export function WorkspacePeopleSection({
           onUpgrade={canManage && memberAddsEnabled && !appManaged ? (guests) => void upgradeGuests(guests) : undefined} />
       ) : <>
 
-      {/* Invitations are mailed, so a workspace keeps a hundred waiting at
-          a time; nearing that, the list says so and how to make room. */}
-      {canManage && invitations.length >= workspaceMembershipBounds.memberInvitations - 10 ? (
+      {/* A workspace keeps only so many invitations waiting at a time;
+          nearing that, the list says so and how to make room. */}
+      {canManage && invitationCount >= workspaceMembershipBounds.memberInvitations - 10 ? (
         <p className={styles.organizationMeta} data-member-invitations-capacity={
-          invitations.length >= workspaceMembershipBounds.memberInvitations ? "full" : "near"}>
-          {t(invitations.length >= workspaceMembershipBounds.memberInvitations ? "invitationsFull" : "invitationsNear",
-            { count: Math.min(invitations.length, workspaceMembershipBounds.memberInvitations), limit: workspaceMembershipBounds.memberInvitations })}
+          invitationCount >= workspaceMembershipBounds.memberInvitations ? "full" : "near"}>
+          {t(invitationCount >= workspaceMembershipBounds.memberInvitations ? "invitationsFull" : "invitationsNear",
+            { count: Math.min(invitationCount, workspaceMembershipBounds.memberInvitations), limit: workspaceMembershipBounds.memberInvitations })}
         </p>
       ) : null}
       {/* A failed read is said where the people show, with a way to read again — never as no members. */}
       {people.readFailed ? <EmptyLineReadFailed onRetry={people.readAgain} data-people-read-failed>{people.readFailed}</EmptyLineReadFailed> : null}
       {filteredMembers.length > 0 || filteredInvitations.length > 0 || searchMissedInTable ? (
         <WorkspaceMemberTable members={filteredMembers} invitations={filteredInvitations} session={session} workspace={workspace}
-          emptyText={t("noSearchResults")}
+          emptyText={t("noSearchResults")} sort={memberSort} onSort={setMemberSort} ownerCount={ownerCount}
+          pending={listedMembers.pending} ended={listedMembers.ended} readMore={listRead.readMore} failure={listRead.failure} onRetry={listRead.retry}
           canManage={canManage} restrictable={organizationModule()?.restrictMember !== undefined} busyActions={people.busyActions}
           onOwner={(userId, owner) => void people.setOwner(userId, owner)}
           onRestrict={(userId, restricted) => void people.restrictMember(userId, restricted)}
@@ -346,29 +375,31 @@ export function WorkspacePeopleSection({
         <div className={styles.emptyState}>{t("loadingMembers")}</div>
       ) : null}
 
-      {!people.loading && people.snapshot && filteredMembers.length === 0 && filteredInvitations.length === 0 && !searchMissedInTable ? (
+      {!people.loading && people.snapshot && noOneListed && !searchMissedInTable ? (
         <div className={styles.emptyState}>
           {normalizedMemberQuery ? t("noSearchResults") : t("noMembers")}
         </div>
       ) : null}
       </>}
 
-      {people.snapshot && memberAddsEnabled && memberAddOpen && !appManaged ? (
-        <WorkspaceAddMembersDialog session={session} workspace={workspace} request={!canManage}
-          members={members.filter((member) => !member.app)} invitations={invitations}
-          busy={people.busyActions.has("addMember")} onAdd={addMembers} initialEmails={addInitial}
-          onClose={() => { setMemberAddOpen(false); setAddInitial([]); setGuestReload((value) => value + 1); }} />
-      ) : null}
-
       {/* A member maps the imported people of the pages they may change; the owner, the workspace's. */}
       {(canManage || (people.snapshot?.currentMember.role === "member" && !restricted)) && tab === "members" ? <ImportedPeopleMapping
         bounds={people.importedPeopleBounds}
         members={mappingMembers}
         ownPagesOnly={!canManage}
+        onMembersWanted={() => setMappingWanted(true)}
         service={people.importedPeopleService}
         workspaceId={workspace.id}
       /> : null}
       </>}
+
+      {/* Over whichever tab it was opened from: a phone's "멤버 추가" leads every tab's screen. */}
+      {people.snapshot && memberAddsEnabled && memberAddOpen && !appManaged ? (
+        <WorkspaceAddMembersDialog session={session} workspace={workspace} request={!canManage}
+          members={allMembers.filter((member) => !member.app)} invitations={invitations}
+          busy={people.busyActions.has("addMember")} onAdd={addMembers} initialEmails={addInitial}
+          onClose={() => { setMemberAddOpen(false); setAddInitial([]); setGuestReload((value) => value + 1); }} />
+      ) : null}
     </section>
   );
 }

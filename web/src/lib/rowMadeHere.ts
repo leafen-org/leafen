@@ -7,12 +7,14 @@ import { localFirstProductCache } from "@/lib/localFirstProductCache";
 import { appendYgoRecoveryUpdate } from "@/offline";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { tellPagesNotYetMade } from "@/lib/pagesNotYetMade";
-import { copyKeptOn, copyOnItsWay, whenCopyKept } from "@/lib/copiesOnTheirWay";
+import { copyKeptOn, copyOnItsWay, whenCopyAnswered } from "@/lib/copiesOnTheirWay";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { forgetShownGraph, holdShownGraph, shownGraph } from "@/lib/shownGraphs";
 import { holdRowPathDatabase, type RowPathGraph } from "@/lib/rowPathDatabaseHere";
 import { notePageMadeHereReach } from "@/lib/usePageOnlyReader";
 import { holdPageTextAhead } from "@/lib/pageTextAhead";
+import { heldTitleGoesTo, keepHeldTypingAsTitle } from "@/lib/heldRowTitleKept";
+import { whenKeptChangeWent } from "@/lib/keptChangeWent";
 import type { Session } from "@/types";
 
 // A database row is made on this device first wherever it is made — a view's
@@ -26,7 +28,7 @@ import type { Session } from "@/types";
 // its body's, its room, which were refused before.
 
 // Rows made here the server doesn't have yet: the change that makes each, once
-// it is sent, and the page that change goes to; and each row as made.
+// it was handed to the outbox, and the page that change goes to; and each row as made.
 const making = new Map<string, { mutationId: string; pageId: string } | null>();
 const rowsMade = new Map<string, GraphRow>();
 const listeners = new Set<() => void>();
@@ -102,11 +104,11 @@ function waitAtMostAMoment(kept: Promise<void>) {
 
 /**
  * Whether a row just made here is on the server or kept to go there; for a
- * copy drawn here at its press, once its making is kept (copiesOnTheirWay.ts):
- * at once for any other.
+ * copy drawn here at its press, once the server answered its making
+ * (copiesOnTheirWay.ts); at once for any other.
  */
 export function whenRowSaved(rowId: string): Promise<boolean> {
-  return saves.get(rowId) ?? (copyOnItsWay(rowId) ? whenCopyKept(rowId).then(() => true) : Promise.resolve(true));
+  return saves.get(rowId) ?? (copyOnItsWay(rowId) ? whenCopyAnswered(rowId).then(() => true) : Promise.resolve(true));
 }
 
 /**
@@ -148,9 +150,25 @@ export function rowMadeNamingTemplate(rowId: string): RowNamingTemplate | undefi
   return namedFrom.get(rowId);
 }
 
-/** The page the change making a row made here went to, once it went to the outbox; a copy on its way's, as its making is kept. */
+/** The page the change making a row made here went to, once it was handed to the outbox (rowsMadeBy); a copy on its way's too. */
 export function pageRowMadeOn(rowId: string) {
   return making.get(rowId)?.pageId ?? copyKeptOn(rowId);
+}
+
+/**
+ * What a change of rows waits for before it is handed to the outbox:
+ * nothing (null), as a rule, so it takes its place in the line of changes in
+ * the task that makes it (nativePageStoreOpening.ts handIn). The making of a
+ * row made here, or of a copy drawn here, was handed in as it was made, and
+ * the change goes behind it in that line, answered or not. A change that
+ * waited here for the making's answer let those made after it by: a letter
+ * typed in a copy still on its way and taken back with ⌘Z went after the
+ * value it was taken back to, and stood over it. With no outbox there is no
+ * line: it goes once the rows are made.
+ */
+export function rowsMakingAhead(rowIds: readonly string[]): Promise<unknown> | null {
+  const ahead = rowIds.filter((rowId) => (making.has(rowId) || copyOnItsWay(rowId)) && !pageRowMadeOn(rowId));
+  return ahead.length ? Promise.all(ahead.map(whenRowSaved)) : null;
 }
 
 function answered(rowIds: readonly string[], made = true) {
@@ -190,6 +208,8 @@ export function makeRowHere(row: GraphRow, principalId: string | undefined, pers
   making.set(row.id, null);
   rowsMade.set(row.id, row);
   arrivals.set(row.id, () => {});
+  // What is typed for its title while it opens is kept as typed meanwhile (heldRowTitleKept.ts).
+  keepHeldTypingAsTitle(row.id, Object.entries(row.values).find(([, value]) => value?.type === "title")?.[0]);
   if (template) {
     startsFrom.set(row.id, { ...template, rowId: row.id });
     namedFrom.set(row.id, template.templateId ? { templateId: template.templateId } : { dataSourceId: row.dataSourceId });
@@ -276,38 +296,32 @@ export function tellRowMadeHere(pageId: string, row: GraphRow, placed?: GraphVie
 }
 
 /**
- * A change sent to the server that makes rows made here: they are made once
- * it reaches the server (reached), or, kept in the outbox, once the outbox
- * says it went (sentFrom); refused, they are no longer waited for either.
- * The templates they start from go with it (`templates`, makeRowHere).
+ * A change handed to the outbox, or sent to the server, that makes rows made
+ * here: they are made once it reaches the server (reached), or, kept in the
+ * outbox, once the outbox says it went (sentFrom); refused, they are no
+ * longer waited for either. The templates they start from go with it
+ * (`templates`, makeRowHere). Kept as it is made and sent in its turn
+ * (contentGraphSend.ts keepContentGraphChange), it is told twice, under the
+ * one ID.
  */
 export function rowsMadeBy(pageId: string, mutationId: string, operations: readonly GraphOperation[]) {
-  const rowIds = operations.flatMap((operation) => operation.kind === "upsertRow"
-    && making.has(operation.row.id) && making.get(operation.row.id) === null ? [operation.row.id] : []);
-  for (const rowId of rowIds) making.set(rowId, { mutationId, pageId });
+  const rowIds = operations.flatMap((operation) => {
+    if (operation.kind !== "upsertRow") return [];
+    const goes = making.get(operation.row.id);
+    return goes === null || goes?.mutationId === mutationId ? [operation.row.id] : [];
+  });
+  for (const rowId of rowIds) {
+    making.set(rowId, { mutationId, pageId });
+    heldTitleGoesTo(rowId, pageId);
+  }
   const templates = rowIds.flatMap((rowId) => startsFrom.get(rowId) ?? []);
   const reached = (made = true) => answered(rowIds, made);
   return {
+    rowIds,
     templates,
     reached,
     sentFrom(outbox: Pick<NativeGraphMutationOutbox, "graphPagesWaiting" | "subscribeGraphLane">) {
-      if (!rowIds.length) return;
-      // The outbox says when the change went or was refused; another tab
-      // sending it shows as the page no longer waiting.
-      let finished = false, stopLane = () => {}, stopWaiting = () => {};
-      const done = (made = true) => {
-        if (finished) return;
-        finished = true;
-        stopLane();
-        stopWaiting();
-        reached(made);
-      };
-      stopLane = outbox.subscribeGraphLane((event) => {
-        if (event.kind === "answered" && event.mutationId === mutationId) done(event.refused !== true);
-        else if (event.kind === "drained") done();
-      });
-      stopWaiting = outbox.graphPagesWaiting.subscribe(() => { if (!outbox.graphPagesWaiting.has(pageId)) done(); });
-      if (finished) { stopLane(); stopWaiting(); }
+      if (rowIds.length) void whenKeptChangeWent(outbox, pageId, mutationId).then(() => reached(), () => reached(false));
     },
   };
 }

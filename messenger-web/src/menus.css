@@ -1,0 +1,282 @@
+/* The header's star and ⋮ menus: opened under their buttons, a click
+   anywhere else closing them. */
+.m-menu-holder {
+  position: relative;
+  display: inline-flex;
+}
+.m-menu-catch {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+}
+/* A menu stands over what catches the press that closes it. */
+.m-menu-catch + :is(.m-menu, .m-emoji-picker) {
+  z-index: 30;
+}
+.m-menu-holder > .m-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+}
+.m-join-split > button + button {
+  margin-left: 1px;
+  padding: 0 6px;
+}
+.m-join-split > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.m-join-split > button + button {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.m-join-menu {
+  min-width: 200px;
+}
+/* On the card at the foot of a channel the menu opens upward. */
+.m-join-card .m-menu-holder > .m-join-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.m-temporary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 4px;
+  padding: 6px 14px;
+  border-radius: 8px 8px 0 0;
+  background: var(--m-highlight);
+  color: var(--m-text);
+  font-size: 13px;
+}
+.m-menu-holder > .m-move-menu {
+  right: auto;
+  left: 0;
+}
+.m-channel-menu,
+.m-conversation-menu {
+  width: 300px;
+  box-sizing: border-box;
+}
+.m-submenu-left-holder > .m-menu {
+  position: absolute;
+  top: -6px;
+  right: calc(100% + 4px);
+  left: auto;
+}
+.m-move-menu button {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+.m-menu-check {
+  display: inline-flex;
+  width: 14px;
+}
+.m-starred {
+  display: inline-flex;
+  color: var(--m-warning);
+}
+/* A small window at what opened it (Under), wherever that stands: its place
+   on the screen is its own to say — above what opened it, its bottom alone,
+   no holder's top left to squeeze it off the screen. */
+.m-under.m-under.m-under {
+  position: fixed;
+  inset-block: auto;
+  z-index: 30;
+}
+.m-menu.m-under {
+  right: auto;
+  width: 260px;
+}
+
+/* What can be made new, each with what it is for. */
+.m-menu .m-make {
+  height: auto;
+  padding: 8px 16px;
+  gap: 12px;
+}
+.m-menu .m-make > span:not(.m-avatar) {
+  display: grid;
+  flex: 1;
+  line-height: 20px;
+}
+.m-menu .m-make small {
+  font-size: 13px;
+}
+.m-menu-title {
+  padding: 8px 16px;
+  color: var(--m-text-bright);
+  font-weight: 900;
+}
+/* A menu takes the focus as it opens (menuKeys.ts) and draws no ring for it;
+   the item the keys are on is lit as the one the pointer is on. */
+.m-menu:focus {
+  outline: none;
+}
+.m-menu :is(button, a):focus-visible {
+  outline: none;
+  background: var(--m-hover);
+}
+
+/* A choice from a list in a window (SelectField), as Slack's select: the
+   field with its caret, its list over the window under it. */
+.m-select {
+  position: relative;
+}
+.m-select > :is(button, input) {
+  width: 100%;
+  height: 44px;
+  padding: 0 36px 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+  font: 400 18px/27px var(--m-font);
+  text-align: start;
+  box-sizing: border-box;
+}
+.m-select > :is(button, input):focus,
+.m-select-open > :is(button, input) {
+  outline: 2px solid var(--m-link-soft);
+  border-color: var(--m-link);
+}
+.m-select > :is(button, input):disabled {
+  opacity: 0.5;
+}
+.m-select-caret {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 12px;
+  display: flex;
+  color: var(--m-text-dim);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.m-select-list {
+  position: fixed;
+  z-index: 30;
+  overflow-y: auto;
+  padding: 8px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  box-sizing: border-box;
+}
+.m-select-list > [role="option"] {
+  padding: 0 24px;
+  color: var(--m-text);
+  font: 400 15px/28px var(--m-font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.m-select-list > [role="option"] > small {
+  display: block;
+  margin-top: -6px;
+  padding-bottom: 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-select-list > .m-select-at {
+  background: var(--m-hover);
+}
+/* A list's last row that is no choice but leads elsewhere, its line a link
+   and the mark of going out at its end. */
+.m-select-list > .m-select-foot {
+  position: relative;
+  padding-inline-end: 52px;
+}
+.m-select-list > .m-select-foot > small {
+  color: var(--m-action-link);
+}
+.m-select-list > .m-select-foot > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 24px;
+  color: var(--m-icon);
+  transform: translateY(-50%);
+}
+/* The workspace switcher, as Slack's: the workspace one is in by its name
+   and address, and "+ 워크스페이스 추가" by a square mark. */
+.m-menu .m-switch-current,
+.m-menu .m-switch-add {
+  display: flex;
+  min-height: 52px;
+  padding: 0 16px;
+}
+.m-menu .m-switch-current {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 328px;
+}
+.m-switch-current > strong {
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-switch-current > small {
+  color: var(--m-text);
+  font: 13px/18px var(--m-font);
+}
+.m-menu .m-switch-add {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  font: 15px/22.5px var(--m-font);
+}
+.m-switch-plus {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-hover-strong);
+  color: var(--m-text-bright);
+}
+/* "+ 워크스페이스 추가"'s window (472 wide with its sides): a way a row. */
+.m-modal.m-workspace-add {
+  width: min(416px, calc(100% - 96px));
+}
+/* Each way's mark in a square of its own, its words 12 beside, as Slack's. */
+.m-workspace-way {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 8px);
+  height: 36px;
+  margin: 0 -4px 10px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--m-text);
+  font: 15px/22.5px var(--m-font);
+}
+.m-workspace-way > svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--m-way-icon);
+}
+.m-workspace-way:hover {
+  background: var(--m-hover);
+}
+.m-menu.m-under:has(> .m-switch-current) {
+  width: 360px;
+  padding: 4px 0;
+}
+.m-menu:has(> .m-switch-current) > .m-switch-current,
+.m-menu:has(> .m-switch-current) > .m-switch-add {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+.m-dialog-head + .m-workspace-way {
+  margin-top: 5px;
+}
+.m-workspace-way:last-child {
+  margin-bottom: 5px;
+}

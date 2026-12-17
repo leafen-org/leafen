@@ -8,10 +8,14 @@ import styles from "./NativePhoneToolbar.module.css";
 // It has no AI or dictation tool: no built-in AI, dictation left to the
 // keyboard's own.
 
-/** A text line's tools, scrolled along: +, Aa, picture, turn into, undo, comment, "@", delete, then the nesting, ⋯. */
-const LINE = ["add", "textStyle", "image", "turn", "undo", "comment", "mention", "delete", "indent", "outdent", "moveUp", "moveDown", "more"];
+/**
+ * A text line's tools, scrolled along: +, Aa, picture, turn into, undo (redo
+ * beside it while there is one to redo), comment, "@", delete, then the
+ * nesting, ⋯.
+ */
+const LINE = ["add", "textStyle", "image", "turn", "undo", "redo", "comment", "mention", "delete", "indent", "outdent", "moveUp", "moveDown", "more"];
 /** A list item's: its nesting first, out before in, and its comment before undo. */
-const LIST = ["outdent", "indent", "moveUp", "moveDown", "add", "textStyle", "image", "turn", "comment", "undo", "mention", "delete", "more"];
+const LIST = ["outdent", "indent", "moveUp", "moveDown", "add", "textStyle", "image", "turn", "comment", "undo", "redo", "mention", "delete", "more"];
 /** A page title's: the picture and "@" alone. */
 const TITLE = ["image", "mention"];
 
@@ -35,7 +39,8 @@ export function phoneStripTools(tools: readonly PhoneTool[], at: { title: boolea
   const order = at.title ? TITLE : at.blockType && LIST_LINES.has(at.blockType) ? LIST : LINE;
   return order.flatMap(key => {
     const tool = byKey.get(key);
-    if (!tool) return [];
+    // Redo stands only while there is something to redo: it comes with an undo and goes once all is redone or typed over.
+    if (!tool || key === "redo" && tool.disabled) return [];
     const icon = MARKS[key] ?? tool.icon;
     return [{ ...tool, icon, label: icon ? undefined : tool.label, arrow: false, group: undefined }];
   });

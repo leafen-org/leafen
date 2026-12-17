@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"net/url"
 	"os"
 	"strings"
@@ -11,7 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-var errInvalidPlaceSearchSettings = errors.New(errorCodeAdministratorSettingsInvalid)
+var errInvalidPlaceSearchSettings = administratorSettingsInvalid("placeSearch takes the keys its provider does, each at most 2048 bytes: " +
+	"none for nominatim and photon, apiKey for kakao, apiKey and apiKeyId for naver")
 
 // placeSearchSettingRefused is a refused place search setting that names its
 // field by its code, so the save says what to fill in under that field; it

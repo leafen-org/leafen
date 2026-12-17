@@ -23,6 +23,7 @@
   "loading": "Indlæser opgaver…",
   "failed": "Kunne ikke indlæse opgaver.",
   "tryAgain": "Prøv igen",
+  "viewsFailed": "Kunne ikke indlæse dine gemte visninger. Dette er standardvisningen.",
   "couldntSave": "Kunne ikke gemme.",
   "orderFull": "Denne visning kan ikke rumme flere manuelt placerede opgaver, så denne placering blev ikke gemt.",
   "couldntCreate": "Kunne ikke oprette opgaven",

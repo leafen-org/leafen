@@ -15,7 +15,8 @@
     "Actions": "പ്രവർത്തനങ്ങൾ",
     "TextColor": "ടെക്സ്റ്റ് നിറം",
     "BackgroundColor": "പശ്ചാത്തല നിറം",
-    "Apps": "ആപ്പുകൾ"
+    "Apps": "ആപ്പുകൾ",
+    "Plugins": "പേജ് പ്ലഗിനുകൾ"
   },
   "itemStatus": "{{label}}, {{total}}-ൽ {{position}}. ചേർക്കാൻ Enter അമർത്തുക.",
   "listStatus_one": "{{count}} ബ്ലോക്ക് കമാൻഡ് ലഭ്യമാണ്",
@@ -27,7 +28,10 @@
   "suggested": "നിർദ്ദേശിച്ചവ",
   "newMark": "പുതിയത്",
   "appMark": "ആപ്പ് · {{app}}",
+  "pluginMark": "പേജ് പ്ലഗിൻ · {{app}}",
   "appBlockDescription": "{{app}} ആപ്പ് സ്വന്തം ഫ്രെയിമിൽ കാണിക്കുന്ന ബ്ലോക്ക്.",
+  "pluginBlockDescription": "{{app}} പ്ലഗിൻ സ്വന്തം ഫ്രെയിമിൽ കാണിക്കുന്ന ബ്ലോക്ക്.",
   "appActionDescription": "{{app}} ആപ്പിന്റെ ഒരു പ്രവർത്തനം ഇവിടെ പ്രവർത്തിപ്പിക്കുന്നു.",
+  "pluginActionDescription": "{{app}} ആപ്പിന്റെ ഒരു പ്രവർത്തനം ഇവിടെ പ്രവർത്തിപ്പിക്കുന്നു.",
   "betaMark": "ബീറ്റ"
 }

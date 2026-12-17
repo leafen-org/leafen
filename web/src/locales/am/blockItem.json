@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}}ን ተካ",
     "loadFailed": "ፋይሉ ሊጫን አልቻለም።",
     "downloadBlocked": "ድርጅትዎ ፋይሎችን ማውረድን ይከለክላል",
-    "downloadUnavailable": "ማውረድ አይገኝም"
+    "downloadUnavailable": "ማውረድ አይገኝም",
+    "saveCopyToDrive": "ቅጂ ወደ Drive ያስቀምጡ",
+    "savingCopyToDrive": "የ“{{name}}” ቅጂን ወደ የእኔ Drive በማስቀመጥ ላይ…",
+    "savedCopyToDrive": "ቅጂ ወደ የእኔ ድራይቭ ተቀምጧል",
+    "openInDrive": "በድራይቭ ክፈት",
+    "copyToDriveFailed": "ቅጂ ወደ ድራይቭ ማስቀመጥ አልተቻለም።",
+    "copyToDriveNoRoom": "ድራይቭዎ ቦታ ስለሌለው ቅጂው አልተቀመጠም።"
   },
   "childPage": {
     "iconFailed": "የገጹን አዶ መቀየር አልተቻለም",
@@ -607,12 +613,15 @@
     "phoneChoose": "ፋይል ይምረጡ"
   },
   "appBlock": {
-    "mark": "መተግበሪያ",
-    "markNamed": "መተግበሪያ · {{app}}",
-    "markHint": "በዚህ መተግበሪያ በራሱ ክፈፍ ውስጥ ይታያል፤ መተግበሪያው ከዚህ ገጽ ማንበብ የሚችለውን ብቻ ያያል።",
+    "mark": "የገጽ ፕለጊን",
+    "platformMark": "መተግበሪያ",
+    "markNamed": "የገጽ ፕለጊን · {{app}}",
+    "platformMarkNamed": "መተግበሪያ · {{app}}",
+    "markHint": "በዚህ ፕላጊን በራሱ ፍሬም ውስጥ ይታያል፤ የዚህን ገጽ ፕላጊኑ ሊያነበው የሚችለውን ብቻ ያያል።",
+    "platformMarkHint": "በዚህ መተግበሪያ በራሱ ክፈፍ ውስጥ ይታያል፤ መተግበሪያው ከዚህ ገጽ ማንበብ የሚችለውን ብቻ ያያል።",
     "more": "ተጨማሪ",
-    "loading": "መተግበሪያውን በመክፈት ላይ…",
-    "signedOut": "የመተግበሪያ ብሎኮች በታተመ ገጽ ላይ አይታዩም።",
+    "loading": "ብሎኩን በመክፈት…",
+    "signedOut": "ይህ ብሎክ በታተመ ገጽ ላይ አይታይም።",
     "openInLeafen": "በLeafen ክፈት"
   },
   "blockEmpty": {

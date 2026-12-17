@@ -31,7 +31,7 @@ import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
 import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
 import { renameShowing, type ShownChange } from "@/lib/renameShownAtPress";
 import type { TextSpan } from "@/lib/types";
-import { notePageChangeStep } from "@/components/editor/pageUndo";
+import { noteSavedChange, renameStep } from "@/components/editor/pageChangeSteps";
 import { SidebarViewRowControls } from "./SidebarViewRowControls";
 import { DataSourceMark } from "../database/DataSourceMark";
 import { styles } from "./sidebarStyles";
@@ -174,7 +174,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   ]));
   // A rename is one step of the ⌘Z of the page holding the database, from
   // the name before the popover opened to the last one it saved; a step reads the rows as they are when it is taken.
-  const renamed = useRef<{ rowId: string; before: SidebarViewRowName; last: Promise<SidebarViewRowName | null> } | null>(null);
+  const renamed = useRef<{ rowId: string; step: ReturnType<typeof renameStep<SidebarViewRowName>> } | null>(null);
   // A name is written on the rows as the server gave them, not as shown:
   // shown, a typed name was already the row's and went unsaved.
   const served = read.status === "ready" ? read.graph : null;
@@ -198,7 +198,12 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
     },
     onRename: (rowId, pressedAt) => {
       const before = graph ? sidebarViewRowName(view, graph, rowId) : null;
-      renamed.current = before === null ? null : { rowId, before, last: Promise.resolve(null) };
+      renamed.current = before === null ? null : { rowId, step: renameStep(view.pageId, before, sameSidebarViewRowName, async (name) => {
+        const now = latestServed.current;
+        if (!now || await writeRowName(rowId, now, name, true) === null) return false;
+        setRevision((value) => value + 1);
+        return true;
+      }) };
       rowShowing.current = { rowId, by: showingOf(rowId) };
       setRenaming({ rowId, pressed: Boolean(pressedAt), at: pressedAt ? renamePopoverAtPoint(pressedAt) : renamePopoverAt(document.querySelector(
       `[data-sidebar-view-row="${CSS.escape(rowId)}"]`)?.parentElement?.querySelector("[data-sidebar-view-row-more]")) ?? { top: 16, left: 12 } });
@@ -261,11 +266,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   async function saveRowTitle(rowId: string, title: string, spans?: TextSpan[]) {
     if (!served) return;
     const saving = writeRowName(rowId, served, { title, ...(spans ? { spans } : {}) }, false, openShowing(rowId));
-    const rename = renamed.current;
-    if (rename?.rowId === rowId) {
-      const before = rename.last;
-      rename.last = Promise.all([before, saving.catch(() => null)]).then(([earlier, written]) => written ?? earlier);
-    }
+    if (renamed.current?.rowId === rowId) renamed.current.step.saved({ title, ...(spans ? { spans } : {}) }, saving);
     try {
       if (await saving === null) return;
       setRevision((value) => value + 1);
@@ -283,9 +284,9 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
       by.show(shown);
       const saving = changeSidebarViewRowIcon(session, rowId, change, view.pageId);
       by.saving(shown, saving);
+      if (before) noteSavedChange(rowId, saving, before, change, (step) => saveRowIcon(rowId, step));
       if (!await saving) return false;
       setRevision((value) => value + 1);
-      if (before) notePageChangeStep(rowId, before, change, (step) => saveRowIcon(rowId, step));
       return true;
     } catch {
       // The row keeps its icon; its page says why it can't be changed.
@@ -298,18 +299,8 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
     setRenaming(null);
     rowShowing.current?.by.end();
     rowShowing.current = null;
-    const rename = renamed.current;
+    renamed.current?.step.close();
     renamed.current = null;
-    // Taken once the popover's last save is, which its closing may have started.
-    void rename?.last.then((after) => {
-      if (after === null || sameSidebarViewRowName(after, rename.before)) return;
-      notePageChangeStep(view.pageId, rename.before, after, async (name) => {
-        const now = latestServed.current;
-        if (!now || await writeRowName(rename.rowId, now, name, true) === null) return false;
-        setRevision((value) => value + 1);
-        return true;
-      });
-    });
   }
 
   function openDatabase(event: MouseEvent<HTMLAnchorElement>) {
@@ -342,6 +333,11 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
         <div className={styles.tree} role="tree" aria-label={heading}>
           {read.status === "missing" || (graph && !shownView) ? (
             <p className={styles.sectionEmpty}>{t("databaseViewMissing")}</p>
+          ) : null}
+          {/* A view with no row to show says so where its first row goes, rather
+              than leaving a bare heading that reads as rows not come yet. */}
+          {graph && shownView && rows.length === 0 ? (
+            <p className={styles.viewSectionEmpty} data-sidebar-view-empty>{t("templateEmpty")}</p>
           ) : null}
           {listed.map((row, index) => {
             const page = galleryPresentationPage({ row, titleProperty, workspaceId, position: index });

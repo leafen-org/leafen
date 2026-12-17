@@ -1,16 +1,19 @@
 
 /* Quote */
-/* Its line 2px into the block and its text 25px past the line's start. */
+/* Its line 2px into the block and its text 25px past the line's start. Its
+   box keeps the same room on both sides, the line only at its start, so its
+   words start 33px into the block and wrap 30px before its end (a quote
+   reading the other way, mirrored). */
 .quote {
   display: flex;
   border-inline-start: 3px solid var(--text-default);
-  padding-inline-start: 14px;
+  padding-inline: 14px;
   margin-block: 0;
-  margin-inline: 2px 0;
+  margin-inline: 2px;
 }
 /* Its text is the page's size, as "기본" (16px/24px). */
 .quote .editable {
-  padding-inline-start: 8px;
+  padding-inline: 8px;
 }
 /* "인용 크기 › 크게": 1.2 times the page's text. */
 .quote[data-size="large"] .editable {
@@ -74,24 +77,25 @@
    box's inside top beside a heading 1, 2 or 3 (a toggle heading as its
    heading), 7.5px beside a heading 4 or any other line (made with "/콜아웃"
    and through the block API alike). */
-.blockRow[data-type="callout"] > .blockBody {
+.blockRow[data-type="callout"] {
   --callout-icon-top: 7.5px;
 }
-.blockRow[data-type="callout"]
-  > .blockBody:has(> * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
-    > :global(.node-nativeBlock):first-child > * > .blockGroup
+/* Asked of the callout's row, its type named before what it holds: asked of
+   every block's body, an open toggle's went down to each of its 30,000
+   lines whenever a line was put in or taken out, or a handle came or went,
+   inside it (2026-12-12: some 25 ms a rule at CPU ×1). */
+.blockRow[data-type="callout"]:has(> .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
+    > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
     > .blockRow:is([data-type="heading_1"], [data-type="toggle_heading_1"])) {
   --callout-icon-top: 17px;
 }
-.blockRow[data-type="callout"]
-  > .blockBody:has(> * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
-    > :global(.node-nativeBlock):first-child > * > .blockGroup
+.blockRow[data-type="callout"]:has(> .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
+    > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
     > .blockRow:is([data-type="heading_2"], [data-type="toggle_heading_2"])) {
   --callout-icon-top: 13px;
 }
-.blockRow[data-type="callout"]
-  > .blockBody:has(> * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
-    > :global(.node-nativeBlock):first-child > * > .blockGroup
+.blockRow[data-type="callout"]:has(> .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
+    > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
     > .blockRow:is([data-type="heading_3"], [data-type="toggle_heading_3"])) {
   --callout-icon-top: 10.5px;
 }
@@ -109,14 +113,14 @@
    line instead of opening the icon picker). */
 .blockRow[data-type="callout"] > .blockBody > * > *
   > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
-  > .calloutChildren > div > div > :global(.node-nativeBlock):first-child > * > .blockGroup > .blockRow > .gutter {
+  > .calloutChildren > div > div > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup > .blockRow > .gutter {
   display: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .blockRow[data-type="callout"]
     > .gutter:has(~ .blockBody > * > * > :global(.node-nativeWidget) > *
       > .callout[data-icon-only="true"]):has(~ .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren
-      > div > div > :global(.node-nativeBlock):first-child > * > .blockGroup > .blockRow:hover) {
+      > div > div > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup > .blockRow:hover) {
     opacity: 1;
     pointer-events: auto;
   }

@@ -80,6 +80,7 @@
     "invitedNoMailDetail": "Ta strežnik ne pošilja pošte, zato povezavo za povabilo posredujte s funkcijo »Kopiraj povezavo za povabilo« v vrstici osebe.",
     "inviteMailNoLinkDetail": "Ta strežnik nima javnega naslova, zato e-poštno sporočilo ne vsebuje povezave: posredujte jo s funkcijo »Kopiraj povezavo za povabilo« v vrstici osebe.",
     "inviteMailLimitedDetail": "Presežena je omejitev e-poštnih povabil, zato sporočilo ni bilo poslano: povezavo za povabilo posredujte s funkcijo »Kopiraj povezavo za povabilo« v vrstici osebe.",
+    "inviteMailLaterDetail": "Presežena je omejitev za e-poštna povabila, zato bo e-pošta poslana pozneje, okoli {{time}}. Če jih želite doseči prej, posredujte povezavo za povabilo z možnostjo »Kopiraj povezavo za povabilo« v njihovi vrstici.",
     "inviteMailFailedDetail": "E-poštnega povabila ni bilo mogoče poslati, zato povezavo za povabilo posredujte s funkcijo »Kopiraj povezavo za povabilo« v vrstici osebe."
   },
   "user": "Uporabnik",
@@ -115,7 +116,7 @@
     "unknown": "Deli ali objavi na spletu"
   },
   "landingBanner": {
-    "text": "Novi člani delovnega prostora začnejo na tej strani",
+    "text": "Povabljene osebe najprej vidijo to stran.",
     "change": "Spremeni stran"
   },
   "siteBanner": {
@@ -125,6 +126,7 @@
   },
   "siteReach": {
     "loopback": "Odpre se le na tem računalniku; nihče drug ga še ne vidi.",
+    "loopback_away": "Odpre se samo na računalniku, na katerem teče Leafen; nihče drug tega še ne vidi.",
     "home": "Odpre se le v tem omrežju; nihče zunaj ga še ne vidi."
   },
   "requestEdit": "Zaprosi za urejanje",
@@ -134,12 +136,12 @@
   "editRequest_not-found": "Te strani ni bilo mogoče najti.",
   "editRequest_failed": "Zahteva ni uspela. Poskusite znova.",
   "guestInviteNeedsApproval": "Samo lastniki delovnega prostora lahko vabijo goste. Prosite lastnika, da jih doda.",
-  "requestGuestInvite": "Prosi lastnika",
-  "guestInviteRequested": "Lastnik je bil zaprošen, da povabi {{name}}",
+  "guestInviteRequested": "Zaprošen dostop za {{name}}",
   "inviteFailed": "Povabila ni bilo mogoče obdelati",
   "inviteFailedOk": "V redu",
   "email": "Povabljen po e-pošti",
   "emailNotSent": "E-pošta ni bila poslana",
+  "emailLater": "E-pošta bo poslana okoli {{time}}",
   "emailNoLink": "E-pošta ne vsebuje povezave",
   "fullAccessDescription": "Urejanje, predlaganje, komentiranje in deljenje",
   "canEditDescription": "Urejanje, predlaganje in komentiranje",
@@ -298,8 +300,10 @@
   "discardInviteTitle": "Zavreči neshranjene spremembe?",
   "discardInvite": "Da",
   "keepInvite": "Prekliči",
-  "appManaged": "Upravlja aplikacija",
-  "openApp": "Odpri aplikacijo",
+  "appManaged": "Upravlja ga vtičnik",
+  "platformManaged": "Upravlja aplikacija",
+  "openApp": "Odprite vtičnik",
+  "platformOpen": "Odpri aplikacijo",
   "copiedRestrictedPageLink": "Povezava je kopirana. Odprejo jo lahko samo tisti, ki že imajo dostop.",
   "copiedPageLinkWebLinkOn": "Povezava je kopirana. Odprejo jo lahko le osebe, ki že imajo dostop – za javno povezavo uporabite Kopiraj povezavo v meniju Deli.",
   "copiedPrivatePageLink": "Povezava je kopirana. Odprete jo lahko le vi, dokler strani ne delite.",
@@ -393,5 +397,50 @@
   "shareOffline": {
     "title": "Ni povezave s strežnikom",
     "body": "Deljenje in objavljanje bo mogoče spremeniti, ko boste znova povezani."
+  },
+  "splitBand": {
+    "blockMove": "Premik med to stranjo in {{other}} ni uspel in ga ni bilo mogoče razveljaviti, zato ga je skrbnik strežnika pustil tako, kot je bilo.",
+    "workspaceMove": "Premik te strani v drug delovni prostor ni uspel in ga ni bilo mogoče razveljaviti, zato ga je skrbnik strežnika pustil tako, kot je bilo.",
+    "blockMoveGivenUp": "Premikanje blokov med to stranjo in {{other}} ni uspelo in vseh ni bilo mogoče vrniti nazaj. Bloki so ostali takole:",
+    "blockCopyGivenUp": "Kopiranje blokov na to stran ni uspelo in vseh kopiranih blokov ni bilo mogoče odstraniti. Ostali so ti:",
+    "moveStopped": "Premik ni uspel in ni bilo mogoče vsega vrniti nazaj. Še vedno na koncu {{place}}: {{parts}}",
+    "copyStopped": "Kopiranje ni uspelo in ni bilo mogoče odstraniti vsega kopiranega. Še vedno v {{place}}: {{parts}}",
+    "side": "V {{place}}: {{parts}}",
+    "sideLast": "Na koncu {{place}}: {{parts}}",
+    "otherPage": "druga stran",
+    "otherWorkspace": "drug delovni prostor",
+    "untitledPage": "Nova stran",
+    "untitledWorkspace": "Neimenovan delovni prostor",
+    "databaseGroup": "{{parts}} v »{{name}}«",
+    "databaseGroupUnnamed": "{{parts}} v podatkovni zbirki",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_two": "{{count}} bloka",
+      "blocks_few": "{{count}} bloki",
+      "blocks_other": "{{count}} blokov",
+      "database": "sama podatkovna zbirka",
+      "views_one": "{{count}} pogled",
+      "views_two": "{{count}} pogleda",
+      "views_few": "{{count}} pogledi",
+      "views_other": "{{count}} pogledov",
+      "properties_one": "{{count}} lastnost",
+      "properties_two": "{{count}} lastnosti",
+      "properties_few": "{{count}} lastnosti",
+      "properties_other": "{{count}} lastnosti",
+      "rows_one": "{{count}} vrstica",
+      "rows_two": "{{count}} vrstici",
+      "rows_few": "{{count}} vrstice",
+      "rows_other": "{{count}} vrstic",
+      "databaseParts_one": "{{count}} drug del",
+      "databaseParts_two": "{{count}} druga dela",
+      "databaseParts_few": "{{count}} drugi deli",
+      "databaseParts_other": "{{count}} drugih delov",
+      "pages": "strani",
+      "content": "vsebina strani",
+      "comments": "komentarji",
+      "databases": "podatkovne zbirke",
+      "files": "datoteke",
+      "other": "drugi zapisi"
+    }
   }
 }

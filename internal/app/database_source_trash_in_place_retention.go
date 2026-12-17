@@ -82,7 +82,11 @@ func retireDatabaseSourcesTrashedInPlace(
 		if ygo == nil || retired == databaseSourcesTrashedInPlaceRetiredPerTurn {
 			break
 		}
-		done, err := retireDatabaseSourceTrashedInPlace(ctx, app, rooms, ygo, source)
+		done := false
+		err := guardedError(app, "database source trash retention", func() (err error) {
+			done, err = retireDatabaseSourceTrashedInPlace(ctx, app, rooms, ygo, source)
+			return err
+		})
 		if err != nil {
 			if ctx.Err() != nil {
 				return false, sql.NullInt64{}, ctx.Err()

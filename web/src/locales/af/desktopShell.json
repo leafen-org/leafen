@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Lêer",
-      "closeWindow": "Sluit venster"
+      "closeWindow": "Sluit venster",
+      "switchService": "Wissel diens",
+      "openOnWeb": "Maak op die web oop",
+      "print": "Druk…"
     },
     "edit": {
       "title": "Wysig",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Beeld",
-      "developerTools": "Skakel ontwikkelaarnutsgoed"
+      "reload": "Herlaai",
+      "forceReload": "Herlaai geforseerd",
+      "developerTools": "Skakel ontwikkelaarnutsgoed",
+      "sidebar": "Wys/verberg sybalk",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom uit",
+      "actualSize": "Werklike grootte",
+      "fullScreen": "Skakel volskerm"
+    },
+    "history": {
+      "title": "Geskiedenis",
+      "back": "Terug",
+      "forward": "Vorentoe"
     },
     "window": {
       "title": "Venster",
@@ -73,7 +88,14 @@
     "keepInBackground": "Hou in agtergrond",
     "showImmediately": "Wys dadelik"
   },
+  "caption": {
+    "minimize": "Minimeer",
+    "maximize": "Maksimeer",
+    "restore": "Herstel",
+    "close": "Sluit"
+  },
   "text": {
+    "menu": "Tekskieslys",
     "addToDictionary": "Voeg by woordeboek",
     "disableSpellCheck": "Deaktiveer spellingkontrole",
     "enableSpellCheck": "Aktiveer spellingkontrole",
@@ -94,6 +116,11 @@
     "format": "Formaat:",
     "allFiles": "Alle lêers"
   },
+  "page": {
+    "leaveAsk": "Is jy seker jy wil hierdie bladsy verlaat?",
+    "leave": "Verlaat bladsy",
+    "stay": "Bly op bladsy"
+  },
   "fatal": {
     "windowFailed": "Leafen kon nie sy venster oopmaak nie: {{error}}",
     "webviewMissing": "Leafen het die Microsoft Edge WebView2 Runtime nodig om sy venster oop te maak. Kies OK om die bladsy oop te maak waar dit aangebied word, installeer dit en maak Leafen weer oop."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen gebruik jou ligging net wanneer jy Huidige ligging vir ’n plek kies.",
     "camera": "Leafen gebruik die kamera net wanneer jy kies om ’n bediener se QR-kode te skandeer.",
-    "faceId": "Leafen gebruik Face ID net wanneer jy weer by hierdie selfoon se eie Leafen aanmeld."
+    "microphone": "Leafen gebruik die mikrofoon net wanneer die skerm wat jy gebruik dit vra, soos ’n snit of ’n huddle in die boodskapper, of ’n app wat klank opneem.",
+    "computerCamera": "Leafen gebruik die kamera net wanneer die skerm wat jy gebruik dit vra, soos ’n videosnit of ’n huddle in die boodskapper, of ’n app wat die kamera gebruik."
+  },
+  "phonePush": {
+    "newNotice": "Nuwe kennisgewing"
   }
 }

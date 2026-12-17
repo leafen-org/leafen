@@ -28,10 +28,12 @@ import { ownWords } from "@/lib/textDirection";
  * on the members field. The group made goes to
  * `onCreated`, which opens its window.
  */
-export function WorkspaceGroupCreateDialog({ session, workspace, members, make, onClose, onCreated }: {
+export function WorkspaceGroupCreateDialog({ session, workspace, members, membersReading, make, onClose, onCreated }: {
   session: Session;
   workspace: Workspace;
   members: WorkspaceMemberDirectoryItem[];
+  /** Members are only the first of them, the rest being read: a name not found yet isn't said to be no one's. */
+  membersReading: boolean;
   /** Runs the make so one sent without the answer isn't made twice. */
   make: MakeOnce;
   onClose(): void;
@@ -153,7 +155,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, make, 
                 </li>
               ))}
             </ul>
-          ) : null}
+          ) : normalized && membersReading ? <p className={groupStyles.reading} role="status">{t("loadingMembers")}</p> : null}
           <button type="submit" className={groupStyles.create} disabled={!name.trim() || busy}>{t("groupCreate")}</button>
           {/* Why it wasn't made — a name another group has among them — under the button, the window left open. */}
           {error ? <p className={groupStyles.error} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}

@@ -23,6 +23,7 @@
   "loading": "Tapşırıqlar yüklənir…",
   "failed": "Tapşırıqlar yüklənmədi.",
   "tryAgain": "Yenidən cəhd et",
+  "viewsFailed": "Saxlanmış görünüşləriniz yüklənə bilmədi. Bu, standart görünüşdür.",
   "couldntSave": "Yadda saxlanılmadı.",
   "orderFull": "Bu görünüş əl ilə yerləşdirilmiş tapşırıqları daha çox saxlaya bilmir, ona görə də bu yer yadda saxlanmadı.",
   "couldntCreate": "Tapşırıq yaradılmadı",

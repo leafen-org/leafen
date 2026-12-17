@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // Leafen goes into an agent's settings beside any entry there already, never
@@ -49,6 +51,7 @@ func freeClaudeCodeEntryName(program, folder string, names []string) (string, []
 		ctx, cancel := context.WithTimeout(context.Background(), claudeCodeCommandWait)
 		command := exec.CommandContext(ctx, program, "mcp", "get", name)
 		command.Dir = folder
+		commandline.NoConsoleWindow(command)
 		err := command.Run()
 		timedOut := ctx.Err() != nil
 		cancel()

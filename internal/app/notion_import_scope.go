@@ -60,7 +60,8 @@ func (client notionProviderClient) searchRoots(ctx context.Context, cursor, quer
 		return client.topLevelRoots(ctx, strings.TrimPrefix(cursor, notionImportScopeTopCursor))
 	}
 	// A search someone waits for waits out Notion asking to wait, as the top
-	// ones' read does, and stops in time for what it says to reach them.
+	// ones' read does, and stops in time for what it says to reach them — at
+	// once when the wait is longer than that (waitsOut).
 	client.waitOutRateLimit = true
 	if deadline, ok := ctx.Deadline(); ok {
 		var cancel context.CancelFunc
@@ -114,6 +115,9 @@ type notionScopeRead struct {
 	databases     map[string]notionScopeDatabase
 	sourcesCursor string
 	sourcesRead   bool
+	// climbFailed is a defect that stopped the blocks' climb: the read
+	// fails with it, rather than place what the blocks hold at the top.
+	climbFailed error
 }
 
 func newNotionScopeRead(earlier *notionScopeRead) *notionScopeRead {
@@ -203,11 +207,20 @@ func (client notionProviderClient) readTopLevelRoots(ctx context.Context, from s
 	}
 	parents := map[string]notionScopeParent{}
 	asked := make(chan struct{})
+	var askErr error
 	go func() {
 		defer close(asked)
-		parents = client.askScopeParents(ctx, asks(false))
+		// A defect in the asks fails the read (panic_guard.go).
+		askErr = guardedError(nil, "notion scope parents", func() error {
+			parents = client.askScopeParents(ctx, asks(false))
+			return nil
+		})
 	}()
 	<-climbed
+	if read.climbFailed != nil {
+		<-asked
+		return notionImportScope{}, nil, read.climbFailed
+	}
 	for _, entry := range entries {
 		// The walk climbs from the blocks the search's results sit in; a
 		// database only the data sources showed, and a block Notion didn't
@@ -218,6 +231,9 @@ func (client notionProviderClient) readTopLevelRoots(ctx context.Context, from s
 	}
 	holders := client.askScopeParents(ctx, asks(true))
 	<-asked
+	if askErr != nil {
+		return notionImportScope{}, nil, askErr
+	}
 	maps.Copy(read.parents, parents)
 	maps.Copy(read.parents, holders)
 	items, named := []notionImportRoot{}, map[string]int{}

@@ -1,0 +1,100 @@
+/* The details pane's parts (files/DetailParts.tsx): lines across between
+   them, each folding under a 56px head. */
+.details-body.parted { gap: 0; margin: 0 -16px; }
+.details-body.parted > * { padding-left: 16px; padding-right: 16px; }
+.details-art { display: grid; place-items: center; min-height: 158px; padding-top: 16px; color: var(--muted); }
+/* A file's picture, as the original's: wide (280 by 158) in a thin rounded
+   line, its middle shown; an item with none shows its kind's icon at 96. */
+.details-art:has(> .thumbnail) { display: block; min-height: 0; padding-top: 16px; }
+.details-art > .thumbnail { display: block; width: 100%; height: auto; aspect-ratio: 280 / 158; object-position: 50% 50%; border: 1px solid var(--line); border-radius: 8px; }
+.details-about { padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.detail-access { padding-top: 32px; padding-bottom: 28px; }
+.details-body .detail-access h3 { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 400; }
+.detail-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* The owner apart from those it is shared with, a line between. */
+.detail-faces .owner { padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--outline); }
+.detail-more { padding: 0 6px; color: var(--muted); font-size: 12px; }
+.detail-said { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+/* As the original's: its buttons 40 high, 24 in; Add description 24 under the picture. */
+.outline-button.detail-manage { height: 40px; margin-top: 12px; padding: 0 24px; border-radius: 20px; }
+.details-about > .outline-button { height: 40px; margin-top: 24px; padding: 0 24px; border-radius: 20px; }
+/* A limited folder's, over who may open it, as the original's: 280 by 64. */
+.detail-limited {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; margin: -8px 0 24px; padding: 12px 14px;
+  border-radius: 8px; background: var(--dialog-tint, var(--accent-soft)); line-height: 20px;
+}
+.detail-limited .icon { flex: none; }
+.detail-part { border-top: 1px solid var(--line); }
+.detail-part .detail-head { display: flex; align-items: center; gap: 10px; width: calc(100% + 32px); height: 56px; margin: 0 -16px; padding: 0 22px 0 18px; text-align: left; }
+.detail-part .detail-head:hover { background: var(--hover); }
+.detail-inside { padding: 8px 0 24px; }
+.limit + .limit { margin-top: 20px; }
+.limit-title { margin: 0 0 4px; font-weight: 500; }
+.limit-body { margin: 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+.limit ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.limit li { display: flex; align-items: center; gap: 14px; min-height: 36px; }
+.limit-off { position: relative; display: inline-grid; }
+.limit-off::after { content: ""; position: absolute; left: 1px; right: 1px; top: 50%; height: 1.5px; background: currentColor; transform: rotate(45deg); }
+.details .facts dt { margin-top: 12px; color: var(--text); font-size: 12px; font-weight: 500; }
+.details .facts dd { color: var(--muted); }
+.place-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; margin-top: 4px; padding: 0 16px 0 8px; border: 1px solid var(--outline);
+  border-radius: 8px; color: var(--text); font-weight: 500;
+}
+.activity-note { display: flex; align-items: flex-start; gap: 10px; }
+.activity-note .icon { flex: none; margin-top: 1px; color: var(--muted); }
+/* A folder the person sees the name of alone, greyed in its list. */
+.file-row.named .name, .tile.named .tile-head { opacity: 0.55; }
+.file-row.named .name .file-name { font-weight: 400; color: var(--muted); }
+.named-only { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--muted); white-space: nowrap; }
+/* Its words give way to the button in a narrow list; Request access 40 high and round, as the original's. */
+.named-only > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.named-only > .text-button { flex: none; height: 40px; border-radius: 20px; }
+/* A file's facts as the original's: the folder it is in a chip that goes there, the versions' button beside when it changed. */
+.detail-place { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin-top: 2px; padding: 0 12px 0 8px; border: 1px solid var(--outline); border-radius: 8px; }
+.detail-place:hover { background: var(--hover); }
+.detail-dated { display: flex; align-items: center; gap: 4px; }
+/* A description written as in the original: the rest of the pane aside, a box 404 high with an accent ring, how many characters
+   of 20,000 under it, and Cancel and Save at its foot's end. */
+.details-body.describing > :not(.details-about) { display: none; }
+.description-editor { display: grid; gap: 0; margin: 0 -5px; padding: 10px 0 0; }
+.description-frame { position: relative; }
+.description-field {
+  box-sizing: border-box; width: 100%; height: 404px; padding: 9px 8px 72px; overflow-y: auto; border: 1px solid var(--outline); border-radius: 8px;
+  font-size: 14px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; outline: none;
+}
+.description-field:focus, .description-field:focus-visible { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); outline: none; }
+/* Its hint where the caret stands, at the box's start (not the empty lists' middle, whose name it once took). */
+.description-field.unwritten::before { content: attr(data-hint); float: left; height: 0; color: var(--muted); pointer-events: none; }
+.description-field ul { margin: 14px 0; padding-left: 40px; }
+.description-field a, .description-shown a { color: var(--accent); }
+::highlight(description-link) { color: var(--accent); text-decoration: underline; }
+/* The formatting's bar, 17 over the box's foot and in its middle: five buttons 28 across and 4 apart. */
+.description-bar {
+  position: absolute; bottom: 17px; left: 50%; display: flex; gap: 4px; padding: 8px; transform: translateX(-50%); border-radius: 24px;
+  background: var(--dialog-tint, var(--panel)); box-shadow: 0 1px 2px var(--shade-30), 0 1px 3px 1px var(--shade-15);
+}
+.description-bar button { display: grid; place-items: center; width: 28px; height: 32px; border-radius: 16px; color: var(--text); }
+.description-bar button:hover { background: var(--shade-8); }
+.description-bar button[aria-pressed="true"] { background: var(--nav-current); }
+/* A link's cards, under the line its words are in: where it goes, with its pencil and its bin; and where it is written. */
+.description-link, .description-ask { position: absolute; z-index: 2; background: var(--panel); box-shadow: 0 1px 3px var(--shade-30), 0 4px 8px 3px var(--shade-15); }
+.description-link { display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: 246px; height: 52px; padding: 0 8px 0 12px; border-radius: 4px; }
+.description-link a { flex: 1; min-width: 0; margin-right: 8px; overflow: hidden; color: var(--accent); font-size: 14px; text-decoration: underline; text-overflow: ellipsis; white-space: nowrap; }
+.description-ask { right: -10px; left: -10px; display: grid; grid-template-columns: 216px 1fr; gap: 8px; padding: 16px; border-radius: 8px; }
+.description-ask label { grid-column: 1; display: flex; align-items: center; gap: 18px; box-sizing: border-box; height: 32px; padding: 0 9px; border: 1px solid var(--outline); border-radius: 4px; }
+.description-ask label:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.description-ask input { width: 0; flex: 1; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; outline: none; }
+.description-ask .icon { flex: none; }
+.description-ask .text-button { justify-self: center; height: 32px; padding: 0 12px; border-radius: 16px; color: var(--accent); font-weight: 500; }
+/* A description shown: its words under its name, the button that changes it 20 under them. */
+.details-about > .description-head { margin: 14px 0 13px; color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 400; }
+.description-shown { color: var(--muted); font-size: 12px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.description-shown ul { margin: 16px 0; padding-left: 40px; }
+.description-shown a { text-decoration: none; }
+.description-shown a:hover { text-decoration: underline; }
+.description-shown + .outline-button { margin-top: 20px; }
+.description-count { margin: 10px 0 0 10px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.description-count.over { color: var(--danger); }
+.description-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 17px; }
+.description-actions .outline-button, .description-actions .pill-button { height: 40px; padding: 0 23px; border-radius: 20px; }

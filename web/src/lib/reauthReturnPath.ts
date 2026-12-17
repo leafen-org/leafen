@@ -1,6 +1,6 @@
 import { departForProvider, placeAndTrip, PROVIDER_PLACE_PARAM, PROVIDER_RETURN_PATHS, providerReturnLoad } from "./providerTabStorage";
 import { isPublicAnonymousPath, isPublicFormPath } from "./router";
-import { isSignInAddress, isSignUpAddress, nextNamedAt } from "@/components/auth/commonSignIn";
+import { isSignInAddress, isSignOutAddress, isSignUpAddress, nextNamedAt } from "@/components/auth/commonSignIn";
 
 const REAUTH_RETURN_PATH_KEY = "leafen:auth:reauth-return-to";
 
@@ -17,7 +17,7 @@ function privateRelativePath(value: unknown): string | null {
     if (parsed.origin !== "https://leafen.invalid") return null;
     if (parsed.pathname.startsWith("/auth/")) return null;
     // The sign-in side's own addresses are no place to come back to (commonSignIn.ts).
-    if (isSignInAddress(parsed.pathname) || isSignUpAddress(parsed.pathname)) return null;
+    if (isSignInAddress(parsed.pathname) || isSignUpAddress(parsed.pathname) || isSignOutAddress(parsed.pathname)) return null;
     // The root alone is the service chooser, no place of its own. Its query
     // names one of the pages — a workspace (lib/workspaceAddress.ts), a
     // teamspace's settings, a peeked page — which opens at the pages'
@@ -54,6 +54,13 @@ export function signedInSignInAddressGoesTo(): string | null {
   const next = nextNamedAt(pathname, search);
   if (next === undefined) return null;
   return (next ? privateRelativePath(next) : null) ?? "/";
+}
+
+/** The place the sign-out's own address names to come back to, when it is one of this server's, else null (SignOutPage.tsx). */
+export function signOutComesBackTo(): string | null {
+  const { pathname, search } = window.location;
+  const next = isSignOutAddress(pathname) ? nextNamedAt(pathname, search) : undefined;
+  return next ? privateRelativePath(next) : null;
 }
 
 // A sign-in through a provider (Google, OIDC, a company's SAML) leaves this
@@ -210,19 +217,22 @@ function consumeReauthReturnPath(userId: string) {
 }
 
 /**
- * Where a sign-in goes on: the address a renewed sign-in left, else the
- * private address the person opened while signed out (a page, an app's
- * place), else the one a provider's sign-in left from, else home — as a link
- * opened before signing in keeps its place.
+ * Where a sign-in goes on: the place the address opened now names — the one
+ * the sign-in side's own address names after "next", the private address the
+ * person opened while signed out (a page, an app's place), the page a device
+ * code's link names (initialAuthEntry.ts), or the one a provider's sign-in
+ * left from, which the screen showed — as a link opened before signing in
+ * keeps its place; else the address a renewed sign-in left, else home. The
+ * place a renewed sign-in left is read once and goes either way: one the
+ * server ended at the messenger took a device link that named a page back to
+ * the messenger.
  */
 export function signInReturnPath(userId: string) {
   const returned = consumeReauthReturnPath(userId);
   const departed = providerDeparture;
   providerDeparture = null;
   if (typeof window === "undefined") return returned;
-  // The place the sign-in's own address names is asked for now, over one a renewed sign-in left.
   const named = nextNamedAt(window.location.pathname, window.location.search);
   if (named) return privateRelativePath(named) ?? returned;
-  if (returned !== "/") return returned;
-  return shownPlace() ?? departed ?? "/";
+  return shownPlace() ?? departed ?? returned;
 }

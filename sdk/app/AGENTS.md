@@ -1,7 +1,11 @@
 # Writing a Leafen app — notes for agents
 
-This folder is a Leafen app. Leafen's full guide is `docs/apps.md` in Leafen's
-source; this is the short version. (Apache-2.0, part of the Leafen app SDK.)
+This folder is a Leafen page plugin: it lives inside an organization's pages
+and keeps its data in their pages and databases. Leafen's full guide is
+`docs/apps.md` in Leafen's source; this is the short version. (Apache-2.0,
+part of the Leafen app SDK.) New apps are built on Leafen's app platform
+(`leafen app init` without `--page-plugin`, `docs/platform-apps.md`); page
+plugins already made keep running.
 
 ## Layout
 
@@ -11,6 +15,13 @@ source; this is the short version. (Apache-2.0, part of the Leafen app SDK.)
   approves exactly that list.
 - `ui/` — the screen. `ui/leafen-app-sdk.js` is the SDK module; import it from a
   module script. Only files under `ui/` load in the frame.
+- `ui/locales/<language>.json` — the screen's words, a JSON object a language,
+  named by the 58 languages Leafen speaks (`en`, `ko`, `ja`, `zh-Hans`, `pt-BR`
+  …); `en.json` is the original, which stands in for what a language lacks.
+  `const say = await leafen.words()` reads the person's: `say("key")`,
+  `say("key", { name })` for `{{name}}`, `say("key", { count })` for
+  `key_one`/`key_other` … Write every word the screen shows there, not in its
+  code; `leafen app validate` says what is missing.
 - `worker/` (optional) — a Go module built to `workers/main.wasm`; the manifest's
   `workers[].module` names the built file. `worker/leafen/` is the SDK's helper.
   A Rust worker uses the SDK's `rust/leafen` crate instead and is built by hand
@@ -73,7 +84,11 @@ source; this is the short version. (Apache-2.0, part of the Leafen app SDK.)
   to apps (publishing, view links, webhooks, automations, administration).
   `GET /workspaces/{id}/page-children?parent=` walks a workspace as a tree, a
   window at a time: `?cursor=` the `nextCursor` while one comes; `my-tasks?limit=`
-  and `notifications?limit=` read the same way.
+  and `notifications?limit=` read the same way. To count, ask instead of reading
+  to the end: `my-tasks?counts=due&today=` (`dueCounts`, with `due=` for each
+  kind's window, earliest due first) and `notifications?state=unread&kind=mention`
+  (`total`); `GET /my-tasks?…` and `GET /notifications?…` answer the same across
+  all the person's workspaces in one call.
 - Put rules in worker actions, not the screen: people can change what the
   screen sends. An action's `input` is a JSON Schema Leafen checks first; the
   worker receives `{action, input, person, tenancy}` (decode with

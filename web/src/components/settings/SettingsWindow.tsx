@@ -12,8 +12,7 @@ import { ArrowUpRightIcon, X } from "@/icons/leafen";
 import { SERVER_ADMIN_LINE } from "@/components/serverAdmin/serverAdminModel";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { clearSessionIfCurrent, loadSession } from "@/lib/authSessionStore";
-import { forgetDevicePageCopies } from "@/lib/deviceSignOutData";
-import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
+import { forgetAccountOnDevice } from "@/lib/accountDeviceCopies";
 import type { BrowserLocalLockSettings } from "@/lib/localLockBrowserSettings";
 import { pageHref } from "@/lib/navigation";
 import { developerToolsHref, pushRoute, pushRouteClosingWindow, replaceRoute } from "@/lib/router";
@@ -157,7 +156,7 @@ function SettingsLayout({
   const [emailManagementOpen, setEmailManagementOpen] = useState(false);
   const { onSession } = props;
   // The server says whether it has the app platform; a certified build has
-  // none, and a phone's own server or the App Store edition says why there.
+  // none, and the App Store edition says why there.
   const [appPlatform, setAppPlatform] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
@@ -283,8 +282,7 @@ function SettingsLayout({
   // A deleted account's server sessions are already gone; this device
   // forgets it as signing out does.
   const accountDeleted = useCallback(async () => {
-    void recordCache.clear(props.session.user.id).catch(() => undefined);
-    void forgetDevicePageCopies(props.session.user.id).catch(() => undefined);
+    forgetAccountOnDevice(props.session.user.id);
     if (!await clearSessionIfCurrent(props.session)) return;
     onSession(loadSession());
     replaceRoute("/");

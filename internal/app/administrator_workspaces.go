@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -71,11 +72,12 @@ func listOrganizationWorkspaceDirectory(event *core.RequestEvent) error {
 	query := event.Request.URL.Query()
 	search := strings.ToLower(strings.TrimSpace(query.Get("query")))
 	if utf8.RuneCountInString(search) > administratorAccountSearchRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the search query.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace list query.",
+			fmt.Sprintf("query has at most %d characters", administratorAccountSearchRunes)))
 	}
 	afterName, afterID, ok := decodeAdministratorWorkspaceCursor(strings.TrimSpace(query.Get("cursor")))
 	if !ok {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the list position.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace list query.", queryCursorProblem))
 	}
 	filter := `[[workspace]].[[organization]] = {:organizationId}`
 	params := dbx.Params{"limit": administratorWorkspaceListLimit + 1, "organizationId": organizationID}

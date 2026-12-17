@@ -5,7 +5,7 @@ import { useChosenRowList, useChosenRows, useTableRowChoice } from "./useTableRo
 import { chosenAsLines, groupLine, lineGroup, lineRowId, linesBetween, rowsPerLine, viewLinesOf } from "./viewGroupLines";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import { useCreatedTableRowFocus } from "./useCreatedTableRowFocus";
-import { tableRowAfterSearch, useNewPageExtra } from "./tableNewRowExtra";
+import { madeRowLeftOut, tableRowAfterSearch, useNewPageExtra } from "./tableNewRowExtra";
 import { TableEmptyRows } from "./TableEmptyRows";
 
 import { useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
@@ -149,9 +149,9 @@ export interface TableReadResult {
 export interface TableViewOperations extends ViewNoResultsCommands {
   /** Makes a row, after another or last, or just before one; `seeds` are values it starts with, such as its group's. */
   /** atOnce: the row shows before the server has it, its title typed where it shows (nativeTableProductAdapter). */
-  /** alongside: what the press changes with the row, run as it shows so both draw together. */
+  /** alongside: what the press changes with the row, run as it shows so both draw together; `drawn` false where the table leaves it out. */
   createRow(parentId: string | null, afterRowId: string | null, context: TableViewOperationContext, seeds?: Readonly<Record<string, unknown>>, beforeRowId?: string, atOnce?: boolean,
-    alongside?: (row: GraphRow) => void): Promise<GraphRow | null>;
+    alongside?: (row: GraphRow, drawn?: boolean) => void): Promise<GraphRow | null>;
   commitRows(rows: readonly GraphRow[], context: TableViewOperationContext, typed?: boolean): Promise<void>;
   /** A paste's rows filled and rows made past them, one step of ⌘Z (nativeTableProductAdapter pasteRows); gives the rows made. */
   pasteRows?(changed: readonly GraphRow[], made: { parentId: string | null; afterRowId: string | null; seeds: Readonly<Record<string, unknown>>;
@@ -276,12 +276,12 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   // The view's own list when nothing more was loaded, so rows changed in it change alone here (lib/rowsReplaced.ts).
   const allRows = useMemo(() => loadedRows.length === 0 ? snapshot.rows as GraphRow[]
     : [...new Map([...snapshot.rows, ...loadedRows].map((row) => [row.id, row])).values()], [loadedRows, snapshot.rows]);
-  // Sub-items just turned on open the first row onto its "새 하위 항목".
-  const subitemsWereOn = useRef(Boolean(snapshot.subitemsEnabled));
+  // Sub-items turned on while the table shows open the first row onto its "새 하위 항목"; found on as it loads (unknown till then), none opens.
+  const subitemsWereOn = useRef(snapshot.subitemsEnabled === undefined ? undefined : Boolean(snapshot.subitemsEnabled));
   useEffect(() => {
-    const on = Boolean(snapshot.subitemsEnabled), first = allRows.find((row) => !row.subitemParentId)?.id;
-    if (on && !subitemsWereOn.current && first) setOpenLeaves((current) => new Set(current).add(first));
-    subitemsWereOn.current = on;
+    const known = snapshot.subitemsEnabled !== undefined, on = Boolean(snapshot.subitemsEnabled), first = allRows.find((row) => !row.subitemParentId)?.id;
+    if (on && subitemsWereOn.current === false && first) setOpenLeaves((current) => new Set(current).add(first));
+    if (known) subitemsWereOn.current = on;
   }, [allRows, snapshot.subitemsEnabled]);
   const properties = useMemo(() => projectVisibleProperties({ properties: snapshot.properties, ...tableColumnSettings(snapshot.view.config) }), [snapshot.properties, snapshot.view.config]);
   // An insert's empty column (tableNewColumn.ts) comes the frame after its box, every row drawn again with it, and goes with it.
@@ -364,7 +364,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
         publish: () => {} });
   }
   // A new row opens its page where the table would leave it out (newViewRow.ts), from its no-results state too only then, and on a touch screen (newRowOpensItsPage).
-  async function addRow(parentId: string | null, afterRowId: string | null, groupKey?: string, open = false, beforeRowId?: string) {
+  async function addRow(parentId: string | null, afterRowId: string | null, groupKey?: string, open = false, beforeRowId?: string, emptied = false) {
     if (readOnly) return;
     // A row made under a group, or by the "+" of a row in it, starts with that
     // group's value, and with what the view's filters ask for.
@@ -391,8 +391,8 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
           const ownOrder = viewKeepsOwnRowOrder(snapshot.view.config) && !parentId;
           // What the press changes with the row draws with it, as it shows (nativeTableRowSteps.ts).
           let shown = false;
-          const alongside = (row: GraphRow) => {
-            shown = true;
+          const alongside = (row: GraphRow, drawn = true) => {
+            shown = true; if (madeRowLeftOut(drawn, emptied, operations, rootRef.current)) return;
             // A view keeping its own order keeps the row where it was made (viewRowOrder.ts); by a row's "+" in a sorted one it asks whether the sort goes (rowMadeBeside), its title not opened.
             const rowOrder = viewKeepsOwnRowOrder(snapshot.view.config) ?
               viewRowOrderPlacing(snapshot.view.config, allRows.map(({ id }) => id), [row.id],
@@ -605,7 +605,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       id, limit), `view-limit-large-counts:${id}`)} onChange={(id, value) => replaceViewConfig(tableConfigAfterCalculation(snapshot.view.config, id, value), `view-calculation:${id}`)} />;
   const groupSummary = useGroupSummaries(groupProperty && projection.groups.length > 0 ? projection.groups : null, snapshot.viewRows ?? allRows, nested, properties, calculations, summaryOf);
   const noResultsBox = noResults ? <DatabaseNoResults searching={snapshot.query?.searching === true} nothingToAdd={snapshot.query?.queried !== true} onEditFilters={operations.openFilterSettings}
-    onClearSearch={operations.clearSearch} onAddRow={readOnly ? undefined : () => void addRow(null, null, undefined, newRowOpensItsPage())} /> : null;
+    onClearSearch={operations.clearSearch} onAddRow={readOnly ? undefined : () => void addRow(null, null, undefined, newRowOpensItsPage(), undefined, snapshot.query?.searching === true)} /> : null;
   return <div ref={rootRef} onKeyDown={selectionKeyDown} {...{ [VIEW_CHOICE_ROOT]: snapshot.view.id }}>
     {!readOnly && <TableSelectionToolbar count={rowsJoined ? 0 : selectedRows.size} onClear={() => setSelectedRows(new Set())}
       onDelete={deleteSelected} onDuplicate={duplicateSelected}

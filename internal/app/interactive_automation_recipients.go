@@ -129,7 +129,8 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 	for _, id := range ids {
 		seen[id] = true
 	}
-	for _, source := range action.RecipientSources {
+	for place, source := range action.RecipientSources {
+		at := fmt.Sprintf("recipientSources[%d].", place)
 		var value any
 		switch source.Kind {
 		case interactiveAutomationRecipientExecutionActor:
@@ -138,24 +139,24 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 			value = context[interactiveAutomationFormulaPageCreatorName]
 		case interactiveAutomationRecipientPersonProperty:
 			if formulas.resolver == nil {
-				return action, errInteractiveAutomationInvalid
+				return action, errAutomationNoTriggerRow
 			}
 			property, found := formulas.resolver.context.PropertiesByID[source.PropertyID]
 			if !found || property.Type != graphValueTypePerson || property.DataSourceID != formulas.source.TriggerDatabaseID {
-				return action, errInteractiveAutomationInvalid
+				return action, automationRefused("%spropertyId names no people property of the page that set off the run", at)
 			}
 			value, err = formulas.resolver.formulaProperty(formulas.row, property)
 		case interactiveAutomationRecipientFormula:
 			value, err = formulas.evaluateValue(source.Expression, variables)
 		default:
-			return action, errInteractiveAutomationInvalid
+			return action, automationRefused("%skind %q isn't one that names people", at, source.Kind)
 		}
 		if err != nil {
-			return action, err
+			return action, automationFieldAt(err, at)
 		}
 		people, err := interactiveAutomationRecipientPeople(value)
 		if err != nil {
-			return action, err
+			return action, automationFieldAt(err, at)
 		}
 		for _, id := range people {
 			if !seen[id] {
@@ -169,10 +170,14 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 		if err != nil {
 			return action, err
 		}
-		for _, id := range ids {
-			if _, found := valid[id]; !found {
-				return action, errInteractiveAutomationInvalid
+		for place, id := range ids {
+			if _, found := valid[id]; found {
+				continue
 			}
+			if place < len(action.RecipientIDs) {
+				return action, automationRefused("recipientIds[%d] isn't a member of the workspace", place)
+			}
+			return action, automationRefused("recipientSources name someone who isn't a member of the workspace")
 		}
 	}
 	action.RecipientIDs, action.RecipientSources = ids, nil
@@ -196,7 +201,7 @@ func interactiveAutomationRecipientPeople(value any) ([]string, error) {
 		}
 		reference, person := item.(databaseFormulaReference)
 		if !person || reference.Kind != "person" || !boundedAutomationString(reference.ID, interactiveAutomationMaxIdentifierRunes) {
-			return nil, errInteractiveAutomationInvalid
+			return nil, errAutomationRecipientPeople
 		}
 		// A connection's bot a person value names (notion_people_value_bots.go)
 		// has no inbox, nor someone invited (people_value_invitees.go): the

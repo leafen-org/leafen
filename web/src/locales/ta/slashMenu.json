@@ -15,7 +15,8 @@
     "Actions": "செயல்கள்",
     "TextColor": "உரை நிறம்",
     "BackgroundColor": "பின்னணி நிறம்",
-    "Apps": "செயலிகள்"
+    "Apps": "செயலிகள்",
+    "Plugins": "பக்க செருகிகள்"
   },
   "itemStatus": "{{label}}, {{total}} இல் {{position}}. செருகுவதற்கு Enter அழுத்தவும்.",
   "listStatus_one": "{{count}} தொகுதிக் கட்டளை கிடைக்கிறது",
@@ -27,7 +28,10 @@
   "suggested": "பரிந்துரைகள்",
   "newMark": "புதியது",
   "appMark": "செயலி · {{app}}",
+  "pluginMark": "பக்கச் செயலி · {{app}}",
   "appBlockDescription": "{{app}} செயலி தனது சொந்தச் சட்டகத்தில் காட்டும் தொகுதி.",
+  "pluginBlockDescription": "{{app}} செயலி தனது சொந்தச் சட்டகத்தில் காட்டும் தொகுதி.",
   "appActionDescription": "{{app}} இன் ஒரு செயலை இங்கே இயக்குகிறது.",
+  "pluginActionDescription": "{{app}} இன் ஒரு செயலை இங்கே இயக்குகிறது.",
   "betaMark": "பீட்டா"
 }

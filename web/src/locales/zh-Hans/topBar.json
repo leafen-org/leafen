@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "此服务器不发送邮件，请使用其所在行的“拷贝邀请链接”转交邀请链接。",
     "inviteMailNoLinkDetail": "此服务器没有公共地址，因此邮件中没有链接：请使用其所在行的“拷贝邀请链接”转交链接。",
     "inviteMailLimitedDetail": "已超出邀请邮件上限，因此未发送邮件：请使用其所在行的“拷贝邀请链接”转交邀请链接。",
+    "inviteMailLaterDetail": "已超出邀请邮件数量上限，因此邮件会在稍后（约 {{time}}）发送。若要更快通知他们，请使用其所在行的“拷贝邀请链接”来转发邀请链接。",
     "inviteMailFailedDetail": "邀请邮件无法发送，请使用其所在行的“拷贝邀请链接”转交邀请链接。"
   },
   "user": "用户",
@@ -103,7 +104,7 @@
     "unknown": "分享或发布到网络上"
   },
   "landingBanner": {
-    "text": "新的工作空间成员会从此页面开始",
+    "text": "你邀请的人会首先看到此页面",
     "change": "更改页面"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "仅在此计算机上打开；其他人都还看不到。",
+    "loopback_away": "仅在运行 Leafen 的电脑上打开；其他人目前还看不到。",
     "home": "仅在此网络上打开；网络外的人都还看不到。"
   },
   "requestEdit": "请求编辑权限",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "无法找到此页面。",
   "editRequest_failed": "请求未能发出。请再试一次。",
   "guestInviteNeedsApproval": "只有工作空间所有者才能邀请访客。请联系所有者添加他们。",
-  "requestGuestInvite": "请求所有者",
-  "guestInviteRequested": "已请所有者邀请 {{name}}",
+  "guestInviteRequested": "已为 {{name}} 申请访问权限",
   "inviteFailed": "处理邀请失败",
   "inviteFailedOk": "OK",
   "email": "通过电子邮件邀请",
   "emailNotSent": "未发送邮件",
+  "emailLater": "邮件约在 {{time}} 发送",
   "emailNoLink": "邮件中没有链接",
   "fullAccessDescription": "编辑、建议、评论和共享",
   "canEditDescription": "编辑、建议和评论",
@@ -263,7 +265,9 @@
   "discardInvite": "是",
   "keepInvite": "取消",
   "appManaged": "由应用管理",
+  "platformManaged": "由应用管理",
   "openApp": "打开应用",
+  "platformOpen": "打开应用",
   "copiedRestrictedPageLink": "已拷贝链接。只有已拥有访问权限的人才能打开。",
   "copiedPageLinkWebLinkOn": "已拷贝链接。只有已拥有访问权限的人才能打开；如需公开链接，请使用“分享”中的“拷贝链接”。",
   "copiedPrivatePageLink": "已拷贝链接。在你分享此页面之前，只有你能打开。",
@@ -354,5 +358,35 @@
   "shareOffline": {
     "title": "未连接到服务器",
     "body": "重新连接后即可更改分享和发布设置。"
+  },
+  "splitBand": {
+    "blockMove": "此页面与{{other}}之间的一次移动失败且无法撤销，因此服务器管理员保持原状。",
+    "workspaceMove": "将此页面移动到另一个工作空间的操作失败且无法撤销，因此服务器管理员保持原状。",
+    "blockMoveGivenUp": "在此页面与{{other}}之间移动区块失败，且未能全部放回原位。区块保持如下状态：",
+    "blockCopyGivenUp": "向此页面复制区块失败，且未能移除全部已复制的区块。以下区块仍然保留：",
+    "moveStopped": "移动失败，且未能全部还原。仍留在{{place}}末尾的内容：{{parts}}",
+    "copyStopped": "复制失败，且未能移除全部已复制的内容。仍留在{{place}}中的内容：{{parts}}",
+    "side": "在{{place}}中：{{parts}}",
+    "sideLast": "在{{place}}的末尾：{{parts}}",
+    "otherPage": "另一个页面",
+    "otherWorkspace": "另一个工作空间",
+    "untitledPage": "新页面",
+    "untitledWorkspace": "无标题工作空间",
+    "databaseGroup": "“{{name}}”的{{parts}}",
+    "databaseGroupUnnamed": "数据库的{{parts}}",
+    "part": {
+      "blocks_other": "{{count}} 个区块",
+      "database": "数据库本身",
+      "views_other": "{{count}} 个视图",
+      "properties_other": "{{count}} 个属性",
+      "rows_other": "{{count}} 行",
+      "databaseParts_other": "{{count}} 个其他部分",
+      "pages": "页面",
+      "content": "页面内容",
+      "comments": "评论",
+      "databases": "数据库",
+      "files": "文件",
+      "other": "其他记录"
+    }
   }
 }

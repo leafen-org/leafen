@@ -2,12 +2,13 @@
 // Packs the Office Editor's package for the app catalog: this folder's package
 // files, with the ones it takes from elsewhere in Leafen's source, which keeps
 // each once — the file preview's light view (internal/app/documentpreview:
-// light.js, its sheet view and style, and the engines in vendor/, each beside
-// its license), which the app reads a file with where it doesn't edit it, and
-// the Hangul app's Noto Sans KR (SIL OFL 1.1, with its license), which it hands
-// its engines for the Hangul they don't draw. They are the package's own files,
-// so its fingerprint and signature cover them. The same source packs the same
-// bytes.
+// light.js, its sheet view, the cell formats it draws and its style — the
+// files named light* — and the engines in vendor/, each beside its license),
+// which the app reads a file with where it doesn't edit it.
+// They are the package's own files, so its fingerprint and signature cover
+// them. The same source packs the same bytes, and the same files the
+// office carries as its Word, Excel and PowerPoint engines
+// (internal/drive/engine_packages.go).
 //
 //	node catalog-apps/office-editor/build-package.mjs [<package.leafenapp>] [--leafen <leafen binary>]
 //
@@ -36,16 +37,12 @@ try {
     cpSync(from, target, { recursive: true })
   }
   const preview = join(product, 'internal/app/documentpreview')
-  for (const file of ['light.js', 'light-sheet.js', 'light.css']) borrow(join(preview, file), file)
+  // The light view's own files are named light*, beside it at the folder's top.
+  for (const file of readdirSync(preview, { withFileTypes: true })) {
+    if (file.isFile() && file.name.startsWith('light')) borrow(join(preview, file.name), file.name)
+  }
   mkdirSync(join(stage, 'ui/vendor'), { recursive: true })
   for (const name of readdirSync(join(preview, 'vendor'))) borrow(join(preview, 'vendor', name), join('vendor', name))
-  const hwp = join(product, 'internal/app/builtinapps/hwp-viewer/ui/vendor')
-  const studio = readdirSync(hwp).filter((name) => name.startsWith('rhwp-studio-'))
-  if (studio.length !== 1) throw new Error(`expected one rhwp-studio in ${hwp}`)
-  mkdirSync(join(stage, 'ui/fonts'), { recursive: true })
-  for (const file of ['NotoSansKR-Regular.woff2', 'NotoSansKR-Bold.woff2', 'LICENSE-OFL-1.1.txt']) {
-    borrow(join(hwp, studio[0], 'fonts', file), join('fonts', file))
-  }
   const build = ['app', 'build', stage, '--output', out]
   if (leafen) execFileSync(leafen, build, { stdio: 'inherit' })
   else execFileSync('go', ['run', './cmd/leafen', ...build], { cwd: product, stdio: 'inherit' })

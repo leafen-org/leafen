@@ -8,6 +8,8 @@ import { isPackagedClient } from "@/lib/packagedClient";
 import { serverOrigin, setEarlierAddresses, setPublishedAddress } from "@/lib/serverOrigin";
 import { activePair, followPair, openAtPair, pairPageUrl, servesAsPrimary } from "@/lib/standbyPair";
 import { onWindowReturn } from "@/lib/windowReturn";
+import { onServerStandingChanged } from "@/lib/serverStandingEvents";
+import { serverBandOf } from "../../../../shared-web/src/serverStanding";
 import { useAddressNotLeafen } from "@/lib/addressNotLeafen";
 import { useAddressCarry } from "@/lib/addressCarry";
 import { AddressCarryBand } from "./AddressCarryBand";
@@ -15,7 +17,8 @@ import type { Session } from "@/types";
 import type { WorkspaceMoveOut } from "@/workspaceMoveApi";
 import styles from "../admin/BackupFailureNotice.module.css";
 
-// A pause is looked at again this often, as it ends by itself.
+// A pause is looked at again this often, as it ends by itself, and at once
+// when the server's change socket says whether it takes changes moved.
 const PAUSE_CHECK_MS = 15_000;
 
 type Pair = { moved: boolean; movedTo: string; paused: boolean; standbyOf: string; tookOver: string };
@@ -38,7 +41,7 @@ export function useServerPair(): Pair | null {
   useEffect(() => {
     let live = true;
     const topic = `server-pair:${serverOrigin()}`;
-    const read = () => fetchRuntimeConfig({ within: PAUSE_CHECK_MS }).then(async ({ config, unreachable }) => {
+    const read = (anew = false) => fetchRuntimeConfig(anew || { within: PAUSE_CHECK_MS }).then(async ({ config, unreachable }) => {
       // A server whose data moved names no pair any more; the one kept is where it went.
       const other = activePair(config.pairAddress ?? "", !unreachable && config.serverMoved !== true);
       const away = unreachable === true || (config.serverMoved === true && config.movedTo === other);
@@ -70,8 +73,10 @@ export function useServerPair(): Pair | null {
     // asked within the wait (2026-11-13: read again 300 ms after the start
     // had): the settings read before signing in can be from before a
     // takeover, and show a band that isn't so any more.
-    const stop = followAcrossTabs(topic, PAUSE_CHECK_MS, read, heard, { now: true });
-    return () => { live = false; stop(); };
+    const stop = followAcrossTabs(topic, PAUSE_CHECK_MS, () => read(), heard, { now: true });
+    // Whether the server takes changes moved, as its change socket says: read at once.
+    const stopStanding = onServerStandingChanged(() => void read(true).catch(() => undefined));
+    return () => { live = false; stop(); stopStanding(); };
   }, []);
   return pair;
 }
@@ -82,11 +87,10 @@ export function useServerPair(): Pair | null {
  * weren't saved while that notice said they would be sent).
  */
 export function serverRefusal(pair: Pair | null): "moved" | "paused" | "standby" | null {
-  // A server its standby took over from won't take them when it comes back.
-  if (pair?.moved || pair?.tookOver) return "moved";
-  if (pair?.paused) return "paused";
-  // A standby takes none of its own: the primary's data replaces its own.
-  return pair?.standbyOf ? "standby" : null;
+  // A server its standby took over from won't take them when it comes back;
+  // a standby takes none of its own, as the primary's data replaces its own.
+  if (pair?.tookOver) return "moved";
+  return serverBandOf(pair)?.kind ?? null;
 }
 
 /**
@@ -142,21 +146,24 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
       </div>
     );
   }
-  if (pair?.moved) {
+  // The server's own standing, read as every app's screens read it (shared-web/src/serverStanding.ts).
+  const band = serverBandOf(pair);
+  if (band?.kind === "moved") {
     // With no address to open, the band says where to go on (2026-11-11: a
     // pair with no outside address left the old primary saying only "moved").
-    const text = t(pair.movedTo ? "serverMoved.text" : "serverMoved.textNoAddress");
+    const movedTo = band.address;
+    const text = t(movedTo ? "serverMoved.text" : "serverMoved.textNoAddress");
     return (
       <div className={styles.notice} role="alert" data-server-moved>
         <span className={styles.text} title={text}>{text}</span>
-        {pair.movedTo ? (
-          <a className={styles.action} href={pair.movedTo} rel="noreferrer"
-            onClick={(event) => goOnAt(event, pair.movedTo, () => openMovedServer(pair.movedTo))}>{t("serverMoved.open")}</a>
+        {movedTo ? (
+          <a className={styles.action} href={movedTo} rel="noreferrer"
+            onClick={(event) => goOnAt(event, movedTo, () => openMovedServer(movedTo))}>{t("serverMoved.open")}</a>
         ) : null}
       </div>
     );
   }
-  if (pair?.paused) {
+  if (band?.kind === "paused") {
     const text = t("serverMoved.paused");
     return (
       <div className={styles.notice} role="alert" data-server-paused>
@@ -164,8 +171,8 @@ export function useServerMovedNotice(session: Session, workspaceId: string | und
       </div>
     );
   }
-  if (pair?.standbyOf) {
-    const primary = /^https?:\/\//u.test(pair.standbyOf) ? pair.standbyOf : "";
+  if (band?.kind === "standby") {
+    const primary = band.address;
     const text = primary ? t("serverMoved.standbyOf", { address: primary }) : t("serverMoved.standby");
     // The primary's own front page: its pages and sign-ins aren't this server's.
     return (

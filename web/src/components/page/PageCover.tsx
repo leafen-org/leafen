@@ -22,6 +22,7 @@ import { coverDownloadable, downloadPageCover } from "./pageCoverDownload";
 import { coverGradientImage } from "./coverGradient";
 import styles from "./PageCover.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { useHoverStillPart } from "@/lib/pointerHover";
 
 function clampPosition(value: number) {
   return Math.max(0, Math.min(100, Math.round(value)));
@@ -55,6 +56,8 @@ export function PageCover({
   const [menuOpen, setMenuOpen] = useState(false);
   const [presentationPending, setPresentationPending] = useState(false);
   const coverRef = useRef<HTMLDivElement>(null);
+  // Its tools wait on the pointer's still mark it carries (heldHover.css).
+  useHoverStillPart(coverRef);
   const changeButtonRef = useRef<HTMLButtonElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startPosition: number; height: number } | null>(null);

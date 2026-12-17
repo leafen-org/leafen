@@ -23,6 +23,7 @@
   "loading": "Läser in uppgifter …",
   "failed": "Det gick inte att läsa in uppgifterna.",
   "tryAgain": "Försök igen",
+  "viewsFailed": "Det gick inte att läsa in dina sparade vyer. Det här är standardvyn.",
   "couldntSave": "Det gick inte att spara.",
   "orderFull": "Den här vyn kan inte ta emot fler manuellt placerade uppgifter, så den här platsen sparades inte.",
   "couldntCreate": "Det gick inte att skapa uppgiften",

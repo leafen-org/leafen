@@ -7,12 +7,13 @@ import {
 } from "./diagnosticTrace";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
 import { errorField } from "./errorField";
+import { rootPagesPath } from "./pagesAddressSpace.mjs";
 
 // The repository's bug form (.github/ISSUE_TEMPLATE/bug_report.yml), where bug
 // reports go (CONTRIBUTING.md), as the server's bug_report_form.json names it
 // for an agent's report (leafen_bug_report) too. Its fields are filled by
 // their ids with what the app knows safely — the version, the system and
-// client, the error's reference, class and route pattern — never page
+// client, the part of Leafen, the error's reference, class and route pattern — never page
 // content, addresses or anything personal; nothing is sent until the person
 // submits the form.
 const REPORT_URL = bugReportForm.newIssue;
@@ -51,7 +52,8 @@ function safeVersion(value: unknown) {
 
 function routePattern(value: unknown) {
   if (typeof value !== "string") return "other";
-  const pathname = value.split(/[?#]/, 1)[0] ?? "";
+  // Under the pages' own /pages/ as at the root's address (pagesAddressSpace.mjs).
+  const pathname = rootPagesPath(value.split(/[?#]/, 1)[0] ?? "");
   if (pathname === "/") return "/";
   if (pathname === "/site" || pathname.startsWith("/site/")) return "/site/:slug";
   if (pathname === "/p" || pathname.startsWith("/p/")) return "/p/:pageId";
@@ -120,6 +122,8 @@ export function errorReportUrl(input: ErrorReportInput) {
   url.searchParams.set("template", REPORT_FORM);
   url.searchParams.set("version", safeVersion(packageMetadata.version));
   url.searchParams.set("system", `${osFamily(input.userAgent)} · ${clientKind(input.userAgent)}`);
+  // The form's part of Leafen: the pages (the services' screens name theirs, shared-web reportIssue.tsx).
+  url.searchParams.set("service", "Pages");
   url.searchParams.set("details", details.join("\n"));
   return url.toString();
 }

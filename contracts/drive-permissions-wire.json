@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-permissions",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "permissionsList", "tsName": "list", "name": "permissions.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/permissions" }, "answer": "PermissionList" },
+    { "goName": "permissionsGet", "tsName": "get", "name": "permissions.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" }, "answer": "Permission" },
+    { "goName": "permissionsCreate", "tsName": "create", "name": "permissions.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/permissions" }, "answer": "Permission" },
+    { "goName": "permissionsUpdate", "tsName": "update", "name": "permissions.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" }, "answer": "Permission" },
+    { "goName": "permissionsDelete", "tsName": "delete", "name": "permissions.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" } }
+  ],
+  "records": [
+    {
+      "goName": "permissionWire",
+      "tsName": "Permission",
+      "about": "Who has an item and how, as Google Drive's Permission resource.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#permission\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"user\" | \"group\" | \"domain\" | \"anyone\"" },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"owner\" | \"organizer\" | \"fileOrganizer\" | \"writer\" | \"commenter\" | \"reader\"" },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean", "about": "A target audience's that was deleted: it opens the item to no one." },
+        { "goName": "PendingOwner", "jsonName": "pendingOwner", "goType": "bool", "tsType": "boolean" },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "PendingInvite", "jsonName": "pendingInvite", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "*int", "tsType": "number", "optional": true, "about": "How many people are in the group it is given to." },
+        { "goName": "Domain", "jsonName": "domain", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "AllowFileDiscovery", "jsonName": "allowFileDiscovery", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "ExpirationTime", "jsonName": "expirationTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LeafenOwnsFolder", "jsonName": "leafenOwnsFolder", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Whose folder the item is in: their access goes with the folder." },
+        { "goName": "PermissionDetails", "jsonName": "permissionDetails", "goType": "[]permissionDetailWire", "tsType": "PermissionDetail[]" }
+      ]
+    },
+    {
+      "goName": "permissionDetailWire",
+      "tsName": "PermissionDetail",
+      "fields": [
+        { "goName": "PermissionType", "jsonName": "permissionType", "goType": "string", "tsType": "string" },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "string" },
+        { "goName": "Inherited", "jsonName": "inherited", "goType": "bool", "tsType": "boolean" },
+        { "goName": "InheritedFrom", "jsonName": "inheritedFrom", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "permissionListWire",
+      "tsName": "PermissionList",
+      "about": "Who has an item, its owner first, then its own permissions and those it\ntakes from the folders above it: the whole list until a page's size is\nasked for.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#permissionList\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Permissions", "jsonName": "permissions", "goType": "[]permissionWire", "tsType": "Permission[]" }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,7 @@ import (
 // who isn't the administrator, never does; and the server, as it starts,
 // names no route it would refuse for having no class.
 func TestRouteClasses(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the check starts the server program; skipped with -short")
 	}

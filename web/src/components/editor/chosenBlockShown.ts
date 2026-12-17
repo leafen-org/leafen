@@ -1,4 +1,5 @@
 import { scrollIntoViewNearest } from "@/lib/scrollIntoViewNearest";
+import { blockAnchorId } from "./blockHandleModel";
 import { occurrenceBlockId } from "./blockOccurrences";
 
 /**
@@ -10,8 +11,18 @@ import { occurrenceBlockId } from "./blockOccurrences";
  */
 export const CHOSEN_BLOCK_ROOM = 64;
 
-/** Where a chosen block is drawn: a block a synced copy draws again, there (blockOccurrences). */
+/**
+ * Where a chosen block is drawn: a block a synced copy draws again, there
+ * (blockOccurrences). One drawn where it stands itself is found by its
+ * frame's anchor, which the document finds at once: looked for by its marks,
+ * a page of 30,000 lines was gone through whole at each ↑ or ↓ that moved the
+ * choice near its foot, some 40 ms of the key at CPU ×2.
+ */
 export function chosenBlockDrawn(root: Element | null, at: string) {
+  const own = root && !at.includes("/") ? root.ownerDocument.getElementById(blockAnchorId(at)) : null;
+  const drawn = own?.closest<HTMLElement>("[data-native-occurrence]");
+  if (own && drawn && root?.contains(drawn) && drawn.dataset.nativeOccurrence === at
+    && drawn.querySelector("[data-block-id]") === own) return own;
   return root?.querySelector<HTMLElement>(`[data-native-occurrence="${CSS.escape(at)}"] [data-block-id]`)
     ?? root?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(occurrenceBlockId(at))}"]`) ?? null;
 }

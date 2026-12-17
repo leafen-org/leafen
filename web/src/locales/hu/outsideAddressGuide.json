@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Első lépések",
     "unreachable": "Ez a webhely nem érhető el",
-    "chatApp": "Claude",
+    "chatApp": "AI-app",
     "chatAsk": "Keresd meg a múlt heti megbeszélés jegyzeteit a Leafenben",
     "chatAnswer": "Megtaláltam őket a Leafen „Megbeszélésjegyzetek” oldalán"
   }

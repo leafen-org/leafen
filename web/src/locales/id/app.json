@@ -2,6 +2,7 @@
   "loading": "Memuat",
   "startingOnDevice": "Memulai Leafen di perangkat ini…",
   "updatingOnDevice": "Memperbarui Leafen di perangkat ini…",
+  "waitingOnDevice": "Menunggu program lain selesai menggunakan data Leafen…",
   "keychainAsking": "macOS menanyakan apakah Leafen boleh menggunakan keychain Anda. Jawab di sana untuk melanjutkan.",
   "appUpdate": {
     "ready": "Leafen {{version}} sudah siap. Pembaruan diterapkan saat Anda memulai ulang aplikasi.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} sudah tersedia. Leafen yang dibuka dari image disk atau dari hasil unduhan tidak dapat memperbarui dirinya sendiri: pindahkan ke folder Applications lalu buka lagi.",
     "insideZip": "Leafen {{version}} sudah tersedia. Leafen yang dibuka dari dalam zip tidak dapat memperbarui dirinya sendiri: ekstrak zip-nya, lalu buka Leafen dari folder hasil ekstrak.",
     "folderLocked": "Leafen {{version}} sudah tersedia. Pengguna ini tidak dapat mengubah folder tempat Leafen berada, jadi unduh versi baru dan gantikan Leafen dengannya.",
+    "update": "Perbarui",
+    "serverNewer": "Server ini menjalankan Leafen {{version}}. Perbarui aplikasi agar dapat mengikuti fitur dan tautan barunya.",
+    "serverNewerHere": "Server ini menjalankan Leafen {{version}}, yang lebih baru dari aplikasi ini. Memperbarui aplikasi mungkin akan membuka alamat ini.",
+    "serverNewerNone": "Server ini menjalankan Leafen {{version}}. Belum ada versi aplikasi ini yang lebih baru.",
     "dismiss": "Tutup"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Di sini Leafen hanya terhubung ke alamat yang aman (https://), sehingga tidak dapat menjangkau {{host}}. Masukkan alamat https server.",
         "otherServer": "{{host}} adalah server Leafen lain. Masukkan alamat baru server ini.",
         "unproven": "{{host}} tidak menunjukkan bahwa itu server ini, jadi tab ini tidak mengirim apa pun ke sana. Periksa alamatnya bersama administrator.",
+        "locked": "Perubahan yang terkunci dengan frasa sandi Anda di perangkat ini tidak dapat ikut ke {{host}}. Buka kuncinya terlebih dahulu untuk membawanya, atau tekan sekali lagi untuk melanjutkan tanpanya.",
+        "services": "File yang diubah secara offline di browser ini belum ada di server. File tersebut tetap di alamat ini dan tidak dapat ikut ke {{host}}. Tekan sekali lagi untuk melanjutkan tanpanya.",
         "unsent": "Sebagian perubahan dari tab ini belum sampai ke {{host}}. Coba lagi; sampai saat itu, perubahan tersebut tetap tersimpan di tab ini.",
         "failed": "Tidak dapat membuka halaman ini di {{host}}. Coba lagi."
       }

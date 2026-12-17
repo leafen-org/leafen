@@ -1,6 +1,7 @@
 import { NODE_VIEWS_DRAWN_EVENT } from "@/components/editor/nativeTiptapLiveState";
 import { actedSince } from "./actedSince";
 import { afterStart, whenIdle } from "./startSettled";
+import { holdsMoreElementsThan } from "./elementCount";
 
 /**
  * On a large page, every piece of the bundled faces its text is drawn in is
@@ -37,7 +38,7 @@ const PAUSE_MS = 1_500;
 
 let warming = false;
 
-const largePage = () => document.getElementsByTagName("*").length >= LARGE_PAGE_ELEMENTS;
+const largePage = () => holdsMoreElementsThan(document, LARGE_PAGE_ELEMENTS - 1);
 
 const unquoted = (family: string) => family.trim().replace(/^["']|["']$/gu, "");
 const groupOf = (family: string, style: string, weight: string) =>

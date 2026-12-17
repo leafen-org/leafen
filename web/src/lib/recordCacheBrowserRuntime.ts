@@ -253,10 +253,16 @@ async function openUnderCustody(
   if (custody.kind === "network-only") return { kind: "network-only" };
   if (custody.kind === "unavailable") return { kind: "unavailable" };
 
+  let runtime: RecordCacheBrowserRuntime | null = null;
   const rawStorage = createIndexedDbRecordCacheStorage({
     ...(options.factory === undefined ? {} : { factory: options.factory }),
     maxDatabaseNameCharacters: options.bounds.database.maxDatabaseNameCharacters,
     name: storageName,
+    // The store went under it, with its key perhaps: it is opened from its start again when next asked for.
+    onLost() {
+      void runtime?.dispose();
+      options.onCustodyInvalidated?.();
+    },
   });
   if (!rawStorage) return { kind: "unavailable" };
   try {
@@ -276,16 +282,8 @@ async function openUnderCustody(
       bounds: options.bounds.storage,
       schemaVersion: options.schemaVersion,
     });
-    return {
-      kind: "ready",
-      runtime: createReadyRuntime(
-        cache,
-        rawStorage,
-        options,
-        locks,
-        migrationLockName,
-      ),
-    };
+    runtime = createReadyRuntime(cache, rawStorage, options, locks, migrationLockName);
+    return { kind: "ready", runtime };
   } catch (cause) {
     rawStorage.close();
     throw cause;

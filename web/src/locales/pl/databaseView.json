@@ -47,7 +47,7 @@
     "send_email": "Wyślij e-mail",
     "send_webhook": "Wyślij webhook",
     "send_slack": "Wyślij powiadomienie Slack do…",
-    "run_app_action": "Uruchom akcję aplikacji"
+    "run_app_action": "Uruchomienie akcji wtyczki"
   },
   "actionHeadings": {
     "open": "Otwórz {{target}}",
@@ -164,7 +164,7 @@
     "send_email": "wyślij e-mail",
     "send_webhook": "wyślij webhook",
     "send_slack": "wyślij wiadomość Slack",
-    "run_app_action": "uruchom akcję aplikacji",
+    "run_app_action": "uruchomienie akcji wtyczki",
     "editThisPage": "edytuj tę stronę",
     "archivePages": "archiwizuj strony",
     "setPageIcon": "edytuj ikonę strony"
@@ -179,6 +179,10 @@
     "webhooks_off": "Webhooki z automatyzacji są wyłączone w ustawieniach tej przestrzeni roboczej. Włącz je, a następnie włącz automatyzację ponownie.",
     "email_off": "Ten serwer nie wysyła jeszcze wiadomości e-mail. Administrator skonfiguruje pocztę w sekcji Administracja serwerem → Dostarczanie wiadomości e-mail albo usuń krok z e-mailem; następnie włącz to ponownie.",
     "unknown": "Automatyzacja zatrzymała się z powodu błędu. Otwórz ją, sprawdź, a następnie włącz ponownie."
+  },
+  "automationPausedReasonAt": {
+    "action": "Nie można uruchomić akcji {{number}}. Napraw ją, a potem włącz automatyzację ponownie.",
+    "delivery": "Nie udało się wysłać powiadomienia, e-maila ani webhooka akcji {{number}} po kilku próbach. Sprawdź, dokąd ma trafić, i włącz automatyzację ponownie."
   },
   "automationSaveFailed": "Nie udało się zapisać automatyzacji",
   "automationTrigger": "Wyzwalacz",
@@ -961,9 +965,9 @@
   "recipientMe": "Ja",
   "removeRecipient": "Usuń {{name}}",
   "recipientsClear": "Usuń wszystkich",
-  "appForAction": "Aplikacja dla akcji {{number}}",
-  "appActionForAction": "Działanie aplikacji dla akcji {{number}}",
-  "chooseApp": "Wybierz aplikację",
+  "appForAction": "Wtyczka dla akcji {{number}}",
+  "appActionForAction": "Akcja wtyczki dla akcji {{number}}",
+  "chooseApp": "Wybierz wtyczkę",
   "appActionExternal": "Ta akcja może wpływać na rzeczy poza Leafen, np. wysyłanie wiadomości e-mail.",
   "noCardPreview": "Brak",
   "clearSelection": "Wyczyść zaznaczenie",
@@ -1241,7 +1245,7 @@
     "open_url": "Otwórz URL",
     "send_slack": "Wyślij powiadomienie Slack do…",
     "define_variables": "Zdefiniuj zmienne",
-    "run_app_action": "Uruchom akcję aplikacji"
+    "run_app_action": "Uruchom akcję wtyczki"
   },
   "editPropertySentence": "Ustaw {{property}} na {{value}}",
   "editPropertyClearSentence": "Wyczyść {{property}}",

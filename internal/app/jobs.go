@@ -116,7 +116,8 @@ func (r *durableJobRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel = cancel
 	r.done = make(chan struct{})
-	go r.run(ctx, r.done)
+	// A defect in the loop past any job's turn starts it again (panic_guard.go).
+	go runGuardedLoop(ctx, r.app, "durable job runner", r.done, r.run)
 }
 
 func (r *durableJobRunner) Shutdown(ctx context.Context) error {
@@ -162,7 +163,9 @@ func (r *durableJobRunner) fail(id string, reference string, errorCode string) e
 	return err
 }
 
-func (r *durableJobRunner) apply(ctx context.Context, id string) error {
+// applyKind runs one window of a job's work by its kind; apply runs it
+// (jobs_defect.go).
+func (r *durableJobRunner) applyKind(ctx context.Context, id string) error {
 	job, err := loadStoredJob(r.app, id, "")
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && job.Status != durableJobStatusQueued) {
 		return nil
@@ -253,13 +256,17 @@ func (r *durableJobRunner) create(event *core.RequestEvent) error {
 	}
 	var input jobInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the job details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the job details.", bodyRefusalReason("job", err)))
 	}
 	input.Kind = strings.TrimSpace(input.Kind)
 	input.PageID = strings.TrimSpace(input.PageID)
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if input.Kind != pageCheckpointJobKind || input.PageID == "" || input.RequestID == "" || len([]rune(input.RequestID)) > maxDurableJobRequestIDRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the job details.")
+		problem := firstNonempty(identifierFieldProblem("pageId", input.PageID, maxWorkspacePermissionIdentifierLength, true), newIDProblem("requestId", input.RequestID, maxDurableJobRequestIDRunes))
+		if input.Kind != pageCheckpointJobKind {
+			problem = fmt.Sprintf("kind is %s, not %.80q", pageCheckpointJobKind, input.Kind)
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the job details.", problem))
 	}
 
 	requestHash := jobRequestHash(input)
@@ -378,17 +385,28 @@ func (r *durableJobRunner) response(id string, owner string, duplicate bool) (jo
 	if err != nil {
 		return jobResponse{}, err
 	}
+	// Whether POST /jobs/{id}/retry and /cancel take it, which take a page's
+	// checkpoint alone (jobs_control.go): an export, an import and a backup say
+	// theirs at their own reads, and a move, a copy or a wiki change is asked
+	// for anew.
+	controlled := job.Kind == pageCheckpointJobKind
 	response := jobResponse{
 		ID: job.ID, Kind: job.Kind, PageID: job.PageID, RequestID: job.RequestID,
 		Status: job.Status, ErrorCode: job.ErrorCode,
 		DiagnosticReference: job.DiagnosticReference, Duplicate: duplicate,
 		ChunkCount: job.ChunkCount,
-		CanRetry:   job.Status == durableJobStatusFailed, // a person's retry restores its attempts (jobs_control.go)
-		CanCancel:  job.Status == durableJobStatusQueued,
+		CanRetry:   controlled && job.Status == durableJobStatusFailed, // a person's retry restores its attempts (jobs_control.go)
+		CanCancel:  controlled && job.Status == durableJobStatusQueued,
 		Progress: jobProgress{
 			Cursor: job.Cursor, ProcessedItems: job.Processed, TotalItems: job.Total,
 			Attempt: job.Attempt, MaxAttempts: job.MaxAttempts,
 		},
+	}
+	// A move of blocks or of a database that failed and couldn't all be taken back says what stayed where.
+	if job.Kind == blockMoveJobKind && job.Status == durableJobStatusFailed {
+		if _, response.Message, err = blockMoveSplitAnswer(r.app, job.ID, job.Owner); err != nil {
+			return jobResponse{}, err
+		}
 	}
 	var effect storedJobEffect
 	err = r.app.DB().NewQuery(`

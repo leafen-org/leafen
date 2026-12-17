@@ -17,10 +17,10 @@ import { readDatabaseRowPage } from "@/databaseRowPageApi";
 import { duplicateRowAsRead } from "@/lib/rowActionAsRead";
 import { keptSentFor } from "@/lib/keptSentFor";
 import { newId } from "@/lib/ids";
+import { pageChangePressed } from "@/lib/pageStateMade";
 import { holdOwnWrite } from "@/lib/ownWritesInFlight";
 import { noteOwnLockFlip } from "@/lib/ownLockFlips";
-import { notePageChangeStep } from "@/components/editor/pageUndo";
-import { presentationBefore, type PagePresentationChange } from "@/components/page/pagePresentation";
+import { noteCopyStep, notePageChange } from "@/components/editor/pageChangeSteps";
 import { duplicateNativePage, pageCopyId, shownPageCopy, type PageDuplicationOptions } from "@/lib/pageDuplicationService";
 import { upsertBootstrapPage } from "@/lib/bootstrapPageProjection";
 import { pageBodyReads } from "@/lib/pageBodyStats";
@@ -34,6 +34,11 @@ import { noteTrashMove } from "@/lib/pageTrashMoves";
 import { dropTypedPageTitle, knownPageName, showTypedPageTitle, typedPageTitle } from "@/lib/pageNames";
 import { notePageWriteOnItsWay, sendTypedPageTitles } from "@/lib/pageKindChange";
 import { typedChangeIdFor } from "@/lib/typedDraftSender";
+
+/** What a change sets of a page but its name — its look, its place, its lock, the archive, the trash — or undefined for a name alone. */
+function besideName({ title: _title, titleSpans: _spans, ...rest }: NativePageMetadataChange): NativePageMetadataChange | undefined {
+  return Object.keys(rest).length ? rest : undefined;
+}
 
 /** Whether a change puts the page elsewhere: under another page or teamspace, or at another place among its neighbours. */
 function changesPlace(change: NativePageMetadataChange, from: Page): boolean {
@@ -77,8 +82,8 @@ export function usePageMenuActions({
 }) {
   const lifecycleGeneration = useRef(0);
   const metadataQueues = useRef(new Map<string, Promise<void>>());
-  // Each page's settings changes made here not yet answered, oldest first.
-  const unanswered = useRef(new Map<string, string[]>());
+  // Each page's settings changes made here not yet answered, oldest first; `shown`, what each shows from its press.
+  const unanswered = useRef(new Map<string, { id: string; shown?: NativePageMetadataChange }[]>());
   const latestPages = useRef(new Map<string, Page>());
   // A caller may hold the record it was given when the page first showed;
   // a change starts from the newest record of the page instead.
@@ -117,6 +122,14 @@ export function usePageMenuActions({
     return currentPageId === pageId;
   }
 
+  // A page as an earlier change's turn draws it (`mutationId`), with the changes made since over it: a ⌘Z right after
+  // an icon, a move, a lock or an archive shows at its press, and stays shown as that one's own save is answered. With
+  // none named, every change waiting.
+  function withLaterChanges(drawn: Page, mutationId?: string) {
+    const waiting = unanswered.current.get(drawn.id) ?? [], at = waiting.findIndex(({ id }) => id === mutationId);
+    return waiting.slice(at + 1).reduce((page, { shown }) => (shown ? optimisticPageMetadata(page, shown, session.user.id) : page), drawn);
+  }
+
   function enqueueMetadata<T>(pageId: string, operation: () => Promise<T>) {
     const previous = metadataQueues.current.get(pageId) ?? Promise.resolve();
     const current = previous.catch(() => undefined).then(operation);
@@ -128,13 +141,30 @@ export function usePageMenuActions({
     return current;
   }
 
-  function changePageMetadata(
+  // A person's change to a page, from whichever menu, the sidebar or its head, is one step of ⌘Z, noted here where
+  // every one is written (notePageChange); what is a part of another step is written as that (asPartOfStep).
+  function changePageMetadata(page: Page, change: NativePageMetadataChange, signal?: AbortSignal, titleBase?: PageTitleBase) {
+    const before = withLaterChanges(newestPage(page)), saving = writePageMetadata(page, change, signal, titleBase);
+    notePageChange(before, change, saving, (made) => writePageMetadata(page, made), { userId: session.user.id, holdsOpenPage: holdsOpenPage(page.id),
+      inTitle: titleBase !== undefined });
+    return saving;
+  }
+
+  function writePageMetadata(
     page: Page,
-    change: NativePageMetadataChange,
-    signal?: AbortSignal,
+    asked: NativePageMetadataChange,
+    caller?: AbortSignal,
     titleBase?: PageTitleBase,
   ) {
     const generation = lifecycleGeneration.current, by = session.user.id;
+    // A title typed and kept on this device goes as the change its record names (lib/typedDraftSender.ts).
+    const mutationId = (asked.title === undefined ? undefined : typedChangeIdFor(page.id)) ?? newId();
+    const queued = newestPage(page);
+    // A lock, an archive, a move and the trash are kept with when they were pressed (lib/pageStateMade.ts).
+    const { change, ...pressed } = pageChangePressed(withLaterChanges(queued), asked, mutationId);
+    // A name typed on gives up the save of the one before it. Any other change is a press, made whatever the menu or the
+    // row it was pressed on went on to meanwhile.
+    const signal = change.title === undefined ? undefined : caller;
     // A lock changed here reopens the page's room for this tab too, as a
     // move to or out of the trash does, which turns it read-only or editable
     // (lib/ownLockFlips.ts).
@@ -147,24 +177,37 @@ export function usePageMenuActions({
     const madeOn = (current: Page) => ({ ...pageMetadataBaseline(current), ...titleBase });
     // Kept on this device as it is made, though the page's earlier change
     // isn't answered yet: one waiting behind it was lost when the page went
-    // meanwhile (as the content graph's writes, 2026-11-04). A change that
+    // meanwhile (as the content graph's writes, 2026-11-04). A name that
     // may be called off (a signal) waits its turn to be kept. A wiki's page's
     // goes so too, sent as its wiki database's page (sendKeptPageMetadata).
-    // A title typed and kept on this device goes as the change its record names (lib/typedDraftSender.ts).
-    const mutationId = (change.title === undefined ? undefined : typedChangeIdFor(page.id)) ?? newId();
-    const queued = newestPage(page);
     // Made after the page's changes not yet answered here, it names them: the
     // server takes it on the page as they leave it, whose cursor this device
     // doesn't know yet (page_metadata_after_own.go; 2026-11-27: a title's ⌘Z
     // made before its letter's save was answered was refused for its cursor,
     // then merged away, the letter left).
     const before = unanswered.current.get(page.id) ?? [];
-    unanswered.current.set(page.id, [...before, mutationId]);
-    const after = before.length ? { after: [...before] } : {};
+    // The page open, or one it is under, going to the trash leaves the list as the screen moves on, in its turn (leavesOpenPage).
+    const shown = change.inTrash && holdsOpenPage(page.id) ? undefined : besideName(change);
+    unanswered.current.set(page.id, [...before, { id: mutationId, ...(shown ? { shown } : {}) }]);
+    const named = [...new Set([...before.map(({ id }) => id), ...pressed.after ?? []])];
+    const kept = { change, mutationId, pageId: page.id, ...(pressed.made ? { made: pressed.made } : {}), ...(named.length ? { after: named } : {}) };
+    const settled = () => {
+      const rest = (unanswered.current.get(page.id) ?? []).filter(({ id }) => id !== mutationId);
+      if (rest.length) unanswered.current.set(page.id, rest);
+      else unanswered.current.delete(page.id);
+    };
+    // Shown before its turn, it holds the reads asked for meanwhile from now on (lib/ownWritesInFlight.ts).
+    const heldFromPress = shown && before.length ? holdOwnWrite() : undefined;
+    if (shown && before.length) {
+      setData((current) => ({ ...current, pages: current.pages.map((item) => (item.id === page.id ? optimisticPageMetadata(item, shown, session.user.id) : item)) }));
+    }
+    // So does a name given then, a ⌘Z right after a rename, as one being typed shows; its turn puts it in the list.
+    if (before.length && change.title !== undefined && !titleBase) showTypedPageTitle(page.id, change.title, knownPageName(page.id)?.title ?? page.title);
     if (!signal) {
-      void pageMutationOutbox.keepMetadata({ baseline: madeOn(queued), change, mutationId, pageId: page.id, ...after }).catch(() => undefined);
+      void pageMutationOutbox.keepMetadata({ ...kept, baseline: madeOn(queued) }).catch(() => undefined);
     }
     const saving = enqueueMetadata<Page | false>(page.id, async () => {
+      if (signal?.aborted) heldFromPress?.();
       signal?.throwIfAborted();
       const baseline = newestPage(page);
       const nextTitle = change.title === undefined ? baseline.title : change.title;
@@ -179,7 +222,7 @@ export function usePageMenuActions({
       // Shown before it goes, it holds the reads asked for meanwhile until
       // it has landed (lib/ownWritesInFlight.ts): the page it moved from or
       // to, open, reads its body once the server has it.
-      const release = holdOwnWrite();
+      const release = heldFromPress ?? holdOwnWrite();
       // A title typed in its field shows already wherever the page is named
       // (lib/pageNames.ts): the list takes it, and the server's answer,
       // in a drawing a key pressed meanwhile goes before, not in one that held
@@ -190,7 +233,8 @@ export function usePageMenuActions({
       if (!leavesOpenPage && isCurrent(generation, signal)) {
         putInList((current) => ({
           ...current,
-          pages: current.pages.map((item) => item.id === page.id ? { ...optimistic, hasContent: optimistic.hasContent ?? item.hasContent } : item),
+          pages: current.pages.map((item) => item.id === page.id
+            ? { ...withLaterChanges(optimistic, mutationId), hasContent: optimistic.hasContent ?? item.hasContent } : item),
         }));
       }
       try {
@@ -200,20 +244,19 @@ export function usePageMenuActions({
         // gone after a reload). A change made since the page was read here —
         // on another device, or the page becoming a database — is made again
         // on the page as it now is (sendKeptPageMetadata).
-        const delivery = await pageMutationOutbox.admitAndSendMetadata({
-          baseline: madeOn(baseline), change, mutationId, pageId: page.id, ...after,
-        }, signal).finally(release);
+        const delivery = await pageMutationOutbox.admitAndSendMetadata({ ...kept, baseline: madeOn(baseline) }, signal).finally(release);
         if (delivery.state !== "committed") {
           // Kept here for a server slow to answer (past the outbox's wait), or sent by another tab, it isn't
           // refused: it goes out in turn and lands, though the open page changed meanwhile — as trashing the
           // open page moves the screen on at once (2026-11-17: a server stalled 9 s said "couldn't move" and
           // put the page back, which went to the trash once the server came back).
-          if (!isCurrent(generation, signal)) return signal?.aborted ? false : optimistic;
-          keepPage(optimistic);
+          const keptPage = withLaterChanges(optimistic, mutationId);
+          if (!isCurrent(generation, signal)) return signal?.aborted ? false : keptPage;
+          keepPage(keptPage);
           if (delivery.state === "kept") {
             onStatus(i18next.t(keptChangeStatus()));
           }
-          return optimistic;
+          return keptPage;
         }
         const result = delivery.result as Awaited<ReturnType<typeof sendKeptPageMetadata>>;
         latestPages.current.set(page.id, result.page);
@@ -223,11 +266,15 @@ export function usePageMenuActions({
         // list's chosen pages go to the trash (2026-11-05: the library's
         // fifteen chosen pages stopped after three with "couldn't move", their
         // fallback page among them). Only this screen's showing of it waits.
-        if (!isCurrent(generation, signal)) return signal?.aborted ? false : result.page;
+        // What its caller draws of the answer shows the changes made since too: a page sent to the trash and taken back
+        // at once went from the list again as the trash was answered.
+        const answered = withLaterChanges(result.page, mutationId);
+        if (!isCurrent(generation, signal)) return signal?.aborted ? false : answered;
         putInList((current) => ({
           ...current,
           cursor: result.receipt.cursor,
-          pages: current.pages.map((item) => item.id === page.id ? { ...result.page, hasContent: result.page.hasContent ?? item.hasContent } : item),
+          pages: current.pages.map((item) => item.id === page.id
+            ? { ...answered, hasContent: result.page.hasContent ?? item.hasContent } : item),
         }));
         // A page moved or restored into a wiki became its database's page
         // with the pages under it.
@@ -239,7 +286,7 @@ export function usePageMenuActions({
         if (change.inTrash === undefined) {
           onStatus(change.title === undefined ? i18next.t("syncStatusBadge:status.pageStyleSaved") : i18next.t("syncStatusBadge:status.titleSaved"));
         }
-        return result.page;
+        return answered;
       } catch (error) {
         release();
         if (signal?.aborted) throw error;
@@ -267,17 +314,21 @@ export function usePageMenuActions({
     });
     // A write changing a page's kind waits for it (lib/pageKindChange.ts).
     notePageWriteOnItsWay(saving);
-    const settled = () => {
-      const rest = (unanswered.current.get(page.id) ?? []).filter((id) => id !== mutationId);
-      if (rest.length) unanswered.current.set(page.id, rest);
-      else unanswered.current.delete(page.id);
-    };
     void saving.then(settled, settled);
     // A page opened while it moves to or out of the trash is read once it has (lib/pageTrashMoves.ts).
     return change.inTrash === undefined ? saving : noteTrashMove(page.id, saving);
   }
 
-  async function duplicatePage(page: Page, signal: AbortSignal, options?: PageDuplicationOptions & { onOpened?: (copy: Page) => void }) {
+  // A copy made beside what is open is a step of ⌘Z; one the screen goes to (onOpened), or one in another workspace, none.
+  function duplicatePage(page: Page, signal: AbortSignal, options?: PageDuplicationOptions & { onOpened?: (copy: Page) => void }) {
+    const copying = copyPage(page, signal, options);
+    if (!options?.onOpened && (!options?.workspaceId || options.workspaceId === page.workspaceId)) {
+      noteCopyStep(page.id, copying.then((copy) => copy.id), async (_, inTrash) => await writePageMetadata(await copying, { inTrash }) !== false);
+    }
+    return copying;
+  }
+
+  async function copyPage(page: Page, signal: AbortSignal, options?: PageDuplicationOptions & { onOpened?: (copy: Page) => void }) {
     const generation = lifecycleGeneration.current;
     // The copy shows in the list at once, beside its page or last in the page
     // it goes in (shownPageCopy), takes the ID the server makes it under as
@@ -379,14 +430,7 @@ export function usePageMenuActions({
 
   return {
     changePageMetadata,
-    changePagePresentation: (page: Page, change: NativePageMetadataChange) => {
-      const before = presentationBefore(newestPage(page), change);
-      const saved = changePageMetadata(page, change);
-      void saved.then((done) => {
-        if (done !== false) notePageChangeStep(page.id, before, change as PagePresentationChange, (step) => changePageMetadata(page, step));
-      }, () => undefined);
-      return saved;
-    },
+    changePagePresentation: (page: Page, change: NativePageMetadataChange) => changePageMetadata(page, change),
     /** Saves a title, with its spans when written with them (none for plain words), on the title it was typed on. */
     changePageTitle: (page: Page, title: string, base?: PageTitleBase, titleSpans?: TextSpan[]) =>
       changePageMetadata(page, { title, ...(titleSpans ? { titleSpans } : {}) }, undefined, base),

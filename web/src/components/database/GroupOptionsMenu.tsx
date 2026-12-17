@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useContext, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, EyeIcon, EyeSlashIcon, GroupIcon, Trash } from "@/icons/leafen";
@@ -7,6 +7,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { placeAround, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
 import { COLOR_NAMES, chipStyle } from "./colors";
+import { DatabaseGroupTrashContext } from "./databaseNewRowControl";
 import styles from "./GroupOptionsMenu.module.css";
 
 type Entry = { id: string; label: string; icon?: ReactNode; act(): void; structural: boolean; color?: string };
@@ -27,12 +28,13 @@ export function GroupOptionsMenu({ name, position, returnTo, countShown, structu
   const { t } = useTranslation(["boardView", "propertyTypeConfig", "common"]);
   const { phone } = useSidebarLayout(true);
   const ref = useRef<HTMLDivElement>(null), trigger = useRef(returnTo); trigger.current = returnTo;
+  const trashes = useContext(DatabaseGroupTrashContext);
   const actions: Entry[] = [
     { id: "edit", label: t("boardView:editGroup"), icon: <GroupIcon size="regular" aria-hidden="true" />, act: onEdit, structural: false },
     { id: "count", label: t(countShown ? "boardView:hideAggregate" : "boardView:showAggregate"), structural: true, act: onToggleCount,
       icon: countShown ? <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" /> : <EyeIcon size="regular" weight="regular" aria-hidden="true" /> },
     { id: "hide", label: t("boardView:hideGroup"), icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, act: onHide, structural: true },
-    ...(onTrash ? [{ id: "trash", label: t("boardView:trashGroupRows"), icon: <Trash size="regular" aria-hidden="true" />, act: onTrash, structural: false }] : []),
+    ...(onTrash && trashes ? [{ id: "trash", label: t("boardView:trashGroupRows"), icon: <Trash size="regular" aria-hidden="true" />, act: onTrash, structural: false }] : []),
   ];
   const colors: Entry[] = onColor ? COLOR_NAMES.map((choice) => ({ id: `color:${choice}`, label: t(`propertyTypeConfig:optionColors.${choice}`),
     act: () => onColor(choice), structural: true, color: choice })) : [];

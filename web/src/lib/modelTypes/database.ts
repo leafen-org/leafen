@@ -320,6 +320,9 @@ export interface DatabaseAutomationDefinition {
   revision: number;
   pausedAt?: string | null;
   pausedReason?: string | null;
+  /** The step that stopped it, from 0 as its actions count, and what it said (a run's own words). */
+  pausedStep?: number | null;
+  pausedDetail?: string | null;
   createdBy?: string;
   updatedBy?: string;
   createdAt?: string;

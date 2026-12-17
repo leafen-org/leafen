@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "පෙන්වනු ලබන්නේ",
     "leafen": "Leafen හිම",
-    "mark": "යෙදුම · {{app}}",
-    "unavailable": "ඔබට මෙහි භාවිත කළ නොහැකි යෙදුමක්"
+    "mark": "පිටු ප්ලගිනය · {{app}}",
+    "platformMark": "යෙදුම · {{app}}",
+    "unavailable": "මෙහි භාවිත කළ නොහැකි සංස්කාරකයක්"
   },
   "editRowTitle": "{{title}} හි මාතෘකාව සංස්කරණය කරන්න",
   "editTitle": "සංස්කරණය කරන්න",

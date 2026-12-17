@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "చూపించేది",
     "leafen": "Leafen స్వంతం",
-    "mark": "యాప్ · {{app}}",
-    "unavailable": "ఇక్కడ ఉపయోగించలేని యాప్"
+    "mark": "పేజీ ప్లగిన్ · {{app}}",
+    "platformMark": "యాప్ · {{app}}",
+    "unavailable": "ఇక్కడ వాడలేని ఎడిటర్"
   },
   "editRowTitle": "{{title}} శీర్షికను సవరించండి",
   "editTitle": "సవరించండి",

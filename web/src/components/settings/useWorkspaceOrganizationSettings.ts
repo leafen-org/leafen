@@ -8,8 +8,9 @@ import {
   type OrganizationSettingsMutation,
 } from "@/lib/workspaceOrganizationSettings";
 import { loadWorkspaceOrganizationContext } from "@/lib/workspaceOrganizationContext";
-import type { Organization, OrganizationSettingsSnapshot } from "@/organizationWire.generated";
+import type { Organization, OrganizationSettingsMutationResponse, OrganizationSettingsSnapshot } from "@/organizationWire.generated";
 import type { Session, Workspace } from "@/types";
+import { membersChanged } from "./useOrganizationMembers";
 
 // How often the open 조직 settings ask whether the organization changed elsewhere.
 const ORGANIZATION_CHANGE_CHECK_MS = 4_000;
@@ -26,7 +27,28 @@ type OrganizationSettingsState = {
   requestGeneration: number;
   signal: AbortSignal | null;
   snapshot: OrganizationSettingsSnapshot | null;
+  /** The read the snapshot came from: another one each time the settings are read again, not as a change made here shows in it. */
+  snapshotRead: number;
 };
+
+/**
+ * The settings as a change leaves them, by what the server answered it,
+ * until they are read again: the members it changed, those holding admin
+ * roles, and a group that came whole. What was read past a first window is
+ * the list's own to change (useOrganizationMembers, useOrganizationGroupMembers).
+ */
+function withAnswer(snapshot: OrganizationSettingsSnapshot, answer: OrganizationSettingsMutationResponse): OrganizationSettingsSnapshot {
+  const holders = membersChanged(snapshot.adminRoleMembers, answer).filter((member) => member.adminRoles.length > 0);
+  const gained = answer.members.filter((member) => member.adminRoles.length > 0 && !holders.some((holder) => holder.id === member.id));
+  const { group } = answer;
+  return {
+    ...snapshot,
+    members: membersChanged(snapshot.members, answer),
+    adminRoleMembers: gained.length ? [...holders, ...gained] : holders,
+    groups: !group || group.membersNextCursor !== null ? snapshot.groups
+      : snapshot.groups.map((held) => held.id === group.id && held.managedBy === group.managedBy && held.membersNextCursor === null ? group : held),
+  };
+}
 
 export function useWorkspaceOrganizationSettings({
   active,
@@ -78,6 +100,7 @@ export function useWorkspaceOrganizationSettings({
     requestGeneration: requestGeneration.current,
     signal: null,
     snapshot: null,
+    snapshotRead: 0,
   });
 
   useEffect(() => {
@@ -102,6 +125,7 @@ export function useWorkspaceOrganizationSettings({
         requestGeneration: generation,
         signal: controller.signal,
         snapshot: keep ? current.snapshot : null,
+        snapshotRead: current.snapshotRead,
       };
     });
     const current = () => ({
@@ -130,6 +154,7 @@ export function useWorkspaceOrganizationSettings({
             requestGeneration: generation,
             signal: controller.signal,
             snapshot: null,
+            snapshotRead: generation,
           });
           return;
         }
@@ -154,6 +179,7 @@ export function useWorkspaceOrganizationSettings({
               requestGeneration: generation,
               signal: controller.signal,
               snapshot,
+              snapshotRead: generation,
             });
           },
         });
@@ -170,6 +196,7 @@ export function useWorkspaceOrganizationSettings({
           requestGeneration: generation,
           signal: controller.signal,
           snapshot,
+          snapshotRead: generation,
         });
       })
       .catch((error: unknown) => {
@@ -267,13 +294,15 @@ export function useWorkspaceOrganizationSettings({
   }, [reading, visible.snapshot]);
   // A failure is said in a notice, or to `onRefused` where the change was
   // asked in a window that says it under its field (OrganizationSettingsMutate).
+  // What the server answered shows at once, the settings read again after it.
   const mutate = useCallback(async (
     mutation: OrganizationSettingsMutation,
     options?: { onRefused?: (reason: string) => void },
-  ) => {
+  ): Promise<OrganizationSettingsMutationResponse | null> => {
     const refused = (message: string | null) => {
       if (options?.onRefused) options.onRefused(message ?? "");
       else if (message) notify(message, "error");
+      return null;
     };
     const place = contextKeyRef.current;
     const shown = latest.current;
@@ -281,27 +310,30 @@ export function useWorkspaceOrganizationSettings({
       await new Promise<void>((resolve) => readSettled.current.push(resolve));
     }
     // The window moved on to another organization meanwhile.
-    if (contextKeyRef.current !== place) return;
+    if (contextKeyRef.current !== place) return null;
     const snapshot = latest.current.snapshot;
     const controller = controllerRef.current;
     if (!snapshot || !controller || !isCurrent(snapshot.snapshotIdentity)) {
-      refused(changeFallback);
-      return;
+      return refused(changeFallback);
     }
     setState((current) => ({ ...current, error: "", mutating: true }));
     try {
-      await mutateOrganizationSettings(
+      const answer = await mutateOrganizationSettings(
         session,
         workspace.organizationId,
         snapshot.organization.revision,
         mutation,
         controller.signal,
       );
-      if (isCurrent(snapshot.snapshotIdentity)) refresh();
+      if (isCurrent(snapshot.snapshotIdentity)) {
+        setState((current) => current.snapshot ? { ...current, snapshot: withAnswer(current.snapshot, answer) } : current);
+        refresh();
+      }
+      return answer;
     } catch (error) {
-      if (!isCurrent(snapshot.snapshotIdentity)) return;
-      refused(userErrorToast(error, changeFallback));
+      if (!isCurrent(snapshot.snapshotIdentity)) return null;
       setState((current) => ({ ...current, mutating: false }));
+      return refused(userErrorToast(error, changeFallback));
     }
   }, [changeFallback, isCurrent, notify, refresh, session, workspace.organizationId]);
 

@@ -9,6 +9,7 @@ import type { PropertyValueReadContext } from "./PropValue";
 import { cellValue } from "./queryProjection";
 import { propertySearchText } from "./query";
 import { nativeBoardQueryBounds } from "./boardViewModel";
+import { DatabaseOwnValueContext, drawnOwnWay } from "./databaseNewRowControl";
 
 // Values the page works out rather than keeps: read as the query does, else as the cell's text.
 const COMPUTED_VALUE_TYPES = new Set(["formula", "rollup", "created_time", "last_edited_time"]);
@@ -29,7 +30,8 @@ export type TableCellValueReading = {
  * (PropertyValueTools): "댓글" — with its comments' number on a value under
  * discussion — and "클립보드에 복사", a rollup's "롤업 구성" first, on a value that
  * shows something and its reader may see — the same for a table's cells
- * and a timeline's table's.
+ * and a timeline's table's. A value its page draws its own way has none
+ * (DatabaseOwnValueContext).
  */
 export function TableCellValueTools({ shown, cell, page, property, hidden, read, configure }: {
   shown: CellToolsShown;
@@ -46,9 +48,10 @@ export function TableCellValueTools({ shown, cell, page, property, hidden, read,
   const cellComments = useContext(CellCommentsContext);
   const commentCount = useCellDiscussionCount(page.id, property.id);
   const discussing = useCellDiscussing(page.id, property.id) === "true";
+  const ownValue = useContext(DatabaseOwnValueContext);
   return (
     <CellTools shown={shown} cell={cell}>{() => {
-      if (hidden) return null;
+      if (hidden || drawnOwnWay(ownValue, page.id, property.id)) return null;
       const { valueContext, text } = read();
       const value = cellValue(page, property);
       if (!configure && cellValueEmpty(value) && !(COMPUTED_VALUE_TYPES.has(property.type) && text?.().trim())) return null;

@@ -17,7 +17,7 @@ func normalizeAdministratorSettingsInput(input *administratorSettingsInput) erro
 	if input.SignupContact != nil {
 		contact := strings.Join(strings.Fields(*input.SignupContact), " ")
 		if utf8.RuneCountInString(contact) > administratorSignupContactRunes {
-			return errors.New(errorCodeAdministratorSettingsInvalid)
+			return administratorSettingsInvalid("signupContact is at most %d characters", administratorSignupContactRunes)
 		}
 		input.SignupContact = &contact
 	}
@@ -42,15 +42,15 @@ func normalizeAdministratorSettingsInput(input *administratorSettingsInput) erro
 	input.Providers.OIDC.ClientID = strings.TrimSpace(input.Providers.OIDC.ClientID)
 	if input.Version != 3 || input.Revision < 1 || !validAdministratorSignupPolicy(input.SignupPolicy) ||
 		!validAdministratorMemberAddPolicy(input.MemberAddPolicy) || !validAdministratorSettingsLengths(*input) {
-		return errors.New(errorCodeAdministratorSettingsInvalid)
+		return administratorSettingsInvalid("%s", administratorSettingsInputProblem(*input))
 	}
 	if input.SMTP.Port < 1 || input.SMTP.Port > 65535 || !validAdministratorTLSMode(input.SMTP.TLSMode) {
-		return errors.New(errorCodeAdministratorSettingsInvalid)
+		return administratorSettingsInvalid("smtp.port is 1 to 65535, and smtp.tlsMode %s, %s or %s", administratorSMTPTLSNone, administratorSMTPTLSStartTLS, administratorSMTPTLSTLS)
 	}
 	if (input.SMTP.ClearPassword && input.SMTP.Password != nil) ||
 		(input.Providers.Google.ClearSecret && input.Providers.Google.ClientSecret != nil) ||
 		(input.Providers.OIDC.ClearSecret && input.Providers.OIDC.ClientSecret != nil) {
-		return errors.New(errorCodeAdministratorSettingsInvalid)
+		return administratorSettingsInvalid("a password or a secret is sent or cleared, not both")
 	}
 	// Mail on names which field it is missing, as the screen shows it there.
 	if input.SMTP.Enabled && input.SMTP.Host == "" {
@@ -231,10 +231,6 @@ func fillAdministratorSettingsInput(input *administratorSettingsInput, current s
 	}
 }
 
-func administratorSettingsInputError(event *core.RequestEvent) error {
-	return apiError(event, 400, errorCodeAdministratorSettingsInvalid, "Check the administrator settings.")
-}
-
 // administratorSettingsFieldError says which field the settings miss, where
 // a check knows it; anything else is the general refusal.
 func administratorSettingsFieldError(event *core.RequestEvent, err error) error {
@@ -276,7 +272,7 @@ func administratorSettingsFieldError(event *core.RequestEvent, err error) error 
 	case errorCodeAdministratorMapAttributionURLInvalid:
 		return apiError(event, 400, errorCodeAdministratorMapAttributionURLInvalid, "Give the attribution link as an http or https address.")
 	}
-	return administratorSettingsInputError(event)
+	return administratorSettingsRefused(event, administratorSettingsReason(err))
 }
 
 func administratorSettingsSecretError(event *core.RequestEvent, err error) error {

@@ -100,7 +100,7 @@ func setSAMLServiceReturn(event *core.RequestEvent) error {
 	}
 	input := leafen.SAMLServiceReturnInput{}
 	if err := event.BindBody(&input); err != nil {
-		return samlAPIError(event, leafen.ErrSAMLConfigurationInvalid, "return-bind")
+		return samlAPIError(event, leafen.BodyRefusal(leafen.ErrSAMLConfigurationInvalid, "redirect URI change", err), "return-bind")
 	}
 	provider, err := loadStoredSAMLProviderByConnection(event.App, access.ConnectionID)
 	if err != nil {

@@ -90,9 +90,11 @@ type storedPublicMutationPermission struct {
 	// An address no account has carries its sign-up token, for the page's
 	// managers to copy where the server sends no mail (signup_invitations.go).
 	SignupSeal string `db:"signup_seal"`
-	// Its invitation email, when it didn't go: "limited", the limits held it
-	// back, or "failed" (page_share_invite_emails.go).
-	InviteMail string `db:"invite_mail"`
+	// Its invitation email, when it didn't go: "waiting" its turn past the
+	// limits, with when it goes (invitation_mail_line.go); "limited", not sent
+	// past them; or "failed" (page_share_invite_emails.go).
+	InviteMail     string `db:"invite_mail"`
+	MailWaitsUntil int64  `db:"mail_waits_until"`
 }
 
 func normalizePublicMutationInput(input *publicMutationInput) {
@@ -305,7 +307,7 @@ func readPublicMutationState(
 	ctx context.Context,
 	app core.App,
 	authorization pageAuthorization,
-	permissionCursor, principalCursor string,
+	read shareWindowRead,
 	includePermissions, includePrincipals bool,
 ) (publicMutationState, error) {
 	stored, err := loadStoredPublicMutationState(app, authorization.Page.Id)
@@ -332,7 +334,7 @@ func readPublicMutationState(
 		state.PageID, state.WorkspaceID = authorization.Page.Id, authorization.Workspace.WorkspaceID
 	}
 	if err := populatePublicMutationPrincipalDirectory(
-		ctx, app, authorization, principalCursor, includePrincipals, &state,
+		ctx, app, authorization, read, includePrincipals, &state,
 	); err != nil {
 		return publicMutationState{}, err
 	}
@@ -379,7 +381,7 @@ func readPublicMutationState(
 		}
 	}
 	if includePermissions {
-		if err := populatePublicMutationOwnPermissions(ctx, app, authorization, &state, permissionCursor); err != nil {
+		if err := populatePublicMutationOwnPermissions(ctx, app, authorization, &state, read); err != nil {
 			return publicMutationState{}, err
 		}
 	}
@@ -430,7 +432,8 @@ func redactPublicMutationStateForReader(app core.App, authorization pageAuthoriz
 	}
 	state.PrincipalOptions, state.PrincipalOptionsNextCursor = []publicMutationPrincipalOption{}, nil
 	for index := range state.Permissions {
-		state.Permissions[index].SignupToken, state.Permissions[index].InviteMail, state.Permissions[index].OtherAccess = "", "", nil
+		state.Permissions[index].SignupToken, state.Permissions[index].OtherAccess = "", nil
+		state.Permissions[index].InviteMail, state.Permissions[index].MailWaitsUntil = "", 0
 	}
 	seesPeople, guest, err := publicMutationReaderSeesPeople(app, authorization)
 	if err != nil || seesPeople {

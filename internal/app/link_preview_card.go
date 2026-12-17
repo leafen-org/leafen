@@ -87,13 +87,7 @@ func loadLinkPreviewNaming(app core.App, request *http.Request) linkPreviewNamin
 // title is the server's name as its people read it: its administrators'
 // name, or its alias in the card's language.
 func (naming linkPreviewNaming) title() string {
-	if naming.Name != "" {
-		return naming.Name
-	}
-	if korean := serverAliasesKorean[naming.Alias]; korean != "" && naming.Language == accountLanguageKo {
-		return korean
-	}
-	return serverDisplayName("", naming.Alias)
+	return serverDisplayNameIn(naming.Language, naming.Name, naming.Alias)
 }
 
 // withServerCard heads the app's document with the server's card, for an

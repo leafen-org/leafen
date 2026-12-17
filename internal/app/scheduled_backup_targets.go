@@ -30,19 +30,15 @@ func scheduledBackupContainerFolder() string {
 	if !serverInContainer() {
 		return ""
 	}
-	if info, err := os.Stat(scheduledBackupContainerPath); err != nil || !info.IsDir() || !backupFolderKept(scheduledBackupContainerPath) {
+	// One that doesn't answer in time is there: a folder of the image's own does.
+	there, answered := readBackupFolderSoon("there", scheduledBackupContainerPath, func() bool {
+		info, err := os.Stat(scheduledBackupContainerPath)
+		return err == nil && info.IsDir()
+	})
+	if answered && !there || !backupFolderKept(scheduledBackupContainerPath) {
 		return ""
 	}
 	return scheduledBackupContainerPath
-}
-
-// scheduledBackupFolderRefusalFor is what the refusal of folder says: a
-// folder a phone picked was there, so the phone couldn't write in it.
-func scheduledBackupFolderRefusalFor(folder string) string {
-	if deviceBackupFolderNamed(folder) {
-		return "The phone couldn't write to the chosen folder: choose another one."
-	}
-	return scheduledBackupFolderRefusal()
 }
 
 // scheduledBackupFolderRefusal is what a refused backup folder's answer says,
@@ -84,6 +80,12 @@ func openScheduledBackupStore(ctx context.Context, app core.App, stored storedSc
 	return openScheduledBackupStoreWith(ctx, stored, administratorDecrypter(app), scheduledBackupSpool(app))
 }
 
+// inFolder is whether the place is a folder of the server's own, neither a
+// WebDAV server nor S3 storage.
+func (stored storedScheduledBackup) inFolder() bool {
+	return stored.Target != scheduledBackupTargetS3 && stored.Target != scheduledBackupTargetWebDAV
+}
+
 // openScheduledBackupStoreWith opens it with the saved secrets opened by
 // decrypt and WebDAV's files waiting in spool, as the startup recovery
 // screen does while the database won't open.
@@ -97,11 +99,6 @@ func openScheduledBackupStoreWith(ctx context.Context, stored storedScheduledBac
 			stored.S3AccessKey, secret, stored.S3PathStyle)
 	}
 	if stored.Target != scheduledBackupTargetWebDAV {
-		// A folder a phone keeps opens through the app that embeds the
-		// server (scheduled_backup_device_folders.go).
-		if store, ok, err := openDeviceBackupFolder(stored.Folder); ok {
-			return store, err
-		}
 		return newFolderBackupStore(stored.Folder), nil
 	}
 	password, err := environmentOr(stored, scheduledBackupWebDAVPasswordEnv, stored.WebDAVPassword, decrypt)
@@ -140,13 +137,6 @@ func scheduledBackupSpool(app core.App) string {
 func checkScheduledBackupFolder(app core.App, folder string) error {
 	if folder == "" || len(folder) > maxScheduledBackupFolderLength {
 		return errors.New(errorCodeScheduledBackupFolderInvalid)
-	}
-	// A folder a phone keeps is checked by writing there.
-	if store, ok, err := openDeviceBackupFolder(folder); ok {
-		if err != nil || checkDeviceBackupFolder(store) != nil {
-			return errors.New(errorCodeScheduledBackupFolderInvalid)
-		}
-		return nil
 	}
 	if !filepath.IsAbs(folder) {
 		return errors.New(errorCodeScheduledBackupFolderInvalid)

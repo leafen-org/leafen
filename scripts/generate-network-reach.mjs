@@ -1,8 +1,8 @@
 // Who opens an address by its host alone — this computer, its network, or
 // anyone — is one table (contracts/network-reach.json), which the server
-// (internal/app/network_reach.go) and the web (web/src/lib/addressReach.ts,
-// beside its copy) both read from the files this writes; --check says whether
-// they are current.
+// (internal/app/network_reach.go) and every app's screens
+// (shared-web/src/addressReach.ts, beside its copy) both read from the files
+// this writes; --check says whether they are current.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
@@ -17,7 +17,7 @@ function parseArgs(argv) {
     check: false,
     contract: resolve(productRoot, 'contracts/network-reach.json'),
     goOutput: resolve(productRoot, 'internal/app/network_reach.generated.go'),
-    tsOutput: resolve(productRoot, 'web/src/lib/networkReach.generated.ts'),
+    tsOutput: resolve(productRoot, 'shared-web/src/networkReach.generated.ts'),
   }
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]

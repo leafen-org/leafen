@@ -60,7 +60,7 @@ func (plan *interactiveAutomationPlan) cellFor(
 ) (interactiveAutomationRowValue, error) {
 	evaluated, err := evaluateInteractiveAutomationValue(expression, variables, triggerValues, executionTime, plan.formulas)
 	if err != nil {
-		return interactiveAutomationRowValue{}, errInteractiveAutomationInvalid
+		return interactiveAutomationRowValue{}, automationValueRefused(err)
 	}
 	if property.Type == graphValueTypePerson && expression.Kind == "literal" {
 		people, err := plan.people(evaluated)
@@ -89,7 +89,7 @@ func (plan *interactiveAutomationPlan) cellFor(
 	}
 	cell, valid := interactiveAutomationCellForType(property, evaluated)
 	if !valid {
-		return cell, errInteractiveAutomationInvalid
+		return cell, automationValueFitRefused(expression, property.Type)
 	}
 	return cell, nil
 }
@@ -104,7 +104,7 @@ func (plan *interactiveAutomationPlan) people(value json.RawMessage) ([]string, 
 		if json.Unmarshal(value, &none) == nil && (none == nil || none == "") {
 			return []string{}, nil
 		}
-		return nil, errInteractiveAutomationInvalid
+		return nil, errAutomationPeople
 	}
 	people, seen := make([]string, 0, len(items)), map[string]bool{}
 	for _, item := range items {
@@ -123,13 +123,13 @@ func (plan *interactiveAutomationPlan) people(value json.RawMessage) ([]string, 
 				id, _ = typed["id"].(string)
 			}
 		default:
-			return nil, errInteractiveAutomationInvalid
+			return nil, errAutomationPeople
 		}
 		if id == "" || seen[id] {
 			continue
 		}
 		if !boundedAutomationString(id, interactiveAutomationMaxIdentifierRunes) {
-			return nil, errInteractiveAutomationInvalid
+			return nil, errAutomationPeople
 		}
 		seen[id] = true
 		people = append(people, id)
@@ -148,7 +148,7 @@ func (plan *interactiveAutomationPlan) relationPages(value json.RawMessage) ([]s
 		if json.Unmarshal(value, &none) == nil && (none == nil || none == "") {
 			return []string{}, nil
 		}
-		return nil, errInteractiveAutomationInvalid
+		return nil, errAutomationPages
 	}
 	pages, seen := make([]string, 0, len(items)), map[string]bool{}
 	for _, item := range items {
@@ -159,20 +159,20 @@ func (plan *interactiveAutomationPlan) relationPages(value json.RawMessage) ([]s
 		case map[string]any:
 			if source, named := typed["source"].(string); named {
 				if source != interactiveAutomationValueTriggerPage {
-					return nil, errInteractiveAutomationInvalid
+					return nil, errAutomationPages
 				}
 				id = plan.formulas.source.TriggerRowID
 			} else {
 				id, _ = typed["id"].(string)
 			}
 		default:
-			return nil, errInteractiveAutomationInvalid
+			return nil, errAutomationPages
 		}
 		if id == "" || seen[id] {
 			continue
 		}
 		if !boundedAutomationString(id, interactiveAutomationMaxIdentifierRunes) {
-			return nil, errInteractiveAutomationInvalid
+			return nil, errAutomationPages
 		}
 		seen[id] = true
 		pages = append(pages, id)
@@ -219,7 +219,7 @@ func (formulas *interactiveAutomationFormulas) contextPerson(source string) (str
 	case interactiveAutomationRecipientPageCreator:
 		name = interactiveAutomationFormulaPageCreatorName
 	default:
-		return "", errInteractiveAutomationInvalid
+		return "", errAutomationPeople
 	}
 	if err := formulas.load(); err != nil {
 		return "", err

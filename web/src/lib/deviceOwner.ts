@@ -1,7 +1,8 @@
 // Signing back in to the app's own server by the device's owner check
-// (desktop/device_owner.go): the system checks the owner — Touch ID, Face ID
-// or the device's password — and the shell makes a one-time device code in
-// the server, which the window joins with. Only the app's page reaches it. A
+// (desktop/device_owner.go): the system checks the owner — Touch ID or the
+// Mac's password, Windows Hello or the Windows account's password — and the
+// shell makes a one-time device code in the server, which the window joins
+// with. Only the app's page reaches it. A
 // sign-in the window lost without its person signing out needs no check: the
 // person who set the server up is signed back in by the window itself.
 

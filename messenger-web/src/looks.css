@@ -1,0 +1,82 @@
+/* Messages, continued (after message.css): how their words and lines look —
+   big emoji, the line over what is new, colors, the compact theme. */
+
+/* Emoji alone in a message, drawn big (Slack's jumbo emoji). */
+.m-jumbo {
+  font-size: 32px;
+  line-height: 40px;
+}
+.m-jumbo .m-own-emoji {
+  width: 32px;
+  height: 32px;
+}
+/* Slack's "새 항목" line over what the reader hasn't read: 1px across, its
+   words at its right end. */
+.m-new-line {
+  position: relative;
+  /* Never pressed flat by a list longer than the screen. */
+  flex: none;
+  height: 1px;
+  margin: 8px 0;
+  background: var(--m-new-line);
+}
+.m-new-line > span {
+  position: absolute;
+  right: 0;
+  top: -10px;
+  padding-left: 6px;
+  background: var(--m-view);
+  color: var(--m-new-line);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 19px;
+}
+/* A colour's hex value in a message, its swatch beside. */
+.m-hex-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+/* 테마 › 컴팩트, as Slack's: no pictures; a message one line — its time
+   right-aligned in a 56px gutter, then the name and the words in one flow,
+   whose wrapped lines start under the name — and what it carries (files,
+   cards, an app's blocks) under it from the name; a message under the one
+   before it has its words 8px further in, its time in the gutter while the
+   pointer is on it. The tools show only then, as in the other theme: the
+   rules here name the message's body alone, never its tools or the line
+   over it. */
+.m-compact-theme .m-message {
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 16px;
+  padding-block: 4px 5px;
+}
+.m-compact-theme .m-message > .m-avatar {
+  display: none;
+}
+.m-compact-theme .m-message:not(.m-follow) > div:not(.m-tools):not(.m-marker-row) {
+  position: relative;
+  grid-column: 1 / -1;
+  padding-inline-start: 64px;
+}
+.m-compact-theme .m-message:not(.m-follow) > div > .m-time:not(.m-time ~ .m-time) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 56px;
+  margin-inline-start: 0;
+  line-height: 22px;
+  text-align: end;
+}
+.m-compact-theme .m-message:not(.m-follow) > div > .m-text {
+  display: inline;
+  margin-inline-start: 4px;
+}
+.m-compact-theme .m-follow-time {
+  width: 56px;
+}
+.m-compact-theme .m-marker-row {
+  margin-inline-start: 72px;
+}

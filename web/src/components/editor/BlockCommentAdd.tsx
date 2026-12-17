@@ -1,10 +1,12 @@
 import { useCallback, type PointerEvent, type RefObject } from "react";
 import { isManagedFileBlock, type GraphBlock } from "@/contentGraph";
 import { CommentAddIcon } from "@/icons/leafen";
+import { holdsHoverStill } from "@/lib/pointerHover";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { blockItemText } from "./blockItemLabels";
 import { useWordlessBlock } from "./blockOwnComment";
 import { useHandlesDrawn } from "./drawnHandles";
+import { useHoldsPlaced } from "./boxHoldsPlaced";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 
@@ -80,22 +82,44 @@ export function trackBlockEnd(event: PointerEvent<HTMLElement>) {
 }
 
 /**
- * Stands a block row's "💬+" past the page's column, from the row's end:
- * now, or as it is drawn (BlockCommentAdd), the pointer at the row's end.
+ * How far past its row's end each row's "💬+" stands, measured as the
+ * pointer came to that end (placeCommentAdd) and kept while it stays there.
  */
-export function placeCommentAdd(row: HTMLElement) {
+const commentAddGaps = new WeakMap<HTMLElement, number>();
+
+/** A block row's own "💬+", if drawn: one of its children. */
+function commentAddOf(row: HTMLElement) {
+  for (const child of row.children) if (child instanceof HTMLElement && child.classList.contains(styles.blockCommentAdd)) return child;
+  return null;
+}
+
+function standCommentAdd(add: HTMLElement, gap: number) {
   // On the "💬+" itself, its only reader: set on the row, every box in the
   // block took it again (2026-11-12: about 80 ms as the pointer came to a
   // database block's end, a table of 30 rows by 40 properties).
-  const add = row.querySelector<HTMLElement>(`:scope > .${styles.blockCommentAdd}`);
-  if (!add) return;
+  add.style.setProperty("--block-comment-add-gap", `${gap}px`);
+}
+
+/**
+ * Stands a block row's "💬+" past the page's column, from the row's end, as
+ * the pointer comes to that end: measured then, as the pointer's way through
+ * the page has just read it laid out (trackBlockEnd, useBlockHoverReach),
+ * and kept for a "💬+" drawn after (BlockCommentAdd). Measured as it was
+ * drawn, the page was laid out again under the press of the handles being
+ * put in (drawnHandles): some 55 ms each line's end reached on a page of
+ * 30,000 lines at CPU ×2.
+ */
+export function placeCommentAdd(row: HTMLElement) {
   const group = row.parentElement ?? row;
   const rtl = readsRightToLeft(group);
   const editor = group.closest<HTMLElement>("[data-editor-root]:not([data-editor-nested])");
   const column = (editor ?? group.closest<HTMLElement>('[data-depth="0"]') ?? group).getBoundingClientRect();
   const past = editor ? COLUMN_PAST_EDITOR : 0;
   const line = row.getBoundingClientRect();
-  add.style.setProperty("--block-comment-add-gap", `${(rtl ? line.left - column.left : column.right - line.right) + past + COMMENT_ADD_GAP}px`);
+  const gap = (rtl ? line.left - column.left : column.right - line.right) + past + COMMENT_ADD_GAP;
+  commentAddGaps.set(row, gap);
+  const add = commentAddOf(row);
+  if (add) standCommentAdd(add, gap);
 }
 
 export function leaveBlockEnd(event: PointerEvent<HTMLElement>) {
@@ -163,9 +187,18 @@ export function BlockCommentAdd({ row, adapter, block, onComment }: {
   const drawn = useHandlesDrawn(row);
   // A line with no words of its own offers none, kept up as they are typed (wordlessBlock).
   const wordless = useWordlessBlock(adapter, block, drawn);
-  // Drawn with the pointer already at the row's end, it takes its place then.
+  useHoldsPlaced(row, drawn && !wordless);
+  // Drawn with the pointer already at the row's end, it takes the place
+  // measured as the pointer came there; it carries the pointer's still mark,
+  // as the handles do (pointerHover.ts).
   const place = useCallback((add: HTMLElement | null) => {
-    if (add && row.current?.dataset.pointerEnd === "true") placeCommentAdd(row.current);
+    const at = row.current;
+    if (add && at?.dataset.pointerEnd === "true") {
+      const gap = commentAddGaps.get(at);
+      if (gap === undefined) placeCommentAdd(at);
+      else standCommentAdd(add, gap);
+    }
+    return holdsHoverStill(add);
   }, [row]);
   if (!drawn || wordless) return null;
   return (

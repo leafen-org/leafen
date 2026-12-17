@@ -2,6 +2,7 @@ package app
 
 import (
 	"html"
+	"leafen.org/leafen/internal/delivery"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +45,10 @@ func notificationEmailPreview(language string, item storedNotificationEmailItem)
 	if line := systemNoticeLine(language, item.ActivityKey, item.Preview); item.Kind == "system" && line != item.Preview {
 		return line
 	}
+	// An access request's line in words, as its inbox row says it, not the role it keeps.
+	if item.Kind == "access_request" {
+		return notificationEmailLine(accessRequestNoticeLine(language, item.ActivityKey, item.PageID, item.Preview), notificationEmailPreviewRunes)
+	}
 	return notificationEmailLine(item.Preview, notificationEmailPreviewRunes)
 }
 
@@ -71,20 +76,21 @@ func notificationEmailSettingsLabel(language string) string {
 // or the place in Leafen it opens. Several notices link their places in
 // their sentences instead, and a server whose address no one else opens has
 // none.
-func notificationEmailAction(language string, items []storedNotificationEmailItem, origin string) mailAction {
+func notificationEmailAction(language string, items []storedNotificationEmailItem, origin string) delivery.MailAction {
 	if len(items) != 1 || origin == "" || !strings.HasPrefix(items[0].Target, "/") {
-		return mailAction{}
+		return delivery.MailAction{}
 	}
 	label := "Open in Leafen"
+	_, page := pagesPageAt(items[0].Target)
 	switch {
-	case strings.HasPrefix(items[0].Target, "/p/") && language == accountLanguageKo:
+	case page && language == accountLanguageKo:
 		label = "페이지로 이동"
-	case strings.HasPrefix(items[0].Target, "/p/"):
+	case page:
 		label = "Go to page"
 	case language == accountLanguageKo:
 		label = "리펜에서 열기"
 	}
-	return mailAction{Label: label, URL: origin + items[0].Target}
+	return delivery.MailAction{Label: label, URL: origin + pagesAddressOf(items[0].Target)}
 }
 
 // notificationEmailBody is the column of a notice mail's page: a block for
@@ -97,31 +103,31 @@ func notificationEmailBody(
 		actor := notificationEmailItemActor(language, actors, item)
 		link := ""
 		if origin != "" && strings.HasPrefix(item.Target, "/") {
-			link = origin + item.Target
+			link = origin + pagesAddressOf(item.Target)
 		}
 		gap := ""
 		if index > 0 {
 			gap = "margin-top:32px;"
 		}
 		body.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="` + gap + `"><tr>` +
-			`<td width="28" valign="top"><div style="width:26px;height:26px;border:1px solid ` + mailInk + `;border-radius:50%;` +
-			`font-size:14px;line-height:26px;text-align:center;color:` + mailInk + `">` + html.EscapeString(mailInitial(actor)) +
+			`<td width="28" valign="top"><div style="width:26px;height:26px;border:1px solid ` + delivery.MailInk + `;border-radius:50%;` +
+			`font-size:14px;line-height:26px;text-align:center;color:` + delivery.MailInk + `">` + html.EscapeString(mailInitial(actor)) +
 			`</div></td><td width="10"></td><td valign="top">`)
 		body.WriteString(`<div style="font-size:16px;line-height:24px">` +
 			markNoticeSentence(notificationEmailSentence(language, item, actor), actor, notificationEmailTitle(language, item), link) + `</div>`)
 		if moment := notificationEmailTime(language, item.OccurredAt, location); moment != "" {
-			body.WriteString(`<div style="margin-top:2px;font-size:14px;line-height:20px;color:` + mailFaint + `">` + moment + `</div>`)
+			body.WriteString(`<div style="margin-top:2px;font-size:14px;line-height:20px;color:` + delivery.MailFaint + `">` + moment + `</div>`)
 		}
 		if preview := notificationEmailPreview(language, item); preview != "" {
 			body.WriteString(`<div style="margin-top:16px">`)
 			if notificationFromComment(item.Kind, item.CommentID) {
-				body.WriteString(`<div style="font-size:14px;line-height:20px;color:` + mailFaint + `">` + html.EscapeString(actor) + `</div>`)
+				body.WriteString(`<div style="font-size:14px;line-height:20px;color:` + delivery.MailFaint + `">` + html.EscapeString(actor) + `</div>`)
 			}
-			body.WriteString(`<div style="font-size:16px;line-height:24px;color:` + mailInk + `">` +
+			body.WriteString(`<div style="font-size:16px;line-height:24px;color:` + delivery.MailInk + `">` +
 				notificationEmailPreviewHTML(item, preview) + `</div></div>`)
 		}
 		if again := notificationEmailAgainLine(language, item); again != "" {
-			body.WriteString(`<div style="margin-top:8px;font-size:14px;line-height:20px;color:` + mailMuted + `">` + html.EscapeString(again) + `</div>`)
+			body.WriteString(`<div style="margin-top:8px;font-size:14px;line-height:20px;color:` + delivery.MailMuted + `">` + html.EscapeString(again) + `</div>`)
 		}
 		body.WriteString(`</td></tr></table>`)
 	}
@@ -149,7 +155,7 @@ func markNoticeSentence(sentence, actor, title, link string) string {
 	}
 	name := `<strong style="font-weight:600">` + html.EscapeString(title) + `</strong>`
 	if link != "" {
-		name = `<a href="` + html.EscapeString(link) + `" style="color:` + mailInk + `;font-weight:600;text-decoration:underline">` +
+		name = `<a href="` + html.EscapeString(link) + `" style="color:` + delivery.MailInk + `;font-weight:600;text-decoration:underline">` +
 			html.EscapeString(title) + `</a>`
 	}
 	return head + html.EscapeString(rest[:at]) + name + html.EscapeString(rest[at+width:])

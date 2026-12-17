@@ -173,6 +173,10 @@
     "email_off": "השרת הזה עדיין לא שולח אימייל. מנהל/ת מערכת מגדיר/ה את הדואר שלו בניהול שרת ← שליחת אימייל, או להסיר את שלב האימייל; ואז להפעיל את זה מחדש.",
     "unknown": "היא נעצרה בעקבות שגיאה. יש לפתוח אותה לבדיקה ואז להפעיל מחדש."
   },
+  "automationPausedReasonAt": {
+    "action": "לא ניתן להפעיל את הפעולה {{number}}. יש לתקן אותה, ואז להפעיל מחדש את האוטומציה.",
+    "delivery": "לא ניתן היה לשלוח את ההתראה, האימייל או ה-Webhook של הפעולה {{number}} אחרי כמה ניסיונות. יש לבדוק לאן זה נשלח, ואז להפעיל מחדש את האוטומציה."
+  },
   "automationSaveFailed": "לא ניתן היה לשמור את האוטומציה",
   "automationTrigger": "טריגר",
   "scheduleEndsOn": "סיום",
@@ -940,7 +944,7 @@
   "recipientsClear": "הסרת כולם",
   "appForAction": "אפליקציה לפעולה {{number}}",
   "appActionForAction": "פעולת אפליקציה לפעולה {{number}}",
-  "chooseApp": "בחירת אפליקציה",
+  "chooseApp": "בחירת תוסף",
   "appActionExternal": "הפעולה הזו יכולה להשפיע על דברים מחוץ ל-Leafen, כמו שליחת אימייל.",
   "noCardPreview": "ללא",
   "clearSelection": "ניקוי בחירה",
@@ -1207,7 +1211,7 @@
     "open_url": "פתיחת כתובת URL",
     "send_slack": "שליחת הודעת Slack אל...",
     "define_variables": "הגדרת משתנים",
-    "run_app_action": "הרצת פעולת אפליקציה"
+    "run_app_action": "הרצת פעולת תוסף"
   },
   "editPropertySentence": "להגדיר {{property}} ל-{{value}}",
   "editPropertyClearSentence": "ניקוי {{property}}",

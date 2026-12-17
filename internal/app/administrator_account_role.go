@@ -109,7 +109,7 @@ func refuseServerOwnerAccount(app core.App, actorID, targetID string) error {
 func updateAdministratorAccountRole(event *core.RequestEvent) error {
 	input := administratorAccountRoleInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "role-bind")
+		return administratorAccountBodyError(event, "account change", err, "role-bind")
 	}
 	action := "administrator-revoke"
 	if input.Administrator {
@@ -143,7 +143,7 @@ func grantServerAdministrator(app core.App, userID string) error {
 func handOnServerOwnership(event *core.RequestEvent) error {
 	input := administratorAccountMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "owner-bind")
+		return administratorAccountBodyError(event, "account change", err, "owner-bind")
 	}
 	return applyAdministratorAccountMutation(event, input.RequestID, input.ExpectedRevision, accountAuditOwnerHandover, "",
 		func(txApp core.App, targetID string, state storedAdministratorAccountState) (string, error) {

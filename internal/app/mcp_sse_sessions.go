@@ -80,8 +80,10 @@ func (runtime *mcpSSESessionRuntime) serveGET(
 	calls := newMCPSSECalls()
 	generation, admitted := runtime.replace(authority, handler, cancel, calls)
 	if !admitted {
+		// The server is stopping (Shutdown): the stream is told busy, as a
+		// post to a session is then (servePOST), in the endpoint's form.
 		cancel()
-		writeMCPHTTPError(response, http.StatusServiceUnavailable, errorCodeMCPConnectionFailed)
+		tellMCPServerStopping(response, request)
 		return
 	}
 	defer func() {
@@ -91,9 +93,13 @@ func (runtime *mcpSSESessionRuntime) serveGET(
 	}()
 
 	current, authenticated, err := authenticateMCPRequest(app, request.WithContext(ctx))
+	if (err != nil || !authenticated) && serverStopping(app) {
+		tellMCPServerStopping(response, request)
+		return
+	}
 	if err != nil {
 		writeMCPHTTPDiagnosticError(
-			app, response, http.StatusInternalServerError, errorCodeMCPConnectionFailed,
+			app, response, request, http.StatusInternalServerError, errorCodeMCPConnectionFailed,
 			"sse-session-reauthentication", err,
 		)
 		return

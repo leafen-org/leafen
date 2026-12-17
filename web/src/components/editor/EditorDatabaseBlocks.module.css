@@ -150,13 +150,6 @@
 :global([data-inline-database-peek-title][data-nameless="true"]) ~ * .inlineDatabase > .inlineDatabaseHeader + section {
   margin-top: 4px;
 }
-/* The icon picker its block menu's "아이콘 편집" opens, below its title. */
-.inlineDatabaseIconPicker {
-  position: absolute;
-  z-index: 61;
-  top: calc(100% + 4px);
-  inset-inline-start: 0;
-}
 
 @media (min-width: 900px) {
   .inlineDatabase[data-contained="true"] {

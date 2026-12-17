@@ -11,8 +11,10 @@ import {
 } from "@/contentGraph";
 import { collectContentGraphPages } from "@/lib/contentGraphCollection";
 import { noteChangesRead } from "@/lib/changesReadPace";
+import { notePageSplits } from "@/lib/pageSplits";
 import { rememberDataSourceUntitledRowNames } from "@/lib/untitledRowNames";
 import { moveItems, placesById, replaceItems } from "@/lib/rowsReplaced";
+import { graphBlocksSplicedIn, graphBlocksUnplaced } from "@/lib/graphBlocksSplicedIn";
 import { noteWordsRead } from "@/lib/pageWordsWithBlocks";
 import type { Session } from "@/types";
 
@@ -100,7 +102,10 @@ type ContentGraphDatabases = Pick<ContentGraph, "databaseContainers" | "dataSour
  * shows, and its databases and its blocks as they are now when the changes
  * changed them.
  */
-export type ContentGraphRowChanges = { rows: GraphRow[]; gone: string[]; databases?: ContentGraphDatabases; blocks?: GraphBlock[] };
+/** `blocks` are all the page's blocks, or with `someBlocks` those its changes named alone, the others named gone in `goneBlocks`. */
+export type ContentGraphRowChanges = {
+  rows: GraphRow[]; gone: string[]; databases?: ContentGraphDatabases; blocks?: GraphBlock[]; someBlocks?: true; goneBlocks?: string[];
+};
 
 /**
  * What a page's changes after `since` changed: its rows those changes alone
@@ -152,6 +157,7 @@ async function collectChanges(
 ) {
   const first = await reading;
   if (!shouldContinue()) return null;
+  notePageSplits(session, pageId, first);
   if (first.changedSince === undefined) {
     const whole = await collectGraph(session, pageId, null, shouldContinue, true, first);
     return whole ? { ...whole, changes: null } : null;
@@ -164,9 +170,10 @@ async function collectChanges(
     databases = { databaseContainers, dataSources, views, properties };
   }
   const blocks = parts && first.changedBlocks ? parts.blocks : undefined;
+  const some = blocks && first.changedBlocksOnly ? { someBlocks: true as const, goneBlocks: first.goneBlocks ?? [] } : {};
   return {
     graph: null,
-    changes: { rows, gone: first.goneRows ?? [], ...(databases ? { databases } : {}), ...(blocks ? { blocks } : {}) } satisfies ContentGraphRowChanges,
+    changes: { rows, gone: first.goneRows ?? [], ...(databases ? { databases } : {}), ...(blocks ? { blocks, ...some } : {}) } satisfies ContentGraphRowChanges,
     snapshotRevision: first.snapshotRevision,
     canEdit: first.canEdit === true,
     canSuggest: first.canSuggest === true,
@@ -175,11 +182,15 @@ async function collectChanges(
 }
 
 /**
- * Whether changes show the page databases it doesn't hold the rows of, or
- * no longer show some it does: a whole read brings their rows (a linked
- * view moved to another database, a relation pointed elsewhere).
+ * Whether the page is read whole rather than take its changes alone
+ * (withChangedRows): they show it databases it doesn't hold the rows of, or
+ * no longer show some it does — a whole read brings their rows (a linked
+ * view moved to another database, a relation pointed elsewhere) —, or a
+ * block they name goes after a block the page doesn't hold
+ * (graphBlocksUnplaced).
  */
-export function changesShowOtherSources(graph: ContentGraph, { databases }: ContentGraphRowChanges) {
+export function changesReadWhole(graph: ContentGraph, { databases, blocks, someBlocks, goneBlocks }: ContentGraphRowChanges) {
+  if (blocks && someBlocks && graphBlocksUnplaced(graph.blocks, blocks, goneBlocks ?? [])) return true;
   if (!databases) return false;
   const shown = new Set(graph.dataSources.map(({ id }) => id));
   return databases.dataSources.length !== shown.size || databases.dataSources.some(({ id }) => !shown.has(id));
@@ -192,8 +203,8 @@ export function changesShowOtherSources(graph: ContentGraph, { databases }: Cont
  * so only they are worked out again. Its databases and its blocks read with
  * them replace its own, each item kept that reads the same.
  */
-export function withChangedRows(shown: ContentGraph, { rows, gone, databases, blocks }: ContentGraphRowChanges): ContentGraph {
-  const keptBlocks = blocks ? keptWhereSame(shown.blocks, blocks) : shown.blocks;
+export function withChangedRows(shown: ContentGraph, { rows, gone, databases, blocks, someBlocks, goneBlocks }: ContentGraphRowChanges): ContentGraph {
+  const keptBlocks = !blocks ? shown.blocks : someBlocks ? graphBlocksSplicedIn(shown.blocks, blocks, goneBlocks ?? []) : keptWhereSame(shown.blocks, blocks);
   const withBlocks = keptBlocks === shown.blocks ? shown : { ...shown, blocks: keptBlocks };
   const graph = databases ? {
     ...withBlocks,
@@ -265,17 +276,49 @@ function rowsSorted(shown: readonly GraphRow[], rows: readonly GraphRow[], gone:
 }
 
 /**
- * `read`, each item the one `shown` has where it reads the same, so what is
- * worked out from it isn't again; `shown` itself when all are.
+ * A page's whole graph as read, each of its items the one `shown` has where
+ * it reads the same, `shown` itself when all do: a page read again whole —
+ * as its connection comes back, or after the server changed it on its own —
+ * redraws only what changed. Taken as read, a page of 10,000 paragraphs
+ * with a few lines typed in it made its blocks' views and text again as its
+ * connection came back, a task of 1.5 s at CPU x2.
  */
-function keptWhereSame<T extends { id: string }>(shown: T[], read: T[]): T[] {
+export function withSameItemsKept(shown: ContentGraph, read: ContentGraph): ContentGraph {
+  const kept: ContentGraph = {
+    blocks: keptWhereSame(shown.blocks, read.blocks, sameContentKept),
+    databaseContainers: keptWhereSame(shown.databaseContainers, read.databaseContainers),
+    dataSources: keptWhereSame(shown.dataSources, read.dataSources),
+    views: keptWhereSame(shown.views, read.views),
+    properties: keptWhereSame(shown.properties, read.properties),
+    rows: keptWhereSame(shown.rows, read.rows),
+  };
+  return (Object.keys(kept) as (keyof ContentGraph)[]).every((key) => kept[key] === shown[key]) ? shown : { ...read, ...kept };
+}
+
+/**
+ * A block read again that changed only where it stands — its place among
+ * its neighbours, which a line put in before it moves — keeps the content
+ * it is drawn from, so its view and its text's node aren't made again: every
+ * block after a few lines typed in a long page did, as the page was read
+ * again whole.
+ */
+function sameContentKept(kept: GraphBlock, read: GraphBlock): GraphBlock {
+  return read.content !== kept.content && JSON.stringify(read.content) === JSON.stringify(kept.content) ? { ...read, content: kept.content } : read;
+}
+
+/**
+ * `read`, each item the one `shown` has where it reads the same, so what is
+ * worked out from it isn't again; `shown` itself when all are. One that
+ * changed is what `changed` makes of it beside the one shown.
+ */
+function keptWhereSame<T extends { id: string }>(shown: T[], read: T[], changed?: (kept: T, read: T) => T): T[] {
   const before = new Map(shown.map((item) => [item.id, item]));
   let same = shown.length === read.length;
   const next = read.map((item, index) => {
     const kept = before.get(item.id);
     if (!kept || JSON.stringify(kept) !== JSON.stringify(item)) {
       same = false;
-      return item;
+      return kept && changed ? changed(kept, item) : item;
     }
     same = same && shown[index] === kept;
     return kept;
@@ -320,7 +363,10 @@ async function collectGraph(
         ...(rows ? {} : { rows: false as const }), ...(text ? { text: true as const } : {}),
         ...(withWords && cursor === null ? { words: true as const } : {}),
       });
-      if (cursor === null) words = window.words;
+      if (cursor === null) {
+        words = window.words;
+        notePageSplits(session, pageId, window);
+      }
       return window;
     },
     onSnapshot: onSnapshot ? (items) => onSnapshot(readGraph(items)) : undefined,

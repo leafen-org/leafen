@@ -12,13 +12,11 @@ import { longestLength } from "./longLists";
 
 export type TableHeaders = { row: boolean; column: boolean };
 
-/** A table that is an inline database (htmlImportImageTables.ts): its title column; its last column holds its rows' pictures. */
-export type TableDatabase = { title: number };
-
 export type Block =
   | { prefix: string; text: string; indent: number; color?: string }
   | { code: string; language: string; indent: number }
-  | { rows: string[][]; headers: TableHeaders; database?: TableDatabase; indent: number };
+  // With "database", an inline database whose last column holds its rows' pictures (htmlImportImageTables.ts).
+  | { rows: string[][]; headers: TableHeaders; database?: boolean; indent: number };
 
 export const HEADER_ROW: TableHeaders = { row: true, column: false };
 
@@ -38,14 +36,14 @@ export function wrapInline(inner: string, marker: string) {
  * A table's lines; its first cell marks the headers it has when they are no
  * header row alone, and those of a table of one column, which Markdown's
  * importer otherwise reads as its cells' blocks (workspace_import_markdown_column_table.go),
- * and a database's title column after "database".
+ * and says when it is a database.
  */
-function tableMarkdown(rows: string[][], headers: TableHeaders, database?: TableDatabase) {
+function tableMarkdown(rows: string[][], headers: TableHeaders, database = false) {
   const width = longestLength(rows, 1);
   // A pipe inside a cell, even in inline code, is escaped so it stays in the cell.
   const cell = (value: string) => value.replace(/\\?\|/g, (pipe) => (pipe.length === 2 ? pipe : "\\|"));
   const line = (cells: string[]) => `| ${Array.from({ length: width }, (_, column) => cell(cells[column] ?? "")).join(" | ")} |`;
-  const names = [database && "database", headers.row && "header-row", headers.column && "header-column", database && `title=${database.title}`];
+  const names = [database && "database", headers.row && "header-row", headers.column && "header-column"];
   const marked = headers.row && !headers.column && width > 1 && !database ? rows[0] ?? []
     : [`[](leafen-table:${names.filter(Boolean).join(",")})${rows[0]?.[0] ?? ""}`, ...(rows[0] ?? []).slice(1)];
   return [line(marked), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n");
@@ -70,10 +68,25 @@ function blockLead(block: Block) {
   return !("prefix" in block) ? "" : block.prefix === "> " ? "> " : " ".repeat(markerWidth(block.prefix));
 }
 
+/**
+ * Whether a block opens the list item written right before it, on the item's
+ * own line ("- ```", "- > a", "- 1. a", "- ![](a)"): the code, quote, list or
+ * picture a list item without words opens with. On the lines after an empty
+ * item's mark, a blank line or a list of another mark would leave it outside
+ * the item; a picture on the item's line stands first inside it
+ * (workspace_import_markdown_item_pictures.go).
+ */
+function opensEmptyItem(block: Block, before: Block | undefined) {
+  if (!before || !("prefix" in before) || !markerWidth(before.prefix) || before.text || blockColorMark(before.color)) return false;
+  if (block.indent !== before.indent + 1 || "rows" in block) return false;
+  return "code" in block || block.prefix === "> " || markerWidth(block.prefix) > 0 || block.prefix.startsWith("![") && !block.text;
+}
+
 export function blocksToMarkdown(blocks: Block[]) {
   // Each level's blocks stand inside the list items and quotes holding them.
   const leads: string[] = [];
-  return blocks.map((block, index) => {
+  const out: string[] = [];
+  blocks.forEach((block, index) => {
     const lead = Array.from({ length: block.indent }, (_, level) => leads[level] ?? "  ").join("");
     leads.length = block.indent;
     leads[block.indent] = blockLead(block);
@@ -81,6 +94,8 @@ export function blocksToMarkdown(blocks: Block[]) {
       : "code" in block ? `\`\`\`${block.language}\n${block.code.replace(/\n$/, "").replace(/^```/gm, "\\`\\`\\`")}\n\`\`\``
       : `${block.prefix}${blockColorMark(block.color)}${blockWords(block).replace(/\n/g, `\n${blockLead(block)}`)}`;
     const written = lines.split("\n").map((line) => (line ? `${lead}${line}` : lead.trimEnd())).join("\n");
-    return index ? `${lead.trimEnd()}\n${written}` : written;
-  }).join("\n");
+    if (opensEmptyItem(block, blocks[index - 1])) out[out.length - 1] += written.slice(lead.length);
+    else out.push(index ? `${lead.trimEnd()}\n${written}` : written);
+  });
+  return out.join("\n");
 }

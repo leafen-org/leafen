@@ -15,8 +15,9 @@
 // check: it fails when a vendor folder isn't listed, a listed one is gone, its
 // files aren't the ones listed or its WebAssembly names other crates than
 // those listed. Each library is kept once; a screen that also needs one takes it
-// from there when it is built (the Office Editor's package takes the file
-// preview's light view, catalog-apps/office-editor/build-package.mjs).
+// from there when it is built (the office's Word, Excel and PowerPoint engine
+// package takes the file preview's light view,
+// internal/drive/engine_packages.go).
 //
 //   node scripts/check-vendored-libraries.mjs [--write]
 //
@@ -28,7 +29,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, zstdDecompressSync } from 'node:zlib'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const listFile = join(product, 'scripts/vendored-libraries.json')
@@ -72,9 +73,10 @@ export function folderSHA256(folder) {
 export function cratesNamed(folder) {
   const named = new Map()
   for (const path of files(join(product, folder))) {
-    if (!path.endsWith('.wasm') && !path.endsWith('.wasm.gz')) continue
-    // A module kept gzip-compressed (the Office Editor app's) is read unpacked.
-    const text = (path.endsWith('.gz') ? gunzipSync(readFileSync(path)) : readFileSync(path)).toString('latin1')
+    if (!/\.wasm(\.gz|\.zst)?$/u.test(path)) continue
+    // A module kept compressed (the Office Editor app's) is read unpacked.
+    const unpack = path.endsWith('.gz') ? gunzipSync : path.endsWith('.zst') ? zstdDecompressSync : (bytes) => bytes
+    const text = unpack(readFileSync(path)).toString('latin1')
     for (const [, name, version] of text.matchAll(/registry\/src\/(?:index\.crates\.io|github\.com)-[0-9a-f]+\/([A-Za-z0-9_-]+?)-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)\//gu)) {
       named.set(`${name}@${version}`, { name, version })
     }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -45,14 +46,15 @@ func (r *durableJobRunner) getWorkspaceExportPolicy(event *core.RequestEvent) er
 	switch scope.Kind {
 	case workspaceExportScopeWorkspace:
 		if scope.TargetID != "" {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the export details.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the export details.", "?targetId goes with ?kind page or database: the path names the workspace"))
 		}
 	case workspaceExportScopePage, workspaceExportScopeDatabase:
 		if scope.TargetID == "" {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the export details.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the export details.", "?targetId is empty: the ID of the "+scope.Kind+" to export"))
 		}
 	default:
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the export details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the export details.",
+			fmt.Sprintf("?kind is %s, %s or %s, not %.80q", workspaceExportScopeWorkspace, workspaceExportScopePage, workspaceExportScopeDatabase, scope.Kind)))
 	}
 	authorization, err := authorizeWorkspaceExportScope(event.App, user.Id, workspaceID, scope)
 	if pageID, busy := pageAccessHeldOn(err); busy != "" {

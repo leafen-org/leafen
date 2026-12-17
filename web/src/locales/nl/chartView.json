@@ -31,8 +31,6 @@
     "donut": "Ringdiagram",
     "number": "Nummer"
   },
-  "dateRangeDays_one": "{{count}} dag",
-  "dateRangeDays_other": "{{count}} dagen",
   "empty": "Leeg",
   "legend": "Diagramlegenda",
   "missingProperty": "de opgeslagen eigenschap",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Nog niets om in een diagram te tonen",
   "noGroupPropertyDesc": "Voeg een eigenschap van het type select, status, persoon, selectievakje, datum, nummer of tekst toe om dit diagram te groeperen.",
   "total": "Totaal",
+  "donutCenterNames": {
+    "sum": "Som van {{property}}",
+    "average": "Gemiddelde van {{property}}",
+    "median": "Mediaan van {{property}}",
+    "min": "Laagste {{property}}",
+    "max": "Hoogste {{property}}",
+    "unique": "Unieke {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} kan niet worden berekend op basis van {{property}}. Kies een compatibele eigenschap of berekening.",
   "unsupportedAggregateTitle": "Deze diagramberekening is niet beschikbaar",
   "untitledProperty": "Naamloos",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagram",
   "editChart": "Diagram bewerken",
   "chartSettings": "Diagraminstellingen",
-  "valueOfProperty": "{{aggregate}} van {{property}}",
+  "valueOfProperty": "{{property}} van {{aggregate}}",
   "numberTitle": "{{aggregate}} van {{property}}",
   "dateBy": {
     "relative": "Relatief",

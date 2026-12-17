@@ -1,0 +1,143 @@
+/* One's photo windows (ProfilePhoto.tsx), as Slack's "프로필 사진 추가": the
+   picture's square box, its preview as messages show it, and the buttons
+   under a line. */
+.m-modal.m-photo-window {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100% - 40px));
+  max-height: calc(100% - 56px);
+  padding: 0;
+  box-sizing: border-box;
+}
+.m-photo-window > .m-dialog-head {
+  padding: 20px 20px 14px 28px;
+}
+.m-photo-window h2 {
+  margin: 0;
+}
+.m-photo-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Room for a scrollbar beside the box's 460 without moving it. */
+  padding: 8px 20px 0 28px;
+}
+.m-photo-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 2px dashed var(--m-composer-border);
+  box-sizing: border-box;
+}
+.m-photo-drop.m-over {
+  border-color: var(--m-link);
+}
+.m-photo-drop h3 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px var(--m-font);
+}
+.m-photo-drop .m-outline {
+  height: 36px;
+  padding: 0 12px 1px;
+}
+.m-photo-drop-mark {
+  display: flex;
+  align-items: flex-end;
+  color: var(--m-text-dim);
+}
+.m-photo-crop {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+.m-photo-crop-picture {
+  position: relative;
+  cursor: crosshair;
+}
+.m-photo-crop-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+/* The cut: the rest shaded around it, as Slack's. */
+.m-photo-crop-cut {
+  position: absolute;
+  border: 1px dashed var(--m-on-accent);
+  box-shadow: 0 0 0 9999px var(--m-backdrop);
+  box-sizing: border-box;
+  cursor: move;
+}
+.m-photo-crop-cut:focus-visible {
+  outline: 2px solid var(--m-link);
+}
+.m-photo-crop-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--m-on-accent);
+  background: var(--m-backdrop);
+  box-sizing: border-box;
+}
+.m-photo-crop-handle.m-nw {
+  inset-block-start: -6px;
+  inset-inline-start: -6px;
+  cursor: nw-resize;
+}
+.m-photo-crop-handle.m-ne {
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+  cursor: ne-resize;
+}
+.m-photo-crop-handle.m-sw {
+  inset-block-end: -6px;
+  inset-inline-start: -6px;
+  cursor: sw-resize;
+}
+.m-photo-crop-handle.m-se {
+  inset-block-end: -6px;
+  inset-inline-end: -6px;
+  cursor: se-resize;
+}
+.m-photo-preview-label {
+  margin: 24px 0 12px;
+  color: var(--m-text);
+  font-size: 13px;
+}
+.m-photo-preview {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 20px;
+}
+.m-photo-preview-face {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 4px;
+  background-repeat: no-repeat;
+}
+.m-photo-preview .m-avatar {
+  border-radius: 4px;
+}
+.m-photo-preview-who strong {
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+.m-photo-preview-who small {
+  margin-inline-start: 8px;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+.m-modal-buttons.m-photo-buttons {
+  margin: 0;
+  padding: 24px 28px;
+  border-top: 1px solid var(--m-line);
+}
+.m-photo-buttons > button {
+  min-width: 80px;
+  padding: 0 12px 1px;
+}

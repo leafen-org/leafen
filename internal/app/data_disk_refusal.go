@@ -19,6 +19,8 @@ import (
 // whom to ask. The refusal's cause goes beside its code
 // (api_error_because.go) for the screens to say in the person's language,
 // and its message says the same in English for an agent or another client.
+// The disk the stored files are on may also not be there at all
+// (stored_files_disk.go), which connecting it again mends.
 
 var serverDiskRefusalMessages = map[string]string{
 	serverDiskRefusalFull: "The server's disk is almost full. Ask the server's administrator to free space; " +
@@ -30,6 +32,10 @@ var serverDiskRefusalMessages = map[string]string{
 	serverDiskRefusalFullRailway: "The server's Railway volume is almost full. Grow it in Railway: open the volume " +
 		"and choose Live Resize (on the Hobby and Pro plans; a Trial or Free plan's volume stays at 0.5 GB). " +
 		"This works again once there is room.",
+	serverDiskRefusalAway: "The disk this server keeps files on isn't connected. Ask the server's administrator to connect it; " +
+		"this works again once it is back.",
+	serverDiskRefusalAwayAdministrator: "The disk this server keeps files on (storage in its data folder) isn't connected. Connect it again; " +
+		"this works again once it is back.",
 	serverDiskRefusalSmallRailway: "The server's Railway volume is too small to hold this. Grow it in Railway: open " +
 		"the volume and choose Live Resize (on the Hobby and Pro plans; a Trial or Free plan's volume stays at 0.5 GB).",
 }
@@ -41,6 +47,10 @@ func serverDiskRefusalCause(event *core.RequestEvent, refusal error) string {
 	small := errors.Is(refusal, errServerDiskSmall)
 	railway := setupHostingPlatform() == setupPlatformRailway
 	switch administers := serverDiskAskerAdministers(event); {
+	case errors.Is(refusal, errServerDiskAway) && administers:
+		return serverDiskRefusalAwayAdministrator
+	case errors.Is(refusal, errServerDiskAway):
+		return serverDiskRefusalAway
 	case !administers && small:
 		return serverDiskRefusalSmall
 	case !administers:

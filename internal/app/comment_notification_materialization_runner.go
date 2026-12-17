@@ -72,7 +72,7 @@ func (runner *commentNotificationMaterializationRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "comment notification runner", runner.done, runner.run)
 }
 
 func (runner *commentNotificationMaterializationRunner) Shutdown(ctx context.Context) error {
@@ -195,7 +195,7 @@ func (runner *commentNotificationMaterializationRunner) runTurn(
 		candidates := 0
 		// People's edits first (write_lane.go).
 		yieldToPeople(ctx)
-		err := runner.app.RunInTransaction(func(txApp core.App) error {
+		err := runGuardedTransaction(runner.app, "comment notification", func(txApp core.App) error {
 			var materializeErr error
 			candidates, materializeErr = materializeCommentNotificationEventSlice(
 				ctx, txApp, event.ID, now,

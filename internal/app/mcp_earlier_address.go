@@ -28,10 +28,15 @@ import (
 // answered there rather than redirected: an outside program's call
 // (programServedInPlace), one in an agent's connection
 // (mcpAgentRequestPath) or one a program makes with its own key
-// (keyProgramRequest).
+// (keyProgramRequest) — at the pages' doors as at the root's, which an
+// earlier address's way in meets before the server's routes do
+// (pages_compatibility_doors.go) — or the app's icon, for the page that
+// carries a sign-in over (address_handoff.go): its policy takes pictures from
+// the address it is at alone, and refuses one a redirect brings from another.
 func forwardServedInPlace(request *http.Request) bool {
+	request = requestAtPagesDoorRoot(request)
 	path := request.URL.Path
-	return programServedInPlace(path) || mcpAgentRequestPath(path) || keyProgramRequest(request)
+	return programServedInPlace(path) || mcpAgentRequestPath(path) || keyProgramRequest(request) || path == ownIconPath
 }
 
 // keyProgramRequest says whether a request is a program's with a key of its
@@ -107,18 +112,21 @@ func notionOAuthIssuedHere(claims jwt.RegisteredClaims, origin string) bool {
 // the one a request reaches are the same endpoint of this server: alike, or
 // alike once an earlier address that forwards is read as the address it
 // forwards to — granted at the old address and used at the new one, or
-// renewed for the new one (rotateMCPOAuthAccessToken) and used at the old.
+// renewed for the new one (rotateMCPOAuthAccessToken) and used at the old —
+// and the pages' doors as the root's.
 func sameServerResource(granted, current string) bool {
 	return granted == current || strings.EqualFold(resourceNow(granted), resourceNow(current))
 }
 
 // resourceNow is a resource as it is at the address its own forwards to,
-// itself at any other.
+// itself at any other — one at the pages' doors as the root's it stands for
+// (pages_compatibility_doors.go), so what was granted at one holds at the
+// other.
 func resourceNow(resource string) string {
 	if moved := movedResource(resource); moved != "" {
-		return moved
+		resource = moved
 	}
-	return resource
+	return pagesDoorResourceAtRoot(resource)
 }
 
 // mcpReachedVia is the address a connection's request came through, kept

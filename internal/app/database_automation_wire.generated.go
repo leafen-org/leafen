@@ -151,6 +151,8 @@ type databaseAutomationDefinitionResponse struct {
 	Revision       int                       `json:"revision"`
 	NextRunAt      string                    `json:"nextRunAt,omitempty"`
 	PausedReason   string                    `json:"pausedReason,omitempty"`
+	PausedStep     *int                      `json:"pausedStep,omitempty"`
+	PausedDetail   string                    `json:"pausedDetail,omitempty"`
 	CreatedBy      string                    `json:"createdBy,omitempty"`
 	CreatedAt      int64                     `json:"createdAt"`
 	UpdatedAt      int64                     `json:"updatedAt"`

@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Primii pași",
     "unreachable": "Acest site nu poate fi accesat",
-    "chatApp": "Claude",
+    "chatApp": "Aplicație AI",
     "chatAsk": "Găsește notele de ședință de săptămâna trecută în Leafen",
     "chatAnswer": "Le-am găsit în „Note de ședință” din Leafen"
   }

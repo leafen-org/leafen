@@ -252,7 +252,13 @@
     "replaceNamed": "Badilisha {{fileName}}",
     "loadFailed": "Faili imeshindwa kupakiwa.",
     "downloadBlocked": "Shirika lako linazuia upakuaji wa faili",
-    "downloadUnavailable": "Upakuaji haupatikani"
+    "downloadUnavailable": "Upakuaji haupatikani",
+    "saveCopyToDrive": "Hifadhi nakala kwenye Drive",
+    "savingCopyToDrive": "Inahifadhi nakala ya “{{name}}” kwenye Drive yangu…",
+    "savedCopyToDrive": "Nakala imehifadhiwa kwenye My Drive",
+    "openInDrive": "Fungua kwenye Drive",
+    "copyToDriveFailed": "Imeshindwa kuhifadhi nakala kwenye Drive.",
+    "copyToDriveNoRoom": "Drive yako haina nafasi, kwa hivyo nakala haikuhifadhiwa."
   },
   "childPage": {
     "iconFailed": "Imeshindwa kubadilisha aikoni ya ukurasa",
@@ -607,12 +613,15 @@
     "phoneChoose": "Chagua faili"
   },
   "appBlock": {
-    "mark": "Programu",
-    "markNamed": "Programu · {{app}}",
-    "markHint": "Huonyeshwa na programu hii katika fremu yake mwenyewe; huona tu kile programu inaweza kusoma kwenye ukurasa huu.",
+    "mark": "Kiongezi cha ukurasa",
+    "platformMark": "Programu",
+    "markNamed": "Kiongezi cha ukurasa · {{app}}",
+    "platformMarkNamed": "Programu · {{app}}",
+    "markHint": "Huonyeshwa na programu-jalizi hii katika fremu yake yenyewe; inaona tu kile ambacho programu-jalizi inaweza kusoma kwenye ukurasa huu.",
+    "platformMarkHint": "Huonyeshwa na programu hii katika fremu yake mwenyewe; huona tu kile programu inaweza kusoma kwenye ukurasa huu.",
     "more": "Zaidi",
-    "loading": "Inafungua programu…",
-    "signedOut": "Bloku za programu hazionyeshwi kwenye ukurasa uliochapishwa.",
+    "loading": "Inafungua bloku…",
+    "signedOut": "Bloku hii haionekani kwenye ukurasa uliochapishwa.",
     "openInLeafen": "Fungua katika Leafen"
   },
   "blockEmpty": {

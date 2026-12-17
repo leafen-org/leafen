@@ -31,8 +31,6 @@
     "donut": "ዶናት",
     "number": "ቁጥር"
   },
-  "dateRangeDays_one": "{{count}} ቀን",
-  "dateRangeDays_other": "{{count}} ቀናት",
   "empty": "ባዶ",
   "legend": "የገበታ መግለጫ",
   "missingProperty": "የተቀመጠው ንብረት",
@@ -42,6 +40,14 @@
   "noGroupProperty": "እስካሁን ለገበታ የሚሆን ነገር የለም",
   "noGroupPropertyDesc": "ይህን ገበታ ለመቧደን የመምረጫ፣ የሁኔታ፣ የሰው፣ የምልክት ሳጥን፣ የቀን፣ የቁጥር ወይም የጽሑፍ ንብረት ያክሉ።",
   "total": "ጠቅላላ",
+  "donutCenterNames": {
+    "sum": "የ{{property}} ድምር",
+    "average": "የ{{property}} አማካይ",
+    "median": "የ{{property}} ሚዲያን",
+    "min": "ዝቅተኛ {{property}}",
+    "max": "ከፍተኛ {{property}}",
+    "unique": "ልዩ {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} ከ{{property}} ሊሰላ አይችልም። ተስማሚ ንብረት ወይም ስሌት ይምረጡ።",
   "unsupportedAggregateTitle": "ይህ የገበታ ስሌት አይገኝም",
   "untitledProperty": "ያለ ርዕስ",
@@ -214,7 +220,7 @@
   "pictureFileName": "ገበታ",
   "editChart": "ገበታ አርትዕ",
   "chartSettings": "የገበታ ቅንብሮች",
-  "valueOfProperty": "የ{{property}} {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "የ{{property}} {{aggregate}}",
   "dateBy": {
     "relative": "አንጻራዊ",

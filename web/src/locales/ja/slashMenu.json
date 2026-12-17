@@ -15,7 +15,8 @@
     "Actions": "アクション",
     "TextColor": "文字色",
     "BackgroundColor": "背景色",
-    "Apps": "アプリ"
+    "Apps": "アプリ",
+    "Plugins": "アプリ"
   },
   "itemStatus": "{{label}}、{{total}}件中{{position}}番目。Enterキーを押して挿入します。",
   "listStatus_other": "{{count}}件のブロックコマンドを使用できます",
@@ -26,8 +27,11 @@
   "suggested": "おすすめ",
   "newMark": "新規",
   "appMark": "アプリ · {{app}}",
+  "pluginMark": "ページプラグイン · {{app}}",
   "appBlockDescription": "{{app}}アプリが独自のフレームで表示するブロックです。",
+  "pluginBlockDescription": "{{app}}アプリが独自のフレームで表示するブロックです。",
   "appActionDescription": "ここで{{app}}のアクションを実行します。",
+  "pluginActionDescription": "ここで{{app}}のアクションを実行します。",
   "betaMark": "ベータ版",
   "searchWords": {
     "paragraph": "てきすと 本文 ほんぶん 段落 だんらく",
@@ -90,7 +94,11 @@
     "inline_equation": "いんらいんしき 数式 すうしき",
     "embed": "うめこみ",
     "embed_html": "うめこみ うぇぶさいと ウェブサイト",
+    "import_csv": "カンマ区切り かんまくぎり",
     "import_markdown": "てきすと まーくだうん",
+    "import_word": "ワード わーど 文書 ぶんしょ",
+    "import_zip": "じっぷ 圧縮 あっしゅく 汎用 はんよう",
+    "import_pdf": "ぴーでぃーえふ 文書 ぶんしょ",
     "action_copy_link": "りんくをこぴー こぴー",
     "action_duplicate": "ふくせい こぴー",
     "action_move_to": "いどう",
@@ -132,6 +140,8 @@
       "Actions": "あくしょん 操作 そうさ",
       "TextColor": "もじいろ 色 いろ",
       "BackgroundColor": "はいけいしょく はいけい 色 いろ"
-    }
+    },
+    "recentColor": "ハイライト はいらいと 蛍光ペン けいこうぺん",
+    "recentColorList": "最後に使った色 さいごにつかったいろ 色 いろ"
   }
 }

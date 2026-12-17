@@ -17,17 +17,15 @@
   "startFailed": "Leafen bu yerda ishga tushmadi. Qayta urinib ko‘ring.",
   "later": "Keyinroq",
   "agentsTitle": "AI agentlaringizni ulang",
-  "agentsBody": "Matnni nusxalab, Claude Code yoki Codex kabi agentga joylashtiring: u o‘zi ulanadi.",
+  "agentsBody": "Matnni nusxalab, kompyuteringizda ishlaydigan AI agenti bilan suhbatga yopishtiring: u o‘zini o‘zi ulaydi.",
   "agentsConnected": "Ulangan: {{names}}",
   "agentsConnectedBody": "Endi agentingiz sizning ruxsatingiz bilan Leafen’ni o‘qishi va yozishi mumkin.",
   "agentsContinue": "Davom etish",
   "agentsSkipCost": "Keyinroq yon paneldagi ish maydoni nomi → {{connectAgent}} orqali agentni ulashingiz mumkin.",
-  "agentsSkipCostBrowser": "Keyinroq brauzeringizda yon paneldagi ish maydoni nomi → {{connectAgent}} orqali ulashingiz mumkin.",
   "managedServer": "Tashkilotingiz bu kompyuter ishlatadigan serverni belgilagan",
   "freshBody": "Agar birinchi marta boshlayotgan bo‘lsangiz. Leafen shu kompyuterda joylashadi va keyinroq uni boshqa joyga ko‘chirishingiz mumkin.",
-  "phoneOnlyBody": "Agar birinchi marta boshlayotgan bo‘lsangiz. Sinab ko‘rish uchun Leafen shu telefonda joylashadi. Ilova yopilganda u to‘xtaydi va keyinroq uni boshqa joyga ko‘chirishingiz mumkin.",
-  "phoneOnly": "Shu telefonda sinab ko‘rish",
+  "phoneLeftData": "Bu telefonda ilovaning avvalgi versiyasi telefonning o‘zida ishlatgan Leafen ma’lumotlari hali ham saqlanib turibdi. Endi ilova serverga kiradi; u saqlab qolgan ma’lumotlar esa tegilmagan holda shu telefonda qoladi.",
+  "phoneNoLeafenYet": "Hali Leafen yo‘qmi?",
   "otherConnect": "Kirish",
-  "otherConnectNote": "Agar siz allaqachon Leafen ishlatsangiz — kompaniya yoki jamoa serverida, boshqa qurilmada yoki shu kompyuterda alohida ishga tushirilgan holda",
-  "phoneSignInNote": "Agar siz allaqachon Leafen ishlatsangiz — kompaniya yoki jamoa serverida yoki boshqa qurilmada"
+  "otherConnectNote": "Agar siz allaqachon Leafen ishlatsangiz — kompaniya yoki jamoa serverida, boshqa qurilmada yoki shu kompyuterda alohida ishga tushirilgan holda"
 }

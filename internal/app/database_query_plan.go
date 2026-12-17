@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
 )
@@ -72,14 +71,14 @@ func canonicalDatabaseQueryRequest(
 		(input.ArchiveScope != databaseArchiveScopeActive &&
 			input.ArchiveScope != databaseArchiveScopeArchived &&
 			input.ArchiveScope != databaseArchiveScopeAll) {
-		return input, "", errors.New(errorCodeDatabaseQueryInvalid)
+		return input, "", databaseQueryRefused("%s", databaseQueryInputProblem(input))
 	}
 	if _, err := time.LoadLocation(input.TimeZone); err != nil {
-		return input, "", errors.New(errorCodeDatabaseQueryInvalid)
+		return input, "", databaseQueryTimeZoneRefused(input.TimeZone)
 	}
 	if input.ReferenceTime != nil {
 		if _, err := time.Parse(time.RFC3339Nano, *input.ReferenceTime); err != nil {
-			return input, "", errors.New(errorCodeDatabaseQueryInvalid)
+			return input, "", databaseQueryReferenceTimeRefused(*input.ReferenceTime)
 		}
 	}
 	// The build names it too: a newer build never reuses an older one's
@@ -113,7 +112,7 @@ func compileDatabaseQueryPlan(
 		}
 		filterGroup, sorts, search, err := databaseViewQueryTerms(string(context.ViewConfig), known, checkboxes)
 		if err != nil {
-			return plan, errors.New(errorCodeDatabaseQueryInvalid)
+			return plan, databaseQueryRefused("viewId names a view whose filters and sorts can't be read")
 		}
 		// A view saved nested deeper before reads its first three levels, as
 		// its screen shows them (queryBudget.ts boundedQueryConfig).
@@ -136,7 +135,7 @@ func compileDatabaseQueryPlan(
 		return !databaseQueryFilterAwaitsValue(filter)
 	})
 	if len([]rune(plan.Search)) > maxDatabaseQuerySearchRunes {
-		return plan, errors.New(errorCodeDatabaseQueryInvalid)
+		return plan, databaseQueryRefused("search is over %d characters", maxDatabaseQuerySearchRunes)
 	}
 	for index := range plan.Sorts {
 		sort := &plan.Sorts[index]
@@ -148,7 +147,7 @@ func compileDatabaseQueryPlan(
 		}
 		if _, ok := context.PropertiesByID[sort.PropertyID]; !ok ||
 			(sort.Direction != databaseQuerySortAscending && sort.Direction != databaseQuerySortDescending) {
-			return plan, errors.New(errorCodeDatabaseQueryInvalid)
+			return plan, databaseQueryRefused("sorts[%d] is {\"propertyId\": a property of this data source a query reads, \"direction\": ascending or descending}", index)
 		}
 	}
 	if err := validateDatabaseQueryFilterGroup(plan.FilterGroup, context.PropertiesByID); err != nil {
@@ -159,7 +158,7 @@ func compileDatabaseQueryPlan(
 	}
 	location, err := time.LoadLocation(input.TimeZone)
 	if err != nil {
-		return plan, errors.New(errorCodeDatabaseQueryInvalid)
+		return plan, databaseQueryTimeZoneRefused(input.TimeZone)
 	}
 	plan.Location = location
 	plan.FloatingClock = context.Mentions.floatingClock(location)
@@ -168,7 +167,7 @@ func compileDatabaseQueryPlan(
 	if input.ReferenceTime != nil {
 		plan.ReferenceTime, err = time.Parse(time.RFC3339Nano, *input.ReferenceTime)
 		if err != nil {
-			return plan, errors.New(errorCodeDatabaseQueryInvalid)
+			return plan, databaseQueryReferenceTimeRefused(*input.ReferenceTime)
 		}
 	}
 	return plan, nil
@@ -193,19 +192,19 @@ func validateDatabaseQueryFilterGroup(
 		stack = stack[:len(stack)-1]
 		if current.depth > maxDatabaseQueryFilterDepth ||
 			(current.group.Conjunction != databaseQueryConjunctionAnd && current.group.Conjunction != databaseQueryConjunctionOr) {
-			return errors.New(errorCodeDatabaseQueryInvalid)
+			return databaseQueryRefused("filterGroup and each group in it has conjunction \"and\" or \"or\", nested at most %d deep", maxDatabaseQueryFilterDepth)
 		}
 		for _, filter := range current.group.Filters {
 			if filter.PropertyID == "" {
-				return errors.New(errorCodeDatabaseQueryInvalid)
+				return databaseQueryRefused("%s", databaseQueryFilterProblem(filter, storedDatabaseQueryProperty{}, false))
 			}
 			property, ok := properties[filter.PropertyID]
 			if !ok || !databaseQueryFilterOperatorAllowed(property.Type, filter.Operator) {
-				return errors.New(errorCodeDatabaseQueryInvalid)
+				return databaseQueryRefused("%s", databaseQueryFilterProblem(filter, property, ok))
 			}
 			if filter.Operator == "relative_to_today" {
 				if _, ok := databaseQueryRelativeDateInput(databaseQueryRawValue(filter.Value)); !ok {
-					return errors.New(errorCodeDatabaseQueryInvalid)
+					return databaseQueryRefused("%s", databaseQueryFilterProblem(filter, property, true))
 				}
 			}
 		}

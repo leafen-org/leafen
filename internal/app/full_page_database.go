@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -59,7 +60,7 @@ func changePageKind(app core.App, authorization pageAuthorization, input graphMu
 	page := authorization.Page
 	kind := *input.PageKind
 	if kind != pageKindDatabase && kind != pageKindPage {
-		return graphInputError(errorCodeGraphInvalid, "Check the content change details.")
+		return graphContentRefused("Check the content change details.", fmt.Sprintf("pageKind is %s or %s, not %.80q", pageKindPage, pageKindDatabase, kind))
 	}
 	if pageRecordKind(page) == kind {
 		return nil

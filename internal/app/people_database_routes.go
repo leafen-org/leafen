@@ -42,7 +42,7 @@ func readPeopleDatabase(event *core.RequestEvent) error {
 	}
 	cursor, err := decodeGraphCursor(event.Request.URL.Query().Get("cursor"))
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query position.")
+		return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, refusalMessage("Check the people query.", queryCursorProblem))
 	}
 	// People shows as it is kept when bringing it up to its people fails; the
 	// next change tries again. A read going on from a cursor reads it as

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { createUrlMetadataApi } from "@/urlMetadataApi";
 import { blockItemText } from "./blockItemLabels";
@@ -45,20 +46,52 @@ export function giveMediaLink(adapter: NativeEditorGraphAdapter, block: GraphBlo
  */
 export const LINKED_SVG_BOX = 400;
 
+// The embeds whose link is being read (readLinkedPicture), by block id, and
+// who watches them.
+const linksRead = new Set<string>();
+const linkReadWatchers = new Set<() => void>();
+
+function markLinkRead(blockId: string, reading: boolean) {
+  if (reading) linksRead.add(blockId);
+  else linksRead.delete(blockId);
+  for (const watcher of linkReadWatchers) watcher();
+}
+
+function watchLinkReads(watcher: () => void) {
+  linkReadWatchers.add(watcher);
+  return () => void linkReadWatchers.delete(watcher);
+}
+
+/** Whether the embed's link is being read here (readLinkedPicture), its frame waiting for the read. */
+export function useLinkBeingRead(blockId: string) {
+  return useSyncExternalStore(watchLinkReads, () => linksRead.has(blockId));
+}
+
 /**
  * An address with no file ending, given to a picture's, video's, sound's,
- * PDF's or embed's link window, is read through the server once taken as an
- * embed: one whose server answers it is an SVG picture becomes a picture in
- * a 400px box (LINKED_SVG_BOX), where any other picture behind such an
- * address stays an embed in a box of the picture's own size, its frame the
- * picture's height and its block its width, no wider than the column
- * ("block_width" and "block_height": a PNG of 300 × 200 an embed of 300 ×
- * 216, one of 150 × 150 150 × 166, one of 400 × 1500 400 × 1516, one of 800
- * × 300 or 1200 × 900 the column wide, 316 and 916 high — from the embed's
- * window too). The embed it was taken as changes only while it is still
- * that embed of that link, never sized.
+ * PDF's or embed's link window, or pasted and made an embed, is read through
+ * the server once taken as an embed: one whose server answers it is an SVG
+ * picture becomes a picture in a 400px box (LINKED_SVG_BOX), where any other
+ * picture behind such an address stays an embed in a box of the picture's
+ * own size, its frame the picture's height and its block its width, no
+ * wider than the column ("block_width" and "block_height": a PNG of 300 ×
+ * 200 an embed of 300 × 216, one of 150 × 150 150 × 166, one of 400 × 1500
+ * 400 × 1516, one of 800 × 300 or 1200 × 900 the column wide, 316 and 916
+ * high — from the embed's window and from a paste too). The embed it was
+ * taken as changes only while it is still that embed of that link, never
+ * sized; its frame waits for the read (useLinkBeingRead).
  */
 export async function readLinkedPicture(adapter: NativeEditorGraphAdapter, blockId: string, url: string) {
+  if (!adapter.session) return;
+  markLinkRead(blockId, true);
+  try {
+    await readLinkedPictureBox(adapter, blockId, url);
+  } finally {
+    markLinkRead(blockId, false);
+  }
+}
+
+async function readLinkedPictureBox(adapter: NativeEditorGraphAdapter, blockId: string, url: string) {
   if (!adapter.session) return;
   const found = await createUrlMetadataApi().readUrlMetadata(adapter.session, url, adapter.signal)
     .then((response) => response.metadata, () => null);

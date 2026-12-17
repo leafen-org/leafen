@@ -149,7 +149,7 @@ func blocksToOwnPageEnd(doc *crdt.Doc, blockIDs []string) ([]graphOperation, err
 func blocksToOwnPagePlaces(doc *crdt.Doc, blockIDs []string, change string) ([]graphOperation, error) {
 	places := []graphOperation{}
 	if err := json.Unmarshal([]byte(change), &places); err != nil {
-		return nil, errBlockMoveInvalid
+		return nil, blockMoveRefused("%s", blockMoveArrivalShape)
 	}
 	landings, err := blockMoveLandingsOf(doc, places)
 	if err != nil {

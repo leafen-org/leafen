@@ -19,11 +19,16 @@ import (
 
 type desktopNoticeWorkspacesResponse struct {
 	Workspaces []string `json:"workspaces"`
-	About      string   `json:"about"`
+	// Services says the server gives the other services' notices to an ask
+	// that names services=1 (desktop_notice_services.go): one ask each round,
+	// with no workspace if the person has none.
+	Services bool   `json:"services"`
+	About    string `json:"about"`
 }
 
 const desktopNoticeWorkspacesAbout = "workspaces are the IDs of every workspace you are in or a guest in, " +
-	"to name in GET /account/desktop-notices (at most 64 an ask)."
+	"to name in GET /account/desktop-notices (at most 64 an ask); services says that an ask naming services=1 " +
+	"(one ask each round, with no workspace if there are none) brings the other services' notices too."
 
 func listDesktopNoticeWorkspacesRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
@@ -41,7 +46,7 @@ func listDesktopNoticeWorkspacesRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return notificationInboxAPIError(event, err)
 	}
-	response := desktopNoticeWorkspacesResponse{Workspaces: []string{}, About: desktopNoticeWorkspacesAbout}
+	response := desktopNoticeWorkspacesResponse{Workspaces: []string{}, Services: true, About: desktopNoticeWorkspacesAbout}
 	for _, row := range append(members, guests...) {
 		// The ones the switcher lists: an app's own workspace isn't one.
 		if row.AppInstallID == "" {

@@ -13,8 +13,9 @@ import (
 )
 
 // A page URL from the Notion-compatible API opens the page in the web app:
-// an ordinary page and a database row page both use /p/ with their public
-// ID. The web app asks page links which of its routes a public ID opens, for
+// an ordinary page and a database row page both use a page's address
+// (/pages/ID, pagesPagePath; /p/ID before, which still opens) with their
+// public ID. The web app asks page links which of its routes a public ID opens, for
 // a reader who may open it: an ordinary page opens as itself, a row page
 // opens over the page holding its database, and a database — by its ID, its
 // full-page page's, or the page a full-page one left as it turned inline —
@@ -33,13 +34,13 @@ func registerPageLinkRoutes(event *core.ServeEvent) {
 }
 
 func notionPageURL(origin, publicID string) string {
-	return origin + "/p/" + publicID
+	return origin + pagesPagePath(publicID)
 }
 
 // notionMentionURL is the address a mention of a page, a database or a
 // block reads by through the public API, its JSON and page Markdown alike,
 // and a child page or database in page Markdown (<page url>, <database
-// url>): /p/ and the ID's 32 hexadecimal digits, whatever dashes it was
+// url>): a page's address by the ID's 32 hexadecimal digits (/pages/ID), whatever dashes it was
 // written with, found or not (notionMentionID). A page object's url names
 // it after its title too
 // (notionPageObjectURL).
@@ -49,10 +50,10 @@ func notionPageURL(origin, publicID string) string {
 // dashes too (mcpBlockAnchor); the
 // dashed form they wrote before still reads as the same page.
 func notionMentionURL(origin, publicID string) string {
-	return origin + "/p/" + notionMentionID(publicID)
+	return origin + pagesPagePath(notionMentionID(publicID))
 }
 
-// notionMentionID is an ID as a /p/ address names it: a UUID without its
+// notionMentionID is an ID as a page's address names it: a UUID without its
 // dashes, as Notion's, which a reader puts back (normalizeNotionUUIDRequest);
 // any other ID as it is, whose dashes no reader could put back (an ID given
 // through the API, such as one-database-2).
@@ -169,7 +170,7 @@ type databaseAddress struct {
 }
 
 // link answers where the address opens: at the database's own ID, its one
-// address, which turning it inline or into a page keeps (/p/<its ID>?v= in
+// address, which turning it inline or into a page keeps (/pages/<its ID>?v= in
 // the address bar and "링크 복사" alike, its page's or not), and the screen
 // is told which page shows it — a full-page one's own page, or the page one
 // in a page is held by, which shows it alone.
@@ -178,9 +179,9 @@ func (address databaseAddress) link() map[string]string {
 	case address.pageID == "":
 		return map[string]string{}
 	case address.fullPage:
-		return map[string]string{"path": "/p/" + url.PathEscape(address.blockID), "databasePageId": address.pageID}
+		return map[string]string{"path": pagesPagePath(url.PathEscape(address.blockID)), "databasePageId": address.pageID}
 	}
-	return map[string]string{"path": "/p/" + url.PathEscape(address.blockID), "holderPageId": address.pageID}
+	return map[string]string{"path": pagesPagePath(url.PathEscape(address.blockID)), "holderPageId": address.pageID}
 }
 
 // loadFullPageDatabaseBlock is the block of a full-page database page's own
@@ -284,7 +285,7 @@ func loadSignpostDatabaseAddress(app core.App, userID, id string) (databaseAddre
 // address — with no path when there is none they may open.
 func resolvePageLink(app core.App, principalID, id string) (map[string]string, error) {
 	path, err := resolvePageLinkPath(app, principalID, id)
-	pageID, page := strings.CutPrefix(path, "/p/")
+	pageID, page := pagesPageAt(path)
 	if err != nil || !page {
 		return map[string]string{"path": path}, err
 	}
@@ -313,7 +314,7 @@ func resolvePageLinkPath(app core.App, principalID, id string) (string, error) {
 			// One an operation holds a while opens, and says so there (page_access_hold.go).
 			_, err := pageAccessDespiteHold(authorizePage(app, principalID, pageID, permissionWorkspaceRead))
 			if err == nil {
-				return "/p/" + url.PathEscape(pageID), nil
+				return pagesPagePath(url.PathEscape(pageID)), nil
 			}
 			if !isPermissionDenied(err) {
 				return "", err
@@ -328,7 +329,7 @@ func resolvePageLinkPath(app core.App, principalID, id string) (string, error) {
 	}
 	authority, err := authorizeDatabaseRowPage(app, principalID, rowID, permissionWorkspaceRead)
 	if pageAccessHeld(err) != "" {
-		return "/p/" + url.PathEscape(rowID), nil
+		return pagesPagePath(url.PathEscape(rowID)), nil
 	}
 	// The page of a data source in the trash keeps its address there.
 	authority, _, err = readTrashedSourceRowPage(app, principalID, rowID, authority, err)
@@ -339,7 +340,7 @@ func resolvePageLinkPath(app core.App, principalID, id string) (string, error) {
 		return "", err
 	}
 	// A row page has an address of its own.
-	return "/p/" + url.PathEscape(authority.RowID), nil
+	return pagesPagePath(url.PathEscape(authority.RowID)), nil
 }
 
 // notionPagePublicURL returns the address of the published site that shows
@@ -364,7 +365,7 @@ func notionPagePublicURL(app core.App, origin, workspaceID, pageID string) (any,
 		if err != nil {
 			return nil, err
 		}
-		address := origin + "/site/" + url.PathEscape(site.Slug)
+		address := origin + pagesAddress("/site/"+url.PathEscape(site.Slug))
 		if pageID != site.RootPageID {
 			address += "?" + url.Values{"page": {pageID}}.Encode()
 		}

@@ -17,17 +17,15 @@
   "startFailed": "Leafen se ovdje nije mogao pokrenuti. Pokušajte ponovno.",
   "later": "Kasnije",
   "agentsTitle": "Povežite svoje AI agente",
-  "agentsBody": "Kopirajte tekst i zalijepite ga u agenta kao što je Claude Code ili Codex: sam se povezuje.",
+  "agentsBody": "Kopirajte tekst i zalijepite ga u razgovor s AI agentom koji radi na vašem računalu: sam se povezuje.",
   "agentsConnected": "Povezano: {{names}}",
   "agentsConnectedBody": "Vaš agent sada može čitati i pisati u Leafenu s vašim pristupom.",
   "agentsContinue": "Nastavi",
   "agentsSkipCost": "Jednog možete povezati kasnije preko naziva radnog prostora na bočnoj traci → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Kasnije ga možete povezati u pregledniku, preko naziva radnog prostora na bočnoj traci → {{connectAgent}}.",
   "managedServer": "Vaša je organizacija postavila poslužitelj koji ovo računalo koristi",
   "freshBody": "Ako ste novi. Leafen se nalazi na ovom računalu, a kasnije ga možete premjestiti drugdje.",
-  "phoneOnlyBody": "Ako ste novi. Leafen je na ovom telefonu za isprobavanje. Zaustavlja se kad zatvorite aplikaciju, a kasnije ga možete premjestiti drugdje.",
-  "phoneOnly": "Isprobajte na ovom telefonu",
+  "phoneLeftData": "Na ovom telefonu još su Leafenovi podaci s kojima je starija verzija ove aplikacije radila na samom telefonu. Aplikacija se sada prijavljuje na poslužitelj; ono što je sačuvala ostaje na ovom telefonu, netaknuto.",
+  "phoneNoLeafenYet": "Još nemate Leafen?",
   "otherConnect": "Prijava",
-  "otherConnectNote": "Ako već koristite Leafen — na poslužitelju tvrtke ili tima, na drugom uređaju ili u Leafenu koji se zasebno pokreće na ovom računalu",
-  "phoneSignInNote": "Ako već koristite Leafen — na poslužitelju tvrtke ili tima ili na drugom uređaju"
+  "otherConnectNote": "Ako već koristite Leafen — na poslužitelju tvrtke ili tima, na drugom uređaju ili u Leafenu koji se zasebno pokreće na ovom računalu"
 }

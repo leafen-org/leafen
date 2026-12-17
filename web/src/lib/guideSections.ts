@@ -81,6 +81,8 @@ const GUIDE_SECTIONS = {
   connectionWebhooks: "../developers.md#react-to-changes",
   /** The API versions a webhook's events are written in. */
   apiVersions: "../developers.md",
+  /** A paste refused for its size: what one paste, upload or import takes. */
+  limits: "limits.md",
 } as const;
 
 export type GuidePlace = keyof typeof GUIDE_SECTIONS;

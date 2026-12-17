@@ -130,18 +130,28 @@ func (client notionProviderClient) walkTopLevel(ctx context.Context, from string
 	chains := notionScopeChains(from)
 	seen := read.seen
 	sourcesRead := make(chan struct{})
+	var sourcesErr error
 	go func() {
 		defer close(sourcesRead)
-		if client.readsDataSources() {
-			client.readScopeDatabases(ctx, read, started)
-		}
+		// A defect in a read fails the walk, in each of these (panic_guard.go).
+		sourcesErr = guardedError(nil, "notion scope databases", func() error {
+			if client.readsDataSources() {
+				client.readScopeDatabases(ctx, read, started)
+			}
+			return nil
+		})
 	}()
 	climbs := make(chan string, notionImportScopeWalkPages*notionImportScopeWalkItems)
 	allClimbed := make(chan struct{})
 	go func() {
 		defer close(allClimbed)
 		for blockID := range climbs {
-			client.blockHolder(ctx, blockID, read.holders)
+			if read.climbFailed == nil {
+				read.climbFailed = guardedError(nil, "notion scope climb", func() error {
+					client.blockHolder(ctx, blockID, read.holders)
+					return nil
+				})
+			}
 		}
 	}()
 	queued := map[string]bool{}
@@ -149,7 +159,13 @@ func (client notionProviderClient) walkTopLevel(ctx context.Context, from string
 	readPage := func(index int) {
 		chain := chains[index]
 		go func() {
-			page := client.scopeSearchPage(ctx, chain)
+			var page notionScopeChainPage
+			if err := guardedError(nil, "notion scope search", func() error {
+				page = client.scopeSearchPage(ctx, chain)
+				return nil
+			}); err != nil {
+				page = notionScopeChainPage{err: err}
+			}
 			page.chain = index
 			pages <- page
 		}()
@@ -163,7 +179,9 @@ func (client notionProviderClient) walkTopLevel(ctx context.Context, from string
 		waiting--
 		chain := &chains[page.chain]
 		if page.err != nil {
-			if errors.Is(page.err, context.DeadlineExceeded) && len(entries) > 0 {
+			// Out of time, or Notion asks to wait past it: what was read
+			// before still answers.
+			if (errors.Is(page.err, context.DeadlineExceeded) || notionProviderNamedWait(page.err)) && len(entries) > 0 {
 				stopped = true
 				continue
 			}
@@ -210,6 +228,9 @@ func (client notionProviderClient) walkTopLevel(ctx context.Context, from string
 	}
 	close(climbs)
 	<-sourcesRead
+	if err == nil {
+		err = sourcesErr
+	}
 	if err != nil {
 		<-allClimbed
 		return nil, "", nil, err
@@ -316,7 +337,12 @@ func (client notionProviderClient) topLevelRoots(ctx context.Context, from strin
 		earlier := walks.learned(key)
 		go func() {
 			defer cancel()
-			scope, read, err := client.readTopLevelRoots(walkContext, from, earlier, true)
+			var scope notionImportScope
+			var read *notionScopeRead
+			err := guardedError(nil, "notion scope walk", func() (err error) {
+				scope, read, err = client.readTopLevelRoots(walkContext, from, earlier, true)
+				return err
+			})
 			walks.mu.Lock()
 			walk.scope, walk.err = scope, err
 			if walks.walks[key] == walk {

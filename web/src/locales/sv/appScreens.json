@@ -56,11 +56,24 @@
       "no-such-request": "ingen sådan begäran",
       "only-its-approver-decides-it": "endast dess godkännare kan avgöra den",
       "it-was-already-decided": "den har redan avgjorts"
-    }
+    },
+    "showMore": "Visa mer",
+    "seeDecided": "Visa avgjorda begäranden i databasen Godkännandebegäranden"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Inkorg",
+    "folder": "Mapp",
+    "folders": {
+      "flagged": "Stjärnmärkt",
+      "important": "Viktigt",
+      "sent": "Skickat",
+      "drafts": "Utkast",
+      "all": "All e-post",
+      "archive": "Arkiv",
+      "junk": "Spam",
+      "trash": "Skräp"
+    },
     "compose": "Nytt meddelande",
     "refresh": "Uppdatera",
     "account": "Växla konto",
@@ -88,23 +101,28 @@
     "subject": "Ämne",
     "body": "Meddelande",
     "from": "Från",
+    "toWho": "Till: {{names}}",
     "toLine": "Till",
     "ccLine": "Kopia",
     "noSubject": "(inget ämne)",
     "empty": "Din inkorg är tom.",
+    "emptyFolder": "Det finns inga mail i den här mappen.",
     "pick": "Välj ett meddelande att läsa.",
-    "tooLong": "Meddelandet överskrider de {{limit}} kB som appen skickar åt gången. Korta det eller skicka det i delar.",
+    "tooLong": "Det här meddelandet är större än de {{limit}} KB som det här tillägget skickar åt gången. Förkorta det eller skicka det i delar.",
     "nearlyLong": "Meddelandet är {{kb}} kB, nära de {{limit}} kB som appen skickar åt gången.",
     "loading": "Läser in …",
     "sent": "Skickat.",
+    "notKept": "Det gick inte att behålla någon kopia i din mapp Skickat.",
     "sending": "Skickar …",
     "attachments": "Bilagor",
     "truncated": "Meddelandet är stort; bara början visas.",
     "total_one": "Nyaste av {{count}}",
     "total_other": "Nyaste av {{count}}",
+    "unopenable_one": "{{count}} mapp kan inte öppnas här på grund av sitt namn – byt namn på den i ditt e-postprogram för att se den",
+    "unopenable_other": "{{count}} mappar kan inte öppnas här på grund av sina namn – byt namn på dem i ditt e-postprogram för att se dem",
     "unread": "Oläst",
     "attachment": "Har bilagor",
-    "off": "Du kan ansluta när en administratör har aktiverat ”Låt folk ge den här appen sina kontouppgifter” i appens inställningar.",
+    "off": "Du kan ansluta när en administratör har aktiverat ”Låt personer ge det här tillägget sina inloggningsuppgifter” i tilläggets inställningar.",
     "connectTitle": "Företagsmail",
     "connectLead": "Ange ditt konto på organisationens e-postserver i Leafens fönster: Leafen lagrar det krypterat och använder det bara för att läsa och skicka din e-post. Den här appen ser det aldrig.",
     "connect": "Anslut e-postkonto",
@@ -116,7 +134,8 @@
       "server": "E-postservern svarade oväntat. Försök igen om en stund.",
       "input": "Kontrollera mottagarna och ämnet.",
       "recipients": "E-postservern tog inte emot någon mottagare. Kontrollera adresserna, eller skicka i flera omgångar om servern begränsar hur många personer ett meddelande når.",
-      "declined": "Inte skickat."
+      "declined": "Inte skickat.",
+      "folder": "Det gick inte att öppna den här mappen – den kan ha bytt namn eller tagits bort. Inkorgen visas i stället."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Allt i valvet raderas för alltid. Använd bara det här om du har glömt ditt huvudlösenord.",
     "resetConfirm": "Radera",
     "keep": "Behåll det",
-    "footnote": "Om Bitwardens appar inte kan ansluta måste ”Öppna utan att logga in” vara på i Serveradmin → Appkatalog → Vaults användning. En serveradministratör kan slå på det.",
+    "footnote": "Om Bitwardens appar inte kan ansluta måste alternativet ”Öppna utan att logga in” vara påslaget i Serveradmin → Appar → Installerade → Valvets användning. En serveradministratör kan slå på det.",
     "loading": "Läser in …",
     "noOrganization": "Valvet används inom en organisation. Öppna det från någon av organisationens arbetsytor.",
     "shared": "Delade valv",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "Den e-postadressen har ett valv här. Välj en annan",
       "that-email-is-someone-else-s-in-leafen-use-your": "Den e-postadressen tillhör någon annan i Leafen. Använd din egen",
       "you-have-no-vault-here": "Du har inget valv här",
-      "open-the-vault-app-in-an-organization": "Öppna valvappen i en organisation",
+      "open-the-vault-app-in-an-organization": "öppna Vault-tillägget i en organisation",
       "only-the-organization-s-owners-and-people-admins": "Endast organisationens ägare och personadministratörer ser dess delade valv",
       "make-your-vault-from-your-bitwarden-app-first": "Skapa först ditt valv i din Bitwarden-app",
       "that-shared-vault-isn-t-here": "Det delade valvet finns inte här",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "För många personer att följa medan någon väntar; schemat följer dem",
       "the-organization-s-groups-couldn-t-be-read": "Det gick inte att läsa organisationens grupper",
       "the-groups-people-couldn-t-be-read": "Det gick inte att läsa personerna i grupperna",
-      "the-app-s-people-couldn-t-be-read": "det gick inte att läsa appens personer"
+      "the-app-s-people-couldn-t-be-read": "tilläggets personer kunde inte läsas"
     }
   },
   "web-clip": {
     "title": "Webbklipp",
     "lead": "Webbsidor som din klippare skickar sparas som sidor i din egen Webbklipp-databas. Skickar du samma adress igen skapas en ny sida.",
     "connect": "Anslut en klippare",
-    "stepPassword": "Skapa ett lösenord för den här appen under ”Applösenord” på Leafens Apps-sida.",
+    "stepPassword": "Skapa ett lösenord för det här tillägget under ”Applösenord” på Leafens sida Sidtillägg.",
     "openApps": "Skapa ett applösenord",
     "stepAddress": "Ange det här som klipparens webhook-adress.",
     "stepHeader": "Lägg till det som auktoriseringsrubrik, med lösenordet du skapade i stället för <applösenord>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Installera Remotely Save från Obsidians community-tillägg och välj WebDAV som fjärrtjänst.",
       "item2": "Ange adressen nedan som serveradress, appens lösenord som användarnamn och lösenord, autentiseringstypen basic och djupet ”stöder endast djup 1”.",
-      "item3": "Kontrollera anslutningen och synkronisera: en mapp med valvets namn visas i ”Mina filer”. Agenter hittar och läser dess anteckningar med den här appens verktyg."
+      "item3": "Kontrollera anslutningen och synkronisera: en mapp med samma namn som valvet visas i ”Mina filer”. Agenter hittar och läser dess anteckningar med det här tilläggets verktyg."
     },
     "rcloneTitle": "rclone",
     "rclone": "Ställ in WebDAV-fjärrens leverantör på rclone. Leafen behåller filens tider, så en synkronisering flyttar bara de filer som har ändrats."
@@ -385,7 +404,9 @@
     "markdownLead": "För ett Obsidian-valv zippar du valvmappen och väljer den. Från andra verktyg exporterar du dina anteckningar som Markdown (Bear: Exportera › Markdown eller TextBundle; Joplin: Exportera › MD; Craft: Exportera › Markdown; Roam: Exportera allt › Markdown), zippar mappen och väljer den.",
     "markdownReading": "Läser anteckningarna … {{done}} av {{total}}",
     "markdownAgain": "Den här exporten har flyttats hit tidigare: bara det som har ändrats sedan dess tas med.",
+    "obsidianAgain": "Det här valvet har flyttats hit tidigare: bara det som har ändrats sedan dess tas med.",
     "noMarkdown": "Inga Markdown-anteckningar (.md) i den här ZIP-filen.",
+    "vaultNoNotes": "Det finns inga anteckningar i det.",
     "lossSameName": "Anteckningar med samma namn",
     "lossSameNameWhy": "[[Länkar]] går till den närmaste",
     "lossFrontMatter": "Frontmatter",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-ritningar",
     "lossExcalidrawWhy": "Behålls som filer",
     "lossRoamRefWhy": "Flyttas inte",
+    "lossDriveUnread": "Filer som Drive inte kunde läsa",
+    "lossDriveUnreadMore_one": "{{names}} och {{count}} till",
+    "lossDriveUnreadMore_other": "{{names}} och {{count}} till",
+    "vaultLosses": {
+      "lossSameNameWhy": "En [[länk]] går till den närmaste",
+      "lossFrontMatterWhy": "Behålls som en tabell längst upp på sidan, inte som egenskaper",
+      "lossQuery": "Dataview- och Tasks-frågor",
+      "lossFoldWhy": "Framhävda block är öppna",
+      "lossAnchor": "Länkar till en rubrik eller ett block",
+      "lossBrokenLink": "Länkar till anteckningar eller filer som inte finns i valvet",
+      "lossTagsWhy": "Behålls som text, inte som flerväljare"
+    },
     "siyuanPick": "Ladda upp SiYuan-anteckningsböcker (.zip)",
     "siyuanLead": "Zippa arbetsytans datamapp (SiYuan › Inställningar › Om visar var den finns), eller välj en anteckningsboks Exportera › SiYuan .sy.zip. Varje anteckningsbok blir en sida med sina dokument under sig.",
     "siyuanReading": "Läser dokumenten … {{done}} av {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Koppla från",
     "connected": "Ansluten med din e-postadress och API-token.",
     "notConnected": "Anslut ditt konto med din e-postadress och en API-token.",
-    "credentialsOff": "En administratör måste först tillåta att folk ansluter konton till den här appen (appens inställningar i Serveradmin → Appkatalog).",
+    "credentialsOff": "En administratör måste först låta personer ansluta konton till det här tillägget (tilläggets inställningar under Serveradmin → Appar → Installerat).",
     "credentialsMissing": "Anslut ditt Confluence-konto först.",
     "load": "Visa utrymmen",
     "loadingSpaces": "Läser webbplatsens utrymmen …",
@@ -479,6 +512,7 @@
     "noIndex": "Det här är ingen Confluence HTML-export: det finns ingen index.html.",
     "notZip": "Den här filen är inte en ZIP-fil.",
     "failed": "Det gick inte att läsa exporten: {{reason}}",
+    "vaultFailed": "Det gick inte att läsa valvet: {{reason}}",
     "again": "Flyttad hit tidigare: bara det som ändrats sedan dess tas med.",
     "space": "Confluence-utrymme",
     "expand": "Expandera",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Teamfrågesport",
-    "lead": "Spela med de frågor som ditt team lägger till under ”Quizfrågor” i appens arbetsyta.",
+    "lead": "Spela med frågorna som ditt team lägger till i ”Quizfrågor” i tilläggets arbetsyta.",
     "example": "Exempel",
     "table": "Bord {{n}}",
     "name": "Namn",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} poäng",
     "points_other": "{{count}} poäng",
     "invite": "Gästlänk",
-    "inviteFail": "En administratör måste först aktivera gäster för den här appen.",
+    "inviteFail": "En administratör måste först aktivera gäster för det här tillägget.",
     "noQuestions": "Inga frågor ännu: lägg till frågor med fyra svarsalternativ och numret på rätt svar under ”Quizfrågor”.",
     "lost": "Frånkopplad. Sitt ner igen.",
     "guest": "Gäst",
@@ -612,7 +646,15 @@
     "downloadFailed": "Kunde inte ladda ner",
     "openElsewhere": "Andra filer öppnas från sina sidor: det här fönstret redigerar filen du öppnade här.",
     "newElsewhere": "Nya dokument skapas i Leafens Bibliotek → Dokument med ”Nytt dokument”: det här fönstret redigerar filen du öppnade här.",
-    "exportElsewhere": "Andra format kan inte exporteras härifrån. Ladda ner filen från dess sida eller skriv ut den för att spara den som PDF."
+    "exportElsewhere": "Andra format kan inte exporteras härifrån. Ladda ner filen från dess sida eller skriv ut den för att spara den som PDF.",
+    "keepTitle": "Formatering på en del av en cell sparas inte",
+    "keepBody": "Vissa celler i den här filen har formatering på bara en del av texten, till exempel fet, understruken eller färgad text. Den här redigeraren kan inte behålla den: om du sparar här får den texten cellens egen formatering.",
+    "keepBodyCells": "Du har ändrat celler där bara en del av texten var formaterad, till exempel fet, understruken eller färgad text ({{cells}}). Den här redigeraren kan inte behålla den formateringen: om du sparar får texten i dem cellens egen formatering. Alla andra celler behåller sin formatering.",
+    "keepCopy": "Spara som kopia",
+    "keepCopyHint": "Originalet förblir som det är; dina ändringar hamnar i en ny fil precis under det.",
+    "keepOriginal": "Spara över originalet",
+    "keepOriginalHint": "Den formateringen går förlorad. Filen som den ser ut nu finns kvar i versionshistoriken.",
+    "keepCancel": "Spara inte"
   },
   "outsideAddress": {
     "administrator": "Slå på Tailscale (kostnadsfri offentlig adress) under Serveradmin → Åtkomst utifrån: Leafen får en https-adress och den här ändras till den.",
@@ -627,5 +669,17 @@
       "hangul": "Filen är skadad eller är inte ett Hangul-dokument."
     },
     "next": "Ladda ner filen för att öppna den i en annan app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Det här tilläggets data är inte redo än.",
+      "no_column": "Det här tilläggets data har ingen kolumn som tillägget letar efter.",
+      "no_option": "Det här tilläggets data har inget alternativ som tillägget letar efter.",
+      "closed": "Anslutningen till Leafen stängdes.",
+      "no_answer": "Leafen svarade inte."
+    },
+    "other": "Det gick inte att göra det.",
+    "next": "Försök igen. Kontakta serverns administratör om problemet kvarstår.",
+    "again": "Försök igen"
   }
 }

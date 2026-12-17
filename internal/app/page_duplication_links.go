@@ -82,7 +82,7 @@ func pageDuplicationLinkCopy(link string, pages, blocks map[string]string) strin
 	if target == "" {
 		return ""
 	}
-	address := "/p/" + target
+	address := pagePathPrefix + target
 	if blockID == "" {
 		return address
 	}

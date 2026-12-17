@@ -5,14 +5,8 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 )
-
-// scheduledBackupContents keeps this server's pruning of the contents and
-// the replica's adding to them from crossing: a content the replica has
-// copied but not yet named in its list must not go.
-var scheduledBackupContents sync.Mutex
 
 // pruneScheduledBackups keeps the newest `keep` whole snapshots of this
 // server's (scheduled_backup_writer.go), clears the parts runs left when
@@ -44,20 +38,32 @@ func pruneScheduledBackups(store scheduledBackupStore, root string, keep int, ke
 	// name yet: while another server writes here, a content that no
 	// snapshot names goes only once it is a day old.
 	writing := others > 0 || scheduledBackupPartsInProgress(store, root)
-	scheduledBackupContents.Lock()
-	defer scheduledBackupContents.Unlock()
+	if err := scheduledBackupContents.prune(func(remove func(name string, remove func() error) error) error {
+		return pruneScheduledBackupContents(store, root, whole, writing, key, now, remove)
+	}); err != nil {
+		return 0, err
+	}
+	return kept, nil
+}
+
+// pruneScheduledBackupContents removes the contents that neither a whole
+// snapshot nor the continuous replica names, each through remove, which
+// keeps one the replica is adding (scheduledBackupContents).
+func pruneScheduledBackupContents(store scheduledBackupStore, root string, whole []string, writing bool, key *scheduledBackupKey, now time.Time,
+	remove func(name string, remove func() error) error) error {
+	snapshotsRoot := scheduledBackupStoreJoin(root, scheduledBackupSnapshotsName)
 	// What the continuous replica names stays as well; a replica that
 	// can't be read keeps every content.
 	named, err := replicaFileNames(store, root, key)
 	if err != nil {
-		return kept, nil
+		return nil
 	}
 	for _, name := range whole {
 		manifest, err := readScheduledBackupManifestIn(store, scheduledBackupStoreJoin(snapshotsRoot, name), key)
 		if err != nil {
 			// A snapshot that can't be read, as one sealed under another
 			// password, keeps every content.
-			return kept, nil
+			return nil
 		}
 		for _, file := range manifest.Files {
 			if file.Blob != "" {
@@ -70,10 +76,10 @@ func pruneScheduledBackups(store scheduledBackupStore, root string, keep int, ke
 	blobs := scheduledBackupStoreJoin(root, scheduledBackupBlobsName, "sha256")
 	prefixes, err := store.List(blobs)
 	if errors.Is(err, fs.ErrNotExist) {
-		return kept, nil
+		return nil
 	}
 	if err != nil {
-		return 0, err
+		return err
 	}
 	for _, prefix := range prefixes {
 		place := scheduledBackupStoreJoin(blobs, prefix.Name)
@@ -86,7 +92,7 @@ func pruneScheduledBackups(store scheduledBackupStore, root string, keep int, ke
 		}
 		contents, err := store.List(place)
 		if err != nil {
-			return 0, err
+			return err
 		}
 		for _, content := range contents {
 			if content.Dir {
@@ -100,13 +106,15 @@ func pruneScheduledBackups(store scheduledBackupStore, root string, keep int, ke
 			}
 			if sha256Pattern.MatchString(content.Name) && !named[content.Name] &&
 				(!writing || (!content.Modified.IsZero() && now.Sub(content.Modified) > scheduledBackupAbandonedAge)) {
-				if err := store.RemoveAll(scheduledBackupStoreJoin(place, content.Name)); err != nil {
-					return 0, err
+				if err := remove(content.Name, func() error {
+					return store.RemoveAll(scheduledBackupStoreJoin(place, content.Name))
+				}); err != nil {
+					return err
 				}
 			}
 		}
 	}
-	return kept, nil
+	return nil
 }
 
 // wholeScheduledBackupSnapshots names a place's whole snapshots, the oldest

@@ -22,28 +22,28 @@ const mcpViewURLPrefix = "view://"
 
 type notionMCPCreateViewInput struct {
 	DatabaseID          string `json:"database_id,omitempty" jsonschema:"The database to add a view tab to: its address, database:// URL or ID. Give this or parent_page_id"`
-	DataSourceID        string `json:"data_source_id" jsonschema:"collection:// data source URL or bare Leafen data source ID"`
+	DataSourceID        string `json:"data_source_id" jsonschema:"The data source's collection:// URL or ID"`
 	Name                string `json:"name" jsonschema:"Non-empty view name"`
-	Type                string `json:"type" jsonschema:"View type: table, board, list, calendar, timeline, gallery, feed, form, chart, map, or dashboard"`
-	ParentPageID        string `json:"parent_page_id,omitempty" jsonschema:"A page to add an inline linked view of the data source to, at its end. Give this or database_id"`
+	Type                string `json:"type" jsonschema:"table, board, list, calendar, timeline, gallery, feed, form, chart, map or dashboard"`
+	ParentPageID        string `json:"parent_page_id,omitempty" jsonschema:"A page to add an inline linked view to, at its end. Give this or database_id"`
 	Configure           string `json:"configure,omitempty" jsonschema:"The view's settings in the view language: FILTER, QUICK FILTER, SORT BY, GROUP BY, SUB GROUP BY, CARD LAYOUT, CARD SIZE, CALENDAR BY, TIMELINE BY, MAP BY, SHOW, HIDE, COVER, WRAP CELLS, WRAP PROPERTIES, FREEZE COLUMNS, WIDTH, ICON, PAGE ICONS, LOAD LIMIT, STATUS … AS, CHART and FORM"`
-	ShowDataSourceTitle *bool  `json:"show_data_source_title,omitempty" jsonschema:"Whether the database shows its data source's title above its tabs, as fetch's showDataSourceTitle reads it: one setting of the database, which every tab of it then takes; left out, the new view takes the database's"`
+	ShowDataSourceTitle *bool  `json:"show_data_source_title,omitempty" jsonschema:"Whether the database shows its data source's title above its tabs (fetch's showDataSourceTitle): one setting for every tab of it; left out, it stays"`
 	// Position is where the new tab goes among its database's tabs, as the API's view position is.
-	Position        *notionMCPViewPosition `json:"position,omitempty" jsonschema:"With database_id, where the new view's tab goes among the database's tabs, whatever their data source: type start, end (when left out) or after_view with view_id"`
-	DashboardViewID string                 `json:"dashboard_view_id,omitempty" jsonschema:"A dashboard to add the view to as a widget, in a new row at its end: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID. Not with database_id or parent_page_id; type isn't dashboard, and data_source_id is one of the dashboard's database's"`
+	Position        *notionMCPViewPosition `json:"position,omitempty" jsonschema:"With database_id, where the new view's tab goes among the database's tabs; at the end when left out"`
+	DashboardViewID string                 `json:"dashboard_view_id,omitempty" jsonschema:"A dashboard to add the view to as a widget, in a new row at its end: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID. Not with database_id or parent_page_id; type isn't dashboard, and data_source_id is one of its database's"`
 }
 
 // notionMCPViewPosition is where a view goes among its database's tabs.
 type notionMCPViewPosition struct {
 	Type   string `json:"type" jsonschema:"start, end or after_view"`
-	ViewID string `json:"view_id,omitempty" jsonschema:"With after_view, the tab it goes after: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID"`
+	ViewID string `json:"view_id,omitempty" jsonschema:"With after_view, the tab it goes after: its view:// URL, its ID, or a page address with ?v=ID"`
 }
 
 type notionMCPUpdateViewInput struct {
 	ViewID              string `json:"view_id" jsonschema:"The view: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID"`
 	Name                string `json:"name,omitempty" jsonschema:"New name for the view"`
 	Configure           string `json:"configure,omitempty" jsonschema:"Settings to change in the view language, as notion-create-view takes them, and CLEAR FILTER, CLEAR QUICK FILTER, CLEAR SORT, CLEAR GROUP BY, CLEAR SUB GROUP BY, CLEAR ICON, CLEAR REFERENCE LINES and CLEAR COLOR RULES. Read notion://docs/view-dsl-spec, or pass it to notion-fetch; don't guess the syntax"`
-	ShowDataSourceTitle *bool  `json:"show_data_source_title,omitempty" jsonschema:"Whether the database shows its data source's title above its tabs, as fetch's showDataSourceTitle reads it: one setting of the database, so every tab of it changes with this view"`
+	ShowDataSourceTitle *bool  `json:"show_data_source_title,omitempty" jsonschema:"Whether the database shows its data source's title above its tabs (fetch's showDataSourceTitle): one setting for every tab of it"`
 }
 
 type mcpViewLocation struct {
@@ -69,7 +69,7 @@ func registerMCPViewTools(server *mcp.Server, app core.App) {
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-update-view", Title: "Update a Leafen data source view",
-		Description: "Update a view's name, filters, sorts, grouping or display; only what is given changes. configure uses the language notion-create-view does (" + mcpViewDSLSpecURI + "), and CLEAR removes settings.",
+		Description: "Update a view's name, filters, sorts, grouping or display (configure); only what is given changes.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPUpdateViewInput) (*mcp.CallToolResult, notionMCPViewAnswer, error) {
 		answer, output, err := updateMCPView(ctx, request, app, input)

@@ -19,6 +19,7 @@ import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from
 import type { BlockItemProps } from "./editorRuntimeTypes";
 import { blockItemText } from "./blockItemLabels";
 import { LinkedSourceNoAccess } from "./LinkedSourceNoAccess";
+import { asPartOfStep } from "./pageUndo";
 import { useShareInlineDatabaseAlone } from "./inlineDatabaseAlone";
 import { SuggestingModeContext } from "./suggestingMode";
 
@@ -29,7 +30,7 @@ import { SuggestingModeContext } from "./suggestingMode";
 // whose code comes late).
 let inlineDatabaseModule: Promise<typeof import("@/components/database/InlineDatabase")> | null = null;
 function importInlineDatabase() {
-  return inlineDatabaseModule ??= withLoadDeadline(import("@/components/database/InlineDatabase")).catch((error: unknown) => {
+  return inlineDatabaseModule ??= withLoadDeadline(() => import("@/components/database/InlineDatabase")).catch((error: unknown) => {
     inlineDatabaseModule = null;
     throw error;
   });
@@ -221,14 +222,16 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   const keepOwnSource = (name?: string) => {
     const { linkPending: _pending, ...config } = activeView.config;
     void viewAdapter.updateViews([{ ...activeView, config }], () => true);
-    if (name) viewAdapter.changeTitle(source, name);
+    if (name) nameOnStart(name);
   };
+  // The name its start panel takes is a part of starting it, no step of its own.
+  const nameOnStart = (name: string) => asPartOfStep(() => void viewAdapter.changeTitle(source, name));
   const start = starting && adapter.database.startPanel && adapter.session && !readOnly
     ? <Suspense fallback={null}><DatabaseStartPanel session={adapter.session} workspaceId={adapter.workspaceId} pageId={adapter.pageId}
       pageTitle={titleSource.title} blockId={block.id} dataSourceId={starting.dataSourceId ?? (waitsOnLinked ? "" : source.id)} viewId={activeView.id} addedSource={Boolean(starting.dataSourceId)}
       link={Boolean(starting.link) && linkPending} existing={existing} relink={Boolean(starting.relink)}
       sources={Boolean(starting.sources)}
-      onBlank={linkPending ? keepOwnSource : (name) => { if (name) viewAdapter.changeTitle(source, name); }}
+      onBlank={linkPending ? keepOwnSource : (name) => { if (name) nameOnStart(name); }}
       actions={adapter.database.startPanel} docked={adapter.fixedBody} chart={activeView.type === "chart"} slash={Boolean(starting.slash)} onClose={() => setStarting(null)} /></Suspense> : null;
   if (linkPending) {
     // Opened alone (its own page, a side peek) it offers the sources each

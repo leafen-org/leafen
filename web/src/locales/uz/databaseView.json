@@ -42,10 +42,10 @@
     "open_form": "Formani ochish",
     "open_url": "URL ochish",
     "define_variables": "O‘zgaruvchilarni aniqlash",
-    "send_email": "Email yuborish",
+    "send_email": "Xat yuborish",
     "send_webhook": "Webhook yuborish",
     "send_slack": "Slack bildirishnomasini yuborish…",
-    "run_app_action": "Ilova amalini bajarish"
+    "run_app_action": "Plagin amalini bajarish"
   },
   "actionHeadings": {
     "open": "{{target}}ni ochish",
@@ -150,7 +150,7 @@
     "send_email": "email yuborish",
     "send_webhook": "webhook yuborish",
     "send_slack": "Slack xabari yuborish",
-    "run_app_action": "ilova amalini bajarish",
+    "run_app_action": "plagin amalini bajarish",
     "editThisPage": "Bu sahifani tahrirlash",
     "archivePages": "sahifalarni arxivlash",
     "setPageIcon": "sahifa belgisini tahrirlash"
@@ -165,6 +165,10 @@
     "webhooks_off": "Avtomatlashtirishlardan keladigan webhooklar bu ish maydoni sozlamalarida o‘chirilgan. Ularni yoqing, so‘ng buni qayta yoqing.",
     "email_off": "Bu server hali email yubormaydi. Administrator uning pochtasini Server boshqaruvi → Email yetkazib berish bo‘limida sozlaydi yoki email qadamini olib tashlaydi; so‘ng buni qayta yoqing.",
     "unknown": "U xatolikdan keyin to‘xtadi. Tekshirish uchun uni oching, so‘ng uni qayta yoqing."
+  },
+  "automationPausedReasonAt": {
+    "action": "{{number}}-amal bajarilmaydi. Uni tuzatib, avtomatlashtirishni qayta yoqing.",
+    "delivery": "{{number}}-amalning bildirishnomasi, elektron xati yoki veb-huki bir necha urinishdan keyin ham yuborib bo‘lmadi. U qayerga yuborilishini tekshirib, avtomatlashtirishni qayta yoqing."
   },
   "automationSaveFailed": "Avtomatlashtirishni saqlab bo‘lmadi",
   "automationTrigger": "Ishga tushiruvchi",
@@ -915,9 +919,9 @@
   "recipientMe": "O‘zim",
   "removeRecipient": "{{name}}ni olib tashlash",
   "recipientsClear": "Barchasini o‘chirish",
-  "appForAction": "{{number}}-amal uchun ilova",
-  "appActionForAction": "{{number}}-amal uchun ilova amali",
-  "chooseApp": "Ilovani tanlang",
+  "appForAction": "{{number}}-amal uchun plagin",
+  "appActionForAction": "{{number}}-amal uchun plagin amali",
+  "chooseApp": "Plaginni tanlang",
   "appActionExternal": "Bu amal Leafen tashqarisidagi narsalarga ta’sir qilishi mumkin, masalan, email yuborish.",
   "noCardPreview": "Yo‘q",
   "clearSelection": "Tanlovni tozalash",
@@ -1173,7 +1177,7 @@
     "open_url": "URL ochish",
     "send_slack": "Slack bildirishnomasini kimga yuborish…",
     "define_variables": "O‘zgaruvchilarni aniqlash",
-    "run_app_action": "Ilova amalini bajarish"
+    "run_app_action": "Plagin amalini bajarish"
   },
   "editPropertySentence": "{{property}}ni {{value}} qilib belgilash",
   "editPropertyClearSentence": "{{property}}ni tozalash",

@@ -8,8 +8,9 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // An app's endpoints within limits: requests a minute for each person and at
@@ -19,114 +20,29 @@ import (
 // an administrator raises or lowers for the app. What they did is counted by
 // the hour beside the app's other usage.
 
-const appEndpointMiB = 1 << 20
+const (
+	appEndpointMiB = 1 << 20
+	// A browser opens several requests at once; one waits this long for
+	// another to finish before the endpoint says it is busy.
+	appEndpointGateWait = 10 * time.Second
+)
 
-type appEndpointGateState struct {
-	mu      sync.Mutex
-	windows map[string]*appRelayWindow
-	running map[string]int
-	// waiting are the requests of each app waiting for their turn, in the
-	// order they came.
-	waiting map[string][]appEndpointWaiter
-	tickets uint64
-}
+// appEndpointGates lets every app's endpoint requests in within the app's
+// limits, in the order they came (outbound.Gate): a person, or the address a
+// public endpoint's request comes from, is one caller there. Holding an app's
+// requests while a service takes its place (service_handover.go) and letting
+// them go when the app stops (app_platform_endpoint_refusals.go) go through
+// it too.
+var appEndpointGates = outbound.NewGate()
 
-type appEndpointWaiter struct {
-	ticket uint64
-	person string
-}
+// appEndpointPlaces counts a public endpoint's callers behind one hidden
+// place together, by the app and the place, at requestLimitHiddenShare times
+// the app's minute (request_limit_holders.go); each app sets its own minute.
+var appEndpointPlaces = newRequestWindowLimiter(0, time.Minute)
 
-var appEndpointGates = &appEndpointGateState{windows: map[string]*appRelayWindow{}, running: map[string]int{},
-	waiting: map[string][]appEndpointWaiter{}}
-
-// admit counts a request against the person's minute and the app's
-// requests under way — of which one person holds at most half, so slow
-// requests of one can't shut the others out: 0 when it may go on, with
-// release to call after, or the status refusing it. A request turned away
-// for now holds a ticket, and waiting requests go in the order they came:
-// the first that may go goes (2026-10-18: requests that looked again every
-// 50 ms were overtaken by new ones until their wait ran out).
-func (gate *appEndpointGateState) admit(installID, personID string, limits appEndpointLimitsWire, now time.Time, ticket *uint64) (func(), int) {
-	gate.mu.Lock()
-	defer gate.mu.Unlock()
-	key := installID + "\x00" + personID
-	window := gate.windows[key]
-	if window == nil || now.Sub(window.started) >= time.Minute {
-		window = &appRelayWindow{started: now}
-		gate.windows[key] = window
-	}
-	if window.count >= limits.PerMinute {
-		gate.leaveLocked(installID, ticket)
-		return nil, http.StatusTooManyRequests
-	}
-	free := func(person string) bool {
-		return gate.running[installID] < limits.Concurrent && gate.running[installID+"\x00"+person] < max(1, limits.Concurrent/2)
-	}
-	ahead := false
-	for _, waiter := range gate.waiting[installID] {
-		if waiter.ticket == *ticket {
-			break
-		}
-		if free(waiter.person) {
-			ahead = true
-			break
-		}
-	}
-	if ahead || !free(personID) {
-		if *ticket == 0 {
-			gate.tickets++
-			*ticket = gate.tickets
-			gate.waiting[installID] = append(gate.waiting[installID], appEndpointWaiter{ticket: *ticket, person: personID})
-		}
-		return nil, http.StatusServiceUnavailable
-	}
-	gate.leaveLocked(installID, ticket)
-	window.count++
-	gate.running[installID]++
-	gate.running[key]++
-	if len(gate.windows) > 10000 {
-		for name, stale := range gate.windows {
-			if now.Sub(stale.started) >= time.Minute {
-				delete(gate.windows, name)
-			}
-		}
-	}
-	return func() {
-		gate.mu.Lock()
-		for _, held := range []string{installID, key} {
-			gate.running[held]--
-			if gate.running[held] <= 0 {
-				delete(gate.running, held)
-			}
-		}
-		gate.mu.Unlock()
-	}, 0
-}
-
-// leave gives up a request's place among those waiting, if it has one.
-func (gate *appEndpointGateState) leave(installID string, ticket *uint64) {
-	gate.mu.Lock()
-	defer gate.mu.Unlock()
-	gate.leaveLocked(installID, ticket)
-}
-
-func (gate *appEndpointGateState) leaveLocked(installID string, ticket *uint64) {
-	if *ticket == 0 {
-		return
-	}
-	waiting := gate.waiting[installID]
-	for index, waiter := range waiting {
-		if waiter.ticket == *ticket {
-			waiting = append(waiting[:index], waiting[index+1:]...)
-			break
-		}
-	}
-	if len(waiting) == 0 {
-		delete(gate.waiting, installID)
-	} else {
-		gate.waiting[installID] = waiting
-	}
-	*ticket = 0
+// appEndpointGateLimits are an app's endpoint limits as the gate counts them.
+func appEndpointGateLimits(limits appEndpointLimitsWire) outbound.GateLimits {
+	return outbound.GateLimits{PerMinute: limits.PerMinute, Concurrent: limits.Concurrent}
 }
 
 type appEndpointCount struct {
@@ -140,7 +56,10 @@ var appEndpointCounts = struct {
 
 // countAppEndpoint adds to the app's count for the hour.
 func countAppEndpoint(installID string, now time.Time, change appEndpointCount) {
-	hour := now.Truncate(time.Hour).UnixMilli()
+	addAppEndpointCount(installID, now.Truncate(time.Hour).UnixMilli(), change)
+}
+
+func addAppEndpointCount(installID string, hour int64, change appEndpointCount) {
 	appEndpointCounts.Lock()
 	defer appEndpointCounts.Unlock()
 	if appEndpointCounts.hours[installID] == nil {
@@ -161,22 +80,28 @@ func countAppEndpoint(installID string, now time.Time, change appEndpointCount) 
 // other usage each minute.
 func saveAppEndpointUsage(app core.App, now time.Time) error {
 	appEndpointCounts.Lock()
-	pending := appEndpointCounts.hours
+	pending := map[appCountedHour]appEndpointCount{}
+	for installID, hours := range appEndpointCounts.hours {
+		for hour, count := range hours {
+			pending[appCountedHour{installID, hour}] = *count
+		}
+	}
 	appEndpointCounts.hours = map[string]map[int64]*appEndpointCount{}
 	appEndpointCounts.Unlock()
-	for installID, hours := range pending {
-		for hour, count := range hours {
-			if _, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_endpoint_usage}}
-					([[install_id]], [[hour]], [[requests]], [[refused]], [[received_bytes]], [[sent_bytes]])
-				SELECT {:install}, {:hour}, {:requests}, {:refused}, {:received}, {:sent}
-				WHERE EXISTS (SELECT 1 FROM {{leafen_app_installs}} WHERE [[id]] = {:install})
-				ON CONFLICT ([[install_id]], [[hour]]) DO UPDATE SET [[requests]] = [[requests]] + excluded.[[requests]],
-					[[refused]] = [[refused]] + excluded.[[refused]], [[received_bytes]] = [[received_bytes]] + excluded.[[received_bytes]],
-					[[sent_bytes]] = [[sent_bytes]] + excluded.[[sent_bytes]]`).Bind(dbx.Params{"install": installID, "hour": hour,
-				"requests": count.requests, "refused": count.refused, "received": count.received, "sent": count.sent}).Execute(); err != nil {
-				return err
-			}
-		}
+	if err := saveAppCounts(pending, func(at appCountedHour, count appEndpointCount) error {
+		_, err := app.DB().NewQuery(`INSERT INTO {{leafen_app_endpoint_usage}}
+				([[install_id]], [[hour]], [[requests]], [[refused]], [[received_bytes]], [[sent_bytes]])
+			SELECT {:install}, {:hour}, {:requests}, {:refused}, {:received}, {:sent}
+			WHERE EXISTS (SELECT 1 FROM {{leafen_app_installs}} WHERE [[id]] = {:install})
+			ON CONFLICT ([[install_id]], [[hour]]) DO UPDATE SET [[requests]] = [[requests]] + excluded.[[requests]],
+				[[refused]] = [[refused]] + excluded.[[refused]], [[received_bytes]] = [[received_bytes]] + excluded.[[received_bytes]],
+				[[sent_bytes]] = [[sent_bytes]] + excluded.[[sent_bytes]]`).Bind(dbx.Params{"install": at.installID, "hour": at.hour,
+			"requests": count.requests, "refused": count.refused, "received": count.received, "sent": count.sent}).Execute()
+		return err
+	}, func(at appCountedHour, count appEndpointCount) {
+		addAppEndpointCount(at.installID, at.hour, count)
+	}); err != nil {
+		return err
 	}
 	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_app_endpoint_usage}} WHERE [[hour]] < {:before}`).
 		Bind(dbx.Params{"before": now.Add(-30 * 24 * time.Hour).UnixMilli()}).Execute()
@@ -211,13 +136,11 @@ func appEndpointStorageLeft(app core.App, installID, userID string, limits appEn
 // and the limits, for the administrator's usage window.
 func loadAppEndpointUsage(app core.App, install storedAppInstall, manifest appManifest, since time.Time) (*appEndpointUsageWire, error) {
 	installID := install.ID
-	limits, err := loadAppEndpointLimits(app, installID)
+	limits, err := loadAppEndpointLimits(app, installID, manifest.Endpoints...)
 	if err != nil {
 		return nil, err
 	}
-	usage := &appEndpointUsageWire{Limits: limits,
-		Defaults:  appEndpointLimitsWire{PerMinute: appEndpointDefaultPerMinute, Concurrent: appEndpointDefaultConcurrent},
-		Endpoints: []appEndpointInfoWire{}}
+	usage := &appEndpointUsageWire{Limits: limits, Defaults: appEndpointDefaults(manifest.Endpoints...), Endpoints: []appEndpointInfoWire{}}
 	// Addresses are paths here; the route puts the server's address before them.
 	for _, endpoint := range manifest.Endpoints {
 		open, err := appEndpointOpened(app, install, endpoint)
@@ -250,8 +173,8 @@ func loadAppEndpointUsage(app core.App, install storedAppInstall, manifest appMa
 }
 
 func registerAppEndpointLimitRoutes(event *core.ServeEvent) {
-	event.Router.PUT(apiRoot+appPlatformEndpointLimitsSetPath, setAppEndpointLimitsRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
-	event.Router.PUT(apiRoot+appPlatformEndpointPublicSetPath, setAppEndpointPublicRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformEndpointLimitsSetPath, setAppEndpointLimitsRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformEndpointPublicSetPath, setAppEndpointPublicRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 }
 
 // setAppEndpointLimitsRoute is an administrator setting the app's endpoint
@@ -277,7 +200,7 @@ func setAppEndpointLimitsRoute(event *core.RequestEvent) error {
 	}
 	err = event.App.RunInTransaction(func(tx core.App) error {
 		var err error
-		if input.PerMinute == appEndpointDefaultPerMinute && input.Concurrent == appEndpointDefaultConcurrent && input.PersonStorageMB == 0 {
+		if input == appEndpointDefaults(manifest.Endpoints...) {
 			_, err = tx.DB().Delete("leafen_app_endpoint_limits", dbx.HashExp{"install_id": install.ID}).Execute()
 		} else {
 			_, err = tx.DB().NewQuery(`INSERT INTO {{leafen_app_endpoint_limits}}

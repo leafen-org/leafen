@@ -17,17 +17,15 @@
   "startFailed": "Leafen kon nie hier begin nie. Probeer weer.",
   "later": "Later",
   "agentsTitle": "Koppel jou KI-agente",
-  "agentsBody": "Kopieer die teks en plak dit in 'n agent soos Claude Code of Codex: dit koppel homself.",
+  "agentsBody": "Kopieer die teks en plak dit in die gesprek met ’n KI-agent wat op jou rekenaar werk: dit koppel homself.",
   "agentsConnected": "Gekoppel: {{names}}",
   "agentsConnectedBody": "Jou agent kan nou Leafen lees en skryf met jou toegang.",
   "agentsContinue": "Gaan voort",
   "agentsSkipCost": "Jy kan later een koppel vanaf die werkruimte se naam in die sybalk → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Jy kan later een in jou blaaier koppel, via die werkruimte se naam in die sybalk → {{connectAgent}}.",
   "managedServer": "Jou organisasie het die bediener vir hierdie rekenaar ingestel",
   "freshBody": "As jy nuut is. Leafen is op hierdie rekenaar, en jy kan dit later na 'n ander plek skuif.",
-  "phoneOnlyBody": "As jy nuut is. Leafen is op hierdie foon om dit te probeer. Dit stop wanneer die app toegemaak word, en jy kan dit later na 'n ander plek skuif.",
-  "phoneOnly": "Probeer dit op hierdie foon",
+  "phoneLeftData": "Hierdie foon hou nog die Leafen-data van ’n vroeëre weergawe van hierdie app wat op die foon self geloop het. Die app meld nou by ’n bediener aan; wat dit gehou het, bly onaangeraak op hierdie foon.",
+  "phoneNoLeafenYet": "Het jy nog nie Leafen nie?",
   "otherConnect": "Meld aan",
-  "otherConnectNote": "As jy reeds Leafen gebruik — op 'n maatskappy- of spanbediener, op 'n ander toestel, of afsonderlik op hierdie rekenaar",
-  "phoneSignInNote": "As jy reeds Leafen gebruik — op 'n maatskappy- of spanbediener, of op 'n ander toestel"
+  "otherConnectNote": "As jy reeds Leafen gebruik — op 'n maatskappy- of spanbediener, op 'n ander toestel, of afsonderlik op hierdie rekenaar"
 }

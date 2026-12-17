@@ -17,7 +17,6 @@ import (
 	"sync"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -239,7 +238,7 @@ func registerServerMoveRoutes(event *core.ServeEvent) {
 	// app's own GET of every other path.
 	for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete, http.MethodOptions,
 		"PROPFIND", "PROPPATCH", "MKCOL", "MOVE", "COPY", "LOCK", "UNLOCK"} {
-		event.Router.Route(method, apiRoot+"/server-move/in/{id}/dav/{path...}", in.dav).Bind(apis.BodyLimit(0))
+		event.Router.Route(method, apiRoot+"/server-move/in/{id}/dav/{path...}", in.dav).Bind(requestBodyLimit(0))
 	}
 	out := serverMoveOutOf(event.App)
 	event.Router.GET(apiRoot+"/admin/server-move/out", out.read)

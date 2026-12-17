@@ -19,11 +19,14 @@ import (
 
 // The schema baseline is the schema migrations 1 to 831 left on a fresh
 // PocketBase database — its objects, collections and rows — taken as one
-// step: a new database applies it and records it as migration 831, and the
-// migrations after it run one by one on top. It was recorded at product
+// step: data whose history begins with it records it as migration 831, and
+// the migrations after it run one by one on top. It was recorded at product
 // commit fd31bb2c1, the last whose
 // migrations ran one by one, by that commit's `go run
 // ./cmd/leafen-fresh-schema`; those migrations are in the history before it.
+// A new data folder takes the new folders' baseline instead, which holds
+// this one and the migrations after it (schema_baseline_fresh.go); this one
+// makes a new database only where that one doesn't fit.
 //
 // It stays as it is: a new migration changes nothing here. It changes
 // PocketBase's own users table and collection, which it holds as PocketBase
@@ -161,6 +164,19 @@ func applySchemaBaseline(txApp core.App) error {
 	if err := checkSchemaBaselineReplaced(txApp, baseline); err != nil {
 		return err
 	}
+	if err := writeSchemaBaseline(txApp, baseline); err != nil {
+		return err
+	}
+	if err := txApp.ReloadCachedCollections(); err != nil {
+		return err
+	}
+	return checkSchemaBaselineApplied(txApp, baseline)
+}
+
+// writeSchemaBaseline writes a baseline's schema, collections and rows into
+// a new database — the schema baseline's, or the new data folders'
+// (schema_baseline_fresh.go).
+func writeSchemaBaseline(txApp core.App, baseline schemaBaseline) error {
 	for _, statement := range slices.Concat(baseline.Drop, baseline.Create) {
 		if _, err := txApp.DB().NewQuery(statement).Execute(); err != nil {
 			return fmt.Errorf("schema baseline: %s: %w", strings.SplitN(statement, "\n", 2)[0], err)
@@ -179,6 +195,7 @@ func applySchemaBaseline(txApp core.App) error {
 			params[column] = value
 		}
 		params["updated"] = stamp
+		var err error
 		if existing > 0 {
 			delete(params, "id")
 			delete(params, "options")
@@ -192,14 +209,14 @@ func applySchemaBaseline(txApp core.App) error {
 			return fmt.Errorf("schema baseline collection %s: %w", id, err)
 		}
 	}
-	now := time.Now().UnixMilli()
+	now := time.Now()
 	for _, row := range baseline.Rows {
 		params := dbx.Params{}
 		for index, column := range row.Columns {
 			params[column] = row.Values[index]
 		}
 		for _, column := range row.Now {
-			params[column] = now
+			params[column] = schemaBaselineNow(params[column], now)
 		}
 		if _, err := txApp.DB().Insert(row.Table, params).Execute(); err != nil {
 			return fmt.Errorf("schema baseline row %s: %w", row.Table, err)
@@ -216,11 +233,30 @@ func applySchemaBaseline(txApp core.App) error {
 			return fmt.Errorf("schema baseline: a new %s: %w", own.table, err)
 		}
 	}
-	if err := txApp.ReloadCachedCollections(); err != nil {
-		return err
-	}
-	return checkSchemaBaselineApplied(txApp, baseline)
+	return nil
 }
+
+// schemaBaselineNow is the time a baseline applies, written as the time it
+// holds was: milliseconds or seconds since 1970, or text as Go or
+// PocketBase writes a time.
+func schemaBaselineNow(recorded any, now time.Time) any {
+	switch value := recorded.(type) {
+	case string:
+		if strings.Contains(value, "T") {
+			return now.UTC().Format(time.RFC3339Nano)
+		}
+		return types.NowDateTime().String()
+	case int64:
+		if value < schemaBaselineMillisecondsFrom {
+			return now.Unix()
+		}
+	}
+	return now.UnixMilli()
+}
+
+// schemaBaselineMillisecondsFrom tells a time in milliseconds since 1970
+// from one in seconds: seconds pass it in the year 5138.
+const schemaBaselineMillisecondsFrom = int64(1e11)
 
 // schemaBaselineReplacedNow reads what of PocketBase's own the baseline
 // replaces, as the database holds it: every object on a table it drops, and
@@ -283,9 +319,20 @@ func schemaBaselineReplacedNow(app core.App, baseline schemaBaseline) ([]schemaB
 // and collections differ from those the baseline was recorded over: the
 // baseline would drop what PocketBase added to them.
 func checkSchemaBaselineReplaced(app core.App, baseline schemaBaseline) error {
+	differs, err := schemaBaselineReplacedDiffers(app, baseline)
+	if err != nil || differs == "" {
+		return err
+	}
+	return fmt.Errorf("schema baseline: %s; update the baseline for it and record it again (go run ./cmd/leafen-schema-baseline -write)", differs)
+}
+
+// schemaBaselineReplacedDiffers says how a database's own PocketBase tables
+// and collections differ from those a baseline was recorded over, or
+// nothing when they don't.
+func schemaBaselineReplacedDiffers(app core.App, baseline schemaBaseline) (string, error) {
 	now, err := schemaBaselineReplacedNow(app, baseline)
 	if err != nil {
-		return err
+		return "", err
 	}
 	recorded := map[string]string{}
 	for _, entry := range baseline.Replaced {
@@ -293,15 +340,14 @@ func checkSchemaBaselineReplaced(app core.App, baseline schemaBaseline) error {
 	}
 	for _, entry := range now {
 		if value, ok := recorded[entry.Key]; !ok || value != entry.Value {
-			return fmt.Errorf("schema baseline: this PocketBase made %s otherwise than the PocketBase the baseline was recorded over; "+
-				"update the baseline for it and record it again (go run ./cmd/leafen-schema-baseline -write)", entry.Key)
+			return fmt.Sprintf("this PocketBase made %s otherwise than the PocketBase the baseline was recorded over", entry.Key), nil
 		}
 		delete(recorded, entry.Key)
 	}
 	for key := range recorded {
-		return fmt.Errorf("schema baseline: this PocketBase has no %s, which the baseline was recorded over", key)
+		return fmt.Sprintf("this PocketBase has no %s, which the baseline was recorded over", key), nil
 	}
-	return nil
+	return "", nil
 }
 
 // checkSchemaBaselineApplied compares a database just given the baseline

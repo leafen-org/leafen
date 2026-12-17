@@ -117,22 +117,22 @@ func parseGraphTableBlockContent(raw json.RawMessage) (graphTableBlockContent, e
 	content := graphTableBlockContent{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&content) != nil || content.TableWidth < 0 || content.TableWidth > maxGraphTableWidth {
-		return graphTableBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table width.")
+	if err := decoder.Decode(&content); err != nil || content.TableWidth < 0 || content.TableWidth > maxGraphTableWidth {
+		return graphTableBlockContent{}, graphContentRefused("Check the table width.", graphTableProblem(content, err))
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return graphTableBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table content.")
+		return graphTableBlockContent{}, graphContentRefused("Check the table content.", strictJSONProblem("content", content, nil))
 	}
 	if len(content.ColumnWidths) > content.TableWidth {
-		return graphTableBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table column widths.")
+		return graphTableBlockContent{}, graphContentRefused("Check the table column widths.", graphTableProblem(content, nil))
 	}
 	for _, width := range content.ColumnWidths {
 		if width != 0 && (width < minGraphTableColumnWidth || width > maxGraphTableColumnWidth) {
-			return graphTableBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table column widths.")
+			return graphTableBlockContent{}, graphContentRefused("Check the table column widths.", graphTableProblem(content, nil))
 		}
 	}
 	if !validGraphTableColors(content.ColumnColors, content.TableWidth) {
-		return graphTableBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table column colors.")
+		return graphTableBlockContent{}, graphContentRefused("Check the table column colors.", graphTableProblem(content, nil))
 	}
 	return content, nil
 }
@@ -149,28 +149,28 @@ func parseGraphTableRowBlockContent(raw json.RawMessage) (graphTableRowBlockCont
 	content := graphTableRowBlockContent{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&content) != nil || len(content.Cells) > maxGraphTableWidth {
-		return graphTableRowBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table row cells.")
+	if err := decoder.Decode(&content); err != nil || len(content.Cells) > maxGraphTableWidth {
+		return graphTableRowBlockContent{}, graphContentRefused("Check the table row cells.", graphTableRowProblem(content, err))
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return graphTableRowBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table row content.")
+		return graphTableRowBlockContent{}, graphContentRefused("Check the table row content.", strictJSONProblem("content", content, nil))
 	}
 	if content.Cells == nil {
 		content.Cells = [][]graphTextSpan{}
 	}
 	for column, cell := range content.Cells {
-		for _, span := range cell {
+		for index, span := range cell {
 			if !validGraphTableCellSpan(span) {
-				return graphTableRowBlockContent{}, graphInputError(errorCodeGraphInvalid, fmt.Sprintf(
-					"Check the table cell text in column %d: %q.", column+1, appOneLine(graphRichString(cell), 80)))
+				return graphTableRowBlockContent{}, graphContentRefused(fmt.Sprintf("Check the table cell text in column %d: %q.",
+					column+1, appOneLine(graphRichString(cell), 80)), graphTableCellSpanProblem(column, index, span))
 			}
 		}
 	}
 	if !validGraphTableColor(content.Color) || !validGraphTableColors(content.CellColors, len(content.Cells)) {
-		return graphTableRowBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table row colors.")
+		return graphTableRowBlockContent{}, graphContentRefused("Check the table row colors.", graphTableColorsProblem("content.cellColors", content.Color, content.CellColors, len(content.Cells)))
 	}
 	if !validGraphTableCellSpans(content.CellSpans, len(content.Cells)) {
-		return graphTableRowBlockContent{}, graphInputError(errorCodeGraphInvalid, "Check the table row's merged cells.")
+		return graphTableRowBlockContent{}, graphContentRefused("Check the table row's merged cells.", graphTableCellSpansProblem(len(content.Cells)))
 	}
 	if len(raw) > maxGraphChangeBytes {
 		return graphTableRowBlockContent{}, graphInputError(errorCodeGraphInvalid, "Reduce the table row's text size.")

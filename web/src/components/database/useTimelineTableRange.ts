@@ -7,6 +7,8 @@ import { pasteOnTableCell, type TablePaste } from "./tableCellPaste";
 import { copyTableCells, pastedLines } from "./tablePasteWrite";
 import { cellOnLine } from "./tableCellLine";
 import { cellClears, chooseCellByKey } from "./tableCellKeys";
+import { useLinesMoved } from "./linesMoved";
+import { useSameItems } from "@/lib/useSameItems";
 import { rowValuesLocked } from "./rowValuesLocked";
 import type { TablePart } from "./tableInteractionModel";
 
@@ -85,40 +87,39 @@ export function useTimelineTableRange({ rowsRef, part, items, propertyIds, cells
   /** Chooses the rows of the lines given, as its rows' choice. */
   chooseLines(lines: readonly string[]): void;
 }) {
-  const lineId = (line: number) => items[line] && (items[line].line ?? items[line].row.id);
-  const rowIds = (top: number, bottom: number) => items.slice(top, bottom + 1).map((item) => item.row.id);
+  const lines = useSameItems(items.map((item) => item.line ?? item.row.id)), moved = useLinesMoved(lines);
+  const rowIds = (rows: readonly number[]) => rows.map((row) => items[row].row.id);
   const range = useTableCellRange({
-    gridRef: rowsRef, part, columns: propertyIds.length,
+    gridRef: rowsRef, part, lines, columns: propertyIds, moved,
     focusCell: (row, column) => { const cell = cellOnLine(rowsRef.current, row, column); if (cell) chooseCellByKey(cell); },
     // Its rows chosen, the cell lets the focus go, as a chosen cell's Escape does (TimelineTableCell).
     onRows: (rows) => {
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.matches("[data-table-cell]")) active.blur();
-      chooseLines(rows.flatMap((row) => lineId(row) ?? []));
+      chooseLines(rows.map((row) => lines[row]));
     },
-    onClear: (box) => cells?.clear(rowIds(box.top, box.bottom), propertyIds.slice(box.left, box.right + 1)),
-    onCopy: (box) => cells?.copy(rowIds(box.top, box.bottom), propertyIds.slice(box.left, box.right + 1)),
+    onClear: ({ rows, left, right }) => cells?.clear(rowIds(rows), propertyIds.slice(left, right + 1)),
+    onCopy: ({ rows, left, right }) => cells?.copy(rowIds(rows), propertyIds.slice(left, right + 1)),
     onFill: () => {},
   });
-  const { box } = range;
+  const { cells: covered } = range;
   useLayoutEffect(() => {
     const grid = rowsRef.current;
     if (!grid) return;
     for (const cell of grid.querySelectorAll<HTMLElement>("[data-cell-range]")) delete cell.dataset.cellRange;
-    if (!box) return;
-    for (let line = box.top; line <= box.bottom; line += 1) {
-      for (let column = box.left; column <= box.right; column += 1) {
+    if (!covered) return;
+    for (const line of covered.rows) {
+      for (let column = covered.left; column <= covered.right; column += 1) {
         const cell = cellOnLine(grid, line, column);
         if (cell) cell.dataset.cellRange = "true";
       }
     }
-  }, [box?.top, box?.bottom, box?.left, box?.right, rowsRef, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [covered, rowsRef, items]);
   return {
     keyDown: range.keyDown,
     chosen: range.chosen,
     clear: range.clear,
-    paste: (event: ClipboardEvent<HTMLElement>) => pasteOnTableCell(event, { range, part, lineOf: lineId,
-      rows: (from, to) => items.slice(from, to).map((item) => item.row.id),
+    paste: (event: ClipboardEvent<HTMLElement>) => pasteOnTableCell(event, { range, part, lines, row: (line) => items[line].row.id,
       write: cells?.paste ? (ids, column, paste) => cells.paste!(ids, propertyIds.slice(column), paste) : undefined }),
   };
 }

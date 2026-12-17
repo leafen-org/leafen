@@ -1,0 +1,19 @@
+/* Tiles drawn as what they put in (DrawnTiles.tsx), as the original's: pictures in a grid of tiles with a thin border, or a list's marks in small square ones. */
+.drawn-tiles { display: grid; gap: 8px; padding: 8px 16px; }
+.drawn-tiles button { display: grid; place-items: center; width: 64px; height: 76px; padding: 4px; border: 1px solid var(--line); border-radius: 0; color: var(--text); background: var(--paper); }
+.drawn-tiles button:hover, .drawn-tiles button:focus-visible { border-color: var(--accent); outline: none; }
+.drawn-tiles button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.drawn-tiles svg { width: 56px; height: 68px; }
+.drawn-tiles.glyphs { gap: 4px; padding: 6px 16px; }
+.drawn-tiles.glyphs button { width: 28px; height: 28px; padding: 0; border-color: var(--muted); font-size: 13px; line-height: 1; }
+.menu-lines:has(> .drawn-tiles:only-child) { min-width: 0; }
+.drawn-text { fill: var(--line); }
+.drawn-ink rect { fill: var(--muted); }
+.drawn-link rect { fill: var(--accent); }
+.drawn-number { fill: var(--muted); font-size: 7px; text-anchor: end; }
+.drawn-dots { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 1 2; }
+.drawn-page { fill: var(--paper); stroke: var(--line); }
+.drawn-box { fill: none; stroke: var(--muted); stroke-width: 1; }
+.drawn-tick { fill: none; stroke: var(--text); stroke-width: 1.2; }
+.drawn-struck { fill: var(--line); }
+.drawn-strike { stroke: var(--muted); stroke-width: 1; }

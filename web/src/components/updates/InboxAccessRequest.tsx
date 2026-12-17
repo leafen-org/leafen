@@ -21,10 +21,11 @@ type AccessRequests = ReturnType<typeof useAccessRequestDecisions>;
  * member's is in Settings › 요청 too). Once decided it says by whom and when
  * ("〈사람〉님이 …에 승인함", one's own "내가 …에 승인함"), in plain words
  * rather than as a form's fields.
- * A member's request to add someone has no role to choose: a bordered "승인",
- * "거부" — which declines it —
- * and "모두 보기", which opens Settings › 요청; approving says what adding the
- * address directly says (useApprovedRequestToast).
+ * A member's request to add someone, and a guest's — someone to bring onto a
+ * page whom only the owners may let in —, have no role to choose: a bordered
+ * "승인", "거부" — which declines it — and "모두 보기", which opens Settings ›
+ * 요청; approving a member's says what adding the address directly says
+ * (useApprovedRequestToast).
  */
 export function InboxAccessRequest({ requestId, requests, readerId, unread, onMarkRead, onArchive, onViewAll }: {
   requestId: string;
@@ -66,7 +67,7 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
   if (request.mine) return null;
   const chosen = role ?? accessRequestApprovalRole(request);
   const busy = Boolean(requests.busy);
-  if (request.kind === "member") {
+  if (request.kind === "member" || request.kind === "guest") {
     const decide = async (approve: boolean) => {
       const decided = await requests.decide(requestId, approve);
       if (!decided) return;
@@ -74,7 +75,7 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
       void approvedToast(decided);
     };
     return (
-      <div className={styles.requestBlock} data-access-request-actions data-access-request-kind="member">
+      <div className={styles.requestBlock} data-access-request-actions data-access-request-kind={request.kind}>
         <div className={styles.accessActions}>
           <button type="button" className={styles.accessAction} data-tone="outlined" disabled={busy} onClick={() => void decide(true)}>
             {t("rows.approve")}
@@ -83,7 +84,7 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
             {t("rows.decline")}
           </button>
           {onViewAll ? <button type="button" className={styles.accessAction} data-tone="outlined" onClick={onViewAll}>{t("rows.viewRequests")}</button> : null}
-          {requestId in requests.failed ? <span className={styles.requestActionNote} role="alert" data-error>{requests.failed[requestId] || t("rows.request_failed")}</span> : null}
+          {requestId in requests.failed ? <span className={styles.requestActionNote} role="alert" data-error>{requests.failed[requestId]}</span> : null}
         </div>
       </div>
     );
@@ -110,7 +111,7 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
           {t("rows.decline")}
         </button> : null}
         {/* A decision the server refused leaves the request waiting and says so, rather than nothing. */}
-        {requestId in requests.failed ? <span className={styles.requestActionNote} role="alert" data-error>{requests.failed[requestId] || t("rows.request_failed")}</span> : null}
+        {requestId in requests.failed ? <span className={styles.requestActionNote} role="alert" data-error>{requests.failed[requestId]}</span> : null}
       </div>
     </div>
   );

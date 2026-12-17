@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -45,6 +46,10 @@ type Background struct {
 	menuKey string
 	// The app menu's update line while a download goes on (app_menu_bar_darwin.go).
 	updateItem *application.MenuItem
+	// The Mac's menu items for the page its window shows, and that page's
+	// zoom; the main thread's (app_menu_page_darwin.go).
+	pageItems []*application.MenuItem
+	zoom      float64
 	// The app runs its main thread, where the menu is drawn.
 	started bool
 	// awake is the computer kept from sleeping; awakeMu holds one change of
@@ -57,6 +62,12 @@ type Background struct {
 	battery  bool
 	asserted bool
 	wake     chan struct{}
+	// The login item's state as the system last said it, "" before it has;
+	// loginItemMu holds one asking at a time, outside mu
+	// (background_login_item_desktop.go).
+	loginItem       string
+	loginItemMu     sync.Mutex
+	loginItemAsking atomic.Bool
 	// The command search's key: keyMu holds one taking of it at a time;
 	// keyRefused says the system gave it to another app
 	// (command_search_desktop.go holdKey).
@@ -162,6 +173,7 @@ func (background *Background) start(desktop *application.App, window *applicatio
 	background.settings = loadBackgroundSettings()
 	background.wake = make(chan struct{}, 1)
 	background.mu.Unlock()
+	background.followLoginItem(window)
 	// Closing the window while the app keeps running in the background, or
 	// while a page opened in another window is still open (new_window.go),
 	// leaves the app running, the window hidden until it is opened again.
@@ -343,24 +355,6 @@ func (background *Background) holdAwake(assert bool) {
 	background.mu.Unlock()
 }
 
-// followServing keeps opening at login as its switch says — "while this
-// computer serves its workspace to other devices, Leafen opens when you log
-// in": on while it serves, off once it stops (the outside address turned off,
-// "나중에" after choosing Tailscale at the first run), on again when it serves
-// again. Only on a known answer, so a start before the server is up keeps
-// what the last run left. A Mac's item still waiting for approval goes too;
-// Windows' startup app the person turned off ("needs-approval" there) is
-// theirs to turn on and is left as it is.
-func (background *Background) followServing(serving bool) {
-	state := loginItemState()
-	switch {
-	case serving && state == "off":
-		_ = setLoginItem(true)
-	case !serving && (state == "on" || state == "needs-approval" && runtime.GOOS == "darwin"):
-		_ = setLoginItem(false)
-	}
-}
-
 // statusLabel is the tray's line on what the app is doing, in the window's
 // language.
 func (background *Background) statusLabel() string {
@@ -391,9 +385,8 @@ func (background *Background) SetLanguage(language string) {
 // State says what the settings are and what the app does now.
 func (background *Background) State() BackgroundState {
 	serving := background.servesNow()
-	// Asked of the system before the lock, as mu says: every search the app
-	// opens asks for the state, its foot showing the command search's key.
-	loginItem := loginItemState()
+	// What the system said last (loginItem), outside mu.
+	loginItem := background.knownLoginItem()
 	background.mu.Lock()
 	defer background.mu.Unlock()
 	return BackgroundState{backgroundSettings: background.settings, Serving: serving,
@@ -412,7 +405,7 @@ func (background *Background) Set(settings backgroundSettings) (BackgroundState,
 		return BackgroundState{}, err
 	}
 	if before.OpenAtLogin && !settings.OpenAtLogin {
-		_ = setLoginItem(false)
+		background.setLoginItem(false)
 	}
 	chosen := commandSearchKeyText(before) != commandSearchKeyText(settings)
 	if before.CommandSearch != settings.CommandSearch || chosen {

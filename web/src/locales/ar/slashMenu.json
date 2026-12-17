@@ -15,7 +15,8 @@
     "Actions": "الإجراءات",
     "TextColor": "لون النص",
     "BackgroundColor": "لون الخلفية",
-    "Apps": "التطبيقات"
+    "Apps": "التطبيقات",
+    "Plugins": "التطبيقات"
   },
   "itemStatus": "{{label}}، {{position}} من {{total}}. اضغط على Enter للإدراج.",
   "listStatus_zero": "{{count}} من أوامر الكتل متاحة",
@@ -31,7 +32,10 @@
   "suggested": "مقترح",
   "newMark": "جديد",
   "appMark": "تطبيق · {{app}}",
+  "pluginMark": "تطبيق · {{app}}",
   "appBlockDescription": "كتلة يعرضها تطبيق {{app}} في إطارها الخاص.",
+  "pluginBlockDescription": "كتلة يعرضها تطبيق {{app}} في إطارها الخاص.",
   "appActionDescription": "يشغّل هنا إجراءً من {{app}}.",
+  "pluginActionDescription": "يشغّل هنا إجراءً من {{app}}.",
   "betaMark": "إصدار تجريبي"
 }

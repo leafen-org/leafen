@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
@@ -184,7 +183,7 @@ func (tunnel *serverTunnel) status(settings serverTunnelSettings) serverTunnelSt
 		CertificateAlert:    tunnel.certificateAlert(settings), CertificateWatch: tunnel.certificateWatch(settings),
 		Door: tunnel.doorURL(), DoorMissed: !tunnel.doorMissed.IsZero() && time.Since(tunnel.doorMissed) < tunnelDoorMissedShown,
 		TailscaleAddress: settings.TailscaleAddress, TailscaleLogin: tunnel.tailscaleLogin, TailscaleAllow: tunnel.tailscaleAllow,
-		TailscaleRenamed: tunnel.tailscaleRenamed, TailscalePublishing: tunnel.tailscalePublishing, TailscaleAvailable: tailscaleBuiltIn,
+		TailscaleRenamed: tunnel.tailscaleRenamed, TailscalePublishing: tunnel.tailscalePublishing,
 		AddressCheck: tunnel.addressCheckOf(settings), AddressTLSPort: tunnel.ownAddressTLSPort(settings), Forwards: currentForwards(),
 		AddressCertificate: tunnel.ownAddressCertificate(settings), AddressIssuer: acmeIssuerShown(),
 		AddressForwardPort: tunnel.ownAddressForwardPort(settings), AddressPortHeld: tunnel.portHeld,
@@ -284,10 +283,10 @@ func (tunnel *serverTunnel) apply(settings serverTunnelSettings) error {
 	tunnel.cancel, tunnel.done = cancel, done
 	tunnel.mu.Unlock()
 	tunnel.set(serverTunnelStateStarting, "", noTunnelFailure)
-	go func() {
-		defer close(done)
+	// A defect in the tunnel's run starts it again after a rest (panic_guard.go).
+	go runGuardedLoop(ctx, tunnel.app, "server tunnel", done, func(ctx context.Context, _ chan struct{}) {
 		tunnel.supervise(ctx, settings, token)
-	}()
+	})
 	return nil
 }
 
@@ -346,7 +345,7 @@ func registerServerTunnelRoutes(event *core.ServeEvent) {
 	// The hosts the server was opened at over https before (request_scheme.go).
 	loadHTTPSHosts(event.App)
 	event.Router.GET(apiRoot+serverTunnelPath, readServerTunnelRoute)
-	event.Router.PUT(apiRoot+serverTunnelPath, changeServerTunnelRoute).Bind(apis.BodyLimit(serverTunnelTokenMaxBytes * 2))
+	event.Router.PUT(apiRoot+serverTunnelPath, changeServerTunnelRoute).Bind(requestBodyLimit(serverTunnelTokenMaxBytes * 2))
 	event.Router.POST(apiRoot+serverTunnelCertificateAlertPath+"/clear", clearAddressCertificateAlertRoute)
 	event.Router.POST(apiRoot+serverTunnelPath+"/tailscale/logout", logoutTailscaleRoute)
 	registerServerTunnelReachRoute(event)
@@ -370,7 +369,7 @@ func changeServerTunnelRoute(event *core.RequestEvent) error {
 	}
 	input := serverTunnelInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeServerTunnelInvalid, "Check the tunnel.")
+		return apiError(event, http.StatusBadRequest, errorCodeServerTunnelInvalid, refusalMessage("Check the tunnel.", bodyRefusalReason("tunnel change", err)))
 	}
 	current, err := loadServerTunnelSettings(event.App)
 	if err != nil {
@@ -393,9 +392,6 @@ func changeServerTunnelRoute(event *core.RequestEvent) error {
 			return changeOwnAddressCertificate(event, address, certificate)
 		}
 	case serverTunnelTailscale:
-		if !tailscaleBuiltIn {
-			return apiError(event, http.StatusBadRequest, errorCodeServerTunnelInvalid, "Tailscale isn't built into Leafen on phones; use it on an always-on server.")
-		}
 	case serverTunnelToken:
 		address := strings.TrimRight(strings.TrimSpace(input.Address), "/")
 		parsed, err := url.Parse(address)

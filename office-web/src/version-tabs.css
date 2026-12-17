@@ -1,0 +1,10 @@
+/* A Word file's version read (VersionHistory.tsx) as the original's: its sidebar (VersionTabs.tsx) down the left — the tab a
+   Word file has, a pill 248 wide and 40 tall under the heading, chosen — and its pages at their own size, the box of them
+   zoomed and placed by pagePlace.ts: 11 and its room (5 at the zoom) below the tools, the room scrolling sideways as far as its
+   end and that room again. */
+.version-tab { display: flex; align-items: center; gap: 4px; inline-size: 248px; block-size: 40px; margin-inline-start: 16px;
+  padding-inline-start: 20px; border-radius: 20px; background: var(--accent-soft); color: var(--accent);
+  font-size: 14px; line-height: 20px; font-weight: 500; }
+.version-tab > svg { flex: none; }
+.versions-stage > main.light.docx { padding-block-start: 11px; padding-inline: 0; }
+.versions-stage > main.light.docx .docx-wrapper { inline-size: max-content; padding-block-start: 5px; padding-inline-end: 5px; }

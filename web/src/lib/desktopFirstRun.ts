@@ -16,6 +16,8 @@ export type FirstRunState = {
   managed?: { managed: boolean; serverUrl?: string };
   // Whether this computer serves a Leafen of its own (an older shell says nothing).
   ownServer?: boolean;
+  // Whether the device holds an earlier phone app's own server's data, kept as it was.
+  leftData?: boolean;
   request?: AgentFirstRunRequest;
 };
 

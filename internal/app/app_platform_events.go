@@ -14,8 +14,9 @@ import (
 // An app's schedules and data events (docs/app-platform.md 11) wait in the
 // same queue as its hooks' calls, each marked with its kind: a change in the
 // app's workspace that an `events` entry names, or a schedule's turn. The
-// app's own changes don't call it back, and a page changed again while its
-// event still waits stays one event.
+// app's own changes don't call it back, nor do those in a person's own
+// pages there (app_platform_event_private_pages.go), and a page changed
+// again while its event still waits stays one event.
 
 const (
 	appQueueHook     = "hook"
@@ -61,6 +62,15 @@ func queueAppDataEvent(app core.App, input eventWebhookEventInput) error {
 	}
 	if workspace.InstallID == "" || input.ActorID == workspace.Owner {
 		return nil
+	}
+	// Its account, the workspace's owner, hears nothing of a person's own
+	// pages there (app_platform_event_private_pages.go).
+	if private, err := appEventPagePrivate(app, workspace.Owner, input); err != nil || private {
+		return err
+	}
+	// An app of the platform hears its own way (platform_app_table_events.go).
+	if _, platform := platformAppOfInstall(workspace.InstallID); platform {
+		return queuePlatformAppEvent(app, workspace.InstallID, input)
 	}
 	install, err := loadAppInstall(app, workspace.InstallID)
 	if errors.Is(err, errAppInstallNotFound) {

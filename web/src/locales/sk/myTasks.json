@@ -23,6 +23,7 @@
   "loading": "Načítavajú sa úlohy…",
   "failed": "Úlohy sa nepodarilo načítať.",
   "tryAgain": "Skúsiť znova",
+  "viewsFailed": "Vaše uložené zobrazenia sa nepodarilo načítať. Toto je predvolené zobrazenie.",
   "couldntSave": "Nepodarilo sa uložiť.",
   "orderFull": "Toto zobrazenie už nemôže uchovať ďalšie ručne umiestnené úlohy, preto toto miesto nebolo uložené.",
   "couldntCreate": "Nepodarilo sa vytvoriť úlohu",

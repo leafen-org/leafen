@@ -1,28 +1,40 @@
 {
   "region": "ጽሑፉን ወደ ኤጀንትዎ እንዴት መለጠፍ እንደሚቻል",
-  "scenes": [
+  "steps": [
     {
       "title": "ጽሑፉን ይቅዱ",
-      "caption": "በLeafen ውስጥ “ጽሑፍ ቅዳ” ለግንኙነት የሚያገለግል የአንድ ጊዜ ኮድ ያለው ጽሑፍ ይቅዳል።"
+      "caption": "“ጽሑፍ ይቅዱ” ለኤጀንትዎ የሚነግሩትን ይቀዳል። ማንበብ አያስፈልግዎትም።"
     },
     {
-      "title": "ወደ ኤጀንትዎ ይለጥፉት",
-      "caption": "እንደ Claude Code ወይም Codex ባለ ኤጀንት ውስጥ ይለጥፉትና Enter ይጫኑ።"
+      "title": "ወደ ቻት ይለጥፉት",
+      "caption": "በኮምፒውተርዎ ላይ ከሚሰራ AI ኤጀንት ጋር ባለው ቻት ውስጥ ይለጥፉትና ይላኩት።"
     },
     {
-      "title": "እንዲሠራ ይፍቀዱ",
-      "caption": "ኤጀንቱ Leafenን በራሱ ይጨምራል። ትዕዛዝ ለማስኬድ ሲጠይቅ “Yes” ይምረጡ።"
+      "title": "ይፍቀዱት",
+      "caption": "ኤጀንቱ ፈቃድ ሲጠይቅ ይፍቀዱት። አንዳንድ መተግበሪያዎች እዚያ “አዎ” ይላሉ።"
     },
     {
       "title": "ተገናኝቷል",
-      "caption": "Leafen የኤጀንቱን ስም ሲያሳይ ተገናኝቷል ማለት ነው።"
+      "caption": "Leafen ከኤጀንትዎ ስም ጋር “ተገናኝቷል” ሲል ጨርሰዋል።"
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "ወደ Leafen እገናኛለሁ። መጀመሪያ የአንድ ጊዜ ኮዱን በቁልፍ እቀይራለሁ።",
-    "agentDone": "ወደ Leafen ተገናኝቷል። እንዴት መጀመር ይፈልጋሉ፦ የNotion የሥራ ቦታዎን ወደዚህ ማዛወር ወይስ ከባዶ የሥራ ቦታ መጀመር?",
-    "agentDoneConnected": "ከLeafen ጋር ተገናኝቷል። አሁን በዚህ ውይይት ውስጥ መጠቀም ይችላሉ።"
+    "agentName": "የእኔ AI ኤጀንት",
+    "agentGreeting": "በምን ልርዳዎት?",
+    "writeHint": "መልእክት ይጻፉ",
+    "paste": "ይለጥፉ",
+    "pasted": "ራስዎን ከእኔ Leafen ጋር ያገናኙ።",
+    "agentBegins": "ከLeafen ጋር እገናኛለሁ።",
+    "agentAsks": "Leafen መጨመር እችላለሁ?",
+    "allow": "ይፍቀዱ",
+    "allowed": "ተፈቅዷል",
+    "agentConnected": "ከLeafen ጋር ተገናኝቷል።"
   },
-  "shows": "ጽሑፉን ወደ ኤጀንት መለጠፍ እንደዚህ ያገናኛል።"
+  "shows": "ጽሑፉን ወደ ኤጀንት መለጠፍ እንደዚህ ያገናኛል።",
+  "tried": "በClaude መተግበሪያ (የCode ትር)፣ በClaude Code እና በCodex ተሞክሯል።",
+  "chatOnly": {
+    "otherWays": "ቻት ብቻ የሚያደርግ መተግበሪያ ራሱን ማገናኘት አይችልም፤ በ<way>“{{ways}}”</way> ስር ያገናኙት።",
+    "publicAddress": "ቻት ብቻ የሚያደርግ መተግበሪያ ራሱን ማገናኘት አይችልም፤ መጀመሪያ <way>ሕዝባዊ አድራሻ</way> ያስፈልገዋል።"
+  }
 }

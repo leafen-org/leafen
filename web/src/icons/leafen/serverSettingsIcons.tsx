@@ -31,7 +31,7 @@ export const ServerAdminIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorHardDrive} />
 );
 
-// Settings › 서버 계정 (the accounts this device holds on other servers) and
+// Settings › 이 기기 (the accounts this device holds on servers) and
 // › 조직 (an organization's policies and domains), in the same kind of mark.
 export const ServerAccountsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorUserSwitch} />

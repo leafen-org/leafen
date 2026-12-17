@@ -58,7 +58,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPageOut(
 		PrincipalID: userID, RowID: rowID, ContainerPageID: preliminary.ContainerPageID, ParentID: input.TargetPageID,
 		Place: databaseRowTopPlace(userID, input), OutOfTrash: input.FromTrash, Lock: databaseRowMover(event, userID).lock,
 		MutationID:  databaseRowPageActionIdentity("to-page", userID, rowID, input.RequestID),
-		RequestHash: databaseRowPageActionRequestHash("to-page", rowID, input),
+		RequestHash: databaseRowPageActionRequestHash("to-page", rowID, input), Made: databaseRowActionMade(input),
 	})
 	if err != nil {
 		return writeDatabaseRowPageActionError(event, err, "to-page")

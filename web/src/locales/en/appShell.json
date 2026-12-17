@@ -5,7 +5,7 @@
   "route": {
     "trash": "Trash",
     "settings": "Settings",
-    "apps": "Apps",
+    "apps": "Page plugins",
     "people": "People",
     "noAccess": "A page you don’t have access to",
     "notFound": "A page not found"

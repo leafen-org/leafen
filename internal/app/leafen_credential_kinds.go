@@ -58,7 +58,8 @@ func (kind leafenCredentialKind) use() string {
 	case leafenCredentialLogin:
 		return "a Leafen login's token, for this server's own API (" + apiRoot + ")"
 	case leafenCredentialNotionToken:
-		return "a Notion-compatible integration's token, for this server's Notion-compatible API (" + notionAPIRoot + ")"
+		return "a Notion-compatible integration's token, for this server's Notion-compatible API (" + pagesNotionAPIRoot +
+			", or " + notionAPIRoot + " as before)"
 	}
 	return ""
 }

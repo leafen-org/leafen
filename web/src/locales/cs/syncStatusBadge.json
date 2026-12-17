@@ -34,6 +34,7 @@
       "undo": "Obnovení serveru bylo vráceno zpět {{when}}.",
       "takeover": "Pohotovostní server nebo replika převzaly data serveru {{when}}.",
       "move": "Data jiného serveru byla na tento server přesunuta {{when}}.",
+      "reset": "Vlastník serveru {{when}} resetoval server na prázdný.",
       "unknown": "Data serveru se změnila {{when}}: byla obnovena ze zálohy nebo nahrazena daty jiného serveru."
     },
     "causeUnread": "Server byl obnoven ze zálohy nebo nahrazen jiným serverem.",
@@ -82,7 +83,9 @@
   "heldNotice": "Neuloženo · Stránka obsahuje termín, který vaše organizace blokuje",
   "heldShowNotice": "Zobrazit oznámení",
   "lockRefusedKept": "Změny provedené zde, které se nepodařilo odeslat, byly odstraněny. Zkopírujte si, co jste napsali, abyste o to nepřišli.",
+  "lockRefusedFormHeld": "Vaše změny formuláře zůstávají v jeho editoru. Po odemknutí se uloží, jakmile formulář znovu změníte nebo přejdete na jinou stránku.",
   "unsavedChanges": "Vaše změna nemohla být na tomto zařízení uchována a ještě není uložená. Nechte tuto kartu otevřenou — bude odeslána znovu, jakmile ji server nebo toto zařízení bude moci přijmout.",
+  "storeUnread": "Co je uloženo v tomto zařízení, teď nelze přečíst · Nové změny se ukládají přímo na server a cokoli uloženého zde se odešle, jakmile to bude možné přečíst",
   "copyRefusedEdits": "Kopírovat",
   "refusedEditsCopied": "Stránka zkopírována tak, jak vypadala zde",
   "refusedEditsNotCopied": "Nepodařilo se zkopírovat stránku tak, jak vypadala zde",
@@ -109,6 +112,23 @@
     "retryHint": "Stisknutím se ihned pokusíte o připojení",
     "heldLabel": "Neuloženo",
     "heldHint": "Kliknutím zobrazíte oznámení znovu"
+  },
+  "unsavedMark": {
+    "saving": "Ukládání…",
+    "lateIn_one": "Zatím neuloženo. Odeslání znovu za {{count}} sekundu.",
+    "lateIn_few": "Zatím neuloženo. Odeslání znovu za {{count}} sekundy.",
+    "lateIn_many": "Zatím neuloženo. Odeslání znovu za {{count}} sekundy.",
+    "lateIn_other": "Zatím neuloženo. Odeslání znovu za {{count}} sekund.",
+    "lateNow": "Zatím neuloženo. Právě se odesílá znovu.",
+    "tip_one": "{{count}} úprava zůstává v tomto zařízení a uloží se, jakmile ji server přijme.",
+    "tip_few": "{{count}} úpravy zůstávají v tomto zařízení a uloží se, jakmile je server přijme.",
+    "tip_many": "{{count}} úpravy zůstávají v tomto zařízení a uloží se, jakmile je server přijme.",
+    "tip_other": "{{count}} úprav zůstává v tomto zařízení a uloží se, jakmile je server přijme.",
+    "retryHint": "Kliknutím odešlete hned",
+    "notice_one": "{{count}} úprava zatím není uložena · zůstává v tomto zařízení a odesílá se znovu, dokud se neuloží",
+    "notice_few": "{{count}} úpravy zatím nejsou uloženy · zůstávají v tomto zařízení a odesílají se znovu, dokud se neuloží",
+    "notice_many": "{{count}} úpravy zatím nejsou uloženy · zůstávají v tomto zařízení a odesílají se znovu, dokud se neuloží",
+    "notice_other": "{{count}} úprav zatím není uloženo · zůstává v tomto zařízení a odesílá se znovu, dokud se neuloží"
   },
   "offlineMark": {
     "title": "Žádné připojení k serveru",

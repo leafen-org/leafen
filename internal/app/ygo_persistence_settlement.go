@@ -15,6 +15,8 @@ import (
 
 const (
 	ygoSettlementRetryDelay       = 100 * time.Millisecond
+	ygoSettlementFailureRest      = time.Second
+	ygoSettlementFailureRestMost  = 5 * time.Minute
 	ygoSettlementMaxPendingBytes  = maxYgoUpdateBytes
 	ygoSettlementMaxPendingRooms  = 1024
 	ygoSettlementCauseBusy        = "SQLITE_DATABASE_BUSY"
@@ -22,12 +24,30 @@ const (
 )
 
 type ygoPersistenceSettlement struct {
-	updates             []attributedYgoUpdate
+	// updates is the text waiting to be saved. The turn saving it takes it
+	// into saving, and what comes into the room meanwhile waits in updates
+	// for a turn of its own: a save answers for the text it took alone.
+	updates []attributedYgoUpdate
+	saving  []attributedYgoUpdate
+	// files are the files of the data folder that hold text of the room
+	// waiting to be saved, the first written first; filing is while one more
+	// is written, and lost is whether one couldn't be read
+	// (ygo_persistence_settlement_files.go).
+	files               []string
+	filing              bool
+	lost                bool
 	diagnosticReference string
 	state               string
 	generation          uint64
 	sequence            uint64
 	isolationInFlight   bool
+	// turn is its place among the rooms waiting to be saved, the smallest
+	// first. One whose save failed on more than a busy store has failed
+	// failures times in a row and rests until restsUntil
+	// (ygo_persistence_settlement_turns.go).
+	turn       uint64
+	failures   int
+	restsUntil time.Time
 }
 
 type ygoPersistenceSettlementOwner struct {
@@ -36,10 +56,16 @@ type ygoPersistenceSettlementOwner struct {
 	clock       durableJobClock
 	wake        chan struct{}
 
-	mu                sync.Mutex
-	pendingRooms      map[string]*ygoPersistenceSettlement
-	overflow          *ygoPersistenceSettlement
+	// fileMu is held while waiting text is written to the data folder.
+	fileMu       sync.Mutex
+	filesWritten uint64
+
+	mu           sync.Mutex
+	pendingRooms map[string]*ygoPersistenceSettlement
+	// pendingBytes is how much text waits in memory, past maxPendingBytes
+	// only while it can't be written to the data folder.
 	pendingBytes      int
+	maxPendingBytes   int
 	inFlight          bool
 	nextSequence      uint64
 	peakPendingBytes  int
@@ -71,6 +97,7 @@ func newYgoPersistenceSettlementOwner(
 	return &ygoPersistenceSettlementOwner{
 		app: app, persistence: persistence, clock: realDurableJobClock{},
 		wake: make(chan struct{}, 1), pendingRooms: map[string]*ygoPersistenceSettlement{},
+		maxPendingBytes: ygoSettlementMaxPendingBytes,
 	}
 }
 
@@ -98,9 +125,11 @@ func (owner *ygoPersistenceSettlementOwner) Start() {
 	owner.done = done
 	owner.workerStarts.Add(1)
 	owner.mu.Unlock()
-	go owner.run(ctx, done)
+	go runGuardedLoop(ctx, owner.app, "collaboration save runner", done, owner.run)
 }
 
+// Shutdown ends the turns and saves what still waits (saveLast); the rooms
+// have stored their last by then.
 func (owner *ygoPersistenceSettlementOwner) Shutdown(ctx context.Context) error {
 	if owner == nil {
 		return nil
@@ -112,12 +141,12 @@ func (owner *ygoPersistenceSettlementOwner) Shutdown(ctx context.Context) error 
 	owner.done = nil
 	owner.mu.Unlock()
 	if cancel == nil {
-		return nil
+		return owner.saveLast(ctx)
 	}
 	cancel()
 	select {
 	case <-done:
-		return nil
+		return owner.saveLast(ctx)
 	case <-ctx.Done():
 		return fmt.Errorf("%s: %w", errorCodeYgoShutdown, ctx.Err())
 	}
@@ -181,11 +210,11 @@ func (owner *ygoPersistenceSettlementOwner) recordRecovered(room string, referen
 	return true
 }
 
-func (owner *ygoPersistenceSettlementOwner) oldestPendingRoomLocked(except string) string {
+func (owner *ygoPersistenceSettlementOwner) oldestPendingRoomLocked() string {
 	oldestRoom := ""
 	oldestSequence := ^uint64(0)
 	for room, settlement := range owner.pendingRooms {
-		if room != except && len(settlement.updates) > 0 && settlement.sequence < oldestSequence {
+		if len(settlement.updates) > 0 && settlement.sequence < oldestSequence {
 			oldestRoom = room
 			oldestSequence = settlement.sequence
 		}
@@ -199,7 +228,9 @@ func (owner *ygoPersistenceSettlementOwner) isolate(room string, generation uint
 	closeRoom := owner.closeRoom
 	owner.mu.Unlock()
 	if closeRoom != nil {
-		err := closeRoom(room)
+		// A defect in closing the room is its failure; the room may be
+		// isolated again (panic_guard.go).
+		err := guardedError(owner.app, "collaboration room isolation", func() error { return closeRoom(room) })
 		if err != nil && !errors.Is(err, ygowebsocket.ErrRoomNotFound) {
 			owner.app.Logger().Warn("leafen collaboration room isolation failed",
 				"code", errorCodeYgoRoomInvalidationFailed,
@@ -225,14 +256,11 @@ func (owner *ygoPersistenceSettlementOwner) notify() {
 func (owner *ygoPersistenceSettlementOwner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
-		pending, err := owner.runTurn(ctx)
+		owner.runTurn(ctx)
 		if ctx.Err() != nil {
 			return
 		}
-		wait := time.Duration(-1)
-		if pending || err != nil {
-			wait = ygoSettlementRetryDelay
-		}
+		wait := owner.nextTurnWait()
 		var timer durableJobTimer
 		var timerChannel <-chan time.Time
 		if wait >= 0 {
@@ -254,82 +282,9 @@ func (owner *ygoPersistenceSettlementOwner) run(ctx context.Context, done chan s
 	}
 }
 
-func (owner *ygoPersistenceSettlementOwner) runTurn(ctx context.Context) (bool, error) {
-	room, updates, generation, found := owner.nextPending()
-	if !found {
-		return false, nil
-	}
-	owner.retryTurns.Add(1)
-	var err error
-	if len(updates) == 0 {
-		err = owner.probeWritable(ctx)
-	} else {
-		err = owner.persistence.storeAttributedUpdateBatchDurably(ctx, room, updates)
-	}
-	owner.mu.Lock()
-	owner.inFlight = false
-	settlement := owner.pendingRooms[room]
-	if err == nil && settlement != nil && settlement.generation == generation {
-		owner.pendingBytes -= attributedYgoUpdatesBytes(settlement.updates)
-		settlement.updates = nil
-		settlement.state = collaborationStorageStatusRecovered
-	}
-	if err == nil && owner.overflow != nil {
-		owner.overflow.state = collaborationStorageStatusRecovered
-	}
-	pending := owner.hasPendingLocked()
-	owner.mu.Unlock()
-	return pending, err
-}
-
-func (owner *ygoPersistenceSettlementOwner) nextPending() (string, []attributedYgoUpdate, uint64, bool) {
-	owner.mu.Lock()
-	defer owner.mu.Unlock()
-	if owner.inFlight {
-		return "", nil, 0, false
-	}
-	room := ""
-	sequence := ^uint64(0)
-	for candidateRoom, settlement := range owner.pendingRooms {
-		if settlement.state == collaborationStorageStatusError && settlement.sequence < sequence {
-			room = candidateRoom
-			sequence = settlement.sequence
-		}
-	}
-	if room == "" {
-		return "", nil, 0, false
-	}
-	owner.inFlight = true
-	settlement := owner.pendingRooms[room]
-	return room, cloneAttributedYgoUpdates(settlement.updates), settlement.generation, true
-}
-
-func (owner *ygoPersistenceSettlementOwner) hasPendingLocked() bool {
-	if owner.overflow != nil && owner.overflow.state == collaborationStorageStatusError {
-		return true
-	}
-	for _, settlement := range owner.pendingRooms {
-		if settlement.state == collaborationStorageStatusError {
-			return true
-		}
-	}
-	return false
-}
-
-func (owner *ygoPersistenceSettlementOwner) probeWritable(ctx context.Context) error {
-	_, err := owner.app.DB().NewQuery(`
-		UPDATE {{leafen_schema_migrations}} SET [[applied_at]] = [[applied_at]]
-		WHERE [[version]] = (SELECT MAX([[version]]) FROM {{leafen_schema_migrations}})
-	`).WithContext(ctx).Execute()
-	return err
-}
-
 func (owner *ygoPersistenceSettlementOwner) allowsRoom(room string) bool {
 	owner.mu.Lock()
 	defer owner.mu.Unlock()
-	if owner.overflow != nil && owner.overflow.state == collaborationStorageStatusError {
-		return false
-	}
 	settlement := owner.pendingRooms[room]
 	return settlement == nil || settlement.state != collaborationStorageStatusError
 }
@@ -339,12 +294,6 @@ func (owner *ygoPersistenceSettlementOwner) status(room string) collaborationSto
 	defer owner.mu.Unlock()
 	settlement := owner.pendingRooms[room]
 	if settlement == nil {
-		if owner.overflow != nil {
-			return collaborationStorageStatusResponse{
-				Status: owner.overflow.state, DiagnosticReference: owner.overflow.diagnosticReference,
-				Generation: owner.overflow.generation, AutomaticRetry: true,
-			}
-		}
 		return collaborationStorageStatusResponse{
 			Status: collaborationStorageStatusHealthy, AutomaticRetry: true,
 		}

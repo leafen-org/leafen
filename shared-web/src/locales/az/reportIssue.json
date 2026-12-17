@@ -1,0 +1,7 @@
+{
+  "title": "Nəsə səhv getdi.",
+  "detail": "Yenidən cəhd edin. Bu təkrarlanırsa, bunu aşağıdakı istinadla bildirin.",
+  "reference": "Xəta istinadı: {{reference}}",
+  "retry": "Yenidən cəhd edin",
+  "report": "Problemi bildirin"
+}

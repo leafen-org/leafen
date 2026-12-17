@@ -19,6 +19,12 @@
       "tsName": "used",
       "method": "GET",
       "path": "/pages/{pageId}/database-starter-used"
+    },
+    {
+      "goName": "databaseStarterTeamspaceUsed",
+      "tsName": "teamspaceUsed",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/teamspaces/{teamspaceId}/database-starter-used"
     }
   ],
   "bounds": [

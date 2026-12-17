@@ -18,10 +18,12 @@ const languages = ['en', 'ko']
 const catalogs = Object.fromEntries(languages.map((language) => [language,
   JSON.parse(readFileSync(join(root, 'web', 'src', 'locales', language, 'appScreens.json'), 'utf8'))]))
 
-const appFolders = ['catalog-apps', join('internal', 'app', 'builtinapps')].flatMap((parent) => {
+// The office's Hangul engine keeps its package in its source folder (builtin-apps/hwp-viewer).
+const appFolders = ['catalog-apps', join('internal', 'app', 'builtinapps'), 'builtin-apps'].flatMap((parent) => {
   const directory = join(root, parent)
   if (!existsSync(directory)) return []
   return readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(directory, entry.name))
+    .filter((folder) => parent !== 'builtin-apps' || existsSync(join(folder, 'leafen-app.json')))
 })
 
 const failures = []

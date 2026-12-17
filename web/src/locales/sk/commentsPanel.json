@@ -103,6 +103,10 @@
   "errors": {
     "notAllowed": "Túto zmenu v diskusii nemôžete vykonať.",
     "changed": "Diskusia sa medzitým zmenila. Skúste to znova.",
+    "gone": "Tento komentár alebo diskusia boli medzitým inde odstránené.",
+    "replyKeptInPageField": "Táto diskusia bola medzitým inde odstránená, preto sa odpoveď, ktorú ste písali, presunula do poľa „Pridať komentár“ na stránke.",
+    "resolvedMeanwhile": "Táto diskusia už bola medzitým inde vyriešená.",
+    "reopenedMeanwhile": "Táto diskusia už bola medzitým inde znova otvorená.",
     "failed": "Diskusiu sa nepodarilo zmeniť. Skúste to znova.",
     "suggestFailed": "Návrh sa nepodarilo pridať. Skúste to znova.",
     "loadFailed": "Komentáre sa nepodarilo načítať. Skúste to znova."

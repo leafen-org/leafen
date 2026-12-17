@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Kom godt i gang",
     "unreachable": "Webstedet kan ikke nås",
-    "chatApp": "Claude",
+    "chatApp": "AI-app",
     "chatAsk": "Find sidste uges mødenotater i Leafen",
     "chatAnswer": "Fandt dem i Leafens “Mødenotater”"
   }

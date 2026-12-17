@@ -199,19 +199,20 @@ export function markMyTaskDone(session: Session, workspaceId: string, rowId: str
   );
 }
 
-/** My tasks' saved views, the person's own. */
+/** My tasks' saved views, the person's own, and which save of them they are (none from a server of before it told). */
 export function readMyTaskViews<View>(session: Session, workspaceId: string, signal?: AbortSignal) {
-  return request<{ views: View[] }>(
+  return request<{ views: View[]; revision?: number }>(
     myTasksPath(databaseToolbarConfigOperations.myTaskViewsRead.path, workspaceId),
     { method: databaseToolbarConfigOperations.myTaskViewsRead.method, signal },
     session,
   );
 }
 
-export function saveMyTaskViews<View>(session: Session, workspaceId: string, views: readonly View[]) {
-  return request<void>(
+/** Saves them whole over those read at `revision`: refused as changed (revisionChanged) once another save came between. */
+export function saveMyTaskViews<View>(session: Session, workspaceId: string, views: readonly View[], revision?: number) {
+  return request<{ revision?: number } | undefined>(
     myTasksPath(databaseToolbarConfigOperations.myTaskViewsSave.path, workspaceId),
-    { method: databaseToolbarConfigOperations.myTaskViewsSave.method, body: JSON.stringify({ views }) },
+    { method: databaseToolbarConfigOperations.myTaskViewsSave.method, body: JSON.stringify({ views, revision }) },
     session,
   );
 }

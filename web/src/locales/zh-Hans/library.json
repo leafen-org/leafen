@@ -133,7 +133,8 @@
   "documentList": {
     "partial": {
       "length": "仅开头部分可搜索，其余部分超出了搜索覆盖的长度",
-      "size": "内容不可搜索 — 文件大于 64 MB"
+      "size": "内容不可搜索 — 文件大于 64 MB",
+      "unread": "内容无法搜索 — 无法读取文件"
     },
     "table": "文档",
     "columns": {

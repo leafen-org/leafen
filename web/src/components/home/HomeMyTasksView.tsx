@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { MyTasksDatabaseView } from "@/components/myTasks/MyTasksDatabaseView";
 import { useMyTaskActions } from "@/components/myTasks/useMyTaskActions";
 import type { MyTasksRead } from "@/components/myTasks/useMyTasksRead";
@@ -20,14 +21,16 @@ const noLock = () => {}, noFavorite = () => {};
  * — at the end of the widget's head (`tools`) while the pointer is on it. A
  * task opens over the home.
  */
-export default function HomeMyTasksView({ session, workspaceId, read, tools, onSourcesSaved }: {
+export default function HomeMyTasksView({ session, workspaceId, read, tools, waiting, onSourcesSaved }: {
   session: Session; workspaceId: string; read: MyTasksRead; tools: HTMLElement; onSourcesSaved(): void;
+  /** What stands in the card until the person's views are there. */
+  waiting: ReactNode;
 }) {
   const actions = useMyTaskActions({ session, workspaceId, read, openHref: (rowId) => taskHref({ rowId }, workspaceId), onSourcesSaved });
   if (!read.tasks) return null;
   return <>
     <div className={widgets.taskView} data-home-my-tasks-view>
-      <MyTasksDatabaseView session={session} workspaceId={workspaceId} tasks={read.tasks} sources={actions.picked} widgetHead={tools}
+      <MyTasksDatabaseView session={session} workspaceId={workspaceId} tasks={read.tasks} sources={actions.picked} widgetHead={tools} waiting={waiting}
         newRowControl={actions.newTaskButton} emptyRows={actions.noMatchingTasks} sourceSettings={actions.sourceSettings} settingsFoot={actions.settingsFoot}
         onLockControls={noLock} onFavorite={noFavorite} onOpenRow={(rowId) => pushRoute(taskHref({ rowId }, workspaceId))} onChanged={read.reload} onTaskMade={read.taskMade} />
     </div>

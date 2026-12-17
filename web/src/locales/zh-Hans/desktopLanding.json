@@ -6,29 +6,38 @@
   "building": "建设中",
   "messengerBuilding": "消息应用正在构建中。",
   "messengerSoon": "即将推出",
+  "drive": "云端硬盘",
+  "driveKinds": "Google Drive · Dropbox · OneDrive 等工具",
+  "office": "办公套件",
+  "officeKinds": "Microsoft Office · Google Docs · Hancom Office 等工具",
+  "agentsConnected_other": "已连接 {{count}} 个",
+  "officeDocument": "Word 文件",
+  "officeSpreadsheets": "Excel 文件",
+  "officePresentation": "PowerPoint 文件",
+  "officeHwp": "Hangul 文件",
   "opening": "正在浏览器中打开…",
   "opened": "已在浏览器中打开。",
   "openFailed": "无法在浏览器中打开。请再按一次。",
-  "openAsApp": "以应用形式打开",
-  "openInBrowser": "在浏览器中打开",
-  "openingApp": "正在以应用形式打开…",
-  "openedInstalled": "已在安装的应用中打开。",
-  "openedWindow": "已作为应用打开。",
+  "switchService": "切换服务",
+  "startScreen": "开始屏幕",
+  "openOnWeb": "在网页中打开",
+  "openInAppWindow": "在应用窗口中打开",
+  "sendingFirst": "正在将此窗口中的更改发送到服务器。全部发送后即会在网页上打开。",
+  "sendingAway": "服务器没有响应，因此此窗口中的部分更改尚未发送。服务器恢复响应后便会发送这些更改，然后在网页上打开。",
+  "sendingLeave": "正在将此窗口中的更改发送到服务器。全部发送后返回服务。",
+  "sendingStop": "停止",
   "openAppFailed": "无法打开。请再按一次。",
   "pagesWindow": {
-    "title": "以应用形式打开页面",
-    "help": "页面、通知和链接会在 Leafen 专属的窗口中打开，其中没有选项卡和地址栏（即由 Chrome 或 Edge 安装的应用，或该应用的应用窗口），而不会在浏览器选项卡中打开。",
-    "noAppBrowser": "此 Mac 上没有 Chrome 或 Edge，无法将页面作为应用打开，因此页面会在浏览器中打开。在 Safari 中，通过“文件”›“添加到程序坞…”即可将其变为应用。"
-  },
-  "installOffer": {
-    "title": "将 Leafen 安装为应用",
-    "detailMac": "安装后，它会在程序坞和 ⌘Tab 中有自己的图标，桌面应用会在其中打开页面。",
-    "detailWindows": "安装后，它会在任务栏和开始菜单中有自己的图标，桌面应用会在其中打开页面。",
-    "install": "安装"
+    "atLaunchTitle": "Leafen 启动时打开页面",
+    "atLaunchHelpHere": "Leafen 启动时，页面会直接在浏览器中以已登录状态打开，而不会显示选择服务的屏幕。点击 Leafen 图标则会打开该屏幕。"
   },
   "serverTitle": "服务器",
   "server": {
     "updateWaits": "新版本已就绪"
+  },
+  "addApp": {
+    "cell": "添加应用",
+    "back": "起始屏幕"
   },
   "status": {
     "ownHere": "此计算机是服务器 · 只有此计算机可以打开",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} 以及另外 {{count}} 个"
   },
   "preferences": "此计算机",
-  "close": "关闭",
-  "handedOver": {
-    "title": "页面现已在浏览器中打开",
-    "opened_other": "你之前打开的 {{count}} 个标签页已按原样在浏览器中打开。",
-    "unopened_other": "有 {{count}} 个标签页因所属帐号已不再登录此应用而未能打开。",
-    "left_other": "{{count}} 个包含服务器未接收文本的页面仅保留在此设备上。",
-    "noticesMac": "通知仍会由菜单栏中的 Leafen 发送。",
-    "noticesWindows": "通知仍会由任务栏通知区域中的 Leafen 发送。"
-  }
+  "close": "关闭"
 }

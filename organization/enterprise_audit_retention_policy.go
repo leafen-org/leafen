@@ -22,7 +22,8 @@ func updateOrganizationAuditRetentionPolicy(
 	retentionDays int,
 ) (leafen.AuditRetentionPolicyResponse, error) {
 	if !validAuditRetentionDays(retentionDays) {
-		return leafen.AuditRetentionPolicyResponse{}, leafen.ErrAuditRetentionInvalid
+		return leafen.AuditRetentionPolicyResponse{}, leafen.Refuse(leafen.ErrAuditRetentionInvalid,
+			"retentionDays is 0 to keep the audit log, or %d or more, not %d", leafen.AuditRetentionMinimumDays, retentionDays)
 	}
 	response := leafen.AuditRetentionPolicyResponse{}
 	err := app.RunInTransaction(func(txApp core.App) error {

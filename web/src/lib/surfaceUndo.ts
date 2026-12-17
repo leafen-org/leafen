@@ -33,8 +33,9 @@ export function useSurfaceUndo(pageKey: string) {
   }, []);
   /** Whether the history ends with this step, nothing done or undone since. */
   const isLatest = useCallback((key: string) => !undone.current.length && done.current.at(-1)?.key === key, []);
-  /** A step whose change the server refused leaves the history. */
-  const drop = useCallback((key: string) => {
+  /** A step whose change the server refused leaves the history, or one a notice's button took back (`taken`): the latest, ⌘⇧Z does it again. */
+  const drop = useCallback((key: string, taken = false) => {
+    if (taken && done.current.at(-1)?.key === key) { undone.current.push(done.current.pop()!); return; }
     done.current = done.current.filter((step) => step.key !== key);
     undone.current = undone.current.filter((step) => step.key !== key);
   }, []);

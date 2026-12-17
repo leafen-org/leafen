@@ -8,7 +8,7 @@ export function useQRCode(value: string, width = 168): string {
     let current = true;
     setPicture("");
     if (!value) return undefined;
-    void withLoadDeadline(import("qrcode")).then(({ default: QRCode }) => QRCode.toDataURL(value, { margin: 1, width }))
+    void withLoadDeadline(() => import("qrcode")).then(({ default: QRCode }) => QRCode.toDataURL(value, { margin: 1, width }))
       .then((made) => { if (current) setPicture(made); }, () => undefined);
     return () => { current = false; };
   }, [value, width]);

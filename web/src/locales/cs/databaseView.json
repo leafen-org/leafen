@@ -47,7 +47,7 @@
     "send_email": "Odeslat e-mail",
     "send_webhook": "Odeslat webhook",
     "send_slack": "Odeslat oznámení na Slack…",
-    "run_app_action": "Spustit akci aplikace"
+    "run_app_action": "Spustit akci pluginu"
   },
   "actionHeadings": {
     "open": "Otevřít {{target}}",
@@ -164,7 +164,7 @@
     "send_email": "odeslat e-mail",
     "send_webhook": "odeslat webhook",
     "send_slack": "odeslat zprávu do Slacku",
-    "run_app_action": "spustit akci aplikace",
+    "run_app_action": "spustit akci pluginu",
     "editThisPage": "Upravit tuto stránku",
     "archivePages": "archivovat stránky",
     "setPageIcon": "upravit ikonu stránky"
@@ -179,6 +179,10 @@
     "webhooks_off": "Webhooky z automatizací jsou v nastavení tohoto pracovního prostoru vypnuté. Zapněte je a poté tuto automatizaci znovu zapněte.",
     "email_off": "Tento server zatím neodesílá e-maily. Správce nastaví odesílání e-mailů v části Správa serveru → Doručování e-mailů, nebo odeberte krok s e-mailem; poté tuto automatizaci znovu zapněte.",
     "unknown": "Automatizace se zastavila po chybě. Otevřete ji, zkontrolujte a poté ji znovu zapněte."
+  },
+  "automationPausedReasonAt": {
+    "action": "Akci {{number}} nelze spustit. Opravte ji a potom automatizaci znovu zapněte.",
+    "delivery": "Oznámení, e-mail nebo webhook akce {{number}} se nepodařilo po několika pokusech odeslat. Zkontrolujte, kam se má odesílat, a pak automatizaci znovu zapněte."
   },
   "automationSaveFailed": "Nepodařilo se uložit automatizaci",
   "automationTrigger": "Spouštěč",
@@ -961,9 +965,9 @@
   "recipientMe": "Já",
   "removeRecipient": "Odebrat {{name}}",
   "recipientsClear": "Odebrat všechny",
-  "appForAction": "Aplikace pro akci {{number}}",
-  "appActionForAction": "Akce aplikace pro akci {{number}}",
-  "chooseApp": "Vybrat aplikaci",
+  "appForAction": "Plugin pro akci {{number}}",
+  "appActionForAction": "Akce pluginu pro akci {{number}}",
+  "chooseApp": "Vyberte plugin",
   "appActionExternal": "Tato akce může ovlivnit věci mimo Leafen, například odesílání e-mailů.",
   "noCardPreview": "Žádný",
   "clearSelection": "Vymazat výběr",
@@ -1241,7 +1245,7 @@
     "open_url": "Otevřít URL",
     "send_slack": "Odeslat oznámení na Slack…",
     "define_variables": "Definovat proměnné",
-    "run_app_action": "Spustit akci aplikace"
+    "run_app_action": "Spustit akci pluginu"
   },
   "editPropertySentence": "Nastavit {{property}} na {{value}}",
   "editPropertyClearSentence": "Vymazat {{property}}",

@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Databasen kunne ikke oprettes",
   "pasteRefused": "Indholdet i udklipsholderen er for stort, for dybt indlejret eller ikke understøttet. Intet blev indsat. Kopiér et mindre udsnit, og prøv igen.",
+  "pasteTooLarge": "Der blev ikke indsat noget: én indsættelse kan højst omfatte {{lines}} linjer. Indsæt det i dele, eller importér det som en fil.",
+  "pasteLimits": "Se grænser",
   "starter": {
     "getStarted": "Kom i gang",
     "region": "Sidestarter",

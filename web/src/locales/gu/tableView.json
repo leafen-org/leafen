@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "દ્વારા દર્શાવેલ",
     "leafen": "Leafen નું પોતાનું",
-    "mark": "એપ · {{app}}",
-    "unavailable": "અહીં વાપરી ન શકાય તેવી એપ"
+    "mark": "પેજ પ્લગિન · {{app}}",
+    "platformMark": "એપ · {{app}}",
+    "unavailable": "અહીં તમે વાપરી ન શકો તેવો એડિટર"
   },
   "editRowTitle": "{{title}} નું શીર્ષક સંપાદિત કરો",
   "editTitle": "સંપાદિત કરો",

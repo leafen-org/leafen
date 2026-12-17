@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Endast början går att söka i – resten ligger utanför den längd som sökningen omfattar",
-      "size": "Innehållet går inte att söka i – filen är större än 64 MB"
+      "size": "Innehållet går inte att söka i – filen är större än 64 MB",
+      "unread": "Innehållet är inte sökbart – filen kunde inte läsas"
     },
     "table": "Dokument",
     "columns": {

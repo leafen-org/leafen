@@ -159,8 +159,7 @@ func exchangeAddressHandoff(event *core.RequestEvent) error {
 			}
 			// The earlier address's sign-in ends first, so the device takes its place
 			// rather than another device's.
-			if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-				WHERE [[id]] = {:id} AND [[revoked_at]] = 0`).Bind(dbx.Params{"id": stored.SessionID, "now": now}).Execute(); err != nil {
+			if _, err := endSignIns(txApp, `[[id]] = {:id}`, dbx.Params{"id": stored.SessionID}); err != nil {
 				return err
 			}
 			session, err := issueAuthenticatedBrowserSessionInTransaction(
@@ -184,8 +183,6 @@ func exchangeAddressHandoff(event *core.RequestEvent) error {
 	// Passkeys are an address's: ones made at the earlier address only ask
 	// for one here.
 	response.Passkey = passkeysOnlyAt(event.App, ownerID, hostOf(from), event.Request.Host)
-	recheckCollaborationAccessAfterCommit(event.App)
-	endSignInWaits(event.App, ownerID)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusCreated, response)
 }
@@ -245,10 +242,10 @@ func serveAddressHandoffPage(writer http.ResponseWriter, request *http.Request, 
 	header.Set("Cache-Control", "no-store")
 	header.Set("Referrer-Policy", "no-referrer")
 	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+script+"'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; script-src 'nonce-"+script+"'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	writer.WriteHeader(http.StatusOK)
 	_, _ = writer.Write([]byte(`<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">` +
-		`<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Leafen</title></head>` +
+		`<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Leafen</title>` + appIconLink() + `</head>` +
 		`<body style="font:15px system-ui,sans-serif;color:#787774;display:grid;place-items:center;height:100vh;margin:0">` +
 		`<p>` + html.EscapeString(addressHandoffWords(request, hostOf(to))) + `</p>` +
 		`<script nonce="` + script + `">(async()=>{const to=` + string(target) + `;let go=to+location.hash;` +

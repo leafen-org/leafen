@@ -15,7 +15,8 @@
     "Actions": "Műveletek",
     "TextColor": "Szövegszín",
     "BackgroundColor": "Háttérszín",
-    "Apps": "Alkalmazások"
+    "Apps": "Alkalmazások",
+    "Plugins": "Oldalbővítmények"
   },
   "itemStatus": "{{label}}, {{position}} / {{total}}. Nyomd meg az Entert a beszúráshoz.",
   "listStatus_one": "{{count}} blokkparancs érhető el",
@@ -27,7 +28,10 @@
   "suggested": "Javasolt",
   "newMark": "Új",
   "appMark": "Alkalmazás · {{app}}",
+  "pluginMark": "Oldalbővítmény · {{app}}",
   "appBlockDescription": "A(z) {{app}} alkalmazás saját keretében megjelenő blokk.",
+  "pluginBlockDescription": "A(z) {{app}} alkalmazás saját keretében megjelenő blokk.",
   "appActionDescription": "A(z) {{app}} egyik műveletét hajtja végre itt.",
+  "pluginActionDescription": "A(z) {{app}} egyik műveletét hajtja végre itt.",
   "betaMark": "Béta"
 }

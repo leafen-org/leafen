@@ -9,15 +9,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Password sign-in slows down per account: five wrong passwords to one
-// account within
-// fifteen minutes, from any address, and its next password sign-in waits a
+// Password sign-in slows down per account: five wrong passwords or codes to
+// one account within fifteen minutes, from any address, and its next waits a
 // minute, answered at once without hashing; each wrong one after a wait
 // doubles it — 2, 4, 8 minutes — up to 15. It never locks: an attacker
 // can't keep the owner out for longer than the cap by guessing, and the
 // owner can still come in by a signed-in device's code, a passkey or SSO,
-// which never wait. At the cap a guesser gets four passwords an hour. The
-// right password starts the count over, and so does a quiet quarter hour.
+// which never wait. At the cap a guesser gets four tries an hour. Logging
+// in starts the count over, and so does a quiet quarter hour. What is
+// counted, and how many at once, is person_check_count.go's.
 
 const (
 	passwordBackoffWindow    = 15 * time.Minute
@@ -46,17 +46,9 @@ func loadPasswordBackoff(app core.App, userID string) (storedPasswordBackoff, er
 	return stored, err
 }
 
-// passwordSignInWait is how long an account's password sign-in waits now;
-// zero when it doesn't. One read, no hash.
-func passwordSignInWait(app core.App, userID string, now time.Time) (time.Duration, error) {
-	stored, err := loadPasswordBackoff(app, userID)
-	if err != nil {
-		return 0, err
-	}
-	if wait := time.UnixMilli(stored.WaitUntil).Sub(now); wait > 0 {
-		return wait, nil
-	}
-	return 0, nil
+// left is how long the account waits now; zero or less when it doesn't.
+func (stored storedPasswordBackoff) left(now time.Time) time.Duration {
+	return time.UnixMilli(stored.WaitUntil).Sub(now)
 }
 
 // passwordBackoffFor is the wait the backoff's level gives.
@@ -68,8 +60,8 @@ func passwordBackoffFor(level int) time.Duration {
 	return min(wait, passwordBackoffCap)
 }
 
-// notePasswordFailure counts a wrong password to an account and starts or
-// lengthens its wait.
+// notePasswordFailure counts a wrong password or code to an account and
+// starts or lengthens its wait.
 func notePasswordFailure(app core.App, userID string, now time.Time) error {
 	return app.RunInTransaction(func(txApp core.App) error {
 		stored, err := loadPasswordBackoff(txApp, userID)
@@ -109,7 +101,7 @@ func notePasswordFailure(app core.App, userID string, now time.Time) error {
 	})
 }
 
-// clearPasswordBackoff starts an account's count over once it signs in.
+// clearPasswordBackoff starts an account's count over once its person is proven.
 func clearPasswordBackoff(app core.App, userID string) error {
 	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_password_backoff}} WHERE [[user_id]] = {:userId}`).
 		Bind(dbx.Params{"userId": userID}).Execute()

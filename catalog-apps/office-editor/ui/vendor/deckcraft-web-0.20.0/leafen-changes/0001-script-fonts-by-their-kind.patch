@@ -1,0 +1,288 @@
+diff --git a/crates/fonts/src/fontdb.rs b/crates/fonts/src/fontdb.rs
+index e542c8d..32bedf1 100644
+--- a/crates/fonts/src/fontdb.rs
++++ b/crates/fonts/src/fontdb.rs
+@@ -55,6 +55,126 @@ pub fn substitutes(family: &str) -> &'static [&'static str] {
+     }
+ }
+ 
++/// The faces a run's East Asian or complex-script font stands for when it isn't installed, by the
++/// language and kind its name says, with a letter of the script they draw: Korean, Japanese and
++/// Chinese faces with serifs for the Batang, Myeongjo, Mincho, Song, Ming and Kai families and
++/// without them for the others; Arabic Naskh, sans and Nastaliq faces; Hebrew, Thai and Devanagari
++/// faces with serifs and without. Open faces first, then the systems' own. `f` is lowercase.
++fn script_substitutes(f: &str) -> Option<(char, &'static [&'static str])> {
++    let any = |names: &[&str]| names.iter().any(|n| f.contains(n));
++    // A name ending in a region's letters ("Noto Sans SC") as a word, not the start of a longer one
++    // ("Noto Sans Script").
++    let ends = |names: &[&str]| names.iter().any(|n| f.match_indices(n).any(|(i, _)| f[i + n.len()..].chars().next().is_none_or(|c| c == ' ')));
++    let one = |names: &[&str]| names.contains(&f);
++    // Traditional Chinese before Simplified: "Songti TC", "Kaiti TC", "PingFang TC" and "Heiti TC"
++    // name both.
++    Some(
++        if any(&["細明", "明體", "標楷", "mingliu", "dfkai", "biaukai", "kaiu", "lisong"])
++            || ends(&["songti tc", "kaiti tc", "serif tc", "serif cjk tc"])
++        {
++            ('中', &["Noto Serif TC", "Noto Serif CJK TC", "Source Han Serif TC", "Songti TC", "PMingLiU", "MingLiU"])
++        } else if any(&["正黑", "黑體", "jhenghei"]) || ends(&["pingfang tc", "pingfang hk", "heiti tc", "sans tc", "sans cjk tc"]) {
++            ('中', &["Noto Sans TC", "Noto Sans CJK TC", "Source Han Sans TC", "PingFang TC", "Microsoft JhengHei"])
++        } else if any(&["宋体", "仿宋", "楷体", "simsun", "fangsong", "kaiti", "stsong", "songti"]) || ends(&["serif sc", "serif cjk sc"]) {
++            ('中', &["Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun"])
++        } else if any(&["黑体", "雅黑", "等线", "simhei", "yahei", "dengxian", "pingfang", "heiti", "hiragino sans gb"])
++            || ends(&["sans sc", "sans cjk sc"])
++        {
++            ('中', &["Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "SimHei"])
++        } else if any(&["明朝", "mincho"]) || ends(&["serif jp", "serif cjk jp"]) {
++            (
++                'あ',
++                &[
++                    "Noto Serif JP",
++                    "Noto Serif CJK JP",
++                    "Source Han Serif",
++                    "BIZ UDMincho",
++                    "Shippori Mincho",
++                    "Hiragino Mincho ProN",
++                    "Yu Mincho",
++                    "MS Mincho",
++                    "IPAexMincho",
++                    "IPAMincho",
++                ],
++            )
++        } else if any(&[
++            "ゴシック",
++            "ｺﾞｼｯｸ",
++            "メイリオ",
++            "meiryo",
++            "ms gothic",
++            "ms pgothic",
++            "ms ui gothic",
++            "yu gothic",
++            "yugothic",
++            "hiragino kaku",
++            "hiragino sans",
++            "biz ud",
++            "ipagothic",
++            "ipaexgothic",
++        ]) || ends(&["sans jp", "sans cjk jp"])
++        {
++            (
++                'あ',
++                &[
++                    "Noto Sans JP",
++                    "Noto Sans CJK JP",
++                    "Source Han Sans",
++                    "BIZ UDPGothic",
++                    "BIZ UDGothic",
++                    "Hiragino Sans",
++                    "Hiragino Kaku Gothic ProN",
++                    "Yu Gothic",
++                    "Meiryo",
++                    "MS Gothic",
++                    "IPAexGothic",
++                ],
++            )
++        } else if any(&["바탕", "명조", "궁서", "batang", "myeongjo", "myungjo", "gungsuh"]) || ends(&["serif kr", "serif cjk kr", "han serif k"])
++        {
++            ('가', &["Noto Serif KR", "Noto Serif CJK KR", "Source Han Serif K", "NanumMyeongjo", "Nanum Myeongjo", "AppleMyungjo", "Batang"])
++        } else if any(&["고딕", "굴림", "돋움", "gulim", "dotum", "malgun", "nanum gothic", "nanumgothic", "apple sd gothic"])
++            || ends(&["sans kr", "sans cjk kr", "han sans k"])
++        {
++            ('가', &["Noto Sans KR", "Noto Sans CJK KR", "Source Han Sans K", "NanumGothic", "Nanum Gothic", "Apple SD Gothic Neo", "Malgun Gothic"])
++        } else if any(&["nastaliq", "nastaleeq"]) {
++            ('ب', &["Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting"])
++        } else if any(&[
++            "naskh",
++            "traditional arabic",
++            "simplified arabic",
++            "arabic typesetting",
++            "sakkal majalla",
++            "nazanin",
++            "b lotus",
++            "b zar",
++            "b mitra",
++            "b badr",
++        ]) || one(&["lotus", "zar", "mitra", "badr", "yagut", "roya", "andalus", "amiri", "adobe arabic", "scheherazade new"])
++        {
++            ('ب', &["Noto Naskh Arabic", "Amiri", "Scheherazade New", "Traditional Arabic", "Simplified Arabic", "Geeza Pro"])
++        } else if any(&["noto sans arabic", "kufi", "yekan", "iransans", "vazir", "b titr", "b koodak", "b homa"])
++            || one(&["sahel", "shabnam", "samim", "dubai"])
++        {
++            ('ب', &["Noto Sans Arabic", "Vazirmatn", "Noto Kufi Arabic", "Geeza Pro", "Tahoma"])
++        } else if any(&["serif hebrew", "frank ruehl", "frankruehl", "david"]) || one(&["narkisim"]) {
++            ('א', &["Noto Serif Hebrew", "David Libre", "Frank Ruehl CLM", "David"])
++        } else if any(&["sans hebrew", "arial hebrew", "miriam", "gisha", "aharoni"]) {
++            ('א', &["Noto Sans Hebrew", "Arial Hebrew", "Miriam", "Gisha"])
++        } else if any(&["angsana", "eucrosia", "jasmineupc", "kodchiang", "dillenia", "serif thai"]) || one(&["norasi", "kinnari"]) {
++            ('ก', &["Noto Serif Thai", "Angsana New", "Sathu", "Norasi", "Kinnari"])
++        } else if any(&["cordia", "browallia", "leelawadee", "th sarabun", "sans thai", "thonburi"]) {
++            ('ก', &["Noto Sans Thai", "Leelawadee UI", "Thonburi", "Cordia New", "Browallia New"])
++        } else if any(&["kokila", "aparajita", "serif devanagari", "tiro devanagari"]) {
++            ('क', &["Noto Serif Devanagari", "Tiro Devanagari Hindi", "Kokila", "Aparajita"])
++        } else if any(&["mangal", "nirmala", "sans devanagari", "kohinoor devanagari"]) {
++            ('क', &["Noto Sans Devanagari", "Nirmala UI", "Mangal", "Kohinoor Devanagari"])
++        } else {
++            return None;
++        },
++    )
++}
++
+ /// Families that are monospaced: when not installed, documents keep a monospaced substitute
+ /// ([`substitutes`]) so code blocks and columns stay aligned instead of falling back to
+ /// proportional Calibri.
+@@ -1247,6 +1367,41 @@ impl FontDb {
+         false
+     }
+ 
++    /// The installed face a missing East Asian or complex-script `family` is drawn in: one of the
++    /// language and kind its name says ([`script_substitutes`]) that has its script's letters, so a
++    /// slide's text in a Mincho, Song, Batang or Naskh font keeps its look beside text in a Gothic,
++    /// Hei or sans one instead of both coming out in whichever face fallback finds first. `None`
++    /// when `family` is available, its name says no kind, or no face of its kind in `style` is.
++    pub fn script_stand_in(&self, family: &str, style: &str) -> Option<Arc<FontFace>> {
++        let (letter, faces) = script_substitutes(&family.trim().to_lowercase())?;
++        if self.has_family(family) {
++            return None;
++        }
++        // Where system fonts aren't fallbacks, only the faces already loaded stand in, and none is
++        // loaded for it.
++        let system = self.system_fallback_enabled();
++        let (bold, italic) = (style.contains("Bold"), style.contains("Italic"));
++        // The run's style first, then the styles under it that synthesis can bring up to it: a
++        // family whose nearest face is bolder or more slanted than the run may still have one that
++        // isn't.
++        let styles: &[&str] = match (bold, italic) {
++            (true, true) => &["Bold Italic", "Bold", "Italic", "Regular"],
++            (true, false) => &["Bold", "Regular"],
++            (false, true) => &["Italic", "Regular"],
++            (false, false) => &["Regular"],
++        };
++        faces.iter().copied().find_map(|s| {
++            styles.iter().find_map(|&wanted| {
++                let face = if system { self.has_family(s).then(|| self.face(s, wanted)) } else { self.find(s, wanted) }?;
++                // A face as its family (not the fallback a face that fails to load comes back as),
++                // with the script's letter, and no bold or italic the run doesn't have: synthesis
++                // can add a style to a face, not take one away.
++                (face.family.eq_ignore_ascii_case(s) && face.covers(letter) && (bold || face.weight < 550.0) && (italic || !face.italic))
++                    .then_some(face)
++            })
++        })
++    }
++
+     pub(crate) fn is_loaded(&self, family: &str) -> bool {
+         self.read_faces()
+             .iter()
+@@ -1759,3 +1914,47 @@ mod font_dir_tests {
+         assert_eq!(u.len(), d.len());
+     }
+ }
++
++#[cfg(test)]
++mod script_font_tests {
++    use super::*;
++
++    #[test]
++    fn script_fonts_by_their_kind() {
++        let faces = |f: &str| script_substitutes(&f.to_lowercase()).map(|(_, faces)| faces[0]);
++        for (font, face) in [
++            ("ＭＳ 明朝", "Noto Serif JP"),
++            ("游明朝", "Noto Serif JP"),
++            ("ＭＳ Ｐゴシック", "Noto Sans JP"),
++            ("Meiryo UI", "Noto Sans JP"),
++            ("宋体", "Noto Serif SC"),
++            ("微软雅黑", "Noto Sans SC"),
++            ("新細明體", "Noto Serif TC"),
++            ("Songti TC", "Noto Serif TC"),
++            ("微軟正黑體", "Noto Sans TC"),
++            ("바탕", "Noto Serif KR"),
++            ("함초롬바탕", "Noto Serif KR"),
++            ("맑은 고딕", "Noto Sans KR"),
++            ("Malgun Gothic", "Noto Sans KR"),
++            ("Source Han Serif K", "Noto Serif KR"),
++            ("Source Han Sans K", "Noto Sans KR"),
++            ("Hiragino Sans GB", "Noto Sans SC"),
++            ("Hiragino Sans", "Noto Sans JP"),
++            ("Traditional Arabic", "Noto Naskh Arabic"),
++            ("B Nazanin", "Noto Naskh Arabic"),
++            ("B Yekan", "Noto Sans Arabic"),
++            ("Jameel Noori Nastaleeq", "Noto Nastaliq Urdu"),
++            ("David", "Noto Serif Hebrew"),
++            ("Miriam", "Noto Sans Hebrew"),
++            ("Angsana New", "Noto Serif Thai"),
++            ("Cordia New", "Noto Sans Thai"),
++            ("Kokila", "Noto Serif Devanagari"),
++            ("Mangal", "Noto Sans Devanagari"),
++        ] {
++            assert_eq!(faces(font), Some(face), "{font}");
++        }
++        for font in ["Century Gothic", "Franklin Gothic Book", "Calibri", "Times New Roman", "Tahoma", "Arial", "Noto Sans Script", "Lotus Light"] {
++            assert_eq!(faces(font), None, "{font}");
++        }
++    }
++}
+diff --git a/crates/text/src/layout.rs b/crates/text/src/layout.rs
+index b434798..29db3c9 100644
+--- a/crates/text/src/layout.rs
++++ b/crates/text/src/layout.rs
+@@ -691,8 +691,10 @@ fn new_run(cell: &Cell, st: &Style, face: &Arc<FontFace>, para: usize, pos: &Cel
+         color: st.color,
+         glyphs: vec![],
+         cells: vec![],
+-        fake_bold: st.fake_bold,
+-        fake_italic: st.fake_italic,
++        // Synthesised where the face drawn lacks the style asked for: a stand-in or fallback face
++        // may have a bold or italic the run's own face doesn't, or lack one it has.
++        fake_bold: st.style_name.contains("Bold") && face.weight < 550.0,
++        fake_italic: st.style_name.contains("Italic") && !face.italic,
+         outline: st.outline,
+         para,
+         chars: (pos.ci, pos.ci + 1),
+diff --git a/crates/text/src/style.rs b/crates/text/src/style.rs
+index b61359f..428f7d9 100644
+--- a/crates/text/src/style.rs
++++ b/crates/text/src/style.rs
+@@ -36,8 +36,6 @@ pub(crate) struct Style {
+     pub(crate) size: f64,
+     pub(crate) color: Rgba,
+     pub(crate) alpha: f64,
+-    pub(crate) fake_bold: bool,
+-    pub(crate) fake_italic: bool,
+     pub(crate) baseline: f64,
+     pub(crate) spacing: f64,
+     pub(crate) caps: Caps,
+@@ -124,8 +122,6 @@ pub(crate) fn make_style(ctx: &Ctx, r: &RunProps, scale: f64, prompt: Option<Rgb
+     let bold = r.bold.unwrap_or(false);
+     let italic = r.italic.unwrap_or(false);
+     let face = FontDb::global().document_face(&family, style_name(bold, italic));
+-    let fake_bold = bold && face.weight < 550.0;
+-    let fake_italic = italic && !face.italic;
+     let size = (r.size.unwrap_or(18.0) * scale).clamp(0.5, 4000.0);
+     let (mut color, alpha, gradient) = match &r.fill {
+         // The resolved colour carries the fill's transparency (`a:alpha`): it is applied once.
+@@ -163,8 +159,6 @@ pub(crate) fn make_style(ctx: &Ctx, r: &RunProps, scale: f64, prompt: Option<Rgb
+         size,
+         color,
+         alpha,
+-        fake_bold,
+-        fake_italic,
+         baseline: r.baseline.unwrap_or(0.0),
+         spacing: r.spacing.unwrap_or(0.0) * scale,
+         caps: r.caps.unwrap_or(Caps::None),
+@@ -191,12 +185,12 @@ pub(crate) fn face_chain(ctx: &Ctx, st: &Style, slot: FontSlot, script: Option<S
+     let db = FontDb::global();
+     let mut chain: Vec<Arc<FontFace>> = Vec::with_capacity(3);
+     let mut push = |family: &str| {
+-        // Only families that exist: `FontDb::face` would substitute the default face.
+-        if db.has_family(family) {
+-            let f = db.face(family, st.style_name);
+-            if !chain.iter().any(|c| Arc::ptr_eq(c, &f)) {
+-                chain.push(f);
+-            }
++        // A missing East Asian or complex-script font: an installed face of its kind stands in,
++        // the face itself, so no other face of its family is loaded for it. Otherwise only
++        // families that exist: `FontDb::face` would substitute the default face.
++        let face = db.script_stand_in(family, st.style_name).or_else(|| db.has_family(family).then(|| db.face(family, st.style_name)));
++        if let Some(f) = face.filter(|f| !chain.iter().any(|c| Arc::ptr_eq(c, f))) {
++            chain.push(f);
+         }
+     };
+     match slot {

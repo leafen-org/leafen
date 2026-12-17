@@ -1,18 +1,20 @@
-import { readDatabaseRowPage, setDatabaseRowPagePresentation, writeDatabaseRowPageValues } from "@/databaseRowPageApi";
+import { readDatabaseRowPage, setDatabaseRowPageArchive, setDatabaseRowPageLock, setDatabaseRowPagePresentation, writeDatabaseRowPageValues } from "@/databaseRowPageApi";
 import { databaseRowPageErrorCodes, type DatabaseRowPageActionResponse, type DatabaseRowPageSnapshot, type DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { markMyTaskDone } from "@/databaseToolbarConfigApi";
 import type { DatabaseMyTaskResult } from "@/databaseToolbarConfigWire.generated";
 import type { Session } from "@/types";
 import { contentGraphOutboxOf } from "./contentGraphSend";
 import { newId } from "./ids";
+import { keptRowArchiveInput, keptRowLockInput } from "./keptChangeCalls";
 import { keptChangeRoutes } from "./keptChangeRoutes";
 import { keptRowChange, rowPageWithKeptChanges, type KeptRowChange } from "./keptRowChanges";
 import { rowPageInPlaceOf } from "./keptRowPage";
 import { whenKeptChangeWent } from "./keptChangeWent";
 import type { NativeRowValues } from "./nativePageLaneEntries";
-import { pageRowMadeOn, rowNotYetMade, whenRowSaved } from "./rowMadeHere";
-import { copyOnItsWay } from "./copiesOnTheirWay";
+import { changeMadeNow } from "./pageStateMade";
+import { pageRowMadeOn, rowsMakingAhead } from "./rowMadeHere";
 import { isRowValueChanged, rowValueNow } from "./rowTitleSave";
+import { sendToRowOrPageNow } from "./rowPageNow";
 import { sameTitle, type TitleValue } from "./titleMerge";
 import { sendTitleOverBase } from "./typedTitleSend";
 import { typedRowChange } from "./typedDraftSender";
@@ -22,7 +24,7 @@ import { errorField } from "@/lib/errorField";
 // alone (StandaloneRowPage: a task's side peek in 내 작업, a sidebar row, the
 // row at its own address), a sidebar row's name, a task's title, date and
 // status in 내 작업, a table title written over the one read, a row page's
-// icon, cover and style — go to the server this one way: kept in the outbox
+// icon, cover and style, its archive and lock — go to the server this one way: kept in the outbox
 // as a change of the page holding the row's database,
 // behind the changes kept before it (the row's making among them), and sent
 // by the row page's route in turn, as the database's own changes are; one on
@@ -81,14 +83,54 @@ export function sendRowPresentation(session: Session, rowId: string, presentatio
   return keepRowWrite(session, { rowId, presentation }, newId(), pageId, signal) as Promise<DatabaseRowPageActionResponse | null>;
 }
 
+/**
+ * Archives a row's page, or brings it back (`archived` false), kept in the
+ * outbox as its trash is (rowTrashKept.ts): "sent" once the server has it so,
+ * "kept" while the server is out of reach, shown so meanwhile on every copy
+ * of its page this device draws (keptRowChanges.ts). Refused, it throws, and
+ * it is gone. `pageId` is the page holding the row's database. Sent straight
+ * to the server after reading the row, one pressed just before its tab closed
+ * was lost, and one pressed with the server out of reach was taken back.
+ */
+export function sendRowArchive(session: Session, rowId: string, archived: boolean, pageId?: string | null): Promise<"sent" | "kept"> {
+  const mutationId = newId();
+  return sendRowState(session, { rowId, archive: { archived, by: session.user.id, ...changeMadeNow([rowId], mutationId) } }, mutationId, pageId);
+}
+
+/**
+ * Locks a row's page for everyone, or a database template's, or unlocks it,
+ * kept and sent the same: presses made one after another go in that order,
+ * the last one standing, where two sent at once reached the server in either
+ * order and the first could stand; and one made with the server out of reach
+ * stays, instead of going back to how it was.
+ */
+export function sendRowLock(session: Session, rowId: string, locked: boolean, pageId?: string | null): Promise<"sent" | "kept"> {
+  const mutationId = newId();
+  return sendRowState(session, { rowId, lock: { locked, by: session.user.id, ...changeMadeNow([rowId], mutationId) } }, mutationId, pageId);
+}
+
+async function sendRowState(session: Session, rowValues: NativeRowValues, mutationId: string, pageId?: string | null): Promise<"sent" | "kept"> {
+  const { rowId } = rowValues;
+  const ahead = rowsMakingAhead([rowId]);
+  if (ahead) await ahead;
+  const outbox = contentGraphOutboxOf(session);
+  if (!outbox) {
+    await sendKeptRowValues(session, { mutationId, rowValues });
+    return "sent";
+  }
+  const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: pageRowMadeOn(rowId) ?? pageId ?? rowId, rowValues });
+  return delivery.state === "kept" ? "kept" : "sent";
+}
+
 async function keepRowWrite(session: Session, rowValues: NativeRowValues, mutationId: string, pageId?: string | null, signal?: AbortSignal) {
-  // A row made here goes behind its making once that is kept, and so does a copy on its way (whenRowSaved).
-  if ((rowNotYetMade(rowValues.rowId) && !pageRowMadeOn(rowValues.rowId)) || copyOnItsWay(rowValues.rowId)) await whenRowSaved(rowValues.rowId);
+  // Handed to the outbox as it is called, behind the making of a row made or copied here.
+  const ahead = rowsMakingAhead([rowValues.rowId]);
+  if (ahead) await ahead;
   const outbox = contentGraphOutboxOf(session), place = pageRowMadeOn(rowValues.rowId) ?? pageId;
   if (!outbox || !place) return sendKeptRowValues(session, { mutationId, rowValues }, signal);
   const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: place, rowValues }, signal);
   if (delivery.state === "committed") return delivery.result;
-  if (!(await whenKeptChangeWent(outbox, place, mutationId))) throw new Error("The row's kept values were refused.");
+  await whenKeptChangeWent(outbox, place, mutationId);
   return null;
 }
 
@@ -104,13 +146,21 @@ async function keepRowWrite(session: Session, rowValues: NativeRowValues, mutati
  */
 export function sendKeptRowValues(session: Session, { mutationId, rowValues }: { mutationId: string; rowValues: NativeRowValues },
   signal?: AbortSignal): Promise<unknown> {
-  const { rowId, input, taskStatus, presentation } = rowValues;
+  const { rowId, input, taskStatus, presentation, archive, lock } = rowValues;
+  if (archive) {
+    return sendToRowOrPageNow(session, rowId, { isArchived: archive.archived }, { ...archive, mutationId },
+      () => setDatabaseRowPageArchive(session, rowId, keptRowArchiveInput(archive, mutationId), signal), signal);
+  }
+  if (lock) {
+    return sendToRowOrPageNow(session, rowId, { isLocked: lock.locked }, { ...lock, mutationId },
+      () => setDatabaseRowPageLock(session, rowId, keptRowLockInput(lock, mutationId), signal), signal);
+  }
   if (taskStatus) {
     // What it shows here (`shows`) stays here: the server picks the value itself.
     const { workspaceId, done, group, statusName } = taskStatus;
     return markMyTaskDone(session, workspaceId, rowId, { done, group, statusName, requestId: mutationId }, signal);
   }
-  if (presentation) return writePresentationAsHeld(session, rowId, presentation, signal);
+  if (presentation) return writePresentationAsHeld(session, rowId, { ...presentation, mutationId }, signal);
   const write = (values: NonNullable<NativeRowValues["input"]>, id: string) => writeDatabaseRowPageValues(session, rowId, { ...values, mutationId: id }, signal);
   const only = Object.keys(input?.values ?? {}), propertyId = only[0], typed = input?.values[propertyId], base = input?.expected?.[propertyId];
   const words = typed && wordsOf(typed), over = base && wordsOf(base);
@@ -147,7 +197,8 @@ function wordsOf(value: DatabaseRowPageValue): TitleValue | null {
 const ROW_CHANGED_TRIES = 3;
 
 /**
- * Writes a row page's look over the row as the server holds it now: read
+ * Writes a row page's look, under the kept change's ID, which the server
+ * takes once, over the row as it holds it now: read
  * first for its revision, and read and sent again when another change
  * landed between the read and the write — the icon picked last stands (a
  * kept look may go long after the read it was made on).

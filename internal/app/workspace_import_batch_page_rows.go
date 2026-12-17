@@ -40,7 +40,11 @@ const workspaceImportBatchPageRowsSQL = `
 		AND ([[item]].[[state]] IN ('pending', 'received') OR ([[item]].[[state]] = 'failed' AND [[item]].[[error_code]] = ''))`
 
 // loadWorkspaceImportBatchPagesFor are the pages not made yet that the items
-// at these positions go into or under, folders first.
+// at these positions go into or under, folders first. Each step up reads the
+// item above by its place in the batch: with the batch's items also found by
+// their parent (migration 980), a step that named the parent's range read
+// every item of the batch under some parent, a turn at a time, so a batch of
+// thousands of files read its items once per turn.
 func loadWorkspaceImportBatchPagesFor(app core.App, jobID string, positions []int) ([]workspaceImportBatchPageRow, error) {
 	rows := []workspaceImportBatchPageRow{}
 	if len(positions) == 0 {
@@ -58,9 +62,10 @@ func loadWorkspaceImportBatchPagesFor(app core.App, jobID string, positions []in
 			SELECT [[position]] FROM {{leafen_workspace_import_batch_items}}
 			WHERE [[job_id]] = {:jobId} AND [[position]] IN (` + strings.Join(placeholders, ", ") + `)
 			UNION
-			SELECT [[below]].[[parent_position]] FROM {{leafen_workspace_import_batch_items}} AS [[below]]
-			JOIN [[wanted]] ON [[wanted]].[[position]] = [[below]].[[position]]
-			WHERE [[below]].[[job_id]] = {:jobId} AND [[below]].[[parent_position]] >= 0
+			SELECT [[below]].[[parent_position]] FROM [[wanted]]
+			CROSS JOIN {{leafen_workspace_import_batch_items}} AS [[below]]
+				ON [[below]].[[job_id]] = {:jobId} AND [[below]].[[position]] = [[wanted]].[[position]]
+			WHERE +[[below]].[[parent_position]] >= 0
 		)` + workspaceImportBatchPageRowsSQL + `
 			AND [[item]].[[position]] IN (SELECT [[position]] FROM [[wanted]])
 		ORDER BY [[item]].[[position]]
@@ -120,6 +125,15 @@ func (r *durableJobRunner) makeWorkspaceImportBatchPageRows(
 				continue
 			case row.ParentPosition >= 0:
 				input.ParentID = row.ParentPageID.String
+				// A page made again goes where its block stood (workspace_import_batch_subpage_place.go).
+				placed, err := workspaceImportBatchPlaceKept(txApp, job.ID, row.PageID, input.ParentID)
+				if err != nil {
+					return err
+				}
+				input.BodyBlockPlaced = placed
+				if input.BodyBlockPlaced {
+					break
+				}
 				if err := placeWorkspaceImportBatchPage(txApp, job.ID, row, &input, bodies); err != nil {
 					return err
 				}
@@ -168,6 +182,12 @@ func (r *durableJobRunner) makeWorkspaceImportBatchPageRows(
 				break turn
 			case status != pageCreationApplied:
 				refused[row.Position] = errorCodePageCreateParentConflict
+			case input.BodyBlockPlaced:
+				// Made again, its block goes back where it stood.
+				if err := putWorkspaceImportBatchPageBack(txApp, job.ID, job.WorkspaceID, input.ParentID, row.PageID, job.Owner); err != nil {
+					return err
+				}
+				made[row.Position] = true
 			default:
 				made[row.Position] = true
 			}

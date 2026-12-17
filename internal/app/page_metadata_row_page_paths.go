@@ -33,6 +33,8 @@ type rowPageChange struct {
 	run             func(*core.RequestEvent) error
 	body            map[string]any
 	takesNoRevision bool
+	// made is how long ago the change was made, for one a device kept.
+	made *int64
 }
 
 const rowPageRevisionMessage = "A database row's page changes with its row's revision: send expectedAuthorityRevision as " +
@@ -51,6 +53,16 @@ func changeRowPageOnItsRoutes(
 	event *core.RequestEvent, principalID string, page *core.Record, input pageMetadataInput, sent pageMetadataSentFields,
 	rooms workspaceRoomInvalidator, ygo *pocketBaseYgoPersistence,
 ) (changed bool, err error) {
+	// A place kept on a device is of where the page was: moved into its
+	// database since, the page stays there (page_state_changes.go).
+	if made := input.MadeMsAgo; made != nil && made.ParentID != nil {
+		if sent.ParentID != nil || input.TeamspaceID != nil {
+			if err := admitPageMove(event.App, page.Id, pageMetadataStateChange(input, made.ParentID)); err != nil {
+				return true, answerRowPageStateChanged(event, err)
+			}
+		}
+		input.Position = nil
+	}
 	// A place among pages or a display has no row route by the page's id.
 	if input.Position != nil || input.BacklinksDisplay != nil || input.PageCommentsDisplay != nil || input.InlineCommentsDisplay != nil {
 		return true, apiError(event, http.StatusBadRequest, errorCodeInvalidInput, rowPageMetadataRefusal)
@@ -84,6 +96,15 @@ func changeRowPageOnItsRoutes(
 		return true, apiError(event, http.StatusConflict, errorCodeDatabaseRowPageConflict, rowPageRevisionConflictMessage)
 	}
 	return true, runRowPageChange(event, principalID, page.Id, input, changes[0])
+}
+
+// answerRowPageStateChanged answers a change of a row's page's state
+// overtaken by a later one, or one that couldn't be judged.
+func answerRowPageStateChanged(event *core.RequestEvent, err error) error {
+	if refused := (*graphRequestError)(nil); errors.As(err, &refused) {
+		return apiError(event, refused.status, refused.code, refused.message)
+	}
+	return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed, "Couldn't save the page details.", err)
 }
 
 // pageResponseAsItsRow is a database row's page as its row has it: in the
@@ -127,6 +148,10 @@ func rowPageChangesAsked(
 	app core.App, page *core.Record, authority databaseRowPageAuthority, input pageMetadataInput, sent pageMetadataSentFields,
 	rooms workspaceRoomInvalidator, ygo *pocketBaseYgoPersistence,
 ) (changes []rowPageChange, refusal string, err error) {
+	made := pageStateMadeMsAgo{}
+	if input.MadeMsAgo != nil {
+		made = *input.MadeMsAgo
+	}
 	// Its title is its row's title value (2026-11-30: an agent renaming an
 	// item by its page's id was sent to the values route).
 	if sent.Title != nil && input.Title != page.GetString("title") {
@@ -139,11 +164,11 @@ func rowPageChangesAsked(
 	if input.IsLocked != nil && *input.IsLocked != authority.Locked {
 		changes = append(changes, rowPageChange{
 			run:  func(event *core.RequestEvent) error { return setDatabaseRowPageLock(event, rooms) },
-			body: map[string]any{"locked": *input.IsLocked},
+			body: map[string]any{"locked": *input.IsLocked}, made: made.IsLocked,
 		})
 	}
 	if input.IsArchived != nil && *input.IsArchived != (authority.ArchivedAt != "") {
-		changes = append(changes, rowPageChange{run: setDatabaseRowPageArchive, body: map[string]any{"archived": *input.IsArchived}})
+		changes = append(changes, rowPageChange{run: setDatabaseRowPageArchive, body: map[string]any{"archived": *input.IsArchived}, made: made.IsArchived})
 	}
 	// Out of the trash and under a page, or to the top of a place, it is one
 	// move that takes it out of the trash as it goes, as a cut row's paste
@@ -154,7 +179,7 @@ func rowPageChangesAsked(
 		if input.InTrash {
 			run = ygo.trashDatabaseRowPage
 		}
-		changes = append(changes, rowPageChange{run: run, body: map[string]any{"requestId": input.MutationID}})
+		changes = append(changes, rowPageChange{run: run, body: map[string]any{"requestId": input.MutationID}, made: made.InTrash})
 	}
 	// Its parent as a read gives it: its data source; named as an agent's
 	// tools name one too, without dashes or as collection://.
@@ -194,7 +219,7 @@ func rowPageChangesAsked(
 		if _, out := body["leaveDatabase"]; out && restoring {
 			body["fromTrash"], changes = true, changes[:len(changes)-1]
 		}
-		changes = append(changes, rowPageChange{run: ygo.moveDatabaseRowPage, body: body})
+		changes = append(changes, rowPageChange{run: ygo.moveDatabaseRowPage, body: body, made: made.ParentID})
 	}
 	return changes, "", nil
 }
@@ -269,7 +294,14 @@ func (answer *rowRouteAnswer) revisionConflict() (map[string]any, bool) {
 // revision; the route's refusal is passed on, a revision that changed
 // meanwhile said with where to read it.
 func runRowPageChange(event *core.RequestEvent, principalID, pageID string, input pageMetadataInput, change rowPageChange) error {
-	if !change.takesNoRevision {
+	switch {
+	case change.made != nil:
+		change.body["mutationId"], change.body["madeMsAgo"], change.body["after"] = input.MutationID, *change.made, pageMetadataNamedAfter(input)
+		if _, action := change.body["requestId"]; action {
+			delete(change.body, "mutationId")
+			change.body["asHeld"] = true
+		}
+	case !change.takesNoRevision:
 		change.body["expectedAuthorityRevision"] = input.ExpectedAuthorityRevision
 	}
 	answer, err := askItsRowRoute(event, pageID, rowRouteRequest{run: change.run, body: change.body})

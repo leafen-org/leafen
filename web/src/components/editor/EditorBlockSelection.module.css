@@ -52,11 +52,11 @@
   bottom: 1px;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup[data-run] > .selectionHalo {
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup[data-run] > .selectionHalo {
   top: -1px;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup[data-run] > .selectionHalo {
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup[data-run] > .selectionHalo {
   bottom: 1px;
 }
 /* An inline database's is two pieces: over its title row or its views' tabs and over its

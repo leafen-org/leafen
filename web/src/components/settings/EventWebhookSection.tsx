@@ -19,6 +19,7 @@ import { useCopyNotice } from "@/lib/copyNotice";
 import { activeDateLocale } from "@/lib/i18n";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
 import { useSendAgainWhenAnswered } from "@/lib/uncertainWrites";
+import { serverComputerContext } from "@/lib/serverComputer";
 import type { Session, Workspace } from "@/types";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import styles from "./DeveloperSettings.module.css";
@@ -142,7 +143,7 @@ export function EventWebhookSection({ session, workspace }: { session: Session; 
       }, session);
     } catch (failure) {
       const code = failure instanceof LeafenApiError ? failure.code : "";
-      if (code === eventWebhookErrorCodes.addressNotPublic) { setAddressError(t("webhookAddressNotPublic")); return; }
+      if (code === eventWebhookErrorCodes.addressNotPublic) { setAddressError(t("webhookAddressNotPublic", { context: serverComputerContext() })); return; }
       if (code === eventWebhookErrorCodes.addressInvalid) { setAddressError(t("webhookAddressInvalid")); return; }
       // Unanswered, it is sent again, the same, once the server answers.
       sendAgain(failure, () => create());

@@ -52,6 +52,7 @@
     "left": "Opustili ste tímový priestor",
     "joinedName": "Pripojili ste sa k tímovému priestoru {{name}}",
     "leftName": "Opustili ste tímový priestor {{name}}",
+    "leftKeptByGroups": "Stále ste v tímovom priestore {{name}} prostredníctvom skupiny {{groupNames}}.",
     "duplicated": "Tímový priestor bol duplikovaný"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Všetci v pracovnom priestore patria do predvoleného tímového priestoru, preto z neho nikoho nemožno odstrániť.",
     "lastOwner": "Tímový priestor musí mať aspoň jedného vlastníka. Najprv niekoho iného nastavte ako vlastníka.",
     "defaultRequired": "Pracovný priestor musí mať aspoň jeden predvolený tímový priestor.",
-    "conflict": "Tímový priestor sa medzitým zmenil. Skontrolujte ho a skúste to znova."
+    "conflict": "Tímový priestor sa medzitým zmenil. Skontrolujte ho a skúste to znova.",
+    "membersDenied": "Nemôžete meniť členov tohto tímového priestoru. Obráťte sa na niektorého z jeho vlastníkov.",
+    "archiveDenied": "Tento tímový priestor môžu archivovať alebo obnoviť iba jeho vlastníci. Obráťte sa na niektorého z nich.",
+    "defaultDenied": "Iba vlastník pracovného priestoru, ktorý vlastní tento tímový priestor, ho môže nastaviť ako predvolený tímový priestor.",
+    "accessDenied": "Úroveň prístupu tohto tímového priestoru môžu zmeniť iba jeho vlastníci. Obráťte sa na niektorého z nich.",
+    "settingsDenied": "Nemôžete meniť nastavenia tohto tímového priestoru ani ho odstrániť. Obráťte sa na niektorého z jeho vlastníkov.",
+    "joinDenied": "K tomuto tímovému priestoru sa nemôžete pripojiť priamo. Obráťte sa na niektorého z jeho vlastníkov.",
+    "requestDenied": "Tento tímový priestor neprijíma žiadosti o pripojenie.",
+    "leaveDenied": "Do tohto tímového priestoru patríte prostredníctvom skupiny, preto ho nemôžete opustiť."
   },
   "memberList": {
     "search": "Hľadať členov",

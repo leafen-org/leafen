@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // cloudflared for the administrator's own tunnel: the one set or on the
@@ -195,7 +197,10 @@ func (tunnel *serverTunnel) runOnce(ctx context.Context, settings serverTunnelSe
 	} else {
 		args = append(args, "run")
 	}
-	command := exec.CommandContext(ctx, binary, args...)
+	// The program ends with this run, one a defect ended too: the next starts its own.
+	running, end := context.WithCancel(ctx)
+	defer end()
+	command := exec.CommandContext(running, binary, args...)
 	// The token goes in the environment, never on the command line others see.
 	command.Env = append(os.Environ(), "TUNNEL_TOKEN="+token)
 	output, err := command.StderrPipe()
@@ -203,6 +208,7 @@ func (tunnel *serverTunnel) runOnce(ctx context.Context, settings serverTunnelSe
 		return failedTunnel(tunnelFailureProgram, err.Error())
 	}
 	command.Stdout = command.Stderr
+	commandline.NoConsoleWindow(command)
 	if err := command.Start(); err != nil {
 		return failedTunnel(tunnelFailureProgram, "cloudflared didn't start: "+err.Error())
 	}

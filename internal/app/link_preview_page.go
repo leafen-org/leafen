@@ -14,7 +14,7 @@ import (
 	"leafen.org/leafen/web"
 )
 
-// A page's own address (/p/…) previews as the page — its title, its first
+// A page's own address (/pages/…, or /p/… before) previews as the page — its title, its first
 // words and its cover — only while the page is published to the web, by its
 // web link or a site, the same publishing that opens it to anyone
 // (authorizePublicVisibilityPages: the organization lets its people publish,
@@ -191,7 +191,7 @@ func publishedPageDocument(event *core.RequestEvent, document, origin, path stri
 	title = publicHeadTitleOrProduct(closedMentionsInTitle(title, requestTextLanguageIn(event.App, event.Request)))
 	// With no cover, the server's card (publicPreviewDocumentHTML).
 	return publicPreviewDocumentHTML(document, title, publicHeadDescription(event.App, authorization, pageID),
-		origin, origin+"/p/"+url.PathEscape(address), linkPreviewPageCoverURL(cover, origin, pageID)), true
+		origin, origin+pagesPagePath(url.PathEscape(address)), linkPreviewPageCoverURL(cover, origin, pageID)), true
 }
 
 // linkPreviewPageCoverURL is where a published page's preview finds its

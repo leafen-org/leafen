@@ -44,7 +44,7 @@
     "send_email": "发送电子邮件",
     "send_webhook": "发送 webhook",
     "send_slack": "发送 Slack 通知给...",
-    "run_app_action": "运行应用操作"
+    "run_app_action": "运行插件操作"
   },
   "actionHeadings": {
     "open": "打开 {{target}}",
@@ -143,7 +143,7 @@
     "send_email": "发送电子邮件",
     "send_webhook": "发送 webhook",
     "send_slack": "发送 Slack 消息",
-    "run_app_action": "运行应用操作",
+    "run_app_action": "运行插件操作",
     "editThisPage": "编辑此页面",
     "archivePages": "归档页面",
     "setPageIcon": "编辑页面图标"
@@ -158,6 +158,10 @@
     "webhooks_off": "此工作空间的设置中已关闭来自自动化的 Webhook。请先开启它们，然后重新开启此自动化。",
     "email_off": "此服务器尚未发送电子邮件。管理员可在服务器管理 → 电子邮件发送中设置邮件，或移除电子邮件步骤，然后重新开启此功能。",
     "unknown": "它在出错后停止了。请打开检查，然后重新开启。"
+  },
+  "automationPausedReasonAt": {
+    "action": "操作 {{number}} 无法运行。请修复后重新开启自动化。",
+    "delivery": "操作 {{number}} 的通知、电子邮件或 Webhook 在多次尝试后仍无法发送。请检查发送目标，然后重新开启自动化。"
   },
   "automationSaveFailed": "无法保存自动化",
   "automationTrigger": "触发器",
@@ -892,9 +896,9 @@
   "recipientMe": "我",
   "removeRecipient": "移除{{name}}",
   "recipientsClear": "清除所有人",
-  "appForAction": "操作 {{number}} 的应用",
-  "appActionForAction": "操作 {{number}} 的应用操作",
-  "chooseApp": "选择应用",
+  "appForAction": "操作 {{number}} 的插件",
+  "appActionForAction": "操作 {{number}} 的插件操作",
+  "chooseApp": "选择插件",
   "appActionExternal": "此操作可能会影响 Leafen 之外的内容，例如发送邮件。",
   "noCardPreview": "无",
   "clearSelection": "清除选择",
@@ -1139,7 +1143,7 @@
     "open_url": "打开 URL",
     "send_slack": "发送 Slack 通知给...",
     "define_variables": "定义变量",
-    "run_app_action": "运行应用操作"
+    "run_app_action": "运行插件操作"
   },
   "editPropertySentence": "将 {{property}} 设置为 {{value}}",
   "editPropertyClearSentence": "清除 {{property}}",

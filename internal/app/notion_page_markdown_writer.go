@@ -99,28 +99,6 @@ func (w *notionMarkdownWriter) held(block workspaceExportMarkdownBlock, prefix, 
 	return append(lines, prefix+closing)
 }
 
-// under writes a line and the blocks under it a few columns in: under a
-// list item at once, its paragraphs as <p> tags (seen 2026-10-29), and under
-// another block after a blank line, so they don't read as more of its text.
-func (w *notionMarkdownWriter) under(block workspaceExportMarkdownBlock, prefix, line, in string, item bool) []string {
-	lines := []string{prefix + line}
-	w.rendered = append(w.rendered, block.ID)
-	children := w.children[block.ID]
-	if item {
-		for _, child := range children {
-			w.underItem[child.ID] = true
-		}
-	}
-	inner := w.flow(children, prefix+in)
-	if len(inner) == 0 {
-		return lines
-	}
-	if !item {
-		lines = append(lines, "")
-	}
-	return append(lines, inner...)
-}
-
 // notionMarkdownPlainListFamily tells whether a block is a list item written
 // as a plain line, and which list.
 func notionMarkdownPlainListFamily(block workspaceExportMarkdownBlock) (string, notionMarkdownListFamily) {
@@ -210,14 +188,14 @@ func (w *notionMarkdownWriter) block(block workspaceExportMarkdownBlock, prefix 
 		if color != "" {
 			opening, closing = "<equation"+color+">", "</equation>"
 			if expression == "" {
-				return []string{prefix + opening + closing}, ""
+				return w.withUnder(block, prefix, []string{prefix + opening + closing}, "  ", false), ""
 			}
 		}
 		lines := []string{prefix + opening}
 		for _, line := range strings.Split(expression, "\n") {
 			lines = append(lines, notionMarkdownIndented(prefix, line))
 		}
-		return append(lines, prefix+closing), ""
+		return w.withUnder(block, prefix, append(lines, prefix+closing), "  ", false), ""
 	case graphBlockTypeTable:
 		if lines, ok := w.table(block, prefix); ok {
 			return lines, ""
@@ -238,11 +216,10 @@ func (w *notionMarkdownWriter) block(block workspaceExportMarkdownBlock, prefix 
 			return lines, ""
 		}
 	case graphBlockTypeTableOfContents:
-		w.rendered = append(w.rendered, block.ID)
-		return []string{prefix + "<table-of-contents" + color + " />"}, ""
+		return w.under(block, prefix, "<table-of-contents"+color+" />", "  ", false), ""
 	case graphBlockTypeBookmark, graphBlockTypeEmbed:
 		if lines, ok := w.linkBlock(block, prefix); ok {
-			return lines, ""
+			return w.withUnder(block, prefix, lines, "  ", false), ""
 		}
 	case graphBlockTypeBreadcrumb, graphBlockTypeButton, graphBlockTypeLinkToPage, graphBlockTypeSyncedBlock:
 		if w.mentions.Version2 && block.Type != graphBlockTypeSyncedBlock {
@@ -269,7 +246,7 @@ func (w *notionMarkdownWriter) block(block workspaceExportMarkdownBlock, prefix 
 		for _, line := range strings.Split(code, "\n") {
 			lines = append(lines, notionMarkdownIndented(prefix, line))
 		}
-		return append(lines, prefix+fence), ""
+		return w.withUnder(block, prefix, append(lines, prefix+fence), "  ", false), ""
 	case "divider":
 		return w.under(block, prefix, "---", "  ", false), ""
 	}

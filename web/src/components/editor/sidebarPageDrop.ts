@@ -17,11 +17,11 @@ import { blockItemText } from "./blockItemLabels";
 import { showBlocksGone } from "./blockMoveHistory";
 import { tidyColumns } from "./columnLayoutModel";
 import { editorBlockDragPayload } from "./editorDragModel";
-import { editorBlockChildren } from "./editorGraphModel";
+import { editorBlockById, editorBlockChildren } from "./editorGraphModel";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { startNativeEditorCommand } from "./nativeEditorCommandSteps";
 import { isPageBlock } from "./pageBlock";
-import { choosePageBlocks } from "./pageUndo";
+import { asPartOfStep, choosePageBlocks } from "./pageUndo";
 
 type DragData = Record<string | symbol, unknown>;
 
@@ -111,7 +111,7 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
 
     // The page's own move, kept on this device and said why if refused (changePageMetadata).
     async function moveTo(change: { parentId: string; teamspaceId?: string; position: number }) {
-      const moved = await menu.onPageMetadataChange(moving, change, controller.signal);
+      const moved = await asPartOfStep(() => menu.onPageMetadataChange(moving, change, controller.signal));
       if (typeof moved === "object") moving = moved;
       return moved !== false;
     }
@@ -180,12 +180,12 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
     async function put(pageId: string) {
       const before = latest.current.adapter.graph, { change } = placedPage(before, pageId, drop);
       if (!change) return;
-      columns = change.graph.blocks.filter((block) => block.type === "column" && !before.blocks.some((one) => one.id === block.id)).map((block) => block.id);
+      columns = change.graph.blocks.filter((block) => block.type === "column" && !editorBlockById(before, block.id)).map((block) => block.id);
       await sendContentGraphChange(session, target, change.operations);
     }
     try {
       await (sync.holding ?? ((task) => task()))(async () => {
-        copied = await menu.onDuplicatePage(page, controller.signal, { parentId: target });
+        copied = await asPartOfStep(() => menu.onDuplicatePage(page, controller.signal, { parentId: target }));
         await put(copied.id);
       });
     } catch (error) {
@@ -197,7 +197,7 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
     if (!made) return command.fail();
     latest.current.setSelection(new Set([made.id]));
     command.land(async (forward) => {
-      const moved = await menu.onPageMetadataChange(made!, { inTrash: !forward }, controller.signal);
+      const moved = await asPartOfStep(() => menu.onPageMetadataChange(made!, { inTrash: !forward }, controller.signal));
       if (moved === false) return false;
       if (typeof moved === "object") made = moved;
       await sync.reread();

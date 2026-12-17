@@ -1,26 +1,21 @@
 package app
 
 import (
-	"context"
-	"crypto/tls"
 	"errors"
-	"fmt"
-	"net"
-	"net/smtp"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
-const authSMTPTimeout = 5 * time.Second
+const authSMTPTimeout = delivery.MailTimeout
 
-type smtpDeliveryOutcome string
-
+// What a mail server did with a mail (delivery.Outcome), as the documents'
+// mails name it.
 const (
-	smtpDeliveryAccepted       smtpDeliveryOutcome = "accepted"
-	smtpDeliverySettledFailure smtpDeliveryOutcome = "settled_failure"
-	smtpDeliveryUncertain      smtpDeliveryOutcome = "uncertain"
+	smtpDeliveryAccepted       = delivery.Accepted
+	smtpDeliverySettledFailure = delivery.NotSent
+	smtpDeliveryUncertain      = delivery.Uncertain
 )
 
 func deliverAuthMessage(
@@ -31,7 +26,7 @@ func deliverAuthMessage(
 	kind string,
 	language string,
 	token string,
-) (smtpDeliveryOutcome, error) {
+) (delivery.Outcome, error) {
 	if !settings.SMTPEnabled || settings.SMTPHost == "" || settings.SenderAddress == "" {
 		return smtpDeliverySettledFailure, errAuthMessageInvalid
 	}
@@ -68,108 +63,22 @@ func authMessageContent(kind, language string) (string, string, string) {
 
 // buildAuthEmail writes an account's mail — a link or code to sign in or
 // prove an address, a security notice, a form's copy, a test — as plain text
-// and as Leafen's mail page (mail_message.go).
+// and as Leafen's mail page (delivery.WriteMail).
 func buildAuthEmail(settings storedAdministratorSettings, recipient, subject, body string) []byte {
-	return writeLeafenMail(settings, recipient, leafenMail{
-		Subject: subject, Language: mailLanguageOf(subject), Plain: body, Origin: othersLinkOrigin(),
+	return writeLeafenMail(settings, recipient, delivery.Mail{
+		Subject: subject, Language: delivery.MailLanguageOf(subject), Plain: body, Origin: othersLinkOrigin(),
 	})
 }
 
-// The step of a delivery that failed: what the administrator's test says,
-// and what the log of a real delivery names (2026-10-26: a failed test said
-// only that it couldn't be tested).
-type smtpStep string
-
-const (
-	smtpStepConnect    smtpStep = "connect"
-	smtpStepEncryption smtpStep = "encryption"
-	smtpStepSignIn     smtpStep = "sign-in"
-	smtpStepSender     smtpStep = "sender"
-	smtpStepRecipient  smtpStep = "recipient"
-	smtpStepMessage    smtpStep = "message"
-)
-
-type smtpStepError struct {
-	step smtpStep
-	err  error
+// writeLeafenMail writes a mail from the administrator's sender.
+func writeLeafenMail(settings storedAdministratorSettings, recipient string, message delivery.Mail) []byte {
+	return delivery.WriteMail(mailSenderOf(settings), recipient, message)
 }
 
-func (failure smtpStepError) Error() string {
-	return "smtp " + string(failure.step) + ": " + failure.err.Error()
-}
-func (failure smtpStepError) Unwrap() error { return failure.err }
-
-func smtpFailedAt(step smtpStep, err error) error { return smtpStepError{step: step, err: err} }
-
-func sendConfiguredSMTP(settings storedAdministratorSettings, password, recipient string, message []byte) (smtpDeliveryOutcome, error) {
-	address := net.JoinHostPort(settings.SMTPHost, fmt.Sprint(settings.SMTPPort))
-	if err := outwardDestinationRefused(context.Background(), settings.SMTPHost); err != nil {
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepConnect, err)
-	}
-	dialer := &net.Dialer{Timeout: authSMTPTimeout}
-	var connection net.Conn
-	var err error
-	if settings.SMTPTLSMode == administratorSMTPTLSTLS {
-		connection, err = tls.DialWithDialer(dialer, "tcp", address, authTLSConfig(settings.SMTPHost))
-	} else {
-		connection, err = dialer.Dial("tcp", address)
-	}
-	if err != nil {
-		// Reached, but no TLS the other way: the encryption's setting.
-		var reaching *net.OpError
-		if settings.SMTPTLSMode == administratorSMTPTLSTLS && !(errors.As(err, &reaching) && reaching.Op == "dial") {
-			return smtpDeliverySettledFailure, smtpFailedAt(smtpStepEncryption, err)
-		}
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepConnect, err)
-	}
-	defer connection.Close()
-	if err := connection.SetDeadline(time.Now().Add(authSMTPTimeout)); err != nil {
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepConnect, err)
-	}
-	client, err := smtp.NewClient(connection, settings.SMTPHost)
-	if err != nil {
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepConnect, err)
-	}
-	defer client.Close()
-	if settings.SMTPTLSMode == administratorSMTPTLSStartTLS {
-		if ok, _ := client.Extension("STARTTLS"); !ok {
-			return smtpDeliverySettledFailure, smtpFailedAt(smtpStepEncryption, errors.New("the server offers no STARTTLS"))
-		}
-		if err := client.StartTLS(authTLSConfig(settings.SMTPHost)); err != nil {
-			return smtpDeliverySettledFailure, smtpFailedAt(smtpStepEncryption, err)
-		}
-	}
-	if settings.SMTPUsername != "" {
-		if err := client.Auth(smtp.PlainAuth("", settings.SMTPUsername, password, settings.SMTPHost)); err != nil {
-			// Go sends a password over an encrypted connection only.
-			if strings.Contains(err.Error(), "unencrypted connection") {
-				return smtpDeliverySettledFailure, smtpFailedAt(smtpStepEncryption, err)
-			}
-			return smtpDeliverySettledFailure, smtpFailedAt(smtpStepSignIn, err)
-		}
-	}
-	if err := client.Mail(settings.SenderAddress); err != nil {
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepSender, err)
-	}
-	if err := client.Rcpt(recipient); err != nil {
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepRecipient, err)
-	}
-	writer, err := client.Data()
-	if err != nil {
-		return smtpDeliverySettledFailure, smtpFailedAt(smtpStepMessage, err)
-	}
-	if _, err := writer.Write(message); err != nil {
-		writer.Close()
-		return smtpDeliveryUncertain, smtpFailedAt(smtpStepMessage, err)
-	}
-	if err := writer.Close(); err != nil {
-		return smtpDeliveryUncertain, smtpFailedAt(smtpStepMessage, err)
-	}
-	// A successful DATA close includes the server's acceptance response. QUIT
-	// is connection cleanup and cannot make that accepted external effect safe
-	// to retry.
-	_ = client.Quit()
-	return smtpDeliveryAccepted, nil
+// sendConfiguredSMTP sends a written mail by the administrator's mail server
+// (delivery.SendMail).
+func sendConfiguredSMTP(settings storedAdministratorSettings, password, recipient string, message []byte) (delivery.Outcome, error) {
+	return delivery.SendMail(mailServerOf(settings, password), recipient, message)
 }
 
 // smtpFailureCode is the error code a failed delivery's step gives: the
@@ -180,25 +89,21 @@ func smtpFailureCode(err error) string {
 	if errors.As(err, &timeout) && timeout.Timeout() {
 		return errorCodeEmailServerTimeout
 	}
-	var failure smtpStepError
+	var failure delivery.StepError
 	if !errors.As(err, &failure) {
 		return errorCodeEmailDeliveryFailed
 	}
-	switch failure.step {
-	case smtpStepConnect:
+	switch failure.Step {
+	case delivery.StepConnect:
 		return errorCodeEmailServerUnreachable
-	case smtpStepEncryption:
+	case delivery.StepEncryption:
 		return errorCodeEmailEncryptionFailed
-	case smtpStepSignIn:
+	case delivery.StepSignIn:
 		return errorCodeEmailSignInRefused
-	case smtpStepSender:
+	case delivery.StepSender:
 		return errorCodeEmailSenderRefused
-	case smtpStepRecipient:
+	case delivery.StepRecipient:
 		return errorCodeEmailRecipientRefused
 	}
 	return errorCodeEmailDeliveryFailed
-}
-
-func authTLSConfig(host string) *tls.Config {
-	return &tls.Config{MinVersion: tls.VersionTLS12, ServerName: host}
 }

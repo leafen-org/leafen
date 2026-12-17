@@ -15,7 +15,8 @@
     "Actions": "Ayyuka",
     "TextColor": "Launin rubutu",
     "BackgroundColor": "Launin bango",
-    "Apps": "Manhajoji"
+    "Apps": "Manhajoji",
+    "Plugins": "Pulogin na shafi"
   },
   "itemStatus": "{{label}}, {{position}} daga cikin {{total}}. Danna Enter don saka.",
   "listStatus_one": "Akwai umarnin tubali {{count}}",
@@ -27,7 +28,10 @@
   "suggested": "Shawarwari",
   "newMark": "Sabo",
   "appMark": "Manhaja · {{app}}",
+  "pluginMark": "Plugin ɗin shafi · {{app}}",
   "appBlockDescription": "Tubalin da manhajar {{app}} ke nunawa a cikin firam ɗinsa.",
+  "pluginBlockDescription": "Tubalin da manhajar {{app}} ke nunawa a cikin firam ɗinsa.",
   "appActionDescription": "Yana aiwatar da wani aiki na {{app}} a nan.",
+  "pluginActionDescription": "Yana aiwatar da wani aiki na {{app}} a nan.",
   "betaMark": "Beta"
 }

@@ -17,17 +17,15 @@
   "startFailed": "Leafen nu a putut porni aici. Încearcă din nou.",
   "later": "Mai târziu",
   "agentsTitle": "Conectează-ți agenții AI",
-  "agentsBody": "Copiază textul și lipește-l într-un agent precum Claude Code sau Codex: se conectează singur.",
+  "agentsBody": "Copiază textul și lipește-l în conversația cu un agent AI care lucrează pe computerul tău: se conectează singur.",
   "agentsConnected": "Conectat: {{names}}",
   "agentsConnectedBody": "Agentul tău poate citi și scrie acum în Leafen cu accesul tău.",
   "agentsContinue": "Continuă",
   "agentsSkipCost": "Poți conecta unul mai târziu din numele spațiului de lucru din bara laterală → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Poți conecta unul mai târziu în browser, din numele spațiului de lucru din bara laterală → {{connectAgent}}.",
   "managedServer": "Organizația ta a stabilit serverul pe care îl folosește acest computer",
   "freshBody": "Dacă abia începi. Leafen se află pe acest computer și îl poți muta altundeva mai târziu.",
-  "phoneOnlyBody": "Dacă abia începi. Leafen se află pe acest telefon ca să îl încerci. Se oprește când închizi aplicația și îl poți muta altundeva mai târziu.",
-  "phoneOnly": "Încearcă-l pe acest telefon",
+  "phoneLeftData": "Acest telefon mai păstrează datele Leafen pe care o versiune anterioară a acestei aplicații le rula direct pe telefon. Aplicația se autentifică acum pe un server; datele păstrate rămân pe acest telefon, neatinse.",
+  "phoneNoLeafenYet": "Nu ai încă Leafen?",
   "otherConnect": "Conectare",
-  "otherConnectNote": "Dacă folosești deja Leafen — pe un server de companie sau de echipă, pe un alt dispozitiv sau într-o versiune care rulează separat pe acest computer",
-  "phoneSignInNote": "Dacă folosești deja Leafen — pe un server de companie sau de echipă ori pe un alt dispozitiv"
+  "otherConnectNote": "Dacă folosești deja Leafen — pe un server de companie sau de echipă, pe un alt dispozitiv sau într-o versiune care rulează separat pe acest computer"
 }

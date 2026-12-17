@@ -1,0 +1,196 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+)
+
+// FileGrant is someone besides its owner who may open a canvas or a list: a
+// person or a conversation's members, and whether they may edit it ("read",
+// "write").
+type FileGrant struct {
+	User         int64
+	Conversation int64
+	Access       string
+}
+
+// FileGrants are who a canvas or a list is given to.
+func (store *Store) FileGrants(ctx context.Context, file int64) ([]FileGrant, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT ifnull(user, 0), ifnull(conversation, 0), access FROM file_access WHERE file = ? ORDER BY rowid`, file)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	grants := []FileGrant{}
+	for rows.Next() {
+		grant := FileGrant{}
+		if err := rows.Scan(&grant.User, &grant.Conversation, &grant.Access); err != nil {
+			return nil, err
+		}
+		grants = append(grants, grant)
+	}
+	return grants, rows.Err()
+}
+
+// GrantFile lets a person, or a conversation's members, open a canvas or a
+// list; an access of "" takes it back.
+func (w *Writer) GrantFile(file int64, grant FileGrant) error {
+	column, whom := "user", grant.User
+	if grant.Conversation != 0 {
+		column, whom = "conversation", grant.Conversation
+	}
+	if _, err := w.exec(`DELETE FROM file_access WHERE file = ? AND `+column+` = ?`, file, whom); err != nil || grant.Access == "" {
+		return err
+	}
+	_, err := w.exec(`INSERT INTO file_access (file, `+column+`, access) VALUES (?, ?, ?)`, file, whom, grant.Access)
+	return err
+}
+
+// SetFileEveryone sets what everyone with its link may do.
+func (w *Writer) SetFileEveryone(file int64, access string) error {
+	_, err := w.exec(`UPDATE files SET everyone = ? WHERE pk = ?`, access, file)
+	return err
+}
+
+// SetFileOwner makes a person a file's owner; the one before keeps editing it.
+func (w *Writer) SetFileOwner(file, owner int64) error {
+	var before int64
+	if err := w.row(`SELECT ifnull(user, 0) FROM files WHERE pk = ?`, file).Scan(&before); err != nil {
+		return err
+	}
+	if _, err := w.exec(`UPDATE files SET user = ? WHERE pk = ?`, owner, file); err != nil {
+		return err
+	}
+	if err := w.GrantFile(file, FileGrant{User: owner}); err != nil || before == 0 || before == owner {
+		return err
+	}
+	return w.GrantFile(file, FileGrant{User: before, Access: "write"})
+}
+
+// FileAccess is what a person may do with a canvas or a list — "owner",
+// "write", "read", "" for nothing — by the most any way to it gives: being
+// its owner, a grant of their own, the conversations it was shared in (their
+// members do what was given, who else reads them reads it), the channel it
+// is the own one of (its members write, as they post) and what everyone in
+// the organization may do.
+func (store *Store) FileAccess(ctx context.Context, viewer, file int64) (string, error) {
+	var most int
+	err := store.db.QueryRowContext(ctx, store.fileAccessQuery(), file, viewer).Scan(&most)
+	return []string{"", "read", "write", "owner"}[most], err
+}
+
+// fileAccessQuery is FileAccess's question, of the conversations read from
+// where the file is read (readableHere). A deleted one, kept by a hold or a
+// rule, opens for nobody.
+func (store *Store) fileAccessQuery() string {
+	return `SELECT max(level) * ifnull((SELECT deleted_at IS NULL FROM files WHERE pk = ?1), 0) FROM (
+	SELECT 3 AS level FROM files AS o WHERE o.pk = ?1 AND ` + store.ownedHere("?2", "o") + `
+	UNION ALL SELECT iif(access = 'write', 2, 1) FROM file_access WHERE file = ?1 AND user = ?2
+	UNION ALL SELECT iif(a.access = 'write' AND m.user IS NOT NULL, 2, 1) FROM file_access AS a JOIN conversations AS c ON c.pk = a.conversation
+		LEFT JOIN conversation_members AS m ON m.conversation = c.pk AND m.user = ?2
+		WHERE a.file = ?1 AND ` + store.readableHere("?2") + `
+	UNION ALL SELECT iif(m.user IS NOT NULL, 2, 1) FROM files AS k JOIN conversations AS c ON c.pk = k.home
+		LEFT JOIN conversation_members AS m ON m.conversation = c.pk AND m.user = ?2
+		WHERE k.pk = ?1 AND ` + store.readableHere("?2") + `
+	UNION ALL SELECT iif(k.everyone = 'write', 2, 1) FROM files AS k
+		JOIN org_members AS om ON om.org = k.org AND om.user = ?2 AND om.deactivated_at IS NULL WHERE k.pk = ?1 AND k.everyone != ''
+	UNION ALL SELECT 0)`
+}
+
+// Given says whether a file is one given to people and conversations — a
+// canvas, a list — rather than shared in messages.
+func (file File) Given() bool {
+	return file.Filetype == CanvasFiletype || file.Filetype == ListFiletype
+}
+
+const givenKinds = `('` + CanvasFiletype + `', '` + ListFiletype + `')`
+
+// fileReadable is the one rule of which files a person finds, said of a file
+// (its row at f) with the person's number at viewer: their own; one shared
+// in a conversation they read; a canvas or a list given to them or to a
+// conversation they read, or the own one of such a conversation. One that
+// only its link opens is in nobody's lists for that, nor is a file that only
+// stands in a canvas. The conversations are those read from where the file
+// is read (readableHere).
+func (store *Store) fileReadable(viewer string) string {
+	return `(` + store.ownedHere(viewer, "f") + `
+		OR (f.filetype NOT IN ` + givenKinds + ` AND EXISTS (SELECT 1 FROM file_shares AS s JOIN conversations AS c ON c.pk = s.conversation
+			WHERE s.file = f.pk AND ` + store.readableHere(viewer) + `))
+		OR (f.filetype IN ` + givenKinds + ` AND (
+			EXISTS (SELECT 1 FROM file_access WHERE file = f.pk AND user = ` + viewer + `)
+			OR EXISTS (SELECT 1 FROM file_access AS a JOIN conversations AS c ON c.pk = a.conversation
+				WHERE a.file = f.pk AND ` + store.readableHere(viewer) + `)
+			OR EXISTS (SELECT 1 FROM conversations AS c WHERE c.pk = f.home AND ` + store.readableHere(viewer) + `))))`
+}
+
+// MayReadFile says whether a person reads a file: one they find
+// (fileReadable), one that stands in a canvas they may open, or a canvas
+// they open by its link.
+func (store *Store) MayReadFile(ctx context.Context, viewer int64, file File) (bool, error) {
+	if file.Given() {
+		access, err := store.FileAccess(ctx, viewer, file.PK)
+		return access != "", err
+	}
+	var may bool
+	err := store.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM files AS f WHERE f.pk = ?2 AND `+store.fileReadable("?1")+`)`, viewer, file.PK).Scan(&may)
+	if err != nil || may {
+		return may, err
+	}
+	// One that stands in a canvas or a list is read by whoever opens that.
+	canvases, err := store.canvasesHolding(ctx, file.PK)
+	if err != nil {
+		return false, err
+	}
+	lists, err := store.listsHolding(ctx, file.PK)
+	for _, holder := range append(canvases, lists...) {
+		if access, err := store.FileAccess(ctx, viewer, holder); err != nil || access != "" {
+			return access != "", err
+		}
+	}
+	return false, err
+}
+
+// ReadersAmong are the accounts, of those named, whose people may open a
+// canvas or a list now.
+func (store *Store) ReadersAmong(ctx context.Context, file int64, accounts []string) ([]string, error) {
+	readers := []string{}
+	for _, account := range accounts {
+		var user int64
+		if err := store.db.QueryRowContext(ctx, `SELECT pk FROM users WHERE account_id = ?`, account).Scan(&user); errors.Is(err, sql.ErrNoRows) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if access, err := store.FileAccess(ctx, user, file); err != nil {
+			return nil, err
+		} else if access != "" {
+			readers = append(readers, account)
+		}
+	}
+	return readers, nil
+}
+
+// FileAccounts are the accounts of everyone the news of a canvas or a list
+// reaches: its owner, whom it was given to, and the members of its
+// conversations.
+func (store *Store) FileAccounts(ctx context.Context, file int64) ([]string, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT DISTINCT u.account_id FROM users AS u WHERE u.account_id IS NOT NULL AND u.pk IN (
+		SELECT user FROM files WHERE pk = ?1
+		UNION SELECT user FROM file_access WHERE file = ?1 AND user IS NOT NULL
+		UNION SELECT m.user FROM file_access AS a JOIN conversation_members AS m ON m.conversation = a.conversation WHERE a.file = ?1
+		UNION SELECT m.user FROM files AS k JOIN conversation_members AS m ON m.conversation = k.home WHERE k.pk = ?1)`, file)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	accounts := []string{}
+	for rows.Next() {
+		var account string
+		if err := rows.Scan(&account); err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, account)
+	}
+	return accounts, rows.Err()
+}

@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ServerAppsIcon, Search } from "@/icons/leafen";
+import { useOrganizationAdministered } from "@/lib/organizationAdministration";
+import { useServerAdministrator } from "@/lib/serverAdministrator";
 import { pushRoute } from "@/lib/router";
 import { appText } from "../admin/administratorAppsApi";
 import { useUsableAppList } from "../apps/useUsableApps";
 import { useProductPages } from "../product/productPagesContext";
+import { requestAddPlugin } from "../settings/addPluginRequest";
+import { requestSettingsWindow } from "../settings/settingsWindowRequest";
 import type { UsableApp, UsableAppImportSource } from "../../appPlatformWire.generated";
 import type { Session } from "../../types";
 import { ImportSourceCard } from "./ImportBrowse";
@@ -14,7 +18,10 @@ import { clearLeftBundlePlaces } from "./useToolImport";
 
 // "다른 도구에서 가져오기":
 // a card for each tool an installed app moves content from, named as the app
-// names it with Leafen's "앱 · 〈앱〉" mark, and one more to find such apps.
+// names it with Leafen's "앱 · 〈앱〉" mark, and one more to find such apps —
+// page plugins, which the organization's owner and admins find under its
+// page plugins' "플러그인 추가", the server's administrator outside them at
+// the head of Server admin › Apps, and anyone else among the apps they use.
 // As the cards show, the places earlier moves from these tools left behind go.
 
 export function ImportToolCards({ session, workspaceId, onNavigate = pushRoute, onClosed }: {
@@ -29,6 +36,8 @@ export function ImportToolCards({ session, workspaceId, onNavigate = pushRoute, 
   const pages = useProductPages();
   const organizationId = pages?.organizationId;
   const { apps } = useUsableAppList(session, Boolean(organizationId));
+  const administers = useOrganizationAdministered(session, organizationId) === true;
+  const serverAdministrator = useServerAdministrator(session);
   const [open, setOpen] = useState<{ usable: UsableApp; source: UsableAppImportSource } | null>(null);
   const tools = apps.filter((app) => app.tenancyKey === `org:${organizationId}`)
     .flatMap((usable) => (usable.importSources ?? []).map((source) => ({ usable, source })));
@@ -54,7 +63,9 @@ export function ImportToolCards({ session, workspaceId, onNavigate = pushRoute, 
       ))}
       <ImportSourceCard icon={<Search size="regular" aria-hidden="true" />} title={t("importDialog:tools.findTitle")}
         text={tools.length ? t("importDialog:tools.findMore") : t("importDialog:tools.findFirst")}
-        data={{ "data-import-tool-card": "find" }} onOpen={() => onNavigate("/apps")} />
+        data={{ "data-import-tool-card": "find" }}
+        onOpen={() => (administers ? requestAddPlugin()
+          : serverAdministrator ? requestSettingsWindow({ section: "server-apps", part: "plugins" }) : onNavigate("/apps"))} />
       {open ? <ToolImportWindow usable={open.usable} source={open.source} session={session} workspaceId={workspaceId}
         onClose={() => { setOpen(null); onClosed?.(); }} /> : null}
     </>

@@ -13,6 +13,7 @@ import (
 // every discussion, none of them taken for one that lost its words, since
 // they are all still there.
 func TestCommentListWithCellAndCaptionDiscussions(t *testing.T) {
+	t.Parallel()
 	b := newBackupWalk(t)
 	var rowID string
 	walkBackup(t, []backupStep{

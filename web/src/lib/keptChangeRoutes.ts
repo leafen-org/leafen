@@ -1,3 +1,4 @@
+import type { NativeFormSave } from "./formSaveEntry";
 import type { NativeDatabaseStart, NativeRowCopy, NativeRowMove, NativeRowTrash, NativeRowValues } from "./nativePageLaneEntries";
 import type { Session } from "@/types";
 
@@ -5,7 +6,8 @@ import type { Session } from "@/types";
 // route — a database start the server makes (databaseStartKept.ts), rows
 // going to the trash or out of it (rowTrashKept.ts), a row's values written
 // by its page's route (rowValuesKept.ts), a row's page moved (rowMoveKept.ts),
-// a database item's copy (rowCopyKept.ts) — each named here as its module
+// a database item's copy (rowCopyKept.ts), a form as its builder saves it
+// (formSaveKept.ts) — each named here as its module
 // loads, which it does before any such change is made: the outbox's sending
 // (AuthenticatedSession.tsx) takes it at once, as a change sent as the page
 // goes has no time to import its route (2026-11-27: a row page's title taken
@@ -20,4 +22,5 @@ export const keptChangeRoutes: {
   rowValues?: Route<{ mutationId: string; rowValues: NativeRowValues }>;
   rowMove?: Route<{ mutationId: string; rowMove: NativeRowMove }>;
   rowCopy?: Route<{ mutationId: string; rowCopy: NativeRowCopy }>;
+  formSave?: Route<{ mutationId: string; pageId: string; formSave: NativeFormSave }>;
 } = {};

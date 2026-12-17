@@ -15,7 +15,8 @@
     "Actions": "اقدامات",
     "TextColor": "رنگ متن",
     "BackgroundColor": "رنگ پس‌زمینه",
-    "Apps": "برنامه‌ها"
+    "Apps": "برنامه‌ها",
+    "Plugins": "افزونه‌های صفحه"
   },
   "itemStatus": "{{label}}، {{position}} از {{total}}. برای درج، کلید Enter را فشار دهید.",
   "listStatus_one": "{{count}} فرمان بلوک در دسترس است",
@@ -27,7 +28,10 @@
   "suggested": "پیشنهادی",
   "newMark": "جدید",
   "appMark": "برنامه · {{app}}",
+  "pluginMark": "افزونه صفحه · {{app}}",
   "appBlockDescription": "بلوکی که برنامهٔ {{app}} در قاب خود نمایش می‌دهد.",
+  "pluginBlockDescription": "بلوکی که برنامهٔ {{app}} در قاب خود نمایش می‌دهد.",
   "appActionDescription": "اقدامی از {{app}} را در اینجا اجرا می‌کند.",
+  "pluginActionDescription": "اقدامی از {{app}} را در اینجا اجرا می‌کند.",
   "betaMark": "بتا"
 }

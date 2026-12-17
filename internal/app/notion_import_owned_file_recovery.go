@@ -141,11 +141,17 @@ func (r *durableJobRunner) retryNotionImportOwnedFile(
 	client notionProviderClient,
 ) error {
 	ctx := event.Request.Context()
-	rawURL, refreshErr := refreshNotionImportOwnedFileURL(ctx, client, task.SourceID)
+	client, asking, cancel := client.awaited(ctx, notionProviderAwaitedMost)
+	defer cancel()
+	started := time.Now()
+	rawURL, refreshErr := refreshNotionImportOwnedFileURL(asking, client, task.SourceID)
 	if err := authorizeNotionImportPublication(event.App, actorID, job.WorkspaceID); isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	} else if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotionImportFileCopyRequired, "Couldn't check the file recovery permission.", err)
+	}
+	if failed, answer := r.notionFileReadAgainFailure(event, payload.ConnectionID, started, refreshErr); failed {
+		return answer
 	}
 	if refreshErr != nil {
 		return apiError(event, http.StatusConflict, errorCodeNotionImportFileRefreshFailed, "Couldn't read the file from Notion again.")

@@ -103,6 +103,9 @@ type mcpAuthority struct {
 	// clientUnapproved are the workspaces it was given whose administrators
 	// haven't approved its kind of client there (mcp_client_unapproved.go).
 	clientUnapproved []string
+	// keyPolicyRefused says, of each workspace it was given whose
+	// organization's key policy refuses its key, why (mcpKeyPolicyReach).
+	keyPolicyRefused map[string]string
 	// AllWorkspaces marks one made for all of its person's workspaces, those
 	// they come to be in later too (user_key_reach_gained.go).
 	AllWorkspaces bool
@@ -137,7 +140,7 @@ func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialComplet
 	}
 	var input mcpConnectionInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, "Check the MCP connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, refusalMessage("Check the MCP connection details.", bodyRefusalReason("connection", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.ClientName = strings.TrimSpace(input.ClientName)
@@ -147,17 +150,17 @@ func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialComplet
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > maxMCPConnectionRequestIDRunes ||
 		input.ClientName == "" || utf8.RuneCountInString(input.ClientName) > 255 ||
 		len(workspaceIDs) == 0 || !mcpTokenLifetimeKnown(input.ExpiresIn) || agentConnectionRequest(input.RequestID) {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, "Check the MCP connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, refusalMessage("Check the MCP connection details.", mcpConnectionProblem(input, workspaceIDs)))
 	}
 	if len(workspaceIDs) > 1 {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, mcpTokenOneWorkspaceRefusal())
 	}
 	// The address the person gives an agent, which may be elsewhere.
 	origin, err := outwardServerOrigin(event.Request)
-	endpoint := origin + "/mcp"
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the MCP connection.", err)
 	}
+	endpoint := agentKeyOrigin(event.Request, origin) + "/mcp"
 	result := runtime.completeManual(event.App, user.Id, mcpConnectionInput{
 		RequestID: input.RequestID, ClientName: input.ClientName, WorkspaceIDs: workspaceIDs, ExpiresIn: input.ExpiresIn,
 	}, endpoint)
@@ -402,7 +405,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	// Its organizations' key policy holds it as it holds the key's API calls
 	// (organization_key_policy_reach.go): the key presented, one a refresh
 	// left working by its own life.
-	approvedWorkspaces, held, err := mcpKeyPolicyHolds(app, connections[0], mcpTokenHash(token), approvedWorkspaces)
+	approvedWorkspaces, keyRefused, held, err := mcpKeyPolicyReach(app, connections[0], mcpTokenHash(token), scopedWorkspaces, approvedWorkspaces)
 	if err != nil || !held {
 		return mcpAuthority{}, false, err
 	}
@@ -433,7 +436,8 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 		PrincipalID: connections[0].OwnerID,
 		ClientID:    clientID, ClientName: connections[0].ClientName,
 		ScopedWorkspaces: scopedWorkspaces, ApprovedWorkspaces: approvedWorkspaces,
-		WorkspaceIDs: approvedIDs, clientUnapproved: clientUnapproved, AllWorkspaces: connections[0].AllWorkspaces == 1, Agent: connections[0].Agent,
+		WorkspaceIDs: approvedIDs, clientUnapproved: clientUnapproved, keyPolicyRefused: keyRefused,
+		AllWorkspaces: connections[0].AllWorkspaces == 1, Agent: connections[0].Agent,
 		connectionNarrowing: connectionNarrowingOf(connections[0].Agent, connections[0].DisabledTools, connections[0].PageIDs,
 			connections[0].AllPages),
 		NotionOnlyTools: connections[0].NotionOnlyTools == 1, NotionTools: connections[0].NotionTools == 1,

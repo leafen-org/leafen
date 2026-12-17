@@ -1,0 +1,81 @@
+/* Roles and permissions › Account types: Slack's band (how many, a filter)
+   over its table, a ✓ where a kind may, ⋯ on a row administrators change. */
+.m-at-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--m-raised);
+  font-size: 13px;
+}
+.m-at-find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  inline-size: 224px;
+  padding: 4px 8px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+}
+.m-at-find input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.m-at-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.m-at-table th,
+.m-at-table td {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--m-line);
+  text-align: center;
+}
+.m-at-table thead th {
+  font-weight: 700;
+  font-size: 13px;
+}
+.m-at-table th[scope="row"],
+.m-at-table thead th:first-child {
+  text-align: start;
+  font-weight: 400;
+}
+.m-at-table th[scope="row"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-inline-end: 1px solid var(--m-line);
+}
+.m-at-table thead th:first-child {
+  font-weight: 700;
+}
+.m-at-more {
+  position: relative;
+}
+.m-at-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 100%;
+  z-index: 5;
+}
+.m-at-yes {
+  display: inline-flex;
+  color: var(--m-done);
+}
+.m-at-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.m-at-boxes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

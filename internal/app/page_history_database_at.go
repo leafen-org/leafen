@@ -32,7 +32,8 @@ func readPageHistoryDatabaseAt(event *core.RequestEvent) error {
 	blockID := strings.TrimSpace(event.Request.PathValue("blockId"))
 	at, err := strconv.ParseInt(event.Request.URL.Query().Get("at"), 10, 64)
 	if err != nil || at <= 0 || pageID == "" || blockID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the database history query.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the database history query.",
+			"at is the time it is read at, in milliseconds since 1970, as the page's history gives a version's"))
 	}
 	response := pageHistoryDatabaseAtResponse{PageID: pageID, BlockID: blockID, At: at}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {

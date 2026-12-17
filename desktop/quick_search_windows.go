@@ -3,7 +3,6 @@
 package main
 
 import (
-	"syscall"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -112,7 +111,7 @@ var (
 	procUnhookWindowsHookEx = user32.NewProc("UnhookWindowsHookEx")
 	procCallNextHookEx      = user32.NewProc("CallNextHookEx")
 	// refuseActivation, a thread's CBT hook, refuses every window's activation.
-	refuseActivation = syscall.NewCallback(func(code, wParam, lParam uintptr) uintptr {
+	refuseActivation = systemCallback(func(code, wParam, lParam uintptr) uintptr {
 		if int32(code) == hcbtActivate {
 			return 1
 		}

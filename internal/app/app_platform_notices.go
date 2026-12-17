@@ -26,8 +26,9 @@ func init() {
 }
 
 // appInstallNoticeVisible shows notices about an app while it is installed
-// and not removed, and notices about a request for an app to the person who
-// asked and the administrators while the request is kept.
+// and not removed, and a notice about a request for an app — sent while
+// people still asked for apps — to the person who asked and the
+// administrators while the request is kept.
 func appInstallNoticeVisible(app core.App, userID, subject string) (bool, error) {
 	var count int
 	if requestID, isRequest := strings.CutPrefix(subject, appNoticeRequestPrefix); isRequest {
@@ -42,7 +43,8 @@ func appInstallNoticeVisible(app core.App, userID, subject string) (bool, error)
 }
 
 // appNoticeRequestPrefix marks a notice about a request for an app, which
-// may not be installed yet.
+// may not be installed yet; such notices were sent while people asked for
+// apps, and stay readable.
 const appNoticeRequestPrefix = "request:"
 
 // notifyAppPeople puts a notice about an app in each person's inbox, and so
@@ -56,16 +58,9 @@ func notifyAppPeople(app core.App, install storedAppInstall, people []string, or
 	return notifyAppPeopleAbout(app, install.ID, manifest.Name, people, organizationID, activityKey, preview, target)
 }
 
-// notifyAppPeopleAbout puts the notice under subject — an install, or
-// "request:<id>" for a request — naming the app by names.
+// notifyAppPeopleAbout puts the notice under subject — an install — naming
+// the app by names.
 func notifyAppPeopleAbout(app core.App, subject string, names map[string]string, people []string, organizationID, activityKey string,
-	preview map[string]string, target string) error {
-	return notifyAppPeopleFrom(app, "", subject, names, people, organizationID, activityKey, preview, target)
-}
-
-// notifyAppPeopleFrom is notifyAppPeopleAbout for a notice someone's own act
-// sent, such as a request to install an app: it carries them as its actor.
-func notifyAppPeopleFrom(app core.App, actorID, subject string, names map[string]string, people []string, organizationID, activityKey string,
 	preview map[string]string, target string) error {
 	now := time.Now().UnixMilli()
 	projections := make([]productNotificationProjection, 0, len(people))
@@ -84,7 +79,7 @@ func notifyAppPeopleFrom(app core.App, actorID, subject string, names map[string
 		projections = append(projections, productNotificationProjection{
 			ID: appNoticeID("app-notice", activityKey, person), EventID: appNoticeID("app-notice-event", activityKey),
 			WorkspaceID: workspaceID, UserID: person, ActivityKey: activityKey, Kind: "system",
-			PageID: appNoticePagePrefix + subject, ActorID: actorID, Title: appOneLine(appLocalText(names, language), 120),
+			PageID: appNoticePagePrefix + subject, Title: appOneLine(appLocalText(names, language), 120),
 			Preview: appOneLine(appLocalText(preview, language), 300),
 			Target:  target, OccurredAt: now, Personal: true,
 		})
@@ -94,7 +89,7 @@ func notifyAppPeopleFrom(app core.App, actorID, subject string, names map[string
 }
 
 // notifyAppAdministrators tells every administrator of the server, who
-// manage apps in Server admin → App catalog.
+// manage apps in Server admin → Apps.
 func notifyAppAdministrators(app core.App, install storedAppInstall, activityKey string, preview map[string]string) error {
 	administrators, err := serverAdministrators(app)
 	if err != nil {

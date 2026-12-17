@@ -1,4 +1,3 @@
-import { api } from "@/api";
 import type { ContentGraph } from "@/contentGraph";
 import { collectContentGraphWithText } from "@/lib/authenticatedContentGraph";
 import { copyText } from "@/lib/copyText";
@@ -7,6 +6,7 @@ import type { TextSpan } from "@/lib/types";
 import type { Session } from "@/types";
 import { pageBlocksCopyText, type BlockCopySource } from "./editor/blockClipboard";
 import { SYNCED_SOURCELESS, syncedBlockSource } from "./editor/syncedBlockModel";
+import { syncedOriginalPlace } from "./editor/syncedOriginalPlace";
 
 /**
  * "페이지 내용 복사하기": the page's blocks as their copy gives them to other
@@ -67,7 +67,7 @@ async function readSyncedOriginals(session: Session, pageId: string, graph: Cont
       for (const block of at.graph.blocks) {
         const source = block.type === "synced_block" ? syncedBlockSource(block, at.pageId, at.graph.blocks) : null;
         if (!source?.copy || source.pageId === at.pageId || source.blockId === SYNCED_SOURCELESS) continue;
-        const placed = source.pageId || (await api.syncedBlockLocations(session, at.pageId, block.id).catch(() => null))?.original.pageId || "";
+        const placed = source.pageId || (await syncedOriginalPlace(session, at.pageId, block.id, source.blockId).catch(() => null))?.pageId || "";
         if (!source.pageId && placed) originals.placed.set(block.id, placed);
         if (!placed || tried.has(placed) || tried.size > SYNCED_ORIGINAL_PAGES) continue;
         tried.add(placed);

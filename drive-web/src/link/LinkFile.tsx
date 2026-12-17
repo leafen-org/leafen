@@ -1,0 +1,211 @@
+// A file read with no sign-in: drawn as the preview draws its kind, with its
+// pages, its size, finding in it, printing and downloading it, its head's
+// menus as the original's and the head hidden on asking. One its owner keeps
+// from being downloaded isn't shown here, as it is shown only to those who
+// sign in.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { DriveFile } from "../api";
+import { editorKind } from "../files/editors";
+import { shownKind } from "../format";
+import { t } from "../i18n";
+import { Icon, KindIcon } from "../icons";
+import { FindBar } from "../preview/FindBar";
+import { MenuBar, ToolRow, type HeadMenu } from "../preview/Head";
+import { ImageView } from "../preview/ImageView";
+import { fitOf, gutterOf, nextZoom, shownAs, startsFitted, toolsOf, type Shown } from "../preview/kinds";
+import { MediaView, playKey } from "../preview/MediaView";
+import { OfficeView } from "../preview/OfficeView";
+import type { PdfDocument } from "../preview/pdf";
+import { PdfThumbs, PdfView } from "../preview/PdfView";
+import { printFile } from "../preview/print";
+import { PreviewShortcuts } from "../preview/PreviewShortcuts";
+import { TextView } from "../preview/TextView";
+import { usePages } from "../preview/usePages";
+import type { Failure } from "../preview/viewer";
+import "../preview/preview.css";
+import { saidOf } from "../refusals";
+import { mac } from "../shell/keys";
+import { useTabTitle } from "../shell/tabTitle";
+import { SignInButton } from "./LinkPage";
+import { saveLinked } from "./linkApi";
+import { linkMenus } from "./linkMenus";
+import { LinkReport } from "./LinkReport";
+
+/** How a file is shown here: what is in an archive is read for those who sign in. */
+const shownHere = (file: DriveFile): Shown => {
+  const shown = shownAs(file);
+  return shown === "archive" ? "none" : shown;
+};
+
+export function LinkFile({ file, onClose, previous, next }: {
+  file: DriveFile;
+  /** Closes the file over the folder it was opened from; none for one at its own address. */
+  onClose?: () => void; previous?: (() => void) | null; next?: (() => void) | null;
+}) {
+  const [failed, setFailed] = useState<Failure | null>(null);
+  const [said, setSaid] = useState("");
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const [zoom, setZoom] = useState(100);
+  const [pdf, setPdf] = useState<PdfDocument | null>(null);
+  const [find, setFind] = useState(false);
+  const [findAsk, setFindAsk] = useState<{ by: 1 | -1; times: number }>({ by: 1, times: 0 });
+  const [full, setFull] = useState(false);
+  const [openMenu, setOpenMenu] = useState<HeadMenu | null>(null);
+  const [thumbsShown, setThumbsShown] = useState(true);
+  const [headHidden, setHeadHidden] = useState(false);
+  const [keysShown, setKeysShown] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [drawn, setDrawn] = useState(0);
+  const [room, setRoom] = useState({ width: 800, height: 500 });
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const doc = useRef<HTMLDivElement>(null);
+  useTabTitle(onClose ? undefined : file.name);
+  const mayDownload = file.capabilities?.canDownload === true;
+  const shown = mayDownload ? shownHere(file) : "none";
+  // A link shut since the file was opened, or the file gone, leaves nothing to download: signing in is the way on.
+  const mayTake = mayDownload && !failed?.shut;
+  const broken = failed !== null || shown === "none";
+  const little = shown === "image" && (!natural || (natural.width <= (room.width - 16) / 2 && natural.height <= room.height / 2));
+  const tools = { ...toolsOf(broken ? "none" : shown), details: false, ...(little ? { zoom: null } : {}) };
+  const { pages, goPage } = usePages({ doc, stage, drawn, on: tools.pages, count: pdf?.numPages, id: file.id });
+
+  useEffect(() => {
+    (stage.current ?? root.current)?.focus({ preventScroll: true });
+    const follow = () => setFull(document.fullscreenElement !== null);
+    document.addEventListener("fullscreenchange", follow);
+    return () => document.removeEventListener("fullscreenchange", follow);
+  }, []);
+  useLayoutEffect(() => {
+    const box = stage.current;
+    if (!box) return;
+    const read = () => setRoom({ width: Math.max(200, box.clientWidth - 2 * gutterOf(shown)), height: Math.max(150, box.clientHeight - 80) });
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [shown]);
+  const onDrawn = useCallback(() => setDrawn((times) => times + 1), []);
+  const onFailed = useCallback((failure?: Failure) => setFailed(failure ?? {}), []);
+  const stepZoom = (by: 1 | -1) => setZoom((now) => nextZoom(now, by, shown === "image"));
+  const fitAt = useRef(0);
+  // As the stage is now, its scroll bar's place kept: the room read last may be from before the file came.
+  const fitZoom = () => setZoom((fitAt.current = fitOf(stage.current ? Math.max(200, stage.current.clientWidth - 2 * gutterOf(shown)) : room.width)));
+  // Where a page is wider than the window, it starts as wide as the window (an Office file's as the original's, kinds.ts).
+  const tight = startsFitted(shown, tools, room.width);
+  useEffect(() => {
+    if (tight) fitZoom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tight]);
+  const fullScreen = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+  const download = () => mayTake && void saveLinked([file], () => false, setSaid);
+  const print = () => mayTake && tools.print && void printFile(file, shown).catch((error: unknown) => setSaid(saidOf(error)));
+
+  const keys = (event: KeyboardEvent) => {
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (keysShown || reporting || document.querySelector(".menu-layer") || target?.closest("input:not([type=range]), textarea, select")) return;
+    const command = (mac ? event.metaKey : event.ctrlKey) && !event.altKey;
+    const act = (run: () => void) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      run();
+    };
+    if (command) {
+      if (event.code === "KeyP" && tools.print) act(print);
+      else if (event.code === "KeyD" && mayTake) act(download);
+      else if (event.code === "Slash") act(() => setKeysShown(true));
+      else if (event.code === "KeyF" && tools.find) act(() => setFind(true));
+      else if (event.code === "KeyG" && tools.find) act(() => (find ? setFindAsk((was) => ({ by: event.shiftKey ? -1 : 1, times: was.times + 1 })) : setFind(true)));
+      return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if ((shown === "video" || shown === "audio") && playKey(event)) return act(() => undefined);
+    if (event.key === "Escape" && (find || onClose)) act(() => (find ? setFind(false) : onClose?.()));
+    else if (event.key === "ArrowLeft" && previous && !target?.matches("input")) act(previous);
+    else if (event.key === "ArrowRight" && next && !target?.matches("input")) act(next);
+    else if ((event.key === "+" || event.key === "=") && tools.zoom) act(() => stepZoom(1));
+    else if (event.key === "-" && tools.zoom) act(() => stepZoom(-1));
+  };
+  const latestKeys = useRef(keys);
+  latestKeys.current = keys;
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => latestKeys.current(event);
+    window.addEventListener("keydown", listen, true);
+    return () => window.removeEventListener("keydown", listen, true);
+  }, []);
+
+  const viewer = { file, zoom, onDrawn, onFailed };
+  const thumbs = pdf !== null && !broken && thumbsShown;
+  const menus = linkMenus({
+    tools, mayDownload: mayTake, zoom, download, print, stepZoom, resetZoom: () => setZoom(100), fullScreen, find: () => setFind(true), shortcuts: () => setKeysShown(true),
+    report: () => setReporting(true),
+    thumbnails: pdf !== null && !broken ? { label: t("preview.thumbnails"), checked: thumbsShown, onSelect: () => setThumbsShown(!thumbsShown) } : null,
+  });
+  return (
+    <>
+    <div
+      className={`preview link-file${onClose ? "" : " alone"}${headHidden || full ? " bare" : ""}${full ? " full" : ""}`}
+      role={onClose ? "dialog" : "main"} aria-modal={onClose ? true : undefined} aria-label={file.name} tabIndex={-1} ref={root}
+    >
+      <div className="pv-head">
+        {onClose && (
+          <button className="icon-button small on-dark" aria-label={t("preview.close")} title={t("preview.close")} onClick={onClose}>
+            <Icon name="close" size={20} />
+          </button>
+        )}
+        <span className="pv-kind"><KindIcon kind={shownKind(file)} size={24} /></span>
+        <div className="pv-title">
+          <div className="pv-name-row"><h1 className="link-name" title={file.name}>{file.name}</h1></div>
+          <MenuBar menus={menus} openMenu={openMenu} setOpenMenu={setOpenMenu} />
+        </div>
+        <span className="grow" />
+        <SignInButton />
+      </div>
+      <ToolRow tools={tools} zoom={zoom} setZoom={setZoom} stepZoom={stepZoom} fitZoom={fitZoom} fitted={tight && zoom === fitAt.current} pages={pages} onGo={goPage}
+        onDownload={download} mayDownload={mayTake} onPrint={print} onFull={fullScreen} onDetails={() => undefined} commenting={false} moreItems={[]}
+        onHide={() => setHeadHidden(!headHidden)} hidden={headHidden} />
+      {said && <p className="pv-risk" role="alert"><Icon name="warning" size={18} /> {t("toast.failed", { message: said })}</p>}
+      {find && tools.find && <FindBar doc={() => doc.current} pdf={pdf} drawn={drawn} ask={findAsk} onClose={() => setFind(false)} />}
+      <div className="pv-body">
+        {thumbs && <PdfThumbs pdf={pdf} at={pages?.at ?? 0} onGo={goPage} />}
+        <div className={`pv-stage${shown === "sheet" && !broken ? " filled" : ""}${zoom > 100 && shown === "image" ? " movable" : ""}`} ref={stage} tabIndex={-1}>
+          <div className={`pv-ground${shown === "table" && !broken ? " left" : ""}`} style={{ ["--side" as string]: "0px", ["--start" as string]: thumbs ? "192px" : "0px" }}>
+            <div className="pv-doc" ref={doc}>
+              {broken && (
+                <div className="pv-card">
+                  <h2>{t(failed?.message ? "preview.failedTitle" : "preview.noPreview")}</h2>
+                  {(failed?.message || !mayDownload) && <p>{failed?.message ?? t("link.notToDownload")}</p>}
+                  <div className="pv-card-actions">
+                    {mayTake ? (
+                      <button className="pill-button primary" onClick={download}>
+                        <Icon name="download" size={18} /> {t("preview.download")}
+                      </button>
+                    ) : <SignInButton />}
+                  </div>
+                </div>
+              )}
+              {!broken && shown === "image" && <ImageView {...viewer} onNatural={setNatural} room={{ width: room.width - 16, height: room.height }} />}
+              {!broken && shown === "pdf" && <PdfView {...viewer} onDocument={setPdf} />}
+              {!broken && (shown === "office" || shown === "sheet") && editorKind(file.mimeType) && <OfficeView {...viewer} />}
+              {!broken && (shown === "text" || shown === "markdown" || shown === "table") && <TextView {...viewer} as={shown} />}
+              {!broken && (shown === "video" || shown === "audio") && <MediaView {...viewer} sound={shown === "audio"} />}
+            </div>
+          </div>
+        </div>
+      </div>
+      {previous && !full && (
+        <button className="pv-step previous" aria-label={t("preview.previous")} title={t("preview.previous")} onClick={previous}>
+          <Icon name="left" size={22} />
+        </button>
+      )}
+      {next && !full && (
+        <button className="pv-step next" aria-label={t("preview.next")} title={t("preview.next")} onClick={next}>
+          <Icon name="right" size={22} />
+        </button>
+      )}
+    </div>
+    {keysShown && <PreviewShortcuts signedOut onClose={() => setKeysShown(false)} />}
+    {reporting && <LinkReport file={file} onClose={() => setReporting(false)} />}
+    </>
+  );
+}

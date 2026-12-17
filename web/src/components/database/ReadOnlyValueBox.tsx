@@ -4,7 +4,7 @@ import { useContext, useRef, useState, type MouseEvent, type ReactNode, type Ref
 import type { Page } from "@/lib/types";
 import { CellMenuPortal } from "./PropertyCellMenu";
 import { CellReadOnlyContext } from "./cellReadOnly";
-import { CellCommentsContext } from "./cellCommentsContext";
+import { CellCommentsContext, type CellComments } from "./cellCommentsContext";
 import { RichTextCellShown } from "./RichTextCellShown";
 import { rowCellSpans } from "./richTextCellModel";
 import { openShownCellMark } from "./shownCellMarks";
@@ -13,18 +13,30 @@ import styles from "./databaseSheet";
 type BoxProperty = { id: string; name: string; type?: string; config?: unknown };
 
 /**
- * A text value that only shows here — a reader's, or a locked row's — opens
- * its box at a press, as one being written does, its words in it and no key
- * writing in it; a press on the words a thread was left on there opens that
- * thread, the box staying, and Escape closes the thread first, then the box.
- * thread, the box staying, and Escape closes the thread first, then the box.
- * A table cell, a list, board and gallery value and a row page value do so
- * for a reader and on a locked row page. A press on a link in the words is
- * the link's.
+ * A text value that only shows here opens its box at a press (shownValueBoxes),
+ * as one being written does, its words in it and no key writing in it; a
+ * press on the words a thread was left on there opens that thread, the box
+ * staying, and Escape closes the thread first, then the box. A table cell, a
+ * list, board and gallery value and a row page value do so. A press on a link
+ * in the words is the link's.
  */
 export function opensReadOnlyBox(property: { type?: string }, event: MouseEvent<HTMLElement>) {
   return property.type === "rich_text" && event.button === 0 && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
     && !(event.target instanceof Element && event.target.closest("a"));
+}
+
+/**
+ * Whether a text value that only shows here has a box to open: always on a
+ * row a lock keeps (rowValuesLocked), where the box is how its words are
+ * read; for one who only reads it, while a thread open on some of its words
+ * marks them, the box being where they reach those threads. Without one,
+ * their press does what it does on any value they only see: a card's or a
+ * list row's opens the row, a table's chooses its cell, a row page's nothing.
+ */
+export function shownValueBoxes(locked: boolean, page: Page, propertyId: string, comments: CellComments | null) {
+  if (locked) return true;
+  const ids = rowCellSpans(page, propertyId, page.properties?.[propertyId])?.flatMap((span) => span.commentId?.split(" ") ?? []) ?? [];
+  return ids.length > 0 && Boolean(comments?.wordsOpen(ids.filter(Boolean)));
 }
 
 /**
@@ -59,16 +71,16 @@ const ignore = () => undefined;
 
 /**
  * One shown value's box at a time for a row's values: `press` opens it at a
- * press on the value (opensReadOnlyBox) and says whether it did, `box` draws
- * it with the row as it is now. A press in the box itself, which reaches the
- * value through React, is the box's.
+ * press on a value that has one (`boxes`, shownValueBoxes; opensReadOnlyBox)
+ * and says whether it did, `box` draws it with the row as it is now. A press
+ * in the box itself, which reaches the value through React, is the box's.
  */
 export function useReadOnlyValueBox() {
   const [shown, setShown] = useState<{ trigger: RefObject<HTMLElement | null>; property: BoxProperty } | null>(null);
   return {
-    press(event: MouseEvent<HTMLElement>, property: BoxProperty) {
+    press(event: MouseEvent<HTMLElement>, property: BoxProperty, boxes: boolean) {
       const value = event.currentTarget;
-      if (!value.contains(event.target as Node) || !opensReadOnlyBox(property, event)) return false;
+      if (!boxes || !value.contains(event.target as Node) || !opensReadOnlyBox(property, event)) return false;
       setShown({ trigger: { current: value }, property });
       return true;
     },
@@ -95,7 +107,7 @@ export function ReadOnlyValueBoxAt({ at, page, property, onClose }: {
   );
 }
 
-/** A page's value that only shows; `boxed`, its text pressed opens its box to read (a row page's list of values). */
+/** A page's value that only shows; `boxed`, its text pressed opens its box to read where it has one (a row page's list of values). */
 export function ShownValueLine({ boxed, page, property, className, children }: {
   boxed: boolean;
   page: Page;
@@ -104,8 +116,11 @@ export function ShownValueLine({ boxed, page, property, className, children }: {
   children: ReactNode;
 }) {
   const valueBox = useReadOnlyValueBox();
+  const comments = useContext(CellCommentsContext);
   return (
-    <span className={className} data-row-property-typed-value onClick={boxed ? (event) => { valueBox.press(event, property); } : undefined}>
+    <span className={className} data-row-property-typed-value onClick={boxed ? (event) => {
+      valueBox.press(event, property, shownValueBoxes(Boolean(page.isLocked), page, property.id, comments));
+    } : undefined}>
       {children}
       {boxed ? valueBox.box(page) : null}
     </span>

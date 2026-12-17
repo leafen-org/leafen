@@ -14,6 +14,7 @@ import styles from "./AddPageWindow.module.css";
 
 import { DatabaseStarterGallery, type DatabaseStarterSourceLoader } from "@/components/database/DatabaseStarterGallery";
 import { DatabaseStarterCustomizer } from "@/components/database/DatabaseStarterCustomizer";
+import { useStarterTemplatesHeldAt } from "@/components/database/useStarterTemplatesHeld";
 import { linkedDatabaseName } from "@/components/editor/databaseTitles";
 import { databaseStarterLabel, databaseStarterMadeAtOnce, type DatabaseStarterAuthor, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
 import type { DatabaseStarterCreationChoice, AddRootPageDetails } from "@/lib/databaseStarterCreation";
@@ -74,9 +75,10 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
  * teamspace or the private pages can take, a field in the middle, and
  * "빈 페이지" and "빈 데이터베이스" (only the latter when a database was
  * asked for) over the shared starter gallery and the
- * existing sources. Typing in the field turns them into a list
- * (AddPageSearchList), Enter making the row picked: the database window's
- * every card, the page window's two blank ones, its gallery filtered under it.
+ * existing sources. Typing in the field turns all of them into one list
+ * (AddPageSearchList) — the sources and templates the words find, then a new
+ * page or database named so —, Enter making the row picked, in the page
+ * window as in the database window.
  */
 export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, onClose, loadDatabaseSources, previewAuthor }: {
   request: AddPageRequest;
@@ -100,6 +102,9 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
   const [place, setPlace] = useState(() => (request.place.kind === "private" && !canAddPrivate && places[0]
     ? { kind: "teamspace" as const, teamspaceId: places[0].id } : request.place));
   const [query, setQuery] = useState(request.title ?? "");
+  // The templates the teamspace picked already holds at its top come last;
+  // what a search finds keeps their own order.
+  const held = useStarterTemplatesHeldAt(place);
   const listKeys = useRef<AddPageSearchListKeys>(null);
   const [template, setTemplate] = useState<DatabaseStarterTemplate | null>(null);
   const createWork = useRef(false);
@@ -199,12 +204,10 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
           <span className={styles.headEnd} />
         </header>
         <div className={styles.body}>
-          {title ? <>
-            <AddPageSearchList ref={listKeys} query={title} kinds={kinds} busy={busy} starters={request.mode === "database"}
+          {title ? (
+            <AddPageSearchList ref={listKeys} query={title} kinds={kinds} busy={busy}
               loadSources={loadDatabaseSources} onKind={(kind) => void create(kind, title)} onSource={chooseSource} onTemplate={chooseTemplate} />
-            {request.mode === "database" ? null
-              : <DatabaseStarterGallery query={query} busy={busy} loadSources={loadDatabaseSources} onTemplate={chooseTemplate} onSource={chooseSource} />}
-          </> : <>
+          ) : <>
             <div className={styles.cards} data-single={kinds.length === 1 ? "true" : undefined}>
               {kinds.map((kind) => (
                 <button key={kind} type="button" className={styles.card} data-add-page-blank={kind} disabled={busy}
@@ -214,7 +217,7 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
                 </button>
               ))}
             </div>
-            <DatabaseStarterGallery query="" busy={busy} loadSources={loadDatabaseSources} onTemplate={chooseTemplate} onSource={chooseSource} />
+            <DatabaseStarterGallery busy={busy} loadSources={loadDatabaseSources} held={held} onTemplate={chooseTemplate} onSource={chooseSource} />
           </>}
           {failure ? <p className={styles.failed} role="status">{failure}</p> : null}
         </div>

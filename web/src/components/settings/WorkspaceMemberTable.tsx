@@ -1,5 +1,7 @@
 import { personDistinction } from "@/lib/peopleDirectory";
-import { useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useRef, useState } from "react";
+import { useNearScrollEnd } from "@/lib/useNearScrollEnd";
+import { useWindowedRows, windowGapStyle } from "@/lib/useWindowedRows";
 import { useTranslation } from "react-i18next";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
@@ -7,14 +9,17 @@ import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/Sid
 import { GroupPeopleIcon, LinkIcon, X } from "@/icons/leafen";
 import { IconTipButton } from "@/components/IconTipButton";
 import { TeamspaceDialog } from "@/components/TeamspaceDialog";
+import { inviteMailTime } from "@/lib/inviteMail";
 import { serverUrl } from "@/lib/serverOrigin";
 import type { Session, Workspace } from "@/types";
 import type { WorkspaceMemberDirectoryItem, WorkspaceMemberInvitation } from "@/workspaceMembershipWire.generated";
-import { sortWorkspaceMembers, type WorkspaceMemberSort, type WorkspaceMemberSortKey } from "./workspaceMemberTableModel";
+import { workspaceMemberLabel, type WorkspaceMemberSort, type WorkspaceMemberSortKey } from "./workspaceMemberTableModel";
 import { WorkspaceMemberSortHead } from "./WorkspaceMemberSortHead";
 import { WorkspaceMemberRoleMenu, workspaceMemberRoleName, type WorkspaceMemberRole } from "./WorkspaceMemberRoleMenu";
 import { WorkspaceMemberPhoneList } from "./WorkspaceMemberPhoneList";
 import { WorkspaceMemberRemoveSheet } from "./WorkspaceMemberRemoveSheet";
+import type { WindowsReadFailure } from "./useReadWindows";
+import { WindowsReadNotice } from "./WindowsReadNotice";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { useCopyNotice } from "@/lib/copyNotice";
@@ -22,10 +27,13 @@ import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { SettingsChevron } from "./SettingsChevron";
 import { nameInitial } from "@/lib/nameInitial";
+import { useWorkspaceMemberMemberships } from "./useWorkspaceMemberMemberships";
 
-function workspaceMemberLabel(member: WorkspaceMemberDirectoryItem) {
-  return member.displayName.trim() || member.email.trim() || member.userId;
-}
+/** Rows drawn whole up to this many; past it, those near what the window shows. */
+const WINDOW_THRESHOLD = 60;
+/** A row's height before it is drawn (.row min-height). */
+const ROW_HEIGHT = 42;
+const NO_PINNED: readonly number[] = [];
 
 type OpenMemberships = { userId: string; kind: "teamspaces" | "groups" };
 
@@ -40,10 +48,26 @@ const FILTER_FROM = 6;
  */
 export function WorkspaceMemberTable({
   members, invitations, emptyText, session, workspace, canManage, restrictable, busyActions,
+  sort, onSort, ownerCount, pending = false, ended = true, readMore, failure, onRetry,
   onOwner, onRestrict, onRemove, onCancelInvitation,
 }: {
+  /** The members to list, in the table's order (useWorkspaceMemberWindows). */
   members: readonly WorkspaceMemberDirectoryItem[];
+  /** Listed after the members, once those are read to their end: the windows of them read so far. */
   invitations: readonly WorkspaceMemberInvitation[];
+  sort: WorkspaceMemberSort;
+  onSort: Dispatch<SetStateAction<WorkspaceMemberSort>>;
+  /** How many owners the workspace has, people not apps: the last one stays. */
+  ownerCount: number;
+  /** The rows shown are still another order's or other words' until the server answers. */
+  pending?: boolean;
+  /** The list has been read to its end. */
+  ended?: boolean;
+  /** Reads the next window, of the members or then of the invitations, as the list's end comes into view, while there is one. */
+  readMore?: () => void;
+  /** A read of the list that failed, said over the rows or after the last one, with a way to read it again (useReadWindows). */
+  failure: WindowsReadFailure | null;
+  onRetry(): void;
   /** What the row under the head says when no one is listed (a search that finds no one). */
   emptyText?: string;
   session: Session;
@@ -65,19 +89,38 @@ export function WorkspaceMemberTable({
   function copyInvitationLink(token: string) {
     return notice(serverUrl(`/#invitation=${encodeURIComponent(token)}`), t("inviteLinkCopied"));
   }
-  const [sort, setSort] = useState<WorkspaceMemberSort>({ key: "user", descending: false });
   const [open, setOpen] = useState<OpenMemberships | null>(null);
   const [filter, setFilter] = useState("");
   const [teamspace, setTeamspace] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const openMember = open ? members.find((member) => member.userId === open.userId) : undefined;
+  // The open list in whole, where the directory gave only its first few.
+  const whole = useWorkspaceMemberMemberships(session, workspace.id, openMember, open?.kind);
   // An app's account is named as the app it is, and managed with the
   // workspace's apps, not as a person.
   const label = (member: WorkspaceMemberDirectoryItem) => member.app
     ? t("appAccountName", { name: workspaceMemberLabel(member) }) : workspaceMemberLabel(member);
-  const sorted = sortWorkspaceMembers(members, sort, label, i18n.language);
+  const sorted = members;
+  // Only the rows near what the window shows are drawn, and the next window
+  // is read as the list's end comes into view: a workspace of 10,000 read
+  // and drew every row before the tab showed.
+  const listRef = useRef<HTMLDivElement>(null);
+  const openIndex = open ? sorted.findIndex((member) => member.userId === open.userId) : -1;
+  const windowed = useWindowedRows({
+    listRef, count: sorted.length, threshold: WINDOW_THRESHOLD, estimateSize: () => ROW_HEIGHT,
+    getItemKey: (index) => sorted[index]?.id ?? index, pinned: openIndex >= 0 ? [openIndex] : [],
+  });
+  const listEnd = useRef<HTMLDivElement>(null);
+  useNearScrollEnd(listEnd, readMore, 400, sorted.length + invitations.length);
+  const shownInvitations = ended ? invitations : [];
+  const invitationsRef = useRef<HTMLDivElement>(null);
+  const windowedInvitations = useWindowedRows({
+    listRef: invitationsRef, count: shownInvitations.length, threshold: WINDOW_THRESHOLD, estimateSize: () => ROW_HEIGHT,
+    getItemKey: (index) => shownInvitations[index]?.id ?? index, pinned: NO_PINNED,
+  });
 
   const head = (key: WorkspaceMemberSortKey, text: string) => (
-    <WorkspaceMemberSortHead sortKey={key} text={text} sort={sort} onSort={setSort} />
+    <WorkspaceMemberSortHead sortKey={key} text={text} sort={sort} onSort={onSort} />
   );
 
   const memberships = (member: WorkspaceMemberDirectoryItem, kind: OpenMemberships["kind"]) => {
@@ -100,7 +143,7 @@ export function WorkspaceMemberTable({
   // "워크스페이스 소유자" on a member's line makes them one at once, with no question, and the one who chose it stays
   // an owner; another owner's line lowers them the same way. The workspace keeps one owner at least: the last
   // one's own line says so instead of stepping down or leaving.
-  const owners = members.filter((member) => member.role === "owner" && !member.app).length;
+  const owners = ownerCount;
   async function ownerStays() {
     await confirmAction({ message: t("memberOwnerStays"), detail: t("memberOwnerStaysDetail"),
       confirmLabel: t("memberOwnerStaysOk"), cancelLabel: null });
@@ -150,23 +193,26 @@ export function WorkspaceMemberTable({
 
   if (phone) {
     return <>
-      <WorkspaceMemberPhoneList members={sorted} invitations={invitations} label={label} roleOf={roleOf} roleControl={roleControl}
+      <WindowsReadNotice failure={failure} onRetry={onRetry} />
+      <WorkspaceMemberPhoneList members={sorted} invitations={shownInvitations} label={label} roleOf={roleOf} roleControl={roleControl}
         currentUserId={session.user.id} busyActions={busyActions}
         onCopyInvitation={(token) => void copyInvitationLink(token)} onCancelInvitation={onCancelInvitation} />
+      <WindowsReadNotice failure={failure} onRetry={onRetry} after />
+      <div ref={listEnd} aria-hidden="true" />
       {removing ? <WorkspaceMemberRemoveSheet userId={removing.userId} name={removing.name} own={removing.userId === session.user.id} workspaceName={workspace.name}
         avatar={members.find((member) => member.userId === removing.userId)?.avatar}
         onConfirm={() => onRemove(removing.userId)} onClose={() => setRemoving(null)} /> : null}
     </>;
   }
 
-  const openMember = open ? members.find((member) => member.userId === open.userId) : undefined;
   const menuRows: SidebarMenuRow[] = [];
-  const filtering = open?.kind === "teamspaces" && (openMember?.teamspaces?.length ?? 0) >= FILTER_FROM;
+  const filtering = open?.kind === "teamspaces" && (openMember?.teamspaceCount ?? 0) >= FILTER_FROM;
   if (open && openMember) {
     const wanted = filter.trim().toLocaleLowerCase(i18n.language);
+    const teamspaces = whole?.teamspaces ?? openMember.teamspaces ?? [], groups = whole?.groups ?? openMember.groups ?? [];
     // Each row: its mark, its name and "— N명의 멤버" ("멤버 N명" for a group).
     const listed = open.kind === "teamspaces"
-      ? (openMember.teamspaces ?? [])
+      ? teamspaces
         .filter((entry) => !filtering || entry.name.toLocaleLowerCase(i18n.language).includes(wanted))
         .map((entry) => ({
           key: entry.id, label: entry.name,
@@ -174,22 +220,25 @@ export function WorkspaceMemberTable({
           note: entry.memberCount === undefined ? undefined : t("memberTeamspaceMembers", { count: entry.memberCount }),
           run: () => { setOpen(null); setTeamspace(entry.id); },
         }))
-      : (openMember.groups ?? []).map((group) => ({
+      : groups.map((group) => ({
         key: group.id, label: group.name,
         icon: <span className={tableStyles.teamspaceIcon} aria-hidden="true"><KeptIconGlyph icon={group.icon} fallback={<GroupPeopleIcon size="tiny" />} /></span>,
         note: group.memberCount === undefined ? undefined : t("memberGroupMembers", { count: group.memberCount }),
         run: () => setOpen(null),
       }));
     menuRows.push(...listed);
-    const total = open.kind === "teamspaces" ? openMember.teamspaceCount ?? 0 : openMember.groupCount ?? 0;
-    const shown = open.kind === "teamspaces" ? openMember.teamspaces?.length ?? 0 : openMember.groups?.length ?? 0;
+    // Until the whole list comes, or past the most it holds, how many more there are.
+    const total = open.kind === "teamspaces" ? (whole ?? openMember).teamspaceCount ?? 0 : (whole ?? openMember).groupCount ?? 0;
+    const shown = open.kind === "teamspaces" ? teamspaces.length : groups.length;
     if (total > shown) {
       menuRows.push({ key: "more", label: t("memberMembershipsMore", { count: total - shown }), disabled: true });
     }
   }
 
   return (
-    <div className={tableStyles.scroller}>
+    <>
+    <WindowsReadNotice failure={failure} onRetry={onRetry} />
+    <div className={tableStyles.scroller} aria-busy={pending || undefined}>
       <div role="table" className={`${tableStyles.table} ${tableStyles.members}`} aria-label={t("peopleTabMembers")}>
         <div role="row" className={`${tableStyles.row} ${tableStyles.headRow}`}>
           {head("user", t("memberColumnUser"))}
@@ -197,12 +246,15 @@ export function WorkspaceMemberTable({
           <div role="columnheader" className={tableStyles.headCell}><span className={tableStyles.headLabel}>{t("memberColumnGroups")}</span></div>
           {head("role", t("memberColumnRole"))}
         </div>
-        {!sorted.length && !invitations.length && emptyText ? <div role="row" className={tableStyles.emptyRow}><span role="cell">{emptyText}</span></div> : null}
-        {sorted.map((member) => {
+        {!sorted.length && !shownInvitations.length && emptyText && !pending && !failure ? <div role="row" className={tableStyles.emptyRow}><span role="cell">{emptyText}</span></div> : null}
+        <div ref={listRef} role="rowgroup" className={tableStyles.rows} data-pending={pending ? "true" : undefined}>
+        {windowed.entries.map((entry) => {
+          if (entry.kind === "gap") return <div key={entry.key} aria-hidden="true" style={windowGapStyle(entry.size)} />;
+          const member = sorted[entry.index];
           const name = label(member);
           const isCurrent = member.userId === session.user.id;
           return (
-            <div key={member.id} role="row" className={tableStyles.row} data-workspace-member={member.userId}>
+            <div key={member.id} ref={windowed.measure} data-index={entry.index} role="row" className={tableStyles.row} data-workspace-member={member.userId}>
               <div role="cell" className={tableStyles.userCell}>
                 <PersonAvatar className={tableStyles.avatar} userId={member.userId} name={name} size={28} />
                 <span className={styles.memberText}>
@@ -216,20 +268,26 @@ export function WorkspaceMemberTable({
             </div>
           );
         })}
-        {invitations.map((invitation) => (
-          // Where the server sends no mail, the owner copies the invitation's
-          // sign-up link to hand on.
-          <div key={invitation.id} role="row" className={tableStyles.row} data-invitation="true">
-            <div role="cell" className={tableStyles.userCell}>
+        {windowed.after > 0 ? <div aria-hidden="true" style={windowGapStyle(windowed.after)} /> : null}
+        </div>
+        {shownInvitations.length ? <div ref={invitationsRef} role="rowgroup" className={tableStyles.rows}>
+        {windowedInvitations.entries.map((entry) => {
+          if (entry.kind === "gap") return <div key={entry.key} aria-hidden="true" style={windowGapStyle(entry.size)} />;
+          const invitation = shownInvitations[entry.index];
+          return (
+          // Where the server sends no mail, or not yet, the owner copies the
+          // invitation's sign-up link to hand on.
+          <div key={invitation.id} ref={windowedInvitations.measure} data-index={entry.index} role="row" className={tableStyles.row} data-invitation="true">
+            {/* It has no teamspaces or groups yet: what it waits on is said across their columns. */}
+            <div role="cell" aria-colspan={3} className={`${tableStyles.userCell} ${tableStyles.invitationCell}`}>
               <PersonAvatar className={tableStyles.avatar} name={invitation.email} size={28} />
               <span className={styles.memberText}>
                 <strong>{invitation.email}</strong>
                 {invitation.mailFailed ? <span className={tableStyles.mailFailed} data-invitation-mail-failed>{t("invitationMailFailed")}</span>
-                  : <span className={tableStyles.userSub}>{t("invitationPending")}</span>}
+                  : <span className={tableStyles.userSub}>{invitation.mailWaitsUntil
+                    ? t("invitationMailLater", { time: inviteMailTime(invitation.mailWaitsUntil) }) : t("invitationPending")}</span>}
               </span>
             </div>
-            <div role="cell" className={tableStyles.cell} />
-            <div role="cell" className={tableStyles.cell} />
             <div role="cell" className={`${tableStyles.cell} ${tableStyles.roleCell}`}>
               {/* The role the invitation brings (WorkspaceAddMembersRole), then its two actions as icons
                   named in their tips, so the row stays one line as the members' in every language and width. */}
@@ -247,19 +305,26 @@ export function WorkspaceMemberTable({
               </IconTipButton>
             </div>
           </div>
-        ))}
+          );
+        })}
+        {windowedInvitations.after > 0 ? <div aria-hidden="true" style={windowGapStyle(windowedInvitations.after)} /> : null}
+        </div> : null}
       </div>
       {open && openMember ? (
         <SidebarActionMenu button={trigger} rows={menuRows}
           label={t(open.kind === "teamspaces" ? "ariaMemberTeamspaces" : "ariaMemberGroups", { name: label(openMember) })}
           close={() => setOpen(null)}
           search={filtering ? { label: t("memberTeamspaceFilter"), query: filter, onQuery: setFilter } : undefined}
-          width={filtering ? 280 : undefined} fit={350} />
+          fit={350} />
       ) : null}
       {teamspace ? (
         <TeamspaceDialog session={session} workspace={workspace} initialView="manage" initialTeamspaceId={teamspace}
           initialTab="members" onClose={() => setTeamspace(null)} />
       ) : null}
     </div>
+    <WindowsReadNotice failure={failure} onRetry={onRetry} after />
+    {/* Outside the table's sideways scroller, which would clip it from the watch. */}
+    <div ref={listEnd} aria-hidden="true" />
+    </>
   );
 }

@@ -114,6 +114,8 @@
     "deletedPageForever": "An share shi har abada",
     "legalHoldKeepsPage": "Riƙon doka mai aiki yana kare wannan shafin, don haka ba za a iya share shi ba. Za a iya share shi da zarar an saki riƙon.",
     "couldntDeletePageForever": "An kasa share shafin",
+    "pageGoneMeanwhile": "An share wannan shafin har abada a wani wuri a tsakiyar haka, ko kuma ba za ku iya buɗe shi ba yanzu.",
+    "destinationGoneMeanwhile": "Shafin da kuke matsar da shi zuwa gare shi an share shi har abada a tsakiyar haka, ko kuma ba za ku iya buɗe shi ba yanzu.",
     "couldntChangePageLock": "An kasa canza kullewar shafi",
     "couldntChangeLockForMe": "An kasa canza maku kullewar shafi",
     "copiedContents": "An kwafa abin cikin shafi",
@@ -218,6 +220,15 @@
     "sprintsDetail": "An haɗa sprints ɗin {{name}}. Barin su baya na iya haifar da matsaloli bayan sun rabu.",
     "sprintsAlone": "Share {{name}} kawai",
     "sprintsBoth": "Share sprints ɗin {{name}} ma"
+  },
+  "trashRows": {
+    "titleOne": "A matsar da wannan abu zuwa Shara?",
+    "titleMany": "A matsar da waɗannan abubuwa zuwa Shara?",
+    "detailOne_one": "Ƙaramin abu {{count}} da ke ƙarƙashinsa shi ma zai je Shara.",
+    "detailOne_other": "Ƙananan abubuwa {{count}} da ke ƙarƙashinsa su ma za su je Shara.",
+    "detailMany_one": "Ƙaramin abu {{count}} da ke ƙarƙashinsu shi ma zai je Shara.",
+    "detailMany_other": "Ƙananan abubuwa {{count}} da ke ƙarƙashinsu su ma za su je Shara.",
+    "detailUncounted": "Ƙananan abubuwan da ke ƙarƙashinsa su ma za su je Shara."
   },
   "phone": {
     "page": "Shafi",

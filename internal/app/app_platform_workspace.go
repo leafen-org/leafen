@@ -141,10 +141,12 @@ func ensureAppWorkspaceMember(app core.App, workspace storedAppWorkspace, userID
 	return err
 }
 
-// revokeAppWorkspacesAfterLeaving takes a person out of a tenancy's app
+// revokeAppWorkspacesAfterLeaving takes people out of a tenancy's app
 // workspaces when they leave its last ordinary workspace, in the same
-// change: an app's workspace follows the organization's people.
-func revokeAppWorkspacesAfterLeaving(txApp core.App, workspaceID, userID string) error {
+// change: an app's workspace follows the organization's people. Leaving an
+// app's own workspace takes them out of no other, which is told once for
+// them all.
+func revokeAppWorkspacesAfterLeaving(txApp core.App, workspaceID string, userIDs ...string) error {
 	place := struct {
 		Organization string `db:"organization"`
 		App          int    `db:"app"`
@@ -161,6 +163,17 @@ func revokeAppWorkspacesAfterLeaving(txApp core.App, workspaceID, userID string)
 	if place.Organization != "" {
 		tenancy = "org:" + place.Organization
 	}
+	for _, userID := range userIDs {
+		if err := revokeAppWorkspacesOfLastLeaving(txApp, tenancy, userID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// revokeAppWorkspacesOfLastLeaving takes a person out of a tenancy's app
+// workspaces when no ordinary workspace of it holds them any more.
+func revokeAppWorkspacesOfLastLeaving(txApp core.App, tenancy, userID string) error {
 	if ordinary, err := appPersonOrdinaryWorkspaces(txApp, userID, tenancy); err != nil || len(ordinary) > 0 {
 		return err
 	}
@@ -213,21 +226,19 @@ func syncAppWorkspaceMembers(app core.App, installID string) error {
 			return err
 		}
 		member := map[string]bool{}
+		leaving := []string{}
 		for _, userID := range members {
 			member[userID] = true
 			keep, err := mayHold(workspace.TenancyKey, userID)
 			if err != nil {
 				return err
 			}
-			if keep {
-				continue
+			if !keep {
+				leaving = append(leaving, userID)
 			}
-			if err := app.RunInTransaction(func(tx core.App) error {
-				_, err := revokeWorkspaceMembershipInTransaction(tx, workspace.AccountID, workspace.WorkspaceID, userID)
-				return err
-			}); err != nil {
-				return err
-			}
+		}
+		if err := leaveAppWorkspace(app, workspace, leaving); err != nil {
+			return err
 		}
 		// A trashed app's people are out until it is restored.
 		if install.RemovedAt > 0 {
@@ -240,9 +251,67 @@ func syncAppWorkspaceMembers(app core.App, installID string) error {
 	return nil
 }
 
+// appWorkspaceTurn is how long one transaction goes on letting an app's
+// people back into its workspace before it commits: short, so a person's
+// edit asking for the write connection meanwhile waits behind it no longer
+// than behind one person's joining (measured with eight people writing: a
+// longer turn held their edits longer than one transaction a person had).
+const appWorkspaceTurn = 2 * time.Millisecond
+
+// inAppWorkspaceTurns does each person's change to an app's workspace, as
+// many to a transaction as appWorkspaceTurn allows, at least one. Each went
+// in a transaction of its own — three hundred commits one after another,
+// which an administrator's request waited for, two seconds and more while
+// people were writing. Between two transactions the write
+// connection goes to those who asked for it meanwhile, people's edits among
+// them, in the order they asked (sqlite_write_gate.go).
+func inAppWorkspaceTurns(app core.App, userIDs []string, change func(tx core.App, userID string) error) error {
+	for len(userIDs) > 0 {
+		taken := 0
+		if err := app.RunInTransaction(func(tx core.App) error {
+			taken = 0
+			began := time.Now()
+			for taken < len(userIDs) && (taken == 0 || time.Since(began) < appWorkspaceTurn) {
+				if err := change(tx, userIDs[taken]); err != nil {
+					return err
+				}
+				taken++
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		userIDs = userIDs[taken:]
+	}
+	return nil
+}
+
+// appWorkspaceLeavers is how many people leave an app's workspace in one
+// transaction: together their leaving is a few statements
+// (revokeWorkspaceMembershipsInTransaction), and the write connection goes
+// to those who asked for it meanwhile between two such transactions — as
+// many as the jobs that settle the workspace's rooms take at a time.
+const appWorkspaceLeavers = workspaceMembershipRevocationWindow
+
+// leaveAppWorkspace takes these people out of an app's workspace, as its
+// account would, appWorkspaceLeavers to a transaction.
+func leaveAppWorkspace(app core.App, workspace storedAppWorkspace, userIDs []string) error {
+	for len(userIDs) > 0 {
+		taken := min(len(userIDs), appWorkspaceLeavers)
+		if err := app.RunInTransaction(func(tx core.App) error {
+			return revokeWorkspaceMembershipsInTransaction(tx, workspace.AccountID, workspace.WorkspaceID, userIDs[:taken])
+		}); err != nil {
+			return err
+		}
+		userIDs = userIDs[taken:]
+	}
+	return nil
+}
+
 // readmitAppWorkspaceMembers lets back into an app's workspace those who
 // used the app there (they have its connection) and may again, as their
-// first opening let them in.
+// first opening let them in: into the workspace in short turns, then into
+// its teamspaces.
 func readmitAppWorkspaceMembers(app core.App, install storedAppInstall, workspace storedAppWorkspace, member map[string]bool,
 	mayHold func(tenancyKey, userID string) (bool, error)) error {
 	used := []string{}
@@ -251,33 +320,29 @@ func readmitAppWorkspaceMembers(app core.App, install storedAppInstall, workspac
 		Bind(dbx.Params{"install": install.ID, "tenancy": workspace.TenancyKey}).Column(&used); err != nil {
 		return err
 	}
-	connectionID := ""
+	back := []string{}
 	for _, userID := range used {
 		if member[userID] || userID == workspace.AccountID {
 			continue
 		}
-		back, err := mayHold(workspace.TenancyKey, userID)
+		may, err := mayHold(workspace.TenancyKey, userID)
 		if err != nil {
 			return err
 		}
-		if !back {
-			continue
+		if may {
+			back = append(back, userID)
 		}
-		if err := ensureAppWorkspaceMember(app, workspace, userID); err != nil {
-			return err
-		}
-		if connectionID == "" {
-			_, manifest, err := loadAppPackage(app, install.PackageHash)
-			if err != nil {
-				return err
-			}
-			if connectionID, err = appAccountConnection(app, install, manifest, workspace); err != nil {
-				return err
-			}
-		}
-		if err := joinAppTeamspaces(app, workspace, connectionID, userID); err != nil {
-			app.Logger().Warn("leafen app teamspace join failed", "install", install.ID, "error", err)
-		}
+	}
+	if len(back) == 0 {
+		return nil
+	}
+	if err := inAppWorkspaceTurns(app, back, func(tx core.App, userID string) error {
+		return ensureAppWorkspaceMember(tx, workspace, userID)
+	}); err != nil {
+		return err
+	}
+	if err := joinAppTeamspaces(app, workspace, back...); err != nil {
+		app.Logger().Warn("leafen app teamspace join failed", "install", install.ID, "error", err)
 	}
 	return nil
 }

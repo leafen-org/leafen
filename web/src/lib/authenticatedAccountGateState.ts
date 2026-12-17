@@ -7,6 +7,8 @@ import type {
 export interface AuthenticatedAccountGateTransport {
   readPasswordState(session: Session, signal?: AbortSignal): Promise<AccountPasswordState>;
   readLanguageState(session: Session, signal?: AbortSignal): Promise<AccountLanguageState>;
+  /** Whether the server takes no changes of its own now: a standby, one whose data moved, a paused primary. */
+  takesNoChanges(): Promise<boolean>;
 }
 
 export interface AuthenticatedAccountGateState {
@@ -34,7 +36,7 @@ export async function readAuthenticatedAccountGateState(
     transport.readPasswordState(session, signal),
     transport.readLanguageState(session, signal),
   ]);
-  return {
+  const state: AuthenticatedAccountGateState = {
     mustChangePassword: password.status === "fulfilled"
       ? password.value.mustChangePassword
       : false,
@@ -45,4 +47,19 @@ export async function readAuthenticatedAccountGateState(
     twoStepConfirmRequired: password.status === "fulfilled" ? password.value.twoStepConfirmRequired === true : false,
     language: language.status === "fulfilled" ? language.value : null,
   };
+  return withoutStepsNotKept(transport, state);
+}
+
+// A step the server can't keep isn't asked: a standby, a server whose data
+// moved and a paused primary refuse what it makes — the first workspace the
+// language is chosen for, a new password for the temporary one — and whoever
+// signs in there comes to look after the pair, so a step that never ended shut
+// them out just when the primary was down. It is asked at the next sign-in to
+// a server that keeps it. What the server itself holds a sign-in to stays: a
+// password nobody has chosen yet, 2-step verification.
+async function withoutStepsNotKept(transport: AuthenticatedAccountGateTransport, state: AuthenticatedAccountGateState) {
+  const password = state.mustChangePassword && !state.choosePassword;
+  const language = state.language !== null && !(state.language.languageOnboardingCompleted && state.language.languagePreference);
+  if (!(password || language) || !await transport.takesNoChanges().catch(() => false)) return state;
+  return { ...state, mustChangePassword: state.choosePassword, language: language ? null : state.language };
 }

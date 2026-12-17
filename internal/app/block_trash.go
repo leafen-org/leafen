@@ -228,7 +228,7 @@ func applyRecoverableBlockTrashUpdate(
 	root := &snapshot.Blocks[0]
 	if updatedParentID != parentID || updatedParentID != root.ParentID ||
 		updatedBlock.Type != root.Type {
-		return graphInputError(errorCodeGraphInvalid, "Check the recoverable block edit range.")
+		return graphRefused(errorCodeGraphInvalid, "Check the recoverable block edit.", "block %s keeps the type and parentId it had when it was deleted", root.ID)
 	}
 	root.Content = append(json.RawMessage(nil), updatedBlock.Content...)
 	if updatedTextSpans != nil {
@@ -362,102 +362,6 @@ func recoverableBlockTrashUsesIndependentLifecycle(block recoverableBlockTrashBl
 		return true
 	}
 	return false
-}
-
-func purgeExpiredRecoverableBlockTrash(app core.App, now int64) error {
-	if app.TxInfo() == nil {
-		return app.RunInTransaction(func(txApp core.App) error {
-			_, err := purgeExpiredRecoverableBlockTrashSlice(txApp, now)
-			return err
-		})
-	}
-	_, err := purgeExpiredRecoverableBlockTrashSlice(app, now)
-	return err
-}
-
-func purgeExpiredRecoverableBlockTrashSlice(app core.App, now int64) (int64, error) {
-	databaseRoot, databaseRootFound, err := databaseContainerTrashRootDue(app, now)
-	if err != nil {
-		return 0, err
-	}
-	// A block on a page a legal hold keeps stays in the trash while it does.
-	selection := `
-		SELECT [[root_block_id]],[[owner_id]],[[workspace_id]],[[page_id]]
-		FROM {{leafen_block_trash_tombstones}}
-		WHERE [[expires_at]] <= {:now} AND NOT EXISTS (
-			SELECT 1 FROM {{leafen_database_container_trash}} AS [[database_trash]]
-			WHERE [[database_trash]].[[root_block_id]]={{leafen_block_trash_tombstones}}.[[root_block_id]]
-		) AND NOT ` + legalHoldRetainsPageSQL(
-		"{{leafen_block_trash_tombstones}}.[[page_id]]", "{{leafen_block_trash_tombstones}}.[[workspace_id]]",
-	) + `
-		ORDER BY [[expires_at]],[[root_block_id]] LIMIT {:limit}`
-	limit := recoverableBlockTrashPurgeSize
-	params := dbx.Params{
-		"now": now, "limit": limit,
-		"ownerKind": productFileReferenceOwnerBlockTrash,
-	}
-	if databaseRootFound {
-		if err := deleteRecoverableDatabaseContainerTrashProjections(app, databaseRoot); err != nil {
-			return 0, err
-		}
-		selection = `
-			SELECT [[root_block_id]],[[owner_id]],[[workspace_id]],[[page_id]]
-			FROM {{leafen_block_trash_tombstones}}
-			WHERE [[root_block_id]]={:databaseRoot}`
-		limit = 1
-		params["limit"] = limit
-		params["databaseRoot"] = databaseRoot
-	}
-	expired := []struct {
-		RootBlockID string `db:"root_block_id"`
-		OwnerID     string `db:"owner_id"`
-		WorkspaceID string `db:"workspace_id"`
-		PageID      string `db:"page_id"`
-	}{}
-	if err := app.DB().NewQuery(selection).Bind(params).All(&expired); err != nil {
-		return 0, err
-	}
-	affected := []struct {
-		WorkspaceID string `db:"workspace_id"`
-		FileID      string `db:"file_id"`
-	}{}
-	if err := app.DB().NewQuery(`
-		WITH [[expired]] AS (` + selection + `)
-		SELECT DISTINCT [[reference]].[[workspace_id]],[[reference]].[[file_id]]
-		FROM [[expired]]
-		JOIN {{leafen_file_references}} AS [[reference]]
-			ON [[reference]].[[workspace_id]]=[[expired]].[[workspace_id]]
-			AND [[reference]].[[page_id]]=[[expired]].[[page_id]]
-			AND [[reference]].[[owner_kind]]={:ownerKind}
-			AND [[reference]].[[owner_id]]=[[expired]].[[root_block_id]]
-	`).Bind(params).All(&affected); err != nil {
-		return 0, err
-	}
-	result, err := app.DB().NewQuery(`
-		DELETE FROM {{leafen_block_trash_tombstones}}
-		WHERE [[root_block_id]] IN (
-			SELECT [[root_block_id]] FROM (` + selection + `)
-		)
-	`).Bind(params).Execute()
-	if err != nil {
-		return 0, err
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return 0, err
-	}
-	byWorkspace := map[string][]string{}
-	for _, reference := range affected {
-		byWorkspace[reference.WorkspaceID] = append(
-			byWorkspace[reference.WorkspaceID], reference.FileID,
-		)
-	}
-	for workspaceID, fileIDs := range byWorkspace {
-		if err := reconcileProductFileReferenceLifecycle(app, workspaceID, fileIDs); err != nil {
-			return 0, err
-		}
-	}
-	return changed, nil
 }
 
 func loadRecoverableBlockTrash(

@@ -76,6 +76,7 @@
     "invitedNoMailDetail": "Questo server non invia email, quindi passa il link di invito con \"Copia link di invito\" nella riga corrispondente.",
     "inviteMailNoLinkDetail": "Questo server non ha un indirizzo pubblico, quindi l'email non contiene alcun link: condividilo con \"Copia link di invito\" nella riga corrispondente.",
     "inviteMailLimitedDetail": "È stato superato il limite di email di invito, quindi non è stata inviata alcuna email: condividi il link di invito con \"Copia link di invito\" nella riga corrispondente.",
+    "inviteMailLaterDetail": "È stato superato il limite di email di invito, quindi il messaggio partirà più tardi, intorno a {{time}}. Per raggiungerli prima, condividi il link di invito con «Copia link di invito» nella loro riga.",
     "inviteMailFailedDetail": "Non è stato possibile inviare l'email di invito, quindi condividi il link di invito con \"Copia link di invito\" nella riga corrispondente."
   },
   "user": "Utente",
@@ -111,7 +112,7 @@
     "unknown": "Condividi o pubblica sul web"
   },
   "landingBanner": {
-    "text": "I nuovi membri dello spazio di lavoro iniziano da questa pagina",
+    "text": "Le persone che inviti vedono questa pagina per prima",
     "change": "Modifica pagina"
   },
   "siteBanner": {
@@ -121,6 +122,7 @@
   },
   "siteReach": {
     "loopback": "Si apre solo su questo computer; per ora nessun altro può vederlo.",
+    "loopback_away": "Si apre solo sul computer su cui gira Leafen; nessun altro può ancora vederlo.",
     "home": "Si apre solo su questa rete; per ora nessuno all'esterno può vederlo."
   },
   "requestEdit": "Richiedi permesso di modifica",
@@ -130,12 +132,12 @@
   "editRequest_not-found": "Impossibile trovare questa pagina.",
   "editRequest_failed": "Impossibile inviare la richiesta. Riprova.",
   "guestInviteNeedsApproval": "Solo i proprietari dello spazio di lavoro possono invitare ospiti. Chiedi a un proprietario di aggiungerli.",
-  "requestGuestInvite": "Chiedi a un proprietario",
-  "guestInviteRequested": "Hai chiesto a un proprietario di invitare {{name}}",
+  "guestInviteRequested": "Accesso richiesto per {{name}}",
   "inviteFailed": "Impossibile elaborare l'invito",
   "inviteFailedOk": "Ok",
   "email": "Invitato via email",
   "emailNotSent": "Nessuna email inviata",
+  "emailLater": "Email inviata intorno a {{time}}",
   "emailNoLink": "L'email non contiene link",
   "fullAccessDescription": "Modifica, suggerisci, commenta e condividi",
   "canEditDescription": "Modifica, suggerisci e commenta",
@@ -287,7 +289,9 @@
   "discardInvite": "Sì",
   "keepInvite": "Annulla",
   "appManaged": "Gestito dall'app",
+  "platformManaged": "Gestito dall'app",
   "openApp": "Apri app",
+  "platformOpen": "Apri app",
   "copiedRestrictedPageLink": "Link copiato. Solo chi ha già accesso può aprirlo.",
   "copiedPageLinkWebLinkOn": "Link copiato. Solo chi ha già accesso può aprirlo — per il link pubblico, usa Copia link in Condividi.",
   "copiedPrivatePageLink": "Link copiato. Solo tu puoi aprirlo finché non condividi la pagina.",
@@ -380,5 +384,45 @@
   "shareOffline": {
     "title": "Nessuna connessione al server",
     "body": "La condivisione e la pubblicazione si potranno modificare una volta riconnesso."
+  },
+  "splitBand": {
+    "blockMove": "Uno spostamento tra questa pagina e {{other}} non è riuscito e non è stato possibile annullarlo, quindi l'amministratore del server lo ha lasciato così com'era.",
+    "workspaceMove": "Lo spostamento di questa pagina in un altro spazio di lavoro non è riuscito e non è stato possibile annullarlo, quindi l'amministratore del server lo ha lasciato così com'era.",
+    "blockMoveGivenUp": "Lo spostamento dei blocchi tra questa pagina e {{other}} non è riuscito e non è stato possibile ripristinarli tutti. I blocchi sono rimasti così:",
+    "blockCopyGivenUp": "La copia dei blocchi in questa pagina non è riuscita e non è stato possibile rimuovere tutti i blocchi copiati. Questi sono rimasti:",
+    "moveStopped": "Lo spostamento non è riuscito e non è stato possibile ripristinare tutto. Ancora alla fine di {{place}}: {{parts}}",
+    "copyStopped": "La copia non è riuscita e non è stato possibile rimuovere tutto ciò che è stato copiato. Ancora in {{place}}: {{parts}}",
+    "side": "In {{place}}: {{parts}}",
+    "sideLast": "Alla fine di {{place}}: {{parts}}",
+    "otherPage": "un'altra pagina",
+    "otherWorkspace": "un altro spazio di lavoro",
+    "untitledPage": "Nuova pagina",
+    "untitledWorkspace": "Spazio di lavoro senza titolo",
+    "databaseGroup": "{{parts}} di «{{name}}»",
+    "databaseGroupUnnamed": "{{parts}} di un database",
+    "part": {
+      "blocks_one": "{{count}} blocco",
+      "blocks_many": "{{count}} blocchi",
+      "blocks_other": "{{count}} blocchi",
+      "database": "il database stesso",
+      "views_one": "{{count}} visualizzazione",
+      "views_many": "{{count}} visualizzazioni",
+      "views_other": "{{count}} visualizzazioni",
+      "properties_one": "{{count}} proprietà",
+      "properties_many": "{{count}} proprietà",
+      "properties_other": "{{count}} proprietà",
+      "rows_one": "{{count}} riga",
+      "rows_many": "{{count}} righe",
+      "rows_other": "{{count}} righe",
+      "databaseParts_one": "{{count}} altra parte",
+      "databaseParts_many": "{{count}} altre parti",
+      "databaseParts_other": "{{count}} altre parti",
+      "pages": "le pagine",
+      "content": "contenuto della pagina",
+      "comments": "commenti",
+      "databases": "database",
+      "files": "file",
+      "other": "altri record"
+    }
   }
 }

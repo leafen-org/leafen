@@ -23,6 +23,7 @@
   "loading": "Taken laden…",
   "failed": "Kon taken niet laden.",
   "tryAgain": "Probeer het opnieuw",
+  "viewsFailed": "Je opgeslagen weergaven konden niet worden geladen. Dit is de standaardweergave.",
   "couldntSave": "Kon niet opslaan.",
   "orderFull": "Deze weergave kan geen handmatig geplaatste taken meer bevatten, dus deze plaats is niet opgeslagen.",
   "couldntCreate": "Kon de taak niet aanmaken",

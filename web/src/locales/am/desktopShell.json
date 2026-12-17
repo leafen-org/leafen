@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "ፋይል",
-      "closeWindow": "መስኮት ዝጋ"
+      "closeWindow": "መስኮት ዝጋ",
+      "switchService": "አገልግሎት ቀይር",
+      "openOnWeb": "በድር ክፈት",
+      "print": "አትም…"
     },
     "edit": {
       "title": "አርትዕ",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "እይታ",
-      "developerTools": "የገንቢ መሣሪያዎችን ቀያይር"
+      "reload": "እንደገና ጫን",
+      "forceReload": "በኃይል እንደገና ጫን",
+      "developerTools": "የገንቢ መሣሪያዎችን ቀያይር",
+      "sidebar": "የጎን አሞሌ አሳይ/ደብቅ",
+      "zoomIn": "አጉላ",
+      "zoomOut": "አሳንስ",
+      "actualSize": "ትክክለኛ መጠን",
+      "fullScreen": "ወደ ሙሉ ማያ ገጽ ቀያይር"
+    },
+    "history": {
+      "title": "ታሪክ",
+      "back": "ተመለስ",
+      "forward": "ወደፊት"
     },
     "window": {
       "title": "መስኮት",
@@ -73,7 +88,14 @@
     "keepInBackground": "በበስተጀርባ አቆይ",
     "showImmediately": "ወዲያውኑ አሳይ"
   },
+  "caption": {
+    "minimize": "አሳንስ",
+    "maximize": "አስፋ",
+    "restore": "መመለስ",
+    "close": "ዝጋ"
+  },
   "text": {
+    "menu": "የጽሑፍ ምናሌ",
     "addToDictionary": "ወደ መዝገበ ቃላት አክል",
     "disableSpellCheck": "የአጻጻፍ ማረምን አሰናክል",
     "enableSpellCheck": "የአጻጻፍ ማረምን አንቃ",
@@ -94,6 +116,11 @@
     "format": "ቅርጸት፦",
     "allFiles": "ሁሉም ፋይሎች"
   },
+  "page": {
+    "leaveAsk": "ከዚህ ገጽ መውጣት እንደሚፈልጉ እርግጠኛ ነዎት?",
+    "leave": "ከገጹ ይውጡ",
+    "stay": "በገጹ ይቆዩ"
+  },
   "fatal": {
     "windowFailed": "Leafen መስኮቱን ሊከፍት አልቻለም፦ {{error}}",
     "webviewMissing": "Leafen መስኮቱን ለመክፈት Microsoft Edge WebView2 Runtime ያስፈልገዋል። የሚያቀርበውን ገጽ ለመክፈት እሺ ይምረጡ፣ ይጫኑት እና Leafenን እንደገና ይክፈቱ።"
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen የእርስዎን አካባቢ የሚጠቀመው ለአንድ ቦታ “የአሁኑ አካባቢ”ን ሲመርጡ ብቻ ነው።",
     "camera": "Leafen ካሜራውን የሚጠቀመው የአገልጋይን QR ኮድ ለመቃኘት ሲመርጡ ብቻ ነው።",
-    "faceId": "Leafen Face ID የሚጠቀመው በዚህ ስልክ ላይ ወደሚገኘው Leafen እንደገና ሲገቡ ብቻ ነው።"
+    "microphone": "Leafen ማይክሮፎኑን የሚጠቀመው እየተጠቀሙበት ያለው ስክሪን ሲጠይቀው ብቻ ነው — ለምሳሌ በመልእክተኛው ውስጥ ክሊፕ ወይም ሀድል፣ ወይም ድምጽ የሚቀርጽ አፕ።",
+    "computerCamera": "Leafen ካሜራውን የሚጠቀመው እየተጠቀሙበት ያለው ስክሪን ሲጠይቀው ብቻ ነው — ለምሳሌ በመልእክተኛው ውስጥ የቪዲዮ ክሊፕ ወይም ሀድል፣ ወይም ካሜራውን የሚጠቀም አፕ።"
+  },
+  "phonePush": {
+    "newNotice": "አዲስ ማሳወቂያ"
   }
 }

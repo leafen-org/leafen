@@ -2,6 +2,7 @@
   "loading": "Yükleniyor",
   "startingOnDevice": "Leafen bu cihazda başlatılıyor…",
   "updatingOnDevice": "Leafen bu cihazda güncelleniyor…",
+  "waitingOnDevice": "Başka bir programın Leafen verileriyle işini bitirmesi bekleniyor…",
   "keychainAsking": "macOS, Leafen'ın anahtar zincirinizi kullanıp kullanamayacağını soruyor. Devam etmek için orada yanıtlayın.",
   "appUpdate": {
     "ready": "Leafen {{version}} hazır. Uygulamayı yeniden başlattığınızda uygulanır.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} yayınlandı. Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez: uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
     "insideZip": "Leafen {{version}} yayınlandı. Zip’inin içinden açılan Leafen kendini güncelleyemez: zip’i çıkarın, ardından Leafen’i çıkarılan klasörden açın.",
     "folderLocked": "Leafen {{version}} yayınlandı. Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremez; bu yüzden yeni sürümü indirip onun yerine koyun.",
+    "update": "Güncelle",
+    "serverNewer": "Bu sunucu Leafen {{version}} sürümünü çalıştırıyor. Yeni özelliklerini ve bağlantılarını kullanabilmek için uygulamayı güncelleyin.",
+    "serverNewerHere": "Bu sunucu, bu uygulamadan daha yeni olan Leafen {{version}} sürümünü çalıştırıyor. Uygulamayı güncellemek bu adresi açabilir.",
+    "serverNewerNone": "Bu sunucu Leafen {{version}} sürümünü çalıştırıyor. Bu uygulamanın daha yeni bir sürümü henüz mevcut değil.",
     "dismiss": "Kapat"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Leafen burada yalnızca güvenli bir adrese (https://) bağlandığı için {{host}} adresine ulaşamıyor. Sunucunun https adresini girin.",
         "otherServer": "{{host}} başka bir Leafen sunucusu. Bu sunucunun yeni adresini girin.",
         "unproven": "{{host}}'un bu sunucu olduğunu göstermedi, bu yüzden bu sekme oraya hiçbir şey göndermedi. Adresi bir yöneticiyle kontrol edin.",
+        "locked": "Bu cihazda geçiş parolanızla kilitlenmiş değişiklikler {{host}} adresine birlikte gidemez. Onları da taşımak için önce kilidini açın ya da onlar olmadan devam etmek için tekrar basın.",
+        "services": "Bu tarayıcıda çevrimdışı değiştirilen dosyalar henüz sunucuda değil. Bu adreste kalırlar ve {{host}} adresine birlikte gidemezler. Onlar olmadan devam etmek için tekrar basın.",
         "unsent": "Bu sekmedeki değişikliklerin bir kısmı henüz {{host}} adresine ulaşmadı. Tekrar deneyin; o zamana kadar bu sekmede kalırlar.",
         "failed": "Bu sayfa {{host}} adresinde açılamadı. Tekrar deneyin."
       }

@@ -76,8 +76,6 @@ func pageHistoryBlockChangeText(app core.App) bool {
 	if transaction == nil || pageHistoryTypingBeforeBlockChange(app) {
 		return false
 	}
-	writeLookupMemos.Lock()
-	defer writeLookupMemos.Unlock()
-	_, kept := writeLookupMemos.byTransaction[transaction]
+	_, kept := writeLookupMemos.find(transaction)
 	return kept
 }

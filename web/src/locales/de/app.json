@@ -2,6 +2,7 @@
   "loading": "Lädt",
   "startingOnDevice": "Leafen wird auf diesem Gerät gestartet …",
   "updatingOnDevice": "Leafen wird auf diesem Gerät aktualisiert…",
+  "waitingOnDevice": "Warten, bis ein anderes Programm mit den Daten von Leafen fertig ist…",
   "keychainAsking": "macOS fragt, ob Leafen deinen Schlüsselbund verwenden darf. Antworte dort, um fortzufahren.",
   "appUpdate": {
     "ready": "Leafen {{version}} ist bereit. Die Aktualisierung wird übernommen, sobald du die App neu startest.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} ist verfügbar. Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren: Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
     "insideZip": "Leafen {{version}} ist verfügbar. Wenn du Leafen aus seiner ZIP-Datei heraus öffnest, kann es sich nicht selbst aktualisieren: Entpacke die ZIP-Datei und öffne Leafen anschließend aus dem entpackten Ordner.",
     "folderLocked": "Leafen {{version}} ist verfügbar. Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern. Lade daher die neue Version herunter und ersetze die alte.",
+    "update": "Aktualisieren",
+    "serverNewer": "Dieser Server verwendet Leafen {{version}}. Aktualisiere die App, um mit den neuen Funktionen und Links Schritt zu halten.",
+    "serverNewerHere": "Dieser Server verwendet Leafen {{version}}, neuer als diese App. Ein Update der App kann diese Adresse öffnen.",
+    "serverNewerNone": "Dieser Server verwendet Leafen {{version}}. Es ist noch keine neuere Version dieser App verfügbar.",
     "dismiss": "Verwerfen"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Leafen verbindet sich hier nur über eine sichere Adresse (https://) und kann {{host}} daher nicht erreichen. Gib die HTTPS-Adresse des Servers ein.",
         "otherServer": "{{host}} ist ein anderer Leafen-Server. Gib die neue Adresse dieses Servers ein.",
         "unproven": "{{host}} hat nicht gezeigt, dass es dieser Server ist, daher hat dieser Tab nichts dorthin gesendet. Überprüfe die Adresse mit einem Administrator.",
+        "locked": "Mit deiner Passphrase gesperrte Änderungen auf diesem Gerät können nicht zu {{host}} mitgenommen werden. Entsperre sie zuerst, um sie mitzunehmen, oder klicke erneut, um ohne sie fortzufahren.",
+        "services": "Offline in diesem Browser geänderte Dateien sind noch nicht auf dem Server. Sie bleiben unter dieser Adresse und können nicht zu {{host}} mitgenommen werden. Klicke erneut, um ohne sie fortzufahren.",
         "unsent": "Einige Änderungen dieses Tabs haben {{host}} noch nicht erreicht. Versuche es erneut; bis dahin bleiben sie in diesem Tab.",
         "failed": "Diese Seite konnte bei {{host}} nicht geöffnet werden. Versuche es erneut."
       }

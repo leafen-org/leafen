@@ -31,8 +31,6 @@
     "donut": "Donut",
     "number": "Tal"
   },
-  "dateRangeDays_one": "{{count}} dag",
-  "dateRangeDays_other": "{{count}} dage",
   "empty": "Tom",
   "legend": "Forklaring",
   "missingProperty": "den gemte egenskab",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Intet at vise i diagrammet endnu",
   "noGroupPropertyDesc": "Tilføj en egenskab af typen Vælg, Status, Person, Afkrydsningsfelt, Dato, Tal eller Tekst for at gruppere dette diagram.",
   "total": "Total",
+  "donutCenterNames": {
+    "sum": "Sum af {{property}}",
+    "average": "Gennemsnitlig {{property}}",
+    "median": "Median {{property}}",
+    "min": "Laveste {{property}}",
+    "max": "Højeste {{property}}",
+    "unique": "Unikke {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} kan ikke beregnes ud fra {{property}}. Vælg en kompatibel egenskab eller beregning.",
   "unsupportedAggregateTitle": "Denne diagramberegning er ikke tilgængelig",
   "untitledProperty": "Ikke navngivet",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagram",
   "editChart": "Rediger diagram",
   "chartSettings": "Diagramindstillinger",
-  "valueOfProperty": "{{aggregate}} af {{property}}",
+  "valueOfProperty": "{{property}} af {{aggregate}}",
   "numberTitle": "{{aggregate}} af {{property}}",
   "dateBy": {
     "relative": "Relativ",

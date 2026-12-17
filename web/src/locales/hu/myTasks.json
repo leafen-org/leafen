@@ -23,6 +23,7 @@
   "loading": "Feladatok betöltése…",
   "failed": "Nem sikerült betölteni a feladatokat.",
   "tryAgain": "Újrapróbálás",
+  "viewsFailed": "A mentett nézeteket nem sikerült betölteni. Ez az alapértelmezett nézet.",
   "couldntSave": "Nem sikerült menteni.",
   "orderFull": "Ez a nézet nem tud több kézzel elhelyezett feladatot megtartani, ezért ezt a helyet nem mentettük.",
   "couldntCreate": "Nem sikerült létrehozni a feladatot",

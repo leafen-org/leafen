@@ -10,7 +10,7 @@ import (
 
 // requeueSearchKoreanMorphemes is migration 935's content: the index's
 // entries holding Hangul, made before the index held the morphemes of words
-// of Korean (workspace_search_korean.go), are made again — a page whose
+// of Korean (internal/searchengine/korean.go), are made again — a page whose
 // title, body or one of whose chunks holds a syllable of Hangul — so a word
 // is found by its morphemes in what was written before too. Their chunks are
 // written again, as the rule their grams were made by is part of what a

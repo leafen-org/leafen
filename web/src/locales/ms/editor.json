@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Tidak dapat mencipta pangkalan data",
   "pasteRefused": "Kandungan papan keratan ini terlalu besar, terlalu bertingkat atau tidak disokong. Tiada apa-apa ditampal. Salin bahagian yang lebih kecil dan cuba lagi.",
+  "pasteTooLarge": "Tiada apa-apa yang ditampal: satu tampalan mengambil sehingga {{lines}} baris. Tampalkan dalam beberapa bahagian, atau import sebagai fail.",
+  "pasteLimits": "Lihat had",
   "starter": {
     "getStarted": "Mulakan",
     "region": "Permulaan halaman",

@@ -22,7 +22,9 @@ import (
 // connection is given, as the answer writes it (compact JSON, its text
 // unescaped, in UTF-16 units as an agent's client counts), naming the
 // server's program (asServerProgram). What a group's
-// own answer opens with isn't in it.
+// own answer opens with isn't in it. A mounted service's tools add their
+// groups to the map of a connection that lists them, each line held to a
+// group's own length (service_agent_tool_groups.go).
 
 // nativeOperationsMapBudget is the map's budget, in characters.
 const nativeOperationsMapBudget = 2_600 * 4

@@ -43,6 +43,7 @@ import cardStyles from "./AutomationConditionCard.module.css";
 import "./automationPhoneSheet.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
+import { automationPropertyOrder } from "@/components/automation/automationActionModel";
 
 /**
  * A database's automations in a phone's sheet: "‹ 자동화", a search, a white
@@ -222,7 +223,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
     ...(!has({ type: "row_added" }) ? [{ key: "row_added", icon: <Plus size="regular" />, label: t("databaseView:automationPageAddedDone"), more: false }] : []),
     ...(!conditions.length && draftTrigger.type === "events" ? [{ key: "schedule", icon: <RepeatIcon size="regular" />, label: t("databaseView:automationEvery"), more: false }] : []),
     ...triggerProperties.filter((property) => isDatabaseAutomationListedProperty(property) && !has({ type: "property_edited", propertyId: property.id }))
-      .map((property) => ({ key: `property:${property.id}`, icon: <PropertyIcon property={property} size="regular" />, label: labelOf(property.id),
+      .sort(automationPropertyOrder).map((property) => ({ key: `property:${property.id}`, icon: <PropertyIcon property={property} size="regular" />, label: labelOf(property.id),
         more: triggerConditionKind(property) !== "none" })),
   ].filter((choice) => choice.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   // Its marks grey (rgb(142, 139, 134)).

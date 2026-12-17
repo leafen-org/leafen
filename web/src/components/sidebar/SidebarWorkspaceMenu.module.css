@@ -20,7 +20,11 @@
   flex-direction: column;
   /* 300px whatever the sidebar's width, over the page beside it. */
   width: min(300px, calc(100vw - 16px));
+  /* Never past the window: its accounts' list gives way first
+     (.workspaceMenuAccounts), and in a window too low for the rest the whole
+     menu scrolls. */
   max-height: calc(100vh - 60px);
+  overflow-y: auto;
   /* 8px in all round, a 36px head and 8px either side of each line.
      */
   padding: 8px;
@@ -30,6 +34,26 @@
 }
 .workspaceMenu > * {
   flex: 0 0 auto;
+}
+.workspaceMenu > .workspaceMenuRows {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.workspaceMenuRows > * {
+  flex: 0 0 auto;
+}
+/* The accounts and their workspaces, one list of about ten lines that rolls,
+   its scrollbar at the menu's edge; two lines at least in a low window. It
+   reaches both edges, so the ring round a row the keys are on isn't cut. */
+.workspaceMenuRows > .workspaceMenuAccounts {
+  flex: 0 1 auto;
+  min-height: 56px;
+  max-height: min(273px, 70vh);
+  margin-inline: -8px;
+  padding-inline: 8px;
+  overflow-y: auto;
 }
 .workspaceMenuAccount {
   display: grid;
@@ -191,12 +215,9 @@
 }
 /* An account group: the account's email in
    small grey letters with its "…", then its workspaces. */
-/* The accounts' list rolls past about ten lines, the rows around it staying. */
 .profileGroup {
   position: relative;
   display: flex;
-  max-height: 273px;
-  overflow-y: auto;
   flex-direction: column;
 }
 .profileGroup + .profileGroup {

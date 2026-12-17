@@ -52,6 +52,7 @@
     "left": "Poistui tiimitilasta",
     "joinedName": "Liityit tiimitilaan {{name}}",
     "leftName": "Poistuit tiimitilasta {{name}}",
+    "leftKeptByGroups": "Olet edelleen tiimitilassa {{name}} ryhmän {{groupNames}} kautta.",
     "duplicated": "Kopioitu tiimitila"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Kaikki työtilan jäsenet kuuluvat sen oletustiimitilaan, joten siitä ei voi poistaa ketään.",
     "lastOwner": "Tiimitilassa on oltava vähintään yksi omistaja. Määritä ensin joku muu omistajaksi.",
     "defaultRequired": "Työtilassa on säilytettävä vähintään yksi oletustiimitila.",
-    "conflict": "Tiimitila muuttui sillä välin. Tarkista se ja yritä uudelleen."
+    "conflict": "Tiimitila muuttui sillä välin. Tarkista se ja yritä uudelleen.",
+    "membersDenied": "Et voi muuttaa tämän tiimitilan jäseniä. Pyydä yhtä sen omistajista.",
+    "archiveDenied": "Vain tämän tiimitilan omistajat voivat arkistoida tai palauttaa sen. Pyydä yhtä heistä.",
+    "defaultDenied": "Vain työtilan omistaja, joka omistaa tämän tiimitilan, voi tehdä siitä oletustiimitilan.",
+    "accessDenied": "Vain tämän tiimitilan omistajat voivat muuttaa sen käyttöoikeustasoa. Pyydä yhtä heistä.",
+    "settingsDenied": "Et voi muuttaa tämän tiimitilan asetuksia tai poistaa sitä. Pyydä yhtä sen omistajista.",
+    "joinDenied": "Et voi liittyä tähän tiimitilaan suoraan. Pyydä yhtä sen omistajista.",
+    "requestDenied": "Tämä tiimitila ei ota vastaan liittymispyyntöjä.",
+    "leaveDenied": "Olet tässä tiimitilassa ryhmän kautta, joten et voi poistua siitä."
   },
   "memberList": {
     "search": "Hae jäseniä",

@@ -126,7 +126,7 @@ func admitBlockMoveOf(
 	operation, ok := normalizeBlockMoveOperation(input.Operation)
 	landing, err := blockMoveArrival(input, sourcePageID, blockID)
 	if err == nil && (!ok || input.WithoutContent && operation != blockMoveOperationCopy) {
-		err = errBlockMoveInvalid
+		err = blockMoveRefused("%s", blockMoveOperationProblem(input))
 	}
 	if err != nil {
 		return blockMoveAdmission{}, err
@@ -360,10 +360,7 @@ func admitBlockMoveOf(
 			return err
 		}
 		for _, moved := range roots {
-			target := moved.ID
-			if moved.ID == blockID {
-				target = targetRootBlockID
-			}
+			target := blockMoveRootTarget(input.Operation, moved.ID, blockID, targetRootBlockID)
 			if body || copyChildren {
 				target = ""
 			}
@@ -415,7 +412,7 @@ func loadBlockMoveJobByID(app core.App, jobID, actorID string) (storedBlockMoveJ
 	return job, err
 }
 
-func blockMoveResponseForJob(app core.App, job storedBlockMoveJob, duplicate bool) (blockMoveResponse, error) {
+func blockMoveJobState(app core.App, job storedBlockMoveJob, duplicate bool) (blockMoveResponse, error) {
 	status := blockMoveStatusPending
 	if job.Status == durableJobStatusCompleted {
 		status = blockMoveStatusCompleted

@@ -1,10 +1,13 @@
+import { PeopleSearchFailed } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
-import { useId, useMemo, useRef, useState } from "react";
+import { usePrincipalSearch, withPrincipalsFound } from "@/components/people/usePrincipalSearch";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LinkIcon, X, XMarkIcon } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
+import { createTeamspaceApi } from "@/teamspaceApi";
 import type { TeamspaceMemberRole, TeamspacePrincipalOption } from "@/teamspaceWire.generated";
 import { teamspaceGlyph } from "./KeptIconGlyph";
 import { TeamspaceRoleMenu } from "./TeamspaceRoleMenu";
@@ -46,9 +49,13 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
   const members = new Set(controller.members.map(keyOf));
   const chosenKeys = new Set(chosen.map(keyOf));
   const normalized = query.trim().toLocaleLowerCase();
-  const candidates = useMemo(() => normalized ? controller.principalOptions.filter((option) => (
-    !members.has(keyOf(option)) && !chosenKeys.has(keyOf(option)) && option.label.toLocaleLowerCase().includes(normalized)
-  )).slice(0, 8) : [], [normalized, controller.principalOptions, controller.members, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Those past the ones the members' read gives are looked for by what is typed.
+  const past = usePrincipalSearch({ typed: query, partial: Boolean(selected && controller.principalCursor),
+    find: async (words, signal) => (await createTeamspaceApi().readTeamspaceManagement(controller.session, controller.workspaceId, selected!.id,
+      { principalQuery: words }, signal)).principalOptions });
+  const candidates = normalized ? withPrincipalsFound(controller.principalOptions, past.people).filter((option) => (
+    !members.has(keyOf(option)) && !chosenKeys.has(keyOf(option)) && (option.label.toLocaleLowerCase().includes(normalized) || past.holds(option))
+  )).slice(0, 8) : [];
 
   function choose(option: TeamspacePrincipalOption) {
     setChosen((current) => [...current, option]);
@@ -120,9 +127,10 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
               ? <PersonAvatar className={styles.avatar} userId={option.principalId} name={option.label} size={26} />
               : <span className={styles.avatar} aria-hidden="true">{nameInitial(option.label)}</span>}
             <span>{option.label}</span>
-          </div>) : controller.managementRead ? <div className={styles.empty}>{t("inviteDialog.noMatch")}</div>
+          </div>) : past.waiting || past.search.failed ? null : controller.managementRead ? <div className={styles.empty}>{t("inviteDialog.noMatch")}</div>
             // Who may be chosen comes from the members' read: its failure, not "no match", with a way to read again.
             : controller.readFailed ? <ReadFailed message={controller.readFailed} onRetry={controller.readManagementAgain} /> : null}
+          <PeopleSearchFailed search={past.search} />
         </div> : null}
         <div className={styles.inviteFoot}>
           {inviteLink.address ? (

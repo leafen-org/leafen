@@ -7,14 +7,13 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerEnterpriseDLPRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+"/organizations/{organizationId}/dlp", getDLPPolicy)
 	event.Router.PUT(leafen.APIRoot+"/organizations/{organizationId}/dlp", updateDLPPolicy).
-		Bind(apis.BodyLimit(leafen.DLPMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.DLPMaxBodyBytes))
 }
 
 // getDLPPolicy answers the policy to whoever manages it, and to a
@@ -39,7 +38,7 @@ func updateDLPPolicy(event *core.RequestEvent) error {
 	}
 	input := leafen.DLPPolicyInput{}
 	if err := event.BindBody(&input); err != nil {
-		return dlpManagementError(event, leafen.ErrDLPPolicyInvalid, "policy-bind")
+		return dlpManagementError(event, leafen.BodyRefusal(leafen.ErrDLPPolicyInvalid, "DLP policy", err), "policy-bind")
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
@@ -101,7 +100,8 @@ func dlpManagementError(event *core.RequestEvent, err error, stage string) error
 	code := leafen.ErrorCodeDLPUnavailable
 	message := "Couldn't process the DLP policy."
 	if errors.Is(err, leafen.ErrDLPPolicyInvalid) {
-		status, code, message = http.StatusBadRequest, leafen.ErrorCodeDLPPolicyInvalid, "Check the DLP policy."
+		status, code, message = http.StatusBadRequest, leafen.ErrorCodeDLPPolicyInvalid,
+			leafen.RefusalMessage("Check the DLP policy.", leafen.RefusalReason(err))
 	} else if leafen.IsPermissionDenied(err) {
 		status, code, message = leafen.OrganizationRefusal(err)
 	}

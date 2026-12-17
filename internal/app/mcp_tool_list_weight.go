@@ -19,8 +19,9 @@ import (
 // descriptions where it comes first, in the order of its properties' names,
 // and the later ones say where that is. A tool's description, likewise,
 // leaves to its fields' own descriptions what they say (a default, a
-// cursor, what a switch adds), and to the server's instructions what they
-// say for every tool.
+// cursor, what a switch adds), to the server's instructions what they say
+// for every tool, and to a refusal what it tells a call that went wrong: a
+// field says how it is written and what it does, not every way it is refused.
 
 // mcpListedSchema is a tool's input schema as tools/list gives it, and
 // whether it differs from the tool's own.

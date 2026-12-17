@@ -3,7 +3,6 @@ package app
 import (
 	"slices"
 	"strings"
-	"unicode"
 )
 
 // A search's keywords are read in one place, which every search asks — the
@@ -14,8 +13,8 @@ import (
 // written without spaces. Every other word is the start of a word, of its
 // stem, or of a part of a word of letters and digits ("4291" finds
 // "Tarvo4291"), or, an English word, a word of its stem ("runs" finds
-// "running": search_english_stem.go), and a word of a script written without spaces is found
-// anywhere in a run of it (workspace_search_language.go); a number's word is
+// "running"), and a word of a script written without spaces is found
+// anywhere in a run of it (internal/searchengine); a number's word is
 // a word or such a part whole, the last word typed in a title its start too
 // (searchNumberWord). A page matches all
 // of them, or, listed after those, every phrase and some of the other words,
@@ -176,18 +175,6 @@ func workspaceSearchQuote(r rune) bool {
 	return r == '"' || r == '“' || r == '”'
 }
 
-func workspaceSearchWords(text string) []string {
-	words := []string{}
-	for _, part := range strings.FieldsFunc(text, func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsMark(r)
-	}) {
-		if part = strings.TrimSpace(part); part != "" {
-			words = append(words, part)
-		}
-	}
-	return words
-}
-
 // workspaceSearchPlainText is the keywords without their quotes, which a
 // title holds when it matches them.
 func workspaceSearchPlainText(query string) string {
@@ -267,7 +254,7 @@ func (text workspaceSearchText) holdsRun(run []string) bool {
 }
 
 // holdsWord is whether the text has a word starting with the keyword or, an
-// English one, a word of its stem (search_english_stem.go); one of a script
+// English one, a word of its stem (internal/searchengine/english.go); one of a script
 // written without spaces anywhere in a word, one of Hangul anywhere in a run
 // of it joined across its spaces; a number's word or part whole, or, the
 // title start in a title, its start.
@@ -414,18 +401,6 @@ func (keywords workspaceSearchKeywords) holdsAny(text string) bool {
 		}
 	}
 	return false
-}
-
-// searchPairedWord is whether a word is of a script written without spaces
-// alone, which the index finds anywhere in a run of it.
-func searchPairedWord(word string) bool {
-	clusters := searchClusters(word)
-	for _, cluster := range clusters {
-		if !searchPairedCluster(cluster) {
-			return false
-		}
-	}
-	return len(clusters) > 0
 }
 
 // workspaceSearchFoundByTitle is whether a found page was found by its title:

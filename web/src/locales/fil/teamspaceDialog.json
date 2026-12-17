@@ -52,6 +52,7 @@
     "left": "Umalis sa teamspace",
     "joinedName": "Sumali sa {{name}}",
     "leftName": "Umalis sa {{name}}",
+    "leftKeptByGroups": "Nasa {{name}} ka pa rin sa pamamagitan ng group na {{groupNames}}.",
     "duplicated": "Na-duplicate ang teamspace"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Ang lahat ng tao sa workspace ay nasa default teamspace nito, kaya walang sinuman ang maaaring alisin mula rito.",
     "lastOwner": "Kailangan ng teamspace ng hindi bababa sa isang may-ari. Gawing may-ari muna ang ibang tao.",
     "defaultRequired": "Kailangang magtabi ang isang workspace ng kahit isang default teamspace.",
-    "conflict": "Samantala, nagbago ang teamspace. Tingnan ito at subukang muli."
+    "conflict": "Samantala, nagbago ang teamspace. Tingnan ito at subukang muli.",
+    "membersDenied": "Hindi mo mababago ang mga miyembro ng teamspace na ito. Tanungin ang isa sa mga owner nito.",
+    "archiveDenied": "Ang mga owner lang ng teamspace na ito ang puwedeng mag-archive o mag-restore nito. Tanungin ang isa sa kanila.",
+    "defaultDenied": "Tanging workspace owner na may-ari ng teamspace na ito ang makakapag-set nito bilang default teamspace.",
+    "accessDenied": "Ang mga owner lang ng teamspace na ito ang makakabago ng access level nito. Tanungin ang isa sa kanila.",
+    "settingsDenied": "Hindi mo mababago ang mga setting ng teamspace na ito o mabubura ito. Tanungin ang isa sa mga owner nito.",
+    "joinDenied": "Hindi ka makasasali nang direkta sa teamspace na ito. Tanungin ang isa sa mga owner nito.",
+    "requestDenied": "Hindi tumatanggap ang teamspace na ito ng mga kahilingang sumali.",
+    "leaveDenied": "Nasa teamspace ka na ito sa pamamagitan ng isang group, kaya hindi ka makaaalis dito."
   },
   "memberList": {
     "search": "Maghanap ng mga miyembro",

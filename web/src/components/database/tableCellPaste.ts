@@ -1,11 +1,9 @@
 import type { ClipboardEvent } from "react";
 import { LEAFEN_TABLE_ROWS_MIME, readTextWithMime } from "@/lib/clipboard";
 import { parseTableClipboard, TABLE_CLIPBOARD_BOUNDS } from "./tableClipboardModel";
-import { cellLine } from "./tableCellLine";
+import { cellRow } from "./tableCellLine";
+import type { RangeCells } from "./tableCellRangeModel";
 import type { TablePart } from "./tableInteractionModel";
-
-/** A range of cells, both ends in (useTableCellRange). */
-type Box = { top: number; bottom: number; left: number; right: number };
 
 /**
  * What a paste writes in a table: each cell's text, line by line from the
@@ -75,11 +73,11 @@ function cellText(cell: HTMLTableCellElement) {
  * range's first cell, the copied cells once — over a range as many times as
  * they fit whole, both across and down, when it is that many of them.
  */
-export function tablePasteArea(cells: readonly (readonly string[])[], at: { row: number; column: number }, box: Box | null) {
+export function tablePasteArea(cells: readonly (readonly string[])[], at: { row: number; column: number }, range: RangeCells | null) {
   const height = cells.length, width = Math.max(1, ...cells.map((line) => line.length));
-  const rows = box ? box.bottom - box.top + 1 : 0, columns = box ? box.right - box.left + 1 : 0;
-  const start = box ? { row: box.top, column: box.left } : at;
-  if (!box || rows % height !== 0 || columns % width !== 0) {
+  const rows = range ? range.rows.length : 0, columns = range ? range.right - range.left + 1 : 0;
+  const start = range ? { row: range.rows[0], column: range.left } : at;
+  if (!range || rows % height !== 0 || columns % width !== 0) {
     return { ...start, lines: cells, from: (line: number, column: number) => [line, column] as const };
   }
   const lines = Array.from({ length: rows }, (_, line) => {
@@ -100,11 +98,11 @@ export function tablePasteArea(cells: readonly (readonly string[])[], at: { row:
  * past the part's last row made as new rows after it (TablePaste `after`).
  */
 export function pasteOnTableCell<Row>(event: ClipboardEvent<HTMLElement>, ways: {
-  range: { paste(row: number, column: number, cells: readonly (readonly string[])[]): ReturnType<typeof tablePasteArea> };
+  range: { paste(row: number, column: number, cells: readonly (readonly string[])[]): ReturnType<typeof tablePasteArea> & { rows: readonly number[] } };
   part(line: number): TablePart;
-  rows(from: number, to: number): Row[];
-  /** The line a row stands on, as its new rows' place names it. */
-  lineOf(line: number): string | undefined;
+  /** The table's lines in order (viewGroupLines.ts), and the row on one of them. */
+  lines: readonly string[];
+  row(line: number): Row;
   /** Writes the paste; without it the table takes no paste. */
   write?(rows: Row[], column: number, paste: TablePaste): void;
 }) {
@@ -116,9 +114,9 @@ export function pasteOnTableCell<Row>(event: ClipboardEvent<HTMLElement>, ways: 
   if (!ways.write || !cell) return;
   const entry = readTextWithMime(event.clipboardData, LEAFEN_TABLE_ROWS_MIME, TABLE_CLIPBOARD_BOUNDS);
   const cells = pastedCells(event.clipboardData.getData("text/plain"), Boolean(entry), event.clipboardData.getData("text/html"));
-  if (!cells.length) return;
+  const at = cellRow(cell, ways.lines);
+  if (!cells.length || at < 0) return;
   event.preventDefault();
-  const { row, column, lines, from } = ways.range.paste(cellLine(cell), Number(cell.dataset.colIndex), cells);
-  const { end } = ways.part(row);
-  ways.write(ways.rows(row, Math.min(row + lines.length, end)), column, { lines, from, entry, after: ways.lineOf(end - 1) });
+  const { rows, column, lines, from } = ways.range.paste(at, Number(cell.dataset.colIndex), cells);
+  ways.write(rows.map(ways.row), column, { lines, from, entry, after: ways.lines[ways.part(at).end - 1] });
 }

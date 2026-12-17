@@ -37,6 +37,50 @@ func mcpClientUnapprovedIDs(scoped, approved []mcpGovernanceWorkspace) []string 
 	return out
 }
 
+// mcpNotReachedWorkspace is a workspace the connection was given that its
+// calls don't reach, with why, as the lists of its workspaces name it.
+type mcpNotReachedWorkspace struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+
+// mcpClientHeldReason is why a workspace held by its client approval isn't
+// reached, as the lists say it.
+const mcpClientHeldReason = errorCodeMCPClientNotApproved + ": its administrators haven't approved this kind of connection " +
+	"there, so calls there are refused. Ask one of them to approve it, or work in a workspace that allows it."
+
+// mcpKeyPolicyHeldReason is why a workspace whose organization's key policy
+// refuses the connection's key isn't reached, as the lists say it: the
+// policy's own words, with the code its calls there are refused with and
+// what that leaves its agent to do.
+func mcpKeyPolicyHeldReason(denial string) string {
+	return errorCodeUserKeyPolicy + ": " + denial + " Calls there are refused. " + keyPolicyRefusalNext(denial)
+}
+
+// notReachedWorkspaces are the given workspaces it doesn't reach — held out
+// of by its client approval, or by its organization's key policy — each with
+// why (both, where both hold it), for the lists of its workspaces to name
+// beside the ones they list: left out unsaid, an agent couldn't tell why a
+// workspace its person gave it is missing (2026-12-11: only a connection
+// held out of every one was told).
+func (authority mcpAuthority) notReachedWorkspaces() []mcpNotReachedWorkspace {
+	held := []mcpNotReachedWorkspace{}
+	for _, workspace := range authority.ScopedWorkspaces {
+		reasons := []string{}
+		if slices.Contains(authority.clientUnapproved, workspace.ID) {
+			reasons = append(reasons, mcpClientHeldReason)
+		}
+		if denial := authority.keyPolicyRefused[workspace.ID]; denial != "" {
+			reasons = append(reasons, mcpKeyPolicyHeldReason(denial))
+		}
+		if len(reasons) > 0 {
+			held = append(held, mcpNotReachedWorkspace{ID: workspace.ID, Name: workspace.Name, Reason: strings.Join(reasons, " ")})
+		}
+	}
+	return held
+}
+
 // heldByClientApproval says whether the connection was given the workspace
 // but its client isn't approved there, marking the call when so.
 func (authority mcpAuthority) heldByClientApproval(workspaceID string) bool {

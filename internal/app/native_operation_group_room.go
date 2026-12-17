@@ -9,23 +9,27 @@ import (
 )
 
 // Each group of leafen_operations' map is short enough for an agent to read
-// at once: thirty operations and tools at most. Which group each one is in
-// is written by hand in the data (native_operation_groups.json), so an
+// at once: forty operations and tools at most. A group's own answer is read
+// only when an agent opens it, while the map is what it reads first, so
+// groups hold this many before more groups lengthen the map (forty puts the
+// longest answer near two thousand tokens). Which group each one is in is
+// written by hand in the data (native_operation_groups.json), so an
 // operation put into a full group made it longer with no one seeing (two
-// groups once held 33, found only when a check of the answers ran). The
-// server checks the data as it makes its first MCP server, beside the map's
-// own budget (native_operation_map_room.go), and doesn't start when a group
-// holds more, or when an operation or tool is put in a group the data
-// doesn't name, which the map would show as one more group no line
-// describes and this count would miss — nor when a tool of the server's own
-// has no group in the data, which the map shows the same way (a tool added
-// without its line sat in "other" until a check of the answers ran).
+// groups once held 33 when the most was thirty, found only when a check of
+// the answers ran). The server checks the data as it makes its first MCP
+// server, beside the map's own budget (native_operation_map_room.go), and
+// doesn't start when a group holds more, or when an operation or tool is put
+// in a group the data doesn't name, which the map would show as one more
+// group no line describes and this count would miss — nor when a tool of
+// the server's own has no group in the data, which the map shows the same
+// way (a tool added without its line sat in "other" until a check of the
+// answers ran).
 // An installed app's own tools join the apps group where a connection lists
 // them, past what the data holds (mcpToolGroupEntryOf).
 
 // nativeOperationGroupMost is how many operations and tools a group holds at
 // most.
-const nativeOperationGroupMost = 30
+const nativeOperationGroupMost = 40
 
 // nativeOperationGroupsHeld is how many operations and tools the data puts
 // in each group.

@@ -52,6 +52,7 @@
     "left": "Saiu do espaço de equipe",
     "joinedName": "Entrou em {{name}}",
     "leftName": "Saiu de {{name}}",
+    "leftKeptByGroups": "Você ainda faz parte de {{name}} por meio do grupo {{groupNames}}.",
     "duplicated": "Espaço de equipe duplicado"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Todos no espaço de trabalho estão no espaço de equipe padrão, então ninguém pode ser removido dele.",
     "lastOwner": "Um espaço de equipe precisa de pelo menos um proprietário. Torne outra pessoa proprietária primeiro.",
     "defaultRequired": "Um espaço de trabalho deve manter pelo menos um espaço de equipe padrão.",
-    "conflict": "O espaço de equipe mudou nesse meio tempo. Verifique e tente novamente."
+    "conflict": "O espaço de equipe mudou nesse meio tempo. Verifique e tente novamente.",
+    "membersDenied": "Você não pode alterar os membros deste espaço de equipe. Peça a um dos proprietários.",
+    "archiveDenied": "Somente os proprietários deste espaço de equipe podem arquivá-lo ou restaurá-lo. Peça a um deles.",
+    "defaultDenied": "Somente um proprietário do espaço de trabalho que também seja proprietário deste espaço de equipe pode torná-lo um espaço de equipe padrão.",
+    "accessDenied": "Somente os proprietários deste espaço de equipe podem alterar o nível de acesso dele. Peça a um deles.",
+    "settingsDenied": "Você não pode alterar as configurações deste espaço de equipe nem excluí-lo. Peça a um dos proprietários.",
+    "joinDenied": "Você não pode entrar neste espaço de equipe diretamente. Peça a um dos proprietários.",
+    "requestDenied": "Este espaço de equipe não aceita solicitações para participar.",
+    "leaveDenied": "Você não pode sair deste espaço de equipe porque faz parte dele por meio de um grupo."
   },
   "memberList": {
     "search": "Buscar membros",

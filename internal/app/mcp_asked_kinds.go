@@ -93,6 +93,8 @@ var mcpAskedKindOf = map[string]string{
 	"POST /admin/backups/schedule/restore":                                                      "backups",
 	"DELETE /admin/backups/schedule/restore":                                                    "backups",
 	"POST /admin/backups/schedule/restore/undo":                                                 "backups",
+	"POST /admin/held-undos/{jobId}/let-go":                                                     "move",
+	"POST /admin/backups/schedule/restore/service":                                              "backups",
 	"DELETE /admin/backups/protection/{way}":                                                    "backups",
 	"PUT /admin/backups/standby/join":                                                           "standby",
 	"POST /admin/backups/standby/takeover":                                                      "standby",

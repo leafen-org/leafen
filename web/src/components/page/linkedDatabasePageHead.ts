@@ -1,5 +1,6 @@
 import { linkedDatabaseName } from "@/components/editor/databaseTitles";
 import { nameTypedForPage } from "@/lib/databaseNamesKept";
+import { blockNameTarget } from "@/lib/databaseNameTarget";
 import { blockNameSpans, type InlineDatabasePage } from "@/lib/inlineDatabaseFullPage";
 import { pageGoesByMadeName } from "@/lib/pageTitle";
 import type { TextSpan } from "@/lib/types";
@@ -56,6 +57,7 @@ export function linkedDatabasePageHead(page: Page, description: DatabaseDescript
   const write = name.write;
   return {
     blockId: "", title: madeName ? "" : page.title, linked: true, windowTitle: page.title,
+    ...(description.pageName ? { nameTarget: blockNameTarget(description.pageName.block.id) } : {}),
     placeholder: madeNamePlaceholder(page, description),
     titleSpans: madeName ? undefined : name.spans as InlineDatabasePage["titleSpans"],
     icon: { icon: page.icon ?? "", iconType: (page.iconType ?? "none") as InlineDatabasePage["icon"]["iconType"], workspaceId: page.workspaceId },

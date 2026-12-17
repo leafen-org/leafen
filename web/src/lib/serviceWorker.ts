@@ -8,18 +8,21 @@
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
 import { i18next } from "@/i18n";
 import { onAppInteractiveForOfflineWarm } from "@/lib/appInteractive";
+import { sayWindowAppForNotices } from "@/lib/installedAppWindow";
 import { reloadWhenAtRest } from "@/lib/reloadAtRest";
+import { sayAsPageStands } from "@/lib/leavingRequests";
+import { pageGoing, whenPageStays } from "@/lib/pageLeaving";
 import { logProductError } from "@/lib/safeErrorLog";
 import { onServerAnswersAgain, serverAway } from "@/lib/serverAnswers";
 import { entryPath } from "@/lib/keptBuild";
 import { afterStart, whenStartSettled } from "@/lib/startSettled";
 import { updateNoticeWordsReady } from "@/lib/updateReadyNotice";
 import { hurryWaitingWorker } from "@/lib/workerTakeOver";
+import { whenNewerMayHaveCome } from "../../../shared-web/src/newVersion";
 
 const DISABLE_KEY = "leafen.sw.disabled";
 const WARM_OFFLINE_MESSAGE = "leafen:warm-offline-assets";
 const START_SETTLED_MESSAGE = "leafen:start-settled";
-const BUILD_CHECK_MS = 60_000;
 let registeredWorker: ServiceWorkerRegistration | undefined;
 const trackedWorkers = new WeakSet<ServiceWorker>();
 let offlineWarmRequested = false;
@@ -62,15 +65,11 @@ function notifyUpdateReady(notify: ServiceWorkerUpdateReadyNotifier) {
 }
 
 // A new build shows only to one who asks (2026-11-05: tabs left open knew
-// nothing until a new tab opened): when a tab shows again, each minute it
-// shows, and when the server answers after being away, as it is after an
-// upgrade.
+// nothing until a new tab opened): when a tab shows again and each minute it
+// shows, as every app's screens on the server look (shared-web newVersion.ts),
+// and when the server answers after being away, as it is after an upgrade.
 function whenBuildMayHaveChanged(check: () => void) {
-  const checkShown = () => {
-    if (document.visibilityState === "visible") check();
-  };
-  document.addEventListener("visibilitychange", checkShown);
-  window.setInterval(checkShown, BUILD_CHECK_MS);
+  whenNewerMayHaveCome(check);
   onServerAnswersAgain(check);
 }
 
@@ -298,6 +297,11 @@ function registerAgainAfterFailedInstall(notify: ServiceWorkerUpdateReadyNotifie
 function registerWorker(notify: ServiceWorkerUpdateReadyNotifier) {
   const current = registeredWorker;
   if (refused || registering || current?.active || current?.installing || current?.waiting) return;
+  // Asked as the page goes, the browser refuses it, as it does a read (lib/leavingRequests.ts): it waits till the page stays.
+  if (pageGoing()) {
+    void whenPageStays().then(() => registerWorker(notify));
+    return;
+  }
   registering = true;
   const silent = globalThis.setTimeout(() => {
     logProductError("warn", "service-worker.register", new Error("The offline worker's registration has not answered."), { errorCode: "unanswered" });
@@ -314,7 +318,7 @@ function registerWorker(notify: ServiceWorkerUpdateReadyNotifier) {
       // An install that failed before this answer leaves nothing to watch.
       if (!registration.installing && !registration.waiting && !registration.active) registerAgainAfterFailedInstall(notify);
       scheduleOfflineWarm();
-    }, (error: unknown) => registrationFailed(error, notify))
+    }, (error: unknown) => sayAsPageStands(() => registrationFailed(error, notify)))
     .finally(() => {
       globalThis.clearTimeout(silent);
       registering = false;
@@ -336,6 +340,7 @@ export function registerServiceWorker(notify: ServiceWorkerUpdateReadyNotifier) 
     if ((event.data as { type?: unknown } | null)?.type !== START_SETTLED_MESSAGE || !answer) return;
     whenStartSettled(() => answer.postMessage(true));
   });
+  sayWindowAppForNotices();
   if (swDisabled()) {
     void navigator.serviceWorker
       .getRegistration()

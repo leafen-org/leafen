@@ -70,9 +70,9 @@
   cursor: grab;
   opacity: 0;
 }
-:global(:root:not([data-pointer-still])) .rowProperty:hover .rowPropertyHandle, /* not after a wheel under a still pointer (pointerHover.ts) */
+.rowProperties:not([data-pointer-still]) .rowProperty:hover .rowPropertyHandle, /* not after a wheel under a still pointer (pointerHover.ts) */
 .rowProperty[data-dragging="live"] .rowPropertyHandle { opacity: 1; }
-:global(:root:not([data-pointer-still])) .rowProperty:hover .rowPropertyName:has(> .rowPropertyHandle) .rowPropertyGlyph,
+.rowProperties:not([data-pointer-still]) .rowProperty:hover .rowPropertyName:has(> .rowPropertyHandle) .rowPropertyGlyph,
 .rowProperty[data-dragging="live"] .rowPropertyGlyph { opacity: 0; }
 /* While its value is written in the box over the line
    (DatabaseCellBasics.rowPropertyValue > .cellInput) the line keeps its

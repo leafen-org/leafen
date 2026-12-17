@@ -19,14 +19,15 @@ import (
 // amendment to CommonMark's flanking rule, goldmark-cjk-friendly), the bare
 // addresses Notion's Markdown import
 // links (workspaceImportLinkify) and $…$ and $$…$$ equations
-// (workspace_import_markdown_math.go) and <aside> blocks
-// (workspace_import_markdown_aside.go), and its syntax tree becomes blocks and
+// (workspace_import_markdown_math.go), <aside> blocks
+// (workspace_import_markdown_aside.go) and <br> line breaks
+// (workspace_import_markdown_breaks.go), and its syntax tree becomes blocks and
 // text spans directly (a block's words: workspace_import_markdown_inline.go).
 // What the tree means in Leafen stays Leafen's: which
 // links are kept (workspaceImportLinkTarget), page and file references, a
 // lone image or file line as its own block, and the import's size bounds.
 var workspaceImportMarkdown = goldmark.New(goldmark.WithExtensions(workspaceImportTables{}, cjkfriendly.CJKFriendlyEmphasisAndStrikethrough,
-	extension.TaskList, workspaceImportLinkify, workspaceImportMathExtension{}, workspaceImportAsideExtension{}))
+	extension.TaskList, workspaceImportLinkify, workspaceImportMathExtension{}, workspaceImportAsideExtension{}, workspaceImportBreakLines{}))
 
 // workspaceImportLinkify links the bare addresses in imported Markdown's
 // words that Notion's Markdown and text import links (seen 2026-11-13): a
@@ -47,6 +48,9 @@ type workspaceImportMarkdownReader struct {
 	// locale names what the import names itself, a database's columns
 	// (workspace_import_markdown_database.go).
 	locale string
+	// reading is how the dates in a table's cells are read when the table
+	// becomes a database (workspace_import_markdown_picture_tables.go).
+	reading *workspaceImportCSVReading
 	// placed holds the sub-pages a document has put in place, through all
 	// its parts: a sub-page named again is a mention.
 	placed map[string]bool
@@ -63,6 +67,14 @@ type workspaceImportMarkdownReader struct {
 	// liftAll lifts every math block out of those words, words before it
 	// or none: a list item's later paragraph's (itemLaterParts).
 	liftAll bool
+	// pictureFrom is a list item's first paragraph whose words are being
+	// read, and pictures the images taken out of them
+	// (workspace_import_markdown_item_pictures.go).
+	pictureFrom ast.Node
+	pictures    *[]workspaceImportPicture
+	// pictureQuote takes the pictures out of a quote's first words, all
+	// their paragraphs' and headings' (quotePictures).
+	pictureQuote bool
 }
 
 func (reader *workspaceImportMarkdownReader) children(parent ast.Node, indent int) bool {
@@ -78,11 +90,15 @@ func (reader *workspaceImportMarkdownReader) block(node ast.Node, indent int) bo
 	empty := json.RawMessage(`{}`)
 	switch node := node.(type) {
 	case *ast.Heading:
+		// Its pictures stand after it (workspace_import_markdown_pictures.go).
 		kinds := []string{graphBlockTypeHeading1, graphBlockTypeHeading2, graphBlockTypeHeading3, graphBlockTypeHeading4}
 		color := reader.takeColorMark(node)
+		pictures := reader.allPictures(node)
 		plain, spans := reader.inline(node)
-		return reader.list.add(kinds[min(max(node.Level, 1), len(kinds))-1], plain, spans, withNotionMarkdownBlockColor(empty, color), indent)
+		return reader.list.add(kinds[min(max(node.Level, 1), len(kinds))-1], plain, spans, withNotionMarkdownBlockColor(empty, color), indent) &&
+			reader.addPictures(pictures, indent)
 	case *ast.Paragraph, *ast.TextBlock:
+		reader.endParagraphAtBreak(node)
 		if held, fits := reader.displayMathParagraph(node, indent); held {
 			return fits
 		}
@@ -97,6 +113,9 @@ func (reader *workspaceImportMarkdownReader) block(node ast.Node, indent int) bo
 		}
 		if kind, content, media := reader.media(node); media {
 			return reader.list.add(kind, "", nil, content, indent)
+		}
+		if parted, fits := reader.pictureParagraph(node, indent); parted {
+			return fits
 		}
 		color := reader.takeColorMark(node)
 		// A paragraph holding only the spaces mark is an empty one, as a
@@ -123,19 +142,28 @@ func (reader *workspaceImportMarkdownReader) block(node ast.Node, indent int) bo
 		color := ""
 		if first, ok := node.FirstChild().(*ast.Paragraph); ok {
 			color = reader.takeColorMark(first)
+			reader.endParagraphAtBreak(first)
 		}
 		var plain string
 		var spans []graphTextSpan
 		var rest ast.Node
-		lifted := reader.openingWithMath(node.FirstChild(), func() { plain, spans, rest = reader.openingWords(node.FirstChild(), true) })
+		var lifted []string
+		pictures := reader.quotePictures(func() {
+			lifted = reader.openingWithMath(node.FirstChild(), func() { plain, spans, rest = reader.openingWords(node.FirstChild(), true) })
+		})
+		if _, listed := node.FirstChild().(*ast.List); listed {
+			// The words of a list end without the spaces of an item left
+			// with none ("> - ![](a)" is a quote "•" holding the picture).
+			plain, spans = workspaceImportSpansText(workspaceImportTrimEndSpans(workspaceImportPlainSpans(plain, spans)))
+		}
 		var column ast.Node
 		if table, ok := node.FirstChild().(*extensionast.Table); ok {
-			if plain, spans, rest = reader.tableOpening(table); workspaceImportColumnTable(table) {
+			if plain, spans, pictures, rest = reader.tableOpening(table); workspaceImportColumnTable(table) {
 				column = table
 			}
 		}
 		if !reader.list.add(graphBlockTypeQuote, plain, spans, withNotionMarkdownBlockColor(empty, color), indent) ||
-			!reader.liftedEquations(lifted, indent+1) {
+			!reader.addPictures(pictures, indent+1) || !reader.liftedEquations(lifted, indent+1) {
 			return false
 		}
 		if rest, column = reader.columnAfterWords(rest, column); column != nil && !reader.joinColumnTable(column, indent) {
@@ -193,19 +221,7 @@ func (reader *workspaceImportMarkdownReader) media(paragraph ast.Node) (string, 
 	label := strings.TrimSpace(reader.plain(only))
 	switch node := only.(type) {
 	case *ast.Image:
-		destination := string(node.Destination)
-		if fileID, uploaded := strings.CutPrefix(destination, workspaceImportFileReference); uploaded {
-			if !workspaceImportReferenceIDPattern.MatchString(fileID) {
-				return "", nil, false
-			}
-			if label == "" {
-				label = "image"
-			}
-			content := workspaceImportManagedImageContent(fileID, label, strings.TrimSpace(string(node.Title)))
-			return graphBlockTypeImage, withWorkspaceImportImageWidth(content, width), true
-		}
-		kind, content, image := workspaceImportImageOrMissing(destination, label)
-		return kind, withWorkspaceImportImageWidth(content, width), image
+		return reader.picture(node, width)
 	case *ast.Link:
 		fileID, uploaded := strings.CutPrefix(string(node.Destination), workspaceImportFileReference)
 		if !uploaded || !workspaceImportReferenceIDPattern.MatchString(fileID) {
@@ -219,10 +235,31 @@ func (reader *workspaceImportMarkdownReader) media(paragraph ast.Node) (string, 
 	return "", nil, false
 }
 
+// picture reads an image into its block: an uploaded file's, a web
+// address's or one that didn't come in, drawn at the width a mark names.
+func (reader *workspaceImportMarkdownReader) picture(node *ast.Image, width string) (string, json.RawMessage, bool) {
+	label := strings.TrimSpace(reader.plain(node))
+	destination := string(node.Destination)
+	if fileID, uploaded := strings.CutPrefix(destination, workspaceImportFileReference); uploaded {
+		if !workspaceImportReferenceIDPattern.MatchString(fileID) {
+			return "", nil, false
+		}
+		if label == "" {
+			label = "image"
+		}
+		content := workspaceImportManagedImageContent(fileID, label, strings.TrimSpace(string(node.Title)))
+		return graphBlockTypeImage, withWorkspaceImportImageWidth(content, width), true
+	}
+	kind, content, image := workspaceImportImageOrMissing(destination, label)
+	return kind, withWorkspaceImportImageWidth(content, width), image
+}
+
 // table is a GitHub table's block, with a header row unless its mark names
 // its headers, and its rows; one of a single column without a mark is its
-// cells' blocks (columnTable), and one its mark makes a database that
-// database (workspace_import_markdown_database.go).
+// cells' blocks (columnTable), one its mark makes a database that
+// database (workspace_import_markdown_database.go), and one without a mark
+// holding a picture a database too
+// (workspace_import_markdown_picture_tables.go).
 func (reader *workspaceImportMarkdownReader) table(table *extensionast.Table, indent int) bool {
 	marks := workspaceImportTableHeaders(table)
 	rows := [][]ast.Node{}
@@ -240,6 +277,11 @@ func (reader *workspaceImportMarkdownReader) table(table *extensionast.Table, in
 	}
 	if marks.database && width > 1 {
 		return reader.database(rows, marks, width, indent)
+	}
+	if !marks.marked {
+		if held, fits := reader.pictureTable(rows, width, indent); held {
+			return fits
+		}
 	}
 	// Every column and every cell's text, as Notion reads a Markdown table;
 	// a table past what a row can hold refuses the import.

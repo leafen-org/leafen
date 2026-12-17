@@ -2,14 +2,12 @@ package app
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -55,13 +53,21 @@ func joinWithInvitation(event *core.RequestEvent) error {
 	}
 	// An email invitation's code may come with its mail's mark (invitation_mail_mark.go).
 	token, mailed := readInvitationLinkCode(event.App, token)
+	// Counted by where they come from (request_limit_holders.go): behind a
+	// hidden address, by browser, all of them together at ten times as many.
 	limiter := event.App.Store().GetOrSet(invitationJoinLimiterStoreKey, func() any {
-		return newRequestWindowLimiter(invitationJoinsByAddress, invitationJoinSpan)
-	}).(*requestWindowLimiter)
+		return newRequestHolderLimiter(invitationJoinsByAddress, invitationJoinSpan)
+	}).(*requestHolderLimiter)
+	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
+	asked := askServiceInvitations(event.Request.Context(), event.App, token, "")
+	if asked.err != nil {
+		// Nothing is made while its service doesn't answer, and nothing counted: the person tries again.
+		return invitationJoinFailure(event, "", signupPolicyRefusal(asked.err))
+	}
 	// One made for one person by its owner makes one account at most and isn't
 	// counted, nor a link many may use opened where its maker is signed in from.
-	if !invitationForOnePerson(event.App, token, time.Now()) && !invitationFromItsMakersPlace(event.App, token, event.RealIP(), time.Now()) {
-		if admitted, _ := limiter.admit("address:"+requestLimitAddress(event.RealIP()), time.Now()); !admitted {
+	if !invitationForOnePerson(event.App, token, asked, time.Now()) && !invitationFromItsMakersPlace(event.App, token, event.RealIP(), asked, time.Now()) {
+		if admitted, _ := limiter.admit(requestAddressHolders(event), time.Now()); !admitted {
 			event.Response.Header().Set("Retry-After", "3600")
 			return apiError(event, http.StatusTooManyRequests, errorCodeInvitationJoinLimited,
 				"Too many accounts were made from here with invitations. Wait an hour and try again.")
@@ -69,16 +75,9 @@ func joinWithInvitation(event *core.RequestEvent) error {
 	}
 
 	// An email invitation names its address; an invite link names none.
-	email := ""
-	if strings.HasPrefix(token, signupInvitationTokenPrefix) {
-		err := event.App.DB().NewQuery(`SELECT [[email]] FROM {{leafen_signup_invitations}} WHERE [[token_hash]] = {:hash}`).
-			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&email)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = errSignupInvitationInvalid
-		}
-		if err != nil {
-			return invitationJoinFailure(event, "", err)
-		}
+	email, err := invitedAddress(event.App, token)
+	if err != nil {
+		return invitationJoinFailure(event, "", err)
 	}
 	metadata := browserSessionMetadataFromEvent(event)
 	// A guest invite link shares its pages as it is taken, under their sharing locks.
@@ -88,8 +87,8 @@ func joinWithInvitation(event *core.RequestEvent) error {
 	// No one knows its password: the person signs in by their devices until
 	// they choose one. Hashed before the transaction (password_outside_transaction.go).
 	unknown := preparePassword(event.App, "users", security.RandomString(48))
-	err := event.App.RunInTransaction(func(txApp core.App) error {
-		admission, err := resolveSignupAdmission(txApp, token, email, time.Now())
+	err = event.App.RunInTransaction(func(txApp core.App) error {
+		admission, err := resolveSignupAdmission(txApp, token, email, time.Now(), asked)
 		if err != nil {
 			return err
 		}
@@ -102,7 +101,7 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		// Another account's hold on the address gives way only to the
 		// server's mail (account_email_proof.go).
 		if email != "" {
-			if err := freeAddressForMailedInvitation(txApp, token, email, "", mailed); err != nil {
+			if err := freeAddressForMailedInvitation(txApp, token, email, "", mailed, asked); err != nil {
 				return err
 			}
 		}
@@ -151,6 +150,7 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		return invitationJoinFailure(event, email, err)
 	}
 	recheckCollaborationAccessAfterCommit(event.App)
+	tellServiceArrival(event.Request.Context(), event.App, token, session.User.ID, true)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusCreated, session)
 }
@@ -166,10 +166,13 @@ func joinWithInvitation(event *core.RequestEvent) error {
 // invite link makes it a guest of the link's pages, spent if made for one
 // person. An email invitation joins what its address was invited to
 // (admitVerifiedEmailInvitations), and a teamspace's link is taken once
-// signed in, through the teamspace's own change.
+// signed in, through the teamspace's own change. A service's own is the
+// service's to give, which is told who came once the account is made
+// (tellServiceArrival).
 func takeJoinInvitation(ctx context.Context, txApp core.App, record *core.Record, token string, now time.Time) error {
 	switch {
-	case token == "" || strings.HasPrefix(token, signupInvitationTokenPrefix) || strings.HasPrefix(token, teamspaceInviteTokenPrefix):
+	case token == "" || strings.HasPrefix(token, signupInvitationTokenPrefix) || strings.HasPrefix(token, teamspaceInviteTokenPrefix) ||
+		strings.HasPrefix(token, serviceInvitationTokenPrefix):
 		return nil
 	case strings.HasPrefix(token, nameInvitationTokenPrefix):
 		// Used or withdrawn a moment ago: said as it is now (invitation_ended.go).
@@ -200,7 +203,7 @@ func invitationJoinFailure(event *core.RequestEvent, email string, err error) er
 	}
 	// A guest invite link whose page is held says so (page_guest_link_held.go).
 	failure, refused := guestLinkHeldFailure(event, err)
-	if !refused && (errors.Is(err, errSignupRestricted) || errors.Is(err, errSignupPolicyUnavailable) || errors.Is(err, errSignupInvitationInvalid)) {
+	if !refused && signupPolicyRefused(err) {
 		failure, refused = signupPolicyFailure(event, err), true
 	}
 	if refused {

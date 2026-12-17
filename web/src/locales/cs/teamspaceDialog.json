@@ -52,6 +52,7 @@
     "left": "Opustili jste týmový prostor",
     "joinedName": "Připojili jste se k {{name}}",
     "leftName": "Opustili jste {{name}}",
+    "leftKeptByGroups": "V týmovém prostoru {{name}} jste stále díky skupině {{groupNames}}.",
     "duplicated": "Duplikovaný týmový prostor"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Všichni v pracovním prostoru jsou ve výchozím týmovém prostoru, takže z něj nelze nikoho odebrat.",
     "lastOwner": "Týmový prostor potřebuje alespoň jednoho vlastníka. Nejprve určete jako vlastníka někoho jiného.",
     "defaultRequired": "Pracovní prostor musí mít alespoň jeden výchozí týmový prostor.",
-    "conflict": "Týmový prostor se mezitím změnil. Zkontrolujte ho a zkuste to znovu."
+    "conflict": "Týmový prostor se mezitím změnil. Zkontrolujte ho a zkuste to znovu.",
+    "membersDenied": "Členy tohoto týmového prostoru nemůžete měnit. Požádejte některého z jeho vlastníků.",
+    "archiveDenied": "Tento týmový prostor mohou archivovat nebo obnovit jen jeho vlastníci. Požádejte některého z nich.",
+    "defaultDenied": "Jako výchozí týmový prostor ho může nastavit jen vlastník pracovního prostoru, který je zároveň vlastníkem tohoto týmového prostoru.",
+    "accessDenied": "Úroveň přístupu tohoto týmového prostoru mohou změnit jen jeho vlastníci. Požádejte některého z nich.",
+    "settingsDenied": "Nemůžete měnit nastavení tohoto týmového prostoru ani ho smazat. Požádejte některého z jeho vlastníků.",
+    "joinDenied": "Do tohoto týmového prostoru se nemůžete připojit přímo. Požádejte některého z jeho vlastníků.",
+    "requestDenied": "Tento týmový prostor nepřijímá žádosti o připojení.",
+    "leaveDenied": "Do tohoto týmového prostoru máte přístup přes skupinu, takže z něj nemůžete odejít."
   },
   "memberList": {
     "search": "Hledat členy",

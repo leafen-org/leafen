@@ -37,7 +37,8 @@ func exportWorkspacePeople(event *core.RequestEvent) error {
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(event.Request.URL.Query()) > 0 {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, "Check the member query.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, refusalMessage("Check the member query.",
+			"this export takes no query: it holds everyone in the workspace the path names"))
 	}
 	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceOwner)
 	if err != nil {

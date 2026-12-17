@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "ظاہر کرنے والا",
     "leafen": "Leafen کا اپنا",
-    "mark": "ایپ · {{app}}",
-    "unavailable": "ایک ایپ جو آپ یہاں استعمال نہیں کر سکتے"
+    "mark": "صفحہ پلگ ان · {{app}}",
+    "platformMark": "ایپ · {{app}}",
+    "unavailable": "ایسا ایڈیٹر جو آپ یہاں استعمال نہیں کر سکتے"
   },
   "editRowTitle": "{{title}} کا عنوان ترمیم کریں",
   "editTitle": "ترمیم",

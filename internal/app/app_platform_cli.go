@@ -21,6 +21,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"leafen.org/leafen/internal/appbuild"
+	"leafen.org/leafen/internal/appwords"
 )
 
 // `leafen app` (docs/app-platform.md 18): make an app's folder, check it as
@@ -78,6 +79,13 @@ func readAppFolder(out io.Writer, folder, dir string) (appPackage, string, error
 	for _, notice := range appFolderScreenNotices(folder, pkg.Manifest) {
 		fmt.Fprintln(out, "warning: "+notice)
 	}
+	// What the screen's words lack (ui/locales), as an app on the app platform is told; nothing stops the package.
+	manifest := map[string]any{}
+	if raw, err := os.ReadFile(filepath.Join(folder, appManifestFile)); err == nil && json.Unmarshal(raw, &manifest) == nil {
+		for _, note := range appwords.Notes(folder, appManifestFile, manifest) {
+			fmt.Fprintln(out, "note: words: "+note+".")
+		}
+	}
 	return pkg, packed, nil
 }
 
@@ -125,7 +133,7 @@ func describeAppPackage(out io.Writer, pkg appPackage) {
 	if pkg.Signed {
 		signed = "signed by key " + pkg.KeyFingerprint[:16] + "…"
 	}
-	fmt.Fprintf(out, "%s %s (/apps/%s): %d files, %d bytes, %s\nfingerprint %s\n", pkg.Manifest.ID, pkg.Manifest.Version, pkg.Manifest.Slug,
+	fmt.Fprintf(out, "%s %s (%s): %d files, %d bytes, %s\nfingerprint %s\n", pkg.Manifest.ID, pkg.Manifest.Version, pagesAddress("/apps/"+pkg.Manifest.Slug),
 		len(pkg.Files), pkg.Size, signed, pkg.Hash)
 	if needs := appNeedsLeafen(pkg.Manifest); needs != "" {
 		fmt.Fprintf(out, "note: it needs Leafen %s or later; this Leafen is %s\n", needs, leafenReleaseVersion)
@@ -176,7 +184,7 @@ func appDeprecationNotices(pkg appPackage) []string {
 
 func appValidateCommand() *cobra.Command {
 	return &cobra.Command{
-		Use: "validate [folder]", Short: "Check an app's folder as Leafen checks a package", Args: appArguments("app folder", false),
+		Use: "validate [folder]", Short: "Check an app's folder as Leafen checks its package", Args: appArguments("app folder", false),
 		RunE: func(command *cobra.Command, args []string) error {
 			pkg, packed, err := readAppFolder(command.ErrOrStderr(), appFolderArgument(args), os.TempDir())
 			if err != nil {
@@ -193,7 +201,7 @@ func appValidateCommand() *cobra.Command {
 func appBuildCommand() *cobra.Command {
 	output := ""
 	command := &cobra.Command{
-		Use: "build [folder]", Short: "Pack an app's folder into a .leafenapp file", Args: appArguments("app folder", false),
+		Use: "build [folder]", Short: "Pack an app's folder: an app on the app platform into <slug>-<version>.zip, a page plugin into a .leafenapp file", Args: appArguments("app folder", false),
 		RunE: func(command *cobra.Command, args []string) error {
 			if err := appOutputFolder(output); err != nil {
 				return err
@@ -214,7 +222,7 @@ func appBuildCommand() *cobra.Command {
 			return nil
 		},
 	}
-	command.Flags().StringVarP(&output, "output", "o", "", "the file to write (default <slug>-<version>.leafenapp)")
+	command.Flags().StringVarP(&output, "output", "o", "", "the file to write (default <slug>-<version>.zip for an app on the app platform, .leafenapp for a page plugin)")
 	return command
 }
 
@@ -293,7 +301,7 @@ func readAppKeyFile(path string) (ed25519.PrivateKey, string, error) {
 func appSignCommand() *cobra.Command {
 	keyPath, output := "", ""
 	command := &cobra.Command{
-		Use: "sign <package.leafenapp> --key <file>", Short: "Sign a package with your key", Args: appArguments("package to sign", true),
+		Use: "sign <package> --key <file>", Short: "Sign a package with your key: an app on the app platform's .zip (with -o), or a page plugin's .leafenapp", Args: appArguments("package to sign", true),
 		RunE: func(command *cobra.Command, args []string) error {
 			if err := appKeyMissing(keyPath, appTypedCommand("sign", args[0])); err != nil {
 				return err
@@ -326,13 +334,14 @@ func appSignCommand() *cobra.Command {
 
 // appPublishCommand writes a signed package's entry into a catalog's folder
 // and copies the package beside it as its release file; `leafen app catalog`
-// then signs the folder's index. A maker publishes a catalog of their own,
-// which administrators add by its address and list key: Leafen makes and
-// signs its official catalog itself and takes no pull requests to it.
+// then signs the folder's index. Leafen's official catalog carries Leafen's
+// own page plugins and takes no others' (leafen-org/apps): another maker
+// shares the package as a file or a GitHub release, or publishes a catalog of
+// their own, which administrators add by its address and list key.
 func appPublishCommand() *cobra.Command {
-	output, packageURL := "", ""
+	output, packageURL, listing := "", "", appPublishListing{}
 	command := &cobra.Command{
-		Use: "publish <package.leafenapp>", Short: "Write a signed package's entry and release file into a catalog's folder", Args: appArguments("signed package", true),
+		Use: "publish <package>", Short: "Write a signed package's entry and release file into a catalog's folder: an app on the app platform's .zip or a page plugin's .leafenapp", Args: appArguments("signed package", true),
 		RunE: func(command *cobra.Command, args []string) error {
 			if address, err := url.Parse(packageURL); packageURL != "" && (err != nil || address.Scheme != "https" || address.Host == "") {
 				return errors.New("--package-url takes the https address the release will serve the package at")
@@ -363,7 +372,7 @@ func appPublishCommand() *cobra.Command {
 				"id": manifest.ID, "slug": manifest.Slug, "version": manifest.Version, "name": manifest.Name, "summary": appTextOrEmpty(manifest.Description),
 				// The catalog's index names the developer by name (catalog.json, docs/apps.md); the key stays in the package.
 				"developer": manifest.Developer.Name, "category": appOneOfOr(manifest.Category, appCategories, "work"), "tags": tags,
-				"languages": languages, "network": appManifestNetworkKind(manifest), "risk": appManifestRisk(manifest), "screenshots": []string{},
+				"languages": languages, "network": appManifestNetworkKind(manifest), "risk": appManifestRisk(manifest),
 				"package": map[string]any{"url": packageURL, "file": release, "sha256": fileDigest, "packageHash": pkg.Hash,
 					"size": size},
 			}
@@ -374,6 +383,9 @@ func appPublishCommand() *cobra.Command {
 				if value != "" {
 					entry[name] = value
 				}
+			}
+			if err := listing.fill(entry, manifest, output, packageURL, icon, iconLeftOut); err != nil {
+				return err
 			}
 			encoded, _ := json.MarshalIndent(entry, "", "  ")
 			entryPath := filepath.Join(output, "apps", manifest.ID, "app.json")
@@ -401,11 +413,13 @@ func appPublishCommand() *cobra.Command {
 				fmt.Fprintln(out, "serve the package at that address, then sign the catalog: "+appTypedCommand("catalog", output)+" --key <your list key>")
 			}
 			fmt.Fprintln(out, "administrators add your catalog by the address of its catalog.json and its list key (Leafen signs its official catalog itself)")
+			fmt.Fprintln(out, appPagePluginPlace)
 			return nil
 		},
 	}
 	command.Flags().StringVarP(&output, "output", "o", "catalog", "the folder to write into")
 	command.Flags().StringVar(&packageURL, "package-url", "", "where the release will serve the package")
+	listing.flags(command)
 	return command
 }
 

@@ -105,8 +105,8 @@ type RowPathVerification = { verifiedAt?: string | null; verificationExpiresAt?:
  * (`verified`), for the mark after its name in their paths — and with its
  * source, whose other pages its piece's menu lists (TopBarCrumbRows.tsx).
  */
-function useRowPathPiece({ database, empty, pages, row, spelled, title, untitled, verified, workspaceId }: {
-  database?: RowPathDatabase; empty?: boolean; pages?: readonly Page[]; row: DatabaseRowPageRow; spelled?: RowSpelledTitle; title: string;
+function useRowPathPiece({ database, drawsPath = false, empty, pages, row, spelled, title, untitled, verified, workspaceId }: {
+  database?: RowPathDatabase; drawsPath?: boolean; empty?: boolean; pages?: readonly Page[]; row: DatabaseRowPageRow; spelled?: RowSpelledTitle; title: string;
   untitled?: string; verified?: RowPathVerification; workspaceId: string;
 }) {
   const databasePage = useMemo(() => database ? databasePathPage(database, row, workspaceId) : null, [database, row, workspaceId]);
@@ -137,8 +137,8 @@ function useRowPathPiece({ database, empty, pages, row, spelled, title, untitled
     rememberDrawnRowPiece(page, [
       ...(databasePage && databaseHref ? [{ page: databasePage, href: databaseHref }] : []),
       ...(sourcePage && sourceHref ? [{ page: sourcePage, href: sourceHref }] : []),
-    ], dataSourceId);
-  }, [databaseHref, databasePage, dataSourceId, listed, page, sourceHref, sourcePage]);
+    ], dataSourceId, drawsPath);
+  }, [databaseHref, databasePage, dataSourceId, drawsPath, listed, page, sourceHref, sourcePage]);
   return { databasePage, named, page, sourcePage };
 }
 
@@ -220,7 +220,7 @@ export function RowPagePath({ alone, currentOnly, database, empty, fallback, onR
   // A page moved to another database or page reads its path again at once.
   const place = `${row.containerPageId}/${row.dataSourceId}/${row.subitemParentId ?? ""}`;
   usePagePathsAbove(pages ? [{ id: row.id, workspaceId, place }] : [], { fresh: true });
-  const { databasePage, named, page, sourcePage } = useRowPathPiece({ database, empty, pages, row, spelled, title, untitled, verified, workspaceId });
+  const { databasePage, named, page, sourcePage } = useRowPathPiece({ database, drawsPath: true, empty, pages, row, spelled, title, untitled, verified, workspaceId });
   const alonePage = useMemo(() => alone ? {
     ...rowPathPage(row, alone.title, workspaceId), ...(alone.titleSpans ? { titleSpans: [...alone.titleSpans] } : {}),
     id: alone.blockId, parentId: row.id, kind: "database" as const, icon: alone.icon.icon, iconType: alone.icon.iconType,

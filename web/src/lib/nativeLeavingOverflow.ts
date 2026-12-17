@@ -2,20 +2,27 @@ import { deviceWritesLand, holdGoingFor } from "./pageLeaving";
 import { serverScopedName } from "./serverOrigin";
 
 // A change written down as its page goes (nativePageMutationLeaving.ts),
-// and the page's own text written down so (pageTextLeaving.ts), lies in
-// localStorage, which the page writes at once and the browser keeps whatever
-// becomes of the page, but which holds some five million characters for the
-// whole site (2026-12-06: 30,000 lines pasted and their tab closed at once,
-// 18,000 of them were written down and the other 12,000 went with the tab).
-// What there is no room for is put in IndexedDB instead, in pieces: written
-// as a page goes, a value larger than about 64 KiB is handed to the browser
-// as a file of its own, which it didn't finish before the page was gone
-// (none of a 5.7-million-character change was kept), while the same change
-// in pieces of 30,000 characters was kept whole, and 22 million too
-// (Chrome). The database is opened as the page's changes start to be kept
-// (leavingOverflow): as the page goes there is no time to open it. WebKit
-// stops a page's writes with the page, so the Mac app waits for these before
-// it takes its closed tab's page away (pageLeaving.ts holdGoingFor).
+// and the page's own text written down so (pageTextLeaving.ts), is put in
+// IndexedDB here, in pieces, and named in its list in localStorage
+// (keptPastListFirst). Lying in the list itself, it went with a browser
+// killed in the minute after its tab closed: Chrome writes localStorage to
+// the disk a while after it is set — a minute and more once the site has
+// set it many times, as a page in use has — and what was set meanwhile is
+// gone, while what IndexedDB took stays. The name lost so, what lies here is
+// named again a while after (nativeLeavingUnnamed.ts) and taken in as a tab
+// gone left it. The list also holds some five million characters for the
+// whole site only (2026-12-06: 30,000 lines pasted and their tab closed at
+// once, 18,000 of them were written down and the other 12,000 went with the
+// tab). Written as a page goes, a value larger than about 64 KiB is handed
+// to the browser as a file of its own, which it didn't finish before the
+// page was gone (none of a 5.7-million-character change was kept), while the
+// same change in pieces of 30,000 characters was kept whole, and 22 million
+// too (Chrome). The database is opened as the page's changes start to be
+// kept and as a page's text is first heard of (leavingOverflow): as the page
+// goes there is no time to open it. WebKit stops a page's writes with the
+// page: there what is written down lies in the list as long as it has room,
+// and the Mac app waits for what is put here before it takes its closed
+// tab's page away (pageLeaving.ts holdGoingFor).
 //
 // What is kept here is named in one of the two lists, put here in the same
 // task that names it, and taken away once the list no longer names it. A tab
@@ -37,6 +44,15 @@ const UNNAMED_SETTLES_MS = 10_000;
 export const leavingChangesListName = (userId: string) => serverScopedName(`leafen:leaving-page-changes:${userId}`);
 /** The list of a page's text written down as it went (pageTextLeaving.ts), naming what lies here. */
 export const leavingTextListName = (userId: string) => serverScopedName(`leafen:leaving-page-text:${userId}`);
+
+/**
+ * Whether what a page writes down is put here first, its list only naming it: where the browser finishes an IndexedDB
+ * write a page began as it went — Chromium's (Chrome, Edge, Android's and the Windows app's web views). WebKit (Safari,
+ * the Mac app, every browser on an iPhone) stops it with the page, and there it lies in the list while it has room.
+ */
+export function keptPastListFirst(): boolean {
+  return typeof navigator !== "undefined" && /(Chrome|Chromium)\//u.test(navigator.userAgent);
+}
 
 export interface LeavingOverflow {
   /** Puts `text` under `id` now, in pieces, before anything is awaited; whether it could (the database open here). */
@@ -92,6 +108,12 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
         made.close();
         database = null;
         opening = null;
+      };
+      // Closed by the browser (a tab long in the back, the site's data cleared), it is opened again at once: as the page goes there is no time to.
+      made.onclose = () => {
+        database = null;
+        opening = null;
+        void open();
       };
       database = made;
       resolve(made);

@@ -62,11 +62,17 @@ func newDurableJobScheduler() *durableJobScheduler {
 
 func (r *durableJobRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
+	if err := r.takeUpHeldJobs(); err != nil {
+		logDurableJobDiagnostic(r.app, errorCodeJobRunnerFailed, newDiagnosticReference(), "", "job.dispatch", "held-pages", err)
+	}
 	scheduler := newDurableJobScheduler()
 	defer scheduler.wait.Wait()
-	// A runner that stops moving leaves its stacks (jobs_scheduler_watch.go).
+	// A runner that stops moving leaves its stacks (jobs_scheduler_watch.go);
+	// the watch ends with this loop, one a defect stopped too (panic_guard.go).
 	progress := &durableJobProgress{}
-	go r.watchProgress(ctx, progress)
+	watch, stopWatch := context.WithCancel(ctx)
+	defer stopWatch()
+	go r.watchProgress(watch, progress)
 	scheduler.progress = progress
 	scans := r.newDurableJobScans()
 	for {
@@ -287,7 +293,8 @@ func (r *durableJobRunner) dispatchReady(ctx context.Context, scheduler *durable
 			defer done()
 			// People's edits first (write_lane.go).
 			yieldToPeople(ctx)
-			result := scheduledJobResult{jobs: []scheduledReadyJob{candidate}, err: r.applyDurableJobTurn(ctx, candidate.ID),
+			// A defect in the job ends it alone (jobs_defect.go).
+			result := scheduledJobResult{jobs: []scheduledReadyJob{candidate}, err: r.guardedJobTurn(ctx, candidate.ID),
 				failed: candidate.ID, settled: true}
 			select {
 			case scheduler.results <- result:
@@ -313,7 +320,7 @@ func (r *durableJobRunner) dispatchReady(ctx context.Context, scheduler *durable
 				if scheduler.progress != nil {
 					scheduler.progress.begin(candidate.ID, time.Now())
 				}
-				err := r.applyDurableJobTurn(ctx, candidate.ID)
+				err := r.guardedJobTurn(ctx, candidate.ID)
 				if scheduler.progress != nil {
 					scheduler.progress.end()
 				}
@@ -419,9 +426,15 @@ func (r *durableJobRunner) dispatchDatabaseAutomationDelivery(
 	scheduler.wait.Add(1)
 	go func() {
 		defer scheduler.wait.Done()
-		result, runErr := processDatabaseAutomationDeliveryPass(
-			ctx, r.app, r.clock.now(), r.databaseAutomationDeliveryProvider,
-		)
+		// A defect in the pass is its error: the deliveries it claimed go
+		// again once their lease ends, the runner's next pass held a while.
+		var result databaseAutomationDeliveryPassResult
+		runErr := guardedError(r.app, "database automation delivery", func() (err error) {
+			result, err = processDatabaseAutomationDeliveryPass(
+				ctx, r.app, r.clock.now(), r.databaseAutomationDeliveryProvider,
+			)
+			return err
+		})
 		select {
 		case scheduler.deliveryResults <- scheduledDatabaseAutomationDeliveryResult{result: result, err: runErr}:
 		case <-ctx.Done():

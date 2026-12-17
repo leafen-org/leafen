@@ -5,6 +5,7 @@ web/src/components/auth/SignInWays.tsx
 web/src/components/auth/AuthGateScreen.tsx
 web/src/components/auth/AgentSignInNumber.tsx
 web/src/components/auth/commonSignIn.ts
+web/src/components/auth/SignOutPage.tsx
 web/src/components/account/AccountPage.tsx
 web/src/components/account/AccountAddDevice.tsx
 web/src/lib/useDeviceCode.ts
@@ -15,11 +16,14 @@ internal/app/account_device_codes.go
 internal/app/mcp_tool_sign_in_requests.go
 internal/app/agent_sign_in_number.go
 internal/app/administrator.go
+internal/app/reauth.go
+internal/account/reauth.go
+shared-web/src/locales/en/reauth.json
 -->
 
 This chapter covers your Leafen account: how you log in, how a phone or
-another computer joins it, the backup ways in, two-step verification, and the
-list of your devices. It is for everyone with an account. Members,
+another computer joins it, the backup ways in, two-step verification,
+confirming it's you before some steps, and the list of your devices. It is for everyone with an account. Members,
 invitations and roles in a workspace are in
 [Workspaces and members](workspaces-and-members.md); an administrator's tools for people who lost every device are in
 [Self-hosting: Lost devices and forgotten passwords](../self-hosting.md#lost-devices-and-forgotten-passwords).
@@ -48,7 +52,8 @@ The login screen offers its ways in this order:
 
 1. **Log in with a code**, with a line under it that says where the code
    comes from: on a device that is already logged in, choose the workspace name
-   in the sidebar → **Add a device**.
+   in the sidebar → **Add a device** (in the messenger, the workspace name →
+   **Sign in on mobile**, whose code opens the messenger on the phone).
 2. **Log in with AI**, right under that line, for when an agent such as
    Claude or Codex is connected to Leafen as you.
 3. **Log in with email**, **Log in with a passkey**, a **Continue with …**
@@ -66,15 +71,22 @@ One login screen serves every Leafen app on the server: the pages now, and
 the apps that come later use the same screen rather than a login of their own.
 Opening any address of the server while logged out — the start, the pages, a
 page — shows it there, and logging in (or creating an account) opens that
-address; the start opens the server's choice of apps. A link elsewhere can
+address; the start opens the server's choice of apps. A login that ended — it
+ran out, or was logged out from another device — is asked for again on the
+same screen, which says so and then opens the address. A link elsewhere can
 send someone to log in first with the server's address followed by
 `/login?next=` and the address to come back to, or `/signup?next=` to create
 an account first. The first setup of a server, public sites and the desktop
 app's own login stay as they are.
 
-In the desktop app and the iPhone app (once released), the login page of the app's own
-server first offers **Log in as this device's owner** (Touch ID, Face ID,
-Windows Hello or the device's password), as the
+Logging out is one way for every app as well: an app's own **Log out** does
+what the one in the pages does, then shows the login that comes back to that
+app. The server's address followed by `/logout` does the same; opened from a
+link or typed, it first asks **Log out on this device?**
+
+In the desktop app, the login page of the app's own server first offers
+**Log in as this device's owner** (Touch ID, Windows Hello or the computer's
+password), as the
 [Desktop and phone apps](desktop-and-phone-apps.md) chapter shows.
 
 ### With a code from another device
@@ -89,6 +101,13 @@ Windows Hello or the device's password), as the
    address. A phone's own camera app can open the QR code too.
 3. The new device is logged in, and the first device says **The new device is
    logged in**.
+
+A code works only on the server that made it, and every server's codes look
+alike. **Add a device** shows that server's address under its QR code, and
+the code screen shows its own under its first line (**This server:** and the
+address). A code the server doesn't know is refused with a line that it may
+be from another server and names this server's address; one the server made
+that was already used or ran out is refused as just that.
 
 A code works once, for 10 minutes. A device that joins stays logged in until
 it is logged out, or until an organization's session length ends it. While
@@ -198,10 +217,16 @@ account keeps its address and its login until its person logs in through
 the company's SSO and chooses, and the directory's next try joins the
 account they chose.
 
-Five wrong passwords for one account within 15 minutes make its next
-password login wait 1 minute; each wrong password after a wait doubles it
-(2, 4, 8 minutes), up to 15 minutes. The screen says how long. The account is
-never locked: a code from a logged-in device, a passkey and SSO never wait.
+Five wrong passwords, 2-step codes or recovery codes for one account within
+15 minutes make its next one wait 1 minute; each wrong one after a wait
+doubles it (2, 4, 8 minutes), up to 15 minutes. The screen says how long.
+They are one count: the right password doesn't start it over while the
+2-step code is still to come, so logging in again gives no new tries at the
+code. Logging in does. The account is never locked: a code from a logged-in
+device, a passkey and SSO never wait. Passwords and codes typed to confirm
+it's you while logged in — to change or remove the password, to turn off
+2-step verification or make its recovery codes again, to reset the server —
+count together with these, and wait the same way. A passkey never does.
 
 ## Your account settings
 
@@ -209,7 +234,8 @@ Open the workspace name in the sidebar → **Settings**, then your name under
 **Account**. The same settings also open as a page of their own at the
 server's address followed by `/account`, for every Leafen app on the server,
 with the app passwords that programs outside Leafen log in to your apps with
-(the same ones as on the **Apps** page). **Leafen** at the top of that page
+(the same ones as on the **Page plugins** page), and to a service of the server that
+programs reach by a name and a password, such as a drive's WebDAV address. **Leafen** at the top of that page
 goes back to the server's start.
 
 ![The Account page of the settings: Profile with the preferred name, and Account security with Backup login, Email, Passkeys and 2-step verification](img/account-settings.png)
@@ -231,10 +257,23 @@ Under **Account security** → **Backup login**:
   that confirms it. Up to 5 more addresses besides the primary one.
 - **Passkeys**: **Add passkey** logs you in with the device's fingerprint,
   face or screen lock. Up to 5 passkeys. Passkeys work only when the server
-  has an https address.
+  has an https address. Where your account already has a password, or a
+  passkey for this address, adding one first asks for the password in use or
+  one of those passkeys; where the server sends mail, your email hears of
+  every passkey added. An account made with a name only adds its first one
+  without being asked, and the same login adds more in the few minutes after
+  it gets its first password or passkey.
 - **Password**: **Add password** sets one for logging in with your email. A
   password is at least 15 letters long, or at least 8 characters with both
-  letters and numbers. Changing it logs your other devices out.
+  letters and numbers. Where your account has a passkey for this address,
+  adding a password first asks for one of its passkeys — not in the few
+  minutes after the same login got its first passkey, nor when an
+  administrator asks you to choose one; the app, whose window can't use a
+  passkey, sets it in the browser. Changing it logs your other devices out. **Remove
+  password** asks for the password in use, or for a passkey where you have
+  one, and leaves your devices logged in. If you forgot it, you stay logged in
+  too: for a new one, ask an administrator to reset it or, where the server
+  sends mail, press **Forgot your password?** on the login screen.
 - **2-step verification**: **Turn on 2-step verification** adds a 6-digit code
   from an authenticator app after password login, with 8 recovery codes to
   keep. A device that joins with a code carries the second step of the device
@@ -247,6 +286,11 @@ the tab that turned it on or changed it does not ask again when reloaded, and
 the other tabs already open ask once. **Continue online only** opens none of
 this device's copy: while the server can't be reached such a tab has nothing
 to show, says so, and offers **Unlock** to ask for the passphrase again.
+Logging out from such a tab asks first when edits that have not synced may
+still be behind the lock; with none there, it logs out at once.
+When the server's address changed and the tab goes on at the new one, it says
+first that such edits can't come along; unlock to bring them, or press again
+to go on without them.
 
 ### Devices
 
@@ -258,12 +302,18 @@ least recently.
 
 **Login history** lists each attempt to log in, newest first, and how it
 logged in: a login an agent approved with **Log in with AI** says
-**Approved by an agent**, apart from a code typed on the screen.
+**Approved by an agent**, apart from a code typed on the screen. A program
+that logs in with an app password, such as a WebDAV client, says
+**App password**, with the service or app it reached and the password's
+name: it is listed the first time and again when it comes from another
+address or program. A wrong app password is listed the same way, and again
+every 15 minutes at most while the same program keeps trying it, up to a
+hundred lines from one address in 15 minutes.
 
 ### More accounts on one device
 
 The workspace menu's **Add another account** signs another account of the same server
-in on this device, and each stays logged in. Settings → **Server accounts**
+in on this device, and each stays logged in. Settings → **This device**
 lists the accounts on other Leafen servers logged in on this device; you work
 on one server at a time. **Remove** on an account's row logs it out on its
 server and takes it off the list. However an account is logged out — from the
@@ -282,7 +332,40 @@ workspaces only you own, for good. A workspace you own with another owner stays
 with them, and so does your organization holding it. It is refused while you
 are the server's owner — hand the ownership to another administrator first
 ([Self-hosting: The server's owner](../self-hosting.md#the-servers-owner)) —
-or its last administrator.
+or its last administrator, and while another service on the server keeps
+your account: the window names the service and why — a role or items of
+yours there to hand to someone else, or a legal hold — and a server
+administrator deleting the account is told the same, with a way to where the
+service hands them on.
+
+## Confirming it’s you
+
+Being logged in is enough for nearly everything. Two kinds of steps ask you
+to show again that it's you, in a **Confirm it’s you** window:
+
+- **Going into a place that holds a whole organization**: the drive's and the
+  office's **Admin console**. It asks once an hour has passed since this
+  login began or since you last confirmed, and then stays open for an hour;
+  after the server restarts it asks again.
+- **Right before what can't be undone**: deleting a messenger workspace for
+  good, and, in the admin console, deleting an org unit, a rule, a hold or an
+  export, or turning the trust rules off ([Drive](drive.md#opening-the-drive)).
+  It asks each time. What can still be brought back, such as a deleted shared
+  drive, doesn't ask.
+
+You confirm with what your account has: your password, a passkey
+(**Confirm with a passkey**) or a 2-step verification code (**Use a 2-step
+verification code**). Wrong passwords and codes count with those at login,
+and too many make you wait. An account with none of them, such as one made
+with a name alone, has nothing to show but being logged in: it goes into the
+admin console unasked, and before what can't be undone it types the server's
+name, which the window shows, as a last look at what it is about to do.
+Passkeys made at another address of the server can't be used here; the window
+says to set a password, or to open the server at that address.
+
+A confirmation is for the one step the window names, from this login, once,
+within 5 minutes. A connection's key has nothing to confirm with: such a step
+from an agent waits for your yes instead ([Agents](agents.md)).
 
 ## Names, limits and defaults
 
@@ -294,10 +377,12 @@ or its last administrator.
 | Passkeys | 5 per account | https address only. |
 | Secondary emails | 5 | Besides the primary email. |
 | Password | At least 15 letters, or at least 8 characters with letters and numbers | |
-| Wrong passwords | 5 in 15 minutes, then a wait of 1, 2, 4, 8 and at most 15 minutes | Never a lock; other ways in don't wait. |
+| Wrong passwords and 2-step codes | 5 in 15 minutes, then a wait of 1, 2, 4, 8 and at most 15 minutes | Never a lock; other ways in don't wait. |
 | Password reset link | Once, 1 hour | Only on a server that sends mail. |
 | Administrator's link to choose a password | Once, 7 days | For an account an administrator made or reset; mailed too where the server sends mail. |
 | 2-step verification | 6-digit codes every 30 seconds, 8 recovery codes | For password login. |
+| **Confirm it’s you** | Once, 5 minutes, one step | Asked again before each step that can't be undone. |
+| Admin console without asking | 1 hour | From the login, or from the last confirmation; a server restart asks again. |
 | Sign-up | Invited people only | On a server set up now; the administrator changes it in Server admin → **Sign-up and login**. |
 
 ## For agents and the API
@@ -313,6 +398,13 @@ screen it opened with your yes; any other code only from you. It cannot make a d
 password or a passkey for you. The `leafen account device-code` and
 `leafen account reset-password` commands run on the server's computer; see
 [Self-hosting](../self-hosting.md#lost-devices-and-forgotten-passwords).
+
+A step that asks you to confirm it's you is refused as `reauth_required`
+without its confirmation. Signed in as yourself, `GET /api/leafen/v1/account/reauth`
+says which ways your account has, and `POST /api/leafen/v1/account/reauth`
+with the step's `action` and your password, code or the server's name gives
+the confirmation, which goes with the same request again in the
+`X-Leafen-Reauth` header ([Drive](drive.md#for-agents-and-the-api)).
 
 ## Differences from Notion
 

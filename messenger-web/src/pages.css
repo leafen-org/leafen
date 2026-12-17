@@ -1,0 +1,366 @@
+/* The pages in place of a conversation — the directory, a new message — and
+   the channel details' window, laid out as Slack's. Colours only through
+   the palette's names (palettes.css). */
+
+/* The directory. */
+.m-directory {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.m-directory-head {
+  padding: 0 20px;
+}
+.m-directory-head h1 {
+  margin: 0;
+  padding: 14px 14px 6px;
+  color: var(--m-text-bright);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-directory-head .m-tabs {
+  padding: 0 14px;
+  margin: 0 -20px;
+  padding-left: 34px;
+}
+.m-directory-search {
+  display: flex;
+  gap: 16px;
+  padding: 14px 34px;
+}
+.m-directory-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+.m-directory-field:focus-within {
+  border-color: var(--m-link);
+  box-shadow: 0 0 0 3px var(--m-link-soft);
+}
+.m-directory-field input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+}
+.m-outline {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-text-bright);
+  font: 700 15px var(--m-font);
+}
+.m-outline:hover {
+  background: var(--m-hover);
+}
+.m-directory-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+.m-band {
+  position: relative;
+  padding: 64px 78px;
+  margin-bottom: 20px;
+  border-top: 1px solid var(--m-line);
+  background: var(--m-band);
+}
+.m-band h2 {
+  margin: 0 0 8px;
+  color: var(--m-text-bright);
+  font: 900 22px/27.5px var(--m-font);
+}
+.m-band p {
+  max-width: 520px;
+  margin: 0 0 16px;
+}
+.m-band-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+.m-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 34px 12px;
+}
+.m-filters-end {
+  margin-left: auto;
+}
+.m-pick {
+  position: relative;
+}
+.m-pick-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+  font: 700 13px var(--m-font);
+  color: var(--m-text-bright);
+}
+.m-menu.m-pick-menu {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  right: auto;
+  min-width: 180px;
+  z-index: 30;
+}
+.m-menu.m-pick-menu.m-pick-right {
+  left: auto;
+  right: 0;
+}
+.m-pick-check {
+  display: inline-flex;
+  width: 18px;
+}
+.m-channel-list {
+  margin: 0 34px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-channel-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.m-channel-item + .m-channel-item {
+  border-top: 1px solid var(--m-line);
+}
+.m-channel-item:hover {
+  background: var(--m-message-hover);
+}
+.m-channel-item-text {
+  flex: 1;
+  min-width: 0;
+}
+.m-channel-item-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-text-bright);
+}
+.m-channel-item-view {
+  display: none;
+  margin-left: 6px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-channel-item:hover .m-channel-item-view {
+  display: inline;
+}
+.m-channel-item-facts {
+  display: flex;
+  gap: 6px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-channel-item-facts > span + span::before {
+  content: "·";
+  margin-right: 6px;
+}
+.m-joined {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--m-send);
+  font-weight: 700;
+}
+.m-join-button {
+  display: none;
+}
+.m-channel-item:hover .m-join-button {
+  display: inline-block;
+}
+/* Join | ▾ on a channel not joined, on a hover over its row (or while its menu is open). */
+.m-channel-item .m-join-split {
+  display: none;
+}
+.m-channel-item:hover .m-join-split,
+.m-channel-item .m-join-split:has([aria-expanded="true"]) {
+  display: inline-flex;
+}
+.m-when-hover,
+.m-join-button:hover .m-when-rest {
+  display: none;
+}
+.m-join-button:hover .m-when-hover {
+  display: inline;
+}
+.m-people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(182px, 1fr));
+  gap: 16px;
+  padding: 0 34px 24px;
+}
+.m-person-card {
+  position: relative;
+  max-width: 220px;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-person-card:hover {
+  background: var(--m-hover);
+}
+.m-person-open {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 264px;
+  text-align: left;
+}
+.m-person-open .m-avatar {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  border-radius: 0;
+}
+.m-person-open strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 16px 0;
+  color: var(--m-text-bright);
+}
+.m-person-open small {
+  padding: 0 16px 12px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-outline.m-person-edit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--m-view);
+}
+.m-pick-menu.m-pick-search {
+  padding: 16px;
+}
+.m-directory-none {
+  padding: 24px 34px;
+  color: var(--m-text-dim);
+}
+
+/* A public channel looked at from outside. */
+.m-join-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0 20px 20px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-join-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 0 4px;
+  color: var(--m-text-bright);
+  font: 900 18px var(--m-font);
+}
+.m-join-card p {
+  margin: 0;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-group-faces {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.m-join-faces {
+  display: flex;
+}
+.m-join-faces .m-avatar + .m-avatar {
+  margin-left: -6px;
+}
+/* A named group's pencil, as Slack's: there while it has no name, on a
+   hover over the header once it has one. */
+.m-header .m-group-pencil.m-on-hover {
+  opacity: 0;
+}
+.m-header:hover .m-group-pencil {
+  opacity: 1;
+}
+.m-row-after {
+  opacity: 0.6;
+  font-weight: 400;
+}
+.m-header-topic {
+  margin-left: 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-group-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* A filter found by typing (FindPick.tsx), as Slack's: a field over its list,
+   the first choice shown with Enter beside it. */
+.m-menu.m-find-pick {
+  min-width: 260px;
+  padding-block: 12px 8px;
+}
+.m-find-pick-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-block: 0 8px;
+  margin-inline: 12px;
+  padding-inline: 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-text-dim);
+}
+.m-find-pick-field:focus-within {
+  border-color: var(--m-link);
+}
+.m-find-pick-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+  outline: none;
+}
+.m-find-pick button {
+  justify-content: flex-start;
+}
+.m-find-pick kbd {
+  margin-inline-start: auto;
+}

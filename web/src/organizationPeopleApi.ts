@@ -24,9 +24,13 @@ export function createOrganizationPeopleApi(request: Request) {
     const existing = transports.get(session);
     if (existing) return existing;
     const transport = createOrganizationPeopleSearchTransport(async (input, options) => {
+      // The people come by name in the order the reader's language reads
+      // names, the language the screen is in (<html lang> follows it).
+      const locale = typeof document === "undefined" ? "" : document.documentElement.lang;
       const query = new URLSearchParams({
         q: input.query?.trim().toLowerCase() ?? "",
         limit: String(input.limit ?? 8),
+        ...(locale ? { locale } : {}),
         ...(input.peopleOnly ? { kind: "people" } : {}),
         ...(input.workspaceId ? { workspace: input.workspaceId } : {}),
         ...(input.invitees ? { invitees: "1" } : {}),

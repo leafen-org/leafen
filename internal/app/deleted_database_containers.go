@@ -138,8 +138,7 @@ func deleteTrashedDatabaseContainerForever(app core.App, item trashedDatabaseCon
 		`UPDATE {{leafen_database_container_trash}} SET [[expires_at]] = {:now}
 			WHERE [[root_block_id]] = {:rootBlockId} AND [[expires_at]] > {:now}`,
 		`UPDATE {{leafen_database_mutation_jobs}} SET [[not_before]] = {:now}, [[updated_at]] = {:now}
-			WHERE [[status]] = 'pending' AND [[not_before]] > {:now}
-				AND instr([[request_id]], 'block-trash-retention:' || {:rootBlockId} || ':') = 1`,
+			WHERE [[not_before]] > {:now} AND ` + blockTrashRetentionJobsSQL("{:rootBlockId}"),
 	} {
 		if _, err := app.DB().NewQuery(statement).Bind(dbx.Params{"now": now, "rootBlockId": item.RootBlockID}).Execute(); err != nil {
 			return err

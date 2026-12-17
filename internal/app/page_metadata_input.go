@@ -33,7 +33,7 @@ func validPageMetadataMutationInput(pageID string, input pageMetadataInput) bool
 		(input.TeamspaceID == nil || len(*input.TeamspaceID) <= maxWorkspacePermissionIdentifierLength) &&
 		input.MutationID != "" && len([]rune(input.MutationID)) <= 255 && input.BaseCursor >= 0 &&
 		validPageTitleSpansInput(input) && validPagePresentationInput(input) && validPageStyleMetadataInput(input) &&
-		validPageCustomizationMetadataInput(input) && validPagePositionInput(input.Position)
+		validPageCustomizationMetadataInput(input) && validPagePositionInput(input.Position) && pageMetadataMadeProblem(input.MadeMsAgo) == ""
 }
 
 func pageMetadataRequestHash(pageID string, input pageMetadataInput) string {

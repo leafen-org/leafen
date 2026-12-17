@@ -333,6 +333,10 @@ A link or a file whose name ends as a video file's does — `.mp4`, `.mov`, `.we
 `.avi`, `.wmv`, `.flv`, `.mpg` and the like — goes in the block's player; a
 link to a picture, a sound or a PDF shows as that kind's block shows it, and a
 link to any other page shows that page in the block's frame.
+A video the block API makes is read once as it is made: a link that answers
+with a picture frames the picture across the column in its shape (one under
+100 px on a side shows as a picture), and one that answers with a sound or a
+PDF frames it in a 400 px box.
 A video in a format this device can't play shows so on a grey plate, with
 **Learn more** under it, which opens this section in a new tab.
 
@@ -370,6 +374,17 @@ it cannot draw becomes a bookmark instead, and a link to a video file, a
 picture, a sound or a PDF becomes that kind's block. **HTML** embeds an uploaded HTML
 file in a sandboxed frame, marked as user HTML; an organization can turn
 these off.
+An embed the block API makes of a link that answers with a picture takes the
+picture's size (one under 100 px on a side shows as a picture).
+An embed of an address ending as a picture's that keeps no size of its own,
+as page Markdown or an import makes one, shows the picture at its own size,
+no wider than its column or box; a picture that does not load shows a square
+plate saying it couldn't be found or loaded. One of a sound's or a video
+file's address shows as that kind's player. An address with no file ending
+pasted as an embed is read as the embed's link window reads one: a picture
+behind it gets an embed of the picture's size, the picture filling the
+frame. One page Markdown or an import made, with no size of its own, frames
+the address as a page, a picture behind it as the browser shows one.
 An address the frame never loads (one whose scheme isn't https, such as
 `http://` or `ftp://`) shows a grey plate saying so instead, with **Learn
 more** under it, which opens this section in a new tab.
@@ -423,6 +438,7 @@ the blocks it holds; the menu does not make new ones (use **Button**).
 | Code languages | 87, and plain text | |
 | File upload | Up to 5 GiB a file | |
 | Comment attachments | Up to 3 files a comment | See [Mentions and comments](mentions-and-comments.md). |
+| One paste or text dropped on a page | Up to 10,000 lines | A larger one is refused whole; see [Limits](limits.md). |
 
 ## For agents and the API
 
@@ -445,6 +461,8 @@ the blocks it holds; the menu does not make new ones (use **Button**).
 - Math does not apply to words in a code block.
 - Deleting a synced block's original keeps its copies' content.
 - A database made with **/** always opens its start window.
+- A paste of more than 10,000 lines is refused, with the reason and the ways
+  around it ([Limits](limits.md)).
 
 ## Related chapters
 

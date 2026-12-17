@@ -57,7 +57,7 @@ func heldTrashPages(app core.App, workspaceID string, pageIDs []string) (map[str
 
 // trashedDatabasesKeptByLegalHold names the held databases in the trash by
 // the ID the trash lists them with (their block's, or a kept source's own):
-// of those asked when any are, the only ones judged.
+// of those asked when any are, the only ones read and judged.
 func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string, asked []string) ([]string, error) {
 	ids := []string{}
 	all, none, err := trashDatabaseHoldAll(app)
@@ -70,34 +70,54 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 		BlockID string `db:"block_id"`
 		PageID  string `db:"page_id"`
 	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[block_id]],[[page_id]] FROM {{leafen_deleted_databases}} WHERE [[workspace_id]]={:workspaceId}
-	`).Bind(dbx.Params{"workspaceId": workspaceID}).All(&stored); err != nil {
-		return nil, err
-	}
-	for _, row := range stored {
-		items = append(items, listed{row.BlockID, row.PageID})
-	}
-	for after := (deletedDatabaseCursor{}); ; {
-		containers, err := listTrashedDatabaseContainers(app, workspaceID, "", after, deletedDatabaseListWindow)
+	if len(asked) > 0 {
+		// Those asked, each by its key: a deleted database by its block, a
+		// database in the trash by its own ID.
+		encoded, err := json.Marshal(asked)
 		if err != nil {
 			return nil, err
 		}
-		for _, item := range containers {
-			items = append(items, listed{item.RootBlockID, item.PageID})
+		if err := app.DB().NewQuery(`
+			SELECT [[block_id]],[[page_id]] FROM {{leafen_deleted_databases}}
+			WHERE [[block_id]] IN (SELECT trim([[value]]) FROM json_each({:asked})) AND [[workspace_id]]={:workspaceId}
+		`).Bind(dbx.Params{"workspaceId": workspaceID, "asked": string(encoded)}).All(&stored); err != nil {
+			return nil, err
 		}
-		if len(containers) < deletedDatabaseListWindow {
-			break
+		for _, row := range stored {
+			items = append(items, listed{row.BlockID, row.PageID})
 		}
-		last := containers[len(containers)-1]
-		after = deletedDatabaseCursor{At: last.DeletedAt, ID: last.RootBlockID}
-	}
-	if len(asked) > 0 {
-		named := make(map[string]bool, len(asked))
-		for _, id := range asked {
-			named[strings.TrimSpace(id)] = true
+		for _, id := range slices.Compact(slices.Sorted(slices.Values(trimmedIDs(asked)))) {
+			containers, err := listTrashedDatabaseContainers(app, workspaceID, id, deletedDatabaseCursor{}, deletedDatabaseListWindow)
+			if err != nil {
+				return nil, err
+			}
+			for _, item := range containers {
+				items = append(items, listed{item.RootBlockID, item.PageID})
+			}
 		}
-		items = slices.DeleteFunc(items, func(item listed) bool { return !named[item.id] })
+	} else {
+		if err := app.DB().NewQuery(`
+			SELECT [[block_id]],[[page_id]] FROM {{leafen_deleted_databases}} WHERE [[workspace_id]]={:workspaceId}
+		`).Bind(dbx.Params{"workspaceId": workspaceID}).All(&stored); err != nil {
+			return nil, err
+		}
+		for _, row := range stored {
+			items = append(items, listed{row.BlockID, row.PageID})
+		}
+		for after := (deletedDatabaseCursor{}); ; {
+			containers, err := listTrashedDatabaseContainers(app, workspaceID, "", after, deletedDatabaseListWindow)
+			if err != nil {
+				return nil, err
+			}
+			for _, item := range containers {
+				items = append(items, listed{item.RootBlockID, item.PageID})
+			}
+			if len(containers) < deletedDatabaseListWindow {
+				break
+			}
+			last := containers[len(containers)-1]
+			after = deletedDatabaseCursor{At: last.DeletedAt, ID: last.RootBlockID}
+		}
 	}
 	pageIDs := []string{}
 	for _, item := range items {
@@ -188,4 +208,13 @@ func refuseHeldTrashedDatabase(app core.App, userID, workspaceID, blockID string
 		return errLegalHoldPreventsPermanentDelete
 	}
 	return nil
+}
+
+// trimmedIDs is the IDs without the spaces around them.
+func trimmedIDs(ids []string) []string {
+	trimmed := make([]string, 0, len(ids))
+	for _, id := range ids {
+		trimmed = append(trimmed, strings.TrimSpace(id))
+	}
+	return trimmed
 }

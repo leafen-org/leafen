@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Mwanzo pekee unaweza kutafutwa — sehemu iliyobaki iko nje ya urefu unaofikia utafutaji",
-      "size": "Maudhui hayawezi kutafutwa — faili ni kubwa kuliko 64 MB"
+      "size": "Maudhui hayawezi kutafutwa — faili ni kubwa kuliko 64 MB",
+      "unread": "Yaliyomo hayatafutiki — faili haikuweza kusomwa"
     },
     "table": "Hati",
     "columns": {

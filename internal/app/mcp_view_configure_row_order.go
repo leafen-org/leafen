@@ -55,7 +55,7 @@ func mcpViewRowOrderRow(change *mcpViewConfigure, named string) (string, string,
 	// (starter-<32 hex>) as its own.
 	address := id
 	if !strings.Contains(id, "/") {
-		address = "/p/" + id
+		address = pagePathPrefix + id
 	}
 	internal, _, err := mcpInternalPageID(address, pageLinkHere(change.app))
 	if err != nil {

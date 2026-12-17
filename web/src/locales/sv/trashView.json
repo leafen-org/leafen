@@ -25,7 +25,10 @@
     "deletedForever": "Raderad permanent",
     "couldntDelete": "Det gick inte att radera sidan",
     "couldntRestore": "Det gick inte att återställa sidan",
-    "deletingAlready": "Den här sidan håller redan på att raderas permanent. Den lämnar papperskorgen när det är klart."
+    "deletingAlready": "Den här sidan håller redan på att raderas permanent. Den lämnar papperskorgen när det är klart.",
+    "restoredMeanwhile": "Den här sidan har återställts någon annanstans under tiden, så den raderades inte permanent.",
+    "databaseGoneMeanwhile": "Den här databasen har under tiden raderats permanent någon annanstans eller stängts för dig.",
+    "databaseRestoredMeanwhile": "Den här databasen har återställts någon annanstans under tiden, så den raderades inte permanent."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} la den här sidan i papperskorgen {{when}}.",

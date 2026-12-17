@@ -28,15 +28,8 @@ const NO_GROUPS: readonly string[] = [];
  */
 const WHOLE_PAGE: RefObject<HTMLElement | null> = { get current() { return typeof document === "undefined" ? null : document.body; } };
 
-/** A mounted native picker owns its query, allowed choices and commit. Aria
- * owns the input/list relationship, virtual focus, collection navigation
- * and option hover; its rows scroll as the keys walk them (`useKeyWalkScroll`); its rows are `PickerRow`s, pressed as Aria's
- * options. Its transient key is never stored as a second native selection
- * authority. */
-export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf, onPick, onClose, inputRef, listRef, popoverRef,
-  label, open = true, disabledKeys = [], firstKey, commitTab = true, highlightFirst = true, wrap = "round", onEnterNone,
-  dimmedRowsTakeKeys = false, rowGroup, rowsReading = NO_GROUPS }: {
-  items: T[]; query: string; onQuery(value: string): void; keyOf(item: T): string; textOf(item: T): string;
+export type NativeAutocompleteOptions<T> = {
+  items: readonly T[]; query: string; onQuery(value: string): void; keyOf(item: T): string; textOf(item: T): string;
   onPick(item: T): void; onClose?: () => void; inputRef: RefObject<HTMLInputElement | null>;
   listRef: RefObject<HTMLElement | null>; label: string; open?: boolean; disabledKeys?: string[];
   popoverRef?: RefObject<HTMLElement | null>;
@@ -64,7 +57,16 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
    * arrows left it (`useKeptRowPlace`); `rowsReading` names the groups whose rows are still being read. */
   rowGroup?: (key: Key) => string;
   rowsReading?: readonly string[];
-}) {
+};
+
+/** A mounted native picker owns its query, allowed choices and commit. Aria
+ * owns the input/list relationship, virtual focus, collection navigation
+ * and option hover; its rows scroll as the keys walk them (`useKeyWalkScroll`); its rows are `PickerRow`s, pressed as Aria's
+ * options. Its transient key is never stored as a second native selection
+ * authority. */
+export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf, onPick, onClose, inputRef, listRef, popoverRef,
+  label, open = true, disabledKeys = [], firstKey, commitTab = true, highlightFirst = true, wrap = "round", onEnterNone,
+  dimmedRowsTakeKeys = false, rowGroup, rowsReading = NO_GROUPS }: NativeAutocompleteOptions<T>) {
   // The rows' collection is made again only when the rows are new (a picker
   // keeps its rows while its highlight moves), each row's node as it is read
   // (`PickerCollection`).

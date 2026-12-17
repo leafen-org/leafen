@@ -114,6 +114,8 @@
     "deletedPageForever": "Nabura nang tuluyan",
     "legalHoldKeepsPage": "Pinoprotektahan ng aktibong legal hold ang pahinang ito, kaya hindi ito mabubura. Mabubura ito kapag na-release na ang hold.",
     "couldntDeletePageForever": "Hindi mabura ang pahina",
+    "pageGoneMeanwhile": "Permanenteng nabura na pala ang page na ito sa ibang lugar, o hindi mo na ito mabubuksan.",
+    "destinationGoneMeanwhile": "Permanenteng nabura na pala ang page na lilipatan mo, o hindi mo na ito mabubuksan.",
     "couldntChangePageLock": "Hindi mabago ang lock ng pahina",
     "couldntChangeLockForMe": "Hindi mabago ang lock ng pahina para sa iyo",
     "copiedContents": "Nakopya ang nilalaman ng pahina",
@@ -218,6 +220,15 @@
     "sprintsDetail": "Nakakonekta ang {{name}} sprints. Kapag iniwan mo ang mga ito, maaaring magkaroon ng problema pagkatapos nilang maghiwalay.",
     "sprintsAlone": "Burahin lang ang {{name}}",
     "sprintsBoth": "Burahin din ang {{name}} sprints"
+  },
+  "trashRows": {
+    "titleOne": "Ilipat ang item na ito sa Trash?",
+    "titleMany": "Ilipat ang mga item na ito sa Trash?",
+    "detailOne_one": "Mapupunta rin sa Trash ang {{count}} sub-item sa ilalim nito",
+    "detailOne_other": "Mapupunta rin sa Trash ang {{count}} na mga sub-item sa ilalim nito",
+    "detailMany_one": "Mapupunta rin sa Trash ang {{count}} sub-item sa ilalim ng mga ito",
+    "detailMany_other": "Mapupunta rin sa Trash ang {{count}} na mga sub-item sa ilalim ng mga ito",
+    "detailUncounted": "Mapupunta rin sa Trash ang mga sub-item sa ilalim nito"
   },
   "phone": {
     "page": "Pahina",

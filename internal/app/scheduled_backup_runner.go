@@ -26,6 +26,9 @@ type scheduledBackupRunner struct {
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	done   chan struct{}
+	// left ends once a run given up with its folder answering nothing does
+	// (scheduled_backup_place_silent.go); nil for none.
+	left <-chan struct{}
 }
 
 func newScheduledBackupRunner(app core.App) *scheduledBackupRunner {
@@ -40,7 +43,7 @@ func (runner *scheduledBackupRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "scheduled backup runner", runner.done, runner.run)
 }
 
 func (runner *scheduledBackupRunner) Shutdown(ctx context.Context) error {
@@ -98,6 +101,13 @@ func (runner *scheduledBackupRunner) run(ctx context.Context, done chan struct{}
 // run going, one turn at a time, so a mark it finds is a run cut off with
 // the server, or one a restored snapshot was taken during.
 func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time) (time.Duration, error) {
+	// A server that holds its work backs nothing up (server_work_held.go): a
+	// moved one's data is from before the move, and the server that took it
+	// over goes on as this one in the place, its backups counted as its own;
+	// a paused one can't reach the place.
+	if serverWorkHeld(runner.app) {
+		return serverWorkHeldLook, nil
+	}
 	// Read with what seals it, waiting for a key being wrapped: a run never
 	// writes unsealed past one (scheduled_backup_key_wrap.go).
 	toRun, err := loadScheduledBackupToRun(runner.app)
@@ -151,12 +161,7 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 		[[run_requested]] = 0 WHERE [[id]] = 'default'`).Bind(dbx.Params{"now": now.UnixMilli()}).Execute(); err != nil {
 		return 0, err
 	}
-	outcome := scheduledBackupOutcome{}
-	store, runErr := openScheduledBackupStore(ctx, runner.app, schedule)
-	if runErr == nil {
-		outcome, runErr = writeScheduledBackupSnapshotWith(withBackupProgress(ctx, progress), runner.app, store, schedule.Keep, secret, now)
-		closeScheduledBackupStore(store)
-	}
+	outcome, runErr := runner.writeSnapshot(withBackupProgress(ctx, progress), schedule, secret, now)
 	if ctx.Err() != nil {
 		// Stopped with the server: the next start tries again.
 		_, _ = runner.app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[running_since]] = 0,

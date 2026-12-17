@@ -2,8 +2,8 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
-	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -89,18 +89,45 @@ func databaseRowCreatorLevel(app core.App, rowID string) (string, error) {
 	return databaseRowNotificationImportantUpdates, nil
 }
 
-// followTaskAsAssignee has a person put in a task's assignee follow it for
-// important updates, unless they already follow it as much or more.
-func followTaskAsAssignee(app core.App, workspaceID, rowID, userID string, now time.Time) error {
-	stored, err := loadDatabaseRowNotificationLevel(app, rowID, userID)
-	if err != nil || slices.Contains([]string{databaseRowNotificationAllUpdates, databaseRowNotificationImportantUpdates}, stored) {
-		return err
-	}
-	return saveDatabaseRowNotificationLevel(app, workspaceID, rowID, userID, databaseRowNotificationImportantUpdates, now)
-}
-
 // databaseTaskImportantProperty reports whether a property is one a task's important updates name: its status, assignee or due date.
 func databaseTaskImportantProperty(roles databaseTaskRoles, propertyID string) bool {
 	return roles.Enabled && propertyID != "" &&
 		(propertyID == roles.StatusPropertyID || propertyID == roles.AssigneePropertyID || propertyID == roles.DueDatePropertyID)
+}
+
+// databaseTaskFollow is a person put in a task's assignee, to follow it.
+type databaseTaskFollow struct {
+	RowID  string `json:"row"`
+	UserID string `json:"user"`
+}
+
+// followTasksAsAssignee has each person put in a task's assignee follow it
+// for important updates, unless they already follow it as much or more —
+// the tasks of a change at once, in one statement: a change putting someone
+// in a thousand tasks' assignee read and wrote how they follow each a
+// statement at a time, holding the write (2026-12-14).
+func followTasksAsAssignee(app core.App, workspaceID string, follows []databaseTaskFollow, now time.Time) error {
+	if len(follows) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(follows)
+	if err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
+		INSERT INTO {{leafen_page_notification_preferences}}
+			([[page_id]], [[user_id]], [[workspace_id]], [[level]], [[updated_at]])
+		SELECT json_extract([[follow]].[[value]], '$.row'), json_extract([[follow]].[[value]], '$.user'),
+			{:workspaceId}, {:important}, {:now}
+		FROM json_each({:follows}) AS [[follow]]
+		WHERE NOT EXISTS (SELECT 1 FROM {{leafen_page_notification_preferences}} [[stored]]
+			WHERE [[stored]].[[page_id]] = json_extract([[follow]].[[value]], '$.row')
+				AND [[stored]].[[user_id]] = json_extract([[follow]].[[value]], '$.user')
+				AND [[stored]].[[level]] IN ({:all}, {:important}))
+		ON CONFLICT ([[page_id]], [[user_id]]) DO UPDATE SET [[level]] = excluded.[[level]]
+	`).Bind(dbx.Params{
+		"follows": string(encoded), "workspaceId": workspaceID, "now": now.UnixMilli(),
+		"all": databaseRowNotificationAllUpdates, "important": databaseRowNotificationImportantUpdates,
+	}).Execute()
+	return err
 }

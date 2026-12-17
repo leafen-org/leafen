@@ -103,11 +103,11 @@ func requestAccountEmail(event *core.RequestEvent) error {
 	}
 	input := accountEmailAddInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the email.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", bodyRefusalReason("address", err)))
 	}
 	email, valid := normalizeEmailIdentity(input.Email)
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the email.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", accountEmailProblem))
 	}
 	settings, err := loadAdministratorSettings(event.App)
 	if err != nil {
@@ -169,11 +169,11 @@ func mutateAccountEmail(event *core.RequestEvent, primary bool) error {
 	}
 	input := accountEmailMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the email.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", bodyRefusalReason("address", err)))
 	}
 	email, valid := normalizeEmailIdentity(input.Email)
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the email.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", accountEmailProblem))
 	}
 	state := accountEmailState{}
 	changed, formerPrimary := false, ""

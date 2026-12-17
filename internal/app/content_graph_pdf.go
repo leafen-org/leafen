@@ -22,11 +22,11 @@ func parseGraphExternalPDFBlockContent(raw json.RawMessage) (graphExternalPDFBlo
 	content := graphExternalPDFBlockContent{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&content) != nil {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the PDF block content.")
+	if err := decoder.Decode(&content); err != nil {
+		return content, graphContentRefused("Check the PDF block content.", strictJSONProblem("content", content, err))
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the PDF block content.")
+		return content, graphContentRefused("Check the PDF block content.", strictJSONProblem("content", content, nil))
 	}
 	if strings.TrimSpace(content.URL) == "" && len(content.Caption) == 0 {
 		content.URL = ""
@@ -34,7 +34,7 @@ func parseGraphExternalPDFBlockContent(raw json.RawMessage) (graphExternalPDFBlo
 	}
 	if !validGraphStoredFileAddress(content.URL) || !validGraphBlockCaption(content.Caption) ||
 		!validGraphImagePresentation(graphFileBlockContent{Width: content.Width, SizedWidth: content.SizedWidth, Height: content.Height, Align: content.Align}) {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the PDF block content.")
+		return content, graphContentRefused("Check the PDF block content.", graphExternalPDFProblem(content))
 	}
 	return content, nil
 }

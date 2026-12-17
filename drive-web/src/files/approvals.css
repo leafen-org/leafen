@@ -1,0 +1,130 @@
+/* The approvals, as the original's: the details pane's cards and one opened (files/Approvals.tsx, ApprovalOpened.tsx). */
+/* No approval yet, as the original's: its picture 180 square 80 under the tabs, the title 18 under it, the line 8 under that and
+   Submit request 18 under the line; the way to send feedback 16 in from the pane's start and 16 up from its foot. */
+.approval-none { flex: 1; display: grid; place-content: start stretch; justify-items: center; gap: 12px; padding: 0 16px 16px; text-align: center; }
+.approval-none > .empty-art { width: 180px; height: 180px; margin: 80px auto 0; }
+.approval-none h3 { margin: 6px 0 0; font-size: 16px; line-height: 24px; font-weight: 400; }
+.approval-none p { margin: -4px 0 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+.approval-none .outline-button { height: 40px; margin-top: 6px; padding: 0 24px; border-radius: 20px; }
+.approval-none { grid-template-rows: auto auto auto auto 1fr; }
+.approval-feedback { align-self: end; justify-self: start; color: var(--accent); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none; }
+.approvals { position: relative; display: grid; gap: 12px; align-content: start; margin: 0 -4px; padding-top: 12px; }
+/* Under the pane's tabs it scrolls by itself, 12 in from the pane's sides. */
+.details:has(> .tabs) > .tabs ~ .approvals { padding: 12px 12px 24px; }
+.details:has(> .tabs) > .tabs ~ .approval-none { padding-bottom: 16px; }
+.approval-new {
+  display: flex; align-items: center; justify-content: center; gap: 12px; height: 48px; border: 1px solid var(--outline); border-radius: 24px;
+  color: var(--accent); font-weight: 500;
+}
+.approval-new:disabled { border-color: var(--line); color: var(--muted); }
+.approval-new:hover:not(:disabled) { background: var(--hover); }
+.approval-card { display: grid; justify-items: start; padding: 16px 16px 12px; border-radius: 12px; background: var(--tile); }
+.approval-card h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 400; }
+.approval-card p { margin: 2px 0 0; line-height: 24px; }
+.approvals .good { color: var(--good-ink); }
+.approvals .bad { color: var(--bad-ink); }
+.approval-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.approval-card .text-button { height: 40px; margin: 14px 0 0 -4px; }
+.approval-face { position: relative; display: inline-flex; }
+.approval-mark {
+  position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--panel);
+  border-radius: 50%; background: var(--panel); color: var(--text);
+}
+.approval-mark.approved { background: var(--good-soft); color: var(--good-ink); }
+.approval-mark.declined { background: var(--bad-ink); color: var(--panel); }
+
+/* One of them, under the pane's own title: its state 22 high, by when, the answers, a line, whom it waits for, and what was done. */
+.details-lead:empty, .details-tail:empty { display: none; }
+.details-lead { margin-right: -12px; }
+.details-stamp { display: inline-flex; color: var(--accent); }
+.details-head:has(> .details-stamp) { border-bottom: 1px solid var(--line); }
+.approvals.opened { gap: 0; margin: 0 -2px; padding-top: 14px; }
+.approval-top { display: flex; align-items: center; min-height: 36px; }
+.approval-top h3 { flex: 1; margin: 0 4px; font-size: 22px; line-height: 28px; font-weight: 400; }
+.approval-top .icon-button { color: var(--text); }
+.approval-said { margin: 2px 4px 0; line-height: 20px; }
+.approval-answer { display: flex; gap: 8px; margin-top: 14px; }
+.approvals.opened > .approval-new { margin-top: 14px; }
+.approvals h4 { flex: 1; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; }
+.approval-who-head { display: flex; align-items: center; min-height: 40px; margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.approval-people { display: grid; gap: 4px; margin: 4px 0 20px; padding: 0; list-style: none; }
+.approval-people li { display: flex; align-items: center; gap: 16px; min-height: 46px; }
+.approval-at { margin-left: 8px; }
+.approval-reply { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.approval-reply .text-field { flex: 1; min-width: 0; height: 40px; }
+.approval-told { display: grid; gap: 16px; margin: 16px 0 24px; padding: 0; list-style: none; }
+.approval-told li { display: grid; gap: 8px; }
+.approval-told p { margin: 0; line-height: 20px; overflow-wrap: anywhere; }
+.approval-told b { font-weight: 500; }
+.approval-step { display: flex; gap: 14px; }
+.approval-step > div { display: grid; gap: 2px; min-width: 0; line-height: 20px; overflow-wrap: anywhere; }
+.approval-words { white-space: pre-wrap; }
+.approval-when { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.approval-when > span:first-child {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent);
+  font-size: 12px; line-height: 16px;
+}
+.approval-when.gone > span:first-child { background: var(--muted); color: var(--panel); }
+.approval-when.gone > span:last-child { text-decoration: line-through; }
+.pick-button.dots { width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 50%; }
+.pick-button.dots .pick-caret { display: none; }
+
+/* A due time put on: the words in an outline of their own, the time once it is, with what takes it off. */
+.approval-due {
+  justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; height: 40px; border: 1px solid var(--outline); border-radius: 20px;
+  color: var(--accent); font-weight: 500;
+}
+.approval-due > button { display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 14px 0 9px; border-radius: 20px; }
+.approval-due.set > button:first-child { padding-right: 4px; }
+.approval-due.set > button:last-child { padding: 0 14px 0 8px; }
+.approval-due > button:hover { background: var(--hover); }
+.approvals.opened > .approval-due { height: 32px; margin: 4px 4px 0; font-size: 13px; }
+.expiry-title { margin: 0; padding: 22px 24px 0; font-size: 22px; line-height: 28px; font-weight: 400; }
+.expiry.due { padding-bottom: 14px; }
+.expiry.due .expiry-days { margin-bottom: 8px; }
+.expiry.due .expiry-time { position: relative; padding: 6px 18px 0 14px; border-top: 1px solid var(--line); }
+.expiry.due .expiry-time > .icon { position: absolute; left: 32px; margin: 0; }
+.expiry.due .expiry-select { height: 38px; padding-left: 55px; font-size: 14px; }
+.expiry.due .expiry-times { left: 0; right: 0; }
+.expiry.due .expiry-foot { margin-top: 8px; padding: 0 16px; }
+
+/* What is asked before an answer, a due time or a cancelling, over the pane. */
+.approval-ask {
+  position: absolute; top: 126px; right: 12px; z-index: 61; width: 254px; padding: 24px; border-radius: 8px; background: var(--panel-raised, var(--panel)); color: var(--text);
+  box-shadow: 0 2px 6px var(--shade-15), 0 8px 28px var(--shade-28); outline: none;
+}
+.approval-ask h3 { margin: 0 0 16px; font-size: 16px; line-height: 24px; font-weight: 500; }
+.approval-ask p { margin: 0; line-height: 24px; }
+.approval-ask .share-field { min-height: 40px; }
+.approval-ask-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.approval-ask-foot .text-button { height: 40px; padding: 0 12px; }
+.share-pill.filled.approve { gap: 8px; background: var(--good-ink); color: var(--panel); }
+.share-pill.filled.decline { background: var(--bad-ink); color: var(--panel); }
+.approvals.picking { gap: 0; padding-top: 14px; }
+.approvals.picking h3 { margin: 0 0 18px 4px; font-size: 18px; line-height: 24px; font-weight: 400; }
+.approvals.picking .share-message { min-height: 88px; }
+
+/* The window an approval is asked in: 575 across, its boxes 48 apart, the note on a tint of its own. */
+.dialog.dialog-approval { gap: 0; width: min(575px, calc(100vw - 32px)); padding: 20px 24px; border-radius: 8px; }
+.dialog-approval > .dialog-title { font-size: 22px; line-height: 32px; }
+.approval-title { display: flex; align-items: center; gap: 16px; }
+.approval-title .icon, .approval-title svg, .approval-note svg { flex: none; color: var(--accent); }
+.dialog-approval > .dialog-body { gap: 0; padding-top: 20px; }
+.dialog-approval .approval-must { margin: 8px 0 16px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.dialog-approval .share-message { min-height: 88px; margin: 0; }
+.dialog-approval .approval-due { margin: 16px 0 12px; }
+.dialog-approval .share-check { gap: 23px; padding: 14px 0 14px 14px; font-size: 16px; }
+.approval-note {
+  display: flex; align-items: center; gap: 12px; margin: 8px 0 0; padding: 6px 12px 6px 16px; border-radius: 8px; background: var(--accent-soft); color: var(--note-ink, var(--text));
+  line-height: 20px;
+}
+.dialog-approval > .dialog-actions { align-items: center; gap: 16px; margin-top: 20px; }
+
+/* Whom the file is opened to first: 384 across, each way with whom it is for and the role it gives. */
+.share-confirm.access-ask { padding: 24px; }
+.access-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.access-head h2 { flex: 1; margin: 0; font-size: 18px; line-height: 24px; font-weight: 400; }
+.access-way { margin-bottom: 0; }
+.access-way .share-check { gap: 18px; padding-left: 3px; font-size: 16px; }
+.access-whom { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 16px 40px; }
+.access-whom .pick-button.boxed { min-width: 130px; height: 40px; border-radius: 4px; }

@@ -119,7 +119,7 @@ func appAvailabilityForGuest(app core.App, userID string, answer appAvailability
 	if guest, err := appPersonOnlyGuest(app, userID, tenancies); err != nil {
 		return answer, err
 	} else if guest {
-		answer.State, answer.CanAdd = appUnavailableGuest, false
+		answer.State = appUnavailableGuest
 	}
 	return answer, nil
 }

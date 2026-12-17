@@ -1,0 +1,51 @@
+/* The console's data protection: making a rule a step at a time, and its
+   condition as groups of tests. */
+.dlp-steps { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); list-style: none; }
+.dlp-steps button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 16px; text-align: start; }
+.dlp-steps button span { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--muted); font-size: 12px; }
+.dlp-steps button:hover:not(:disabled) { background: var(--hover); }
+.dlp-steps button[aria-current] { background: var(--selected); }
+.dlp-steps button[aria-current] span { background: var(--accent); color: var(--bg); }
+.dlp-body { display: grid; gap: 20px; padding: 24px; }
+.ac-frame .dlp-body h3 { font-size: 16px; font-weight: 500; }
+.dlp-body textarea, .dlp-code, .ac-form textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.ac-form .dlp-code { font-family: ui-monospace, monospace; font-size: 13px; }
+.dlp-body .ac-find input { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
+.dlp-foot { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-top: 1px solid var(--line); }
+.dlp-action { max-width: 640px; gap: 28px; }
+.dlp-severity { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.dlp-adds { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlp-label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.dlp-domains { display: grid; gap: 6px; color: var(--muted); }
+.dlp-group { display: grid; gap: 12px; min-width: 0; }
+.dlp-group.inside { padding: 12px; border: 1px dashed var(--line); border-radius: 4px; }
+.dlp-join { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlp-test { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 4px; }
+.dlp-test label:not(.ac-choice) { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
+.dlp-test input:not([type="checkbox"]) { min-height: 36px; box-sizing: border-box; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+.dlp-test select { width: 100%; }
+.dlp-test-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.dlp-counts { display: grid; grid-template-columns: minmax(0, 2fr) repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; align-items: end; }
+.trust-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.trust-form { max-width: 560px; }
+.trust-condition { gap: 10px; padding: 12px; }
+.dlp-near { display: grid; gap: 12px; }
+.dlp-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.dlp-not { color: var(--muted); }
+.dlp-review > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.dlp-templates { display: grid; gap: 8px; }
+.dlp-templates button { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; text-align: start; }
+.dlp-templates button:hover { background: var(--hover); }
+.dlp-templates strong { font-weight: 500; }
+.dlp-tried { display: flex; align-items: center; gap: 12px; margin: 0; }
+.dlp-mark { display: inline-flex; align-items: center; gap: 8px; }
+.dlp-mark::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dlp-mark.MEDIUM::before { background: var(--amber-ink); }
+.dlp-mark.HIGH::before { background: var(--danger); }
+@media (max-width: 900px) {
+  .dlp-test-head, .dlp-counts { grid-template-columns: minmax(0, 1fr); }
+}
+/* A report's words, as written, in a column of their own (Reports.tsx). */
+.ac-table .ac-words { max-width: 360px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ac-list > .ac-reports-lead { margin: 12px 24px 0; }

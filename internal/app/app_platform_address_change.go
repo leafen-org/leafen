@@ -9,6 +9,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // What an app has outside with this server's address follows a change of it,
@@ -58,7 +60,7 @@ func appOAuthClientID(app core.App, installID, provider string) string {
 	if err != nil {
 		return ""
 	}
-	idName, _ := appOAuthClientSecretNames(provider)
+	idName, _ := outbound.ClientNames(provider)
 	return secrets[idName]
 }
 

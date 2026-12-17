@@ -35,14 +35,14 @@ The sidebar runs down the left of the window. From the top:
 | **New** | **Page** makes a private page and opens it; **Database** opens the add window for a database. |
 | **Search** | Opens search (Cmd+K or Ctrl+K). |
 | **Home** | Opens Home. |
-| Shortcuts | **New page**, which makes a private page and opens it, and **Library**, which opens the Library, are there from the start; shortcuts you add follow them (see below). |
+| Shortcuts | Shortcuts you added (see below). |
 | **Favorites** | Pages you starred. Shown once there is one. |
 | **Teamspaces** | Each teamspace you are in, with its pages. Shown once there is one. |
-| **Shared** | Pages shared with you directly. With none yet, **Start collaborating** makes a private page and opens its share window. |
+| **Shared** | Pages shared with you directly. Shown once there is one. |
 | **Private** | Your own pages. |
 | **Customize sidebar** | Changes the sections and shortcuts. |
 | The workspace name | Opens the workspace menu. |
-| The four squares (tip **Library, Trash, more…**) | **Library**, **Apps**, **My tasks** and **Trash**. |
+| The four squares (tip **Library, Trash, more…**) | **Library**, **Page plugins**, **My tasks** and **Trash**. |
 
 Each section's name folds it. Beside it, ↗ (**Open in Library**) opens the
 same pages in the Library, and ⋯ opens the section's menu: **Sort**
@@ -65,9 +65,9 @@ ends it.
 - **Add shortcut** adds a row to the shortcuts at the top: **Create** ›
   **New page** or **New database**, or **Go to** › **Page**, **Settings**,
   **Library**, **Documents** or **My tasks**. A shortcut's menu renames or
-  removes it, the two the sidebar starts with too. On a phone the sidebar
-  leaves out **Library** and a plain **New page**: the rows at the end of
-  its list hold **Library**, and its bar's **+** makes a page.
+  removes it. On a phone the sidebar leaves out **Library** and a plain
+  **New page**: the rows at the end of its list hold **Library**, and its
+  bar's **+** makes a page.
 - Drag the sections to reorder them, or remove one from its menu.
 - **Add section** adds one: **Recents**, a single teamspace, or a **Database
   view** (one view of a database, listed in the sidebar), or, under
@@ -86,8 +86,11 @@ The workspace name at the foot of the sidebar opens it:
 - **Settings**, **Invite members**, **Add another account** (log in to
   another of your accounts, on this server or another), **Add a device** and **Connect an AI
   agent**;
+- **Start screen**, back to the start screen of what the server runs, in a
+  browser while it runs a service beside the pages (the desktop app's title
+  bar has its own way back);
 - your accounts, each with its workspaces (a check beside the one you are
-  in), **New workspace** and **Browse apps**;
+  in), **New workspace** and **Page plugins**;
 - **Log out**.
 
 Members and workspaces are in
@@ -162,12 +165,12 @@ recently.
 
 Each workspace's Home has an address of its own, so a bookmark, a reload or a
 link copied there opens that workspace's Home, whichever workspace you used
-last. `/home` opens the Home of the workspace you are in.
+last. `/pages/home` opens the Home of the workspace you are in.
 
 ## The Library
 
-**Library**, a shortcut under Home and the first row under the four squares
-at the foot of the sidebar, lists the workspace's pages by tab:
+**Library**, the first row under the four squares at the foot of the
+sidebar (or a shortcut to it you add), lists the workspace's pages by tab:
 **Teamspaces**, **Recents**, **Favorites**, **Documents** (Office, PDF and
 Hangul files), **Shared** and **Private**. Each tab can be searched and
 filtered, and a teamspace unfolds to its pages. **New
@@ -189,7 +192,7 @@ top searches every setting. Its list is in groups:
 
 | Group | Sections |
 | --- | --- |
-| **Account** | Your name (**Account**), **Preferences**, **Notifications**, **Server accounts** |
+| **Account** | Your name (**Account**), **Preferences**, **Notifications**, **This device** |
 | **Workspace** | **General**, **Requests**, **People**, **Sidebar**, **Analytics**, **Import**, **Usage** |
 | **Features** | **Connections**, **Agents**, **Verified pages**, **Public pages**, **Emoji**, **Developer** |
 | **Admin** | **Teamspaces**, **Security**, **Identity**, **Enterprise controls**, **Organization** |
@@ -240,7 +243,7 @@ which opens this guide's chapter on that section in a new tab; so do the
 
 - The sidebar is one list, without Notion's tabs for its AI chats and
   meetings; the four squares at its foot (tip **Library, Trash, more…**) hold
-  Leafen's own **Apps** beside the Library, My tasks and the Trash.
+  Leafen's own **Page plugins** beside the Library, My tasks and the Trash.
 - The server's own settings are a page of their own, **Server admin**
   (`/server`), for its administrators; the settings window keeps a line that
   leads to it.

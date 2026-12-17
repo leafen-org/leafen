@@ -117,6 +117,7 @@ export function SettingsChoiceSheet({ title, value, options, search, onPick, onC
             <PhoneSheetSearch value={query} placeholder={search.placeholder} aria-label={search.ariaLabel} onValueChange={setQuery} />
           </PhoneSheetGroup>
         ) : null}
+        {search?.notice}
         {groups.map((group, index) => (
           <PhoneSheetGroup key={group.key} label={group.label}>
             {index === longest && lines.windowed ? (

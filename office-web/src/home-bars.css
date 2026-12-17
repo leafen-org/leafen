@@ -1,0 +1,24 @@
+/* The homes' head and their list's head, as the original's at a window's width (Home.tsx); after styles.css and home-list.css. */
+@media (min-width: 601px) {
+  /* The main menu's button 48 across at 12, the kind's mark in a room of 44 after it and the home's name at 112. */
+  .home-side > .round:first-child { min-width: 48px; height: 48px; border-radius: 24px; margin-inline-start: -4px; }
+  .home-side > .home-brand > .kind-mark { margin-inline: 4px; }
+  /* The list's head 11 nearer the strip, its buttons 42 by 50, the owners' list and the order in their middle, the title 4 under. */
+  .recent { padding-block-start: 2px; }
+  .recent-bar, .recent-bar.list { margin-bottom: 20px; }
+  .recent-tools > .round { min-width: 42px; height: 50px; border-radius: 25px; }
+  .recent-bar h2, .recent-bar.list h2 { margin-block-start: 8px; }
+}
+/* The owners' list as the original's: 24 high, its words in the second ink and 500. */
+.recent-bar .chip { height: 24px; padding-block: 0; color: var(--muted); font-weight: 500; }
+/* A file's menu, as the original's: 242 wide, its lines 40 high with their marks 24 at 16 and their words at 64. */
+.menu.files { min-width: 242px; padding: 6px 0; box-shadow: 0 2px 4px var(--shade-20); }
+.menu.files button { gap: 24px; min-height: 40px; padding: 0 12px 0 16px; }
+.menu.files .menu-check { width: 24px; }
+/* A line that is turned on and off, its switch at the end. */
+.menu button > .menu-switch { position: relative; flex: none; width: 36px; height: 14px; margin-inline-start: auto; border-radius: 7px; background: var(--rule); }
+.menu-switch::before { content: ""; position: absolute; inset-block-start: -3px; inset-inline-start: -2px; width: 20px; height: 20px; border-radius: 10px;
+  background: var(--panel); box-shadow: 0 1px 3px var(--shade-30); }
+.menu button[aria-checked="true"] > .menu-switch { background: var(--accent-soft); }
+.menu button[aria-checked="true"] > .menu-switch::before { inset-inline-start: 18px; background: var(--accent); }
+.menu button:disabled > .menu-switch { opacity: .5; }

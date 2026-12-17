@@ -6,29 +6,39 @@
   "building": "Yapım aşamasında",
   "messengerBuilding": "Messenger şu anda geliştiriliyor.",
   "messengerSoon": "Yakında",
+  "drive": "Drive",
+  "driveKinds": "Google Drive · Dropbox · OneDrive gibi araçlar",
+  "office": "Office",
+  "officeKinds": "Microsoft Office · Google Docs · Hancom Office gibi araçlar",
+  "agentsConnected_one": "{{count}} bağlı",
+  "agentsConnected_other": "{{count}} bağlı",
+  "officeDocument": "Word dosyaları",
+  "officeSpreadsheets": "Excel dosyaları",
+  "officePresentation": "PowerPoint dosyaları",
+  "officeHwp": "Hangul dosyaları",
   "opening": "Tarayıcınızda açılıyor…",
   "opened": "Tarayıcınızda açıldı.",
   "openFailed": "Tarayıcınızda açılamadı. Tekrar basın.",
-  "openAsApp": "Uygulama olarak aç",
-  "openInBrowser": "Tarayıcıda aç",
-  "openingApp": "Uygulama olarak açılıyor…",
-  "openedInstalled": "Yüklü uygulamada açıldı.",
-  "openedWindow": "Uygulama olarak açıldı.",
+  "switchService": "Hizmet değiştir",
+  "startScreen": "Başlangıç ekranı",
+  "openOnWeb": "web'de aç",
+  "openInAppWindow": "Uygulama penceresinde aç",
+  "sendingFirst": "Bu pencerede değiştirdikleriniz sunucuya gönderiliyor. Her şey gönderildiğinde web'de açılır.",
+  "sendingAway": "Sunucu yanıt vermiyor, bu yüzden bu pencerede yapılan bazı değişiklikler henüz gönderilmedi. Sunucu yanıt verdiğinde bunlar gönderilir ve ardından bu web'de açılır.",
+  "sendingLeave": "Bu pencerede değiştirdikleriniz sunucuya gönderiliyor. Her şey gönderildiğinde hizmetlere dönülür.",
+  "sendingStop": "Durdur",
   "openAppFailed": "Açılamadı. Tekrar basın.",
   "pagesWindow": {
-    "title": "Sayfaları uygulama olarak aç",
-    "help": "Sayfalar, bildirimler ve bağlantılar tarayıcı sekmesi yerine, sekmeleri ve adres çubuğu olmayan, yalnızca Leafen'a ait bir pencerede açılır — Chrome veya Edge'in yüklediği uygulama ya da onun uygulama penceresi.",
-    "noAppBrowser": "Bu Mac'te sayfaları uygulama olarak açmak için Chrome veya Edge yok; bu yüzden sayfalar tarayıcınızda açılır. Safari'de Dosya › Dock'a Ekle… bunları uygulamaya dönüştürür."
-  },
-  "installOffer": {
-    "title": "Leafen'ı uygulama olarak yükle",
-    "detailMac": "Yüklendiğinde Dock'ta ve ⌘Tab'ta kendi simgesini alır ve masaüstü uygulaması sayfaları orada açar.",
-    "detailWindows": "Yüklendiğinde görev çubuğunda ve Başlat menüsünde kendi simgesini alır ve masaüstü uygulaması sayfaları orada açar.",
-    "install": "Yükle"
+    "atLaunchTitle": "Leafen başladığında Pages'i aç",
+    "atLaunchHelpHere": "Leafen başladığında, hizmet seçme ekranı yerine sayfalar tarayıcınızda oturum açılmış olarak hemen açılır. Leafen simgesine basmak o ekranı açar."
   },
   "serverTitle": "Sunucu",
   "server": {
     "updateWaits": "Daha yeni bir sürüm hazır"
+  },
+  "addApp": {
+    "cell": "Uygulama ekle",
+    "back": "Başlangıç ekranı"
   },
   "status": {
     "ownHere": "Bu bilgisayar sunucu · yalnızca bu bilgisayardan açılır",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} ve {{count}} tane daha"
   },
   "preferences": "Bu bilgisayar",
-  "close": "Kapat",
-  "handedOver": {
-    "title": "Sayfalar artık tarayıcınızda açılıyor",
-    "opened_one": "Açık olan sekmeniz tarayıcınızda olduğu gibi açıldı.",
-    "opened_other": "Açık olan {{count}} sekmeniz tarayıcınızda olduğu gibi açıldı.",
-    "unopened_one": "Artık bu uygulamada oturumu açık olmayan bir hesabın sekmesi açılmadı.",
-    "unopened_other": "Artık bu uygulamada oturumu açık olmayan hesaplara ait {{count}} sekme açılmadı.",
-    "left_one": "Sunucunun almadığı metin içeren bir sayfa yalnızca bu cihazda kalır.",
-    "left_other": "Sunucunun almadığı metin içeren {{count}} sayfa yalnızca bu cihazda kalır.",
-    "noticesMac": "Leafen menü çubuğunda bildirim göndermeye devam eder.",
-    "noticesWindows": "Leafen görev çubuğunun bildirim alanında bildirim göndermeye devam eder."
-  }
+  "close": "Kapat"
 }

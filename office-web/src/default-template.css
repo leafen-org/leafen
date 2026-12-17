@@ -1,0 +1,17 @@
+/* The organization's default template beside a presentation (DefaultTemplate.tsx). */
+.default-template-of { display: grid; margin: 0; color: var(--muted); font-size: 12px; }
+.default-template-of strong { color: var(--text); font-size: 14px; font-weight: 500; }
+.default-template-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.default-template-tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--line); }
+.default-template-tabs button { padding: 8px 0; border-bottom: 2px solid transparent; color: var(--muted); }
+.default-template-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--text); }
+.default-template-told { margin: 0; color: var(--muted); }
+/* The light view's slides as pictures to press: what is in one is no page's own link or text here. */
+.default-template-slides .light { padding: 0; overflow: visible; background: none; }
+.default-template-slides [data-slide-index] { position: relative; cursor: pointer; border-radius: 4px; outline: 1px solid var(--line); outline-offset: 0; }
+.default-template-slides [data-slide-index] * { pointer-events: none; user-select: none; }
+.default-template-slides [data-slide-index]:hover, .default-template-slides [data-slide-index]:focus-visible { outline: 2px solid var(--accent); }
+.default-template-pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.default-template-pictures button { display: grid; place-items: center; height: 96px; border: 1px solid var(--line); border-radius: 4px; }
+.default-template-pictures button:hover { border-color: var(--accent); }
+.default-template-pictures img { max-width: 100%; max-height: 86px; }

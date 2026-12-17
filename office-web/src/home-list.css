@@ -1,0 +1,29 @@
+/* The homes' list of files (Home.tsx), after styles.css: its heading and rows as the original's at every width. */
+/* As the original's list heading, over the whole column: the title 45% of it after 16 and 30 before the owners' list,
+   which shares what is left evenly with the order, each at least as wide as its words (the list 24 more), the buttons
+   174 at the end; where all can't have that the title gives way. */
+.recent-bar.list { display: grid; grid-template-columns: minmax(0, calc(45% + 46px)) minmax(min-content, 1fr) minmax(min-content, 1fr) 174px; gap: 0; }
+.recent-bar.list { margin-bottom: 19px; }
+.recent-bar.list h2 { margin: 1px 30px 0 0; padding-inline-start: 16px; }
+.recent-bar.list .chip { justify-self: start; margin-inline-end: 24px; }
+.recent-bar.list .recent-tools { padding-inline-end: 24px; }
+.rows { display: grid; width: calc(100% - 20px); }
+/* As the original's list: rows 20 short of the column, 50 high, the kind's mark at 16 and the name at 70 in 45% of the
+   row, then the owner and the time sharing what is left 10 to 16, each 16 short of the next, and the menu (36). */
+.row { display: grid; grid-template-columns: calc(45% + 80px) minmax(0, 10fr) minmax(0, 16fr) 36px; align-items: center; min-height: 50px;
+  padding: 0 11px 0 16px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.row > .row-name { padding-inline-end: 14px; }
+/* The owner and the time in the original's second ink, the name in its first. */
+.row > :is(:nth-child(2), :nth-child(3)) { padding-inline-end: 16px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+/* A phone's list: its heading under its title and each file's name and time. */
+@media (max-width: 600px) {
+  .recent-bar.list { display: flex; flex-wrap: wrap; gap: 4px; width: calc(100% - 20px); padding: 0 11px 0 16px; }
+  .recent-bar.list h2 { flex-basis: 100%; margin-inline-end: 0; padding-inline-start: 0; }
+  .recent-bar.list .chip { margin-inline: -21px 0; }
+  .recent-bar.list .recent-order { margin-inline-start: -8px; }
+  .recent-bar.list .recent-tools { margin-inline-start: auto; padding-inline-end: 0; }
+  .row { grid-template-columns: minmax(0, 1fr) auto 40px; gap: 8px; }
+  .row > :nth-child(2) { display: none; }
+  .row > :nth-child(3) { padding-inline-end: 0; }
+  .row > .round { margin-inline-end: 0; }
+}

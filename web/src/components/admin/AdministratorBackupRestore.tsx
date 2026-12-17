@@ -13,8 +13,7 @@ import dialogStyles from "../WorkspaceCreateDialog.module.css";
 import { styles as settingsStyles } from "../account/accountSettingsStyles";
 import { displayDateTime } from "@/lib/displayDate";
 import { Backdrop, useOverlayLayer } from "../../lib/overlayLayer";
-import { isPackagedClient } from "../../lib/packagedClient";
-import { restartPackagedServer } from "../../lib/packagedServerRestart";
+import { canRestartPackagedServer, restartPackagedServer } from "../../lib/packagedServerRestart";
 import { awaitRestoredServer, stopAwaitingRestoredServer } from "@/lib/restoredPlace";
 import { focusWhenFree } from "@/lib/focusThroughWaits";
 import type { Session } from "../../types";
@@ -25,13 +24,16 @@ import { ReadFailed } from "../ReadFailed";
 import { BackupFolderRestoreCommand, type RestoreWay } from "./BackupRestoreCommand";
 import { BackupProgressLine } from "./BackupProgress";
 import { BackupSnapshotList, backupSnapshotLabel } from "./BackupSnapshotList";
+import { ServiceDataRestore, useServiceDataName, useServiceRestoreBack } from "./ServiceDataRestore";
+import { SettingRow } from "./AdministratorSettingRows";
 import { listMessage, restoreMessage } from "./backupRestoreMessages";
-import { backupFailureDetails } from "./scheduledBackupFailure";
+import { backupFailureDetails, backupRefusalDetails } from "./scheduledBackupFailure";
 
 // While a backup is put together, its window looks at how far it has got this often.
 const PROGRESS_POLL_MS = 1500;
 
-type Ask = { kind: "restore"; snapshot: Snapshot } | { kind: "undo" } | { kind: "replica"; label: string };
+type Ask = { kind: "restore"; snapshot: Snapshot } | { kind: "undo" } | { kind: "replica"; label: string }
+  | { kind: "service"; service: string; named: string; snapshot: Snapshot };
 
 /**
  * Restoring the server from one of its folder backups: the backup replaces
@@ -41,14 +43,12 @@ type Ask = { kind: "restore"; snapshot: Snapshot } | { kind: "undo" } | { kind: 
  * restores when it is next started — "지금 다시 시작" here, in the phone
  * app's window or a browser alike, or the app opened again.
  */
-export function AdministratorBackupRestore({
-  session,
-  schedule,
-  onSchedule,
-}: {
+export function AdministratorBackupRestore({ session, schedule, onSchedule, onOpenBackups }: {
   session: Session;
   schedule: Schedule;
   onSchedule: (schedule: Schedule) => void;
+  /** With no place for backups yet, where they are turned on. */
+  onOpenBackups?: () => void;
 }) {
   const { t } = useTranslation("serverConsole");
   const [snapshots, setSnapshots] = useState<Snapshot[] | null>(null);
@@ -56,6 +56,14 @@ export function AdministratorBackupRestore({
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [serviceBack, setServiceBack] = useState(false);
+  const serviceName = useServiceDataName(session, schedule.services);
+  useServiceRestoreBack(session, serviceBack, (next) => {
+    setServiceBack(false);
+    setRestarting(false);
+    setBusy(false);
+    onSchedule(next);
+  });
   const [error, setError] = useState("");
   // A stopped restore's reason in the place's own words, under why it stopped.
   const [errorReason, setErrorReason] = useState("");
@@ -192,13 +200,9 @@ export function AdministratorBackupRestore({
       if (ask) stopAwaitingRestoredServer();
       if (mounted.current) {
         setError(restoreMessage(cause, schedule.target, t));
-        // What the place or the system said stays with the restore that stopped.
-        if (ask && ask.kind !== "undo") {
-          api.scheduledBackup(session).then((result) => {
-            const last = result.schedule.lastRestore;
-            if (mounted.current) setErrorReason(last ? backupFailureDetails(last.errorReason, last.errorCause, last.errorCode, t) : "");
-          }, () => {});
-        }
+        // What the place or the system said comes with the refusal itself: the
+        // last restore kept may be another, one this refusal never reached.
+        setErrorReason(backupRefusalDetails(cause, t));
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -213,7 +217,8 @@ export function AdministratorBackupRestore({
     setAsk(null);
     if (next.restorePending && next.restoreRestart === "automatic") {
       setRestarting(true);
-      awaitRestoredServer(session, "restarting");
+      if (next.restorePending === "service") setServiceBack(true);
+      else awaitRestoredServer(session, "restarting");
     } else {
       stopAwaitingRestoredServer();
     }
@@ -222,21 +227,26 @@ export function AdministratorBackupRestore({
   async function restartNow() {
     setBusy(true);
     setError("");
+    // A service's restore is over once the server answers with none waiting (useServiceRestoreBack).
+    const service = schedule.restorePending === "service";
     try {
-      if (isPackagedClient()) {
-        // The app's window starts its own server again and hears when it answers.
+      if (canRestartPackagedServer()) {
+        // The app's window on its own server starts it again and hears when it answers.
         await restartPackagedServer();
         // This window had it restored: it opens on the new data, where it was
         // if that is still there (lib/restoredPlace.ts).
-        awaitRestoredServer(session, "back");
+        if (service) setServiceBack(true);
+        else awaitRestoredServer(session, "back");
       } else {
-        // A browser asks the server, which has the app start it again once it
-        // has answered: the page waits for it as for a server that starts itself again.
-        awaitRestoredServer(session);
+        // A browser, a phone app or the app's window on another server asks the
+        // server, which has the app it runs in start it again once it has
+        // answered: the page waits for it as for a server that starts itself again.
+        if (!service) awaitRestoredServer(session);
         await api.restartForScheduledBackupRestore(session);
         if (!mounted.current) return;
         setRestarting(true);
-        awaitRestoredServer(session, "restarting");
+        if (service) setServiceBack(true);
+        else awaitRestoredServer(session, "restarting");
       }
     } catch {
       stopAwaitingRestoredServer();
@@ -252,7 +262,7 @@ export function AdministratorBackupRestore({
   // A replica whose server still sends to it was not taken over: pressed
   // again, the window takes it over all the same.
   const anyway = ask?.kind === "replica" && error === t("restore.replicaPrimarySending");
-  return (
+  return (<>
     <section className={styles.section} aria-labelledby="administrator-restore-title" data-backup-restore>
       <div id="administrator-restore-title" className={styles.sectionTitle}>{t("restore.title")}</div>
       <p className={`${styles.settingNote} ${dataStyles.lead}`}>{t("restore.meta")}</p>
@@ -260,10 +270,13 @@ export function AdministratorBackupRestore({
       {followed && !ask && schedule.progress ? <BackupProgressLine progress={schedule.progress} /> : null}
       {restarting || (pending && !manual) ? (
         <p className={dataStyles.live} role="status" data-backup-restore-restarting>{t("restore.restarting")}</p>
-      ) : pending ? (
+      ) : pending && pending !== "reset" ? (
+        // A reset waiting for the next start shows in its own part (ServerResetSection).
         <div className={styles.emailProviderBlock} data-backup-restore-pending>
           <p className={styles.emailProviderMeta} role="status">
-            {pending === "undo" ? t("restore.undoWaiting") : t("restore.waiting", { name: snapshotTime(schedule.restorePendingSnapshot, t) })}
+            {pending === "undo" ? t("restore.undoWaiting") : pending === "service"
+              ? t("restore.serviceWaiting", { service: serviceName(schedule.restorePendingService ?? ""), name: snapshotTime(schedule.restorePendingSnapshot, t) })
+              : t("restore.waiting", { name: snapshotTime(schedule.restorePendingSnapshot, t) })}
           </p>
           <div ref={nextStepRef} className={dataStyles.actions}>
             {/* The app starts its own server again on the spot, which finishes the restore. */}
@@ -300,6 +313,7 @@ export function AdministratorBackupRestore({
           {schedule.restoreFailed === "undo"
             ? t("restore.undoFailed", { time: formatTime(schedule.restoreFailedAt) })
             : t("restore.failed", { time: formatTime(schedule.restoreFailedAt), name: snapshotTime(schedule.restoreFailedSnapshot, t) })}
+          {schedule.restoreFailedCause === "held" ? <> {t("restore.held")}</> : null}
         </p>
       ) : null}
       {replica ? (
@@ -319,13 +333,18 @@ export function AdministratorBackupRestore({
       ) : null}
       {snapshots === null ? (readFailed ? <ReadFailed message={readFailed} onRetry={() => { setReadFailed(""); setOpened((count) => count + 1); }} /> : (
         <p className={dataStyles.live} role="status">{t("restore.loading")}</p>)
-      ) : snapshots.length === 0 ? (
-        <p className={styles.emailProviderMeta}>{t("restore.none")}</p>
+      ) : snapshots.length === 0 ? (place || !onOpenBackups ? <p className={styles.emailProviderMeta}>{t(place ? "restore.none" : "restore.needsBackup")}</p> : (
+        // No place yet: the line that asks for one, under what a restore left.
+        <div className={styles.settingRows} data-backup-place-needed>
+          <SettingRow title={t("restore.needsBackup")}>
+            <button type="button" className={styles.secondaryButton} onClick={onOpenBackups}>{t("schedule.openBackups")}</button>
+          </SettingRow>
+        </div>)
       ) : (
         <BackupSnapshotList snapshots={snapshots} locked={working || Boolean(pending) || restarting}
           onChoose={(snapshot) => setAsk({ kind: "restore", snapshot })} />
       )}
-      {!schedule.setByEnvironment && !pending && ((replica && !replica.readable) || snapshots?.some((snapshot) => !snapshot.readable)) ? (
+      {!schedule.setByEnvironment && !pending && ((replica && !replica.readable) || snapshots?.some((snapshot) => snapshot.sealed && !snapshot.readable && !snapshot.damaged)) ? (
         <BackupOpener session={session} onSchedule={(next) => { onSchedule(next); setOpened((count) => count + 1); }} />
       ) : null}
       {readFailed && snapshots !== null ? <ReadFailed message={readFailed} onRetry={() => { setReadFailed(""); setOpened((count) => count + 1); }} /> : null}
@@ -335,7 +354,8 @@ export function AdministratorBackupRestore({
         <RestoreDialog
           ask={ask}
           anyway={anyway}
-          label={ask.kind === "restore" ? backupSnapshotLabel(ask.snapshot, snapshots ?? []) : ask.kind === "replica" ? ask.label : ""}
+          label={ask.kind === "restore" || ask.kind === "service" ? backupSnapshotLabel(ask.snapshot, snapshots ?? [])
+            : ask.kind === "replica" ? ask.label : ""}
           manual={manual}
           busy={working}
           progress={watching && schedule.progress?.kind === "restore" ? schedule.progress : null}
@@ -345,24 +365,28 @@ export function AdministratorBackupRestore({
           onConfirm={() => {
             // A server that starts itself again for it is waited for from
             // now: it may be back before this screen sees it go.
-            if (!manual) awaitRestoredServer(session);
+            if (!manual && ask.kind !== "service") awaitRestoredServer(session);
             void run(() => (ask.kind === "undo"
               ? api.undoScheduledBackupRestore(session)
               : ask.kind === "replica" ? api.restoreReplica(session, anyway)
-                : api.restoreScheduledBackup(session, ask.snapshot.name)));
+                : ask.kind === "service" ? api.restoreServiceFromBackup(session, ask.snapshot.name, ask.service)
+                  : api.restoreScheduledBackup(session, ask.snapshot.name)));
           }}
         />
       ) : null}
       {/* The command line is folded away: most never need it. Where the
           server runs is read as it is first opened. */}
-      <details className={`${styles.settingNote} ${dataStyles.fold}`} data-backup-restore-without-screen
+      {place ? <details className={`${styles.settingNote} ${dataStyles.fold}`} data-backup-restore-without-screen
         onToggle={(event) => { if (event.currentTarget.open && !way) readWay(); }}>
         <summary>{t("restore.withoutScreen")}</summary>
         {way?.restoreRuns ? <BackupFolderRestoreCommand way={way} schedule={schedule}
-          newest={snapshots?.find((snapshot) => snapshot.readable || snapshot.sealed) ?? null} /> : null}
-      </details>
+          newest={snapshots?.find((snapshot) => snapshot.readable || (snapshot.sealed && !snapshot.damaged)) ?? null} /> : null}
+      </details> : null}
     </section>
-  );
+    {/* A service's data alone, under the server's: its own file, back from a backup that holds it. */}
+    <ServiceDataRestore services={schedule.services ?? []} snapshots={snapshots ?? []} locked={working || Boolean(pending) || restarting}
+      serviceName={serviceName} nameOf={(name) => snapshotTime(name, t)} onChoose={(service, snapshot) => setAsk({ kind: "service", service, named: serviceName(service), snapshot })} />
+  </>);
 }
 
 function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reason, onClose, onConfirm }: {
@@ -398,13 +422,15 @@ function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reas
       <section ref={dialogRef} className={dialogStyles.dialog} role="alertdialog" aria-modal="true"
         aria-labelledby={titleId} aria-busy={busy || undefined} tabIndex={-1} data-backup-restore-dialog>
         <header className={dialogStyles.header}>
-          <h2 id={titleId}>{undo ? t("restore.undoTitle") : t("restore.confirmTitle")}</h2>
+          <h2 id={titleId}>{undo ? t("restore.undoTitle")
+            : ask.kind === "service" ? t("restore.serviceConfirmTitle", { service: ask.named }) : t("restore.confirmTitle")}</h2>
         </header>
         <div className={dialogStyles.body}>
           <p className={dialogStyles.message}>{undo
             ? t("restore.undoBody")
             : ask.kind === "replica" ? t("restore.replicaConfirmBody", { name: label })
-              : t(ask.snapshot.otherServer ? "restore.confirmBodyOtherServer" : "restore.confirmBody", { time: label })}</p>
+              : ask.kind === "service" ? t("restore.serviceConfirmBody", { service: ask.named, time: label })
+                : t(ask.snapshot.otherServer ? "restore.confirmBodyOtherServer" : "restore.confirmBody", { time: label })}</p>
           <p className={dialogStyles.message}>{manual ? t("restore.restartInApp") : t("restore.restartAutomatic")}</p>
           {progress ? <BackupProgressLine progress={progress} /> : null}
           {error ? <p className={dataStyles.live} data-error="true" role="alert">{error}</p> : null}
@@ -423,6 +449,19 @@ function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reas
     </div>
   );
   return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
+}
+
+/**
+ * Whether the restore's part shows on a server whose backups have no place
+ * yet, for what the server says beyond the backups there: a restore waiting
+ * for the next start or one it couldn't finish, the data from before the last
+ * restore while it is kept to undo it — the backup made before a reset
+ * restores with no place set — and a service left under maintenance as it
+ * started, whose reason shows here.
+ */
+export function restoreShownWithoutPlace(schedule: Schedule) {
+  return Boolean((schedule.restorePending && schedule.restorePending !== "reset") || schedule.restoreUndoUntil || schedule.restoreFailed
+    || schedule.services?.some((service) => service.maintenance));
 }
 
 function formatTime(value: string) {

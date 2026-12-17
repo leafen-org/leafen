@@ -15,9 +15,9 @@
 // has every letter of it. A line that comes out narrower keeps its place in
 // its cell, its underline and strikethrough going with its text
 // (pdf-lines.js). Letters are set one after another as the fonts draw them
-// on their own: a script whose letters change shape or order by their
-// neighbours (Devanagari's joined consonants and the vowel sign written
-// before its consonant) prints each letter as it stands alone. The letters
+// on their own, but Devanagari and Thai, whose letters change shape, order
+// and place by their neighbours, as the font's rules set them
+// (pdf-shaping.js). The letters
 // none has, and every letter without the fonts (withLetterFonts), are set in
 // the collection of their run's language, through a UTF-16 map and not
 // embedded (the viewer draws them with a font of the computer's for that
@@ -47,6 +47,7 @@ import { cellBlocks } from "./pdf-cells.js";
 import { allFaces, embeddedObjects, facesOf, subsetOf } from "./pdf-embed.js";
 import { byteText, codeUnits, contentTokens, pageOrder, readObject, readTable } from "./pdf-file.js";
 import { givenWidth, lineAlong, lineShift, literalBytes, standardWidth } from "./pdf-lines.js";
+import { isShaped, shapeIn, shownShaped } from "./pdf-shaping.js";
 
 /** The collections a run may move to: the resource name, which runs, and the font's objects. */
 const collections = [
@@ -97,8 +98,10 @@ const alike = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inh
 /**
  * A run's letters in pieces of one face each and pieces no face has, in
  * order: each piece's letters, and for one a face has the face and their
- * glyphs. A letter goes to the first face that has it, but a word of Latin,
- * Greek or Cyrillic letters to the first face that has them all.
+ * glyphs, or as the face shapes them (`shaped`, pdf-shaping.js) where it
+ * shapes them and they're Devanagari or Thai. A letter goes to the first face
+ * that has it, but a word of Latin, Greek or Cyrillic letters to the first
+ * face that has them all.
  */
 function piecesOf(faces, units) {
   const letters = [...String.fromCharCode(...units)];
@@ -127,6 +130,7 @@ function piecesOf(faces, units) {
       if (face) last.glyphs.push(glyph);
     } else pieces.push({ letters: [letter], face, glyphs: face ? [glyph] : null });
   });
+  for (const piece of pieces) if (piece.face?.shape && piece.letters.some(isShaped)) piece.shaped = piece.face.shape(piece.letters);
   return pieces;
 }
 
@@ -156,20 +160,39 @@ function strokeOf(word, operands) {
 function setRuns(content, name, standard, given, faces, styles) {
   const edits = [], used = new Set(), operands = [], saved = [], set = new Set();
   let font = "", size = "", rectangle = null, clip = null, line = null, outlined = false, slanted = false;
-  let fill = "0 G", run = -1, ended = [], segment = null;
-  const endLine = () => {
-    if (line && !line.unknown) {
-      const shift = lineShift(line);
-      if (shift) edits.push([line.at, line.at + line.word.length, decimal(line.x + shift)]);
-      // The lines the text object drew that moved or narrowed, for the underline and strikethrough drawn after it.
-      if (shift || line.narrower) ended.push({ x: line.x, y: Number(line.y), size: line.size, measured: line.measured, shift, narrower: line.narrower });
+  let fill = "0 G", run = -1, ended = [], segment = null, group = null;
+  // A printed line: its text objects — one, or one for each run of a cell formatted in part, each where the one
+  // before it ends — moved as one, each as much further as those before it came out narrower.
+  const endGroup = () => {
+    if (!group) return;
+    const { pieces, end } = group, first = pieces[0];
+    const whole = lineShift({ x: first.x, clip: first.clip, measured: end.map((x) => x - first.x), narrower: pieces.reduce((sum, one) => sum + one.narrower, 0) });
+    let before = 0;
+    for (const piece of pieces) {
+      piece.shift = whole - before;
+      before += piece.narrower;
+      if (piece.shift) edits.push([piece.at, piece.at + piece.word.length, decimal(piece.x + piece.shift)]);
       // Each italic run in a matrix of its own, slanted from where it starts, and the line's back after it.
-      for (const { before, after, from: [least, most], width } of line.slants) {
+      for (const { before: at, after, from: [least, most], width } of piece.slants) {
         if (most - least > 0.01) continue;
-        const x = line.x + shift + least;
-        edits.push([before, before, `1 0 ${SLANT} 1 ${decimal(x)} ${line.y} Tm\n`], [after, after, `\n1 0 0 1 ${decimal(x + width)} ${line.y} Tm`]);
+        const x = piece.x + piece.shift + least;
+        edits.push([at, at, `1 0 ${SLANT} 1 ${decimal(x)} ${piece.y} Tm\n`], [after, after, `\n1 0 0 1 ${decimal(x + width)} ${piece.y} Tm`]);
         slanted = true;
       }
+    }
+    // The underlines and strikethroughs drawn after its text objects, now that they know where those are set.
+    for (const settle of group.drawn) settle();
+    group = null;
+  };
+  const endLine = () => {
+    if (line && !line.unknown) {
+      const joins = group && group.clip === line.clip && group.y === line.y && line.x >= group.end[0] - 0.05 && line.x <= group.end[1] + 0.05;
+      if (!joins) endGroup();
+      group ??= { clip: line.clip, y: line.y, pieces: [], end: [line.x, line.x], drawn: [] };
+      group.pieces.push(line);
+      group.end = [line.x + line.measured[0], line.x + line.measured[1]];
+      // The lines the text object drew, for the underline and strikethrough drawn after it.
+      ended.push(line);
     }
     line = null;
   };
@@ -181,7 +204,10 @@ function setRuns(content, name, standard, given, faces, styles) {
     // A straight line being drawn: its `m`, then its one `l` before its `S`.
     const drawn = segment;
     if (/^[A-Za-z]/u.test(word) && word !== "l") segment = null;
-    if (word === "q" || word === "Q") ended = [];
+    if (word === "q" || word === "Q") {
+      endGroup();
+      ended = [];
+    }
     if (word === "q") saved.push([clip, fill]);
     else if (word === "Q") [clip, fill] = saved.length ? saved.pop() : [null, null];
     else if (word === "re" && numbers.length === 4) rectangle = [Math.min(numbers[0], numbers[0] + numbers[2]), Math.max(numbers[0], numbers[0] + numbers[2])];
@@ -193,11 +219,16 @@ function setRuns(content, name, standard, given, faces, styles) {
     } else if (word === "m" && operands.length >= 2) segment = { from: operands.slice(-2) };
     else if (word === "l") segment = segment && !segment.to && operands.length >= 2 ? { ...segment, to: operands.slice(-2) } : null;
     else if (word === "S" && drawn?.to && ended.length) {
-      // An underline or strikethrough of the text before it: its ends where that text is set now.
-      const along = lineAlong(ended, ...[drawn.from, drawn.to].map((end) => end.map((operand) => Number(operand.word))));
-      [drawn.from[0], drawn.to[0]].forEach((operand, index) => {
-        if (along && along[index] !== Number(operand.word)) edits.push([operand.at, operand.at + operand.word.length, decimal(along[index])]);
-      });
+      // An underline or strikethrough of the text before it: its ends where that text is set now, once its line is.
+      const lines = ended, ends = [drawn.from, drawn.to].map((end) => end.map((operand) => Number(operand.word)));
+      const settle = () => {
+        const along = lineAlong(lines.filter((one) => one.shift || one.narrower), ...ends);
+        [drawn.from[0], drawn.to[0]].forEach((operand, index) => {
+          if (along && along[index] !== Number(operand.word)) edits.push([operand.at, operand.at + operand.word.length, decimal(along[index])]);
+        });
+      };
+      if (group) group.drawn.push(settle);
+      else settle();
     } else if (word === "Tf" && operands.length >= 2) {
       font = operands.at(-2).word;
       size = operands.at(-1).word;
@@ -236,7 +267,14 @@ function setRuns(content, name, standard, given, faces, styles) {
           }
         } else {
           // The letters a font has in it, the others where they would go without the fonts.
-          const pieceSet = pieces.map(({ letters: own, face, glyphs }) => {
+          const pieceSet = pieces.map(({ letters: own, face, glyphs, shaped }) => {
+            if (shaped) {
+              // As the face's rules set them: each glyph for the text it stands for, at the width so set.
+              for (const { glyph, text } of shaped.glyphs) if (!face.glyphs.get(glyph)) face.glyphs.set(glyph, text);
+              if (line) line.narrower += ((own.length * 1000 - shaped.width) * points) / 1000;
+              set.add(face);
+              return `/${face.name} ${size} Tf\n${shownShaped(face, shaped.glyphs, Number(size), own.join(""), face.isBold ? ["", ""] : outline)}`;
+            }
             if (!glyphs) {
               const where = placeOf(own);
               if (where) used.add(where);
@@ -269,6 +307,7 @@ function setRuns(content, name, standard, given, faces, styles) {
     else operands.push({ word, at: found.index });
   }
   endLine();
+  endGroup();
   if (!used.size && !set.size && !outlined && !slanted) return null;
   edits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const parts = [];
@@ -318,10 +357,12 @@ export async function withEmbeddedLetters(bytes, fonts, weigh = null) {
     const pages = pagesOf(bytes), list = [fonts].flat();
     if (!pages) return bytes;
     if (!list[0]) return withLetterFonts(bytes);
-    const cells = () => pages.pages.map((page) => (page.content ? cellBlocks(page.content.data, page.name, page.standard) : { blocks: [], styles: [] }));
+    const cells = () => pages.pages.map((page) => (page.content ? cellBlocks(page.content.data, page.name, page.standard, page.extended) : { blocks: [], styles: [] }));
     const weighed = weigh ? await Promise.resolve().then(() => weigh(cells())).catch(() => null) : null;
     const bolds = [weighed?.bold ?? null].flat();
-    const planned = plan(pages, facesOf(...[list, bolds].map((faces) => faces.filter((_, index) => list[index]))), weighed);
+    const faces = facesOf(...[list, bolds].map((given) => given.filter((_, index) => list[index])));
+    await shapeIn(faces, pages.pages);
+    const planned = plan(pages, faces, weighed);
     if (!planned) return bytes;
     const streams = new Map();
     for (const face of allFaces(planned.faces)) streams.set(face, await subsetOf(face));
@@ -349,13 +390,15 @@ function pagesOf(bytes) {
   if (!size || !root) return null;
   // The engine's Chinese-collection fonts, its standard ones, and the widths of the simple fonts it gives them of
   // (its Helvetica for the letters outside the standard encoding), by object number.
-  const chinese = new Set(), standards = new Map(), widths = new Map();
+  const chinese = new Set(), standards = new Map(), extended = new Map(), widths = new Map();
   for (const [number] of table.offsets) {
     const object = readObject(text, table.offsets, number);
     if (!object || object.dictionary || !/\/Type\s*\/Font\b/u.test(object.body)) continue;
     if (/\/Subtype\s*\/Type0\b/u.test(object.body) && /\/Encoding\s*\/UniGB-UTF16-H\b/u.test(object.body)) chinese.add(number);
     const standard = /\/BaseFont\s*\/((?:Helvetica|Times|Courier)[-A-Za-z]*)/u.exec(object.body);
     if (standard && /\/Subtype\s*\/Type1\b/u.test(object.body) && !/\/FontDescriptor\b/u.test(object.body)) standards.set(number, standard[1]);
+    // Its Latin Extended-A letters (ā, ă, ő …), set in the same standard face by a /Differences from 128.
+    else if (standard && /\/Subtype\s*\/Type1\b/u.test(object.body) && /\/Differences\s*\[\s*128\s*\/Amacron\b/u.test(object.body)) extended.set(number, standard[1]);
     const first = /\/Subtype\s*\/(?:Type1|TrueType)\b/u.test(object.body) && /\/FirstChar\s+(\d+)/u.exec(object.body);
     const list = first && /\/Widths\s*\[([^\]]*)\]/u.exec(object.body);
     if (list) widths.set(number, { first: Number(first[1]), widths: list[1].trim().split(/\s+/u).map(Number) });
@@ -374,7 +417,7 @@ function pagesOf(bytes) {
     const byName = (from) => new Map(entries.filter((entry) => from.has(Number(entry[2]))).map((entry) => [`/${entry[1]}`, from.get(Number(entry[2]))]));
     const content = readObject(text, table.offsets, Number(contents[1]));
     if (!content?.dictionary || content.data === null || /\/Filter\b/u.test(content.dictionary)) return { number };
-    return { number, page, fonts, name, standard: byName(standards), given: byName(widths), contents: Number(contents[1]), content };
+    return { number, page, fonts, name, standard: byName(standards), extended: byName(extended), given: byName(widths), contents: Number(contents[1]), content };
   }).filter(Boolean);
   return { bytes, text, last: last[1], table, size, root, pages };
 }

@@ -25,6 +25,8 @@ const joinedVia: Record<AdministratorAccountJoinKind, string> = {
   teamspace_link: "users.joinedViaTeamspaceLink",
   allowed_domain: "users.joinedViaAllowedDomain",
   page_link: "users.joinedViaPageLink",
+  service_email: "users.joinedViaServiceEmail",
+  service_link: "users.joinedViaServiceLink",
 };
 
 function formatWhen(value: string): string {
@@ -94,6 +96,7 @@ export function AdministratorAccountDevices({ session, account, onAccount, onSta
       <div data-administrator-account-join>
         {join ? t(joinedVia[join.kind], {
           workspace: join.workspaceName || t("users.deletedWorkspace"),
+          service: t(`common:appPeople.passwords.serviceNames.${join.service}`, { defaultValue: join.serviceName ?? "" }),
           inviter: join.inviterName || t("users.unknownInviter"),
           when: formatWhen(join.joinedAt),
         }) : shown ? t("users.notInvited") : readAgain ?? t("users.loading")}

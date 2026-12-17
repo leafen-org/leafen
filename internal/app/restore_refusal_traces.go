@@ -11,6 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"github.com/spf13/cobra"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // A refused restore left the empty databases and folders PocketBase's start
@@ -44,8 +46,44 @@ var (
 	}
 )
 
+// restoreStartedEntries are what else a server's starts keep in a data folder:
+// its notes of its setup and its builds, its way out and its own identity, the
+// app's window and updates, and the folders its work is done in. A folder of
+// the operator's may hold some of these names, so they are Leafen's only beside
+// its database (restoreTargetForeignEntry).
+var restoreStartedEntries = map[string]bool{
+	setupStateFile: true, serverBuildsFile: true, serverIdentityFolder: true,
+	tailscaleFolderName: true, addressWatchFolder: true, addressACMEFolder: true, addressTLSFolder: true,
+	"bin": true, "updates": true, "desktop.json": true, "window-background": true,
+	"tmp": true, ".diagnostics": true, ".app-endpoint-bodies": true, "web_push": true, notionImportSecretDirectory: true,
+	appScreenshotsFolder: true, appPagePacksFolder: true,
+	workspaceImportDirectory: true, workspaceExportDirectory: true, instanceProductExportDirectory: true,
+}
+
+// restoreEntriesStaying names what of a data folder stays where it is as a
+// backup is put in its place: what belongs to this computer rather than to the
+// data, the lock the command holds, and what the disk keeps for itself.
+func restoreEntriesStaying(dataRoot string) ([]string, error) {
+	entries, err := os.ReadDir(dataRoot)
+	if err != nil {
+		return nil, err
+	}
+	staying := []string{}
+	for _, entry := range entries {
+		switch name := entry.Name(); name {
+		case "bin", "updates", "desktop.json", "window-background", serverDataLockName:
+			staying = append(staying, name)
+		default:
+			if diskOwnEntry(name) {
+				staying = append(staying, name)
+			}
+		}
+	}
+	return staying, nil
+}
+
 func restoreLeafenEntry(name string, dir bool) bool {
-	if strings.HasPrefix(name, ".leafen-") {
+	if strings.HasPrefix(name, ".leafen-") || datafiles.LeftOut(name) {
 		return true
 	}
 	if dir {
@@ -68,28 +106,24 @@ type restoreTargetBefore struct {
 // noteRestoreTargetBeforeStart notes the target's entries, before anything
 // opens it, when the command about to run is the one given: restore, or
 // backup, which turns away a data folder the start found without data.db.
-func noteRestoreTargetBeforeStart(pb *pocketbase.PocketBase, given *cobra.Command, before *restoreTargetBefore) {
+// check, if any, looks at what the command line gives the command then, and
+// a refusal of its ends the command before the start makes anything.
+func noteRestoreTargetBeforeStart(pb *pocketbase.PocketBase, given *cobra.Command, before *restoreTargetBefore, check func(args []string) error) {
 	pb.OnBootstrap().Bind(&hook.Handler[*core.BootstrapEvent]{
 		Id:       "leafenTargetBefore-" + given.Name(),
 		Priority: -1001,
 		Func: func(event *core.BootstrapEvent) error {
 			noted := false
-			if command, _, err := pb.RootCmd.Find(os.Args[1:]); err == nil && command == given && !before.noted {
-				entries, err := os.ReadDir(event.App.DataDir())
-				if err == nil || errors.Is(err, fs.ErrNotExist) {
-					before.noted, before.existed, before.entries = true, err == nil, map[string]bool{}
-					noted = true
-					if !before.existed {
-						before.missing = missingFoldersOf(event.App.DataDir())
-					}
-					for _, entry := range entries {
-						before.entries[entry.Name()] = true
-						before.leafen = before.leafen || restoreLeafenEntry(entry.Name(), entry.IsDir())
-					}
-				}
+			if command, args, err := pb.RootCmd.Find(os.Args[1:]); err == nil && command == given && !before.noted {
+				noted = noteRestoreTarget(event.App.DataDir(), before)
 				// A folder that holds data is turned away before the start opens it (restore_target_unopened.go).
 				if given.Name() == "restore" && before.entries["data.db"] {
 					if err := refuseRestoreTargetBeforeStart(event.App.DataDir()); err != nil {
+						return err
+					}
+				}
+				if check != nil {
+					if err := check(args); err != nil {
 						return err
 					}
 				}
@@ -105,6 +139,24 @@ func noteRestoreTargetBeforeStart(pb *pocketbase.PocketBase, given *cobra.Comman
 			return nil
 		},
 	})
+}
+
+// noteRestoreTarget notes what the target holds before anything opens it,
+// and says whether it could.
+func noteRestoreTarget(dataDir string, before *restoreTargetBefore) bool {
+	entries, err := os.ReadDir(dataDir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	before.noted, before.existed, before.entries = true, err == nil, map[string]bool{}
+	if !before.existed {
+		before.missing = missingFoldersOf(dataDir)
+	}
+	for _, entry := range entries {
+		before.entries[entry.Name()] = true
+		before.leafen = before.leafen || restoreLeafenEntry(entry.Name(), restoreEntryIsDir(dataDir, entry))
+	}
+	return true
 }
 
 // restorePublicationError is a restore that failed while putting the backup

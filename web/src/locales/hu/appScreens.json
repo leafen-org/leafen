@@ -56,11 +56,24 @@
       "no-such-request": "nincs ilyen kérés",
       "only-its-approver-decides-it": "csak a jóváhagyója dönthet róla",
       "it-was-already-decided": "már eldőlt"
-    }
+    },
+    "showMore": "Több megjelenítése",
+    "seeDecided": "A döntött kérések megtekintése a Jóváhagyási kérések adatbázisban"
   },
   "mail": {
     "title": "E-mail",
     "inbox": "Beérkező",
+    "folder": "Mappa",
+    "folders": {
+      "flagged": "Csillagozott",
+      "important": "Fontos",
+      "sent": "Elküldött",
+      "drafts": "Piszkozatok",
+      "all": "Minden levél",
+      "archive": "Archívum",
+      "junk": "Spam",
+      "trash": "Kuka"
+    },
     "compose": "Új üzenet",
     "refresh": "Frissítés",
     "account": "Fiókváltás",
@@ -88,23 +101,28 @@
     "subject": "Tárgy",
     "body": "Üzenet",
     "from": "Feladó",
+    "toWho": "Címzett: {{names}}",
     "toLine": "Címzett",
     "ccLine": "Másolat",
     "noSubject": "(nincs tárgy)",
     "empty": "A beérkező levelek mappája üres.",
+    "emptyFolder": "Ebben a mappában nincs levél.",
     "pick": "Válasszon ki egy üzenetet olvasásra.",
-    "tooLong": "Ez az üzenet meghaladja az alkalmazás által egyszerre küldhető {{limit}} KB-ot. Rövidítsd le, vagy küldd el több részben.",
+    "tooLong": "Ez az üzenet meghaladja a {{limit}} KB-t, amit ez a bővítmény egyszerre küld. Rövidítsd le, vagy küldd el részekben.",
     "nearlyLong": "Ez az üzenet {{kb}} KB, ami megközelíti az alkalmazás által egyszerre küldhető {{limit}} KB-ot.",
     "loading": "Betöltés…",
     "sent": "Elküldve.",
+    "notKept": "Nem sikerült másolatot menteni az Elküldött mappádba.",
     "sending": "Küldés…",
     "attachments": "Mellékletek",
     "truncated": "Az üzenet nagy, ezért csak az eleje látható.",
     "total_one": "{{count}} közül a legújabb",
     "total_other": "{{count}} közül a legújabb",
+    "unopenable_one": "{{count}} mappa nem nyitható meg itt a neve miatt – nevezd át a levelezőprogramodban, hogy megjelenjen",
+    "unopenable_other": "{{count}} mappa nem nyitható meg itt a nevük miatt – nevezd át őket a levelezőprogramodban, hogy megjelenjenek",
     "unread": "Olvasatlan",
     "attachment": "Melléklettel",
-    "off": "Akkor tud csatlakozni, ha a rendszergazda bekapcsolja az alkalmazás beállításaiban a „Felhasználók megadhatják fiókadataikat az alkalmazásnak” lehetőséget.",
+    "off": "Akkor csatlakozhatsz, ha egy rendszergazda bekapcsolja a bővítmény beállításaiban a „A felhasználók megadhatják a bővítménynek a hitelesítő adataikat” lehetőséget.",
     "connectTitle": "Céges levelezés",
     "connectLead": "Írd be a szervezet levelezőszerverén lévő fiókodat a Leafen ablakába: a Leafen titkosítva tárolja, és csak a leveleid olvasásához és küldéséhez használja. Ez az alkalmazás soha nem látja.",
     "connect": "Postafiók csatlakoztatása",
@@ -116,7 +134,8 @@
       "server": "A levelezőszerver váratlanul válaszolt. Próbáld újra egy pillanat múlva.",
       "input": "Ellenőrizd a címzetteket és a tárgyat.",
       "recipients": "A levelezőszerver nem fogadott el egy címzettet. Ellenőrizd a címeket, vagy küldd több részletben, ha a szerver korlátozza, hány emberhez érhet el egy üzenet.",
-      "declined": "Nem elküldve."
+      "declined": "Nem elküldve.",
+      "folder": "Ezt a mappát nem sikerült megnyitni – lehet, hogy átnevezték vagy törölték. Helyette a Beérkezőt mutatjuk."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "A széfben minden véglegesen törlődik. Csak akkor használd, ha elfelejtetted a mesterjelszavad.",
     "resetConfirm": "Törlés",
     "keep": "Megtartás",
-    "footnote": "Ha a Bitwarden appjai nem tudnak csatlakozni, a Kiszolgáló admin → Appkatalógus → a széf használata részben be kell kapcsolni a „Bejelentkezés nélküli megnyitás” lehetőséget. A kiszolgáló adminisztrátora tudja bekapcsolni.",
+    "footnote": "Ha a Bitwarden alkalmazásai nem tudnak csatlakozni, a „Bejelentkezés nélküli megnyitás” opciónak be kell lennie kapcsolva itt: Szerveradminisztráció → Alkalmazások → Telepítve → Vault használata. A kiszolgáló rendszergazdája kapcsolhatja be.",
     "loading": "Betöltés…",
     "noOrganization": "A széfet szervezeten belül használják; nyisd meg a szervezet valamelyik munkaterületéről.",
     "shared": "Megosztott széfek",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "ehhez az e-mail-címhez itt már tartozik egy széf; válasszon másikat",
       "that-email-is-someone-else-s-in-leafen-use-your": "ez az e-mail-cím másvalakié a Leafenben; használja a sajátját",
       "you-have-no-vault-here": "itt nincs széfje",
-      "open-the-vault-app-in-an-organization": "nyissa meg a Széf alkalmazást egy szervezetben",
+      "open-the-vault-app-in-an-organization": "a Vault bővítmény megnyitása egy szervezetben",
       "only-the-organization-s-owners-and-people-admins": "A megosztott tárolóit csak a szervezet tulajdonosai és tagadminisztrátorai látják.",
       "make-your-vault-from-your-bitwarden-app-first": "Először hozd létre a tárolódat a Bitwarden alkalmazásban.",
       "that-shared-vault-isn-t-here": "Ez a megosztott tároló nincs itt.",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Túl sok embert kellene követni, miközben valaki vár; az ütemezett feladat követi őket.",
       "the-organization-s-groups-couldn-t-be-read": "A szervezet csoportjait nem sikerült beolvasni.",
       "the-groups-people-couldn-t-be-read": "A csoportok tagjait nem sikerült beolvasni.",
-      "the-app-s-people-couldn-t-be-read": "Az alkalmazás felhasználóit nem sikerült beolvasni."
+      "the-app-s-people-couldn-t-be-read": "a bővítmény személyeit nem sikerült beolvasni"
     }
   },
   "web-clip": {
     "title": "Webes klipek",
     "lead": "A klipper által küldött weboldalak oldalakként kerülnek a saját „Webes klipek” adatbázisodba. Ha ugyanazt a címet újra elküldöd, új oldal jön létre.",
     "connect": "Klipper csatlakoztatása",
-    "stepPassword": "Hozz létre jelszót ehhez az alkalmazáshoz a Leafen „Alkalmazások” oldalán az „Alkalmazásjelszavak” alatt.",
+    "stepPassword": "A Leafen Oldalbővítmények oldalán, az „Alkalmazásjelszavak” alatt hozz létre jelszót ehhez a bővítményhez.",
     "openApps": "Alkalmazásjelszó létrehozása",
     "stepAddress": "Ezt add meg a klipper webhook-címeként.",
     "stepHeader": "Add hozzá Authorization fejlécként, az <alkalmazásjelszó> helyére a létrehozott jelszót írva.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Telepítsd a Remotely Save bővítményt az Obsidian közösségi bővítményei közül, és válaszd a WebDAV-ot távoli szolgáltatásként.",
       "item2": "Kiszolgálócímként adja meg a lenti címet, felhasználónévként és jelszóként az alkalmazásjelszót, hitelesítési típusként a basic-et, mélységként pedig az „1-es mélység támogatott” beállítást.",
-      "item3": "Ellenőrizd a kapcsolatot és a szinkronizálást: a „Saját fájlok” alatt megjelenik a trezor nevével ellátott mappa. Az ügynökök ezzel az alkalmazással találják meg és olvassák a jegyzeteit."
+      "item3": "Ellenőrizd a kapcsolatot és szinkronizálj: a trezor nevével ellátott mappa megjelenik a „Saját fájlok” között. Az ügynökök ennek a bővítménynek az eszközeivel keresik meg és olvassák el a jegyzeteit."
     },
     "rcloneTitle": "rclone",
     "rclone": "Állítsd a WebDAV távoli szolgáltatás vendor értékét rclone-ra. A Leafen megtartja a fájlidőket, így a szinkronizálás csak a megváltozott fájlokat mozgatja."
@@ -385,7 +404,9 @@
     "markdownLead": "Obsidian-tároló esetén tömörítse ZIP-be a tároló mappáját, és válassza ki azt. Más eszközökből exportálja a jegyzeteit Markdown formátumban (Bear: Jegyzetek exportálása › Markdown vagy TextBundle; Joplin: Exportálás › MD; Craft: Exportálás › Markdown; Roam: Összes exportálása › Markdown), majd tömörítse ZIP-be a mappát, és válassza ki azt.",
     "markdownReading": "Jegyzetek olvasása… {{done}}/{{total}}",
     "markdownAgain": "Ezt az exportot korábban már ide helyezte: csak az azóta megváltozott tartalom kerül be.",
+    "obsidianAgain": "Ezt a trezort korábban már átmozgattad ide: csak az kerül át, ami azóta változott.",
     "noMarkdown": "Ebben a ZIP-ben nincsenek Markdown-jegyzetek (.md).",
+    "vaultNoNotes": "Nincsenek benne jegyzetek.",
     "lossSameName": "Azonos nevű jegyzetek",
     "lossSameNameWhy": "A [[hivatkozások]] a legközelebbire mutatnak",
     "lossFrontMatter": "Fejléc",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-rajzok",
     "lossExcalidrawWhy": "Fájlként marad",
     "lossRoamRefWhy": "Nem kerül át",
+    "lossDriveUnread": "Fájlok, amelyeket a meghajtó nem tudott beolvasni",
+    "lossDriveUnreadMore_one": "{{names}} és még {{count}} másik",
+    "lossDriveUnreadMore_other": "{{names}} és még {{count}} további",
+    "vaultLosses": {
+      "lossSameNameWhy": "A [[link]] a legközelebbi jegyzetre visz",
+      "lossFrontMatterWhy": "Az oldal tetején táblázatként marad meg, nem tulajdonságként",
+      "lossQuery": "Dataview- és Tasks-lekérdezések",
+      "lossFoldWhy": "Kiemelések nyitva",
+      "lossAnchor": "Címsorra vagy blokkra mutató linkek",
+      "lossBrokenLink": "A trezorban nem lévő jegyzetekre vagy fájlokra mutató linkek",
+      "lossTagsWhy": "Szövegként marad meg, nem többválasztós mezőként"
+    },
     "siyuanPick": "SiYuan-jegyzetfüzetek feltöltése (.zip)",
     "siyuanLead": "Csomagold ZIP-be a munkaterület data mappáját (a SiYuan › Beállítások › Névjegy mutatja, hol van), vagy válaszd egy jegyzetfüzet Export › SiYuan .sy.zip menüpontját. Minden jegyzetfüzet egy oldallá válik, és a dokumentumai alatta lesznek.",
     "siyuanReading": "Dokumentumok olvasása… {{done}} / {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Leválasztás",
     "connected": "Csatlakoztatva e-mail-címével és API-tokenjével.",
     "notConnected": "Csatlakoztasd fiókodat e-mail-címeddel és egy API-token segítségével.",
-    "credentialsOff": "Előbb egy adminisztrátornak engedélyeznie kell, hogy a felhasználók fiókokat kapcsolhassanak ehhez az apphoz (az app beállításai a Kiszolgáló admin → Appkatalógus alatt).",
+    "credentialsOff": "Először egy rendszergazdának engedélyeznie kell, hogy a felhasználók fiókokat kapcsolhassanak ehhez a bővítményhez (a bővítmény beállításai: Szerver adminisztráció → Alkalmazások → Telepítve).",
     "credentialsMissing": "Először kapcsolja össze a Confluence-fiókját.",
     "load": "Terek mutatása",
     "loadingSpaces": "A webhely tereinek olvasása…",
@@ -479,6 +512,7 @@
     "noIndex": "Ez nem Confluence HTML-export: nincs benne index.html.",
     "notZip": "Ez a fájl nem ZIP-fájl.",
     "failed": "Nem sikerült beolvasni az exportot: {{reason}}",
+    "vaultFailed": "Nem sikerült beolvasni a trezort: {{reason}}",
     "again": "Korábban már áthozták: csak ami azóta változott, kerül át.",
     "space": "Confluence-tér",
     "expand": "Kibontás",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Csapatkvíz",
-    "lead": "Játssz azokkal a kérdésekkel, amelyeket a csapatod az alkalmazás munkaterületén a „Kvízkérdések” közé felvesz.",
+    "lead": "Játssz azokkal a kérdésekkel, amelyeket a csapatod a bővítmény munkaterületén a „Kvízkérdések” részhez ad hozzá.",
     "example": "Példa",
     "table": "{{n}}. asztal",
     "name": "Név",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} pont",
     "points_other": "{{count}} pont",
     "invite": "Vendég link",
-    "inviteFail": "Ehhez az alkalmazáshoz előbb egy adminisztrátornak engedélyeznie kell a vendégeket.",
+    "inviteFail": "Először egy rendszergazdának be kell kapcsolnia a vendégeket ennél a bővítménynél.",
     "noQuestions": "Még nincsenek kérdések: a „Kvízkérdések” alatt adj hozzá négy válaszlehetőséggel és a helyes válasz számával rendelkező kérdéseket.",
     "lost": "A kapcsolat megszakadt. Ülj le újra.",
     "guest": "Vendég",
@@ -612,7 +646,15 @@
     "downloadFailed": "Letöltés sikertelen",
     "openElsewhere": "Más fájlok a saját oldalukról nyílnak meg: ez az ablak az itt megnyitott fájlt szerkeszti.",
     "newElsewhere": "Az új dokumentumok a Leafen Könyvtár → Dokumentumok részében jönnek létre, az „Új dokumentum” gombbal: ez az ablak csak az itt megnyitott fájlt szerkeszti.",
-    "exportElsewhere": "Más formátumokat innen nem lehet exportálni. Töltsd le a fájlt az oldaláról, vagy nyomtasd ki PDF-ként, hogy megőrizd."
+    "exportElsewhere": "Más formátumokat innen nem lehet exportálni. Töltsd le a fájlt az oldaláról, vagy nyomtasd ki PDF-ként, hogy megőrizd.",
+    "keepTitle": "A cella egy részének formázása nem lesz mentve",
+    "keepBody": "Ebben a fájlban néhány cella szövegének csak egy részén van formázás, például félkövér, aláhúzott vagy színes szavak. Ez a szerkesztő nem tudja megőrizni: ha itt mentesz, az a szöveg a cella saját formázását kapja.",
+    "keepBodyCells": "Olyan cellákat módosítottál, amelyek szövegének csak egy része volt formázva, például félkövér, aláhúzott vagy színes szavakkal ({{cells}}). Ez a szerkesztő nem tudja megőrizni ezt a formázást: mentéskor a szövegük a cella saját formázását kapja. A többi cella formázása megmarad.",
+    "keepCopy": "Mentés másolatként",
+    "keepCopyHint": "Az eredeti változatlan marad, a módosításaid egy új fájlba kerülnek közvetlenül alatta.",
+    "keepOriginal": "Mentés az eredetire",
+    "keepOriginalHint": "Ez a formázás elvész. A mostani fájl a verzióelőzményekben megmarad.",
+    "keepCancel": "Ne mentsd el"
   },
   "outsideAddress": {
     "administrator": "A Kiszolgáló admin → Hozzáférés kívülről alatt kapcsold be a Tailscale-t (ingyenes nyilvános cím): a Leafen https-címet kap, és ez a cím is arra változik.",
@@ -627,5 +669,17 @@
       "hangul": "A fájl sérült, vagy nem Hangul-dokumentum."
     },
     "next": "Töltsd le, és nyisd meg egy másik alkalmazással."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Ennek a bővítménynek az adatai még nem állnak készen.",
+      "no_column": "Ennek a bővítménynek az adataiban nincs olyan oszlop, amit a bővítmény keres.",
+      "no_option": "Ennek a bővítménynek az adataiban nincs olyan opció, amit a bővítmény keres.",
+      "closed": "A Leafennel való kapcsolat lezárult.",
+      "no_answer": "A Leafen nem válaszolt."
+    },
+    "other": "Ezt nem sikerült megtenni.",
+    "next": "Próbáld újra. Ha ez továbbra is előfordul, értesítsd a szervered rendszergazdáját.",
+    "again": "Próbáld újra"
   }
 }

@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -43,10 +42,10 @@ func registerPageHistoryRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersist
 	event.Router.GET(apiRoot+pageHistoryChangesPath, listPageHistoryChanges)
 	event.Router.POST(apiRoot+pageHistoryRestorePath, func(event *core.RequestEvent) error {
 		return restorePageHistoryVersionRoute(event, ygo)
-	}).Bind(apis.BodyLimit(pageHistoryRestoreMaxBodyBytes))
+	}).Bind(requestBodyLimit(pageHistoryRestoreMaxBodyBytes))
 	event.Router.POST(apiRoot+pageHistoryRevertPath, func(event *core.RequestEvent) error {
 		return revertPageHistoryVersionRoute(event, ygo)
-	}).Bind(apis.BodyLimit(pageHistoryRestoreMaxBodyBytes))
+	}).Bind(requestBodyLimit(pageHistoryRestoreMaxBodyBytes))
 	registerPageHistoryBookmarkRoutes(event)
 	event.Router.GET(apiRoot+pageHistoryBlockLastEditPath, readPageBlockLastEdit)
 	event.Router.GET(apiRoot+pageLockRecordListPath, listPageLockRecords)
@@ -92,7 +91,7 @@ func listPageHistoryVersions(event *core.RequestEvent) error {
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	limit, err := parsePageHistoryLimit(event.Request.URL.Query().Get("limit"), pageHistoryPageSize)
 	if err != nil || pageID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history query range.")
+		return refusePageHistoryQuery(event, "Check the page history query.", err)
 	}
 	response := pageHistoryListResponse{}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
@@ -240,7 +239,7 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 	versionID := strings.TrimSpace(event.Request.PathValue("versionId"))
 	limit, err := parsePageHistoryLimit(event.Request.URL.Query().Get("limit"), pageHistoryBlockPageSize)
 	if err != nil || pageID == "" || versionID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history query range.")
+		return refusePageHistoryQuery(event, "Check the page history query.", err)
 	}
 	response := pageHistorySnapshotResponse{}
 	version := storedPageHistoryVersion{}
@@ -362,13 +361,13 @@ func restorePageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgo
 	versionID := strings.TrimSpace(event.Request.PathValue("versionId"))
 	input := pageHistoryRestoreRequest{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the restore request.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the restore request.", bodyRefusalReason("restore", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.DatabaseID = strings.TrimSpace(input.DatabaseID)
 	if pageID == "" || versionID == "" || input.RequestID == "" ||
 		len([]rune(input.RequestID)) > 255 || len(input.DatabaseID) > 255 || input.BaseRevision < 0 {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the restore request.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the restore request.", pageHistoryChangeProblem(input.RequestID, input.DatabaseID, input.BaseRevision)))
 	}
 	if input.DatabaseID != "" {
 		// One database alone (page_history_database_alone_restore.go).
@@ -413,9 +412,16 @@ func parsePageHistoryLimit(raw string, maximum int) (int, error) {
 	}
 	limit, err := strconv.Atoi(raw)
 	if err != nil || limit < 1 || limit > maximum {
-		return 0, errPageHistoryCursorInvalid
+		return 0, refuse(errPageHistoryCursorInvalid, "%s", queryCountProblem("limit", maximum, raw))
 	}
 	return limit, nil
+}
+
+// refusePageHistoryQuery refuses a read of a page's history for its limit
+// (parsePageHistoryLimit's), or else for a path that names none.
+func refusePageHistoryQuery(event *core.RequestEvent, message string, err error) error {
+	return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid,
+		refusalMessage(message, firstNonempty(refusalReason(err), queryPathProblem)))
 }
 
 func pageHistoryBlocksAfter(
@@ -449,9 +455,12 @@ func decodePageHistoryCursor(
 	cursor := pageHistoryCursor{}
 	if json.Unmarshal(decoded, &cursor) != nil || cursor.Kind != kind ||
 		cursor.PrincipalID != principalID || cursor.PageID != pageID ||
-		cursor.VersionID != versionID || cursor.Limit != limit ||
+		cursor.VersionID != versionID ||
 		cursor.SnapshotFrontier < 1 || cursor.VersionCursor < 1 {
 		return pageHistoryCursor{}, errPageHistoryCursorInvalid
+	}
+	if cursor.Limit != limit {
+		return pageHistoryCursor{}, refuse(errPageHistoryCursorInvalid, "%s", queryCursorLimitProblem(cursor.Limit, limit))
 	}
 	return cursor, nil
 }
@@ -473,7 +482,7 @@ func writePageHistoryResult(event *core.RequestEvent, response any, err error, s
 	case isPermissionDenied(err):
 		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
 	case errors.Is(err, errPageHistoryCursorInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryCursorInvalid, "Check the page history query position.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryCursorInvalid, refusalMessage("Check the page history query.", queryCursorReason(err)))
 	case errors.Is(err, errPageHistoryVersionMissing):
 		return apiError(event, http.StatusNotFound, errorCodePageHistoryVersionMissing, "Page history version not found.")
 	case errors.Is(err, errPageHistoryRevisionChanged):

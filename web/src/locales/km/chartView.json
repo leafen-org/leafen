@@ -31,7 +31,6 @@
     "donut": "ដូណាត់",
     "number": "លេខ"
   },
-  "dateRangeDays_other": "{{count}} ថ្ងៃ",
   "empty": "ទទេ",
   "legend": "កំណត់សម្គាល់គំនូសតាង",
   "missingProperty": "លក្ខណសម្បត្តិដែលបានរក្សាទុក",
@@ -41,6 +40,14 @@
   "noGroupProperty": "មិនទាន់មានអ្វីសម្រាប់បង្ហាញជាគំនូសតាងទេ",
   "noGroupPropertyDesc": "បន្ថែមលក្ខណសម្បត្តិ ជម្រើស ស្ថានភាព មនុស្ស ប្រអប់ធីក កាលបរិច្ឆេទ លេខ ឬអត្ថបទ ដើម្បីដាក់គំនូសតាងនេះជាក្រុម។",
   "total": "សរុប",
+  "donutCenterNames": {
+    "sum": "ផលបូក {{property}}",
+    "average": "មធ្យមភាគ {{property}}",
+    "median": "មេដ្យាន {{property}}",
+    "min": "អប្បបរមា {{property}}",
+    "max": "អតិបរមា {{property}}",
+    "unique": "{{property}} តែមួយគត់"
+  },
   "unsupportedAggregateDesc": "មិនអាចគណនា {{aggregate}} ពី {{property}} បានទេ។ សូមជ្រើសរើសលក្ខណសម្បត្តិ ឬការគណនាដែលត្រូវគ្នា។",
   "unsupportedAggregateTitle": "ការគណនាគំនូសតាងនេះមិនអាចប្រើបានទេ",
   "untitledProperty": "គ្មានចំណងជើង",
@@ -212,7 +219,7 @@
   "pictureFileName": "គំនូសតាង",
   "editChart": "កែសម្រួលគំនូសតាង",
   "chartSettings": "ការកំណត់គំនូសតាង",
-  "valueOfProperty": "{{aggregate}} នៃ {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} នៃ {{property}}",
   "dateBy": {
     "relative": "ទាក់ទង",

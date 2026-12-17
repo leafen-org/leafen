@@ -29,7 +29,7 @@ func notificationItemOf(target string) string {
 	if item := parsed.Query().Get("p"); item != "" {
 		return item
 	}
-	id, found := strings.CutPrefix(parsed.Path, "/p/")
+	id, found := pagesPageAt(parsed.Path)
 	if !found || id == "" || strings.Contains(id, "/") {
 		return ""
 	}
@@ -85,7 +85,7 @@ func notificationItemsHidden(app core.App, userID string, items map[string]struc
 // that name an item they can't open. Only a workspace with unlinked pages
 // can have any, so the others read nothing more for their count.
 func notificationInboxHiddenItems(
-	app core.App, principalID, workspaceID string, personalOnly bool, state string, visiblePages map[string]struct{},
+	app core.App, principalID, workspaceID string, tab notificationInboxTab, visiblePages map[string]struct{},
 ) (int, error) {
 	unlinked := 0
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM (SELECT 1 FROM {{leafen_page_share_unlinks}} WHERE [[workspace_id]] = {:workspaceId} LIMIT 1)`).
@@ -104,9 +104,9 @@ func notificationInboxHiddenItems(
 		FROM {{leafen_notifications}}
 		INDEXED BY [[idx_leafen_notifications_user_activity]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
-			AND ` + notificationInboxStateCondition(state) + `
+			AND ` + tab.condition() + `
 			AND ` + notificationGroupedAwaySQL() + `
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": principalID, "personalOnly": personalOnly}).All(&rows); err != nil {
+	`).Bind(tab.params(workspaceID, principalID)).All(&rows); err != nil {
 		return 0, err
 	}
 	named := map[string]int{}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -6,10 +6,7 @@ import { CopyTipButton } from "@/components/CopyTipButton";
 import { IconTipButton } from "@/components/IconTipButton";
 import { LinkIcon, OpenAsPage, Pencil, Star, StarFilled } from "@/icons/leafen";
 import { useFormFavorites } from "@/lib/formFavorites";
-import { formHref } from "@/lib/formViewModel";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { pushRoute } from "@/lib/router";
-import { phoneScreen } from "@/lib/screenKind";
 import styles from "./FormPreviewDialog.module.css";
 
 /**
@@ -23,7 +20,8 @@ export function FormPreviewDialog({ children, token, onClose, onEdit, onCopyLink
   children: ReactNode; onClose: () => void;
   /** "양식 링크 복사": the link it copies, read at the press ("" while there is none to give). */
   onCopyLink?: () => string | Promise<string>;
-  /** The window takes the focus on its first button (a button's form); the builder's "미리보기" keeps it. */
+  /** The window takes the focus on its first button and keeps the keys in it (a button's form); its builder's
+   *  "미리보기" leaves both with the page. */
   focusEntersWindow?: boolean;
   /** The form's link once it has one, which its "즐겨찾기" keeps. */
   token?: string;
@@ -35,34 +33,25 @@ export function FormPreviewDialog({ children, token, onClose, onEdit, onCopyLink
   const { t } = useTranslation(["formView", "databaseView"]);
   const backdropRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
-  // A phone's builder "미리보기" is the form's own page, as its link opens it; a
-  // form with no link yet, and a button's form, keep the window.
-  const toPage = !focusEntersWindow && Boolean(token) && phoneScreen();
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useLayoutEffect(() => {
-    if (!toPage || !token) return;
-    closeRef.current();
-    pushRoute(formHref(token));
-  }, [toPage, token]);
-  const { zIndex } = useOverlayLayer(!toPage, {
+  // The builder's "미리보기" leaves the focus on itself behind the window, the page under it kept as it is: a
+  // letter typed then goes nowhere, Enter presses "미리보기" again, Tab goes on along the builder's bar, and an Escape
+  // nothing there takes closes the window (escapeForPeekBeside), the focus staying where the keys left it. Elsewhere
+  // (a button's form) the window takes it on its first button and keeps Tab inside.
+  const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: backdropRef, modalOwned: () => [backdropRef.current], restoreFocus: true, onEscape: () => onClose(),
-    initialFocus: focusEntersWindow ? undefined : "opener",
+    initialFocus: focusEntersWindow ? undefined : "opener", modal: focusEntersWindow,
   });
-  // The builder's "미리보기" leaves the focus on itself behind the window, so a letter typed then goes nowhere.
-  // Elsewhere (a button's form) the window takes it on its first button.
   useEffect(() => {
     if (!focusEntersWindow) return undefined;
     const frame = window.requestAnimationFrame(() => (firstRef.current ?? backdropRef.current)?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [focusEntersWindow]);
-  if (toPage) return null;
   const dialog = (
     // The backdrop click is a pointer shortcut; the close button and Escape
     // provide equivalent keyboard paths.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div ref={backdropRef} className={styles.previewBackdrop} style={{ zIndex }} role="dialog" aria-modal="true"
-      aria-label={t("preview")} tabIndex={-1} data-form-preview-dialog
+    <div ref={backdropRef} className={styles.previewBackdrop} style={{ zIndex }} role="dialog" aria-modal={focusEntersWindow}
+      aria-label={t("preview")} tabIndex={-1} data-form-preview-dialog data-keeps-page-focus={focusEntersWindow ? undefined : ""}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className={styles.previewPage}>
         <FormPreviewActions firstRef={firstRef} token={token} onEdit={onEdit === undefined ? onClose : onEdit}

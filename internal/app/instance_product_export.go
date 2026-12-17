@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -56,12 +57,13 @@ func (r *durableJobRunner) createInstanceProductExport(event *core.RequestEvent)
 	user, _ := authenticatedUser(event)
 	input := instanceProductExportInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the product data export details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the product data export details.", bodyRefusalReason("data export", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.Format = strings.TrimSpace(input.Format)
 	if input.RequestID == "" || len([]rune(input.RequestID)) > maxInstanceProductExportRequestIDRunes || input.Format != instanceProductExportInputFormat {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the product data export details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the product data export details.",
+			firstNonempty(newIDProblem("requestId", input.RequestID, maxInstanceProductExportRequestIDRunes), fmt.Sprintf("format is %s, not %.80q", instanceProductExportInputFormat, input.Format))))
 	}
 	if err := cleanupExpiredInstanceProductExports(event.App, time.Now().UTC()); err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeInstanceProductExportCreateFailed, "Couldn't clean up expired product data exports.", "instance-product-export.create", "retention", errorCodeInstanceProductExportCreateFailed, err)

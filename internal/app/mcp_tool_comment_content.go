@@ -338,7 +338,7 @@ func populateMCPCommentMention(
 		}
 		person, found, err := mcpPersonAsReader(app, authority, workspaceID, internalID)
 		if err != nil || !found {
-			return mcpInvalid("that user isn't in this workspace")
+			return mcpRefusedUnlessStorage(mcpInvalid("that user isn't in this workspace"), err)
 		}
 		// Without words, it reads "@" and their name, as a typed one does.
 		span.Mention, span.UserID, span.Text = "person", internalID, plain

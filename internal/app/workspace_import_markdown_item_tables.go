@@ -72,24 +72,28 @@ func workspaceImportTableDelimiter(line []byte) bool {
 	return !dashes && len(cells) > 0
 }
 
-// A table in a list item or a quote, as Notion's Markdown and HTML import
-// read one (seen 2026-11-13): the cells of a table opening the item are its
-// words, and the cells' words of a table of one column right after the
-// item's words join them, a divider for each row staying in the item. Where
-// Notion runs cells' words together, each cell's words are a line of their
-// own, so no words run into others.
+// A table in a list item or a quote: an item's first block is its words, so
+// the cells of a table opening the item are its words, and the cells' words
+// of a table of one column right after the item's words join them, a divider
+// for each row staying in the item. Each cell's words are a line of their
+// own, so no words run into others. The pictures in those cells, which words
+// can't hold, stand inside the item: an opening table's first in it, one
+// column's before their row's divider.
 
 // tableOpening reads the words of a table opening a list item or a quote, a
-// cell a line, and gives what follows it; a table of one column gives no
-// words, its blocks joining the item's (joinColumnTable).
-func (reader *workspaceImportMarkdownReader) tableOpening(table *extensionast.Table) (string, []graphTextSpan, ast.Node) {
+// cell a line, and gives the pictures in them and what follows the table; a
+// table of one column gives neither words nor pictures, its blocks joining
+// the item's (joinColumnTable).
+func (reader *workspaceImportMarkdownReader) tableOpening(table *extensionast.Table) (string, []graphTextSpan, []workspaceImportPicture, ast.Node) {
 	if workspaceImportColumnTable(table) {
-		return "", nil, table.NextSibling()
+		return "", nil, nil, table.NextSibling()
 	}
 	workspaceImportTableHeaders(table)
 	words := workspaceImportWords{}
+	pictures := []workspaceImportPicture{}
 	for row := table.FirstChild(); row != nil; row = row.NextSibling() {
 		for cell := row.FirstChild(); cell != nil; cell = cell.NextSibling() {
+			pictures = append(pictures, reader.allPictures(cell)...)
 			plain, spans := reader.inline(cell)
 			if plain == "" {
 				continue
@@ -101,7 +105,7 @@ func (reader *workspaceImportMarkdownReader) tableOpening(table *extensionast.Ta
 		}
 	}
 	plain, spans := workspaceImportSpansText(words.spans)
-	return plain, spans, table.NextSibling()
+	return plain, spans, pictures, table.NextSibling()
 }
 
 // columnAfterWords gives the table of one column a list item's or a quote's
@@ -135,18 +139,24 @@ func workspaceImportColumnTable(node ast.Node) bool {
 }
 
 // joinColumnTable joins the words of a table of one column with those of
-// the item or quote whose block is the last before it at indent, a line for
-// each cell, and puts a divider for each row inside it.
+// the item or quote whose block is the last before it at indent, past the
+// pictures and equations of its words already inside it, a line for each
+// cell, and puts each row's pictures and a divider inside it.
 func (reader *workspaceImportMarkdownReader) joinColumnTable(table ast.Node, indent int) bool {
-	block := &reader.list.blocks[len(reader.list.blocks)-1]
+	opened := len(reader.list.blocks) - 1
+	for opened > 0 && reader.list.blocks[opened].Indent > indent {
+		opened--
+	}
+	block := &reader.list.blocks[opened]
 	words := workspaceImportWords{}
 	words.add(block.Text, block.Spans)
-	rows := 0
+	rows := [][]workspaceImportPicture{}
 	for row := table.FirstChild(); row != nil; row = row.NextSibling() {
-		rows++
 		if row.FirstChild() == nil {
+			rows = append(rows, nil)
 			continue
 		}
+		rows = append(rows, reader.allPictures(row.FirstChild()))
 		if plain, spans := reader.inline(row.FirstChild()); strings.TrimSpace(plain) != "" {
 			if len(words.spans) > 0 {
 				words.line()
@@ -155,8 +165,8 @@ func (reader *workspaceImportMarkdownReader) joinColumnTable(table ast.Node, ind
 		}
 	}
 	block.Text, block.Spans = workspaceImportSpansText(words.spans)
-	for range rows {
-		if !reader.list.add(graphBlockTypeDivider, "", nil, json.RawMessage(`{}`), indent+1) {
+	for _, pictures := range rows {
+		if !reader.addPictures(pictures, indent+1) || !reader.list.add(graphBlockTypeDivider, "", nil, json.RawMessage(`{}`), indent+1) {
 			return false
 		}
 	}

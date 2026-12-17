@@ -1,0 +1,119 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/bugreport"
+)
+
+// accountIdentity is the person the checks before a handler found for a
+// request, as a service reads them.
+func accountIdentity(event *core.RequestEvent) (account.Identity, bool) {
+	user, ok := authenticatedUser(event)
+	if !ok {
+		return account.Identity{}, false
+	}
+	identity := account.Identity{UserID: user.Id, Name: user.GetString("name"), Email: visibleAccountEmail(user.Email())}
+	if key, keyed := userKeyOf(event); keyed {
+		identity.ConnectionID, identity.Grade = key.ConnectionID, serviceKeyGrade(key)
+		if key.personApp() {
+			identity.App = account.App{ID: key.AppInstallID, Name: key.Name}
+		}
+	} else {
+		identity.SessionID = currentBrowserSessionID(event)
+	}
+	return identity, true
+}
+
+// accountChecks hands a service the server's own checks about a person, and
+// the address its answers name the server by (publicServerOrigin), the
+// documents' own.
+func accountChecks(app core.App) account.Checks {
+	return account.Checks{
+		MayAct: func(_ context.Context, userID string) (bool, error) { return accountMayAct(app, userID) },
+		SecondFactor: func(_ context.Context, userID string) (bool, error) {
+			return appEntryAllowed(app, userID, appEntryRule{SecondFactor: true})
+		},
+		Administrator: func(_ context.Context, userID string) (bool, error) { return isAdministrator(app, userID) },
+		AccountByEmail: func(ctx context.Context, email string) (string, bool, error) {
+			return accountNamedByEmail(ctx, app, email)
+		},
+		Accounts: func(ctx context.Context, wanted account.AccountsWanted) ([]account.Account, error) {
+			return serviceAccounts(ctx, app, wanted)
+		},
+		AccountsVersion: func(ctx context.Context) (string, error) { return serviceAccountsVersion(ctx, app) },
+		InviteAddress: func(ctx context.Context, invitation account.AddressInvitation) (string, error) {
+			return inviteServiceAddress(ctx, app, invitation, time.Now())
+		},
+		PublicOrigin: publicServerOrigin,
+		Language: func(ctx context.Context, userID string) (string, error) {
+			return accountLanguageCodeIn(ctx, app, userID)
+		},
+		EmailNotices: func(_ context.Context, userID string) (bool, bool, error) {
+			settings, err := loadNotificationSettings(app, userID)
+			return settings.EmailActivity, settings.EmailAlways, err
+		},
+		Clock: func(_ context.Context, userID string) *time.Location { return personLocation(app, userID) },
+		SessionAlive: func(_ context.Context, identity account.Identity) (bool, error) {
+			return serviceSignInAlive(app, identity)
+		},
+		SignIns: func(_ context.Context, by account.Identity, userIDs []string, before time.Time, limit int) ([]account.SignIn, error) {
+			return serviceSignIns(app, by, userIDs, before, limit)
+		},
+		Sessions: func(_ context.Context, by account.Identity, userID string) ([]account.Session, error) {
+			return serviceSessions(app, by, userID)
+		},
+		EndSessions: func(_ context.Context, by account.Identity, userID string, sessionIDs []string, kind account.SessionKind) error {
+			return endServiceSessions(app, by, userID, sessionIDs, kind)
+		},
+		SessionLimits: func(_ context.Context, userID string) (account.SessionLimits, error) {
+			return serviceSessionLimits(app, userID)
+		},
+		TakeReauth: func(request *http.Request, action string) error { return takeReauth(app, request, action) },
+		TakeReauthToOpen: func(request *http.Request, action string) error {
+			return takeReauthToOpen(app, request, action)
+		},
+		Apps:          personApps(app),
+		AppTables:     platformAppTables(app),
+		CompanyGroups: func(ctx context.Context) ([]account.CompanyGroup, error) { return serviceCompanyGroups(ctx, app) },
+		InCompanyGroups: func(ctx context.Context, userID string) ([]string, error) {
+			return serviceInCompanyGroups(ctx, app, userID)
+		},
+		TellAdministrators: func(ctx context.Context, notice account.AppAdministratorNotice) error {
+			return tellServiceAdministrators(ctx, app, notice)
+		},
+		Seal: func(value string) (string, error) {
+			return encryptAdministratorSetting(app, cipherServiceSecret, value)
+		},
+		Unseal: func(sealed string) (string, error) { return decryptAdministratorSetting(app, sealed) },
+		ServerName: func(_ context.Context, language string) (string, bool, error) {
+			return serviceServerName(app, language)
+		},
+		RenameServer: func(ctx context.Context, name string) error { return renameServerForService(ctx, app, name) },
+		AppsThroughServer: func(context.Context) (bool, error) {
+			settings, err := loadAppPlatformSettings(app)
+			return settings.StrictNetwork, err
+		},
+		ClientAddress: requestClientAddress,
+		Revocations:   func(context.Context) (account.AppRevocations, error) { return serviceAppRevocations(app) },
+		CatalogPackage: func(ctx context.Context, catalogID, appID string) (account.CatalogPackage, error) {
+			return serviceCatalogPackage(ctx, app, catalogID, appID)
+		},
+		GitHubPackage: func(ctx context.Context, address, kind string) (account.GitHubPackage, error) {
+			return serviceGitHubPackage(ctx, app, address, kind)
+		},
+		VersionChange: serviceVersionChange,
+		BugReport: func(ctx context.Context, userID, address string, input json.RawMessage) (json.RawMessage, error) {
+			var asked bugreport.Input
+			if err := json.Unmarshal(input, &asked); err != nil {
+				return nil, err
+			}
+			return json.Marshal(draftBugReport(ctx, app, userID, address, asked))
+		},
+	}
+}

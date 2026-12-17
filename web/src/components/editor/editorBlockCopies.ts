@@ -3,16 +3,42 @@ import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { newId } from "@/lib/ids";
 import { copyNameWithSpans } from "@/lib/pageDuplicationService";
 import { withOwnViewCopies } from "./blockViewCopies";
-import { editorBlockChildren, editorBlockChildrenNow, editorDescendantIds, newBlockPlaces, siblingPlace } from "./editorBlockIndex";
+import { editorBlockChildren, editorBlockChildrenNow, editorBlockListPlaces, editorDescendantIds, newBlockPlaces, siblingPlace } from "./editorBlockIndex";
 
 // editorSelectionRoots returns the selected blocks with no selected block
 // around them, in graph order; a selected column list holds the blocks in
-// its columns though its columns are not selected.
+// its columns though its columns are not selected. Each selected block is
+// found where the graph holds it and climbed from there (editorBlockListPlaces):
+// read through the whole page instead, each key over one line chosen in
+// 30,000 went through all of them twice.
 export function editorSelectionRoots(graph: ContentGraph, blockIds: readonly string[]) {
   const selected = new Set(blockIds);
+  const places = editorBlockListPlaces(graph);
+  if (!places) return rootsReadThrough(graph, selected);
+  const parentOf = (id: string) => {
+    const at = places.get(id);
+    return at === undefined ? undefined : graph.blocks[at]!.parentId;
+  };
+  const held = (id: string) => {
+    // No more steps than the page has blocks, should parents name each other in a ring.
+    let steps = graph.blocks.length;
+    for (let parent = parentOf(id); parent && steps > 0; parent = parentOf(parent), steps -= 1) if (selected.has(parent)) return true;
+    return false;
+  };
+  const found: number[] = [];
+  for (const id of selected) {
+    const at = places.get(id);
+    if (at !== undefined && !held(id)) found.push(at);
+  }
+  return found.sort((left, right) => left - right).map((at) => graph.blocks[at]!);
+}
+
+// The same read through the whole graph, for one where an ID stands twice: a parent named so is its last block's.
+function rootsReadThrough(graph: ContentGraph, selected: ReadonlySet<string>) {
   const parents = new Map(graph.blocks.map((block) => [block.id, block.parentId]));
   const held = (id: string) => {
-    for (let parent = parents.get(id); parent; parent = parents.get(parent)) if (selected.has(parent)) return true;
+    let steps = graph.blocks.length;
+    for (let parent = parents.get(id); parent && steps > 0; parent = parents.get(parent), steps -= 1) if (selected.has(parent)) return true;
     return false;
   };
   return graph.blocks.filter((block) => selected.has(block.id) && !held(block.id));

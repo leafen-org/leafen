@@ -16,6 +16,7 @@ import { holdingHere } from "@/lib/pageBusy";
 import { pageTextStored } from "@/lib/pageTextStored";
 import { startRefused } from "@/lib/startRefused";
 import { requestUnanswered, serverMayAnswerAgain } from "@/lib/unansweredRequests";
+import { triesInRow } from "@/lib/serverReach";
 import type { Session } from "@/types";
 
 type RememberedBlockMoveIntent = {
@@ -366,6 +367,7 @@ export function createBlockMoveService(
       // moves the blocks (2026-12-10, NAS-class server under load: a long page's start taken in 35.6 s after it went,
       // past the 30 s a write's answer is waited for; its lines came back with "couldn't move", then went with the move).
       let askedBefore = Boolean(retryIntent);
+      const unansweredTries = triesInRow();
       const start = (): Promise<BlockMoveResponse> => dependencies.transport.start(
         session,
         request.sourcePageId,
@@ -381,7 +383,7 @@ export function createBlockMoveService(
       ).catch(async (error: unknown) => {
         if (controller.signal.aborted || !requestUnanswered(error)) throw error;
         askedBefore = true;
-        await serverMayAnswerAgain(controller.signal, () => new DOMException("Aborted", "AbortError"));
+        await serverMayAnswerAgain(controller.signal, () => new DOMException("Aborted", "AbortError"), unansweredTries);
         return start();
       });
       const initial = await start().catch((error: unknown) => {
@@ -410,10 +412,11 @@ export function createBlockMoveService(
       aborted(controller.signal);
       dependencies.memory.clear(identity, requestId);
       if (terminal.status === blockMoveStatuses.completed) return terminal;
-      throw blockMoveError(
+      // Its blocks are back where they stood, or else in two places, which it says (moveRefusalWords.ts).
+      throw Object.assign(blockMoveError(
         terminal.errorCode || "LEAFEN_BLOCK_MOVE_UNAVAILABLE",
         "The block could not be moved or copied.",
-      );
+      ), terminal.split ? { split: terminal.split } : {});
     };
 
     // The pages it goes between are held by the person's own move while it runs (lib/pageBusy.ts holdingHere).

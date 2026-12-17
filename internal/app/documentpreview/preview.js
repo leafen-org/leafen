@@ -1,11 +1,15 @@
 // Draws the Word, Excel, PowerPoint or PDF file the Leafen page that frames this
-// one posts, to read: { type: "leafen:document-preview", ext, data, language, words, theme, name, present, embed }.
+// one posts, to read: { type: "leafen:document-preview", ext, data, language, words, theme, name, present, embed, fonts }.
+// A Word file's or a deck's text is drawn in the Office Editor's faces where the page names where its package's
+// files are (fonts), as the office's reading draws it (light-fonts.js).
 // Its own words (a sheet's) are the ones the page sends, in the person's
 // language from Leafen's translations; a PDF's pdf.js words are pdf.js's own for that language.
 // It answers "ready" once it listens, then "shown" or "failed"; "escape" when Escape is pressed in it.
 // A PDF's zoom is the page's to show (its window's head): the page asks for a step
 // ({ type: "leafen:document-preview:zoom", step: "in" | "out" | "reset" }) and this one
 // says where the zoom stands ({ type: "leafen:document-preview:zoom", fitting, canZoomIn, canZoomOut }).
+// An Excel or CSV file's zoom is the page's too: its preview window's head says the percent to draw it at
+// ({ type: "leafen:document-preview:sheet-zoom", to }).
 // A sheet posted as "sheet" (one that isn't an .xlsx file) is drawn as a plain table (table.js): this one tells
 // the page its sheets ({ type: "leafen:document-preview:sheets", names }) and the page says which to draw
 // ({ type: "leafen:document-preview:sheet", at }), as its head shows their tabs.
@@ -43,11 +47,18 @@ addEventListener("message", async (event) => {
       });
     }
     else if (message.ext === "pptx" && message.present === true) await showPresentation(message.data, light, say);
-    else await showLight(message.ext, message.data, say, {
-      root: light, tabs: sheets, name: typeof message.name === "string" ? message.name : "",
-      // No slide count under a PowerPoint file in an embed; the Office Editor says it in its bar.
-      place: () => {},
-    });
+    else {
+      const drawn = await showLight(message.ext, message.data, say, {
+        root: light, tabs: sheets, name: typeof message.name === "string" ? message.name : "",
+        editorFonts: typeof message.fonts === "string" && /^https?:\/\/[^/]+\/office\/engine\//u.test(message.fonts) ? message.fonts : false,
+        // No slide count under a PowerPoint file in an embed; the Office Editor says it in its bar.
+        place: () => {},
+      });
+      if (drawn?.zoomTo) addEventListener("message", (event) => {
+        const to = Number(event.data?.to);
+        if (event.source === parent && event.data?.type === "leafen:document-preview:sheet-zoom" && to > 0) drawn.zoomTo(to / 100);
+      });
+    }
     answer("shown");
   } catch {
     light.hidden = true;
@@ -141,7 +152,7 @@ async function showPDF(data, root, language) {
 // turn them and the pointer's moves, which its bar shows on.
 let presenting = false;
 async function showPresentation(data, root, say) {
-  const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import(new URL("./vendor/pptx-renderer-1.3.0/aiden0z-pptx-renderer.browser.es.js", import.meta.url).href);
+  const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import(new URL("./vendor/pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js", import.meta.url).href);
   document.documentElement.classList.add("presenting");
   root.classList.add("present");
   const stage = Object.assign(document.createElement("div"), { className: "slideStage" });

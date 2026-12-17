@@ -76,7 +76,7 @@ func admitDueDatabaseAutomationSchedules(
 					DefinitionID: definition.ID, OwnerID: definition.OwnerID,
 					PageID: definition.PageID, DatabaseID: definition.DatabaseID,
 					DefinitionRevision: definition.Revision, TriggerType: definition.TriggerType,
-				}, databaseAutomationPausedReasonSchedule)
+				}, databaseAutomationPausedReasonSchedule, "")
 				if err != nil {
 					return err
 				}

@@ -31,8 +31,6 @@
     "donut": "දෝනට්",
     "number": "අංකය"
   },
-  "dateRangeDays_one": "{{count}} දිනය",
-  "dateRangeDays_other": "{{count}} දින",
   "empty": "හිස්",
   "legend": "ප්‍රස්තාර පුරාවෘත්තය",
   "missingProperty": "සුරකින ලද ගුණාංගය",
@@ -42,6 +40,14 @@
   "noGroupProperty": "ප්‍රස්තාරගත කිරීමට තවම කිසිවක් නැත",
   "noGroupPropertyDesc": "මෙම ප්‍රස්තාරය කාණ්ඩගත කිරීමට තේරීම, තත්ත්වය, පුද්ගලයා, ලකුණු කොටුව, දිනය, අංකය හෝ පෙළ ගුණාංගයක් එක් කරන්න.",
   "total": "එකතුව",
+  "donutCenterNames": {
+    "sum": "{{property}} එකතුව",
+    "average": "{{property}} සාමාන්යය",
+    "median": "{{property}} මධ්ය අගය",
+    "min": "{{property}} අවම අගය",
+    "max": "{{property}} උපරිම අගය",
+    "unique": "{{property}} අනන්ය අගයන්"
+  },
   "unsupportedAggregateDesc": "{{property}} වෙතින් {{aggregate}} ගණනය කළ නොහැක. ගැළපෙන ගුණාංගයක් හෝ ගණනය කිරීමක් තෝරන්න.",
   "unsupportedAggregateTitle": "මෙම ප්‍රස්තාර ගණනය ලබා ගත නොහැක",
   "untitledProperty": "නමක් නැති",
@@ -214,7 +220,7 @@
   "pictureFileName": "ප්‍රස්තාරය",
   "editChart": "ප්‍රස්තාරය සංස්කරණය කරන්න",
   "chartSettings": "ප්‍රස්තාර සැකසීම්",
-  "valueOfProperty": "{{property}} හි {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} හි {{aggregate}}",
   "dateBy": {
     "relative": "සාපේක්ෂ",

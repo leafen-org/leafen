@@ -1,0 +1,498 @@
+/* The sidebar's menus and their rows: the click-away layer, the section "…"
+   and the 220px menus, the rows' names and notes, "›", "··· 모두 보기" and the
+   customize list. */
+
+/* A menu's click-away layer stays clear under the pointer, past the
+   sidebar's hover color for its buttons. */
+/* The sidebar's menus and their backdrop sit over an open page's peek or
+   its full row page (z-index 51), which would hide them; every menu sits
+   over its own backdrop (60 over 59), or the backdrop takes its clicks. */
+.moreMenuBackdrop,
+.moreMenuBackdrop:hover {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.moreMenu {
+  position: absolute;
+  inset-inline-end: 8px;
+  bottom: calc(100% + 2px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  padding: 4px;
+  border-radius: var(--radius-menu);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+
+/* A section's "…" stays shown while its menu is open. */
+.sectionActions:has([data-sidebar-section-menu][aria-expanded="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The sidebar's popover menus, from this one owner (2026-10-17: a second
+   copy in SidebarChrome.module.css met it on the same element and which one
+   applied depended on stylesheet order). */
+/* The sidebar menus: 220px, rows 1px apart. */
+.sectionMenu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 220px;
+  min-width: 178px;
+  padding: 4px;
+  border-radius: var(--radius-menu);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+
+/* A menu that scrolls — a long list under its search, or one its place makes
+   lower than its rows — keeps every row at its own height (28px, 1px apart),
+   the list moving under it, never its rows pressed down to their words' line;
+   a long list's drawn window counts them at that height (usePickerWindow). */
+.sectionMenu > * {
+  flex-shrink: 0;
+}
+
+/* A menu's search over its list (a member's "팀스페이스 필터", the layout
+   builder's preview "페이지 검색…"): the field stays where it is above the
+   list, which alone scrolls, up to the menu's edges — a scroll bar the
+   system always shows takes its room from the rows, never from the field.
+   The field is 28px, its words 6px in with no icon (a page search's clear
+   button at its end once typed in), 12px in from the menu's top and sides,
+   as wide as the menu less 24px and never widening it; the first row 12px
+   under it (18px under a page search), or the menu's end 8px under it. */
+.sectionMenu[data-searched] {
+  gap: 0;
+  padding: 0;
+}
+
+.sectionMenu > .sectionMenuSearch {
+  --search-room: 12px;
+  gap: 0;
+  height: 28px;
+  margin: 12px 12px calc(var(--search-room) - 4px);
+  padding: 0 6px;
+}
+
+.sectionMenu[data-page-search] > .sectionMenuSearch { --search-room: 18px; }
+
+.sectionMenu > .sectionMenuSearch:last-child { margin-bottom: 8px; }
+
+.sectionMenuSearch input {
+  width: 0;
+}
+
+.sectionMenu > .sectionMenuList {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.sectionMenuList > * {
+  flex-shrink: 0;
+}
+
+/* What a search menu says once no row is left ("결과가 없습니다."): a row's
+   line, its words in the quieter color. */
+.sectionMenuEmpty {
+  height: 28px;
+  padding: 0 8px;
+  line-height: 28px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  text-align: start;
+}
+
+/* A menu as wide as its rows: each row at least 200px, its icon 8px from the words, a
+   value at most 96px and cut short past it, at the row's end, a row's note at
+   least 230px wide — 208px in all, 241px with "팀스페이스 › Leafen Test
+   Team", 282px with "팀스페이스 복제"'s note. */
+.sectionMenu[data-content-width] > .sectionMenuItem {
+  min-width: 200px;
+  gap: 8px;
+}
+
+.sectionMenu[data-content-width] > .sectionMenuItem > .sectionMenuValue {
+  flex: 0 0 auto;
+  max-width: 96px;
+  margin-inline-start: auto;
+}
+
+.sectionMenu[data-content-width] > .sectionMenuItem[data-described="true"] > .sectionMenuLabelStack {
+  min-width: 230px;
+}
+
+/* The row's name (or its name and note stacked) takes the room left; a mark
+   drawn as a span before it keeps its own size. */
+.sectionMenuItem > .sectionMenuLabel,
+.sectionMenuItem > .sectionMenuLabelStack {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(.sectionMenuItem span) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionMenuItem svg {
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.sectionMenuItem[data-danger="true"] {
+  color: var(--menu-danger);
+}
+
+.sectionMenuItem:hover,
+.sectionMenuItem:focus-visible,
+.sectionMenuItem[aria-expanded="true"] {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.sectionMenuItem:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.sectionMenuItem:disabled:hover {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.sectionMenuValue {
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+/* A teamspace's glyph before its name. */
+.sectionMenuTeamspaceIcon { composes: glyph from "../teamspace/TeamspaceGlyph.module.css"; }
+
+/* A note after a row's label: 12px in the secondary grey, after a faint dash
+   6px off each side, the label shortening first. */
+.sectionMenuItem:has(> .sectionMenuNote) > .sectionMenuLabel {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionMenuItem > .sectionMenuNote {
+  flex: 0 0 auto;
+  margin-inline-start: -8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sectionMenuNote::before {
+  content: "—";
+  margin: 0 6px;
+  color: var(--text-disabled);
+}
+
+/* A question over a menu's rows: 12px/500 in the secondary grey, 6px under
+   the menu's top and 8px over its first row, 8px in. */
+.sectionMenuHeading {
+  margin: 6px 0 8px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14.4px;
+}
+
+/* A row's "›", 16px in the faint grey at its end. */
+.sectionMenuItem .sectionMenuNext {
+  margin-inline-start: auto;
+  color: var(--text-tertiary);
+}
+
+/* A row with a line under it saying what it does:
+   4px over its name on a 16.8px line, the note 2px under (60px with a
+   two-line note). */
+.sectionMenuItem[data-described="true"] {
+  align-items: flex-start;
+  height: auto;
+  min-height: 28px;
+  padding-top: 4px;
+  padding-bottom: 3px;
+}
+.sectionMenuItem[data-described="true"] .sectionMenuLabelStack > :not(.sectionMenuDescription) {
+  line-height: 16.8px;
+}
+
+.sectionMenuLabelStack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sectionMenuItem .sectionMenuLabelStack,
+.sectionMenuItem .sectionMenuDescription {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* The note in the secondary grey. */
+.sectionMenuDescription {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* A row's note wraps in the menu's width and never widens it. */
+.sectionMenuItem .sectionMenuDescription {
+  width: 0;
+  min-width: 100%;
+}
+
+/* "··· 모두 보기": a 30px row, its 20px ⋯ in the light icon grey, the words
+   14px in the faint grey. */
+.showAll {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding-block: 0;
+  padding-inline: 9px 8px;
+  border-radius: var(--radius);
+  color: var(--text-tertiary);
+  font-size: 14px;
+  text-align: start;
+}
+.showAll svg {
+  flex: none;
+  color: var(--icon-tertiary);
+}
+
+.showAll:hover,
+.showAll:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  outline: none;
+}
+
+.sectionEmpty {
+  margin: 0;
+  padding-block: 4px;
+  padding-inline: 29px 8px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+/* "사이드바 사용자 지정" at the end of the list (its place: SidebarListEnd), and its customize mode: "섹션 추가" and a blue "완료". */
+.customizeEntry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-tertiary);
+  font-size: 14px;
+  text-align: start;
+}
+
+/* A row keeps one line at any sidebar width: the label ellipsizes. */
+.customizeEntry > svg {
+  flex: none;
+}
+
+.customizeEntry > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customizeEntry:hover,
+.customizeEntry:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  outline: none;
+}
+
+.customizeList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+}
+
+/* A row: 4px in, 8px at its end, round 8px; ⠿ and icon in 22px boxes 4px
+   apart, the name 8px on (16, 42, 72px across a 246px row 12px in) in the page names' color, ⠿ and icon gray. */
+.customizeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding-inline: 4px 8px;
+  border-radius: 8px;
+  color: var(--text-accent-secondary);
+  font-size: 14px;
+}
+
+.customizeRow:hover {
+  background: var(--bg-hover);
+}
+
+.customizeHandle,
+.customizeIcon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 24px;
+  color: var(--icon-secondary);
+}
+
+.customizeHandle {
+  margin-inline-end: -4px;
+  cursor: grab;
+}
+
+/* A teamspace's glyph in its row, the size of the other rows' icons so the names line up. */
+.customizeTeamspaceIcon {
+  composes: glyph from "../teamspace/TeamspaceGlyph.module.css";
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+.customizeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customizeActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* A row's ⚙ and × show under the pointer, with focus in the row or its menu open; a touch
+   screen keeps them shown. At rest they take no room, so a mark before them (a preset's ⚠) ends the row; Tab still reaches them, and they open out with focus. */
+@media (hover: hover) {
+  .customizeRow:not(.customizeRow:hover, .customizeRow:focus-within) .customizeActions:not(:has([aria-expanded="true"])) {
+    max-inline-size: 0;
+    margin-inline-start: -8px;
+    overflow: hidden;
+    opacity: 0;
+  }
+}
+
+.customizeAddWrap {
+  position: relative;
+}
+
+/* "섹션 추가"'s menu opens beside the sidebar, its top on the button's, 4px past it, 240px wide, its search over its list. */
+.customizeMenu.sectionAddMenu {
+  position: fixed;
+  top: auto;
+  inset-inline-start: auto;
+  gap: 0;
+  width: 240px;
+}
+
+.customizeAdd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 8px;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  text-align: start;
+}
+
+.customizeAdd:hover,
+.customizeAdd:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.customizeMenu {
+  position: absolute;
+  top: calc(100% + 2px);
+  inset-inline-start: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 225px;
+  padding: 4px;
+  border-radius: var(--radius-menu);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+
+.customizeNote {
+  margin: 2px 8px 6px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.customizeEmpty {
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+.customizeDone {
+  height: 28px;
+  border-radius: var(--radius);
+  background: var(--accent-blue);
+  color: var(--accent-blue-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.customizeDone:hover,
+.customizeDone:focus-visible {
+  background: var(--accent-blue-hover);
+  outline: none;
+}

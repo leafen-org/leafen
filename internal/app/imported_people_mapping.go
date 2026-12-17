@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,11 +16,11 @@ func registerImportedPeopleMappingRoutes(event *core.ServeEvent, ygo *pocketBase
 	event.Router.POST(
 		apiRoot+"/workspaces/{workspaceId}/imported-people/scan",
 		importedPeopleMappingScanHandler,
-	).Bind(apis.BodyLimit(importedPeopleMappingMaxBodyBytes))
+	).Bind(requestBodyLimit(importedPeopleMappingMaxBodyBytes))
 	event.Router.POST(
 		apiRoot+"/workspaces/{workspaceId}/imported-people/apply",
 		importedPeopleMappingApplyHandler(ygo),
-	).Bind(apis.BodyLimit(importedPeopleMappingMaxBodyBytes))
+	).Bind(requestBodyLimit(importedPeopleMappingMaxBodyBytes))
 }
 
 func importedPeopleMappingScanHandler(event *core.RequestEvent) error {
@@ -52,9 +51,10 @@ func importedPeopleMappingApplyHandler(ygo *pocketBaseYgoPersistence) func(*core
 		}
 		workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 		input := notionImportedPeopleApplyInput{}
-		if workspaceID == "" || event.BindBody(&input) != nil || slices.Contains(slices.Collect(maps.Values(input.Mappings)), importedPeopleCleared) {
+		if err := event.BindBody(&input); workspaceID == "" || err != nil || slices.Contains(slices.Collect(maps.Values(input.Mappings)), importedPeopleCleared) {
 			// Leaving a person out is a migration plan's choice, not this screen's.
-			return importedPeopleMappingAPIError(event, errImportedPeopleMappingFailed, "apply-validate")
+			return importedPeopleMappingAPIError(event, refuse(errImportedPeopleMappingFailed, "%s", firstNonempty(
+				requestBodyProblem("imported people's mapping", err), "mappings gives each imported person a user ID of this workspace; leave one out of mappings to leave them as they are")), "apply-validate")
 		}
 		if strings.TrimSpace(input.RequestID) == "" {
 			return refuseMissingInput(event, errorCodeImportedPeopleMappingFailed, "requestId", "a new id of yours, so the same request sent again isn't done twice.")
@@ -94,7 +94,7 @@ func importedPeopleMappingAPIError(event *core.RequestEvent, err error, stage st
 		message = "Another imported user mapping is running. Try again after it finishes."
 	case errors.Is(err, errImportedPeopleMappingFailed):
 		status = http.StatusBadRequest
-		message = "Check the imported user mapping."
+		message = refusalMessage("Check the imported user mapping.", refusalReason(err))
 	case isSQLiteBusyError(err):
 		status = http.StatusServiceUnavailable
 		message = "Retry the same request after the other operation finishes."

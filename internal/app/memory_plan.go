@@ -14,15 +14,31 @@ import (
 // 1.5 GiB. SQLite's page cache, memory map and lookaside, the data
 // connections, the Go runtime's soft limit and photo previews are sized
 // from it: a large machine keeps what it had, a small NAS takes less.
+//
+// Each connection to the data database holds the whole schema in memory
+// once it has run a statement — over three thousand tables, indexes and
+// triggers — beside its page cache and the statements it keeps compiled
+// (sqlite_statement_cache.go). The plan counts that for every connection it
+// lets the data database open (2026-12-13: a server planned for 32 GiB
+// held 309–641 MiB in idle connections, 12–13 MiB each with the statements
+// they keep; 2026-12-14: the schema alone took 9.6 MiB a connection at
+// schema 979). In 1 GiB and 2 GiB containers under 64 readers at once and
+// four large imports, the server's own memory stayed under 600 and 760 MiB.
 
 const (
 	// Without any other answer, the memory a self-hosted server is given by
 	// default.
 	serverMemoryDefaultLimit = 1536 * memoryMiB
-	// Under this, the data database keeps half the connections: a server
-	// this small serves far fewer people at once than the 300 the pools
-	// were sized for (2026-10-14).
-	serverMemorySmall = 2 * memoryGiB
+	// What one connection to the data database holds of its own, whatever
+	// it reads: the schema and the statements it keeps compiled.
+	sqliteConnectionHeld = 13 * memoryMiB
+	// The data database's connections the plan doesn't size: the write
+	// connection, the SQL queries' (database_sql_query_connection.go) and a
+	// checkpoint's or the replica's own.
+	dataDatabaseFixedConnections = 1 + databaseSQLReadConnections + 1
+	// The fewest read and read-snapshot connections a small server keeps.
+	dataReadConnectionsLeast     = 4
+	readSnapshotConnectionsLeast = 2
 	// Each data connection's page cache is a share of a quarter of the
 	// memory, between these.
 	sqlitePageCacheMinKiB = 2 * 1024
@@ -70,20 +86,30 @@ func serverMemoryPlan() map[string]any {
 }
 
 // dataReadConnections is how many read connections the data database
-// keeps (app.go); readSnapshotConnections the read snapshots' (read_snapshot.go).
+// keeps (app.go); readSnapshotConnections the read snapshots'
+// (read_snapshot.go).
 func dataReadConnections() int {
-	if limit, _ := serverMemoryLimit(); limit < serverMemorySmall {
-		return workspaceDataConnections / 2
-	}
-	return workspaceDataConnections
+	reads, _ := plannedDataConnections()
+	return reads
 }
 
 func readSnapshotConnections() int {
-	if limit, _ := serverMemoryLimit(); limit < serverMemorySmall {
-		return readSnapshotPoolSize / 2
-	}
-	return readSnapshotPoolSize
+	_, snapshots := plannedDataConnections()
+	return snapshots
 }
+
+// plannedDataConnections is the reads' and the read snapshots' share of the
+// connections a quarter of the memory holds at sqliteConnectionHeld each,
+// two to one, each pool at most its full size (more than SQLite here gains
+// from, 2026-10-14) and at least a few: from about 2.7 GiB a server keeps
+// both full; 2 GiB keeps 23 and 12, 1 GiB 10 and 5.
+var plannedDataConnections = sync.OnceValues(func() (int, int) {
+	limit, _ := serverMemoryLimit()
+	room := int(limit/4/sqliteConnectionHeld) - dataDatabaseFixedConnections
+	reads := min(max(room*2/3, dataReadConnectionsLeast), workspaceDataConnections)
+	snapshots := min(max(room-reads, readSnapshotConnectionsLeast), readSnapshotPoolSize)
+	return reads, snapshots
+})
 
 // sqliteConnections is every connection the server may open at once: the
 // data's read and write connections, the read snapshots, the SQL queries'

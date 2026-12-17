@@ -34,6 +34,7 @@
       "undo": "伺服器的還原作業已於{{when}}復原。",
       "takeover": "備援伺服器或複本已於{{when}}接手伺服器的資料。",
       "move": "另一部伺服器的資料已於{{when}}移至這部伺服器。",
+      "reset": "伺服器擁有者已於 {{when}} 將其重設為空白的伺服器。",
       "unknown": "伺服器的資料已於{{when}}變更：可能是從備份還原，或已替換為另一部伺服器的資料。"
     },
     "causeUnread": "伺服器已從備份還原，或已由另一部伺服器取代。",
@@ -67,7 +68,9 @@
   "heldNotice": "未儲存 · 此頁面含有組織封鎖的詞彙",
   "heldShowNotice": "顯示通知",
   "lockRefusedKept": "這裡所做但無法傳送的變更已移除。如要保留，請複製你撰寫的內容。",
+  "lockRefusedFormHeld": "你對表單的變更仍保留在表單建構器中。解除鎖定後，只要你再次變更表單或前往其他頁面，變更就會儲存。",
   "unsavedChanges": "你的變更無法保留在這部裝置上，且尚未儲存。請保持此分頁開啟——等到伺服器或這部裝置可以接收時，就會再次傳送。",
+  "storeUnread": "此裝置上保留的內容目前無法讀取 · 新的變更會直接儲存至伺服器，此處保留的變更則會在可讀取後傳送。",
   "copyRefusedEdits": "複製",
   "refusedEditsCopied": "已複製頁面在此處的內容",
   "refusedEditsNotCopied": "無法複製頁面在此處的內容",
@@ -91,6 +94,14 @@
     "retryHint": "按下即可立即嘗試連接",
     "heldLabel": "未儲存",
     "heldHint": "按下即可再次查看通知"
+  },
+  "unsavedMark": {
+    "saving": "儲存中…",
+    "lateIn_other": "尚未儲存。將於 {{count}} 秒後再次傳送。",
+    "lateNow": "尚未儲存。現在再次傳送。",
+    "tip_other": "{{count}} 項編輯會保留在這部裝置上，伺服器一接收就會儲存。",
+    "retryHint": "按下即可立即傳送",
+    "notice_other": "{{count}} 項編輯尚未儲存 · 已保留在這部裝置上，並會持續再次傳送直到儲存為止"
   },
   "offlineMark": {
     "title": "未連線至伺服器",

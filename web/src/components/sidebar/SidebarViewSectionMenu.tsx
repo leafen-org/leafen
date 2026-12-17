@@ -18,6 +18,8 @@ import { styles } from "./sidebarStyles";
 import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
 import { graphDataSourceName } from "@/lib/dataSourceGraphName";
 import { sidebarViewHeading } from "./SidebarDatabaseViewSection";
+import { sidebarSectionLearned } from "./sidebarSectionStart";
+import { sidebarTakesView } from "./useViewToSidebar";
 import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 
 const MENU_WIDTH = 220;
@@ -27,7 +29,8 @@ const MENU_WIDTH = 220;
  * "이름 변경" (a field beside it, the name shown as its placeholder), "다음에서
  * 열기" (사이드 보기 at first, 중앙에서 보기, 전체 페이지 보기), "표시" (5, 10,
  * 15 or 20, the number alone), "페이지 아이콘 표시", "출처" (the data source
- * window), "보기" (the source's views with "보기 검색…"), "템플릿" (the
+ * window), "보기" (the source's views with "보기 검색…", dim where a
+ * section can't show one: sidebarTakesView), "템플릿" (the
  * template a new row starts from, "비어 있음" when none), then "섹션 제거"
  * and "사이드바 사용자 지정". There is no "탭으로 이동": the sidebar has no
  * tabs.
@@ -73,6 +76,9 @@ export function SidebarViewSectionMenu({
   const [opened, setOpened] = useState(false);
   const customizing = useSidebarCustomizing();
   const [viewQuery, setViewQuery] = useState("");
+  // The section as it is now, for a source just chosen whose view is learned after the press.
+  const now = useRef({ view, onChange });
+  now.current = { view, onChange };
   const choices = useSidebarDatabaseChoices(session, view.pageId, view.dataSourceId, opened, graph);
   const { source } = choices;
   // Untitled, it goes by its heading, read here once the menu has its
@@ -108,9 +114,14 @@ export function SidebarViewSectionMenu({
           onChoose={(chosen) => {
             close();
             onChange({ pageId: chosen.pageId, dataSourceId: chosen.dataSourceId, viewId: chosen.viewId, templateId: "" });
+            // Its first view a section can show and that view's template, once known, unless the section was changed
+            // again meanwhile; its icons and where its rows open stay the section's own.
+            void sidebarSectionLearned(session, chosen).then((learned) => {
+              if (learned && now.current.view.viewId === chosen.viewId) now.current.onChange(learned.change);
+            });
           }} />
       ) } },
-    sidebarViewChoiceRow(t, { key: "views", label: t("viewChoice"), data: action("views"), choices, viewId: view.viewId,
+    sidebarViewChoiceRow(t, { key: "views", label: t("viewChoice"), data: action("views"), choices, viewId: view.viewId, takes: sidebarTakesView,
       query: viewQuery, onQuery: setViewQuery, onChoose: (viewId) => { onChange({ viewId }); close(); } }),
     sidebarTemplateChoiceRow(t, { data: action("templates"), choices, templateId: view.templateId ?? "",
       onChoose: (templateId) => { onChange({ templateId }); close(); } }),

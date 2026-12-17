@@ -31,8 +31,6 @@
     "donut": "Halka",
     "number": "Sayı"
   },
-  "dateRangeDays_one": "{{count}} gün",
-  "dateRangeDays_other": "{{count}} gün",
   "empty": "Boş",
   "legend": "Gösterge",
   "missingProperty": "kaydedilen özellik",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Henüz grafikte gösterilecek bir şey yok",
   "noGroupPropertyDesc": "Bu grafiği gruplamak için bir seçim, durum, kişi, onay kutusu, tarih, sayı veya metin özelliği ekleyin.",
   "total": "Toplam",
+  "donutCenterNames": {
+    "sum": "{{property}} toplamı",
+    "average": "{{property}} ortalaması",
+    "median": "{{property}} medyanı",
+    "min": "En düşük {{property}}",
+    "max": "En yüksek {{property}}",
+    "unique": "Benzersiz {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}}, {{property}} üzerinden hesaplanamıyor. Uyumlu bir özellik veya hesaplama seçin.",
   "unsupportedAggregateTitle": "Bu grafik hesaplaması kullanılamıyor",
   "untitledProperty": "Başlıksız",
@@ -214,7 +220,7 @@
   "pictureFileName": "Grafik",
   "editChart": "Grafiği düzenle",
   "chartSettings": "Grafik ayarları",
-  "valueOfProperty": "{{property}} {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}}: {{property}}",
   "dateBy": {
     "relative": "Göreli",

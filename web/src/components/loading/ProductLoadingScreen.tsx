@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ServerStartState } from "@/lib/packagedClient";
 import styles from "./ProductLoadingScreen.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 
@@ -46,17 +47,18 @@ function joinShowing(source: string): Showing {
  * It stays empty for a quiet moment, so a returning person's workspace
  * replaces it before it shows — what the page showed before stays on screen
  * meanwhile. While the packaged app's own server starts, it says so under the
- * mark, and that it is updating while a new version brings its data up to
- * date; the mark stays where it was.
+ * mark — that it is updating while a new version brings its data up to date,
+ * and that it waits while another program holds that data; the mark stays
+ * where it was.
  */
 export function ProductLoadingScreen({
   deferred = true,
   source,
-  updating = false,
+  start = "starting",
 }: {
   deferred?: boolean;
   source: "auth" | "workspace" | "device";
-  updating?: boolean;
+  start?: ServerStartState;
 }) {
   const { t } = useTranslation(["app", "common"]);
   const [current] = useState(() => joinShowing(source));
@@ -85,7 +87,7 @@ export function ProductLoadingScreen({
     node.inert = true;
     return () => { node.inert = false; };
   }, [deferred]);
-  const label = updating ? t("app:updatingOnDevice") : current.onDevice ? t("app:startingOnDevice") : t("app:loading");
+  const label = start === "updating" ? t("app:updatingOnDevice") : start === "waiting" ? t("app:waitingOnDevice") : current.onDevice ? t("app:startingOnDevice") : t("app:loading");
 
   return (
     <main

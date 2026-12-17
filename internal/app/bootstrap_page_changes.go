@@ -240,6 +240,13 @@ func pagesUnder(app core.App, workspaceID string, roots []string, limit int) ([]
 // loadChangedSharedPages reads, of some changed pages, those shared with the
 // person that their sidebar shows only so, as the list's shared part does.
 func loadChangedSharedPages(app core.App, principalID string, ids []string) ([]storedBootstrapPage, error) {
+	return loadSharedPagesAmong(app, bootstrapPageColumnsSQL, principalID, ids)
+}
+
+// loadSharedPagesAmong is loadChangedSharedPages reading the columns given
+// of each page: a read that only places pages takes fewer than the start-up
+// read gives.
+func loadSharedPagesAmong(app core.App, columns, principalID string, ids []string) ([]storedBootstrapPage, error) {
 	shared := []storedBootstrapPage{}
 	if len(ids) == 0 {
 		return shared, nil
@@ -249,7 +256,7 @@ func loadChangedSharedPages(app core.App, principalID string, ids []string) ([]s
 		return nil, err
 	}
 	err = app.DB().NewQuery(bootstrapSharedWalkSQL + `
-		SELECT ` + bootstrapPageColumnsSQL + `
+		SELECT ` + columns + `
 		FROM (` + bootstrapSharedPageIDsSQL + `) [[shared]]
 		CROSS JOIN {{leafen_pages}} [[page]]
 		CROSS JOIN {{leafen_workspaces}} [[workspace]]

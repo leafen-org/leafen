@@ -18,6 +18,8 @@ func updateNotionPageMetadata(
 	presentation notionPagePresentationRequest,
 ) (*core.Record, func() error) {
 	result, status := pageMetadataResponse{}, pageMetadataApplied
+	// Its version comes after what was typed before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, page.Id)
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		// The connection's change — a lock too — names it in the page's history and updates.
 		defer namePageHistoryConnection(txApp, event.Request.Context())()
@@ -34,8 +36,11 @@ func updateNotionPageMetadata(
 		)
 		return err
 	})
-	requestError := &graphRequestError{}
+	requestError, failure := &graphRequestError{}, (*pageMetadataSettleFailure)(nil)
 	switch {
+	case errors.As(err, &failure):
+		// Kept, it failed to settle (page_metadata_settle.go).
+		return nil, func() error { return notionPageCreateContentError(event, failure.err) }
 	case errors.As(err, &requestError) && (requestError.status == http.StatusBadRequest || requestError.precondition):
 		return nil, func() error { return notionPageValidationError(event, requestError.message) }
 	case status == pageMetadataPageMissing:

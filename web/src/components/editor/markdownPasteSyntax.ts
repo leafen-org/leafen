@@ -1,4 +1,5 @@
 import { leafenPagePath } from "@/lib/pageLinks";
+import { pagesLinkToKeep } from "@/lib/pagesAddressSpace.mjs";
 import { safeUrl } from "./richtext";
 
 export function isEscaped(text: string, index: number) {
@@ -82,13 +83,13 @@ export function normalizeInlineAutoLink(raw: string) {
 
 /**
  * A pasted Markdown link's address as a text link keeps it: a page here
- * named by the app's own leafen://page/<ID> scheme is its path in the app
- * (leafenPagePath: /p/<ID>, its block anchor kept), which a text link opens;
- * any other stays as it is.
+ * named by the app's own leafen://page/<ID> scheme (leafenPagePath), or by
+ * its path, is the path a text keeps, /p/<ID> and its block anchor
+ * (pagesLinkToKeep); any other stays as it is.
  */
 export function pastedLinkAddress(raw: string) {
   const value = raw.trim();
-  return leafenPagePath(value) ?? value;
+  return pagesLinkToKeep(leafenPagePath(value) ?? value);
 }
 
 export function safePasteAssetUrl(raw: string) {

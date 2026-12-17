@@ -27,8 +27,11 @@ export function retryWaitText(seconds: unknown, t: TFunction = i18next.t): strin
  * — the wait says how long), and the wait; null where it named none or only a
  * moment, and the screen says its "a moment" line as before. The one rule
  * for every screen's limit line (productErrorPresentation, settingsErrors).
+ * wrongProofs: what is limited is proving it is them again, wrong too many
+ * times (the server's person_check_count.go), which says so, a moment too.
  */
-export function limitWithWait(seconds: unknown, t: TFunction = i18next.t): { cause: string; wait: string } | null {
+export function limitWithWait(seconds: unknown, t: TFunction = i18next.t, wrongProofs = false): { cause: string; wait: string } | null {
   const wait = retryWaitText(seconds, t);
+  if (wrongProofs) return { cause: String(t("productErrors:meanings.tooManyWrongProofs")), wait: wait || String(t("productErrors:meanings.waitMomentBeforeTryingAgain")) };
   return wait ? { cause: String(t("productErrors:meanings.tooManyRequestsLimited")), wait } : null;
 }

@@ -8,11 +8,13 @@
 //   vulnerability database; a vulnerability fails the check when the code
 //   calls what it names, and one only in a module or package Leafen requires
 //   is listed beside.
-// - npm: npm audit over the lockfiles, the web build's, the browser walk's
-//   (e2e) and the Yjs packages Ygo's tests load, and over the npm packages
-//   the vendored libraries hold (scripts/vendored-libraries.json), as a
-//   lockfile made for it in a temporary folder. It reads npm's advisories;
-//   one at high or critical fails the check, lower ones are listed.
+// - npm: npm audit over the lockfiles, the web build's, the messenger's
+//   screens' (messenger-web), the drive's screens' (drive-web), the office
+//   editors' (office-web), the app platform's frame's (platform-web), the
+//   browser walk's (e2e) and the Yjs packages Ygo's tests load, and over the
+//   npm packages the vendored libraries hold (scripts/vendored-libraries.json),
+//   as a lockfile made for it in a temporary folder. It reads npm's
+//   advisories; one at high or critical fails the check, lower ones are listed.
 // - Rust: the crates.io crates of every Cargo.lock in the tree, and those
 //   the vendored libraries' WebAssembly is built from (their crates in
 //   scripts/vendored-libraries.json), looked up in OSV, which carries
@@ -155,7 +157,7 @@ function vendoredLockfiles() {
 
 function checkNpm() {
   const lockfiles = [
-    ...['web', 'e2e', 'third_party/ygo/testutil'].map((folder) => ({ label: `${folder}/package-lock.json`, folder: join(product, folder) })),
+    ...['web', 'messenger-web', 'drive-web', 'office-web', 'platform-web', 'e2e', 'third_party/ygo/testutil'].map((folder) => ({ label: `${folder}/package-lock.json`, folder: join(product, folder) })),
     ...vendoredLockfiles(),
   ]
   for (const { label, folder, made } of lockfiles) {

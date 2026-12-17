@@ -31,8 +31,6 @@
     "donut": "Zobe",
     "number": "Lamba"
   },
-  "dateRangeDays_one": "kwana {{count}}",
-  "dateRangeDays_other": "kwanaki {{count}}",
   "empty": "Fanko",
   "legend": "Bayanin jadawali",
   "missingProperty": "Sifar da aka ajiye",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Babu abin da za a nuna a jadawali tukuna",
   "noGroupPropertyDesc": "Ƙara sifa ta zaɓi, matsayi, mutum, akwatin alama, kwanan wata, lamba ko rubutu don rarraba wannan jadawalin.",
   "total": "Jimla",
+  "donutCenterNames": {
+    "sum": "Jimlar {{property}}",
+    "average": "Matsakaicin {{property}}",
+    "median": "Tsakiyar {{property}}",
+    "min": "Mafi ƙasa {{property}}",
+    "max": "Mafi girma {{property}}",
+    "unique": "Na musamman {{property}}"
+  },
   "unsupportedAggregateDesc": "Ba za a iya ƙididdige {{aggregate}} daga {{property}} ba. Zaɓi sifa ko lissafin da ya dace.",
   "unsupportedAggregateTitle": "Wannan lissafin jadawali ba ya samuwa",
   "untitledProperty": "Mara take",
@@ -214,7 +220,7 @@
   "pictureFileName": "Jadawali",
   "editChart": "Gyara jadawali",
   "chartSettings": "Saitunan jadawali",
-  "valueOfProperty": "{{aggregate}} na {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} na {{property}}",
   "dateBy": {
     "relative": "Mai dangantaka",

@@ -6,29 +6,39 @@
   "building": "Épül",
   "messengerBuilding": "A messenger készül.",
   "messengerSoon": "Hamarosan",
+  "drive": "Drive",
+  "driveKinds": "Google Drive · Dropbox · OneDrive típusú eszközök",
+  "office": "Office",
+  "officeKinds": "Microsoft Office · Google Docs · Hancom Office típusú eszközök",
+  "agentsConnected_one": "{{count}} csatlakozva",
+  "agentsConnected_other": "{{count}} csatlakozva",
+  "officeDocument": "Word-fájlok",
+  "officeSpreadsheets": "Excel-fájlok",
+  "officePresentation": "PowerPoint-fájlok",
+  "officeHwp": "Hangul-fájlok",
   "opening": "Megnyitás a böngésződben…",
   "opened": "Megnyitva a böngésződben.",
   "openFailed": "Nem sikerült megnyitni a böngésződben. Nyomd meg újra.",
-  "openAsApp": "Megnyitás alkalmazásként",
-  "openInBrowser": "Megnyitás böngészőben",
-  "openingApp": "Megnyitás alkalmazásként…",
-  "openedInstalled": "Telepített alkalmazásban megnyitva.",
-  "openedWindow": "Alkalmazásként megnyitva.",
+  "switchService": "Szolgáltatás váltása",
+  "startScreen": "Kezdőképernyő",
+  "openOnWeb": "Megnyitás a weben",
+  "openInAppWindow": "Megnyitás alkalmazásablakban",
+  "sendingFirst": "Az ebben az ablakban végzett módosítások küldése a szerverre. Miután minden elküldésre került, a weben nyílik meg.",
+  "sendingAway": "A szerver nem válaszol, ezért az ebben az ablakban végzett néhány módosítás még nincs elküldve. Amint válaszol, elküldjük őket, és utána ez a weben nyílik meg.",
+  "sendingLeave": "Az ebben az ablakban módosítottak küldése a szerverre. Miután mindent elküldtünk, visszatérünk a szolgáltatásokhoz.",
+  "sendingStop": "Leállítás",
   "openAppFailed": "Nem sikerült megnyitni. Nyomd meg újra.",
   "pagesWindow": {
-    "title": "Oldalak megnyitása alkalmazásként",
-    "help": "Az oldalakat, értesítéseket és hivatkozásokat böngészőlap helyett egy kizárólag a Leafen saját ablaka nyitja meg, fülek és címsor nélkül — ez a Chrome vagy az Edge által telepített alkalmazás, illetve annak alkalmazásablaka.",
-    "noAppBrowser": "Ezen a Macen nincs Chrome vagy Edge, amellyel az oldalakat alkalmazásként nyithatnád, ezért a böngésződben nyílnak meg. A Safariban a Fájl › Hozzáadás a Dockhoz… menüponttal alkalmazássá teheted őket."
-  },
-  "installOffer": {
-    "title": "A Leafen telepítése alkalmazásként",
-    "detailMac": "Telepítve saját ikont kap a Dockban és a ⌘Tab váltóban, és az asztali alkalmazás ebben nyitja meg az oldalakat.",
-    "detailWindows": "Telepítve saját ikont kap a tálcán és a Start menüben, és az asztali alkalmazás ebben nyitja meg az oldalakat.",
-    "install": "Telepítés"
+    "atLaunchTitle": "Oldalak megnyitása a Leafen indításakor",
+    "atLaunchHelpHere": "Amikor a Leafen elindul, az oldalak azonnal megnyílnak a böngésződben, bejelentkezve, a szolgáltatásválasztó képernyő helyett. A Leafen ikonjának megnyomására nyílik meg az a képernyő."
   },
   "serverTitle": "Szerver",
   "server": {
     "updateWaits": "Újabb verzió érhető el"
+  },
+  "addApp": {
+    "cell": "Alkalmazás hozzáadása",
+    "back": "Kezdőképernyő"
   },
   "status": {
     "ownHere": "Ez a számítógép a szerver · csak ezen a számítógépen nyitható meg",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} és még {{count}}"
   },
   "preferences": "Ez a számítógép",
-  "close": "Bezárás",
-  "handedOver": {
-    "title": "Az oldalak mostantól a böngésződben nyílnak meg",
-    "opened_one": "A nyitva tartott lapot a böngésződben úgy nyitottuk meg, ahogy volt.",
-    "opened_other": "A {{count}} nyitva tartott lapot a böngésződben úgy nyitottuk meg, ahogy volt.",
-    "unopened_one": "Nem nyílt meg egy lap olyan fiókból, amely már nincs bejelentkezve ebbe az alkalmazásba.",
-    "unopened_other": "{{count}} lap nem nyílt meg olyan fiókokból, amelyek már nincsenek bejelentkezve ebbe az alkalmazásba.",
-    "left_one": "Az az oldal, amelynek szövegét a szerver nem vette át, csak ezen az eszközön marad.",
-    "left_other": "{{count}} oldal, amelynek szövegét a szerver nem vette át, csak ezen az eszközön marad.",
-    "noticesMac": "Az értesítéseket továbbra is a menüsorban lévő Leafen küldi.",
-    "noticesWindows": "Az értesítéseket továbbra is a tálca értesítési területén lévő Leafen küldi."
-  }
+  "close": "Bezárás"
 }

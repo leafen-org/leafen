@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "শুরু করা",
     "unreachable": "এই সাইটে পৌঁছানো যাচ্ছে না",
-    "chatApp": "Claude",
+    "chatApp": "AI অ্যাপ",
     "chatAsk": "Leafen-এ গত সপ্তাহের মিটিং নোটগুলো খুঁজে বের করুন",
     "chatAnswer": "ওগুলো Leafen-এর “মিটিং নোট”-এ পেয়েছি"
   }

@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -27,7 +28,10 @@ import (
 // A trashed page's band asks of its own page or database alone (pageId,
 // databaseId, repeated): only those are judged as the reader reads them,
 // where answering the whole trash judged every held page in it each time a
-// band opened (2026-11-18: 10,004 held pages, 1.2 s on a NAS-class server).
+// band opened (2026-11-18: 10,004 held pages, 1.2 s on a NAS-class server),
+// and only what is under them is walked: walking the whole trash for one
+// band read every page and database page in it, a database's 10,000 rows
+// among them, however small the asked page.
 
 // pageTrashLegalHoldsAskedMost is how many pages and databases one request
 // may ask of.
@@ -61,9 +65,9 @@ func readPageTrashLegalHolds(event *core.RequestEvent) error {
 	if !reader {
 		return event.JSON(http.StatusOK, pageTrashLegalHoldsResponse{PageIDs: []string{}, DatabaseIDs: []string{}})
 	}
-	pageIDs, err := trashedPagesKeptByLegalHold(event.App, workspaceID)
-	if err == nil && asked {
-		pageIDs = keptAmong(pageIDs, askedPages)
+	pageIDs := []string{}
+	if !asked || len(askedPages) > 0 {
+		pageIDs, err = trashedPagesKeptByLegalHold(event.App, workspaceID, askedPages)
 	}
 	if err == nil {
 		pageIDs, err = pagesPersonReads(event.App, user.Id, pageIDs)
@@ -100,7 +104,9 @@ func trashLegalHoldsReader(app core.App, userID string, authorization workspaceA
 	return true, nil
 }
 
-func trashedPagesKeptByLegalHold(app core.App, workspaceID string) ([]string, error) {
+// trashedPagesKeptByLegalHold names the pages in the workspace's trash a
+// hold keeps: of those asked when any are, else every one.
+func trashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []string) ([]string, error) {
 	pageIDs := []string{}
 	// Nothing to walk while no hold is active: the usual answer, at once.
 	if !tableKnown(app, organizationLegalHoldsTable) {
@@ -114,15 +120,18 @@ func trashedPagesKeptByLegalHold(app core.App, workspaceID string) ([]string, er
 	`).Bind(dbx.Params{"workspaceId": workspaceID}).Row(&active); err != nil {
 		return nil, err
 	}
-	held := legalHoldRetainsPageSQL("[[trashed]].[[id]]", "{:workspaceId}")
+	held := func(page string) string { return legalHoldRetainsPageSQL(page, "{:workspaceId}") }
 	if organizationPolicy.PermanentDeleteHold == nil {
 		kept, err := legalHoldsKeptWithoutModule(app)
 		if err != nil || !kept {
 			return pageIDs, err
 		}
-		held = "1"
+		held = func(string) string { return "1" }
 	} else if active == 0 {
 		return pageIDs, nil
+	}
+	if len(asked) > 0 {
+		return askedTrashedPagesKeptByLegalHold(app, workspaceID, asked, organizationPolicy.PermanentDeleteHold == nil)
 	}
 	// The pages in the trash with the pages under them — the database pages
 	// that go with them too (page_permanent_delete_database_pages.go), and a
@@ -144,7 +153,7 @@ func trashedPagesKeptByLegalHold(app core.App, workspaceID string) ([]string, er
 			JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[page_id]] = [[trashed]].[[id]]
 		),
 		[[kept]] ([[id]], [[above]]) AS (
-			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[trashed]] WHERE ` + held + `
+			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[trashed]] WHERE ` + held("[[trashed]].[[id]]") + `
 			UNION
 			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[kept]]
 			JOIN [[trashed]] ON [[trashed]].[[id]] = [[kept]].[[above]]
@@ -165,8 +174,8 @@ func keptAmong(ids, asked []string) []string {
 	}
 	kept := make([]string, 0, min(len(ids), len(asked)))
 	for _, id := range ids {
-		if named[id] {
-			kept = append(kept, id)
+		if named[strings.TrimSpace(id)] && !slices.Contains(kept, strings.TrimSpace(id)) {
+			kept = append(kept, strings.TrimSpace(id))
 		}
 	}
 	return kept

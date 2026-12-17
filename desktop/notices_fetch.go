@@ -12,14 +12,17 @@ import (
 	"time"
 )
 
-// The apps get no push from Leafen (Leafen runs no push relay); they ask the
-// server what came since they last asked, show each as a notification and
-// set the unread count. A desktop's menu bar asks every server it keeps a
-// sign-in for while the app runs (notices_watch_desktop.go). A phone's app,
-// while open, has its window keep the count, and when the system wakes it
-// for a background refresh asks the server its window last watched: the
-// window hands over what it watched, the sign-in comes from the app's own
-// secret storage. A server whose identity the window remembers (a Tailscale
+// The apps ask the server what came since they last asked, show each as a
+// notification and set the unread count. A desktop's menu bar asks every
+// server it keeps a sign-in for while the app runs (notices_watch_desktop.go),
+// for the pages' notices and every other service's in one list, each opening
+// its place.
+// A phone's official app gets push through Leafen's push relay too; beside
+// it, while open, it has its window keep the count, and when the system
+// wakes it for a background refresh asks the server its window last watched
+// — all it gets from a server whose administrator turned push to the phone
+// apps off: the window hands over what it watched, the sign-in comes from
+// the app's own secret storage. A server whose identity the window remembers (a Tailscale
 // address) must show that identity on the connection the sign-in goes over.
 
 // noticeWatch is what the window last watched on a phone.
@@ -33,6 +36,11 @@ type noticeWatch struct {
 	// leave what the menu bar shows to it (notices_computer_desktop.go); a
 	// phone's has none.
 	Computer string `json:"-"`
+	// Services asks for the other services' notices too — the messenger's,
+	// the drive's, installed apps' — in the first ask, with no workspace if
+	// there are none: a desktop's, where the server gives them; a phone's
+	// app of each service gets its own by push.
+	Services bool `json:"-"`
 }
 
 type phoneNotice struct {
@@ -68,16 +76,32 @@ const noticeWorkspacesPerAsk = 64
 
 var errNoticeIdentity = errors.New("the server didn't show the identity the app remembers")
 
+// errSignedOut is a server's answer that the sign-in asked with is over: it
+// expired, was signed out on another device or ended from the sessions list,
+// or its account was closed. A phone's background refresh ends what the app
+// holds for that sign-in by it, as the window does once it hears the same
+// answer (web/src/lib/signedOutResponse.ts).
+var errSignedOut = errors.New("the server no longer takes the login")
+
+// signedOutCodes are the codes of a 401 that says the sign-in is over, the
+// ones a window takes so: a 401 without one — a proxy's in front of the
+// server, say — says nothing of the sign-in.
+var signedOutCodes = map[string]bool{"LEAFEN_UNAUTHORIZED": true, "LEAFEN_AUTH_SESSION_INVALID": true}
+
 // fetchNotices asks the watched server for what came after the watch, oldest
-// first, with the unread count and where to ask after next.
+// first, with the unread count and where to ask after next; errSignedOut when
+// the server no longer takes the sign-in.
 func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNotices, error) {
 	profile, err := profileOrigin(watch.Profile)
-	if err != nil || token == "" || len(watch.Workspaces) == 0 {
+	if err != nil || token == "" || len(watch.Workspaces) == 0 && !watch.Services {
 		return phoneNotices{}, errors.New("nothing to ask")
 	}
 	answer := phoneNotices{Notices: []phoneNotice{}}
-	for start := 0; start < len(watch.Workspaces); start += noticeWorkspacesPerAsk {
+	for start := 0; start == 0 || start < len(watch.Workspaces); start += noticeWorkspacesPerAsk {
 		query := url.Values{"workspaceId": watch.Workspaces[start:min(start+noticeWorkspacesPerAsk, len(watch.Workspaces))]}
+		if start == 0 && watch.Services {
+			query.Set("services", "1")
+		}
 		if watch.Through > 0 {
 			query.Set("after", strconv.FormatInt(watch.Through, 10))
 		}
@@ -113,10 +137,24 @@ func askNotices(ctx context.Context, profile, identity, token, path string, into
 		return err
 	}
 	defer response.Body.Close()
+	if response.StatusCode == http.StatusUnauthorized && signedOutAnswer(response.Body) {
+		return errSignedOut
+	}
 	if response.StatusCode != http.StatusOK {
 		return errors.New("the server answered " + response.Status)
 	}
 	return json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(into)
+}
+
+// signedOutAnswer says whether a 401's body ({"error": {"code": …}}) names
+// one of signedOutCodes.
+func signedOutAnswer(body io.Reader) bool {
+	refusal := struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}{}
+	return json.NewDecoder(io.LimitReader(body, 64<<10)).Decode(&refusal) == nil && signedOutCodes[refusal.Error.Code]
 }
 
 // askServer sends the request to the server, over a connection showing the

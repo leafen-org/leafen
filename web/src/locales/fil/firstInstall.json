@@ -17,17 +17,15 @@
   "startFailed": "Hindi ma-start ang Leafen dito. Subukan muli.",
   "later": "Mamaya",
   "agentsTitle": "Ikonekta ang mga AI agent mo",
-  "agentsBody": "Kopyahin ang teksto at i-paste sa agent tulad ng Claude Code o Codex: siya na mismo ang kumokonekta.",
+  "agentsBody": "Kopyahin ang teksto at i-paste sa chat ng AI agent na gumagawa sa computer mo: magkokonekta ito nang mag-isa.",
   "agentsConnected": "Nakakonekta: {{names}}",
   "agentsConnectedBody": "Mababasa at maisusulat na ngayon ng agent mo ang Leafen gamit ang access mo.",
   "agentsContinue": "Magpatuloy",
   "agentsSkipCost": "Makakakonekta ka mamaya mula sa pangalan ng workspace sa sidebar → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Maaari kang magkonekta ng isa mamaya sa iyong browser, mula sa pangalan ng workspace sa sidebar → {{connectAgent}}.",
   "managedServer": "Itinakda ng organisasyon mo ang server na ginagamit ng computer na ito",
   "freshBody": "Kung bago ka pa lang. Nasa computer na ito ang Leafen, at maililipat mo ito sa ibang lugar mamaya.",
-  "phoneOnlyBody": "Kung bago ka pa lang. Nasa phone na ito ang Leafen para masubukan. Humihinto ito kapag isinara ang app, at maililipat mo ito sa ibang lugar mamaya.",
-  "phoneOnly": "Subukan sa phone na ito",
+  "phoneLeftData": "Mayroon pang Leafen na naiwan sa phone na ito mula sa lumang bersyon ng app na tumatakbo mismo sa phone. Nagla-log in na ngayon ang app sa isang server; nananatili sa phone na ito ang mga naitabi nito, hindi ginalaw.",
+  "phoneNoLeafenYet": "Wala ka pang Leafen?",
   "otherConnect": "Mag-log in",
-  "otherConnectNote": "Kung gumagamit ka na ng Leafen — sa server ng kumpanya o team, sa ibang device, o tumatakbo nang hiwalay sa computer na ito",
-  "phoneSignInNote": "Kung gumagamit ka na ng Leafen — sa server ng kumpanya o team, o sa ibang device"
+  "otherConnectNote": "Kung gumagamit ka na ng Leafen — sa server ng kumpanya o team, sa ibang device, o tumatakbo nang hiwalay sa computer na ito"
 }

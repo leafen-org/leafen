@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
-import type { AuthAuditEvent, AuthAuditHistory } from "@/authWire.generated";
+import type { AuthAuditAppPassword, AuthAuditEvent, AuthAuditHistory } from "@/authWire.generated";
+import { appText } from "@/components/admin/administratorAppsApi";
 import { authAuditMethodText, authAuditReasonText, authAuditSignInText } from "@/lib/authAuditText";
 import { displayDateTime } from "@/lib/displayDate";
 import { userErrorText } from "@/lib/settingsErrors";
@@ -20,6 +22,31 @@ function moment(value: string) {
 }
 
 /**
+ * Where a sign-in with an app password went in — the service or app — and
+ * with which password, by the name it has now: taken back since, it says so;
+ * a wrong one names none.
+ */
+function appPasswordPlace(t: TFunction, language: string, password: AuthAuditAppPassword): string[] {
+  const place = password.service
+    ? t(`common:appPeople.passwords.serviceNames.${password.service}`, { defaultValue: appText(password.appName, language) })
+    : appText(password.appName, language);
+  const name = password.name ? t("signInHistory.appPasswordName", { name: password.name })
+    : password.id ? t("signInHistory.appPasswordRevoked") : "";
+  return [place, name];
+}
+
+/**
+ * The device a sign-in came from; a program that signs in with an app
+ * password — a WebDAV client such as Finder or rclone — by its own name, the
+ * first word it sends, where no system is named.
+ */
+function signInDevice(event: AuthAuditEvent): string {
+  const device = sessionDevice(event.userAgent ?? "")?.name;
+  if (device || !event.appPassword) return device ?? "";
+  return (event.userAgent ?? "").trim().split(/\s+/u)[0]?.slice(0, 80) ?? "";
+}
+
+/**
  * One's own sign-ins, beside the
  * devices: each attempt's way, whether it went in and why not, the device
  * and when, newest first (the server's auth_audit.go). It reads again when
@@ -27,7 +54,7 @@ function moment(value: string) {
  * table and not here until the settings opened again).
  */
 export function AccountSignInHistory({ session, devices }: { session: Session; devices?: unknown }) {
-  const { t } = useTranslation("workspaceSettingsDialog");
+  const { t, i18n } = useTranslation("workspaceSettingsDialog");
   const [events, setEvents] = useState<AuthAuditEvent[]>([]);
   const [cursor, setCursor] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -64,7 +91,8 @@ export function AccountSignInHistory({ session, devices }: { session: Session; d
             <div className={styles.securityInstruction}>
               <strong>{authAuditSignInText(t, event.outcome, event.phase, event.reasonCode)}{" · "}{authAuditMethodText(t, event.method)}</strong>
               <span>{[event.reasonCode ? t("accountHistory.reason", { reason: authAuditReasonText(t, event.method, event.reasonCode, event.reasonStatus) }) : "",
-                sessionDevice(event.userAgent ?? "")?.name ?? "", shownAddress(t, event.ip, event.addressHidden)].filter(Boolean).join(" · ")}</span>
+                ...(event.appPassword ? appPasswordPlace(t, i18n.language, event.appPassword) : []),
+                signInDevice(event), shownAddress(t, event.ip, event.addressHidden)].filter(Boolean).join(" · ")}</span>
             </div>
             <time className={styles.organizationMeta} dateTime={event.occurredAt}>{moment(event.occurredAt)}</time>
           </div>

@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/keptzstd"
 )
 
 // An app's files in the file storage go gzipped from a copy kept in the data
@@ -22,7 +24,8 @@ import (
 // fastest, which a NAS's cores do faster than its network sends. A file gzip
 // makes no tenth smaller is kept as an empty copy and goes as it is. Copies
 // go by the file's SHA-256, as the files do, so a file two versions share is
-// compressed once.
+// compressed once. A file kept zstd-compressed (app_platform_frame_zstd.go)
+// is copied unpacked, gzipped, by the SHA-256 of what is kept.
 
 var appFrameGzipWriters = sync.Pool{New: func() any {
 	writer, _ := gzip.NewWriterLevel(io.Discard, gzip.BestSpeed)
@@ -40,6 +43,8 @@ var appFrameGzipLine = struct {
 type appFrameGzipJob struct {
 	app  core.App
 	file storedAppPackageFile
+	// unpacked is the size of a file kept zstd-compressed unpacked, which its copy is gzipped from; 0 for another.
+	unpacked int64
 }
 
 func appFrameGzipPath(app core.App, sha string) string {
@@ -54,24 +59,41 @@ func sendAppFrameStream(event *core.RequestEvent, file storedAppPackageFile, fil
 		http.ServeContent(w, request, "", time.Time{}, stream)
 		return nil
 	}
-	if kept, err := os.Open(appFrameGzipPath(event.App, file.SHA256)); err == nil {
-		defer kept.Close()
-		if info, err := kept.Stat(); err == nil && info.Size() == 0 {
-			http.ServeContent(w, request, "", time.Time{}, stream)
-			return nil
-		} else if err == nil {
-			w.Header().Set("Content-Encoding", "gzip")
-			w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
-			w.WriteHeader(http.StatusOK)
-			if request.Method == http.MethodHead {
-				return nil
-			}
-			_, err = io.Copy(w, kept)
-			return err
-		}
+	if sent, asPlain, err := sendAppFrameGzipCopy(event, file.SHA256); sent || err != nil {
+		return err
+	} else if asPlain {
+		http.ServeContent(w, request, "", time.Time{}, stream)
+		return nil
 	}
-	queueAppFrameGzip(event.App, file)
+	queueAppFrameGzip(event.App, file, 0)
 	return sendFrameGzipping(w, request, stream)
+}
+
+// sendAppFrameGzipCopy sends the gzipped copy kept of a file, by its
+// SHA-256, and says whether it did; or that the copy kept is empty, gzip
+// having gained too little, and the file goes as it is.
+func sendAppFrameGzipCopy(event *core.RequestEvent, sha string) (sent, asPlain bool, err error) {
+	w, request := event.Response, event.Request
+	kept, err := os.Open(appFrameGzipPath(event.App, sha))
+	if err != nil {
+		return false, false, nil
+	}
+	defer kept.Close()
+	info, err := kept.Stat()
+	if err != nil {
+		return false, false, nil
+	}
+	if info.Size() == 0 {
+		return false, true, nil
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
+	w.WriteHeader(http.StatusOK)
+	if request.Method == http.MethodHead {
+		return true, false, nil
+	}
+	_, err = io.Copy(w, kept)
+	return true, false, err
 }
 
 // sendFrameGzipping sends a frame file gzipped as it goes, with its status
@@ -95,7 +117,7 @@ func sendFrameGzipping(w http.ResponseWriter, request *http.Request, body io.Rea
 	return writer.Close()
 }
 
-func queueAppFrameGzip(app core.App, file storedAppPackageFile) {
+func queueAppFrameGzip(app core.App, file storedAppPackageFile, unpacked int64) {
 	line := &appFrameGzipLine
 	line.Lock()
 	defer line.Unlock()
@@ -107,7 +129,7 @@ func queueAppFrameGzip(app core.App, file storedAppPackageFile) {
 		go keepAppFrameGzips(line.jobs)
 	}
 	select {
-	case line.jobs <- appFrameGzipJob{app: app, file: file}:
+	case line.jobs <- appFrameGzipJob{app: app, file: file, unpacked: unpacked}:
 		line.waiting[file.SHA256] = true
 	default:
 	}
@@ -115,7 +137,8 @@ func queueAppFrameGzip(app core.App, file storedAppPackageFile) {
 
 func keepAppFrameGzips(jobs chan appFrameGzipJob) {
 	for job := range jobs {
-		if err := keepAppFrameGzip(job.app, job.file); err != nil {
+		// A defect in one file's copy fails it alone (panic_guard.go).
+		if err := guardedError(job.app, "app file gzip", func() error { return keepAppFrameGzip(job.app, job.file, job.unpacked) }); err != nil {
 			job.app.Logger().Warn("leafen app file gzip failed", "sha256", job.file.SHA256, "error", err)
 		}
 		appFrameGzipLine.Lock()
@@ -125,8 +148,8 @@ func keepAppFrameGzips(jobs chan appFrameGzipJob) {
 }
 
 // keepAppFrameGzip makes a file's gzipped copy, written aside and put in
-// place whole.
-func keepAppFrameGzip(app core.App, file storedAppPackageFile) error {
+// place whole: of a file kept zstd-compressed, of its unpacked bytes.
+func keepAppFrameGzip(app core.App, file storedAppPackageFile, unpacked int64) error {
 	folder := filepath.Join(app.DataDir(), frameGzipDirName)
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return err
@@ -140,13 +163,26 @@ func keepAppFrameGzip(app core.App, file storedAppPackageFile) error {
 	}
 	defer fsys.Close()
 	defer reader.Close()
+	var source io.Reader = reader
+	size := file.Size
+	if unpacked > 0 {
+		unpacking, err := keptzstd.Unpack(reader)
+		if err != nil {
+			return err
+		}
+		defer unpacking.Close()
+		source, size = unpacking, unpacked
+	}
 	spool, err := os.CreateTemp(folder, appFrameGzipSpoolPrefix+"*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(spool.Name())
 	writer, _ := gzip.NewWriterLevel(spool, gzip.DefaultCompression)
-	_, err = io.Copy(writer, reader)
+	copied, err := io.Copy(writer, source)
+	if err == nil && copied != size {
+		err = io.ErrUnexpectedEOF
+	}
 	if err == nil {
 		err = writer.Close()
 	}
@@ -158,7 +194,7 @@ func keepAppFrameGzip(app core.App, file storedAppPackageFile) error {
 	}
 	if info, err := os.Stat(spool.Name()); err != nil {
 		return err
-	} else if info.Size() >= file.Size*9/10 {
+	} else if info.Size() >= size*9/10 {
 		if err := os.Truncate(spool.Name(), 0); err != nil {
 			return err
 		}

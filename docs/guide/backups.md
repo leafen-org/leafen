@@ -36,15 +36,17 @@ pages and files are only on that server.
 
 ## Who sees these settings
 
-The server admin page (`/server`: the start screen's **Server** line, or
-**Server admin** at the foot of Settings) shows only to the server's
+The server admin page (`/server`: the start screen's **Server** line,
+**Server admin** at the foot of Settings, or the **Server admin** line in the
+messenger's, the drive's and the office's menus) shows only to the server's
 administrators. The person who set the server up is its first administrator.
 Three of its sections are about backups:
 
-- **Backups**: scheduled backups, their protection, and a one-off backup file.
+- **Backups**: scheduled backups, their protection, and a one-off backup file;
+  first, while there are any, **Moves stuck going back**.
 - **Standby server**: continuous replication and a second server that takes
   over.
-- **Restore and move**: going back to a backup, and moving the whole server.
+- **Restore and move**: going back to a backup, moving the whole server, and resetting it to an empty one.
 
 ## Turn on scheduled backups
 
@@ -57,8 +59,8 @@ Three of its sections are about backups:
      must already exist, must be outside the server's data folder, and the
      server must be able to write to it. A cloud drive's synced folder, a NAS
      share or an external disk keeps a copy away from this computer. On the
-     desktop app's own server, in the browser the app opened on its
-     computer, **Choose folder…** opens that computer's folder picker. A
+     desktop app's own server, in the app's window on a Mac or the browser
+     the app opened on its computer, **Choose folder…** opens that computer's folder picker. A
      server in a container can't write to a path of the computer it runs
      on: give `/backups`, the place mounted for backups, or a folder in it
      ([Self-hosting: Backup](../self-hosting.md#backup)). Where no volume is
@@ -101,8 +103,8 @@ did not change are stored once and shared between snapshots.
 
 ### Cloud folders in the desktop app
 
-On the desktop app's own server, in the browser the app opened on its
-computer, **Backups** first lists **Cloud folders on this computer**: the
+On the desktop app's own server, in the app's window on a Mac or the browser
+the app opened on its computer, **Backups** first lists **Cloud folders on this computer**: the
 folders of Google Drive, iCloud Drive, Dropbox and OneDrive that the app
 finds there, each named by where its drive keeps the backups, such as
 `My Drive › Leafen backups`, so a shared screen doesn't show the computer
@@ -176,11 +178,26 @@ at once and the page reloads, or quit the desktop app (**Quit Leafen** in its
 menu bar or tray menu) and open it again. An agent that asked for the restore
 there gets that step in its answer (`restoreNext`) and passes it on to you
 rather than restarting the app itself. **Don't restore** cancels a
-restore that is still waiting for that start.
+restore that is still waiting for that start. A backup folder that answers
+nothing for 20 seconds, such as a network drive whose server went, ends the
+restore: the page says so, and the server goes on as it was.
 
 What the server held just before is kept. Until the next scheduled backup
 succeeds, or for 7 days, **Undo the restore (until …)** then **Undo restore**
 brings it back.
+
+### One service's data
+
+A service beside the pages that keeps its data in a file of its own shows
+under **Service data** on **Restore and move**, with whether its data opened
+as the server started. When it didn't, that service alone is under
+maintenance and the line says why, while the rest of Leafen works.
+**Restore from a backup** beside it lists the backups that hold its data;
+pick one with **Restore this backup**, then **Restore**, and only that
+service's data goes back to that time — pages, accounts and settings stay as
+they are. The server starts again for it as for any restore, and the
+service's data from before is kept in the data folder's
+`backups/service-restores`.
 
 Devices that were open during the restore show **The server's data
 changed**, with what happened and when: a restore, a restore undone, a standby
@@ -209,6 +226,7 @@ When a server is lost, set up a new Leafen and fill it from the backups:
 4. Press **Find backups**. The continuous replica, if there is one, is listed
    first, then each backup. Encrypted backups show **Can't be opened yet**:
    type the **Backup password or recovery code** and press **Open**.
+   One that says **Damaged** can't be opened or restored.
 5. Choose one and press **Restore**.
 
 The server starts again on the restored data, and this browser comes in as the
@@ -274,14 +292,81 @@ backup interval behind.
 On the same page, **Add a standby server** gives a connection code for a
 second Leafen server, which pastes it under **Become a standby server**. The
 standby follows the replica and takes over by itself when this server stops
-answering for 30 seconds; **Take over now** switches at once. The backup place
-must show changes to both servers at once, such as S3 or a shared drive. How
-the pair decides, and how to update it with a moment's pause, are in
+answering for 30 seconds; **Take over now** switches at once. Files that
+weren't there yet follow from this server once it runs: its page and the new
+one's say how many are left. The backup place must show changes to both
+servers at once, such as S3 or a shared drive. How the pair decides, and how
+to update it with a moment's pause, are in
 [Self-hosting: Standby server](../self-hosting.md#standby-server).
 
 **Move to another server** on **Restore and move** moves the whole server
 rather than restoring a backup. It is described in
 [Self-hosting: Moving to another server](../self-hosting.md#moving-to-another-server).
+
+## Moves stuck going back
+
+A move that fails goes back, a part at a time. Two kinds of moves never stop
+part way through going back, as their data would be left split between two
+places: a page moved to another workspace (its pages in one workspace, some of
+their blocks, comments or files in the other) and blocks moved to another page
+with a database among them (the database's rows and views on both pages).
+While going back keeps failing, the server holds their pages — they show as
+loading — and tries again every 5 minutes, so an update that fixes the cause
+brings them back by itself.
+
+Once one has failed for about a day without getting further, the server's
+administrators get a notice in their inbox, and **Moves stuck going back**
+shows at the top of Server admin → **Backups**: what moved, from where to
+where, why it is stuck, with its diagnostic reference, and where its data
+would stay if let go. For each, an administrator chooses:
+
+- **Keep waiting**: nothing changes; the page notes who chose it and when.
+- **Let go split**: a window shows again where the data would stay. Confirmed,
+  going back stops, the pages open again with their data split as shown, and
+  whoever opens one of them is told so in a band at its top, until they close
+  it. This can't be undone.
+
+If the list can't be read, the same place says so, with **Try again**. A move
+whose split alone can't be read is listed with its page and why it is stuck; it
+can be let go once the split is read, as the window has to show it.
+
+An agent with an administrator's key finds these as `/api/leafen/v1/admin/held-undos`
+through `leafen_operations` (`splitUnread` marks one whose split couldn't be
+read); letting one go asks the person first.
+
+Blocks moved to another page without a database wait for no one: when going
+back keeps failing for about ten minutes, the server stops it and opens both
+pages. Nothing is deleted, but some of the blocks stay at the end of the page
+they were going to. Each of the two pages says so in the same band, with how
+many blocks are where, and so do the screen that moved them and the move's
+answer to an agent (`split` and `message`). A copy of blocks that fails and
+can't all be removed says the same of what it left.
+
+## Reset the server
+
+**Reset server**, at the bottom of **Restore and move**, takes the server back
+to an empty one: every workspace, page and file, the services' data and every
+account but the server owner's go. The owner's account stays, logged in where
+it was, and so do the server's own settings — its name, address, login
+methods, mail, proxy, request log and backups. After the server starts again
+the owner makes its first workspace, as on a new server.
+
+Only the server's owner resets it. They confirm with their password, or with a
+passkey where the account has no password, and type the server's name as the
+page shows it. An account with neither a password nor a passkey — as the
+desktop app's own owner, made with a name alone — types the server's name
+alone. An account with no password whose passkeys were all made at another
+address can't confirm here: set a password in **Settings → My account**, or
+open the server at the address the passkey was made at.
+
+Before anything is erased, the whole server is backed up automatically into
+the data folder's own backups folder, which the reset leaves alone. It shows on
+the same page as **Backup from before the reset**; **Restore this backup**
+brings everything back, as any restore does. A later reset replaces it.
+
+A server that starts itself again is reset at once. The desktop app resets
+its own server when it next starts: press **Restart now**, or **Don't reset**
+to take it back.
 
 ## Names, limits and defaults
 
@@ -295,8 +380,10 @@ rather than restoring a backup. It is described in
 | Recovery code | 32 letters and digits | Shown once. |
 | Backup password | At least 12 characters | Not a common password. |
 | Undo a restore | 7 days | Or until the next scheduled backup succeeds, whichever is first. |
+| Backup from before the reset | The last reset's | Kept in the data folder until the next reset. |
 | Backup file | Kept on the server for 7 days | Restored only with `leafen restore`. |
-| Standby takeover | 30 seconds without the primary | Can be turned off; **Take over now** switches at once. |
+| Standby takeover | 30 seconds without the primary | Can be turned off; **Take over now** switches once the files on their way to the standby have come. |
+| A move stuck going back | Tried again every 5 minutes | Administrators told after about a day; held until it goes back or one lets it go. |
 
 ## For agents and the API
 
@@ -311,7 +398,9 @@ what is left to do, and `leafen_server_move` follows a whole-server move —
 both, as all the server's administration, on an administrator's agent
 connection, not an MCP token. An
 agent never gets a recovery code, a backup password or a connection code from
-them: the person types those into the screens above.
+them: the person types those into the screens above. Resetting the server, and
+restoring the backup made before it, are closed to agents and keys alike: only
+a person signed in to Leafen presses them.
 
 ## Differences from Notion
 

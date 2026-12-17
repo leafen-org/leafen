@@ -52,6 +52,7 @@
     "left": "Teamspace wurde verlassen",
     "joinedName": "Du bist {{name}} beigetreten",
     "leftName": "Du hast {{name}} verlassen",
+    "leftKeptByGroups": "Du bist über die Gruppe {{groupNames}} weiterhin in {{name}}.",
     "duplicated": "Duplizierter Teamspace"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Alle im Workspace sind in dessen Standard-Teamspace, daher kann niemand daraus entfernt werden.",
     "lastOwner": "Ein Teamspace benötigt mindestens eine/-n Besitzer/-in. Mache zuerst jemand anderen zum/zur Besitzer/-in.",
     "defaultRequired": "Ein Workspace muss mindestens einen Standard-Teamspace behalten.",
-    "conflict": "Der Teamspace wurde zwischenzeitlich geändert. Prüfe ihn und versuche es erneut."
+    "conflict": "Der Teamspace wurde zwischenzeitlich geändert. Prüfe ihn und versuche es erneut.",
+    "membersDenied": "Du kannst die Mitglieder dieses Teamspaces nicht ändern. Frage eine/-n seiner Besitzer/-innen.",
+    "archiveDenied": "Nur die Besitzer/-innen dieses Teamspaces können ihn archivieren oder wiederherstellen. Frage eine/-n von ihnen.",
+    "defaultDenied": "Nur Workspace-Besitzer/-innen, denen dieser Teamspace gehört, können ihn als Standard-Teamspace festlegen.",
+    "accessDenied": "Nur die Besitzer/-innen dieses Teamspaces können seine Zugriffsebene ändern. Frage eine/-n von ihnen.",
+    "settingsDenied": "Du kannst die Einstellungen dieses Teamspaces nicht ändern und ihn nicht löschen. Frage eine/-n seiner Besitzer/-innen.",
+    "joinDenied": "Du kannst diesem Teamspace nicht direkt beitreten. Frage eine/-n seiner Besitzer/-innen.",
+    "requestDenied": "Dieser Teamspace nimmt keine Beitrittsanfragen an.",
+    "leaveDenied": "Du bist über eine Gruppe in diesem Teamspace und kannst ihn daher nicht verlassen."
   },
   "memberList": {
     "search": "Mitglieder suchen",

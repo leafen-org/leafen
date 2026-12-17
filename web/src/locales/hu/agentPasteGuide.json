@@ -1,28 +1,40 @@
 {
   "region": "A szöveg beillesztése az ügynökébe",
-  "scenes": [
+  "steps": [
     {
-      "title": "Szöveg másolása",
-      "caption": "A Leafenben a „Szöveg másolása” egy egyszeri kódot tartalmazó szöveget másol a csatlakoztatáshoz."
+      "title": "Másold ki a szöveget",
+      "caption": "A „Szöveg másolása” kimásolja, amit az ügynöködnek mondanod kell. Nem kell elolvasnod."
     },
     {
-      "title": "Beillesztés az ügynökbe",
-      "caption": "Illessze be egy olyan ügynökbe, mint a Claude Code vagy a Codex, majd nyomja meg az Enter billentyűt."
+      "title": "Illeszd be a beszélgetésbe",
+      "caption": "A számítógépeden dolgozó AI-ügynökkel folytatott beszélgetésbe illeszted be, és elküldöd."
     },
     {
-      "title": "Futtatás engedélyezése",
-      "caption": "Az ügynök magától hozzáadja a Leafent. Amikor egy parancs futtatásához engedélyt kér, válassza a „Yes” lehetőséget."
+      "title": "Engedélyezd",
+      "caption": "Amikor az ügynök engedélyt kér, engedélyezed. Egyes alkalmazásoknál ott „Igen” szerepel."
     },
     {
-      "title": "Csatlakoztatva",
-      "caption": "Amikor a Leafen megjeleníti az ügynök nevét, a kapcsolat létrejött."
+      "title": "Csatlakozva",
+      "caption": "Amikor a Leafen „Csatlakozva” feliratot mutat az ügynököd nevével, kész vagy."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Csatlakozom a Leafenhez. Először beváltom az egyszeri kódot egy kulcsra.",
-    "agentDone": "Csatlakoztam a Leafenhez. Hogyan szeretne kezdeni: áthelyezi ide a Notion-munkaterületét, vagy egy üres munkaterülettel kezd?",
-    "agentDoneConnected": "Csatlakoztatva a Leafenhez. Most már használhatja ebben a beszélgetésben."
+    "agentName": "AI-ügynököm",
+    "agentGreeting": "Miben segíthetek?",
+    "writeHint": "Írj üzenetet",
+    "paste": "Beillesztés",
+    "pasted": "Csatlakozz a Leafenemhez.",
+    "agentBegins": "Csatlakozom a Leafenhez.",
+    "agentAsks": "Hozzáadhatom a Leafent?",
+    "allow": "Engedélyezés",
+    "allowed": "Engedélyezve",
+    "agentConnected": "Csatlakozva a Leafenhez."
   },
-  "shows": "Így kapcsolódik össze, ha beilleszti a szöveget egy ügynökbe"
+  "shows": "Így kapcsolódik össze, ha beilleszti a szöveget egy ügynökbe",
+  "tried": "Kipróbálva a Claude alkalmazással (a Code lapjával), a Claude Code-dal és a Codexszel.",
+  "chatOnly": {
+    "otherWays": "A csak csevegő alkalmazás nem tud magától csatlakozni: csatlakoztasd a <way>„{{ways}}”</way> alatt.",
+    "publicAddress": "A csak csevegő alkalmazás nem tud magától csatlakozni: előbb <way>nyilvános címre</way> van szüksége."
+  }
 }

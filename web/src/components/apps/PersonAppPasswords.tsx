@@ -24,7 +24,9 @@ const PASSWORDS_NOTICE_LEFT = 3;
  * App passwords: for each app with
  * endpoints the person may use, the addresses programs outside Leafen reach
  * and the person's passwords for them — named, shown once when made, taken
- * back whenever they like.
+ * back whenever they like. A service of the server that programs reach by a
+ * name and a password (a drive's WebDAV address) lists after the apps, with
+ * passwords made for it alone, said as a service's.
  */
 export function PersonAppPasswords({ session, ready = true }: { session: Session; ready?: boolean }) {
   const { t, i18n } = useTranslation("common");
@@ -84,7 +86,7 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
     setError(readError.current);
   });
 
-  const key = (app: AppPasswordApp) => `${app.installId}/${app.tenancy}`;
+  const key = (app: AppPasswordApp) => (app.service ? `service:${app.service}` : `${app.installId}/${app.tenancy}`);
   // A button that goes with what it did — a row's "철회", the shown
   // password's "완료" — hands the focus on to the app's name field, to make
   // another, before it goes (it fell to the page, 2026-11-15: the next Tab
@@ -102,13 +104,15 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
     setBusy(key(app));
     setError("");
     try {
-      const answer = await createPersonPassword(session, { installId: app.installId, tenancy: app.tenancy, name: names[key(app)] ?? "" });
+      const name = names[key(app)] ?? "";
+      const answer = await createPersonPassword(session, app.service ? { service: app.service, name }
+        : { installId: app.installId, tenancy: app.tenancy, name });
       setCreated({ app: key(app), answer });
       setNames((current) => ({ ...current, [key(app)]: "" }));
       adopt(await readPersonPasswords(session));
     } catch (failure) {
       setError(failure instanceof LeafenApiError && failure.code === "LEAFEN_APP_PASSWORD_LIMIT"
-        ? t("appPeople.passwords.limit") : settingsErrorMessage(failure, t("appPeople.passwords.createFailed")));
+        ? t(app.service ? "appPeople.passwords.serviceLimit" : "appPeople.passwords.limit") : settingsErrorMessage(failure, t("appPeople.passwords.createFailed")));
     } finally {
       setBusy("");
     }
@@ -118,7 +122,7 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
   // (2026-11-08: the row's button turned into "확인 / 그대로 두기").
   async function revoke(app: AppPasswordApp, passwordId: string, name: string) {
     if (!await confirmAction({
-      message: t("appPeople.passwords.revokeConfirm", { name }), detail: t("appPeople.passwords.revokeConfirmDetail"),
+      message: t("appPeople.passwords.revokeConfirm", { name }), detail: t(app.service ? "appPeople.passwords.serviceRevokeConfirmDetail" : "appPeople.passwords.revokeConfirmDetail"),
       confirmLabel: t("appPeople.passwords.revoke"), danger: true,
     })) return;
     setBusy(passwordId);
@@ -148,12 +152,13 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
   return (
     <section ref={sectionRef} id="app-passwords" className={styles.credentials} data-person-app-passwords>
       <h2 className={styles.heading}>{t("appPeople.passwords.title")}</h2>
-      <p className={styles.note}>{t("appPeople.passwords.note")}</p>
+      <p className={styles.note}>{t(apps.some((app) => app.service) ? "appPeople.passwords.noteServices" : "appPeople.passwords.note")}</p>
       {error ? <div className={adminStyles.error} role="alert">{error}</div> : null}
       {apps.map((app) => (
         <div key={key(app)} className={own.app} data-person-app-password-app={key(app)}>
           <h3 className={own.appName}>
-            {appText(app.appName, i18n.language)}
+            {app.service ? t(`appPeople.passwords.serviceNames.${app.service}`, { defaultValue: appText(app.appName, i18n.language) })
+              : appText(app.appName, i18n.language)}
             {apps.some((other) => other.installId === app.installId && other.tenancy !== app.tenancy) ? <span> · {app.tenancyName}</span> : null}
           </h3>
           {app.storedBytes > 0 || app.storageLimitBytes > 0 ? (
@@ -215,8 +220,9 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
             <p className={app.passwords.length >= limit ? adminStyles.error : styles.note}
               data-person-app-password-capacity={app.passwords.length >= limit ? "full" : "near"}>
               {app.passwords.length >= limit
-                ? t("appPeople.passwords.full", { limit })
-                : t("appPeople.passwords.near", { count: limit - app.passwords.length, left: limit - app.passwords.length, limit })}
+                ? t(app.service ? "appPeople.passwords.serviceFull" : "appPeople.passwords.full", { limit })
+                : t(app.service ? "appPeople.passwords.serviceNear" : "appPeople.passwords.near",
+                  { count: limit - app.passwords.length, left: limit - app.passwords.length, limit })}
             </p>
           ) : null}
           <form className={own.add} onSubmit={(event) => { event.preventDefault(); void create(app); }}>

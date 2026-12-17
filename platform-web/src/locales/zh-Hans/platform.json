@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "服务",
+    "failed": "此应用未能打开。",
+    "opening": "正在打开…",
+    "again": "再试一次",
+    "unreachable": "Leafen 未响应。",
+    "app_not_found": "此地址没有安装应用。",
+    "not_given": "此应用未向你的帐号开放。谁可以使用它由服务器管理员决定。",
+    "place_not_found": "此版本的应用在这里不显示任何内容。",
+    "log_in": "登录后即可查看此应用。",
+    "app_paused": "此应用已暂停。服务器管理员可以重新启用它。"
+  },
+  "allow": {
+    "title": "{app} 请求以你的身份执行以下操作",
+    "held": "{app} 以你的身份可以做的事",
+    "note": "它只能看到你能看到的内容，它所做的更改会记在你的名下。它无法获取你的登录信息、密钥，也无法访问此服务器或你所在组织的管理功能。",
+    "back": "你可以随时从应用顶部撤销此权限。",
+    "allow": "允许并打开",
+    "without": "不授权直接打开",
+    "allowOnly": "允许",
+    "end": "撤销",
+    "close": "关闭",
+    "ended": "当前不允许。应用以你的身份请求的操作会被拒绝。",
+    "unreviewed": "Leafen 尚未审核此应用：你的管理员从 Leafen 应用列表之外安装了它。",
+    "button": "可执行的操作",
+    "notices": "通知我",
+    "schedules": "按设定时间，以你的身份",
+    "unreachable": "Leafen 未响应。",
+    "refusals.uses_changed": "此页面打开后应用已更改。请重新加载页面。",
+    "failed": "操作未成功。请再试一次。"
+  },
+  "asks": {
+    "title": "{app} 请求以你的身份执行此操作",
+    "final": "此操作无法撤消。",
+    "once": "允许后，此操作只会执行一次。",
+    "sent": "还会发送的内容",
+    "allow": "允许",
+    "decline": "拒绝",
+    "close": "关闭",
+    "changed": "此窗口打开期间，它要执行的操作已发生变化。请重新阅读。",
+    "gone": "此请求已不再等待。",
+    "failed": "操作未完成。",
+    "unreachable": "Leafen 未响应。请先确认操作是否已完成，再重试。"
+  },
+  "seat": {
+    "notAllowed": "你尚未允许 {app} 以你的身份工作，因此部分内容可能缺失。",
+    "allow": "在应用中允许",
+    "waits": "{app} 正在等待你的回答。",
+    "answer": "在应用中回答"
+  },
+  "uses": {
+    "read": "读取",
+    "change": "读取和更改",
+    "gone": "不在此服务器上",
+    "fresh": "新",
+    "services.pages": "页面",
+    "services.messenger": "消息",
+    "services.drive": "云盘",
+    "services.office": "Office 服务"
+  },
+  "credential": {
+    "title": "{app} 需要你提供{name}",
+    "lead": "Leafen 会将其加密保存，并且只在 {app} 使用它连接时填入。应用永远无法看到它。",
+    "save": "保存",
+    "cancel": "取消",
+    "remove": "移除我提供的信息",
+    "off": "服务器管理员尚未允许用户向此应用提供凭据。",
+    "invalid": "请填写所有字段，每个字段占一行。",
+    "failed": "未保存。",
+    "unreachable": "Leafen 没有响应。请再试一次。"
+  },
+  "guest": {
+    "gone": "此链接已过期或已被撤销。请向提供链接的人索取新链接。",
+    "unreachable": "Leafen 没有响应。请稍后再试。"
+  }
+}

@@ -31,8 +31,6 @@
     "donut": "Donut",
     "number": "Number"
   },
-  "dateRangeDays_one": "{{count}} day",
-  "dateRangeDays_other": "{{count}} days",
   "empty": "Empty",
   "legend": "Chart legend",
   "missingProperty": "the saved property",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Nothing to chart yet",
   "noGroupPropertyDesc": "Add a select, status, person, checkbox, date, number or text property to group this chart.",
   "total": "Total",
+  "donutCenterNames": {
+    "sum": "Sum of {{property}}",
+    "average": "Average {{property}}",
+    "median": "Median {{property}}",
+    "min": "Lowest {{property}}",
+    "max": "Highest {{property}}",
+    "unique": "Unique {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} can’t be calculated from {{property}}. Choose a compatible property or calculation.",
   "unsupportedAggregateTitle": "This chart calculation isn’t available",
   "untitledProperty": "Untitled",
@@ -214,7 +220,7 @@
   "pictureFileName": "Chart",
   "editChart": "Edit chart",
   "chartSettings": "Chart settings",
-  "valueOfProperty": "{{aggregate}} of {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} of {{property}}",
   "dateBy": {
     "relative": "Relative",

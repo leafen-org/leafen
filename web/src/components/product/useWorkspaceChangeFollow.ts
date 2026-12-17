@@ -6,6 +6,7 @@ import { announceAccessChange, onWorkspaceChangeCheck } from "@/lib/workspaceCha
 import { readPathsAgainThrough } from "@/lib/usePagePathsAbove";
 import { announceNoticeArrival } from "@/lib/noticeArrivals";
 import { announceServerSettingsChanged } from "@/lib/serverSettingsEvents";
+import { announceServerStandingChanged } from "@/lib/serverStandingEvents";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvents";
 import { announcePageSharingChanged } from "@/lib/pageSharingEvents";
@@ -18,8 +19,9 @@ import { serverWebSocketUrl } from "@/lib/serverOrigin";
 import { askServer } from "@/lib/serverAnswers";
 import { isLeavingWorkspace } from "@/lib/workspaceLeaving";
 import { readSidebarLayoutAgain } from "@/components/sidebar/useSidebarLayout";
+import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
 import { announceGraphsChanged, graphsDrawnBeside, onGraphsDrawnBesideChange } from "@/lib/sidebarGraphFollow";
-import { socketProtocols } from "@/lib/roomParams";
+import { SOCKET_LOGGED_OUT, signInProtocols } from "@/lib/roomParams";
 import { workspaceChangeDecisions, workspaceChangeReasons } from "@/workspaceMembershipWire.generated";
 
 // How often the app asks, while it is in view, whether the workspace changed.
@@ -39,15 +41,17 @@ function serverSettingsChanged(missed = false) {
 // and each reads again what it shows: an administrator's open settings and
 // the server's public ones, an open share window, the person's own language
 // and display preferences (lib/accountPreferencesEvents.ts), their MCP
-// connections and their apps (2026-12-12: what changed between the screen's
-// first reads and its first socket stayed unseen until the screen was hidden
-// and shown again — an app removed and installed again, among them).
+// connections and their apps, and whether the server takes changes (2026-12-12:
+// what changed between the screen's first reads and its first socket stayed
+// unseen until the screen was hidden and shown again — an app removed and
+// installed again, among them).
 function announceChangesMissed() {
   serverSettingsChanged(true);
   announcePageSharingChanged();
   announceAccountPreferencesChanged();
   announceMcpConnectionsChanged();
   announceAppsChanged();
+  announceServerStandingChanged();
 }
 // A closed socket is opened again after a pause twice as long each time, up
 // to half a minute, so a server going away isn't asked without end; one that
@@ -103,6 +107,10 @@ export function useWorkspaceChangeFollow(
 ) {
   const latest = useRef({ refreshToken, refresh, follow });
   latest.current = { refreshToken, refresh, follow };
+  // The server counts the person as having it open by this socket; with no
+  // workspace to follow, the pages hold the one every other signed-in screen
+  // holds instead (openOnServer.ts).
+  useEffect(() => (workspaceId ? undefined : holdOpenOnServer()), [workspaceId]);
   // A list read again is the one followed (lib/workspaceListToken.ts).
   useEffect(() => {
     if (!workspaceId) return;
@@ -175,6 +183,9 @@ export function useWorkspaceChangeFollow(
     };
     let retryDelay = SOCKET_RETRY_FIRST_MS;
     let retryAt = 0;
+    // The socket was closed for a sign-in that ended: the check finds it and shows the sign-in screen,
+    // and no socket opens again unless the check is answered after all.
+    let loggedOut = false;
     const check = async () => {
       // A workspace this tab is deleting isn't asked about (lib/workspaceLeaving.ts).
       if (stopped || document.visibilityState !== "visible" || isLeavingWorkspace(workspaceId)) return;
@@ -195,6 +206,7 @@ export function useWorkspaceChangeFollow(
         const since = latest.current.follow?.pageChangeSeq();
         const result = await api.probeWorkspaceChange(session, workspaceId, token, since ? { pagesChangedSince: since } : {});
         if (stopped) return;
+        loggedOut = false;
         // The pages changed since the list, when the server could say.
         const caughtUp = result.changes && latest.current.follow
           ? await latest.current.follow.takePageChanges(workspaceId, result.changes, result.workspaceRefreshToken)
@@ -230,10 +242,10 @@ export function useWorkspaceChangeFollow(
       }
     };
     const listen = () => {
-      if (socket || stopped || document.visibilityState !== "visible" || Date.now() < retryAt || isLeavingWorkspace(workspaceId)) return;
+      if (socket || stopped || loggedOut || document.visibilityState !== "visible" || Date.now() < retryAt || isLeavingWorkspace(workspaceId)) return;
       // Its sign-in goes in a subprotocol, out of the address (lib/roomParams.ts).
       const opened = new WebSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket`),
-        socketProtocols(() => session.token));
+        signInProtocols(session));
       socket = opened;
       let openedAt = 0;
       opened.onopen = () => {
@@ -245,7 +257,7 @@ export function useWorkspaceChangeFollow(
       };
       opened.onmessage = (message) => {
         let said: { changed?: boolean; notified?: boolean; layout?: number; people?: boolean; workspaces?: boolean; server?: boolean;
-          apps?: boolean; account?: boolean; connections?: boolean; sharing?: boolean; graphs?: unknown } = {};
+          apps?: boolean; standing?: boolean; account?: boolean; connections?: boolean; sharing?: boolean; graphs?: unknown } = {};
         try { said = JSON.parse(String(message.data)); } catch { return; }
         if (Array.isArray(said.graphs)) announceGraphsChanged(said.graphs);
         if (said.notified) announceNoticeArrival(workspaceId);
@@ -254,6 +266,8 @@ export function useWorkspaceChangeFollow(
         if (said.server) serverSettingsChanged();
         // An app given, taken back, installed or removed elsewhere: the open app lists and app places read again.
         if (said.apps) announceAppsChanged();
+        // The server paused, went on or found its data moved: the band reads it at once.
+        if (said.standing) announceServerStandingChanged();
         if (said.account) announceAccountPreferencesChanged();
         // An MCP token's settings changed elsewhere: its open page reads them (DeveloperMcpTokenPage.tsx).
         if (said.connections) announceMcpConnectionsChanged();
@@ -261,11 +275,16 @@ export function useWorkspaceChangeFollow(
         if (typeof said.layout === "number") readSidebarLayoutAgain(session, workspaceId, said.layout);
         if (said.changed || said.sharing) void check();
       };
-      opened.onclose = () => {
+      opened.onclose = (event) => {
         if (socket !== opened) return;
         socket = null;
         listening = false;
         if (stopped) return;
+        if (event.code === SOCKET_LOGGED_OUT) {
+          loggedOut = true;
+          void check();
+          return;
+        }
         // Closed by the server's side, or never opened: whether it answers
         // is asked at once, so a server gone shows before anything is written.
         askServer();
@@ -306,6 +325,7 @@ export function useWorkspaceChangeFollow(
       if (!leftView) return;
       leftView = false;
       retryAt = 0;
+      loggedOut = false;
       // A socket still open asks now; one opening asks as it opens.
       if (listening) askMissed();
       listen();

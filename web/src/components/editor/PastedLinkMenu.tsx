@@ -12,7 +12,8 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { editorBlockChildren } from "./editorBlockIndex";
 import { api } from "@/api";
 import { blockIsPageItself, blockLinkTarget } from "@/lib/blockAddress";
-import { pastedLinkBlockTypes } from "./mediaEmbeds";
+import { pastedLinkBlockTypes, providerEmbedUrl } from "./mediaEmbeds";
+import { readLinkedPicture } from "./mediaLinkBlock";
 import { embedServiceForLink } from "./embedServices";
 import { embedBecomesBookmark } from "./embedMadeBookmark";
 import { linkMentionSpan } from "./linkMention";
@@ -27,6 +28,7 @@ import { pasteSyncedCopy, syncsHere } from "./pastedSyncedCopy";
 import { placeAround, popoverPlacementStyle, popoverRectAt, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { SlashMenuAnchor } from "./SlashMenu";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 /** Where an address was pasted, which its menu's choice acts on (NativeTiptapMenus). */
 export type PastedLinkPlace = {
@@ -67,7 +69,7 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   const placement = usePopoverPlacement(menuRef, anchor ? (size, viewport) => placeAround(popoverRectAt(anchor), size, viewport) : null, [anchor], undefined, false);
   // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu.
   const layer = useOverlayLayer(true, { kind: "caret-menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
-  const url = pasted.startsWith("#") ? `${serverOrigin()}/p/${encodeURIComponent(adapter.pageId)}${pasted}`
+  const url = pasted.startsWith("#") ? `${serverOrigin()}${pagesPagePath(encodeURIComponent(adapter.pageId))}${pasted}`
     : pasted.startsWith("/") ? serverAddress(pasted) : pasted;
   const mail = /^mailto:/iu.test(url), phone = /^tel:/iu.test(url);
   // Only this server's addresses name a page (pageLinks.ts), a database item's among them.
@@ -159,8 +161,9 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
     if (copy) selectBlockWithoutCaret(copy.id);
   }
 
-  // The block made is chosen, no caret anywhere.
-  function becomeBlock(type: GraphBlockType, content: Record<string, unknown>) {
+  // The block made is chosen, no caret anywhere. A plain embed's address, with no file ending, is read as
+  // the embed's link window reads one (readLinkedPicture): a picture's stays an embed of its own size.
+  function becomeBlock(type: GraphBlockType, content: Record<string, unknown>, readLink = false) {
     if (!current()) return;
     onClose(false);
     run(() => {
@@ -171,6 +174,7 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
         made = block.id;
       } else if (place.write([])) made = adapter.insertAfter(after, type, content)?.id;
       if (made) selectBlockWithoutCaret(made);
+      if (made && readLink) void readLinkedPicture(adapter, made, url);
     });
   }
 
@@ -201,8 +205,8 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
     if (assets.includes("audio")) option("audio", blockItemText("blockEmpty.audio.submit"), () => becomeBlock("audio", { url }));
     if (assets.includes("pdf")) option("pdf", blockItemText("blockEmpty.pdf.submit"), () => becomeBlock("pdf", { url }));
     // A link its site won't let be framed is a bookmark however it is embedded, and says so (embedBecomesBookmark).
-    const embed = () => option("embed", namedEmbed ?? blockItemText("common.embed"),
-      () => becomeBlock(embedBecomesBookmark(url) ? "bookmark" : "embed", { url }));
+    const embed = () => option("embed", namedEmbed ?? blockItemText("common.embed"), () => embedBecomesBookmark(url)
+      ? becomeBlock("bookmark", { url }) : becomeBlock("embed", { url }, !service && !providerEmbedUrl(url)));
     if (!asset && namedEmbed) embed();
     option("bookmark", blockItemText("bookmark.label"), () => becomeBlock("bookmark", { url }));
     if (!asset && !namedEmbed) embed();

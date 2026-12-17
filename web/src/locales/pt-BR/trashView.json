@@ -25,7 +25,10 @@
     "deletedForever": "Excluída permanentemente",
     "couldntDelete": "Não foi possível excluir a página",
     "couldntRestore": "Não foi possível restaurar a página",
-    "deletingAlready": "Esta página já está sendo excluída permanentemente. Ela sairá da lixeira quando terminar."
+    "deletingAlready": "Esta página já está sendo excluída permanentemente. Ela sairá da lixeira quando terminar.",
+    "restoredMeanwhile": "Enquanto isso, esta página foi restaurada em outro lugar, então não foi excluída permanentemente.",
+    "databaseGoneMeanwhile": "Enquanto isso, esta base de dados foi excluída em definitivo em outro lugar, ou o acesso a ela foi fechado para você.",
+    "databaseRestoredMeanwhile": "Enquanto isso, esta base de dados foi restaurada em outro lugar, então não foi excluída permanentemente."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} colocou esta página na lixeira {{when}}.",

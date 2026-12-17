@@ -4,16 +4,17 @@ import { createPortal } from "react-dom";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { useTranslation } from "react-i18next";
 import { activeDateLocale } from "@/lib/i18n";
-import { api } from "@/api";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { PeopleSearchFailed } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ChevronLeft, EnvelopeIcon, UserPlusIcon, XMarkIcon } from "@/icons/leafen";
 import { organizationModule } from "@/lib/organizationModule";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { workspaceGuestKey } from "@/lib/workspaceGuestKey";
 import type { Session, Workspace } from "@/types";
-import { workspaceMembershipBounds, type WorkspaceGuestDirectoryItem, type WorkspaceMemberCandidate } from "@/workspaceMembershipWire.generated";
+import { workspaceMembershipBounds } from "@/workspaceMembershipWire.generated";
 import { accessRequestBounds } from "@/accessRequestWire.generated";
+import { useAddMembersNames } from "./useAddMembersNames";
 import { WorkspaceNameInvitations } from "./WorkspaceNameInvitations";
 import styles from "./WorkspaceAddMembersDialog.module.css";
 import phoneCss from "./WorkspaceAddMembersPhone.module.css";
@@ -96,7 +97,6 @@ export function WorkspaceAddMembersDialog({
   const [chipNames, setChipNames] = useState<Readonly<Record<string, string>>>({});
   // People picked by name, added by their account: the server's people found by their name.
   const [chosenPeople, setChosenPeople] = useState<PickedPerson[]>([]);
-  const [candidates, setCandidates] = useState<WorkspaceMemberCandidate[]>([]);
   const [query, setQuery] = useState("");
   const [listOpen, setListOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -108,7 +108,6 @@ export function WorkspaceAddMembersDialog({
   // The field a refusal here is about, marked with its line (rejected-entry focus).
   const refused = () => error === t("memberEmailInvalid") || error === t("memberEmailRequired")
     ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
-  const [guests, setGuests] = useState<WorkspaceGuestDirectoryItem[]>([]);
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: true,
     // On a phone it is a whole screen whose field takes the keyboard at once.
@@ -132,39 +131,9 @@ export function WorkspaceAddMembersDialog({
     });
   }, [titleId, view]);
 
-  // The guests are found by name too, every one of them: the list is read a
-  // window at a time to its end, each window offered as it comes.
-  useEffect(() => {
-    if (request) return undefined;
-    const controller = new AbortController();
-    void (async () => {
-      let read: WorkspaceGuestDirectoryItem[] = [];
-      let cursor = "";
-      do {
-        const directory = await api.listWorkspaceGuests(session, workspace.id, cursor, controller.signal);
-        if (controller.signal.aborted) return;
-        read = [...read, ...directory.guests];
-        setGuests(read);
-        cursor = directory.nextCursor ?? "";
-      } while (cursor);
-    })().catch(() => undefined);
-    return () => controller.abort();
-  }, [request, session, workspace.id]);
-
   const typed = query.trim().toLowerCase();
 
-  // A name the owner types also finds the people on this server they may add — the organization's, and those they
-  // share another workspace with (workspace_member_candidates.go) — whatever addresses they have, if any.
-  useEffect(() => {
-    setCandidates([]);
-    if (request || !typed || typed.includes("@") || Array.from(typed).length > workspaceMembershipBounds.memberCandidateQueryRunes) return undefined;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      api.listWorkspaceMemberCandidates(session, workspace.id, typed, controller.signal)
-        .then((found) => setCandidates(found.candidates), () => undefined);
-    }, 200);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [request, session, typed, workspace.id]);
+  const { guests, candidates, search } = useAddMembersNames({ session, workspaceId: workspace.id, request, typed });
   const suggestions = useMemo<Suggestion[]>(() => {
     const here = new Set([...members.map((member) => member.email.toLowerCase()), ...invitations.map((invitation) => invitation.email)]);
     // A guest with no address (a link's or a name invitation's) is added by their account, as a person found by name;
@@ -213,14 +182,15 @@ export function WorkspaceAddMembersDialog({
   }, [candidates, chosen, chosenPeople, guests, i18n.language, invitations, members, phone, session.user.id, t, typed, wide]);
   // Words that are no address and find no one, one rule for every screen: the window's list offers them as a
   // "✉ 〈typed〉" row, as typed, like the address row; a touch screen asks for an address over them (WorkspaceAddMembersPhone).
-  const unfoundWords = typed && !EMAIL.test(typed) && !suggestions.length ? query.trim() : "";
+  // While the names couldn't be searched, no one is said to be missing (PeopleSearchFailed).
+  const unfoundWords = typed && !EMAIL.test(typed) && !suggestions.length && !search.failed ? query.trim() : "";
   const rows: Suggestion[] = unfoundWords && !phone && !wide
     ? [{ key: `unfound:${unfoundWords}`, label: unfoundWords, email: "", here: false, unfound: true }] : suggestions;
   // In the window's list someone here already ("초대됨") is a row like the others: the first row's highlight, the arrows (round both ways), the pointer, and a pick making their chip.
   // A touch screen's rows and a member's request keep them out.
   const hereTakes = !request && !phone && !wide;
   const pickable = hereTakes ? rows : rows.filter((suggestion) => !suggestion.here);
-  const shownList = listOpen && rows.length > 0;
+  const shownList = listOpen && (rows.length > 0 || Boolean(typed) && search.failed);
   // "초대 보내기" waits for someone picked; a member's
   // "초대 요청" does not, and asks for the address when pressed without one.
   const ready = request || chosen.length > 0 || chosenPeople.length > 0;
@@ -372,6 +342,7 @@ export function WorkspaceAddMembersDialog({
               {suggestion.here ? <span className={styles.badge}>{t("addMembersHere")}</span> : null}
             </div>
           ))}
+          <PeopleSearchFailed search={search} />
         </div>
       ) : null}
     </div>
@@ -412,7 +383,7 @@ export function WorkspaceAddMembersDialog({
   // A touch screen's: what is found stands in the screen's rows under the role (WorkspaceAddMembersPhone).
   if (phone || wide) return <WorkspaceAddMembersTouch wide={!phone} dialogRef={dialogRef} titleId={titleId} listId={listId} zIndex={zIndex} request={request}
     busy={busy} loading={loading} view={view} onView={setView} field={fieldBox} suggestions={listOpen || !typed ? suggestions : []}
-    activeKey={pickable[active]?.key} onPick={pick} unfound={listOpen ? unfoundWords : ""}
+    activeKey={pickable[active]?.key} onPick={pick} unfound={listOpen ? unfoundWords : ""} search={search}
     error={error} errorId={errorId}
     role={<AddMembersRoleRow value={role} roles={roles} wide={!phone} disabled={busy} onChange={setRole} />}
     nameInvitations={<WorkspaceNameInvitations session={session} workspaceId={workspace.id} memberNames={memberNames} phone

@@ -207,7 +207,11 @@ Everything else that happens then is in
 A server started with `LEAFEN_PUBLIC_URL` uses that address while **How it
 connects** is off: **Access from outside** says **This server uses the address
 from its start settings (LEAFEN_PUBLIC_URL)**. Every way is still offered;
-choose another and the server uses its address instead. On Railway, which
+choose another and the server uses its address instead. The first run's
+address step reads **This server uses the address from its start settings**:
+an `http://` address outside the server's computer and network takes no agent,
+and the step says agents connect at the address Leafen was opened at instead,
+the one **Agents** gives. On Railway, which
 Leafen knows by the variables Railway sets, the off choice reads **Railway’s
 address**: Railway keeps the server open from outside, and there is nothing
 more to set up.

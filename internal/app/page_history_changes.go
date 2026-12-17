@@ -55,7 +55,7 @@ func listPageHistoryChanges(event *core.RequestEvent) error {
 	}
 	limit, err := parsePageHistoryLimit(event.Request.URL.Query().Get("limit"), pageHistoryChangePageSize)
 	if err != nil || pageID == "" || versionID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the page history query range.")
+		return refusePageHistoryQuery(event, "Check the page history query.", err)
 	}
 	response := pageHistoryChangesResponse{}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
@@ -78,7 +78,7 @@ func listPageHistoryChanges(event *core.RequestEvent) error {
 			return errPageHistoryVersionMissing
 		}
 		if since.VersionCursor > version.VersionCursor {
-			return errPageHistoryCursorInvalid
+			return refuse(errPageHistoryCursorInvalid, "since is the version itself or one before it, and %.80q is after it", sinceID)
 		}
 		cursor, err := decodePageHistoryCursor(
 			event.Request.URL.Query().Get("cursor"), "changes", user.Id, pageID, versionID, limit,

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,8 +16,11 @@ import (
 // FirstRun is the app's first start: it asks before anything — signing in
 // to a Leafen used already
 // or starting new on this computer, which makes this computer a server — and
-// starts its own server only when chosen — on a phone, Leafen tried alone
-// on the phone (the trial of 2026-10-20, back 2026-11-01). The steps after the
+// starts its own server only when chosen. A phone app runs none
+// (ownServerBuilt): it only signs in, and points the person new to Leafen to
+// a computer to install it on; what an earlier phone app kept of its own
+// server stays where it is, untouched, and the first screen says so
+// (FirstRunState.LeftData). The steps after the
 // name and the language are the server's (internal/app/first_run_state.go).
 // An install that already has its own data (the app used before) keeps it
 // and is never asked. An agent going through the first run from a terminal
@@ -51,7 +55,8 @@ type firstRunState struct {
 // agentSignIn is the window's answer to an agent's sign-in request (its
 // at): the account it signed in as, or why it was refused — "address" or
 // "plain" for an address the app can't use, "keep" where the sign-in
-// couldn't be kept, else the server's error code.
+// couldn't be kept, "code-ended" for a code that server gave that ended,
+// else the server's error code.
 type agentSignIn struct {
 	At      int64  `json:"at"`
 	Account string `json:"account,omitempty"`
@@ -69,6 +74,9 @@ type firstRunRequest struct {
 	Code             string `json:"code,omitempty"`
 	SignOutLeastUsed bool   `json:"signOutLeastUsed,omitempty"`
 }
+
+// errNoOwnServer refuses to serve here where the app carries no server.
+var errNoOwnServer = errors.New("this app runs no Leafen server of its own: log in to one")
 
 const (
 	// firstRunRequestLasting is how long a request waits for the window.
@@ -90,6 +98,10 @@ type FirstRunState struct {
 	// Whether this computer serves a Leafen of its own (it has data, or was
 	// chosen to): another server's sign-in offers the way back to it.
 	OwnServer bool `json:"ownServer"`
+	// Whether this device holds the data of a server of its own that this
+	// app no longer runs (an earlier phone app's): kept, never removed, for
+	// the person to take to a computer.
+	LeftData bool `json:"leftData,omitempty"`
 	// What an agent chose from a terminal, while the first screen shows.
 	Request *firstRunRequest `json:"request,omitempty"`
 }
@@ -101,13 +113,24 @@ func newFirstRun(local *localServer) *FirstRun {
 			_ = json.Unmarshal(data, &run.state)
 		}
 	}
+	// An app without a server of its own reads an earlier version's choice
+	// to serve as none made: its first screen signs in.
+	if !ownServerBuilt && run.state.Choice == "local" {
+		run.state.Choice = ""
+	}
 	return run
 }
 
 func firstRunFile() (string, error) { return besideData("first-run.json") }
 
-// hasLocalData says whether the app's own server has data already.
+// hasLocalData says whether the app's own server has data already: never
+// where the app runs none (leftLocalData).
 func hasLocalData() bool {
+	return ownServerBuilt && leftLocalData()
+}
+
+// leftLocalData says whether the app's data folder holds a server's data.
+func leftLocalData() bool {
 	dir, err := localDataDir()
 	if err != nil {
 		return false
@@ -174,7 +197,7 @@ func (run *FirstRun) State() FirstRunState {
 	defer run.mu.Unlock()
 	pending := !run.state.Done && run.state.Choice == "" && !hasLocalData()
 	state := FirstRunState{firstRunState: run.state, Pending: pending, Phone: runtime.GOOS == "ios" || runtime.GOOS == "android",
-		Managed: managedSettings(), OwnServer: hasLocalData() || run.state.Choice == "local"}
+		Managed: managedSettings(), OwnServer: hasLocalData() || run.state.Choice == "local", LeftData: !ownServerBuilt && leftLocalData()}
 	if pending {
 		state.Request = agentFirstRunRequest()
 		// One the window answered already isn't taken again.
@@ -282,9 +305,13 @@ func setupChoice() string {
 
 // StartHere makes this computer a server: its own server starts.
 func (run *FirstRun) StartHere() error {
-	// A computer whose organization names its server doesn't serve itself.
+	// A computer whose organization names its server doesn't serve itself,
+	// nor does an app that carries no server.
 	if managedSettings().ServerURL != "" {
 		return errManagedSetting
+	}
+	if !ownServerBuilt {
+		return errNoOwnServer
 	}
 	run.mu.Lock()
 	run.state.Choice = "local"

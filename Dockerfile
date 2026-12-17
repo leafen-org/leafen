@@ -33,6 +33,17 @@ ENV GOWORK=off
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
+# The messenger's screens, the drive's and the app platform's frame are web
+# apps of their own, each built with packages of its own (messenger-web/,
+# drive-web/, office-web/, platform-web/).
+COPY messenger-web/package.json messenger-web/package-lock.json /src/messenger-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/messenger-web ci --ignore-scripts
+COPY drive-web/package.json drive-web/package-lock.json /src/drive-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/drive-web ci --ignore-scripts
+COPY office-web/package.json office-web/package-lock.json /src/office-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/office-web ci --ignore-scripts
+COPY platform-web/package.json platform-web/package-lock.json /src/platform-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/platform-web ci --ignore-scripts
 # The whole source tree, as a checkout has it: the web build's checks read
 # across it (Go sources, go.mod, contracts, scripts, the screen words, the
 # app SDK, the apps' screens), and a list of folders here falls behind
@@ -40,6 +51,10 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 # no build reads.
 COPY . /src
 RUN npm run build
+RUN npm --prefix /src/messenger-web run build
+RUN npm --prefix /src/drive-web run build
+RUN npm --prefix /src/office-web run build
+RUN npm --prefix /src/platform-web run build
 # The server reads the database starters' words from the screens' catalogs
 # (web/starter_words.go): those files go on to its build, in their folders.
 RUN mkdir -p /starter-words && cd /src/web && find src/locales -name databaseStarters.json -exec cp --parents {} /starter-words \;
@@ -62,10 +77,31 @@ COPY internal ./internal
 # The organization features, kept apart from the core.
 COPY organization ./organization
 COPY sdk/app ./sdk/app
+# What the app platform serves an agent building an app for this server: its
+# guide, and its SDK's files.
+COPY docs/embed.go docs/platform-apps.md ./docs/
+COPY sdk/platform ./sdk/platform
+# The office's engines, which the server carries as the office's own: for
+# Word, Excel and PowerPoint (Craft) and for Hangul (rhwp), each the file that
+# embeds its package and the package's files.
+COPY catalog-apps/office-editor/embed.go catalog-apps/office-editor/leafen-app.json ./catalog-apps/office-editor/
+COPY catalog-apps/office-editor/ui ./catalog-apps/office-editor/ui
+COPY catalog-apps/office-editor/templates ./catalog-apps/office-editor/templates
+COPY builtin-apps/hwp-viewer/embed.go builtin-apps/hwp-viewer/leafen-app.json ./builtin-apps/hwp-viewer/
+COPY builtin-apps/hwp-viewer/ui ./builtin-apps/hwp-viewer/ui
+COPY builtin-apps/hwp-viewer/templates ./builtin-apps/hwp-viewer/templates
 COPY web/embed.go web/notices.go web/notices_noapps.go web/starter_words.go ./web/
 COPY --from=web-builder /starter-words/src ./web/src
 COPY web/notices ./web/notices
 COPY --from=web-builder /src/web/dist ./web/dist
+COPY messenger-web/embed.go messenger-web/dist-missing.html ./messenger-web/
+COPY --from=web-builder /src/messenger-web/dist ./messenger-web/dist
+COPY drive-web/embed.go drive-web/dist-missing.html ./drive-web/
+COPY --from=web-builder /src/drive-web/dist ./drive-web/dist
+COPY office-web/embed.go office-web/dist-missing.html ./office-web/
+COPY --from=web-builder /src/office-web/dist ./office-web/dist
+COPY platform-web/embed.go platform-web/dist-missing.html ./platform-web/
+COPY --from=web-builder /src/platform-web/dist ./platform-web/dist
 COPY cmd/leafen ./cmd/leafen
 # A release image is built with LEAFEN_BUILD_TAGS=leafen_release and the
 # release's version (as web/package.json's), which trusts only the production
@@ -73,7 +109,7 @@ COPY cmd/leafen ./cmd/leafen
 # it is a development build, its version marked "-dev": a release version
 # without the tag would trust the development keys, and refuses to start.
 ARG LEAFEN_BUILD_TAGS=""
-ARG LEAFEN_VERSION="0.9.1-dev"
+ARG LEAFEN_VERSION="0.10.0-dev"
 RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -buildvcs=false -tags "$LEAFEN_BUILD_TAGS" \

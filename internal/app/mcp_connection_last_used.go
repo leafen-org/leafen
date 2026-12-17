@@ -14,7 +14,10 @@ import (
 // only notes it and goes on, and the note is written after, so a read waits
 // for no write (2026-11-16: while a Notion migration's last steps held the
 // one write connection for seconds, an agent's read that fell on the minute
-// waited with them to note its use).
+// waited with them to note its use). It is the minute that is written, not the
+// moment: an agent that gives a form its person's answer, after asking them
+// what to say, makes its minute's first call with it, and the moment would
+// say whose an anonymous answer of that moment is.
 
 const (
 	mcpConnectionLastUsedResolutionMilliseconds = int64(time.Minute / time.Millisecond)
@@ -35,7 +38,7 @@ type mcpConnectionUseNotes struct {
 // A failure to record it doesn't refuse the call; a server that stops before
 // it is written loses that use, at most a minute's.
 func noteMCPConnectionUse(app core.App, connectionID string, lastUsedAt int64) {
-	now := time.Now().UnixMilli()
+	now := time.Now().Truncate(time.Minute).UnixMilli()
 	if connectionID == "" || now-lastUsedAt < mcpConnectionLastUsedResolutionMilliseconds {
 		return
 	}
@@ -104,8 +107,8 @@ func mcpConnectionUseNoted(app core.App, connectionID string) bool {
 
 func writeMCPConnectionUse(app core.App, connectionID string, at int64) {
 	_, _ = app.DB().NewQuery(`
-		UPDATE {{leafen_mcp_connections}} SET [[last_used_at]] = {:now}
-		WHERE [[id]] = {:id} AND [[last_used_at]] < {:now}
+		UPDATE {{leafen_mcp_connections}} SET [[last_used_at]] = MAX([[created]], {:now})
+		WHERE [[id]] = {:id} AND [[last_used_at]] < MAX([[created]], {:now})
 	`).Bind(dbx.Params{"id": connectionID, "now": at}).Execute()
 }
 

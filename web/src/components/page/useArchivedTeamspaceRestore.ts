@@ -51,7 +51,9 @@ export function useArchivedTeamspaceRestore(session: Session, workspaceId: strin
       if (controller.signal.aborted) return;
       const code = cause instanceof LeafenApiError ? cause.code : "";
       notify(t(code === teamspaceErrorCodes.defaultRequired ? "error.defaultRequired"
-        : code === teamspaceErrorCodes.conflict ? "error.conflict" : "error.action"), "error");
+        : code === teamspaceErrorCodes.conflict ? "error.conflict"
+          // Refused to one who sees it: only its owners restore it.
+          : code === teamspaceErrorCodes.denied ? "error.archiveDenied" : "error.action"), "error");
     } finally {
       if (operationRef.current === controller) {
         operationRef.current = null;

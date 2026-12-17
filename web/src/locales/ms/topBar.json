@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "Pelayan ini tidak menghantar e-mel, jadi sampaikan pautan jemputan dengan \"Salin pautan jemputan\" pada barisnya.",
     "inviteMailNoLinkDetail": "Pelayan ini tiada alamat awam, jadi e-mel itu tiada pautan: sampaikan pautan jemputan dengan \"Salin pautan jemputan\" pada barisnya.",
     "inviteMailLimitedDetail": "Had e-mel jemputan telah dilebihi, jadi tiada e-mel dihantar: sampaikan pautan jemputan dengan \"Salin pautan jemputan\" pada barisnya.",
+    "inviteMailLaterDetail": "Oleh sebab melebihi had e-mel jemputan, e-mel akan dihantar kemudian, sekitar {{time}}. Untuk memberitahu mereka lebih awal, kongsi pautan jemputan menggunakan “Salin pautan jemputan” pada baris mereka.",
     "inviteMailFailedDetail": "E-mel jemputan tidak dapat dihantar, jadi sampaikan pautan jemputan dengan \"Salin pautan jemputan\" pada barisnya."
   },
   "user": "Pengguna",
@@ -103,7 +104,7 @@
     "unknown": "Kongsi atau terbitkan ke web"
   },
   "landingBanner": {
-    "text": "Ahli baharu ruang kerja bermula di halaman ini",
+    "text": "Orang yang anda jemput akan melihat halaman ini dahulu",
     "change": "Tukar halaman"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "Hanya terbuka pada komputer ini; orang lain belum dapat melihatnya.",
+    "loopback_away": "Hanya terbuka pada komputer yang menjalankan Leafen; orang lain belum dapat melihatnya.",
     "home": "Hanya terbuka pada rangkaian ini; orang di luar belum dapat melihatnya."
   },
   "requestEdit": "Minta akses edit",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "Halaman ini tidak dapat ditemui.",
   "editRequest_failed": "Permintaan tidak berjaya dihantar. Cuba lagi.",
   "guestInviteNeedsApproval": "Hanya pemilik ruang kerja boleh menjemput tetamu. Minta pemilik menambah mereka.",
-  "requestGuestInvite": "Minta pemilik",
-  "guestInviteRequested": "Pemilik telah diminta menjemput {{name}}",
+  "guestInviteRequested": "Meminta akses untuk {{name}}",
   "inviteFailed": "Gagal memproses jemputan",
   "inviteFailedOk": "OK",
   "email": "Dijemput melalui e-mel",
   "emailNotSent": "E-mel tidak dihantar",
+  "emailLater": "E-mel dihantar sekitar {{time}}",
   "emailNoLink": "E-mel tidak mempunyai pautan",
   "fullAccessDescription": "Edit, cadang, komen dan kongsi",
   "canEditDescription": "Edit, cadang dan komen",
@@ -262,8 +264,10 @@
   "discardInviteTitle": "Buang perubahan anda yang belum disimpan?",
   "discardInvite": "Ya",
   "keepInvite": "Batal",
-  "appManaged": "Diurus oleh aplikasi",
-  "openApp": "Buka aplikasi",
+  "appManaged": "Diurus oleh pemalam",
+  "platformManaged": "Diurus oleh aplikasi",
+  "openApp": "Buka pemalam",
+  "platformOpen": "Buka aplikasi",
   "copiedRestrictedPageLink": "Pautan disalin. Hanya orang yang sudah mempunyai akses boleh membukanya.",
   "copiedPageLinkWebLinkOn": "Pautan disalin. Hanya orang yang sudah mempunyai akses boleh membukanya — untuk pautan awam, gunakan Salin pautan dalam Kongsi.",
   "copiedPrivatePageLink": "Pautan disalin. Hanya anda boleh membukanya sehingga anda berkongsi halaman ini.",
@@ -354,5 +358,35 @@
   "shareOffline": {
     "title": "Tiada sambungan ke pelayan",
     "body": "Perkongsian dan penerbitan boleh berubah selepas anda bersambung semula."
+  },
+  "splitBand": {
+    "blockMove": "Pemindahan antara halaman ini dan {{other}} gagal dan tidak dapat dikembalikan, jadi pentadbir pelayan membiarkannya dalam keadaan asal.",
+    "workspaceMove": "Pemindahan halaman ini ke ruang kerja lain gagal dan tidak dapat dikembalikan, jadi pentadbir pelayan membiarkannya dalam keadaan asal.",
+    "blockMoveGivenUp": "Pemindahan blok antara halaman ini dan {{other}} gagal, dan tidak semuanya dapat dikembalikan. Blok kekal seperti ini:",
+    "blockCopyGivenUp": "Penyalinan blok ke halaman ini gagal, dan blok yang disalin tidak semuanya dapat dibuang. Ini yang kekal:",
+    "moveStopped": "Pemindahan gagal, dan tidak semuanya dapat dikembalikan. Masih di hujung {{place}}: {{parts}}",
+    "copyStopped": "Penyalinan gagal, dan tidak semua yang disalin dapat dibuang. Masih dalam {{place}}: {{parts}}",
+    "side": "Di {{place}}: {{parts}}",
+    "sideLast": "Di hujung {{place}}: {{parts}}",
+    "otherPage": "halaman lain",
+    "otherWorkspace": "ruang kerja lain",
+    "untitledPage": "Halaman baharu",
+    "untitledWorkspace": "Ruang kerja tanpa tajuk",
+    "databaseGroup": "{{parts}} daripada “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} daripada pangkalan data",
+    "part": {
+      "blocks_other": "{{count}} blok",
+      "database": "pangkalan data itu sendiri",
+      "views_other": "{{count}} paparan",
+      "properties_other": "{{count}} properti",
+      "rows_other": "{{count}} baris",
+      "databaseParts_other": "{{count}} bahagian lain",
+      "pages": "halaman",
+      "content": "kandungan halaman",
+      "comments": "komen",
+      "databases": "pangkalan data",
+      "files": "fail",
+      "other": "rekod lain"
+    }
   }
 }

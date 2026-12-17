@@ -23,6 +23,7 @@ import { pickedMyTaskSources, type MyTasksRead } from "./useMyTasksRead";
 import { followFreshMyTasksTrashed, markFreshMyTask } from "./freshMyTask";
 import styles from "./MyTasksPage.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * What "내 작업" does wherever its view shows — its page, Home's widget:
@@ -89,7 +90,7 @@ export function useMyTaskActions({ session, workspaceId, read, openHref, onSourc
     await pages?.refreshPages?.();
     await saveSources([...picked.map((source) => source.dataSourceId), dataSourceId]);
     setNaming(false);
-    toast.notify(t("databaseCreated"), "success", { label: t("openDatabase"), onClick: () => pushRoute(`/p/${page.id}`) }, undefined, t("databaseCreatedDetail", { name }));
+    toast.notify(t("databaseCreated"), "success", { label: t("openDatabase"), onClick: () => pushRoute(pagesPagePath(page.id)) }, undefined, t("databaseCreatedDetail", { name }));
   }
 
   const rowIcon = (icon: ReactNode) => <span aria-hidden="true" style={{ display: "inline-flex", flex: "none" }}>{icon}</span>;
@@ -105,8 +106,10 @@ export function useMyTaskActions({ session, workspaceId, read, openHref, onSourc
   ];
 
   const empty = sources !== null && picked.length === 0;
-  // With no source it has nowhere to go, dim and still.
-  const newTaskButton = <button type="button" className={styles.newButton} ref={button} disabled={empty} onClick={() => setMenuOpen(true)} data-my-tasks-new>{t("newTask")}</button>;
+  // With no source it has nowhere to go, dim and still. A pointer's press leaves the focus where it was, so the menu
+  // taking it shows its ring as the last input asks: after a key (Escape closing it, say) a press reopens it ringed.
+  const newTaskButton = <button type="button" className={styles.newButton} ref={button} disabled={empty} onMouseDown={(event) => event.preventDefault()}
+    onClick={() => setMenuOpen(true)} data-my-tasks-new>{t("newTask")}</button>;
   const sourceSettings = <DatabaseViewSettingsItem icon={<SlidersIcon size="regular" />} label={t("taskSources")} marker="myTaskSources" meta={String(picked.length)} onClick={() => setSourcesOpen(true)} />;
   const settingsFoot = <DatabaseViewSettingsItem icon={<QuestionCircleIcon size="regular" />} label={t("missingTasks")} next={false} marker="myTasksHelp" onClick={() => toast.notify(t("missingTasksHelp"))} />;
   // No task the view shows: the picture, "일치하는 작업이 없습니다." and a blue

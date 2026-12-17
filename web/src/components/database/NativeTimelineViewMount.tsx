@@ -26,6 +26,9 @@ import { rowsInViewOrder, viewKeepsOwnRowOrder, viewRowOrderPlacing, type Copies
 import { timelineDependencySettings } from "./timelineDependencySettings";
 import { rowsById } from "./presentedPages";
 import { moveShownRows, movedRowsValues } from "./viewRowMove";
+import { TimelineQueryShownContext } from "./TimelineTableNoResults";
+import type { ViewNoResultsCommands } from "./DatabaseNoResults";
+import type { ViewRowsTrash } from "./cardSelection";
 
 const NO_ROWS: ReadonlySet<string> = new Set();
 
@@ -61,7 +64,7 @@ type NativeTimelineViewMountProps = {
   /** A group menu's "그룹 편집": the view's group settings. */
   onOpenGroupSettings?(trigger: HTMLElement): void;
   /** A group menu's "휴지통으로 이동" for the group's rows. */
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   /** ⌘D on chosen bars: copies them and gives back their copies. */
   duplicateRows?(rowIds: readonly string[], place?: CopiesPlace): Promise<readonly string[] | void>;
   openRowContextMenu(rowId: string, event: ReactMouseEvent<HTMLElement>, duplicate?: () => void): void;
@@ -76,6 +79,8 @@ type NativeTimelineViewMountProps = {
   subitems?: DatabaseSubitemsFeature | null;
   view: GraphView;
   workspaceId: string;
+  /** What its table offers when its search or filters leave it no row: its toolbar's search and filters. */
+  noResults?: ViewNoResultsCommands;
 };
 
 export function NativeTimelineViewMount({
@@ -102,6 +107,7 @@ export function NativeTimelineViewMount({
   subitems = null,
   view,
   workspaceId,
+  noResults,
 }: NativeTimelineViewMountProps) {
   const snapshotIdentity = useMemo(
     () => JSON.stringify([dataSource, view, properties]) + graphRowsIdentity(rows),
@@ -313,5 +319,9 @@ export function NativeTimelineViewMount({
   }, [subitems, readOnly, windowKey, adapter, cellAdapter, dataSource, dependencySnapshotIdentity, onError, onOpenGroupSettings,
     onOpenRow, onCloseRow, openRowContextMenu, openRowContextMenuFromElement, revision, rowContextMenu, trashRows, duplicateRows,
     view]);
-  return <TimelineView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} />;
+  // Its table, searched or filtered to no row, shows a table's two actions there (TimelineTableNoResults).
+  const queryShown = useMemo(() => ({ view, properties, bounds: nativeBoardQueryBounds, commands: noResults }), [noResults, properties, view]);
+  return <TimelineQueryShownContext.Provider value={queryShown}>
+    <TimelineView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} />
+  </TimelineQueryShownContext.Provider>;
 }

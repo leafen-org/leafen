@@ -1,6 +1,7 @@
 import type { Bootstrap } from "@/types";
-import type { ContentGraph } from "@/contentGraph";
+import type { ContentGraph, GraphView } from "@/contentGraph";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
+import type { DatabaseToolbarConfigMetadataResponse } from "@/databaseToolbarConfigWire.generated";
 import type { PageVerification } from "@/wikiWire.generated";
 import type { DatabasePageLayoutAnswer } from "./databasePageLayout";
 import type { PagePathPieceWire } from "./pagePathPieces";
@@ -122,6 +123,10 @@ export interface KeptRowPage {
   verification?: PageVerification;
   reach?: PageReach;
   path?: PagePathPieceWire[];
+  /** The toolbar settings of the databases it shows, their templates among them, by data source (databaseToolbarConfigService.ts). */
+  toolbarSettings?: Readonly<Record<string, DatabaseToolbarConfigMetadataResponse | undefined>>;
+  /** Of "내 작업" in a workspace, its person's views (myTaskViewsKept.ts). */
+  taskViews?: readonly GraphView[];
 }
 type StoredGraphSnapshot = {
   bootstrapRevision: number;
@@ -407,10 +412,11 @@ export function createLocalFirstProductCache(
     },
     /** Keeps these of the page's reads, the others as they were. */
     keep: (identity: LocalFirstSnapshotIdentity, reads: KeptRowPage) => cache.mutations.updateMeta<LocalFirstSnapshot<KeptRowPage> | null>(
-      identity.principalId, recordCacheMeta.rowPage(identity.key), (current) => ({
-        complete: true, ...identity, version: 1,
-        value: { ...(current?.serverKey === identity.serverKey ? current.value : {}), ...reads },
-      }), { propagateFailure: true }),
+      identity.principalId, recordCacheMeta.rowPage(identity.key), (current) => {
+        const before = current?.serverKey === identity.serverKey ? current.value : {};
+        return { complete: true, ...identity, version: 1, value: { ...before, ...reads,
+          ...(reads.toolbarSettings ? { toolbarSettings: { ...before.toolbarSettings, ...reads.toolbarSettings } } : {}) } };
+      }, { propagateFailure: true }),
     drop: (identity: LocalFirstSnapshotIdentity) => cache.mutations.setMeta(
       identity.principalId, recordCacheMeta.rowPage(identity.key), null, { propagateFailure: true }),
   };
@@ -419,8 +425,9 @@ export function createLocalFirstProductCache(
   // answers them (templateDraftSend.ts); they go with the person's copies.
   const templateDrafts = {
     read: (userId: string) => cache.getMeta<unknown>(userId, recordCacheMeta.templateDrafts()),
-    keep: (userId: string, value: unknown) => cache.mutations.setMeta(
-      userId, recordCacheMeta.templateDrafts(), value, { propagateFailure: true }),
+    /** Writes the record `change` makes of the one kept. */
+    change: (userId: string, change: (stored: unknown) => unknown) => cache.mutations.updateMeta<unknown>(
+      userId, recordCacheMeta.templateDrafts(), change, { propagateFailure: true }),
   };
 
   return {

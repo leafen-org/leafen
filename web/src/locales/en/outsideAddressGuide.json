@@ -16,7 +16,7 @@
     },
     {
       "title": "Open from anywhere",
-      "caption": "Your phone, people you work with and AI apps such as Claude open Leafen at that address."
+      "caption": "Your phone, people you work with and AI apps open Leafen at that address."
     }
   ],
   "networkScene": {
@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Getting started",
     "unreachable": "This site can’t be reached",
-    "chatApp": "Claude",
+    "chatApp": "AI app",
     "chatAsk": "Find last week’s meeting notes in Leafen",
     "chatAnswer": "Found them in Leafen’s “Meeting notes”"
   }

@@ -1,43 +1,38 @@
 package app
 
 import (
-	"archive/zip"
 	"context"
-	"encoding/xml"
 	"errors"
-	"fmt"
 	"io"
 	"os"
-	"regexp"
-	"sort"
-	"strconv"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/ledongthuc/pdf"
+	"leafen.org/leafen/internal/filetext"
 )
 
 // The words of pdf, docx, xlsx, pptx, HWP, HWPX, OpenDocument (odt, ods,
 // odp) and older Office (doc, xls, ppt) files reach search, so an
 // agent or a person finds a document nobody has opened. The server reads each
-// such file once, lightly —
-// the text only, no layout — and keeps it beside the file; a page's search
-// body takes the text of its file blocks as it takes their place in the page,
-// and a database page's that of the files its properties hold. What can read
+// such file once, lightly — the text only, no layout, as internal/filetext
+// reads it for the services beside the documents too — and keeps it beside
+// the file; a page's search body takes the text of its file blocks as it
+// takes their place in the page, and a database page's that of the files its
+// properties hold. What can read
 // the page can find the text, nothing else can: the text lives in the page's
 // search entry, and it goes with the file. A file read only in part says so
-// (partial: "length" past fileTextMaxRunes, "size" past
-// fileTextMaxSourceBytes, unread), which the documents list and search show.
+// (partial: "length" past fileTextMaxRunes or a bound the reading keeps,
+// "size" past fileTextMaxSourceBytes, unread; "unread" one the readers
+// couldn't read), which the documents list and search show.
 
 const (
 	fileTextTable          = "leafen_file_text_extracts"
-	fileTextMaxSourceBytes = 64 << 20
-	fileTextMaxRunes       = 2_000_000
-	fileTextMaxPartBytes   = 32 << 20
+	fileTextMaxSourceBytes = filetext.MaxSourceBytes
+	fileTextMaxRunes       = filetext.MaxRunes
 	fileTextBatch          = 8
 	fileTextIdleDelay      = 30 * time.Second
 	fileTextFailureDelay   = time.Minute
@@ -46,228 +41,13 @@ const (
 	fileTextStatusFailed   = "failed"
 	fileTextPartialLength  = "length"
 	fileTextPartialSize    = "size"
+	fileTextPartialUnread  = "unread"
 )
 
 // extractFileText reads a file's words, at most fileTextMaxRunes of them,
-// and whether it stopped short of the rest. A reader that trips over a file
-// fails it rather than the server.
+// and whether it stopped short of the rest (internal/filetext).
 func extractFileText(kind string, source io.ReaderAt, size int64) (text string, cut bool, err error) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			text, cut, err = "", false, fmt.Errorf("the %s reader failed: %v", kind, recovered)
-		}
-	}()
-	collected := &fileTextCollector{}
-	switch kind {
-	case "pdf":
-		reader, err := pdf.NewReader(source, size)
-		if err != nil {
-			return "", false, err
-		}
-		collected.add(pdfPlainText(reader, fileTextMaxRunes))
-	case "docx", "xlsx", "pptx", "hwpx":
-		archive, err := zip.NewReader(source, size)
-		if err != nil {
-			return "", false, err
-		}
-		if kind == "hwpx" {
-			err = hwpxText(archive, collected)
-		} else {
-			err = ooxmlText(archive, kind, collected)
-		}
-		if err != nil {
-			return "", false, err
-		}
-	case "hwp":
-		if err := hwpText(source, size, collected); err != nil {
-			return "", false, err
-		}
-	case "odt", "ods", "odp":
-		archive, err := zip.NewReader(source, size)
-		if err != nil {
-			return "", false, err
-		}
-		if err := odfText(archive, kind, collected); err != nil {
-			return "", false, err
-		}
-	case "doc", "xls", "ppt":
-		if err := legacyOfficeText(kind, source, size, collected); err != nil {
-			return "", false, err
-		}
-	default:
-		return "", false, errors.New("no reader for this file")
-	}
-	return collected.String(), collected.cut || collected.full(), nil
-}
-
-// fileTextCollector gathers text lines up to the limit, and notes words it
-// had no room for.
-type fileTextCollector struct {
-	builder strings.Builder
-	runes   int
-	cut     bool
-}
-
-func (collector *fileTextCollector) add(text string) {
-	for _, line := range strings.Split(text, "\n") {
-		line = strings.Join(strings.Fields(line), " ")
-		if line == "" {
-			continue
-		}
-		if collector.full() {
-			collector.cut = true
-			continue
-		}
-		if collector.builder.Len() > 0 {
-			collector.builder.WriteByte('\n')
-			collector.runes++
-		}
-		if room := fileTextMaxRunes - collector.runes; utf8.RuneCountInString(line) > room {
-			line = string([]rune(line)[:room])
-			collector.cut = true
-		}
-		collector.builder.WriteString(line)
-		collector.runes += utf8.RuneCountInString(line)
-	}
-}
-
-func (collector *fileTextCollector) full() bool { return collector.runes >= fileTextMaxRunes }
-
-func (collector *fileTextCollector) String() string { return collector.builder.String() }
-
-var ooxmlNumbered = regexp.MustCompile(`(\d+)\.xml$`)
-
-// ooxmlText reads the words of an Office Open XML file: a document's body,
-// headers and footers; a workbook's sheet names, shared strings and cells;
-// a presentation's slides in their order.
-func ooxmlText(archive *zip.Reader, kind string, collected *fileTextCollector) error {
-	parts := map[string]*zip.File{}
-	for _, file := range archive.File {
-		parts[file.Name] = file
-	}
-	matching := func(prefix string) []string {
-		names := []string{}
-		for name := range parts {
-			if strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ".xml") && !strings.Contains(name[len(prefix):], "/") {
-				names = append(names, name)
-			}
-		}
-		sort.Slice(names, func(left, right int) bool {
-			a, b := ooxmlNumbered.FindStringSubmatch(names[left]), ooxmlNumbered.FindStringSubmatch(names[right])
-			if a != nil && b != nil {
-				x, _ := strconv.Atoi(a[1])
-				y, _ := strconv.Atoi(b[1])
-				if x != y {
-					return x < y
-				}
-			}
-			return names[left] < names[right]
-		})
-		return names
-	}
-	read := func(name string, text map[string]bool, line map[string]bool, attribute string) error {
-		file, ok := parts[name]
-		if !ok || collected.full() {
-			return nil
-		}
-		reader, err := file.Open()
-		if err != nil {
-			return err
-		}
-		defer reader.Close()
-		return xmlText(io.LimitReader(reader, fileTextMaxPartBytes), text, line, attribute, collected)
-	}
-	switch kind {
-	case "docx":
-		names := append([]string{"word/document.xml"}, matching("word/header")...)
-		for _, name := range append(names, matching("word/footer")...) {
-			if err := read(name, map[string]bool{"t": true}, map[string]bool{"p": true, "tab": true, "br": true}, ""); err != nil {
-				return err
-			}
-		}
-	case "xlsx":
-		if err := read("xl/workbook.xml", nil, nil, "name"); err != nil {
-			return err
-		}
-		if err := read("xl/sharedStrings.xml", map[string]bool{"t": true}, map[string]bool{"si": true}, ""); err != nil {
-			return err
-		}
-		for _, name := range matching("xl/worksheets/") {
-			if err := read(name, map[string]bool{"t": true, "v": true}, map[string]bool{"c": true}, "t"); err != nil {
-				return err
-			}
-		}
-	case "pptx":
-		for _, name := range matching("ppt/slides/") {
-			if err := read(name, map[string]bool{"t": true}, map[string]bool{"p": true}, ""); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// xmlText collects the character data of the elements named in text, ending
-// a line at the elements named in line. With attribute "name" it takes the
-// sheet names; with "t" it skips cells whose value is a shared string's
-// number, the string itself being read from the shared strings.
-func xmlText(reader io.Reader, text, line map[string]bool, attribute string, collected *fileTextCollector) error {
-	decoder := xml.NewDecoder(reader)
-	decoder.Strict = false
-	current := strings.Builder{}
-	inText, sharedCell := false, false
-	flush := func() {
-		collected.add(current.String())
-		current.Reset()
-	}
-	for !collected.full() {
-		token, err := decoder.Token()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return err
-		}
-		switch element := token.(type) {
-		case xml.StartElement:
-			name := element.Name.Local
-			if attribute == "name" && name == "sheet" {
-				for _, attr := range element.Attr {
-					if attr.Name.Local == "name" {
-						collected.add(attr.Value)
-					}
-				}
-			}
-			if attribute == "t" && name == "c" {
-				sharedCell = false
-				for _, attr := range element.Attr {
-					if attr.Name.Local == "t" && attr.Value == "s" {
-						sharedCell = true
-					}
-				}
-			}
-			inText = text[name] && !(name == "v" && sharedCell)
-		case xml.EndElement:
-			name := element.Name.Local
-			if text[name] {
-				inText = false
-			}
-			if line[name] {
-				if name == "tab" {
-					current.WriteByte(' ')
-				} else {
-					flush()
-				}
-			}
-		case xml.CharData:
-			if inText {
-				current.Write(element)
-				current.WriteByte(' ')
-			}
-		}
-	}
-	flush()
-	return nil
+	return filetext.Extract(kind, source, size)
 }
 
 const fileTextRunnerStoreKey = "leafen.fileTextRunner"
@@ -303,7 +83,7 @@ func (runner *fileTextRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "file text runner", runner.done, runner.run)
 }
 
 func (runner *fileTextRunner) Shutdown(ctx context.Context) error {
@@ -333,6 +113,7 @@ func (runner *fileTextRunner) notify() {
 
 func (runner *fileTextRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
+	settleFileTextReadingMark(runner.app)
 	for {
 		read, err := runFileTextTurn(ctx, runner.app)
 		wait := fileTextIdleDelay
@@ -362,11 +143,14 @@ func runFileTextTurn(ctx context.Context, app core.App) (int, error) {
 	candidates := []struct {
 		ID string `db:"id"`
 	}{}
+	// A file that failed before failures said "unread" is read once more:
+	// the readers now keep what they read of a file they once dropped whole.
 	params := dbx.Params{"pending": productFileUploadPendingDigest, "limit": fileTextBatch}
 	if err := app.DB().NewQuery(`
 		SELECT [[file]].[[id]] FROM {{leafen_files}} [[file]]
 		LEFT JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = [[file]].[[id]]
-		WHERE [[text]].[[file_id]] IS NULL AND [[file]].[[workspace]] != '' AND [[file]].[[sha256]] != {:pending}
+		WHERE ([[text]].[[file_id]] IS NULL OR [[text]].[[status]] = 'failed' AND [[text]].[[partial]] = '')
+			AND [[file]].[[workspace]] != '' AND [[file]].[[sha256]] != {:pending}
 			AND ` + fileTextCandidateSQL("[[file]]", params) + `
 		ORDER BY [[file]].[[created]], [[file]].[[id]] LIMIT {:limit}
 	`).Bind(params).All(&candidates); err != nil {
@@ -376,7 +160,7 @@ func runFileTextTurn(ctx context.Context, app core.App) (int, error) {
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
-		if err := readFileText(app, candidate.ID); err != nil {
+		if err := readFileTextContext(ctx, app, candidate.ID); err != nil {
 			return 0, err
 		}
 	}
@@ -386,6 +170,12 @@ func runFileTextTurn(ctx context.Context, app core.App) (int, error) {
 // readFileText reads one file's words, keeps them and has its pages
 // indexed again.
 func readFileText(app core.App, fileID string) error {
+	return readFileTextContext(context.Background(), app, fileID)
+}
+
+// readFileTextContext is readFileText that gives up, keeping nothing, when
+// ctx ends — the file is read again when the server is back.
+func readFileTextContext(ctx context.Context, app core.App, fileID string) error {
 	record, err := app.FindRecordById(filesCollection, fileID)
 	if err != nil {
 		return refusedUnlessStorage(nil, err)
@@ -398,44 +188,59 @@ func readFileText(app core.App, fileID string) error {
 		partial = fileTextPartialSize
 	case kind != "" && size > 0:
 		cut := false
-		text, cut, err = readStoredFileText(app, record, kind)
+		err = guardedError(app, "file text", func() (err error) {
+			text, cut, err = readStoredFileText(ctx, app, record, kind)
+			return err
+		})
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		status = fileTextStatusDone
 		if cut {
 			partial = fileTextPartialLength
 		}
 		if err != nil {
 			app.Logger().Info("leafen file text unreadable", "file", fileID, "kind", kind, "error", err)
-			status, text, partial = fileTextStatusFailed, "", ""
+			status, text, partial = fileTextStatusFailed, "", fileTextPartialUnread
 		}
 	}
-	if _, err := app.DB().NewQuery(`
-		INSERT INTO {{leafen_file_text_extracts}} ([[file_id]], [[workspace_id]], [[status]], [[text]], [[partial]], [[extracted_at]])
-		VALUES ({:fileId}, {:workspaceId}, {:status}, {:text}, {:partial}, {:now})
-		ON CONFLICT ([[file_id]]) DO NOTHING
-	`).Bind(dbx.Params{"fileId": fileID, "workspaceId": record.GetString("workspace"), "status": status, "text": text,
-		"partial": partial, "now": time.Now().UnixMilli()}).Execute(); err != nil {
+	if err := keepFileText(app, fileID, record.GetString("workspace"), status, text, partial); err != nil {
 		return err
 	}
 	if text == "" && partial == "" {
 		return nil
 	}
-	// The pages holding the file in a block, and the database pages whose
-	// file properties hold it.
+	// The pages holding the file in a file or PDF block, and the database
+	// pages whose file properties hold it, found by the file among the
+	// references every write of a block or a value keeps beside it
+	// (product_file_reference_schema.go): a read the size of the file's
+	// holders, where a look through the blocks and the values read every
+	// file block on the server and every file value of the workspace for
+	// each document read. Found by the file alone (+): the workspace's
+	// references are many, the file's few.
 	pages := []string{}
 	if err := app.DB().NewQuery(`
-		SELECT DISTINCT [[page_id]] FROM {{leafen_blocks}}
-		WHERE [[type]] IN ('file', 'pdf') AND json_extract([[content]], '$.fileId') = {:fileId}
-	`).Bind(dbx.Params{"fileId": fileID}).Column(&pages); err != nil {
+		SELECT DISTINCT [[block]].[[page_id]] FROM {{leafen_file_references}} [[reference]]
+		CROSS JOIN {{leafen_blocks}} [[block]] ON [[block]].[[id]] = [[reference]].[[owner_id]]
+		WHERE [[reference]].[[file_id]] = {:fileId} AND [[reference]].[[owner_kind]] = {:block}
+			AND [[block]].[[type]] IN ('file', 'pdf') AND json_extract([[block]].[[content]], '$.fileId') = {:fileId}
+	`).Bind(dbx.Params{"fileId": fileID, "block": productFileReferenceOwnerBlock}).Column(&pages); err != nil {
 		return err
 	}
 	rows := []string{}
 	if err := app.DB().NewQuery(`
-		SELECT DISTINCT [[stored]].[[row_id]] FROM {{leafen_database_row_values}} [[stored]]
-		WHERE [[stored]].[[workspace_id]] = {:workspaceId} AND [[stored]].[[type]] = 'files'
-			AND instr([[stored]].[[value]], {:fileId}) > 0 AND json_valid([[stored]].[[value]]) AND EXISTS (
+		SELECT DISTINCT [[stored]].[[row_id]] FROM {{leafen_file_references}} [[reference]]
+		CROSS JOIN {{leafen_database_row_values}} [[stored]] ON [[stored]].[[row_id]] = [[reference]].[[owner_id]]
+			AND [[stored]].[[property_id]] = [[reference]].[[property_id]]
+		WHERE [[reference]].[[file_id]] = {:fileId} AND +[[reference]].[[workspace_id]] = {:workspaceId}
+			AND [[reference]].[[owner_kind]] = {:rowValue}
+			AND [[stored]].[[workspace_id]] = {:workspaceId} AND [[stored]].[[type]] = 'files'
+			AND json_valid([[stored]].[[value]]) AND EXISTS (
 				SELECT 1 FROM json_each([[stored]].[[value]]) AS [[attachment]]
 				WHERE json_extract([[attachment]].[[value]], '$.fileId') = {:fileId})
-	`).Bind(dbx.Params{"fileId": fileID, "workspaceId": record.GetString("workspace")}).Column(&rows); err != nil {
+	`).Bind(dbx.Params{
+		"fileId": fileID, "workspaceId": record.GetString("workspace"), "rowValue": productFileReferenceOwnerRow,
+	}).Column(&rows); err != nil {
 		return err
 	}
 	if len(rows) > 0 {
@@ -451,9 +256,23 @@ func readFileText(app core.App, fileID string) error {
 	return nil
 }
 
+// keepFileText keeps what was read of a file, once — over a failure from
+// before failures said "unread", which is read again.
+func keepFileText(app core.App, fileID, workspaceID, status, text, partial string) error {
+	_, err := app.DB().NewQuery(`
+		INSERT INTO {{leafen_file_text_extracts}} ([[file_id]], [[workspace_id]], [[status]], [[text]], [[partial]], [[extracted_at]])
+		VALUES ({:fileId}, {:workspaceId}, {:status}, {:text}, {:partial}, {:now})
+		ON CONFLICT ([[file_id]]) DO UPDATE SET [[status]] = excluded.[[status]], [[text]] = excluded.[[text]],
+			[[partial]] = excluded.[[partial]], [[extracted_at]] = excluded.[[extracted_at]]
+		WHERE {{leafen_file_text_extracts}}.[[status]] = 'failed' AND {{leafen_file_text_extracts}}.[[partial]] = ''
+	`).Bind(dbx.Params{"fileId": fileID, "workspaceId": workspaceID, "status": status, "text": text,
+		"partial": partial, "now": time.Now().UnixMilli()}).Execute()
+	return err
+}
+
 // readStoredFileText copies a kept file to a temporary file, which the
 // readers need to seek in, and reads it.
-func readStoredFileText(app core.App, record *core.Record, kind string) (string, bool, error) {
+func readStoredFileText(ctx context.Context, app core.App, record *core.Record, kind string) (string, bool, error) {
 	fsys, err := app.NewFilesystem()
 	if err != nil {
 		return "", false, err
@@ -477,7 +296,47 @@ func readStoredFileText(app core.App, record *core.Record, kind string) (string,
 	if size > fileTextMaxSourceBytes {
 		return "", false, errors.New("the file is larger than its record says")
 	}
-	return extractFileText(kind, temporary, size)
+	if filetext.ReadsApart() {
+		return filetext.ExtractContext(ctx, kind, temporary, size)
+	}
+	// Read in the server itself, the file is named first: should it bring
+	// the server down, it is kept as unread when the server is back rather
+	// than read again (settleFileTextReadingMark).
+	mark := fileTextReadingMark(app)
+	if err := os.WriteFile(mark, []byte(record.Id), 0o600); err != nil {
+		return "", false, err
+	}
+	defer os.Remove(mark)
+	return filetext.ExtractContext(ctx, kind, temporary, size)
+}
+
+// fileTextReadingMark is where the file being read in the server is named.
+func fileTextReadingMark(app core.App) string {
+	return filepath.Join(leafenTempDir(app.DataDir()), "file-text-reading")
+}
+
+// settleFileTextReadingMark keeps a file whose reading the server stopped in
+// as unread.
+func settleFileTextReadingMark(app core.App) {
+	mark := fileTextReadingMark(app)
+	named, err := os.ReadFile(mark)
+	if err != nil {
+		return
+	}
+	fileID := strings.TrimSpace(string(named))
+	record, err := app.FindRecordById(filesCollection, fileID)
+	switch {
+	case storageFailure(err):
+		// The mark stays for the next start.
+		return
+	case err == nil:
+		app.Logger().Warn("leafen file text left unread: the server stopped while reading it", "file", fileID)
+		if err := keepFileText(app, fileID, record.GetString("workspace"), fileTextStatusFailed, "", fileTextPartialUnread); err != nil {
+			return
+		}
+	}
+	// A file that is gone needs no mark.
+	_ = os.Remove(mark)
 }
 
 // searchFileText is a file block's line and a document's words for a search

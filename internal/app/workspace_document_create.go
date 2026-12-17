@@ -6,14 +6,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
@@ -23,10 +25,12 @@ import (
 
 // The library's "새 문서": a blank
 // file of a type a document app starts from — the template its package
-// carries (manifest newFiles) — copied as the person into a page they may
-// change, at the end of it, by default their own private "문서" page, made
-// when they have none. The person then opens it with the app. One request
-// makes one document however often it is sent.
+// carries (manifest newFiles), or one a service's opener starts (installId's
+// place taken by "service": the office's Word, Excel, PowerPoint and Hangul
+// documents, service_file_openers.go) — copied as the person into a page
+// they may change, at the end of it, by default their own private "문서"
+// page, made when they have none. The person then opens it with the app or
+// the service. One request makes one document however often it is sent.
 
 var workspaceDocumentContentTypes = map[string]string{
 	".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -41,7 +45,28 @@ var errWorkspaceDocumentPageConflict = errors.New(errorCodeWorkspaceDocumentPage
 
 func registerWorkspaceDocumentCreateRoute(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+workspaceDocumentCreatePath, createWorkspaceDocumentRoute).
-		Bind(apis.BodyLimit(workspaceDocumentCreateMaxBodyBytes))
+		Bind(requestBodyLimit(workspaceDocumentCreateMaxBodyBytes))
+}
+
+// workspaceDocumentCreateProblem is why a document can't be made as asked.
+func workspaceDocumentCreateProblem(input workspaceDocumentCreateInput) string {
+	if problem := firstNonempty(newIDBytesProblem("requestId", input.RequestID, 128),
+		textFieldProblem("installId", input.InstallID, maxGraphIdentifierLength, false), textFieldProblem("service", input.Service, maxGraphIdentifierLength, false),
+		textFieldProblem("opener", input.Opener, maxGraphIdentifierLength, true)); problem != "" {
+		return problem
+	}
+	switch {
+	case (input.InstallID == "") == (input.Service == ""):
+		return "installId names the app, or service the service, whose blank file the document starts from: one of the two"
+	case workspaceDocumentContentTypes[input.Type] == "":
+		return fmt.Sprintf("type is one of %s, not %.80q", strings.Join(slices.Sorted(maps.Keys(workspaceDocumentContentTypes)), ", "), input.Type)
+	case input.Name == "" || utf8.RuneCountInString(input.Name) > workspaceDocumentNameRunes || strings.ContainsAny(input.Name, "/\\\r\n"):
+		return fmt.Sprintf("name is the file's name, 1 to %d characters on one line without slashes", workspaceDocumentNameRunes)
+	case input.PageID == "" && input.HomeTitle == "":
+		return "pageId and homeTitle are both empty: pageId is the page the document goes on, homeTitle the name of the page made for it"
+	}
+	return firstNonempty(identifierFieldProblem("pageId", input.PageID, maxGraphIdentifierLength, false),
+		textFieldProblem("homeTitle", input.HomeTitle, workspaceDocumentHomeTitleRunes, false), queryPathProblem)
 }
 
 func createWorkspaceDocumentRoute(event *core.RequestEvent) error {
@@ -52,16 +77,18 @@ func createWorkspaceDocumentRoute(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := workspaceDocumentCreateInput{}
 	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceDocumentCreateInvalid, "Check the new document.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceDocumentCreateInvalid, refusalMessage("Check the new document.", bodyRefusalReason("new document", err)))
 	}
 	input.RequestID, input.InstallID, input.Opener = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.InstallID), strings.TrimSpace(input.Opener)
+	input.Service = strings.TrimSpace(input.Service)
 	input.Type, input.PageID = strings.ToLower(strings.TrimSpace(input.Type)), strings.TrimSpace(input.PageID)
 	input.Name, input.HomeTitle = strings.TrimSpace(input.Name), strings.TrimSpace(input.HomeTitle)
-	if workspaceID == "" || input.RequestID == "" || len(input.RequestID) > 128 || input.InstallID == "" || input.Opener == "" ||
+	if workspaceID == "" || input.RequestID == "" || len(input.RequestID) > 128 || (input.InstallID == "") == (input.Service == "") || input.Opener == "" ||
+		len(input.InstallID) > maxGraphIdentifierLength || len(input.Service) > maxGraphIdentifierLength ||
 		workspaceDocumentContentTypes[input.Type] == "" || input.Name == "" || utf8.RuneCountInString(input.Name) > workspaceDocumentNameRunes ||
 		len(input.PageID) > maxGraphIdentifierLength || (input.PageID == "" && input.HomeTitle == "") ||
 		utf8.RuneCountInString(input.HomeTitle) > workspaceDocumentHomeTitleRunes || strings.ContainsAny(input.Name, "/\\\r\n") {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceDocumentCreateInvalid, "Check the new document.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceDocumentCreateInvalid, refusalMessage("Check the new document.", workspaceDocumentCreateProblem(input)))
 	}
 	if _, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID); err != nil {
 		if isPermissionDenied(err) {
@@ -69,7 +96,7 @@ func createWorkspaceDocumentRoute(event *core.RequestEvent) error {
 		}
 		return workspaceDocumentsFailure(event, err)
 	}
-	template, found, err := workspaceDocumentTemplate(event.App, user.Id, input)
+	template, found, err := workspaceDocumentTemplate(event.Request.Context(), event.App, user.Id, input)
 	if err != nil {
 		return workspaceDocumentsFailure(event, err)
 	}
@@ -125,9 +152,20 @@ func createWorkspaceDocumentRoute(event *core.RequestEvent) error {
 	}})
 }
 
-// workspaceDocumentTemplate reads the blank file the app the person may use
-// starts documents of the type from.
-func workspaceDocumentTemplate(app core.App, userID string, input workspaceDocumentCreateInput) ([]byte, bool, error) {
+// workspaceDocumentTemplate reads the blank file the app the person may use,
+// or the service, starts documents of the type from.
+func workspaceDocumentTemplate(ctx context.Context, app core.App, userID string, input workspaceDocumentCreateInput) ([]byte, bool, error) {
+	if input.Service != "" {
+		made, found, err := serviceNewFileFor(ctx, app, userID, input.Service, input.Opener, input.Type)
+		if err != nil || !found {
+			return nil, false, err
+		}
+		data, err := made.Template(ctx, userID)
+		if err != nil || len(data) == 0 || len(data) > workspaceDocumentTemplateMaxBytes {
+			return nil, false, errors.Join(errors.New("the service's blank file can't be read"), err)
+		}
+		return data, true, nil
+	}
 	apps, err := usableApps(app, userID)
 	if err != nil {
 		return nil, false, err

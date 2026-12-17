@@ -1,0 +1,117 @@
+/* An app on the app platform's row in Server admin › Apps: under its name,
+   what it uses and who may use it, each label in its own column and its
+   value beside it, as a page plugin's row says who may use it. */
+
+/* A sample's name, cut short before its mark beside it. */
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.reach {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-column: 2 / -1;
+  align-items: center;
+  gap: 4px 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.title {
+  color: var(--text-tertiary);
+}
+
+/* Under who may use it, in its column. */
+.pages {
+  grid-column: 2;
+}
+
+.reach [data-app-select] {
+  --select-height: 24px;
+}
+
+/* Narrow, as a page plugin's row: under the app's name, each label over its value. */
+@media (max-width: 599px) {
+  .reach {
+    grid-column: 2;
+  }
+}
+
+@container settings (max-width: 600px) {
+  .reach {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    grid-column: 2;
+    gap: 2px;
+  }
+}
+
+/* The groups window's list and the calls window's table, within its width. */
+
+.groups {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px 0;
+  margin-inline: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.calls {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.calls th,
+.calls td {
+  padding-block: 4px;
+  padding-inline: 0 8px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.calls th {
+  color: var(--text-tertiary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* The time and the person break between their words and the answer not at all; the path takes what is left. */
+.calls td:first-child,
+.calls td:nth-child(2) {
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+.calls td:last-child {
+  white-space: nowrap;
+}
+
+.callsScroll {
+  max-height: 360px;
+  overflow: auto;
+}
+
+/* An endpoint in the app's window: its name and address, and for a public
+   one the switch that opens it, apart from the next. */
+.endpoint {
+  margin: 8px 0 12px;
+}
+
+.endpoint > p {
+  margin: 0 0 4px;
+}

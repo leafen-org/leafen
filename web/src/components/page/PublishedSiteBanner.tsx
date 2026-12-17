@@ -4,6 +4,7 @@ import { GlobeIcon, Settings } from "@/icons/leafen";
 import { WarningIcon } from "@/icons/leafen/automationIcons";
 import { addressReach } from "@/lib/addressReach";
 import { serverUrl } from "@/lib/serverOrigin";
+import { serverComputerContext } from "@/lib/serverComputer";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { CONNECTION_POLICIES_CHANGED_EVENT, readWorkspaceConnectionPolicies } from "@/lib/workspaceConnectionPolicies";
 import { listWorkspacePublicContent } from "@/lib/workspacePublicContent";
@@ -151,7 +152,7 @@ function NotOutside({ origin }: { origin: string }) {
   return (
     <span className={styles.notOutside} data-published-not-outside={reach}>
       <WarningIcon size="tiny" aria-hidden="true" className={styles.notOutsideIcon} />
-      {t(reach === "home" ? "siteReach.home" : "siteReach.loopback")}
+      {reach === "home" ? t("siteReach.home") : t("siteReach.loopback", { context: serverComputerContext() })}
     </span>
   );
 }

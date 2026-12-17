@@ -62,6 +62,9 @@ type databaseRelationPairPayload struct {
 	// the properties made in it (database_new_property_hiding.go).
 	PageID      string   `json:"pageId,omitempty"`
 	PropertyIDs []string `json:"propertyIds,omitempty"`
+	// RowsBy is whom the changed rows are by when the change had no writer:
+	// a form's answer's respondent, or "익명" (contentGraphRowsBy).
+	RowsBy string `json:"rowsBy,omitempty"`
 }
 
 type databaseRelationPairWork struct {

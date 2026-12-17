@@ -1,0 +1,38 @@
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index f7ac6a8..43bffc3 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -672,6 +672,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Red Text" => "빨강 텍스트",
+         "Red Border" => "빨강 테두리",
+         "Sheet name|Sheet{n}" => "시트{n}",
++        "OK" => "확인",
++        "Cancel" => "취소",
++        "New Name" => "새 이름",
++        "Edit Name" => "이름 편집",
++        "Name:" => "이름:",
++        "Scope (Workbook or sheet name):" => "범위(Workbook 또는 시트 이름):",
++        "Comment:" => "메모:",
++        "Refers to:" => "참조:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/zh.rs b/crates/ui-egui/src/i18n/zh.rs
+index 738c19d..d314edf 100644
+--- a/crates/ui-egui/src/i18n/zh.rs
++++ b/crates/ui-egui/src/i18n/zh.rs
+@@ -655,6 +655,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "浅红色填充",
+         "Red Text" => "红色文本",
+         "Red Border" => "红色边框",
++        "OK" => "确定",
++        "Cancel" => "取消",
++        "New Name" => "新建名称",
++        "Edit Name" => "编辑名称",
++        "Name:" => "名称:",
++        "Scope (Workbook or sheet name):" => "范围(Workbook 或工作表名称):",
++        "Comment:" => "备注:",
++        "Refers to:" => "引用位置:",
+         _ => return None,
+     })
+ }

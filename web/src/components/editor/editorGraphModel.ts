@@ -5,9 +5,14 @@ import { databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import type {
   ContentGraph, GraphBlock, GraphBlockType, GraphDatabaseContainer, GraphOperation, GraphViewType,
 } from "@/contentGraph";
-import { editorBlockChildren, editorBlockChildrenNow, editorBlockNeighbors, editorDescendantIds, newBlockPlace, siblingPlace } from "./editorBlockIndex";
+import {
+  editorBlockChildren, editorBlockChildrenNow, editorBlockNeighbors, editorDescendantIds, newBlockPlace, newBlockPlaces, siblingPlace,
+} from "./editorBlockIndex";
+import { editorBlockMoves, moveEditorBlock } from "./editorBlockMoves";
+import { holdsNoBlocks } from "./leafBlockLines";
 
 export { editorBlockById, editorBlockChildren, editorBlockNeighbors, editorDescendantIds } from "./editorBlockIndex";
+export { editorBlockMoves, moveEditorBlock } from "./editorBlockMoves";
 export { duplicateEditorBlocks, editorSelectionRoots } from "./editorBlockCopies";
 export { applyEditorBlockChanges } from "./editorGraphChanges";
 
@@ -173,6 +178,13 @@ export function insertEditorChildBlock(
 /** How many tabs a new tab block starts with ("탭 1–3"). */
 const NEW_TAB_BLOCK_TABS = 3;
 
+/** New blocks one after another in a parent that holds none yet. */
+export function newBlocksIn(parentId: string, count: number, type: GraphBlockType, content: () => Record<string, unknown>): GraphBlock[] {
+  const ids = Array.from({ length: count }, () => newId());
+  const places = newBlockPlaces(undefined, undefined, count);
+  return ids.map((id, index) => ({ id, parentId, afterId: ids[index - 1] ?? null, position: places?.[index] ?? siblingPlace(index, id), type, content: content() }));
+}
+
 function addEditorTabItems(graph: ContentGraph, parentId: string, count: number) {
   let nextGraph = graph;
   const items: GraphBlock[] = [];
@@ -216,18 +228,7 @@ function emptyTableCells(width: number) {
 /** A new simple table's columns and rows, as "/표" makes it (3×3). */
 export const NEW_TABLE_SIZE = 3;
 
-function addEditorTableRows(graph: ContentGraph, tableId: string, width: number) {
-  let nextGraph = graph;
-  const rows: GraphBlock[] = [];
-  const operations: GraphOperation[] = [];
-  for (let index = 0; index < NEW_TABLE_SIZE; index++) {
-    const row = insertEditorChildBlock(nextGraph, tableId, "table_row", { cells: emptyTableCells(width) });
-    nextGraph = row.graph;
-    rows.push(row.block);
-    operations.push(...row.operations);
-  }
-  return { graph: nextGraph, rows, operations };
-}
+const newTableRows = (tableId: string, width: number) => newBlocksIn(tableId, NEW_TABLE_SIZE, "table_row", () => ({ cells: emptyTableCells(width) }));
 
 /** A new simple table: empty cells, no header row or column. */
 export function insertEditorTableBlock(
@@ -242,12 +243,12 @@ export function insertEditorTableBlock(
     hasRowHeader: content.hasRowHeader === true,
     ...(Array.isArray(content.columnWidths) ? { columnWidths: content.columnWidths } : {}),
   });
-  const table = addEditorTableRows(container.graph, container.block.id, width);
+  const rows = newTableRows(container.block.id, width);
   return {
     block: container.block,
-    rows: table.rows,
-    graph: table.graph,
-    operations: [...container.operations, ...table.operations],
+    rows,
+    graph: { ...container.graph, blocks: [...container.graph.blocks, ...rows] },
+    operations: [...container.operations, ...rows.map((block): GraphOperation => ({ kind: "upsertBlock", block }))],
   };
 }
 
@@ -257,26 +258,21 @@ export function changeEditorBlocksToTables(
   columnWidths: (blockId: string) => readonly number[] | undefined = () => undefined,
 ) {
   const selected = new Set(blockIds);
-  let nextGraph = graph;
-  const operations: GraphOperation[] = [];
-  for (const source of graph.blocks.filter((block) => selected.has(block.id) && block.type !== "table")) {
-    if (editorBlockChildren(nextGraph, source.id).length > 0) continue;
-    const widths = columnWidths(source.id);
-    const container: GraphBlock = {
-      ...source,
-      type: "table",
-      content: { tableWidth: NEW_TABLE_SIZE, hasColumnHeader: false, hasRowHeader: false, ...(widths ? { columnWidths: [...widths] } : {}) },
-    };
-    nextGraph = {
-      ...nextGraph,
-      blocks: nextGraph.blocks.map((block) => block.id === source.id ? container : block),
-    };
-    operations.push({ kind: "upsertBlock", block: container });
-    const table = addEditorTableRows(nextGraph, container.id, NEW_TABLE_SIZE);
-    nextGraph = table.graph;
-    operations.push(...table.operations);
-  }
-  return { graph: nextGraph, operations };
+  const tables = graph.blocks.filter((block) => selected.has(block.id) && block.type !== "table" && !editorBlockChildrenNow(graph, block.id).length)
+    .map((source) => {
+      const widths = columnWidths(source.id);
+      const container: GraphBlock = {
+        ...source,
+        type: "table",
+        content: { tableWidth: NEW_TABLE_SIZE, hasColumnHeader: false, hasRowHeader: false, ...(widths ? { columnWidths: [...widths] } : {}) },
+      };
+      return { container, rows: newTableRows(source.id, NEW_TABLE_SIZE) };
+    });
+  const containers = new Map(tables.map(({ container }) => [container.id, container]));
+  return {
+    graph: { ...graph, blocks: [...graph.blocks.map((block) => containers.get(block.id) ?? block), ...tables.flatMap(({ rows }) => rows)] },
+    operations: tables.flatMap(({ container, rows }) => [container, ...rows]).map((block): GraphOperation => ({ kind: "upsertBlock", block })),
+  };
 }
 
 /** A tab added to a tab block, empty as "+" adds it. */
@@ -364,7 +360,7 @@ export function changeEditorBlockTypes(
     graph.blocks.filter((block) => block.type === "table" && ids.has(block.id)).map((block) => block.id),
   );
   for (const block of changed) removed.delete(block.id);
-  return {
+  const turned: { graph: ContentGraph; operations: GraphOperation[] } = {
     graph: {
       ...graph,
       blocks: graph.blocks.filter((block) => !removed.has(block.id))
@@ -376,6 +372,15 @@ export function changeEditorBlockTypes(
       ...[...removed].map((blockId) => ({ kind: "deleteBlock", deletion: { blockId } }) as GraphOperation),
     ],
   };
+  if (type === "child_page" || !holdsNoBlocks(type)) return turned;
+  // A block turned into one that holds no blocks (code, a block equation) lets its own go, each right after it where
+  // it stands, the last first so no move's anchor has moved; a page keeps them as its content.
+  const moves = editorBlockMoves(turned.graph);
+  for (const leaf of changed) {
+    for (const child of moves.children(leaf.id).reverse()) moves.move(child, moves.parentOf(leaf.id) ?? null, leaf.id);
+  }
+  const { graph: moved, operations } = moves.done();
+  return { graph: moved, operations: [...turned.operations, ...operations] };
 }
 
 export function changeEditorBlocksToTabs(
@@ -383,44 +388,35 @@ export function changeEditorBlocksToTabs(
   blockIds: readonly string[],
 ) {
   const ids = new Set(blockIds);
-  const sources = graph.blocks.filter((block) => ids.has(block.id) && block.type !== "tab");
-  let nextGraph = graph;
-  const operations: GraphOperation[] = [];
-  const transfers: Array<{ source: GraphBlock; item: GraphBlock }> = [];
-
-  for (const source of sources) {
-    const directChildren = editorBlockChildren(nextGraph, source.id);
+  // Each block becomes the tab block, what it held going into its one tab; one that held nothing gets an empty line there.
+  const turns = graph.blocks.filter((block) => ids.has(block.id) && block.type !== "tab").map((source) => {
     const { label: _label, ...content } = source.content;
-    const container = { ...source, type: "tab" as const, content };
-    nextGraph = {
-      ...nextGraph,
-      blocks: nextGraph.blocks.map((candidate) => candidate.id === source.id ? container : candidate),
+    const held = editorBlockChildren(graph, source.id), last = held.at(-1), item = newId();
+    const [body] = held.length ? [] : newBlocksIn(item, 1, "paragraph", () => ({}));
+    return {
+      source, held, body, container: { ...source, type: "tab" as const, content },
+      item: { id: item, parentId: source.id, afterId: last?.id ?? null, type: "paragraph", content: {},
+        position: newBlockPlace(last, undefined) ?? siblingPlace(held.length, item) } as GraphBlock,
     };
-    operations.push({ kind: "upsertBlock", block: container });
-
-    const itemResult = insertEditorChildBlock(nextGraph, source.id, "paragraph", {});
-    nextGraph = itemResult.graph;
-    operations.push(...itemResult.operations);
-    transfers.push({ source, item: itemResult.block });
-
-    if (directChildren.length === 0) {
-      const bodyResult = insertEditorChildBlock(nextGraph, itemResult.block.id, "paragraph", {});
-      nextGraph = bodyResult.graph;
-      operations.push(...bodyResult.operations);
-      continue;
+  });
+  const containers = new Map(turns.map(({ container }) => [container.id, container]));
+  const moves = editorBlockMoves({ ...graph, blocks: [
+    ...graph.blocks.map((block) => containers.get(block.id) ?? block),
+    ...turns.flatMap(({ item, body }) => body ? [item, body] : [item]),
+  ] });
+  const operations: GraphOperation[] = [];
+  for (const { container, item, body, held } of turns) {
+    for (const block of [{ ...container, parentId: moves.parentOf(container.id) ?? null }, item, ...(body ? [body] : [])]) {
+      operations.push({ kind: "upsertBlock", block });
     }
-
     let afterId: string | null = null;
-    for (const child of directChildren) {
-      const moved = moveEditorBlock(nextGraph, child.id, itemResult.block.id, afterId);
-      if (!moved) continue;
-      nextGraph = moved.graph;
-      operations.push(...moved.operations);
+    for (const child of held) {
+      if (!moves.move(child.id, item.id, afterId)) continue;
+      operations.push({ kind: "moveBlock", move: { blockId: child.id, parentId: item.id, afterId } });
       afterId = child.id;
     }
   }
-
-  return { graph: nextGraph, operations, transfers };
+  return { graph: moves.done().graph, operations, transfers: turns.map(({ source, item }) => ({ source, item })) };
 }
 
 // editorSelectionOwnsDatabase reports whether blocks, or blocks under them,
@@ -449,35 +445,5 @@ export function removeEditorBlocks(graph: ContentGraph, blockIds: readonly strin
     graph: { ...graph, blocks: graph.blocks.filter((block) => !removed.has(block.id)) },
     operations: [...removed].map((blockId) => ({ kind: "deleteBlock",
       deletion: syncedCopiesGo?.has(blockId) ? { blockId, syncedCopiesGo: true } : { blockId } }) as GraphOperation),
-  };
-}
-
-export function moveEditorBlock(
-  graph: ContentGraph,
-  blockId: string,
-  parentId: string | null,
-  afterId: string | null,
-) {
-  const descendants = editorDescendantIds(graph, [blockId]);
-  if ((parentId && descendants.has(parentId)) || afterId === blockId) return null;
-  const block = graph.blocks.find((candidate) => candidate.id === blockId);
-  if (!block) return null;
-  const remaining = editorBlockChildren(graph, parentId).filter((candidate) => candidate.id !== blockId);
-  const insertionIndex = afterId === null
-    ? 0
-    : Math.max(0, remaining.findIndex((candidate) => candidate.id === afterId) + 1);
-  remaining.splice(insertionIndex, 0, { ...block, parentId, afterId });
-  const positions = new Map(remaining.map((candidate, index) => [candidate.id, siblingPlace(index, candidate.id)]));
-  const next = { ...block, parentId, afterId, position: positions.get(block.id) ?? block.position };
-  return {
-    graph: {
-      ...graph,
-      blocks: graph.blocks.map((candidate) => {
-        if (candidate.id === blockId) return next;
-        const position = positions.get(candidate.id);
-        return position ? { ...candidate, position } : candidate;
-      }),
-    },
-    operations: [{ kind: "moveBlock", move: { blockId, parentId, afterId } }] as GraphOperation[],
   };
 }

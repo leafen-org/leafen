@@ -1,17 +1,24 @@
 import { type ComponentProps, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { asPartOfStep } from "@/components/editor/pageUndo";
 import { X } from "@/icons/leafen";
 import { backOverGoneStep, useHistoryReach } from "@/lib/historyReach";
 import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
 import type { Page, Session } from "@/types";
 import { followFreshPageEdits, freshPageGoes, isFreshPage, leaveFreshPage } from "./freshPages";
 import { endPageDraft, usePageDraft } from "./pageDrafts";
+import { useDraftPageLeaving } from "./draftPageLeaving";
 import { TopBar } from "./TopBar";
 import styles from "./PageDraftBar.module.css";
 
-/** The open page's bar: its own (TopBar), or, for a draft, ✕ alone (pageDrafts.ts). */
+/**
+ * The open page's bar: its own (TopBar), or, for a draft, ✕ alone
+ * (pageDrafts.ts). A page "새로 › 페이지" made goes as it is left with
+ * nothing in it (draftPageLeaving.ts).
+ */
 export function PageBar(props: ComponentProps<typeof TopBar>) {
   const draft = usePageDraft(props.page?.id);
+  useDraftPageLeaving(props.page, props.session, props.onTrashChange, props.pages);
   return draft && props.page && props.session
     ? <PageDraftBar page={props.page} session={props.session} onTrashChange={props.onTrashChange} />
     : <TopBar {...props} />;
@@ -41,7 +48,7 @@ function PageDraftBar({ page, session, onTrashChange }: {
   const close = () => {
     const from = endPageDraft(page.id), goes = freshPageGoes(page);
     if (isFreshPage(page.id) && onTrashChange) {
-      void leaveFreshPage(session, page, (made) => onTrashChange(made, true, new AbortController().signal)).catch(() => undefined);
+      void leaveFreshPage(session, page, (made) => asPartOfStep(() => onTrashChange(made, true, new AbortController().signal))).catch(() => undefined);
     }
     if (reach.back) {
       if (goes && from) backOverGoneStep(from); else window.history.back();

@@ -3,9 +3,7 @@
 package app
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -15,9 +13,10 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/approoms"
 )
 
 // Public guests (docs/app-platform.md 9, T9): when an administrator lets an
@@ -50,15 +49,12 @@ type appGuestSession struct {
 type appGuestSessions struct {
 	mu       sync.Mutex
 	sessions map[string]appGuestSession
-	opening  *appRelayLimits
+	// opening counts the links opened, 30 a minute, by where they are opened
+	// from (request_limit_holders.go).
+	opening *requestHolderLimiter
 }
 
-var appGuests = &appGuestSessions{sessions: map[string]appGuestSession{}, opening: newAppRelayLimits(30, 1000)}
-
-func appGuestTokenHash(token string) string {
-	digest := sha256.Sum256([]byte("leafen-app-guest\x00" + token))
-	return hex.EncodeToString(digest[:])
-}
+var appGuests = &appGuestSessions{sessions: map[string]appGuestSession{}, opening: newRequestHolderLimiter(30, time.Minute)}
 
 func appGuestsEnabled(app core.App, installID string) bool {
 	var enabled int
@@ -87,7 +83,7 @@ func makeAppGuestLink(app core.App, install storedAppInstall, manifest appManife
 	expires := now.Add(time.Duration(minutes) * time.Minute)
 	if err := app.RunInTransaction(func(tx core.App) error {
 		if _, err := tx.DB().Insert("leafen_app_guest_links", dbx.Params{
-			"id": linkID, "install_id": install.ID, "tenancy": tenancy, "room": room, "token_hash": appGuestTokenHash(token),
+			"id": linkID, "install_id": install.ID, "tenancy": tenancy, "room": room, "token_hash": approoms.GuestTokenHash(token),
 			"created_by": personID, "created": now.UnixMilli(), "expires_at": expires.UnixMilli(),
 		}).Execute(); err != nil {
 			return err
@@ -96,7 +92,7 @@ func makeAppGuestLink(app core.App, install storedAppInstall, manifest appManife
 	}); err != nil {
 		return appGuestLinkMade{}, err
 	}
-	return appGuestLinkMade{ID: linkID, URL: origin + "/app-guest#token=" + token, ExpiresAt: expires.UnixMilli()}, nil
+	return appGuestLinkMade{ID: linkID, URL: origin + pagesAddress("/app-guest") + "#token=" + token, ExpiresAt: expires.UnixMilli()}, nil
 }
 
 // openAppGuestSession turns a link's token into a guest session, unless the
@@ -111,7 +107,7 @@ func openAppGuestSession(app core.App, token, address string, now time.Time) (ap
 		RevokedAt int64  `db:"revoked_at"`
 	}{}
 	if err := app.DB().NewQuery(`SELECT [[id]], [[install_id]], [[tenancy]], [[room]], [[expires_at]], [[revoked_at]] FROM {{leafen_app_guest_links}}
-		WHERE [[token_hash]] = {:hash}`).Bind(dbx.Params{"hash": appGuestTokenHash(token)}).One(&link); err != nil ||
+		WHERE [[token_hash]] = {:hash}`).Bind(dbx.Params{"hash": approoms.GuestTokenHash(token)}).One(&link); err != nil ||
 		link.RevokedAt != 0 || link.ExpiresAt <= now.UnixMilli() {
 		return appGuestSessionWire{}, refusedUnlessStorage(errAppGuestRefused, err)
 	}
@@ -233,7 +229,7 @@ func loadAppGuestLinksMadeBy(app core.App, installID, maker string, after timeID
 func registerAppGuestRoutes(event *core.ServeEvent) {
 	appStopCleanups = append(appStopCleanups, func(installID string) { endAppGuests(installID, "") })
 	appRemovalCleanups = append(appRemovalCleanups, func(installID string) { endAppGuests(installID, "") })
-	limit := apis.BodyLimit(appPlatformInputMaxBytes)
+	limit := requestBodyLimit(appPlatformInputMaxBytes)
 	event.Router.GET(apiRoot+appPlatformGuestsReadPath, guestsAdminRoute(false))
 	event.Router.PUT(apiRoot+appPlatformGuestsSetPath, guestsAdminRoute(true)).Bind(limit)
 	event.Router.POST(apiRoot+appPlatformGuestLinkRevokePath, revokeAppGuestLinkRoute).Bind(limit)
@@ -244,7 +240,7 @@ func registerAppGuestRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformMyGuestsPath, myAppGuestsRoute)
 	event.Router.POST(apiRoot+appPlatformMyGuestReportPath, reportMyAppGuestRoute).Bind(limit)
 	event.Router.POST(apiRoot+appPlatformGuestReportPath, reportAppGuestRoute).Bind(limit)
-	event.Router.POST(apiRoot+appPlatformGuestSessionPath, openAppGuestSessionRoute).Bind(apis.BodyLimit(4096))
+	event.Router.POST(apiRoot+appPlatformGuestSessionPath, openAppGuestSessionRoute).Bind(requestBodyLimit(4096))
 	event.Router.POST(apiRoot+appPlatformGuestRoomTicketPath, guestRoomTicketRoute).Bind(limit)
 	event.Router.POST(apiRoot+appPlatformGuestKVPath, guestKVRoute).Bind(limit)
 	registerAppAdminWindowRoutes(event)
@@ -372,11 +368,9 @@ func makeAppGuestLinkRoute(event *core.RequestEvent) error {
 }
 
 func openAppGuestSessionRoute(event *core.RequestEvent) error {
-	release, admitted := appGuests.opening.admit("guest-open", event.RealIP(), time.Now())
-	if !admitted {
+	if admitted, _ := appGuests.opening.admit(requestAddressHolders(event), time.Now()); !admitted {
 		return apiError(event, http.StatusTooManyRequests, errorCodeAppRelayLimited, "Too many tries; wait a minute.")
 	}
-	release()
 	input := appGuestSessionInput{}
 	if err := json.NewDecoder(io.LimitReader(event.Request.Body, 4096)).Decode(&input); err != nil || !strings.HasPrefix(input.Token, "lgl_") {
 		return apiError(event, http.StatusNotFound, errorCodeAppGuestRefused, "This link isn't valid.")
@@ -447,7 +441,7 @@ func guestKVRoute(event *core.RequestEvent) error {
 	if err := json.NewDecoder(io.LimitReader(event.Request.Body, appPlatformInputMaxBytes)).Decode(&request); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeAppKVRefused, refusalMessage("Send a store command.", bodyRefusalReason("store command", err)))
 	}
-	result, err := runAppKV(manifest, install.ID, guest.Tenancy, "guest:"+appGuestTokenHash(guestToken)[:16], request, time.Now())
+	result, err := runAppKV(manifest, install.ID, guest.Tenancy, approoms.GuestName(guestToken), request, time.Now())
 	switch {
 	case err == nil:
 		return event.JSON(http.StatusOK, appKVResult{Result: result})

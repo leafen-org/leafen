@@ -7,3 +7,5 @@ web/src/locales/ko/_meta.json merge=union
 # A source put out with git archive carries its commit and its time
 # (internal/app/server_build.go).
 internal/app/build_stamp/archive.txt export-subst
+# The Korean dictionary's table of made words is packed bytes, never text.
+internal/searchengine/korean_made.table binary

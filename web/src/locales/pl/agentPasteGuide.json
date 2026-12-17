@@ -1,28 +1,40 @@
 {
   "region": "Jak wkleić tekst do agenta",
-  "scenes": [
+  "steps": [
     {
       "title": "Skopiuj tekst",
-      "caption": "W Leafen opcja „Skopiuj tekst” kopiuje tekst z jednorazowym kodem do połączenia."
+      "caption": "„Kopiuj tekst” kopiuje tekst, który przekażesz agentowi. Nie musisz go czytać."
     },
     {
-      "title": "Wklej go do agenta",
-      "caption": "Wklej go do agenta, takiego jak Claude Code lub Codex, i naciśnij Enter."
+      "title": "Wklej do czatu",
+      "caption": "Wklejasz go do czatu z agentem AI, który działa na Twoim komputerze, i wysyłasz."
     },
     {
-      "title": "Zezwól na uruchomienie",
-      "caption": "Agent samodzielnie doda Leafen. Gdy zapyta, czy uruchomić polecenie, wybierz „Yes”."
+      "title": "Zezwól",
+      "caption": "Gdy agent zapyta, czy może, zezwalasz mu. Niektóre aplikacje mają tam przycisk „Tak”."
     },
     {
       "title": "Połączono",
-      "caption": "Gdy Leafen pokaże nazwę agenta, połączenie jest nawiązane."
+      "caption": "Gdy Leafen pokaże „Połączono” z nazwą Twojego agenta, gotowe."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Połączę się z Leafen. Najpierw wymienię jednorazowy kod na klucz.",
-    "agentDone": "Połączono z Leafen. Jak chcesz zacząć: przenieść tu swoją przestrzeń roboczą Notion czy zacząć od pustej przestrzeni roboczej?",
-    "agentDoneConnected": "Połączono z Leafen. Możesz go teraz używać w tej rozmowie."
+    "agentName": "Mój agent AI",
+    "agentGreeting": "W czym mogę pomóc?",
+    "writeHint": "Napisz wiadomość",
+    "paste": "Wklej",
+    "pasted": "Połącz się z moim Leafen.",
+    "agentBegins": "Połączę się z Leafen.",
+    "agentAsks": "Czy mogę dodać Leafen?",
+    "allow": "Zezwól",
+    "allowed": "Zezwolono",
+    "agentConnected": "Połączono z Leafen."
   },
-  "shows": "Po wklejeniu tekstu do agenta połączenie wygląda tak"
+  "shows": "Po wklejeniu tekstu do agenta połączenie wygląda tak",
+  "tried": "Wypróbowano z aplikacją Claude (karta Code), Claude Code i Codex.",
+  "chatOnly": {
+    "otherWays": "Aplikacja, która tylko czatuje, nie może połączyć się sama: połącz ją w <way>„{{ways}}”</way>.",
+    "publicAddress": "Aplikacja, która tylko czatuje, nie może połączyć się sama: potrzebuje najpierw <way>publicznego adresu</way>."
+  }
 }

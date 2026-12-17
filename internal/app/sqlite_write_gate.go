@@ -189,7 +189,7 @@ func (gate *writeConnectionGate) waitEnd(by time.Time) (time.Time, bool) {
 // Connect lends the connection to one who asks, once those who asked before
 // have had it, by the end of their wait.
 func (gate *writeConnectionGate) Connect(ctx context.Context) (driver.Conn, error) {
-	by := time.Now().Add(writeConnectionWait)
+	by := time.Now().Add(writeConnectionWaitNow())
 	if deadline, ok := ctx.Deadline(); ok {
 		by = deadline
 	}
@@ -268,14 +268,19 @@ func (gate *writeConnectionGate) lend(end time.Time) (driver.Conn, error) {
 			return nil, err
 		}
 		conn = opened
+		if err := besideServerAsksOften(conn); err != nil {
+			_ = conn.Close()
+			gate.giveBack(false)
+			return nil, err
+		}
 	}
-	holder := &writeConnectionHolder{gate: gate, conn: conn}
+	holder := &writeConnectionHolder{gate: gate, conn: conn, end: end}
 	gate.mu.Lock()
 	gate.conn = conn
 	gate.holder = holder
 	gate.mu.Unlock()
 	// One that hardly waited keeps the connection's own wait.
-	if left := time.Until(end); sqliteBusyTimeout-left > writeConnectionWaitSlack {
+	if left := time.Until(end); !besideServer && sqliteBusyTimeout-left > writeConnectionWaitSlack {
 		holder.shortened = true
 		if err := conn.setBusyTimeout(max(left, 0)); err != nil {
 			holder.bad = true
@@ -342,6 +347,7 @@ func (conn *statementCachingConn) setBusyTimeout(wait time.Duration) error {
 type writeConnectionHolder struct {
 	gate      *writeConnectionGate
 	conn      *statementCachingConn
+	end       time.Time // when its wait for the database's write lock ends
 	shortened bool
 	bad       bool
 	done      bool
@@ -411,56 +417,24 @@ func (holder *writeConnectionHolder) prepared(stmt driver.Stmt, err error) (driv
 	return &writeConnectionStatement{Stmt: stmt, holder: holder}, nil
 }
 
-// writeConnectionStatement is a statement prepared on the write connection,
-// run as its holder runs the rest (statementContext).
-type writeConnectionStatement struct {
-	driver.Stmt
-	holder *writeConnectionHolder
-}
-
-func (stmt *writeConnectionStatement) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
-	execer, ok := stmt.Stmt.(driver.StmtExecContext)
-	if !ok {
-		return stmt.Stmt.Exec(statementValues(args)) //nolint:staticcheck // a driver without contexts
-	}
-	result, err := execer.ExecContext(stmt.holder.statementContext(ctx), args)
-	return result, stmt.holder.noted(err)
-}
-
-func (stmt *writeConnectionStatement) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
-	queryer, ok := stmt.Stmt.(driver.StmtQueryContext)
-	if !ok {
-		return stmt.Stmt.Query(statementValues(args)) //nolint:staticcheck // a driver without contexts
-	}
-	rows, err := queryer.QueryContext(stmt.holder.statementContext(ctx), args)
-	return rows, stmt.holder.noted(err)
-}
-
-func statementValues(args []driver.NamedValue) []driver.Value {
-	values := make([]driver.Value, len(args))
-	for index, arg := range args {
-		values[index] = arg.Value
-	}
-	return values
-}
-
 func (holder *writeConnectionHolder) Begin() (driver.Tx, error) {
-	tx, err := holder.conn.Begin()
-	return tx, holder.noted(err)
+	return holder.BeginTx(context.Background(), driver.TxOptions{})
 }
 
 func (holder *writeConnectionHolder) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
-	tx, err := holder.conn.BeginTx(ctx, opts)
+	tx, err := onceFree(holder, ctx, func() (driver.Tx, error) { return holder.conn.BeginTx(ctx, opts) })
 	return tx, holder.noted(err)
 }
 
 func (holder *writeConnectionHolder) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
-	result, err := holder.conn.ExecContext(holder.statementContext(ctx), query, args)
+	ctx = holder.statementContext(ctx)
+	result, err := onceFree(holder, ctx, func() (driver.Result, error) { return holder.conn.ExecContext(ctx, query, args) })
 	return result, holder.noted(err)
 }
 
 func (holder *writeConnectionHolder) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
-	rows, err := holder.conn.QueryContext(holder.statementContext(ctx), query, args)
+	ctx = holder.statementContext(ctx)
+	rows, err := onceFree(holder, ctx, func() (driver.Rows, error) { return holder.conn.QueryContext(ctx, query, args) })
 	return rows, holder.noted(err)
 }
 

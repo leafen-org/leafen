@@ -11,7 +11,8 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { deletedDatabaseGoneWords, isLegalHoldPermanentDeleteError, restoredBeforeDeletedForever } from "@/lib/nativeTrashLifecycle";
+import { sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { pagePermanentDeleteErrorCodes } from "@/pagePermanentDeleteWire.generated";
 import { openPageInNewTab } from "@/lib/databasePageLink";
@@ -223,7 +224,10 @@ export function TrashView({
     try {
       await onDatabaseRestored?.(await restoreDeletedDatabase(session, workspaceId, item.blockId), item);
     } catch (error) {
-      onStatus(heldRefusalReason(error) || t("trashView:toast.couldntRestore"), "error");
+      // Deleted for good elsewhere since the trash read it, said so; the trash reads its lines again.
+      const gone = deletedDatabaseGoneWords(error);
+      if (gone) deletedDatabases.reload();
+      onStatus(heldRefusalReason(error) || (gone ? t(gone) : t("trashView:toast.couldntRestore")), "error");
     }
   }
 
@@ -247,8 +251,11 @@ export function TrashView({
     } catch (error) {
       // The trash closed meanwhile: what the server did shows as it opens again.
       if (error instanceof DOMException && error.name === "AbortError") return;
+      // One restored elsewhere since the trash was read says so; the trash reads its lines again (AuthenticatedTrashView).
+      // A database restored elsewhere since says so, as a page does; one deleted for good meanwhile says that (nativeTrashLifecycle.ts).
       onStatus(t(isLegalHoldPermanentDeleteError(error) ? "trashView:confirm.legalHoldError"
-        : errorField(error, "code") === pagePermanentDeleteErrorCodes.conflict ? "trashView:toast.deletingAlready" : "trashView:toast.couldntDelete"), "error");
+        : restoredBeforeDeletedForever(error) ? "trashView:toast.restoredMeanwhile" : deletedDatabaseGoneWords(error)
+          || (errorField(error, "code") === pagePermanentDeleteErrorCodes.conflict ? "trashView:toast.deletingAlready" : "trashView:toast.couldntDelete")), "error");
     } finally {
       setActionBusy(false);
     }
@@ -273,13 +280,14 @@ export function TrashView({
       // The trash closes and what came back opens, without a notice
       onOpenPage(page);
       onClose();
-    } catch {
+    } catch (error) {
       setLeaving((ids) => {
         const next = new Set(ids);
         next.delete(page.id);
         return next;
       });
-      onStatus(t("trashView:toast.couldntRestore"), "error");
+      // Why, unless said already: changed or gone elsewhere since the trash was read, which it reads again.
+      sayPageChangeFailure(onStatus, error, t("trashView:toast.couldntRestore"));
     } finally {
       setActionBusy(false);
     }
@@ -323,9 +331,9 @@ export function TrashView({
         restore: () => void restoreDatabase(item),
         open: item.inPlace || item.holderRow ? undefined : (newTab) => openTrashedDatabase(item, newTab),
         // A database a legal hold keeps, by its page, says so as a page does.
+        // Refused or not, the lines are read again: one restored or deleted for good elsewhere since leaves.
         deleteForever: refusedWhy(heldDatabaseKey(item.blockId), true) ? undefined : () => void deleteForever(async () => {
-          await deleteDeletedDatabase(session, workspaceId, item.blockId);
-          deletedDatabases.reload();
+          await deleteDeletedDatabase(session, workspaceId, item.blockId).finally(deletedDatabases.reload);
         }),
         deleteRefused: refusedWhy(heldDatabaseKey(item.blockId), true),
       };

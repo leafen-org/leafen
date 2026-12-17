@@ -46,6 +46,12 @@ type peopleValueInviteeRunner struct {
 	app  core.App
 	ygo  *pocketBaseYgoPersistence
 	wake chan struct{}
+	// left is the pages still to turn of the invitee being turned, which
+	// only the runner's own turns read and write.
+	left peopleValueInviteePagesLeft
+	// rests are the invitees waiting for a page that failed, pageRests those
+	// pages, by invitee and page (runner_item_rests.go).
+	rests, pageRests *itemRests
 
 	mu     sync.Mutex
 	cancel context.CancelFunc
@@ -53,7 +59,11 @@ type peopleValueInviteeRunner struct {
 }
 
 func newPeopleValueInviteeRunner(app core.App, ygo *pocketBaseYgoPersistence) *peopleValueInviteeRunner {
-	return &peopleValueInviteeRunner{app: app, ygo: ygo, wake: make(chan struct{}, 1)}
+	return &peopleValueInviteeRunner{
+		app: app, ygo: ygo, wake: make(chan struct{}, 1),
+		rests:     runnerItemRests(app, "people value invitees", peopleValueInviteeFailureDelay),
+		pageRests: runnerItemRests(app, "people value invitee pages", peopleValueInviteeFailureDelay),
+	}
 }
 
 func (runner *peopleValueInviteeRunner) Start() {
@@ -64,7 +74,7 @@ func (runner *peopleValueInviteeRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "people value invitee runner", runner.done, runner.run)
 }
 
 func (runner *peopleValueInviteeRunner) Shutdown(ctx context.Context) error {
@@ -150,19 +160,25 @@ type peopleValueInviteeWork struct {
 }
 
 // runTurn turns the next page of the first proven invitee's values into its
-// account, or records it done once no page is left.
+// account, or records it done once no page is left. A page that fails rests
+// and the invitee's others go on; where the invitee's turning stands is then
+// kept in memory alone, so it begins again from the page that failed, the
+// pages turned naming it no more, and it is done only once every page is.
 func (runner *peopleValueInviteeRunner) runTurn(ctx context.Context) (time.Duration, error) {
-	work := peopleValueInviteeWork{}
-	err := runner.app.DB().NewQuery(`
-		SELECT [[invitee]].[[id]], [[invitee]].[[workspace_id]], [[invitee]].[[scan_after]],
-			(SELECT [[proof]].[[user_id]] FROM {{leafen_account_emails}} [[proof]]
-				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `
-				ORDER BY [[proof]].[[user_id]] LIMIT 1) AS [[account_id]]
-		FROM {{leafen_people_value_invitees}} [[invitee]]
-		WHERE [[invitee]].[[converted_at]] = 0 AND EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[proof]]
-			WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `)
-		ORDER BY [[invitee]].[[created_at]], [[invitee]].[[id]] LIMIT 1
-	`).WithContext(ctx).One(&work)
+	work, now, params := peopleValueInviteeWork{}, time.Now(), dbx.Params{}
+	err := runner.rests.pick("[[invitee]].[[id]]", params, now, func(among string) error {
+		return runner.app.DB().NewQuery(`
+			SELECT [[invitee]].[[id]], [[invitee]].[[workspace_id]], [[invitee]].[[scan_after]],
+				(SELECT [[proof]].[[user_id]] FROM {{leafen_account_emails}} [[proof]]
+					WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `
+					ORDER BY [[proof]].[[user_id]] LIMIT 1) AS [[account_id]]
+			FROM {{leafen_people_value_invitees}} [[invitee]]
+			WHERE [[invitee]].[[converted_at]] = 0 AND EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[proof]]
+				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `)
+				` + among + `
+			ORDER BY [[invitee]].[[created_at]], [[invitee]].[[id]] LIMIT 1
+		`).WithContext(ctx).Bind(params).One(&work)
+	})
 	if errors.Is(err, sql.ErrNoRows) {
 		waiting := 0
 		if err := runner.app.DB().NewQuery(`SELECT COUNT(*) FROM (SELECT 1 FROM {{leafen_people_value_invitees}}
@@ -170,37 +186,99 @@ func (runner *peopleValueInviteeRunner) runTurn(ctx context.Context) (time.Durat
 			return -1, err
 		}
 		if waiting > 0 {
-			return peopleValueInviteeWaitingPoll, nil
+			return runner.rests.wait(peopleValueInviteeWaitingPoll, now), nil
 		}
 		return -1, nil
 	}
 	if err != nil {
 		return -1, err
 	}
-	var pageID string
-	err = runner.app.DB().NewQuery(`
-		SELECT [[page_id]] FROM (
-			SELECT [[page_id]] FROM {{leafen_database_row_values}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[type]] = 'person' AND instr([[value]], {:id}) > 0
-			UNION SELECT [[page_id]] FROM {{leafen_database_views}}
-			WHERE [[workspace_id]] = {:workspaceId} AND instr([[config]], {:id}) > 0
-		) WHERE [[page_id]] > {:after} ORDER BY [[page_id]] LIMIT 1
-	`).WithContext(ctx).Bind(dbx.Params{"workspaceId": work.WorkspaceID, "id": work.ID, "after": work.ScanAfter}).Row(&pageID)
-	if errors.Is(err, sql.ErrNoRows) {
+	pageID, found, err := runner.nextPeopleValueInviteePage(ctx, work)
+	if err != nil {
+		return -1, err
+	}
+	if !found && runner.left.failed {
+		// Again from its first page left once that one's rest is over.
+		_, until := runner.pageRests.resting(itemRestKey(work.ID, ""), now)
+		if until.IsZero() {
+			until = now.Add(peopleValueInviteeFailureDelay)
+		}
+		runner.rests.hold(work.ID, until)
+		runner.left = peopleValueInviteePagesLeft{}
+		return 0, nil
+	}
+	if !found {
+		runner.rests.done(work.ID)
 		_, err = runner.app.DB().NewQuery(`UPDATE {{leafen_people_value_invitees}}
 			SET [[joined_user_id]] = {:account}, [[converted_at]] = {:now} WHERE [[id]] = {:id}`).WithContext(ctx).
 			Bind(dbx.Params{"account": work.AccountID, "now": time.Now().UnixMilli(), "id": work.ID}).Execute()
 		return 0, err
 	}
-	if err != nil {
+	key := itemRestKey(work.ID, pageID)
+	if err := guardedError(runner.app, "people value invitee", func() error {
+		return runner.ygo.turnPeopleValueInviteePage(ctx, work, pageID)
+	}); err != nil && !isPermissionDenied(err) && !isRecordMissing(err) {
+		if ctx.Err() == nil && runner.pageRests.failed(key, err, time.Now()) {
+			runner.left.failed = true
+			runner.left.after, runner.left.pages = pageID, runner.left.pages[1:]
+		}
 		return -1, err
 	}
-	if err := runner.ygo.turnPeopleValueInviteePage(ctx, work, pageID); err != nil && !isPermissionDenied(err) && !isRecordMissing(err) {
-		return -1, err
+	runner.pageRests.done(key)
+	if !runner.left.failed {
+		if _, err := runner.app.DB().NewQuery(`UPDATE {{leafen_people_value_invitees}} SET [[scan_after]] = {:page} WHERE [[id]] = {:id}`).
+			WithContext(ctx).Bind(dbx.Params{"page": pageID, "id": work.ID}).Execute(); err != nil {
+			return 0, err
+		}
+		runner.left.stored = pageID
 	}
-	_, err = runner.app.DB().NewQuery(`UPDATE {{leafen_people_value_invitees}} SET [[scan_after]] = {:page} WHERE [[id]] = {:id}`).
-		WithContext(ctx).Bind(dbx.Params{"page": pageID, "id": work.ID}).Execute()
-	return 0, err
+	runner.left.after, runner.left.pages = pageID, runner.left.pages[1:]
+	return 0, nil
+}
+
+// peopleValueInviteePagesLeft is the pages holding an invitee past after,
+// in page order, still to turn; stored is the last one the invitee's record
+// has turned, behind after once one of them failed.
+type peopleValueInviteePagesLeft struct {
+	inviteeID, after, stored string
+	failed                   bool
+	pages                    []string
+}
+
+// nextPeopleValueInviteePage is the next page, past where the invitee's
+// turning stands, whose person values or views' filters name it. The
+// workspace's values and views are read for the invitee's pages once, and
+// again only when those run out, for a page a value named it on meanwhile —
+// so turning an invitee reads them twice, where reading them for each page
+// read them once for every page it turned.
+func (runner *peopleValueInviteeRunner) nextPeopleValueInviteePage(
+	ctx context.Context, work peopleValueInviteeWork,
+) (string, bool, error) {
+	left, now := &runner.left, time.Now()
+	if left.inviteeID != work.ID || left.stored != work.ScanAfter {
+		// Those resting are passed by, so it is begun again after them.
+		resting, _ := runner.pageRests.resting(itemRestKey(work.ID, ""), now)
+		*left = peopleValueInviteePagesLeft{inviteeID: work.ID, after: work.ScanAfter, stored: work.ScanAfter, failed: len(resting) > 0}
+	}
+	if len(left.pages) == 0 {
+		pages, params := []string{}, dbx.Params{"workspaceId": work.WorkspaceID, "id": work.ID, "after": left.after}
+		if err := runner.app.DB().NewQuery(`
+			SELECT [[page_id]] FROM (
+				SELECT [[page_id]] FROM {{leafen_database_row_values}}
+				WHERE [[workspace_id]] = {:workspaceId} AND [[type]] = 'person' AND instr([[value]], {:id}) > 0
+				UNION SELECT [[page_id]] FROM {{leafen_database_views}}
+				WHERE [[workspace_id]] = {:workspaceId} AND instr([[config]], {:id}) > 0
+			) WHERE [[page_id]] > {:after}` + runner.pageRests.leavesOut(itemRestKeySQL("{:id}", "[[page_id]]"), params, now) + `
+			ORDER BY [[page_id]]
+		`).WithContext(ctx).Bind(params).Column(&pages); err != nil {
+			return "", false, err
+		}
+		left.pages = pages
+	}
+	if len(left.pages) == 0 {
+		return "", false, nil
+	}
+	return left.pages[0], true, nil
 }
 
 func isRecordMissing(err error) bool {

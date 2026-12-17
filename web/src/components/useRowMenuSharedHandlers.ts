@@ -148,7 +148,7 @@ export function useRowMenuSharedHandlers({ page, pages, session, anchor, menuRef
   });
   // "페이지 내용 복사하기": its blocks as their copy gives them (pageContentsCopy.ts).
   const copyContents = () => runOperation(async (signal) => {
-    const { copyPageContents } = await withLoadDeadline(import("./pageContentsCopy"));
+    const { copyPageContents } = await withLoadDeadline(() => import("./pageContentsCopy"));
     return copyPageContents(session, page, signal);
   }, {
     onFailure: () => notify(t("rowMenu:toast.couldntCopyContents"), "error"),

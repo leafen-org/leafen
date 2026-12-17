@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"leafen.org/leafen/internal/bugreport"
 )
 
 // The repository's bug form (.github/ISSUE_TEMPLATE/bug_report.yml) as a
@@ -30,14 +32,17 @@ type bugReportFormField struct {
 }
 
 type bugReportFormSpec struct {
-	Repository string               `json:"repository"`
-	NewIssue   string               `json:"newIssue"`
-	Form       string               `json:"form"`
-	Issues     string               `json:"issues"`
-	Search     string               `json:"search"`
-	Guide      string               `json:"guide"`
-	Security   string               `json:"security"`
-	Fields     []bugReportFormField `json:"fields"`
+	Repository string `json:"repository"`
+	NewIssue   string `json:"newIssue"`
+	Form       string `json:"form"`
+	Issues     string `json:"issues"`
+	Search     string `json:"search"`
+	Guide      string `json:"guide"`
+	Security   string `json:"security"`
+	// Parts are the form's choices for the part of Leafen a report is
+	// about (bug_report_service.go).
+	Parts  []string             `json:"parts"`
+	Fields []bugReportFormField `json:"fields"`
 }
 
 var bugReportForm = func() bugReportFormSpec {
@@ -109,13 +114,7 @@ func bugReportLink(title string, answers map[string]string) (string, []string) {
 	}
 }
 
-type bugReportIssue struct {
-	Number   int    `json:"number"`
-	Title    string `json:"title"`
-	URL      string `json:"url"`
-	State    string `json:"state"`
-	Comments int    `json:"comments"`
-}
+type bugReportIssue = bugreport.Issue
 
 var bugReportSearchWord = regexp.MustCompile(`[\p{L}\p{N}][\p{L}\p{N}'._-]*`)
 

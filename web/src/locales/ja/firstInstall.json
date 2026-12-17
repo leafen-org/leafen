@@ -17,17 +17,15 @@
   "startFailed": "ここでLeafenを起動できませんでした。もう一度お試しください。",
   "later": "後で",
   "agentsTitle": "AIエージェントを接続する",
-  "agentsBody": "テキストをコピーして、Claude CodeやCodexなどのエージェントに貼り付けると、自動で接続します。",
+  "agentsBody": "テキストをコピーし、お使いのコンピューターで動作するAIエージェントのチャットに貼り付けてください。エージェントが自動で接続します。",
   "agentsConnected": "接続済み：{{names}}",
   "agentsConnectedBody": "エージェントはあなたの権限でLeafenの読み取りと書き込みができるようになりました。",
   "agentsContinue": "続行",
   "agentsSkipCost": "後でサイドバーのワークスペース名 → {{connectAgent}}から接続できます。",
-  "agentsSkipCostBrowser": "後でブラウザで、サイドバーのワークスペース名 → {{connectAgent}}から接続できます。",
   "managedServer": "組織がこのコンピューターで使用するサーバーを設定しました。",
   "freshBody": "初めての場合はこちら。Leafenはこのコンピューター上に置かれ、後から別の場所に移動できます。",
-  "phoneOnlyBody": "初めての場合はこちら。Leafenは試用のためにこのスマートフォン上に置かれます。アプリを閉じると停止し、後から別の場所に移動できます。",
-  "phoneOnly": "このスマートフォンで試す",
+  "phoneLeftData": "このスマートフォンには、以前のバージョンのアプリがこの端末で使用していたLeafenのデータが残っています。現在のアプリはサーバーにログインして使用し、残っているデータは削除せず、このスマートフォンにそのまま残します。",
+  "phoneNoLeafenYet": "Leafenはまだありませんか？",
   "otherConnect": "ログイン",
-  "otherConnectNote": "すでにLeafenを使用している場合 — 会社やチームのサーバー、別のデバイス、またはこのコンピューターで個別に起動しているLeafen",
-  "phoneSignInNote": "すでにLeafenを使用している場合 — 会社やチームのサーバー、または別のデバイス"
+  "otherConnectNote": "すでにLeafenを使用している場合 — 会社やチームのサーバー、別のデバイス、またはこのコンピューターで個別に起動しているLeafen"
 }

@@ -14,13 +14,14 @@ func heldKeyDaysOf(app core.App, personID string) ([]mcpConnectionListKeyDays, e
 	if err != nil {
 		return nil, err
 	}
+	workspaceIDs = uniqueNonemptyStrings(workspaceIDs)
+	policies, err := workspaceKeyPolicies(app, workspaceIDs)
+	if err != nil {
+		return nil, err
+	}
 	held := []mcpConnectionListKeyDays{}
-	for _, workspaceID := range uniqueNonemptyStrings(workspaceIDs) {
-		days, err := organizationKeyMaxDays(app, []string{workspaceID})
-		if err != nil {
-			return nil, err
-		}
-		if days > 0 {
+	for _, workspaceID := range workspaceIDs {
+		if days := policies[workspaceID].MaxDays; days > 0 {
 			held = append(held, mcpConnectionListKeyDays{WorkspaceID: workspaceID, Days: days})
 		}
 	}

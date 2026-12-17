@@ -92,7 +92,7 @@ func activityRetentionFallbackDue(due, now time.Time) time.Time {
 func mutateOrganizationActivityRetention(app core.App, organizationID, actorID string, input organizationSettingsMutationInput, now int64) error {
 	days, err := strconv.Atoi(input.Value)
 	if err != nil || days < 0 || days > math.MaxInt32 {
-		return errOrganizationSettingsInvalid
+		return organizationSettingsRefused("value is a number of days, 0 to keep everything, not %.80q", input.Value)
 	}
 	column := "feed_days"
 	if input.Action == organizationSettingsActionAnalyticsRetention {

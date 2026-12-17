@@ -75,9 +75,7 @@ func (sender serverWikiVerificationEmail) Deliver(
 	if err != nil {
 		return unread("smtp_settings_unreadable", err)
 	}
-	items, err := loadNotificationEmailItems(ctx, sender.app, []storedNotificationEmail{
-		{NotificationID: payload.NoticeID, UserID: payload.UserID},
-	})
+	items, err := loadNotificationEmailItems(ctx, sender.app, payload.UserID, []string{payload.NoticeID})
 	if err != nil {
 		return unread("notice_unreadable", err)
 	}
@@ -252,6 +250,7 @@ func holdWikiVerificationEmailsToInactive(
 
 func deliverWikiVerificationEmails(
 	ctx context.Context,
+	app core.App,
 	deliveries []storedWikiVerificationEmailDelivery,
 	provider wikiVerificationEmailProvider,
 ) map[string]wikiVerificationEmailResult {
@@ -269,13 +268,20 @@ func deliverWikiVerificationEmails(
 			result := wikiVerificationEmailResult{State: wikiVerificationEmailSkipped}
 			if provider != nil {
 				requestCtx, cancel := context.WithTimeout(ctx, wikiVerificationEmailRequestTimeout)
-				result = provider.Deliver(requestCtx, wikiVerificationEmailPayload{
-					RecipientEmail: delivery.RecipientEmail,
-					UserID:         delivery.UserID,
-					NoticeID: wikiVerificationNoticeID(
-						wikiVerificationSubject(delivery.PageID, delivery.DataSourceID), delivery.Generation, delivery.UserID,
-					),
-				}, delivery.ID)
+				// A defect in one mail fails it alone; it may have gone out,
+				// so it isn't sent again (panic_guard.go).
+				if guardedError(app, "wiki verification email", func() error {
+					result = provider.Deliver(requestCtx, wikiVerificationEmailPayload{
+						RecipientEmail: delivery.RecipientEmail,
+						UserID:         delivery.UserID,
+						NoticeID: wikiVerificationNoticeID(
+							wikiVerificationSubject(delivery.PageID, delivery.DataSourceID), delivery.Generation, delivery.UserID,
+						),
+					}, delivery.ID)
+					return nil
+				}) != nil {
+					result = wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "delivery_uncertain"}
+				}
 				cancel()
 			}
 			mu.Lock()

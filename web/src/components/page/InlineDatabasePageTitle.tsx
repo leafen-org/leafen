@@ -27,7 +27,7 @@ import styles from "./InlineDatabasePageTitle.module.css";
  * The database's description sits under it, its control beside "아이콘 추가".
  * The top bar's last piece renames it from the rename popover.
  */
-export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSpans, icon, name = "shown", nameAsked = false, placeholder: givenPlaceholder, readOnly,
+export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSpans, icon, name = "shown", nameAsked = false, placeholder: givenPlaceholder, readOnly, nameTarget,
   onTitleChange, onTitleShown, onIconChange, uploadTarget, cover, description, verifyControl, verificationNote }: {
   title: string;
   /** The name's formatting, which it shows and edits. */
@@ -51,6 +51,8 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
   placeholder?: string;
   icon: ComponentProps<typeof PageIcon>["page"];
   readOnly: boolean;
+  /** Whose name it is, its typing a step of its page's ⌘Z (DatabaseTitleField's `steps`). */
+  nameTarget?: string;
   onTitleChange: (title: string, spans?: TextSpan[]) => void;
   /**
    * Its rename box's words at each key, where it heads a page named by it
@@ -175,7 +177,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
         ) : (
           <DatabaseTitleField element="h1" className={styles.name} dataAttributes={{ "data-inline-database-page-name": "" }}
             value={title} spans={titleSpans} placeholder={placeholder} ariaLabel={i18next.t("databaseView:databaseTitle")}
-            onTitleChange={onTitleChange} onFocus={name === "onceNamed" ? () => setNameField("focused") : undefined}
+            steps={pageId && nameTarget ? { pageId, target: nameTarget } : undefined} onTitleChange={onTitleChange} onFocus={name === "onceNamed" ? () => setNameField("focused") : undefined}
             onFinish={name === "onceNamed" ? () => setNameField(null) : undefined} />
         )}
       </div>

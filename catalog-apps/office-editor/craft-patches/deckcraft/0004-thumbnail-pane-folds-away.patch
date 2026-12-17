@@ -1,0 +1,86 @@
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index e5c43af..d4c8ee0 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -55,6 +55,7 @@ impl SlideApp {
+             "view.notesPage" => self.ui.view = ViewMode::NotesPage,
+             "view.reading" => self.start_show(self.session.active().map(|d| d.selection.slide).unwrap_or(0), true),
+             "view.notes" => self.ui.notes = self.flag(p, self.ui.notes),
++            "view.thumbnails" => self.ui.thumbs_hidden = !self.flag(p, !self.ui.thumbs_hidden),
+             "view.ruler" => self.ui.ruler = self.flag(p, self.ui.ruler),
+             "view.gridlines" => self.ui.gridlines = self.flag(p, self.ui.gridlines),
+             "view.guides" => {
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index f866144..3775a3b 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -105,6 +105,7 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
+     ("view.notesPage", "Notes Page", None, "{}"),
+     ("view.reading", "Reading View", None, "{}"),
+     ("view.notes", "Notes", None, "{on?: bool}"),
++    ("view.thumbnails", "Thumbnails", None, "{on?: bool}"),
+     ("view.ruler", "Ruler", None, "{on?: bool}"),
+     ("view.gridlines", "Gridlines", Some("Shift+F9"), "{on?: bool}"),
+     ("view.guides", "Guides", Some("Alt+F9"), "{on?: bool}"),
+diff --git a/crates/ui-egui/src/panels/thumbs.rs b/crates/ui-egui/src/panels/thumbs.rs
+index 6d7e0d2..cb44aeb 100644
+--- a/crates/ui-egui/src/panels/thumbs.rs
++++ b/crates/ui-egui/src/panels/thumbs.rs
+@@ -87,6 +87,10 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
+     if app.session.active().is_some_and(|d| d.selection.target.is_page_master()) {
+         return;
+     }
++    // Folded away (`view.thumbnails`), the slide takes its room; a master's layouts stay listed.
++    if app.ui.thumbs_hidden && !in_master {
++        return;
++    }
+     let panel = egui::Panel::left("thumbs")
+         .resizable(true)
+         .default_size(app.ui.thumbs_width)
+@@ -448,6 +452,25 @@ mod tests {
+         h
+     }
+ 
++    /// `view.thumbnails` folds the slide thumbnail pane away, the slide taking its room, and brings
++    /// it back as it was; `{on}` sets it either way.
++    #[test]
++    fn the_thumbnail_pane_folds_away_and_back() {
++        let mut h = harness();
++        let run = |h: &mut Harness<'static, SlideApp>, params: serde_json::Value| {
++            h.state_mut().run("view.thumbnails", params).unwrap();
++            h.run_steps(3);
++            h.state().canvas_rect.expect("the slide's canvas is drawn")
++        };
++        let shown = h.state().canvas_rect.expect("the slide's canvas is drawn");
++        let folded = run(&mut h, json!({}));
++        assert!(folded.left() < shown.left() - 100.0 && folded.width() > shown.width() + 100.0, "{shown:?} folded to {folded:?}");
++        assert!(h.state().ui.thumbs_hidden);
++        assert_eq!(run(&mut h, json!({"on": false})), folded, "off stays off");
++        let back = run(&mut h, json!({"on": true}));
++        assert!((back.left() - shown.left()).abs() < 1.0, "{shown:?} back to {back:?}");
++    }
++
+     #[test]
+     fn section_starts_map_each_first_slide_to_its_first_section() {
+         let mut s = Session::with_new();
+diff --git a/crates/ui-egui/src/state.rs b/crates/ui-egui/src/state.rs
+index e7b1c05..e680064 100644
+--- a/crates/ui-egui/src/state.rs
++++ b/crates/ui-egui/src/state.rs
+@@ -57,6 +57,8 @@ pub struct UiState {
+     pub notes: bool,
+     pub notes_height: f32,
+     pub thumbs_width: f32,
++    /// The slide thumbnail pane is folded away, the slide taking its room.
++    pub thumbs_hidden: bool,
+     /// Vertical scroll offset of the thumbnail pane, recorded each frame for the control
+     /// channel and tests; not persisted.
+     #[serde(skip)]
+@@ -106,6 +108,7 @@ impl Default for UiState {
+             notes: true,
+             notes_height: 52.0,
+             thumbs_width: 236.0,
++            thumbs_hidden: false,
+             thumbs_scroll: 0.0,
+             pane: None,
+             pane_width: 300.0,

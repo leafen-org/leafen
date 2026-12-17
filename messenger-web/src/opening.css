@@ -1,0 +1,159 @@
+/* What pressing a file opens (fileOpening.ts): a card that opens, a
+   document's view and a file's details in the thread's place. */
+.m-file-opens {
+  cursor: pointer;
+}
+button.m-files-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* A document opened large: its pages on paper down the middle, scrolled;
+   its sizes at the bottom left over them, as Slack's. */
+.m-viewer-stage.m-document-stage {
+  position: relative;
+  display: block;
+  overflow: auto;
+  padding-block: 16px 72px;
+}
+.m-document {
+  margin-inline: auto;
+  color-scheme: light;
+}
+.m-document-sheet {
+  display: flex;
+  flex-direction: column;
+  inline-size: calc(100% - 32px);
+  block-size: calc(100% - 16px);
+}
+.m-document-sheet .light {
+  flex: 1;
+  min-block-size: 0;
+  background: var(--m-paper);
+}
+.m-document .light,
+.m-document .light.docx,
+.m-document .light.pptx {
+  overflow: visible;
+  padding: 0;
+}
+.m-document [data-slide-index] {
+  margin-block-end: 16px !important;
+}
+.m-document .light.docx .docx-wrapper > section.docx,
+.m-document .light.docx .fit {
+  margin-block-end: 16px;
+}
+.m-document .hwp-page,
+.m-viewer-stage .m-document-page {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin-block-end: 16px;
+  background: var(--m-paper);
+}
+.m-document .hwp-page {
+  min-block-size: 200px;
+}
+.m-document-sheet .formula,
+.m-document-sheet .sheetZoom,
+.m-document-sheet .sheets .step {
+  display: none;
+}
+.m-document-note {
+  margin: 48px 0 0;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-document-zoom {
+  position: fixed;
+  inset-block-end: 72px;
+  inset-inline-start: 16px;
+  display: flex;
+  align-items: center;
+  block-size: 34px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-raised);
+}
+.m-document-zoom button {
+  inline-size: 28px;
+  block-size: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.m-document-zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.m-document-zoom select {
+  block-size: 100%;
+  border: 0;
+  border-inline: 1px solid var(--m-line);
+  background: none;
+  color: inherit;
+  font: 15px var(--m-font);
+}
+
+/* A file's details in the thread's place, as Slack's "파일": its kind and ✕
+   at the top; a text file's words under its name, each line numbered. */
+.m-given-details.m-thread {
+  inline-size: auto;
+}
+.m-given-details-kind:has(> .m-icon-button) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px;
+}
+.m-file-words {
+  max-block-size: 50vh;
+  overflow: auto;
+  margin: 16px 0 0;
+  padding: 12px 12px 12px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+  color: var(--m-text);
+  counter-reset: line;
+  font: 13px/19.5px Monaco, Menlo, Consolas, "Courier New", monospace;
+  list-style: none;
+}
+.m-file-words li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  counter-increment: line;
+}
+.m-file-words li::before {
+  padding-inline-end: 12px;
+  color: var(--m-text-dim);
+  content: counter(line);
+  text-align: end;
+}
+.m-given-details-foot .m-file-tools {
+  position: static;
+  display: flex;
+  margin-inline-start: auto;
+  border: 0;
+  background: none;
+}
+.m-given-details-foot .m-menu.m-file-menu {
+  inset-block: auto 36px;
+}
+
+/* On a phone a page is no wider than the screen. */
+@media (max-width: 767px) {
+  .m-document {
+    max-inline-size: calc(100% - 16px);
+  }
+}

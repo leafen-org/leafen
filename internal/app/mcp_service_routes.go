@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -27,8 +26,8 @@ type mcpServiceAnswer struct {
 func registerMCPServiceRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/mcp-services", listMCPServicesRoute)
 	event.Router.GET(apiRoot+"/mcp-services/{serviceId}", readMCPServiceRoute)
-	event.Router.POST(apiRoot+"/mcp-services", addMCPServiceRoute).Bind(apis.BodyLimit(mcpServiceMaxBodyBytes))
-	event.Router.POST(apiRoot+"/mcp-services/probe", probeMCPServiceRoute).Bind(apis.BodyLimit(mcpServiceMaxBodyBytes))
+	event.Router.POST(apiRoot+"/mcp-services", addMCPServiceRoute).Bind(requestBodyLimit(mcpServiceMaxBodyBytes))
+	event.Router.POST(apiRoot+"/mcp-services/probe", probeMCPServiceRoute).Bind(requestBodyLimit(mcpServiceMaxBodyBytes))
 	event.Router.POST(apiRoot+"/mcp-services/{serviceId}/sign-in", signInMCPServiceRoute)
 	event.Router.POST(apiRoot+"/mcp-services/{serviceId}/check", checkMCPServiceRoute)
 	event.Router.DELETE(apiRoot+"/mcp-services/{serviceId}", deleteMCPServiceRoute)
@@ -278,6 +277,8 @@ func addMCPServiceRoute(event *core.RequestEvent) error {
 		return mcpServiceFailure(event, err)
 	}
 	input.Client = mcpServiceClient{ID: input.ClientID, Secret: input.ClientSecret}
+	// The service answers in its own time; kept after it is the one service.
+	giveTurnsBack(event.Request)
 	answer, err := AddMCPService(event.Request.Context(), event.App, userID, origin, input.mcpServiceAddition)
 	if err != nil {
 		return mcpServiceFailure(event, err)
@@ -328,6 +329,8 @@ func signInMCPServiceRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return mcpServiceFailure(event, err)
 	}
+	// The service may be asked for a new client; kept after it is the sign-in begun.
+	giveTurnsBack(event.Request)
 	if err := prepareMCPServiceSignIn(event.Request.Context(), event.App, stored, origin); err != nil {
 		return mcpServiceFailure(event, err)
 	}
@@ -343,6 +346,8 @@ func checkMCPServiceRoute(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
+	// The service answers in its own time; kept after it is what it said.
+	giveTurnsBack(event.Request)
 	service, err := CheckMCPService(event.Request.Context(), event.App, userID, event.Request.PathValue("serviceId"))
 	if err != nil {
 		return mcpServiceFailure(event, err)
@@ -366,6 +371,8 @@ func deleteMCPServiceRoute(event *core.RequestEvent) error {
 			return err
 		}
 	}
+	// The service is asked to forget the sign-in first; then the service goes.
+	giveTurnsBack(event.Request)
 	if err := DeleteMCPService(event.App, userID, serviceID); err != nil {
 		return mcpServiceFailure(event, err)
 	}
@@ -382,13 +389,16 @@ const mcpServiceCallbackCallWords = "Check state: no login to an external servic
 // sign-in completes and the page says so (signInCallbackPage).
 func mcpServiceCallbackRoute(event *core.RequestEvent) error {
 	query := event.Request.URL.Query()
+	// The service trades the code and lists its tools in its own time; kept
+	// after each is the one service.
+	giveTurnsBack(event.Request)
 	stored, err := CompleteMCPServiceSignIn(event.Request.Context(), event.App, query.Get("state"), query.Get("code"), query.Get("iss"))
 	page := signInCallbackPage{
 		Done: [2]string{"Connected.", "연결했습니다."},
 		Failed: [2]string{"Couldn’t connect: the login expired, was refused or failed. Try again from Leafen.",
 			"연결하지 못했습니다. 로그인이 만료됐거나 거부됐거나 실패했습니다. 리펜에서 다시 시도하세요."},
 		Result: map[string]any{"type": "leafen:mcp-service", "service": stored.ID, "ok": err == nil},
-		Back:   "/settings?section=integrations",
+		Back:   pagesSettingsAddress("section=integrations"),
 		Code:   errorCodeMCPServiceInvalid, Call: mcpServiceCallbackCallWords,
 	}
 	if err != nil {

@@ -15,9 +15,13 @@
  * gives the engine its name, and answers whether the engine shows it; where
  * it can't, the bar names the copy before what it says (2026-12-09: the
  * editor's title kept the original's name, so the person went on as if
- * editing the original).
+ * editing the original). `keep` (keep-original.js) asks first, when saving
+ * over the file would lose what the engine can't keep: the changes then go
+ * in a copy, over the original as chosen, or aren't saved. `parts`
+ * (keep-parts.js) first puts back what the engine doesn't write and says what
+ * can't be kept: where it could judge, `keep` asks only when something is lost.
  */
-export function savingState({ leafen, say, status, saveButton, contentType, copied }) {
+export function savingState({ leafen, say, status, saveButton, contentType, copied, keep, parts }) {
   let unsaved = false, typed = false, before = "", changes = 0, queue = Promise.resolve(), named = "";
   const show = (word) => { status.textContent = named && word ? `${named} · ${word}` : word; };
   const flag = () => leafen.setUnsaved(unsaved || typed).catch(() => undefined);
@@ -52,11 +56,19 @@ export function savingState({ leafen, say, status, saveButton, contentType, copi
           return;
         }
         const at = changes;
+        const kept = parts ? await parts.keep(new Uint8Array(bytes)) : { bytes: new Uint8Array(bytes), lost: [], judged: false };
+        const how = kept.judged && !kept.lost.length ? "" : await keep?.ask(kept.lost, kept.judged) ?? "";
+        if (how === "cancel") {
+          tell(true);
+          show(say.unsaved);
+          return;
+        }
         show(say.saving);
         saveButton.disabled = true;
         try {
-          const result = await leafen.saveFile(new Uint8Array(bytes), { contentType });
+          const result = await leafen.saveFile(kept.bytes, how === "copy" ? { contentType, copy: true } : { contentType });
           if (result.ok) {
+            keep?.done(kept.lost, kept.judged);
             const copy = result.copied?.name;
             if (copy && !await copied?.(copy).catch(() => false)) named = copy;
             // Changes made while it saved are still to save.

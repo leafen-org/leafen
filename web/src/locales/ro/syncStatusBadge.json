@@ -34,6 +34,7 @@
       "undo": "O restaurare a serverului a fost anulată la {{when}}.",
       "takeover": "Un server de rezervă sau o replică a preluat datele serverului la {{when}}.",
       "move": "Datele altui server au fost mutate pe acest server la {{when}}.",
+      "reset": "Proprietarul serverului a resetat serverul la unul gol pe {{when}}.",
       "unknown": "Datele serverului s-au schimbat la {{when}}: au fost restaurate dintr-o copie de rezervă sau înlocuite cu datele altui server."
     },
     "causeUnread": "Serverul a fost restaurat dintr-o copie de rezervă sau înlocuit cu altul.",
@@ -77,7 +78,9 @@
   "heldNotice": "Nesalvat · Această pagină are un termen blocat de organizația ta",
   "heldShowNotice": "Arată notificarea",
   "lockRefusedKept": "Modificările făcute aici care nu au putut fi trimise au fost eliminate. Copiază ce ai scris pentru a păstra textul.",
+  "lockRefusedFormHeld": "Modificările tale la formular sunt încă în constructorul acestuia. După ce blocarea este dezactivată, se salvează când modifici din nou formularul sau treci la altă pagină.",
   "unsavedChanges": "Modificarea ta nu a putut fi păstrată pe acest dispozitiv și nu este încă salvată. Ține această filă deschisă — va fi trimisă din nou când serverul sau acest dispozitiv o vor putea primi.",
+  "storeUnread": "Ce se păstrează pe acest dispozitiv nu poate fi citit acum · Modificările noi se salvează direct pe server, iar cele păstrate aici sunt trimise odată ce pot fi citite",
   "copyRefusedEdits": "Copiază",
   "refusedEditsCopied": "Pagina a fost copiată așa cum era aici",
   "refusedEditsNotCopied": "Nu s-a putut copia pagina așa cum era aici",
@@ -103,6 +106,20 @@
     "retryHint": "Apasă pentru a încerca conectarea acum",
     "heldLabel": "Nesalvat",
     "heldHint": "Apasă pentru a vedea din nou notificarea"
+  },
+  "unsavedMark": {
+    "saving": "Salvare…",
+    "lateIn_one": "Nu s-a salvat încă. Se trimite din nou în {{count}} secundă.",
+    "lateIn_few": "Nu s-a salvat încă. Se trimite din nou în {{count}} secunde.",
+    "lateIn_other": "Nu s-a salvat încă. Se trimite din nou în {{count}} de secunde.",
+    "lateNow": "Nu s-a salvat încă. Se trimite din nou acum.",
+    "tip_one": "{{count}} modificare este păstrată pe acest dispozitiv și se va salva imediat ce serverul o preia.",
+    "tip_few": "{{count}} modificări sunt păstrate pe acest dispozitiv și se vor salva imediat ce serverul le preia.",
+    "tip_other": "{{count}} de modificări sunt păstrate pe acest dispozitiv și se vor salva imediat ce serverul le preia.",
+    "retryHint": "Apasă pentru a trimite acum",
+    "notice_one": "{{count}} modificare nu este încă salvată · Este păstrată pe acest dispozitiv și se trimite din nou până când este salvată",
+    "notice_few": "{{count}} modificări nu sunt încă salvate · Sunt păstrate pe acest dispozitiv și se trimit din nou până când sunt salvate",
+    "notice_other": "{{count}} de modificări nu sunt încă salvate · Sunt păstrate pe acest dispozitiv și se trimit din nou până când sunt salvate"
   },
   "offlineMark": {
     "title": "Nicio conexiune la server",

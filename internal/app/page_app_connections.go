@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -24,9 +23,9 @@ import (
 func registerPageAppConnectionRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+publicMutationAppConnectionsPath, readPageAppConnections)
 	event.Router.POST(apiRoot+publicMutationAppConnectionChangePath, changePageAppConnection).
-		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
+		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 	event.Router.POST(apiRoot+publicMutationAgentGrantScopePath, changePageAgentGrantScope).
-		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
+		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 }
 
 // authorizePageAppConnections opens a page's connections to those who may
@@ -365,7 +364,7 @@ func changePageAgentGrantScope(event *core.RequestEvent) error {
 		`).Bind(dbx.Params{"scope": input.Scope, "pageId": pageID}).Execute(); err != nil {
 			return err
 		}
-		response.State, err = readPublicMutationState(event.Request.Context(), txApp, current, "", "", true, true)
+		response.State, err = readPublicMutationState(event.Request.Context(), txApp, current, shareWindowRead{}, true, true)
 		return err
 	}
 	// A key's call asks its person only for a change that would be made

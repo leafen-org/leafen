@@ -4,7 +4,9 @@
 // language's catalog (web/src/locales/<language>/desktopShell.json) into the
 // one file the app carries (desktop/shell_words.generated.json), so the app
 // speaks every language the window does. A language without the catalog yet,
-// or a word it lacks, is said in English there (desktop/shell_words.go).
+// or a word it lacks, is said in English there (desktop/shell_words.go). The
+// phone apps' builds read the same file for the words the phone itself shows
+// for a push the app couldn't open (phonePush).
 //
 //   node scripts/generate-desktop-shell-words.mjs          write it
 //   node scripts/generate-desktop-shell-words.mjs --check  fail when it is out of date

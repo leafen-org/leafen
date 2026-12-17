@@ -134,15 +134,16 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 		response.Organization = &summary
 		response.Receipt = organizationSettingsMutationReceipt{RequestID: input.RequestID, Revision: nextRevision}
 		if !unchanged {
-			target, metadata := subject.line(input, response)
-			metadata["requestId"], metadata["revision"] = input.RequestID, nextRevision
-			if err := recordOrganizationAuditEvent(txApp, organizationAuditEvent{
-				ID:             organizationAuditID(organizationID, "organization_settings.mutate", user.Id+"\x00"+input.RequestID),
-				OrganizationID: organizationID, ActorID: user.Id,
-				Action: "organization_settings." + input.Action, TargetType: "organization_settings",
-				TargetID: target, Metadata: metadata, OccurredAt: now,
-			}); err != nil {
-				return err
+			for _, line := range subject.lines(input, response) {
+				line.metadata["requestId"], line.metadata["revision"] = input.RequestID, nextRevision
+				if err := recordOrganizationAuditEvent(txApp, organizationAuditEvent{
+					ID:             organizationAuditID(organizationID, "organization_settings.mutate", user.Id+"\x00"+input.RequestID+line.part),
+					OrganizationID: organizationID, ActorID: user.Id,
+					Action: "organization_settings." + input.Action, TargetType: "organization_settings",
+					TargetID: line.target, Metadata: line.metadata, OccurredAt: now,
+				}); err != nil {
+					return err
+				}
 			}
 		}
 		return storeOrganizationSettingsReceipt(
@@ -184,6 +185,31 @@ func normalizeOrganizationSettingsInput(input *organizationSettingsMutationInput
 	input.TargetID = strings.TrimSpace(input.TargetID)
 	input.SecondaryTargetID = strings.TrimSpace(input.SecondaryTargetID)
 	input.Value = strings.TrimSpace(input.Value)
+	// The members a group takes or loses are secondaryTargetId and those
+	// secondaryTargetIds names, each once: one of them is written as
+	// secondaryTargetId alone, so it is the same change, and the same
+	// request, as before the list was taken.
+	if len(input.SecondaryTargetIDs) > 0 {
+		members := uniqueTrimmed(append([]string{input.SecondaryTargetID}, input.SecondaryTargetIDs...))
+		input.SecondaryTargetID, input.SecondaryTargetIDs = "", nil
+		if len(members) == 1 {
+			input.SecondaryTargetID = members[0]
+		} else {
+			input.SecondaryTargetIDs = members
+		}
+	}
+}
+
+// organizationSettingsGroupMemberIDs are the organization members a group
+// change names: those secondaryTargetIds lists, or secondaryTargetId.
+func organizationSettingsGroupMemberIDs(input organizationSettingsMutationInput) []string {
+	if len(input.SecondaryTargetIDs) > 0 {
+		return input.SecondaryTargetIDs
+	}
+	if input.SecondaryTargetID == "" {
+		return nil
+	}
+	return []string{input.SecondaryTargetID}
 }
 
 func validateOrganizationSettingsInput(
@@ -194,16 +220,32 @@ func validateOrganizationSettingsInput(
 	case err != nil:
 		return permissionOrganizationActive, organizationSettingsRefused("action %q isn't an organization settings change", input.Action)
 	case organizationID == "" || utf8.RuneCountInString(organizationID) > organizationIdentifierMaxRunes:
-		return permissionOrganizationActive, errOrganizationSettingsInvalid
+		return permissionOrganizationActive, organizationSettingsRefused(queryPathProblem)
 	case input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > organizationSettingsRequestIDRunes:
 		return permissionOrganizationActive, organizationSettingsRefused(
 			"requestId is a new id of yours, 1–%d characters, so the same change sent again isn't made twice", organizationSettingsRequestIDRunes)
 	case input.ExpectedRevision < 0:
 		return permissionOrganizationActive, organizationSettingsRefused("expectedRevision is the settings' revision as the settings snapshot reads it")
 	}
-	for _, field := range []struct{ name, value string }{
+	fields := []struct{ name, value string }{
 		{"targetId", input.TargetID}, {"secondaryTargetId", input.SecondaryTargetID}, {"value", input.Value},
-	} {
+	}
+	// Several members go into a group, or out of it, in one change.
+	if len(input.SecondaryTargetIDs) > 0 {
+		if input.Action != organizationSettingsActionGroupMemberAdd && input.Action != organizationSettingsActionGroupMemberRemove {
+			return permissionOrganizationActive, organizationSettingsRefused(
+				"secondaryTargetIds names organization members for group_member_add and group_member_remove only")
+		}
+		if len(input.SecondaryTargetIDs) > organizationSettingsGroupMembersPerChange {
+			return permissionOrganizationActive, organizationSettingsRefused(
+				"secondaryTargetIds names %d members, over %d a change: send the rest in another", len(input.SecondaryTargetIDs),
+				organizationSettingsGroupMembersPerChange)
+		}
+		for _, member := range input.SecondaryTargetIDs {
+			fields = append(fields, struct{ name, value string }{"secondaryTargetIds", member})
+		}
+	}
+	for _, field := range fields {
 		if count := utf8.RuneCountInString(field.value); count > organizationSettingsMutationValueRunes {
 			return permissionOrganizationActive, organizationSettingsRefused("%s is %d characters, over %d",
 				field.name, count, organizationSettingsMutationValueRunes)
@@ -220,14 +262,14 @@ func mutateOrganizationSettingsPolicy(
 	case organizationSettingsActionWorkspaceCreationPolicy:
 		// The organization module keeps workspace creation to owners and admins.
 		if organizationPolicy.WorkspaceCreation == nil {
-			return false, errOrganizationSettingsInvalid
+			return false, organizationSettingsRefused("who makes workspaces can't be changed on this server")
 		}
 		column, allowed = "workspace_creation_policy", map[string]bool{"owners_admins": true, "members": true}
 	default:
 		return false, errOrganizationSettingsInvalid
 	}
 	if !allowed[input.Value] {
-		return false, errOrganizationSettingsInvalid
+		return false, organizationSettingsRefused("value is one of %s, not %.80q", graphNamesList(allowed), input.Value)
 	}
 	// Written only where it differs: the same value is no change (organization_settings_unchanged.go).
 	result, err := app.DB().NewQuery(`UPDATE {{leafen_organization_policy_state}} SET [[` + column + `]]={:value}

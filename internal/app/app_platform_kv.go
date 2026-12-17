@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // An app's volatile store (docs/app-platform.md 9): for each app and
@@ -397,7 +399,7 @@ func valueOr[T comparable](value, fallback T) T {
 
 // A person's calls to an app's store: an endpoint's request makes several, and
 // an endpoint takes 600 requests a minute by default.
-var appKVLimiter = newAppRelayLimits(6000, 64)
+var appKVLimiter = outbound.NewLimits(6000, 64)
 
 func init() {
 	appRemovalCleanups = append(appRemovalCleanups, appKV.forget)
@@ -408,7 +410,7 @@ func runAppKV(manifest appManifest, installID, tenancy, personID string, request
 	if manifest.KV == nil {
 		return nil, fmt.Errorf("%w: the app declares no store", errAppKVRefused)
 	}
-	release, admitted := appKVLimiter.admit(installID, personID, now)
+	release, admitted := appKVLimiter.Admit(installID, personID, now)
 	if !admitted {
 		return nil, errAppRelayLimited
 	}

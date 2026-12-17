@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -20,7 +21,9 @@ func registerAppAvailabilityRoutes(event *core.ServeEvent) {
 }
 
 // appAvailabilityRoute answers for ?slug= (an app's page) or ?app= (a
-// block's app), in ?tenancy= when given.
+// block's app), in ?tenancy= when given. An app's page whose screen a
+// service carries now answers "service" with where the service lists the
+// files it opened (serviceHoldingAppScreen), so the page goes there.
 func appAvailabilityRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -31,20 +34,16 @@ func appAvailabilityRoute(event *core.RequestEvent) error {
 	if slug == "" && appID == "" {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Name the app by its slug or its id.")
 	}
-	answer, err := appAvailabilityFor(event.App, user.Id, slug, appID, tenancy)
+	answer, err := appAvailabilityFor(event.Request.Context(), event.App, user.Id, slug, appID, tenancy)
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
 	return event.JSON(http.StatusOK, answer)
 }
 
-func appAvailabilityFor(app core.App, userID, slug, appID, tenancy string) (appAvailabilityWire, error) {
+func appAvailabilityFor(ctx context.Context, app core.App, userID, slug, appID, tenancy string) (appAvailabilityWire, error) {
 	answer := appAvailabilityWire{State: "notInstalled"}
-	settings, err := loadAppPlatformSettings(app)
-	if err != nil {
-		return answer, err
-	}
-	answer.InstallPolicy = settings.InstallPolicy
+	var err error
 	if answer.CanManage, err = isAdministrator(app, userID); err != nil {
 		return answer, err
 	}
@@ -60,6 +59,12 @@ func appAvailabilityFor(app core.App, userID, slug, appID, tenancy string) (appA
 		if err != nil {
 			return answer, err
 		} else if len(trashed) == 0 {
+			// One whose screen a service carries now — the office's editors —
+			// is that service's: its page goes to the opener's home there.
+			if path := serviceHoldingAppScreen(ctx, slug); path != "" {
+				answer.State, answer.Slug, answer.ServicePath = "service", slug, path
+				return answer, nil
+			}
 			return appAvailabilityForGuest(app, userID, answer)
 		}
 		latest := trashed[0]
@@ -108,17 +113,6 @@ func appAvailabilityFor(app core.App, userID, slug, appID, tenancy string) (appA
 			return answer, nil
 		}
 		answer.State = "otherOrganization"
-	}
-	// Someone the app isn't given to may add it themselves where the policy
-	// lets people add allowed apps and this is one (2026-11-06: the app's
-	// address only said to ask an administrator, while the apps list offered
-	// "추가").
-	if answer.State == "notGranted" && !answer.CanManage && settings.InstallPolicy == "allowlist" {
-		allowed, err := appAllowlisted(app)
-		if err != nil {
-			return answer, err
-		}
-		answer.CanAdd = allowed[install.AppID] != ""
 	}
 	if answer.State == "notGranted" {
 		return appAvailabilityForGuest(app, userID, answer)

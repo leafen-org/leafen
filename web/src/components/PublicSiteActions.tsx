@@ -10,6 +10,7 @@ import { PublicSiteSharePanel } from "./PublicSiteSharePanel";
 import styles from "./PublicSiteActions.module.css";
 import { errorField } from "@/lib/errorField";
 import { Backdrop } from "@/lib/overlayBackdrop";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 type OpenMenu = "share" | "more" | "duplicate" | "sheet" | "sheet-more" | null;
 
@@ -86,7 +87,7 @@ export function PublicSiteActions({ title, titleNamed, share = true, shareLabel,
     setFailure("");
     try {
       const pageId = await duplicatePublicPage(session, duplicate.slug, duplicate.pageId, workspaceId, new AbortController().signal);
-      window.location.assign(`/p/${encodeURIComponent(pageId)}`);
+      window.location.assign(pagesPagePath(encodeURIComponent(pageId)));
     } catch (error) {
       setFailure(t(errorField(error, "code") === "LEAFEN_PAGE_DUPLICATION_CONFLICT" ? "duplicateBusy" : "duplicateFailed"));
       setDuplicating(false);

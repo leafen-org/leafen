@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Dokumen Hangul",
-    "description": "Membuka dokumen Hangul (HWP dan HWPX) di halaman untuk membaca dan mengeditnya tanpa Hancom Office, lalu menyimpannya dalam format aslinya.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Dokumen Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Dokumen Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Kotak Alat Impor",
     "description": "Memindahkan ruang dan catatan dari alat lain ke Leafen melalui rencana dan laporan migrasi: Confluence, Evernote, Logseq, SiYuan, vault Obsidian, dan ekspor Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Dokumen Hangul",
+    "description": "Membuka dokumen Hangul (HWP dan HWPX) di halaman untuk membaca dan mengeditnya tanpa Hancom Office, lalu menyimpannya dalam format aslinya.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Dokumen Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Dokumen Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Yang menunggu saya",
-        "description": "Permintaan yang menunggu keputusan Anda."
+        "description": "Permintaan yang menunggu diputuskan oleh orang tersebut, 50 sekaligus: berikan nextCursor sebagai cursor untuk berikutnya."
       },
       "overview": {
         "name": "Ikhtisar"
+      },
+      "more": {
+        "name": "Lainnya"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Mail",
-    "description": "Kotak surat Anda di server surat organisasi atau di Gmail: kotak masuk, setiap pesan, dan surat yang Anda kirim setelah disetujui — dengan pemberitahuan saat ada surat baru.",
+    "description": "Kotak surat Anda di server surat organisasi Anda atau di Gmail: kotak masuk dan folder Anda lainnya, setiap pesan, serta surat yang Anda kirim setelah menyetujuinya — dengan pemberitahuan saat ada surat baru.",
     "settings": {
       "imap": {
         "name": "Server surat masuk (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Kotak masuk",
-        "description": "Pesan terbaru di kotak masuk orang tersebut."
+        "description": "Pesan terbaru di kotak masuk orang tersebut, atau di folder lain miliknya."
+      },
+      "folders": {
+        "name": "Folder",
+        "description": "Folder surat orang tersebut — kotak masuk, surat terkirim, draf, spam, sampah, folder miliknya sendiri, dan label Gmail — masing-masing dengan kegunaan khususnya dan id yang diterima oleh inbox dan read sebagai folder; jawaban yang berisi next hanya memuat sebagian: berikan next sebagai cursor untuk sisanya."
       },
       "read": {
         "name": "Baca pesan",
-        "description": "Teks satu pesan, ditandai sudah dibaca."
+        "description": "Teks satu pesan dari kotak masuk atau folder lain, yang ditandai sudah dibaca."
       },
       "send": {
         "name": "Kirim surat",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "Drive WebDAV",
     "description": "Membuka halaman dan file Leafen sebagai folder di Finder, Windows Explorer, dan Office melalui WebDAV, dengan tempat untuk file Anda sendiri dan file bersama.",
     "surfaces": {
       "importSources": {

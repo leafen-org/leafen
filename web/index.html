@@ -15,9 +15,11 @@
          starts: Safari, its page laid out inside the safe area, kept it
          scrolled 62px aside when the key came after. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The build marks both icon addresses with their pictures' bytes
+         (scripts/app-icon-addresses.mjs), so a browser that kept an older
+         picture for an address asks again. Safari's share sheet and home
+         screen take the touch icon; the tab keeps the small icon. -->
     <link rel="icon" href="/favicon.ico" />
-    <!-- Safari's share sheet and home screen take the touch icon; the tab
-         keeps the small icon above. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" data-light="/manifest.webmanifest" data-dark="/manifest-dark.webmanifest" />
     <title>Leafen</title>

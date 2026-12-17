@@ -38,7 +38,7 @@ func recordWorkspaceSearchEvent(event *core.RequestEvent) error {
 	}
 	input := workspaceSearchEventInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceAnalyticsInvalid, "Check the search.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceAnalyticsInvalid, refusalMessage("Check the search.", bodyRefusalReason("search", err)))
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	authorization, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)

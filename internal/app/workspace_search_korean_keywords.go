@@ -1,8 +1,12 @@
 package app
 
-import "strings"
+import (
+	"strings"
 
-// A keyword of Korean holds its morphemes (workspace_search_korean.go): a
+	"leafen.org/leafen/internal/searchengine"
+)
+
+// A keyword of Korean holds its morphemes (internal/searchengine/korean.go): a
 // page holding the word as written is found as ever; one holding its
 // morphemes all, not the word, is listed after those (the form tiers,
 // workspace_search_tiers.go), and one holding some of them among the pages
@@ -11,19 +15,6 @@ import "strings"
 // are kept only when
 // they are other than the word: "검색" is its one morpheme, which its pairs
 // find already.
-
-// searchKoreanWordMorphemes are a keyword's morphemes, a word of Hangul
-// alone, when they are other than the word itself; nil otherwise.
-func searchKoreanWordMorphemes(word string) []string {
-	if !searchHangulWord(word) || !searchKoreanHolds(word) {
-		return nil
-	}
-	morphemes := searchKoreanMorphemes(word)
-	if len(morphemes) == 0 || len(morphemes) == 1 && morphemes[0] == word {
-		return nil
-	}
-	return morphemes
-}
 
 // morphemesOf are the morphemes of the word at an index of Words, nil for a
 // word of none (Morphemes).
@@ -133,38 +124,26 @@ func (keywords workspaceSearchKeywords) matchPageForms(title, body string) bool 
 	return keywords.formsIn(read)
 }
 
-// searchMorphemesTerm is a match asking morphemes, joined by AND or OR.
-func searchMorphemesTerm(morphemes []string, join string) string {
-	terms := make([]string, 0, len(morphemes))
-	for _, morpheme := range morphemes {
-		terms = append(terms, searchMorphemeTerm(morpheme))
-	}
-	if len(terms) == 1 {
-		return terms[0]
-	}
-	return "(" + strings.Join(terms, " "+join+" ") + ")"
-}
-
 // searchKoreanKeywordsFound adds, to where a folded line holds the words a
 // highlight looks for (workspaceSearchKeywordsFound), where it holds a word
-// of Korean by its morphemes (searchKoreanWordMarks), a form of the word, not
+// of Korean by its morphemes (searchengine.KoreanWordMarks), a form of the word, not
 // the word as written, unless the line holds the word's morphemes all. A
 // stretch where the word is found as written is none again. `of` is where
 // each folded character stands in the shown line, of `shown` characters.
 func searchKoreanKeywordsFound(folded []rune, of []int, shown int, words []string, found []workspaceSearchKeywordAt) []workspaceSearchKeywordAt {
-	var koreanWords []searchKoreanWordAt
+	var koreanWords []searchengine.KoreanWordAt
 	for index, keyword := range words {
-		wanted := searchKoreanWanted(keyword)
+		wanted := searchengine.KoreanWanted(keyword)
 		if len(wanted) == 0 {
 			continue
 		}
 		if koreanWords == nil {
-			koreanWords = searchKoreanWordsIn(folded)
+			koreanWords = searchengine.KoreanWordsIn(folded)
 		}
 		places, held := [][2]int{}, map[string]bool{}
 		for _, word := range koreanWords {
-			for _, mark := range searchKoreanWordMarks(string(folded[word.start:word.end]), wanted, held) {
-				places = append(places, [2]int{word.start + mark[0], word.start + mark[1]})
+			for _, mark := range searchengine.KoreanWordMarks(string(folded[word.Start:word.End]), wanted, held) {
+				places = append(places, [2]int{word.Start + mark[0], word.Start + mark[1]})
 			}
 		}
 		loose := len(held) < len(wanted)
@@ -185,55 +164,15 @@ func searchKoreanKeywordsFound(folded []rune, of []int, shown int, words []strin
 	return found
 }
 
-// searchKoreanWanted is a keyword's morphemes as a set, none for a keyword
-// of none.
-func searchKoreanWanted(keyword string) map[string]bool {
-	morphemes := searchKoreanWordMorphemes(keyword)
-	if len(morphemes) == 0 {
-		return nil
-	}
-	wanted := make(map[string]bool, len(morphemes))
-	for _, morpheme := range morphemes {
-		wanted[morpheme] = true
-	}
-	return wanted
-}
-
-// searchKoreanWordMarks are where a word of Korean, folded, holds some of
-// the morphemes wanted, in its characters: each stretch of it read as one of
-// them, stretches side by side one — "벌꿀" whole for "꿀벌", "[벌]고" for
-// "벌꿀", "[얼마]를 [벌]고" for "꿀벌얼마를벌었다". The morphemes found go in
-// held.
-func searchKoreanWordMarks(word string, wanted, held map[string]bool) [][2]int {
-	marks := [][2]int{}
-	for _, span := range searchKoreanSpans(word) {
-		hit := false
-		for _, morpheme := range span.morphemes {
-			if wanted[morpheme] {
-				hit, held[morpheme] = true, true
-			}
-		}
-		if !hit {
-			continue
-		}
-		if last := len(marks) - 1; last >= 0 && marks[last][1] == span.start {
-			marks[last][1] = span.end
-		} else {
-			marks = append(marks, [2]int{span.start, span.end})
-		}
-	}
-	return marks
-}
-
 // workspaceSearchForms are where texts hold the keywords' words of Korean by
 // their morphemes, for the window to mark them, which reads no morphemes
 // itself (searchMarks.ts): for each keyword holding morphemes, each word of
 // Korean of the texts holding some, as written folded, and its marks
-// (searchKoreanWordMarks). None when no keyword holds morphemes.
+// (searchengine.KoreanWordMarks). None when no keyword holds morphemes.
 func workspaceSearchForms(plainQuery string, texts ...string) map[string]map[string][][2]int {
 	var forms map[string]map[string][][2]int
 	for _, keyword := range workspaceSearchHighlightWords(plainQuery) {
-		wanted := searchKoreanWanted(keyword)
+		wanted := searchengine.KoreanWanted(keyword)
 		if len(wanted) == 0 {
 			continue
 		}
@@ -242,12 +181,12 @@ func workspaceSearchForms(plainQuery string, texts ...string) map[string]map[str
 				continue
 			}
 			runes := []rune(foldSearchText(text))
-			for _, at := range searchKoreanWordsIn(runes) {
-				word := string(runes[at.start:at.end])
+			for _, at := range searchengine.KoreanWordsIn(runes) {
+				word := string(runes[at.Start:at.End])
 				if _, known := forms[keyword][word]; known {
 					continue
 				}
-				marks := searchKoreanWordMarks(word, wanted, map[string]bool{})
+				marks := searchengine.KoreanWordMarks(word, wanted, map[string]bool{})
 				if len(marks) == 0 {
 					continue
 				}

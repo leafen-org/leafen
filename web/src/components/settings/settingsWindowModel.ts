@@ -1,5 +1,6 @@
 import type { ImportDestination, ImportSource } from "@/components/import/ImportDialog";
 import { PAGES_PATH, routeInfoFromPath } from "@/lib/router";
+import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 import {
   SERVER_ADMIN_LINE,
   isServerAdminSection,
@@ -254,7 +255,9 @@ function addressSection(name: string): SettingsSection | undefined {
  * links the server makes for its notices and an agent's steps, and those in
  * guides, open the page so.
  */
-export function legacyServerAdminAddress(pathname: string, search: string): string | null {
+export function legacyServerAdminAddress(path: string, search: string): string | null {
+  // Under the pages' own /pages/ as at the root's address (pagesAddressSpace.mjs).
+  const pathname = rootPagesPath(path);
   const params = new URLSearchParams(search);
   const requested = params.get("section") ?? "";
   let section: SettingsSection | undefined;
@@ -280,10 +283,11 @@ export function legacyServerAdminAddress(pathname: string, search: string): stri
  * may not see opens where visibleSettingsSection says; one naming a server
  * section opens the server management page (legacyServerAdminAddress).
  */
-export function legacySettingsAddress(pathname: string, search: string): {
+export function legacySettingsAddress(path: string, search: string): {
   state: SettingsWindowState;
   returnTo: string;
 } | null {
+  const pathname = rootPagesPath(path);
   const params = new URLSearchParams(search);
   const requested = params.get("section") ?? "";
   if (legacyServerAdminAddress(pathname, search)) return null;

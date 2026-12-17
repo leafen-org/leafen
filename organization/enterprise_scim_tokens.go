@@ -55,7 +55,8 @@ func saveSCIMConfiguration(
 ) (leafen.SCIMConfigurationResponse, error) {
 	if input.ProvisioningMode != leafen.SCIMProvisioningModeV2 ||
 		input.DeprovisionAction != leafen.SCIMDeprovisionDeactivate {
-		return leafen.SCIMConfigurationResponse{}, errConnectionDomainNotVerified
+		return leafen.SCIMConfigurationResponse{}, leafen.Refuse(errConnectionDomainNotVerified,
+			"provisioningMode is %s and deprovisionAction %s", leafen.SCIMProvisioningModeV2, leafen.SCIMDeprovisionDeactivate)
 	}
 	now := time.Now().UTC().UnixMilli()
 	err := app.RunInTransaction(func(txApp core.App) error {
@@ -140,14 +141,14 @@ func createSCIMToken(
 ) (leafen.SCIMTokenCreationResponse, error) {
 	label := strings.TrimSpace(input.Label)
 	if label == "" || utf8.RuneCountInString(label) > leafen.SCIMMaxTokenLabelRunes {
-		return leafen.SCIMTokenCreationResponse{}, errConnectionDomainNotVerified
+		return leafen.SCIMTokenCreationResponse{}, leafen.Refuse(errConnectionDomainNotVerified, "label is 1 to %d characters", leafen.SCIMMaxTokenLabelRunes)
 	}
 	configuration, err := loadSCIMConfiguration(app, access.ConnectionID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return leafen.SCIMTokenCreationResponse{}, err
 	}
 	if err != nil || configuration.Enabled != 1 {
-		return leafen.SCIMTokenCreationResponse{}, errConnectionDomainNotVerified
+		return leafen.SCIMTokenCreationResponse{}, leafen.Refuse(errConnectionDomainNotVerified, "SCIM is off for this connection: turn it on first (enabled)")
 	}
 	secret, err := leafen.NewAuthProviderToken(scimSecretPrefix, 32)
 	if err != nil {

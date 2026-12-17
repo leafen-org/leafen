@@ -52,7 +52,9 @@ function readRecord(text: string): { pageId?: string; record: unknown } | null {
   try {
     const record = JSON.parse(text) as { kind?: unknown; pageId?: unknown; input?: { pageId?: unknown } };
     if (record.kind === "sealed") return typeof record.pageId === "string" ? { pageId: record.pageId, record } : { record };
-    if ((record.kind === "graph" || record.kind === "metadata") && typeof record.input?.pageId === "string") return { pageId: record.input.pageId, record };
+    if ((record.kind === "graph" || record.kind === "metadata" || record.kind === "creation") && typeof record.input?.pageId === "string") {
+      return { pageId: record.input.pageId, record };
+    }
   } catch {
     // Not a change written down: nothing takes it in.
   }

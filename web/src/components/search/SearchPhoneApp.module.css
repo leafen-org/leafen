@@ -1,7 +1,7 @@
 /* A phone's search as the phone apps draw it (SearchPhoneApp.tsx): over the
    rules of SearchDialog.module.css and SearchDialogPhone.module.css, which
    leave a wider screen's window as it is. The whole screen, as high as what
-   shows of the window (--search-phone-height), on the page's ground: "검색"
+   shows of the window (--search-phone-height), on the soft ground: "검색"
    in 28px/700 20 in, the list under it, the field at the foot. */
 .title {
   display: none;
@@ -24,7 +24,7 @@
   height: var(--search-phone-height, 100dvh);
   padding-top: env(safe-area-inset-top);
   border-radius: 0;
-  background: var(--bg-app);
+  background: var(--bg-soft);
   box-shadow: none;
   animation: none;
 }
@@ -132,9 +132,11 @@
   background: transparent;
 }
 
-/* A row's name in the full color of the words, whole: the words it was found by look as the rest. */
+/* A row's name in the full color of the words, whole: the words it was found by look as the rest. It
+   stands a little over its passage's 14px, at 14.5px, under the large "검색" of the phone apps' search. */
 :global([data-phone="true"]) :global([data-search-card]) :global([data-search-title]) {
   color: var(--text-default);
+  font-size: 14.5px;
 }
 
 /* Its passage's words found are set in 600, in the passage's own gray. */
@@ -151,6 +153,21 @@
 
 :global([data-phone="true"]) :global([data-search-compact-dash]) {
   display: none;
+}
+
+/* Before a search a visited page's row stands 16 above and below its two
+   lines: its name in the words' own colour, its place in brackets in the
+   secondary grey under it. */
+:global([data-phone="true"]) :global([data-kind="visit"]) :global([data-search-card]) {
+  padding-block: 16px;
+}
+
+:global([data-phone="true"]) :global([data-search-compact-title]) {
+  color: var(--text-default);
+}
+
+:global([data-phone="true"]) :global([data-kind="visit"]) :global([data-search-phone-place]) {
+  color: var(--text-secondary);
 }
 
 :global([data-phone="true"]) :global([data-search-meta]) {

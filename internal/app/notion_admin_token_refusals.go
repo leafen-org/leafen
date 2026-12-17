@@ -61,7 +61,7 @@ func notionAdminTokenCapabilitiesRefused(missing bool) error {
 func notionAdminTokenRefusalMessage(event *core.RequestEvent, err error) string {
 	var refusal notionAdminTokenFieldRefusal
 	if !errors.As(err, &refusal) {
-		return "Check the Admin API token details."
+		return refusalMessage("Check the Admin API token details.", refusalReason(err))
 	}
 	// One missing is named with every other the request lacks, as the
 	// operation's description tells them (api_error_details.go).

@@ -81,15 +81,17 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
   };
 
   // A property's icon and name over its value as its cell shows it, a text's
-  // added words marked, a cleared one's old value struck.
-  const propertyValue = ({ property, before, after, words, spans, cleared }: PageUpdateProperty) => (
+  // added words marked, a cleared one's old value struck, a relation's pages
+  // gained and lost by name.
+  const propertyValue = ({ property, before, after, words, spans, cleared, relation }: PageUpdateProperty) => (
     <div key={`property:${property.id}`} className={styles.updateTitle} data-page-update-property={property.id}>
       <span className={styles.updateTitleLabel}>
         <PropertyIcon property={property} />
         <span {...ownWords()}>{property.name}</span>
       </span>
       <a href={pageHref(pageId)} onClick={onFollow} data-change={cleared ? "cleared" : undefined}>
-        <UpdatePropertyValue property={property} value={cleared ? before : after} was={cleared ? undefined : before} words={words} spans={spans} />
+        <UpdatePropertyValue property={property} value={cleared ? before : after} was={cleared ? undefined : before} words={words} spans={spans}
+          relation={relation} />
       </a>
     </div>
   );

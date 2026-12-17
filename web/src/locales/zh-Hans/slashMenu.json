@@ -15,7 +15,8 @@
     "Actions": "操作",
     "TextColor": "文本颜色",
     "BackgroundColor": "背景颜色",
-    "Apps": "应用"
+    "Apps": "应用",
+    "Plugins": "应用"
   },
   "itemStatus": "{{label}}，{{total}} 项中的第 {{position}} 项。按 Enter 键插入。",
   "listStatus_other": "可用 {{count}} 个区块命令",
@@ -26,8 +27,11 @@
   "suggested": "建议",
   "newMark": "新",
   "appMark": "应用 · {{app}}",
+  "pluginMark": "页面插件 · {{app}}",
   "appBlockDescription": "由 {{app}} 应用在其独立框架中显示的区块。",
+  "pluginBlockDescription": "由 {{app}} 应用在其独立框架中显示的区块。",
   "appActionDescription": "在此处运行 {{app}} 的操作。",
+  "pluginActionDescription": "在此处运行 {{app}} 的操作。",
   "betaMark": "测试版",
   "searchWords": {
     "paragraph": "正文 段落 wenben zhengwen duanluo",
@@ -90,7 +94,11 @@
     "inline_equation": "公式 hangneigongshi gongshi",
     "embed": "qianru",
     "embed_html": "网页 qianru wangye",
+    "import_csv": "逗号分隔 douhaofenge",
     "import_markdown": "wenben",
+    "import_word": "文档 wendang",
+    "import_zip": "压缩包 yasuobao 通用 tongyong",
+    "import_pdf": "文档 wendang",
     "action_copy_link": "复制链接 kaobei fuzhilianjie",
     "action_duplicate": "复制 副本 chuangjianfuben fuzhi fuben",
     "action_move_to": "yidong",
@@ -132,6 +140,8 @@
       "Actions": "caozuo",
       "TextColor": "颜色 wenbenyanse yanse",
       "BackgroundColor": "颜色 beijingyanse yanse"
-    }
+    },
+    "recentColor": "高亮 gaoliang 荧光笔 yingguangbi",
+    "recentColorList": "上次用的颜色 shangciyongdeyanse yanse"
   }
 }

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -30,8 +29,11 @@ import (
 // the workspace menu's GitHub line, which then shows them no more
 // (account_github_support.go), whether their search window searches
 // every workspace they reach, or the one open (account_search_workspaces.go),
-// and the newest Leafen version they saw in Server admin → Updates, which
-// then marks the lines to it no more for them (account_update_seen.go).
+// the newest Leafen version they saw in Server admin → Updates, which
+// then marks the lines to it no more for them (account_update_seen.go), the
+// bars over a landing page they closed (account_landing_bands.go), and when
+// they closed each service's early-access card, which stays closed for the
+// rest of their day, and the office's introduction (account_early_access.go).
 
 const (
 	accountDisplayPreferencesPath      = "/account/display-preferences"
@@ -59,6 +61,11 @@ type accountDisplayPreferences struct {
 	// which the server's settings answer to its administrators
 	// (updates.seenVersion), not this one.
 	UpdateSeenVersion string `json:"-"`
+	// The landing pages whose bar the person closed, one a workspace.
+	LandingBandsClosed []closedLandingBand `json:"landingBandsClosed"`
+	// The services whose early-access card the person closed on their today,
+	// on their own clock, and the office's introduction once they closed it.
+	EarlyAccessCardsClosed []string `json:"earlyAccessCardsClosed"`
 }
 
 // A change names only the preferences it sets.
@@ -74,6 +81,15 @@ type accountDisplayPreferencesInput struct {
 	GitHubSupportOpened     *bool   `json:"githubSupportOpened"`
 	SearchAllWorkspaces     *bool   `json:"searchAllWorkspaces"`
 	UpdateSeenVersion       *string `json:"updateSeenVersion"`
+	// One bar closed is added to those kept.
+	LandingBandClosed *closedLandingBand `json:"landingBandClosed"`
+	// One early-access card closed, now: a service's stays closed for the
+	// rest of the person's day, the office's introduction for good.
+	EarlyAccessCardClosed *string `json:"earlyAccessCardClosed"`
+	// When it was closed, in Unix milliseconds, for a closing a device kept
+	// while the account couldn't take it: the day it falls on is the one it
+	// keeps the card closed. Now when not sent, and never later than now.
+	EarlyAccessCardClosedAt *int64 `json:"earlyAccessCardClosedAt"`
 }
 
 // accountNumberFormats are the "숫자 형식": the separators of the person's
@@ -126,12 +142,14 @@ type storedAccountDisplayPreferences struct {
 	GitHubSupportOpened     int    `db:"github_support_opened"`
 	SearchAllWorkspaces     int    `db:"search_all_workspaces"`
 	UpdateSeenVersion       string `db:"update_seen_version"`
+	LandingBandsClosed      string `db:"landing_bands_closed"`
+	EarlyAccessCardsClosed  string `db:"early_access_cards_closed"`
 }
 
 func registerAccountDisplayPreferenceRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+accountDisplayPreferencesPath, readAccountDisplayPreferences)
 	event.Router.PATCH(apiRoot+accountDisplayPreferencesPath, saveAccountDisplayPreferences).
-		Bind(apis.BodyLimit(accountDisplayPreferencesBodyBytes))
+		Bind(requestBodyLimit(accountDisplayPreferencesBodyBytes))
 	registerAccountWorkspaceOrderRoutes(event)
 }
 
@@ -140,15 +158,20 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 	err := app.DB().NewQuery(`
 		SELECT [[week_starts_monday]], [[enter_adds_new_line]], [[developer_mode]], [[date_mention_format]],
 			[[number_format]], [[time_zone_auto]], [[time_zone]], [[always_show_text_direction]], [[github_support_opened]],
-			[[search_all_workspaces]], [[update_seen_version]]
+			[[search_all_workspaces]], [[update_seen_version]], [[landing_bands_closed]], [[early_access_cards_closed]]
 		FROM {{leafen_account_display_preferences}}
 		WHERE [[owner_id]] = {:ownerId}
 	`).Bind(dbx.Params{"ownerId": ownerID}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) {
 		return accountDisplayPreferences{
 			DateMentionFormat: dateMentionFormatRelative, NumberFormat: "default", TimeZoneAuto: true, SearchAllWorkspaces: true,
+			LandingBandsClosed: []closedLandingBand{}, EarlyAccessCardsClosed: []string{},
 		}, nil
 	}
+	if err != nil {
+		return accountDisplayPreferences{}, err
+	}
+	closed, err := closedLandingBands(app, stored.LandingBandsClosed)
 	if !validDateMentionFormat(stored.DateMentionFormat) {
 		stored.DateMentionFormat = dateMentionFormatRelative
 	}
@@ -173,6 +196,8 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 		GitHubSupportOpened:     stored.GitHubSupportOpened == 1,
 		SearchAllWorkspaces:     stored.SearchAllWorkspaces == 1,
 		UpdateSeenVersion:       stored.UpdateSeenVersion,
+		LandingBandsClosed:      closed,
+		EarlyAccessCardsClosed:  closedEarlyAccessCards(readEarlyAccessClosings(stored.EarlyAccessCardsClosed), personZoneLocation(stored.TimeZone), time.Now()),
 	}, err
 }
 
@@ -202,16 +227,39 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 	if bound == nil && input.WeekStartsOnMonday == nil && input.EnterAddsNewLine == nil && input.DeveloperMode == nil &&
 		input.DateMentionFormat == nil && input.NumberFormat == nil && input.TimeZoneAuto == nil &&
 		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil && input.SearchAllWorkspaces == nil &&
-		input.UpdateSeenVersion == nil {
+		input.UpdateSeenVersion == nil && input.LandingBandClosed == nil && input.EarlyAccessCardClosed == nil {
 		// Each is a change of its own; one at least is sent (api_missing_input.go).
 		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Send at least one of weekStartsOnMonday, "+
-			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces and updateSeenVersion to change.")
+			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces, updateSeenVersion, landingBandClosed and earlyAccessCardClosed to change.")
 	}
 	if bound != nil || input.TimeZone != nil && !validAccountTimeZone(*input.TimeZone) ||
 		input.DateMentionFormat != nil && !validDateMentionFormat(*input.DateMentionFormat) ||
 		input.NumberFormat != nil && !validAccountNumberFormat(*input.NumberFormat) ||
 		input.UpdateSeenVersion != nil && !validUpdateSeenVersion(*input.UpdateSeenVersion) {
-		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Check the display settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, refusalMessage("Check the display settings.",
+			firstNonempty(requestBodyProblem("change of display settings", bound), accountDisplayPreferencesProblem(input))))
+	}
+	if input.EarlyAccessCardClosed != nil && !validEarlyAccessService(*input.EarlyAccessCardClosed) {
+		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid,
+			"earlyAccessCardClosed names a service in early access, messenger, drive or office, or officeIntro, the office's introduction.")
+	}
+	if input.EarlyAccessCardClosedAt != nil && (input.EarlyAccessCardClosed == nil || *input.EarlyAccessCardClosedAt <= 0) {
+		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid,
+			"earlyAccessCardClosedAt goes with earlyAccessCardClosed: when that card was closed, in Unix milliseconds.")
+	}
+	if input.LandingBandClosed != nil {
+		shown, err := landingBandShown(event.App, user.Id, *input.LandingBandClosed)
+		if err == nil && !shown {
+			return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid,
+				"landingBandClosed names a workspace of yours and the page that is its landing page now.")
+		}
+		if err != nil {
+			return apiErrorWithCause(
+				event, http.StatusInternalServerError, errorCodeAccountDisplayPreferencesFailed,
+				"Couldn't save the display settings.", "account_display_preferences.save", "storage-read",
+				errorCodeAccountDisplayPreferencesFailed, err,
+			)
+		}
 	}
 	flag := func(on bool) int {
 		if on {
@@ -220,6 +268,7 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 		return 0
 	}
 	preferences := accountDisplayPreferences{}
+	closedAt := earlyAccessClosedMoment(input.EarlyAccessCardClosedAt, time.Now())
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		current, err := loadAccountDisplayPreferences(txApp, user.Id)
 		if err != nil {
@@ -292,6 +341,16 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 			"updatedAt":               time.Now().UnixMilli(),
 		}).Execute(); err != nil {
 			return err
+		}
+		if input.LandingBandClosed != nil {
+			if err := keepClosedLandingBand(txApp, user.Id, current.LandingBandsClosed, *input.LandingBandClosed); err != nil {
+				return err
+			}
+		}
+		if input.EarlyAccessCardClosed != nil {
+			if err := keepClosedEarlyAccessCard(txApp, user.Id, *input.EarlyAccessCardClosed, closedAt); err != nil {
+				return err
+			}
 		}
 		preferences, err = loadAccountDisplayPreferences(txApp, user.Id)
 		return err

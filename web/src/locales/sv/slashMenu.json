@@ -15,7 +15,8 @@
     "Actions": "Åtgärder",
     "TextColor": "Textfärg",
     "BackgroundColor": "Bakgrundsfärg",
-    "Apps": "Appar"
+    "Apps": "Appar",
+    "Plugins": "Appar"
   },
   "itemStatus": "{{label}}, {{position}} av {{total}}. Tryck på Enter för att infoga.",
   "listStatus_one": "{{count}} blockkommando tillgängligt",
@@ -27,7 +28,10 @@
   "suggested": "Förslag",
   "newMark": "Ny",
   "appMark": "App · {{app}}",
+  "pluginMark": "App · {{app}}",
   "appBlockDescription": "Ett block som appen {{app}} visar i en egen ram.",
+  "pluginBlockDescription": "Ett block som visas av appen {{app}} i en egen ram.",
   "appActionDescription": "Kör en åtgärd från {{app}} här.",
+  "pluginActionDescription": "Kör en åtgärd i {{app}} här.",
   "betaMark": "Beta"
 }

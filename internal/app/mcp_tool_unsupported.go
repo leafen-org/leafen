@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -29,11 +31,19 @@ type notionMCPUnsupportedToolSpec struct {
 	Alternative string
 }
 
-func registerApprovedUnsupportedNotionMCPTools(server *mcp.Server) {
+func registerApprovedUnsupportedNotionMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) {
 	for _, spec := range notionMCPUnsupportedTools {
-		registerApprovedUnsupportedNotionMCPTool(server, spec)
+		registerApprovedUnsupportedNotionMCPTool(server, app, surface, spec)
 	}
 }
+
+// notionMCPConnectorSearch is Notion's search over the apps connected to it,
+// whose refusal names, on the native endpoint, the tools that search
+// Leafen's own services — its messenger, its drive — as leafen_search's
+// answer does (service_agent_paths.go): told only that Leafen keeps no
+// search over Slack or Google Drive, an agent didn't look in Leafen's own
+// (2026-12-16).
+const notionMCPConnectorSearch = "notion-connector-search"
 
 var notionMCPUnsupportedTools = []notionMCPUnsupportedToolSpec{
 	{
@@ -45,7 +55,7 @@ var notionMCPUnsupportedTools = []notionMCPUnsupportedToolSpec{
 	{
 		// Notion's search over the apps connected to it, such as Slack or
 		// Google Drive (its Search and read information page, 2026-11-13).
-		Name:        "notion-connector-search",
+		Name:        notionMCPConnectorSearch,
 		Brief:       "Not in Leafen (no connected-app search); use notion-search instead.",
 		Reason:      "Leafen keeps no search over connected apps such as Slack or Google Drive; a service connected to Leafen is reached only through its own tools.",
 		Alternative: "Use notion-search for authorized Leafen pages. On Leafen's native endpoint, search a service the person connected with that service's own tool: leafen_services lists them and leafen_service_call calls one.",
@@ -236,12 +246,12 @@ var notionMCPUnsupportedTools = []notionMCPUnsupportedToolSpec{
 
 // addUnsupportedNotionMCPTool lists a tool Leafen doesn't have in one line,
 // taking any arguments, and answers each call with text.
-func addUnsupportedNotionMCPTool(server *mcp.Server, name, brief string, answer func() (string, error)) {
+func addUnsupportedNotionMCPTool(server *mcp.Server, name, brief string, answer func(context.Context) (string, error)) {
 	server.AddTool(&mcp.Tool{
 		Name: name, Description: brief, InputSchema: map[string]any{"type": "object"},
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		text, err := answer()
+		text, err := answer(ctx)
 		if _, missing := mcpAuthorityFromContext(ctx); missing != nil {
 			text = missing.Error()
 		} else if err != nil {
@@ -251,13 +261,19 @@ func addUnsupportedNotionMCPTool(server *mcp.Server, name, brief string, answer 
 	})
 }
 
-func registerApprovedUnsupportedNotionMCPTool(server *mcp.Server, spec notionMCPUnsupportedToolSpec) {
-	addUnsupportedNotionMCPTool(server, spec.Name, spec.Brief, func() (string, error) {
+func registerApprovedUnsupportedNotionMCPTool(server *mcp.Server, app core.App, surface mcpToolSurface, spec notionMCPUnsupportedToolSpec) {
+	addUnsupportedNotionMCPTool(server, spec.Name, spec.Brief, func(ctx context.Context) (string, error) {
+		alternative := spec.Alternative
+		if authority, err := mcpAuthorityFromContext(ctx); err == nil && spec.Name == notionMCPConnectorSearch && surface == mcpToolSurfaceNative {
+			if lines := serviceSearchLines(ctx, app, authority); len(lines) > 0 {
+				alternative += " " + strings.Join(lines, " ")
+			}
+		}
 		return mcpFetchJSON(notionMCPUnsupportedResult{
 			Code:        notionMeetingNotesUnsupportedCode,
 			Message:     "This official Notion MCP capability is not enabled in Leafen.",
 			Reason:      spec.Reason,
-			Alternative: spec.Alternative,
+			Alternative: alternative,
 			Retryable:   false,
 		})
 	})

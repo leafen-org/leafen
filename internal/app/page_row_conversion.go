@@ -47,6 +47,8 @@ type databaseRowToPageRequest struct {
 	// as a cut leaves it, out of it as it moves (page_row_conversion_out_of_trash.go).
 	FromTrashedSource, OutOfTrash bool
 	Lock                          pageLockMode // whether a locked parent holds it: the app's, not the API's or MCP's
+	// Made is the move as its mover's device kept it (page_state_changes.go), or nothing.
+	Made pageStateChange
 }
 
 func (p *pocketBaseYgoPersistence) convertDatabaseRowToPage(
@@ -105,6 +107,8 @@ func (p *pocketBaseYgoPersistence) convertDatabaseRowToPageRecord(
 			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				if err := checkDatabaseRowToPageParent(txApp, request, authority); err != nil {
 					return contentGraphMutationPreparation{}, err
+				} else if err := admitPageMove(txApp, request.RowID, request.Made); err != nil {
+					return contentGraphMutationPreparation{}, err
 				} else if err := takeRowOutOfTrashToMove(txApp, request, &authority); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
@@ -130,6 +134,8 @@ func (p *pocketBaseYgoPersistence) convertDatabaseRowToPageRecord(
 					return err
 				}
 				if err := turnDatabaseRowIntoPage(txApp, authority, request.ParentID); err != nil {
+					return err
+				} else if err := notePageStateChange(txApp, request.RowID, pageStatePlace, request.Made); err != nil {
 					return err
 				}
 				return turnWikiRowsIntoPages(txApp, along)
@@ -229,6 +235,8 @@ func turnDatabaseRowIntoPage(app core.App, authority databaseRowPageAuthority, p
 		"workspaceId": authority.WorkspaceID, "now": now, "titleSpans": rowTitleSpansAsPageTitle(app, authority.RowID),
 	}).Execute()
 	if err := requireOneAffected(result, err); err != nil {
+		return err
+	} else if err := pageRecordTakesNextCursor(app, authority.OwnerID, authority.RowID); err != nil {
 		return err
 	}
 	if err := keepPageRecordPublicIdentity(app, authority.WorkspaceID, authority.RowID, "page"); err != nil {
@@ -414,6 +422,9 @@ func turnPageIntoDatabaseRow(app core.App, page pageAuthorization, request pageT
 		return err
 	}
 	if err := keepPageRecordPublicIdentity(app, page.Workspace.WorkspaceID, request.PageID, notionObjectIdentityRowPage); err != nil {
+		return err
+	}
+	if err := notePageStateChange(app, request.PageID, pageStatePlace, pageStateChange{}); err != nil {
 		return err
 	}
 	// The values it took back from this data source are no longer kept.

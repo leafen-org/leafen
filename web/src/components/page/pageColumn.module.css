@@ -9,33 +9,61 @@
    it --page-width and --page-scrollbar-room; each document sets its own
    --content-pad and --doc-max. None of these weigh anything, so a document's
    own rule wins over them. The page's width is the document's alone (not
-   inherited, styles.css), and what is worked out from it stops at its top
-   blocks (EditorBlocks), so a change of width restyles little else. */
+   inherited, styles.css), and what its lines inherit from it does not change
+   with it where it need not: whatever the document gives every line, each
+   line works out its styles again when that changes — every element of a
+   page of 30,000 lines, some 4 s at CPU ×2, as a side peek opened, as the
+   sidebar gave way to it, as it closed. */
 :where(.column) {
-  --page-block-max: calc(var(--page-width) - 2 * var(--content-pad) + 12px - var(--page-scrollbar-room, 0px));
+  /* Its blocks' widest: the page as if its scrollbar stood, less its 96px
+     sides — no wider than its column, which is all a wider page gives them,
+     so the page's width changing above that (the sidebar going as a side
+     peek opens) leaves it as it was. The page counts the room it gives a
+     side peek as its own (--page-peek-room), as it keeps its column behind
+     one: a closing peek's mark goes before the page is measured again.
+     Worked out here as a length (--page-block-cap, styles.css), as only a
+     changed length is told to its lines. */
+  --page-block-cap: min(calc(var(--page-width) + var(--page-peek-room, 0px) - 2 * var(--content-pad) + 12px - var(--page-scrollbar-room, 0px)),
+    calc(var(--doc-max, 912px) - 2 * var(--content-pad) + 12px));
+  --page-block-max: var(--page-block-cap);
   /* Its blocks stand 6px inside the page's column, their words 2px more; its
      title's box is the column itself, the words 8px in where the blocks'
      are (PageHeader .titleHeading). So the bar a page
      shows while its body is read (PageBodyReading) starts at the column. */
   --page-column-inset: 6px;
-  /* How wide an uploaded video's or PDF's box may grow (EditorMediaBlocks):
-     the page as if its scrollbar stood, the scroller inside its bar.
-     A touch screen's keeps to its column. */
+}
+/* A full-width page's column is the page's, so its blocks follow the page:
+   the column as if its scrollbar stood, less the page's sides. Given as a
+   share of the column, worked out only as it is laid out, its lines are
+   handed the same as the page narrows for a side peek or widens as the
+   sidebar goes, as discussions come beside it and take its end (PageView
+   .doc), and behind a side peek. A row's page opened whole stands its sides
+   further in (--doc-side-past, DatabaseRowPeekBody). */
+:where(.column[data-full-width="true"]) {
+  --page-block-max: calc(100% + 12px + 2 * var(--doc-side-past, 0px) - var(--page-scrollbar-room, 0px));
+}
+/* How wide an uploaded video's or PDF's box may grow (EditorMediaBlocks):
+   the page as if its scrollbar stood, the scroller inside its bar. How wide
+   a framed block dragged to its widest (full width) grows: a picture's, a
+   video's and a PDF's to that page, an embed's to it less the page's 96px
+   sides (BlockCornerHandles frameShareStyle). Only those blocks straight
+   under the page read it, so the page tells them its width themselves
+   (pageRoom.ts), not their column: a column's every line would work out its
+   styles again each time the page's width changed. A touch screen's keep
+   to their column. */
+:where([data-page-room]) {
   --page-room: calc(var(--page-width) - var(--page-scrollbar-room, 0px));
-  /* How wide a framed block dragged to its widest (full width) grows: a
-     picture's, a video's and a PDF's to that page, an embed's to it less the
-     page's 96px sides (BlockCornerHandles frameShareStyle). */
   --page-full-room: var(--page-room);
   --page-full-embed-room: calc(var(--page-room) - 192px);
 }
-:where([data-touch="true"] .column) {
+:where([data-touch="true"] [data-page-room]) {
   --page-room: initial;
   --page-full-room: initial;
   --page-full-embed-room: initial;
 }
 /* A phone's full-width block, an embed's too, reaches the page's edges, its
    frame 8px in from them, past the column's 24px margins. */
-:where([data-phone="true"] .column) {
+:where([data-phone="true"] [data-page-room]) {
   --page-full-room: var(--page-width);
   --page-full-embed-room: var(--page-width);
 }
@@ -48,10 +76,14 @@
   --doc-start: max(calc(40px - var(--content-pad)),
     min(calc((var(--page-width) - var(--doc-max, 912px)) / 2),
       calc(var(--page-width) - var(--doc-max, 912px) - 396px + var(--content-pad) + var(--page-scrollbar, 0px) / 2)));
-  --page-block-max: calc(var(--doc-max, 912px) - 2 * var(--content-pad) + 12px + 2 * var(--doc-start) - var(--page-scrollbar-room, 0px));
+  /* A length no wider than the column's, as without discussions (above):
+     the text standing in the middle of a wide page leaves it as it was. */
+  --page-block-cap: min(calc(var(--doc-max, 912px) - 2 * var(--content-pad) + 12px + 2 * var(--doc-start) - var(--page-scrollbar-room, 0px)),
+    calc(var(--doc-max, 912px) - 2 * var(--content-pad) + 12px));
+  --page-block-max: var(--page-block-cap);
 }
 :where(.column[data-full-width="true"][data-margin-discussions="true"]) {
-  --page-block-max: calc(var(--page-width) - var(--content-pad) - 474px + 12px - var(--page-scrollbar-room, 0px));
+  --page-block-max: calc(100% + 12px + 2 * var(--doc-side-past, 0px) - var(--page-scrollbar-room, 0px));
 }
 /* A phone's page keeps its blocks to its column. */
 :where([data-phone="true"] .column) {
@@ -62,9 +94,16 @@
    768 a page's title stacked a letter a line; a page opened whole stood in
    438, its title in two lines). Its top blocks keep to the column too,
    through --page-block-max (EditorBlocks), until a closing peek has slid out
-   (usePeekRoom); its page scrolls sideways (PageView .scroll,
-   DatabaseRowPeekBody .rowPeekScroll). */
-:where([data-side-row-peek-room="true"]:not([data-phone="true"]) .column) {
+   (usePeekRoom, whose mark the column carries); its page scrolls sideways
+   (PageView .scroll, DatabaseRowPeekBody .rowPeekScroll). That is the
+   widest a wide page gave them already, so its lines are told nothing new
+   as the peek opens and closes; a full-width page's blocks keep their share
+   of its column, as before the peek. */
+:where(.column[data-side-row-peek-room="true"]) {
   min-width: var(--doc-max, 912px);
-  --page-block-max: calc(100% + 12px);
+  --page-block-cap: calc(var(--doc-max, 912px) - 2 * var(--content-pad) + 12px);
+  --page-block-max: var(--page-block-cap);
+}
+:where(.column[data-side-row-peek-room="true"][data-full-width="true"]) {
+  --page-block-max: calc(100% + 12px + 2 * var(--doc-side-past, 0px) - var(--page-scrollbar-room, 0px));
 }

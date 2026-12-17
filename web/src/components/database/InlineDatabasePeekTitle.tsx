@@ -8,6 +8,7 @@ import { DatabaseTitleField, DatabaseTitleText, databaseNameReading } from "./Da
 import { DatabaseTitleIcon } from "./DatabaseTitleIcon";
 import styles from "./InlineDatabasePeekTitle.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { blockNameTarget, sourceNameTarget } from "@/lib/databaseNameTarget";
 import { useNamedSource } from "@/lib/pageNames";
 
 /**
@@ -19,8 +20,10 @@ import { useNamedSource } from "@/lib/pageNames";
  * source — shows its icon alone, as on its own page. Its icon opens its
  * picker as a page's (DatabaseTitleIcon).
  */
-export function InlineDatabasePeekTitle({ source: held, workspaceId, pageId, readOnly, nameless = false, placeholder = inlineDatabasePlaceholderTitle(), onChange, onIconChange }: {
+export function InlineDatabasePeekTitle({ source: held, namedBy, workspaceId, pageId, readOnly, nameless = false, placeholder = inlineDatabasePlaceholderTitle(), onChange, onIconChange }: {
   source: GraphDataSource;
+  /** Its block, where that names it and not its source. */
+  namedBy?: string;
   workspaceId: string;
   /** The page a picture picked for its icon is kept with. */
   pageId: string;
@@ -49,6 +52,7 @@ export function InlineDatabasePeekTitle({ source: held, workspaceId, pageId, rea
         ) : (
           <DatabaseTitleField className={styles.title} value={source.title} spans={spans} placeholder={placeholder}
             ariaLabel={i18next.t("databaseView:databaseTitle")} onTitleChange={onChange}
+            steps={{ pageId, target: namedBy ? blockNameTarget(namedBy) : sourceNameTarget(held.id) }}
             onKeyDown={(event) => {
               if (!fieldEnter(event)) return undefined;
               (event.target as HTMLElement).blur();

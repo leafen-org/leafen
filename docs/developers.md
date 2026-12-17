@@ -7,17 +7,19 @@ walks through the pieces; [MCP.md](../MCP.md) is the reference for each, and
 [the meeting notes connector](../examples/meeting-notes-connector/) puts them
 together. Apps that run inside Leafen — screens in Leafen and workers on the
 server, which an administrator installs — are covered in
-[Building Leafen apps](apps.md); a build without the app platform
-(`leafen_noapps`) runs no third-party code. The phone apps' own servers and the
-Mac App Store edition are built so: apps run on an always-on server, which the
-phone apps reach as any other.
+[Building Leafen apps](platform-apps.md), and plugins inside an organization's
+pages in [Page plugins](apps.md); a build without the app platform
+(`leafen_noapps`) runs no third-party code. The Mac App Store edition is built
+so: apps run on an always-on server. The phone apps run no server of their own
+and reach apps on the servers they log in to, as a browser does.
 
 A program that brings another tool's content into Leafen writes a
 [workspace bundle](bundle.md) — the format Leafen's workspace export writes and
 its import reads — with each block's formatted text in it.
 
-Leafen also keeps Notion's public API (`/v1/*`) and Notion's MCP (`/mcp`) for
-programs written for Notion; this guide is about the native surface. That
+Leafen also keeps Notion's public API (`/pages/v1/*`), its admin API (`/pages/admin/v1/*`)
+and Notion's MCP (`/pages/mcp`) for programs written for Notion, under the address of
+Pages; `/v1/*`, `/admin/v1/*` and `/mcp`, their earlier addresses, keep working the same. This guide is about the native surface. That
 Notion-compatible surface stays at the Notion API versions it supports now and
 does not follow newer ones: `Notion-Version: 2026-03-11`, `2025-09-03` (the
 official SDK's default, answered in that version's names) and `2022-06-28` (the
@@ -42,8 +44,12 @@ request past its window is answered at once with `429 rate_limited`, the wait
 left in whole seconds in `Retry-After` and `additional_data.retry_after`, and
 the limit in `additional_data.rate_limit_reason`; an MCP tool call past its
 window waits once when the wait is two seconds or less, and is otherwise the
-tool's error with `code: "rate_limited"`, `retry_after_seconds` and
-`rate_limit_reason`.
+tool's error, its text the JSON `{"error": {…}}` with `code: "rate_limited"`,
+`retry_after_seconds` and `rate_limit_reason`. A public API request the server turns away before any of
+it runs — it is busy, stopping or near its memory limit — or that was under
+way as it stopped, with nothing of it saved, is answered
+`529 service_overload` with the wait in `Retry-After` and
+`additional_data.retry_after`; send it again after that, a write too.
 
 ## Choose how to connect
 
@@ -77,13 +83,13 @@ says the same beside its refresh button — a personal access token as a new
 one, and an integration or an agent connection connects again. A key made
 again with the old one left working for seven days holds that old key to its
 own life: one the policy refused stays refused, and one it took works no
-longer than the policy's days from when it was made. A Notion-compatible internal integration token (`/v1`) is a bot
+longer than the policy's days from when it was made. A Notion-compatible internal integration token (`/pages/v1`) is a bot
 of its own — only the pages shared with it, its name in history — and
 Leafen's MCP doesn't take it.
 
 A workspace whose owners keep personal access tokens to themselves (or to
 themselves and groups they choose) holds a member's tokens while that lasts:
-`/v1` answers `401 unauthorized` saying the workspace's policy is why, and
+`/pages/v1` answers `401 unauthorized` saying the workspace's policy is why, and
 the same token works again once the policy lets its maker in.
 
 An API token connection's tokens live as its page's **New token expiration**
@@ -93,12 +99,12 @@ with **Apply to the current API token too**. A scheduled job can replace the
 token itself, as Notion's token exchange does: add its key pair's public key
 (ES256 on P-256, or RS256 of 2,048 bits or more, as a PEM public key or a JWK)
 under **Programmatic token rotation** → **Add a signing key**, then post
-`grant_type=urn:ietf:params:oauth:grant-type:token-exchange` to `/v1/oauth/token`
+`grant_type=urn:ietf:params:oauth:grant-type:token-exchange` to `/pages/v1/oauth/token`
 with the current token as `subject_token`
 (`subject_token_type=urn:ietf:params:oauth:token-type:access_token`) and
 `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`
 with a `client_assertion`: a JWT signed with the private key, its `iss` and
-`sub` the page's **Client ID**, `aud` this server's `/v1/oauth/token`, `exp` at
+`sub` the page's **Client ID**, `aud` this server's `/pages/v1/oauth/token` (or `/v1/oauth/token`), `exp` at
 most five minutes after `iat` and a new `jti` each time (`kid`, if given, a
 key ID from the page). The answer's `access_token` is the new token, with
 `expires_in` unless it doesn't end; the old token keeps working until the new
@@ -133,7 +139,9 @@ curl -H "Authorization: Bearer $LEAFEN_TOKEN" https://leafen.example.com/api/lea
 - **A busy server says so before doing anything.** When more requests come
   than the server works on at once, each waits its turn; one that waits too
   long answers `503` with `LEAFEN_SERVER_BUSY` and `Retry-After` — none of it
-  ran, so send it again after that many seconds.
+  ran, so send it again after that many seconds. A call under way as the
+  server stops, for an update or a restart, that can't finish answers `503`
+  with `Retry-After` too when nothing of it was saved: send it again as well.
 - **Writes are idempotent by their request id.** Operations take a
   `requestId` (or `mutationId` for content-graph changes); sending the same one
   again answers with the first result instead of acting twice, and reusing it
@@ -180,19 +188,32 @@ POST /api/leafen/v1/pages/{pageId}/content-graph/mutations
 {
   "mutationId": "meeting-notes:evt_123",
   "operations": [
-    { "kind": "upsertBlock", "block": { "id": "<uuid>", "parentId": null, "afterId": null,
-      "position": "a0", "type": "heading_2", "content": {} } }
+    { "kind": "upsertBlock", "block": { "id": "<uuid-1>", "parentId": null, "afterId": null,
+      "type": "heading_2", "content": {} } },
+    { "kind": "upsertBlock", "block": { "id": "<uuid-2>", "parentId": null, "afterId": null,
+      "type": "paragraph", "content": {} } }
   ],
-  "textUpdates": [ { "blockId": "<uuid>", "spans": [ { "text": "Agenda" } ] } ]
+  "textUpdates": [
+    { "blockId": "<uuid-1>", "spans": [ { "text": "Agenda" } ] },
+    { "blockId": "<uuid-2>", "spans": [ { "text": "Review last week" } ] }
+  ]
 }
 ```
 
-You choose the block ids. A new block goes after `afterId`; with none, its
-`position` orders it among the blocks the same mutation adds by position, and
-they go after the blocks already there (`a0` puts one first). A text block's words go in `textUpdates`; words
-given in its `content` instead (`rich` spans, or `text` as a string) become
-its text when it has none yet, and its content keeps none; words in another
-form are refused with `LEAFEN_GRAPH_INVALID` naming the field. `GET /pages/{pageId}/content-graph`
+You choose the block ids. A new block goes after `afterId`; with neither that
+nor a `position` it goes last, so blocks sent as above stand at the page's end
+in the order sent, in one mutation or several. A `position` orders a block among
+those the same mutation adds by position, and they go after the blocks already
+there (`a0` puts them first instead); blocks given the same one stand in the
+order sent. Sent one mutation each, a block given `a0` goes before those sent
+earlier. A `position` as blocks read back with it (`p` and ten digits,
+`p5000000001`) that no block there has puts the new one among them, where it
+sorts; one counted from `p0000000000` puts it that many blocks from the start.
+
+A text block's words go in `textUpdates`; words given in its `content` instead
+(`rich` spans, or `text` as a string) become its text when it has none yet, and
+its content keeps none; words in another form are refused with
+`LEAFEN_GRAPH_INVALID` naming the field. `GET /pages/{pageId}/content-graph`
 reads the blocks, rows and views back. A mutation with a structural operation
 (databases, properties, views) needs the `structure` scope.
 

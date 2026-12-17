@@ -1,0 +1,226 @@
+// What an editor's menus do to the file itself — open another, make a copy,
+// rename, move, name a version, put it in the trash — and the windows that
+// takes, over the editor.
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session } from "@leafen/shared-web/authWire.generated";
+import { ask as askOffline, isAsked, readOffline, useOffline } from "@leafen/shared-web/offlineMarks";
+import { madeNew } from "@leafen/shared-web/madeNew";
+import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { inAppWindow } from "@leafen/shared-web/appWindow";
+import { AccessRequest } from "./AccessRequest";
+import { blankFile, newFrom, trash } from "./api";
+import { CompareDocuments } from "./CompareDocuments";
+import { CopyVersion } from "./CopyVersion";
+import { Details } from "./Details";
+import { DriveDialog, type DriveDialogKind } from "./DriveDialog";
+import { TRASH_GUIDE, trashedHere } from "./fileFate";
+import type { DrivePaneKind } from "./DrivePane";
+import { signaturesAllowed } from "./signing";
+import { t } from "./i18n";
+import { editorAddress, homeAddress, homeOf, kindInfo, type HomeKind } from "./kinds";
+import { toastFor } from "./motion";
+import { AskWindow } from "./menus/AskWindow";
+import { CopySlides } from "./CopySlides";
+import { KeysWindow } from "./menus/KeysWindow";
+import type { Page } from "./menus/types";
+import { openOwnPlace, openOwnPlaceLater } from "@leafen/shared-web/ownPlaces";
+import { PublishWindow } from "./PublishWindow";
+import { FontsWindow } from "./FontsWindow";
+import { GoingTo, useGoing } from "./going";
+import { EditRules } from "./EditRules";
+import { NotificationSettings } from "./NotificationSettings";
+import { OpenFile } from "./OpenFile";
+import { allVersions, nameVersion } from "./versions";
+import type { DriveFacts } from "./wopi";
+import { refusalOf, Said, saidOf } from "./refusals";
+
+type Over = DriveDialogKind | "details" | "copy" | "open" | "name" | "keys" | "trashed" | "compare" | "notices" | "rules" | "fonts" | "publish" | "access";
+
+export function useFilePage({
+  fileId, name, home, facts, session, language, settle, letGo, download, onRename, onVersions, onComment, onPresent, onFullScreen, onTemplates, onSign, onCitations,
+  onAlternating, onPane, onShared,
+}: {
+  fileId: string;
+  name: string;
+  home: HomeKind | null;
+  facts: DriveFacts | null;
+  session: Session;
+  language: string;
+  /** Saves what the editor still has: whether the drive has it all. */
+  settle: () => Promise<boolean>;
+  /** Lets the file go, before it is put away. */
+  letGo: () => Promise<void>;
+  download: (bytes: Uint8Array, name: string) => void;
+  onRename: () => void;
+  onVersions: () => void;
+  onComment: () => void;
+  onPresent: () => void;
+  onFullScreen: () => void;
+  /** Opens the templates slides are put in from; null where there are none. */
+  onTemplates: (() => void) | null;
+  /** Makes the document a PDF to be signed and asks for the signatures; none where it can't be. */
+  onSign?: () => Promise<void>;
+  /** Shows the document's citations beside it; none where the kind has none. */
+  onCitations?: () => void;
+  onAlternating?: () => void;
+  /** Opens one of the drive's panes for the file beside it (DrivePane.tsx). */
+  onPane: (which: DrivePaneKind) => void;
+  /** One of the drive's windows closed, which may have changed who opens the file and how. */
+  onShared: () => void;
+}): { page: Page; over: ReactNode } {
+  const [over, setOver] = useState<Over | null>(null);
+  // A presentation's selected slides being copied: how the engine makes them.
+  const [slidesMade, setSlidesMade] = useState<(() => Promise<{ bytes: Uint8Array; keep: number[] }>) | null>(null);
+  const [told, setTold] = useState("");
+  useEffect(() => {
+    if (!told) return;
+    const timer = window.setTimeout(() => setTold(""), toastFor);
+    return () => window.clearTimeout(timer);
+  }, [told]);
+  const close = useMemo(() => () => setOver(null), []);
+  // A new file the app's window goes to itself: its page drawn at once while it is made (going.tsx).
+  const { going, start: startGoing, stop: stopGoing } = useGoing();
+  const closeShared = useCallback(() => (setOver(null), onShared()), [onShared]);
+  // Asked for where the organization lets the person (signing.ts).
+  const [maySign, setMaySign] = useState(false);
+  const signs = Boolean(onSign);
+  useEffect(() => {
+    if (!signs) return;
+    let live = true;
+    signaturesAllowed(fileId).then((allowed) => live && setMaySign(allowed), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [signs, fileId]);
+  // What this device keeps to open without the server (the drive's settings turn it on).
+  const offline = useOffline();
+  const asked = isAsked(fileId);
+  useEffect(() => void readOffline(session.user.id).catch(() => undefined), [session.user.id]);
+  const page = useMemo((): Page => {
+    const failed = (error: unknown) => setTold(t("home.failed", { message: saidOf(error) }));
+    const may = facts?.capabilities;
+    return {
+      newFile: (then) => {
+        if (!home) return;
+        const { blankExt, blankType, untitled } = kindInfo[home];
+        const tab = openOwnPlaceLater();
+        if (inAppWindow()) startGoing();
+        newFrom(blankFile(blankExt), blankExt, blankType, t(untitled))
+          .then((made) => tab.to(madeNew(`${editorAddress(home, made.id)}${then ? `?then=${then}` : ""}`)), (error: unknown) => (tab.no(), stopGoing(), failed(error)));
+      },
+      gallery: () => home && openOwnPlace(`${homeAddress(home)}?ftv=1`),
+      open: () => setOver("open"),
+      copy: () => setOver("copy"),
+      copySlides: home === "presentation" ? (make) => setSlidesMade(() => make) : null,
+      share: () => setOver("share"),
+      download: () => {
+        void (async () => {
+          if (!(await settle())) throw new Said(t("versions.unsaved"));
+          const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`);
+          if (!response.ok) throw await refusalOf(response);
+          download(new Uint8Array(await response.arrayBuffer()), name);
+        })().catch(failed);
+      },
+      rename: may?.canRename ? onRename : null,
+      move: may?.canMoveItemWithinDrive ? () => setOver("move") : null,
+      shortcut: () => setOver("shortcut"),
+      trash: may?.canTrash
+        ? () => {
+            void (async () => {
+              if (!(await settle())) throw new Said(t("versions.unsaved"));
+              await letGo();
+              trashedHere.add(fileId);
+              await trash(fileId, true).catch((error: unknown) => (trashedHere.delete(fileId), Promise.reject(error)));
+              setOver("trashed");
+            })().catch(failed);
+          }
+        : null,
+      nameVersion: () => setOver("name"),
+      versions: onVersions,
+      offline: may?.canDownload !== false ? { on: asked, ready: offline.on, turn: () => void askOffline([fileId], !asked) } : null,
+      details: () => setOver("details"),
+      comment: onComment,
+      present: onPresent,
+      fullScreen: onFullScreen,
+      keys: () => setOver("keys"),
+      templates: onTemplates,
+      activity: () => setOver("activity"),
+      compare: home === "document" ? () => setOver("compare") : null,
+      citations: home === "document" && onCitations ? onCitations : null,
+      alternating: home === "spreadsheets" && onAlternating ? onAlternating : null,
+      notifications: (which) => setOver(which === "rules" ? "rules" : "notices"),
+      pane: onPane,
+      fonts: () => setOver("fonts"),
+      publish: may?.leafenCanPublish ? () => setOver("publish") : null,
+      sign: onSign && maySign ? () => (setTold(t("sign.making")), void onSign().catch((error: unknown) => setTold(saidOf(error)))) : null,
+      askAccess: may && !may.canEdit ? () => setOver("access") : null,
+    };
+  }, [fileId, name, home, facts, settle, letGo, download, onRename, onVersions, onComment, onPresent, onFullScreen, onTemplates, onSign, maySign, onCitations, onAlternating, onPane, offline.on, asked,
+    startGoing, stopGoing]);
+  const drives: DriveDialogKind[] = ["share", "move", "shortcut", "activity"];
+  return {
+    page,
+    over: (
+      <>
+        {drives.map((which) => over === which && <DriveDialog key={which} fileId={fileId} which={which} onClose={closeShared} />)}
+        <GoingTo to={going} />
+        {over === "details" && <Details fileId={fileId} home={home} session={session} language={language} onClose={close} />}
+        {over === "copy" && <CopyVersion fileId={fileId} name={name} kind={home} mayShare={facts?.capabilities?.canShare ?? false}
+          parent={facts?.parents?.[0]} version={null} language={language} settle={settle} onClose={close}
+          onFailed={(error) => setTold(t("home.failed", { message: saidOf(error) }))} />}
+        {slidesMade && (
+          <CopySlides fileId={fileId} name={name} mayShare={facts?.capabilities?.canShare ?? false} parent={facts?.parents?.[0]} make={slidesMade}
+            onClose={() => setSlidesMade(null)} onFailed={(error) => setTold(t("home.failed", { message: saidOf(error) }))} />
+        )}
+        {over === "open" && home && (
+          <OpenFile kind={home} language={language} onClose={close} onOpen={(file) => {
+            const kind = homeOf(file.mimeType);
+            close();
+            openOwnPlace(kind ? editorAddress(kind, file.id) : `/drive/file/d/${encodeURIComponent(file.id)}/view`);
+          }} />
+        )}
+        {over === "keys" && home && <KeysWindow kind={home} onClose={close} />}
+        {over === "access" && (
+          <AccessRequest fileId={fileId} owner={facts?.owners?.[0]?.emailAddress ?? facts?.owners?.[0]?.displayName}
+            roles={facts?.capabilities?.canComment ? ["writer"] : ["commenter", "writer"]} onClose={close} onSent={(message) => (close(), setTold(message))} />
+        )}
+        {over === "fonts" && <FontsWindow onClose={close} />}
+        {over === "publish" && <PublishWindow fileId={fileId} onClose={close} />}
+        {over === "notices" && <NotificationSettings fileId={fileId} edits={home === "document" || home === "hwp"} onClose={close}
+          onFailed={(said) => setTold(t("home.failed", { message: said }))} />}
+        {over === "rules" && <EditRules fileId={fileId} email={session.user.email ?? ""} onClose={close} onFailed={(said) => setTold(t("home.failed", { message: said }))} />}
+        {over === "compare" && <CompareDocuments fileId={fileId} name={name} person={session.user.id} author={session.user.name} language={language} settle={settle} onClose={close} />}
+        {over === "name" && (
+          <AskWindow onClose={close} ask={{
+            title: "menu.nameVersion", fields: [{ name: "name", label: "versions.name", longest: 200 }], press: "ask.done",
+            then: async ({ name: given }) => {
+              try {
+                if (!(await settle())) throw new Said(t("versions.unsaved"));
+                const newest = (await allVersions(fileId)).at(-1);
+                if (!newest) return;
+                await nameVersion(fileId, newest.id, given);
+                setTold(t("menu.versionNamed", { name: given }));
+              } catch (error) {
+                setTold(t("home.failed", { message: saidOf(error) }));
+              }
+            },
+          }} />
+        )}
+        {over === "trashed" && (
+          <div className="scrim">
+            <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="trashed-title">
+              <h2 id="trashed-title">{t("menu.trashedTitle")}</h2>
+              {/* As the original's: when it goes for good, what sharing it means meanwhile, and how to have it back. */}
+              <p>{t("menu.trashed", { name })} {t("fate.takeOutToOpen")} <a href={TRASH_GUIDE} target="_blank" rel="noreferrer noopener">{t("fate.learnMore")}</a></p>
+              <div className="dialog-buttons">
+                <button className="pill" onClick={() => void trash(fileId, false).then(() => window.location.reload())}>{t("menu.takeOut")}</button>
+                {home && <a className="pill primary" href={homeAddress(home)}>{t("menu.toKindHome", { kind: t(kindInfo[home].title) })}</a>}
+              </div>
+            </div>
+          </div>
+        )}
+        {told && <div className="toast" role="status">{told}</div>}
+      </>
+    ),
+  };
+}

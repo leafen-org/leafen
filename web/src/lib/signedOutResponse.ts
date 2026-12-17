@@ -59,12 +59,11 @@ export function reportSignedOutResponse(token: string | undefined, status: numbe
 // a password and 2-step verification it hasn't gone through, turned on while
 // the app is open — answers everything else so (403): the app asks those
 // steps again then (components/auth/AuthenticatedAccountGates.tsx).
-const SIGN_IN_HELD_CODE = "LEAFEN_ACCOUNT_FIRST_STEPS_REQUIRED";
 const heldListeners = new Set<(token: string) => void>();
 
 /** Tells the app what an answer to a request made with `token` says of that sign-in: over, or held to its first steps. */
 export function reportSignInAnswer(token: string | undefined, status: number, code: unknown) {
-  if (token && status === 403 && code === SIGN_IN_HELD_CODE) {
+  if (token && status === 403 && code === authErrorCodes.accountFirstStepsRequired) {
     for (const listener of [...heldListeners]) listener(token);
     return;
   }

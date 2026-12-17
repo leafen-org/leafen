@@ -240,11 +240,12 @@ if (empty.length) {
 }
 console.log(`Translation keys verified against ${catalogs.size} English namespaces; no translation is left empty.`)
 
-// The languages one can choose, as the language menu lists them.
-const authWire = readFileSync(join(sourceRoot, 'authWire.generated.ts'), 'utf8')
+// The languages one can choose, as the language menu lists them (the sign-in
+// wire every app on the server shares).
+const authWire = readFileSync(join(webRoot, '..', 'shared-web', 'src', 'authWire.generated.ts'), 'utf8')
 const selectableList = /selectableAccountLanguagePreferences\b[^=]*=\s*\[([^\]]*)\]/.exec(authWire)
 if (!selectableList) {
-  console.error('src/authWire.generated.ts has no selectableAccountLanguagePreferences list to count translations for')
+  console.error('shared-web/src/authWire.generated.ts has no selectableAccountLanguagePreferences list to count translations for')
   process.exit(1)
 }
 const selectable = [...selectableList[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]).filter((code) => code !== 'system' && code !== 'en')

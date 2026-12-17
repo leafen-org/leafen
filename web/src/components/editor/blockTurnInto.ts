@@ -2,7 +2,7 @@ import type { ContentGraph, GraphBlockType } from "@/contentGraph";
 import { chooseUnframed } from "./blockOccurrences";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { type EditorGraphChange, spreadInColumns, wrapInColumns } from "./columnLayoutModel";
-import { insertEditorBlock, moveEditorBlock } from "./editorGraphModel";
+import { editorBlockMoves, insertEditorBlock } from "./editorGraphModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { syncedBlockMayGoIn } from "./syncedBlockModel";
 
@@ -56,7 +56,10 @@ export function blockTurnChoices(blockCount: number, synced = true): BlockTurnCh
  */
 export function chosenAfterTurn(choice: BlockTurnChoice, chosenIds: readonly string[], left: boolean | readonly string[]) {
   if (choice.type === "child_page") return new Set<string>();
-  if (typeof left === "boolean" || !left.some((id) => !chosenIds.includes(id))) return null;
+  if (typeof left === "boolean") return null;
+  // Looked up in a set: in the list, each of 30,000 lines turned walked all of them.
+  const chosen = new Set(chosenIds);
+  if (!left.some((id) => !chosen.has(id))) return null;
   // A new synced block chosen so stands unframed (chooseUnframed).
   return choice.type === "synced_block" ? chooseUnframed(new Set(left)) : new Set(left);
 }
@@ -69,15 +72,12 @@ export function wrapInSyncedBlock(graph: ContentGraph, blockIds: readonly string
   const [first] = blockIds;
   if (!first || !syncedBlockMayGoIn(graph, graph.blocks.find((block) => block.id === first)?.parentId ?? null)) return null;
   const synced = insertEditorBlock(graph, first, "synced_block");
-  let change: EditorGraphChange = { graph: synced.graph, operations: [...synced.operations] };
+  const moves = editorBlockMoves(synced.graph);
   // From the last, each block goes first, so no move follows a block moved
   // in the same change: the server checks a move's anchor where it was.
-  for (const id of [...blockIds].reverse()) {
-    const moved = moveEditorBlock(change.graph, id, synced.block.id, null);
-    if (!moved) return null;
-    change = { graph: moved.graph, operations: [...change.operations, ...moved.operations] };
-  }
-  return change;
+  for (const id of [...blockIds].reverse()) if (!moves.move(id, synced.block.id, null)) return null;
+  const moved = moves.done();
+  return { graph: moved.graph, operations: [...synced.operations, ...moved.operations] };
 }
 
 /**

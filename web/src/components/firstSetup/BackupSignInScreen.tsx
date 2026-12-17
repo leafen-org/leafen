@@ -58,7 +58,7 @@ export function BackupSignInScreen({ session, onSession, onDone }: {
                   <div className={account.securityInstruction}><strong>{t("accountEmail")}</strong><span>{session.user.email || t("accountNoEmail")}</span></div>
                   <button type="button" className={account.secondaryButton} onClick={() => setEmail(true)} data-backup-email>{t("emailManageButton")}</button>
                 </div>
-                <AccountPasswordSection security={security} email={session.user.email} onOpenChange={setActionOpen} />
+                <AccountPasswordSection session={session} security={security} onOpenChange={setActionOpen} />
                 <AccountPasskeysSection session={session} onKeys={countKeys} />
                 {security.error && !actionOpen ? <div className={account.notice} role="alert">{security.error}</div> : null}
                 {security.notice ? <div className={account.notice} data-tone="neutral" role="status">{security.notice}</div> : null}

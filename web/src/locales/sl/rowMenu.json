@@ -116,6 +116,8 @@
     "deletedPageForever": "Trajno izbrisano",
     "legalHoldKeepsPage": "Aktivno pravno zadržanje varuje to stran, zato je ni mogoče izbrisati. Ko bo zadržanje odpravljeno, jo bo mogoče izbrisati.",
     "couldntDeletePageForever": "Strani ni bilo mogoče izbrisati",
+    "pageGoneMeanwhile": "Ta stran je bila medtem drugje dokončno izbrisana ali pa je ne morete več odpreti.",
+    "destinationGoneMeanwhile": "Stran, v katero jo premikate, je bila medtem dokončno izbrisana ali pa je ne morete več odpreti.",
     "couldntChangePageLock": "Zaklepa strani ni bilo mogoče spremeniti",
     "couldntChangeLockForMe": "Zaklepa strani za vas ni bilo mogoče spremeniti",
     "copiedContents": "Vsebina strani je kopirana",
@@ -222,6 +224,19 @@
     "sprintsDetail": "Sprinti {{name}} so povezani. Če jih ne premaknete, lahko po ločitvi nastanejo težave.",
     "sprintsAlone": "Izbriši samo {{name}}",
     "sprintsBoth": "Izbriši tudi sprinte {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Premaknem ta element v smeti?",
+    "titleMany": "Premaknem te elemente v smeti?",
+    "detailOne_one": "Pod njim gre v smeti tudi {{count}} podrejeni element.",
+    "detailOne_two": "Pod njim gresta v smeti tudi {{count}} podrejena elementa.",
+    "detailOne_few": "Pod njim gredo v smeti tudi {{count}} podrejeni elementi.",
+    "detailOne_other": "Pod njim gre v smeti tudi {{count}} podrejenih elementov.",
+    "detailMany_one": "Pod njimi gre v smeti tudi {{count}} podrejeni element.",
+    "detailMany_two": "Pod njimi gresta v smeti tudi {{count}} podrejena elementa.",
+    "detailMany_few": "Pod njimi gredo v smeti tudi {{count}} podrejeni elementi.",
+    "detailMany_other": "Pod njimi gre v smeti tudi {{count}} podrejenih elementov.",
+    "detailUncounted": "Tudi podrejeni elementi pod njim gredo v smeti."
   },
   "phone": {
     "page": "Stran",

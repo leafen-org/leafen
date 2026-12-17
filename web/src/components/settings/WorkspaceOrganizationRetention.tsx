@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AppSelect } from "@/components/AppSelect";
-import type { OrganizationSettingsMutation } from "@/lib/workspaceOrganizationSettings";
+import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
 import { organizationSettingsActions, type OrganizationSettingsSummary } from "@/organizationWire.generated";
 import rows from "./SettingsRows.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -24,7 +24,7 @@ function modeOf(days: number): Mode {
 export function WorkspaceOrganizationRetention({ organization, disabled, mutate }: {
   organization: OrganizationSettingsSummary;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const { capabilities } = organization;
@@ -48,7 +48,7 @@ function RetentionRow({ kind, days, disabled, save }: {
   kind: "feed" | "analytics";
   days: number;
   disabled: boolean;
-  save: (value: string) => void | Promise<void>;
+  save: (value: string) => Promise<unknown>;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [mode, setMode] = useState<Mode>(modeOf(days));

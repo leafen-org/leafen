@@ -1,5 +1,6 @@
 import { leafenPagePath, ownPageLinkPath, pageIdFromPageHref } from "@/lib/pageLinks";
 import { pushRoute } from "@/lib/router";
+import { pagesAddress, rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 import type { Page } from "@/types";
 
 /**
@@ -10,7 +11,8 @@ export function appPath(href: string) {
   if (href.startsWith("#")) return href.length > 1 ? href : null;
   if (!href.startsWith("/") && !pageIdFromPageHref(href)) return null;
   const url = new URL(href, window.location.href);
-  if (url.hash && url.pathname === window.location.pathname && url.search === window.location.search) return url.hash;
+  // A link kept in the root's form names the page the window shows under /pages/ (pagesAddressSpace.mjs).
+  if (url.hash && rootPagesPath(url.pathname) === rootPagesPath(window.location.pathname) && url.search === window.location.search) return url.hash;
   return href.startsWith("/") ? href : url.pathname + url.search + url.hash;
 }
 
@@ -40,7 +42,7 @@ export function opensLink(event: { button: number; detail: number }) {
  * too, at the address the server has now (ownPageLinkPath).
  */
 export function openPressedLink(link: string, newTab: boolean, press?: { timeStamp: number }) {
-  const href = leafenPagePath(link) ?? ownPageLinkPath(link) ?? link;
+  const href = leafenPagePath(link) ?? ownPageLinkPath(link) ?? pagesAddress(link);
   // One press opens a link once: a database value being edited opens its link as the button comes up
   // (richTextCellEngine), and the click that follows reaches the page's text it may stand in, which
   // opens its own links at a click (NativeTiptapLinkPill) — the same press, by the time it was made.

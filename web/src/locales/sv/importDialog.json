@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion godkänner inte längre den här anslutningens token. Lägg till en ny.",
   "notionUnreachable": "Det gick inte att nå Notion. Kontrollera att servern kan nå internet och försök igen.",
   "notionLimited": "Notion bad oss vänta: för många förfrågningar just nu. Försök igen om en stund.",
+  "notionLimitedWithWait": "Notion bad om att vänta: för många förfrågningar just nu.",
+  "notionBlocked": "Notion har blockerat den här anslutningens API-åtkomst, och den hävs inte genom att du försöker igen. Kontakta Notion support.",
   "notionFailed": "Notion svarade inte på begäran. Försök igen om en stund.",
   "cantScanRoots": "Det gick inte att skanna Notions rotobjekt",
   "fileRetryFinished": "Nytt försök med filkopiering klart: {{copied}} kopierade, {{skipped}} överhoppade.",
@@ -496,7 +498,7 @@
     "leafenCard": "Återställ ett arkiv som exporterats från Leafen",
     "subtitle": "Ta in dina data i Leafen från filer eller andra appar",
     "toolsTitle": "Importera från andra verktyg",
-    "toolsDescription": "Appar flyttar innehåll från andra verktyg"
+    "toolsDescription": "Sidplugin flyttar innehåll från andra verktyg"
   },
   "kindWindow": {
     "title": "Importera {{name}} till Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "Om du vill importera igen öppnar du kortet {{name}} under ”Importera från andra verktyg”.",
     "peopleKept_one": "{{count}} Notion-person behöll sitt Notion-namn. Matcha personen med en medlem i Inställningar → Personer → Importerade personer.",
     "peopleKept_other": "{{count}} Notion-personer behöll sina Notion-namn. Matcha dem med medlemmar i Inställningar → Personer → Importerade personer.",
-    "peopleKeptOpen": "Öppna Importerade personer"
+    "peopleKeptOpen": "Öppna Importerade personer",
+    "peopleNotInvited_one": "{{count}} Notion-person bjöds inte in än, eftersom för många inbjudningar väntar, och behöll sitt Notion-namn. När de inbjudna ansluter, väntande inbjudningar avbryts eller en administratör skapar kontot, bjuder en ny import in personen.",
+    "peopleNotInvited_other": "{{count}} Notion-personer bjöds inte in än, eftersom för många inbjudningar väntar, och behöll sina Notion-namn. När de inbjudna ansluter, väntande inbjudningar avbryts eller en administratör skapar kontona, bjuder en ny import in resten därifrån.",
+    "peopleNotInvitedOpen": "Visa väntande inbjudningar",
+    "peopleMailLater_one": "Inbjudningsmejlet till {{count}} inbjuden Notion-person går senare, omkring {{time}}. För att nå dem tidigare kan du kopiera inbjudningslänken i Inställningar → Personer.",
+    "peopleMailLater_other": "Inbjudningsmejlen till {{count}} inbjudna Notion-personer går senare, i tur och ordning, det sista omkring {{time}}. För att nå dem tidigare kan du kopiera deras inbjudningslänkar i Inställningar → Personer.",
+    "peopleMailUnsent_one": "Inget inbjudningsmejl gick till {{count}} inbjuden Notion-person. Kopiera inbjudningslänken i Inställningar → Personer och skicka den vidare.",
+    "peopleMailUnsent_other": "Inget inbjudningsmejl gick till {{count}} inbjudna Notion-personer. Kopiera deras inbjudningslänkar i Inställningar → Personer och skicka dem vidare.",
+    "peopleInviteRefused_one": "{{count}} Notion-person släpptes inte in i arbetsytan, på grund av regler på den här servern eller i deras organisation. När en administratör ändrar reglerna bjuder en ny import in personen igen.",
+    "peopleInviteRefused_other": "{{count}} Notion-personer släpptes inte in i arbetsytan, på grund av regler på den här servern eller i deras organisation. När en administratör ändrar reglerna bjuder en ny import in dem igen."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "nästan klar",
     "leftAbout": "Ungefär {{time}} kvar",
     "leftAlmostDone": "Nästan klar",
+    "notionWaiting": "Notion bad Leafen att vänta ett tag. Det fortsätter automatiskt om ungefär {{time}}.",
+    "notionWaitingShort": "Notion bad Leafen att vänta ett tag. Det fortsätter automatiskt inom kort.",
     "durationHours_one": "{{count}} timme",
     "durationHours_other": "{{count}} timmar",
     "durationMinutes_one": "{{count}} minut",
@@ -732,6 +745,7 @@
     "open": "Öppna den importerade sidan",
     "failure": {
       "provider": "Notion avvisade en begäran eller svarade inte. Försök igen om en liten stund.",
+      "providerBlocked": "Notion har blockerat API-åtkomsten för den här anslutningen, och att försöka igen löser det inte. När Notion-supporten har hävt blockeringen kan du försöka igen; det som redan har flyttats finns kvar.",
       "tokenRejected": "Notion accepterar inte längre anslutningens token. Kopiera integrationens token igen (eller skapa en ny) och anslut den, och försök sedan igen; det som redan flyttats ligger kvar.",
       "connection": "Notion-anslutningen kan inte användas: integrationen har tagits bort eller så har dess token ändrats. Anslut den igen och försök sedan igen.",
       "scope": "Notion lät inte anslutningen läsa sidorna du valde. Dela dem med integrationen igen och försök sedan igen.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Flytta från {{name}}",
     "stagingName": "Flyttar från {{name}}",
-    "bundleRefused": "Det gick inte att importera paketet. Försök att skapa det igen i appen.",
-    "bundleRefusedWhy": "Det gick inte att importera paketet – {{detail}}. Åtgärda det i appen och skapa det igen.",
-    "bundleUnreadable": "Det gick inte att läsa paketfilen som appen skapade. Försök skapa den igen i appen.",
-    "bundleNotFitting": "Leafen kan inte importera vissa delar av paketet som appen skapade. Skapa det igen i appen, och om det inte hjälper kan du meddela den som har gjort appen.",
+    "bundleRefused": "Det gick inte att importera paketet. Försök att skapa det igen i pluginet.",
+    "bundleRefusedWhy": "Det gick inte att importera paketet – {{detail}}. Åtgärda det i pluginet och skapa det igen.",
+    "bundleUnreadable": "Det gick inte att läsa paketfilen som pluginet skapade. Försök att skapa den igen i pluginet.",
+    "bundleNotFitting": "Leafen kan inte importera vissa delar av paketet som pluginet skapade. Skapa det igen i pluginet, och om det inte hjälper ska du säga till den som skapade pluginet.",
     "bundleStopped": "Leafen avbröts när paketet skulle importeras. Försök igen.",
     "chooseRoot": "Välj den översta sidan som ska flyttas",
     "again": "Importerar igen från det nya paketet",
     "againLead": "Kör den senaste planen igen: det som är nytt tas in, det som har ändrats i {{name}} uppdateras och det du har ändrat i den här arbetsytan behålls.",
     "earlier": "Du har tidigare flyttat från det här verktyget till den här arbetsytan. Om du flyttar samma innehåll igen fortsätter den importen; allt annat flyttas separat.",
     "earlierFailed": "Det gick inte att läsa in det som tidigare flyttades från det här verktyget",
+    "driveVaults": "Obsidian-valv i din Drive",
+    "driveVaultsFailed": "Det gick inte att läsa in valven i din Drive",
+    "driveVaultsUnread_one": "Det gick inte att läsa {{count}} valv i din Drive",
+    "driveVaultsUnread_other": "Det gick inte att läsa {{count}} valv i din Drive",
+    "driveVaultGetting": "Hämtar valvet {{name}} från din Drive …",
+    "driveVaultFailed": "Det gick inte att hämta valvet {{name}} från din Drive. Välj det igen för att försöka på nytt.",
     "staging": {
       "place": "Skapar en plats att importera till",
       "upload": "Laddar upp paketet",
       "import": "Kontrollerar och importerar paketet"
     },
     "stagingLead": "När det är klart visas ett utkast över det som flyttas. Den här platsen raderas när importen är klar.",
-    "findTitle": "Hitta fler appar",
-    "findMore": "Appar som flyttar från andra verktyg",
-    "findFirst": "Appar som flyttar från verktyg som Obsidian",
+    "findTitle": "Hitta fler plugin",
+    "findMore": "Plugin som flyttar från andra verktyg",
+    "findFirst": "Plugin som flyttar från verktyg som Obsidian",
     "scanning": "Läser {{name}}-paketet …",
     "scanContinues": "Du kan stänga det här fönstret. Leafen fortsätter att läsa paketet från {{name}}. Öppna det igen för att se vad som flyttas.",
-    "scanFailed": "Inläsningen av paketet avbröts. Skicka det igen från appen.",
+    "scanFailed": "Läsningen av paketet stoppades. Skicka det igen från pluginet.",
     "draftLead": "Flyttar allt precis som det kom från {{name}}. Kontrollera vad som flyttas och vart det hamnar.",
     "filesSkipped_one": "{{count}} fil kunde inte flyttas.",
     "filesSkipped_other": "{{count}} filer kunde inte flyttas.",
@@ -868,7 +888,7 @@
       "finish": "slutför mallar och raders historik"
     },
     "failure": {
-      "file": "Det gick inte att kopiera en fil från {{name}}. Försök igen. Om det fortsätter att misslyckas kan du lämna filen utanför och skicka igen från appen.",
+      "file": "En fil från {{name}} kunde inte kopieras. Försök igen. Om det fortsätter att misslyckas ska du utelämna filen och skicka det igen från pluginet.",
       "people": "Det gick inte att matcha {{name}}s personer mot medlemmar. Försök igen från Inställningar → Importera."
     }
   },

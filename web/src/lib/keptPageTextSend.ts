@@ -22,8 +22,12 @@ import { keptChangesMayHaveMoved, keptChangesTold, pagesWhoseTextWaits } from ".
 // room of their own that closes once the server holds them. The outbox goes
 // first (useNativeSyncStatus.ts), so text reaches the server after its blocks:
 // a page whose changes the outbox still keeps — of any app's format, one this
-// app leaves for a newer one too — keeps its text here until they went; the
-// tab that sends them sends the text after. While the outbox can't be read
+// app leaves for a newer one too — or that the server hasn't made yet keeps its
+// text here until they went, and goes as they do (sendOnceChangesWent): an
+// outbox sending each change as it is made tells no one it caught up, and a new
+// page's center peek closed right after its words were typed left them on this
+// device alone, its blocks empty everywhere else, until another page closed
+// here. While the outbox can't be read
 // (another tab keeps it) every page waits, read again a while, and goes once
 // it stayed so (pagesWhoseTextWaits, lib/pageTextBehindKeptChanges.ts); a
 // page open in this tab or in another that answers is that tab's to send,
@@ -114,6 +118,44 @@ async function sendPage(session: Session, pageId: string, updates: Uint8Array[],
   }
 }
 
+// The pages whose text waits behind their changes, by account, followed
+// together. The outbox is read whole each time, a big paste's parts a long
+// read, so no more than a fifth of the time goes to it.
+const behindChanges = new Map<string, Set<string>>();
+const READS_ONE_PART_IN = 5;
+
+/**
+ * Sends the kept text again once the changes a page's text waits behind went,
+ * or the server made the page. Left while the server is away: the outbox,
+ * catching up after that, sends it (useNativeSyncStatus.ts).
+ */
+function sendOnceChangesWent(session: Session, pageId: string) {
+  const userId = session.user.id, followed = behindChanges.get(userId);
+  if (followed) {
+    followed.add(pageId);
+    return;
+  }
+  const pages = new Set([pageId]);
+  behindChanges.set(userId, pages);
+  const went = async () => {
+    const made: string[] = [];
+    for (const page of pages) if (!(await pageNotYetMade(page))) made.push(page);
+    const held = made.length ? await pagesWhoseTextWaits() : "every";
+    return held !== "every" && made.some((page) => !held.has(page));
+  };
+  void (async () => {
+    for (;;) {
+      const moved = keptChangesMayHaveMoved(), asked = performance.now();
+      if (await went()) return true;
+      await wait((READS_ONE_PART_IN - 1) * (performance.now() - asked));
+      if (serverAway() || !keptChangesTold() || !(await moved)) return false;
+    }
+  })().catch(() => false).then((go) => {
+    behindChanges.delete(userId);
+    if (go) sendKeptPageText(session);
+  });
+}
+
 // One turn: "more" when pages were left for the next, "away" when the server
 // stopped answering or the room was let go with the sign-in it went under,
 // "unread" when the outbox couldn't be read yet (every page waits behind it),
@@ -127,11 +169,17 @@ async function sendTurn(session: Session): Promise<"done" | "more" | "away" | "u
     if (notTaken.get(key) === page.through) continue;
     if (serverWasRestored(userId) || serverAway()) return "away";
     if (asked >= MAX_PAGES_PER_TURN) return "more";
-    if (await pageNotYetMade(page.pageId)) continue;
+    if (await pageNotYetMade(page.pageId)) {
+      sendOnceChangesWent(session, page.pageId);
+      continue;
+    }
     // Read before each page, as the outbox goes on meanwhile.
     const held = await pagesWhoseTextWaits();
     if (held === "every") return keptChangesTold() ? "unread" : "done";
-    if (held.has(page.pageId)) continue;
+    if (held.has(page.pageId)) {
+      sendOnceChangesWent(session, page.pageId);
+      continue;
+    }
     let through = page.through;
     try {
       let sent = undefined as boolean | null | undefined;

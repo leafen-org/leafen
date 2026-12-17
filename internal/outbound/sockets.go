@@ -1,0 +1,375 @@
+package outbound
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Sockets: a worker reaches a TCP or TLS address its manifest's
+// network.sockets lists — and so the administrator approved — through
+// Leafen, which checks where the name resolves as the relay does (public
+// only unless the entry was approved for the private network, never
+// loopback, link-local, metadata or Leafen's own port) and records each
+// connection: where, the bytes each way and how long. The worker reads and
+// writes bytes through host functions (leafen_socket_open, _write, _read,
+// _close), and a run's sockets close when the run ends. An address each
+// server has its own of — a mail server — is named {{setting:KEY}}, and
+// opens only once the administrator set it.
+
+const (
+	SocketsPerRun = 4
+	SocketChunk   = 64 << 10
+	SocketWaitMax = 30 * time.Second
+	SocketDial    = 10 * time.Second
+	// SettingRunes bounds an address an administrator sets.
+	SettingRunes = 255
+)
+
+var (
+	settingPlaceholder = regexp.MustCompile(`^\{\{setting:([a-z][a-zA-Z0-9_-]{0,47})\}\}$`)
+	settingHostPattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$`)
+
+	// ErrSettingValue is an address an administrator set that isn't one.
+	ErrSettingValue = errors.New("an address is a host name or IP address with an optional port")
+
+	// socketRoots are the roots a TLS socket trusts: the system's, or a check's own.
+	socketRoots *x509.CertPool
+)
+
+// SettingName is the setting a value names as {{setting:KEY}}.
+func SettingName(value string) (string, bool) {
+	match := settingPlaceholder.FindStringSubmatch(strings.TrimSpace(value))
+	if match == nil {
+		return "", false
+	}
+	return match[1], true
+}
+
+// ParseSettingAddress reads "host" or "host:port" ("[v6]:port").
+func ParseSettingAddress(value string, defaultPort int) (string, int, error) {
+	value = strings.TrimSpace(value)
+	host, port := value, defaultPort
+	if strings.HasPrefix(value, "[") || strings.Count(value, ":") == 1 {
+		parsedHost, parsedPort, err := net.SplitHostPort(value)
+		if err != nil {
+			return "", 0, ErrSettingValue
+		}
+		number, err := strconv.Atoi(parsedPort)
+		if err != nil || number < 1 || number > 65535 {
+			return "", 0, ErrSettingValue
+		}
+		host, port = parsedHost, number
+	}
+	if ip := net.ParseIP(host); ip == nil && !settingHostPattern.MatchString(host) || len(value) > SettingRunes {
+		return "", 0, ErrSettingValue
+	}
+	return strings.ToLower(host), port, nil
+}
+
+// CheckSocket says what is wrong with a socket entry as a manifest gives
+// it, before anyone approves it: a host name and a port, reaching no place
+// apps may never reach. One naming a setting is checked with the settings.
+func CheckSocket(host string, port int) []string {
+	if _, setting := SettingName(host); setting {
+		return nil
+	}
+	if host == "" || strings.ContainsAny(host, "/:@ ") || port < 1 || port > 65535 {
+		return []string{"network.sockets needs a host name and a port 1-65535"}
+	}
+	if reason := UnreachableHost(host); reason != "" {
+		return []string{fmt.Sprintf("network.sockets %q reaches %s, which apps may never reach, even on the private network", host, reason)}
+	}
+	return nil
+}
+
+// SocketEntry is an address a run may open, as approved — and, for one
+// naming a setting, at the address the administrator set (Setting names
+// it), or none yet (Unset), which opens nowhere.
+type SocketEntry struct {
+	Host           string
+	Port           int
+	TLS            bool
+	PrivateNetwork bool
+	// Credentials are those of the people's credentials it may be written.
+	Credentials []string
+	Setting     string
+	Unset       bool
+}
+
+// SocketRecord is what a connection leaves in its app's record.
+type SocketRecord struct {
+	Address        string
+	Opened         time.Time
+	Sent, Received int64
+	Outcome        string
+}
+
+// Sockets are a run's sockets.
+type Sockets struct {
+	Entries []SocketEntry
+	// Credentials fills what a run writes and masks what it reads, nil for
+	// a run for no one.
+	Credentials *Credentials
+	// SettingName is an administrator's setting as the run is told of it.
+	SettingName func(key string) string
+	// SettingPlace is where the administrator sets such an address, as a
+	// run is told when one isn't set yet: the app's outside connections
+	// under Server admin › Apps when empty.
+	SettingPlace string
+	// Record keeps each connection in its app's record, when it ends or is refused.
+	Record func(SocketRecord)
+
+	open map[int]*socket
+	next int
+}
+
+type socket struct {
+	conn net.Conn
+	SocketRecord
+	credentials []string
+	// What it sent that waits, in case it is the start of a secret, or past
+	// what the run asked to read at once.
+	pending []byte
+	// ended is how its stream ended, kept until what waits has gone out.
+	ended error
+}
+
+type socketRequest struct {
+	Socket int    `json:"socket"`
+	Host   string `json:"host"`
+	Port   int    `json:"port"`
+	TLS    bool   `json:"tls"`
+	Data   string `json:"data"`
+	// Measure is data to measure, not send: how many bytes it comes to once
+	// its credentials are filled.
+	Measure string `json:"measure"`
+	Max     int    `json:"max"`
+	WaitMs  int    `json:"waitMs"`
+}
+
+func socketAnswer(value any) ([]byte, error) { return json.Marshal(value) }
+
+func socketRefusal(message string) ([]byte, error) {
+	return socketAnswer(map[string]string{"error": message})
+}
+
+// Call answers leafen_socket_open, _write, _read and _close.
+func (run *Sockets) Call(ctx context.Context, name string, payload []byte) ([]byte, error) {
+	request := socketRequest{}
+	if err := json.Unmarshal(payload, &request); err != nil {
+		return socketRefusal("a socket call takes JSON")
+	}
+	if name == "leafen_socket_open" {
+		return run.openSocket(ctx, request)
+	}
+	opened := run.open[request.Socket]
+	if opened == nil {
+		return socketRefusal("no such socket")
+	}
+	switch name {
+	case "leafen_socket_write":
+		if request.Measure != "" {
+			return run.measure(opened, request)
+		}
+		data, err := base64.StdEncoding.DecodeString(request.Data)
+		if err != nil || len(data) > SocketChunk {
+			return socketRefusal("data is base64 of up to 64 KB")
+		}
+		if Mentions(string(data)) {
+			filled, err := run.Credentials.Fill(string(data), opened.credentials)
+			if err != nil {
+				return socketRefusal(err.Error())
+			}
+			data = []byte(filled)
+		}
+		_ = opened.conn.SetWriteDeadline(time.Now().Add(SocketDial))
+		written, err := opened.conn.Write(data)
+		opened.Sent += int64(written)
+		if err != nil {
+			run.close(request.Socket, "write failed")
+			return socketRefusal("the connection broke")
+		}
+		return socketAnswer(map[string]bool{"ok": true})
+	case "leafen_socket_read":
+		return run.read(request)
+	case "leafen_socket_close":
+		run.close(request.Socket, "closed")
+		return socketAnswer(map[string]bool{"ok": true})
+	}
+	return nil, errors.New("no such socket call")
+}
+
+// read hands the run what the other end sent, the secrets it filled never
+// among it; what is held back for that goes out first once it may, and the
+// socket closes only with the last of what waits.
+func (run *Sockets) read(request socketRequest) ([]byte, error) {
+	opened := run.open[request.Socket]
+	size := request.Max
+	if size <= 0 || size > SocketChunk {
+		size = SocketChunk
+	}
+	wait := time.Duration(request.WaitMs) * time.Millisecond
+	if wait <= 0 || wait > SocketWaitMax {
+		wait = SocketWaitMax
+	}
+	data := []byte(nil)
+	if len(opened.pending) > 0 {
+		data, opened.pending = run.Credentials.Pass(opened.pending, opened.ended != nil)
+	}
+	// Bytes held back are not an answer: the read goes on to the one deadline
+	// the wait set, and answers once there is something to hand out, the
+	// other end closes or the wait ends — so an empty answer always means the
+	// wait passed, however small the reads.
+	if len(data) == 0 && opened.ended == nil {
+		deadline := time.Now().Add(wait)
+		_ = opened.conn.SetReadDeadline(deadline)
+		buffer := make([]byte, size)
+		for len(data) == 0 && opened.ended == nil {
+			read, err := opened.conn.Read(buffer)
+			opened.Received += int64(read)
+			if err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+				opened.ended = err
+			}
+			data, opened.pending = run.Credentials.Pass(append(opened.pending, buffer[:read]...), opened.ended != nil)
+			if errors.Is(err, os.ErrDeadlineExceeded) || !time.Now().Before(deadline) {
+				break
+			}
+		}
+	}
+	if len(data) > size {
+		opened.pending = append(append([]byte(nil), data[size:]...), opened.pending...)
+		data = data[:size]
+	}
+	answer := map[string]any{"data": base64.StdEncoding.EncodeToString(data), "closed": false}
+	if opened.ended != nil && len(opened.pending) == 0 {
+		answer["closed"] = true
+		if errors.Is(opened.ended, io.EOF) {
+			run.close(request.Socket, "closed by the other end")
+		} else {
+			run.close(request.Socket, "read failed")
+		}
+	}
+	return socketAnswer(answer)
+}
+
+// measure answers how many bytes a write would send once Leafen fills the
+// credentials in it — fields not marked secret only — and sends nothing: a
+// protocol that writes a length before the bytes (an IMAP literal) can count
+// what it can't see.
+func (run *Sockets) measure(opened *socket, request socketRequest) ([]byte, error) {
+	data, err := base64.StdEncoding.DecodeString(request.Measure)
+	if err != nil || len(data) > SocketChunk || request.Data != "" {
+		return socketRefusal("measure is base64 of up to 64 KB, with no data")
+	}
+	length := len(data)
+	if Mentions(string(data)) {
+		if length, err = run.Credentials.Measure(string(data), opened.credentials); err != nil {
+			return socketRefusal(err.Error())
+		}
+	}
+	return socketAnswer(map[string]int{"length": length})
+}
+
+// openSocket connects to an approved address the way the relay checks it.
+func (run *Sockets) openSocket(ctx context.Context, request socketRequest) ([]byte, error) {
+	var entry *SocketEntry
+	// A worker names an address the administrator sets as {{setting:KEY}}.
+	setting, named := SettingName(request.Host)
+	for index, candidate := range run.Entries {
+		if named && candidate.Setting == setting && candidate.TLS == request.TLS ||
+			!candidate.Unset && strings.EqualFold(candidate.Host, strings.TrimSpace(request.Host)) && candidate.Port == request.Port && candidate.TLS == request.TLS {
+			entry = &run.Entries[index]
+		}
+	}
+	address := net.JoinHostPort(strings.ToLower(strings.TrimSpace(request.Host)), strconv.Itoa(request.Port))
+	if named {
+		address = request.Host
+	}
+	if entry != nil {
+		address = net.JoinHostPort(entry.Host, strconv.Itoa(entry.Port))
+	}
+	if entry == nil {
+		run.record(SocketRecord{Address: address, Opened: time.Now(), Outcome: "not approved"})
+		return socketRefusal("the address isn't among the app's approved sockets")
+	}
+	// An address the administrator sets but hasn't yet is said so, by its
+	// setting's name: the app is fine, and the setting is where to look.
+	if entry.Unset {
+		run.record(SocketRecord{Address: request.Host, Opened: time.Now(), Outcome: "not set"})
+		name := entry.Setting
+		if run.SettingName != nil {
+			name = run.SettingName(entry.Setting)
+		}
+		place := run.SettingPlace
+		if place == "" {
+			place = "Server admin › Apps › the app's outside connections"
+		}
+		return socketRefusal(fmt.Sprintf("the administrator hasn't set the app's %q yet (%s)", name, place))
+	}
+	if len(run.open) >= SocketsPerRun {
+		return socketRefusal("a run keeps at most 4 sockets open")
+	}
+	ctx, cancel := context.WithTimeout(ctx, SocketDial)
+	defer cancel()
+	opened := &socket{SocketRecord: SocketRecord{Address: address, Opened: time.Now()}}
+	conn, err := DialContext(ctx, "tcp", address, entry.PrivateNetwork)
+	if err == nil && entry.TLS {
+		secured := tls.Client(conn, &tls.Config{ServerName: entry.Host, MinVersion: tls.VersionTLS12, RootCAs: socketRoots})
+		if err = secured.HandshakeContext(ctx); err != nil {
+			_ = conn.Close()
+		}
+		conn = secured
+	}
+	if err != nil {
+		opened.Outcome = "refused"
+		run.record(opened.SocketRecord)
+		reason := "the address can't be reached"
+		if refused := new(UnreachableError); errors.As(err, &refused) {
+			reason = "the address reaches " + refused.Reason
+		}
+		return socketRefusal(reason)
+	}
+	opened.conn, opened.credentials = conn, entry.Credentials
+	run.next++
+	if run.open == nil {
+		run.open = map[int]*socket{}
+	}
+	run.open[run.next] = opened
+	return socketAnswer(map[string]int{"socket": run.next})
+}
+
+func (run *Sockets) close(id int, outcome string) {
+	opened := run.open[id]
+	if opened == nil {
+		return
+	}
+	delete(run.open, id)
+	_ = opened.conn.Close()
+	opened.Outcome = outcome
+	run.record(opened.SocketRecord)
+}
+
+// CloseAll ends what a run left open.
+func (run *Sockets) CloseAll() {
+	for id := range run.open {
+		run.close(id, "closed when the run ended")
+	}
+}
+
+func (run *Sockets) record(record SocketRecord) {
+	if run.Record != nil {
+		run.Record(record)
+	}
+}

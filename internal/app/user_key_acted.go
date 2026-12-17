@@ -14,7 +14,8 @@ import (
 
 // recordUserKeyChange puts a change made with a key in the audit log of the
 // organizations of the workspaces it touched: the person, through the key's
-// connection, with the method, path and outcome.
+// connection, with the method, path and outcome. An answer it gave a form
+// without a name is none of these (keepRequestUnnamed).
 func recordUserKeyChange(event *core.RequestEvent, key userKeyAuthority, workspaceIDs []string) {
 	for _, workspaceID := range workspaceIDs {
 		var organizationID string

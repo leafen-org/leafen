@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Denne server sender ingen e-mail, så giv invitationslinket videre med \"Kopiér invitationslink\" på personens række.",
     "inviteMailNoLinkDetail": "Denne server har ingen offentlig adresse, så e-mailen har intet link: giv det videre med \"Kopiér invitationslink\" på personens række.",
     "inviteMailLimitedDetail": "Grænsen for invitationsmails er nået, så der blev ikke sendt nogen mail: giv invitationslinket videre med \"Kopiér invitationslink\" på personens række.",
+    "inviteMailLaterDetail": "Grænsen for invitationsmails er overskredet, så mailen sendes senere, omkring {{time}}. Hvis du vil nå dem tidligere, kan du give invitationslinket videre med “Kopiér invitationslink” på deres række.",
     "inviteMailFailedDetail": "Invitationsmailen kunne ikke sendes, så giv invitationslinket videre med \"Kopiér invitationslink\" på personens række."
   },
   "user": "Bruger",
@@ -107,7 +108,7 @@
     "unknown": "Del eller udgiv på internettet"
   },
   "landingBanner": {
-    "text": "Nye medlemmer af arbejdsområdet starter på denne side",
+    "text": "De personer, du inviterer, ser denne side først",
     "change": "Skift side"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Åbnes kun på denne computer; ingen andre kan se det endnu.",
+    "loopback_away": "Åbner kun på den computer, hvor Leafen kører; ingen andre kan se det endnu.",
     "home": "Åbnes kun på dette netværk; ingen udefra kan se det endnu."
   },
   "requestEdit": "Anmod om redigeringsadgang",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Kunne ikke finde denne side.",
   "editRequest_failed": "Anmodningen gik ikke igennem. Prøv igen.",
   "guestInviteNeedsApproval": "Kun ejere af arbejdsområdet kan invitere gæster. Bed en ejer om at tilføje dem.",
-  "requestGuestInvite": "Spørg en ejer",
-  "guestInviteRequested": "Har bedt en ejer om at invitere {{name}}",
+  "guestInviteRequested": "Har anmodet om adgang for {{name}}",
   "inviteFailed": "Kunne ikke behandle invitation",
   "inviteFailedOk": "OK",
   "email": "Inviteret via e-mail",
   "emailNotSent": "Ingen e-mail sendt",
+  "emailLater": "E-mail sendes ca. {{time}}",
   "emailNoLink": "E-mailen har ikke noget link",
   "fullAccessDescription": "Rediger, foreslå, kommenter og del",
   "canEditDescription": "Rediger, foreslå og kommenter",
@@ -275,7 +277,9 @@
   "discardInvite": "Ja",
   "keepInvite": "Annuller",
   "appManaged": "Administreret af appen",
+  "platformManaged": "Administreret af appen",
   "openApp": "Åbn app",
+  "platformOpen": "Åbn app",
   "copiedRestrictedPageLink": "Linket er kopieret. Kun personer, der allerede har adgang, kan åbne det.",
   "copiedPageLinkWebLinkOn": "Linket er kopieret. Kun personer, der allerede har adgang, kan åbne det – brug Kopiér link i Del for at få det offentlige link.",
   "copiedPrivatePageLink": "Linket er kopieret. Kun du kan åbne det, indtil du deler siden.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Ingen forbindelse til serveren",
     "body": "Deling og udgivelse kan ændres, når du igen har forbindelse."
+  },
+  "splitBand": {
+    "blockMove": "En flytning mellem denne side og {{other}} mislykkedes og kunne ikke gøres om, så serverens administrator lod den stå, som den var.",
+    "workspaceMove": "Flytningen af denne side til et andet arbejdsområde mislykkedes og kunne ikke gøres om, så serverens administrator lod den stå, som den var.",
+    "blockMoveGivenUp": "Flytningen af blokke mellem denne side og {{other}} mislykkedes, og de kunne ikke alle sættes tilbage. Blokkene står sådan her:",
+    "blockCopyGivenUp": "Kopieringen af blokke til denne side mislykkedes, og de kopierede blokke kunne ikke alle fjernes. Disse blev tilbage:",
+    "moveStopped": "Flytningen mislykkedes, og ikke alt kunne sættes tilbage. Stadig for enden af {{place}}: {{parts}}",
+    "copyStopped": "Kopieringen mislykkedes, og ikke alt det kopierede kunne fjernes. Stadig i {{place}}: {{parts}}",
+    "side": "I {{place}}: {{parts}}",
+    "sideLast": "For enden af {{place}}: {{parts}}",
+    "otherPage": "en anden side",
+    "otherWorkspace": "et andet arbejdsområde",
+    "untitledPage": "Ny side",
+    "untitledWorkspace": "Navnløst arbejdsområde",
+    "databaseGroup": "{{parts}} i “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} i en database",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_other": "{{count}} blokke",
+      "database": "selve databasen",
+      "views_one": "{{count}} visning",
+      "views_other": "{{count}} visninger",
+      "properties_one": "{{count}} egenskab",
+      "properties_other": "{{count}} egenskaber",
+      "rows_one": "{{count}} række",
+      "rows_other": "{{count}} rækker",
+      "databaseParts_one": "{{count}} anden del",
+      "databaseParts_other": "{{count}} andre dele",
+      "pages": "siderne",
+      "content": "sideindhold",
+      "comments": "kommentarer",
+      "databases": "databaser",
+      "files": "filer",
+      "other": "andre poster"
+    }
   }
 }

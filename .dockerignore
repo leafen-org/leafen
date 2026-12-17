@@ -13,6 +13,10 @@ coverage
 tests
 dist
 web/dist
+messenger-web/dist
+drive-web/dist
+office-web/dist
+platform-web/dist
 web/tsconfig.tsbuildinfo
 **/node_modules
 **/*.log

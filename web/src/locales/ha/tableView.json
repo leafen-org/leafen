@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Ana nunawa da",
     "leafen": "Na Leafen",
-    "mark": "Manhaja · {{app}}",
-    "unavailable": "Manhajan da ba za ka iya amfani da shi a nan ba"
+    "mark": "Plugin ɗin shafi · {{app}}",
+    "platformMark": "Manhaja · {{app}}",
+    "unavailable": "Edita da ba za ka iya amfani da ita a nan ba"
   },
   "editRowTitle": "Gyara taken {{title}}",
   "editTitle": "Gyara",

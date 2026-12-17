@@ -68,7 +68,7 @@ func normalizeProductFileManualCleanupRequest(
 	}
 	if request.ActorID == "" || request.WorkspaceID == "" || request.RequestID == "" ||
 		utf8.RuneCountInString(request.RequestID) > maxWorkspacePermissionIdentifierLength {
-		return errFileManualCleanupInvalid
+		return refuse(errFileManualCleanupInvalid, "%s", firstNonempty(newIDProblem("requestId", request.RequestID, maxWorkspacePermissionIdentifierLength), queryPathProblem))
 	}
 	return nil
 }

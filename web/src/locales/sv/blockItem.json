@@ -252,7 +252,13 @@
     "replaceNamed": "Ersätt {{fileName}}",
     "loadFailed": "Det gick inte att läsa in filen.",
     "downloadBlocked": "Din organisation blockerar nedladdning av filer",
-    "downloadUnavailable": "Nedladdning ej tillgänglig"
+    "downloadUnavailable": "Nedladdning ej tillgänglig",
+    "saveCopyToDrive": "Spara en kopia till Drive",
+    "savingCopyToDrive": "Sparar en kopia av ”{{name}}” till Min enhet …",
+    "savedCopyToDrive": "Sparade en kopia till Min enhet",
+    "openInDrive": "Öppna i Drive",
+    "copyToDriveFailed": "Det gick inte att spara en kopia till Drive.",
+    "copyToDriveNoRoom": "Det finns inte plats kvar i din Drive, så kopian sparades inte."
   },
   "childPage": {
     "iconFailed": "Det gick inte att ändra sidans ikon",
@@ -607,12 +613,15 @@
     "phoneChoose": "Välj en fil"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Visas av den här appen i dess egen ram; den ser bara det som appen får läsa av den här sidan.",
+    "mark": "Sidplugin",
+    "platformMark": "App",
+    "markNamed": "Sidtillägg · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Visas av det här tillägget i dess egen ram; det ser bara det som tillägget får läsa på den här sidan.",
+    "platformMarkHint": "Visas av den här appen i dess egen ram; den ser bara det som appen får läsa på den här sidan.",
     "more": "Fler",
-    "loading": "Öppnar appen …",
-    "signedOut": "Appblock visas inte på en publicerad sida.",
+    "loading": "Öppnar blocket …",
+    "signedOut": "Det här blocket visas inte på en publicerad sida.",
     "openInLeafen": "Öppna i Leafen"
   },
   "blockEmpty": {

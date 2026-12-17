@@ -5,6 +5,10 @@
   "licenses": [
     {
       "id": "inter",
+      "name": "Inter",
+      "faces": [
+        "inter"
+      ],
       "upstreamUrl": "https://github.com/rsms/inter/blob/master/LICENSE.txt",
       "upstreamRawUrl": "https://raw.githubusercontent.com/rsms/inter/master/LICENSE.txt",
       "localPath": "public/fonts/licenses/Inter-OFL-1.1.txt",
@@ -13,6 +17,13 @@
     },
     {
       "id": "noto-cjk",
+      "name": "Noto Sans CJK",
+      "faces": [
+        "ko",
+        "ja",
+        "zh-Hans",
+        "zh-Hant"
+      ],
       "upstreamUrl": "https://github.com/notofonts/noto-cjk/blob/main/Sans/README-third_party.md",
       "upstreamRawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/OFL.txt",
       "localPath": "public/fonts/licenses/Noto-Sans-CJK-OFL-1.1.txt",
@@ -21,6 +32,10 @@
     },
     {
       "id": "source-serif",
+      "name": "Source Serif 4",
+      "faces": [
+        "serif"
+      ],
       "upstreamUrl": "https://github.com/adobe-fonts/source-serif/blob/release/LICENSE.md",
       "upstreamRawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt",
       "localPath": "public/fonts/licenses/Source-Serif-4-OFL-1.1.txt",
@@ -29,6 +44,13 @@
     },
     {
       "id": "noto-serif-cjk",
+      "name": "Noto Serif CJK",
+      "faces": [
+        "serif-ko",
+        "serif-ja",
+        "serif-zh-Hans",
+        "serif-zh-Hant"
+      ],
       "upstreamUrl": "https://github.com/notofonts/noto-cjk/blob/main/Serif/LICENSE",
       "upstreamRawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifkr/OFL.txt",
       "localPath": "public/fonts/licenses/Noto-Serif-CJK-OFL-1.1.txt",
@@ -37,11 +59,27 @@
     },
     {
       "id": "ia-writer",
+      "name": "iA Writer Mono",
+      "faces": [
+        "mono"
+      ],
       "upstreamUrl": "https://github.com/iaolo/iA-Fonts/blob/c6588670c71e9ac628acc27b72cde4bf12726b7f/iA%20Writer%20Mono/LICENSE.md",
       "upstreamRawUrl": "https://raw.githubusercontent.com/iaolo/iA-Fonts/c6588670c71e9ac628acc27b72cde4bf12726b7f/iA%20Writer%20Mono/LICENSE.md",
       "localPath": "public/fonts/licenses/iA-Writer-OFL-1.1.md",
       "sha256": "2eb84d6d03a9af6e99816f82f50a77c26e7ff6681293f4619cd33a392a8c13b6",
       "byteLength": 4506
+    },
+    {
+      "id": "lato",
+      "name": "Lato",
+      "faces": [
+        "lato"
+      ],
+      "upstreamUrl": "https://github.com/google/fonts/blob/main/ofl/lato/OFL.txt",
+      "upstreamRawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/OFL.txt",
+      "localPath": "public/fonts/licenses/Lato-OFL-1.1.txt",
+      "sha256": "74ba064d03f1f1c4a952da936c3eb71866c34404916734de3cae73b34357e59e",
+      "byteLength": 4407
     }
   ],
   "families": [
@@ -8660,6 +8698,126 @@
           "sha256": "75e6be0e0e57c1728ac816a4885a345c1f56946801b739ae4d0232869de2a442",
           "byteLength": 41392,
           "localPath": "public/fonts/leafen/mono.75e6be0e0e57.woff2"
+        }
+      ]
+    },
+    {
+      "id": "lato",
+      "face": "Leafen Lato",
+      "upstreamFace": "Lato",
+      "requestClass": "service-on-demand",
+      "cssUrl": "https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&display=swap",
+      "upstreamCssSha256": "89921f34846df6982b0937860badf86a311840f5051f16f221347eefa79745d9",
+      "fileCount": 12,
+      "totalBytes": 104484,
+      "assets": [
+        {
+          "style": "italic",
+          "weight": "400",
+          "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u8w4BMUTPHjxsAUi-qNiXg7eU0.woff2",
+          "sha256": "faa2f0453abc8d16a6a13856d79be9c426ca0e1e492e1edc735d135f2772b2e2",
+          "byteLength": 3068,
+          "localPath": "public/fonts/leafen/lato.faa2f0453abc.woff2"
+        },
+        {
+          "style": "italic",
+          "weight": "400",
+          "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u8w4BMUTPHjxsAXC-qNiXg7Q.woff2",
+          "sha256": "5c3360f8439a1a3f48e8b58fcb6f3a3cbaaa76488a1b846acfe1e3b623c0562f",
+          "byteLength": 14860,
+          "localPath": "public/fonts/leafen/lato.5c3360f8439a.woff2"
+        },
+        {
+          "style": "italic",
+          "weight": "700",
+          "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u_w4BMUTPHjxsI5wq_FQftx9897sxZ.woff2",
+          "sha256": "948d8c34cc2a93e4cd25055841f629296c83378da5352b3653e0bc4a45382c86",
+          "byteLength": 3124,
+          "localPath": "public/fonts/leafen/lato.948d8c34cc2a.woff2"
+        },
+        {
+          "style": "italic",
+          "weight": "700",
+          "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u_w4BMUTPHjxsI5wq_Gwftx9897g.woff2",
+          "sha256": "4b833d8ce706a334bf1349ac9e8a424d2754604bdc412ee1ea0ae75e1379ea92",
+          "byteLength": 14868,
+          "localPath": "public/fonts/leafen/lato.4b833d8ce706.woff2"
+        },
+        {
+          "style": "italic",
+          "weight": "900",
+          "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u_w4BMUTPHjxsI3wi_FQftx9897sxZ.woff2",
+          "sha256": "26876f0971d5b18a1ed7895c41db762d24a60056329f2b776aa189ca6cf85446",
+          "byteLength": 3120,
+          "localPath": "public/fonts/leafen/lato.26876f0971d5.woff2"
+        },
+        {
+          "style": "italic",
+          "weight": "900",
+          "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u_w4BMUTPHjxsI3wi_Gwftx9897g.woff2",
+          "sha256": "a30702089e10a3f6b7c78c481dd59ee05d0ea77dac4a484146ae6a62be0acb22",
+          "byteLength": 14496,
+          "localPath": "public/fonts/leafen/lato.a30702089e10.woff2"
+        },
+        {
+          "style": "normal",
+          "weight": "400",
+          "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6uyw4BMUTPHjxAwXiWtFCfQ7A.woff2",
+          "sha256": "b85c84c655bcbba3bd628b2c1fea0fbdb5b158a9022281a2f910e82fd6da5098",
+          "byteLength": 2988,
+          "localPath": "public/fonts/leafen/lato.b85c84c655bc.woff2"
+        },
+        {
+          "style": "normal",
+          "weight": "400",
+          "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6uyw4BMUTPHjx4wXiWtFCc.woff2",
+          "sha256": "d4ae5188a65370ecfe28f42293bbee8297cfd5712c6aadfdb270d48f2bcd88b0",
+          "byteLength": 13980,
+          "localPath": "public/fonts/leafen/lato.d4ae5188a653.woff2"
+        },
+        {
+          "style": "normal",
+          "weight": "700",
+          "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u9w4BMUTPHh6UVSwaPGQ3q5d0N7w.woff2",
+          "sha256": "78e850d569834892d3f4bdfd2084c7a7c0dc64ae4226f3231af30dae706400e2",
+          "byteLength": 3028,
+          "localPath": "public/fonts/leafen/lato.78e850d56983.woff2"
+        },
+        {
+          "style": "normal",
+          "weight": "700",
+          "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u9w4BMUTPHh6UVSwiPGQ3q5d0.woff2",
+          "sha256": "7a7ce1a34f3e9944fe88fc61abbc93b6db383afa2b90815fd7ccea456fbce4e5",
+          "byteLength": 14168,
+          "localPath": "public/fonts/leafen/lato.7a7ce1a34f3e.woff2"
+        },
+        {
+          "style": "normal",
+          "weight": "900",
+          "unicodeRange": "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u9w4BMUTPHh50XSwaPGQ3q5d0N7w.woff2",
+          "sha256": "5aaafef33d89a4e866f1837d27e8cf465479efd9ef2ef53ac9bedd7c8103dc03",
+          "byteLength": 3060,
+          "localPath": "public/fonts/leafen/lato.5aaafef33d89.woff2"
+        },
+        {
+          "style": "normal",
+          "weight": "900",
+          "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+          "upstreamUrl": "https://fonts.gstatic.com/s/lato/v25/S6u9w4BMUTPHh50XSwiPGQ3q5d0.woff2",
+          "sha256": "bd9a6192274f8f2f3ce31cd3d2cae5ebe32e2fa86fc7c4f60a3c28556e496d56",
+          "byteLength": 13724,
+          "localPath": "public/fonts/leafen/lato.bd9a6192274f.woff2"
         }
       ]
     }

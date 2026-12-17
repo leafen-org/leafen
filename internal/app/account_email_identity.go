@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -40,6 +41,30 @@ func findAccountByEmail(app core.App, email string) (*core.Record, error) {
 		return nil, err
 	}
 	return app.FindRecordById("users", userID)
+}
+
+// accountNamedByEmail is the account an address names for a service beside
+// the documents (account.Checks.AccountByEmail): read as sign-in reads it,
+// proven its account's (provenAccountEmailSQL), and of an account that may act
+// (accountMayActSQL) and is a person's — an app's account never signs in.
+// Text that isn't an address names no account: found is false then, with no
+// error, as for an address no such account holds.
+func accountNamedByEmail(ctx context.Context, app core.App, email string) (string, bool, error) {
+	normalized, valid := normalizeEmailIdentity(email)
+	if !valid {
+		return "", false, nil
+	}
+	var userID string
+	err := app.DB().NewQuery(`SELECT [[address]].[[user_id]] FROM {{leafen_account_emails}} [[address]]
+		WHERE [[address]].[[email]] = {:email} AND (` + provenAccountEmailSQL("[[address]].") + `)
+			AND ` + accountMayActSQL("[[address]].[[user_id]]") + `
+			AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[app_account]]
+				WHERE [[app_account]].[[user_id]] = [[address]].[[user_id]])`).
+		WithContext(ctx).Bind(dbx.Params{"email": normalized}).Row(&userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return userID, err == nil, err
 }
 
 func verifiedAccountEmails(app core.App, userID string) ([]string, error) {

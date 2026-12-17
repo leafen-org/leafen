@@ -334,7 +334,7 @@ func workspaceExportDateText(value any) string {
 // formatting, links and mentions, and a related page with where it is.
 func (renderer *workspaceExportRenderer) cellMarkdown(cell workspaceExportCell) string {
 	if cell.Plain != "" {
-		return cell.Plain
+		return workspaceExportMarkdownWords(cell.Plain)
 	}
 	texts := make([]string, 0, len(cell.Parts))
 	for _, part := range cell.Parts {
@@ -342,7 +342,7 @@ func (renderer *workspaceExportRenderer) cellMarkdown(cell workspaceExportCell) 
 			texts = append(texts, renderer.runsMarkdown(part.Runs))
 			continue
 		}
-		texts = append(texts, renderer.relatedText(part))
+		texts = append(texts, workspaceExportMarkdownWords(renderer.relatedText(part)))
 	}
 	return strings.Join(texts, ", ")
 }

@@ -47,7 +47,7 @@
     "send_email": "Pošlji e-pošto",
     "send_webhook": "Pošlji webhook",
     "send_slack": "Pošlji Slackovo obvestilo v …",
-    "run_app_action": "Zaženi dejanje aplikacije"
+    "run_app_action": "Izvedi dejanje vtičnika"
   },
   "actionHeadings": {
     "open": "Odpri {{target}}",
@@ -164,7 +164,7 @@
     "send_email": "poslati e-pošto",
     "send_webhook": "poslati webhook",
     "send_slack": "poslati sporočilo v Slack",
-    "run_app_action": "izvesti dejanje aplikacije",
+    "run_app_action": "izvedba dejanja vtičnika",
     "editThisPage": "urediti to stran",
     "archivePages": "arhivirati strani",
     "setPageIcon": "urediti ikono strani"
@@ -179,6 +179,10 @@
     "webhooks_off": "Webhooki iz avtomatizacij so v nastavitvah tega delovnega prostora izklopljeni. Vklopite jih in nato znova vklopite to avtomatizacijo.",
     "email_off": "Ta strežnik še ne pošilja e-pošte. Skrbnik nastavi pošto v Skrbnik strežnika → Dostava e-pošte, ali pa odstranite korak e-pošte in nato to znova vklopite.",
     "unknown": "Ustavila se je zaradi napake. Odprite jo, da preverite, in jo znova vklopite."
+  },
+  "automationPausedReasonAt": {
+    "action": "Dejanje {{number}} se ne more izvesti. Popravite ga in nato znova vklopite avtomatizacijo.",
+    "delivery": "Obvestila, e-pošte ali webhooka dejanja {{number}} po več poskusih ni bilo mogoče poslati. Preverite, kam naj se pošilja, in nato znova vklopite avtomatizacijo."
   },
   "automationSaveFailed": "Avtomatizacije ni bilo mogoče shraniti",
   "automationTrigger": "Sprožilec",
@@ -961,9 +965,9 @@
   "recipientMe": "Jaz",
   "removeRecipient": "Odstrani {{name}}",
   "recipientsClear": "Odstrani vse",
-  "appForAction": "Aplikacija za dejanje {{number}}",
-  "appActionForAction": "Dejanje aplikacije za dejanje {{number}}",
-  "chooseApp": "Izberi aplikacijo",
+  "appForAction": "Vtičnik za dejanje {{number}}",
+  "appActionForAction": "Dejanje vtičnika za dejanje {{number}}",
+  "chooseApp": "Izberi vtičnik",
   "appActionExternal": "To dejanje lahko vpliva na stvari zunaj Leafen, na primer na pošiljanje e-pošte.",
   "noCardPreview": "Brez",
   "clearSelection": "Počisti izbiro",
@@ -1241,7 +1245,7 @@
     "open_url": "Odpri URL",
     "send_slack": "Pošlji Slackovo obvestilo v …",
     "define_variables": "Določi spremenljivke",
-    "run_app_action": "Zaženi dejanje aplikacije"
+    "run_app_action": "Izvedi dejanje vtičnika"
   },
   "editPropertySentence": "Nastavi {{property}} na {{value}}",
   "editPropertyClearSentence": "Počisti {{property}}",

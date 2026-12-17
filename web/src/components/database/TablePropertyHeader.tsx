@@ -13,7 +13,7 @@ import { rollupWarnsOfTargetType } from "./rollupTargetType";
 import { PropertyIcon } from "./PropertyIcon";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { stickyPad, tableColumnMinWidth } from "./tableInteractionModel";
-import { cellLine, cellOnLine } from "./tableCellLine";
+import { cellLineName, cellOnNamedLine } from "./tableCellLine";
 import styles from "./databaseSheet";
 import { inlineSign } from "@/lib/readingDirection";
 import { columnWidthAfterKey } from "./columnWidthKeys";
@@ -131,12 +131,13 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
     const head = event.currentTarget, active = document.activeElement;
     const grid = head.closest<HTMLElement>('[role="grid"]');
     if (!grid || !(active instanceof HTMLElement) || !active.matches("[data-table-cell]") || !grid.contains(active)) return;
-    const line = cellLine(active), column = active.dataset.colIndex;
+    // By its line's name: rows someone else brings in over it while the column is held move its place.
+    const line = cellLineName(active), column = active.dataset.colIndex ?? "";
     const done = new AbortController();
     head.addEventListener("click", () => done.abort(), { capture: true, signal: done.signal });
     const moved = () => {
       done.abort();
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => cellOnLine(grid, line, column)?.focus({ preventScroll: true })));
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => cellOnNamedLine(grid, line, column)?.focus({ preventScroll: true })));
     };
     // The browser's drag (a finger's) ends with "dragend", the pointer's with its own (dragReorderPointer).
     head.addEventListener("dragend", moved, { signal: done.signal });

@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "קובץ",
-      "closeWindow": "סגירת חלון"
+      "closeWindow": "סגירת חלון",
+      "switchService": "החלפת שירות",
+      "openOnWeb": "פתיחה באינטרנט",
+      "print": "הדפסה…"
     },
     "edit": {
       "title": "עריכה",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "תצוגה",
-      "developerTools": "החלפת מצב כלי הפיתוח"
+      "reload": "טעינה מחדש",
+      "forceReload": "טעינה מחדש מאולצת",
+      "developerTools": "החלפת מצב כלי הפיתוח",
+      "sidebar": "הצגת/הסתרת סרגל הצד",
+      "zoomIn": "הגדלה",
+      "zoomOut": "הקטנה",
+      "actualSize": "גודל מקורי",
+      "fullScreen": "החלפת מצב מסך מלא"
+    },
+    "history": {
+      "title": "היסטוריה",
+      "back": "חזרה",
+      "forward": "הבא"
     },
     "window": {
       "title": "חלון",
@@ -73,7 +88,14 @@
     "keepInBackground": "השארה ברקע",
     "showImmediately": "הצגה מיידית"
   },
+  "caption": {
+    "minimize": "מזעור",
+    "maximize": "הגדלה",
+    "restore": "שחזור",
+    "close": "סגירה"
+  },
   "text": {
+    "menu": "תפריט טקסט",
     "addToDictionary": "הוספה למילון",
     "disableSpellCheck": "השבתת בדיקת איות",
     "enableSpellCheck": "הפעלת בדיקת איות",
@@ -94,6 +116,11 @@
     "format": "פורמט:",
     "allFiles": "כל הקבצים"
   },
+  "page": {
+    "leaveAsk": "האם אתם בטוחים שאתם רוצים לעזוב את הדף הזה?",
+    "leave": "עזיבת הדף",
+    "stay": "הישארות בדף"
+  },
   "fatal": {
     "windowFailed": "לא ניתן היה לפתוח את החלון של Leafen: {{error}}",
     "webviewMissing": "כדי לפתוח את החלון של Leafen דרוש Microsoft Edge WebView2 Runtime. יש לבחור באישור כדי לפתוח את הדף שמציע אותו, להתקין אותו ולפתוח את Leafen שוב."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen משתמש במיקום שלכם רק כשאתם בוחרים ב'מיקום נוכחי' עבור מקום.",
     "camera": "Leafen משתמש במצלמה רק כשאתם בוחרים לסרוק את קוד ה-QR של שרת.",
-    "faceId": "Leafen משתמש ב-Face ID רק כשאתם מתחברים מחדש ל-Leafen של הטלפון הזה."
+    "microphone": "Leafen משתמש במיקרופון רק כשהמסך שבו אתם משתמשים מבקש זאת, למשל קליפ או פגישה קצרה במסנג'ר, או אפליקציה שמקליטה צליל.",
+    "computerCamera": "Leafen משתמש במצלמה רק כשהמסך שבו אתם משתמשים מבקש זאת, למשל קליפ וידאו או פגישה קצרה במסנג'ר, או אפליקציה שמשתמשת במצלמה."
+  },
+  "phonePush": {
+    "newNotice": "התראה חדשה"
   }
 }

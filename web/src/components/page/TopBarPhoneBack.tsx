@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 import { ChevronLeft } from "@/icons/leafen";
 import { useHistoryReach } from "@/lib/historyReach";
 import { stepTakenFromDrawer } from "@/lib/phoneDrawerSteps";
@@ -17,7 +17,7 @@ import css from "./TopBarPhoneBack.module.css";
 export function TopBarPhoneBack() {
   const { t } = useTranslation("topBar");
   const reach = useHistoryReach();
-  const { sidebarOpen, toggleSidebarChrome } = useSidebarLayout(true);
+  const { toggleSidebarChrome } = useSidebarLayout(true), { sidebarOpen } = useSidebarRoom();
   const toDrawer = !reach.back || stepTakenFromDrawer();
   const label = t(toDrawer ? "openSidebar" : "goBack");
   return (

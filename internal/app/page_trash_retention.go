@@ -212,7 +212,8 @@ func retirePageTrash(app core.App, rooms workspaceRoomInvalidator, now time.Time
 		if err != nil {
 			return false, sql.NullInt64{}, err
 		}
-		err = holdPageTrashRetention(app, candidate, start, nowMillis)
+		// A defect is the page's failure (panic_guard.go): it waits as after any other.
+		err = guardedError(app, "page trash retention", func() error { return holdPageTrashRetention(app, candidate, start, nowMillis) })
 		if errors.Is(err, errPageTrashRetentionNotDue) {
 			return true, sql.NullInt64{}, nil
 		}
@@ -236,7 +237,11 @@ func retirePageTrash(app core.App, rooms workspaceRoomInvalidator, now time.Time
 		}
 	}
 	for advance := 0; advance < pageTrashRetentionAdvancesPerTurn; advance++ {
-		advanced, err := advancePagePermanentDelete(app, job.ID)
+		advanced := storedPagePermanentDeleteJob{}
+		err := guardedError(app, "page trash retention", func() (err error) {
+			advanced, err = advancePagePermanentDelete(app, job.ID)
+			return err
+		})
 		if storePassing(err) {
 			return true, sql.NullInt64{}, err
 		}
@@ -286,19 +291,22 @@ func holdPageTrashRetention(
 }
 
 // pendingPageTrashRetentionJob is a deletion the runner began and hasn't
-// finished, as after a restart, unless its page waits.
+// finished, as after a restart, unless its page waits: a pending job whose
+// request starts with the runner's, read as that range of requests
+// (page_trash_retention_jobs.go).
 func pendingPageTrashRetentionJob(app core.App, now int64) (storedPagePermanentDeleteJob, bool, error) {
 	var jobID string
+	from, to := requestStartRange(pageTrashRetentionRequestPrefix)
 	err := app.DB().NewQuery(`
 		SELECT [[job]].[[id]] FROM {{leafen_page_permanent_delete_jobs}} AS [[job]]
-		WHERE [[job]].[[status]] = 'pending' AND substr([[job]].[[request_id]], 1, {:prefixLength}) = {:prefix}
+		WHERE [[job]].[[status]] = 'pending' AND [[job]].[[request_id]] >= {:from} AND [[job]].[[request_id]] < {:to}
 			AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_page_trash_retention_waits}} AS [[wait]]
 				WHERE [[wait]].[[page_id]] = [[job]].[[root_page_id]] AND [[wait]].[[retry_at]] > {:now}
 			)
 		ORDER BY [[job]].[[created_at]], [[job]].[[id]] LIMIT 1
 	`).Bind(dbx.Params{
-		"prefix": pageTrashRetentionRequestPrefix, "prefixLength": len(pageTrashRetentionRequestPrefix), "now": now,
+		"from": from, "to": to, "now": now,
 	}).Row(&jobID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPagePermanentDeleteJob{}, false, nil

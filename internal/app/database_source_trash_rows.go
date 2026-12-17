@@ -95,7 +95,7 @@ type trashedSource struct {
 // list reads its own: the sources in the trash first, then up to limit rows
 // of each in its own order of the rows its database keeps, so a page reads
 // as many rows as it lists, however many the workspace's databases hold.
-func listTrashedSourceRows(app core.App, workspaceID string, after timeIDCursor, limit int) ([]storedDatabaseRowTrash, error) {
+func listTrashedSourceRows(app core.App, workspaceID string, after timeIDCursor, limit int, titled bool) ([]storedDatabaseRowTrash, error) {
 	sources := []trashedSource{}
 	if err := app.DB().NewQuery(`
 		WITH ` + trashedDataSourcesCTE() + `
@@ -127,7 +127,7 @@ func listTrashedSourceRows(app core.App, workspaceID string, after timeIDCursor,
 		}
 		moment := []storedDatabaseRowTrash{}
 		for _, source := range sources[start:end] {
-			rows, err := readTrashedSourceRows(app, workspaceID, source, afterID, limit-len(stored))
+			rows, err := readTrashedSourceRows(app, workspaceID, source, afterID, limit-len(stored), titled)
 			if err != nil {
 				return nil, err
 			}
@@ -147,19 +147,14 @@ func listTrashedSourceRows(app core.App, workspaceID string, after timeIDCursor,
 // (pageTrashedByOrSourceSQL), or by its last editor where the trash kept no
 // name.
 func readTrashedSourceRows(
-	app core.App, workspaceID string, source trashedSource, afterID string, limit int,
+	app core.App, workspaceID string, source trashedSource, afterID string, limit int, titled bool,
 ) ([]storedDatabaseRowTrash, error) {
 	rows := []storedDatabaseRowTrash{}
 	err := app.DB().NewQuery(`
 		SELECT [[row_page]].[[row_id]], [[row_page]].[[container_page_id]] AS [[page_id]], [[row_page]].[[data_source_id]],
 			{:deletedAt} AS [[trashed_at]], COALESCE(NULLIF({:deletedBy}, ''), [[row_record]].[[last_edited_by]]) AS [[trashed_by]],
 			[[row_record]].[[icon]], [[row_record]].[[icon_type]], [[row_page]].[[authority_revision]],
-			COALESCE((
-				SELECT [[value]].[[value]] FROM {{leafen_database_row_values}} AS [[value]]
-				JOIN {{leafen_database_properties}} AS [[property]]
-					ON [[property]].[[id]] = [[value]].[[property_id]] AND [[property]].[[type]] = 'title'
-				WHERE [[value]].[[row_id]] = [[row_page]].[[row_id]] LIMIT 1
-			), '') AS [[title]], FALSE AS [[template]], TRUE AS [[source_in_trash]],
+			` + databaseRowTrashTitleSQL("[[row_page]].[[row_id]]", titled) + ` AS [[title]], FALSE AS [[template]], TRUE AS [[source_in_trash]],
 			{:sourceTitle} AS [[source_title]], {:sourceCount} AS [[source_count]], [[row_page]].[[updated]] AS [[edited_at]]
 		FROM {{leafen_database_row_pages}} AS [[row_page]] INDEXED BY [[idx_leafen_database_row_pages_container]]
 		JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[row_page]].[[row_id]]

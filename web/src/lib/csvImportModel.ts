@@ -55,6 +55,8 @@ const MONTH_DATE = /^([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})$/u;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const TRUE_WORDS = new Set(["true", "yes", "y", "1", "checked", "check", "x", "on"]);
 const FALSE_WORDS = new Set(["false", "no", "n", "0", "unchecked", "off"]);
+/** The words that make a column a checkbox by themselves, spelled as a checkbox is written out; a column of others ("x", "y", "on", "YES") stays text, whose words a box would lose. */
+const CHECKBOX_WORDS = new Set(["true", "True", "yes", "Yes", "checked", "false", "False", "no", "No", "unchecked"]);
 
 const CSV_DELIMITERS = [",", "\t", "|", ";"];
 const CSV_DELIMITER_RECORDS = 10;
@@ -315,7 +317,7 @@ export function csvURLValue(value: string) {
  * The type a column's values read as, blank cells aside: a number when every
  * value is one — signed,
  * or a percent without a sign, with no thousands commas — then a checkbox
- * when every value is a checkbox word ("1" and "0" being numbers first); else
+ * when every value is a word one is written out with (CHECKBOX_WORDS); else
  * an email, a URL (with a scheme or a bare domain) or a date (readCSVDateTime)
  * when at least half the values read as one, in that order; then a select or
  * a multi-select when its first rows hold a few names over and over
@@ -330,7 +332,7 @@ function inferCSVColumnType(values: readonly string[], longestName?: number, sam
   const every = (reads: (value: string) => boolean) => filled.every(reads);
   const half = (reads: (value: string) => boolean) => filled.filter(reads).length * 2 >= filled.length;
   if (every((value) => NUMBER.test(value) || PERCENT.test(value)) || csvAmountsColumn(filled)) return "number";
-  if (every((value) => readCSVCheckbox(value) !== null)) return "checkbox";
+  if (every((value) => CHECKBOX_WORDS.has(value))) return "checkbox";
   if (half((value) => EMAIL.test(value))) return "email";
   if (half((value) => SCHEME_URL.test(value) || (BARE_URL.test(value) && bareNameOnTheWeb(value)))) return "url";
   if (half((value) => readCSVDateTime(value) !== null)) return "date";

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 const (
@@ -147,8 +148,13 @@ func untitledNotificationPageTitleOf(language string, kind pageNameKind) string 
 
 // notificationEmailTitle is the name of what a notice is about as its words
 // say it, a database page's title naming a page closed to its reader
-// "@찾을 수 없음" (notification_reader_mentions.go), an untitled one by its kind.
+// "@찾을 수 없음" (notification_reader_mentions.go), an untitled one by its
+// kind, and a request's page closed to its reader "사용 권한 없음"
+// (accessRequestNoticeTitle).
 func notificationEmailTitle(language string, item storedNotificationEmailItem) string {
+	if said, closed := accessRequestNoticeTitle(language, item.Kind, item.ActivityKey, item.Title); closed {
+		return said
+	}
 	plain := notificationEmailLine(closedMentionsInTitle(item.Title, language), notificationEmailTitleRunes)
 	if plain == "" && noticeNamesItsItem(item.ActivityKey) {
 		plain = untitledNotificationPageTitleOf(language, item.NameKind)
@@ -179,10 +185,8 @@ func notificationEmailHeadline(language string, item storedNotificationEmailItem
 		return "리마인더: " + plain
 	case language == accountLanguageKo && item.Kind == "invite":
 		return koreanNoticeSubject(actor) + " " + title + "에 회원님을 초대했습니다"
-	case language == accountLanguageKo && item.Kind == "access_request":
-		return koreanNoticeSubject(actor) + " " + title + "에 대한 액세스를 요청했습니다"
 	case item.Kind == "access_request":
-		return actor + " requested access to " + title
+		return accessRequestHeadline(language, actor, item)
 	case item.Kind == "invite":
 		return actor + " invited you to " + title
 	case item.Kind == "page_edit":
@@ -198,11 +202,8 @@ func notificationEmailHeadline(language string, item storedNotificationEmailItem
 	}
 }
 
-// buildNotificationEmail writes one mail for a person's notifications — its
-// subject, the one notice's sentence (several, how many) — as plain text
-// and as a page (mail_message.go,
-// notification_email_html.go), with a one-click unsubscribe when the server
-// has a public address. Times are on the reader's clock, UTC without one.
+// buildNotificationEmail writes a person's notifications' mail
+// (notificationEmailMail) from the administrator's sender.
 func buildNotificationEmail(
 	settings storedAdministratorSettings,
 	recipient string,
@@ -213,6 +214,22 @@ func buildNotificationEmail(
 	unsubscribe string,
 	clock ...*time.Location,
 ) []byte {
+	return writeLeafenMail(settings, recipient, notificationEmailMail(language, items, actors, origin, unsubscribe, clock...))
+}
+
+// notificationEmailMail is one mail for a person's notifications — its
+// subject, the one notice's sentence (several, how many) — as plain text
+// and as a page (notification_email_html.go), with a one-click unsubscribe
+// when the server has a public address. Times are on the reader's clock, UTC
+// without one.
+func notificationEmailMail(
+	language string,
+	items []storedNotificationEmailItem,
+	actors map[string]string,
+	origin string,
+	unsubscribe string,
+	clock ...*time.Location,
+) delivery.Mail {
 	location := time.UTC
 	if len(clock) > 0 && clock[0] != nil {
 		location = clock[0]
@@ -239,7 +256,7 @@ func buildNotificationEmail(
 			body.WriteString("  " + again + "\r\n")
 		}
 		if origin != "" && strings.HasPrefix(item.Target, "/") {
-			body.WriteString("  " + origin + item.Target + "\r\n")
+			body.WriteString("  " + origin + pagesAddressOf(item.Target) + "\r\n")
 		}
 	}
 	body.WriteString("\r\n--\r\n")
@@ -256,14 +273,14 @@ func buildNotificationEmail(
 		body.WriteString(stopLabel + ": " + unsubscribe + "\r\n")
 	}
 	if origin != "" {
-		settingsLink = origin + "/settings?section=notifications"
+		settingsLink = origin + pagesSettingsAddress("section=notifications")
 	}
-	message := leafenMail{
+	message := delivery.Mail{
 		Subject: subject, Language: language, Plain: body.String(), Origin: origin,
 		Body:       notificationEmailBody(language, items, actors, origin, location),
 		Action:     notificationEmailAction(language, items, origin),
 		ButtonLink: pageSettings,
-		FootLinks:  []mailAction{{Label: notificationEmailSettingsLabel(language), URL: settingsLink}, {Label: stopLabel, URL: unsubscribe}},
+		FootLinks:  []delivery.MailAction{{Label: notificationEmailSettingsLabel(language), URL: settingsLink}, {Label: stopLabel, URL: unsubscribe}},
 		FootNote:   note,
 	}
 	if unsubscribe != "" {
@@ -272,7 +289,7 @@ func buildNotificationEmail(
 			"List-Unsubscribe-Post: List-Unsubscribe=One-Click",
 		}
 	}
-	return writeLeafenMail(settings, recipient, message)
+	return message
 }
 
 func notificationEmailUnsubscribeKey(secret string) []byte {

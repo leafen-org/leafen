@@ -16,15 +16,13 @@ export function AppPackageReadingBody({ reading, titleId, focusRef, onClose, onA
   /** Where the focus enters: the way on once it failed, else 취소. */
   focusRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
-  /** Choose another file, or read the catalog's app again. */
+  /** Choose another file, or read the catalog's or the release's app again. */
   onAgain?: () => void;
 }) {
   const { t } = useTranslation(["serverConsole", "common"]);
-  const file = reading.source === "file";
+  const { source } = reading;
   const failed = reading.failure !== undefined;
-  const title = failed
-    ? t(file ? "apps.reading.fileFailed" : "apps.reading.catalogFailed")
-    : t(file ? "apps.reading.file" : "apps.reading.catalog");
+  const title = t(`apps.reading.${source}${failed ? "Failed" : ""}`);
   return (
     <>
       <h2 id={titleId} className={styles.dialogTitle}>{title}</h2>
@@ -39,7 +37,7 @@ export function AppPackageReadingBody({ reading, titleId, focusRef, onClose, onA
       ) : (
         <>
           <UploadProgressBar className={reviewStyles.readingBar} label={title} progress={{ phase: "preparing", percent: 0 }} />
-          <p className={styles.note} role="status">{t(file ? "apps.reading.fileLead" : "apps.reading.catalogLead")}</p>
+          <p className={styles.note} role="status">{t(`apps.reading.${source}Lead`)}</p>
         </>
       )}
       <div className={styles.dialogActions}>
@@ -48,7 +46,7 @@ export function AppPackageReadingBody({ reading, titleId, focusRef, onClose, onA
         </button>
         {failed && onAgain ? (
           <button ref={focusRef} type="button" className={styles.primary} data-app-package-reading-again onClick={onAgain}>
-            {t(file ? "apps.reading.chooseAnother" : "apps.reading.tryAgain")}
+            {t(source === "file" ? "apps.reading.chooseAnother" : "apps.reading.tryAgain")}
           </button>
         ) : null}
       </div>

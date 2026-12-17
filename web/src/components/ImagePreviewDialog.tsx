@@ -14,6 +14,7 @@ import {
   canSharePictures, ImagePreviewPhoneBars, phoneHeldShift, phoneTappedZoom, sharePicture, usePhonePictureTaps,
 } from "./ImagePreviewPhone";
 import { phoneScreen } from "@/lib/screenKind";
+import { keepRightPress } from "@/lib/desktopTextMenu";
 import { inlineEndKey } from "@/lib/readingDirection";
 import {
   heldShift, heldZoom, maximumZoom, minimumZoom, type PictureShift, pressedShift, pressedZoom, unshifted, wheelZoomBy,
@@ -330,7 +331,7 @@ export function ImagePreviewDialog({
       }}
       onPointerMove={showControls}
       onAuxClick={(event) => event.stopPropagation()}
-      onContextMenu={(event) => event.stopPropagation()}
+      onContextMenu={keepRightPress}
     >
       {/* Its bars, centred together over the foot: a comment's back and next first, 10 before the rest, whose
           place stays empty with no other picture. */}

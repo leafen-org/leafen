@@ -4,6 +4,7 @@ import { chooseAllKey, chooseInView, VIEW_TAB_CHOOSE, VIEW_TAB_PRESSED, type Vie
 import { allBlockSelection, arrowBlockSelection, edgeBlockSelection, lastTopLevelBlock, selectedRootsInOrder, type BlockSelectionWalk } from "./blockSelectionKeyboard";
 import { chosenPlace, occurrenceBlockId, placeChoice } from "./blockOccurrences";
 import { showChosen } from "./chosenBlockShown";
+import { editorBlockById } from "./editorBlockIndex";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { primaryModifier } from "@/lib/keyboardShortcuts";
@@ -29,7 +30,7 @@ function blockElement(root: Element | null, blockId: string) {
 function only(graph: ContentGraph, selection: ReadonlySet<string>) {
   if (selection.size !== 1) return undefined;
   const [id] = selection;
-  return graph.blocks.find((block) => block.id === id);
+  return editorBlockById(graph, id!);
 }
 
 /**
@@ -64,7 +65,7 @@ export function startPageChoice(event: KeyboardEvent, graph: ContentGraph, rootI
   if ((!down && event.key !== "ArrowUp") || event.shiftKey || event.altKey || (!command && (event.metaKey || event.ctrlKey))) return null;
   const edge = command ? (down ? "last" as const : "first" as const) : null;
   const again = escaped ? occurrenceBlockId(escaped) : "";
-  if (!edge && escaped && graph.blocks.some((block) => block.id === again)) return { blocks: placeChoice(new Set([again]), [[again, escaped]]), edge, shown: undefined };
+  if (!edge && escaped && editorBlockById(graph, again)) return { blocks: placeChoice(new Set([again]), [[again, escaped]]), edge, shown: undefined };
   const blocks = edge ? edgeBlockSelection(graph, new Set(), edge, false, rootId)
     : down ? edgeBlockSelection(graph, new Set(), "first", false, rootId) : new Set([lastTopLevelBlock(graph, rootId)?.id ?? ""]);
   const found = [...blocks].every(Boolean) ? blocks : new Set<string>();
@@ -103,7 +104,8 @@ export function pageViewEdgeHandoff(graph: ContentGraph, root: Element | null, c
 /** The blocks an inline database's view hands ↑ or ↓ to past its first or last item: its block, or the block after it. */
 export function viewOutSelection(event: Event, graph: ContentGraph, rootId: string | null) {
   const holder = (event.target as Element | null)?.closest?.("[data-block-id]");
-  const block = graph.blocks.find((candidate) => candidate.id === holder?.getAttribute("data-block-id"));
+  const id = holder?.getAttribute("data-block-id");
+  const block = id ? editorBlockById(graph, id) : undefined;
   if (block?.type !== INLINE_DATABASE) return null;
   if (!(event as CustomEvent<ViewChoiceOut>).detail?.down) return new Set([block.id]);
   const moved = arrowBlockSelection(graph, new Set([block.id]), "down", false, rootId).selection;
@@ -148,7 +150,7 @@ export function useViewTabBlockChoice({ adapter, root, nested, rootBlockId, sele
       const { at, edge } = (event as CustomEvent<ViewTabChoose>).detail ?? {};
       if (adapter.readOnly || !adapter.isCurrent() || selectionRef.current?.size) return;
       const again = at ? occurrenceBlockId(at) : "";
-      const blocks = at ? (adapter.graph.blocks.some((block) => block.id === again) ? placeChoice(new Set([again]), [[again, at]]) : null)
+      const blocks = at ? (editorBlockById(adapter.graph, again) ? placeChoice(new Set([again]), [[again, at]]) : null)
         : edge === "first" ? edgeBlockSelection(adapter.graph, new Set(), "first", false, rootBlockId)
           : new Set([lastTopLevelBlock(adapter.graph, rootBlockId)?.id ?? ""]);
       if (!blocks?.size || ![...blocks].every(Boolean)) return;

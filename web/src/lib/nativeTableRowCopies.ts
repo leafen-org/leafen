@@ -1,7 +1,7 @@
 import { i18next } from "@/i18n";
 import type { GraphRow } from "@/contentGraph";
 import { ROWS_COPIED_EVENT, copyPositions, rowOrderWithCopies, viewKeepsOwnRowOrder, viewOrderIds } from "@/components/database/viewRowOrder";
-import { copiesKept, copiesOnTheirWay, copyOnItsWay, withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
+import { copiesOnTheirWay, withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
 import { newId } from "@/lib/ids";
 import { graphOperationsAuthorityPageId } from "@/lib/nativeGraphAuthority";
 import { keptViewRows, saveViewShown, viewShown } from "@/lib/nativeRowMoveSteps";
@@ -9,7 +9,7 @@ import type { RowStepOptions, TableRowSteps } from "@/lib/nativeTableRowSteps";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { rowCopiesHere, rowCopyIds } from "@/lib/rowCopiesHere";
 import { keepRowCopy } from "@/lib/rowCopyKept";
-import { pageRowMadeOn, rowNotYetMade, whenRowSaved } from "@/lib/rowMadeHere";
+import { pageRowMadeOn, rowsMakingAhead } from "@/lib/rowMadeHere";
 import { rowsHolderPage, withoutRows } from "@/lib/rowsShownAtPress";
 import { sendRowTrash } from "@/lib/rowTrashKept";
 import { sendTypedRowValuesNow } from "@/lib/rowValuesTyped";
@@ -72,7 +72,7 @@ export function createTableRowCopies({ graph, pageId, persist, rereadGraph, sess
       // Each copy is kept in the outbox at the press, as a change of the page
       // holding its database (rowCopyKept.ts), behind what this device has
       // still to send of its item: a name typed into it just before goes now,
-      // its making, made here just now, goes first (2026-11-19: at a 5 s round
+      // its making, made here just now, went first (2026-11-19: at a 5 s round
       // trip a name typed right before ⌘D was not in the copy). What is done to
       // a copy next goes behind its making, and both outlive a reload
       // (copiesOnTheirWay.ts).
@@ -82,13 +82,8 @@ export function createTableRowCopies({ graph, pageId, persist, rereadGraph, sess
         const own = new Set(targets[index]!.values());
         const copy = { rowId: row.id, copyId: copies[index]!, requestId: requests[index]!, drawn: drawn.filter(({ id }) => own.has(id)),
           ...(positions?.[index] ? { position: positions[index] } : {}) };
-        const ahead = (rowNotYetMade(row.id) && !pageRowMadeOn(row.id)) || copyOnItsWay(row.id) ? whenRowSaved(row.id) : null;
-        // Kept as it is called (wrapped, so `keeping` settles then, not once the copy is made): what is done to the
-        // copy next is kept behind it from then on.
-        const keeping = ahead ? ahead.then(() => ({ made: keepRowCopy(session, copy, pageRowMadeOn(row.id) ?? holder) }))
-          : Promise.resolve({ made: keepRowCopy(session, copy, holder) });
-        copiesKept(own, holder, keeping.then(() => undefined, () => undefined));
-        return keeping.then(({ made }) => made);
+        const ahead = rowsMakingAhead([row.id]);
+        return ahead ? ahead.then(() => keepRowCopy(session, copy, holder)) : keepRowCopy(session, copy, holder);
       });
       setGraph(withCopiesOnTheirWay);
       const placedView = keepsOrder ? ordered(copies) : null;

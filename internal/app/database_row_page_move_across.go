@@ -62,6 +62,8 @@ type databaseRowPageMoveAcrossRequest struct {
 	// ExpectedRevision, when set, is the row authority the mover saw.
 	ExpectedRevision int
 	Accept           func(propertyID string) bool
+	// Made is the move as its mover's device kept it, or nothing.
+	Made pageStateChange
 }
 
 func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
@@ -102,6 +104,8 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 				if err := authorizeDatabaseRowPlaceMove(
 					txApp, request.PrincipalID, authority, authorization.Page,
 				); err != nil {
+					return contentGraphMutationPreparation{}, err
+				} else if err := admitPageMove(txApp, request.RowID, request.Made); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
 				tree, err := databaseRowPageMoveTree(txApp, authority)
@@ -165,7 +169,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 					return err
 				}
 				recordDatabaseRowsMovedWebhookEvents(txApp, leave.authority, leave.rows, request.PrincipalID)
-				return nil
+				return notePageStateChange(txApp, request.RowID, pageStatePlace, request.Made)
 			},
 		},
 	)
@@ -184,7 +188,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPageAcross(
 		MutationID:   databaseRowPageActionIdentity("move", userID, rowID, input.RequestID),
 		RequestHash:  databaseRowPageActionRequestHash("move", rowID, input),
 		SourcePageID: preliminary.ContainerPageID, TargetPageID: targetPageID,
-		TargetDataSourceID: input.TargetDataSourceID, ExpectedRevision: input.ExpectedAuthorityRevision,
+		TargetDataSourceID: input.TargetDataSourceID, ExpectedRevision: input.ExpectedAuthorityRevision, Made: databaseRowActionMade(input),
 		Accept: func(propertyID string) bool { _, ok := accepted[propertyID]; return ok },
 	}, databaseRowPageMoveAccess{
 		row: func(txApp core.App) (databaseRowPageAuthority, error) {

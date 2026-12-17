@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -73,8 +74,8 @@ func saveSlackNotificationState(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	input := slackNotificationInput{}
-	if event.BindBody(&input) != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the Slack notification settings.")
+	if err := event.BindBody(&input); err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, refusalMessage("Check the Slack notification settings.", bodyRefusalReason("notification setting", err)))
 	}
 	if connection, _ := slackNotificationConnection(os.Getenv); input.Enabled && connection == "" {
 		return apiError(event, http.StatusConflict, errorCodeNotificationSettingsInvalid, "Slack notifications aren't configured on this server.")
@@ -114,7 +115,13 @@ func enqueueSlackNotificationDeliveries(app core.App, projections []productNotif
 		return nil
 	}
 	enabled := map[string]bool{}
-	queued := false
+	// The messages are queued together, not a statement each (2026-12-14).
+	type queuedSlack struct {
+		ID          string `json:"id"`
+		WorkspaceID string `json:"workspaceId"`
+		UserID      string `json:"userId"`
+	}
+	queued := []queuedSlack{}
 	for _, projection := range projections {
 		if !personInboxTells(projection) {
 			continue
@@ -133,22 +140,29 @@ func enqueueSlackNotificationDeliveries(app core.App, projections []productNotif
 		if !on {
 			continue
 		}
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_slack_notification_deliveries}} (
-				[[notification_id]], [[workspace_id]], [[user_id]], [[status]], [[attempts]],
-				[[next_attempt_at]], [[created_at]], [[updated_at]]
-			) VALUES ({:id}, {:workspaceId}, {:userId}, 'pending', 0, {:due}, {:now}, {:now})
-			ON CONFLICT ([[notification_id]]) DO NOTHING
-		`).Bind(dbx.Params{
-			"id": projection.ID, "workspaceId": projection.WorkspaceID, "userId": projection.UserID,
-			"due": now + slackNotificationDelay.Milliseconds(), "now": now,
-		}).Execute(); err != nil {
-			return err
-		}
-		queued = true
+		queued = append(queued, queuedSlack{ID: projection.ID, WorkspaceID: projection.WorkspaceID, UserID: projection.UserID})
 	}
-	if queued {
-		notifySlackNotificationRunnerAfterCommit(app)
+	if len(queued) == 0 {
+		return nil
 	}
+	encoded, err := json.Marshal(queued)
+	if err != nil {
+		return err
+	}
+	if _, err := app.DB().NewQuery(`
+		INSERT INTO {{leafen_slack_notification_deliveries}} (
+			[[notification_id]], [[workspace_id]], [[user_id]], [[status]], [[attempts]],
+			[[next_attempt_at]], [[created_at]], [[updated_at]]
+		)
+		SELECT json_extract([[item]].[[value]], '$.id'), json_extract([[item]].[[value]], '$.workspaceId'),
+			json_extract([[item]].[[value]], '$.userId'), 'pending', 0, {:due}, {:now}, {:now}
+		FROM json_each({:items}) AS [[item]] WHERE true
+		ON CONFLICT ([[notification_id]]) DO NOTHING
+	`).Bind(dbx.Params{
+		"items": string(encoded), "due": now + slackNotificationDelay.Milliseconds(), "now": now,
+	}).Execute(); err != nil {
+		return err
+	}
+	notifySlackNotificationRunnerAfterCommit(app)
 	return nil
 }

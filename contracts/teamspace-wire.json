@@ -249,6 +249,7 @@
         { "goName": "Members", "jsonName": "members", "goType": "[]teamspaceMemberWire", "tsType": "TeamspaceMember[]" },
         { "goName": "Requests", "jsonName": "requests", "goType": "[]teamspaceJoinRequestWire", "tsType": "TeamspaceJoinRequest[]" },
         { "goName": "PrincipalOptions", "jsonName": "principalOptions", "goType": "[]teamspacePrincipalOption", "tsType": "TeamspacePrincipalOption[]" },
+        { "goName": "ListedPrincipals", "jsonName": "listedPrincipals", "goType": "[]teamspacePrincipalOption", "tsType": "TeamspacePrincipalOption[]", "optional": true },
         { "goName": "NextMemberCursor", "jsonName": "nextMemberCursor", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "NextRequestCursor", "jsonName": "nextRequestCursor", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "NextPrincipalCursor", "jsonName": "nextPrincipalCursor", "goType": "*string", "tsType": "string", "optional": true },

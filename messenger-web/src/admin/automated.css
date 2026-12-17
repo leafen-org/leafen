@@ -1,0 +1,124 @@
+/* Automated messages and channel prefixes (admin/AutomatedParts.tsx,
+   channelPrefixes.tsx): the customize page's two parts, their windows, the
+   answer's mark and the prefixes offered under a channel's name. */
+.m-auto-window textarea,
+.m-auto-window .m-auto-line {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+  resize: vertical;
+}
+.m-auto-window .m-auto-line {
+  height: 40px;
+}
+.m-auto-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.m-auto-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.m-auto-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-auto-icon-big {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.m-auto-said {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-auto-tools {
+  width: 72px;
+  white-space: nowrap;
+  text-align: right;
+}
+tr:not(:hover, :focus-within) > .m-auto-tools > button {
+  opacity: 0;
+}
+.m-auto-info {
+  display: inline-flex;
+  margin-left: 4px;
+  color: var(--m-text-dim);
+  vertical-align: -2px;
+}
+.m-prefix-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.m-prefix-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--m-line);
+}
+/* The prefixes the name so far begins, as Slack's: a list over what is under
+   the field, 2 below it and from its left edge, its rows 28 high 24 in, 12
+   above and below them; what catches a press beside it is just before it. */
+.m-channel-dialog .m-name-field {
+  position: relative;
+}
+.m-prefix-hints {
+  position: absolute;
+  inset-block-start: calc(100% + 3px);
+  inset-inline: -1px;
+  z-index: 30;
+  margin: 0;
+  padding: 12px 0;
+  border-radius: 4px;
+  background: var(--m-raised);
+  box-shadow: 0 0 0 1px var(--m-line), 0 4px 6px -4px var(--m-shadow-soft), 0 10px 15px -3px var(--m-shadow-soft);
+  list-style: none;
+}
+.m-prefix-hints button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 24px;
+  border: 0;
+  background: none;
+  color: var(--m-text);
+  font: 15px/22.5px var(--m-font);
+  text-align: start;
+  cursor: pointer;
+}
+.m-prefix-hints span {
+  color: var(--m-text-dim);
+}
+.m-prefix-hints li[aria-selected="true"] button,
+.m-prefix-hints button:hover {
+  background: var(--m-hover);
+}
+.m-prefix-hints kbd {
+  margin-inline-start: auto;
+  color: var(--m-text-dim);
+  font: 12px var(--m-font);
+}

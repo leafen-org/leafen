@@ -90,7 +90,8 @@ function ConditionMatch({ anchor, matchAll, onChange, onClose }: {
  */
 export function FormConditionGroupView({ group, property, count, adding, children, onChange, onRemove, onAdding, addMenu }: {
   group: FormConditionGroup;
-  property: DbProperty;
+  /** The property its question asks for; none where that is gone, its answer no condition's then. */
+  property: DbProperty | undefined;
   count: number;
   adding: boolean;
   children: ReactNode;
@@ -106,8 +107,8 @@ export function FormConditionGroupView({ group, property, count, adding, childre
   const chip = useRef<HTMLButtonElement>(null), matchChip = useRef<HTMLButtonElement>(null), addButton = useRef<HTMLButtonElement>(null);
   // A group just asked for comes into view with its choice of a question.
   useEffect(() => { if (adding) addButton.current?.scrollIntoView({ block: "center" }); }, [adding]);
-  const checkbox = property.type === "checkbox";
-  const names = (property.config?.options ?? []).filter(({ id }) => group.optionIds?.includes(id)).map(({ name }) => name);
+  const checkbox = property?.type === "checkbox" || (!property && group.checked !== undefined);
+  const names = (property?.config?.options ?? []).filter(({ id }) => group.optionIds?.includes(id)).map(({ name }) => name);
   const value = checkbox
     ? group.checked === true ? t("conditionWhenChecked") : group.checked === false ? t("conditionWhenUnchecked") : t("conditionChoose")
     : names.length ? names.join(", ") : t("conditionChoose");
@@ -118,7 +119,7 @@ export function FormConditionGroupView({ group, property, count, adding, childre
           onClick={() => setFolded((current) => !current)}>
           <CaretRightFill aria-hidden="true" />
         </button>
-        <button ref={chip} type="button" className={styles.conditionChip} aria-haspopup="menu" aria-expanded={choosing} data-form-condition-chip
+        <button ref={chip} type="button" className={styles.conditionChip} aria-haspopup="menu" aria-expanded={choosing} data-form-condition-chip disabled={!property}
           onClick={() => setChoosing((open) => !open)}>
           <span>{value}</span><ChevronDown size="tiny" aria-hidden="true" />
         </button>
@@ -138,7 +139,7 @@ export function FormConditionGroupView({ group, property, count, adding, childre
         <button type="button" className={styles.conditionRemove} aria-label={t("conditionRemove")} title={t("conditionRemove")} data-form-condition-remove
           onClick={onRemove}><Trash size="small" aria-hidden="true" /></button>
       </div>
-      {choosing ? <ConditionChoices anchor={chip} property={property} group={group} onChange={onChange} onClose={() => setChoosing(false)} /> : null}
+      {choosing && property ? <ConditionChoices anchor={chip} property={property} group={group} onChange={onChange} onClose={() => setChoosing(false)} /> : null}
       {folded ? null : (
         <div className={styles.conditionBody}>
           {count > 0 ? children : null}

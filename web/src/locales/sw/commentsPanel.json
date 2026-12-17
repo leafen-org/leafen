@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Hauwezi kufanya mabadiliko haya kwenye majadiliano.",
     "changed": "Wakati huo, majadiliano yamebadilika. Jaribu tena.",
+    "gone": "Maoni haya au mjadala huu ulifutwa mahali pengine katika kipindi hiki.",
+    "replyKeptInPageField": "Mjadala huu ulifutwa mahali pengine katika kipindi hiki, kwa hiyo jibu ulilokuwa ukiandika lilihamishwa hadi kwenye sehemu ya ‘Ongeza maoni’ ya ukurasa.",
+    "resolvedMeanwhile": "Mjadala huu ulikuwa tayari umetatuliwa mahali pengine katika kipindi hiki.",
+    "reopenedMeanwhile": "Mjadala huu ulikuwa tayari umefunguliwa tena mahali pengine katika kipindi hiki.",
     "failed": "Imeshindwa kubadilisha majadiliano. Jaribu tena.",
     "suggestFailed": "Imeshindwa kuweka pendekezo. Jaribu tena.",
     "loadFailed": "Imeshindwa kupakia maoni. Jaribu tena."

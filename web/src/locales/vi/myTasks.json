@@ -23,6 +23,7 @@
   "loading": "Đang tải nhiệm vụ…",
   "failed": "Không thể tải nhiệm vụ.",
   "tryAgain": "Thử lại",
+  "viewsFailed": "Không thể tải các chế độ xem đã lưu của bạn. Đây là chế độ xem mặc định.",
   "couldntSave": "Không thể lưu.",
   "orderFull": "Chế độ xem này không thể giữ thêm nhiệm vụ đặt thủ công nào, nên vị trí này chưa được lưu.",
   "couldntCreate": "Không thể tạo nhiệm vụ",

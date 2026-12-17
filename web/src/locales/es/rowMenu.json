@@ -115,6 +115,8 @@
     "deletedPageForever": "Se eliminó para siempre",
     "legalHoldKeepsPage": "Una retención legal activa protege esta página, por lo que no se puede eliminar. Se podrá eliminar cuando se libere la retención.",
     "couldntDeletePageForever": "No se pudo eliminar la página",
+    "pageGoneMeanwhile": "Esta página se eliminó para siempre en otro lugar mientras tanto, o ya no puedes abrirla.",
+    "destinationGoneMeanwhile": "La página a la que la estás moviendo se eliminó para siempre mientras tanto, o ya no puedes abrirla.",
     "couldntChangePageLock": "No se pudo cambiar el bloqueo de la página",
     "couldntChangeLockForMe": "No se pudo cambiar el bloqueo de la página para ti",
     "copiedContents": "Contenido de la página copiado",
@@ -220,6 +222,17 @@
     "sprintsDetail": "Los sprints de {{name}} están conectados. Dejarlos atrás puede causar problemas cuando se separen.",
     "sprintsAlone": "Eliminar solo {{name}}",
     "sprintsBoth": "Eliminar también los sprints de {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "¿Quieres mover este elemento a la Papelera?",
+    "titleMany": "¿Quieres mover estos elementos a la Papelera?",
+    "detailOne_one": "{{count}} subítem debajo de él también se mueve a la Papelera",
+    "detailOne_many": "{{count}} subítems debajo de él también se mueven a la Papelera",
+    "detailOne_other": "{{count}} subítems debajo de él también se mueven a la Papelera",
+    "detailMany_one": "{{count}} subítem debajo de ellos también va a la Papelera",
+    "detailMany_many": "{{count}} subítems debajo de ellos también van a la Papelera",
+    "detailMany_other": "{{count}} subítems debajo de ellos también van a la Papelera",
+    "detailUncounted": "Los subítems debajo de él también van a la Papelera"
   },
   "phone": {
     "page": "Página",

@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fil",
-      "closeWindow": "Stäng fönster"
+      "closeWindow": "Stäng fönster",
+      "switchService": "Växla tjänst",
+      "openOnWeb": "Öppna på webben",
+      "print": "Skriv ut…"
     },
     "edit": {
       "title": "Redigera",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Visa",
-      "developerTools": "Växla utvecklarverktyg"
+      "reload": "Läs in igen",
+      "forceReload": "Tvinga omläsning",
+      "developerTools": "Växla utvecklarverktyg",
+      "sidebar": "Visa/dölj sidofält",
+      "zoomIn": "Zooma in",
+      "zoomOut": "Zooma ut",
+      "actualSize": "Faktisk storlek",
+      "fullScreen": "Växla helskärm"
+    },
+    "history": {
+      "title": "Historik",
+      "back": "Tillbaka",
+      "forward": "Nästa"
     },
     "window": {
       "title": "Fönster",
@@ -73,7 +88,14 @@
     "keepInBackground": "Behåll i bakgrunden",
     "showImmediately": "Visa omedelbart"
   },
+  "caption": {
+    "minimize": "Minimera",
+    "maximize": "Maximera",
+    "restore": "Återställ",
+    "close": "Stäng"
+  },
   "text": {
+    "menu": "Textmeny",
     "addToDictionary": "Lägg till i ordlista",
     "disableSpellCheck": "Inaktivera stavningskontroll",
     "enableSpellCheck": "Aktivera stavningskontroll",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Alla filer"
   },
+  "page": {
+    "leaveAsk": "Är du säker på att du vill lämna den här sidan?",
+    "leave": "Lämna sidan",
+    "stay": "Stanna kvar på sidan"
+  },
   "fatal": {
     "windowFailed": "Det gick inte att öppna Leafens fönster: {{error}}",
     "webviewMissing": "Leafen behöver Microsoft Edge WebView2 Runtime för att öppna sitt fönster. Välj OK för att öppna sidan där du kan hämta det, installera det och öppna Leafen igen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen använder bara din plats när du väljer Aktuell plats för en plats.",
     "camera": "Leafen använder bara kameran när du väljer att skanna en servers QR-kod.",
-    "faceId": "Leafen använder Face ID bara när du loggar in igen i Leafen på den här telefonen."
+    "microphone": "Leafen använder mikrofonen bara när skärmen du använder ber om det, till exempel ett klipp eller en överläggning i meddelandetjänsten, eller en app som spelar in ljud.",
+    "computerCamera": "Leafen använder kameran bara när skärmen du använder ber om det, till exempel ett videoklipp eller en överläggning i meddelandetjänsten, eller en app som använder kameran."
+  },
+  "phonePush": {
+    "newNotice": "Ny avisering"
   }
 }

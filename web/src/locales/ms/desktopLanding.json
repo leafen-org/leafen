@@ -6,29 +6,38 @@
   "building": "Dalam pembinaan",
   "messengerBuilding": "Messenger sedang dibina.",
   "messengerSoon": "Akan datang",
+  "drive": "Drive",
+  "driveKinds": "Alat seperti Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Alat seperti Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_other": "{{count}} disambungkan",
+  "officeDocument": "Fail Word",
+  "officeSpreadsheets": "Fail Excel",
+  "officePresentation": "Fail PowerPoint",
+  "officeHwp": "Fail Hangul",
   "opening": "Membuka dalam pelayar anda…",
   "opened": "Dibuka dalam pelayar anda.",
   "openFailed": "Tidak dapat membukanya dalam pelayar anda. Tekan lagi.",
-  "openAsApp": "Buka sebagai aplikasi",
-  "openInBrowser": "Buka dalam pelayar",
-  "openingApp": "Membuka sebagai aplikasi…",
-  "openedInstalled": "Dibuka dalam aplikasi yang dipasang.",
-  "openedWindow": "Dibuka sebagai aplikasi.",
+  "switchService": "Tukar perkhidmatan",
+  "startScreen": "Skrin mula",
+  "openOnWeb": "Buka di web",
+  "openInAppWindow": "Buka dalam tetingkap aplikasi",
+  "sendingFirst": "Menghantar perkara yang anda ubah dalam tetingkap ini ke pelayan. Ia akan dibuka di web setelah semuanya dihantar.",
+  "sendingAway": "Pelayan tidak memberi respons, jadi beberapa perubahan yang dibuat dalam tetingkap ini belum dihantar. Sebaik sahaja pelayan memberi respons, perubahan itu dihantar dan kemudian ini dibuka di web.",
+  "sendingLeave": "Menghantar perubahan yang anda buat dalam tetingkap ini ke pelayan. Kembali ke perkhidmatan setelah semuanya dihantar.",
+  "sendingStop": "Hentikan",
   "openAppFailed": "Tidak dapat membukanya. Tekan lagi.",
   "pagesWindow": {
-    "title": "Buka halaman sebagai aplikasi",
-    "help": "Halaman, pemberitahuan dan pautan dibuka dalam tetingkap khas Leafen, tanpa tab atau bar alamat — aplikasi yang dipasang oleh Chrome atau Edge, atau tetingkap aplikasinya — dan bukannya dalam tab pelayar.",
-    "noAppBrowser": "Tiada Chrome atau Edge pada Mac ini untuk membuka halaman sebagai aplikasi, jadi halaman akan dibuka dalam pelayar anda. Dalam Safari, Fail › Tambah ke Dock… menjadikannya aplikasi."
-  },
-  "installOffer": {
-    "title": "Pasang Leafen sebagai aplikasi",
-    "detailMac": "Setelah dipasang, ia mendapat ikonnya sendiri dalam Dock dan dalam ⌘Tab, dan aplikasi desktop membuka halaman di dalamnya.",
-    "detailWindows": "Setelah dipasang, ia mendapat ikonnya sendiri pada bar tugas dan dalam menu Mula, dan aplikasi desktop membuka halaman di dalamnya.",
-    "install": "Pasang"
+    "atLaunchTitle": "Buka Halaman apabila Leafen bermula",
+    "atLaunchHelpHere": "Apabila Leafen bermula, halaman dibuka serta-merta dalam pelayar anda, dalam keadaan telah log masuk, bukan skrin untuk memilih perkhidmatan. Menekan ikon Leafen membuka skrin itu."
   },
   "serverTitle": "Pelayan",
   "server": {
     "updateWaits": "Versi baharu sudah sedia"
+  },
+  "addApp": {
+    "cell": "Tambah apl",
+    "back": "Skrin mula"
   },
   "status": {
     "ownHere": "Komputer ini ialah pelayan · hanya komputer ini yang membukanya",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} dan {{count}} lagi"
   },
   "preferences": "Komputer ini",
-  "close": "Tutup",
-  "handedOver": {
-    "title": "Halaman kini dibuka dalam pelayar anda",
-    "opened_other": "{{count}} tab yang anda biarkan terbuka dibuka dalam pelayar anda seperti asalnya.",
-    "unopened_other": "{{count}} tab daripada akaun yang tidak lagi log masuk ke apl ini tidak dibuka.",
-    "left_other": "{{count}} halaman dengan teks yang tidak diterima pelayan kekal pada peranti ini sahaja.",
-    "noticesMac": "Pemberitahuan terus datang daripada Leafen di bar menu.",
-    "noticesWindows": "Pemberitahuan terus datang daripada Leafen di kawasan pemberitahuan bar tugas."
-  }
+  "close": "Tutup"
 }

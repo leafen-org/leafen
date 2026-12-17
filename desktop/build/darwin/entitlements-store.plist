@@ -3,11 +3,20 @@
 <plist version="1.0">
 <dict>
     <!-- The store edition's entitlements under the hardened runtime
-         (scripts/package-desktop.mjs --store): Location Services alone, which
-         a place's "Current location" asks for (desktop/geolocation_darwin.m).
+         (scripts/package-desktop.mjs --store): Location Services, which a
+         place's "Current location" asks for (desktop/geolocation_darwin.m),
+         and the camera and the microphone below.
          It has no app platform, so no executable memory of its own
          (entitlements.plist). -->
     <key>com.apple.security.personal-information.location</key>
+    <true/>
+    <!-- The camera and the microphone, which the messenger's clips and
+         huddles and an app's frame allowed them ask for in the app's
+         window: under the hardened runtime macOS refuses them without
+         these, asking no one. -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
     <true/>
 </dict>
 </plist>

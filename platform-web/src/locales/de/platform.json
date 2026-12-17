@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Dienste",
+    "failed": "Diese App konnte nicht geöffnet werden.",
+    "opening": "Wird geöffnet …",
+    "again": "Erneut versuchen",
+    "unreachable": "Leafen hat nicht geantwortet.",
+    "app_not_found": "Unter dieser Adresse ist keine App installiert.",
+    "not_given": "Diese App ist für dein Konto nicht freigegeben. Wer sie nutzen darf, legt der Administrator des Servers fest.",
+    "place_not_found": "Diese Version der App zeigt hier nichts an.",
+    "log_in": "Melde dich an, um diese App zu sehen.",
+    "app_paused": "Diese App ist pausiert. Der Administrator des Servers kann sie wieder aktivieren."
+  },
+  "allow": {
+    "title": "{app} fragt an, diese Rechte in deinem Namen zu nutzen",
+    "held": "Was {app} in deinem Namen tut",
+    "note": "Die App sieht nur, was du sehen kannst, und was sie ändert, trägt deinen Namen. Sie kann nicht auf deine Anmeldung, deine Schlüssel oder die Verwaltung dieses Servers oder deiner Organisation zugreifen.",
+    "back": "Du kannst die Berechtigung jederzeit oben in der App widerrufen.",
+    "allow": "Zulassen und öffnen",
+    "without": "Ohne Berechtigung öffnen",
+    "allowOnly": "Zulassen",
+    "end": "Widerrufen",
+    "close": "Schließen",
+    "ended": "Derzeit nicht zugelassen. Was die App in deinem Namen anfordert, wird abgelehnt.",
+    "unreviewed": "Leafen hat diese App nicht geprüft: Dein Administrator hat sie außerhalb von Leafens App-Liste installiert.",
+    "button": "Was sie tun darf",
+    "notices": "Benachrichtigen",
+    "schedules": "Zu festen Zeiten, in deinem Namen",
+    "unreachable": "Leafen antwortet nicht.",
+    "refusals.uses_changed": "Die App hat sich geändert, seit diese Seite geöffnet wurde. Lade die Seite neu.",
+    "failed": "Das hat nicht geklappt. Versuche es erneut."
+  },
+  "asks": {
+    "title": "{app} möchte dies in deinem Namen tun",
+    "final": "Das kann nicht rückgängig gemacht werden.",
+    "once": "Wenn du es erlaubst, wird dies einmal ausgeführt.",
+    "sent": "Was es sonst noch sendet",
+    "allow": "Erlauben",
+    "decline": "Ablehnen",
+    "close": "Schließen",
+    "changed": "Was es tun würde, hat sich geändert, während dies geöffnet war. Lies es noch einmal.",
+    "gone": "Diese Anfrage wartet nicht mehr.",
+    "failed": "Nicht ausgeführt.",
+    "unreachable": "Leafen hat nicht geantwortet. Prüfe, ob es bereits ausgeführt wurde, bevor du es erneut versuchst."
+  },
+  "seat": {
+    "notAllowed": "Du hast {app} nicht erlaubt, in deinem Namen zu arbeiten, daher kann ein Teil fehlen.",
+    "allow": "In der App erlauben",
+    "waits": "{app} wartet auf deine Antwort.",
+    "answer": "In der App antworten"
+  },
+  "uses": {
+    "read": "liest",
+    "change": "liest und ändert",
+    "gone": "Nicht auf diesem Server",
+    "fresh": "neu",
+    "services.pages": "Seiten",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} fragt nach deinem {name}",
+    "lead": "Leafen speichert den Wert verschlüsselt und setzt ihn nur dort ein, wo {app} sich damit verbindet. Die App sieht ihn nie.",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "remove": "Meine Angaben entfernen",
+    "off": "Der Administrator des Servers hat nicht zugelassen, dass Personen dieser App ihre Zugangsdaten geben.",
+    "invalid": "Fülle jedes Feld aus, jeweils in einer Zeile.",
+    "failed": "Speichern fehlgeschlagen.",
+    "unreachable": "Leafen hat nicht geantwortet. Versuche es erneut."
+  },
+  "guest": {
+    "gone": "Dieser Link ist abgelaufen oder wurde widerrufen. Wende dich an die Person, die dir den Link gegeben hat, und bitte sie um einen neuen.",
+    "unreachable": "Leafen hat nicht geantwortet. Versuche es gleich noch einmal."
+  }
+}

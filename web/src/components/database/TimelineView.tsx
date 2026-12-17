@@ -66,7 +66,7 @@ import { useTimelineFirstLanes } from "./useTimelineFirstLanes";
 import { timelineSteppedMiddle, timelineTableCover } from "./timelineShownEdge";
 import { timelineGroupAddKind, useTimelineGroupActions } from "./useTimelineGroupActions";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { timelinePresentationView, timelineRowLanes } from "./timelineViewValues";
+import { timelinePresentationView, timelineRowLanes, timelineShownRowIds } from "./timelineViewValues";
 import { carriedAlongValues, useTimelineRowReorder } from "./useTimelineRowReorder";
 import { useTimelineRowsMade } from "./useTimelineRowsMade";
 import { timelineTableCells } from "./useTimelineTableRange";
@@ -76,7 +76,7 @@ import { useRowDisplayTitle } from "./untitledRowName";
 import { useCollapsedGroups } from "./useCollapsedGroups";
 import { DateViewMissing } from "./DateViewMissing";
 import { inlineSign } from "@/lib/readingDirection";
-import { CardSelectionProvider, useCardSelection } from "./cardSelection";
+import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import { useTimelineNewBarChoice } from "./useTimelineNewBarChoice";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
 import { TableSummaryRow } from "./TableSummaryRow";
@@ -160,7 +160,7 @@ export interface TimelineViewOperations extends ViewRowsWrite<TimelineViewOperat
   rowContextMenu: ReactNode;
   /** A grouped timeline's group colors and "+ 신규 그룹", as a table's. */
   commitProperty?(property: GraphProperty, context: TimelineViewOperationContext): Promise<void>;
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   /** Copies the rows, beside them in the view's order, and gives back their copies. */
   duplicateRows?(rowIds: readonly string[], place?: CopiesPlace): Promise<readonly string[] | void>;
   openGroupSettings?(trigger: HTMLElement): void;
@@ -372,7 +372,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   // wears the halo too. A bar let go after a move, or brought back, stays chosen, its days marked over the bars; one pressed by an end to stretch is chosen at the press,
   // alone unless already among the chosen, which stay.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, marqueeIn: "[data-timeline-canvas]",
-    onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids),
+    onTrash: operations.trashRows && ((ids, going) => void operations.trashRows?.(ids, going)), // Gone where a timeline moves no date too ("내 작업").
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
       // Placed in the order its lanes show, a grouped timeline's groups one after another.
       const groups = timelineGroupLines(lanes.groups, hierarchy.items.map((item) => item.row.id));
@@ -387,7 +387,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     move: (rowIds, target, group, groupOf, withDates,
       landed) => { chooseDragged.current(landed ?? rowIds);
         const values = groupMoveValues(groupProperty, rowIds, group, groupOf, snapshot.view.config, snapshot.rows);
-      void runOperation(`row:order:${rowIds[0]}`, (context) => operations.moveRows!(rowIds, target, scoped.map(({ id }) => id), context, values, withDates), undefined, true); } });
+      void runOperation(`row:order:${rowIds[0]}`, (context) => operations.moveRows!(rowIds, target, timelineShownRowIds(rowLines), context, values, withDates), undefined, true); } });
   const drawn = useTimelineFirstLanes(timelineRef, lanes.laneCount, laneHeights, items, lanes.table);
   const undated = lanes.undated;
   const undatedDrag = useUndatedTimelineDrag(undated.map(item => item.row), readOnly || datesFixed, (row, column) => {
@@ -597,12 +597,12 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   };
   // Rows made by the canvas, its group heads, its table's "+ 새로 만들기", sub-item "+" and row "+" (useTimelineRowsMade).
   const { createAt, createSubitem, addBeside, pasteRows,
-    leftUnnamed } = useTimelineRowsMade({ operations, run: runOperation, readOnly, offersNewRows, snapshot, properties, view,
-      startProperty, endProperty, groupProperty,
+    leftUnnamed } = useTimelineRowsMade({ operations, run: runOperation, readOnly, offersNewRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
     anchor, columnStep, columnsPerDay, hourly: range.hourly, newRowMade, setNewRowId, setNewTableRowId, groups: lanes.groups, table: lanes.table, lines: rowLines, choose: selection.choose });
   const tableCells = timelineTableCells({ snapshot, readOnly, operations, run: runOperation, makeRows: pasteRows }); // Its table's range's writes (useTimelineTableRange).
   const commitNewTitle = (row: Page, title: string, byKey = false) => {
-    if (!readOnly && !row.isLocked && titleProperty) void runOperation(`row:title:${row.id}`, context => operations.moveOrResizeRow(row.id, { [titleProperty.id]: title }, context), undefined, true);
+    if (title !== row.title && !readOnly && !row.isLocked && titleProperty)
+      void runOperation(`row:title:${row.id}`, context => operations.moveOrResizeRow(row.id, { [titleProperty.id]: title }, context), undefined, true);
     setNewRowId(null); setNewTableRowId(null); newBars.closed(row.id, title, byKey);
   };
   // A group head's "+" makes a row from today four days on; its table's "+ 새로 만들기" one with no date and its canvas line one where pressed.

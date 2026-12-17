@@ -6,29 +6,38 @@
   "building": "Đang xây dựng",
   "messengerBuilding": "Messenger đang được xây dựng.",
   "messengerSoon": "Sắp ra mắt",
+  "drive": "Drive",
+  "driveKinds": "Các công cụ như Google Drive · Dropbox · OneDrive",
+  "office": "Văn phòng",
+  "officeKinds": "Các công cụ như Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_other": "{{count}} đã kết nối",
+  "officeDocument": "Tệp Word",
+  "officeSpreadsheets": "Tệp Excel",
+  "officePresentation": "Tệp PowerPoint",
+  "officeHwp": "Tệp Hangul",
   "opening": "Đang mở trong trình duyệt…",
   "opened": "Đã mở trong trình duyệt.",
   "openFailed": "Không thể mở trong trình duyệt. Vui lòng nhấn lại.",
-  "openAsApp": "Mở dưới dạng ứng dụng",
-  "openInBrowser": "Mở trong trình duyệt",
-  "openingApp": "Đang mở dưới dạng ứng dụng…",
-  "openedInstalled": "Đã mở trong ứng dụng đã cài đặt.",
-  "openedWindow": "Đã mở dưới dạng ứng dụng.",
+  "switchService": "Chuyển dịch vụ",
+  "startScreen": "Màn hình bắt đầu",
+  "openOnWeb": "Mở trên web",
+  "openInAppWindow": "Mở trong cửa sổ ứng dụng",
+  "sendingFirst": "Đang gửi những thay đổi bạn đã thực hiện trong cửa sổ này lên máy chủ. Nội dung sẽ mở trên web sau khi mọi thứ được gửi xong.",
+  "sendingAway": "Máy chủ không phản hồi nên một số thay đổi trong cửa sổ này chưa được gửi đi. Khi máy chủ phản hồi, chúng sẽ được gửi và sau đó nội dung sẽ mở trên web.",
+  "sendingLeave": "Đang gửi những thay đổi bạn đã thực hiện trong cửa sổ này lên máy chủ. Quay lại phần dịch vụ sau khi mọi thứ được gửi xong.",
+  "sendingStop": "Dừng",
   "openAppFailed": "Không thể mở. Hãy nhấn lại.",
   "pagesWindow": {
-    "title": "Mở trang dưới dạng ứng dụng",
-    "help": "Trang, thông báo và liên kết mở trong một cửa sổ riêng của Leafen, không có thẻ hay thanh địa chỉ — là ứng dụng do Chrome hoặc Edge cài đặt, hoặc cửa sổ ứng dụng của trình duyệt — thay vì một thẻ trình duyệt.",
-    "noAppBrowser": "Trên máy Mac này không có Chrome hoặc Edge để mở trang dưới dạng ứng dụng, nên các trang sẽ mở trong trình duyệt của bạn. Trong Safari, Tệp › Thêm vào Dock… sẽ biến chúng thành ứng dụng."
-  },
-  "installOffer": {
-    "title": "Cài đặt Leafen dưới dạng ứng dụng",
-    "detailMac": "Sau khi cài đặt, ứng dụng sẽ có biểu tượng riêng trong Dock và trong ⌘Tab, còn ứng dụng dành cho máy tính sẽ mở trang trong đó.",
-    "detailWindows": "Sau khi cài đặt, ứng dụng sẽ có biểu tượng riêng trên thanh tác vụ và trong menu Bắt đầu, còn ứng dụng dành cho máy tính sẽ mở trang trong đó.",
-    "install": "Cài đặt"
+    "atLaunchTitle": "Mở Pages khi Leafen khởi động",
+    "atLaunchHelpHere": "Khi Leafen khởi động, các trang sẽ mở ngay trong trình duyệt của bạn, đã đăng nhập sẵn, thay vì màn hình chọn dịch vụ. Nhấn biểu tượng Leafen sẽ mở màn hình đó."
   },
   "serverTitle": "Máy chủ",
   "server": {
     "updateWaits": "Đã có phiên bản mới hơn"
+  },
+  "addApp": {
+    "cell": "Thêm ứng dụng",
+    "back": "Màn hình bắt đầu"
   },
   "status": {
     "ownHere": "Máy tính này là máy chủ · chỉ máy tính này mở được",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} và {{count}} nữa"
   },
   "preferences": "Máy tính này",
-  "close": "Đóng",
-  "handedOver": {
-    "title": "Các trang giờ mở trong trình duyệt của bạn",
-    "opened_other": "{{count}} thẻ bạn đang mở đã được mở lại trong trình duyệt như cũ.",
-    "unopened_other": "Không mở được {{count}} thẻ của các tài khoản không còn đăng nhập vào ứng dụng này.",
-    "left_other": "{{count}} trang có văn bản mà máy chủ không nhận vẫn chỉ nằm trên thiết bị này.",
-    "noticesMac": "Thông báo vẫn tiếp tục đến từ Leafen trên thanh menu.",
-    "noticesWindows": "Thông báo vẫn tiếp tục đến từ Leafen trong khu vực thông báo của thanh tác vụ."
-  }
+  "close": "Đóng"
 }

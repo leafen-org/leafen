@@ -11,7 +11,7 @@ import {
 } from "./organizationAuditModel";
 import { AppDateField } from "@/components/database/ScheduleFieldPickers";
 import { SettingsSwitchRow } from "./SettingsSwitchRow";
-import { EmptyLineReadFailed } from "./SettingsRowNotice";
+import { EmptyLineReadFailed, ListNotice } from "./SettingsRowNotice";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { displayDateTime } from "@/lib/displayDate";
 import { AppSelect } from "@/components/AppSelect";
@@ -27,6 +27,9 @@ import { auditExportFailureText } from "./organizationAuditExportFailure";
 import { randomUUID } from "@/lib/browserCrypto";
 
 const NONE: AuditLogFilter = { actor: "", action: "", target: "", since: 0, until: 0 };
+
+/** Someone the person filter offers. */
+type AuditPerson = { userId: string; displayName: string };
 
 let auditLogFocusRequested = false;
 /** Shows the log the next time 조직 opens, as 엔터프라이즈 제어's "감사 로그 열기" asks. */
@@ -58,15 +61,19 @@ function dayEdge(value: string, end: boolean) {
  * organization's own parts — its export, its settings for the log, a
  * person's history across it — stay with those who keep the log.
  */
-export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", members = [] }: {
+export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", members = [], membersWhole = true, findPeople }: {
   organizationId: string;
   /** The workspace whose lines its owner reads; none for the whole log. */
   workspaceId?: string;
+  /** The members in hand: all of them where `membersWhole`, else the settings' first window. */
   members?: OrganizationSettingsMember[];
+  membersWhole?: boolean;
+  /** Finds the organization's people by name or email, for a person filter whose members aren't all in hand. */
+  findPeople?: (words: string, signal: AbortSignal) => Promise<{ people: AuditPerson[]; more: boolean }>;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const focusPending = useRef(auditLogFocusRequested);
-  const { t } = useTranslation("workspaceSettingsDialog");
+  const { t, i18n } = useTranslation("workspaceSettingsDialog");
   const [filter, setFilter] = useState<AuditLogFilter>(NONE);
   // The target narrowed to, as the line it was picked on names it.
   const [targetName, setTargetName] = useState("");
@@ -86,6 +93,29 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
   const [display, setDisplay] = useState<ViewDisplayPolicy | null>(null);
   const filterNow = useRef(filter);
   filterNow.current = filter;
+  // The person filter's search words, what the server found for them, and the one chosen from it.
+  const [peopleWords, setPeopleWords] = useState("");
+  const [peopleFound, setPeopleFound] = useState<{ words: string; people: AuditPerson[]; more: boolean } | null>(null);
+  // The words the server couldn't look for: said over those in hand that they find, with a way to look again — never as no one found.
+  const [peopleFailed, setPeopleFailed] = useState("");
+  const [peopleAgain, setPeopleAgain] = useState(0);
+  const [chosenPerson, setChosenPerson] = useState<AuditPerson | null>(null);
+  useEffect(() => {
+    setPeopleFailed("");
+    if (membersWhole || !findPeople || !peopleWords) {
+      setPeopleFound(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      findPeople(peopleWords, controller.signal).then((found) => setPeopleFound({ words: peopleWords, ...found }),
+        () => { if (!controller.signal.aborted) setPeopleFailed(peopleWords); });
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [findPeople, membersWhole, peopleAgain, peopleWords]);
   const names = useMemo(() => ({
     ...Object.fromEntries(members.map((member) => [member.userId, withPersonDistinction(member.userId, member.displayName)])),
     // A member's setting names its membership: the person, not the record.
@@ -228,12 +258,22 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
   };
   // The organization's people, and anyone the lines read name who isn't
   // among them: a compliance admin's settings list no members, and their
-  // filter offered only "모든 사람".
-  const people = [...members.map((member) => ({ userId: member.userId, displayName: member.displayName })),
+  // filter offered only "모든 사람". By name as the members table and the
+  // server's search order them: the reader's language, case and accents
+  // aside, numbers by their value.
+  const byName = new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
+  const inHand = [...members.map((member) => ({ userId: member.userId, displayName: member.displayName })),
     ...[...new Map(events.flatMap((event) => event.actorId && event.actorId !== "scim" && !members.some((member) => member.userId === event.actorId)
       ? [[event.actorId, { userId: event.actorId, displayName: names[event.actorId] || event.actorName || "" }] as const] : [])).values()]
       .filter((person) => person.displayName)]
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    .sort((a, b) => byName.compare(a.displayName, b.displayName) || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
+  // Where the settings hold only the members' first window, the filter's
+  // search finds the rest on the server — those in hand that the words find
+  // meanwhile; the one chosen keeps its name.
+  const answered = peopleFound?.words === peopleWords ? peopleFound : null, findFailed = peopleWords !== "" && peopleFailed === peopleWords;
+  const people = membersWhole || !peopleWords ? inHand : answered ? answered.people
+    : inHand.filter((person) => person.displayName.toLocaleLowerCase().includes(peopleWords.toLocaleLowerCase()));
+  const foundIds = peopleWords ? new Set(people.map((person) => person.userId)) : null;
   return (
     <section ref={sectionRef} className={styles.section} role="region" aria-label={t("navAuditLog")} data-audit-log>
       <div className={styles.sectionTitle}>{t("navAuditLog")}</div>
@@ -260,10 +300,22 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
       ) : null}
       <div className={`${styles.auditTools} ${policy || display ? styles.auditToolsAfterRows : ""}`}>
         <AppSelect value={filter.actor} aria-label={t("auditFilterPerson")} data-audit-actor menuFitsWords
-          onChange={(event) => setFilter((current) => ({ ...current, actor: event.target.value }))}>
+          search={!membersWhole && findPeople ? {
+            ariaLabel: t("searchPeoplePlaceholder"), placeholder: t("searchPeoplePlaceholder"),
+            noResultsLabel: findFailed ? undefined : answered || !peopleWords ? t("noSearchResults") : t("auditPeopleFinding"),
+            match: (option) => foundIds?.has(option.value) ?? true, onQueryChange: (words) => setPeopleWords(words.trim()),
+            notice: findFailed
+              ? <ListNotice role="alert" onRetry={() => setPeopleAgain((count) => count + 1)} data-audit-people-failed>{t("auditPeopleFindFailed")}</ListNotice>
+              : answered?.more ? <ListNotice tone="notice" data-audit-people-first>{t("auditPeopleFirst", { most: answered.people.length })}</ListNotice> : undefined,
+          } : undefined}
+          onChange={(event) => {
+            const chosen = people.find((person) => person.userId === event.target.value);
+            if (chosen) setChosenPerson(chosen);
+            setFilter((current) => ({ ...current, actor: event.target.value }));
+          }}>
           <option value="">{t("auditEveryone")}</option>
           {filter.actor && !people.some((member) => member.userId === filter.actor)
-            ? <option value={filter.actor}>{names[filter.actor] || filter.actor}</option> : null}
+            ? <option value={filter.actor}>{names[filter.actor] || (chosenPerson?.userId === filter.actor ? chosenPerson.displayName : "") || filter.actor}</option> : null}
           {people.map((member) => <option key={member.userId} value={member.userId}>{withPersonDistinction(member.userId, member.displayName)}</option>)}
         </AppSelect>
         <AppSelect value={filter.action} aria-label={t("ariaFilterAudit")} data-audit-action menuFitsWords

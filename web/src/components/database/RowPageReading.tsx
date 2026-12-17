@@ -11,6 +11,7 @@ import { knownPathAboveId, knownPathPage } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import sheet from "./databaseSheet";
 import { useMainContentRect } from "./useMainContentRect";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 const NO_PAGES: readonly [] = [];
 
@@ -51,7 +52,7 @@ export function RowPageReading({ rowId }: { rowId: string }) {
   return createPortal((
     <aside ref={frameRef} className={sheet.rowPeek} data-mode="full" aria-busy="true" data-standalone-row-loading
       style={rect ? ({ left: rect.left, top: rect.top, width: rect.width, height: rect.height } as CSSProperties) : undefined}>
-      <div className={sheet.rowPeekTop} data-topbar-bar>
+      <div ref={fadesWhileTyping} className={sheet.rowPeekTop} data-topbar-bar>
         <div className={sheet.rowPeekChromeSide} data-row-peek-chrome-side data-path="true">
           <TopBarSidebarToggle />
           <div className={topBarStyles.left} data-row-page-path>

@@ -98,7 +98,7 @@ export function AccountPhoneSignInRows({ session }: { session: Session }) {
       onClickCapture={() => share.setNoticesAt("sign-in")}>
       <div className={styles.sectionTitle}>{t("backupSignInTitle")}</div>
       <AccountSecurityNotices share={share} at="sign-in" />
-      <AccountPasswordSection security={share.security} email={session.user.email} onOpenChange={share.setActionOpen} addPasskey={share.passkeyAdd}
+      <AccountPasswordSection session={session} security={share.security} onOpenChange={share.setActionOpen} addPasskey={share.passkeyAdd}
         emailBelow />
       <AccountPasskeysSection session={session} addRef={share.passkeyAdd} onKeys={share.setPasskeyCount} />
     </section>

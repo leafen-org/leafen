@@ -28,8 +28,7 @@
   "save": "Spara proxy",
   "saved": "Proxyn har sparats och används",
   "loading": "Läser in nätverksproxyn …",
-  "managedByApp": "Den här servern är skrivbordsappens egen: proxyn ställs in i appens inställningar, Serverkonton → Nätverksproxy.",
-  "phoneServer": "Den här servern är telefonens egen Leafen: den ansluter direkt utåt, utan proxy.",
+  "managedByApp": "Den här servern är skrivbordsappens egen: dess proxy ställs in i appens inställningar, Den här enheten → Nätverksproxy.",
   "readFailed": "Det gick inte att läsa in nätverksproxyn",
   "saveFailed": "Det gick inte att spara nätverksproxyn"
 }

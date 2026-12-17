@@ -53,11 +53,14 @@ type replicaHandover struct {
 }
 
 // replicaHandoverReady is the primary's answer: it takes no more changes,
-// and the replica holds them all up to this transaction.
+// and the replica holds them all up to this transaction of the documents'
+// database and, in Services, up to these of each service's file, by its
+// name.
 type replicaHandoverReady struct {
-	Holder string `json:"holder"`
-	TXID   uint64 `json:"txid"`
-	Nonce  string `json:"nonce,omitempty"`
+	Holder   string            `json:"holder"`
+	TXID     uint64            `json:"txid"`
+	Services map[string]uint64 `json:"services,omitempty"`
+	Nonce    string            `json:"nonce,omitempty"`
 }
 
 // replicaLease is the primary's beat. Echo answers a joining standby's
@@ -72,11 +75,16 @@ type replicaLease struct {
 	Echo  string   `json:"echo,omitempty"`
 	// Refused answers a joining mark made with a connection code made again since.
 	Refused string `json:"refused,omitempty"`
+	// Waiting is the files not in the replica yet: what a standby taking
+	// over now goes on without at first (replica_left_behind.go).
+	Waiting replicaFilesLeft `json:"waiting,omitzero"`
 }
 
 // replicaStandbyBeat is the standby's beat and how far it has followed.
 type replicaStandbyBeat struct {
-	Holder  string `json:"holder"`
+	Holder string `json:"holder"`
+	// Pairing is the joining it follows by (replica_standby_pairing.go).
+	Pairing string `json:"pairing,omitempty"`
 	Beat    int64  `json:"beat"`
 	Version string `json:"version"`
 	Origin  string `json:"origin,omitempty"`
@@ -165,6 +173,13 @@ type primaryLease struct {
 	// check (replica_pair_check.go): a primary that can't reach the place but
 	// hears its standby goes on; paused, it waits for its beat.
 	heard time.Time
+	// letGo is the pairing this server let go last, whose beat written just as
+	// it was isn't a standby's any more; letGoAt is when, until that settles
+	// (replica_let_go_settle.go), and ownerReadAt when the replica's owner was
+	// last read as this server's.
+	letGo                standbyPairing
+	letGoAt, ownerReadAt time.Time
+	letGoPaused          bool
 	// reached is the standby's address its last direct check was answered
 	// at, asked first next time (replica_pair_reach.go).
 	reached string
@@ -174,7 +189,7 @@ type primaryLease struct {
 // the standby's; owned says the replica was just found still this server's,
 // without which no beat counts. It answers whether the primary should pause:
 // paired, and unable to raise its beat for too long.
-func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinToken string, reach []string, now time.Time, owned bool) bool {
+func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinToken string, reach []string, waiting replicaFilesLeft, now time.Time, owned bool) bool {
 	lease.mu.Lock()
 	due := owned && sinceBoth(lease.lastBeat, now) >= replicaBeatEvery
 	lease.mu.Unlock()
@@ -198,8 +213,8 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 		lease.lastBeat = now
 		if err == nil {
 			// A standby beat this server wrote itself, from when it was the
-			// standby, isn't a standby's.
-			if present && standby.Holder != holder {
+			// standby, isn't a standby's, nor is the last of one let go.
+			if present && standby.Holder != holder && !lease.letGo.beats(standby) {
 				lease.standby = standby
 				lease.watch.see(standby.Holder, standby.Beat, now)
 			} else {
@@ -216,7 +231,7 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 		lease.mu.Unlock()
 		if counts := paired || echo != "" || refused != ""; counts || alone {
 			if err := writeReplicaJSON(store, replicaLeaseName, replicaLease{Holder: holder, Beat: beat,
-				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: reach, Echo: echo, Refused: refused}); err == nil {
+				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: reach, Echo: echo, Refused: refused, Waiting: waiting}); err == nil {
 				lease.mu.Lock()
 				lease.wrote = now
 				// Only a beat a standby or a joining one reads counts toward
@@ -232,13 +247,15 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 }
 
 // settle answers whether the primary should pause now: paired, unable to
-// raise its beat for too long, and not hearing its standby directly either.
+// raise its beat for too long, and not hearing its standby directly either;
+// or, having let its standby go a moment ago, unable to read the owner
+// (replica_let_go_settle.go).
 func (lease *primaryLease) settle(now time.Time) bool {
 	lease.mu.Lock()
 	defer lease.mu.Unlock()
 	if lease.standby == nil {
-		lease.paused = false
-		return false
+		lease.paused = lease.letGoUnread(now)
+		return lease.paused
 	}
 	if lease.wroteOK.IsZero() {
 		lease.wroteOK = now
@@ -293,11 +310,12 @@ func (lease *primaryLease) pausedWithout(paired bool, started, now time.Time) bo
 	return lease.paused
 }
 
-// forget lets go of the standby, as when the primary dismisses it.
-func (lease *primaryLease) forget() {
+// forget lets go of the standby the place was told of (letStandbyGo).
+func (lease *primaryLease) forget(letGo standbyPairing) {
 	lease.mu.Lock()
 	defer lease.mu.Unlock()
-	lease.standby, lease.paused = nil, false
+	// One paused stays so until it reads the owner (replica_let_go_settle.go).
+	lease.standby, lease.letGo, lease.letGoAt, lease.letGoPaused = nil, letGo, time.Now(), lease.paused
 }
 
 // pairedNow is whether a standby was seen at the last beat.

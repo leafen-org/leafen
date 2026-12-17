@@ -38,7 +38,7 @@ func (runner *notionFileUploadImportRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "Notion file upload import runner", runner.done, runner.run)
 }
 
 func (runner *notionFileUploadImportRunner) Shutdown(ctx context.Context) error {
@@ -118,7 +118,12 @@ func (runner *notionFileUploadImportRunner) runTurn(ctx context.Context) (time.D
 		}
 		return wait, nil
 	}
-	return 0, runner.process(ctx, upload)
+	err = guardedError(runner.app, "file upload import", func() error { return runner.process(ctx, upload) })
+	if panicReference(err) != "" {
+		// One a defect stops is refused, not tried again ahead of the rest.
+		return 0, failNotionExternalFileUpload(runner.app, upload, "internal_error", "file_upload_fetch_failed", "The external file could not be imported.")
+	}
+	return 0, err
 }
 
 func loadReadyNotionFileUploadImport(

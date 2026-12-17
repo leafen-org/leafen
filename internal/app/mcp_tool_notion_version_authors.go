@@ -44,15 +44,12 @@ func mcpVersionAuthors(app core.App, changes []notionMCPVersionChange) ([]notion
 		ids = append(ids, account)
 	}
 	names := map[string]string{}
-	// As many at a time as the app's lists of profiles name.
-	for start := 0; start < len(ids); start += commentNotificationInboxMaxSize {
-		profiles, err := pageHistoryActorProfiles(app, ids[start:min(start+commentNotificationInboxMaxSize, len(ids))])
-		if err != nil {
-			return nil, failedBecause(errMCPToolFailed, err)
-		}
-		for _, profile := range profiles {
-			names[accounts[profile.UserID]] = strings.TrimSpace(profile.DisplayName)
-		}
+	profiles, err := pageHistoryActorProfiles(app, ids)
+	if err != nil {
+		return nil, failedBecause(errMCPToolFailed, err)
+	}
+	for _, profile := range profiles {
+		names[accounts[profile.UserID]] = strings.TrimSpace(profile.DisplayName)
 	}
 	for index := range authors {
 		authors[index].Name = names[authors[index].URL]

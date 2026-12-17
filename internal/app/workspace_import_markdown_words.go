@@ -1,10 +1,14 @@
 package app
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/yuin/goldmark/ast"
 )
+
+// workspaceImportQuotedBullets are a quoted list's bulleted marks by level.
+var workspaceImportQuotedBullets = []string{"• ", "◦ ", "▪ "}
 
 // A list item's or a quote's words are the words of the first block inside
 // it, whichever block Markdown reads there, as Notion's Markdown import reads
@@ -16,11 +20,15 @@ import (
 //   - a quote's, its blocks' words a line each;
 //   - a code block's, as code;
 //   - a divider's, none;
-//   - in a quote, a list's, an item a line as Notion writes it: "• " before
+//   - in a quote, a list's, an item a line: "• " before
 //     a bulleted item's words (and its task box as written, a box alone
-//     "[ ]" as a to-do's words keep it, taskBox), "◦ " four
-//     spaces further in for each level below after a blank line, a numbered
-//     item's words alone.
+//     "[ ]" as a to-do's words keep it, taskBox), four spaces further in
+//     for each level below after a blank line, its bulleted items marked
+//     "◦ ", "▪ ", then "• " again by level and its numbered items by their
+//     place in their list ("1. "), a numbered item of the quote's own list
+//     its words alone (a list opening an item right on the next line); an
+//     item's code after a blank line, and its quote on a line of its own
+//     with a blank line after it (quotedList).
 //
 // A list at the start of a list item has no words and stays inside it, as
 // does any other block.
@@ -113,41 +121,67 @@ func (reader *workspaceImportMarkdownReader) words(words *workspaceImportWords, 
 		if !quoted {
 			return false
 		}
-		return reader.quotedList(words, node, 0)
+		gap := false
+		return reader.quotedList(words, node, 0, &gap, false)
 	default:
 		return false
 	}
 	return true
 }
 
-// quotedList adds a list's items as lines of a quote's words.
-func (reader *workspaceImportMarkdownReader) quotedList(words *workspaceImportWords, list *ast.List, depth int) bool {
-	for item := list.FirstChild(); item != nil; item = item.NextSibling() {
-		if len(words.spans) > 0 {
-			if depth > 0 && item == list.FirstChild() {
-				words.line()
-			}
+// quotedList adds a list's items as lines of a quote's words. A quote in an
+// item starts on a line of its own, even when it opens the item, and a blank
+// line parts it from what follows but a numbered item; a code block in an
+// item has a blank line before it, even when it opens the item ("• " and the
+// code below); a list under an item's words has a blank line before it, and
+// one opening the item none ("• " and "    ◦ " on the next line). gap holds
+// the blank line a quote leaves for the next line, across the lists inside;
+// underWords says the list follows its item's words. The words start at
+// their first mark, without the spaces that set a level in.
+func (reader *workspaceImportMarkdownReader) quotedList(words *workspaceImportWords, list *ast.List, depth int, gap *bool, underWords bool) bool {
+	// next starts a line of the words, after a blank line when blank or when
+	// a quote left one.
+	next := func(blank bool) {
+		if blank || *gap {
 			words.line()
 		}
-		lead := strings.Repeat("    ", depth)
-		if !list.IsOrdered() && depth == 0 {
-			lead += "• "
-		} else if !list.IsOrdered() {
-			lead += "◦ "
+		words.line()
+		*gap = false
+	}
+	place := 0
+	for item := list.FirstChild(); item != nil; item = item.NextSibling() {
+		place++
+		lead := ""
+		if len(words.spans) > 0 {
+			// A numbered item's line comes right under a quote's words.
+			*gap = *gap && !list.IsOrdered()
+			next(underWords && item == list.FirstChild())
+			lead = strings.Repeat("    ", depth)
+		}
+		if !list.IsOrdered() {
+			lead += workspaceImportQuotedBullets[depth%len(workspaceImportQuotedBullets)]
+		} else if depth > 0 {
+			lead += strconv.Itoa(place) + ". "
 		}
 		words.add(lead, nil)
 		opened := false
 		for child := item.FirstChild(); child != nil; child = child.NextSibling() {
 			if inner, ok := child.(*ast.List); ok {
-				if !reader.quotedList(words, inner, depth+1) {
+				if !reader.quotedList(words, inner, depth+1, gap, opened) {
 					return false
 				}
 				continue
 			}
 			box := workspaceImportTaskBox{}
+			quote := false
 			switch child.(type) {
 			case *ast.Paragraph, *ast.TextBlock:
 				box = reader.taskBox(child)
+			case *ast.FencedCodeBlock, *ast.CodeBlock:
+				opened = len(words.spans) > 0
+				*gap = *gap || opened
+			case *ast.Blockquote:
+				opened, quote = len(words.spans) > 0, true
 			}
 			if box.todo && box.lead == "" && box.checked {
 				words.add("[x] ", nil)
@@ -155,7 +189,7 @@ func (reader *workspaceImportMarkdownReader) quotedList(words *workspaceImportWo
 				words.add("[ ] ", nil)
 			}
 			if opened {
-				words.line()
+				next(false)
 			}
 			if box != (workspaceImportTaskBox{}) {
 				words.add(box.words(reader.inline(child)))
@@ -163,6 +197,7 @@ func (reader *workspaceImportMarkdownReader) quotedList(words *workspaceImportWo
 				return false
 			}
 			opened = true
+			*gap = quote
 		}
 	}
 	return true

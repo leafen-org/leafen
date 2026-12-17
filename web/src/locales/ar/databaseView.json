@@ -194,6 +194,10 @@
     "email_off": "هذا الخادم لا يرسل بريداً إلكترونياً بعد. يقوم المسؤول بإعداد بريده من إدارة الخادم ← تسليم البريد الإلكتروني، أو أزل خطوة البريد الإلكتروني؛ ثم أعد تفعيل هذا.",
     "unknown": "توقفت بعد حدوث خطأ. افتحها للتحقق ثم أعد تشغيلها."
   },
+  "automationPausedReasonAt": {
+    "action": "لا يمكن تشغيل الإجراء {{number}}. أصلحه، ثم أعد تفعيل الأتمتة.",
+    "delivery": "تعذّر إرسال الإشعار أو البريد الإلكتروني أو خطاف الويب الخاص بالإجراء {{number}} بعد عدة محاولات. تحقّق من وجهة الإرسال، ثم أعد تفعيل الأتمتة."
+  },
   "automationSaveFailed": "تعذّر حفظ الأتمتة",
   "automationTrigger": "المُشغّل",
   "scheduleEndsOn": "الانتهاء",
@@ -1007,9 +1011,9 @@
   "recipientMe": "أنا",
   "removeRecipient": "إزالة {{name}}",
   "recipientsClear": "إزالة الجميع",
-  "appForAction": "التطبيق للإجراء {{number}}",
-  "appActionForAction": "إجراء التطبيق للإجراء {{number}}",
-  "chooseApp": "تحديد تطبيق",
+  "appForAction": "الإضافة الخاصة بالإجراء {{number}}",
+  "appActionForAction": "إجراء الإضافة المرتبط بالإجراء {{number}}",
+  "chooseApp": "تحديد إضافة",
   "appActionExternal": "قد يؤثر هذا الإجراء على أشياء خارج Leafen، مثل إرسال بريد.",
   "noCardPreview": "لا يوجد",
   "clearSelection": "مسح التحديد",
@@ -1309,7 +1313,7 @@
     "open_url": "فتح عنوان URL",
     "send_slack": "إرسال إشعار Slack إلى...",
     "define_variables": "حدّد المتغيرات",
-    "run_app_action": "تشغيل إجراء التطبيق"
+    "run_app_action": "تشغيل إجراء الإضافة"
   },
   "editPropertySentence": "تعيين {{property}} إلى {{value}}",
   "editPropertyClearSentence": "مسح {{property}}",

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -31,7 +30,7 @@ type workspaceEmailDigests struct {
 
 func registerWorkspaceEmailDigestRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+workspaceEmailDigestsPath, readWorkspaceEmailDigests)
-	event.Router.PATCH(apiRoot+workspaceEmailDigestsPath, updateWorkspaceEmailDigests).Bind(apis.BodyLimit(4 << 10))
+	event.Router.PATCH(apiRoot+workspaceEmailDigestsPath, updateWorkspaceEmailDigests).Bind(requestBodyLimit(4 << 10))
 }
 
 // Migration 938 keeps the two allowances on the workspace, both allowed as

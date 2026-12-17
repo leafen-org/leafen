@@ -1,8 +1,6 @@
 package app
 
 import (
-	"encoding/json"
-
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -20,7 +18,7 @@ func mcpTokenSettingsStopAsking(_ core.App, _ userKeyAuthority, body []byte) boo
 	input := struct {
 		HandsAllOver *bool `json:"handsAllOver"`
 	}{}
-	return json.Unmarshal(body, &input) != nil || input.HandsAllOver != nil && *input.HandsAllOver
+	return readUserKeyBodyInto(body, &input) != nil || input.HandsAllOver != nil && *input.HandsAllOver
 }
 
 // mcpServiceToolStopsAsking says a key's change to a service's tool runs it
@@ -29,7 +27,7 @@ func mcpServiceToolStopsAsking(_ core.App, _ userKeyAuthority, body []byte) bool
 	input := struct {
 		Run *string `json:"run"`
 	}{}
-	return json.Unmarshal(body, &input) != nil || input.Run != nil && *input.Run == mcpServiceRunAuto
+	return readUserKeyBodyInto(body, &input) != nil || input.Run != nil && *input.Run == mcpServiceRunAuto
 }
 
 // mcpServiceStopsAsking says a key's change to a service lets all its tools
@@ -38,7 +36,7 @@ func mcpServiceStopsAsking(_ core.App, _ userKeyAuthority, body []byte) bool {
 	input := struct {
 		AlwaysAllow *bool `json:"alwaysAllow"`
 	}{}
-	return json.Unmarshal(body, &input) != nil || input.AlwaysAllow != nil && *input.AlwaysAllow
+	return readUserKeyBodyInto(body, &input) != nil || input.AlwaysAllow != nil && *input.AlwaysAllow
 }
 
 // mcpConnectionSettingsAskEffects say what a yes to each lets happen.

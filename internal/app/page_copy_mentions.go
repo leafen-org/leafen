@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -43,7 +44,8 @@ func readPageCopyMentions(event *core.RequestEvent) error {
 		Mentions []pageCopyMention `json:"mentions"`
 	}{}
 	if err := event.BindBody(&input); err != nil || len(input.Mentions) == 0 || len(input.Mentions) > maxPageCopyMentions {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the mentions.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the mentions.",
+			firstNonempty(requestBodyProblem("list of mentions", err), workspaceImportListProblem("mentions", len(input.Mentions), maxPageCopyMentions))))
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("id"))
 	if _, err := authorizePage(event.App, user.Id, pageID, permissionWorkspaceRead); isPermissionDenied(err) {
@@ -57,7 +59,8 @@ func readPageCopyMentions(event *core.RequestEvent) error {
 		mention.ID = strings.TrimSpace(mention.ID)
 		if mention.ID == "" || len(mention.ID) > maxWorkspacePermissionIdentifierLength ||
 			(mention.Kind != "page" && mention.Kind != "database") {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the mentions.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the mentions.",
+				fmt.Sprintf(`mentions[%d] is {"kind": page or database, "id": its ID, up to %d bytes}`, index, maxWorkspacePermissionIdentifierLength)))
 		}
 		input.Mentions[index].ID = mention.ID
 		targets = append(targets, mentionTarget{mention: mention.Kind, id: mention.ID})

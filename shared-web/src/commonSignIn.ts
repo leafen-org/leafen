@@ -1,0 +1,205 @@
+/**
+ * Leafen's sign-in side, one for every app on the server — the pages today,
+ * the messenger and the drive later. The server holds the people and how they
+ * sign in; an app holds everything else, so it never draws a sign-in of its
+ * own:
+ *
+ * - Signing in, signing up, a forgotten password, 2-step verification and a
+ *   company's single sign-on are one screen (AuthGate), drawn before any app
+ *   (web/src/App.tsx). A documents address opened signed out shows it in
+ *   place, and signing in opens that address (web/src/lib/reauthReturnPath.ts
+ *   signInReturnPath).
+ * - An app that sends someone to sign in from elsewhere — another screen, a
+ *   program, a mail — sends them to signInAddress(place), or to
+ *   signUpAddress(place) where sign-up is open: the sign-in comes back to
+ *   that place, as a device code's link comes back to the page it names. A
+ *   sign-in the server ended is signed in anew there: the address asks the
+ *   server before it goes on to a service as whoever is signed in here
+ *   (web/src/components/auth/signInGoesOn.ts). An app's page goes there by
+ *   itself with leaveForSignIn, and once the server no longer takes its
+ *   sign-in, or holds it to its first steps, with signInAnewOnceEnded
+ *   (signedInRequests.ts). Those steps — a password to choose, 2-step
+ *   verification — are the sign-in side's too: it shows them before it goes
+ *   on to a service (web/src/components/auth/useFirstSteps.tsx).
+ * - The account's own page (ACCOUNT_PAGE_PATH) holds the account's profile,
+ *   security, devices, deletion and app passwords for every app; an app's own
+ *   account menu leads there or shows the same content, never a second one.
+ * - An app may ask more of a sign-in before letting it in (2-step
+ *   verification, say) but adds no way to sign in: it asks at the server's
+ *   one entry check (internal/app/app_entry_check.go).
+ * - Signing out is one way too, the documents' own: an app that shows
+ *   "Log out" sends the press to openSignOut(place). The documents ask about
+ *   what isn't sent yet, end the server's session and this device's copies,
+ *   push and list keys of the account (web/src/components/auth/SignOutPage.tsx),
+ *   and go on to the sign-in that comes back to `place` — or, where another
+ *   account is signed in here, to `place` as that account.
+ * - The accounts signed in on this device, on this server and others, are
+ *   one list every app reads (web/src/lib/deviceAccounts.ts); each app draws its own
+ *   switcher from it.
+ * - A sign-in that comes back to a service's place (SERVICE_PATHS) — the
+ *   messenger's, the drive's — opens it as a page of its own
+ *   (openServicePlace): the documents, which drew the sign-in, draw nothing
+ *   there.
+ */
+
+import { serverPath } from "./serverOrigin";
+
+/** The sign-in screen's own address. */
+export const SIGN_IN_PATH = "/login";
+
+/** The sign-up step's own address (signupAddress.ts). */
+export const SIGNUP_PATH = "/signup";
+
+/** The sign-out's own address: opened, it signs this browser's account out, asking first unless pressed in an app here (openSignOut). */
+export const SIGN_OUT_PATH = "/logout";
+
+/** The account's own page, beside the settings an app keeps of it. */
+export const ACCOUNT_PAGE_PATH = "/account";
+
+/** The query name the sign-in side's addresses carry the place to come back to by. */
+export const NEXT_PARAM = "next";
+
+const trimmed = (pathname: string) => pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+
+/** Whether a path is the sign-in screen's own address. */
+export function isSignInAddress(pathname: string): boolean {
+  return trimmed(pathname) === SIGN_IN_PATH;
+}
+
+/** Whether a path is the sign-up step's own address. */
+export function isSignUpAddress(pathname: string): boolean {
+  return trimmed(pathname) === SIGNUP_PATH;
+}
+
+/** Whether a path is the sign-out's own address. */
+export function isSignOutAddress(pathname: string): boolean {
+  return trimmed(pathname) === SIGN_OUT_PATH;
+}
+
+/** Whether a path is the account's own page. */
+export function isAccountPageAddress(pathname: string): boolean {
+  return trimmed(pathname) === ACCOUNT_PAGE_PATH;
+}
+
+function withNext(path: string, place: string | undefined): string {
+  return place && place !== "/" ? `${path}?${NEXT_PARAM}=${encodeURIComponent(place)}` : path;
+}
+
+/** The sign-in screen's address that comes back to `place` (an address on this server) once signed in. */
+export function signInAddress(place?: string): string {
+  return withNext(SIGN_IN_PATH, place);
+}
+
+/**
+ * Takes an app's page to the sign-in screen, which comes back to the place the
+ * page shows, in place of the page: nobody is signed in here, or the server no
+ * longer takes the sign-in, or not before its first steps
+ * (signInAnewOnceEnded), so Back goes to what was before it rather than to
+ * the page that would only leave again.
+ */
+export function leaveForSignIn(): void {
+  const { pathname, search, hash } = window.location;
+  window.location.replace(serverPath(signInAddress(`${pathname}${search}${hash}`)));
+}
+
+/** The sign-up step's address that comes back to `place` once the account is made. */
+export function signUpAddress(place?: string): string {
+  return withNext(SIGNUP_PATH, place);
+}
+
+// The press in an app of this server that opened the sign-out's address: a
+// word of its own, kept for this tab and carried after the address's "#".
+// Only a page of this server can keep it there, so a link or a frame on
+// another site, a link someone wrote in a message or a page, and the address
+// typed or opened again all come without it, and are asked about first.
+const PRESSED_KEY = "leafen:v2:sign-out-pressed";
+const PRESSED_PARAM = "pressed";
+
+/** The sign-out's address, which signs in again to `place` (an address on this server) after; opened by itself it asks first. */
+export function signOutAddress(place?: string): string {
+  return withNext(SIGN_OUT_PATH, place);
+}
+
+/**
+ * Signs this browser's account out, for a press of "Log out" on an app's
+ * screen: the documents' own sign-out, asking only what it asks — what isn't
+ * sent yet, an account with no way back in — and then the sign-in that comes
+ * back to `place`. Called from the press alone, never as a screen opens or
+ * for a link's address; an app holding something unsent of its own asks about
+ * that before it.
+ */
+export function openSignOut(place?: string): void {
+  const word = Array.from(crypto.getRandomValues(new Uint8Array(18)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  try {
+    window.sessionStorage.setItem(PRESSED_KEY, word);
+  } catch {
+    // Without storage the address asks first.
+  }
+  window.location.assign(`${serverPath(signOutAddress(place))}#${PRESSED_PARAM}=${word}`);
+}
+
+/**
+ * Whether the sign-out's address this tab shows was opened by a press in an
+ * app here (openSignOut): true once, the word leaving the address and the
+ * tab as it is read, so the address opened again asks.
+ */
+export function takeSignOutPressed(): boolean {
+  const { pathname, search, hash } = window.location;
+  const carried = new URLSearchParams(hash.replace(/^#/u, "")).get(PRESSED_PARAM) ?? "";
+  let kept = "";
+  try {
+    kept = window.sessionStorage.getItem(PRESSED_KEY) ?? "";
+    window.sessionStorage.removeItem(PRESSED_KEY);
+  } catch {
+    // Nothing kept: it asks.
+  }
+  if (carried) window.history.replaceState(window.history.state, "", `${pathname}${search}`);
+  return carried !== "" && carried === kept;
+}
+
+/**
+ * The place the sign-in side's own address names to come back to, as it is
+ * written: undefined at any other address, "" where it names none. The
+ * caller reads it as a place of its own server's (lib/reauthReturnPath.ts).
+ */
+export function nextNamedAt(pathname: string, search: string): string | undefined {
+  if (!isSignInAddress(pathname) && !isSignUpAddress(pathname) && !isSignOutAddress(pathname)) return undefined;
+  return new URLSearchParams(search).get(NEXT_PARAM) ?? "";
+}
+
+/**
+ * The paths kept on the server for the services beside the documents, the
+ * server's own list (servicePrefixes in internal/app/service_routes.go, which
+ * scripts/check-web-app-boundaries.mjs holds this one to). A place under one,
+ * or naming one without its last slash, is that service's page, never the
+ * documents'.
+ */
+export const SERVICE_PATHS = ["/chat/", "/messenger/", "/drive/", "/office/", "/upload/drive/", "/batch/drive/", "/mail/", "/calendar/", "/contacts/", "/crm/", "/a/"] as const;
+
+/** The service's path (SERVICE_PATHS) a place on this server — a path, with its query and hash or without — is under, or "" for one that is no service's. */
+export function servicePathOf(place: string): string {
+  let pathname: string;
+  try {
+    pathname = new URL(place, "https://leafen.invalid").pathname;
+  } catch {
+    return "";
+  }
+  return SERVICE_PATHS.find((prefix) => pathname.startsWith(prefix) || pathname === prefix.slice(0, -1)) ?? "";
+}
+
+/** Whether a place on this server is a service's. */
+export function isServicePlace(place: string): boolean {
+  return servicePathOf(place) !== "";
+}
+
+/**
+ * Opens a service's place on the active server as a page of its own, in
+ * place of this one (`replace`, as a sign-in coming back does) or after it:
+ * an app's router, which reads every address as one of its own screens, never
+ * draws it.
+ */
+export function openServicePlace(place: string, replace: boolean): void {
+  const address = serverPath(place);
+  if (replace) window.location.replace(address);
+  else window.location.assign(address);
+}

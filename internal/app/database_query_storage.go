@@ -295,7 +295,7 @@ func databaseQueryDayStart(input databaseQueryRequest, now time.Time) (int64, er
 	}
 	location, err := time.LoadLocation(input.TimeZone)
 	if err != nil {
-		return 0, errors.New(errorCodeDatabaseQueryInvalid)
+		return 0, databaseQueryTimeZoneRefused(input.TimeZone)
 	}
 	local := now.In(location)
 	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, location).UnixMilli(), nil
@@ -432,22 +432,8 @@ func storeDatabaseQueryTurn(
 	complete bool,
 	walk databaseQueryWalk,
 ) (storedDatabaseQueryJob, error) {
-	for _, row := range rows {
-		encoded, err := json.Marshal(row.Row)
-		if err != nil {
-			return job, err
-		}
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_database_query_results}} ([[job_id]], [[row_id]], [[sort_key]], [[row_json]])
-			VALUES ({:jobId}, {:rowId}, {:sortKey}, {:rowJSON})
-			ON CONFLICT ([[job_id]], [[row_id]]) DO UPDATE SET
-				[[sort_key]] = excluded.[[sort_key]], [[row_json]] = excluded.[[row_json]]
-		`).Bind(dbx.Params{
-			"jobId": job.ID, "rowId": row.Row.ID,
-			"sortKey": row.SortKey, "rowJSON": string(encoded),
-		}).Execute(); err != nil {
-			return job, err
-		}
+	if err := storeDatabaseQueryResults(app, job.ID, rows); err != nil {
+		return job, err
 	}
 	switch {
 	case walk.set:

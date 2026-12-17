@@ -4,6 +4,7 @@ import { FilterIcon, SortIcon, TitlePropertyIcon, UserIcon } from "@/icons/leafe
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, PhoneSheetSwitch, usePhoneSheetHead } from "@/components/shell/PhoneSheet";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 import { PhoneSheetTick } from "@/components/database/TablePropertyPhoneSheet";
+import { PeopleSearchFailed } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SelfMark } from "@/components/people/SelfMark";
 import type { Session, Workspace } from "../../types";
@@ -80,7 +81,7 @@ function PeopleScreen({ session, workspace, filters, onChange, onBack }: {
   const { t } = useTranslation(["searchDialog"]);
   usePhoneSheetHead({ title: t("searchDialog:filters.createdBy"), onBack });
   const [query, setQuery] = useState("");
-  const people = useSearchPeople(true, query, session, workspace);
+  const { people, search } = useSearchPeople(true, query, session, workspace);
   // The people chosen first, then the others found for what is typed.
   const shown = [...filters.createdBy, ...people.filter((person) => !filters.createdBy.some((chosen) => chosen.userId === person.userId))];
   return (<>
@@ -99,6 +100,7 @@ function PeopleScreen({ session, workspace, filters, onChange, onBack }: {
             data={{ "data-search-phone-person": person.userId, "data-chosen": chosen ? "true" : undefined }} />
         );
       })}
+      <PeopleSearchFailed search={search} />
     </PhoneSheetGroup>
   </>);
 }

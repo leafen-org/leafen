@@ -1,4 +1,5 @@
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
+import { viewWithForm, type NativeFormSave } from "@/lib/formSaveEntry";
 import { keptRowChange, rowsWithKeptChanges, type KeptRowChange } from "@/lib/keptRowChanges";
 import type { NativeRowValues } from "@/lib/nativePageLaneEntries";
 import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
@@ -6,9 +7,10 @@ import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
 /**
  * The writes of a page's changes the outbox keeps for the server, oldest
  * first: its structure changes, and a row's values or look written by the
- * row's own route (`rowValues`), kept as the page's changes too.
+ * row's own route (`rowValues`) and a form as its builder saves it
+ * (`formSave`), kept as the page's changes too.
  */
-export type KeptGraphWrites = readonly { mutationId: string; operations: readonly GraphOperation[]; rowValues?: NativeRowValues }[];
+export type KeptGraphWrites = readonly { mutationId: string; operations: readonly GraphOperation[]; rowValues?: NativeRowValues; formSave?: NativeFormSave }[];
 
 /** Those writes as read, or their read while it is still under way. */
 export type KeptWritesRead = KeptGraphWrites | Promise<KeptGraphWrites>;
@@ -66,11 +68,14 @@ export function withKeptWrites(snapshot: { graph: ContentGraph; shown?: readonly
     operations = [];
     rows = [];
   };
-  for (const { mutationId, operations: written, rowValues } of writes) {
+  for (const { mutationId, operations: written, rowValues, formSave } of writes) {
     if (shown.has(mutationId)) continue;
     const row = keptRowChange(rowValues);
     if (row) rows.push(row);
-    else if (written.length) {
+    else if (formSave) {
+      lay();
+      graph = { ...graph, views: graph.views.map((view) => view.id === formSave.viewId ? viewWithForm(view, formSave) : view) };
+    } else if (written.length) {
       if (rows.length) lay();
       operations.push(written);
     }

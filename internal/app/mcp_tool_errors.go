@@ -39,6 +39,30 @@ func mcpDenied(format string, values ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{errMCPScopeDenied}, values...)...)
 }
 
+// mcpRefusedInJSON is a tool refusing with more than words — how long to
+// wait, what to do instead — as JSON in its answer's text. Like every
+// refusal it is an error, never structured content: that is the tool's
+// output, which an agent's program checks against the output schema the tool
+// is listed with. A refusal there was dropped whole, the wait the agent
+// needed with it, and a tool's empty output beside one stood for it in
+// leafen_call's answer.
+type mcpRefusedInJSON struct {
+	said string
+	// status is the one leafen_call gives it (mcpNamedToolStatus).
+	status int
+}
+
+func (refusal mcpRefusedInJSON) Error() string { return refusal.said }
+
+// mcpRefusalInJSON is such a refusal, saying value.
+func mcpRefusalInJSON(status int, value any) error {
+	said, err := mcpFetchJSON(value)
+	if err != nil {
+		return failedBecause(errMCPToolFailed, err)
+	}
+	return mcpRefusedInJSON{said: said, status: status}
+}
+
 // mcpGraphReason gives a content-graph refusal's own words to the tool error
 // it comes as, with what to fix after them as the API gives it
 // (refusalMessage): told "Check the column's options." alone, an agent
@@ -115,17 +139,30 @@ func mcpBusyFailure(failure error, text string) string {
 // HTTP whose request kept nothing is answered busy in its place
 // (mcp_request_app.go); over server-sent events its answer comes on the
 // stream as this.
+//
+// So does a refusal then: what a tool can't read while the server stops — a
+// page, a workspace, a right, a setting — it can take for not there or not
+// reached, and an agent told its own page was outside its connection's
+// workspaces gives up, or asks its person to widen a connection that is as
+// it should be (2026-12-15). One that was right is given again once the call
+// is sent again.
 const errorCodeMCPServerStopped = "LEAFEN_MCP_SERVER_STOPPED"
 
-// mcpStopFailures are the failures a stopping server words as its stop.
+// mcpStopFailures are the codes of a tool's failure, rather than a refusal
+// of what it was asked.
 var mcpStopFailures = map[string]bool{errorCodeMCPToolFailed: true, errorCodePageUpdateFailed: true}
 
-// mcpStoppedFailure is a call's failure as the server's stop, when it is
-// one of mcpStopFailures, bare or in words of its own, and the server is
-// stopping; any other refusal is as it was.
+// mcpAnswersThroughStop are the codes a stopping server says as they are:
+// what a call made before it stopped, and what waits for its person's yes.
+var mcpAnswersThroughStop = map[string]bool{
+	errorCodeMCPPagesPartlyMade: true, errorCodeMCPMadeUnfinished: true, errorCodeMCPConfirmationRequired: true,
+}
+
+// mcpStoppedFailure is a call's failure or refusal as the server's stop,
+// while the server is stopping, but for mcpAnswersThroughStop.
 func mcpStoppedFailure(app core.App, text string) string {
 	code, _, _ := strings.Cut(strings.TrimSpace(text), ":")
-	if !mcpStopFailures[code] || !serverStopping(app) {
+	if !serverStopping(app) || mcpAnswersThroughStop[code] {
 		return text
 	}
 	return errorCodeMCPServerStopped
@@ -142,7 +179,9 @@ func mcpToolReasons(app core.App) mcp.Middleware {
 				return result, err
 			}
 			done, ok := result.(*mcp.CallToolResult)
-			if err != nil || !ok || !done.IsError || len(done.Content) != 1 {
+			// An operation's refusal, its status and body, says why itself, in the
+			// API's own IDs.
+			if err != nil || !ok || !done.IsError || done.StructuredContent != nil || len(done.Content) != 1 {
 				return result, err
 			}
 			text, ok := done.Content[0].(*mcp.TextContent)
@@ -152,7 +191,7 @@ func mcpToolReasons(app core.App) mcp.Middleware {
 			// Inner IDs it holds come out as the agent's (mcp_error_outward_ids.go).
 			defer func() { text.Text = mcpOutwardIDs(app, text.Text) }()
 			// One with Notion's error data reads as Notion's (mcp_tool_error_data.go).
-			if answer, notion := mcpNotionErrorText(done.GetError()); notion {
+			if answer, notion := mcpNotionErrorText(done.GetError()); notion && !serverStopping(app) {
 				text.Text = answer
 				return result, err
 			}

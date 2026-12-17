@@ -3,7 +3,7 @@
 // opens on, its icon, the languages its window speaks (so the items macOS adds
 // to the menu bar itself — AutoFill, dictation, emoji, Close All — speak the
 // system's one too), the leafen: links it opens, the plain http it may reach
-// and why it asks for the device's location.
+// and why it asks for the device's location, camera and microphone.
 
 import { systemAskWords } from './system-ask-words.mjs'
 
@@ -11,6 +11,7 @@ import { systemAskWords } from './system-ask-words.mjs'
 // in English; the bundle's <language>.lproj/InfoPlist.strings say it in the
 // others (scripts/system-ask-words.mjs).
 export const macLocationUse = systemAskWords('en').location
+const { computerCamera: macCameraUse, microphone: macMicrophoneUse } = systemAskWords('en')
 
 export function macInfoPlist({ executable, appId, version, minimum, languages }) {
   const entries = [
@@ -38,6 +39,11 @@ export function macInfoPlist({ executable, appId, version, minimum, languages })
   // (desktop/geolocation_darwin.m, and the entitlement beside the others).
   const locationUse = `  <key>NSLocationWhenInUseUsageDescription</key><string>${macLocationUse}</string>
   <key>NSLocationUsageDescription</key><string>${macLocationUse}</string>`
+  // Why it asks for the camera and the microphone, which the messenger's
+  // clips and huddles and an app's frame allowed them ask for in the app's
+  // window: without them macOS ends the app the moment a page there asks.
+  const captureUse = `  <key>NSCameraUsageDescription</key><string>${macCameraUse}</string>
+  <key>NSMicrophoneUsageDescription</key><string>${macMicrophoneUse}</string>`
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -50,6 +56,7 @@ ${entries.map(([key, value]) => `  <key>${key}</key><string>${value}</string>`).
   <array><dict><key>CFBundleURLName</key><string>${appId}.links</string><key>CFBundleURLSchemes</key><array><string>leafen</string></array></dict></array>
 ${macTransportSecurity}
 ${locationUse}
+${captureUse}
 </dict>
 </plist>
 `

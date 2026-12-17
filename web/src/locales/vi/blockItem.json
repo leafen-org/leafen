@@ -246,7 +246,13 @@
     "replaceNamed": "Thay thế {{fileName}}",
     "loadFailed": "Không thể tải tệp.",
     "downloadBlocked": "Tổ chức của bạn không cho phép tải tệp xuống",
-    "downloadUnavailable": "Tải xuống không khả dụng"
+    "downloadUnavailable": "Tải xuống không khả dụng",
+    "saveCopyToDrive": "Lưu bản sao vào Drive",
+    "savingCopyToDrive": "Đang lưu bản sao “{{name}}” vào My Drive…",
+    "savedCopyToDrive": "Đã lưu bản sao vào My Drive",
+    "openInDrive": "Mở trong Drive",
+    "copyToDriveFailed": "Không thể lưu bản sao vào Drive.",
+    "copyToDriveNoRoom": "Drive của bạn đã hết dung lượng nên bản sao chưa được lưu."
   },
   "childPage": {
     "iconFailed": "Không thể đổi biểu tượng trang",
@@ -584,12 +590,15 @@
     "phoneChoose": "Chọn tệp"
   },
   "appBlock": {
-    "mark": "Ứng dụng",
+    "mark": "Plugin trang",
+    "platformMark": "Ứng dụng",
     "markNamed": "Ứng dụng · {{app}}",
-    "markHint": "Được ứng dụng này hiển thị trong khung riêng; ứng dụng chỉ thấy những gì được phép đọc trên trang này.",
+    "platformMarkNamed": "Ứng dụng · {{app}}",
+    "markHint": "Được ứng dụng này hiển thị trong khung riêng; ứng dụng chỉ nhìn thấy những gì nó được phép đọc trên trang này.",
+    "platformMarkHint": "Được ứng dụng này hiển thị trong khung riêng; ứng dụng chỉ nhìn thấy những gì nó được phép đọc trên trang này.",
     "more": "Thêm",
-    "loading": "Đang mở ứng dụng…",
-    "signedOut": "Thành phần nội dung ứng dụng không hiển thị trên trang đã đăng.",
+    "loading": "Đang mở thành phần nội dung…",
+    "signedOut": "Thành phần nội dung này không hiển thị trên trang đã đăng.",
     "openInLeafen": "Mở trong Leafen"
   },
   "blockEmpty": {

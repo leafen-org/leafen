@@ -15,10 +15,16 @@ import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import selectStyles from "./MenuSelect.module.css";
 import styles from "./DatabaseQuickFilterBar.module.css";
 import ownStyles from "./DatabaseOptionFilterChoices.module.css";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import windowStyles from "./DatabaseOptionFilterWindow.module.css";
+import { useFilterListWalk } from "./useFilterListWalk";
+import listStyles from "./filterChoiceList.module.css";
+import { mergeStyleModules } from "@/lib/styleModules";
 import { ownWords } from "@/lib/textDirection";
 
 type Option = { id?: string; name?: string; color?: string };
+
+// In a wider touch screen's middle window its parts take that window's look too (DatabaseOptionFilterWindow.module.css).
+const inWindowStyles = mergeStyleModules(styles, windowStyles);
 
 /** The options a select's or status's filter value names, by ID or name. */
 export function chosenFilterOptions(value: unknown): Set<string> {
@@ -30,18 +36,26 @@ export function chosenFilterOptions(value: unknown): Set<string> {
  * A select's, multi-select's or status's filter values to tick any of, as
  * a pill's editor and an advanced rule's list show them: a select's
  * options under a search, a status's groups and options.
+ *
+ * In the window in the middle of a touch screen wider than a phone
+ * (`inWindow`, QuickFilterSheet) the same list, its first row lit, under a
+ * phone's white field of chips and "ⓧ" — whose press takes the filter away
+ * (`onCleared`), its value left as it was — in a touch screen's sizes.
  */
-export function OptionFilterChoices({ property, value, onChoose, onCleared }: {
+export function OptionFilterChoices({ property, value, inWindow = false, onChoose, onCleared }: {
   property: DbProperty;
   value: unknown;
+  inWindow?: boolean;
   /** The values chosen, or nothing when cleared. */
   onChoose(next: string[] | undefined): void;
-  /** After "ⓧ" emptied it: a pill's editor closes (SelectFilterChoices). */
+  /** After "ⓧ" emptied it: a pill's editor, a rule's list, closes (SelectFilterChoices). */
   onCleared?(): void;
 }) {
+  const s = inWindow ? inWindowStyles : styles;
   return property.type === "status"
-    ? <StatusFilterChoices property={property} chosen={chosenFilterOptions(value)} onChoose={(next) => onChoose(next.length ? next : undefined)} />
-    : <SelectFilterChoices property={property} chosen={chosenFilterOptions(value)} onChoose={onChoose} onCleared={onCleared} />;
+    ? <StatusFilterChoices property={property} chosen={chosenFilterOptions(value)} s={s} litFirst={inWindow}
+      onChoose={(next) => onChoose(next.length ? next : undefined)} />
+    : <SelectFilterChoices property={property} chosen={chosenFilterOptions(value)} s={s} inWindow={inWindow} onChoose={onChoose} onCleared={onCleared} />;
 }
 
 /**
@@ -88,10 +102,10 @@ export function OptionFilterRuleValue({ property, value, onChange }: {
       {open && createPortal(
         <div ref={panelRef} className={`${styles.popover} ${styles.rulePopover}`} data-filter-rule-options-list=""
           style={{ position: "fixed", ...popoverPlacementStyle(place) }}>
-          {/* A select's "ⓧ" clearing them all closes it, the button reading "옵션 선택" again; a status's
-              "선택 취소" leaves its list open, unticked. */}
+          {/* A select's "ⓧ" clearing them all, or what was typed, closes it, the button reading "옵션 선택" again; a
+              status's "선택 취소" leaves its list open, unticked. */}
           <OptionFilterChoices property={property} value={value}
-            onChoose={(next) => { onChange(next); if (!next && property.type !== "status") setOpen(false); }} />
+            onChoose={(next) => { onChange(next); if (!next && property.type !== "status") setOpen(false); }} onCleared={() => setOpen(false)} />
         </div>, document.body,
       )}
     </span>
@@ -124,21 +138,21 @@ function optionChips(property: DbProperty, chosen: ReadonlySet<string>, t: (key:
   return chips;
 }
 
-function SelectFilterChoices({ property, chosen, onChoose, onCleared }: {
+function SelectFilterChoices({ property, chosen, s, inWindow, onChoose, onCleared }: {
   property: DbProperty;
   chosen: ReadonlySet<string>;
+  /** Its classes, a middle window's with the desktop's (inWindowStyles). */
+  s: Readonly<Record<string, string>>;
+  inWindow: boolean;
   onChoose(next: string[] | undefined): void;
   onCleared?(): void;
 }) {
   const labels = databaseViewLabels();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  // A pill's "ⓧ" shows once an option is chosen or a word typed, and empties both and closes the editor, the
-  // focus going back to what opened it — the pill, or the filter button that made it. A rule's list keeps
-  // its "ⓧ" for chosen options alone.
-  const clearable = chosen.size > 0 || (onCleared !== undefined && query !== "");
-  // The option the list lights: its first as it opens and as the search changes, moved by ↑↓, chosen by Enter.
-  const [lit, setLit] = useState(0);
+  // "ⓧ" shows once an option is chosen or a word typed, and empties both and closes what it is in — a pill's
+  // editor, the focus going back to what opened it (the pill, or the filter button that made it), a rule's list.
+  const clearable = chosen.size > 0 || query !== "";
   const options = (Array.isArray(property.config?.options) ? property.config.options : []) as Option[];
   const matching = options.filter((option) => (option.name ?? "").toLowerCase().includes(query.trim().toLowerCase()));
   // A verification's three states tick plainly, with nothing to search.
@@ -150,17 +164,22 @@ function SelectFilterChoices({ property, chosen, onChoose, onCleared }: {
     if (on) { next.delete(id); if (option.name) next.delete(option.name); } else next.add(id);
     onChoose([...next]);
   };
-  const litIndex = Math.min(lit, matching.length - 1);
+  // The option the list lights: its first as it opens and as the search changes, moved by ↑↓, chosen by Enter.
+  const listRef = useRef<HTMLDivElement>(null);
+  const walk = useFilterListWalk({ listRef, count: matching.length, content: `${query}\n${options.length}`, onChoose: (index) => toggle(matching[index]!) });
+  const { litIndex } = walk;
+  // Under its search the list scrolls alone; a middle window scrolls whole.
+  const apart = !statesOnly && !inWindow;
   return (
-    <div className={styles.editorOptions}>
-      {statesOnly ? null : <div className={styles.editorOptionSearch}>
+    <div className={`${s.editorOptions} ${apart ? listStyles.choices : ""}`}>
+      {statesOnly ? null : <div className={s.editorOptionSearch} {...walk.field}>
         {/* A chosen option as a chip with its "×", and "ⓧ" clearing them all:
             the chips and what's typed wrap in their own place, the "ⓧ" keeping the first line's end. */}
-        <div className={styles.editorOptionPicks}>
+        <div className={s.editorOptionPicks}>
         {[...chosen].map((id) => {
           const option = options.find((candidate) => candidate.id === id || candidate.name === id);
-          return option ? <span key={id} className={`${styles.editorChip} ${styles.editorChipRemovable}`} style={chipStyle(option.color)}>
-            <span className={styles.editorChipText} {...ownWords()}>{option.name}</span>
+          return option ? <span key={id} className={`${s.editorChip} ${s.editorChipRemovable}`} style={chipStyle(option.color)}>
+            <span className={s.editorChipText} {...ownWords()}>{option.name}</span>
             <button type="button" tabIndex={-1} aria-label={labels.removeQuickFilter(option.name ?? "")} onClick={() => toggle(option)}>
               <XMarkIcon size="small" aria-hidden="true" />
             </button>
@@ -168,41 +187,36 @@ function SelectFilterChoices({ property, chosen, onChoose, onCleared }: {
         })}
         <input ref={searchRef} value={query} placeholder={chosen.size ? "" : labels.filterOptionsPlaceholder}
           aria-label={labels.filterValueFor(property.name)} aria-activedescendant={matching.length ? `filter-option-${optionId(matching[litIndex]!)}` : undefined}
-          onChange={(event) => { setQuery(event.target.value); setLit(0); }}
-          onKeyDown={(event) => {
-            if (imeComposing(event)) return;
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              if (matching.length) setLit((litIndex + (event.key === "ArrowDown" ? 1 : matching.length - 1)) % matching.length);
-            } else if (fieldEnter(event) && matching[litIndex]) {
-              event.preventDefault(); toggle(matching[litIndex]!);
-            }
-          }} />
+          onChange={(event) => { setQuery(event.target.value); walk.restart(); }} onKeyDown={walk.onKeyDown} />
         </div>
         {/* A 16px chips-field "ⓧ" (a select pill's and the trash filters' alike). */}
-        <SearchClearButton value={clearable} small className={styles.editorClearAll} tabIndex={-1} label={labels.sheetClearValue}
-          inputRef={onCleared ? undefined : searchRef} onClear={() => { if (chosen.size) onChoose(undefined); onCleared?.(); }} />
+        <SearchClearButton value={clearable} small phone={inWindow} className={s.editorClearAll} tabIndex={-1} label={labels.sheetClearValue}
+          inputRef={onCleared ? undefined : searchRef} onClear={() => {
+            if (chosen.size && !inWindow) onChoose(undefined);
+            setQuery("");
+            walk.restart();
+            onCleared?.();
+          }} />
       </div>}
-      <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)} className={styles.editorOptionList}>
+      <div ref={listRef} role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)}
+        className={`${s.editorOptionList} ${apart ? listStyles.list : ""}`} data-edge-fade={apart ? "" : undefined}>
         {!matching.length && query.trim() ? <div className={ownStyles.noResults} role="presentation">{labels.noSearchResults}</div> : null}
         {matching.map((option, index) => {
           const id = optionId(option);
           const on = isOn(option);
           return (
-            <button key={id} id={`filter-option-${id}`} type="button" role="option" aria-selected={on} className={styles.editorOption}
-              data-quick-filter-option={id} data-lit={!statesOnly && index === litIndex ? "true" : undefined}
-              onPointerMove={() => { if (index !== litIndex) setLit(index); }}
-              onClick={() => toggle(option)}>
-              <span className={styles.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
+            <button key={id} id={`filter-option-${id}`} type="button" role="option" aria-selected={on} className={s.editorOption}
+              data-quick-filter-option={id} {...(statesOnly ? {} : walk.line(index))} onClick={() => toggle(option)}>
+              <span className={s.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
               </span>
               {statesOnly ? <span {...ownWords()}>{option.name}</span>
-                : <span className={styles.editorChip} style={chipStyle(option.color)}><span className={styles.editorChipText} {...ownWords()}>{option.name}</span></span>}
+                : <span className={s.editorChip} style={chipStyle(option.color)}><span className={s.editorChipText} {...ownWords()}>{option.name}</span></span>}
             </button>
           );
         })}
       </div>
       {statesOnly && chosen.size ? (
-        <button type="button" className={styles.editorOption} data-quick-filter-clear
+        <button type="button" className={s.editorOption} data-quick-filter-clear
           onClick={() => onChoose(undefined)}>{labels.sheetClearValue}</button>
       ) : null}
     </div>
@@ -267,28 +281,36 @@ function statusChoices(property: DbProperty, chosen: ReadonlySet<string>) {
  * its tick. Options folded as it opens (statusFilterFolded) wait under "기타
  * 상태 옵션 N개", the status mark before it, a line over it as over "선택 취소"; its
  * press opens them in their groups' places and it leaves. What it folded
- * stays so while it is open, ticks and all.
+ * stays so while it is open, ticks and all. In a touch screen's middle
+ * window (`litFirst`) its first row is lit as it opens, the light following
+ * the finger or pointer over the rows.
  */
-function StatusFilterChoices({ property, chosen, onChoose }: {
+function StatusFilterChoices({ property, chosen, s, litFirst, onChoose }: {
   property: DbProperty;
   chosen: ReadonlySet<string>;
+  /** Its classes, a middle window's with the desktop's (inWindowStyles). */
+  s: Readonly<Record<string, string>>;
+  litFirst: boolean;
   onChoose(next: string[]): void;
 }) {
   const { t } = useTranslation(["propertyCell", "databaseView"]);
   const labels = databaseViewLabels();
   const { groups, membersOf, optionOn, groupOn, toggle } = statusChoices(property, chosen);
   const [folded, setFolded] = useState(() => statusFilterFolded(property.config, chosen));
+  // The row lit, by its key: the first group's as it opens.
+  const [lit, setLit] = useState(() => (litFirst ? groups[0]?.id : undefined));
   const row = (key: string, on: boolean, content: React.ReactNode, onClick: () => void, data: Record<string, string>, nested = false) => (
-    <button key={key} type="button" role="option" aria-selected={on} className={styles.editorOption}
-      data-nested={nested ? "true" : undefined} onClick={onClick} {...data}>
-      <span className={styles.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
+    <button key={key} type="button" role="option" aria-selected={on} className={s.editorOption}
+      data-nested={nested ? "true" : undefined} data-lit={litFirst && lit === key ? "true" : undefined}
+      onPointerMove={litFirst ? () => { if (lit !== key) setLit(key); } : undefined} onClick={onClick} {...data}>
+      <span className={s.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
       </span>
       {content}
     </button>
   );
   return (
-    <div className={styles.editorOptions}>
-      <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)} className={styles.editorStatusList}>
+    <div className={s.editorOptions}>
+      <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)} className={s.editorStatusList}>
         {groups.map((group, index) => {
           const key = statusGroupLabelKey(group.name);
           return (
@@ -298,7 +320,7 @@ function StatusFilterChoices({ property, chosen, onChoose }: {
                 () => onChoose(toggle({ kind: "group", id: group.id })), { "data-quick-filter-status-group": group.id })}
               {membersOf(group.id).filter((option) => !folded.has(option.id)).map((option) => row(
                 option.id, optionOn(option),
-                <span className={styles.editorChip} style={chipStyle(option.color)} data-status-chip=""><span className={styles.editorChipText} {...ownWords()}>{option.name}</span></span>,
+                <span className={s.editorChip} style={chipStyle(option.color)} data-status-chip=""><span className={s.editorChipText} {...ownWords()}>{option.name}</span></span>,
                 () => onChoose(toggle({ kind: "option", id: option.id })), { "data-quick-filter-option": option.id }, true,
               ))}
             </Fragment>
@@ -306,11 +328,11 @@ function StatusFilterChoices({ property, chosen, onChoose }: {
         })}
       </div>
       {folded.size ? (
-        <button type="button" className={`${styles.editorClear} ${ownStyles.folded}`} onClick={() => setFolded(new Set())} data-quick-filter-folded="">
+        <button type="button" className={`${s.editorClear} ${ownStyles.folded}`} onClick={() => setFolded(new Set())} data-quick-filter-folded="">
           <PropertyTypeIcon type="status" size="regular" />{t("databaseView:otherStatusOptions", { count: folded.size })}
         </button>
       ) : null}
-      <button type="button" className={styles.editorClear} onClick={() => onChoose([])} data-quick-filter-clear="">
+      <button type="button" className={s.editorClear} onClick={() => onChoose([])} data-quick-filter-clear="">
         {t("databaseView:clearSelection")}
       </button>
     </div>

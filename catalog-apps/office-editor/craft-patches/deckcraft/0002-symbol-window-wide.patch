@@ -1,0 +1,52 @@
+diff --git a/crates/ui-egui/src/dialogs.rs b/crates/ui-egui/src/dialogs.rs
+index 2074dfd..a01c3fe 100644
+--- a/crates/ui-egui/src/dialogs.rs
++++ b/crates/ui-egui/src/dialogs.rs
+@@ -100,6 +100,9 @@ pub fn show(app: &mut SlideApp, ctx: &egui::Context) {
+         ui.set_min_width(match d.id.as_str() {
+             "themeColors" => 700.0,
+             "themeFonts" => 400.0,
++            // Wide, as PowerPoint's Symbol window is: at 340 its groups wrap into rows that made it
++            // taller than a laptop's window, its title bar and close above the screen.
++            "symbol" => 520.0,
+             _ => 340.0,
+         });
+         if d.id == "themeColors" {
+diff --git a/crates/ui-egui/src/dialogs/tests.rs b/crates/ui-egui/src/dialogs/tests.rs
+index 20d0bb1..b88afb4 100644
+--- a/crates/ui-egui/src/dialogs/tests.rs
++++ b/crates/ui-egui/src/dialogs/tests.rs
+@@ -289,3 +289,33 @@ fn the_open_dialog_reads_the_caret_word_and_the_shape_click() {
+     let seed = hyperlink_seed_of(Some(&st));
+     assert_eq!(seed, HyperlinkSeed::blank(), "a caret at the end of the word inserts a new link");
+ }
++
++/// The Symbol window fits a laptop's window: in a canvas 667 high (a page's 723 less its tabs),
++/// its title bar and close stay on the screen, its groups wrapped in a wide window as
++/// PowerPoint's is (Leafen: at 340 wide it was taller than the canvas).
++#[test]
++fn symbol_window_fits_a_laptop_height_canvas() {
++    use egui::vec2;
++    use serde_json::json;
++
++    use crate::SlideApp;
++    let session = deckcraft_engine::Session::with_new();
++    let mut harness =
++        egui_kittest::Harness::builder()
++            .with_context_setup(crate::framework::install_headless)
++            .with_size(vec2(1440.0, 667.0))
++            .build_ui_state(
++            |ui, app: &mut SlideApp| {
++                // The headless fonts lack some of its symbols (₽): drawn as boxes, they keep their size.
++                ui.ctx().set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
++                app.logic(ui.ctx());
++                app.ui(ui);
++            },
++            SlideApp::new(session, crate::Services::default()),
++        );
++    harness.run_steps(2);
++    harness.state_mut().run("app.dialog", json!({"id": "symbol"})).unwrap();
++    harness.run_steps(4);
++    let rect = harness.ctx.memory(|m| m.area_rect(egui::Id::unique(("dialog", "symbol".to_string())))).expect("the Symbol window is shown");
++    assert!(rect.top() >= 0.0 && rect.bottom() <= 667.0, "the Symbol window, {rect:?}, fits the 667-high canvas");
++}

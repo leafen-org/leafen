@@ -9,7 +9,9 @@ import { unlockedInThisTab } from "./pageUnlockSession";
  * its "잠금" comes or goes, and its title, properties and body stop or start
  * taking edits, in the press's own frame. Waiting for the server, the chip
  * went 290 to 363 ms after the press on a NAS-class server at CPU ×2
- * (2026-12-09). The server is told after; one it refuses puts back the lock
+ * (2026-12-09). The server is told after, by the presses in the order made
+ * (rowValuesKept.ts sendRowLock), each kept on the device until it has it;
+ * one it refuses puts back the lock
  * shown before the press, the caller saying so (a press answers on the next
  * frame, the server is reconciled last). Of presses made on one page before
  * the server answered, the last one decides what shows, and a read of the
@@ -47,8 +49,9 @@ export function withRowLockPressed<S extends { row: LockedRow }>(snapshot: S): S
 
 /**
  * Locks the page `row` shows for everyone, by `by`, or unlocks it, shown
- * first (`show`); true once the server has it (`write`), the page read again
- * (`readAgain`, which may fail), and no later press came.
+ * first (`show`); true once the server has it, or the device keeps it for
+ * the server (`write`), the page read again (`readAgain`, which may fail)
+ * when no later press came.
  */
 export async function rowLockShownFirst(row: LockedRow, locked: boolean, by: string,
   change: { show(lock: RowPageLock): void; write(): Promise<unknown>; readAgain?(): Promise<unknown> }) {
@@ -63,7 +66,7 @@ export async function rowLockShownFirst(row: LockedRow, locked: boolean, by: str
   try {
     await change.write();
     if (last()) await change.readAgain?.().catch(() => undefined);
-    return last();
+    return true;
   } catch (error) {
     if (last()) {
       pressed.delete(row.id);

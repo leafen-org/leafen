@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -17,21 +16,21 @@ import (
 // .pb_temp_to_delete/auxiliary.db" as `account device-code` started beside
 // it). PocketBase empties its temporary folder at every process's start,
 // whatever another process has there. So Leafen keeps its own work — a
-// database copied for a snapshot, files on their way to WebDAV, the
-// replica's spool — in a folder of its own, which a start empties only of
-// what has lain there a day; and what PocketBase itself writes there (a
-// backup's archive) holds the folder's lease, which a start waits for before
-// PocketBase empties it.
+// database copied for a snapshot or a backup file, files on their way to
+// WebDAV, the replica's spool — in a folder of its own, which a start empties
+// only of what has lain there a day. And one process opens the folder's
+// databases at a time, as PocketBase makes its own tables there
+// (takeDataOpeningTurn).
 
 // leafenTempDirName is Leafen's own work folder in the data folder, left out
 // of backups and snapshots as PocketBase's is.
 const leafenTempDirName = ".leafen_temp"
 
 const (
-	tempLeaseLockName = ".leafen-temp.lock"
-	// A start waits this long at most for backups under way.
-	tempLeaseWait     = 30 * time.Minute
-	tempLeaseSaidEach = 15 * time.Second
+	dataOpeningLockName = ".leafen-temp.lock"
+	// A start waits this long at most for another process's.
+	dataOpeningWait     = 30 * time.Minute
+	dataOpeningSaidEach = 15 * time.Second
 	// What has lain in Leafen's own folder this long is left from a process
 	// that stopped; nothing at work keeps a file there that long.
 	leafenTempAbandonedAge = 24 * time.Hour
@@ -39,26 +38,21 @@ const (
 
 func leafenTempDir(dataDir string) string { return filepath.Join(dataDir, leafenTempDirName) }
 
-// holdTempLease takes the lease on PocketBase's temporary folder: shared while
-// a backup writes there, exclusive while a start empties it. It waits for the
-// other kind, saying so now and then.
-func holdTempLease(dataDir string, exclusive bool) (func(), error) {
+// takeDataOpeningTurn waits while another process opens the data folder's
+// databases, saying so now and then, and gives what ends this one's turn.
+func takeDataOpeningTurn(dataDir string) (func(), error) {
 	root := filepath.Join(dataDir, core.LocalBackupsDirName)
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return nil, err
 	}
-	file, err := openBackupLockFile(filepath.Join(root, tempLeaseLockName))
+	file, err := openBackupLockFile(filepath.Join(root, dataOpeningLockName))
 	if err != nil {
 		return nil, err
-	}
-	take := trySharedBackupFileLock
-	if exclusive {
-		take = tryExclusiveBackupFileLock
 	}
 	started := time.Now()
 	said := started
 	for {
-		unlock, taken, err := take(file)
+		unlock, taken, err := tryExclusiveBackupFileLock(file)
 		if err != nil {
 			_ = file.Close()
 			return nil, err
@@ -69,16 +63,13 @@ func holdTempLease(dataDir string, exclusive bool) (func(), error) {
 				_ = file.Close()
 			}, nil
 		}
-		if time.Since(started) > tempLeaseWait {
+		if time.Since(started) > dataOpeningWait {
 			_ = file.Close()
-			if exclusive {
-				return nil, errors.New("another Leafen process is still making a backup in this data folder")
-			}
 			return nil, errors.New("another Leafen process is still starting on this data folder")
 		}
-		if exclusive && time.Since(said) >= tempLeaseSaidEach {
+		if time.Since(said) >= dataOpeningSaidEach {
 			said = time.Now()
-			fmt.Fprintln(os.Stderr, "leafen: waiting for another Leafen process to finish a backup in this data folder")
+			fmt.Fprintln(os.Stderr, "leafen: waiting for another Leafen process to start on this data folder")
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
@@ -98,15 +89,4 @@ func dropAbandonedLeafenTemp(dataDir string) {
 			_ = os.RemoveAll(filepath.Join(root, entry.Name()))
 		}
 	}
-}
-
-// createBackupUnderLease makes PocketBase's backup, which writes its archive
-// in PocketBase's temporary folder, holding that folder's lease.
-func createBackupUnderLease(ctx context.Context, app core.App, name string) error {
-	release, err := holdTempLease(app.DataDir(), false)
-	if err != nil {
-		return err
-	}
-	defer release()
-	return app.CreateBackup(ctx, name)
 }

@@ -52,6 +52,7 @@
     "left": "Forlod teamområdet",
     "joinedName": "Blev en del af {{name}}",
     "leftName": "Forlod {{name}}",
+    "leftKeptByGroups": "Du er stadig i {{name}} via gruppen {{groupNames}}.",
     "duplicated": "Duplikeret teamområde"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Alle i arbejdsområdet er med i dets standardteamområde, så ingen kan fjernes fra det.",
     "lastOwner": "Et teamområde skal have mindst én ejer. Gør først en anden til ejer.",
     "defaultRequired": "Et arbejdsområde skal beholde mindst ét standardteamområde.",
-    "conflict": "Teamområdet er blevet ændret i mellemtiden. Kontrollér det, og prøv igen."
+    "conflict": "Teamområdet er blevet ændret i mellemtiden. Kontrollér det, og prøv igen.",
+    "membersDenied": "Du kan ikke ændre medlemmerne i dette teamområde. Bed en af teamområdets ejere om at gøre det.",
+    "archiveDenied": "Det er kun ejere af dette teamområde, der kan arkivere eller gendanne det. Bed en af dem om at gøre det.",
+    "defaultDenied": "Kun en arbejdsområdeejer, der ejer dette teamområde, kan gøre det til et standardteamområde.",
+    "accessDenied": "Kun ejerne af dette teamområde kan ændre dets adgangsniveau. Bed en af dem om at gøre det.",
+    "settingsDenied": "Du kan ikke ændre indstillingerne for dette teamområde eller slette det. Bed en af teamområdets ejere om at gøre det.",
+    "joinDenied": "Du kan ikke tilmelde dig dette teamområde direkte. Bed en af teamområdets ejere om at gøre det.",
+    "requestDenied": "Dette teamområde tager ikke imod anmodninger om at tilslutte sig.",
+    "leaveDenied": "Du er med i dette teamområde via en gruppe, så du kan ikke forlade det."
   },
   "memberList": {
     "search": "Søg efter medlemmer",

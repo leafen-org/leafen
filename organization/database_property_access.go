@@ -8,7 +8,6 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -56,9 +55,9 @@ func registerDatabasePropertyAccessRoutes(event *core.ServeEvent, rooms leafen.W
 	event.Router.GET(leafen.APIRoot+databasePagePropertyAccessPath, readDatabasePagePropertyAccess)
 	event.Router.PUT(leafen.APIRoot+databasePropertyAccessPath, func(request *core.RequestEvent) error {
 		return updateDatabasePropertyAccess(request, rooms)
-	}).Bind(apis.BodyLimit(databasePropertyAccessMaxBodyBytes))
+	}).Bind(leafen.RouteBodyLimit(databasePropertyAccessMaxBodyBytes))
 	event.Router.POST(leafen.APIRoot+databasePropertyAccessPreviewPath, previewDatabasePropertyAccessRoute).
-		Bind(apis.BodyLimit(databasePropertyAccessMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(databasePropertyAccessMaxBodyBytes))
 }
 
 func databasePropertyAccessRequestTarget(event *core.RequestEvent) (string, string, bool) {
@@ -68,12 +67,17 @@ func databasePropertyAccessRequestTarget(event *core.RequestEvent) (string, stri
 		len(dataSourceID) <= maxDatabasePropertyAccessIDLength && len(propertyID) <= maxDatabasePropertyAccessIDLength
 }
 
+// errDatabasePropertyAccessPath is a path whose database or property isn't an ID.
+var errDatabasePropertyAccessPath = leafen.Refuse(leafen.ErrDatabasePropertyAccessInvalid,
+	"the database's and the property's IDs in the path are 1 to %d characters", maxDatabasePropertyAccessIDLength)
+
 func databasePropertyAccessError(event *core.RequestEvent, err error, step string) error {
 	switch {
 	case errors.Is(err, leafen.ErrDatabasePropertyAccessNotFound) || leafen.IsPermissionDenied(err):
 		return leafen.APIError(event, http.StatusNotFound, err.Error(), "Property not found.")
 	case errors.Is(err, leafen.ErrDatabasePropertyAccessInvalid):
-		return leafen.APIError(event, http.StatusBadRequest, err.Error(), "Check the property's access rule.")
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrDatabasePropertyAccessInvalid.Error(),
+			leafen.RefusalMessage("Check the property's access rule.", leafen.RefusalReason(err)))
 	}
 	return leafen.APIErrorWithCause(event, http.StatusInternalServerError, leafen.ErrorCodeInvalidInput,
 		"Couldn't change the property's access.", "database_property_access", step, leafen.ErrorCodeInvalidInput, err)
@@ -86,7 +90,7 @@ func readDatabasePropertyAccess(event *core.RequestEvent) error {
 	}
 	dataSourceID, propertyID, valid := databasePropertyAccessRequestTarget(event)
 	if !valid {
-		return databasePropertyAccessError(event, leafen.ErrDatabasePropertyAccessInvalid, "read")
+		return databasePropertyAccessError(event, errDatabasePropertyAccessPath, "read")
 	}
 	rule, err := leafen.LoadDatabasePropertyAccessRule(event.App, user.Id, dataSourceID, propertyID)
 	if err != nil {
@@ -105,7 +109,8 @@ func readDatabasePagePropertyAccess(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	if pageID == "" || len(pageID) > maxDatabasePropertyAccessIDLength {
-		return databasePropertyAccessError(event, leafen.ErrDatabasePropertyAccessInvalid, "page")
+		return databasePropertyAccessError(event, leafen.Refuse(leafen.ErrDatabasePropertyAccessInvalid,
+			"the page ID in the path is 1 to %d characters", maxDatabasePropertyAccessIDLength), "page")
 	}
 	access, err := leafen.LoadDatabasePagePropertyAccess(event.App, user.Id, pageID, strings.TrimSpace(event.Request.URL.Query().Get("database")))
 	if err != nil {
@@ -121,8 +126,11 @@ func updateDatabasePropertyAccess(event *core.RequestEvent, rooms leafen.Workspa
 	}
 	dataSourceID, propertyID, valid := databasePropertyAccessRequestTarget(event)
 	input := databasePropertyAccessInput{}
-	if err := event.BindBody(&input); err != nil || !valid {
-		return databasePropertyAccessError(event, leafen.ErrDatabasePropertyAccessInvalid, "bind")
+	if err := event.BindBody(&input); err != nil {
+		return databasePropertyAccessError(event, leafen.BodyRefusal(leafen.ErrDatabasePropertyAccessInvalid, "property's access rule", err), "bind")
+	}
+	if !valid {
+		return databasePropertyAccessError(event, errDatabasePropertyAccessPath, "bind")
 	}
 	if input.Exceptions == nil {
 		input.Exceptions = []leafen.DatabasePropertyAccessException{}
@@ -186,11 +194,15 @@ func previewDatabasePropertyAccessRoute(event *core.RequestEvent) error {
 		Rule   *databasePropertyAccessInput `json:"rule"`
 	}{}
 	if err := event.BindBody(&input); err != nil {
-		return databasePropertyAccessError(event, leafen.ErrDatabasePropertyAccessInvalid, "preview")
+		return databasePropertyAccessError(event, leafen.BodyRefusal(leafen.ErrDatabasePropertyAccessInvalid, "access preview", err), "preview")
 	}
 	personID := strings.TrimSpace(input.UserID)
-	if !valid || personID == "" || len(personID) > maxDatabasePropertyAccessIDLength {
-		return databasePropertyAccessError(event, leafen.ErrDatabasePropertyAccessInvalid, "preview")
+	if !valid {
+		return databasePropertyAccessError(event, errDatabasePropertyAccessPath, "preview")
+	}
+	if personID == "" || len(personID) > maxDatabasePropertyAccessIDLength {
+		return databasePropertyAccessError(event, leafen.Refuse(leafen.ErrDatabasePropertyAccessInvalid,
+			"userId is whose view to show, an ID of 1 to %d characters", maxDatabasePropertyAccessIDLength), "preview")
 	}
 	// The preview reads the rule being drafted, or the saved one.
 	var draft *leafen.DatabasePropertyAccessRule

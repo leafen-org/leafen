@@ -5,9 +5,9 @@ import { LeafenApiError } from "@/apiTransport";
 import { administratorErrorCodes, type AdministratorBackupProgress } from "@/administratorWire.generated";
 import { AppSelect } from "@/components/AppSelect";
 import { SettingSwitch } from "@/components/admin/AdministratorSettingRows";
-import { canChooseServerFolder, chooseServerFolder, deviceFolderName, listSyncFolders, pickedFoldersOnly, SYNC_SERVICE_NAMES, syncFolderPlace,
-  type SyncFolder } from "@/lib/deviceFolder";
+import { canChooseServerFolder, chooseServerFolder, listSyncFolders, SYNC_SERVICE_NAMES, syncFolderPlace, type SyncFolder } from "@/lib/deviceFolder";
 import { useCloudFolderShown } from "@/lib/cloudFolderShown";
+import { serverComputerContext } from "@/lib/serverComputer";
 import { displayDateTime } from "@/lib/displayDate";
 import { canRestartPackagedServer, restartPackagedServer } from "@/lib/packagedServerRestart";
 import { authLine, authWords, productErrorLine, sayAuthLine, type AuthLine, type AuthText } from "@/lib/authErrorPresentation";
@@ -22,7 +22,7 @@ import own from "./SetupRestore.module.css";
 import { SETUP_CODE_KEYBOARD } from "./codeKeyboard";
 import { SetupCodePlace, useSetupStart } from "./SetupCodePlace";
 import { SetupRestoreAgent } from "./SetupRestoreAgent";
-import { backupFailureDetails, backupPlaceUnavailable } from "../admin/scheduledBackupFailure";
+import { backupFailureDetails, backupPlaceUnavailable, backupRefusalDetails } from "../admin/scheduledBackupFailure";
 import { BackupProgressLine } from "../admin/BackupProgress";
 import { followSetupRestore } from "@/lib/setupRestoreFollow";
 
@@ -123,8 +123,12 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     const look = () => {
       api.setupStatus().then((status) => {
         if (status.configured) open();
-        // Its start couldn't open what the backup held: nothing was restored, and the screen says so.
-        else if (status.restoreFailed) { setPhase("place"); setByAgent(false); setError(authWords("authGate:setupRestoreRefusedAtStart")); }
+        // Its start couldn't open what the backup held, or another program held the data: nothing was restored, and the screen says so.
+        else if (status.restoreFailed) {
+          setPhase("place");
+          setByAgent(false);
+          setError(authWords(status.restoreFailedCause === "held" ? "authGate:setupRestoreHeldAtStart" : "authGate:setupRestoreRefusedAtStart"));
+        }
         else if (Date.now() >= deadline) window.location.replace("/");
         else timer = window.setTimeout(look, RESTART_POLL_MS);
       }, () => {
@@ -161,8 +165,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       // A place missing, moved or not answering reads as one that can't be read, as before they had codes of their own.
       if (backupPlaceUnavailable(cause.code)) {
         if (target !== "folder") return authWords("authGate:setupRestorePlaceUnreadable");
-        if (pickedFoldersOnly()) return authWords("authGate:setupRestoreFolderUnreadableDevice");
-        return containerFolder ? authWords("authGate:setupRestoreFolderUnreadableContainer", { folder: containerFolder })
+        return containerFolder ? authWords("authGate:setupRestoreFolderUnreadableContainer", { folder: containerFolder, context: serverComputerContext() })
           : authWords("authGate:setupRestoreFolderUnreadable");
       }
       if (cause.code === administratorErrorCodes.scheduledBackupInputInvalid) return authWords("authGate:setupRestorePlaceInvalid");
@@ -180,6 +183,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     if (busy) return;
     setBusy(true);
     setError("");
+    setFailureReason("");
     try {
       const found = await api.setupRestorePlace(input());
       setPlace(found);
@@ -216,13 +220,16 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       await restored(result.restart);
     } catch (cause) {
       setError(failed(cause, "administratorScheduledBackup.restore"));
+      setFailureReason(authLine((say) => backupRefusalDetails(cause, say)));
     } finally {
       setBusy(false);
     }
   }
 
   // The server starts again on what was restored: by itself, from the app's
-  // window, or when the person starts it again.
+  // window on its own server, or when the person starts it again — a phone
+  // app, or the app's window on another server, doesn't run the server it
+  // shows (canRestartPackagedServer).
   async function restored(restart: "automatic" | "manual") {
     if (restart === "automatic") {
       setPhase("restarting");
@@ -245,10 +252,12 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       <div className={styles.form} data-setup-restore>
         <div className={styles.notice}>
           <strong>{t("setupRestoreTitle")}</strong>
-          {/* Who comes in once it's back: this browser, or Leafen's own app (thisWindowWords.ts). */}
+          {/* Who comes in once it's back: this browser, or Leafen's own app (thisWindowWords.ts);
+              started again by closing this app only where it runs the server. */}
           <p role="status">{t(phase === "restarting"
             ? thisWindowKey("authGate:setupRestoreRestarting", "authGate:setupRestoreRestartingApp")
-            : thisWindowKey("authGate:setupRestoreManual", "authGate:setupRestoreManualApp"))}</p>
+            : canRestartPackagedServer() ? "authGate:setupRestoreManualApp"
+              : thisWindowKey("authGate:setupRestoreManual", "authGate:setupRestoreManualAppElsewhere"))}</p>
         </div>
       </div>
     );
@@ -257,8 +266,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     return <SetupRestoreAgent setupCode={setupCode} onBack={() => setByAgent(false)}
       onRestored={(restart) => void restored(restart).catch(() => setPhase("manual"))} />;
   }
-  const picked = pickedFoldersOnly();
-  const sealedLeft = Boolean(place && ((place.replica.present && !place.replica.readable) || place.snapshots.some((item) => !item.readable)));
+  const sealedLeft = Boolean(place && ((place.replica.present && !place.replica.readable) || place.snapshots.some((item) => item.sealed && !item.readable && !item.damaged)));
   const opening = Boolean(place && sealedLeft && secret.trim());
   const time = (value: string) => (value ? displayDateTime(value) : "");
   // A field's value, from one place: the folder's as folderShown has it (a cloud
@@ -280,22 +288,11 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       <span className={styles.label}>{t("setupRestorePlace")}</span>
       <AppSelect aria-label={t("setupRestorePlace")} className={styles.choice} value={target} disabled={busy}
         onChange={(event) => { setTarget(event.target.value === "webdav" || event.target.value === "s3" ? event.target.value : "folder"); setPlace(null); setChoice(null); setError(""); }}>
-        <option value="folder">{t(containerFolder ? "setupRestoreFolderContainer" : picked ? "setupRestoreFolderDevice" : "setupRestoreFolder")}</option>
+        <option value="folder">{containerFolder ? t("setupRestoreFolderContainer") : t("setupRestoreFolder", { context: serverComputerContext() })}</option>
         <option value="webdav">{t(BACKUP_PLACE_TARGET_LABELS.webdav)}</option>
         <option value="s3">{t(BACKUP_PLACE_TARGET_LABELS.s3)}</option>
       </AppSelect>
-      {target === "folder" && picked ? (
-        // A phone's folder is picked with its picker and shown by its name: there is no path to type.
-        <>
-          <button type="button" className={styles.secondary} disabled={busy} onClick={() => void pickFolder()}
-            data-setup-restore-choose>{t("setupRestoreChooseFolder")}</button>
-          <p className={styles.fieldHelp} data-setup-restore-device-folder>
-            {deviceFolderName(field("folder")) ? t("setupRestoreFolderPicked", { folder: deviceFolderName(field("folder")) })
-              : t("setupRestoreNoFolderPicked")}
-          </p>
-          <p className={styles.fieldHelp}>{t("setupRestoreFolderHelpDevice")}</p>
-        </>
-      ) : target === "folder" ? (
+      {target === "folder" ? (
         <>
           {syncFolders.length ? (
             <div className={own.syncFolders}>
@@ -309,7 +306,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
             </div>
           ) : null}
           {textField("folder", t("setupRestoreFolderPath"), "text", containerFolder || undefined)}
-          <p className={styles.fieldHelp}>{containerFolder ? t("setupRestoreFolderHelpContainer", { folder: containerFolder }) : t("setupRestoreFolderHelp")}</p>
+          <p className={styles.fieldHelp}>{containerFolder ? t("setupRestoreFolderHelpContainer", { folder: containerFolder, context: serverComputerContext() }) : t("setupRestoreFolderHelp")}</p>
           {canChooseServerFolder() ? (
             <button type="button" className={styles.secondary} disabled={busy} onClick={() => void pickFolder()}>{t("setupRestoreChooseFolder")}</button>
           ) : null}
@@ -348,7 +345,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
             <button key={snapshot.name} type="button" className={own.row} disabled={busy || !snapshot.readable} aria-pressed={choice === snapshot.name}
               data-chosen={choice === snapshot.name || undefined} onClick={() => setChoice(snapshot.name)} data-setup-restore-choice={snapshot.name}>
               <span>{snapshot.readable ? time(snapshot.createdAt) || snapshot.name : snapshot.name}</span>
-              <small>{snapshot.readable ? t("setupRestoreSnapshot") : t("setupRestoreUnreadable")}</small>
+              <small>{t(snapshot.readable ? "setupRestoreSnapshot" : snapshot.damaged ? "setupRestoreDamaged" : "setupRestoreUnreadable")}</small>
             </button>
           ))}
           {sealedLeft ? (
@@ -364,7 +361,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
         </div>
       ) : null}
       {errorLine}
-      {error && failureReason ? <p className={styles.fieldHelp} data-setup-restore-reason>{sayAuthLine(failureReason)}</p> : null}
+      {error && sayAuthLine(failureReason) ? <p className={styles.fieldHelp} data-setup-restore-reason>{sayAuthLine(failureReason)}</p> : null}
       {restoreProgress ? <BackupProgressLine progress={restoreProgress} /> : null}
       {place && choice ? (
         <button className={styles.primary} type="button" disabled={busy} onClick={() => void restore()} data-setup-restore-confirm>

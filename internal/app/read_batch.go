@@ -120,14 +120,16 @@ func serveReadBatch(event *core.RequestEvent) error {
 	done, beaten := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(beaten)
-		for {
-			select {
-			case <-beat.C:
-				write([]byte("\n"))
-			case <-done:
-				return
+		runGuarded(nil, "read batch beat", func() {
+			for {
+				select {
+				case <-beat.C:
+					write([]byte("\n"))
+				case <-done:
+					return
+				}
 			}
-		}
+		})
 	}()
 	turns := make(chan struct{}, readBatchAtOnce)
 	var all sync.WaitGroup
@@ -181,7 +183,10 @@ func readBatchOne(ctx context.Context, mux http.Handler, outer *http.Request, re
 	inner.RemoteAddr, inner.Host, inner.TLS = outer.RemoteAddr, outer.Host, outer.TLS
 	inner.Proto, inner.ProtoMajor, inner.ProtoMinor = outer.Proto, outer.ProtoMajor, outer.ProtoMinor
 	recorder := httptest.NewRecorder()
-	mux.ServeHTTP(recorder, inner)
+	// A defect in one read answers it as failed; the others go on (panic_guard.go).
+	if guardedError(nil, "read batch", func() error { mux.ServeHTTP(recorder, inner); return nil }) != nil {
+		return http.StatusInternalServerError, nil, nil
+	}
 	headers := map[string]string{}
 	for name, values := range recorder.Header() {
 		if !readBatchDroppedHeaders[name] && !strings.HasPrefix(name, "Access-Control-") {

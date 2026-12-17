@@ -365,7 +365,7 @@ func applyStructuralGraphMutation(
 	actorID string,
 	operations []graphOperation,
 	appendOnly bool,
-	explicitStartBlockIDs map[string]struct{},
+	explicitStartBlockIDs map[string]struct{}, placed ...*structuralPlacesNoted,
 ) (int, error) {
 	affectedParents := map[string]struct{}{}
 	containerAppended := false
@@ -390,21 +390,23 @@ func applyStructuralGraphMutation(
 			if err != nil {
 				return 0, err
 			}
-			afterID := block.AfterID
+			afterID, given, kept := block.AfterID, block.Position, ""
 			_, explicitStart := explicitStartBlockIDs[block.ID]
-			byPosition := !exists && afterID == nil && !explicitStart
-			if byPosition {
+			if !exists && afterID == nil && !explicitStart {
 				// Where a position alone puts it (content_graph_position_place.go).
-				afterID, err = byPositionPlaces.after(app, orders, owner, pageID, parentID, block.Position, deletedInBatch)
+				afterID, kept, err = byPositionPlaces.put(app, orders, owner, pageID, parentID, block, deletedInBatch)
 				if err != nil {
 					return 0, err
+				}
+				if storedBlockPlace(given) {
+					given = kept
 				}
 			}
 			projectionPosition := ""
 			appended := false
 			if !exists {
 				projectionPosition, appended, err = appendProjection.insert(
-					app, doc, owner, pageID, block.ID, parentID, afterID,
+					app, doc, owner, pageID, block.ID, parentID, afterID, kept,
 				)
 				if err != nil {
 					return 0, err
@@ -413,11 +415,6 @@ func applyStructuralGraphMutation(
 					orders.forget(parentID)
 				}
 			}
-			// A later block of this change placed by position finds this one by
-			// the position it was given, whatever place it took.
-			if byPosition {
-				byPositionPlaces.note(parentID, block.Position, block.ID)
-			}
 			if !exists && !appended {
 				if err := orders.insert(block.ID, parentID, afterID); err != nil {
 					return 0, err
@@ -425,7 +422,7 @@ func applyStructuralGraphMutation(
 				// Until the order is published below, the new row keeps its given
 				// position, so a later block of this change placed only by position
 				// follows it instead of whichever unplaced row has the largest id.
-				projectionPosition = block.Position
+				projectionPosition = given
 			} else if exists && (existing.ParentID != parentID || afterID != nil || explicitStart) {
 				// A block just appended already stands after the block it
 				// follows (2026-10-14: moved there again, every appended block
@@ -572,10 +569,8 @@ func applyStructuralGraphMutation(
 			deletedCount += len(ids)
 		}
 	}
-	for parentID := range affectedParents {
-		if err := publishStructuralOrderProjection(app, doc, owner, pageID, parentID, actorID); err != nil {
-			return 0, err
-		}
+	if err := publishStructuralOrderProjections(app, doc, owner, pageID, affectedParents, placed); err != nil {
+		return 0, err
 	}
 	if len(affectedParents) > 0 || containerAppended {
 		if err := refreshDatabaseContainerPlacements(app, owner, pageID); err != nil {

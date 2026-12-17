@@ -15,7 +15,8 @@
     "Actions": "Ενέργειες",
     "TextColor": "Χρώμα κειμένου",
     "BackgroundColor": "Χρώμα φόντου",
-    "Apps": "Εφαρμογές"
+    "Apps": "Εφαρμογές",
+    "Plugins": "Πρόσθετα σελίδων"
   },
   "itemStatus": "{{label}}, {{position}} από {{total}}. Πατήστε Enter για εισαγωγή.",
   "listStatus_one": "{{count}} διαθέσιμη εντολή μπλοκ",
@@ -27,7 +28,10 @@
   "suggested": "Προτεινόμενα",
   "newMark": "Νέο",
   "appMark": "Εφαρμογή · {{app}}",
+  "pluginMark": "Πρόσθετο σελίδας · {{app}}",
   "appBlockDescription": "Ένα μπλοκ που εμφανίζει η εφαρμογή {{app}} στο δικό της πλαίσιο.",
+  "pluginBlockDescription": "Ένα μπλοκ που εμφανίζει η εφαρμογή {{app}} στο δικό της πλαίσιο.",
   "appActionDescription": "Εκτελεί εδώ μια ενέργεια της εφαρμογής {{app}}.",
+  "pluginActionDescription": "Εκτελεί εδώ μια ενέργεια της εφαρμογής {{app}}.",
   "betaMark": "Βήτα"
 }

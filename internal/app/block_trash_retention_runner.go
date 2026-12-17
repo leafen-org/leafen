@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -48,7 +49,7 @@ func (runner *recoverableBlockTrashRetentionRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "block trash retention runner", runner.done, runner.run)
 }
 
 func (runner *recoverableBlockTrashRetentionRunner) Shutdown(ctx context.Context) error {
@@ -129,59 +130,25 @@ func (runner *recoverableBlockTrashRetentionRunner) runTurn(ctx context.Context)
 		return -1, err
 	}
 	now := runner.clock.now().UTC().UnixMilli()
-	deleted := int64(0)
-	rowTrashDeleted, templateTrashDeleted := int64(0), int64(0)
-	rowPageContentLeft := false
-	nextDue := sql.NullInt64{}
-	err = runner.app.RunInTransaction(func(txApp core.App) error {
-		var err error
-		deleted, err = purgeExpiredRecoverableBlockTrashSlice(txApp, now)
-		if err != nil {
-			return err
-		}
-		rowTrashDeleted, err = deleteExpiredDatabaseRowTrashSlice(txApp, now)
-		if err != nil {
-			return err
-		}
-		templateTrashDeleted, err = holdExpiredDatabaseTemplateTrashSlice(txApp, now)
-		if err != nil {
-			return err
-		}
-		rowPageContentLeft, err = cleanRowPageContentSlice(txApp)
-		if err != nil {
-			return err
-		}
-		// What a legal hold keeps is looked at again within the longest wait.
-		// Each trash's next end is its first entry in expiry order that may
-		// go, read along its expiry index and stopped there, a hold judged
-		// for the entries up to it only, not every entry of the trash after
-		// each deletion (2026-11-18: the block trash; then the rows' and the
-		// templates').
-		return txApp.DB().NewQuery(`
-			SELECT MIN([[expires_at]]) FROM (
-				SELECT * FROM (
-					SELECT [[tombstone]].[[expires_at]]
-					FROM {{leafen_block_trash_tombstones}} AS [[tombstone]]
-					WHERE NOT EXISTS (
-						SELECT 1 FROM {{leafen_database_container_trash}} AS [[trash]]
-						WHERE [[trash]].[[root_block_id]] = [[tombstone]].[[root_block_id]]
-							AND [[trash]].[[kind]] = 'source'
-					) AND NOT ` + legalHoldRetainsPageSQL("[[tombstone]].[[page_id]]", "[[tombstone]].[[workspace_id]]") + `
-					ORDER BY [[tombstone]].[[expires_at]] LIMIT 1
-				)
-				UNION ALL
-				SELECT * FROM (
-					SELECT [[row_trash]].[[expires_at]] FROM {{leafen_database_row_trash}} AS [[row_trash]]
-					INDEXED BY [[idx_leafen_database_row_trash_expiry]]
-					WHERE [[row_trash]].[[deleting]] = 0
-						AND NOT ` + databaseRowTrashHeldSQL("[[row_trash]].[[root_row_id]]") + `
-					ORDER BY [[row_trash]].[[expires_at]] LIMIT 1
-				)
-				UNION ALL
-				` + databaseTemplateTrashDueSQL + `
-			)
-		`).WithContext(ctx).Row(&nextDue)
-	})
+	// Each kind's items go in transactions of their own, one that fails
+	// resting alone (block_trash_purge.go).
+	deleted, err := purgeExpiredRecoverableBlockTrashSlice(runner.app, now)
+	if err != nil {
+		return -1, err
+	}
+	rowTrashDeleted, err := deleteExpiredDatabaseRowTrashSlice(runner.app, now)
+	if err != nil {
+		return -1, err
+	}
+	templateTrashDeleted, err := holdExpiredDatabaseTemplateTrashSlice(runner.app, now)
+	if err != nil {
+		return -1, err
+	}
+	rowPageContentLeft, err := cleanRowPageContentSlice(runner.app)
+	if err != nil {
+		return -1, err
+	}
+	nextDue, err := trashRetentionNextDue(ctx, runner.app)
 	if err != nil {
 		return -1, err
 	}
@@ -201,14 +168,52 @@ func (runner *recoverableBlockTrashRetentionRunner) runTurn(ctx context.Context)
 	}
 	// A database page queued for cleanup by a row deletion that did not wake
 	// the runner is cleared within this wait.
-	if !nextDue.Valid {
-		return rowPageContentCleanupWait, nil
+	wait := rowPageContentCleanupWait
+	if nextDue.Valid {
+		wait = min(wait, time.Duration(nextDue.Int64-now)*time.Millisecond)
 	}
-	wait := time.Duration(nextDue.Int64-now) * time.Millisecond
 	if wait <= 0 {
 		return 0, nil
 	}
-	return min(wait, rowPageContentCleanupWait), nil
+	return trashRetentionRests(runner.app).wait(wait, time.Now()), nil
+}
+
+// trashRetentionNextDue is when the next block, database row or template in
+// the trash may go, the resting ones left out. What a legal hold keeps is
+// looked at again within the longest wait. Each trash's next end is its first
+// entry in expiry order that may go, read along its expiry index and stopped
+// there, a hold judged for the entries up to it only, not every entry of the
+// trash after each deletion (2026-11-18: the block trash; then the rows' and
+// the templates').
+func trashRetentionNextDue(ctx context.Context, app core.App) (sql.NullInt64, error) {
+	due, params := sql.NullInt64{}, dbx.Params{}
+	err := app.DB().NewQuery(`
+		SELECT MIN([[expires_at]]) FROM (
+			SELECT * FROM (
+				SELECT [[tombstone]].[[expires_at]]
+				FROM {{leafen_block_trash_tombstones}} AS [[tombstone]]
+				WHERE NOT EXISTS (
+					SELECT 1 FROM {{leafen_database_container_trash}} AS [[trash]]
+					WHERE [[trash]].[[root_block_id]] = [[tombstone]].[[root_block_id]]
+						AND [[trash]].[[kind]] = 'source'
+				) AND NOT ` + legalHoldRetainsPageSQL("[[tombstone]].[[page_id]]", "[[tombstone]].[[workspace_id]]") +
+		trashRetentionLeftOut(app, trashRetentionBlock, "[[tombstone]].[[root_block_id]]", params) + `
+				ORDER BY [[tombstone]].[[expires_at]] LIMIT 1
+			)
+			UNION ALL
+			SELECT * FROM (
+				SELECT [[row_trash]].[[expires_at]] FROM {{leafen_database_row_trash}} AS [[row_trash]]
+				INDEXED BY [[idx_leafen_database_row_trash_expiry]]
+				WHERE [[row_trash]].[[deleting]] = 0
+					AND NOT ` + databaseRowTrashHeldSQL("[[row_trash]].[[root_row_id]]") +
+		trashRetentionLeftOut(app, trashRetentionRow, "[[row_trash]].[[root_row_id]]", params) + `
+				ORDER BY [[row_trash]].[[expires_at]] LIMIT 1
+			)
+			UNION ALL
+			` + databaseTemplateTrashDueSQL(trashRetentionLeftOut(app, trashRetentionTemplate, "[[state]].[[template_id]]", params)) + `
+		)
+	`).Bind(params).WithContext(ctx).Row(&due)
+	return due, err
 }
 
 const rowPageContentCleanupWait = 15 * time.Minute

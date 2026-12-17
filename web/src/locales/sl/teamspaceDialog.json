@@ -52,6 +52,7 @@
     "left": "Zapustili ste ekipni prostor",
     "joinedName": "Pridružili ste se: {{name}}",
     "leftName": "Zapustili ste: {{name}}",
+    "leftKeptByGroups": "Še vedno ste v {{name}} prek skupine {{groupNames}}.",
     "duplicated": "Ekipni prostor je podvojen"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Vsi v delovnem prostoru so v privzetem ekipnem prostoru, zato iz njega ni mogoče odstraniti nikogar.",
     "lastOwner": "Ekipni prostor mora imeti vsaj enega lastnika. Najprej določite nekoga drugega za lastnika.",
     "defaultRequired": "Delovni prostor mora ohraniti vsaj en privzeti ekipni prostor.",
-    "conflict": "Ekipni prostor se je medtem spremenil. Preverite ga in poskusite znova."
+    "conflict": "Ekipni prostor se je medtem spremenil. Preverite ga in poskusite znova.",
+    "membersDenied": "Ne morete spremeniti članov tega ekipnega prostora. Obrnite se na enega od njegovih lastnikov.",
+    "archiveDenied": "Samo lastniki tega ekipnega prostora ga lahko arhivirajo ali obnovijo. Obrnite se na enega od njih.",
+    "defaultDenied": "Samo lastnik delovnega prostora, ki ima v lasti ta ekipni prostor, ga lahko nastavi za privzeti ekipni prostor.",
+    "accessDenied": "Samo lastniki tega ekipnega prostora lahko spremenijo njegovo raven dostopa. Obrnite se na enega od njih.",
+    "settingsDenied": "Ne morete spremeniti nastavitev tega ekipnega prostora ali ga izbrisati. Obrnite se na enega od njegovih lastnikov.",
+    "joinDenied": "Temu ekipnemu prostoru se ne morete pridružiti neposredno. Obrnite se na enega od njegovih lastnikov.",
+    "requestDenied": "Ta ekipni prostor ne sprejema prošenj za pridružitev.",
+    "leaveDenied": "V ta ekipni prostor ste vključeni prek skupine, zato ne morete izstopiti."
   },
   "memberList": {
     "search": "Iskanje članov",

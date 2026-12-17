@@ -23,6 +23,7 @@ import (
 // device-code` give a one-time code. Each code signs one device in, once,
 // and a sign-out is a sign-out.
 func TestAdministratorGetsBackIn(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the check starts the server program; skipped with -short")
 	}

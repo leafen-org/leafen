@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -18,7 +19,7 @@ import (
 // processes on one folder each kept their own live copy of a page, so a line
 // typed through one landed under another heading once both wrote, and both
 // ran the backup schedule and the replica). A server — `serve`, or the
-// desktop or phone app's own (local_owner.go) — holds a lock file in the
+// desktop app's own (local_owner.go) — holds a lock file in the
 // folder for as long as it runs, taken before anything in the folder is
 // opened or moved; a second one stops there and says so (2026-12-09: a
 // `serve` on the app's folder ran beside the app's own server, which took no
@@ -26,6 +27,11 @@ import (
 // serves its data, startup_recovery.go). Commands that read or copy the data
 // beside a running server (backup, doctor, mcp) take no lock.
 const serverDataLockName = ".leafen-serve.lock"
+
+// serverDataLockWait is how long a start asks for the lock before it says
+// another server has the folder: a command looking whether one does holds it
+// for a moment itself (dataFolderServed).
+const serverDataLockWait = time.Second
 
 var errServerDataInUse = errors.New("another Leafen server is serving it; stop that one first, or give this one its own folder with --dir")
 
@@ -42,19 +48,29 @@ func registerServerDataLock(pb *pocketbase.PocketBase) {
 	pb.OnBootstrap().Bind(&hook.Handler[*core.BootstrapEvent]{
 		Id: "leafenServerDataLock",
 		// Right after the retired-data refusal, which leaves such a folder
-		// as it is, and before the database opens or a restore moves in.
+		// as it is, and before the database opens. A start with something
+		// left for it took it before that (beginStartWork).
 		Priority: -998,
 		Func: func(event *core.BootstrapEvent) error {
 			makeContainerTempDir()
 			// The app's own server is marked before it starts (EnableLocalOwner).
 			if processServes(event.App) {
-				if err := holdServerDataLock(event.App.DataDir()); err != nil {
-					return fmt.Errorf("the data folder %s: %w%s", event.App.DataDir(), err, folderRefusalSaid(err))
+				if err := takeServerDataLock(event.App); err != nil {
+					return err
 				}
 			}
 			return event.Next()
 		},
 	})
+}
+
+// takeServerDataLock takes the folder's lock for a server's start, or says
+// why that can't go on.
+func takeServerDataLock(app core.App) error {
+	if err := holdServerDataLock(app.DataDir()); err != nil {
+		return fmt.Errorf("the data folder %s: %w%s", app.DataDir(), err, folderRefusalSaid(err))
+	}
+	return nil
 }
 
 // folderRefusalSaid is what a folder the system refused a write in adds to
@@ -82,7 +98,12 @@ func holdServerDataLock(dataDir string) error {
 	if err != nil {
 		return err
 	}
-	_, held, err := tryExclusiveBackupFileLock(file)
+	held := false
+	for asked := time.Now(); ; time.Sleep(20 * time.Millisecond) {
+		if _, held, err = tryExclusiveBackupFileLock(file); err != nil || held || time.Since(asked) > serverDataLockWait {
+			break
+		}
+	}
 	if err != nil || !held {
 		_ = file.Close()
 		if err == nil {

@@ -1,6 +1,7 @@
 "use client";
 
 import { pageHref } from "@/lib/navigation";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 import { inlineDatabaseAddressPage } from "@/lib/inlineDatabaseAddress";
 import {
   spansToPlainText,
@@ -175,6 +176,11 @@ export function databaseViewLink(databaseId: string, viewId: string) {
   const url = new URL(serverUrl(pageHref(databaseId)));
   url.searchParams.set("v", viewId);
   return url.toString();
+}
+
+/** A view's link on a list of its own, "내 작업" ("tasks") or People (any other): the list's address with the view. */
+export function listViewLink(list: boolean | "tasks", viewId: string) {
+  return `${serverUrl(pagesAddress(list === "tasks" ? "/my-tasks" : "/people"))}?v=${encodeURIComponent(viewId)}`;
 }
 
 /** A template's empty body's line: a touch screen's says to tap there. */

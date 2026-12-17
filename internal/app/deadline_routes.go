@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -27,7 +26,7 @@ const deadlineStatesLimit = 200
 func registerDeadlineRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+deadlineNoticeListPath, readDeadlineNotices)
 	event.Router.POST(apiRoot+deadlineNoticeAcknowledgePath, acknowledgeDeadlineNotice)
-	event.Router.POST(apiRoot+deadlineNoticeStatesPath, readDeadlineNoticeStates).Bind(apis.BodyLimit(32 << 10))
+	event.Router.POST(apiRoot+deadlineNoticeStatesPath, readDeadlineNoticeStates).Bind(requestBodyLimit(32 << 10))
 }
 
 // deadlineNoticeView is a notice as someone who can open its item sees it.

@@ -7,6 +7,6 @@
    still pointer, until it moves. Only their look waits: a press there still
    reaches them, and takes the wait away. */
 [data-hover-held] [data-page-header-controls]:not(:has([aria-expanded="true"], [data-backlinks-open="true"])),
-:root:is([data-pointer-still="closed"], [data-pointer-still="came"]) [data-native-page-cover]:not([data-menu-open="true"], [data-repositioning="true"]) [data-cover-actions] {
+[data-native-page-cover]:is([data-pointer-still="closed"], [data-pointer-still="came"]):not([data-menu-open="true"], [data-repositioning="true"]) [data-cover-actions] {
   opacity: 0 !important;
 }

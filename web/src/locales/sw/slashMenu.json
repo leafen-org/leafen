@@ -15,7 +15,8 @@
     "Actions": "Vitendo",
     "TextColor": "Rangi ya maandishi",
     "BackgroundColor": "Rangi ya usuli",
-    "Apps": "Programu"
+    "Apps": "Programu",
+    "Plugins": "Programu-ongezo za kurasa"
   },
   "itemStatus": "{{label}}, {{position}} kati ya {{total}}. Bonyeza Enter ili kuingiza.",
   "listStatus_one": "Amri {{count}} ya bloku inapatikana",
@@ -27,7 +28,10 @@
   "suggested": "Mapendekezo",
   "newMark": "Mpya",
   "appMark": "Programu · {{app}}",
+  "pluginMark": "Kiongezi cha ukurasa · {{app}}",
   "appBlockDescription": "Bloku inayoonyeshwa na programu ya {{app}} katika fremu yake yenyewe.",
+  "pluginBlockDescription": "Bloku inayoonyeshwa na programu ya {{app}} katika fremu yake yenyewe.",
   "appActionDescription": "Hufanya kitendo cha {{app}} hapa.",
+  "pluginActionDescription": "Hufanya kitendo cha {{app}} hapa.",
   "betaMark": "Beta"
 }

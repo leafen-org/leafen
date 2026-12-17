@@ -34,6 +34,7 @@
       "undo": "Pemulihan server diurungkan pada {{when}}.",
       "takeover": "Server siaga atau replika mengambil alih data server pada {{when}}.",
       "move": "Data server lain dipindahkan ke server ini pada {{when}}.",
+      "reset": "Pemilik server mengatur ulang server menjadi server kosong pada {{when}}.",
       "unknown": "Data server berubah pada {{when}}: dipulihkan dari cadangan atau diganti dengan data server lain."
     },
     "causeUnread": "Server dipulihkan dari cadangan atau diganti dengan server lain.",
@@ -67,7 +68,9 @@
   "heldNotice": "Tidak tersimpan · Halaman ini memuat istilah yang diblokir organisasi Anda",
   "heldShowNotice": "Tampilkan pemberitahuan",
   "lockRefusedKept": "Perubahan yang dibuat di sini dan tidak dapat dikirim telah dihapus. Salin apa yang Anda tulis untuk menyimpannya.",
+  "lockRefusedFormHeld": "Perubahan Anda pada formulir masih ada di pembuat formulirnya. Setelah kunci dilepas, perubahan disimpan begitu Anda mengubah formulir lagi atau membuka halaman lain.",
   "unsavedChanges": "Perubahan Anda tidak dapat disimpan di perangkat ini dan belum tersimpan. Biarkan tab ini tetap terbuka — perubahan akan dikirim lagi setelah server atau perangkat ini dapat menerimanya.",
+  "storeUnread": "Yang tersimpan di perangkat ini tidak dapat dibaca saat ini · Perubahan baru langsung disimpan ke server, dan yang tersimpan di sini akan dikirim begitu dapat dibaca",
   "copyRefusedEdits": "Salin",
   "refusedEditsCopied": "Halaman disalin sebagaimana adanya di sini",
   "refusedEditsNotCopied": "Tidak dapat menyalin halaman sebagaimana adanya di sini",
@@ -91,6 +94,14 @@
     "retryHint": "Tekan untuk mencoba menghubungkan sekarang",
     "heldLabel": "Tidak tersimpan",
     "heldHint": "Tekan untuk melihat pemberitahuan lagi"
+  },
+  "unsavedMark": {
+    "saving": "Menyimpan...",
+    "lateIn_other": "Belum tersimpan. Mengirim ulang dalam {{count}} detik.",
+    "lateNow": "Belum tersimpan. Mengirim ulang sekarang.",
+    "tip_other": "{{count}} edit disimpan di perangkat ini dan akan tersimpan begitu server menerimanya.",
+    "retryHint": "Tekan untuk mengirim sekarang",
+    "notice_other": "{{count}} edit belum tersimpan · Disimpan di perangkat ini dan dikirim ulang sampai tersimpan"
   },
   "offlineMark": {
     "title": "Tidak ada koneksi ke server",

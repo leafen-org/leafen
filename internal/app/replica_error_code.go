@@ -18,6 +18,8 @@ func replicationErrorCode(err error) string {
 		return errorCodeReplicaOwnedElsewhere
 	case errors.Is(err, errReplicaMissing), errors.Is(err, errStandbyReplicaUnreadable):
 		return errorCodeReplicaUnavailable
+	case errors.Is(err, errReplicaPlaceSilent):
+		return errorCodeScheduledBackupPlaceUnreachable
 	case errors.Is(err, errSchemaHistoryBeforeBaseline):
 		return errorCodeDataBeforeSchemaBaseline
 	}

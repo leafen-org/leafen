@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul-documenten",
-    "description": "Opent Hangul-documenten (HWP en HWPX) op pagina's om ze te lezen en te bewerken zonder Hancom Office, en slaat ze op in hun eigen formaat.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul-documenten",
-          "newFiles": {
-            "0": {
-              "name": "Hangul-document"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Importtoolbox",
     "description": "Verplaatst spaces en notities uit andere tools naar Leafen via het plan en het rapport van de migratie: Confluence, Evernote, Logseq, SiYuan, Obsidian-vaults en Markdown-exports.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API-token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul-documenten",
+    "description": "Opent Hangul-documenten (HWP en HWPX) op pagina's om ze te lezen en te bewerken zonder Hancom Office, en slaat ze op in hun eigen formaat.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul-documenten",
+          "newFiles": {
+            "0": {
+              "name": "Hangul-document"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Wat op mij wacht",
-        "description": "Aanvragen die op jouw beslissing wachten."
+        "description": "Aanvragen waar de persoon nog over moet beslissen, 50 per keer: geef nextCursor als cursor voor de volgende."
       },
       "overview": {
         "name": "Overzicht"
+      },
+      "more": {
+        "name": "Meer"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Mail",
-    "description": "Je mailbox op de mailserver van je organisatie of in Gmail: de inbox, elk bericht en de mail die je verstuurt nadat je die hebt goedgekeurd — met een melding wanneer er nieuwe mail binnenkomt.",
+    "description": "Je mailbox op de mailserver van je organisatie of in Gmail: de inbox en je andere mappen, elk bericht en de mail die je verstuurt nadat je die hebt goedgekeurd — met een melding wanneer er nieuwe mail binnenkomt.",
     "settings": {
       "imap": {
         "name": "Inkomende mailserver (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Inbox",
-        "description": "De nieuwste berichten in de inbox van de persoon."
+        "description": "De nieuwste berichten in de inbox van de persoon, of in een van hun andere mappen."
+      },
+      "folders": {
+        "name": "Mappen",
+        "description": "De mailmappen van de persoon — inbox, verzonden mail, concepten, spam, prullenbak, de eigen mappen en Gmail-labels — elk met de eigen functie en de id die inbox en read als folder nemen; een antwoord met next bevat maar een deel: geef next terug als cursor voor de rest."
       },
       "read": {
         "name": "Bericht lezen",
-        "description": "De tekst van één bericht, gemarkeerd als gelezen."
+        "description": "De tekst van één bericht, uit de inbox of een andere map, gemarkeerd als gelezen."
       },
       "send": {
         "name": "E-mail sturen",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "WebDAV-drive",
     "description": "Opent de pagina's en bestanden van Leafen als mappen in Finder, Windows Verkenner en Office via WebDAV, met een plek voor je eigen en gedeelde bestanden.",
     "surfaces": {
       "importSources": {

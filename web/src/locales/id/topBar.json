@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "Server ini tidak mengirim email, jadi teruskan tautan undangan dengan \"Salin tautan undangan\" di barisnya.",
     "inviteMailNoLinkDetail": "Server ini tidak memiliki alamat publik, sehingga emailnya tidak berisi tautan: teruskan tautan dengan \"Salin tautan undangan\" di barisnya.",
     "inviteMailLimitedDetail": "Melebihi batas email undangan, sehingga tidak ada email yang terkirim: teruskan tautan undangan dengan \"Salin tautan undangan\" di barisnya.",
+    "inviteMailLaterDetail": "Melebihi batas email undangan, jadi email dikirim lebih lambat, sekitar {{time}}. Agar mereka dapat dihubungi lebih cepat, teruskan tautan undangan dengan “Salin tautan undangan” di baris mereka.",
     "inviteMailFailedDetail": "Email undangan tidak dapat dikirim, jadi teruskan tautan undangan dengan \"Salin tautan undangan\" di barisnya."
   },
   "user": "Pengguna",
@@ -103,7 +104,7 @@
     "unknown": "Bagikan atau publikasikan ke web"
   },
   "landingBanner": {
-    "text": "Anggota baru ruang kerja mulai dari halaman ini",
+    "text": "Orang yang Anda undang akan melihat halaman ini terlebih dahulu",
     "change": "Ubah halaman"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "Hanya terbuka di komputer ini; belum ada orang lain yang bisa melihatnya.",
+    "loopback_away": "Hanya terbuka di komputer tempat Leafen berjalan; orang lain belum dapat melihatnya.",
     "home": "Hanya terbuka di jaringan ini; belum ada orang di luar yang bisa melihatnya."
   },
   "requestEdit": "Minta akses edit",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "Tidak dapat menemukan halaman ini.",
   "editRequest_failed": "Permintaan tidak terkirim. Coba lagi.",
   "guestInviteNeedsApproval": "Hanya pemilik ruang kerja yang dapat mengundang tamu. Minta pemilik untuk menambahkannya.",
-  "requestGuestInvite": "Minta pemilik",
-  "guestInviteRequested": "Meminta pemilik mengundang {{name}}",
+  "guestInviteRequested": "Meminta akses untuk {{name}}",
   "inviteFailed": "Gagal memproses undangan",
   "inviteFailedOk": "OKE",
   "email": "Diundang via email",
   "emailNotSent": "Email tidak terkirim",
+  "emailLater": "Email dikirim sekitar {{time}}",
   "emailNoLink": "Email tidak memiliki tautan",
   "fullAccessDescription": "Edit, sarankan, beri komentar, dan bagikan",
   "canEditDescription": "Edit, sarankan, dan beri komentar",
@@ -262,8 +264,10 @@
   "discardInviteTitle": "Buang perubahan yang belum disimpan?",
   "discardInvite": "Ya",
   "keepInvite": "Batalkan",
-  "appManaged": "Dikelola oleh aplikasi",
-  "openApp": "Buka aplikasi",
+  "appManaged": "Dikelola oleh plugin",
+  "platformManaged": "Dikelola oleh aplikasi",
+  "openApp": "Buka plugin",
+  "platformOpen": "Buka aplikasi",
   "copiedRestrictedPageLink": "Tautan disalin. Hanya orang yang sudah memiliki akses yang dapat membukanya.",
   "copiedPageLinkWebLinkOn": "Tautan disalin. Hanya orang yang sudah memiliki akses yang dapat membukanya — untuk tautan publik, gunakan Salin tautan di Bagikan.",
   "copiedPrivatePageLink": "Tautan disalin. Hanya Anda yang dapat membukanya sampai halaman ini dibagikan.",
@@ -354,5 +358,35 @@
   "shareOffline": {
     "title": "Tidak ada koneksi ke server",
     "body": "Berbagi dan publikasi dapat diubah setelah Anda terhubung kembali."
+  },
+  "splitBand": {
+    "blockMove": "Perpindahan antara halaman ini dan {{other}} gagal dan tidak dapat diurungkan, sehingga administrator server membiarkannya apa adanya.",
+    "workspaceMove": "Memindahkan halaman ini ke ruang kerja lain gagal dan tidak dapat diurungkan, sehingga administrator server membiarkannya apa adanya.",
+    "blockMoveGivenUp": "Gagal memindahkan blok antara halaman ini dan {{other}}, dan tidak semua blok dapat dikembalikan. Bloknya tetap seperti ini:",
+    "blockCopyGivenUp": "Gagal menyalin blok ke halaman ini, dan tidak semua blok yang disalin dapat dihapus. Yang tersisa:",
+    "moveStopped": "Pemindahan gagal, dan tidak semua dapat dikembalikan. Masih tersisa di akhir {{place}}: {{parts}}",
+    "copyStopped": "Penyalinan gagal, dan tidak semua yang disalin dapat dihapus. Masih tersisa di {{place}}: {{parts}}",
+    "side": "Di {{place}}: {{parts}}",
+    "sideLast": "Di akhir {{place}}: {{parts}}",
+    "otherPage": "halaman lain",
+    "otherWorkspace": "ruang kerja lain",
+    "untitledPage": "Halaman baru",
+    "untitledWorkspace": "Ruang kerja tanpa judul",
+    "databaseGroup": "{{parts}} dari “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} dari database",
+    "part": {
+      "blocks_other": "{{count}} blok",
+      "database": "database itu sendiri",
+      "views_other": "{{count}} tampilan",
+      "properties_other": "{{count}} properti",
+      "rows_other": "{{count}} baris",
+      "databaseParts_other": "{{count}} bagian lain",
+      "pages": "halaman",
+      "content": "konten halaman",
+      "comments": "komentar",
+      "databases": "database",
+      "files": "file",
+      "other": "catatan lain"
+    }
   }
 }

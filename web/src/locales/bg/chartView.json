@@ -31,8 +31,6 @@
     "donut": "Поничка",
     "number": "Число"
   },
-  "dateRangeDays_one": "{{count}} ден",
-  "dateRangeDays_other": "{{count}} дни",
   "empty": "Празно",
   "legend": "Легенда",
   "missingProperty": "запазеното свойство",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Все още няма какво да се покаже на диаграма",
   "noGroupPropertyDesc": "Добавете свойство от тип избор, статус, лице, отметка, дата, число или текст, за да групирате тази диаграма.",
   "total": "Общо",
+  "donutCenterNames": {
+    "sum": "Сума: {{property}}",
+    "average": "Средно: {{property}}",
+    "median": "Медиана: {{property}}",
+    "min": "Минимум: {{property}}",
+    "max": "Максимум: {{property}}",
+    "unique": "Уникални: {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} не може да се изчисли от {{property}}. Изберете съвместимо свойство или изчисление.",
   "unsupportedAggregateTitle": "Това изчисление на диаграмата не е налично",
   "untitledProperty": "Без заглавие",
@@ -214,7 +220,7 @@
   "pictureFileName": "Диаграма",
   "editChart": "Редактиране на диаграма",
   "chartSettings": "Настройки на диаграмата",
-  "valueOfProperty": "{{aggregate}} на {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} на {{property}}",
   "dateBy": {
     "relative": "Относително",

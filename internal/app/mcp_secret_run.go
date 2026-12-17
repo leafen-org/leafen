@@ -71,12 +71,12 @@ func runMCPSecret(ctx context.Context, out io.Writer, entry mcpCallEntry, call m
 			Text string `json:"text"`
 		} `json:"content"`
 		Structured *nativeOperationResult `json:"structuredContent"`
-		IsError    bool                   `json:"isError"`
 	}{}
 	if err := json.Unmarshal(result, &answer); err != nil {
 		return errors.New("Leafen's answer couldn't be read")
 	}
-	if answer.IsError || answer.Structured == nil {
+	// An operation that failed has its status and body; a call refused before it has words alone.
+	if answer.Structured == nil {
 		said := []string{}
 		for _, part := range answer.Content {
 			said = append(said, part.Text)

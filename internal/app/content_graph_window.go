@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -72,6 +73,8 @@ type graphWindowRead struct {
 	onlyRows  []string
 	databases bool
 	blocks    bool
+	// onlyBlocks, with blocks, keeps its blocks to those (graphChangedParts.OnlyBlocks).
+	onlyBlocks []string
 	// trashed is an inline database alone in the trash the page shows too (content_graph_trashed_database.go).
 	trashed *graphTrashedDatabase
 	only    graphOnlyDatabases
@@ -90,6 +93,27 @@ func (window *graphWindowRead) from(part string) ([]string, bool) {
 		return window.after.keys, true
 	}
 	return nil, true
+}
+
+// blocksIndex is the index the blocks part reads by: the page's order, or
+// none when it reads some blocks alone (onlyBlocksSQL), found by their IDs —
+// the order's index went through all of a long page's blocks for them.
+func (window *graphWindowRead) blocksIndex() string {
+	if window.onlyBlocks != nil {
+		return ""
+	}
+	return "INDEXED BY [[idx_leafen_blocks_page_order]]"
+}
+
+// onlyBlocksSQL is the condition keeping the blocks part to onlyBlocks,
+// bound in the window's params, when it has them.
+func (window *graphWindowRead) onlyBlocksSQL() string {
+	if window.onlyBlocks == nil {
+		return "1"
+	}
+	ids, _ := json.Marshal(window.onlyBlocks)
+	window.params["onlyBlocks"] = string(ids)
+	return "[[block]].[[id]] IN (SELECT [[value]] FROM json_each({:onlyBlocks}))"
 }
 
 // read runs a part's query, which selects k1 to k3 and the payload, given
@@ -273,6 +297,7 @@ func readContentGraphWindow(
 	if changed != nil {
 		window.onlyRows = append([]string{}, changed.OnlyRows...)
 		window.databases, window.blocks = changed.Databases, changed.PageBlocks
+		window.onlyBlocks = changed.OnlyBlocks
 	}
 	if keys, read := window.from(graphWindowBlocks); read {
 		trashed.readBlock(window, keys)
@@ -293,8 +318,9 @@ func readContentGraphWindow(
 						ELSE json([[block]].[[content]])
 					END
 				) AS [[payload]]
-			FROM {{leafen_blocks}} [[block]] INDEXED BY [[idx_leafen_blocks_page_order]]
-			WHERE [[block]].[[owner]] = {:owner} AND [[block]].[[page_id]] = {:pageId} AND `+only.containers("[[block]].[[id]]")+` AND /*after*/
+			FROM {{leafen_blocks}} [[block]] `+window.blocksIndex()+`
+			WHERE [[block]].[[owner]] = {:owner} AND [[block]].[[page_id]] = {:pageId} AND `+only.containers("[[block]].[[id]]")+`
+				AND `+window.onlyBlocksSQL()+` AND /*after*/
 			ORDER BY [[block]].[[parent_id]], [[block]].[[position]], [[block]].[[id]]
 			LIMIT {:limit}
 		`, []string{"[[block]].[[parent_id]]", "[[block]].[[position]]", "[[block]].[[id]]"}, keys, nil); err != nil {

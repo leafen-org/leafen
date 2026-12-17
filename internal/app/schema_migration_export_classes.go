@@ -29,19 +29,42 @@ import (
 // table needs a place in, keep the same rule (deletion_inventories_start.go).
 
 // applyProductMigrations applies the pending migrations in the transaction
-// it's given: on a new database the schema baseline first, which makes
-// nearly every table at once.
-func applyProductMigrations(txApp core.App, pending []productMigration, fresh bool) error {
+// it's given: on a new database the new data folders' baseline first, which
+// holds them all in one step (schema_baseline_fresh.go), or else the schema
+// baseline, which makes nearly every table at once. It says whether the
+// new data folders' baseline held them all and checked them over what they
+// left, so they needn't be checked again.
+func applyProductMigrations(txApp core.App, pending []productMigration, fresh bool) (bool, error) {
 	made, err := newMigrationMadeTables(txApp, fresh)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if err := ensureProductMigrationsTable(txApp); err != nil {
-		return err
+		return false, err
 	}
 	if err := made.note(txApp, "the migration ledger"); err != nil {
-		return err
+		return false, err
 	}
+	if fresh {
+		held, err := applySchemaFreshBaseline(txApp, pending)
+		if err != nil {
+			return false, err
+		}
+		if held > 0 {
+			if err := made.note(txApp, fmt.Sprintf("the new data folders' schema baseline, migrations %d to %d", pending[0].version, pending[held-1].version)); err != nil {
+				return false, err
+			}
+			if held == len(pending) {
+				return true, made.classified(txApp)
+			}
+			pending = pending[held:]
+		}
+	}
+	return false, applyEachProductMigration(txApp, pending, made)
+}
+
+// applyEachProductMigration runs the pending migrations one by one.
+func applyEachProductMigration(txApp core.App, pending []productMigration, made *migrationMadeTables) error {
 	for _, migration := range pending {
 		if migration.up != nil {
 			if err := migration.up(txApp); err != nil {

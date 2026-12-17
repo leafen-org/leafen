@@ -25,7 +25,10 @@
     "deletedForever": "Șters definitiv",
     "couldntDelete": "Nu s-a putut șterge pagina",
     "couldntRestore": "Nu s-a putut restabili pagina",
-    "deletingAlready": "Această pagină este deja în curs de ștergere definitivă. Va dispărea din coșul de gunoi după finalizare."
+    "deletingAlready": "Această pagină este deja în curs de ștergere definitivă. Va dispărea din coșul de gunoi după finalizare.",
+    "restoredMeanwhile": "Această pagină a fost restaurată între timp în altă parte, așa că nu a fost ștearsă pentru totdeauna.",
+    "databaseGoneMeanwhile": "Această bază de date a fost ștearsă definitiv în altă parte sau ți-a fost închisă între timp.",
+    "databaseRestoredMeanwhile": "Această bază de date a fost restaurată între timp în altă parte, așa că nu a fost ștearsă pentru totdeauna."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} a mutat această pagină în coșul de gunoi {{when}}.",

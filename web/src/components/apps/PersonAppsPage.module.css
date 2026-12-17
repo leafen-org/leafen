@@ -1,4 +1,4 @@
-/* "앱" (/apps): the apps a person may open and those they may ask for or add. */
+/* "앱" (/apps): the apps a person may use, and for the server's administrator the way to add one. */
 .page {
   display: flex;
   flex-direction: column;
@@ -27,29 +27,13 @@
   width: min(360px, 100%);
 }
 
-.ask {
+/* The title, and for the server's administrator "앱 추가" at its end. */
+.head {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.ask textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 7px 9px;
-  border: 0; box-shadow: var(--name-field-ring);
-  border-radius: 6px;
-  background: var(--name-field-bg);
-  color: var(--text-default);
-  font: inherit;
-  font-size: 13px;
-}
-
-.askActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 @media (max-width: 599px) {

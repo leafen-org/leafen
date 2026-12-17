@@ -31,8 +31,6 @@
     "donut": "ਡੋਨਟ",
     "number": "ਸੰਖਿਆ"
   },
-  "dateRangeDays_one": "{{count}} ਦਿਨ",
-  "dateRangeDays_other": "{{count}} ਦਿਨ",
   "empty": "ਖਾਲੀ",
   "legend": "ਚਾਰਟ ਲੈਜੈਂਡ",
   "missingProperty": "ਸੰਭਾਲੀ ਵਿਸ਼ੇਸ਼ਤਾ",
@@ -42,6 +40,14 @@
   "noGroupProperty": "ਹਾਲੇ ਚਾਰਟ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ",
   "noGroupPropertyDesc": "ਇਸ ਚਾਰਟ ਨੂੰ ਗਰੁੱਪ ਕਰਨ ਲਈ ਚੋਣ, ਸਥਿਤੀ, ਵਿਅਕਤੀ, ਚੈੱਕਬਾਕਸ, ਤਾਰੀਖ, ਸੰਖਿਆ ਜਾਂ ਟੈਕਸਟ ਵਿੱਚੋਂ ਕੋਈ ਵਿਸ਼ੇਸ਼ਤਾ ਸ਼ਾਮਲ ਕਰੋ।",
   "total": "ਕੁੱਲ",
+  "donutCenterNames": {
+    "sum": "{{property}} ਦਾ ਜੋੜ",
+    "average": "{{property}} ਦੀ ਔਸਤ",
+    "median": "{{property}} ਦਾ ਮੀਡੀਅਨ",
+    "min": "ਸਭ ਤੋਂ ਘੱਟ {{property}}",
+    "max": "ਸਭ ਤੋਂ ਵੱਧ {{property}}",
+    "unique": "ਵਿਲੱਖਣ {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} ਤੋਂ {{aggregate}} ਦੀ ਗਣਨਾ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ। ਅਨੁਕੂਲ ਵਿਸ਼ੇਸ਼ਤਾ ਜਾਂ ਗਣਨਾ ਚੁਣੋ।",
   "unsupportedAggregateTitle": "ਇਹ ਚਾਰਟ ਗਣਨਾ ਉਪਲਬਧ ਨਹੀਂ ਹੈ",
   "untitledProperty": "ਬਿਨਾਂ ਸਿਰਲੇਖ",
@@ -214,7 +220,7 @@
   "pictureFileName": "ਚਾਰਟ",
   "editChart": "ਚਾਰਟ ਸੋਧੋ",
   "chartSettings": "ਚਾਰਟ ਸੈਟਿੰਗਾਂ",
-  "valueOfProperty": "{{property}} ਦਾ {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} ਦਾ {{aggregate}}",
   "dateBy": {
     "relative": "ਸਾਪੇਖਿਕ",

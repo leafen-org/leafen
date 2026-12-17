@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "이 서버는 메일을 보내지 않으니 줄의 \"초대 링크 복사\"로 초대 링크를 전해 주세요.",
     "inviteMailNoLinkDetail": "이 서버에 공개 주소가 없어 메일에 링크가 없으니, 줄의 \"초대 링크 복사\"로 링크를 전해 주세요.",
     "inviteMailLimitedDetail": "초대 메일 한도를 넘어 메일을 보내지 않았으니, 줄의 \"초대 링크 복사\"로 초대 링크를 전해 주세요.",
+    "inviteMailLaterDetail": "초대 메일이 한도를 넘어 차례를 기다립니다. {{time}}쯤 가니, 먼저 알리려면 줄의 \"초대 링크 복사\"로 초대 링크를 전해 주세요.",
     "inviteMailFailedDetail": "초대 메일을 보내지 못했으니, 줄의 \"초대 링크 복사\"로 초대 링크를 전해 주세요."
   },
   "user": "사용자",
@@ -103,7 +104,7 @@
     "unknown": "웹에서 공유하거나 게시"
   },
   "landingBanner": {
-    "text": "새 워크스페이스 멤버는 이 페이지에서 시작합니다.",
+    "text": "초대한 사람이 처음 보는 페이지입니다.",
     "change": "페이지 변경하기"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "이 컴퓨터에서만 열려 다른 사람은 아직 못 봅니다.",
+    "loopback_away": "리펜이 도는 컴퓨터에서만 열려 다른 사람은 아직 못 봅니다.",
     "home": "같은 네트워크에서만 열려 밖에서는 아직 못 봅니다."
   },
   "requestEdit": "편집 권한 요청",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "이 페이지를 찾을 수 없습니다.",
   "editRequest_failed": "요청이 전송되지 않았습니다. 다시 시도하세요.",
   "guestInviteNeedsApproval": "워크스페이스 소유자만 게스트를 초대할 수 있습니다. 소유자에게 추가를 요청하세요.",
-  "requestGuestInvite": "소유자에게 요청",
-  "guestInviteRequested": "소유자에게 {{name}}님 초대를 요청했습니다",
+  "guestInviteRequested": "{{name}}님의 사용 권한을 요청했습니다",
   "inviteFailed": "초대를 처리하는 데 실패했습니다.",
   "inviteFailedOk": "확인",
   "email": "이메일로 초대됨",
   "emailNotSent": "메일이 가지 않았습니다",
+  "emailLater": "메일은 {{time}}쯤 갑니다",
   "emailNoLink": "메일에 링크가 없습니다",
   "fullAccessDescription": "편집, 제안, 댓글 달기와 공유를 할 수 있습니다.",
   "canEditDescription": "편집, 제안, 댓글 달기",
@@ -264,8 +266,10 @@
   "discardInviteTitle": "저장하지 않은 변경 내용을 버릴까요?",
   "discardInvite": "예",
   "keepInvite": "취소",
-  "appManaged": "앱이 관리함",
-  "openApp": "앱 열기",
+  "appManaged": "플러그인이 관리함",
+  "platformManaged": "앱이 관리함",
+  "openApp": "플러그인 열기",
+  "platformOpen": "앱 열기",
   "copiedRestrictedPageLink": "링크 복사됨. 이 페이지에 액세스할 수 있는 사람만 열 수 있습니다.",
   "copiedPageLinkWebLinkOn": "링크 복사됨. 이 페이지에 액세스할 수 있는 사람만 열 수 있으며, 공개 링크는 공유의 링크 복사로 받으세요.",
   "copiedPrivatePageLink": "링크 복사됨. 페이지를 공유하기 전까지는 나만 열 수 있습니다.",
@@ -357,5 +361,35 @@
   "shareOffline": {
     "title": "서버 연결 없음",
     "body": "서버에 다시 연결되면 공유와 게시를 바꿀 수 있습니다."
+  },
+  "splitBand": {
+    "blockMove": "이 페이지와 {{other}} 사이의 이동이 실패한 뒤 되돌리지 못해, 서버 관리자가 그대로 두었습니다.",
+    "workspaceMove": "이 페이지를 다른 워크스페이스로 옮기다 실패한 뒤 되돌리지 못해, 서버 관리자가 그대로 두었습니다.",
+    "blockMoveGivenUp": "이 페이지와 {{other}} 사이에서 블록을 옮기다 실패했고, 모두 되돌리지 못해 블록이 이렇게 나뉘어 남았습니다.",
+    "blockCopyGivenUp": "이 페이지로 블록을 복사하다 실패했고, 복사된 블록을 모두 지우지 못해 이만큼 남았습니다.",
+    "moveStopped": "옮기기가 실패했고, 모두 되돌리지 못했습니다. {{place}} 맨 끝에 남은 것: {{parts}}",
+    "copyStopped": "복사가 실패했고, 복사된 것을 모두 지우지 못했습니다. {{place}}에 남은 것: {{parts}}",
+    "side": "{{place}}에: {{parts}}",
+    "sideLast": "{{place}} 맨 끝에: {{parts}}",
+    "otherPage": "다른 페이지",
+    "otherWorkspace": "다른 워크스페이스",
+    "untitledPage": "새 페이지",
+    "untitledWorkspace": "이름 없는 워크스페이스",
+    "databaseGroup": "“{{name}}”의 {{parts}}",
+    "databaseGroupUnnamed": "데이터베이스의 {{parts}}",
+    "part": {
+      "blocks_other": "블록 {{count}}개",
+      "database": "데이터베이스 자체",
+      "views_other": "보기 {{count}}개",
+      "properties_other": "속성 {{count}}개",
+      "rows_other": "행 {{count}}개",
+      "databaseParts_other": "그 밖의 항목 {{count}}개",
+      "pages": "페이지",
+      "content": "페이지 내용",
+      "comments": "댓글",
+      "databases": "데이터베이스",
+      "files": "파일",
+      "other": "기타 기록"
+    }
   }
 }

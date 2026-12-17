@@ -6,29 +6,38 @@
   "building": "準備中",
   "messengerBuilding": "メッセンジャーを構築しています。",
   "messengerSoon": "近日公開",
+  "drive": "ドライブ",
+  "driveKinds": "Google Drive・Dropbox・OneDriveなどのツール",
+  "office": "オフィス",
+  "officeKinds": "Microsoft Office・Google Docs・Hancom Officeなどのツール",
+  "agentsConnected_other": "{{count}}件接続済み",
+  "officeDocument": "Wordファイル",
+  "officeSpreadsheets": "Excelファイル",
+  "officePresentation": "PowerPointファイル",
+  "officeHwp": "ハングルファイル",
   "opening": "ブラウザで開いています…",
   "opened": "ブラウザで開きました。",
   "openFailed": "ブラウザで開けませんでした。もう一度押してください。",
-  "openAsApp": "アプリとして開く",
-  "openInBrowser": "ブラウザで開く",
-  "openingApp": "アプリとして開いています…",
-  "openedInstalled": "インストール済みのアプリで開きました。",
-  "openedWindow": "アプリとして開きました。",
+  "switchService": "サービスを切り替える",
+  "startScreen": "スタート画面",
+  "openOnWeb": "Webで開く",
+  "openInAppWindow": "アプリのウィンドウで開く",
+  "sendingFirst": "このウィンドウでの変更をサーバーに送信しています。すべて送信されるとWebで開きます。",
+  "sendingAway": "サーバーが応答しないため、このウィンドウでの変更の一部がまだ送信されていません。サーバーが応答すると送信され、その後Webで開きます。",
+  "sendingLeave": "このウィンドウでの変更をサーバーに送信しています。すべて送信されるとサービスに戻ります。",
+  "sendingStop": "停止",
   "openAppFailed": "開けませんでした。もう一度押してください。",
   "pagesWindow": {
-    "title": "ページをアプリとして開く",
-    "help": "ページ、通知、リンクは、ブラウザのタブではなく、タブもアドレスバーもないLeafen専用のウィンドウ（ChromeまたはEdgeがインストールしたアプリ、またはそのアプリウィンドウ）で開きます。",
-    "noAppBrowser": "このMacにはページをアプリとして開くChromeやEdgeがないため、ブラウザで開きます。Safariでは「ファイル」＞「Dockに追加…」でアプリにできます。"
-  },
-  "installOffer": {
-    "title": "Leafenをアプリとしてインストール",
-    "detailMac": "インストールすると、Dockと⌘Tabに専用のアイコンが表示され、デスクトップアプリがページをそのアプリで開くようになります。",
-    "detailWindows": "インストールすると、タスクバーとスタートメニューに専用のアイコンが表示され、デスクトップアプリがページをそのアプリで開くようになります。",
-    "install": "インストール"
+    "atLaunchTitle": "Leafenの起動時にPagesを開く",
+    "atLaunchHelpHere": "Leafenを起動すると、サービス選択画面の代わりに、ログイン済みの状態でブラウザにページがすぐ開きます。選択画面はLeafenのアイコンを押すと開きます。"
   },
   "serverTitle": "サーバー",
   "server": {
     "updateWaits": "新しいバージョンが利用可能です"
+  },
+  "addApp": {
+    "cell": "アプリを追加",
+    "back": "開始画面"
   },
   "status": {
     "ownHere": "このコンピューターがサーバーです · このコンピューターでのみ開きます",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} 他{{count}}件"
   },
   "preferences": "このコンピューター",
-  "close": "閉じる",
-  "handedOver": {
-    "title": "ページはブラウザで開くようになりました",
-    "opened_other": "開いていた{{count}}個のタブをそのままブラウザで開きました。",
-    "unopened_other": "このアプリへのログインが切れているアカウントの{{count}}個のタブは開きませんでした。",
-    "left_other": "サーバーが受け取らなかったテキストがある{{count}}件のページは、このデバイスにのみ残ります。",
-    "noticesMac": "通知は引き続きメニューバーのLeafenから届きます。",
-    "noticesWindows": "通知は引き続きタスクバーの通知領域のLeafenから届きます。"
-  }
+  "close": "閉じる"
 }

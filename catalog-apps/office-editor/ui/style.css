@@ -1,7 +1,9 @@
-:root { color-scheme: light; --ink: #191919; --muted: #6b6b6b; --line: #e3e2e0; --back: #f1f1ef; --bar: rgba(247, 247, 245, .94); }
-:root[data-theme="dark"] { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --bar: rgba(37, 37, 37, .94); }
+:root { color-scheme: light; --ink: #191919; --muted: #6b6b6b; --line: #e3e2e0; --back: #f1f1ef; --bar: rgba(247, 247, 245, .94); --panel: #fff; --hover: rgba(55, 53, 47, .06); }
+:root[data-theme="dark"] { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --bar: rgba(37, 37, 37, .94);
+  --panel: #2f2f2f; --hover: rgba(255, 255, 255, .055); }
 /* The theme arrives once the app connects; until then the system's, so a dark window doesn't flash white. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020; --bar: rgba(37, 37, 37, .94); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --ink: #e6e6e6; --muted: #9b9b9b; --line: #373737; --back: #202020;
+  --bar: rgba(37, 37, 37, .94); --panel: #2f2f2f; --hover: rgba(255, 255, 255, .055); } }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--back); color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 body { display: flex; flex-direction: column; }
@@ -14,6 +16,27 @@ body { display: flex; flex-direction: column; }
 .bar { flex: none; min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
   padding: 4px 12px; box-sizing: border-box; font-size: 13px; color: var(--muted); background: var(--bar); border-bottom: 1px solid var(--line); }
 .status { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+/* An Excel file's zoom at the bar's end while the light view reads it (sheet-zoom.js): zoom out, the
+   percent with its chevron, zoom in, each 26px tall; the words centred in the room before it. Its
+   menu of percents stands centred 4px under the percent. */
+.bar:has(.sheetZoom) .status { flex: 1 1 auto; }
+.sheetZoom { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+.zoomStep, .zoomPercent { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.zoomStep { width: 26px; }
+.zoomPercent { gap: 4px; padding: 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.zoomStep:hover:not(:disabled), .zoomPercent:hover, .zoomPercent[aria-expanded="true"] { background: var(--hover); }
+.zoomStep:focus-visible, .zoomPercent:focus-visible { outline: 2px solid #2383e2; outline-offset: -2px; }
+.zoomStep:disabled { opacity: .4; cursor: default; }
+.sheetZoom svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sheetZoom .magnifier { width: 18px; height: 18px; }
+.sheetZoom .chevron { width: 12px; height: 12px; color: var(--muted); }
+.zoomMenu { position: fixed; z-index: 10; display: flex; flex-direction: column; width: 168px; box-sizing: border-box; padding: 6px;
+  border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, .24); outline: none; }
+.zoomChoice { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.zoomChoice + .zoomChoice { margin-top: 1px; }
+.zoomChoice:focus { outline: none; background: var(--hover); }
 .edit { flex: none; white-space: nowrap; font: inherit; font-size: 13px; color: #fff; background: #2383e2; border: 0; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
 /* What shows under the bar: the light view, then the engine's stage. */
 .views { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
@@ -25,3 +48,20 @@ body { display: flex; flex-direction: column; }
 .stage { position: relative; flex: 1 1 auto; min-height: 0; }
 .stage.behind { position: absolute; inset: 0; visibility: hidden; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+/* The question before saving over a file whose formatting the engine can't
+   keep (keep-original.js), over the editor: its choices, the one that keeps
+   the original first, each with what it does. */
+.keep { width: min(calc(100% - 32px), 400px); box-sizing: border-box; padding: 20px; border: 0; border-radius: 10px;
+  background: var(--panel); color: var(--ink); box-shadow: 0 12px 32px rgba(0, 0, 0, .24); font-size: 14px; }
+.keep[open] { display: flex; flex-direction: column; gap: 4px; }
+.keep::backdrop { background: rgba(15, 15, 15, .45); }
+.keepTitle { margin: 0; font-size: 16px; font-weight: 600; }
+.keepBody { margin: 0 0 8px; color: var(--muted); line-height: 1.45; }
+.keepChoice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.keepChoice:hover, .keepChoice:focus-visible { background: var(--hover); }
+.keepName { font-weight: 500; }
+.keepHint { color: var(--muted); font-size: 12px; }
+.keepCancel { align-self: flex-end; margin-top: 4px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.keepCancel:hover, .keepCancel:focus-visible { background: var(--hover); }

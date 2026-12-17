@@ -15,7 +15,8 @@
     "Actions": "Radnje",
     "TextColor": "Boja teksta",
     "BackgroundColor": "Boja pozadine",
-    "Apps": "Aplikacije"
+    "Apps": "Aplikacije",
+    "Plugins": "Dodaci za stranice"
   },
   "itemStatus": "{{label}}, {{position}} od {{total}}. Pritisnite Enter za umetanje.",
   "listStatus_one": "{{count}} naredba za blok dostupna",
@@ -28,7 +29,10 @@
   "suggested": "Predloženo",
   "newMark": "Novo",
   "appMark": "Aplikacija · {{app}}",
+  "pluginMark": "Dodatak za stranice · {{app}}",
   "appBlockDescription": "Blok koji aplikacija {{app}} prikazuje u vlastitom okviru.",
+  "pluginBlockDescription": "Blok koji aplikacija {{app}} prikazuje u vlastitom okviru.",
   "appActionDescription": "Ovdje pokreće radnju aplikacije {{app}}.",
+  "pluginActionDescription": "Ovdje pokreće radnju aplikacije {{app}}.",
   "betaMark": "Beta"
 }

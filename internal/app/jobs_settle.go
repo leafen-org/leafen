@@ -52,7 +52,12 @@ func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string,
 	if errors.Is(applyErr, context.Canceled) && ctx.Err() != nil {
 		return ctx.Err()
 	}
-	reference := newDiagnosticReference()
+	// A turn a defect stopped fails under the reference its panic was
+	// logged with, so the job's reference leads to its stack (jobs_defect.go).
+	reference := panicReference(applyErr)
+	if reference == "" {
+		reference = newDiagnosticReference()
+	}
 	job, readErr := loadStoredJob(r.app, jobID, "")
 	if readErr != nil && !errors.Is(readErr, sql.ErrNoRows) {
 		return errors.Join(applyErr, readErr)

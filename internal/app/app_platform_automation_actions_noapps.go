@@ -11,7 +11,7 @@ import (
 // A server built without apps takes no app actions in automations.
 
 func normalizeInteractiveAutomationAppAction(*interactiveAutomationAction) error {
-	return errInteractiveAutomationUnsupported
+	return automationUnsupported("type run_app_action runs an app, and this server is built without apps")
 }
 
 func queueAutomationAppActions(_ core.App, _ databaseAutomationEvaluationCandidate, _ []interactiveAutomationAction, _ string, _ time.Time) error {

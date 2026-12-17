@@ -5,7 +5,7 @@
   "route": {
     "trash": "Kosz",
     "settings": "Ustawienia",
-    "apps": "Aplikacje",
+    "apps": "Wtyczki stron",
     "people": "Osoby",
     "noAccess": "Strona, do której nie masz dostępu",
     "notFound": "Nie znaleziono strony"

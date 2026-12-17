@@ -1,0 +1,457 @@
+/* The invite window (InviteDialog.tsx, InviteLink.tsx). Colors only by the
+   palette's names (palettes.css). */
+/* Inviting people, as Slack's window (650 wide): its two tabs on a faint
+   line, each field 36 high with its label over it, the guest link at the
+   right, suggested channels as chips, a guest's time limit. */
+.m-modal.m-invite {
+  width: min(594px, calc(100% - 96px));
+  padding-bottom: 28px;
+}
+.m-invite-tabs {
+  align-items: stretch;
+  gap: 0;
+  height: 39px;
+  padding: 0;
+  border-bottom: 0;
+  box-shadow: var(--m-row-line) 0 -1px 0 0 inset;
+}
+.m-invite-tabs .m-tab {
+  flex: 1;
+  justify-content: center;
+  height: 39px;
+  margin: 0 8px;
+  padding: 8px 0;
+}
+.m-invite-tabs .m-tab:first-child {
+  margin-inline-end: 20px;
+}
+.m-invite-field {
+  display: block;
+}
+.m-invite-label {
+  display: block;
+  margin: 24px 0 8.5px;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-invite-label > strong + * ,
+.m-invite-channels .m-invite-label {
+  font-weight: 400;
+}
+.m-invite-channels .m-invite-label > strong {
+  font-weight: 700;
+}
+.m-invite .m-invite-emails {
+  min-height: 36px;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+}
+.m-invite-emails input {
+  flex: 1;
+  min-width: 160px;
+  font: 15px/22.5px var(--m-font);
+}
+.m-invite-emails input::placeholder,
+.m-invite-channels .m-picker-box input::placeholder {
+  color: var(--m-field-hint);
+}
+.m-invite-words {
+  position: relative;
+  display: block;
+  margin-top: 8px;
+}
+.m-invite-words textarea {
+  display: block;
+  width: 100%;
+  height: 80px;
+  padding: 8px 46.5px 4px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 15px/22px var(--m-font);
+  resize: vertical;
+  box-sizing: border-box;
+}
+.m-invite-words textarea::placeholder {
+  color: var(--m-field-hint);
+}
+/* The letters left, as Slack's: at the box's right top while one writes. */
+.m-invite-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 36px;
+  color: var(--m-icon);
+  font: 13px/18px var(--m-font);
+  pointer-events: none;
+}
+.m-invite-guest.m-marker-link {
+  display: block;
+  margin: 8px 0 0 auto;
+  color: var(--m-action-link);
+  font: 15px/22.5px var(--m-font);
+}
+.m-invite-as {
+  margin-top: 7px;
+}
+.m-invite-as .m-select > button,
+.m-invite-until .m-select > button {
+  height: 36px;
+  font: 15px/22.5px var(--m-font);
+}
+.m-invite-channels .m-invite-label {
+  margin-top: 15px;
+}
+.m-invite-as + .m-invite-channels .m-invite-label {
+  margin-top: 16px;
+}
+/* One's channels a newcomer wouldn't come into, each added by a press. */
+.m-invite-suggested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0.5px 0 8px;
+  color: var(--m-icon);
+  font: 13px/19.5px var(--m-font);
+}
+.m-invite-suggested > span {
+  margin-inline-end: -1px;
+}
+.m-invite-suggested > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--m-saved);
+  color: var(--m-action-link);
+  font: 15px/22.5px var(--m-font);
+}
+.m-invite-suggested > button > span {
+  margin-inline-start: 2px;
+}
+.m-invite-channels .m-picker-box {
+  min-height: 36px;
+  padding: 0 28px 0 4px;
+  background: var(--m-view);
+}
+.m-invite-channels .m-picker-box:has(.m-chip) {
+  padding-block: 4px;
+}
+.m-invite-channels .m-picker-box input {
+  padding: 0 8px;
+  font: 15px/22.5px var(--m-font);
+}
+.m-invite-channels .m-picker-box .m-chip {
+  gap: 2px;
+  padding: 0 4px 0 4px;
+  background: var(--m-saved);
+  color: var(--m-text-bright);
+  font: 700 15px/26px var(--m-font);
+}
+/* A guest of one channel is let into more, as Slack's box under the field says. */
+.m-invite-more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--m-help-text);
+  font: 13px/16.25px var(--m-font);
+}
+.m-invite-more > input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+.m-invite-until .m-invite-label {
+  margin-top: 24px;
+}
+.m-invite-day {
+  width: 100%;
+  height: 36px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+  box-sizing: border-box;
+}
+.m-invite-until > small {
+  display: block;
+  margin-top: 8px;
+  color: var(--m-help-text);
+  font: 13px/16.25px var(--m-font);
+}
+.m-invite-mail > .m-modal-buttons {
+  margin-top: 36px;
+}
+.m-invite-link > p {
+  margin: 32px 0 0;
+  color: var(--m-text-bright);
+  font: 15px/22.5px var(--m-font);
+}
+.m-invite-link-row {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+/* Who can open a link handed on, on a server only its computer or its network opens: the help's grey under it. */
+.m-invite-link > .m-invite-reach,
+.m-invite-reach {
+  margin: 0 0 8px;
+  color: var(--m-help-text);
+  font: 13px/18px var(--m-font);
+}
+.m-invite-address {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-faint);
+  font: 13px/19.5px var(--m-font);
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+/* Copy and its menu, as Slack's: one green button in two parts, and the
+   tip over it that says it was copied. */
+.m-invite-copy {
+  position: relative;
+  display: inline-flex;
+}
+.m-invite-copy > .m-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 80px;
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px 0 0 8px;
+  font: 700 15px var(--m-font);
+}
+.m-invite-copy > .m-green + .m-green {
+  min-width: 31px;
+  margin-inline-start: 0;
+  padding: 0 8px 1px 7px;
+  border-radius: 0 8px 8px 0;
+}
+.m-copied-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-start: 40px;
+  z-index: 12;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--m-tooltip);
+  color: var(--m-on-tip);
+  font: 700 13px/16.25px var(--m-font);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Slack's "초대 설정": a small title over its help, the choice and the
+   check under it, what comes off on the left, back and save on the right. */
+.m-link-settings .m-dialog-head {
+  align-items: flex-start;
+  margin-top: -1px;
+  padding-bottom: 0;
+}
+.m-link-settings h2 {
+  font-size: 18px;
+  line-height: 22.5px;
+}
+.m-link-settings .m-dialog-sub-small {
+  max-width: 522px;
+  margin: 0;
+  line-height: 16.25px;
+}
+.m-link-settings .m-field-label {
+  margin: 23.5px 0 8px;
+}
+.m-link-settings .m-select > button {
+  height: 36px;
+  font-size: 15px;
+}
+.m-link-settings .m-check-line {
+  margin-top: 24px;
+  padding: 0;
+  gap: 12px;
+  color: var(--m-text-dim);
+}
+.m-link-settings .m-check-line > input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+.m-modal.m-link-settings {
+  padding-bottom: 24px;
+}
+.m-link-settings-buttons {
+  margin-top: 56px;
+}
+.m-link-settings-buttons > .m-red {
+  margin-inline-end: auto;
+  padding: 0 12px;
+}
+.m-link-settings-buttons > button {
+  min-width: 80px;
+}
+/* The QR code's window, as Slack's (520 wide): a filled check before its
+   title and the days left after it, the picture framed in the middle, how to
+   use it in a narrower column, and back to inviting. */
+.m-modal.m-qr-window {
+  width: min(464px, calc(100% - 96px));
+}
+.m-qr-window h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  padding-inline-end: 44px;
+}
+.m-qr-window h2 > small {
+  margin-inline-start: 4px;
+  color: var(--m-text-faint);
+  font: 400 15px/18.75px var(--m-font);
+  white-space: pre;
+}
+.m-qr-copied {
+  flex: none;
+  margin-inline-end: 16px;
+  align-self: center;
+  color: var(--m-done);
+}
+.m-invite-qr {
+  display: block;
+  margin: 24px auto 0;
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+  /* A QR code reads on white in either theme. */
+  background: var(--m-on-accent);
+  box-sizing: border-box;
+}
+.m-qr-steps {
+  width: min(320px, 100%);
+  margin: 24px auto 0;
+}
+.m-qr-steps > strong {
+  display: block;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+  text-align: center;
+}
+.m-qr-steps ol {
+  margin: 8px 0 0;
+  padding-inline-start: 32px;
+  color: var(--m-text-faint);
+  font: 13px/19.5px var(--m-font);
+}
+.m-qr-steps li + li {
+  margin-top: 8px;
+}
+.m-qr-window > .m-modal-buttons {
+  margin-top: 52px;
+}
+/* Where else people come from, at the right of the addresses' label, as
+   Slack's "Google 워크스페이스에서 추가": a 20 icon, 8 apart, a link's words
+   (ServerAccounts.tsx). */
+.m-invite-label-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m-from-server {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-action-link);
+  font: 15px/22.5px var(--m-font);
+  cursor: pointer;
+}
+.m-from-server:hover span {
+  text-decoration: underline;
+}
+/* The server's accounts to pick from: a search field, the people each with
+   a box to tick (six rows high, not jumping as a search narrows them),
+   those already in the workspace faint and not to pick. */
+.m-server-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 36px;
+  margin-block-start: 16px;
+  padding-inline: 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-icon);
+}
+.m-server-find input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  color: var(--m-text);
+  font: 15px/22.5px var(--m-font);
+  outline: none;
+}
+.m-server-people {
+  display: flex;
+  flex-direction: column;
+  block-size: min(312px, 45vh);
+  margin-block: 12px 20px;
+  overflow-y: auto;
+}
+.m-server-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 52px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.m-server-person:hover {
+  background: var(--m-hover);
+}
+.m-server-person[data-member] {
+  cursor: default;
+  opacity: 0.6;
+}
+.m-server-person-names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  color: var(--m-text);
+  font: 15px/22px var(--m-font);
+}
+.m-server-person-names > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-server-person-names small,
+.m-server-person-note,
+.m-server-none {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}

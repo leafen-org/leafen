@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Deze server verstuurt geen e-mail, dus geef de uitnodigingslink door met \"Uitnodigingslink kopiëren\" in hun rij.",
     "inviteMailNoLinkDetail": "Deze server heeft geen openbaar adres, dus de e-mail bevat geen link: geef deze door met \"Uitnodigingslink kopiëren\" in hun rij.",
     "inviteMailLimitedDetail": "De limiet voor uitnodigingsmails is overschreden, dus er is geen e-mail verzonden: geef de uitnodigingslink door met \"Uitnodigingslink kopiëren\" in hun rij.",
+    "inviteMailLaterDetail": "De limiet voor uitnodigingsmails is overschreden, dus de mail gaat later, rond {{time}}. Om ze eerder te bereiken, geef je de uitnodigingslink door via “Uitnodigingslink kopiëren” in hun rij.",
     "inviteMailFailedDetail": "De uitnodigingsmail kon niet worden verzonden, dus geef de uitnodigingslink door met \"Uitnodigingslink kopiëren\" in hun rij."
   },
   "user": "Gebruiker",
@@ -107,7 +108,7 @@
     "unknown": "Delen of op het web publiceren"
   },
   "landingBanner": {
-    "text": "Nieuwe leden van de workspace beginnen op deze pagina",
+    "text": "Mensen die je uitnodigt, zien deze pagina als eerste",
     "change": "Pagina wijzigen"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Wordt alleen op deze computer geopend; anderen kunnen het nog niet zien.",
+    "loopback_away": "Opent alleen op de computer waarop Leafen draait; niemand anders ziet het nog.",
     "home": "Wordt alleen op dit netwerk geopend; buiten het netwerk kan niemand het nog zien."
   },
   "requestEdit": "Toegang tot bewerken aanvragen",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Kan deze pagina niet vinden.",
   "editRequest_failed": "Het verzoek is niet doorgegaan. Probeer het opnieuw.",
   "guestInviteNeedsApproval": "Alleen workspace-eigenaren kunnen gasten uitnodigen. Vraag een eigenaar om ze toe te voegen.",
-  "requestGuestInvite": "Een eigenaar vragen",
-  "guestInviteRequested": "Eigenaar gevraagd om {{name}} uit te nodigen",
+  "guestInviteRequested": "Toegang aangevraagd voor {{name}}",
   "inviteFailed": "Uitnodiging kon niet worden verwerkt",
   "inviteFailedOk": "OK",
   "email": "Uitgenodigd via e-mail",
   "emailNotSent": "Geen e-mail verzonden",
+  "emailLater": "Mail gaat rond {{time}}",
   "emailNoLink": "E-mail bevat geen link",
   "fullAccessDescription": "Bewerken, suggesties doen, opmerkingen plaatsen en delen",
   "canEditDescription": "Bewerken, suggesties doen en opmerkingen plaatsen",
@@ -275,7 +277,9 @@
   "discardInvite": "Ja",
   "keepInvite": "Annuleren",
   "appManaged": "Beheerd door de app",
+  "platformManaged": "Beheerd door de app",
   "openApp": "App openen",
+  "platformOpen": "App openen",
   "copiedRestrictedPageLink": "Link gekopieerd. Alleen mensen die al toegang hebben, kunnen deze openen.",
   "copiedPageLinkWebLinkOn": "Link gekopieerd. Alleen mensen die al toegang hebben, kunnen hem openen. Gebruik voor de openbare link 'Link kopiëren' in Delen.",
   "copiedPrivatePageLink": "Link gekopieerd. Alleen jij kunt hem openen totdat je de pagina deelt.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Geen verbinding met de server",
     "body": "Zodra je weer verbinding hebt, kun je delen en publiceren wijzigen."
+  },
+  "splitBand": {
+    "blockMove": "Een verplaatsing tussen deze pagina en {{other}} is mislukt en kon niet ongedaan worden gemaakt, dus de beheerder van de server heeft het zo gelaten.",
+    "workspaceMove": "Het verplaatsen van deze pagina naar een andere workspace is mislukt en kon niet ongedaan worden gemaakt, dus de beheerder van de server heeft het zo gelaten.",
+    "blockMoveGivenUp": "Het verplaatsen van blokken tussen deze pagina en {{other}} is mislukt en niet alle blokken konden worden teruggezet. De blokken staan er nu zo bij:",
+    "blockCopyGivenUp": "Het kopiëren van blokken naar deze pagina is mislukt en niet alle gekopieerde blokken konden worden verwijderd. Deze zijn blijven staan:",
+    "moveStopped": "De verplaatsing is mislukt en niet alles kon worden teruggezet. Nog achteraan in {{place}}: {{parts}}",
+    "copyStopped": "Het kopiëren is mislukt en niet alles wat was gekopieerd kon worden verwijderd. Nog in {{place}}: {{parts}}",
+    "side": "In {{place}}: {{parts}}",
+    "sideLast": "Achteraan in {{place}}: {{parts}}",
+    "otherPage": "andere pagina",
+    "otherWorkspace": "andere werkruimte",
+    "untitledPage": "Nieuwe pagina",
+    "untitledWorkspace": "Naamloze workspace",
+    "databaseGroup": "{{parts}} van “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} van een database",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_other": "{{count}} blokken",
+      "database": "de database zelf",
+      "views_one": "{{count}} weergave",
+      "views_other": "{{count}} weergaven",
+      "properties_one": "{{count}} eigenschap",
+      "properties_other": "{{count}} eigenschappen",
+      "rows_one": "{{count}} rij",
+      "rows_other": "{{count}} rijen",
+      "databaseParts_one": "{{count}} ander onderdeel",
+      "databaseParts_other": "{{count}} andere onderdelen",
+      "pages": "de pagina's",
+      "content": "pagina-inhoud",
+      "comments": "opmerkingen",
+      "databases": "Databases",
+      "files": "bestanden",
+      "other": "overige records"
+    }
   }
 }

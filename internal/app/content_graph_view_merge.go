@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -32,7 +33,7 @@ func resolveGraphViewUpdates(app core.App, pageID string, operations []graphOper
 		}
 		update := operation.ViewUpdate
 		if update == nil || update.View.ID == "" || update.Base.ID != update.View.ID {
-			return nil, graphInputError(errorCodeGraphInvalid, "Check the database view.")
+			return nil, graphContentRefused("Check the database view.", fmt.Sprintf("operations[%d].viewUpdate is {\"view\": the view as it is to be, \"base\": the same view, by its id, as it was read}", index))
 		}
 		current, exists, err := loadDatabaseViewRecord(app, pageID, update.View.ID)
 		if err != nil {
@@ -56,11 +57,11 @@ func resolveGraphViewUpdates(app core.App, pageID string, operations []graphOper
 func mergeGraphView(base, next graphDatabaseView, current databaseViewAuthority) (graphDatabaseView, error) {
 	baseConfig, err := databaseJSONObject(base.Config)
 	if err != nil {
-		return graphDatabaseView{}, err
+		return graphDatabaseView{}, graphValueAt(err, "viewUpdate.base.config")
 	}
 	nextConfig, err := databaseJSONObject(next.Config)
 	if err != nil {
-		return graphDatabaseView{}, err
+		return graphDatabaseView{}, graphValueAt(err, "viewUpdate.view.config")
 	}
 	merged := graphDatabaseView{ID: next.ID}
 	fields := []struct {

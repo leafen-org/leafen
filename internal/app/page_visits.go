@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -28,9 +27,9 @@ func registerPageVisitRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+pageVisitRecordPath, recordPageVisitRoute)
 	event.Router.GET(apiRoot+workspacePageVisitsReadPath, readPageVisitsRoute)
 	event.Router.POST(apiRoot+workspaceLibraryPagesReadPath, readLibraryPagesRoute).
-		Bind(apis.BodyLimit(libraryPagesMaxBodyBytes))
+		Bind(requestBodyLimit(libraryPagesMaxBodyBytes))
 	event.Router.POST(apiRoot+workspacePageVisitsRemovePath, removePageVisitsRoute).
-		Bind(apis.BodyLimit(pageVisitsRemoveMaxBodyBytes))
+		Bind(requestBodyLimit(pageVisitsRemoveMaxBodyBytes))
 }
 
 func recordPageVisitRoute(event *core.RequestEvent) error {
@@ -201,7 +200,8 @@ func removePageVisitsRoute(event *core.RequestEvent) error {
 	input := pageVisitsRemoveInput{}
 	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil ||
 		len(input.PageIDs) == 0 || len(input.PageIDs) > pageVisitsRemoveLimit {
-		return apiError(event, http.StatusBadRequest, errorCodePageVisitsRemoveInvalid, "Check the pages to remove from recents.")
+		return apiError(event, http.StatusBadRequest, errorCodePageVisitsRemoveInvalid, refusalMessage("Check the pages to remove from recents.",
+			firstNonempty(requestBodyProblem("list of pages", err), workspaceImportListProblem("pageIds", len(input.PageIDs), pageVisitsRemoveLimit))))
 	}
 	if _, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID); err != nil {
 		if isPermissionDenied(err) {
@@ -259,7 +259,8 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := libraryPagesInput{}
 	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil || len(input.PageIDs) > libraryPagesLimit {
-		return apiError(event, http.StatusBadRequest, errorCodeLibraryPagesInvalid, "Check the library pages.")
+		return apiError(event, http.StatusBadRequest, errorCodeLibraryPagesInvalid, refusalMessage("Check the library pages.",
+			firstNonempty(requestBodyProblem("list of pages", err), workspaceImportListProblem("pageIds", len(input.PageIDs), libraryPagesLimit))))
 	}
 	if _, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID); err != nil {
 		if isPermissionDenied(err) {

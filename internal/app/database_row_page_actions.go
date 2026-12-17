@@ -22,35 +22,35 @@ import (
 func bindDatabaseRowPageAction(event *core.RequestEvent) (string, databaseRowPageActionInput, error) {
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	input := databaseRowPageActionInput{}
-	if rowID == "" || event.BindBody(&input) != nil {
-		return "", input, errDatabaseRowPageConflict
+	if err := event.BindBody(&input); rowID == "" || err != nil {
+		return "", input, refuse(errDatabaseRowPageConflict, "%s", firstNonempty(requestBodyProblem("row change", err), queryPathProblem))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.TargetDataSourceID = strings.TrimSpace(input.TargetDataSourceID)
 	input.TargetPageID = strings.TrimSpace(input.TargetPageID)
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > 1024 ||
 		input.ExpectedAuthorityRevision < 1 || input.AsHeld || len(input.Position) > maxGraphPositionLength {
-		return "", input, errDatabaseRowPageConflict
+		return "", input, refuse(errDatabaseRowPageConflict, "%s", databaseRowActionProblem(input))
 	}
 	return rowID, input, nil
 }
 
-// bindDatabaseRowActionAsHeld binds a row's trash, restore or move, which
-// alone may go as the server holds the row (asHeld) with no revision: a
+// bindDatabaseRowActionAsHeld binds a row's trash, restore, copy or move,
+// which alone may go as the server holds the row (asHeld) with no revision: a
 // change kept on a device and sent as its page goes, with no time to read the
 // row first (database_row_trash_actions.go, rowMoveKept.ts).
 func bindDatabaseRowActionAsHeld(event *core.RequestEvent) (string, databaseRowPageActionInput, error) {
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	input := databaseRowPageActionInput{}
-	if rowID == "" || event.BindBody(&input) != nil {
-		return "", input, errDatabaseRowPageConflict
+	if err := event.BindBody(&input); rowID == "" || err != nil {
+		return "", input, refuse(errDatabaseRowPageConflict, "%s", firstNonempty(requestBodyProblem("row change", err), queryPathProblem))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.TargetDataSourceID = strings.TrimSpace(input.TargetDataSourceID)
 	input.TargetPageID = strings.TrimSpace(input.TargetPageID)
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > 1024 ||
-		input.ExpectedAuthorityRevision < 1 && !input.AsHeld || len(input.Position) > maxGraphPositionLength {
-		return "", input, errDatabaseRowPageConflict
+		input.ExpectedAuthorityRevision < 1 && !input.AsHeld || len(input.Position) > maxGraphPositionLength || databaseRowActionMadeProblem(input) != "" {
+		return "", input, refuse(errDatabaseRowPageConflict, "%s", databaseRowActionProblem(input))
 	}
 	return rowID, input, nil
 }
@@ -109,23 +109,37 @@ func (p *pocketBaseYgoPersistence) duplicateDatabaseRowPage(event *core.RequestE
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	rowID, input, err := bindDatabaseRowPageAction(event)
+	rowID, input, err := bindDatabaseRowActionAsHeld(event)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the duplication details.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the duplication details.", refusalReason(err)))
 	}
 	if refused, err := refuseDatabaseRowActionUnread(event, "duplicate", input); refused {
 		return err
 	}
+	duplicateRowID := databaseRowPageDuplicateRowID(user.Id, rowID, input.RequestID)
 	preliminary, err := authorizeDatabaseRowPage(event.App, user.Id, rowID, permissionWorkspaceWrite)
+	if errors.Is(err, errDatabaseRowPageInTrash) {
+		// Copied, and sent to the trash since: its copy, asked again, is answered as made.
+		if made, found, err := databaseRowCopyMade(event.App, user.Id, rowID, duplicateRowID, input.RequestID); err != nil || found {
+			if err != nil {
+				return writeDatabaseRowPageActionError(event, err, "duplicate-response")
+			}
+			return event.JSON(http.StatusOK, made)
+		}
+	}
 	if err != nil {
 		return writeDatabaseRowPageActionError(event, err, "duplicate-authorize")
 	}
-	duplicateRowID := databaseRowPageDuplicateRowID(user.Id, rowID, input.RequestID)
 	first, stage, err := p.copyDatabaseRowPage(event.Request.Context(), event.App, user.Id, rowID, input, preliminary)
 	if err != nil {
 		return writeDatabaseRowPageActionError(event, err, stage)
 	}
-	authority, err := authorizeDatabaseRowPage(event.App, user.Id, duplicateRowID, permissionWorkspaceRead)
+	// Asked again, the copy made may be in the trash by now.
+	readCopy := authorizeDatabaseRowPage
+	if first.Duplicate {
+		readCopy = authorizeDatabaseRowPageInTrash
+	}
+	authority, err := readCopy(event.App, user.Id, duplicateRowID, permissionWorkspaceRead)
 	if err != nil {
 		return writeDatabaseRowPageActionError(event, err, "duplicate-response")
 	}
@@ -204,8 +218,8 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowDuplicateBatch(
 				}
 				return authorizeRowDatabase(txApp, principalID, authority, permissionWorkspaceWrite)
 			},
-			ResolveRequestHash: func(_ core.App, _ pageAuthorization, _ *crdt.Doc) (string, error) {
-				return databaseRowPageActionRequestHash("duplicate", rowID, input), nil
+			ResolveRequestHash: func(txApp core.App, page pageAuthorization, _ *crdt.Doc) (string, error) {
+				return databaseRowActionKnownHash(txApp, page, "duplicate", mutationID, rowID, input)
 			},
 			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				authority, loadErr := authorizeDatabaseRowPage(
@@ -215,7 +229,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowDuplicateBatch(
 					return contentGraphMutationPreparation{}, loadErr
 				}
 				if authority.ContainerPageID != preliminary.ContainerPageID ||
-					first && authority.AuthorityRevision != input.ExpectedAuthorityRevision {
+					first && !input.AsHeld && authority.AuthorityRevision != input.ExpectedAuthorityRevision {
 					return contentGraphMutationPreparation{}, errDatabaseRowPageConflict
 				}
 				operations, planned, planErr := planDatabaseRowDuplicate(txApp, authority, principalID, tree, batch, input.Position)
@@ -275,7 +289,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 	}
 	preliminary, err := authorizeRow(event.App, user.Id, rowID, permissionWorkspaceWrite)
 	if err != nil {
-		return writeDatabaseRowPageActionError(event, err, "move-authorize")
+		return writeDatabaseRowPageActionError(event, rowMoveRefusal(event.App, user.Id, rowID, input, err), "move-authorize")
 	}
 	// An agent's move that opens the page to more people asks its person (agent_page_opening_ask.go).
 	opening := func(parentID string) func() (pageOpening, error) {
@@ -377,7 +391,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 					return contentGraphMutationPreparation{}, errDatabaseRowPageConflict
 				}
 				authority.mover = databaseRowMover(event, user.Id)
-				authority.mover.addsNone = input.OmitMissingProperties
+				authority.mover.addsNone, authority.mover.made = input.OmitMissingProperties, databaseRowActionMade(input)
 				plan, loadErr = planDatabaseRowPageMove(
 					txApp, authority, input.TargetDataSourceID,
 					func(propertyID string) bool { _, ok := accepted[propertyID]; return ok },

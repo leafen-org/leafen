@@ -43,10 +43,10 @@ func parseGraphAppEmbedContent(raw json.RawMessage) (graphAppEmbedContent, error
 	content := graphAppEmbedContent{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&content) != nil || !appIDPattern.MatchString(content.App) || len(content.App) > 200 ||
+	if err := decoder.Decode(&content); err != nil || !appIDPattern.MatchString(content.App) || len(content.App) > 200 ||
 		!appKeyPattern.MatchString(content.Block) || utf8.RuneCountInString(content.Name) > graphAppEmbedNameMaxRunes ||
 		(len(content.Caption) != 0 && !validGraphBlockCaption(content.Caption)) {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the app block.")
+		return content, graphContentRefused("Check the app block.", graphAppEmbedProblem(content, err))
 	}
 	if len(content.Props) != 0 {
 		props := map[string]any{}
@@ -82,7 +82,7 @@ func normalizeGraphPropertyAppEditor(config json.RawMessage) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&editor) != nil || !appIDPattern.MatchString(editor.App) || len(editor.App) > 200 || !appKeyPattern.MatchString(editor.Editor) {
-		return graphInputError(errorCodeGraphInvalid, "Check the app that draws the property.")
+		return graphContentRefused("Check the app that draws the property.", `config.appEditor is {"app": the app's ID, "editor": the key of one of its editors}`)
 	}
 	return nil
 }

@@ -161,7 +161,12 @@ func mcpToolRouteRefusal(app core.App, authority mcpAuthority, name string) (str
 	if err != nil {
 		return "", err
 	}
-	return serverAdministrationToolRefusal(connectionKindOf(app, key), reachesAll, name), nil
+	refusal := serverAdministrationToolRefusal(connectionKindOf(app, key), reachesAll, name)
+	// Held out of one by its organization's key policy, it hears that policy (service_key_policy.go).
+	if policy := keyPolicyCrossingRefusal(app, key, mcpServerAdministrationTools[name].doing); refusal != "" && policy != "" {
+		return policy, nil
+	}
+	return refusal, nil
 }
 
 // serverAdministrationToolRefusal is mcpToolRouteRefusal for a connection of

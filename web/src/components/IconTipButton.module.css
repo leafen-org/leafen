@@ -35,8 +35,8 @@
   to { opacity: 0; }
 }
 /* A key that writes in the page puts a tip away with the handles it names,
-   till the mouse moves (typingFade.ts). */
-:global(:root[data-typing="true"]) .tip {
+   till the mouse moves (typingFade.ts, whose flag the tip carries). */
+.tip[data-typing="true"] {
   display: none;
 }
 

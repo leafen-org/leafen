@@ -4,7 +4,7 @@
 // counted one in its language's form for the count.
 import { sayWord, shapedWords } from "./screen-words.js";
 
-const SHAPE = { functions: {}, lists: ["tools"], keys: {} };
+const SHAPE = { functions: { lossDriveUnreadMore: ["names", "count"] }, lists: ["tools"], keys: {} };
 
 /** The screens' plain words, by name (the loss labels and names a bundle carries among them). */
 export function strings(context) {

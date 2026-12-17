@@ -1,7 +1,7 @@
 import { administratorErrorCodes } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
-import { pickedFoldersOnly } from "../../lib/deviceFolder";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
+import { serverComputerContext } from "../../lib/serverComputer";
 import { joinSentences } from "../../lib/sentenceGap";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -20,18 +20,12 @@ function inContainerFolder(folder: string, containerFolder: string) {
  * server runs in a container and names it (2026-11-18: a Docker server's
  * screen gave a Mac path as its example and refused one without saying why).
  * A path in the container's folder refused still gets the plain refusal,
- * which says the folder it goes in must be there. On a phone's own server a
- * folder is picked, not typed: its help says where to pick one, and a
- * refused one was there but took no file. The example is a path
+ * which says the folder it goes in must be there. The example is a path
  * as the server's system writes one: a Windows path on a Windows server
  * (`windowsFolders`), whatever the browser it is set from (2026-12-06: the
  * Windows app gave a Mac path as its example).
  */
 export function scheduledBackupFolderWords(t: Translate, containerFolder: string, noKeptFolder = false, windowsFolders = false) {
-  if (pickedFoldersOnly()) {
-    const refusal = t("schedule.folderInvalidDevice");
-    return { placeholder: "", help: t("schedule.helpDevice"), refusals: [refusal], refusal: () => refusal };
-  }
   const plainRefusal = t("schedule.folderInvalid");
   // A container with no volume for backups: a folder there goes with the next deploy (backupFolderKept).
   if (!containerFolder && noKeptFolder) {
@@ -43,15 +37,15 @@ export function scheduledBackupFolderWords(t: Translate, containerFolder: string
   }
   const containerRefusal = t("schedule.folderInvalidContainer", { folder: containerFolder });
   return {
-    placeholder: containerFolder, help: t("schedule.helpContainer", { folder: containerFolder }),
+    placeholder: containerFolder, help: t("schedule.helpContainer", { folder: containerFolder, context: serverComputerContext() }),
     refusals: [plainRefusal, containerRefusal],
     refusal: (folder: string) => inContainerFolder(folder, containerFolder) ? plainRefusal : containerRefusal,
   };
 }
 
-/** That a place off the machine needs a recovery code or a password first, in the words of where the server runs. */
+/** That a place off the server's computer needs a recovery code or a password first. */
 export function protectionRequiredText(t: Translate) {
-  return t(pickedFoldersOnly() ? "protection.requiredDevice" : "protection.required");
+  return t("protection.required", { context: serverComputerContext() });
 }
 
 /** What a refused save, backup or move says; a refused folder in the words of where the server runs. */
@@ -69,6 +63,8 @@ export function scheduleMessage(error: unknown, t: Translate, folder = "", conta
     if (error.code === administratorErrorCodes.scheduledBackupConflict) return t("schedule.conflict");
     if (error.code === administratorErrorCodes.scheduledBackupSetByEnvironment) return t("schedule.setByEnvironment");
     if (error.code === administratorErrorCodes.backupProtectionRequired) return protectionRequiredText(t);
+    // Backups off take the replica with them, and its standby couldn't be told.
+    if (error.code === administratorErrorCodes.standbyUntold) return t("replication.standbyUntold");
   }
   return productErrorMessage(error, "administratorScheduledBackup.save");
 }

@@ -16,8 +16,9 @@ const opened = new Set<SidebarPickerSearch>();
  * onto "최근 항목" with no key typed, then pressed again, took its search with
  * the ring, as did "데이터베이스 보기" and "단축키 추가 › 새 페이지". Each
  * picker remembers its own: the data source picker ("섹션 추가 › 데이터베이스
- * 보기" and a view section's "출처" together), the shortcut's "페이지 ›" and
- * its "새 페이지 ›", the teamspaces of "섹션 추가" apart. A reload forgets;
+ * 보기" and a view section's "출처" together), the teamspaces ("섹션 추가 ›
+ * 팀스페이스" and a teamspace section's "팀스페이스 ›" together), the
+ * shortcut's "페이지 ›" and its "새 페이지 ›" apart. A reload forgets;
  * closing the menu or leaving the sidebar's customizing does not.
  */
 export function sidebarPickerSearchFirst(picker: SidebarPickerSearch, byKeys: boolean) {

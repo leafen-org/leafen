@@ -1,14 +1,3 @@
-type SessionGenerationResetListener = () => void;
-
-const resetListeners = new Set<SessionGenerationResetListener>();
-
-export function subscribeSessionGenerationReset(
-  listener: SessionGenerationResetListener,
-): () => void {
-  resetListeners.add(listener);
-  return () => resetListeners.delete(listener);
-}
-
-export function publishSessionGenerationReset(): void {
-  for (const listener of [...resetListeners]) listener();
-}
+// A new sign-in or sign-out is told once for every app on the server
+// (shared-web/src/sessionGeneration.ts); the documents hear it here.
+export * from "../../../shared-web/src/sessionGeneration";

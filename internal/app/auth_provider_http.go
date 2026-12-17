@@ -26,7 +26,7 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 	if !ok {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
-			http.StatusBadRequest, errorCodeAuthProviderStateInvalid, "Check where the app's login returns to.",
+			http.StatusBadRequest, errorCodeAuthProviderStateInvalid, refusalMessage("Check where the app's login returns to.", authAppReturnProblem),
 		)
 	}
 	config, err := loadAuthProviderConfig(event.App, provider)
@@ -44,6 +44,8 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 			errorCodeAuthProviderUnavailable, err,
 		)
 	}
+	// The provider answers in its own time; kept after it is the one sign-in begun.
+	giveTurnsBack(event.Request)
 	metadata, err := discoverAuthProvider(event.Request.Context(), config)
 	if err != nil {
 		return recordRejectedAuthAttemptWithCause(
@@ -57,7 +59,8 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 	if err != nil {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
-			http.StatusBadRequest, errorCodeAuthProviderResponseInvalid, "Check the server's public address.",
+			http.StatusBadRequest, errorCodeAuthProviderResponseInvalid, refusalMessage("Check the server's public address.",
+				"the login provider sends people back to it, so it is the http or https address they open this server at (LEAFEN_PUBLIC_URL)"),
 		)
 	}
 	// After an address change the provider may hold only the old return
@@ -139,6 +142,9 @@ func completeAuthProviderCallback(event *core.RequestEvent) error {
 			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid, "The login provider response doesn't match.",
 		)
 	}
+	// The provider answers three times, each in its own time: its settings, the code
+	// traded and its keys. Kept after them is the one person's sign-in.
+	giveTurnsBack(event.Request)
 	metadata, err := discoverAuthProvider(event.Request.Context(), config)
 	if err != nil {
 		return recordRejectedAuthAttemptWithCause(
@@ -188,7 +194,7 @@ func completeAuthProviderCallback(event *core.RequestEvent) error {
 		)
 	}
 	exchangeCode, err := completeAuthProviderSignIn(event.App, state, claims)
-	if errors.Is(err, errSignupRestricted) || errors.Is(err, errSignupPolicyUnavailable) {
+	if signupPolicyRefused(err) {
 		failure := signupPolicyFailure(event, err)
 		return recordRejectedAuthAttemptWithCause(
 			event, "", claims.Email, authAuditMethodOAuthSignin, authAuditPhaseVerify,
@@ -270,7 +276,7 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusBadRequest, errorCodeAuthProviderExchangeInvalid, "Check the login completion code.",
+			http.StatusBadRequest, errorCodeAuthProviderExchangeInvalid, refusalMessage("Check the login completion code.", bodyRefusalReason("login completion", err)),
 		)
 	}
 	if strings.TrimSpace(input.Code) == "" {
@@ -306,7 +312,7 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 			http.StatusForbidden, errorCodeSAMLRequired, "This organization requires SAML login.",
 		)
 	}
-	if errors.Is(err, errSignupRestricted) || errors.Is(err, errSignupPolicyUnavailable) {
+	if signupPolicyRefused(err) {
 		failure := signupPolicyFailure(event, err)
 		return recordRejectedAuthAttemptWithCause(
 			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,

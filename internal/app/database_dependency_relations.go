@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -109,7 +110,7 @@ func normalizeDatabaseDependencies(app core.App, ownerID, pageID string, operati
 		if value, written := row.Values[binding.PredecessorPropertyID]; written {
 			ids := []string{}
 			if !graphRowValueIsCleared(value.Value) && json.Unmarshal(value.Value, &ids) != nil {
-				return nil, graphInputError(errorCodeGraphInvalid, "Check the page's Blocked by.")
+				return nil, graphContentRefused("Check the page's Blocked by.", fmt.Sprintf("row.values.%s.value is a list of row IDs", binding.PredecessorPropertyID))
 			}
 			return ids, nil
 		}
@@ -189,7 +190,7 @@ func normalizeDatabaseDependencies(app core.App, ownerID, pageID string, operati
 			}
 			next := []string{}
 			if !graphRowValueIsCleared(value.Value) && json.Unmarshal(value.Value, &next) != nil {
-				return nil, graphInputError(errorCodeGraphInvalid, "Check the page's Blocking.")
+				return nil, graphContentRefused("Check the page's Blocking.", fmt.Sprintf("row.values.%s.value is a list of row IDs", binding.SuccessorPropertyID))
 			}
 			current, err := stored(binding, "predecessor_row_id", row.ID, "successor_row_id")
 			if err != nil {

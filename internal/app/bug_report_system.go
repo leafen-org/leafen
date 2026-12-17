@@ -31,8 +31,6 @@ func bugReportSystem(app core.App, client string) string {
 
 func bugReportInstall(app core.App) string {
 	switch {
-	case runtime.GOOS == "ios" || runtime.GOOS == "android":
-		return "phone app"
 	case localOwnerOf(app) != nil:
 		return "desktop app"
 	case runningInContainer():

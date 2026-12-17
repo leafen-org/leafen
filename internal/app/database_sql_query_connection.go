@@ -52,7 +52,7 @@ func databaseSQLReadSource(app core.App) string {
 
 // openDatabaseSQLReadPool keeps a serving server's SQL query connections; it
 // connects none until a query runs. What logs the data database's
-// statements (--dev, sql_trace.go) logs these too.
+// statements (--dev) logs these too.
 func openDatabaseSQLReadPool(app core.App) {
 	opened, err := sql.Open("sqlite", databaseSQLReadSource(app))
 	if err != nil {
@@ -113,6 +113,9 @@ func queryDatabaseSQLReadOnly(
 		done()
 		return nil, nil, err
 	}
+	// Its connections are not the data connections the SQL trace sees
+	// (sql_trace.go), so it is traced here.
+	sqlTraceRan(statement)
 	started := time.Now()
 	rows, err = conn.QueryContext(ctx, statement, args...)
 	if kept && db != nil && db.QueryLogFunc != nil {

@@ -30,7 +30,7 @@ const notionMCPSuggestedPair = "with"
 
 type notionMCPCreateSuggestedEditInput struct {
 	PageID       string `json:"page_id" jsonschema:"The page's ID or address"`
-	OldText      string `json:"old_text" jsonschema:"Exact text copied from the page's Markdown as fetch gives it, marks and block markers in it or its words alone, found once in the page and within one block"`
+	OldText      string `json:"old_text" jsonschema:"Text copied exactly from the page's Markdown as fetch gives it, or its words alone, found once in the page and within one block"`
 	NewText      string `json:"new_text" jsonschema:"Proposed Notion Markdown, as fetch writes it: with replace, what replaces old_text (empty to suggest deleting it); with insert_before or insert_after, only what goes there. Its marks, links and mentions are the words' formatting, and <br> a line break in the block. Where old_text starts the block's line, new_text starts with the same marker or none, or the block's own tag as fetch writes it: a suggestion changes a block's words, not its kind or look. Its line breaks suggest new blocks, one a line with a blank line between them or none, a block's tag over lines as fetch writes one (<p>, <callout>) one line, the block's words after the edit going on the last; a callout's words go on the first line inside its tag, as fetch writes them. A suggested block takes its kind's own look, as suggesting mode makes one: a color, a callout's icon other than 💡 or a list's letters are refused"`
 	Mode         string `json:"mode,omitempty" jsonschema:"replace (the default), insert_before or insert_after"`
 	PropertyName string `json:"property_name,omitempty" jsonschema:"Leafen suggests edits in a page's body: leave it out"`
@@ -38,11 +38,11 @@ type notionMCPCreateSuggestedEditInput struct {
 }
 
 type notionMCPSuggestedEditInput struct {
-	SuggestedEditURL string `json:"suggested_edit_url" jsonschema:"The suggested edit's discussion:// address from notion-create-suggested-edit or notion-get-comments"`
+	SuggestedEditURL string `json:"suggested_edit_url" jsonschema:"The suggested edit's discussion:// address, as notion-get-comments gives it"`
 }
 
 type notionMCPResolveSuggestedEditInput struct {
-	SuggestedEditURL string `json:"suggested_edit_url" jsonschema:"The suggested edit's discussion:// address from notion-create-suggested-edit or notion-get-comments"`
+	SuggestedEditURL string `json:"suggested_edit_url" jsonschema:"The suggested edit's discussion:// address, as notion-get-comments gives it"`
 	Action           string `json:"action" jsonschema:"accept or reject"`
 }
 
@@ -59,7 +59,7 @@ type notionMCPSuggestedEditOutput struct {
 func registerMCPSuggestedEditTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-create-suggested-edit", Title: "Suggest an edit in Leafen",
-		Description: "Propose one precise, reviewable change to a page's text without changing it, as suggesting mode does. Copy old_text exactly from fetch: it must be found once in the page, within one block. new_text is Notion Markdown, and its lines after the first are new blocks. Use one suggestion per change, and notion-get-suggested-edit to read it before it is settled.",
+		Description: "Propose one precise, reviewable change to a page's text without changing it, as suggesting mode does. new_text's lines after the first are new blocks. Use one suggestion per change, and notion-get-suggested-edit to read it before it is settled.",
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPCreateSuggestedEditInput) (*mcp.CallToolResult, notionMCPSuggestedEditOutput, error) {
 		return createMCPSuggestedEdit(ctx, request, app, input)
 	})
@@ -224,6 +224,12 @@ func parseMCPSuggestedEditURL(app core.App, authority mcpAuthority, raw string) 
 	}
 	if err != nil || rootID == "" {
 		return "", "", nil, mcpInvalid("suggested_edit_url is the discussion:// address notion-create-suggested-edit or notion-get-comments gave")
+	}
+	// An ID alone, a discussion's as a block's fetch names it, has no page
+	// to read the suggestion on.
+	if pageID == "" {
+		return "", "", nil, mcpInvalid("suggested_edit_url is the whole discussion:// address notion-create-suggested-edit "+
+			"or notion-get-comments gave, with its page and block: %.80q names neither", strings.TrimSpace(raw))
 	}
 	threads := []string{rootID}
 	if values, err := url.ParseQuery(pair); err == nil {

@@ -1,6 +1,6 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CheckIcon, ChevronRight, Search } from "@/icons/leafen";
+import { CheckIcon, ChevronRight } from "@/icons/leafen";
 import { focusWhenFree } from "@/lib/focusThroughWaits";
 import { besideRowOffset } from "@/lib/besideRowOffset";
 import { windowHeight } from "@/lib/windowHeight";
@@ -12,7 +12,9 @@ import { SwitchMark } from "@/components/Switch";
 import { useMenuEscape } from "./sidebarMenuEscape";
 import { sidebarPickerSearchFirst, useSidebarPickerOpened, type SidebarPickerSearch } from "./sidebarPickerSearch";
 import { styles } from "./sidebarStyles";
+import { SearchClearButton } from "@/components/PageActionSearch";
 import { Backdrop } from "@/lib/overlayLayer";
+import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 
 export type SidebarMenuChoice = {
   key: string; label: string; icon?: ReactNode; checked?: boolean; disabled?: boolean;
@@ -21,9 +23,12 @@ export type SidebarMenuChoice = {
 export type SidebarMenuSubmenu = {
   label: string; width?: number; gap?: number; data?: Record<string, string>; radio?: boolean;
   choices?: SidebarMenuChoice[];
-  /** A search over the choices; `bare` draws it without the magnifier;
-   *  `remembers`, the picker whose openings it counts (sidebarPickerSearchFirst). */
-  search?: { label: string; query: string; onQuery(query: string): void; bare?: boolean; remembers?: SidebarPickerSearch };
+  /** A search over the choices, with no magnifier, 8 in from the list's top and sides, its clear button at its end
+   *  once typed in;
+   *  `remembers`, the picker whose openings it counts (sidebarPickerSearchFirst); `first`, it takes the focus however
+   *  the list opens (a database's views);
+   *  `empty`, said under the search once no choice is left (without it the menu ends under its search). */
+  search?: { label: string; query: string; onQuery(query: string): void; remembers?: SidebarPickerSearch; first?: boolean; empty?: string };
   /** Content that is not a choice list (a name field, another picker). */
   custom?: (place: SidebarBesidePlace) => ReactNode;
 };
@@ -55,12 +60,14 @@ export type SidebarBesidePlace = { main: RefObject<HTMLDivElement | null>; trigg
  * A menu's width, grown by up to FONT_SLACK for a row whose words the
  * product's own typefaces draw wider (their few pixels are allowed, but not
  * a cut value — "다음에서 열기 · 전체 페이지 보기" fills a 240px menu
- * exactly). A menu with a search keeps its width.
+ * exactly). A menu with a search keeps its width; one as wide as its rows
+ * (fit) follows them as they are typed down to, at least SEARCH_MIN wide.
  */
 const FONT_SLACK = 24;
+const SEARCH_MIN = 180;
 function menuWidth(width: number | undefined, search: boolean, fit?: number, content?: boolean) {
   if (content && !search) return { width: "max-content", maxWidth: "calc(100vw - 24px)" };
-  if (fit !== undefined && !search) return { width: "max-content", maxWidth: fit };
+  if (fit !== undefined) return { width: "max-content", maxWidth: fit, ...(search ? { minWidth: SEARCH_MIN } : {}) };
   return width === undefined || search ? { width } : { minWidth: width, width: "max-content", maxWidth: width + FONT_SLACK };
 }
 
@@ -78,8 +85,10 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
   /** Its first row lit as it opens, however it was opened. */
   highlightFirst?: boolean;
   data?: Record<string, string>;
-  /** A list of any length gets a search above it and scrolls. */
-  search?: { label: string; query: string; onQuery(query: string): void };
+  /** A list of any length gets a search above it and scrolls; `empty`, said
+   * on a row's line once no row is left (without it the menu ends under its search);
+   * `clears`, "입력 값 지우기" at the field's end while it holds words (a page search's). */
+  search?: { label: string; query: string; onQuery(query: string): void; empty?: string; clears?: boolean };
   /** How far left of the button the menu starts, so "더 보기" lines its rows' icons up with the button's. */
   shift?: number;
   /** How far from the button it opens: 4px, as the menus; its "더 보기" stands 6px over it. */
@@ -92,28 +101,40 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
   at?: { x: number; y: number; pressed?: boolean } | null;
 }) {
   const menu = useRef<HTMLDivElement>(null), shade = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
   // Its shade is its own: a press outside a picker beside it closes it too (sidebarPickerBesideRow).
+  // A list with a search scrolls within 70% of the window's height wherever
+  // it stands, its place never stretching it on to the window's foot.
+  const searching = Boolean(search);
   const position = usePopoverPlacement(menu, (size, viewport) => {
-    if (pressedAt) return placeAtPoint(pressedAt, size, viewport);
+    const cap = searching ? viewport.height * 0.7 : undefined;
+    if (pressedAt) return placeAtPoint(pressedAt, size, viewport, { cap });
     const at = popoverRectOf(button.current)!;
     // In a window (the settings window's tables) the menu stays inside it:
     // where it would run past the window's right edge it ends at the
     // button's right instead, as that window's other menus do.
     const holder = button.current?.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]')?.getBoundingClientRect();
     const align = !pastWindow && holder && at.left - shift + size.width > holder.right - 8 ? "end" : "start";
-    return placeAround({ ...at, left: at.left - shift, right: at.right - (align === "end" ? 0 : shift) }, size, viewport, { gap, align });
-  }, [gap, pastWindow, pressedAt], undefined, { kind: "menu", restoreFocus: false, modalOwned: () => [shade.current] });
+    return placeAround({ ...at, left: at.left - shift, right: at.right - (align === "end" ? 0 : shift) }, size, viewport, { gap, align, cap });
+  }, [gap, pastWindow, pressedAt, searching], undefined, { kind: "menu", restoreFocus: false, modalOwned: () => [shade.current] });
   // The open menu takes focus, so what is typed goes to it
   // and not to the page behind (2026-10-16: typing with the new-page menu open
   // went into the editor).
+  const disabledKeys = useMemo(() => rows.filter((row) => row.disabled).map((row) => row.key), [rows]);
   const picker = useNativeMenu({ items: rows, open: position !== null, menuRef: menu, label,
     // Opened with the pointer it lights no row, from the keyboard its first.
     ...(search ? { focusOnOpen: true, highlightOnOpen: false, focusOwnerRef: searchRef }
       : highlightFirst || current !== undefined ? { focusOnOpen: true, highlightOnOpen: true, firstKey: current }
         : { focusOnOpen: true, quietOnPointer: true }),
-    disabledKeys: rows.filter((row) => row.disabled).map((row) => row.key),
+    disabledKeys,
     keyOf: (row) => row.key, textOf: (row) => row.label, onAction: (row) => row.run?.() });
+  // A list with a search, as long as a database's pages (the layout builder's "미리보기"), draws only the rows
+  // around what it shows past 100, as a long picker does (usePickerWindow): each 28 high, two lines 44, 1 apart,
+  // in the list that scrolls under its search, the lit one always — before it is placed too, as it is measured to be.
+  const lit = picker.state.selectionManager.focusedKey;
+  const lines = usePickerWindow({ scrollRef: list, open: Boolean(search), count: rows.length, lines: rows,
+    keyAt: (index) => rows[index].key, sizeAt: (index) => rows[index].description ? 44 : 28, gap: 1,
+    focused: lit == null ? -1 : rows.findIndex((row) => row.key === lit) });
   // In a window, a menu that closes gives the focus back to its button —
   // once its action frees it, unless what it did took the
   // focus on (a field, a window); else the window's keeper gave it to the
@@ -138,44 +159,55 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
     picker.rootTrigger.closeSubmenu(expanded, 0);
     menuTakesFocus(menu.current);
   });
+  // A row as it draws: its separator above it, then its item, or its row whose choices open beside it.
+  const drawn = (row: SidebarMenuRow) => <>
+    {row.separatorBefore ? <div className={styles.sectionMenuSeparator} role="separator" /> : null}
+    {row.submenu ? <SidebarSubmenuRow row={row} picker={picker} main={menu} /> : (
+      <NativeMenuItem state={picker.state} itemKey={row.key} className={styles.sectionMenuItem} {...row.data}
+        role={row.checked === undefined ? undefined : "menuitemcheckbox"} aria-checked={row.checked}
+        title={row.disabled ? undefined : row.title}
+        // Why a dim row is dim, beside it and wrapped at its width (dimmedRowTips.ts).
+        {...(row.disabled ? dimmedRowTip(row.title, "row") : {})}
+        data-described={row.description ? "true" : undefined} data-danger={row.danger ? "true" : undefined}>
+        {({ labelProps, descriptionProps }) => <>
+          {row.icon}
+          {row.description ? <span className={styles.sectionMenuLabelStack}>
+            <span {...labelProps} className={styles.sectionMenuLabel}>{row.label}</span>
+            <span {...descriptionProps} className={styles.sectionMenuDescription}>{row.description}</span>
+          </span> : <span {...labelProps} className={styles.sectionMenuLabel}>{row.label}</span>}
+          {row.note ? <span className={styles.sectionMenuNote}>{row.note}</span> : null}
+          {row.value ? <span className={styles.sectionMenuValue}>{row.value}</span> : null}
+          {row.asSwitch ? <SwitchMark on={row.checked} /> : row.checked ? <CheckIcon size="small" aria-hidden="true" /> : null}
+          {row.next ? <ChevronRight size="small" className={styles.sectionMenuNext} aria-hidden="true" /> : null}
+        </>}
+      </NativeMenuItem>
+    )}
+  </>;
   return (
     <>
       <Backdrop under="menu" ref={shade} className={styles.moreMenuBackdrop} onClick={() => close()} />
       <div {...picker.menuProps} ref={menu} className={styles.sectionMenu} {...data} data-content-width={contentWidth ? "" : undefined}
-        style={{ ...popoverPlacementStyle(position), ...menuWidth(width, Boolean(search), fit, contentWidth), ...(search ? { maxHeight: `min(420px, ${windowHeight(70)})`, overflowY: "auto" } : {}) }}>
-        {search ? (
-          <label className={styles.viewChoiceSearch} style={{ position: "sticky", top: 0, zIndex: 1, background: "var(--bg-elevated)" }}>
-            <Search size="small" aria-hidden="true" />
+        data-searched={search ? "" : undefined}
+        style={{ ...popoverPlacementStyle(position), ...menuWidth(width, Boolean(search), fit, contentWidth), ...(search ? { maxHeight: windowHeight(70) } : {}) }}>
+        {search ? <>
+          <label className={`${styles.viewChoiceSearch} ${styles.sectionMenuSearch}`}>
             <input ref={searchRef} value={search.query} placeholder={search.label} aria-label={search.label}
               {...picker.ownerProps} onKeyDown={picker.ownerProps.onKeyDown} onChange={(event) => search.onQuery(event.target.value)} />
+            {search.clears ? <SearchClearButton value={search.query} inputRef={searchRef} onClear={() => search.onQuery("")} /> : null}
           </label>
-        ) : null}
-        {heading ? <div className={styles.sectionMenuHeading} role="presentation">{heading}</div> : null}
-        {rows.map((row) => (
-          <Fragment key={row.key}>
-            {row.separatorBefore ? <div className={styles.sectionMenuSeparator} role="separator" /> : null}
-            {row.submenu ? <SidebarSubmenuRow row={row} picker={picker} main={menu} /> : (
-              <NativeMenuItem state={picker.state} itemKey={row.key} className={styles.sectionMenuItem} {...row.data}
-                role={row.checked === undefined ? undefined : "menuitemcheckbox"} aria-checked={row.checked}
-                title={row.disabled ? undefined : row.title}
-                // Why a dim row is dim, beside it and wrapped at its width (dimmedRowTips.ts).
-                {...(row.disabled ? dimmedRowTip(row.title, "row") : {})}
-                data-described={row.description ? "true" : undefined} data-danger={row.danger ? "true" : undefined}>
-                {({ labelProps, descriptionProps }) => <>
-                  {row.icon}
-                  {row.description ? <span className={styles.sectionMenuLabelStack}>
-                    <span {...labelProps} className={styles.sectionMenuLabel}>{row.label}</span>
-                    <span {...descriptionProps} className={styles.sectionMenuDescription}>{row.description}</span>
-                  </span> : <span {...labelProps} className={styles.sectionMenuLabel}>{row.label}</span>}
-                  {row.note ? <span className={styles.sectionMenuNote}>{row.note}</span> : null}
-                  {row.value ? <span className={styles.sectionMenuValue}>{row.value}</span> : null}
-                  {row.asSwitch ? <SwitchMark on={row.checked} /> : row.checked ? <CheckIcon size="small" aria-hidden="true" /> : null}
-                  {row.next ? <ChevronRight size="small" className={styles.sectionMenuNext} aria-hidden="true" /> : null}
-                </>}
-              </NativeMenuItem>
-            )}
-          </Fragment>
-        ))}
+          {/* Only the list under the search scrolls: the field keeps its place and its width, a scroll bar the
+              system always shows taking its room from the rows alone. With nothing to say under it, no list. */}
+          {heading || rows.length > 0 || search.empty ? <div ref={list} className={styles.sectionMenuList} role="presentation">
+            {heading ? <div className={styles.sectionMenuHeading} role="presentation">{heading}</div> : null}
+            {lines.windowed ? <div ref={lines.linesRef} role="presentation" style={pickerWindowBox(lines.height)}>
+              {lines.lines.map((line: PickerWindowLine) => <div key={rows[line.index].key} {...pickerWindowLine(line, lines.measure)}>{drawn(rows[line.index])}</div>)}
+            </div> : rows.map((row) => <Fragment key={row.key}>{drawn(row)}</Fragment>)}
+            {search.empty && rows.length === 0 ? <div className={styles.sectionMenuEmpty} role="presentation">{search.empty}</div> : null}
+          </div> : null}
+        </> : <>
+          {heading ? <div className={styles.sectionMenuHeading} role="presentation">{heading}</div> : null}
+          {rows.map((row) => <Fragment key={row.key}>{drawn(row)}</Fragment>)}
+        </>}
       </div>
     </>
   );
@@ -246,7 +278,7 @@ function SidebarChoiceMenu({ spec, main, trigger, menuRef, menuOptions, focusOnO
   const searchRef = useRef<HTMLInputElement>(null);
   const remembers = spec.search?.remembers;
   // Read once as it opens: opened before, pressed open it takes its search too.
-  const [searchFirst] = useState(() => focusOnOpen || Boolean(remembers && sidebarPickerSearchFirst(remembers, false)));
+  const [searchFirst] = useState(() => focusOnOpen || Boolean(spec.search?.first || (remembers && sidebarPickerSearchFirst(remembers, false))));
   useSidebarPickerOpened(remembers);
   // A list with a search grows and shrinks as it is typed in: it stays level with its row.
   const place = useSidebarBesidePlacement(menuRef, { main, trigger }, spec.gap, !spec.search);
@@ -256,21 +288,22 @@ function SidebarChoiceMenu({ spec, main, trigger, menuRef, menuOptions, focusOnO
     // the pointer it takes the focus on itself, a letter typed going nowhere
     // until the search is pressed — the sidebar's "섹션 추가" › "팀스페이스"
     // and "데이터베이스 보기" (SidebarViewPicker). One that `remembers` takes its search
-    // pressed open too once it has opened before (sidebarPickerSearchFirst).
-    // Holding the focus itself it lights no row (quietOnPointer): Aria's focus
-    // entry had lit the first, and a letter typed ringed it.
+    // pressed open too once it has opened before (sidebarPickerSearchFirst), one
+    // whose search is `first` — a database's views — always.
+    // Holding the focus itself it lights no row (quietOnPointer), the checked
+    // one neither: lit as the list took the focus, a letter typed ringed it.
     focusOnOpen: focusOnOpen || Boolean(spec.search), highlightOnOpen: focusOnOpen && !spec.search, quietOnPointer: Boolean(spec.search),
     focusOwnerRef: spec.search && searchFirst ? searchRef : undefined,
-    firstKey: choices.find((choice) => choice.checked)?.key, disabledKeys: choices.filter((choice) => choice.disabled).map((choice) => choice.key),
+    firstKey: spec.search ? undefined : choices.find((choice) => choice.checked)?.key, disabledKeys: choices.filter((choice) => choice.disabled).map((choice) => choice.key),
     keyOf: (choice) => choice.key, textOf: (choice) => choice.label, onAction: (choice) => choice.run() });
   return (
     <div {...picker.menuProps} ref={menuRef} className={styles.sectionMenu} {...spec.data}
       style={place ? { ...popoverPlacementStyle(place), ...menuWidth(spec.width ?? 220, Boolean(spec.search)) } : { visibility: "hidden" }}>
       {spec.search ? (
-        <label className={styles.viewChoiceSearch}>
-          {spec.search.bare ? null : <Search size="small" aria-hidden="true" />}
+        <label className={`${styles.viewChoiceSearch} ${styles.besideSearch}`}>
           <input ref={searchRef} value={spec.search.query} placeholder={spec.search.label} aria-label={spec.search.label}
             {...picker.ownerProps} onKeyDown={picker.ownerProps.onKeyDown} onChange={(event) => spec.search!.onQuery(event.target.value)} />
+          <SearchClearButton value={spec.search.query} inputRef={searchRef} onClear={() => spec.search!.onQuery("")} />
         </label>
       ) : null}
       {choices.map((choice) => (
@@ -283,6 +316,7 @@ function SidebarChoiceMenu({ spec, main, trigger, menuRef, menuOptions, focusOnO
           </>}
         </NativeMenuItem>
       ))}
+      {spec.search?.empty && choices.length === 0 ? <div className={styles.sectionSubmenuEmpty} role="presentation">{spec.search.empty}</div> : null}
     </div>
   );
 }

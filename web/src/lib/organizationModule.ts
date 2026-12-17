@@ -7,7 +7,9 @@
 import type { ComponentType, ReactNode } from "react";
 import type { GraphProperty } from "@/contentGraph";
 import type { OrganizationAuditExport, OrganizationAuditExportCreateInput } from "@/organizationAuditWire.generated";
-import type { OrganizationSettingsMember, OrganizationSettingsSnapshot } from "@/organizationWire.generated";
+import type {
+  OrganizationAdminRole, OrganizationSettingsMember, OrganizationSettingsMutationResponse, OrganizationSettingsSnapshot,
+} from "@/organizationWire.generated";
 import type { Session } from "@/types";
 import type {
   EnterpriseCurrentContext,
@@ -22,20 +24,31 @@ import type { WorkspaceEnterpriseReadContext } from "./workspaceEnterpriseSettin
 import type { OrganizationSettingsMutation } from "./workspaceOrganizationSettings";
 
 export type OrganizationAdminRolesProps = {
+  /** The members in hand: all of them where `membersWhole`, else the settings' first window. */
   members: OrganizationSettingsMember[];
+  membersWhole: boolean;
+  /** Everyone who holds an admin role. */
+  holders: OrganizationSettingsMember[];
+  /**
+   * Finds members an admin role can be given to whose name or email holds
+   * the words, where those in hand aren't all of them: up to `limit`, in the
+   * members table's order, leaving out the accounts `exclude` names.
+   */
+  findMembers: (role: OrganizationAdminRole, words: string, limit: number, exclude: readonly string[], signal: AbortSignal) => Promise<OrganizationSettingsMember[]>;
   userId: string;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
 };
 
 /**
- * A change of the organization's settings. A failure is said in a notice, or
- * given to `onRefused` to say where the change was asked (a window's field).
+ * A change of the organization's settings, with what the server answered it;
+ * null where it wasn't made. A failure is said in a notice, or given to
+ * `onRefused` to say where the change was asked (a window's field).
  */
 export type OrganizationSettingsMutate = (
   mutation: OrganizationSettingsMutation,
   options?: { onRefused?: (reason: string) => void },
-) => void | Promise<void>;
+) => Promise<OrganizationSettingsMutationResponse | null>;
 
 export type OrganizationIdentityDomainsProps = {
   organization: OrganizationSettingsSnapshot;

@@ -31,8 +31,6 @@
     "donut": "Halqa",
     "number": "Rəqəm"
   },
-  "dateRangeDays_one": "{{count}} gün",
-  "dateRangeDays_other": "{{count}} gün",
   "empty": "Boş",
   "legend": "Diaqram leqendası",
   "missingProperty": "saxlanmış xüsusiyyət",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Diaqram üçün hələ heç nə yoxdur",
   "noGroupPropertyDesc": "Bu diaqramı qruplaşdırmaq üçün seçim, status, şəxs, onay qutusu, tarix, rəqəm və ya mətn xüsusiyyəti əlavə edin.",
   "total": "Cəm",
+  "donutCenterNames": {
+    "sum": "{{property}} cəmi",
+    "average": "{{property}} ortalaması",
+    "median": "{{property}} medianı",
+    "min": "{{property}} minimumu",
+    "max": "{{property}} maksimumu",
+    "unique": "Unikal {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} əsasında {{aggregate}} hesablana bilmir. Uyğun xüsusiyyət və ya hesablama seçin.",
   "unsupportedAggregateTitle": "Bu diaqram hesablaması mövcud deyil",
   "untitledProperty": "Adsız",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diaqram",
   "editChart": "Diaqramı redaktə et",
   "chartSettings": "Diaqram ayarları",
-  "valueOfProperty": "{{property}} üzrə {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} üzrə {{aggregate}}",
   "dateBy": {
     "relative": "Nisbi",

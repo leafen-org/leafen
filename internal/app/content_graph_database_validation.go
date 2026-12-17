@@ -296,7 +296,7 @@ func normalizeGraphRow(row *graphDatabaseRow, runtimeWritablePropertyIDs map[str
 		}
 		value.Spans, err = normalizeGraphRowValueSpans(value.Type, value.Value, value.Spans)
 		if err != nil {
-			return err
+			return graphRefusalAt(err, "values."+propertyID+".")
 		}
 		normalized[propertyID] = value
 	}
@@ -348,7 +348,7 @@ func normalizeGraphDependencyEdge(edge *graphDependencyEdge) error {
 		return err
 	}
 	if edge.PredecessorRowID == edge.SuccessorRowID || edge.ExpectedRevision < 1 {
-		return graphInputError(errorCodeGraphReferenceInvalid, "Check the dependency link.")
+		return graphRefused(errorCodeGraphReferenceInvalid, "Check the dependency link.", "%s", graphDependencyEdgeProblem(edge))
 	}
 	return nil
 }

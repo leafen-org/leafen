@@ -1,0 +1,159 @@
+# Differences from Slack
+
+<!-- guide-sources:
+messenger-web/src/locales/en/messenger.json
+messenger-web/src/themes-light.css
+messenger-web/src/themes-dark.css
+messenger-web/src/admin/DeleteWorkspace.tsx
+internal/messenger/slack_mcp.go
+internal/messenger/rtm.go
+-->
+
+Leafen's messenger, at `/messenger/` on your server, keeps the way of working
+someone moving from Slack already knows: its places, menus, words, keys and
+the shape of every part. It is in early access. This chapter lists where it
+works differently on purpose, and why, so someone moving from Slack knows what
+to expect. Small differences in wording or help links are left out. The
+drive's and the office's differences are in
+[Differences from Google Workspace](differences-from-google-workspace.md), the
+pages' in [Differences from Notion](differences-from-notion.md).
+
+## Where it runs
+
+- **On your own server, in the browser.** The messenger has no desktop app of
+  its own. The Leafen desktop app's start screen has a **Messenger** card that
+  opens it in your browser, logged in. The server is the app, and one window
+  per server is enough.
+- **Signing in and your account are the server's.** There is no workspace
+  address to type first and no Slack account pages: logging in, passwords,
+  passkeys, two-step verification, single sign-on and your account settings
+  are the server's, the same for every Leafen app on it
+  ([Accounts and devices](accounts-and-devices.md)). An account works across
+  the messenger, the drive, the office and the pages.
+- **The admin menus for sign-in lead to the server.** SAML, SCIM, sessions,
+  password resets and suspending an account stay where Slack has them in the
+  menus, shown to the administrators who may use them, and open the matching
+  part of **Server admin**: one server has one sign-in for every app. Removing
+  someone from a messenger workspace stays in the messenger.
+- **The organization's name is the server's name.** One server is one
+  organization: where the messenger names the organization — its icon, its
+  admin pages, the tools agents use — it shows the server's name, the one its
+  administrator gave it or the friendly name it was made with. The server's
+  administrator renames it for every service at once, so the drive and the
+  office show the same name. With one workspace the messenger's top shows that
+  workspace's name, as Slack does.
+- **Company groups come from the server.** The server's company groups, sent
+  by SCIM or made by hand by a server administrator for a team without SCIM,
+  show as IdP groups, and a workspace administrator can use one as a user
+  group whose members follow the server.
+- **Add a workspace looks at this server.** The switcher's **Add a
+  workspace** has Slack's three rows: **Sign in to another workspace** adds
+  another Leafen server, **Find workspaces** lists the workspaces of this
+  server you may join, and **Create a new workspace** is for the server's
+  administrators. Nothing looks your email up across other servers, because no
+  central service knows them.
+
+## What it leaves out
+
+- **No built-in AI.** There is no Slackbot agent, no AI recaps, AI search
+  answers or AI notes. Connect the agent you already use: it works in the
+  messenger as you, with your rights, through Leafen's MCP and the
+  Slack-compatible MCP server at `/messenger/mcp` ([Agents](agents.md)).
+- **No GIF tab.** The emoji picker doesn't search Giphy: the server sends
+  nothing a person types to an outside service. A GIF posted as a file shows
+  animated, and an administrator who wants Slack's way installs a GIF app
+  that answers its own slash command.
+- **Preferences for features Leafen doesn't have** aren't shown: focus time
+  from a calendar, automatic translation of messages and captions in
+  huddles.
+- **No automatic sorting of channels into sidebar sections, no surveys and no
+  channel suggestions.** Channels stay where you put them, and Leafen asks
+  for no answers it has no use for. For the same reason a new workspace
+  doesn't ask how familiar you are with Slack or how you want to use it.
+- **Workflows have no marketplace.** There is no agent marketplace tab and no
+  collections of partner connectors; apps come from the server's own list.
+  **Manage workflow integrations** opens Leafen's admin screen, and **Help
+  center** and **Send feedback** open Leafen's guide and its issues.
+- **Inviting looks at this server, not Google.** **Add from this server's
+  accounts** takes the place of adding people from Google Workspace or Google
+  Contacts: it picks among the people who already have an account on this
+  server.
+- **No email into Leafen.** A server receives no mail, so there is no address
+  that sends email to a channel or a conversation, and a notice email can't be
+  answered by replying to it.
+- **Nothing of Slack's hosted enterprise plumbing:** no moving workspaces into
+  an Enterprise Grid organization (a Leafen workspace is in its server's
+  organization from the start), no Enterprise Key Management (the company
+  holds its server and all its data) and no Salesforce record channels.
+
+## How it looks
+
+- **Slack's layout, Leafen's marks.** Placement, sizes, spacing, corners,
+  shapes, behaviour and words are Slack's. The logo, icons, pictures and the
+  service's name are Leafen's, one set shared with the rest of Leafen.
+- **Themes under Leafen's names, gray by default.** **Preferences** →
+  **Appearance** → **Theme** offers Slack's eight single-colour themes —
+  **Purple**, **Orange**, **Yellow**, **Green**, **Teal**, **Pink**, **Gray**
+  and **Indigo** — with the messenger's own **Navy**, and Slack's two themes
+  for colour vision, **Blue-yellow assist** and **Red-green assist**. Slack's
+  themes drawn with its own artwork aren't offered. No window asks for a theme
+  on a first visit. Your theme is kept with your account, the same on every
+  browser and app; an administrator sets the workspace's **Default theme**
+  under **Settings & permissions** for those who chose none, and gray is the
+  default before that.
+- **Slack's pictures and customer quotes aren't copied.** The directory's
+  empty **External** tab keeps Slack's cards and steps in Leafen's words, and
+  the huddles page's band has no picture.
+- **Emoji names in Korean are Unicode's.** Searching emoji in Korean uses the
+  open Unicode names; the short names, such as `:thumbsup:`, are Slack's.
+
+## People, links and huddles
+
+- **No username.** A profile has a full name, an optional display name and an
+  email; mentions and pickers find people by their names.
+- **An administrator edits a member's names, not their email.** The email is
+  the address they log in to the whole server with, so it changes in their
+  account settings: a workspace administrator who could change it could take
+  their other accounts.
+- **Scheduled exports come as a message.** A weekly or monthly export is
+  posted as a Slackbot line with its link, valid 7 days, in your own direct
+  messages, by email too where the server sends mail. A server may have no
+  mail.
+- **A channel's share link shows once.** Each **Copy link** in the share window
+  makes a new link, as Slack's does, but the **Invitations** card can't copy it
+  again later: a link that lets anyone into a channel isn't kept readable on
+  the server, only a hash of its secret. The card keeps when it was made and
+  when it ends, and **Deactivate link** still ends it.
+- **Invited people wait as members without an account.** Direct messages and
+  mentions wait for them and are theirs when they join. Where the server sends
+  mail they get a notice email with the invitation's link, at most one a day.
+- **On the web, the huddle window is inside the page.** It floats over the
+  messenger and folds into the band with **Hide**, instead of opening a popup
+  window.
+- **The notifications band says how to allow notifications.** Slack's "You’re
+  in the loop." shows only when the browser allowed them; refused or closed,
+  the band says how to allow them in the address bar's site information.
+- **Link warnings come from the link itself.** **Show a warning for potentially
+  malicious links** warns before opening a link whose words name another
+  address than the one it opens. No outside threat list is asked: the server
+  tells no one what its people open.
+- **Deleting a workspace for good asks you to confirm it's you**, as Slack asks
+  for your password: with your password, a passkey or a two-step code, or, for
+  an account with none of them, the server's name typed
+  ([Accounts and devices](accounts-and-devices.md#confirming-its-you)).
+
+## For apps and the API
+
+- **Events come through the Events API and Socket Mode.** The events only
+  Slack's retired real-time API carried for apps aren't sent; the messenger's
+  own screens keep their live connection.
+- **Apps sign in through `oauth.v2.access`.** The exchange of Slack's older
+  "classic" apps, `oauth.access`, isn't offered: Slack itself makes no new
+  classic apps.
+
+## Related chapters
+
+- [Differences from Google Workspace](differences-from-google-workspace.md)
+- [Differences from Notion](differences-from-notion.md)
+- [Accounts and devices](accounts-and-devices.md)
+- [Agents](agents.md)

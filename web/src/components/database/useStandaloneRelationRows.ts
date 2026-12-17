@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ContentGraph, GraphRow } from "@/contentGraph";
 import { collectAuthenticatedContentGraph, collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
@@ -12,6 +12,9 @@ import { lookupOver } from "@/lib/keptLookup";
 import { spliceItems } from "@/lib/rowsReplaced";
 import { nativeDatabaseFilterSnapshot, nativeDatabaseHydratedRelationTargetIds } from "./databaseFilterSnapshot";
 import { filterGraphInSlices } from "./databaseFilterSnapshotInSlices";
+import { onRowChanged } from "@/lib/rowChangeWords";
+import { onWindowReturn } from "@/lib/windowReturn";
+import { externalMarkOf, followRelationRead, type RelationReadMark } from "./standaloneRelationRowsFollow";
 
 const NOTHING_READ = Object.freeze({ pagesById: {}, propertiesByDataSourceId: {}, dataSourceIds: [] as string[], hydratedIds: new Set<string>() as ReadonlySet<string> });
 
@@ -23,8 +26,13 @@ const NOTHING_READ = Object.freeze({ pagesById: {}, propertiesByDataSourceId: {}
  * 추가하기" into its database however the page was opened. A read of 100,000
  * rows is made into their pages in slices before it shows (filterGraphInSlices),
  * and what reads it reads through them without copying them (lookupOver).
+ * Read, it follows what changes there on another device, a tab or the API —
+ * a row renamed shows by its new name in a picker open, and in the next one —
+ * by the changes alone, as the room of the row's page tells of them and as
+ * the window comes back (standaloneRelationRowsFollow.ts): read once and
+ * kept, its rows stood as first read until the page was opened again.
  */
-export function useStandaloneRelationRows(session: Session, containerPageId: string | undefined, workspaceId: string | undefined) {
+export function useStandaloneRelationRows(session: Session, containerPageId: string | undefined, workspaceId: string | undefined, rowId: string) {
   // Each read is the page's it was made for, another page's left unused.
   const [held, setHeld] = useState<{ pageId: string; graph: ContentGraph } | null>(null);
   const [heldSources, setHeldSources] = useState<{ pageId: string; graph: ContentGraph } | null>(null);
@@ -34,6 +42,20 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
   const sourcesStarted = useRef<string | null>(null);
   const graphNow = useRef(graph);
   graphNow.current = graph;
+  // Where the read stands, which what follows it reads the changes after.
+  const marked = useRef<{ pageId: string; mark: RelationReadMark } | null>(null);
+  // A read the server gave whole, drawn once made into its pages, marked where it stands.
+  const take = useCallback(async (pageId: string, current: () => boolean, got: { graph: ContentGraph; revision: number }) => {
+    if (!current() || workspaceId && !await filterGraphInSlices(got.graph, workspaceId, current)) return null;
+    graphNow.current = got.graph;
+    setHeld({ pageId, graph: got.graph });
+    const mark = { revision: got.revision, external: null };
+    marked.current = { pageId, mark };
+    void externalMarkOf(session, pageId, got.graph).then((external) => {
+      if (external && current() && marked.current?.mark === mark) marked.current = { pageId, mark: { ...mark, external } };
+    }, () => undefined);
+    return got.graph;
+  }, [session, workspaceId]);
   // The whole read, once for the page, which what makes a row waits on.
   const read = useCallback(() => {
     if (!containerPageId) return Promise.resolve(null);
@@ -43,17 +65,54 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
     const entry: { pageId: string; read: Promise<ContentGraph | null> } = { pageId, read: Promise.resolve(null) };
     reading.current = entry;
     const current = () => reading.current === entry;
-    entry.read = collectAuthenticatedContentGraph(session, pageId, null, current).then(async (got) => {
-      if (!got || !current() || workspaceId && !await filterGraphInSlices(got.graph, workspaceId, current)) return null;
-      graphNow.current = got.graph;
-      setHeld({ pageId, graph: got.graph });
-      return got.graph;
-    }, () => {
+    entry.read = collectAuthenticatedContentGraph(session, pageId, null, current).then((got) => (
+      got ? take(pageId, current, { graph: got.graph, revision: got.snapshotRevision }) : null
+    ), () => {
       if (current()) reading.current = null;
       return null;
     });
     return entry.read;
-  }, [containerPageId, session, workspaceId]);
+  }, [containerPageId, session, take]);
+  // Once read, it follows the changes there: a word from the room of the row's
+  // page that rows it reads changed, or the window back after a while.
+  useEffect(() => {
+    if (!containerPageId) return;
+    const pageId = containerPageId;
+    let stopped = false, running = false, again = false;
+    const follow = async () => {
+      const entry = reading.current, shown = graphNow.current, mark = marked.current;
+      if (stopped || entry?.pageId !== pageId || !shown || mark?.pageId !== pageId) return;
+      if (running) { again = true; return; }
+      running = true;
+      again = false;
+      const current = () => !stopped && reading.current === entry;
+      try {
+        const found = await followRelationRead(session, pageId, shown, mark.mark, current);
+        if (!found || !current()) return;
+        if (found.kind === "whole") {
+          reading.current = null;
+          void read();
+        } else if (found.kind === "read") {
+          await take(pageId, current, found);
+        } else {
+          marked.current = { pageId, mark: found.mark };
+          const before = graphNow.current ?? shown, next = found.apply(before);
+          if (next !== before) {
+            graphNow.current = next;
+            setHeld({ pageId, graph: next });
+          }
+        }
+      } catch {
+        // The next word, or the window back, asks again.
+      } finally {
+        running = false;
+        if (again && !stopped) void follow();
+      }
+    };
+    const stopWords = onRowChanged(rowId, () => void follow());
+    const stopReturn = onWindowReturn(() => void follow());
+    return () => { stopped = true; stopWords(); stopReturn(); };
+  }, [containerPageId, read, rowId, session, take]);
   const load = useCallback(() => { void read(); }, [read]);
   const loadSources = useCallback(() => {
     if (!containerPageId || sourcesStarted.current === containerPageId) return;

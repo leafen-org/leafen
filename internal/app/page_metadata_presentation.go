@@ -8,6 +8,11 @@ import (
 // A page metadata change's look as it is checked before it is saved: its
 // icon, cover and place among the pages beside it.
 
+// trimPagePresentationInput tidies a change's icon and cover. A page made
+// without an icon keeps an empty kind for it, and reads back so, as a page
+// whose icon was taken off reads back "none": an empty icon of an empty kind
+// sent back — an undo of the first icon given, a reader writing back what
+// it read — is no icon, as "none" is, and is kept as "none".
 func trimPagePresentationInput(input *pageMetadataInput) {
 	for _, value := range []**string{&input.Icon, &input.IconType, &input.Cover} {
 		if *value == nil {
@@ -15,6 +20,10 @@ func trimPagePresentationInput(input *pageMetadataInput) {
 		}
 		normalized := strings.TrimSpace(**value)
 		*value = &normalized
+	}
+	if input.Icon != nil && input.IconType != nil && *input.Icon == "" && *input.IconType == "" {
+		none := "none"
+		input.IconType = &none
 	}
 }
 

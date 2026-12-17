@@ -1,0 +1,63 @@
+/* A page left split by a stuck move let go: under the page's top bar as a
+   restored version's band is, in the warning's orange, its words wrapping
+   over the two places' lines. */
+.band {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px;
+  background: var(--c-bg-orange);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-block-start: 2px;
+  color: var(--c-orange);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--c-orange) 16%, transparent);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 1px;
+}
+
+/* The two places, a line each. */
+.sides {
+  display: grid;
+  gap: 2px;
+  margin-block-start: 4px;
+}
+
+.side {
+  color: var(--text-secondary);
+}

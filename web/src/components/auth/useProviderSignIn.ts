@@ -43,7 +43,8 @@ function exchange(from: ProviderReturn, way?: AuthProviderChoiceWay, session?: S
  * account at once. A way the server can't give isn't shown.
  */
 export function useProviderSignIn(options: {
-  otherServer: boolean;
+  /** The packaged app's page, on its own server as on another: no page of the server's for a sign-in to come back to. */
+  inApp: boolean;
   retire(): void;
   run<T>(load: () => Promise<T>, publish: (value: T) => void | Promise<void>, context: AuthErrorContext): Promise<void>;
   acceptSession(session: Session): Promise<void>;
@@ -82,7 +83,7 @@ export function useProviderSignIn(options: {
   function start(provider: string) {
     options.retire();
     options.setError("");
-    if (options.otherServer) {
+    if (options.inApp) {
       // The app signs in in the system's browser, which brings the sign-in
       // back to the app; the screen stays usable meanwhile.
       options.setNotice(authWords("authGate:finishInBrowser"));

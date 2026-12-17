@@ -54,7 +54,7 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 	}
 	held, found := progresses[outcomeID]
 	if found && held.DocumentHash != normalized.DocumentHash {
-		return false, false, "", errInteractiveAutomationConflict
+		return false, false, "", automationRunRefused("the automation's steps were changed while its run waited between turns")
 	}
 	held.DocumentHash = normalized.DocumentHash
 	if held.Progress.NextAction < len(normalized.Document.Actions) {
@@ -117,8 +117,8 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 }
 
 func pauseDatabaseAutomationFilteredCandidate(app core.App, state *databaseAutomationEvaluationState,
-	candidate databaseAutomationEvaluationCandidate, reason string) (bool, error) {
-	paused, err := pauseDatabaseAutomationDefinition(app, candidate, reason)
+	candidate databaseAutomationEvaluationCandidate, stopped error) (bool, error) {
+	paused, err := pauseDatabaseAutomationDefinition(app, candidate, databaseAutomationFailureReason(stopped), databaseAutomationPausedDetail(stopped))
 	if err != nil {
 		return false, err
 	}

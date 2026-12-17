@@ -81,27 +81,31 @@ func holdExpiredDatabaseTemplateTrashSlice(app core.App, now int64) (int64, erro
 		TemplateID  string `db:"template_id"`
 		WorkspaceID string `db:"workspace_id"`
 	}{}
+	params := dbx.Params{
+		"before": now - databaseRowTrashRetention.Milliseconds(), "limit": databaseRowTrashPurgeSize,
+	}
 	if err := app.DB().NewQuery(`
 		SELECT [[state]].[[template_id]], [[state]].[[workspace_id]] FROM {{leafen_database_toolbar_template_state}} [[state]]
 		INDEXED BY [[idx_leafen_database_toolbar_template_state_trash_expiry]]
 		WHERE [[state]].[[deleted_at]] != '' AND ` + databaseTemplateTrashedAtSQL + ` <= {:before}
 			AND NOT ` + deletionHeldSQL("[[state]].[[template_id]]") + `
-			AND NOT ` + legalHoldRetainsPageSQL("[[state]].[[template_id]]", "[[state]].[[workspace_id]]") + `
+			AND NOT ` + legalHoldRetainsPageSQL("[[state]].[[template_id]]", "[[state]].[[workspace_id]]") +
+		trashRetentionLeftOut(app, trashRetentionTemplate, "[[state]].[[template_id]]", params) + `
 		ORDER BY ` + databaseTemplateTrashedAtSQL + `, [[state]].[[template_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"before": now - databaseRowTrashRetention.Milliseconds(), "limit": databaseRowTrashPurgeSize,
-	}).All(&due); err != nil {
+	`).Bind(params).All(&due); err != nil {
 		return 0, err
 	}
 	for _, template := range due {
-		workspace, err := app.FindRecordById(workspacesCollection, template.WorkspaceID)
-		if err != nil {
-			return 0, err
-		}
-		if err := holdDatabaseTemplate(
-			app, template.TemplateID, workspacePermissionOwnerID(workspace), template.WorkspaceID,
-			pageTrashRetentionRequestPrefix+template.TemplateID,
-		); err != nil {
+		if err := retireTrashItem(app, trashRetentionTemplate, template.TemplateID, func(txApp core.App) error {
+			workspace, err := txApp.FindRecordById(workspacesCollection, template.WorkspaceID)
+			if err != nil {
+				return err
+			}
+			return holdDatabaseTemplate(
+				txApp, template.TemplateID, workspacePermissionOwnerID(workspace), template.WorkspaceID,
+				pageTrashRetentionRequestPrefix+template.TemplateID,
+			)
+		}); err != nil {
 			return 0, err
 		}
 	}

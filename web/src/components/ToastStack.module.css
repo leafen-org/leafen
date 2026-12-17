@@ -218,10 +218,10 @@
 :global([data-toast-layer][data-over-window]) .notices {
   z-index: 9000;
 }
-/* Over a menu, panel or popover too (lib/overlayLayer marks the body while
-   one is open): a refusal under the trash panel was half hidden. */
-:global(body[data-layer-open]) .stack,
-:global(body[data-layer-open]) .notices {
+/* Over a menu, panel or popover too (lib/pageFloats marks the toasts' layer
+   while one is open): a refusal under the trash panel was half hidden. */
+:global([data-toast-layer][data-over-layer]) .stack,
+:global([data-toast-layer][data-over-layer]) .notices {
   z-index: 9000;
 }
 .notice {

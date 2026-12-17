@@ -102,6 +102,10 @@
   "errors": {
     "notAllowed": "No puedes hacer este cambio en la conversación.",
     "changed": "La conversación cambió mientras tanto. Inténtalo de nuevo.",
+    "gone": "Mientras tanto, este comentario o conversación se eliminó en otro lugar.",
+    "replyKeptInPageField": "Mientras tanto, esta conversación se eliminó en otro lugar, así que la respuesta que estabas escribiendo se movió al campo “Agregar un comentario” de la página.",
+    "resolvedMeanwhile": "Mientras tanto, esta conversación ya se había resuelto en otro lugar.",
+    "reopenedMeanwhile": "Mientras tanto, esta conversación ya se había reabierto en otro lugar.",
     "failed": "No se pudo cambiar la conversación. Inténtalo de nuevo.",
     "suggestFailed": "No se pudo enviar la sugerencia. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar los comentarios. Inténtalo de nuevo."

@@ -25,7 +25,7 @@ type notionMCPRowsFilter struct {
 
 // notionMCPRowsSort is one of rows mode's sorts.
 type notionMCPRowsSort struct {
-	Property  string `json:"property" jsonschema:"Exact data source property name to sort, or createdTime or lastEditedTime for when a row was created or last edited"`
+	Property  string `json:"property" jsonschema:"A property's exact name, or createdTime or lastEditedTime"`
 	Direction string `json:"direction" jsonschema:"ascending or descending"`
 }
 

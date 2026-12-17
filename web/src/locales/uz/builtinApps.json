@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul hujjatlar",
-    "description": "Sahifalardagi Hangul (HWP va HWPX) hujjatlarini Hancom Office’siz ochib o‘qish va tahrirlash, ularni o‘z formatida saqlash imkonini beradi.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul hujjatlar",
-          "newFiles": {
-            "0": {
-              "name": "Hangul hujjat"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Import vositalari",
     "description": "Boshqa vositalardagi bo‘shliqlar va eslatmalarni ko‘chirish rejasi hamda hisoboti orqali Leafen’ga o‘tkazadi: Confluence, Evernote, Logseq, SiYuan, Obsidian omborlari va Markdown eksporti.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul hujjatlar",
+    "description": "Sahifalardagi Hangul (HWP va HWPX) hujjatlarini Hancom Office’siz ochib o‘qish va tahrirlash, ularni o‘z formatida saqlash imkonini beradi.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul hujjatlar",
+          "newFiles": {
+            "0": {
+              "name": "Hangul hujjat"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Meni kutayotganlar",
-        "description": "Qaror qilishni kutayotgan so‘rovlar."
+        "description": "Shaxsning qaror qilishini kutayotgan so‘rovlar, har safar 50 tadan: keyingisini olish uchun nextCursor ni cursor sifatida bering."
       },
       "overview": {
         "name": "Umumiy ko‘rinish"
+      },
+      "more": {
+        "name": "Ko‘proq"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Pochta",
-    "description": "Tashkilotingiz pochta serveridagi yoki Gmail’dagi pochta qutingiz: kiruvchi xatlar, har bir xabar va tasdiqlaganingizdan keyin yuboradigan xatlaringiz — yangi xat kelganda bildirishnoma bilan.",
+    "description": "Tashkilotingizning pochta serveridagi yoki Gmail’dagi pochta qutingiz: kiruvchi xatlar va boshqa papkalaringiz, har bir xabar hamda uni tasdiqlaganingizdan keyin yuboradigan xatlaringiz — yangi xat kelganda bildirishnoma bilan.",
     "settings": {
       "imap": {
         "name": "Kiruvchi pochta serveri (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Kiruvchi xatlar",
-        "description": "Foydalanuvchining kiruvchi xatlaridagi eng yangi xabarlar."
+        "description": "Shaxsning kiruvchi xatlaridagi yoki boshqa papkasidagi eng yangi xabarlar."
+      },
+      "folders": {
+        "name": "Papkalar",
+        "description": "Shaxsning pochta papkalari — kiruvchi, yuborilgan xatlar, qoralamalar, spam, savat, o‘z papkalari va Gmail yorliqlari — har birining o‘z maxsus vazifasi va inbox hamda read folder sifatida qabul qiladigan id’si bor; javobda next bo‘lsa, u faqat bir qismini o‘z ichiga oladi: qolganlari uchun next ni cursor sifatida qaytarib bering."
       },
       "read": {
         "name": "Xatni o‘qish",
-        "description": "Bitta xatning matni, o‘qilgan deb belgilanadi."
+        "description": "Kiruvchi xatlar yoki boshqa papkadan bitta xabar matni o‘qiladi va o‘qilgan deb belgilanadi."
       },
       "send": {
         "name": "Xat yuborish",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drayv",
+    "name": "WebDAV diski",
     "description": "Leafen sahifalari va fayllarini WebDAV orqali Finder, Windows Explorer va Office’da papkalar sifatida ochadi; o‘zingizning va umumiy fayllaringiz uchun ham joy bor.",
     "surfaces": {
       "importSources": {

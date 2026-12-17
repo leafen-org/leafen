@@ -315,3 +315,43 @@ func graphMutationRowIDs(operations []graphOperation) []string {
 	}
 	return ids
 }
+
+// markGraphRowsSearchDirty queues the database items a graph change writes
+// for the search index, and for their pages' reminders and mentions only the
+// items whose page it may have changed: one it deletes, and one whose title
+// it writes. The rest of an item's values are not its page's text — the
+// reminders and mentions are read from its title and body
+// (collectPageReminders), a date property's reminders with the write
+// (database_date_reminders.go) — and a column pasted into a thousand items
+// had each one's body read again behind the server, a write each.
+func markGraphRowsSearchDirty(ctx context.Context, app core.App, workspaceID string, operations []graphOperation) error {
+	targets, read := []searchDirtyTarget{}, []string{}
+	seen, readSeen := map[string]bool{}, map[string]bool{}
+	for _, operation := range operations {
+		id, titled := "", false
+		switch {
+		case operation.Kind == graphOperationKindUpsertRow && operation.Row != nil:
+			id = operation.Row.ID
+			for _, value := range operation.Row.Values {
+				titled = titled || value.Type == graphValueTypeTitle
+			}
+		case operation.Kind == graphOperationKindDeleteRow && operation.RowDeletion != nil:
+			id, titled = operation.RowDeletion.ID, true
+		}
+		if id == "" {
+			continue
+		}
+		if !seen[id] {
+			seen[id] = true
+			targets = append(targets, searchDirtyTarget{PageID: id, WorkspaceID: workspaceID})
+		}
+		if titled && !readSeen[id] {
+			readSeen[id] = true
+			read = append(read, id)
+		}
+	}
+	if err := markSearchDirtyTargetsAlone(ctx, app, targets); err != nil {
+		return err
+	}
+	return markReminderPagesDirty(ctx, app, read, time.Now().UTC())
+}

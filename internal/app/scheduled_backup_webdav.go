@@ -12,7 +12,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // webdavBackupStore keeps scheduled backups on a WebDAV server (Nextcloud,
@@ -33,11 +32,9 @@ type webdavBackupStore struct {
 	making foldersMaking
 }
 
-const (
-	webdavBackupTimeout = 10 * time.Minute
-	// What a listing may hold, so a hostile server can't make one huge.
-	webdavBackupListLimit = 16 << 20
-)
+// webdavBackupListLimit is what a listing may hold, so a hostile server can't
+// make one huge.
+const webdavBackupListLimit = 16 << 20
 
 var (
 	errWebDAVBackupUnauthorized = errors.New(errorCodeScheduledBackupWebDAVUnauthorized)
@@ -58,7 +55,7 @@ func newWebDAVBackupStore(ctx context.Context, address, username, password, spoo
 	}
 	return &webdavBackupStore{
 		root: root, username: username, password: password, spool: spool, ctx: ctx,
-		client: &http.Client{Timeout: webdavBackupTimeout, CheckRedirect: func(*http.Request, []*http.Request) error {
+		client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
 			// Credentials go only where they were set.
 			return http.ErrUseLastResponse
 		}},
@@ -104,7 +101,7 @@ func (store *webdavBackupStore) send(method, relative string, collection bool, b
 	for name, value := range headers {
 		request.Header.Set(name, value)
 	}
-	response, err := store.client.Do(request)
+	response, err := watchBackupRequest(store.ctx, webdavBackupStill).do(store.client.Do, request)
 	if err == nil && !collection {
 		response, err = store.askFolderAgain(request, response)
 	}
@@ -160,7 +157,7 @@ func (store *webdavBackupStore) askFolderAgain(request *http.Request, response *
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64<<10))
 	response.Body.Close()
-	return store.client.Do(again)
+	return watchBackupRequest(store.ctx, webdavBackupStill).do(store.client.Do, again)
 }
 
 // webdavBackupStatusError is an answer the store can't go on from: the
@@ -254,7 +251,12 @@ type webdavBackupWriter struct {
 	store    *webdavBackupStore
 	relative string
 	file     *os.File
+	// sent is told of the bytes as they go to the server, once the file is
+	// spooled (countingBackupStore).
+	sent func(int)
 }
+
+func (writer *webdavBackupWriter) countSent(count func(int)) { writer.sent = count }
 
 func (writer *webdavBackupWriter) Write(data []byte) (int, error) { return writer.file.Write(data) }
 
@@ -268,13 +270,13 @@ func (writer *webdavBackupWriter) Close() error {
 	if _, err := writer.file.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	return writer.store.put(writer.relative, writer.file, length, true)
+	return writer.store.put(writer.relative, writer.file, length, true, writer.sent)
 }
 
 // put uploads a whole file; a new one only where none is there yet. It is
 // sent from its start each time it is asked again (whileLocked), a spooled
 // file kept open for that: the client closes a body it can.
-func (store *webdavBackupStore) put(relative string, body io.ReadSeeker, length int64, create bool) error {
+func (store *webdavBackupStore) put(relative string, body io.ReadSeeker, length int64, create bool, count func(int)) error {
 	headers := map[string]string{"Content-Type": "application/octet-stream"}
 	if create {
 		headers["If-None-Match"] = "*"
@@ -282,6 +284,9 @@ func (store *webdavBackupStore) put(relative string, body io.ReadSeeker, length 
 	var sent io.Reader = body
 	if _, closes := body.(io.Closer); closes {
 		sent = struct{ io.Reader }{body}
+	}
+	if count != nil {
+		sent = countingReader{Reader: body, count: count}
 	}
 	return store.whileLocked(func() error {
 		if _, err := body.Seek(0, io.SeekStart); err != nil {
@@ -306,13 +311,13 @@ func (store *webdavBackupStore) put(relative string, body io.ReadSeeker, length 
 
 func (store *webdavBackupStore) Open(relative string) (io.ReadCloser, error) {
 	response, err := store.request(http.MethodGet, relative, false, nil, nil)
+	if err == nil && response.StatusCode != http.StatusOK {
+		err = webdavBackupStatusError("GET", response)
+	}
 	if err != nil {
-		return nil, err
+		return backupPlaceOpened(nil, err, true)
 	}
-	if response.StatusCode != http.StatusOK {
-		return nil, webdavBackupStatusError("GET", response)
-	}
-	return response.Body, nil
+	return backupPlaceOpened(response.Body, nil, true)
 }
 
 func (store *webdavBackupStore) Stat(relative string) (scheduledBackupStoreEntry, error) {
@@ -432,7 +437,7 @@ func (store *webdavBackupStore) removeAll(relative string) error {
 
 // Replace uploads the file whole over the one there.
 func (store *webdavBackupStore) Replace(relative string, content []byte) error {
-	return store.put(relative, bytes.NewReader(content), int64(len(content)), false)
+	return store.put(relative, bytes.NewReader(content), int64(len(content)), false, nil)
 }
 
 // Sync has nothing to do: a WebDAV server answers once it holds the file.

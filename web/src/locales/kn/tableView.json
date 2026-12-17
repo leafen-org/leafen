@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "ತೋರಿಸುವ ಮೂಲ",
     "leafen": "Leafen ಸ್ವಂತ",
-    "mark": "ಆ್ಯಪ್ · {{app}}",
-    "unavailable": "ಇಲ್ಲಿ ಬಳಸಲಾಗದ ಆ್ಯಪ್"
+    "mark": "ಪುಟ ಪ್ಲಗಿನ್ · {{app}}",
+    "platformMark": "ಆ್ಯಪ್ · {{app}}",
+    "unavailable": "ಇಲ್ಲಿ ಬಳಸಲಾಗದ ಎಡಿಟರ್"
   },
   "editRowTitle": "{{title}} ಶೀರ್ಷಿಕೆಯನ್ನು ಸಂಪಾದಿಸಿ",
   "editTitle": "ಸಂಪಾದಿಸಿ",

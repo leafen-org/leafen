@@ -103,13 +103,9 @@ func leaveDatabaseAloneHolder(app core.App, jobID string, pages map[string]strin
 // pageDuplicationTopTitle is the name a copy's top takes: a database copied
 // alone the database's, as its site lists it (publicDatabaseRootStandIn),
 // unnumbered, as its source's copy keeps its own; any other page's copy as
-// pageDuplicationCopyTitle names it, numbered in its own workspace as
-// pageCopyNumbered says for the placeholder a block copy left for it.
-func pageDuplicationTopTitle(app core.App, page *core.Record, publicLinkID, placeholderID string, ownWorkspace bool) (string, error) {
-	numbered, err := pageCopyNumbered(app, placeholderID)
-	if err != nil {
-		return "", err
-	}
+// pageDuplicationCopyTitle names it, numbered in its own workspace when numbered
+// says (admitPageDuplicationWith).
+func pageDuplicationTopTitle(app core.App, page *core.Record, publicLinkID string, numbered, ownWorkspace bool) (string, error) {
 	numbered = numbered && ownWorkspace
 	container, err := publicLinkDatabaseAlone(app, publicLinkID, page.Id)
 	if err != nil || container == "" {

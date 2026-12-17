@@ -103,7 +103,7 @@ func databaseAutomationFailureReason(err error) string {
 }
 
 func pauseDatabaseAutomationDefinition(
-	app core.App, candidate databaseAutomationEvaluationCandidate, reason string,
+	app core.App, candidate databaseAutomationEvaluationCandidate, reason, detail string,
 ) (bool, error) {
 	activeDelta := 0
 	if candidate.TriggerType == databaseAutomationTriggerEvents {
@@ -137,14 +137,14 @@ func pauseDatabaseAutomationDefinition(
 		UPDATE {{leafen_database_automation_definitions}}
 		SET [[status]] = 'paused', [[revision]] = [[revision]] + 1,
 			[[updated_frontier]] = {:frontier}, [[next_run_at]] = 0,
-			[[paused_reason]] = {:reason}, [[updated]] = {:updated}
+			[[paused_reason]] = {:reason}, [[paused_detail]] = {:detail}, [[updated]] = {:updated}
 		WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[page_id]] = {:pageId}
 			AND [[database_id]] = {:databaseId} AND [[revision]] = {:revision}
 			AND [[status]] = 'active'
 	`).Bind(dbx.Params{
 		"id": candidate.DefinitionID, "owner": candidate.OwnerID, "frontier": frontier,
 		"pageId": candidate.PageID, "revision": candidate.DefinitionRevision,
-		"databaseId": candidate.DatabaseID, "reason": reason, "updated": time.Now().UTC().UnixMilli(),
+		"databaseId": candidate.DatabaseID, "reason": reason, "detail": detail, "updated": time.Now().UTC().UnixMilli(),
 	}).Execute()
 	if err != nil {
 		return false, err

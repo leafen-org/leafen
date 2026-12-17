@@ -19,11 +19,15 @@ var releaseNoticeKeys = map[string]string{
 // LEAFEN_RELEASE_LIST_URL names another.
 const officialReleaseListURL = "https://leafen.org/lists"
 
-// The official app catalog: the catalog.json of Leafen's latest release and
-// the list key `leafen app catalog` printed (docs/apps.md). While either is
-// empty no catalog is trusted by itself. They
+// The official app catalog: Leafen's one list of apps, both kinds — the
+// index made from the leafen-org/apps repository's apps.json, at an address
+// of Leafen's own that sends on to where it is published, so it can move
+// with no update of the servers — and the list key
+// `leafen app catalog` printed (docs/apps.md). Servers older than this read
+// the page plugins' catalog.json each Leafen release still carries. While
+// either is empty no catalog is trusted by itself. They
 // are variables so a trial build can name a local catalog with -ldflags -X.
 var (
-	appOfficialCatalogURL = "https://github.com/leafen-org/leafen/releases/latest/download/catalog.json"
+	appOfficialCatalogURL = "https://leafen.org/apps/catalog.json"
 	appOfficialCatalogKey = "PQ+krRjOgT4Cxa2Sg/AP4qyA+qNzCnqRkanfs0WduNU="
 )

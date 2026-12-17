@@ -7,7 +7,8 @@ package app
 // (seen 2026-10-16: every failure read LEAFEN_JOB_RUNNER_FAILED).
 
 var notionImportFailureCodes = map[string]bool{
-	errorCodeNotionImportProviderFailed: true, errorCodeNotionImportTokenRejected: true, errorCodeNotionImportConnectionFailed: true,
+	errorCodeNotionImportProviderFailed: true, errorCodeNotionImportProviderBlocked: true,
+	errorCodeNotionImportTokenRejected: true, errorCodeNotionImportConnectionFailed: true,
 	errorCodeNotionImportConnectionNotFound: true, errorCodeNotionImportScopeFailed: true,
 	errorCodeNotionImportCreateFailed: true, errorCodeNotionImportFileCopyRequired: true,
 	errorCodeNotionImportFilePermanent: true, errorCodeNotionMigrationFailed: true,
@@ -51,14 +52,16 @@ func notionImportFailureReason(code, source string) string {
 			return "a file from " + source + " couldn't be copied"
 		case errorCodeImportedPeopleMappingFailed:
 			return "matching " + source + "'s people to members stopped"
-		case errorCodeNotionImportProviderFailed, errorCodeNotionImportTokenRejected, errorCodeNotionImportConnectionFailed,
-			errorCodeNotionImportConnectionNotFound, errorCodeNotionImportScopeFailed:
+		case errorCodeNotionImportProviderFailed, errorCodeNotionImportProviderBlocked, errorCodeNotionImportTokenRejected,
+			errorCodeNotionImportConnectionFailed, errorCodeNotionImportConnectionNotFound, errorCodeNotionImportScopeFailed:
 			code = ""
 		}
 	}
 	switch code {
 	case errorCodeNotionImportProviderFailed:
 		return "Notion refused or didn't answer a request"
+	case errorCodeNotionImportProviderBlocked:
+		return "Notion has blocked this connection's API access, which trying again won't lift — ask Notion support to lift it"
 	case errorCodeNotionImportTokenRejected:
 		return "Notion no longer accepts the connection's token — copy the integration's token again (or make a new one) and connect it in Leafen's import screen"
 	case errorCodeNotionImportConnectionFailed, errorCodeNotionImportConnectionNotFound:

@@ -130,10 +130,15 @@ where Latin letters come first. Rows with no value come last either way.
 - **Groups** lists every group with a pin, to keep it first, and an eye, to
   hide it (**Hide all**, **Show all**). An eye also brings back an empty group
   **Hide empty groups** left out. The list goes by the rows the search and
-  filters leave, so a group they empty is listed with the hidden ones; once
-  you press any eye, each group keeps what the list shows then, so a shown
-  group stays — with its way to clear the search or filter — when a search or
-  filter leaves it empty, and a hidden one stays hidden when its rows return.
+  filters leave, so a group they empty is listed with the hidden ones. The
+  first eye you press on a view just grouped keeps each group as the list
+  shows it then, so a shown group stays — with its way to clear the search or
+  filter — when a search or filter leaves it empty, and a hidden one stays
+  hidden when its rows return; under **Manual** that press keeps the list's
+  order too, shown groups first. From then on, and once **Show all**, **Hide
+  all** or **Hide empty groups** has been used, an eye changes its own group
+  alone: a crossed-out eye shows the group and keeps it while a search or
+  filter leaves it empty.
   With sub-items on, a sub-item shown under its parent sits in its top row's
   group and counts there, and the list goes by the rows the sub-item option
   shows;

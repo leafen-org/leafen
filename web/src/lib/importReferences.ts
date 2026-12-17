@@ -4,9 +4,10 @@ import { escapeImportMarkdown, importParagraphText } from "./importMarkdownText"
  * References between documents imported together. A document's relative
  * link to another imported document becomes a page mention, and its
  * relative image or file becomes an uploaded workspace file: the importer
- * reads [text](leafen-page:<page ID>) as a mention, a line holding only
- * ![alt](leafen-file:<file ID>) or [name](leafen-file:<file ID>) as an image
- * or file block, and a line holding only [title](leafen-subpage:<page ID>) as
+ * reads [text](leafen-page:<page ID>) as a mention, ![alt](leafen-file:<file ID>)
+ * as an image wherever it stands (workspace_import_markdown_pictures.go), a
+ * line holding only [name](leafen-file:<file ID>) as a file block, and a line
+ * holding only [title](leafen-subpage:<page ID>) as
  * the place of the document's own sub-page. A file that couldn't be uploaded
  * keeps its place: ![alt](leafen-file-missing:<its name>) or
  * [name](leafen-file-missing:<its name>) is an empty image or file block
@@ -92,9 +93,10 @@ export function importFileLine(reference: Extract<ImportReference, { fileId: str
  * parentheses in pairs, as CommonMark reads it — an export names a second
  * page or database of a title "Name (1)" and writes its address with them as
  * they are (2026-11-13: such a link stayed as words and its database went
- * to the top of its page).
+ * to the top of its page). Its words hold no bracket of their own, so of a
+ * picture in a link ("[![](a.png)](address)") the picture is read.
  */
-const LINK = String.raw`(!?)\[((?:\\.|[^\]\\])*)\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+"[^"]*")?\s*\)`;
+const LINK = String.raw`(!?)\[((?:\\.|[^[\]\\])*)\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))+)>?(?:\s+"[^"]*")?\s*\)`;
 
 const LONE_REFERENCE = new RegExp(`^${LINK}$`);
 
@@ -122,13 +124,37 @@ export function markdownReferenceHrefs(markdown: string) {
   return [...hrefs];
 }
 
+/** A table's second line: cells of dashes, in a list item or a quote too. */
+const TABLE_DELIMITER = /^[\s>]*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** For each line of a table, its table's last line and what its lines start with. */
+function markdownTables(lines: readonly { line: string; code: boolean }[]) {
+  const tables = new Map<number, { last: number; lead: string }>();
+  for (let index = 1; index < lines.length; index += 1) {
+    const { line, code } = lines[index]!;
+    const header = lines[index - 1]!;
+    if (code || header.code || !line.includes("|") || !header.line.includes("|") || !TABLE_DELIMITER.test(line)) continue;
+    let last = index;
+    while (last + 1 < lines.length && !lines[last + 1]!.code && /[^\s>]/.test(lines[last + 1]!.line)) last += 1;
+    const table = { last, lead: /^[\s>]*/.exec(line)?.[0] ?? "" };
+    for (let row = index - 1; row <= last; row += 1) tables.set(row, table);
+    index = last;
+  }
+  return tables;
+}
+
 /**
  * Rewrites a Markdown document's relative links: another document becomes a
- * page mention, and an image or file moves to its own line after the text.
+ * page mention, an image stays where it stands, for the importer to place
+ * as it places any picture, and a file moves to its own line after the
+ * text, one in a table after the table, whose rows stay its rows.
  */
 export function rewriteMarkdownReferences(markdown: string, references: ImportReferenceMap) {
   if (references.size === 0) return markdown;
-  return markdownLines(markdown).map(({ line, code }) => {
+  const lines = markdownLines(markdown);
+  const tables = markdownTables(lines);
+  let held: string[] = [];
+  return lines.map(({ line, code }, index) => {
     if (code) return line;
     // A line holding one image or one file alone: an image keeps its words as a paragraph
     // above it and under it as its caption, and a file is one block named as
@@ -147,9 +173,19 @@ export function rewriteMarkdownReferences(markdown: string, references: ImportRe
       const reference = references.get(href);
       if (!reference) return whole;
       if (reference.kind === "page") return image ? whole : `[${text}](${pageReference(reference)})`;
-      after.push(importFileLine(reference, text.replace(/\\(.)/g, "$1")));
+      const file = importFileLine(reference, text.replace(/\\(.)/g, "$1"));
+      if (image && reference.kind === "image") return file;
+      after.push(file);
       return image ? "" : text;
     });
+    const table = tables.get(index);
+    if (table) {
+      held.push(...after);
+      if (index !== table.last) return rewritten;
+      const files = held;
+      held = [];
+      return [rewritten, ...files.map((entry) => `${table.lead}${entry}`)].join(`\n${table.lead.trimEnd()}\n`);
+    }
     if (after.length === 0) return rewritten;
     const leading = /^\s*/.exec(line)?.[0] ?? "";
     // A list item's files sit under the item.

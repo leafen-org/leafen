@@ -12,7 +12,6 @@ import (
 
 const (
 	notificationEmailRunnerStoreKey  = "leafenNotificationEmailRunner"
-	notificationEmailRecipientLimit  = 4
 	notificationEmailTurnDelay       = time.Millisecond
 	notificationEmailFailureDelay    = time.Minute
 	notificationEmailMaintenanceWait = time.Hour
@@ -24,8 +23,9 @@ type notificationEmailTurn struct {
 }
 
 // notificationEmailRunner sends due notification emails, one batch per
-// person, page invitations to addresses without an account and managed
-// users' notices, and forgets settled ones after the retention period.
+// person (internal/delivery's mail outbox), page invitations to addresses
+// without an account and managed users' notices, and forgets settled ones
+// after the retention period.
 type notificationEmailRunner struct {
 	app  core.App
 	wake chan struct{}
@@ -49,7 +49,7 @@ func (runner *notificationEmailRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "notification email runner", runner.done, runner.run)
 }
 
 func (runner *notificationEmailRunner) Shutdown(ctx context.Context) error {
@@ -81,6 +81,10 @@ func (runner *notificationEmailRunner) notify() {
 func (runner *notificationEmailRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
+		// Its work waits while the server holds it (server_work_held.go).
+		if !waitWhileServerWorkHeld(ctx, runner.app) {
+			return
+		}
 		now := time.Now().UTC()
 		turn, err := runner.runTurn(ctx, now)
 		wait := notificationEmailMaintenanceWait
@@ -113,89 +117,44 @@ func (runner *notificationEmailRunner) run(ctx context.Context, done chan struct
 	}
 }
 
+// runTurn takes a turn of the documents' activity mail outbox, which sends
+// their mail to addresses in the same turn (sendDueAddressEmails).
 func (runner *notificationEmailRunner) runTurn(ctx context.Context, now time.Time) (notificationEmailTurn, error) {
 	runner.runMu.Lock()
 	defer runner.runMu.Unlock()
-	turn := notificationEmailTurn{NextDue: -1}
-	if err := releaseExpiredNotificationEmailLeases(ctx, runner.app, now); err != nil {
-		return turn, err
-	}
-	if err := pruneSettledNotificationEmails(ctx, runner.app, now); err != nil {
-		return turn, err
-	}
-	recipients, err := dueNotificationEmailRecipients(ctx, runner.app, now, notificationEmailRecipientLimit+1)
-	if err != nil {
-		return turn, err
-	}
-	turn.HasMore = len(recipients) > notificationEmailRecipientLimit
-	if turn.HasMore {
-		recipients = recipients[:notificationEmailRecipientLimit]
-	}
+	turn, err := documentsDeliveryOf(runner.app).mail.Turn(ctx, now)
+	return notificationEmailTurn{HasMore: turn.More, NextDue: turn.Next}, err
+}
+
+// sendDueAddressEmails sends the documents' due mail to addresses rather
+// than people's inboxes — page invitations to addresses without an account,
+// workspace invitations and adds, managed users' notices — and is when the
+// next of it falls due, -1 for none.
+func sendDueAddressEmails(ctx context.Context, app core.App, now time.Time) (int64, error) {
 	turnErrors := []error{}
-	for _, userID := range recipients {
-		if err := ctx.Err(); err != nil {
-			return turn, errors.Join(append(turnErrors, err)...)
+	// Those whose turn it is leave the line first (invitation_mail_line.go).
+	// A defect in one kind's holds back no other's (panic_guard.go).
+	for _, send := range []func(context.Context, core.App, time.Time) error{
+		keepInviteMailLine, sendDuePageInviteEmails, sendDueWorkspaceInvitationEmails,
+		sendDueWorkspaceMemberAddedEmails, sendDueManagedUserNotices,
+	} {
+		if err := guardedError(app, "address mail", func() error { return send(ctx, app, now) }); err != nil {
+			turnErrors = append(turnErrors, err)
 		}
-		lease, rows, err := claimNotificationEmails(ctx, runner.app, userID, now)
+	}
+	next := int64(-1)
+	for _, due := range []func(context.Context, core.App) (int64, error){
+		nextPageInviteEmailDue, nextWorkspaceInvitationEmailDue, nextWorkspaceMemberAddedEmailDue, nextManagedUserNoticeDue,
+	} {
+		at, err := due(ctx, app)
 		if err != nil {
 			turnErrors = append(turnErrors, err)
-			continue
 		}
-		if err := sendNotificationEmailBatch(ctx, runner.app, lease, rows, now); err != nil {
-			turnErrors = append(turnErrors, err)
+		if at >= 0 && (next < 0 || at < next) {
+			next = at
 		}
 	}
-	if err := sendDuePageInviteEmails(ctx, runner.app, now); err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if err := sendDueWorkspaceInvitationEmails(ctx, runner.app, now); err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if err := sendDueWorkspaceMemberAddedEmails(ctx, runner.app, now); err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if err := sendDueManagedUserNotices(ctx, runner.app, now); err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if turn.NextDue, err = nextNotificationEmailDue(ctx, runner.app); err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	inviteDue, err := nextPageInviteEmailDue(ctx, runner.app)
-	if err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if inviteDue >= 0 && (turn.NextDue < 0 || inviteDue < turn.NextDue) {
-		turn.NextDue = inviteDue
-	}
-	workspaceInviteDue, err := nextWorkspaceInvitationEmailDue(ctx, runner.app)
-	if err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if workspaceInviteDue >= 0 && (turn.NextDue < 0 || workspaceInviteDue < turn.NextDue) {
-		turn.NextDue = workspaceInviteDue
-	}
-	addedDue, err := nextWorkspaceMemberAddedEmailDue(ctx, runner.app)
-	if err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if addedDue >= 0 && (turn.NextDue < 0 || addedDue < turn.NextDue) {
-		turn.NextDue = addedDue
-	}
-	noticeDue, err := nextManagedUserNoticeDue(ctx, runner.app)
-	if err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if noticeDue >= 0 && (turn.NextDue < 0 || noticeDue < turn.NextDue) {
-		turn.NextDue = noticeDue
-	}
-	leaseLapse, err := nextNotificationEmailLeaseLapse(ctx, runner.app)
-	if err != nil {
-		turnErrors = append(turnErrors, err)
-	}
-	if leaseLapse >= 0 && (turn.NextDue < 0 || leaseLapse < turn.NextDue) {
-		turn.NextDue = leaseLapse
-	}
-	return turn, errors.Join(turnErrors...)
+	return next, errors.Join(turnErrors...)
 }
 
 func notifyNotificationEmailRunnerAfterCommit(app core.App) {

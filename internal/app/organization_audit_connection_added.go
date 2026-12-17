@@ -10,13 +10,15 @@ import (
 
 // Kinds of connection a "connection.create" line names, as the person who
 // made it would: an agent's key, a Notion integration's token kept for
-// moving a Notion workspace in, and an app let into the workspace through
+// moving a Notion workspace in, an app let into the workspace through
 // Leafen's Notion-compatible API (its own internal connection, or one it
-// signed in with).
+// signed in with), and an app installed on the server a person let act as
+// them (person_apps.go).
 const (
 	connectionAddedKindAgent        = "agent"
 	connectionAddedKindNotionImport = "notion_import"
 	connectionAddedKindNotionAPI    = "notion_api"
+	connectionAddedKindApp          = "app"
 )
 
 // recordConnectionAddedAudit keeps, in the audit log of each workspace's

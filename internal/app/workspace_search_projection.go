@@ -90,8 +90,12 @@ var searchTextBlockTypesJSON = func() string {
 // people's edits first (write_lane.go). With maxDocumentBytes, only pages
 // whose stored text document — snapshot and updates after it — is no longer
 // are made; the rest wait for the indexer.
+//
+// A page whose making or writing meets a defect fails alone, its panic
+// logged, and rests (projectionPace.rest) outside the window meanwhile.
 func drainWorkspaceSearchProjection(app core.App, workspaceID string, background bool, maxDocumentBytes int) (int, bool, error) {
 	dirty := []storedSearchDirty{}
+	params := dbx.Params{"workspaceId": workspaceID, "maxBytes": maxDocumentBytes, "limit": workspaceSearchProjectionWindow + 1}
 	err := app.DB().NewQuery(`
 		SELECT [[dirty]].[[page_id]], [[dirty]].[[workspace_id]], [[dirty]].[[version]], [[dirty]].[[blocks]], [[dirty]].[[blocks_version]]
 		FROM {{leafen_search_dirty}} [[dirty]]
@@ -100,12 +104,10 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 				SELECT LENGTH([[stored]].[[state]]) + [[head]].[[pending_bytes]]
 				FROM {{leafen_ygo_documents}} [[head]] JOIN {{leafen_ygo_document_states}} [[stored]] USING ([[room]])
 				WHERE [[head]].[[room]] = [[dirty]].[[page_id]]
-			), 0) <= {:maxBytes})
+			), 0) <= {:maxBytes})` + searchProjectionPace.withoutResting("[[dirty]].[[page_id]]", params, time.Now()) + `
 		ORDER BY [[dirty]].[[page_id]]
 		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"workspaceId": workspaceID, "maxBytes": maxDocumentBytes, "limit": workspaceSearchProjectionWindow + 1,
-	}).All(&dirty)
+	`).Bind(params).All(&dirty)
 	if err != nil {
 		return 0, false, err
 	}
@@ -124,21 +126,20 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 			if background {
 				yieldToPeople(context.Background())
 			}
-			done, count, err := settleSearchPageProjections(app, built)
+			done, count, err := settleSearchPagesAlone(app, built)
 			if err == nil {
 				settled += count
-				keepSearchPageMemos(built[:done])
 				built = built[done:]
 				continue
 			}
 			// One at a time then, so a page that fails leaves the others settled.
 			for index := range built {
-				_, count, err := settleSearchPageProjections(app, built[index:index+1])
+				_, count, err := settleSearchPagesAlone(app, built[index:index+1])
 				if err != nil && failed == nil {
 					failed = err
 				}
-				if err == nil {
-					keepSearchPageMemos(built[index : index+1])
+				if panicReference(err) != "" {
+					searchProjectionPace.rest(built[index].dirty.PageID, time.Now())
 				}
 				settled += count
 			}
@@ -152,20 +153,28 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 			continue
 		}
 		began := time.Now()
-		projection, err := buildSearchPageForIndex(app, dirtyItem)
-		if err == nil && !projection.Deleted && !projection.Prepared {
-			// Made here, not while the index is written: a long page's held
-			// the one write connection (2026-10-15).
-			prepareSearchPageProjection(&projection)
-		}
-		if err == nil {
-			// Its chunks a short write at a time (workspace_search_settle_turns.go).
-			err = prepareSearchPageChunks(app, projection, background)
-		}
-		// The page waits by what reading and writing it took, not by the
-		// Korean dictionary it waited for, read once for the server.
+		projection := searchPageProjection{}
+		err := guardedError(app, "search index page", func() (err error) {
+			projection, err = buildSearchPageForIndex(app, dirtyItem)
+			if err == nil && !projection.Deleted && !projection.Prepared {
+				// Made here, not while the index is written: a long page's held
+				// the one write connection (2026-10-15).
+				prepareSearchPageProjection(&projection)
+			}
+			if err == nil {
+				// Its chunks a short write at a time (workspace_search_settle_turns.go).
+				err = prepareSearchPageChunks(app, projection, background)
+			}
+			return err
+		})
 		now := time.Now()
-		searchProjectionPace.made(dirtyItem.PageID, began.Add(searchKoreanReadingWithin(began, now)), now)
+		if panicReference(err) != "" {
+			searchProjectionPace.rest(dirtyItem.PageID, now)
+		} else {
+			// The page waits by what reading and writing it took, not by the
+			// Korean dictionary it waited for, read once for the server.
+			searchProjectionPace.made(dirtyItem.PageID, began.Add(searchKoreanReadingWithin(began, now)), now)
+		}
 		if err != nil {
 			if failed == nil {
 				failed = err
@@ -195,6 +204,19 @@ type searchSettleItem struct {
 	projection searchPageProjection
 	// settled is set once its entry is written.
 	settled bool
+}
+
+// settleSearchPagesAlone writes read pages into the index and keeps what the
+// long ones were made from, a defect in it given as its error: the write is
+// taken back and the pages wait.
+func settleSearchPagesAlone(app core.App, items []searchSettleItem) (done, settled int, err error) {
+	err = guardedError(app, "search index page", func() (err error) {
+		if done, settled, err = settleSearchPageProjections(app, items); err == nil {
+			keepSearchPageMemos(items[:done])
+		}
+		return err
+	})
+	return done, settled, err
 }
 
 // keepSearchPageMemos keeps again what long pages were made from, once their

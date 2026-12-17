@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -43,6 +44,15 @@ type bootstrapVisibilityProjectionJob struct {
 	CursorRecordID    string `db:"cursor_record"`
 }
 
+// bootstrapVisibilityProjectionRests are the jobs the runner goes past a
+// while, each having failed (runner_item_rests.go).
+func bootstrapVisibilityProjectionRests(app core.App) *itemRests {
+	return runnerItemRests(app, "visibility projection", bootstrapVisibilityProjectionFailureDelay)
+}
+
+// bootstrapVisibilityProjectionJobKeySQL is a job's key among them.
+var bootstrapVisibilityProjectionJobKeySQL = itemRestKeySQL("[[kind]]", "[[authority_key]]")
+
 func advanceBootstrapVisibilityProjection(
 	ctx context.Context,
 	app core.App,
@@ -55,8 +65,10 @@ func advanceBootstrapVisibilityProjection(
 	if err != nil || !pending {
 		return turn, err
 	}
-	err = app.RunInTransaction(func(txApp core.App) error {
-		job, err := loadBootstrapVisibilityProjectionJob(ctx, txApp)
+	rests, job := bootstrapVisibilityProjectionRests(app), bootstrapVisibilityProjectionJob{}
+	err = runGuardedTransaction(app, "visibility projection", func(txApp core.App) error {
+		var err error
+		job, err = loadBootstrapVisibilityProjectionJob(ctx, txApp, rests)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -71,13 +83,22 @@ func advanceBootstrapVisibilityProjection(
 			return err
 		}
 		turn.Mutations = mutations
-		pending, err := hasBootstrapVisibilityProjectionWork(ctx, txApp)
-		if err != nil {
-			return err
-		}
-		turn.HasMore = pending
-		return nil
+		// One resting, with no other left, has the runner wait.
+		params := dbx.Params{}
+		return txApp.DB().NewQuery(`SELECT EXISTS(
+			SELECT 1 FROM {{leafen_bootstrap_visibility_projection_jobs}}
+			INDEXED BY [[idx_leafen_bootstrap_visibility_projection_jobs_ready]]
+			WHERE 1` + rests.leavesOut(bootstrapVisibilityProjectionJobKeySQL, params, time.Now()) + ` LIMIT 1
+		)`).WithContext(ctx).Bind(params).Row(&turn.HasMore)
 	})
+	if job.Kind == "" || ctx.Err() != nil {
+		return turn, err
+	}
+	if key := itemRestKey(job.Kind, job.AuthorityKey); err != nil {
+		rests.failed(key, err, time.Now())
+	} else {
+		rests.done(key)
+	}
 	return turn, err
 }
 
@@ -165,24 +186,30 @@ func loadBootstrapVisibilityProjectionJobFor(
 	return job, err
 }
 
+// loadBootstrapVisibilityProjectionJob takes the oldest job, one that failed
+// behind the others.
 func loadBootstrapVisibilityProjectionJob(
 	ctx context.Context,
 	app core.App,
+	rests *itemRests,
 ) (bootstrapVisibilityProjectionJob, error) {
-	job := bootstrapVisibilityProjectionJob{}
-	err := app.DB().NewQuery(`
-		UPDATE {{leafen_bootstrap_visibility_projection_jobs}}
-		SET [[updated_at]]=[[updated_at]]+1
-		WHERE ([[kind]],[[authority_key]]) = (
-			SELECT [[kind]],[[authority_key]]
-			FROM {{leafen_bootstrap_visibility_projection_jobs}}
-			INDEXED BY [[idx_leafen_bootstrap_visibility_projection_jobs_ready]]
-			ORDER BY [[updated_at]],[[kind]],[[authority_key]] LIMIT 1
-		)
-		RETURNING [[kind]],[[authority_key]],[[principal_id]],[[organization_id]],[[workspace_id]],
-			[[page_id]],[[membership_id]],[[revision]],[[phase]],[[cursor_principal]],
-			[[cursor_workspace]],[[cursor_record]]
-	`).WithContext(ctx).One(&job)
+	job, params := bootstrapVisibilityProjectionJob{}, dbx.Params{}
+	err := rests.pick(bootstrapVisibilityProjectionJobKeySQL, params, time.Now(), func(among string) error {
+		return app.DB().NewQuery(`
+			UPDATE {{leafen_bootstrap_visibility_projection_jobs}}
+			SET [[updated_at]]=[[updated_at]]+1
+			WHERE ([[kind]],[[authority_key]]) = (
+				SELECT [[kind]],[[authority_key]]
+				FROM {{leafen_bootstrap_visibility_projection_jobs}}
+				INDEXED BY [[idx_leafen_bootstrap_visibility_projection_jobs_ready]]
+				WHERE 1` + among + `
+				ORDER BY [[updated_at]],[[kind]],[[authority_key]] LIMIT 1
+			)
+			RETURNING [[kind]],[[authority_key]],[[principal_id]],[[organization_id]],[[workspace_id]],
+				[[page_id]],[[membership_id]],[[revision]],[[phase]],[[cursor_principal]],
+				[[cursor_workspace]],[[cursor_record]]
+		`).WithContext(ctx).Bind(params).One(&job)
+	})
 	return job, err
 }
 

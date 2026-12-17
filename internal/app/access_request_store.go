@@ -339,8 +339,9 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 	// Decided anywhere — Settings › 요청 too — the decider's inbox row about
 	// it is read, as deciding in the inbox makes it (InboxAccessRequest.tsx).
 	if _, err := app.DB().NewQuery(`UPDATE {{leafen_notifications}} SET [[read_at]]={:now},[[updated_at]]={:now}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:decider} AND [[read_at]]=0 AND [[activity_key]]={:key}`).Bind(dbx.Params{
-		"now": now, "workspaceId": request.WorkspaceID, "decider": deciderID, "key": "access-request:" + request.ID,
+		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:decider} AND [[read_at]]=0 AND [[activity_key]] IN ({:key}, {:guestKey})`).Bind(dbx.Params{
+		"now": now, "workspaceId": request.WorkspaceID, "decider": deciderID,
+		"key": accessRequestActivityPrefix + request.ID, "guestKey": guestRequestActivityPrefix + request.ID,
 	}).Execute(); err != nil {
 		return accessRequestResponse{}, err
 	}
@@ -359,6 +360,11 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 		PrincipalID: request.PrincipalID, Role: request.Role, CreatedAt: request.CreatedAt,
 		DecidedBy: request.DecidedBy, DecidedAt: request.DecidedAt, Mine: request.RequesterID == viewerID,
 		Message: request.Message,
+	}
+	// A guest's request holds what was written to the one invited, not why it
+	// was asked: they get it with the share, and who decides isn't shown it.
+	if request.Kind == accessRequestKindGuest {
+		response.Message = ""
 	}
 	name := func(userID string) (string, error) {
 		user, err := app.FindRecordById("users", userID)
@@ -397,6 +403,8 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 	if err != nil {
 		return response, err
 	}
+	// One it names no page of says so, as a page closed to its reader ("사용 권한 없음").
+	response.PageClosed = request.PageID != "" && !named
 	if request.ContainerID != "" {
 		// A database's request names the database alone (database_share_requests.go).
 		response.PageID = request.ContainerID
@@ -424,19 +432,19 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 }
 
 // accessRequestPageNamedTo reports whether a request's page is named — its
-// title, kind and sources' names — to the person reading the request. Those
-// who decide it may read it and are told; the person who asked is told only
-// while they may read the page now: before it is shared with them, after it
-// is declined or their share is gone, the answer names no page they can't
-// open, as the no-access screens they ask from name none (a page's card, a
-// synced copy's or a linked view's box). Every road a request is read by —
-// made, listed, read again by ID, decided — answers through here.
+// title, kind and sources' names — to the person reading the request: only
+// while they may read the page now, whoever they are. The person who asked
+// is told nothing of it before it is shared with them, after it is declined
+// or their share is gone, as the no-access screens they ask from name none
+// (a page's card, a synced copy's or a linked view's box); an owner who
+// decides a guest's request for a member's private page is told nothing of
+// that page either, a page closed to them reading "사용 권한 없음". Every
+// road a request is read by — made, listed, read again by ID, decided, and
+// the notice that tells its deciders (notifyGuestInviteRequest) — answers
+// through here.
 func accessRequestPageNamedTo(app core.App, request storedAccessRequest, viewerID string) (bool, error) {
 	if request.PageID == "" {
 		return false, nil
-	}
-	if request.RequesterID != viewerID {
-		return true, nil
 	}
 	if request.ContainerID != "" {
 		role, err := databaseRoleOf(app, viewerID, request.PageID, request.ContainerID)

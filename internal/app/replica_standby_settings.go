@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -148,19 +146,17 @@ func joinAsStandby(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.", err)
 	}
+	defer closeScheduledBackupStore(store)
 	source, err := readReplicaSource(store, secret)
 	if err != nil {
-		closeScheduledBackupStore(store)
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.", err)
 	}
 	if source.owner == nil || !source.readable {
-		closeScheduledBackupStore(store)
 		return apiError(event, http.StatusUnprocessableEntity, errorCodeReplicaUnavailable, "The primary's replica isn't there, or doesn't open.")
 	}
 	// The place must carry a mark to the primary and its answer back in
 	// time, or the standby would judge the primary by an old beat.
 	probed := probeReplicaPlace(event.Request.Context(), store, holder.Holder, code.JoinToken)
-	closeScheduledBackupStore(store)
 	if errors.Is(probed, errReplicaJoinRefused) {
 		return apiError(event, http.StatusBadRequest, errorCodeStandbyCodeInvalid, "The primary has made a newer connection code; use that one.")
 	}
@@ -176,8 +172,19 @@ func joinAsStandby(event *core.RequestEvent) error {
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
+	// The pairing is the place's before it is this server's: what the place
+	// doesn't name follows nothing.
+	standbyJoinTurn.Lock()
+	defer standbyJoinTurn.Unlock()
+	pairing, err := randomHex(16)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the standby setting.", err)
+	}
+	if err := pairStandby(store, standbyPairing{Holder: holder.Holder, Pairing: pairing}); err != nil {
+		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.", err)
+	}
 	if _, err := updateReplicaHolder(event.App.DataDir(), func(holder *replicaHolder) error {
-		holder.PairSecret = code.PairSecret
+		holder.PairSecret, holder.Pairing, holder.Paired = code.PairSecret, pairing, false
 		return nil
 	}); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the standby setting.", err)
@@ -198,7 +205,7 @@ func joinAsStandby(event *core.RequestEvent) error {
 		"origin": code.PrimaryOrigin, "masterCipher": place.MasterCipher, "keyRecord": place.KeyRecord}).Execute(); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the standby setting.", err)
 	}
-	_ = os.RemoveAll(standbyFolder(event.App))
+	// What another pairing followed goes as this one begins to (keepFollowedBy).
 	forgetStandbyFollowing()
 	notifyReplicationRunner(event.App)
 	return answerSchedule(event)
@@ -267,17 +274,17 @@ func takeOverNow(event *core.RequestEvent) error {
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
-	select {
-	case runner.takeover <- struct{}{}:
-	default:
+	if !runner.askTakeover() {
 		// A takeover already asked for and not yet begun: this asks nothing more.
 		administratorRequestChangedNothing(event)
 	}
+	runner.notify()
 	return answerSchedule(event)
 }
 
 // dismissStandby lets the primary's standby go: it stops following once it
-// reads the note.
+// reads so at the place (replica_standby_pairing.go). A place that isn't told
+// leaves it the standby, which may take over.
 func dismissStandby(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
@@ -286,20 +293,13 @@ func dismissStandby(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
 	}
-	store, err := openScheduledBackupStore(event.Request.Context(), event.App, stored)
+	err = pairedPlace{stored, administratorDecrypter(event.App)}.letStandbyGo(event.Request.Context(), event.App, nil)
+	if moved := (errReplicaMoved{}); errors.As(err, &moved) {
+		// Its standby took over already.
+		return serverAway{where: webOrigin(moved.origin)}.refuse(event)
+	}
 	if err != nil {
-		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't reach the backup place.", err)
-	}
-	defer closeScheduledBackupStore(store)
-	standby := &replicaStandbyBeat{}
-	if present, err := readReplicaJSON(store, replicaStandbyName, standby); err == nil && present {
-		_ = writeReplicaJSON(store, standbyDismissName, map[string]string{"holder": standby.Holder})
-	}
-	_ = store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaStandbyName))
-	_ = store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaLeaseName))
-	if runner, ok := event.App.Store().Get(replicationRunnerStoreKey).(*replicationRunner); ok {
-		runner.lease.forget()
-		runner.noteDirect("")
+		return standbyUntold(event, err)
 	}
 	return answerSchedule(event)
 }
@@ -328,6 +328,10 @@ func projectStandby(app core.App, stored storedScheduledBackup) administratorSta
 			projected.PeerSilentSeconds = int(status.PrimaryStill.Seconds())
 			projected.Followed = int64(status.Followed)
 			projected.DirectCheck = status.DirectCheck
+			projected.TakeoverAsked = status.TakeoverAsked
+			projected.ComingFiles, projected.ComingBytes, projected.ComingSeconds = status.Coming.Files, status.Coming.Bytes, status.Coming.Seconds
+			waiting := status.PrimaryWaiting
+			projected.WaitingFiles, projected.WaitingBytes, projected.WaitingSeconds = waiting.Files, waiting.Bytes, waiting.Seconds
 			if !status.FollowedAt.IsZero() {
 				projected.FollowedAt = status.FollowedAt.UTC().Format(time.RFC3339)
 			}
@@ -342,16 +346,22 @@ func projectStandby(app core.App, stored storedScheduledBackup) administratorSta
 			projected.DirectCheck = runner.directCheck()
 		}
 	}
-	work := restoreWorkDir(app.DataDir())
-	takeover := map[string]any{}
-	for _, name := range []string{standbyTakeoverName, "announced-" + standbyTakeoverName} {
-		if readRestoreFile(filepath.Join(work, name), &takeover) == nil {
-			if at, ok := takeover["at"].(float64); ok {
-				projected.TookOverAt = time.UnixMilli(int64(at)).UTC().Format(time.RFC3339)
-			}
-			projected.TookOverFrom = takeoverFrom(takeover)
-			projected.OutsideReconnecting = outsideReconnectingAfterTakeover(app, takeover)
-			break
+	takeover, _ := readTakeover(app)
+	if takeover != nil {
+		if at, ok := takeover["at"].(float64); ok {
+			projected.TookOverAt = time.UnixMilli(int64(at)).UTC().Format(time.RFC3339)
+		}
+		projected.TookOverFrom = takeoverFrom(takeover)
+		projected.OutsideReconnecting = outsideReconnectingAfterTakeover(app, takeover)
+	}
+	left := filesLeftOf(app, runner, takeover)
+	projected.LeftFiles, projected.LeftBytes = left.Files, left.Bytes
+	if projected.Role == standbyRoleStandby {
+		// Files the primary still waits for from this very server are here as
+		// it takes over (keepLeftBehind).
+		projected.WaitingFiles, projected.WaitingBytes = max(projected.WaitingFiles-left.Files, 0), max(projected.WaitingBytes-left.Bytes, 0)
+		if projected.WaitingFiles == 0 {
+			projected.WaitingBytes, projected.WaitingSeconds = 0, 0
 		}
 	}
 	return projected

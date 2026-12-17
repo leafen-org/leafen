@@ -95,6 +95,8 @@ func (owner *administratorMutationLifecycle) Wrap(
 		}
 		event.Request = event.Request.WithContext(requestContext)
 		defer finish()
+		// One whose body is still coming as the server stops has changed nothing yet.
+		defer endBodyWith(owner.shutdownContext, event)()
 		return next(event)
 	}
 }

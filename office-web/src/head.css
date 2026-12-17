@@ -1,0 +1,113 @@
+/* An editor's head with its menu bar under the file's name (EditorHead.tsx). */
+.head-middle { display: grid; gap: 2px; min-width: 0; }
+.head-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* The name in its box, the same place whether it can be changed or only read, as the original's. */
+.head-line > .file-title { padding: 1px 6px; margin-inline-start: -7px; border: 1px solid transparent; border-radius: 4px; text-align: start; }
+button.file-title:hover { border-color: var(--line); }
+/* The box grows with what is written: the text, unseen under it, holds its width. */
+.name-box { display: inline-grid; margin-inline-start: -7px; }
+.name-box::after { content: attr(data-name) " "; visibility: hidden; white-space: pre; overflow: hidden; padding: 1px 6px; border: 1px solid transparent; }
+.name-box > *, .name-box::after { grid-area: 1 / 1; }
+.name-box > input { width: 100%; min-width: 60px; padding: 1px 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--panel); color: inherit; font: inherit; }
+.office-head:has(.menu-bar) { align-items: flex-start; gap: 8px; padding-block: 12px 7px; }
+/* As the original's at a 1440 window: the name's text at 61 over the menus at 34, the buttons on the right 42px from 9. */
+.office-head:has(.menu-bar) > .head-middle { gap: 0; margin-inline-start: 9px; }
+.office-head:has(.menu-bar) .head-line { height: 22px; }
+.office-head:has(.menu-bar) > :not(.home-mark, .head-middle, .toast) { margin-top: -3px; }
+.office-head:has(.menu-bar) .round:not(.small) { min-width: 42px; height: 42px; border-radius: 21px; }
+/* The account's picture as the original's: 32 across at 14, 20 from the window's edge, level with the buttons. */
+.office-head:has(.menu-bar) > .account { margin-top: 2px; margin-inline-end: 4px; }
+.office-head:has(.menu-bar) .share-split > * { min-height: 40px; }
+.office-head:has(.menu-bar) :is(.head-line > .file-title, .name-box > input, .name-box::after) { padding-block: 0; line-height: 20px; }
+
+/* A viewer's head, as the original's: a workbook's or a presentation's clock greyed, saying who changed it last; a
+   document's Request edit access outlined. */
+.office-head > .head-history[aria-disabled="true"] { color: var(--icon-off); cursor: default; }
+.office-head > .head-history[aria-disabled="true"]:hover { background: none; }
+.office-head > .head-ask { height: 40px; padding: 0 12px; border-color: var(--outline); border-radius: 20px; color: var(--accent); font-weight: 500; }
+
+/* The kind's mark leads to the kind's home, as the original's logo does. */
+a.home-mark { text-decoration: none; }
+a.home-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* In a narrower window the head stays in it, as the original's: the name ends in an ellipsis down to a few
+   letters, and the menu bar in one past the menus there is room for; what is on the right keeps its place, Share
+   and Slideshow by their pictures alone. */
+.head-middle { flex: 0 1 auto; }
+/* Narrower still, a viewer's Request edit access stays whole, as the original's, and the name's line and the menus are
+   cut where it begins, not drawn under it; room kept round them for the name's box, set 7px before its words, and the
+   buttons taller than the line. (An editor's head, whose line has what the editor coming says and its card, isn't cut.) */
+.office-head:has(> .head-ask) > .head-middle { overflow: hidden; padding-block: 4px; padding-inline-start: 7px; margin-block: -4px; margin-inline-start: 2px; }
+.head-line > .file-title { flex: 0 1 auto; min-width: 40px; }
+.head-line > :is(.round, .outside-mark) { flex: none; }
+.head-line > .save-state, .file-status, .file-status > .save-state { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.office-head > :is(.round, .pill, .account, .home-mark) { flex: none; }
+/* Slideshow's word alone where there is room, as the original's; its picture alone where there isn't (audience.css draws the split). */
+.head-present-split > .head-present > svg { display: none; }
+@media (max-width: 800px) {
+  .present-word { display: none; }
+  .office-head .head-present { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .head-present-split > .head-present > svg { display: block; }
+}
+/* Moving the file, a shortcut to it and its details are in the File menu too. */
+@media (max-width: 560px) { .head-line > .round:not(.head-star) { display: none; } }
+/* Narrower than the original's window goes, a zoomed page, the star and then the history (File has it too) give way. */
+@media (max-width: 450px) { .head-line > .head-star { display: none; } }
+@media (max-width: 400px) { .office-head > .head-history { display: none; } }
+
+/* A phone reads the file: the name takes what is left, and its marks, the state (the original's page on a phone
+   says none), the history and the menu bar step aside, its head the one line of a file without menus. */
+@media (max-width: 600px) and (pointer: coarse) {
+  .office-head, .office-head:has(.menu-bar) { gap: 6px; padding-inline: 8px; min-width: 0; }
+  .office-head .head-middle { overflow: hidden; }
+  .office-head .head-line > :is(.round, .outside-mark) { display: none; }
+  .office-head :is(.save-state, .file-status), .office-head > .head-history, .office-head .menu-bar { display: none; }
+  .office-head:has(.menu-bar) { align-items: center; padding-block: 0; }
+  .office-head:has(.menu-bar) > :not(.home-mark, .head-middle) { margin-top: 0; }
+  /* A viewer's name takes the room up to its whole and keeps at least its first letter and ellipsis, as its box at
+     its least shows them (40 less its end's 6); on a phone narrower still, Request edit access gives way at its end. */
+  .office-head:has(> .head-ask) > .head-middle { flex: 1 1 34px; min-width: 34px; max-width: max-content; }
+  .office-head:has(> .head-ask) > .head-gap { display: none; }
+  .office-head > .head-ask {
+    display: block; flex: 0 1 auto; min-width: 0; margin-inline-start: auto;
+    overflow: hidden; text-overflow: ellipsis; line-height: 38px;
+  }
+}
+
+/* How the file is kept (FileStatus.tsx): a cloud in a round ground of 28, its words beside it while there is something
+   to say, and under it, pressed, all of it. */
+.file-status {
+  display: flex; align-items: center; gap: 2px; min-width: 28px; height: 28px; padding: 0 5px;
+  border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; cursor: pointer;
+}
+.file-status:is(:hover, [aria-expanded="true"]) { background: var(--hover); }
+.file-status:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.file-status > svg { flex: none; }
+.file-status > .save-state { color: inherit; line-height: 20px; padding-inline: 2px 4px; }
+.file-status > .save-state.at-rest { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
+.status-card {
+  position: fixed; z-index: 20; width: 330px; overflow: hidden; outline: none;
+  border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: 0 2px 6px 2px var(--shade-15), 0 1px 2px var(--shade-30);
+}
+.status-card > h2 {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px 16px;
+  background: var(--selected); color: var(--accent); font-size: 14px; font-weight: 500; line-height: 20px;
+}
+.status-offline { display: grid; padding: 16px; font-size: 14px; line-height: 20px; }
+.status-offline h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 400; line-height: 20px; }
+.status-offline p { margin: 0; }
+.status-offline .pill { justify-self: end; margin-top: 22px; min-width: 72px; height: 40px; justify-content: center; text-decoration: none; }
+
+/* The early access card is under what opens over the page — a menu, the version history, a window — and in an
+   editor stands over its foot, a workbook's sheets and the engine's status line with its zoom, not on it; on a home
+   whose templates are hidden, over the round button of a new file. */
+body { --leafen-early-access-layer: 8; }
+body:has(.office-stage) { --leafen-early-access-offset: 44px; }
+body:has(.start-float) { --leafen-early-access-offset: 72px; }
+/* At a phone's width the card stands over the bottom of the home's files: the home leaves its room under the last. */
+@media (max-width: 600px) { .home::after { content: ""; flex: none; block-size: var(--leafen-early-access-room, 0px); } }
+/* The band over the head that says the person's access to the file changed, as the original's: its words, Reload at the end. */
+.fate-band { background: var(--accent-soft); color: var(--text); }
+.fate-band > span { flex: 1 1 auto; min-width: 0; }
+.fate-words { display: grid; gap: 12px; }
+.fate-words p { margin: 0; }

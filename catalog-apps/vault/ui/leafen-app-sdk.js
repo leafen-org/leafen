@@ -107,6 +107,7 @@ function channel(port, given) {
         set.add(listener);
         return () => { set.delete(listener); };
     };
+    const wordsRead = new Map();
     const api = (method, path, body) => call("api", body === undefined ? { method, path } : { method, path, body });
     return {
         context,
@@ -142,6 +143,21 @@ function channel(port, given) {
         openPage: async (pageId) => { await call("openPage", { pageId }); },
         openLink: (url) => call("openLink", { url }),
         notice: async (message) => { await call("notice", { message }); },
+        words: (language) => {
+            const key = typeof language === "string" ? language : "";
+            let read = wordsRead.get(key);
+            if (!read) {
+                read = call("words", key ? { language: key } : {}).then((answer) => {
+                    const say = sayer(answer ?? {});
+                    Object.assign(document.documentElement, { lang: say.language, dir: say.dir });
+                    return say;
+                });
+                // A refusal is asked again next time.
+                read.catch(() => wordsRead.delete(key));
+                wordsRead.set(key, read);
+            }
+            return read;
+        },
         saveFile: async (data, options) => call("saveFile", { bytes: await bytesOf(data), ...options }),
         setUnsaved: async (unsaved) => { await call("setUnsaved", { unsaved: unsaved === true }); },
         printDocument: async (pdf) => { await call("printDocument", { bytes: await bytesOf(pdf) }); },
@@ -168,6 +184,31 @@ function channel(port, given) {
             waiting.clear();
         },
     };
+}
+// sayer picks each word from the language's file, then English's.
+function sayer({ language = "en", dir = "ltr", words: own = {}, english = {} }) {
+    const rules = (code) => { try {
+        return new Intl.PluralRules(code);
+    }
+    catch {
+        return new Intl.PluralRules("en");
+    } };
+    const ownRules = rules(language), englishRules = rules("en");
+    const at = (table, key) => key.split(".").reduce((node, part) => (node !== null && typeof node === "object" ? node[part] : undefined), table);
+    const find = (table, plural, key, values) => {
+        const names = typeof values.count === "number" ? [`${key}_${plural.select(values.count)}`, `${key}_other`, key] : [key];
+        for (const name of names) {
+            const word = at(table, name);
+            if (word !== undefined)
+                return word;
+        }
+        return undefined;
+    };
+    const say = (key, values = {}) => {
+        const word = find(own, ownRules, key, values) ?? find(english, englishRules, key, values) ?? key;
+        return (typeof word === "string" ? word.replace(/\{\{\s*([\w.]+)\s*\}\}/gu, (whole, name) => (name in values ? String(values[name]) : whole)) : word);
+    };
+    return Object.assign(say, { language, dir });
 }
 // A file's bytes as the channel carries them.
 async function bytesOf(data) {
@@ -319,6 +360,11 @@ async function openTable(api, key) {
 // A room's messages to and from the server travel as y-websocket's
 // stateless messages: the type 5, the text's length and the text.
 const STATELESS = 5;
+// The room's server opens by asking each socket what it holds of the room's
+// shared document, and closes a socket that has sent nothing within thirty
+// seconds; so a socket that only listens answers at once, as every
+// y-websocket client does: a sync step 2 (types 0 and 1) whose update is empty.
+const HOLDS_NOTHING = new Uint8Array([0, 1, 2, 0, 0]);
 function varUint(value) {
     const bytes = [];
     while (value > 127) {
@@ -363,6 +409,7 @@ function openRoom(ticket) {
     };
     return new Promise((resolve, reject) => {
         socket.onopen = () => {
+            socket.send(HOLDS_NOTHING);
             pending.splice(0).forEach((message) => socket.send(frame(message)));
             resolve({
                 send: (message) => {

@@ -30,9 +30,11 @@ import styles from "./PhoneTemplateSheet.module.css";
  * the desktop's menu does; a phone's has no sidebar to add to
  * and shows none.
  */
-export function PhoneTemplateSheet({ templates, defaultTemplate, writable, sheetRef, zIndex, onClose, onCreateRow, onCreateTemplate,
+export function PhoneTemplateSheet({ templates, noneWords, defaultTemplate, writable, sheetRef, zIndex, onClose, onCreateRow, onCreateTemplate,
   onChooseDefault, onEditTemplate, onDuplicateTemplate, onDeleteTemplate, onSetRepeat, onAddShortcut }: {
   templates: DatabaseToolbarTemplateMetadataWire[];
+  /** What it says while it lists none (templatesNoneWords). */
+  noneWords: string | null;
   defaultTemplate?: DatabaseToolbarTemplateMetadataWire;
   writable: boolean;
   sheetRef: Ref<HTMLDivElement>;
@@ -91,7 +93,7 @@ export function PhoneTemplateSheet({ templates, defaultTemplate, writable, sheet
         {templates.map((candidate) => row(candidate.id, <TemplateIconGlyph icon={candidate.icon} empty={!candidate.hasContent} />,
           nameOf(candidate), candidate.id === defaultTemplate?.id, () => onCreateRow(candidate.id)))}
         {row("", <FileBlank size="regular" />, t("templateMenu.empty"), !defaultTemplate, () => onCreateRow(""))}
-      </PhoneSheetGroup> : <PhoneSheetGroup><p className={phoneSheetStyles.groupNote}>{labels.sheetTemplatesHint}</p></PhoneSheetGroup>}
+      </PhoneSheetGroup> : noneWords ? <PhoneSheetGroup><p className={phoneSheetStyles.groupNote}>{noneWords}</p></PhoneSheetGroup> : null}
       {writable ? <PhoneSheetGroup>
         <PhoneSheetRow icon={<Plus size="regular" />} label={labels.newTemplate} more={false} muted onPress={onCreateTemplate} />
       </PhoneSheetGroup> : null}

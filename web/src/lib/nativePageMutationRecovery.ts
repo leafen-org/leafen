@@ -13,6 +13,8 @@ export interface NativePageMutationRecovery {
   /** A turn, and its end; `now` for a person's press, past the pause after one that waited for the server. */
   flush(now?: boolean): Promise<void>;
   trigger(): void;
+  /** How long until a turn set for later goes, in ms; null with none set. */
+  dueIn(): number | null;
 }
 
 const BUSY_RETRY_MS = 500;
@@ -21,8 +23,8 @@ const BUSY_RETRY_MAX_MS = 2_000;
 export function createNativePageMutationRecovery(options: {
   isOnline(): boolean;
   migrateLegacy(): Promise<NativePageMutationLegacyTurn>;
-  /** A turn ended with nothing waiting here, whoever sent it. */
-  onCaughtUp?: () => void;
+  /** A turn ended with nothing waiting here, whoever sent it; `unreadable` with entries left that wait for no server. */
+  onCaughtUp?: (unreadable?: boolean) => void;
   onCommitted?: (count: number) => Promise<void> | void;
   onDeferred?: () => void;
   /** What waits, waits only for pages an operation holds for now: it is sent again soon, without a word. */
@@ -177,7 +179,7 @@ export function createNativePageMutationRecovery(options: {
           failure = error;
         }
       }
-      if (!shouldContinue && !replay.deferred && !storeKept && failure === undefined) options.onCaughtUp?.();
+      if (!shouldContinue && !replay.deferred && !storeKept && failure === undefined) options.onCaughtUp?.(replay.unreadable === true);
     } finally {
       running = false;
       const next = shouldContinue || triggerAfterRun;
@@ -205,5 +207,6 @@ export function createNativePageMutationRecovery(options: {
       });
     },
     trigger: () => queueTurn(),
+    dueIn: () => pacing.dueIn(),
   };
 }

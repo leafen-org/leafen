@@ -1,0 +1,13 @@
+export const PAGES_PLACES: readonly string[];
+export const PAGES_HELD_WORDS: readonly string[];
+export function pagesWord(rest: string): boolean;
+export function pagesPathAtRoot(pathname: string): string | null;
+export function rootPagesPath(pathname: string): string;
+export function setPagesAddressesRead(reads: () => boolean): void;
+export function pagesAddressesRead(): boolean;
+export function keepAppAddressAtRoot(appPath: string): void;
+export function appAddressKeptAtRoot(path: string): boolean;
+export function pagesPageAt(path: string): string | null;
+export function pagesAddress(rootPath: string): string;
+export function pagesLinkToKeep(link: string): string;
+export function pagesPagePath(id: string): string;

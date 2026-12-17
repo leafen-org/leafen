@@ -34,6 +34,7 @@
       "undo": "{{when}} je bila obnovitev strežnika razveljavljena.",
       "takeover": "{{when}} je nadomestni strežnik ali replika prevzel podatke strežnika.",
       "move": "{{when}} so bili podatki drugega strežnika preneseni na ta strežnik.",
+      "reset": "Lastnik strežnika je {{when}} ponastavil strežnik na prazen.",
       "unknown": "{{when}} so se podatki strežnika spremenili: obnovljeni so bili iz varnostne kopije ali nadomeščeni s podatki drugega strežnika."
     },
     "causeUnread": "Strežnik je bil obnovljen iz varnostne kopije ali nadomeščen z drugim.",
@@ -82,7 +83,9 @@
   "heldNotice": "Ni shranjeno · Ta stran vsebuje izraz, ki ga vaša organizacija blokira",
   "heldShowNotice": "Prikaži obvestilo",
   "lockRefusedKept": "Spremembe, narejene tukaj, ki jih ni bilo mogoče poslati, so bile odstranjene. Kopirajte, kar ste napisali, da to ohranite.",
+  "lockRefusedFormHeld": "Vaše spremembe obrazca so še vedno v njegovem urejevalniku. Ko bo zaklep izklopljen, se bodo shranile, takoj ko boste obrazec znova spremenili ali odšli na drugo stran.",
   "unsavedChanges": "Vaše spremembe ni bilo mogoče shraniti na tej napravi in še ni shranjena. Pustite ta zavihek odprt — znova bo poslana, ko jo bo lahko sprejel strežnik ali ta naprava.",
+  "storeUnread": "Tega, kar je shranjeno na tej napravi, zdaj ni mogoče prebrati · Nove spremembe se shranijo neposredno na strežnik, morebitne tukaj shranjene pa se pošljejo, ko jih bo mogoče prebrati",
   "copyRefusedEdits": "Kopiraj",
   "refusedEditsCopied": "Stran je kopirana, kakršna je bila tukaj",
   "refusedEditsNotCopied": "Strani, kakršna je bila tukaj, ni bilo mogoče kopirati.",
@@ -109,6 +112,23 @@
     "retryHint": "Pritisnite za takojšnjo povezavo",
     "heldLabel": "Ni shranjeno",
     "heldHint": "Pritisnite za ponovni prikaz obvestila"
+  },
+  "unsavedMark": {
+    "saving": "Shranjevanje…",
+    "lateIn_one": "Še ni shranjeno. Znova pošiljam čez {{count}} sekundo.",
+    "lateIn_two": "Še ni shranjeno. Znova pošiljam čez {{count}} sekundi.",
+    "lateIn_few": "Še ni shranjeno. Znova pošiljam čez {{count}} sekunde.",
+    "lateIn_other": "Še ni shranjeno. Znova pošiljam čez {{count}} sekund.",
+    "lateNow": "Še ni shranjeno. Zdaj pošiljam znova.",
+    "tip_one": "{{count}} sprememba ostaja na tej napravi in bo shranjena, takoj ko jo strežnik sprejme.",
+    "tip_two": "{{count}} spremembi ostajata na tej napravi in bosta shranjeni, takoj ko ju strežnik sprejme.",
+    "tip_few": "{{count}} spremembe ostajajo na tej napravi in bodo shranjene, takoj ko jih strežnik sprejme.",
+    "tip_other": "{{count}} sprememb ostaja na tej napravi; shranjene bodo takoj, ko jih strežnik sprejme.",
+    "retryHint": "Pritisnite, da pošljete zdaj",
+    "notice_one": "{{count}} sprememba še ni shranjena · ostaja na tej napravi in se pošilja znova, dokler ni shranjena",
+    "notice_two": "{{count}} spremembi še nista shranjeni · ostajata na tej napravi in se pošiljata znova, dokler nista shranjeni",
+    "notice_few": "{{count}} spremembe še niso shranjene · ostajajo na tej napravi in se pošiljajo znova, dokler niso shranjene",
+    "notice_other": "{{count}} sprememb še ni shranjenih · te ostajajo na tej napravi in se znova pošiljajo, dokler niso shranjene"
   },
   "offlineMark": {
     "title": "Ni povezave s strežnikom",

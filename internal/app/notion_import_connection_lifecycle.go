@@ -92,11 +92,17 @@ const oldNotionConnectionLabel = "Leafen Notion import"
 
 // relabelOldNotionConnections names a connection still called the old way as
 // Notion names it, once, and keeps the old name where Notion doesn't answer in
-// a moment (the screen says it in the person's words then).
+// a moment (the screen says it in the person's words then) — one moment for
+// the whole list, which waits for it.
 func relabelOldNotionConnections(event *core.RequestEvent, owner, workspaceID string, items []notionImportConnection) {
+	moment, over := context.WithTimeout(event.Request.Context(), notionProviderAwaitedAside)
+	defer over()
 	for index := range items {
 		if !items[index].Active || items[index].Label != oldNotionConnectionLabel {
 			continue
+		}
+		if moment.Err() != nil {
+			return
 		}
 		connection, err := loadNotionConnection(event.App, items[index].ID, owner, workspaceID)
 		// dropped read: labels only; unread, that connection keeps its label this time
@@ -107,8 +113,10 @@ func relabelOldNotionConnections(event *core.RequestEvent, owner, workspaceID st
 		if err != nil {
 			continue
 		}
-		asked, cancel := context.WithTimeout(event.Request.Context(), 5*time.Second)
-		name, err := newNotionProviderClient(token).connectionName(asked)
+		client, asked, cancel := notionSourceClient(event.App, connection.ID, token).awaited(moment, notionProviderAwaitedAside)
+		// Notion answers in its own time; kept after it is the one name.
+		giveTurnsBack(event.Request)
+		name, err := client.connectionName(asked)
 		cancel()
 		if err != nil || name == "" {
 			continue
@@ -131,7 +139,7 @@ func (r *durableJobRunner) revokeNotionImportConnection(event *core.RequestEvent
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	connectionID := strings.TrimSpace(event.Request.PathValue("connectionId"))
 	if workspaceID == "" || connectionID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the connection details.", queryPathProblem))
 	}
 	var connection storedNotionImportConnection
 	err := event.App.RunInTransaction(func(txApp core.App) error {
@@ -240,22 +248,26 @@ func notionConnectionTokensRefused(ctx context.Context, app core.App, owner, wor
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			connection, err := loadNotionConnection(app, id, owner, workspaceID)
-			// dropped read: unread, the connection isn't marked refused; its own use tells
-			if err != nil {
-				return
-			}
-			token, err := decryptNotionConnection(app, connection)
-			if err != nil {
-				return
-			}
-			asked, cancel := context.WithTimeout(ctx, 5*time.Second)
-			defer cancel()
-			name, err := notionSourceClient(app, id, token).connectionName(asked)
-			answers[index] = notionProviderTokenRejected(err)
-			if err == nil && name != "" && name != connection.Label {
-				names[index] = renameNotionConnection(app, connection, name)
-			}
+			// A defect in one connection's check leaves it unmarked, as an
+			// unread one is (panic_guard.go).
+			runGuarded(app, "Notion connection check", func() {
+				connection, err := loadNotionConnection(app, id, owner, workspaceID)
+				// dropped read: unread, the connection isn't marked refused; its own use tells
+				if err != nil {
+					return
+				}
+				token, err := decryptNotionConnection(app, connection)
+				if err != nil {
+					return
+				}
+				client, asked, cancel := notionSourceClient(app, id, token).awaited(ctx, notionProviderAwaitedAside)
+				defer cancel()
+				name, err := client.connectionName(asked)
+				answers[index] = notionProviderTokenRejected(err)
+				if err == nil && name != "" && name != connection.Label {
+					names[index] = renameNotionConnection(app, connection, name)
+				}
+			})
 		}()
 	}
 	wait.Wait()

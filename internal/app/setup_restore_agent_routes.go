@@ -71,7 +71,7 @@ func registerSetupRestoreAgentRoutes(event *core.ServeEvent) {
 func admitSetupRestoreAgentScreen(event *core.RequestEvent) (setupRestoreAgentScreenInput, bool) {
 	input := setupRestoreAgentScreenInput{}
 	if err := event.BindBody(&input); err != nil {
-		_ = apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the restore request.")
+		_ = apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the restore request.", bodyRefusalReason("restore", err)))
 		return input, false
 	}
 	return input, admitFirstSetup(event, input.SetupCode)
@@ -86,9 +86,6 @@ func beginSetupRestoreAgent(event *core.RequestEvent) error {
 	switch outside {
 	case "", serverTunnelQuick:
 	case serverTunnelTailscale:
-		if !tailscaleBuiltIn {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Tailscale isn't built into Leafen here.")
-		}
 	default:
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Choose no outside way, a one-time link or Tailscale.")
 	}

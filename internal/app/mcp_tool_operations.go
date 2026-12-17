@@ -110,16 +110,16 @@ type leafenMCPCallInput struct {
 	Path       string `json:"path,omitempty" jsonschema:"The operation's path below /api/leafen/v1 with its values filled in, such as /pages/abc123."`
 	Query      string `json:"query,omitempty" jsonschema:"A query string, without the leading ?."`
 	Body       any    `json:"body,omitempty" jsonschema:"The JSON request body, as the operation's contract records describe it."`
-	BodyBase64 string `json:"body_base64,omitempty" jsonschema:"Instead of body, for an operation whose input is bytes (leafen_operations describes it with bytes): those bytes in standard base64."`
+	BodyBase64 string `json:"body_base64,omitempty" jsonschema:"Instead of body, for an operation whose input is bytes (bytes in leafen_operations): those bytes in standard base64."`
 	// Headers are what such an operation names beside its bytes, and no others.
 	Headers      map[string]string `json:"headers,omitempty" jsonschema:"For an operation whose input is bytes: the headers its bytes description names, such as X-Leafen-Part-SHA256; no others are sent."`
-	Confirmation string            `json:"confirmation,omitempty" jsonschema:"For an operation marked confirm: the confirmation the first call returned, or the approvalId of the request you asked your person about in the conversation, once they said yes (with :hour after it where they said yes for an hour)."`
+	Confirmation string            `json:"confirmation,omitempty" jsonschema:"For an operation marked confirm: the confirmation the first call returned, or the approvalId you asked your person about in the conversation, once they said yes (with :hour after it where they said yes for an hour)."`
 	// Tool and Arguments run one of Leafen's tools by name instead
 	// (mcp_named_tools.go answers them before this tool's handler).
 	Tool      string `json:"tool,omitempty" jsonschema:"Instead of an operation: a tool's name from leafen_operations."`
 	Arguments any    `json:"arguments,omitempty" jsonschema:"The tool's input, as its input_schema says."`
 	// WaitSeconds waits on a long job's state (mcp_call_wait.go).
-	WaitSeconds int `json:"wait_seconds,omitzero" jsonschema:"For a GET of a long job's state — a scheduled backup or restore (/admin/backups/schedule), a backup file, an export, an import, a job read by its id: wait up to this many seconds (at most 45) for it to end, answering as soon as it has; remote access (/admin/tunnel): for its next stage; any other call answers at once."`
+	WaitSeconds int `json:"wait_seconds,omitzero" jsonschema:"For a GET of a long job's state (a backup or restore at /admin/backups/schedule, a backup file, an export, an import, a job by its id): wait up to this many seconds (at most 45) for its end, or for remote access's (/admin/tunnel) next stage; any other call answers at once."`
 }
 
 // leafenMCPOperationsUsage is how to run what leafen_operations finds, at
@@ -177,7 +177,7 @@ func registerMCPOperationTools(server *mcp.Server, app core.App, readOnly *mcp.T
 			"give the task's one as group for its operations and tools, then one as operation " +
 			"for what a call sends it. query takes English words as a shortcut over every group. " +
 			"Look here before you say Leafen can't do something or hand it to your person, and do what this connection can in the task. " +
-			leafenMCPOperationsUsage,
+			appsOfferLine + " " + leafenMCPOperationsUsage,
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPOperationsInput) (*mcp.CallToolResult, leafenMCPOperationsOutput, error) {
 		authority, err := mcpAuthorityFromContext(ctx)
@@ -262,7 +262,7 @@ func registerMCPOperationTools(server *mcp.Server, app core.App, readOnly *mcp.T
 		if cause := backupFailureCauseNote(result.Body); err == nil && cause != "" {
 			result.Note = strings.TrimSpace(result.Note + " " + cause)
 		}
-		return nil, result, err
+		return &mcp.CallToolResult{IsError: operationAnswerFailed(result.Status)}, result, err
 	})
 }
 

@@ -283,12 +283,15 @@ func blockMoveRollbackAnchor(
 // Blocks move once the blocks inside them have — the deepest still here
 // first, every one of whose children has gone — and the blocks the move
 // starts from go to the end of the page last, in their order. Blocks inside
-// others go from the last: taken from the front, every block after them took
-// a new place in each window, and the window rewrote them all (2026-11-23: a
-// toggle of 30,000 lines, some 14 million writes). Their order comes back
-// when their parent takes them in (adoptBlockMoveChildren). Asked of every
-// block left whether a child of it was still here, each window read them all
-// twice over.
+// others go a parent's at a time, from its first, in their order: each lands
+// last on the page it goes to (blockMoveDestinationSpot), so those on their
+// way stand there as they stood until their parent takes them in
+// (adoptBlockMoveChildren), and as they stood should the move end part way.
+// Taken from the last, they stood there the other way round. The siblings a
+// window leaves keep their places as they were, still in their order
+// (structuralPlacesToWrite), so no window rewrites them. Asked of every block
+// left whether a child of it was still here, each window read them all twice
+// over.
 func nextBlockMoveForwardWindow(app core.App, job storedBlockMoveJob) ([]storedBlockMoveItem, error) {
 	var deepest sql.NullInt64
 	if err := app.DB().NewQuery(`
@@ -301,7 +304,7 @@ func nextBlockMoveForwardWindow(app core.App, job storedBlockMoveJob) ([]storedB
 	if !deepest.Valid {
 		return items, nil
 	}
-	order := `[[position]] DESC,[[block_id]] DESC`
+	order := `[[parent_id]],[[position]],[[block_id]]`
 	if deepest.Int64 == 0 {
 		order = `[[position]],[[block_id]]`
 	}

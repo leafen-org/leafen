@@ -28,14 +28,28 @@ export function chooseStepRows(rowIds: readonly string[], only = false) {
   window.dispatchEvent(new CustomEvent<StepRowsChosen>(TABLE_ROWS_RESTORED_EVENT, { detail: { rowIds, only } }));
 }
 
+/**
+ * At a step that puts the caret back in the page's words — its text's or its
+ * title's —: the views let go of the rows and cards chosen since, as a press
+ * in the words does. Left chosen beside the caret, the next letter went into
+ * the line while the bar over the table still said a row was chosen.
+ */
+export function letViewRowsGo() {
+  if (viewRowsChosen().length) chooseStepRows([], true);
+}
+
 // What the views had chosen when a step was taken back, for the step done again.
 const chosenAtUndo = new WeakMap<object, readonly string[]>();
 
-/** At a step's ⌘Z: keeps what the views have chosen, which its ⌘⇧Z gives back. */
-export function keepChoiceForRedo(step: object) {
+function viewRowsChosen() {
   const read: ViewChoiceRead = { chosen: [] };
   window.dispatchEvent(new CustomEvent<ViewChoiceRead>(VIEW_CHOICE_READ_EVENT, { detail: read }));
-  chosenAtUndo.set(step, [...new Set(read.chosen)]);
+  return [...new Set(read.chosen)];
+}
+
+/** At a step's ⌘Z: keeps what the views have chosen, which its ⌘⇧Z gives back. */
+export function keepChoiceForRedo(step: object) {
+  chosenAtUndo.set(step, viewRowsChosen());
 }
 
 /** At a step's ⌘⇧Z: gives back what the views had chosen at its ⌘Z; false when it was never taken back here. */

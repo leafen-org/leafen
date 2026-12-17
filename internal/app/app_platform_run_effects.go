@@ -57,7 +57,7 @@ type appRunEffects struct {
 
 // note keeps a call that changed something, and a comment it left by name.
 func (effects *appRunEffects) note(method, path string, result nativeOperationResult) {
-	if strings.EqualFold(method, http.MethodGet) || requestOnlyReads(path) || result.Status < 200 || result.Status > 299 {
+	if result.reads || result.Status < 200 || result.Status > 299 {
 		return
 	}
 	effects.writes++

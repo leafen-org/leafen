@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -135,7 +136,7 @@ func (formulas *interactiveAutomationFormulas) resolveTextValue(
 ) (json.RawMessage, error) {
 	resolved, err := formulas.resolveMessageSpans(interactiveAutomationAction{MessageSpans: spans}, variables)
 	if err != nil {
-		return nil, err
+		return nil, automationFieldSaidAs(err, "messageSpans", "spans")
 	}
 	text := make([]graphTextSpan, 0, len(resolved.MessageSpans))
 	for _, span := range resolved.MessageSpans {
@@ -172,7 +173,7 @@ func (formulas *interactiveAutomationFormulas) resolveMessage(
 	}
 	result, err := formulas.evaluateValue("format("+action.MessageFormula+")", variables)
 	if err != nil {
-		return action, err
+		return action, automationFieldSaidAs(err, "expression", "messageFormula")
 	}
 	text := ""
 	switch value := result.(type) {
@@ -281,14 +282,14 @@ func (formulas *interactiveAutomationFormulas) resolveMessageSpans(
 	action interactiveAutomationAction, variables map[string]json.RawMessage,
 ) (interactiveAutomationAction, error) {
 	resolved := make([]interactiveAutomationMessageSpan, 0, len(action.MessageSpans))
-	for _, span := range action.MessageSpans {
+	for index, span := range action.MessageSpans {
 		if span.Mention != "automation" {
 			resolved = append(resolved, span)
 			continue
 		}
 		value, err := formulas.evaluateValue(span.Automation, variables)
 		if err != nil {
-			return action, err
+			return action, automationFieldSaidAs(err, "expression", fmt.Sprintf("messageSpans[%d].automation", index))
 		}
 		// What it reads keeps the marks its mention had.
 		for _, read := range automationMessageSpansOf(value, formulas.messageDateText(span.Automation, value, variables)) {

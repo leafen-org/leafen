@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -21,14 +20,14 @@ import (
 func registerPageReactionRoutes(event *core.ServeEvent) {
 	event.Router.Route(pageReactionSetMethod, apiRoot+pageReactionSetPath, commentsOfRowPage(
 		refuseCommentWritesInTrash(setPageReactionRoute), refuseCommentWritesInTrash(setDatabaseRowPageReactionRoute),
-	)).Bind(apis.BodyLimit(1024))
+	)).Bind(requestBodyLimit(1024))
 	event.Router.Route(databaseRowPageReactionSetMethod, apiRoot+databaseRowPageReactionSetPath, refuseCommentWritesInTrash(setDatabaseRowPageReactionRoute)).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 	event.Router.Route(pageReactionResolveMethod, apiRoot+pageReactionResolvePath, commentsOfRowPage(
 		refuseCommentWritesInTrash(resolvePageReactionsRoute), refuseCommentWritesInTrash(resolveDatabaseRowPageReactionsRoute),
-	)).Bind(apis.BodyLimit(1024))
+	)).Bind(requestBodyLimit(1024))
 	event.Router.Route(databaseRowPageReactionResolveMethod, apiRoot+databaseRowPageReactionResolvePath, refuseCommentWritesInTrash(resolveDatabaseRowPageReactionsRoute)).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 }
 
 func resolvePageReactionsRoute(event *core.RequestEvent) error {
@@ -69,7 +68,7 @@ func resolvePageReactionsForTarget(
 	app core.App, target nativeCommentTarget, authorize func(core.App) (commentAuthorization, error),
 ) (pageReactionResponse, error) {
 	if !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) {
-		return pageReactionResponse{}, errCommentInvalid
+		return pageReactionResponse{}, commentInvalid("%s", commentIdentifierProblem("the page ID in the path", target.ID))
 	}
 	response := pageReactionResponse{}
 	err := app.RunInTransaction(func(txApp core.App) error {
@@ -114,8 +113,8 @@ func setPageReactionRoute(event *core.RequestEvent) error {
 		return err
 	}
 	input := commentReactionInput{}
-	if event.BindBody(&input) != nil {
-		return commentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return commentAPIError(event, commentBodyRefused("reaction", err), persistentWriteComment)
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	response, err := setPageReactionForTarget(event.App, user.Id, nativePageCommentTarget(pageID), input,
@@ -134,8 +133,8 @@ func setDatabaseRowPageReactionRoute(event *core.RequestEvent) error {
 		return err
 	}
 	input := commentReactionInput{}
-	if event.BindBody(&input) != nil {
-		return databaseRowCommentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return databaseRowCommentAPIError(event, commentBodyRefused("reaction", err), persistentWriteComment)
 	}
 	target, authorize, ok, err := databaseRowCommentMutationTarget(event, user.Id, strings.TrimSpace(event.Request.PathValue("rowId")))
 	if !ok {
@@ -160,7 +159,7 @@ func setPageReactionForTarget(
 ) (pageReactionResponse, error) {
 	if !validCommentReactionEmoji(input.Emoji) || !validCommentIdentifier(target.ID) ||
 		!validCommentIdentifier(target.StoragePageID) {
-		return pageReactionResponse{}, errCommentInvalid
+		return pageReactionResponse{}, commentInvalid("%s", firstNonempty(commentIdentifierProblem("the page ID in the path", target.ID), "emoji is one emoji, or a custom emoji as "+commentReactionCustomEmojiPrefix+"<its ID>"))
 	}
 	response := pageReactionResponse{}
 	err := app.RunInTransaction(func(txApp core.App) error {
@@ -235,7 +234,7 @@ func storePageReaction(
 			return false, err
 		}
 		if found == 0 {
-			return false, errCommentInvalid
+			return false, commentInvalid("emoji names no custom emoji of this workspace")
 		}
 	}
 	// The same emoji resolved before starts again in the new group.

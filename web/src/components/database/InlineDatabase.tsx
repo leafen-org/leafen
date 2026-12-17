@@ -9,8 +9,8 @@ import type {
 } from "@/contentGraph";
 import type { NativeFormService } from "@/lib/nativeFormService";
 import { newId } from "@/lib/ids";
-import { nativeEditorCommandIsLatest, recordCommittedNativeEditorCommand } from "../editor/nativeEditorUndoOwner";
-import { choosePageBlocks, requestPageUndo } from "../editor/pageUndo";
+import { sourceNameTarget } from "@/lib/databaseNameTarget";
+import { asPartOfStep, choosePageBlocks } from "../editor/pageUndo";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
 import type { Page, Session } from "@/types";
 import type { NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
@@ -26,9 +26,9 @@ import { DatabaseDataSourcesContext, type DatabaseDataSourcesSurface } from "./d
 import { DatabaseFirstViewLinkContext, DatabaseFullPageLinkContext, DatabaseOwnPageContext, DatabasePageTitleNamesSourceContext } from "./databaseFullPageLink";
 import { DatabaseLockContext, DatabaseSourceLockContext, DatabaseStructureLockContext, type DatabaseLockControls } from "./databaseStructureLock";
 import { hasExplicitPageIcon } from "../page/PageIcon";
-import { PageIconPicker } from "../page/PageIconPicker";
 import { DatabaseTitleIcon, INLINE_TITLE_ICON } from "./DatabaseTitleIcon";
-import { useInlineDatabaseRequests, useInlineDatabaseTitleJoin } from "@/lib/inlineDatabaseRequests";
+import { databaseIconPlace, InlineDatabaseIconPicker, type DatabaseIconPlace } from "./InlineDatabaseIconPicker";
+import { useInlineDatabaseRequests, useInlineDatabaseTitleJoin, type IconRequestRow } from "@/lib/inlineDatabaseRequests";
 import { inlineDatabaseTitleDisplay, linkedDatabaseName, untitledDataSourceTitle } from "../editor/databaseTitles";
 import { PageRenamePopover } from "../page/PageRenamePopover";
 import { ViewBlockNameEditor, viewBlockNameAt } from "./ViewBlockNameEditor";
@@ -42,7 +42,6 @@ import { DatabaseArchivedContext } from "./databaseArchive";
 import { layoutDefaults } from "./viewLayoutDefaults";
 import { InlineDatabaseLinkedTitle, useLinkedSourceHref } from "./InlineDatabaseLinkedTitle";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
-import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import type { TextSpan } from "@/lib/types";
 import { DatabaseTitleField, DatabaseTitleText, respelledName } from "./DatabaseTitleField";
 import { DatabaseTitleToolsSlot } from "./DatabaseTitleTools";
@@ -180,17 +179,20 @@ function InlineDatabaseView({
   const locked = structureLocked || (blockLocked && !unlockedForMe);
   // A view block's lock — its block's, or its own page's — locks its views, not its source.
   const sourceLocked = (structureLocked && !(ownPage && viewBlock)) || (blockLocked && !unlockedForMe && !viewBlock);
-  // Its block menu's "아이콘 편집" opens the icon picker below its title, and its
-  // "이름 바꾸기" the small name box under it (`rename`), showing a hidden title
-  // meanwhile. Its title's "⋯ › 제목 편집" chooses the name in place, a linked
-  // view's its source's under its "↗" (`title`).
+  // Its block menu's "아이콘 편집" opens the icon picker under its handle, its
+  // title's "⋯ › 아이콘 편집" by that line (databaseIconPlace), and the block's
+  // "이름 바꾸기" the small name box under its title (`rename`), each showing a
+  // hidden title meanwhile. The title's "⋯ › 제목 편집" chooses the name in
+  // place, a linked view's its source's under its "↗" (`title`).
   const [editing, setEditing] = useState<"icon" | "rename" | "title" | null>(null);
   // Drawn twice (opened alone in a peek over its page), the copy that shows answers.
   const copy = { blockId: block.id, alone: ownPage };
-  useInlineDatabaseRequests(block.id, (request) => {
+  const iconRow = useRef<IconRequestRow>(undefined);
+  useInlineDatabaseRequests(block.id, (request, row) => {
     if ((request !== "icon" && request !== "rename" && request !== "title") || readOnly || locked) return;
     // A view block with no source of its own to name in place — a dashboard — opens its box.
     const inPlace = !viewBlock || databaseBlockMembers(block).linked.some((member) => member.dataSourceId === source.id);
+    iconRow.current = row;
     setEditing(request === "title" && !inPlace ? "rename" : request);
   }, copy);
   // Its name has the caret as "제목 편집" draws it, in the same step (RenameTitleField's rule).
@@ -206,8 +208,10 @@ function InlineDatabaseView({
   const wrapperRef = useRef<HTMLDivElement>(null);
   useDatabaseHolderMarks(wrapperRef);
   const [renameAt, setRenameAt] = useState<{ top: number; left: number } | null>(null);
+  const [iconAt, setIconAt] = useState<DatabaseIconPlace | null>(null);
   useEffect(() => {
     const header = wrapperRef.current?.querySelector("[data-inline-database-header]");
+    setIconAt(editing === "icon" && header ? databaseIconPlace(header, iconRow.current) : null);
     if (!(editing === "rename" || (editing === "icon" && viewBlock && !header))) { setRenameAt(null); return; }
     const box = (header ?? wrapperRef.current?.querySelector("[data-database-chrome]") ?? wrapperRef.current)?.getBoundingClientRect();
     if (box) setRenameAt(viewBlockNameAt(box.left, box.bottom, POPOVER_MARGIN));
@@ -308,11 +312,9 @@ function InlineDatabaseView({
     <NamedSource source={headSource}>{(named) => <DatabaseTitleField handleRef={titleField} className={styles.inlineDatabaseTitle} value={named.title}
       spans={named.titleSpans as TextSpan[] | undefined} placeholder={untitledTitle}
       ariaLabel={i18next.t("databaseView:databaseTitle")} dataAttributes={{ "data-inline-database-title": "" }}
-      onTitleChange={(title, spans) => {
-        titleTyped({ title: headSource.title, spans: headSource.titleSpans as TextSpan[] | undefined }, { title, spans });
-        databaseViewAdapter.changeTitle(headSource, title, spans);
-      }}
-      onFinish={() => { titleBurst.current = null; if (editing === "title") setEditing(null); }}
+      steps={{ pageId: viewProps.pageId, target: sourceNameTarget(headSource.id) }}
+      onTitleChange={(title, spans) => databaseViewAdapter.changeTitle(headSource, title, spans)}
+      onFinish={() => { if (editing === "title") setEditing(null); }}
       // Enter takes the caret to the name's start and keeps it in the name, again and again — pressed into, from
       // "⋯ › 제목 편집" and a linked view's source named in place alike.
       // Escape takes the caret to the name's start, and from there leaves it.
@@ -324,12 +326,6 @@ function InlineDatabaseView({
         }
         if (fieldEnter(event)) {
           titleField.current?.caretAt(0);
-          return true;
-        }
-        if (primaryModifier(event) && !event.altKey && (chordLetter(event) === "z" || chordLetter(event) === "y")) {
-          // Its ⌘Z is the page's, what was typed here one step of it.
-          titleBurst.current = null;
-          requestPageUndo(viewProps.pageId, event.shiftKey || chordLetter(event) === "y");
           return true;
         }
         return undefined;
@@ -362,40 +358,13 @@ function InlineDatabaseView({
         </InlineDatabaseHeldName>
       ) : nameField}
       <DatabaseTitleToolsSlot />
-      {editing === "icon" && !readOnly && !locked && (!linkedMember || linkedBlock) ? (
-        <div className={styles.inlineDatabaseIconPicker}>
-          <PageIconPicker placement="anchored" current={linkedBlock ? linkedDatabasePresentation(block) : headSource}
-            uploadTarget={{ workspaceId: viewProps.workspaceId, pageId: linkedBlock ? viewProps.pageId : headSource.pageId ?? viewProps.pageId }}
-            onPick={(emoji) => changeIcon(emoji, "emoji")}
-            onPickImage={(url) => changeIcon(url, "image")}
-            onPickCustomEmoji={(emoji) => changeIcon(emoji.id, "custom_emoji")}
-            onPickBuiltInIcon={(value) => changeIcon(value, "icon")}
-            onRemove={() => changeIcon("", "none")}
-            onClose={() => setEditing(null)} />
-        </div>
+      {iconAt && editing === "icon" && !readOnly && !locked && (!linkedMember || linkedBlock) ? (
+        <InlineDatabaseIconPicker place={iconAt} current={linkedBlock ? linkedDatabasePresentation(block) : headSource}
+          uploadTarget={{ workspaceId: viewProps.workspaceId, pageId: linkedBlock ? viewProps.pageId : headSource.pageId ?? viewProps.pageId }}
+          onIconChange={changeIcon} onClose={() => setEditing(null)} />
       ) : null}
     </div>
   ) : undefined;
-  // A run of typing in the title is one step of the page's history, its
-  // formatting with it.
-  type TitleValue = { title: string; spans?: TextSpan[] };
-  const titleBurst = useRef<{ key: string; to: TitleValue } | null>(null);
-  const titleWriter = useRef({ set: (value: TitleValue) => databaseViewAdapter.changeTitle(headSource, value.title, value.spans ?? []) });
-  titleWriter.current.set = (value) => {
-    titleField.current?.set(value.spans?.length ? value.spans : value.title ? [{ text: value.title }] : []);
-    databaseViewAdapter.changeTitle(headSource, value.title, value.spans ?? []);
-  };
-  const titleTyped = (from: TitleValue, to: TitleValue) => {
-    const scope = `${viewProps.workspaceId}/${viewProps.pageId}/${viewProps.session?.user.id ?? ""}`;
-    const burst = titleBurst.current;
-    if (burst && nativeEditorCommandIsLatest(scope, burst.key)) { burst.to = to; return; }
-    const next = { key: `database-title:${block.id}:${newId()}`, to };
-    titleBurst.current = next;
-    recordCommittedNativeEditorCommand(scope, next.key, async (forward) => {
-      titleWriter.current.set(forward ? next.to : from);
-      return true;
-    });
-  };
   // ⌫ after it and ⌦ before it join a line with its title (nativeTiptapMergeKeys), when the title is its own to edit.
   useInlineDatabaseTitleJoin(block.id, () => !title || linkedMember || dashboardTitle || readOnly || locked || !titleOn ? null : {
     title: headSource.title,
@@ -403,7 +372,7 @@ function InlineDatabaseView({
       // The words a line brings, or its Undo takes, leave the name's formatting as it was.
       const spans = respelledName(headSource.titleSpans as TextSpan[] | undefined, headSource.title, next);
       titleField.current?.set(spans);
-      databaseViewAdapter.changeTitle(headSource, next, cellValueFromSpans(spans).spans ?? []);
+      asPartOfStep(() => databaseViewAdapter.changeTitle(headSource, next, cellValueFromSpans(spans).spans ?? []));
       if (caretAt !== undefined) requestAnimationFrame(() => titleField.current?.caretAt(caretAt));
     },
   });

@@ -210,7 +210,14 @@ func (a *ygoRoomAuthorization) writeGate(request *http.Request) func() bool {
 	return func() bool {
 		// A server whose data moved to another, or a standby whose own data
 		// the primary's replaces, takes no live edit either.
+		awaitReplicaOwner(request.Context(), a.app)
 		if serverChangesElsewhere(a.app) {
+			return false
+		}
+		// Nor does one that can't reach its backup place, where its standby may
+		// take over. What it drops is sent again once it takes changes: the
+		// socket closes then, and the writer's copy syncs as it comes back.
+		if replicationPaused(a.app) {
 			return false
 		}
 		// Copy/move fences are durable jobs, outside the access revision.
@@ -284,8 +291,14 @@ func (a *ygoRoomAuthorization) recheckOpenSockets() {
 	}
 	a.recheck.mu.Unlock()
 	for _, socket := range sockets {
-		current, ok := a.recheckRoomAccess(socket.access, socket.token, socket.room)
-		if !accessStillHolds(socket.access, current, ok) {
+		// One whose check meets a defect closes, its access not known to
+		// hold, and the rest are checked all the same (panic_guard.go).
+		holds := false
+		runGuarded(a.app, "access recheck", func() {
+			current, ok := a.recheckRoomAccess(socket.access, socket.token, socket.room)
+			holds = accessStillHolds(socket.access, current, ok)
+		})
+		if !holds {
 			socket.cancel()
 		}
 	}
@@ -319,7 +332,7 @@ func (a *ygoRoomAuthorization) StartAccessRecheck() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.recheck.cancel, a.recheck.done = cancel, make(chan struct{})
-	go func(done chan struct{}) {
+	go runGuardedLoop(ctx, a.app, "access recheck runner", a.recheck.done, func(ctx context.Context, done chan struct{}) {
 		defer close(done)
 		ticker := time.NewTicker(ygoAccessRecheckInterval)
 		defer ticker.Stop()
@@ -347,7 +360,7 @@ func (a *ygoRoomAuthorization) StartAccessRecheck() {
 			}
 			a.recheckOpenSockets()
 		}
-	}(a.recheck.done)
+	})
 }
 
 func (a *ygoRoomAuthorization) ShutdownAccessRecheck(ctx context.Context) error {

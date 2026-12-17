@@ -22,9 +22,10 @@ Leafen is made by one person, so for now we take part in it this way:
 
 We can't answer every post; we fix what reproduces first. When a release
 fixes a bug or adds what an issue asked for, that change goes in its own
-public commit, which names the issue and lists the person who reported it as
-a co-author — the commit message says the credit is for the report — and the
-release notes thank them. The issue closes with that release.
+public commit, which names the issue and credits the person who reported it as
+the commit's author — the commit message says the credit is for the report and
+that the code was written by the Leafen maintainer — and the release notes
+thank them. The issue closes with that release.
 
 ## Bug reports
 
@@ -109,8 +110,12 @@ To run the public tests on your computer:
 
 - Smoke tests: `npm --prefix web run build`, then `go test ./internal/smoke`.
   It builds the server from the checkout; `LEAFEN_SMOKE_BINARY` names one
-  built already (such as `dist/leafen`), and `LEAFEN_SMOKE_PORTS`
-  (`<http>,<door>`) two loopback ports to serve on instead of free ones.
+  built already (such as `dist/leafen`). The tests run side by side, as many
+  at once as `go test -parallel` says (your processors, by default), each on
+  folders and ports of its own; `LEAFEN_SMOKE_PORTS` names loopback ports
+  to serve on instead of free ones: `<http>,<door>`, which the tests take
+  one at a time, or more such pairs in a row, one for each test that runs at
+  once.
 - Browser walks: after the web build, `go build -o dist/leafen ./cmd/leafen`;
   in `e2e/`, `npm ci --ignore-scripts` and
   `npx playwright-core install --only-shell chromium`; then

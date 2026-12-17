@@ -15,7 +15,8 @@
     "Actions": "ተግባራት",
     "TextColor": "የጽሑፍ ቀለም",
     "BackgroundColor": "የዳራ ቀለም",
-    "Apps": "መተግበሪያዎች"
+    "Apps": "መተግበሪያዎች",
+    "Plugins": "የገጽ ፕለጊኖች"
   },
   "itemStatus": "{{label}}፣ ከ{{total}} ውስጥ {{position}}ኛ። ለማስገባት Enter ይጫኑ።",
   "listStatus_one": "{{count}} የብሎክ ትዕዛዝ ይገኛል",
@@ -27,7 +28,10 @@
   "suggested": "የተጠቆሙ",
   "newMark": "አዲስ",
   "appMark": "መተግበሪያ · {{app}}",
+  "pluginMark": "የገጽ ፕለጊን · {{app}}",
   "appBlockDescription": "በ{{app}} መተግበሪያ በራሱ ፍሬም ውስጥ የሚታይ ብሎክ።",
+  "pluginBlockDescription": "በ{{app}} መተግበሪያ በራሱ ፍሬም ውስጥ የሚታይ ብሎክ።",
   "appActionDescription": "የ{{app}} ተግባርን እዚህ ያከናውናል።",
+  "pluginActionDescription": "የ{{app}} ተግባርን እዚህ ያከናውናል።",
   "betaMark": "ቤታ"
 }

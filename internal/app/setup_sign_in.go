@@ -140,8 +140,13 @@ func setupSignInRefusal(host, refused string) string {
 	case "keep":
 		return "the app couldn't keep the login on this computer; run this again without --code, and the person logs in in the app's window"
 	case errorCodeDeviceCodeInvalid:
-		return fmt.Sprintf("%s didn't take the code: it isn't one that server gave, or it was used or ran out (a code is good once, "+
-			"for ten minutes). Don't try it again: %s", host, again)
+		// A code is twelve digits on every Leafen: one from another reads as a wrong one there (account_device_code_refusal.go).
+		return fmt.Sprintf("%s doesn't know the code. It may be a code another Leafen gave: ask the person what address shows under "+
+			"the QR where they got it — if it isn't %s, run this again with that address and the same code. Otherwise it was "+
+			"mistyped, or the window that showed it was closed: %s", host, host, again)
+	case "code-ended":
+		return fmt.Sprintf("%s gave that code, but it ended: it was used, ran out, or the window showing it closed (a code is good "+
+			"once, for ten minutes, while its window is open). Don't try it again: %s", host, again)
 	case errorCodeDeviceCodeLimited:
 		return fmt.Sprintf("%s refused the code: too many codes were tried there. Wait a quarter of an hour, then %s", host, again)
 	case errorCodeAuthSessionCapacity:

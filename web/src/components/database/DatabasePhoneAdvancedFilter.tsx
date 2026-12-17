@@ -20,6 +20,7 @@ import {
 import { shownFilterGroupTerms } from "./rowTimestampFilters";
 import { PhoneFilterRuleRows } from "./PhoneFilterRuleRows";
 import styles from "./DatabasePhoneAdvancedFilter.module.css";
+import windowStyles from "./PhoneAdvancedFilterWindow.module.css";
 
 type Picking = { kind: "group"; index: number } | { kind: "conjunction" } | null;
 
@@ -69,8 +70,8 @@ function groupSummary(group: FilterGroup, properties: DbProperty[], join: string
  * in the row with "편집", or "옵션 선택 ›" on a screen of options), red "제거", "복제"
  * and "그룹으로 전환"; each group under "필터 그룹 2" as a line of its rules and their
  * count ("›" opens it on a screen of its own with "뒤로가기"), "제거", "복제", "필터로
- * 전환" for a group of one rule and "상위 그룹 생성"; "및" or "또는" between them in a
- * group of its own, chosen in a half sheet; then "+ 필터 규칙 추가" and "필터 그룹 추가",
+ * 전환" for a group of one rule and "상위 그룹 생성"; "및" or "또는" once, after the first of
+ * them, in a group of its own, chosen in a half sheet; then "+ 필터 규칙 추가" and "필터 그룹 추가",
  * and on the first screen "필터 제거". A group's rules come before its groups, as
  * the desktop's.
  */
@@ -143,13 +144,15 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
   // Drawn in a rule's tone, its "›" in the second grey where the filter sheet's are in the third (PhoneSheetTone).
   return (
     <PhoneSheetTone tone="rules">
-      <div className={sheetStyles.stack} data-phone-advanced-filter={path.join(".")}>
-        {terms.flatMap((term, at) => at === 0 ? [term] : [
-          <PhoneSheetGroup key={`join-${at}`}>
+      {/* In a wider touch screen's middle window its rules are laid out as a menu's blocks (PhoneAdvancedFilterWindow.module.css). */}
+      <div className={`${sheetStyles.stack} ${windowStyles.filter}`} data-phone-advanced-filter={path.join(".")}>
+        {/* The group's one way of joining is chosen once, on its own row after the first rule or group; those after it go without one. */}
+        {terms.flatMap((term, at) => at === 1 ? [
+          <PhoneSheetGroup key="join">
             <PhoneSheetRow indent label={joinWord} onPress={() => setPicking({ kind: "conjunction" })} data={{ "data-filter-conjunction": conjunction }} />
           </PhoneSheetGroup>,
           term,
-        ])}
+        ] : [term])}
         <PhoneSheetGroup>
           {/* A new rule or group starts from a copy of the group's last rule, a new group joining the other way, as the desktop's. */}
           <PhoneSheetRow icon={<Plus size="regular" />} label={labels.sheetAddFilterRule} more={false} data={{ "data-filter-add-rule": "" }}
@@ -161,7 +164,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
           ) : null}
         </PhoneSheetGroup>
         {onRemoveAll ? (
-          <PhoneSheetGroup>
+          <PhoneSheetGroup className={windowStyles.removeAll}>
             <PhoneSheetRow icon={<Trash size="regular" />} label={labels.removeFilter} more={false} onPress={onRemoveAll} data={{ "data-filter-remove-all": "" }} />
           </PhoneSheetGroup>
         ) : null}

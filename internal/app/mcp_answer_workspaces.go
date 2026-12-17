@@ -138,7 +138,7 @@ func mcpAnswerWorkspaces() mcp.Middleware {
 
 // mcpHeldWorkspaceLine says it at the end of every other tool's description,
 // on a connection reaching several workspaces (mcpListedArguments).
-const mcpHeldWorkspaceLine = " Takes workspace_id, refusing a target outside it."
+const mcpHeldWorkspaceLine = " Also takes workspace_id."
 
 // mcpHeldWorkspaceRefusal is the answer of a call workspace_id held to one
 // workspace: a refusal whose target was in another of the connection's names

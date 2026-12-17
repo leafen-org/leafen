@@ -9,22 +9,23 @@ import { ArrowRight, FormBlockIcon, FormPreviewEyeIcon, Plus, TableIcon } from "
 import { MonitorIcon } from "@/icons/leafen/deviceIcons";
 import { confirmAction } from "../ConfirmActionDialog";
 import type { GraphDataSource, GraphProperty, GraphView } from "@/contentGraph";
-import type { FormSubmitterAccess } from "@/formWire.generated";
 import { useCopyNotice } from "@/lib/copyNotice";
 import {
   createDefaultFormViewConfig,
   formRequiresWorkspaceAudience,
 } from "@/lib/formViewProjection";
 import {
-  absoluteFormUrl,
   createExistingFormQuestion,
   createFormQuestion,
   formFromTree,
   formQuestionLabel,
   formQuestionTree,
+  formQuestionTakesCondition,
   formTreeMapGroups,
   formTreeReplace,
+  formTreeWithKind,
   formTreeWithout,
+  graphPropertyForForm,
   isFormQuestionOffered,
   type FormQuestionNode,
 } from "@/lib/formViewModel";
@@ -32,14 +33,13 @@ import { formQuestionRenamed } from "@/lib/formQuestionPropertyName";
 import { newId } from "@/lib/ids";
 import { lendFormSettings } from "@/lib/formSettingsBridge";
 import type { NativeFormService } from "@/lib/nativeFormService";
+import { useOptionalProductToast } from "@/lib/productToast";
 import { publicFormFailureMessage } from "@/lib/publicFormView";
 import type {
   DbProperty,
-  FormAudience,
   FormConditionGroup,
   FormViewConfig,
   FormViewQuestion,
-  PropertyConfig,
 } from "@/lib/types";
 import { FormCover, FormHeader, FormQuestionFields, FormRespondent, FormSubmitButton } from "../forms/FormSurface";
 import { FormAddQuestionMenu, formQuestionTypeMadeHere, newQuestionName, type NewQuestionType } from "./FormAddQuestionMenu";
@@ -48,11 +48,14 @@ import { FormBuilderColumn } from "./FormBuilderColumn";
 import { FormConditionGroupView } from "./FormConditionGroup";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { FormPreviewDialog } from "./FormPreviewDialog";
-import { FormUnavailableNotice, PublicFormView } from "../PublicFormView";
+import { useFormPreview } from "./useFormPreview";
+import { FormUnavailableNotice } from "../PublicFormView";
 import { FormQuestionCard, type FormQuestionKind, type FormQuestionMove } from "./FormQuestionCard";
 import { FormQuestionGap, FormQuestionSlot } from "./FormQuestionGap";
+import { FormQuestionWithoutProperty } from "./FormQuestionWithoutProperty";
 import { FormShareMenu } from "./FormShareMenu";
-import { audienceForView, FormAudienceNotice, formIsNew, submitterAccessForView } from "./FormAudienceControls";
+import { FormAudienceNotice, formIsNew } from "./FormAudienceControls";
+import { useFormBuilderDraft } from "./useFormBuilderDraft";
 import type { FormSurfaceBounds } from "../forms/formSurfaceBudget";
 import styles from "./FormView.module.css";
 import { disambiguatePropertyLabels } from "./propertyOptionLabels";
@@ -92,22 +95,6 @@ function cloneConfig(config: FormViewConfig): FormViewConfig {
     : JSON.parse(JSON.stringify(config)) as FormViewConfig;
 }
 
-function graphPropertyForForm(property: GraphProperty, position: number): DbProperty {
-  const description = typeof property.config.description === "string"
-    ? property.config.description
-    : undefined;
-  return {
-    id: property.id,
-    databaseId: property.dataSourceId,
-    name: property.name,
-    ...(description ? { description } : {}),
-    type: property.type,
-    config: property.config as PropertyConfig,
-    position,
-    ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
-  };
-}
-
 // A new form's title is empty, "양식 제목" until written, whatever its database
 // is called. Its questions ask the title first, then each property in the
 // order the API lists them (publicOrder), as "질문 추가" offers them — its
@@ -134,9 +121,6 @@ const API_FORM_TITLE_QUESTION = "Title";
 function madeWithTitleAlone(view: GraphView) {
   return view.config.leafenFormStart === "title";
 }
-
-// Changes save on their own after a short pause.
-const AUTOSAVE_DELAY_MS = 700;
 
 export function FormView({
   bounds,
@@ -166,22 +150,12 @@ export function FormView({
     () => formForView(view, properties),
     [properties, view],
   );
-  const [draft, setDraft] = useState(defaultForm);
   const titleRef = useRef<HTMLTextAreaElement>(null);
-  const [audience, setAudience] = useState<FormAudience>(() => audienceForView(view));
-  const [submitterAccess, setSubmitterAccess] = useState<FormSubmitterAccess>(() => submitterAccessForView(view));
-  const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
+  const toast = useOptionalProductToast();
+  // What the builder changes, and its saving.
+  const builder = useFormBuilderDraft({ view, pageId, properties, viewForm: defaultForm, service, onConfiguredView });
+  const { draft: { form: draft, audience, submitterAccess }, compatible: audienceCompatible, dirty, saving, error, link, viewBehind } = builder;
   const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
-  const [previewLink, setPreviewLink] = useState<{ viewId: string; url: string; token: string } | null>(null);
-  const configurationMutationIdRef = useRef("");
-  // Each change counts up; a save that ends after a newer change keeps it.
-  const versionRef = useRef(0);
-  // The draft version whose save the server refused.
-  const failedVersionRef = useRef(-1);
-  const [previewing, setPreviewing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   // The gap, by the question after it, whose "질문 추가" is open (FormQuestionGap).
@@ -197,21 +171,6 @@ export function FormView({
   const [retypedQuestionId, setRetypedQuestionId] = useState("");
   // The condition group whose choice of a question is open, and whether an option's branch opened it.
   const [[addingGroupId, branchAdding], setAddingGroup] = useState<readonly [string, boolean]>(["", false]);
-  // A save's view comes back a render after the save ends (the page's graph
-  // reaches its blocks then). Until it does, the view still holds the form the
-  // save replaced: the draft keeps what was saved, and a form saved for the
-  // first time isn't read as new.
-  const [savedOver, setSavedOver] = useState<{ form: unknown } | null>(null);
-  const viewBehind = savedOver !== null && view.config.leafenForm === savedOver.form;
-
-  useEffect(() => {
-    if (dirty || viewBehind) return;
-    setSavedOver(null);
-    setDraft(defaultForm);
-    setAudience(audienceForView(view));
-    setSubmitterAccess(submitterAccessForView(view));
-  }, [defaultForm, dirty, view, viewBehind]);
-
   const propertiesById = useMemo(
     () => new Map(properties.map((property) => [property.id, property])),
     [properties],
@@ -277,15 +236,9 @@ export function FormView({
     });
   }, [startAsking]);
   const requiresWorkspaceAudience = formRequiresWorkspaceAudience(draft, properties);
-  const audienceCompatible = !requiresWorkspaceAudience || audience !== "web";
 
   function changeDraft(update: (current: FormViewConfig) => FormViewConfig) {
-    configurationMutationIdRef.current = "";
-    versionRef.current += 1;
-    setDraft((current) => update(current));
-    setDirty(true);
-    setStatus("");
-    setError("");
+    builder.change((current) => ({ ...current, form: update(current.form) }));
   }
 
   // "폼 설정" and its "제출 화면" in the view's settings change this form (lib/formSettingsBridge).
@@ -299,6 +252,8 @@ export function FormView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, readOnly, view.id]);
   useEffect(() => () => lendFormSettings(view.id, null), [view.id]);
+  const drawnOnce = useRef(false);
+  useEffect(() => { drawnOnce.current = true; }, []);
 
   // The icon and cover; a cover's place is kept off its middle only.
   function changeDecor(change: FormDecorChange) {
@@ -378,26 +333,25 @@ export function FormView({
     let moved: Partial<FormViewQuestion> = {};
     if (type === "title") moved = { propertyId: title!.id, label, syncWithPropertyName: label === title!.name };
     else if (graph.type === "title") {
-      if (saving || !onAddProperty) return;
+      if (!onAddProperty) return;
       const made = await onAddProperty(dataSource, type, newQuestionName(type, properties.map(({ name }) => name)));
       if (!made) return;
       moved = { propertyId: made.id, label, syncWithPropertyName: false };
       setRetypedQuestionId(question.id);
     } else onUpdateProperty(propertyAfterTypeChange(graph, type as GraphProperty["type"], dataSource.id));
     if (type === "title") propertyEditing?.onDeleteProperty?.(graph.id);
-    const reads = type === "checkbox" || type === "multi_select";
-    changeTree((tree) => formTreeReplace(tree, question.id, (node) => {
-      const { longAnswer: _long, optionsDisplay: _display, maxSelections: _most, includeEndDate: _end, includeTime: _time, checkboxLabel: _box, ...rest } = node.question;
-      const kept = { ...rest, ...moved };
-      // A kind no condition can read lets its groups go, their questions staying as questions.
-      return reads ? [{ ...node, question: kept as FormViewQuestion, groups: node.groups.map(({ group, nodes }) => ({ group: { id: group.id, sourceQuestionId: group.sourceQuestionId }, nodes })) }]
-        : [{ question: kept as FormViewQuestion, groups: [] }, ...node.groups.flatMap(({ nodes }) => nodes)];
-    }));
+    changeTree((tree) => formTreeWithKind(tree, question.id, moved, type === "checkbox" || type === "multi_select"));
+  }
+
+  // "연결된 속성" of a question whose property is gone: it asks for the one picked, under the words it has, its options staying open.
+  function linkQuestion(question: FormViewQuestion, property: DbProperty) {
+    setRetypedQuestionId(question.id);
+    changeTree((tree) => formTreeWithKind(tree, question.id, { propertyId: property.id, syncWithPropertyName: false }, formQuestionTakesCondition(property.type)));
   }
 
   async function addNewToGroup(groupId: string, type: NewQuestionType) {
     setAddingGroup(["", false]);
-    if (saving || !onAddProperty) return;
+    if (!onAddProperty) return;
     const graphProperty = await onAddProperty(dataSource, type, newQuestionName(type, properties.map((property) => property.name)));
     if (!graphProperty) return;
     const question = createFormQuestion(graphPropertyForForm(graphProperty, properties.length), 0);
@@ -416,14 +370,15 @@ export function FormView({
     setAddOpen(false);
     setGapAt(null);
     if (!property) return;
-    placeQuestion(createExistingFormQuestion(property, 0), at);
-    setMadeQuestionId(`question:${property.id}`);
+    const question = createExistingFormQuestion(property, 0, draft.questions);
+    placeQuestion(question, at);
+    setMadeQuestionId(question.id);
   }
 
   async function addNewQuestion(type: NewQuestionType, at?: number) {
     setAddOpen(false);
     setGapAt(null);
-    if (saving || !onAddProperty) return;
+    if (!onAddProperty) return;
     const graphProperty = await onAddProperty(dataSource, type, newQuestionName(type, properties.map((property) => property.name)));
     if (!graphProperty) return;
     const question = createFormQuestion(graphPropertyForForm(graphProperty, properties.length), 0);
@@ -433,7 +388,7 @@ export function FormView({
 
   async function duplicateQuestion(question: FormViewQuestion) {
     const source = propertiesById.get(question.propertyId);
-    if (!source || source.type === "title" || saving || !onAddProperty) return;
+    if (!source || source.type === "title" || !onAddProperty) return;
     const copyName = t("databaseView:copyName", { name: source.name });
     const config = source.config
       ? (typeof structuredClone === "function" ? structuredClone(source.config) : JSON.parse(JSON.stringify(source.config)))
@@ -465,114 +420,64 @@ export function FormView({
     });
   }
 
-  async function save(copyLinkAfter = false) {
-    if (!configurationReady || !audienceCompatible || saving || !service || !onConfiguredView) return "";
-    setSaving(true);
-    setError("");
-    setStatus("");
-    if (!configurationMutationIdRef.current) configurationMutationIdRef.current = newId();
-    const version = versionRef.current;
-    failedVersionRef.current = -1;
-    try {
-      const result = await service.configure({
-        mutationId: configurationMutationIdRef.current,
-        pageId,
-        dataSourceId: dataSource.id,
-        viewId: view.id,
-        form: draft,
-        audience,
-        submitterAccess,
-      });
-      onConfiguredView({
-        ...view,
-        config: {
-          ...view.config,
-          leafenForm: result.form,
-          leafenFormAudience: result.formLink.audience,
-          leafenFormSubmitterAccess: result.formLink.submitterAccess,
-        },
-      });
-      setSavedOver({ form: view.config.leafenForm });
-      // A change made while this saved stays, and saves next.
-      if (version === versionRef.current) {
-        setDraft(cloneConfig(result.form));
-        setAudience(result.formLink.audience);
-        setSubmitterAccess(result.formLink.submitterAccess);
-        setDirty(false);
-        configurationMutationIdRef.current = "";
-      }
-      const nextPreviewUrl = result.formLink.enabled
-        ? absoluteFormUrl(result.formLink.token)
-        : "";
-      setPreviewLink(nextPreviewUrl ? { viewId: result.formLink.viewId, url: nextPreviewUrl, token: result.formLink.token } : null);
-      if (copyLinkAfter && result.formLink.enabled) {
-        // Said in a toast, copied or not (lib/copyNotice), not in the bar's save state.
-        await copyNotice(nextPreviewUrl, t("formView:linkCopied"));
-      }
-      return nextPreviewUrl;
-    } catch (cause) {
-      failedVersionRef.current = version;
-      setError(publicFormFailureMessage(cause, "configuration.write"));
-      return "";
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // A change saves once the builder rests; one the server refused waits for
-  // the next change rather than going again every rest.
+  const previewing = useFormPreview(view.id, link.token);
+  // "양식 공유" shows the form's link; opened before one was read, it is read then.
   useEffect(() => {
-    if (!dirty || saving || !configurationReady || !audienceCompatible || failedVersionRef.current === versionRef.current) return;
-    const timer = window.setTimeout(() => { void save(false); }, AUTOSAVE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-    // save reads the draft it saves; the timer restarts as the draft changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, saving, draft, audience, submitterAccess, configurationReady, audienceCompatible]);
-
-  // "양식 공유" shows the form's link; opened before one was read, a save reads it.
-  const link = previewLink?.viewId === view.id ? previewLink.url : "";
-  const previewToken = previewLink?.viewId === view.id ? previewLink.token : "";
-  useEffect(() => {
-    if (shareOpen && !link && audience !== "none") void save(false);
+    if (shareOpen && audience !== "none") void builder.settled().then((why) => why ? "" : builder.readLink()).catch(sayWhyNot);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shareOpen]);
 
-  // "미리보기" is the form as its respondents have it, sending a real answer;
-  // it shows what is saved, so a change saves first. A form no one may
-  // fill shows its questions alone.
+  // Why a press that shows or gives the form as saved can't, said where it
+  // shows wherever the builder is scrolled to.
+  const sayWhyNot = (cause: unknown) => toast?.notify(
+    typeof cause === "string" ? cause : publicFormFailureMessage(cause, "configuration.write"), "error");
+
+  /** The form's link once what is on the screen is saved, "" for one nobody may answer; said, and "", when it can't be had. */
+  async function linkNow(): Promise<string> {
+    const why = await builder.settled();
+    if (why) sayWhyNot(why);
+    return why ? "" : await builder.readLink();
+  }
+
+  async function copyLink() {
+    const url = await linkNow();
+    // Said in a toast, copied or not (lib/copyNotice).
+    if (url) await copyNotice(url, t("formView:linkCopied"));
+  }
+
+  // "미리보기" is the form as its respondents have it, sending a real answer:
+  // it shows what is saved, so it opens only once what is on the screen is
+  // (useFormPreview), and says why when it can't be. Saved, with no link to
+  // be read for now, it shows in the builder's own window.
+  const previewAsked = useRef(false);
   async function openPreview() {
-    if (dirty || (!link && audience !== "none")) await save(false);
-    setPreviewing(true);
+    if (previewAsked.current) return;
+    previewAsked.current = true;
+    const why = await builder.settled().finally(() => { previewAsked.current = false; });
+    if (why) return sayWhyNot(why);
+    await builder.readLink().catch(() => "");
+    previewing.ask();
   }
 
-  // Who may answer and what they see after: a new version to save.
-  function changeLinkSetting(apply: () => void) {
-    configurationMutationIdRef.current = "";
-    versionRef.current += 1;
-    apply();
-    setDirty(true);
-    setStatus("");
-  }
-
-  const preview = (
+  const previewOf = (form: FormViewConfig) => (
     <div className={styles.previewCard} data-form-preview>
-      <FormCover form={draft} />
-      <FormHeader form={draft} bounds={bounds} />
+      <FormCover form={form} />
+      <FormHeader form={form} bounds={bounds} />
       {respondent ? <FormRespondent respondent={respondent} /> : null}
-      {draft.questions.length === 0 && <p className={styles.empty}>{t("formView:noQuestions")}</p>}
+      {form.questions.length === 0 && <p className={styles.empty}>{t("formView:noQuestions")}</p>}
       <FormQuestionFields
-        form={draft}
+        form={form}
         bounds={bounds}
         properties={properties}
         values={previewValues}
         disabled={readOnly}
         onChange={(propertyId, value) => setPreviewValues((current) => ({ ...current, [propertyId]: value }))}
       />
-      <FormSubmitButton form={draft} bounds={bounds} disabled />
+      <FormSubmitButton form={form} bounds={bounds} disabled />
     </div>
   );
 
-  if (readOnly) return <div className={styles.readOnly}>{preview}</div>;
+  if (readOnly) return <div className={styles.readOnly}>{previewOf(defaultForm)}</div>; // As saved: no change goes from here.
 
   const tree = formQuestionTree(draft);
   // No question asks the title, which "질문 유형" then offers back.
@@ -603,11 +508,13 @@ export function FormView({
   );
   const renderNodes = (nodes: readonly FormQuestionNode[], gaps = false) => nodes.map(({ question, groups }, index) => {
     const property = propertiesById.get(question.propertyId);
-    if (!property) return null;
     return (
       <Fragment key={question.id}>
         {gaps && canAdd ? gapBefore(index) : null}
-        {questionCard(question, property, { index, count: nodes.length })}
+        {property ? questionCard(question, property, { index, count: nodes.length })
+          : <FormQuestionWithoutProperty question={question} atOnce={!drawnOnce.current} properties={availableProperties} labels={availablePropertyLabels}
+            onChange={(patch) => updateQuestion(question.id, patch)} onLink={(target) => linkQuestion(question, target)}
+            onRemove={() => changeTree((current) => formTreeWithout(current, question.id).tree)} />}
         {groups.map(({ group, nodes: inner }) => (
           <FormConditionGroupView key={group.id} group={group} property={property} count={inner.length} adding={addingGroupId === group.id}
             onChange={(patch) => changeDraft((form) => ({
@@ -632,7 +539,7 @@ export function FormView({
                 }}
                 onExisting={(propertyId) => {
                   const target = propertiesById.get(propertyId);
-                  if (target) intoGroup(group.id, createExistingFormQuestion(target, 0));
+                  if (target) intoGroup(group.id, createExistingFormQuestion(target, 0, draft.questions));
                 }}
                 onNew={(type) => void addNewToGroup(group.id, type)}
                 onClose={() => setAddingGroup(["", false])} />
@@ -668,10 +575,9 @@ export function FormView({
 
   const bar = (
     <div className={barSlot ? styles.rowBar : styles.builderBar} data-form-bar>
-      {saving ? <span className={styles.saveState} role="status">{t("formView:saving")}</span>
-        : status ? <span className={styles.saveState} role="status">{status}</span> : null}
+      {saving ? <span className={styles.saveState} role="status">{t("formView:saving")}</span> : null}
       {!configurationReady ? <span className={styles.saveState}>{t("formView:setupPending")}</span> : null}
-      <button type="button" className={styles.barButton} aria-haspopup="dialog" aria-expanded={previewing} data-form-preview-toggle
+      <button type="button" className={styles.barButton} aria-haspopup="dialog" aria-expanded={previewing.open} data-form-preview-toggle
         onClick={() => void openPreview()}>
         <FormPreviewEyeIcon aria-hidden="true" />{t("formView:preview")}
       </button>
@@ -699,17 +605,17 @@ export function FormView({
               return anonymous ? { ...rest, anonymous: true } : rest;
             })}
             submitterAccess={submitterAccess} webDisabled={requiresWorkspaceAudience} canCopy={configurationReady && audienceCompatible}
-            saving={saving} link={link} workspaceName={workspaceName} status={status} error={error}
-            onAudience={(next) => changeLinkSetting(() => setAudience(next))} onSubmitterAccess={(next) => changeLinkSetting(() => setSubmitterAccess(next))}
-            onCopy={() => void save(true)} onClose={() => setShareOpen(false)} />
+            saving={saving} link={link.url} workspaceName={workspaceName} error={error}
+            onAudience={(next) => builder.change((current) => ({ ...current, audience: next }))}
+            onSubmitterAccess={(next) => builder.change((current) => ({ ...current, submitterAccess: next }))}
+            onCopy={() => void copyLink().catch(sayWhyNot)} onClose={() => setShareOpen(false)} />
         ) : null}
         {!audienceCompatible ? <p className={styles.error} role="alert">{t("formView:referenceAudienceRequired")}</p> : null}
         {error && !shareOpen ? <p className={styles.error} role="alert">{error}</p> : null}
-        {previewing ? <FormPreviewDialog token={previewToken || undefined} onClose={() => setPreviewing(false)}
-          onOpenFull={configurationReady && audienceCompatible ? () => void save(false).then((url) => { if (url) window.location.assign(url); }) : undefined}
-          onCopyLink={configurationReady && audienceCompatible ? () => save(false) : undefined}>
-          {audience === "none" ? <FormUnavailableNotice />
-            : previewToken && service ? <PublicFormView key={previewToken} bounds={bounds} service={service} token={previewToken} inApp /> : preview}
+        {previewing.windowOpen ? <FormPreviewDialog onClose={previewing.close}
+          onOpenFull={configurationReady && audienceCompatible ? () => void linkNow().then((url) => { if (url) window.location.assign(url); }, sayWhyNot) : undefined}
+          onCopyLink={configurationReady && audienceCompatible ? () => linkNow().catch(() => "") : undefined}>
+          {audience === "none" ? <FormUnavailableNotice /> : previewOf(draft)}
         </FormPreviewDialog> : null}
         <FormHeadCover form={draft} pageId={pageId} workspaceId={productPages?.workspaceId ?? ""} onChange={changeDecor} />
         <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(draft.cover)} footTick={footTick}>

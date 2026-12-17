@@ -31,8 +31,6 @@
     "donut": "டோனட்",
     "number": "எண்"
   },
-  "dateRangeDays_one": "{{count}} நாள்",
-  "dateRangeDays_other": "{{count}} நாட்கள்",
   "empty": "காலி",
   "legend": "விளக்கப்படக் குறிப்பு",
   "missingProperty": "சேமிக்கப்பட்ட பண்பு",
@@ -42,6 +40,14 @@
   "noGroupProperty": "இன்னும் விளக்கப்படத்தில் காட்ட எதுவும் இல்லை",
   "noGroupPropertyDesc": "இந்த விளக்கப்படத்தைக் குழுவாக்க, தேர்வு, நிலை, நபர், தேர்வுப்பெட்டி, தேதி, எண் அல்லது உரைப் பண்பைச் சேர்க்கவும்.",
   "total": "மொத்தம்",
+  "donutCenterNames": {
+    "sum": "{{property}} கூட்டுத்தொகை",
+    "average": "{{property}} சராசரி",
+    "median": "{{property}} இடைநிலை",
+    "min": "{{property}} குறைந்தபட்சம்",
+    "max": "{{property}} அதிகபட்சம்",
+    "unique": "{{property}} தனித்துவம்"
+  },
   "unsupportedAggregateDesc": "{{property}} இலிருந்து {{aggregate}} கணக்கிட முடியாது. பொருத்தமான பண்பு அல்லது கணக்கீட்டைத் தேர்ந்தெடுக்கவும்.",
   "unsupportedAggregateTitle": "இந்த விளக்கப்படக் கணக்கீடு கிடைக்கவில்லை",
   "untitledProperty": "தலைப்பற்றது",
@@ -214,7 +220,7 @@
   "pictureFileName": "விளக்கப்படம்",
   "editChart": "விளக்கப்படத்தைத் திருத்து",
   "chartSettings": "விளக்கப்பட அமைப்புகள்",
-  "valueOfProperty": "{{property}} இன் {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} ({{property}})",
   "dateBy": {
     "relative": "ஒப்பீட்டு",

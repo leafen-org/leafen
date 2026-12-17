@@ -1,28 +1,40 @@
 {
   "region": "Sådan indsætter du teksten i din agent",
-  "scenes": [
+  "steps": [
     {
       "title": "Kopiér teksten",
-      "caption": "I Leafen kopierer “Kopiér tekst” en tekst med en engangskode til forbindelsen."
+      "caption": "“Kopiér tekst” kopierer det, du skal sige til din agent. Du behøver ikke at læse det."
     },
     {
-      "title": "Indsæt den i din agent",
-      "caption": "Du indsætter den i en agent som Claude Code eller Codex og trykker på Enter."
+      "title": "Indsæt det i chatten",
+      "caption": "Du indsætter det i chatten med en AI-agent, der arbejder på din computer, og sender det."
     },
     {
-      "title": "Tillad kørsel",
-      "caption": "Agenten tilføjer Leafen af sig selv. Når den spørger, om den må køre en kommando, vælger du “Yes”."
+      "title": "Tillad det",
+      "caption": "Når agenten spørger, om den må, tillader du det. Nogle apps skriver “Ja” der."
     },
     {
       "title": "Forbundet",
-      "caption": "Når Leafen viser agentens navn, er den forbundet."
+      "caption": "Når Leafen viser “Forbundet” med din agents navn, er du færdig."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Jeg opretter forbindelse til Leafen. Først bytter jeg engangskoden til en nøgle.",
-    "agentDone": "Forbundet til Leafen. Hvordan vil du begynde: flytte dit Notion-arbejdsområde hertil eller starte fra et tomt arbejdsområde?",
-    "agentDoneConnected": "Forbundet til Leafen. Du kan bruge det i denne samtale nu."
+    "agentName": "Min AI-agent",
+    "agentGreeting": "Hvad kan jeg hjælpe med?",
+    "writeHint": "Skriv en besked",
+    "paste": "Indsæt",
+    "pasted": "Forbind dig selv til min Leafen.",
+    "agentBegins": "Jeg opretter forbindelse til Leafen.",
+    "agentAsks": "Må jeg tilføje Leafen?",
+    "allow": "Tillad",
+    "allowed": "Tilladt",
+    "agentConnected": "Forbundet til Leafen."
   },
-  "shows": "Sådan forbindes det, når du indsætter teksten i en agent"
+  "shows": "Sådan forbindes det, når du indsætter teksten i en agent",
+  "tried": "Afprøvet med Claude-appen (fanen Code), Claude Code og Codex.",
+  "chatOnly": {
+    "otherWays": "En app, der kun kan chatte, kan ikke forbinde sig selv: forbind den under <way>“{{ways}}”</way>.",
+    "publicAddress": "En app, der kun kan chatte, kan ikke forbinde sig selv: den skal først have en <way>offentlig adresse</way>."
+  }
 }

@@ -16,7 +16,7 @@ import { dropOnFileBlock, takesDroppedFile, useEditorFileInsertion, type FileIns
 import { droppedFiles, externalDragHasFiles, FILE_DROP_BOUNDS } from "./fileDrop";
 import { editorBlockDragPayload } from "./editorDragModel";
 import { draggedBlockIds, useSidebarPageDrop } from "./sidebarPageDrop";
-import { editorBlockChildren } from "./editorGraphModel";
+import { editorBlockById, editorBlockChildren } from "./editorGraphModel";
 import { holdingTypingForAnotherPage, OPENED_PAGE_FRAME, PAGE_BODY_PRESS_EVENT, pressedWhileOpening } from "@/lib/pageTitleFocus";
 import { phoneScreen } from "@/lib/screenKind";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -27,7 +27,7 @@ import { caretBesideLine } from "./caretBesideLine";
 import { caretBesideMarginFrame, pressedFrameRoom, pressFrameRoom, shownEditorLines, type FrameRoomPress } from "./blockFramePress";
 import { caretToNewLine, pressedColumnRoom, pressColumnRoom, type ColumnRoomPress } from "./columnRoomPress";
 import { pageBodyFrame } from "./pageBodyFrame";
-import { emptyBodyPress, pageFirstLine } from "./pageFirstLine";
+import { emptyBodyPress, pageFirstLine, pressOffEmptyBody } from "./pageFirstLine";
 import { pageEndLine } from "./pageEndLine";
 import { OWN_PRESS } from "./nativeTiptapNodeViews";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
@@ -137,7 +137,7 @@ export function EditorDropLayer({
   }
 
   useEffect(() => {
-    if (!placing || !placing.copyIds.every((id) => adapter.graph.blocks.some((block) => block.id === id))) return;
+    if (!placing || !placing.copyIds.every((id) => editorBlockById(adapter.graph, id) !== undefined)) return;
     setPlacing(null);
     if (!placeServerCopies(adapter, placing.originals, placing.copyIds, (graph, ids) => placeDroppedBlocks(graph, ids, placing.drop), setSelection, history)) {
       notify(blockItemLabels().cantCopyBlockHere);
@@ -314,7 +314,7 @@ export function EditorDropLayer({
 
   // A press made while the page was opening takes the caret once the page's
   // lines have come: on the line drawn where it was pressed, or the nearest,
-  // as a press between lines takes; below them, at the page's end. A block
+  // as a press between lines takes; below them, at the page's end (pressOffEmptyBody). A block
   // drawn there that isn't text — a database, a picture — takes it only in a
   // field of its own there, as a database's cell; else what is typed
   // meanwhile waits for the next press.
@@ -334,9 +334,9 @@ export function EditorDropLayer({
       if (at instanceof HTMLElement && cell && island.contains(cell)) pressAgain(at, point);
       return;
     }
-    if (adapter.fixedBody) return;
-    if (point.y > box.bottom) { focusPageEnd(); return; }
     const surface = rootRef.current?.closest<HTMLElement>('[role="region"][data-editor-page]');
+    if (adapter.fixedBody || (surface && pressOffEmptyBody(surface, point.x, point.y))) return;
+    if (point.y > box.bottom) { focusPageEnd(); return; }
     if (point.y < box.top && surface && point.y >= pageBodyFrame(surface).headBottom() && focusFirstLine(point)) return;
     const nearest = shownLines().sort((left, right) =>
       up(left.rect, point) - up(right.rect, point) || across(left.rect, point) - across(right.rect, point))[0];
@@ -495,10 +495,10 @@ export function EditorDropLayer({
     // scroller (pageBodyFrame): beside its blocks (2026-10-16: a click there
     // reached nothing), under them, and above them — between the page's head
     // and its first block (2026-11-11: a peek's or a page's focus went to its
-    // frame, and what was typed next went nowhere) and beside the head, its
-  // title, properties and discussion (the caret went nowhere, where it
-  // should go to the first line with a peek open or not) — a full
-    // page's, a peek's and a row page's alike. An empty body's room that
+    // frame, and what was typed next went nowhere) and beside the head, its title,
+    // properties and discussion (the caret went nowhere, where it should go to the first
+    // line, a peek open or not) — a full page's, a peek's and a row page's alike; a body with no line yet
+    // takes none of these, only its own box (pressOffEmptyBody). An empty body's room that
     // starts its writing itself (`data-writes-from-room`, PagePeek and
     // DatabaseRowPage) keeps its press.
     const { margins, shown } = pageBodyFrame(surface);
@@ -508,7 +508,7 @@ export function EditorDropLayer({
       if (holdingTypingForAnotherPage() || pressedWhileOpening(event) || !shown()) return;
       const target = event.target as HTMLElement;
       const margin = margins.includes(target), empty = emptyBodyPress(event);
-      if (event.button !== 0 || target.hasAttribute("data-writes-from-room")
+      if (event.button !== 0 || target.hasAttribute("data-writes-from-room") || (margin && pressOffEmptyBody(surface, event.clientX, event.clientY))
         || (target !== surface && !margin && !empty && !target.closest("[data-editor-tail]"))) return;
       const box = layer?.getBoundingClientRect();
       if (!box) return;

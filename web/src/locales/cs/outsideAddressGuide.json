@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Začínáme",
     "unreachable": "Tento web není dostupný",
-    "chatApp": "Claude",
+    "chatApp": "AI aplikace",
     "chatAsk": "Najdi v Leafen zápisy z porad z minulého týdne",
     "chatAnswer": "Mám je na stránce „Zápisy z porad“ v Leafen."
   }

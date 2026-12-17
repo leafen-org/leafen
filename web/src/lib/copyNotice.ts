@@ -9,8 +9,10 @@ import { useOptionalProductToast } from "@/lib/productToast";
  * look while "코드 복사 완료" comes at the bottom). Buttons that swapped their label to "복사됨" changed
  * width and moved what stood beside them. Without a toast stack (a screen
  * drawn before the app), `fallback` is told instead. `writing` is a copy the
- * click already started (Safari copies only what a click starts copying);
- * where it is refused, the text is copied the usual way (copyText.ts).
+ * click already started the one way, with the text still to come
+ * (copyParts.ts — Safari copies only what a click starts copying); where it
+ * didn't copy, the text is copied the usual way (copyText.ts), which shows it
+ * to copy by hand where nothing else takes it.
  */
 export function useCopyNotice() {
   const toast = useOptionalProductToast();
@@ -19,9 +21,9 @@ export function useCopyNotice() {
     text: string,
     said?: string,
     fallback?: (message: string, failed: boolean) => void,
-    writing?: Promise<unknown>,
+    writing?: Promise<boolean>,
   ): Promise<boolean> => {
-    const done = writing ? await writing.then(() => true, () => copyText(text)) : await copyText(text);
+    const done = writing ? await writing.then((copied) => copied || copyText(text), () => copyText(text)) : await copyText(text);
     const message = done ? (said ?? t("copiedToClipboard")) : t("couldNotCopy");
     if (toast) toast.notify(message, done ? "default" : "error");
     else fallback?.(message, !done);

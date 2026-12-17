@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- An app's frame goes nowhere but this server; its page narrows that to the app's own files (main.ts). -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self'" />
+    <title>Leafen</title>
+    <!-- leafen icon -->
+  </head>
+  <body>
+    <header id="bar" hidden>
+      <a id="back" href="/"></a>
+      <img id="icon" alt="" width="20" height="20" />
+      <span id="name"></span>
+    </header>
+    <main id="place"><p id="note" role="status"></p></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

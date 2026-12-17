@@ -2,23 +2,16 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"net/url"
-	"strconv"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // Outside sign-in for apps (docs/app-platform.md 8): a person connects an
@@ -42,6 +35,11 @@ const (
 var (
 	errAppOAuthNotReady = errors.New(errorCodeAppOAuthNotReady)
 	errAppOAuthFailed   = errors.New(errorCodeAppOAuthFailed)
+
+	// A code or a renewal the token address refused, or that failed on its
+	// way, is the sign-in's failure and the relay's, as the relay sent it.
+	appOAuthTokenErrors = outbound.Errors{Denied: fmt.Errorf("%w: %w", errAppOAuthFailed, errAppRelayDenied),
+		Failed: fmt.Errorf("%w: %w", errAppOAuthFailed, errAppRelayFailed)}
 )
 
 func appOAuthProvider(manifest appManifest, key string) (appManifestOAuth, bool) {
@@ -67,11 +65,6 @@ func appOAuthHolder(provider appManifestOAuth, personID string) string {
 	return personID
 }
 
-func appOAuthStateHash(state string) string {
-	digest := sha256.Sum256([]byte("leafen-app-oauth-state\x00" + state))
-	return hex.EncodeToString(digest[:])
-}
-
 // startAppOAuth makes a one-time state for the person and returns the
 // provider's sign-in address.
 func startAppOAuth(app core.App, install storedAppInstall, manifest appManifest, key, personID, origin string) (string, error) {
@@ -85,17 +78,15 @@ func startAppOAuth(app core.App, install storedAppInstall, manifest appManifest,
 	if err != nil {
 		return "", err
 	}
-	idName, _ := appOAuthClientSecretNames(key)
+	idName, _ := outbound.ClientNames(key)
 	clientID := secrets[idName]
 	if clientID == "" {
 		return "", errAppOAuthNotReady
 	}
-	authorize, err := url.Parse(provider.AuthorizeURL)
-	if err != nil {
+	if _, err := url.Parse(provider.AuthorizeURL); err != nil {
 		return "", errAppOAuthNotReady
 	}
-	state, verifier := security.RandomString(43), security.RandomString(64)
-	challenge := sha256.Sum256([]byte(verifier))
+	state, verifier := outbound.NewState()
 	sealed, err := encryptAdministratorSetting(app, cipherAppOAuthState, verifier)
 	if err != nil {
 		return "", err
@@ -110,33 +101,12 @@ func startAppOAuth(app core.App, install storedAppInstall, manifest appManifest,
 		return "", err
 	}
 	if _, err := app.DB().Insert(appOAuthStatesTable, dbx.Params{
-		"state_hash": appOAuthStateHash(state), "install_id": install.ID, "provider": key, "person_id": personID,
+		"state_hash": outbound.StateHash(state), "install_id": install.ID, "provider": key, "person_id": personID,
 		"verifier": sealed, "redirect_uri": redirect, "expires_at": now.Add(appOAuthStateSeconds * time.Second).UnixMilli(),
 	}).Execute(); err != nil {
 		return "", err
 	}
-	query := authorize.Query()
-	for name, value := range provider.AuthorizeParams {
-		query.Set(name, value)
-	}
-	query.Set("response_type", "code")
-	query.Set("client_id", clientID)
-	query.Set("redirect_uri", redirect)
-	query.Set("state", state)
-	query.Set("code_challenge", base64.RawURLEncoding.EncodeToString(challenge[:]))
-	query.Set("code_challenge_method", "S256")
-	if len(provider.Scopes) > 0 {
-		query.Set("scope", strings.Join(provider.Scopes, " "))
-	}
-	authorize.RawQuery = query.Encode()
-	return authorize.String(), nil
-}
-
-type appOAuthTokenAnswer struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	ExpiresIn    any    `json:"expires_in"`
-	Scope        string `json:"scope"`
+	return outbound.AuthorizeAddress(provider, clientID, redirect, state, verifier)
 }
 
 // completeAppOAuth takes the provider's answer: the state, once, then the
@@ -150,7 +120,7 @@ func completeAppOAuth(ctx context.Context, app core.App, state, code string) (st
 		RedirectURI string `db:"redirect_uri"`
 		ExpiresAt   int64  `db:"expires_at"`
 	}{}
-	hash := appOAuthStateHash(state)
+	hash := outbound.StateHash(state)
 	err := app.DB().NewQuery(`SELECT [[install_id]], [[provider]], [[person_id]], [[verifier]], [[redirect_uri]], [[expires_at]]
 		FROM {{leafen_app_oauth_states}} WHERE [[state_hash]] = {:hash}`).Bind(dbx.Params{"hash": hash}).One(&row)
 	if err != nil {
@@ -192,61 +162,33 @@ func completeAppOAuth(ctx context.Context, app core.App, state, code string) (st
 	return install, row.Provider, nil
 }
 
-// appOAuthTokenRequest asks the provider's token address, under the app's
-// relay entries and their connection rules, with the app's client.
+// appOAuthTokenRequest asks the provider's token address with the app's
+// client, by the boundary apps on the app platform keep too: under the
+// app's relay entries and their connection rules. A sign-in the
+// administrator hasn't set up — no entry over its token address, no client
+// ID — isn't asked.
 func appOAuthTokenRequest(ctx context.Context, app core.App, install storedAppInstall, manifest appManifest,
-	provider appManifestOAuth, form url.Values) (appOAuthTokenAnswer, error) {
-	answer := appOAuthTokenAnswer{}
+	provider appManifestOAuth, form url.Values) (outbound.Tokens, error) {
 	target, err := url.Parse(provider.TokenURL)
 	if err != nil {
-		return answer, errAppOAuthNotReady
+		return outbound.Tokens{}, errAppOAuthNotReady
 	}
-	relay, ok := appRelayEntryFor(manifest, target)
-	if !ok {
-		return answer, errAppOAuthNotReady
+	entries := appRelayEntries(manifest)
+	if _, ok := outbound.EntryFor(entries, target); !ok {
+		return outbound.Tokens{}, errAppOAuthNotReady
 	}
 	secrets, err := appSecretValues(app, install.ID)
 	if err != nil {
-		return answer, err
+		return outbound.Tokens{}, err
 	}
-	idName, secretName := appOAuthClientSecretNames(provider.Key)
+	idName, secretName := outbound.ClientNames(provider.Key)
 	if secrets[idName] == "" {
-		return answer, errAppOAuthNotReady
+		return outbound.Tokens{}, errAppOAuthNotReady
 	}
-	form.Set("client_id", secrets[idName])
-	if secrets[secretName] != "" {
-		form.Set("client_secret", secrets[secretName])
-	}
-	ctx, cancel := context.WithTimeout(ctx, appRelayTimeoutSeconds*time.Second)
-	defer cancel()
-	headers := http.Header{"Content-Type": {"application/x-www-form-urlencoded"}, "Accept": {"application/json"}}
-	response, err := appRelaySend(ctx, relay, "POST", target, headers, []byte(form.Encode()))
-	if err != nil {
-		return answer, fmt.Errorf("%w: %v", errAppOAuthFailed, err)
-	}
-	defer response.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	if err != nil {
-		return answer, fmt.Errorf("%w: the provider's answer broke off", errAppOAuthFailed)
-	}
-	if response.StatusCode < 200 || response.StatusCode > 299 {
-		return answer, fmt.Errorf("%w: the provider answered %d", errAppOAuthFailed, response.StatusCode)
-	}
-	if json.Unmarshal(body, &answer) != nil {
-		values, parseErr := url.ParseQuery(string(body))
-		if parseErr != nil {
-			return answer, fmt.Errorf("%w: the provider's answer isn't readable", errAppOAuthFailed)
-		}
-		answer = appOAuthTokenAnswer{AccessToken: values.Get("access_token"), RefreshToken: values.Get("refresh_token"),
-			ExpiresIn: values.Get("expires_in"), Scope: values.Get("scope")}
-	}
-	if answer.AccessToken == "" {
-		return answer, fmt.Errorf("%w: the provider sent no token", errAppOAuthFailed)
-	}
-	return answer, nil
+	return outbound.TokenRequest(ctx, entries, provider, secrets[idName], secrets[secretName], form, appOAuthTokenErrors)
 }
 
-func saveAppOAuthTokens(app core.App, installID string, provider appManifestOAuth, holder string, answer appOAuthTokenAnswer, connecting bool) error {
+func saveAppOAuthTokens(app core.App, installID string, provider appManifestOAuth, holder string, answer outbound.Tokens, connecting bool) error {
 	access, err := encryptAdministratorSetting(app, cipherAppOAuthToken, answer.AccessToken)
 	if err != nil {
 		return err
@@ -257,17 +199,9 @@ func saveAppOAuthTokens(app core.App, installID string, provider appManifestOAut
 			return err
 		}
 	}
-	expiresAt := int64(0)
-	seconds := 0
-	switch value := answer.ExpiresIn.(type) {
-	case float64:
-		seconds = int(value)
-	case string:
-		seconds, _ = strconv.Atoi(value)
-	}
-	now := time.Now()
-	if seconds > 0 {
-		expiresAt = now.Add(time.Duration(seconds) * time.Second).UnixMilli()
+	now, expiresAt := time.Now(), int64(0)
+	if expires := answer.Expires(now); !expires.IsZero() {
+		expiresAt = expires.UnixMilli()
 	}
 	// A renewal without a new refresh token keeps the old one.
 	_, err = app.DB().NewQuery(`INSERT INTO {{leafen_app_oauth_tokens}}

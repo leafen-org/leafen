@@ -17,14 +17,24 @@
 // pieces imported each other and a module ran before one it reads.
 import { resolve } from "node:path";
 
+/** The screens each group starts from, under `src`: the offline list fetches their code first too (generate-sw-precache.mjs). */
+export const startRoots = {
+  product: ["components/product/AuthenticatedProduct.tsx"],
+  view: ["components/SharedPageView.tsx", "components/PublicSiteView.tsx", "components/ViewLinkView.tsx"],
+  database: ["components/database/InlineDatabase.tsx"],
+};
+
+/** The screen a share link and a published site open at, and a database view's, under `src` (generate-sw-precache.mjs entryAssets). */
+export const publicEntryRoots = {
+  share: startRoots.view[0],
+  site: startRoots.view[1],
+  database: startRoots.database[0],
+};
+
 /** The build's `output.codeSplitting`, for the app's sources under `src`. */
 export function startChunks(src) {
   const at = (path) => resolve(src, path);
-  const roots = {
-    product: [at("components/product/AuthenticatedProduct.tsx")],
-    view: [at("components/SharedPageView.tsx"), at("components/PublicSiteView.tsx"), at("components/ViewLinkView.tsx")],
-    database: [at("components/database/InlineDatabase.tsx")],
-  };
+  const roots = Object.fromEntries(Object.entries(startRoots).map(([name, paths]) => [name, paths.map(at)]));
   // Each root's static imports, all the way down, read once per build.
   let reach = null;
   const reached = (ctx, ids) => {

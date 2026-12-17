@@ -27,14 +27,12 @@ import {
   type AppTenancyPeople,
   type AppAdminCredentialList,
   type AppStatusInput,
-  type AppAllowlistEntry,
-  type AppRequest,
-  type AppRequestList,
   type AppEndpointLimits,
   type AppEndpointUsage,
 } from "@/appPlatformWire.generated";
 import { answeredUnlessAway } from "@/lib/serverReach";
 import type { Session } from "@/types";
+import { appCatalogsRead } from "./appCatalogsRead";
 
 // The server administrator's app calls (internal/app/app_platform_routes.go).
 
@@ -46,10 +44,11 @@ export function listInstalledApps(session: Session, signal?: AbortSignal) {
   return answeredUnlessAway(request<AppPlatformListResponse>(appPlatformOperations.list.path, { method: appPlatformOperations.list.method, signal }, session));
 }
 
-/** The waiting requests after the list's first window, a window at a time. */
-export function listAppRequests(session: Session, cursor: string, signal?: AbortSignal) {
-  return request<AppRequestList>(`${appPlatformOperations.listRequests.path}?cursor=${encodeURIComponent(cursor)}`,
-    { method: appPlatformOperations.listRequests.method, signal }, session);
+/** A page plugin in a GitHub release, fetched by the server and read for its review, as an uploaded file is. */
+export function fetchGitHubApp(session: Session, address: string, signal?: AbortSignal) {
+  return request<AppPackageReview>(appPlatformOperations.fetchGitHubApp.path, {
+    method: appPlatformOperations.fetchGitHubApp.method, body: JSON.stringify({ address }), signal,
+  }, session);
 }
 
 /** Uploads a .leafenapp file and returns what it asks for, uninstalled. */
@@ -79,9 +78,9 @@ export function setInstalledAppGrants(session: Session, installId: string, grant
   }, session);
 }
 
-/** An organization's people, for choosing who may use an app. */
+/** An organization's people, for choosing who may use an app, by name in the order the screen's language reads names. */
 export function listTenancyPeople(session: Session, tenancy: string, query: string) {
-  const search = new URLSearchParams({ tenancy, q: query.trim() });
+  const search = new URLSearchParams({ tenancy, q: query.trim(), ...(document.documentElement.lang ? { locale: document.documentElement.lang } : {}) });
   return request<AppTenancyPeople>(`${appPlatformOperations.tenancyPeople.path}?${search}`, { method: appPlatformOperations.tenancyPeople.method }, session);
 }
 
@@ -282,52 +281,51 @@ export function revokeAppGuestLink(session: Session, installId: string, linkId: 
   }, session);
 }
 
-/** "앱 둘러보기"' apps; failing at once while the server is away (answeredUnlessAway). */
-export function listAppCatalogs(session: Session) {
-  return answeredUnlessAway(request<AppCatalogBrowse>(appPlatformOperations.listCatalogs.path, { method: appPlatformOperations.listCatalogs.method }, session));
+/**
+ * The kind of the catalogs' apps an answer lists — the apps on the app
+ * platform (the app market) or the page plugins (an organization's
+ * "플러그인 추가") —, both where none is named (Server admin › Apps).
+ */
+export type AppCatalogKind = AppCatalogBrowse["apps"][number]["kind"];
+
+// The catalogs' answer, asked for one kind's apps where one is named.
+const catalogs = (path: string, init: RequestInit, session: Session, kind?: AppCatalogKind) =>
+  request<AppCatalogBrowse>(kind ? `${path}?${new URLSearchParams({ kind })}` : path, init, session).then((answer) => appCatalogsRead(answer, kind));
+
+/** The trusted catalogs and their apps; failing at once while the server is away (answeredUnlessAway). */
+export function listAppCatalogs(session: Session, kind?: AppCatalogKind) {
+  return answeredUnlessAway(catalogs(appPlatformOperations.listCatalogs.path, { method: appPlatformOperations.listCatalogs.method }, session, kind));
 }
 
-export function addAppCatalog(session: Session, input: { name: string; url: string; publicKey: string }) {
-  return request<AppCatalogBrowse>(appPlatformOperations.addCatalog.path, {
+export function addAppCatalog(session: Session, input: { name: string; url: string; publicKey: string }, kind?: AppCatalogKind) {
+  return catalogs(appPlatformOperations.addCatalog.path, {
     method: appPlatformOperations.addCatalog.method, body: JSON.stringify(input),
-  }, session);
+  }, session, kind);
 }
 
-export function uploadAppCatalog(session: Session, input: { name: string; publicKey: string; bundle: File }) {
+export function uploadAppCatalog(session: Session, input: { name: string; publicKey: string; bundle: File }, kind?: AppCatalogKind) {
   const form = new FormData();
   form.set("name", input.name);
   form.set("publicKey", input.publicKey);
   form.set("bundle", input.bundle);
-  return request<AppCatalogBrowse>(appPlatformOperations.uploadCatalog.path, { method: appPlatformOperations.uploadCatalog.method, body: form }, session);
+  return catalogs(appPlatformOperations.uploadCatalog.path, { method: appPlatformOperations.uploadCatalog.method, body: form }, session, kind);
 }
 
-export function refreshAppCatalog(session: Session, catalogId: string) {
-  return request<AppCatalogBrowse>(fill(appPlatformOperations.refreshCatalog.path, { catalogId }), {
+export function refreshAppCatalog(session: Session, catalogId: string, kind?: AppCatalogKind) {
+  return catalogs(fill(appPlatformOperations.refreshCatalog.path, { catalogId }), {
     method: appPlatformOperations.refreshCatalog.method,
-  }, session);
+  }, session, kind);
 }
 
-export function removeAppCatalog(session: Session, catalogId: string) {
-  return request<AppCatalogBrowse>(fill(appPlatformOperations.removeCatalog.path, { catalogId }), {
+export function removeAppCatalog(session: Session, catalogId: string, kind?: AppCatalogKind) {
+  return catalogs(fill(appPlatformOperations.removeCatalog.path, { catalogId }), {
     method: appPlatformOperations.removeCatalog.method,
-  }, session);
+  }, session, kind);
 }
 
 export function fetchCatalogApp(session: Session, catalogId: string, appId: string, signal?: AbortSignal) {
   return request<AppPackageReview>(fill(appPlatformOperations.fetchCatalogApp.path, { catalogId, appId }), {
     method: appPlatformOperations.fetchCatalogApp.method, signal,
-  }, session);
-}
-
-export function decideAppRequest(session: Session, requestId: string, approve: boolean) {
-  return request<AppRequest>(fill(appPlatformOperations.decideRequest.path, { requestId }), {
-    method: appPlatformOperations.decideRequest.method, body: JSON.stringify({ approve }),
-  }, session);
-}
-
-export function setAppAllowlist(session: Session, apps: AppAllowlistEntry[]) {
-  return request<{ apps: AppAllowlistEntry[] }>(appPlatformOperations.setAllowlist.path, {
-    method: appPlatformOperations.setAllowlist.method, body: JSON.stringify({ apps }),
   }, session);
 }
 

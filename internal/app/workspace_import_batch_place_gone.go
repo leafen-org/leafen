@@ -24,11 +24,12 @@ import (
 // made yet still has a place.
 func workspaceImportBatchPlaceGone(app core.App, job storedJob, payload workspaceImportJobPayload) (bool, error) {
 	// The pages it could stand on, read first: while none is gone, which
-	// files are left under which is never read.
+	// files are left under which is never read. A top item is one at -1, the
+	// lowest parent_position, which migration 980 finds by.
 	made := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[page_id]] FROM {{leafen_workspace_import_batch_items}}
-		WHERE [[job_id]] = {:jobId} AND [[parent_position]] < 0 AND [[page_ready]] = 1 AND [[page_id]] <> ''
+		WHERE [[job_id]] = {:jobId} AND [[parent_position]] = -1 AND [[page_ready]] = 1 AND [[page_id]] <> ''
 	`).Bind(dbx.Params{"jobId": job.ID}).Column(&made); err != nil {
 		return false, err
 	}
@@ -48,6 +49,10 @@ func workspaceImportBatchPlaceGone(app core.App, job storedJob, payload workspac
 	if !anyGone {
 		return false, nil
 	}
+	// The files left and the folders above them, each top one then read by
+	// its place in the batch (CROSS JOIN keeps that order): read by the
+	// batch's items under a parent (migration 980), it went through all of
+	// them.
 	tops := []struct {
 		PageID string `db:"page_id"`
 		Ready  bool   `db:"page_ready"`
@@ -62,7 +67,7 @@ func workspaceImportBatchPlaceGone(app core.App, job storedJob, payload workspac
 			WHERE [[item]].[[job_id]] = {:jobId}
 		)
 		SELECT [[top]].[[page_id]], [[top]].[[page_ready]] FROM [[up]]
-		JOIN {{leafen_workspace_import_batch_items}} AS [[top]]
+		CROSS JOIN {{leafen_workspace_import_batch_items}} AS [[top]]
 			ON [[top]].[[job_id]] = {:jobId} AND [[top]].[[position]] = [[up]].[[position]]
 		WHERE [[up]].[[parent]] < 0
 	`).Bind(dbx.Params{"jobId": job.ID}).All(&tops); err != nil {

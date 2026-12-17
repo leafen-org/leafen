@@ -3,7 +3,7 @@
 // signed in to Notion, it reads with Notion's own web API, read-only and only
 // these settings — no page text: each page's, row's and template's full
 // width, small text and font; each picture's, video's and PDF's size and
-// alignment; each database's page layout (its properties' order and
+// alignment, and a video's or embed's link's kind; each database's page layout (its properties' order and
 // visibility) and the title its block keeps apart from its sources' names;
 // each view's groups as set by hand (their order, which are hidden, whether
 // empty ones hide, a board's column colors, whether they show their counts),
@@ -340,10 +340,10 @@
       if (!found) return;
     }
   };
-  // A picture's, video's or PDF's size and alignment as Notion keeps them, none for one its API made
-  // (notion_migration_formats_media.go), found by the walk below that finds which blocks have comments.
-  const framed = { image: true, video: true, pdf: true }, sized = ({ type, format = {} }) => ({ type, width: format.block_width,
-    height: format.block_height, ratio: format.block_aspect_ratio, full: format.block_full_width || undefined, page: format.block_page_width || undefined, align: format.block_alignment });
+  // A picture's, video's, PDF's or embed's size and alignment as Notion keeps them, none for one its API made but an embed's box, a video's or embed's link's kind where its link reader or PDF viewer drew it (linked; notion_migration_formats_media_linked.go), and whether an embed's side handles were dragged (dragged; notion_migration_formats_media_embed.go), found by the walk below.
+  const framed = { image: true, video: true, pdf: true, embed: true }, drawnBy = (link, at) => { try { const u = new URL(at); return ["embed.notion.co/api/iframe", "docs.google.com/viewer"].indexOf(u.host + u.pathname) >= 0 && u.searchParams.get("url") === link ? u.host : ""; } catch (e) { return ""; } };
+  const sized = ({ type, format = {}, properties }, link = properties && properties.source && properties.source[0] && properties.source[0][0], by = (type === "video" || type === "embed") && link && drawnBy(link, format.display_source)) => ({ type, width: format.block_width, height: format.block_height, ratio: format.block_aspect_ratio,
+    full: format.block_full_width || undefined, page: format.block_page_width || undefined, align: format.block_alignment, dragged: type === "embed" && "block_full_width" in format && "block_page_width" in format || undefined, linked: !by ? undefined : by === "docs.google.com" ? "pdf" : (type === "video" ? format.block_aspect_ratio > 0 : !/\.(mp3|wav|m4a|aac|flac|opus|oga)(?:[?#]|$)/i.test(link)) ? "picture" : "sound" });
   // Which blocks have comments, so the run asks only those (Notion's API
   // lists a block's comments by the block alone; settleResolved keeps those
   // with a discussion still open): a page's or row's body counts as read
@@ -356,7 +356,7 @@
         if (!block) { whole = false; continue; }
         if (block.alive === false) continue;
         if (Array.isArray(block.discussions) && block.discussions.length) out.discussions.blocks.push(id);
-        if (framed[block.type]) out.media[id] = sized(block);
+        const media = framed[block.type] && sized(block); if (media && (media.type !== "embed" || media.linked || media.width || media.full || media.dragged || media.align || (media.height || 320) !== 320)) out.media[id] = media;
         if (block.type !== "page" && block.type !== "collection_view_page" && block.type !== "collection_view") walk(block.content);
       }
     };

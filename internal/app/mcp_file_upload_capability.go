@@ -113,7 +113,8 @@ func mcpFileUploadCapabilityCipherKey(secret string) string {
 func mcpFileUploadURL(resource, token string) (string, error) {
 	parsed, err := url.Parse(strings.TrimSpace(resource))
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" ||
-		parsed.User != nil || (parsed.Path != "/mcp" && parsed.Path != nativeMCPPath) || parsed.RawQuery != "" || parsed.Fragment != "" {
+		parsed.User != nil || (parsed.Path != "/mcp" && parsed.Path != pagesMCPPath && parsed.Path != nativeMCPPath) ||
+		parsed.RawQuery != "" || parsed.Fragment != "" {
 		return "", errMCPFileUploadCapabilityInvalid
 	}
 	parsed.Path = strings.Replace(mcpFileUploadCapabilityPath, "{token}", url.PathEscape(token), 1)
@@ -142,10 +143,10 @@ func uploadMCPFileWithCapability(event *core.RequestEvent) error {
 		return writeMCPFileUploadCapabilityError(event, mcpFileUploadBodyRefused(event, len(uploads), len(uploads) == 1), "multipart")
 	}
 	if uploads[0].Size > mcpFileUploadMaximumBytes {
-		return writeMCPFileUploadCapabilityError(event, errFileUploadInvalid, "multipart")
+		return writeMCPFileUploadCapabilityError(event, fileUploadRefused("the file is %d bytes, over %d", uploads[0].Size, int64(mcpFileUploadMaximumBytes)), "multipart")
 	}
 	file := uploads[0]
-	if err := requireDataDiskRoom(event.App, file.Size); err != nil {
+	if err := requireStoredFileRoom(event.App, file.Size); err != nil {
 		return writeServerDiskLow(event, "mcp-file-upload", err)
 	}
 	digest, err := fileDigest(file.Reader)

@@ -52,6 +52,7 @@
     "left": "已離開團隊協作區",
     "joinedName": "已加入{{name}}",
     "leftName": "已離開{{name}}",
+    "leftKeptByGroups": "你仍透過群組 {{groupNames}} 留在 {{name}} 中。",
     "duplicated": "已建立團隊協作區複本"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "工作空間中的每個人都屬於預設團隊協作區，因此無法從中移除任何人。",
     "lastOwner": "團隊協作區至少需要一位擁有者。請先將其他人設為擁有者。",
     "defaultRequired": "工作空間至少須保留一個預設團隊協作區。",
-    "conflict": "團隊協作區在這段期間已有變更。請檢查後重新嘗試。"
+    "conflict": "團隊協作區在這段期間已有變更。請檢查後重新嘗試。",
+    "membersDenied": "你無法變更此團隊協作區的成員。請洽詢其中一位擁有者。",
+    "archiveDenied": "只有此團隊協作區的擁有者可以將其封存或還原。請洽詢其中一位擁有者。",
+    "defaultDenied": "只有擁有此團隊協作區的工作空間擁有者，才能將其設為預設團隊協作區。",
+    "accessDenied": "只有此團隊協作區的擁有者可以變更其存取層級。請洽詢其中一位擁有者。",
+    "settingsDenied": "你無法變更此團隊協作區的設定或將其刪除。請洽詢其中一位擁有者。",
+    "joinDenied": "你無法直接加入此團隊協作區。請洽詢其中一位擁有者。",
+    "requestDenied": "此團隊協作區不接受加入要求。",
+    "leaveDenied": "你透過群組成為此團隊協作區的成員，因此無法離開。"
   },
   "memberList": {
     "search": "搜尋成員",

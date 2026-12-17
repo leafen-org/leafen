@@ -56,11 +56,24 @@
       "no-such-request": "bunday so‘rov yo‘q",
       "only-its-approver-decides-it": "faqat tasdiqlovchi qaror qabul qiladi",
       "it-was-already-decided": "allaqachon hal qilingan"
-    }
+    },
+    "showMore": "Ko‘proq ko‘rsatish",
+    "seeDecided": "Qaror qilingan so‘rovlarni “Tasdiqlash so‘rovlari” ma’lumotlar bazasida ko‘ring."
   },
   "mail": {
     "title": "Pochta",
     "inbox": "Kiruvchi",
+    "folder": "Papka",
+    "folders": {
+      "flagged": "Yulduzli",
+      "important": "Muhim",
+      "sent": "Yuborilgan",
+      "drafts": "Qoralamalar",
+      "all": "Barcha pochta",
+      "archive": "Arxiv",
+      "junk": "Spam",
+      "trash": "Savat"
+    },
     "compose": "Yangi xabar",
     "refresh": "Yangilash",
     "account": "Hisobni almashtirish",
@@ -88,23 +101,28 @@
     "subject": "Mavzu",
     "body": "Xabar",
     "from": "Kimdan",
+    "toWho": "Kimga: {{names}}",
     "toLine": "Kimga",
     "ccLine": "Cc",
     "noSubject": "(mavzu yo‘q)",
     "empty": "Pochta qutingiz bo‘sh.",
+    "emptyFolder": "Bu papkada xat yo‘q.",
     "pick": "O‘qish uchun xabar tanlang.",
-    "tooLong": "Bu xabar bu ilova bir vaqtda yuboradigan {{limit}} KB chegarasidan oshib ketdi. Uni qisqartiring yoki qismlarga bo‘lib yuboring.",
+    "tooLong": "Ushbu xabar plagin bir martada yuboradigan {{limit}} KB hajmidan oshib ketdi. Uni qisqartiring yoki bo‘lib yuboring.",
     "nearlyLong": "Bu xabar {{kb}} KB, bu ilova bir vaqtda yuboradigan {{limit}} KB chegarasiga yaqin.",
     "loading": "Yuklanmoqda…",
     "sent": "Yuborildi.",
+    "notKept": "Yuborilganlar papkasida nusxa saqlab qolinmadi.",
     "sending": "Yuborilmoqda…",
     "attachments": "Qo‘shimchalar",
     "truncated": "Xabar katta; faqat uning boshlanishi ko‘rsatiladi.",
     "total_one": "{{count}} tadan eng yangi",
     "total_other": "{{count}} tadan eng yangi",
+    "unopenable_one": "{{count}} ta papka nomi sababli bu yerda ochilmaydi — uni ko‘rish uchun pochta dasturingizda nomini o‘zgartiring",
+    "unopenable_other": "{{count}} ta papka nomlari sababli bu yerda ochilmaydi — ularni ko‘rish uchun pochta dasturingizda nomlarini o‘zgartiring",
     "unread": "O‘qilmagan",
     "attachment": "Ilovalari bor",
-    "off": "Administrator ilova sozlamalarida ‘Odamlar bu ilovaga o‘z hisob ma’lumotlarini bera olsin’ bandini yoqsa, ulana olasiz.",
+    "off": "Administrator plagin sozlamalarida “Odamlarga ushbu plaginga o‘z hisob ma’lumotlarini berishga ruxsat berish” bandini yoqgach, ulanish mumkin.",
     "connectTitle": "Kompaniya pochtasi",
     "connectLead": "Tashkilot pochta serveridagi hisobingizni Leafen oynasiga kiriting: Leafen uni shifrlab saqlaydi va faqat pochtangizni o‘qish va yuborish uchun ishlatadi. Bu ilova uni hech qachon ko‘rmaydi.",
     "connect": "Pochta hisobini ulash",
@@ -116,7 +134,8 @@
       "server": "Pochta serveri kutilmagan javob qaytardi. Birozdan keyin qayta urinib ko‘ring.",
       "input": "Qabul qiluvchilar va mavzuni tekshiring.",
       "recipients": "Pochta serveri qabul qiluvchilardan birini qabul qilmadi. Manzillarni tekshiring yoki server bitta xabar nechta odamga yetib borishini cheklasa, bo‘lib yuboring.",
-      "declined": "Yuborilmadi."
+      "declined": "Yuborilmadi.",
+      "folder": "Bu papkani ochib bo‘lmadi — nomi o‘zgartirilgan yoki o‘chirilgan bo‘lishi mumkin. Buning o‘rniga kiruvchi xatlar ko‘rsatildi."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Seifdagi hamma narsa butunlay o‘chiriladi. Buni faqat master parolingizni unutgan bo‘lsangiz ishlating.",
     "resetConfirm": "O‘chirish",
     "keep": "Qoldirish",
-    "footnote": "Agar Bitwarden ilovalari ulanmasa, Server boshqaruvi → Ilovalar katalogi → Seyfning ishlatilishi bo‘limida “Kirishsiz ochish” yoqilgan bo‘lishi kerak. Buni server administratori yoqishi mumkin.",
+    "footnote": "Bitwarden ilovalari ulana olmasa, “Kirishsiz ochish” Server boshqaruvi → Ilovalar → O‘rnatilganlar → Vault foydalanishi bo‘limida yoqilgan bo‘lishi kerak. Buni server administratori yoqishi mumkin.",
     "loading": "Yuklanmoqda…",
     "noOrganization": "Seif tashkilot ichida ishlatiladi; uni tashkilotning ish maydonlaridan biridan oching.",
     "shared": "Umumiy seiflar",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "bu email uchun bu yerda seif bor; boshqasini tanlang",
       "that-email-is-someone-else-s-in-leafen-use-your": "bu email Leafenda boshqa odamniki; o‘z emailingizni ishlating",
       "you-have-no-vault-here": "bu yerda sizda seif yo‘q",
-      "open-the-vault-app-in-an-organization": "Tashkilotda seif ilovasini oching",
+      "open-the-vault-app-in-an-organization": "tashkilotda Vault plaginini oching",
       "only-the-organization-s-owners-and-people-admins": "Tashkilotning egalari va a’zolar administratorlarigina uning umumiy seyflarini ko‘radi.",
       "make-your-vault-from-your-bitwarden-app-first": "Avval seyfingizni Bitwarden ilovangizda yarating.",
       "that-shared-vault-isn-t-here": "Bu umumiy seyf bu yerda topilmadi.",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Kimdir kutib turganda kuzatish uchun odamlar juda ko‘p; ularni rejalashtirilgan vazifa kuzatadi.",
       "the-organization-s-groups-couldn-t-be-read": "Tashkilotning guruhlarini o‘qib bo‘lmadi.",
       "the-groups-people-couldn-t-be-read": "Guruhlardagi odamlarni o‘qib bo‘lmadi.",
-      "the-app-s-people-couldn-t-be-read": "Ilovadagi odamlarni o‘qib bo‘lmadi."
+      "the-app-s-people-couldn-t-be-read": "plaginning odamlarini o‘qib bo‘lmadi"
     }
   },
   "web-clip": {
     "title": "Veb kliplar",
     "lead": "Kliperingiz yuborgan veb-sahifalar o‘zingizning Veb kliplar bazangizda sahifa sifatida saqlanadi. Xuddi shu manzilni yana yuborsangiz, yangi sahifa yaratiladi.",
     "connect": "Kliperni ulash",
-    "stepPassword": "Bu ilova uchun parolni Leafen’ning “Ilovalar” sahifasidagi “Ilova parollari” bo‘limida yarating.",
+    "stepPassword": "Leafen’dagi “Sahifa plaginlari” sahifasida “Ilova parollari” bo‘limida ushbu plagin uchun parol yarating.",
     "openApps": "Ilova paroli yaratish",
     "stepAddress": "Buni kliperning vebhuk manzili sifatida kiriting.",
     "stepHeader": "Uni Authorization sarlavhasi sifatida qo‘shing, <app password> o‘rniga yaratgan parolingizni yozing.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Obsidian hamjamiyat plaginlaridan Remotely Save’ni o‘rnating va masofaviy xizmat sifatida WebDAV’ni tanlang.",
       "item2": "Server manzili sifatida quyidagi manzilni, ilova paroli uchun foydalanuvchi nomi va parolni kiriting, autentifikatsiya turi — basic, chuqurlik (depth) esa ‘only supports depth 1’ bo‘lsin.",
-      "item3": "Ulanishni tekshiring va sinxronlang: «Mening fayllarim» ichida ombor nomi bilan papka paydo bo‘ladi. Agentlar bu ilovaning vositalari bilan uning eslatmalarini topadi va o‘qiydi."
+      "item3": "Ulanishni tekshiring va sinxronlang: “Mening fayllarim” bo‘limida Vault nomidagi papka paydo bo‘ladi. Agentlar uning eslatmalarini ushbu plagin vositalari bilan topadi va o‘qiydi."
     },
     "rcloneTitle": "rclone",
     "rclone": "WebDAV masofaviy xotirasining vendor parametrini rclone qilib belgilang. Leafen fayl vaqtlarini saqlaydi, shuning uchun sinxronlashda faqat o‘zgargan fayllar ko‘chiriladi."
@@ -385,7 +404,9 @@
     "markdownLead": "Obsidian ombori uchun ombor papkasini ZIP qilib, uni tanlang. Boshqa vositalardan esa eslatmalaringizni Markdown sifatida eksport qiling (Bear: Export Notes › Markdown yoki TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), so‘ng papkani ZIP qilib, uni tanlang.",
     "markdownReading": "Qaydlar o‘qilmoqda… {{total}} tadan {{done}} tasi",
     "markdownAgain": "Bu eksport avval ham bu yerga ko‘chirilgan: faqat shundan buyon o‘zgargan narsalar kiradi.",
+    "obsidianAgain": "Bu vault avval ham bu yerga ko‘chirilgan: shundan keyin o‘zgargan narsalargina kiradi.",
     "noMarkdown": "Bu ZIPda Markdown qaydlari (.md) yo‘q.",
+    "vaultNoNotes": "Unda eslatmalar yo‘q.",
     "lossSameName": "Bir xil nomdagi qaydlar",
     "lossSameNameWhy": "[[Havolalar]] eng yaqin qaydga olib boradi",
     "lossFrontMatter": "Kirish qismi",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw chizmalari",
     "lossExcalidrawWhy": "Fayl sifatida saqlanadi",
     "lossRoamRefWhy": "Ko‘chirilmadi",
+    "lossDriveUnread": "Disk o‘qiy olmagan fayllar",
+    "lossDriveUnreadMore_one": "{{names}} va yana {{count}} ta",
+    "lossDriveUnreadMore_other": "{{names}} va yana {{count}} ta",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[havola]] eng yaqin eslatmaga olib boradi",
+      "lossFrontMatterWhy": "Xususiyatlar o‘rniga sahifa boshida jadval sifatida saqlanadi.",
+      "lossQuery": "Dataview va Tasks so‘rovlari",
+      "lossFoldWhy": "Calloutlar ochiq keladi",
+      "lossAnchor": "Sarlavhaga yoki blokga havolalar",
+      "lossBrokenLink": "Vaultda bo‘lmagan eslatmalar yoki fayllarga havolalar",
+      "lossTagsWhy": "Ko‘p tanlov sifatida emas, matn sifatida saqlanadi."
+    },
     "siyuanPick": "SiYuan daftarlarini yuklash (.zip)",
     "siyuanLead": "Ish maydonining data jildini ZIP arxivga soling (uning joyini SiYuan › Sozlamalar › Haqida ko‘rsatadi) yoki daftarning Eksport › SiYuan .sy.zip bandini tanlang. Har bir daftar sahifaga aylanadi, hujjatlari esa uning ostida joylashadi.",
     "siyuanReading": "Hujjatlar o‘qilmoqda… {{total}} tadan {{done}} tasi",
@@ -447,7 +480,7 @@
     "disconnect": "Ulanishni uzish",
     "connected": "Elektron pochtangiz va API token orqali ulangan.",
     "notConnected": "Hisobingizni elektron pochtangiz va API token orqali ulang.",
-    "credentialsOff": "Avval administrator bu ilovaga hisoblarni ulashga ruxsat berishi kerak (Server boshqaruvi → Ilovalar katalogidagi ilova sozlamalari).",
+    "credentialsOff": "Avval administrator odamlarga ushbu plaginga hisoblarni ulashga ruxsat berishi kerak (Server administratori → Ilovalar → O‘rnatilganlar bo‘limidagi plagin sozlamalari).",
     "credentialsMissing": "Avval Confluence hisobingizni ulang.",
     "load": "Bo‘shliqlarni ko‘rsatish",
     "loadingSpaces": "Saytdagi bo‘shliqlar o‘qilmoqda…",
@@ -479,6 +512,7 @@
     "noIndex": "Bu Confluence HTML eksporti emas: index.html yo‘q.",
     "notZip": "Bu fayl ZIP emas.",
     "failed": "Eksportni o‘qib bo‘lmadi: {{reason}}",
+    "vaultFailed": "Vaultni o‘qib bo‘lmadi: {{reason}}",
     "again": "Bu yerga avval ko‘chirilgan: faqat shundan buyon o‘zgarganlari kiradi.",
     "space": "Confluence maydoni",
     "expand": "Kengaytirish",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Jamoa testi",
-    "lead": "Jamoadoshlaringiz ilovaning ish maydonidagi “Test savollari” bo‘limiga qo‘shgan savollar bilan o‘ynang.",
+    "lead": "Jamoangiz plaginning ish maydonidagi “Viktorina savollari”ga qo‘shgan savollar bilan o‘ynang.",
     "example": "Misol",
     "table": "Stol {{n}}",
     "name": "Ism",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} ball",
     "points_other": "{{count}} ball",
     "invite": "Mehmon havolasi",
-    "inviteFail": "Avval administrator bu ilovada mehmonlarni yoqishi kerak.",
+    "inviteFail": "Avval administrator ushbu plagin uchun mehmonlarni yoqishi kerak.",
     "noQuestions": "Hozircha savollar yo‘q: “Test savollari”ga to‘rtta variant va to‘g‘ri javob raqami bilan savollar qo‘shing.",
     "lost": "Ulanish uzildi. Yana o‘tiring.",
     "guest": "Mehmon",
@@ -612,7 +646,15 @@
     "downloadFailed": "Yuklab olib bo‘lmadi",
     "openElsewhere": "Boshqa fayllar o‘z sahifalaridan ochiladi: bu oyna faqat shu yerda ochilgan faylni tahrirlaydi.",
     "newElsewhere": "Yangi hujjatlar Leafen’ning Kutubxona → Hujjatlar bo‘limida “Yangi hujjat” orqali yaratiladi: bu oyna faqat shu yerda ochgan faylni tahrirlaydi.",
-    "exportElsewhere": "Bu yerdan boshqa formatlarga eksport qilib bo‘lmaydi. Faylni o‘z sahifasidan yuklab oling yoki PDF sifatida saqlash uchun chop eting."
+    "exportElsewhere": "Bu yerdan boshqa formatlarga eksport qilib bo‘lmaydi. Faylni o‘z sahifasidan yuklab oling yoki PDF sifatida saqlash uchun chop eting.",
+    "keepTitle": "Katakning bir qismidagi formatlash saqlanmaydi",
+    "keepBody": "Bu fayldagi ba’zi kataklarda matnning faqat bir qismiga formatlash qo‘llangan, masalan, qalin, ostiga chizilgan yoki rangli so‘zlar. Bu muharrir buni saqlab qololmaydi: bu yerda saqlash o‘sha matnga katakning o‘z formatlashini beradi.",
+    "keepBodyCells": "Siz matnining faqat bir qismida formatlash bo‘lgan kataklarni o‘zgartirdingiz, masalan, qalin, ostiga chizilgan yoki rangli so‘zlar ({{cells}}). Bu muharrir bu formatlashni saqlab qololmaydi: saqlash ularning matniga katakning o‘z formatlashini beradi. Qolgan barcha kataklar o‘z formatlashini saqlaydi.",
+    "keepCopy": "Nusxa sifatida saqlash",
+    "keepCopyHint": "Asl nusxa o‘z holida qoladi; o‘zgarishlaringiz esa bevosita uning ostidagi yangi faylga yoziladi.",
+    "keepOriginal": "Asl nusxaga saqlash",
+    "keepOriginalHint": "Bu format yo‘qoladi. Faylning hozirgi holati versiyalar tarixida qoladi.",
+    "keepCancel": "Saqlanmasin"
   },
   "outsideAddress": {
     "administrator": "Server boshqaruvi → Tashqaridan ulanish bo‘limida Tailscale’ni (bepul ommaviy manzil) yoqsangiz, Leafen https manzilga ega bo‘ladi va bu manzil ham o‘shanga o‘zgaradi.",
@@ -627,5 +669,17 @@
       "hangul": "Fayl shikastlangan yoki Hangul hujjati emas."
     },
     "next": "Uni boshqa ilovada ochish uchun yuklab oling."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Ushbu plaginning ma’lumotlari hali tayyor emas.",
+      "no_column": "Ushbu plaginning ma’lumotlarida plagin izlayotgan ustun yo‘q.",
+      "no_option": "Ushbu plaginning ma’lumotlarida plagin izlayotgan variant yo‘q.",
+      "closed": "Leafen bilan ulanish yopildi.",
+      "no_answer": "Leafen javob bermadi."
+    },
+    "other": "Buni bajarib bo‘lmadi.",
+    "next": "Qayta urinib ko‘ring. Yana takrorlansa, server administratoringizga xabar bering.",
+    "again": "Qayta urinish"
   }
 }

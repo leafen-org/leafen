@@ -16,6 +16,7 @@ import { placeAround, popoverPlacementStyle, popoverRectAt, usePopoverPlacement 
 import { stopTapAtLayer } from "@/lib/lastPress";
 import type { OrganizationProfile } from "@/lib/types";
 import { AlarmIcon, ArrowUpRightIcon, BellSlashIcon, ChevronLeft, ChevronRight, ClockIcon, DotsHorizontal, PersonInviteIcon, Plus, UserPlusIcon } from "@/icons/leafen";
+import { PeopleSearchFailed, usePeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SelfMark } from "@/components/people/SelfMark";
 import { AutomationMentionIcon } from "./AutomationMentionIcon";
@@ -177,6 +178,7 @@ export function MentionMenu({
     return read && { ...read, reminder: dateText!.reminder };
   }, [dateText, readerLoaded]);
 
+  const peopleSearch = usePeopleSearch(q);
   const searchesPeople = mode !== "page_link" && (!only || only === "person") && Boolean(snapshot.organizationId);
   // Everyone a search has found in this tab (lib/mentionPeopleSeen.ts): while
   // this menu's search is on its way, those whom the typed word fits stand in,
@@ -196,10 +198,11 @@ export function MentionMenu({
       onResult: (result) => {
         rememberMentionPeople(snapshot.currentUserId ?? "", mentionPeopleScope(snapshot.organizationId, snapshot.workspaceId), result.people ?? []);
         setSearchedPeople({ key: q, people: result.people ?? [] });
+        peopleSearch.settled(false);
       },
-      onError: () => setSearchedPeople({ key: q, people: [] }),
+      onError: () => peopleSearch.settled(true),
     });
-  }, [q, searchesPeople, snapshot.organizationId, snapshot.searchOrganizationPeople, snapshot.workspaceId]);
+  }, [peopleSearch.settled, peopleSearch.turn, q, searchesPeople, snapshot.organizationId, snapshot.searchOrganizationPeople, snapshot.workspaceId]);
   const peoplePending = searchesPeople && searchedPeople.key !== q;
   const peopleNow = useMemo(() => {
     if (!peoplePending) return searchedPeople.key === q ? searchedPeople.people : [];
@@ -403,7 +406,7 @@ export function MentionMenu({
             <ChevronLeft size="small" aria-hidden="true" />{automation.alone.label}
           </button>
         ) : null}
-        {results.length === 0 ? (
+        {results.length === 0 ? peopleSearch.failed ? null : (
           <div id={emptyId} className={styles.slashEmpty} role="status" aria-busy={peoplePending || undefined}>
             {peoplePending ? null : query.trim() && only !== "date"
               ? blockItemText("mention.noResultsFor", { query: query.trim() })
@@ -475,6 +478,7 @@ export function MentionMenu({
             ))}
           </div>
         ))}
+        {searchesPeople ? <PeopleSearchFailed search={peopleSearch} /> : null}
         {task ? <div className={taskStyles.footer} aria-hidden="true">
           <span className={taskStyles.keys}>⇧↵</span>{blockItemText("mention.mentionOnly")}</div> : null}
       </div></div>

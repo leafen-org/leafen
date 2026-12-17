@@ -1,8 +1,9 @@
 import { api } from "@/api";
 import type { GraphMutationInput, GraphMutationReceipt, GraphOperation, GraphRowTemplateFill } from "@/contentGraph";
 import { newId } from "@/lib/ids";
+import { hearFromLane } from "@/lib/keptChangeWent";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
-import { rowsMadeBy } from "@/lib/rowMadeHere";
+import { rowsMadeBy, whenRowMadeThere } from "@/lib/rowMadeHere";
 import { blockChangeTextOf, type BlockChangeText } from "@/lib/blockChangeText";
 import { typedGraphChange } from "@/lib/typedDraftSender";
 import { keepTypedChange, settleTypedChange } from "@/lib/typedGraphChanges";
@@ -55,6 +56,28 @@ export function sendContentGraphChange(session: Session, pageId: string, operati
   return sending;
 }
 
+/**
+ * Keeps a change to a page's content in the outbox as it is made, for
+ * sendContentGraphChange to send later under the same ID: it takes its place
+ * in the outbox's line now, and the rows it makes are made by it from now, so
+ * what is done to one next goes to the outbox at once, behind it (rowMadeHere.ts
+ * rowsMakingAhead). The templates those rows start from are kept with it: the
+ * lane may send it from there, ahead of its sender. `ahead`, the part of a big
+ * change still collected is only written down.
+ */
+export async function keepContentGraphChange(outbox: NativeGraphMutationOutbox, pageId: string, mutationId: string, operations: GraphOperation[],
+  text?: BlockChangeText, ahead?: boolean): Promise<void> {
+  const { templates } = rowsMadeThrough(outbox, pageId, mutationId, ahead ? [] : operations);
+  await outbox.keepGraph({ mutationId, operations, pageId, ...text, ...(templates.length ? { rowTemplates: templates } : {}) }, ahead);
+}
+
+/** The rows made here that a change makes (rowsMadeBy), made once the outbox's lane hears it answered, whichever turn of it sends the change. */
+function rowsMadeThrough(outbox: NativeGraphMutationOutbox | undefined, pageId: string, mutationId: string, operations: readonly GraphOperation[]) {
+  const rows = rowsMadeBy(pageId, mutationId, operations);
+  if (outbox && rows.rowIds.length) void whenRowMadeThere(rows.rowIds[0]).then(hearFromLane(outbox, mutationId, rows.reached));
+  return rows;
+}
+
 type SendOptions = { mutationId?: string; signal?: AbortSignal; pageKind?: "database"; replacesPage?: true; rowTemplates?: GraphRowTemplateFill[] }
   & BlockChangeText;
 
@@ -62,8 +85,7 @@ async function sendChange(session: Session, pageId: string, operations: GraphOpe
   const mutationId = options.mutationId ?? newId();
   // Rows made here that this change makes are made once it reaches the
   // server, filled from the templates they start from, which go with it.
-  const rows = rowsMadeBy(pageId, mutationId, operations);
-  const outbox = contentGraphOutboxOf(session);
+  const outbox = contentGraphOutboxOf(session), rows = rowsMadeThrough(outbox, pageId, mutationId, operations);
   const kind = options.pageKind ? { pageKind: options.pageKind, ...(options.replacesPage ? { replacesPage: options.replacesPage } : {}) } : {};
   const fills = [...rows.templates, ...options.rowTemplates ?? []];
   const templates = fills.length ? { rowTemplates: fills } : {};

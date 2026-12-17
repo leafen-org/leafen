@@ -1,4 +1,5 @@
 import { desktopBackgroundAvailable } from "./desktopBackground";
+import { servicesInAppWindow } from "./packagedOrigins";
 import { leafenPagePath } from "./pageLinks";
 
 // Links into the packaged app (docs/app-platform.md 17): a leafen: link
@@ -9,6 +10,14 @@ import { leafenPagePath } from "./pageLinks";
 
 /** What a link opens: an address on a server, "" being the active one. */
 export type PackagedLinkTarget = { server: string; path: string };
+
+/**
+ * A place of a server's the app itself has its window show — a notice
+ * pressed in the menu bar, a command search's pick —: its path, the server's
+ * profile and the account it opens as, "" for the one used there last
+ * (desktop/service_window.go).
+ */
+export type WindowPlace = { profile: string; user: string; path: string };
 
 const OPEN_LINK_EVENT = "leafen:open-link";
 const MAX_LINK = 4096;
@@ -72,23 +81,15 @@ async function callLinks(method: string): Promise<void> {
 }
 
 /**
- * Brings the app's window forward for a link it took that shows there: a
- * sign-in, a server to confirm, a place the start screen doesn't hand the
- * browser, a page the browser couldn't open. A computer's app leaves its
- * window where it is, behind or hidden, for a link the window hands the
- * browser (desktop/links.go) — the browser comes forward with the page —
- * and brings it forward by itself for one the window says nothing about in
- * a few seconds. Resolves once asked, so a window about to load another
- * address asks first; a phone's app has nothing to bring forward.
+ * Brings the app's window forward for a link it took, which shows there. The
+ * app brings it forward by itself for one the window says nothing about in a
+ * few seconds (desktop/links.go). Resolves once asked, so a window about to
+ * load another address asks first; a phone's app has nothing to bring
+ * forward.
  */
 export async function showWindowForLink(): Promise<void> {
   if (!desktopBackgroundAvailable()) return;
   await callLinks("Show").catch(() => undefined);
-}
-
-/** Says the links the window took went to the browser: the window stays where it is. */
-export function linksHandedToBrowser(): void {
-  if (desktopBackgroundAvailable()) void callLinks("Handed").catch(() => undefined);
 }
 
 type AndroidLinks = {
@@ -104,11 +105,18 @@ export function openFoundLink(link: string): void {
   window.dispatchEvent(new CustomEvent(FOUND_LINK_EVENT, { detail: [link] }));
 }
 
+function windowPlaces(value: unknown): WindowPlace[] {
+  return (Array.isArray(value) ? value : []).filter((place): place is WindowPlace => typeof place?.path === "string"
+    && place.path.startsWith("/") && typeof place.profile === "string" && typeof place.user === "string");
+}
+
 /**
  * Hands the page the links the app was opened with, and the ones it found
  * itself, as they come, the latest last; nothing in a page a server serves.
+ * The Mac and Windows app's window is handed the places the app has it show the same way
+ * (`takePlaces`); without it they wait for a screen that takes them.
  */
-export function listenForPackagedLinks(take: (links: string[]) => void): () => void {
+export function listenForPackagedLinks(take: (links: string[]) => void, takePlaces?: (places: WindowPlace[]) => void): () => void {
   const accept = (value: unknown) => {
     const links = Array.isArray(value) ? value.filter((link): link is string => typeof link === "string" && link.length <= MAX_LINK) : [];
     if (links.length) take(links);
@@ -136,7 +144,14 @@ export function listenForPackagedLinks(take: (links: string[]) => void): () => v
   let stop: (() => void) | undefined;
   void import("@wailsio/runtime").then(({ Call, Events }) => {
     if (stopped) return;
-    const drain = () => { void Call.ByName("main.Links.Take").then(accept, () => undefined); };
+    const drain = () => {
+      void Call.ByName("main.Links.Take").then(accept, () => undefined);
+      if (!takePlaces || !servicesInAppWindow()) return;
+      void Call.ByName("main.Links.TakePlaces").then((value: unknown) => {
+        const places = windowPlaces(value);
+        if (places.length) takePlaces(places);
+      }, () => undefined);
+    };
     stop = Events.On(OPEN_LINK_EVENT, drain);
     drain();
   }, () => undefined);

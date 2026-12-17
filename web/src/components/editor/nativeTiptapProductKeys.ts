@@ -9,6 +9,7 @@ import { requestNativeTiptapEquation } from "./nativeTiptapInlineUiEvents";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { getEditable, placeCaret } from "./focus";
 import { caretUpToTitle, caretUpToTitleComment } from "./titleBodyCaret";
+import { givesItsPlace } from "./leafBlockLines";
 import { insertEditorFiles, type FollowLater } from "./mediaBlockUpload";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import { projectedBlocks } from "./nativeTiptapBinding";
@@ -291,8 +292,7 @@ export function nativeTiptapProductKeys(options: {
         // (nativeTiptapMergeKeys).
         const { selection } = view.state;
         const plain = !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey);
-        const emptyLine = event.key === "Backspace" && selection.$from.depth === 2 && target.block.container.attrs.kind === "paragraph"
-          && target.node.content.size === 0 && !adapter.graph.blocks.some(block => block.parentId === blockId);
+        const emptyLine = event.key === "Backspace" && selection.$from.depth === 2 && givesItsPlace(target.block.container);
         const back = (event.key === "ArrowLeft" || event.key === "ArrowRight") && selection.empty && selection.$from.parentOffset === 0
           && lineArrowStep(event.key, view.domAtPos(selection.from).node.parentElement, selection.$from.parent.textContent) < 0;
         if (plain && selection.empty && (event.key === "ArrowUp" || back || emptyLine)) {
@@ -344,13 +344,13 @@ export function nativeTiptapProductKeys(options: {
       // "Copy and sync" pastes a copy of the synced block and copied files
       // (an image) become file blocks unless rich text comes with them — the
       // editor before Tiptap did both (2026-10-25: neither did anything). They
-      // take an empty paragraph's place or go after the line, chosen.
+      // take an empty line's place (givesItsPlace) or go after the line, chosen.
       handlePaste: (view, event) => {
         if (!this.editor.isEditable || !event.clipboardData) return false;
         const target = nativeTiptapSelectionContext(view.state);
         if (!target || target.field !== "text" || view.state.selection.$from.parent.type.spec.code) return false;
         const adapter = options.adapter(), blockId = target.block.nativeId, data = event.clipboardData;
-        const empty = target.block.container.attrs.kind === "paragraph" && target.node.content.size === 0;
+        const empty = givesItsPlace(target.block.container);
         const insert = (made: () => readonly string[], copied = false) => {
           let ids: readonly string[] = [];
           options.run(() => {

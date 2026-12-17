@@ -60,18 +60,20 @@ func keepAPIErrorForm(event *core.RequestEvent) error {
 	if !strings.HasPrefix(request.URL.Path, apiRoot+"/") || request.Header.Get("Upgrade") != "" {
 		return event.Next()
 	}
-	if refused, err := refuseAPIUnreadableJSON(event); refused {
+	read, refused, err := refuseAPIUnreadableJSON(event)
+	if refused {
 		return err
 	}
 	writer := &apiErrorFormWriter{ResponseWriter: event.Response}
 	event.Response = writer
 	if request.Body != nil && request.Body != http.NoBody {
-		kept := &apiBodyKept{ReadCloser: request.Body}
+		kept := &apiBodyKept{ReadCloser: request.Body,
+			apiBodyComing: apiBodyComing{length: request.ContentLength, came: read || request.ContentLength == 0}}
 		request.Body = kept
 		event.Set(apiBodyKeptKey, kept)
 	}
 	noteUnreadQuery(request, writer.Header())
-	err := event.Next()
+	err = event.Next()
 	event.Response = writer.ResponseWriter
 	switch {
 	case writer.held == http.StatusServiceUnavailable && writer.Header().Get("Retry-After") != "" && len(writer.body) == 0:
@@ -105,6 +107,8 @@ func apiErrorFormCode(status int) string {
 		return errorCodeNotFound
 	case status == http.StatusTooManyRequests:
 		return errorCodeRateLimited
+	case status == http.StatusRequestEntityTooLarge:
+		return errorCodeRequestTooLarge
 	case status >= http.StatusInternalServerError:
 		return errorCodeRequestFailed
 	}
@@ -137,16 +141,18 @@ type apiBodyKept struct {
 	io.ReadCloser
 	read  []byte
 	ended bool
+	apiBodyComing
 }
 
 func (kept *apiBodyKept) Read(data []byte) (int, error) {
-	count, err := kept.ReadCloser.Read(data)
+	count, err := kept.readNext(kept.ReadCloser.Read, data)
 	if !kept.ended {
 		if room := apiErrorBodyBytes + 1 - len(kept.read); room > 0 {
 			kept.read = append(kept.read, data[:min(count, room)]...)
 		}
 		kept.ended = err == io.EOF
 	}
+	kept.arrived(count, err == io.EOF)
 	return count, err
 }
 

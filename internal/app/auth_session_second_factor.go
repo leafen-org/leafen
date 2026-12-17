@@ -88,14 +88,20 @@ func confirmCurrentSessionSecondFactor(event *core.RequestEvent) error {
 	}
 	input := authSessionSecondFactorInput{}
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.Code) == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the authentication code.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the authentication code.",
+			firstNonempty(requestBodyProblem("authentication code", err), "code is the six digits the authenticator app shows now")))
 	}
-	err := event.App.RunInTransaction(func(txApp core.App) error {
-		if err := consumeTOTPCode(txApp, user.Id, strings.TrimSpace(input.Code)); err != nil {
-			return err
-		}
-		return markBrowserSessionSecondFactor(txApp, sessionID, user.Id, "totp")
+	err := countedPersonCheck(event.App, user.Id, func() error {
+		return event.App.RunInTransaction(func(txApp core.App) error {
+			if err := consumeTOTPCode(txApp, user.Id, strings.TrimSpace(input.Code)); err != nil {
+				return err
+			}
+			return markBrowserSessionSecondFactor(txApp, sessionID, user.Id, "totp")
+		})
 	})
+	if waits, answer := answerPersonCheckWait(event, err); waits {
+		return answer
+	}
 	if errors.Is(err, errMFACodeInvalid) {
 		return apiError(event, http.StatusBadRequest, errorCodeMFACodeInvalid, "The authentication code is incorrect.")
 	}
@@ -114,15 +120,10 @@ func revokeSessionsWithoutSecondFactor(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	now := time.Now().UTC().UnixMilli()
-	_, err := event.App.DB().NewQuery(`
-		UPDATE {{leafen_auth_sessions}} SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0 AND ` + authSessionWithoutSecondFactorSQL + ` AND [[id]] != {:current}
-	`).Bind(dbx.Params{"now": now, "ownerId": user.Id, "current": currentBrowserSessionID(event)}).Execute()
-	if err != nil {
+	if _, err := endSignIns(event.App, `[[owner_id]] = {:ownerId} AND `+authSessionWithoutSecondFactorSQL+` AND [[id]] != {:current}`,
+		dbx.Params{"ownerId": user.Id, "current": currentBrowserSessionID(event)}); err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAuthSessionRevokeFailed,
 			"Couldn't log out those sessions.", diagnosticOperation(event), "session-revoke-bare", "SESSION_REVOKE_FAILED", err)
 	}
-	recheckCollaborationAccessAfterCommit(event.App)
 	return event.NoContent(http.StatusNoContent)
 }

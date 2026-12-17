@@ -25,7 +25,10 @@
     "deletedForever": "Slettet for godt",
     "couldntDelete": "Kunne ikke slette siden",
     "couldntRestore": "Kunne ikke gjenopprette siden",
-    "deletingAlready": "Denne siden er allerede i ferd med å slettes for godt. Den forsvinner fra papirkurven når det er ferdig."
+    "deletingAlready": "Denne siden er allerede i ferd med å slettes for godt. Den forsvinner fra papirkurven når det er ferdig.",
+    "restoredMeanwhile": "Denne siden ble gjenopprettet et annet sted i mellomtiden, så den ble ikke slettet for alltid.",
+    "databaseGoneMeanwhile": "I mellomtiden ble denne databasen slettet for godt et annet sted, eller lukket for deg.",
+    "databaseRestoredMeanwhile": "Denne databasen ble gjenopprettet et annet sted i mellomtiden, så den ble ikke slettet for alltid."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} la denne siden i papirkurven {{when}}.",

@@ -52,6 +52,7 @@
     "left": "Spanruimte verlaat",
     "joinedName": "By {{name}} aangesluit",
     "leftName": "{{name}} verlaat",
+    "leftKeptByGroups": "Jy is steeds in {{name}} via die groep {{groupNames}}.",
     "duplicated": "Spanruimte gedupliseer"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Almal in die werkruimte is in die verstek-spanruimte, dus kan niemand daaruit verwyder word nie.",
     "lastOwner": "'n Spanruimte het ten minste een eienaar nodig. Stel eers iemand anders as eienaar aan.",
     "defaultRequired": "'n Werkruimte moet ten minste een verstek-spanruimte behou.",
-    "conflict": "Die spanruimte het intussen verander. Kontroleer dit en probeer weer."
+    "conflict": "Die spanruimte het intussen verander. Kontroleer dit en probeer weer.",
+    "membersDenied": "Jy kan nie hierdie spanruimte se lede verander nie. Vra een van sy eienaars.",
+    "archiveDenied": "Slegs hierdie spanruimte se eienaars kan dit argiveer of herstel. Vra een van hulle.",
+    "defaultDenied": "Slegs 'n werkruimte-eienaar wat hierdie spanruimte besit, kan dit 'n standaardspanruimte maak.",
+    "accessDenied": "Slegs die eienaars van hierdie spanruimte kan die toegangsvlak daarvan verander. Vra een van hulle.",
+    "settingsDenied": "Jy kan nie hierdie spanruimte se instellings verander of dit verwyder nie. Vra een van die eienaars.",
+    "joinDenied": "Jy kan nie direk by hierdie spanruimte aansluit nie. Vra een van die eienaars.",
+    "requestDenied": "Hierdie spanruimte aanvaar nie versoeke om aan te sluit nie.",
+    "leaveDenied": "Jy is via 'n groep in hierdie spanruimte, so jy kan dit nie verlaat nie."
   },
   "memberList": {
     "search": "Soek lede",

@@ -179,8 +179,9 @@
   "appEditor": {
     "label": "Zobrazeno pomocí",
     "leafen": "Vlastní Leafen",
-    "mark": "Aplikace · {{app}}",
-    "unavailable": "Aplikace, kterou zde nelze použít"
+    "mark": "Plugin stránky · {{app}}",
+    "platformMark": "Aplikace · {{app}}",
+    "unavailable": "Editor, který zde nemůžete použít"
   },
   "editRowTitle": "Upravit název {{title}}",
   "editTitle": "Upravit",

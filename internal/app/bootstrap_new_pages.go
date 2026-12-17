@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -40,8 +41,17 @@ func bootstrapNewSince(raw string) (string, bool) {
 func bootstrapNewPages(event *core.RequestEvent, user *core.Record, workspaceID, rawSince string, pageLimit int) error {
 	since, ok := bootstrapNewSince(rawSince)
 	workspaceID = strings.TrimSpace(workspaceID)
-	if !ok || workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeBootstrapCursorInvalid, "Check the initial sync range.")
+	problem := ""
+	switch {
+	case !ok:
+		problem = fmt.Sprintf("createdSince is a moment as a page's created is written, such as 2026-11-14 13:47:18.579Z, not %.80q", rawSince)
+	case workspaceID == "":
+		problem = "createdSince goes with workspaceId, the workspace whose new pages to read"
+	case len(workspaceID) > maxWorkspacePermissionIdentifierLength:
+		problem = fmt.Sprintf("workspaceId has at most %d characters", maxWorkspacePermissionIdentifierLength)
+	}
+	if problem != "" {
+		return apiError(event, http.StatusBadRequest, errorCodeBootstrapCursorInvalid, refusalMessage("Check the initial sync query.", problem))
 	}
 	ready, err := ensureBootstrapVisibilityProjectionReadiness(
 		event, user.Id, errorCodeBootstrapFailed, "Couldn't load the workspace.", "bootstrap",

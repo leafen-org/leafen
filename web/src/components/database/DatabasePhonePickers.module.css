@@ -113,3 +113,72 @@
 [data-phone-sheet="screen"][data-phone-property-screen] .propertyScreen > button {
   padding-inline-start: calc(24px + var(--phone-safe-start, 0px));
 }
+
+/* As a window over a wider touch screen's middle window (PhoneSheetWindow.module.css) it is a list with no lines but
+   one under its 44px head, on the first pixel past it, as the advanced filter's window it opens over; so are a rule's
+   options, people and pages there and a quick filter's value window, each under its white field
+   (DatabaseOptionFilterWindow.module.css, DatabasePhoneChoiceWindow.module.css). Its search is a
+   bare 16px line, 20px high, in a 28px row 8px in, 8px under the head, so its words stand 12px in and 12px down; the
+   rows follow 8px on, 28px high a pixel apart, each property's mark its own 18px drawn 1.2 times 6px into a 26px slot
+   and the name 8px after it. Words typed bring its 20px "ⓧ" at the line's end, and words no property has leave
+   "결과 없음" in 14px where the first row would stand, as words nobody has do under a person filter's field. */
+:is([data-phone-property-screen], [data-phone-filter-options], [data-phone-filter-value], [data-quick-filter-editor])[data-sheet-window] > div:first-child {
+  border-bottom-color: transparent;
+}
+
+:is([data-phone-property-screen], [data-phone-filter-options], [data-phone-filter-value], [data-quick-filter-editor])[data-sheet-window] > [data-phone-sheet-window-rows] {
+  box-shadow: inset 0 1px 0 var(--border-subtle);
+}
+
+:is([data-phone-property-screen], [data-phone-filter-value])[data-sheet-window] div[data-phone-sheet-group] {
+  box-shadow: none;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertySearch[data-phone-sheet-group] {
+  margin-top: 4px;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertySearch > label {
+  min-height: 28px;
+  padding: 0 8px;
+  border-bottom: 0;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertySearch > label > input {
+  min-height: 0;
+  height: 20px;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertySearch [data-search-clear] > svg {
+  width: 20px;
+  height: 20px;
+}
+
+:is([data-phone-property-screen], [data-phone-filter-value], [data-quick-filter-editor])[data-sheet-window] [data-phone-sheet-no-results] {
+  min-height: 28px;
+  padding: 0 8px;
+  border-bottom: 0;
+  font-size: 14px;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertyScreen[data-phone-sheet-group] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertyScreen > button {
+  gap: 8px;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertyScreen > button > span[data-phone-sheet-part="icon"]:first-child:not(:only-child) {
+  justify-content: flex-start;
+  width: 26px;
+}
+
+[data-phone-property-screen][data-sheet-window] .propertyScreen > button > span[data-phone-sheet-part="icon"] > svg[data-leafen-icon] {
+  width: 18px;
+  height: 18px;
+  margin-inline-start: 6px;
+  transform: scale(1.2);
+}

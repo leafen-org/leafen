@@ -14,13 +14,12 @@ import {
   markProfileList,
   profileOrder,
   reachedAt,
-  requestWorkspaceCreate,
-  requestWorkspaceOpen,
   serverProfileId,
   setProfileListKey,
   validListKey,
   type ServerProfile,
 } from "./profileRegistry";
+import { requestWorkspaceCreate, requestWorkspaceOpen } from "./startAsks";
 import { refreshAccountsOn } from "./otherServerAccounts";
 import { absorbAccountKeys, accountKeysFor, leaveAccountOn, refreshHeldAccountsOn, signedInHere } from "./browserServerAccounts";
 import { giveListKeys, keepGivenKey } from "./givenListKeys";
@@ -242,8 +241,8 @@ export function absorbSwitcherAddress(): void {
     absorbAccountKeys(handed?.accounts, handed?.here);
     if (typeof handed?.account === "string") noteHandedAccount(handed.account);
     if (typeof handed?.lang === "string" && LANGUAGE_TAG.test(handed.lang)) carryLanguage(handed.lang);
-    if (typeof handed?.workspace === "string" && handed.workspace) requestWorkspaceOpen(handed.workspace);
-    if (handed?.create === true) requestWorkspaceCreate();
+    if (typeof handed?.workspace === "string" && handed.workspace) requestWorkspaceOpen(handed.workspace, "here");
+    if (handed?.create === true) requestWorkspaceCreate("here");
     if (handed?.addAccount === true) beginAddingAccount();
     alignProfileOrder((handed as { order?: unknown } | null)?.order);
     // What else the address carries after "#" — an invitation, a setup link's code — stays for the page.

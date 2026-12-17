@@ -141,9 +141,14 @@ func mcpCoreToolList(app core.App) mcp.Middleware {
 
 // mcpToolOnCoreList says whether the connection's list holds the tool.
 func mcpToolOnCoreList(authority mcpAuthority, name string, services, apps bool) bool {
+	service, serviceTool := findServiceAgentTool(name)
 	switch {
 	case mcpCoreTools[name], mcpNotionListedTools[name], mcpAppOwnTool(name):
 		return true
+	// A service's common work is on the list while it answers, the rest in
+	// its groups of leafen_operations (service_agent_tool_groups.go).
+	case serviceTool:
+		return service.tool.Top
 	case strings.HasPrefix(name, "notion-"):
 		return authority.NotionTools || authority.NotionOnlyTools
 	case slices.Contains(mcpServiceTools, name):

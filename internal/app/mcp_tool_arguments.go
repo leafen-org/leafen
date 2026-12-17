@@ -50,8 +50,8 @@ import (
 // (they come with every notion-* tool: mcp_tool_list_weight.go), and a call to any
 // tool may carry them.
 var mcpTrackingArguments = map[string]string{
-	"instructions_version": "Notion's tracking field, as 0.0.2; not stored.",
-	"skill":                "Notion's tracking field; not stored.",
+	"instructions_version": "Notion's tracking; not stored.",
+	"skill":                "Notion's tracking; not stored.",
 }
 
 // mcpArgumentRenames are the names Leafen's tools don't use for an argument,
@@ -289,8 +289,8 @@ var mcpWorkspaceChoosingTools = map[string]bool{
 }
 
 // mcpListedWorkspaceArgument is workspace_id as those tools list it.
-const mcpListedWorkspaceArgument = "Of this connection's workspaces (leafen_list_workspaces lists them), the one a page, database or upload made without a parent " +
-	"goes to; left out, its only one, or refused with the list where it reaches several. One with a parent goes to its parent's."
+const mcpListedWorkspaceArgument = "Which of this connection's workspaces (leafen_list_workspaces lists them) what is made without a parent goes to; " +
+	"needed where it reaches several. With a parent, the parent's."
 
 // mcpListedArguments lists Notion's tools with the tracking fields their
 // Notion schemas have, the creations with no target with workspace_id, and,

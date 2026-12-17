@@ -27,9 +27,12 @@ type storedSSOPerson struct {
 	Active       int    `db:"active"`
 	CreatedAt    int64  `db:"created_at"`
 	UpdatedAt    int64  `db:"updated_at"`
+	// The person's place in the company, as the directory sent it (enterprise_scim_profile.go).
+	scimProfile
 }
 
-const storedSSOPersonColumns = `[[id]], [[connection_id]], [[user_id]], [[external_id]], [[active]], [[created_at]], [[updated_at]]`
+const storedSSOPersonColumns = `[[id]], [[connection_id]], [[user_id]], [[external_id]], [[active]], [[created_at]], [[updated_at]],
+	[[title]], [[department]], [[division]], [[organization]], [[cost_center]], [[employee_number]], [[manager_id]]`
 
 // outOfReach says whether an account stays out of the directory's reach
 // (leafen.SSOProtectedAccountSQL): a server administrator, an administrator

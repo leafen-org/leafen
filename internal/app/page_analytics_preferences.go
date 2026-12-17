@@ -170,7 +170,7 @@ func getPageAnalyticsPreferences(
 		!pageAnalyticsIdentityPattern.MatchString(input.WorkspaceID) ||
 		!pageAnalyticsIdentityPattern.MatchString(input.PageID) ||
 		!pageAnalyticsPreferenceTargetValid(input.RowID, input.ContainerID) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, firstNonempty(pageAnalyticsIDProblem("workspaceId", input.WorkspaceID, true), pageAnalyticsTargetProblem("", input.PageID, input.RowID, input.ContainerID)))
 	}
 	response := pageAnalyticsPreferencesResponse{}
 	notFound := false
@@ -238,7 +238,7 @@ func updatePageAnalyticsPreferences(
 		!pageAnalyticsIdentityPattern.MatchString(input.WorkspaceID) ||
 		!pageAnalyticsIdentityPattern.MatchString(input.PageID) ||
 		!pageAnalyticsPreferenceTargetValid(input.RowID, input.ContainerID) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, firstNonempty(pageAnalyticsIDProblem("workspaceId", input.WorkspaceID, true), pageAnalyticsTargetProblem("", input.PageID, input.RowID, input.ContainerID)))
 	}
 	notFound, decided := false, false
 	err := event.App.RunInTransaction(func(txApp core.App) error {
@@ -313,7 +313,7 @@ func updatePageAnalyticsPolicy(
 	input.WorkspaceID = strings.TrimSpace(input.WorkspaceID)
 	if input.Action != pageAnalyticsActionUpdatePolicy ||
 		!pageAnalyticsIdentityPattern.MatchString(input.WorkspaceID) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, pageAnalyticsIDProblem("workspaceId", input.WorkspaceID, true))
 	}
 	forbidden := false
 	err := event.App.RunInTransaction(func(txApp core.App) error {

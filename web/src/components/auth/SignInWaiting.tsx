@@ -30,7 +30,7 @@ const START_WAIT_MS = 10_000;
 const PRESS_SHOWN_MS = 600;
 
 /** Where the app goes from a server it can't reach: none on the web, or as the device allows. */
-type Ways = { phone: boolean; connectOther: boolean; startHere: boolean; backToDevice: boolean };
+type Ways = { connectOther: boolean; startHere: boolean; backToDevice: boolean };
 
 /**
  * The sign-in screen before a step (AuthGate): the quiet loading screen while
@@ -182,7 +182,7 @@ function ServerAwayCard({ inWindow, tryAgain }: { inWindow: boolean; tryAgain: (
           ) : null}
           {ways?.startHere ? (
             <button className={styles.secondary} type="button" disabled={trying} onClick={() => void startHere()} data-sign-in-server-start-here>
-              {ways.phone ? t("firstInstall:phoneOnly") : t("firstInstall:fresh")}
+              {t("firstInstall:fresh")}
             </button>
           ) : null}
           {ways?.backToDevice ? (
@@ -200,9 +200,9 @@ function ServerAwayCard({ inWindow, tryAgain }: { inWindow: boolean; tryAgain: (
 /**
  * The app's ways from another server it can't reach (none on the web): on a
  * device that serves no Leafen of its own, to sign in to another server
- * (the first screen's sign-in) and to start one here; on one that does, back
- * to it; none where the computer's organization named the server and nothing
- * here serves (useWayBackToDevice's rule).
+ * (the first screen's sign-in) and, on a computer, to start one here; on one
+ * that does, back to it; none where the computer's organization named the
+ * server and nothing here serves (useWayBackToDevice's rule).
  */
 function useWaysFromHere(): Ways | null {
   const [ways, setWays] = useState<Ways | null>(null);
@@ -211,11 +211,9 @@ function useWaysFromHere(): Ways | null {
     let current = true;
     void desktopFirstRun.state().then((state) => {
       if (!current) return;
-      const startable = mayStartOwnSpace(state);
       setWays({
-        phone: state.phone,
-        connectOther: startable,
-        startHere: startable,
+        connectOther: state.ownServer === false && !state.managed?.serverUrl,
+        startHere: mayStartOwnSpace(state),
         backToDevice: state.ownServer !== false,
       });
     }, () => undefined);

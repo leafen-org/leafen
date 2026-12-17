@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -27,9 +26,9 @@ type storedCommentReaction struct {
 func registerCommentReactionRoutes(event *core.ServeEvent) {
 	event.Router.Route(commentReactionSetMethod, apiRoot+commentReactionSetPath, commentsOfRowPage(
 		refuseCommentWritesInTrash(setCommentReactionRoute), refuseCommentWritesInTrash(setDatabaseRowCommentReactionRoute),
-	)).Bind(apis.BodyLimit(1024))
+	)).Bind(requestBodyLimit(1024))
 	event.Router.Route(databaseRowCommentReactionSetMethod, apiRoot+databaseRowCommentReactionSetPath, refuseCommentWritesInTrash(setDatabaseRowCommentReactionRoute)).
-		Bind(apis.BodyLimit(1024))
+		Bind(requestBodyLimit(1024))
 	registerPageReactionRoutes(event)
 }
 
@@ -91,7 +90,7 @@ func setCommentReactionForTarget(
 ) (commentMutationResponse, error) {
 	commentID = strings.TrimSpace(commentID)
 	if !validCommentIdentifier(commentID) || !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) {
-		return commentMutationResponse{}, errCommentInvalid
+		return commentMutationResponse{}, commentInvalid("%s", firstNonempty(commentIdentifierProblem("the comment ID in the path", commentID), commentIdentifierProblem("the page ID in the path", target.ID)))
 	}
 	if !validCommentReactionEmoji(input.Emoji) {
 		return commentMutationResponse{}, commentInvalid("emoji is one emoji, or %q and a custom emoji's id", commentReactionCustomEmojiPrefix)

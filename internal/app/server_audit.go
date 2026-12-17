@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"strconv"
@@ -93,6 +94,7 @@ func recordServerSettingsAudit(
 		{"switcher_lists", on(current.SwitcherListsEnabled), on(next.SwitcherListsEnabled),
 			current.SwitcherListsEnabled != next.SwitcherListsEnabled},
 		{"read_log", on(current.ReadLogEnabled), on(next.ReadLogEnabled), current.ReadLogEnabled != next.ReadLogEnabled},
+		{"push_relay", on(current.PushRelayEnabled), on(next.PushRelayEnabled), current.PushRelayEnabled != next.PushRelayEnabled},
 	}
 	kept := false
 	for _, item := range changes {
@@ -118,11 +120,12 @@ func listAdministratorAuditLog(event *core.RequestEvent) error {
 	kind := strings.TrimSpace(query.Get("kind"))
 	if kind != "" && kind != administratorAuditKindAccount && kind != administratorAuditKindSettings &&
 		kind != administratorAuditKindSignIn {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the audit log type.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the audit log query.",
+			fmt.Sprintf("kind is %s, %s, %s or left out, not %.80q", administratorAuditKindAccount, administratorAuditKindSettings, administratorAuditKindSignIn, kind)))
 	}
 	at, key, ok := decodeAdministratorAuditCursor(strings.TrimSpace(query.Get("cursor")))
 	if !ok {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the list position.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the audit log query.", queryCursorProblem))
 	}
 	rows, err := queryAdministratorAuditEvents(event.App, kind, at, key, administratorAuditLimit+1)
 	if err != nil {

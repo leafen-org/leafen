@@ -350,22 +350,28 @@ func notionImportNotWholeGroups(
 			// A template the run hasn't made yet is said by its name; one made is
 			// a mention of its page, which the report says as the template
 			// (notion_migration_report_template_mentions.go).
-			where := notionMigrationReportPlace(place.PageID, place.PageTitle, text["untitledPage"])
+			// A title, a property's or view's name, as the source's words
+			// (notionMigrationReportWords).
+			where := notionMigrationReportPlace(place.PageID, notionMigrationReportWords(place.PageTitle), text["untitledPage"])
 			if place.InTemplate && place.PageID == "" {
-				where = notionImportIssuePlaceTitle(text, place.PageTitle, true)
+				where = notionImportIssuePlaceTitle(text, notionMigrationReportWords(place.PageTitle), true)
 			}
 			if place.OnItself {
 				group.Items = append(group.Items, fmt.Sprintf("%s (%d)", where, place.Count))
 				continue
 			}
-			group.Items = append(group.Items, fmt.Sprintf("%s · %s (%d)", where, notionImportIssueWhat(language, text, item, place.BlockType), place.Count))
+			group.Items = append(group.Items, fmt.Sprintf("%s · %s (%d)", where,
+				notionMigrationReportWords(notionImportIssueWhat(language, text, item, place.BlockType)), place.Count))
 		}
 		group.Total = found.Total
 	}
 	groups, claimed := []notionMigrationReportGroup{}, map[string]bool{}
 	for _, item := range tally {
 		key := notionImportIssuePlaceKey(item.Kind, item.Reason, item.Source)
-		group := notionMigrationReportGroup{Key: key, Say: notionImportNotWholeSay(language, text, item), Count: item.Count}
+		// The database a linked one shows outside the import, by its name.
+		named := item
+		named.Source = notionMigrationReportWords(item.Source)
+		group := notionMigrationReportGroup{Key: key, Say: notionImportNotWholeSay(language, text, named), Count: item.Count}
 		if found := places[key]; found != nil {
 			said(item, found, &group)
 			claimed[key] = true

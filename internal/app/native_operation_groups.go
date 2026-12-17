@@ -21,7 +21,7 @@ import (
 // keywords (native_operation_find.go). Which group each operation and tool
 // is in, its one-line summary and the few other names it goes by are data
 // kept beside the operations (native_operation_groups.json), not rules; the
-// server starts only while each group holds thirty at most
+// server starts only while each group holds forty at most
 // (native_operation_group_room.go).
 
 //go:embed native_operation_groups.json
@@ -48,8 +48,9 @@ type nativeOperationGroupsData struct {
 }
 
 // What has no place in the data: an operation added since, listed in a group
-// of its own so it is still found (and a check of the data names it), and an
-// installed app's own tools, which are the apps group's.
+// of its own so it is still found (and a check of the data names it), an
+// installed app's own tools, which are the apps group's, and a service's
+// tools, which are in the groups it gives (service_agent_tool_groups.go).
 const (
 	nativeOperationOtherGroup = "other"
 	nativeOperationAppsGroup  = "apps"
@@ -77,6 +78,9 @@ var nativeOperationGroupsParsed = sync.OnceValues(func() (nativeOperationGroupsD
 func nativeOperationGroupAbout(group nativeOperationGroupDefinition, opened bool) string {
 	if group.Name == connectionKindsGroup {
 		return connectionKindsAbout(group.About, opened)
+	}
+	if group.Name == nativeOperationAppsGroup {
+		return appsGroupAbout(group.About, opened)
 	}
 	return group.About
 }
@@ -106,11 +110,14 @@ func nativeOperationGroupEntryOf(id string) nativeOperationGroupEntry {
 func mcpToolGroupEntryOf(name string) nativeOperationGroupEntry {
 	data, err := nativeOperationGroupsParsed()
 	entry, kept := data.Tools[name]
+	service, serviceTool := findServiceAgentTool(name)
 	switch {
 	case err == nil && kept && entry.Group != "":
 		return entry
 	case mcpAppOwnTool(name):
 		entry.Group = nativeOperationAppsGroup
+	case serviceTool:
+		entry.Group = service.group
 	default:
 		entry.Group = nativeOperationOtherGroup
 	}

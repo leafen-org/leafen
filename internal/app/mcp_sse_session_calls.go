@@ -180,10 +180,7 @@ func (runtime *mcpSSESessionRuntime) servePOST(response http.ResponseWriter, req
 	handler, calls, found, stopping := runtime.take(authority, id, call)
 	switch {
 	case stopping:
-		if !turnMCPRequestAwayBusy(request) {
-			response.Header().Set("Retry-After", requestAdmissionRetryAfter)
-			writeMCPHTTPError(response, http.StatusServiceUnavailable, errorCodeServerBusy)
-		}
+		tellMCPServerStopping(response, request)
 		return
 	case !found:
 		http.Error(response, "session not found", http.StatusNotFound)

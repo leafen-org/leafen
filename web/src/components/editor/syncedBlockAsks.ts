@@ -1,10 +1,10 @@
 import { api, type SyncedBlockLocations } from "@/api";
-import type { ContentGraph, GraphBlock, GraphOperation } from "@/contentGraph";
+import type { ContentGraph, GraphBlock } from "@/contentGraph";
 import type { Session } from "@/types";
 import { confirmAction } from "../ConfirmActionDialog";
 import { blockItemText } from "./blockItemLabels";
-import { editorBlockById, editorBlockChildren } from "./editorBlockIndex";
-import { insertEditorBlock, moveEditorBlock, removeEditorBlocks } from "./editorGraphModel";
+import { editorBlockById } from "./editorBlockIndex";
+import { editorBlockMoves, insertEditorBlock, removeEditorBlocks } from "./editorGraphModel";
 import { syncedBlockSource } from "./syncedBlockModel";
 
 /** An original with more copies than this loses them instead of keeping them unsynced. */
@@ -133,17 +133,10 @@ export async function confirmSyncedOriginalsRemoval(graph: Pick<ContentGraph, "b
 export function unwrapSyncedOriginal(graph: ContentGraph, originalId: string, copiesGo = false) {
   const original = editorBlockById(graph, originalId);
   if (!original) return null;
-  let change: { graph: ContentGraph; operations: GraphOperation[] } = { graph, operations: [] };
-  const children = editorBlockChildren(graph, originalId);
-  if (children.length === 0) {
-    const line = insertEditorBlock(graph, originalId, "paragraph");
-    change = { graph: line.graph, operations: [...line.operations] };
-  }
-  for (const child of [...children].reverse()) {
-    const moved = moveEditorBlock(change.graph, child.id, original.parentId, originalId);
-    if (!moved) return null;
-    change = { graph: moved.graph, operations: [...change.operations, ...moved.operations] };
-  }
+  const moves = editorBlockMoves(graph);
+  const children = moves.children(originalId);
+  for (const child of children.reverse()) if (!moves.move(child, original.parentId, originalId)) return null;
+  const change = children.length ? moves.done() : insertEditorBlock(graph, originalId, "paragraph");
   const removed = removeEditorBlocks(change.graph, [originalId], copiesGo ? new Set([originalId]) : undefined);
   return { graph: removed.graph, operations: [...change.operations, ...removed.operations] };
 }

@@ -1,0 +1,3 @@
+/* The words counted while a document is written (LiveWordCount.tsx): a small card at the foot of the page, on its start side. */
+.live-count { position: fixed; inset-block-end: 16px; inset-inline-start: 16px; z-index: 5; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); box-shadow: 0 1px 3px var(--shade-15); font-size: 13px; pointer-events: none; }

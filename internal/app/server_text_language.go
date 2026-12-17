@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // The language Leafen writes and names things in for a person goes by one
@@ -100,12 +101,10 @@ func chosenLanguageOrEnglish(preference string) string {
 }
 
 // textLanguageOfCode is a language as the server's Korean-and-English texts
-// read it.
+// read it, by the one rule every service's mail and pushes are written by too
+// (delivery.WrittenLanguage).
 func textLanguageOfCode(code string) string {
-	if code == accountLanguageKo {
-		return accountLanguageKo
-	}
-	return accountLanguageEn
+	return delivery.WrittenLanguage(code)
 }
 
 // requestTextLanguage is the language, Korean or English, a request whose

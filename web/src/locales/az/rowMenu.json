@@ -114,6 +114,8 @@
     "deletedPageForever": "Birdəfəlik silindi",
     "legalHoldKeepsPage": "Aktiv hüquqi saxlanma bu səhifəni qoruyur, ona görə onu silmək mümkün deyil. Saxlanma ləğv edildikdən sonra onu silmək olar.",
     "couldntDeletePageForever": "Səhifə silinə bilmədi",
+    "pageGoneMeanwhile": "Bu səhifə bu arada başqa yerdə həmişəlik silindi və ya artıq onu aça bilmirsiniz.",
+    "destinationGoneMeanwhile": "Köçürdüyünüz hədəf səhifə bu arada həmişəlik silindi və ya artıq onu aça bilmirsiniz.",
     "couldntChangePageLock": "Səhifə kilidi dəyişdirilə bilmədi",
     "couldntChangeLockForMe": "Sizin üçün səhifə kilidi dəyişdirilə bilmədi",
     "copiedContents": "Səhifə məzmunu kopyalandı",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}} sprintləri qoşulub. Onları geridə qoymaq ayrıldıqdan sonra problemlərə səbəb ola bilər.",
     "sprintsAlone": "Yalnız {{name}} sil",
     "sprintsBoth": "{{name}} sprintlərini də sil"
+  },
+  "trashRows": {
+    "titleOne": "Bu element zibil qutusuna köçürülsün?",
+    "titleMany": "Bu elementlər zibil qutusuna köçürülsün?",
+    "detailOne_one": "Onun altındakı {{count}} alt element də zibil qutusuna köçürülür",
+    "detailOne_other": "Onun altındakı {{count}} alt element də zibil qutusuna köçürülür",
+    "detailMany_one": "Onların altındakı {{count}} alt element də zibil qutusuna köçürülür",
+    "detailMany_other": "Onların altındakı {{count}} alt element də zibil qutusuna köçürülür",
+    "detailUncounted": "Onun altındakı alt elementlər də zibil qutusuna köçürülür"
   },
   "phone": {
     "page": "Səhifə",

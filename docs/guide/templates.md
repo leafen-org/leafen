@@ -32,6 +32,14 @@ template makes a database, ready to use:
 | **Goals Tracker** | "Set team goals and follow their progress." | **All Goals**, **By Status**, **My Goals** (and **By Team**) |
 | **CRM** | "Track companies, their contacts and the tasks for each." | **Pipeline**, **All companies**, **All contacts**, **All Tasks**, **My Tasks** |
 
+Adding to a teamspace, the window lists last the templates the teamspace
+already holds: those its full-page databases at its top were made from (one
+renamed still counts; one moved into a page or to the trash no longer does).
+For your private pages the templates keep the order above. An empty page's
+**Database** window does the same for the place it picks, or, for a page
+inside another, lists last the templates the page it is in already holds.
+A search lists what it finds in the order above.
+
 **CRM** makes one database of three data sources, **Companies**, **Contacts**
 and **Tasks**, each related to the companies both ways: a contact's or a
 task's **Company** and a company's **Contacts** and **Tasks** show each other,

@@ -44,7 +44,7 @@ type plannedDatabaseRowNotification struct {
 	Preview      string
 	PreviewSpans string
 	// Follow has the person, put in a task's assignee, follow the task
-	// (followTaskAsAssignee) once they are told.
+	// (followTasksAsAssignee) once they are told.
 	Follow bool
 }
 
@@ -373,14 +373,13 @@ func deliverDatabaseRowNotifications(
 	}
 	titles := databaseRowPageTitles(app, uniqueStrings(toldRows))
 	projections := make([]productNotificationProjection, 0, len(plan.Items))
+	follows := []databaseTaskFollow{}
 	for _, item := range plan.Items {
 		if !told[item.UserID][databaseRowPageTarget(item.RowID)] {
 			continue
 		}
 		if item.Follow {
-			if err := followTaskAsAssignee(app, plan.WorkspaceID, item.RowID, item.UserID, time.UnixMilli(now)); err != nil {
-				return err
-			}
+			follows = append(follows, databaseTaskFollow{RowID: item.RowID, UserID: item.UserID})
 		}
 		// An untitled row stays so, named in each reader's language where shown.
 		title := titles[item.RowID]
@@ -399,6 +398,9 @@ func deliverDatabaseRowNotifications(
 			Target:     databaseRowPageTarget(item.RowID),
 			OccurredAt: now, Personal: true, ActorConnection: plan.Connection,
 		})
+	}
+	if err := followTasksAsAssignee(app, plan.WorkspaceID, follows, time.UnixMilli(now)); err != nil {
+		return err
 	}
 	for start := 0; start < len(projections); start += databaseRowNotificationBatch {
 		end := min(start+databaseRowNotificationBatch, len(projections))

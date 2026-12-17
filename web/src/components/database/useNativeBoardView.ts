@@ -15,6 +15,7 @@ import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import type { useRowContextMenu } from "./useRowContextMenu";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { rowsById } from "./presentedPages";
+import type { ViewRowsTrash } from "./cardSelection";
 
 /**
  * A database's board view: what it reads (its snapshot) and what it writes
@@ -45,7 +46,7 @@ export function useNativeBoardView(input: {
   rowMenu: ReturnType<typeof useRowContextMenu>;
   toolbarCommands: MutableRefObject<DatabaseToolbarCommands | null>;
   openRow(rowId: string, mode?: DatabaseViewOpenMode): void;
-  changeRowTrash(rowIds: string | readonly string[], trash: boolean): Promise<boolean>;
+  trashRows?: ViewRowsTrash;
   onError(error?: unknown): void;
 }) {
   const { block, source, activeView, view, properties, rows, snapshotIdentity, contextIdentity, requestGeneration, workspaceId,
@@ -78,6 +79,7 @@ export function useNativeBoardView(input: {
     filterSnapshot,
     sourceContainerId: typeof block.content.sourceContainerId === "string" ? block.content.sourceContainerId : block.id,
     propertyCellEnvironment: readOnly ? undefined : cellEnvironment,
+    sharedRowsCellEnvironment: readOnly && rows.some((row) => row.editableForMe) ? cellEnvironment : undefined,
   }), [block.content.sourceContainerId, block.id, containerPageId, contextIdentity, properties, filterSnapshot, readOnly,
     cellEnvironment, propertyValueContext, rows, currentUserId, requestGeneration, snapshotIdentity, source, subitems, view,
     workspaceId]);
@@ -86,6 +88,7 @@ export function useNativeBoardView(input: {
   // The latest of what changes every render, read when an operation runs.
   const latest = useRef(input);
   latest.current = input;
+  const trashes = Boolean(input.trashRows);
   const operations = useMemo<BoardViewOperations>(() => {
     const isCurrent = (context: BoardViewOperationContext) => {
       const now = current.current;
@@ -99,7 +102,7 @@ export function useNativeBoardView(input: {
       // A group's settings are the view settings' "그룹화", a sub-group's their "하위 그룹화".
       openGroupSettings: (_trigger, subgroup) => toolbarCommands.current?.openViewSettings(subgroup ? "subGroup" : "group"),
       ...noResults,
-      trashRows: async (ids, context) => { if (isCurrent(context) && !readOnly) await latest.current.changeRowTrash(ids, true); },
+      trashRows: trashes ? async (ids, context, going) => { if (isCurrent(context) && !readOnly) await latest.current.trashRows?.(ids, going); } : undefined,
       duplicateRows: async (ids, context, place) => isCurrent(context) && !readOnly ? tableAdapter?.duplicateRows(ids, () => isCurrent(context), activeView, place) : undefined,
       setRowProperty: (rowId, propertyId, value, context) => {
         const row = rows.find(candidate => candidate.id === rowId), property = properties.find(candidate => candidate.id === propertyId);
@@ -122,6 +125,6 @@ export function useNativeBoardView(input: {
       openRowContextMenuFromElement: rowMenu.openRowContextMenuFromElement,
       rowContextMenu: rowMenu.rowContextMenu,
     };
-  }, [activeView, boardAdapter, noResults, properties, readOnly, rowMenu, rows, source, tableAdapter, toolbarCommands, view]);
+  }, [activeView, boardAdapter, noResults, properties, readOnly, rowMenu, rows, source, tableAdapter, toolbarCommands, trashes, view]);
   return { snapshot, operations };
 }

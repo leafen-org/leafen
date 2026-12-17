@@ -14,10 +14,22 @@ import (
 // property values with its page state, each change of them a version.
 
 // beginDatabaseRowValueHistory reports whether an upsert changes an existing
-// database page's values, first keeping the page's history from before it.
-func beginDatabaseRowValueHistory(app core.App, row *graphDatabaseRow, knownNew bool) (bool, error) {
+// database page's values, first keeping the page's history from before it;
+// from what the change read of the row ahead, when it did
+// (database_rows_ahead.go).
+func beginDatabaseRowValueHistory(app core.App, row *graphDatabaseRow, knownNew bool, fact *databaseRowWriteFact) (bool, error) {
 	if knownNew || len(row.Values) == 0 {
 		return false, nil
+	}
+	if fact != nil {
+		if !fact.PageFound || fact.PageSource == "" {
+			return false, nil
+		}
+		changed, err := graphRowValuesChangeFrom(row, fact.Values)
+		if err != nil || !changed || fact.Begun {
+			return changed, err
+		}
+		return true, startPageHistoryBaseline(app, row.ID, pageHistoryConnection{})
 	}
 	var pages int
 	if err := app.DB().NewQuery(`
@@ -47,13 +59,18 @@ const pageHistoryVersionRowMade = "row_made"
 // a version of it, by versionsBy when one is named (Leafen's own upkeep,
 // content_graph_mutation_leafen_own.go) and else its writer; values whose
 // words a discussion only marked, as no edit; a page's first values, as its
-// making (pageHistoryVersionRowMade).
-func finishDatabaseRowValueHistory(app core.App, rowID, actorID, versionsBy string, changed, commentMarks, made bool) error {
+// making (pageHistoryVersionRowMade). A change that read the row ahead
+// records it with the others it read so, once they are all written (later).
+func finishDatabaseRowValueHistory(app core.App, rowID, actorID, versionsBy string, changed, commentMarks, made bool, later *databaseRowsAhead) error {
 	if !changed {
 		return nil
 	}
 	if versionsBy != "" {
 		actorID = versionsBy
+	}
+	if later != nil {
+		later.recordLater(rowID, actorID, databaseRowVersionSource(commentMarks, made))
+		return nil
 	}
 	if made {
 		return recordPageHistoryRowMadeState(app, rowID, actorID)

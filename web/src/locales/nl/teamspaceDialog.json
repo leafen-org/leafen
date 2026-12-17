@@ -52,6 +52,7 @@
     "left": "Heeft teamruimte verlaten",
     "joinedName": "Lid geworden van {{name}}",
     "leftName": "{{name}} verlaten",
+    "leftKeptByGroups": "Je bent nog steeds lid van {{name}} via de groep {{groupNames}}.",
     "duplicated": "Teamruimte gedupliceerd"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Iedereen in de workspace is lid van de standaardteamspace, dus niemand kan eruit worden verwijderd.",
     "lastOwner": "Een teamspace heeft minstens één eigenaar nodig. Maak eerst iemand anders eigenaar.",
     "defaultRequired": "Een workspace moet ten minste één standaardteamspace behouden.",
-    "conflict": "De teamspace is intussen gewijzigd. Controleer de teamspace en probeer het opnieuw."
+    "conflict": "De teamspace is intussen gewijzigd. Controleer de teamspace en probeer het opnieuw.",
+    "membersDenied": "Je kunt de leden van deze teamspace niet wijzigen. Vraag het aan een van de eigenaren.",
+    "archiveDenied": "Alleen de eigenaren van deze teamspace kunnen deze archiveren of herstellen. Vraag het aan een van hen.",
+    "defaultDenied": "Alleen de eigenaar van de workspace die deze teamspace bezit, kan deze instellen als standaardteamspace.",
+    "accessDenied": "Alleen de eigenaren van deze teamspace kunnen het toegangsniveau ervan wijzigen. Vraag het aan een van hen.",
+    "settingsDenied": "Je kunt de instellingen van deze teamspace niet wijzigen of deze verwijderen. Vraag het aan een van de eigenaren.",
+    "joinDenied": "Je kunt niet direct lid worden van deze teamspace. Vraag het aan een van de eigenaren.",
+    "requestDenied": "Deze teamspace accepteert geen verzoeken om lid te worden.",
+    "leaveDenied": "Je bent via een groep lid van deze teamspace en kunt deze daarom niet verlaten."
   },
   "memberList": {
     "search": "Leden zoeken",

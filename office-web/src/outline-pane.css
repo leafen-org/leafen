@@ -1,0 +1,36 @@
+/* A document's outline (OutlinePane.tsx), as the original's, read or edited: down the left over the stage, 280 wide —
+   its fold button, its heading and its headings on a guide line, the one at hand marked —, and when folded a round
+   button in its place. An editor's stands beside the engine's rulers (--outline-x, --outline-y) and over its ground. */
+.doc-outline { position: absolute; inset-block: var(--outline-y, 0px) 0; inset-inline-start: var(--outline-x, 0px); z-index: 2; width: 280px; overflow-y: auto; padding-block: 8px 16px; }
+.doc-outline-close { display: grid; place-items: center; width: 40px; height: 40px; margin-inline-start: 13px; border: 0; border-radius: 50%;
+  background: none; color: var(--text); cursor: pointer; }
+.doc-outline-close:hover, .doc-outline-open:hover { background: var(--hover); }
+.doc-outline h2 { margin: 6px 0 0 16px; padding: 16px 0 16px 12px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
+.doc-outline ol { margin: 0; padding: 0; list-style: none; }
+.doc-outline li { position: relative; margin-inline-start: 45px; }
+/* The guide line, 2 wide just before the words, from the first heading's middle to the last's. */
+.doc-outline li::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -2px; width: 2px; background: var(--outline-guide); }
+.doc-outline li:first-child::before { inset-block-start: 10px; }
+.doc-outline li:last-child::before { inset-block-end: 10px; }
+.doc-outline li[aria-current]::after { content: ""; position: absolute; inset-block-start: 10px; inset-inline-start: -2px; width: 2px; height: 16px; background: var(--accent); }
+.doc-outline li > button { display: block; width: 100%; padding-block: 10px; padding-inline-end: 0; border: 0; background: none; text-align: start;
+  font: inherit; font-size: 14px; line-height: 16px; color: var(--muted); white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.doc-outline li[aria-current] > button { color: var(--accent); }
+.doc-outline-none { margin: 8px 16px 0 24px; font-size: 13px; line-height: 16px; font-style: italic; color: var(--muted); }
+.doc-outline-open { position: absolute; inset-block-start: calc(var(--outline-y, 0px) + 16px); inset-inline-start: calc(var(--outline-x, 0px) + 16px);
+  z-index: 2; display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; border-radius: 50%; background: var(--outline-open); color: var(--text); cursor: pointer; }
+/* An editor's, over the engine's ground where the page has been moved from under it. */
+.doc-outline.in-editor { background: var(--engine-ground); }
+@media print { .doc-outline, .doc-outline-open, .doc-outline-column { display: none !important; } }
+/* An editor's is put away while the engine shows itself whole, and where the page is moved right of it the stage
+   round the canvas has the engine's ground. */
+.office-stage:has(> canvas:not(.crop)) > :is(.doc-outline, .doc-outline-open).in-editor { display: none; }
+.office-stage.outline-room { background: var(--engine-ground); }
+/* There the engine's ruler row over the page has its corner beside the sidebar: the sidebar covers that row too. Folded, its
+   round button stands in a column of the engine's ground as wide as the original's (OutlinePane.tsx), over the ruler moved
+   under it. */
+.office-stage.outline-room > .doc-outline.in-editor { inset-block-start: 0; padding-block-start: calc(var(--outline-y, 0px) + 8px); }
+.doc-outline-column { display: none; }
+.office-stage.outline-room > .doc-outline-column { display: block; position: absolute; inset-block: 0; inset-inline-start: var(--outline-x, 0px);
+  z-index: 2; background: var(--engine-ground); }

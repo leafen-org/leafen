@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"net/http"
@@ -17,7 +18,8 @@ import (
 // A database in a page opened alone has a share window of its own: the
 // people it is shared with on its own, each with a role to change or take away; its
 // page's people as one row, "〈page〉에 초대된 사용자 · 사용자 N명", the widest
-// role among them; and how its page is open, which it is too. Its invite
+// role among them, naming its first people and the rest as it opens; and how
+// its page is open, which it is too. Its invite
 // offers the page's roles and shares it with the person, a group of theirs or
 // their email (database_share_access.go). The page's share window routes
 // answer it, asked for the database (?database=<its ID>); its people are the
@@ -47,21 +49,21 @@ func readDatabaseShareWindow(event *core.RequestEvent, containerID string) error
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-	query := event.Request.URL.Query()
-	summary := query.Get("summary") == "1"
+	summary := event.Request.URL.Query().Get("summary") == "1"
 	app := withAccessMemo(event.App)
 	authorization, err := authorizeInlineDatabase(app, user.Id, pageID, containerID, pageAccessRoleView)
 	if err != nil {
 		return publicMutationRouteError(event, err, "state-authorization")
 	}
 	// Its shares and the people to invite are read on a window at a time, as a page's are.
-	cursors := databaseShareCursors{
-		Permission: strings.TrimSpace(query.Get("permissionCursor")), Principal: strings.TrimSpace(query.Get("principalCursor")),
+	read, err := askedShareWindowRead(event)
+	if err == nil && read.Of.Type != "" {
+		err = publicMutationRefused("permissionsOf reads a page's own share window")
 	}
-	if cursors.Permission != "" && cursors.Principal != "" {
-		return publicMutationRouteError(event, publicMutationRefused("permissionCursor and principalCursor go one at a time"), "state-cursors")
+	if err != nil {
+		return publicMutationRouteError(event, err, "state-cursors")
 	}
-	state, err := readDatabaseShareState(event.Request.Context(), app, authorization, containerID, cursors, !summary)
+	state, err := readDatabaseShareState(event.Request.Context(), app, authorization, containerID, read, !summary)
 	if err != nil {
 		return publicMutationRouteError(event, err, "state-read")
 	}
@@ -73,7 +75,7 @@ func readDatabaseShareWindow(event *core.RequestEvent, containerID string) error
 // cursor reads on the one list it names, as a page's share window does.
 func readDatabaseShareState(
 	ctx context.Context, app core.App, authorization pageAuthorization, containerID string,
-	cursors databaseShareCursors, includePrincipals bool,
+	read shareWindowRead, includePrincipals bool,
 ) (publicMutationState, error) {
 	pageID, workspaceID := authorization.Page.Id, authorization.Workspace.WorkspaceID
 	revision, err := databaseShareRevision(app, containerID)
@@ -88,7 +90,7 @@ func readDatabaseShareState(
 	}
 	manages := authorization.AccessRole >= pageAccessRoleFullAccess
 	if err := populatePublicMutationPrincipalDirectory(
-		ctx, app, authorization, cursors.Principal, includePrincipals && manages && cursors.Permission == "", &state,
+		ctx, app, authorization, read, includePrincipals && manages && read.Permission == "", &state,
 	); err != nil {
 		return publicMutationState{}, err
 	}
@@ -104,8 +106,8 @@ func readDatabaseShareState(
 	state.PublishingAllowed = options.Publishing && !teamspaceSecurity.DisablePublishing
 	state.GuestsAllowed = options.Guests && !teamspaceSecurity.DisableGuests
 	state.ExternalEmailAllowed = options.ExternalEmail && !teamspaceSecurity.DisableGuests
-	if cursors.Principal == "" {
-		if err := populateDatabaseSharePermissions(ctx, app, authorization, containerID, cursors.Permission, &state); err != nil {
+	if !read.ofInvitees() {
+		if err := populateDatabaseSharePermissions(ctx, app, authorization, containerID, read.Permission, &state); err != nil {
 			return publicMutationState{}, err
 		}
 	}
@@ -115,17 +117,9 @@ func readDatabaseShareState(
 	}
 	// Its page's people, and how it is open, for whoever reads the page; a
 	// window read on from a cursor carries its list alone.
-	if authorization.DatabaseOnly == "" && cursors == (databaseShareCursors{}) {
-		page, err := authorizePage(app, authorization.Workspace.PrincipalID, pageID, permissionWorkspaceRead)
+	if authorization.DatabaseOnly == "" && read == (shareWindowRead{}) {
+		page, holder, group, grouped, err := readDatabasePageShareRow(ctx, app, authorization)
 		if err != nil {
-			return publicMutationState{}, err
-		}
-		page.AccessRole = max(page.AccessRole, min(authorization.AccessRole, pageAccessRoleEdit))
-		holder, err := readPublicMutationState(ctx, app, page, "", "", true, false)
-		if err != nil {
-			return publicMutationState{}, err
-		}
-		if err := readDatabasePageSharePeople(ctx, app, page, &holder); err != nil {
 			return publicMutationState{}, err
 		}
 		state.WorkspaceName, state.Teamspace = holder.WorkspaceName, holder.Teamspace
@@ -134,7 +128,10 @@ func readDatabaseShareState(
 		if state.AccessOwner.PrincipalID == "" {
 			state.AccessOwner = holder.AccessOwner
 		}
-		if group, ok := databasePageShareGroup(page.Page, holder, authorization.Workspace.PrincipalID); ok {
+		// The row names its first people, as a page above's row does; the
+		// rest are read as it opens (readDatabasePageGroupPeople).
+		if grouped {
+			group.People = group.People[:min(len(group.People), publicMutationInheritedPeopleWindow)]
 			state.InheritedGroups = []publicMutationInheritedGroup{group}
 		}
 		if state.WebSharingEnabled = holder.WebSharingEnabled; state.WebSharingEnabled && holder.ShareLink != nil {
@@ -200,10 +197,11 @@ func mutateDatabaseShare(event *core.RequestEvent, containerID string) error {
 	input.Role = role
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	now := time.Now().UTC()
-	var state publicMutationState
+	var authorization pageAuthorization
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		app := withAccessMemo(txApp)
-		authorization, err := authorizeInlineDatabase(app, user.Id, pageID, containerID, pageAccessRoleFullAccess)
+		var err error
+		authorization, err = authorizeInlineDatabase(app, user.Id, pageID, containerID, pageAccessRoleFullAccess)
 		if err != nil {
 			return err
 		}
@@ -215,15 +213,21 @@ func mutateDatabaseShare(event *core.RequestEvent, containerID string) error {
 		if held != input.ExpectedRevision {
 			return errPublicMutationRevisionConflict
 		}
-		if err := applyDatabaseShare(app, authorization, containerID, input, now); err != nil {
-			return err
-		}
-		// Read afresh: the change moves what was decided before it.
-		state, err = readDatabaseShareState(event.Request.Context(), withAccessMemo(txApp), authorization, containerID, databaseShareCursors{}, false)
-		return err
+		return applyDatabaseShare(event.Request.Context(), app, authorization, containerID, input, now)
 	})
 	if err != nil {
 		return publicMutationRouteError(event, err, "mutation")
+	}
+	// Read afresh once the change is in, by whoever made it, in a read
+	// snapshot of its own: the change moves what was decided before it, and
+	// the window's people are read off the one write connection every change
+	// waits for.
+	var state publicMutationState
+	if err := runReadSnapshot(event.Request.Context(), event.App, func(readApp core.App) error {
+		state, err = readDatabaseShareState(event.Request.Context(), withAccessMemo(readApp), authorization, containerID, shareWindowRead{}, false)
+		return err
+	}); err != nil {
+		return publicMutationRouteError(event, err, "mutation-read")
 	}
 	return event.JSON(http.StatusOK, publicMutationResponse{State: state, Operation: publicMutationOperation{
 		ID: securityRandomID(), RequestID: input.RequestID, Action: input.Action, Status: publicMutationOperationCompleted,
@@ -240,7 +244,7 @@ var errDatabaseShareRole = publicMutationRefused("role is view, comment, content
 // share is given to is checked in the grant's own branch: no other change
 // names anyone, and the operation list reads a check where it sits, so one
 // made for every change would tell an agent a site's publish needs a person.
-func applyDatabaseShare(app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
+func applyDatabaseShare(ctx context.Context, app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
 	// Followed as a page's sharing is (database_share_follow.go); a grant is
 	// noted where every grant goes (grantDatabaseShare), once.
 	if input.Action != publicMutationActionGrantPermission {
@@ -264,10 +268,13 @@ func applyDatabaseShare(app core.App, authorization pageAuthorization, container
 			return publicMutationFieldRefused(publicMutationFieldPrincipalType,
 				"principalType is user, email or group: a database is shared with a person, a group or an email, not %q", input.PrincipalType)
 		}
-		return grantDatabaseShare(app, authorization, containerID, input, now)
+		return grantDatabaseShare(ctx, app, authorization, containerID, input, now)
 	case publicMutationActionUpdatePermission:
 		if shareRoleRank(role) == 0 {
 			return errDatabaseShareRole
+		}
+		if err := enforceDatabaseShareUpdate(app, authorization, containerID, input.PermissionID); err != nil {
+			return err
 		}
 		result, err := app.DB().NewQuery(`UPDATE {{leafen_database_shares}} SET [[role]]={:role},[[updated_at]]=MAX([[created_at]],{:now})
 			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
@@ -279,6 +286,29 @@ func applyDatabaseShare(app core.App, authorization pageAuthorization, container
 	default:
 		return publicMutationRefused("a database's own sharing gives, changes or takes away a share, or publishes it")
 	}
+}
+
+// enforceDatabaseShareUpdate checks a change of a database share's role as a
+// page's share's is (enforcePublicMutationPolicies): one held by someone
+// outside the organization is sharing outside it, which its data loss
+// prevention policy may keep out.
+func enforceDatabaseShareUpdate(app core.App, authorization pageAuthorization, containerID, shareID string) error {
+	held := struct {
+		Type string `db:"principal_type"`
+		ID   string `db:"principal_id"`
+	}{}
+	err := app.DB().NewQuery(`SELECT [[principal_type]],[[principal_id]] FROM {{leafen_database_shares}}
+		WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(dbx.Params{
+		"id": shareID, "containerId": containerID, "pageId": authorization.Page.Id,
+	}).One(&held)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errPublicMutationNotFound
+	}
+	if err != nil {
+		return err
+	}
+	return enforcePublicMutationDLP(app, authorization, publicMutationInput{PrincipalType: held.Type, PrincipalID: held.ID},
+		dlpOutboundExternalSharing)
 }
 
 // databaseSharePrincipal tells whom a database's own share names: a person,
@@ -303,18 +333,29 @@ func databaseShareChanged(result interface{ RowsAffected() (int64, error) }, err
 // again changes the share it has. Whom it names its callers have checked: a
 // change's input says someone of those three kinds (validatePublicMutationInput,
 // databaseSharePrincipal), and an access request's grant names its requester.
-func grantDatabaseShare(app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
+// Every grant of a database's own share — from its share window, a link put
+// in another service, an approved access request — meets here, so here it
+// passes the rules a page's share is given by (enforceShareChange): sharing
+// outside the organization, guests, who may invite them, data protection.
+// The window let anyone with full access to the database share it with
+// anyone, whatever the organization's sharing settings said.
+func grantDatabaseShare(ctx context.Context, app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
+	if input.PrincipalType == publicMutationPrincipalEmail {
+		input.PrincipalID = normalizePageShareEmail(input.PrincipalID)
+	}
+	if err := enforceShareChange(ctx, app, authorization, input); err != nil {
+		return err
+	}
 	// A request's approval gives it too, followed as the window's changes are (database_share_follow.go).
 	if err := noteDatabaseSharesChanged(app, authorization.Workspace.WorkspaceID); err != nil {
 		return err
 	}
 	switch input.PrincipalType {
 	case publicMutationPrincipalUser:
-		if err := admitAccountShareGuest(app, authorization, input.PrincipalID); err != nil {
+		if err := admitAccountShareGuest(ctx, app, authorization, input.PrincipalID); err != nil {
 			return err
 		}
 	case publicMutationPrincipalEmail:
-		input.PrincipalID = normalizePageShareEmail(input.PrincipalID)
 		if err := admitEmailShareGuest(
 			app, authorization.Workspace.Organization.OrganizationID, authorization.Workspace.WorkspaceID,
 			authorization.Workspace.PrincipalID, input.PrincipalID,
@@ -378,7 +419,7 @@ func notifyDatabaseShareInvite(
 		return err
 	}
 	title := names[containerID].Title
-	activityKey, target := pageInviteActivityPrefix+shareID, "/p/"+containerID
+	activityKey, target := pageInviteActivityPrefix+shareID, pagePathPrefix+containerID
 	if err := replaceEarlierInvite(app, authorization.Workspace.WorkspaceID, authorization.Page.Id, target, userID, activityKey, now); err != nil {
 		return err
 	}

@@ -246,7 +246,13 @@
     "replaceNamed": "替換 {{fileName}}",
     "loadFailed": "檔案載入失敗。",
     "downloadBlocked": "你的組織已封鎖檔案下載",
-    "downloadUnavailable": "無法下載"
+    "downloadUnavailable": "無法下載",
+    "saveCopyToDrive": "儲存副本至 Google 雲端硬碟",
+    "savingCopyToDrive": "正在將「{{name}}」的副本儲存至我的雲端硬碟…",
+    "savedCopyToDrive": "已將副本儲存至我的雲端硬碟",
+    "openInDrive": "在 Google 雲端硬碟中開啟",
+    "copyToDriveFailed": "無法將副本儲存至 Google 雲端硬碟。",
+    "copyToDriveNoRoom": "你的雲端硬碟空間不足，因此未儲存副本。"
   },
   "childPage": {
     "iconFailed": "無法變更頁面圖示",
@@ -584,12 +590,15 @@
     "phoneChoose": "選擇檔案"
   },
   "appBlock": {
-    "mark": "應用程式",
-    "markNamed": "應用程式 · {{app}}",
-    "markHint": "由此應用程式在獨立框架中顯示；它只能看見應用程式可讀取的此頁面內容。",
+    "mark": "頁面外掛程式",
+    "platformMark": "應用程式",
+    "markNamed": "頁面外掛程式 · {{app}}",
+    "platformMarkNamed": "應用程式 · {{app}}",
+    "markHint": "由此外掛程式在自己的框架中顯示；它只能看見此外掛程式可讀取的此頁面內容。",
+    "platformMarkHint": "由此應用程式在獨立框架中顯示；它只能看見應用程式可讀取的此頁面內容。",
     "more": "更多",
-    "loading": "正在開啟應用程式…",
-    "signedOut": "應用程式區塊不會顯示在已發布的頁面上。",
+    "loading": "正在開啟區塊…",
+    "signedOut": "此區塊不會顯示在已發布的頁面上。",
     "openInLeafen": "在 Leafen 中打開"
   },
   "blockEmpty": {

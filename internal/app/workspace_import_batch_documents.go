@@ -140,7 +140,7 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 	if job.Status != durableJobStatusQueued || payload.Phase != workspaceImportPhaseBatchUpload {
 		return r.respondWorkspaceImportBatch(event, jobID, user.Id, workspaceID, true)
 	}
-	if err := requireDataDiskRoom(event.App, incoming); err != nil {
+	if err := requireImportRoom(event.App, incoming); err != nil {
 		return writeServerDiskLow(event, "workspace-import", err)
 	}
 	key, offsets, err := stageWorkspaceImportBatchText(r.app.DataDir(), jobID, input.Documents)
@@ -269,7 +269,7 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 	if ended, err := r.endWorkspaceImportBatchPlaceGone(job, payload); err != nil || ended {
 		return err
 	}
-	going, err := r.settleWorkspaceImportBatchChildren(job, payload)
+	going, err := r.settleWorkspaceImportBatchChildren(ctx, job, payload)
 	if err != nil {
 		return err
 	}
@@ -381,7 +381,7 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 		}
 		if state == workspaceImportBatchItemFailed {
 			// Refused, it leaves no empty page.
-			if err := r.takeBackWorkspaceImportBatchEmptyPage(job, payload, item); err != nil {
+			if err := r.takeBackWorkspaceImportBatchEmptyPage(ctx, job, payload, item); err != nil {
 				return err
 			}
 		}

@@ -52,11 +52,14 @@ const workspaceSearchPassageLaterSQL = `([[projection]].[[chunked]] AND [[projec
 
 // workspaceSearchChunkPassages picks the passages of short pages indexed in
 // chunks as a look for each page did — FTS5's snippet of its first chunk
-// holding a keyword — in two looks for all of them: their matching chunks,
-// then the snippets of each page's first (2026-10-19: a look for each result
-// expanded the start of a word over the whole index each time, so a search's
-// short pages took twice its long ones). The rows are kept after the match,
-// not asked by the index, so the match is read once.
+// holding a keyword — in one look for all of them: their matching chunks,
+// each of a page's first few with its snippet, the first of each page kept,
+// and a second look only for a page whose first such chunk comes later
+// (2026-10-19: a look for each result expanded the start of a word over the
+// whole index each time, so a search's short pages took twice its long ones;
+// 2026-12-13: a second look for every page's first chunk expanded it again).
+// A page of many chunks each holding a keyword has a snippet picked in its
+// first few alone.
 func workspaceSearchChunkPassages(app core.App, chunkScope, anyTerm string, pageIDs []string) (map[string]string, error) {
 	passages := map[string]string{}
 	// A search without keywords browses: no passage holds them (2026-10-22: a
@@ -66,36 +69,44 @@ func workspaceSearchChunkPassages(app core.App, chunkScope, anyTerm string, page
 	}
 	match := chunkScope + " AND " + workspaceSearchPagesMatch(searchPageTerms(pageIDs, workspaceSearchChunkPageToken), "{body grams} : ("+anyTerm+")")
 	matched := []struct {
-		PageID string `db:"page_id"`
-		No     int    `db:"chunk_no"`
-		Row    int64  `db:"fts_row"`
+		PageID  string `db:"page_id"`
+		No      int    `db:"chunk_no"`
+		Row     int64  `db:"fts_row"`
+		Passage string `db:"passage"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[chunk]].[[page_id]], [[chunk]].[[chunk_no]], [[chunk]].[[fts_row]]
+	if err := app.DB().NewQuery(`SELECT [[chunk]].[[page_id]], [[chunk]].[[chunk_no]], [[chunk]].[[fts_row]],
+			CASE WHEN [[chunk]].[[chunk_no]] < {:firstFew} THEN snippet([[leafen_search_pages_fts]], 5, '', '', '…', 32) ELSE '' END AS [[passage]]
 		FROM {{leafen_search_pages_fts}} [[fts]]
 		CROSS JOIN {{leafen_search_chunks}} [[chunk]] ON [[chunk]].[[fts_row]] = [[fts]].[[rowid]]
-		WHERE {{leafen_search_pages_fts}} MATCH {:match}`).Bind(dbx.Params{"match": match}).All(&matched); err != nil {
+		WHERE {{leafen_search_pages_fts}} MATCH {:match}`).
+		Bind(dbx.Params{"match": match, "firstFew": workspaceSearchPassageFirstChunks}).All(&matched); err != nil {
 		return nil, err
 	}
 	type first struct {
-		no  int
-		row int64
+		no      int
+		row     int64
+		passage string
 	}
 	firsts := map[string]first{}
 	for _, chunk := range matched {
 		if seen, found := firsts[chunk.PageID]; !found || chunk.No < seen.no {
-			firsts[chunk.PageID] = first{no: chunk.No, row: chunk.Row}
+			firsts[chunk.PageID] = first{no: chunk.No, row: chunk.Row, passage: chunk.Passage}
 		}
 	}
-	if len(firsts) == 0 {
+	pageOf := map[int64]string{}
+	later := []int64{}
+	for pageID, chunk := range firsts {
+		if chunk.no < workspaceSearchPassageFirstChunks {
+			passages[pageID] = chunk.passage
+			continue
+		}
+		pageOf[chunk.row] = pageID
+		later = append(later, chunk.row)
+	}
+	if len(later) == 0 {
 		return passages, nil
 	}
-	pageOf := make(map[int64]string, len(firsts))
-	chosen := make([]int64, 0, len(firsts))
-	for pageID, chunk := range firsts {
-		pageOf[chunk.row] = pageID
-		chosen = append(chosen, chunk.row)
-	}
-	encoded, err := json.Marshal(chosen)
+	encoded, err := json.Marshal(later)
 	if err != nil {
 		return nil, err
 	}
@@ -117,6 +128,10 @@ func workspaceSearchChunkPassages(app core.App, chunkScope, anyTerm string, page
 	return passages, nil
 }
 
+// workspaceSearchPassageFirstChunks is how many of a page's first chunks the
+// one look picks a snippet in.
+const workspaceSearchPassageFirstChunks = 8
+
 func hydrateWorkspaceSearchResults(
 	app core.App,
 	authorization workspaceAuthorization,
@@ -124,6 +139,7 @@ func hydrateWorkspaceSearchResults(
 	match workspaceSearchMatch,
 	candidates []workspaceSearchCandidate,
 	tiered bool,
+	sets *workspaceSearchRowSets,
 ) ([]storedWorkspaceSearchResult, error) {
 	// The candidates were chosen already; any keyword finds them again, as a
 	// page matching only some keywords is one too (workspace_search_tiers.go).
@@ -159,6 +175,12 @@ func hydrateWorkspaceSearchResults(
 	if err != nil {
 		return nil, err
 	}
+	// So is one whose passage takes no snippet when the rows the search read
+	// of its keywords hold its row (workspace_search_row_sets.go).
+	holding, err := sets.holding(candidateIDs)
+	if err != nil {
+		return nil, err
+	}
 	// So do the databases and templates found beside them
 	// (workspace_search_databases.go).
 	entries, err := loadSearchDatabaseEntries(app, candidateIDs)
@@ -173,7 +195,8 @@ func hydrateWorkspaceSearchResults(
 		_, isItem := items[candidate.PageID]
 		// A page found by its path holds no keyword of its own to find it by.
 		tier := candidate.tier(tiered)
-		byRow := apart[candidate.PageID] || titleStart[candidate.PageID] || tier == workspaceSearchTierPath || tier == workspaceSearchTierSomePath
+		byRow := apart[candidate.PageID] || titleStart[candidate.PageID] || holding[candidate.PageID] ||
+			tier == workspaceSearchTierPath || tier == workspaceSearchTierSomePath
 		if entry, isEntry := entries[candidate.PageID]; isEntry {
 			terms, at := entryTerms[entry.Template], 0
 			if byRow {

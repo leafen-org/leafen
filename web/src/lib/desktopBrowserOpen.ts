@@ -1,6 +1,7 @@
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { activeProfileId } from "./profileRegistry";
+import { pagesAddress } from "./pagesAddressSpace.mjs";
 import { fetchRuntimeConfig } from "./runtimeConfigService";
 import { hasPublishedAddress, linkOrigin, serverOrigin, unreachedPublishedAddress } from "./serverOrigin";
 import type { Session } from "@/types";
@@ -22,11 +23,12 @@ export async function browserOrigin(): Promise<string> {
 }
 
 /**
- * How a page opens this once (desktop/local_browser.go): "app" in a window
- * of its own, "browser" in the browser, "" the way the person chose
- * (pagesWindow); the choice stays as it was.
+ * The place a path of the window's opens at on its server, once the server
+ * has answered (browserOrigin): in the form that server reads the pages'
+ * addresses in (pagesAddressSpace.mjs), the window's own address made
+ * before it first answered included.
  */
-export type OpenOnce = "" | "app" | "browser";
+const serverPlace = (path: string) => pagesAddress(path);
 
 /**
  * Opens a page of the window's server in this computer's browser, signed
@@ -40,18 +42,18 @@ export type OpenOnce = "" | "app" | "browser";
  * address with its mark for this computer on that server (the window's
  * profile), so that browser leaves the menu bar's notices to the app.
  */
-export async function openInBrowserSignedIn(session: Session, path: string, once: OpenOnce = ""): Promise<void> {
+export async function openInBrowserSignedIn(session: Session, path: string): Promise<void> {
   const origin = await browserOrigin();
   let made: { id: string; code: string } | null = null;
   try {
     made = await api.createDeviceCode(session);
   } catch (caught) {
     if (!(caught instanceof LeafenApiError) || caught.status !== 403) throw caught;
-    await call("OpenPageAt", activeProfileId(), origin, path, once);
+    await call("OpenPageAt", activeProfileId(), origin, serverPlace(path));
     return;
   }
   try {
-    await call("OpenDevicePageAt", activeProfileId(), origin, made.code, path, once);
+    await call("OpenDevicePageAt", activeProfileId(), origin, made.code, serverPlace(path));
   } catch (caught) {
     void api.cancelDeviceCode(session, made.id).catch(() => undefined);
     throw caught;
@@ -71,30 +73,26 @@ export async function serverPagesPath(): Promise<string> {
 
 /** Opens a page of the window's server in this computer's browser at browserOrigin, as signed in there already. */
 export async function openInBrowserAt(path: string): Promise<void> {
-  await call("OpenPageAt", activeProfileId(), await browserOrigin(), path, "");
+  await call("OpenPageAt", activeProfileId(), await browserOrigin(), serverPlace(path));
 }
 
 /**
- * How the app opens the window's server's pages (desktop/page_window.go):
- * whether the person chose a window of their own for them (asApp), and how
- * one opens here for this server — the app a Chromium browser installed
- * from its pages ("installed"), that browser's app window ("window"), or
- * the browser itself where no browser here makes one ("browser": a Mac with
- * Safari alone, whose File › Add to Dock makes one).
+ * Whether the pages open on the web as the app starts, in place of its
+ * window's start screen (desktop/pages_at_launch.go).
  */
-export type PagesWindowState = { asApp: boolean; way: "installed" | "window" | "browser" };
-
-async function pagesWindowCall(method: string, ...args: unknown[]): Promise<PagesWindowState> {
+export async function pagesAtLaunch(): Promise<boolean> {
   const { Call } = await import("@wailsio/runtime");
-  return await Call.ByName(`main.LocalBrowser.${method}`, ...args) as PagesWindowState;
+  return await Call.ByName("main.LocalBrowser.PagesAtLaunch") === true;
 }
 
-/** How the window's server's pages open from the app now. */
-export async function pagesWindow(): Promise<PagesWindowState> {
-  return await pagesWindowCall("PagesWindow", await browserOrigin());
+/** Whether this start of the app asks its start screen to open the pages on the web, once (desktop/pages_at_launch.go). */
+export async function takePagesAtLaunch(): Promise<boolean> {
+  const { Call } = await import("@wailsio/runtime");
+  return await Call.ByName("main.LocalBrowser.TakePagesAtLaunch") === true;
 }
 
-/** Keeps the person's choice of a window of their own for pages, and says how one opens now. */
-export async function setPagesWindow(asApp: boolean): Promise<PagesWindowState> {
-  return await pagesWindowCall("SetPagesWindow", asApp, await browserOrigin());
+/** Keeps the person's choice of the pages as the app starts, and says it as kept. */
+export async function setPagesAtLaunch(atLaunch: boolean): Promise<boolean> {
+  const { Call } = await import("@wailsio/runtime");
+  return await Call.ByName("main.LocalBrowser.SetPagesAtLaunch", atLaunch) === true;
 }

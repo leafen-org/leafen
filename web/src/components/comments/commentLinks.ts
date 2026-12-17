@@ -11,6 +11,7 @@ import { noteGoneDiscussionLink } from "./GoneDiscussionCard";
 import { unfoldAround, whenBlockDrawn } from "./foldedDiscussions";
 import { openTogglesAroundBlock } from "@/components/editor/foldedBlocks";
 import { viewsWaiting } from "@/components/editor/NativeEditorContent";
+import { replaceShownAddress } from "@/lib/screenLeaveAsks";
 import { serverUrl } from "@/lib/serverOrigin";
 import { askPageNotifyMenu, PAGE_NOTIFICATIONS_LINK } from "./pageNotifyMenuAsk";
 
@@ -41,7 +42,7 @@ function openedAtCopiedLink() {
   const address = new URL(window.location.href);
   if (address.searchParams.get("source") !== COPIED) return false;
   address.searchParams.delete("source");
-  window.history.replaceState(window.history.state, "", `${address.pathname}${address.search}${address.hash}`);
+  replaceShownAddress(`${address.pathname}${address.search}${address.hash}`);
   return true;
 }
 
@@ -70,7 +71,7 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
     async function open(inApp: boolean) {
       // The page's notification settings: its discussions, their bell's menu open (pageNotifyMenuAsk.ts).
       if (window.location.hash === PAGE_NOTIFICATIONS_LINK) {
-        window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+        replaceShownAddress(`${window.location.pathname}${window.location.search}`);
         askPageNotifyMenu(pageId);
         openComments({ pageId, all: true });
         return;

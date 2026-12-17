@@ -189,7 +189,7 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 	authority := mcpActionAuthority(event, key)
 	operation := event.Request.Method + " " + rule.path
 	request := event.Request.Method + " " + strings.TrimPrefix(event.Request.URL.RequestURI(), apiRoot)
-	if !rule.everyTime {
+	if !rule.everyTime && !key.personApp() {
 		if allowed, err := mcpServiceAllowedForHour(app, authority, "", operation); err != nil {
 			return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't ask the person.", err)
 		} else if allowed {
@@ -222,6 +222,10 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 	kind := mcpAskedKind(operation)
 	if more != nil {
 		kind = "sharing"
+	}
+	// An installed app's person is asked by the platform (person_app_asks.go).
+	if key.personApp() {
+		return askPersonApp(event, personAppPageQuestion(app, current, authority.owner(), operation, kind, preview, more))
 	}
 	ask := mcpActionAsk(app, current, authority.owner(), operation, kind, preview, authority.Agent)
 	if more != nil {

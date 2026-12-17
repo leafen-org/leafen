@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion endi bu ulanishning tokenini qabul qilmaydi. Yangi token kiriting.",
   "notionUnreachable": "Notion bilan bog‘lanib bo‘lmadi. Bu server internetga chiqa olishini tekshirib, qayta urinib ko‘ring.",
   "notionLimited": "Notion hozircha kutishni so‘radi: so‘rovlar juda ko‘p. Birozdan so‘ng qayta urinib ko‘ring.",
+  "notionLimitedWithWait": "Notion kutishni so‘radi: hozircha so‘rovlar juda ko‘p.",
+  "notionBlocked": "Notion bu ulanishning APIga kirishini to‘sib qo‘ydi va qayta urinish buni bartaraf etmaydi. Notion qo‘llab-quvvatlash xizmatiga murojaat qiling.",
   "notionFailed": "Notion so‘rovga javob bermadi. Birozdan so‘ng qayta urinib ko‘ring.",
   "cantScanRoots": "Notion ildizlarini skanerlab bo‘lmadi",
   "fileRetryFinished": "Fayl nusxalashni qayta urinish yakunlandi: {{copied}} ta nusxalandi, {{skipped}} ta o‘tkazib yuborildi.",
@@ -496,7 +498,7 @@
     "leafenCard": "Leafen’dan eksport qilingan arxivni tiklash",
     "subtitle": "Ma’lumotlaringizni fayllar yoki boshqa ilovalardan Leafen’ga olib keling",
     "toolsTitle": "Boshqa vositalardan import qilish",
-    "toolsDescription": "Ilovalar boshqa vositalardan kontentni ko‘chiradi"
+    "toolsDescription": "Sahifa plaginlari boshqa vositalardan kontentni ko‘chiradi"
   },
   "kindWindow": {
     "title": "{{name}}ni Leafen’ga import qilish",
@@ -563,7 +565,16 @@
     "toolAgain": "Qayta import qilish uchun “Boshqa vositalardan import qilish” bo‘limidagi {{name}} kartasini oching.",
     "peopleKept_one": "{{count}} ta Notion foydalanuvchisi o‘zining Notion nomini saqlab qoldi. Ularni Sozlamalar → Odamlar → Import qilingan odamlar bo‘limida a’zoga moslashtiring.",
     "peopleKept_other": "{{count}} ta Notion foydalanuvchisi o‘zining Notion nomlarini saqlab qoldi. Ularni Sozlamalar → Odamlar → Import qilingan odamlar bo‘limida a’zolarga moslashtiring.",
-    "peopleKeptOpen": "Import qilingan odamlarni ochish"
+    "peopleKeptOpen": "Import qilingan odamlarni ochish",
+    "peopleNotInvited_one": "{{count}} ta Notion odami juda ko‘p takliflar kutilayotgani uchun hali taklif qilinmagan edi va Notion nomini saqlab qoldi. Taklif qilinganlar qo‘shilgach, kutilayotgan takliflar bekor qilingach yoki administrator uning hisobini yaratgach, qayta import qilganda u taklif qilinadi.",
+    "peopleNotInvited_other": "{{count}} ta Notion odami juda ko‘p takliflar kutilayotgani uchun hali taklif qilinmagan edi va Notion nomlarini saqlab qoldi. Taklif qilinganlar qo‘shilgach, kutilayotgan takliflar bekor qilingach yoki administrator ularning hisoblarini yaratgach, qayta import qilganda qolganlari ham taklif qilinadi.",
+    "peopleNotInvitedOpen": "Kutilayotgan takliflarni ko‘rish",
+    "peopleMailLater_one": "Taklif qilingan {{count}} ta Notion odamiga taklif xati keyinroq, taxminan {{time}} atrofida yuboriladi. Ularga tezroq yetib borish uchun Sozlamalar → Odamlar bo‘limida taklif havolasini nusxalab oling.",
+    "peopleMailLater_other": "Taklif qilingan {{count}} ta Notion odamiga taklif xatlari keyinroq, navbat bilan yuboriladi; oxirgisi taxminan {{time}} atrofida. Ularga tezroq yetib borish uchun Sozlamalar → Odamlar bo‘limida taklif havolalarini nusxalab oling.",
+    "peopleMailUnsent_one": "Taklif qilingan {{count}} ta Notion odamiga taklif xati yuborilmadi. Sozlamalar → Odamlar bo‘limida taklif havolasini nusxalab, uni yetkazing.",
+    "peopleMailUnsent_other": "Taklif qilingan {{count}} ta Notion odamiga taklif xatlari yuborilmadi. Sozlamalar → Odamlar bo‘limida taklif havolalarini nusxalab, ularni yetkazing.",
+    "peopleInviteRefused_one": "{{count}} ta Notion odami bu serverning yoki o‘z tashkilotining qoidalari sababli ish maydoniga kiritilmadi. Administrator qoidalarni o‘zgartirgach, qayta import qilganda u taklif qilinadi.",
+    "peopleInviteRefused_other": "{{count}} ta Notion odami bu serverning yoki o‘z tashkilotlarining qoidalari sababli ish maydoniga kiritilmadi. Administrator qoidalarni o‘zgartirgach, qayta import qilganda ular taklif qilinadi."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "deyarli tugadi",
     "leftAbout": "Taxminan {{time}} qoldi",
     "leftAlmostDone": "Deyarli tugadi",
+    "notionWaiting": "Notion Leafendan hozircha kutishni so‘radi. U taxminan {{time}}dan keyin o‘z-o‘zidan davom etadi.",
+    "notionWaitingShort": "Notion Leafen’dan hozircha kutishni so‘radi. Tez orada o‘zi davom etadi.",
     "durationHours_one": "{{count}} soat",
     "durationHours_other": "{{count}} soat",
     "durationMinutes_one": "{{count}} daqiqa",
@@ -732,6 +745,7 @@
     "open": "Import qilingan sahifani ochish",
     "failure": {
       "provider": "Notion so‘rovni rad etdi yoki javob bermadi. Birozdan so‘ng qayta urinib ko‘ring.",
+      "providerBlocked": "Notion bu ulanishning API-kirishini bloklab qo‘ydi va qayta urinish buni ochmaydi. Notion qo‘llab-quvvatlash xizmati blokni olib tashlagach, qayta urinib ko‘ring; allaqachon ko‘chirilgan narsalar saqlanib qoladi.",
       "tokenRejected": "Notion endi ulanish tokenini qabul qilmaydi. Integratsiya tokenini qayta nusxalang (yoki yangisini yarating) va uni ulang, so‘ng qayta urinib ko‘ring; allaqachon ko‘chirilgan narsalar qoladi.",
       "connection": "Notion ulanishidan foydalanib bo‘lmaydi: integratsiya olib tashlangan yoki uning tokeni o‘zgargan. Uni qayta ulang, so‘ng qayta urinib ko‘ring.",
       "scope": "Notion ulanishga siz tanlagan sahifalarni o‘qishga ruxsat bermadi. Ularni integratsiya bilan qayta ulashing, so‘ng qayta urinib ko‘ring.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "{{name}}dan ko‘chirish",
     "stagingName": "{{name}}dan ko‘chirilmoqda",
-    "bundleRefused": "To‘plamni import qilib bo‘lmadi. Uni ilovada qaytadan yaratib ko‘ring.",
-    "bundleRefusedWhy": "To‘plamni import qilib bo‘lmadi — {{detail}}. Uni ilovada to‘g‘rilang va qaytadan yarating.",
-    "bundleUnreadable": "Ilova yaratgan to‘plam faylini o‘qib bo‘lmadi. Uni ilovada qayta yaratib ko‘ring.",
-    "bundleNotFitting": "Leafen ilova yaratgan to‘plamning ba’zi qismlarini import qila olmaydi. Uni ilovada qayta yarating; bu yordam bermasa, ilova ishlab chiqaruvchisiga xabar bering.",
+    "bundleRefused": "To‘plamni import qilib bo‘lmadi. Uni plaginda qayta yaratib ko‘ring.",
+    "bundleRefusedWhy": "To‘plamni import qilib bo‘lmadi — {{detail}}. Plaginda tuzatib, qayta yarating.",
+    "bundleUnreadable": "Plagin yaratgan to‘plam faylini o‘qib bo‘lmadi. Uni plaginda qayta yaratib ko‘ring.",
+    "bundleNotFitting": "Leafen plagin yaratgan to‘plamning ayrim qismlarini import qila olmaydi. Uni plaginda qayta yarating; bu yordam bermasa, plaginni yaratgan kishiga xabar bering.",
     "bundleStopped": "Leafen to‘plamni import qilayotganda to‘xtab qoldi. Qayta urinib ko‘ring.",
     "chooseRoot": "Ko‘chiriladigan eng yuqori sahifani tanlang",
     "again": "Yangi to‘plamdan qayta import qilinmoqda",
     "againLead": "Oxirgi rejani yana ishga tushiradi: yangi narsalar kiradi, {{name}} ichida o‘zgargan narsalar yangilanadi, bu ish maydonida siz o‘zgartirgan narsalar esa o‘z holicha qoladi.",
     "earlier": "Siz avval ham bu asbobdan bu ish maydoniga ko‘chirgansiz. Xuddi shu tarkibni yana ko‘chirsangiz, o‘sha import davom etadi; boshqa narsalar alohida ko‘chiriladi.",
     "earlierFailed": "Bu vositadan avval ko‘chirilganlarni yuklab bo‘lmadi",
+    "driveVaults": "Drayvingizdagi Obsidian omborlari",
+    "driveVaultsFailed": "Drayvingizdagi omborlarni yuklab bo‘lmadi",
+    "driveVaultsUnread_one": "Drayvingizdagi {{count}} ta omborni o‘qib bo‘lmadi",
+    "driveVaultsUnread_other": "Drayvingizdagi {{count}} ta omborni o‘qib bo‘lmadi",
+    "driveVaultGetting": "Drayvingizdan {{name}} ombori olinmoqda…",
+    "driveVaultFailed": "Drayvingizdan {{name}} omborini olib bo‘lmadi. Qayta urinish uchun uni yana tanlang.",
     "staging": {
       "place": "Import qilish uchun joy yaratilmoqda",
       "upload": "To‘plam yuklanmoqda",
       "import": "To‘plam tekshirilib, import qilinmoqda"
     },
     "stagingLead": "Tugagach, nima ko‘chirilishi haqidagi qoralama paydo bo‘ladi. Import tugagach, bu joy o‘chiriladi.",
-    "findTitle": "Boshqa ilovalarni topish",
-    "findMore": "Boshqa asboblardan ko‘chiriladigan ilovalar",
-    "findFirst": "Obsidian kabi asboblardan ko‘chiriladigan ilovalar",
+    "findTitle": "Ko‘proq plagin topish",
+    "findMore": "Boshqa vositalardan ko‘chiradigan plaginlar",
+    "findFirst": "Obsidian kabi vositalardan ko‘chiradigan plaginlar",
     "scanning": "{{name}} to‘plami o‘qilmoqda…",
     "scanContinues": "Bu oynani yopishingiz mumkin. Leafen {{name}} to‘plamini o‘qishda davom etadi; nima ko‘chirilishini ko‘rish uchun uni qayta oching.",
-    "scanFailed": "To‘plamni o‘qish to‘xtadi. Uni ilovadan qayta yuboring.",
+    "scanFailed": "To‘plamni o‘qish to‘xtadi. Uni plagindan qayta yuboring.",
     "draftLead": "Hammasi {{name}}dan kelganidek ko‘chiriladi. Nima ko‘chirilishi va qayerga tushishini tekshiring.",
     "filesSkipped_one": "{{count}} ta faylni ko‘chirib bo‘lmadi.",
     "filesSkipped_other": "{{count}} ta faylni ko‘chirib bo‘lmadi.",
@@ -868,7 +888,7 @@
       "finish": "shablonlar va qatorlar tarixini yakunlash"
     },
     "failure": {
-      "file": "{{name}}dan olingan faylni nusxalab bo‘lmadi. Qayta urinib ko‘ring; agar xatolik takrorlansa, faylni o‘tkazib yuboring va uni ilovadan qayta yuboring.",
+      "file": "{{name}}dan kelgan faylni nusxalab bo‘lmadi. Qayta urinib ko‘ring; agar bu takrorlansa, faylni qo‘shmasdan, plagindan qayta yuboring.",
       "people": "{{name}}dagi odamlarni a’zolarga moslashtirish to‘xtadi. Sozlamalar → Import bo‘limidan qayta urinib ko‘ring."
     }
   },

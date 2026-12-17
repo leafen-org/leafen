@@ -15,6 +15,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 var (
@@ -46,6 +48,7 @@ func Available(source, toolchain string) error {
 	command := exec.Command("go", "env", "GOVERSION")
 	command.Dir = source
 	command.Env = environment(toolchain)
+	commandline.NoConsoleWindow(command)
 	if output, err := command.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w: %s", err, strings.Join(strings.Fields(string(output)), " "))
 	}
@@ -58,6 +61,7 @@ func Build(source, target, toolchain string, output io.Writer) error {
 	command := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-buildmode=c-shared", "-o", target, ".")
 	command.Dir, command.Stdout, command.Stderr = source, output, output
 	command.Env = environment(toolchain)
+	commandline.NoConsoleWindow(command)
 	return command.Run()
 }
 
@@ -79,6 +83,7 @@ func Explain(source, toolchain string, buildErr error) error {
 	}
 	command := exec.Command("go", "env", "GOVERSION")
 	command.Dir, command.Env = source, environment(toolchain)
+	commandline.NoConsoleWindow(command)
 	output, err := command.Output()
 	if err != nil {
 		return nil

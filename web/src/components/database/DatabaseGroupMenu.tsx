@@ -31,7 +31,7 @@ import { useGroupListRows } from "./groupListRows";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import {
   groupOrderByHand, listedViewGroups, tableConfigAfterAllGroupsShown, tableConfigAfterGroupEye, tableConfigAfterGroupMoved, tableConfigAfterGroupShown,
-  tableGroupsWithCounts, tableHiddenGroupKeys, tableHidesEmptyGroups, tableKeptGroupKeys,
+  tableConfigAfterHideEmptyGroups, tableGroupsWithCounts, tableHiddenGroupKeys, tableHidesEmptyGroups, tableKeptGroupKeys,
 } from "./tableGroupSettingsModel";
 import { useDragReorder } from "@/lib/useDragReorder";
 import styles from "./databaseSheet";
@@ -270,7 +270,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], query, su
           <label className={`${styles.layoutRow} ${styles.layoutSwitchRow}`}>
             <span>{labels.hideEmptyGroups}</span>
             <SwitchInput data-hide-empty-groups checked={tableHidesEmptyGroups(activeView.config)}
-              onChange={(event) => update({ hideEmptyGroups: event.currentTarget.checked ? undefined : false })} />
+              onChange={(event) => replace(tableConfigAfterHideEmptyGroups(activeView.config, event.currentTarget.checked ? undefined : false, event.currentTarget.checked))} />
           </label>
         )}
         {/* A board by options shows its empty groups until asked not to, one by what cards hold hides them. */}
@@ -279,7 +279,8 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], query, su
             <span>{labels.hideEmptyGroups}</span>
             <SwitchInput data-hide-empty-groups
               checked={named ? activeView.config.hideEmptyGroups !== false : activeView.config.hideEmptyGroups === true}
-              onChange={(event) => update({ hideEmptyGroups: event.currentTarget.checked ? (named ? undefined : true) : (named ? false : undefined) })} />
+              onChange={(event) => replace(tableConfigAfterHideEmptyGroups(activeView.config,
+                event.currentTarget.checked ? (named ? undefined : true) : (named ? false : undefined), event.currentTarget.checked))} />
           </label>
         )}
         {boardLike && !named && !sortlessGroups && (
@@ -340,7 +341,8 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], query, su
                     <button type="button" className={listStyles.eye} aria-pressed={shown} disabled={chart && hiddenAsEmpty(group)}
                       aria-label={labels.toggleGroupShown(name)}
                       onClick={() => replace(chart ? tableConfigAfterGroupShown(activeView.config, group.key, !shown)
-                        : tableConfigAfterGroupEye(activeView.config, listed.map((item) => ({ key: item.key, shown: isShown(item) })), group.key, !shown))}>
+                        : tableConfigAfterGroupEye(activeView.config, listed.map((item) => ({ key: item.key, shown: isShown(item) })), group.key, !shown,
+                          !!groupProperty && tableGroupSort(activeView.config, groupProperty.type) === "manual"))}>
                       {shown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
                     </button>
                   </div>

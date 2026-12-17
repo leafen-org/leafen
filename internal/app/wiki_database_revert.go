@@ -190,6 +190,8 @@ func turnWikiRowIntoPage(app core.App, authority databaseRowPageAuthority, wikiP
 	}).Execute()
 	if err := requireOneAffected(result, err); err != nil {
 		return err
+	} else if err := pageRecordTakesNextCursor(app, authority.OwnerID, authority.RowID); err != nil {
+		return err
 	}
 	if err := keepPageRecordPublicIdentity(app, authority.WorkspaceID, authority.RowID, "page"); err != nil {
 		return err

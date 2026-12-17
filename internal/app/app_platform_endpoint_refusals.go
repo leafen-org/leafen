@@ -65,7 +65,11 @@ func (refusals *appRunRefusals) failedWait(status int) (int, bool) {
 var appStops sync.Map
 
 func init() {
-	appStopCleanups = append(appStopCleanups, func(installID string) { appStops.Store(installID, time.Now()) })
+	appStopCleanups = append(appStopCleanups, func(installID string) {
+		appStops.Store(installID, time.Now())
+		// Requests held back (Hold) go on, to be answered as a stopped app's.
+		appEndpointGates.Resume(installID)
+	})
 }
 
 func appStoppedSince(installID string, since time.Time) bool {

@@ -1,9 +1,18 @@
 import { api } from "@/api";
-import { pagesInPlaceOfRoot } from "@/lib/pagesEntrance";
-import { requestWorkspaceOpen } from "@/lib/profileRegistry";
-import { dropSignupInvitationFromAddress, withoutSignupInvitation } from "@/lib/signupInvitation";
+import { pageHref } from "@/lib/navigation";
+import { PAGES_PATH, pagesInPlaceOfRoot } from "@/lib/pagesEntrance";
+import { replaceRoute } from "@/lib/router";
+import { dropSignupInvitationFromAddress, personalInvitation, withoutSignupInvitation } from "@/lib/signupInvitation";
+import { requestWorkspaceOpen, type AskedStart } from "@/lib/startAsks";
 import type { Session } from "@/types";
-import { leaveLinkAtSignIn } from "./initialAuthEntry";
+import { isServicePlace, openServicePlace } from "./commonSignIn";
+import { leaveLinkAtSignIn, releaseSignInAddress, settleLinkLeftWhileSignedIn } from "./initialAuthEntry";
+
+/**
+ * What an invitation taken opens next: the page a page's invitation shares, a
+ * service's place, or the workspace it let the account into.
+ */
+export type TakenInvitation = { pageId?: string; workspaceId?: string; place?: string };
 
 /**
  * A guest invite link (pgl_, page_guest_links.go) taken by any account signed
@@ -12,27 +21,60 @@ import { leaveLinkAtSignIn } from "./initialAuthEntry";
  * address met "사용 권한 없음") or holds none, which takes it: the server proves the address by the link's token and lets the
  * account into what the address was invited to; an invitation by name (nin_)
  * taken by the signed-in account it names, its name holding the invitation's or held by it, which joins its workspace
- * (2026-12-02: an account on the server had no way to use one). Says where to
- * go — the page a page's invitation shares; the workspace it let the account
- * into otherwise, which the app then opens on (lib/profileRegistry.ts) — or
+ * (2026-12-02: an account on the server had no way to use one); a service's own (svi_), one to an address
+ * by the rules of an email's, a link by any account. Says where to
+ * go — the page a page's invitation shares; a service's place; the workspace it let the account
+ * into otherwise, which the app then opens on (openTakenInvitation) — or
  * null where the invitation isn't the account's, which is then said as before
  * (SignedInLinkNotice.tsx); refused hears why the take was refused, for a
  * link whose page is held a while.
  */
 export async function takeSignupInvitation(
   session: Session, token: string, refused?: (caught: unknown) => void,
-): Promise<{ pageId?: string; workspaceId?: string } | null> {
-  if (!token.startsWith("inv_") && !token.startsWith("pgl_") && !token.startsWith("nin_")) return null;
+): Promise<TakenInvitation | null> {
+  if (!personalInvitation(token)) return null;
   try {
     const taken = await api.takeSignupInvitation(session, token);
     dropSignupInvitationFromAddress();
-    // Asked for, as a switch asks: the next start opens it once the list holds it, whatever it showed before.
-    if (taken.workspaceId && !taken.pageId) requestWorkspaceOpen(taken.workspaceId);
     return taken;
   } catch (caught) {
     refused?.(caught);
     return null;
   }
+}
+
+/** Asks the start to open the workspace an invitation let the account into, where it names no page or place (lib/startAsks.ts). */
+function askForItsWorkspace(taken: TakenInvitation, start: AskedStart): void {
+  if (taken.workspaceId && !taken.pageId && !taken.place) requestWorkspaceOpen(taken.workspaceId, start);
+}
+
+/**
+ * Goes on where an invitation taken leads, the app opening again with what
+ * it let the account into: a service's place, the page it shares, or the
+ * workspace, not the page shown before.
+ */
+export function openTakenInvitation(taken: TakenInvitation): void {
+  askForItsWorkspace(taken, "next");
+  if (taken.place) {
+    openServicePlace(taken.place, true);
+    return;
+  }
+  window.location.assign(taken.pageId ? pageHref(taken.pageId)
+    : taken.workspaceId ? PAGES_PATH : `${window.location.pathname}${window.location.search}`);
+}
+
+/**
+ * An invitation left in a signed-in browser taken before its card has its
+ * turn (SignedInLinkNotice.tsx), where the question about a restored server's
+ * copies comes first: the account's own goes on to the page it leads to, which
+ * asks once, rather than asking here and again there. Says whether it went.
+ */
+export async function goOnByLeftInvitation(session: Session, token: string): Promise<boolean> {
+  const taken = await takeSignupInvitation(session, token);
+  if (!taken) return false;
+  settleLinkLeftWhileSignedIn();
+  openTakenInvitation(taken);
+  return true;
 }
 
 /**
@@ -47,12 +89,34 @@ export async function takeSignupInvitation(
  * (SignedInLinkNotice.tsx): whose it is, why it ended, or to open it again
  * once that's done (2026-11-23: signing in through a held guest link went in
  * without the page and without a word; a device code's sign-in had its card
- * only once the page was loaded again).
+ * only once the page was loaded again). One of a service's goes on at the
+ * service's place once taken; not taken, at the app's start, which says it:
+ * the service's place is a page of its own and says nothing of it.
  */
 export async function takeSignupInvitationSigningIn(session: Session, token: string, returnPath: string): Promise<string> {
-  if (await takeSignupInvitation(session, token)) return withoutSignupInvitation(returnPath);
+  const taken = await takeSignupInvitation(session, token);
+  if (taken) {
+    askForItsWorkspace(taken, "here");
+    return taken.place ?? withoutSignupInvitation(returnPath);
+  }
   leaveLinkAtSignIn({ kind: "invitation", token });
-  return returnPath;
+  return isServicePlace(returnPath) ? "/" : returnPath;
+}
+
+/**
+ * An invitation at the sign-in's or sign-up's own address, as a service's
+ * link opens, in a browser signed in already: taken at once — before the
+ * documents draw, or ask an account new to them its language — and gone on
+ * with where it leads, the service's place or the workspace, which it says
+ * (true). One that isn't this account's to take leaves the address for the
+ * start page, where it is said over the documents as any other
+ * (SignedInLinkNotice.tsx).
+ */
+export async function goOnByInvitationSignedIn(session: Session, token: string): Promise<boolean> {
+  if (await goOnByLeftInvitation(session, token)) return true;
+  releaseSignInAddress();
+  replaceRoute("/");
+  return false;
 }
 
 /**

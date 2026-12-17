@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Documente Hangul",
-    "description": "Deschide documentele Hangul (HWP și HWPX) de pe pagini pentru a le citi și edita fără Hancom Office, salvându-le în formatul lor original.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Documente Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Document Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Trusă de import",
     "description": "Mută spații și notițe din alte instrumente în Leafen prin planul și raportul migrării: Confluence, Evernote, Logseq, SiYuan, vaulturi Obsidian și exporturi Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Documente Hangul",
+    "description": "Deschide documentele Hangul (HWP și HWPX) de pe pagini pentru a le citi și edita fără Hancom Office, salvându-le în formatul lor original.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Documente Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Document Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Ce așteaptă decizia mea",
-        "description": "Solicitări care așteaptă decizia ta."
+        "description": "Cererile care așteaptă decizia persoanei, câte 50 pe rând: dă nextCursor ca cursor pentru următoarea serie."
       },
       "overview": {
         "name": "Sumar"
+      },
+      "more": {
+        "name": "Mai mult"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "E-mail",
-    "description": "Căsuța poștală de pe serverul de e-mail al organizației sau din Gmail: mesajele primite, fiecare mesaj în parte și e-mailurile pe care le trimiți după ce le aprobi — cu o notificare la fiecare e-mail nou.",
+    "description": "Cutia ta poștală de pe serverul de e-mail al organizației sau din Gmail: căsuța de recepție și celelalte foldere ale tale, fiecare mesaj și mesajele pe care le trimiți după ce le aprobi — cu o notificare când vine poștă nouă.",
     "settings": {
       "imap": {
         "name": "Server de e-mail pentru mesaje primite (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Primite",
-        "description": "Cele mai recente mesaje din căsuța poștală a persoanei."
+        "description": "Cele mai recente mesaje din căsuța de recepție a persoanei sau din alt folder al acesteia."
+      },
+      "folders": {
+        "name": "Foldere",
+        "description": "Folderele de e-mail ale persoanei — căsuța de recepție, mesajele trimise, ciornele, spam, coșul de gunoi, folderele proprii și etichetele Gmail — fiecare cu utilitatea lui aparte și cu id-ul pe care inbox și read îl primesc ca folder; un răspuns cu next conține doar o parte: trimite next înapoi ca cursor pentru restul."
       },
       "read": {
         "name": "Citește un mesaj",
-        "description": "Textul unui mesaj, marcat ca citit."
+        "description": "Textul unui mesaj din căsuța de recepție sau din alt folder, marcat ca citit."
       },
       "send": {
         "name": "Trimite e-mail",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "Drive WebDAV",
     "description": "Deschide paginile și fișierele Leafen ca dosare în Finder, Windows Explorer și Office prin WebDAV, cu un loc pentru fișierele tale și cele partajate.",
     "surfaces": {
       "importSources": {

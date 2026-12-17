@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "दाखवणारे",
     "leafen": "Leafen चे स्वतःचे",
-    "mark": "ॲप · {{app}}",
-    "unavailable": "येथे वापरता न येणारे अॅप"
+    "mark": "पृष्ठ प्लगइन · {{app}}",
+    "platformMark": "ॲप · {{app}}",
+    "unavailable": "येथे वापरता न येणारा एडिटर"
   },
   "editRowTitle": "{{title}} चे शीर्षक संपादित करा",
   "editTitle": "संपादित करा",

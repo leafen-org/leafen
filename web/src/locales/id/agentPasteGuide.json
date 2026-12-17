@@ -1,28 +1,40 @@
 {
   "region": "Cara menempelkan teks ke agen Anda",
-  "scenes": [
+  "steps": [
     {
       "title": "Salin teks",
-      "caption": "Di Leafen, “Salin teks” menyalin teks berisi kode sekali pakai untuk menghubungkan."
+      "caption": "“Salin teks” menyalin apa yang perlu Anda sampaikan kepada agen. Anda tidak perlu membacanya."
     },
     {
-      "title": "Tempel ke agen Anda",
-      "caption": "Tempelkan ke agen seperti Claude Code atau Codex, lalu tekan Enter."
+      "title": "Tempel ke obrolan",
+      "caption": "Anda menempelkannya ke obrolan dengan agen AI yang bekerja di komputer Anda, lalu mengirimkannya."
     },
     {
-      "title": "Izinkan menjalankannya",
-      "caption": "Agen menambahkan Leafen sendiri. Saat agen meminta izin menjalankan perintah, pilih “Yes”."
+      "title": "Izinkan",
+      "caption": "Saat agen bertanya apakah boleh, izinkan. Di beberapa aplikasi, tombolnya bertuliskan “Yes”."
     },
     {
       "title": "Terhubung",
-      "caption": "Jika Leafen sudah menampilkan nama agen, berarti sudah terhubung."
+      "caption": "Jika Leafen menampilkan “Terhubung” bersama nama agen Anda, berarti sudah selesai."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Saya akan terhubung ke Leafen. Pertama, saya akan menukar kode sekali pakai dengan kunci.",
-    "agentDone": "Terhubung ke Leafen. Bagaimana Anda ingin memulai: pindahkan ruang kerja Notion Anda ke sini, atau mulai dari ruang kerja kosong?",
-    "agentDoneConnected": "Terhubung ke Leafen. Anda dapat menggunakannya di percakapan ini sekarang."
+    "agentName": "Agen AI saya",
+    "agentGreeting": "Apa yang bisa saya bantu?",
+    "writeHint": "Tulis pesan",
+    "paste": "Tempel",
+    "pasted": "Hubungkan diri Anda ke Leafen saya.",
+    "agentBegins": "Saya akan terhubung ke Leafen.",
+    "agentAsks": "Bolehkah saya menambahkan Leafen?",
+    "allow": "Izinkan",
+    "allowed": "Diizinkan",
+    "agentConnected": "Terhubung ke Leafen."
   },
-  "shows": "Menempelkan teks ke agen menghubungkannya seperti ini"
+  "shows": "Menempelkan teks ke agen menghubungkannya seperti ini",
+  "tried": "Dicoba dengan aplikasi Claude (tab Code-nya), Claude Code, dan Codex.",
+  "chatOnly": {
+    "otherWays": "Aplikasi yang hanya bisa mengobrol tidak dapat terhubung sendiri: hubungkan melalui <way>“{{ways}}”</way>.",
+    "publicAddress": "Aplikasi yang hanya bisa mengobrol tidak dapat terhubung sendiri: aplikasi itu memerlukan <way>alamat publik</way> terlebih dahulu."
+  }
 }

@@ -3,7 +3,9 @@ package app
 import (
 	"cmp"
 	"context"
+	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -25,8 +27,22 @@ import (
 // same process (the apps after a restore, server_background.go) leaves what
 // it held, which is let go unwritten, its data closed, and a request on the
 // new server holds the session's use anew.
+//
+// What someone does in a form is no use noted here (requestAnswersForms), nor
+// does it renew the sign-in (auth_session_renewal.go), whose renewal is a use
+// these readers take: the last thing many do in a sitting is send an answer,
+// and the moment of it on their session would say whose an anonymous answer
+// of that moment is. The app's other requests, around it, are noted and
+// renew it as ever.
 
 const authSessionUseInterval = 5 * time.Minute
+
+// requestAnswersForms says a request is to the forms' own place, where they
+// are read, filled in and answered.
+func requestAnswersForms(request *http.Request) bool {
+	path := request.URL.Path
+	return path == apiRoot+formPath || strings.HasPrefix(path, apiRoot+formPath+"/")
+}
 
 // authSessionLastUsedSQL is a session's last use where a query reads it: the
 // written one, or its renewal or creation where none is later.
@@ -87,7 +103,7 @@ func sweepAuthSessionUses(at int64) {
 		id  string
 		use *authSessionUse
 	}
-	go func() {
+	go runGuarded(nil, "login sessions' last uses", func() {
 		due := map[core.App][]idle{}
 		authSessionUses.Range(func(id, held any) bool {
 			use := held.(*authSessionUse)
@@ -115,7 +131,7 @@ func sweepAuthSessionUses(at int64) {
 				}
 			})
 		}
-	}()
+	})
 }
 
 // writeAuthSessionUses writes, as the server stops, the last uses the

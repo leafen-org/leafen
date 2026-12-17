@@ -15,7 +15,8 @@
     "Actions": "작업",
     "TextColor": "텍스트 색상",
     "BackgroundColor": "배경 색상",
-    "Apps": "앱"
+    "Apps": "앱",
+    "Plugins": "페이지 플러그인"
   },
   "itemStatus": "{{label}}, {{total}}개 중 {{position}}번째. Enter 키를 눌러 삽입하세요.",
   "listStatus_other": "블록 명령 {{count}}개를 사용할 수 있습니다.",
@@ -26,8 +27,11 @@
   "suggested": "추천",
   "newMark": "New",
   "appMark": "앱 · {{app}}",
+  "pluginMark": "페이지 플러그인 · {{app}}",
   "appBlockDescription": "{{app}} 앱이 직접 표시하는 블록입니다.",
+  "pluginBlockDescription": "{{app}} 플러그인이 직접 표시하는 블록입니다.",
   "appActionDescription": "{{app}} 앱의 동작을 여기서 실행합니다.",
+  "pluginActionDescription": "{{app}} 플러그인의 동작을 여기서 실행합니다.",
   "betaMark": "베타",
   "searchWords": {
     "paragraph": "텍스트",

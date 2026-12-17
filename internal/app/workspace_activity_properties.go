@@ -1,9 +1,11 @@
 package app
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -17,7 +19,10 @@ import (
 // the group's ten minutes say what changed — its values before the first and
 // after the last, spelled as the page's history spells them. Its title is one,
 // "Aa 〈its name〉" over the new title (workspace_activity_title_change.go). A
-// text value keeps its formatting.
+// text value keeps its formatting. A value its history doesn't spell — a
+// relation's pages, people, files — changed when its value did: a relation
+// names the pages it gained and lost that its reader can open, as the page's
+// updates tab does (relationValueRowTitles).
 // They are its record's update, apart from its body's
 // (workspaceActivityRowPart).
 
@@ -36,6 +41,9 @@ var (
 	// The kinds whose value is drawn by the property's own options or format.
 	workspaceActivityFormattedTypes = map[string]bool{graphValueTypeSelect: true, graphValueTypeStatus: true,
 		graphValueTypeMultiSelect: true, graphValueTypeNumber: true, graphValueTypeDate: true}
+	// The kinds the history spells (pageHistoryRowValueText), compared by their
+	// words; any other by its value.
+	workspaceActivitySpelledTypes = map[string]bool{graphValueTypeCheckbox: true, graphValueTypeUniqueID: true}
 )
 
 func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row storedWorkspaceActivity) ([]workspaceActivityChange, error) {
@@ -115,8 +123,10 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 		return pageHistoryRowValueText(pageHistoryCapturedRowValue{Type: value.Type, Value: string(value.Value), Spans: string(value.Spans)}, properties[id].Config)
 	}
 	for _, id := range ids {
+		kind := properties[id].Type
 		from, to := text(before.Values, id), text(after.Values, id)
-		if from == to {
+		spelled := workspaceActivityTextTypes[kind] || workspaceActivityFormattedTypes[kind] || workspaceActivitySpelledTypes[kind]
+		if from == to && (spelled || workspaceActivityValuesSame(before.Values[id], after.Values[id])) {
 			continue
 		}
 		if hidden, err := access.hidesValue(pageID, id, after.Values); err != nil {
@@ -126,12 +136,29 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 		}
 		change := workspaceActivityChange{Kind: workspaceActivityChangeProperty, BlockID: id,
 			Text: workspaceActivityClip(properties[id].Name), Before: workspaceActivityClip(from), After: workspaceActivityClip(to),
-			PropertyType: properties[id].Type, PropertyIcon: pageHistoryRowPropertyIcon(properties[id].Config)}
+			PropertyType: kind, PropertyIcon: pageHistoryRowPropertyIcon(properties[id].Config)}
+		// A relation: its pages before and after, those its reader can open by
+		// name, drawn as the page's updates tab draws them (pageUpdateRelation).
+		if kind == graphValueTypeRelation {
+			// Its pages only put in another order are no change of them.
+			if !workspaceActivityRelationChanged(before.Values[id], after.Values[id]) {
+				continue
+			}
+			titles, err := relationValueRowTitles(app, readerID, before.Values[id], after.Values[id])
+			if err != nil {
+				return nil, err
+			}
+			change.Value, change.PreviousValue = workspaceActivityRelationIDs(after.Values[id]), workspaceActivityRelationIDs(before.Values[id])
+			change.RelationTitles = titles
+			changes = append(changes, change)
+			continue
+		}
 		// The value shown — the new one, or the old one struck when it was
 		// cleared — keeps its marks, equations and mentions, while its spans
 		// spell it whole.
+		change.Cleared = to == "" && (spelled || workspaceActivityValueEmpty(after.Values[id]))
 		shown, values := to, after.Values
-		if to == "" {
+		if change.Cleared {
 			shown, values = from, before.Values
 		}
 		// And it is drawn as the page's updates tab draws it, as its cell
@@ -140,9 +167,9 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 		// property's formats, one it replaced before it ("완료 › 진행 중",
 		// both alike); a text by its words, an added one
 		// marked.
-		if !workspaceActivityTextTypes[properties[id].Type] {
+		if !workspaceActivityTextTypes[kind] {
 			change.Value = workspaceActivityValue(values[id].Value)
-			if from != "" && to != "" {
+			if !change.Cleared && (from != "" || !spelled && !workspaceActivityValueEmpty(before.Values[id])) {
 				change.PreviousValue = workspaceActivityValue(before.Values[id].Value)
 			}
 			if workspaceActivityFormattedTypes[properties[id].Type] && json.Valid([]byte(properties[id].Config)) {
@@ -156,4 +183,67 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 		changes = append(changes, change)
 	}
 	return changes, nil
+}
+
+// workspaceActivityValueEmpty says a stored value holds nothing: none, no
+// words, an empty list.
+func workspaceActivityValueEmpty(value pageHistoryRowValue) bool {
+	var decoded any
+	if len(value.Value) == 0 || json.Unmarshal(value.Value, &decoded) != nil {
+		return true
+	}
+	switch decoded := decoded.(type) {
+	case nil:
+		return true
+	case string:
+		return decoded == ""
+	case []any:
+		return len(decoded) == 0
+	}
+	return false
+}
+
+// workspaceActivityValuesSame says two stored values hold the same, both
+// nothing alike.
+func workspaceActivityValuesSame(left, right pageHistoryRowValue) bool {
+	if workspaceActivityValueEmpty(left) || workspaceActivityValueEmpty(right) {
+		return workspaceActivityValueEmpty(left) && workspaceActivityValueEmpty(right)
+	}
+	var a, b any
+	if json.Unmarshal(left.Value, &a) != nil || json.Unmarshal(right.Value, &b) != nil {
+		return bytes.Equal(left.Value, right.Value)
+	}
+	return reflect.DeepEqual(a, b)
+}
+
+// workspaceActivityRelationIDs is a relation's stored pages, an empty list
+// for none.
+func workspaceActivityRelationIDs(value pageHistoryRowValue) workspaceActivityValue {
+	if workspaceActivityValueEmpty(value) {
+		return workspaceActivityValue(`[]`)
+	}
+	return workspaceActivityValue(value.Value)
+}
+
+// workspaceActivityRelationChanged says a relation gained or lost a page.
+func workspaceActivityRelationChanged(before, after pageHistoryRowValue) bool {
+	ids := func(value pageHistoryRowValue) map[string]bool {
+		list := []string{}
+		_ = json.Unmarshal(value.Value, &list)
+		set := make(map[string]bool, len(list))
+		for _, id := range list {
+			set[id] = true
+		}
+		return set
+	}
+	was, now := ids(before), ids(after)
+	if len(was) != len(now) {
+		return true
+	}
+	for id := range was {
+		if !now[id] {
+			return true
+		}
+	}
+	return false
 }

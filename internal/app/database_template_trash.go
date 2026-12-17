@@ -96,6 +96,8 @@ func changeDatabaseTemplateTrash(
 			return errDatabaseRowPageConflict
 		}
 		response.ContainerPageID = authority.PageID
+		// Back in its database's menu, or gone from the trash, as its page's open screens read once it is committed.
+		announceDatabaseSettingsAfterCommit(txApp, authority.PageID, authority.DataSourceID, []string{templateID})
 		if !purge {
 			state := databaseToolbarMutationState{ActorID: principalID}
 			err := setDatabaseToolbarTemplateDeleted(txApp, authority, databaseToolbarConfigMutationOperation{
@@ -153,12 +155,14 @@ func deleteDatabaseTemplatesForGood(app core.App, templateIDs []string) error {
 // trash ends, in milliseconds: the first deleted template along the expiry
 // index not in its 30 days after a deletion for good already and that no
 // legal hold keeps, a hold judged for each template up to it, not for every
-// deleted template (2026-11-18).
-var databaseTemplateTrashDueSQL = `SELECT * FROM (
+// deleted template (2026-11-18); leftOut leaves out those resting.
+func databaseTemplateTrashDueSQL(leftOut string) string {
+	return `SELECT * FROM (
 	SELECT ` + databaseTemplateTrashedAtSQL + ` + ` + strconv.FormatInt(databaseRowTrashRetention.Milliseconds(), 10) + `
 	FROM {{leafen_database_toolbar_template_state}} [[state]]
 	INDEXED BY [[idx_leafen_database_toolbar_template_state_trash_expiry]]
 	WHERE [[state]].[[deleted_at]] != '' AND ` + databaseTemplateTrashedAtSQL + ` IS NOT NULL
 		AND NOT ` + deletionHeldSQL("[[state]].[[template_id]]") + `
-		AND NOT ` + legalHoldRetainsPageSQL("[[state]].[[template_id]]", "[[state]].[[workspace_id]]") + `
+		AND NOT ` + legalHoldRetainsPageSQL("[[state]].[[template_id]]", "[[state]].[[workspace_id]]") + leftOut + `
 	ORDER BY ` + databaseTemplateTrashedAtSQL + `, [[state]].[[template_id]] LIMIT 1)`
+}

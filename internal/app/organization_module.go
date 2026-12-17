@@ -59,6 +59,25 @@ func RunWithServer(start func(), shutdown func(context.Context) error) {
 	organizationComponents = append(organizationComponents, organizationComponent{start, shutdown})
 }
 
+// RunGuardedLoop runs one of the module's runner loops as the core runs its
+// own: a defect in it is logged and the loop starts again after a rest,
+// the server going on (panic_guard.go).
+func RunGuardedLoop(ctx context.Context, app core.App, what string, done chan struct{}, loop func(context.Context, chan struct{})) {
+	runGuardedLoop(ctx, app, what, done, loop)
+}
+
+// GuardedError runs one item's work of such a loop, a defect in it logged
+// and given as the item's error: the runner goes past it as past any other.
+func GuardedError(app core.App, what string, work func() error) error {
+	return guardedError(app, what, work)
+}
+
+// RestAfterDefect is how long such an item rests before its next turn: rest,
+// or a runner's own rest after a defect.
+func RestAfterDefect(err error, rest time.Duration) time.Duration {
+	return restAfterDefect(err, rest)
+}
+
 func startOrganizationComponents() {
 	for _, component := range organizationComponents {
 		component.start()

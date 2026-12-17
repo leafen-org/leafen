@@ -103,7 +103,8 @@ export function PageLayoutSectionRow({ name, label, renaming, phone, handle, tar
   );
 }
 
-/** The box a section is named in, under its row, or over it where it would come within 12px of the window's foot. */
+/** The box a section is named in, under its row, or over it where it would come within 12px of the window's foot; by a
+ *  row the list has scrolled out of sight ("섹션 추가" adds on top), still within 12px of the window's top. */
 function SectionNameBox({ rowBox, name, returnTo, onDone, onLeave }: {
   rowBox(): DOMRect | null; name: string; returnTo: HTMLElement | null; onDone(name: string): void; onLeave(): void;
 }) {
@@ -117,7 +118,7 @@ function SectionNameBox({ rowBox, name, returnTo, onDone, onLeave }: {
   const { zIndex } = useOverlayLayer(true, { kind: "picker", ref: box, initialFocus: field, returnFocusRef: opener, onEscape: onLeave, onOutsidePress: onLeave });
   const submit = (event: FormEvent) => { event.preventDefault(); onDone(field.current?.value ?? name); };
   const spot = anchor ? {
-    top: anchor.bottom + BOX_HEIGHT > window.innerHeight - POPOVER_MARGIN ? anchor.top - BOX_HEIGHT : anchor.bottom,
+    top: Math.max(POPOVER_MARGIN, anchor.bottom + BOX_HEIGHT > window.innerHeight - POPOVER_MARGIN ? anchor.top - BOX_HEIGHT : anchor.bottom),
     left: Math.max(POPOVER_MARGIN, Math.min(anchor.left, window.innerWidth - BOX_WIDTH - POPOVER_MARGIN)),
   } : { visibility: "hidden" as const };
   return createPortal(

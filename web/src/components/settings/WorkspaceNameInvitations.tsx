@@ -4,7 +4,9 @@ import { request } from "@/apiTransport";
 import { serverUrl } from "@/lib/serverOrigin";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
+import { errorField } from "@/lib/errorField";
 import type { Session } from "@/types";
+import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import dialogCss from "./WorkspaceAddMembersDialog.module.css";
 import phoneCss from "./WorkspaceNameInvitationsPhone.module.css";
@@ -12,6 +14,7 @@ import { useCopyNotice } from "@/lib/copyNotice";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { unitsLeft } from "@/lib/serverClock";
 import { ownWords } from "@/lib/textDirection";
+import { copyParts } from "../../../../shared-web/src/copyParts";
 
 type NameInvitation = { id: string; name: string; token: string; expiresAt: number; createdAt: number; restricted?: boolean };
 
@@ -61,7 +64,7 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
   const accessRevision = useAccessRevision();
   useEffect(() => { void load(); }, [accessRevision, load]);
 
-  function copy(invitation: NameInvitation, writing?: Promise<void>) {
+  function copy(invitation: NameInvitation, writing?: Promise<boolean>) {
     // The row's button keeps its words while a toast says the link was copied.
     return notice(linkOf(invitation.token), t("inviteLinkCopied"), undefined, writing);
   }
@@ -75,21 +78,18 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
       method: "POST", body: JSON.stringify({ name: name.trim(), restricted }),
     }, session);
     // Safari lets a click copy only what it starts copying during the click,
-    // so the link still being made is handed to the clipboard as a promise.
-    let writing: Promise<void> | undefined;
-    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-      writing = navigator.clipboard.write([new ClipboardItem({
-        "text/plain": making.then((made) => new Blob([linkOf(made.token)], { type: "text/plain" })),
-      })]);
-      writing.catch(() => undefined);
-    }
+    // so the link still being made goes to the clipboard as a promise, the
+    // one way every screen puts a part still being made there (copyParts.ts).
+    const writing = copyParts({ "text/plain": making.then((made) => linkOf(made.token)) });
     try {
       const made = await making;
       setName("");
       setInvitations((current) => [...current, made]);
       await copy(made, writing);
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("nameInviteFailed")));
+      // Those by name fill a list of their own, the one below, not the people's waiting invitations.
+      setError(errorField(failure, "code") === workspaceMembershipErrorCodes.memberInvitationsFull ? t("nameInviteFull")
+        : settingsErrorMessage(failure, t("nameInviteFailed")));
     } finally {
       setBusy(false);
     }
@@ -101,7 +101,10 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
       await request<void>(`${invitationsPath(workspaceId)}/${encodeURIComponent(invitation.id)}`, { method: "DELETE" }, session);
       setInvitations((current) => current.filter((item) => item.id !== invitation.id));
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("nameInviteFailed")));
+      // One used or cancelled elsewhere meanwhile waits no more: the list as the server has it says so.
+      const status = errorField(failure, "status");
+      if (status === 404 || status === 409) await load();
+      else setError(settingsErrorMessage(failure, t("nameInviteFailed")));
     } finally {
       setBusy(false);
     }

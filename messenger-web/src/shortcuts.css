@@ -1,0 +1,15 @@
+/* The keyboard shortcuts pane, continued (after panes.css): no key found by
+   the words typed, as Slack's — a desert island and what to do. */
+.m-shortcuts-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 48px;
+  color: var(--m-text);
+  text-align: center;
+}
+.m-shortcuts-none-mark {
+  font-size: 48px;
+  line-height: 1.2;
+}

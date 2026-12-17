@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -45,7 +44,7 @@ func findRegisteredAppClient(app core.App, clientID string) (storedMCPOAuthClien
 }
 
 func registerAppRegistrationRoutes(event *core.ServeEvent) {
-	limit := apis.BodyLimit(16 << 10)
+	limit := requestBodyLimit(16 << 10)
 	event.Router.GET(apiRoot+appRegistrationListPath, listAppRegistrations)
 	event.Router.POST(apiRoot+appRegistrationCreatePath, createAppRegistration).Bind(limit)
 	event.Router.PATCH(apiRoot+appRegistrationUpdatePath, updateAppRegistration).Bind(limit)
@@ -106,7 +105,7 @@ func createAppRegistration(event *core.RequestEvent) error {
 	}
 	input := appRegistrationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeAppRegistrationInvalid, "Check the app.")
+		return apiError(event, http.StatusBadRequest, errorCodeAppRegistrationInvalid, refusalMessage("Check the app.", bodyRefusalReason("app", err)))
 	}
 	name, redirects, valid := normalizeAppRegistrationInput(input)
 	requestID := strings.TrimSpace(input.RequestID)
@@ -178,7 +177,7 @@ func updateAppRegistration(event *core.RequestEvent) error {
 	}
 	input := appRegistrationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeAppRegistrationInvalid, "Check the app.")
+		return apiError(event, http.StatusBadRequest, errorCodeAppRegistrationInvalid, refusalMessage("Check the app.", bodyRefusalReason("app", err)))
 	}
 	name, redirects, valid := normalizeAppRegistrationInput(input)
 	if !valid {

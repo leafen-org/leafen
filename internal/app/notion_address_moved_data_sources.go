@@ -139,5 +139,5 @@ func notionMovedDataSourcePath(app core.App, workspaceID, id, link string) (stri
 	if err != nil {
 		return link, err
 	}
-	return "/p/" + strings.ReplaceAll(public, "-", ""), nil
+	return pagePathPrefix + strings.ReplaceAll(public, "-", ""), nil
 }

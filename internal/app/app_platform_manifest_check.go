@@ -14,6 +14,9 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/outbound"
 )
 
 // The checks an app's manifest passes before it is kept: names and keys in
@@ -28,10 +31,8 @@ var (
 	appKeyPattern     = regexp.MustCompile(`^[a-z][a-zA-Z0-9_-]{0,47}$`)
 	appLocalePattern  = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$`)
 	appColorPattern   = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	appSecretPattern  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
 	appCategories     = []string{"work", "connectors", "mail", "data", "agents", "public", "games", "personal", "developer"}
 	appDeviceKinds    = []string{"camera", "clipboard-write", "fullscreen", "geolocation", "microphone"}
-	appDirectKinds    = []string{"connect", "font", "frame", "img", "media"}
 	appPersonAccess   = []string{"", "openedFile", "read", "content", "structure", "admin"}
 )
 
@@ -230,34 +231,7 @@ func appManifestProblems(manifest appManifest, files map[string]bool) []string {
 	for _, event := range manifest.Events {
 		eventKeys = append(eventKeys, event.Key)
 		runs("event "+event.Key, event.Worker, event.Function)
-		if len(event.Types) == 0 {
-			add("event %q names the changes it runs on", event.Key)
-		}
-		for _, kind := range event.Types {
-			if !appOneOf(kind, eventWebhookTypes) {
-				add("event %q type %q isn't one of %s", event.Key, kind, strings.Join(eventWebhookTypes, ", "))
-			}
-			if event.DataSource != "" && !strings.HasPrefix(kind, "page.") {
-				add("event %q with a dataSource runs on page changes only, not %q", event.Key, kind)
-			}
-		}
-		if (len(event.Properties) > 0 || len(event.Where) > 0) && event.DataSource == "" {
-			add("event %q properties and where need its dataSource", event.Key)
-		}
-		if len(event.Properties) > 20 || len(event.Where) > 10 {
-			add("event %q names at most 20 properties and 10 conditions", event.Key)
-		}
-		for _, condition := range event.Where {
-			set := 0
-			for _, given := range []bool{condition.Equals != nil, condition.NotEquals != nil, condition.Empty != nil} {
-				if given {
-					set++
-				}
-			}
-			if strings.TrimSpace(condition.Property) == "" || set != 1 {
-				add("event %q where: each condition names a property and one of equals, notEquals or empty", event.Key)
-			}
-		}
+		appEventProblems(event, "dataSource", add)
 	}
 	keys("event", eventKeys)
 	if realtime := manifest.Realtime; realtime != nil && (realtime.Worker != "" || realtime.Function != "") {
@@ -354,42 +328,23 @@ func appNetworkProblems(network appManifestNetwork, add func(string, ...any)) {
 			add("network.direct %q names what it is for", direct.URL)
 		}
 		for _, kind := range direct.Kinds {
-			if !appOneOf(kind, appDirectKinds) {
-				add("network.direct %q kind %q isn't one of %s", direct.URL, kind, strings.Join(appDirectKinds, ", "))
+			if !appOneOf(kind, appframe.DirectKinds) {
+				add("network.direct %q kind %q isn't one of %s", direct.URL, kind, strings.Join(appframe.DirectKinds, ", "))
 			}
 		}
 	}
 	relays := []string{}
 	for _, relay := range network.Relay {
 		relays = append(relays, relay.URL)
-		parsed, err := url.Parse(relay.URL)
-		if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" ||
-			parsed.Scheme != "https" && !(parsed.Scheme == "http" && relay.PrivateNetwork) {
-			add("network.relay %q must be an https address (http only on the private network)", relay.URL)
-		} else if reason := appUnreachableHost(parsed.Hostname()); reason != "" {
-			add("network.relay %q reaches %s, which apps may never reach, even on the private network", relay.URL, reason)
-		} else if host := parsed.Hostname(); strings.Contains(host, "*") {
-			// Only a whole first name, over a domain of two names or more: "*.example.com".
-			domain, wildcard := strings.CutPrefix(host, "*.")
-			if !wildcard || strings.Contains(domain, "*") || strings.Count(domain, ".") < 1 || relay.PrivateNetwork {
-				add("network.relay %q may start its host with \"*.\" only, over a public domain of two names or more", relay.URL)
-			}
-		}
-		for _, secret := range relay.Secrets {
-			if !appSecretPattern.MatchString(secret) {
-				add("network.relay %q secret %q must be UPPER_CASE", relay.URL, secret)
-			}
+		// The boundary the app platform's apps keep too, said the same way.
+		for _, problem := range outbound.CheckEntry(appRelayEntry(relay)) {
+			add("%s", problem)
 		}
 	}
 	for _, socket := range network.Sockets {
-		if _, setting := appSettingName(socket.Host); setting {
-			// An address the administrator sets: appSettingProblems checks it.
-			continue
-		}
-		if socket.Host == "" || strings.ContainsAny(socket.Host, "/:@ ") || socket.Port < 1 || socket.Port > 65535 {
-			add("network.sockets needs a host name and a port 1-65535")
-		} else if reason := appUnreachableHost(socket.Host); reason != "" {
-			add("network.sockets %q reaches %s, which apps may never reach, even on the private network", socket.Host, reason)
+		// An address the administrator sets is checked with the settings (appSettingProblems).
+		for _, problem := range outbound.CheckSocket(socket.Host, socket.Port) {
+			add("%s", problem)
 		}
 	}
 	oauthKeys := map[string]bool{}
@@ -398,28 +353,9 @@ func appNetworkProblems(network appManifestNetwork, add func(string, ...any)) {
 			add("network.oauth key %q is invalid or repeated", provider.Key)
 		}
 		oauthKeys[provider.Key] = true
-		if !appHTTPSURL(provider.AuthorizeURL) {
-			add("network.oauth %q authorizeUrl must be an https address", provider.Key)
-		}
-		if provider.Owner != "" && provider.Owner != "person" && provider.Owner != "app" {
-			add("network.oauth %q owner is person or app", provider.Key)
-		}
-		if len(provider.AuthorizeParams) > 8 {
-			add("network.oauth %q has at most 8 authorizeParams", provider.Key)
-		}
-		for name, value := range provider.AuthorizeParams {
-			if !appOAuthParamPattern.MatchString(name) || appOneOf(name, appOAuthOwnParams) || len(value) > 200 || strings.ContainsAny(value, "\r\n") {
-				add("network.oauth %q authorizeParams %q is not the app's to set", provider.Key, name)
-			}
-		}
-		covered := false
-		for _, relay := range relays {
-			if strings.HasPrefix(provider.TokenURL, relay) {
-				covered = true
-			}
-		}
-		if !appHTTPSURL(provider.TokenURL) || !covered {
-			add("network.oauth %q tokenUrl must be an https address under one of network.relay", provider.Key)
+		// The rest is the boundary the app platform's apps keep too, said the same way.
+		for _, problem := range outbound.CheckProvider(provider, relays) {
+			add("%s", problem)
 		}
 	}
 }
@@ -499,11 +435,7 @@ func appOneOf(value string, allowed []string) bool {
 	return false
 }
 
-var (
-	appOAuthParamPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
-	// What Leafen sets itself on a sign-in.
-	appOAuthOwnParams = []string{"response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope"}
-)
+var ()
 
 func appHTTPSURL(raw string) bool {
 	parsed, err := url.Parse(raw)

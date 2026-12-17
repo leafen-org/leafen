@@ -5,7 +5,7 @@
   "route": {
     "trash": "Papirkurv",
     "settings": "Indstillinger",
-    "apps": "Apps",
+    "apps": "Sideplugins",
     "people": "Personer",
     "noAccess": "En side, du ikke har adgang til",
     "notFound": "En side, der ikke blev fundet"

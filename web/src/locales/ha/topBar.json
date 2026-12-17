@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Wannan uwar garken ba ya aika wasiƙa, don haka a miƙa hanyar gayyata ta \"Kwafi hanyar gayyata\" a layinsu.",
     "inviteMailNoLinkDetail": "Wannan uwar garken ba shi da adireshin jama'a, don haka wasiƙar ba ta da hanyar haɗi: a miƙa ta da \"Kwafi hanyar gayyata\" a layinsu.",
     "inviteMailLimitedDetail": "An wuce iyakar wasiƙar gayyata, don haka ba a aika wasiƙa ba: a miƙa hanyar gayyata da \"Kwafi hanyar gayyata\" a layinsu.",
+    "inviteMailLaterDetail": "Imel ɗin gayyata ya wuce iyaka, don haka zai tafi daga baya, kusan {{time}}. Don isar musu da wuri, miƙa hanyar haɗin gayyata da “Kwafi hanyar haɗin gayyata” a layinsu.",
     "inviteMailFailedDetail": "Ba a iya aika wasiƙar gayyata ba, don haka a miƙa hanyar gayyata da \"Kwafi hanyar gayyata\" a layinsu."
   },
   "user": "Mai amfani",
@@ -107,7 +108,7 @@
     "unknown": "Raba ko wallafa a yanar gizo"
   },
   "landingBanner": {
-    "text": "Sabbin mambobin wurin aiki suna farawa a wannan shafi.",
+    "text": "Mutanen da ka gayyata suna fara ganin wannan shafi.",
     "change": "Canza shafi"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Yana buɗewa a wannan kwamfutar kawai; babu wanda zai gan shi tukuna.",
+    "loopback_away": "Yana buɗewa ne kawai a kwamfutar da Leafen ke gudana a kanta; har yanzu babu wanda ke ganinsa.",
     "home": "Yana buɗewa a wannan cibiyar sadarwa kawai; babu wanda ke waje zai gan shi tukuna."
   },
   "requestEdit": "Nemi damar gyara",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Ba a iya samun wannan shafin ba.",
   "editRequest_failed": "Buƙatar ba ta wuce ba. Sake gwadawa.",
   "guestInviteNeedsApproval": "Masu wurin aiki ne kaɗai za su iya gayyatar baƙi. A nemi wani mai shi ya ƙara su.",
-  "requestGuestInvite": "Nemi mai shi",
-  "guestInviteRequested": "An nemi mai shi ya gayyaci {{name}}",
+  "guestInviteRequested": "An nemi izini ga {{name}}",
   "inviteFailed": "An kasa aiwatar da gayyata",
   "inviteFailedOk": "Ok",
   "email": "Gayyata ta imel",
   "emailNotSent": "Ba a aika imel ba",
+  "emailLater": "Imel zai tafi kusan {{time}}",
   "emailNoLink": "Imel ɗin ba shi da hanyar haɗi",
   "fullAccessDescription": "Gyara, ba da shawara, yin sharhi da rabawa",
   "canEditDescription": "Gyara, ba da shawara da yin sharhi",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "A watsar da canje-canjen da ba a adana ba?",
   "discardInvite": "Ee",
   "keepInvite": "Soke",
-  "appManaged": "Manhaja ce ke sarrafa shi",
+  "appManaged": "Ana sarrafa shi da manhaja",
+  "platformManaged": "Manhaja ce ke sarrafa shi",
   "openApp": "Buɗe manhaja",
+  "platformOpen": "Buɗe manhaja",
   "copiedRestrictedPageLink": "An kwafa hanyar haɗin. Waɗanda tuni suke da damar shiga ne kawai za su iya buɗe ta.",
   "copiedPageLinkWebLinkOn": "An kwafa hanyar haɗin. Sai mutanen da suka riga suna da izini za su iya buɗe ta — don hanyar haɗin jama'a, yi amfani da Kwafa hanyar haɗi a cikin Raba.",
   "copiedPrivatePageLink": "An kwafa hanyar haɗin. Kai kaɗai ne za ka iya buɗe ta har sai ka raba shafin.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Babu haɗi da sabar",
     "body": "Raba da wallafa na iya canzawa da zarar an sake haɗa ka."
+  },
+  "splitBand": {
+    "blockMove": "Matsar da aka yi tsakanin wannan shafi da {{other}} bai yi nasara ba kuma ba a iya dawo da shi ba, don haka mai sarrafa sabar ya bar shi yadda yake.",
+    "workspaceMove": "Matsar da wannan shafi zuwa wani sararin aiki bai yi nasara ba kuma ba a iya dawo da shi ba, don haka mai sarrafa sabar ya bar shi yadda yake.",
+    "blockMoveGivenUp": "Matsar da tubalai tsakanin wannan shafi da {{other}} ya kasa, kuma ba a iya mayar da su duka ba. Tubalai sun kasance kamar haka:",
+    "blockCopyGivenUp": "Kwafa tubalai zuwa wannan shafi ya kasa, kuma ba a iya cire tubalan da aka kwafa duka ba. Waɗannan sun rage:",
+    "moveStopped": "Matsarwar ta kasa, kuma ba a iya mayar da duka ba. Har yanzu a ƙarshen {{place}}: {{parts}}",
+    "copyStopped": "Kwafin ya kasa, kuma ba a iya cire duk abin da aka kwafa ba. Har yanzu a cikin {{place}}: {{parts}}",
+    "side": "A {{place}}: {{parts}}",
+    "sideLast": "A ƙarshen {{place}}: {{parts}}",
+    "otherPage": "wani shafi",
+    "otherWorkspace": "wani sararin aiki",
+    "untitledPage": "Sabon shafi",
+    "untitledWorkspace": "Sararin aiki mara suna",
+    "databaseGroup": "{{parts}} na “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} na wani database",
+    "part": {
+      "blocks_one": "tubali {{count}}",
+      "blocks_other": "tubalai {{count}}",
+      "database": "database ɗin kansa",
+      "views_one": "kallo {{count}}",
+      "views_other": "kallaye {{count}}",
+      "properties_one": "sifa {{count}}",
+      "properties_other": "siffofi {{count}}",
+      "rows_one": "layi {{count}}",
+      "rows_other": "layuka {{count}}",
+      "databaseParts_one": "ƙarin sashe {{count}}",
+      "databaseParts_other": "ƙarin sassan {{count}}",
+      "pages": "shafukan",
+      "content": "abun cikin shafi",
+      "comments": "sharhi",
+      "databases": "rumbunan bayanai",
+      "files": "fayiloli",
+      "other": "sauran rikodi"
+    }
   }
 }

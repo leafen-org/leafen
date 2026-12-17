@@ -12,6 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/appengine"
 )
 
 // Long-running workers (docs/app-platform.md 12): a worker the manifest
@@ -25,7 +27,8 @@ import (
 // and nothing runs while the app is stopped.
 
 const (
-	appLongRunLifetime       = time.Hour
+	// A run lasts as long as the engine lets a long call run.
+	appLongRunLifetime       = appengine.MaxLongCall
 	appLongRunCallsPerMinute = 600
 	appLongRunWaitMax        = 60 * time.Second
 	appLongRunCheck          = 30 * time.Second
@@ -83,11 +86,16 @@ func appLongRunKey(installID, worker, tenancy string) string {
 }
 
 // reconcileAppLongRuns starts the runs that are due and stops those whose
-// app or workspace is gone.
+// app or workspace is gone, or all while the server holds its work.
 func reconcileAppLongRuns(app core.App, now time.Time) error {
 	installs, err := loadAppInstalls(app, "[[status]] = 'active' AND [[removed_at]] = 0", dbx.Params{})
 	if err != nil {
 		return err
+	}
+	// None runs while the server holds its work (server_work_held.go): those
+	// running stop, and they start again once it no longer does.
+	if serverWorkHeld(app) {
+		installs = nil
 	}
 	type due struct {
 		install  storedAppInstall
@@ -231,10 +239,8 @@ func runAppLongWorker(ctx context.Context, call appWorkerCall, host func(string,
 	defer conn.stop()
 	stopWatch := context.AfterFunc(ctx, conn.stop)
 	defer stopWatch()
-	return appWorkers.exchange(conn, appLongRunCallIDs.Add(1), call, host)
+	return appWorkers.exchange(conn, call, host)
 }
-
-var appLongRunCallIDs atomic.Int64
 
 // wait answers leafen_wait {ms}: a long-running worker rests up to a minute
 // and hears whether to stop.

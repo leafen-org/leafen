@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Ba a iya ƙirƙirar rumbun bayanai ba",
   "pasteRefused": "Abin da ke allon kwafi ya yi girma sosai, yana da zurfi sosai, ko kuma ba a tallafa masa ba. Ba a manna kome ba. Kwafi ƙaramin sashe sannan a sake gwadawa.",
+  "pasteTooLarge": "Ba a manna komai ba: manna ɗaya yana ɗaukar har zuwa layuka {{lines}}. Ku manna shi sassa-sassa, ko ku shigo da shi a matsayin fayil.",
+  "pasteLimits": "Duba iyakoki",
   "starter": {
     "getStarted": "Fara",
     "region": "Mafarin shafi",

@@ -31,8 +31,6 @@
     "donut": "ഡോനട്ട്",
     "number": "സംഖ്യ"
   },
-  "dateRangeDays_one": "{{count}} ദിവസം",
-  "dateRangeDays_other": "{{count}} ദിവസങ്ങൾ",
   "empty": "ശൂന്യം",
   "legend": "ചാർട്ട് ലെജൻഡ്",
   "missingProperty": "സേവ് ചെയ്ത പ്രോപ്പർട്ടി",
@@ -42,6 +40,14 @@
   "noGroupProperty": "ഇതുവരെ ചാർട്ടിൽ കാണിക്കാൻ ഒന്നുമില്ല",
   "noGroupPropertyDesc": "ഈ ചാർട്ട് ഗ്രൂപ്പ് ചെയ്യാൻ തിരഞ്ഞെടുക്കൽ, സ്റ്റാറ്റസ്, വ്യക്തി, ചെക്ക്ബോക്സ്, തീയതി, സംഖ്യ അല്ലെങ്കിൽ ടെക്സ്റ്റ് പ്രോപ്പർട്ടി ചേർക്കുക.",
   "total": "ആകെ",
+  "donutCenterNames": {
+    "sum": "ആകെ {{property}}",
+    "average": "ശരാശരി {{property}}",
+    "median": "മീഡിയൻ {{property}}",
+    "min": "കുറഞ്ഞ {{property}}",
+    "max": "കൂടിയ {{property}}",
+    "unique": "അദ്വിതീയ {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} എന്നതിൽ നിന്ന് {{aggregate}} കണക്കാക്കാനാകില്ല. അനുയോജ്യമായ ഒരു പ്രോപ്പർട്ടിയോ കണക്കുകൂട്ടലോ തിരഞ്ഞെടുക്കുക.",
   "unsupportedAggregateTitle": "ഈ ചാർട്ട് കണക്കുകൂട്ടൽ ലഭ്യമല്ല",
   "untitledProperty": "ശീർഷകമില്ലാത്തത്",
@@ -214,7 +220,7 @@
   "pictureFileName": "ചാർട്ട്",
   "editChart": "ചാർട്ട് എഡിറ്റ് ചെയ്യുക",
   "chartSettings": "ചാർട്ട് ക്രമീകരണങ്ങൾ",
-  "valueOfProperty": "{{property}} എന്നതിന്റെ {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}}ന്റെ {{aggregate}}",
   "dateBy": {
     "relative": "ആപേക്ഷികം",

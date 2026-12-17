@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul Belgeleri",
-    "description": "Sayfalardaki Hangul (HWP ve HWPX) belgelerini Hancom Office olmadan okuyup düzenlemek için açar ve kendi biçimlerinde kaydeder.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul Belgeleri",
-          "newFiles": {
-            "0": {
-              "name": "Hangul belgesi"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "İçe Aktarma Araç Kutusu",
     "description": "Diğer araçlardaki alanları ve notları, taşıma işleminin planı ve raporu aracılığıyla Leafen'e taşır: Confluence, Evernote, Logseq, SiYuan, Obsidian kasaları ve Markdown dışa aktarımları.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API belirteci"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul Belgeleri",
+    "description": "Sayfalardaki Hangul (HWP ve HWPX) belgelerini Hancom Office olmadan okuyup düzenlemek için açar ve kendi biçimlerinde kaydeder.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul Belgeleri",
+          "newFiles": {
+            "0": {
+              "name": "Hangul belgesi"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Onayımı bekleyenler",
-        "description": "Karar vermenizi bekleyen talepler."
+        "description": "Kişinin karar vermesini bekleyen istekler, her seferinde 50 adet: sonraki için nextCursor değerini cursor olarak verin."
       },
       "overview": {
         "name": "Genel bakış"
+      },
+      "more": {
+        "name": "Daha fazla"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Posta",
-    "description": "Kuruluşunuzun posta sunucusundaki veya Gmail'deki posta kutunuz: gelen kutusu, her ileti ve onayladıktan sonra gönderdiğiniz postalar — yeni posta geldiğinde bir bildirimle.",
+    "description": "Kuruluşunuzun posta sunucusundaki veya Gmail'deki posta kutunuz: gelen kutusu ve diğer klasörleriniz, her ileti, onayladıktan sonra gönderdiğiniz postalar ve yeni posta geldiğinde bildirim.",
     "settings": {
       "imap": {
         "name": "Gelen posta sunucusu (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Gelen kutusu",
-        "description": "Kişinin gelen kutusundaki en yeni iletiler."
+        "description": "Kişinin gelen kutusundaki veya başka bir klasöründeki en yeni iletiler."
+      },
+      "folders": {
+        "name": "Klasörler",
+        "description": "Kişinin posta klasörleri — gelen kutusu, gönderilmiş postalar, taslaklar, spam, çöp kutusu, kendi klasörleri ve Gmail etiketleri — her biri kendi özel kullanımı ve inbox ile read'in folder olarak aldığı kimlikle birlikte; next içeren bir yanıt yalnızca bir kısmını içerir: kalanlar için next değerini cursor olarak geri verin."
       },
       "read": {
         "name": "Bir ileti oku",
-        "description": "Bir iletinin metnini okur ve okundu olarak işaretler."
+        "description": "Gelen kutusundan veya başka bir klasörden bir iletinin metnini alır ve okundu olarak işaretler."
       },
       "send": {
         "name": "E-posta gönder",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Sürücü",
+    "name": "WebDAV sürücüsü",
     "description": "Leafen'in sayfalarını ve dosyalarını WebDAV üzerinden Finder, Windows Gezgini ve Office'te klasör olarak açar; kendi dosyalarınız ve paylaşılan dosyalar için de yer sunar.",
     "surfaces": {
       "importSources": {

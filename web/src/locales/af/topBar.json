@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Hierdie bediener stuur geen e-pos nie, so gee die uitnodigingskakel deur met \"Kopieer uitnodigingskakel\" in hulle ry.",
     "inviteMailNoLinkDetail": "Hierdie bediener het geen publieke adres nie, so die e-pos het geen skakel nie: gee dit deur met \"Kopieer uitnodigingskakel\" in hulle ry.",
     "inviteMailLimitedDetail": "Die limiet vir uitnodigings-e-pos is oorskry, so geen e-pos is gestuur nie: gee die uitnodigingskakel deur met \"Kopieer uitnodigingskakel\" in hulle ry.",
+    "inviteMailLaterDetail": "Die uitnodigings-e-pos is oor die limiet, so die e-pos word later gestuur, omstreeks {{time}}. Om hulle gouer te bereik, gee die uitnodigingskakel deur met “Kopieer uitnodigingskakel” in hul ry.",
     "inviteMailFailedDetail": "Die uitnodigings-e-pos kon nie gestuur word nie, so gee die uitnodigingskakel deur met \"Kopieer uitnodigingskakel\" in hulle ry."
   },
   "user": "Gebruiker",
@@ -107,7 +108,7 @@
     "unknown": "Deel of publiseer op die web"
   },
   "landingBanner": {
-    "text": "Nuwe werkruimtelede begin op hierdie bladsy",
+    "text": "Die mense wat jy uitnooi, sien hierdie bladsy eerste",
     "change": "Verander bladsy"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Maak net op hierdie rekenaar oop; niemand anders sien dit nog nie.",
+    "loopback_away": "Dit open net op die rekenaar waarop Leafen loop; niemand anders sien dit nog nie.",
     "home": "Maak net op hierdie netwerk oop; niemand buite sien dit nog nie."
   },
   "requestEdit": "Versoek redigeertoegang",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Kon nie hierdie bladsy vind nie.",
   "editRequest_failed": "Die versoek het nie deurgegaan nie. Probeer weer.",
   "guestInviteNeedsApproval": "Slegs werkruimte-eienaars kan gaste nooi. Vra 'n eienaar om hulle by te voeg.",
-  "requestGuestInvite": "Vra 'n eienaar",
-  "guestInviteRequested": "Het 'n eienaar gevra om {{name}} te nooi",
+  "guestInviteRequested": "Het toegang vir {{name}} versoek",
   "inviteFailed": "Kon nie die uitnodiging verwerk nie",
   "inviteFailedOk": "OK",
   "email": "Per e-pos genooi",
   "emailNotSent": "Geen e-pos gestuur nie",
+  "emailLater": "E-pos gaan omstreeks {{time}} uit",
   "emailNoLink": "E-pos het geen skakel nie",
   "fullAccessDescription": "Wysig, stel voor, lewer kommentaar en deel",
   "canEditDescription": "Wysig, stel voor en lewer kommentaar",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "Gooi jou onbewaarde wysigings weg?",
   "discardInvite": "Ja",
   "keepInvite": "Kanselleer",
-  "appManaged": "Bestuur deur die app",
-  "openApp": "Maak app oop",
+  "appManaged": "Bestuur deur die inprop",
+  "platformManaged": "Bestuur deur die app",
+  "openApp": "Open inprop",
+  "platformOpen": "Maak app oop",
   "copiedRestrictedPageLink": "Skakel gekopieer. Net mense wat reeds toegang het, kan dit oopmaak.",
   "copiedPageLinkWebLinkOn": "Skakel gekopieer. Net mense wat reeds toegang het, kan dit oopmaak — gebruik Kopieer skakel in Deel vir die openbare skakel.",
   "copiedPrivatePageLink": "Skakel gekopieer. Net jy kan dit oopmaak totdat jy die bladsy deel.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Geen verbinding met die bediener nie",
     "body": "Deel en publiseer kan verander sodra jy weer gekoppel is."
+  },
+  "splitBand": {
+    "blockMove": "'n Verskuiwing tussen hierdie bladsy en {{other}} het misluk en kon nie omgekeer word nie, so die bediener se administrateur het dit gelaat soos dit was.",
+    "workspaceMove": "Die verskuiwing van hierdie bladsy na 'n ander werkruimte het misluk en kon nie omgekeer word nie, so die bediener se administrateur het dit gelaat soos dit was.",
+    "blockMoveGivenUp": "Die verskuiwing van blokke tussen hierdie bladsy en {{other}} het misluk, en nie almal kon teruggeplaas word nie. Die blokke het so gebly:",
+    "blockCopyGivenUp": "Die kopiëring van blokke na hierdie bladsy het misluk, en nie al die gekopieerde blokke kon verwyder word nie. Dié het gebly:",
+    "moveStopped": "Die verskuiwing het misluk, en nie alles kon teruggeplaas word nie. Steeds aan die einde van {{place}}: {{parts}}",
+    "copyStopped": "Die kopiëring het misluk, en nie alles wat gekopieer is, kon verwyder word nie. Steeds in {{place}}: {{parts}}",
+    "side": "In {{place}}: {{parts}}",
+    "sideLast": "Aan die einde van {{place}}: {{parts}}",
+    "otherPage": "nog 'n bladsy",
+    "otherWorkspace": "nog 'n werkruimte",
+    "untitledPage": "Nuwe bladsy",
+    "untitledWorkspace": "Naamlose werkruimte",
+    "databaseGroup": "{{parts}} van “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} van 'n databasis",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_other": "{{count}} blokke",
+      "database": "die databasis self",
+      "views_one": "{{count}} aansig",
+      "views_other": "{{count}} aansigte",
+      "properties_one": "{{count}} eienskap",
+      "properties_other": "{{count}} eienskappe",
+      "rows_one": "{{count}} ry",
+      "rows_other": "{{count}} rye",
+      "databaseParts_one": "{{count}} ander deel",
+      "databaseParts_other": "{{count}} ander dele",
+      "pages": "die bladsye",
+      "content": "bladsyinhoud",
+      "comments": "kommentaar",
+      "databases": "databasisse",
+      "files": "lêers",
+      "other": "ander rekords"
+    }
   }
 }

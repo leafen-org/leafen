@@ -1,0 +1,20 @@
+/* Share with its quick things, and the mark of a file people outside can open (ShareButton.tsx). */
+.share-split { display: inline-flex; flex: none; gap: 1px; }
+/* Tonal, as the original editors' Share and its arrow. */
+.share-split > .pill.primary { background: var(--share); color: var(--share-ink); font-weight: 500; }
+.share-split > .pill:first-child { position: relative; padding-right: 12px; border-radius: 20px 0 0 20px; }
+.share-split > .share-more { padding: 8px 10px 8px 8px; border-radius: 0 20px 20px 0; }
+/* In a narrower window the picture alone, round, its quick things in the share window and the File menu, as the original's. */
+@media (max-width: 800px) {
+  .share-word, .share-split > .share-more { display: none; }
+  .share-split > .pill:first-child { justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 20px; }
+}
+.share-dot { position: absolute; top: 2px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--share); }
+.outside-mark { position: relative; display: inline-flex; flex: none; }
+.outside-mark > button { padding: 1px 8px; border-radius: 4px; background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 500; }
+.outside-away { position: fixed; inset: 0; z-index: 20; }
+.outside-said {
+  position: absolute; z-index: 21; top: calc(100% + 8px); left: 0; display: grid; gap: 8px; justify-items: start; width: 320px; padding: 16px; border-radius: 8px;
+  background: var(--panel, var(--bg)); box-shadow: 0 2px 6px var(--scrim); font-size: 14px; line-height: 20px;
+}
+.outside-said .link-button { justify-self: end; color: var(--accent); font-weight: 500; }

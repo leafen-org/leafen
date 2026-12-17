@@ -3,13 +3,11 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"net"
-	"regexp"
-	"strconv"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // Addresses the administrator sets: an
@@ -19,16 +17,7 @@ import (
 // administrator gives it when installing or later, and only then does the
 // socket open, to that address alone, through the same checks as any other.
 
-const (
-	appSettingTypeAddress = "address"
-	appSettingValueRunes  = 255
-)
-
-var (
-	appSettingPlaceholder = regexp.MustCompile(`^\{\{setting:([a-z][a-zA-Z0-9_-]{0,47})\}\}$`)
-	appSettingHostPattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$`)
-	errAppSettingValue    = errors.New("an address is a host name or IP address with an optional port")
-)
+const appSettingTypeAddress = "address"
 
 type appManifestSetting struct {
 	Key  string            `json:"key"`
@@ -37,15 +26,6 @@ type appManifestSetting struct {
 	Help map[string]string `json:"help,omitempty"`
 	// The port an address without one uses.
 	DefaultPort int `json:"defaultPort,omitzero"`
-}
-
-// appSettingName is the setting a value names as {{setting:KEY}}.
-func appSettingName(value string) (string, bool) {
-	match := appSettingPlaceholder.FindStringSubmatch(strings.TrimSpace(value))
-	if match == nil {
-		return "", false
-	}
-	return match[1], true
 }
 
 func appSettingProblems(manifest appManifest, add func(string, ...any)) {
@@ -66,7 +46,7 @@ func appSettingProblems(manifest appManifest, add func(string, ...any)) {
 		declared[setting.Key] = setting
 	}
 	for _, socket := range manifest.Network.Sockets {
-		key, named := appSettingName(socket.Host)
+		key, named := outbound.SettingName(socket.Host)
 		if !named {
 			continue
 		}
@@ -77,27 +57,6 @@ func appSettingProblems(manifest appManifest, add func(string, ...any)) {
 			add("network.sockets with {{setting:%s}} takes its port from the setting; leave port out", key)
 		}
 	}
-}
-
-// parseAppSettingAddress reads "host" or "host:port" ("[v6]:port").
-func parseAppSettingAddress(value string, defaultPort int) (string, int, error) {
-	value = strings.TrimSpace(value)
-	host, port := value, defaultPort
-	if strings.HasPrefix(value, "[") || strings.Count(value, ":") == 1 {
-		parsedHost, parsedPort, err := net.SplitHostPort(value)
-		if err != nil {
-			return "", 0, errAppSettingValue
-		}
-		number, err := strconv.Atoi(parsedPort)
-		if err != nil || number < 1 || number > 65535 {
-			return "", 0, errAppSettingValue
-		}
-		host, port = parsedHost, number
-	}
-	if ip := net.ParseIP(host); ip == nil && !appSettingHostPattern.MatchString(host) || len(value) > appSettingValueRunes {
-		return "", 0, errAppSettingValue
-	}
-	return strings.ToLower(host), port, nil
 }
 
 // loadAppSettingValues reads what the administrator set for an install.
@@ -133,7 +92,7 @@ func appManifestWithSettings(manifest appManifest, values map[string]string) app
 	}
 	sockets := make([]appManifestSocket, 0, len(manifest.Network.Sockets))
 	for _, socket := range manifest.Network.Sockets {
-		key, named := appSettingName(socket.Host)
+		key, named := outbound.SettingName(socket.Host)
 		if !named {
 			sockets = append(sockets, socket)
 			continue
@@ -142,7 +101,7 @@ func appManifestWithSettings(manifest appManifest, values map[string]string) app
 		if !ok {
 			continue
 		}
-		host, port, err := parseAppSettingAddress(values[key], setting.DefaultPort)
+		host, port, err := outbound.ParseSettingAddress(values[key], setting.DefaultPort)
 		if err != nil {
 			sockets = append(sockets, appManifestSocket{Setting: key, TLS: socket.TLS, Unset: true})
 			continue

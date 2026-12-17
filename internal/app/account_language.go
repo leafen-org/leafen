@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -84,13 +85,14 @@ func saveAccountLanguage(event *core.RequestEvent) error {
 	}
 	var input accountLanguagePreferenceInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeAccountLanguageInvalid, "Check the language setting.")
+		return apiError(event, http.StatusBadRequest, errorCodeAccountLanguageInvalid, refusalMessage("Check the language setting.", bodyRefusalReason("language setting", err)))
 	}
 	if input.LanguagePreference == "" {
 		return refuseMissingInput(event, errorCodeAccountLanguageInvalid, "languagePreference", "a language code such as ko or en, or system to follow the device.")
 	}
 	if _, allowed := supportedAccountLanguagePreferences[input.LanguagePreference]; !allowed {
-		return apiError(event, http.StatusBadRequest, errorCodeAccountLanguageInvalid, "Check the language setting.")
+		return apiError(event, http.StatusBadRequest, errorCodeAccountLanguageInvalid, refusalMessage("Check the language setting.",
+			fmt.Sprintf("languagePreference is system or one of the languages Leafen has (%s), not %.80q", graphNamesList(supportedAccountLanguagePreferences), input.LanguagePreference)))
 	}
 
 	err := event.App.RunInTransaction(func(txApp core.App) error {

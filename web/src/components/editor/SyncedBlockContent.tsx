@@ -14,8 +14,10 @@ import { SyncedBlockPlaces } from "./SyncedBlockPlaces";
 import { SyncedOriginalEditor } from "./SyncedOriginalEditor";
 import { SyncedOriginalGone } from "./SyncedOriginalGone";
 import { SyncedPageCopy } from "./SyncedPageCopy";
+import { syncedOriginalPlace } from "./syncedOriginalPlace";
 import styles from "./editorStyles.generated.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 /** What the block menu and the synced block's own buttons do. */
 export function syncedBlockActions(adapter: NativeEditorGraphAdapter) {
@@ -146,7 +148,7 @@ export function SyncedBlockContent({ adapter, block, engineContent, caretInside 
       {/* A press on it keeps the focus where it is: the editor losing it took
           the caret out of the block, which put the toolbar away under the
           press, and the press fell on the line under it (2026-11-15). */}
-      <div className={styles.syncedToolbar} contentEditable={false} role="toolbar" aria-label={blockItemText(source.copy ? "synced.copy" : "synced.block")}
+      <div ref={fadesWhileTyping} className={styles.syncedToolbar} contentEditable={false} role="toolbar" aria-label={blockItemText(source.copy ? "synced.copy" : "synced.block")}
         onMouseDown={(event) => event.preventDefault()}>
         <SyncedBlockPlaces adapter={adapter} block={block} active={focused || caretInside || chosen !== null} />
         <span className={styles.syncedToolbarDivider} aria-hidden="true" />
@@ -202,11 +204,11 @@ function SyncedCopyContent({ adapter, block, source }: {
   useEffect(() => {
     if (!session || sourceless || source.page || onThisPage) return;
     let cancelled = false;
-    api.syncedBlockLocations(session, adapter.pageId, block.id)
-      .then((read) => { if (!cancelled) { setPlaced(read.original); setReadFailed(false); } })
+    syncedOriginalPlace(session, adapter.pageId, block.id, source.blockId)
+      .then((original) => { if (!cancelled) { setPlaced(original); setReadFailed(false); } })
       .catch(() => { if (!cancelled) setReadFailed(true); });
     return () => { cancelled = true; };
-  }, [adapter.pageId, block.id, onThisPage, reads, session, source.page, sourceless]);
+  }, [adapter.pageId, block.id, onThisPage, reads, session, source.blockId, source.page, sourceless]);
   if (sourceless) return null;
   // One showing a whole page's body draws that page's top level (SyncedPageCopy).
   if (source.page) return <SyncedPageCopy adapter={adapter} block={block} source={source} />;
@@ -239,8 +241,8 @@ async function placedSyncedSource(adapter: NativeEditorGraphAdapter, block: Grap
   if (source.pageId) return source;
   if (!adapter.session) return null;
   try {
-    const read = await api.syncedBlockLocations(adapter.session, adapter.pageId, block.id);
-    return read.original.pageId ? { ...source, pageId: read.original.pageId } : null;
+    const original = await syncedOriginalPlace(adapter.session, adapter.pageId, block.id, source.blockId);
+    return original.pageId ? { ...source, pageId: original.pageId } : null;
   } catch {
     return null;
   }

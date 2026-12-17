@@ -37,8 +37,9 @@ type pageHistoryConnection struct {
 // pageHistoryConnectionName is the connection a request writes through: its
 // MCP client's, its key's, its public connection's or its personal access
 // token's (2026-10-16: a token's changes named only its person, though the
-// organization's audit log names the token); none for the app. A connection
-// without a name reads as its kind.
+// organization's audit log names the token); for a person's own request, the
+// service whose screen saved a file, if it says one; none for the app. A
+// connection without a name reads as its kind.
 func pageHistoryConnectionName(app core.App, ctx context.Context) pageHistoryConnection {
 	if ctx == nil {
 		return pageHistoryConnection{}
@@ -60,7 +61,9 @@ func pageHistoryConnectionName(app core.App, ctx context.Context) pageHistoryCon
 	}
 	identity, ok := connectionAuthorFrom(ctx)
 	if !ok {
-		return pageHistoryConnection{}
+		// A person's own save from a service's screen names the service (page_file_service_save.go).
+		service, _ := pageFileServiceOf(ctx)
+		return service
 	}
 	grant, found, err := findNotionOAuthGrantByID(app, notionConnectionGrant(identity))
 	// dropped read: names a change's connection only; unread, it goes unnamed
@@ -101,17 +104,23 @@ var pageHistoryConnections sync.Map
 // (page_history_moments.go), until the returned release; a transaction
 // already naming one keeps it.
 func namePageHistoryConnection(txApp core.App, ctx context.Context) func() {
+	// What it leaves to do once kept is done for the same call (page_metadata_settle.go).
+	releaseCall := holdTransactionCall(txApp, ctx)
 	releaseMoment := holdPageHistoryCallMoment(txApp, ctx)
+	release := func() {
+		releaseMoment()
+		releaseCall()
+	}
 	connection := pageHistoryConnectionName(txApp, ctx)
 	if connection.Name == "" {
-		return releaseMoment
+		return release
 	}
 	if _, held := pageHistoryConnections.LoadOrStore(txApp, connection); held {
-		return releaseMoment
+		return release
 	}
 	return func() {
 		pageHistoryConnections.Delete(txApp)
-		releaseMoment()
+		release()
 	}
 }
 

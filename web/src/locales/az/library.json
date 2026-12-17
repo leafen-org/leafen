@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Yalnız başlanğıc axtarıla bilir — qalan hissə axtarışın əhatə etdiyi uzunluqdan kənardadır",
-      "size": "Məzmun axtarıla bilmir — fayl 64 MB-dan böyükdür"
+      "size": "Məzmun axtarıla bilmir — fayl 64 MB-dan böyükdür",
+      "unread": "Məzmunu axtarmaq mümkün deyil — fayl oxuna bilmədi"
     },
     "table": "Sənədlər",
     "columns": {

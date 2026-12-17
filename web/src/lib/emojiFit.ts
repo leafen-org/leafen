@@ -1,4 +1,4 @@
-import { isPackagedClient } from "./packagedOrigins";
+import { isComputerApp } from "./packagedOrigins";
 
 /**
  * Fits the page icons' emoji to their boxes (typography.css, the
@@ -50,7 +50,7 @@ export function fitEmojiToTheirBoxes(root: HTMLElement = document.documentElemen
 function chooseEmojiIconShare(root: HTMLElement) {
   const agent = navigator.userAgent;
   const chromium = !/Windows.*Edge|Yandex/iu.test(agent) && /Chrome|CriOS/iu.test(agent);
-  const computerApp = isPackagedClient() && !/Android|iPhone|iPad/u.test(agent);
+  const computerApp = isComputerApp();
   const dense = window.matchMedia?.("(min-resolution: 1.5dppx)").matches ?? false;
   if (dense && chromium && !computerApp) root.style.setProperty("--emoji-share", "0.9");
 }

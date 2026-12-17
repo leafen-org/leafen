@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "name": "reads-sent-as-posts",
-  "description": "The native routes, below the API root and as the router names them, that read though they go as a POST. A GET, a HEAD or an OPTIONS reads by its method; any other request is a write unless it is named here. The server's data-epoch guard lets them through as it lets a GET through, a read-only key may call them, and the web neither refuses them for a restored server nor tells one left unanswered as a change that may not have been saved.",
+  "description": "The native routes, below the API root and as the router names them, that read though they go as a POST. A GET, a HEAD or an OPTIONS reads by its method; any other request is a write unless it is named here. The server's data-epoch guard lets them through as it lets a GET through, so does a server that takes no changes of its own (a standby, one whose data moved, a primary waiting for its backup place), its request limits and turns count them as reads, a read-only key may call them, and the web neither refuses them for a restored server nor tells one left unanswered as a change that may not have been saved.",
   "groups": [
     {
       "why": "Asked before anyone signs in, or on a code or link typed in: what an address can't carry, as a backup's place and password, a setup code or a link's token.",
       "paths": [
+        "/setup/agent-start",
         "/setup/restore/place",
         "/setup/restore/progress",
         "/setup/restore/agent/state",

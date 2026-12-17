@@ -41,10 +41,10 @@
     "open_form": "양식 열기",
     "open_url": "URL 열기",
     "define_variables": "변수 정의",
-    "send_email": "이메일 보내기",
+    "send_email": "메일 보내기",
     "send_webhook": "웹훅 보내기",
     "send_slack": "Slack 알림을 보낼 사람:",
-    "run_app_action": "앱 동작 실행"
+    "run_app_action": "플러그인 동작 실행"
   },
   "actionHeadings": {
     "open": "{{target}} 열기",
@@ -143,7 +143,7 @@
     "send_email": "메일 보내기",
     "send_webhook": "웹훅 보내기",
     "send_slack": "Slack 알림 보내기",
-    "run_app_action": "앱 동작 실행",
+    "run_app_action": "플러그인 동작 실행",
     "editThisPage": "이 페이지 편집",
     "archivePages": "페이지 보관",
     "setPageIcon": "페이지 아이콘 편집"
@@ -158,6 +158,10 @@
     "webhooks_off": "워크스페이스 설정에서 자동화 웹훅이 꺼져 있어 멈췄습니다. 설정에서 켠 뒤 다시 켜세요.",
     "email_off": "이 서버가 아직 메일을 보내지 않아 멈췄습니다. 관리자가 서버 관리 → 이메일 전송에서 메일을 설정하거나 메일 단계를 뺀 뒤 다시 켜세요.",
     "unknown": "오류로 멈췄습니다. 자동화를 열어 확인한 뒤 다시 켜세요."
+  },
+  "automationPausedReasonAt": {
+    "action": "{{number}}번째 작업을 실행할 수 없어 멈췄습니다. 그 작업을 수정한 뒤 다시 켜세요.",
+    "delivery": "{{number}}번째 작업의 알림·메일·웹훅을 여러 번 보내지 못해 멈췄습니다. 받는 곳을 확인한 뒤 다시 켜세요."
   },
   "automationSaveFailed": "자동화를 저장하지 못했습니다.",
   "automationTrigger": "트리거",
@@ -893,9 +897,9 @@
   "recipientMe": "나",
   "removeRecipient": "{{name}} 제거",
   "recipientsClear": "모두 지우기",
-  "appForAction": "{{number}}번 작업의 앱",
-  "appActionForAction": "{{number}}번 작업의 앱 동작",
-  "chooseApp": "앱 선택",
+  "appForAction": "{{number}}번 작업의 플러그인",
+  "appActionForAction": "{{number}}번 작업의 플러그인 동작",
+  "chooseApp": "플러그인 선택",
   "appActionExternal": "이 동작은 리펜 밖에 영향을 줄 수 있습니다(메일 보내기 등).",
   "noCardPreview": "카드 사용 안함",
   "clearSelection": "선택 취소",
@@ -1072,7 +1076,7 @@
   "sheetProperty": "속성",
   "sheetAddSort": "정렬 추가",
   "sheetValue": "값",
-  "sheetSearchPeople": "사용자를 한 명 이상 검색하세요",
+  "sheetSearchPeople": "한 명 이상의 사용자를 검색하세요",
   "sheetSearchPages": "하나 이상의 페이지를 검색하세요",
   "sheetPickValue": "값 선택",
   "sheetPickPeople": "원하는 만큼 선택",
@@ -1141,7 +1145,7 @@
     "open_url": "URL 열기",
     "send_slack": "Slack 알림을 보낼 사람:",
     "define_variables": "변수 정의",
-    "run_app_action": "앱 동작 실행"
+    "run_app_action": "플러그인 동작 실행"
   },
   "editPropertySentence": "{{property}} 속성을 {{value}} 값으로 설정",
   "editPropertyClearSentence": "{{property}} 지우기",

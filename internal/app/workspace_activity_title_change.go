@@ -72,6 +72,8 @@ func workspaceActivityTitleChange(app core.App, pageID string, row storedWorkspa
 	if workspaceActivityName(before.Title) == workspaceActivityName(after.Title) {
 		return made, named, nil
 	}
+	// A title taken out shows its old one struck, as a cleared value does.
 	return workspaceActivityChange{Kind: workspaceActivityChangeProperty, BlockID: graphValueTypeTitle, PropertyType: graphValueTypeTitle,
-		Before: workspaceActivityClip(before.Title), After: workspaceActivityClip(after.Title)}, true, nil
+		Before: workspaceActivityClip(before.Title), After: workspaceActivityClip(after.Title),
+		Cleared: workspaceActivityClip(after.Title) == ""}, true, nil
 }

@@ -8,6 +8,7 @@ import { BlockMenuFooter } from "./BlockMenuFooter";
 import { SimpleTableAddBars, addEdge, DRAG_START, type AddEdge } from "./SimpleTableAddBars";
 import { SimpleTableMenu } from "./SimpleTableMenu";
 import { simpleTableActions, type SimpleTableLine } from "./simpleTableActions";
+import { cellsAfterMove, useSimpleTableLinesMoved, type TableLinesMoved } from "./simpleTableLinesMoved";
 import { lineRange, tableRangeSpan, useSimpleTableCellSelection, type TableCellRange } from "./useSimpleTableCellSelection";
 import { simpleTableCellColor, simpleTableListedColor } from "./simpleTableColumns";
 import { mergeSpanAt, mergesWithin, simpleTableGridBoxes, simpleTableMergeSpans, spanWithMerges } from "./simpleTableMerges";
@@ -15,11 +16,13 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 type Line = SimpleTableLine;
 type Span = ReturnType<typeof tableRangeSpan>;
 // A grip's menu: a row's or a column's, or the cells a cell's grip held — a
-// range, or the caret's cell, which has the caret back when it closes.
+// range, or the caret's cell, which has the caret back when it closes, but
+// emptied by it.
 type Menu = (Line & { anchor: PopoverRect }) | { kind: "cells"; span: Span; fromCaret: boolean; anchor: PopoverRect };
 type Box = { left: number; top: number; width: number; height: number };
 type DragCell = { id: string; box: Box; text: string; background: string; color: string };
@@ -32,6 +35,19 @@ function moved<T>(list: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
+// A grip's menu on the line or the cells it was opened on, where they stand now; null, closing it, once they are gone.
+function menuAfterMove(menu: Menu, moved: TableLinesMoved): Menu | null {
+  if (menu.kind === "cells") {
+    const cells = cellsAfterMove(spanCells(menu.span), moved);
+    return cells && { ...menu, span: tableRangeSpan(cells) };
+  }
+  const index = menu.kind === "row" ? moved.row(menu.index) : moved.column(menu.index);
+  return index < 0 ? null : { ...menu, index };
+}
+
+/** The cells of a span, from its first to its last. */
+const spanCells = (span: Span): TableCellRange => ({ from: { row: span.top, column: span.left }, to: { row: span.bottom, column: span.right } });
+
 /**
  * A simple table's row and column handles: over a cell, a 6×18 grip on its
  * row's left edge
@@ -42,20 +58,25 @@ function moved<T>(list: readonly T[], from: number, to: number): T[] {
  * (after a menu's action or Escape, after a drag, the new row after "위에
  * 삽입").
  */
-export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cellsFor }: {
+export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cellsFor, onColumnsMoved }: {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
   rows: readonly GraphBlock[];
   width: number;
   canvasRef: RefObject<HTMLDivElement | null>;
   cellsFor: (row: GraphBlock) => GraphTextSpan[][];
+  /** Someone else's change took the columns where `to` says. */
+  onColumnsMoved: (to: (column: number) => number) => void;
 }) {
   const [hover, setHover] = useState<{ row: number; column: number; edge?: AddEdge } | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // Whether the menu, closing, gives the caret's cell the focus back: only where its end leaves a caret to write at.
+  const caretBack = useRef(false);
   // A line dragged: where it would go, how far it has come along its way,
   // and its cells as they were, drawn following the pointer.
   const [drop, setDrop] = useState<(Line & { to: number; shift: number; cells: DragCell[] }) | null>(null);
-  const press = useRef<(Line & { x: number; y: number; dragging: boolean }) | null>(null);
+  // The grip held; a row's (`rowId`) stays that row's, drawn wherever the row goes meanwhile.
+  const press = useRef<(Line & { rowId?: string; x: number; y: number; dragging: boolean }) | null>(null);
   // Merged cells stand over others: a chosen cell or range takes each it touches whole.
   const merges = simpleTableMergeSpans(rows, width);
   const withMerges = (span: Span) => spanWithMerges(span, merges);
@@ -87,10 +108,32 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
     // A menu takes the keys: the cells are let go while it is open.
     onGripPress: (point, held, fromCaret) => {
       cells.choose(null);
+      caretBack.current = fromCaret;
       setMenu({ kind: "cells", span: withMerges(tableRangeSpan(held)), fromCaret, anchor: { left: point.x, right: point.x, top: point.y, bottom: point.y } });
     },
     onLineKey: (range, key) => lineKey(range, key),
     onPasteCells: (at, grid, copiedMerges) => pasteCells(at, grid, copiedMerges) });
+  useSimpleTableLinesMoved({ adapter, block, rows, width }, (theirs, all) => {
+    // The editor may put the rows in their new order after this draws: measured again then, the canvas's box the same.
+    requestAnimationFrame(() => remeasure((count) => count + 1));
+    cells.follow(theirs, all);
+    if (!theirs) return;
+    setMenu((menu) => menu && menuAfterMove(menu, theirs));
+    onColumnsMoved(theirs.column);
+    // A grip held goes with its row; a column's, drawn anew in its new place, is let go.
+    const held = press.current, index = !held ? -1 : held.kind === "row" ? theirs.row(held.index) : theirs.column(held.index);
+    if (!held || index === held.index) return;
+    if (held.kind === "row" && index >= 0) {
+      held.index = index;
+      setHover((at) => at && (theirs.row(at.row) < 0 ? null : { ...at, row: theirs.row(at.row) }));
+    } else {
+      letGripGo();
+    }
+  });
+  function letGripGo() {
+    press.current = null;
+    setDrop(null);
+  }
 
   // The table's rows and its first row's cells, where they stand in the
   // canvas; a table with merged cells, whose rows have no boxes, by its grid.
@@ -199,23 +242,26 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   // A menu takes the keys: what was chosen is let go while it is open.
   const openMenu = (line: Line, rect: DOMRect) => {
     cells.choose(null);
+    caretBack.current = false;
     setMenu({ ...line, anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
   };
 
   // A grip is a 14×22 button (22×14 on a column) across its edge's middle,
   // drawn at rest as a 6×18 bar; over it, its six dots on the raised ground;
-  // its whole row or column chosen, blue with white dots (a row chosen by Esc
-  // shows its grip so with the pointer away).
+  // its whole row or column chosen, or its menu open, blue with white dots (a
+  // row chosen by Esc shows its grip so with the pointer away).
   function handle(line: Line, box: Box, chosen = false): ReactNode {
     const label = blockItemText(line.kind === "row" ? "simpleTable.rowHandle" : "simpleTable.columnHandle", { number: line.index + 1 });
     return (
-      <button key={`${line.kind}-${line.index}`} type="button" className={styles.simpleTableHandle} contentEditable={false} data-table-handle={line.kind}
-        data-chosen={chosen ? "true" : undefined} aria-label={label} title={label} aria-haspopup="menu" style={box as CSSProperties}
+      <button key={`${line.kind}-${line.kind === "row" ? rows[line.index]?.id : line.index}`} ref={fadesWhileTyping} type="button"
+        className={styles.simpleTableHandle} contentEditable={false} data-table-handle={line.kind}
+        data-chosen={chosen ? "true" : undefined} aria-label={label} title={label} aria-haspopup="menu"
+        aria-expanded={lineMenu?.kind === line.kind && lineMenu.index === line.index} style={box as CSSProperties}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
-          press.current = { ...line, x: event.clientX, y: event.clientY, dragging: false };
+          press.current = { ...line, rowId: line.kind === "row" ? rows[line.index]?.id : undefined, x: event.clientX, y: event.clientY, dragging: false };
         }}
         onPointerMove={(event) => {
           const held = press.current;
@@ -227,15 +273,16 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
         }}
         onPointerUp={(event) => {
           const held = press.current;
-          press.current = null;
-          setDrop(null);
+          letGripGo();
+          // Its line gone by someone else's hand meanwhile, the press is over.
+          if (!held && event.button === 0) return;
           if (held?.dragging) {
-            finishDrag(line, target(line.kind, event.clientX, event.clientY));
+            finishDrag(held, target(held.kind, event.clientX, event.clientY));
             return;
           }
-          openMenu(line, event.currentTarget.getBoundingClientRect());
+          openMenu({ kind: line.kind, index: held?.index ?? line.index }, event.currentTarget.getBoundingClientRect());
         }}
-        onPointerCancel={() => { press.current = null; setDrop(null); }}
+        onPointerCancel={letGripGo}
         onKeyDown={(event) => {
           if (!fieldEnter(event) && event.key !== " ") return;
           event.preventDefault();
@@ -257,16 +304,19 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   // shows two column grips only where its top left and the pointer are in
   // each).
   const rangeSpan = cells.range ? tableRangeSpan(cells.range) : null;
-  const firstCell = rangeSpan ? { row: rangeSpan.top, column: rangeSpan.left } : cells.caret;
-  const gripLines = (chosen: number | undefined, pointed: number | undefined) =>
-    [...new Set([chosen, pointed])].filter((index): index is number => index !== undefined);
+  // While the cells' menu is open its cells keep their outline and their grips.
+  const heldSpan = menu?.kind === "cells" ? menu.span : null;
+  const firstSpan = rangeSpan ?? heldSpan;
+  const firstCell = firstSpan ? { row: firstSpan.top, column: firstSpan.left } : cells.caret;
+  const gripLines = (...lines: (number | undefined)[]) => [...new Set(lines)].filter((index): index is number => index !== undefined);
   // A chosen row shows its grip chosen and the column grips only under the
   // pointer, a chosen column the other way round; a range that merely spans
   // a row or column keeps the plain grips.
   const chosenRow = cells.range?.line === "row" && rangeSpan ? rangeSpan.top : undefined;
   const chosenColumn = cells.range?.line === "column" && rangeSpan ? rangeSpan.left : undefined;
+  const heldRow = press.current?.rowId;
   const rowLines = lineMenu?.kind === "row" ? [lineMenu.index]
-    : gripLines(chosenColumn === undefined ? firstCell?.row : undefined, hover?.row);
+    : gripLines(chosenColumn === undefined ? firstCell?.row : undefined, hover?.row, heldRow ? rows.findIndex(({ id }) => id === heldRow) : undefined);
   const columnLines = lineMenu?.kind === "column" ? [lineMenu.index]
     : gripLines(chosenRow === undefined ? firstCell?.column : undefined, hover?.column);
   const selected: Box | null = !lineMenu ? null : lineMenu.kind === "row" && rowBox
@@ -293,8 +343,6 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
     const near = Math.min(start.left, end.left), far = Math.max(start.left + start.width, end.left + end.width);
     return { left: rtl ? near : near - 1, top: first.top - 1, width: far - near + 1, height: last.top + last.height - first.top + 1 };
   };
-  // While the cells' menu is open its cells keep their outline.
-  const heldSpan = menu?.kind === "cells" ? menu.span : null;
   // The caret's cell, a merged one whole.
   const caretSpan = cells.caret && !cells.range && !menu
     ? withMerges({ top: cells.caret.row, bottom: cells.caret.row, left: cells.caret.column, right: cells.caret.column }) : null;
@@ -302,7 +350,8 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const rangeBox = rangeSpan ? span(rangeSpan.top, rangeSpan.bottom, rangeSpan.left, rangeSpan.right)
     : heldSpan ? span(heldSpan.top, heldSpan.bottom, heldSpan.left, heldSpan.right) : null;
   const cellBox = rangeBox ?? caretBox;
-  const closeMenu = (chosen: TableCellRange | null, caretless?: boolean) => {
+  const closeMenu = (chosen: TableCellRange | null, caretless = chosen !== null) => {
+    caretBack.current = !caretless;
     setMenu(null);
     setHover(null);
     cells.choose(chosen, caretless);
@@ -320,8 +369,9 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   return <>
     {cellBox ? <div className={styles.simpleTableSelection} contentEditable={false} aria-hidden="true"
       data-table-cell-selection={rangeBox ? "range" : "caret"} style={cellBox as CSSProperties} /> : null}
-    {cellBox && cells.gripProps && !menu ? <span className={styles.simpleTableRangeGrip} contentEditable={false} aria-hidden="true" data-table-range-grip=""
-      style={{ left: cellBox.left + (rtl ? 0 : cellBox.width) - 3.5, top: cellBox.top + cellBox.height / 2 - 6 }} {...cells.gripProps} /> : null}
+    {cellBox && (menu ? heldSpan : cells.gripProps) ? <span ref={fadesWhileTyping} className={styles.simpleTableRangeGrip} contentEditable={false} aria-hidden="true" data-table-range-grip=""
+      data-open={heldSpan ? "true" : undefined}
+      style={{ left: cellBox.left + (rtl ? 0 : cellBox.width) - 3.5, top: cellBox.top + cellBox.height / 2 - 6 }} {...(menu ? {} : cells.gripProps)} /> : null}
     {/* A corner's "l" and "r" are its start and end: drawn on the right and left where the table reads from the right. */}
     {cellBox && !menu ? (["tl", "tr", "bl", "br"] as const).map((corner) => <span key={corner} className={styles.simpleTableRangeCorner} contentEditable={false}
       aria-hidden="true" data-table-range-corner={corner} style={{ left: cellBox.left + (corner.endsWith("r") !== rtl ? cellBox.width : 0) - 7.5,
@@ -340,20 +390,21 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
     {dragBox ? <div className={styles.simpleTableSelection} contentEditable={false} aria-hidden="true" style={along(dragBox) as CSSProperties} /> : null}
     {lineMenu ? <SimpleTableMenu kind={lineMenu.kind} anchor={lineMenu.anchor} canDelete={lineMenu.kind === "row" ? rows.length > 1 : width > 1}
       color={lineMenu.kind === "row" ? String(rows[lineMenu.index]?.content.color ?? "") : simpleTableListedColor(block.content.columnColors, lineMenu.index)}
-      canAdd={lineMenu.kind === "row" || width < 100} footer={lastEdit} header={lineHeader}
+      canAdd={lineMenu.kind === "row" || width < 100} footer={lastEdit} header={lineHeader} givesCaretBack={() => caretBack.current}
       onAction={(action) => closeMenu(run(lineMenu, action))}
       onClose={(byEscape) => closeMenu(!byEscape ? null
         : lineMenu.kind === "row" ? lineRange("row", lineMenu.index, lastColumnIndex) : lineRange("column", lineMenu.index, lastRowIndex))} /> : null}
     {menu?.kind === "cells" ? <SimpleTableMenu kind="cells" anchor={menu.anchor} canDelete={false} canAdd={false}
       color={simpleTableListedColor(rows[menu.span.top]?.content.cellColors, menu.span.left)}
+      givesCaretBack={() => caretBack.current}
       merge={{ merge: !merges.some((merged) => merged.top === menu.span.top && merged.bottom === menu.span.bottom && merged.left === menu.span.left
         && merged.right === menu.span.right) && (menu.span.top !== menu.span.bottom || menu.span.left !== menu.span.right),
         unmerge: mergesWithin(menu.span, merges).length > 0 }}
-      // Merged or unmerged, its cells stay chosen; emptied, none is and no caret shows
-      // (a letter typed then goes nowhere).
-      onAction={(action) => { runCells(menu.span, action); closeMenu((menu.fromCaret && action !== "merge" && action !== "unmerge") || action === "clear" ? null
-        : { from: { row: menu.span.top, column: menu.span.left }, to: { row: menu.span.bottom, column: menu.span.right } }, action === "clear" && !menu.fromCaret); }}
-      onClose={(byEscape) => closeMenu(menu.fromCaret || !byEscape ? null
-        : { from: { row: menu.span.top, column: menu.span.left }, to: { row: menu.span.bottom, column: menu.span.right } })} /> : null}
+      // Merged or unmerged, its cells stay chosen, taking no letter typed (merged, they are let go with it); emptied, the
+      // caret's own cell too, none is and no caret shows (a letter typed then goes nowhere).
+      onAction={(action) => { runCells(menu.span, action); closeMenu(action === "merge" || action === "unmerge"
+        ? { ...spanCells(menu.span), letters: action === "merge" ? "dropped" : "held" }
+        : menu.fromCaret || action === "clear" ? null : spanCells(menu.span), action === "clear" || undefined); }}
+      onClose={(byEscape) => closeMenu(menu.fromCaret || !byEscape ? null : spanCells(menu.span))} /> : null}
   </>;
 }

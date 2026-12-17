@@ -77,6 +77,12 @@ func putBackRefusedRestore(app core.App, before restoreBeforeStart, cause error,
 	if answer := currentMigrationAnswer(); answer != nil {
 		answer.close()
 	}
+	// No command opens the data meanwhile (server_start_work.go).
+	release, err := takeDataOpeningTurn(dataDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 	holdUpdateFailure(nil)
 	forgetUpdateFailure(dataDir)
 	pending := *before.pending
@@ -86,7 +92,7 @@ func putBackRefusedRestore(app core.App, before restoreBeforeStart, cause error,
 	if err := writeRestoreFile(work, restorePendingName, pending); err != nil {
 		return err
 	}
-	_, err := settleBrokenRestore(dataDir, work, pending, now)
+	_, err = settleBrokenRestore(dataDir, work, pending, now)
 	return err
 }
 
@@ -100,12 +106,24 @@ func settleRefusedRestoreRecord(work string, pending pendingRestore) error {
 }
 
 // finishAppliedRestore lets go, once the start went through, of what only a
-// refusal would have put back: the restored data an undoing took out.
+// refusal would have put back: the restored data an undoing took out, and
+// the data a reset emptied the server of, which its backup holds.
 func finishAppliedRestore(dataDir string, before restoreBeforeStart) error {
-	if before.pending == nil || before.pending.Kind != restoreKindUndo || !restoreFolderPattern.MatchString(before.pending.Keep) {
+	if before.pending == nil || (before.pending.Kind != restoreKindUndo && before.pending.Kind != restoreKindReset) ||
+		!restoreFolderPattern.MatchString(before.pending.Keep) {
 		return nil
 	}
-	return os.RemoveAll(filepath.Join(restoreWorkDir(dataDir), before.pending.Keep))
+	// The data from before an earlier restore goes with a reset too: there
+	// is nothing left to undo.
+	if before.pending.Kind == restoreKindReset {
+		work := restoreWorkDir(dataDir)
+		if _, state, err := readRestoreStatus(dataDir); err == nil && state != nil {
+			if err := errors.Join(releaseRestoreKeep(work, *state), removeIfThere(filepath.Join(work, restoreStateName))); err != nil {
+				return err
+			}
+		}
+	}
+	return dropRestoreFolder(filepath.Join(restoreWorkDir(dataDir), before.pending.Keep))
 }
 
 // forgetRestoreFailure lets go of the word of a restore that couldn't finish
@@ -119,7 +137,7 @@ func forgetRestoreFailure(work string) error {
 		return removeIfThere(filepath.Join(work, restoreFailedName))
 	}
 	if restoreRefusedPattern.MatchString(failure.Kept) {
-		if err := os.RemoveAll(filepath.Join(work, failure.Kept)); err != nil {
+		if err := dropRestoreFolder(filepath.Join(work, failure.Kept)); err != nil {
 			return err
 		}
 	}
@@ -127,8 +145,16 @@ func forgetRestoreFailure(work string) error {
 }
 
 // setupRestoreRefused says, on a server not yet set up, that the restore its
-// first setup asked for couldn't finish at the start, and none waits again.
-func setupRestoreRefused(dataDir string) bool {
+// first setup asked for couldn't finish at the start, and none waits again,
+// and why (restoreFailure's Cause).
+func setupRestoreRefused(dataDir string) (bool, string) {
 	pending, _, err := readRestoreStatus(dataDir)
-	return err == nil && pending == nil && readRestoreFailure(dataDir) != nil
+	if err != nil || pending != nil {
+		return false, ""
+	}
+	failure := readRestoreFailure(dataDir)
+	if failure == nil {
+		return false, ""
+	}
+	return true, failure.Cause
 }

@@ -5,7 +5,9 @@
 // files as its own (catalog-apps/office-editor/build-package.mjs).
 // docx-preview, SheetJS and pptx-renderer (vendor/, each beside its license)
 // draw it to read, loaded only when a file of their kind opens.
-import { showXLSX } from "./light-sheet.js";
+import { readyFor, script } from "./light-ready.js";
+import { keepHangulFace } from "./light-hangul.js";
+import { wearEditorFonts } from "./light-fonts.js";
 
 const vendor = new URL("./vendor/", import.meta.url);
 
@@ -24,34 +26,39 @@ export const lightWords = {
   },
 };
 
-// showLight draws the file into root; place says where it is, as a slide count.
-export async function showLight(ext, data, say, { root, tabs, place, name }) {
+// showLight draws the file into root; place says where it is, as a slide count. editorFonts has a
+// document's or a deck's text drawn in the editor's faces (light-fonts.js): true where the Office
+// Editor's package has this file, else the address of that package's files (the preview's frame).
+// changes draws a document's tracked changes as what was put in and what was taken out (ins and del,
+// which the page reading it shows as it chooses), where without it the document reads as if they were
+// all accepted.
+export async function showLight(ext, data, say, { root, tabs, place, name, editorFonts = false, changes = false }) {
   root.hidden = false;
-  if (ext === "docx") return showDOCX(data, root);
+  // An italic run's Hangul stays in the face its upright Hangul is drawn in (light-hangul.js).
+  keepHangulFace(root);
+  if (editorFonts && (ext === "docx" || ext === "pptx")) void wearEditorFonts(root, typeof editorFonts === "string" ? editorFonts : undefined);
+  if (ext === "docx") return showDOCX(data, root, changes);
   // A CSV file is a sheet named for its file whose cells keep their words as written ("1" stands
-  // left, its tab "〈name〉.csv").
-  if (ext === "xlsx" || ext === "csv") return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null);
+  // left, its tab "〈name〉.csv"). The sheet view's modules come only for a sheet — a document or a
+  // deck is drawn without waiting for them —, with SheetJS (readyFor).
+  if (ext === "xlsx" || ext === "csv") {
+    void readyFor(ext);
+    const { showXLSX } = await import("./light-sheet.js");
+    return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null);
+  }
   return showPPTX(data, say, root, place);
 }
 
-// script loads an engine that sets a global, as a classic script.
-export function script(path) {
-  return new Promise((resolve, reject) => {
-    const element = document.createElement("script");
-    element.src = new URL(path, vendor).href;
-    element.onload = resolve;
-    element.onerror = () => reject(new Error(`couldn't load ${path}`));
-    document.head.append(element);
-  });
-}
+// What draws each kind is loaded as light-ready.js has it, which a page may load ahead.
+export { readyFor, script } from "./light-ready.js";
 
-async function showDOCX(data, root) {
-  await script("jszip-3.10.1/jszip.min.js");
+async function showDOCX(data, root, changes) {
+  await script("jszip-3.10.2/jszip.min.js");
   await script("docx-preview-0.4.1/docx-preview.min.js");
   root.classList.add("docx");
   await globalThis.docx.renderAsync(data, root, undefined, {
     className: "docx", inWrapper: true, ignoreLastRenderedPageBreak: true, useBase64URL: true,
-    renderChanges: false, renderComments: false,
+    renderChanges: changes, renderComments: false,
   });
   await placeTablesAsWord(data, root);
   await listsAsWord(data, root);
@@ -208,6 +215,11 @@ function spaceLinesAsWord(root) {
 // zooms them; a narrower one, as on a phone,
 // scales each page inside a box of the scaled size instead: WebKit drops table
 // borders thinner than a pixel once zoomed down (iOS Safari, 2026-11-05).
+// Pages whose page shows them at a size of its own (data-fit="down" on the
+// root, named when they were made smaller to fit: a document read on a
+// computer at the zoom the person picks, its versions, and pages drawn while
+// their editor comes) stay at 100% however narrow the frame, which scrolls
+// sideways, as Google Docs' window does.
 function fitPages(root, pages) {
   if (!pages.length) return;
   const boxOf = (page) => (page.parentElement?.classList.contains("fit") ? page.parentElement : null);
@@ -218,7 +230,7 @@ function fitPages(root, pages) {
   const style = getComputedStyle(root);
   const room = root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const widest = Math.max(...pages.map((page) => page.offsetWidth));
-  const scale = room / widest;
+  const scale = root.dataset.fit === "down" ? 1 : room / widest;
   for (const page of pages) {
     let box = boxOf(page);
     if (scale >= 1) {
@@ -247,16 +259,20 @@ export function note(text) {
 }
 
 async function showPPTX(data, say, root, place) {
-  const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import(new URL("pptx-renderer-1.3.0/aiden0z-pptx-renderer.browser.es.js", vendor).href);
+  const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import(new URL("pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js", vendor).href);
   root.classList.add("pptx");
   let count = 0;
   // pptx-renderer fits slides to its container's whole width, so it gets one
   // inside the padding.
   const stage = document.createElement("div");
   root.append(stage);
+  // The first slide is drawn first: every slide's empty place goes in at once —
+  // a few in each frame put a 45-slide deck's first slide 11 frames off —, the
+  // first slide is drawn in it, and those in view after it as they come into
+  // view, from the next frame on.
   const viewer = await PptxViewer.open(data, stage, {
     zipLimits: RECOMMENDED_ZIP_LIMITS, lazyMedia: true, lazySlides: true, pdfjs: false, fitMode: "contain",
-    listOptions: { windowed: true, initialSlides: 4, batchSize: 4 },
+    listOptions: { windowed: true, initialSlides: 1, batchSize: 100_000 },
     onSlideChange: (index) => { if (count) place(say.slide(index + 1, count)); },
   });
   count = viewer.slideCount;

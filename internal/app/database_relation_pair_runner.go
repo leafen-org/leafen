@@ -73,7 +73,7 @@ func (runner *databaseRelationPairRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "relation pair runner", runner.done, runner.run)
 }
 
 func (runner *databaseRelationPairRunner) Shutdown(ctx context.Context) error {
@@ -155,9 +155,13 @@ func (runner *databaseRelationPairRunner) runTurn(ctx context.Context) (time.Dur
 	if err != nil {
 		return -1, err
 	}
-	finished, applyErr := runner.ygo.applyDatabaseRelationPairWork(ctx, work)
+	finished := false
+	applyErr := guardedError(runner.app, "relation pair", func() (err error) {
+		finished, err = runner.ygo.applyDatabaseRelationPairWork(ctx, work)
+		return err
+	})
 	if applyErr != nil {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || storePassing(applyErr) { // a store busy or unavailable is no attempt
 			return -1, applyErr
 		}
 		status := "pending"
@@ -253,6 +257,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 			contentGraphMutationHooks{
 				SkipRelationPairSync: true, SuppressAutomationEvents: true, SuppressNotifications: true,
 				AllowTrashedPage: true, PreserveRowEditStamps: true, MirrorsRelationPair: mirrorsRows,
+				RowsBy: payload.RowsBy,
 				Authorize: func(txApp core.App) (pageAuthorization, error) {
 					return system.authorizePageBody(txApp, targetPageID, permissionWorkspaceWrite)
 				},
@@ -336,6 +341,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 			reverse := databaseRelationPairPayload{
 				SourceDataSourceID: payload.TargetDataSourceID, PropertyID: payload.PairPropertyID,
 				TargetDataSourceID: payload.SourceDataSourceID, PairPropertyID: payload.PropertyID,
+				RowsBy: payload.RowsBy,
 			}
 			for _, rowID := range workspaceExportSortedKeys(taken) {
 				reverse.Links = append(reverse.Links, databaseRelationPairLink{RowID: rowID, Remove: taken[rowID]})

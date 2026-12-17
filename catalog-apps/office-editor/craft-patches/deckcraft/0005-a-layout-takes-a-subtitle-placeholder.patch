@@ -1,0 +1,57 @@
+diff --git a/crates/engine/src/cmd/design.rs b/crates/engine/src/cmd/design.rs
+index 0a1202f..06ce712 100644
+--- a/crates/engine/src/cmd/design.rs
++++ b/crates/engine/src/cmd/design.rs
+@@ -131,7 +131,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Insert Placeholder",
+             ["Slide Master", "Master Layout"],
+             None,
+-            "{kind: content|text|picture|chart|table|media, rect?: [x,y,w,h]}",
++            "{kind: content|text|subTitle|picture|chart|table|media, rect?: [x,y,w,h]}",
+             has_doc,
+             insert_placeholder
+         ),
+@@ -308,3 +308,6 @@ mod tests;
+ 
+ #[cfg(test)]
+ mod browse_theme_tests;
++
++#[cfg(test)]
++mod subtitle_placeholder_tests;
+diff --git a/crates/engine/src/cmd/design/master_view.rs b/crates/engine/src/cmd/design/master_view.rs
+index c03bfa5..3037f57 100644
+--- a/crates/engine/src/cmd/design/master_view.rs
++++ b/crates/engine/src/cmd/design/master_view.rs
+@@ -306,6 +306,7 @@ pub(super) fn delete_layout(s: &mut Session, p: &Value) -> Result<Value> {
+ pub(super) fn insert_placeholder(s: &mut Session, p: &Value) -> Result<Value> {
+     let kind = match str_param(p, "kind").unwrap_or("content") {
+         "text" => PhType::Body,
++        "subTitle" => PhType::SubTitle,
+         "picture" => PhType::Picture,
+         "chart" => PhType::Chart,
+         "table" => PhType::Table,
+diff --git a/crates/engine/src/cmd/design/subtitle_placeholder_tests.rs b/crates/engine/src/cmd/design/subtitle_placeholder_tests.rs
+new file mode 100644
+index 0000000..553a73a
+--- /dev/null
++++ b/crates/engine/src/cmd/design/subtitle_placeholder_tests.rs
+@@ -0,0 +1,19 @@
++use deckcraft_model::PhType;
++use serde_json::json;
++
++use crate::Session;
++
++/// A layout's subtitle placeholder, as the title slide's, can be inserted in Slide Master view and is
++/// written to the file as one.
++#[test]
++fn a_subtitle_placeholder_is_inserted_on_a_layout() {
++    let mut s = Session::with_new();
++    s.execute("view.slideMaster", &json!({"master": 0, "layout": 1})).unwrap();
++    let id = s.execute("master.insertPlaceholder", &json!({"kind": "subTitle"})).unwrap()["id"].as_u64().unwrap();
++    let doc = &s.doc().unwrap().doc;
++    let inserted = doc.masters[0].layouts[1].shapes.iter().find(|x| u64::from(x.id.0) == id);
++    assert_eq!(inserted.and_then(|x| x.ph_type()), Some(PhType::SubTitle));
++    let back = deckcraft_pptx::import(&deckcraft_pptx::export(doc).unwrap()).unwrap();
++    let kinds: Vec<_> = back.masters[0].layouts[1].shapes.iter().filter_map(|x| x.ph_type()).collect();
++    assert!(kinds.contains(&PhType::SubTitle), "{kinds:?}");
++}

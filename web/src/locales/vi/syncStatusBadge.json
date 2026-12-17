@@ -34,6 +34,7 @@
       "undo": "Bản khôi phục của máy chủ đã bị hoàn tác vào {{when}}.",
       "takeover": "Máy chủ dự phòng hoặc bản sao đã tiếp nhận dữ liệu của máy chủ vào {{when}}.",
       "move": "Dữ liệu của một máy chủ khác đã được chuyển sang máy chủ này vào {{when}}.",
+      "reset": "Chủ sở hữu máy chủ đã đặt lại máy chủ thành một máy chủ trống vào {{when}}.",
       "unknown": "Dữ liệu của máy chủ đã thay đổi vào {{when}}: được khôi phục từ bản sao lưu hoặc được thay bằng dữ liệu của máy chủ khác."
     },
     "causeUnread": "Máy chủ đã được khôi phục từ bản sao lưu hoặc được thay thế bằng một máy chủ khác.",
@@ -67,7 +68,9 @@
   "heldNotice": "Chưa lưu · Trang này có một thuật ngữ bị tổ chức của bạn chặn",
   "heldShowNotice": "Xem thông báo",
   "lockRefusedKept": "Các thay đổi được thực hiện ở đây nhưng không thể gửi đi đã bị xóa. Hãy sao chép nội dung bạn đã viết để giữ lại.",
+  "lockRefusedFormHeld": "Các thay đổi của bạn trên biểu mẫu vẫn còn trong trình tạo biểu mẫu. Sau khi hết khóa, chúng sẽ được lưu ngay khi bạn thay đổi biểu mẫu lần nữa hoặc chuyển sang trang khác.",
   "unsavedChanges": "Không thể giữ thay đổi của bạn trên thiết bị này nên nó chưa được lưu. Hãy để tab này mở — thay đổi sẽ được gửi lại khi máy chủ hoặc thiết bị này nhận được.",
+  "storeUnread": "Những gì được giữ trên thiết bị này hiện không thể đọc được · Các thay đổi mới được lưu trực tiếp lên máy chủ, và bất kỳ thay đổi nào được giữ ở đây sẽ được gửi đi khi có thể đọc được.",
   "copyRefusedEdits": "Sao chép",
   "refusedEditsCopied": "Đã sao chép trang ở trạng thái tại đây",
   "refusedEditsNotCopied": "Không thể sao chép trang ở trạng thái tại đây",
@@ -91,6 +94,14 @@
     "retryHint": "Nhấn để thử kết nối ngay",
     "heldLabel": "Chưa lưu",
     "heldHint": "Nhấn để xem lại thông báo"
+  },
+  "unsavedMark": {
+    "saving": "Đang lưu...",
+    "lateIn_other": "Chưa được lưu. Sẽ gửi lại sau {{count}} giây.",
+    "lateNow": "Chưa được lưu. Đang gửi lại ngay.",
+    "tip_other": "{{count}} chỉnh sửa được giữ trên thiết bị này và sẽ được lưu ngay khi máy chủ nhận được chúng.",
+    "retryHint": "Nhấn để gửi ngay",
+    "notice_other": "{{count}} chỉnh sửa chưa được lưu · Chúng đang được giữ trên thiết bị này và sẽ được gửi lại cho đến khi được lưu."
   },
   "offlineMark": {
     "title": "Không có kết nối tới máy chủ",

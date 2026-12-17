@@ -34,6 +34,7 @@
       "undo": "Pemulihan pelayan dibatalkan pada {{when}}.",
       "takeover": "Pelayan siap sedia atau replika mengambil alih data pelayan pada {{when}}.",
       "move": "Data pelayan lain dipindahkan ke pelayan ini pada {{when}}.",
+      "reset": "Pemilik pelayan telah menetapkan semula pelayan kepada keadaan kosong pada {{when}}.",
       "unknown": "Data pelayan berubah pada {{when}}: data itu dipulihkan daripada sandaran atau digantikan dengan data pelayan lain."
     },
     "causeUnread": "Pelayan dipulihkan daripada sandaran atau digantikan dengan pelayan lain.",
@@ -67,7 +68,9 @@
   "heldNotice": "Tidak disimpan · Halaman ini mengandungi istilah yang disekat oleh organisasi anda",
   "heldShowNotice": "Tunjuk notis",
   "lockRefusedKept": "Perubahan yang dibuat di sini tetapi tidak dapat dihantar telah dibuang. Salin apa yang anda tulis untuk menyimpannya.",
+  "lockRefusedFormHeld": "Perubahan anda pada borang masih berada dalam pembina borang. Selepas kunci dibuka, perubahan itu disimpan apabila anda mengubah borang lagi atau pergi ke halaman lain.",
   "unsavedChanges": "Perubahan anda tidak dapat dikekalkan pada peranti ini dan belum disimpan. Biarkan tab ini terbuka — ia akan dihantar semula apabila pelayan atau peranti ini dapat menerimanya.",
+  "storeUnread": "Apa yang disimpan pada peranti ini tidak dapat dibaca sekarang · Perubahan baharu disimpan terus pada pelayan, dan apa-apa yang disimpan di sini akan dihantar sebaik sahaja ia boleh dibaca",
   "copyRefusedEdits": "Salin",
   "refusedEditsCopied": "Halaman disalin seperti yang ada di sini",
   "refusedEditsNotCopied": "Tidak dapat menyalin halaman seperti yang ada di sini",
@@ -91,6 +94,14 @@
     "retryHint": "Tekan untuk cuba menyambung sekarang",
     "heldLabel": "Tidak disimpan",
     "heldHint": "Tekan untuk melihat notis sekali lagi"
+  },
+  "unsavedMark": {
+    "saving": "Menyimpan…",
+    "lateIn_other": "Belum disimpan. Menghantar semula dalam {{count}} saat.",
+    "lateNow": "Belum disimpan. Menghantar semula sekarang.",
+    "tip_other": "{{count}} suntingan dikekalkan pada peranti ini dan akan disimpan sebaik sahaja pelayan menerimanya.",
+    "retryHint": "Tekan untuk menghantar sekarang",
+    "notice_other": "{{count}} suntingan belum disimpan · Ia dikekalkan pada peranti ini dan dihantar semula sehingga disimpan"
   },
   "offlineMark": {
     "title": "Tiada sambungan ke pelayan",

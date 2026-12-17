@@ -6,29 +6,40 @@
   "building": "In costruzione",
   "messengerBuilding": "Il messenger è in fase di realizzazione.",
   "messengerSoon": "In arrivo",
+  "drive": "Drive",
+  "driveKinds": "Strumenti come Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Strumenti come Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "Collegati: {{count}}",
+  "agentsConnected_many": "Collegati: {{count}}",
+  "agentsConnected_other": "Collegati: {{count}}",
+  "officeDocument": "File Word",
+  "officeSpreadsheets": "File Excel",
+  "officePresentation": "File PowerPoint",
+  "officeHwp": "File Hangul",
   "opening": "Apertura nel browser…",
   "opened": "Aperto nel browser.",
   "openFailed": "Impossibile aprirlo nel browser. Premi di nuovo.",
-  "openAsApp": "Apri come app",
-  "openInBrowser": "Apri nel browser",
-  "openingApp": "Apertura come app in corso…",
-  "openedInstalled": "Aperto nell'app installata.",
-  "openedWindow": "Aperto come app.",
+  "switchService": "Cambia servizio",
+  "startScreen": "Schermata iniziale",
+  "openOnWeb": "Apri sul web",
+  "openInAppWindow": "Apri nella finestra dell'app",
+  "sendingFirst": "Invio al server delle modifiche fatte in questa finestra. Si aprirà sul web dopo che tutto sarà stato inviato.",
+  "sendingAway": "Il server non risponde, quindi alcune modifiche fatte in questa finestra non sono state inviate. Appena risponderà verranno inviate e poi si aprirà sul web.",
+  "sendingLeave": "Invio al server delle modifiche fatte in questa finestra. Al termine si torna ai servizi.",
+  "sendingStop": "Interrompi",
   "openAppFailed": "Impossibile aprirla. Premi di nuovo.",
   "pagesWindow": {
-    "title": "Apri le pagine come app",
-    "help": "Le pagine, le notifiche e i link si aprono in una finestra esclusiva di Leafen, senza schede né barra degli indirizzi — l'app installata da Chrome o Edge, o la sua finestra dell'app — anziché in una scheda del browser.",
-    "noAppBrowser": "Su questo Mac non ci sono Chrome o Edge per aprire le pagine come app, quindi si aprono nel tuo browser. In Safari, File › Aggiungi al Dock… le trasforma in un'app."
-  },
-  "installOffer": {
-    "title": "Installa Leafen come app",
-    "detailMac": "Una volta installata, avrà un'icona propria nel Dock e in ⌘Tab, e l'app desktop aprirà le pagine al suo interno.",
-    "detailWindows": "Una volta installata, avrà un'icona propria sulla barra delle applicazioni e nel menu Start, e l'app desktop aprirà le pagine al suo interno.",
-    "install": "Installa"
+    "atLaunchTitle": "Apri Pagine all'avvio di Leafen",
+    "atLaunchHelpHere": "All'avvio di Leafen, le pagine si aprono subito nel browser, con l'accesso già effettuato, invece della schermata di scelta del servizio. Premendo l'icona di Leafen si apre quella schermata."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "È disponibile una nuova versione"
+  },
+  "addApp": {
+    "cell": "Aggiungi app",
+    "back": "Schermata iniziale"
   },
   "status": {
     "ownHere": "Questo computer è il server · solo questo computer può aprirlo",
@@ -46,19 +57,5 @@
     "moreWorkspaces_other": "{{names}} e altri {{count}}"
   },
   "preferences": "Questo computer",
-  "close": "Chiudi",
-  "handedOver": {
-    "title": "Ora le pagine si aprono nel browser",
-    "opened_one": "La scheda che avevi aperto si è aperta nel browser così com'era.",
-    "opened_many": "Le {{count}} schede che avevi aperto si sono aperte nel browser così com'erano.",
-    "opened_other": "Le {{count}} schede che avevi aperto si sono aperte nel browser così com'erano.",
-    "unopened_one": "Una scheda di un account che non ha più effettuato l'accesso a questa app non si è aperta.",
-    "unopened_many": "{{count}} schede di account che non hanno più effettuato l'accesso a questa app non si sono aperte.",
-    "unopened_other": "{{count}} schede di account che non hanno più effettuato l'accesso a questa app non si sono aperte.",
-    "left_one": "Una pagina con testo che il server non ha accettato resta solo su questo dispositivo.",
-    "left_many": "{{count}} pagine con testo che il server non ha accettato restano solo su questo dispositivo.",
-    "left_other": "{{count}} pagine con testo che il server non ha accettato restano solo su questo dispositivo.",
-    "noticesMac": "Le notifiche continuano ad arrivare da Leafen nella barra dei menu.",
-    "noticesWindows": "Le notifiche continuano ad arrivare da Leafen nell'area di notifica della barra delle applicazioni."
-  }
+  "close": "Chiudi"
 }

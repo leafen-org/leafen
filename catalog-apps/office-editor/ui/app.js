@@ -13,14 +13,17 @@ import { connect } from "./leafen-app-sdk.js";
 import { lightWords, showLight } from "./light.js";
 import { nameScreen, shapedWords, sharedWords } from "./screen-words.js";
 import { showUnopened } from "./unopened.js";
-import { addFonts, canDraw, engines, opened, openFile, readHangulFonts, startEngine } from "./craft-host.js";
+import { addFonts, canDraw, engines, opened, openFile, readFonts, startEngine } from "./craft-host.js";
 import { watchCellEditing } from "./cell-editing.js";
 import { closeOpeningMessage } from "./opening-message.js";
 import { keepInside } from "./outside.js";
-import { fitEngine, keepOneDocument } from "./engine-fit.js";
+import { fitEngine, keepOneDocument, nameInAddress } from "./engine-fit.js";
 import { savingState } from "./saving.js";
+import { keepOriginal, keepWords } from "./keep-original.js";
+import { keepParts } from "./keep-parts.js";
 import { closeByEscape } from "./closing-key.js";
 import { blank, readPlace, showPlace, watchReading } from "./handover.js";
+import { sheetZoom } from "./sheet-zoom.js";
 
 const state = document.getElementById("state");
 const bar = document.getElementById("bar");
@@ -38,6 +41,8 @@ const ENGINE_WAIT_MS = 90_000;
 // no bandwidth from it, or after this long: a long document's drawing doesn't
 // hold it back.
 const ENGINE_HELD_MS = 1500;
+// How long the engine has to hand over its save of the file untouched (keep-parts.js).
+const UNTOUCHED_WAIT_MS = 30_000;
 const contentTypes = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -45,9 +50,10 @@ const contentTypes = {
 };
 // The app's words, in the person's language from Leafen's catalogs
 // (appScreens, which Leafen hands its own apps as context.words;
-// screen-words.js), the light view's among them (shared.light). Before
-// Leafen connects the frame no language is known, and a frame that never
-// connects says why in English.
+// screen-words.js), the light view's among them (shared.light), over the
+// question about keeping the original's own (keep-original.js) for a Leafen
+// whose catalogs don't have them yet. Before Leafen connects the frame no
+// language is known, and a frame that never connects says why in English.
 let say = { failed: "This document couldn’t be opened." };
 // The words said of a file that read but couldn't be opened (unopened.js), and the file's format.
 let unopened = {}, ext = "";
@@ -58,12 +64,13 @@ const editing = () => !stage.hidden && !stage.classList.contains("behind");
 try {
   const leafen = await connect();
   const korean = String(leafen.context.locale).startsWith("ko");
-  say = { ...(korean ? lightWords.ko : lightWords.en), ...sharedWords(leafen.context, "light"),
+  say = { ...(korean ? lightWords.ko : lightWords.en), ...(korean ? keepWords.ko : keepWords.en), ...sharedWords(leafen.context, "light"),
     ...shapedWords(leafen.context, { functions: { slide: ["at", "of"] }, lists: [], keys: {} }) };
   unopened = sharedWords(leafen.context, "unopened");
   nameScreen(leafen.context);
   document.documentElement.dataset.theme = leafen.context.theme;
-  const escape = closeByEscape(leafen, { reading: () => !editing() });
+  // The sheet zoom's menu, while it is open, has Escape to itself (sheet-zoom.js).
+  const escape = closeByEscape(leafen, { reading: () => !editing() && !document.querySelector(".zoomMenu") });
   const file = leafen.context.file;
   if (!file) {
     state.textContent = say.none;
@@ -83,10 +90,23 @@ try {
       bar.hidden = false;
       status.textContent = why;
     };
+    // An Excel file's zoom at the bar's end while the light view shows it; the editor has its own.
+    let zoom = null;
+    const dropZoom = () => {
+      zoom?.remove();
+      zoom = null;
+    };
     // A file read whole that the light view can't make out is damaged, or another kind of file (unopened.js).
-    const draw = () => reading.then((bytes) => showLight(ext, new Uint8Array(bytes), say, { root: page, tabs,
+    // In the faces the engines draw it with, which this package has (light-fonts.js): lines break where the editor's do.
+    const draw = () => reading.then((bytes) => showLight(ext, new Uint8Array(bytes), say, { root: page, tabs, editorFonts: true,
       place: (text) => { if (page.isConnected) status.textContent = `${note} · ${text}`; } })
-      .catch((error) => { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { unreadable: true }); }));
+      .catch((error) => { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { unreadable: true }); }))
+      .then((view) => {
+        dropZoom();
+        if (!view?.zoomTo || !page.isConnected) return;
+        zoom = sheetZoom(say, view.zoomTo, { opening: () => escape.taken() });
+        bar.append(zoom.element);
+      });
     // Keys go to what shows: the editor once it has the file, else the light
     // view, which they scroll. Only while the window has the focus, which is
     // never taken from Leafen around it.
@@ -135,6 +155,7 @@ try {
       page.style.visibility = "";
       // Nothing to show, or the editor came first.
       if (!drawn) {
+        dropZoom();
         page.replaceChildren();
         page.hidden = true;
         tabs.hidden = true;
@@ -150,6 +171,7 @@ try {
       watch?.stop();
       page.remove();
       tabs.remove();
+      dropZoom();
       editInstead.hidden = true;
       state.hidden = true;
       stage.classList.remove("behind");
@@ -200,7 +222,7 @@ try {
     const kind = screenKind(leafen.context);
     const narrow = matchMedia("(max-width: 640px)").matches;
     // Someone who may not change the page reads it: the engines have no way to open a file only to read.
-    if (!canDraw()) await light(say.fallback);
+    if (!(await canDraw())) await light(say.fallback);
     else if (kind === "phone" || !file.canEdit) await light(say.reading);
     else if (kind === "touch") await light(say.touch, editor);
     else if (narrow) await light(say.narrow, editor);
@@ -227,7 +249,8 @@ function screenKind(context) {
 // Runs the format's engine with the file, behind what shows until `shown`:
 // the Hangul fonts handed to it and then the file once it says it is ready,
 // in the person's language and Leafen's theme; what its Save hands over saved
-// in the file's own format (savingState), an export to PDF printed and other
+// in the file's own format (savingState) — asking first where that would lose
+// formatting the engine can't keep (keepOriginal) —, an export to PDF printed and other
 // exports downloaded; its ways out turned off (outside.js). Answers its
 // control and the saving state once it lists the file as open; fails when it
 // can't start, open the file, or says so (no WebGPU or WebGL2 after all).
@@ -245,14 +268,21 @@ async function load(leafen, file, ext, reading, shown) {
     name = copy.toLowerCase().endsWith(`.${ext}`) ? copy : `${copy}.${ext}`;
     return true;
   };
-  const saving = savingState({ leafen, say, status, saveButton, contentType: contentTypes[ext], copied });
+  const keep = keepOriginal({ ext, reading, say, canCopy: file.canSaveCopy === true });
+  // What the engine doesn't write back, kept as the file had it (keep-parts.js),
+  // against the engine's save of the file untouched, which goes nowhere else.
+  const parts = keepParts({ ext, original: reading });
+  let untouched = null, changed = false;
+  const saving = savingState({ leafen, say, status, saveButton, contentType: contentTypes[ext], copied, keep, parts });
   // A PDF the engine prints, or exports, Leafen prints, where it can be kept
   // as a PDF too — the spreadsheet's with its text in fonts that have it,
   // asking the engine which of its cells are bold.
   const printable = engine.printable ?? ((pdf) => pdf);
   const print = (bytes) => (bytes ? Promise.resolve(printable(new Uint8Array(bytes), globalThis[engine.app])).then((pdf) => leafen.printDocument(pdf)) : Promise.reject(new Error("no PDF")))
     .catch(() => leafen.notice(say.printFailed)).catch(() => undefined);
+  let moreFonts = () => undefined;
   const handOver = ({ name: handed, bytes, export: exported }) => {
+    if (untouched) return untouched(bytes);
     if (!bytes) return;
     const kind = /\.([a-z0-9]+)$/iu.exec(String(handed ?? ""))?.[1]?.toLowerCase();
     // Another document in the engine — a new one, or this one under another
@@ -260,7 +290,10 @@ async function load(leafen, file, ext, reading, shown) {
     if (kind === ext && !exported && String(handed).toLowerCase() !== name.toLowerCase()) {
       return leafen.notice(say.openElsewhere).catch(() => undefined);
     }
-    if (kind === ext && !exported) return saving.save(bytes);
+    if (kind === ext && !exported) {
+      moreFonts();
+      return saving.save(bytes);
+    }
     // A PDF prints — the presentations' Print hands one over — where it can
     // be kept as a PDF; any other export, or a copy, Leafen downloads, as the
     // frame can't. A Leafen without downloads for apps says where to get the file.
@@ -272,20 +305,32 @@ async function load(leafen, file, ext, reading, shown) {
   keepInside(leafen, say);
   // The engines read the screen's language and theme from the page's address as they start.
   history.replaceState(history.state, "", `?${new URLSearchParams({ lang: leafen.context.locale, theme: leafen.context.theme })}`);
+  const unnamed = nameInAddress(ext, leafen.context);
   await Promise.race([shown, sleep(ENGINE_HELD_MS)]);
   // Under what shows, at the size it will have, out of the keys' and pointer's reach.
   stage.classList.add("behind");
   stage.hidden = false;
-  const fonts = readHangulFonts(engine).catch(() => []);
+  const fonts = reading.then((bytes) => readFonts(ext, bytes)).catch(() => null);
   let isReady = null, fail = null;
   const ready = new Promise((resolve) => { isReady = resolve; });
   const broke = new Promise((_, reject) => { fail = reject; });
   broke.catch(() => undefined);
-  const timer = setTimeout(() => fail(new Error("the editor didn't start")), ENGINE_WAIT_MS);
+  let timer = 0;
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fail(new Error("the editor didn't start")), ENGINE_WAIT_MS);
+  };
+  wait();
   startEngine(engine, canvas, {
+    // While it still comes, on a slow line, it is waited for.
+    coming: wait,
     ready: () => isReady(),
     failed: ({ error }) => fail(new Error(String(error ?? "the editor couldn't start"))),
-    dirty: ({ dirty }) => { if (dirty) saving.changed(); },
+    dirty: ({ dirty }) => {
+      if (!dirty) return;
+      changed = true;
+      saving.changed();
+    },
     save: handOver,
     print,
   }).catch(fail);
@@ -294,12 +339,24 @@ async function load(leafen, file, ext, reading, shown) {
     await Promise.race([ready, broke]);
   } finally {
     clearTimeout(timer);
+    unnamed();
   }
   const bytes = await reading;
   const control = globalThis[engine.app];
   await fitEngine(control, ext, leafen.context);
-  await addFonts(control, await fonts);
+  const read = await fonts;
+  await addFonts(control, read?.first ?? []);
+  moreFonts = () => void read?.more(control).catch(() => undefined);
   openFile(engine, canvas, name, bytes.slice(0));
   await Promise.race([opened(control, name), broke]);
+  // A change the engine tells of before it saves the file untouched makes that save no untouched one.
+  const handed = new Promise((resolve) => {
+    untouched = resolve;
+    setTimeout(() => resolve(null), UNTOUCHED_WAIT_MS);
+  });
+  await control.execute("file.save").catch(() => undefined);
+  const seen = await handed;
+  untouched = null;
+  if (seen && !changed) parts.seen(new Uint8Array(seen));
   return { control, saving, name: () => name };
 }

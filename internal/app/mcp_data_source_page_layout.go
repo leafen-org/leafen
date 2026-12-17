@@ -23,7 +23,7 @@ import (
 // relation shown as a section of the page (Notion's "페이지 섹션으로 표시").
 
 type notionMCPPageLayout struct {
-	Main    []notionMCPPageLayoutModule `json:"main" jsonschema:"Main area modules in order: an optional cover first, then one title, the properties module, property, views and relations modules, discussions, and the editor (in the tab instead when the layout has one)"`
+	Main    []notionMCPPageLayoutModule `json:"main" jsonschema:"Main area modules in order: an optional cover first, then one title, the properties module, property, views and relations modules, discussions, and the editor (in the tab instead where there is one)"`
 	Sidebar []notionMCPPageLayoutModule `json:"sidebar,omitempty" jsonschema:"Sidebar modules in order: properties and property modules only"`
 	Tab     *notionMCPPageLayoutTab     `json:"tab,omitempty" jsonschema:"Puts page content in a tab next to database views; leave out for a simple layout"`
 	Format  *notionMCPPageLayoutFormat  `json:"format,omitempty" jsonschema:"Page display options; left out, they stay as they are"`
@@ -40,7 +40,7 @@ type notionMCPPageLayoutFormat struct {
 }
 
 type notionMCPPageLayoutModule struct {
-	Type             string                        `json:"type" jsonschema:"cover, title, properties, property, views, relations, discussions or editor; backlinks, page_sections and bottom_controls, which Leafen doesn't draw, are left out and named in warnings"`
+	Type             string                        `json:"type" jsonschema:"cover, title, properties, property, views, relations, discussions or editor; backlinks, page_sections and bottom_controls, which Leafen doesn't draw, are left out with a warning"`
 	PinnedProperties []string                      `json:"pinnedProperties,omitempty" jsonschema:"title: property names to show under the title"`
 	PropertyLabels   string                        `json:"propertyLabels,omitempty" jsonschema:"title: show or hide the pinned properties' names"`
 	Properties       []notionMCPPageLayoutEntry    `json:"properties,omitempty" jsonschema:"properties: the property group's properties in order, each with its visibility; unlisted ones follow in their order and show. Leave out with sections, or both to keep the order, visibility and sections as they are"`
@@ -48,7 +48,7 @@ type notionMCPPageLayoutModule struct {
 	Property         string                        `json:"property,omitempty" jsonschema:"property: the property this module shows"`
 	Config           *notionMCPPageLayoutStyle     `json:"config,omitempty" jsonschema:"property: a files property's card lays its files out, and a number's draws it, as config.style; other properties take none"`
 	Relation         string                        `json:"relation,omitempty" jsonschema:"views: a relation property whose related pages show as a section of the page"`
-	Relations        []notionMCPPageLayoutRelation `json:"relations,omitempty" jsonschema:"relations (Leafen's): the relation properties of the relations group in order, each minimized to one line or shown as a section; left out, the group keeps the ones it has"`
+	Relations        []notionMCPPageLayoutRelation `json:"relations,omitempty" jsonschema:"relations (Leafen's): the relations group's relation properties in order; left out, the group keeps the ones it has"`
 }
 
 type notionMCPPageLayoutEntry struct {
@@ -67,7 +67,7 @@ type notionMCPPageLayoutStyle struct {
 
 type notionMCPPageLayoutRelation struct {
 	Property string `json:"property" jsonschema:"The relation property name"`
-	Display  string `json:"display,omitempty" jsonschema:"minimized (the default) or section"`
+	Display  string `json:"display,omitempty" jsonschema:"minimized to one line (the default) or section"`
 }
 
 // mcpPageLayoutPlan is a page_layout read against a data source: the layout

@@ -1,0 +1,21 @@
+/* What the head says while the editor comes (coming.tsx): small words beside how the file is kept, in the head's own
+   muted ink, that give way first where the line is short; why a key did nothing, in a card under them. */
+.coming { position: relative; display: flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; line-height: 20px; }
+.coming-words, .coming-then { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coming-words { flex: 0 1 auto; }
+.coming-then { flex: 0 100 auto; }
+.coming-then::before { content: "· "; }
+.coming.done .coming-words { color: var(--accent); }
+.coming.why .coming-words { color: var(--text); }
+.coming-again {
+  flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: none; color: var(--accent); font: inherit; cursor: pointer;
+}
+.coming-again:hover { background: var(--hover); }
+.coming-bubble {
+  position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 0; z-index: 20; width: max-content; max-width: 320px;
+  padding: 8px 12px; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 13px; line-height: 18px; white-space: normal; word-break: keep-all;
+  box-shadow: 0 2px 6px 2px var(--shade-15), 0 1px 2px var(--shade-30); animation: office-fade-in 120ms ease-out;
+}
+/* Where the head is narrow, the words that explain go before the amount. */
+@media (max-width: 760px) { .coming-then { display: none; } }

@@ -202,13 +202,15 @@ export function parseBlocks(lines) {
 /**
  * A folder, `{ name, files: [{ path, size, read() }] }`, as a bundle named by
  * `sourceId`; `rewrite(text, path, lose)` makes a note's text Markdown first,
- * counting with `lose(what, why)` what it can't carry.
+ * counting with `lose(what, why)` what it can't carry. `missing` is what the
+ * folder's source couldn't give at all (`{ what, why, count }`, the files a
+ * drive couldn't read), first among the losses.
  */
-export async function notesBundle(vault, { labels, sourceId, rewrite = (text) => text, progress = () => undefined }) {
+export async function notesBundle(vault, { labels, sourceId, rewrite = (text) => text, progress = () => undefined, missing = [] }) {
   const files = vault.files.filter((file) => !/(^|\/)\.(obsidian|trash|git)(\/|$)/u.test(file.path) && !basename(file.path).startsWith("."));
   const notes = files.filter((file) => extension(file.path) === "md" && !file.path.endsWith(".excalidraw.md"));
   const others = files.filter((file) => !notes.includes(file));
-  const losses = new Map();
+  const losses = new Map(missing.map((loss) => [loss.what, { ...loss }]));
   const lose = (what, why, count = 1) => {
     const loss = losses.get(what) ?? { what, why, count: 0 };
     loss.count += count;

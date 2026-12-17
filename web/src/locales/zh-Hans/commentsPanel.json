@@ -100,6 +100,10 @@
   "errors": {
     "notAllowed": "无法对讨论做出此更改。",
     "changed": "讨论在此期间发生了变化。请再试一次。",
+    "gone": "与此同时，此评论或讨论已在其他地方被删除。",
+    "replyKeptInPageField": "与此同时，此讨论已在其他地方被删除，因此你正在撰写的回复已移至页面的“添加评论”字段。",
+    "resolvedMeanwhile": "与此同时，此讨论已在其他地方解决。",
+    "reopenedMeanwhile": "与此同时，此讨论已在其他地方重新打开。",
     "failed": "无法更改讨论。请再试一次。",
     "suggestFailed": "无法提交建议。请再试一次。",
     "loadFailed": "无法加载评论。请再试一次。"

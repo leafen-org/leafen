@@ -61,10 +61,17 @@ func submitFormResponse(
 	if link.Audience == formAudienceWorkspace && principalID == "" {
 		return formSubmitResponse{}, errFormAuthenticationRequired
 	}
+	asker := principalID
+	if link.Audience == formAudienceWeb {
+		// Anyone's answer to a form open to the web is the web's: the form
+		// says it keeps no one's name, and an agent or a program sends its
+		// person's key with the answer, which a visitor's browser doesn't.
+		principalID = ""
+	}
 	// A member's answer goes in by the form's own grant, as a web one's
 	// (formAnswerAuthority), and reads as the respondent's: its page's author
 	// and history, the database's edit and its notices. An anonymous one reads
-	// as no one's, "익명", nor do its files name
+	// as no one's, "익명", nor do its files or its receipt name
 	// them. Anyone else, a guest, writes it with their own page access.
 	writer, respondent := principalID, principalID
 	anonymous := false
@@ -85,17 +92,18 @@ func submitFormResponse(
 	if anonymous {
 		respondent = ""
 	}
-	digest := sha256.Sum256([]byte(link.ID + "\x00" + input.RequestID))
-	digestText := hex.EncodeToString(digest[:])
-	rowID, err := formSubmissionRowID(app, link.ID, input.RequestID, digestText)
+	rowID, err := formSubmissionRowID(app, link.ID, input.RequestID)
 	if err != nil {
 		return formSubmitResponse{}, err
 	}
-	mutationID := "form:" + link.ID + ":" + digestText
+	mutationID := "form:" + link.ID + ":" + formSubmissionDigest(link.ID, input.RequestID)
 
 	// The row gets its ID numbers from the database's unique ID allocator,
 	// as every added row does.
 	prepared := preparedFormSubmission{}
+	// An answer from before its receipt let go of its respondent is known by
+	// its request alone (form_answer_receipts.go).
+	byRequestAlone := false
 	receipt, err := persistence.applyContentGraphMutation(
 		writer,
 		link.PageID,
@@ -116,9 +124,21 @@ func submitFormResponse(
 				prepared = current
 				return current.Authorization, nil
 			},
-			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
+			ResolveRequestHash: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc) (string, error) {
 				if prepared.SemanticHash == "" {
 					return "", errFormConflict
+				}
+				stored, found, err := storedGraphMutationRequestHash(txApp, authorization.Workspace.OwnerID, link.PageID, mutationID)
+				if err != nil {
+					return "", err
+				}
+				if byRequestAlone = found && stored == formAnswerReceiptUnnamed; byRequestAlone {
+					return stored, nil
+				}
+				if found && stored != prepared.SemanticHash && respondent == "" && asker != "" {
+					// One a web form kept in its sender's name, before its answers
+					// were no one's, is theirs when sent again.
+					return formSubmissionSemanticHash(prepared.Link, input.Revision, asker, prepared.Values)
 				}
 				return prepared.SemanticHash, nil
 			},
@@ -177,16 +197,22 @@ func submitFormResponse(
 				// held at "사용 권한 없음" while it is on.
 				return grantFormSubmitterAccess(txApp, prepared.Link, respondent, rowID)
 			},
-			FormResponse: true, FormRespondent: respondent,
+			FormResponse: true, FormRespondent: respondent, FormRow: rowID,
 		},
 	)
 	if err != nil {
 		return formSubmitResponse{}, err
 	}
 	confirmation := prepared.Source.Form.Submit
-	return formSubmitResponse{
+	response := formSubmitResponse{
 		RowID: rowID, Replayed: receipt.Duplicate, Confirmation: &confirmation,
-	}, nil
+	}
+	// The copy's ticket goes with the answer sent, or sent again as it was: a
+	// request alone, which may be guessed, doesn't show whose an answer is.
+	if asker != "" && respondent == "" && !byRequestAlone {
+		response.CopyTicket = newFormCopyTicket(app, rowID)
+	}
+	return response, nil
 }
 
 func prepareCurrentFormSubmission(
@@ -236,17 +262,14 @@ func prepareCurrentFormSubmission(
 		prepared.Authorization.Workspace.WorkspaceID != link.WorkspaceID {
 		return prepared, errFormNotFound
 	}
-	source, err := loadFormSource(
-		app, link.Owner, link.PageID, link.DataSourceID, link.ViewID, link.Audience, nil,
-	)
+	source, err := loadAskedFormSource(app, link)
 	if err != nil {
 		if errors.Is(err, errFormInvalid) {
 			return prepared, errFormConflict
 		}
 		return prepared, err
 	}
-	if source.ViewConfig["leafenFormAudience"] != link.Audience ||
-		source.ViewConfig["type"] != graphViewTypeForm {
+	if source.ViewConfig["leafenFormAudience"] != link.Audience {
 		return prepared, errFormNotFound
 	}
 	revision, err := formDefinitionRevision(link, source)
@@ -271,8 +294,12 @@ func prepareCurrentFormSubmission(
 	if err != nil {
 		return prepared, err
 	}
+	respondent := principalID
+	if formSourceAnonymous(source) {
+		respondent = ""
+	}
 	semanticHash, err := formSubmissionSemanticHash(
-		link, revision, principalID, values,
+		link, revision, respondent, values,
 	)
 	if err != nil {
 		return prepared, err
@@ -285,9 +312,15 @@ func prepareCurrentFormSubmission(
 	return prepared, nil
 }
 
+// formSubmissionSemanticHash is what an answer is known by when it is sent
+// again. It stays with the answer's receipt, and with the change and the
+// automations' events it makes, so it is made of what the answer keeps:
+// respondent is none for an anonymous one. A digest with the person in it is
+// no secret — trying each member in turn says whose it is — and one sealed
+// with a key would be read by whoever keeps the server, who holds the key too.
 func formSubmissionSemanticHash(
 	link storedFormLink,
-	revision, principalID string,
+	revision, respondent string,
 	values map[string]graphRowValue,
 ) (string, error) {
 	payload := struct {
@@ -298,7 +331,7 @@ func formSubmissionSemanticHash(
 		Values      map[string]graphRowValue `json:"values"`
 	}{
 		LinkID: link.ID, Audience: link.Audience, Revision: revision,
-		PrincipalID: principalID, Values: values,
+		PrincipalID: respondent, Values: values,
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -306,6 +339,16 @@ func formSubmissionSemanticHash(
 	}
 	digest := sha256.Sum256(encoded)
 	return hex.EncodeToString(digest[:]), nil
+}
+
+// formAnswerUnnamed says an answer is kept without who gave it, as its page
+// has it.
+func formAnswerUnnamed(app core.App, rowID string) bool {
+	author := leafenAnonymousAuthorID
+	// dropped read: unread, the answer counts as one without a name, the side that says less of it
+	_, _ = queryRow(app.DB().NewQuery(`SELECT [[created_by]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": rowID}), &author)
+	return author == leafenAnonymousAuthorID
 }
 
 // formSourceAnonymous says a form takes its answers anonymously.
@@ -316,21 +359,26 @@ func formSourceAnonymous(source formSource) bool {
 // formLinkAnonymous reads whether a form takes anonymous answers before its
 // answer is written; the write checks it again against what it then reads.
 func formLinkAnonymous(app core.App, link storedFormLink) (bool, error) {
-	source, err := loadFormSource(
-		app, link.Owner, link.PageID, link.DataSourceID, link.ViewID, link.Audience, nil,
-	)
+	source, err := loadAskedFormSource(app, link)
 	if storageFailure(err) {
 		return false, err
 	}
 	return err == nil && formSourceAnonymous(source), nil
 }
 
+// formSubmissionDigest names an answer by its form and the request that sent it.
+func formSubmissionDigest(linkID, requestID string) string {
+	digest := sha256.Sum256([]byte(linkID + "\x00" + requestID))
+	return hex.EncodeToString(digest[:])
+}
+
 // formSubmissionRowID is the row an answer makes, the same for the same
 // answer sent again: a row is a page, so its ID is a page's (derivedPageID).
 // An answer whose row went in before rows took page IDs is the row named
-// "form-" and its digest, which an answer sent again finds as it did.
-func formSubmissionRowID(app core.App, linkID, requestID, digest string) (string, error) {
-	older := "form-" + digest
+// "form-" and its digest, which an answer sent again, and its copy by email
+// (form_response_copy.go), find as they did.
+func formSubmissionRowID(app core.App, linkID, requestID string) (string, error) {
+	older := "form-" + formSubmissionDigest(linkID, requestID)
 	var found int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": older}).Row(&found); err != nil {

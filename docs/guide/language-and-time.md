@@ -3,8 +3,8 @@
 <!-- guide-sources:
 web/src/components/account/AccountPreferences.tsx
 web/src/lib/displayPreferences.ts
-web/src/i18n/languages.ts
-web/src/authWire.generated.ts
+shared-web/src/languages.ts
+shared-web/src/authWire.generated.ts
 web/src/lib/timeZones.ts
 web/src/locales/en/workspaceSettingsDialog.json
 web/src/locales/en/blockItem.json
@@ -23,7 +23,9 @@ Settings › **Preferences** › **Language & time** › **Language** sets the
 language Leafen's screens use. It lists 58 languages and **System**, which
 follows the device's language. The first run asks for it once
 ([Getting started](getting-started.md)); before you log in, the login
-screens follow the browser's language.
+screens follow the browser's language. The phone apps have no such row and
+ask nothing: they always speak the phone's language, before your account's,
+and change with it ([Desktop and phone apps](desktop-and-phone-apps.md)).
 
 The 58 are: 한국어, English, 日本語, 简体中文, 繁體中文, Español, Français, Deutsch,
 Português (Brasil), Português (Portugal), Italiano, Nederlands, Svenska,

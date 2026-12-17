@@ -230,14 +230,14 @@ func setDatabaseAutomationDefinitionState(
 		if err != nil {
 			return err
 		}
-		row.Status, row.PausedReason, row.NextRunAt = nextStatus, "", nextRunAt
+		row.Status, row.PausedReason, row.PausedDetail, row.NextRunAt = nextStatus, "", "", nextRunAt
 		row.Revision++
 		row.UpdatedFrontier = frontier
 		row.UpdatedAt = time.Now().UTC().UnixMilli()
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_database_automation_definitions}}
 			SET [[status]] = {:status}, [[revision]] = {:revision}, [[updated_frontier]] = {:frontier},
-				[[next_run_at]] = {:nextRunAt}, [[paused_reason]] = '',
+				[[next_run_at]] = {:nextRunAt}, [[paused_reason]] = '', [[paused_detail]] = '',
 				[[updated_by]] = {:actorId}, [[updated]] = {:updated}
 			WHERE [[id]] = {:id} AND [[revision]] = {:expectedRevision}
 		`).Bind(dbx.Params{

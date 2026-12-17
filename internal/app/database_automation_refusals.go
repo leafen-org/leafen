@@ -172,8 +172,20 @@ func validateDatabaseAutomationScheduleTrigger(trigger databaseAutomationTrigger
 // databaseAutomationActionRefusal is why an automation's steps can't run
 // unattended, or nil: the action document's own reason where it says one.
 func databaseAutomationActionRefusal(err error) error {
-	if reason := refusalReason(err); reason != "" {
-		return databaseAutomationRefused("actionDocument.%s", reason)
+	if reason := databaseAutomationActionReason(err); reason != "" {
+		return databaseAutomationRefused("%s", reason)
 	}
 	return databaseAutomationRefused("actionDocument is a list of steps the automation runs, each a type it takes with that type's fields")
+}
+
+// databaseAutomationActionReason is a step's refusal's reason at its place in
+// the automation, one about the whole document staying about it.
+func databaseAutomationActionReason(err error) string {
+	if refusalReason(err) == "" {
+		return ""
+	}
+	if automationWholeStep(err) {
+		return "actionDocument: " + refusalReason(err)
+	}
+	return "actionDocument." + refusalReason(err)
 }

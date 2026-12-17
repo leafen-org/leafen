@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -35,6 +36,7 @@ func registerOrganizationAppRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+organizationAppPeoplePath, listOrganizationAppPeopleRoute)
 	event.Router.GET(apiRoot+organizationAppGroupsPath, listOrganizationAppGroupsRoute)
 	event.Router.PUT(apiRoot+organizationAppSettingsSetPath, setOrganizationAppSettingsRoute)
+	registerOrganizationPlatformAppRoutes(event)
 }
 
 // organizationAppsRequest is the person asking about an organization's apps
@@ -163,6 +165,8 @@ func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
 			return err
 		}
 	}
+	// The people let back in join the app's teamspaces again.
+	giveTurnsBack(event.Request)
 	if err := setAppGrants(event.App, install.ID, grants, actorID); err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -235,7 +239,7 @@ func listOrganizationAppPeopleRoute(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
-	answer, err := appTenancyPeople(event.App, authorization.OrganizationID, event.Request.URL.Query().Get("q"))
+	answer, err := appTenancyPeople(event.App, authorization.OrganizationID, event.Request.URL.Query().Get("q"), event.Request.URL.Query().Get("locale"))
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -260,8 +264,9 @@ func listOrganizationAppGroupsRoute(event *core.RequestEvent) error {
 // appTenancyPeople finds the people of an organization — "" for the
 // server's own workspaces outside any — by name or email, 100 at a time:
 // the owners and members of its ordinary workspaces, never its guests, who
-// may be chosen to use an app.
-func appTenancyPeople(app core.App, organizationID, text string) (appTenancyPeopleWire, error) {
+// may be chosen to use an app. They come by name in the order a reader of
+// locale reads names (peopleNameOrder), the first 100 of all who answer.
+func appTenancyPeople(app core.App, organizationID, text, locale string) (appTenancyPeopleWire, error) {
 	search := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.ToLower(strings.TrimSpace(text))) + "%"
 	rows := []appTenancyPersonWire{}
 	query := strings.ReplaceAll(`SELECT u.[[id]] AS [[user_id]], u.[[name]] AS [[name]], u.[[email]] AS [[email]] FROM {{users}} u
@@ -270,11 +275,23 @@ func appTenancyPeople(app core.App, organizationID, text string) (appTenancyPeop
 			WHERE w.[[organization]] = {:organization} AND w.[[deletion_job_id]] = ''
 				AND w.[[id]] NOT IN (SELECT [[workspace_id]] FROM {{leafen_app_workspaces}})
 				AND (__OWNER__ = u.[[id]] OR m.[[user_id]] IS NOT NULL))
-			AND (LOWER(u.[[name]]) LIKE {:search} ESCAPE '\' OR LOWER(u.[[email]]) LIKE {:search} ESCAPE '\')
-		ORDER BY u.[[name]], u.[[email]] LIMIT 101`, "__OWNER__", workspacePermissionOwnerSQL(app, "w"))
+			AND (LOWER(u.[[name]]) LIKE {:search} ESCAPE '\' OR LOWER(u.[[email]]) LIKE {:search} ESCAPE '\')`,
+		"__OWNER__", workspacePermissionOwnerSQL(app, "w"))
 	if err := app.DB().NewQuery(query).Bind(dbx.Params{"organization": organizationID, "search": search}).All(&rows); err != nil {
 		return appTenancyPeopleWire{}, err
 	}
+	if locale = strings.TrimSpace(locale); len(locale) > organizationSettingsLocaleBytes {
+		locale = ""
+	}
+	names := newPeopleNameOrder(locale)
+	places := make(map[string]organizationPersonPlace, len(rows))
+	for _, row := range rows {
+		places[row.UserID] = organizationPersonPlace{name: names.key(organizationPersonLabel(storedOrganizationPerson{
+			UserID: row.UserID, DisplayName: row.Name, Email: row.Email}, true)), userID: row.UserID}
+	}
+	slices.SortFunc(rows, func(left, right appTenancyPersonWire) int {
+		return compareOrganizationPersonPlaces(places[left.UserID], places[right.UserID])
+	})
 	answer := appTenancyPeopleWire{People: rows, More: len(rows) > 100}
 	if answer.More {
 		answer.People = rows[:100]

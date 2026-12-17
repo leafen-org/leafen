@@ -98,11 +98,14 @@
         { "goName": "DestinationPageID", "jsonName": "destinationPageId", "goType": "string", "tsType": "string" },
         { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string" },
         { "goName": "TargetBlockID", "jsonName": "targetBlockId", "goType": "string", "tsType": "string" },
+        { "goName": "TargetBlockIDs", "jsonName": "targetBlockIds", "goType": "[]string", "tsType": "string[]", "optional": true },
         { "goName": "Operation", "jsonName": "operation", "goType": "string", "tsType": "BlockMoveOperation" },
         { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "BlockMoveStatus" },
         { "goName": "Phase", "jsonName": "phase", "goType": "string", "tsType": "BlockMovePhase" },
         { "goName": "Progress", "jsonName": "progress", "goType": "blockMoveProgress", "tsType": "BlockMoveProgress" },
         { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string" },
+        { "goName": "Split", "jsonName": "split", "goType": "*undoHoldSplit", "tsType": "import(\"@/undoHoldApi\").UndoHoldSplit", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Duplicate", "jsonName": "duplicate", "goType": "bool", "tsType": "boolean" }
       ]
     }

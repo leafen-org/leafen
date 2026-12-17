@@ -44,9 +44,10 @@ func readSyncedBlockLocations(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
+	query := event.Request.URL.Query()
 	locations, err := loadSyncedBlockLocations(event.App, user.Id,
 		strings.TrimSpace(event.Request.PathValue("id")), strings.TrimSpace(event.Request.PathValue("blockId")),
-		strings.TrimSpace(event.Request.URL.Query().Get("after")))
+		strings.TrimSpace(query.Get("after")), strings.TrimSpace(query.Get("copies")) != "none")
 	if err != nil {
 		return writeGraphError(event, err, "synced-block-locations", errorCodeGraphReadFailed, "Couldn't read where the synced block is.")
 	}
@@ -56,8 +57,11 @@ func readSyncedBlockLocations(event *core.RequestEvent) error {
 
 // loadSyncedBlockLocations reads where the synced block on the page is, the
 // block being the original or one of its copies: its copies a window at a
-// time, after the one `after` names.
-func loadSyncedBlockLocations(app core.App, principalID, pageID, blockID, after string) (syncedBlockLocations, error) {
+// time, after the one `after` names, unless copies is false (copies=none) —
+// a copy being drawn asks only where its original is, and reading the
+// original's copies and judging each one's page for that answer was work
+// thrown away, once for every copy on every page opened.
+func loadSyncedBlockLocations(app core.App, principalID, pageID, blockID, after string, copies bool) (syncedBlockLocations, error) {
 	result := syncedBlockLocations{Copies: []syncedBlockLocation{}}
 	page, err := authorizePageBody(app, principalID, pageID, permissionWorkspaceRead)
 	if err != nil {
@@ -102,8 +106,11 @@ func loadSyncedBlockLocations(app core.App, principalID, pageID, blockID, after 
 			return result, err
 		}
 	}
+	if !copies {
+		return result, nil
+	}
 	afterPage, afterBlock, _ := strings.Cut(after, " ")
-	copies := []syncedBlockLocation{}
+	listed := []syncedBlockLocation{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[page_id]] FROM {{leafen_blocks}}
 		WHERE [[owner]] = {:owner} AND [[type]] = 'synced_block' AND ` + syncedBlockOriginalSQL + ` = {:original}
@@ -112,25 +119,25 @@ func loadSyncedBlockLocations(app core.App, principalID, pageID, blockID, after 
 	`).Bind(dbx.Params{
 		"owner": owner, "original": result.Original.BlockID, "limit": syncedBlockLocationsLimit + 1,
 		"afterPage": afterPage, "afterBlock": afterBlock,
-	}).All(&copies); err != nil {
+	}).All(&listed); err != nil {
 		return result, err
 	}
-	if len(copies) > syncedBlockLocationsLimit {
-		copies, result.HasMore = copies[:syncedBlockLocationsLimit], true
-		last := copies[len(copies)-1]
+	if len(listed) > syncedBlockLocationsLimit {
+		listed, result.HasMore = listed[:syncedBlockLocationsLimit], true
+		last := listed[len(listed)-1]
 		result.NextAfter = last.PageID + " " + last.BlockID
 	}
 	// A copy on a page in the trash, or under a page there, isn't listed
 	// (loadPageTrashEffects).
-	copyPages := make([]string, 0, len(copies))
-	for _, copied := range copies {
+	copyPages := make([]string, 0, len(listed))
+	for _, copied := range listed {
 		copyPages = append(copyPages, copied.PageID)
 	}
 	trashed, err := loadPageTrashEffects(app, copyPages)
 	if err != nil {
 		return result, err
 	}
-	for _, copied := range copies {
+	for _, copied := range listed {
 		if _, inTrash := trashed[copied.PageID]; inTrash {
 			continue
 		}

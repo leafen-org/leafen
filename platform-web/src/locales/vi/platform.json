@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Dịch vụ",
+    "failed": "Không thể mở ứng dụng này.",
+    "opening": "Đang mở…",
+    "again": "Thử lại",
+    "unreachable": "Leafen không phản hồi.",
+    "app_not_found": "Không có ứng dụng nào được cài đặt tại địa chỉ này.",
+    "not_given": "Ứng dụng này không mở cho tài khoản của bạn. Quản trị viên máy chủ quyết định ai có thể sử dụng ứng dụng.",
+    "place_not_found": "Phiên bản này của ứng dụng không hiển thị gì ở đây.",
+    "log_in": "Đăng nhập để xem ứng dụng này.",
+    "app_paused": "Ứng dụng này đang tạm dừng. Quản trị viên máy chủ có thể bật lại."
+  },
+  "allow": {
+    "title": "{app} yêu cầu sử dụng những thứ này dưới tên bạn",
+    "held": "Những gì {app} làm dưới tên bạn",
+    "note": "Ứng dụng chỉ nhìn thấy những gì bạn có thể thấy, và những gì ứng dụng thay đổi đều mang tên bạn. Ứng dụng không thể truy cập vào thông tin đăng nhập, khóa của bạn, hoặc việc quản trị máy chủ hay tổ chức của bạn.",
+    "back": "Bạn có thể thu hồi quyền này bất cứ lúc nào, từ phần đầu của ứng dụng.",
+    "allow": "Cho phép và mở",
+    "without": "Mở mà không cho phép",
+    "allowOnly": "Cho phép",
+    "end": "Thu hồi",
+    "close": "Đóng",
+    "ended": "Hiện không được cho phép. Những gì ứng dụng yêu cầu dưới tên bạn đều bị từ chối.",
+    "unreviewed": "Leafen chưa kiểm duyệt ứng dụng này: quản trị viên của bạn đã cài đặt nó từ bên ngoài danh sách ứng dụng của Leafen.",
+    "button": "Những gì ứng dụng có thể làm",
+    "notices": "Nhận thông báo",
+    "schedules": "Vào những thời điểm đã đặt, dưới tên bạn",
+    "unreachable": "Leafen không phản hồi.",
+    "refusals.uses_changed": "Ứng dụng đã thay đổi kể từ khi trang này mở. Hãy tải lại trang.",
+    "failed": "Không thực hiện được. Vui lòng thử lại."
+  },
+  "asks": {
+    "title": "{app} yêu cầu làm việc này dưới tên bạn",
+    "final": "Không thể hoàn tác việc này.",
+    "once": "Nếu cho phép, ứng dụng sẽ làm việc này một lần.",
+    "sent": "Những gì khác ứng dụng gửi",
+    "allow": "Cho phép",
+    "decline": "Từ chối",
+    "close": "Đóng",
+    "changed": "Những gì ứng dụng sẽ làm đã thay đổi trong khi cửa sổ này đang mở. Vui lòng đọc lại.",
+    "gone": "Yêu cầu này không còn chờ xử lý nữa.",
+    "failed": "Không thực hiện được.",
+    "unreachable": "Leafen không phản hồi. Hãy kiểm tra xem việc đó đã được thực hiện chưa trước khi thử lại."
+  },
+  "seat": {
+    "notAllowed": "Bạn chưa cho phép {app} làm việc thay bạn, nên một số nội dung có thể bị thiếu.",
+    "allow": "Cho phép trong ứng dụng",
+    "waits": "{app} đang chờ bạn trả lời.",
+    "answer": "Trả lời trong ứng dụng"
+  },
+  "uses": {
+    "read": "đọc",
+    "change": "đọc và thay đổi",
+    "gone": "không có trên máy chủ này",
+    "fresh": "mới",
+    "services.pages": "Trang",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} yêu cầu {name} của bạn",
+    "lead": "Leafen mã hóa thông tin này và chỉ điền vào đúng nơi {app} kết nối. Ứng dụng không bao giờ thấy thông tin đó.",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "remove": "Xóa thông tin tôi đã cung cấp",
+    "off": "Quản trị viên của máy chủ chưa cho phép mọi người cung cấp thông tin xác thực của mình cho ứng dụng này.",
+    "invalid": "Điền vào mọi trường, mỗi trường một dòng.",
+    "failed": "Chưa được lưu.",
+    "unreachable": "Leafen không phản hồi. Vui lòng thử lại."
+  },
+  "guest": {
+    "gone": "Liên kết này đã hết hạn hoặc đã bị thu hồi. Hãy hỏi người đã gửi liên kết cho bạn để nhận liên kết mới.",
+    "unreachable": "Leafen không phản hồi. Vui lòng thử lại sau giây lát."
+  }
+}

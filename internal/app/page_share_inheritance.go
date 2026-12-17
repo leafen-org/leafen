@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -42,7 +41,7 @@ var errPageShareInheritanceCut = publicMutationRefused("the page's access is its
 
 func registerPageShareInheritanceRoute(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+publicMutationShareInheritancePath, mutatePageShareInheritance).
-		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
+		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 	registerPageShareLeaveRoute(event)
 }
 
@@ -129,7 +128,7 @@ func mutatePageShareInheritance(event *core.RequestEvent) error {
 		if err := storePublicMutationState(txApp, stored.Revision, next); err != nil {
 			return err
 		}
-		response.State, err = readPublicMutationState(ctx, txApp, current, "", "", true, true)
+		response.State, err = readPublicMutationState(ctx, txApp, current, shareWindowRead{}, true, true)
 		return err
 	}
 	// A key's call asks its person only for a change that would be made

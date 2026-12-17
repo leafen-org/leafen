@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import { ArrowUpRightIcon, CheckIcon, FileText, GlobeIcon } from "@/icons/leafen";
+import { ArrowUpRightIcon, CheckIcon, DotsHorizontal, FileText, GlobeIcon } from "@/icons/leafen";
 import { useHoverTip } from "@/components/IconTipButton";
 import { CellMenuPortal } from "@/components/database/PropertyCellMenu";
 import type { RowPageMentionCandidate } from "@/components/editor/blockPickerModel";
@@ -25,6 +25,7 @@ import {
 import menuStyles from "./automationTargetMenu.module.css";
 import { ownWords } from "@/lib/textDirection";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 
 /**
  * Whether the step at this place may open a link: the first alone. A later one saved so before still runs as it was.
@@ -138,7 +139,9 @@ export function AutomationOpenTargetList({
   const [litAt, setLitAt] = useState({ query: needle, at: 0 });
   const lit = litAt.query === needle ? Math.min(litAt.at, rows.length - 1) : 0;
   const litKey = rows[lit]?.key;
-  const light = (key: string) => () => { const at = rows.findIndex((row) => row.key === key); if (at >= 0) setLitAt({ query: needle, at }); };
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLitLineScroll(menuRef, litKey);
+  const light = (key: string) => () => { if (key === litKey) return; const at = rows.findIndex((row) => row.key === key); if (at >= 0) setLitAt({ query: needle, at }); };
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!rows.length || imeComposing(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -151,7 +154,9 @@ export function AutomationOpenTargetList({
     }
   };
   const check = (chosen: boolean) => chosen ? <CheckIcon size="small" aria-hidden="true" /> : null;
-  return <CellMenuPortal triggerRef={triggerRef} ariaLabel={label} className={`${menuStyles.targetMenu} ${menuStyles.litRows}`} width={280} rise
+  // A "더 보기" row's ⋯ stands where the rows' icons do, in the icons' second grey.
+  const moreMark = <span className={menuStyles.targetMark} data-faint-mark><DotsHorizontal size="regular" aria-hidden="true" /></span>;
+  return <CellMenuPortal triggerRef={triggerRef} popoverRef={menuRef} ariaLabel={label} className={`${menuStyles.targetMenu} ${menuStyles.litRows}`} width={280} rise
     onClose={onClose} onKeyDown={keys}>
     {/* Its search says a link may be pasted on a first step, a database's button's too, and only asks for words on a
         later one. */}
@@ -163,7 +168,8 @@ export function AutomationOpenTargetList({
       {url ? <button type="button" role="option" aria-selected={linkOpens && action.type === "open_url" && action.url === url}
         aria-disabled={linkOpens ? undefined : true} className={menuStyles.targetOption} data-open-target-url data-lit={litKey === "url" || undefined}
         onClick={() => { if (linkOpens) onChoose({ id, type: "open_url", url }); }}
-        onPointerEnter={linkOpens ? light("url") : (event) => linkTip.enter(event.currentTarget, t("openTargetLinkFirstStepOnly"))}
+        onPointerMove={linkOpens ? light("url") : undefined}
+        onPointerEnter={linkOpens ? undefined : (event) => linkTip.enter(event.currentTarget, t("openTargetLinkFirstStepOnly"))}
         onPointerLeave={linkOpens ? undefined : linkTip.leave}>
         <span className={menuStyles.targetMark}><GlobeIcon size="small" aria-hidden="true" /></span><span><span className={menuStyles.targetTitle}>{url}</span></span>
         {check(linkOpens && action.type === "open_url" && action.url === url)}
@@ -172,7 +178,7 @@ export function AutomationOpenTargetList({
       {/* What the automation itself has, first. */}
       {thisPage || addedPagesShown(added.pages, query, t("messageNames.addedPage")) ? <div className={menuStyles.targetSection}>{t("openTargetFromAutomation")}</div> : null}
       {thisPage ? <button type="button" role="option" aria-selected={action.type === "open_page" && action.target === "trigger_page"}
-        className={menuStyles.targetOption} data-open-target-this-page data-lit={litKey === "this-page" || undefined} onPointerEnter={light("this-page")}
+        className={menuStyles.targetOption} data-open-target-this-page data-lit={litKey === "this-page" || undefined} onPointerMove={light("this-page")}
         onClick={() => onChoose({ id, type: "open_page", pageId: "", target: "trigger_page" })}>
         <span className={menuStyles.targetMark}><ArrowUpRightIcon size="small" aria-hidden="true" /></span><span><span className={menuStyles.targetTitle}>{thisPage}</span></span>
         {check(action.type === "open_page" && action.target === "trigger_page")}
@@ -184,7 +190,7 @@ export function AutomationOpenTargetList({
         const path = openTargetPlace(choice, pagesById);
         return <button key={choice.page.id} type="button" role="option" aria-selected={action.type === "open_page" && action.pageId === choice.page.id}
           className={menuStyles.targetOption} data-open-target-page={choice.page.id} {...(choice.row ? { "data-open-target-row": "" } : {})}
-          data-lit={litKey === `page:${choice.page.id}` || undefined} onPointerEnter={light(`page:${choice.page.id}`)}
+          data-lit={litKey === `page:${choice.page.id}` || undefined} onPointerMove={light(`page:${choice.page.id}`)}
           onClick={() => onChoose({ id, type: "open_page", pageId: choice.page.id }, choice.row ? choice.page : undefined)}>
           <span className={menuStyles.targetMark}><PageIconGlyph emojiBox={20} page={choice.page} size={16} /></span>
           <span>
@@ -195,11 +201,11 @@ export function AutomationOpenTargetList({
         </button>;
       })}
       {moreCount > 0 ? <button type="button" className={menuStyles.targetMore} data-open-target-more data-lit={litKey === "more" || undefined}
-        onPointerEnter={light("more")} onClick={() => setMore({ query: needle, presses: presses + 1 })}>··· {t("showMoreDataSources", { count: moreCount })}</button> : null}
+        onPointerMove={light("more")} onClick={() => setMore({ query: needle, presses: presses + 1 })}>{moreMark}{t("showMoreDataSources", { count: moreCount })}</button> : null}
       {listedForms.length ? <div className={menuStyles.targetSection}>{t("openTargetForms")}</div> : null}
       {listedForms.map((form) => <button key={form.viewId} type="button" role="option"
         aria-selected={action.type === "open_form" && action.viewId === form.viewId} className={menuStyles.targetOption} data-open-target-form={form.viewId}
-        data-lit={litKey === `form:${form.viewId}` || undefined} onPointerEnter={light(`form:${form.viewId}`)}
+        data-lit={litKey === `form:${form.viewId}` || undefined} onPointerMove={light(`form:${form.viewId}`)}
         onClick={() => onChoose({ id, type: "open_form", databaseId: form.databaseId, viewId: form.viewId })}>
         {/* A form is a page to fill: its document's mark. */}
         <span className={menuStyles.targetMark}><FileText size="small" aria-hidden="true" /></span>
@@ -210,7 +216,7 @@ export function AutomationOpenTargetList({
         {check(action.type === "open_form" && action.viewId === form.viewId)}
       </button>)}
       {formsShown.more > 0 ? <button type="button" className={menuStyles.targetMore} data-open-target-forms-more data-lit={litKey === "forms-more" || undefined}
-        onPointerEnter={light("forms-more")} onClick={moreForms}>··· {t("showMoreDataSources", { count: formsShown.more })}</button> : null}
+        onPointerMove={light("forms-more")} onClick={moreForms}>{moreMark}{t("showMoreDataSources", { count: formsShown.more })}</button> : null}
       {!url && !thisPage && !addedPagesShown(added.pages, query, t("messageNames.addedPage")) && !shown.length && !forms.length ? <p className={menuStyles.targetEmpty}>{t("openTargetNone")}</p> : null}
     </div>
   </CellMenuPortal>;

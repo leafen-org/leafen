@@ -28,6 +28,22 @@ const pageWorkspaceMoveMaxBodyBytes = 4096
 // errPageWorkspaceMoveDryRun lets go of a dry run's transaction.
 var errPageWorkspaceMoveDryRun = errors.New("page workspace move dry run")
 
+// pageWorkspaceMoveProblem is why a page's move to another workspace can't be
+// made as asked.
+func pageWorkspaceMoveProblem(input pageWorkspaceMoveInput) string {
+	if input.RequestID != "" || !input.DryRun {
+		if problem := newIDProblem("requestId", input.RequestID, maxPageDuplicationRequestIDRunes); problem != "" {
+			return problem
+		}
+	}
+	if input.DestinationParentID != "" && input.DestinationTeamspaceID != "" {
+		return "destinationParentId and destinationTeamspaceId are both given: the page goes under a page or at a teamspace's top, one of them"
+	}
+	return firstNonempty(identifierFieldProblem("destinationWorkspaceId", input.DestinationWorkspaceID, maxWorkspacePermissionIdentifierLength, true),
+		identifierFieldProblem("destinationTeamspaceId", input.DestinationTeamspaceID, maxWorkspacePermissionIdentifierLength, false),
+		identifierFieldProblem("destinationParentId", input.DestinationParentID, maxWorkspacePermissionIdentifierLength, false), queryPathProblem)
+}
+
 func startPageWorkspaceMove(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -35,7 +51,7 @@ func startPageWorkspaceMove(event *core.RequestEvent) error {
 	}
 	input := pageWorkspaceMoveInput{}
 	if err := event.BindBody(&input); err != nil {
-		return pageWorkspaceMoveError(event, errPageWorkspaceMoveInvalid, "bind")
+		return pageWorkspaceMoveError(event, bodyRefusal(errPageWorkspaceMoveInvalid, "page move", err), "bind")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input.RequestID = strings.TrimSpace(input.RequestID)
@@ -48,7 +64,7 @@ func startPageWorkspaceMove(event *core.RequestEvent) error {
 		len(input.DestinationTeamspaceID) > maxWorkspacePermissionIdentifierLength ||
 		len(input.DestinationParentID) > maxWorkspacePermissionIdentifierLength ||
 		(input.DestinationParentID != "" && input.DestinationTeamspaceID != "") {
-		return pageWorkspaceMoveError(event, errPageWorkspaceMoveInvalid, "validate")
+		return pageWorkspaceMoveError(event, refuse(errPageWorkspaceMoveInvalid, "%s", pageWorkspaceMoveProblem(input)), "validate")
 	}
 	response, err := admitPageWorkspaceMove(event.App, user.Id, pageID, input)
 	if err != nil {
@@ -86,7 +102,7 @@ func pageWorkspaceMoveError(event *core.RequestEvent, err error, stage string) e
 	status, code, message := http.StatusServiceUnavailable, errorCodePageWorkspaceMoveUnavailable, "Couldn't move the page."
 	switch {
 	case errors.Is(err, errPageWorkspaceMoveInvalid):
-		status, code, message = http.StatusBadRequest, errorCodePageWorkspaceMoveInvalid, "Check the move request."
+		status, code, message = http.StatusBadRequest, errorCodePageWorkspaceMoveInvalid, refusalMessage("Check the move request.", refusalReason(err))
 	case errors.Is(err, errPageWorkspaceMoveNotFound), isPermissionDenied(err):
 		status, code, message = http.StatusNotFound, errorCodePageWorkspaceMoveNotFound, "Page or workspace move not found."
 	case errors.Is(err, errPageWorkspaceMoveRequestIDReused):
@@ -265,7 +281,7 @@ func preparePageWorkspaceMove(
 		return storedPageWorkspaceMove{}, errPageWorkspaceMoveConflict
 	}
 	if input.DestinationWorkspaceID == source.WorkspaceID {
-		return storedPageWorkspaceMove{}, errPageWorkspaceMoveInvalid
+		return storedPageWorkspaceMove{}, refuse(errPageWorkspaceMoveInvalid, "destinationWorkspaceId is the workspace the page is in: within it, PATCH /pages/{id} moves a page by parentId or teamspaceId")
 	}
 	target, err := authorizeWorkspace(app, actorID, input.DestinationWorkspaceID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {

@@ -1,5 +1,6 @@
 import type { WorkspaceDeletionPhase, WorkspaceDeletionResponse } from "@/workspaceMembershipWire.generated";
 import { linkOrigin } from "@/lib/serverOrigin";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 export function normalizeWorkspaceSlug(value: string) {
   return value
@@ -18,8 +19,8 @@ export function normalizeWorkspaceSlug(value: string) {
  * else.
  */
 export function workspaceUrlPrefix() {
-  if (typeof window === "undefined") return "/workspace/";
-  return `${linkOrigin().replace(/^https?:\/\//u, "")}/workspace/`;
+  if (typeof window === "undefined") return pagesAddress("/workspace/");
+  return `${linkOrigin().replace(/^https?:\/\//u, "")}${pagesAddress("/workspace/")}`;
 }
 
 export function workspaceDeletionPhaseKey(

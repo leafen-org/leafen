@@ -7,6 +7,7 @@ import type { simpleTableActions } from "./simpleTableActions";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import { readsRightToLeft } from "@/lib/readingDirection";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 export type AddEdge = "right" | "bottom" | "corner";
 type Grow = { edge: AddEdge; columns: number; rows: number };
@@ -118,7 +119,7 @@ export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, ce
     return { transform: `translate(${x}px, ${y}px)` };
   };
   const add = (edge: AddEdge, label: string, tip: string, onClick: () => void, disabled = false) => (
-    <button key={edge} type="button" className={styles.simpleTableAdd} contentEditable={false} data-table-add={edge}
+    <button key={edge} ref={fadesWhileTyping} type="button" className={styles.simpleTableAdd} contentEditable={false} data-table-add={edge}
       data-shown={!menuOpen && edge !== "corner" && (hoverEdge === edge || grow?.edge === edge) ? "true" : undefined}
       aria-label={label} data-icon-tip={tip} data-tip-centred disabled={disabled} style={barShift(edge)}
       // A press takes no focus: the caret stays where it was and what is typed

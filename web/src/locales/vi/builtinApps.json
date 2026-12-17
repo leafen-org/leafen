@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Tài liệu Hangul",
-    "description": "Mở tài liệu Hangul (HWP và HWPX) trên trang để đọc và chỉnh sửa mà không cần Hancom Office, rồi lưu lại theo định dạng riêng của chúng.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Tài liệu Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Tài liệu Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Hộp công cụ nhập",
     "description": "Di chuyển không gian và ghi chú từ các công cụ khác vào Leafen thông qua kế hoạch và báo cáo chuyển đổi: Confluence, Evernote, Logseq, SiYuan, kho lưu trữ Obsidian và bản xuất Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Tài liệu Hangul",
+    "description": "Mở tài liệu Hangul (HWP và HWPX) trên trang để đọc và chỉnh sửa mà không cần Hancom Office, rồi lưu lại theo định dạng riêng của chúng.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Tài liệu Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Tài liệu Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Những gì đang chờ tôi",
-        "description": "Các yêu cầu đang chờ người phê duyệt quyết định."
+        "description": "Các yêu cầu đang chờ người đó quyết định, mỗi lần 50 yêu cầu: truyền nextCursor làm cursor cho lần tiếp theo."
       },
       "overview": {
         "name": "Tổng quan"
+      },
+      "more": {
+        "name": "Thêm"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Thư",
-    "description": "Hộp thư của bạn trên máy chủ thư của tổ chức hoặc trong Gmail: hộp thư đến, từng tin nhắn và thư bạn gửi sau khi phê duyệt — kèm thông báo khi có thư mới.",
+    "description": "Hộp thư của bạn trên máy chủ thư của tổ chức hoặc trong Gmail: hộp thư đến và các thư mục khác của bạn, từng thư, và thư bạn gửi sau khi phê duyệt — kèm thông báo khi có thư mới.",
     "settings": {
       "imap": {
         "name": "Máy chủ thư đến (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Hộp thư đến",
-        "description": "Những tin nhắn mới nhất trong hộp thư đến của mỗi người."
+        "description": "Những thư mới nhất trong hộp thư đến của người đó, hoặc trong một thư mục khác của họ."
+      },
+      "folders": {
+        "name": "Thư mục",
+        "description": "Các thư mục thư của người đó — hộp thư đến, thư đã gửi, thư nháp, thư rác, thùng rác, thư mục riêng của họ và nhãn Gmail — mỗi thư mục có công dụng riêng và id mà inbox và read nhận làm folder; câu trả lời có next thì chỉ chứa một phần: hãy gửi lại next làm cursor để lấy phần còn lại."
       },
       "read": {
         "name": "Đọc tin nhắn",
-        "description": "Nội dung một tin nhắn, được đánh dấu là đã đọc."
+        "description": "Văn bản của một thư, từ hộp thư đến hoặc thư mục khác, được đánh dấu là đã đọc."
       },
       "send": {
         "name": "Gửi thư",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Drive",
+    "name": "Ổ WebDAV",
     "description": "Mở trang và tệp của Leafen dưới dạng thư mục trong Finder, Windows Explorer và Office qua WebDAV, kèm nơi lưu tệp của riêng bạn và tệp được chia sẻ.",
     "surfaces": {
       "importSources": {

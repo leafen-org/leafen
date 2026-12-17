@@ -30,7 +30,8 @@ import { InboxPropertyChanges } from "./InboxPropertyChanges";
 import { permissionLineContext } from "./permissionLine";
 import type { useDeadlineAcknowledgements } from "./useDeadlineAcknowledgements";
 import {
-  accessRequestIdOf, inboxAge, inboxSentenceKey, isAppNotice, isPagelessNotice, isPersonPropertyNotice, isWorkspaceNotice, permissionChangeOf,
+  accessRequestIdOf, inboxAge, inboxSentenceKey, isAppNotice, isGuestRequestNotice, isPagelessNotice, isPersonPropertyNotice, isWorkspaceNotice,
+  permissionChangeOf,
   type NotificationActivity,
 } from "./updatesPanelModel";
 import styles from "../UpdatesPanelFeed.module.css";
@@ -135,16 +136,19 @@ function PageMark({ activity, workspaceIcon, closed, children }: {
   const { itemIcon, itemIconType } = activity.notification;
   const page = closed ? undefined : activity.page || !itemIconType ? activity.page
     : listedPageIcon(undefined, { icon: itemIcon ?? "", iconType: itemIconType, pageKind: "database" });
+  // A guest's request names its page by title alone, the notice being the workspace's (isGuestRequestNotice).
+  const guestRequest = isGuestRequestNotice(activity.notification);
   // An emoji icon is a record icon's, its share of the 14px box the drawn icons fill (typography.css), the box keeping
   // its gap before the title as an icon does.
   const icon = page ? <span className={markStyles.pageMarkIcon} aria-hidden="true"><PageIconGlyph page={page} size={14} emojiBox={14} /></span>
+    : guestRequest ? <FileText size="tiny" aria-hidden="true" />
     : isWorkspaceNotice(activity.notification) ? <span className={markStyles.pageMarkIcon} aria-hidden="true"
       data-workspace-letter={letter ? nameInitial(activity.notification.title, { asWritten: true }) : undefined}>
       {letter ? null : <WorkspaceIconGlyph icon={workspaceIcon} size={14} emojiBox={14} fallback="" />}</span>
     : isPagelessNotice(activity.notification) ? null
       : <FileText size="tiny" aria-hidden="true" />;
   const emoji = page ? page.iconType === "emoji" && Boolean(page.icon)
-    : isWorkspaceNotice(activity.notification) && workspaceIconKind(workspaceIcon) === "emoji";
+    : !guestRequest && isWorkspaceNotice(activity.notification) && workspaceIconKind(workspaceIcon) === "emoji";
   return (
     <span className={markStyles.pageMark}>
       {icon}{emoji ? <span className={markStyles.pageMarkGap}>{" "}</span> : null}
@@ -229,8 +233,10 @@ export function InboxRow({
   // everywhere else; one it doesn't by the title the server read for it.
   // Its mentions as a plain title says them, by the title's spans the server
   // read for its reader: "@〈name〉", one closed to them "@찾을 수 없음" (closedMentions.ts).
-  const title = closed ? closedMentionLabel() : pageNames.listed(named, notification.title, notification.titleSpans,
-    listedPageNameKind(notification));
+  // A guest's request for a page closed to its reader names none: the server keeps its title for those who may open
+  // it alone, a closed mark for the rest (access_request_guest_notices.go).
+  const title = closed || (sentence === "guestRequest" && isClosedMentionText(notification.title)) ? closedMentionLabel()
+    : pageNames.listed(named, notification.title, notification.titleSpans, listedPageNameKind(notification));
   // Leafen's own notice about a page or the workspace — a Notion move's stages and end — reads its own title, and a page
   // it opens goes under it (2026-11-16: only the page's title showed, and nobody could tell what had ended; one about
   // the workspace took its mark's letter from the notice's words). One about an app or the agents names it as before.
@@ -240,9 +246,10 @@ export function InboxRow({
   const requestId = accessRequestIdOf(notification);
   const permission = permissionChangeOf(notification);
   const noticeId = deadlineNoticeIdOf(notification.activityKey);
-  // A request names no role unless it asks to edit.
+  // A request names no role unless it asks to edit; a guest's names who it asks for.
   const preview = sentence === "accessRequest"
     ? notification.preview === "edit" ? t("rows.requestedEditAccess") : ""
+    : sentence === "guestRequest" ? t("rows.requestedGuestAccess", { name: notification.preview })
     // The server's new address: what of the person's keeps the old one.
     : sentence === "addressChanged"
       // One the old address no longer reaches ("cut") carries no login over.
@@ -271,7 +278,7 @@ export function InboxRow({
   // under a right-to-left screen, as the comment itself does (ownWords); the
   // app's own lines (a request's role, an address's fixes) read the screen's.
   const theirWords = ownWords();
-  const appLine = sentence === "accessRequest" || sentence === "addressChanged" || sentence === "quickAddressChanged"
+  const appLine = sentence === "accessRequest" || sentence === "guestRequest" || sentence === "addressChanged" || sentence === "quickAddressChanged"
     || sentence === "addressCut" || sentence === "startAddressUnreached" || sentence === "automationPaused";
   // It says who sent it, the automation or the button by name, and while its
   // message names the page it ran for, "1개 보기" opens that page.

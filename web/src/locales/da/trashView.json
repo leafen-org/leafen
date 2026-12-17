@@ -25,7 +25,10 @@
     "deletedForever": "Slettet for evigt",
     "couldntDelete": "Kunne ikke slette siden",
     "couldntRestore": "Kunne ikke gendanne siden",
-    "deletingAlready": "Denne side er allerede ved at blive slettet for evigt. Den forsvinder fra papirkurven, når det er færdigt."
+    "deletingAlready": "Denne side er allerede ved at blive slettet for evigt. Den forsvinder fra papirkurven, når det er færdigt.",
+    "restoredMeanwhile": "Denne side blev gendannet et andet sted i mellemtiden, så den blev ikke slettet for evigt.",
+    "databaseGoneMeanwhile": "Denne database blev slettet for altid et andet sted eller lukket for dig i mellemtiden.",
+    "databaseRestoredMeanwhile": "Denne database blev gendannet et andet sted i mellemtiden, så den blev ikke slettet for evigt."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} lagde denne side i papirkurven {{when}}.",

@@ -5,7 +5,7 @@
   "route": {
     "trash": "ゴミ箱",
     "settings": "設定",
-    "apps": "アプリ",
+    "apps": "ページプラグイン",
     "people": "ユーザー",
     "noAccess": "アクセス権限のないページ",
     "notFound": "ページが見つかりません"

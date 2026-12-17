@@ -45,6 +45,8 @@ type node struct {
 	created, updated string
 	// aside is the document's block a side file holds aside (aside.go).
 	aside *fileBlock
+	// up is the folder that holds it, as the path walked to it (resolve).
+	up *node
 }
 
 func (n node) folder() bool { return n.kind != kindFile && n.kind != kindEmpty && n.kind != kindSide }
@@ -53,10 +55,10 @@ func (n node) folder() bool { return n.kind != kindFile && n.kind != kindEmpty &
 // with when the block was made and last changed, and when the file's sender
 // last changed it, if it said.
 type fileBlock struct {
-	ID, Type, AfterID, Position string
-	ParentID                    *string
-	Content                     map[string]any
-	Created, Updated, Modified  string
+	ID, Type, Position         string
+	ParentID                   *string
+	Content                    map[string]any
+	Created, Updated, Modified string
 }
 
 func (b fileBlock) text(key string) string {
@@ -143,12 +145,21 @@ func (d *dav) version(n node) (version string, known bool) {
 	return string(answer), answer != nil
 }
 
+// forget lets a folder's listing go after a change in it, and the listing of
+// the folder that holds it: a change inside a page changes the page's own
+// time, which that listing shows — kept, a folder a file went into showed the
+// time it was made for a few seconds more, while Leafen already had the new.
 func (d *dav) forget(n node) {
-	for _, language := range []names{korean, english} {
-		delete(listings, cacheKeyIn(d.request.Person, n, language))
-	}
-	if n.kind == kindWorkspace || n.kind == kindPage {
-		d.kv(leafen.KVRequest{Command: "INCR", Key: versionKey(n), TTL: keptFor})
+	for _, folder := range []*node{&n, n.up} {
+		if folder == nil {
+			continue
+		}
+		for _, language := range []names{korean, english} {
+			delete(listings, cacheKeyIn(d.request.Person, *folder, language))
+		}
+		if folder.kind == kindWorkspace || folder.kind == kindPage {
+			d.kv(leafen.KVRequest{Command: "INCR", Key: versionKey(*folder), TTL: keptFor})
+		}
 	}
 }
 
@@ -199,17 +210,19 @@ func (d *dav) children(n node) ([]node, error) {
 	return found, nil
 }
 
-// resolve finds the node a path names.
+// resolve finds the node a path names, each folder on the way the one that
+// holds the next (up).
 func (d *dav) resolve(segments []string) (node, error) {
 	current := node{kind: kindRoot}
 	for index, segment := range segments {
+		holder := current
 		if index == 0 {
 			switch {
 			case same(segment, korean.pages) || same(segment, english.pages):
-				current = node{kind: kindPagesRoot, name: d.names.pages}
+				current = node{kind: kindPagesRoot, name: d.names.pages, up: &holder}
 				continue
 			case same(segment, korean.files) || same(segment, english.files):
-				current = node{kind: kindFilesRoot, name: d.names.files}
+				current = node{kind: kindFilesRoot, name: d.names.files, up: &holder}
 				continue
 			}
 			return node{}, errNotFound
@@ -230,6 +243,7 @@ func (d *dav) resolve(segments []string) (node, error) {
 			if !matched {
 				return node{}, errNotFound
 			}
+			current.up = &holder
 			continue
 		}
 		children, err := d.children(current)
@@ -246,6 +260,7 @@ func (d *dav) resolve(segments []string) (node, error) {
 		if !matched || (!current.folder() && index < len(segments)-1) {
 			return node{}, errNotFound
 		}
+		current.up = &holder
 	}
 	return current, nil
 }
@@ -327,7 +342,7 @@ func (d *dav) pageFolder(n node) ([]node, error) {
 			}
 		}
 	}
-	blocks, _, err := d.content(n.pageID)
+	blocks, err := d.content(n.pageID)
 	if err != nil {
 		return nil, err
 	}
@@ -371,9 +386,8 @@ func (d *dav) pageFolder(n node) ([]node, error) {
 // fileTypes are the blocks that hold a file.
 var fileTypes = map[string]bool{"file": true, "image": true, "pdf": true, "video": true, "audio": true}
 
-// content reads a page's file blocks, every window of them, and its last
-// top-level block, after which a new file goes.
-func (d *dav) content(pageID string) (files []fileBlock, last *fileBlock, err error) {
+// content reads a page's file blocks, every window of them.
+func (d *dav) content(pageID string) (files []fileBlock, err error) {
 	type wireBlock struct {
 		ID         string         `json:"id"`
 		Type       string         `json:"type"`
@@ -400,27 +414,22 @@ func (d *dav) content(pageID string) (files []fileBlock, last *fileBlock, err er
 		}
 		answer, err := d.api("GET", "/pages/"+pageID+"/content-graph/file-blocks", query, nil)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		page := struct {
 			Blocks     []wireBlock `json:"blocks"`
-			Last       *wireBlock  `json:"last"`
 			NextCursor string      `json:"nextCursor"`
 		}{}
 		if err := json.Unmarshal(answer, &page); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		for _, raw := range page.Blocks {
 			if fileTypes[raw.Type] {
 				files = append(files, block(raw))
 			}
 		}
-		if page.Last != nil && cursor == "" {
-			found := block(*page.Last)
-			last = &found
-		}
 		if page.NextCursor == "" || page.NextCursor == cursor {
-			return files, last, nil
+			return files, nil
 		}
 		cursor = page.NextCursor
 	}

@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -72,7 +73,9 @@ func updateViewDisplayPolicyRoute(event *core.RequestEvent) error {
 	}
 	input := viewDisplayPolicyInput{}
 	if err := event.BindBody(&input); err != nil || input.Display != viewDisplayPerson && input.Display != viewDisplayShown && input.Display != viewDisplayHidden {
-		return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, "Check the view display policy.")
+		return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, refusalMessage("Check the view display policy.",
+			firstNonempty(requestBodyProblem("view display policy", err),
+				fmt.Sprintf("display is %s, %s or %s, not %.80q", viewDisplayPerson, viewDisplayShown, viewDisplayHidden, input.Display))))
 	}
 	var response viewDisplayPolicyResponse
 	err := event.App.RunInTransaction(func(txApp core.App) error {

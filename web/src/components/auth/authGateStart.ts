@@ -9,6 +9,7 @@ import { appServerEntry } from "@/lib/appServerEntry";
 import { answerWaitMs } from "@/lib/serverAnswers";
 import { isServerUnreachable } from "@/lib/serverReach";
 import { settleEarlierOwner } from "@/lib/packagedClient";
+import { isPackagedClient } from "@/lib/packagedOrigins";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { leaveForSignInProvider } from "@/lib/reauthReturnPath";
 import { signupClosedNotice } from "@/lib/signupInvitation";
@@ -16,7 +17,9 @@ import { tabSuggestedName } from "@/lib/suggestedNames";
 import { i18next, returnToDeviceLanguage } from "@/i18n";
 import type { Session } from "@/types";
 import type { AuthGateStep } from "./AuthGateScreen";
+import { companySignInThroughApp } from "./CompanySignIn";
 import { spendAuthEntry, unusedAuthEntry } from "./initialAuthEntry";
+import { invitationDetailsOf } from "./invitationLead";
 import { deadResetLink, isSessionCapacity } from "./authGateRounds";
 import type { SignupInvitationState } from "./useSignupInvitation";
 import { isProviderChoice, type ProviderResult, type ProviderReturn } from "./useProviderSignIn";
@@ -53,6 +56,7 @@ export type AuthGateStart = {
   setStep: Set<AuthGateControllerStep>;
   setBusy: Set<boolean>;
   setError: Set<AuthText>;
+  setNotice: Set<AuthText>;
   setDeviceCode: Set<string>;
   setPassword: Set<string>;
   setPasswordConfirm: Set<string>;
@@ -85,7 +89,7 @@ export type AuthGateStart = {
 export function startAuthGate(gate: AuthGateStart): () => void {
   const {
     onReturn, signedOut, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
-    setStep, setBusy, setError, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
+    setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
   } = gate;
@@ -217,6 +221,14 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         // held as what to say (lib/authLine.ts), as a refused provider
         // return does above.
         setError(authWords("authGate:providerNotReady"));
+      } else if (entry.pathname === "/auth/saml" && isPackagedClient()) {
+        // The app's window has no page of the server's to come back to: the
+        // sign-in comes back to the app through the system's browser while
+        // the sign-in ways load below (CompanySignIn.tsx).
+        void companySignInThroughApp(entry.organization, {
+          setBusy, setNotice, finish: finishProviderAuthentication,
+          fail: (caught) => setError(authErrorLine(caught, "auth.providerExchange")),
+        });
       } else if (entry.pathname === "/auth/saml") {
         errorContext = "auth.providerExchange";
         // Sign-in comes back to the address it started at, which takes the
@@ -272,8 +284,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
           if (!live()) return;
           // An invitation by name starts with the name its inviter wrote.
           if (found.name) setSuggestedName(found.name);
-          invitation.setDetails({ inviterName: found.inviterName, workspaceName: found.workspaceName,
-            pageTitle: found.pageTitle, message: found.message, asksToJoin: found.asksToJoin, pageId: found.pageId });
+          invitation.setDetails(invitationDetailsOf(found));
           if (!found.email) return;
           invitation.setEmail(found.email);
           setEmail(found.email);

@@ -3,10 +3,13 @@ import type {
   FormConditionGroup,
   FormViewConfig,
   FormViewQuestion,
+  PropertyConfig,
   PropertyType,
 } from "./types";
+import type { GraphProperty } from "@/contentGraph";
 import { pageHref } from "@/lib/navigation";
 import { serverUrl } from "@/lib/serverOrigin";
+import { pagesAddress } from "./pagesAddressSpace.mjs";
 
 
 const FORM_VIEW_WRITABLE_PROPERTY_TYPES = [
@@ -73,8 +76,22 @@ export function createFormQuestion(
  * 동기화" is turned on; a new question's property
  * takes its name.
  */
-export function createExistingFormQuestion(property: DbProperty, position: number): FormViewQuestion {
-  return { ...createFormQuestion(property, position), syncWithPropertyName: false };
+export function createExistingFormQuestion(property: DbProperty, position: number, asked: readonly FormViewQuestion[] = []): FormViewQuestion {
+  const made = createFormQuestion(property, position);
+  return { ...made, id: freeQuestionId(made.id, asked), syncWithPropertyName: false };
+}
+
+/**
+ * A new question's ID told apart from a question's that kept it as it was
+ * moved to another property: the title's question turned to a kind of its own
+ * ("질문 유형") keeps the ID named for the title, and the title asked anew was
+ * refused with it, two questions under one ID. The same for whoever adds it
+ * (the server's freeFormQuestionID), so two people's additions are one question.
+ */
+function freeQuestionId(id: string, asked: readonly FormViewQuestion[]) {
+  let free = id;
+  for (let next = 2; asked.some((question) => question.id === free); next += 1) free = `${id}:${next}`;
+  return free;
 }
 
 /**
@@ -93,7 +110,7 @@ export function formQuestionLabel(
 }
 
 export function formHref(token: string) {
-  return `/form/${encodeURIComponent(token)}`;
+  return pagesAddress(`/form/${encodeURIComponent(token)}`);
 }
 
 /**
@@ -109,6 +126,23 @@ export function formEditHref(place: { pageId: string; databaseId?: string; viewI
 export function absoluteFormUrl(token: string) {
   const href = formHref(token);
   return typeof window === "undefined" ? href : serverUrl(href);
+}
+
+/** A database's property as its form reads it, at `position` among them. */
+export function graphPropertyForForm(property: GraphProperty, position: number): DbProperty {
+  const description = typeof property.config.description === "string"
+    ? property.config.description
+    : undefined;
+  return {
+    id: property.id,
+    databaseId: property.dataSourceId,
+    name: property.name,
+    ...(description ? { description } : {}),
+    type: property.type,
+    config: property.config as PropertyConfig,
+    position,
+    ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
+  };
 }
 
 /** A question takes a condition group when its answer is a choice or a checkbox. */
@@ -208,6 +242,22 @@ export function formTreeReplace(tree: readonly FormQuestionNode[], id: string, c
     ...node,
     groups: node.groups.map((entry) => ({ ...entry, nodes: formTreeReplace(entry.nodes, id, change) })),
   }]);
+}
+
+/**
+ * The layout with one question asking for another property, or turned to
+ * another kind (`moved`): without what only the kind before offers, and with
+ * its condition groups choosing nothing yet where an answer of the new kind
+ * can be read (`reads`); where none can they go, their questions staying as
+ * questions after it.
+ */
+export function formTreeWithKind(tree: readonly FormQuestionNode[], id: string, moved: Partial<FormViewQuestion>, reads: boolean): FormQuestionNode[] {
+  return formTreeReplace(tree, id, (node) => {
+    const { longAnswer: _long, optionsDisplay: _display, maxSelections: _most, includeEndDate: _end, includeTime: _time, checkboxLabel: _box, ...rest } = node.question;
+    const question = { ...rest, ...moved } as FormViewQuestion;
+    return reads ? [{ question, groups: node.groups.map(({ group, nodes }) => ({ group: { id: group.id, sourceQuestionId: group.sourceQuestionId }, nodes })) }]
+      : [{ question, groups: [] }, ...node.groups.flatMap(({ nodes }) => nodes)];
+  });
 }
 
 /** Whether a question's property fixes how many it takes: a relation of one page ("제한"). */

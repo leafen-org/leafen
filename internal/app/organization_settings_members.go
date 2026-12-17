@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -221,21 +222,21 @@ func loadOrganizationMemberAdminRoles(app core.App, organizationID, userID, role
 const organizationMemberTwoStepSQL = `EXISTS(SELECT 1 FROM {{leafen_auth_mfa_factors}} [[factor]]
 			WHERE [[factor]].[[owner_id]]=[[membership]].[[user]] AND [[factor]].[[verified_at]]>0) AS [[two_step]]`
 
+// loadOrganizationSettingsMembersByIDs reads the members ids name, as the
+// settings list them, in the order ids gives (a window's order).
 func loadOrganizationSettingsMembersByIDs(
 	app core.App, authorization organizationAuthorization, ids []string,
 ) ([]organizationSettingsMember, error) {
 	if len(ids) == 0 {
 		return []organizationSettingsMember{}, nil
 	}
-	params := dbx.Params{"organizationId": authorization.OrganizationID}
-	placeholders := make([]string, 0, len(ids))
-	for index, id := range ids {
-		key := "member" + string(rune('a'+index))
-		params[key] = id
-		placeholders = append(placeholders, "{:"+key+"}")
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
 	}
+	params := dbx.Params{"organizationId": authorization.OrganizationID, "ids": string(encoded)}
 	rows := []storedOrganizationSettingsMember{}
-	err := app.DB().NewQuery(`SELECT [[membership]].[[id]], [[membership]].[[user]] AS [[user_id]],
+	err = app.DB().NewQuery(`SELECT [[membership]].[[id]], [[membership]].[[user]] AS [[user_id]],
 		[[user]].[[name]] AS [[display_name]], [[user]].[[email]], [[user]].[[profile_avatar]] AS [[avatar]],
 		[[membership]].[[role]], [[membership]].[[status]], [[membership]].[[created]] AS [[created_at]],
 		[[membership]].[[updated]] AS [[updated_at]], EXISTS(SELECT 1 FROM {{leafen_workspaces}} [[workspace]]
@@ -244,8 +245,8 @@ func loadOrganizationSettingsMembersByIDs(
 				AND [[workspace]].[[deletion_job_id]]='' AND ` + workspaceOwnedAloneSQL("[[workspace]]") + `) AS [[owns_content]], ` + organizationMemberTwoStepSQL + `
 		FROM {{leafen_organization_memberships}} [[membership]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user]]
-		WHERE [[membership]].[[organization]]={:organizationId} AND [[membership]].[[id]] IN (` + joinSQL(placeholders) + `)
-		ORDER BY [[membership]].[[id]]`).Bind(params).All(&rows)
+		WHERE [[membership]].[[organization]]={:organizationId}
+			AND [[membership]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))`).Bind(params).All(&rows)
 	if errors.Is(err, sql.ErrNoRows) {
 		return []organizationSettingsMember{}, nil
 	}
@@ -256,8 +257,16 @@ func loadOrganizationSettingsMembersByIDs(
 	if err != nil {
 		return nil, err
 	}
-	members := make([]organizationSettingsMember, 0, len(rows))
+	byID := make(map[string]storedOrganizationSettingsMember, len(rows))
 	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	members := make([]organizationSettingsMember, 0, len(rows))
+	for _, id := range ids {
+		row, found := byID[id]
+		if !found {
+			continue
+		}
 		member := organizationSettingsMember{
 			ID: row.ID, UserID: row.UserID, DisplayName: row.DisplayName, Email: row.Email,
 			Avatar: row.Avatar, Role: row.Role, Status: row.Status,

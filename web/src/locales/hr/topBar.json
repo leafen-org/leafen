@@ -76,6 +76,7 @@
     "invitedNoMailDetail": "Ovaj poslužitelj ne šalje e-poštu, pa proslijedite poveznicu pozivnice pomoću „Kopiraj poveznicu pozivnice” u retku te osobe.",
     "inviteMailNoLinkDetail": "Ovaj poslužitelj nema javnu adresu pa poruka e-pošte nema poveznicu: proslijedite je pomoću „Kopiraj poveznicu pozivnice” u retku te osobe.",
     "inviteMailLimitedDetail": "Prekoračeno je ograničenje slanja poruka pozivnice pa e-pošta nije poslana: proslijedite poveznicu pozivnice pomoću „Kopiraj poveznicu pozivnice” u retku te osobe.",
+    "inviteMailLaterDetail": "Prekoračeno je ograničenje slanja pozivnica e-poštom pa se pošta šalje kasnije, oko {{time}}. Da ih ranije obavijestite, proslijedite poveznicu pozivnice pomoću „Kopiraj poveznicu pozivnice“ u njihovu retku.",
     "inviteMailFailedDetail": "Poruku pozivnice nije bilo moguće poslati pa proslijedite poveznicu pozivnice pomoću „Kopiraj poveznicu pozivnice” u retku te osobe."
   },
   "user": "Korisnik",
@@ -111,7 +112,7 @@
     "unknown": "Podijeli ili objavi na webu"
   },
   "landingBanner": {
-    "text": "Novi članovi radnog prostora započinju na ovoj stranici",
+    "text": "Osobe koje pozovete prvo vide ovu stranicu.",
     "change": "Promijeni stranicu"
   },
   "siteBanner": {
@@ -121,6 +122,7 @@
   },
   "siteReach": {
     "loopback": "Otvara se samo na ovom računalu; nitko drugi to još ne vidi.",
+    "loopback_away": "Otvara se samo na računalu na kojem Leafen radi; nitko drugi to još ne vidi.",
     "home": "Otvara se samo na ovoj mreži; nitko izvan nje to još ne vidi."
   },
   "requestEdit": "Zatraži pristup uređivanju",
@@ -130,12 +132,12 @@
   "editRequest_not-found": "Nije moguće pronaći ovu stranicu.",
   "editRequest_failed": "Zahtjev nije prošao. Pokušajte ponovno.",
   "guestInviteNeedsApproval": "Samo vlasnici radnog prostora mogu pozvati goste. Zamolite vlasnika da ih doda.",
-  "requestGuestInvite": "Zatraži od vlasnika",
-  "guestInviteRequested": "Zatraženo je od vlasnika da pozove {{name}}",
+  "guestInviteRequested": "Zatražen je pristup za {{name}}",
   "inviteFailed": "Obrada pozivnice nije uspjela",
   "inviteFailedOk": "U redu",
   "email": "Pozvan e-poštom",
   "emailNotSent": "E-pošta nije poslana",
+  "emailLater": "E-pošta se šalje oko {{time}}",
   "emailNoLink": "E-pošta ne sadrži poveznicu",
   "fullAccessDescription": "Uređivanje, predlaganje, komentiranje i dijeljenje",
   "canEditDescription": "Uređivanje, predlaganje i komentiranje",
@@ -286,8 +288,10 @@
   "discardInviteTitle": "Odbaciti nespremljene promjene?",
   "discardInvite": "Da",
   "keepInvite": "Odustani",
-  "appManaged": "Upravlja aplikacija",
-  "openApp": "Otvorite aplikaciju",
+  "appManaged": "Upravlja ga dodatak",
+  "platformManaged": "Upravlja aplikacija",
+  "openApp": "Otvori dodatak",
+  "platformOpen": "Otvorite aplikaciju",
   "copiedRestrictedPageLink": "Poveznica je kopirana. Mogu je otvoriti samo osobe koje već imaju pristup.",
   "copiedPageLinkWebLinkOn": "Poveznica je kopirana. Mogu je otvoriti samo osobe koje već imaju pristup — za javnu poveznicu upotrijebite Kopiraj poveznicu u izborniku za dijeljenje.",
   "copiedPrivatePageLink": "Poveznica je kopirana. Otvoriti je možete samo vi dok ne podijelite stranicu.",
@@ -380,5 +384,45 @@
   "shareOffline": {
     "title": "Nema veze s poslužiteljem",
     "body": "Kad se ponovno povežete, dijeljenje i objavljivanje moći će se mijenjati."
+  },
+  "splitBand": {
+    "blockMove": "Premještanje između ove stranice i lokacije „{{other}}“ nije uspjelo i nije se moglo poništiti, pa je administrator poslužitelja ostavio sve kako jest.",
+    "workspaceMove": "Premještanje ove stranice u drugi radni prostor nije uspjelo i nije se moglo poništiti, pa je administrator poslužitelja ostavio sve kako jest.",
+    "blockMoveGivenUp": "Premještanje blokova između ove stranice i {{other}} nije uspjelo i nije ih bilo moguće sve vratiti. Blokovi su ostali ovako:",
+    "blockCopyGivenUp": "Kopiranje blokova na ovu stranicu nije uspjelo i nije bilo moguće ukloniti sve kopirane blokove. Ostali su ovi:",
+    "moveStopped": "Premještanje nije uspjelo i nije se sve moglo vratiti. Još uvijek na kraju od {{place}}: {{parts}}",
+    "copyStopped": "Kopiranje nije uspjelo i nije se moglo ukloniti sve kopirano. Još uvijek u {{place}}: {{parts}}",
+    "side": "U „{{place}}“: {{parts}}",
+    "sideLast": "Na kraju od {{place}}: {{parts}}",
+    "otherPage": "druga stranica",
+    "otherWorkspace": "drugi radni prostor",
+    "untitledPage": "Nova stranica",
+    "untitledWorkspace": "Radni prostor bez naziva",
+    "databaseGroup": "{{parts}} baze „{{name}}“",
+    "databaseGroupUnnamed": "{{parts}} baze podataka",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_few": "{{count}} bloka",
+      "blocks_other": "{{count}} blokova",
+      "database": "sama baza podataka",
+      "views_one": "{{count}} prikaz",
+      "views_few": "{{count}} prikaza",
+      "views_other": "{{count}} prikaza",
+      "properties_one": "{{count}} svojstvo",
+      "properties_few": "{{count}} svojstva",
+      "properties_other": "{{count}} svojstava",
+      "rows_one": "{{count}} redak",
+      "rows_few": "{{count}} retka",
+      "rows_other": "{{count}} redaka",
+      "databaseParts_one": "{{count}} ostali dio",
+      "databaseParts_few": "{{count}} ostala dijela",
+      "databaseParts_other": "{{count}} ostalih dijelova",
+      "pages": "stranice",
+      "content": "sadržaj stranice",
+      "comments": "komentari",
+      "databases": "baze podataka",
+      "files": "datoteke",
+      "other": "ostali zapisi"
+    }
   }
 }

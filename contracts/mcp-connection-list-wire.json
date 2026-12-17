@@ -79,6 +79,27 @@
       ]
     },
     {
+      "goName": "mcpConnectionListAppUse",
+      "tsName": "MCPConnectionListAppUse",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "May", "jsonName": "may", "goType": "string", "tsType": "\"read\" | \"change\"" }
+      ]
+    },
+    {
+      "goName": "mcpConnectionListApp",
+      "tsName": "MCPConnectionListApp",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "AppID", "jsonName": "appId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Uses", "jsonName": "uses", "goType": "[]mcpConnectionListAppUse", "tsType": "MCPConnectionListAppUse[]" },
+        { "goName": "AllowedAt", "jsonName": "allowedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "LastUsedAt", "jsonName": "lastUsedAt", "goType": "*int64", "tsType": "number | null" }
+      ]
+    },
+    {
       "goName": "mcpConnectionListResponse",
       "tsName": "MCPConnectionListResponse",
       "fields": [
@@ -87,7 +108,8 @@
         { "goName": "ActiveConnections", "jsonName": "activeConnections", "goType": "int", "tsType": "number" },
         { "goName": "ConnectionLimit", "jsonName": "connectionLimit", "goType": "int", "tsType": "number" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
-        { "goName": "KeyDays", "jsonName": "keyDays", "goType": "[]mcpConnectionListKeyDays", "tsType": "MCPConnectionListKeyDays[]", "optional": true }
+        { "goName": "KeyDays", "jsonName": "keyDays", "goType": "[]mcpConnectionListKeyDays", "tsType": "MCPConnectionListKeyDays[]", "optional": true },
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]mcpConnectionListApp", "tsType": "MCPConnectionListApp[]", "optional": true }
       ]
     },
     {

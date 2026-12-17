@@ -32,15 +32,20 @@
 }
 
 /* The panel's body then holds still, and each box down to the list gives
-   up the height the list cannot have. */
+   up the height the list cannot have: the body's content, the screen and the
+   properties menu, each named by its own mark. A box asked only what it holds
+   was asked of every element in the page, the build making this list one
+   :is(), and each element put in or taken out anywhere had the browser look
+   through every box above it again, an open toggle's 30,000 lines at each
+   (2026-12-12). */
 [data-panel-body]:has(.scroll[data-settings-list]) {
   display: flex;
   flex-direction: column;
   overflow-y: hidden;
 }
 
-[data-panel-body] > :has(.scroll[data-settings-list]),
+[data-panel-body] > [data-panel-content]:has(.scroll[data-settings-list]),
 [data-view-settings-screen]:has(.scroll[data-settings-list]),
-[data-view-settings-screen] > :has(> .scroll[data-settings-list]) {
+[data-view-settings-screen] > [data-settings-list-holder] {
   min-height: 0;
 }

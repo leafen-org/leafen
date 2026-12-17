@@ -26,6 +26,16 @@ type databaseRowTreeRow struct {
 func databaseRowTreeRows(
 	app core.App, authority databaseRowPageAuthority, skipTrashed bool,
 ) ([]databaseRowTreeRow, error) {
+	return databaseRowTreeKept(app, authority, skipTrashed, nil)
+}
+
+// databaseRowTreeKept reads the item's tree as databaseRowTreeRows does,
+// keeping of each level what keep keeps of it: the walk goes on under those
+// alone. A nil keep keeps every one.
+func databaseRowTreeKept(
+	app core.App, authority databaseRowPageAuthority, skipTrashed bool,
+	keep func(level []databaseRowTreeRow) ([]databaseRowTreeRow, error),
+) ([]databaseRowTreeRow, error) {
 	root := databaseRowTreeRow{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[subitem_parent_id]], [[position]] FROM {{leafen_database_rows}}
@@ -65,13 +75,22 @@ func databaseRowTreeRows(
 		}).All(&children); err != nil {
 			return nil, err
 		}
-		level = level[:0]
+		found := children[:0]
 		for _, child := range children {
 			if _, again := seen[child.ID]; again {
 				continue
 			}
 			seen[child.ID] = struct{}{}
 			child.Depth = depth
+			found = append(found, child)
+		}
+		if keep != nil && len(found) > 0 {
+			if found, err = keep(found); err != nil {
+				return nil, err
+			}
+		}
+		level = level[:0]
+		for _, child := range found {
 			tree = append(tree, child)
 			level = append(level, child.ID)
 		}
@@ -85,10 +104,16 @@ func databaseRowTreeRead(
 	app core.App, authority databaseRowPageAuthority, skipTrashed bool,
 ) ([]databaseRowTreeRow, error) {
 	tree, err := databaseRowTreeRows(app, authority, skipTrashed)
+	return tree, databaseRowTreeGone(err)
+}
+
+// databaseRowTreeGone is a tree's read's error as the actions answer it: an
+// item that is gone as a conflict.
+func databaseRowTreeGone(err error) error {
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errDatabaseRowPageConflict
+		return errDatabaseRowPageConflict
 	}
-	return tree, err
+	return err
 }
 
 // storedRowParent is a row's sub-item parent as kept, for a change to its

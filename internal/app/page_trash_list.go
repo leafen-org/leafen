@@ -15,8 +15,8 @@ import (
 // without the screen — an agent emptying the trash or bringing something
 // back: GET /workspaces/{workspaceId}/trash. Its lines are the trash
 // window's (web AuthenticatedTrashView and TrashView), from the same reads
-// the window makes — the pages the start-up read gives the reader
-// (readReaderBootstrapPageRows), the database pages in the trash
+// the window makes — the pages the start-up read gives the reader, of those
+// the lines are made from (readTrashListPageRows), the database pages in the trash
 // (listDatabaseRowTrash) and the databases there (readDeletedDatabaseWindow)
 // — by the window's rule, before its filters and search:
 //
@@ -57,10 +57,16 @@ func readPageTrashList(event *core.RequestEvent) error {
 	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodePagePermanentDeleteInvalid, "Give the nextCursor of the last list, or none to start.")
 	}
-	lines, pages, err := readTrashLines(event.Request.Context(), event.App, user.Id, workspaceID)
-	items, next := trashLinesWindow(lines, after)
+	lines, kinds, err := readTrashLinesKept(event.Request.Context(), event.App, user.Id, workspaceID)
+	items, next := []pageTrashLine{}, ""
 	if err == nil {
-		err = nameTrashPageLines(event.App, user.Id, items, pages)
+		items, next, err = trashLinesWindow(event.App, user.Id, lines, after)
+	}
+	if err == nil {
+		err = nameTrashPageLines(event.App, user.Id, workspaceID, items, kinds.pages)
+	}
+	if err == nil {
+		err = nameTrashDatabasePageLines(event.App, items, kinds.databasePages)
 	}
 	switch {
 	case isPermissionDenied(err):
@@ -73,44 +79,54 @@ func readPageTrashList(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, pageTrashListResponse{Items: items, NextCursor: next})
 }
 
+// trashListRowsRead is how many database pages one read of the trash's
+// lines takes at a time: all of them in one read, as its window is cut from
+// every line.
+const trashListRowsRead = 1 << 20
+
 // trashLineEntry is a line of the trash with where it stands in the window's
 // order: the moment it is placed at and how deep it sits; page says a page's
-// line, the one kind whose title the start-up read names.
+// line, the one kind whose title the start-up read names, and root the page
+// in the trash it went there with, whose edit access says whether its reader
+// sees it (trashLinesWindow).
 type trashLineEntry struct {
 	line   pageTrashLine
 	moment int64
 	depth  int
 	page   bool
+	root   string
 }
 
-// readTrashLines reads a workspace's trash, every line, as its reader's
-// window lists it, with the pages of its page lines: their titles are read
-// for the lines an answer shows alone (nameTrashPageLines), as reading them
-// for every page of the reader's start-up read made each window of a long
-// trash read it whole.
-func readTrashLines(ctx context.Context, app core.App, principalID, workspaceID string) ([]trashLineEntry, map[string]storedBootstrapPage, error) {
+// trashLineKinds are the lines of the trash named after the window is cut:
+// the page lines, and the database pages read untitled.
+type trashLineKinds struct {
+	pages, databasePages map[string]bool
+}
+
+// readTrashLines reads a workspace's trash, every line, in its reader's
+// window's order, with which of them are named after (trashLineKinds). What
+// only the lines an answer shows need is read for those alone, as reading it
+// for every line made each window of a long trash take longer the longer the
+// trash: whether the reader may bring a page line back (trashLinesWindow),
+// the titles of the page lines (nameTrashPageLines) and of the database
+// pages (nameTrashDatabasePageLines), and of the pages, only those the lines
+// are made from, only as they stand in the trash (readTrashListPageRows).
+func readTrashLines(ctx context.Context, app core.App, principalID, workspaceID string) ([]trashLineEntry, trashLineKinds, error) {
+	kinds := trashLineKinds{pages: map[string]bool{}, databasePages: map[string]bool{}}
 	if _, err := authorizeWorkspaceReader(app, principalID, workspaceID); err != nil {
-		return nil, nil, err
-	}
-	stored, err := readReaderBootstrapPageRows(ctx, app, principalID, workspaceID)
-	if err != nil {
-		return nil, nil, err
-	}
-	pages, err := trashListPages(app, principalID, stored)
-	if err != nil {
-		return nil, nil, err
+		return nil, kinds, err
 	}
 	// The database pages: none for a reader the list doesn't open to (a
 	// guest), whose window shows none.
 	rows := []databaseRowTrashItem{}
 	for cursor := ""; ; {
-		window, next, err := listDatabaseRowTrashFor(ctx, app, principalID, workspaceID, cursor)
+		window, next, err := listDatabaseRowTrashWindow(ctx, app, principalID, workspaceID, cursor, trashListRowsRead, false)
 		if isPermissionDenied(err) {
 			rows = nil
 			break
 		}
 		if err != nil {
-			return nil, nil, err
+			return nil, kinds, err
 		}
 		rows = append(rows, window...)
 		if cursor = next; next == "" {
@@ -119,37 +135,59 @@ func readTrashLines(ctx context.Context, app core.App, principalID, workspaceID 
 	}
 	// The databases, those past their days into their 30 days first, as their list's read does.
 	if err := holdExpiredDeletedDatabases(app, time.Now().UTC().UnixMilli()); err != nil {
-		return nil, nil, err
+		return nil, kinds, err
 	}
 	databases := []deletedDatabase{}
 	for cursor := ""; ; {
 		window, next, err := readDeletedDatabaseWindow(app, principalID, workspaceID, cursor)
 		if err != nil {
-			return nil, nil, err
+			return nil, kinds, err
 		}
 		databases = append(databases, window...)
 		if cursor = next; next == "" {
 			break
 		}
 	}
-	byID := make(map[string]storedBootstrapPage, len(stored))
-	for _, page := range stored {
-		byID[page.ID] = page
-	}
-	entries := trashLinesOf(workspaceID, pages, rows, databases)
-	pageLines := map[string]storedBootstrapPage{}
-	for _, entry := range entries {
-		if entry.page {
-			pageLines[entry.line.ID] = byID[entry.line.ID]
+	// The pages: those in the trash, under them and above them and the
+	// database pages and databases (page_trash_list_pages.go).
+	holders, held := []string{}, map[string]bool{}
+	for _, row := range rows {
+		if !held[row.ContainerPageID] {
+			holders, held[row.ContainerPageID] = append(holders, row.ContainerPageID), true
 		}
 	}
-	return entries, pageLines, nil
+	for _, item := range databases {
+		if !held[item.PageID] {
+			holders, held[item.PageID] = append(holders, item.PageID), true
+		}
+	}
+	stored, err := readTrashListPageRows(ctx, app, principalID, workspaceID, holders)
+	if err != nil {
+		return nil, kinds, err
+	}
+	pages, err := trashListPages(app, stored)
+	if err != nil {
+		return nil, kinds, err
+	}
+	entries := trashLinesOf(workspaceID, pages, rows, databases)
+	for _, entry := range entries {
+		if entry.page {
+			kinds.pages[entry.line.ID] = true
+		}
+	}
+	// A deleted template is read with its name.
+	for _, row := range rows {
+		if !row.Template {
+			kinds.databasePages[row.RowID] = true
+		}
+	}
+	return entries, kinds, nil
 }
 
 // trashListPages are the pages as the trash's rule reads them: where each
 // sits (a wiki's page under the page above it in the wiki), whether and when
 // it went to the trash, its last edit; their titles as stored.
-func trashListPages(app core.App, principalID string, stored []storedBootstrapPage) ([]pageResponse, error) {
+func trashListPages(app core.App, stored []storedBootstrapPage) ([]pageResponse, error) {
 	ids := make([]string, 0, len(stored))
 	for _, row := range stored {
 		ids = append(ids, row.ID)
@@ -168,22 +206,26 @@ func trashListPages(app core.App, principalID string, stored []storedBootstrapPa
 		}
 		pages = append(pages, page)
 	}
-	return pages, markTrashedPagesRestoreClosed(app, principalID, pages)
+	return pages, nil
 }
 
 // nameTrashPageLines gives the page lines an answer shows their titles as
-// the reader's start-up read names them (appendBootstrapPages); pages holds
-// the page lines' pages alone, so a database page's line, whose id a wiki's
-// page shares, keeps its own title.
-func nameTrashPageLines(app core.App, principalID string, lines []pageTrashLine, pages map[string]storedBootstrapPage) error {
-	shown := []storedBootstrapPage{}
+// the reader's start-up read names them (appendBootstrapPages), their pages
+// read whole for it; pages are the page lines alone, so a database page's
+// line, whose id a wiki's page shares, keeps its own title.
+func nameTrashPageLines(app core.App, principalID, workspaceID string, lines []pageTrashLine, pages map[string]bool) error {
+	ids := []string{}
 	for _, line := range lines {
-		if page, known := pages[line.ID]; known {
-			shown = append(shown, page)
+		if pages[line.ID] {
+			ids = append(ids, line.ID)
 		}
 	}
-	if len(shown) == 0 {
+	if len(ids) == 0 {
 		return nil
+	}
+	shown, err := readReaderBootstrapPageRowsAmong(app, bootstrapPageColumnsSQL, principalID, workspaceID, ids)
+	if err != nil || len(shown) == 0 {
+		return err
 	}
 	named := bootstrapResponse{}
 	if err := appendBootstrapPages(app, principalID, &named, shown); err != nil {
@@ -194,10 +236,33 @@ func nameTrashPageLines(app core.App, principalID string, lines []pageTrashLine,
 		titles[page.ID] = page.Title
 	}
 	for index := range lines {
-		if _, pageLine := pages[lines[index].ID]; !pageLine {
+		if !pages[lines[index].ID] {
 			continue
 		}
 		if title, known := titles[lines[index].ID]; known {
+			lines[index].Title = title
+		}
+	}
+	return nil
+}
+
+// nameTrashDatabasePageLines gives the database page lines an answer shows,
+// read untitled (trashLineKinds), their titles. No other line of an answer
+// shares such a line's id: a page read as a database page isn't a page line
+// too (trashLinesOf), and a database's line is its block's.
+func nameTrashDatabasePageLines(app core.App, lines []pageTrashLine, untitled map[string]bool) error {
+	ids := []string{}
+	for _, line := range lines {
+		if untitled[line.ID] {
+			ids = append(ids, line.ID)
+		}
+	}
+	titles, err := readDatabaseRowTrashTitles(app, ids)
+	if err != nil {
+		return err
+	}
+	for index := range lines {
+		if title, named := titles[lines[index].ID]; named {
 			lines[index].Title = title
 		}
 	}
@@ -256,9 +321,8 @@ func trashLinesOf(workspaceID string, pages []pageResponse, rows []databaseRowTr
 		if page.WorkspaceID != workspaceID || page.MovedDatabase || listedAsRow[page.ID] {
 			continue
 		}
-		// One its reader may not bring back isn't theirs to see there, nor what went with it.
 		root, trashed := trashRoot(page.ID)
-		if !trashed || root.RestoreClosed {
+		if !trashed {
 			continue
 		}
 		line := pageTrashLine{ID: page.ID, Kind: pageTrashLinePage, Title: page.Title,
@@ -268,7 +332,7 @@ func trashLinesOf(workspaceID string, pages []pageResponse, rows []databaseRowTr
 		if !page.InTrash {
 			line.TrashedWithPageID, at = root.ID, cmp.Or(page.UpdatedAt, optionalText(root.TrashedAt))
 		}
-		entries = append(entries, trashLineEntry{line: line, moment: trashLineMillis(at), depth: depthOf(page.ID), page: true})
+		entries = append(entries, trashLineEntry{line: line, moment: trashLineMillis(at), depth: depthOf(page.ID), page: true, root: root.ID})
 	}
 	for _, row := range rows {
 		entries = append(entries, trashLineEntry{line: pageTrashLine{
@@ -297,8 +361,11 @@ func trashLinesOf(workspaceID string, pages []pageResponse, rows []databaseRowTr
 
 // trashLinesWindow is one answer's lines from the cursor on, and the cursor
 // of the next when more follow: after the line the last answer ended with,
-// or, when that line has left the trash since, after where it stood.
-func trashLinesWindow(entries []trashLineEntry, after timeIDCursor) ([]pageTrashLine, string) {
+// or, when that line has left the trash since, after where it stood. A page
+// line its reader may not bring back isn't theirs to see there, nor what went
+// with it (page_trash_restore_access.go): that is asked of the lines the
+// answer reaches alone, once for each page in the trash they went with.
+func trashLinesWindow(app core.App, readerID string, entries []trashLineEntry, after timeIDCursor) ([]pageTrashLine, string, error) {
 	start := 0
 	if after.ID != "" {
 		start = len(entries)
@@ -312,18 +379,37 @@ func trashLinesWindow(entries []trashLineEntry, after timeIDCursor) ([]pageTrash
 			}
 		}
 	}
-	entries = entries[start:]
+	memo, closed := withAccessMemo(app), map[string]bool{}
+	kept := make([]trashLineEntry, 0, pageTrashListWindow+1)
+	for _, entry := range entries[start:] {
+		if entry.page {
+			shut, asked := closed[entry.root]
+			if !asked {
+				var err error
+				if shut, err = pageRestoreClosedTo(memo, readerID, entry.root); err != nil {
+					return nil, "", err
+				}
+				closed[entry.root] = shut
+			}
+			if shut {
+				continue
+			}
+		}
+		if kept = append(kept, entry); len(kept) > pageTrashListWindow {
+			break
+		}
+	}
 	next := ""
-	if len(entries) > pageTrashListWindow {
-		entries = entries[:pageTrashListWindow]
-		last := entries[len(entries)-1]
+	if len(kept) > pageTrashListWindow {
+		kept = kept[:pageTrashListWindow]
+		last := kept[len(kept)-1]
 		next = encodeTimeIDCursor(last.moment, last.line.ID)
 	}
-	lines := make([]pageTrashLine, 0, len(entries))
-	for _, entry := range entries {
+	lines := make([]pageTrashLine, 0, len(kept))
+	for _, entry := range kept {
 		lines = append(lines, entry.line)
 	}
-	return lines, next
+	return lines, next, nil
 }
 
 // trashLineMillis is a stored time in milliseconds, to the nearest one, as

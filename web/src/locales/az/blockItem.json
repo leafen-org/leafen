@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} faylını əvəz et",
     "loadFailed": "Fayl yüklənə bilmədi.",
     "downloadBlocked": "Təşkilatınız fayl endirmələrini bloklayır",
-    "downloadUnavailable": "Endirmə mümkün deyil"
+    "downloadUnavailable": "Endirmə mümkün deyil",
+    "saveCopyToDrive": "Drive-a kopya saxla",
+    "savingCopyToDrive": "“{{name}}” kopyası Diskimə saxlanılır…",
+    "savedCopyToDrive": "Diskimə kopya saxlanıldı",
+    "openInDrive": "Drive-da aç",
+    "copyToDriveFailed": "Drive-a kopya saxlanıla bilmədi.",
+    "copyToDriveNoRoom": "Drive-da boş yer qalmadı, buna görə kopya saxlanılmadı."
   },
   "childPage": {
     "iconFailed": "Səhifənin ikonası dəyişdirilə bilmədi",
@@ -607,12 +613,15 @@
     "phoneChoose": "Fayl seç"
   },
   "appBlock": {
-    "mark": "Tətbiq",
-    "markNamed": "Tətbiq · {{app}}",
-    "markHint": "Bu tətbiq tərəfindən öz çərçivəsində göstərilir; o, yalnız tətbiqin bu səhifədən oxuya biləcəklərini görür.",
+    "mark": "Səhifə plagini",
+    "platformMark": "Tətbiq",
+    "markNamed": "Səhifə plagini · {{app}}",
+    "platformMarkNamed": "Tətbiq · {{app}}",
+    "markHint": "Bu plagin tərəfindən öz çərçivəsində göstərilir; blok bu səhifədən yalnız plaginin oxuya biləcəyini görür.",
+    "platformMarkHint": "Bu tətbiq tərəfindən öz çərçivəsində göstərilir; o, yalnız tətbiqin bu səhifədən oxuya biləcəklərini görür.",
     "more": "Daha çox",
-    "loading": "Tətbiq açılır…",
-    "signedOut": "Tətbiq blokları dərc olunmuş səhifədə göstərilmir.",
+    "loading": "Blok açılır…",
+    "signedOut": "Bu blok dərc edilmiş səhifədə göstərilmir.",
     "openInLeafen": "Leafen-də aç"
   },
   "blockEmpty": {

@@ -52,6 +52,7 @@
     "left": "Opuszczono przestrzeń zespołu",
     "joinedName": "Dołączono do {{name}}",
     "leftName": "Opuszczono {{name}}",
+    "leftKeptByGroups": "Nadal należysz do przestrzeni zespołowej {{name}} dzięki grupom {{groupNames}}.",
     "duplicated": "Zduplikowano przestrzeń zespołu"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Wszyscy członkowie przestrzeni roboczej należą do jej domyślnej przestrzeni zespołu, więc nie można nikogo z niej usunąć.",
     "lastOwner": "Przestrzeń zespołu musi mieć co najmniej jednego właściciela. Najpierw ustaw kogoś innego jako właściciela.",
     "defaultRequired": "Przestrzeń robocza musi zachować co najmniej jedną domyślną przestrzeń zespołu.",
-    "conflict": "W międzyczasie przestrzeń zespołu uległa zmianie. Sprawdź ją i spróbuj ponownie."
+    "conflict": "W międzyczasie przestrzeń zespołu uległa zmianie. Sprawdź ją i spróbuj ponownie.",
+    "membersDenied": "Nie możesz zmieniać członków tej przestrzeni zespołowej. Poproś jednego z jej właścicieli.",
+    "archiveDenied": "Tylko właściciele tej przestrzeni zespołowej mogą ją zarchiwizować lub przywrócić. Poproś jednego z nich.",
+    "defaultDenied": "Tylko właściciel przestrzeni roboczej, który jest właścicielem tej przestrzeni zespołowej, może ustawić ją jako domyślną.",
+    "accessDenied": "Tylko właściciele tej przestrzeni zespołowej mogą zmienić jej poziom dostępu. Poproś jednego z nich.",
+    "settingsDenied": "Nie możesz zmienić ustawień tej przestrzeni zespołowej ani jej usunąć. Poproś jednego z jej właścicieli.",
+    "joinDenied": "Nie możesz bezpośrednio dołączyć do tej przestrzeni zespołowej. Poproś jednego z jej właścicieli.",
+    "requestDenied": "Ta przestrzeń zespołowa nie przyjmuje próśb o dołączenie.",
+    "leaveDenied": "Należysz do tej przestrzeni zespołowej przez grupę, więc nie możesz z niej odejść."
   },
   "memberList": {
     "search": "Szukaj członków",

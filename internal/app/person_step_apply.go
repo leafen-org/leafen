@@ -273,6 +273,8 @@ func runPersonStepOperation(event *core.RequestEvent, step storedPersonStep, bod
 	request.Header.Set("Authorization", event.Request.Header.Get("Authorization"))
 	request.Header.Set("User-Agent", event.Request.UserAgent())
 	recorder := httptest.NewRecorder()
+	// The operation takes the server's turns itself; the step's end after it is said whatever.
+	giveTurnsBack(event.Request)
 	mux.ServeHTTP(recorder, request)
 	return recorder.Code, recorder.Body.Bytes(), nil
 }

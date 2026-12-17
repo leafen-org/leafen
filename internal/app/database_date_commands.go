@@ -119,7 +119,7 @@ func restoreDatabaseDateCommand(
 		if operation.Kind == graphOperationKindRestoreDateCommand {
 			restore = operation.DateRestore
 			if restore == nil || len(operations) != 1 || graphOperationPayloadCount(operation) != 1 || strings.TrimSpace(restore.MutationID) == "" {
-				return nil, true, graphInputError(errorCodeGraphInvalid, "Check the content change details.")
+				return nil, true, graphContentRefused("Check the content change details.", "a restoreDateCommand is a change's only operation, and its dateRestore.mutationId is that of the change it undoes")
 			}
 		}
 	}

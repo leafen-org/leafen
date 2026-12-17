@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -69,10 +68,7 @@ type webhookWantedKey struct{ workspaceID, eventType string }
 // hears of: Leafen's own upkeep of the pages it keeps, its workspace's People
 // and its people's pages, which no one made or edited
 // (contentGraphMutationHooks.LeafenOwn).
-var transactionsKeptFromApps = struct {
-	sync.Mutex
-	held map[*core.TxAppInfo]bool
-}{held: map[*core.TxAppInfo]bool{}}
+var transactionsKeptFromApps transactionKept[struct{}]
 
 // keepTransactionFromApps keeps every event of txApp's transaction from its
 // workspace's webhooks and apps, until the transaction ends.
@@ -81,18 +77,7 @@ func keepTransactionFromApps(txApp core.App) {
 	if transaction == nil {
 		return
 	}
-	transactionsKeptFromApps.Lock()
-	defer transactionsKeptFromApps.Unlock()
-	if transactionsKeptFromApps.held[transaction] {
-		return
-	}
-	transactionsKeptFromApps.held[transaction] = true
-	transaction.OnComplete(func(error) error {
-		transactionsKeptFromApps.Lock()
-		delete(transactionsKeptFromApps.held, transaction)
-		transactionsKeptFromApps.Unlock()
-		return nil
-	})
+	transactionsKeptFromApps.keep(transaction, struct{}{})
 }
 
 func transactionKeptFromApps(app core.App) bool {
@@ -100,9 +85,8 @@ func transactionKeptFromApps(app core.App) bool {
 	if transaction == nil {
 		return false
 	}
-	transactionsKeptFromApps.Lock()
-	defer transactionsKeptFromApps.Unlock()
-	return transactionsKeptFromApps.held[transaction]
+	_, kept := transactionsKeptFromApps.find(transaction)
+	return kept
 }
 
 func recordEventWebhookEventStrict(app core.App, input eventWebhookEventInput) error {
@@ -177,16 +161,12 @@ func eventWebhookHeard(app core.App, workspaceID, eventType string) bool {
 	return err != nil && !errors.Is(err, sql.ErrNoRows) || workspace.InstallID != ""
 }
 
-// eventWebhookWantsAny is whether some subscription wants any of the kinds.
+// eventWebhookWantsAny is whether an event of any of the kinds would be
+// kept, as eventWebhookHeard says of one: what a change did to a database —
+// its rows made, deleted or moved, its schema — is worked out for an app's
+// workspace too, whose app hears it without any webhook there.
 func eventWebhookWantsAny(app core.App, workspaceID string, eventTypes ...string) bool {
-	for _, eventType := range eventTypes {
-		// dropped read: unread, the kind is taken as wanted — the event is
-		// kept and its delivery reads the subscriptions again.
-		if wanted, err := eventWebhookWanted(app, workspaceID, eventType); err != nil || wanted {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(eventTypes, func(eventType string) bool { return eventWebhookHeard(app, workspaceID, eventType) })
 }
 
 // mergeEventWebhookData joins a later change's lists into an aggregated

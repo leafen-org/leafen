@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { PeopleSearchFailed, usePeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { CellMenuPortal } from "@/components/database/PropertyCellMenu";
 import styles from "@/components/database/databaseSheet";
@@ -52,6 +53,7 @@ export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, p
   const listRef = useRef<HTMLDivElement>(null);
   const me = snapshot.currentUserId || "local-user";
   const key = query.trim().toLowerCase();
+  const lookup = usePeopleSearch(key);
 
   useEffect(() => {
     return focusOpenedField(() => searchRef.current);
@@ -60,10 +62,10 @@ export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, p
     if (!snapshot.organizationId) return;
     return scheduleOrganizationPeopleTypeahead({ organizationId: snapshot.organizationId, query: key, limit: 12 }, {
       search: snapshot.searchOrganizationPeople,
-      onResult: (result) => setSearched({ key, people: result.people ?? [] }),
-      onError: () => setSearched({ key, people: [] }),
+      onResult: (result) => { setSearched({ key, people: result.people ?? [] }); lookup.settled(false); },
+      onError: () => lookup.settled(true),
     });
-  }, [key, snapshot.organizationId, snapshot.searchOrganizationPeople]);
+  }, [key, lookup.settled, lookup.turn, snapshot.organizationId, snapshot.searchOrganizationPeople]);
 
   const candidates = useMemo(() => {
     const seen = new Set<string>();
@@ -160,7 +162,7 @@ export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, p
             </>}
           </NativePickerOption>
         ))}
-      </div></> : settled ? (
+      </div></> : settled && !lookup.failed ? (
         <PeoplePickerEmpty query={query} label={<div className={styles.propMenuLabel}>{t("propertyCell:pickAnyPeople")}</div>}
           invitePageId={pageId} session={session} admit={admit} onInvited={(emails) => {
             void findInvitedPeople(search, snapshot.organizationId, emails).then((found) => {
@@ -169,6 +171,7 @@ export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, p
             });
           }} />
       ) : null}
+      <PeopleSearchFailed search={lookup} />
     </CellMenuPortal>
   );
 }

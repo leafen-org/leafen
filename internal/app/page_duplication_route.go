@@ -48,11 +48,11 @@ func startPageDuplication(event *core.RequestEvent) error {
 	input := pageDuplicationInput{}
 	body, err := io.ReadAll(event.Request.Body)
 	if err != nil {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "bind")
+		return pageDuplicationError(event, refuse(errPageDuplicationInvalid, "the body can't be read"), "bind")
 	}
 	event.Request.Body = io.NopCloser(bytes.NewReader(body))
 	if err := event.BindBody(&input); err != nil {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "bind")
+		return pageDuplicationError(event, bodyRefusal(errPageDuplicationInvalid, "page duplication", err), "bind")
 	}
 	if besideItsSource(body, input) {
 		if source, err := event.App.FindRecordById(pagesCollection, sourcePageID); err == nil {
@@ -73,7 +73,7 @@ func startPageDuplication(event *core.RequestEvent) error {
 	// Every field at fault named at once (pageDuplicationInputRefusal).
 	if refusal := pageDuplicationInputRefusal(input); refusal != nil || sourcePageID == "" || input.RequestID == "" {
 		if refusal == nil {
-			refusal = errPageDuplicationInvalid
+			refusal = refuse(errPageDuplicationInvalid, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, maxPageDuplicationRequestIDRunes), queryPathProblem))
 		}
 		return pageDuplicationError(event, refusal, "validate")
 	}
@@ -103,7 +103,7 @@ func readPageDuplication(event *core.RequestEvent) error {
 	}
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))
 	if jobID == "" {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "validate-read")
+		return pageDuplicationError(event, refuse(errPageDuplicationInvalid, queryPathProblem), "validate-read")
 	}
 	job, err := loadPageDuplicationJobByID(event.App, jobID, user.Id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -141,7 +141,7 @@ func pageDuplicationError(event *core.RequestEvent, err error, stage string) err
 	switch {
 	case errors.Is(err, errPageDuplicationInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodePageDuplicationInvalid, "Check the page duplication request."
+			errorCodePageDuplicationInvalid, refusalMessage("Check the page duplication request.", refusalReason(err))
 	case errors.Is(err, errPageDuplicationNotFound), isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
 			errorCodePageDuplicationNotFound, "Page duplication job not found."

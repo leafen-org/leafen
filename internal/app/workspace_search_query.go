@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -14,19 +13,22 @@ import (
 
 // A search checks its matches in order, a batch at a time, which the reader
 // may see, until it has a page of results: ranked by title, it reads them in
-// tiers as it goes (workspace_search_tiers.go); by a time sort, it ranks
-// every match first. It used to look through every match in index order
-// and check each before answering, so a common word in a big workspace took
-// 47 calls and 9 s, and with people working, a minute and more (2026-10-15).
+// tiers as it goes (workspace_search_tiers.go); by a time sort, in their
+// times' order (workspace_search_time_order.go). It used to look through
+// every match in index order and check each before answering, so a common
+// word in a big workspace took 47 calls and 9 s, and with people working, a
+// minute and more (2026-10-15).
 const (
 	// workspaceSearchCheckBatch is the most matches checked at once; a
 	// batch starts at what is still wanted and doubles while too few of it
 	// are the reader's.
 	workspaceSearchCheckBatch = 128
 	// workspaceSearchCheckBudget is how long one call of the app's search
-	// checks before it answers that it goes on, with where it was (the index
-	// cursor): matches a reader mostly can't see are many. The app calls
-	// again at once; an agent's search checks longer (mcpSearchCheckBudget).
+	// checks, besides what it spends reading the rows its words hold
+	// (workspaceSearchRowSets.checking), before it answers that it goes on,
+	// with where it was (the index cursor): matches a reader mostly can't
+	// see are many. The app calls again at once; an agent's search checks
+	// longer (mcpSearchCheckBudget).
 	workspaceSearchCheckBudget = 400 * time.Millisecond
 )
 
@@ -159,48 +161,37 @@ func findWorkspaceSearchWithin(
 	// A batch's filter keeps to titles by the title scores a time sort has
 	// already given its own scores in place of.
 	batchFilter := filter
-	var next func(after workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, error)
+	// The rows each of its terms holds are read once a call
+	// (workspace_search_row_sets.go).
+	sets := newWorkspaceSearchRowSets(app, authorization.WorkspaceID, match)
+	// next is the next matches after a place, up to n, with the last place
+	// looked at and whether more may follow.
+	var next func(after workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, workspaceSearchCandidate, bool, error)
+	// A filter that leaves out pages is asked of a ranked search's matches
+	// before anything else (workspace_search_narrowed.go); a time sort has
+	// kept to it already (workspace_search_time_narrow.go).
+	narrowed := tiered && filter.narrowsPages()
 	if tiered {
-		next = newWorkspaceSearchTiers(app, authorization.WorkspaceID, queryFolded, match, filter.TitleOnly).after
+		tiers := newWorkspaceSearchTiers(app, authorization.WorkspaceID, queryFolded, match, filter.TitleOnly)
+		tiers.rows = sets
+		next = tiers.after
+		if narrowed {
+			next = newWorkspaceSearchNarrowed(tiers, reader, filter).after
+		}
 	} else {
-		// A time sort ranks every match by its time: the pages holding every
-		// keyword in their own words, and, beyond a title's, those a search
-		// ranked by title finds besides — by their path, and matching some —
-		// ("morvadel" newest first lists "W406 plain child" under "W406 Morvadel
-		// parent" and "W406 fd plain row" of "W406 Morvadel fulldb"; "xelvora
-		// quintabe", the pages holding one of them).
+		// A time sort reads its matches by their times
+		// (workspace_search_time_order.go).
 		batchFilter.TitleOnly = false
-		ranked, err := loadWorkspaceSearchCandidates(app, authorization, queryFolded, match, filter.TitleOnly)
+		byTime, err := workspaceSearchByTime(app, authorization, queryFolded, match, filter, sets)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
-		beyond, err := newWorkspaceSearchTiers(app, authorization.WorkspaceID, queryFolded, match, filter.TitleOnly).beyondWords()
-		if err != nil {
-			return workspaceSearchQueryStep{}, err
-		}
-		listed := make(map[string]bool, len(ranked))
-		for _, candidate := range ranked {
-			listed[candidate.PageID] = true
-		}
-		for _, candidate := range beyond {
-			if !listed[candidate.PageID] {
-				listed[candidate.PageID] = true
-				ranked = append(ranked, candidate)
+		next = func(after workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, workspaceSearchCandidate, bool, error) {
+			batch, err := byTime(after, n)
+			if err != nil || len(batch) == 0 {
+				return nil, after, false, err
 			}
-		}
-		for index := range ranked {
-			ranked[index].Row = ranked[index].Score
-		}
-		if ranked, err = workspaceSearchSortScores(app, filter, ranked); err != nil {
-			return workspaceSearchQueryStep{}, err
-		}
-		sort.Slice(ranked, func(left, right int) bool { return workspaceSearchBefore(ranked[left], ranked[right], false) })
-		next = func(after workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, error) {
-			start := 0
-			if after.PageID != "" {
-				start = sort.Search(len(ranked), func(index int) bool { return workspaceSearchBefore(after, ranked[index], false) })
-			}
-			return ranked[start:min(start+n, len(ranked))], nil
+			return batch, batch[len(batch)-1], true, nil
 		}
 	}
 	// Matches certainly closed to the reader are left out first; a match
@@ -238,18 +229,20 @@ func findWorkspaceSearchWithin(
 	for _, candidate := range found {
 		seen[candidate.PageID] = true
 	}
-	deadline := time.Now().Add(budget)
-	size := 0
+	if narrowed {
+		budget *= workspaceSearchNarrowedBudgets
+	}
+	checked, size := sets.checking(), 0
 	for len(found) <= limit {
 		size = min(max(size*2, limit+1-len(found), 16), workspaceSearchCheckBatch)
-		batch, err := next(from, size)
+		batch, last, more, err := next(from, size)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
-		if len(batch) == 0 {
+		if !more {
 			break
 		}
-		from = batch[len(batch)-1]
+		from = last
 		// What a token held to chosen pages doesn't reach goes before anything else is read of it.
 		if batch, err = reader.keepReached(app, batch); err != nil {
 			return workspaceSearchQueryStep{}, err
@@ -273,8 +266,10 @@ func findWorkspaceSearchWithin(
 		if kept, err = workspaceSearchKeepOrderedForms(app, authorization.WorkspaceID, match.Ordered, match.OrderedForms, kept, tiered); err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
-		if kept, err = applyWorkspaceSearchFilter(app, batchFilter, kept); err != nil {
-			return workspaceSearchQueryStep{}, err
+		if !narrowed {
+			if kept, err = applyWorkspaceSearchFilter(app, batchFilter, kept); err != nil {
+				return workspaceSearchQueryStep{}, err
+			}
 		}
 		ids = make([]string, 0, len(kept))
 		for _, candidate := range kept {
@@ -296,7 +291,7 @@ func findWorkspaceSearchWithin(
 				found = append(found, candidate)
 			}
 		}
-		if len(found) <= limit && time.Now().After(deadline) {
+		if len(found) <= limit && checked() > max(budget, sets.spent) {
 			indexCursor.CandidatePageIDs, indexCursor.CandidateScores, indexCursor.CandidateRows = []string{}, []int64{}, []int64{}
 			for _, candidate := range found {
 				indexCursor.CandidatePageIDs = append(indexCursor.CandidatePageIDs, candidate.PageID)
@@ -322,7 +317,7 @@ func findWorkspaceSearchWithin(
 	}
 	// A page gone or changed since it matched is left out.
 	step.read = func(found []workspaceSearchCandidate) ([]storedWorkspaceSearchResult, error) {
-		rows, err := hydrateWorkspaceSearchResults(app, authorization, queryFolded, match, found, tiered)
+		rows, err := hydrateWorkspaceSearchResults(app, authorization, queryFolded, match, found, tiered, sets)
 		if err != nil {
 			return nil, err
 		}

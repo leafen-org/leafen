@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useOfflinePill, useOfflineMarkHost } from "@/lib/offlinePill";
 
 import styles from "./TopBarChrome.module.css";
+import { TopBarUnsaved } from "./TopBarUnsaved";
 
 /**
  * "오프라인" at the head of the bar's right side while the connection is lost:
@@ -17,12 +18,15 @@ import styles from "./TopBarChrome.module.css";
  * at the top does. A page whose text waits for a term the organization
  * blocks has its connection: the bar says it isn't saved, the tip why and in
  * which line, as its notice does, and pressing says that notice again.
+ * Changes the server hasn't taken, the rest of it answering, are said in
+ * the same place (TopBarUnsaved).
  */
 export function TopBarOffline({ active }: { active: boolean }) {
   const { t } = useTranslation("syncStatusBadge");
   useOfflineMarkHost(active);
   const pill = useOfflinePill();
   if (!active || !pill) return null;
+  if (pill.unsaved) return <TopBarUnsaved pill={{ ...pill, unsaved: pill.unsaved }} />;
   // At an address that no longer reaches Leafen it never syncs "once back online": the words are the
   // notice's that point to the band at the top (SyncStatusBadge).
   const tip = pill.held ? (pill.held.line ? t("dlpRefusedEditsInLine", { line: pill.held.line }) : t("dlpRefusedEdits"))

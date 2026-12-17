@@ -5,6 +5,7 @@ import type { AdministratorSettings } from "@/administratorWire.generated";
 import type { Session } from "@/types";
 import styles from "./AdministratorSettingsPage.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
+import { serverComputerContext } from "@/lib/serverComputer";
 
 const LOCAL_HOST = /^https?:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?(\/|$)/iu;
 
@@ -58,7 +59,7 @@ export function AdministratorProviderRedirect({ uri, earlier = "", added = false
         <button type="button" className={styles.secondaryButton} onClick={() => void copy(uri)}>{t("providers.copy")}</button>
       </div>
       <code className={styles.providerRedirectUri} data-provider-redirect-uri>{uri}</code>
-      <small className={styles.emailProviderFieldHint}>{t(LOCAL_HOST.test(uri) ? "providers.redirectLocal" : "providers.redirectHint")}</small>
+      <small className={styles.emailProviderFieldHint}>{LOCAL_HOST.test(uri) ? t("providers.redirectLocal", { context: serverComputerContext() }) : t("providers.redirectHint")}</small>
     </div>
   );
 }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"sync"
 	"time"
@@ -53,8 +54,9 @@ func runRestoreAnswering(event *core.RequestEvent, restore stagedRestore) error 
 	progress := startBackupProgress(app, backupProgressStoreKey, backupProgressKindRestore, "")
 	var stageErr error
 	reason := ""
-	return runApartFromRequest(func() {
-		stageErr = restore.stage(context.Background(), progress)
+	return runApartFromRequest(app, func() {
+		// A defect in putting it together is the restore's failure (panic_guard.go).
+		stageErr = guardedError(app, restore.operation, func() error { return restore.stage(context.Background(), progress) })
 		ended := endBackupProgress(app, backupProgressStoreKey, progress)
 		restore.release()
 		if stageErr != nil {
@@ -86,13 +88,14 @@ func runRestoreAnswering(event *core.RequestEvent, restore stagedRestore) error 
 // runApartFromRequest runs work apart from the request waiting on it: answer
 // answers once it ends within restoreAnswerWait, later answers when it
 // hasn't, and after follows work that ended once the request was answered.
-// What work sets is seen by answer and after.
-func runApartFromRequest(work func(), answer, later func() error, after func()) error {
+// What work sets is seen by answer and after; a defect in work or after is
+// logged, the request answered all the same (panic_guard.go).
+func runApartFromRequest(app core.App, work func(), answer, later func() error, after func()) error {
 	var mu sync.Mutex
 	answered := false
 	done := make(chan struct{})
 	go func() {
-		work()
+		runGuarded(app, "restore apart from its request", work)
 		mu.Lock()
 		if !answered {
 			close(done)
@@ -100,7 +103,7 @@ func runApartFromRequest(work func(), answer, later func() error, after func()) 
 			return
 		}
 		mu.Unlock()
-		after()
+		runGuarded(app, "restore apart from its request", after)
 	}()
 	timer := time.NewTimer(restoreAnswerWait)
 	defer timer.Stop()
@@ -145,15 +148,23 @@ func lastRestoreOf(app core.App) *administratorBackupProgress {
 
 // restorePlaceFailureCode is what the place, or this server's disk, said of
 // a restore that stopped, where that is the reason: the place not answering,
-// its address moved, its credentials refused, no room here. A content
-// missing from it is the backup's own, not the place's.
+// its address moved, its credentials refused, a file of the backup it didn't
+// give, no room here. A content missing from it, cut short or changed there
+// is the backup's own, not the place's (damagedBackup).
 func restorePlaceFailureCode(err error) string {
-	switch code := scheduledBackupErrorCode(err); code {
+	code := scheduledBackupErrorCode(err)
+	switch code {
 	case errorCodeScheduledBackupPlaceUnreachable, errorCodeScheduledBackupPlaceMoved, errorCodeScheduledBackupWebDAVUnauthorized,
 		errorCodeScheduledBackupS3Unauthorized, errorCodeScheduledBackupNoSpace:
 		return code
 	}
-	return ""
+	switch {
+	case !errors.Is(err, errBackupPlaceRead):
+		return ""
+	case code == errorCodeScheduledBackupFolderUnavailable:
+		return code
+	}
+	return errorCodeScheduledBackupPlaceUnreachable
 }
 
 // answerRestoreFailure answers a restore that stopped before its request

@@ -100,6 +100,8 @@ func mailAdministratorAccountLink(event *core.RequestEvent, account *core.Record
 	}
 	subject, body := administratorAccountLinkWords(language, reset, accountLabel(administrator),
 		strings.TrimRight(mailServerOrigin(event.App, event.Request), "/"))
+	// The mail server answers in its own time; the account and its link are kept already.
+	giveTurnsBack(event.Request)
 	outcome, _ := sendConfiguredSMTP(settings, password, recipient, buildAuthEmail(settings, recipient, subject, body+"\r\n\r\n"+link))
 	return outcome == smtpDeliveryAccepted
 }

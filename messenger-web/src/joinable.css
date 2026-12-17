@@ -1,0 +1,82 @@
+/* The workspaces someone in none of them may join (Joinable.tsx). */
+.m-joinable {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-joinable li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.m-joinable li + li {
+  border-block-start: 1px solid var(--m-line);
+}
+.m-joinable-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-weight: 700;
+}
+.m-joinable-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-joinable-name {
+  flex: 1;
+  min-width: 0;
+}
+.m-joinable-name strong {
+  display: block;
+  color: var(--m-text-bright);
+}
+.m-joinable-name small {
+  display: block;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+.m-joinable button {
+  flex: none;
+}
+/* The account's menu at the top right of the screens before a workspace
+   (StartAccount.tsx), as Slack's workspace directory has it. */
+.m-start-account {
+  position: fixed;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  z-index: 2;
+}
+.m-start-account-button {
+  display: block;
+  padding: 0;
+  border-radius: 8px;
+}
+.m-start-account-button > .m-avatar {
+  border-radius: 8px;
+}
+.m-start-account-head {
+  gap: 12px;
+}
+.m-start-account-head > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-start-account-head strong {
+  color: var(--m-link);
+}
+.m-start-account-head small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}

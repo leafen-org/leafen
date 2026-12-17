@@ -126,6 +126,21 @@ var schemaBaselineRetired = map[string]schemaBaselineRetirement{
 	// (group_names_case_schema.go).
 	"idx_leafen_permission_groups_active_name": {nativeGroupNamesCaseVersion, nativeGroupNamesCaseName},
 	"idx_leafen_organization_groups_name":      {nativeGroupNamesCaseVersion, nativeGroupNamesCaseName},
+	// 959: what a person made or last edited, keyed by its page
+	// (legal_hold_custodian_page_order_schema.go).
+	"idx_leafen_blocks_workspace_created_by_id":     {nativeLegalHoldCustodianPageOrderVersion, nativeLegalHoldCustodianPageOrderName},
+	"idx_leafen_blocks_workspace_last_edited_by_id": {nativeLegalHoldCustodianPageOrderVersion, nativeLegalHoldCustodianPageOrderName},
+	// 981: the tombstone's trigger finding a root's retention jobs by their
+	// requests' range (block_trash_retention_jobs.go).
+	blockTrashRetentionTombstoneTrigger: {nativeBlockTrashRetentionJobsVersion, nativeBlockTrashRetentionJobsName},
+	// 985: what finds the pages links name, reading their address in both
+	// forms (page_link_targets_schema.go).
+	pageReferenceSourceView:                   {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
+	"leafen_page_backlinks_cell_insert":       {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
+	"leafen_page_backlinks_cell_update":       {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
+	"leafen_page_backlinks_relation_property": {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
+	"leafen_page_backlinks_title_insert":      {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
+	"leafen_page_backlinks_title_update":      {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
 }
 
 var earlierWikiListingRetired = schemaBaselineRetirement{832, "native_retire_earlier_wiki_listing"}

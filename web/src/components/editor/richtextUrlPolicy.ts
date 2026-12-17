@@ -1,4 +1,5 @@
 import { ownPageLinkPath } from "@/lib/pageLinks";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 import { serverUrl } from "@/lib/serverOrigin";
 
 /** Only allow safe link schemes (blocks javascript:/data:/vbscript: XSS). */
@@ -10,12 +11,13 @@ export function safeUrl(url: string | undefined): string {
 /**
  * Where a span's link opens: a page's whole address at one of this server's
  * addresses, at the address links are made with now (ownPageLinkPath,
- * serverUrl) — whole, as a copy taken to another app needs it; any other as
- * a web address opens (webLinkHref).
+ * serverUrl) — whole, as a copy taken to another app needs it; a page's path
+ * as the app makes it, whichever form the text keeps (pagesAddress); any
+ * other as a web address opens (webLinkHref).
  */
 export function textLinkHref(url: string | undefined): string {
   const own = url ? ownPageLinkPath(url) : null;
-  return own ? serverUrl(own) : webLinkHref(url);
+  return own ? serverUrl(own) : pagesAddress(webLinkHref(url));
 }
 
 /**

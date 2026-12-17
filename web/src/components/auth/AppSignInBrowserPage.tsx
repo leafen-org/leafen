@@ -7,6 +7,8 @@ import { onSignedOutResponse } from "@/lib/signedOutResponse";
 import { markEndedByServer, type SessionEndedBy } from "@/lib/signOutMarks";
 import type { Session } from "@/types";
 import { AuthGate } from "./AuthGate";
+import { signInStanding } from "./signInGoesOn";
+import { useFirstSteps } from "./useFirstSteps";
 import styles from "../AuthGate.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
@@ -16,6 +18,8 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
  * a packaged app opens in the system's browser: a browser signed in here —
  * or once it signs in as usual — registers the app named, as a device of
  * this account, with one press; the app's code goes back to the app alone.
+ * A sign-in with first steps still ahead goes through them before the card:
+ * the server registers nothing for it until then.
  */
 export function AppSignInBrowserPage({ initialSession }: { initialSession: Session | null }) {
   const { t } = useTranslation("authGate");
@@ -30,6 +34,7 @@ export function AppSignInBrowserPage({ initialSession }: { initialSession: Sessi
   const [ended, setEnded] = useState<SessionEndedBy>(false);
   // How many times someone signed in on this page: each sign-in draws the card anew.
   const [signIns, setSignIns] = useState(0);
+  const { show: showFirstSteps, screen: firstSteps } = useFirstSteps(session, setSession);
   const appName = (entry.get("app_name") ?? "").trim().slice(0, 120) || t("appSignIn.someApp");
   // A sign-in kept here that the server ended (elsewhere, or by running
   // out) signs in again first, as it's checked when the page opens.
@@ -45,22 +50,25 @@ export function AppSignInBrowserPage({ initialSession }: { initialSession: Sessi
       });
     });
     const check = new AbortController();
-    void api.readAccountProfile(session, check.signal).catch(() => undefined);
+    void signInStanding(session, check.signal).then((standing) => {
+      if (standing === "steps" && !check.signal.aborted) showFirstSteps();
+    });
     return () => { stop(); check.abort(); };
-  }, [session]);
+  }, [session, showFirstSteps]);
   // The card that replaces the sign-in screen, and the answer that replaces
   // its buttons, take the focus (lib/viewEntryFocus.ts). Every hook runs
   // before the sign-in screen takes the page's place: a sign-in that ends,
   // or begins, between two renders changes no hook count (2026-11-18: an
   // ended one blanked the page with React's error #300).
   const panel = useRef<HTMLElement>(null);
-  useViewEntryFocus(panel, session ? `card${signIns}|${done}` : "sign-in", { enterFirst: false });
+  useViewEntryFocus(panel, !session ? "sign-in" : firstSteps ? "first-steps" : `card${signIns}|${done}`, { enterFirst: false });
   if (!session) return <AuthGate sessionEnded={ended} onSession={(next) => {
     window.history.replaceState(null, "", address);
     setEnded(false);
     setSignIns((count) => count + 1);
     setSession(next);
   }} />;
+  if (firstSteps) return firstSteps;
   const account = session.user.name || session.user.email;
 
   async function register() {

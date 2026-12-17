@@ -25,7 +25,10 @@
     "deletedForever": "Eliminada para sempre",
     "couldntDelete": "Não foi possível eliminar a página",
     "couldntRestore": "Não foi possível restaurar a página",
-    "deletingAlready": "Esta página já está a ser eliminada para sempre. Sai do Lixo quando terminar."
+    "deletingAlready": "Esta página já está a ser eliminada para sempre. Sai do Lixo quando terminar.",
+    "restoredMeanwhile": "Entretanto, esta página foi restaurada noutro local, por isso não foi eliminada definitivamente.",
+    "databaseGoneMeanwhile": "Entretanto, esta base de dados foi eliminada definitivamente noutro local ou deixou de lhe estar acessível.",
+    "databaseRestoredMeanwhile": "Entretanto, esta base de dados foi restaurada noutro local, por isso não foi eliminada definitivamente."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} colocou esta página no Lixo {{when}}.",

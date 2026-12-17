@@ -258,7 +258,13 @@
     "replaceNamed": "Reemplazar {{fileName}}",
     "loadFailed": "No se pudo cargar el archivo.",
     "downloadBlocked": "Tu organización bloquea la descarga de archivos",
-    "downloadUnavailable": "Descarga no disponible"
+    "downloadUnavailable": "Descarga no disponible",
+    "saveCopyToDrive": "Guardar una copia en Drive",
+    "savingCopyToDrive": "Guardando una copia de “{{name}}” en Mi unidad…",
+    "savedCopyToDrive": "Se guardó una copia en Mi unidad",
+    "openInDrive": "Abrir en Drive",
+    "copyToDriveFailed": "No se pudo guardar una copia en Drive.",
+    "copyToDriveNoRoom": "Tu unidad se quedó sin espacio, así que no se guardó la copia."
   },
   "childPage": {
     "iconFailed": "No se pudo cambiar el ícono de la página",
@@ -630,12 +636,15 @@
     "phoneChoose": "Elegir un archivo"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Esta app lo muestra en su propio marco; solo ve lo que la app puede leer de esta página.",
+    "mark": "Plugin de página",
+    "platformMark": "App",
+    "markNamed": "Plugin de página · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Este complemento lo muestra en su propio marco; solo ve lo que el complemento puede leer de esta página.",
+    "platformMarkHint": "Esta app lo muestra en su propio marco; solo ve lo que la app puede leer de esta página.",
     "more": "Más",
-    "loading": "Abriendo la app…",
-    "signedOut": "Los bloques de apps no se muestran en una página publicada.",
+    "loading": "Abriendo el bloque…",
+    "signedOut": "Este bloque no se muestra en una página publicada.",
     "openInLeafen": "Abrir en Leafen"
   },
   "blockEmpty": {

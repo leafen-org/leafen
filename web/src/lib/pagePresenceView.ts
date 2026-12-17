@@ -36,6 +36,8 @@ export interface PagePresenceSnapshot {
   /** Others in the room with the page out of sight (away), whom the peers leave out. */
   away?: readonly string[];
   peers: PagePresencePeerView[];
+  /** Every window with the page in sight, this one and those of the same person's other tabs and devices among them. */
+  inSight?: number;
   /** Others with the page in sight who may only read or comment it: counted, never named (the server sends no more). */
   readers?: number;
   recoveryFailed: boolean;

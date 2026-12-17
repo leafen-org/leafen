@@ -116,6 +116,9 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 		normalized, err = normalizeInteractiveAutomationDocument(source.Document)
 		run.documentHash = normalized.DocumentHash
 	}
+	if err == nil {
+		err = appButtonRefusal(run.event.Request.Context(), normalized.Document.Actions)
+	}
 	if err != nil {
 		return empty, err
 	}
@@ -176,7 +179,8 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 			return empty, errInteractiveAutomationUnavailable
 		}
 		if begin < len(normalized.Document.Actions) && normalized.Document.Actions[begin].SourceBlockID != "" {
-			return run.prepareNativeCopy(app, auth, doc, normalized.Document.Actions[begin])
+			prepared, err := run.prepareNativeCopy(app, auth, doc, normalized.Document.Actions[begin])
+			return prepared, automationActionAt(err, begin)
 		}
 		run.plan, run.actions, err = planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, run.input.ExecutionID, executionTime, *run.progress, true)
 		if err != nil {
@@ -191,7 +195,7 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 			// Its words as the run gives them so far, as a notification's.
 			action, err := run.plan.formulas.resolveMessage(normalized.Document.Actions[end], next.Variables)
 			if err != nil {
-				return empty, err
+				return empty, automationActionAt(err, end)
 			}
 			title := ""
 			_ = json.Unmarshal(action.Title, &title)

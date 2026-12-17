@@ -5,12 +5,15 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 import styles from "./PageLayoutCardPopover.module.css";
 
 const GAP = 8;
+/** The most of the window's height it takes, as its class caps it; longer, it scrolls. */
+const MOST = 0.7;
 
 /**
  * A layout card's settings, open beside the card while it is chosen: 8px
  * after it with its top on the card's, or before it where the builder's
  * canvas has no room after it — a panel card's opens on its left, clear of
- * the page settings — kept in the window. The builder's right column keeps
+ * the page settings — kept in the window and at most 70% of its height, so a
+ * long one still starts by its card. The builder's right column keeps
  * the page's settings meanwhile. The content tab's opens centred 22px under
  * it. Its first move takes the focus as it opens, unless a field in it has,
  * so its first Escape closes it wherever it was opened from — a card's press
@@ -35,8 +38,9 @@ export function PageLayoutCardPopover({ card, under = false, menu = false, label
   const ref = useRef<HTMLDivElement>(null);
   const placed = popoverPlacementStyle(usePopoverPlacement(ref, card ? (size, viewport) => {
     const anchor: PopoverRect = popoverRectOf(card) ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    return under ? { anchor, placement: "bottom", gap: 22, options: {} }
-      : placeBeside(anchor, size, viewport, { gap: GAP, prefer: roomAfterInCanvas(card, size.width) ? "right" : "left" });
+    const cap = viewport.height * MOST;
+    return under ? { anchor, placement: "bottom", gap: 22, options: { cap } }
+      : placeBeside(anchor, size, viewport, { gap: GAP, cap, prefer: roomAfterInCanvas(card, size.width) ? "right" : "left" });
   } : null, [card, under], undefined, { kind: "picker", restoreFocus: false, onEscape: onClose, onOutsidePress: onClose, inside: () => [card] }));
   // Before a "+" menu closing under it gives the focus back to its "+".
   useLayoutEffect(() => {

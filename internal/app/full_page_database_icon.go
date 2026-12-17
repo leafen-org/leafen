@@ -275,14 +275,3 @@ func sourceIconFollowingPage(page *core.Record, source *graphDataSource) *graphD
 	changed.Icon, changed.IconType = &icon, &iconType
 	return &changed
 }
-
-// nameFullPageDatabaseAfter names a full-page database's one source after
-// its page's title and icon as a page details change outside the app's own
-// writer gave them (nameFullPageDatabase).
-func nameFullPageDatabaseAfter(ctx context.Context, app core.App, principalID, pageID string, titled, iconGiven bool) error {
-	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
-	if !ok || persistence == nil || !titled && !iconGiven {
-		return nil
-	}
-	return persistence.nameFullPageDatabase(ctx, principalID, pageID, titled, iconGiven)
-}

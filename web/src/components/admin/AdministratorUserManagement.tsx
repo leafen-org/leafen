@@ -34,7 +34,7 @@ import { AdministratorAccountDevices } from "./AdministratorAccountDevices";
 import { AdministratorDeviceCode } from "./AdministratorDeviceCode";
 import { AdministratorAccountCreate } from "./AdministratorAccountCreate";
 import { accountPlaces } from "./administratorAccountPlaces";
-import { accountChangedMeanwhile, accountError, serverOwnerRefusal } from "./administratorAccountFailures";
+import { accountChangedMeanwhile, accountError, noticeKeptAccount, serverOwnerRefusal } from "./administratorAccountFailures";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 
 type DirectoryLoad = {
@@ -402,9 +402,9 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       await operation(controller.signal);
     } catch (cause) {
       if (actionGenerationRef.current === generation && !controller.signal.aborted) {
-        // Changed meanwhile, or refused for the owner's rights (who the owner is may have changed): the list is read again.
+        // Changed meanwhile, or refused for the owner's rights (who the owner is may have changed): the list is read again. A deletion a service keeps leads to where it's handed on.
         if (accountChangedMeanwhile(cause)) await staleAccounts();
-        else { if (serverOwnerRefusal(cause)) await refreshDirectory(appliedQuery); setError(accountError(cause, tc("users.actionFailed"), t("common:labels.reference"))); }
+        else if (!noticeKeptAccount(cause, notify)) { if (serverOwnerRefusal(cause)) await refreshDirectory(appliedQuery); setError(accountError(cause, tc("users.actionFailed"), t("common:labels.reference"))); }
       }
     } finally {
       if (actionGenerationRef.current === generation) setBusyAccount("");

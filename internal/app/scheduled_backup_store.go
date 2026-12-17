@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -50,6 +51,23 @@ type scheduledBackupStoreEntry struct {
 	Dir      bool
 	Size     int64
 	Modified time.Time
+}
+
+// storeReadUntil is a store whose files are read until ctx ends.
+type storeReadUntil struct {
+	scheduledBackupStore
+	ctx context.Context
+}
+
+func (store storeReadUntil) Open(path string) (io.ReadCloser, error) {
+	file, err := store.scheduledBackupStore.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		io.Reader
+		io.Closer
+	}{contextReader{ctx: store.ctx, source: file}, file}, nil
 }
 
 // closeScheduledBackupStore lets a store's access go, where it holds one.
@@ -167,10 +185,7 @@ func (writer *folderBackupWriter) Close() error {
 
 func (store folderBackupStore) Open(relative string) (io.ReadCloser, error) {
 	file, err := os.Open(store.local(relative))
-	if err != nil {
-		return nil, err
-	}
-	return file, nil
+	return backupPlaceOpened(file, err, false)
 }
 
 func (store folderBackupStore) Stat(relative string) (scheduledBackupStoreEntry, error) {

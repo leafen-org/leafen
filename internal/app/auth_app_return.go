@@ -20,11 +20,22 @@ import (
 // on the way is no use.
 
 const (
-	authAppScheme         = "org.leafen.app"
 	maxAuthAppReturnBytes = 512
 	authAppReturnParam    = "app_return"
 	authAppChallengeParam = "app_challenge"
 )
+
+// authAppSchemes are the official apps' own schemes, each its app ID: the
+// desktop app's, and on Android each phone app's — there the system browser
+// hands a return to the app that registered its scheme, and two apps with one
+// scheme would have the person pick between them. Any other scheme is refused.
+var authAppSchemes = map[string]bool{
+	"org.leafen.app":       true,
+	"org.leafen.pages":     true,
+	"org.leafen.messenger": true,
+	"org.leafen.drive":     true,
+	"org.leafen.office":    true,
+}
 
 var (
 	authAppChallengePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
@@ -38,6 +49,10 @@ type authAppReturn struct {
 	Address   string
 	Challenge string
 }
+
+// authAppReturnProblem is why where an app's login returns to isn't taken.
+const authAppReturnProblem = authAppReturnParam + " is an address on this computer with its port (http://127.0.0.1:<port>/…) or an official app's own, and goes with " +
+	authAppChallengeParam
 
 // parseAuthAppReturn reads a sign-in start's app return and challenge,
 // reporting false when either is given without the other or isn't valid.
@@ -53,7 +68,8 @@ func parseAuthAppReturn(address, challenge string) (authAppReturn, bool) {
 }
 
 // validAuthAppReturnAddress accepts a loopback address by its IP literal
-// with a port (RFC 8252 7.3) or the app's own scheme with no host (7.1).
+// with a port (RFC 8252 7.3) or an official app's own scheme with no host
+// (7.1).
 func validAuthAppReturnAddress(value string) bool {
 	if value == "" || len(value) > maxAuthAppReturnBytes || strings.ContainsAny(value, "\\\x00\r\n\t ") {
 		return false
@@ -71,10 +87,8 @@ func validAuthAppReturnAddress(value string) bool {
 		}
 		number, err := strconv.Atoi(port)
 		return err == nil && number >= 1 && number <= 65535 && (host == "127.0.0.1" || host == "::1")
-	case authAppScheme:
-		return parsed.Host == ""
 	}
-	return false
+	return authAppSchemes[parsed.Scheme] && parsed.Host == ""
 }
 
 // authAppVerifierMatches reports whether a PKCE verifier makes a challenge.

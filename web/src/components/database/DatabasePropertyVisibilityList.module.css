@@ -147,16 +147,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A grouping's groups name themselves in 500, their name ending 8 short of
-   the pin or eye after it; the property list's names stay 400. A phone's
-   sheet keeps its own (below). */
+/* A grouping's groups name themselves in 500, a phone's sheet too ("선택 없음",
+   a checkbox's name), their name ending 8 short of the pin or eye after it
+   (on a phone's sheet right up to it); the property list's names stay 400. */
 .list:is([data-group-list], [data-sub-group-list]) .name {
   margin-inline-end: 8px;
   font-weight: 500;
 }
 :global([data-phone-settings]) .list:is([data-group-list], [data-sub-group-list]) .name {
   margin-inline-end: 0;
-  font-weight: inherit;
 }
 /* A checkbox group's box before its property's name. */
 .name > [data-group-checkbox] {
@@ -386,6 +385,12 @@
 
 :global([data-phone-settings]) :is([data-group-list], [data-sub-group-list]) .chip {
   font-size: 14px;
+}
+/* A status option's pill sits in the middle of its row, not on the 17px
+   line's baseline, which would leave it 1.5px low. */
+:global([data-phone-settings]) :is([data-group-list], [data-sub-group-list]) .name:has(> [data-status-option-chip]) {
+  display: flex;
+  align-items: center;
 }
 
 :global([data-phone-settings]) .empty {

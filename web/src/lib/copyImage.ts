@@ -2,34 +2,21 @@ import { i18next } from "@/i18n";
 import { loadSession } from "@/lib/authSessionStore";
 import { appToastStack } from "@/lib/productToast";
 import { isActiveServerOrigin, serverOrigin } from "@/lib/serverOrigin";
+import { copyImage } from "../../../shared-web/src/copyImage";
 
 // The one way the screens put a picture on the clipboard — an image block's
-// "이미지 복사", the Mac app's right-press "이미지 복사", a chart's "PNG로 복사".
-// The write starts at the press with the picture still to come: WebKit
-// (Safari, the Mac app) copies only what a press starts, so the picture is
-// fetched and made into PNG, the one kind browsers take, while the clipboard
-// waits for it.
+// "이미지 복사", the Mac app's right-press "이미지 복사", a chart's "PNG로 복사" —,
+// every app's (shared-web/src/copyParts.ts). The write starts at the press
+// with the picture still to come: WebKit (Safari, the Mac app) copies only
+// what a press starts, so the picture is fetched and made into PNG, the one
+// kind browsers take, while the clipboard waits for it.
 // Leafen sets no cookies: a picture on the server is read at the address it
 // was given, as any other origin reads it. An address is the active server's
 // (lib/serverOrigin.ts), not the page's: a packaged app's page comes from the
 // app itself, its server from elsewhere.
 
-/**
- * Writes the picture the promise brings as PNG; whether it was copied. The
- * clipboard's write is called before anything is awaited, so call it from
- * the press itself.
- */
-export async function copyImage(picture: Promise<Blob>): Promise<boolean> {
-  // A picture that fails before the clipboard asks for it is not left unheard.
-  picture.catch(() => undefined);
-  if (typeof ClipboardItem === "undefined" || typeof navigator === "undefined" || !navigator.clipboard?.write) return false;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
-    return true;
-  } catch {
-    return false;
-  }
-}
+// The picture's own write is every app's (shared-web/src/copyImage.ts).
+export { copyImage };
 
 /**
  * The picture at an address, as PNG. A refused read is tried once more past

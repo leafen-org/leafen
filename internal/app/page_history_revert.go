@@ -41,6 +41,13 @@ func pageHistoryRevertRequestHash(pageID, versionID string, baseRevision int, co
 	return pageHistoryRevertHashPrefix + hex.EncodeToString(digest[:])
 }
 
+// pageHistoryChangeProblem is why a page can't be brought back to a version,
+// or have one's changes taken back, as asked.
+func pageHistoryChangeProblem(requestID, databaseID string, baseRevision int) string {
+	return firstNonempty(newIDProblem("requestId", requestID, 255), identifierFieldProblem("databaseId", databaseID, 255, false),
+		expectedRevisionProblem("baseRevision", baseRevision, 0, "the page's revision as its history reads it"), queryPathProblem)
+}
+
 func revertPageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -50,12 +57,12 @@ func revertPageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgoP
 	versionID := strings.TrimSpace(event.Request.PathValue("versionId"))
 	input := pageHistoryRevertRequest{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the revert request.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the revert request.", bodyRefusalReason("revert", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if pageID == "" || versionID == "" || input.RequestID == "" ||
 		len([]rune(input.RequestID)) > 255 || input.BaseRevision < 0 {
-		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the revert request.")
+		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, refusalMessage("Check the revert request.", pageHistoryChangeProblem(input.RequestID, "", input.BaseRevision)))
 	}
 	storeRoomTypingBeforeRevert(event, pageID)
 	response, err := revertPageHistoryVersion(event.Request.Context(), event.App, ygo, user.Id, pageID, versionID, input)

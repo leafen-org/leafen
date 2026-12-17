@@ -18,6 +18,8 @@ type durableJobScans struct {
 	databaseBlocks     databaseBlockBackfillScan
 	historyPacking     pageHistoryPackingScan
 	graphJournals      graphJournalScan
+	// rests are the looks a defect stopped, each resting until its time.
+	rests map[string]time.Time
 }
 
 func (r *durableJobRunner) newDurableJobScans() *durableJobScans {
@@ -32,20 +34,33 @@ func (r *durableJobRunner) newDurableJobScans() *durableJobScans {
 // runScans takes the looks that are due. again says the schedules have more
 // to admit at once though none was admitted; ok is false once ctx ends: a
 // stopping server takes no further look, and the look under way, whose
-// reads take ctx, ends with it.
+// reads take ctx, ends with it. While the server holds its work
+// (server_work_held.go) it first waits, and so does each round of the
+// runner, its jobs, schedules and automations' deliveries alike.
 func (r *durableJobRunner) runScans(ctx context.Context, now time.Time, localActive int, scans *durableJobScans) (again, ok bool) {
+	if serverWorkHeld(r.app) {
+		if !waitWhileServerWorkHeld(ctx, r.app) {
+			return false, false
+		}
+		now = r.clock.now()
+	}
 	scheduleResult := databaseAutomationScheduleAdmissionResult{}
 	var scheduleErr error
 	scheduleScanned := shouldScanDatabaseAutomationSchedules(now, scans.nextScheduleScanAt, scans.schedulePending, localActive)
 	if scheduleScanned {
-		scheduleResult, scheduleErr = admitDueDatabaseAutomationSchedules(r.app, r.clock.now())
-		if scheduleErr == nil {
-			// Repeating database templates share the schedules' scan.
-			repeats, repeatErr := admitDueDatabaseTemplateRepeats(r.app, r.clock.now())
-			scheduleResult.Admitted += repeats.Admitted
-			scheduleResult.HasMore = scheduleResult.HasMore || repeats.HasMore
-			scheduleErr = repeatErr
-		}
+		// A defect in the admission is its error, and next minute's scan
+		// tries again (panic_guard.go).
+		scheduleErr = guardedError(r.app, "database automation schedules", func() (err error) {
+			scheduleResult, err = admitDueDatabaseAutomationSchedules(r.app, r.clock.now())
+			if err == nil {
+				// Repeating database templates share the schedules' scan.
+				repeats, repeatErr := admitDueDatabaseTemplateRepeats(r.app, r.clock.now())
+				scheduleResult.Admitted += repeats.Admitted
+				scheduleResult.HasMore = scheduleResult.HasMore || repeats.HasMore
+				err = repeatErr
+			}
+			return err
+		})
 		scans.nextScheduleScanAt = now.Truncate(time.Minute).Add(time.Minute)
 		scans.schedulePending = scheduleErr == nil && scheduleResult.HasMore
 		if scheduleErr != nil {
@@ -62,17 +77,30 @@ func (r *durableJobRunner) runScans(ctx context.Context, now time.Time, localAct
 			}
 		}
 	}
-	for _, look := range []func(){
-		func() { r.scanDatabaseSubitemPairs(ctx, now, &scans.subitemPairs) },
-		func() { r.scanChildPageBlockBackfill(ctx, now, &scans.childPageBlocks) },
-		func() { r.scanDatabaseBlockBackfill(ctx, &scans.databaseBlocks) },
-		func() { r.scanPageHistoryPacking(ctx, now, &scans.historyPacking) },
-		func() { r.scanGraphJournals(ctx, now, &scans.graphJournals) },
+	for _, look := range []struct {
+		what string
+		take func()
+	}{
+		{"sub-item pairs look", func() { r.scanDatabaseSubitemPairs(ctx, now, &scans.subitemPairs) }},
+		{"child page blocks look", func() { r.scanChildPageBlockBackfill(ctx, now, &scans.childPageBlocks) }},
+		{"database blocks look", func() { r.scanDatabaseBlockBackfill(ctx, &scans.databaseBlocks) }},
+		{"history packing look", func() { r.scanPageHistoryPacking(ctx, now, &scans.historyPacking) }},
+		{"graph journals look", func() { r.scanGraphJournals(ctx, now, &scans.graphJournals) }},
 	} {
 		if ctx.Err() != nil {
 			return false, false
 		}
-		look()
+		// A look a defect stopped is logged and rests a while; the other
+		// looks and the jobs go on (panic_guard.go).
+		if now.Before(scans.rests[look.what]) {
+			continue
+		}
+		if guardedError(r.app, look.what, func() error { look.take(); return nil }) != nil {
+			if scans.rests == nil {
+				scans.rests = map[string]time.Time{}
+			}
+			scans.rests[look.what] = now.Add(runnerDefectRest)
+		}
 	}
 	again = scheduleScanned && scheduleErr == nil && scans.schedulePending && scheduleResult.Admitted == 0
 	return again, ctx.Err() == nil

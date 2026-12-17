@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -58,12 +59,12 @@ func validateGraphTodoTask(block *graphBlock) error {
 func parseTodoAssignees(raw json.RawMessage) ([]string, error) {
 	ids := []string{}
 	if json.Unmarshal(raw, &ids) != nil || len(ids) > todoAssigneesMax {
-		return nil, graphInputError(errorCodeGraphInvalid, "Check the to-do's assignees.")
+		return nil, graphContentRefused("Check the to-do's assignees.", fmt.Sprintf("content.assignees is a list of user IDs, each once, at most %d", todoAssigneesMax))
 	}
 	seen := map[string]bool{}
 	for _, id := range ids {
 		if !validCommentIdentifier(id) || seen[id] {
-			return nil, graphInputError(errorCodeGraphInvalid, "Check the to-do's assignees.")
+			return nil, graphContentRefused("Check the to-do's assignees.", fmt.Sprintf("content.assignees is a list of user IDs, each once, at most %d", todoAssigneesMax))
 		}
 		seen[id] = true
 	}
@@ -74,11 +75,11 @@ func parseTodoDue(raw json.RawMessage) (graphTodoDue, error) {
 	due := graphTodoDue{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&due) != nil || !todoDueDateValue.MatchString(due.Date) ||
+	if err := decoder.Decode(&due); err != nil || !todoDueDateValue.MatchString(due.Date) ||
 		(due.DateEnd != "" && !todoDueDateValue.MatchString(due.DateEnd)) ||
 		utf8.RuneCountInString(due.DateTimeZone) > todoDueTimeZoneMaxLen ||
 		!validDateMentionReminder(due.Date, due.DateReminder) {
-		return graphTodoDue{}, graphInputError(errorCodeGraphInvalid, "Check the to-do's due date.")
+		return graphTodoDue{}, graphContentRefused("Check the to-do's due date.", todoDueProblem(due, err))
 	}
 	return due, nil
 }

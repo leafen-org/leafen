@@ -69,7 +69,7 @@ type leafenMCPNotionMigrationStartInput struct {
 }
 
 type leafenMCPNotionMigrationScanInput struct {
-	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id"`
 	MigrationID string `json:"migration_id" jsonschema:"The migration leafen_notion_migration_start made"`
 	Stop        bool   `json:"stop,omitzero" jsonschema:"Only when the person asked to stop the scan: it ends, nothing is planned from it, and a move started with the pages and databases they want as roots reads only those"`
 }
@@ -84,7 +84,7 @@ type leafenMCPNotionMigrationOutput struct {
 }
 
 type leafenMCPNotionMigrationItemsInput struct {
-	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id"`
 	MigrationID string `json:"migration_id" jsonschema:"The migration whose scan to read"`
 	Kind        string `json:"kind" jsonschema:"pages, databases, issues or people"`
 	Cursor      string `json:"start_cursor,omitempty" jsonschema:"next_cursor from the last call of the same kind, for the next ones"`
@@ -167,7 +167,7 @@ func registerMCPNotionMigrationTools(server *mcp.Server, app core.App, readOnly 
 		}
 		state, err := readNotionMigrationPlan(app, authority.owner(), workspace.WorkspaceID, input.MigrationID)
 		if err != nil {
-			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpInvalid(mcpNotionMigrationIDAsked)
+			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpRefusedUnlessStorage(mcpInvalid(mcpNotionMigrationIDAsked), err)
 		}
 		answer := mcpNotionMigrationPlanAnswer(app, authority, workspace.WorkspaceID, state, input.IncludeDraft, input.ChangesOnly, true)
 		answer = withNotionMigrationAskedAgain(app, authority.owner(), workspace.WorkspaceID, answer)
@@ -206,7 +206,7 @@ func registerMCPNotionMigrationTools(server *mcp.Server, app core.App, readOnly 
 		case mcpNotionMigrationRefusal(err) != "":
 			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpInvalid("the plan wasn't saved: %s", mcpNotionMigrationRefusal(err))
 		case err != nil:
-			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpInvalid("the plan wasn't saved: check migration_id and the plan's form, as leafen_notion_migration_plan returns it")
+			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpRefusedUnlessStorage(mcpInvalid("the plan wasn't saved: check migration_id and the plan's form, as leafen_notion_migration_plan returns it"), err)
 		}
 		answer := mcpNotionMigrationPlanAnswer(app, authority, workspace.WorkspaceID, state, false, false, input.IncludePlan)
 		return nil, withNotionMigrationConfirmLink(app, authority, workspace.WorkspaceID, answer), nil
@@ -214,7 +214,7 @@ func registerMCPNotionMigrationTools(server *mcp.Server, app core.App, readOnly 
 }
 
 type leafenMCPNotionMigrationRunInput struct {
-	WorkspaceID  string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	WorkspaceID  string `json:"workspace_id,omitempty" jsonschema:"The migration's workspace; left out, the one holding migration_id"`
 	MigrationID  string `json:"migration_id" jsonschema:"The migration to run"`
 	PlanRevision int    `json:"plan_revision" jsonschema:"The plan revision the person agreed to, from leafen_notion_migration_plan"`
 	Resume       bool   `json:"resume,omitzero" jsonschema:"After a run stopped: go on from the step it stopped at instead of reading all of Notion again"`

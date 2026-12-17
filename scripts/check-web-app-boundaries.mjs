@@ -1,0 +1,316 @@
+#!/usr/bin/env node
+// The documents' screens (web/), the messenger's (messenger-web/), the
+// drive's (drive-web/), the office editors' (office-web/) and the app
+// platform's frame (platform-web/) are web apps of their own, each with its
+// own design: none imports another's code, so none drifts toward another's
+// look. What they truly share — a
+// thin layer for calling the server as the person signed in, the sign-in
+// itself, its generated wire types, which language a person reads, how a text
+// file's letters are read and Leafen's one set of icons for the services'
+// screens — lives in the shared folders listed in `shared` below (shared-web/).
+//
+// Reading only the source, it fails when a file of one app imports a path
+// inside another app's folder, when a service's screens import anything
+// outside their own folder and the shared ones — the documents' screens keep
+// their older imports of the server's own files — and when a shared file
+// imports anything but the shared folders' files and the packages in
+// `sharedPackages` (what the builds run in node, shared-web/build, node's
+// own modules too, and no screen imports it): no app's code, and no other
+// package, since each app builds the shared files with its own packages: an
+// app that takes a shared
+// file — itself or through another — depends on the packages that file
+// imports, or it fails. A service's screens draw their icons from the shared
+// set only, so importing Phosphor themselves fails, and every app that has
+// Phosphor locks it at one release, the documents' too, or it fails.
+// It fails too when the screens' list of the paths kept for the services
+// beside the documents is not the server's, when the screens read the words
+// under the pages' own /pages/ otherwise than the server, when a service
+// keeps something on the device that the shared list of it doesn't name, and
+// when an app's screens reach the clipboard themselves rather than the
+// shared one way (shared-web/src/copyText.ts, copyParts.ts):
+//
+//	node scripts/check-web-app-boundaries.mjs
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// apps are the web apps whose code stays apart, by folder.
+const apps = ["web", "messenger-web", "drive-web", "office-web", "platform-web"];
+
+// shared are folders every app may import from.
+const shared = ["shared-web"];
+
+// closed are the apps that import nothing but their own folder and the
+// shared ones.
+const closed = new Set(["messenger-web", "drive-web", "office-web", "platform-web"]);
+
+// sharedPackages are the packages a shared file may import — the icons'
+// (shared-web/src/icons.tsx). Every app builds the shared files it takes with
+// its own packages (each service's vite.config.ts takes them from its own
+// folder), so a package is a dependency of every app whose files reach it:
+// the platform's frame, which draws no icon, has neither.
+const sharedPackages = ["react", "@phosphor-icons/react"];
+
+// iconPackages are drawn by the services' screens only through the shared
+// set, and are one release in every app that has them, the documents'
+// included, so an icon is the same drawing wherever it stands.
+const iconPackages = new Set(["@phosphor-icons/react"]);
+
+// packageOf is the package a bare import names: "react" for
+// "react/jsx-runtime", "@scope/name" for "@scope/name/sub".
+const packageOf = (specifier) => specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/");
+
+const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
+const skipped = new Set(["node_modules", "dist", ".vite"]);
+
+function* sources(folder) {
+  let entries;
+  try {
+    entries = readdirSync(folder);
+  } catch {
+    return;
+  }
+  for (const name of entries) {
+    if (skipped.has(name)) continue;
+    const path = join(folder, name);
+    const stat = statSync(path);
+    if (stat.isDirectory()) yield* sources(path);
+    else if (sourceExtensions.has(extname(name))) yield path;
+  }
+}
+
+// importPattern finds the paths a file imports: static and dynamic imports,
+// re-exports and requires.
+const importPattern = /(?:\bimport\s*(?:[^'"()]*?\bfrom\s*)?|\bexport\s*[^'"()]*?\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)["']([^"']+)["']/g;
+
+function appOf(path) {
+  const inside = relative(root, path).split(sep)[0];
+  return apps.includes(inside) ? inside : null;
+}
+
+const inSharedFolder = (path) => shared.some((folder) => path.startsWith(join(root, folder) + sep));
+
+// What the apps' builds run in node (their vite configurations, the
+// documents' build scripts) — shared-web/build — may take node's own modules
+// too, and no screen takes it: it is never in a page.
+const buildFolder = join(root, "shared-web", "build") + sep;
+
+// sharedFile is the shared file an import names, by its path or by the name
+// the services' configurations give the shared folder; null for any other.
+const sharedName = "@leafen/shared-web/";
+function sharedFile(file, specifier) {
+  const path = specifier.startsWith(sharedName) ? join(root, "shared-web/src", specifier.slice(sharedName.length))
+    : specifier.startsWith(".") ? resolve(dirname(file), specifier) : null;
+  if (!path || !inSharedFolder(path)) return null;
+  return ["", ...sourceExtensions].map((extension) => path + extension).find((each) => statSync(each, { throwIfNoEntry: false })?.isFile()) ?? null;
+}
+
+// What each shared file takes: other shared files and packages.
+const sharedImports = new Map();
+// The shared files each app's own files import.
+const takenShared = new Map(apps.map((app) => [app, new Set()]));
+
+const problems = [];
+for (const folder of shared) {
+  for (const file of sources(join(root, folder))) {
+    const text = readFileSync(file, "utf8");
+    const taken = { files: [], packages: [] };
+    sharedImports.set(file, taken);
+    for (const match of text.matchAll(importPattern)) {
+      const specifier = match[1];
+      const relativeTarget = specifier.startsWith(".") || specifier.startsWith("/");
+      const named = sharedFile(file, specifier);
+      if (named) taken.files.push(named);
+      if (specifier.startsWith("node:") && file.startsWith(buildFolder)) continue;
+      if (!relativeTarget && sharedPackages.includes(packageOf(specifier))) {
+        taken.packages.push(packageOf(specifier));
+        continue;
+      }
+      if (!relativeTarget || !inSharedFolder(resolve(dirname(file), specifier))) {
+        problems.push(`${relative(root, file)} imports ${specifier}, outside the shared folders`);
+      }
+    }
+  }
+}
+for (const app of apps) {
+  for (const file of sources(join(root, app))) {
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(importPattern)) {
+      const specifier = match[1];
+      const named = sharedFile(file, specifier);
+      if (named) takenShared.get(app).add(named);
+      if (named?.startsWith(buildFolder) && relative(join(root, app), file).split(sep)[0] === "src") {
+        problems.push(`${relative(root, file)} imports ${specifier}, which the build runs in node, never a page`);
+      }
+      if (!specifier.startsWith(".") && !specifier.startsWith("/")) {
+        if (closed.has(app) && iconPackages.has(packageOf(specifier))) {
+          problems.push(`${relative(root, file)} imports ${specifier}: a service's screens draw icons from the shared set (shared-web/src/icons.tsx)`);
+        }
+        continue;
+      }
+      const target = resolve(dirname(file), specifier);
+      const targetApp = appOf(target);
+      if (targetApp && targetApp !== app) {
+        problems.push(`${relative(root, file)} imports ${specifier}, which is ${targetApp}'s`);
+        continue;
+      }
+      if (closed.has(app) && !inSharedFolder(target) && !target.startsWith(join(root, app) + sep)) {
+        problems.push(`${relative(root, file)} imports ${specifier}, outside ${app} and the shared folders`);
+      }
+    }
+  }
+}
+
+// packagesThrough are the packages an app's shared files import, those the
+// shared files it takes take themselves included.
+function packagesThrough(app) {
+  const seen = new Set();
+  const packages = new Set();
+  const waiting = [...takenShared.get(app)];
+  while (waiting.length > 0) {
+    const file = waiting.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const taken = sharedImports.get(file);
+    if (!taken) continue;
+    waiting.push(...taken.files);
+    for (const name of taken.packages) packages.add(name);
+  }
+  return packages;
+}
+const needed = new Map(apps.map((app) => [app, packagesThrough(app)]));
+
+// The packages the shared files an app takes import are that app's; the
+// icons' at one release in every app that has them.
+for (const name of sharedPackages) {
+  const versions = new Map();
+  for (const app of apps) {
+    const declared = JSON.parse(readFileSync(join(root, app, "package.json"), "utf8")).dependencies?.[name];
+    const locked = JSON.parse(readFileSync(join(root, app, "package-lock.json"), "utf8")).packages?.[`node_modules/${name}`]?.version;
+    if (declared && locked) versions.set(app, locked);
+    else if (needed.get(app).has(name)) problems.push(`${app} does not depend on ${name}, which the shared files it takes import`);
+  }
+  if (iconPackages.has(name) && new Set(versions.values()).size > 1) {
+    problems.push(`the apps lock ${name} at different versions (${[...versions].map(([app, version]) => `${app} ${version}`).join(", ")}): one icon would be two drawings`);
+  }
+}
+
+// The paths kept for the services beside the documents are the server's
+// list (servicePrefixes in internal/app/service_routes.go). Every app reads
+// it from the shared sign-in side (shared-web/src/commonSignIn.ts) and the
+// documents' service worker, a file of its own that imports nothing, keeps a
+// copy: both must be the same list.
+const listIn = (file, pattern) => {
+  const found = readFileSync(join(root, file), "utf8").match(pattern);
+  if (!found) {
+    problems.push(`${file} no longer holds the paths kept for the services`);
+    return null;
+  }
+  return [...found[1].matchAll(/"([^"]*)"/g)].map((match) => match[1]).join(" ");
+};
+const servicePaths = listIn("internal/app/service_routes.go", /\bservicePrefixes = \[\]string\{([^}]*)\}/);
+for (const [file, pattern] of [
+  ["shared-web/src/commonSignIn.ts", /\bexport const SERVICE_PATHS = \[([^\]]*)\]/],
+  ["web/public/sw.js", /\bconst SERVICE_PATHS = \[([^\]]*)\]/],
+]) {
+  const copy = listIn(file, pattern);
+  if (servicePaths !== null && copy !== null && copy !== servicePaths) {
+    problems.push(`${file} keeps the paths ${copy} for the services, but the server keeps ${servicePaths}`);
+  }
+}
+
+// The folders the documents' service worker leaves to the server are the
+// ones the server alone answers in, a missing path there 404 rather than
+// the app's page (serverOnlyFolders in internal/app/web_app_route.go): one
+// list, the worker's with each folder's last slash.
+const serverFolders = readFileSync(join(root, "internal/app/web_app_route.go"), "utf8").match(/\bserverOnlyFolders = \[\]string\{([^}]*)\}/);
+const workerFolders = readFileSync(join(root, "web/public/sw.js"), "utf8").match(/\bconst SERVER_PAGE_PREFIXES = \[([^\]]*)\]/);
+if (!serverFolders || !workerFolders) {
+  problems.push("internal/app/web_app_route.go or web/public/sw.js no longer holds the folders only the server answers in");
+} else {
+  const quoted = (found) => [...found[1].matchAll(/"([^"]*)"/g)].map((match) => match[1]);
+  const server = quoted(serverFolders).map((folder) => `${folder}/`).join(" ");
+  const worker = quoted(workerFolders).join(" ");
+  if (server !== worker) {
+    problems.push(`web/public/sw.js leaves ${worker} to the server, but the server answers alone in ${server}`);
+  }
+}
+
+// The words right under the pages' own /pages/ that are no page's ID are the
+// server's (internal/app/pages_address_space.go), the screens'
+// (web/src/lib/pagesAddressSpace.mjs) and the app platform's frame's, which
+// opens a page an app names (platform-web/src/pagesWords.ts), alike: one
+// reading of an address there.
+for (const [name, goName, jsName] of [["places", "pagesPlaces", "PAGES_PLACES"], ["held words", "pagesHeldWords", "PAGES_HELD_WORDS"]]) {
+  const server = readFileSync(join(root, "internal/app/pages_address_space.go"), "utf8").match(new RegExp(`\\b${goName} = \\[\\]string\\{([^}]*)\\}`));
+  const screens = readFileSync(join(root, "web/src/lib/pagesAddressSpace.mjs"), "utf8").match(new RegExp(`\\bexport const ${jsName} = \\[([^\\]]*)\\]`));
+  const frame = readFileSync(join(root, "platform-web/src/pagesWords.ts"), "utf8").match(new RegExp(`\\bexport const ${jsName} = \\[([^\\]]*)\\]`));
+  if (!server || !screens || !frame) {
+    problems.push(`internal/app/pages_address_space.go, web/src/lib/pagesAddressSpace.mjs or platform-web/src/pagesWords.ts no longer holds the pages' ${name}`);
+    continue;
+  }
+  const quoted = (found) => [...found[1].matchAll(/"([^"]*)"/g)].map((match) => match[1]).join(" ");
+  if (quoted(server) !== quoted(screens)) {
+    problems.push(`the screens read the pages' ${name} under /pages/ as ${quoted(screens)}, but the server as ${quoted(server)}`);
+  }
+  if (quoted(server) !== quoted(frame)) {
+    problems.push(`the app platform's frame reads the pages' ${name} under /pages/ as ${quoted(frame)}, but the server as ${quoted(server)}`);
+  }
+}
+
+// What a service keeps on a person's device for when the server doesn't
+// answer goes as their sign-in ends by the shared list of it
+// (shared-web/src/keptByServices.ts), which names the caches and where in
+// them it lies, and what a person wrote by its name (shared-web/src/
+// writtenHere.ts): every cache or writing a service names
+// leafen-<service>-offline-<what> is there, at the folder that service's own
+// code keeps a cache under.
+const keptList = ["shared-web/src/keptByServices.ts", "shared-web/src/writtenHere.ts"].map((file) => readFileSync(join(root, file), "utf8")).join("\n");
+const keptFolders = new Map([...keptList.matchAll(/\bholds: "([^"]+)",[^}]*?\blist: "([^"]+\/)[^"/]*"/g)].map((match) => [match[1], match[2]]));
+if (keptFolders.size === 0) problems.push("shared-web/src/keptByServices.ts no longer lists what the services keep on a device");
+for (const app of closed) {
+  for (const file of sources(join(root, app))) {
+    const text = readFileSync(file, "utf8");
+    for (const [, name] of text.matchAll(/["'`](leafen-[a-z]+-offline-[a-z]+)["'`]/g)) {
+      if (!keptList.includes(`"${name}"`)) {
+        problems.push(`${relative(root, file)} keeps ${name} on the device, which shared-web/src/keptByServices.ts doesn't name: it would stay once its person signs out`);
+      }
+      const folder = keptFolders.get(name);
+      if (folder && !text.includes(`"${folder}"`)) {
+        problems.push(`${relative(root, file)} keeps ${name} elsewhere than ${folder}, where shared-web/src/keptByServices.ts looks for it`);
+      }
+    }
+  }
+}
+
+// Every app's screens copy and read the clipboard the one way every app
+// shares (shared-web/src/copyText.ts for a text, copyParts.ts for a picture,
+// rich text or a part still being made), never the browser's clipboard
+// itself: a screen that called it copied nothing over plain http on the
+// local network, where it is missing, and said nothing of it. A paste or copy
+// event's own clipboard data is the event's, and stays the screen's to read.
+// The documents' editor keeps its own way for what it copies of a page
+// (web/src/lib/clipboard.ts): its copy event carries Leafen's own types
+// beside the text and HTML, which the shared way's doesn't.
+const ownClipboard = /\bnavigator\s*\.\s*clipboard\b|\bexecCommand\s*\(\s*["'`]copy["'`]/;
+const ownClipboardWays = new Set(["web/src/lib/clipboard.ts"]);
+for (const app of apps) {
+  for (const file of sources(join(root, app))) {
+    if (ownClipboardWays.has(relative(root, file).split(sep).join("/"))) continue;
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, index) => {
+      if (ownClipboard.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        problems.push(`${relative(root, file)}:${index + 1} reaches the browser's clipboard itself: copy with shared-web/src/copyText.ts, a picture or rich text with copyParts.ts`);
+      }
+    });
+  }
+}
+
+if (problems.length > 0) {
+  console.error("check-web-app-boundaries: the web apps don't keep apart:");
+  for (const problem of problems) console.error("  " + problem);
+  process.exit(1);
+}
+console.log(`check-web-app-boundaries: ${apps.join(", ")} keep apart, sharing ${shared.join(" and ")}, and leave ${servicePaths} to the services`);

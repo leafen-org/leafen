@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type {
   DatabaseToolbarTemplateMetadataWire,
   DatabaseToolbarTemplateRepeatWire,
@@ -25,11 +26,21 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { GuideHelpButton } from "@/components/GuideHelp";
 
+/** Whether a database's templates were read, or kept here from a read before; "away" while the server isn't there to give them. */
+export type TemplatesRead = boolean | "away";
+
+/** What its template menu says in place of them: none yet what they are for, unread that they can't be read now — that alone, nothing there to press — or nothing while they are. */
+export function templatesNoneWords(read: TemplatesRead | undefined, t: TFunction): string | null {
+  return read === "away" ? t("settingsErrors:readUnanswered") : read === false ? null : databaseViewLabels().sheetTemplatesHint;
+}
+
 /** What the template menu lists and does, wherever it opens. */
 export type DatabaseTemplateMenuActions = {
   /** The database the menu's head names. */
   databaseTitle: string;
   templates: readonly DatabaseToolbarTemplateMetadataWire[];
+  /** Whether they were read (templatesUnreadWords); unset, they were. */
+  templatesRead?: TemplatesRead;
   /** Whether a page may be made from the menu. */
   writable: boolean;
   /** Whether its templates may be made, changed or chosen as the default; unset, as writable. */
@@ -61,7 +72,7 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
    */
   phone?: boolean;
 }) {
-  const labels = databaseViewLabels();
+  const labels = databaseViewLabels(), { t } = useTranslation(["databaseView", "settingsErrors"]);
   // Its "⌄" is a phone's thin chevron where the toolbar is a phone's (its 18px, DatabaseToolbar.module.css).
   const thinArrow = useSidebarLayout(true).phone;
   const { templates, writable, onCreateRow, onCreateTemplate, onChooseDefault, onEditTemplate, onDuplicateTemplate, onDeleteTemplate, onSetRepeat } = actions;
@@ -76,10 +87,12 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
   const { zIndex } = useOverlayLayer(open, {
     kind: "menu", ref: menuRef, restoreFocus: false, inside: () => [arrowRef.current], onOutsidePress: onClose, initialFocus: "first", onEscape: onClose,
   });
+  const away = actions.templatesRead === "away";
   const sheet = open && phone ? (
-    <PhoneTemplateSheet templates={available} defaultTemplate={defaultTemplate} writable={actions.templatesWritable ?? writable} sheetRef={menuRef} zIndex={zIndex}
+    <PhoneTemplateSheet templates={available} noneWords={templatesNoneWords(actions.templatesRead, t)} defaultTemplate={defaultTemplate}
+      writable={!away && (actions.templatesWritable ?? writable)} sheetRef={menuRef} zIndex={zIndex}
       onClose={onClose} onCreateRow={onCreateRow} onCreateTemplate={onCreateTemplate} onChooseDefault={onChooseDefault} onEditTemplate={onEditTemplate}
-      onDuplicateTemplate={onDuplicateTemplate} onDeleteTemplate={onDeleteTemplate} onSetRepeat={onSetRepeat} onAddShortcut={actions.onAddShortcut} />
+      onDuplicateTemplate={onDuplicateTemplate} onDeleteTemplate={onDeleteTemplate} onSetRepeat={onSetRepeat} onAddShortcut={away ? undefined : actions.onAddShortcut} />
   ) : null;
   return (
     <div className={`${styles.toolbarPopoverWrap} ${styles.newTemplateSplit}`} data-database-new-row>
@@ -97,7 +110,7 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
       {phone ? null : open && (
         <div ref={menuRef} className={`${styles.toolbarMenu} ${styles.templateMenu}`} role="dialog" style={{ zIndex }}
           aria-label={labels.newDatabasePage} data-database-template-menu>
-          <TemplateMenuContent {...actions} onClose={onClose} />
+          {away ? <p className={styles.templateMenuHint}>{templatesNoneWords("away", t)}</p> : <TemplateMenuContent {...actions} onClose={onClose} />}
         </div>
       )}
     </div>
@@ -118,13 +131,13 @@ const TEMPLATE_ICON_PIXELS = 19.2;
  * default while no template is), then "+ 새 템플릿" and "사이드바에 단축키 추가". A
  * template's repeat is its editor's "복제 주기".
  */
-function TemplateMenuContent({ databaseTitle, templates, writable: pagesWritable, templatesWritable, defaultTemplateId, onCreateRow, onCreateTemplate,
+function TemplateMenuContent({ databaseTitle, templates, templatesRead, writable: pagesWritable, templatesWritable, defaultTemplateId, onCreateRow, onCreateTemplate,
   onDeleteTemplate, onDuplicateTemplate, onEditTemplate, onMoveTemplate, onAddShortcut, onChooseDefault, onSetRepeat, onClose }: DatabaseTemplateMenuActions & { onClose(): void }) {
   // What the menu changes of its templates goes by who may change them.
   const writable = templatesWritable ?? pagesWritable;
   const labels = databaseViewLabels();
-  const { t } = useTranslation("databaseView");
-  const available = templates.filter((template) => !template.deleted);
+  const { t } = useTranslation(["databaseView", "settingsErrors"]);
+  const available = templates.filter((template) => !template.deleted), noneWords = templatesNoneWords(templatesRead, t);
   const defaultTemplate = available.find((template) => template.id === defaultTemplateId);
   // One made with no name reads as its database's untitled pages do.
   const nameOf = useTemplateDisplayName(available);
@@ -208,8 +221,8 @@ function TemplateMenuContent({ databaseTitle, templates, writable: pagesWritable
           { key: "delete", label: t("templateMenu.delete"), icon: <Trash size="regular" />, run: () => onDeleteTemplate(template.id) },
         ] : []} repeat={writable ? { template, onSave: (repeat) => onSetRepeat(template.id, repeat) } : undefined} />
     ))}
-    {/* With no template yet, what templates are for in gray, and no "비어 있음". */}
-    {filtered ? null : available.length === 0 ? <p className={styles.templateMenuHint}>{labels.sheetTemplatesHint}</p>
+    {/* With no template yet, what templates are for in gray, and no "비어 있음"; unread, why none show. */}
+    {filtered ? null : available.length === 0 ? noneWords ? <p className={styles.templateMenuHint}>{noneWords}</p> : null
       : <TemplateMenuRow lead={LEAD_EMPTY} icon={<FileBlank size="page" aria-hidden="true" />} name={t("templateMenu.empty")} isDefault={!defaultTemplate} lit={Boolean(litAt(LEAD_EMPTY))}
       moreTip={t("templateMenu.viewTip")}
       onUse={() => onCreateRow("")} actions={writable

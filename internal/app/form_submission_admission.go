@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -142,6 +143,39 @@ func insertFormSubmissionAdmissionLogicalID(
 		"keyDigest": keyDigest, "logicalDigest": logicalDigest, "now": now,
 	}).Execute()
 	return err
+}
+
+// registerFormSubmissionAdmissionCleanup lets go of the counts within a
+// minute of their windows' ends, not as the next answer to some form comes: a
+// count's key is made of the address its answers came from, which trying every
+// address finds again, and says it with the moment of each.
+func registerFormSubmissionAdmissionCleanup(event *core.ServeEvent) {
+	clean := func() {
+		serverBackgroundOf(event.App).run("form answers' counts", func(ctx context.Context) {
+			if err := cleanFormSubmissionAdmission(ctx, event.App); err != nil && ctx.Err() == nil {
+				event.App.Logger().Warn("forms: couldn't let go of answers' counts past their windows", "error", err)
+			}
+		})
+	}
+	clean()
+	event.App.Cron().MustAdd("leafenFormAnswerCounts", "* * * * *", clean)
+}
+
+// cleanFormSubmissionAdmission lets go of every count past its window, a few
+// at a time, writing nothing while there is none.
+func cleanFormSubmissionAdmission(ctx context.Context, app core.App) error {
+	for ctx.Err() == nil {
+		now, expired := time.Now().UTC().UnixMilli(), false
+		if err := app.DB().NewQuery(`
+			SELECT EXISTS (SELECT 1 FROM {{leafen_form_submission_admission_windows}} WHERE [[reset_at]] <= {:now})
+		`).Bind(dbx.Params{"now": now}).Row(&expired); err != nil || !expired {
+			return err
+		}
+		if err := cleanupExpiredFormSubmissionAdmission(app, now); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func cleanupExpiredFormSubmissionAdmission(app core.App, now int64) error {

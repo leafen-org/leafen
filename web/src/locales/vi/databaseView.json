@@ -44,7 +44,7 @@
     "send_email": "Gửi email",
     "send_webhook": "Gửi webhook",
     "send_slack": "Gửi thông báo Slack đến…",
-    "run_app_action": "Chạy một hành động ứng dụng"
+    "run_app_action": "Chạy hành động của ứng dụng"
   },
   "actionHeadings": {
     "open": "Mở {{target}}",
@@ -158,6 +158,10 @@
     "webhooks_off": "Webhook từ tự động hóa đang bị tắt trong cài đặt của không gian làm việc này. Hãy bật chúng lên rồi bật lại tự động hóa này.",
     "email_off": "Máy chủ này chưa gửi email. Quản trị viên thiết lập thư trong Quản trị máy chủ → Gửi email, hoặc bỏ bước email; sau đó bật lại.",
     "unknown": "Tự động hóa đã dừng sau một lỗi. Hãy mở ra để kiểm tra rồi bật lại."
+  },
+  "automationPausedReasonAt": {
+    "action": "Không thể chạy hành động {{number}}. Hãy sửa hành động này rồi bật lại tự động hóa.",
+    "delivery": "Không thể gửi thông báo, email hoặc webhook của hành động {{number}} sau nhiều lần thử. Hãy kiểm tra nơi nhận rồi bật lại tự động hóa."
   },
   "automationSaveFailed": "Không thể lưu tự động hóa",
   "automationTrigger": "Kích hoạt",
@@ -893,7 +897,7 @@
   "removeRecipient": "Xóa {{name}}",
   "recipientsClear": "Xóa tất cả mọi người",
   "appForAction": "Ứng dụng cho hành động {{number}}",
-  "appActionForAction": "Hành động ứng dụng của hành động {{number}}",
+  "appActionForAction": "Hành động ứng dụng cho hành động {{number}}",
   "chooseApp": "Chọn ứng dụng",
   "appActionExternal": "Hành động này có thể ảnh hưởng đến những thứ bên ngoài Leafen, chẳng hạn như gửi thư.",
   "noCardPreview": "Không",

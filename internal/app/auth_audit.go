@@ -32,6 +32,10 @@ type authAuditAttempt struct {
 	ReasonStatus        int
 	DiagnosticReference string
 	Metadata            browserSessionMetadata
+	// A sign-in with an app password: the password, when one signed in, and
+	// the service or app it signed in to (app_password_sign_in_log.go).
+	AppPasswordID   string
+	AppPasswordDoor appPasswordDoor
 }
 
 type storedAuthAuditEvent struct {
@@ -45,6 +49,10 @@ type storedAuthAuditEvent struct {
 	UserAgent           string `db:"user_agent"`
 	IP                  string `db:"ip"`
 	OccurredAt          int64  `db:"occurred_at"`
+	// Where a sign-in with an app password signed in, as the row keeps it.
+	AppPasswordID        string `db:"app_password_id"`
+	AppPasswordService   string `db:"app_password_service"`
+	AppPasswordInstallID string `db:"app_password_install_id"`
 }
 
 type authAuditCursor struct {
@@ -87,9 +95,12 @@ func recordAuthAttemptInTransaction(app core.App, attempt authAuditAttempt) (str
 		"owner_id": storedOwner, "target_email": targetEmail,
 		"method": attempt.Method, "phase": attempt.Phase, "outcome": attempt.Outcome,
 		"reason_code": reasonCode, "reason_status": reasonStatus, "diagnostic_reference": reference,
-		"user_agent":  boundedAuthAuditMetadata(attempt.Metadata.UserAgent, maxAuthSessionUserAgentLength),
-		"ip":          boundedAuthAuditMetadata(attempt.Metadata.IP, maxAuthSessionIPLength),
-		"occurred_at": time.Now().UTC().UnixNano(),
+		"user_agent":      boundedAuthAuditMetadata(attempt.Metadata.UserAgent, maxAuthSessionUserAgentLength),
+		"ip":              boundedAuthAuditMetadata(attempt.Metadata.IP, maxAuthSessionIPLength),
+		"app_window":      appWindowFlag(attempt.Metadata.AppWindow),
+		"occurred_at":     time.Now().UTC().UnixNano(),
+		"app_password_id": attempt.AppPasswordID, "app_password_service": attempt.AppPasswordDoor.Service,
+		"app_password_install_id": attempt.AppPasswordDoor.InstallID,
 	}).Execute()
 	if err != nil {
 		return "", err
@@ -280,20 +291,22 @@ func readOwnAuthAuditHistory(event *core.RequestEvent) error {
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 || parsed > authAuditPageLimit {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the audit log range.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the audit log query.",
+				queryCountProblem("limit", authAuditPageLimit, raw)))
 		}
 		limit = parsed
 	}
 	cursor, err := decodeAuthAuditCursor(event.Request.URL.Query().Get("cursor"))
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeAuthAuditCursorInvalid, "Check the audit log position.")
+		return apiError(event, http.StatusBadRequest, errorCodeAuthAuditCursorInvalid, refusalMessage("Check the audit log query.", queryCursorProblem))
 	}
 
 	rows := []storedAuthAuditEvent{}
 	params := dbx.Params{"ownerId": user.Id, "limit": limit + 1}
 	query := `
 		SELECT [[id]], [[method]], [[phase]], [[outcome]], [[reason_code]], [[reason_status]],
-			[[diagnostic_reference]], [[user_agent]], [[ip]], [[occurred_at]]
+			[[diagnostic_reference]], [[user_agent]], [[ip]], [[occurred_at]],
+			[[app_password_id]], [[app_password_service]], [[app_password_install_id]]
 		FROM {{leafen_auth_audit_events}}
 		WHERE [[owner_id]] = {:ownerId}
 	`
@@ -315,6 +328,14 @@ func readOwnAuthAuditHistory(event *core.RequestEvent) error {
 	if more {
 		rows = rows[:limit]
 	}
+	appPasswords, err := authAuditAppPasswords(event.App, user.Id, rows)
+	if err != nil {
+		return apiErrorWithCause(
+			event, http.StatusInternalServerError, errorCodeAuthAuditReadFailed,
+			"Couldn't load the authentication security records.", authAuditReadOperation,
+			"storage-read", "AUTH_AUDIT_READ_FAILED", err,
+		)
+	}
 	response := authAuditHistoryResponse{Events: make([]authAuditEventResponse, 0, len(rows))}
 	for _, row := range rows {
 		var reasonCode *string
@@ -326,7 +347,8 @@ func readOwnAuthAuditHistory(event *core.RequestEvent) error {
 			ID: row.ID, Method: row.Method, Phase: row.Phase, Outcome: row.Outcome,
 			ReasonCode: reasonCode, ReasonStatus: row.ReasonStatus, Reference: row.DiagnosticReference,
 			UserAgent: row.UserAgent, IP: row.IP, AddressHidden: clientAddressHidden(row.IP),
-			OccurredAt: time.Unix(0, row.OccurredAt).UTC().Format(time.RFC3339Nano),
+			OccurredAt:  time.Unix(0, row.OccurredAt).UTC().Format(time.RFC3339Nano),
+			AppPassword: appPasswords[row.ID],
 		})
 	}
 	if more && len(rows) > 0 {
@@ -369,7 +391,7 @@ func validAuthAuditMethod(value string) bool {
 	case authAuditMethodPasswordSignup, authAuditMethodPasswordSignin,
 		authAuditMethodOAuthSignin, authAuditMethodMFATOTP, authAuditMethodMFARecovery,
 		authAuditMethodSAMLSignin, authAuditMethodPasskeySignin, authAuditMethodDeviceCode, authAuditMethodAgentSignIn,
-		authAuditMethodInvitationJoin, authAuditMethodSetup:
+		authAuditMethodInvitationJoin, authAuditMethodSetup, authAuditMethodAppPassword:
 		return true
 	default:
 		return false

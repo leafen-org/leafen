@@ -19,11 +19,11 @@ import { createLaneDropsBehind } from "./nativeLaneDropsBehind";
 import { answeredOrHeardLate, laneLateAnswer, tellLaneEntryWent, textLateAnswer, type LateAnswer } from "./nativeLaneLateAnswers";
 import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { errorField } from "./errorField";
-import { goesAgainWhileStoreKept, isDeviceStoreLockWaitExceeded } from "./deviceStoreLock";
+import { goesAgainWhileStoreKept, isDeviceStoreOut } from "./deviceStoreLock";
 import { sendTextPastHeldStore } from "./nativePageTextPastStore";
+import type { NativeChangeTurn } from "./nativePageStoreOpening";
 
 export { createNativeLaneAnswers, type NativeLaneAnswers } from "./nativeLaneKeeping";
-
 export type { NativeGraphLaneEvent, NativeGraphMutation, NativeGraphMutationDelivery, NativeMetadataMutation, NativePageCreation } from "./nativePageLaneEntries";
 
 export interface NativePageMutation {
@@ -74,7 +74,7 @@ interface NativePageMutationOperation {
 }
 
 export interface NativePageMutationOutboxPort {
-  listReplayStep(input: { afterSeq: number | null; limit: number }): Promise<{
+  listReplayStep(input: { afterSeq: number | null; limit: number; through?: string }): Promise<{
     items: NativePageMutationReplayItem[];
     nextAfterSeq: number | null;
   }>;
@@ -290,7 +290,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
     let pageWaiting = false, graphWaiting = false, heldOnly = true;
     let unreadable = false, takenOver = false;
     let reached: NativeGraphMutationDelivery | { error: unknown; state: "rejected" } | null = null;
-    const page = await options.outbox.listReplayStep({ afterSeq, limit: options.bounds.maxEntriesPerStep });
+    const page = await options.outbox.listReplayStep({ afterSeq, limit: options.bounds.maxEntriesPerStep, ...(target === null ? {} : { through: target }) });
     if (page.items.length > options.bounds.maxEntriesPerStep) {
       throw new RangeError("Page-mutation replay exceeded its step bound.");
     }
@@ -371,12 +371,12 @@ export function createNativePageMutationOutbox<TResult>(options: {
             continue;
           }
           unsettled = (!(await drops.drop(item.receipt, ownTarget)) && !(ownTarget && targetGoing)) || unsettled;
-          if (entry.kind === "graph") graphLane({ kind: "answered", mutationId: entry.mutationId, pageId: entry.pageId, refused: true });
+          if (entry.kind === "graph") graphLane({ kind: "answered", mutationId: entry.mutationId, pageId: entry.pageId, refused: true, error });
           // The writer hears its own refusal as an error, and so does one here awaiting it (NativeLaneAnswers): none sends it again.
           const awaited = answers.refuse(item.entry.entryKey, error);
           if (ownTarget) { reached = { error, state: "rejected" }; break; }
           refused += 1;
-          if (!awaited) tell({ error, kind: "rejected", pageId: entry.pageId, written: value });
+          if (!awaited) tell({ error, kind: "rejected", pageId: entry.pageId, written: value, entryKey: item.entry.entryKey });
           continue;
         }
         const told = answers.answered(item.entry.entryKey) !== undefined; // heard late from a turn before, and told then
@@ -409,7 +409,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
         }
         unsettled = !(await settled(item.receipt)) || unsettled;
         refused += 1;
-        graphLane({ error, kind: "rejected", pageId: text.pageId, written: value });
+        graphLane({ error, kind: "rejected", pageId: text.pageId, written: value, entryKey: item.entry.entryKey });
         continue;
       }
       unsettled = !(await settled(item.receipt)) || unsettled;
@@ -532,14 +532,14 @@ export function createNativePageMutationOutbox<TResult>(options: {
         undefined, textLateAnswer(lateLane, late, heard)), true);
       const leave = (kept: NativePageMutationReceipt) => void keepsOnTheirWay.drop(kept).catch(() => false);
       const validated = validateMutation(input, options.bounds);
-      const receipt = await admit(validated).then((kept) => kept.receipt, (error: unknown) => { if (isDeviceStoreLockWaitExceeded(error)) return null; throw error; });
-      // The store kept elsewhere past the wait, it goes past it, kept once it is free (nativePageTextPastStore.ts).
+      const receipt = await admit(validated).then((kept) => kept.receipt, (error: unknown) => { if (isDeviceStoreOut(error)) return null; throw error; });
+      // The store not to be had, it goes past it, kept once it is (nativePageTextPastStore.ts).
       if (!receipt) return sendTextPastHeldStore(validated, { send: sendText, keep: async (text) => (await admit(text)).receipt, leave,
         unsaved: (pageId) => graphLane({ kind: "unsaved", pageId }), waitsForServer });
       try {
         const went = await sendText(validated, () => leave(receipt));
-        // Taken, it leaves the store; kept elsewhere meanwhile, the entry stays there and the server takes it once again (publishStep `settled`).
-        await keepsOnTheirWay.drop(receipt).catch((error: unknown) => { if (!isDeviceStoreLockWaitExceeded(error)) throw error; });
+        // Taken, it leaves the store; not to be had meanwhile, the entry stays there and the server takes it once again (publishStep `settled`).
+        await keepsOnTheirWay.drop(receipt).catch((error: unknown) => { if (!isDeviceStoreOut(error)) throw error; });
         return went ? { result: went.result, state: "committed" } : { state: "superseded" };
       } catch (error) {
         if (waitsForServer(error)) return { error, state: "deferred" };
@@ -584,10 +584,10 @@ export function createNativePageMutationOutbox<TResult>(options: {
      * change the outbox keeps. Throws when the server refuses them, which
      * drops them.
      */
-    async admitAndSendGraph(input: NativeGraphMutation, signal?: AbortSignal): Promise<NativeGraphMutationDelivery> {
+    async admitAndSendGraph(input: NativeGraphMutation, signal?: AbortSignal, turn?: NativeChangeTurn): Promise<NativeGraphMutationDelivery> {
       const validated = validateGraphMutation(input, options.bounds);
       return admitAndSendEntry(`native-graph:${validated.mutationId}`, { kind: "graph", mutationId: validated.mutationId, pageId: validated.pageId },
-        () => keepGraphEntry(validated), (bounded) => sendGraph(validated, bounded), signal);
+        () => keepGraphEntry(validated), (bounded) => sendGraph(validated, bounded), signal, turn);
     },
 
     /** Keeps a page's settings change as it is made, as keepGraph. */
@@ -601,10 +601,10 @@ export function createNativePageMutationOutbox<TResult>(options: {
      * the outbox keeps, as a structure change. Throws when the server
      * refuses it, which drops it.
      */
-    async admitAndSendMetadata(input: NativeMetadataMutation, signal?: AbortSignal): Promise<NativeGraphMutationDelivery> {
+    async admitAndSendMetadata(input: NativeMetadataMutation, signal?: AbortSignal, turn?: NativeChangeTurn): Promise<NativeGraphMutationDelivery> {
       const validated = validateMetadataMutation(input, options.bounds);
       return admitAndSendEntry(`native-metadata:${validated.mutationId}`, { kind: "metadata", pageId: validated.pageId },
-        () => keepMetadataEntry(validated), (bounded) => sendMetadata(validated, bounded), signal);
+        () => keepMetadataEntry(validated), (bounded) => sendMetadata(validated, bounded), signal, turn);
     },
 
     /**
@@ -617,10 +617,10 @@ export function createNativePageMutationOutbox<TResult>(options: {
     },
 
     /** Sends a page made here after every older change kept, as a structure change. */
-    async admitAndSendPageCreation(input: NativePageCreation, signal?: AbortSignal): Promise<NativeGraphMutationDelivery> {
+    async admitAndSendPageCreation(input: NativePageCreation, signal?: AbortSignal, turn?: NativeChangeTurn): Promise<NativeGraphMutationDelivery> {
       const validated = validatePageCreation(input, options.bounds);
       return admitAndSendEntry(`native-page-create:${validated.mutationId}`, { kind: "creation", pageId: validated.pageId },
-        () => keepPageCreationEntry(validated), (bounded) => sendPageCreation(validated, bounded), signal);
+        () => keepPageCreationEntry(validated), (bounded) => sendPageCreation(validated, bounded), signal, turn);
     },
 
     /** The settings changes (title, icon, …) kept for each page, oldest first. */

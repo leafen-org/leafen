@@ -276,7 +276,13 @@
     "replaceNamed": "استبدال {{fileName}}",
     "loadFailed": "تعذّر تحميل الملف.",
     "downloadBlocked": "تحظر مؤسستك تنزيل الملفات",
-    "downloadUnavailable": "التنزيل غير متاح"
+    "downloadUnavailable": "التنزيل غير متاح",
+    "saveCopyToDrive": "حفظ نسخة في Drive",
+    "savingCopyToDrive": "جارٍ حفظ نسخة من “{{name}}” في My Drive...",
+    "savedCopyToDrive": "تم حفظ نسخة في My Drive",
+    "openInDrive": "فتح في Drive",
+    "copyToDriveFailed": "تعذّر حفظ نسخة في Drive.",
+    "copyToDriveNoRoom": "نفدت مساحة التخزين في Drive الخاص بك، لذا لم يتم حفظ النسخة."
   },
   "childPage": {
     "iconFailed": "تعذّر تغيير أيقونة الصفحة",
@@ -699,12 +705,15 @@
     "phoneChoose": "اختر ملفاً"
   },
   "appBlock": {
-    "mark": "التطبيق",
-    "markNamed": "تطبيق · {{app}}",
-    "markHint": "يعرضه هذا التطبيق في إطاره الخاص؛ ولا يرى إلا ما يُسمح له بقراءته من هذه الصفحة.",
+    "mark": "إضافة صفحة",
+    "platformMark": "التطبيق",
+    "markNamed": "التطبيق · {{app}}",
+    "platformMarkNamed": "تطبيق · {{app}}",
+    "markHint": "يعرضه هذا التطبيق في إطاره الخاص؛ لا يرى إلا ما يُسمح للتطبيق بقراءته من هذه الصفحة.",
+    "platformMarkHint": "يعرضه هذا التطبيق في إطاره الخاص؛ ولا يرى إلا ما يُسمح له بقراءته من هذه الصفحة.",
     "more": "المزيد",
-    "loading": "جارٍ فتح التطبيق...",
-    "signedOut": "لا تظهر كتل التطبيقات في الصفحة المنشورة.",
+    "loading": "جارٍ فتح الكتلة...",
+    "signedOut": "لا تظهر هذه الكتلة على صفحة منشورة.",
     "openInLeafen": "فتح في Leafen"
   },
   "blockEmpty": {

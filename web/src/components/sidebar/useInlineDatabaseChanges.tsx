@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { blockInPlace, type GraphBlock, type GraphDataSource, type GraphDataSourceWrite, type GraphOperation } from "@/contentGraph";
 import type { GraphDataSourceIconType } from "@/contentGraphWire.generated";
 import type { PagePresentationChange } from "@/components/page/pagePresentation";
-import { notePageChangeStep } from "@/components/editor/pageUndo";
+import { noteSavedChange, renameStep } from "@/components/editor/pageChangeSteps";
 import { databaseSourceTitleLinked, untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { TableIcon } from "@/icons/leafen";
@@ -169,7 +169,7 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
   // A rename and an icon given are steps of the ⌘Z of the page holding the
   // database; a step changes
   // the database as it is then, read again.
-  const renamedFrom = useRef<{ before: Name; last: Promise<Name | null> } | null>(null);
+  const renamed = useRef<ReturnType<typeof renameStep<Name>> | null>(null);
   const showing = useRef<ReturnType<typeof renameShowing> | null>(null);
   const stepSource = (change: Partial<GraphDataSource>) => async () => {
     const id = latestSource.current?.id;
@@ -197,6 +197,12 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
     if (!operations) return stepSource(name)();
     await showAndWrite(operations, headChange(name));
     return true;
+  };
+  // A step shows in the database's rows at its press; what it writes waits for the database as it is then.
+  const shownAtOnce = (change: Partial<GraphDataSource>, step: () => Promise<boolean>) => {
+    const written = step();
+    showDatabaseHead(database.containerId, headChange(change), latestListed.current)(written.then((done) => { if (!done) throw new Error("No database to write on."); }));
+    return written;
   };
   const couldntSave = (error: unknown) => toast?.notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");
   // Its copy goes right under it, and to the trash it goes asked first (sidebarDatabaseBlock.ts).
@@ -245,9 +251,9 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
     const next = { icon: change.icon ?? "", iconType: change.iconType as GraphDataSourceIconType };
     const before = { icon: icon.icon, iconType: icon.iconType };
     const operations = iconWritten(next, block) ?? [{ kind: "upsertDataSource", dataSource: { ...sourceWritten(source), ...next } }];
-    void showAndWrite(operations, next, showing.current ?? undefined).then(() => {
-      notePageChangeStep(database.pageId, before, next, (step) => stepIcon(step)());
-    }, couldntSave);
+    const saving = showAndWrite(operations, next, showing.current ?? undefined);
+    noteSavedChange(database.pageId, saving, before, next, (step) => shownAtOnce(step, stepIcon(step)));
+    void saving.catch(couldntSave);
   }
   // Each key's name shows at once, saved once the typing stops (rename): its
   // one source's wherever the screen names that source (typeSourceName).
@@ -267,15 +273,15 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
       couldntSave(error);
       return null;
     });
-    const open = renamedFrom.current;
-    if (open) {
-      const before = open.last;
-      open.last = Promise.all([before, saving]).then(([earlier, written]) => written ?? earlier);
-    }
+    renamed.current?.saved(next, saving);
   }
   // One rename is one step, from the name before the popover opened to the last it saved.
   function startRename(at: { top: number; left: number }) {
-    renamedFrom.current = named ? { before: { title: named.title, titleSpans: named.titleSpans ?? [] }, last: Promise.resolve(null) } : null;
+    renamed.current = named ? renameStep(database.pageId, { title: named.title, titleSpans: named.titleSpans ?? [] }, sameName, (name) => {
+      // Wherever the source is named too, as its keys showed it.
+      showName(name.title, name.titleSpans as TextSpan[] | undefined);
+      return shownAtOnce(name, stepName(name)).catch(() => false).then((done) => { if (!done && source) dropTypedName(source.id); return done; });
+    }) : null;
     showing.current = renameShowing(store, settled);
     setRenaming(at);
   }
@@ -283,13 +289,8 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
     setRenaming(null);
     showing.current?.end();
     showing.current = null;
-    const opened = renamedFrom.current;
-    renamedFrom.current = null;
-    // Taken once the popover's last save is, which its closing may have started.
-    void opened?.last.then((after) => {
-      if (after === null || sameName(after, opened.before)) return;
-      notePageChangeStep(database.pageId, opened.before, after, (name) => stepName(name)());
-    });
+    renamed.current?.close();
+    renamed.current = null;
   }
   // The rename popover's own fields, its name kept on the device at each key as the change saving it writes (lib/typedGraphChanges.ts).
   const renamePopover = () => ({

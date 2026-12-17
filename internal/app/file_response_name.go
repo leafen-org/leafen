@@ -1,29 +1,17 @@
 package app
 
 import (
-	"mime"
 	"net/http"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
+	"leafen.org/leafen/internal/servedfiles"
 )
 
-// A file's name in a response. The filesystem's Serve writes it quoted as it
-// is, and a Korean name is then raw bytes in a header: WebKit — Safari, and
-// the desktop and phone apps — refuses the whole response, so every file with
-// such a name failed to open there ("Type error" in the
-// document apps, while Word files named in English opened). Any name goes in
-// the standard form (RFC 6266).
-
-// contentDisposition says how a file is given and under what name.
-func contentDisposition(kind, name string) string {
-	if value := mime.FormatMediaType(kind, map[string]string{"filename": name}); value != "" {
-		return value
-	}
-	return kind
-}
-
-// serveNamedFile is the filesystem's Serve, with the name written as above.
+// serveNamedFile is the filesystem's Serve with the file's name written in
+// the standard form (servedfiles.Disposition): the filesystem writes it quoted
+// as it is, which WebKit refuses the whole response for where the name isn't
+// English.
 func serveNamedFile(fsys *filesystem.System, res http.ResponseWriter, req *http.Request, fileKey, name string) error {
 	return fsys.Serve(namedFileWriter{ResponseWriter: res, name: name}, req, fileKey, name)
 }
@@ -37,7 +25,7 @@ func (w namedFileWriter) WriteHeader(status int) {
 	header := w.Header()
 	if value := header.Get("Content-Disposition"); value != "" {
 		kind, _, _ := strings.Cut(value, ";")
-		header.Set("Content-Disposition", contentDisposition(strings.TrimSpace(kind), w.name))
+		header.Set("Content-Disposition", servedfiles.Disposition(strings.TrimSpace(kind), w.name))
 	}
 	w.ResponseWriter.WriteHeader(status)
 }

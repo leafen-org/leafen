@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Getoon deur",
     "leafen": "Leafen se eie",
-    "mark": "App · {{app}}",
-    "unavailable": "'n App wat jy nie hier kan gebruik nie"
+    "mark": "Bladsy-inprop · {{app}}",
+    "platformMark": "App · {{app}}",
+    "unavailable": "’n Redigeerder wat jy hier nie kan gebruik nie"
   },
   "editRowTitle": "Wysig titel van {{title}}",
   "editTitle": "Wysig",

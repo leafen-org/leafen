@@ -15,7 +15,8 @@
     "Actions": "Дії",
     "TextColor": "Колір тексту",
     "BackgroundColor": "Колір фону",
-    "Apps": "Застосунки"
+    "Apps": "Застосунки",
+    "Plugins": "Плагіни сторінок"
   },
   "itemStatus": "{{label}}, {{position}} з {{total}}. Натисніть Enter, щоб вставити.",
   "listStatus_one": "Доступна {{count}} блокова команда",
@@ -29,7 +30,10 @@
   "suggested": "Рекомендовані",
   "newMark": "Нове",
   "appMark": "Застосунок · {{app}}",
+  "pluginMark": "Плагін сторінки · {{app}}",
   "appBlockDescription": "Блок, який додаток {{app}} показує у власній рамці.",
+  "pluginBlockDescription": "Блок, який додаток {{app}} показує у власній рамці.",
   "appActionDescription": "Виконує дію додатка {{app}} тут.",
+  "pluginActionDescription": "Виконує дію додатка {{app}} тут.",
   "betaMark": "Бета"
 }

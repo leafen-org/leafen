@@ -2,6 +2,8 @@
    a ˅, and "⋯" at the end; the value under them. */
 .editorHead {
   display: flex;
+  /* It keeps its height over a list that scrolls under it (filterChoiceList.module.css). */
+  flex: none;
   align-items: center;
   gap: 4px;
   min-height: 24px;

@@ -161,14 +161,14 @@
 }
 /* A row open as a page gives up its right side to its docked updates and
    analytics, as a page does, and a side peek opened over the panel takes that
-   room instead (PageView.module.css .scroll[data-side-panel], usePeekRoom). */
-.rowPeekScroll[data-side-panel="true"]:not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"])) .rowPeekScroll) {
+   room instead (PageView.module.css .scroll[data-side-panel], usePeekRoom: the scroll carries its mark). */
+.rowPeekScroll[data-side-panel="true"]:not(:global(:where([data-phone="true"])) .rowPeekScroll, [data-side-row-peek-room="true"]) {
   margin-inline-end: var(--page-side-panel-width);
 }
 /* So do the bands over a template's page, its "템플릿 편집 중" and a trashed
-   one's: they keep to the page beside the panel. */
-.templateEditorBanner:has(~ .rowPeekScroll[data-side-panel="true"]):not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"])) .templateEditorBanner),
-:global([data-row-trash-banner]):has(~ .rowPeekScroll[data-side-panel="true"]):not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"]) [data-row-trash-banner])) {
+   one's: they keep to the page beside the panel, as the scroll after them says. */
+.templateEditorBanner:has(~ .rowPeekScroll[data-side-panel="true"]:where(:not([data-side-row-peek-room="true"]))):not(:global(:where([data-phone="true"])) .templateEditorBanner),
+:global([data-row-trash-banner]):has(~ .rowPeekScroll[data-side-panel="true"]:where(:not([data-side-row-peek-room="true"]))):not(:global(:where([data-phone="true"]) [data-row-trash-banner])) {
   margin-inline-end: var(--page-side-panel-width);
 }
 :global([data-phone="true"]) .rowProperty {

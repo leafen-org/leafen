@@ -15,7 +15,8 @@
     "Actions": "Azioni",
     "TextColor": "Colore del testo",
     "BackgroundColor": "Colore di sfondo",
-    "Apps": "App"
+    "Apps": "App",
+    "Plugins": "App"
   },
   "itemStatus": "{{label}}, {{position}} di {{total}}. Premi Invio per inserire.",
   "listStatus_one": "{{count}} comando di blocco disponibile",
@@ -28,7 +29,10 @@
   "suggested": "Suggeriti",
   "newMark": "Nuovo",
   "appMark": "App · {{app}}",
+  "pluginMark": "Plugin pagina · {{app}}",
   "appBlockDescription": "Un blocco mostrato dall'app {{app}} in un riquadro separato.",
+  "pluginBlockDescription": "Un blocco mostrato dall'app {{app}} in un riquadro separato.",
   "appActionDescription": "Esegue qui un'azione di {{app}}.",
+  "pluginActionDescription": "Esegue qui un'azione di {{app}}.",
   "betaMark": "Beta"
 }

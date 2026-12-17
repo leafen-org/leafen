@@ -4,8 +4,11 @@ import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
 import { confirmAction } from "@/components/ConfirmActionDialog";
+import { usePrincipalSearch, withPrincipalsFound } from "@/components/people/usePrincipalSearch";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { useOptionalProductToast } from "@/lib/productToast";
+import { accessRequestMessage } from "@/lib/accessRequestMessage";
+import { publicMutationService } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
 import { publicMutationErrorCodes, type PublicMutationInput, type PublicMutationPrincipalOption, type PublicMutationRole, type PublicMutationState } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
@@ -15,7 +18,6 @@ import {
   finishInviteDraft, inviteAddressOptions, isInviteAddress, matchingPrincipalOptions, principalForInvite,
   principalForTypedAddress, shareDoneNotice, shareIsYou, type SelectedPrincipal, type ShareMutationOutcome,
 } from "./topBarShareModel";
-import { styles } from "./topBarStyles";
 import { readShareLinkedClosed, shareLinkedPagesToRead } from "@/lib/shareLinkedClosed";
 import { ShareLinkedClosedDialog, useShareLinkedClosedState } from "./ShareLinkedClosedDialog";
 
@@ -30,13 +32,15 @@ const SHARE_MAIL_FOLLOW_MS = 15_000;
  * owns the page's sharing and every change's fence (runMutation); this owns
  * only the invite being written, which a fresh window starts empty again.
  */
-export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, state, stateRef, busy, setBusy, setErrorCode, runMutation,
+export function useShareInviteDraft({ session, pageId, subject, pageTop, initialInvite, state, stateRef, setBusy, setErrorCode, runMutation,
   onStatus, toast, phone, inputRef, t }: {
   session: Session; pageId: string; initialInvite: string;
+  /** What the window shares: the page, or a database in it (databaseShareSubject). */
+  subject: string;
   /** The page is known to sit under no page or database (its parent read as none; a row page's window doesn't say). */
   pageTop: boolean;
   state: PublicMutationState | null; stateRef: MutableRefObject<PublicMutationState | null>;
-  busy: boolean; setBusy(next: boolean): void; setErrorCode(next: string): void;
+  setBusy(next: boolean): void; setErrorCode(next: string): void;
   runMutation(input: Grant): Promise<ShareMutationOutcome>;
   onStatus: ProductStatusSink; toast: ReturnType<typeof useOptionalProductToast>; phone: boolean;
   inputRef: RefObject<HTMLInputElement | null>; t: ReturnType<typeof useTranslation>["t"];
@@ -51,10 +55,18 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
   const refused = useRef<Promise<boolean> | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
   const [role, setRole] = useState<PublicMutationRole>(inviteStartRole);
-  // A guest only an owner may invite, whom the person asks an owner to add.
-  const [guestRequest, setGuestRequest] = useState<{ principal: SelectedPrincipal; role: PublicMutationRole } | null>(null);
+  // Someone only an owner may let in — a guest, or a restricted member the policy wants approved —, whom the same
+  // press asks the owners for instead of sharing: the refusal that says so (approval), and the ask under way, which
+  // keeps that refusal's words off the window.
+  const approval = useRef<{ principal: SelectedPrincipal; role: PublicMutationRole } | null>(null);
+  const approvalAsked = () => approval.current;
+  const [guestRequest, setGuestRequest] = useState(false);
   const focusField = () => setFocusRequest(value => value + 1);
   const [linked, setLinked] = useShareLinkedClosedState();
+  // Those to invite past the ones the window read, looked for by what is typed.
+  const past = usePrincipalSearch({ typed: draft, partial: Boolean(state?.principalOptionsNextCursor),
+    find: (words, signal) => publicMutationService.principalsNamed(session, subject, words, signal) });
+  const offered = withPrincipalsFound(state?.principalOptions ?? [], past.people);
   // What the last share said, followed a while as the window reads the page's sharing again: the server tries
   // an invitation's mail at once, and a try that failed after the share's answer says so in place of "보냄",
   // as the invitee's row does (2026-12-09: the toast said it went over a row saying it hadn't).
@@ -72,7 +84,7 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
     } else onStatus(now.detail ? `${now.message}. ${now.detail}` : now.message, "default");
   }, [onStatus, state, t, toast]);
 
-  // A share an owner must approve offers to ask them (the window's runMutation tells every refusal here).
+  // A share an owner must approve is asked of the owners instead (the window's runMutation tells every refusal here).
   function noteRefusal(error: unknown, input: object) {
     // A person's page refuses a restricted member: the window says so in
     // a notice answered "확인", with no line of its own, the person still
@@ -83,41 +95,49 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
       return;
     }
     if (!(error instanceof LeafenApiError && error.code === accessRequestErrorCodes.guestInviteRequiresApproval) || !("action" in input)) return;
+    // The owners are asked for a guest on a page: a database shared on its own would ask for its whole page, so its
+    // window says the refusal (only owners invite guests) instead.
+    if (subject !== pageId) return;
     const grant = input as Grant;
     if (grant.action === "grant_permission" && grant.principalType && grant.principalId && grant.role) {
-      setGuestRequest({ principal: pending.current ?? principalForInvite(grant.principalId, null), role: grant.role });
+      approval.current = { principal: pending.current ?? principalForInvite(grant.principalId, null), role: grant.role };
+      setGuestRequest(true);
     }
   }
 
-  // Everyone chosen and every address typed (comma separated) is shared with in turn; the first refusal stops the rest.
+  // Everyone chosen and every address typed (comma separated) is shared with in turn, or asked of the owners where
+  // only they may let them in; the first other refusal stops the rest.
   async function submit() {
     const parts = draft.split(",").map(part => part.trim()).filter(Boolean);
     // Words that are no address go nowhere: the button does nothing for them.
     if (!parts.every(isInviteAddress)) return;
     // The person sharing, chosen on a phone, has the page already: inviting them alone just closes the screen.
     // A known person's address is that person (principalForTypedAddress).
-    const offered = state?.principalOptions ?? [];
     const principals = [...chips, ...parts.map(part => principalForTypedAddress(part, offered))]
       .filter(principal => principal.principalId && !(principal.principalType === "user" && principal.principalId === session.user.id));
     if (!principals.length) { if (chips.length) { setChips([]); setMessage(""); setOpened(false); } return; }
-    setGuestRequest(null);
-    const shared: SelectedPrincipal[] = [];
+    const shared: SelectedPrincipal[] = [], asked: SelectedPrincipal[] = [];
     for (const principal of principals) {
       pending.current = principal;
+      approval.current = null;
       const outcome = await runMutation({
         action: "grant_permission",
         principalType: principal.principalType,
         principalId: principal.principalId,
         role, inviteMessage: message,
       });
-      if (outcome !== "succeeded") break;
-      shared.push(principal);
+      if (outcome === "succeeded") { shared.push(principal); continue; }
+      // One only an owner may let in is asked of them, the same press going on to the rest.
+      const ask = approvalAsked();
+      if (!ask || !await askOwners(ask.principal, ask.role)) break;
+      asked.push(principal);
     }
     pending.current = null;
     // The field takes the keys again once a refusal's notice is answered.
     const notice = refused.current;
     refused.current = null;
     if (notice) await notice;
+    if (asked.length) onStatus(t("topBar:guestInviteRequested", { name: asked.map(({ label, principalId }) => label || principalId).join(", ") }), "default");
     if (shared.length) {
       void askLinkedClosed(shared);
       // An invitation whose mail didn't go, or went without its link, says so under it (shareDoneNotice).
@@ -125,7 +145,9 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
       if (notice.detail && toast) toast.notify(notice.message, "default", undefined, undefined, notice.detail);
       else onStatus(notice.detail ? `${notice.message}. ${notice.detail}` : notice.message, "default");
       said.current = { shared, message: notice.message, detail: notice.detail, until: Date.now() + SHARE_MAIL_FOLLOW_MS };
-      const left = principals.slice(shared.length);
+    }
+    if (shared.length || asked.length) {
+      const left = principals.slice(shared.length + asked.length);
       setChips(left);
       setDraft("");
       setInvalidInvites([]);
@@ -155,10 +177,8 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
   }
 
   function changeDraft(next: string) {
-    setGuestRequest(null);
     if (!next.includes(",")) { setDraft(next); return; }
     const { typing, addresses, invalid } = finishInviteDraft(next);
-    const offered = state?.principalOptions ?? [];
     setChips(current => [...current, ...addresses.map(address => principalForTypedAddress(address, offered))
       .filter(principal => !current.some(chip => chip.principalType === principal.principalType && chip.principalId === principal.principalId))]);
     setInvalidInvites(current => [...current, ...invalid]);
@@ -168,7 +188,6 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
 
   function toggleChip(option: PublicMutationPrincipalOption) {
     const key = `${option.principalType}:${option.principalId}`;
-    setGuestRequest(null);
     if (option.principalType === "email" && !isInviteAddress(option.principalId)) {
       setInvalidInvites(current => [...current, option.principalId]);
       setDraft("");
@@ -181,25 +200,25 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
     setDraft("");
   }
 
-  async function requestGuestInvite() {
-    const request = guestRequest;
-    if (!request || busy) return;
-    const { principal, role: requested } = request;
-    if (principal.principalType !== "user" && principal.principalType !== "email") return;
+  // Asks the owners to let someone in, the share's refusal words kept off the window while it goes; a request that
+  // fails says so in their place, and the press stops there.
+  async function askOwners(principal: SelectedPrincipal, requested: PublicMutationRole) {
+    if (principal.principalType !== "user" && principal.principalType !== "email") { setGuestRequest(false); return false; }
     setBusy(true);
     try {
       await api.requestGuestInvite(session, pageId, {
         principalType: principal.principalType, principalId: principal.principalId, role: requested as Exclude<PublicMutationRole, "content_edit">,
+        // The note goes to them with the share once an owner approves it.
+        ...(message.trim() ? { message: accessRequestMessage(message) } : {}),
       });
-      setGuestRequest(null);
       setErrorCode("");
-      setDraft("");
-      setChips(current => current.filter(chip => chip.principalId !== principal.principalId));
-      onStatus(t("topBar:guestInviteRequested", { name: principal.label }), "default");
+      return true;
     } catch (error: unknown) {
       setErrorCode(userErrorText(error, t("topBar:guestInviteRequestFailed")));
+      return false;
     } finally {
       setBusy(false);
+      setGuestRequest(false);
     }
   }
 
@@ -215,9 +234,9 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
   const holderOut = holder && (holder.principalId !== session.user.id || holdsHere) ? holder.principalId : "";
   // Someone from the person's other workspaces comes in as a guest from outside: not offered where those are kept out.
   const outsideKept = state?.guestsAllowed === false || state?.externalEmailAllowed === false;
-  const suggestions = matchingPrincipalOptions((state?.principalOptions ?? []).filter(option => !(outsideKept && option.colleague && option.guest)),
+  const suggestions = matchingPrincipalOptions(offered.filter(option => !(outsideKept && option.colleague && option.guest)),
     state?.permissions ?? [], draft,
-    phone ? [holderOut] : [session.user.id, holder?.principalId ?? ""], phone ? session.user.id : "");
+    phone ? [holderOut] : [session.user.id, holder?.principalId ?? ""], phone ? session.user.id : "", past.holds);
   const query = draft.trim().toLocaleLowerCase();
   // The full access row's person once, as the access list draws them (TopBarShareAccessPanel), where someone holds it.
   const holderId = state?.accessOwner.principalId ?? "";
@@ -234,12 +253,13 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
       guest: permission.guest, restricted: permission.restricted,
     })),
   ].filter(row => `${row.label} ${row.email}`.toLocaleLowerCase().includes(query));
-  // Words that match no one, and no one here already, offer addresses, unless addresses can't be invited at all.
-  const addressOptions = suggestions.length || alreadyShared.length || state?.guestsAllowed === false || state?.externalEmailAllowed === false
+  // Words that match no one, and no one here already, offer addresses, unless addresses can't be invited at all —
+  // once the server has looked past those read (usePrincipalSearch).
+  const addressOptions = past.waiting || suggestions.length || alreadyShared.length || state?.guestsAllowed === false || state?.externalEmailAllowed === false
     ? [] : inviteAddressOptions(draft, phone ? [] : t("topBar:inviteEmailDomains").split(","));
 
   return {
-    inviting, guestRequest: guestRequest !== null, noteRefusal, focusField,
+    inviting, guestRequest, noteRefusal, focusField,
     /** Chosen people, a message or a refused address: closing asks before dropping them. */
     unsent: Boolean(chips.length || message.trim() || invalidInvites.length),
     /** The invite's part of the share tab (TopBarShareAccessPanel). */
@@ -247,7 +267,8 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
       focusRequest, inputRef, draft, onDraft: changeDraft, addressRows: addressOptions.length > 0, invalidInvites,
       chips, onRemoveChip: (chip: SelectedPrincipal) => { setOpened(true); setChips(current => current.filter(item => item !== chip)); },
       candidates: addressOptions.length ? addressOptions : suggestions, onToggle: toggleChip, alreadyShared, inviting,
-      onBack: () => { setOpened(false); setDraft(""); setInvalidInvites([]); setChips([]); setMessage(""); setGuestRequest(null); focusField(); },
+      peopleSearch: past.search, searchingPeople: past.waiting,
+      onBack: () => { setOpened(false); setDraft(""); setInvalidInvites([]); setChips([]); setMessage(""); focusField(); },
       onOpenInvite: () => { setOpened(true); focusField(); },
       role, onRole: setRole, message, onMessage: setMessage,
       onInvite: () => void submit(),
@@ -255,14 +276,5 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
     /** The question after a share whose linked pages some of them can't open. */
     linkedClosed: linked ? <ShareLinkedClosedDialog names={linked.names} pages={linked.pages} busy={linked.busy}
       onAllow={() => void allowLinked()} onClose={() => { if (!linked.busy) setLinked(null); }} /> : null,
-    /** Asking an owner to add a guest only they may invite. */
-    guestNote: guestRequest ? <div data-share-guest-request>
-      <p className={styles.shareSecurityNote} role="alert">{t("topBar:guestInviteNeedsApproval")}</p>
-      <div className={styles.copyLinks}>
-        <button type="button" className={styles.copyLink} data-menu-item disabled={busy} onClick={() => void requestGuestInvite()}>
-          {t("topBar:requestGuestInvite")}
-        </button>
-      </div>
-    </div> : null,
   };
 }

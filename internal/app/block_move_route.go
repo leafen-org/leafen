@@ -37,10 +37,10 @@ func startBlockMove(event *core.RequestEvent) error {
 	blockID := strings.TrimSpace(event.Request.PathValue("blockId"))
 	input := blockMoveInput{}
 	if event.Request.ContentLength > blockMoveMaxBodyBytes {
-		return blockMoveError(event, errBlockMoveInvalid, "bind")
+		return blockMoveError(event, blockMoveRefused("the body is over %s: send it in parts", requestByteSize(blockMoveMaxBodyBytes)), "bind")
 	}
 	if err := event.BindBody(&input); err != nil {
-		return blockMoveError(event, errBlockMoveInvalid, "bind")
+		return blockMoveError(event, bodyRefusal(errBlockMoveInvalid, "block move", err), "bind")
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	// A move too large for one request is the request its parts make (block_move_parts.go).
@@ -66,7 +66,7 @@ func startBlockMove(event *core.RequestEvent) error {
 	input.PlaceAfter = nativeIDWithDashes(strings.TrimSpace(input.PlaceAfter))
 	input.PlaceParent = nativeIDWithDashes(strings.TrimSpace(input.PlaceParent))
 	if !normalizeBlockMoveFollowing(&input) {
-		return blockMoveError(event, errBlockMoveInvalid, "validate")
+		return blockMoveError(event, blockMoveRefused("%s", blockMoveFollowingProblem(sourcePageID, blockID, input)), "validate")
 	}
 	if sourcePageID == "" || blockID == "" || input.RequestID == "" ||
 		input.DestinationPageID == "" ||
@@ -75,7 +75,7 @@ func startBlockMove(event *core.RequestEvent) error {
 		len(input.DestinationPageID) > maxWorkspacePermissionIdentifierLength ||
 		len(blockID) > maxGraphIdentifierLength ||
 		len(input.PlaceAfter) > maxGraphIdentifierLength || len(input.PlaceParent) > maxGraphIdentifierLength {
-		return blockMoveError(event, errBlockMoveInvalid, "validate")
+		return blockMoveError(event, blockMoveRefused("%s", blockMoveRequestProblem(sourcePageID, blockID, input)), "validate")
 	}
 	// Sent again after its answer never came, a move the server took answers as taken (block_move_taken_before.go).
 	if answered, err := answerBlockMoveTakenBefore(event, user.Id, sourcePageID, blockID, input); answered {
@@ -146,7 +146,7 @@ func readBlockMove(event *core.RequestEvent) error {
 	}
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))
 	if jobID == "" {
-		return blockMoveError(event, errBlockMoveInvalid, "validate-read")
+		return blockMoveError(event, blockMoveRefused("the job ID in the path is empty"), "validate-read")
 	}
 	job, err := loadBlockMoveJobByID(event.App, jobID, user.Id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -203,7 +203,7 @@ func blockMoveError(event *core.RequestEvent, err error, stage string) error {
 func blockMoveRefusal(err error) (status int, code, message string, refused bool) {
 	switch {
 	case errors.Is(err, errBlockMoveInvalid):
-		return http.StatusBadRequest, errorCodeBlockMoveInvalid, "Check the block move or copy request.", true
+		return http.StatusBadRequest, errorCodeBlockMoveInvalid, refusalMessage("Check the block move or copy request.", refusalReason(err)), true
 	case errors.Is(err, errBlockMoveNotFound):
 		return http.StatusNotFound, errorCodeBlockMoveNotFound, "Block move or copy job not found.", true
 	case errors.Is(err, errBlockMoveRequestIDReused):

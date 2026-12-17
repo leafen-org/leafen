@@ -16,7 +16,7 @@ import { onTypedDraftsDiscarded, rowValueRecord, typedField, type TypedField } f
  * on, merged with another the server holds by then (sendKeptRowValues).
  */
 
-type Held = { field: TypedField; hostPageId: string; base: DatabaseRowPageValue | null; answers: Array<(saved: boolean) => void>; go?: () => void };
+type Held = { rowId: string; field: TypedField; hostPageId: string; base: DatabaseRowPageValue | null; answers: Array<(saved: boolean) => void>; go?: () => void };
 const held = new Map<string, Held>();
 // Discarded with what the device kept typed, each held value is given up, its edit unwound.
 onTypedDraftsDiscarded(() => {
@@ -44,9 +44,14 @@ export function onTypedRowValueLetGo(listener: () => void): () => void {
 }
 const letGo = () => { for (const listener of [...letGoListeners]) listener(); };
 
-/** Sends at once the values typed and held on the page: another change it makes goes after them, in the order made (typedWrites.ts). */
-export function sendTypedRowValuesNow(pageId: string) {
-  for (const entry of [...held.values()]) if (entry.hostPageId === pageId) entry.go?.();
+/**
+ * Sends at once the values typed and held on the page, and in the rows
+ * named: another change made of them goes after them, in the order made
+ * (typedWrites.ts) — a write of the page's content, its rows to the trash,
+ * moved or copied.
+ */
+export function sendTypedRowValuesNow(pageId: string | null | undefined, rowIds: readonly string[] = []) {
+  for (const entry of [...held.values()]) if (entry.hostPageId === pageId || rowIds.includes(entry.rowId)) entry.go?.();
 }
 
 /** A row's value as typed now, the page its changes go with, and the value it held before this key (`before`). */
@@ -57,25 +62,29 @@ export type TypedRowValue = { rowId: string; propertyId: string; value: Database
  * value the typing began on, a title's or a text's — run once the typing
  * pauses or ends, for the latest value held alone; each value held answers
  * whether that save was taken, so a refused one unwinds the whole edit.
- * `send` writes it through sendRowValues, which takes the record's ID.
+ * Typed back to the value it began on, nothing goes: it is held no more, and
+ * what waited for it is answered as for one saved. `send` writes it through
+ * sendRowValues, which takes the record's ID.
  */
 export function holdTypedRowValue(typed: TypedRowValue, send: (base: DatabaseRowPageValue | null) => Promise<boolean>): Promise<boolean> {
   const { rowId, propertyId, value } = typed, key = rowValueRecord(rowId, propertyId);
-  const entry = held.get(key) ?? { field: typedField(), hostPageId: typed.hostPageId, base: wordsBase(value.type, typed.before), answers: [] };
+  const entry = held.get(key) ?? { rowId, field: typedField(), hostPageId: typed.hostPageId, base: wordsBase(value.type, typed.before), answers: [] };
   held.set(key, entry);
   return new Promise<boolean>((answer) => {
     entry.answers.push(answer);
-    entry.go = () => {
+    // Held no more, each value held is answered as `went` is, the latest first, and what waits for the page's typing goes on.
+    const end = (went: () => Promise<boolean>) => {
       if (held.get(key) !== entry) return;
       held.delete(key);
-      const answers = entry.answers.splice(0);
-      const saved = entry.field.send(() => send(entry.base).catch(() => false));
+      const answers = entry.answers.splice(0), saved = went();
       letGo();
       void saved.then((ok) => { for (const settle of answers.reverse()) settle(ok); });
     };
-    entry.field.key({ recordKey: key, kind: "rowValue", hostPageId: typed.hostPageId, row: { rowId, propertyId, type: value.type },
+    entry.go = () => end(() => entry.field.send(() => send(entry.base).catch(() => false)));
+    const goes = entry.field.key({ recordKey: key, kind: "rowValue", hostPageId: typed.hostPageId, row: { rowId, propertyId, type: value.type },
       value: { title: typeof value.value === "string" ? value.value : "", ...(value.spans?.length ? { spans: value.spans.map((span) => ({ ...span })) } : {}) },
       base: entry.base }, entry.go);
+    if (!goes) end(() => Promise.resolve(true));
   });
 }
 
@@ -96,19 +105,31 @@ export function typedRowValueIn(row: { id: string; values: Record<string, { type
     ? { rowId: row.id, propertyId, value: value as DatabaseRowPageValue } : null;
 }
 
+// The last refusal of each value typed, which every value held for that save is answered with.
+const typedRefusals = new Map<string, unknown>();
+
 /**
  * A table's cell typed in — a title, a text, a link, an address — held,
  * kept and sent as holdTypedRowValue says, through the row's page's route
  * with the page showing it (`pageId`); answers whether it was saved, a
- * merged one (rowValuesKept.ts) given to `merged` to show.
+ * merged one (rowValuesKept.ts) given to `merged` to show, and the refusal
+ * of one not saved to `refused`, which the table says (its row deleted for
+ * good since, say) — to each value held for that save, not only the latest.
  */
 export function typedRowValueSent(session: Session, typed: NonNullable<ReturnType<typeof typedRowValueIn>>, pageId: string, before: unknown,
-  merged: (value: DatabaseRowPageValue) => void): Promise<boolean> {
-  const { rowId, propertyId, value } = typed;
+  merged: (value: DatabaseRowPageValue) => void, refused?: (error: unknown) => void): Promise<boolean> {
+  const { rowId, propertyId, value } = typed, key = rowValueRecord(rowId, propertyId);
   return holdTypedRowValue({ rowId, propertyId, value, hostPageId: pageId, before }, (base) => sendRowValues(session, rowId, {
     values: { [propertyId]: value }, ...(base ? { expected: { [propertyId]: base } } : {}) }, pageId).then((answer) => {
+    typedRefusals.delete(key);
     const written = answer?.merged?.[propertyId];
     if (written) merged(written);
     return true;
-  }));
+  }, (error: unknown) => {
+    typedRefusals.set(key, error);
+    throw error;
+  })).then((saved) => {
+    if (!saved && typedRefusals.has(key)) refused?.(typedRefusals.get(key));
+    return saved;
+  });
 }

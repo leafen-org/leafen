@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"math"
 )
 
@@ -33,13 +34,13 @@ func validateNumberedListContent(content map[string]any) error {
 	if raw, present := content["listStartIndex"]; present {
 		number, ok := raw.(float64)
 		if !ok || number != math.Trunc(number) || number < 1 || number > maxNumberedListStartIndex {
-			return graphInputError(errorCodeGraphInvalid, "Check the numbered list start number.")
+			return graphContentRefused("Check the numbered list start number.", fmt.Sprintf("content.listStartIndex is a whole number from 1 to %d, or left out", maxNumberedListStartIndex))
 		}
 	}
 	if raw, present := content["listFormat"]; present {
 		format, ok := raw.(string)
 		if !ok || !validNumberedListFormat(format) {
-			return graphInputError(errorCodeGraphInvalid, "Check the numbered list format.")
+			return graphContentRefused("Check the numbered list format.", "content.listFormat is numbers, letters or roman, or left out")
 		}
 	}
 	return nil

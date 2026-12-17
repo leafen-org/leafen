@@ -17,17 +17,17 @@ import (
 const mcpMovePagesMaximumItems = 100
 
 type notionMCPMovePagesParent struct {
-	Type         string `json:"type,omitempty" jsonschema:"workspace to move the pages to the top of your private pages; otherwise page_id, data_source_id or teamspace_id, or left out"`
-	PageID       string `json:"page_id,omitempty" jsonschema:"Destination parent page ID"`
-	DataSourceID string `json:"data_source_id,omitempty" jsonschema:"Destination database: its collection:// data source URL or bare Leafen data source ID; each page becomes one of its pages"`
-	TeamspaceID  string `json:"teamspace_id,omitempty" jsonschema:"A team from notion-get-teams: the pages go at its top, in its workspace"`
+	Type         string `json:"type,omitempty" jsonschema:"workspace for the top of your private pages; otherwise page_id, data_source_id or teamspace_id, or left out"`
+	PageID       string `json:"page_id,omitempty" jsonschema:"The page to move under"`
+	DataSourceID string `json:"data_source_id,omitempty" jsonschema:"The database to move into: its data source's collection:// URL or ID; each page becomes one of its rows"`
+	TeamspaceID  string `json:"teamspace_id,omitempty" jsonschema:"A team from notion-get-teams: the pages go at its top"`
 }
 
 type notionMCPMovePagesInput struct {
-	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Where to, by exactly one of its fields (database pages can't move to a top); database_id parents are not supported by this Leafen vertical"`
-	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…) moved atomically in the requested order; a database moves as its own page does"`
-	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
-	MissingProperties string                   `json:"missing_properties,omitempty" jsonschema:"For a database's items moved into another data source: add makes a property there for each value it has none for; omit makes none. Either way each value goes into a property that can hold it, and those with none are left behind, the answer's warning naming them, where without missing_properties such a move is refused"`
+	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Where to, by exactly one of its fields, never database_id; database pages can't move to a top"`
+	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…), moved in this order; a database moves as its own page does"`
+	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
+	MissingProperties string                   `json:"missing_properties,omitempty" jsonschema:"For a database's items moved into another database: add, as when left out, makes a property there for each value it has none for; omit makes none. With either, values that still have no place are left behind, named in a warning; left out, such a move is refused"`
 }
 
 // leafenMCPMovePagesInput is the Leafen-native endpoint's move: a database's
@@ -36,12 +36,12 @@ type notionMCPMovePagesInput struct {
 // keeps Notion's fields and its move, which makes such an item a page of its
 // own (measured 2026-11-16 through Notion's API), its answer saying so.
 type leafenMCPMovePagesInput struct {
-	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Where to, by exactly one of its fields (database pages can't move to a top); database_id parents are not supported by this Leafen vertical"`
-	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…) moved atomically in the requested order; a database moves as its own page does"`
-	LeaveDatabase     bool                     `json:"leave_database,omitzero" jsonschema:"true to move a database's item under a page, out of its database as a page of its own; without it such a move is refused and nothing moves"`
-	DropValues        bool                     `json:"drop_values,omitzero" jsonschema:"true to move a database's item into another database even where that database has nowhere to hold some of its values, those left behind; without it such a move is refused, naming their properties, and nothing moves"`
-	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
-	MissingProperties string                   `json:"missing_properties,omitempty" jsonschema:"For a database's items moved into another data source: add makes a property there for each value it has none for; omit makes none. Either way each value goes into a property that can hold it, and those with none are left behind, the answer's warning naming them, where without missing_properties such a move is refused"`
+	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Where to, by exactly one of its fields, never database_id; database pages can't move to a top"`
+	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…), moved in this order; a database moves as its own page does"`
+	LeaveDatabase     bool                     `json:"leave_database,omitzero" jsonschema:"true to move a database's item under a page, out of its database; without it such a move is refused and nothing moves"`
+	DropValues        bool                     `json:"drop_values,omitzero" jsonschema:"true to move a database's item into another database that has nowhere to hold some of its values, leaving those behind; without it such a move is refused, naming their properties"`
+	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
+	MissingProperties string                   `json:"missing_properties,omitempty" jsonschema:"For a database's items moved into another database: add, as when left out, makes a property there for each value it has none for; omit makes none. With either, values that still have no place are left behind, named in a warning; left out, such a move is refused"`
 }
 
 type notionMCPMovedPageParent struct {
@@ -67,7 +67,7 @@ type notionMCPMovePagesOutput struct {
 func registerMCPPageMoveTool(server *mcp.Server, app core.App, surface mcpToolSurface) {
 	tool := &mcp.Tool{
 		Name: "notion-move-pages", Title: "Move Leafen pages",
-		Description: "Move one to 100 authorized pages under one authorized destination page, atomically, into one database — a database's items too, as rows into another database — " +
+		Description: "Move one to 100 pages under one page, all or none, into one database — a database's items too, as rows into another database — " +
 			"or to the top of a team (teamspace_id) or of your private pages, which leaves them shared with no one, within their workspace: to another, Leafen's API " +
 			"moves a page (POST /pages/{id}/workspace-move, leafen_call) or copies one (POST /pages/{id}/duplicate with destinationWorkspaceId). " +
 			"A database page moved under a page leaves its database as a sub-page, its values kept should it go back; each such move is its own change. " +
@@ -153,6 +153,8 @@ func moveMCPPages(
 		return nil, notionMCPMovePagesOutput{}, err
 	}
 	input.PageOrDatabaseIDs = pageOrDatabaseIDs
+	// Their versions, into a database or out of one too, come after what was typed in them before (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(ctx, app, pageOrDatabaseIDs...)
 	parentID := strings.TrimSpace(input.NewParent.PageID)
 	team := strings.TrimSpace(input.NewParent.TeamspaceID)
 	toPrivate := strings.TrimSpace(input.NewParent.Type) == "workspace"
@@ -194,7 +196,7 @@ func moveMCPPages(
 		WorkspaceID: anchor.Workspace.WorkspaceID,
 	}, permissionWorkspaceWrite)
 	if err != nil || workspace.WorkspaceID != anchor.Workspace.WorkspaceID {
-		return nil, notionMCPMovePagesOutput{}, mcpDenied("the new place is outside the workspaces this connection was given, or this account can't change it")
+		return nil, notionMCPMovePagesOutput{}, mcpRefusedUnlessStorage(mcpDenied("the new place is outside the workspaces this connection was given, or this account can't change it"), err)
 	}
 	seed := mcpCallSeed()
 	place := cmp.Or(parentID, "\x00private")

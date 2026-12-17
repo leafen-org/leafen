@@ -31,9 +31,6 @@
     "donut": "טבעת",
     "number": "מספר"
   },
-  "dateRangeDays_one": "{{count}} יום",
-  "dateRangeDays_two": "{{count}} ימים",
-  "dateRangeDays_other": "{{count}} ימים",
   "empty": "ריק",
   "legend": "מקרא התרשים",
   "missingProperty": "המאפיין השמור",
@@ -43,6 +40,14 @@
   "noGroupProperty": "אין עדיין מה להציג בתרשים",
   "noGroupPropertyDesc": "יש להוסיף מאפיין מסוג בחירה, סטטוס, אדם, תיבת סימון, תאריך, מספר או טקסט כדי לקבץ את התרשים.",
   "total": "סה\"כ",
+  "donutCenterNames": {
+    "sum": "{{property}} – סכום",
+    "average": "{{property}} – ממוצע",
+    "median": "{{property}} – חציון",
+    "min": "{{property}} – מינימום",
+    "max": "{{property}} – מקסימום",
+    "unique": "{{property}} – ייחודי"
+  },
   "unsupportedAggregateDesc": "לא ניתן לחשב {{aggregate}} מתוך {{property}}. יש לבחור מאפיין או חישוב תואמים.",
   "unsupportedAggregateTitle": "חישוב התרשים הזה אינו זמין",
   "untitledProperty": "ללא שם",
@@ -216,7 +221,7 @@
   "pictureFileName": "תרשים",
   "editChart": "עריכת תרשים",
   "chartSettings": "הגדרות תרשים",
-  "valueOfProperty": "{{aggregate}} של {{property}}",
+  "valueOfProperty": "{{property}} של {{aggregate}}",
   "numberTitle": "{{aggregate}} של {{property}}",
   "dateBy": {
     "relative": "יחסי",

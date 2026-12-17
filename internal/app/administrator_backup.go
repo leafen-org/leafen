@@ -49,11 +49,12 @@ func (r *durableJobRunner) createAdministratorBackup(event *core.RequestEvent) e
 	user, _ := authenticatedUser(event)
 	input := administratorBackupInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the backup request details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the backup request details.", bodyRefusalReason("backup request", err)))
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if input.RequestID == "" || len([]rune(input.RequestID)) > administratorBackupRequestIDRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the backup request details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the backup request details.",
+			newIDProblem("requestId", input.RequestID, administratorBackupRequestIDRunes)))
 	}
 	if err := cleanupExpiredAdministratorBackups(event.App, time.Now().UTC(), instanceProductExportRetention); err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorBackupCreateFailed, "Couldn't clean up expired backups.", "administrator-backup.create", "retention", errorCodeAdministratorBackupCreateFailed, err)

@@ -345,7 +345,7 @@ func createChildPageForBlock(
 	var blockText *crdt.YText
 	content := map[string]any{}
 	_ = json.Unmarshal(block.Content, &content)
-	_, words := graphTextBlockTypes[previousType]
+	words := childPageTakesLineTitle(previousType)
 	if exists && words {
 		var err error
 		if blockText, err = lineWords.of(block.ID); err != nil {
@@ -417,7 +417,7 @@ func (plan childPageBlockPlan) finish(
 	ownerID, workspaceID := authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID
 	for _, copied := range plan.copies {
 		admitted, err := admitChildPageBlockCopy(app, actorID, authorization.Page.Id, copied.placeholderID, copied.pageID,
-			"page-block-copy:"+childPageBlockDigest(mutationID, copied.placeholderID), "", false)
+			"page-block-copy:"+childPageBlockDigest(mutationID, copied.placeholderID), "", false, false)
 		if err != nil {
 			return jobs, err
 		}

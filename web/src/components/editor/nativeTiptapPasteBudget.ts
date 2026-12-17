@@ -9,9 +9,11 @@ import {
   createMarkdownPasteContext,
 } from "./markdownPasteBudget";
 import { fragmentToNativeRichText } from "./nativeTiptapInline";
+import { admitPasteLines } from "./pasteSizeLimit";
 
-/** Admission runs before ProseMirror parses clipboard HTML, including code. */
+/** Admission runs before ProseMirror parses clipboard HTML, including code: first how many lines it brings (pasteSizeLimit.ts). */
 export function admitNativeTiptapClipboard(data: DataTransfer) {
+  admitPasteLines(data);
   const context = createMarkdownPasteContext(EDITOR_PASTE_BOUNDS);
   consumeMarkdownPasteInput(data.getData("text/plain"), context);
   const html = data.getData("text/html");

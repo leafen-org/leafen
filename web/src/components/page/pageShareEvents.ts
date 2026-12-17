@@ -54,22 +54,29 @@ export const PUBLIC_CONTENT_CHANGED_EVENT = "leafen:public-content-changed";
 
 /**
  * Moves each time an open share window reads the page's sharing again: once
- * the server answers after a change sent without its answer, when the
- * person's own access may have changed elsewhere — an owner raising or
- * lowering them while the window is open — which the window follows as the
- * page's bar does, without being closed and opened again, and when a page's
- * sharing changed elsewhere — another tab, device or agent inviting someone,
- * changing a role or the teamspace's, turning the web link on or publishing
- * (lib/pageSharingEvents.ts). While the window's own change is on its way (held) it stays: a
- * read then would drop that change's answer, which says the sharing as it is
- * after it; once the change ends it reads, if anything came meanwhile. What
- * the person is choosing in the window stays as the read lands: an invite
- * being written (TopBarShareInviteDraft.tsx) and the site being styled
- * (TopBarShare.tsx hydrate).
+ * the server answers after a change sent without its answer (`uncertain`,
+ * read whole), and at a notice: when the person's own access may
+ * have changed elsewhere (`access`) — an owner raising or lowering them while the
+ * window is open — which the window follows as the page's bar does, without
+ * being closed and opened again, and when a page's sharing changed elsewhere
+ * (`sharing`) — another tab, device or agent inviting someone, changing a role or the
+ * teamspace's, turning the web link on or publishing
+ * (lib/pageSharingEvents.ts). The window's own change brings both notices
+ * back too, which it tells apart (publicMutationService readAgain), and so
+ * does one change made elsewhere, the access notice a moment after the
+ * sharing one, which the window reads after the read the first began
+ * (TopBarShare.tsx). While
+ * the window's own change is on its way (held) it stays: a read then would
+ * drop that change's answer, which says the sharing as it is after it; once
+ * the change ends it reads, if anything came meanwhile. What the person is
+ * choosing in the window stays as the read lands: an invite being written
+ * (TopBarShareInviteDraft.tsx) and the site being styled (TopBarShare.tsx
+ * hydrate).
  */
 export function useShareReadAgain(held: boolean) {
-  const latest = useReadAgainAfterUncertainWrites() + useAccessRevision() + usePageSharingRevision();
-  const kept = useRef(latest);
-  if (!held) kept.current = latest;
+  const uncertain = useReadAgainAfterUncertainWrites(), access = useAccessRevision(), sharing = usePageSharingRevision();
+  const kept = useRef({ uncertain, access, sharing });
+  const moved = kept.current.uncertain !== uncertain || kept.current.access !== access || kept.current.sharing !== sharing;
+  if (!held && moved) kept.current = { uncertain, access, sharing };
   return kept.current;
 }

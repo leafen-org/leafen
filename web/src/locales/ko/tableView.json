@@ -165,8 +165,9 @@
   "appEditor": {
     "label": "표시 방식",
     "leafen": "리펜 기본",
-    "mark": "앱 · {{app}}",
-    "unavailable": "여기서 사용할 수 없는 앱"
+    "mark": "페이지 플러그인 · {{app}}",
+    "platformMark": "앱 · {{app}}",
+    "unavailable": "여기서 사용할 수 없는 편집기"
   },
   "editRowTitle": "{{title}} 제목 편집",
   "editTitle": "편집",

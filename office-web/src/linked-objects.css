@@ -1,0 +1,16 @@
+/* Tools › Linked objects (LinkedObjects.tsx), as the original's side sheet: cards 72 high rounded 12, Update in blue, Update all at the foot. */
+.linked-objects { display: flex; flex-direction: column; }
+.linked-list { display: grid; gap: 8px; align-content: start; }
+.linked-card { display: flex; align-items: center; gap: 12px; min-block-size: 72px; padding-block: 8px; padding-inline: 16px 8px; border-radius: 12px; background: var(--home-strip); cursor: pointer; }
+.linked-words { display: grid; flex: 1; min-inline-size: 0; }
+.linked-words strong { overflow: hidden; font-size: 14px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.linked-words small { color: var(--muted); font-size: 12px; line-height: 16px; }
+.linked-objects .pill { block-size: 40px; border-radius: 20px; font-size: 14px; font-weight: 500; }
+.linked-objects .pill.text { padding-inline: 12px; border-color: transparent; background: transparent; color: var(--accent); }
+.linked-objects .pill.primary { padding-inline: 24px; }
+.linked-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-start: auto; padding-block-start: 12px; }
+.linked-foot small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.linked-none { display: grid; flex: 1; align-content: center; justify-items: center; gap: 8px; padding-inline: 16px; text-align: center; }
+.linked-none h3 { margin: 0; color: var(--text); font-size: 16px; font-weight: 500; line-height: 24px; }
+.linked-none p { margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.linked-none a { margin-block-start: 24px; color: var(--accent); font-size: 14px; font-weight: 500; }

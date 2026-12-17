@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Não foi possível criar a base de dados",
   "pasteRefused": "O conteúdo da área de transferência é grande demais, está aninhado profundamente demais ou não é compatível. Nada foi colado. Copie uma seção menor e tente novamente.",
+  "pasteTooLarge": "Nada foi colado: uma colagem aceita até {{lines}} linhas. Cole em partes ou importe como arquivo.",
+  "pasteLimits": "Ver limites",
   "starter": {
     "getStarted": "Comece já",
     "region": "Opções iniciais da página",

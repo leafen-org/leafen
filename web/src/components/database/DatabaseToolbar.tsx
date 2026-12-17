@@ -41,7 +41,7 @@ import {
   type DatabaseToolbarOperations,
   type DatabaseToolbarSnapshot,
 } from "./useDatabaseToolbarController";
-import { appliedFilterItems, type DatabaseToolbarCommands, type DatabaseToolbarMenu } from "./databaseToolbarModel";
+import { advancedFilterCount, appliedFilterItems, type DatabaseToolbarCommands, type DatabaseToolbarMenu } from "./databaseToolbarModel";
 import { useTemplateDisplayName } from "./untitledRowName";
 import { keptPageTemplate, newPageTemplate, VIEW_DEFAULT_TEMPLATE, viewDefaultTemplate, withViewDefaultTemplate } from "./viewDefaultTemplate";
 import { viewDisplayName } from "./databaseViewShared";
@@ -67,20 +67,6 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 // A view's filters, quick and advanced, apart from its sorts.
 const filterPart = (config: GraphView["config"]): PersonalQuery => ({ quickFilters: config.quickFilters,
   filterGroup: config.filterGroup, filters: config.filters, filterConjunction: config.filterConjunction });
-
-function filterCount(value: unknown): number {
-  if (!value || typeof value !== "object") return 0;
-  const group = value as { filters?: unknown[]; groups?: unknown[] };
-  const groups = Array.isArray(group.groups) ? group.groups : [];
-  return (group.filters?.length ?? 0) + groups.reduce<number>((total, child) => total + filterCount(child), 0);
-}
-
-function activeFilterCount(snapshot: DatabaseToolbarSnapshot) {
-  const tree = snapshot.activeView.config.filterGroup;
-  return tree ? filterCount(tree) : Array.isArray(snapshot.activeView.config.filters)
-    ? snapshot.activeView.config.filters.length
-    : 0;
-}
 
 const TOOLBAR_MINIMIZED = "database-toolbar-minimized";
 
@@ -256,7 +242,7 @@ export function DatabaseToolbar({
     };
     commandsRef.current = {
       openMenu: (menu, trigger) => toggleMenu(menu, trigger, "pointer"), openPropertySettings: (propertyId) => openSettingsAt({ id: propertyId }),
-      keepUnderSettings: () => { if (phone) controller.keepBeneath(); },
+      keepUnderSettings: () => { if (phone) controller.keepBeneath(); }, closeSearch: () => setSearchOpen(false),
       openViewSettings: (screen, choosePagesIn) => screen === "filter" && showTabFilters.current ? showTabFilters.current()
         : openSettingsAt({ screen, choosePagesIn }),
       openFilter: (propertyId) => {
@@ -334,11 +320,13 @@ export function DatabaseToolbar({
   // 편집하기" (PageLayoutTabFilterContext).
   const tabFilter = usePageLayoutTabFilter();
   const tabFiltered = tabFilter?.viewId === snapshot.activeView.id;
+  const filterNames = [...(tabFiltered && tabFilter ? [tabFilter.label] : []), ...appliedFilterItems(snapshot.activeView.config)
+    .flatMap((id) => id === null ? [null] : snapshot.properties.find((property) => property.id === id)?.name ?? [])];
   showTabFilters.current = tabFiltered && filterBar && !phone ? () => { if (!filterBar.shown) filterBar.toggle(); } : null;
   // So does "정렬" while the view has sorts, whose pill leads the bar: showing it, it opens their editor at the pill.
   const toggleToolbarMenu: typeof controller.toggleMenu = (menu, trigger, modality) => {
     if (menu === "view" && (blockId && closeShownDatabaseStartPanel(blockId) || closeSettingsPlaceWindow(toolbarRef.current))) return;
-    if (!phone && (menu === "filter" && (quickFilterCount > 0 || activeFilterCount(snapshot) > 0 || tabFiltered || filterBar?.keptEmpty) || menu === "sort" && sorts.length > 0) && filterBar) {
+    if (!phone && (menu === "filter" && (quickFilterCount > 0 || advancedFilterCount(snapshot.activeView.config) > 0 || tabFiltered || filterBar?.keptEmpty) || menu === "sort" && sorts.length > 0) && filterBar) {
       if (menu === "sort" && !filterBar.shown) filterBar.editSorts(trigger);
       controller.closeMenu(false); filterBar.toggle();
       return;
@@ -405,7 +393,7 @@ export function DatabaseToolbar({
     setRepeat: (templateId, repeat) => void controller.actions.setTemplateRepeat(templateId, repeat),
   };
   const templatesNow = useRef<typeof snapshot.templates | null>(null); // Null till read (newPageTemplate).
-  templatesNow.current = snapshot.templatesRead === false ? null : snapshot.templates;
+  templatesNow.current = snapshot.templatesRead === false || snapshot.templatesRead === "away" ? null : snapshot.templates;
   const offeredTemplateActions = useMemo<DatabaseTemplateActions>(() => ({
     template: (templateId) => templateActions.current?.template(templateId),
     defaultFor: (view) => newPageTemplate(templatesNow.current, view),
@@ -441,7 +429,7 @@ export function DatabaseToolbar({
   }
 
   const templateMenu: DatabaseTemplateMenuActions = {
-    databaseTitle,
+    databaseTitle, templatesRead: snapshot.templatesRead,
     defaultTemplateId: viewDefault?.id,
     templates: snapshot.templates.map((template) => template.id in templateContent
       ? { ...template, hasContent: templateContent[template.id] } : template),
@@ -483,7 +471,7 @@ export function DatabaseToolbar({
             setPropertyStart((current) => ({ screen: "sprints", request: (current?.request ?? 0) + 1 }));
             if (!viewSettingsOpen) toggleMenu("view", trigger, "pointer");
           }} />
-        <DatabaseToolbarControls filterCount={activeFilterCount(snapshot) + quickFilterCount + (subitemFilter ? 1 : 0) +
+        <DatabaseToolbarControls filterCount={advancedFilterCount(snapshot.activeView.config) + quickFilterCount + (subitemFilter ? 1 : 0) +
           (tabFiltered ? 1 : 0)}
           filtersApplied={appliedFilterItems(snapshot.activeView.config).length > 0 || Boolean(subitemFilter) || tabFiltered}
           openMenu={starterOpen || startPanelShown ? "view" : controller.openMenu} readOnly={!structureWritable} ownQuery={Boolean(onOwnQueryChange)} unsavedQuery={ownQueryChanged(snapshot.activeView, ownQuery)}
@@ -562,10 +550,9 @@ export function DatabaseToolbar({
           sourceLocked: (snapshot.writable && sourceLocked) || readerSettings,
           reader: readerSettings,
           shownCount: viewShownPropertyCount(snapshot.activeView, snapshot.properties),
-          // A relation tab's filter first, named as its pill names it.
-          filterCount: activeFilterCount(snapshot) + quickFilterCount + (tabFiltered ? 1 : 0),
-          filterNames: [...(tabFiltered && tabFilter ? [tabFilter.label] : []), ...appliedFilterItems(snapshot.activeView.config)
-            .flatMap((id) => id === null ? [null] : snapshot.properties.find((property) => property.id === id)?.name ?? [])],
+          // A relation tab's filter first, named as its pill names it; its filter sheet counts what the list names.
+          filterNames,
+          filterCount: filterNames.length,
           sortNames: sorts.flatMap((sort) => snapshot.properties.find((property) => property.id === (sort as { propertyId?: unknown })?.propertyId)?.name ?? []),
           groupName: snapshot.properties.find((property) => property.id === (snapshot.activeView.type === "board"
             ? boardGroupPropertyId(snapshot.activeView.config, snapshot.properties) : snapshot.activeView.config.groupBy))?.name,

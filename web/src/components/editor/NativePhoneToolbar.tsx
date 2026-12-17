@@ -11,6 +11,7 @@ import { ArrowLeftToLine, ArrowRightToLine, AtIcon, ChevronDown, CommentIcon, Im
   MoveUpIcon, ToolPlusIcon, Trash, UndoIcon, XCircleOutlineIcon } from "@/icons/leafen";
 import { NativeTiptapReactContext, useNativeTiptapAdapter } from "./nativeTiptapReactContext";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
+import { givesItsPlace } from "./leafBlockLines";
 import { nativeTiptapNestingTransaction } from "./nativeTiptapStructureKeys";
 import { projectedBlocks } from "./nativeTiptapBinding";
 import { requestEditorBlockCommand } from "./editorCommands";
@@ -192,7 +193,11 @@ export function NativePhoneToolbar({ title: ownTitle = false, starter = false }:
       if (!lowered.current || event.type === "pointerdown" && toolbar.current?.contains(event.target as Node)) return;
       lowered.current = false; schedule();
     };
-    editor.view.dom.addEventListener("beforeinput", raise, true); document.addEventListener("pointerdown", raise, true);
+    // The page's body as the watch starts: the cleanup lets go of it there,
+    // as the editor may be gone by then (leaving for another screen takes
+    // the page with it), its view no longer readable.
+    const body = editor.view.dom;
+    body.addEventListener("beforeinput", raise, true); document.addEventListener("pointerdown", raise, true);
     editor.on("transaction", changed); editor.on("focus", settle); editor.on("blur", settle);
     const unwatch = watchStripPanel(settle);
     // The title's focus comes and goes as the page's does.
@@ -202,7 +207,7 @@ export function NativePhoneToolbar({ title: ownTitle = false, starter = false }:
     update();
     return () => {
       cancelAnimationFrame(frame); window.clearTimeout(settled); hear(null); unwatch();
-      editor.view.dom.removeEventListener("beforeinput", raise, true); document.removeEventListener("pointerdown", raise, true);
+      body.removeEventListener("beforeinput", raise, true); document.removeEventListener("pointerdown", raise, true);
       editor.off("transaction", changed); editor.off("focus", settle); editor.off("blur", settle);
       document.removeEventListener("focusin", settle); document.removeEventListener("focusout", settle);
       window.removeEventListener("scroll", moved, true); window.removeEventListener("resize", moved);
@@ -247,8 +252,10 @@ export function NativePhoneToolbar({ title: ownTitle = false, starter = false }:
   // A phone's "↑" is taken back with the caret at the start of the line the
   // moved one went past (its line above before the move), the keyboard
   // staying; a "↓" taken back keeps the caret where it was in the moved line.
+  // A phone strip's "↑" on its first line and "↓" on its last stay usable
+  // and leave the line where it is.
   function move(step: -1 | 1) {
-    if (!usable() || !block) return;
+    if (!usable() || !block || !siblings[index + step]) return;
     const after = siblings[index + step - (step === -1 ? 1 : 0)];
     const past = strip && step === -1 ? siblings[index - 1] : undefined;
     controller.run(() => adapter.move(block.id, block.parentId, after?.nativeId ?? null),
@@ -294,7 +301,7 @@ export function NativePhoneToolbar({ title: ownTitle = false, starter = false }:
   // A phone's strip takes its own order (phoneStripTools.tsx); its "Aa"
   // turns it to the line's marks until typing or the caret's going elsewhere.
   const strip = phone;
-  const emptyLine = Boolean(target && target.block.container.attrs.kind === "paragraph" && target.node.content.size === 0);
+  const emptyLine = givesItsPlace(target?.block.container);
   // A database's name has its "@" alone, the keyboard's beside it.
   const wide: PhoneTool[] = [
     { key: "add", icon: ToolPlusIcon, disabled: Boolean(title), run: () => requestNativePhoneMenu(editor), arrow: true },
@@ -308,8 +315,9 @@ export function NativePhoneToolbar({ title: ownTitle = false, starter = false }:
     { key: "delete", icon: Trash, disabled: Boolean(title), run: () => command("deleteToLineAbove") },
     { key: "outdent", icon: ArrowLeftToLine, group: "nest", disabled: !nest(true), run: () => { const tr = nest(true); if (tr) editor.view.dispatch(tr); } },
     { key: "indent", icon: ArrowRightToLine, group: "nest", disabled: !nest(false), run: () => { const tr = nest(false); if (tr) editor.view.dispatch(tr); } },
-    { key: "moveUp", icon: MoveUpIcon, group: "nest", disabled: index < 1, run: () => move(-1) },
-    { key: "moveDown", icon: MoveDownIcon, group: "nest", disabled: index < 0 || index === siblings.length - 1, run: () => move(1) },
+    // A phone strip's moves are dimmed only off a line, a wider touch screen's at the ends too.
+    { key: "moveUp", icon: MoveUpIcon, group: "nest", disabled: strip ? index < 0 : index < 1, run: () => move(-1) },
+    { key: "moveDown", icon: MoveDownIcon, group: "nest", disabled: index < 0 || !strip && index === siblings.length - 1, run: () => move(1) },
     { key: "undo", icon: UndoIcon, group: "history", disabled: value || !editor.can().undo(), run: undo },
     { key: "redo", icon: UndoIcon, group: "history", disabled: value || !editor.can().redo(), run: () => editor.commands.redo(), flipped: true },
     { key: "color", label: t("phoneToolbar.color"), disabled: Boolean(title), run: () => command("colorMenu"), arrow: true },

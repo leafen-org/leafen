@@ -18,6 +18,7 @@ import {
 } from "./outboxPendingSignals";
 import {
   createOutboxSettlementCoordinator,
+  outboxDurabilityError,
   type OutboxDurabilityReceipt,
   type OutboxRecoveryResult,
   type OutboxSettlementCoordinatorBounds,
@@ -32,7 +33,7 @@ import type {
   RejectedMutationRecoveryOutboxOp,
 } from "./outboxOperationTypes";
 import { logProductError } from "./safeErrorLog";
-import { isDeviceStoreLockWaitExceeded, requestDeviceStoreLane, requestDeviceStoreLock, type DeviceStoreLockManager } from "./deviceStoreLock";
+import { DEVICE_STORE_FAILED, isDeviceStoreLockWaitExceeded, requestDeviceStoreLane, requestDeviceStoreLock, type DeviceStoreLockManager } from "./deviceStoreLock";
 import { tellWriting, watchKeptChanges } from "./deviceStoreLaneWatch";
 
 export type OutboxWebLockManager = DeviceStoreLockManager;
@@ -53,6 +54,13 @@ export interface OutboxBrowserRuntimeOptions {
   invalidationHost?: OutboxCrossTabInvalidationHost | null;
   locks?: OutboxWebLockManager | null;
   onCustodyInvalidated?: () => void;
+  /**
+   * Hears that the store went under this runtime (its connection closed by
+   * the browser, the site's data cleared — outboxIndexedDbPrimitives.ts
+   * keptDatabaseConnection), which is disposed with it: the next step asked
+   * for opens the store from its start, its key with it.
+   */
+  onStoreLost?: () => void;
   /** Kept apart from other servers' outboxes in the same origin. */
   scope?: string;
   tabId: string;
@@ -62,6 +70,13 @@ export interface OutboxBrowserRuntimeOptions {
 export interface OutboxReplayStepInput {
   afterSeq: number | null;
   limit: number;
+  /**
+   * The entry a step goes up to, a change just made: the entries kept after
+   * it aren't read. Read to the step's limit, each change made while older
+   * ones waited for the server read every one kept behind it, and Enters
+   * typed faster than the server answered read more at each.
+   */
+  through?: string;
 }
 
 export interface OutboxReplayItem {
@@ -103,6 +118,8 @@ export interface OutboxBrowserRuntime {
     recovery: RejectedMutationRecoveryOutboxOp,
   ): Promise<OutboxRecoveryResult>;
   subscribeChanges(listener: () => void): () => void;
+  /** Hears only what another tab changed in the outbox. */
+  subscribeChangesElsewhere(listener: () => void): () => void;
   subscribePending(
     listener: (pendingCount: number, settlement?: OutboxPendingSettlement) => void,
   ): () => void;
@@ -141,6 +158,15 @@ function resolveLocks(
 
 function observeRuntimeError(error: unknown, stage: string): void {
   logProductError("warn", "outbox.persistence", error, { causeStage: stage });
+}
+
+/** Runs a read of the store or its opening, whose failure is the store's own (deviceStoreLock.ts isDeviceStoreOut). */
+async function storeStep<T>(work: () => Promise<T>, causeStage: string): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw isDeviceStoreLockWaitExceeded(error) ? error : outboxDurabilityError(error, causeStage);
+  }
 }
 
 function createReadyRuntime(
@@ -208,7 +234,7 @@ function createReadyRuntime(
   let disposePromise: Promise<void> | null = null;
 
   const assertActive = () => {
-    if (disposed) throw new Error("Browser outbox runtime is disposed.");
+    if (disposed) throw Object.assign(new Error("Browser outbox runtime is disposed."), { name: DEVICE_STORE_FAILED });
   };
   const track = <T>(operation: Promise<T>): Promise<T> => {
     inFlight.add(operation);
@@ -293,21 +319,22 @@ function createReadyRuntime(
     },
 
     durablePendingCount() {
-      return start(() => storage.countEntries());
+      return start(() => storeStep(() => storage.countEntries(), "outbox.read"));
     },
 
     // Counted, not read: a big change's first part is a file the page reads back on its own thread.
     hasAnyEntries() {
-      return start(async () => (await storage.countEntries()) > 0);
+      return start(() => storeStep(async () => (await storage.countEntries()) > 0, "outbox.read"));
     },
 
     listReplayStep(input) {
       return start(async () => {
-        const page = await storage.listEntries({
+        const page = await storeStep(() => storage.listEntries({
           afterSeq: input.afterSeq,
           limit: input.limit,
           tabId: options.tabId,
-        });
+          ...(input.through === undefined ? {} : { through: input.through }),
+        }), "outbox.read");
         return {
           items: page.entries.map((entry) => ({
             entry,
@@ -365,6 +392,10 @@ function createReadyRuntime(
       return subscribe(() => invalidation.subscribe(listener));
     },
 
+    subscribeChangesElsewhere(listener) {
+      return subscribe(() => invalidation.subscribeElsewhere(listener));
+    },
+
     subscribePending(listener) {
       return subscribe(() => pending.subscribe((event) => {
         if (event.userId !== options.userId) return;
@@ -419,7 +450,7 @@ export async function createOutboxBrowserRuntime(
   // The person's answer to the passphrase lock comes first, outside the
   // store's lock (localDurableStoreBox.ts).
   const gate = await awaitLocalDurableStoreGate(options.userId);
-  return openExclusive(async () => {
+  return storeStep(() => openExclusive(async () => {
     const custody = await resolveLocalDurableStoreBox({
       ...(options.factory === undefined ? {} : { factory: options.factory }),
       gate,
@@ -430,10 +461,15 @@ export async function createOutboxBrowserRuntime(
     if (custody.kind === "network-only") return { kind: "network-only" };
     if (custody.kind === "unavailable") return { kind: "unavailable" };
 
+    let runtime: OutboxBrowserRuntime | null = null;
     const databaseStorage = createIndexedDbOutboxStorage({
       bounds: options.bounds.database,
       ...(options.factory === undefined ? {} : { factory: options.factory }),
       name,
+      onLost() {
+        void runtime?.dispose();
+        options.onStoreLost?.();
+      },
     });
     if (!databaseStorage) return { kind: "unavailable" };
     const storage = custody.kind === "sealed"
@@ -443,15 +479,7 @@ export async function createOutboxBrowserRuntime(
           storageName: name,
         })
       : databaseStorage;
-    return {
-      kind: "ready",
-      runtime: createReadyRuntime(
-        options,
-        name,
-        locks,
-        storage,
-        databaseStorage,
-      ),
-    };
-  });
+    runtime = createReadyRuntime(options, name, locks, storage, databaseStorage);
+    return { kind: "ready", runtime };
+  }), "outbox.open");
 }

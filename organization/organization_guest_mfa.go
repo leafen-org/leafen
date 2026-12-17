@@ -12,7 +12,6 @@ import (
 	leafen "leafen.org/leafen/internal/app"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -56,7 +55,7 @@ var errOrganizationGuestMFAInvalid = errors.New(leafen.ErrorCodeOrganizationSett
 func registerOrganizationGuestMFARoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+organizationGuestMFAPath, readOrganizationGuestMFA)
 	event.Router.PUT(leafen.APIRoot+organizationGuestMFAPath, updateOrganizationGuestMFA).
-		Bind(apis.BodyLimit(organizationGuestMFAMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(organizationGuestMFAMaxBodyBytes))
 }
 
 func authorizeOrganizationGuestMFA(event *core.RequestEvent) (leafen.OrganizationAuthorization, bool) {
@@ -95,7 +94,11 @@ func updateOrganizationGuestMFA(event *core.RequestEvent) error {
 	}
 	input := organizationGuestMFAInput{}
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.WorkspaceID) == "" {
-		return organizationGuestMFAError(event, errOrganizationGuestMFAInvalid, "bind")
+		refused := leafen.Refuse(errOrganizationGuestMFAInvalid, "workspaceId is empty: name a workspace of the organization")
+		if err != nil {
+			refused = leafen.BodyRefusal(errOrganizationGuestMFAInvalid, "guest 2-step verification setting", err)
+		}
+		return organizationGuestMFAError(event, refused, "bind")
 	}
 	workspaceID := strings.TrimSpace(input.WorkspaceID)
 	now := time.Now().UTC().UnixMilli()
@@ -106,7 +109,7 @@ func updateOrganizationGuestMFA(event *core.RequestEvent) error {
 			WHERE [[id]] = {:workspaceId} AND [[organization]] = {:organizationId} AND [[deletion_job_id]] = ''`).
 			Bind(dbx.Params{"workspaceId": workspaceID, "organizationId": authorization.OrganizationID}).One(&workspace); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				return errOrganizationGuestMFAInvalid
+				return leafen.Refuse(errOrganizationGuestMFAInvalid, "workspaceId names no workspace of this organization")
 			}
 			return err
 		}
@@ -178,7 +181,7 @@ func loadOrganizationGuestMFA(app core.App, organizationID, cursor string) (orga
 		decoded, err := base64.RawURLEncoding.DecodeString(cursor)
 		name, id, found := strings.Cut(string(decoded), "\x00")
 		if err != nil || !found || id == "" {
-			return organizationGuestMFAResponse{}, errOrganizationGuestMFAInvalid
+			return organizationGuestMFAResponse{}, leafen.Refuse(errOrganizationGuestMFAInvalid, leafen.ListCursorTakes)
 		}
 		afterName, afterID = name, id
 	}
@@ -245,7 +248,8 @@ func organizationGuestMFAError(event *core.RequestEvent, err error, stage string
 		return leafen.OrganizationRefused(event, err)
 	}
 	if errors.Is(err, errOrganizationGuestMFAInvalid) {
-		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeOrganizationSettingsInvalid, "Check the workspaces.")
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeOrganizationSettingsInvalid,
+			leafen.RefusalMessage("Check the workspaces.", leafen.RefusalReason(err)))
 	}
 	return leafen.APIErrorWithCause(
 		event, http.StatusInternalServerError, leafen.ErrorCodeOrganizationSettingsInvalid,

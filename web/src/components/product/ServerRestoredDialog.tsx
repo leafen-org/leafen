@@ -6,13 +6,14 @@ import {
   onServerRestored,
   readServerDataEpoch,
   rememberDataEpoch,
+  restoredQuestionPutOff,
   restoredServerEpoch,
   serverWasRestored,
   setRestoredQuestionShown,
   takeRestoreChosenHere,
 } from "@/lib/dataEpoch";
 import { readDataEpochChange, type DataEpochChange } from "@/lib/dataEpochChange";
-import { forgetDevicePageCopies, readUnsyncedDeviceChangeCount } from "@/lib/deviceSignOutData";
+import { countChangesLeavingDevice, forgetDevicePageCopies } from "@/lib/deviceSignOutData";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { activeDateLocale } from "@/lib/i18n";
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
@@ -61,7 +62,7 @@ export function ServerRestoredDialog<TResult>({
   const titleId = useId();
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
-  const { zIndex } = useOverlayLayer(shown, { kind: "alertdialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) setOpen(false); } });
+  const { zIndex } = useOverlayLayer(shown, { kind: "alertdialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) putOff(); } });
 
   useEffect(() => onServerRestored(session.user.id, () => {
     if (takeRestoreChosenHere(session.user.id)) setChosenHere(true);
@@ -88,8 +89,8 @@ export function ServerRestoredDialog<TResult>({
     if (!open || held) return undefined;
     let current = true;
     setCount(undefined);
-    void Promise.all([mutationOutbox.readPendingCount(), readUnsyncedDeviceChangeCount(session)])
-      .then(([queued, edited]) => { if (current) setCount(queued + edited); })
+    void countChangesLeavingDevice(session, mutationOutbox)
+      .then((found) => { if (current) setCount(found); })
       .catch(() => { if (current) setCount(null); });
     return () => { current = false; };
   }, [mutationOutbox, open, held, session]);
@@ -104,6 +105,11 @@ export function ServerRestoredDialog<TResult>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeAnew reads only the session and outbox, as the count does
   }, [chosenHere, count]);
 
+  // What waited behind the question goes on (afterRestoredQuestion).
+  function putOff() {
+    setOpen(false);
+    restoredQuestionPutOff(session.user.id);
+  }
 
   async function takeAnew() {
     setBusy(true);
@@ -151,7 +157,7 @@ export function ServerRestoredDialog<TResult>({
           </p>
           {failed ? <p className={dialogStyles.message} role="alert">{t("restored.failed")}</p> : null}
           <div className={dialogStyles.actions}>
-            <button type="button" className={dialogStyles.secondary} disabled={busy} onClick={() => setOpen(false)}>
+            <button type="button" className={dialogStyles.secondary} disabled={busy} onClick={putOff}>
               {t("restored.later")}
             </button>
             <button type="button" className={dialogStyles.primary} disabled={busy} onClick={() => void takeAnew()}

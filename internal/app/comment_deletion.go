@@ -276,7 +276,7 @@ func deleteCommentRecordForTarget(
 ) (commentDeletionResponse, error) {
 	input.RequestID, commentID = strings.TrimSpace(input.RequestID), strings.TrimSpace(commentID)
 	if !validCommentIdentifier(commentID) {
-		return commentDeletionResponse{}, errCommentInvalid
+		return commentDeletionResponse{}, commentInvalid("%s", commentIdentifierProblem("the comment ID in the path", commentID))
 	}
 	if problem := firstNonempty(commentIdentifierProblem("requestId", input.RequestID), commentRevisionProblem(input.ExpectedRevision)); problem != "" {
 		return commentDeletionResponse{}, commentInvalid("%s", problem)
@@ -331,7 +331,7 @@ func deleteCommentRecordForTarget(
 		}
 		// An open suggestion's thread goes when the suggestion is settled.
 		if body, suggestion := pageSuggestionThread(root); suggestion && body.Suggestion.State == "" {
-			return errCommentInvalid
+			return commentInvalid("the comment is an open edit suggestion: accept or reject it instead")
 		}
 		if root.Revision != input.ExpectedRevision {
 			return errCommentRevisionConflict
@@ -380,7 +380,7 @@ func readCommentDeletion(
 ) (commentDeletionResponse, error) {
 	jobID = strings.TrimSpace(jobID)
 	if !validCommentIdentifier(jobID) {
-		return commentDeletionResponse{}, errCommentInvalid
+		return commentDeletionResponse{}, commentInvalid("%s", commentIdentifierProblem("the deletion ID in the path", jobID))
 	}
 	job, err := loadCommentDeletion(app, pageID, jobID)
 	if err != nil {
@@ -401,7 +401,7 @@ func continueCommentDeletion(
 ) (commentDeletionResponse, error) {
 	jobID = strings.TrimSpace(jobID)
 	if !validCommentIdentifier(jobID) {
-		return commentDeletionResponse{}, errCommentInvalid
+		return commentDeletionResponse{}, commentInvalid("%s", commentIdentifierProblem("the deletion ID in the path", jobID))
 	}
 	response := commentDeletionResponse{}
 	err := app.RunInTransaction(func(txApp core.App) error {

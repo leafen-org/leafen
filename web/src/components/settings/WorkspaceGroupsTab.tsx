@@ -40,10 +40,12 @@ const GROUPS_PER_PAGE = 20;
  * group opens to its window. A phone lists
  * them in its members' shape (WorkspaceGroupPhoneList).
  */
-export function WorkspaceGroupsTab({ session, workspace, members, canManage, createOpen, onCreateOpenChange, onCount }: {
+export function WorkspaceGroupsTab({ session, workspace, members, membersReading = false, canManage, createOpen, onCreateOpenChange, onCount }: {
   session: Session;
   workspace: Workspace;
   members: WorkspaceMemberDirectoryItem[];
+  /** Members are only the first of a large workspace's: the rest are being read. */
+  membersReading?: boolean;
   canManage: boolean;
   createOpen: boolean;
   onCreateOpenChange(open: boolean): void;
@@ -217,7 +219,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
         </div>
       ) : null}
       {openGroupId ? (
-        <WorkspaceGroupDetailDialog session={session} workspace={workspace} members={members} groupId={openGroupId}
+        <WorkspaceGroupDetailDialog session={session} workspace={workspace} members={members} membersReading={membersReading} groupId={openGroupId}
           canManage={canManage} onClose={() => setOpenGroupId(null)} onChanged={() => void load()}
           onMakeTeamspace={(group) => { setOpenGroupId(null); setTeamspaceFrom(group); }} />
       ) : null}
@@ -226,7 +228,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
           onClose={() => { setTeamspaceFrom(null); void load(); }} />
       ) : null}
       {createOpen ? (
-        <WorkspaceGroupCreateDialog session={session} workspace={workspace} members={members} make={makeGroup}
+        <WorkspaceGroupCreateDialog session={session} workspace={workspace} members={members} membersReading={membersReading} make={makeGroup}
           onClose={() => onCreateOpenChange(false)}
           onCreated={(group) => { opened(group); void load(); }} />
       ) : null}

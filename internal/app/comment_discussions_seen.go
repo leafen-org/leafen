@@ -16,7 +16,10 @@ import (
 // of it.
 func noteDiscussionsSeenAfterOpen(app core.App, userID, workspaceID, room string, rowPage bool) {
 	go func() {
-		if err := noteDiscussionsSeen(app, userID, workspaceID, room, rowPage); err != nil {
+		// A defect in it is its error (panic_guard.go).
+		if err := guardedError(app, "discussions seen", func() error {
+			return noteDiscussionsSeen(app, userID, workspaceID, room, rowPage)
+		}); err != nil {
 			app.Logger().Warn("leafen discussions seen on open failed", "error", err)
 		}
 	}()

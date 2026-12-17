@@ -15,7 +15,8 @@
     "Actions": "Əməliyyatlar",
     "TextColor": "Mətn rəngi",
     "BackgroundColor": "Fon rəngi",
-    "Apps": "Tətbiqlər"
+    "Apps": "Tətbiqlər",
+    "Plugins": "Səhifə plaginləri"
   },
   "itemStatus": "{{label}}, {{position}} / {{total}}. Əlavə etmək üçün Enter düyməsini basın.",
   "listStatus_one": "{{count}} blok əmri mövcuddur",
@@ -27,7 +28,10 @@
   "suggested": "Təkliflər",
   "newMark": "Yeni",
   "appMark": "Tətbiq · {{app}}",
+  "pluginMark": "Səhifə plagini · {{app}}",
   "appBlockDescription": "{{app}} tətbiqinin öz çərçivəsində göstərdiyi blok.",
+  "pluginBlockDescription": "{{app}} plagininin öz çərçivəsində göstərdiyi blok.",
   "appActionDescription": "{{app}} tətbiqinin əməliyyatını burada icra edir.",
+  "pluginActionDescription": "{{app}} tətbiqinin əməliyyatını burada icra edir.",
   "betaMark": "Beta"
 }

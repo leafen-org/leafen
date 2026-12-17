@@ -114,6 +114,8 @@
     "deletedPageForever": "Butunlay o‘chirildi",
     "legalHoldKeepsPage": "Faol huquqiy saqlash bu sahifani himoya qiladi, shuning uchun uni o‘chirib bo‘lmaydi. Saqlash bekor qilingach, uni o‘chirish mumkin bo‘ladi.",
     "couldntDeletePageForever": "Sahifani o‘chirib bo‘lmadi",
+    "pageGoneMeanwhile": "Bu sahifa shu orada boshqa joyda butunlay o‘chirilgan yoki siz endi uni ocha olmaysiz.",
+    "destinationGoneMeanwhile": "Uni ko‘chirmoqchi bo‘lgan sahifangiz shu orada butunlay o‘chirilgan yoki endi uni ocha olmaysiz.",
     "couldntChangePageLock": "Sahifa qulfini o‘zgartirib bo‘lmadi",
     "couldntChangeLockForMe": "Sizning sahifa qulfingizni o‘zgartirib bo‘lmadi",
     "copiedContents": "Sahifa mazmuni nusxalandi",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}} sprintlari ulangan. Ularni qoldirish ajratilgandan keyin muammolarga olib kelishi mumkin.",
     "sprintsAlone": "Faqat {{name}}ni o‘chirish",
     "sprintsBoth": "{{name}} sprintlarini ham o‘chirish"
+  },
+  "trashRows": {
+    "titleOne": "Bu elementni Savatga ko‘chirilsinmi?",
+    "titleMany": "Bu elementlarni Savatga ko‘chirilsinmi?",
+    "detailOne_one": "Uning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
+    "detailOne_other": "Uning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
+    "detailMany_one": "Ularning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
+    "detailMany_other": "Ularning ostidagi {{count}} ta pastki element ham Savatga ko‘chiriladi",
+    "detailUncounted": "Uning ostidagi pastki elementlar ham Savatga ko‘chiriladi"
   },
   "phone": {
     "page": "Sahifa",

@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/storedfiles"
 )
 
 // The data folder's disk keeps room for the database, its log and a backup
@@ -31,6 +34,8 @@ const (
 	dataDiskHeadroomShare = 20
 	dataDiskCheckInterval = 5 * time.Second
 	dataDiskRetryAfter    = 300
+	// serverDiskNoticeTarget is where the disk's notice opens (notifyServerDiskLow).
+	serverDiskNoticeTarget = "/server/data"
 	// dataDiskLowName is the data folder's note of the disk under its floor
 	// since the administrators were told (dataDiskWatch.keep). It belongs to
 	// this machine (scheduledBackupMachineOnly): after a restore or a move, a
@@ -49,6 +54,10 @@ var (
 )
 
 type dataDiskWatch struct {
+	// files watches the disk the large-file folder is on, and apart says that
+	// it isn't the data folder's (stored_files_disk.go).
+	files   bool
+	apart   bool
 	mu      sync.Mutex
 	checked time.Time
 	free    uint64
@@ -65,6 +74,16 @@ type dataDiskWatch struct {
 // its floor: when it reached it, which names the administrators' notice.
 type dataDiskLow struct {
 	Since int64 `json:"since"`
+	// FilesSince is the large-file folder's disk's, where it is another.
+	FilesSince int64 `json:"filesSince,omitzero"`
+}
+
+// since is the part of the note that is the watch's.
+func (watch *dataDiskWatch) since(low *dataDiskLow) *int64 {
+	if watch.files {
+		return &low.FilesSince
+	}
+	return &low.Since
 }
 
 var dataDisk = &dataDiskWatch{}
@@ -72,7 +91,12 @@ var dataDisk = &dataDiskWatch{}
 // requireDataDiskRoom refuses a write that grows the data folder by incoming
 // bytes when the disk would fall under its floor.
 func requireDataDiskRoom(app core.App, incoming int64) error {
-	disk, known := dataDisk.read(app)
+	return dataDisk.require(app, incoming)
+}
+
+// require refuses a write of incoming bytes on the watched disk.
+func (watch *dataDiskWatch) require(app core.App, incoming int64) error {
+	disk, known := watch.read(app)
 	if !known {
 		return nil
 	}
@@ -80,26 +104,30 @@ func requireDataDiskRoom(app core.App, incoming int64) error {
 		incoming = 0
 	}
 	if disk.free >= disk.floor && disk.free-disk.floor >= uint64(incoming) {
-		dataDisk.recovered(app, disk.free, disk.floor)
+		watch.recovered(app, disk.free, disk.floor)
 		return nil
 	}
 	// One file too large for the room left is refused without telling the
 	// administrators; the disk itself under its floor is told once.
 	if disk.free < disk.floor {
-		dataDisk.reachedFloor(app, disk.free)
+		watch.reachedFloor(app, disk.free)
 	}
 	return disk.refusal(uint64(incoming))
 }
 
-// dataDiskRoom is how many bytes may still be written above the floor; known
-// is false where free space can't be read.
-func dataDiskRoom(app core.App) (room int64, known bool) {
-	disk, known := dataDisk.read(app)
+// dataDiskRoom is how many bytes may still be written above the data folder's
+// disk's floor.
+func dataDiskRoom(app core.App) (room int64, known bool) { return dataDisk.room(app) }
+
+// room is how many bytes may still be written above the floor; known is
+// false where free space can't be read.
+func (watch *dataDiskWatch) room(app core.App) (room int64, known bool) {
+	disk, known := watch.read(app)
 	if !known {
 		return 0, false
 	}
 	if disk.free <= disk.floor {
-		dataDisk.reachedFloor(app, disk.free)
+		watch.reachedFloor(app, disk.free)
 		return 0, true
 	}
 	return int64(min(disk.free-disk.floor, uint64(1)<<62)), true
@@ -155,13 +183,26 @@ func (watch *dataDiskWatch) read(app core.App) (dataDiskReading, bool) {
 		return dataDiskReading{free: watch.free, total: watch.total, floor: watch.floor}, watch.known
 	}
 	watch.checked = time.Now()
-	free, total, ok := dataDiskSpace(app.DataDir())
+	folder := app.DataDir()
+	if watch.files {
+		folder = filepath.Join(folder, storedfiles.Folder)
+	}
+	free, total, ok := dataDiskSpace(folder)
 	watch.known = ok
 	if !ok {
 		return dataDiskReading{}, false
 	}
+	if watch.files {
+		watch.apart = diskApart(app.DataDir(), free, total)
+	}
 	databases := uint64(0)
-	for _, name := range []string{"data.db", "auxiliary.db"} {
+	// Every file of the data set (internal/datafiles) and the log database,
+	// none of them on the large-file folder's disk.
+	names := append(datafiles.Names(), "auxiliary.db")
+	if watch.files {
+		names = nil
+	}
+	for _, name := range names {
 		if info, err := os.Stat(filepath.Join(app.DataDir(), name)); err == nil {
 			databases += uint64(info.Size())
 		}
@@ -182,7 +223,7 @@ func (watch *dataDiskWatch) noteOf(dir string) {
 	watch.noted = dir
 	low := dataDiskLow{}
 	if watch.lowAt == 0 && readRestoreFile(filepath.Join(dir, dataDiskLowName), &low) == nil {
-		watch.lowAt = low.Since
+		watch.lowAt = *watch.since(&low)
 	}
 }
 
@@ -194,7 +235,7 @@ func (watch *dataDiskWatch) recovered(app core.App, free, floor uint64) {
 	// the notice isn't sent again for every file around the line.
 	if watch.lowAt != 0 && free >= floor+floor/10 {
 		watch.lowAt = 0
-		if err := os.Remove(filepath.Join(app.DataDir(), dataDiskLowName)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := watch.note(app.DataDir(), 0); err != nil {
 			app.Logger().Warn("leafen disk note not cleared", "error", err)
 		}
 	}
@@ -213,12 +254,15 @@ func (watch *dataDiskWatch) reachedFloor(app core.App, free uint64) {
 	lowAt := time.Now().UnixMilli()
 	watch.lowAt = lowAt
 	watch.mu.Unlock()
-	app.Logger().Warn("the data folder's disk is almost full; uploads, imports and exports wait for room",
-		"freeBytes", free, "dataDir", app.DataDir())
+	words := "the data folder's disk is almost full; uploads, imports and exports wait for room"
+	if watch.files {
+		words = "the disk the large-file folder is on is almost full; uploads wait for room"
+	}
+	app.Logger().Warn(words, "freeBytes", free, "dataDir", app.DataDir())
 	// Stopped with the server (server_background.go): a server stopping
 	// tells no one and keeps no note, so its next start tells them.
 	serverBackgroundOf(app).behind("disk notice", func() {
-		told, err := notifyServerDiskLow(app, strconv.FormatInt(lowAt, 10), free)
+		told, err := notifyServerDiskLow(app, watch.files, strconv.FormatInt(lowAt, 10), free)
 		if err != nil {
 			app.Logger().Warn("leafen disk notice failed", "error", err)
 		}
@@ -237,20 +281,45 @@ func (watch *dataDiskWatch) keep(app core.App, lowAt int64) {
 	if watch.lowAt != lowAt {
 		return
 	}
-	if err := writeRestoreFile(app.DataDir(), dataDiskLowName, dataDiskLow{Since: lowAt}); err != nil {
+	if err := watch.note(app.DataDir(), lowAt); err != nil {
 		app.Logger().Warn("leafen disk note not kept", "error", err)
 	}
 }
 
+// dataDiskNotes keeps the two watches from writing the note over each other's.
+var dataDiskNotes sync.Mutex
+
+// note writes the watch's part of the note, 0 for a disk with room again;
+// with neither disk low the note goes.
+func (watch *dataDiskWatch) note(dir string, at int64) error {
+	dataDiskNotes.Lock()
+	defer dataDiskNotes.Unlock()
+	low := dataDiskLow{}
+	// dropped read: a note that can't be read says neither disk is low
+	_ = readRestoreFile(filepath.Join(dir, dataDiskLowName), &low)
+	*watch.since(&low) = at
+	if low == (dataDiskLow{}) {
+		return removeIfThere(filepath.Join(dir, dataDiskLowName))
+	}
+	return writeRestoreFile(dir, dataDiskLowName, low)
+}
+
 // notifyServerDiskLow puts the disk under its floor since episode in each
-// administrator's inbox and reports whether any of them got it.
-func notifyServerDiskLow(app core.App, episode string, free uint64) (bool, error) {
+// administrator's inbox and reports whether any of them got it. Pressed, it
+// opens the server management page's data section (백업), the one about the
+// server's data and the copies of it kept (2026-12-11: it named the page's
+// former address alone, which opens its mail).
+func notifyServerDiskLow(app core.App, files bool, episode string, free uint64) (bool, error) {
+	disk := "server-disk"
+	if files {
+		disk = "server-files-disk"
+	}
 	administrators, err := serverAdministrators(app)
 	if err != nil {
 		return false, err
 	}
 	now := time.Now().UnixMilli()
-	key := "server-disk:" + appNoticeID("server-disk", episode)
+	key := disk + ":" + appNoticeID(disk, episode)
 	projections := []productNotificationProjection{}
 	for _, administrator := range administrators {
 		workspaceID, err := personNoticeWorkspace(app, administrator, "")
@@ -259,10 +328,10 @@ func notifyServerDiskLow(app core.App, episode string, free uint64) (bool, error
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
-			ID: appNoticeID("server-disk", episode, administrator), EventID: appNoticeID("server-disk-event", episode),
+			ID: appNoticeID(disk, episode, administrator), EventID: appNoticeID(disk+"-event", episode),
 			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
-			PageID: agentNoticePagePrefix + "server-disk", Title: dataDiskAmount(free),
-			Target: "/admin/settings", OccurredAt: now,
+			PageID: agentNoticePagePrefix + disk, Title: dataDiskAmount(free),
+			Target: serverDiskNoticeTarget, OccurredAt: now,
 		})
 	}
 	if len(projections) == 0 {

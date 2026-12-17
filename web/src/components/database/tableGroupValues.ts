@@ -1,6 +1,7 @@
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import { pageNamesNow } from "@/lib/pageNames";
+import { rowTypedOn } from "@/lib/rowTypedIn";
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { evaluateFormula, rollupFormulaValues } from "./formula";
 import { evaluateRollupGroupingValue } from "./rollup";
@@ -12,7 +13,8 @@ import { valueAsRead } from "./valueAsRead";
  * What each row groups by: its value as it reads (a status's default while
  * it sets none, valueAsRead), its maker or last editor, or
  * for a formula or rollup the value its cell works out, over the rows' pages
- * and any pages the view holds besides (the related pages they read).
+ * and any pages the view holds besides (the related pages they read). A row
+ * typed in groups by its value as the typing began (rowTypedIn.ts).
  */
 export function tableGroupValueReader(
   property: GraphProperty,
@@ -25,7 +27,7 @@ export function tableGroupValueReader(
   // Who made or last edited a row groups by that person.
   if (property.type === "created_by") return (row) => row.createdBy || undefined;
   if (property.type === "last_edited_by") return (row) => row.lastEditedBy || undefined;
-  if (property.type !== "formula" && property.type !== "rollup") return (row) => valueAsRead(row, property, row.values[property.id]?.value);
+  if (property.type !== "formula" && property.type !== "rollup") return (row) => valueAsRead(row, property, (rowTypedOn(row.id) ?? row).values[property.id]?.value);
   const titleProperty = properties.find((candidate) => candidate.type === "title");
   const pages: Record<string, Page> = { ...(pagesById ?? {}) };
   rows.forEach((row, position) => {

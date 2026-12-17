@@ -141,7 +141,8 @@
   "documentList": {
     "partial": {
       "length": "Pretražuje se samo početak — ostatak je izvan granica pretraživanja",
-      "size": "Sadržaj nije pretraživ — datoteka je veća od 64 MB"
+      "size": "Sadržaj nije pretraživ — datoteka je veća od 64 MB",
+      "unread": "Sadržaj se ne može pretraživati — datoteku nije moguće pročitati"
     },
     "table": "Dokumenti",
     "columns": {

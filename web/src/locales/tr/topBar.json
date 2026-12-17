@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Bu sunucu e-posta göndermiyor, bu yüzden davet bağlantısını o kişinin satırındaki \"Davet bağlantısını kopyala\" ile iletin.",
     "inviteMailNoLinkDetail": "Bu sunucunun genel adresi yok, bu yüzden e-postada bağlantı yer almıyor: bağlantıyı o kişinin satırındaki \"Davet bağlantısını kopyala\" ile iletin.",
     "inviteMailLimitedDetail": "Davet e-postası sınırı aşıldığı için e-posta gönderilmedi: davet bağlantısını o kişinin satırındaki \"Davet bağlantısını kopyala\" ile iletin.",
+    "inviteMailLaterDetail": "Davet e-postası sınırı aşıldığı için e-posta daha geç, {{time}} civarında gönderilecek. Onlara daha erken ulaşmak için satırlarındaki “Davet bağlantısını kopyala” ile davet bağlantısını iletin.",
     "inviteMailFailedDetail": "Davet e-postası gönderilemedi; satırındaki \"Davet bağlantısını kopyala\" seçeneğiyle davet bağlantısını iletin."
   },
   "user": "Kullanıcı",
@@ -107,7 +108,7 @@
     "unknown": "Paylaş veya web'de yayımla"
   },
   "landingBanner": {
-    "text": "Yeni çalışma alanı üyeleri bu sayfadan başlar",
+    "text": "Davet ettiğiniz kişiler ilk olarak bu sayfayı görür.",
     "change": "Sayfayı değiştir"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Yalnızca bu bilgisayarda açılır; başka hiç kimse henüz göremez.",
+    "loopback_away": "Yalnızca Leafen'in çalıştığı bilgisayarda açılır; henüz başka kimse göremez.",
     "home": "Yalnızca bu ağda açılır; dışarıdan henüz kimse göremez."
   },
   "requestEdit": "Düzenleme erişimi iste",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Bu sayfa bulunamadı.",
   "editRequest_failed": "İstek iletilemedi. Tekrar deneyin.",
   "guestInviteNeedsApproval": "Yalnızca çalışma alanı sahipleri konuk davet edebilir. Eklemeleri için bir sahibinden isteyin.",
-  "requestGuestInvite": "Sahibinden iste",
-  "guestInviteRequested": "{{name}} adlı kişiyi davet etmesi için bir sahibine istek gönderildi",
+  "guestInviteRequested": "{{name}} için erişim istendi",
   "inviteFailed": "Davet işlenemedi",
   "inviteFailedOk": "Tamam",
   "email": "E-postayla davet edildi",
   "emailNotSent": "E-posta gönderilmedi",
+  "emailLater": "E-posta {{time}} civarında gider",
   "emailNoLink": "E-postada bağlantı yok",
   "fullAccessDescription": "Düzenleyebilir, önerebilir, yorum yapabilir ve paylaşabilir",
   "canEditDescription": "Düzenleyebilir, önerebilir ve yorum yapabilir",
@@ -275,7 +277,9 @@
   "discardInvite": "Evet",
   "keepInvite": "İptal",
   "appManaged": "Uygulama tarafından yönetiliyor",
+  "platformManaged": "Uygulama tarafından yönetiliyor",
   "openApp": "Uygulamayı aç",
+  "platformOpen": "Uygulamayı aç",
   "copiedRestrictedPageLink": "Bağlantı kopyalandı. Yalnızca zaten erişimi olan kişiler açabilir.",
   "copiedPageLinkWebLinkOn": "Bağlantı kopyalandı. Yalnızca erişimi zaten olan kişiler açabilir — herkese açık bağlantı için Paylaş bölümündeki Bağlantıyı kopyala'yı kullanın.",
   "copiedPrivatePageLink": "Bağlantı kopyalandı. Sayfayı paylaşana kadar yalnızca siz açabilirsiniz.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Sunucuya bağlantı yok",
     "body": "Yeniden bağlandığınızda paylaşım ve yayınlama değiştirilebilir."
+  },
+  "splitBand": {
+    "blockMove": "Bu sayfa ile {{other}} arasındaki taşıma işlemi başarısız oldu ve geri alınamadı, bu yüzden sunucu yöneticisi olduğu gibi bıraktı.",
+    "workspaceMove": "Bu sayfayı başka bir çalışma alanına taşıma işlemi başarısız oldu ve geri alınamadı, bu yüzden sunucu yöneticisi olduğu gibi bıraktı.",
+    "blockMoveGivenUp": "Bu sayfa ile {{other}} arasında blokları taşıma işlemi başarısız oldu ve blokların tümü geri konulamadı. Bloklar bu şekilde kaldı:",
+    "blockCopyGivenUp": "Bu sayfaya blok kopyalama işlemi başarısız oldu ve kopyalanan blokların tümü kaldırılamadı. Bunlar kaldı:",
+    "moveStopped": "Taşıma başarısız oldu ve her şey geri yerine konulamadı. {{place}} sonunda hâlâ kalanlar: {{parts}}",
+    "copyStopped": "Kopyalama başarısız oldu ve kopyalanan her şey kaldırılamadı. {{place}} içinde hâlâ kalanlar: {{parts}}",
+    "side": "{{place}} içinde: {{parts}}",
+    "sideLast": "{{place}} sonunda: {{parts}}",
+    "otherPage": "başka bir sayfa",
+    "otherWorkspace": "başka bir çalışma alanı",
+    "untitledPage": "Yeni sayfa",
+    "untitledWorkspace": "Başlıksız çalışma alanı",
+    "databaseGroup": "“{{name}}” içindeki {{parts}}",
+    "databaseGroupUnnamed": "bir veritabanındaki {{parts}}",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_other": "{{count}} blok",
+      "database": "veritabanının kendisi",
+      "views_one": "{{count}} görünüm",
+      "views_other": "{{count}} görünüm",
+      "properties_one": "{{count}} özellik",
+      "properties_other": "{{count}} özellik",
+      "rows_one": "{{count}} satır",
+      "rows_other": "{{count}} satır",
+      "databaseParts_one": "{{count}} diğer parça",
+      "databaseParts_other": "{{count}} diğer parça",
+      "pages": "sayfalar",
+      "content": "sayfa içeriği",
+      "comments": "yorumlar",
+      "databases": "veritabanları",
+      "files": "dosyalar",
+      "other": "diğer kayıtlar"
+    }
   }
 }

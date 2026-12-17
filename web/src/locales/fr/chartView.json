@@ -31,9 +31,6 @@
     "donut": "Anneau",
     "number": "Numéro"
   },
-  "dateRangeDays_one": "{{count}} jour",
-  "dateRangeDays_many": "{{count}} jours",
-  "dateRangeDays_other": "{{count}} jours",
   "empty": "Vide",
   "legend": "Légende du graphique",
   "missingProperty": "la propriété enregistrée",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Rien à représenter pour le moment",
   "noGroupPropertyDesc": "Ajoutez une propriété Sélection, État, Personne, Case à cocher, Date, Numéro ou Texte pour regrouper ce graphique.",
   "total": "Total",
+  "donutCenterNames": {
+    "sum": "Somme de {{property}}",
+    "average": "Valeur moyenne de {{property}}",
+    "median": "Valeur médiane de {{property}}",
+    "min": "Valeur minimale de {{property}}",
+    "max": "Valeur maximale de {{property}}",
+    "unique": "Valeurs uniques de {{property}}"
+  },
   "unsupportedAggregateDesc": "Impossible de calculer {{aggregate}} à partir de {{property}}. Choisissez une propriété ou un calcul compatible.",
   "unsupportedAggregateTitle": "Ce calcul de graphique n’est pas disponible",
   "untitledProperty": "Sans titre",
@@ -216,7 +221,7 @@
   "pictureFileName": "Graphique",
   "editChart": "Modifier le graphique",
   "chartSettings": "Paramètres du graphique",
-  "valueOfProperty": "{{aggregate}} sur {{property}}",
+  "valueOfProperty": "{{property}} sur {{aggregate}}",
   "numberTitle": "{{aggregate}} sur {{property}}",
   "dateBy": {
     "relative": "Relative",

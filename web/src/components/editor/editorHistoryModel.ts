@@ -1,9 +1,25 @@
 import { compareGraphOrder, type ContentGraph, type GraphBlock, type GraphOperation, type GraphView } from "@/contentGraph";
 import { ownViewsOf, viewsToMakeAgain, withoutViewsOfGone } from "./blockViewCopies";
-import { moveEditorBlock } from "./editorGraphModel";
+import { editorBlockMoves } from "./editorBlockMoves";
 import { applyEditorContentDelta, editorContentEqual } from "./editorContentDelta";
 
 type Place = { parentId: string | null; afterId: string | null; siblings: readonly string[] };
+
+// Where each block stands among a place's siblings, read once for the blocks that share the list: a step that moved
+// 3,000 blocks out of one parent looked through them for each of them.
+const standing = new WeakMap<readonly string[], ReadonlyMap<string, number>>();
+function standingIn(siblings: readonly string[]) {
+  let known = standing.get(siblings);
+  if (!known) standing.set(siblings, known = new Map(siblings.map((id, index) => [id, index])));
+  return known;
+}
+
+/** The nearest block before one among its siblings that `keep` keeps, or null. */
+function nearestBefore(siblings: readonly string[], id: string, keep: (id: string) => boolean) {
+  for (let index = (standingIn(siblings).get(id) ?? siblings.length) - 1; index >= 0; index -= 1) if (keep(siblings[index]!)) return siblings[index]!;
+  return null;
+}
+
 type BlockEdit = {
   id: string; before: GraphBlock | null; after: GraphBlock | null;
   beforePlace: Place; afterPlace: Place; moved: boolean;
@@ -149,10 +165,8 @@ function applyEdit(graph: ContentGraph, edit: EditorGraphEdit, forward: boolean,
     }
     if (change.moved && current.parentId === expected.parentId) {
       const expectedPlace = forward ? change.beforePlace : change.afterPlace;
-      const known = new Set(expectedPlace.siblings);
-      const currentSiblings = currentPlaces.get(change.id)?.siblings ?? [];
-      const before = currentSiblings.slice(0, currentSiblings.indexOf(change.id));
-      const anchor = before.reverse().find((id) => known.has(id)) ?? null;
+      const known = standingIn(expectedPlace.siblings);
+      const anchor = nearestBefore(currentPlaces.get(change.id)?.siblings ?? [], change.id, (id) => known.has(id));
       // New peer siblings do not invalidate our move, but a peer moving this
       // block relative to the known siblings owns its new location.
       if (anchor === expectedPlace.afterId) placements.push({ id: change.id, place });
@@ -162,38 +176,40 @@ function applyEdit(graph: ContentGraph, edit: EditorGraphEdit, forward: boolean,
   // brings back come back with them (ownViewsOf).
   const gone = new Set(originalIds); for (const id of blocks.keys()) gone.delete(id);
   const kept = withoutViewsOfGone(graph, gone);
-  let present = { ...kept, blocks: [...blocks.values()], views: madeViews.length ? [...kept.views, ...madeViews] : kept.views };
+  const restoredGraph = { ...kept, blocks: [...blocks.values()], views: madeViews.length ? [...kept.views, ...madeViews] : kept.views };
   const displacedFirst = new Map<string, string | null>();
   // A group's blocks go in their recorded order, so each one's anchor is in
   // place first (2026-11-03: undoing a merge put the line after the merged
   // one after it before it was placed, and two lines swapped on screen while
   // the server kept them right).
   const groups = new Map<string | null, { id: string; place: Place }[]>();
-  for (const placement of placements) groups.set(placement.place.parentId, [...groups.get(placement.place.parentId) ?? [], placement]);
-  const ordered = [...groups.values()].flatMap((group) => group.sort((left, right) =>
-    left.place.siblings.indexOf(left.id) - right.place.siblings.indexOf(right.id)));
+  for (const placement of placements) {
+    const group = groups.get(placement.place.parentId);
+    if (group) group.push(placement); else groups.set(placement.place.parentId, [placement]);
+  }
+  const standsAt = ({ id, place }: { id: string; place: Place }) => standingIn(place.siblings).get(id) ?? -1;
+  const ordered = [...groups.values()].flatMap((group) => group.sort((left, right) => standsAt(left) - standsAt(right)));
+  // Creation's upsert already puts the new block after its anchor.
+  const creationAt = new Map(publication.flatMap((op, index) => op.kind === "upsertBlock" && !originalIds.has(op.block.id) ? [[op.block.id, index] as const] : []));
+  const moves = editorBlockMoves(restoredGraph), led = new Map<string, string | null>();
   for (const { id, place } of ordered) {
-    if (place.parentId && !present.blocks.some((block) => block.id === place.parentId)) continue;
-    const byId = new Map(present.blocks.map((block) => [block.id, block]));
-    const preceding = place.siblings.slice(0, place.siblings.indexOf(id));
-    const anchor = preceding.reverse().find((candidate) => byId.get(candidate)?.parentId === place.parentId) ?? null;
-    const moved = moveEditorBlock(present, id, place.parentId, anchor);
-    if (!moved) continue;
-    present = moved.graph;
-    // Creation's upsert already puts the new block after this anchor.
-    const creation = publication.findIndex((op) => op.kind === "upsertBlock" && op.block.id === id && !originalIds.has(id));
-    if (creation >= 0) {
-      const block = present.blocks.find((block) => block.id === id)!;
-      const first = present.blocks.filter((candidate) => originalIds.has(candidate.id)
-        && candidate.parentId === place.parentId).sort(compareGraphOrder)[0]?.id;
-      // A batch can anchor creation to a new block but cannot move a newly
-      // created target. To lead an existing group, use ordinary insertion's
-      // policy: make it after the old first block, then move that block.
-      if (anchor === null && first && first !== id) {
-        publication[creation] = { kind: "upsertBlock", block: { ...block, afterId: first } };
-        displacedFirst.set(first, place.parentId);
-      } else publication[creation] = { kind: "upsertBlock", block };
-    } else publication.push(...moved.operations);
+    if (place.parentId && !blocks.has(place.parentId)) continue;
+    const anchor = nearestBefore(place.siblings, id, (candidate) => moves.parentOf(candidate) === place.parentId);
+    if (!moves.move(id, place.parentId, anchor)) continue;
+    if (!creationAt.has(id)) {
+      publication.push({ kind: "moveBlock", move: { blockId: id, parentId: place.parentId, afterId: anchor } });
+      continue;
+    }
+    // A batch can anchor creation to a new block but cannot move a newly
+    // created target. To lead an existing group, use ordinary insertion's
+    // policy: make it after the old first block, then move that block.
+    const first = anchor === null ? moves.children(place.parentId).find((candidate) => originalIds.has(candidate)) : undefined;
+    led.set(id, first ?? anchor);
+    if (first) displacedFirst.set(first, place.parentId);
+  }
+  const present = moves.done().graph;
+  for (const block of present.blocks) {
+    if (led.has(block.id)) publication[creationAt.get(block.id)!] = { kind: "upsertBlock", block: { ...block, afterId: led.get(block.id)! } };
   }
   // A leading creation can be a whole group. Move the old first sibling
   // after that group's final block right once that block is made, before

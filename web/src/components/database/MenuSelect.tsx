@@ -49,6 +49,8 @@ export type MenuSelectSearch = {
   onQueryChange?: (query: string) => void;
   /** The list scrolled to its end: its owner reads on and adds what follows to the options. */
   onEnd?: () => void;
+  /** Said under the field, over the options: that the owner's search of the server failed, with its way to search again, or gave only the first. */
+  notice?: ReactNode;
 };
 function searchMatches(search: MenuSelectSearch | undefined, option: MenuSelectOption, query: string) {
   return !query || (search?.match ? search.match(option, query) : option.label.toLocaleLowerCase().includes(query));
@@ -178,6 +180,7 @@ function SelectMenu({ id, ariaLabel, values, multiple, options, visibleOptions, 
     {search && <div className={styles.menuSelectSearch}><input ref={searchInputRef} autoFocus={fieldFocusOnOpen()} type="search"
       aria-activedescendant={ownerProps["aria-activedescendant"]} aria-controls={ownerProps["aria-controls"]}
       aria-label={search.ariaLabel} placeholder={search.placeholder} value={query} onChange={event => setQuery(event.target.value)} /></div>}
+    {search?.notice ? <div role="presentation" className={styles.menuSelectNotice}>{search.notice}</div> : null}
     <div ref={optionsRef} className={styles.menuSelectOptions} data-edge-fade="" onScroll={search?.onEnd ? (event) => {
       const list = event.currentTarget;
       if (list.scrollTop + list.clientHeight >= list.scrollHeight - 32) search.onEnd?.();

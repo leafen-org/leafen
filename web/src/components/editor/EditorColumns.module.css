@@ -93,7 +93,7 @@
 }
 /* The handles of a column's own blocks stand over the gap, or the list's
    edge, before it, and the pointer crossing it keeps them shown
-   (useBlockHoverReach): their 24px
+   (useBlockHoverReach): their
    bridge to the block (EditorBlockHandles .gutter::after) took the gap's
    presses between the handles and the words there, where the gap should
    resize (col-resize from the ⋮⋮'s end to the block, 985–990 in a 947–993

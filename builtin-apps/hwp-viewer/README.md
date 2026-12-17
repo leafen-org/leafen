@@ -1,9 +1,12 @@
 # Hangul Documents
 
-A built-in app that opens Hangul documents (HWP 5 and HWPX) from a file
-block's menu ("Open with"), with rhwp (MIT, <https://github.com/edwardkim/rhwp>).
-It has no worker; its package lives in `internal/app/builtinapps/hwp-viewer`
-(the folder keeps its first name), and `ui/app.js` is the whole app.
+The office's Hangul engine package: it opens Hangul documents (HWP 5 and
+HWPX) with rhwp (MIT, <https://github.com/edwardkim/rhwp>), in the office's
+Hangul editor and for a page's HWP and HWPX files. It is the office's own,
+not an app: its package lives in this folder (`leafen-app.json`, `ui/`,
+`templates/`, carried by `embed.go`), the office serves it to everyone with
+the drive (`internal/drive/engine_packages.go`), and `ui/app.js` is the whole
+screen. Before 0.10.0 it was a built-in page plugin, installed at first.
 
 - Reading: `@rhwp/core` draws the pages as SVG. It runs in any frame — one
   with no origin, a phone, or a person who may only read.
@@ -16,7 +19,10 @@ It has no worker; its package lives in `internal/app/builtinapps/hwp-viewer`
   ports. The bridge also tells the app each press that may change the
   document as it comes, so closing right after typing asks about it, and
   after the app's Save it focuses again what was typed in when the app's bar
-  took the focus, so the next key lands at the caret. Saving
+  took the focus, so the next key lands at the caret. The studio's windows
+  (its dialogs, Find, the document's history) have the keys while they are
+  up — what is typed goes into them, not the document behind, and Escape
+  closes them — and give them back to the document as the last one goes. Saving
   puts the file back in its own format: an HWPX as HWPX, an HWP as HWP when
   rhwp reads its own writing back whole (`exportHwpVerify`), else as HWPX
   with a notice. That frame opens no window or print dialog and downloads
@@ -34,7 +40,10 @@ It has no worker; its package lives in `internal/app/builtinapps/hwp-viewer`
   own document back. The browser shows no alert, confirm or prompt in that
   frame either (its sandbox has no `allow-modals`), so the studio asks in
   dialogs of its own there (`studio-dialogs.ts`), and its questions take
-  their answers.
+  their answers. Nor does it start a worker from an address, so the bridge
+  starts the studio's workers (a form's command button, a PDF brought in)
+  from copies of their scripts, read as the frame reads the studio's other
+  files, and what they read of their folder goes through the bridge too.
   A phone (a touch screen under 600px) only reads, and so
   does a frame where the studio didn't start within 30 seconds; a wider touch
   screen reads first, with "Open in the editor".
@@ -42,31 +51,48 @@ It has no worker; its package lives in `internal/app/builtinapps/hwp-viewer`
   `templates/blank.hwpx`, rhwp's own blank document written as HWPX, which
   `build-rhwp.mjs` makes along with the rest.
 
-`ui/vendor` holds rhwp 0.8.7, put there by
-`node builtin-apps/hwp-viewer/build-rhwp.mjs <work folder>`:
+`ui/vendor` holds rhwp 0.9.2, put there by
+`node builtin-apps/hwp-viewer/build-rhwp.mjs <work folder>`, which also names
+that version in `ui/app.js` and in the fonts of `ui/style.css`, which the
+reader's pages are drawn with:
 
-- `rhwp-core-0.8.7/rhwp.js` and `rhwp-editor-0.8.7/` are the npm packages as
-  published (tarball SHA-256 `30e8a17400583570afec9169baeef3f0785e023e2a51344ed44eb8539a60e6a6`
-  and `3cb59e9de066fd976578a465da4d31272433b5e1c70c8b2584a89aa11448b61c`).
-- `rhwp-studio-0.8.7/` is rhwp-studio built from the tag `v0.8.7` (commit
-  `1a76570e833917d15817415a53c09ad61ab3203f`) with the WebAssembly built from
+- `rhwp-core-0.9.2/rhwp.js` and `rhwp-editor-0.9.2/` are the npm packages as
+  published (tarball SHA-256 `607faece75f24926e4264573a1507969e49991759a8a644801cdf211e221712b`
+  and `1f3a7fc71c0e4aaa078377cf45468274dcab6e79239bff762d95e1fd9245032a`), with the
+  notices of what the WebAssembly holds as `@rhwp/core` publishes them
+  (`rhwp-core-0.9.2/notices`, its serde_json row naming the version built).
+- `rhwp-studio-0.9.2/` is rhwp-studio built from the tag `v0.9.2` (commit
+  `c5208776a4d6c53eb228ad240a5253f79934eb19`) with the WebAssembly built from
   that tag too, as `@rhwp/core`'s is (`build-rhwp-wasm.mjs`:
-  `wasm-pack build --target web --release`) but with serde_json 1.0.157 and
-  zip 9.8.2 in place of the 1.0.151 and 8.6.0 its lockfile pins, which have
-  known vulnerabilities; zip 9 is a new major release, so the script also
-  changes the few lines of rhwp's source that read an entry's name, which
-  zip 9 hands back as a result. Its glue is `@rhwp/core`'s as published.
-  It is without hwpctrl, external web fonts, the service worker, the sample
-  documents or the CanvasKit renderer, with stable file names (so the reader
-  and the editor share `assets/rhwp_bg.wasm`) and the SIL OFL 1.1 fonts the HWP fallbacks name,
-  and the bridge first in `index.html`. Leafen's changes
+  `wasm-pack build --target web --release`) but with serde_json 1.0.157 in
+  place of the 1.0.154 its lockfile pins, which has known vulnerabilities.
+  rhwp reads and writes its own files on zip 9 since 0.9; its PDF import
+  still takes zip 8.6.0 through office_oxide 0.1.9, which rhwp pins and which
+  only writes DOCX and PPTX with it, built with deflate alone, so zip 8's
+  advisories (extracting to files, AES entries, the legacy decoders) don't
+  reach it; it keeps no source path in the module, so the module's crates in
+  `scripts/vendored-libraries.json` don't name it.
+  Its glue is `@rhwp/core`'s as published.
+  It is without hwpctrl, the AI helper (built out, its SDK not installed —
+  Leafen's agents come in through its own connections), external web fonts,
+  the service worker, the sample documents or the CanvasKit renderer, with
+  stable file names (so the reader, the editor and the studio's workers share
+  `assets/rhwp_bg.wasm`) and the SIL OFL 1.1 fonts the HWP fallbacks name,
+  and the bridge first in `index.html`. Its WebAssembly is kept
+  zstd-compressed as `assets/rhwp_bg.wasm.zst` (level 19, an 8 MB window, its
+  size and a checksum named; 8.2 MB of its 29.1 MB, where gzip made 12.3), as
+  the Office Editor keeps its engines': the server answers
+  `assets/rhwp_bg.wasm` from it (`internal/keptzstd`), the bytes kept to a
+  browser that takes zstd and the module unpacked to another. Leafen's changes
   go into its source first: a save that renames the file refreshes the
   studio's status line, and its print, print preview, downloads and Save ask
   the bridge where it offers `window.leafenHost` (`studio-bridge.js` says
-  more), where its embed profile keeps them; and its alert, confirm and
-  prompt show as its own dialogs there. Its
-  licenses are `LICENSE`, `THIRD_PARTY_LICENSES.md` (its serde_json and zip
-  rows name the versions built) and `fonts/LICENSE-OFL-1.1.txt`, with the
+  more), where its embed profile keeps them; its alert, confirm and
+  prompt show as its own dialogs there; and a font it loads is drawn from
+  `document.fonts` alone, without the `@font-face` line with a `blob:`
+  address an app's frame refuses. Its
+  licenses are `LICENSE`, `THIRD_PARTY_LICENSES.md` (its serde_json row names
+  the version built) and `fonts/LICENSE-OFL-1.1.txt`, with the
   fonts' list in `fonts/FONTS.md`.
 - rhwp files its security advisories in its own GitHub repository, which the
   known-vulnerability check reads (`scripts/vendored-libraries.json`'s

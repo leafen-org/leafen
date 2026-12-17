@@ -24,6 +24,11 @@ const known = new Map<string, string | null>();
 // that joins this server in the same page (2026-12-02: one joining by an
 // invite link was asked about its copies, and its writes were refused here).
 const restored = new Map<string, string | null>();
+// The accounts the question about those copies (ServerRestoredDialog) still
+// waits to be answered for, shown or held back meanwhile, each with what goes
+// on once it is put off. Answered by taking the server's data anew, the page
+// opens afresh, and what waited starts again there.
+const unanswered = new Map<string, Set<() => void>>();
 let lastCheck = 0;
 
 const EPOCH_KEY = "leafen:v2:data-epoch:";
@@ -89,6 +94,7 @@ export function reportServerRestored(userId: string, epoch: string | null): void
   const changed = !restored.has(userId) || (epoch !== null && epoch !== before);
   restored.set(userId, epoch ?? before);
   if (!changed) return;
+  if (!unanswered.has(userId)) unanswered.set(userId, new Set());
   for (const listener of [...listeners.get(userId) ?? []]) listener(epoch ?? before);
 }
 
@@ -98,7 +104,33 @@ export function reportServerRestored(userId: string, epoch: string | null): void
  */
 export function askAboutRestoredServer(userId: string): void {
   if (!restored.has(userId)) return;
+  if (!unanswered.has(userId)) unanswered.set(userId, new Set());
   for (const listener of [...listeners.get(userId) ?? []]) listener(restored.get(userId) ?? null);
+}
+
+/** The question about an account's copies was put off ("나중에"): what waited behind it goes on. */
+export function restoredQuestionPutOff(userId: string): void {
+  const waiting = unanswered.get(userId);
+  unanswered.delete(userId);
+  for (const goOn of waiting ?? []) goOn();
+}
+
+/**
+ * Resolves once no question about an account's copies comes first, for a
+ * window the app opens by itself as the page starts (a link this browser
+ * didn't use, App.tsx): the server is asked which history its data is in, as
+ * the product may not have learned it yet, and where it moved on the question
+ * shows now, alone. Put off, this resolves; the server's data taken anew, the
+ * page opens afresh and asks again there.
+ */
+export async function afterRestoredQuestion(userId: string): Promise<void> {
+  const kept = dataEpochFor(userId);
+  if (kept && !restored.has(userId)) {
+    const epoch = await askServerDataEpoch();
+    if (epoch && epoch !== kept && dataEpochFor(userId) === kept) reportServerRestored(userId, epoch);
+  }
+  const waiting = unanswered.get(userId);
+  if (waiting) await new Promise<void>((resolve) => { waiting.add(resolve); });
 }
 
 // Whether the question about the copies is on screen: the paused notice
@@ -243,6 +275,13 @@ export function checkServerDataEpochSoon(userId: string): void {
 const DATA_CHANGED_ASK_MS = 2_000;
 const dataChangedAsked = new Map<string, Promise<boolean>>();
 
+/** The server's epoch, or null when it doesn't tell it in a moment. */
+function askServerDataEpoch(): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), DATA_CHANGED_ASK_MS);
+  return readServerDataEpoch(controller.signal).catch(() => null).finally(() => window.clearTimeout(timer));
+}
+
 /** Whether the server's data is in another history than the copies this account keeps here. */
 export function serverDataChangedFor(userId: string): Promise<boolean> {
   const kept = dataEpochFor(userId);
@@ -250,13 +289,8 @@ export function serverDataChangedFor(userId: string): Promise<boolean> {
   // The requests a sign-in's end refuses at once ask once.
   const asking = dataChangedAsked.get(userId);
   if (asking) return asking;
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), DATA_CHANGED_ASK_MS);
-  const asked = readServerDataEpoch(controller.signal).then((epoch) => epoch !== null && epoch !== kept, () => false)
-    .finally(() => {
-      window.clearTimeout(timer);
-      dataChangedAsked.delete(userId);
-    });
+  const asked = askServerDataEpoch().then((epoch) => epoch !== null && epoch !== kept)
+    .finally(() => dataChangedAsked.delete(userId));
   dataChangedAsked.set(userId, asked);
   return asked;
 }

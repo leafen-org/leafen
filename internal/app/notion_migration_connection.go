@@ -5,37 +5,38 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// How long a run waits for Notion to answer whether a connection reaches the
-// migration, and how many of the person's other connections it asks.
-const (
-	notionMigrationConnectionProbe  = 5 * time.Second
-	notionMigrationConnectionsAsked = 5
-)
+// notionMigrationConnectionsAsked is how many of the person's other
+// connections a run asks whether they reach the migration.
+const notionMigrationConnectionsAsked = 5
 
 // notionMigrationReachingConnection is the connection a migration's next run
 // goes through: its own while Notion still gives it the migration's first
 // root, else the person's newest connection here that does. A token replaced,
 // or an integration made anew, carries the migration on; when none reads the
-// root the run goes through its own and says why it stopped.
+// root the run goes through its own and says why it stopped. Notion asking
+// its own to wait, failing or not answering says nothing of what it reaches:
+// the run goes through it still, and waits at its pace, and the others, the
+// same Notion's, aren't asked one after another while the person waits for
+// the run to start.
 func notionMigrationReachingConnection(ctx context.Context, app core.App, stored storedNotionMigration) string {
 	roots := []notionImportRoot{}
 	if err := json.Unmarshal([]byte(stored.RootsJSON), &roots); err != nil || len(roots) == 0 || stored.SourceLabel != "" {
 		return stored.ConnectionID
 	}
-	reads := func(connection storedNotionImportConnection) bool {
+	// asks says whether Notion gives the connection the root, and whether it
+	// was told: Notion said that it does, or that it doesn't.
+	asks := func(connection storedNotionImportConnection) (reads, told bool) {
 		token, err := decryptNotionConnection(app, connection)
 		if err != nil {
-			return false
+			return false, true
 		}
-		asked, cancel := context.WithTimeout(ctx, notionMigrationConnectionProbe)
+		client, asked, cancel := notionSourceClient(app, connection.ID, token).awaited(ctx, notionProviderAwaitedAside)
 		defer cancel()
-		client := newNotionProviderClient(token)
 		if roots[0].Kind == "database" {
 			_, err = client.database(asked, roots[0].ID)
 			// A database of several data sources is read in the data
@@ -48,11 +49,13 @@ func notionMigrationReachingConnection(ctx context.Context, app core.App, stored
 		} else {
 			_, err = client.page(asked, roots[0].ID)
 		}
-		return err == nil
+		return err == nil, err == nil || notionProviderRefused(err) || notionProviderTokenRejected(err) || notionProviderBlocked(err)
 	}
 	own, err := loadNotionConnection(app, stored.ConnectionID, stored.Owner, stored.WorkspaceID)
-	if err == nil && reads(own) {
-		return stored.ConnectionID
+	if err == nil {
+		if reads, told := asks(own); reads || !told {
+			return stored.ConnectionID
+		}
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return stored.ConnectionID
@@ -64,6 +67,8 @@ func notionMigrationReachingConnection(ctx context.Context, app core.App, stored
 			[[label]], [[token_cipher]], [[active]]
 		FROM {{leafen_notion_import_connections}}
 		WHERE [[owner]] = {:owner} AND [[workspace_id]] = {:workspaceId} AND [[active]] = 1 AND [[id]] != {:own}
+			-- Another tool's bundle has its own source, not a Notion connection.
+			AND NOT EXISTS (SELECT 1 FROM {{leafen_bundle_import_sources}} AS [[bundle]] WHERE [[bundle]].[[connection_id]] = {{leafen_notion_import_connections}}.[[id]])
 		ORDER BY [[created]] DESC LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"owner": stored.Owner, "workspaceId": stored.WorkspaceID, "own": stored.ConnectionID,
@@ -72,7 +77,7 @@ func notionMigrationReachingConnection(ctx context.Context, app core.App, stored
 		return stored.ConnectionID
 	}
 	for _, other := range others {
-		if reads(other) {
+		if reads, _ := asks(other); reads {
 			return other.ID
 		}
 	}

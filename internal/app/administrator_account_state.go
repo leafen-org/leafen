@@ -51,7 +51,7 @@ func registerAdministratorAccountStateRoutes(event *core.ServeEvent) {
 func updateAdministratorAccountState(event *core.RequestEvent) error {
 	input := administratorAccountStateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "state-bind")
+		return administratorAccountBodyError(event, "account change", err, "state-bind")
 	}
 	// A status it doesn't take is the request's to fix, not a change made
 	// meanwhile (2026-11-26: "suspended" was told the account had changed).
@@ -65,7 +65,7 @@ func updateAdministratorAccountState(event *core.RequestEvent) error {
 func revokeAdministratorAccountSessions(event *core.RequestEvent) error {
 	input := administratorAccountMutationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return administratorAccountMutationError(event, err, "sessions-bind")
+		return administratorAccountBodyError(event, "account change", err, "sessions-bind")
 	}
 	return applyAdministratorAccountStateMutation(event, input.RequestID, input.ExpectedRevision, "", "sessions-revoke")
 }
@@ -293,6 +293,14 @@ func administratorAccountMutationError(event *core.RequestEvent, err error, stag
 		return authSessionNotFoundAPIError(event)
 	case errors.Is(err, errAdministratorAccountTwoStepOff):
 		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountTwoStepOff, "This account's 2-step verification is already off.")
+	case errors.Is(err, errServiceKeepsAccount):
+		// The service that keeps it is named in the refusal's words and body,
+		// with what it says (service_account_deletion.go); its hold as a hold.
+		status, code := http.StatusConflict, errorCodeAccountDeletionBlocked
+		if errors.Is(err, errLegalHoldPreventsPermanentDelete) {
+			status, code = http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete
+		}
+		return apiErrorFrom(event, status, code, serviceKeepsAccountMessage(err), err)
 	case errors.Is(err, errLegalHoldPreventsPermanentDelete):
 		return apiError(event, http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete, "Release the active legal hold, then delete.")
 	case errors.Is(err, sql.ErrNoRows):

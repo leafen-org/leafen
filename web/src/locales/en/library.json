@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Only the beginning is searchable — the rest is beyond the length search covers",
-      "size": "Contents aren’t searchable — the file is larger than 64 MB"
+      "size": "Contents aren’t searchable — the file is larger than 64 MB",
+      "unread": "Contents aren’t searchable — the file couldn’t be read"
     },
     "table": "Documents",
     "columns": {

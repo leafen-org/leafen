@@ -13,6 +13,8 @@ const FAILURE_KEYS = {
   plain: "serverMoved.carry.failure.plain",
   "other-server": "serverMoved.carry.failure.otherServer",
   unproven: "serverMoved.carry.failure.unproven",
+  locked: "serverMoved.carry.failure.locked",
+  services: "serverMoved.carry.failure.services",
   unsent: "serverMoved.carry.failure.unsent",
   failed: "serverMoved.carry.failure.failed",
 } as const;

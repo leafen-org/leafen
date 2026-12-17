@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -66,7 +67,8 @@ func readPageLinkTargets(event *core.RequestEvent) error {
 		Targets []pageLinkTargetRequest `json:"targets"`
 	}{}
 	if err := event.BindBody(&input); err != nil || len(input.Targets) == 0 || len(input.Targets) > maxPageLinkTargets {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the link targets.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the link targets.",
+			firstNonempty(requestBodyProblem("list of link targets", err), workspaceImportListProblem("targets", len(input.Targets), maxPageLinkTargets))))
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("id"))
 	current, err := authorizePage(event.App, user.Id, pageID, permissionWorkspaceRead)
@@ -78,10 +80,11 @@ func readPageLinkTargets(event *core.RequestEvent) error {
 			"Couldn't read the link targets.", "page_link_targets", "authorize", errorCodeGraphReadFailed, err)
 	}
 	targets := make([]pageLinkTarget, 0, len(input.Targets))
-	for _, request := range input.Targets {
+	for index, request := range input.Targets {
 		request.ID = strings.TrimSpace(request.ID)
 		if request.ID == "" || len(request.ID) > maxWorkspacePermissionIdentifierLength {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the link targets.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the link targets.",
+				identifierFieldProblem(fmt.Sprintf("targets[%d].id", index), request.ID, maxWorkspacePermissionIdentifierLength, true)))
 		}
 		var target pageLinkTarget
 		switch request.Kind {
@@ -92,7 +95,8 @@ func readPageLinkTargets(event *core.RequestEvent) error {
 		case "comment":
 			target, err = resolvePageLinkComment(event.App, user.Id, current, request.ID)
 		default:
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the link targets.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the link targets.",
+				fmt.Sprintf("targets[%d].kind is page, database or comment, not %.80q", index, request.Kind)))
 		}
 		if err != nil {
 			return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeGraphReadFailed,
@@ -108,25 +112,36 @@ func readPageLinkTargets(event *core.RequestEvent) error {
 // workspace, a workspace page or a database row page, and whether it is in
 // the trash.
 func pageLinkReadable(app core.App, principalID string, current pageAuthorization, pageID string) (bool, bool, error) {
+	opens, row, err := pageLinkOpens(app, principalID, current.Workspace.WorkspaceID, pageID)
+	if err != nil || !opens {
+		return false, false, err
+	}
+	if row != nil {
+		return true, row.TrashedAt != 0, nil
+	}
+	trashed, err := pageInTrashPath(app, pageID)
+	return err == nil, trashed, err
+}
+
+// pageLinkOpens says whether the person can open a page of a workspace, a
+// workspace page or a database row page — with the row page's authority
+// where it is one —, reading nothing more of it.
+func pageLinkOpens(app core.App, principalID, workspaceID, pageID string) (bool, *databaseRowPageAuthority, error) {
 	page, err := authorizePage(app, principalID, pageID, permissionWorkspaceRead)
 	if err == nil {
-		if page.Workspace.WorkspaceID != current.Workspace.WorkspaceID {
-			return false, false, nil
-		}
-		trashed, err := pageInTrashPath(app, pageID)
-		return err == nil, trashed, err
+		return page.Workspace.WorkspaceID == workspaceID, nil, nil
 	}
 	if !isPermissionDenied(err) {
-		return false, false, err
+		return false, nil, err
 	}
 	row, err := authorizeDatabaseRowPage(app, principalID, pageID, permissionWorkspaceRead)
 	if isPermissionDenied(err) || errors.Is(err, errDatabaseRowPageNotFound) {
-		return false, false, nil
+		return false, nil, nil
 	}
 	if err != nil {
-		return false, false, err
+		return false, nil, err
 	}
-	return row.WorkspaceID == current.Workspace.WorkspaceID, row.TrashedAt != 0, nil
+	return row.WorkspaceID == workspaceID, &row, nil
 }
 
 func resolvePageLinkPage(app core.App, principalID string, current pageAuthorization, pageID string) (pageLinkTarget, error) {
@@ -170,11 +185,10 @@ func resolvePageLinkPage(app core.App, principalID string, current pageAuthoriza
 	return target, nil
 }
 
-func resolvePageLinkDatabase(app core.App, principalID string, current pageAuthorization, containerID string) (pageLinkTarget, error) {
-	container := struct {
-		PageID  string `db:"page_id"`
-		BlockID string `db:"block_id"`
-	}{}
+// pageLinkDatabasePlace is the page and the block holding a database a link
+// names, none for one gone to the trash or not there.
+func pageLinkDatabasePlace(app core.App, containerID string) (pageLinkDatabaseHolder, bool, error) {
+	container := pageLinkDatabaseHolder{}
 	err := app.DB().NewQuery(`
 		SELECT [[container]].[[page_id]], [[container]].[[block_id]] FROM {{leafen_database_containers}} AS [[container]]
 		WHERE [[container]].[[id]] = {:containerId}
@@ -184,9 +198,19 @@ func resolvePageLinkDatabase(app core.App, principalID string, current pageAutho
 			)
 	`).Bind(dbx.Params{"containerId": containerID}).One(&container)
 	if errors.Is(err, sql.ErrNoRows) {
-		return pageLinkTarget{}, nil
+		return container, false, nil
 	}
-	if err != nil {
+	return container, err == nil, err
+}
+
+type pageLinkDatabaseHolder struct {
+	PageID  string `db:"page_id"`
+	BlockID string `db:"block_id"`
+}
+
+func resolvePageLinkDatabase(app core.App, principalID string, current pageAuthorization, containerID string) (pageLinkTarget, error) {
+	container, found, err := pageLinkDatabasePlace(app, containerID)
+	if err != nil || !found {
 		return pageLinkTarget{}, err
 	}
 	readable, trashed, err := pageLinkReadable(app, principalID, current, container.PageID)

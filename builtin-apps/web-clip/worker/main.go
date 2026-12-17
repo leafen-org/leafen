@@ -140,7 +140,8 @@ func receive(request leafen.EndpointRequest) (leafen.EndpointAnswer, error) {
 			return leafen.EndpointAnswer{}, err
 		}
 	}
-	page := "/p/" + rowID
+	// The page's address, as Leafen makes one.
+	page := "/pages/" + rowID
 	if origin, _, found := strings.Cut(request.Address, "/app-endpoints/"); found {
 		page = origin + page
 	}

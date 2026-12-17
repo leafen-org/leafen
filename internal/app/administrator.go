@@ -41,7 +41,7 @@ func readAdministratorSetupStatus(event *core.RequestEvent) error {
 		// A restore from a folder at setup names the container's (scheduled_backup_targets.go).
 		status.ContainerFolder = scheduledBackupContainerFolder()
 		// One its start refused says so to the screen waiting on it (restore_start_refused.go).
-		status.RestoreFailed = setupRestoreRefused(event.App.DataDir())
+		status.RestoreFailed, status.RestoreFailedCause = setupRestoreRefused(event.App.DataDir())
 	}
 	if status.CodeRequired {
 		// Opened from outside: what the screen says follows how the server was started (setup_hosting_platform.go) —
@@ -50,8 +50,9 @@ func readAdministratorSetupStatus(event *core.RequestEvent) error {
 		if status.Platform == "" {
 			status.HomeAddress = setupHomeAddress(event.Request)
 		}
-		// Asked only because a container's port mapping hides who comes (setup_same_network.go): its screen says so.
-		status.AddressHidden = requestFromNetwork(event.Request) && setupAddressUnproven(event.App, event.Request)
+		// Opened this way in the server's own network too, it would take the link: a container's port mapping
+		// hides who comes (setup_same_network.go), and its screen says so.
+		status.AddressHidden = setupAddressUnproven(event.App, event.Request)
 	}
 	return event.JSON(http.StatusOK, status)
 }
@@ -77,19 +78,19 @@ func claimAdministrator(event *core.RequestEvent) error {
 	requestContext := event.Request.Context()
 	input := administratorSetupInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the administrator details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the administrator details.", bodyRefusalReason("first administrator", err)))
 	}
 	if !admitFirstSetup(event, input.SetupCode) {
 		return nil
 	}
 	input.Name = strings.TrimSpace(input.Name)
 	if input.Name == "" || utf8.RuneCountInString(input.Name) > maxAuthNameLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the administrator details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the administrator details.", administratorSetupProblem(input)))
 	}
 	if strings.TrimSpace(input.Email) != "" {
 		email, emailOK := normalizeEmailIdentity(input.Email)
 		if !emailOK {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the administrator details.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the administrator details.", administratorSetupProblem(input)))
 		}
 		input.Email = email
 	} else {
@@ -98,13 +99,15 @@ func claimAdministrator(event *core.RequestEvent) error {
 	passwordKnown := input.Password != "" || input.PasswordConfirm != ""
 	if passwordKnown {
 		if !authPasswordAcceptable(input.Password) || input.Password != input.PasswordConfirm {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the administrator details.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the administrator details.", administratorSetupProblem(input)))
 		}
 	} else {
 		// No password to sign in with until the person sets one.
 		input.Password = security.RandomString(48)
 	}
 
+	// Let in, it comes first until answered (write_lane_first_setup.go).
+	defer firstSetup.begin()()
 	// The screen that sent this claim learns it set the server up from the
 	// moment it is (setup_claims.go).
 	claimed := setupClaimsOf(event.App).begin(input.RequestID)

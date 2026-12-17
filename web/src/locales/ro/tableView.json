@@ -175,7 +175,8 @@
     "label": "Afișat de",
     "leafen": "Propriu Leafen",
     "mark": "Aplicație · {{app}}",
-    "unavailable": "O aplicație pe care nu o poți folosi aici"
+    "platformMark": "Aplicație · {{app}}",
+    "unavailable": "Un editor pe care nu-l poți folosi aici"
   },
   "editRowTitle": "Editează titlul pentru {{title}}",
   "editTitle": "Editează",

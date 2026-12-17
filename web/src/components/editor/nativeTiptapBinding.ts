@@ -3,12 +3,10 @@ import type { Mark, Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import * as Y from "yjs";
-import { BLOCK_TEXT_ROOT_PREFIX, localEditorOrigin } from "@/lib/blockTextEditing";
+import { BLOCK_TEXT_ROOT_PREFIX, localEditorOrigin, textsAfterLeavingBlocks } from "@/lib/blockTextEditing";
 import { blockRichText, showsTextAhead } from "@/lib/blockTextAhead";
 import { textHoldsEmbeds, textIndexAt, textOffsetAt } from "@/lib/collaborationCrdtCodec";
-import {
-  emptyPiecesBefore, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt, pmOffsetPastEmptyPieces,
-} from "./nativeTiptapInline";
+import { emptyPiecesBefore, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt, pmOffsetPastEmptyPieces } from "./nativeTiptapInline";
 import { reconcileNativeTiptapProjection } from "./nativeTiptapProjection";
 import { nativeTiptapTextFields, type NativeTextField } from "./nativeTiptapTextFields";
 import { createNativeCompositionText, keepCompositionCaret } from "./nativeTiptapCompositionText";
@@ -226,7 +224,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
       return;
     }
     if (selection && !composition) selection = { anchor: settledPoint(selection.anchor, transaction), head: settledPoint(selection.head, transaction) };
-    projectTexts(changedTypes);
+    if (!leavingTexts(transaction, changedTypes)) projectTexts(changedTypes);
   }
 
   function settledPoint(point: RelativePoint, transaction: Y.Transaction): RelativePoint {
@@ -273,6 +271,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
   const writeWords = (id: string, nativeId: string, before: Node | undefined, after: Node) =>
     writeNativeWords(options.document, composition, id, nativeId, before, after);
   const wordsShown = wordsShownTracker(doc => projectedBlocks(doc, resolveId));
+  const leavingTexts = textsAfterLeavingBlocks(types => projectTexts(types));
 
   function projectTexts(changedTypes: ReadonlySet<unknown>, local = false) {
     if (!view) return;

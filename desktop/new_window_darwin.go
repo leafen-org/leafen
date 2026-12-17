@@ -53,6 +53,14 @@ func leafenNewWindowKind(address *C.char) C.int {
 	return C.int(kind)
 }
 
+// leafenPageLeaves tells the window whether one of the app's pages going to
+// an address by itself leaves the app (pageLeavesApp).
+//
+//export leafenPageLeaves
+func leafenPageLeaves(address *C.char) C.bool {
+	return C.bool(pageLeavesApp(C.GoString(address)))
+}
+
 // leafenOpenNewWindow opens an address outside the app or one of its pages
 // in the browser after the window's main thread has gone on, and tells what
 // it is.

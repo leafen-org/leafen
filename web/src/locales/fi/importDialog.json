@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion ei enää hyväksy tämän yhteyden valtuutta. Lisää uusi.",
   "notionUnreachable": "Notioniin ei saatu yhteyttä. Tarkista, että tämä palvelin saa internetyhteyden, ja yritä uudelleen.",
   "notionLimited": "Notion pyysi odottamaan: liian monta pyyntöä juuri nyt. Yritä uudelleen hetken kuluttua.",
+  "notionLimitedWithWait": "Notion pyysi odottamaan: liian monta pyyntöä tällä hetkellä.",
+  "notionBlocked": "Notion on estänyt tämän yhteyden API-käytön, eikä uudelleen yrittäminen poista estoa. Ota yhteyttä Notionin tukeen.",
   "notionFailed": "Notion ei vastannut pyyntöön. Yritä uudelleen hetken kuluttua.",
   "cantScanRoots": "Notionin juurikohteiden skannaaminen epäonnistui.",
   "fileRetryFinished": "Tiedostojen kopioinnin uudelleenyritys valmis: {{copied}} kopioitu, {{skipped}} ohitettu.",
@@ -496,7 +498,7 @@
     "leafenCard": "Palauta Leafenistä viety arkisto",
     "subtitle": "Tuo tietosi Leafeniin tiedostoista tai muista sovelluksista",
     "toolsTitle": "Tuo muista työkaluista",
-    "toolsDescription": "Sovellukset siirtävät sisältöä muista työkaluista"
+    "toolsDescription": "Sivuliitännäiset siirtävät sisältöä muista työkaluista"
   },
   "kindWindow": {
     "title": "Tuo {{name}} Leafeniin",
@@ -563,7 +565,16 @@
     "toolAgain": "Jos haluat tuoda uudelleen, avaa {{name}}-kortti kohdasta ”Tuo muista työkaluista”.",
     "peopleKept_one": "{{count}} Notion-henkilö säilytti Notion-nimensä. Yhdistä hänet jäseneen kohdassa Asetukset → Henkilöt → Tuodut henkilöt.",
     "peopleKept_other": "{{count}} Notion-henkilöä säilytti Notion-nimensä. Yhdistä heidät jäseniin kohdassa Asetukset → Henkilöt → Tuodut henkilöt.",
-    "peopleKeptOpen": "Avaa tuodut henkilöt"
+    "peopleKeptOpen": "Avaa tuodut henkilöt",
+    "peopleNotInvited_one": "{{count}} Notion-henkilö jäi vielä kutsumatta, koska odottavia kutsuja on liikaa, ja säilytti Notion-nimensä. Kun kutsutut liittyvät, odottavat kutsut perutaan tai ylläpitäjä luo hänelle käyttäjätilin, uudelleen tuominen kutsuu hänet.",
+    "peopleNotInvited_other": "{{count}} Notion-henkilöä jäi vielä kutsumatta, koska odottavia kutsuja on liikaa, ja he säilyttivät Notion-nimensä. Kun kutsutut liittyvät, odottavat kutsut perutaan tai ylläpitäjä luo heille käyttäjätilit, uudelleen tuominen kutsuu loput.",
+    "peopleNotInvitedOpen": "Näytä odottavat kutsut",
+    "peopleMailLater_one": "{{count}} kutsuttu Notion-henkilö saa kutsusähköpostin myöhemmin, noin {{time}}. Jotta tavoitat hänet aiemmin, kopioi hänen kutsulinkkinsä kohdasta Asetukset → Henkilöt.",
+    "peopleMailLater_other": "{{count}} kutsuttua Notion-henkilöä saa kutsusähköpostin myöhemmin yksi kerrallaan, viimeinen noin {{time}}. Jotta tavoitat heidät aiemmin, kopioi heidän kutsulinkkinsä kohdasta Asetukset → Henkilöt.",
+    "peopleMailUnsent_one": "{{count}} kutsuttu Notion-henkilö ei saanut kutsusähköpostia. Kopioi hänen kutsulinkkinsä kohdasta Asetukset → Henkilöt ja välitä se eteenpäin.",
+    "peopleMailUnsent_other": "{{count}} kutsuttua Notion-henkilöä ei saanut kutsusähköpostia. Kopioi heidän kutsulinkkinsä kohdasta Asetukset → Henkilöt ja välitä ne eteenpäin.",
+    "peopleInviteRefused_one": "{{count}} Notion-henkilön pääsy työtilaan evättiin tämän palvelimen tai hänen organisaationsa sääntöjen vuoksi. Kun ylläpitäjä muuttaa niitä, uudelleen tuominen kutsuu hänet.",
+    "peopleInviteRefused_other": "{{count}} Notion-henkilön pääsy työtilaan evättiin tämän palvelimen tai heidän organisaationsa sääntöjen vuoksi. Kun ylläpitäjä muuttaa niitä, uudelleen tuominen kutsuu heidät."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "melkein valmis",
     "leftAbout": "Noin {{time}} jäljellä",
     "leftAlmostDone": "Melkein valmis",
+    "notionWaiting": "Notion pyysi Leafeniä odottamaan toistaiseksi. Se jatkuu itsestään noin {{time}} kuluttua.",
+    "notionWaitingShort": "Notion pyysi Leafeniä odottamaan toistaiseksi. Se jatkuu itsestään pian.",
     "durationHours_one": "{{count}} tunti",
     "durationHours_other": "{{count}} tuntia",
     "durationMinutes_one": "{{count}} minuutti",
@@ -732,6 +745,7 @@
     "open": "Avaa tuotu sivu",
     "failure": {
       "provider": "Notion hylkäsi pyynnön tai ei vastannut siihen. Yritä uudelleen hetken kuluttua.",
+      "providerBlocked": "Notion on estänyt tämän yhteyden API-käytön, eikä uudelleen yrittäminen poista estoa. Kun Notionin tuki poistaa eston, yritä uudelleen; jo siirretty pysyy ennallaan.",
       "tokenRejected": "Notion ei enää hyväksy yhteyden valtuutta. Kopioi integraation valtuus uudelleen (tai luo uusi), yhdistä se ja yritä sitten uudelleen. Jo siirretyt asiat pysyvät.",
       "connection": "Notion-yhteyttä ei voi käyttää: integraatio poistettiin tai sen valtuus vaihtui. Yhdistä se uudelleen ja yritä sitten uudelleen.",
       "scope": "Notion ei antanut yhteyden lukea valitsemiasi sivuja. Jaa ne uudelleen integraation kanssa ja yritä sitten uudelleen.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Siirrä kohteesta {{name}}",
     "stagingName": "Siirretään kohteesta {{name}}",
-    "bundleRefused": "Paketin tuonti epäonnistui. Yritä luoda se uudelleen sovelluksessa.",
-    "bundleRefusedWhy": "Paketin tuonti epäonnistui – {{detail}}. Korjaa se sovelluksessa ja luo se uudelleen.",
-    "bundleUnreadable": "Sovelluksen luoman paketin lukeminen epäonnistui. Yritä luoda se uudelleen sovelluksessa.",
-    "bundleNotFitting": "Leafen ei voi tuoda joitakin sovelluksen luoman paketin osia. Luo se uudelleen sovelluksessa, ja jos siitä ei ole apua, kerro asiasta sovelluksen tekijälle.",
+    "bundleRefused": "Paketin tuonti epäonnistui. Yritä luoda se uudelleen liitännäisessä.",
+    "bundleRefusedWhy": "Paketin tuonti epäonnistui – {{detail}}. Korjaa se liitännäisessä ja luo se uudelleen.",
+    "bundleUnreadable": "Liitännäisen tekemää pakettitiedostoa ei voitu lukea. Yritä luoda se uudelleen liitännäisessä.",
+    "bundleNotFitting": "Leafen ei voi tuoda joitakin liitännäisen tekemän paketin osia. Luo se uudelleen liitännäisessä, ja jos siitä ei ole apua, kerro liitännäisen tekijälle.",
     "bundleStopped": "Leafen pysähtyi pakettia tuotaessa. Yritä uudelleen.",
     "chooseRoot": "Valitse siirrettävä ylätason sivu",
     "again": "Tuodaan uudelleen uudesta paketista",
     "againLead": "Suorittaa edellisen suunnitelman uudelleen: uudet asiat tuodaan, kohteessa {{name}} muuttuneet päivitetään ja tässä työtilassa tekemäsi muutokset säilyvät.",
     "earlier": "Olet aiemmin siirtänyt tästä työkalusta sisältöä tähän työtilaan. Saman sisällön siirtäminen uudelleen jatkaa kyseistä tuontia; muu sisältö siirretään erikseen.",
     "earlierFailed": "Tästä työkalusta aiemmin siirrettyjen kohteiden lataaminen epäonnistui.",
+    "driveVaults": "Obsidian-holvit Drivessäsi",
+    "driveVaultsFailed": "Ei voitu ladata Drivessäsi olevia holveja",
+    "driveVaultsUnread_one": "Drivessäsi olevan {{count}} holvin lukeminen epäonnistui",
+    "driveVaultsUnread_other": "Drivessäsi olevan {{count}} holvin lukeminen epäonnistui",
+    "driveVaultGetting": "Noudetaan {{name}}-holvi Drivestäsi…",
+    "driveVaultFailed": "Holvin {{name}} noutaminen Drivestäsi epäonnistui. Valitse se uudelleen ja yritä uudelleen.",
     "staging": {
       "place": "Luodaan paikkaa tuontia varten",
       "upload": "Lähetetään pakettia",
       "import": "Tarkistetaan ja tuodaan pakettia"
     },
     "stagingLead": "Kun se valmistuu, näkyviin tulee luonnos siitä, mikä siirtyy. Tämä paikka poistetaan, kun tuonti on valmis.",
-    "findTitle": "Etsi lisää sovelluksia",
-    "findMore": "Sovellukset, joista voi siirtää sisältöä",
-    "findFirst": "Sovellukset, joista voi siirtää sisältöä, kuten Obsidianista",
+    "findTitle": "Hae lisää liitännäisiä",
+    "findMore": "Liitännäiset, jotka siirtävät sisältöä muista työkaluista",
+    "findFirst": "Liitännäiset, jotka siirtävät sisältöä työkaluista kuten Obsidianista",
     "scanning": "Luetaan {{name}}-pakettia…",
     "scanContinues": "Voit sulkea tämän ikkunan. Leafen jatkaa {{name}}-paketin lukemista; avaa se uudelleen, niin näet, mitä siirretään.",
-    "scanFailed": "Paketin lukeminen pysähtyi. Lähetä se uudelleen sovelluksesta.",
+    "scanFailed": "Paketin lukeminen pysähtyi. Lähetä se uudelleen liitännäisestä.",
     "draftLead": "Siirtää kaiken sellaisenaan kohteesta {{name}}. Tarkista, mitä siirretään ja mihin se menee.",
     "filesSkipped_one": "{{count}} tiedostoa ei voitu siirtää.",
     "filesSkipped_other": "{{count}} tiedostoa ei voitu siirtää.",
@@ -868,7 +888,7 @@
       "finish": "viimeistellään mallit ja rivien historia"
     },
     "failure": {
-      "file": "Kohteesta {{name}} tullutta tiedostoa ei voitu kopioida. Yritä uudelleen; jos se epäonnistuu jatkuvasti, jätä tiedosto pois ja lähetä se uudelleen sovelluksesta.",
+      "file": "Kohteen {{name}} tiedostoa ei voitu kopioida. Yritä uudelleen; jos se epäonnistuu toistuvasti, jätä tiedosto pois ja lähetä se uudelleen liitännäisestä.",
       "people": "Kohteen {{name}} henkilöiden yhdistäminen jäseniin pysäytettiin. Yritä uudelleen kohdasta Asetukset → Tuo."
     }
   },

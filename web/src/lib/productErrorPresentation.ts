@@ -31,7 +31,7 @@ import {
 } from "@/lib/productErrorStorageMeaning";
 import { moveRefusalClass, type MoveRefusalClass } from "@/lib/productErrorMoveMeaning";
 import { optionRefusalClass, type OptionRefusalClass } from "@/lib/productErrorOptionMeaning";
-import { heldRefusalClass, type HeldRefusalClass } from "@/lib/productErrorHeldMeaning";
+import { heldRefusalClass, isHeldRefusal, type HeldRefusalClass } from "@/lib/productErrorHeldMeaning";
 import { samlRefusalClass, type SAMLRefusalClass } from "@/lib/productErrorSAMLClass";
 import { meaningFor } from "@/lib/productErrorClassMeaning";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
@@ -325,7 +325,7 @@ function failureClass(
 // service failure, with a reference).
 const CORRECTABLE = new Set<FailureClass>([
   "organization-policy-blocked", "organization-dlp-blocked", "workspace-import-file-refused", "workspace-import-target-not-fresh",
-  "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "server-disk-low", "address-not-leafen",
+  "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "server-disk-low", "address-not-leafen",
   "invalid-credentials", "current-password-invalid", "mfa-code-invalid", "recovery-code-invalid", "expired-auth", "account-deactivated", "sign-in-request-ended", "email-not-verified",
   "device-code-invalid", "setup-code-invalid", "setup-code-required", "organization-sso-required", "organization-password-two-step", "auth-session-capacity",
   "saml-provider-not-found", "saml-configuration-invalid",
@@ -369,7 +369,7 @@ function presentationWithReference(
   const found = administrator ?? meaningFor(classification, spec, recovery);
   // A limit says the wait its refusal named, not "a moment" (lib/retryWait.ts); the disk, too full or too small,
   // what the server said of it to whoever asked (lib/serverDiskRefusal.ts).
-  const limited = classification === "rate-limited" ? limitWithWait(errorField(error, "retryAfter"), productErrorWords()) : null;
+  const limited = classification === "rate-limited" ? limitWithWait(errorField(error, "retryAfter"), productErrorWords(), identity.code === authErrorCodes.personCheckWait) : null;
   const meaning = limited ? { ...found, cause: limited.cause, nextAction: limited.wait } : withServerDiskWords(found, error);
   // No screen shows the diagnosis: what went wrong and what to do, the
   // reference under it (the sign-in screen 2026-10-28, every screen 2026-11-04)
@@ -398,7 +398,10 @@ export function productErrorPresentation(
   if (error instanceof LocalizedError) return readerWordsPresentation(error.message, contextKey, "");
   const spec = PRODUCT_ERROR_CONTEXTS[contextKey];
   const identity = errorIdentity(error);
-  const reference = logProductError(spec.level, spec.logOperation, error, {
+  // A refusal held till its person acts — restores, unlocks, takes the
+  // server's copy, or lets a later change elsewhere stand — is said to them
+  // as that: a warning, whatever its context logs a failure as.
+  const reference = logProductError(isHeldRefusal(error) ? "warn" : spec.level, spec.logOperation, error, {
     ...(identity.code ? { errorCode: identity.code, causeCode: identity.code } : {}),
     ...(identity.status === null ? {} : { status: identity.status }),
     causeStage: contextKey,
@@ -450,8 +453,8 @@ export function productErrorKnownCause(code: string, contextKey: ProductErrorCon
 // failure, it says these instead (a move's, 2026-11-10), a restored server's too.
 const REFUSAL_REASONS = new Set<FailureClass>([
   "row-move-denied", "page-locked", "page-busy", "database-locked", "database-locked-not-unlockable", "denied",
-  "page-in-trash", "database-item-in-trash", "other-workspace", "destination-read-only", "option-name-comma", "option-name-taken", "options-in-use",
-  "server-restored",
+  "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "other-workspace", "destination-read-only", "option-name-comma", "option-name-taken",
+  "options-in-use", "server-restored",
 ]);
 
 /** Why the server refused, as its screens say it, or "" when it named no reason to act on. */

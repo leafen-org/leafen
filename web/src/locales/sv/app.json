@@ -2,6 +2,7 @@
   "loading": "Läser in",
   "startingOnDevice": "Startar Leafen på den här enheten …",
   "updatingOnDevice": "Uppdaterar Leafen på den här enheten …",
+  "waitingOnDevice": "Väntar på att ett annat program ska bli klar med Leafens data …",
   "keychainAsking": "macOS frågar om Leafen får använda din nyckelring. Svara där för att fortsätta.",
   "appUpdate": {
     "ready": "Leafen {{version}} är klar. Den börjar gälla när du startar om appen.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} har kommit. Leafen som öppnats från sin skivavbild eller från nedladdningen kan inte uppdatera sig själv: flytta den till Program och öppna den igen.",
     "insideZip": "Leafen {{version}} har släppts. Leafen som öppnats inifrån sin zip-fil kan inte uppdatera sig själv: extrahera zip-filen och öppna sedan Leafen från den extraherade mappen.",
     "folderLocked": "Leafen {{version}} har kommit. Den här användaren kan inte ändra mappen som Leafen ligger i, så ladda ner den nya versionen och ersätt den.",
+    "update": "Uppdatera",
+    "serverNewer": "Den här servern kör Leafen {{version}}. Uppdatera appen så att du kan använda serverns nya funktioner och länkar.",
+    "serverNewerHere": "Den här servern kör Leafen {{version}}, som är nyare än den här appen. När du uppdaterar appen kan den här adressen öppnas.",
+    "serverNewerNone": "Den här servern kör Leafen {{version}}. Det finns ingen nyare version av den här appen ännu.",
     "dismiss": "Avvisa"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Här ansluter Leafen endast till en säker adress (https://), så den kan inte nå {{host}}. Ange serverns https-adress.",
         "otherServer": "{{host}} är en annan Leafen-server. Ange den nya adressen för den här.",
         "unproven": "{{host}} visade inte att det är den här servern, så den här fliken skickade inget dit. Kontrollera adressen med en administratör.",
+        "locked": "Ändringar som är låsta med din lösenfras på den här enheten kan inte följa med till {{host}}. Lås upp dem först för att ta med dem, eller tryck igen för att fortsätta utan dem.",
+        "services": "Filer som har ändrats offline i den här webbläsaren finns inte på servern än. De stannar på den här adressen och kan inte följa med till {{host}}. Tryck igen för att fortsätta utan dem.",
         "unsent": "En del av den här flikens ändringar har inte nått {{host}} ännu. Försök igen; tills dess stannar de i den här fliken.",
         "failed": "Det gick inte att öppna den här sidan på {{host}}. Försök igen."
       }

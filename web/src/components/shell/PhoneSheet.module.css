@@ -90,7 +90,8 @@
 }
 
 /* A short list (PhoneSheetMenu) goes over a darker shade, the same
-   on both phones and in dark. */
+   on both phones and in dark; so does a window in a wider touch screen's
+   middle (PhoneSheet `windowed`, DatabaseTouchMenuWindow). */
 .shade.menuShade {
   background: rgba(15, 15, 15, 0.6);
 }
@@ -124,10 +125,11 @@
 }
 
 @keyframes rise { from { transform: translateY(24px); opacity: 0.6; } } @keyframes riseWhole { from { height: 0; } }
-.sheet[data-phone-sheet="full"]:not([data-sheet-window]) { animation: riseWhole 500ms cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet[data-phone-sheet="full"]:not([data-sheet-window]) { animation: none; }
+.sheet[data-phone-sheet="full"][data-rises]:not([data-sheet-window]) { animation: riseWhole 500ms cubic-bezier(0.32, 0.72, 0, 1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet:not([data-sheet-window]), .sheet[data-phone-sheet="full"]:not([data-sheet-window]) { animation: none; }
+  .sheet:not([data-sheet-window]), .sheet[data-phone-sheet="full"][data-rises]:not([data-sheet-window]) { animation: none; }
   .sheet[data-phone-sheet="half"] { transition: none; }
 }
 
@@ -282,6 +284,12 @@
 .sheet[data-phone-sheet="screen"] .head {
   box-sizing: content-box;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+/* As a window of its own in a wider touch screen's middle (PhoneSheetWindow.module.css) its head is the
+   window's 44px, the line inside it, what it holds 4px under it. */
+.sheet[data-phone-sheet="screen"][data-sheet-window] .head {
+  box-sizing: border-box;
 }
 
 .sheet[data-phone-sheet="screen"] .body,

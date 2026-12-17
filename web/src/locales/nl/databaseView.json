@@ -45,7 +45,7 @@
     "send_email": "E-mail versturen",
     "send_webhook": "Webhook sturen",
     "send_slack": "Slack-melding verzenden naar…",
-    "run_app_action": "App-actie uitvoeren"
+    "run_app_action": "Een app-actie uitvoeren"
   },
   "actionHeadings": {
     "open": "{{target}} openen",
@@ -150,7 +150,7 @@
     "send_email": "e-mail versturen",
     "send_webhook": "stuur een webhook",
     "send_slack": "Slack-bericht versturen",
-    "run_app_action": "app-actie uitvoeren",
+    "run_app_action": "een app-actie uitvoeren",
     "editThisPage": "Deze pagina bewerken",
     "archivePages": "pagina's archiveren",
     "setPageIcon": "het paginapictogram bewerken"
@@ -165,6 +165,10 @@
     "webhooks_off": "Webhooks van automatiseringen zijn uitgeschakeld in de instellingen van deze workspace. Schakel ze in en schakel de automatisering daarna weer in.",
     "email_off": "Deze server verstuurt nog geen e-mail. Een beheerder stelt de mail in bij Serverbeheer → E-mailbezorging, of laat de e-mailstap weg; zet dit daarna weer aan.",
     "unknown": "De automatisering is na een fout gestopt. Open deze om de fout te controleren en schakel de automatisering daarna weer in."
+  },
+  "automationPausedReasonAt": {
+    "action": "Actie {{number}} kan niet worden uitgevoerd. Herstel de actie en schakel de automatisering daarna weer in.",
+    "delivery": "De melding, e-mail of webhook van actie {{number}} kon na meerdere pogingen niet worden verzonden. Controleer waar deze naartoe gaat en schakel de automatisering daarna weer in."
   },
   "automationSaveFailed": "Kan de automatisering niet opslaan",
   "automationTrigger": "Trigger",

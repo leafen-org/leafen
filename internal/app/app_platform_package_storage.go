@@ -1,13 +1,18 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
+	"path"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem/blob"
 )
 
 // An app's files are kept in the server's file storage by their SHA-256, as
@@ -34,14 +39,23 @@ func appPackageFileKey(sha string) string {
 }
 
 // keepAppPackageFiles puts a package's files into the file storage, those
-// not kept already, from memory or from where they were spooled.
-func keepAppPackageFiles(app core.App, files []appPackageFile) error {
+// not kept already, from memory, from where they were spooled or from the
+// executable that holds them: written once, never copied on the way. Once
+// ctx ends it goes no further, and the file it was writing isn't kept: the
+// storage writes under ctx, as it keeps what it was given of a file whose
+// reading failed unless its own context ended, and a file cut short under
+// its fingerprint would be taken as kept from then on.
+func keepAppPackageFiles(ctx context.Context, app core.App, files []appPackageFile) error {
 	fsys, err := app.NewFilesystem()
 	if err != nil {
 		return err
 	}
 	defer fsys.Close()
+	fsys.SetContext(ctx)
 	for _, file := range files {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		key := appPackageFileKey(file.SHA256)
 		if exists, err := fsys.Exists(key); err != nil {
 			return err
@@ -58,11 +72,37 @@ func keepAppPackageFiles(app core.App, files []appPackageFile) error {
 			}
 			continue
 		}
+		if file.Source != nil {
+			held := &filesystem.File{Reader: appSourceFileReader{source: file.Source, name: file.SourceName}, OriginalName: path.Base(file.Path), Size: file.Size}
+			if err := fsys.UploadFile(held, key); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := fsys.Upload(file.Data, key); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// appSourceFileReader reads a file of an fs.FS for the file storage, which
+// looks at its start for its type and then goes back to read it whole.
+type appSourceFileReader struct {
+	source fs.FS
+	name   string
+}
+
+func (reader appSourceFileReader) Open() (io.ReadSeekCloser, error) {
+	file, err := reader.source.Open(reader.name)
+	if err != nil {
+		return nil, err
+	}
+	if seekable, ok := file.(io.ReadSeekCloser); ok {
+		return seekable, nil
+	}
+	_ = file.Close()
+	return nil, fmt.Errorf("%s can't be read from its start again: %w", reader.name, errors.ErrUnsupported)
 }
 
 // storedAppPackageFile is a kept file's row: its bytes when the row holds
@@ -98,7 +138,7 @@ func loadAppPackageFile(app core.App, packageHash, path string) ([]byte, error) 
 		return nil, err
 	}
 	defer fsys.Close()
-	reader, err := fsys.GetReader(appPackageFileKey(file.SHA256))
+	reader, err := readAppPackageFileBack(app, fsys, file)
 	if err != nil {
 		return nil, err
 	}
@@ -120,10 +160,29 @@ func openAppPackageFile(app core.App, file storedAppPackageFile) (*filesystem.Sy
 	if err != nil {
 		return nil, nil, err
 	}
-	reader, err := fsys.GetReader(appPackageFileKey(file.SHA256))
+	reader, err := readAppPackageFileBack(app, fsys, file)
 	if err != nil {
 		_ = fsys.Close()
 		return nil, nil, err
 	}
 	return fsys, reader, nil
+}
+
+// putBackAppPackageFile puts a file the storage lacks back from the
+// executable, where it holds it (app_platform_files_back.go); nil in a build
+// without apps.
+var putBackAppPackageFile func(app core.App, digest string) error
+
+// readAppPackageFileBack opens a kept file, put back first where the storage
+// lacks it.
+func readAppPackageFileBack(app core.App, fsys *filesystem.System, file storedAppPackageFile) (*blob.Reader, error) {
+	key := appPackageFileKey(file.SHA256)
+	reader, err := fsys.GetReader(key)
+	if !errors.Is(err, filesystem.ErrNotFound) || putBackAppPackageFile == nil {
+		return reader, err
+	}
+	if backErr := putBackAppPackageFile(app, file.SHA256); backErr != nil {
+		return nil, err
+	}
+	return fsys.GetReader(key)
 }

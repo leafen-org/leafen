@@ -81,7 +81,7 @@ func (runner *productFileMaintenanceRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "file maintenance runner", runner.done, runner.run)
 }
 
 func (runner *productFileMaintenanceRunner) Shutdown(ctx context.Context) error {

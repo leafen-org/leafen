@@ -77,6 +77,17 @@ const noteRouted = () => {
   routed.address = addressNow();
   queueMicrotask(() => { routed.state = window.history.state; });
 };
+
+/**
+ * Gives the step the tab shows another address, in place and quietly — the
+ * screen on it is the same and no route changed (an old address taken on to
+ * the app's, a comment named or let go): the step a question brings back
+ * (historyMoveHeld) has the address it has now.
+ */
+export function replaceShownAddress(address: string): void {
+  window.history.replaceState(window.history.state, "", address);
+  noteRouted();
+}
 if (typeof window !== "undefined") {
   routed.address = addressNow();
   routed.state = window.history.state;

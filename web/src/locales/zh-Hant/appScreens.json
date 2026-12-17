@@ -56,11 +56,24 @@
       "no-such-request": "找不到此要求",
       "only-its-approver-decides-it": "只有其核准者可以決定",
       "it-was-already-decided": "此要求已作出決定"
-    }
+    },
+    "showMore": "顯示更多內容",
+    "seeDecided": "在「核准要求」資料庫中查看已決定的要求"
   },
   "mail": {
     "title": "郵件",
     "inbox": "收件匣",
+    "folder": "資料夾",
+    "folders": {
+      "flagged": "已加星號",
+      "important": "重要",
+      "sent": "已傳送",
+      "drafts": "草稿",
+      "all": "所有郵件",
+      "archive": "封存",
+      "junk": "垃圾郵件",
+      "trash": "垃圾桶"
+    },
     "compose": "新增訊息",
     "refresh": "重新整理",
     "account": "切換帳號",
@@ -88,22 +101,26 @@
     "subject": "主旨",
     "body": "訊息",
     "from": "寄件者",
+    "toWho": "收件者：{{names}}",
     "toLine": "發送至",
     "ccLine": "副本",
     "noSubject": "（無主旨）",
     "empty": "你的收件匣為空白。",
+    "emptyFolder": "此資料夾中沒有郵件。",
     "pick": "選擇要讀取的訊息。",
-    "tooLong": "此訊息超過此應用程式單次傳送的 {{limit}} KB 上限。請縮短內容，或分成多次傳送。",
+    "tooLong": "此訊息超過此外掛程式一次可傳送的 {{limit}} KB。請縮短內容或分成多次傳送。",
     "nearlyLong": "此訊息為 {{kb}} KB，已接近此應用程式單次傳送的 {{limit}} KB 上限。",
     "loading": "載入中…",
     "sent": "已傳送。",
+    "notKept": "無法在你的「寄件備份」資料夾中保留副本。",
     "sending": "傳送中…",
     "attachments": "附件",
     "truncated": "此訊息過大，僅顯示開頭部分。",
     "total_other": "{{count}} 封中的最新一封",
+    "unopenable_other": "由於名稱問題，有 {{count}} 個資料夾無法在此開啟——請在郵件程式中重新命名，即可查看。",
     "unread": "未讀",
     "attachment": "有附件",
-    "off": "管理員在此應用程式的設定中開啟「允許使用者將帳號資訊提供給此應用程式」後，你就能連接。",
+    "off": "管理員在外掛程式設定中開啟「允許人員將憑證提供給此外掛程式」後，你就能連接。",
     "connectTitle": "公司郵件",
     "connectLead": "請在 Leafen 視窗輸入你在組織郵件伺服器上的帳號：Leafen 會將其加密儲存，且僅用於讀取和傳送你的郵件。此應用程式看不到這個帳號。",
     "connect": "連接郵件帳號",
@@ -115,7 +132,8 @@
       "server": "郵件伺服器的回應不如預期。請稍後重新嘗試。",
       "input": "請檢查收件者和主旨。",
       "recipients": "郵件伺服器未接受收件者。請檢查地址，或若伺服器限制單封郵件可傳送的對象數量，請分批傳送。",
-      "declined": "未傳送。"
+      "declined": "未傳送。",
+      "folder": "無法開啟此資料夾。可能已重新命名或移除。目前顯示收件匣。"
     }
   },
   "vault": {
@@ -147,7 +165,7 @@
     "resetWarning": "金庫中的所有內容都會被永久刪除。只有在你忘記主密碼時才使用此功能。",
     "resetConfirm": "刪除",
     "keep": "保留",
-    "footnote": "如果 Bitwarden 的應用程式無法連線，須在伺服器管理 → 應用程式目錄 → 金庫的使用量中開啟「不登入即可開啟」。伺服器管理員可以將其開啟。",
+    "footnote": "如果 Bitwarden 的應用程式無法連接，必須在伺服器管理 → 應用程式 → 已安裝 → 保險庫的使用情形中開啟「不需登入即可開啟」。伺服器管理員可以開啟此選項。",
     "loading": "載入中…",
     "noOrganization": "金庫是在組織內使用；請從組織的其中一個工作空間開啟。",
     "shared": "共用金庫",
@@ -197,7 +215,7 @@
       "that-email-has-a-vault-here-choose-another": "此電子郵件地址已有金庫；請選擇其他電子郵件地址",
       "that-email-is-someone-else-s-in-leafen-use-your": "此電子郵件地址在 Leafen 中屬於其他人；請使用你自己的電子郵件地址",
       "you-have-no-vault-here": "你在此沒有金庫",
-      "open-the-vault-app-in-an-organization": "在組織中開啟 Vault 應用程式",
+      "open-the-vault-app-in-an-organization": "在組織中打開 Vault 外掛程式",
       "only-the-organization-s-owners-and-people-admins": "只有組織擁有者和人員管理員能看到組織的共用金庫",
       "make-your-vault-from-your-bitwarden-app-first": "請先在 Bitwarden 應用程式中建立你的金庫",
       "that-shared-vault-isn-t-here": "此共用金庫不在這裡",
@@ -207,14 +225,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "待同步的人員過多，無法即時處理；將由排定的工作接手",
       "the-organization-s-groups-couldn-t-be-read": "無法讀取組織的群組",
       "the-groups-people-couldn-t-be-read": "無法讀取群組中的人員",
-      "the-app-s-people-couldn-t-be-read": "無法讀取應用程式的人員"
+      "the-app-s-people-couldn-t-be-read": "無法讀取此外掛程式的人員"
     }
   },
   "web-clip": {
     "title": "網頁剪輯",
     "lead": "剪輯工具送來的網頁會保留為你自己「網頁剪輯」資料庫中的頁面。再次傳送相同網址會建立新頁面。",
     "connect": "連接剪輯工具",
-    "stepPassword": "請在 Leafen「應用程式」頁面的「應用程式密碼」中，為這個應用程式建立密碼。",
+    "stepPassword": "在 Leafen 的「頁面外掛程式」頁面中，於「應用程式密碼」下方為此外掛程式建立密碼。",
     "openApps": "建立應用程式密碼",
     "stepAddress": "請將此輸入為剪輯工具的 Webhook 網址。",
     "stepHeader": "將它新增為 Authorization 標頭，並以你建立的密碼取代〈應用程式密碼〉。",
@@ -302,7 +320,7 @@
     "obsidianSteps": {
       "item1": "從 Obsidian 的社群外掛程式安裝 Remotely Save，並選擇 WebDAV 作為遠端服務。",
       "item2": "將下方地址填入伺服器地址，使用者名稱和密碼填入應用程式密碼，驗證類型選 basic，深度選「僅支援深度 1」。",
-      "item3": "檢查連線並同步：「我的檔案」中會出現以儲存庫命名的資料夾。代理程式會使用此應用程式的工具尋找並讀取其中的筆記。"
+      "item3": "檢查連接與同步：以儲存庫命名的資料夾會出現在「我的檔案」中。代理程式會透過此外掛程式的工具尋找並讀取其中的筆記。"
     },
     "rcloneTitle": "rclone",
     "rclone": "將 WebDAV 遠端的 vendor 設為 rclone。Leafen 會保留檔案時間，因此同步時只會移動有變更的檔案。"
@@ -374,7 +392,9 @@
     "markdownLead": "如為 Obsidian 儲存庫，請將儲存庫資料夾壓縮成 ZIP 後選擇該檔案。如使用其他工具，請先將筆記匯出為 Markdown（Bear：匯出筆記 › Markdown 或 TextBundle；Joplin：匯出 › MD；Craft：匯出 › Markdown；Roam：全部匯出 › Markdown），再將資料夾壓縮成 ZIP 後選擇該檔案。",
     "markdownReading": "正在讀取筆記… {{done}} / {{total}}",
     "markdownAgain": "這份匯出檔先前已移轉過：只會帶入之後變更的內容。",
+    "obsidianAgain": "先前曾將此儲藏庫移至此處：只會匯入之後變更的內容。",
     "noMarkdown": "此 ZIP 中沒有 Markdown 筆記 (.md)。",
+    "vaultNoNotes": "其中沒有筆記。",
     "lossSameName": "名稱相同的筆記",
     "lossSameNameWhy": "[[連結]]會指向最接近的筆記",
     "lossFrontMatter": "前置資料",
@@ -400,6 +420,17 @@
     "lossExcalidraw": "Excalidraw 繪圖",
     "lossExcalidrawWhy": "保留為檔案",
     "lossRoamRefWhy": "未移動",
+    "lossDriveUnread": "雲端硬碟無法讀取的檔案",
+    "lossDriveUnreadMore_other": "{{names}} 及其他 {{count}} 個",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[連結]]會連到最接近的那一則",
+      "lossFrontMatterWhy": "保留為頁面頂端的表格，而非屬性",
+      "lossQuery": "Dataview 與 Tasks 查詢",
+      "lossFoldWhy": "標註會保持展開",
+      "lossAnchor": "連結到標題或區塊",
+      "lossBrokenLink": "連結到儲藏庫中不存在的筆記或檔案",
+      "lossTagsWhy": "保留為文字，而非多選"
+    },
     "siyuanPick": "上傳 SiYuan 筆記本 (.zip)",
     "siyuanLead": "將工作空間的 data 資料夾壓縮成 ZIP（SiYuan › 設定 › 關於 會顯示其位置），或選擇筆記本的 匯出 › SiYuan .sy.zip。每本筆記本會成為一個頁面，其文件會放在該頁面下。",
     "siyuanReading": "正在讀取文件… {{done}} / {{total}}",
@@ -434,7 +465,7 @@
     "disconnect": "解除連接",
     "connected": "已用你的電子郵件和 API 權杖連接。",
     "notConnected": "使用你的電子郵件和 API 權杖連接帳號。",
-    "credentialsOff": "管理員必須先允許使用者為此應用程式連接帳號（伺服器管理 → 應用程式目錄中的應用程式設定）。",
+    "credentialsOff": "管理員必須先允許人員將帳號連接到此外掛程式（此外掛程式設定位於伺服器管理 → 應用程式 → 已安裝）。",
     "credentialsMissing": "請先連接你的 Confluence 帳號。",
     "load": "顯示空間",
     "loadingSpaces": "正在讀取網站的空間…",
@@ -460,6 +491,7 @@
     "noIndex": "這不是 Confluence HTML 匯出檔：沒有 index.html。",
     "notZip": "此檔案不是 ZIP 檔案。",
     "failed": "無法讀取匯出檔：{{reason}}",
+    "vaultFailed": "無法讀取儲藏庫：{{reason}}",
     "again": "之前已匯入過：只會匯入之後變更的內容。",
     "space": "Confluence 工作區",
     "expand": "展開",
@@ -542,7 +574,7 @@
   },
   "team-quiz": {
     "title": "團隊測驗",
-    "lead": "使用團隊在應用程式工作空間「測驗問題」中新增的問題來一起玩。",
+    "lead": "使用團隊在此外掛程式工作空間的「測驗問題」中新增的問題來玩。",
     "example": "範例",
     "table": "第 {{n}} 桌",
     "name": "名稱",
@@ -557,7 +589,7 @@
     "ranking": "排名",
     "points_other": "{{count}} 點",
     "invite": "訪客連結",
-    "inviteFail": "請先由管理員為此應用程式開啟訪客功能。",
+    "inviteFail": "管理員必須先為此外掛程式開啟訪客功能。",
     "noQuestions": "尚無問題：請在「測驗問題」新增包含四個選項和正確答案編號的問題。",
     "lost": "已中斷連接。請重新坐下。",
     "guest": "訪客",
@@ -590,7 +622,15 @@
     "downloadFailed": "無法下載",
     "openElsewhere": "其他檔案請從其所在頁面開啟；此視窗只會編輯你在這裡開啟的檔案。",
     "newElsewhere": "新文件是在 Leafen 的資源庫 → 文件中以「新文件」建立；這個視窗只會編輯你在此開啟的檔案。",
-    "exportElsewhere": "無法從這裡匯出其他格式。請從檔案所在頁面下載，或列印成 PDF 留存。"
+    "exportElsewhere": "無法從這裡匯出其他格式。請從檔案所在頁面下載，或列印成 PDF 留存。",
+    "keepTitle": "儲存格中部分文字的格式不會儲存",
+    "keepBody": "此檔案中有部分儲存格只有部分文字設有格式，例如粗體、底線或彩色文字。此編輯器無法保留這些格式：在此儲存後，這些文字會套用其儲存格本身的格式。",
+    "keepBodyCells": "你變更了只有部分文字設有格式（例如粗體、底線或彩色文字）的儲存格（{{cells}}）。此編輯器無法保留這些格式：儲存後，這些文字會套用其儲存格本身的格式。其他儲存格則會保留其格式。",
+    "keepCopy": "另存為副本",
+    "keepCopyHint": "原始檔案維持不變；你的變更會儲存在其正下方的新檔案中。",
+    "keepOriginal": "覆蓋原始檔案",
+    "keepOriginalHint": "這些格式將會遺失。目前的檔案會保留在版本紀錄中。",
+    "keepCancel": "不儲存"
   },
   "outsideAddress": {
     "administrator": "在伺服器管理 → 從外部存取中開啟 Tailscale（免費公開地址）：Leafen 會取得 https 地址，這個地址也會變成該地址。",
@@ -605,5 +645,17 @@
       "hangul": "檔案已損毀，或不是 Hangul 文件。"
     },
     "next": "請下載後使用其他應用程式開啟。"
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "此外掛程式的資料尚未準備就緒。",
+      "no_column": "此外掛程式的資料中沒有此外掛程式要找的欄。",
+      "no_option": "此外掛程式的資料中沒有此外掛程式要找的選項。",
+      "closed": "與 Leafen 的連接已關閉。",
+      "no_answer": "Leafen 沒有回應。"
+    },
+    "other": "無法執行此操作。",
+    "next": "請重新嘗試。如果問題持續發生，請通知伺服器管理員。",
+    "again": "重新嘗試"
   }
 }

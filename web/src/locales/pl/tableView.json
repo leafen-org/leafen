@@ -179,8 +179,9 @@
   "appEditor": {
     "label": "Wyświetlane przez",
     "leafen": "Własny Leafen",
-    "mark": "Aplikacja · {{app}}",
-    "unavailable": "Aplikacja niedostępna w tym miejscu"
+    "mark": "Wtyczka strony · {{app}}",
+    "platformMark": "Aplikacja · {{app}}",
+    "unavailable": "Edytor, którego nie można tu użyć"
   },
   "editRowTitle": "Edytuj tytuł: {{title}}",
   "editTitle": "Edytuj",

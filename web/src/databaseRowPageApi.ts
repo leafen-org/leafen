@@ -18,6 +18,7 @@ import {
   type DatabaseRowPagePermissionInput,
   type DatabaseRowPagePermissions,
   type DatabaseRowPageSnapshot,
+  type DatabaseRowPageTrashAlongResponse,
   type DatabaseRowPageValuesInput,
   type DatabaseRowPageWikiChangeInput,
   type DatabaseRowTrashListResponse,
@@ -44,6 +45,15 @@ export function readDatabaseRowPage(
   return request<DatabaseRowPageSnapshot>(
     `${rowPagePath(databaseRowPageOperations.read.path, rowId)}?${parameters}`,
     { method: databaseRowPageOperations.read.method, signal: options.signal },
+    session,
+  );
+}
+
+/** How many sub-items would go to the trash with a row, were the person to move it there now. */
+export function readDatabaseRowTrashAlong(session: Session, rowId: string, signal?: AbortSignal) {
+  return request<DatabaseRowPageTrashAlongResponse>(
+    rowPagePath(databaseRowPageOperations.trashAlong.path, rowId),
+    { method: databaseRowPageOperations.trashAlong.method, signal },
     session,
   );
 }
@@ -119,10 +129,10 @@ export function setDatabaseRowPagePresentation(
 }
 
 /** Locks a database page for everyone, or unlocks it. */
-export function setDatabaseRowPageLock(session: Session, rowId: string, input: DatabaseRowPageLockInput) {
+export function setDatabaseRowPageLock(session: Session, rowId: string, input: DatabaseRowPageLockInput, signal?: AbortSignal) {
   return request<DatabaseRowPageActionResponse>(
     rowPagePath(databaseRowPageOperations.lock.path, rowId),
-    { method: databaseRowPageOperations.lock.method, body: JSON.stringify(input) },
+    { method: databaseRowPageOperations.lock.method, body: JSON.stringify(input), signal },
     session,
   );
 }

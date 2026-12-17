@@ -29,7 +29,7 @@ func registerMCPServerRoot(event *core.ServeEvent, native http.Handler) {
 	serve := func(request *core.RequestEvent) error {
 		return serveMCPRequest(request, native)
 	}
-	event.Router.POST(mcpServerRootRoute, serve)
+	event.Router.POST(mcpServerRootRoute, serve).Bind(requestBodyLimit(mcpRequestBodyBytes(mcpToolSurfaceNative)))
 	event.Router.DELETE(mcpServerRootRoute, serve)
 	event.Router.GET(mcpProtectedResourceMetadataPath, serveMCPProtectedResourceMetadata)
 	event.Router.OPTIONS(mcpProtectedResourceMetadataPath, serveMCPProtectedResourceMetadata)

@@ -45,7 +45,7 @@
     "send_email": "Stuur e-pos",
     "send_webhook": "Stuur webhook",
     "send_slack": "Stuur Slack-kennisgewing aan…",
-    "run_app_action": "Voer 'n app-aksie uit"
+    "run_app_action": "Voer 'n inpropaksie uit"
   },
   "actionHeadings": {
     "open": "Open {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "stuur 'n e-pos",
     "send_webhook": "stuur 'n webhook",
     "send_slack": "stuur 'n Slack-boodskap",
-    "run_app_action": "voer 'n app-aksie uit",
+    "run_app_action": "voer 'n inpropaksie uit",
     "editThisPage": "Wysig hierdie bladsy",
     "archivePages": "argiveer bladsye",
     "setPageIcon": "wysig die bladsy-ikoon"
@@ -165,6 +165,10 @@
     "webhooks_off": "Webhooks van outomatiserings is in hierdie werkruimte se instellings afgeskakel. Skakel hulle aan en skakel dit dan weer aan.",
     "email_off": "Hierdie bediener stuur nog nie e-pos nie. 'n Administrateur stel die bediener se e-pos by Bediener-admin → E-posaflewering op, of haal die e-posstap uit; skakel dit dan weer aan.",
     "unknown": "Dit het ná 'n fout gestop. Maak dit oop om dit na te gaan en skakel dit dan weer aan."
+  },
+  "automationPausedReasonAt": {
+    "action": "Aksie {{number}} kan nie uitgevoer word nie. Maak dit reg en skakel die outomatisering weer aan.",
+    "delivery": "Aksie {{number}} se kennisgewing, e-pos of webhook kon ná verskeie pogings nie gestuur word nie. Kyk waar dit heen gaan en skakel die outomatisering weer aan."
   },
   "automationSaveFailed": "Kon nie die outomatisering stoor nie",
   "automationTrigger": "Sneller",
@@ -915,9 +919,9 @@
   "recipientMe": "Ek",
   "removeRecipient": "Verwyder {{name}}",
   "recipientsClear": "Verwyder almal",
-  "appForAction": "App vir aksie {{number}}",
-  "appActionForAction": "App-aksie vir aksie {{number}}",
-  "chooseApp": "Kies 'n app",
+  "appForAction": "Inprop vir aksie {{number}}",
+  "appActionForAction": "Inpropaksie vir aksie {{number}}",
+  "chooseApp": "Kies 'n inprop",
   "appActionExternal": "Hierdie aksie kan dinge buite Leafen beïnvloed, soos om e-pos te stuur.",
   "noCardPreview": "Geen",
   "clearSelection": "Vee seleksie uit",
@@ -1173,7 +1177,7 @@
     "open_url": "Open URL",
     "send_slack": "Stuur Slack-kennisgewing aan…",
     "define_variables": "Definieer veranderlikes",
-    "run_app_action": "Voer app-aksie uit"
+    "run_app_action": "Voer inpropaksie uit"
   },
   "editPropertySentence": "Stel {{property}} op {{value}}",
   "editPropertyClearSentence": "Vee {{property}} uit",

@@ -124,6 +124,8 @@ func notionImportRetrySafe(code string) (bool, string) {
 		return false, "Notion is connected again first, with its token got again in the conversation as at first; then trying again goes on from where it stopped"
 	case errorCodeNotionImportScopeFailed:
 		return false, "the person shares the pages with the Notion connection again first; then trying again goes on from where it stopped"
+	case errorCodeNotionImportProviderBlocked:
+		return false, "Notion support lifts the block on the connection's API access first; then trying again goes on from where it stopped"
 	}
 	return true, ""
 }
@@ -289,6 +291,8 @@ func notionMigrationFailureReasonKo(failure notionMigrationRunFailure) string {
 	switch failure.Code {
 	case errorCodeNotionImportProviderFailed:
 		return "Notion이 요청을 거부하거나 답하지 않았습니다"
+	case errorCodeNotionImportProviderBlocked:
+		return "Notion이 이 연결의 API 접근을 막았습니다 — 다시 시도해도 풀리지 않으니 Notion 지원팀에 문의하세요"
 	case errorCodeNotionImportTokenRejected:
 		return "Notion이 연결의 토큰을 더 이상 받지 않습니다 — 가져오기 화면에서 다시 연결하세요"
 	case errorCodeNotionImportConnectionFailed, errorCodeNotionImportConnectionNotFound:

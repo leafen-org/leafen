@@ -114,6 +114,8 @@
     "deletedPageForever": "Permanent verwijderd",
     "legalHoldKeepsPage": "Een actieve wettelijke bewaarplicht beschermt deze pagina, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de pagina worden verwijderd.",
     "couldntDeletePageForever": "Kan de pagina niet verwijderen",
+    "pageGoneMeanwhile": "Deze pagina is in de tussentijd elders definitief verwijderd, of je kunt hem niet meer openen.",
+    "destinationGoneMeanwhile": "De pagina waarnaar je het verplaatst, is in de tussentijd definitief verwijderd, of je kunt die niet meer openen.",
     "couldntChangePageLock": "Kan de paginavergrendeling niet wijzigen.",
     "couldntChangeLockForMe": "Kan de paginavergrendeling voor jou niet wijzigen.",
     "copiedContents": "Pagina-inhoud gekopieerd",
@@ -218,6 +220,15 @@
     "sprintsDetail": "De {{name}}-sprints zijn gekoppeld. Ze achterlaten kan na de scheiding problemen veroorzaken.",
     "sprintsAlone": "Alleen {{name}} verwijderen",
     "sprintsBoth": "{{name}}-sprints ook verwijderen"
+  },
+  "trashRows": {
+    "titleOne": "Dit item naar prullenbak verplaatsen?",
+    "titleMany": "Deze items naar prullenbak verplaatsen?",
+    "detailOne_one": "{{count}} sub-item eronder gaat ook naar de prullenbak",
+    "detailOne_other": "{{count}} sub-items eronder gaan ook naar de prullenbak",
+    "detailMany_one": "{{count}} sub-item eronder gaat ook naar de prullenbak",
+    "detailMany_other": "{{count}} sub-items eronder gaan ook naar de prullenbak",
+    "detailUncounted": "De sub-items eronder gaan ook naar de prullenbak"
   },
   "phone": {
     "page": "Pagina",

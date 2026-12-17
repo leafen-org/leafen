@@ -81,6 +81,8 @@
   "savedTokenRejected": "Hindi na tinatanggap ng Notion ang token ng koneksyong ito. Magdagdag ng bago.",
   "notionUnreachable": "Hindi maabot ang Notion. Tingnan kung nakakaabot sa internet ang server na ito, pagkatapos ay subukan muli.",
   "notionLimited": "Hiniling ng Notion na maghintay: masyadong maraming kahilingan sa ngayon. Subukan muli sa ilang sandali.",
+  "notionLimitedWithWait": "Hiniling ng Notion na maghintay: masyadong maraming request sa ngayon.",
+  "notionBlocked": "Hinarangan ng Notion ang API access ng koneksyong ito, at hindi ito maaalis sa pagsubok ulit. Makipag-ugnayan sa Notion support.",
   "notionFailed": "Hindi sinagot ng Notion ang kahilingan. Subukan muli sa ilang sandali.",
   "cantScanRoots": "Hindi na-scan ang mga top-level item ng Notion",
   "fileRetryFinished": "Tapos na ang muling pagsubok sa pagkopya ng file: {{copied}} ang nakopya, {{skipped}} ang nilaktawan.",
@@ -496,7 +498,7 @@
     "leafenCard": "I-restore ang archive na na-export mula sa Leafen",
     "subtitle": "Dalhin ang data mo sa Leafen mula sa mga file o iba pang app",
     "toolsTitle": "Mag-import mula sa iba pang tool",
-    "toolsDescription": "Naglilipat ang mga app ng content mula sa iba pang tool"
+    "toolsDescription": "Naglilipat ng nilalaman ang mga plugin ng pahina mula sa ibang tool."
   },
   "kindWindow": {
     "title": "I-import ang {{name}} sa Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "Para mag-import muli, buksan ang {{name}} na card sa ilalim ng “Mag-import mula sa iba pang tool”.",
     "peopleKept_one": "{{count}} taong Notion ang nagpanatili ng kaniyang Notion name. Itugma siya sa isang miyembro sa Mga Setting → Mga Tao → Mga Na-import na Tao.",
     "peopleKept_other": "{{count}} mga taong Notion ang nagpanatili ng kanilang Notion name. Itugma sila sa mga miyembro sa Mga Setting → Mga Tao → Mga Na-import na Tao.",
-    "peopleKeptOpen": "Buksan ang Mga Na-import na Tao"
+    "peopleKeptOpen": "Buksan ang Mga Na-import na Tao",
+    "peopleNotInvited_one": "Hindi pa na-invite ang {{count}} taong Notion dahil masyadong maraming naghihintay na imbitasyon, kaya nanatili ang pangalan niya sa Notion. Kapag sumali na ang mga na-invite, nakansela ang mga naghihintay na imbitasyon, o gumawa ang administrator ng account niya, iimbitahin siya kapag nag-import ulit.",
+    "peopleNotInvited_other": "Hindi pa na-invite ang {{count}} taong Notion dahil masyadong maraming naghihintay na imbitasyon, kaya nanatili ang mga pangalan nila sa Notion. Kapag sumali na ang mga na-invite, nakansela ang mga naghihintay na imbitasyon, o gumawa ang administrator ng mga account nila, iimbitahin sila kapag nag-import ulit.",
+    "peopleNotInvitedOpen": "Tingnan ang naghihintay na imbitasyon",
+    "peopleMailLater_one": "Mas huli pang ipapadala ang invitation mail sa {{count}} na-invite na taong Notion, mga {{time}}. Para maabot siya nang mas maaga, kopyahin ang invite link niya sa Settings → People.",
+    "peopleMailLater_other": "Mas huli pang ipapadala ang mga invitation mail sa {{count}} na-invite na taong Notion, isa-isa, at ang huli ay mga {{time}}. Para maabot sila nang mas maaga, kopyahin ang mga invite link nila sa Settings → People.",
+    "peopleMailUnsent_one": "Walang invitation mail na naipadala sa {{count}} na-invite na taong Notion. Kopyahin ang invite link niya sa Settings → People at ipasa ito.",
+    "peopleMailUnsent_other": "Walang invitation mail na naipadala sa {{count}} na-invite na taong Notion. Kopyahin ang mga invite link nila sa Settings → People at ipasa ang mga ito.",
+    "peopleInviteRefused_one": "Hindi pinapasok ang {{count}} taong Notion sa workspace, dahil sa mga patakaran ng server na ito o ng organisasyon niya. Kapag binago ng administrator ang mga ito, iimbitahin siya kapag nag-import ulit.",
+    "peopleInviteRefused_other": "Hindi pinapasok ang {{count}} taong Notion sa workspace, dahil sa mga patakaran ng server na ito o ng mga organisasyon nila. Kapag binago ng administrator ang mga ito, iimbitahin sila kapag nag-import ulit."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "Halos tapos na",
     "leftAbout": "Mga {{time}} na lang",
     "leftAlmostDone": "Halos tapos na",
+    "notionWaiting": "Hiniling ng Notion sa Leafen na maghintay muna. Magpapatuloy ito nang mag-isa pagkalipas ng mga {{time}}.",
+    "notionWaitingShort": "Hiniling ng Notion na maghintay muna ang Leafen. Magpapatuloy ito nang kusa sa ilang sandali.",
     "durationHours_one": "{{count}} oras",
     "durationHours_other": "{{count}} oras",
     "durationMinutes_one": "{{count}} minuto",
@@ -732,6 +745,7 @@
     "open": "Buksan ang na-import na page",
     "failure": {
       "provider": "Tinanggihan ng Notion o hindi tumugon sa isang request. Subukan muli pagkalipas ng ilang sandali.",
+      "providerBlocked": "Hinarang ng Notion ang access sa API ng koneksyong ito, at hindi ito maaalis kahit subukan muli. Kapag inalis na ito ng support ng Notion, subukan muli; mananatili ang mga nailipat na.",
       "tokenRejected": "Hindi na tinatanggap ng Notion ang token ng koneksyon. Kopyahin muli ang token ng integration (o gumawa ng bago) at ikonekta ito, pagkatapos ay subukan muli; mananatili ang mga naipalipat na.",
       "connection": "Hindi magamit ang koneksyon sa Notion: inalis ang integration o nagbago ang token nito. Ikonekta ito muli, pagkatapos ay subukan muli.",
       "scope": "Hindi pinayagan ng Notion ang koneksyon na basahin ang mga page na pinili mo. Ibahagi muli ang mga ito sa integration, pagkatapos ay subukan muli.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Ilipat mula sa {{name}}",
     "stagingName": "Naglilipat mula sa {{name}}",
-    "bundleRefused": "Hindi na-import ang bundle. Subukang gumawa muli nito sa app.",
-    "bundleRefusedWhy": "Hindi na-import ang bundle — {{detail}}. Ayusin ito sa app at likhain muli.",
-    "bundleUnreadable": "Hindi mabasa ang bundle file na ginawa ng app. Subukang gawin itong muli sa app.",
-    "bundleNotFitting": "Hindi ma-import ng Leafen ang ilang bahagi ng bundle na ginawa ng app. Gawin itong muli sa app, at kung hindi pa rin ito makatulong, sabihin sa gumawa ng app.",
+    "bundleRefused": "Hindi ma-import ang bundle. Subukan itong gawing muli sa plugin.",
+    "bundleRefusedWhy": "Hindi ma-import ang bundle — {{detail}}. Ayusin ito sa plugin at gawing muli.",
+    "bundleUnreadable": "Hindi mabasa ang bundle file na ginawa ng plugin. Subukan itong gawing muli sa plugin.",
+    "bundleNotFitting": "Hindi ma-import ng Leafen ang ilang bahagi ng bundle na ginawa ng plugin. Gawing muli ito sa plugin, at kung hindi pa rin gumana, sabihin sa nakagawa ng plugin.",
     "bundleStopped": "Huminto ang Leafen habang ipinapasok ang bundle. Subukan muli.",
     "chooseRoot": "Piliin ang pinakamataas na page na ililipat",
     "again": "Nag-i-import muli mula sa bagong bundle",
     "againLead": "Muling pinapatakbo ang huling plano: papasok ang mga bago, ia-update ang mga nabago sa {{name}}, at mananatili ang mga binago mo sa workspace na ito.",
     "earlier": "Nakapaglipat ka na dati mula sa tool na ito papunta sa workspace na ito. Kapag muling inilipat ang parehong content, magpapatuloy ang import na iyon; ang anumang iba ay hiwalay na ililipat.",
     "earlierFailed": "Hindi ma-load ang dating inilipat mula sa tool na ito",
+    "driveVaults": "Mga Obsidian vault sa iyong drive",
+    "driveVaultsFailed": "Hindi ma-load ang mga vault sa iyong drive",
+    "driveVaultsUnread_one": "Hindi mabasa ang {{count}} vault sa iyong drive",
+    "driveVaultsUnread_other": "Hindi mabasa ang {{count}} na mga vault sa iyong drive",
+    "driveVaultGetting": "Kinukuha ang vault na {{name}} mula sa iyong drive…",
+    "driveVaultFailed": "Hindi makuha ang vault na {{name}} mula sa iyong drive. Piliin itong muli para subukan ulit.",
     "staging": {
       "place": "Gumagawa ng lugar para sa import",
       "upload": "Ina-upload ang bundle",
       "import": "Sinusuri at ini-import ang bundle"
     },
     "stagingLead": "Kapag natapos ito, lilitaw ang draft ng ililipat. Buburahin ang lugar na ito kapag tapos na ang import.",
-    "findTitle": "Maghanap pa ng app",
-    "findMore": "Mga app na naglilipat mula sa ibang tool",
-    "findFirst": "Mga app na naglilipat mula sa mga tool tulad ng Obsidian",
+    "findTitle": "Maghanap pa ng plugin",
+    "findMore": "Mga plugin na naglilipat mula sa ibang tool",
+    "findFirst": "Mga plugin na naglilipat mula sa mga tool gaya ng Obsidian",
     "scanning": "Binabasa ang {{name}} bundle…",
     "scanContinues": "Puwede mong isara ang window na ito. Patuloy na binabasa ng Leafen ang {{name}} bundle; buksan itong muli para makita kung ano ang ililipat.",
-    "scanFailed": "Huminto ang pagbasa ng bundle. Ipadala itong muli mula sa app.",
+    "scanFailed": "Huminto ang pagbabasa ng bundle. Ipadala itong muli mula sa plugin.",
     "draftLead": "Inililipat ang lahat gaya ng pagdating nito mula sa {{name}}. Tingnan kung ano at saan ililipat.",
     "filesSkipped_one": "{{count}} file ang hindi nailipat.",
     "filesSkipped_other": "{{count}} file ang hindi nailipat.",
@@ -868,7 +888,7 @@
       "finish": "pagtatapos ng mga template at history ng mga row"
     },
     "failure": {
-      "file": "Hindi nakopya ang isang file mula sa {{name}}. Subukan muli; kung patuloy na pumalya, huwag isama ang file at muling ipadala ito mula sa app.",
+      "file": "Hindi makopya ang isang file mula sa {{name}}. Subukan muli; kung paulit-ulit itong nabibigo, huwag isama ang file na iyon at ipadala itong muli mula sa plugin.",
       "people": "Huminto ang pagtutugma ng mga tao ng {{name}} sa mga miyembro. Subukan muli mula sa Mga Setting → Import."
     }
   },

@@ -4,7 +4,7 @@ import i18next from "i18next";
 import { api } from "@/api";
 import { userErrorText } from "@/lib/settingsErrors";
 import { emptyContentGraph, type ContentGraph, type GraphDataSource } from "@/contentGraph";
-import { SuggestingModeContext, type SuggestingMode } from "@/components/editor/suggestingMode";
+import { SuggestingModeProvider, type SuggestingMode } from "@/components/editor/suggestingMode";
 import { useProductPages, type ProductPages } from "@/components/product/productPagesContext";
 import { PageBodyDatabasePicker } from "@/components/product/PageBodyDatabasePicker";
 import { usePageBodyEditing } from "@/components/product/usePageBodyEditing";
@@ -284,18 +284,18 @@ export function RowPageBodyEditor({
     />
   );
   return (
-    <SuggestingModeContext.Provider value={suggestingMode}><SidePeekContext.Provider value={peek === "side"}>
+    <SuggestingModeProvider value={suggestingMode}><SidePeekContext.Provider value={peek === "side"}>
       {presentAs ? (
         <PagePresentationHost page={presentAs} graph={graph} collaborationDocument={body.collaboration.document} session={session} opened />
       ) : null}
       {opened && linked ? (linked.title ? (
         <InlineDatabasePeekTitle source={{ ...opened.titleSource, title: linked.title, titleSpans: linked.titleSpans as GraphDataSource["titleSpans"],
-          icon: linked.icon, iconType: linked.iconType }} workspaceId={workspaceId} pageId={rowId} readOnly={readOnly || !body.graphCanEdit}
+          icon: linked.icon, iconType: linked.iconType }} namedBy={opened.block.id} workspaceId={workspaceId} pageId={rowId} readOnly={readOnly || !body.graphCanEdit}
           onChange={(title, spans) => body.databaseViewAdapter.setLinkedPresentation(opened.block, { title, titleSpans: spans as GraphDataSource["titleSpans"] })}
           onIconChange={(icon) => body.databaseViewAdapter.setLinkedPresentation(opened.block, { icon })} />
       ) : null) : opened && ownName?.own ? (
         // One of several sources goes by its own name, which its title renames (inlineDatabaseName).
-        <InlineDatabasePeekTitle source={{ ...opened.titleSource, title: ownName.title, titleSpans: ownName.titleSpans }} placeholder={ownName.placeholder}
+        <InlineDatabasePeekTitle source={{ ...opened.titleSource, title: ownName.title, titleSpans: ownName.titleSpans }} namedBy={opened.block.id} placeholder={ownName.placeholder}
           workspaceId={workspaceId} pageId={rowId} readOnly={readOnly || !body.graphCanEdit || headLocked}
           onChange={(title, spans) => body.databaseViewAdapter.setPageNameSpans?.(opened.block, writtenInlineDatabaseName(title, spans, opened.block))}
           onIconChange={(icon) => body.databaseViewAdapter.changeIcon(opened.titleSource, icon)} />
@@ -311,6 +311,6 @@ export function RowPageBodyEditor({
       {databasePickerOpen && (
         <PageBodyDatabasePicker actions={body.editorActions} onClose={() => setDatabasePickerOpen(false)} />
       )}
-    </SidePeekContext.Provider></SuggestingModeContext.Provider>
+    </SidePeekContext.Provider></SuggestingModeProvider>
   );
 }

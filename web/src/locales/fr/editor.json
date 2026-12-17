@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Impossible de créer la base de données",
   "pasteRefused": "Le contenu du presse-papiers est trop volumineux, trop profondément imbriqué ou non pris en charge. Rien n’a été collé. Copiez une section plus petite et réessayez.",
+  "pasteTooLarge": "Rien n’a été collé : un collage peut contenir jusqu’à {{lines}} lignes. Collez-le en plusieurs fois ou importez-le en tant que fichier.",
+  "pasteLimits": "Afficher les limites",
   "starter": {
     "getStarted": "Commencer",
     "region": "Démarrage de page",

@@ -17,13 +17,13 @@ import (
 // administrators alike (replica_standby.go). There is one writer of a pair's
 // data; what a standby took before would go without a word as it took over
 // (2026-12-02: a runbook copy, comments and a standby's own administrator
-// were gone after a takeover). Reading, signing in, a person's own display
-// settings and the backup settings, where the pair is looked after, still
-// work; a refusal says where the data is, for a person, a script or an agent
-// to go on there. A moved server's Notion-compatible API answers reads that
-// way too: what it holds is from before the move, and a script reading it
-// would take it for the data (2026-12-02: a script at the office address read
-// pages from before the takeover with no word).
+// were gone after a takeover). Reading, signing in, an app's screen opening
+// (appScreenOpens), a person's own display settings and the backup settings,
+// where the pair is looked after, still work; a refusal says where the data
+// is, for a person, a script or an agent to go on there. A moved server answers a program's reads that way too
+// (readTakenForData): what it holds is from before the move, and a script
+// reading it would take it for the data (2026-12-02: a script at the office
+// address read pages from before the takeover with no word).
 
 // serverAway is why this server's data lives elsewhere, and where.
 type serverAway struct {
@@ -133,32 +133,90 @@ func (away serverAway) code() string {
 	return errorCodeServerMoved
 }
 
-// refuse answers a request in its API's own form: the Notion-compatible
-// API's in Notion's envelope, request_id last (serveNotionAnswer), with where
-// to go as data a script reads.
+// refuse answers a request with where the data is, in its place's own form
+// (refusal_own_form.go).
 func (away serverAway) refuse(event *core.RequestEvent) error {
-	if notionAPIRequest(event.Request.URL.Path) {
-		return serveNotionAnswer(event, func() error {
-			return notionCompatibilityErrorWithData(event, http.StatusServiceUnavailable, "service_unavailable", away.message(),
-				map[string]any{"leafen_code": away.code(), "go_to": away.where}, nil)
-		})
-	}
-	return apiError(event, http.StatusServiceUnavailable, away.code(), away.message())
+	return refuseInOwnForm(event, awayRefusal(away.code(), away.message(), away.where))
+}
+
+// awayRefusal is a refusal of a server that takes no changes of its own: 503,
+// with the code and where to go (goTo, "" when none) as data a script reads
+// at the Notion-compatible API.
+func awayRefusal(code, message, goTo string) serverRefusal {
+	return serverRefusal{status: http.StatusServiceUnavailable, code: code, message: message,
+		notionData: map[string]any{"leafen_code": code, "go_to": goTo}, position: diagnosticSourcePosition(1)}
 }
 
 func notionAPIRequest(path string) bool {
 	return path == notionAPIRoot || strings.HasPrefix(path, notionAPIRoot+"/")
 }
 
+// readTakenForData is whether a read is a program's, which at a moved server
+// would take what it reads for the data: the Notion-compatible API's; one
+// signed in by an app password, a file program's — on a service's paths for
+// them, at an app's endpoints; and one made with a key — a script's, an
+// outside program's OAuth token, an agent's operations through Leafen's MCP
+// (leafen_call's, as its tools: mcpCallKeptApart), an app session a key
+// opened, an app's own code run inside — but where the pair is looked after
+// and a move is followed. The screens read on, signed in, as a band over them
+// says where to go: the documents', and an installed app's, whose host page
+// holds the person's token for it (appScreenKey) under the same band; and so
+// does a request with no credential at all: a screen's own files, a link
+// anyone may open.
+func readTakenForData(event *core.RequestEvent) bool {
+	path := event.Request.URL.Path
+	if notionAPIRequest(path) {
+		return true
+	}
+	if password, _, _ := requestLimitAppPassword(event.Request); password != "" {
+		return true
+	}
+	key, keyed := userKeyOf(event)
+	program := keyed && !appScreenKey(event, key)
+	if _, mounted := serviceOfRoute(path); mounted {
+		return program
+	}
+	return program && !changeAllowedWhileStopped(path) && !strings.HasPrefix(path, apiRoot+"/admin/server-move/")
+}
+
+// appScreenKey is whether a call's key is an installed app's screen's: the
+// short-lived token its host page holds for the person at it, sent from
+// outside — not one for a session a connection's key opened, and not a call
+// this server makes inside, for an agent or for the app's own code.
+func appScreenKey(event *core.RequestEvent, key userKeyAuthority) bool {
+	if _, inner := event.Request.Context().Value(userKeyInternalContextKey{}).(userKeyAuthority); inner {
+		return false
+	}
+	return key.AppInstallID != "" && key.AppOpenedBy == "" && !key.AppAccount && key.MCP == nil
+}
+
+// appScreenOpens is an installed app's screen opening for the person signed
+// in at it, which a server that takes no changes of its own still opens, as
+// it signs people in: the screen then reads, as the documents' do, under the
+// band that says where to go. A session a key opens is a program's.
+func appScreenOpens(event *core.RequestEvent) bool {
+	path := event.Request.URL.Path
+	if _, keyed := userKeyOf(event); keyed || event.Request.Method != http.MethodPost {
+		return false
+	}
+	install, found := strings.CutPrefix(path, apiRoot+"/installed-apps/")
+	install, opens := strings.CutSuffix(install, "/sessions")
+	return found && opens && install != "" && !strings.Contains(install, "/")
+}
+
 // refuseChangesWhenMoved answers a change with where the data is once it
-// lives elsewhere, and a moved server's Notion-compatible API reads the same
-// way; a primary that can't reach its backup place, where its standby may take
-// over, takes changes again once it can.
+// lives elsewhere, and a program's read at a moved server the same way; a
+// primary that can't reach its backup place, where its standby may take over,
+// takes changes again once it can. What reads is the server's one rule of it
+// (requestReads): a read sent as a POST, a service's own reads.
 func refuseChangesWhenMoved(event *core.RequestEvent) error {
 	method, path := event.Request.Method, event.Request.URL.Path
-	reading := method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
-	if reading && (method == http.MethodOptions || !notionAPIRequest(path) || !dataMovedAway(event.App)) {
+	reading := requestReads(event.Request)
+	if reading && (method == http.MethodOptions || !dataMovedAway(event.App) || !readTakenForData(event)) {
 		return event.Next()
+	}
+	if !reading && replicaOwnerUnknown(event.App) && !changeAllowedWhileStopped(path) && !appScreenOpens(event) && !mcpCallKeptApart(event, false) {
+		awaitReplicaOwner(event.Request.Context(), event.App)
 	}
 	away := serverAwayOf(event.App)
 	if reading {
@@ -168,13 +226,13 @@ func refuseChangesWhenMoved(event *core.RequestEvent) error {
 		return away.refuse(event)
 	}
 	if away == nil {
-		if replicationPaused(event.App) && !changeAllowedWhileStopped(path) && !mcpCallKeptApart(event, false) {
-			return apiError(event, http.StatusServiceUnavailable, errorCodeServerPaused,
-				"This server can't reach its backup place, where its standby may take over; changes wait until it can.")
+		if replicationPaused(event.App) && !changeAllowedWhileStopped(path) && !appScreenOpens(event) && !mcpCallKeptApart(event, false) {
+			return refuseInOwnForm(event, awayRefusal(errorCodeServerPaused,
+				"This server can't reach its backup place, where its standby may take over; changes wait until it can.", ""))
 		}
 		return event.Next()
 	}
-	if changeAllowedWhileStopped(path) || (away.standby && standbyOwnSetting(path)) || mcpCallKeptApart(event, !away.standby) {
+	if changeAllowedWhileStopped(path) || appScreenOpens(event) || (away.standby && standbyOwnSetting(path)) || mcpCallKeptApart(event, !away.standby) {
 		return event.Next()
 	}
 	return away.refuse(event)
@@ -188,13 +246,16 @@ func standbyOwnSetting(path string) bool {
 }
 
 // changeAllowedWhileStopped is a change a moved, standby or paused server
-// still takes: signing in, an agent's too (its connection, a key, OAuth), a
-// person's own display settings, the backup settings, and counting the
-// server's usage for its settings (2026-12-02: a standby's settings said they
-// couldn't count it).
+// still takes: signing in, an agent's too (its connection, a key, OAuth) and
+// another device's by a one-time code from a signed-in one (2026-12-16: a
+// standby signed a person in and refused the code their phone would sign in
+// with), a person's own display settings, the backup settings, and counting
+// the server's usage for its settings (2026-12-02: a standby's settings said
+// they couldn't count it).
 func changeAllowedWhileStopped(path string) bool {
 	return strings.Contains(path, "/auth-with-") || strings.Contains(path, "/auth-refresh") ||
 		strings.HasPrefix(path, apiRoot+"/auth/") || strings.HasPrefix(path, apiRoot+"/admin/backups/") ||
+		path == apiRoot+"/account/device-codes" || strings.HasPrefix(path, apiRoot+"/account/device-codes/") ||
 		path == apiRoot+"/admin/reports" ||
 		strings.HasPrefix(path, apiRoot+"/mcp/") || strings.HasPrefix(path, "/oauth/") ||
 		path == apiRoot+"/account/display-preferences" || path == apiRoot+"/account/language"
@@ -212,10 +273,11 @@ func keepMCPReadOnlyTools(surface mcpToolSurface, readOnly map[string]bool) {
 
 // mcpCallKeptApart says whether an MCP request goes on at a server that takes
 // no changes of its own: the protocol's own messages, and calls only of
-// leafen_call — whose operation meets this refusal again as its own request —
-// and of tools that only read. A moved server lets through only the pair's
-// own read-only tools among those: what the rest read is from before the move
-// (an agent reading a standby's state was refused, 2026-12-02).
+// leafen_call — whose operation meets this refusal again as its own request,
+// and a tool it names is judged as that tool (mcpCallMayWrite) — and of tools
+// that only read. A moved server lets through only the pair's own read-only
+// tools among those: what the rest read is from before the move (an agent
+// reading a standby's state was refused, 2026-12-02).
 func mcpCallKeptApart(event *core.RequestEvent, moved bool) bool {
 	path := event.Request.URL.Path
 	surface := mcpToolSurfaceStrict

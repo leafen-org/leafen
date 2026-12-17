@@ -117,6 +117,26 @@ func graphValueAt(err error, field string) error {
 	return &named
 }
 
+// graphBaseContentRefusal names a block's baseContent in a refusal of what it
+// holds, which the same check calls content.
+func graphBaseContentRefusal(err error) error {
+	var refusal *graphRequestError
+	if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.reason, "content") {
+		return err
+	}
+	named := *refusal
+	named.reason = "baseContent" + strings.TrimPrefix(refusal.reason, "content")
+	return &named
+}
+
+// graphDependencyEdgeProblem is why a dependency link isn't one.
+func graphDependencyEdgeProblem(edge *graphDependencyEdge) string {
+	if edge.PredecessorRowID == edge.SuccessorRowID {
+		return "predecessorRowId and successorRowId are the same row: a link joins two"
+	}
+	return fmt.Sprintf("expectedRevision is the dependency configuration's revision as it was read, 1 or more, not %d", edge.ExpectedRevision)
+}
+
 // graphOperationRefusalAt places a normalizer's refusal at its operation.
 func graphOperationRefusalAt(err error, index int, field string) error {
 	return graphRefusalAt(err, fmt.Sprintf("operations[%d].%s.", index, field))

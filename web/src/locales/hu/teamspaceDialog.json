@@ -52,6 +52,7 @@
     "left": "Kilépett a csapattérből",
     "joinedName": "Csatlakozott: {{name}}",
     "leftName": "Kilépett: {{name}}",
+    "leftKeptByGroups": "Továbbra is a(z) {{name}} csapattér tagja vagy a(z) {{groupNames}} csoporton keresztül.",
     "duplicated": "Csapattér duplikálva"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "A munkaterület minden tagja benne van az alapértelmezett csapattérben, ezért onnan senki sem távolítható el.",
     "lastOwner": "Egy csapattérnek legalább egy tulajdonossal kell rendelkeznie. Először nevezz ki valaki mást tulajdonosnak.",
     "defaultRequired": "A munkaterületen legalább egy alapértelmezett csapattérnek meg kell maradnia.",
-    "conflict": "A csapattér közben megváltozott. Ellenőrizd, és próbáld újra."
+    "conflict": "A csapattér közben megváltozott. Ellenőrizd, és próbáld újra.",
+    "membersDenied": "Nem módosíthatod ennek a csapattérnek a tagjait. Fordulj az egyik tulajdonosához.",
+    "archiveDenied": "Ezt a csapattért csak a tulajdonosai archiválhatják vagy állíthatják vissza. Fordulj az egyikükhöz.",
+    "defaultDenied": "Alapértelmezett csapattérré csak az a munkaterület-tulajdonos teheti, aki ennek a csapattérnek a tulajdonosa.",
+    "accessDenied": "A csapattér hozzáférési szintjét csak a tulajdonosai módosíthatják. Fordulj az egyikükhöz.",
+    "settingsDenied": "Nem módosíthatod a csapattér beállításait, és nem törölheted. Fordulj az egyik tulajdonosához.",
+    "joinDenied": "Nem csatlakozhatsz közvetlenül ehhez a csapattérhez. Fordulj az egyik tulajdonosához.",
+    "requestDenied": "Ez a csapattér nem fogad csatlakozási kérelmeket.",
+    "leaveDenied": "Egy csoporton keresztül vagy tagja ennek a csapattérnek, ezért nem léphetsz ki belőle."
   },
   "memberList": {
     "search": "Tagok keresése",

@@ -473,21 +473,12 @@ div.pageStarterMenu {
   [data-block-type="image"], [data-block-type="video"], [data-block-type="audio"], [data-block-type="file"], [data-block-type="pdf"]) {
   max-width: var(--page-block-max, none);
 }
-/* Nothing in a top block reads the page's column, which changes with the
-   page's width: it stops there, so a side peek narrowing the page works out
-   again only the boxes down to its top blocks, not every element of their
-   tables (pageColumn.module.css; otherwise some 100ms a time for a
-   page holding a table of 120 rows). */
+/* Nothing in a top block reads the page's column: a block of another page
+   drawn in it (a synced block's) keeps to its own column. The page's width
+   reaches only the top blocks that read it (a picture's, a video's, a PDF's,
+   an embed's: pageRoom.ts). */
 .blockGroup[data-depth="0"] > * {
   --page-block-max: initial;
-  --doc-start: initial;
-}
-/* But for a picture's, a video's, a PDF's and an embed's, whose box may reach
-   the page (EditorMediaBlocks, BlockCornerHandles frameShareStyle). */
-.blockGroup[data-depth="0"]:not([data-block-type="image"], [data-block-type="video"], [data-block-type="pdf"], [data-block-type="embed"]) > * {
-  --page-room: initial;
-  --page-full-room: initial;
-  --page-full-embed-room: initial;
 }
 /* An embed and a column list keep to it in the middle of the column (beside
    discussions: a 400px embed at 482.5, the middle of a column from 322.5 to
@@ -497,7 +488,9 @@ div.pageStarterMenu {
   margin-inline-start: calc((100% - min(100% + 12px, var(--page-block-max, 100% + 12px))) / 2);
 }
 /* Where a block runs on from the one above or into the one below, its view's
-   box says (nativeTiptapBlockRuns.ts): no rule reads a neighbour. */
+   box says (nativeTiptapBlockRuns.ts): no rule reads a neighbour. So does
+   whether it is its block's first or last child (`data-first-block`,
+   `data-last-block`): no rule asks a box its place among its siblings. */
 :global(.react-renderer[data-run-above]) > * > .blockGroup[data-run] {
   padding-top: 0;
 }
@@ -514,34 +507,34 @@ div.pageStarterMenu {
    29, as a list item there) — its own children, not ones under a block of
    another kind inside it. */
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup[data-run] {
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup[data-run] {
   padding-top: 0;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup[data-run] {
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup[data-run] {
   padding-bottom: 0;
 }
 /* Under a line, children that don't carry a run on start 1px up into it and
    end 1px further down: its line is 29 there and 1 under them. */
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup:not([data-run]),
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup:not([data-run]),
 .blockGroup[data-block-type="paragraph"]:not([data-run]) > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup {
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup {
   margin-top: -1px;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup:not([data-run]),
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup:not([data-run]),
 .blockGroup[data-block-type="paragraph"]:not([data-run]) > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup {
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup {
   margin-bottom: 1px;
 }
 /* A synced block is no line: its own blocks stand at its top and foot under
    a line too (its text 0px into it in a
    toggle as on the page); the synced block itself moves as a child does. */
-.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer):first-child > * > .blockGroup {
+.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup {
   margin-top: 0;
 }
-.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer):last-child > * > .blockGroup {
+.syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup {
   margin-bottom: 0;
 }
 .blockGroup[data-block-type="inline_database"] {
@@ -572,6 +565,7 @@ div.pageStarterMenu {
    child keeps its parent's. */
 .blockGroup {
   --children-indent: 24px;
+  --children-end: 0px;
 }
 .blockGroup[data-block-type="paragraph"] {
   --children-indent: 28px;
@@ -580,8 +574,12 @@ div.pageStarterMenu {
   [data-block-type="toggle_heading_1"], [data-block-type="toggle_heading_2"], [data-block-type="toggle_heading_3"], [data-block-type="toggle_heading_4"]) {
   --children-indent: 30px;
 }
+/* A quote's blocks stop where its own text box does, 16px short of the
+   row's end (22px short of the block's, as its text's start stands 25px
+   in). */
 .blockGroup[data-block-type="quote"] {
   --children-indent: 23px;
+  --children-end: 16px;
 }
 /* A quote's line runs down its text and its children, 8px in from the
    block's top and bottom, where its own line stood (24px beside one line,
@@ -599,13 +597,16 @@ div.pageStarterMenu {
 .blockGroup[data-block-type="quote"] .quote {
   border-inline-start-color: transparent;
 }
-/* The line stands where the quote's text starts (an English quote's line on
-   its left in a right-to-left app): on the page's
-   far side when the text reads the other way from the app (<html dir>; its
-   text's way, `data-reads`, NativeTiptapTextView). Not :dir(): the build
-   rewrites it to the document's language. */
-:root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow [data-reads="rtl"])::before,
-:root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow [data-reads="ltr"])::before {
+/* The line stands where the quote's own text starts (an English quote's line
+   on its left in a right-to-left app): on the page's
+   far side when its text reads the other way from the app (<html dir>; its
+   text's way, `data-reads`, NativeTiptapTextView). The lines inside it read
+   their own way and don't move it (an English quote holding an Arabic line
+   keeps its line on the left); the rule reads its own text box alone, down
+   the chain, never every line in it. Not :dir(): the build rewrites it to the
+   document's language. */
+:root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="rtl"])::before,
+:root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="ltr"])::before {
   inset-inline-start: auto;
   inset-inline-end: 8px;
 }
@@ -639,6 +640,7 @@ div.pageStarterMenu {
 }
 .children {
   margin-inline-start: var(--children-indent);
+  margin-inline-end: var(--children-end);
   padding-inline-start: 2px;
 }
 /* A block reading the other way from the frame, set to or by its words,
@@ -649,7 +651,7 @@ div.pageStarterMenu {
 :root:not([dir="rtl"]) .children[data-direction="rtl"],
 :root[dir="rtl"] .children[data-direction="ltr"] {
   margin-inline-end: var(--children-indent);
-  margin-inline-start: 0;
+  margin-inline-start: var(--children-end);
   padding-inline-end: 2px;
   padding-inline-start: 0;
 }
@@ -683,6 +685,25 @@ div.pageStarterMenu {
    (2026-12-06, a toggle of 30,000 lines). */
 .blockRow[data-holds-overlay] {
   z-index: 50;
+}
+/* A text line's row holds nothing placed against it but what the pointer
+   or a menu brings — its handles, "💬+", marks, an open menu — and a nested
+   text line's frame but its wash, chosen or flashed: each is a box of its
+   own only while it does (boxHoldsPlaced.ts' data-places, data-selected).
+   Every row and frame a box, a long page held 60,000 more for the browser
+   to go through at each frame. A block of another kind keeps its boxes, and
+   a top block its frame (below). */
+.blockRow:is([data-type="paragraph"], [data-type="heading_1"], [data-type="heading_2"], [data-type="heading_3"], [data-type="heading_4"],
+  [data-type="toggle_heading_1"], [data-type="toggle_heading_2"], [data-type="toggle_heading_3"], [data-type="toggle_heading_4"],
+  [data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"]):not([data-places], [data-holds-overlay]) {
+  position: static;
+  z-index: auto;
+}
+.blockGroup:not([data-depth="0"]):is([data-block-type="paragraph"], [data-block-type="heading_1"], [data-block-type="heading_2"],
+  [data-block-type="heading_3"], [data-block-type="heading_4"], [data-block-type="toggle_heading_1"], [data-block-type="toggle_heading_2"],
+  [data-block-type="toggle_heading_3"], [data-block-type="toggle_heading_4"], [data-block-type="bulleted_list_item"],
+  [data-block-type="numbered_list_item"], [data-block-type="to_do"], [data-block-type="toggle"]):not([data-places], [data-selected]) {
+  position: static;
 }
 /* A top block is laid out and painted on its own, so a block coming or going
    above it moves it as one box: the browser went through every element under
@@ -825,11 +846,11 @@ div.pageStarterMenu {
   bottom: 1px;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):first-child > * > .blockGroup[data-run] > .selectionHalo {
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup[data-run] > .selectionHalo {
   top: -1px;
 }
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
-  > * > * > :global(.react-renderer):last-child > * > .blockGroup[data-run] > .selectionHalo {
+  > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup[data-run] > .selectionHalo {
   bottom: 1px;
 }
 /* An inline database's is two pieces: over its title row or its views' tabs and over its
@@ -1024,13 +1045,15 @@ div.pageStarterMenu {
   pointer-events: none;
 }
 /* ── Block body and marks ──────────────────────────────────── */
-/* A block's body: what a drag or a file drop marks on it, its comment
-   marks at its end, and its colours. Someone else on the page shows as their
-   face beside the line they are on (PagePresenceFaces), nothing in the body. An empty picture's file
-   drop is looked for in every row but a database's, which has none, and one
-   a database stands in (databaseBlockRowMarks): the look went through the
-   whole table at every change in it (2026-11-15). It follows
-   EditorBlockSelection in the editor's sheet (scripts/generate-editor-styles.mjs). */
+/* A block's body: its comment marks at its end and its colours. Someone
+   else on the page shows as their face beside the line they are on
+   (PagePresenceFaces), nothing in the body. Where a dragged block or a file
+   over a block will land, an empty picture's too, the page's one drop line
+   shows (EditorDropMarks), nothing on the row, and the blocks dragged keep
+   their look where they were (useBlockHandleDrag): a row asking what it holds
+   went through all it held, an open toggle its 30,000 lines at each element
+   put in or taken out in it (2026-12-12). It follows EditorBlockSelection in
+   the editor's sheet (scripts/generate-editor-styles.mjs). */
 .blockGroup[data-comment-flash="true"] > .blockRow > .blockBody {
   border-radius: 4px;
   background: rgba(251, 243, 219, 0.82);
@@ -1038,39 +1061,6 @@ div.pageStarterMenu {
   transition:
     background 160ms ease,
     box-shadow 160ms ease;
-}
-.blockRow[data-dragging="true"] {
-  opacity: 0.45;
-}
-.blockRow[data-drop="before"]::before,
-.blockRow[data-drop="after"]::after,
-.blockRow[data-file-drop="before"]::before,
-.blockRow[data-file-drop="after"]::after,
-.blockRow[data-file-drop="replace"]::after,
-.blockRow:not([data-type="inline_database"], [data-holds-database]):has(.mediaEmpty[data-file-drop="true"])::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-inline-end: 0;
-  z-index: 2;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent-blue);
-  pointer-events: none;
-}
-.blockRow[data-drop="before"]::before,
-.blockRow[data-file-drop="before"]::before {
-  top: -1px;
-}
-.blockRow[data-drop="after"]::after,
-.blockRow[data-file-drop="after"]::after,
-.blockRow[data-file-drop="replace"]::after,
-.blockRow:not([data-type="inline_database"], [data-holds-database]):has(.mediaEmpty[data-file-drop="true"])::after {
-  bottom: -1px;
-}
-.blockRow[data-drop="inside"] .blockBody {
-  border-radius: 4px;
-  background: rgba(35, 131, 226, 0.08);
 }
 .blockBody {
   flex: 1 1 auto;
@@ -1265,10 +1255,14 @@ div.pageStarterMenu {
    centered on the block's first line: --handle-line-top is where that line
    starts in the block's row and --handle-line its height, a text's 3px and
    its page line unless its type says otherwise below (for every block
-   type). */
+   type). How far out the handles stand is --handles-out (and
+   --handles-further in a synced block's lines): a type that stands them
+   elsewhere sets it, never their place itself, so their bridge (below)
+   still meets its row. */
 .gutter {
+  --handles-out: 58px;
   position: absolute;
-  inset-inline-start: -58px;
+  inset-inline-start: calc(-1 * var(--handles-out));
   top: 0;
   bottom: 0;
   display: flex;
@@ -1282,14 +1276,26 @@ div.pageStarterMenu {
      media, and other blocks without losing the block actions. */
   pointer-events: auto;
   transition: opacity 0.1s;
+  /* A stacking context at every opacity, as it is while it fades: turning
+     one or not as its opacity reached 1 or left it, it had the browser lay
+     the whole page out again — a page of 30,000 lines some 42 ms at CPU ×2
+     at the first key after a move, and as the pointer brought it back. */
+  isolation: isolate;
 }
+/* The bridge from the handles to their block, which keeps them shown while
+   the pointer crosses: it stops where the block's row starts, its handles'
+   way out less their own width (16px; 21px in a synced block's lines). What
+   a row holds first — a line's first letters, a list's mark, a to-do's box,
+   a toggle's arrow, a quote's bar, a callout's frame, a divider — is
+   pressed as itself there, to the row's very edge: reaching 8px over it,
+   the bridge took those presses and did nothing with them. */
 .gutter::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   inset-inline-start: 100%;
-  width: 24px;
+  width: calc(var(--handles-out) + var(--handles-further, 0px) - 100%);
 }
 /* A column group draws no handle of its own, but its menu, move window and
    colors open from one woken by a key or a right press that is never seen
@@ -1350,12 +1356,12 @@ div.pageStarterMenu {
   --handle-line: 24px;
 }
 .blockRow[data-type="table"] > .gutter {
-  inset-inline-start: calc(var(--simple-table-inset, 2px) - 60px);
+  --handles-out: calc(60px - var(--simple-table-inset, 2px));
   --handle-line-top: 19px;
   --handle-line: 20px;
 }
 .blockRow[data-type="inline_database"] > .gutter {
-  inset-inline-start: -64px;
+  --handles-out: 64px;
   --handle-line-top: 0px;
   --handle-line: 40px;
 }
@@ -1383,7 +1389,7 @@ div.pageStarterMenu {
   --handle-line: 24px;
 }
 .blockRow[data-type="synced_block"] > .gutter {
-  inset-inline-start: -62px;
+  --handles-out: 62px;
   --handle-line-top: 7px;
 }
 .blockRow:is([data-type="image"], [data-type="video"], [data-type="pdf"], [data-type="embed"]) > .gutter {
@@ -1453,6 +1459,8 @@ div.pageStarterMenu {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.1s;
+  /* A stacking context at every opacity, as the handles are (.gutter). */
+  isolation: isolate;
 }
 .blockCommentAddButton {
   display: flex;
@@ -1516,13 +1524,16 @@ div.pageStarterMenu {
     opacity: 0;
     pointer-events: none;
   }
-  /* A database's row, and one a database stands in, aren't looked into:
-     the mark is only ever on the row the pointer is on (trackBlockEnd), so
-     it is not asked the pointer's state either. Asked it, an inline
-     database's row was worked out with all it holds that any pointer state
-     shows (every table row's "+ ⋮⋮" and "열기") as the pointer came into the
-     table or left it. */
-  .blockRow[data-pointer-end="true"]:where(:not([data-type="inline_database"], [data-holds-database])):hover:not(:has(.blockRow:hover)) > .blockCommentAdd,
+  /* The mark is only ever on the row the pointer is on, not on a row
+     holding it (trackBlockEnd), so no row looks into the blocks it holds
+     for a hovered one: asked so (":has()" on the row), a toggle holding
+     30,000 lines had the browser restyle everything in it at each pointer
+     move or block chosen inside it, about 1.5 s at CPU ×1. A database's
+     row, and one a database stands in, aren't asked the pointer's state
+     either: asked it, an inline database's row was worked out with all it
+     holds that any pointer state shows (every table row's "+ ⋮⋮" and
+     "열기") as the pointer came into the table or left it. */
+  .blockRow[data-pointer-end="true"]:where(:not([data-type="inline_database"], [data-holds-database])):hover > .blockCommentAdd,
   .blockRow[data-pointer-end="true"]:where([data-type="inline_database"], [data-holds-database]) > .blockCommentAdd,
   .blockRow[data-pointer-end="true"][data-pointer-near="true"] > .blockCommentAdd {
     opacity: 1;
@@ -1592,11 +1603,10 @@ div.pageStarterMenu {
    with the menu ⌘/ opened (typed with the pointer resting on the "+", its
    tip goes too, IconTipButton). A block's
    are only ever shown for the row the pointer is on or beside, which alone
-   the key marks (typingFade.ts). */
+   the key marks (typingFade.ts); the others carry the key's flag themselves. */
 .blockGroup .blockRow[data-type][data-typing-pointed] > .gutter:not(:focus-visible, :focus-within),
 .blockGroup .blockRow[data-type][data-typing-pointed] > .blockCommentAdd:not(:focus-within),
-:global(:root[data-typing="true"])
-  :is(.simpleTableHandle, .simpleTableAdd, .simpleTableRangeGrip, .syncedToolbar):not(:hover, :focus-visible,
+:is(.simpleTableHandle, .simpleTableAdd, .simpleTableRangeGrip, .syncedToolbar)[data-typing="true"]:not(:hover, :focus-visible,
     :focus-within, [aria-expanded="true"], [data-chosen="true"], [data-menu-open="true"], [data-pointer-arrived="true"],
     :has([aria-expanded="true"])) {
   opacity: 0;
@@ -1610,7 +1620,7 @@ div.pageStarterMenu {
 }
 
 .blockGroup[data-block-type="column_list"] > .blockRow > .gutter {
-  inset-inline-start: -96px;
+  --handles-out: 96px;
   z-index: 2;
   align-items: flex-end;
   padding-top: 0;
@@ -1643,7 +1653,9 @@ div.pageStarterMenu {
   opacity: 0;
   pointer-events: none;
 }
-/* The caret's line asked by the handle, not by the row (above). A field of
+/* The caret's line by its row's mark (data-caret-row, nativeTiptapCaretLine.ts),
+   not by a rule reaching from the handle into the row's text, which had the
+   browser restyle all the row holds as a caret came or went. A field of
    the block's own — a database's name — keeps its caret with the keyboard
    put away (richCellCaretKept), and the block its "+ ⋮⋮".
    A focus in the row shows them only as a person put it there — a field's
@@ -1658,7 +1670,7 @@ div.pageStarterMenu {
 :global([data-touch="true"]) .blockGroup[data-selected="true"] > .blockRow[data-type][data-person-pressed] > .gutter,
 :global([data-touch="true"]) .blockGroup > .blockRow[data-type][data-handle-held] > .gutter,
 :global([data-touch="true"]) .blockGroup > .blockRow[data-type][data-caret-kept-in="true"] > .gutter,
-:global([data-touch="true"]) .blockGroup > .blockRow[data-type]:not([data-touch-typed]) > .gutter:has(~ .blockBody > * > * > [data-caret-block="true"]) {
+:global([data-touch="true"]) .blockGroup > .blockRow[data-type][data-caret-row]:not([data-touch-typed]) > .gutter {
   opacity: 1;
   pointer-events: auto;
 }
@@ -1672,15 +1684,14 @@ div.pageStarterMenu {
 }
 /* A menu or picker just closed over a still pointer leaves a block's "+ ⋮⋮"
    and "💬+" away, the pointer or the focus given back on them or not, until
-   the pointer moves (pointerHover.ts holdHoverUntilPointerMoves): above
-   every rule that shows them but an open menu's own. */
-:global(:root[data-pointer-still="closed"]) .blockRow > :is(.gutter, .blockCommentAdd):not([data-menu-open="true"]) {
+   the pointer moves (pointerHover.ts holdHoverUntilPointerMoves, whose mark
+   they carry): above every rule that shows them but an open menu's own. */
+.blockRow > :is(.gutter, .blockCommentAdd)[data-pointer-still="closed"]:not([data-menu-open="true"]) {
   opacity: 0 !important;
 }
 
 /* ── Editable text base ────────────────────────────────────── */
 .editable {
-  position: relative;
   outline: none;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1691,6 +1702,12 @@ div.pageStarterMenu {
 }
 .editable:focus-visible {
   outline: none;
+}
+/* A code block's words hold its hint placed against them (below); a text
+   line's hold nothing placed, and are no box of their own: one a line was
+   30,000 boxes the browser went through at each frame of a long page. */
+.editable[data-native-code] {
+  position: relative;
 }
 /* A heading's line is an h2 to h5 (NativeTiptapTextView): its size and
    weight are its block's (Headings, below), never the element's own. */
@@ -1938,7 +1955,7 @@ div.pageStarterMenu {
   .blockRow[data-type="callout"] > .blockBody > * > *
     > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
     > .calloutChildren > * > *)
-  > :global(.node-nativeBlock):first-child > * > .blockGroup
+  > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
   > .blockRow:is([data-type="heading_1"], [data-type="toggle_heading_1"], [data-type="heading_2"],
     [data-type="toggle_heading_2"]) {
   margin-top: -2px;
@@ -1947,7 +1964,7 @@ div.pageStarterMenu {
   .blockRow[data-type="callout"] > .blockBody > * > *
     > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
     > .calloutChildren > * > *)
-  > :global(.node-nativeBlock):first-child > * > .blockGroup
+  > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
   > .blockRow:is([data-type="heading_3"], [data-type="toggle_heading_3"]) {
   margin-top: 0;
 }
@@ -1955,7 +1972,7 @@ div.pageStarterMenu {
   .blockRow[data-type="callout"] > .blockBody > * > *
     > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
     > .calloutChildren > * > *)
-  > :global(.node-nativeBlock):first-child > * > .blockGroup
+  > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
   > .blockRow:is([data-type="heading_4"], [data-type="toggle_heading_4"]) {
   margin-top: -4px;
 }
@@ -2342,17 +2359,20 @@ div.pageStarterMenu {
 }
 
 /* Quote */
-/* Its line 2px into the block and its text 25px past the line's start. */
+/* Its line 2px into the block and its text 25px past the line's start. Its
+   box keeps the same room on both sides, the line only at its start, so its
+   words start 33px into the block and wrap 30px before its end (a quote
+   reading the other way, mirrored). */
 .quote {
   display: flex;
   border-inline-start: 3px solid var(--text-default);
-  padding-inline-start: 14px;
+  padding-inline: 14px;
   margin-block: 0;
-  margin-inline: 2px 0;
+  margin-inline: 2px;
 }
 /* Its text is the page's size, as "기본" (16px/24px). */
 .quote .editable {
-  padding-inline-start: 8px;
+  padding-inline: 8px;
 }
 /* "인용 크기 › 크게": 1.2 times the page's text. */
 .quote[data-size="large"] .editable {
@@ -2416,24 +2436,25 @@ div.pageStarterMenu {
    box's inside top beside a heading 1, 2 or 3 (a toggle heading as its
    heading), 7.5px beside a heading 4 or any other line (made with "/콜아웃"
    and through the block API alike). */
-.blockRow[data-type="callout"] > .blockBody {
+.blockRow[data-type="callout"] {
   --callout-icon-top: 7.5px;
 }
-.blockRow[data-type="callout"]
-  > .blockBody:has(> * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
-    > :global(.node-nativeBlock):first-child > * > .blockGroup
+/* Asked of the callout's row, its type named before what it holds: asked of
+   every block's body, an open toggle's went down to each of its 30,000
+   lines whenever a line was put in or taken out, or a handle came or went,
+   inside it (2026-12-12: some 25 ms a rule at CPU ×1). */
+.blockRow[data-type="callout"]:has(> .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
+    > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
     > .blockRow:is([data-type="heading_1"], [data-type="toggle_heading_1"])) {
   --callout-icon-top: 17px;
 }
-.blockRow[data-type="callout"]
-  > .blockBody:has(> * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
-    > :global(.node-nativeBlock):first-child > * > .blockGroup
+.blockRow[data-type="callout"]:has(> .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
+    > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
     > .blockRow:is([data-type="heading_2"], [data-type="toggle_heading_2"])) {
   --callout-icon-top: 13px;
 }
-.blockRow[data-type="callout"]
-  > .blockBody:has(> * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
-    > :global(.node-nativeBlock):first-child > * > .blockGroup
+.blockRow[data-type="callout"]:has(> .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren > * > *
+    > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
     > .blockRow:is([data-type="heading_3"], [data-type="toggle_heading_3"])) {
   --callout-icon-top: 10.5px;
 }
@@ -2451,14 +2472,14 @@ div.pageStarterMenu {
    line instead of opening the icon picker). */
 .blockRow[data-type="callout"] > .blockBody > * > *
   > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
-  > .calloutChildren > div > div > :global(.node-nativeBlock):first-child > * > .blockGroup > .blockRow > .gutter {
+  > .calloutChildren > div > div > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup > .blockRow > .gutter {
   display: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .blockRow[data-type="callout"]
     > .gutter:has(~ .blockBody > * > * > :global(.node-nativeWidget) > *
       > .callout[data-icon-only="true"]):has(~ .blockBody > * > * > :global(.node-nativeChildren) > .calloutChildren
-      > div > div > :global(.node-nativeBlock):first-child > * > .blockGroup > .blockRow:hover) {
+      > div > div > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup > .blockRow:hover) {
     opacity: 1;
     pointer-events: auto;
   }
@@ -4649,7 +4670,8 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
    its first line's where its own handle stands (⋮⋮ 39.5px before the text
    inside it, 34.5 outside). */
 .syncedContent .gutter:not(:global([data-phone="true"]) *) {
-  margin-inline-start: -5px;
+  --handles-further: 5px;
+  margin-inline-start: calc(-1 * var(--handles-further));
 }
 /* Worked in or chosen alone, it keeps the frame under the blue; chosen with
    other blocks, none. */
@@ -5359,6 +5381,26 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   background: var(--accent-blue);
   cursor: pointer;
 }
+/* Under the pointer, or with its cells' menu open, it is a button of three
+   white dots, its middle where it was. */
+.simpleTableRangeGrip:is(:hover, [data-open="true"]) {
+  width: 12px;
+  height: 16px;
+  border: 0;
+  border-radius: 4px;
+  transform: translate(-3px, -2px);
+}
+.simpleTableRangeGrip:is(:hover, [data-open="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 -3.6px #fff, 0 3.6px #fff;
+}
 /* A key puts the grips and the "+" bars away until the mouse moves but a
    chosen row's grip: the one list of what a key hides is with the block
    handles' (EditorBlocks). */
@@ -5496,7 +5538,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 }
 /* The handles of a column's own blocks stand over the gap, or the list's
    edge, before it, and the pointer crossing it keeps them shown
-   (useBlockHoverReach): their 24px
+   (useBlockHoverReach): their
    bridge to the block (EditorBlockHandles .gutter::after) took the gap's
    presses between the handles and the words there, where the gap should
    resize (col-resize from the ⋮⋮'s end to the block, 985–990 in a 947–993
@@ -5751,13 +5793,6 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 }
 :global([data-inline-database-peek-title][data-nameless="true"]) ~ * .inlineDatabase > .inlineDatabaseHeader + section {
   margin-top: 4px;
-}
-/* The icon picker its block menu's "아이콘 편집" opens, below its title. */
-.inlineDatabaseIconPicker {
-  position: absolute;
-  z-index: 61;
-  top: calc(100% + 4px);
-  inset-inline-start: 0;
 }
 
 @media (min-width: 900px) {

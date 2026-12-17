@@ -34,6 +34,7 @@
       "undo": "Sunucunun geri yüklenmesi {{when}} tarihinde geri alındı.",
       "takeover": "{{when}} tarihinde bir yedek sunucu veya replika, sunucunun verilerini devraldı.",
       "move": "{{when}} tarihinde başka bir sunucunun verileri bu sunucuya taşındı.",
+      "reset": "Sunucu sahibi, {{when}} tarihinde sunucuyu boş bir sunucuya sıfırladı.",
       "unknown": "Sunucunun verileri {{when}} tarihinde değişti: bir yedekten geri yüklendi veya başka bir sunucunun verileriyle değiştirildi."
     },
     "causeUnread": "Sunucu bir yedekten geri yüklendi veya başka bir sunucuyla değiştirildi.",
@@ -72,7 +73,9 @@
   "heldNotice": "Kaydedilmedi · Bu sayfada kuruluşunuzun engellediği bir terim var",
   "heldShowNotice": "Bildirimi göster",
   "lockRefusedKept": "Burada yapılan ve gönderilemeyen değişiklikler kaldırıldı. Yazdıklarınızı korumak için kopyalayın.",
+  "lockRefusedFormHeld": "Formda yaptığınız değişiklikler hâlâ form oluşturucusunda duruyor. Kilit kalktıktan sonra formu yeniden değiştirdiğinizde veya başka bir sayfaya geçtiğinizde kaydedilir.",
   "unsavedChanges": "Değişikliğiniz bu cihazda saklanamadı ve henüz kaydedilmedi. Bu sekmeyi açık tutun — sunucu veya bu cihaz kabul edebildiğinde yeniden gönderilecek.",
+  "storeUnread": "Bu cihazda saklananlar şu anda okunamıyor · Yeni değişiklikler doğrudan sunucuya kaydedilir; burada saklanan değişiklikler ise okunabildiğinde gönderilir",
   "copyRefusedEdits": "Kopyala",
   "refusedEditsCopied": "Sayfa buradaki haliyle kopyalandı",
   "refusedEditsNotCopied": "Sayfa buradaki haliyle kopyalanamadı",
@@ -97,6 +100,17 @@
     "retryHint": "Şimdi bağlanmayı denemek için basın",
     "heldLabel": "Kaydedilmedi",
     "heldHint": "Bildirimi yeniden görmek için basın"
+  },
+  "unsavedMark": {
+    "saving": "Kaydediliyor…",
+    "lateIn_one": "Henüz kaydedilmedi. {{count}} saniye sonra yeniden gönderilecek.",
+    "lateIn_other": "Henüz kaydedilmedi. {{count}} saniye sonra yeniden gönderilecek.",
+    "lateNow": "Henüz kaydedilmedi. Şimdi yeniden gönderiliyor.",
+    "tip_one": "{{count}} düzenleme bu cihazda tutuluyor ve sunucu aldığı anda kaydedilecek.",
+    "tip_other": "{{count}} düzenleme bu cihazda tutuluyor ve sunucu aldığı anda kaydedilecek.",
+    "retryHint": "Şimdi göndermek için basın",
+    "notice_one": "{{count}} düzenleme henüz kaydedilmedi · Bu cihazda tutuluyor ve kaydedilene kadar yeniden gönderiliyor",
+    "notice_other": "{{count}} düzenleme henüz kaydedilmedi · Bu cihazda tutuluyor ve kaydedilene kadar yeniden gönderiliyor"
   },
   "offlineMark": {
     "title": "Sunucu bağlantısı yok",

@@ -45,7 +45,7 @@
     "send_email": "Lähetä sähköposti",
     "send_webhook": "Lähetä webhook",
     "send_slack": "Lähetä Slack-ilmoitus kohteeseen…",
-    "run_app_action": "Suorita sovelluksen toiminto"
+    "run_app_action": "Suorita liitännäistoiminto"
   },
   "actionHeadings": {
     "open": "Avaa {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "lähetä sähköposti",
     "send_webhook": "lähetä webhook",
     "send_slack": "lähetä Slack-viesti",
-    "run_app_action": "suorita sovellustoiminto",
+    "run_app_action": "suorita liitännäistoiminto",
     "editThisPage": "Muokkaa tätä sivua",
     "archivePages": "arkistoi sivuja",
     "setPageIcon": "muokkaa sivun kuvaketta"
@@ -165,6 +165,10 @@
     "webhooks_off": "Automaatioiden webhookit on poistettu käytöstä tämän työtilan asetuksissa. Ota ne käyttöön ja ota sitten tämä uudelleen käyttöön.",
     "email_off": "Tämä palvelin ei lähetä vielä sähköpostia. Ylläpitäjä määrittää palvelimen sähköpostiasetukset kohdassa Palvelimen hallinta → Sähköpostin toimitus, tai voit poistaa sähköpostivaiheen; kytke tämä sitten uudelleen päälle.",
     "unknown": "Se pysähtyi virheeseen. Avaa se ja tarkista tilanne, ota se sitten uudelleen käyttöön."
+  },
+  "automationPausedReasonAt": {
+    "action": "Toimintoa {{number}} ei voi suorittaa. Korjaa se ja ota automaatio sitten uudelleen käyttöön.",
+    "delivery": "Toiminnon {{number}} ilmoitusta, sähköpostia tai webhookia ei voitu lähettää useista yrityksistä huolimatta. Tarkista, minne se lähetetään, ja ota automaatio sitten uudelleen käyttöön."
   },
   "automationSaveFailed": "Automaation tallentaminen epäonnistui.",
   "automationTrigger": "Käynnistin",
@@ -915,9 +919,9 @@
   "recipientMe": "Minä",
   "removeRecipient": "Poista {{name}}",
   "recipientsClear": "Poista kaikki",
-  "appForAction": "Toiminnon {{number}} sovellus",
-  "appActionForAction": "Toiminnon {{number}} sovellustoiminto",
-  "chooseApp": "Valitse sovellus",
+  "appForAction": "Toiminnon {{number}} liitännäinen",
+  "appActionForAction": "Toiminnon {{number}} liitännäistoiminto",
+  "chooseApp": "Valitse liitännäinen",
   "appActionExternal": "Tämä toiminto voi vaikuttaa Leafenin ulkopuolisiin asioihin, kuten sähköpostin lähettämiseen.",
   "noCardPreview": "Ei mitään",
   "clearSelection": "Tyhjennä valinnat",
@@ -1173,7 +1177,7 @@
     "open_url": "Avaa URL-osoite",
     "send_slack": "Lähetä Slack-ilmoitus kohteeseen…",
     "define_variables": "Määritä muuttujat",
-    "run_app_action": "Suorita sovellustoiminto"
+    "run_app_action": "Suorita liitännäistoiminto"
   },
   "editPropertySentence": "Aseta {{property}} arvoon {{value}}",
   "editPropertyClearSentence": "Tyhjennä {{property}}",

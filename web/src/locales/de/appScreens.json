@@ -56,11 +56,24 @@
       "no-such-request": "Keine solche Anfrage",
       "only-its-approver-decides-it": "Nur die genehmigende Person entscheidet",
       "it-was-already-decided": "Es wurde bereits entschieden"
-    }
+    },
+    "showMore": "Mehr anzeigen",
+    "seeDecided": "Entschiedene Anfragen in der Datenbank „Genehmigungsanfragen“ ansehen"
   },
   "mail": {
     "title": "E-Mail",
     "inbox": "Posteingang",
+    "folder": "Ordner",
+    "folders": {
+      "flagged": "Markiert",
+      "important": "Wichtig",
+      "sent": "Gesendet",
+      "drafts": "Entwürfe",
+      "all": "Alle Mails",
+      "archive": "Archiv",
+      "junk": "Spam",
+      "trash": "Papierkorb"
+    },
     "compose": "Neue Nachricht",
     "refresh": "Aktualisieren",
     "account": "Konto wechseln",
@@ -88,23 +101,28 @@
     "subject": "Betreff",
     "body": "Nachricht",
     "from": "Von",
+    "toWho": "An: {{names}}",
     "toLine": "An",
     "ccLine": "CC",
     "noSubject": "(kein Betreff)",
     "empty": "Dein Posteingang ist leer.",
+    "emptyFolder": "Keine E-Mails in diesem Ordner.",
     "pick": "Wähle eine Nachricht zum Lesen aus.",
-    "tooLong": "Diese Nachricht überschreitet die {{limit}} KB, die diese App auf einmal sendet. Kürze sie oder sende sie in Teilen.",
+    "tooLong": "Diese Nachricht überschreitet die {{limit}} KB, die dieses Plugin auf einmal sendet. Kürze sie oder sende sie in Teilen.",
     "nearlyLong": "Diese Nachricht ist {{kb}} KB groß und liegt damit nahe an den {{limit}} KB, die diese App auf einmal sendet.",
     "loading": "Lädt …",
     "sent": "Gesendet.",
+    "notKept": "In deinem Ordner „Gesendet“ konnte keine Kopie aufbewahrt werden.",
     "sending": "Wird gesendet …",
     "attachments": "Anhänge",
     "truncated": "Die Nachricht ist groß; nur ihr Anfang wird angezeigt.",
     "total_one": "Neueste von {{count}}",
     "total_other": "Neueste von {{count}}",
+    "unopenable_one": "{{count}} Ordner kann hier wegen seines Namens nicht geöffnet werden – benenne ihn in deinem Mailprogramm um, um ihn zu sehen",
+    "unopenable_other": "{{count}} Ordner können hier wegen ihrer Namen nicht geöffnet werden – benenne sie in deinem Mailprogramm um, um sie zu sehen",
     "unread": "Ungelesen",
     "attachment": "Hat Anhänge",
-    "off": "Du kannst die Verbindung herstellen, sobald ein Administrator in den Einstellungen der App „Personen erlauben, dieser App ihre Kontodaten zu geben“ einschaltet.",
+    "off": "Du kannst eine Verbindung herstellen, sobald ein Administrator in den Einstellungen des Plugins „Personen können diesem Plugin ihre Anmeldeinformationen geben“ aktiviert.",
     "connectTitle": "Firmen-E-Mail",
     "connectLead": "Gib dein Konto auf dem Mailserver der Organisation in das Leafen-Fenster ein: Leafen speichert es verschlüsselt und verwendet es nur, um deine E-Mails zu lesen und zu versenden. Diese App sieht es nie.",
     "connect": "E-Mail-Konto verbinden",
@@ -116,7 +134,8 @@
       "server": "Der Mailserver hat unerwartet geantwortet. Versuche es in Kürze erneut.",
       "input": "Überprüfe die Empfänger und den Betreff.",
       "recipients": "Der Mailserver hat einen Empfänger nicht angenommen. Überprüfe die Adressen oder versende in Teilen, wenn er begrenzt, wie viele Personen eine Nachricht erreicht.",
-      "declined": "Nicht gesendet."
+      "declined": "Nicht gesendet.",
+      "folder": "Dieser Ordner konnte nicht geöffnet werden – möglicherweise wurde er umbenannt oder entfernt. Stattdessen wird der Posteingang angezeigt."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Alles im Tresor wird endgültig gelöscht. Verwende dies nur, wenn du dein Master-Passwort vergessen hast.",
     "resetConfirm": "Löschen",
     "keep": "Beibehalten",
-    "footnote": "Wenn die Bitwarden-Apps keine Verbindung herstellen können, muss „Ohne Anmeldung öffnen“ unter Serververwaltung → App-Katalog → Nutzung des Tresors aktiviert sein. Eine/-r der Server-Admins kann es einschalten.",
+    "footnote": "Wenn die Apps von Bitwarden keine Verbindung herstellen können, muss „Ohne Anmeldung öffnen“ unter Serveradmin → Apps → Installiert → Nutzung des Vaults aktiviert sein. Ein Serveradministrator kann das aktivieren.",
     "loading": "Lädt …",
     "noOrganization": "Der Tresor wird innerhalb einer Organisation verwendet; öffne ihn über einen der Workspaces der Organisation.",
     "shared": "Geteilte Tresore",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "Diese E-Mail-Adresse hat hier bereits einen Tresor; wähle eine andere",
       "that-email-is-someone-else-s-in-leafen-use-your": "Diese E-Mail-Adresse gehört in Leafen jemand anderem; verwende deine eigene",
       "you-have-no-vault-here": "Du hast hier keinen Tresor",
-      "open-the-vault-app-in-an-organization": "Öffne die Vault-App in einer Organisation",
+      "open-the-vault-app-in-an-organization": "das Vault-Plugin in einer Organisation öffnen",
       "only-the-organization-s-owners-and-people-admins": "Nur die Besitzer/-innen der Organisation und Personen-Admins sehen ihre geteilten Tresore",
       "make-your-vault-from-your-bitwarden-app-first": "Erstelle deinen Tresor zuerst in deiner Bitwarden-App",
       "that-shared-vault-isn-t-here": "Dieser geteilte Tresor ist hier nicht vorhanden",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Zu viele Personen, um ihnen zu folgen, während jemand wartet; der Zeitplan folgt ihnen",
       "the-organization-s-groups-couldn-t-be-read": "Die Gruppen der Organisation konnten nicht gelesen werden",
       "the-groups-people-couldn-t-be-read": "Die Personen der Gruppen konnten nicht gelesen werden",
-      "the-app-s-people-couldn-t-be-read": "Personen der App konnten nicht gelesen werden"
+      "the-app-s-people-couldn-t-be-read": "Die Personen des Plugins konnten nicht gelesen werden"
     }
   },
   "web-clip": {
     "title": "Web-Clips",
     "lead": "Webseiten, die dein Clipper sendet, werden als Seiten in deiner eigenen Web-Clips-Datenbank gespeichert. Wenn du dieselbe Adresse erneut sendest, entsteht eine neue Seite.",
     "connect": "Clipper verbinden",
-    "stepPassword": "Erstelle unter „App-Passwörter“ auf der Seite „Apps“ von Leafen ein Passwort für diese App.",
+    "stepPassword": "Erstelle ein Passwort für dieses Plugin unter „App-Passwörter“ auf Leafens Seite „Seiten-Plugins“.",
     "openApps": "App-Passwort erstellen",
     "stepAddress": "Gib dies als Webhook-Adresse des Clippers ein.",
     "stepHeader": "Füge ihn als Autorisierungskopfzeile hinzu und setze dabei das von dir erstellte Passwort an die Stelle von <App-Passwort>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Installiere Remotely Save aus den Community-Plug-ins von Obsidian und wähle WebDAV als Remote-Dienst.",
       "item2": "Gib die unten stehende Adresse als Serveradresse ein, das App-Passwort als Benutzername und Passwort, den Authentifizierungstyp „basic“ und die Tiefe „unterstützt nur Tiefe 1“.",
-      "item3": "Prüfe die Verbindung und synchronisiere: In „Meine Dateien“ erscheint ein Ordner mit dem Namen des Vaults. Agents finden und lesen seine Notizen mit den Tools dieser App."
+      "item3": "Prüfe die Verbindung und synchronisiere: In „Meine Dateien“ erscheint ein Ordner mit dem Namen des Vaults. Agenten finden und lesen seine Notizen mit den Tools dieses Plugins."
     },
     "rcloneTitle": "rclone",
     "rclone": "Setze den Anbieter des WebDAV-Remotes auf rclone. Leafen behält die Dateizeiten bei, sodass eine Synchronisierung nur die geänderten Dateien verschiebt."
@@ -385,7 +404,9 @@
     "markdownLead": "Für einen Obsidian-Vault: Zippe den Vault-Ordner und wähle ihn aus. Aus anderen Tools: Exportiere deine Notizen als Markdown (Bear: Notizen exportieren › Markdown oder TextBundle; Joplin: Exportieren › MD; Craft: Exportieren › Markdown; Roam: Alles exportieren › Markdown), zippe den Ordner und wähle ihn aus.",
     "markdownReading": "Notizen werden gelesen… {{done}} von {{total}}",
     "markdownAgain": "Diesen Export hast du schon einmal hierher verschoben: Es kommt nur herein, was sich seither geändert hat.",
+    "obsidianAgain": "Dieser Vault wurde bereits hierher verschoben: Nur was sich seitdem geändert hat, wird übernommen.",
     "noMarkdown": "Keine Markdown-Notizen (.md) in dieser ZIP-Datei.",
+    "vaultNoNotes": "Es gibt keine Notizen darin.",
     "lossSameName": "Notizen mit demselben Namen",
     "lossSameNameWhy": "[[Links]] führen zur nächstgelegenen Notiz",
     "lossFrontMatter": "Frontmatter",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-Zeichnungen",
     "lossExcalidrawWhy": "Als Dateien beibehalten",
     "lossRoamRefWhy": "Nicht verschoben",
+    "lossDriveUnread": "Dateien, die Drive nicht lesen konnte",
+    "lossDriveUnreadMore_one": "{{names}} und {{count}} weitere",
+    "lossDriveUnreadMore_other": "{{names}} und {{count}} weitere",
+    "vaultLosses": {
+      "lossSameNameWhy": "Ein [[Link]] führt zur nächstgelegenen Notiz",
+      "lossFrontMatterWhy": "Als Tabelle am Anfang der Seite behalten, nicht als Eigenschaften",
+      "lossQuery": "Dataview- und Tasks-Abfragen",
+      "lossFoldWhy": "Hervorhebungen aufgeklappt",
+      "lossAnchor": "Links zu Überschriften oder Blöcken",
+      "lossBrokenLink": "Links zu Notizen oder Dateien, die nicht im Vault sind",
+      "lossTagsWhy": "Als Text behalten, nicht als Mehrfachauswahl"
+    },
     "siyuanPick": "SiYuan-Notizbücher (.zip) hochladen",
     "siyuanLead": "Komprimiere den data-Ordner des Workspace als ZIP (SiYuan › Einstellungen › Info zeigt, wo er liegt), oder wähle im Notizbuch Export › SiYuan .sy.zip. Jedes Notizbuch wird zu einer Seite, unter der seine Dokumente liegen.",
     "siyuanReading": "Dokumente werden gelesen … {{done}} von {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Verbindung trennen",
     "connected": "Mit deiner E-Mail-Adresse und deinem API-Token verbunden.",
     "notConnected": "Verbinde dein Konto mit deiner E-Mail-Adresse und einem API-Token.",
-    "credentialsOff": "Eine/-r der Admins muss zuerst zulassen, dass Personen Konten mit dieser App verbinden (die App-Einstellungen unter Serververwaltung → App-Katalog).",
+    "credentialsOff": "Ein Administrator muss zuerst zulassen, dass Personen Konten mit diesem Plugin verbinden (die Plugin-Einstellungen unter Server-Admin → Apps → Installiert).",
     "credentialsMissing": "Verbinde zuerst dein Confluence-Konto.",
     "load": "Bereiche anzeigen",
     "loadingSpaces": "Die Bereiche der Website werden gelesen…",
@@ -479,6 +512,7 @@
     "noIndex": "Das ist kein Confluence-HTML-Export: Es gibt keine index.html.",
     "notZip": "Diese Datei ist keine ZIP-Datei.",
     "failed": "Export konnte nicht gelesen werden: {{reason}}",
+    "vaultFailed": "Der Vault konnte nicht gelesen werden: {{reason}}",
     "again": "Bereits hierher verschoben: Nur was sich seitdem geändert hat, wird übernommen.",
     "space": "Confluence-Space",
     "expand": "Erweitern",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Team-Quiz",
-    "lead": "Spiele mit den Fragen, die dein Team im Workspace der App unter „Quizfragen“ hinzufügt.",
+    "lead": "Spiele mit den Fragen, die dein Team in „Quizfragen“ im Workspace des Plugins hinzufügt.",
     "example": "Beispiel",
     "table": "Tisch {{n}}",
     "name": "Name",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} Punkt",
     "points_other": "{{count}} Punkte",
     "invite": "Gast-Link",
-    "inviteFail": "Ein Administrator muss zuerst Gäste für diese App aktivieren.",
+    "inviteFail": "Ein Administrator muss zuerst Gäste für dieses Plugin aktivieren.",
     "noQuestions": "Noch keine Fragen: Füge unter „Quizfragen“ Fragen mit vier Antwortmöglichkeiten und der Nummer der richtigen Antwort hinzu.",
     "lost": "Verbindung getrennt. Setze dich erneut hin.",
     "guest": "Gast",
@@ -612,7 +646,15 @@
     "downloadFailed": "Herunterladen fehlgeschlagen",
     "openElsewhere": "Andere Dateien werden von ihren Seiten aus geöffnet: In diesem Fenster bearbeitest du die Datei, die du hier geöffnet hast.",
     "newElsewhere": "Neue Dokumente erstellst du in Leafens Bibliothek → Dokumente mit „Neues Dokument“; dieses Fenster bearbeitet die Datei, die du hier geöffnet hast.",
-    "exportElsewhere": "Andere Formate können von hier nicht exportiert werden. Lade die Datei von ihrer Seite herunter oder drucke sie, um sie als PDF zu behalten."
+    "exportElsewhere": "Andere Formate können von hier nicht exportiert werden. Lade die Datei von ihrer Seite herunter oder drucke sie, um sie als PDF zu behalten.",
+    "keepTitle": "Formatierungen, die nur einen Teil einer Zelle betreffen, werden nicht gespeichert",
+    "keepBody": "Einige Zellen in dieser Datei haben Formatierungen, die nur einen Teil ihres Texts betreffen, etwa fett, unterstrichen oder farbig markierte Wörter. Dieser Editor kann sie nicht beibehalten: Beim Speichern erhält dieser Text die Formatierung seiner Zelle.",
+    "keepBodyCells": "Du hast Zellen geändert, deren Text nur teilweise formatiert war, etwa fett, unterstrichen oder farbig markierte Wörter ({{cells}}). Dieser Editor kann diese Formatierung nicht beibehalten: Beim Speichern erhalten diese Texte die Formatierung der jeweiligen Zelle. Alle anderen Zellen behalten ihre Formatierung.",
+    "keepCopy": "Als Kopie speichern",
+    "keepCopyHint": "Das Original bleibt unverändert; deine Änderungen kommen in eine neue Datei direkt darunter.",
+    "keepOriginal": "Original überschreiben",
+    "keepOriginalHint": "Diese Formatierung geht verloren. Die Datei, wie sie jetzt ist, bleibt im Versionsverlauf.",
+    "keepCancel": "Nicht speichern"
   },
   "outsideAddress": {
     "administrator": "Aktiviere Tailscale (kostenlose öffentliche Adresse) unter Serververwaltung → Zugriff von außen: Leafen erhält eine HTTPS-Adresse, und diese hier wird dann durch sie ersetzt.",
@@ -627,5 +669,17 @@
       "hangul": "Die Datei ist beschädigt oder kein Hangul-Dokument."
     },
     "next": "Lade die Datei herunter, um sie mit einer anderen App zu öffnen."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Die Daten dieses Plugins sind noch nicht bereit.",
+      "no_column": "Die Daten dieses Plugins enthalten keine Spalte, die das Plugin sucht.",
+      "no_option": "Die Daten dieses Plugins enthalten keine Option, die das Plugin sucht.",
+      "closed": "Die Verbindung zu Leafen wurde geschlossen.",
+      "no_answer": "Leafen hat nicht geantwortet."
+    },
+    "other": "Das konnte nicht ausgeführt werden.",
+    "next": "Versuche es erneut. Wenn das Problem weiterhin besteht, wende dich an die Administration deines Servers.",
+    "again": "Erneut versuchen"
   }
 }

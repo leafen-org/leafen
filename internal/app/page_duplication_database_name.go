@@ -53,16 +53,18 @@ type pageDuplicationRoot struct {
 }
 
 // pageDuplicationNumbered reports whether a copy is numbered as one made in
-// its workspace is (pageDuplicationCopyTitle): not sent to another workspace
-// nor carried by a copy of other blocks (pageCopyNumbered).
+// its workspace is (pageDuplicationCopyTitle): not sent to another workspace,
+// and one a copy of blocks carries only when that copy said so as it
+// started it (copyBlockCopySubPages).
 func pageDuplicationNumbered(app core.App, job storedPageDuplicationJob) (bool, error) {
 	if job.SourceWorkspaceID != "" {
 		return false, nil
 	}
-	placeholder, err := pageDuplicationPlaceholder(app, job.ID)
-	if err != nil {
-		return false, err
+	placeholder, numbered, err := pageDuplicationPlaceholderNumbered(app, job.ID)
+	if err != nil || placeholder == "" || numbered != nil {
+		return placeholder == "" || numbered != nil && *numbered, err
 	}
+	// One started before its copy said so asks the copy that left its placeholder.
 	return pageCopyNumbered(app, placeholder)
 }
 

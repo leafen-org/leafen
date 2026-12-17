@@ -113,6 +113,8 @@
     "deletedPageForever": "Đã xóa vĩnh viễn",
     "legalHoldKeepsPage": "Trang này đang được bảo vệ bởi một lệnh lưu giữ pháp lý đang có hiệu lực nên không thể xóa. Có thể xóa trang sau khi lệnh lưu giữ được gỡ bỏ.",
     "couldntDeletePageForever": "Không thể xóa trang",
+    "pageGoneMeanwhile": "Trong lúc đó, trang này đã bị xóa vĩnh viễn ở nơi khác hoặc bạn không còn mở được trang này nữa.",
+    "destinationGoneMeanwhile": "Trang mà bạn đang di chuyển đến đã bị xóa vĩnh viễn trong lúc đó hoặc bạn không còn mở được trang đó nữa.",
     "couldntChangePageLock": "Không thể thay đổi khóa trang",
     "couldntChangeLockForMe": "Không thể thay đổi khóa trang cho bạn",
     "copiedContents": "Đã sao chép nội dung trang",
@@ -216,6 +218,13 @@
     "sprintsDetail": "Sprint {{name}} đang được kết nối. Bỏ lại chúng có thể gây ra sự cố sau khi chúng tách ra.",
     "sprintsAlone": "Chỉ xóa {{name}}",
     "sprintsBoth": "Xóa cả Sprint {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Chuyển mục này vào Thùng rác?",
+    "titleMany": "Chuyển các mục này vào Thùng rác?",
+    "detailOne_other": "{{count}} mục con bên dưới nó cũng sẽ vào Thùng rác",
+    "detailMany_other": "{{count}} mục con bên dưới chúng cũng sẽ vào Thùng rác",
+    "detailUncounted": "Các mục phụ bên dưới nó cũng được chuyển vào Thùng rác."
   },
   "phone": {
     "page": "Trang",

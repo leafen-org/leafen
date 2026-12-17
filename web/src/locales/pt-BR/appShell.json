@@ -5,7 +5,7 @@
   "route": {
     "trash": "Lixeira",
     "settings": "Configurações",
-    "apps": "Aplicativos",
+    "apps": "Plugins de página",
     "people": "Pessoas",
     "noAccess": "Uma página à qual você não tem acesso",
     "notFound": "Página não encontrada"

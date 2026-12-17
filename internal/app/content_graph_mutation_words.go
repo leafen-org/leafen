@@ -168,7 +168,7 @@ func storeGraphMutationWords(
 // write, or a page they may change that isn't locked to them.
 func authorizeGraphMutationWords(app core.App, principalID string, authorization pageAuthorization) error {
 	pageID := authorization.Page.Id
-	viewOnly := &graphRequestError{status: http.StatusForbidden, code: errorCodePermissionDenied, message: "You can only view this page."}
+	viewOnly := &graphRequestError{status: http.StatusForbidden, code: errorCodePermissionDenied, message: pageViewOnlyMessage}
 	if rowPage, err := isDatabaseRowPageRoom(app, pageID); err != nil {
 		return err
 	} else if rowPage {

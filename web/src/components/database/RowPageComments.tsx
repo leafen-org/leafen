@@ -1,10 +1,11 @@
-import { useCallback, useId } from "react";
+import { useCallback, useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session } from "@/types";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { CommentsPanel } from "../CommentsPanel";
+import { pageCommentFieldAsked } from "../comments/goneThreadReplies";
 import styles from "./DatabaseRowPage.module.css";
 import { ROW_DISCUSSIONS_HEAD } from "./rowDiscussionWords";
 
@@ -59,6 +60,8 @@ function RowPageDiscussions({ autoFocus = false, canComment, canEditPage, classN
   // What the server refuses — a comment, or a file for one — says so, as a page's discussion does.
   const toast = useOptionalProductToast();
   const onStatus = useCallback<ProductStatusSink>((message, tone) => toast?.notify(message, tone === "error" ? "error" : "default"), [toast]);
+  // A reply's words its thread deleted elsewhere left in the page's field, which always shows here, are said so (goneThreadReplies.ts).
+  useEffect(() => preview ? undefined : pageCommentFieldAsked(rowId, () => {}, onStatus), [onStatus, preview, rowId]);
   return (
     <>
       <div id={hostId} className={className} data-row-page-comments data-layout-preview-discussions={preview || undefined}

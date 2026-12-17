@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Imeshindwa kuunda hifadhidata",
   "pasteRefused": "Maudhui ya ubao wa kunakili ni makubwa mno, yamepachikwa kwa kina kupita kiasi, au hayatumiki. Hakuna kilichobandikwa. Nakili sehemu ndogo zaidi na ujaribu tena.",
+  "pasteTooLarge": "Hakuna kilichobandikwa: ubandikaji mmoja unachukua hadi mistari {{lines}}. Bandika kwa vipande, au ingiza kama faili.",
+  "pasteLimits": "Angalia mipaka",
   "starter": {
     "getStarted": "Anza",
     "region": "Kianzio cha ukurasa",

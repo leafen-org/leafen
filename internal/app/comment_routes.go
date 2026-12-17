@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -14,19 +13,19 @@ func registerCommentRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence
 	event.Router.Route(commentCreateMethod, apiRoot+commentCreatePath, commentsOfRowPage(
 		refuseCommentWritesInTrash(func(event *core.RequestEvent) error { return createComment(event, ygo) }),
 		refuseCommentWritesInTrash(func(event *core.RequestEvent) error { return createDatabaseRowComment(event, ygo) }),
-	)).Bind(apis.BodyLimit(commentBodyBytes + 8192))
+	)).Bind(requestBodyLimit(commentBodyBytes + 8192))
 	event.Router.Route(commentUpdateMethod, apiRoot+commentUpdatePath, commentsOfRowPage(
 		refuseCommentWritesInTrash(updateComment), refuseCommentWritesInTrash(updateDatabaseRowComment),
-	)).Bind(apis.BodyLimit(commentBodyBytes + 8192))
+	)).Bind(requestBodyLimit(commentBodyBytes + 8192))
 	event.Router.Route(commentDeleteMethod, apiRoot+commentDeletePath, commentsOfRowPage(
 		refuseCommentWritesInTrash(deleteComment), refuseCommentWritesInTrash(deleteDatabaseRowComment),
-	)).Bind(apis.BodyLimit(8192))
+	)).Bind(requestBodyLimit(8192))
 	event.Router.Route(
 		commentDeletionReadMethod, apiRoot+commentDeletionReadPath, readCommentDeletionRoute,
 	)
 	event.Router.Route(
 		commentDeletionContinueMethod, apiRoot+commentDeletionContinuePath, continueCommentDeletionRoute,
-	).Bind(apis.BodyLimit(1024))
+	).Bind(requestBodyLimit(1024))
 	registerDatabaseRowCommentRoutes(event, ygo)
 	registerPropertyDiscussionRoutes(event)
 	registerCommentReactionRoutes(event)
@@ -68,6 +67,9 @@ func commentAPIError(
 			`A comment's body is {"rich": [{"text": "…"}]}: `+shape.reason+".")
 	case errors.Is(err, errCommentInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeCommentInvalid, refusalMessage("Check the comment request.", refusalReason(err)))
+	// The discussion was deleted since the reply's screen read it: gone, as any comment deleted since is.
+	case errors.Is(err, errCommentParentGone):
+		return apiError(event, http.StatusNotFound, errorCodeCommentNotFound, "The comment this reply is for was deleted, and nothing is left of its discussion.")
 	case errors.Is(err, errCommentParentScope):
 		return apiError(event, http.StatusBadRequest, errorCodeCommentParentScope, "The reply's parent comment isn't on this page.")
 	case errors.Is(err, errCommentBlockScope):

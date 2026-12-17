@@ -1,4 +1,5 @@
 import { blockAnchor } from "./blockAddress";
+import { pagesLinkToKeep } from "./pagesAddressSpace.mjs";
 import type { TextSpan } from "./types";
 import { isActiveServerOrigin, linkOrigin, serverOrigin } from "./serverOrigin";
 
@@ -126,7 +127,11 @@ export function copiedBlockContent<Content extends object>(content: Content): Co
   return Object.fromEntries(Object.entries(content).filter(([key]) => !BLOCK_SUGGESTION_FIELDS.includes(key))) as Content;
 }
 
-/** Where a page of another server opens there, at its block for a block's. */
+/**
+ * Where a page of another server opens there, at its block for a block's: at
+ * the root's address of a page, which a server of any version opens, as this
+ * one can't tell which that server is (pagesAddressSpace.mjs).
+ */
 export function otherServerPageUrl(server: string, pageId: string, blockId?: string) {
   return `${server}/p/${encodeURIComponent(pageId)}${blockAnchor(pageId, blockId)}`;
 }
@@ -137,7 +142,7 @@ const APP_PAGE_LINK = /^leafen:\/\/page\/([^/?#]+)(.*)$/iu;
 
 function otherServerLink(link: string, server: string | null) {
   const page = APP_PAGE_LINK.exec(link);
-  const path = page ? `/p/${page[1]}${page[2]}` : /^\/(?![/\\])/u.test(link) ? link : null;
+  const path = page ? `/p/${page[1]}${page[2]}` : /^\/(?![/\\])/u.test(link) ? pagesLinkToKeep(link) : null;
   return path === null ? link : server ? `${server}${path}` : undefined;
 }
 

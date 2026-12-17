@@ -24,16 +24,21 @@ import (
 // Leafen's defaults (notion_migration_formats_left.go): the file still comes
 // whole, at an upload's size.
 
-// notionMigrationMediaFormat is a picture's, video's or PDF's format as the
-// reader reads it, by its Notion block's id.
+// notionMigrationMediaFormat is a picture's, video's, PDF's or embed's
+// format as the reader reads it, by its Notion block's id, a video's or an
+// embed's link's kind where Notion read it (Linked,
+// notion_migration_formats_media_linked.go) and whether an embed's side
+// handles were dragged (Dragged, notion_migration_formats_media_embed.go).
 type notionMigrationMediaFormat struct {
-	Type   string  `json:"type"`
-	Width  float64 `json:"width,omitempty"`
-	Height float64 `json:"height,omitempty"`
-	Ratio  float64 `json:"ratio,omitempty"`
-	Full   bool    `json:"full,omitempty"`
-	Page   bool    `json:"page,omitempty"`
-	Align  string  `json:"align,omitempty"`
+	Type    string  `json:"type"`
+	Width   float64 `json:"width,omitempty"`
+	Height  float64 `json:"height,omitempty"`
+	Ratio   float64 `json:"ratio,omitempty"`
+	Full    bool    `json:"full,omitempty"`
+	Page    bool    `json:"page,omitempty"`
+	Align   string  `json:"align,omitempty"`
+	Linked  string  `json:"linked,omitempty"`
+	Dragged bool    `json:"dragged,omitempty"`
 }
 
 // The box Notion's editor gives a video or a PDF put in the page, and a PDF's
@@ -112,6 +117,12 @@ var notionMigrationMediaSizeKeys = []string{"width", "sizedWidth", "fullWidth", 
 // Leafen since the run made it, or one this rule gave it —, and says
 // whether the content changed.
 func sizeNotionMigrationMedia(blockType string, content map[string]any, format notionMigrationMediaFormat) bool {
+	if format.Linked != "" {
+		return linkNotionMigrationMedia(blockType, content, format)
+	}
+	if blockType == graphBlockTypeEmbed {
+		return sizeNotionMigrationEmbed(content, format)
+	}
 	if format.Type != blockType || !notionMigrationMediaFramed(blockType) {
 		return false
 	}
@@ -125,14 +136,14 @@ func sizeNotionMigrationMedia(blockType string, content map[string]any, format n
 	return len(content) != before
 }
 
-// keepNotionMigrationMediaFormats keeps a reading's pictures, videos and PDFs
-// by their Notion ids, every one: a reading holding more than Leafen takes
-// is refused whole, saying so (notionMigrationFormatsRefusal), never kept in
-// part as though it were all.
+// keepNotionMigrationMediaFormats keeps a reading's pictures, videos, PDFs
+// and embeds by their Notion ids, every one: a reading holding more than
+// Leafen takes is refused whole, saying so (notionMigrationFormatsRefusal),
+// never kept in part as though it were all.
 func keepNotionMigrationMediaFormats(app core.App, migrationID, workspaceID string, media map[string]notionMigrationMediaFormat) (int, error) {
 	kept := 0
 	for id, format := range media {
-		if !notionMigrationMediaFramed(format.Type) {
+		if !notionMigrationMediaFramed(format.Type) && format.Type != graphBlockTypeEmbed {
 			continue
 		}
 		if err := storeNotionMigrationFormat(app, migrationID, workspaceID, "media", canonicalNotionID(id), format); err != nil {
@@ -143,11 +154,11 @@ func keepNotionMigrationMediaFormats(app core.App, migrationID, workspaceID stri
 	return kept, nil
 }
 
-// notionMigrationMediaContent is the content of a picture, video or PDF the
-// run makes, or whose empty place takes its file, with the size its reading
-// says, when one came.
+// notionMigrationMediaContent is the content of a picture, video, PDF or
+// embed of a file the run makes, or whose empty place takes its file, with
+// the size its reading says, when one came.
 func notionMigrationMediaContent(app core.App, migrationID, sourceID, blockType string, content json.RawMessage) (json.RawMessage, error) {
-	if migrationID == "" || !notionMigrationMediaFramed(blockType) {
+	if migrationID == "" || !notionMigrationMediaFramed(blockType) && blockType != graphBlockTypeEmbed {
 		return content, nil
 	}
 	var value string

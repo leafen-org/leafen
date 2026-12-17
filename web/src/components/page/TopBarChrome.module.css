@@ -22,8 +22,8 @@
     opacity 0.7s ease;
 }
 /* A key pressed in the page's text fades the bar out, and the mouse moving
-   fades it back, 0.7s each way (typingFade.ts). */
-:global(:root[data-typing="true"]) .topbar { opacity: 0; }
+   fades it back, 0.7s each way (typingFade.ts, whose flag the bar carries). */
+.topbar[data-typing="true"] { opacity: 0; }
 /* On a phone it stands over the page's own scroller rather than sticking:
    Safari would color the status bar from a short sticky box at the screen's
    top, where the bar, laid this way, keeps its soft ground

@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "ይህ አገልጋይ ኢሜይል አይልክም፣ ስለዚህ በረድፋቸው ላይ \"የግብዣ ሊንክ ቅዳ\"ን በመጠቀም የግብዣውን ሊንክ ያስተላልፉ።",
     "inviteMailNoLinkDetail": "ይህ አገልጋይ ይፋዊ አድራሻ የለውም፣ ስለዚህ ኢሜይሉ ሊንክ የለውም፦ በረድፋቸው ላይ \"የግብዣ ሊንክ ቅዳ\"ን በመጠቀም ያስተላልፉ።",
     "inviteMailLimitedDetail": "የግብዣ ኢሜይል ገደቡ ስለተለፈ ምንም ኢሜይል አልተላከም፦ በረድፋቸው ላይ \"የግብዣ ሊንክ ቅዳ\"ን በመጠቀም የግብዣውን ሊንክ ያስተላልፉ።",
+    "inviteMailLaterDetail": "የግብዣው ሜይል ገደብ ስለተለፈ ሜይሉ በኋላ፣ በ{{time}} አካባቢ ይላካል። ቀድመው እንዲደርሳቸው በረድፋቸው ላይ “የግብዣ አገናኝ ቅዳ”ን ተጠቅመው የግብዣ አገናኙን ያስተላልፉ።",
     "inviteMailFailedDetail": "የግብዣው ኢሜይል ሊላክ አልቻለም፣ ስለዚህ በረድፋቸው ላይ \"የግብዣ ሊንክ ቅዳ\"ን በመጠቀም የግብዣውን ሊንክ ያስተላልፉ።"
   },
   "user": "ተጠቃሚ",
@@ -107,7 +108,7 @@
     "unknown": "ያጋሩ ወይም በድር ላይ ያትሙ"
   },
   "landingBanner": {
-    "text": "አዲስ የሥራ ቦታ አባላት ከዚህ ገጽ ይጀምራሉ።",
+    "text": "የሚጋብዟቸው ሰዎች ይህን ገጽ መጀመሪያ ያዩታል",
     "change": "ገጽ ይቀይሩ"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "በዚህ ኮምፒውተር ላይ ብቻ ይከፈታል፤ ሌላ ማንም እስካሁን አያየውም።",
+    "loopback_away": "Leafen በሚሰራበት ኮምፒውተር ላይ ብቻ ይከፈታል፤ ሌላ ማንም ገና አያየውም።",
     "home": "በዚህ ኔትወርክ ውስጥ ብቻ ይከፈታል፤ ከውጭ ማንም እስካሁን አያየውም።"
   },
   "requestEdit": "የአርትዖት መዳረሻ ይጠይቁ",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "ይህን ገጽ ማግኘት አልተቻለም።",
   "editRequest_failed": "ጥያቄው አልተላለፈም። እንደገና ይሞክሩ።",
   "guestInviteNeedsApproval": "የስራ ቦታ ባለቤቶች ብቻ እንግዶችን መጋበዝ ይችላሉ። እንዲጨምራቸው ባለቤትን ይጠይቁ።",
-  "requestGuestInvite": "ባለቤትን ይጠይቁ",
-  "guestInviteRequested": "{{name}}ን ለመጋበዝ ባለቤትን ጠይቀዋል",
+  "guestInviteRequested": "ለ{{name}} መዳረሻ ተጠይቋል",
   "inviteFailed": "ግብዣውን ማስተናገድ አልተቻለም።",
   "inviteFailedOk": "እሺ",
   "email": "በኢሜይል ተጋብዟል",
   "emailNotSent": "ኢሜይል አልተላከም",
+  "emailLater": "ኢሜይል በ{{time}} አካባቢ ይላካል",
   "emailNoLink": "ኢሜይሉ አገናኝ የለውም",
   "fullAccessDescription": "ማርትዕ፣ መጠቆም፣ አስተያየት መስጠት እና ማጋራት",
   "canEditDescription": "ማርትዕ፣ መጠቆም እና አስተያየት መስጠት",
@@ -274,8 +276,10 @@
   "discardInviteTitle": "ያልተቀመጡ ለውጦችዎን ይጣሉ?",
   "discardInvite": "አዎ",
   "keepInvite": "ይቅር",
-  "appManaged": "በመተግበሪያው የሚተዳደር",
-  "openApp": "መተግበሪያ ክፈት",
+  "appManaged": "በፕላጊን የሚተዳደር",
+  "platformManaged": "በመተግበሪያው የሚተዳደር",
+  "openApp": "ፕላጊን ይክፈቱ",
+  "platformOpen": "መተግበሪያ ክፈት",
   "copiedRestrictedPageLink": "አገናኙ ተቀድቷል። አስቀድሞ መዳረሻ ያላቸው ሰዎች ብቻ ሊከፍቱት ይችላሉ።",
   "copiedPageLinkWebLinkOn": "አገናኙ ተቀድቷል። አስቀድመው መዳረሻ ያላቸው ሰዎች ብቻ ሊከፍቱት ይችላሉ — ለሕዝብ አገናኙ ደግሞ በአጋራ ውስጥ 'አገናኝ ቅዳ'ን ይጠቀሙ።",
   "copiedPrivatePageLink": "አገናኙ ተቀድቷል። ገጹን እስኪያጋሩ ድረስ እርስዎ ብቻ ሊከፍቱት ይችላሉ።",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "ከሰርቨር ጋር ግንኙነት የለም",
     "body": "እንደገና ከተገናኙ በኋላ ማጋራትና ማተም ሊለወጥ ይችላል።"
+  },
+  "splitBand": {
+    "blockMove": "በዚህ ገጽና በ{{other}} መካከል የተደረገ ዝውውር ሳይሳካ መመለስ ስላልተቻለ የሰርቨሩ አስተዳዳሪ እንደነበረው አስቀርቷል።",
+    "workspaceMove": "ይህን ገጽ ወደ ሌላ የስራ ቦታ ማዛወር ሳይሳካ መመለስ ስላልተቻለ የሰርቨሩ አስተዳዳሪ እንደነበረው አስቀርቷል።",
+    "blockMoveGivenUp": "በዚህ ገጽና በ{{other}} መካከል ብሎኮችን ማንቀሳቀስ አልተሳካም፣ ሁሉንም መመለስም አልተቻለም። ብሎኮቹ እንደዚህ ቀርተዋል፦",
+    "blockCopyGivenUp": "ብሎኮችን ወደዚህ ገጽ መቅዳት አልተሳካም፣ የተቀዱትንም ብሎኮች በሙሉ ማስወገድ አልተቻለም። እነዚህ ቀርተዋል፦",
+    "moveStopped": "ማንቀሳቀስ አልተሳካም፣ ሁሉም ነገር መመለስም አልተቻለም። አሁንም በ{{place}} መጨረሻ ላይ፦ {{parts}}",
+    "copyStopped": "መቅዳት አልተሳካም፣ የተቀደውም ሁሉ ማስወገድ አልተቻለም። አሁንም በ{{place}} ውስጥ፦ {{parts}}",
+    "side": "በ{{place}}፦ {{parts}}",
+    "sideLast": "በ{{place}} መጨረሻ ላይ፦ {{parts}}",
+    "otherPage": "ሌላ ገጽ",
+    "otherWorkspace": "ሌላ የስራ ቦታ",
+    "untitledPage": "አዲስ ገጽ",
+    "untitledWorkspace": "ርዕስ የሌለው የስራ ቦታ",
+    "databaseGroup": "የ“{{name}}” {{parts}}",
+    "databaseGroupUnnamed": "የአንድ ዳታቤዝ {{parts}}",
+    "part": {
+      "blocks_one": "{{count}} ብሎክ",
+      "blocks_other": "{{count}} ብሎኮች",
+      "database": "ዳታቤዙ ራሱ",
+      "views_one": "{{count}} እይታ",
+      "views_other": "{{count}} እይታዎች",
+      "properties_one": "{{count}} ባህሪ",
+      "properties_other": "{{count}} ባህሪያት",
+      "rows_one": "{{count}} ረድፍ",
+      "rows_other": "{{count}} ረድፎች",
+      "databaseParts_one": "{{count}} ሌላ ክፍል",
+      "databaseParts_other": "{{count}} ሌሎች ክፍሎች",
+      "pages": "ገጾቹ",
+      "content": "የገጽ ይዘት",
+      "comments": "አስተያየቶች",
+      "databases": "ዳታቤዞች",
+      "files": "ፋይሎች",
+      "other": "ሌሎች መዝገቦች"
+    }
   }
 }

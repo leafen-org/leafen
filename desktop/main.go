@@ -1,10 +1,10 @@
 // Command leafen is Leafen, one program: on a computer the Leafen server,
 // running inside the app with the app's own data on the loopback interface,
-// and the app's start screen in its window, the pages opening in the
-// browser; without a window a server's command line
+// and the app's start screen in its window, which opens the services too;
+// without a window a server's command line
 // (server_command.go) — the Docker image carries that server alone
-// (cmd/leafen); on a phone the same, its own server Leafen tried alone on
-// the phone (the trial of 2026-10-20), with no app platform.
+// (cmd/leafen); on a phone the window alone, signed in to Leafen servers
+// elsewhere: a phone app's build carries no server (server.go).
 package main
 
 import (
@@ -72,29 +72,29 @@ func main() {
 	desktop := application.New(application.Options{
 		Name:        desktopAppName,
 		Description: "Leafen workspace",
-		Assets:      application.AssetOptions{Handler: local.Client()},
+		// Its runtime answers the app's own pages alone (app_runtime_guard.go).
+		Assets: application.AssetOptions{Handler: local.Client(), Middleware: ownPagesReachApp},
 		// The window keeps its sign-ins on other servers through the broker,
-		// saves files onto the device through the saver, picks folders for
-		// its own server's backups and shows the person's notifications
-		// through the notices; it takes the links the app is opened with, and
-		// starts its server again to finish a restore.
-		Services: append([]application.Service{
+		// saves files onto the device through the saver and shows the
+		// person's notifications through the notices; it takes the links the
+		// app is opened with. Where the app runs its own server, the window
+		// also picks folders for its backups, starts it again to finish a
+		// restore and signs the device's owner back in to it
+		// (ownServerServices).
+		Services: append(append([]application.Service{
 			application.NewService(newCredentialBroker()),
 			application.NewService(newFileSaver()),
-			application.NewService(newFolderChooser()),
 			application.NewService(newServerKeys()),
 			application.NewService(newSignInReturn()),
 			application.NewService(newAppearance()),
 			application.NewService(notices),
 			application.NewService(links),
-			application.NewService(&ServerRestarter{local: local}),
-			application.NewService(&StartupRecovery{local: local}),
 			application.NewService(&LocalBrowser{}),
 			application.NewService(updater),
 			application.NewService(firstRun),
 			application.NewService(newCodeScanner()),
-			application.NewService(newDeviceOwner(local)),
-		}, append(notices.services(), windowServices()...)...),
+			application.NewService(newShareSheet()),
+		}, ownServerServices(local)...), append(notices.services(), windowServices()...)...),
 		SingleInstance: instance,
 		// Closing the window ends the app unless it serves in the
 		// background (background_desktop.go), which decides.
@@ -150,14 +150,25 @@ func main() {
 	// launching (login_launch_darwin.go). Started so, it stays out of the
 	// front until it shows a window.
 	watchLoginLaunch()
-	// One window, on the app's start page: on a computer its start screen,
-	// its first setup and what it still sends from before
-	// (web/src/components/desktopLanding), the pages opening in the browser;
+	// One window: on a computer the app's start screen and its first setup,
+	// and a service its cards' "앱 창에서 열기" opens (service_window.go),
+	// opened again where it was when the app last ended (window_place.go);
 	// on a phone the pages. A Mac's waits for the app to finish launching,
-	// which says whether macOS opened it at login.
-	options := appWindowOptions("/")
-	options.Hidden = windowWaitsForLaunch || openedAtLogin()
+	// which says whether macOS opened it at login. Where the person chose the
+	// pages as the app starts, a start of theirs — not at login, not a new
+	// version taking over, the first screen behind them — opens them on the
+	// web, the window left hidden on its start screen, which opens them
+	// (pages_at_launch.go).
+	pagesFirst := func() bool {
+		return pagesAtLaunchHides(!handOff && !openedAtLogin() && firstRun.idleState() != "first-run")
+	}
+	options := appWindowOptions(windowStartPath(firstRun.idleState() != "first-run" && !pagesOpenAtLaunch()))
+	openPagesFirst := !windowWaitsForLaunch && pagesFirst()
+	options.Hidden = windowWaitsForLaunch || openedAtLogin() || openPagesFirst
 	window := desktop.Window.NewWithOptions(options)
+	if openPagesFirst {
+		askPagesAtLaunch(window)
+	}
 	// What its page asks to open in a new window or tab goes by the app's
 	// rule (new_window.go).
 	routeNewWindows(window)
@@ -178,7 +189,11 @@ func main() {
 			}
 		}
 		if windowWaitsForLaunch && !openedAtLogin() {
-			application.InvokeAsync(func() { window.Show() })
+			if pagesFirst() {
+				askPagesAtLaunch(window)
+			} else {
+				application.InvokeAsync(func() { window.Show() })
+			}
 		}
 	})
 	startBackground(desktop, window, local, openedAtLogin)

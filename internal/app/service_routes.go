@@ -1,0 +1,443 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"runtime/debug"
+	"slices"
+	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/apis"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/agenttools"
+	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/handover"
+)
+
+// A service beside the documents — its own Go packages, which never import
+// this one, nor this one them (scripts/check-service-boundaries) — answers
+// under a path of its own. Who a request there is gets decided as it is for
+// the documents' API, before any handler and by the same checks: a sign-in
+// is admitted by validateBrowserSession (a revoked, expired or replaced
+// token refused, a joined device's token turned over as it is used), and a
+// connection's key by authenticateUserKey. A service's routes are its
+// person's own, beyond the documents' workspaces, so a key meets them as it
+// meets the documents' routes that are (crossing): one reaching all its
+// person's workspaces goes on, an MCP token held to one is refused, and an
+// app's token is refused as an app is from what is its person's own; and a
+// key that only reads changes nothing there. A key refused there is told so
+// in the service's own error form (refuseUserKey, service_key_grade.go). The
+// person found reaches the service's handler as account.Identity in the
+// request's context, with the key's grade; a request with no sign-in or
+// key, or a credential that is no sign-in of Leafen's (an app's app
+// password, a Notion-compatible token), reaches it with none, and the
+// service answers it as it does such a request — but on the paths a service
+// takes app passwords on, where an app password made for that service signs
+// its person in and a request with no credential is asked for one
+// (service_app_passwords.go).
+
+// Service is a service the program's entry mounts beside the documents.
+type Service struct {
+	// Name names it in what the server says of it; its SQLite file, if it
+	// keeps one, registers under the same name (internal/datafiles), and its
+	// routes say it is under maintenance while that file couldn't be
+	// upgraded.
+	Name string
+	// Title is what people call it, in the server's own words: what the
+	// server says naming it to a person or an agent (a refusal to delete an
+	// account it keeps) calls it so. The screens name it in the person's
+	// language by Name, and by Title where they have no name of their own
+	// for it. One without a Title is called by Name.
+	Title string
+	// Names are what people call it in their own language, by language
+	// ("en", "ko", …), wherever the server names it to a person: what a
+	// page's file opens in, a page's history naming it as what a file was
+	// saved with, its line among the server's services (service_names.go).
+	// The server registers it with the service chooser's words for it in
+	// each language the web speaks, which a name given here takes the place
+	// of; a language it has none in takes Title.
+	Names map[string]string
+	// Prefix is the path its routes answer under, one of the paths kept for
+	// services (servicePrefixes); its handler sees the whole path.
+	Prefix string
+	// Routes makes its handler for each server, given the server's checks
+	// about a person.
+	Routes func(account.Checks) http.Handler
+	// Delivery, when set, is handed the server's delivery as the server is
+	// made, before it starts: the way the service tells people things by
+	// mail and push, through outboxes of its own (internal/delivery).
+	Delivery func(*delivery.Server)
+	// Departure is what the service is asked just before an account is
+	// deleted and told as it goes (service_account_deletion.go).
+	Departure account.Departure
+	// AccountChanged, when set, is told an account's name or address
+	// changed, once saved, whatever changed it: a service that keeps them
+	// beside its people takes them up there and tells those who see them
+	// (service_account_changes.go).
+	AccountChanged func(ctx context.Context, userID string)
+	// Invitations is what the service is asked and told about the
+	// invitations it makes links for (account.Checks.InviteAddress,
+	// service_invitations.go); one that makes none leaves it empty.
+	Invitations account.Invitations
+	// Standings is what a service with members of its own says of how
+	// accounts stand in it, which the server tells its guests by
+	// (account.Account.Guest, service_account_guests.go); one without leaves
+	// it empty.
+	Standings account.Standings
+	// FileOpeners are the kinds of the pages' files the service opens, and
+	// the blank files it starts, which the documents offer beside the apps
+	// installed for them (service_file_openers.go).
+	FileOpeners []ServiceFileOpener
+	// ServerLanguage, when set, is told the server's language as its first
+	// setup settles it, while the service answers: apart from the setup,
+	// which never waits on it (service_server_language.go).
+	ServerLanguage func(language string)
+	// BodyLimits are its routes whose requests may hold more than the
+	// server's default (32 MiB), which its other routes keep, as every
+	// route of the documents does (service_body_limits.go).
+	BodyLimits []BodyLimit
+	// Answers, when set, says whether it answers now; one without it always
+	// does while mounted. The screens are told the services that answer
+	// (answeringServices), so what leads to one shows only then.
+	Answers func(context.Context) bool
+	// ToolGroups are what it offers a person's agent on their connection to
+	// the server, each tool a request to its own routes
+	// (service_agent_tools.go), in groups of leafen_operations' map, each
+	// with its name and line (service_agent_tool_groups.go).
+	ToolGroups []agenttools.Group
+	// NoticesTool, when set, names the one of its tools, among ToolGroups,
+	// that reads its person's own notices there — what waits for their
+	// answer, what others did that they are told of. leafen_inbox, which
+	// holds the documents' notices alone, says of each such service that
+	// its notices are read with that tool (service_agent_notices.go).
+	NoticesTool string
+	// SearchTool, when set, names the one of its tools, among ToolGroups,
+	// that searches what it keeps for its person — their messages, their
+	// files. The documents' search (leafen_search) ends its answer with a
+	// line for each such service naming it, and the server's instructions
+	// name the service's tools by it (service_agent_paths.go).
+	SearchTool string
+	// Links are the addresses of its own a person copies to name one thing
+	// it keeps — a file's, a message's —, each with the call of its tool
+	// that reads that thing, which a tool handed one for a page answers
+	// with (service_agent_links.go).
+	Links []agenttools.Link
+	// AppPasswordPaths are where a program that signs in only by a name and
+	// a password — a WebDAV client: Finder, Windows Explorer, rclone —
+	// reaches it, with an app password its person made for it
+	// (service_app_passwords.go).
+	AppPasswordPaths []AppPasswordPath
+	// OpenToAnyone, when set, says a request is to a path of the service's
+	// that answers anyone itself — an app's public endpoint its
+	// administrator opened: no app password is asked there, and a browser's
+	// preflight reaches the service, which answers it.
+	OpenToAnyone func(request *http.Request) bool
+	// FrameRoutes are the routes of the service's that a frame with no
+	// origin of its own reads its files and opens its rooms at, each a GET
+	// of a path under its prefix as an http.ServeMux pattern names it — an
+	// installed app's screen, or the office's files the document preview
+	// reads: the server answering only its own pages (the desktop app's)
+	// answers such a frame there and nowhere else (frame_routes.go).
+	FrameRoutes []string
+	// Methods are the methods its routes take besides serviceMethods, such
+	// as WebDAV's PROPFIND, PROPPATCH, MKCOL, COPY, MOVE, LOCK and UNLOCK; a
+	// service that takes any also answers an OPTIONS that is no browser's
+	// preflight itself (service_methods.go).
+	Methods []string
+	// JSONReads are the roots of its routes whose GETs that answer in JSON
+	// are reads, which go compressed as the documents' reads do
+	// (response_compression.go); a file's bytes under them go as they are.
+	JSONReads []string
+	// Changes, when set, says whether a request to its routes may change
+	// what it keeps, where its method alone doesn't say: an API that takes a
+	// call by GET as by POST, some of whose calls write. It reads the
+	// request's method, path and query, not its body; its routes' own path
+	// values aren't set yet. Without it a request changes by its method
+	// (service_methods.go); one whose routes change so but for some that read
+	// though they are sent as a POST names those (ChangesBesides). A server
+	// that takes no changes of its own refuses those that do, and every
+	// server those a key that only reads makes (service_key_grade.go),
+	// before the handler, in the service's own error form.
+	Changes func(*http.Request) bool
+	// Takeover, when it names an app, is the app whose place the service
+	// takes: the service is handed the app's files to keep as its own, and
+	// answers the app's old address while it answers (service_handover.go).
+	Takeover handover.Takeover
+	// Lines, when set, are its lines among the server's services on the
+	// server's page (administrator_services.go), in the language of the
+	// administrator who reads them (userID): a service that is several, as
+	// the platform's installed apps are, gives a line for each. Its own line,
+	// the one whose ID is its Name, is called as Names call it.
+	Lines func(ctx context.Context, userID string) []ServiceLine
+	// Apps, when set, says what an installed app may do on its routes as a
+	// person who let it use the service (account.Apps): for each request,
+	// open to it, never, or only with the person's yes each time. Without it
+	// no app reaches the service. It reads the request's method, path and
+	// query, as Changes does, and closes what administers the service or an
+	// organization, however it is asked: a route of its own, or a parameter
+	// on any.
+	Apps func(*http.Request) account.AppRule
+	// AppsSay, when set, is what letting an installed app read (may "read")
+	// or change too ("change") as a person in the service means beyond that,
+	// in language, as they read it before they let the app and after: the
+	// messenger's "it writes in your name, in channels with guests or a
+	// linked Slack too", say — what it does without asking them each time.
+	// "" says nothing more.
+	AppsSay func(language string, may account.AppMay) string
+	// AppsInstalled, when set, are the apps the service installs as the app
+	// platform does, by their manifest id, at their versions: what the
+	// server's one list of apps marks installed on Browse
+	// (app_platform_catalog_service_apps.go).
+	AppsInstalled func(ctx context.Context) map[string]string
+	// AppNames, when set, are the apps the service installs, by their
+	// manifest id, named in userID's language: the name a person's list of
+	// the apps working as them gives each, as they read Leafen now
+	// (mcp_connection_list_apps.go).
+	AppNames func(ctx context.Context, userID string) map[string]string
+	// AppSlugs, when set, are its installed apps' slugs by manifest id: "Open app" on an app's own workspace goes to Prefix+slug+"/" (workspace_app_slug.go).
+	AppSlugs func(ctx context.Context) map[string]string
+	// PagesApps, when set, are the apps the service installs that show in
+	// Leafen's pages — blocks, a panel beside a page, "/" and "…" menu lines
+	// —, named in userID's language: those the person may use, or with all
+	// every one, for an organization's owner or IT admin, who turns one off
+	// in its pages whether they use it or not (organization_platform_apps.go).
+	PagesApps func(ctx context.Context, userID string, all bool) []ServicePagesApp
+	// Shutdown, when set, is the service's part of the server's stop, called
+	// once the server takes no more requests and before its listener closes
+	// (service_shutdown.go): its requests under way end and what it keeps
+	// in memory to write is written to its own file, until ctx ends. The
+	// stop waits for the server's own file's writes alone; a service's
+	// writes to its own file are the service's to wait for here.
+	Shutdown func(context.Context) error
+	// AgentAsks, when set, says which requests a connection's key makes on
+	// its routes wait for the key's person (service_agent_asks.go): an
+	// agent's, whether by a tool of the service's or straight to the route. It
+	// reads the request's method, path and query, as Changes does. Without it
+	// the routes ask about none, and a tool that says it asks asks by itself.
+	AgentAsks func(*http.Request) bool
+	// AppQuestion, when set, words the question for a request Apps or
+	// AgentAsks says is asked about, in language: what it does, to what, and
+	// whom it opens something to, read as the person the request carries. It
+	// changes nothing. account.ErrAppUnasked has the request go on unasked,
+	// and an account.AppRefusal is its answer, with no one asked. Without it
+	// the person is shown the request as it is sent.
+	AppQuestion func(request *http.Request, language string) (account.AppQuestion, error)
+}
+
+// ServiceLine is a line among the server's services on the server's page:
+// its id, its name and mark (an address of the service's own), where its
+// "Open" goes, how many people use it and what it keeps. The service's own
+// line (ID its Name) is named by the server from the service's Names, and
+// leaves Name empty.
+type ServiceLine struct {
+	ID           string
+	Name         string
+	Path         string
+	Icon         string
+	People       int64
+	StorageBytes int64
+}
+
+// ServicePagesApp is an app a service installs that shows in Leafen's pages,
+// by its manifest id: the slug of its address, its name, and its icon's
+// address, "" where its files don't open to the person reading.
+type ServicePagesApp struct {
+	ID, Slug, Name, Icon string
+}
+
+var services []Service
+
+// servicePrefixes are the paths kept for services, under which the documents
+// register no route and draw no page: a service answering anywhere else
+// would take over the documents' own addresses. The screens keep the same
+// list, every app's in the shared sign-in side (shared-web/src/commonSignIn.ts)
+// and the documents' service worker its copy (web/public/sw.js), which
+// scripts/check-web-app-boundaries.mjs holds to this one.
+// "/upload/drive/" is Google's upload path for Drive's API, which a Drive
+// client sends content to, and "/batch/drive/" its path for many calls in
+// one; the drive answers both as it does /drive/. "/a/" is
+// the app platform's: each installed app at /a/<slug>/ (the documents' page
+// plugins keep /apps/<slug>).
+var servicePrefixes = []string{"/chat/", "/messenger/", "/drive/", "/office/", "/upload/drive/", "/batch/drive/", "/mail/", "/calendar/", "/contacts/", "/crm/", "/a/"}
+
+// RegisterService mounts a service; the program's entry calls it before New
+// makes the server. A path not kept for services, or one another service
+// holds, is refused, as is a service with no routes.
+func RegisterService(service Service) {
+	if service.Routes == nil {
+		panic(fmt.Sprintf("leafen: service %q has no routes", service.Name))
+	}
+	if !slices.Contains(servicePrefixes, service.Prefix) {
+		panic(fmt.Sprintf("leafen: service %q can't answer under %q: a service answers under one of %s",
+			service.Name, service.Prefix, strings.Join(servicePrefixes, ", ")))
+	}
+	for _, mounted := range services {
+		if mounted.Prefix == service.Prefix {
+			panic(fmt.Sprintf("leafen: services %q and %q both answer under %q", mounted.Name, service.Name, service.Prefix))
+		}
+	}
+	checkServiceMethods(service)
+	checkServiceBodyLimits(service)
+	checkServiceAgentTools(service)
+	checkServiceNoticesTool(service)
+	checkServiceSearchTool(service)
+	checkServiceLinks(service)
+	checkServiceBugReport(service)
+	checkServiceAppPasswordPaths(service)
+	checkServiceFrameRoutes(service)
+	checkServiceTakeover(service)
+	checkServiceFileOpeners(service)
+	service.Names = serviceNamesFilled(service)
+	services = append(services, service)
+}
+
+// handServicesDelivery hands each service the server's delivery.
+func handServicesDelivery(server *delivery.Server) {
+	for _, service := range services {
+		if service.Delivery != nil {
+			service.Delivery(server)
+		}
+	}
+}
+
+// answeringServices names the mounted services that answer now, each once,
+// for the screens (the runtime settings' services).
+func answeringServices(ctx context.Context) []string {
+	names := []string{}
+	for _, service := range services {
+		if !slices.Contains(names, service.Name) && (service.Answers == nil || service.Answers(ctx)) {
+			names = append(names, service.Name)
+		}
+	}
+	return names
+}
+
+// keptForService says whether a path is under one of the paths kept for
+// services, or names one without its last slash: none is ever a page of the
+// documents (web_app_route.go), mounted or not.
+func keptForService(path string) bool {
+	for _, prefix := range servicePrefixes {
+		if strings.HasPrefix(path, prefix) || path == strings.TrimSuffix(prefix, "/") {
+			return true
+		}
+	}
+	return false
+}
+
+// ServicePlace says whether a path is under one of the paths kept for
+// services, for the desktop app, whose window draws the documents alone
+// (desktop/service_window.go).
+func ServicePlace(path string) bool { return keptForService(path) }
+
+// serviceRoute says whether a path is a mounted service's.
+func serviceRoute(path string) bool {
+	_, mounted := serviceOfRoute(path)
+	return mounted
+}
+
+// registerServiceRoutes mounts each service's handler under its prefix, for
+// each method a request comes with: the app's page answers every GET the
+// server's own routes don't (web_app_route.go), and a route of no method
+// would match some of those as well.
+func registerServiceRoutes(event *core.ServeEvent) {
+	// The large-file folder, as the services keep their files' bytes in it (stored_files.go).
+	serveStoredFiles(event)
+	checks := accountChecks(event.App)
+	for _, service := range services {
+		// While its file couldn't be upgraded, it says it is under maintenance (datafiles.Upgrade).
+		routes := datafiles.Guard(service.Name, service.Routes(checks))
+		// The documents' requests to it inside the server reach the same (service_inner_routes.go).
+		keepServiceRoutes(event.App, service.Prefix, routes)
+		handler := serveService(service, routes)
+		for _, method := range slices.Concat(serviceMethods, service.Methods) {
+			route := event.Router.Route(method, service.Prefix+"{path...}", handler)
+			// A WebDAV client's OPTIONS reaches the service (service_methods.go).
+			if method == http.MethodOptions && len(service.Methods) > 0 {
+				route.Unbind(apis.DefaultCorsMiddlewareId).Bind(serviceOptionsCORS(event.Router, service))
+			}
+		}
+		registerServiceBodyLimits(event, service, routes)
+		handServiceTakeover(event.App, service)
+	}
+}
+
+// serviceMethods are the methods every service's routes answer.
+var serviceMethods = []string{
+	http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions,
+}
+
+// serveService runs a service's handler with the person the request is:
+// the one the checks before it found, or on a path of the service's that
+// takes app passwords, the one such a password signs in. A handler that
+// panics before it answers is answered in the service's own error form, as
+// the server's refusals there are (refuseInOwnForm): its client reads that
+// form alone, not the router's.
+func serveService(service Service, handler http.Handler) func(*core.RequestEvent) error {
+	return func(event *core.RequestEvent) (err error) {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				if recovered == http.ErrAbortHandler || event.Written() {
+					panic(recovered)
+				}
+				err = refuseInOwnForm(event, serverRefusal{
+					status: http.StatusInternalServerError, code: errorCodeRequestFailed,
+					message: serviceHandlerFailed, stage: "service",
+					cause: fmt.Errorf("%s panicked: %v\n%s", service.Name, recovered, debug.Stack()), position: diagnosticSourcePosition(1),
+				})
+			}
+		}()
+		request := event.Request
+		identity, ok := accountIdentity(event)
+		if !ok {
+			signedIn, answered, err := serviceAppPasswordSignIn(event, service)
+			if answered {
+				return err
+			}
+			identity, ok = signedIn, signedIn.UserID != ""
+		}
+		if identity.App.ID != "" {
+			yes, answered, err := personAppServiceAsks(event, service, identity)
+			if answered {
+				return err
+			}
+			identity.AppYes = yes
+			request = event.Request
+		} else if identity.Key() {
+			yes, answered, err := agentServiceAsks(event, service, identity)
+			if answered {
+				return err
+			}
+			identity.AppYes = yes
+			request = event.Request
+		}
+		if ok {
+			request = request.WithContext(account.NewContext(request.Context(), identity))
+		}
+		handler.ServeHTTP(event.Response, request)
+		return nil
+	}
+}
+
+// serviceHandlerFailed is what a request hears whose service's handler
+// panicked before it answered.
+const serviceHandlerFailed = "Something went wrong while answering this request."
+
+// serveRecovering runs a service's handler for a request the server makes
+// inside another (serveServiceInside), giving back what it panicked with and
+// where, so the request it was made for is answered as a service's failure
+// is, not ended with it.
+func serveRecovering(routes http.Handler, response http.ResponseWriter, request *http.Request) (panicked error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if recovered == http.ErrAbortHandler {
+				panic(recovered)
+			}
+			panicked = fmt.Errorf("%v\n%s", recovered, debug.Stack())
+		}
+	}()
+	routes.ServeHTTP(response, request)
+	return nil
+}

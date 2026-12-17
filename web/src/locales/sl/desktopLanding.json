@@ -6,29 +6,41 @@
   "building": "V izdelavi",
   "messengerBuilding": "Messenger je v izdelavi.",
   "messengerSoon": "Kmalu na voljo",
+  "drive": "Drive",
+  "driveKinds": "Orodja, kot so Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Orodja, kot so Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} povezan",
+  "agentsConnected_two": "{{count}} povezana",
+  "agentsConnected_few": "{{count}} povezani",
+  "agentsConnected_other": "{{count}} povezanih",
+  "officeDocument": "Wordove datoteke",
+  "officeSpreadsheets": "Excelove datoteke",
+  "officePresentation": "PowerPointove datoteke",
+  "officeHwp": "Hangulove datoteke",
   "opening": "Odpiranje v brskalniku…",
   "opened": "Odprto v brskalniku.",
   "openFailed": "Ni bilo mogoče odpreti v brskalniku. Pritisnite znova.",
-  "openAsApp": "Odpri kot aplikacijo",
-  "openInBrowser": "Odpri v brskalniku",
-  "openingApp": "Odpiranje kot aplikacija …",
-  "openedInstalled": "Odprto v nameščeni aplikaciji.",
-  "openedWindow": "Odprto kot aplikacija.",
+  "switchService": "Zamenjaj storitev",
+  "startScreen": "Začetni zaslon",
+  "openOnWeb": "Odpri v spletu",
+  "openInAppWindow": "Odpri v oknu aplikacije",
+  "sendingFirst": "Pošiljanje vaših sprememb iz tega okna v strežnik. Ko bo vse poslano, se odpre v spletu.",
+  "sendingAway": "Strežnik se ne odziva, zato nekatere spremembe, narejene v tem oknu, še niso bile poslane. Ko se odzove, se pošljejo, nato pa se to odpre v spletu.",
+  "sendingLeave": "Spremembe, ki ste jih naredili v tem oknu, se pošiljajo v strežnik. Ko je vse poslano, se vrnete na storitve.",
+  "sendingStop": "Ustavi",
   "openAppFailed": "Ni bilo mogoče odpreti. Pritisnite znova.",
   "pagesWindow": {
-    "title": "Odpiranje strani kot aplikacija",
-    "help": "Strani, obvestila in povezave se namesto v zavihku brskalnika odprejo v oknu, ki je samo Leafenovo, brez zavihkov in naslovne vrstice — v aplikaciji, ki jo je namestil Chrome ali Edge, ali v njenem oknu aplikacije.",
-    "noAppBrowser": "Na tem Macu ni brskalnikov Chrome in Edge, s katerimi bi strani odprli kot aplikacijo, zato se odprejo v brskalniku. V Safariju jih z ukazom Datoteka › Dodaj v Dock … spremenite v aplikacijo."
-  },
-  "installOffer": {
-    "title": "Namestitev Leafena kot aplikacije",
-    "detailMac": "Ko je nameščen, dobi svojo ikono v Docku in v ⌘Tab, namizna aplikacija pa strani odpira v njem.",
-    "detailWindows": "Ko je nameščen, dobi svojo ikono v opravilni vrstici in v meniju Start, namizna aplikacija pa strani odpira v njem.",
-    "install": "Namesti"
+    "atLaunchTitle": "Odpri strani ob zagonu Leafena",
+    "atLaunchHelpHere": "Ko se Leafen zažene, se strani v brskalniku odprejo takoj in ste že prijavljeni, namesto da bi se prikazal zaslon za izbiro storitve. Ta zaslon se odpre, ko kliknete ikono Leafen."
   },
   "serverTitle": "Strežnik",
   "server": {
     "updateWaits": "Novejša različica je pripravljena"
+  },
+  "addApp": {
+    "cell": "Dodaj aplikacijo",
+    "back": "Začetni zaslon"
   },
   "status": {
     "ownHere": "Ta računalnik je strežnik · odpre ga samo ta računalnik",
@@ -47,22 +59,5 @@
     "moreWorkspaces_other": "{{names}} in še {{count}}"
   },
   "preferences": "Ta računalnik",
-  "close": "Zapri",
-  "handedOver": {
-    "title": "Strani se zdaj odpirajo v brskalniku",
-    "opened_one": "Zavihek, ki ste ga imeli odprtega, se je v brskalniku odprl tak, kot je bil.",
-    "opened_two": "{{count}} zaviheka, ki sta bila odprta, sta se v brskalniku odprla v enakem stanju.",
-    "opened_few": "{{count}} zaviheki, ki ste jih imeli odprte, so se v brskalniku odprli v enakem stanju.",
-    "opened_other": "{{count}} zavihkov, ki ste jih imeli odprtih, se je v brskalniku odprlo v enakem stanju.",
-    "unopened_one": "Zavihek računa, ki v to aplikacijo ni več prijavljen, se ni odprl.",
-    "unopened_two": "{{count}} zaviheka računov, ki v to aplikacijo niso več prijavljeni, se nista odprla.",
-    "unopened_few": "{{count}} zaviheki računov, ki v to aplikacijo niso več prijavljeni, se niso odprli.",
-    "unopened_other": "{{count}} zavihkov računov, ki v to aplikacijo niso več prijavljeni, se ni odprlo.",
-    "left_one": "Stran z besedilom, ki ga strežnik ni sprejel, ostane samo na tej napravi.",
-    "left_two": "{{count}} strani z besedilom, ki ga strežnik ni sprejel, ostaneta samo na tej napravi.",
-    "left_few": "{{count}} strani z besedilom, ki ga strežnik ni sprejel, ostanejo samo na tej napravi.",
-    "left_other": "{{count}} strani z besedilom, ki ga strežnik ni sprejel, ostane samo na tej napravi.",
-    "noticesMac": "Obvestila v menijski vrstici še naprej pošilja Leafen.",
-    "noticesWindows": "Obvestila na območju za obvestila v opravilni vrstici še naprej pošilja Leafen."
-  }
+  "close": "Zapri"
 }

@@ -4,6 +4,7 @@ import { usePathname } from "@/lib/router";
 import { placePhoneFoot } from "@/lib/phoneToolsRoom";
 import { softKeyboardShown } from "@/lib/softKeyboard";
 import styles from "./PhoneFoot.module.css";
+import { pagesPageAt } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * A phone's foot on its inbox and its pages:
@@ -67,6 +68,6 @@ function watchFocus(changed: () => void) {
 export function PhonePageFoot({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const editing = useSyncExternalStore(watchFocus, editingNow, () => false);
-  if (!pathname.startsWith("/p/") || editing) return null;
+  if (pagesPageAt(pathname) === null || editing) return null;
   return createPortal(<PhoneFoot place="page">{children}</PhoneFoot>, document.body);
 }

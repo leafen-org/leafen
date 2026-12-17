@@ -165,13 +165,14 @@ func servePublicShareDocument(event *core.RequestEvent) error {
 			pageID := publicHeadPageID(event.App, publicContentSourceShare, token, authorization, event.Request.URL.Query().Get("page"), now)
 			title, cover := publicPageHeadTitleAndCover(event.App, authorization, pageID)
 			title = publicHeadTitleOrProduct(closedMentionsInTitle(title, requestTextLanguageIn(event.App, event.Request)))
-			pageURL, coverPage := origin+"/share/"+url.PathEscape(token), ""
+			pageURL, coverPage := origin+pagesAddress("/share/"+url.PathEscape(token)), ""
 			if pageID != authorization.RootPageID {
 				pageURL, coverPage = pageURL+"?page="+url.QueryEscape(pageID), pageID
 			}
 			document = publicPreviewDocumentHTML(document, title, publicHeadDescription(event.App, authorization, pageID),
 				origin, pageURL, publicCoverPreviewURL(cover, origin, publicContentSourceShare, token, coverPage),
-				publicHeadOpeningShape(event.App, authorization, pageID)...)
+				append(publicHeadOpeningShape(event.App, authorization, pageID),
+					publicHeadEntryPreloads(event.App, authorization, pageID, publicEntryShare)...)...)
 		}
 	}
 	event.Response.Header().Set("Cache-Control", "no-cache")

@@ -11,7 +11,7 @@ import { usePublicFileUrl } from "./publicFileUrls";
 import { subscribeSessionGenerationReset } from "./sessionGeneration";
 import { createWorkspaceFileDownloadUrl } from "./storage";
 import { errorField } from "./errorField";
-import { NOT_ANSWERED, answeredWithin, isServerUnreachable, retryWhenServerMayAnswer } from "./serverReach";
+import { NOT_ANSWERED, answeredWithin, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "./serverReach";
 import { serverPath } from "./serverOrigin";
 import { safeStoredFileUrl } from "./urls";
 import { useStateUnlessSame } from "./useStateUnlessSame";
@@ -450,7 +450,7 @@ export function useWorkspaceFile(
       return;
     }
 
-    const requestIdentity = currentIdentity(loadSession);
+    const requestIdentity = currentIdentity(loadSession), unansweredTries = triesInRow();
     let cancelled = false;
     let offlineObjectUrl = "";
     let cancelScheduledRefresh = () => {};
@@ -477,7 +477,7 @@ export function useWorkspaceFile(
               stop();
               if (!cancelled) void resolveAndSchedule();
             };
-            const stopAnswers = retryWhenServerMayAnswer(again);
+            const stopAnswers = retryWhenServerMayAnswer(again, unansweredTries);
             const stop = () => {
               stopAnswers();
               window.clearTimeout(timer);

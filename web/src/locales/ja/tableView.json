@@ -164,8 +164,9 @@
   "appEditor": {
     "label": "表示元",
     "leafen": "Leafen標準",
-    "mark": "アプリ · {{app}}",
-    "unavailable": "ここでは使用できないアプリ"
+    "mark": "ページプラグイン · {{app}}",
+    "platformMark": "アプリ · {{app}}",
+    "unavailable": "ここでは使用できないエディター"
   },
   "editRowTitle": "{{title}}のタイトルを編集",
   "editTitle": "編集",

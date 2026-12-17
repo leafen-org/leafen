@@ -34,6 +34,7 @@
       "undo": "Uma restauração do servidor foi desfeita em {{when}}.",
       "takeover": "Um servidor em espera ou uma réplica assumiu os dados do servidor em {{when}}.",
       "move": "Os dados de outro servidor foram movidos para este servidor em {{when}}.",
+      "reset": "O proprietário do servidor redefiniu o servidor para um servidor vazio em {{when}}.",
       "unknown": "Os dados do servidor mudaram em {{when}}: foram restaurados de um backup ou substituídos pelos de outro servidor."
     },
     "causeUnread": "O servidor foi restaurado de um backup ou substituído por outro.",
@@ -77,7 +78,9 @@
   "heldNotice": "Não salvo · Esta página tem um termo bloqueado pela sua organização",
   "heldShowNotice": "Exibir aviso",
   "lockRefusedKept": "As alterações feitas aqui que não puderam ser enviadas foram removidas. Copie o que você escreveu para não perder o texto.",
+  "lockRefusedFormHeld": "Suas alterações no formulário ainda estão no criador de formulário. Depois que o bloqueio for desativado, elas serão salvas quando você alterar o formulário novamente ou acessar outra página.",
   "unsavedChanges": "Sua alteração não pôde ser mantida neste dispositivo e ainda não foi salva. Mantenha esta guia aberta — ela será enviada de novo quando o servidor ou este dispositivo conseguir recebê-la.",
+  "storeUnread": "O que está guardado neste dispositivo não pode ser lido agora · Novas alterações são salvas direto no servidor, e as que estão guardadas aqui são enviadas assim que puderem ser lidas",
   "copyRefusedEdits": "Copiar",
   "refusedEditsCopied": "Página copiada como estava aqui",
   "refusedEditsNotCopied": "Não foi possível copiar a página como ela estava aqui",
@@ -103,6 +106,20 @@
     "retryHint": "Pressione para tentar conectar agora",
     "heldLabel": "Não salvo",
     "heldHint": "Clique para ver o aviso novamente"
+  },
+  "unsavedMark": {
+    "saving": "Salvando…",
+    "lateIn_one": "Ainda não salvo. Enviando novamente em {{count}} segundo.",
+    "lateIn_many": "Ainda não salvo. Enviando novamente em {{count}} segundos.",
+    "lateIn_other": "Ainda não salvo. Enviando novamente em {{count}} segundos.",
+    "lateNow": "Ainda não salvo. Enviando novamente agora.",
+    "tip_one": "{{count}} edição é mantida neste dispositivo e será salva assim que o servidor a receber.",
+    "tip_many": "{{count}} edições são mantidas neste dispositivo e serão salvas assim que o servidor as receber.",
+    "tip_other": "{{count}} edições são mantidas neste dispositivo e serão salvas assim que o servidor as receber.",
+    "retryHint": "Pressione para enviar agora",
+    "notice_one": "{{count}} edição ainda não foi salva · Mantida neste dispositivo e enviada novamente até ser salva",
+    "notice_many": "{{count}} edições ainda não foram salvas · Mantidas neste dispositivo e enviadas novamente até serem salvas",
+    "notice_other": "{{count}} edições ainda não foram salvas · Mantidas neste dispositivo e enviadas novamente até serem salvas"
   },
   "offlineMark": {
     "title": "Sem conexão com o servidor",

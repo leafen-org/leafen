@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { OrganizationSettingsMutation } from "@/lib/workspaceOrganizationSettings";
+import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
 import { organizationSettingsActions } from "@/organizationWire.generated";
 import { workspaceMembershipBounds } from "@/workspaceMembershipWire.generated";
 import { useSettingsUnsaved, type SettingsSaveWords } from "./settingsUnsaved";
@@ -24,7 +24,7 @@ export function OrganizationNameField({ name, canRename, disabled, mutate }: {
   name: string;
   canRename: boolean;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const fieldId = useId();

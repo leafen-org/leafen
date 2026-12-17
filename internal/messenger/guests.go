@@ -1,0 +1,326 @@
+package messenger
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"leafen.org/leafen/internal/messenger/slackapi"
+	"leafen.org/leafen/internal/messenger/store"
+)
+
+// What a guest may do: someone let into some channels alone (Slack's
+// multi-channel guest, a restricted account) or into one (a single-channel
+// guest, ultra restricted). As Slack's guest roles and its account types
+// have them, a guest works in the conversations they were let into and with
+// what is their own, and nothing more: they make, join, rename, archive or
+// leave no channel and add nobody to one — but a guest of many channels
+// makes a private channel where the workspace lets them, adds people to a
+// private channel they are in and leaves one —; they
+// delete no message, their own neither; they invite nobody, make no user
+// group, emoji, app, workflow or template for the team, set no channel's
+// topic, call no @everyone (say.go), and send direct messages only to
+// people they share a channel with (a group's only as a guest of many).
+// What Slack says nothing of — bookmarks, pins, a channel's tabs, canvases
+// and lists in their channels — they do as anyone there does.
+//
+// This is the one place that decides it, for every method as the Web API is
+// put together (guarded): a method that changes something is open to
+// guests where guestsMay names it, decided by its arguments where
+// guestRules has it, and refused everywhere else — with the error Slack's
+// method answers (guestsNot), user_is_restricted where it names none —, so
+// a method added and forgotten here is closed to guests. Of the methods
+// that only read, guestsNot names those a guest may not call; which
+// conversations they read at all is the store's one rule (a guest reads no
+// public channel they aren't in — readableSet).
+//
+// Who is judged: a person by their own sign-in, by an app's token acting
+// for them or by their configuration token, by their role in the workspace
+// the call names (team_id), else their first. An app's bot, the messenger's
+// own calls for a workflow's step (a workflow runs as its builders let it)
+// and another server's person in a shared channel (whose own server judged
+// them before it sent the call) are no guests here.
+
+const guestsMay = `
+activity.mark agents.conversations.act agents.sessions.rename agents.sessions.setStatus agents.sessions.setTitle agents.sessions.stop
+apps.actions.run apps.commands.run apps.dialogs.cancel apps.dialogs.submit apps.home.open apps.threads.start apps.views.close apps.views.submit auth.revoke
+bookmarks.add bookmarks.edit bookmarks.remove calls.reject
+canvases.access.delete canvases.access.set canvases.copy canvases.create canvases.delete canvases.edit canvases.versions.restore
+chat.deleteAttachment chat.deleteScheduledMessage chat.meMessage chat.notifyAnyway chat.postEphemeral chat.postMessage chat.scheduleMessage
+chat.shareMessage chat.update conversations.canvases.create conversations.close conversations.mark conversations.markAll
+conversations.tabs.add conversations.tabs.remove conversations.tabs.rename conversations.tabs.reorder conversations.tabs.setHidden conversations.tabs.setPostUpdates
+dnd.endDnd dnd.endSnooze dnd.setSnooze drafts.create drafts.delete drafts.update entities.act entities.comment entities.comments entities.edit entities.open
+files.comments.add files.comments.delete files.comments.edit files.comments.resolve files.completeUploadExternal files.delete files.edit
+files.getUploadURLExternal files.upload huddles.invite huddles.join huddles.leave huddles.setTheme huddles.setTopic links.requests.decide links.share pins.add pins.remove
+reactions.add reactions.remove reminders.complete reminders.delete
+slackLists.access.delete slackLists.access.set slackLists.columns.edit slackLists.create slackLists.delete slackLists.import slackLists.items.archive
+slackLists.items.create slackLists.items.delete slackLists.items.deleteMultiple slackLists.items.move slackLists.items.update slackLists.update
+slackLists.versions.restore slackLists.views.edit stars.add stars.remove subscriptions.thread.add subscriptions.thread.mark subscriptions.thread.remove
+todos.create todos.remove todos.update users.channelSections.channels.bulkUpdate users.channelSections.create users.channelSections.delete
+users.channelSections.update users.deleteNameRecording users.deletePhoto users.endFocus users.prefs.set users.prefs.setNotifications users.profile.set users.scheduledStatus.delete
+users.scheduledStatus.set users.setFocus users.setNameRecording users.setPhoto users.setPresence workflows.runs.cancel workflows.steps.press workflows.steps.submit workflows.triggers.trip`
+
+// guestsNot are the methods refused to a guest, by the error each answers;
+// a name ending in "." is every method that begins with it and changes
+// something. The methods that only read are named whole.
+var guestsNot = map[string]string{
+	// Slack's conversations.create, archive and kick: "A team preference
+	// prevents the authenticated user from …".
+	"restricted_action": `conversations.archive conversations.unarchive conversations.kick conversations.mpimToPrivate
+		conversations.startOver conversations.inviteShared agents.conversations.create agents.conversations.archive
+		team.autoReplies.save team.autoReplies.remove team.channelPrefixes.add team.channelPrefixes.remove team.channelPrefixes.list
+		workflows.create workflows.update workflows.delete workflows.duplicate workflows.publish workflows.unpublish workflows.setPhoto workflows.featured.
+		apps.managedInstall apps.managed.`,
+	"not_authorized":    `conversations.rename`,
+	"permission_denied": `usergroups.create usergroups.update usergroups.disable usergroups.enable usergroups.users.update`,
+	"no_permission":     `apps.connectManager apps.disconnectManager`,
+	// Slack's account types keep deleting messages, one's own too, from guests.
+	"cant_delete_message": `chat.delete`,
+	"user_is_restricted": `admin. agents.conversations. apps. assistant.threads. bridges. calls. chat.appendStream chat.startStream chat.stopStream chat.unfurl
+		conversations.join conversations.setTopic conversations.setPurpose conversations.retention.set conversations.acceptSharedInvite
+		conversations.approveSharedInvite conversations.declineSharedInvite conversations.externalInvitePermissions.set conversations.inviteSharedDM
+		conversations.inviteSharedLink conversations.disableSharedInviteLink
+		conversations.requestSharedInvite. dialog.open emoji.add emoji.remove entity. files.remote. files.sharedPublicURL files.revokePublicURL functions. canvases.setTemplate
+		imports. oauth.v2. openid. team.externalTeams.disconnect team.profile.set tooling.tokens.rotate users.invites. views. workspaces.` +
+		// Those that only read: the workspace's administration, apps looked
+		// after, invitations, bridges and imports.
+		` admin.analytics.channels.activity admin.analytics.channels.metadata admin.analytics.getFile admin.analytics.members.activity
+		admin.analytics.members.metadata admin.analytics.messages.activity admin.analytics.messages.metadata admin.apps.approved.list
+		admin.apps.config.lookup admin.apps.permissions.list admin.apps.requests.list admin.apps.restricted.list admin.auth.policy.getEntities
+		admin.barriers.list admin.conversations.getCustomRetention admin.conversations.getTeams admin.conversations.lookup
+		admin.conversations.restrictAccess.listGroups admin.conversations.search admin.discovery.list admin.dlp.alerts.list admin.dlp.rules.list
+		admin.emoji.list admin.frontline.get admin.inviteRequests.approved.list admin.inviteRequests.denied.list admin.inviteRequests.list
+		admin.legalHolds.list admin.logs.list admin.roles.listAssignments admin.settings.get admin.teams.admins.list admin.teams.list
+		admin.teams.owners.list admin.teams.settings.info admin.usergroups.fetch admin.usergroups.listChannels admin.users.getExpiration
+		admin.users.list admin.users.session.getSettings admin.users.session.list admin.workflows.permissions.lookup admin.workflows.search
+		admin.workspace.deletion analytics.members apps.collaborators.list apps.manifest.export bridges.channels bridges.info
+		conversations.requestSharedInvite.list conversations.retention.info imports.info imports.list imports.people.list oauth.v2.ask
+		team.accessLogs team.billableInfo team.externalTeams.list team.integrationLogs users.invites.accounts users.invites.list users.invites.links`,
+}
+
+// guestRules decide by a call's arguments whether a guest may make it; single
+// is a guest of one channel.
+var guestRules = map[string]func(w *web, ctx context.Context, me caller, single bool, call *slackapi.Call) error{
+	"conversations.create": privateMadeByMany,
+	"conversations.invite": privateForMany,
+	"conversations.leave":  privateForMany,
+	"conversations.open":   (*web).guestOpens,
+	// Slack's: "Guests can't set reminders for other team members" — nor in
+	// a channel.
+	"reminders.add": func(_ *web, _ context.Context, _ caller, _ bool, call *slackapi.Call) error {
+		if arg(call, "channel") != "" {
+			return slackapi.Refuse("cannot_add_others")
+		}
+		return nil
+	},
+}
+
+var guestsMayNow = map[string]bool{}
+
+func init() {
+	for _, name := range strings.Fields(guestsMay) {
+		guestsMayNow[name] = true
+	}
+}
+
+// guestRule is what decides a method for a guest: nil where they may call it
+// as anyone does, else what refuses them or what they ask.
+func guestRule(name string, reads bool) func(w *web, ctx context.Context, me caller, single bool, call *slackapi.Call) error {
+	if guestsMayNow[name] {
+		return nil
+	}
+	if rule, ok := guestRules[name]; ok {
+		return rule
+	}
+	code, named := guestRefusal(name, reads)
+	if !named && reads {
+		return nil
+	}
+	return func(*web, context.Context, caller, bool, *slackapi.Call) error { return slackapi.Refuse(code) }
+}
+
+// guestRefusal is the error a guest's call of a method gets, and whether
+// guestsNot names the method (a prefix only one that changes something).
+func guestRefusal(name string, reads bool) (string, bool) {
+	best, code := "", "user_is_restricted"
+	for refusal, names := range guestsNot {
+		for _, one := range strings.Fields(names) {
+			prefix := strings.HasSuffix(one, ".")
+			if one == name || prefix && !reads && strings.HasPrefix(name, one) && len(one) > len(best) {
+				if one == name {
+					return refusal, true
+				}
+				best, code = one, refusal
+			}
+		}
+	}
+	return code, best != ""
+}
+
+// guarded puts the guests' rule in front of every method it decides, and
+// behind every method what keeps those they don't see out of its answer —
+// in front of every reading one, what refuses asking of them
+// (guests_hidden.go).
+func (w *web) guarded(api *slackapi.API) {
+	for _, name := range api.Names() {
+		reads, _ := api.Effect(name)
+		rule := guestRule(name, reads)
+		// A method called as nobody (an app proving itself) is no one's.
+		if !api.Personal(name) {
+			continue
+		}
+		api.After(name, w.hiddenFromGuest)
+		if reads {
+			api.Around(name, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, bool, error) {
+				err := w.unseenAsked(ctx, name, call)
+				return nil, err != nil, err
+			})
+		}
+		if rule == nil {
+			continue
+		}
+		api.Around(name, func(ctx context.Context, call *slackapi.Call) (slackapi.Result, bool, error) {
+			me, single, guest, err := w.guestCalling(ctx, call)
+			if err == nil && guest {
+				err = rule(w, ctx, me, single, call)
+			}
+			return nil, err != nil, err
+		})
+	}
+}
+
+// guestCalling is a call's caller where a guest makes it, with whether they
+// are a guest of one channel alone. A caller not yet known is left to the
+// method, which answers what keeps them out.
+func (w *web) guestCalling(ctx context.Context, call *slackapi.Call) (caller, bool, bool, error) {
+	var me caller
+	switch as := call.As.(type) {
+	case caller:
+		if as.bot != "" || as.remote != "" || as.itself && call.Token == nil || as.user.PK == 0 {
+			return caller{}, false, false, nil
+		}
+		me = as
+	case nil:
+		if !call.Authed || call.Person.UserID == "" {
+			return caller{}, false, false, nil
+		}
+		found, err := w.people.caller(ctx, call)
+		if err != nil {
+			return caller{}, false, false, nil
+		}
+		me = found
+	default:
+		return caller{}, false, false, nil
+	}
+	if team := arg(call, "team_id"); team != "" {
+		if there, ok := me.in(team); ok {
+			me.workspace = there
+		}
+	}
+	role, err := me.data.RoleIn(ctx, me.workspace.ID, me.user.PK)
+	if err != nil || !isGuest(role) {
+		return me, false, false, err
+	}
+	return me, role == "single_channel_guest", true, nil
+}
+
+// privateForMany lets a guest of many channels add people to a private
+// channel they are in, and leave one, as Slack's; nothing else.
+func privateForMany(w *web, ctx context.Context, me caller, single bool, call *slackapi.Call) error {
+	if !single {
+		channel, err := w.conversation(ctx, me, call)
+		if err != nil || channel.Kind == "private" {
+			// One not found is the method's to answer.
+			return nil
+		}
+	}
+	return slackapi.Refuse("user_is_restricted")
+}
+
+// privateMadeByMany lets a guest of many channels make a private channel
+// where the workspace's owners let them — Slack's account types do as they
+// begin —; no other channel.
+func privateMadeByMany(w *web, ctx context.Context, me caller, single bool, call *slackapi.Call) error {
+	if !single && flag(call, "is_private") {
+		set, err := settingsOf(ctx, me.data, me.workspace.ID)
+		if err != nil || set.GuestPrivate {
+			return err
+		}
+	}
+	return slackapi.Refuse("restricted_action")
+}
+
+// guestOpens lets a guest open direct messages only with people they share
+// a channel with, and with an app's bot; a group's only as a guest of many
+// channels. One they have already they open again.
+func (w *web) guestOpens(ctx context.Context, me caller, single bool, call *slackapi.Call) error {
+	if arg(call, "channel") != "" {
+		return nil
+	}
+	named, others := 0, []int64{}
+	for _, id := range listed(call, "users") {
+		if id == me.user.ID {
+			continue
+		}
+		named++
+		pk, kind, err := me.data.UserPK(ctx, id)
+		if errors.Is(err, store.ErrNotFound) {
+			// Whom there is none of is the method's to answer.
+			return nil
+		} else if err != nil {
+			return err
+		}
+		if kind != "bot" {
+			others = append(others, pk)
+		}
+	}
+	if single && named > 1 {
+		return slackapi.Refuse("restricted_action")
+	}
+	// One they have already — a member may start one with any guest — they
+	// open again.
+	var had error
+	if len(others) == 1 {
+		_, had = me.data.DirectMessage(ctx, me.workspace.Org, me.user.PK, others[0])
+	} else {
+		_, had = me.data.GroupMessage(ctx, me.workspace.Org, append([]int64{me.user.PK}, others...))
+	}
+	if had == nil && len(others) > 0 {
+		return nil
+	} else if !errors.Is(had, store.ErrNotFound) {
+		return had
+	}
+	mates, err := me.data.ChannelMates(ctx, me.user.PK, others)
+	if err != nil {
+		return err
+	}
+	for _, pk := range others {
+		if !mates[pk] {
+			return slackapi.Refuse("user_not_visible")
+		}
+	}
+	return nil
+}
+
+// guestAdded refuses adding a guest to a channel where Slack's permissions
+// by role keep it from the caller: a guest into a public channel, and a
+// guest of one channel into a private one, are an administrator's to add
+// (cant_invite); a guest of one channel already in one goes in no other
+// (ura_max_channels) — an administrator makes them a guest of many first.
+// Anyone else anyone in the channel adds, as a guest of many into a private
+// one.
+func guestAdded(ctx context.Context, me caller, admin bool, channel store.Channel, person store.Person) (string, error) {
+	if !isGuest(person.Role) {
+		return "", nil
+	}
+	single := person.Role == "single_channel_guest"
+	if single {
+		if elsewhere, err := me.data.InOtherChannel(ctx, person.PK, channel.PK); err != nil || elsewhere {
+			return "ura_max_channels", err
+		}
+	}
+	if !admin && (channel.Kind == "public" || single) {
+		return "cant_invite", nil
+	}
+	return "", nil
+}

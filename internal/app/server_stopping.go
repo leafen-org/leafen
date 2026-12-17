@@ -93,6 +93,30 @@ func requestFailureStatus(event *core.RequestEvent, status int) int {
 	return status
 }
 
+// stopMayBeWhy is whether a stopping server may itself be why a request
+// under way came to be answered status, and nothing the request wrote was
+// kept: it is then told to come again, as one that comes once the server is
+// stopping is, and gets its answer from the server once it is back. A failure
+// is, and so is a refusal by what was read — no such thing, not one this
+// person reaches, no one signed in: the server closes what the requests still
+// running read from, and a read that fails then can be taken on the way for
+// nothing there, or for the narrower side where a check can't be read
+// (2026-12-15: agents' calls under way at a restart were told their own pages
+// were outside the workspaces their connection was given); and any refusal of
+// one whose body hadn't come whole, which the stop may have cut short
+// (endBodyWith). One that did keep something is told the failure it is, as
+// sending it again would do that part twice.
+func stopMayBeWhy(event *core.RequestEvent, status int) bool {
+	if event == nil || !serverStopping(event.App) || requestKeptWrite(event) {
+		return false
+	}
+	switch status {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		return true
+	}
+	return status >= http.StatusInternalServerError || bodyStillComing(event)
+}
+
 // registerServerStoppingAnswer has a request that comes once the server is
 // stopping told busy before any of its work, but for the app's own files.
 func registerServerStoppingAnswer(event *core.ServeEvent) {

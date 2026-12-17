@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { PeopleSearchFailed, usePeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SelfMark } from "@/components/people/SelfMark";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
@@ -41,6 +42,7 @@ export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, 
   const listRef = useRef<HTMLDivElement>(null);
   const currentId = snapshot.userId || "local-user";
   const searchKey = query.trim().toLowerCase();
+  const lookup = usePeopleSearch(searchKey);
 
   useEffect(() => focusOpenedField(() => searchRef.current), []);
 
@@ -49,11 +51,11 @@ export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, 
     const request = capturePropertyCellRequest(context);
     const cancel = scheduleOrganizationPeopleTypeahead({ organizationId: snapshot.organization.id, query: searchKey, limit: 12 }, {
       search: (input, options) => operations.searchPeople(input, options, context),
-      onResult: (result) => { if (request.isCurrent()) setFound(result.people ?? []); },
-      onError: () => { if (request.isCurrent()) setFound([]); },
+      onResult: (result) => { if (request.isCurrent()) { setFound(result.people ?? []); lookup.settled(false); } },
+      onError: () => { if (request.isCurrent()) lookup.settled(true); },
     });
     return () => { request.abort(); cancel(); };
-  }, [context, operations, searchKey, snapshot.organization?.id]);
+  }, [context, lookup.settled, lookup.turn, operations, searchKey, snapshot.organization?.id]);
 
   const people = useMemo(() => {
     const listed = new Map<string, string>();
@@ -84,7 +86,7 @@ export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, 
           placeholder={t("propertyCell:searchPersonOrGroup")} aria-label={t("propertyCell:searchOrganizationPeople")} />
       </div>
       <div {...picker.listBoxProps} ref={listRef} className={styles.peopleList}>
-        {people.length === 0 ? <PeoplePickerEmpty query={query} />
+        {people.length === 0 ? lookup.failed ? null : <PeoplePickerEmpty query={query} />
           : people.map((person) => (
             <NativePickerOption key={person.id} itemKey={person.id} state={picker.state} tabIndex={-1} className={styles.peopleOption}>
               {({ labelProps }) => <>
@@ -96,6 +98,7 @@ export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, 
             </NativePickerOption>
           ))}
       </div>
+      <PeopleSearchFailed search={lookup} />
     </CellMenuPortal>
   );
 }

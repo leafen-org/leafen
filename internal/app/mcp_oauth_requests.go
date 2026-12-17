@@ -242,7 +242,7 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 	}
 	var input mcpOAuthApprovalInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPOAuthRequestInvalid, "Check the MCP workspace selection.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPOAuthRequestInvalid, refusalMessage("Check the MCP workspace selection.", bodyRefusalReason("selection of workspaces", err)))
 	}
 	workspaceIDs := uniqueNonemptyStrings(input.WorkspaceIDs)
 	if len(workspaceIDs) == 0 || len(workspaceIDs) != len(input.WorkspaceIDs) {

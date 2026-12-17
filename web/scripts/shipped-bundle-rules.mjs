@@ -17,6 +17,29 @@
 // - A stylesheet ships once: no CSS module rule comes twice, the way a sheet
 //   composed from another file once came in a copy before every sheet that
 //   composed from it (composed-sheets-once.mjs).
+// - No :has() is asked of every element: a :has() on a box named by no
+//   class, id, attribute or type (`> :has(…)`, `:not(…):has(…)`) is asked of
+//   every element the browser brings to it, and each such element, the page's
+//   root among them, is worked out again — looking through all it holds — at
+//   every element put in or taken out under it. The browser brings only
+//   those under what the rule names before the box, but nothing before it
+//   counts inside a selector that is one :is() whole: `[data-panel-body] >
+//   :has(…)` in such a list looked through an open toggle's 30,000 lines at
+//   each element put in it, some 19 ms at CPU ×1 (2026-12-12). Name the box
+//   by a mark of its own.
+// - A list holding a :has() ships as written, never made one :is(): there
+//   every selector takes the list's highest specificity, winning over rules
+//   it lost to as written, and none is looked up by its class or passed over
+//   by the ancestor filter, so each is tried on every element. The minifier
+//   does so for a browser it is told lacks :has(); the build's CSS target
+//   names browsers that read it (vite.config.ts).
+// - No @keyframes stands inside an @media: a sheet holding one is worked out
+//   whole again by Safari, and every WebKit view, each time any window-size
+//   query in it turns — every element of the page restyled, some 30 ms at
+//   each threshold a resized window crosses on a fast Mac, its old layout on
+//   screen meanwhile, where a sheet without one restyles only what the query
+//   holds (2026-12-16). Name the steps at the top level; the rule using them
+//   stays in the query.
 // - The first screens download only what they draw: the boot path carries no
 //   signed-in product, editor, equation, collaboration or database code; the
 //   signed-in product's first screen carries no database views, row pages,
@@ -24,6 +47,8 @@
 //   views and, unless it is a database row, no row properties. Each of these
 //   arrives with its own chunk when it is first shown.
 import { relative } from "node:path";
+
+import { compounds, list, tied } from "./css-selector-parts.mjs";
 
 const BOOT_LEAVES = ["node_modules/katex/", "node_modules/yjs/", "node_modules/@tiptap/core/",
   "src/components/auth/AuthenticatedSession.tsx", "src/components/product/AuthenticatedProduct.tsx",
@@ -105,6 +130,18 @@ const lonelyFocusVisible = (selector) => {
   return /:focus-visible(?![\w-])/u.test(out.replace(keysRing, ""));
 };
 
+// A selector the minifier made of a list holding a :has(): one :is() whole.
+const hasListWrapped = (selector) => {
+  const text = selector.trim();
+  if (!text.startsWith(":is(")) return false;
+  let depth = 0, end = 3;
+  for (; end < text.length; end++) {
+    if (text[end] === "(") depth++;
+    else if (text[end] === ")" && --depth === 0) break;
+  }
+  return text.slice(0, end).includes(":has(") && /^(?:::?[\w-]+)?$/u.test(text.slice(end + 1));
+};
+
 // A :focus-visible a :has() asks for.
 const hasFocusVisible = (selector) => {
   for (let at = selector.indexOf(":has("); at >= 0; at = selector.indexOf(":has(", at + 1)) {
@@ -117,6 +154,43 @@ const hasFocusVisible = (selector) => {
   }
   return false;
 };
+
+// A compound with its :has() and :not() groups, and its pseudo-element, taken off.
+const withoutAsking = (compound) => {
+  let out = compound.replace(/::?(?:before|after|placeholder|marker|selection|backdrop|first-line|first-letter)$/u, "");
+  for (const name of [":has(", ":not("]) {
+    for (let at = out.indexOf(name); at >= 0; at = out.indexOf(name)) {
+      let depth = 0, end = at + name.length - 1;
+      for (; end < out.length; end++) {
+        if (out[end] === "(") depth++;
+        else if (out[end] === ")" && --depth === 0) break;
+      }
+      out = out.slice(0, at) + out.slice(end + 1);
+    }
+  }
+  return out;
+};
+
+// The :has() boxes of a shipped selector asked of every element (above);
+// inside a selector that is one :is() or :where() whole, none filtered.
+function hasEverywhere(selector, inList = false) {
+  const { items } = compounds(selector);
+  const only = items.length === 1 ? items[0].text : "";
+  if (/^:(?:is|where)\(/u.test(only)) {
+    let depth = 0, end = only.indexOf("(");
+    for (; end < only.length; end++) {
+      if (only[end] === "(") depth++;
+      else if (only[end] === ")" && --depth === 0) break;
+    }
+    if (/^(?:::?[\w-]+)?$/u.test(only.slice(end + 1))) return list(only.slice(only.indexOf("(") + 1, end)).flatMap((choice) => hasEverywhere(choice, true));
+  }
+  const box = items.at(-1)?.text ?? "";
+  if (!box.includes(":has(")) return [];
+  const own = withoutAsking(box);
+  if (tied(own) || /^[a-z]/iu.test(own)) return [];
+  const filtered = !inList && items.slice(0, -1).some(({ text }) => tied(withoutAsking(text)));
+  return filtered ? [] : [selector];
+}
 
 export function shippedStyleRules() {
   return {
@@ -137,11 +211,20 @@ export function shippedStyleRules() {
             else shipped.set(rule, file.fileName);
             continue;
           }
+          if (/^@(?:-webkit-)?keyframes\b/u.test(prelude) && within.some((outer) => outer.startsWith("@media"))) {
+            failures.push(`${file.fileName}: ${prelude.slice(0, 120)} inside ${within.find((outer) => outer.startsWith("@media")).slice(0, 80)} — steps named in a media query: Safari restyles the whole page from this sheet whenever a window-size query in it turns; name them at the top level`);
+          }
           if (!prelude.startsWith("@") && selectors(prelude).some(lonelyFocusVisible)) {
             failures.push(`${file.fileName}: ${prelude.slice(0, 120)} — a :focus-visible without the keys' own mark (postcss.config.mjs)`);
           }
           if (!prelude.startsWith("@") && selectors(prelude).some(hasFocusVisible)) {
             failures.push(`${file.fileName}: ${prelude.slice(0, 120)} — a :has() asking for :focus-visible: the row's data-keys-within draws it (lib/lastPress.ts keysFocusHolder)`);
+          }
+          if (!prelude.startsWith("@") && selectors(prelude).some(hasListWrapped)) {
+            failures.push(`${file.fileName}: ${prelude.slice(0, 120)} — a list holding a :has() shipped as one :is(), each selector taking the list's highest specificity: the CSS target must name browsers that read :has() (vite.config.ts)`);
+          }
+          for (const everywhere of prelude.startsWith("@") ? [] : selectors(prelude).flatMap((selector) => hasEverywhere(selector))) {
+            failures.push(`${file.fileName}: ${everywhere.slice(0, 160)} — a :has() asked of every element, its box named by no class, id, attribute or type with nothing before it the browser looks at first: name the box by a mark of its own`);
           }
           if (prelude.startsWith("@") || !selectors(prelude).some(hovers)) continue;
           if (within.some((outer) => outer.startsWith("@media") && /hover:\s*(?:hover|none)/u.test(outer))) continue;

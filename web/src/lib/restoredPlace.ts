@@ -36,8 +36,21 @@ async function gone(session: Session, pageId: string): Promise<boolean> {
   );
 }
 
+// A reset opens the pages' entrance instead, where the owner makes the
+// server's first workspace (ServerResetSection).
+let restoredOpensAt: string | null = null;
+
+/** Where the window opens on the new data, rather than where it was; null for where it was. */
+export function openRestoredServerAt(path: string | null): void {
+  restoredOpensAt = path;
+}
+
 /** Opens the window afresh on the restored data, where it was or at home. */
 export async function openRestoredAfresh(session: Session): Promise<void> {
+  if (restoredOpensAt) {
+    window.location.replace(restoredOpensAt);
+    return;
+  }
   const here = new URL(window.location.href);
   const route = routeInfoFromPath(here.pathname);
   const peeked = peekedPageId(here.searchParams.get("p"));

@@ -1,4 +1,4 @@
-/* global AbortController, addEventListener, Boolean, clearTimeout, Date, document, encodeURIComponent, fetch, Intl, JSON, localStorage, location, Math, matchMedia, navigator, Number, Object, performance, sessionStorage, setTimeout, String, URL */
+/* global AbortController, addEventListener, Boolean, clearTimeout, Date, document, encodeURIComponent, fetch, Intl, JSON, localStorage, location, Map, Math, matchMedia, navigator, Number, Object, performance, Promise, sessionStorage, Set, setTimeout, String, URL, window */
 
 // Every page of the app runs this first, an older build's page too, before
 // any of the app's code: what it does can't wait for that code to come.
@@ -105,6 +105,21 @@
 // older build's, naming modules this server no longer has: the app never
 // starts and the tab stayed blank (2026-11-05). A file of the app's that
 // fails while the server answers loads the page again from it.
+//
+// A file of the app's can also come cut short: a browser that ends while it
+// writes a file into its cache can keep the part it had and answer with it as
+// the whole file ever after — Chrome, killed a few seconds into a first
+// visit, started again with the app's main module ending partway, which
+// failed as it was read, on every load after, reloads included (2026-12-14).
+// Such a module's error names its file. Each file that failed is fetched
+// anew past the browser's cache before the page loads again (fetchAgain),
+// as the app does for the files that fail in it (src/lib/failedAppFiles.ts).
+//
+// The app draws without a style sheet that didn't come, and once it has, the
+// person may be at work in the page: such a sheet is asked for again past the
+// cache, on the same growing waits, and drawn again in its place as it comes,
+// not with a load again (mendSheets — a service's first script keeps its
+// own so, shared-web/classic/app-files-again.js).
 (() => {
   // A normal start draws well inside it: a returning person's page in under
   // a second, a first visit to a NAS-class server in 2.9–3.3 s, 4.9 s at
@@ -130,6 +145,10 @@
   // A load again by itself goes once in this time (a press goes at once).
   const RELOAD_KEY = "leafen:older-build-reload";
   const RELOAD_ONCE_MS = 30000;
+  // How long the files that failed are waited for before the page loads again all the same.
+  const FETCH_AGAIN_MS = 5000;
+  // A page asked to go stays once it is pressed or typed in, or is still here this long after (src/lib/pageLeaving.ts).
+  const STAYS_AFTER_MS = 10000;
   // Each language the app speaks with its words for this screen, in
   // WORD_ORDER, which the build puts in from the translations
   // (src/locales/<language>/bootScreen.json, scripts/page-own-parts.mjs);
@@ -177,7 +196,8 @@
         user = "";
       }
       if (!user) user = localStorage.getItem("leafen:app-window-account") || "";
-      if (user && !/^\/share\/[^/?#]+\/?$/u.test(location.pathname)) {
+      // A share's address at the root or under the pages' own (/pages/share/…).
+      if (user && !/^(?:\/pages)?\/share\/[^/?#]+\/?$/u.test(location.pathname)) {
         asked.push(localStorage.getItem(`leafen:language:${encodeURIComponent(String(user).trim())}`));
       }
       asked.push(localStorage.getItem("leafen:first-run-language"), sessionStorage.getItem("leafen:added-account-language"));
@@ -220,6 +240,10 @@
   // The page loads again by itself as soon as the server answers: a file of
   // the app's failed, or a question found the server away or heard nothing.
   let loadOnAnswer = false;
+  // The browser asked the page to go: it cuts off the files the page has out,
+  // and refuses what it asks, till the next address shows. Neither says
+  // anything of the server: the page looks again only if it proves to stay.
+  let going = false;
 
   const boot = () => document.getElementById("boot-screen");
   // The app drew in its root (main.tsx hides the loading screen as it does).
@@ -250,6 +274,42 @@
       .finally(() => clearTimeout(timer));
   };
 
+  // The app's own files that failed in this page, by address.
+  const failedFiles = new Set();
+  // Each asked for past every cache, through the offline worker where it is
+  // in charge, which keeps the answer in place of its copy (public/sw.js).
+  const fetchAgain = () => new Promise((done) => {
+    setTimeout(done, FETCH_AGAIN_MS);
+    Promise.all([...failedFiles].map((address) => fetch(address, { cache: "reload", credentials: "same-origin" })
+      .then((answer) => { if (answer.ok) failedFiles.delete(address); }, () => {}))).then(done);
+  });
+  const loadAgain = () => {
+    void fetchAgain().then(() => location.reload());
+  };
+
+  // The style sheets among the failed files, by address, with their element.
+  const failedSheets = new Map();
+  let sheetTimer = 0;
+  let sheetWait = FIRST_LOOK_MS;
+  // Until the app draws, the page loads again for its failed sheets (look);
+  // once it drew, each that has come since is drawn again in its place: its
+  // element made anew reads the copy the fetch past the cache mended.
+  const mendSheets = async () => {
+    clearTimeout(sheetTimer);
+    if (failedSheets.size === 0) return;
+    if (drawn()) {
+      await fetchAgain();
+      for (const [address, sheet] of failedSheets) {
+        if (failedFiles.has(address)) continue;
+        failedSheets.delete(address);
+        if (sheet.isConnected) sheet.replaceWith(sheet.cloneNode());
+      }
+      if (failedSheets.size === 0) return;
+    }
+    sheetTimer = setTimeout(mendSheets, sheetWait);
+    sheetWait = Math.min(MOST_LOOK_MS, sheetWait * 1.5);
+  };
+
   // A page an offline worker is in charge of opens from what it keeps when
   // the server is away (public/sw.js), so loading it again can always go.
   const kept = () => {
@@ -269,7 +329,7 @@
     } catch {
       return false;
     }
-    location.reload();
+    loadAgain();
     return true;
   };
 
@@ -299,11 +359,11 @@
 
   const look = async () => {
     clearTimeout(lookTimer);
-    if (asking || drawn()) return;
+    if (asking || going || drawn()) return;
     asking = true;
     const found = await askServer();
     asking = false;
-    if (drawn() || pressed) return;
+    if (drawn() || pressed || going) return;
     heard = found;
     if (found !== "answers") loadOnAnswer = true;
     const stuck = performance.now() >= STUCK_AFTER_MS;
@@ -330,7 +390,7 @@
       new Promise((resolve) => { setTimeout(() => resolve("silent"), PRESS_WAIT_MS); }),
     ]);
     if (found !== "away" || kept()) {
-      location.reload();
+      loadAgain();
       setTimeout(() => {
         pressed = false;
         lookWait = FIRST_LOOK_MS;
@@ -350,10 +410,28 @@
     }, Math.max(0, PRESS_SHOWN_MS - (performance.now() - pressedAt)));
   }
 
+  // A file that didn't come names itself as its element; a module that came
+  // cut short, in the error it failed with as it was read.
   addEventListener("error", (event) => {
     const element = event.target;
-    const source = element && (element.src || element.href);
-    if (!source || !/\/assets\//.test(source) || drawn()) return;
+    const cut = element === window && event.error && event.error.name === "SyntaxError";
+    const source = cut ? event.filename : element && (element.src || element.href);
+    const sheet = !cut && element && element.localName === "link" && /(^|\s)stylesheet(\s|$)/i.test(element.rel);
+    if (!source || drawn() && !sheet) return;
+    let address;
+    try {
+      address = new URL(source, location.href);
+    } catch {
+      return;
+    }
+    if (address.origin !== location.origin || !address.pathname.startsWith("/assets/")) return;
+    failedFiles.add(address.href);
+    if (sheet) {
+      failedSheets.set(address.href, element);
+      sheetWait = FIRST_LOOK_MS;
+      void mendSheets();
+    }
+    if (drawn()) return;
     loadOnAnswer = true;
     void look();
   }, true);
@@ -363,4 +441,14 @@
     void look();
   }, NOTICE_AFTER_MS);
   addEventListener("online", () => { if (said) void look(); });
+  const stays = () => {
+    if (!going) return;
+    going = false;
+    if (said || loadOnAnswer) void look();
+  };
+  addEventListener("beforeunload", () => {
+    going = true;
+    setTimeout(stays, STAYS_AFTER_MS);
+  });
+  for (const type of ["pageshow", "pointerdown", "keydown"]) addEventListener(type, stays, true);
 })();

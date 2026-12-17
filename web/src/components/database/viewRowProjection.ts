@@ -10,6 +10,7 @@ import { useRelativeSprintsVersion } from "./databaseSprintContext";
 import { effectiveFilterGroup } from "@/shared/database/queryFilterGroups";
 import type { QueryProperty, QueryViewConfig } from "@/shared/database/queryTypes";
 import { lookupById, lookupOver } from "@/lib/keptLookup";
+import { rowTypedOn } from "@/lib/rowTypedIn";
 import { itemsReplacedFrom, moveItems, placesById, replaceItems, workedOutBefore, type Places } from "@/lib/rowsReplaced";
 
 const NO_PAGES: Readonly<Record<string, Page | undefined>> = Object.freeze({});
@@ -17,7 +18,9 @@ const NO_PAGES: Readonly<Record<string, Page | undefined>> = Object.freeze({});
 /**
  * A view's rows in its order: its filters and sorts applied, as the table,
  * the list and other card views and the sidebar's database view sections
- * show them; with sub-items, as its sub-item filter option says.
+ * show them; with sub-items, as its sub-item filter option says. The row
+ * typed in now keeps its place as its typing began while the filters no
+ * longer keep it (rowTypedIn.ts).
  */
 export function projectRows({
   currentUserId,
@@ -59,7 +62,7 @@ export function projectRows({
   const inputs = !subitems && readsRowsAlone(view, properties)
     ? [queryKey(view), rowOrderKey(view), propertiesKey(properties), currentUserId, pageId, workspaceId, new Date().toDateString()] : null;
   const kept = inputs && placedRowsKept.get(rows);
-  if (kept && kept.inputs.length === inputs.length && kept.inputs.every((input, index) => input === inputs[index])) return kept.placed as GraphRow[];
+  if (kept && placedStill(kept) && kept.inputs.length === inputs.length && kept.inputs.every((input, index) => input === inputs[index])) return kept.placed as GraphRow[];
   const pageOf = (row: GraphRow, index: number) => presentedRow(row, titleProperty, workspaceId, index);
   const again = inputs && placedAgain(rows, inputs, () => viewRowQuery(props, presentationView, {},
     { currentPageId: pageId, currentUserId }, nativeBoardQueryBounds), pageOf);
@@ -68,13 +71,23 @@ export function projectRows({
   // The rows' pages over the related ones, read through both rather than
   // every page copied into one record (lib/keptLookup.ts).
   const pagesById = lookupOver(related?.pagesById ?? NO_PAGES, lookupById(pages)) as Record<string, Page>;
-  const idsOf = (config: ViewConfig | undefined) => applyView(pages, props, { ...presentationView, config }, pagesById,
-    { currentPageId: pageId, currentUserId, propsByDb: related?.propsByDb as Record<string, DbProperty[]> | undefined }, nativeBoardQueryBounds).map((page) => page.id);
   const places = placesById(rows, (row) => row.id);
+  // The row typed in, where it stands as its typing began alone.
+  let typedIn: GraphRow | undefined;
+  const idsOf = (config: ViewConfig | undefined) => {
+    const shownOf = (list: Page[]) => applyView(list, props, { ...presentationView, config }, pagesById,
+      { currentPageId: pageId, currentUserId, propsByDb: related?.propsByDb as Record<string, DbProperty[]> | undefined }, nativeBoardQueryBounds).map((page) => page.id);
+    const ids = shownOf(pages), typedOn = rowTypedOn(), at = typedOn && places.get(typedOn.id);
+    if (!typedOn || at === undefined || ids.includes(typedOn.id)) return ids;
+    const began = shownOf(pages.map((page, index) => index === at ? pageOf(typedOn, at) : page));
+    if (!began.includes(typedOn.id)) return ids;
+    typedIn = typedOn;
+    return began;
+  };
   const rowsOf = (ids: readonly string[]) => ids.flatMap((id) => { const at = places.get(id); return at === undefined ? [] : [rows[at]]; });
   if (!subitems) {
     const placed = rowsOf(idsOf(presentationView.config));
-    if (inputs) placedRowsKept.set(rows, { inputs, placed, order: viewOrderPlaces(pages, presentationView.config) });
+    if (inputs) placedRowsKept.set(rows, { inputs, placed, order: viewOrderPlaces(pages, presentationView.config), typedIn });
     return placed;
   }
   // With sub-items, the view's filter keeps rows and its sub-item option
@@ -194,7 +207,11 @@ function showsRowsAsGiven(view: GraphView, properties: readonly GraphProperty[])
 // A view keeping its own order of rows (viewRowOrder.ts) keeps each row's
 // place in it too: the rows changed in place keep their ids and when they
 // were made, so their places stay, and placing them again reads theirs alone.
-const placedRowsKept = new WeakMap<readonly GraphRow[], { inputs: readonly unknown[]; placed: readonly GraphRow[]; order?: Places }>();
+// Placed while a row was typed in that stands there for that alone (`typedIn`),
+// it is worked out anew once the typing ended (rowTypedIn.ts).
+type PlacedRows = { inputs: readonly unknown[]; placed: readonly GraphRow[]; order?: Places; typedIn?: GraphRow };
+const placedRowsKept = new WeakMap<readonly GraphRow[], PlacedRows>();
+const placedStill = ({ typedIn }: PlacedRows) => !typedIn || rowTypedOn() === typedIn;
 const readByOthers = new Set(["relation", "rollup", "formula", "verification"]);
 const rowId = (row: GraphRow) => row.id;
 
@@ -243,15 +260,22 @@ function placedAgain(
   pageOf: (row: GraphRow, index: number) => Page,
 ): GraphRow[] | undefined {
   const before = workedOutBefore(rows, placedRowsKept);
-  if (!before || before.value.inputs.length !== inputs.length || before.value.inputs.some((input, index) => input !== inputs[index])) return undefined;
+  if (!before || !placedStill(before.value) || before.value.inputs.length !== inputs.length || before.value.inputs.some((input, index) => input !== inputs[index])) return undefined;
   const query = queryOf();
   const { order } = before.value;
   const places = placesById(rows, rowId);
   // A row's place among the rows as the view orders them: its own order's
   // when it keeps one, else as the rows come.
+  const keeps = (row: GraphRow) => query.keeps(pageOf(row, places.get(row.id) ?? -1));
+  // The row typed in, once the filters no longer keep it, as it was when its typing began.
+  const standing = (row: GraphRow) => {
+    const typedOn = rowTypedOn(row.id);
+    return typedOn && !keeps(row) && keeps(typedOn) ? typedOn : row;
+  };
+  const typedIndex = places.get(rowTypedOn()?.id ?? ""), typedNow = typedIndex === undefined ? undefined : rows[typedIndex];
   const entryOf = (row: GraphRow) => {
     const index = places.get(row.id) ?? -1;
-    return query.entry(pageOf(row, index), order?.get(row.id) ?? index);
+    return query.entry(pageOf(standing(row), index), order?.get(row.id) ?? index);
   };
   let placed = before.value.placed;
   const shownAt = placesById(placed, rowId);
@@ -264,7 +288,7 @@ function placedAgain(
   for (const index of before.at) {
     const row = rows[index];
     if (before.from[index].id !== row.id) return undefined;
-    const at = shownAt.get(row.id), kept = query.keeps(pageOf(row, index));
+    const at = shownAt.get(row.id), kept = keeps(standing(row));
     if (at === undefined && !kept) continue;
     if (at !== undefined && kept && standsAt(at, entryOf(row))) inPlace.set(at, row);
     else moves = true;
@@ -274,10 +298,10 @@ function placedAgain(
     // The rows that didn't change stay in order; each changed one kept goes
     // where it sorts among them, the list kept as spliced (lib/rowsReplaced.ts).
     const shown = [...changed].flatMap((id) => shownAt.get(id) ?? []);
-    const coming = new Map(before.at.flatMap((index) => query.keeps(pageOf(rows[index], index)) ? [[rows[index], entryOf(rows[index])] as const] : []));
+    const coming = new Map(before.at.flatMap((index) => keeps(standing(rows[index])) ? [[rows[index], entryOf(rows[index])] as const] : []));
     placed = moveItems(placed, shown, [...coming.keys()], (row, other) => query.compare(coming.get(row) ?? entryOf(row), coming.get(other) ?? entryOf(other)) < 0);
   }
-  placedRowsKept.set(rows, { inputs, placed, order });
+  placedRowsKept.set(rows, { inputs, placed, order, typedIn: typedNow && standing(typedNow) !== typedNow ? rowTypedOn() : undefined });
   return placed as GraphRow[];
 }
 

@@ -1,0 +1,8 @@
+/* Help › Function list (FunctionList.tsx), in the shortcuts window's frame: wider, its rows a table of four columns. */
+.function-list.dialog { width: min(880px, calc(100vw - 32px)); }
+.function-list table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.function-list th { position: sticky; inset-block-start: 0; padding-block: 12px; padding-inline: 0 16px; background: var(--bg); color: var(--muted); font-weight: 500; text-align: start; }
+.function-list td { padding-block: 10px; padding-inline: 0 16px; border-block-start: 1px solid var(--line); vertical-align: top; }
+.function-list th, .function-list td:first-child { white-space: nowrap; }
+.function-list td:nth-child(2) { font-weight: 500; white-space: nowrap; }
+.function-list code { font: 13px/20px "Google Sans Mono", "Roboto Mono", ui-monospace, monospace; overflow-wrap: anywhere; }

@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AppPackageReview } from "@/appPlatformWire.generated";
 
 /**
- * A package being read before its review: an app file the person chose, or
- * an app a catalog holds. Its window says which and what it is doing from
- * the press on, and why it stopped if it did (2026-11-12: a 78 MB file left
- * the settings dimmed for 10–15 seconds with no word).
+ * A package of either kind being read before its review: an app file the
+ * person chose, an app a catalog holds, or one in a GitHub release. Its
+ * window says which and what it is doing from the press on, and why it
+ * stopped if it did (2026-11-12: a 78 MB file left the settings dimmed for
+ * 10–15 seconds with no word).
  */
 export type AppPackageReading = {
-  source: "file" | "catalog";
-  /** The file's name, or the app's; none when only its address is known. */
+  source: "file" | "catalog" | "github";
+  /** The file's name, the app's, or a GitHub release's address; none when only its address is known. */
   name?: string;
-  /** The file's size, or the catalog app's version. */
+  /** The file's size, the catalog app's version, or the repository an installed app came from. */
   detail?: string;
   /** Why it couldn't be read; its window offers another try. */
   failure?: string;
 };
 
-type Read = {
+type Read<Review> = {
   what: Omit<AppPackageReading, "failure">;
-  load: (signal: AbortSignal) => Promise<AppPackageReview>;
+  load: (signal: AbortSignal) => Promise<Review>;
   failureText: (failure: unknown) => string;
 };
 
@@ -27,14 +27,14 @@ type Read = {
  * Reads one package at a time for its review: a new read, or closing the
  * window, stops the one before. The review is handed on once read.
  */
-export function useAppPackageRead(onReview: (review: AppPackageReview) => void) {
+export function useAppPackageRead<Review>(onReview: (review: Review) => void) {
   const [reading, setReading] = useState<AppPackageReading | null>(null);
   const latest = useRef(onReview);
   latest.current = onReview;
-  const current = useRef<{ read: Read; abort: AbortController } | null>(null);
+  const current = useRef<{ read: Read<Review>; abort: AbortController } | null>(null);
   useEffect(() => () => current.current?.abort.abort(), []);
 
-  const start = useCallback((read: Read) => {
+  const start = useCallback((read: Read<Review>) => {
     current.current?.abort.abort();
     const abort = new AbortController();
     current.current = { read, abort };
@@ -50,7 +50,7 @@ export function useAppPackageRead(onReview: (review: AppPackageReview) => void) 
     });
   }, []);
 
-  const read = useCallback((what: Read["what"], load: Read["load"], failureText: Read["failureText"]) => {
+  const read = useCallback((what: Read<Review>["what"], load: Read<Review>["load"], failureText: Read<Review>["failureText"]) => {
     start({ what, load, failureText });
   }, [start]);
 

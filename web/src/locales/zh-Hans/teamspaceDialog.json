@@ -52,6 +52,7 @@
     "left": "已离开团队协作区",
     "joinedName": "已加入 {{name}}",
     "leftName": "已离开 {{name}}",
+    "leftKeptByGroups": "你仍通过群组 {{groupNames}} 留在{{name}}中。",
     "duplicated": "已创建团队协作区副本"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "工作空间中的每个人都在其默认团队协作区中，因此无法从中移除任何人。",
     "lastOwner": "团队协作区至少需要一名所有者。请先将其他人设为所有者。",
     "defaultRequired": "工作空间必须至少保留一个默认团队协作区。",
-    "conflict": "团队协作区在此期间发生了更改。请检查后再试一次。"
+    "conflict": "团队协作区在此期间发生了更改。请检查后再试一次。",
+    "membersDenied": "你无法更改此团队协作区的成员。请联系其所有者。",
+    "archiveDenied": "只有此团队协作区的所有者才能归档或恢复它。请联系其中一位所有者。",
+    "defaultDenied": "只有拥有此团队协作区的工作空间所有者才能将其设为默认团队协作区。",
+    "accessDenied": "只有此团队协作区的所有者才能更改其访问权限。请联系其中一位所有者。",
+    "settingsDenied": "你无法更改此团队协作区的设置或将其删除。请联系其所有者。",
+    "joinDenied": "你无法直接加入此团队协作区。请联系其所有者。",
+    "requestDenied": "此团队协作区不接受加入请求。",
+    "leaveDenied": "你是通过群组加入此团队协作区的，因此无法离开。"
   },
   "memberList": {
     "search": "搜索成员",

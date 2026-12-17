@@ -266,13 +266,16 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 	if err != nil {
 		return fail(http.StatusUnprocessableEntity, errorCodeServerMoveIncomplete, "The snapshot that was sent can't be opened.", nil)
 	}
+	if err := requireRestoreSwitch(event.App.DataDir()); err != nil {
+		return fail(http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't put the snapshot together.", err)
+	}
 	work := restoreWorkDir(event.App.DataDir())
 	staged := filepath.Join(work, restoreStagedName)
-	if err := errors.Join(os.RemoveAll(staged), os.MkdirAll(staged, 0o700)); err != nil {
+	if err := newRestoreFolder(staged); err != nil {
 		return fail(http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't put the snapshot together.", err)
 	}
 	if _, err := source.assemble(staged); err != nil {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		logDurableJobDiagnostic(event.App, errorCodeServerMoveFailed, newDiagnosticReference(), "", "server-move", "assemble", err)
 		return fail(http.StatusUnprocessableEntity, errorCodeServerMoveIncomplete, "The snapshot doesn't hold what its list says.", nil)
 	}
@@ -281,7 +284,7 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 	// that the move stopped).
 	var refused restoreRefused
 	if err := stagedRestoreRefusal(staged); errors.As(err, &refused) {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		code := refused.codeOr(errorCodeServerMoveFailed)
 		in.mu.Lock()
 		_ = os.RemoveAll(in.folder(slot.code.ID))
@@ -303,7 +306,7 @@ func (in *serverMoveIn) finish(event *core.RequestEvent) error {
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: strings.TrimSpace(input.Snapshot), SHA256: source.manifestSHA256,
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
 	}, func() error { return writeRestoreFile(event.App.DataDir(), serverMovedInName, note) }); err != nil {
-		_ = os.RemoveAll(staged)
+		_ = dropRestoreFolder(staged)
 		return fail(http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't put the snapshot together.", err)
 	}
 	// The mark stays through the restore as this machine's own, so it is

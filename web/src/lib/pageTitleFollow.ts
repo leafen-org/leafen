@@ -113,9 +113,11 @@ export function createPageTitleFollow(initial: PageTitleBase, field: TitleField)
     drain();
   }
 
-  // The server's title the field's text was typed on: the last one sent, or the server's.
+  // The title the field's text was typed on: the last one sent, one kept on this device for a server out of reach too,
+  // or the server's. Told as typed on the server's while one was kept, a title typed back to the server's words said
+  // nothing was typed: the kept one went alone, and the letter taken back stood in the title.
   function typedOn(): PageTitleBase {
-    const on = sending[sending.length - 1] ?? titleOf(base);
+    const on = sending[sending.length - 1] ?? last;
     return { title: on.title, cursor: base.cursor, ...(on.spans?.length ? { titleSpans: [...on.spans] } : {}) };
   }
 

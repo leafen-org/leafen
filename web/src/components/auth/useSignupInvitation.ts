@@ -5,6 +5,7 @@ import { pageHref } from "@/lib/navigation";
 import { replaceRoute } from "@/lib/router";
 import { dropSignupInvitationFromAddress, readSignupInvitation } from "@/lib/signupInvitation";
 import type { AuthGateControllerStep } from "./authGateStart";
+import { signInAddress } from "./commonSignIn";
 import type { InvitationDetails } from "./invitationLead";
 import { errorField } from "@/lib/errorField";
 
@@ -45,10 +46,13 @@ export function useSignupInvitation({ setStep, setError, setNotice, setSuggested
      * Its account made, the invitation leaves the address. A guest invite
      * link opens on its first page left, as its first screen named it: its
      * own address names its first page, which may be in the trash now
-     * (2026-11-23: the person landed on "페이지 찾지 못함").
+     * (2026-11-23: the person landed on "페이지 찾지 못함"). A service's own
+     * goes on at its place, which the sign-in's address names to come back
+     * to (commonSignIn.ts), whatever address the link was opened at.
      */
     leaveAddress() {
       if (details.pageId) replaceRoute(pageHref(details.pageId));
+      else if (details.place) window.history.replaceState(null, "", signInAddress(details.place));
       else dropSignupInvitationFromAddress();
     },
     /** Whether `caught` ended the invitation, which then left the page as said above. */

@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -234,12 +233,12 @@ func internalConnectionFields(
 
 func registerInternalConnectionRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+internalConnectionCollectionPath, listInternalConnections)
-	event.Router.POST(apiRoot+internalConnectionCollectionPath, createInternalConnection).Bind(apis.BodyLimit(internalConnectionBodyBytes))
-	event.Router.PATCH(apiRoot+internalConnectionItemPath, updateInternalConnection).Bind(apis.BodyLimit(internalConnectionBodyBytes))
+	event.Router.POST(apiRoot+internalConnectionCollectionPath, createInternalConnection).Bind(requestBodyLimit(internalConnectionBodyBytes))
+	event.Router.PATCH(apiRoot+internalConnectionItemPath, updateInternalConnection).Bind(requestBodyLimit(internalConnectionBodyBytes))
 	event.Router.DELETE(apiRoot+internalConnectionItemPath, deleteInternalConnection)
-	event.Router.POST(apiRoot+internalConnectionTokenPath, renewInternalConnectionToken).Bind(apis.BodyLimit(internalConnectionBodyBytes))
+	event.Router.POST(apiRoot+internalConnectionTokenPath, renewInternalConnectionToken).Bind(requestBodyLimit(internalConnectionBodyBytes))
 	event.Router.GET(apiRoot+internalConnectionPagesPath, listInternalConnectionPages)
-	event.Router.POST(apiRoot+internalConnectionRevealPath, revealInternalConnectionToken).Bind(apis.BodyLimit(internalConnectionBodyBytes))
+	event.Router.POST(apiRoot+internalConnectionRevealPath, revealInternalConnectionToken).Bind(requestBodyLimit(internalConnectionBodyBytes))
 	registerInternalConnectionOwnerRoutes(event)
 	registerInternalConnectionWebhookRoutes(event)
 	registerInternalConnectionSigningKeyRoutes(event)

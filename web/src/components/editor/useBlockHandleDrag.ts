@@ -29,6 +29,8 @@ export function useBlockHandleDrag(handleRef: RefObject<HTMLElement | null>, pay
   useEffect(() => {
     const handle = handleRef.current;
     if (!handle || readOnly) return undefined;
+    // The blocks dragged keep their look where they were: only the copy
+    // carried and the page's drop line show the drag.
     const blockOf = () => handle.closest<HTMLElement>("[data-block-id]");
     let marked: Element[] = [];
     return draggableByPointer({
@@ -41,13 +43,11 @@ export function useBlockHandleDrag(handleRef: RefObject<HTMLElement | null>, pay
           { x: location.current.input.clientX, y: location.current.input.clientY });
       },
       onDragStart: () => {
-        blockOf()?.setAttribute("data-dragging", "true");
         marked = markDropLayers(handle);
         // No caret blinks while a block is dragged.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       },
       onDrop: () => {
-        blockOf()?.removeAttribute("data-dragging");
         for (const layer of marked) layer.removeAttribute("data-block-dragging");
         marked = [];
       },

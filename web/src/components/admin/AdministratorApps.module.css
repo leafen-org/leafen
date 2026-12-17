@@ -517,40 +517,6 @@
   color: var(--danger);
 }
 
-/* People's requests for apps, above the installed apps. */
-.requests {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 4px 0 12px;
-}
-
-.requestRow > .secretName {
-  flex: 1 1 auto;
-}
-
-.requestRow > button {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* On a phone the request's words take the row; its buttons go beneath. */
-@media (max-width: 599px) {
-  .requestRow {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .requestRow > .secretName {
-    flex-basis: 100%;
-  }
-}
-
-.requestReason {
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
 /* After the server's address changed: an outside sign-in's provider still
    has the earlier return address, and the administrator's answer. */
 .returnMoved {

@@ -4,6 +4,7 @@ import type { PastedBlock } from "./markdownPaste";
 import type { BlockType, TextSpan } from "@/lib/types";
 import { spansToPlainText } from "@/lib/types";
 import { type KeyboardShortcutEventLike, matchesKeyboardShortcut, shortcutModifierHeld } from "@/lib/keyboardShortcuts";
+import { pagesLinkToKeep } from "@/lib/pagesAddressSpace.mjs";
 import { serverOrigin } from "@/lib/serverOrigin";
 
 /** What ⌘⌥0–9 turn a block into, by the digit. */
@@ -214,7 +215,7 @@ export function normalizePastedLink(raw: string): string {
   } else if (!/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(candidate)) {
     return "";
   }
-  return safeUrl(candidate);
+  return pagesLinkToKeep(safeUrl(candidate));
 }
 
 export function isExternalPastedWebUrl(url: string) {

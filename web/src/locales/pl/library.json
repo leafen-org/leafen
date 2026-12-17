@@ -145,7 +145,8 @@
   "documentList": {
     "partial": {
       "length": "Przeszukiwać można tylko początek — reszta wykracza poza obsługiwaną długość",
-      "size": "Zawartości nie można przeszukiwać — plik jest większy niż 64 MB"
+      "size": "Zawartości nie można przeszukiwać — plik jest większy niż 64 MB",
+      "unread": "Treść nie jest przeszukiwalna — nie udało się odczytać pliku"
     },
     "table": "Dokumenty",
     "columns": {

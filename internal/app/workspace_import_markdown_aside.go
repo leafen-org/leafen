@@ -118,9 +118,10 @@ type workspaceImportAsideWords struct {
 	spans []graphTextSpan
 }
 
-// aside reads an aside into the one paragraph of its lines; one with no
-// words makes none.
+// aside reads an aside into the one paragraph of its lines, its pictures
+// standing after it; one with no words makes no paragraph.
 func (reader *workspaceImportMarkdownReader) aside(aside *workspaceImportAside, indent int) bool {
+	pictures := reader.asidePictures(aside)
 	lines := reader.asideLines(aside, nil)
 	plain, spans, formatted := "", []graphTextSpan{}, false
 	for index, line := range lines {
@@ -135,13 +136,30 @@ func (reader *workspaceImportMarkdownReader) aside(aside *workspaceImportAside, 
 			spans, formatted = append(spans, line.spans...), true
 		}
 	}
-	if strings.TrimSpace(plain) == "" {
-		return true
-	}
 	if !formatted {
 		spans = nil
 	}
-	return reader.list.add(graphBlockTypeParagraph, plain, spans, json.RawMessage(`{}`), indent)
+	if strings.TrimSpace(plain) != "" && !reader.list.add(graphBlockTypeParagraph, plain, spans, json.RawMessage(`{}`), indent) {
+		return false
+	}
+	return reader.addPictures(pictures, indent)
+}
+
+// asidePictures takes the pictures out of the words of an aside's blocks, a
+// table's cells among them, and gives them in order.
+func (reader *workspaceImportMarkdownReader) asidePictures(aside *workspaceImportAside) []workspaceImportPicture {
+	pictures := []workspaceImportPicture{}
+	_ = ast.Walk(aside, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+		switch node.(type) {
+		case *ast.Paragraph, *ast.TextBlock, *ast.Heading, *extensionast.TableCell:
+			if entering {
+				pictures = append(pictures, reader.allPictures(node)...)
+			}
+			return ast.WalkSkipChildren, nil
+		}
+		return ast.WalkContinue, nil
+	})
+	return pictures
 }
 
 // asideLines adds the lines of the blocks under parent.

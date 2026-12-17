@@ -45,6 +45,10 @@
    "type": "databaseSourceTitle[]"
   },
   {
+   "name": "pageClosed",
+   "type": "bool"
+  },
+  {
    "name": "principalType",
    "type": "string"
   },
@@ -103,6 +107,10 @@
   {
    "name": "mailFailed",
    "type": "bool"
+  },
+  {
+   "name": "mailWaitsUntil",
+   "type": "int64"
   }
  ],
  "AccessRequestList": [
@@ -123,6 +131,28 @@
   {
    "name": "deletedWorkspaceCount",
    "type": "int"
+  }
+ ],
+ "AccountDeletionKeeping": [
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "serviceName",
+   "type": "string"
+  },
+  {
+   "name": "blocker",
+   "type": "string"
+  },
+  {
+   "name": "count",
+   "type": "int"
+  },
+  {
+   "name": "where",
+   "type": "string"
   }
  ],
  "AccountDeletionPreview": [
@@ -149,6 +179,14 @@
   {
    "name": "blocker",
    "type": "string"
+  },
+  {
+   "name": "blockingService",
+   "type": "string"
+  },
+  {
+   "name": "keeping",
+   "type": "AccountDeletionKeeping"
   }
  ],
  "AccountDeletionWorkspace": [
@@ -467,6 +505,38 @@
    "type": "AccountProfileMutationReceipt"
   }
  ],
+ "AccountReauthProof": [
+  {
+   "name": "proof",
+   "type": "string"
+  },
+  {
+   "name": "expiresAt",
+   "type": "string"
+  }
+ ],
+ "AccountReauthState": [
+  {
+   "name": "password",
+   "type": "bool"
+  },
+  {
+   "name": "passkey",
+   "type": "bool"
+  },
+  {
+   "name": "code",
+   "type": "bool"
+  },
+  {
+   "name": "passkeyElsewhere",
+   "type": "bool"
+  },
+  {
+   "name": "serverName",
+   "type": "string"
+  }
+ ],
  "AdministratorAccountCleanup": [
   {
    "name": "jobId",
@@ -596,6 +666,14 @@
   },
   {
    "name": "workspaceName",
+   "type": "string"
+  },
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "serviceName",
    "type": "string"
   },
   {
@@ -935,6 +1013,40 @@
   {
    "name": "schedule",
    "type": "AdministratorScheduledBackup"
+  }
+ ],
+ "AdministratorDataService": [
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "maintenance",
+   "type": "string"
+  },
+  {
+   "name": "maintenanceError",
+   "type": "string"
+  },
+  {
+   "name": "lastRestoreAt",
+   "type": "string"
+  },
+  {
+   "name": "lastRestoreSnapshot",
+   "type": "string"
+  },
+  {
+   "name": "lastRestoreFailed",
+   "type": "bool"
+  },
+  {
+   "name": "lastRestoreError",
+   "type": "string"
+  },
+  {
+   "name": "lastRestoreCause",
+   "type": "string"
   }
  ],
  "AdministratorGoogleSettings": [
@@ -1277,6 +1389,12 @@
    "type": "AdministratorOIDCSettings"
   }
  ],
+ "AdministratorPushRelaySettings": [
+  {
+   "name": "enabled",
+   "type": "bool"
+  }
+ ],
  "AdministratorReadLogSettings": [
   {
    "name": "enabled",
@@ -1569,6 +1687,14 @@
    "type": "string"
   },
   {
+   "name": "restorePendingService",
+   "type": "string"
+  },
+  {
+   "name": "services",
+   "type": "AdministratorDataService[]"
+  },
+  {
    "name": "restoreRestart",
    "type": "string"
   },
@@ -1594,6 +1720,10 @@
   },
   {
    "name": "restoreFailedSnapshot",
+   "type": "string"
+  },
+  {
+   "name": "restoreFailedCause",
    "type": "string"
   },
   {
@@ -1657,8 +1787,16 @@
    "type": "bool"
   },
   {
+   "name": "damaged",
+   "type": "bool"
+  },
+  {
    "name": "otherServer",
    "type": "bool"
+  },
+  {
+   "name": "services",
+   "type": "string[]"
   }
  ],
  "AdministratorScheduledBackupSnapshotList": [
@@ -1728,6 +1866,72 @@
   },
   {
    "name": "errorCode",
+   "type": "string"
+  }
+ ],
+ "AdministratorServerResetBackup": [
+  {
+   "name": "snapshot",
+   "type": "string"
+  },
+  {
+   "name": "createdAt",
+   "type": "string"
+  },
+  {
+   "name": "bytes",
+   "type": "int64"
+  }
+ ],
+ "AdministratorServerResetPasskey": [
+  {
+   "name": "ticket",
+   "type": "string"
+  },
+  {
+   "name": "options",
+   "type": "map of any"
+  }
+ ],
+ "AdministratorServerResetState": [
+  {
+   "name": "owner",
+   "type": "bool"
+  },
+  {
+   "name": "password",
+   "type": "bool"
+  },
+  {
+   "name": "passkey",
+   "type": "bool"
+  },
+  {
+   "name": "nameOnly",
+   "type": "bool"
+  },
+  {
+   "name": "passkeyElsewhere",
+   "type": "bool"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "alias",
+   "type": "string"
+  },
+  {
+   "name": "backup",
+   "type": "AdministratorServerResetBackup"
+  },
+  {
+   "name": "pending",
+   "type": "bool"
+  },
+  {
+   "name": "restart",
    "type": "string"
   }
  ],
@@ -1807,6 +2011,18 @@
   {
    "name": "storageBytes",
    "type": "int64"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "path",
+   "type": "string"
+  },
+  {
+   "name": "icon",
+   "type": "string"
   }
  ],
  "AdministratorServiceList": [
@@ -1901,6 +2117,10 @@
    "type": "AdministratorReadLogSettings"
   },
   {
+   "name": "pushRelay",
+   "type": "AdministratorPushRelaySettings"
+  },
+  {
    "name": "serverId",
    "type": "string"
   },
@@ -1957,6 +2177,10 @@
   {
    "name": "restoreFailed",
    "type": "bool"
+  },
+  {
+   "name": "restoreFailedCause",
+   "type": "string"
   }
  ],
  "AdministratorSponsorCreditSettings": [
@@ -2029,6 +2253,42 @@
   {
    "name": "directCheck",
    "type": "string"
+  },
+  {
+   "name": "waitingFiles",
+   "type": "int"
+  },
+  {
+   "name": "waitingBytes",
+   "type": "int64"
+  },
+  {
+   "name": "waitingSeconds",
+   "type": "int"
+  },
+  {
+   "name": "leftFiles",
+   "type": "int"
+  },
+  {
+   "name": "leftBytes",
+   "type": "int64"
+  },
+  {
+   "name": "takeoverAsked",
+   "type": "bool"
+  },
+  {
+   "name": "comingFiles",
+   "type": "int"
+  },
+  {
+   "name": "comingBytes",
+   "type": "int64"
+  },
+  {
+   "name": "comingSeconds",
+   "type": "int"
   }
  ],
  "AdministratorStandbyCode": [
@@ -2435,22 +2695,6 @@
    "type": "string[]"
   }
  ],
- "AppAllowlist": [
-  {
-   "name": "apps",
-   "type": "AppAllowlistEntry[]"
-  }
- ],
- "AppAllowlistEntry": [
-  {
-   "name": "catalogId",
-   "type": "string"
-  },
-  {
-   "name": "appId",
-   "type": "string"
-  }
- ],
  "AppApprovalAllowance": [
   {
    "name": "action",
@@ -2531,15 +2775,11 @@
    "type": "int64"
   },
   {
-   "name": "installPolicy",
+   "name": "servicePath",
    "type": "string"
   },
   {
    "name": "canManage",
-   "type": "bool"
-  },
-  {
-   "name": "canAdd",
    "type": "bool"
   }
  ],
@@ -2555,6 +2795,16 @@
   {
    "name": "categories",
    "type": "string[]"
+  }
+ ],
+ "AppCatalogEndpoint": [
+  {
+   "name": "name",
+   "type": "map of string"
+  },
+  {
+   "name": "public",
+   "type": "bool"
   }
  ],
  "AppCatalogEntry": [
@@ -2661,6 +2911,162 @@
   {
    "name": "revoked",
    "type": "bool"
+  },
+  {
+   "name": "kind",
+   "type": "string"
+  },
+  {
+   "name": "minLeafen",
+   "type": "string"
+  },
+  {
+   "name": "fits",
+   "type": "bool"
+  },
+  {
+   "name": "keyFingerprint",
+   "type": "string"
+  },
+  {
+   "name": "uses",
+   "type": "AppCatalogServiceUse[]"
+  },
+  {
+   "name": "agent",
+   "type": "bool"
+  },
+  {
+   "name": "schedules",
+   "type": "int"
+  },
+  {
+   "name": "relay",
+   "type": "AppCatalogRelay[]"
+  },
+  {
+   "name": "reaches",
+   "type": "AppCatalogReaches"
+  },
+  {
+   "name": "devices",
+   "type": "string[]"
+  },
+  {
+   "name": "screenshots",
+   "type": "AppCatalogScreenshots"
+  },
+  {
+   "name": "license",
+   "type": "string"
+  },
+  {
+   "name": "changes",
+   "type": "map of string"
+  },
+  {
+   "name": "repo",
+   "type": "string"
+  }
+ ],
+ "AppCatalogReaches": [
+  {
+   "name": "sockets",
+   "type": "AppCatalogSocket[]"
+  },
+  {
+   "name": "credentials",
+   "type": "map of string[]"
+  },
+  {
+   "name": "logins",
+   "type": "string[]"
+  },
+  {
+   "name": "direct",
+   "type": "string[]"
+  },
+  {
+   "name": "webhooks",
+   "type": "map of string[]"
+  },
+  {
+   "name": "endpoints",
+   "type": "AppCatalogEndpoint[]"
+  },
+  {
+   "name": "device",
+   "type": "string[]"
+  },
+  {
+   "name": "webrtc",
+   "type": "bool"
+  }
+ ],
+ "AppCatalogRelay": [
+  {
+   "name": "url",
+   "type": "string"
+  },
+  {
+   "name": "privateNetwork",
+   "type": "bool"
+  },
+  {
+   "name": "secrets",
+   "type": "string[]"
+  }
+ ],
+ "AppCatalogScreenshot": [
+  {
+   "name": "url",
+   "type": "string"
+  },
+  {
+   "name": "width",
+   "type": "int"
+  },
+  {
+   "name": "height",
+   "type": "int"
+  }
+ ],
+ "AppCatalogScreenshots": [
+  {
+   "name": "mobile",
+   "type": "AppCatalogScreenshot[]"
+  },
+  {
+   "name": "desktop",
+   "type": "AppCatalogScreenshot[]"
+  }
+ ],
+ "AppCatalogServiceUse": [
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "may",
+   "type": "string"
+  },
+  {
+   "name": "why",
+   "type": "map of string"
+  }
+ ],
+ "AppCatalogSocket": [
+  {
+   "name": "url",
+   "type": "string"
+  },
+  {
+   "name": "privateNetwork",
+   "type": "bool"
+  },
+  {
+   "name": "setting",
+   "type": "map of string"
   }
  ],
  "AppCatalogSource": [
@@ -3849,6 +4255,10 @@
    "type": "string"
   },
   {
+   "name": "service",
+   "type": "string"
+  },
+  {
    "name": "appName",
    "type": "map of string"
   },
@@ -3973,110 +4383,6 @@
    "type": "string[]"
   }
  ],
- "AppPersonCatalog": [
-  {
-   "name": "policy",
-   "type": "string"
-  },
-  {
-   "name": "apps",
-   "type": "AppPersonCatalogEntry[]"
-  },
-  {
-   "name": "categories",
-   "type": "string[]"
-  },
-  {
-   "name": "canManage",
-   "type": "bool"
-  }
- ],
- "AppPersonCatalogEntry": [
-  {
-   "name": "iconUrl",
-   "type": "string"
-  },
-  {
-   "name": "catalogId",
-   "type": "string"
-  },
-  {
-   "name": "catalogName",
-   "type": "string"
-  },
-  {
-   "name": "id",
-   "type": "string"
-  },
-  {
-   "name": "name",
-   "type": "map of string"
-  },
-  {
-   "name": "summary",
-   "type": "map of string"
-  },
-  {
-   "name": "developer",
-   "type": "string"
-  },
-  {
-   "name": "category",
-   "type": "string"
-  },
-  {
-   "name": "reviewed",
-   "type": "bool"
-  },
-  {
-   "name": "network",
-   "type": "string"
-  },
-  {
-   "name": "risk",
-   "type": "string"
-  },
-  {
-   "name": "featured",
-   "type": "bool"
-  },
-  {
-   "name": "allowed",
-   "type": "bool"
-  },
-  {
-   "name": "request",
-   "type": "string"
-  },
-  {
-   "name": "usable",
-   "type": "bool"
-  },
-  {
-   "name": "slug",
-   "type": "string"
-  },
-  {
-   "name": "fullPage",
-   "type": "bool"
-  },
-  {
-   "name": "installed",
-   "type": "bool"
-  },
-  {
-   "name": "inTrash",
-   "type": "bool"
-  },
-  {
-   "name": "stopped",
-   "type": "string"
-  },
-  {
-   "name": "unavailable",
-   "type": "string"
-  }
- ],
  "AppPersonCredential": [
   {
    "name": "installId",
@@ -4157,18 +4463,6 @@
   {
    "name": "settings",
    "type": "AppPlatformSettings"
-  },
-  {
-   "name": "allowlist",
-   "type": "AppAllowlistEntry[]"
-  },
-  {
-   "name": "requests",
-   "type": "AppRequest[]"
-  },
-  {
-   "name": "requestsNextCursor",
-   "type": "string"
   }
  ],
  "AppPlatformSettings": [
@@ -4179,10 +4473,6 @@
   {
    "name": "homeScreenAppsOff",
    "type": "bool"
-  },
-  {
-   "name": "installPolicy",
-   "type": "string"
   },
   {
    "name": "unsignedAppsOff",
@@ -4333,70 +4623,6 @@
   {
    "name": "legalHold",
    "type": "bool"
-  }
- ],
- "AppRequest": [
-  {
-   "name": "id",
-   "type": "string"
-  },
-  {
-   "name": "catalogId",
-   "type": "string"
-  },
-  {
-   "name": "appId",
-   "type": "string"
-  },
-  {
-   "name": "appName",
-   "type": "map of string"
-  },
-  {
-   "name": "personId",
-   "type": "string"
-  },
-  {
-   "name": "personName",
-   "type": "string"
-  },
-  {
-   "name": "tenancyKey",
-   "type": "string"
-  },
-  {
-   "name": "tenancyName",
-   "type": "string"
-  },
-  {
-   "name": "reason",
-   "type": "string"
-  },
-  {
-   "name": "status",
-   "type": "string"
-  },
-  {
-   "name": "created",
-   "type": "int64"
-  },
-  {
-   "name": "installedId",
-   "type": "string"
-  },
-  {
-   "name": "listed",
-   "type": "bool"
-  }
- ],
- "AppRequestList": [
-  {
-   "name": "requests",
-   "type": "AppRequest[]"
-  },
-  {
-   "name": "nextCursor",
-   "type": "string"
   }
  ],
  "AppRoomTicket": [
@@ -4729,6 +4955,10 @@
    "type": "string"
   },
   {
+   "name": "digest",
+   "type": "string"
+  },
+  {
    "name": "name",
    "type": "map of string"
   },
@@ -5045,6 +5275,24 @@
    "type": "string"
   }
  ],
+ "AuthAuditAppPassword": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "appName",
+   "type": "map of string"
+  }
+ ],
  "AuthAuditEvent": [
   {
    "name": "id",
@@ -5089,6 +5337,10 @@
   {
    "name": "occurredAt",
    "type": "string"
+  },
+  {
+   "name": "appPassword",
+   "type": "AuthAuditAppPassword"
   }
  ],
  "AuthAuditHistory": [
@@ -5279,6 +5531,10 @@
    "type": "string"
   },
   {
+   "name": "targetBlockIds",
+   "type": "string[]"
+  },
+  {
    "name": "operation",
    "type": "string"
   },
@@ -5296,6 +5552,14 @@
   },
   {
    "name": "errorCode",
+   "type": "string"
+  },
+  {
+   "name": "split",
+   "type": "undoHoldSplit"
+  },
+  {
+   "name": "message",
    "type": "string"
   },
   {
@@ -5601,6 +5865,44 @@
   {
    "name": "originalGone",
    "type": "bool"
+  }
+ ],
+ "CompanyGroup": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "connectionId",
+   "type": "string"
+  },
+  {
+   "name": "source",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "externalId",
+   "type": "string"
+  },
+  {
+   "name": "memberCount",
+   "type": "int"
+  },
+  {
+   "name": "members",
+   "type": "SSOConnectionAdministrator[]"
+  },
+  {
+   "name": "hasMore",
+   "type": "bool"
+  },
+  {
+   "name": "nextCursor",
+   "type": "string"
   }
  ],
  "CoverImagePhoto": [
@@ -6139,6 +6441,34 @@
   {
    "name": "created",
    "type": "int64"
+  },
+  {
+   "name": "createdBy",
+   "type": "string"
+  },
+  {
+   "name": "updated",
+   "type": "int64"
+  },
+  {
+   "name": "lastEditedBy",
+   "type": "string"
+  },
+  {
+   "name": "subitemParentId",
+   "type": "string"
+  },
+  {
+   "name": "holdsSubitems",
+   "type": "bool"
+  },
+  {
+   "name": "workspaceId",
+   "type": "string"
+  },
+  {
+   "name": "dueKind",
+   "type": "string"
   }
  ],
  "DatabaseMyTaskDue": [
@@ -6305,6 +6635,68 @@
   {
    "name": "nextCursor",
    "type": "string"
+  },
+  {
+   "name": "dueCounts",
+   "type": "DatabaseMyTasksDueCounts"
+  }
+ ],
+ "DatabaseMyTasksAcross": [
+  {
+   "name": "tasks",
+   "type": "DatabaseMyTask[]"
+  },
+  {
+   "name": "nextCursor",
+   "type": "string"
+  },
+  {
+   "name": "dueCounts",
+   "type": "DatabaseMyTasksDueCounts"
+  },
+  {
+   "name": "workspaces",
+   "type": "DatabaseMyTasksAcrossWorkspace[]"
+  },
+  {
+   "name": "unreached",
+   "type": "string[]"
+  }
+ ],
+ "DatabaseMyTasksAcrossWorkspace": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "dueCounts",
+   "type": "DatabaseMyTasksDueCounts"
+  }
+ ],
+ "DatabaseMyTasksDueCounts": [
+  {
+   "name": "overdue",
+   "type": "int"
+  },
+  {
+   "name": "today",
+   "type": "int"
+  },
+  {
+   "name": "soon",
+   "type": "int"
+  },
+  {
+   "name": "later",
+   "type": "int"
+  },
+  {
+   "name": "undated",
+   "type": "int"
   }
  ],
  "DatabasePagePropertyAccess": [
@@ -6681,6 +7073,10 @@
   {
    "name": "untitledName",
    "type": "string"
+  },
+  {
+   "name": "values",
+   "type": "any"
   }
  ],
  "DatabaseRowPageRow": [
@@ -6699,6 +7095,10 @@
   {
    "name": "subitemParentId",
    "type": "string"
+  },
+  {
+   "name": "holdsSubitems",
+   "type": "bool"
   },
   {
    "name": "position",
@@ -6867,12 +7267,20 @@
    "type": "bool"
   },
   {
+   "name": "restoreClosed",
+   "type": "bool"
+  },
+  {
    "name": "manageAccess",
    "type": "bool"
   },
   {
    "name": "relatedPages",
    "type": "DatabaseRowPageRelatedPage[]"
+  },
+  {
+   "name": "relatedProperties",
+   "type": "map of DatabaseRowPageProperty[]"
   },
   {
    "name": "wiki",
@@ -6893,6 +7301,16 @@
   {
    "name": "person",
    "type": "string"
+  }
+ ],
+ "DatabaseRowPageTrashAlongResponse": [
+  {
+   "name": "rowId",
+   "type": "string"
+  },
+  {
+   "name": "subitems",
+   "type": "int"
   }
  ],
  "DatabaseRowPageWiki": [
@@ -7721,6 +8139,10 @@
    "type": "string"
   },
   {
+   "name": "message",
+   "type": "string"
+  },
+  {
    "name": "diagnosticReference",
    "type": "string"
   },
@@ -7917,6 +8339,16 @@
   {
    "name": "expiresAt",
    "type": "int64"
+  }
+ ],
+ "FileDriveCopy": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "webViewLink",
+   "type": "string"
   }
  ],
  "FileManualCleanupJob": [
@@ -8575,8 +9007,20 @@
    "type": "bool"
   },
   {
+   "name": "changedBlocksOnly",
+   "type": "bool"
+  },
+  {
+   "name": "goneBlocks",
+   "type": "string[]"
+  },
+  {
    "name": "words",
    "type": "string"
+  },
+  {
+   "name": "splits",
+   "type": "undoSplitNote[]"
   }
  ],
  "GraphRowValue": [
@@ -9239,6 +9683,46 @@
    "type": "string"
   }
  ],
+ "MCPConnectionListApp": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "appId",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "uses",
+   "type": "MCPConnectionListAppUse[]"
+  },
+  {
+   "name": "allowedAt",
+   "type": "int64"
+  },
+  {
+   "name": "lastUsedAt",
+   "type": "int64"
+  }
+ ],
+ "MCPConnectionListAppUse": [
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "title",
+   "type": "string"
+  },
+  {
+   "name": "may",
+   "type": "string"
+  }
+ ],
  "MCPConnectionListItem": [
   {
    "name": "id",
@@ -9355,6 +9839,10 @@
   {
    "name": "keyDays",
    "type": "MCPConnectionListKeyDays[]"
+  },
+  {
+   "name": "apps",
+   "type": "MCPConnectionListApp[]"
   }
  ],
  "MCPConnectionListWorkspace": [
@@ -10004,6 +10492,10 @@
   {
    "name": "percentDone",
    "type": "int"
+  },
+  {
+   "name": "waitUntil",
+   "type": "int64"
   }
  ],
  "NativeNotionImportReport": [
@@ -11001,6 +11493,30 @@
    "type": "int"
   },
   {
+   "name": "peopleNotInvited",
+   "type": "int"
+  },
+  {
+   "name": "peopleInviteRefused",
+   "type": "int"
+  },
+  {
+   "name": "peopleInvited",
+   "type": "int"
+  },
+  {
+   "name": "peopleMailLater",
+   "type": "int"
+  },
+  {
+   "name": "peopleMailLaterUntil",
+   "type": "int64"
+  },
+  {
+   "name": "peopleMailUnsent",
+   "type": "int"
+  },
+  {
    "name": "blocksRemoved",
    "type": "int"
   },
@@ -11337,6 +11853,54 @@
    "type": "any"
   }
  ],
+ "NotificationInboxAcrossResponse": [
+  {
+   "name": "items",
+   "type": "NotificationInboxRecord[]"
+  },
+  {
+   "name": "actorProfiles",
+   "type": "CommentActorProfile[]"
+  },
+  {
+   "name": "unreadCount",
+   "type": "int"
+  },
+  {
+   "name": "total",
+   "type": "int"
+  },
+  {
+   "name": "hasMore",
+   "type": "bool"
+  },
+  {
+   "name": "workspaces",
+   "type": "NotificationInboxAcrossWorkspace[]"
+  },
+  {
+   "name": "unreached",
+   "type": "string[]"
+  }
+ ],
+ "NotificationInboxAcrossWorkspace": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "unreadCount",
+   "type": "int"
+  },
+  {
+   "name": "total",
+   "type": "int"
+  }
+ ],
  "NotificationInboxBoundary": [
   {
    "name": "occurredAt",
@@ -11459,6 +12023,10 @@
   {
    "name": "changes",
    "type": "NotificationPropertyChange[]"
+  },
+  {
+   "name": "workspaceId",
+   "type": "string"
   }
  ],
  "NotificationInboxResponse": [
@@ -11515,6 +12083,10 @@
   {
    "name": "after",
    "type": "pageHistoryRowValue"
+  },
+  {
+   "name": "relationTitles",
+   "type": "map of string"
   }
  ],
  "NotificationReadResponse": [
@@ -12179,6 +12751,48 @@
    "type": "int"
   }
  ],
+ "OrganizationPlatformApp": [
+  {
+   "name": "appId",
+   "type": "string"
+  },
+  {
+   "name": "on",
+   "type": "bool"
+  }
+ ],
+ "OrganizationPlatformAppList": [
+  {
+   "name": "canManage",
+   "type": "bool"
+  },
+  {
+   "name": "off",
+   "type": "string[]"
+  },
+  {
+   "name": "apps",
+   "type": "OrganizationPlatformAppListing[]"
+  }
+ ],
+ "OrganizationPlatformAppListing": [
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "slug",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  },
+  {
+   "name": "icon",
+   "type": "string"
+  }
+ ],
  "OrganizationSettingsCapabilities": [
   {
    "name": "canReadSettings",
@@ -12293,12 +12907,38 @@
    "type": "bool"
   },
   {
+   "name": "membersNextCursor",
+   "type": "string"
+  },
+  {
    "name": "createdAt",
    "type": "string"
   },
   {
    "name": "updatedAt",
    "type": "string"
+  }
+ ],
+ "OrganizationSettingsGroupCandidates": [
+  {
+   "name": "organizationId",
+   "type": "string"
+  },
+  {
+   "name": "groupId",
+   "type": "string"
+  },
+  {
+   "name": "query",
+   "type": "string"
+  },
+  {
+   "name": "limit",
+   "type": "int"
+  },
+  {
+   "name": "people",
+   "type": "OrganizationSettingsGroupMember[]"
   }
  ],
  "OrganizationSettingsGroupMember": [
@@ -12329,6 +12969,36 @@
   {
    "name": "status",
    "type": "string"
+  }
+ ],
+ "OrganizationSettingsGroupMembers": [
+  {
+   "name": "organizationId",
+   "type": "string"
+  },
+  {
+   "name": "groupId",
+   "type": "string"
+  },
+  {
+   "name": "managedBy",
+   "type": "string"
+  },
+  {
+   "name": "query",
+   "type": "string"
+  },
+  {
+   "name": "members",
+   "type": "OrganizationSettingsGroupMember[]"
+  },
+  {
+   "name": "nextCursor",
+   "type": "string"
+  },
+  {
+   "name": "hasMore",
+   "type": "bool"
   }
  ],
  "OrganizationSettingsMember": [
@@ -12397,6 +13067,40 @@
    "type": "string"
   }
  ],
+ "OrganizationSettingsMembers": [
+  {
+   "name": "organizationId",
+   "type": "string"
+  },
+  {
+   "name": "sort",
+   "type": "string"
+  },
+  {
+   "name": "order",
+   "type": "string"
+  },
+  {
+   "name": "query",
+   "type": "string"
+  },
+  {
+   "name": "members",
+   "type": "OrganizationSettingsMember[]"
+  },
+  {
+   "name": "memberCount",
+   "type": "int"
+  },
+  {
+   "name": "nextCursor",
+   "type": "string"
+  },
+  {
+   "name": "hasMore",
+   "type": "bool"
+  }
+ ],
  "OrganizationSettingsMutationReceipt": [
   {
    "name": "requestId",
@@ -12444,6 +13148,18 @@
   },
   {
    "name": "members",
+   "type": "OrganizationSettingsMember[]"
+  },
+  {
+   "name": "memberCount",
+   "type": "int"
+  },
+  {
+   "name": "membersNextCursor",
+   "type": "string"
+  },
+  {
+   "name": "adminRoleMembers",
    "type": "OrganizationSettingsMember[]"
   },
   {
@@ -13895,6 +14611,10 @@
    "type": "map of PageHistoryRelationRowIcon"
   },
   {
+   "name": "relationRowsOutOfSight",
+   "type": "map of string[]"
+  },
+  {
    "name": "nextCursor",
    "type": "string"
   },
@@ -14984,6 +15704,10 @@
   {
    "name": "inviteMail",
    "type": "string"
+  },
+  {
+   "name": "mailWaitsUntil",
+   "type": "int64"
   }
  ],
  "PublicMutationPrincipalOption": [
@@ -15564,6 +16288,14 @@
   {
    "name": "pagesEntrance",
    "type": "string"
+  },
+  {
+   "name": "pagesAddressSpace",
+   "type": "bool"
+  },
+  {
+   "name": "services",
+   "type": "string[]"
   }
  ],
  "PublicSiteConfiguration": [
@@ -16224,6 +16956,60 @@
    "type": "SAMLWorkspace[]"
   }
  ],
+ "ServiceFileOpener": [
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "key",
+   "type": "string"
+  },
+  {
+   "name": "slug",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "map of string"
+  },
+  {
+   "name": "types",
+   "type": "string[]"
+  },
+  {
+   "name": "edit",
+   "type": "bool"
+  },
+  {
+   "name": "newFiles",
+   "type": "ServiceNewFile[]"
+  },
+  {
+   "name": "screen",
+   "type": "string"
+  },
+  {
+   "name": "alpha",
+   "type": "bool"
+  }
+ ],
+ "ServiceFileOpeners": [
+  {
+   "name": "openers",
+   "type": "ServiceFileOpener[]"
+  }
+ ],
+ "ServiceNewFile": [
+  {
+   "name": "type",
+   "type": "string"
+  },
+  {
+   "name": "name",
+   "type": "map of string"
+  }
+ ],
  "Session": [
   {
    "name": "token",
@@ -16491,6 +17277,18 @@
   },
   {
    "name": "pageId",
+   "type": "string"
+  },
+  {
+   "name": "place",
+   "type": "string"
+  },
+  {
+   "name": "service",
+   "type": "string"
+  },
+  {
+   "name": "serviceName",
    "type": "string"
   },
   {
@@ -16829,6 +17627,10 @@
   },
   {
    "name": "principalOptions",
+   "type": "TeamspacePrincipalOption[]"
+  },
+  {
+   "name": "listedPrincipals",
    "type": "TeamspacePrincipalOption[]"
   },
   {
@@ -17192,6 +17994,10 @@
    "type": "map of string"
   },
   {
+   "name": "iconUrl",
+   "type": "string"
+  },
+  {
    "name": "description",
    "type": "map of string"
   },
@@ -17201,6 +18007,10 @@
   },
   {
    "name": "tenancyName",
+   "type": "string"
+  },
+  {
+   "name": "digest",
    "type": "string"
   },
   {
@@ -17758,6 +18568,14 @@
   {
    "name": "propertyConfig",
    "type": "workspaceActivityValue"
+  },
+  {
+   "name": "cleared",
+   "type": "bool"
+  },
+  {
+   "name": "relationTitles",
+   "type": "map of string"
   },
   {
    "name": "blockType",
@@ -18982,12 +19800,32 @@
    "type": "WorkspaceMemberInvitation[]"
   },
   {
+   "name": "invitationCount",
+   "type": "int"
+  },
+  {
+   "name": "invitationsNext",
+   "type": "string"
+  },
+  {
    "name": "nextCursor",
    "type": "string"
   },
   {
    "name": "memberRequests",
    "type": "bool"
+  },
+  {
+   "name": "peopleCount",
+   "type": "int"
+  },
+  {
+   "name": "ownerCount",
+   "type": "int"
+  },
+  {
+   "name": "listedCount",
+   "type": "int"
   }
  ],
  "WorkspaceMemberGroup": [
@@ -19038,6 +19876,10 @@
    "type": "bool"
   },
   {
+   "name": "mailWaitsUntil",
+   "type": "int64"
+  },
+  {
    "name": "restricted",
    "type": "bool"
   }
@@ -19054,6 +19896,46 @@
   {
    "name": "cancelled",
    "type": "bool"
+  }
+ ],
+ "WorkspaceMemberInvitationListResponse": [
+  {
+   "name": "workspaceId",
+   "type": "string"
+  },
+  {
+   "name": "invitations",
+   "type": "WorkspaceMemberInvitation[]"
+  },
+  {
+   "name": "count",
+   "type": "int"
+  },
+  {
+   "name": "nextCursor",
+   "type": "string"
+  }
+ ],
+ "WorkspaceMemberMembershipsResponse": [
+  {
+   "name": "userId",
+   "type": "string"
+  },
+  {
+   "name": "teamspaceCount",
+   "type": "int"
+  },
+  {
+   "name": "teamspaces",
+   "type": "WorkspaceMemberTeamspace[]"
+  },
+  {
+   "name": "groupCount",
+   "type": "int"
+  },
+  {
+   "name": "groups",
+   "type": "WorkspaceMemberGroup[]"
   }
  ],
  "WorkspaceMemberTeamspace": [
@@ -19414,6 +20296,14 @@
   {
    "name": "searchAllWorkspaces",
    "type": "bool"
+  },
+  {
+   "name": "landingBandsClosed",
+   "type": "closedLandingBand[]"
+  },
+  {
+   "name": "earlyAccessCardsClosed",
+   "type": "string[]"
   }
  ],
  "accountPasswordMade": [
@@ -19642,6 +20532,16 @@
   {
    "name": "losses",
    "type": "workspaceBundleLoss[]"
+  }
+ ],
+ "closedLandingBand": [
+  {
+   "name": "workspaceId",
+   "type": "string"
+  },
+  {
+   "name": "pageId",
+   "type": "string"
   }
  ],
  "collaborationStateLacksResponse": [
@@ -19987,6 +20887,14 @@
   },
   {
    "name": "pausedReason",
+   "type": "string"
+  },
+  {
+   "name": "pausedStep",
+   "type": "int"
+  },
+  {
+   "name": "pausedDetail",
    "type": "string"
   },
   {
@@ -20529,6 +21437,10 @@
   {
    "name": "workspaces",
    "type": "string[]"
+  },
+  {
+   "name": "services",
+   "type": "bool"
   },
   {
    "name": "about",
@@ -21241,6 +22153,10 @@
   {
    "name": "pageId",
    "type": "string"
+  },
+  {
+   "name": "place",
+   "type": "string"
   }
  ],
  "leafenMCPFoundTool": [
@@ -21419,6 +22335,10 @@
   {
    "name": "blocker",
    "type": "string"
+  },
+  {
+   "name": "keeping",
+   "type": "AccountDeletionKeeping"
   }
  ],
  "mcpConnectionServiceView": [
@@ -21935,6 +22855,22 @@
    "type": "bool"
   }
  ],
+ "myTaskViewsAnswer": [
+  {
+   "name": "views",
+   "type": "any"
+  },
+  {
+   "name": "revision",
+   "type": "int64"
+  }
+ ],
+ "myTaskViewsSaved": [
+  {
+   "name": "revision",
+   "type": "int64"
+  }
+ ],
  "nativeOperation": [
   {
    "name": "id",
@@ -22061,32 +22997,6 @@
   {
    "name": "revision",
    "type": "int"
-  }
- ],
- "notionAPIErrorBody": [
-  {
-   "name": "object",
-   "type": "string"
-  },
-  {
-   "name": "status",
-   "type": "int"
-  },
-  {
-   "name": "code",
-   "type": "string"
-  },
-  {
-   "name": "message",
-   "type": "string"
-  },
-  {
-   "name": "request_id",
-   "type": "string"
-  },
-  {
-   "name": "additional_data",
-   "type": "map of any"
   }
  ],
  "notionMCPAttachmentOutput": [
@@ -23706,10 +24616,6 @@
    "type": "bool"
   },
   {
-   "name": "tailscaleAvailable",
-   "type": "bool"
-  },
-  {
    "name": "addressTlsPort",
    "type": "int"
   },
@@ -23919,6 +24825,10 @@
   },
   {
    "name": "snapshots",
+   "type": "int"
+  },
+  {
+   "name": "damaged",
    "type": "int"
   },
   {
@@ -24366,6 +25276,138 @@
   {
    "name": "cloudFolders",
    "type": "ThisComputerCloudFolder[]"
+  }
+ ],
+ "undoHoldItem": [
+  {
+   "name": "jobId",
+   "type": "string"
+  },
+  {
+   "name": "kind",
+   "type": "string"
+  },
+  {
+   "name": "page",
+   "type": "undoHoldPlace"
+  },
+  {
+   "name": "heldSince",
+   "type": "int64"
+  },
+  {
+   "name": "toldAt",
+   "type": "int64"
+  },
+  {
+   "name": "failures",
+   "type": "int"
+  },
+  {
+   "name": "waitingAt",
+   "type": "int64"
+  },
+  {
+   "name": "waitingBy",
+   "type": "string"
+  },
+  {
+   "name": "reason",
+   "type": "string"
+  },
+  {
+   "name": "reference",
+   "type": "string"
+  },
+  {
+   "name": "split",
+   "type": "undoHoldSplit"
+  },
+  {
+   "name": "splitUnread",
+   "type": "bool"
+  }
+ ],
+ "undoHoldList": [
+  {
+   "name": "items",
+   "type": "undoHoldItem[]"
+  }
+ ],
+ "undoHoldPart": [
+  {
+   "name": "what",
+   "type": "string"
+  },
+  {
+   "name": "count",
+   "type": "int"
+  },
+  {
+   "name": "name",
+   "type": "string"
+  }
+ ],
+ "undoHoldPlace": [
+  {
+   "name": "kind",
+   "type": "string"
+  },
+  {
+   "name": "id",
+   "type": "string"
+  },
+  {
+   "name": "title",
+   "type": "string"
+  },
+  {
+   "name": "workspaceId",
+   "type": "string"
+  }
+ ],
+ "undoHoldSplit": [
+  {
+   "name": "back",
+   "type": "undoHoldPlace"
+  },
+  {
+   "name": "away",
+   "type": "undoHoldPlace"
+  },
+  {
+   "name": "backParts",
+   "type": "undoHoldPart[]"
+  },
+  {
+   "name": "awayParts",
+   "type": "undoHoldPart[]"
+  },
+  {
+   "name": "copy",
+   "type": "bool"
+  }
+ ],
+ "undoSplitNote": [
+  {
+   "name": "jobId",
+   "type": "string"
+  },
+  {
+   "name": "kind",
+   "type": "string"
+  },
+  {
+   "name": "letGoAt",
+   "type": "int64"
+  },
+  {
+   "name": "byAdministrator",
+   "type": "bool"
+  },
+  {
+   "name": "split",
+   "type": "undoHoldSplit"
   }
  ],
  "verifiedPageItem": [

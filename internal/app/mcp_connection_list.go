@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -77,7 +76,7 @@ func readMCPConnectionList(event *core.RequestEvent) error {
 	limit, err := parseMCPConnectionListQuery(event.Request)
 	if err != nil {
 		return refusalUnlessStorage(err, func() error {
-			return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionListInvalid, "Check the MCP connection query range.")
+			return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionListInvalid, refusalMessage("Check the MCP connection query.", refusalReason(err)))
 		})
 	}
 	response, err := loadMCPConnectionListPage(
@@ -85,7 +84,7 @@ func readMCPConnectionList(event *core.RequestEvent) error {
 	)
 	switch {
 	case errors.Is(err, errMCPConnectionListCursorInvalid):
-		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionListCursorInvalid, "Check the MCP connection query position.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionListCursorInvalid, refusalMessage("Check the MCP connection query.", refusalReason(err)))
 	case errors.Is(err, errMCPConnectionListRevisionChanged):
 		return apiError(event, http.StatusConflict, errorCodeMCPConnectionListRevisionChanged, "The MCP connections changed. Load them again from the start.")
 	case errors.Is(err, errMCPConnectionListScopeInvalid):
@@ -99,26 +98,9 @@ func readMCPConnectionList(event *core.RequestEvent) error {
 	default:
 		event.Response.Header().Set("Cache-Control", "no-store")
 		event.Response.Header().Set("Pragma", "no-cache")
+		response.Apps = personAppsNamedIn(event.Request.Context(), user.Id, response.Apps)
 		return event.JSON(http.StatusOK, response)
 	}
-}
-
-func parseMCPConnectionListQuery(request *http.Request) (int, error) {
-	query := request.URL.Query()
-	for key, values := range query {
-		if (key != "cursor" && key != "limit") || len(values) != 1 {
-			return 0, errors.New(errorCodeMCPConnectionListInvalid)
-		}
-	}
-	limit := mcpConnectionListDefaultPageSize
-	if raw := strings.TrimSpace(query.Get("limit")); raw != "" {
-		parsed, err := strconv.Atoi(raw)
-		if err != nil || parsed < 1 || parsed > mcpConnectionListMaximumPageSize {
-			return 0, errors.New(errorCodeMCPConnectionListInvalid)
-		}
-		limit = parsed
-	}
-	return limit, nil
 }
 
 func loadMCPConnectionListPage(
@@ -163,6 +145,10 @@ func loadMCPConnectionListPage(
 		}
 		response.ConnectionLimit = maxActiveMCPConnectionsPerOwner
 		if response.KeyDays, err = heldKeyDaysOf(txApp, principalID); err != nil {
+			return err
+		}
+		// The apps working as them come on the first page (mcp_connection_list_apps.go).
+		if response.Apps, err = mcpConnectionListAppsOnFirst(txApp, principalID, cursor); err != nil {
 			return err
 		}
 		hasMore := len(rows) > limit
@@ -457,27 +443,30 @@ func decodeMCPConnectionListCursor(
 		return mcpConnectionListCursor{}, nil
 	}
 	if len(raw) > mcpConnectionListCursorBytes {
-		return mcpConnectionListCursor{}, errMCPConnectionListCursorInvalid
+		return mcpConnectionListCursor{}, refuse(errMCPConnectionListCursorInvalid, queryCursorProblem)
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(raw)
 	if err != nil {
-		return mcpConnectionListCursor{}, errMCPConnectionListCursorInvalid
+		return mcpConnectionListCursor{}, refuse(errMCPConnectionListCursorInvalid, queryCursorProblem)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(decoded))
 	decoder.DisallowUnknownFields()
 	cursor := mcpConnectionListCursor{}
 	if err := decoder.Decode(&cursor); err != nil {
-		return mcpConnectionListCursor{}, errMCPConnectionListCursorInvalid
+		return mcpConnectionListCursor{}, refuse(errMCPConnectionListCursorInvalid, queryCursorProblem)
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return mcpConnectionListCursor{}, errMCPConnectionListCursorInvalid
+		return mcpConnectionListCursor{}, refuse(errMCPConnectionListCursorInvalid, queryCursorProblem)
 	}
 	canonical, err := encodeMCPConnectionListCursor(cursor)
 	if err != nil || canonical != raw || cursor.Version != mcpConnectionListCursorVersion ||
 		cursor.PrincipalID != principalID || cursor.AuthorityRevision < 1 ||
 		cursor.AccessSnapshot == "" || cursor.AfterCreated <= 0 ||
-		cursor.AfterID == "" || cursor.Limit != limit {
-		return mcpConnectionListCursor{}, errMCPConnectionListCursorInvalid
+		cursor.AfterID == "" {
+		return mcpConnectionListCursor{}, refuse(errMCPConnectionListCursorInvalid, queryCursorProblem)
+	}
+	if cursor.Limit != limit {
+		return mcpConnectionListCursor{}, refuse(errMCPConnectionListCursorInvalid, "%s", queryCursorLimitProblem(cursor.Limit, limit))
 	}
 	return cursor, nil
 }

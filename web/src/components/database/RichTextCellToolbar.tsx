@@ -14,6 +14,7 @@ import {
   cellLinkValue, cellRangeFormat, clearCellFormat, colorCellRange, equationCellRange, linkCellRange, toggleCellMark, unlinkCellRange,
 } from "./richTextCellModel";
 import { copyText } from "@/lib/copyText";
+import { linkCopyAddress } from "../editor/linkCopyAddress";
 import { textLinkHref } from "../editor/richtextUrlPolicy";
 import { markLinkWindowTarget } from "../editor/nativeTiptapLinkTarget";
 import { editorHoldsPageFocus } from "../editor/editorHoldsPageFocus";
@@ -243,7 +244,7 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
       }}
       copyCurrentLink={async () => {
         if (!format.link || format.link.length > LINK_COPY_BOUNDS) return;
-        setLinkCopied(await copyText(format.link));
+        setLinkCopied(await copyText(linkCopyAddress(format.link)));
       }}
       currentLinkUrl={format.link} hadLinkOnOpen={hadLinkOnOpen}
       linkButtonRef={linkButtonRef} linkCopied={linkCopied} linkInputRef={linkInputRef}

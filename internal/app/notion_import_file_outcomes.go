@@ -23,9 +23,11 @@ func readNotionImportFileOutcomes(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
-	limit, err := notionImportFileOutcomeLimit(event.Request.URL.Query().Get("limit"))
+	rawLimit := event.Request.URL.Query().Get("limit")
+	limit, err := notionImportFileOutcomeLimit(rawLimit)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the file result range.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,
+			refusalMessage("Check the file result query.", queryCountProblem("limit", notionImportFileOutcomeItems, rawLimit)))
 	}
 	cursor := strings.TrimSpace(event.Request.URL.Query().Get("cursor"))
 	var stored []storedNotionFileOutcome

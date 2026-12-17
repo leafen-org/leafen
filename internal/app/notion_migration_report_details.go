@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -29,6 +30,12 @@ type notionMigrationReportDetails struct {
 	// (notion_migration_after_scan.go).
 	Expected  *notionMigrationPlanCounts
 	AfterScan []notionMigrationAfterScanItem
+	// Whom the plan invites and the workspace didn't take (notion_migration_people_step.go).
+	NotInvited notionMigrationPeoplePassed
+	// What becomes of the mail of those it invited, and the person's place,
+	// whose time the report says it goes at (notion_migration_people_mail.go).
+	InviteMail notionMigrationInviteMail
+	Place      *time.Location
 	// The imported forms that came without questions, by why
 	// (notion_migration_report_forms.go).
 	Forms notionMigrationReportForms

@@ -2,7 +2,7 @@ import { administratorErrorCodes } from "@/administratorWire.generated";
 import { authErrorCodes } from "@/authWire.generated";
 import { authLine, sayAuthLine, type AuthLine } from "@/lib/authLine";
 import { retryWaitText } from "@/lib/retryWait";
-import { guestLinkHeldText, invitationInvalidText } from "@/lib/signupInvitation";
+import { guestLinkHeldText, invitationInvalidText, invitationServiceAwayText } from "@/lib/signupInvitation";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
 import {
   productErrorMessage,
@@ -12,6 +12,7 @@ import {
   type ProductErrorContext,
 } from "@/lib/productErrorPresentation";
 import { joinSentences } from "@/lib/sentenceGap";
+import { deviceCodeRefusalLine } from "@/lib/deviceCodeRefusal";
 
 // The lines a sign-in screen holds and draws (lib/authLine.ts).
 export { authLine, authWords, sayAuthLine, type AuthLine, type AuthText } from "@/lib/authLine";
@@ -43,7 +44,10 @@ export function authErrorLine(
 function authOwnLine(error: unknown): AuthLine | null {
   // Guessing slowed this account's password sign-in (the server's
   // password_backoff.go): how long, and the way in that doesn't wait.
-  const { code, retryAfter } = (error ?? {}) as { code?: unknown; retryAfter?: unknown };
+  const { code, retryAfter, causeKey } = (error ?? {}) as { code?: unknown; retryAfter?: unknown; causeKey?: unknown };
+  // A refused device code says whether it may be another server's, naming this one (lib/deviceCodeRefusal.ts).
+  const deviceCode = deviceCodeRefusalLine(error);
+  if (deviceCode) return deviceCode;
   if (code === authErrorCodes.passwordWait) {
     const minutes = Math.max(1, Math.ceil((typeof retryAfter === "number" ? retryAfter : 60) / 60));
     return authLine((t) => String(t("authGate:passwordWait", { count: minutes })));
@@ -55,6 +59,8 @@ function authOwnLine(error: unknown): AuthLine | null {
   if (code === authErrorCodes.signupInvitationInvalid) return authLine((t) => invitationInvalidText(error, t));
   // A guest invite link one of whose pages is held a while waits unused, and says so.
   if (isPageBusyRefusal(error)) return authLine((t) => guestLinkHeldText(error, t));
+  // A service's invitation waits unused while the service doesn't answer.
+  if (causeKey === "invitationServiceAway") return authLine((t) => invitationServiceAwayText(error, t));
   // How long to wait is the one the refusal named (lib/retryWait.ts): an
   // hour's limit says an hour, not "a moment" (2026-11-23).
   const counted = typeof code === "string" ? ADDRESS_LIMITS[code] : undefined;

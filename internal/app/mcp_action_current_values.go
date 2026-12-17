@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -28,12 +29,6 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 	"PUT /admin/apps/settings": func(read func(string) map[string]any, _ map[string]string, _ map[string]any) map[string]any {
 		settings, _ := read("/admin/apps")["settings"].(map[string]any)
 		return settings
-	},
-	"PUT /admin/apps/allowlist": func(read func(string) map[string]any, _ map[string]string, _ map[string]any) map[string]any {
-		if allowed, found := read("/admin/apps")["allowlist"]; found {
-			return map[string]any{"apps": allowed}
-		}
-		return nil
 	},
 	"PATCH /admin/apps/installs/{installId}/status": mcpActionAppInstallNow,
 	"PUT /admin/apps/installs/{installId}/grants":   mcpActionAppInstallNow,
@@ -170,8 +165,14 @@ var mcpActionTakenAway = map[string]func(read func(string) map[string]any, body 
 // asked them, and the deletion was refused after their yes).
 var mcpActionRefusedFirst = map[string]func(read func(string) map[string]any) (status int, code, message string){
 	"POST /account/deletion": func(read func(string) map[string]any) (int, string, string) {
-		blocker, _ := read("/account/deletion")["blocker"].(string)
-		return accountDeletionRefusal(blocker)
+		preview := read("/account/deletion")
+		blocker, _ := preview["blocker"].(string)
+		// What a service that keeps it says, as the preview gives it.
+		var keeping *accountDeletionKeeping
+		if raw, err := json.Marshal(preview["keeping"]); err == nil {
+			_ = json.Unmarshal(raw, &keeping)
+		}
+		return accountDeletionRefusal(blocker, keeping)
 	},
 }
 

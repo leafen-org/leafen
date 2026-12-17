@@ -95,15 +95,14 @@ func sealingBackupSecretOf(app core.App, stored storedScheduledBackup) (schedule
 	return secret, err
 }
 
-// backupProtectionRequired is a place that leaves the machine: a phone's
-// picked folder counts as one, as its picker offers the phone's cloud
-// drives beside its own storage.
+// backupProtectionRequired is a place that leaves the machine: a cloud
+// drive's synced folder counts as one.
 func backupProtectionRequired(stored storedScheduledBackup) bool {
 	switch stored.Target {
 	case scheduledBackupTargetS3, scheduledBackupTargetWebDAV:
 		return true
 	case scheduledBackupTargetFolder:
-		return syncFolderReplicaPlace(stored.Folder) || deviceBackupFolderNamed(stored.Folder)
+		return syncFolderReplicaPlace(stored.Folder)
 	}
 	return false
 }

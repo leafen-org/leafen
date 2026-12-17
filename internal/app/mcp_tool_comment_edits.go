@@ -23,22 +23,22 @@ import (
 const mcpCommentDeletionTurns = 64
 
 type notionMCPUpdateCommentInput struct {
-	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments or notion-create-comment gives it"`
+	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments gives it"`
 	Markdown  string `json:"markdown" jsonschema:"The comment's whole new text, inline Markdown as notion-create-comment reads it: it replaces the text, so keep what should stay. Its files stay; a file's tag on a line of its own adds one"`
 }
 
 type notionMCPDeleteCommentInput struct {
-	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments or notion-create-comment gives it"`
+	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments gives it"`
 }
 
 type notionMCPCommentReactionInput struct {
-	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments or notion-create-comment gives it"`
+	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments gives it"`
 	Emoji     string `json:"emoji" jsonschema:"One emoji"`
 	Reacted   bool   `json:"reacted" jsonschema:"true to add your reaction, false to take it back"`
 }
 
 type notionMCPDiscussionResolvedInput struct {
-	DiscussionID string `json:"discussion_id" jsonschema:"The discussion's discussion:// address or ID, as notion-get-comments or notion-create-comment gives it"`
+	DiscussionID string `json:"discussion_id" jsonschema:"The discussion's discussion:// address or ID, as notion-get-comments gives it"`
 	Resolved     bool   `json:"resolved" jsonschema:"true to resolve the discussion, false to reopen it"`
 }
 

@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-conversations",
+  "methods": [
+    { "goName": "conversationsList", "tsName": "list", "name": "conversations.list", "answer": "ConversationsListAnswer" },
+    { "goName": "conversationsInfo", "tsName": "info", "name": "conversations.info", "answer": "ConversationsChannelAnswer" },
+    { "goName": "conversationsCreate", "tsName": "create", "name": "conversations.create", "answer": "ConversationsChannelAnswer" },
+    { "goName": "conversationsJoin", "tsName": "join", "name": "conversations.join", "answer": "ConversationsJoinAnswer" },
+    { "goName": "conversationsMembers", "tsName": "members", "name": "conversations.members", "answer": "ConversationsMembersAnswer" },
+    { "goName": "conversationsOpen", "tsName": "open", "name": "conversations.open", "answer": "ConversationsOpenAnswer" },
+    { "goName": "conversationsLeave", "tsName": "leave", "name": "conversations.leave", "answer": "ConversationsLeaveAnswer" },
+    { "goName": "conversationsRename", "tsName": "rename", "name": "conversations.rename", "answer": "ConversationsChannelAnswer" },
+    { "goName": "conversationsSetTopic", "tsName": "setTopic", "name": "conversations.setTopic", "answer": "ConversationsChannelAnswer" },
+    { "goName": "conversationsSetPurpose", "tsName": "setPurpose", "name": "conversations.setPurpose", "answer": "ConversationsChannelAnswer" },
+    { "goName": "conversationsInvite", "tsName": "invite", "name": "conversations.invite", "answer": "ConversationsInviteAnswer" },
+    { "goName": "conversationsKick", "tsName": "kick", "name": "conversations.kick" },
+    { "goName": "conversationsArchive", "tsName": "archive", "name": "conversations.archive" },
+    { "goName": "conversationsUnarchive", "tsName": "unarchive", "name": "conversations.unarchive" },
+    { "goName": "conversationsStartOver", "tsName": "startOver", "name": "conversations.startOver", "answer": "ConversationsStartOverAnswer" },
+    { "goName": "conversationsClose", "tsName": "close", "name": "conversations.close" },
+    { "goName": "conversationsMark", "tsName": "mark", "name": "conversations.mark" },
+    { "goName": "conversationsMarkAll", "tsName": "markAll", "name": "conversations.markAll" },
+    { "goName": "conversationsMpimToPrivate", "tsName": "mpimToPrivate", "name": "conversations.mpimToPrivate", "answer": "ConversationsMadePrivateAnswer" }
+  ],
+  "records": [
+    {
+      "goName": "conversationWire",
+      "tsName": "ConversationObject",
+      "about": "A conversation as Slack's conversation object, as one person sees it: a\nchannel, a private one, a direct message (im) or a group direct message\n(mpim).",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true, "about": "A channel's name, or the one a group direct message was given." },
+        { "goName": "NameNormalized", "jsonName": "name_normalized", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "Creator", "jsonName": "creator", "goType": "string", "tsType": "string" },
+        { "goName": "IsChannel", "jsonName": "is_channel", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsGroup", "jsonName": "is_group", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsIM", "jsonName": "is_im", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsMPIM", "jsonName": "is_mpim", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsPrivate", "jsonName": "is_private", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsArchived", "jsonName": "is_archived", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsGeneral", "jsonName": "is_general", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsMember", "jsonName": "is_member", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ContextTeamID", "jsonName": "context_team_id", "goType": "string", "tsType": "string", "about": "The workspace it is shown as of: where it was made." },
+        { "goName": "InternalTeamIDs", "jsonName": "internal_team_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Every workspace it is placed in, for one placed in more than one." },
+        { "goName": "IsOrgShared", "jsonName": "is_org_shared", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsExtShared", "jsonName": "is_ext_shared", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Shared with another organization: is_ext_shared and is_shared while it\nis, is_frozen for a copy cut off from it. A channel's are written always,\nfalse too; is_frozen for a shared one only." },
+        { "goName": "IsShared", "jsonName": "is_shared", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "IsFrozen", "jsonName": "is_frozen", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "IsPendingExtShared", "jsonName": "is_pending_ext_shared", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "A channel's sharing with another organization that took its invitation\nand waits for approval here: whether it does, and the organizations\n(pending_shared, pending_connected_team_ids)." },
+        { "goName": "PendingShared", "jsonName": "pending_shared", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "PendingConnectedTeamIDs", "jsonName": "pending_connected_team_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
+        { "goName": "SharedTeamIDs", "jsonName": "shared_team_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "The workspaces a channel is in." },
+        { "goName": "Unlinked", "jsonName": "unlinked", "goType": "*int64", "tsType": "number", "optional": true, "about": "A channel's: whether it was shared and then cut off (0 for not)." },
+        { "goName": "ParentConversation", "jsonName": "parent_conversation", "goType": "**string", "tsType": "string | null", "optional": true, "about": "The conversation a channel is of, null for one of none's: written for\na channel, as null." },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number", "optional": true, "about": "When a channel's settings last changed, in milliseconds." },
+        { "goName": "PreviousNames", "jsonName": "previous_names", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "The names a public channel had, the latest first." },
+        { "goName": "Properties", "jsonName": "properties", "goType": "*conversationPropertiesWire", "tsType": "ConversationProperties", "optional": true, "about": "What else a channel says of itself." },
+        { "goName": "NumMembers", "jsonName": "num_members", "goType": "int", "tsType": "number" },
+        { "goName": "IsStarred", "jsonName": "is_starred", "goType": "bool", "tsType": "boolean", "about": "Whether the reader starred it (their sidebar's Starred section)." },
+        { "goName": "LastRead", "jsonName": "last_read", "goType": "string", "tsType": "string", "about": "Where the reader last read it." },
+        { "goName": "UnreadCount", "jsonName": "unread_count", "goType": "*int", "tsType": "number", "optional": true, "about": "A direct message's, as Slack's are: how many of its messages the reader\nhasn't read, those that matter to them, its place among them (priority:\nnone ranked here) and whether its other person was deactivated." },
+        { "goName": "UnreadCountDisplay", "jsonName": "unread_count_display", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "Priority", "jsonName": "priority", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "IsUserDeleted", "jsonName": "is_user_deleted", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Locale", "jsonName": "locale", "goType": "string", "tsType": "string", "optional": true, "about": "Its language, where conversations.info is asked for it (include_locale)." },
+        { "goName": "Topic", "jsonName": "topic", "goType": "*conversationTopicWire", "tsType": "ConversationTopic", "optional": true, "about": "A channel's and a group direct message's." },
+        { "goName": "Purpose", "jsonName": "purpose", "goType": "*conversationTopicWire", "tsType": "ConversationTopic", "optional": true, "about": "A channel's description." },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true, "about": "A direct message's other person." },
+        { "goName": "IsOpen", "jsonName": "is_open", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether a direct message is on the reader's list: one they closed isn't,\nuntil something new is said there; and, as conversations.info tells it, a\nprivate channel the reader is in." },
+        { "goName": "Members", "jsonName": "members", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "A group direct message's people, the reader among them; in an export or\na discovery archive, every member's." },
+        { "goName": "Latest", "jsonName": "latest", "goType": "*messageWire", "tsType": "MessageObject", "optional": true, "about": "Its newest message, where it has any, as conversations.list, .info and\n.join answer it." },
+        { "goName": "TemporaryUntil", "jsonName": "temporary_until", "goType": "int64", "tsType": "number", "optional": true, "about": "When the reader's membership ends (unix seconds), joined for a while." },
+        { "goName": "RecordChannel", "jsonName": "record_channel", "goType": "*conversationRecordChannelWire", "tsType": "ConversationRecordChannel", "optional": true, "about": "What an agent's code channel is of." },
+        { "goName": "ChannelManagers", "jsonName": "channel_managers", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "A channel's managers, as conversations.info tells them." },
+        { "goName": "ConnectedTeamIDs", "jsonName": "connected_team_ids", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true, "about": "The other organizations a shared channel is connected to, as\nconversations.info tells them." },
+        { "goName": "ConversationHostID", "jsonName": "conversation_host_id", "goType": "string", "tsType": "string", "optional": true, "about": "The organization that keeps a shared channel, where this is its copy." }
+      ]
+    },
+    {
+      "goName": "conversationTopicWire",
+      "tsName": "ConversationTopic",
+      "about": "A channel's topic or purpose: its words, who set them and when (unix\nseconds) — \"\" and 0 where nobody did.",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" },
+        { "goName": "Creator", "jsonName": "creator", "goType": "string", "tsType": "string" },
+        { "goName": "LastSet", "jsonName": "last_set", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "conversationPropertiesWire",
+      "tsName": "ConversationProperties",
+      "fields": [
+        { "goName": "PostingRestrictedTo", "jsonName": "posting_restricted_to", "goType": "*conversationRestrictedWire", "tsType": "ConversationRestricted", "optional": true, "about": "Who may post in it, and in its threads, where not everyone may." },
+        { "goName": "ThreadsRestrictedTo", "jsonName": "threads_restricted_to", "goType": "*conversationRestrictedWire", "tsType": "ConversationRestricted", "optional": true },
+        { "goName": "HasSlackConnectInviteCreated", "jsonName": "has_slack_connect_invite_created", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Whether an invitation to share it with another organization was made." }
+      ]
+    },
+    {
+      "goName": "conversationRestrictedWire",
+      "tsName": "ConversationRestricted",
+      "about": "Whom a rule lets: kinds of people (\"admin\", \"ra\" for every full\nmember), some people, some groups.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "User", "jsonName": "user", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Subteam", "jsonName": "subteam", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "conversationRecordChannelWire",
+      "tsName": "ConversationRecordChannel",
+      "fields": [
+        { "goName": "RecordType", "jsonName": "record_type", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationsCursorWire",
+      "tsName": "ConversationsCursor",
+      "about": "Where a list goes on (response_metadata): \"\" at its end.",
+      "fields": [
+        { "goName": "NextCursor", "jsonName": "next_cursor", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationsListAnswer",
+      "tsName": "ConversationsListAnswer",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]conversationWire", "tsType": "ConversationObject[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "conversationsChannelAnswer",
+      "tsName": "ConversationsChannelAnswer",
+      "about": "A conversation, as the methods that read or change one answer it.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "conversationWire", "tsType": "ConversationObject" }
+      ]
+    },
+    {
+      "goName": "conversationsJoinAnswer",
+      "tsName": "ConversationsJoinAnswer",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "conversationWire", "tsType": "ConversationObject" },
+        { "goName": "AlreadyInChannel", "jsonName": "already_in_channel", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "conversationsMembersAnswer",
+      "tsName": "ConversationsMembersAnswer",
+      "fields": [
+        { "goName": "Members", "jsonName": "members", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+      ]
+    },
+    {
+      "goName": "conversationsOpenAnswer",
+      "tsName": "ConversationsOpenAnswer",
+      "about": "The direct message opened, or with prevent_creation, no_op where there\nis none yet.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "*conversationOpenedWire", "tsType": "ConversationOpened", "optional": true },
+        { "goName": "AlreadyOpen", "jsonName": "already_open", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "NoOp", "jsonName": "no_op", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "conversationOpenedWire",
+      "tsName": "ConversationOpened",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationsLeaveAnswer",
+      "tsName": "ConversationsLeaveAnswer",
+      "fields": [
+        { "goName": "NotInChannel", "jsonName": "not_in_channel", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "conversationsInviteAnswer",
+      "tsName": "ConversationsInviteAnswer",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "conversationWire", "tsType": "ConversationObject" },
+        { "goName": "Errors", "jsonName": "errors", "goType": "[]conversationInviteFailureWire", "tsType": "ConversationInviteFailure[]", "optional": true, "about": "Who could not be added, with force: the others were." }
+      ]
+    },
+    {
+      "goName": "conversationInviteFailureWire",
+      "tsName": "ConversationInviteFailure",
+      "fields": [
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
+        { "goName": "OK", "jsonName": "ok", "goType": "bool", "tsType": "false" },
+        { "goName": "Error", "jsonName": "error", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationsStartOverAnswer",
+      "tsName": "ConversationsStartOverAnswer",
+      "about": "The private channel made in a channel's place, and the channel it\narchived.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "conversationNamedWire", "tsType": "ConversationNamed" },
+        { "goName": "Archived", "jsonName": "archived", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationNamedWire",
+      "tsName": "ConversationNamed",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "conversationsMadePrivateAnswer",
+      "tsName": "ConversationsMadePrivateAnswer",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "conversationMadePrivateWire", "tsType": "ConversationMadePrivate" }
+      ]
+    },
+    {
+      "goName": "conversationMadePrivateWire",
+      "tsName": "ConversationMadePrivate",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "IsPrivate", "jsonName": "is_private", "goType": "bool", "tsType": "boolean" }
+      ]
+    }
+  ]
+}

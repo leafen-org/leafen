@@ -3,7 +3,7 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { useNativeToolbar } from "@/lib/nativeToolbar";
 import { SelectionToolbarLinkDialog } from "./SelectionToolbarLinkDialog";
 import { SelectionToolbarLinkPicker, type SelectionLinkPages } from "./SelectionToolbarLinkPicker";
-import { pageHref } from "@/lib/navigation";
+import { pageLinkToKeep } from "@/lib/navigation";
 import { placeAround, placeAtPoint, popoverRectOf, popoverPlacementStyle, usePopoverPlacement,
   type PopoverRect, type PopoverRequest, type PopoverSize, type PopoverViewport } from "@/lib/popoverPlacement";
 import type { BlockType } from "@/lib/types";
@@ -472,7 +472,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
         selectLinkOnOpen={selectLinkOnOpen} inputRef={linkInputRef} style={{ ...popoverPlacementStyle(linkMenu), width: LINK_MENU_WIDTH, visibility: "visible" }}>
         <SelectionToolbarLinkPicker inputRef={linkInputRef} value={linkValue} onValue={setLinkValue} source={linkPages}
           popoverRef={toolbarLinkMenuRef} onClose={focusText ? undefined : () => closeLinkEditor(true)}
-          onPage={(target) => applyLinkValue(pageHref(target.id))} onAddress={() => applyLinkValue()} />
+          onPage={(target) => applyLinkValue(pageLinkToKeep(target.id))} onAddress={() => applyLinkValue()} />
         {hadLinkOnOpen && <div className={styles.tbLinkActions}>
         {hadLinkOnOpen && <button type="button" className={styles.tbLinkIconButton} onClick={openCurrentLink}
           disabled={!currentLinkUrl} aria-label={t("selectionToolbar:linkEditor.open")}

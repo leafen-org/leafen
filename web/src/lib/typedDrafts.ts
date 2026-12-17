@@ -1,3 +1,4 @@
+import type { NativeFormSave } from "./formSaveEntry";
 import { newId } from "./ids";
 import { localBoxIfSettled, localEncryptionMode } from "./localLock";
 import { serverScopedName } from "./serverOrigin";
@@ -34,19 +35,25 @@ export type TypedValue = { title: string; spans?: TextSpan[] };
 export type TypedDraft = {
   /**
    * What it writes: "page:<id>:title", "row:<rowId>:<propertyId>", a name
-   * typed in its field ("name:<record>"), or a page's content changes
-   * collected as typed ("change:<mutationId>", typedDraftSender.ts).
+   * typed in its field ("name:<record>"), a page's content changes
+   * collected as typed ("change:<mutationId>", typedDraftSender.ts), or a
+   * form in its builder ("form:<viewId>").
    */
   recordKey: string;
   /**
    * How it goes out when its tab is gone (typedDraftSender.ts): as a page's
-   * title, as one of a row's values, or as a change of a page's content.
+   * title, as one of a row's values, as a change of a page's content, or as
+   * a form's saving.
    */
-  kind: "pageTitle" | "rowValue" | "graph";
+  kind: "pageTitle" | "rowValue" | "graph" | "form";
   /** A row's value: the row, its property and the property's type; its words are `value`'s. */
   row?: { rowId: string; propertyId: string; type: string };
   /** A change of a page's content: what it writes, as it goes to `hostPageId`. */
   operations?: unknown[];
+  /** A form as it stands in its builder, whole. */
+  formSave?: NativeFormSave;
+  /** Why a form isn't sent, the server having refused it, or "" for one its builder can't send: it waits for its builder (formDraftsRefused.ts). */
+  refused?: string;
   /** The ID of the change it goes out as: the one its field sends it under, so the server takes it once. */
   mutationId: string;
   /** The page whose changes it goes in turn with. */
@@ -136,6 +143,8 @@ function createTypedDrafts(name: string, userId: string) {
     const made = await request(opening);
     // Another tab's newer version, or the store cleared: opened again when next needed.
     made.onversionchange = () => { made.close(); database = null; };
+    // So is one the browser closed itself (a tab long in the back).
+    made.onclose = () => { database = null; };
     return made;
   })().catch(() => { database = null; return null; });
 
@@ -159,8 +168,9 @@ function createTypedDrafts(name: string, userId: string) {
     }
   };
 
-  // The newest value of each record, put together after the key's own task.
+  // The newest value of each record, put together once the key's handlers ran; the turn of each put last.
   const waiting = new Map<string, Row>();
+  const putAt = new Map<string, number>();
   let seq = 0;
   let flushing = false;
   const flush = async () => {
@@ -181,19 +191,36 @@ function createTypedDrafts(name: string, userId: string) {
     }))).filter((row): row is Row => row !== null);
     const transaction = db.transaction(STORE, "readwrite");
     const store = transaction.objectStore(STORE);
-    // A sealed one finished late doesn't write over a newer value.
-    for (const row of stored) {
-      const reading = store.get(row.key);
-      reading.onsuccess = () => {
-        const held = reading.result as Row | undefined;
-        if (!held || held.seq < row.seq) store.put(row);
-      };
+    if (box) {
+      // A sealed one finished late doesn't write over a newer value.
+      for (const row of stored) {
+        const reading = store.get(row.key);
+        reading.onsuccess = () => {
+          const held = reading.result as Row | undefined;
+          if (!held || held.seq < row.seq) store.put(row);
+        };
+      }
+    } else {
+      // Put and handed to the browser in the key's own task, in the order typed (the store's writes keep the order they
+      // are asked in): a put behind a read of what the record held waited for that read's answer, which waits for the
+      // page's thread, busy right after a press drawing what it made — a new row's title typed at once and the browser
+      // killed 300 ms after the last key lost it all (2026-12-14, a slow device).
+      for (const row of stored) {
+        if ((putAt.get(row.key) ?? 0) > row.seq) continue;
+        putAt.set(row.key, row.seq);
+        store.put(row);
+      }
+      transaction.commit?.();
     }
     await done(transaction);
   };
 
   return {
-    /** Keeps the record's value as typed now: put after the key's own task, one put a record. Answers its turn (settle). */
+    /** Opens the store ahead of the first key, whose put goes in its own task only with the store open. */
+    openAhead() {
+      void open();
+    },
+    /** Keeps the record's value as typed now: put once the key's handlers ran, in its task, one put a record. Answers its turn (settle). */
     keep(draft: TypedDraft): number {
       seq += 1;
       waiting.set(draft.recordKey, { key: rowKey(draft.recordKey), tabId: TAB_ID, seq, typedAt: Date.now(), draft });
@@ -222,9 +249,11 @@ function createTypedDrafts(name: string, userId: string) {
     /**
      * The records the tabs gone left — closed, reloaded, their browser killed
      * — oldest first, the newest of each record; sealed ones only with the
-     * lock open. `taken` takes them off once they went where they go next.
+     * lock open. `taken` takes them off once they went where they go next,
+     * but for those that stay on this device (`staying`), this tab's from
+     * then on, as they were stored: this tab may not be able to seal yet.
      */
-    async takeLeft(): Promise<{ drafts: TypedDraft[]; taken: () => Promise<void> }> {
+    async takeLeft(): Promise<{ drafts: TypedDraft[]; taken: (staying?: readonly TypedDraft[]) => Promise<void> }> {
       const none = { drafts: [], taken: async () => undefined };
       const db = await open();
       if (!db) return none;
@@ -233,19 +262,28 @@ function createTypedDrafts(name: string, userId: string) {
       const held = new Set((await locks?.query().catch(() => null))?.held?.map((lock) => lock.name) ?? []);
       const left = rows.filter((row) => row.tabId !== TAB_ID && !held.has(aliveLock(row.tabId)));
       const box = lockBox();
-      const read: { key: string; typedAt: number; draft: TypedDraft }[] = [];
+      const read: { row: Row; typedAt: number; draft: TypedDraft }[] = [];
       for (const row of left) {
         const draft = row.sealed === undefined ? row.draft : typeof row.sealed === "string" && writtenDownSealed(row.sealed)
           ? await openTypedNow(row.sealed) : box ? await box.open<TypedDraft>(row.sealed, name).catch(() => undefined) : undefined;
-        if (draft?.recordKey && draft.mutationId) read.push({ key: row.key, typedAt: row.typedAt, draft });
+        if (draft?.recordKey && draft.mutationId) read.push({ row, typedAt: row.typedAt, draft });
       }
       const newest = new Map<string, (typeof read)[number]>();
       for (const item of read.sort((a, b) => a.typedAt - b.typedAt)) newest.set(item.draft.recordKey, item);
       return {
         drafts: [...newest.values()].map(({ draft }) => draft),
-        async taken() {
+        async taken(staying = []) {
           const transaction = db.transaction(STORE, "readwrite");
-          for (const { key } of read) transaction.objectStore(STORE).delete(key);
+          const store = transaction.objectStore(STORE);
+          for (const { row, draft } of read) {
+            store.delete(row.key);
+            const key = rowKey(draft.recordKey);
+            // Typed again in this tab already, that stands.
+            if (!staying.includes(draft) || putAt.has(key) || waiting.has(draft.recordKey)) continue;
+            seq += 1;
+            putAt.set(key, seq);
+            store.put({ ...row, key, tabId: TAB_ID, seq });
+          }
           await done(transaction);
         },
       };

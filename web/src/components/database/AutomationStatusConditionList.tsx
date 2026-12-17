@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState, type KeyboardEvent, type ReactNode } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty } from "@/lib/types";
 import { chipStyle } from "./colors";
@@ -7,6 +7,7 @@ import { StatusGroupLabel } from "./StatusGroupLabel";
 import { statusConditionChoices, type StatusConditionValue, type StatusTick } from "./automationStatusCondition";
 import styles from "./AutomationStatusConditionList.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 
 /**
  * A status trigger's ticks in its desktop window: "모든 옵션" 4px in, a line
@@ -44,6 +45,8 @@ export const AutomationStatusConditionList = forwardRef<StatusConditionKeys, {
       content: <span className={styles.pill} style={chipStyle(option.color)} data-status-pill="">{option.name}</span> });
   }
   const shown = Math.min(lit, rows.length - 1);
+  const listRef = useRef<HTMLDivElement>(null);
+  useLitLineScroll(listRef, shown);
   const keyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || imeComposing(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -69,7 +72,7 @@ export const AutomationStatusConditionList = forwardRef<StatusConditionKeys, {
       {content}
     </div>;
   };
-  return <div role="menu" aria-label={label} className={styles.list} data-automation-status-condition={property.id}>
+  return <div ref={listRef} role="menu" aria-label={label} className={styles.list} data-automation-status-condition={property.id}>
     <div className={styles.section}>{row(0)}</div>
     <div className={styles.rule} role="separator" />
     <div className={styles.section}>

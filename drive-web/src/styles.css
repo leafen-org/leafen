@@ -1,0 +1,338 @@
+/* The drive's shell and lists; its colours are in styles-palette.css, loaded before this, and the views' own
+   parts in styles-views.css, loaded right after it. */
+/* The original's typeface, Google Sans (SIL OFL 1.1), cut to Latin and named
+   Drive UI Sans as a modified version, as its trademark notes ask
+   (vendor/google-sans-14.000): its optical size follows the text's size, as
+   the original's text and display faces do. Korean and the scripts it
+   hasn't fall to the system's fonts, as on the original. */
+@font-face {
+  font-family: "Drive UI Sans";
+  src: url("./vendor/google-sans-14.000/DriveUISans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --row: 48px;
+  --radius: 16px;
+  color-scheme: light;
+  font-family: "Drive UI Sans", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-optical-sizing: auto;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+/* A dialog framed in an editor's page (views/Framed.tsx): only the dialog and its scrim show. */
+:root[data-framed] { background: transparent; }
+/* A pane framed in an editor's page fills its frame, which the editor puts where the original's pane stands. */
+.framed-pane { position: fixed; inset: 0; display: flex; background: var(--panel); }
+/* Over a narrow window's own placing of the details pane, which the frame is. */
+.framed-limits { margin-top: 8px; padding: 16px; border-radius: 8px; background: var(--fill); }
+:root[data-framed] .framed-pane > * { position: static; inset: auto; flex: 1; width: auto; max-width: none; height: 100%; margin: 0; border-radius: 0; }
+:root[data-density="cozy"] { --row: 40px; }
+:root[data-density="compact"] { --row: 32px; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+#root { display: flex; flex-direction: column; height: 100vh; }
+/* The server's standing (ServerBand): a band over the screens, in the office's banner look. */
+.server-band { display: flex; align-items: center; gap: 12px; flex: none; min-height: 40px; padding: 6px 16px; }
+.server-band { background: var(--amber-soft); color: var(--amber-ink); font-size: 14px; line-height: 1.4; }
+.server-band-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.server-band-open { flex: none; height: 28px; padding: 0 12px; border: 1px solid currentColor; border-radius: 14px; font-weight: 500; white-space: nowrap; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+button:disabled { cursor: default; opacity: 0.45; }
+/* A filled button that can't be pressed yet is the original's grey, not a fainter blue; a window that greys its own otherwise says so later. */
+:is(.dialog .text-button.primary, .text-button.filled, .pill-button.primary, .pill-button.danger):disabled {
+  border-color: transparent; background: var(--off-fill); color: var(--off-ink); opacity: 1;
+}
+input, textarea { font: inherit; color: inherit; }
+/* A list to pick from in the page's letters too: Safari draws it in 11px of its own otherwise. */
+select { font: inherit; }
+.grow { flex: 1; min-width: 0; }
+.muted { color: var(--muted); }
+.pad { padding: 16px; }
+.link { color: var(--accent); }
+.icon { flex: none; }
+
+.center-page { flex: 1 0 auto; display: grid; place-content: center; gap: 16px; text-align: center; }
+.center-page .pill-button { justify-self: center; }
+.center-page h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 400; }
+.center-page p { margin: 0; max-width: min(480px, 90vw); line-height: 20px; }
+
+.frame {
+  display: grid;
+  grid-template-columns: 256px 1fr;
+  grid-template-rows: 64px 1fr;
+  grid-template-areas: "header header" "nav main";
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.frame.with-details { grid-template-columns: 256px 1fr 336px; grid-template-areas: "header header header" "nav main details"; }
+
+.header { grid-area: header; display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+/* 228 across, so the search box after it starts where the page under it does, 256 in, as the original's. */
+.brand { display: flex; align-items: center; gap: 8px; width: 228px; font-size: 22px; color: var(--text); }
+/* The drive's own icon, the store app's pencil drawing in its rounded cut; 20 in, its name at 68 on the line of the places' names, as the original's. */
+.brand-mark { flex: none; width: 40px; height: 40px; }
+.header > .brand > .brand-mark { margin-inline-start: 4px; }
+.brand-words { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.header-tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--avatar); color: var(--on-color); font-size: 12px; font-weight: 600; flex: none; }
+.avatar.large { width: 34px; height: 34px; margin-left: 8px; }
+
+.icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); }
+.icon-button.on-dark { color: inherit; }
+.icon-button.small { width: 32px; height: 32px; }
+.icon-button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.icon-button.on, .icon-button.on:hover:not(:disabled) { background: var(--chip-on); color: var(--picked-ink); }
+.icon-button.ok { color: var(--ok); }
+.text-button { padding: 8px 12px; border-radius: 18px; color: var(--accent); font-weight: 500; }
+/* Pointed at, a button is tinted with its own ink, 8 in 100 over whatever fill it has, as the original's state layer: a filled one keeps its
+   colour under the tint and rises. The place chosen in the left list, and the settings' chosen tab, stay as they are, as the original's. */
+:is(.text-button, .outline-button, .pill-button, button.chip, .chip-part, .chip-off, .segment, .settings-tab:not(.on), .nav-arrow):hover:not(:disabled) {
+  background-image: linear-gradient(color-mix(in srgb, currentColor 8%, transparent) 0 0);
+}
+:is(.dialog .text-button.primary, .text-button.filled, .pill-button.primary, .pill-button.danger):hover:not(:disabled) { box-shadow: 0 1px 3px var(--shade-30); }
+/* A column that orders the list, its words in the list's ink, under a tint rounded at its top; a link in words underlined; the account's picture ringed. */
+.file-head > .cell[role="columnheader"]:has(> .column-sort):hover { border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--text) 8%, transparent); }
+:is(.link, a:not([class])):hover { text-decoration: underline; }
+button.avatar.large:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent); }
+.text-button.primary { color: var(--accent); }
+.text-button.danger { color: var(--danger); }
+.dialog .text-button.primary { background: var(--accent); color: var(--on-accent); padding: 8px 20px; }
+/* The original's outlined button: its line the outline colour, as the share window's pills. */
+.outline-button { padding: 8px 16px; border-radius: 18px; border: 1px solid var(--outline); color: var(--accent); font-weight: 500; }
+.pill-button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--line); }
+.pill-button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+/* The left side as the original's: its places 16 in and 216 across, each its mark 18 in and its name at 68, the groups 16 apart. */
+.nav { grid-area: nav; display: flex; flex-direction: column; padding: 0 24px 16px 16px; min-height: 0; }
+.nav > * { flex: none; }
+.places-button, .places-behind { display: none; }
+.nav > .nav-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.new-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  height: 56px;
+  padding: 0 24px 0 16px;
+  margin: 7px 0 16px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 1px 3px var(--shade-20), 0 4px 8px var(--shade-8);
+  font-weight: 500;
+}
+.new-button:hover { box-shadow: 0 2px 6px var(--shade-25); }
+.nav-list { list-style: none; margin: 0; padding: 0; }
+.nav-item { width: 100%; display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 16px 0 18px; border-radius: 16px; color: var(--text); text-align: left; }
+.nav-item:hover { background: var(--hover); }
+.nav-item.current { background: var(--nav-current); color: var(--picked-ink); }
+.nav-list li:nth-child(3), .nav-list li:nth-child(5), .nav-list li:nth-child(8) { margin-bottom: 16px; }
+/* The new menu 320 across, as the original's. */
+.menu.new-menu { width: 320px; }
+.storage { margin: 12px 16px 0; display: grid; gap: 6px; font-size: 12px; }
+.storage-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.storage-bar span { display: block; height: 100%; background: var(--accent); }
+.storage-bar.near span { background: var(--danger); }
+
+.main { grid-area: main; background: var(--panel); border-radius: var(--radius) var(--radius) 0 0; margin-right: 16px; overflow: auto; min-width: 0; }
+/* The original's thin scroll bar, inside the panel. */
+.main::-webkit-scrollbar { width: 8px; height: 8px; }
+.main::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
+/* Its bar's room is kept with or without a bar, as the original's: a list is as wide whether it scrolls or not. */
+.main { scrollbar-gutter: stable; }
+/* A tooltip, as the original's: a small dark label (light in the dark mode)
+   under what it names, 1px off — over it, 4px off and a pixel slimmer, for
+   a row's quick buttons. shell/Tips.tsx places it. */
+.tip {
+  position: fixed; left: 0; top: 0; z-index: 100; visibility: hidden; max-width: 450px;
+  padding: 4px 8px; border: 1px solid var(--tip-bg); border-radius: 4px; background: var(--tip-bg); color: var(--tip-text);
+  font-size: 12px; line-height: 16px; font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none;
+  animation: tip-in 150ms ease-out;
+}
+.tip.over { border: 0; }
+.tip.titled::first-line { font-weight: 500; }
+@keyframes tip-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
+.with-details .main { margin-right: 16px; }
+.details {
+  grid-area: details;
+  background: var(--panel);
+  border-radius: var(--radius) var(--radius) 0 0;
+  margin-right: 16px;
+  overflow-y: auto;
+  padding: 16px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.details-head { display: flex; align-items: center; gap: 18px; min-height: 40px; }
+.details-title { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Its early-access card under its windows and panes, whose buttons it would cover. */
+body { --leafen-early-access-layer: 14; }
+/* At a phone's width the card stands over the list's bottom: the list leaves its room under the last row. */
+@media (max-width: 600px) {
+  .main::after { content: ""; display: block; block-size: var(--leafen-early-access-room, 0px); }
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+/* A link in words, read before or not: the original's blue, unless its place gives it a colour. */
+:where(a:not([class])) { color: var(--accent); }
+/* Nothing picked: the original's picture 107 down the pane, 200 high, and its words 25 under it. */
+.details-empty { flex: 1; display: grid; place-content: start center; text-align: center; }
+.details-empty > .empty-art { width: 160px; height: 130px; margin: 63px auto 60px; }
+.details > .tabs ~ .details-empty > .empty-art { margin-top: 32px; }
+.details-empty > p { margin: 0; line-height: 20px; }
+.details-body { display: flex; flex-direction: column; gap: 12px; }
+.details-body h3 { font-size: 15px; font-weight: 500; margin: 16px 0 0; }
+.preview ~ .scrim { color: var(--text); color-scheme: dark; }
+.facts { display: grid; gap: 4px; margin: 0; }
+.facts dt { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.facts dd { margin: 0; }
+
+.file-view { min-height: 100%; padding: 8px 12px 96px 20px; position: relative; }
+.file-view.dropping { outline: 2px solid var(--accent); outline-offset: -4px; background: var(--accent-soft); }
+/* A list's head as the original's: its title and tools on a line 54 high, the chips or the selection 5 below on one 40 high. */
+.view-head { display: flex; align-items: center; gap: 12px; min-height: 54px; }
+.view-title { flex: 1; margin: 0; font-size: 24px; font-weight: 400; display: flex; align-items: center; min-width: 0; word-break: keep-all; }
+.view-tools { display: flex; align-items: center; gap: 8px; }
+.segmented { display: inline-flex; border: 1px solid var(--outline); border-radius: 18px; overflow: hidden; }
+/* The list or grid toggle 110 by 32, two halves of 55 its outline drawn over and a line between, and the details button 32, as the
+   original's; the chosen half's check and its mark 3 apart, 5 on Home's larger marks. */
+.segmented.layout-toggle { border: 0; outline: 1px solid var(--outline); outline-offset: -1px; }
+.layout-toggle > .segment { width: 55px; height: 32px; padding: 0; justify-content: center; gap: 3px; }
+.layout-toggle.large > .segment { gap: 5px; }
+.layout-toggle > .segment + .segment { border-inline-start: 1px solid var(--outline); }
+.view-tools > .icon-button { width: 32px; height: 32px; margin-right: 11px; }
+.segment { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 12px; color: var(--text); }
+.segment.on { background: var(--chip-on); color: var(--picked-ink); }
+.breadcrumb { display: flex; align-items: center; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+/* The steps above give way first; the folder's own name keeps its room longest. */
+.crumb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.crumb-more { flex: none; width: 36px; height: 36px; margin-left: -10px; color: var(--text); }
+/* As the original's: each step 16 in from its pill's sides, the first one's words on the list's line and its pill out past it;
+   the folder's own name 12 from its end, its menu's triangle 9 after the words. */
+.crumb { padding: 4px 16px; border-radius: 18px; font-size: 24px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.crumb.lead { margin-inline-start: -16px; }
+.crumb.current { gap: 2px; padding-inline-end: 10px; color: var(--text); }
+/* As the original's: 28 across, 6 after the name. */
+.icon-button.small.crumb-mark { flex: none; width: 28px; height: 28px; margin-left: 6px; color: var(--muted); }
+.crumb:hover { background: var(--hover); }
+.crumb-part { display: inline-flex; flex: 0 4 auto; align-items: center; min-width: 48px; color: var(--muted); }
+.crumb-part.now { flex: 0 1 auto; }
+.crumb-part > .crumb { min-width: 0; }
+/* Between the steps the original's chevron, in a place 24 across. */
+.crumb-part > svg { flex: none; margin-inline: 3px; }
+
+.chip-bar, .selection-bar { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 5px; }
+/* A filter chip as the original's: 32 high, its words 16 in, its menu's triangle 9 after them and 9 from its end; one with no menu 15 in at each side. */
+.chip { display: inline-flex; align-items: center; gap: 9px; height: 32px; padding: 0 9px 0 16px; border-radius: 8px; border: 1px solid var(--outline); color: var(--muted); font-weight: 500; }
+.chip.plain { padding: 0 15px; }
+.chip.on { background: var(--chip-on); border-color: transparent; color: var(--picked-ink); }
+.chip-static { padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.selection-bar { background: var(--fill); border-radius: 24px; padding: 0 4px; gap: 12px; margin-left: -3px; }
+.selection-bar > .selection-count { margin-left: -4px; }
+.selection-count { margin-right: 8px; }
+
+/* As the original's: its head 48, each card 64 and its foot 48, 2 apart; 12 in from a folder's list, 7 past Home's. */
+.setup { display: flex; flex-direction: column; gap: 2px; margin: 16px 12px 12px 13px; border-radius: 16px; overflow: hidden; padding: 0; }
+/* Its parts only: a card's menu opens inside it, on a layer over the whole page that must stay see-through. */
+.setup > :is(.setup-head, .setup-card, .setup-foot) { background: var(--tile); }
+.file-view.home .setup { margin: 3px -8px 21px -7px; }
+.setup-head { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 48px; padding: 0 12px 0 16px; }
+.setup-head > .grow { font-weight: 500; }
+.setup-head > .text-button { height: 32px; }
+.setup-progress { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(var(--accent) var(--done), var(--line) 0); }
+/* A card as the original's: its picture's place 40 at 16 in with the picture 24, its words two lines of 20 12 past it, its action 40 high
+   in plain weight and its menu's button 40 with its dots 24, 4 after it and 12 from the end. */
+.setup-card { display: flex; align-items: center; gap: 4px; padding: 12px 12px 12px 16px; }
+.setup-card > .grow { margin-inline-start: 8px; line-height: 20px; }
+.setup-card > .text-button { height: 40px; padding: 0 12px; font-weight: 400; }
+.setup-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.setup-shared-drive { background: var(--amber-soft); color: var(--amber-ink); }
+.setup-office { background: var(--peach-soft); }
+.setup-import { background: var(--violet-soft); color: var(--violet-ink); }
+.setup-title { font-weight: 500; }
+.setup-foot { padding: 8px; }
+.setup-toggle { display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 32px; padding: 0 16px 0 12px; border-radius: 16px; color: var(--text); }
+.setup-toggle:hover { background: var(--hover); }
+/* A card's menu as the original's: 112 across, ending under its button's right edge, its one line 48 high with no icon's place, its words 12 in. */
+.menu.setup-menu { min-width: 112px; }
+.setup-menu .menu-item { height: 48px; font-weight: 500; }
+.setup-menu .menu-icon { display: none; }
+
+
+.file-table { display: grid; }
+.file-row {
+  display: grid;
+  grid-template-columns: var(--grid, minmax(200px, 1fr) 150px 64px);
+  align-items: center;
+  min-height: var(--row);
+  border-bottom: 1px solid var(--row-line);
+  cursor: default;
+  user-select: none;
+}
+/* A list's rows keep the original's insets: 2 at the left, 3 at the right. */
+.file-table .file-row { padding: 0 3px 0 2px; }
+/* Its last column: the sort button 40 across at the head's right, a row's menu 36 across 6 in from it. */
+.file-table .file-head > .cell.actions { padding: 0; }
+/* The head's sort button is 40 at every density and doesn't make the head taller, as the original's spills over a compact one. */
+.file-table .file-head > .cell.actions .icon-button { width: 40px; height: 40px; margin-block: -8px; }
+/* Where the list is wide the sort button says its word after its lines, as the original's: 12 in, 8 between, 16 from its end. */
+.sort-word { display: none; }
+.file-table.wide .file-head > .cell.actions .sort-button {
+  display: inline-flex; align-items: center; width: auto; gap: 8px; padding: 0 16px 0 12px; border-radius: 20px; color: var(--text); font-weight: 400;
+}
+.file-table.wide .file-head .sort-word { display: inline; }
+.file-table .file-row:not(.file-head) > .cell.actions { padding: 0 6px 0 0; }
+.file-table .file-row:not(.file-head) > .cell.actions > .icon-button.small:last-child { width: 36px; height: 36px; }
+/* A row's buttons shrink with its density, as the original's: 32 when cozy, 24 when compact; the head keeps its 40 sort button. */
+:root[data-density="cozy"] .file-table .file-row:not(.file-head) > .cell.actions .icon-button.small { width: 32px; height: 32px; }
+:root[data-density="compact"] .file-table .file-row:not(.file-head) > .cell.actions .icon-button.small { width: 24px; height: 24px; }
+/* An item off the screen is laid out only when it comes near: a long list costs what it shows. */
+.file-row[data-id] { content-visibility: auto; contain-intrinsic-height: auto var(--row); }
+.tile { content-visibility: auto; contain-intrinsic-height: auto 200px; }
+.folder-tile { contain-intrinsic-height: auto 52px; }
+.file-row:hover:not(.file-head) { background: var(--hover); }
+.file-row.selected { background: var(--picked); border-bottom-color: transparent; }
+.file-row.selected > .cell, .file-row.selected .cell .muted { color: var(--picked-ink); }
+.file-row.cursor, .tile.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
+.file-view:focus { outline: none; }
+.file-head { color: var(--muted); font-weight: 500; min-height: var(--row); }
+/* A head's columns fill its height but a pixel each side, as the original's, whose tip comes under the whole of one. */
+.file-head > .cell[role="columnheader"] { align-self: stretch; margin: 1px 0; }
+/* A date's row as the original's: 48 high, its words 16 down and 8 in. */
+.file-group { box-sizing: border-box; height: 48px; padding: 16px 8px 0; color: var(--muted); font-weight: 500; }
+.grid-group { grid-column: 1 / -1; padding: 12px 4px 0; color: var(--muted); font-weight: 500; }
+.cell { padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 12px; }
+.cell.actions { justify-content: flex-end; gap: 0; }
+.trash-banner { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+/* The trash as the original's: its notice 56 high just under the chips, the grid's order 20 under it and the first group's date right below. */
+.file-view.trash > .trash-banner { box-sizing: border-box; min-height: 56px; margin: 4px 0 0; padding-inline: 20px 12px; }
+.file-view.trash > .sort-row { margin-top: 16px; }
+.file-view.trash > .sort-row + .file-grid { padding-top: 0; }
+.file-view.trash > .sort-row + .file-grid > .grid-group:first-child { padding-top: 0; }
+/* Its list 16 under the notice, each date a row 48 high with its words 16 down and 8 in. */
+.file-view.trash > .trash-banner + .file-table { margin-top: 16px; }
+/* A file's versions, as the original's window: 562 by 532 with 32 inside (34 at its end) and corners of 8, its parts 16 apart, the versions'
+   box filling it under a line. */
+.dialog.dialog-versions { width: min(562px, calc(100vw - 32px)); height: min(532px, calc(100vh - 64px)); padding: 34px 34px 32px 32px; gap: 16px; border-radius: 8px; }
+.dialog.dialog-versions > .dialog-body { flex: 1; min-height: 0; gap: 16px; }
+.dialog.dialog-versions > .dialog-actions { margin-top: 8px; }
+.dialog-versions .dialog-actions .text-button.primary { height: 32px; min-width: 64px; padding: 0 16px; border-radius: 16px; }
+.versions-said { color: var(--muted); }
+.versions-said > b { font-weight: 700; }
+.versions-said > a { color: var(--accent); }
+/* Its upload 16 in, the arrow 24 across 2 lower than the middle and its words right after it, as the original's. */
+.outline-button.versions-upload { display: inline-flex; align-items: center; gap: 0; align-self: flex-start; height: 32px; margin-left: 8px; padding: 0 16px; }
+.outline-button.versions-upload > svg { flex: none; margin-top: 4px; }
+.version-list { flex: 1; min-height: 0; overflow-y: auto; align-content: start; display: grid; border-top: 1px solid var(--outline); }
+.version-row { position: relative; display: flex; align-items: center; gap: 20px; padding: 16px 8px 16px 12px; }
+/* Versions parted by a line from their words on, as the original's. */
+.version-row + .version-row::before { content: ""; position: absolute; top: 0; left: 48px; right: 0; border-top: 1px solid var(--outline); }
+.version-row .grow { display: grid; gap: 7px; min-width: 0; }
+.version-first { display: flex; gap: 8px; font-size: 14px; line-height: 18px; }
+.version-second { display: flex; gap: 8px; font-size: 11px; line-height: 16px; font-weight: 500; }
+.version-more { flex: none; color: var(--text); }

@@ -25,7 +25,10 @@
     "deletedForever": "ለዘላለም ተሰርዟል",
     "couldntDelete": "ገጹን መሰረዝ አልተቻለም",
     "couldntRestore": "ገጹን መመለስ አልተቻለም",
-    "deletingAlready": "ይህ ገጽ አስቀድሞ ለዘላለም እየተሰረዘ ነው። ሲጠናቀቅ ከመጣያ ይወጣል።"
+    "deletingAlready": "ይህ ገጽ አስቀድሞ ለዘላለም እየተሰረዘ ነው። ሲጠናቀቅ ከመጣያ ይወጣል።",
+    "restoredMeanwhile": "ይህ ገጽ በዚህ መካከል በሌላ ቦታ ስለተመለሰ ለዘላለም አልተሰረዘም።",
+    "databaseGoneMeanwhile": "ይህ ዳታቤዝ በዚህ መካከል በሌላ ቦታ ለዘላለም ተሰርዟል፣ ወይም ለእርስዎ ተዘግቷል።",
+    "databaseRestoredMeanwhile": "ይህ ዳታቤዝ በዚህ መካከል በሌላ ቦታ ስለተመለሰ ለዘላለም አልተሰረዘም።"
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} ይህን ገጽ {{when}} ወደ መጣያ አስገብቷል።",

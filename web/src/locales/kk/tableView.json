@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Көрсетуші",
     "leafen": "Leafen өзінікі",
-    "mark": "Қолданба · {{app}}",
-    "unavailable": "Мұнда қолдануға болмайтын қолданба"
+    "mark": "Бет плагині · {{app}}",
+    "platformMark": "Қолданба · {{app}}",
+    "unavailable": "Мұнда пайдалану мүмкін емес редактор"
   },
   "editRowTitle": "{{title}} атауын өңдеу",
   "editTitle": "Өңдеу",

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,7 +18,8 @@ import (
 // an hour, 15 GB for the 5 days kept): every failed request, every slow one,
 // every change an administrator, a sign-in or the setup makes, and of the
 // other successful requests one in a hundred — or all of them, or none, as
-// the administrator chooses. It keeps them for the days the administrator
+// the administrator chooses; an answer a form takes without a name keeps none
+// (keepRequestUnnamed). It keeps them for the days the administrator
 // sets, 5 unless changed, and at most 300,000 entries, the oldest going
 // first. The organization audit, the server administrator log and the read
 // log are kept apart and stay as they are.
@@ -83,6 +85,27 @@ func keepRequestLog(event *core.RequestEvent) error {
 	}
 	event.Set(pocketBaseSkipSuccessLogKey, true)
 	return nil
+}
+
+// requestUnnamedKey marks a request that gave a form an answer without a
+// name, or a file for one (keepRequestUnnamed).
+const requestUnnamedKey = "leafenRequestUnnamed"
+
+// keepRequestUnnamed keeps a request that gives a form an answer without a
+// name, or a file for one, out of what the server writes of requests. The
+// request log, however long it took and whatever the administrator chose,
+// has no entry of it: one holds the address and the browser the answer came
+// from at the moment it came, and the login history says who uses those. Nor
+// does the organization's audit log have the line it has for any other change
+// an agent or a program makes for its person, naming them at that moment
+// (recordUserKeyChange). One the form refused is logged as ever.
+func keepRequestUnnamed(event *core.RequestEvent) {
+	event.Set(requestUnnamedKey, true)
+	event.Set(pocketBaseSkipSuccessLogKey, true)
+}
+
+func requestUnnamed(event *core.RequestEvent) bool {
+	return event.Get(requestUnnamedKey) != nil
 }
 
 // requestLogAlwaysKept is a change an administrator, a sign-in or the setup
@@ -151,7 +174,7 @@ func saveRequestLogPolicy(event *core.RequestEvent) error {
 	}
 	input := administratorRequestLogInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the request log settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the request log settings.", bodyRefusalReason("request log setting", err)))
 	}
 	if input.RetentionDays == 0 {
 		return refuseMissingInput(event, errorCodeInvalidInput, "retentionDays", "how many days the request log keeps its lines, 1 to 90.")
@@ -162,7 +185,9 @@ func saveRequestLogPolicy(event *core.RequestEvent) error {
 	if input.RetentionDays < minRequestLogRetentionDays ||
 		input.RetentionDays > maxRequestLogRetentionDays ||
 		(input.Successful != requestLogSuccessfulSample && input.Successful != requestLogSuccessfulAll && input.Successful != requestLogSuccessfulNone) {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the request log settings.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the request log settings.",
+			fmt.Sprintf("retentionDays is %d to %d, and successful %s, %s or %s", minRequestLogRetentionDays, maxRequestLogRetentionDays,
+				requestLogSuccessfulSample, requestLogSuccessfulAll, requestLogSuccessfulNone)))
 	}
 	mode, revision, err := loadRequestLogMode(event.App)
 	if err != nil {

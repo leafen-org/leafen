@@ -1,0 +1,3 @@
+/* The slideshow of a deck only read (readingShow.ts): the slide fitted to the whole screen and in its middle, on black, as the original's. */
+.reading-show { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: var(--show-stage); cursor: default; outline: none; }
+.reading-show-stage { display: flex; flex-direction: column; justify-content: center; inline-size: min(100%, calc(100vh * var(--slide-aspect, 1.7778))); block-size: 100%; overflow: hidden; }

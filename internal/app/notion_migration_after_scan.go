@@ -121,8 +121,9 @@ func (left *notionMigrationAfterScanLeft) noteAfterScan(block notionProviderObje
 }
 
 // notionMigrationAfterScanNames names what a first run left in Notion, the
-// first few by title, one without a title as the report calls a page or a
-// database without one.
+// first few by title, as the report writes the source's words
+// (notionMigrationReportWords), one without a title as the report calls a
+// page or a database without one.
 func notionMigrationAfterScanNames(left []notionMigrationAfterScanItem, text map[string]string) string {
 	names := []string{}
 	for index, item := range left {
@@ -134,7 +135,10 @@ func notionMigrationAfterScanNames(left []notionMigrationAfterScanItem, text map
 		if item.Kind == "database" {
 			untitled = text["untitled"]
 		}
-		names = append(names, cmpOr(strings.TrimSpace(item.Title), untitled))
+		if title := strings.TrimSpace(item.Title); title != "" {
+			untitled = notionMigrationReportWords(title)
+		}
+		names = append(names, untitled)
 	}
 	return strings.Join(names, ", ")
 }

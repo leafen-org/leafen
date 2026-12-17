@@ -34,10 +34,12 @@ type pageDeletionRunner struct {
 	mu    sync.Mutex
 	stop  context.CancelFunc
 	done  chan struct{}
+	// The deletions a defect stopped, resting before they are tried again.
+	defects *projectionPace
 }
 
 func newPageDeletionRunner(app core.App, rooms workspaceRoomInvalidator) *pageDeletionRunner {
-	return &pageDeletionRunner{app: app, rooms: rooms}
+	return &pageDeletionRunner{app: app, rooms: rooms, defects: newProjectionPace(0)}
 }
 
 type idlePageDeletion struct {
@@ -69,10 +71,19 @@ func (runner *pageDeletionRunner) runTurn(now time.Time) {
 			continue
 		}
 		for _, job := range jobs {
+			if ready, _ := runner.defects.ready(job.ID, time.Now()); !ready {
+				continue
+			}
 			// As the deletion's own request does, open pages of the workspace read again first.
-			err := invalidatePermanentPageRooms(runner.rooms, job.WorkspaceID)
-			for done := false; err == nil && !done && time.Now().Before(until); {
-				done, err = kind.advance(runner.app, job.ID)
+			err := guardedError(runner.app, "page deletion", func() error {
+				err := invalidatePermanentPageRooms(runner.rooms, job.WorkspaceID)
+				for done := false; err == nil && !done && time.Now().Before(until); {
+					done, err = kind.advance(runner.app, job.ID)
+				}
+				return err
+			})
+			if panicReference(err) != "" {
+				runner.defects.rest(job.ID, time.Now())
 			}
 			if err != nil {
 				runner.app.Logger().Warn("leafen page deletion runner couldn't advance", "table", kind.table, "job", job.ID, "error", err)
@@ -89,7 +100,7 @@ func (runner *pageDeletionRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.stop, runner.done = cancel, make(chan struct{})
-	go func(done chan struct{}) {
+	go runGuardedLoop(ctx, runner.app, "page deletion runner", runner.done, func(ctx context.Context, done chan struct{}) {
 		defer close(done)
 		ticker := time.NewTicker(pageDeletionRunnerInterval)
 		defer ticker.Stop()
@@ -101,7 +112,7 @@ func (runner *pageDeletionRunner) Start() {
 				runner.runTurn(time.Now().UTC())
 			}
 		}
-	}(runner.done)
+	})
 }
 
 func (runner *pageDeletionRunner) Shutdown(ctx context.Context) error {

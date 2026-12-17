@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { AppInstalledRef, AppPackageReview } from "@/appPlatformWire.generated";
+import type { AppPackageReview } from "@/appPlatformWire.generated";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { formatFileSize } from "../database/files";
 import { appDeveloperName, appText } from "./administratorAppsApi";
@@ -9,23 +9,14 @@ import { AppAgentChanges } from "./AppAgentChanges";
 import { AppDataChanges } from "./AppDataChanges";
 import { AppPackageReadingBody } from "./AppPackageReading";
 import { AppDroppedPermissions, AppPermissionList, useRevealedLineFocus } from "./AppPermissionList";
+import { AppOutsideNote } from "@/components/appMarket/AppOutsideNote";
+import { changeWords } from "./appInstallWords";
 import { AppRowIcon } from "./AppRowIcon";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
 import { permissionChanges } from "./appPermissionWords";
 import type { AppPackageReading } from "./useAppPackageRead";
 import styles from "./AdministratorApps.module.css";
 import reviewStyles from "./AppPackageReviewDialog.module.css";
-
-// A review's words by what installing it does to the installed app; the
-// check it waits for says the same action as its button.
-const changeWords: Record<NonNullable<AppInstalledRef["change"]>, { title: string; from: string; action: string; acknowledge: string }> = {
-  update: { title: "apps.review.updateTitle", from: "apps.review.updateFrom", action: "apps.review.update", acknowledge: "apps.review.acknowledgeFirstUpdate" },
-  reinstall: { title: "apps.review.reinstallTitle", from: "apps.review.reinstallFrom", action: "apps.review.reinstall",
-    acknowledge: "apps.review.acknowledgeFirstReinstall" },
-  downgrade: { title: "apps.review.downgradeTitle", from: "apps.review.downgradeFrom", action: "apps.review.downgrade",
-    acknowledge: "apps.review.acknowledgeFirstDowngrade" },
-  unchanged: { title: "apps.review.unchangedTitle", from: "apps.review.unchangedFrom", action: "common:actions.close", acknowledge: "" },
-};
 
 type ReviewProps = {
   review: AppPackageReview;
@@ -143,6 +134,8 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
           <span className={reviewStyles.key} data-app-review-key>{t("apps.catalogs.key", { fingerprint: review.developer.keyFingerprint })}</span>
         </div>
       ) : null}
+      {/* A package from outside the lists — its file, a GitHub release — says what that means. */}
+      {review.trust === "signed" || review.trust === "unsigned" ? <AppOutsideNote className={styles.note} /> : null}
       {review.revoked ? (
         <p className={styles.note} role="alert" data-app-review-revoked>
           {t("apps.review.revoked", { reason: review.revokedReason ?? "" })}

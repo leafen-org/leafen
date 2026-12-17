@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Aloittaminen",
     "unreachable": "Sivustoa ei voi tavoittaa",
-    "chatApp": "Claude",
+    "chatApp": "Tekoälysovellus",
     "chatAsk": "Etsi viime viikon kokousmuistiinpanot Leafenistä",
     "chatAnswer": "Löysin ne Leafenin sivulta ”Kokousmuistiinpanot”."
   }

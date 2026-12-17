@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fájl",
-      "closeWindow": "Ablak bezárása"
+      "closeWindow": "Ablak bezárása",
+      "switchService": "Szolgáltatás váltása",
+      "openOnWeb": "Megnyitás a weben",
+      "print": "Nyomtatás…"
     },
     "edit": {
       "title": "Szerkesztés",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Nézet",
-      "developerTools": "Fejlesztői eszközök"
+      "reload": "Újratöltés",
+      "forceReload": "Kényszerített újratöltés",
+      "developerTools": "Fejlesztői eszközök",
+      "sidebar": "Oldalsáv megjelenítése/elrejtése",
+      "zoomIn": "Nagyítás",
+      "zoomOut": "Kicsinyítés",
+      "actualSize": "Tényleges méret",
+      "fullScreen": "Teljes képernyő be/ki"
+    },
+    "history": {
+      "title": "Előzmények",
+      "back": "Vissza",
+      "forward": "Előre"
     },
     "window": {
       "title": "Ablak",
@@ -73,7 +88,14 @@
     "keepInBackground": "Futás a háttérben",
     "showImmediately": "Azonnali megjelenítés"
   },
+  "caption": {
+    "minimize": "Minimalizálás",
+    "maximize": "Maximalizálás",
+    "restore": "Visszaállítás",
+    "close": "Bezárás"
+  },
   "text": {
+    "menu": "Szövegmenü",
     "addToDictionary": "Hozzáadás a szótárhoz",
     "disableSpellCheck": "Helyesírás-ellenőrzés kikapcsolása",
     "enableSpellCheck": "Helyesírás-ellenőrzés bekapcsolása",
@@ -94,6 +116,11 @@
     "format": "Formátum:",
     "allFiles": "Minden fájl"
   },
+  "page": {
+    "leaveAsk": "Biztosan el akarod hagyni ezt az oldalt?",
+    "leave": "Oldal elhagyása",
+    "stay": "Oldalon maradás"
+  },
   "fatal": {
     "windowFailed": "A Leafen nem tudta megnyitni az ablakát: {{error}}",
     "webviewMissing": "A Leafen ablakának megnyitásához a Microsoft Edge WebView2 Runtime szükséges. Válassza az OK gombot az ezt kínáló oldal megnyitásához, telepítse a futtatókörnyezetet, majd nyissa meg újra a Leafent."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "A Leafen csak akkor használja a helyzetedet, ha egy helynél a „Jelenlegi hely” lehetőséget választod.",
     "camera": "A Leafen csak akkor használja a kamerát, ha beolvasod egy szerver QR-kódját.",
-    "faceId": "A Leafen csak akkor használja a Face ID-t, ha újra bejelentkezel a telefon saját Leafenébe."
+    "microphone": "A Leafen csak akkor használja a mikrofont, ha az általad használt képernyő kéri – például egy klip vagy huddle az üzenetküldőben, illetve egy hangot rögzítő alkalmazás.",
+    "computerCamera": "A Leafen csak akkor használja a kamerát, ha az általad használt képernyő kéri – például egy videóklip vagy huddle az üzenetküldőben, illetve egy kamerát használó alkalmazás."
+  },
+  "phonePush": {
+    "newNotice": "Új értesítés"
   }
 }

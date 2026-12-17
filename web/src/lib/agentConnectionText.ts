@@ -35,7 +35,7 @@ type AgentConnectionTextInput = {
  * address too — and whether it asks how to start, as the server judged it
  * for the workspace with the code (offerStart).
  */
-export async function makeAgentConnection(session: Session, input: AgentConnectionTextInput): Promise<{ text: string; offerStart: boolean }> {
+export async function makeAgentConnectionText(session: Session, input: AgentConnectionTextInput): Promise<string> {
   // The agent names itself as it trades the code; one that doesn't is told
   // apart by when its code was made ("에이전트 · 10월 16일 오후 12:01").
   const made = new Intl.DateTimeFormat(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields() })
@@ -56,14 +56,8 @@ export async function makeAgentConnection(session: Session, input: AgentConnecti
   // The server makes each line's script for the code: whose it is, the
   // names Leafen's entry may take, the lines for the instruction file
   // (internal/app/agent_connect_script.go).
-  const text = agentConnectionPrompt({
+  return agentConnectionPrompt({
     localOrigin: serverOrigin(), publicOrigin, code: code.code, expiresAt: code.expiresAt, startWith: input.startWith,
     canTurnOnPublic: input.canTurnOnPublic, keyEnds, keyNeverEnds, offerStart, guest: input.guest,
   });
-  return { text, offerStart };
-}
-
-/** The text alone (makeAgentConnection). */
-export async function makeAgentConnectionText(session: Session, input: AgentConnectionTextInput): Promise<string> {
-  return (await makeAgentConnection(session, input)).text;
 }

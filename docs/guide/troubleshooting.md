@@ -22,7 +22,8 @@ steps are for administrators. To report a problem that isn't here, see
   Keep it: an administrator finds the request with it in the server's request
   log (Server admin → **Audit log** → **Request log**), and a bug report
   asks for it. **Report issue** on that screen opens the bug form with the
-  version filled in.
+  version and the part of Leafen filled in; the Messenger's, the Drive's and
+  the Office's error screens have it too.
 - **Is the server up?** `curl --fail http://127.0.0.1:8090/api/leafen/v1/health`
   on the server's computer answers `status: "ok"` when it is (use your
   server's own address and port).
@@ -35,12 +36,13 @@ steps are for administrators. To report a problem that isn't here, see
 | What you see | What to do |
 | --- | --- |
 | You have no device that is logged in. | On the code screen, **No device logged in?**: ask an administrator for a one-time code, made with **Device code** on your row in Server admin → **Users**. On the server's own computer, `leafen account device-code --name "<your name>"` makes one. |
-| **Too many wrong passwords. Try again in N minutes, or log in with a code from a logged-in device.** | Wait the minutes it says (1, then 2, 4, 8, up to 15), or log in with a code or a passkey, which never wait. |
+| **Too many wrong passwords or codes. Try again in N minutes, or log in with a code from a logged-in device.** | Wait the minutes it says (1, then 2, 4, 8, up to 15), or log in with a code or a passkey, which never wait. |
+| **Confirming it’s you went wrong too many times, so it’s paused for a while.** | Wait the minutes it says. Logging in, it's the 2-step code that waits: then type the next one, or log in with a passkey or a code from a logged-in device. Logged in already, confirm with a passkey where the screen offers one. |
 | **This server doesn't send mail, so it can't send you a reset link.** | Ask an administrator to reset your password: they give you a link to choose a new one. On the server's computer, `leafen account reset-password` works too. |
 | **Passkeys work only on an https address.** | Open the server at its https address; see [Outside address](outside-address.md). |
 | **Sign-up on this server is closed …** | Ask for an invitation; a server set up now lets in only invited people, people from allowed email domains and SSO. |
 | **This account has reached its session limit** | An account is logged in on at most 25 devices. Log out the least recently used one, or log out devices you no longer use in Settings → Account (the row with your name) → **Devices**. |
-| **Your login expired or was ended.** | Log in again; you go back to where you were. Someone logged this device out, or an organization's session length ran out. |
+| **Your login expired or was ended.** | Log in again to the server and account named under **Leafen** on that screen — its name, its address and the account's email — and you go back to where you were. Someone logged this device out, or an organization's session length ran out. |
 
 ## Other devices and the outside
 
@@ -81,8 +83,9 @@ steps are for administrators. To report a problem that isn't here, see
 | **Notion didn't accept this token.** | Copy the token again from the connection in Notion's developer tools, or make a new one. |
 | **Couldn't reach Notion.** | Check that the server reaches the internet; behind a proxy, see [Self-hosting: Network proxy](../self-hosting.md#network-proxy). |
 | **Notion asked to wait: too many requests for now.** | Try again in a little while; the import goes on from where it stopped. |
+| **Notion has blocked this connection's API access, and trying again won't lift it.** | Contact Notion support; once they lift the block, **Retry** goes on from where the import stopped. |
 | **The Notion connection can't read comments** | Tick **Read comments** under the connection's **Capabilities** in Notion and scan again. |
-| Files **couldn't be brought because Notion no longer gives them.** | Don't delete the Notion originals; restore them in Notion, then **Copy files again**. |
+| Files **couldn't be brought because Notion no longer gives them.** | Don't delete the Notion originals; restore them in Notion, then **Copy files again** in the import's window or on its line under **Completed**. |
 | **The import stopped.** | **Retry** goes on from that step without reading Notion again from the start ([Moving from Notion](moving-from-notion.md)). |
 
 ## Working offline
@@ -91,6 +94,8 @@ steps are for administrators. To report a problem that isn't here, see
 | --- | --- |
 | **Collaboration disconnected — local changes are kept on this device** | Keep working; changes go to the server once it answers again. |
 | **Waiting to retry offline changes** | The device sends them by itself when it reconnects. |
+| **The page was locked or unlocked somewhere else in the meantime, so the lock change made here wasn’t applied.**, or the same of a page archived, moved or sent to Trash | A page or database item you locked, archived, moved or sent to Trash offline was changed the same way on another device before this one reconnected: the later change stays. Change it again if you still want to. |
+| **Saving…** or **Not saved yet** at the top right | The server answers but isn't taking changes: it is slow, or the network you are on lets pages load and blocks what is sent (some company and guest networks). The changes are kept on the device, through closing the page too, and go by themselves. Press the words to send them now, or go on from another network. |
 | **Can't reach the server. This comes back by itself once it can.** | Check the connection; the server may be stopped, or the computer running the desktop app may be asleep. |
 | On a phone, a page's **⋯** shows **Duplicate**, **Export**, **Turn into wiki**, **Page updates**, **Version history** and **Read log** greyed out, and no **Connections** | They need the server; they come back as soon as it answers again. |
 | On a phone, **Export** says **You can export once you’re connected to the server again.** and **Share settings** says **No connection to the server** | What you chose stays; the window comes back as it was once the server answers. |
@@ -127,7 +132,7 @@ data folder too.
 | Name | Limit or default | Notes |
 | --- | --- | --- |
 | Devices per account | 25 | |
-| Password waits | 1, 2, 4, 8, up to 15 minutes | After 5 wrong passwords in 15 minutes. |
+| Password waits | 1, 2, 4, 8, up to 15 minutes | After 5 wrong passwords or 2-step codes in 15 minutes, at login or confirming it's you while logged in. |
 | Agent connections | 32 per person | |
 | Old address forwarding | 90 days | Not for a quick tunnel. |
 | Request log | 5 days | Failed and slow requests always kept. |

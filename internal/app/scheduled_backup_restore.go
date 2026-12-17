@@ -2,40 +2,36 @@ package app
 
 import (
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 )
 
-// restoreScheduledBackupSnapshot puts a folder snapshot in a fresh data
-// folder's place: the database unpacked, and every file it names from the
-// contents beside it, each checked against its SHA-256. A SHA-256 given is
-// the one its list file (snapshot.json, or snapshot.json.sealed) must have; a
-// sealed snapshot opens with the password it was made under.
-func restoreScheduledBackupSnapshot(pb *pocketbase.PocketBase, snapshot, expectedSHA256 string, secret scheduledBackupSecret) (restoreReceipt, error) {
-	if pathWithin(pb.DataDir(), snapshot) {
-		return restoreReceipt{}, errors.New("input path must be outside the Leafen data root")
-	}
-	source, err := openScheduledBackupSnapshot(snapshot, expectedSHA256, secret)
-	if errors.Is(err, errScheduledBackupNotSnapshot) {
-		return restoreReceipt{}, restoreFolderNotSnapshot(snapshot)
-	}
-	if err != nil {
-		return restoreReceipt{}, err
-	}
+// restoreScheduledBackupSnapshot puts a folder snapshot, opened with its
+// list checked (openRestoreFolderOrNothing), in a fresh data folder's place:
+// the database unpacked, and every file it names from the contents beside
+// it, each checked against its SHA-256. A SHA-256 given is the one its list
+// file (snapshot.json, or snapshot.json.sealed) must have; a sealed snapshot
+// opens with the password it was made under. It is given up once ctx ends.
+func restoreScheduledBackupSnapshot(ctx context.Context, pb *pocketbase.PocketBase, snapshot string, source scheduledBackupSnapshotSource) (restoreReceipt, error) {
 	if err := requireFreshRestoreTarget(pb); err != nil {
 		return restoreReceipt{}, err
 	}
+	source.store = storeReadUntil{scheduledBackupStore: source.store, ctx: ctx}
 	var bytes int64
-	dataRoot, err := restoreDataRoot(pb, func(extractedRoot string) error {
+	dataRoot, err := restoreDataRoot(ctx, pb, filepath.Base(snapshot), func(extractedRoot string) error {
+		var err error
 		if bytes, err = source.assemble(extractedRoot); err != nil {
-			return err
+			return restoreStoppedSaid(err, restoreDamagedMessage)
 		}
 		// It starts knowing it is the backup it was restored from
 		// (restored_last_backup.go).
@@ -62,13 +58,15 @@ type scheduledBackupSnapshotSource struct {
 	// The server a restore in Settings brings it back to, as its
 	// snapshots name it (scheduled_backup_writer.go); none elsewhere.
 	writers scheduledBackupWriters
+	// requestedBy is the administrator who asked for it there.
+	requestedBy string
 }
 
 // openScheduledBackupSnapshot opens a snapshot folder on the server's own
 // file system, its contents and keys two folders up (in "Leafen backups"
 // where the server wrote it).
 func openScheduledBackupSnapshot(snapshot, expectedSHA256 string, secret scheduledBackupSecret) (scheduledBackupSnapshotSource, error) {
-	store := newFolderBackupStore(filepath.Dir(filepath.Dir(snapshot)))
+	store := newAnsweringBackupFolder(nil, newFolderBackupStore(filepath.Dir(filepath.Dir(snapshot))))
 	relative := scheduledBackupStoreJoin(filepath.Base(filepath.Dir(snapshot)), filepath.Base(snapshot))
 	return openScheduledBackupSnapshotWith(store, "", relative, expectedSHA256, secret)
 }
@@ -105,6 +103,7 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 		}
 		// Each key names the list its own way: the one whose list is there
 		// and opens sealed the snapshot.
+		var damaged error
 		for _, key := range keys {
 			raw, err = scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, key.fileName(scheduledBackupManifestName)))
 			if errors.Is(err, fs.ErrNotExist) {
@@ -116,7 +115,12 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 			if _, decodeErr := decodeScheduledBackupManifest(raw, key); decodeErr == nil {
 				source.key = key
 				break
+			} else if errors.Is(decodeErr, errSealedFileDamaged) {
+				damaged = fmt.Errorf("%w: %w", errBackupListDamaged, decodeErr)
 			}
+		}
+		if source.key == nil && damaged != nil {
+			return source, damaged
 		}
 		if source.key == nil {
 			return source, scheduledBackupNotOpened(store, root, secret)
@@ -139,15 +143,19 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 	return source, nil
 }
 
-// assemble writes the snapshot's data folder into target: the database
-// unpacked and every file from the contents, each checked as it is written.
+// assemble writes the snapshot's data folder into target: the database and
+// each service's file unpacked, and every file from the contents, each
+// checked as it is written.
 func (source scheduledBackupSnapshotSource) assemble(target string) (int64, error) {
 	key, manifest, progress := source.key, source.manifest, source.progress
 	total := manifest.Database.Bytes
 	for _, file := range manifest.Files {
 		total += file.Bytes
 	}
-	progress.step(backupProgressStepDatabase, total, len(manifest.Files)+1)
+	for _, service := range manifest.Services {
+		total += service.Bytes
+	}
+	progress.step(backupProgressStepDatabase, total, len(manifest.Files)+len(manifest.Services)+1)
 	packed, err := key.reader(source.store, scheduledBackupStoreJoin(source.snapshot, key.fileName(scheduledBackupDatabaseName)))
 	if err != nil {
 		return 0, err
@@ -161,12 +169,25 @@ func (source scheduledBackupSnapshotSource) assemble(target string) (int64, erro
 		return 0, err
 	}
 	progress.done(0, 1)
-	progress.step(backupProgressStepFiles, 0, 0)
 	bytes := manifest.Database.Bytes
+	for _, service := range manifest.Services {
+		if err := source.unpackService(service, filepath.Join(target, service.Path)); err != nil {
+			return 0, err
+		}
+		progress.done(0, 1)
+		bytes += service.Bytes
+	}
+	progress.step(backupProgressStepFiles, 0, 0)
 	for _, file := range manifest.Files {
+		// What its list doesn't name as a service's file is none of the
+		// set's (scheduled_backup_snapshot_services.go).
+		if serviceDataFileEntry(strings.SplitN(file.Path, "/", 2)[0]) {
+			progress.done(0, 1)
+			continue
+		}
 		content, err := key.reader(source.store, scheduledBackupBlobStorePath(source.root, key.blobName(file.SHA256)))
 		if err != nil {
-			return 0, errors.Join(errors.New("the snapshot's content for "+file.Path+" is missing"), err)
+			return 0, backupContentUnopened("the snapshot's content for "+file.Path, err)
 		}
 		path := filepath.Join(target, filepath.FromSlash(file.Path))
 		err = errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), restoreScheduledBackupFile(progress.reader(content), path, file))

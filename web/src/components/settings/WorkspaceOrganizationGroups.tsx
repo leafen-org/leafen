@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { confirmAction } from "@/components/ConfirmActionDialog";
@@ -6,22 +6,34 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
 import { DotsHorizontal, GroupPeopleIcon, Plus, Search, Trash } from "@/icons/leafen";
 import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
+import { useNearScrollEnd } from "@/lib/useNearScrollEnd";
+import { useWindowedRows, windowGapStyle } from "@/lib/useWindowedRows";
+import { readOrganizationSettingsGroupCandidates } from "@/organizationSettingsApi";
 import {
+  organizationBounds,
   organizationSettingsActions,
   type OrganizationSettingsGroup,
   type OrganizationSettingsMember,
 } from "@/organizationWire.generated";
+import type { Session } from "@/types";
 import dialogs from "./DeveloperSettings.module.css";
 import { SettingsFormDialog } from "./SettingsFormDialog";
+import { ListNotice } from "./SettingsRowNotice";
 import rows from "./SettingsRows.module.css";
 import { WorkspaceGroupAddMembers } from "./WorkspaceGroupAddMembers";
 import { SelfMark } from "@/components/people/SelfMark";
-import { groupMembersReaderFirst } from "./groupMemberOrder";
+import { useOrganizationGroupMembers } from "./useOrganizationGroupMembers";
 import people from "./WorkspaceGroupDetail.module.css";
+import memberRows from "./WorkspaceGroupMemberRows.module.css";
 import groupStyles from "./WorkspaceGroups.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+
+/** A group's members drawn whole up to this many; past it, those near what its window shows. */
+const MEMBER_WINDOW_THRESHOLD = 60;
+/** A member's row before it is drawn: 44px and the 4px under it. */
+const MEMBER_ROW_HEIGHT = 48;
 
 /**
  * The organization's groups, as 사람 → 그룹's list: what they are for — and
@@ -31,15 +43,25 @@ import { ownWords } from "@/lib/textDirection";
  * (SCIM) only shows them.
  */
 export function WorkspaceOrganizationGroups({
+  session,
+  organizationId,
+  revision,
   groups,
   members,
+  membersWhole,
   userId,
   canManage,
   disabled,
   mutate,
 }: {
+  session: Session;
+  organizationId: string;
+  /** The settings revision the groups were read at. */
+  revision: number;
   groups: OrganizationSettingsGroup[];
+  /** The members in hand: all of them where `membersWhole`, else the settings' first window. */
   members: OrganizationSettingsMember[];
+  membersWhole: boolean;
   userId: string;
   canManage: boolean;
   disabled: boolean;
@@ -84,7 +106,8 @@ export function WorkspaceOrganizationGroups({
           onCreate={async (name, onRefused) => { await mutate({ action: organizationSettingsActions.groupCreate, value: name }, { onRefused }); }} />
       ) : null}
       {open ? (
-        <GroupDialog group={open} members={members} userId={userId} canManage={canManage} disabled={disabled} mutate={mutate}
+        <GroupDialog key={open.id} session={session} organizationId={organizationId} revision={revision}
+          group={open} members={members} membersWhole={membersWhole} userId={userId} canManage={canManage} disabled={disabled} mutate={mutate}
           onClose={() => setOpenId("")} />
       ) : null}
     </section>
@@ -144,11 +167,18 @@ function GroupCreateDialog({ disabled, onCreate, onClose }: {
  * lists them (2026-11-13: the organization's read as a bare list of names) —
  * a search over them beside "멤버 추가", which finds the organization's
  * people by name or email, then each with their picture, name and email and
- * a "…" with "그룹에서 제거".
+ * a "…" with "그룹에서 제거". Only the members near what the window shows
+ * are drawn, and each next window read joins the list without drawing the
+ * rest again: scrolled to the end of a group of 10,000, every member read
+ * stayed drawn and each window of 50 drew them all again.
  */
-function GroupDialog({ group, members, userId, canManage, disabled, mutate, onClose }: {
+function GroupDialog({ session, organizationId, revision, group, members, membersWhole, userId, canManage, disabled, mutate, onClose }: {
+  session: Session;
+  organizationId: string;
+  revision: number;
   group: OrganizationSettingsGroup;
   members: OrganizationSettingsMember[];
+  membersWhole: boolean;
   userId: string;
   canManage: boolean;
   disabled: boolean;
@@ -166,23 +196,54 @@ function GroupDialog({ group, members, userId, canManage, disabled, mutate, onCl
   const [adding, setAdding] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
-  const inGroup = new Set(group.members.map((member) => member.organizationMemberId));
-  const available = members.filter((member) => !inGroup.has(member.id));
+  // Its members a window at a time (useOrganizationGroupMembers); the end of
+  // the list reads the next as it comes into view.
+  const { shown, searching, whole, read: inHand, readMore, failure, retry, removed } = useOrganizationGroupMembers({
+    session, organizationId, group, revision, userId, query });
+  const listEnd = useRef<HTMLDivElement>(null);
+  useNearScrollEnd(listEnd, readMore, 200, shown.length);
   const wanted = query.trim().toLowerCase();
-  const shown = groupMembersReaderFirst(group.members, userId)
-    .filter((member) => !wanted || `${member.displayName} ${member.email}`.toLowerCase().includes(wanted));
-  const menuMember = group.members.find((member) => member.id === menuFor);
-  // The people picked go in one after another: each change is made against
-  // the settings as the one before left them.
-  const [queued, setQueued] = useState<string[]>([]);
+  // "멤버 추가" offers the organization's members the group doesn't have:
+  // those not in hand when the whole group and every member are, else as
+  // the server finds them (the settings carry the members' first window).
+  const local = whole && membersWhole;
+  const available = useMemo(() => {
+    if (!local) return members;
+    const inGroup = new Set(inHand.map((member) => member.organizationMemberId));
+    return members.filter((member) => !inGroup.has(member.id));
+  }, [inHand, local, members]);
+  const found = useRef(new Map<string, string>());
+  const findCandidates = useCallback(async (words: string, limit: number, exclude: readonly string[], signal: AbortSignal) => {
+    const answer = await readOrganizationSettingsGroupCandidates(session, organizationId, group.id, words, limit, exclude, signal);
+    for (const person of answer.people) found.current.set(person.userId, person.id);
+    return answer.people;
+  }, [group.id, organizationId, session]);
+  const menuMember = shown.find((member) => member.id === menuFor) ?? inHand.find((member) => member.id === menuFor);
+  // The row whose "…" menu is open stays drawn, the menu hanging from its button.
+  const memberList = useRef<HTMLUListElement>(null);
+  const menuIndex = menuFor ? shown.findIndex((member) => member.id === menuFor) : -1;
+  const windowed = useWindowedRows({
+    listRef: memberList, count: shown.length, threshold: MEMBER_WINDOW_THRESHOLD, estimateSize: () => MEMBER_ROW_HEIGHT,
+    getItemKey: (index) => shown[index]?.id ?? index, pinned: menuIndex >= 0 ? [menuIndex] : [],
+  });
+  // The people picked go in together, in one change and one read of the
+  // settings after it (one by one, sixty took some thirty-five seconds);
+  // past what a change takes, the rest go in the changes after, each made
+  // against the settings as the one before left them.
+  const [queued, setQueued] = useState<string[][]>([]);
   useEffect(() => {
     if (!queued.length || disabled) return;
     const [next, ...rest] = queued;
     setQueued(rest);
-    void mutate({ action: organizationSettingsActions.groupMemberAdd, targetId: group.id, secondaryTargetId: next });
+    void mutate({ action: organizationSettingsActions.groupMemberAdd, targetId: group.id,
+      ...(next.length === 1 ? { secondaryTargetId: next[0] } : { secondaryTargetIds: next }) });
   }, [disabled, group.id, mutate, queued]);
   const addPeople = (userIds: string[]) => {
-    setQueued(userIds.flatMap((picked) => available.filter((candidate) => candidate.userId === picked).map((member) => member.id)));
+    const members = userIds.flatMap((picked) => local
+      ? available.filter((candidate) => candidate.userId === picked).map((member) => member.id)
+      : [found.current.get(picked) ?? ""].filter(Boolean));
+    const each = organizationBounds.settingsGroupMembersPerChange;
+    setQueued(Array.from({ length: Math.ceil(members.length / each) }, (_, index) => members.slice(index * each, (index + 1) * each)));
     setAdding(false);
   };
   const saveName = (closing = false) => {
@@ -222,12 +283,18 @@ function GroupDialog({ group, members, userId, canManage, disabled, mutate, onCl
                 aria-label={t("ariaAddMemberToGroup", { name: group.name })}>{t("groupMembersAdd")}</button>
             ) : null}
           </div>
+          {/* A list read before a change, which couldn't be read again, says so over it. */}
+          {failure === "again" ? (
+            <ListNotice role="alert" onRetry={retry} data-organization-group-reread-failed>{t("groupMembersRereadFailed")}</ListNotice>
+          ) : null}
           {shown.length ? (
-            <ul className={people.list} data-organization-group-members>
-              {shown.map((member) => {
+            <ul ref={memberList} className={`${people.list} ${memberRows.list}`} data-organization-group-members>
+              {windowed.entries.map((entry) => {
+                if (entry.kind === "gap") return <li key={entry.key} aria-hidden="true" style={windowGapStyle(entry.size)} />;
+                const member = shown[entry.index];
                 const label = member.displayName || member.email || t("member");
                 return (
-                  <li key={member.id} className={people.person}>
+                  <li key={member.id} ref={windowed.measure} data-index={entry.index} className={`${people.person} ${memberRows.row}`}>
                     <PersonAvatar userId={member.userId} name={member.displayName} size={28} />
                     <span className={people.personText}>
                       <span className={people.personName}>{label}{member.userId === userId ? <SelfMark /> : null}</span>
@@ -242,8 +309,18 @@ function GroupDialog({ group, members, userId, canManage, disabled, mutate, onCl
                   </li>
                 );
               })}
+              {windowed.after > 0 ? <li aria-hidden="true" style={windowGapStyle(windowed.after)} /> : null}
             </ul>
-          ) : <p className={people.empty}>{t(wanted ? "groupNoMatch" : "groupMembersNone")}</p>}
+          ) : searching ? <p className={people.empty} role="status">{t("groupMembersSearching")}</p>
+            : failure === "search" ? null : <p className={people.empty}>{t(wanted ? "groupNoMatch" : "groupMembersNone")}</p>}
+          {/* A search the server couldn't answer is no "no match", and a window that couldn't be read no end of the group. */}
+          {failure === "search" ? (
+            <ListNotice role="alert" onRetry={retry} data-organization-group-search-failed>{t("groupMembersSearchFailed")}</ListNotice>
+          ) : null}
+          {failure === "more" ? (
+            <ListNotice role="alert" onRetry={retry} data-organization-group-more-failed>{t("groupMembersMoreFailed")}</ListNotice>
+          ) : null}
+          <div ref={listEnd} aria-hidden="true" />
         </div>
         {group.membersHasMore ? <p className={dialogs.dialogNote}>{t("groupMemberCount", { count: group.memberCount })}</p> : null}
         <div className={dialogs.dialogActions}>
@@ -268,12 +345,13 @@ function GroupDialog({ group, members, userId, canManage, disabled, mutate, onCl
           rows={[{ key: "remove", label: t("groupRemoveMember"), icon: <Trash size="regular" aria-hidden="true" />,
             run: () => {
               setMenuFor(null);
-              void mutate({ action: organizationSettingsActions.groupMemberRemove, targetId: group.id, secondaryTargetId: menuMember.organizationMemberId });
+              void mutate({ action: organizationSettingsActions.groupMemberRemove, targetId: group.id, secondaryTargetId: menuMember.organizationMemberId })
+                .then((answer) => { if (answer) removed([menuMember.organizationMemberId]); });
             } }]} />
       ) : null}
       {adding ? (
         <WorkspaceGroupAddMembers groupName={group.name} candidates={available} busy={disabled} lead={t("organizationGroupAddLead")}
-          onClose={() => setAdding(false)} onAdd={addPeople} />
+          find={local ? undefined : findCandidates} onClose={() => setAdding(false)} onAdd={addPeople} />
       ) : null}
     </SettingsFormDialog>
   );

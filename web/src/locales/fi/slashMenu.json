@@ -15,7 +15,8 @@
     "Actions": "Toiminnot",
     "TextColor": "Tekstin väri",
     "BackgroundColor": "Taustaväri",
-    "Apps": "Sovellukset"
+    "Apps": "Sovellukset",
+    "Plugins": "Sovellukset"
   },
   "itemStatus": "{{label}}, {{position}}/{{total}}. Lisää painamalla Enter.",
   "listStatus_one": "{{count}} lohkokomento käytettävissä",
@@ -27,7 +28,10 @@
   "suggested": "Ehdotetut",
   "newMark": "Uusi",
   "appMark": "Sovellus · {{app}}",
+  "pluginMark": "Sovellus · {{app}}",
   "appBlockDescription": "Lohko, jonka sovellus {{app}} näyttää omassa kehyksessään.",
+  "pluginBlockDescription": "{{app}}-sovellus näyttää lohkon omassa kehyksessään.",
   "appActionDescription": "Suorittaa sovelluksen {{app}} toiminnon tässä.",
+  "pluginActionDescription": "Suorittaa {{app}}-sovelluksen toiminnon tässä.",
   "betaMark": "Beta"
 }

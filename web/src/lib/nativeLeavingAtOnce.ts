@@ -7,8 +7,15 @@ import { pageLeaving } from "./pageLeaving";
 import { thisTab } from "./typedDrafts";
 
 /*
- * A big change (a paste of many lines) is written down on this device as it
- * is made, in the task that made it, before the store takes it: that task
+ * A change is written down on this device as it is made, in the task that
+ * made it, before the store takes it, and taken off once the store has it.
+ * The store takes it only some steps later — its lock, its sealing, its
+ * reads, each waiting for the page's thread — and a press's change waits
+ * there while the page draws what the press did: a row copied with ⌘D took
+ * 100–120 ms to reach the store on a slow device, and a browser killed
+ * within that time left nothing of the copy (3 in 12, 2026-12-12). Written
+ * here it is handed to the browser at once, which keeps it however busy the
+ * page stays. A big change (a paste of many lines) needs it most: its task
  * goes on long after (the paste's words written, the editor let go of), and
  * the store takes it only once it ends, and a tab closed meanwhile, busy, went
  * without its going (2026-12-07: 30,000 lines pasted offline, the tab closed
@@ -34,10 +41,6 @@ import { thisTab } from "./typedDrafts";
  * its key.
  */
 
-// The operations, or characters of the page's text it carries, a change has for it to be written down as it is made.
-const WRITTEN_AT_ONCE_FROM = 200;
-const TEXT_WRITTEN_AT_ONCE_FROM = 64 * 1024;
-
 // `made`, when it was made: what no list names any more is named again in that order (nativeLeavingMadeOrder.ts).
 type Written = (LeavingPageChange | SealedLeavingChange) & { tab?: string; made?: number };
 
@@ -61,13 +64,12 @@ export function leavingAtOnce<Item>(list: LeavingListAccess<Item>) {
   // Written at once and not yet in the store; and those the store has, taken off together once it has them all.
   const written = new Set<string>();
   const dropped = new Set<string>();
-  // Written ahead of the change they go as, by its id: what the record held as written.
-  const ahead = new Map<string, string>();
+  // What each holds as written; and those written ahead of the change they go as.
+  const writtenAs = new Map<string, string>();
+  const ahead = new Set<string>();
   // When each was first written down, which the change keeps however often it is written again.
   const madeAt = new Map<string, number>();
   const madeOf = (mutationId: string) => madeAt.get(mutationId) ?? madeAt.set(mutationId, madeNow()).get(mutationId)!;
-  const big = ({ input }: LeavingPageChange & { kind: "graph" }) => input.operations.length >= WRITTEN_AT_ONCE_FROM
-    || (input.words?.length ?? 0) + (input.typing?.length ?? 0) >= TEXT_WRITTEN_AT_ONCE_FROM;
   const here = () => !pageLeaving() && !hasDesktopMenuBar() && localEncryptionMode(list.userId) !== "passphrase";
   // Put past the list and named in it now, in place of what named it before — in it whole where nothing can be put
   // past it here; whether it could.
@@ -79,20 +81,26 @@ export function leavingAtOnce<Item>(list: LeavingListAccess<Item>) {
     return list.write(at < 0 ? [...items, placed] : items.map((item, place) => (place === at ? placed : item)));
   };
   // This tab's, while it lives: the other tabs leave it to this one. A part written ahead of its change, the change
-  // made takes its place however big.
+  // made takes its place. One written as it stands already isn't written again: a change kept and then sent is on
+  // its way at each.
   const writeOwn = (change: LeavingPageChange, isAhead: boolean) => {
     const { mutationId } = change.input;
-    if (change.kind !== "graph" || !here() || !(isAhead || ahead.has(mutationId) || big(change))) return;
+    if (!here()) return;
     const record = { ...change, tab: thisTab(), made: madeOf(mutationId) };
     const text = JSON.stringify(record);
-    // What was written ahead of it as it stands (its words written after it was) is there already.
-    if (ahead.get(mutationId) !== text && !writeNow(list.seal(record), mutationId)) return;
+    if (writtenAs.get(mutationId) !== text && !writeNow(list.seal(record), mutationId)) return;
     written.add(mutationId);
-    if (isAhead) ahead.set(mutationId, text);
+    writtenAs.set(mutationId, text);
+    if (isAhead) ahead.add(mutationId);
     else ahead.delete(mutationId);
   };
+  // Off what was written at once: the store has it, or it is written down for itself.
+  const forget = (mutationId: string) => {
+    writtenAs.delete(mutationId);
+    return written.delete(mutationId);
+  };
   return {
-    /** A big change made, on its way to the store: written down now as this tab's. */
+    /** A change made, on its way to the store: written down now as this tab's. */
     onItsWay: (change: LeavingPageChange) => writeOwn(change, false),
     /** The part of a change still collected, as it stands, written down now under the change it goes as. */
     ahead: (change: LeavingPageChange) => writeOwn(change, true),
@@ -101,18 +109,18 @@ export function leavingAtOnce<Item>(list: LeavingListAccess<Item>) {
     /** The change itself, written down for itself (no longer this tab's alone): in place of what was written ahead of it. */
     replaceAhead(record: LeavingPageChange | SealedLeavingChange, mutationId: string): boolean {
       ahead.delete(mutationId);
-      written.delete(mutationId);
+      forget(mutationId);
       const made = madeOf(mutationId);
       madeAt.delete(mutationId);
       return writeNow({ ...record, made } as Written, mutationId);
     },
     /** One written at once now kept for itself (the store held elsewhere, the server out of reach): whether it was. */
-    forItself: (mutationId: string) => written.delete(mutationId),
+    forItself: forget,
     /** The store has it: taken off with the rest once the store has them all. */
     taken(mutationId: string) {
       ahead.delete(mutationId);
       madeAt.delete(mutationId);
-      if (written.delete(mutationId)) dropped.add(mutationId);
+      if (forget(mutationId)) dropped.add(mutationId);
       if (dropped.size && !written.size && list.drop(new Set(dropped))) dropped.clear();
     },
   };

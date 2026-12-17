@@ -1,0 +1,11 @@
+/* A file's details, as the original's: a window on the panel's ground 280 wide with corners of 28, its title 24 at 24 in and its close 12 from
+   the end; each line 52 high, its name at 24 in the first ink and its value at 107, a folder's name after its mark at 128. */
+.dialog.details { width: min(280px, calc(100vw - 32px)); gap: 0; padding: 20px 12px 24px 24px; border-radius: 28px; background: var(--panel); }
+.details-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.details-head h2 { margin: 3px 0 0; font-size: 24px; line-height: 32px; }
+.details dl { display: grid; grid-template-columns: 83px minmax(0, 1fr); grid-auto-rows: minmax(52px, auto); align-items: center; margin: 27px 12px 0 0; }
+.details dt { color: var(--text); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.details-folder { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: start; }
+.details-folder:hover { text-decoration: underline; }
+.details-folder > svg { flex: none; color: var(--muted); }

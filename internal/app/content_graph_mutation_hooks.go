@@ -123,10 +123,17 @@ type contentGraphMutationHooks struct {
 	// FormRespondent is who a form's answer written with another's access is
 	// by, told in its notices and the page's history; none is "익명".
 	FormRespondent string
+	// FormRow is the row a form's answer makes; the other rows it writes are
+	// its relations' other side (contentGraphMutationOwnRows).
+	FormRow string
 	// FormResponse marks a form's answer, which sets off the database's
 	// automations even from someone signed out: they run with their own
 	// saver's rights, and no one is "whoever triggered".
 	FormResponse bool
+	// RowsBy is whom the rows a change with no writer writes are by: the
+	// other side of a form's answer's relations in another database is its
+	// respondent's, or "익명" (contentGraphRowsBy).
+	RowsBy string
 	// SuppressNotifications keeps imported content from notifying the people
 	// its rows name.
 	SuppressNotifications bool
@@ -223,6 +230,10 @@ type contentGraphMutationHooks struct {
 	RemoveWiki bool
 	// DateCommandRowID binds a row-only editor's date command to its own row.
 	DateCommandRowID string
+	// PagesAhead are the pages besides its own and its rows whose details it
+	// changes — the sub-pages a page's Markdown renames by their tags — whose
+	// open rooms' typing goes first (page_history_room_typing.go).
+	PagesAhead []string
 	// Words is the page's collaborative text written with the change, one
 	// Yjs update its editor held for it, stored with it as the page's socket
 	// stores text (content_graph_mutation_words.go).
@@ -235,6 +246,11 @@ type contentGraphMutationHooks struct {
 	// alone made, with its words, for the pages open there to draw them
 	// without a read (content_graph_room_change.go).
 	TellRoom bool
+	// HidesPropertiesMadeOutsideViews marks a change from the app, where a
+	// property made with none of its source's views written beside it was
+	// made outside a view — a page's "속성 추가" — and stays out of the page's
+	// tables that set what they show (database_new_property_hiding.go).
+	HidesPropertiesMadeOutsideViews bool
 }
 
 type contentGraphMutationPreparation struct {

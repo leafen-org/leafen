@@ -15,7 +15,8 @@
     "Actions": "Әрекеттер",
     "TextColor": "Мәтін түсі",
     "BackgroundColor": "Фон түсі",
-    "Apps": "Қолданбалар"
+    "Apps": "Қолданбалар",
+    "Plugins": "Бет плагиндері"
   },
   "itemStatus": "{{label}}, {{position}}/{{total}}. Кірістіру үшін Enter пернесін басыңыз.",
   "listStatus_one": "{{count}} блок пәрмені қолжетімді",
@@ -27,7 +28,10 @@
   "suggested": "Ұсынылған",
   "newMark": "Жаңа",
   "appMark": "Қолданба · {{app}}",
+  "pluginMark": "Бет плагині · {{app}}",
   "appBlockDescription": "{{app}} қолданбасы өз фреймінде көрсететін блок.",
+  "pluginBlockDescription": "{{app}} плагині өз фреймінде көрсететін блок.",
   "appActionDescription": "{{app}} қолданбасының әрекетін осында орындайды.",
+  "pluginActionDescription": "{{app}} қолданбасының әрекетін осында орындайды.",
   "betaMark": "Бета"
 }

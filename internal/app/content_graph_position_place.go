@@ -13,9 +13,26 @@ import (
 // Where a new block given a position and no afterId goes, as
 // docs/developers.md says: its position orders it among the blocks the same
 // change places by position, and they go after the blocks already there;
-// "a0" puts one first, and no position at all puts it last. A stored place
-// ("p" and ten digits, or one extended — an automation's blocks extend
-// their source's to follow it) sorts among the stored blocks instead.
+// "a0" puts one first, and no position at all puts it last. Blocks of one
+// change given the same position stand in the order they were sent, as those
+// given none do: a program that writes "a0", or "a1", on every block of a
+// page means them in its own order (2026-12-15: three so given stood 3,2,1).
+//
+// A position in the stored form ("p" and ten digits, or one extended) is a
+// place as blocks read back with, and says where among the parent's blocks:
+//
+//   - a place of theirs that none of them has sorts among them;
+//   - a number counted from 0, where theirs go from the number halfway along
+//     (content_graph_structure_places.go), is that many blocks from the
+//     start: as a parent's blocks were numbered before, and as a program
+//     counts the ones it writes;
+//   - any other — a place one of them has already, as another page's blocks
+//     written here with the places they had there — is the writer's own
+//     order, as any other position is.
+//
+// Compared as they are, a first block numbered halfway along stood after
+// every one counted from 0 that came after it (2026-12-13: a page's lines
+// written with p0000000000, p0000000001, ... had their first line last).
 //
 // A change's blocks are found by the positions they were given, whatever
 // place they took (2026-11-11: on an empty page the first of several took
@@ -28,15 +45,20 @@ import (
 type givenPlace struct{ position, id string }
 
 // positionPlaces keeps, for each parent, the blocks a change placed by
-// position: those placed first ("a0"), those placed after the blocks
-// already there, and the block those went after.
+// position: those placed first ("a0"), those in the writer's own order, the
+// block those went after, and those placed among the stored blocks; and the
+// parents that held no stored block when the change first placed one there.
 type positionPlaces struct {
-	first, last map[string][]givenPlace
-	base        map[string]*string
+	first, last, among map[string][]givenPlace
+	base               map[string]*string
+	empty              map[string]bool
 }
 
 func newPositionPlaces() *positionPlaces {
-	return &positionPlaces{first: map[string][]givenPlace{}, last: map[string][]givenPlace{}, base: map[string]*string{}}
+	return &positionPlaces{
+		first: map[string][]givenPlace{}, last: map[string][]givenPlace{}, among: map[string][]givenPlace{},
+		base: map[string]*string{}, empty: map[string]bool{},
+	}
 }
 
 // placedFirst says whether position is the "a0" that puts a block first.
@@ -45,47 +67,151 @@ func placedFirst(position string) bool {
 	return strings.HasPrefix(position, "a") && err == nil && count <= 0
 }
 
-// note records a block the change placed by position.
-func (places *positionPlaces) note(parentID, position, id string) {
-	if position == "" || storedBlockPlace(position) {
-		return
+// put is the block a new block given only its position goes after, nil for
+// its parent's start, and the place it keeps there, "" when it takes one made
+// for where it stands. The change's later blocks find it by its position.
+func (places *positionPlaces) put(
+	app core.App, orders *structuralOrderView, owner, pageID, parentID string, block *graphBlock, deleted map[string]struct{},
+) (*string, string, error) {
+	given := givenPlace{position: block.Position, id: block.ID}
+	if given.position == "" {
+		after, err := lastInOrder(orders, parentID, nil)
+		return after, "", err
 	}
-	if placedFirst(position) {
-		places.first[parentID] = append(places.first[parentID], givenPlace{position: position, id: id})
-		return
+	if placedFirst(given.position) {
+		after := givenUpTo(places.first[parentID], given.position, deleted)
+		places.first[parentID] = append(places.first[parentID], given)
+		return after.blockID(), "", nil
 	}
-	places.last[parentID] = append(places.last[parentID], givenPlace{position: position, id: id})
+	after, found := givenUpTo(places.last[parentID], given.position, deleted).blockID(), false
+	if after == nil && storedBlockPlace(given.position) && !places.empty[parentID] {
+		var among bool
+		var err error
+		if after, found, among, err = places.storedSpot(app, orders, owner, pageID, parentID, given.position, deleted); err != nil {
+			return nil, "", err
+		}
+		if among {
+			places.among[parentID] = append(places.among[parentID], given)
+			return after, given.position, nil
+		}
+	}
+	if after == nil && !found {
+		var err error
+		if after, err = places.standingLast(orders, parentID, deleted); err != nil {
+			return nil, "", err
+		}
+	}
+	places.last[parentID] = append(places.last[parentID], given)
+	// The first blocks of a parent keep their places when the parent's own
+	// would be of the same numbers: the next change's are compared with them.
+	if places.empty[parentID] && storedBlockPlace(given.position) && structuralPlaceNumbering(given.position) == 1 {
+		return after, given.position, nil
+	}
+	return after, "", nil
 }
 
-// after is the block a new block given only position goes after, or nil for
-// its parent's start.
-func (places *positionPlaces) after(
+// storedSpot is where a position in the stored form puts a new block: right
+// after the block it returns, or at its parent's start with none, when found;
+// among the stored blocks, keeping its place, when among. Neither for the
+// writer's own order, which goes after the blocks already there.
+func (places *positionPlaces) storedSpot(
 	app core.App, orders *structuralOrderView, owner, pageID, parentID, position string, deleted map[string]struct{},
+) (after *string, found, among bool, err error) {
+	last, err := storedBlockUpTo(app, owner, pageID, parentID, lastStoredPlace)
+	if err != nil {
+		return nil, false, false, err
+	}
+	if last == nil {
+		places.empty[parentID] = true
+		return nil, false, false, nil
+	}
+	numbering := structuralPlaceNumbering(position)
+	if numbering != structuralPlaceNumbering(last.position) {
+		if numbering != 0 {
+			return nil, false, false, nil
+		}
+		after, err = places.countedBlock(orders, parentID, position, deleted)
+		return after, err == nil, false, err
+	}
+	before, err := storedBlockUpTo(app, owner, pageID, parentID, position)
+	if err != nil {
+		return nil, false, false, err
+	}
+	own := givenUpTo(places.among[parentID], position, deleted)
+	if before == nil || before.position < position || own != nil && own.position == position {
+		if own != nil && (before == nil || own.position >= before.position) {
+			before = own
+		}
+		return before.blockID(), true, true, nil
+	}
+	// One of the blocks has the place: the writer's own order, after the
+	// change's block before it.
+	if own != nil || numbering != 0 {
+		return own.blockID(), own != nil, false, nil
+	}
+	// Counted from 0 among blocks numbered so too: before the block that
+	// has the number, that many from the start. The numbers after it are
+	// the writer's count no more once a block is put in between, so the
+	// parent's blocks take theirs from halfway along, as they do when one
+	// goes in before its first.
+	index, err := orders.indexOf(parentID, before.id)
+	if err != nil {
+		return nil, false, false, err
+	}
+	if index < 0 {
+		return nil, false, false, graphStructureAuthorityError()
+	}
+	if index > 0 {
+		id := orders.orders[parentID].ids[index-1]
+		after = &id
+	}
+	places.base[parentID] = after
+	return after, true, false, moveStoredPlacesHalfway(app, owner, pageID, parentID)
+}
+
+// countedBlock is the block that many from a parent's start, as position
+// counts from 0, or its last when it holds fewer; nil for its start. The
+// blocks the change put in the writer's own order aren't counted: the first
+// of them was, and the others stand around it.
+func (places *positionPlaces) countedBlock(
+	orders *structuralOrderView, parentID, position string, deleted map[string]struct{},
 ) (*string, error) {
-	if storedBlockPlace(position) {
-		return storedPlaceBefore(app, owner, pageID, parentID, position)
-	}
-	if position == "" {
-		return lastInOrder(orders, parentID, nil)
-	}
-	if placedFirst(position) {
-		return givenBefore(places.first[parentID], position, deleted), nil
-	}
-	if found := givenBefore(places.last[parentID], position, deleted); found != nil {
-		return found, nil
-	}
-	// The last of the blocks there before this change placed any by position
-	// after them, read once: the change's own go after it in their order. One
-	// the change deleted meanwhile, or none yet, is read again as the last
-	// block not among them — those it placed first ("a0") included.
 	if base := places.base[parentID]; base != nil && !isDeleted(deleted, *base) {
 		return base, nil
 	}
-	own := map[string]struct{}{}
-	for _, place := range places.last[parentID] {
-		own[place.id] = struct{}{}
+	entry, err := orders.entry(parentID)
+	if err != nil {
+		return nil, err
 	}
-	base, err := lastInOrder(orders, parentID, own)
+	count, suffix := splitStructuralPlace(position)
+	if suffix != "" {
+		count++
+	}
+	own := givenIDs(places.last[parentID])
+	var after *string
+	for _, id := range entry.ids {
+		if count == 0 {
+			break
+		}
+		if _, passed := own[id]; !passed {
+			after, count = &id, count-1
+		}
+	}
+	places.base[parentID] = after
+	return after, nil
+}
+
+// standingLast is the last of the blocks there before this change placed any
+// by position after them, read once: the change's own go after it in their
+// order. One the change deleted meanwhile, or none yet, is read again as the
+// last block not among them — those it placed first ("a0") included.
+func (places *positionPlaces) standingLast(
+	orders *structuralOrderView, parentID string, deleted map[string]struct{},
+) (*string, error) {
+	if base := places.base[parentID]; base != nil && !isDeleted(deleted, *base) {
+		return base, nil
+	}
+	base, err := lastInOrder(orders, parentID, givenIDs(places.last[parentID]))
 	if err != nil {
 		return nil, err
 	}
@@ -98,24 +224,37 @@ func isDeleted(deleted map[string]struct{}, id string) bool {
 	return gone
 }
 
-// givenBefore is the block among places whose given position comes last
-// before position, or nil.
-func givenBefore(places []givenPlace, position string, deleted map[string]struct{}) *string {
+func givenIDs(places []givenPlace) map[string]struct{} {
+	ids := make(map[string]struct{}, len(places))
+	for _, place := range places {
+		ids[place.id] = struct{}{}
+	}
+	return ids
+}
+
+// blockID is the block's ID, nil for none.
+func (place *givenPlace) blockID() *string {
+	if place == nil {
+		return nil
+	}
+	id := place.id
+	return &id
+}
+
+// givenUpTo is the block among places whose given position comes last up to
+// position, or nil: of several given the same, the one sent last.
+func givenUpTo(places []givenPlace, position string, deleted map[string]struct{}) *givenPlace {
 	var found *givenPlace
 	for index := range places {
 		place := &places[index]
-		if isDeleted(deleted, place.id) || place.position >= position {
+		if isDeleted(deleted, place.id) || place.position > position {
 			continue
 		}
-		if found == nil || place.position > found.position {
+		if found == nil || place.position >= found.position {
 			found = place
 		}
 	}
-	if found == nil {
-		return nil
-	}
-	id := found.id
-	return &id
+	return found
 }
 
 // lastInOrder is the last block of the parent's order now, passing over
@@ -135,24 +274,47 @@ func lastInOrder(orders *structuralOrderView, parentID string, skip map[string]s
 	return nil, nil
 }
 
-// storedPlaceBefore is the block stored last before a stored place, or nil.
-func storedPlaceBefore(app core.App, owner, pageID, parentID, position string) (*string, error) {
-	var id string
+// storedPlaceGlob and lastStoredPlace are the form a stored place begins with
+// and a bound after every one.
+const (
+	storedPlaceGlob = "p[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*"
+	lastStoredPlace = "p:"
+)
+
+// storedBlockUpTo is a parent's block stored last by its place up to a place,
+// that place included, or nil.
+func storedBlockUpTo(app core.App, owner, pageID, parentID, place string) (*givenPlace, error) {
+	found := givenPlace{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_blocks}}
-		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId}
-			AND [[parent_id]] = {:parentId} AND [[position]] < {:position}
+		SELECT [[id]], [[position]] FROM {{leafen_blocks}}
+		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[parent_id]] = {:parentId}
+			AND [[position]] >= 'p0' AND [[position]] <= {:place} AND [[position]] GLOB {:form}
 		ORDER BY [[position]] DESC, [[id]] DESC LIMIT 1
 	`).Bind(dbx.Params{
-		"owner": owner, "pageId": pageID, "parentId": parentID, "position": position,
-	}).Row(&id)
+		"owner": owner, "pageId": pageID, "parentId": parentID, "place": place, "form": storedPlaceGlob,
+	}).Row(&found.id, &found.position)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &id, nil
+	return &found, nil
+}
+
+// moveStoredPlacesHalfway has a parent's blocks numbered from 0 numbered from
+// halfway along instead, each keeping its order.
+func moveStoredPlacesHalfway(app core.App, owner, pageID, parentID string) error {
+	_, err := app.DB().NewQuery(`
+		UPDATE {{leafen_blocks}}
+		SET [[position]] = 'p' || (CAST(substr([[position]], 2, 10) AS INTEGER) + {:halfway}) || substr([[position]], 12)
+		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[parent_id]] = {:parentId}
+			AND [[position]] GLOB {:form}
+	`).Bind(dbx.Params{
+		"owner": owner, "pageId": pageID, "parentId": parentID,
+		"halfway": firstStructuralPlaceNumber, "form": storedPlaceGlob,
+	}).Execute()
+	return err
 }
 
 // storedBlockPlace says whether position begins with a stored place, "p" and

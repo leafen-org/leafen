@@ -1,0 +1,24 @@
+/* A file published to the web (PublishedPage.tsx), as the original's page of one: a band that says how it is
+   published, 60px, its links on the end side; under it the file's name, 60px, and the five minutes it follows the
+   file by; the file under them. Embedded, the file alone. */
+.published-page { display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 16px; background: var(--paper); color: var(--publish-band-ink); color-scheme: light; }
+.published-banners { flex: none; background: var(--paper); }
+.published-band { display: flex; height: 60px; background: var(--publish-band); border-block-end: 1px solid var(--publish-rule); }
+.published-band-icon { display: flex; margin: auto 20px; fill: var(--publish-link); }
+.published-band-text { flex-grow: 1; margin: auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.published-band-links { margin-block: auto; margin-inline: 0 25px; white-space: nowrap; }
+.published-band-links span { margin-inline: 32px 16px; }
+.published-band-links a { color: var(--publish-link); font-size: 14px; font-weight: 500; line-height: 24px; text-decoration: none; }
+.published-title-band { display: flex; height: 60px; background: var(--paper); border-block-end: 1px solid var(--publish-rule); }
+.published-title { flex-grow: 1; width: 70%; margin-block: auto; margin-inline: 20px 0; font-size: large; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.published-interval { margin-block: auto; margin-inline: 0 25px; font-size: small; }
+.published-wait { margin: 24px; color: var(--muted); }
+.published-stage { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.published-stage > :is(.light, .hwp-pages) { flex: 1; min-height: 0; overflow: auto; }
+.published-band-links button { color: var(--publish-link); font-size: 14px; font-weight: 500; line-height: 24px; }
+.published-report textarea { width: 100%; }
+.published-report [role="radiogroup"] { display: grid; gap: 8px; }
+.published-page .scrim { color: var(--text); color-scheme: light; }
+/* A Hangul file's pages on the page's white, each edged as the light view edges a Word file's, not on the preview's dark. */
+.published-stage > .hwp-pages { background: var(--paper); }
+.published-stage > .hwp-pages .hwp-page { box-shadow: 0 0 0 1px var(--line); }

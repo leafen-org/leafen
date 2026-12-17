@@ -20,7 +20,8 @@ const windowBackgroundFile = "window-background"
 // page's background whenever the page's theme changes, and the bar's text
 // stays readable on it. Android's status and navigation bars take the colors
 // at the screen's top and bottom edges instead, which the page tells as its
-// screens change (Bars).
+// screens change (Bars), and a Mac window's title bar is light or dark as the
+// page is (service_window.go).
 
 // Appearance takes the page's colors for the window.
 type Appearance struct{}

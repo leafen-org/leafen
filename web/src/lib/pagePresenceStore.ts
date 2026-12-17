@@ -13,6 +13,9 @@ export function setPagePresenceSnapshot(pageId: string, snapshot: PagePresenceSn
   for (const listener of listeners) listener();
 }
 
+/** Who is on an open page now, read once. */
+export const pagePresenceNow = (pageId: string) => snapshots.get(pageId) ?? EMPTY_PAGE_PRESENCE_SNAPSHOT;
+
 export function usePagePresenceSnapshot(pageId: string | undefined) {
   return useSyncExternalStore(
     (listener) => {

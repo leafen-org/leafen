@@ -10,7 +10,7 @@ import { takeHandedRing } from "@/lib/overlayKinds";
 import { focusAsByKeys } from "@/lib/lastPress";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useTranslation } from "react-i18next";
-import { pushRoute } from "@/lib/router";
+import { keptByPlatformApp, openWorkspaceApp, workspaceAppOf } from "@/components/apps/workspaceApp";
 import type { PageLockForMe, PageSuggestingControl } from "@/components/RowMenu";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import {
@@ -67,7 +67,7 @@ import { useInlineDatabaseAlone } from "../editor/inlineDatabaseAlone";
 import { useInlineDatabaseShownIn } from "@/lib/inlineDatabaseMovedShown";
 import { InlineDatabaseMoveDialog } from "../useRowMenuDatabaseBlock";
 import { usePageReach } from "@/lib/usePageOnlyReader";
-import { pageOpened } from "@/lib/typingFade";
+import { fadesWhileTyping, pageOpened } from "@/lib/typingFade";
 import type { TextSpan } from "@/lib/types";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -168,7 +168,7 @@ export function TopBar({
   const { t } = useTranslation(["topBar", "common", "rowMenu"]), pageNames = usePageNames();
   const productPages = useProductPages();
   const pageWorkspace = page ? productPages?.workspaces?.find((workspace) => workspace.id === page.workspaceId) : undefined;
-  const appManaged = Boolean(pageWorkspace?.appInstallId);
+  const appManaged = Boolean(pageWorkspace?.appInstallId), workspaceApp = workspaceAppOf(pageWorkspace);
   const databaseAlone = useInlineDatabaseAlone(inlineDatabase), editsHere = canEdit || Boolean(databaseAlone); // the page, or a database opened alone shared to edit
   const readOnlyGuest = !barOffersShare(editsHere, pageWorkspace?.guest === true); // Its place, edit time, ☆ and "…" alone (pageReaderChrome.ts).
   // Edit access is asked for in the share window's band alone, by the workspace's own members (shareAsksEdit).
@@ -183,7 +183,7 @@ export function TopBar({
   const { favorite, change: onFavoriteChange } = useAloneDatabaseFavorite(inlineDatabase, page, pageTitle) ?? { favorite: pageFavorite, change: onPageFavoriteChange };
   // The … menu, its page updates alone (from the edited time), or its export window (the app's 파일 › 인쇄).
   const [menuOpen, setMenuOpen] = useState<false | "menu" | "updates" | "export">(false);
-  const [menuWarm, warmMenu] = usePageMenuWarm(page?.id);
+  const [menuWarm, warmMenu] = usePageMenuWarm(page?.id, Boolean(page && session && !standalone) && (() => { setShareOpen(false); setMenuOpen("export"); }));
   const [moveOpen, setMoveOpen] = useState(false);
   // What opened the move popover, which it hangs under: the private place, else the "…".
   const moveFromRef = useRef<HTMLElement | null>(null);
@@ -340,7 +340,7 @@ export function TopBar({
   }
 
   return (
-    <header className={styles.topbar} data-phone={phone ? "true" : undefined} data-topbar-bar>
+    <header ref={fadesWhileTyping} className={styles.topbar} data-phone={phone ? "true" : undefined} data-topbar-bar>
       <TopBarSidebarToggle phoneBack={Boolean(page)} />
       <TopBarPath className={styles.left} phone={phone && page ? { page: pathPage ?? page, pages: pages ?? [page] } : undefined}>
         {pathPage && session && !phone && !page?.databasesAlone ? (
@@ -400,9 +400,9 @@ export function TopBar({
             {presence && canEdit ? <PagePresence pageId={page.id} database={inlineDatabase} session={session} /> : null}
             {/* An app's own workspace keeps what people may only view; its account can't be asked. */}
             {!canEdit && !accessPending && !inTrash && !busy && appManaged
-              ? <><span className={styles.appManaged} data-topbar-app-managed data-app-openable={pageWorkspace?.appSlug ? "true" : undefined}>{t("topBar:appManaged")}</span>
-                {pageWorkspace?.appSlug ? <button type="button" className={styles.appOpen} data-topbar-app-open
-                  onClick={() => pushRoute(`/apps/${pageWorkspace.appSlug}`)}>{t("topBar:openApp")}</button> : null}</>
+              ? <><span className={styles.appManaged} data-topbar-app-managed data-app-openable={workspaceApp ? "true" : undefined}>{t(keptByPlatformApp(pageWorkspace) ? "topBar:platformManaged" : "topBar:appManaged")}</span>
+                {workspaceApp ? <button type="button" className={styles.appOpen} data-topbar-app-open
+                  onClick={() => openWorkspaceApp(workspaceApp)}>{t(workspaceApp.platform ? "topBar:platformOpen" : "topBar:openApp")}</button> : null}</>
               : null}
             {/* A page in the trash keeps its share, link and "⋯", a full-page database's too, and no ☆ on a desktop; a wider touch screen keeps its ☆, which makes it a favorite. */}
             {readOnlyGuest ? null : <><button

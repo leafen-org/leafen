@@ -20,6 +20,7 @@ import { viewToolsInTitleRow } from "./databaseViewModel";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { viewDisplayName } from "./databaseViewShared";
 import styles from "./databaseSheet";
+import { holdsHoverStill } from "@/lib/pointerHover";
 import { DatabaseArchivedBanner, useDatabaseArchived } from "./databaseArchive";
 import { WikiViewsContext } from "./wikiViewsContext";
 import { useDatabaseChromeMarks } from "./databaseBlockRowMarks";
@@ -163,7 +164,8 @@ export function DatabaseView({
       {sourceTrashedBar}
       {archived ? <DatabaseArchivedBanner /> : null}
       {archivedBar}
-      <div
+      {/* Its rows' tools wait on the pointer's still mark it carries (pointerHover.ts). */}
+      <div ref={holdsHoverStill}
         className={styles.viewBody}
         data-view-type={snapshot.activeView.type}
         id={panelId}

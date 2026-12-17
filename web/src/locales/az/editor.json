@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Verilənlər bazası yaradıla bilmədi",
   "pasteRefused": "Bu mübadilə buferinin məzmunu çox böyükdür, çox dərin yerləşdirilib və ya dəstəklənmir. Heç nə yapışdırılmadı. Daha kiçik bir hissə kopyalayıb yenidən cəhd edin.",
+  "pasteTooLarge": "Heç nə yapışdırılmadı: bir yapışdırma ən çox {{lines}} sətir qəbul edir. Hissələrlə yapışdırın və ya fayl kimi idxal edin.",
+  "pasteLimits": "Limitlərə bax",
   "starter": {
     "getStarted": "Başla",
     "region": "Səhifə başlanğıcı",

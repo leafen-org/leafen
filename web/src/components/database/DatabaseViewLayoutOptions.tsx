@@ -15,7 +15,7 @@ import { timelineTableColumns } from "./timelineTableModel";
 import { viewShowsPageIcons } from "./CardTitleIcon";
 import { tableConfigAfterPageIcons, tableConfigAfterWrapAll, tableShowsPageIcons, tableWrapsAllColumns } from "./tablePropertyMenuModel";
 import layoutStyles from "./databaseSheet";
-import { boardGroupPropertyId, regroupedViewConfig } from "./viewLayoutDefaults";
+import { boardGroupPropertyId, regroupedViewConfig, viewHidingMadeProperties } from "./viewLayoutDefaults";
 import { isBoardValueGroupProperty } from "./boardValueGrouping";
 import { offeredGroupProperty } from "./arrangeChoices";
 import { useOpenSettingsScreen } from "./settingsScreenHead";
@@ -147,7 +147,9 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
         {initialLoad}
         <div className={layoutStyles.layoutDivider} role="separator" />
         <CardPreviewChoice label={labels.cardPreview} value={preview} properties={properties} disabled={disabled}
-          onChange={(value) => update({ coverProperty: value === defaultCardPreview(view.type) ? undefined : value })}
+          // A files property made here, from this view, stays out of the table it left behind as another layout.
+          onChange={(value, made) => { const next = { ...view, config: { ...view.config, coverProperty: value === defaultCardPreview(view.type) ? undefined : value } };
+            onUpdateView(made ? viewHidingMadeProperties(next, [value], true) : next); }}
           onCreateFilesProperty={onCreateProperty ? (name) => onCreateProperty("files", name) : undefined} />
         {choice("cardSize", labels.cardSize, size, CARD_SIZES.map((option) => ({
           value: option, label: option === "small" ? labels.small : option === "medium" ? labels.medium : labels.large,

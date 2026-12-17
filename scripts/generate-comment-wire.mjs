@@ -28,7 +28,7 @@ function options(argv) {
 
 function validate(contract) {
   if (contract?.schemaVersion !== 1 || contract?.name !== 'comment') throw new Error('comment contract must use schemaVersion 1')
-  if (!Array.isArray(contract.operations) || contract.operations.length !== 31) throw new Error('comment contract requires thirty-one operations')
+  if (!Array.isArray(contract.operations) || contract.operations.length !== 32) throw new Error('comment contract requires thirty-two operations')
   if (!Array.isArray(contract.records) || contract.records.length === 0) throw new Error('comment contract requires records')
   for (const value of Object.values(contract.bounds ?? {})) {
     if (!Number.isSafeInteger(value) || value < 1) throw new Error('comment bounds must be positive integers')

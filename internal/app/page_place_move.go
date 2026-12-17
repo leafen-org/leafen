@@ -116,12 +116,20 @@ func movePageTreeToPlace(app core.App, actorID, ownerID, workspaceID, pageID str
 	if err != nil {
 		return err
 	}
-	// The roles a teamspace's people had on a page that left it go.
-	_, err = app.DB().NewQuery(`
-		DELETE FROM {{leafen_page_teamspace_roles}} WHERE [[workspace_id]] = {:workspaceId} AND [[teamspace_id]] != (
-			SELECT [[page]].[[teamspace_id]] FROM {{leafen_pages}} AS [[page]] WHERE [[page]].[[id]] = {{leafen_page_teamspace_roles}}.[[page_id]])
-	`).Bind(dbx.Params{"workspaceId": workspaceID}).Execute()
+	_, err = app.DB().NewQuery(pageTreeSQL + pageTeamspaceRolesLeftSQL("[[tree]]")).Bind(params).Execute()
 	return err
+}
+
+// pageTeamspaceRolesLeftSQL drops the roles a teamspace's people had on the
+// pages of tree, a WITH table before it, that are no longer in that
+// teamspace, each found by its page: a move of a page reads the roles of
+// the pages it moved, where reading them by the workspace read every page's
+// roles there for each move.
+func pageTeamspaceRolesLeftSQL(tree string) string {
+	return `
+		DELETE FROM {{leafen_page_teamspace_roles}}
+		WHERE [[page_id]] IN (SELECT [[id]] FROM ` + tree + `) AND [[teamspace_id]] != (
+			SELECT [[page]].[[teamspace_id]] FROM {{leafen_pages}} AS [[page]] WHERE [[page]].[[id]] = {{leafen_page_teamspace_roles}}.[[page_id]])`
 }
 
 // unsharePrivatePage removes everyone's shares of a page moved to the top of

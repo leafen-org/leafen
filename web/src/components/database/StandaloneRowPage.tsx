@@ -7,7 +7,7 @@ import { usePageAnalyticsObservation } from "@/components/page/PageAnalyticsObse
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type { GraphOperation, GraphProperty, GraphRow } from "@/contentGraph";
-import { setDatabaseRowPageFavorite, setDatabaseRowPageLock, setDatabaseRowPageLockForMe, writeDatabaseRowPageValues } from "@/databaseRowPageApi";
+import { setDatabaseRowPageFavorite, setDatabaseRowPageLockForMe, writeDatabaseRowPageValues } from "@/databaseRowPageApi";
 import type { DatabaseRowPageNewOption, DatabaseRowPageSnapshot, DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { databaseRowCommentServiceFor } from "@/lib/commentService";
 import { copyText } from "@/lib/copyText";
@@ -26,7 +26,7 @@ import { lockForMeShownFirstIn } from "@/lib/lockForMeShownFirst";
 import { rowLockShownFirstIn, withRowLockPressed } from "@/lib/rowPageLockShownFirst";
 import type { Session } from "@/types";
 import { useHeldSignIn } from "@/lib/heldSignIn";
-import { useDatabasePageLayoutBuilder } from "./useDatabasePageLayoutBuilder";
+import { rowPreviewPages, useDatabasePageLayoutBuilder } from "./useDatabasePageLayoutBuilder";
 import { RowPageCommentsPanel } from "./RowPageCommentsPanel";
 import type { PageSuggestingControl } from "../RowMenu";
 import { useCommentLinkOpen } from "../comments/commentLinks";
@@ -58,6 +58,7 @@ import { recordRowDateCommand } from "@/lib/databaseDateCommandHistory";
 import { dependencyShiftNoticesLeave, sayDependencyShift } from "@/lib/dependencyShiftNotice";
 import { requestDatabaseTemplate } from "@/lib/databaseTemplateRequests";
 import { StandaloneRowTemplates, templateBandDatabase } from "./StandaloneRowTemplates";
+import { rowLockAsStep } from "./rowPageSteps";
 import { rowPathSourceTitle, severalSourcesRowSourceTitle, useRowPathDatabase, useStandaloneRowMenu } from "./useStandaloneRowMenu";
 import { useRowPageDockedPanel } from "./useRowPageDockedPanel";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
@@ -74,7 +75,7 @@ import { answeredUnlessAway, isServerUnreachable } from "@/lib/serverReach";
 import { readGraphAhead } from "@/lib/graphReadAhead";
 import { keepRowPage, rowPageReadLately } from "@/lib/keptRowPage";
 import { readOverMadeHere, rowPageWhileNotYetMade } from "@/lib/rowMadeHere";
-import { readRowPageWithKept, rowPageInPlaceWithKept, sendRowValues } from "@/lib/rowValuesKept";
+import { readRowPageWithKept, rowPageInPlaceWithKept, sendRowLock, sendRowValues } from "@/lib/rowValuesKept";
 import { HANDED_PAGE_READ_AFTER_MS, rowPageHandedOver } from "@/lib/rowPageHandoff";
 import { useReadAgainWhenAnswered } from "@/lib/unansweredRead";
 import { holdTypedRowValue } from "@/lib/rowValuesTyped";
@@ -83,7 +84,7 @@ import { RowPageReading } from "./RowPageReading";
 import { PageMoveKey, RowPeekAddTo } from "./RowPeekAddTo";
 import type { MovePopoverAnchor } from "../movePopoverPlacement";
 import { PageLayoutTabHolderContext } from "./pageLayoutTabEnvironment";
-import { standaloneHydratedIds, standaloneRowPages, useStandaloneSchemaReadOwner } from "./standaloneRowPages";
+import { standaloneHydratedIds, standaloneRelatedProperties, standaloneRowPages, useStandaloneSchemaReadOwner } from "./standaloneRowPages";
 
 /** The properties a row page read carries, as the row page draws them. */
 export function standaloneRowProperties(snapshot: DatabaseRowPageSnapshot): GraphProperty[] {
@@ -198,12 +199,12 @@ export function StandaloneRowPage({
     })
     .catch(async (error: unknown) => {
       if (signal?.aborted || !isCurrent()) return false;
-      // Without the server it shows as kept here, if it was (keptRowPage.ts).
+      // Without the server it shows as kept here, if it was (keptRowPage.ts), over the read of a moment ago it opened with, which lacks what was changed here since.
       const kept = await rowPageInPlaceWithKept(signIn(), rowId, error);
       if (signal?.aborted || !isCurrent()) return false;
       if (isServerUnreachable(error)) {
         setUnanswered(true);
-        if (kept) setSnapshot((current) => current ?? kept);
+        if (kept) setSnapshot((current) => current && current !== rowPageReadLately(signIn(), rowId) ? current : kept);
       } else setMissing(true);
       return false;
     }), [isCurrent, rowId, signIn]);
@@ -269,7 +270,7 @@ export function StandaloneRowPage({
     setDocumentChrome({ title, iconHref: rowFavicon, pageId: rowId });
     shownTo.current?.({ workspaceId: snapshot.workspaceId, title, inTrash: Boolean(snapshot.row.trashedAt), parentId: snapshot.row.containerPageId });
   }, [peek, rowFavicon, rowId, snapshot, valueRow]);
-  const relationRows = useStandaloneRelationRows(session, snapshot?.row.containerPageId, snapshot?.workspaceId);
+  const relationRows = useStandaloneRelationRows(session, snapshot?.row.containerPageId, snapshot?.workspaceId, rowId);
   const schemaReadOwner = useStandaloneSchemaReadOwner(properties, relationRows);
   // One read of the row's values for its page and for what shows it elsewhere
   // (the page layout builder's preview): its related databases' pages and
@@ -281,7 +282,7 @@ export function StandaloneRowPage({
     hydratedRelationTargetIds: standaloneHydratedIds(snapshot, properties, relationRows.hydratedIds),
     // The rows its read names, each in its database as a view holds it, and the row itself (standaloneRowPages.ts).
     pagesById: standaloneRowPages(snapshot, valueRow, relationRows.pagesById),
-    propsByDatabaseId: { ...relationRows.propertiesByDataSourceId, [snapshot.row.dataSourceId]: properties.map(galleryPresentationProperty) },
+    propsByDatabaseId: { ...standaloneRelatedProperties(snapshot, relationRows.propertiesByDataSourceId), [snapshot.row.dataSourceId]: properties.map(galleryPresentationProperty) },
     schemaReadOwner,
     snapshotIdentity: snapshot.snapshotIdentity,
     userId: session.user.id,
@@ -361,7 +362,7 @@ export function StandaloneRowPage({
         organization: organizationId ? { id: organizationId, name: "" } : null,
         organizationProfiles: [],
         pagesById: propertyValueContext.pagesById,
-        propertiesByDataSourceId: { ...relationRows.propertiesByDataSourceId, [snapshot.row.dataSourceId]: properties.map(galleryPresentationProperty) },
+        propertiesByDataSourceId: { ...standaloneRelatedProperties(snapshot, relationRows.propertiesByDataSourceId), [snapshot.row.dataSourceId]: properties.map(galleryPresentationProperty) },
         hydratedRelationTargetIds: propertyValueContext.hydratedRelationTargetIds,
         loadedDataSourceIds: new Set([snapshot.row.dataSourceId, ...relationRows.dataSourceIds]),
         relationPagesByDataSourceId: {},
@@ -559,12 +560,10 @@ export function StandaloneRowPage({
 
   // The lock shows at the press, for everyone or oneself, the page read again (rowPageLockShownFirst.ts, lockForMeShownFirst.ts); only a failure says so.
   async function changeLock(change: () => Promise<unknown>, failed: string, readsAgain = false) {
-    try {
-      if (await change() && readsAgain) return;
-    } catch (error) {
-      notify(heldRefusalReason(error) || failed, "error");
-    }
-    await load();
+    let done = false;
+    try { done = Boolean(await change()); } catch (error) { notify(heldRefusalReason(error) || failed, "error"); }
+    if (!done || !readsAgain) await load();
+    return done;
   }
 
   async function changeFavorite(favorite: boolean) {
@@ -586,8 +585,7 @@ export function StandaloneRowPage({
       ? () => severalSourcesRowSourceTitle(session, snapshot.row.containerPageId, snapshot.row.dataSourceId) : undefined,
     properties, propertyValueContext, editing: propertyEditing,
     // Its database's pages, read as the builder opens; this page alone until then.
-    previewRows: () => [valueRow, ...(Object.values(relationRows.pagesById) as Page[]).filter((page) => page.kind === "page"
-      && page.parentId === snapshot.row.dataSourceId && page.id !== valueRow.id && !page.archivedAt)],
+    previewRows: rowPreviewPages(valueRow, relationRows.pagesById as Readonly<Record<string, Page | undefined>>, snapshot.row.dataSourceId),
     onOpen: relationRows.load,
   } : null);
   // Its layout's tabs read their sources from its database's page, as a view of it there shows them.
@@ -605,8 +603,9 @@ export function StandaloneRowPage({
   // The page's lock, as its … menu (open across presses, so at the page's latest revision) and its bar's "Locked" change it.
   const lock = editable ? {
     locked: snapshot.row.locked, unlockedForMe: snapshot.row.unlockedForMe,
-    onLock: (locked: boolean) => changeLock(() => rowLockShownFirstIn(setSnapshot, latestSnapshot.current ?? snapshot, locked, session.user.id, () => setDatabaseRowPageLock(
-      session, rowId, { locked, expectedAuthorityRevision: (latestSnapshot.current ?? snapshot).row.authorityRevision }), load), t("toast.couldntChangePageLock"), true),
+    onLock: rowLockAsStep({ id: rowId, workspaceId: snapshot.workspaceId }, session, (locked) => changeLock(() => rowLockShownFirstIn(setSnapshot,
+      latestSnapshot.current ?? snapshot, locked, session.user.id, () => sendRowLock(session, rowId, locked, snapshot.row.containerPageId), load),
+      t("toast.couldntChangePageLock"), true)),
     onLockForMe: (unlocked: boolean) => void changeLock(() => lockForMeShownFirstIn(setSnapshot, rowId, unlocked, (input) => setDatabaseRowPageLockForMe(session, rowId, input)), t("toast.couldntChangeLockForMe")),
   } : undefined;
   // The database its template band names, not the page holding an inline one.

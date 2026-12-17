@@ -28,8 +28,9 @@ Contributing is described in [CONTRIBUTING.md](../CONTRIBUTING.md).
 Through GitHub Sponsors at
 [github.com/sponsors/leafen-org](https://github.com/sponsors/leafen-org) — the
 Sponsor button on the repository page — with an amount of your choosing, once
-or each month. Leafen runs no hosted service of its own, so sponsorship is a
-direct way to keep its development going.
+or each month. Leafen sells no hosting — your workspace runs on your own
+server, and the only service Leafen runs is the free push relay for its phone
+apps — so sponsorship is a direct way to keep its development going.
 
 ## How sponsors are thanked
 

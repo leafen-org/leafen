@@ -45,7 +45,7 @@
     "send_email": "E-mail küldése",
     "send_webhook": "Webhook küldése",
     "send_slack": "Slack-értesítés küldése…",
-    "run_app_action": "Alkalmazásművelet futtatása"
+    "run_app_action": "Bővítmény művelet futtatása"
   },
   "actionHeadings": {
     "open": "{{target}} megnyitása",
@@ -150,7 +150,7 @@
     "send_email": "e-mail küldése",
     "send_webhook": "webhook küldése",
     "send_slack": "Slack-üzenet küldése",
-    "run_app_action": "alkalmazásművelet futtatása",
+    "run_app_action": "bővítmény művelet futtatása",
     "editThisPage": "Oldal szerkesztése",
     "archivePages": "oldalak archiválása",
     "setPageIcon": "az oldalikon szerkesztése"
@@ -165,6 +165,10 @@
     "webhooks_off": "A munkaterület beállításaiban ki vannak kapcsolva az automatizálásokból származó webhookok. Kapcsold be őket, majd kapcsold be újra ezt az automatizálást.",
     "email_off": "Ez a szerver még nem küld e-mailt. A rendszergazda a Szerveradminisztráció → E-mail kézbesítés menüben állítja be a levelezést, vagy vedd ki az e-mail lépést, majd kapcsold vissza ezt.",
     "unknown": "Hiba után leállt. Nyisd meg, ellenőrizd, majd kapcsold be újra."
+  },
+  "automationPausedReasonAt": {
+    "action": "A {{number}}. művelet nem futtatható. Javítsd ki, majd kapcsold újra be az automatizálást.",
+    "delivery": "A {{number}}. művelet értesítését, e-mailjét vagy webhookját több próbálkozás után sem sikerült elküldeni. Ellenőrizd, hová megy, majd kapcsold újra be az automatizálást."
   },
   "automationSaveFailed": "Nem sikerült menteni az automatizálást",
   "automationTrigger": "Eseményindító",
@@ -915,9 +919,9 @@
   "recipientMe": "Én",
   "removeRecipient": "{{name}} eltávolítása",
   "recipientsClear": "Mindenki eltávolítása",
-  "appForAction": "Alkalmazás a(z) {{number}}. művelethez",
-  "appActionForAction": "Alkalmazásművelet a(z) {{number}}. művelethez",
-  "chooseApp": "Alkalmazás kiválasztása",
+  "appForAction": "{{number}}. művelet bővítménye",
+  "appActionForAction": "Bővítmény művelete a {{number}}. művelethez",
+  "chooseApp": "Válassz bővítményt",
   "appActionExternal": "Ez a művelet a Leafenen kívüli dolgokra is hatással lehet, például e-mailt küldhet.",
   "noCardPreview": "Nincs",
   "clearSelection": "Kijelölés törlése",
@@ -1173,7 +1177,7 @@
     "open_url": "URL megnyitása",
     "send_slack": "Slack-értesítés küldése…",
     "define_variables": "Változók definiálása",
-    "run_app_action": "Alkalmazásművelet futtatása"
+    "run_app_action": "Bővítmény művelet futtatása"
   },
   "editPropertySentence": "{{property}} beállítása erre: {{value}}",
   "editPropertyClearSentence": "{{property}} kiürítése",

@@ -35,7 +35,7 @@ import { PageTreeProvider } from "./pageTreeContext";
 import { SIDEBAR_HOME_TAB, addSidebarPreset } from "./sidebarLayoutModel";
 import { useSidebarPresetChoices } from "./useSidebarPresetChoices";
 import { openSidebarShortcut, type SidebarShortcutActions } from "./sidebarShortcutOpen";
-import { styles } from "./sidebarStyles";
+import { sidebarRowToolsWait, styles } from "./sidebarStyles";
 import { useSidebarInbox } from "./useSidebarInbox";
 import { useSidebarLayout } from "./useSidebarLayout";
 import { useSidebarTeamspaces } from "./useSidebarTeamspaces";
@@ -44,7 +44,7 @@ import { useServerProfiles } from "./useServerProfiles";
 import { useWorkspaceNumberKeys } from "./useWorkspaceNumberKeys";
 import { useWorkspaceMembershipAsk } from "./WorkspaceMembershipRequest";
 import { dropHeldWorkspaceFile, onWorkspaceCreateRequest } from "@/lib/openWorkspace";
-import { takeWorkspaceCreateRequest } from "@/lib/profileRegistry";
+import { takeWorkspaceCreateRequest } from "@/lib/startAsks";
 import { SidebarResizeHandle } from "./SidebarResizeHandle";
 import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeek, useSidebarPeek } from "./sidebarPeek";
 import peekStyles from "./SidebarPeek.module.css";
@@ -76,8 +76,8 @@ export type SidebarProps = {
   width: number;
   minWidth: number;
   maxWidth: number;
-  /** Makes a page and opens it, answering it once made. */
-  onCreatePage: (teamspaceId?: string) => Promise<Page | null> | void;
+  /** Makes a page and opens it, answering it once made; a draft goes as it is left with nothing in it (draftPageLeaving.ts). */
+  onCreatePage: (teamspaceId?: string, draft?: boolean) => Promise<Page | null> | void;
   loadDatabaseSources?: DatabaseStarterSourceLoader;
   /** Makes a page at the top of the private pages (or a teamspace's) without opening it, or last as place.atEnd asks; a database starts as one. */
   onCreateRootPage: (database: boolean, place?: AddRootPageDetails) => Promise<Page | null>;
@@ -372,7 +372,7 @@ export function Sidebar({
     onDatabase: thenClose(() => changeWorkspaceCreateOpen(true)),
   } : {
     creating: creatingPage,
-    onPage: thenClose(() => onCreatePage()),
+    onPage: thenClose(() => onCreatePage(undefined, true)),
     onDatabase: () => openAddPageWindow({ place: { kind: "private" }, mode: "database" }),
   };
   // A phone drawer's "알림과 설정", "멤버" and "휴지통" open over the drawer,
@@ -416,7 +416,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside
+      <aside ref={sidebarRowToolsWait}
       className={`${styles.sidebar} ${peekStyles.peek}`}
       data-app-sidebar="true"
       data-mobile={mobile}

@@ -9,10 +9,12 @@ import type { Session, Workspace } from "../../types";
 import styles from "./MCPAuthorizationPage.module.css";
 import { ConsentReturnPlace } from "./ConsentReturnPlace";
 import { keysFocusHolder } from "@/lib/lastPress";
+import { useAgentMessengerLine } from "@/lib/agentMessengerLine";
 import { errorField } from "@/lib/errorField";
 import { PAGES_PATH } from "@/lib/pagesEntrance";
 import { sentenceGap } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
+import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
 // A workspace's box the keys' focus is in takes the keyboard's ring (data-keys-within).
 keysFocusHolder(styles.workspace);
@@ -53,6 +55,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
   const [trusted, setTrusted] = useState(false);
   // The answer to a web agent waiting at the tunnel's address.
   const [answered, setAnswered] = useState<"allowed" | "denied" | null>(null);
+  const messengerLine = useAgentMessengerLine();
   const beginConsentRead = useReadGeneration({
     principalId: session.user.id,
     sessionToken: session.token,
@@ -254,10 +257,14 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
                   : agent ? t("mcpConsent.agentAccess") : t("mcpConsent.access")}
               </p>
             )}
+            {/* An agent's connection reaches the messenger too, where it writes in its person's name unasked. */}
+            {agent && !refusal && messengerLine ? (
+              <p className={styles.permissionNote} data-agent-messenger-line>{messengerLine}</p>
+            ) : null}
             {connectionsFull ? (
               <p className={styles.error} role="alert" data-mcp-consent-capacity="full">
                 {t("mcpConsent.connectionsFull", { limit: consent.connectionLimit })}{sentenceGap(t("mcpConsent.connectionsFull", { limit: consent.connectionLimit }))}
-                <a href="/settings?section=connections" target="_blank" rel="noopener">{t("mcpConsent.manageConnections")}</a>
+                <a href={pagesAddress("/settings?section=connections")} target="_blank" rel="noopener">{t("mcpConsent.manageConnections")}</a>
               </p>
             ) : consent.connectionLimit > 0 && connectionsLeft <= CONNECTIONS_NOTICE_LEFT ? (
               <p className={styles.permissionNote} data-mcp-consent-capacity="near">

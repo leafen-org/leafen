@@ -190,12 +190,13 @@ func (updater *Updater) RestartNow() error {
 
 // updateNow switches to the ready version, or fetches the newer one now and
 // keeps it ready, as the six-hourly look does: the band then offers the
-// restart (updateEventStaged).
+// restart (updateEventStaged). It is the person's press, so it fetches even
+// while their switch has updating off (newerRelease).
 func (updater *Updater) updateNow(ctx context.Context) error {
 	if updater.Staged() != nil {
 		return updater.RestartNow()
 	}
-	return updater.check(ctx)
+	return updater.check(ctx, true)
 }
 
 // ReadyAtStart says a version made ready earlier waits to start instead of
@@ -362,12 +363,12 @@ func (updater *Updater) atStart(dir string) {
 // names, or nil when this one is the latest, and fetches the newer one in the
 // background as the six-hourly check does.
 func (updater *Updater) checkNow(ctx context.Context) (*app.DesktopRelease, error) {
-	release, err := updater.newerRelease(ctx, &http.Client{Timeout: 30 * time.Second})
+	release, err := updater.newerRelease(ctx, &http.Client{Timeout: 30 * time.Second}, false)
 	if err != nil || release == nil {
 		return nil, err
 	}
 	go func() {
-		if err := updater.check(context.Background()); err != nil {
+		if err := updater.check(context.Background(), false); err != nil {
 			fmt.Fprintln(os.Stderr, "leafen update:", err)
 		}
 	}()
@@ -375,12 +376,12 @@ func (updater *Updater) checkNow(ctx context.Context) (*app.DesktopRelease, erro
 }
 
 // check fetches a newer version the list names and keeps it ready, one check
-// at a time: the six-hourly one, or the menu's.
-func (updater *Updater) check(ctx context.Context) error {
+// at a time: the six-hourly one, the menu's, or the band's press (`asked`).
+func (updater *Updater) check(ctx context.Context, asked bool) error {
 	updater.checking.Lock()
 	defer updater.checking.Unlock()
 	client := &http.Client{Timeout: 30 * time.Second}
-	release, err := updater.newerRelease(ctx, client)
+	release, err := updater.newerRelease(ctx, client, asked)
 	if err != nil || release == nil {
 		return err
 	}

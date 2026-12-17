@@ -116,7 +116,7 @@ func requestPasswordReset(event *core.RequestEvent) error {
 func confirmPasswordReset(event *core.RequestEvent) error {
 	input := passwordResetConfirmInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the new password.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the new password.", bodyRefusalReason("password reset", err)))
 	}
 	if strings.TrimSpace(input.Token) == "" {
 		return refuseMissingInput(event, errorCodeInvalidInput, "token", "the token at the end of the reset link.")
@@ -125,7 +125,7 @@ func confirmPasswordReset(event *core.RequestEvent) error {
 		return refuseMissingInput(event, errorCodeInvalidInput, "password", "the new password, and passwordConfirm the same.")
 	}
 	if !authPasswordAcceptable(input.Password) || input.Password != input.PasswordConfirm {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the new password.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the new password.", newPasswordProblem("password", "passwordConfirm")))
 	}
 	// Hashed before the transaction (password_outside_transaction.go).
 	password := preparePassword(event.App, "users", input.Password)
@@ -179,7 +179,7 @@ func checkPasswordReset(event *core.RequestEvent) error {
 		Token string `json:"token"`
 	}{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the reset link.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the reset link.", bodyRefusalReason("reset link", err)))
 	}
 	if strings.TrimSpace(input.Token) == "" {
 		return refuseMissingInput(event, errorCodeInvalidInput, "token", "the token at the end of the reset link.")
@@ -203,13 +203,13 @@ func checkPasswordReset(event *core.RequestEvent) error {
 func bindAuthEmail(event *core.RequestEvent) (authEmailInput, bool) {
 	input := authEmailInput{}
 	if err := event.BindBody(&input); err != nil {
-		_ = apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the email.")
+		_ = apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", bodyRefusalReason("address", err)))
 		return input, false
 	}
 	email, emailOK := normalizeEmailIdentity(input.Email)
 	input.Email = email
 	if !emailOK {
-		_ = apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the email.")
+		_ = apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the email.", accountEmailProblem))
 		return input, false
 	}
 	return input, true
@@ -259,6 +259,8 @@ func createAndDeliverAuthMessageToRecipient(event *core.RequestEvent, user *core
 			diagnosticOperation(event), "auth-message-address", errorCodeEmailDeliveryFailed, errServerAddressUnknown, diagnosticSourcePosition(1))
 		return recordAuthMessageDelivery(event.App, claim.ID, authMessageFailed, claim.Token)
 	}
+	// The mail server answers in its own time; kept after it is whether it took this one mail.
+	giveTurnsBack(event.Request)
 	outcome, err = deliverAuthMessage(
 		event.App, settings, origin, recipient, kind, language, claim.Token,
 	)

@@ -6,7 +6,6 @@ import {
   OrganizationIcon, Settings as Gear, GroupPeopleIcon, SlidersIcon, SmileIcon, TeamspaceIcon, Upload, UserGearIcon, VerifiedIcon,
   Search,
 } from "@/icons/leafen";
-import { useAppPlatformMissing } from "@/lib/appPlatformAvailability";
 import { GuideSubtitleLink } from "@/components/GuideHelp";
 import type { GuidePlace } from "@/lib/guideSections";
 import type { SettingsAccess, SettingsGroupId, SettingsSection } from "./settingsWindowModel";
@@ -28,8 +27,6 @@ const GROUP_KEYS: Record<SettingsGroupId, string> = {
 export function useSettingsLabels(touchList = false) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const { t: tc } = useTranslation("serverConsole");
-  // A phone's own server opens nothing to the outside: its 외부에서 접속 says so under its title.
-  const phoneServer = useAppPlatformMissing() === "phone";
   return {
     title: t("settingsWindowTitle"),
     close: t("common:actions.close"),
@@ -77,7 +74,7 @@ export function useSettingsLabels(touchList = false) {
         case "server-email": return tc("email.meta");
         case "server-providers": return tc("providers.meta");
         case "server-general": return tc("general.meta");
-        case "server-tunnel": return tc(phoneServer ? "tunnel.metaPhone" : "tunnel.meta");
+        case "server-tunnel": return tc("tunnel.meta");
         case "server-map": return tc("map.meta");
         case "server-updates": return tc("updates.meta");
         case "server-data": return tc("schedule.meta");

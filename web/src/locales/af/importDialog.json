@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion aanvaar nie meer hierdie verbinding se token nie. Voeg 'n nuwe een by.",
   "notionUnreachable": "Kon nie Notion bereik nie. Kyk of hierdie bediener die internet kan bereik en probeer dan weer.",
   "notionLimited": "Notion het gevra om te wag: te veel versoeke op die oomblik. Probeer oor 'n rukkie weer.",
+  "notionLimitedWithWait": "Notion het gevra om te wag: te veel versoeke vir nou.",
+  "notionBlocked": "Notion het die API-toegang van hierdie verbinding geblokkeer, en weer probeer sal dit nie oplos nie. Kontak Notion-ondersteuning.",
   "notionFailed": "Notion het nie die versoek beantwoord nie. Probeer oor 'n rukkie weer.",
   "cantScanRoots": "Kon nie Notion se topvlak-items skandeer nie",
   "fileRetryFinished": "Herprobeer van lêerkopieë is voltooi: {{copied}} gekopieer, {{skipped}} oorgeslaan.",
@@ -496,7 +498,7 @@
     "leafenCard": "Herstel ’n argief wat uit Leafen uitgevoer is",
     "subtitle": "Bring jou data na Leafen uit lêers of ander programme",
     "toolsTitle": "Voer vanaf ander gereedskap in",
-    "toolsDescription": "Programme verplaas inhoud van ander gereedskap"
+    "toolsDescription": "Bladinproppe skuif inhoud van ander gereedskap"
   },
   "kindWindow": {
     "title": "Voer {{name}} in Leafen in",
@@ -563,7 +565,16 @@
     "toolAgain": "Om weer in te voer, maak die {{name}}-kaart onder “Voer vanaf ander gereedskap in” oop.",
     "peopleKept_one": "{{count}} Notion-persoon het hul Notion-naam behou. Koppel hulle aan ’n lid in Instellings → Mense → Ingevoerde mense.",
     "peopleKept_other": "{{count}} Notion-persone het hul Notion-name behou. Koppel hulle aan lede in Instellings → Mense → Ingevoerde mense.",
-    "peopleKeptOpen": "Maak ingevoerde mense oop"
+    "peopleKeptOpen": "Maak ingevoerde mense oop",
+    "peopleNotInvited_one": "{{count}} Notion-persoon is nog nie uitgenooi nie, omdat te veel uitnodigings wag, en het hul Notion-naam behou. Sodra die uitgenooide mense aansluit, uitnodigings wat wag gekanselleer word, of ’n administrateur hul rekening skep, nooi ’n nuwe invoer hulle uit.",
+    "peopleNotInvited_other": "{{count}} Notion-mense is nog nie uitgenooi nie, omdat te veel uitnodigings wag, en het hul Notion-name behou. Sodra die uitgenooide mense aansluit, uitnodigings wat wag gekanselleer word, of ’n administrateur hul rekeninge skep, nooi ’n nuwe invoer die res van daar af uit.",
+    "peopleNotInvitedOpen": "Sien uitnodigings wat wag",
+    "peopleMailLater_one": "Die uitnodigings-e-pos van {{count}} uitgenooide Notion-persoon gaan later, om en by {{time}}. Om hulle gouer te bereik, kopieer hul uitnodigingsskakel in Instellings → Mense.",
+    "peopleMailLater_other": "Die uitnodigings-e-pos van {{count}} uitgenooide Notion-mense gaan later, op beurt, die laaste om en by {{time}}. Om hulle gouer te bereik, kopieer hul uitnodigingsskakels in Instellings → Mense.",
+    "peopleMailUnsent_one": "Geen uitnodigings-e-pos is aan {{count}} uitgenooide Notion-persoon gestuur nie. Kopieer hul uitnodigingsskakel in Instellings → Mense en gee dit deur.",
+    "peopleMailUnsent_other": "Geen uitnodigings-e-pos is aan {{count}} uitgenooide Notion-mense gestuur nie. Kopieer hul uitnodigingsskakels in Instellings → Mense en gee dit deur.",
+    "peopleInviteRefused_one": "{{count}} Notion-persoon is nie tot die werkruimte toegelaat nie, weens hierdie bediener se reëls of dié van hul organisasie. Sodra ’n administrateur dit verander, nooi ’n nuwe invoer hulle uit.",
+    "peopleInviteRefused_other": "{{count}} Notion-mense is nie tot die werkruimte toegelaat nie, weens hierdie bediener se reëls of dié van hul organisasies. Sodra ’n administrateur dit verander, nooi ’n nuwe invoer hulle uit."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "amper klaar",
     "leftAbout": "Omtrent {{time}} oor",
     "leftAlmostDone": "Amper klaar",
+    "notionWaiting": "Notion het Leafen gevra om vir eers te wag. Dit gaan om en by {{time}} vanself voort.",
+    "notionWaitingShort": "Notion het Leafen gevra om vir eers te wag. Dit gaan binnekort vanself voort.",
     "durationHours_one": "{{count}} uur",
     "durationHours_other": "{{count}} uur",
     "durationMinutes_one": "{{count}} minuut",
@@ -732,6 +745,7 @@
     "open": "Maak die ingevoerde bladsy oop",
     "failure": {
       "provider": "Notion het 'n versoek verwerp of nie daarop geantwoord nie. Probeer oor 'n rukkie weer.",
+      "providerBlocked": "Notion het die API-toegang van hierdie verbinding geblokkeer, en weer probeer sal dit nie oplos nie. Sodra Notion-ondersteuning dit oplos, probeer weer; wat reeds verskuif is, bly staan.",
       "tokenRejected": "Notion aanvaar nie meer die verbinding se token nie. Kopieer die integrasie se token weer (of skep 'n nuwe een) en koppel dit, en probeer dan weer; wat al oorgedra is, bly.",
       "connection": "Die Notion-verbinding kan nie gebruik word nie: die integrasie is verwyder of sy token het verander. Koppel dit weer en probeer dan weer.",
       "scope": "Notion het nie die verbinding toegelaat om die bladsye wat jy gekies het, te lees nie. Deel hulle weer met die integrasie en probeer dan weer.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "Skuif vanaf {{name}}",
     "stagingName": "Skuif tans vanaf {{name}}",
-    "bundleRefused": "Kon nie die bondel invoer nie. Probeer om dit weer in die app te skep.",
-    "bundleRefusedWhy": "Kon nie die bondel invoer nie — {{detail}}. Maak dit in die app reg en skep dit weer.",
-    "bundleUnreadable": "Kon nie die bundellêer lees wat die app gemaak het nie. Probeer dit weer in die app skep.",
-    "bundleNotFitting": "Leafen kan nie sommige dele van die bundel invoer wat die app gemaak het nie. Skep dit weer in die app, en as dit nie help nie, sê dit vir die app se maker.",
+    "bundleRefused": "Kon nie die bundel invoer nie. Probeer om dit weer in die inprop te skep.",
+    "bundleRefusedWhy": "Kon nie die bundel invoer nie — {{detail}}. Maak dit in die inprop reg en skep dit weer.",
+    "bundleUnreadable": "Kon nie die bundellêer lees wat die inprop gemaak het nie. Probeer om dit weer in die inprop te skep.",
+    "bundleNotFitting": "Leafen kan nie sommige dele van die bundel invoer wat die inprop gemaak het nie. Skep dit weer in die inprop, en as dit nie help nie, laat weet aan die maker van die inprop.",
     "bundleStopped": "Leafen het gestop terwyl dit die bundel ingebring het. Probeer weer.",
     "chooseRoot": "Kies die boonste bladsy om te skuif",
     "again": "Voer weer in uit die nuwe bondel",
     "againLead": "Voer die laaste plan weer uit: wat nuut is, kom in; wat in {{name}} verander het, word bygewerk; en wat jy in hierdie werkruimte verander het, bly.",
     "earlier": "Jy het al vantevore vanaf hierdie tool na hierdie werkruimte geskuif. As jy dieselfde inhoud weer skuif, gaan daardie invoer voort; enigiets anders word apart geskuif.",
     "earlierFailed": "Kon nie die inhoud laai wat vroeër vanaf hierdie instrument oorgedra is nie",
+    "driveVaults": "Obsidian-kluise in jou skyf",
+    "driveVaultsFailed": "Kon nie die kluise in jou skyf laai nie",
+    "driveVaultsUnread_one": "Kon nie {{count}} kluis in jou skyf lees nie",
+    "driveVaultsUnread_other": "Kon nie {{count}} kluise in jou skyf lees nie",
+    "driveVaultGetting": "Besig om die {{name}}-kluis uit jou skyf te haal…",
+    "driveVaultFailed": "Kon nie die {{name}}-kluis uit jou skyf kry nie. Kies dit weer om te probeer.",
     "staging": {
       "place": "Skep 'n plek om na in te voer",
       "upload": "Laai die bondel op",
       "import": "Kontroleer en voer die bondel in"
     },
     "stagingLead": "Wanneer dit klaar is, verskyn 'n konsep van wat skuif. Hierdie plek word uitgevee sodra die invoer klaar is.",
-    "findTitle": "Vind meer programme",
-    "findMore": "Programme wat van ander tools af skuif",
-    "findFirst": "Programme wat van tools soos Obsidian af skuif",
+    "findTitle": "Vind meer inproppe",
+    "findMore": "Inproppe wat inhoud uit ander gereedskap skuif",
+    "findFirst": "Inproppe wat inhoud uit gereedskap soos Obsidian skuif",
     "scanning": "Lees die {{name}}-bondel…",
     "scanContinues": "Jy kan hierdie venster sluit. Leafen hou aan om die {{name}}-bundel te lees; maak dit weer oop om te sien wat skuif.",
-    "scanFailed": "Die lees van die bondel het gestop. Stuur dit weer uit die app.",
+    "scanFailed": "Die lees van die bundel is gestaak. Stuur dit weer uit die inprop.",
     "draftLead": "Skuif alles soos dit van {{name}} gekom het. Kontroleer wat skuif en waarheen dit gaan.",
     "filesSkipped_one": "{{count}} lêer kon nie geskuif word nie.",
     "filesSkipped_other": "{{count}} lêers kon nie geskuif word nie.",
@@ -868,7 +888,7 @@
       "finish": "rond sjablone en rye se geskiedenis af"
     },
     "failure": {
-      "file": "'n Lêer van {{name}} kon nie gekopieer word nie. Probeer weer; as dit aanhou misluk, laat die lêer uit en stuur dit weer uit die app.",
+      "file": "'n Lêer van {{name}} kon nie gekopieer word nie. Probeer weer; as dit aanhou misluk, laat die lêer weg en stuur dit weer uit die inprop.",
       "people": "Die koppeling van {{name}} se mense aan lede het gestop. Probeer weer vanaf Instellings → Invoer."
     }
   },

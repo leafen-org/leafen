@@ -17,6 +17,12 @@
   min-width: 751px;
 }
 
+/* Another order or other words are being read: the rows shown are still
+   the last list's until the server answers. */
+.rows[data-pending="true"] {
+  opacity: 0.6;
+}
+
 .row {
   display: grid;
   grid-template-columns: minmax(250px, 280fr) minmax(125px, 160fr) minmax(125px, 160fr) minmax(155px, 200fr);
@@ -97,6 +103,10 @@
   gap: 10px;
   min-width: 0;
   padding: 0 12px;
+}
+
+.invitationCell {
+  grid-column: span 3;
 }
 
 /* A person's second line: their address, or what an invitation waits on. */

@@ -49,12 +49,12 @@ func deletePagePermanently(
 		}
 		input := pagePermanentDeleteInput{}
 		if err := event.BindBody(&input); err != nil {
-			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "bind")
+			return pagePermanentDeleteError(event, bodyRefusal(errPagePermanentDeleteInvalid, "permanent deletion", err), "bind")
 		}
 		input.RequestID = strings.TrimSpace(input.RequestID)
 		if pageID == "" || input.RequestID == "" ||
 			len([]rune(input.RequestID)) > maxPagePermanentDeleteRequestIDRunes {
-			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "validate")
+			return pagePermanentDeleteError(event, refuse(errPagePermanentDeleteInvalid, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, maxPagePermanentDeleteRequestIDRunes), queryPathProblem)), "validate")
 		}
 		// A page's deletion checks no revision: a database row's page, or a
 		// template's, goes for good as its row does (itemDeletedForGood).
@@ -129,7 +129,7 @@ func pagePermanentDeleteError(event *core.RequestEvent, err error, stage string)
 	switch {
 	case errors.Is(err, errPagePermanentDeleteInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodePagePermanentDeleteInvalid, "Check the permanent deletion request."
+			errorCodePagePermanentDeleteInvalid, refusalMessage("Check the permanent deletion request.", refusalReason(err))
 	case errors.Is(err, errPagePermanentDeleteNotTrashed):
 		status, code, message = http.StatusConflict,
 			errorCodePagePermanentDeleteNotTrashed, "Move the page to Trash first."

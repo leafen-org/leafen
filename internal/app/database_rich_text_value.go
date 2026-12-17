@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -62,7 +63,7 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 	unmarked := make([]graphTextSpan, len(spans))
 	for index, span := range spans {
 		if span.CommentID != "" && !validCommentIdentifier(span.CommentID) {
-			return nil, graphInputError(errorCodeGraphInvalid, "Check the formatted text value.")
+			return nil, graphContentRefused("Check the formatted text value.", fmt.Sprintf("spans[%d].commentId is %s", index, commentIdentifierProblem("a comment's ID, but it", span.CommentID)))
 		}
 		span.CommentID = ""
 		unmarked[index] = span
@@ -70,11 +71,11 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 	if valueType != graphValueTypeTitle && valueType != graphValueTypeRichText ||
 		valueType == graphValueTypeTitle && !validGraphTitleSpans(unmarked) ||
 		valueType == graphValueTypeRichText && !validGraphBlockCaption(unmarked) {
-		return nil, graphInputError(errorCodeGraphInvalid, "Check the formatted text value.")
+		return nil, graphContentRefused("Check the formatted text value.", graphValueSpansProblem(valueType, unmarked))
 	}
 	var text string
 	if json.Unmarshal(value, &text) != nil {
-		return nil, graphInputError(errorCodeGraphInvalid, "Check the formatted text value.")
+		return nil, graphContentRefused("Check the formatted text value.", "spans go with a value that is text")
 	}
 	var spelled strings.Builder
 	formatted := false

@@ -28,8 +28,7 @@
   "save": "Proksini saqlash",
   "saved": "Proksi saqlandi va hozir ishlatilmoqda",
   "loading": "Tarmoq proksisi yuklanmoqda…",
-  "managedByApp": "Bu server ish stoli ilovasining o‘ziga tegishli: uning proksisi ilova sozlamalarida, Server hisoblari → Tarmoq proksisi bo‘limida belgilanadi.",
-  "phoneServer": "Bu server telefonning o‘zidagi Leafen: u proksisiz to‘g‘ridan-to‘g‘ri tashqariga ulanadi.",
+  "managedByApp": "Bu server ish stoli ilovasining o‘ziniki: uning proksisi ilova sozlamalaridagi Bu qurilma → Tarmoq proksisi bo‘limida belgilanadi.",
   "readFailed": "Tarmoq proksisini o‘qib bo‘lmadi",
   "saveFailed": "Tarmoq proksisini saqlab bo‘lmadi"
 }

@@ -8,6 +8,7 @@
     { "goName": "fileTransferComplete", "tsName": "complete", "method": "POST", "path": "/files/uploads/{uploadId}/complete" },
     { "goName": "fileTransferDownload", "tsName": "download", "method": "GET", "path": "/files/{id}" },
     { "goName": "fileTransferIssueCapability", "tsName": "issueCapability", "method": "POST", "path": "/files/{id}/capability" },
+    { "goName": "fileTransferDriveCopy", "tsName": "driveCopy", "method": "POST", "path": "/files/{id}/drive-copy" },
     { "goName": "fileTransferDownloadCapability", "tsName": "downloadCapability", "method": "GET", "path": "/file-capabilities/{token}" },
     { "goName": "fileTransferOperationAnswerDownload", "tsName": "operationAnswerDownload", "method": "GET", "path": "/operation-answers/{token}" }
   ],
@@ -42,7 +43,11 @@
     { "goName": "errorCodeFileDownloadCapabilityInvalid", "tsName": "capabilityInvalid", "value": "LEAFEN_FILE_CAPABILITY_INVALID" },
     { "goName": "errorCodeFileDownloadCapabilityExpired", "tsName": "capabilityExpired", "value": "LEAFEN_FILE_CAPABILITY_EXPIRED" },
     { "goName": "errorCodeFileDownloadCapabilityUnavailable", "tsName": "capabilityUnavailable", "value": "LEAFEN_FILE_CAPABILITY_UNAVAILABLE" },
-    { "goName": "errorCodeFilePreviewTooLarge", "tsName": "previewTooLarge", "value": "LEAFEN_FILE_PREVIEW_TOO_LARGE" }
+    { "goName": "errorCodeFilePreviewTooLarge", "tsName": "previewTooLarge", "value": "LEAFEN_FILE_PREVIEW_TOO_LARGE" },
+    { "goName": "errorCodeFileDriveCopyUnavailable", "tsName": "driveCopyUnavailable", "value": "LEAFEN_FILE_DRIVE_COPY_UNAVAILABLE" },
+    { "goName": "errorCodeFileDriveCopyNoRoom", "tsName": "driveCopyNoRoom", "value": "LEAFEN_FILE_DRIVE_COPY_NO_ROOM" },
+    { "goName": "errorCodeFileDriveCopyRefused", "tsName": "driveCopyRefused", "value": "LEAFEN_FILE_DRIVE_COPY_REFUSED" },
+    { "goName": "errorCodeFileDriveCopyFailed", "tsName": "driveCopyFailed", "value": "LEAFEN_FILE_DRIVE_COPY_FAILED" }
   ],
   "enums": [
     {
@@ -72,7 +77,9 @@
         { "goName": "serverDiskRefusalFullAdministrator", "tsName": "fullAdministrator", "value": "disk-full-administrator" },
         { "goName": "serverDiskRefusalSmallAdministrator", "tsName": "smallAdministrator", "value": "disk-small-administrator" },
         { "goName": "serverDiskRefusalFullRailway", "tsName": "fullRailway", "value": "railway-volume-full" },
-        { "goName": "serverDiskRefusalSmallRailway", "tsName": "smallRailway", "value": "railway-volume-small" }
+        { "goName": "serverDiskRefusalSmallRailway", "tsName": "smallRailway", "value": "railway-volume-small" },
+        { "goName": "serverDiskRefusalAway", "tsName": "away", "value": "disk-away" },
+        { "goName": "serverDiskRefusalAwayAdministrator", "tsName": "awayAdministrator", "value": "disk-away-administrator" }
       ]
     }
   ],
@@ -148,6 +155,14 @@
       "fields": [
         { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
         { "goName": "ExpiresAt", "jsonName": "expiresAt", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "fileDriveCopy",
+      "tsName": "FileDriveCopy",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "WebViewLink", "jsonName": "webViewLink", "goType": "string", "tsType": "string" }
       ]
     }
   ]

@@ -14,6 +14,9 @@ import { appToastStack, useOptionalProductToast } from "@/lib/productToast";
 import { inlineSign } from "@/lib/readingDirection";
 import { publicMutationService } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
+import { errorField } from "@/lib/errorField";
+import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
+import { accessRequestMessage } from "@/lib/accessRequestMessage";
 import type { PublicMutationRole } from "@/publicMutationWire.generated";
 import { workspaceMemberRoles } from "@/workspaceMembershipWire.generated";
 import type { Session } from "@/types";
@@ -150,20 +153,28 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
         await confirmAction({ message: t("inviteMention.blockRefused"), confirmLabel: t("inviteMention.blockRefusedOk"), cancelLabel: null });
         return;
       }
+      // The addresses whose invitation to the workspace carries the message.
+      const told = new Set<string>();
       if (target === "member") {
         for (const email of emails) {
+          // The request's message is the owner's to read, its whole text on the page's invitation.
           // An owner adds (a workspace's role names a member only, as the "멤버 초대" window reads it).
           if (workspace && workspace.role !== workspaceMemberRoles.member) {
-            await api.addWorkspaceMemberByEmail(session, workspaceId, { email, role: workspaceMemberRoles.member, ...(message.trim() ? { message } : {}) }, signal);
-          } else await api.requestMemberAdd(session, workspaceId, email, signal);
+            const answer = await api.addWorkspaceMemberByEmail(session, workspaceId, { email, role: workspaceMemberRoles.member, ...(message.trim() ? { message } : {}) }, signal);
+            if (answer.invited) told.add(email);
+          } else await api.requestMemberAdd(session, workspaceId, email, signal, accessRequestMessage(message)).catch((failure) => {
+            // Someone here already has nothing asked for them, as an owner's add of them does nothing: the page is shared with them all the same.
+            if (errorField(failure, "code") !== accessRequestErrorCodes.alreadyMember) throw failure;
+          });
         }
       }
       let { state } = await publicMutationService.state(session, pageId, signal);
       for (const email of emails) {
         ({ state } = await publicMutationService.mutate(session, pageId, {
           requestId: newId(), expectedRevision: state.revision, action: "grant_permission", principalType: "email", principalId: email, role,
-          // A member's invitation carries the message already.
-          inviteMessage: target === "guest" ? message : "", notifyOnAccess: false,
+          // Said once, by the workspace's invitation where there is one: someone here already gets none, and a
+          // request's message is the owner's to read, so the page's carries it to who it is written to.
+          inviteMessage: told.has(email) ? "" : message, notifyOnAccess: false,
         }, signal));
       }
       if (signal.aborted) return;

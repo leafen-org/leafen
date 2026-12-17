@@ -270,7 +270,7 @@ func admitCommentNotificationEvent(
 	if logicalPageID == "" {
 		logicalPageID = row.PageID
 	}
-	target := "/p/" + url.PathEscape(logicalPageID) + "#comment-" + url.PathEscape(row.ID)
+	target := pagePathPrefix + url.PathEscape(logicalPageID) + "#comment-" + url.PathEscape(row.ID)
 	_, err = app.DB().Insert(notificationEventsTable, dbx.Params{
 		"id":           commentNotificationEventID(row.WorkspaceID, row.ID, row.Revision),
 		"workspace_id": row.WorkspaceID, "source_kind": "comment",

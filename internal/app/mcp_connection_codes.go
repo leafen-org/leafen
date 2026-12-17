@@ -51,11 +51,12 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 	}
 	var input mcpConnectionCodeInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, "Check the MCP connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, refusalMessage("Check the MCP connection details.", bodyRefusalReason("connection", err)))
 	}
 	input.ClientName = strings.TrimSpace(input.ClientName)
 	if input.ClientName == "" || utf8.RuneCountInString(input.ClientName) > 255 || !mcpTokenLifetimeKnown(input.ExpiresIn) {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, "Check the MCP connection details.")
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, refusalMessage("Check the MCP connection details.",
+			firstNonempty(textFieldProblem("clientName", input.ClientName, 255, true), mcpTokenLifetimeProblem)))
 	}
 	reached, err := agentConnectionWorkspaceIDs(event.App, user.Id)
 	if words, refused := agentConnectRefusalWords(err); refused {
@@ -71,6 +72,7 @@ func createMCPConnectionCode(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the connection code.", err)
 	}
+	origin = agentKeyOrigin(event.Request, origin)
 	// A public address takes agents only over HTTPS; say so before a code is made.
 	if _, err := newMCPConnectionURI(origin+mcpRoutePath, mcpConnectionCodeProbeKey); err != nil {
 		return mcpManualCompletionError(event, err)
@@ -187,6 +189,7 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the MCP connection.", err)
 	}
+	origin = agentKeyOrigin(event.Request, origin)
 	secret, err := mcpOAuthSecret(event.App)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeMCPConnectionFailed, "Couldn't create the MCP connection.", err)

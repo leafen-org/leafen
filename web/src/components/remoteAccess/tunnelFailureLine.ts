@@ -24,7 +24,6 @@ const LINES: Record<string, string> = {
   "port-taken": "serverConsole:tunnel.failureKinds.portTaken",
   certificate: "serverConsole:tunnel.failureKinds.certificate",
   "certificate-renewal": "serverConsole:tunnel.failureKinds.certificateRenewal",
-  "no-tailscale": "serverConsole:tunnel.failureKinds.noTailscale",
   "outward-off": "serverConsole:tunnel.failureKinds.outwardOff",
   "held-moved": "serverConsole:tunnel.failureKinds.heldMoved",
   "held-waiting": "serverConsole:tunnel.failureKinds.heldWaiting",

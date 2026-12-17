@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { serverUrl } from "@/lib/serverOrigin";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
 import { pageHref } from "@/lib/navigation";
+import { openInPlaceOf } from "@/lib/pagePeek";
 import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 import { pushRoute } from "@/lib/router";
 import { newId } from "@/lib/ids";
 import { restoreDatabaseRowPage } from "@/databaseRowPageApi";
 import { confirmAction } from "../ConfirmActionDialog";
 import { copyText } from "@/lib/copyText";
-import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { isLegalHoldPermanentDeleteError, restoredBeforeDeletedForever } from "@/lib/nativeTrashLifecycle";
 import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { useProductToast } from "@/lib/productToast";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
@@ -25,10 +26,14 @@ import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { readUntilServerAnswers } from "@/lib/serverReach";
 import { heldRowPathDatabase, holdRowPathDatabase, keptRowPathDatabase, rowPathDatabaseListed } from "@/lib/rowPathDatabaseHere";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
+import { noteChangeStep, takeNoticedBack } from "@/components/editor/pageChangeSteps";
+import { trashRowPageAsStep } from "./rowPageSteps";
 import type { RowPathDatabase } from "./RowPagePath";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useRowContextMenu } from "./useRowContextMenu";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
+import { askRowsTrash } from "./rowTrashAsk";
+import { createRowTrashAlong } from "./rowTrashAlong";
 
 /**
  * The inline database a page opened at its own address is in, as a piece of
@@ -118,9 +123,12 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
   const product = useProductPages();
   const { notify, dismissMessage } = useProductToast();
   const underWay = useDeletionUnderWay();
+  const latest = useRef(snapshot);
+  latest.current = snapshot;
   const [busy, setBusy] = useState(false);
   const service = useMemo(() => createDatabaseRowPageService(session, publish), [publish, session]);
   useEffect(() => () => service.dispose(), [service]);
+  const trashAlong = useMemo(() => createRowTrashAlong(session), [session]);
   // Opened beside a page that draws its database (a peek), the row leaves or
   // is archived there at the press too (lib/pageGraphStore.ts).
   const store = useOpenPageGraphStore();
@@ -159,32 +167,39 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
     }
   }
   // Archiving shows on the page at once — its banner comes or goes at the press,
-  // and its notice — and the server is written after; one it refuses puts the
+  // and its notice — and the server is written after, kept on the device for one
+  // out of reach (rowValuesKept.ts); one it refuses puts the
   // page back as it was and takes the notice away, the toast saying why.
   // "보관 취소" waits for the write, whose hold would
   // archive it again meanwhile.
-  async function setArchived(archived: boolean) {
-    const before = snapshot;
+  function setArchived(archived: boolean) {
+    const archiving = writeArchived(archived);
+    noteChangeStep(rowId, archiving, (forward) => writeArchived(forward ? archived : !archived, false), archived ? { notice: "archive" } : {});
+    return archiving;
+  }
+  async function writeArchived(archived: boolean, saying = true) {
+    const before = latest.current;
     if (before?.row.id === rowId) {
       publish({ ...before, row: { ...before.row, archivedAt: archived ? new Date().toISOString() : "", archivedBy: archived ? session.user.id : "" } });
     }
-    const release = holdRowsShown(store, withRowsArchived(new Set([rowId]), archived, session.user.id), withRowsAsDrawn(rowsDrawn(store, [rowId])));
-    const writing = writeRowPage(session, rowId, archived ? "archive" : "unarchive");
+    const drawn = rowsDrawn(store, [rowId]), release = holdRowsShown(store, withRowsArchived(new Set([rowId]), archived, session.user.id), withRowsAsDrawn(drawn));
+    const writing = writeRowPage(session, rowId, archived ? "archive" : "unarchive", { pageId: before?.row.containerPageId || rowsHolderPage(store, drawn) });
     const said = t("rowMenu:toast.archivedPage");
-    if (archived) notify(said, "success", { label: t("pageArchive:unarchive"), onClick: () => { void writing.then(() => setArchived(false), () => undefined); } });
+    if (archived && saying) notify(said, "success", { label: t("pageArchive:unarchive"),
+      onClick: () => { void writing.then(() => takeNoticedBack("archive", rowId, () => writeArchived(false)), () => undefined); } });
     try {
-      await writing;
-      release();
-    } catch {
+      release(await writing === "kept" ? "kept" : false);
+    } catch (error) {
       release(true);
       if (before?.row.id === rowId) publish(before);
       if (archived) dismissMessage(said);
-      notify(t(archived ? "rowMenu:toast.couldntArchivePage" : "rowMenu:toast.couldntUnarchivePage"), "error");
+      notify(heldRefusalReason(error) || t(archived ? "rowMenu:toast.couldntArchivePage" : "rowMenu:toast.couldntUnarchivePage"), "error");
       return false;
     }
     void service.refresh(rowId).catch(() => {});
     return true;
   }
+  const trashRefused = (error: unknown) => notify(heldRefusalReason(error) || t("rowMenu:toast.couldntRestorePage"), "error");
   const menu = useRowContextMenu({
     analytics: snapshot ? { workspaceId, pageId: snapshot.row.containerPageId, service: analyticsService, session, docked } : undefined,
     busy,
@@ -197,12 +212,18 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
     notifications: () => notifications,
     onArchive: readOnly || !archives ? undefined : async (_, archived) => { await setArchived(archived); },
     onOpenMode: () => undefined,
+    // What its "휴지통으로 이동" asks by is read as the menu opens.
+    onWarm: () => { if (!readOnly) trashAlong.readAhead(snapshot?.row); },
     onCopyLink: async () => {
       if (await copyText(serverUrl(pageHref(rowId)))) notify(t("rowMenu:toast.copiedLink"), "success");
       else notify(t("rowMenu:toast.couldntCopyLink"), "error");
     },
     onFavorite: (_, favorite) => onFavorite(favorite),
-    onDuplicate: async () => { await run(() => service.duplicate(rowId), null, t("rowMenu:toast.couldntDuplicatePage")); },
+    // The page goes to its copy, whole or in its peek.
+    onDuplicate: async () => { await run(async () => {
+      const copy = await service.duplicate(rowId);
+      if (copy) openInPlaceOf(rowId, copy.rowId);
+    }, null, t("rowMenu:toast.couldntDuplicatePage")); },
     onMove: async (_, target, accepted) => {
       await run(() => service.move(rowId, { kind: target.kind ?? "database", id: target.id }, accepted),
         t("pageTreeItem:movedPage"), (error) => moveRefusalWords(error, t("pageTreeItem:couldntMovePage")));
@@ -211,25 +232,20 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
     // The page leaves at the press, as a page sent to the trash does, said so at
     // once ("휴지통으로 이동됨 · 복원하기"), its write going on past it; one the server
     // refuses opens again, the notice gone and the toast saying why. Kept for a
-    // server out of reach (rowTrashKept.ts), it stays gone.
+    // server out of reach (rowTrashKept.ts), it stays gone. One taking sub-items
+    // with it asks first, as from its database (rowTrashAsk.ts); kept, the page
+    // stays as it was.
     onTrash: async () => {
+      if (!await askRowsTrash(t, 1, await trashAlong.of(snapshot?.row))) return;
       // Gone from the page beside it in the drawing that closes it (holdRowsShown).
-      const drawn = rowsDrawn(store, [rowId]), release = holdRowsGone(store, drawn, false, true);
+      const drawn = rowsDrawn(store, [rowId], true), release = holdRowsGone(store, drawn, false, true);
       const place = { pageId: snapshot?.row.containerPageId || rowsHolderPage(store, drawn), drawn };
-      onLeave();
-      const trashing = writeRowPage(session, rowId, "trash", place);
-      const said = t("rowMenu:toast.movedToTrash");
+      const trashing = writeRowPage(session, rowId, "trash", place), said = t("rowMenu:toast.movedToTrash");
       // "복원하기" puts it back where it was drawn, at the press — once the
       // trash is written, whose hold would take it out again meanwhile.
-      notify(said, "success", { label: t("rowMenu:trashDatabase.restore"), onClick: () => {
-        void trashing.then(() => {
-          const back = holdRowsGone(store, drawn, true);
-          return writeRowPage(session, rowId, "restore", place).then((done) => back(done === "kept" ? "kept" : false), (error: unknown) => {
-            back(true);
-            notify(heldRefusalReason(error) || t("rowMenu:toast.couldntRestorePage"), "error");
-          });
-        }, () => undefined);
-      } });
+      const restore = trashRowPageAsStep({ session, rowId, store, place, refused: trashRefused }, trashing);
+      onLeave();
+      notify(said, "success", { label: t("rowMenu:trashDatabase.restore"), onClick: restore });
       try {
         release(await trashing === "kept" ? "kept" : false);
       } catch (error) {
@@ -271,7 +287,10 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
         onLeave();
         return true;
       } catch (error) {
-        notify(t(isLegalHoldPermanentDeleteError(error) ? "rowMenu:toast.legalHoldKeepsPage" : "rowMenu:toast.couldntDeletePageForever"), "error");
+        notify(t(isLegalHoldPermanentDeleteError(error) ? "rowMenu:toast.legalHoldKeepsPage"
+          : restoredBeforeDeletedForever(error) ? "trashView:toast.restoredMeanwhile" : "rowMenu:toast.couldntDeletePageForever"), "error");
+        // Restored elsewhere since its banner was drawn: the page is read again, which takes the banner away.
+        if (restoredBeforeDeletedForever(error)) void service.refresh(rowId).catch(() => {});
         return false;
       } finally {
         setBusy(false);

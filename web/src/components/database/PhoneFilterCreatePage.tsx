@@ -1,7 +1,7 @@
 import { Plus } from "@/icons/leafen";
 import type { Page } from "@/lib/types";
 import { PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet";
-import { RelationCreateWords } from "./PropertyRelationCellView";
+import { RelationCreateWords } from "./RelationCreateWords";
 import styles from "./DatabasePhoneFilterValues.module.css";
 
 /**

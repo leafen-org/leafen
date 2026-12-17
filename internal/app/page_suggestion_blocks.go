@@ -30,7 +30,7 @@ const graphBlockSuggestionKey = "suggestionId"
 func withGraphBlockSuggestion(content json.RawMessage, suggestionID string) (json.RawMessage, error) {
 	object := map[string]any{}
 	if err := json.Unmarshal(content, &object); err != nil || object == nil {
-		return nil, graphInputError(errorCodeGraphInvalid, "Check the content structure.")
+		return nil, graphContentRefused("Check the content structure.", "content is a JSON object, {} for none")
 	}
 	_, alone := object[graphBlockSuggestionAloneKey]
 	if _, present := object[graphBlockSuggestionKey]; !present && !alone && suggestionID == "" {

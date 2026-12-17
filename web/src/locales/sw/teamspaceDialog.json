@@ -52,6 +52,7 @@
     "left": "Umeondoka kwenye nafasi ya timu",
     "joinedName": "Umejiunga na {{name}}",
     "leftName": "Umeondoka kwenye {{name}}",
+    "leftKeptByGroups": "Bado uko katika {{name}} kupitia vikundi {{groupNames}}.",
     "duplicated": "Nafasi ya timu imenakiliwa"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Kila mtu katika nafasi ya kazi yuko katika nafasi yake ya timu chaguo-msingi, kwa hivyo hakuna anayeweza kuondolewa kutoka humo.",
     "lastOwner": "Nafasi ya timu inahitaji angalau mmiliki mmoja. Kwanza mfanye mtu mwingine kuwa mmiliki.",
     "defaultRequired": "Nafasi ya kazi lazima ibakie na angalau nafasi moja ya timu chaguo-msingi.",
-    "conflict": "Nafasi ya timu ilibadilika katika kipindi hicho. Iangalie na ujaribu tena."
+    "conflict": "Nafasi ya timu ilibadilika katika kipindi hicho. Iangalie na ujaribu tena.",
+    "membersDenied": "Huwezi kubadilisha wanachama wa nafasi hii ya timu. Muulize mmoja wa wamiliki wake.",
+    "archiveDenied": "Ni wamiliki wa nafasi hii ya timu pekee wanaoweza kuihifadhi kwenye kumbukumbu au kuirejesha. Muulize mmoja wao.",
+    "defaultDenied": "Mmiliki wa nafasi ya kazi anayeimiliki nafasi hii ya timu pekee ndiye anayeweza kuifanya kuwa nafasi ya timu chaguo-msingi.",
+    "accessDenied": "Ni wamiliki wa nafasi hii ya timu pekee wanaoweza kubadilisha kiwango cha ufikiaji. Mwombe mmoja wao.",
+    "settingsDenied": "Huwezi kubadilisha mipangilio ya nafasi hii ya timu au kuifuta. Mwombe mmoja wa wamiliki wake.",
+    "joinDenied": "Huwezi kujiunga moja kwa moja na nafasi hii ya timu. Mwombe mmoja wa wamiliki wake.",
+    "requestDenied": "Nafasi hii ya timu haipokei maombi ya kujiunga.",
+    "leaveDenied": "Uko katika nafasi hii ya timu kupitia kikundi, kwa hivyo huwezi kuondoka."
   },
   "memberList": {
     "search": "Tafuta wanachama",

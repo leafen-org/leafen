@@ -86,7 +86,7 @@ export function WorkspaceAgentKeys({ session, workspace }: { session: Session; w
                   </td>
                 </tr>
                 {/* An MCP token's key is made again on its page; an agent's or an OAuth connection's by connecting again. */}
-                <KeyRefusalTableRow refusal={key.keyRefusal} next={key.agent || key.oauth ? "connect" : "page"} workspaces={workspace.name} columns={6} />
+                <KeyRefusalTableRow refusal={key.keyRefusal} next={key.agent || key.oauth ? "connect" : "page"} workspaces={workspace.name} columns={6} inServices />
                 <TableRowNotice text={rowNotice(key.id)} columns={6} />
               </Fragment>
             ))}

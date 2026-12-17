@@ -66,6 +66,10 @@ func addServerDomainRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, errServerDomainInvalid, "domain-bind")
 	}
+	// A request without what it needs is told which (internal/app/api_missing_input.go).
+	if strings.TrimSpace(input.Domain) == "" {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeSSODomainInvalid, "domain", "the domain name to add, such as example.com.")
+	}
 	domain, err := leafen.NormalizeOrganizationDomain(input.Domain)
 	if err != nil {
 		return ssoAPIError(event, errServerDomainInvalid, "domain-normalize")
@@ -128,6 +132,8 @@ func verifyServerDomainRoute(event *core.RequestEvent) error {
 		return event.JSON(http.StatusOK, serverDomainResponse(stored))
 	}
 	now := time.Now().UTC().UnixMilli()
+	// The domain's name servers answer in their own time; kept after it is the one domain.
+	leafen.GiveTurnsBack(event.Request)
 	code, found := checkDomainChallenge(event.Request.Context(), domain, stored.Challenge)
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if code != "" {

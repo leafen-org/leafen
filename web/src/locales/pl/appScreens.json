@@ -56,11 +56,24 @@
       "no-such-request": "nie ma takiego wniosku",
       "only-its-approver-decides-it": "decyduje tylko osoba zatwierdzająca",
       "it-was-already-decided": "decyzja już zapadła"
-    }
+    },
+    "showMore": "Pokaż więcej",
+    "seeDecided": "Zobacz rozstrzygnięte wnioski w bazie „Wnioski o zatwierdzenie”"
   },
   "mail": {
     "title": "Poczta",
     "inbox": "Odebrane",
+    "folder": "Folder",
+    "folders": {
+      "flagged": "Z gwiazdką",
+      "important": "Ważne",
+      "sent": "Wysłane",
+      "drafts": "Szkice",
+      "all": "Cała poczta",
+      "archive": "Archiwum",
+      "junk": "Spam",
+      "trash": "Kosz"
+    },
     "compose": "Nowa wiadomość",
     "refresh": "Odśwież",
     "account": "Przełącz konto",
@@ -88,15 +101,18 @@
     "subject": "Temat",
     "body": "Treść",
     "from": "Od",
+    "toWho": "Do: {{names}}",
     "toLine": "Do",
     "ccLine": "DW",
     "noSubject": "(bez tematu)",
     "empty": "Twoja skrzynka odbiorcza jest pusta.",
+    "emptyFolder": "W tym folderze nie ma wiadomości.",
     "pick": "Wybierz wiadomość do przeczytania.",
-    "tooLong": "Ta wiadomość przekracza limit {{limit}} KB, jaki ta aplikacja może wysłać naraz. Skróć ją lub wyślij w częściach.",
+    "tooLong": "Ta wiadomość przekracza limit {{limit}} KB, jaki ta wtyczka wysyła jednorazowo. Skróć ją lub wyślij w częściach.",
     "nearlyLong": "Ta wiadomość ma {{kb}} KB i jest blisko limitu {{limit}} KB, jaki ta aplikacja może wysłać naraz.",
     "loading": "Ładowanie…",
     "sent": "Wysłano.",
+    "notKept": "Nie udało się zapisać kopii w folderze Wysłane.",
     "sending": "Wysyłanie…",
     "attachments": "Załączniki",
     "truncated": "Wiadomość jest duża; wyświetlany jest tylko jej początek.",
@@ -104,9 +120,13 @@
     "total_few": "Najnowsza z {{count}}",
     "total_many": "Najnowsza z {{count}}",
     "total_other": "Najnowsza z {{count}}",
+    "unopenable_one": "Nie można otworzyć tutaj {{count}} folderu z powodu jego nazwy — zmień jego nazwę w programie pocztowym, aby go zobaczyć",
+    "unopenable_few": "Nie można otworzyć tutaj {{count}} folderów z powodu ich nazw — zmień ich nazwy w programie pocztowym, aby je zobaczyć",
+    "unopenable_many": "Nie można otworzyć tutaj {{count}} folderów z powodu ich nazw — zmień ich nazwy w programie pocztowym, aby je zobaczyć",
+    "unopenable_other": "Nie można otworzyć tutaj {{count}} folderu z powodu jego nazwy — zmień jego nazwę w programie pocztowym, aby go zobaczyć",
     "unread": "Nieprzeczytane",
     "attachment": "Ma załączniki",
-    "off": "Możesz połączyć się, gdy administrator włączy w ustawieniach aplikacji opcję „Zezwalaj użytkownikom na udostępnianie tej aplikacji danych konta”.",
+    "off": "Możesz połączyć się dopiero, gdy administrator włączy w ustawieniach wtyczki opcję „Pozwól użytkownikom przekazywać tej wtyczce dane logowania”.",
     "connectTitle": "Poczta firmowa",
     "connectLead": "Wpisz w oknie Leafen swoje konto na serwerze poczty organizacji: Leafen przechowuje je zaszyfrowane i używa wyłącznie do odczytywania i wysyłania Twojej poczty. Ta aplikacja nigdy go nie widzi.",
     "connect": "Połącz konto poczty",
@@ -118,7 +138,8 @@
       "server": "Serwer poczty odpowiedział nieoczekiwanie. Spróbuj ponownie za chwilę.",
       "input": "Sprawdź odbiorców i temat.",
       "recipients": "Serwer poczty nie przyjął odbiorcy. Sprawdź adresy lub wyślij wiadomość w częściach, jeśli ogranicza liczbę osób, do których dociera jedna wiadomość.",
-      "declined": "Nie wysłano."
+      "declined": "Nie wysłano.",
+      "folder": "Nie udało się otworzyć tego folderu — mógł zostać zmieniony lub usunięty. Zamiast niego wyświetlana jest skrzynka odbiorcza."
     }
   },
   "vault": {
@@ -153,7 +174,7 @@
     "resetWarning": "Wszystko w sejfie zostanie bezpowrotnie usunięte. Użyj tej opcji tylko wtedy, gdy zapomnisz hasła głównego.",
     "resetConfirm": "Usuń",
     "keep": "Zachowaj",
-    "footnote": "Jeśli aplikacje Bitwarden nie mogą się połączyć, opcja „Otwórz bez logowania” musi być włączona w sekcji Administracja serwera → Katalog aplikacji → Użycie sejfu. Administrator serwera może ją włączyć.",
+    "footnote": "Jeśli aplikacje Bitwarden nie mogą się połączyć, opcja „Otwórz bez logowania” musi być włączona w sekcji Administracja serwerem → Aplikacje → Zainstalowane → Użycie sejfu. Administrator serwera może ją włączyć.",
     "loading": "Ładowanie…",
     "noOrganization": "Sejf jest używany w organizacji; otwórz go z poziomu jednej z jej przestrzeni roboczych.",
     "shared": "Współdzielone sejfy",
@@ -212,7 +233,7 @@
       "that-email-has-a-vault-here-choose-another": "ten adres e-mail ma tutaj sejf; wybierz inny",
       "that-email-is-someone-else-s-in-leafen-use-your": "ten adres e-mail należy do kogoś innego w Leafen; użyj własnego",
       "you-have-no-vault-here": "nie masz tutaj sejfu",
-      "open-the-vault-app-in-an-organization": "otwórz aplikację Sejf w organizacji",
+      "open-the-vault-app-in-an-organization": "Otwórz wtyczkę Sejf w organizacji",
       "only-the-organization-s-owners-and-people-admins": "tylko właściciele organizacji i administratorzy osób widzą jej udostępnione sejfy",
       "make-your-vault-from-your-bitwarden-app-first": "najpierw utwórz sejf w aplikacji Bitwarden",
       "that-shared-vault-isn-t-here": "tego udostępnionego sejfu tu nie ma",
@@ -222,14 +243,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "zbyt wiele osób, by je śledzić, gdy ktoś czeka; zajmie się nimi harmonogram",
       "the-organization-s-groups-couldn-t-be-read": "nie udało się odczytać grup organizacji",
       "the-groups-people-couldn-t-be-read": "nie udało się odczytać osób w grupach",
-      "the-app-s-people-couldn-t-be-read": "nie udało się odczytać osób aplikacji"
+      "the-app-s-people-couldn-t-be-read": "nie udało się odczytać osób wtyczki"
     }
   },
   "web-clip": {
     "title": "Klipy internetowe",
     "lead": "Strony internetowe przysyłane przez program do klipowania są zapisywane jako strony w twojej bazie „Klipy internetowe”. Ponowne wysłanie tego samego adresu tworzy nową stronę.",
     "connect": "Połącz program",
-    "stepPassword": "Utwórz hasło dla tej aplikacji w sekcji „Hasła aplikacji” na stronie Aplikacje w Leafen.",
+    "stepPassword": "Utwórz hasło dla tej wtyczki w sekcji „Hasła aplikacji” na stronie „Wtyczki stron” w Leafen.",
     "openApps": "Utwórz hasło aplikacji",
     "stepAddress": "Wpisz to jako adres webhooka programu do klipowania.",
     "stepHeader": "Dodaj to jako nagłówek Authorization, a w miejscu <app password> wpisz utworzone hasło.",
@@ -329,7 +350,7 @@
     "obsidianSteps": {
       "item1": "Zainstaluj Remotely Save z wtyczek społeczności Obsidiana i wybierz WebDAV jako usługę zdalną.",
       "item2": "W polu adresu serwera wpisz poniższy adres, w polach nazwy użytkownika i hasła podaj dane hasła aplikacji, jako typ uwierzytelniania ustaw basic, a w polu głębokości (depth) wybierz „obsługuje tylko głębokość 1”.",
-      "item3": "Sprawdź połączenie i synchronizację: w „Moich plikach” pojawi się folder o nazwie skarbca. Agenci znajdują i czytają jego notatki za pomocą narzędzi tej aplikacji."
+      "item3": "Sprawdź połączenie i zsynchronizuj: w „Moich plikach” pojawi się folder o nazwie skarbca. Agenci znajdą i odczytają jego notatki za pomocą narzędzi tej wtyczki."
     },
     "rcloneTitle": "rclone",
     "rclone": "Ustaw dostawcę (vendor) zdalnego połączenia WebDAV na rclone. Leafen zachowuje czasy plików, więc synchronizacja przenosi tylko pliki, które się zmieniły."
@@ -407,7 +428,9 @@
     "markdownLead": "W przypadku skarbca Obsidian spakuj folder skarbca do ZIP i wybierz go. W innych narzędziach wyeksportuj notatki jako Markdown (Bear: Eksportuj notatki › Markdown lub TextBundle; Joplin: Eksportuj › MD; Craft: Eksportuj › Markdown; Roam: Eksportuj wszystko › Markdown), spakuj folder do ZIP i wybierz go.",
     "markdownReading": "Odczytywanie notatek… {{done}} z {{total}}",
     "markdownAgain": "Ten eksport był już tu przenoszony: wejdzie tylko to, co zmieniło się od tego czasu.",
+    "obsidianAgain": "Ten skarbiec był już tu wcześniej przenoszony: trafi tu tylko to, co zmieniło się od tamtej pory.",
     "noMarkdown": "W tym pliku ZIP nie ma notatek Markdown (.md).",
+    "vaultNoNotes": "Nie ma w nim żadnych notatek.",
     "lossSameName": "Notatki o tej samej nazwie",
     "lossSameNameWhy": "[[Linki]] prowadzą do najbliższej notatki",
     "lossFrontMatter": "Metadane",
@@ -433,6 +456,20 @@
     "lossExcalidraw": "Rysunki Excalidraw",
     "lossExcalidrawWhy": "Zachowane jako pliki",
     "lossRoamRefWhy": "Nie przeniesiono",
+    "lossDriveUnread": "Pliki, których dysk nie mógł odczytać",
+    "lossDriveUnreadMore_one": "{{names}} i jeszcze {{count}}",
+    "lossDriveUnreadMore_few": "{{names}} i jeszcze {{count}}",
+    "lossDriveUnreadMore_many": "{{names}} i jeszcze {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} i jeszcze {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "Link [[link]] prowadzi do najbliższej z nich",
+      "lossFrontMatterWhy": "Zachowane jako tabela na górze strony, a nie jako właściwości",
+      "lossQuery": "Zapytania Dataview i Tasks",
+      "lossFoldWhy": "Callouty są otwarte",
+      "lossAnchor": "Linki do nagłówka lub bloku",
+      "lossBrokenLink": "Linki do notatek lub plików spoza skarbca",
+      "lossTagsWhy": "Zachowane jako tekst, a nie jako wybór wielokrotny"
+    },
     "siyuanPick": "Prześlij notatniki SiYuan (.zip)",
     "siyuanLead": "Spakuj folder data przestrzeni roboczej (SiYuan › Ustawienia › Informacje pokazuje, gdzie się znajduje) lub wybierz w notatniku Eksportuj › SiYuan .sy.zip. Każdy notatnik stanie się stroną, a jego dokumenty znajdą się pod nią.",
     "siyuanReading": "Odczytywanie dokumentów… {{done}} z {{total}}",
@@ -473,7 +510,7 @@
     "disconnect": "Rozłącz",
     "connected": "Połączono przy użyciu adresu e-mail i tokena API.",
     "notConnected": "Połącz konto, podając adres e-mail i token API.",
-    "credentialsOff": "Administrator musi najpierw zezwolić na łączenie kont z tą aplikacją (ustawienia aplikacji w sekcji Administracja serwera → Katalog aplikacji).",
+    "credentialsOff": "Administrator musi najpierw zezwolić użytkownikom na łączenie kont z tą wtyczką (ustawienia wtyczki: Administracja serwerem → Aplikacje → Zainstalowane).",
     "credentialsMissing": "Najpierw połącz konto Confluence.",
     "load": "Pokaż przestrzenie",
     "loadingSpaces": "Odczytywanie przestrzeni witryny…",
@@ -517,6 +554,7 @@
     "noIndex": "To nie jest eksport HTML z Confluence: brak pliku index.html.",
     "notZip": "Ten plik nie jest plikiem ZIP.",
     "failed": "Nie udało się odczytać eksportu: {{reason}}",
+    "vaultFailed": "Nie udało się odczytać skarbca: {{reason}}",
     "again": "To już było przenoszone: trafi tylko to, co zmieniło się od tego czasu.",
     "space": "Przestrzeń Confluence",
     "expand": "Rozwiń",
@@ -599,7 +637,7 @@
   },
   "team-quiz": {
     "title": "Quiz zespołowy",
-    "lead": "Zagraj, odpowiadając na pytania, które Twój zespół dodaje do „Pytania quizowe” w obszarze roboczym aplikacji.",
+    "lead": "Zagraj z pytaniami, które Twój zespół dodaje do „Pytań quizu” w obszarze roboczym wtyczki.",
     "example": "Przykład",
     "table": "Stół {{n}}",
     "name": "Nazwa",
@@ -620,7 +658,7 @@
     "points_many": "{{count}} punktów",
     "points_other": "{{count}} punktu",
     "invite": "Link gościa",
-    "inviteFail": "Administrator musi najpierw włączyć gości w tej aplikacji.",
+    "inviteFail": "Administrator musi najpierw włączyć gości dla tej wtyczki.",
     "noQuestions": "Nie ma jeszcze pytań: dodaj je w sekcji „Pytania quizu”, podając cztery odpowiedzi i numer prawidłowej.",
     "lost": "Rozłączono. Usiądź ponownie.",
     "guest": "Gość",
@@ -656,7 +694,15 @@
     "downloadFailed": "Nie udało się pobrać",
     "openElsewhere": "Inne pliki otwiera się z ich stron: to okno edytuje tylko plik otwarty tutaj.",
     "newElsewhere": "Nowe dokumenty tworzy się w Bibliotece Leafen → Dokumenty za pomocą „Nowy dokument”: to okno edytuje plik otwarty tutaj.",
-    "exportElsewhere": "Nie można stąd eksportować do innych formatów. Pobierz plik z jego strony lub wydrukuj go, aby zachować go w formacie PDF."
+    "exportElsewhere": "Nie można stąd eksportować do innych formatów. Pobierz plik z jego strony lub wydrukuj go, aby zachować go w formacie PDF.",
+    "keepTitle": "Formatowanie tylko części komórki nie zostanie zapisane",
+    "keepBody": "Niektóre komórki w tym pliku mają formatowanie zastosowane tylko do części tekstu, np. pogrubionych, podkreślonych lub kolorowych słów. Ten edytor nie może go zachować: po zapisaniu tutaj ten tekst otrzyma formatowanie komórki.",
+    "keepBodyCells": "Zmieniono komórki, których tekst miał formatowanie tylko na części, np. pogrubione, podkreślone lub kolorowe słowa ({{cells}}). Ten edytor nie może zachować tego formatowania: po zapisaniu ich tekst otrzyma formatowanie komórki. Wszystkie pozostałe komórki zachowają swoje formatowanie.",
+    "keepCopy": "Zapisz jako kopię",
+    "keepCopyHint": "Oryginał pozostaje bez zmian; Twoje zmiany trafią do nowego pliku bezpośrednio pod nim.",
+    "keepOriginal": "Zapisz, zastępując oryginał",
+    "keepOriginalHint": "To formatowanie zostanie utracone. Bieżąca wersja pliku pozostanie w historii wersji.",
+    "keepCancel": "Nie zapisuj"
   },
   "outsideAddress": {
     "administrator": "Włącz Tailscale (bezpłatny publiczny adres) w sekcji Administracja serwera → Dostęp z zewnątrz: Leafen otrzyma adres https, a ten adres zmieni się na niego.",
@@ -671,5 +717,17 @@
       "hangul": "Plik jest uszkodzony lub nie jest dokumentem Hangul."
     },
     "next": "Pobierz go, aby otworzyć w innej aplikacji."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Dane tej wtyczki nie są jeszcze gotowe.",
+      "no_column": "W danych tej wtyczki brakuje kolumny, której szuka wtyczka.",
+      "no_option": "W danych tej wtyczki brakuje opcji, której szuka wtyczka.",
+      "closed": "Połączenie z Leafen zostało zamknięte.",
+      "no_answer": "Leafen nie odpowiedział."
+    },
+    "other": "Nie udało się tego zrobić.",
+    "next": "Spróbuj ponownie. Jeśli problem będzie się powtarzał, powiadom administratora serwera.",
+    "again": "Spróbuj ponownie"
   }
 }

@@ -1,0 +1,101 @@
+package account
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+// AddressInvitation is a service's own invitation as Checks.InviteAddress
+// takes it: to one address, or — with no Email — a link whoever holds may use. Where
+// the server's sign-up is closed it still lets its person make an account,
+// as the documents' invitations do.
+type AddressInvitation struct {
+	// Service is the service's name, as it registered (its Service.Name).
+	Service string
+	// ID names the invitation in the service's own records: what the service
+	// is asked of later (Invitations.Waits), and what one invitation's link
+	// is kept under. An ID stays with its address; an invitation made anew,
+	// or to another address, has another ID.
+	ID string
+	// Email is the address the invitation is for: only that address makes an
+	// account with it, or the account that holds it takes it. "" is a link
+	// many may use, which proves no address.
+	Email string
+	// By is the account that sends the invitation, or made or last turned on
+	// the link: the first screen names who sent one to an address, and the
+	// server's administrator sees whose invitation let an account in.
+	By string
+	// ByOwner is true where By lets people into what the invitation is to as
+	// one who runs it, on their own say — a messenger workspace's owner or
+	// administrator inviting to it, whom nobody approves —, not as anyone
+	// may share something: its mail goes at the pace a workspace's owner's
+	// invitations into it go, not at anyone's. The service says so only of
+	// an invitation its own rules let By make unasked.
+	ByOwner bool
+	// To is what the invitation is to, as people of the service call it — a
+	// messenger workspace's name, a folder's — for the first screen to say.
+	// "" says the service alone.
+	To string
+	// Next is the service's place the invitation leads to once its person is
+	// in: a path under the service's own, with its query. "" is the
+	// service's first screen.
+	Next string
+	// Lifetime is how long the link works from when it is first made; 0 is
+	// InvitationLifetime. The service may end an invitation sooner, by what
+	// Waits says.
+	Lifetime time.Duration
+}
+
+// InvitationLifetime is how long an invitation's link works where the
+// service gives no time of its own: as long as the documents' own.
+const InvitationLifetime = 7 * 24 * time.Hour
+
+// ErrInvitedAddress says an invitation's Email can't be an address.
+var ErrInvitedAddress = errors.New("the invitation's address is no mail address")
+
+// Invitations is what a service is asked and told about the invitations it
+// made links for (Checks.InviteAddress). A service that makes none leaves it
+// empty, and InviteAddress refuses it.
+type Invitations struct {
+	// Waits is asked each time a link is opened or used: whether the
+	// invitation still lets someone in — neither taken, withdrawn nor turned
+	// off, its own time and count not run out. Only the service knows, so
+	// nobody is let in by an invitation it doesn't answer for: one it
+	// doesn't know is false, and an error, or no answer within a few
+	// seconds, lets no one in for now. It is asked outside any of the
+	// server's writes, and answers from the service's own records.
+	Waits func(ctx context.Context, id string) (bool, error)
+	// Arrived is told who came by an invitation that waited, just before
+	// they go on to its place (AddressInvitation.Next): the service lets them in to
+	// what it was to, or asks them there first. The server found the link in
+	// the person's hand and, for an invitation to an address, the address
+	// theirs or given them by it; the service need not check either again.
+	// It may be told the same person again, when they open the link once
+	// more, and gives the same result. A failure is recorded, and the person
+	// goes on to the place all the same, where opening the link again tells
+	// it once more.
+	//
+	// Someone who came another way — an invited address signing in by the
+	// server's sign-in provider, without the link — isn't told of: the
+	// service finds them by the address (Checks.AccountByEmail).
+	Arrived func(ctx context.Context, arrival Arrival) error
+}
+
+// Arrival is someone who came by an invitation.
+type Arrival struct {
+	// ID is the invitation's, as the service gave it.
+	ID string
+	// UserID is the account that came by it.
+	UserID string
+	// New is true when the invitation made the account, and false for one
+	// that was here already and opened the link signed in.
+	New bool
+	// Company is true for one of the company's own, as far as the server
+	// knows them as they come: an address proven theirs is on its verified
+	// domains, or anyone may sign up here. A service that keeps outsiders
+	// apart takes a new account without it for a guest. One who came by a
+	// link copied from a screen has proven no address by it, so it is false
+	// for them whatever address the link named.
+	Company bool
+}

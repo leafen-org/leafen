@@ -110,6 +110,12 @@ func loadScheduledBackup(app core.App) (storedScheduledBackup, error) {
 	if err != nil {
 		return stored, err
 	}
+	return withScheduledBackupEnvironment(stored), nil
+}
+
+// withScheduledBackupEnvironment is stored with the place the backup
+// environment names, if it names one, set over it.
+func withScheduledBackupEnvironment(stored storedScheduledBackup) storedScheduledBackup {
 	folder := strings.TrimSpace(os.Getenv(scheduledBackupFolderEnv))
 	address := strings.TrimSpace(os.Getenv(scheduledBackupWebDAVURLEnv))
 	bucket := strings.TrimSpace(os.Getenv(scheduledBackupS3BucketEnv))
@@ -132,7 +138,7 @@ func loadScheduledBackup(app core.App) (storedScheduledBackup, error) {
 		stored.IntervalHours = scheduledBackupIntervalFrom(os.Getenv(scheduledBackupIntervalEnv))
 		stored.Keep = scheduledBackupKeepFrom(os.Getenv(scheduledBackupKeepEnv))
 	}
-	return stored, nil
+	return stored
 }
 
 // scheduledBackupIntervalFrom reads an interval in hours: "12", "12h", "2d",
@@ -191,6 +197,7 @@ func registerScheduledBackupRoutes(event *core.ServeEvent) {
 	registerThisComputerFolderRoutes(event)
 	registerBackupProtectionRoutes(event)
 	registerServerMoveRoutes(event)
+	registerServerResetRoutes(event)
 }
 
 func getScheduledBackup(event *core.RequestEvent) error {
@@ -270,7 +277,7 @@ func updateScheduledBackup(event *core.RequestEvent) error {
 	s3Target := input.Target == scheduledBackupTargetS3
 	if folderTarget && input.Folder != "" && (input.Enabled || input.Folder != current.Folder) {
 		if err := checkScheduledBackupFolder(event.App, input.Folder); err != nil {
-			return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupFolderInvalid, scheduledBackupFolderRefusalFor(input.Folder))
+			return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupFolderInvalid, scheduledBackupFolderRefusal())
 		}
 	}
 	// The password that sealed older backups stays to open them; a new
@@ -302,6 +309,17 @@ func updateScheduledBackup(event *core.RequestEvent) error {
 	moved := input.Target != current.Target || (folderTarget && input.Folder != current.Folder) ||
 		(input.Target == scheduledBackupTargetWebDAV && webdavChanged) || (s3Target && s3Changed)
 	startNow := input.Enabled && (!current.Enabled || moved || passwordCipher != current.PasswordCipher)
+	// Off, or sent elsewhere, the replica goes with the backups: a standby that
+	// follows it where it was is let go first (replica_standby_released.go).
+	wanted.Enabled, wanted.ReplicationEnabled = input.Enabled, current.ReplicationEnabled
+	wanted.WebDAVUsername, wanted.WebDAVPassword = input.WebDAVUsername, webdavCipher
+	wanted.S3Region, wanted.S3Prefix, wanted.S3AccessKey = input.S3Region, input.S3Prefix, input.S3AccessKey
+	wanted.S3Secret, wanted.S3PathStyle = s3Cipher, input.S3PathStyle
+	if replicaLeaves(event.Request.Context(), event.App, current, wanted) {
+		if answered, err := letStandbyGoFirst(event, current, wanted); answered {
+			return err
+		}
+	}
 	// A password given wraps the backup key in this same write, so a run
 	// never finds backups on before the key that seals them exists
 	// (scheduled_backup_key_wrap.go).

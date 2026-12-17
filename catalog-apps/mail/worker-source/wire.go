@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
@@ -25,6 +26,21 @@ func (s socket) Read(max int, wait time.Duration) ([]byte, bool, error) {
 }
 func (s socket) Close() error { return leafen.SocketClose(int(s)) }
 
+// Measure is how many bytes data comes to once Leafen fills it, sending
+// nothing (leafen_socket_write with measure); false on a Leafen that can't
+// say, which sends the empty data instead.
+func (s socket) Measure(data []byte) (int, bool) {
+	request, _ := json.Marshal(map[string]any{"socket": int(s), "data": "", "measure": data})
+	answer := struct {
+		Length *int   `json:"length"`
+		Error  string `json:"error"`
+	}{}
+	if json.Unmarshal(socketWriteCall(request), &answer) != nil || answer.Error != "" || answer.Length == nil {
+		return 0, false
+	}
+	return *answer.Length, true
+}
+
 // What went wrong, as the screen names it.
 var (
 	errNotSet      = errors.New("settings")
@@ -34,6 +50,7 @@ var (
 	errServer      = errors.New("server")
 	errInput       = errors.New("input")
 	errRecipients  = errors.New("recipients")
+	errFolder      = errors.New("folder")
 )
 
 // mailServer is where a mailbox is reached over IMAP and SMTP: the
@@ -97,17 +114,25 @@ func failure(err error) error {
 	return err
 }
 
-// reader buffers what a server sends.
+// reader buffers what a server sends, waiting for it until a time when one
+// is set.
 type reader struct {
-	w   wire
-	buf []byte
-	pos int
+	w     wire
+	buf   []byte
+	pos   int
+	until time.Time
 }
 
 const readWait = 6 * time.Second
 
 func (r *reader) more() error {
-	data, closed, err := r.w.Read(65536, readWait)
+	wait := readWait
+	if !r.until.IsZero() {
+		if wait = min(wait, time.Until(r.until)); wait <= 0 {
+			return errors.New("out of time")
+		}
+	}
+	data, closed, err := r.w.Read(65536, wait)
 	if err != nil {
 		return err
 	}

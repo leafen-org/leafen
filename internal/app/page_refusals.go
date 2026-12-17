@@ -46,9 +46,21 @@ func pageCreationInputProblem(input pageCreationAdmissionInput) string {
 	return ""
 }
 
+// pageContentChangeProblem is why a page's whole text can't change as asked.
+func pageContentChangeProblem(input pageMutationInput) string {
+	return firstNonempty(newIDProblem("mutationId", input.MutationID, 255), textFieldProblem("content", input.Content, 2_000_000, false),
+		expectedRevisionProblem("baseCursor", input.BaseCursor, 0, "the page's cursor as GET /pages/{id} reads it"), queryPathProblem)
+}
+
 // pageCursorConflictMessage is a page change refused because the page moved
 // on from baseCursor: where its cursor is read, to send again.
 const pageCursorConflictMessage = "Load the latest page state again: baseCursor isn't the page's cursor now; GET /pages/{id} reads it (cursor), then send the change again with it."
+
+// pagePresentationProblem and pageFontProblem are what a page's look takes.
+const (
+	pagePresentationProblem = "icon goes with iconType (none with an empty icon; emoji, image, custom_emoji or a built-in icon with its value), and cover with coverPosition 0–100"
+	pageFontProblem         = "font is default, serif or mono"
+)
 
 // pageMetadataInputProblem is why a page's details can't change as asked,
 // or "".
@@ -69,13 +81,15 @@ func pageMetadataInputProblem(pageID string, input pageMetadataInput) string {
 	case !validPageTitleSpansInput(input):
 		return graphTitleSpansProblem("titleSpans", *input.TitleSpans, true)
 	case !validPagePresentationInput(input):
-		return "icon goes with iconType (none with an empty icon; emoji, image, custom_emoji or a built-in icon with its value), and cover with coverPosition 0–100"
+		return pagePresentationProblem
 	case !validPageStyleMetadataInput(input):
-		return "font is default, serif or mono"
+		return pageFontProblem
 	case !validPageCustomizationMetadataInput(input):
 		return "backlinksDisplay and pageCommentsDisplay are default, expanded or off; tableOfContentsDisplay and inlineCommentsDisplay as the page's settings menu names them"
 	case !validPagePositionInput(input.Position):
 		return "position is a finite number"
+	case pageMetadataMadeProblem(input.MadeMsAgo) != "":
+		return pageMetadataMadeProblem(input.MadeMsAgo)
 	}
 	return ""
 }

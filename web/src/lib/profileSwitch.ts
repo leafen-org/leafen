@@ -13,14 +13,13 @@ import {
   profileAddress,
   rememberLastPath,
   rememberProfile,
-  requestWorkspaceCreate,
-  requestWorkspaceOpen,
   setActiveProfileId,
 } from "./profileRegistry";
 import { beginAddingAccount, endSignIn, serverAccountsOf } from "./serverAccounts";
 import { serverIdentity } from "./serverOrigin";
 import { givenKeysSettling } from "./givenListKeys";
 import { startRemoteSignOut } from "./remoteSignOut";
+import { requestWorkspaceCreate, requestWorkspaceOpen } from "./startAsks";
 import { handOffUrl, refreshServerLists } from "./switcherLists";
 
 // How long a switch to another server's page waits for this server's keys being given it (givenListKeys.ts).

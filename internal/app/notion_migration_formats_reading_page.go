@@ -73,7 +73,7 @@ func notionMigrationFormatsReadingRoute(event *core.RequestEvent) error {
 	// Leafen's pages cut a window they open off from them (same-origin); this
 	// one keeps the Notion tab it opens, or that tab could tell it nothing.
 	header.Set("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
-	header.Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; "+
+	header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; "+
 		"connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	encode := func(value any) string {
 		encoded, _ := json.Marshal(value)
@@ -91,7 +91,7 @@ func notionMigrationFormatsReadingRoute(event *core.RequestEvent) error {
 	}
 	lang := [2]string{"en", "ko"}[language]
 	return event.HTML(http.StatusOK, `<!doctype html><html lang="`+lang+`"><head><meta charset="utf-8">`+
-		`<meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>`+
+		`<meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>`+appIconLink()+
 		`<style nonce="`+nonce+`">body{margin:64px auto;max-width:420px;padding:0 16px;font:14px/1.5 -apple-system,system-ui,sans-serif;color:#37352f;background:#fff}`+
 		`button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid #d3d1cb;background:#2383e2;color:#fff;cursor:pointer}`+
 		`@media (prefers-color-scheme:dark){body{color:#d4d4d4;background:#191919}}</style></head><body>`+body+`</body></html>`)

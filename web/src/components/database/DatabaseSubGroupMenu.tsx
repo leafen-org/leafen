@@ -1,6 +1,6 @@
 import { statusGroupTitle } from "./StatusGroupLabel";
 import { SwitchInput } from "@/components/Switch";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import { i18next } from "@/i18n";
 import { ChevronRight, Trash } from "@/icons/leafen";
@@ -8,7 +8,9 @@ import type { DbProperty, Page } from "@/lib/types";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { DragHandleIcon, EyeIcon, EyeSlashIcon } from "../icons";
 import { DatabasePropertyPicker } from "./DatabasePropertyPicker";
+import { usePhoneSheetHead } from "../shell/PhoneSheet";
 import { MenuSelect } from "./MenuSelect";
+import { PhoneMenuChoice } from "./DatabasePhonePickers";
 import { isBoardSubGroupProperty, type BoardMainGroupProperty } from "./boardGrouping";
 import { offeredGroupProperty } from "./arrangeChoices";
 import {
@@ -21,7 +23,7 @@ import { chipStyle } from "./colors";
 import { GroupPageGlyph } from "./GroupPageGlyph";
 import { databaseViewLabels } from "./databaseViewLabels";
 import {
-  groupOrderByHand, tableConfigAfterAllGroupsShown, tableConfigAfterGroupEye, tableConfigAfterGroupMoved, tableHidesEmptyGroups,
+  groupOrderByHand, tableConfigAfterAllGroupsShown, tableConfigAfterGroupEye, tableConfigAfterGroupMoved, tableConfigAfterHideEmptyGroups, tableHidesEmptyGroups,
 } from "./tableGroupSettingsModel";
 import { boardOptionGroupOrder } from "./optionGroupOrder";
 import { useGroupListRows } from "./groupListRows";
@@ -51,9 +53,11 @@ const SUB_GROUP_DRAG = "application/x-leafen-view-sub-group";
  * hand, A to Z at first or Z to A; a relation's and a rollup's that "정렬"
  * alone; a number's — a formula's numbers too — "숫자별" and "정렬" up or down,
  * without handles; a person's, who made or last edited a card and a box's
- * no "정렬" (boardSubgroupSort).
+ * no "정렬" (boardSubgroupSort). In a phone's settings sheet (`sheet`) its
+ * properties are the sheet's white rows under "하위 그룹화 기준" and a row's
+ * choices rise from the bottom, as the grouping's.
  */
-export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = [], query, subitems, pagesById, propsByDatabaseId, currentUserId, onUpdateView }: {
+export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = [], query, subitems, pagesById, propsByDatabaseId, currentUserId, sheet, onUpdateView }: {
   activeView: GraphView;
   properties: readonly GraphProperty[];
   /** The view's rows, whose values make its sub-groups. */
@@ -67,6 +71,8 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
   /** The properties of the databases a rollup reads, without which its related values read none. */
   propsByDatabaseId?: Readonly<Record<string, readonly DbProperty[]>>;
   currentUserId?: string;
+  /** In a phone's settings sheet: its properties the sheet's white rows under "하위 그룹화 기준", as the grouping's. */
+  sheet?: boolean;
   onUpdateView: (view: GraphView) => void;
 }) {
   const labels = databaseViewLabels();
@@ -78,10 +84,14 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
   const [removed, setRemoved] = useState(false);
   // "숫자별 › 범위" chosen, numbers' ranges set on their own "← 숫자별" screen, as the grouping's (GroupNumberRangeScreen).
   const [ranging, setRanging] = useState(false);
+  // On a phone a row's choices rise from the bottom.
+  const [phoneChoice, setPhoneChoice] = useState<string | null>(null);
   // Listing the properties, the screen is "하위 그룹화 기준", its "←" back to the sub-grouping while there is one,
   // and "없음" ticked while none is chosen, as the grouping's.
   const listing = picking || (!subGroup && !removed);
-  useSettingsScreenHead(listing ? { title: labels.subGroupBy, onBack: subGroup || removed ? () => setPicking(false) : undefined } : null);
+  const pickingHead = listing ? { title: labels.subGroupBy, onBack: subGroup || removed ? () => setPicking(false) : undefined } : null;
+  useSettingsScreenHead(pickingHead);
+  usePhoneSheetHead(sheet ? pickingHead : null);
   const sub = boardSubgroupConfig(activeView.config);
   // Its sub-groups are the rows' its filters and search leave, as the board shows them (useGroupListRows).
   const listedRows = useGroupListRows(activeView, properties, viewRows, query, subitems);
@@ -127,17 +137,33 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
   }
   if (picking || !subGroup) {
     return (
-      <DatabasePropertyPicker placeholder={labels.searchProperties} leadingApart={false} checked={subGroup?.id ?? ""}
+      <DatabasePropertyPicker placeholder={labels.searchProperties} sheet={sheet} sheetOpensMore={false} leadingApart={false} checked={subGroup?.id ?? ""}
         properties={choices.map((property) => ({ ...property, config: property.config as DbProperty["config"] }))}
         leading={{ label: labels.none, onPick: () => pick(undefined) }}
         onPick={(property) => { pick(property.id); setPicking(false); }} />
     );
   }
   if (ranging && subGroup && orderType === "number" && tableNumberGrouping(sub).range) {
-    return <GroupNumberRangeScreen grouping={tableNumberGrouping(sub)} format={numberFormatForProperty(subGroup)} onBack={() => setRanging(false)}
+    return <GroupNumberRangeScreen grouping={tableNumberGrouping(sub)} format={numberFormatForProperty(subGroup)} sheet={sheet} onBack={() => setRanging(false)}
       onChange={(range) => replace({ ...sub, numberGroupRange: range })} />;
   }
   const anyShown = settings.some(({ shown }) => shown);
+  // A row's choices: a phone's rise from the bottom (PhoneMenuChoice), as the grouping's; a computer's drop under it.
+  const choice = (key: string, label: string, value: string, options: Array<{ value: string; label: string }>, change: (value: string) => void) => sheet ? (
+    <Fragment key={key}>
+      <button type="button" className={`${styles.layoutRow} ${styles.layoutChoiceRow}`} aria-label={label} onClick={() => setPhoneChoice(key)}>
+        <span>{label}</span>
+        <span className={styles.layoutChoiceValue}><span data-sheet-value>{options.find((option) => option.value === value)?.label}</span><ChevronRight size="regular" aria-hidden="true" /></span>
+      </button>
+      {phoneChoice === key && <PhoneMenuChoice label={label} value={value} options={options} onPick={change} onClose={() => setPhoneChoice(null)} />}
+    </Fragment>
+  ) : (
+    <label key={key} className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
+      <span>{label}</span>
+      <MenuSelect ariaLabel={label} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
+        value={value} options={options} onChange={change} />
+    </label>
+  );
   return (
     <>
       <div className={styles.layoutSettings} data-sub-group-settings>
@@ -145,78 +171,42 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
           <span>{labels.subGroupBy}</span>
           <span className={styles.layoutChoiceValue}><span data-sheet-value>{subGroup.name}</span><ChevronRight size="regular" aria-hidden="true" /></span>
         </button>
-        {status ? (
-          <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-            <span>{labels.groupStatusShowBy}</span>
-            <MenuSelect ariaLabel={labels.groupStatusShowBy} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-              value={boardSubgroupMode(sub)}
-              options={[{ value: "group", label: labels.groupStatusByGroup }, { value: "option", label: labels.groupStatusByOption }]}
-              onChange={(value) => replace({ ...sub, groupByMode: value === "group" ? "group" : undefined, groupOrder: undefined })} />
-          </label>
-        ) : null}
+        {status && choice("mode", labels.groupStatusShowBy, boardSubgroupMode(sub),
+          [{ value: "group", label: labels.groupStatusByGroup }, { value: "option", label: labels.groupStatusByOption }],
+          (value) => replace({ ...sub, groupByMode: value === "group" ? "group" : undefined, groupOrder: undefined }))}
         {dated && <>
-          <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-            <span>{labels.groupDateBy}</span>
-            <MenuSelect ariaLabel={labels.groupDateBy} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-              value={tableDateGrouping(sub)}
-              options={TABLE_DATE_GROUPINGS.map((grouping) => ({
-                value: grouping, label: grouping === "relative" ? labels.groupDateRelative : labels.groupDateUnits[grouping],
-              }))}
-              onChange={(value) => replace({ ...sub, dateGroupBy: value === "relative" ? undefined : value })} />
-          </label>
-          {tableDateGrouping(sub) === "week" && <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-            <span>{labels.groupWeekStart}</span>
-            <MenuSelect ariaLabel={labels.groupWeekStart} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-              value={sub.startDayOfWeek === 1 ? "1" : "0"}
-              options={[0, 1].map((day) => ({ value: String(day), label: weekday.format(new Date(2024, 0, 7 + day)) }))}
-              onChange={(value) => replace({ ...sub, startDayOfWeek: Number(value) })} />
-          </label>}
-          <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-            <span>{labels.groupSort}</span>
-            <MenuSelect ariaLabel={labels.groupSort} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-              value={tableGroupSort(sub, "date")}
-              options={[{ value: "ascending", label: labels.groupDateOldest }, { value: "descending", label: labels.groupDateNewest }]}
-              onChange={(value) => replace({ ...sub, groupSort: value === "descending" ? "descending" : undefined, groupOrder: undefined })} />
-          </label>
+          {choice("date", labels.groupDateBy, tableDateGrouping(sub), TABLE_DATE_GROUPINGS.map((grouping) => ({
+            value: grouping, label: grouping === "relative" ? labels.groupDateRelative : labels.groupDateUnits[grouping],
+          })), (value) => replace({ ...sub, dateGroupBy: value === "relative" ? undefined : value }))}
+          {tableDateGrouping(sub) === "week" && choice("week", labels.groupWeekStart, sub.startDayOfWeek === 1 ? "1" : "0",
+            [0, 1].map((day) => ({ value: String(day), label: weekday.format(new Date(2024, 0, 7 + day)) })),
+            (value) => replace({ ...sub, startDayOfWeek: Number(value) }))}
+          {choice("dateSort", labels.groupSort, tableGroupSort(sub, "date"),
+            [{ value: "ascending", label: labels.groupDateOldest }, { value: "descending", label: labels.groupDateNewest }],
+            (value) => replace({ ...sub, groupSort: value === "descending" ? "descending" : undefined, groupOrder: undefined }))}
         </>}
-        {textual && <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-          <span>{labels.groupTextBy}</span>
-          <MenuSelect ariaLabel={labels.groupTextBy} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-            value={tableTextGrouping(sub)}
-            options={[{ value: "exact", label: labels.groupTextExact }, { value: "letter", label: labels.groupTextLetter }]}
-            onChange={(value) => replace({ ...sub, textGroupBy: value === "letter" ? "letter" : undefined })} />
-        </label>}
+        {textual && choice("text", labels.groupTextBy, tableTextGrouping(sub),
+          [{ value: "exact", label: labels.groupTextExact }, { value: "letter", label: labels.groupTextLetter }],
+          (value) => replace({ ...sub, textGroupBy: value === "letter" ? "letter" : undefined }))}
         {orderType === "number" && <>
-          <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-            <span>{labels.groupNumberBy}</span>
-            <MenuSelect ariaLabel={labels.groupNumberBy} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-              value={tableNumberGrouping(sub).range ? "range" : "unique"}
-              options={[{ value: "unique", label: labels.groupNumberUnique }, { value: "range", label: labels.groupNumberRange }]}
-              onChange={(value) => { replace({ ...sub, numberGroupBy: value === "range" ? "range" : undefined }); setRanging(value === "range"); }} />
-          </label>
-          <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-            <span>{labels.groupSort}</span>
-            <MenuSelect ariaLabel={labels.groupSort} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-              value={sort} options={[{ value: "ascending", label: labels.ascending }, { value: "descending", label: labels.descending }]}
-              onChange={(value) => replace({ ...sub, groupSort: value === "descending" ? "descending" : undefined, groupOrder: undefined })} />
-          </label>
+          {choice("number", labels.groupNumberBy, tableNumberGrouping(sub).range ? "range" : "unique",
+            [{ value: "unique", label: labels.groupNumberUnique }, { value: "range", label: labels.groupNumberRange }],
+            (value) => { replace({ ...sub, numberGroupBy: value === "range" ? "range" : undefined }); setRanging(value === "range"); })}
+          {choice("numberSort", labels.groupSort, sort, [{ value: "ascending", label: labels.ascending }, { value: "descending", label: labels.descending }],
+            (value) => replace({ ...sub, groupSort: value === "descending" ? "descending" : undefined, groupOrder: undefined }))}
         </>}
         {/* A box, a person and who made or last edited a card have no sort to set. */}
-        {!boardSubgroupsUnsorted(orderType) && !byValue && <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
-          <span>{labels.groupSort}</span>
-          <MenuSelect ariaLabel={labels.groupSort} className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton} rowChoice
-            value={sort}
-            options={[{ value: "manual", label: labels.groupSortManual },
-              { value: "ascending", label: status ? labels.ascending : labels.groupSortAscending },
-              { value: "descending", label: status ? labels.descending : labels.groupSortDescending }]}
-            onChange={(value) => replace(value === "manual" ? { ...sub, groupSort: status ? "manual" : undefined,
-              groupOrder: Array.isArray(sub.groupOrder) ? sub.groupOrder : groupOrderByHand(keys, sort === "descending") }
-              : { ...sub, groupSort: value })} />
-        </label>}
+        {!boardSubgroupsUnsorted(orderType) && !byValue && choice("sort", labels.groupSort, sort,
+          [{ value: "manual", label: labels.groupSortManual },
+            { value: "ascending", label: status ? labels.ascending : labels.groupSortAscending },
+            { value: "descending", label: status ? labels.descending : labels.groupSortDescending }],
+          (value) => replace(value === "manual" ? { ...sub, groupSort: status ? "manual" : undefined,
+            groupOrder: Array.isArray(sub.groupOrder) ? sub.groupOrder : groupOrderByHand(keys, sort === "descending") }
+            : { ...sub, groupSort: value }))}
         <label className={`${styles.layoutRow} ${styles.layoutSwitchRow}`}>
           <span>{labels.hideEmptyGroups}</span>
           <SwitchInput data-sub-group-hide-empty checked={tableHidesEmptyGroups(sub)}
-            onChange={(event) => replace({ ...sub, hideEmptyGroups: event.currentTarget.checked ? undefined : false })} />
+            onChange={(event) => replace(tableConfigAfterHideEmptyGroups(sub, event.currentTarget.checked ? undefined : false, event.currentTarget.checked))} />
         </label>
       </div>
       {settings.length > 0 && (
@@ -249,10 +239,11 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
                     <GroupPageGlyph page={lane.page} pixels={18} data-group-page />
                     {statusGroupTitle(lane, lane.label) ?? (lane.color ? <span className={listStyles.chip} style={chipStyle(lane.color)}>{lane.label}</span> : lane.label)}
                   </span>
-                  {/* An empty sub-group "빈 그룹 숨기기" leaves out shows by its eye, each then kept as the list shows it. */}
+                  {/* An empty sub-group "빈 그룹 숨기기" leaves out shows by its eye; the first keeps each, and their order by hand, as the list shows them. */}
                   <button type="button" className={listStyles.eye} aria-pressed={shown}
                     aria-label={labels.toggleGroupShown(name)}
-                    onClick={() => replace(tableConfigAfterGroupEye(sub, settings.map((item) => ({ key: item.lane.key, shown: item.shown })), lane.key, !shown))}>
+                    onClick={() => replace(tableConfigAfterGroupEye(sub, settings.map((item) => ({ key: item.lane.key, shown: item.shown })), lane.key, !shown,
+                      sort === "manual" && !byValue && !status))}>
                     {shown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
                   </button>
                 </div>

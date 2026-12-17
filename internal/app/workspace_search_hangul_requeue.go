@@ -10,7 +10,7 @@ import (
 
 // requeueSearchHangulRuns is migration 874's content: the index's entries
 // made before a run of Hangul went on across the spaces between its letters
-// (workspace_search_language.go) are made again — a page whose title or body
+// (internal/searchengine/words.go) are made again — a page whose title or body
 // holds Hangul, and a long page, whose body stands in its chunks alone — so a
 // word typed joined ("주거불평등") finds the words written spaced there. Their
 // chunks are written again, as the rule their grams were made by is part of

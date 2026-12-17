@@ -16,9 +16,13 @@ import (
 // the app made, which says nothing of the person or the computer. A browser
 // the app opened there carries the same mark into its push subscription
 // (web_push.go). While the app asks for a workspace, that computer's browsers
-// get no push of that workspace's notices — the app shows them; once it stops
-// asking (closed, or the computer asleep) their pushes come again within a
-// minute. A subscription without a mark is pushed as ever.
+// get no push of that workspace's notices — the app shows them — and while
+// it asks for the services' notices, none of theirs; once it stops
+// asking, their pushes come again within a minute. The app says when its
+// computer goes to sleep, and its browsers stay left out until it wakes; and
+// when the app ends, and they are pushed again at once
+// (desktop_notice_asleep.go). A subscription without a mark is pushed as
+// ever.
 
 const (
 	desktopNoticeWatchFresh          = time.Minute
@@ -40,26 +44,58 @@ func desktopComputerMark(raw string) string {
 // desktopNoticeWatches are the apps asking now: by person and mark, when
 // each workspace was last asked for. They live in the server's memory: a
 // restart forgets them, and the next ask, at most twenty seconds on, notes
-// them again.
+// them again; but what a computer asleep asked for last is kept in the log
+// database too (desktop_notice_asleep.go), as it asks again only once it
+// wakes.
 type desktopNoticeWatches struct {
+	app      core.App
 	mu       sync.Mutex
 	byPerson map[string]map[string]map[string]time.Time
+	// asleep is, by person and mark, when that computer's app said it goes
+	// to sleep; loaded, whether the log database was read.
+	asleep map[string]map[string]time.Time
+	loaded bool
 }
 
 func desktopNoticeWatchesOf(app core.App) *desktopNoticeWatches {
 	return app.Store().GetOrSet(desktopNoticeWatchesStoreKey, func() any {
-		return &desktopNoticeWatches{byPerson: map[string]map[string]map[string]time.Time{}}
+		return &desktopNoticeWatches{app: app, byPerson: map[string]map[string]map[string]time.Time{},
+			asleep: map[string]map[string]time.Time{}}
 	}).(*desktopNoticeWatches)
 }
 
 // note keeps that the app with this mark asked now for these workspaces; an
 // app watching more than an ask names asks in turn.
 func (watches *desktopNoticeWatches) note(userID, mark string, workspaceIDs []string, now time.Time) {
+	watches.noteAsked(userID, mark, now, func(asked map[string]time.Time) {
+		for _, id := range workspaceIDs {
+			if id = strings.TrimSpace(id); id != "" {
+				asked[id] = now
+			}
+		}
+	})
+}
+
+// noteServices keeps that the app with this mark asked now for the
+// services' notices (desktop_notice_services.go), and, past the minute,
+// that an app of the person did (desktop_notice_service_asks.go).
+func (watches *desktopNoticeWatches) noteServices(userID, mark string, now time.Time) {
+	if mark == "" || userID == "" {
+		return
+	}
+	watches.noteAsked(userID, mark, now, func(asked map[string]time.Time) { asked[desktopNoticeServicesWatch] = now })
+	desktopServiceAsksOf(watches.app).note(userID, now)
+}
+
+// noteAsked keeps what the app with this mark asked for now (ask), with
+// what it stopped asking for a while ago let go: the app asking, its
+// computer is awake.
+func (watches *desktopNoticeWatches) noteAsked(userID, mark string, now time.Time, ask func(map[string]time.Time)) {
 	if mark == "" || userID == "" {
 		return
 	}
 	watches.mu.Lock()
-	defer watches.mu.Unlock()
+	watches.load(now)
 	marks := watches.byPerson[userID]
 	if marks == nil {
 		marks = map[string]map[string]time.Time{}
@@ -67,39 +103,47 @@ func (watches *desktopNoticeWatches) note(userID, mark string, workspaceIDs []st
 	}
 	for other, asked := range marks {
 		for id, at := range asked {
-			if now.Sub(at) > desktopNoticeWatchFresh {
+			if now.Sub(at) > desktopNoticeWatchFresh && !watches.heldAsleep(userID, other, at, now) {
 				delete(asked, id)
 			}
 		}
 		if len(asked) == 0 {
 			delete(marks, other)
 		}
+		if asleepAt, asleep := watches.asleep[userID][other]; asleep && (len(asked) == 0 || now.Sub(asleepAt) > desktopNoticeAsleepMost) {
+			delete(watches.asleep[userID], other)
+		}
 	}
 	asked := marks[mark]
 	if asked == nil {
 		if len(marks) >= desktopNoticeWatchesPerPersonMax {
+			watches.mu.Unlock()
 			return
 		}
 		asked = map[string]time.Time{}
 		marks[mark] = asked
 	}
-	for _, id := range workspaceIDs {
-		if id = strings.TrimSpace(id); id != "" {
-			asked[id] = now
-		}
+	woke := watches.wake(userID, mark, now)
+	ask(asked)
+	watches.mu.Unlock()
+	if woke {
+		watches.forgetAsleep(userID, mark)
 	}
 }
 
 // showsHere says whether the app with this mark shows the person's notices
-// of the workspace now, so that computer's browsers get no push of them.
+// of the workspace now, so that computer's browsers get no push of them:
+// it asked for them within the minute, or did as its computer went to sleep
+// and it hasn't woken.
 func (watches *desktopNoticeWatches) showsHere(userID, mark, workspaceID string, now time.Time) bool {
 	if mark == "" {
 		return false
 	}
 	watches.mu.Lock()
 	defer watches.mu.Unlock()
+	watches.load(now)
 	at, found := watches.byPerson[userID][mark][workspaceID]
-	return found && now.Sub(at) <= desktopNoticeWatchFresh
+	return found && (now.Sub(at) <= desktopNoticeWatchFresh || watches.heldAsleep(userID, mark, at, now))
 }
 
 // A subscription keeps the mark its browser gave; one kept before has none,

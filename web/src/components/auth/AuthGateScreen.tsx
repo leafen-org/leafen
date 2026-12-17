@@ -18,7 +18,7 @@ import { useAgentStartSignIn } from "@/lib/agentStartRequest";
 import { coverDocumentChrome } from "@/lib/documentChrome";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { AgentSignInStep } from "./AgentSignInStep";
-import { NoDeviceHelp } from "./NoDeviceHelp";
+import { deviceCodeHint, NoDeviceHelp } from "./NoDeviceHelp";
 import { SignInWays } from "./SignInWays";
 import { ProviderChoiceWaiting } from "./ProviderChoiceScreen";
 import type { AuthGateStep } from "./authGateStep";
@@ -196,7 +196,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
             <p>{t("authGate:addAccountBody")}</p>
           </div>
         ) : waitingIn ? <PageWallHead workspace={waitingIn} line={step === "invitation" ? t("authGate:invitationTitle") : !lined ? null : step === "signup" ? t("authGate:createAccount") : "workspace"} /> : (
-          <AuthBrand line={lined ? (step === "signup" ? t("authGate:createAccount") : t("authGate:tagline")) : null} />
+          <AuthBrand line={lined ? (step === "signup" ? t("authGate:createAccount") : t("authGate:tagline")) : null} makesAccount={step === "signup" || step === "invitation" || step === "setup"} />
         )}
         <ProviderChoiceWaiting step={step} email={props.providerChoiceWaiting} />
 
@@ -362,7 +362,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
           <form className={styles.form} noValidate onSubmit={props.submitDeviceCode} data-auth-device-code>
             <div className={styles.notice}>
               <strong>{t("authGate:deviceCodeTitle")}</strong>
-              <p>{t("authGate:deviceCodeHint")}</p>
+              {deviceCodeHint(t)}
             </div>
             <label className={styles.label} htmlFor="auth-device-code">{t("authGate:deviceCodeLabel")}</label>
             <input

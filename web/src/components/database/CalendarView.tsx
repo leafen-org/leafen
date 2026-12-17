@@ -56,7 +56,7 @@ import { DateViewMissing } from "./DateViewMissing";
 import { useCalendarCells, useKeptCalendarAnchor } from "./useCalendarCells";
 import { CalendarWeek, fullDateLabel, shortDateLabel, type CalendarCardLook, type CalendarWeekActions } from "./CalendarWeek";
 import { arrowAlongRow } from "@/lib/readingDirection";
-import { CardSelectionProvider, useCardSelection } from "./cardSelection";
+import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -107,7 +107,7 @@ export interface CalendarViewOperations {
   selectDateProperty(propertyId: string, context: CalendarViewOperationContext): Promise<void>;
   rowContextMenu: ReactNode;
   /** Delete on chosen cards. */
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   /** ⌘D on chosen cards: copies them and gives back their copies. */
   duplicateRows?(rowIds: readonly string[], place?: CopiesPlace): Promise<readonly string[] | void>;
 }
@@ -287,7 +287,7 @@ export function CalendarView({
   // card it opens the menu of.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: (rowId) => openRow(rowId),
     room: '[role="gridcell"], [role="row"]', marqueeIn: '[role="grid"]',
-    onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids).catch((error) => operations.onError(error, operationContext("trash"))),
+    onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void operations.trashRows?.(ids, going).catch((error) => operations.onError(error, operationContext("trash"))),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
       const shown = presentation.rows.map(({ id }) => id), { rowIds, place } = copiesPlace([shown], ids, shown);
       return operations.duplicateRows!(rowIds, place).catch((error) => { operations.onError(error, operationContext("duplicate")); });

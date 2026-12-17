@@ -14,13 +14,15 @@ import (
 // on its person's choice (auth_provider_choice.go), the way chosen, with the
 // account the browser has just signed in to for "log in to that account" and
 // the new account's password no one knows, hashed before the transaction
-// (password_outside_transaction.go), for "make a new account".
+// (password_outside_transaction.go), for "make a new account", with what
+// the services that invited its address said (service_invitations_asked.go).
 type authProviderExchangeAsk struct {
 	Code        string
 	Verifier    string
 	Choice      string
 	SignedIn    *core.Record
 	NewPassword preparedPassword
+	Asked       serviceInvitationsAsked
 }
 
 // authProviderExchangeAskOf reads the exchange's request, or answers its
@@ -45,6 +47,13 @@ func authProviderExchangeAskOf(event *core.RequestEvent, input authProviderSignI
 			return ask, true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeAuthProviderAccountFailed, "Couldn't prepare the Leafen account.", err)
 		}
 		ask.NewPassword = password
+		choice, waiting, err := waitingAuthProviderChoice(event.App, hashAuthProviderToken(ask.Code))
+		if err != nil {
+			return ask, true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeAuthProviderAccountFailed, "Couldn't prepare the Leafen account.", err)
+		}
+		if waiting {
+			ask.Asked = askServiceInvitations(event.Request.Context(), event.App, "", choice.Email)
+		}
 	default:
 		return ask, true, recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
@@ -70,13 +79,13 @@ type authProviderExchangeOutcome struct {
 // address it proved is held unproven by holderID: logging in to that account
 // always, a new account where the server's sign-up admits one for the
 // address, as on a first sign-in (findOrCreateAuthProviderUser).
-func authProviderChoiceFor(app core.App, codeHash, provider string, claims authProviderClaims, holderID string, expiresAt int64) (*authProviderChoice, error) {
-	admitted, err := signupAddressAdmitted(app, claims.Email)
+func authProviderChoiceFor(app core.App, codeHash, provider string, claims authProviderClaims, holderID string, expiresAt int64, asked serviceInvitationsAsked) (*authProviderChoice, error) {
+	admitted, err := signupAddressAdmitted(app, claims.Email, asked)
 	if err != nil {
 		return nil, err
 	}
-	_, err = authorizeSelfServiceAccountCreation(app, signupAdmission{Invited: admitted && claims.EmailVerified})
-	if err != nil && !errors.Is(err, errSignupRestricted) {
+	_, err = authorizeSelfServiceAccountCreation(app, providerSignupAdmission(claims, admitted, asked))
+	if err != nil && !errors.Is(err, errSignupRestricted) && !errors.Is(err, errInvitationServiceAway) {
 		return nil, err
 	}
 	return &authProviderChoice{
@@ -116,7 +125,7 @@ func settleAuthProviderChoice(app core.App, codeHash string, exchange *storedAut
 		}
 		// The sign-up policy refuses as on a first sign-in; an address held
 		// again meanwhile refuses the choice as a stale one.
-		user, err := findOrCreateAuthProviderUser(app, claims, ask.NewPassword)
+		user, err := findOrCreateAuthProviderUser(app, claims, ask.NewPassword, ask.Asked)
 		if errors.Is(err, errAddressHeldUnproven) {
 			return false, errAuthProviderExchangeInvalid
 		} else if err != nil {

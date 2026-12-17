@@ -21,8 +21,6 @@ import (
 // way — the documents as an organization's groups, of its members on the
 // list (internal/app/sso_connections.go).
 
-const companyGroupMembersShown = 500
-
 var (
 	errCompanyGroupNotFound       = errors.New(leafen.ErrorCodeCompanyGroupNotFound)
 	errCompanyGroupNameInvalid    = errors.New(leafen.ErrorCodeCompanyGroupNameInvalid)
@@ -110,7 +108,8 @@ func companyGroupError(event *core.RequestEvent, err error, stage string) error 
 
 // listCompanyGroupsRoute lists the groups of the connections the person
 // administers, or of one (?connection=); ?groupId= reads one group with
-// its people.
+// a window of its people, and ?cursor= the next window
+// (company_group_members.go).
 func listCompanyGroupsRoute(event *core.RequestEvent) error {
 	authority, ok := leafen.SSOAuthorityOfRequest(event)
 	if !ok {
@@ -123,13 +122,12 @@ func listCompanyGroupsRoute(event *core.RequestEvent) error {
 			return companyGroupError(event, err, "group-read")
 		}
 		response := group.response()
-		response.Members = []leafen.SSOConnectionAdministratorResponse{}
-		if err := event.App.DB().NewQuery(`SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]], [[user]].[[email]]
-			FROM {{leafen_company_group_members}} [[member]] JOIN {{users}} [[user]] ON [[user]].[[id]] = [[member]].[[user_id]]
-			WHERE [[member]].[[group_id]] = {:id} AND [[member]].[[generation]] = {:generation}
-			ORDER BY lower([[user]].[[name]]), [[user]].[[id]] LIMIT {:limit}`).Bind(dbx.Params{
-			"id": group.ID, "generation": group.ActiveGeneration, "limit": companyGroupMembersShown,
-		}).All(&response.Members); err != nil {
+		err = companyGroupMembersWindow(event.App, group, query.Get("cursor"), &response)
+		if errors.Is(err, errManagedUsersCursor) {
+			return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput,
+				"Check cursor: give the nextCursor of the group's last read, or none to start.")
+		}
+		if err != nil {
 			return ssoAPIError(event, err, "group-members")
 		}
 		return event.JSON(http.StatusOK, response)
@@ -149,6 +147,10 @@ func listCompanyGroupsRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, response)
 }
 
+// companyGroupNameTakes is what a group's name takes, as a request without
+// one is told.
+const companyGroupNameTakes = "the group's name, 1 to 100 characters."
+
 func companyGroupName(raw string) (string, error) {
 	name := strings.TrimSpace(raw)
 	if name == "" || utf8.RuneCountInString(name) > 100 {
@@ -165,6 +167,10 @@ func createCompanyGroupRoute(event *core.RequestEvent) error {
 	input := leafen.CompanyGroupInput{}
 	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, errCompanyGroupNameInvalid, "group-bind")
+	}
+	// A request without what it needs is told which (internal/app/api_missing_input.go).
+	if strings.TrimSpace(input.Name) == "" {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeCompanyGroupNameInvalid, "name", companyGroupNameTakes)
 	}
 	name, err := companyGroupName(input.Name)
 	if err != nil {
@@ -212,6 +218,9 @@ func renameCompanyGroupRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return ssoAPIError(event, errCompanyGroupNameInvalid, "group-rename-bind")
 	}
+	if strings.TrimSpace(input.Name) == "" {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeCompanyGroupNameInvalid, "name", companyGroupNameTakes)
+	}
 	name, err := companyGroupName(input.Name)
 	if err != nil {
 		return ssoAPIError(event, err, "group-rename-name")
@@ -246,74 +255,31 @@ func deleteCompanyGroupRoute(event *core.RequestEvent) error {
 
 // setCompanyGroupMembersRoute makes the people named by email the group's
 // list, each one of the connection's people: on its verified domains, or
-// sent by its directory.
+// sent by its directory. A list with lines that can't be on it is refused
+// naming each (connectionEmailAccounts).
 func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 	group, access, err := administeredGroup(event)
 	if err != nil {
 		return companyGroupError(event, err, "group-members-read")
 	}
 	input := leafen.CompanyGroupMembersInput{}
-	if err := event.BindBody(&input); err != nil || len(input.Emails) > companyGroupMembersShown {
-		return ssoAPIError(event, errSSOAdministratorInvalid, "group-members-bind")
+	if err := event.BindBody(&input); err != nil {
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeCompanyGroupMembersInvalid,
+			"Check emails: give the group's people as a list of their emails.")
 	}
-	err = event.App.RunInTransaction(func(txApp core.App) error {
-		ids := map[string]bool{}
-		listed := []string{}
-		if err := txApp.DB().NewQuery(`SELECT DISTINCT [[user_id]] FROM {{leafen_company_group_members}} WHERE [[group_id]] = {:id}`).
-			Bind(dbx.Params{"id": group.ID}).Column(&listed); err != nil {
-			return err
-		}
-		for _, raw := range input.Emails {
-			email, ok := leafen.NormalizeEmailIdentity(raw)
-			if !ok {
-				return errSSOAdministratorInvalid
-			}
-			account, err := leafen.FindAccountByEmail(txApp, email)
-			if errors.Is(err, sql.ErrNoRows) {
-				return errSSOAdministratorInvalid
-			}
-			if err != nil {
-				return err
-			}
-			var connected int
-			if err := txApp.DB().NewQuery(`SELECT EXISTS (` + connectionManagedDomainSQL("{:connectionId}", "{:userId}") + `)
-				OR EXISTS (SELECT 1 FROM {{leafen_sso_people}} WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId})`).
-				Bind(dbx.Params{"connectionId": access.ConnectionID, "userId": account.Id}).Row(&connected); err != nil {
-				return err
-			}
-			if connected == 0 {
-				return errSSOAdministratorInvalid
-			}
-			ids[account.Id] = true
-		}
-		if _, err := txApp.DB().Delete(leafen.CompanyGroupMembersTable, dbx.HashExp{"group_id": group.ID}).Execute(); err != nil {
-			return err
-		}
-		now := time.Now().UTC().UnixMilli()
-		for id := range ids {
-			if _, err := txApp.DB().Insert(leafen.CompanyGroupMembersTable, dbx.Params{
-				"group_id": group.ID, "generation": group.ActiveGeneration, "user_id": id, "created_at": now,
-			}).Execute(); err != nil {
-				return err
-			}
-		}
-		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_company_groups}} SET [[updated_at]] = {:now} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"now": now, "id": group.ID}).Execute(); err != nil {
-			return err
-		}
-		// The organizations of the people who were or are on it follow who
-		// is in it now, and so do the apps given to it.
-		for id := range ids {
-			listed = append(listed, id)
-		}
-		if err := leafen.CompanyPeopleChanged(txApp, listed, now); err != nil {
-			return err
-		}
-		group.MemberCount = len(ids)
-		return nil
-	})
+	// The whole list, [] for none: one left out takes no one off the group.
+	if input.Emails == nil {
+		return leafen.RefuseMissingInput(event, leafen.ErrorCodeCompanyGroupMembersInvalid, "emails",
+			"the group's people by email, the whole list ([] for none).")
+	}
+	ids, err := connectionEmailAccounts(event.App, input.Emails, access.ConnectionID,
+		leafen.ErrorCodeCompanyGroupMembersInvalid, companyGroupMembersRule)
+	if err == nil {
+		err = saveCompanyGroupMembers(event.App, group, ids)
+	}
 	if err != nil {
 		return ssoAPIError(event, err, "group-members")
 	}
+	group.MemberCount = len(ids)
 	return event.JSON(http.StatusOK, group.response())
 }

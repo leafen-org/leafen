@@ -1,15 +1,8 @@
 package app
 
-// The product migrations after the schema baseline, from version 832 on, in
-// version order (schema_migration_definitions.go says what a migration is).
-// A new migration goes at the end, with the next version, a name starting
-// native_ and its checksum beside it. The baseline stays as it is and a new database runs these after
-// it one by one; only the export policy's version follows the last one
-// (node scripts/generate-schema-migration-impact.mjs --write, which the web
-// build checks). One that adds a table the export policy carries puts the
-// export's tracking triggers on it (trackInstanceProductExportSourceRevisions);
-// one that takes away or reshapes what the baseline made lists it in
-// schemaBaselineRetired.
+// The product migrations after the schema baseline, from version 832, in
+// version order. schema_migration_definitions.go says what a migration is,
+// how productMigrations joins these files and where a new one goes.
 var productMigrationsFrom0832 = []productMigration{
 	{version: 832, name: "native_retire_earlier_wiki_listing", checksum: nativeRetireEarlierWikiListingChecksum, impact: schemaMigrationImpact("BPR-026", "instance-product-export"), up: dropEarlierWikiListing, validate: validateEarlierWikiListingDropped},
 	{version: 833, name: "native_retire_workspace_activity_backfill",
@@ -341,6 +334,28 @@ var productMigrationsFrom0832 = []productMigration{
 	{version: 958, name: "native_account_update_seen_version", checksum: nativeAccountUpdateSeenVersionChecksum,
 		impact: schemaMigrationImpact("BPR-038", "instance-product-export"),
 		up:     ensureNativeAccountUpdateSeenSchema, validate: validateNativeAccountUpdateSeenSchema},
+	{version: 959, name: "native_legal_hold_custodian_page_order", checksum: nativeLegalHoldCustodianPageOrderChecksum,
+		impact: schemaMigrationImpact("BPR-005,BPR-008", "instance-product-export"),
+		up:     ensureNativeLegalHoldCustodianPageOrderSchema, validate: validateNativeLegalHoldCustodianPageOrderSchema},
+	{version: 960, name: "native_block_copy_target_root", checksum: nativeBlockCopyTargetRootChecksum,
+		impact: schemaMigrationImpact("BPR-008,BPR-021", "instance-product-export"),
+		up:     ensureNativeBlockCopyTargetRootSchema, validate: validateNativeBlockCopyTargetRootSchema},
+	{version: 961, name: "native_data_epoch_cause_reset", checksum: nativeDataEpochCauseResetChecksum,
+		impact: schemaMigrationImpact("BPR-037,BPR-041", "instance-product-export"),
+		up:     ensureNativeDataEpochCauseResetSchema, validate: validateNativeDataEpochCauseResetSchema},
+	{version: 962, name: "native_push_relay_switch", checksum: nativePushRelaySwitchChecksum,
+		impact: schemaMigrationImpact("BPR-038", "instance-product-export"),
+		up:     ensureNativePushRelaySchema, validate: validateNativePushRelaySchema},
+	{version: 963, name: "native_organization_group_member_order", checksum: nativeOrganizationGroupMemberOrderChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeOrganizationGroupMemberOrderSchema, validate: validateNativeOrganizationGroupMemberOrderSchema},
+	{version: 964, name: "native_scim_operation_organizations", checksum: nativeSCIMOperationOrganizationsChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeSCIMOperationOrganizationsSchema, validate: validateNativeSCIMOperationOrganizationsSchema},
+	{version: 965, name: "native_web_push_service", checksum: nativeWebPushServiceChecksum,
+		impact: schemaMigrationImpact("BPR-010", "instance-product-export"),
+		up:     ensureNativeWebPushServiceSchema, validate: validateNativeWebPushServiceSchema},
+	{version: 966, name: "native_app_data_first_views_unnamed", checksum: nativeAppDataFirstViewsUnnamedChecksum, impact: schemaMigrationImpact("BPR-011,BPR-043", "instance-product-export"), content: clearAppDataDefaultViewNames, validate: validateAppDataDefaultViewNames},
 }
 
 const (
@@ -469,4 +484,12 @@ const (
 	nativeManagedUserSuspensionsKeptChecksum      = "bb84c99903dacf7dcc299987a4dbc8b55313d5ca7a86c8a40454602c7bc7d1e4"
 	nativeAppInstallOpenByDefaultChecksum         = "74508a3193e03ae0ec0eb8a61fb9db5db8b30ad3ab31826232a9db8376578bba"
 	nativeAccountUpdateSeenVersionChecksum        = "496ec4f94d6b28291487713f8702669a979dff29e85a7bef774fc2ec77d88669"
+	nativeLegalHoldCustodianPageOrderChecksum     = "ea497c85f6e080c4535941abbd7d81640a6f74054c6dbe9fc21bd5f05febd84e"
+	nativeBlockCopyTargetRootChecksum             = "d44dc9ed503ed977d202c18de5e0add6fc66bb9147d0b1dda92936c524d0e650"
+	nativeDataEpochCauseResetChecksum             = "ec724dd23b459712b9ec50e458482e81e02fffe8942a8234ea944f0d11b79128"
+	nativePushRelaySwitchChecksum                 = "83c6513729bad0ab062823f6f4737360394f7c6469b41315dba943918663bf0e"
+	nativeOrganizationGroupMemberOrderChecksum    = "3b14a45221ff67b732cfc597e9bc4278e02dde81e123971aca71f38a1f32be11"
+	nativeSCIMOperationOrganizationsChecksum      = "97f4110b847eac7666092dfe0b346d83e8046354f641d11b926a2464d70e6950"
+	nativeWebPushServiceChecksum                  = "c5d86c45bf0923658d796fa584a7e0d0ff45f2ac8c6f98c36eeb7768b5916191"
+	nativeAppDataFirstViewsUnnamedChecksum        = "9dd67ab4b21d6128b1803131ff0bcaaf65f4369b2b00a9553a6b04ded33ca97a"
 )

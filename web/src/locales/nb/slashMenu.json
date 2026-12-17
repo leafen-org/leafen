@@ -15,7 +15,8 @@
     "Actions": "Handlinger",
     "TextColor": "Tekstfarge",
     "BackgroundColor": "Bakgrunnsfarge",
-    "Apps": "Apper"
+    "Apps": "Apper",
+    "Plugins": "Apper"
   },
   "itemStatus": "{{label}}, {{position}} av {{total}}. Trykk på Enter for å sette inn.",
   "listStatus_one": "{{count}} blokkommando tilgjengelig",
@@ -27,7 +28,10 @@
   "suggested": "Foreslått",
   "newMark": "Ny",
   "appMark": "App · {{app}}",
+  "pluginMark": "App · {{app}}",
   "appBlockDescription": "En blokk som {{app}}-appen viser i sin egen ramme.",
+  "pluginBlockDescription": "En blokk som vises av {{app}}-appen i sin egen ramme.",
   "appActionDescription": "Kjører en handling fra {{app}} her.",
+  "pluginActionDescription": "Kjører en handling fra {{app}} her.",
   "betaMark": "Beta"
 }

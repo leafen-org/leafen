@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Services",
+    "failed": "Cette application ne s’est pas ouverte.",
+    "opening": "Ouverture en cours…",
+    "again": "Réessayer",
+    "unreachable": "Leafen n’a pas répondu.",
+    "app_not_found": "Aucune application n’est installée à cette adresse.",
+    "not_given": "Cette application n’est pas ouverte à votre compte. L’administrateur du serveur choisit qui peut l’utiliser.",
+    "place_not_found": "Cette version de l’application n’affiche rien ici.",
+    "log_in": "Connectez-vous pour voir cette application.",
+    "app_paused": "Cette application est en pause. L’administrateur du serveur peut la réactiver."
+  },
+  "allow": {
+    "title": "{app} demande à agir en votre nom",
+    "held": "Ce que {app} fait en votre nom",
+    "note": "Elle voit uniquement ce que vous pouvez voir, et ce qu’elle modifie porte votre nom. Elle n’a pas accès à vos identifiants de connexion, à vos clés, ni à l’administration de ce serveur ou de votre organisation.",
+    "back": "Vous pouvez la révoquer à tout moment, en haut de l’application.",
+    "allow": "Autoriser et ouvrir",
+    "without": "Ouvrir sans autoriser",
+    "allowOnly": "Autoriser",
+    "end": "Révoquer",
+    "close": "Fermer",
+    "ended": "Aucune autorisation accordée pour le moment. Ce que l’application demande à faire en votre nom est refusé.",
+    "unreviewed": "Leafen n’a pas vérifié cette application : votre administrateur l’a installée en dehors de la liste d’applications de Leafen.",
+    "button": "Ce qu’elle peut faire",
+    "notices": "Me notifier",
+    "schedules": "À des heures définies, en votre nom",
+    "unreachable": "Leafen n’a pas répondu.",
+    "refusals.uses_changed": "L’app a changé depuis l’ouverture de cette page. Rechargez la page.",
+    "failed": "Cela n’a pas fonctionné. Réessayez."
+  },
+  "asks": {
+    "title": "{app} demande à faire cela en votre nom",
+    "final": "Cette action est irréversible.",
+    "once": "L’autoriser effectue cette action une seule fois.",
+    "sent": "Ce qu’il envoie aussi",
+    "allow": "Autoriser",
+    "decline": "Refuser",
+    "close": "Fermer",
+    "changed": "Ce qu’il ferait a changé pendant que cette fenêtre était ouverte. Relisez-le.",
+    "gone": "Cette demande n’est plus en attente.",
+    "failed": "Non effectué.",
+    "unreachable": "Leafen n’a pas répondu. Vérifiez si l’action a été effectuée avant de réessayer."
+  },
+  "seat": {
+    "notAllowed": "Vous n’avez pas autorisé {app} à travailler en votre nom, certains éléments peuvent donc manquer.",
+    "allow": "Autoriser dans l’app",
+    "waits": "{app} attend votre réponse.",
+    "answer": "Répondre dans l’app"
+  },
+  "uses": {
+    "read": "lecture",
+    "change": "lecture et modification",
+    "gone": "absent de ce serveur",
+    "fresh": "Nouveau",
+    "services.pages": "Pages",
+    "services.messenger": "Messagerie",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} vous demande votre {name}",
+    "lead": "Leafen le conserve chiffré et ne l’insère qu’au moment où {app} l’utilise pour se connecter. L’application ne le voit jamais.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "remove": "Supprimer ce que j’ai fourni",
+    "off": "L’administrateur du serveur n’a pas autorisé les utilisateurs à fournir leurs identifiants à cette application.",
+    "invalid": "Remplissez tous les champs, un par ligne.",
+    "failed": "Impossible d’enregistrer.",
+    "unreachable": "Leafen n’a pas répondu. Réessayez."
+  },
+  "guest": {
+    "gone": "Ce lien a expiré ou a été révoqué. Demandez-en un nouveau à la personne qui vous l’a envoyé.",
+    "unreachable": "Leafen n’a pas répondu. Réessayez dans un instant."
+  }
+}

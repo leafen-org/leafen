@@ -56,7 +56,7 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 	dataSourceID := strings.TrimSpace(event.Request.PathValue("dataSourceId"))
 	if workspaceID == "" || dataSourceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 		len(dataSourceID) > maxGraphIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInteractiveAutomationInvalid, "Check the database.")
+		return apiError(event, http.StatusBadRequest, errorCodeInteractiveAutomationInvalid, refusalMessage("Check the database.", queryPathProblem))
 	}
 	notFound := func() error {
 		return apiError(event, http.StatusNotFound, errorCodeInteractiveAutomationNotFound, "Database not found.")
@@ -173,14 +173,17 @@ func interactiveAutomationDatabasePage(app core.App, authorization pageAuthoriza
 			AND ` + databaseSourceNotTrashedSQL("[[source]].[[id]]")).Bind(dbx.Params{
 		"owner": authorization.Workspace.OwnerID, "id": databaseID,
 	}).Row(&pageID)
+	gone := automationNotFound("target.databaseId %s", automationDatabaseGoneWords)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", errInteractiveAutomationNotFound
+		return "", gone
 	}
 	if err != nil {
 		return "", err
 	}
 	if pageID != authorization.Page.Id {
-		if err := authorizeInteractiveAutomationTargetPage(app, authorization, pageID); err != nil {
+		if err := authorizeInteractiveAutomationTargetPage(app, authorization, pageID); errors.Is(err, errInteractiveAutomationNotFound) {
+			return "", gone
+		} else if err != nil {
 			return "", err
 		}
 	}

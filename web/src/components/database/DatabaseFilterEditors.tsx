@@ -35,8 +35,8 @@ import filterStyles from "./filterGroups.module.css";
 import { disambiguatePropertyLabels } from "./propertyOptionLabels";
 import { FilterActionMenu, type FilterAction } from "./FilterActionMenu";
 import {
-  FILTER_GROUP_MAX_DEPTH, filterGroupDepth, filterGroupTerms, withFilterAsGroup, withFilterDuplicated, withGroupAsFilter, withGroupDuplicated,
-  withGroupWrapped,
+  FILTER_GROUP_MAX_DEPTH, filterGroupDepth, filterGroupTerms, nestedConjunction, withFilterAsGroup, withFilterDuplicated, withGroupAsFilter,
+  withGroupDuplicated, withGroupWrapped,
 } from "./filterGroupTerms";
 
 export { defaultOperator, defaultValue } from "./databaseFilterPolicy";
@@ -200,7 +200,7 @@ function FilterGroupEditorNode({
               { id: "remove", label: labels.sheetRemove, icon: <Trash size="regular" />, danger: true, run: () => onRemoveFilter(path, term.index) },
               { id: "duplicate", label: labels.duplicate, icon: <Copy size="regular" />, run: () => edit((current) => withFilterDuplicated(current, term.index)) },
               ...(depth < FILTER_GROUP_MAX_DEPTH ? [{ id: "toGroup", label: labels.sheetTurnIntoGroup, icon: <RepeatIcon size="regular" />,
-                run: () => edit((current) => withFilterAsGroup(current, term.index)) }] : []),
+                run: () => edit((current) => withFilterAsGroup(current, term.index, nestedConjunction(current))) }] : []),
             ]}
           />
         </div>
@@ -217,7 +217,7 @@ function FilterGroupEditorNode({
                     ...(term.group.filters.length === 1 && !(term.group.groups ?? []).length ? [{ id: "toFilter", label: labels.sheetTurnIntoFilter,
                       icon: <RepeatIcon size="regular" />, run: () => edit((current) => withGroupAsFilter(current, term.index)) }] : []),
                     ...(depth + 2 + filterGroupDepth(term.group) <= FILTER_GROUP_MAX_DEPTH ? [{ id: "wrap", label: labels.sheetWrapInGroup,
-                      description: labels.sheetWrapInGroupHint, icon: <RepeatIcon size="regular" />, run: () => edit((current) => withGroupWrapped(current, term.index)) }] : []),
+                      description: labels.sheetWrapInGroupHint, icon: <RepeatIcon size="regular" />, run: () => edit((current) => withGroupWrapped(current, term.index, nestedConjunction(current))) }] : []),
                   ]} />
                 ) : (
                   <button

@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fayl",
-      "closeWindow": "Pəncərəni bağla"
+      "closeWindow": "Pəncərəni bağla",
+      "switchService": "Xidməti dəyiş",
+      "openOnWeb": "Vebdə aç",
+      "print": "Çap et…"
     },
     "edit": {
       "title": "Redaktə",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Görünüş",
-      "developerTools": "Tərtibatçı alətlərini aç/bağla"
+      "reload": "Yenidən yüklə",
+      "forceReload": "Məcburi yenidən yüklə",
+      "developerTools": "Tərtibatçı alətlərini aç/bağla",
+      "sidebar": "Yan paneli göstər/gizlət",
+      "zoomIn": "Yaxınlaşdır",
+      "zoomOut": "Uzaqlaşdır",
+      "actualSize": "Faktiki ölçü",
+      "fullScreen": "Tam ekranı aç/bağla"
+    },
+    "history": {
+      "title": "Tarixçə",
+      "back": "Geri",
+      "forward": "İrəli"
     },
     "window": {
       "title": "Pəncərə",
@@ -73,7 +88,14 @@
     "keepInBackground": "Arxa planda saxla",
     "showImmediately": "Dərhal göstər"
   },
+  "caption": {
+    "minimize": "Kiçilt",
+    "maximize": "Böyüt",
+    "restore": "Bərpa et",
+    "close": "Bağla"
+  },
   "text": {
+    "menu": "Mətn menyusu",
     "addToDictionary": "Lüğətə əlavə et",
     "disableSpellCheck": "Orfoqrafiya yoxlamasını deaktivləşdir",
     "enableSpellCheck": "Orfoqrafiya yoxlamasını aktivləşdir",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Bütün fayllar"
   },
+  "page": {
+    "leaveAsk": "Bu səhifədən çıxmaq istədiyinizə əminsiniz?",
+    "leave": "Səhifədən çıx",
+    "stay": "Səhifədə qal"
+  },
   "fatal": {
     "windowFailed": "Leafen pəncərəsini aça bilmədi: {{error}}",
     "webviewMissing": "Leafen pəncərəsini açmaq üçün Microsoft Edge WebView2 Runtime tələb olunur. Onu təklif edən səhifəni açmaq üçün OK düyməsini seçin, onu quraşdırın və Leafen-i yenidən açın."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen məkanınızdan yalnız bir yer üçün “Cari məkan” seçdiyiniz zaman istifadə edir.",
     "camera": "Leafen kameradan yalnız serverin QR kodunu skan etməyi seçdiyiniz zaman istifadə edir.",
-    "faceId": "Leafen Face ID-dən yalnız bu telefondakı Leafen hesabına yenidən daxil olduğunuz zaman istifadə edir."
+    "microphone": "Leafen mikrofonu yalnız istifadə etdiyiniz ekran bunu istədikdə işlədir: məsələn, messencerdə klip və ya huddle, yaxud səs yazan tətbiq.",
+    "computerCamera": "Leafen kameranı yalnız istifadə etdiyiniz ekran bunu istədikdə işlədir: məsələn, messencerdə video klip və ya huddle, yaxud kameradan istifadə edən tətbiq."
+  },
+  "phonePush": {
+    "newNotice": "Yeni bildiriş"
   }
 }

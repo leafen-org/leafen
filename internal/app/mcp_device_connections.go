@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -53,8 +52,10 @@ const (
 
 var errMCPDeviceConnectionMissing = errors.New(errorCodeMCPDeviceConnectionInvalid)
 
+// asks are counted by their holders (request_limit_holders.go); the tries at a
+// device code or a code, by the bare address.
 type mcpDeviceConnectionLimiter struct {
-	asks         *requestWindowLimiter
+	asks         *requestHolderLimiter
 	wrongDevice  *requestWindowLimiter
 	wrongCodes   *requestWindowLimiter
 	serverWrongs *requestWindowLimiter
@@ -63,7 +64,7 @@ type mcpDeviceConnectionLimiter struct {
 func mcpDeviceConnectionLimiterOf(app core.App) *mcpDeviceConnectionLimiter {
 	return app.Store().GetOrSet(mcpDeviceConnectionLimiterStoreKey, func() any {
 		return &mcpDeviceConnectionLimiter{
-			asks:         newRequestWindowLimiter(10, 15*time.Minute),
+			asks:         newRequestHolderLimiter(10, 15*time.Minute),
 			wrongDevice:  newRequestWindowLimiter(30, 15*time.Minute),
 			wrongCodes:   newRequestWindowLimiter(10, 15*time.Minute),
 			serverWrongs: newRequestWindowLimiter(200, time.Hour),
@@ -72,8 +73,8 @@ func mcpDeviceConnectionLimiterOf(app core.App) *mcpDeviceConnectionLimiter {
 }
 
 func registerMCPDeviceConnectionRoutes(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+mcpDeviceConnectionPath, askMCPDeviceConnection).Bind(apis.BodyLimit(8 << 10))
-	event.Router.POST(apiRoot+mcpDeviceConnectionTokenPath, pollMCPDeviceConnection).Bind(apis.BodyLimit(8 << 10))
+	event.Router.POST(apiRoot+mcpDeviceConnectionPath, askMCPDeviceConnection).Bind(requestBodyLimit(8 << 10))
+	event.Router.POST(apiRoot+mcpDeviceConnectionTokenPath, pollMCPDeviceConnection).Bind(requestBodyLimit(8 << 10))
 	registerMCPDeviceConnectionScreenRoutes(event)
 }
 
@@ -128,8 +129,8 @@ func askMCPDeviceConnection(event *core.RequestEvent) error {
 			"Give your program's name as name, on one line, as your person will see it (such as \"Claude Code on my laptop\").")
 	}
 	limiter := mcpDeviceConnectionLimiterOf(event.App)
-	address := "address:" + requestLimitAddress(event.RealIP())
-	if admitted, wait := limiter.asks.admit(address, time.Now()); !admitted {
+	holders := requestAddressHolders(event)
+	if admitted, wait := limiter.asks.admit(holders, time.Now()); !admitted {
 		event.Response.Header().Set("Retry-After", fmt.Sprint(int(wait.Seconds())+1))
 		return oauthProtocolError(event, http.StatusTooManyRequests, "slow_down", "Too many requests to connect came from here. Wait a while and ask again.")
 	}
@@ -143,6 +144,7 @@ func askMCPDeviceConnection(event *core.RequestEvent) error {
 		return oauthProtocolErrorFrom(event, http.StatusInternalServerError, "server_error", errorCodeMCPDeviceConnectionFailed,
 			"Couldn't take the request to connect.", err)
 	}
+	origin = agentKeyOrigin(event.Request, origin)
 	// A public address takes agents only over HTTPS; say so before the person is asked.
 	if _, err := newMCPConnectionURI(origin+mcpRoutePath, mcpConnectionCodeProbeKey); err != nil {
 		return oauthProtocolError(event, http.StatusBadRequest, "invalid_request", "Agents connect to a public server address only over HTTPS.")
@@ -190,7 +192,7 @@ func askMCPDeviceConnection(event *core.RequestEvent) error {
 		return err
 	})
 	if errors.Is(err, errDeviceCodeLimited) {
-		limiter.asks.refund(address)
+		limiter.asks.refund(holders)
 		event.Response.Header().Set("Retry-After", "60")
 		return oauthProtocolError(event, http.StatusTooManyRequests, "slow_down", "Too many agents are waiting to connect to this server. Ask again in a few minutes.")
 	}
@@ -299,6 +301,7 @@ func connectAllowedMCPDevice(event *core.RequestEvent, stored mcpDeviceConnectio
 		return oauthProtocolErrorFrom(event, http.StatusInternalServerError, "server_error", errorCodeMCPDeviceConnectionFailed,
 			"Couldn't create the MCP connection.", err)
 	}
+	origin = agentKeyOrigin(event.Request, origin)
 	secret, err := mcpOAuthSecret(event.App)
 	if err != nil {
 		return oauthProtocolErrorFrom(event, http.StatusInternalServerError, "server_error", errorCodeMCPDeviceConnectionFailed,

@@ -1,0 +1,7 @@
+{
+  "title": "Something went wrong.",
+  "detail": "Try again. If it keeps happening, report it with the reference below.",
+  "reference": "Error reference: {{reference}}",
+  "retry": "Try again",
+  "report": "Report issue"
+}

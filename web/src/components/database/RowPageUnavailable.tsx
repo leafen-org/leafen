@@ -9,6 +9,7 @@ import sheet from "./databaseSheet";
 import { storedRowPeekWidth } from "./sidePeekWidth";
 import { useMainContentRect } from "./useMainContentRect";
 import { Backdrop } from "@/lib/overlayLayer";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 /**
  * A database page the server wasn't there to read, and this device keeps no
@@ -39,7 +40,7 @@ export function RowPageUnavailable({ mode, title, onClose }: {
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state="open" data-row-peek-panel data-row-page-unavailable
         style={style} role={mode === "full" ? "region" : "dialog"} aria-label={mode === "full" ? name : t("databaseView:rowPreviewFor", { title: name })}
         tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape" && mode !== "full") { event.stopPropagation(); onClose(); } }}>
-        <div className={sheet.rowPeekTop} data-row-peek-top={mode === "full" ? undefined : ""}>
+        <div ref={fadesWhileTyping} className={sheet.rowPeekTop} data-row-peek-top={mode === "full" ? undefined : ""}>
           <div className={sheet.rowPeekChromeSide} data-row-peek-chrome-side>
             {mode === "full" ? (
               <button type="button" className={sheet.rowPeekBack} data-row-page-back aria-label={t("databaseView:backToDatabase", { title: t("databaseView:databaseFallbackTitle") })}

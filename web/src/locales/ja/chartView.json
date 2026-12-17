@@ -31,7 +31,6 @@
     "donut": "ドーナツ",
     "number": "数値"
   },
-  "dateRangeDays_other": "{{count}}日",
   "empty": "未設定",
   "legend": "チャートの凡例",
   "missingProperty": "保存済みのプロパティ",
@@ -41,6 +40,14 @@
   "noGroupProperty": "チャートに表示するデータはまだありません",
   "noGroupPropertyDesc": "このチャートをグループ化するには、セレクト、ステータス、ユーザー、チェックボックス、日付、数値、テキストのいずれかのプロパティを追加してください。",
   "total": "合計",
+  "donutCenterNames": {
+    "sum": "{{property}}の合計",
+    "average": "{{property}}の平均値",
+    "median": "{{property}}の中央値",
+    "min": "{{property}}の最小値",
+    "max": "{{property}}の最大値",
+    "unique": "{{property}}の一意の値"
+  },
   "unsupportedAggregateDesc": "{{property}}では{{aggregate}}を計算できません。互換性のあるプロパティまたは計算を選択してください。",
   "unsupportedAggregateTitle": "このチャートの計算は利用できません",
   "untitledProperty": "無題",
@@ -212,7 +219,7 @@
   "pictureFileName": "チャート",
   "editChart": "チャートを編集",
   "chartSettings": "チャートの設定",
-  "valueOfProperty": "{{aggregate}}/{{property}}",
+  "valueOfProperty": "{{property}}/{{aggregate}}",
   "numberTitle": "{{aggregate}}/{{property}}",
   "dateBy": {
     "relative": "相対日付",

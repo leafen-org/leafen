@@ -1,0 +1,472 @@
+/* The pages, continued (after forward.css): the keyboard shortcuts pane, an
+   archived channel, and a channel's settings tab. */
+
+/* The keyboard shortcuts pane (⌘/). */
+.m-shortcuts {
+  overflow: hidden;
+}
+.m-shortcuts-head {
+  padding: 0 8px 0 16px;
+}
+.m-shortcuts-title {
+  color: var(--m-text);
+  font: 900 15px/22.5px var(--m-font);
+}
+.m-shortcuts-head .m-shortcuts-title {
+  font-size: 18px;
+}
+.m-shortcuts-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 12px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-text-dim);
+}
+.m-shortcuts-find:focus-within {
+  border-color: var(--m-link);
+  box-shadow: 0 0 0 3px var(--m-link-soft);
+}
+.m-shortcuts-find input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+}
+.m-shortcuts-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--m-line);
+}
+.m-shortcuts-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 24px;
+  color: var(--m-text);
+}
+.m-shortcuts-group {
+  margin: 24px 0 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--m-row-line);
+  color: var(--m-text);
+  font: 900 18px var(--m-font);
+}
+.m-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--m-row-line);
+}
+.m-shortcut-what {
+  padding: 12px 0;
+  color: var(--m-text);
+}
+.m-shortcut-link {
+  color: var(--m-link);
+  font: 15px var(--m-font);
+  text-align: left;
+}
+.m-caps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.m-caps-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-caps-or {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--m-row-line);
+  border-radius: 4px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  font: 15px/15px var(--m-font);
+}
+
+/* An archived channel: its welcome, and the bar in the message box's place. */
+.m-welcome-archived {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-archived-bar {
+  margin: 0 20px 20px;
+  padding: 18px 20px;
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text);
+  text-align: center;
+}
+.m-archived-bar strong {
+  color: var(--m-text-bright);
+}
+
+/* A channel's settings tab. */
+.m-settings-list {
+  padding: 0;
+}
+.m-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--m-row-line);
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+  text-align: left;
+}
+.m-settings-row:last-child {
+  border-bottom: 0;
+}
+.m-settings-row.m-danger-link {
+  color: var(--m-danger);
+}
+.m-confirm-body p {
+  margin: 0 0 4px;
+}
+.m-confirm-body ul {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+
+/* ⌘K: the search box over the top bar — what waits and the places opened
+   lately, or the places whose names hold what is typed. */
+.m-quick-back {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.m-quick {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  width: 688px;
+  max-width: calc(100vw - 24px);
+  margin: 0 auto;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  box-shadow: 0 4px 16px var(--m-shadow);
+  color: var(--m-text);
+}
+.m-quick-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-quick-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.m-quick-input input {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+}
+.m-quick-rest {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  color: var(--m-text-dim);
+  font: 15px var(--m-font);
+  white-space: pre;
+  pointer-events: none;
+}
+.m-quick-typed {
+  visibility: hidden;
+}
+.m-quick-clear {
+  color: var(--m-text-dim);
+  font-size: 14px;
+}
+.m-quick-list {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.m-quick-head {
+  padding: 8px 16px 6px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-quick-line {
+  margin: 8px 16px;
+  border-top: 1px solid var(--m-line);
+}
+.m-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 16px;
+  color: var(--m-text-bright);
+  cursor: pointer;
+}
+.m-quick-row[aria-selected="true"] {
+  background: var(--m-hover);
+}
+.m-quick-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  color: var(--m-text-dim);
+}
+.m-quick-count {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--m-hover-strong);
+  color: var(--m-text-bright);
+  font-size: 12px;
+}
+.m-quick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-quick-badge {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--m-badge);
+  color: var(--m-on-accent);
+  font-size: 12px;
+  text-align: center;
+}
+.m-quick-enter,
+.m-quick-foot kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  color: var(--m-text-dim);
+  font: 12px var(--m-font);
+}
+.m-quick-none {
+  padding: 12px 16px;
+  color: var(--m-text-dim);
+}
+.m-quick-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+
+/* The DMs tab's list, as Slack's: in the sidebar's colors, its head (title,
+   the unread switch, a new message), the find field and a row per DM. */
+.m-list-pane:has(> .m-dms) {
+  background: none;
+}
+.m-dms {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--m-sidebar);
+  color: var(--m-sidebar-text);
+}
+.m-dms-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 12px 0 16px;
+}
+.m-dms-head h1 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px/22.5px var(--m-font);
+}
+/* Its title opens its menu (DmsHead.tsx), as Slack's: 4px 8px around it. */
+.m-dms-title {
+  flex: 1;
+}
+.m-dms-title > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: -8px;
+  padding-block: 4px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: var(--m-text-bright);
+}
+.m-dms-title > button:hover {
+  background: var(--m-sidebar-hover);
+}
+.m-dms-title > .m-menu {
+  inset-inline: -13px auto;
+  min-width: 322px;
+}
+/* "빠진 사람은 없나요?": 20px around it, its whale 30px before the words,
+   an outlined button 8px under them, a line under it all. */
+.m-dms-missing {
+  display: flex;
+  flex: none;
+  gap: 30px;
+  padding: 20px;
+  border-block-end: 1px solid var(--m-row-line);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-dms-missing-face {
+  font-size: 22px;
+  line-height: 22px;
+}
+.m-dms-missing p {
+  margin-block: 0 8px;
+  margin-inline: 0;
+}
+.m-dms-missing .m-outline {
+  border-color: var(--m-divider);
+  background: var(--m-view);
+}
+.m-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.m-switch input {
+  appearance: none;
+  position: relative;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--m-line);
+  cursor: pointer;
+}
+.m-switch input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--m-text-bright);
+  transition: left 0.15s;
+}
+.m-switch input:checked {
+  background: var(--m-send);
+}
+.m-switch input:checked::before {
+  left: 14px;
+}
+.m-dms-find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 8px;
+  padding: 0 8px;
+  height: 30px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+}
+.m-dms-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: 14px var(--m-font);
+}
+.m-dms-find input::placeholder {
+  color: var(--m-text-dim);
+}
+.m-dms-list {
+  flex: 1;
+  overflow-y: auto;
+}
+.m-dms-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  border-top: 1px solid var(--m-line);
+  color: inherit;
+  text-align: left;
+}
+.m-dms-row:hover {
+  background: var(--m-hover-faint);
+}
+.m-dms-row[aria-current="true"] {
+  background: var(--m-hover);
+}
+.m-dms-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+.m-dms-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.m-dms-top {
+  display: flex;
+  gap: 8px;
+}
+.m-dms-top strong {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--m-text-bright);
+}
+.m-dms-row.m-unread .m-dms-top strong {
+  font-weight: 900;
+}
+.m-dms-when {
+  font-size: 12px;
+}
+.m-dms-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

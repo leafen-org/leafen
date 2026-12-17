@@ -53,13 +53,13 @@ func databaseContainerMemberPosition(index int) string {
 func validateDatabaseContainerBlockShape(content json.RawMessage) error {
 	raw := map[string]json.RawMessage{}
 	if err := json.Unmarshal(content, &raw); err != nil {
-		return graphInputError(errorCodeGraphInvalid, "Check the inline database content.")
+		return graphContentRefused("Check the inline database content.", databaseContainerProblem(err))
 	}
 	encoded, present := raw["additionalDataSourceIds"]
 	if !present {
 		parsed, err := parseDatabaseContainerBlockContent(content)
 		if err != nil {
-			return graphInputError(errorCodeGraphInvalid, "Check the inline database content.")
+			return graphContentRefused("Check the inline database content.", databaseContainerProblem(err))
 		}
 		if err := validateDatabaseContainerLinkedMembers(raw, parsed); err != nil {
 			return err
@@ -71,11 +71,11 @@ func validateDatabaseContainerBlockShape(content json.RawMessage) error {
 	}
 	additional := []string{}
 	if err := json.Unmarshal(encoded, &additional); err != nil || additional == nil {
-		return graphInputError(errorCodeGraphInvalid, "Check the database's data source list.")
+		return graphContentRefused("Check the database's data source list.", databaseSourceListProblem("additionalDataSourceIds"))
 	}
 	parsed, err := parseDatabaseContainerBlockContent(content)
 	if err != nil {
-		return graphInputError(errorCodeGraphInvalid, "Check the inline database content.")
+		return graphContentRefused("Check the inline database content.", databaseContainerProblem(err))
 	}
 	if len(additional) > 0 && parsed.LinkedDatabaseSource {
 		return graphInputError(
@@ -85,7 +85,7 @@ func validateDatabaseContainerBlockShape(content json.RawMessage) error {
 	seen := map[string]struct{}{strings.TrimSpace(parsed.DataSourceID): {}}
 	for _, id := range additional {
 		if id == "" || strings.TrimSpace(id) != id || len(id) > maxGraphIdentifierLength {
-			return graphInputError(errorCodeGraphInvalid, "Check the database's data source list.")
+			return graphContentRefused("Check the database's data source list.", databaseSourceListProblem("additionalDataSourceIds"))
 		}
 		if _, duplicate := seen[id]; duplicate {
 			return graphInputError(
@@ -114,7 +114,7 @@ func validateDatabaseContainerMemberReferences(
 		return graphInputError(errorCodeGraphReferenceInvalid, "Inline database link not found.")
 	}
 	if !graphViewShownByContainer(view, blockID, pageID, content) {
-		return graphInputError(errorCodeGraphReferenceInvalid, "Check the database's selected view.")
+		return graphRefused(errorCodeGraphReferenceInvalid, "Check the database's selected view.", "content.viewId is a view of this block's own: of a data source it shows, not another block's or a dashboard's widget")
 	}
 	for index, id := range members {
 		source, exists := projection.sources[id]
@@ -122,11 +122,11 @@ func validateDatabaseContainerMemberReferences(
 			return graphInputError(errorCodeGraphReferenceInvalid, "Inline database link not found.")
 		}
 		if index > 0 && source.PageID != pageID {
-			return graphInputError(errorCodeGraphReferenceInvalid, "Check the database link on the other page.")
+			return graphRefused(errorCodeGraphReferenceInvalid, "Check the database link on the other page.", "content.additionalDataSourceIds holds %q, another page's: a database on another page is linked with linkedMembers", id)
 		}
 	}
 	if projection.sources[content.DataSourceID].PageID != pageID && !content.LinkedDatabaseSource {
-		return graphInputError(errorCodeGraphReferenceInvalid, "Check the database link on the other page.")
+		return graphRefused(errorCodeGraphReferenceInvalid, "Check the database link on the other page.", "content.dataSourceId is another page's database: a block showing it has linkedDatabaseSource true")
 	}
 	for _, member := range content.LinkedMembers {
 		if _, exists := projection.sources[member.DataSourceID]; !exists {

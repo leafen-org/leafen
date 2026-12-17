@@ -4,6 +4,9 @@ import { holdStyleWrite } from "../database/heldStyleWrites";
 import { useBlockHoverReach } from "../editor/useBlockHoverReach";
 import { watchPageSize } from "./pageSizeWatch";
 import { glideDocStartWithPeekRoom } from "./docStartGlide";
+import { takesPeekRoom } from "../shell/usePeekRoom";
+import { tellPageRoom } from "./pageRoom";
+import { holdsPageHead } from "@/lib/pointerHover";
 import styles from "./pageColumn.module.css";
 
 let standingScrollbar: number | null = null;
@@ -29,11 +32,15 @@ function standingScrollbarWidth() {
  * side peek beside it (--page-peek-room), as the page's width or its
  * scrollbar changes: its blocks keep to the page as if a scrollbar stood
  * whether one does or not, while its title
- * takes what the page has (pageColumn.module.css). A preview's blocks keep
- * its column.
+ * takes what the page has (pageColumn.module.css); the blocks that may reach
+ * past the column are told the page's width themselves (pageRoom.ts). The column and its page
+ * carry the mark of the room a side peek is given (takesPeekRoom). A
+ * preview's blocks keep its column.
  */
 export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true) {
   useBlockHoverReach(ref);
+  // Its head keeps its buttons away under a pointer a close left on it (pointerHover.ts).
+  useLayoutEffect(() => holdsPageHead(ref.current), [ref]);
   useLayoutEffect(() => {
     const element = ref.current;
     const page = element?.parentElement;
@@ -52,6 +59,7 @@ export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true)
         element.style.setProperty("--page-width", `${width}px`);
         element.style.setProperty("--page-scrollbar-room", `${room}px`);
         element.style.setProperty("--page-peek-room", `${peekRoom}px`);
+        tellPageRoom(element, { width, scrollbarRoom: room });
         start?.();
       });
     }
@@ -60,9 +68,13 @@ export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true)
     measure((change) => change());
     element.classList.add(styles.column);
     const stop = watchPageSize(page, measure);
+    const columnRoom = takesPeekRoom(element), pageRoom = takesPeekRoom(page);
     return () => {
       stop();
       glide.stop();
+      columnRoom();
+      pageRoom();
+      tellPageRoom(element, null);
       element.classList.remove(styles.column);
     };
   }, [ref, column]);

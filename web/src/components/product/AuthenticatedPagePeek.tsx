@@ -4,13 +4,14 @@ import { lazyScreen } from "@/lib/lazyScreen";
 import { StandaloneRowPageScreen as StandaloneRowPage } from "@/components/database/standaloneRowPageScreen";
 import { pageDrawnAsRowPage } from "@/lib/pageDrawnAsRow";
 import { PagePeek } from "@/components/page/PagePeek";
+import { asPartOfStep } from "@/components/editor/pageUndo";
 import type { PagePresentationChange } from "@/components/page/pagePresentation";
 import { pageHref } from "@/lib/navigation";
 import { openPageInNewTab } from "@/lib/databasePageLink";
-import { ADD_TO_PEEK_PARAM, FORM_PEEK_MODE_PARAM, FORM_PEEK_PARAM, closePagePeek, inlineDatabasePeekHref, pagePeekHref, peekedPageId, peekModeOf } from "@/lib/pagePeek";
-import { isFreshPage, keepFreshPage, leaveFreshPage } from "@/components/page/freshPages";
+import { ADD_TO_PEEK_PARAM, FORM_PEEK_MODE_PARAM, FORM_PEEK_PARAM, closePagePeek, closePagePeekLettingGo, inlineDatabasePeekHref, pagePeekHref, peekedPageId, peekModeOf, turnPeek } from "@/lib/pagePeek";
+import { freshPageGoes, isFreshPage, keepFreshPage, leaveFreshPage } from "@/components/page/freshPages";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
-import { pushRoute, replaceRoute, routeInfoFromPath, usePathname, useSearchParams } from "@/lib/router";
+import { pushRoute, routeInfoFromPath, usePathname, useSearchParams } from "@/lib/router";
 import type { Page, Session } from "@/types";
 import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
@@ -164,7 +165,7 @@ export function AuthenticatedPagePeek({
             else if (mode === "new_tab") {
               openPageInNewTab(pages.find((candidate) => candidate.id === pageId) ?? { id: pageId }, session.user.id);
               closePagePeek();
-            } else replaceRoute(pagePeekHref(pageId, mode === "center" ? "center" : "side"));
+            } else turnPeek(pagePeekHref(pageId, mode === "center" ? "center" : "side"));
           },
         }} />
     </Suspense>;
@@ -184,7 +185,7 @@ export function AuthenticatedPagePeek({
           else if (mode === "new_tab") {
             window.open(full, "_blank", "noopener,noreferrer");
             closePagePeek();
-          } else replaceRoute(inlineDatabasePeekHref(page.id, databaseBlockId, mode === "center" ? "center" : "side"));
+          } else turnPeek(inlineDatabasePeekHref(page.id, databaseBlockId, mode === "center" ? "center" : "side"));
         }}
         onTitleChange={(title, base, spans) => onTitleChange(page, title, base, spans)}
         onPresentationChange={(change) => onPresentationChange(page, change)}
@@ -196,9 +197,11 @@ export function AuthenticatedPagePeek({
   // A page the sidebar's "+" just made, closed with nothing in it, goes (freshPages.ts).
   const addTo = search.get(ADD_TO_PEEK_PARAM) === "true";
   const close = () => {
-    closePagePeek();
+    // Let go, it takes its step with it (closePagePeekLettingGo).
+    if (addTo && freshPageGoes(page)) closePagePeekLettingGo();
+    else closePagePeek();
     if (addTo && isFreshPage(page.id)) {
-      void leaveFreshPage(session, page, (made) => actions.onTrashChange(made, true, new AbortController().signal)).catch(() => undefined);
+      void leaveFreshPage(session, page, (made) => asPartOfStep(() => actions.onTrashChange(made, true, new AbortController().signal))).catch(() => undefined);
     }
   };
   return (
@@ -211,7 +214,7 @@ export function AuthenticatedPagePeek({
         else if (mode === "new_tab") {
           openPageInNewTab(page, session.user.id);
           closePagePeek();
-        } else replaceRoute(pagePeekHref(page.id, mode === "center" ? "center" : "side"));
+        } else turnPeek(pagePeekHref(page.id, mode === "center" ? "center" : "side"));
       }}
       onTitleChange={(title, base, spans) => onTitleChange(page, title, base, spans)} onTitleTyped={(title) => onTitleTyped?.(page, title)}
       onPresentationChange={(change) => onPresentationChange(page, change)}

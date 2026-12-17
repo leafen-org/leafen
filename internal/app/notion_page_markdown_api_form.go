@@ -42,13 +42,6 @@ func (w *notionMarkdownWriter) apiFlow(blocks []workspaceExportMarkdownBlock, de
 	return out
 }
 
-// apiUnder writes a block's line and the blocks under it.
-func (w *notionMarkdownWriter) apiUnder(block workspaceExportMarkdownBlock, depth int, line string) []string {
-	w.rendered = append(w.rendered, block.ID)
-	lines := []string{strings.Repeat("\t", depth) + line}
-	return append(lines, w.apiFlow(w.children[block.ID], depth+1)...)
-}
-
 func (w *notionMarkdownWriter) apiBlock(block workspaceExportMarkdownBlock, depth, number int) []string {
 	if !w.admit(block) {
 		return nil
@@ -113,7 +106,7 @@ func (w *notionMarkdownWriter) apiBlock(block workspaceExportMarkdownBlock, dept
 		// Its expression stands as far in as its $$, its lines after the
 		// first as written, as Notion's (seen 2026-11-10).
 		w.rendered = append(w.rendered, block.ID)
-		return []string{indent + "$$", indent + mapString(block.Content, "expression"), indent + "$$" + suffix}
+		return w.apiWithUnder(block, depth, indent+"$$", indent+mapString(block.Content, "expression"), indent+"$$"+suffix)
 	case graphBlockTypeTable:
 		if lines, ok := w.apiTable(block, indent); ok {
 			return lines
@@ -127,14 +120,13 @@ func (w *notionMarkdownWriter) apiBlock(block workspaceExportMarkdownBlock, dept
 			return lines
 		}
 	case graphBlockTypeTableOfContents:
-		w.rendered = append(w.rendered, block.ID)
 		if colorName != "" {
-			return []string{indent + `<table_of_contents color="` + colorName + `"/>`}
+			return w.apiUnder(block, depth, `<table_of_contents color="`+colorName+`"/>`)
 		}
-		return []string{indent + "<table_of_contents/>"}
+		return w.apiUnder(block, depth, "<table_of_contents/>")
 	case graphBlockTypeEmbed:
 		if lines, ok := w.apiEmbed(block, indent); ok {
-			return lines
+			return w.apiWithUnder(block, depth, lines...)
 		}
 	case graphBlockTypeSyncedBlock:
 		return w.apiSyncedBlock(block, depth)
@@ -150,7 +142,7 @@ func (w *notionMarkdownWriter) apiBlock(block workspaceExportMarkdownBlock, dept
 		// whatever the code holds (seen 2026-11-14: code holding "```" or
 		// "````" too).
 		w.rendered = append(w.rendered, block.ID)
-		return []string{indent + "```" + language, notionPageMarkdownPlainText(block), indent + "```"}
+		return w.apiWithUnder(block, depth, indent+"```"+language, notionPageMarkdownPlainText(block), indent+"```")
 	case "divider":
 		return w.apiUnder(block, depth, "---")
 	}

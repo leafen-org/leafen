@@ -8,8 +8,10 @@
 
 // ---- The text menu ----
 //
-// A right press in the app's window — its start screen, its first setup, a
-// site's page in a pop-up, a frame inside a page — gets a short menu in
+// The app's own pages draw a right press's menu themselves
+// (web/src/lib/desktopTextMenu.ts); the parts of it only the app can do are
+// below, under "The page's menu". What a page doesn't draw — a site's page
+// in a pop-up, a frame inside a page — gets a short menu in
 // place of WebKit's whole one (Look Up, Translate, Font, Speech, Share,
 // Services, …), from what WebKit proposes for the press, in these
 // sections and words:
@@ -275,4 +277,77 @@ void leafenAnswerContextMenus(Class delegate) {
 	if (!delegate) return;
 	class_addMethod(delegate, NSSelectorFromString(@"_webView:getContextMenuFromProposedMenu:forElement:userInfo:completionHandler:"),
 		(IMP)leafenContextMenu, "v@:@@@@@?");
+}
+
+// ---- The page's menu ----
+//
+// What the page's own menu asks of the app (text_menu_darwin.go), each on the
+// main thread: whether the word pressed is misspelt and its corrections, as
+// WebKit's underline has it; adding it to the dictionary; and the Mac's
+// look-up of a word. Its cut, copy, paste and spelling switch go to the page's
+// web view as the menu bar's items do (leafenEditInFront).
+
+static WKWebView *leafenWebViewOf(void *window) {
+	NSWindow *native = (__bridge NSWindow *)window;
+	id webView = [native respondsToSelector:NSSelectorFromString(@"webView")] ? leafenRead(native, @"webView") : nil;
+	return [webView isKindOfClass:[WKWebView class]] ? webView : nil;
+}
+
+// At most five corrections, as the app's own short menu offers.
+static const NSUInteger leafenMostGuesses = 5;
+
+// leafenTextMenuSpelling checks the word at [at, at+length) of its text (UTF-16
+// units) as WebKit's underline does — in its text, whose language the Mac
+// tells from all of it — and answers as JSON {checking, misspelt, guesses}.
+char *leafenTextMenuSpelling(const char *context, long at, long length) {
+	NSString *text = context ? [NSString stringWithUTF8String:context] : @"";
+	BOOL checking = [[NSUserDefaults standardUserDefaults] boolForKey:@"WebContinuousSpellCheckingEnabled"];
+	BOOL misspelt = NO;
+	NSArray<NSString *> *guesses = @[];
+	if (checking && at >= 0 && length > 0 && (NSUInteger)(at + length) <= text.length) {
+		NSSpellChecker *checker = [NSSpellChecker sharedSpellChecker];
+		NSOrthography *orthography = nil;
+		NSArray<NSTextCheckingResult *> *found = [checker checkString:text range:NSMakeRange(at, length)
+			types:NSTextCheckingTypeSpelling options:nil inSpellDocumentWithTag:0 orthography:&orthography wordCount:NULL];
+		for (NSTextCheckingResult *result in found) {
+			if (result.resultType != NSTextCheckingTypeSpelling) continue;
+			misspelt = YES;
+			NSString *language = [checker languageForWordRange:result.range inString:text orthography:orthography];
+			guesses = [checker guessesForWordRange:result.range inString:text language:language inSpellDocumentWithTag:0] ?: @[];
+			// A word whose text doesn't tell its language (a Latin word in Korean
+			// text reads as undetermined) takes the corrections of the first of
+			// the languages spelling is checked in that has any.
+			for (NSString *other in guesses.count ? @[] : checker.userPreferredLanguages) {
+				if ([other isEqualToString:language]) continue;
+				guesses = [checker guessesForWordRange:result.range inString:text language:other inSpellDocumentWithTag:0] ?: @[];
+				if (guesses.count) break;
+			}
+			if (guesses.count > leafenMostGuesses) guesses = [guesses subarrayWithRange:NSMakeRange(0, leafenMostGuesses)];
+			break;
+		}
+	}
+	NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"checking": @(checking), @"misspelt": @(misspelt), @"guesses": guesses}
+		options:0 error:nil];
+	NSString *answer = json ? [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] : @"{}";
+	return strdup(answer.UTF8String);
+}
+
+void leafenTextMenuLearn(const char *word) {
+	NSString *text = word ? [NSString stringWithUTF8String:word] : @"";
+	if (text.length) [[NSSpellChecker sharedSpellChecker] learnWord:text];
+}
+
+// leafenTextMenuLookUp shows the Mac's look-up for a word whose text starts
+// at x on the baseline y of the page, in its font size (CSS pixels).
+void leafenTextMenuLookUp(void *window, const char *word, double x, double y, double size) {
+	WKWebView *webView = leafenWebViewOf(window);
+	NSString *text = word ? [NSString stringWithUTF8String:word] : @"";
+	if (!webView || !text.length) return;
+	CGFloat zoom = webView.magnification;
+	if (@available(macOS 11.0, *)) zoom *= webView.pageZoom;
+	NSPoint point = NSMakePoint(x * zoom, y * zoom);
+	if (!webView.isFlipped) point.y = NSHeight(webView.bounds) - point.y;
+	NSAttributedString *shown = [[NSAttributedString alloc] initWithString:text
+		attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:(size > 0 ? size : 16) * zoom]}];
+	[webView showDefinitionForAttributedString:shown atPoint:point];
 }

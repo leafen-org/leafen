@@ -4,6 +4,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
 import { childrenScope } from "./blockOccurrences";
+import { PEEK } from "./editorScope";
 import { projectedBlocks } from "./nativeTiptapBinding";
 import { nativeOffsetAt, pmOffsetAt } from "./nativeTiptapInline";
 import { nativeTiptapTextFields, type NativeTextField } from "./nativeTiptapTextFields";
@@ -24,6 +25,39 @@ export function registerIndependentTiptapFocus(element: HTMLElement, editor: Edi
     editor.off("beforeTransaction", invalidate); editor.off("focus", invalidate); editor.off("blur", invalidate);
     for (const root of roots) if (independentFields.get(root) === editor) independentFields.delete(root);
   };
+}
+
+/**
+ * The text of a page where it is open here — its body, and a copy of it
+ * synced into another page — from the editors open (each body's own text
+ * holds whatever another page's synced copy draws inside it). Looked for
+ * through the screen instead, every element of a page of 30,000 lines was
+ * gone through, some 20 ms at CPU ×2.
+ */
+export function pageTextsOpenHere(pageId: string): HTMLElement[] {
+  const texts: HTMLElement[] = [];
+  for (const [root, controller] of views) {
+    if (!root.isConnected || controller.editor.isDestroyed || root.getAttribute("data-editor-page") !== pageId) continue;
+    const text = root.querySelector<HTMLElement>("[data-native-editor-content]");
+    if (text) texts.push(text);
+  }
+  return texts;
+}
+
+/**
+ * Whether a page's own editor is open here — its body, alone or in a peek —
+ * rather than only a copy of it synced into another page; asked of the
+ * editors open, not looked for through the screen (pageTextsOpenHere).
+ */
+export function pageEditorOpenHere(pageId: string): boolean {
+  for (const root of views.keys()) if (root.isConnected && root.getAttribute("data-editor-page") === pageId && !root.hasAttribute("data-editor-nested")) return true;
+  return false;
+}
+
+/** The page open behind any peek, by its own editor (pageEditorOpenHere); none over a screen without one. */
+export function pageOpenBehindPeeks(): string | null {
+  for (const root of views.keys()) if (root.isConnected && !root.hasAttribute("data-editor-nested") && !root.closest(PEEK)) return root.getAttribute("data-editor-page");
+  return null;
 }
 
 /** The editor of a property or title field, by its element. */

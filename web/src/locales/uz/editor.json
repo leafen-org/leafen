@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Ma’lumotlar bazasini yaratib bo‘lmadi",
   "pasteRefused": "Buferdagi ma’lumot juda katta, juda chuqur ichma-ich joylashgan yoki qo‘llab-quvvatlanmaydigan formatda. Hech narsa joylashtirilmadi. Kichikroq qismini nusxalab, qayta urinib ko‘ring.",
+  "pasteTooLarge": "Hech narsa yopishtirilmadi: bir marta yopishtirish {{lines}} qatorgacha bo‘lishi mumkin. Bo‘lib yopishtiring yoki fayl sifatida import qiling.",
+  "pasteLimits": "Limitlarni ko‘rish",
   "starter": {
     "getStarted": "Boshlash",
     "region": "Sahifa boshlagichi",

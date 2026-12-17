@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "@/icons/leafen";
+import { XMarkIcon } from "@/icons/leafen";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import type { DbProperty } from "@/lib/types";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
@@ -15,8 +15,11 @@ import { statusGroupColumns, statusGroupForOption, statusGroupLabelKey, statusOp
 import { statusFilterFolded } from "./statusRowOptions";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import styles from "./DatabasePhonePickers.module.css";
+import { OptionFilterChoices } from "./DatabaseOptionFilterChoices";
+import { useInSheetWindow } from "../shell/sheetWindow";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 import { ownWords } from "@/lib/textDirection";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 
 type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
 
@@ -26,7 +29,9 @@ type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
  * flat rows of icon and name, the icon 24 in and the name at 60
  * (DatabasePhonePickers.module.css). From seven properties on, a search of
  * its own over them, "속성을 검색하세요" 16 in, in a group a screen's gap above
- * theirs (RULE_PROPERTY_SEARCH_FROM).
+ * theirs (RULE_PROPERTY_SEARCH_FROM). As a window over a wider touch
+ * screen's middle window it is a list: a bare search line under the head and
+ * rows a pixel apart (DatabasePhonePickers.module.css).
  */
 export function PhonePropertyScreen({ properties, onPick, onClose }: {
   properties: readonly PickerProperty[];
@@ -37,12 +42,12 @@ export function PhonePropertyScreen({ properties, onPick, onClose }: {
   const [search, setSearch] = useState("");
   const searches = properties.length >= RULE_PROPERTY_SEARCH_FROM;
   const query = searches ? search.trim().toLocaleLowerCase() : "";
-  const shown = query ? properties.filter((property) => property.name.toLocaleLowerCase().includes(query)) : properties;
+  const shown = properties.filter((property) => lettersInOrder(property.name, query));
   return (
     <PhoneSheet size="screen" title={labels.sheetProperty} onClose={onClose} action={{ label: labels.sheetCancel, onPress: onClose }}
       data={{ "data-phone-property-screen": "" }}>
       {searches ? (
-        <PhoneSheetGroup>
+        <PhoneSheetGroup className={styles.propertySearch}>
           <PhoneSheetSearch value={search} placeholder={labels.searchProperties} aria-label={labels.searchProperties} onValueChange={setSearch} />
         </PhoneSheetGroup>
       ) : null}
@@ -73,7 +78,7 @@ export function PhonePropertyMenu({ label, properties, onPick, onClose }: {
   return (
     <PhoneSheetMenu label={label} marks="properties" onClose={onClose}>
       <PhoneSheetSearch value={search} placeholder={labels.sheetSearchProperty} aria-label={labels.sheetSearchProperty} onValueChange={setSearch} />
-      {properties.filter((property) => !query || property.name.toLocaleLowerCase().includes(query)).map((property) => (
+      {properties.filter((property) => lettersInOrder(property.name, query)).map((property) => (
         <PhoneSheetRow key={property.id} icon={<PropertyIcon property={property} size="regular" />} label={property.name} more={false}
           onPress={() => onPick(property)} data={{ "data-picker-property": property.id }} />
       ))}
@@ -150,6 +155,13 @@ export function PhoneOptionPill({ option }: { option: Option }) {
   return <span className={styles.pill} style={chipStyle(option.color)} {...ownWords()}>{option.name}</span>;
 }
 
+type FilterOptionsProps = {
+  property: DbProperty;
+  value: unknown;
+  onChange(value: string[] | undefined): void;
+  onClear(): void;
+};
+
 /**
  * A select's, multi-select's or status's filter values in a phone's sheet:
  * a group whose field ("하나 이상의 옵션을 선택하세요.") holds the chosen ones and
@@ -162,13 +174,18 @@ export function PhoneOptionPill({ option }: { option: Option }) {
  * or a word typed; its press is `onClear`, which empties the value and closes
  * the sheet — a quick filter's goes, leaving "필터 없음", and a rule's screen
  * goes back to its rule.
+ *
+ * In a wider touch screen's middle window, a quick filter's and a rule's
+ * options screen alike, it is the computer's list under the phone's white
+ * field, its first row lit (OptionFilterChoices), "ⓧ" doing the same.
  */
-export function PhoneFilterOptions({ property, value, onChange, onClear }: {
-  property: DbProperty;
-  value: unknown;
-  onChange(value: string[] | undefined): void;
-  onClear(): void;
-}) {
+export function PhoneFilterOptions(props: FilterOptionsProps) {
+  return useInSheetWindow()
+    ? <OptionFilterChoices property={props.property} value={props.value} inWindow onChoose={props.onChange} onCleared={props.onClear} />
+    : <PhoneFilterOptionRows {...props} />;
+}
+
+function PhoneFilterOptionRows({ property, value, onChange, onClear }: FilterOptionsProps) {
   const labels = databaseViewLabels();
   const { t } = useTranslation(["propertyCell", "databaseView"]);
   const [query, setQuery] = useState("");
@@ -213,7 +230,8 @@ export function PhoneFilterOptions({ property, value, onChange, onClear }: {
                     toggle(option.id ?? option.name ?? "", option.name);
                     inputRef.current?.focus({ preventScroll: true });
                   }}>
-                  <X size="small" aria-hidden="true" />
+                  {/* The thin ✕ of a chosen chip, as the desktop's and the wider window's field draw it. */}
+                  <XMarkIcon size="small" aria-hidden="true" />
                 </button>
               </span>
             ))}
@@ -246,7 +264,11 @@ export function PhoneFilterOptions({ property, value, onChange, onClear }: {
   );
 }
 
-/** A filter's options on a screen of their own, as from an advanced rule's "옵션 선택". */
+/**
+ * A filter's options on a screen of their own, as from an advanced rule's
+ * "옵션 선택"; over a wider touch screen's middle window a window of its own
+ * there, its head's line under its 44px (DatabasePhonePickers.module.css).
+ */
 export function PhoneFilterOptionsScreen({ property, value, onChange, onClose }: {
   property: DbProperty;
   value: unknown;

@@ -21,12 +21,13 @@ import (
 // databases' order (by page, then data source) and, in each, its rows' own
 // order (by place, then ID), past the last row the window before read, so
 // a task added or moved meanwhile neither shifts the rest nor repeats a
-// window. It holds the person's own tasks; with ?scope=sources, what the My
-// tasks page and Home's widget read — its sources' tasks, none until the
-// person picks them, then everyone's — which they read to the end so
-// (2026-11-24: the page showed a task database's first 200 rows as all its
-// tasks); with ?assignee=me too, only the person's own there, as Home's
-// "예정된 이벤트" reads them.
+// window; one of ?due= goes earliest due first instead
+// (database_my_tasks_by_due.go). It holds the person's own tasks; with
+// ?scope=sources, what the My tasks page and Home's widget read — its
+// sources' tasks, none until the person picks them, then everyone's — which
+// they read to the end so (2026-11-24: the page showed a task database's
+// first 200 rows as all its tasks); with ?assignee=me too, only the
+// person's own there, as Home's "예정된 이벤트" reads them.
 
 // myTasksWhose is whose tasks a database gives: the person's own, or
 // everyone's — the person's first where a list keeps only its first rows,
@@ -93,6 +94,11 @@ type myTasksAsk struct {
 	after    myTasksCursor
 	sources  bool
 	own      bool
+	// due is what it asks of the tasks by when they are due; keeping some
+	// of them so, it reads each kind's window earliest due first, limit of
+	// each, going on where dueAfter says (database_my_tasks_by_due.go).
+	due      myTasksDue
+	dueAfter myTasksDueCursor
 }
 
 func myTasksAsked(event *core.RequestEvent) (myTasksAsk, error) {
@@ -105,8 +111,13 @@ func myTasksAsked(event *core.RequestEvent) (myTasksAsk, error) {
 	default:
 		return ask, refuse(errDatabaseToolbarConfigInvalid, "assignee is me or left out, not %q", assignee)
 	}
+	due, err := readMyTasksDue(query)
+	if err != nil {
+		return ask, err
+	}
+	ask.due = due
 	rawLimit, rawCursor := strings.TrimSpace(query.Get("limit")), strings.TrimSpace(query.Get("cursor"))
-	if rawLimit == "" && rawCursor == "" {
+	if rawLimit == "" && rawCursor == "" && due.only == nil {
 		return ask, nil
 	}
 	ask.windowed, ask.limit = true, maxMyTasks
@@ -117,12 +128,17 @@ func myTasksAsked(event *core.RequestEvent) (myTasksAsk, error) {
 		}
 		ask.limit = value
 	}
-	if rawCursor != "" {
-		read, ok := readMyTasksCursor(rawCursor)
-		if !ok {
-			return ask, refuse(errDatabaseToolbarConfigInvalid, "cursor isn't one this list gave: leave it out to read from the start")
-		}
-		ask.after = read
+	if rawCursor == "" {
+		return ask, nil
+	}
+	ok := false
+	if due.only != nil {
+		ask.dueAfter, ok = readMyTasksDueCursor(rawCursor)
+	} else {
+		ask.after, ok = readMyTasksCursor(rawCursor)
+	}
+	if !ok {
+		return ask, refuse(errDatabaseToolbarConfigInvalid, "cursor isn't one this list gave: leave it out to read from the start")
 	}
 	return ask, nil
 }
@@ -225,39 +241,63 @@ func newMyTaskReading(ctx context.Context, app core.App, principalID string, wor
 // its page is in the trash or under a page there, or it names no assignee.
 func (reading *myTaskReading) tasks(database storedMyTaskDatabase, after myTasksCursor, limit int,
 ) ([]databaseMyTaskWire, bool, myTasksCursor, error) {
-	allowed, err := reading.listed(database)
-	if err != nil {
+	roles, read, err := reading.roles(database)
+	if err != nil || !read {
 		return nil, false, after, err
-	}
-	roles := databaseTaskRoles{}
-	if !allowed || json.Unmarshal([]byte(database.TasksJSON), &roles) != nil || !roles.Enabled || roles.AssigneePropertyID == "" {
-		return nil, false, after, nil
 	}
 	tasks, more, last, err := loadMyTasksInDatabase(reading.ctx, reading.app, reading.principalID, reading.workspace.OwnerID, database, roles,
 		reading.whose, after, limit)
+	if err == nil {
+		err = reading.finish(database, tasks)
+	}
 	if err != nil {
 		return nil, false, after, err
 	}
+	return tasks, more, last, nil
+}
+
+// finish marks a task database's tasks with what the reader may do to them.
+func (reading *myTaskReading) finish(database storedMyTaskDatabase, tasks []databaseMyTaskWire) error {
 	// A task the reader may only view says so, so the screen offers no
 	// check, move or new task there (each would only be refused).
 	canEdit, checked := reading.writable[database.PageID]
 	if !checked {
+		var err error
 		if canEdit, err = myTaskDatabaseWritable(reading.app, reading.principalID, database.PageID); err != nil {
-			return nil, false, after, err
+			return err
 		}
 		reading.writable[database.PageID] = canEdit
 	}
+	// One who may only view the tasks sends none to the trash.
+	if canEdit {
+		if err := markMyTaskSubitems(reading.app, tasks); err != nil {
+			return err
+		}
+	}
 	onlyReader, checked := reading.onlyReader[database.PageID]
 	if !checked {
+		var err error
 		if onlyReader, err = myTaskSourceOnlyReader(reading.ctx, reading.app, reading.principalID, database.PageID); err != nil {
-			return nil, false, after, err
+			return err
 		}
 		reading.onlyReader[database.PageID] = onlyReader
 	}
 	for index := range tasks {
 		tasks[index].CanEdit, tasks[index].DatabaseOnlyReader = canEdit, onlyReader
 	}
-	return tasks, more, last, nil
+	return nil
+}
+
+// roles are a task database's roles, and whether the person reads its
+// tasks: not where they can't read the database, its page is in the trash or
+// under a page there, or it names no assignee.
+func (reading *myTaskReading) roles(database storedMyTaskDatabase) (databaseTaskRoles, bool, error) {
+	roles := databaseTaskRoles{}
+	allowed, err := reading.listed(database)
+	if err != nil || !allowed || json.Unmarshal([]byte(database.TasksJSON), &roles) != nil || !roles.Enabled || roles.AssigneePropertyID == "" {
+		return roles, false, err
+	}
+	return roles, true, nil
 }
 
 // listed is whether the person reads a task database, out of the trash

@@ -5,12 +5,14 @@ import { SendIcon } from "@/components/icons";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { loadSession } from "@/lib/authSessionStore";
 import { resetDocumentChrome } from "@/lib/documentChrome";
-import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
+import { PAGES_PATH, replaceRoute } from "@/lib/router";
+import { openWorkspaceApp, type WorkspaceApp } from "@/components/apps/workspaceApp";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { usePageFloat } from "@/lib/pageFloats";
 import styles from "./PageNoAccess.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 import { nameInitial } from "@/lib/nameInitial";
+import { useServerNewerHint } from "./ServerNewerHint";
 
 /**
  * A screen that takes the whole window: what is behind it takes no focus and
@@ -85,11 +87,11 @@ function Brand() {
  * and opens the app, which lets in one who may (2026-11-08: it offered a
  * request no one receives).
  */
-export function PageNoAccess({ pageId, workspaceName, appSlug, account, onAddAccount, onRequest, onCheckAccess }: {
+export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount, onRequest, onCheckAccess }: {
   pageId: string;
   workspaceName: string;
-  /** The app's address when the page is in an app's own workspace. */
-  appSlug?: string;
+  /** The app whose own workspace the page is in, where it opens. */
+  app?: WorkspaceApp;
   account: string;
   onAddAccount?: () => void;
   onRequest: (pageId: string) => Promise<AccessRequestOutcome>;
@@ -129,10 +131,10 @@ export function PageNoAccess({ pageId, workspaceName, appSlug, account, onAddAcc
         {/* The workspace's name alone is bold. */}
         <h1 className={styles.noAccessTitle}><Trans t={t} i18nKey="noAccessTitle" values={{ workspace: workspaceName }}
           components={{ name: <span className={styles.workspaceName} /> }} /></h1>
-        {appSlug ? <>
-          <p>{t("noAccessAppBody")}</p>
-          <button type="button" className={styles.request} data-route-open-app={appSlug} onClick={() => pushRoute(`/apps/${appSlug}`)}>
-            {t("noAccessOpenApp")}
+        {app ? <>
+          <p>{t(app.platform ? "noAccessPlatformBody" : "noAccessAppBody")}</p>
+          <button type="button" className={styles.request} data-route-open-app={app.slug} onClick={() => openWorkspaceApp(app)}>
+            {t(app.platform ? "noAccessOpenPlatform" : "noAccessOpenApp")}
           </button>
         </> : <>
           <p>{t("noAccessBody")}</p>
@@ -187,13 +189,17 @@ function SignedInAs({ account, onAddAccount }: { account: string; onAddAccount?:
 export function PageNotFound({ account, onAddAccount }: { account: string; onAddAccount?: () => void }) {
   const { t } = useTranslation("routeState");
   useEffect(() => { resetDocumentChrome(); }, []);
+  // A newer server's address the app reads as a page may only open in the newer app (ServerNewerHint).
+  const hint = useServerNewerHint();
+  const back = <button type="button" onClick={() => replaceRoute(PAGES_PATH)}>{t("pageNotFoundBack")}</button>;
   return (
     <WholeWindowScreen data-page-not-found="">
       <Brand />
       <div className={styles.notFound} role="status">
         <h1>{t("pageNotFoundTitle")}</h1>
         <p>{t("pageNotFoundBody")}</p>
-        <button type="button" onClick={() => replaceRoute(PAGES_PATH)}>{t("pageNotFoundBack")}</button>
+        {hint ? <p data-server-newer-hint="">{hint.text}</p> : null}
+        {hint?.action ? <div className={styles.notFoundActions}>{hint.action}{back}</div> : back}
       </div>
       <SignedInAs account={account} onAddAccount={onAddAccount} />
     </WholeWindowScreen>

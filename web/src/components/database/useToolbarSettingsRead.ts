@@ -13,7 +13,8 @@ import { errorField } from "@/lib/errorField";
  * leaves. A read the server didn't answer goes again when it may answer, the first
  * one too (a database opened while the server was away); a change it didn't answer is
  * said and read again once it answers (useSettingsWriteUnanswered). Gives that check
- * for the changes.
+ * for the changes, and whether the settings wait for a server that is away (`away`),
+ * what this device kept of them shown meanwhile.
  */
 export function useToolbarSettingsRead({
   service, pageId, dataSourceId, readOnly, configurationReady, features, properties, onReset, onError,
@@ -33,7 +34,7 @@ export function useToolbarSettingsRead({
   latest.current = { onReset, onError };
   // Whose settings were read, "" until a read of them is answered or under way.
   const readFor = useRef("");
-  const [readTurn, setReadTurn] = useState(0);
+  const [readTurn, setReadTurn] = useState(0), [away, setAway] = useState(false);
   const readUnanswered = useSettingsReadUnanswered(() => {
     if (readFor.current) void service?.refresh(pageId, dataSourceId).catch(readUnanswered);
     else setReadTurn((turn) => turn + 1);
@@ -46,6 +47,7 @@ export function useToolbarSettingsRead({
     const key = `${pageId}\u0000${dataSourceId}`;
     if (readFor.current !== key || !configurationReady) {
       readFor.current = "";
+      setAway(false);
       service?.dispose();
       latest.current.onReset();
     }
@@ -55,10 +57,15 @@ export function useToolbarSettingsRead({
     // Settings no longer there are a database gone from the page (a wiki
     // turned back into a page): its view leaves with the page's next read,
     // and nothing failed to save.
-    void service.refresh(pageId, dataSourceId).catch((error) => {
+    // Read again once the server answers, what is shown of them stays till then.
+    void service.refresh(pageId, dataSourceId).then(() => setAway(false), (error) => {
+      const said = !current || errorField(error, "status") === 404 || aborted(error);
+      if (!said && readUnanswered(error)) {
+        setAway(true);
+        return;
+      }
       if (readFor.current === key) readFor.current = "";
-      const gone = errorField(error, "status") === 404;
-      if (current && !gone && !aborted(error) && !readUnanswered(error)) latest.current.onError(error);
+      if (!said) latest.current.onError(error);
     });
     return () => { current = false; };
   }, [configurationReady, dataSourceId, pageId, readOnly, readTurn, readUnanswered, service]);
@@ -73,5 +80,5 @@ export function useToolbarSettingsRead({
   useEffect(() => {
     if (featurePairGone && service && !readOnly) void service.refresh(pageId, dataSourceId).catch(readUnanswered);
   }, [dataSourceId, featurePairGone, pageId, readOnly, readUnanswered, service]);
-  return unanswered;
+  return { unanswered, away };
 }

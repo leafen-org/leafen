@@ -56,11 +56,24 @@
       "no-such-request": "ei tällaista pyyntöä",
       "only-its-approver-decides-it": "vain sen hyväksyjä voi päättää siitä",
       "it-was-already-decided": "se on jo päätetty"
-    }
+    },
+    "showMore": "Näytä enemmän",
+    "seeDecided": "Näytä päätetyt pyynnöt Hyväksyntäpyynnöt-tietokannassa"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Postilaatikko",
+    "folder": "Kansio",
+    "folders": {
+      "flagged": "Tähdellä merkityt",
+      "important": "Tärkeät",
+      "sent": "Lähetetyt",
+      "drafts": "Luonnokset",
+      "all": "Kaikki sähköpostit",
+      "archive": "Arkisto",
+      "junk": "Roskaposti",
+      "trash": "Roskakori"
+    },
     "compose": "Uusi viesti",
     "refresh": "Päivitä",
     "account": "Vaihda käyttäjätiliä",
@@ -88,23 +101,28 @@
     "subject": "Aihe",
     "body": "Viesti",
     "from": "Lähettäjä",
+    "toWho": "Vastaanottaja: {{names}}",
     "toLine": "kohteeseen",
     "ccLine": "Kopio",
     "noSubject": "(ei aihetta)",
     "empty": "Postilaatikkosi on tyhjä.",
+    "emptyFolder": "Tässä kansiossa ei ole sähköpostia.",
     "pick": "Valitse luettava viesti.",
-    "tooLong": "Tämä viesti ylittää {{limit}} KB:n rajan, jonka tämä sovellus voi lähettää kerralla. Lyhennä viestiä tai lähetä se osissa.",
+    "tooLong": "Tämä viesti ylittää {{limit}} KB:n, jonka tämä sovellus lähettää kerralla. Lyhennä viestiä tai lähetä se useammassa osassa.",
     "nearlyLong": "Tämä viesti on {{kb}} KB eli lähellä {{limit}} KB:n rajaa, jonka tämä sovellus voi lähettää kerralla.",
     "loading": "Ladataan…",
     "sent": "Lähetetty.",
+    "notKept": "Kopiota ei voitu tallentaa Lähetetyt-kansioosi.",
     "sending": "Lähetetään…",
     "attachments": "Liitteet",
     "truncated": "Viesti on suuri, joten siitä näytetään vain alku.",
     "total_one": "Uusin {{count}} viestistä",
     "total_other": "Uusin {{count}} viestistä",
+    "unopenable_one": "{{count}} kansio ei avaudu täällä nimensä vuoksi – nimeä se uudelleen sähköpostiohjelmassasi, niin se näkyy",
+    "unopenable_other": "{{count}} kansiota ei avaudu täällä nimiensä vuoksi – nimeä ne uudelleen sähköpostiohjelmassasi, niin ne näkyvät",
     "unread": "Lukematta",
     "attachment": "Sisältää liitteitä",
-    "off": "Voit muodostaa yhteyden, kun ylläpitäjä ottaa sovelluksen asetuksissa käyttöön kohdan ”Salli ihmisten antaa tälle sovellukselle tilinsä tiedot”.",
+    "off": "Voit yhdistää, kun ylläpitäjä ottaa sovelluksen asetuksissa käyttöön valinnan ”Salli ihmisten antaa kirjautumistietonsa tälle sovellukselle”.",
     "connectTitle": "Työsähköposti",
     "connectLead": "Syötä organisaatiosi sähköpostipalvelimella oleva käyttäjätilisi Leafenin ikkunaan: Leafen tallentaa sen salattuna ja käyttää sitä vain sähköpostisi lukemiseen ja lähettämiseen. Tämä sovellus ei näe sitä.",
     "connect": "Yhdistä sähköpostitili",
@@ -116,7 +134,8 @@
       "server": "Sähköpostipalvelin vastasi odottamattomasti. Yritä hetken kuluttua uudelleen.",
       "input": "Tarkista vastaanottajat ja aihe.",
       "recipients": "Sähköpostipalvelin ei hyväksynyt vastaanottajaa. Tarkista osoitteet tai lähetä osissa, jos palvelin rajoittaa vastaanottajien määrää yhdessä viestissä.",
-      "declined": "Ei lähetetty."
+      "declined": "Ei lähetetty.",
+      "folder": "Tämän kansion avaaminen epäonnistui – se on ehkä nimetty uudelleen tai poistettu. Sen sijaan näytetään postilaatikko."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Kaikki holvin sisältö poistetaan pysyvästi. Käytä tätä vain, jos olet unohtanut pääsalasanasi.",
     "resetConfirm": "Poista",
     "keep": "Säilytä",
-    "footnote": "Jos Bitwardenin sovellukset eivät saa yhteyttä, asetuksen ”Avaa ilman kirjautumista” on oltava päällä kohdassa Palvelimen ylläpito → Sovelluskatalogi → Holvin käyttö. Palvelimen ylläpitäjä voi ottaa sen käyttöön.",
+    "footnote": "Jos Bitwardenin sovellukset eivät saa yhteyttä, asetuksen ”Avaa ilman kirjautumista” on oltava käytössä kohdassa Palvelimen hallinta → Sovellukset → Asennetut → Holvin käyttö. Palvelimen ylläpitäjä voi ottaa sen käyttöön.",
     "loading": "Ladataan…",
     "noOrganization": "Holvia käytetään organisaation sisällä; avaa se jostakin sen työtilasta.",
     "shared": "Jaetut holvit",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "tuolla sähköpostilla on täällä holvi; valitse toinen",
       "that-email-is-someone-else-s-in-leafen-use-your": "tuo sähköposti kuuluu jollekin muulle Leafenissä; käytä omaasi",
       "you-have-no-vault-here": "sinulla ei ole täällä holvia",
-      "open-the-vault-app-in-an-organization": "avaa Holvi-sovellus organisaatiossa",
+      "open-the-vault-app-in-an-organization": "Avaa Vault-sovellus organisaatiossa.",
       "only-the-organization-s-owners-and-people-admins": "vain organisaation omistajat ja henkilöiden ylläpitäjät näkevät sen jaetut holvit",
       "make-your-vault-from-your-bitwarden-app-first": "luo holvisi ensin Bitwarden-sovelluksessasi",
       "that-shared-vault-isn-t-here": "tuota jaettua holvia ei ole täällä",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "liian monta henkilöä seurattavaksi, kun joku odottaa; aikataulu seuraa heitä",
       "the-organization-s-groups-couldn-t-be-read": "organisaation ryhmiä ei voitu lukea",
       "the-groups-people-couldn-t-be-read": "ryhmien henkilöitä ei voitu lukea",
-      "the-app-s-people-couldn-t-be-read": "sovelluksen henkilöitä ei voitu lukea"
+      "the-app-s-people-couldn-t-be-read": "Sovelluksen henkilöitä ei voitu lukea."
     }
   },
   "web-clip": {
     "title": "Verkkoleikkeet",
     "lead": "Klipperisi lähettämät verkkosivut tallennetaan sivuiksi omaan Verkkoleikkeet-tietokantaasi. Saman osoitteen lähettäminen uudelleen luo uuden sivun.",
     "connect": "Yhdistä klipperi",
-    "stepPassword": "Luo tälle sovellukselle salasana Leafenin Sovellukset-sivun kohdassa ”Sovelluksen salasanat”.",
+    "stepPassword": "Luo tälle sovellukselle salasana Leafenin Sivusovellukset-sivulla kohdassa ”Sovellussalasanat”.",
     "openApps": "Luo sovelluksen salasana",
     "stepAddress": "Syötä tämä klipperin webhook-osoitteeksi.",
     "stepHeader": "Lisää se valtuutuksen ylätunnisteeksi ja korvaa <sovelluksen salasana> tekemälläsi salasanalla.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Asenna Remotely Save Obsidianin yhteisön lisäosista ja valitse etäpalveluksi WebDAV.",
       "item2": "Anna palvelimen osoitteeksi alla oleva osoite, käyttäjänimeksi ja salasanaksi sovelluksen salasana, todennustyypiksi basic ja syvyydeksi ”tukee vain syvyyttä 1”.",
-      "item3": "Tarkista yhteys ja synkronointi: kansioon ”Omat tiedostot” ilmestyy holvin mukaan nimetty kansio. Palvelijat löytävät ja lukevat sen muistiinpanot tämän sovelluksen työkaluilla."
+      "item3": "Tarkista yhteys ja synkronoi: holvin mukaan nimetty kansio ilmestyy kohtaan ”Omat tiedostot”. Palvelijat löytävät ja lukevat sen muistiinpanot tämän sovelluksen työkaluilla."
     },
     "rcloneTitle": "rclone",
     "rclone": "Aseta WebDAV-etäpalvelun toimittajaksi rclone. Leafen säilyttää tiedostojen ajat, joten synkronointi siirtää vain muuttuneet tiedostot."
@@ -385,7 +404,9 @@
     "markdownLead": "Jos kyseessä on Obsidian-holvi, pakkaa holvikansio ZIP-tiedostoksi ja valitse se. Muista työkaluista vie muistiinpanosi Markdownina (Bear: Vie muistiinpanot › Markdown tai TextBundle; Joplin: Vie › MD; Craft: Vie › Markdown; Roam: Vie kaikki › Markdown), pakkaa kansio ZIP-tiedostoksi ja valitse se.",
     "markdownReading": "Luetaan muistiinpanoja… {{done}}/{{total}}",
     "markdownAgain": "Tämä vienti on siirretty tänne aiemmin: vain sen jälkeen muuttunut tuodaan.",
+    "obsidianAgain": "Tämä holvi on siirretty tänne aiemmin: mukaan tulee vain se, mikä on muuttunut sen jälkeen.",
     "noMarkdown": "Tässä ZIP-tiedostossa ei ole Markdown-muistiinpanoja (.md).",
+    "vaultNoNotes": "Holvissa ei ole muistiinpanoja.",
     "lossSameName": "Samannimiset muistiinpanot",
     "lossSameNameWhy": "[[Linkit]] vievät lähimpään",
     "lossFrontMatter": "Esiosat",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-piirrokset",
     "lossExcalidrawWhy": "Säilytetty tiedostoina",
     "lossRoamRefWhy": "Ei siirretty",
+    "lossDriveUnread": "Tiedostot, joita Drive ei voinut lukea",
+    "lossDriveUnreadMore_one": "{{names}} ja {{count}} muu",
+    "lossDriveUnreadMore_other": "{{names}} ja {{count}} muuta",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[linkki]] vie lähimpään niistä",
+      "lossFrontMatterWhy": "Säilytetään taulukkona sivun yläreunassa, ei ominaisuuksina",
+      "lossQuery": "Dataview- ja Tasks-kyselyt",
+      "lossFoldWhy": "Huomiolohkot avoimina",
+      "lossAnchor": "Linkit otsikkoon tai lohkoon",
+      "lossBrokenLink": "Linkit muistiinpanoihin tai tiedostoihin, joita ei ole holvissa",
+      "lossTagsWhy": "Säilytetään tekstinä, ei monivalintana"
+    },
     "siyuanPick": "Lataa SiYuan-muistikirjat (.zip)",
     "siyuanLead": "Pakkaa työtilan datakansio ZIP-tiedostoksi (SiYuan › Asetukset › Tietoja näyttää, missä se on) tai valitse muistikirjan Vie › SiYuan .sy.zip. Jokaisesta muistikirjasta tulee sivu, jonka alle sen asiakirjat sijoitetaan.",
     "siyuanReading": "Luetaan asiakirjoja… {{done}}/{{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Katkaise yhteys",
     "connected": "Yhdistetty sähköpostillasi ja API-tunnuksella.",
     "notConnected": "Yhdistä käyttäjätilisi sähköpostillasi ja API-tunnuksella.",
-    "credentialsOff": "Ylläpitäjän on ensin sallittava tilien yhdistäminen tähän sovellukseen (sovelluksen asetukset kohdassa Palvelimen ylläpito → Sovelluskatalogi).",
+    "credentialsOff": "Ylläpitäjän on ensin sallittava ihmisten yhdistää käyttäjätilinsä tähän sovellukseen (sovelluksen asetukset kohdassa Palvelimen ylläpito → Sovellukset → Asennetut).",
     "credentialsMissing": "Yhdistä ensin Confluence-käyttäjätilisi.",
     "load": "Näytä tilat",
     "loadingSpaces": "Luetaan sivuston tiloja…",
@@ -479,6 +512,7 @@
     "noIndex": "Tämä ei ole Confluence HTML -vienti: index.html puuttuu.",
     "notZip": "Tämä tiedosto ei ole ZIP.",
     "failed": "Ei voitu lukea vientiä: {{reason}}",
+    "vaultFailed": "Holvia ei voitu lukea: {{reason}}",
     "again": "Tänne on siirretty aiemmin: mukaan tulee vain sen jälkeen muuttunut.",
     "space": "Confluence-tila",
     "expand": "Laajenna",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Tiimin tietovisa",
-    "lead": "Pelaa kysymyksillä, joita tiimisi lisää sovelluksen työtilassa kohtaan ”Tietovisakysymykset”.",
+    "lead": "Pelaa kysymyksillä, joita tiimisi lisää sovelluksen työtilassa olevaan ”Tietovisakysymykset”-kohtaan.",
     "example": "Esimerkki",
     "table": "Pöytä {{n}}",
     "name": "Nimi",
@@ -612,7 +646,15 @@
     "downloadFailed": "Ei voitu ladata",
     "openElsewhere": "Muut tiedostot avataan niiden omilta sivuilta: tämä ikkuna muokkaa vain täällä avaamaasi tiedostoa.",
     "newElsewhere": "Uudet asiakirjat luodaan Leafenin kohdassa Kirjasto → Asiakirjat valinnalla ”Uusi asiakirja”: tämä ikkuna muokkaa tiedostoa, jonka avasit tänne.",
-    "exportElsewhere": "Muita muotoja ei voi viedä täältä. Lataa tiedosto sen sivulta tai tulosta se, niin saat sen talteen PDF-muodossa."
+    "exportElsewhere": "Muita muotoja ei voi viedä täältä. Lataa tiedosto sen sivulta tai tulosta se, niin saat sen talteen PDF-muodossa.",
+    "keepTitle": "Solun tekstin osittaista muotoilua ei tallenneta",
+    "keepBody": "Joidenkin tämän tiedoston solujen tekstissä on muotoiltu vain osa, esimerkiksi lihavoituja, alleviivattuja tai värillisiä sanoja. Tämä muokkain ei voi säilyttää sitä: kun tallennat tähän, kyseinen teksti saa solun oman muotoilun.",
+    "keepBodyCells": "Muokkasit soluja, joiden tekstissä oli muotoiltu vain osa, esimerkiksi lihavoituja, alleviivattuja tai värillisiä sanoja ({{cells}}). Tämä muokkain ei voi säilyttää tätä muotoilua: tallentaminen antaa niiden tekstille solun oman muotoilun. Kaikki muut solut säilyttävät muotoilunsa.",
+    "keepCopy": "Tallenna kopiona",
+    "keepCopyHint": "Alkuperäinen pysyy ennallaan; muutoksesi menevät uuteen tiedostoon heti sen alle.",
+    "keepOriginal": "Tallenna alkuperäisen päälle",
+    "keepOriginalHint": "Tämä muotoilu menetetään. Tiedosto nykyisellään jää versiohistoriaan.",
+    "keepCancel": "Älä tallenna"
   },
   "outsideAddress": {
     "administrator": "Ota Tailscale (ilmainen julkinen osoite) käyttöön kohdassa Palvelimen ylläpito → Yhteydet ulkopuolelta: Leafen saa https-osoitteen, ja tämä osoite vaihtuu siihen.",
@@ -627,5 +669,17 @@
       "hangul": "Tiedosto on vahingoittunut tai se ei ole Hangul-asiakirja."
     },
     "next": "Lataa se ja avaa se toisessa sovelluksessa."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Tämän sovelluksen tiedot eivät ole vielä valmiit.",
+      "no_column": "Tämän sovelluksen tiedoissa ei ole saraketta, jota sovellus etsii.",
+      "no_option": "Tämän sovelluksen tiedoissa ei ole vaihtoehtoa, jota sovellus etsii.",
+      "closed": "Yhteys Leafeniin on suljettu.",
+      "no_answer": "Leafen ei vastannut."
+    },
+    "other": "Sitä ei voitu tehdä.",
+    "next": "Yritä uudelleen. Jos ongelma jatkuu, ilmoita siitä palvelimesi ylläpitäjälle.",
+    "again": "Yritä uudelleen"
   }
 }

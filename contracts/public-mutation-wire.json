@@ -172,7 +172,8 @@
         { "goName": "RuleCreator", "jsonName": "ruleCreator", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SignupToken", "jsonName": "signupToken", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "InvitationURL", "jsonName": "invitationUrl", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "InviteMail", "jsonName": "inviteMail", "goType": "string", "tsType": "\"limited\" | \"failed\"", "optional": true }
+        { "goName": "InviteMail", "jsonName": "inviteMail", "goType": "string", "tsType": "\"waiting\" | \"limited\" | \"failed\"", "optional": true },
+        { "goName": "MailWaitsUntil", "jsonName": "mailWaitsUntil", "goType": "int64", "tsType": "number", "optional": true }
       ]
     },
     {

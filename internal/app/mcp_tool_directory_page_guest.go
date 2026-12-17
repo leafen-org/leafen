@@ -39,7 +39,7 @@ func mcpGuestPeopleOnPage(
 	if err != nil {
 		return notionMCPGetUsersOutput{}, false, err
 	}
-	rows, err := searchGuestOrganizationPeople(app, guest, organizationID, query, limit, within, false)
+	rows, err := searchGuestOrganizationPeople(app, guest, organizationID, query, limit, within, false, "")
 	if err != nil {
 		return notionMCPGetUsersOutput{}, false, err
 	}

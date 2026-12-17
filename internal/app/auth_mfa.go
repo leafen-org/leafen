@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -66,7 +67,8 @@ func confirmTOTPFactor(event *core.RequestEvent) error {
 	}
 	var input authMFAConfirmInput
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.FactorID) == "" || strings.TrimSpace(input.Code) == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the authentication code.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the authentication code.",
+			firstNonempty(requestBodyProblem("authentication code", err), "factorId is the ID the setup gave, and code the six digits the authenticator app shows now")))
 	}
 	state, err := confirmTOTPEnrollment(event.App, user.Id, strings.TrimSpace(input.FactorID), input.Code)
 	if err != nil {
@@ -83,9 +85,10 @@ func confirmTOTPFactor(event *core.RequestEvent) error {
 func completeTOTPChallenge(event *core.RequestEvent) error {
 	var input authMFAChallengeInput
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.Ticket) == "" || strings.TrimSpace(input.Code) == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the multi-factor authentication details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the multi-factor authentication details.",
+			firstNonempty(requestBodyProblem("authentication code", err), "ticket is the one the login answered, and code the six digits the authenticator app shows now")))
 	}
-	result, err := completeMFAChallenge(
+	result, err := completeCountedMFAChallenge(
 		event.App, input.Ticket, input.Code, false, browserSessionMetadataFromEvent(event),
 	)
 	if err != nil {
@@ -97,9 +100,10 @@ func completeTOTPChallenge(event *core.RequestEvent) error {
 func completeRecoveryChallenge(event *core.RequestEvent) error {
 	var input authMFARecoveryInput
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.Ticket) == "" || strings.TrimSpace(input.RecoveryCode) == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the recovery credentials.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the recovery credentials.",
+			firstNonempty(requestBodyProblem("recovery code", err), "ticket is the one the login answered, and recoveryCode one of the account's recovery codes")))
 	}
-	result, err := completeMFAChallenge(
+	result, err := completeCountedMFAChallenge(
 		event.App, input.Ticket, input.RecoveryCode, true, browserSessionMetadataFromEvent(event),
 	)
 	if err != nil {
@@ -107,6 +111,26 @@ func completeRecoveryChallenge(event *core.RequestEvent) error {
 	}
 	noticeAccountSecurityChange(event, result.Session.User.ID, securityChangeRecoverySignIn, "")
 	return event.JSON(http.StatusOK, result.Session)
+}
+
+// completeCountedMFAChallenge completes a login's 2-step step, its wrong
+// codes counted by the account as its wrong passwords are
+// (person_check_count.go): a ticket's own five tries come again with the
+// next right password. A ticket that has ended is said so first, as no code
+// is checked for it.
+func completeCountedMFAChallenge(
+	app core.App, ticket, proof string, recovery bool, metadata browserSessionMetadata,
+) (result authMFACompletionResult, err error) {
+	challenge, err := loadMFAChallenge(app, ticket, authMFANow().UnixMilli())
+	if err != nil {
+		return result, err
+	}
+	result.OwnerID = challenge.OwnerID
+	err = countedPersonCheck(app, challenge.OwnerID, func() (err error) {
+		result, err = completeMFAChallenge(app, ticket, proof, recovery, metadata)
+		return err
+	})
+	return result, err
 }
 
 func disableTOTPFactorRoute(event *core.RequestEvent) error {
@@ -122,7 +146,7 @@ func disableTOTPFactorRoute(event *core.RequestEvent) error {
 		"Couldn't turn off the authenticator app."); asked {
 		return err
 	}
-	if err := disableTOTPFactor(event.App, user, input); err != nil {
+	if err := countedPersonCheck(event.App, user.Id, func() error { return disableTOTPFactor(event.App, user, input) }); err != nil {
 		return authMFAAPIError(event, err, authMFADisableOperation, errorCodeMFADisableFailed, "Couldn't turn off the authenticator app.")
 	}
 	noticeAccountSecurityChange(event, user.Id, securityChangeTwoStepOff, "")
@@ -142,8 +166,11 @@ func regenerateRecoveryCodesRoute(event *core.RequestEvent) error {
 		"Couldn't regenerate the recovery codes."); asked {
 		return err
 	}
-	response, err := regenerateRecoveryCodes(event.App, user, input)
-	if err != nil {
+	var response authMFARecoveryCodesResponse
+	if err := countedPersonCheck(event.App, user.Id, func() (err error) {
+		response, err = regenerateRecoveryCodes(event.App, user, input)
+		return err
+	}); err != nil {
 		return authMFAAPIError(event, err, authMFARegenerateOperation, errorCodeMFARecoveryRegenerationFailed, "Couldn't regenerate the recovery codes.")
 	}
 	noticeAccountSecurityChange(event, user.Id, securityChangeRecoveryCodes, "")
@@ -152,10 +179,10 @@ func regenerateRecoveryCodesRoute(event *core.RequestEvent) error {
 
 // askBeforeTwoStepChange asks a key's call to turn 2-step verification off
 // or make its recovery codes again (user_key_acting_ask.go) once what needs
-// no secret reads: a password or code is sent, and 2-step verification is
-// on. The password or code itself is checked once, after: checked twice, a
-// code's one use would be spent before the change and a wrong password
-// counted twice. So a wrong one is refused after its person was asked —
+// no secret reads: a password or code is sent, 2-step verification is on,
+// and the account waits for no wrong ones before it. The password or code
+// itself is checked once, after: checked twice, a code's one use would be
+// spent before the change and a wrong password counted twice. So a wrong one is refused after its person was asked —
 // there is no way to have them check a secret first.
 func askBeforeTwoStepChange(event *core.RequestEvent, user *core.Record, operation, code, message string) (bool, error) {
 	if !userKeyAsksWhereItActs(event) {
@@ -165,6 +192,9 @@ func askBeforeTwoStepChange(event *core.RequestEvent, user *core.Record, operati
 		if err == nil {
 			err = errMFAFactorNotFound
 		}
+		return true, authMFAAPIError(event, err, operation, code, message)
+	}
+	if err := personCheckWaiting(event.App, user.Id); err != nil {
 		return true, authMFAAPIError(event, err, operation, code, message)
 	}
 	return askBeforeActing(event)
@@ -181,7 +211,14 @@ func authMFACompletionAPIError(
 	message := "Couldn't complete multi-factor authentication."
 	stage := "mfa-authority"
 	causeCode := errorCodeSessionFailed
+	wait := personCheckWait{}
 	switch {
+	case errors.As(err, &wait):
+		event.Response.Header().Set("Retry-After", strconv.Itoa(wait.seconds()))
+		status = http.StatusTooManyRequests
+		code = errorCodePersonCheckWait
+		message = wait.message()
+		causeCode = errorCodePersonCheckWait
 	case errors.Is(err, errAuthSessionCapacity), errors.Is(err, errAdministratorAccountDisabled), errors.Is(err, errAccountBeingDeleted):
 		failure := browserSessionFailure(err)
 		status = failure.Status
@@ -227,6 +264,9 @@ func authMFACompletionAPIError(
 func authMFAAPIError(event *core.RequestEvent, err error, operation string, fallbackCode string, fallbackMessage string) error {
 	if storageError, ok := authStorageAPIError(event, err, operation, "mfa-authority"); ok {
 		return storageError
+	}
+	if waits, answer := answerPersonCheckWait(event, err); waits {
+		return answer
 	}
 	switch {
 	case errors.Is(err, errMFAAlreadyEnabled):

@@ -1,11 +1,12 @@
 import type { ContentGraph, GraphBlock, GraphOperation } from "@/contentGraph";
 import {
   editorBlockChildren,
-  editorDescendantIds,
+  editorBlockMoves,
   editorSelectionRoots,
   insertEditorBlock,
   insertEditorChildBlock,
   moveEditorBlock,
+  newBlocksIn,
   removeEditorBlocks,
   updateEditorBlock,
 } from "./editorGraphModel";
@@ -196,31 +197,25 @@ export function tidyColumns(graph: ContentGraph, columnIds: Iterable<string>): E
     if (!list || list.type !== "column_list") continue;
     const remaining = editorBlockChildren(current, list.id).filter((candidate) => candidate.type === "column");
     if (remaining.length > 1) continue;
+    const moves = editorBlockMoves(current);
     let afterId = list.id;
-    for (const child of remaining.flatMap((last) => editorBlockChildren(current, last.id))) {
-      const moved = moveEditorBlock(current, child.id, list.parentId, afterId);
-      if (!moved) continue;
-      current = moved.graph;
-      operations.push(...moved.operations);
-      afterId = child.id;
-    }
-    const unwrapped = removeEditorBlocks(current, [list.id]);
+    for (const child of remaining.flatMap((last) => moves.children(last.id))) if (moves.move(child, list.parentId, afterId)) afterId = child;
+    const moved = moves.done(), unwrapped = removeEditorBlocks(moved.graph, [list.id]);
     current = unwrapped.graph;
-    operations.push(...unwrapped.operations);
+    operations.push(...moved.operations, ...unwrapped.operations);
   }
   return { graph: current, operations };
 }
 
 // New columns weigh alike with no width stored: "/2개의 열" columns and the
 // block API's read with no width_ratio, each taken as 1.
-function newColumns(graph: ContentGraph, listId: string, count: number): EditorGraphChange & { columnIds: string[] } | null {
-  const columnIds: string[] = [];
-  const change = run(graph, Array.from({ length: count }, () => (current: ContentGraph) => {
-    const column = insertEditorChildBlock(current, listId, "column", {});
-    columnIds.push(column.block.id);
-    return column;
-  }));
-  return change ? { ...change, columnIds } : null;
+function newColumns(graph: ContentGraph, listId: string, count: number): EditorGraphChange & { columnIds: string[] } {
+  const columns = newBlocksIn(listId, count, "column", () => ({}));
+  return {
+    graph: { ...graph, blocks: [...graph.blocks, ...columns] },
+    operations: columns.map((column) => ({ kind: "upsertBlock", block: column })),
+    columnIds: columns.map(({ id }) => id),
+  };
 }
 
 /**
@@ -242,7 +237,7 @@ export function wrapInColumns(graph: ContentGraph, blockId: string, count: numbe
     },
     (current) => {
       const made = newColumns(current, listId, columns);
-      ids = made?.columnIds ?? [];
+      ids = made.columnIds;
       return made;
     },
     (current) => moveEditorBlock(current, target.id, ids[0], null),
@@ -266,10 +261,13 @@ export function spreadInColumns(graph: ContentGraph, blockIds: readonly string[]
     },
     (current) => {
       const made = newColumns(current, listId, blockIds.length);
-      ids = made?.columnIds ?? [];
+      ids = made.columnIds;
       return made;
     },
-    ...blockIds.map((id, at) => (current: ContentGraph) => moveEditorBlock(current, id, ids[at], null)),
+    (current) => {
+      const moves = editorBlockMoves(current);
+      return blockIds.every((id, at) => moves.move(id, ids[at], null)) ? moves.done() : null;
+    },
   ]);
 }
 
@@ -286,7 +284,7 @@ export function insertColumnsAfter(graph: ContentGraph, afterId: string | null, 
     },
     (current) => {
       const made = newColumns(current, listId, columns);
-      ids = made?.columnIds ?? [];
+      ids = made.columnIds;
       return made;
     },
   ];
@@ -311,8 +309,7 @@ export function placeBeside(graph: ContentGraph, targetId: string, blockIds: rea
   if (!target || target.type === "column" || target.type === "column_list") return null;
   const targetLine = new Set<string>();
   for (let at: GraphBlock | undefined = target; at; at = block(graph, at.parentId)) targetLine.add(at.id);
-  const moving = editorSelectionRoots(graph, blockIds).filter((root) => !targetLine.has(root.id)
-    && !editorDescendantIds(graph, [root.id]).has(target.id));
+  const moving = editorSelectionRoots(graph, blockIds).filter((root) => !targetLine.has(root.id));
   if (moving.length === 0) return null;
   const sources = moving.map((root) => root.parentId).filter((id): id is string => Boolean(id));
   const parent = block(graph, target.parentId);
@@ -348,7 +345,7 @@ export function placeBeside(graph: ContentGraph, targetId: string, blockIds: rea
       },
       (current) => {
         const made = newColumns(current, listId, 2);
-        ids = made?.columnIds ?? [];
+        ids = made.columnIds;
         return made;
       },
       (current) => {
@@ -357,14 +354,10 @@ export function placeBeside(graph: ContentGraph, targetId: string, blockIds: rea
       },
     );
   }
-  let previous: string | null = null;
-  for (const root of moving) {
-    steps.push((current) => {
-      const moved = moveEditorBlock(current, root.id, columnId, previous);
-      previous = root.id;
-      return moved;
-    });
-  }
+  steps.push((current) => {
+    const moves = editorBlockMoves(current);
+    return moving.every((root, at) => moves.move(root.id, columnId, moving[at - 1]?.id ?? null)) ? moves.done() : null;
+  });
   const change = run(graph, steps);
   if (!change) return null;
   const tidied = tidyColumns(change.graph, sources);

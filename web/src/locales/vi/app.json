@@ -2,6 +2,7 @@
   "loading": "Đang tải",
   "startingOnDevice": "Đang khởi động Leafen trên thiết bị này…",
   "updatingOnDevice": "Đang cập nhật Leafen trên thiết bị này…",
+  "waitingOnDevice": "Đang chờ chương trình khác dùng xong dữ liệu của Leafen…",
   "keychainAsking": "macOS đang hỏi bạn có cho phép Leafen sử dụng chuỗi khóa hay không. Hãy trả lời trong hộp thoại đó để tiếp tục.",
   "appUpdate": {
     "ready": "Leafen {{version}} đã sẵn sàng. Bản cập nhật sẽ được áp dụng khi bạn khởi động lại ứng dụng.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Đã có Leafen {{version}}. Leafen mở từ ảnh đĩa hoặc từ nơi tải xuống không thể tự cập nhật: hãy chuyển ứng dụng vào thư mục Applications rồi mở lại.",
     "insideZip": "Leafen {{version}} đã ra mắt. Leafen mở từ bên trong tệp zip không thể tự cập nhật: hãy giải nén tệp zip, rồi mở Leafen từ thư mục đã giải nén.",
     "folderLocked": "Đã có Leafen {{version}}. Người dùng này không thể thay đổi thư mục chứa Leafen, nên hãy tải phiên bản mới xuống và thay thế.",
+    "update": "Cập nhật",
+    "serverNewer": "Máy chủ này đang chạy Leafen {{version}}. Hãy cập nhật ứng dụng để theo kịp các tính năng và liên kết mới của máy chủ.",
+    "serverNewerHere": "Máy chủ này đang chạy Leafen {{version}}, mới hơn ứng dụng này. Cập nhật ứng dụng có thể sẽ mở địa chỉ này.",
+    "serverNewerNone": "Máy chủ này đang chạy Leafen {{version}}. Hiện chưa có phiên bản mới hơn của ứng dụng này.",
     "dismiss": "Bỏ qua"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Tại đây Leafen chỉ kết nối với địa chỉ bảo mật (https://), nên không thể kết nối tới {{host}}. Hãy nhập địa chỉ https của máy chủ.",
         "otherServer": "{{host}} là một máy chủ Leafen khác. Hãy nhập địa chỉ mới của máy chủ này.",
         "unproven": "{{host}} không chứng minh được rằng đó là máy chủ này, nên tab này không gửi gì đến đó. Hãy kiểm tra địa chỉ với quản trị viên.",
+        "locked": "Các thay đổi được khóa bằng cụm mật khẩu của bạn trên thiết bị này không thể đi cùng sang {{host}}. Hãy mở khóa chúng trước để mang theo, hoặc nhấn lại để tiếp tục mà không có chúng.",
+        "services": "Các tệp đã thay đổi ngoại tuyến trong trình duyệt này chưa có trên máy chủ. Chúng sẽ ở lại địa chỉ này và không thể đi cùng sang {{host}}. Nhấn lại để tiếp tục mà không có chúng.",
         "unsent": "Một số thay đổi của tab này chưa đến được {{host}}. Hãy thử lại; cho đến lúc đó chúng vẫn ở trong tab này.",
         "failed": "Không thể mở trang này tại {{host}}. Hãy thử lại."
       }

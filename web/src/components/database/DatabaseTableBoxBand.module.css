@@ -45,7 +45,7 @@
    its box as it is, the focus given back to the handle or not, until the
    pointer moves (pointerHover.ts holdHoverUntilPointerMoves); only their
    look waits, a press there still reaching them. */
-:global(:root[data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowGutterButton,
-:global(:root[data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowDragHandle {
+:global([data-view-type][data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowGutterButton,
+:global([data-view-type][data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowDragHandle {
   opacity: 0;
 }

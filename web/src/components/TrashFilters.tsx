@@ -5,6 +5,7 @@ import { api } from "@/api";
 import { ChevronDown, FileBlank, TeamspaceIcon, UserIcon, X } from "@/icons/leafen";
 import { SearchClearButton } from "./PageActionSearch";
 import { PageIconGlyph } from "@/components/page/PageIcon";
+import { PeopleSearchFailed, usePeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { usePageNames } from "@/lib/pageNames";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
@@ -52,6 +53,7 @@ export function useTrashFilterChoices(kind: TrashFilterMenu | null, menuQuery: s
   const pageNames = usePageNames();
   const { t } = useTranslation("trashView");
   const [people, setPeople] = useState<TrashPerson[]>([]);
+  const lookup = usePeopleSearch(menuQuery.trim());
   const teamspaces = useSidebarTeamspaces({ session, workspace }).joinedTeamspaces;
   const me = useMemo<TrashPerson>(() => ({ userId: session.user.id, label: t("filters.me") }), [session.user.id, t]);
 
@@ -70,13 +72,14 @@ export function useTrashFilterChoices(kind: TrashFilterMenu | null, menuQuery: s
         const found = result.people.flatMap((person) => person.userId && person.userId !== me.userId
           ? [{ userId: person.userId, label: withPersonDistinction(person.userId, person.displayName || person.email || person.userId) }] : []);
         setPeople(menuQuery.trim() ? found : [me, ...found]);
-      }, () => setPeople([me]));
+        lookup.settled(false);
+      }, () => { if (!controller.signal.aborted) { setPeople([me]); lookup.settled(true); } });
     }, 150);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [kind, me, menuQuery, session, workspace.guest, workspace.organizationId]);
+  }, [kind, lookup.settled, lookup.turn, me, menuQuery, session, workspace.guest, workspace.organizationId]);
 
   // The pages to look in, as the search window's "검색 범위:" lists them (usePageScopeChoices).
   const pageChoices = usePageScopeChoices({ session, workspaceId: workspace.id, pages, query: menuQuery, open: kind === "in" });
@@ -108,7 +111,8 @@ export function useTrashFilterChoices(kind: TrashFilterMenu | null, menuQuery: s
         : [];
   const clear = () => onChange(kind === "editors" ? { ...filters, editors: [] } : kind === "in" ? { ...filters, inPages: [] }
     : kind === "teamspace" ? { ...filters, teamspaces: [] } : filters);
-  return { choices, chosen, clear };
+  // Whether the people could be searched, the editors' menu alone asking.
+  return { choices, chosen, clear, search: { failed: kind === "editors" && lookup.failed, retry: lookup.retry } };
 }
 
 /**
@@ -122,7 +126,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
   const [menuQuery, setMenuQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { choices, chosen, clear } = useTrashFilterChoices(menu?.kind ?? null, menuQuery, source);
+  const { choices, chosen, clear, search: people } = useTrashFilterChoices(menu?.kind ?? null, menuQuery, source);
   // What is chosen stands in the search field; the list holds the rest, as
   // the desktop trash and its phone sheet both do.
   const rest = choices.filter((choice) => !choice.checked);
@@ -194,7 +198,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
           label={t("common:actions.clearAll")} onClear={() => { setMenuQuery(""); if (chosen.length) clear(); }} />
       </div>
       <FilterMenuList>
-      {rest.length === 0 && <div className={styles.filterMenuEmpty}>{t("phone.noResults")}</div>}
+      {rest.length === 0 && !people.failed && <div className={styles.filterMenuEmpty}>{t("phone.noResults")}</div>}
       {rest.map((choice) => (
         <NativeMenuItem key={choice.key} state={picker.state} itemKey={choice.key} role="menuitemcheckbox" aria-checked={false}
           className={`${styles.filterMenuItem} ${scopeStyles.row}`}>
@@ -213,6 +217,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
           </>}
         </NativeMenuItem>
       ))}
+      <PeopleSearchFailed search={people} />
       </FilterMenuList>
     </>;
   }

@@ -50,7 +50,7 @@ func (page signInCallbackPage) write(event *core.RequestEvent, ok bool) error {
 	}
 	result, _ := json.Marshal(page.Result)
 	nonce, word := security.RandomString(24), security.RandomString(16)
-	body := `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>` +
+	body := `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leafen</title>` + appIconLink() +
 		`<style nonce="` + nonce + `">body{margin:64px auto;max-width:360px;padding:0 16px;font:14px/1.5 -apple-system,system-ui,sans-serif;color:#37352f;background:#fff}` +
 		`a{color:#2383e2}@media (prefers-color-scheme:dark){body{color:#d4d4d4;background:#191919}a{color:#529cca}}</style></head><body>` +
 		`<p>` + html.EscapeString(message) + ` <span id="closing" hidden>` + html.EscapeString(closing) + `</span></p>` +
@@ -66,7 +66,7 @@ func (page signInCallbackPage) write(event *core.RequestEvent, ok bool) error {
 		header.Set("Content-Type", "text/html; charset=utf-8")
 		header.Set("Cache-Control", "no-store")
 		header.Set("Referrer-Policy", "no-referrer")
-		header.Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
+		header.Set("Content-Security-Policy", "default-src 'none'; "+appIconPolicy+"; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+
 			"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		return event.HTML(status, body)
 	}

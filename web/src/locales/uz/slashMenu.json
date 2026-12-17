@@ -15,7 +15,8 @@
     "Actions": "Amallar",
     "TextColor": "Matn rangi",
     "BackgroundColor": "Fon rangi",
-    "Apps": "Ilovalar"
+    "Apps": "Ilovalar",
+    "Plugins": "Sahifa plaginlari"
   },
   "itemStatus": "{{label}}, {{total}} tadan {{position}}-o‘rin. Kiritish uchun Enter tugmasini bosing.",
   "listStatus_one": "{{count}} ta blok buyrug‘i mavjud",
@@ -27,7 +28,10 @@
   "suggested": "Tavsiya etilgan",
   "newMark": "Yangi",
   "appMark": "Ilova · {{app}}",
+  "pluginMark": "Sahifa plagini · {{app}}",
   "appBlockDescription": "{{app}} ilovasi o‘z ramkasida ko‘rsatadigan blok.",
+  "pluginBlockDescription": "{{app}} plagini o‘z ramkasida ko‘rsatadigan blok.",
   "appActionDescription": "{{app}} ilovasi amalini shu yerda ishga tushiradi.",
+  "pluginActionDescription": "{{app}} ilovasi amalini shu yerda ishga tushiradi.",
   "betaMark": "Beta"
 }

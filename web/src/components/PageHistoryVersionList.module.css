@@ -137,8 +137,8 @@
   border-top: 1px solid var(--border-default);
 }
 
-.versionList > [data-version-entry]:has(> [data-selected="true"])::before,
-.versionList > [data-version-entry]:has(> [data-selected="true"]) + [data-version-entry]::before {
+.versionList > [data-version-entry][data-entry-chosen="true"]::before,
+.versionList > [data-version-entry][data-entry-chosen="true"] + [data-version-entry]::before {
   display: none;
 }
 

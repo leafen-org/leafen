@@ -11,7 +11,8 @@ export type CommandHanded = "done" | "undone";
 export type NativeEditorHistoryScope = {
   /** `shown`: its step shows what it does as it is taken, and lands at once (recordShownNativeEditorCommand). */
   command(key: string, step: (forward: boolean) => Promise<boolean>, handed?: CommandHanded, shown?: boolean): boolean;
-  drop(key: string): void;
+  /** Takes a command's step out of it, both ways; `taken`: what it did was taken back by a notice's button, as ⌘Z of it: the latest step, ⌘⇧Z does it again. */
+  drop(key: string, taken?: boolean): void;
   latest(key: string): boolean;
   join(step: (forward: boolean) => Promise<boolean>): boolean;
   /** Takes back the action `step` was joined to, refused while it is still the latest, as if never made. */

@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Databázi se nepodařilo vytvořit",
   "pasteRefused": "Obsah schránky je příliš velký, příliš hluboce vnořený nebo nepodporovaný. Nic nebylo vloženo. Zkopírujte menší část a zkuste to znovu.",
+  "pasteTooLarge": "Nic se nevložilo: jedno vložení pojme nejvýše {{lines}} řádků. Vložte ho po částech nebo importujte jako soubor.",
+  "pasteLimits": "Zobrazit limity",
   "starter": {
     "getStarted": "Začít",
     "region": "Spuštění stránky",

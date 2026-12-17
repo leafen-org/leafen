@@ -1,3 +1,5 @@
+import { pagesPageAt, pagesPagePath } from "./pagesAddressSpace.mjs";
+
 /**
  * A database opens at its own ID, one address that turning it inline or into
  * a page keeps, so a link to it never breaks: /p/<its block>. One in a page
@@ -137,20 +139,24 @@ export function inlineDatabaseAddressPage(blockId: string) {
   return sure.get(blockId) ?? holders.get(blockId);
 }
 
+// The ID a page's path names it by, in either form of its address
+// (pagesAddressSpace.mjs), as written.
+const pagePathSegment = (pathname: string) => /^([^/?#]+)\/?$/u.exec(pagesPageAt(pathname) ?? "")?.[1];
+
 /** The database an address opens by its own ID. */
 export function inlineDatabaseAtAddress(pathname: string) {
-  const segment = /^\/p\/([^/?#]+)\/?$/.exec(pathname)?.[1];
+  const segment = pagePathSegment(pathname);
   return segment && holders.has(segment) ? segment : null;
 }
 
 /** The path of the page an address's database is held in, or the address itself. */
 export function inlineDatabaseHolderPath(pathname: string) {
   const blockId = inlineDatabaseAtAddress(pathname);
-  return blockId ? `/p/${encodeURIComponent(inlineDatabaseAddressPage(blockId)!)}` : pathname;
+  return blockId ? pagesPagePath(encodeURIComponent(inlineDatabaseAddressPage(blockId)!)) : pathname;
 }
 
 /** The full-page database's page an address opens, if it opens one by its database's ID. */
 export function fullPageDatabaseAtAddress(pathname: string) {
-  const segment = /^\/p\/([^/?#]+)\/?$/.exec(pathname)?.[1];
+  const segment = pagePathSegment(pathname);
   return segment ? fullPages.get(segment) ?? null : null;
 }

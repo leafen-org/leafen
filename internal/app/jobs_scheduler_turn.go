@@ -16,18 +16,26 @@ const durableJobTurnBudget = 150 * time.Millisecond
 // applyDurableJobTurn runs a job's windows one after another, each settled
 // as it ends, while the turn stays short and the job only paused for the
 // ordinary wait between windows (durableJobReadyDelay), not for one it chose
-// (a retry's, Notion's limits, an operation it waits for). Each window was
-// one turn, followed by that wait, so the wait took nearly all of a large
-// job: a workspace export of 100,000 rows listed four windows of 32 a
-// second, some 13 minutes (2026-11-11). Each window is its own transaction,
-// and people's edits still go first between them (write_lane.go).
+// (Notion's limits, an operation it waits for). Each window was one turn,
+// followed by that wait, so the wait took nearly all of a large job: a
+// workspace export of 100,000 rows listed four windows of 32 a second, some
+// 13 minutes (2026-11-11). Each window is its own transaction, and people's
+// edits still go first between them (write_lane.go).
+//
+// A window that failed ends the turn: its job takes the rest its failure
+// chose (undo_retry.go) in the runner's next turns, never at once. A retry
+// a quarter second later looked like the ordinary wait, so the turn took it
+// straight away and a page copy's, a block move's or a wiki change's three
+// attempts went within a few milliseconds of each other, undoing the work
+// over a hiccup of a moment.
 func (r *durableJobRunner) applyDurableJobTurn(ctx context.Context, jobID string) error {
 	deadline := time.Now().Add(durableJobTurnBudget)
 	for {
-		if err := r.settleReadyJob(ctx, jobID, r.apply(ctx, jobID)); err != nil {
+		applyErr := r.apply(ctx, jobID)
+		if err := r.settleReadyJob(ctx, jobID, applyErr); err != nil {
 			return err
 		}
-		if !time.Now().Before(deadline) || ctx.Err() != nil {
+		if applyErr != nil || !time.Now().Before(deadline) || ctx.Err() != nil {
 			return nil
 		}
 		again, err := r.durableJobGoesOn(jobID)
@@ -38,8 +46,8 @@ func (r *durableJobRunner) applyDurableJobTurn(ctx context.Context, jobID string
 	}
 }
 
-// durableJobGoesOn says whether a job whose window just ended may take its
-// next one at once: it is still queued, waits no longer than the ordinary
+// durableJobGoesOn says whether a job whose window just went through may take
+// its next one at once: it is still queued, waits no longer than the ordinary
 // pause, and, when it imports from Notion, only applies what it read there
 // (its reads of Notion keep their own pace).
 func (r *durableJobRunner) durableJobGoesOn(jobID string) (bool, error) {

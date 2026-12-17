@@ -68,7 +68,8 @@ export function useFilterWindowKeys(windowRef: RefObject<HTMLElement | null>, an
     if (!stop.matches("[data-filter-value-cell]")) { stop.click(); return; }
     const field = stop.querySelector<HTMLElement>("input:not(:disabled), textarea:not(:disabled)");
     if (field) field.focus();
-    else stop.querySelector<HTMLElement>("button:not(:disabled)")?.click();
+    // A person or relation rule's value is a button of its own (FilterPicksRuleValue).
+    else stop.querySelector<HTMLElement>("button:not(:disabled), [role=\"button\"]")?.click();
   };
 
   /**
@@ -162,17 +163,24 @@ export function useFilterWindowKeys(windowRef: RefObject<HTMLElement | null>, an
   return { escape };
 }
 
+/** A view's chosen item holding the focus: a table's cell or row, a card or list row. */
+const CHOSEN_ITEM = "[data-table-cell], [role='row'], [data-card-choice]";
+
 /**
  * The view bar's advanced filter pill, pressed: it takes no focus, which
  * stays where it was — the toolbar's "필터" ringed still — and text being
- * written lets it go to nothing. Opened by its keys, it keeps the focus.
+ * written, or a view's chosen cell, row or card, lets it go to nothing: the
+ * press keeps no view's choice (viewChoiceSteps.ts), so a letter typed next
+ * lands nowhere rather than in a cell under the window. Opened by its keys, it
+ * keeps the focus.
  */
 export function advancedPillPress(open: boolean, toggle: () => void) {
   return {
     onMouseDown: (event: MouseEvent) => { if (!open) event.preventDefault(); },
     onClick: () => {
       const active = document.activeElement;
-      if (!open && !keyCameLast() && active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea"))) active.blur();
+      if (!open && !keyCameLast() && active instanceof HTMLElement
+        && (active.isContentEditable || active.matches("input, textarea") || active.closest(CHOSEN_ITEM))) active.blur();
       toggle();
     },
   };

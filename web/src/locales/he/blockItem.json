@@ -258,7 +258,13 @@
     "replaceNamed": "החלפת {{fileName}}",
     "loadFailed": "לא ניתן היה לטעון את הקובץ.",
     "downloadBlocked": "הארגון שלכם חוסם הורדות של קבצים",
-    "downloadUnavailable": "ההורדה אינה זמינה"
+    "downloadUnavailable": "ההורדה אינה זמינה",
+    "saveCopyToDrive": "שמירת עותק ב-Drive",
+    "savingCopyToDrive": "בתהליך שמירת עותק של \"{{name}}\" ב-My Drive…",
+    "savedCopyToDrive": "נשמר עותק ב-My Drive",
+    "openInDrive": "פתיחה ב-Drive",
+    "copyToDriveFailed": "לא ניתן היה לשמור עותק ב-Drive.",
+    "copyToDriveNoRoom": "לא נשאר מקום ב-Drive שלכם, ולכן העותק לא נשמר."
   },
   "childPage": {
     "iconFailed": "לא ניתן היה לשנות את סמל הדף",
@@ -630,12 +636,15 @@
     "phoneChoose": "בחירת קובץ"
   },
   "appBlock": {
-    "mark": "אפליקציה",
-    "markNamed": "אפליקציה · {{app}}",
-    "markHint": "מוצג על ידי אפליקציה זו במסגרת משלה; היא רואה רק את מה שמותר לה לקרוא מהדף הזה.",
+    "mark": "תוסף דף",
+    "platformMark": "אפליקציה",
+    "markNamed": "תוסף דף · {{app}}",
+    "platformMarkNamed": "אפליקציה · {{app}}",
+    "markHint": "מוצג על ידי האפליקציה הזו במסגרת משלה; היא רואה רק את מה שהאפליקציה רשאית לקרוא מהדף הזה.",
+    "platformMarkHint": "מוצג על ידי אפליקציה זו במסגרת משלה; היא רואה רק את מה שמותר לה לקרוא מהדף הזה.",
     "more": "עוד",
-    "loading": "בתהליך פתיחת האפליקציה...",
-    "signedOut": "בלוקים של אפליקציות לא מוצגים בדף שפורסם.",
+    "loading": "פותח את הבלוק…",
+    "signedOut": "הבלוק הזה לא מוצג בדף שפורסם.",
     "openInLeafen": "פתיחה ב-Leafen"
   },
   "blockEmpty": {

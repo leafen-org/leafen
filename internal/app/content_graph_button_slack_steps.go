@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -25,26 +26,26 @@ import (
 // holds before its transaction: a row's presentation
 // (refuseRowPresentationChanges), a block under one that takes none
 // (refuseBlocksUnderLeafBlocks), or a button's Slack step that can't post.
-func refuseGraphChangeBeforeSaving(app core.App, pageID string, input graphMutationInput) error {
+func refuseGraphChangeBeforeSaving(request *http.Request, app core.App, pageID string, input graphMutationInput) error {
 	if err := refuseRowPresentationChanges(app, pageID, input); err != nil {
 		return err
 	}
 	if err := refuseBlocksUnderLeafBlocks(app, pageID, input); err != nil {
 		return err
 	}
-	return refuseButtonSlackSteps(app, pageID, input)
+	return refuseButtonSlackSteps(request, app, pageID, input)
 }
 
 // refuseButtonSlackSteps is why a content change's button Slack steps can't
 // post, or nil.
-func refuseButtonSlackSteps(app core.App, pageID string, input graphMutationInput) error {
+func refuseButtonSlackSteps(request *http.Request, app core.App, pageID string, input graphMutationInput) error {
 	reasons := []string{}
 	for index, operation := range input.Operations {
 		document, at, stored := buttonSlackDocument(app, pageID, index, operation)
 		if len(databaseAutomationSlackSteps(document)) == 0 {
 			continue
 		}
-		slack := automationSlackStepRefusals(document, at, func(_, reason string) error { return errors.New(reason) }).keeping(stored)
+		slack := buttonSlackStepRefusals(request, document, at).keeping(stored)
 		for _, refusal := range slack.refusals() {
 			reasons = append(reasons, refusal.Error())
 		}
@@ -55,9 +56,22 @@ func refuseButtonSlackSteps(app core.App, pageID string, input graphMutationInpu
 	return graphRefused(errorCodeGraphInvalid, "Check the content change details.", "%s", strings.Join(reasons, "; "))
 }
 
+// buttonSlackStepRefusals are why a button's Slack steps can't post. Slack
+// is asked for its channels in its own time, the request holding none of the
+// server's turns meanwhile, and takes its turn again for the change it saves
+// after. One that gets none in the time a request waits for a turn goes on
+// without: its sender has waited long enough, and earlier changes sent with
+// it may be saved by then, which told the server is busy it wouldn't know.
+func buttonSlackStepRefusals(request *http.Request, document json.RawMessage, at string) (slack databaseAutomationSlackRefusals) {
+	whileWaiting(request, func() {
+		slack = automationSlackStepRefusals(document, at, func(_, reason string) error { return errors.New(reason) })
+	})
+	return slack
+}
+
 // refuseTemplateButtonSlackSteps is refuseButtonSlackSteps for the buttons
 // of the template bodies a database settings change writes.
-func refuseTemplateButtonSlackSteps(app core.App, input databaseToolbarConfigMutationInput) error {
+func refuseTemplateButtonSlackSteps(request *http.Request, app core.App, input databaseToolbarConfigMutationInput) error {
 	reasons := []string{}
 	for index, operation := range input.Operations {
 		blocks := []graphBlock{}
@@ -71,7 +85,7 @@ func refuseTemplateButtonSlackSteps(app core.App, input databaseToolbarConfigMut
 				continue
 			}
 			at := fmt.Sprintf("operations[%d].blocks[%d].content.buttonActionDocument.", index, blockIndex)
-			slack := automationSlackStepRefusals(document, at, func(_, reason string) error { return errors.New(reason) }).keeping(stored)
+			slack := buttonSlackStepRefusals(request, document, at).keeping(stored)
 			for _, refusal := range slack.refusals() {
 				reasons = append(reasons, refusal.Error())
 			}

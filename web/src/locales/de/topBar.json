@@ -72,6 +72,7 @@
     "invitedNoMailDetail": "Dieser Server versendet keine E-Mails; gib den Einladungslink deshalb über „Einladungslink kopieren“ in der jeweiligen Zeile weiter.",
     "inviteMailNoLinkDetail": "Dieser Server hat keine öffentliche Adresse, daher enthält die E-Mail keinen Link: Gib ihn über „Einladungslink kopieren“ in der jeweiligen Zeile weiter.",
     "inviteMailLimitedDetail": "Das Limit für Einladungs-E-Mails ist überschritten, daher wurde keine E-Mail versendet: Gib den Einladungslink über „Einladungslink kopieren“ in der jeweiligen Zeile weiter.",
+    "inviteMailLaterDetail": "Das Limit für Einladungs-E-Mails ist überschritten, daher wird die E-Mail später verschickt, etwa {{time}}. Um sie früher zu erreichen, gib den Einladungslink über „Einladungslink kopieren“ in der jeweiligen Zeile weiter.",
     "inviteMailFailedDetail": "Die Einladungs-E-Mail konnte nicht gesendet werden, daher gib den Einladungslink über „Einladungslink kopieren“ in der jeweiligen Zeile weiter."
   },
   "user": "Benutzer/-in",
@@ -107,7 +108,7 @@
     "unknown": "Teilen oder im Internet veröffentlichen"
   },
   "landingBanner": {
-    "text": "Neue Workspace-Mitglieder starten auf dieser Seite",
+    "text": "Die Personen, die du einlädst, sehen diese Seite zuerst",
     "change": "Seite ändern"
   },
   "siteBanner": {
@@ -117,6 +118,7 @@
   },
   "siteReach": {
     "loopback": "Öffnet sich nur auf diesem Computer; sonst kann sie noch niemand sehen.",
+    "loopback_away": "Öffnet sich nur auf dem Computer, auf dem Leafen läuft; andere sehen es noch nicht.",
     "home": "Öffnet sich nur in diesem Netzwerk; von außen kann sie noch niemand sehen."
   },
   "requestEdit": "Bearbeitungszugriff anfordern",
@@ -126,12 +128,12 @@
   "editRequest_not-found": "Diese Seite konnte nicht gefunden werden.",
   "editRequest_failed": "Die Anfrage ist nicht durchgegangen. Versuche es erneut.",
   "guestInviteNeedsApproval": "Nur Workspace-Besitzer/-innen können Gäste einladen. Bitte eine/-n Besitzer/-in, sie hinzuzufügen.",
-  "requestGuestInvite": "Besitzer/-in fragen",
-  "guestInviteRequested": "Eine/-n Besitzer/-in gebeten, {{name}} einzuladen",
+  "guestInviteRequested": "Hat Zugriff für {{name}} angefordert",
   "inviteFailed": "Einladung konnte nicht verarbeitet werden",
   "inviteFailedOk": "OK",
   "email": "Per E-Mail eingeladen",
   "emailNotSent": "Keine E-Mail gesendet",
+  "emailLater": "E-Mail kommt etwa {{time}}",
   "emailNoLink": "E-Mail enthält keinen Link",
   "fullAccessDescription": "Bearbeiten, vorschlagen, kommentieren und teilen",
   "canEditDescription": "Inhalte bearbeiten, vorschlagen und kommentieren",
@@ -275,7 +277,9 @@
   "discardInvite": "Ja",
   "keepInvite": "Abbrechen",
   "appManaged": "Verwaltet von der App",
+  "platformManaged": "Verwaltet von der App",
   "openApp": "App öffnen",
+  "platformOpen": "App öffnen",
   "copiedRestrictedPageLink": "Link kopiert. Nur Personen, die bereits Zugriff haben, können ihn öffnen.",
   "copiedPageLinkWebLinkOn": "Link kopiert. Nur Personen, die bereits Zugriff haben, können ihn öffnen – für den öffentlichen Link nutze „Link kopieren“ unter „Teilen“.",
   "copiedPrivatePageLink": "Link kopiert. Nur du kannst ihn öffnen, bis du die Seite teilst.",
@@ -367,5 +371,40 @@
   "shareOffline": {
     "title": "Keine Verbindung zum Server",
     "body": "Freigabe und Veröffentlichung lassen sich ändern, sobald du wieder verbunden bist."
+  },
+  "splitBand": {
+    "blockMove": "Ein Verschieben zwischen dieser Seite und {{other}} ist fehlgeschlagen und konnte nicht rückgängig gemacht werden, daher hat der/die Administrator/-in des Servers es so belassen.",
+    "workspaceMove": "Das Verschieben dieser Seite in einen anderen Workspace ist fehlgeschlagen und konnte nicht rückgängig gemacht werden, daher hat der/die Administrator/-in des Servers es so belassen.",
+    "blockMoveGivenUp": "Das Verschieben von Blöcken zwischen dieser Seite und {{other}} ist fehlgeschlagen, und sie konnten nicht alle zurückgesetzt werden. Die Blöcke sind so geblieben:",
+    "blockCopyGivenUp": "Das Kopieren von Blöcken auf diese Seite ist fehlgeschlagen, und die kopierten Blöcke konnten nicht alle entfernt werden. Diese sind geblieben:",
+    "moveStopped": "Die Verschiebung ist fehlgeschlagen, und nicht alles konnte zurückgesetzt werden. Noch am Ende von {{place}}: {{parts}}",
+    "copyStopped": "Das Kopieren ist fehlgeschlagen, und nicht alles Kopierte konnte entfernt werden. Noch in {{place}}: {{parts}}",
+    "side": "In {{place}}: {{parts}}",
+    "sideLast": "Am Ende von {{place}}: {{parts}}",
+    "otherPage": "andere Seite",
+    "otherWorkspace": "anderer Workspace",
+    "untitledPage": "Neue Seite",
+    "untitledWorkspace": "Unbenannter Workspace",
+    "databaseGroup": "{{parts}} von „{{name}}“",
+    "databaseGroupUnnamed": "{{parts}} einer Datenbank",
+    "part": {
+      "blocks_one": "{{count}} Block",
+      "blocks_other": "{{count}} Blöcke",
+      "database": "die Datenbank selbst",
+      "views_one": "{{count}} Ansicht",
+      "views_other": "{{count}} Ansichten",
+      "properties_one": "{{count}} Eigenschaft",
+      "properties_other": "{{count}} Eigenschaften",
+      "rows_one": "{{count}} Zeile",
+      "rows_other": "{{count}} Zeilen",
+      "databaseParts_one": "{{count}} weiterer Teil",
+      "databaseParts_other": "{{count}} weitere Teile",
+      "pages": "die Seiten",
+      "content": "Seiteninhalt",
+      "comments": "Kommentare",
+      "databases": "Datenbanken",
+      "files": "Dateien",
+      "other": "weitere Datensätze"
+    }
   }
 }

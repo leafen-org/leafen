@@ -84,7 +84,9 @@ func createMyTask(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error
 	input := databaseMyTaskCreateInput{}
 	if err := event.BindBody(&input); err != nil || input.RequestID == "" || len(input.RequestID) > maxDurableJobRequestIDRunes ||
 		utf8.RuneCountInString(input.Title) > maxGraphTitleRunes || len(input.TimeZone) > 64 {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseToolbarConfigInvalid, "Check the task.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseToolbarConfigInvalid, refusalMessage("Check the task.",
+			firstNonempty(requestBodyProblem("task", err), newIDBytesProblem("requestId", input.RequestID, maxDurableJobRequestIDRunes),
+				textFieldProblem("title", input.Title, maxGraphTitleRunes, false), "timeZone is an IANA time zone such as Asia/Seoul, at most 64 characters")))
 	}
 	// The task database a task goes in is named, as the screen's 새 작업
 	// names the source it is in: one left out is the request's to fix, not a
@@ -140,7 +142,9 @@ func markMyTaskDone(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) err
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	if err := event.BindBody(&input); err != nil || input.RequestID == "" || len(input.RequestID) > maxDurableJobRequestIDRunes || rowID == "" ||
 		utf8.RuneCountInString(input.StatusName) > maxGraphTitleRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseToolbarConfigInvalid, "Check the task.")
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseToolbarConfigInvalid, refusalMessage("Check the task.",
+			firstNonempty(requestBodyProblem("task change", err), newIDBytesProblem("requestId", input.RequestID, maxDurableJobRequestIDRunes),
+				textFieldProblem("statusName", input.StatusName, maxGraphTitleRunes, false), queryPathProblem)))
 	}
 	dataSourceID := ""
 	if err := event.App.DB().NewQuery(`SELECT [[data_source_id]] FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
@@ -154,12 +158,6 @@ func markMyTaskDone(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) err
 	if !found || source.roles.StatusPropertyID == "" {
 		return apiError(event, http.StatusNotFound, databaseMyTasksNotFound, "Task not found.")
 	}
-	// Only a task the page shows is checked, so "not found" never follows a change made.
-	if _, shown, err := findMyTask(event.Request.Context(), event.App, user.Id, workspace, source, rowID); err != nil {
-		return writeDatabaseToolbarConfigError(event, err)
-	} else if !shown {
-		return apiError(event, http.StatusNotFound, databaseMyTasksNotFound, "Task not found.")
-	}
 	done := "0"
 	if input.Done {
 		done = "1"
@@ -169,7 +167,20 @@ func markMyTaskDone(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) err
 		parts = append(parts, input.StatusName)
 	}
 	hash := myTaskRequestHash(parts...)
-	if _, err := applyMyTaskChange(event, ygo, user.Id, source, "my-task-done:"+hash[:32], hash,
+	changeID := "my-task-done:" + hash[:32]
+	// Only a task the page shows is checked, so "not found" never follows a change made.
+	if _, shown, err := findMyTask(event.Request.Context(), event.App, user.Id, workspace, source, rowID); err != nil {
+		return writeDatabaseToolbarConfigError(event, err)
+	} else if !shown {
+		// One checked before it went to the trash, asked again, was checked (database_row_changes_known.go).
+		if _, taken, err := storedGraphMutationRequestHash(event.App, workspace.OwnerID, source.database.PageID, changeID); err != nil {
+			return writeDatabaseToolbarConfigError(event, err)
+		} else if taken {
+			return event.JSON(http.StatusOK, databaseMyTaskResponse{Task: databaseMyTaskWire{RowID: rowID}})
+		}
+		return apiError(event, http.StatusNotFound, databaseMyTasksNotFound, "Task not found.")
+	}
+	if _, err := applyMyTaskChange(event, ygo, user.Id, source, changeID, hash,
 		func(txApp core.App, _ string, status myTaskStatus) ([]graphOperation, error) {
 			value, ok := myTaskStatusValue(status, input.Done)
 			// A group chosen in the status column, a card moved to it or a step
@@ -187,7 +198,7 @@ func markMyTaskDone(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) err
 				}
 			}
 			if !ok {
-				return nil, errDatabaseToolbarConfigInvalid
+				return nil, databaseToolbarRefused("group is one of the task's status groups, with statusName the name of a status in it or left out")
 			}
 			position := ""
 			if err := txApp.DB().NewQuery(`SELECT [[position]] FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).

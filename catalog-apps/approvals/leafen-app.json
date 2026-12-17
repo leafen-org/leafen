@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.approvals",
   "slug": "approvals",
-  "version": "1.0.38",
+  "version": "1.0.45",
   "name": { "en": "Approvals", "ko": "결재" },
   "description": {
     "en": "Ask for approval, decide what waits for you and see where every request stands.",
@@ -10,7 +10,7 @@
   },
   "developer": { "name": "Leafen", "keyFingerprint": "4eb1bf49a024360557ce198805d3eeaffa43452a4e0b35f0eed559b17a0f8556" },
   "license": "AGPL-3.0-only",
-  "icon": "ui/icon.svg",
+  "icon": "ui/icon.png",
   "category": "work",
   "tags": ["approvals", "dashboard"],
   "surfaces": {
@@ -23,7 +23,7 @@
   "data": [ { "key": "requests", "file": "data/setup.json", "locked": true } ],
   "network": {},
   "workers": [
-    { "name": "rules", "module": "workers/main.wasm", "functions": ["submit", "draft", "discard", "decide", "pending", "overview", "remind"] }
+    { "name": "rules", "module": "workers/main.wasm", "functions": ["submit", "draft", "discard", "decide", "pending", "overview", "more", "remind"] }
   ],
   "schedules": [
     { "key": "morning", "name": { "en": "Weekday reminder of waiting approvals", "ko": "평일 아침 결재 대기 알림" }, "cron": "0 9 * * 1-5", "worker": "rules", "function": "remind", "perPerson": true }
@@ -96,15 +96,22 @@
     {
       "key": "pending",
       "name": { "en": "What waits for me", "ko": "내 결재 대기" },
-      "description": { "en": "Requests waiting for the person to decide.", "ko": "내가 결정할 결재 요청입니다." },
-      "input": { "type": "object", "additionalProperties": false },
+      "description": { "en": "Requests waiting for the person to decide, 50 at a time: give nextCursor as cursor for the next.", "ko": "내가 결정할 결재 요청을 50개씩 줍니다. 다음은 nextCursor를 cursor로 주세요." },
+      "input": { "type": "object", "properties": { "cursor": { "type": "string", "maxLength": 2000 } }, "additionalProperties": false },
       "runAs": "app", "worker": "rules", "function": "pending", "risk": "low", "tool": true
     },
     {
       "key": "overview",
       "name": { "en": "Overview", "ko": "현황" },
-      "input": { "type": "object", "additionalProperties": false },
+      "input": { "type": "object", "properties": { "draft": { "type": "string", "maxLength": 64 } }, "additionalProperties": false },
       "runAs": "app", "worker": "rules", "function": "overview", "risk": "low"
+    },
+    {
+      "key": "more",
+      "name": { "en": "More", "ko": "더 보기" },
+      "input": { "type": "object", "properties": { "which": { "type": "string", "enum": ["waiting", "mine"] }, "cursor": { "type": "string", "maxLength": 2000 } },
+        "required": ["which", "cursor"], "additionalProperties": false },
+      "runAs": "app", "worker": "rules", "function": "more", "risk": "low"
     }
   ],
   "notifications": true,

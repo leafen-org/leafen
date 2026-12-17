@@ -1,0 +1,42 @@
+/* The page that restores file versions across My Drive, as the original's. */
+
+.frame-alone { grid-template-columns: 1fr; grid-template-areas: "header" "main"; }
+@media (min-width: 901px) {
+  .frame.frame-alone.with-details { grid-template-columns: 1fr 336px; grid-template-areas: "header header" "main details"; }
+}
+.rewind {
+  grid-area: main; justify-self: center; width: min(768px, calc(100vw - 32px)); min-height: 0; display: flex; flex-direction: column;
+  margin-bottom: 16px; border-radius: 32px; background: var(--panel); overflow: hidden;
+}
+/* What scrolls stands 20 in from the card's top and sides, as the original's, its scroll bar 8 across inside that. */
+.rewind-body { flex: 1; min-height: 0; overflow-y: auto; margin: 20px 20px 0; font-size: 16px; line-height: 24px; }
+.rewind-body::-webkit-scrollbar { width: 8px; }
+.rewind-body::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--scroll-thumb); }
+.rewind-body h1 { margin: 0 0 8px; font-size: 24px; line-height: 32px; font-weight: 400; }
+.rewind-body h2 { margin: 18px 0 8px; font-size: 22px; line-height: 28px; font-weight: 400; }
+.rewind-body p { margin: 0 0 16px; }
+.rewind-days { margin-top: 18px; border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; overflow: hidden; font-size: 14px; }
+/* A day's arrow 20 across, 12 in from the list's edge, its date 24 after it. */
+.rewind-day { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 16px 0 6px; }
+.rewind-arrow svg { transition: transform 0.1s; }
+.rewind-arrow.open svg { transform: rotate(90deg); }
+.rewind-day .rewind-pick { flex: 1; height: 40px; padding: 0 12px; border-radius: 20px; text-align: left; font-weight: 500; color: var(--muted); }
+.rewind-pick:hover { background: var(--hover); }
+.rewind-change { display: flex; align-items: center; height: 78px; padding-right: 20px; border-top: 2px solid var(--panel); background: var(--bg); color: var(--muted); }
+.rewind-change .rewind-pick { flex: 1; min-width: 0; height: 100%; padding: 0 12px 0 40px; display: grid; align-content: center; gap: 6px; text-align: left; }
+.rewind-change > .icon-button { opacity: 0; }
+.rewind-change:hover > .icon-button, .rewind-change > .icon-button:focus-visible { opacity: 1; }
+@media (hover: none), (pointer: coarse) { .rewind-change > .icon-button { opacity: 1; } }
+.rewind-time { font-size: 15px; }
+.rewind-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rewind-day.undone, .rewind-change.undone { background: var(--nav-current); }
+.rewind-day.begun { background: var(--fill); }
+.rewind-line { position: relative; height: 0; border-top: 2px solid var(--accent); z-index: 1; }
+.rewind-line span {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 12px;
+  background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 18px; white-space: nowrap;
+}
+.rewind-actions { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 16px; padding: 4px 20px; }
+/* Its buttons as the original's: 40 high, Cancel 64 across at least, the filled one 24 in each way, faint grey while nothing is picked. */
+.rewind-actions .text-button, .rewind-actions .pill-button { height: 40px; min-width: 64px; justify-content: center; padding: 0 12px; border-radius: 20px; font-weight: 500; }
+.rewind-actions .pill-button { padding: 0 24px; border: 0; }

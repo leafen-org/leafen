@@ -48,11 +48,12 @@ func removeWorkspaceGuests(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := workspaceGuestRemoveInput{}
 	if err := event.BindBody(&input); err != nil || workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, "Check the guests to remove.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, refusalMessage("Check the guests to remove.",
+			firstNonempty(requestBodyProblem("list of guests", err), queryPathProblem)))
 	}
 	keys, valid := normalizedWorkspaceGuestKeys(input.Guests)
 	if !valid {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, "Check the guests to remove.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, refusalMessage("Check the guests to remove.", workspaceGuestsProblem(input.Guests)))
 	}
 	keys, err := workspaceGuestKeysOf(event.App, workspaceID, keys)
 	if err != nil {

@@ -63,7 +63,7 @@ func mergeGraphPropertyBase(property *graphProperty, base, stored graphPropertyB
 		configs[index] = map[string]any{}
 		if len(bytes.TrimSpace(raw)) > 0 && !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 			if err := json.Unmarshal(raw, &configs[index]); err != nil {
-				return graphInputError(errorCodeGraphInvalid, "Check the property settings.")
+				return graphContentRefused("Check the property settings.", "property.config and property.base.config are each a JSON object")
 			}
 		}
 	}

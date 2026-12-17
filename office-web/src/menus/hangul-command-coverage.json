@@ -1,0 +1,1369 @@
+{
+ "about": "Each command of rhwp-studio's own menus (its data-cmd), and those the office's lines run beyond them (`menuless`): `label` its English name and `ko` its Korean one, as the studio's catalog gives them (rhwp-studio src/i18n/locales, MIT), `keys` its shortcut as the studio writes it, and `reach` where the office reaches it — \"menu:\" a line of the Hangul editor's menu bar and \"tool:\" its toolbar, by their label keys; \"keys:\" a shortcut; \"search\" the menus' search, by those names (src/menus/searchIndex.ts) —, or `omitted` with why. `templates` are the header and footer templates of the studio's Page menu, `sides` the pages they are for, and `menus` the studio's own menus by the name its commands start with. Made by scripts/hangul-command-coverage.mjs; `omitted` written by hand is kept.",
+ "templates": {
+  "isHeader": [
+   {
+    "label": "Empty header",
+    "ko": "빈 머리말"
+   },
+   {
+    "label": "Left page number",
+    "ko": "왼쪽 쪽 번호"
+   },
+   {
+    "label": "Centered page number",
+    "ko": "가운데 쪽 번호"
+   },
+   {
+    "label": "Right page number",
+    "ko": "오른쪽 쪽 번호"
+   },
+   {
+    "label": "Page number + file name",
+    "ko": "쪽 번호 + 파일 이름"
+   },
+   {
+    "label": "File name + page number",
+    "ko": "파일 이름 + 쪽 번호"
+   },
+   {
+    "label": "Left page number",
+    "ko": "왼쪽 쪽 번호"
+   },
+   {
+    "label": "Centered page number",
+    "ko": "가운데 쪽 번호"
+   },
+   {
+    "label": "Right page number",
+    "ko": "오른쪽 쪽 번호"
+   },
+   {
+    "label": "Page number + file name",
+    "ko": "쪽 번호 + 파일 이름"
+   },
+   {
+    "label": "File name + page number",
+    "ko": "파일 이름 + 쪽 번호"
+   }
+  ],
+  "isFooter": [
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   },
+   {
+    "label": "",
+    "ko": ""
+   }
+  ]
+ },
+ "sides": [
+  {
+   "to": "0",
+   "label": "Both",
+   "ko": "양쪽"
+  },
+  {
+   "to": "2",
+   "label": "Odd pages",
+   "ko": "홀수 쪽"
+  },
+  {
+   "to": "1",
+   "label": "Even pages",
+   "ko": "짝수 쪽"
+  }
+ ],
+ "menus": {
+  "file": {
+   "label": "File",
+   "ko": "파일"
+  },
+  "edit": {
+   "label": "Edit",
+   "ko": "편집"
+  },
+  "view": {
+   "label": "View",
+   "ko": "보기"
+  },
+  "insert": {
+   "label": "Insert",
+   "ko": "입력"
+  },
+  "format": {
+   "label": "Format",
+   "ko": "서식"
+  },
+  "page": {
+   "label": "Page",
+   "ko": "쪽"
+  },
+  "table": {
+   "label": "Table",
+   "ko": "표"
+  },
+  "tool": {
+   "label": "Tools",
+   "ko": "도구"
+  }
+ },
+ "hwp": {
+  "edit:compare-documents": {
+   "label": "Compare Documents",
+   "ko": "문서 비교",
+   "keys": "Alt+Shift+V",
+   "omitted": "It loads another document into the editor, which the office's one file can't be swapped for (the studio's embed profile)."
+  },
+  "edit:copy": {
+   "label": "Copy",
+   "ko": "복사하기",
+   "keys": "Ctrl+C",
+   "reach": [
+    "menu:menu.edit › menu.copy"
+   ]
+  },
+  "edit:cut": {
+   "label": "Cut",
+   "ko": "오려 두기",
+   "keys": "Ctrl+X",
+   "reach": [
+    "menu:menu.edit › menu.cut"
+   ]
+  },
+  "edit:delete": {
+   "label": "Delete",
+   "ko": "지우기",
+   "keys": "Ctrl+E",
+   "reach": [
+    "menu:menu.edit › menu.delete"
+   ]
+  },
+  "edit:document-history": {
+   "label": "Document History",
+   "ko": "문서 이력 관리",
+   "keys": "Ctrl+Shift+H",
+   "reach": [
+    "search"
+   ]
+  },
+  "edit:find": {
+   "label": "Find(F)",
+   "ko": "찾기(F)",
+   "keys": "Ctrl+F",
+   "reach": [
+    "keys:Mod+F"
+   ]
+  },
+  "edit:find-again": {
+   "label": "Find Again(X)",
+   "ko": "다시 찾기(X)",
+   "keys": "Ctrl+L",
+   "reach": [
+    "search"
+   ]
+  },
+  "edit:find-replace": {
+   "label": "Replace(E)",
+   "ko": "찾아 바꾸기(E)",
+   "keys": "Ctrl+F2",
+   "reach": [
+    "menu:menu.edit › menu.findReplace"
+   ]
+  },
+  "edit:format-copy": {
+   "label": "Format Painter",
+   "ko": "모양 복사",
+   "keys": "Alt+C",
+   "reach": [
+    "tool:tool.paint"
+   ]
+  },
+  "edit:format-paste": {
+   "label": "Paste Format",
+   "ko": "모양 붙여넣기",
+   "reach": [
+    "search"
+   ]
+  },
+  "edit:goto": {
+   "label": "Go To(G)",
+   "ko": "찾아가기(G)",
+   "keys": "Alt+G",
+   "reach": [
+    "search"
+   ]
+  },
+  "edit:paste": {
+   "label": "Paste",
+   "ko": "붙이기",
+   "keys": "Ctrl+V",
+   "reach": [
+    "menu:menu.edit › menu.paste",
+    "menu:menu.edit › menu.pastePlain"
+   ]
+  },
+  "edit:redo": {
+   "label": "Redo",
+   "ko": "다시 실행",
+   "keys": "Ctrl+Shift+Z",
+   "reach": [
+    "menu:menu.edit › menu.redo",
+    "tool:menu.redo"
+   ]
+  },
+  "edit:select-all": {
+   "label": "Select All",
+   "ko": "모두 선택",
+   "keys": "Ctrl+A",
+   "reach": [
+    "menu:menu.edit › menu.selectAll"
+   ]
+  },
+  "edit:undo": {
+   "label": "Undo",
+   "ko": "되돌리기",
+   "keys": "Ctrl+Z",
+   "reach": [
+    "menu:menu.edit › menu.undo",
+    "tool:menu.undo"
+   ]
+  },
+  "file:about": {
+   "label": "About",
+   "ko": "제품 정보",
+   "reach": [
+    "search"
+   ]
+  },
+  "file:export-doc": {
+   "label": "Export as Word document (.doc)",
+   "ko": "Word 문서(.doc)로 내보내기",
+   "reach": [
+    "menu:menu.file › menu.download › format.doc"
+   ]
+  },
+  "file:export-html": {
+   "label": "Export as HTML",
+   "ko": "HTML로 내보내기",
+   "reach": [
+    "menu:menu.file › menu.download › format.html"
+   ]
+  },
+  "file:new-doc": {
+   "label": "New",
+   "ko": "새로 만들기",
+   "keys": "Alt+N",
+   "omitted": "The studio opens no other document where the office holds the one file (its embed profile)."
+  },
+  "file:open": {
+   "label": "Open",
+   "ko": "열기",
+   "omitted": "The studio opens no other document where the office holds the one file (its embed profile)."
+  },
+  "file:page-setup": {
+   "label": "Page Setup",
+   "ko": "편집 용지",
+   "keys": "F7",
+   "reach": [
+    "menu:menu.file › menu.pageSetup"
+   ]
+  },
+  "file:print": {
+   "label": "Print",
+   "ko": "인쇄",
+   "keys": "Ctrl+P",
+   "reach": [
+    "keys:Mod+P",
+    "menu:menu.file › menu.download › format.pdf",
+    "menu:menu.file › menu.print",
+    "tool:menu.print"
+   ]
+  },
+  "file:print-to-pdf": {
+   "label": "Save as PDF…",
+   "ko": "PDF로 저장…",
+   "reach": [
+    "search"
+   ]
+  },
+  "file:save": {
+   "label": "Save",
+   "ko": "저장",
+   "keys": "Ctrl+S",
+   "reach": [
+    "keys:Mod+S"
+   ]
+  },
+  "file:save-as": {
+   "label": "Save As(A)...",
+   "ko": "다른 이름으로 저장(A)...",
+   "keys": "Ctrl+Shift+S",
+   "reach": [
+    "menu:menu.file › menu.makeCopy"
+   ]
+  },
+  "file:save-as-hwp": {
+   "label": "Save as HWP...",
+   "ko": "HWP 형식으로 저장...",
+   "reach": [
+    "search"
+   ]
+  },
+  "file:save-as-hwpx": {
+   "label": "Save as HWPX...",
+   "ko": "HWPX 형식으로 저장...",
+   "reach": [
+    "search"
+   ]
+  },
+  "format:align-center": {
+   "label": "Center",
+   "ko": "가운데 정렬",
+   "keys": "Alt+Shift+C",
+   "reach": [
+    "menu:menu.format › format.align › format.center",
+    "tool:format.align › format.align"
+   ]
+  },
+  "format:align-distribute": {
+   "label": "Distribute",
+   "ko": "배분 정렬",
+   "keys": "Alt+Shift+D",
+   "reach": [
+    "menu:menu.format › format.align › menu.item(배분 정렬)"
+   ]
+  },
+  "format:align-justify": {
+   "label": "Justify",
+   "ko": "양쪽 정렬",
+   "keys": "Ctrl+Shift+M",
+   "reach": [
+    "menu:menu.format › format.align › format.justify",
+    "tool:format.align › format.align"
+   ]
+  },
+  "format:align-left": {
+   "label": "Align Left",
+   "ko": "왼쪽 정렬",
+   "keys": "Ctrl+Shift+L",
+   "reach": [
+    "menu:menu.format › format.align › format.left",
+    "tool:format.align › format.align"
+   ]
+  },
+  "format:align-right": {
+   "label": "Align Right",
+   "ko": "오른쪽 정렬",
+   "keys": "Alt+Shift+H",
+   "reach": [
+    "menu:menu.format › format.align › format.right",
+    "tool:format.align › format.align"
+   ]
+  },
+  "format:apply-bullet": {
+   "label": "Apply Bullets",
+   "ko": "글머리표 적용",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.lists › format.bullets › format.bullets",
+    "tool:tool.bulletsDo › format.bullets"
+   ]
+  },
+  "format:bold": {
+   "label": "Bold",
+   "ko": "진하게",
+   "keys": "Ctrl+B",
+   "reach": [
+    "menu:menu.format › format.text › format.bold",
+    "tool:format.bold"
+   ]
+  },
+  "format:bullet-shape": {
+   "label": "Bullet Style",
+   "ko": "글머리표 모양",
+   "omitted": "It opens the list of marks under the studio's own toolbox button, hidden under the office's toolbar, whose bulleted list offers the same marks."
+  },
+  "format:char-shape": {
+   "label": "Character Formatting",
+   "ko": "글자 모양",
+   "keys": "Alt+L",
+   "reach": [
+    "menu:menu.format › format.text › format.fontWindow"
+   ]
+  },
+  "format:font-size-decrease": {
+   "label": "Decrease font size",
+   "ko": "글자 크기 작게",
+   "keys": "Alt+Shift+R",
+   "reach": [
+    "menu:menu.format › format.text › format.size › format.smaller",
+    "tool:tool.size"
+   ]
+  },
+  "format:font-size-increase": {
+   "label": "Increase font size",
+   "ko": "글자 크기 크게",
+   "keys": "Alt+Shift+E",
+   "reach": [
+    "menu:menu.format › format.text › format.size › format.larger",
+    "tool:tool.size"
+   ]
+  },
+  "format:italic": {
+   "label": "Italic",
+   "ko": "기울임",
+   "keys": "Ctrl+I",
+   "reach": [
+    "menu:menu.format › format.text › format.italic",
+    "tool:format.italic"
+   ]
+  },
+  "format:level-decrease": {
+   "label": "Demote One Level",
+   "ko": "한 수준 감소",
+   "keys": "Ctrl+Num +",
+   "reach": [
+    "menu:menu.format › format.align › format.outdent",
+    "tool:format.outdent"
+   ]
+  },
+  "format:level-increase": {
+   "label": "Promote One Level",
+   "ko": "한 수준 증가",
+   "keys": "Ctrl+Num -",
+   "reach": [
+    "menu:menu.format › format.align › format.indent",
+    "tool:format.indent"
+   ]
+  },
+  "format:line-spacing": {
+   "label": "Line spacing",
+   "ko": "줄 간격",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.spacing › format.double",
+    "menu:menu.format › format.spacing › format.single",
+    "menu:menu.format › format.spacing › menu.item(1.15)",
+    "menu:menu.format › format.spacing › menu.item(1.5)",
+    "tool:format.spacing › format.double",
+    "tool:format.spacing › format.single",
+    "tool:format.spacing › menu.item(1.15)",
+    "tool:format.spacing › menu.item(1.5)"
+   ]
+  },
+  "format:line-spacing-decrease": {
+   "label": "Decrease line spacing",
+   "ko": "줄 간격 줄임",
+   "keys": "Alt+Shift+A",
+   "reach": [
+    "menu:menu.format › format.spacing › menu.item(줄 간격 줄임)",
+    "tool:format.spacing › menu.item(줄 간격 줄임)"
+   ]
+  },
+  "format:line-spacing-increase": {
+   "label": "Increase line spacing",
+   "ko": "줄 간격 늘림",
+   "keys": "Alt+Shift+Z",
+   "reach": [
+    "menu:menu.format › format.spacing › menu.item(줄 간격 늘림)",
+    "tool:format.spacing › menu.item(줄 간격 늘림)"
+   ]
+  },
+  "format:object-properties": {
+   "label": "Object Properties",
+   "ko": "개체 속성",
+   "keys": "P",
+   "reach": [
+    "menu:menu.format › format.image › menu.item(개체 속성)"
+   ]
+  },
+  "format:para-num-shape": {
+   "label": "Numbering Style",
+   "ko": "문단 번호 모양",
+   "reach": [
+    "menu:menu.format › format.lists › format.numbers",
+    "tool:tool.numbersDo › format.numbers"
+   ]
+  },
+  "format:para-shape": {
+   "label": "Paragraph Formatting",
+   "ko": "문단 모양",
+   "keys": "Alt+T",
+   "reach": [
+    "menu:menu.format › format.align › format.indentOptions",
+    "menu:menu.format › format.spacing › format.customSpacing",
+    "tool:format.spacing › format.customSpacing"
+   ]
+  },
+  "format:strikethrough": {
+   "label": "Strikethrough",
+   "ko": "취소선",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.text › format.strike"
+   ]
+  },
+  "format:style-dialog": {
+   "label": "Style",
+   "ko": "스타일",
+   "keys": "F6",
+   "reach": [
+    "menu:menu.format › format.paragraphStyles › menu.item(스타일)"
+   ]
+  },
+  "format:subscript": {
+   "label": "Subscript",
+   "ko": "아래 첨자",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.text › format.subscript"
+   ]
+  },
+  "format:superscript": {
+   "label": "Superscript",
+   "ko": "위 첨자",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.text › format.superscript"
+   ]
+  },
+  "format:toggle-bullet": {
+   "label": "Toggle Bullets",
+   "ko": "글머리표 토글",
+   "menuless": true,
+   "reach": [
+    "tool:tool.bulletsDo"
+   ]
+  },
+  "format:toggle-numbering": {
+   "label": "Toggle Numbering",
+   "ko": "문단 번호 토글",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.lists › format.noList",
+    "tool:tool.numbersDo"
+   ]
+  },
+  "format:underline": {
+   "label": "Underline",
+   "ko": "밑줄",
+   "keys": "Ctrl+U",
+   "reach": [
+    "menu:menu.format › format.text › format.underline",
+    "tool:format.underline"
+   ]
+  },
+  "insert:bookmark": {
+   "label": "Bookmark",
+   "ko": "책갈피",
+   "keys": "Ctrl+K,B",
+   "reach": [
+    "menu:menu.insert › insert.bookmark"
+   ]
+  },
+  "insert:caption-bottom": {
+   "label": "Below",
+   "ko": "아래",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(아래)"
+   ]
+  },
+  "insert:caption-lb": {
+   "label": "Bottom Left",
+   "ko": "왼쪽 아래",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(왼쪽 아래)"
+   ]
+  },
+  "insert:caption-lm": {
+   "label": "Middle Left",
+   "ko": "왼쪽 가운데",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(왼쪽 가운데)"
+   ]
+  },
+  "insert:caption-lt": {
+   "label": "Top Left",
+   "ko": "왼쪽 위",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(왼쪽 위)"
+   ]
+  },
+  "insert:caption-none": {
+   "label": "No caption",
+   "ko": "캡션 없음",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(캡션 없음)"
+   ]
+  },
+  "insert:caption-rb": {
+   "label": "Bottom Right",
+   "ko": "오른쪽 아래",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(오른쪽 아래)"
+   ]
+  },
+  "insert:caption-rm": {
+   "label": "Middle Right",
+   "ko": "오른쪽 가운데",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(오른쪽 가운데)"
+   ]
+  },
+  "insert:caption-rt": {
+   "label": "Top Right",
+   "ko": "오른쪽 위",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(오른쪽 위)"
+   ]
+  },
+  "insert:caption-top": {
+   "label": "Above",
+   "ko": "위",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.caption › menu.item(위)"
+   ]
+  },
+  "insert:comment": {
+   "label": "Memo list",
+   "ko": "메모 내용 보기",
+   "reach": [
+    "search"
+   ]
+  },
+  "insert:endnote": {
+   "label": "Endnote",
+   "ko": "미주",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.endnote"
+   ]
+  },
+  "insert:endnote-shape": {
+   "label": "Endnote Styles",
+   "ko": "미주 모양",
+   "reach": [
+    "search"
+   ]
+  },
+  "insert:equation": {
+   "label": "Equation",
+   "ko": "수식",
+   "keys": "Ctrl+N,M",
+   "reach": [
+    "menu:menu.insert › insert.equation"
+   ]
+  },
+  "insert:field": {
+   "label": "Insert Field",
+   "ko": "필드 입력",
+   "keys": "Ctrl+K+E",
+   "reach": [
+    "search"
+   ]
+  },
+  "insert:flip-horz": {
+   "label": "Flip Horizontal",
+   "ko": "좌우 대칭",
+   "reach": [
+    "menu:menu.format › format.image › format.rotate › menu.item(좌우 대칭)"
+   ]
+  },
+  "insert:flip-vert": {
+   "label": "Flip Vertical",
+   "ko": "상하 대칭",
+   "reach": [
+    "menu:menu.format › format.image › format.rotate › menu.item(상하 대칭)"
+   ]
+  },
+  "insert:footnote": {
+   "label": "Footnote",
+   "ko": "각주",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.footnote"
+   ]
+  },
+  "insert:hyperlink": {
+   "label": "Hyperlink",
+   "ko": "하이퍼링크",
+   "keys": "Ctrl+K+H",
+   "reach": [
+    "menu:menu.insert › insert.link",
+    "tool:tool.insertLink"
+   ]
+  },
+  "insert:image": {
+   "label": "Picture",
+   "ko": "그림",
+   "reach": [
+    "menu:menu.insert › insert.image › insert.imageUpload",
+    "tool:tool.insertImage"
+   ]
+  },
+  "insert:memo-here": {
+   "label": "Insert memo",
+   "ko": "메모 넣기",
+   "reach": [
+    "menu:menu.insert › insert.comment",
+    "tool:tool.addComment"
+   ]
+  },
+  "insert:para-band": {
+   "label": "Paragraph Band",
+   "ko": "문단 띠",
+   "reach": [
+    "search"
+   ]
+  },
+  "insert:picture-delete": {
+   "label": "Delete Object",
+   "ko": "개체 지우기",
+   "reach": [
+    "search"
+   ]
+  },
+  "insert:picture-props": {
+   "label": "Object Properties",
+   "ko": "개체 속성",
+   "reach": [
+    "search"
+   ]
+  },
+  "insert:rotate-ccw": {
+   "label": "Rotate Left 90°",
+   "ko": "왼쪽 90° 회전",
+   "reach": [
+    "menu:menu.format › format.image › format.rotate › menu.item(왼쪽 90° 회전)"
+   ]
+  },
+  "insert:rotate-cw": {
+   "label": "Rotate Right 90°",
+   "ko": "오른쪽 90° 회전",
+   "reach": [
+    "menu:menu.format › format.image › format.rotate › menu.item(오른쪽 90° 회전)"
+   ]
+  },
+  "insert:shape": {
+   "label": "Shape",
+   "ko": "도형",
+   "reach": [
+    "menu:menu.insert › insert.drawing › menu.item(도형)"
+   ]
+  },
+  "insert:symbols": {
+   "label": "Symbol",
+   "ko": "문자표",
+   "keys": "Alt+F10",
+   "reach": [
+    "menu:menu.insert › insert.symbols › insert.symbol"
+   ]
+  },
+  "insert:textbox": {
+   "label": "Text Box",
+   "ko": "글상자",
+   "reach": [
+    "menu:menu.insert › insert.drawing › insert.textBox"
+   ]
+  },
+  "page:apply-hf-template": {
+   "label": "Empty header",
+   "ko": "빈 머리말",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.footer › menu.item(양쪽) › menu.item",
+    "menu:menu.insert › insert.pageParts › insert.footer › menu.item(짝수 쪽) › menu.item",
+    "menu:menu.insert › insert.pageParts › insert.footer › menu.item(홀수 쪽) › menu.item",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(양쪽) › menu.item(가운데 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(양쪽) › menu.item(빈 머리말)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(양쪽) › menu.item(오른쪽 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(양쪽) › menu.item(왼쪽 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(양쪽) › menu.item(쪽 번호 + 파일 이름)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(양쪽) › menu.item(파일 이름 + 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(짝수 쪽) › menu.item(가운데 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(짝수 쪽) › menu.item(빈 머리말)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(짝수 쪽) › menu.item(오른쪽 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(짝수 쪽) › menu.item(왼쪽 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(짝수 쪽) › menu.item(쪽 번호 + 파일 이름)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(짝수 쪽) › menu.item(파일 이름 + 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(홀수 쪽) › menu.item(가운데 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(홀수 쪽) › menu.item(빈 머리말)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(홀수 쪽) › menu.item(오른쪽 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(홀수 쪽) › menu.item(왼쪽 쪽 번호)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(홀수 쪽) › menu.item(쪽 번호 + 파일 이름)",
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(홀수 쪽) › menu.item(파일 이름 + 쪽 번호)"
+   ]
+  },
+  "page:break": {
+   "label": "Page Break",
+   "ko": "쪽 나누기",
+   "keys": "Ctrl+Enter",
+   "reach": [
+    "menu:menu.insert › insert.break › insert.pageBreak"
+   ]
+  },
+  "page:col-1": {
+   "label": "One",
+   "ko": "하나",
+   "reach": [
+    "menu:menu.format › format.columns › menu.item(1)"
+   ]
+  },
+  "page:col-2": {
+   "label": "Two",
+   "ko": "둘",
+   "reach": [
+    "menu:menu.format › format.columns › menu.item(2)"
+   ]
+  },
+  "page:col-3": {
+   "label": "Three",
+   "ko": "셋",
+   "reach": [
+    "menu:menu.format › format.columns › menu.item(3)"
+   ]
+  },
+  "page:col-left": {
+   "label": "Left",
+   "ko": "왼쪽",
+   "reach": [
+    "menu:menu.format › format.columns › menu.item(왼쪽)"
+   ]
+  },
+  "page:col-right": {
+   "label": "Right",
+   "ko": "오른쪽",
+   "reach": [
+    "menu:menu.format › format.columns › menu.item(오른쪽)"
+   ]
+  },
+  "page:col-settings": {
+   "label": "Column Settings",
+   "ko": "다단 설정",
+   "keys": "Ctrl+Alt+Enter",
+   "reach": [
+    "menu:menu.format › format.columns › format.moreColumns"
+   ]
+  },
+  "page:column-break": {
+   "label": "Column Break",
+   "ko": "단 나누기",
+   "keys": "Ctrl+Shift+Enter",
+   "reach": [
+    "menu:menu.insert › insert.break › insert.columnBreak"
+   ]
+  },
+  "page:footer-create": {
+   "label": "Edit Footer...",
+   "ko": "꼬리말 편집...",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.footer › menu.item(꼬리말 편집)"
+   ]
+  },
+  "page:header-create": {
+   "label": "Edit Header...",
+   "ko": "머리말 편집...",
+   "reach": [
+    "menu:menu.insert › insert.pageParts › insert.header › menu.item(머리말 편집)"
+   ]
+  },
+  "page:hide-current": {
+   "label": "Hide on Current Page Only",
+   "ko": "현재 쪽만 감추기",
+   "reach": [
+    "search"
+   ]
+  },
+  "page:insert-field-pagenum": {
+   "label": "Insert Page Number",
+   "ko": "쪽 번호 삽입",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.pageNumbers › insert.numberHere",
+    "menu:menu.insert › insert.pageParts › insert.pageNumbers › insert.numberHere"
+   ]
+  },
+  "page:insert-field-totalpage": {
+   "label": "Insert Total Pages",
+   "ko": "총 쪽수 삽입",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.pageNumbers › insert.pageCount",
+    "menu:menu.insert › insert.pageParts › insert.pageNumbers › insert.pageCount"
+   ]
+  },
+  "page:new-page-num": {
+   "label": "Restart Numbering",
+   "ko": "새 번호로 시작",
+   "reach": [
+    "menu:menu.format › format.pageNumbers › menu.item(새 번호로 시작)",
+    "menu:menu.insert › insert.pageParts › insert.pageNumbers › menu.item(새 번호로 시작)"
+   ]
+  },
+  "page:page-border": {
+   "label": "Page Borders/Background",
+   "ko": "쪽 테두리/배경",
+   "reach": [
+    "menu:menu.format › format.borders › menu.item(쪽 테두리/배경)"
+   ]
+  },
+  "page:section-settings": {
+   "label": "Section Settings",
+   "ko": "구역 설정",
+   "reach": [
+    "menu:menu.insert › insert.break › menu.item(구역 설정)"
+   ]
+  },
+  "page:setup": {
+   "label": "Page Setup",
+   "ko": "편집 용지",
+   "keys": "F7",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:block-avg": {
+   "label": "Block Average",
+   "ko": "블록 평균",
+   "keys": "Ctrl+Shift+A",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:block-formula": {
+   "label": "Block Formula",
+   "ko": "블록 계산식",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:block-product": {
+   "label": "Block Product",
+   "ko": "블록 곱",
+   "keys": "Ctrl+Shift+P",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:block-sum": {
+   "label": "Block Sum",
+   "ko": "블록 합계",
+   "keys": "Ctrl+Shift+S",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:border-each": {
+   "label": "Apply to each cell",
+   "ko": "각 셀마다 적용",
+   "reach": [
+    "menu:menu.format › format.table › menu.item(각 셀마다 적용)"
+   ]
+  },
+  "table:border-one": {
+   "label": "Apply as a single cell",
+   "ko": "하나의 셀처럼 적용",
+   "reach": [
+    "menu:menu.format › format.table › menu.item(하나의 셀처럼 적용)"
+   ]
+  },
+  "table:cell-height-equal": {
+   "label": "Distribute Rows Evenly",
+   "ko": "셀 높이를 같게",
+   "keys": "H",
+   "reach": [
+    "menu:menu.format › format.table › table.evenRows"
+   ]
+  },
+  "table:cell-merge": {
+   "label": "Merge Cells",
+   "ko": "셀 합치기",
+   "keys": "M",
+   "reach": [
+    "menu:menu.format › format.table › table.merge"
+   ]
+  },
+  "table:cell-props": {
+   "label": "Table/Cell Properties",
+   "ko": "표/셀 속성",
+   "reach": [
+    "menu:menu.format › format.table › table.properties"
+   ]
+  },
+  "table:cell-split": {
+   "label": "Split Cells",
+   "ko": "셀 나누기",
+   "keys": "S",
+   "reach": [
+    "menu:menu.format › format.table › table.split"
+   ]
+  },
+  "table:cell-width-equal": {
+   "label": "Distribute Columns Evenly",
+   "ko": "셀 너비를 같게",
+   "keys": "W",
+   "reach": [
+    "menu:menu.format › format.table › table.evenColumns"
+   ]
+  },
+  "table:create": {
+   "label": "Insert Table",
+   "ko": "표 만들기",
+   "reach": [
+    "menu:menu.insert › insert.table › menu.item(표 만들기)"
+   ]
+  },
+  "table:decimal-add": {
+   "label": "Add Thousands Separators",
+   "ko": "자릿점 넣기",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:decimal-remove": {
+   "label": "Remove Thousands Separators",
+   "ko": "자릿점 빼기",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:delete": {
+   "label": "Delete Table",
+   "ko": "표 지우기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.delete"
+   ]
+  },
+  "table:delete-col": {
+   "label": "Delete Column",
+   "ko": "칸 지우기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.deleteColumn"
+   ]
+  },
+  "table:delete-row": {
+   "label": "Delete Row",
+   "ko": "줄 지우기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.deleteRow"
+   ]
+  },
+  "table:delete-row-col": {
+   "label": "Delete Rows/Columns(E)...",
+   "ko": "줄/칸 지우기(E)...",
+   "keys": "Alt+Delete",
+   "reach": [
+    "menu:menu.format › format.table › menu.item(줄/칸 지우기)"
+   ]
+  },
+  "table:insert-col-left": {
+   "label": "Insert Column Left",
+   "ko": "왼쪽에 칸 추가하기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.columnLeft"
+   ]
+  },
+  "table:insert-col-right": {
+   "label": "Insert Column Right",
+   "ko": "오른쪽에 칸 추가하기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.columnRight"
+   ]
+  },
+  "table:insert-row-above": {
+   "label": "Insert Row Above",
+   "ko": "위쪽에 줄 추가하기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.rowAbove"
+   ]
+  },
+  "table:insert-row-below": {
+   "label": "Insert Row Below",
+   "ko": "아래쪽에 줄 추가하기",
+   "menuless": true,
+   "reach": [
+    "menu:menu.format › format.table › table.rowBelow"
+   ]
+  },
+  "table:insert-row-col": {
+   "label": "Insert Rows/Columns(I)...",
+   "ko": "줄/칸 추가하기(I)...",
+   "keys": "Alt+Enter",
+   "reach": [
+    "menu:menu.format › format.table › menu.item(줄/칸 추가하기)"
+   ]
+  },
+  "table:thousand-sep": {
+   "label": "Thousands separator",
+   "ko": "1,000 단위 구분 쉼표",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:transpose-copy": {
+   "label": "Copy Transposed",
+   "ko": "행/열 바꿈 복사",
+   "reach": [
+    "search"
+   ]
+  },
+  "table:transpose-paste": {
+   "label": "Paste Transposed",
+   "ko": "행/열 바꿈 붙여넣기",
+   "reach": [
+    "search"
+   ]
+  },
+  "tool:options": {
+   "label": "Preferences",
+   "ko": "환경 설정",
+   "reach": [
+    "menu:menu.tools › tools.preferences"
+   ]
+  },
+  "view:border-transparent": {
+   "label": "Transparent Line",
+   "ko": "투명 선",
+   "keys": "Alt+V,T",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:ctrl-mark": {
+   "label": "Formatting Marks",
+   "ko": "조판 부호",
+   "keys": "Ctrl+G,C",
+   "reach": [
+    "menu:menu.view › view.marks › menu.item(조판 부호)"
+   ]
+  },
+  "view:grid-settings": {
+   "label": "Grid Settings",
+   "ko": "격자 설정",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:memo-guides": {
+   "label": "Show comment leader lines",
+   "ko": "메모 안내선 표시",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:memo-list": {
+   "label": "Memo list",
+   "ko": "메모 내용 보기",
+   "reach": [
+    "menu:menu.view › menu.comments › view.allComments"
+   ]
+  },
+  "view:memo-visibility": {
+   "label": "Show or hide memos",
+   "ko": "메모 보이기/숨기기",
+   "reach": [
+    "menu:menu.view › menu.comments › view.hideComments"
+   ]
+  },
+  "view:para-mark": {
+   "label": "Paragraph Marks",
+   "ko": "문단 부호",
+   "keys": "Ctrl+G,T",
+   "reach": [
+    "menu:menu.view › view.marks › menu.item(문단 부호)"
+   ]
+  },
+  "view:skin-default": {
+   "label": "Classic",
+   "ko": "클래식",
+   "omitted": "The studio's look: the page around it is the office's, in the office's light or dark."
+  },
+  "view:skin-flat": {
+   "label": "Modern",
+   "ko": "모던",
+   "omitted": "The studio's look: the page around it is the office's, in the office's light or dark."
+  },
+  "view:skin-oldschool": {
+   "label": "Old School",
+   "ko": "올드스쿨",
+   "omitted": "The studio's look: the page around it is the office's, in the office's light or dark."
+  },
+  "view:theme-dark": {
+   "label": "Dark",
+   "ko": "어둡게",
+   "omitted": "The studio's look: the page around it is the office's, in the office's light or dark."
+  },
+  "view:theme-light": {
+   "label": "Light",
+   "ko": "밝게",
+   "omitted": "The studio's look: the page around it is the office's, in the office's light or dark."
+  },
+  "view:theme-system": {
+   "label": "System",
+   "ko": "시스템 설정",
+   "omitted": "The studio's look: the page around it is the office's, in the office's light or dark."
+  },
+  "view:toggle-clip": {
+   "label": "Show Overflow",
+   "ko": "잘림 보기",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:toggle-grid": {
+   "label": "Show Grid",
+   "ko": "격자 보기",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:toolbox-basic": {
+   "label": "Basic",
+   "ko": "기본",
+   "keys": "Ctrl+F1",
+   "omitted": "The studio's own toolboxes, which the office's toolbar stands in for."
+  },
+  "view:toolbox-format": {
+   "label": "Format",
+   "ko": "서식",
+   "omitted": "The studio's own toolboxes, which the office's toolbar stands in for."
+  },
+  "view:zoom-100": {
+   "label": "100%",
+   "ko": "100%",
+   "keys": "Ctrl+G,Q",
+   "reach": [
+    "tool:view.zoom › menu.item(100%)"
+   ]
+  },
+  "view:zoom-125": {
+   "label": "125%",
+   "ko": "125%",
+   "reach": [
+    "tool:view.zoom › menu.item(125%)"
+   ]
+  },
+  "view:zoom-150": {
+   "label": "150%",
+   "ko": "150%",
+   "reach": [
+    "tool:view.zoom › menu.item(150%)"
+   ]
+  },
+  "view:zoom-200": {
+   "label": "200%",
+   "ko": "200%",
+   "reach": [
+    "tool:view.zoom › menu.item(200%)"
+   ]
+  },
+  "view:zoom-300": {
+   "label": "300%",
+   "ko": "300%",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:zoom-50": {
+   "label": "50%",
+   "ko": "50%",
+   "reach": [
+    "tool:view.zoom › menu.item(50%)"
+   ]
+  },
+  "view:zoom-500": {
+   "label": "500%",
+   "ko": "500%",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:zoom-75": {
+   "label": "75%",
+   "ko": "75%",
+   "reach": [
+    "tool:view.zoom › menu.item(75%)"
+   ]
+  },
+  "view:zoom-dialog": {
+   "label": "Zoom...",
+   "ko": "화면 확대/축소...",
+   "reach": [
+    "search"
+   ]
+  },
+  "view:zoom-fit-page": {
+   "label": "Fit Page",
+   "ko": "쪽 맞춤",
+   "keys": "Ctrl+G,P",
+   "reach": [
+    "tool:view.zoom › menu.item(쪽 맞춤)"
+   ]
+  },
+  "view:zoom-fit-width": {
+   "label": "Fit Width",
+   "ko": "폭 맞춤",
+   "keys": "Ctrl+G,W",
+   "reach": [
+    "tool:view.zoom › menu.item(폭 맞춤)"
+   ]
+  },
+  "view:zoom-in": {
+   "label": "Zoom In",
+   "ko": "확대",
+   "keys": "Ctrl++",
+   "reach": [
+    "tool:view.zoom › view.zoomIn"
+   ]
+  },
+  "view:zoom-out": {
+   "label": "Zoom Out",
+   "ko": "축소",
+   "keys": "Ctrl+-",
+   "reach": [
+    "tool:view.zoom › view.zoomOut"
+   ]
+  }
+ }
+}

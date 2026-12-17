@@ -371,10 +371,11 @@
 }
 
 /* A card's name and sentence in a dark tip at its left: 12px, 5px 8px in, rounded 6, at most 300 wide, with every dark tip's shadow
-   (--shadow-tip). */
+   (--shadow-tip); in the tips' layer, over the panel it may overlap where the window is narrow (an inline database's panel is
+   a layer of its own). */
 .tip {
   position: fixed;
-  z-index: 1200;
+  z-index: 10000;
   display: flex;
   flex-direction: column;
   max-width: 300px;

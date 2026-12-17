@@ -3,7 +3,8 @@ import { api } from "@/api";
 import { newId } from "@/lib/ids";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
-import { drainPagePermanentDelete, isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { drainPagePermanentDelete, isLegalHoldPermanentDeleteError, restoredBeforeDeletedForever } from "@/lib/nativeTrashLifecycle";
+import { requestWorkspaceChangeCheck } from "@/lib/workspaceChangeCheck";
 import { useProductToast } from "@/lib/productToast";
 import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { useTrashLegalHoldAnswer } from "@/lib/trashLegalHolds";
@@ -11,6 +12,7 @@ import type { Page, Session } from "@/types";
 import { useTranslation } from "react-i18next";
 import { DatabaseRowTrashBanner, trashHoldShown } from "../database/DatabaseRowTrashBanner";
 import { confirmAction } from "../ConfirmActionDialog";
+import { asPartOfStep } from "../editor/pageUndo";
 import { errorField } from "@/lib/errorField";
 import { restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
 import { pageLookup } from "@/lib/pageIndex";
@@ -62,9 +64,10 @@ export function PageTrashBanner({
       confirmLabel: t("actions.restore"), accent: true,
     }))) return false;
     // Refused, it said why (changePageMetadata).
-    const result = await onPageMetadataChange(nested ? page : trashRoot,
+    // Out of the trash by its band, as by a notice, is no step of ⌘Z.
+    const result = await asPartOfStep(() => onPageMetadataChange(nested ? page : trashRoot,
       nested ? { parentId: "", teamspaceId: "" } : toPrivate ? { inTrash: false, parentId: "", teamspaceId: "" } : { inTrash: false },
-      new AbortController().signal)
+      new AbortController().signal))
       .catch((error: unknown) => { sayPageChangeFailure(notify, error, t("toast.couldntRestore")); return false as const; });
     return result !== false;
   }
@@ -80,7 +83,10 @@ export function PageTrashBanner({
       }));
     } catch (error) {
       notify(t(isLegalHoldPermanentDeleteError(error) ? "confirm.legalHoldError"
-        : errorField(error, "code") === pagePermanentDeleteErrorCodes.conflict ? "toast.deletingAlready" : "toast.couldntDelete"), "error");
+        : restoredBeforeDeletedForever(error) ? "toast.restoredMeanwhile"
+          : errorField(error, "code") === pagePermanentDeleteErrorCodes.conflict ? "toast.deletingAlready" : "toast.couldntDelete"), "error");
+      // Restored elsewhere since the band was drawn: the page list is read again now, which takes the band away.
+      if (restoredBeforeDeletedForever(error)) requestWorkspaceChangeCheck();
       return false;
     }
     notify(t("toast.deletedForever"), "success");

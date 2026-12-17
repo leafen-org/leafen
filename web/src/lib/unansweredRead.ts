@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { i18next } from "@/i18n";
-import { retryWhenServerMayAnswer } from "./serverReach";
+import { retryWhenServerMayAnswer, triesInRow } from "./serverReach";
 
 // A list or a preview the server wasn't there to read says so where it would
 // show, never as empty (2026-11-11: offline, the inbox said "새 알림이 없습니다"
@@ -13,9 +13,13 @@ export function unansweredReadText() {
   return i18next.t("settingsErrors:readUnanswered");
 }
 
-/** While `unanswered`, calls read again each time the server may answer (serverReach.ts). */
+/**
+ * While `unanswered`, calls read again each time the server may answer (serverReach.ts), its reads tries in a row
+ * though `unanswered` goes and comes back with each.
+ */
 export function useReadAgainWhenAnswered(unanswered: boolean, read: () => void) {
   const latest = useRef(read);
   latest.current = read;
-  useEffect(() => (unanswered ? retryWhenServerMayAnswer(() => latest.current()) : undefined), [unanswered]);
+  const [tries] = useState(triesInRow);
+  useEffect(() => (unanswered ? retryWhenServerMayAnswer(() => latest.current(), tries) : undefined), [tries, unanswered]);
 }

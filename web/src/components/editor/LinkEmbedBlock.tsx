@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { ServiceIcon } from "@/icons/leafen";
+import { useImageLoadFailure } from "@/lib/imageLoadFailure";
 import { blockItemText } from "./blockItemLabels";
 import { embedBoxFrameWidth, embedBoxWidth, fileBlockAlignment } from "./blockFileMenuModel";
 import { BlockCornerHandles, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
@@ -20,8 +21,8 @@ import { useGoogleMapsShortLink } from "./useGoogleMapsShortLink";
 import { useCaptionUnder } from "./mediaCaptionPlace";
 import { blockTypeForPastedAssetUrl, embedWindowBlockType, PROVIDER_FRAME_ALLOW, providerEmbedUrl, providerFrameSrc, streamingVideoEmbed,
   WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
-import { readLinkedPicture } from "./mediaLinkBlock";
-import { LinkedPictureFrame, useFramedKind } from "./LinkedPictureFrame";
+import { readLinkedPicture, useLinkBeingRead } from "./mediaLinkBlock";
+import { LinkedPictureFrame, LinkedPictureOwnSize, ownSizeFrameClass, pictureAtOwnSize, useFramedKind } from "./LinkedPictureFrame";
 import styles from "./editorStyles.generated.module.css";
 
 
@@ -31,9 +32,11 @@ import styles from "./editorStyles.generated.module.css";
  * lower corners, its tools at the top right on hover. Given its address it
  * stays where its line was, nothing after it and no caret.
  * One the block API made, or a picture's address made, has a box of its
- * own instead (embedBoxWidth, readLinkedPicture).
+ * own instead (embedBoxWidth, readLinkedPicture); a picture's address with
+ * no size draws the picture at its own size (pictureAtOwnSize).
  */
-export function EmbedBlock({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
+export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMaking = false }: { adapter: NativeEditorGraphAdapter;
+  block: GraphBlock; nested?: boolean; /** Its link the server read as the block API or a move made it (linkReadDrawnBlock). */ linkRead?: boolean }) {
   const storedUrl = typeof block.content.url === "string" ? block.content.url : "";
   // A service's embed from "/ 메뉴" is named for its service ("Figma 임베드")
   // and draws its links in its frame.
@@ -55,8 +58,14 @@ export function EmbedBlock({ adapter, block, nested = false }: { adapter: Native
   const url = unknownLink ? "" : blockWebAddress(source) || unopenedFrameAddress(storedUrl);
   // One whose scheme no frame here loads shows a card instead (embedAddressRefused).
   const refused = Boolean(url) && embedAddressRefused(source);
-  // A plain link's frame shows its picture where the address is one, else its page (useFramedKind).
-  const framed = useFramedKind(url && !refused && !player && !following && source === storedUrl ? url : "");
+  // A plain link's frame shows its picture where the address is one, else its page (useFramedKind):
+  // one with no file ending is tried as a picture only where its link was read as it was made — by the
+  // server, or here, which leaves the box the read gave it (blockWidth) —, and waits while it is read here
+  // (useLinkBeingRead).
+  const linkRead = readAtMaking || typeof block.content.blockWidth === "number";
+  const beingRead = useLinkBeingRead(block.id);
+  const framedKind = useFramedKind(url && !refused && !player && !following && source === storedUrl ? url : "", linkRead);
+  const framed = beingRead && !linkRead ? undefined : framedKind;
   const [draft, setDraft] = useState(storedUrl);
   // A file chosen in its upload tab, or given to a media block, is uploaded here.
   const { upload, error } = useMediaBlockUpload(adapter, block, "embed");
@@ -65,9 +74,15 @@ export function EmbedBlock({ adapter, block, nested = false }: { adapter: Native
   const storedWidth = useKeptFrameShare(figureRef, block.content, "embed");
   const storedHeight = typeof block.content.height === "number" && block.content.height > 0 ? block.content.height : undefined;
   // Made without a size, an embed spans the column 320px high; some services
-  // otherwise (embedDefaultHeight).
+  // otherwise (embedDefaultHeight). A video's picture the server read is
+  // framed in the picture's shape ("frameShape", linkReadDrawnBlock).
+  const shape = typeof block.content.frameShape === "string" && !dragged && !storedHeight ? block.content.frameShape : undefined;
+  // A picture's address kept with no size draws the picture at its own size,
+  // no wider than its box (pictureAtOwnSize); a drag frames it at the size dragged.
+  const ownSize = framed === "picture" && pictureAtOwnSize(url, Boolean(dragged || storedHeight || shape));
+  const pictureFailure = useImageLoadFailure(ownSize ? url : "");
   const width = dragged?.width ?? storedWidth,
-    height = dragged?.height ?? storedHeight ?? embedDefaultHeight(service);
+    height = shape || ownSize ? undefined : dragged?.height ?? storedHeight ?? embedDefaultHeight(service);
   // Made through the block API with no size, it is a box 400 wide, no wider than its column, empty
   // or not (400 × 336 and 400 × 65; a column 337 wide, 337), where
   // its alignment puts it (fileBlockAlignment: centred under the page, at the start in a toggle).
@@ -151,13 +166,15 @@ export function EmbedBlock({ adapter, block, nested = false }: { adapter: Native
     <figure ref={figureRef} className={styles.embedBlock} contentEditable={false} data-align={align}
       data-sized={width && width < 100 || box ? "true" : undefined} data-resizing={dragged ? "true" : undefined}
       style={width && width !== 100 ? frameShareStyle(width, "embed") : box ? { width: embedBoxFrameWidth(box) } : undefined}>
-      <div ref={boxRef} className={`${styles.embedFrame} ${styles.webEmbedFrame}`} data-embed-frame="true" style={{ height }}>
+      <div ref={boxRef} className={`${styles.embedFrame} ${styles.webEmbedFrame}${ownSize ? ` ${ownSizeFrameClass}` : ""}`}
+        data-embed-frame="true" data-embed-picture={ownSize ? "own" : undefined} style={{ height, aspectRatio: shape }}>
         <PictureHandlePlace align={align} />
         {/* A video provider's player plays only with its address known and its own storage, as in a video block. */}
         {following ? null
           : refused ? <EmbedLoadFailedCard />
           : player ? <iframe src={providerFrameSrc(player)} title={String(block.content.title ?? url)} loading="lazy"
             allow={PROVIDER_FRAME_ALLOW} allowFullScreen data-embed-iframe="true" />
+          : ownSize ? <LinkedPictureOwnSize url={url} session={adapter.session} failure={pictureFailure} />
           : framed === "picture" ? <LinkedPictureFrame url={url} label={String(block.content.title ?? url)} />
           : !framed ? null
           : <iframe src={url} title={String(block.content.title ?? url)} loading="lazy"
@@ -166,13 +183,15 @@ export function EmbedBlock({ adapter, block, nested = false }: { adapter: Native
         {!adapter.readOnly ? <>
           {/* A service's own block shows its fit only once narrower than the column; a plain embed's
               tools keep it across the column (a map and a board without, a drawing with). */}
+          {/* A picture at its own size across the column offers no alignment, in a box it does; one that
+              will not load has no handles. */}
           <ImageBlockTools adapter={adapter} block={block} mode="web" align={align}
-            canAlign={!ownBlockService(block) || (width !== undefined && width < 100) || Boolean(box)} />
-          <BlockCornerHandles kind="embed" figureRef={figureRef} boxRef={boxRef} grips="edges" onSize={setDragged} onEnd={(size) => {
+            canAlign={!ownBlockService(block) && !(ownSize && !box) || (width !== undefined && width < 100) || Boolean(box)} />
+          {pictureFailure.failed ? null : <BlockCornerHandles kind="embed" figureRef={figureRef} boxRef={boxRef} grips="edges" onSize={setDragged} onEnd={(size) => {
             setDragged(null);
             const patch = keptWidthPatch(size, block.content);
             if (size && (patch || size.height !== storedHeight)) adapter.updateBlock(block, { ...patch, height: size.height });
-          }} />
+          }} />}
         </> : <EmbedReaderOriginal href={blockWebAddress(storedUrl)} />}
       </div>
     </figure>

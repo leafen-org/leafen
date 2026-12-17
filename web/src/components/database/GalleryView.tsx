@@ -23,7 +23,7 @@ import type { DbView, Page, ViewConfig } from "@/lib/types";
 import { CardFullLineContext, compactFullLineIds } from "./cardFullLine";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { dataSourcePage } from "@/lib/dataSourcePage";
-import { CardSelectionProvider, useCardSelection } from "./cardSelection";
+import { CardSelectionProvider, useCardSelection, type ViewRowsTrash } from "./cardSelection";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { GalleryCard, type GalleryCardFrame, type GalleryCardWays } from "./GalleryCard";
 import { liveEnvironment } from "./ListViewRow";
@@ -121,7 +121,7 @@ export interface GalleryViewOperations extends ViewNoResultsCommands, ViewRowsWr
   /** What a group's "⋯" changes, as a list's: the view's settings (a person's change, `step`, a step of the page's ⌘Z), its property's options, its pages to the trash, and the grouping settings. */
   updateViewConfig?(config: Record<string, unknown>, context: GalleryViewOperationContext, step?: boolean): Promise<void>;
   commitProperty?(property: GraphProperty, context: GalleryViewOperationContext): Promise<void>;
-  trashRows?(rowIds: readonly string[]): Promise<void>;
+  trashRows?: ViewRowsTrash;
   duplicateRows?(rowIds: readonly string[], place?: CopiesPlace): Promise<readonly string[] | void>;
   openGroupSettings?(trigger: HTMLElement): void;
   setRowProperty(rowId: string, propertyId: string, value: unknown, context: GalleryViewOperationContext): Promise<void>;
@@ -310,7 +310,7 @@ export function GalleryView({
   }
 
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: openRowContextMenuFromElement, onOpen: openRow,
-    onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids),
+    onTrash: readOnly || !operations.trashRows ? undefined : (ids, going) => void operations.trashRows?.(ids, going),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
       const { rowIds, place } = copiesPlace((galleryGroups ?? [{ key: undefined, rows }]).map((group) => group.rows.map(({ id }) => groupLine(group.key, id))), ids, rows.map(({ id }) => id));
       return operations.duplicateRows?.(rowIds, place);
@@ -363,7 +363,7 @@ export function GalleryView({
   const [latestEnvironment] = useState(() => liveEnvironment(environmentNow));
   const cardFrame = useSteadyFrame<GalleryCardFrame>({
     props, others, coverProperty, showPreview, showTitle, fitImage, wrap, pageIcons: viewShowsPageIcons(view.config ?? {}),
-    readOnly: readOnly || !titleProperty, environment: readOnly || !snapshot.propertyCellEnvironment ? undefined : latestEnvironment,
+    readOnly: readOnly || !titleProperty, environment: snapshot.propertyCellEnvironment ? latestEnvironment : undefined,
     useWorkspaceFile: snapshot.useWorkspaceFile, previewTransport, contextIdentity: snapshot.contextIdentity,
     subitems: { mode: presentation.mode, scope: presentation.scope, childrenPropertyId: presentation.childrenPropertyId },
   });
@@ -396,12 +396,12 @@ export function GalleryView({
 
   const contentPreview = cardPreviewContentRead(coverProperty) !== null;
   if (galleryGroups && groupProperty) {
-    // No group to show — each hidden, or the empty ones while its filters leave none — and the gallery says so in their place with a board's actions, its "+ 새 페이지" opening the card's page as a gallery's does.
+    // No group to show — each hidden, or the empty ones while its filters leave none — and the gallery says so in their place with a board's actions, its "+ 새 페이지" opening the card's page as a gallery's does, a search cleared and put away first as a board's.
     const { searching, queried } = viewQuery(view, props, snapshot.queryBounds);
     if (!galleryGroups.length) return <div className={styles.galleryGroups} data-gallery-groups>
       <DatabaseNoResults searching={searching} onEditFilters={operations.openFilterSettings}
         onEditGroups={queried ? undefined : operations.openGroupSettings} onClearSearch={operations.clearSearch}
-        onAddRow={readOnly ? undefined : () => void createRow()} />
+        onAddWhileSearched={operations.closeSearch} onAddRow={readOnly ? undefined : () => void createRow()} />
       {rowContextMenu}
     </div>;
     const adds = !readOnly && offersNewRows;

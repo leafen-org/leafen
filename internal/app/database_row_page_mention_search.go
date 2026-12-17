@@ -86,13 +86,15 @@ func readDatabaseRowMentionCandidates(event *core.RequestEvent) error {
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 || parsed > databaseRowMentionMaximumLimit {
-			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the search query.")
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the search query.",
+				queryCountProblem("limit", databaseRowMentionMaximumLimit, raw)))
 		}
 		limit = parsed
 	}
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 		utf8.RuneCountInString(query) > databaseRowMentionMaximumQuery {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the search query.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the search query.",
+			firstNonempty(textFieldProblem("q", query, databaseRowMentionMaximumQuery, false), queryPathProblem)))
 	}
 	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {

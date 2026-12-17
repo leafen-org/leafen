@@ -15,7 +15,8 @@
     "Actions": "Aksies",
     "TextColor": "Tekskleur",
     "BackgroundColor": "Agtergrondkleur",
-    "Apps": "Toepassings"
+    "Apps": "Toepassings",
+    "Plugins": "Bladsy-inproppe"
   },
   "itemStatus": "{{label}}, {{position}} van {{total}}. Druk Enter om in te voeg.",
   "listStatus_one": "{{count}} blokopdrag beskikbaar",
@@ -27,7 +28,10 @@
   "suggested": "Voorgestel",
   "newMark": "Nuut",
   "appMark": "App · {{app}}",
+  "pluginMark": "Bladsy-inprop · {{app}}",
   "appBlockDescription": "’n Blok wat deur die {{app}}-app in sy eie raam vertoon word.",
+  "pluginBlockDescription": "’n Blok wat deur die {{app}}-app in sy eie raam vertoon word.",
   "appActionDescription": "Voer hier ’n aksie van {{app}} uit.",
+  "pluginActionDescription": "Voer hier ’n aksie van {{app}} uit.",
   "betaMark": "Beta"
 }

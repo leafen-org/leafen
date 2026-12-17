@@ -27,6 +27,16 @@ func interactiveAutomationAimsAtPages(action interactiveAutomationAction) bool {
 	return action.Type == interactiveAutomationActionEditPages || action.Type == interactiveAutomationActionArchivePages
 }
 
+// automationTargetDatabaseID is the database a step that aims at
+// pages finds them in, or "".
+func automationTargetDatabaseID(action interactiveAutomationAction) string {
+	var target struct {
+		DatabaseID string `json:"databaseId"`
+	}
+	_ = json.Unmarshal(action.Target, &target)
+	return target.DatabaseID
+}
+
 func interactiveAutomationTargetsThisPage(action interactiveAutomationAction) bool {
 	var target interactiveAutomationPageTarget
 	return interactiveAutomationAimsAtPages(action) && json.Unmarshal(action.Target, &target) == nil &&
@@ -49,11 +59,11 @@ func interactiveAutomationUsesFilter(action interactiveAutomationAction) bool {
 func interactiveAutomationFilterRequest(action interactiveAutomationAction, reference time.Time) (databaseQueryRequest, error) {
 	var target interactiveAutomationPageTarget
 	if json.Unmarshal(action.Target, &target) != nil {
-		return databaseQueryRequest{}, errInteractiveAutomationInvalid
+		return databaseQueryRequest{}, automationRefused("target is an object with databaseId and filter")
 	}
 	group := databaseQueryFilterGroup{Conjunction: databaseQueryConjunctionAnd, Filters: []databaseQueryFilter{}}
 	if json.Unmarshal(target.Filter, &group) != nil {
-		return databaseQueryRequest{}, errInteractiveAutomationInvalid
+		return databaseQueryRequest{}, automationRefused("target.filter is a filter group: conjunction, filters and groups")
 	}
 	if group.Conjunction == "" {
 		group.Conjunction = databaseQueryConjunctionAnd
@@ -91,11 +101,12 @@ func prepareInteractiveAutomationFilterTurn(app core.App, auth pageAuthorization
 	if err != nil {
 		switch err.Error() {
 		case errorCodeDatabaseQueryCursorInvalid:
-			return nil, false, refusedUnlessStorage(errInteractiveAutomationConflict, err)
+			return nil, false, refusedUnlessStorage(automationRunRefused("the pages its step reads changed while the run went on in turns; run it again"), err)
 		case errorCodeDatabaseQueryInvalid:
-			return nil, false, refusedUnlessStorage(errInteractiveAutomationInvalid, err)
+			return nil, false, refusedUnlessStorage(automationRefused("target.filter isn't one the database answers%s",
+				automationReasonAfter(databaseQueryRefusedReason(err))), err)
 		case errorCodeDatabaseQueryNotFound:
-			return nil, false, refusedUnlessStorage(errInteractiveAutomationNotFound, err)
+			return nil, false, refusedUnlessStorage(automationNotFound("target.databaseId %s", automationDatabaseGoneWords), err)
 		}
 		return nil, false, err
 	}
@@ -134,7 +145,7 @@ func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, s
 	if begin < len(document.Actions) && interactiveAutomationUsesFilter(document.Actions[begin]) {
 		selected, pending, err := prepareInteractiveAutomationFilterTurn(app, auth, document.Actions[begin], &progress, reference)
 		if err != nil {
-			return interactiveAutomationPlan{}, nil, err
+			return interactiveAutomationPlan{}, nil, automationActionAt(err, begin)
 		}
 		more = pending
 		if selected != nil {

@@ -21,6 +21,7 @@ import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { ReadFailed } from "../ReadFailed";
 import { joinSentences } from "@/lib/sentenceGap";
+import { serverComputerContext } from "@/lib/serverComputer";
 
 // While a move runs, its state is read again this often.
 const STATUS_MS = 2000;
@@ -143,7 +144,7 @@ export function ServerMoveSetting({ session }: {
               {t("serverMove.dismiss")}
             </button>
           </div>
-          <p className={styles.emailProviderMeta}>{t("serverMove.movedInHelp")}</p>
+          <p className={styles.emailProviderMeta}>{t("serverMove.movedInHelp", { context: serverComputerContext() })}</p>
         </div>
       ) : null}
 

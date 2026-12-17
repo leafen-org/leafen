@@ -1,28 +1,40 @@
 {
   "region": "Comment coller le texte dans votre agent",
-  "scenes": [
+  "steps": [
     {
       "title": "Copier le texte",
-      "caption": "Dans Leafen, « Copier le texte » copie un texte contenant un code à usage unique pour la connexion."
+      "caption": "« Copier le texte » copie ce qu’il faut dire à votre agent. Vous n’avez pas besoin de le lire."
     },
     {
-      "title": "Le coller dans votre agent",
-      "caption": "Vous le collez dans un agent tel que Claude Code ou Codex, puis vous appuyez sur Entrée."
+      "title": "Coller dans le chat",
+      "caption": "Vous le collez dans le chat avec un agent IA qui travaille sur votre ordinateur, puis vous l’envoyez."
     },
     {
-      "title": "Autoriser l’exécution",
-      "caption": "L’agent ajoute Leafen de lui-même. Lorsqu’il vous demande d’exécuter une commande, choisissez « Yes »."
+      "title": "L’autoriser",
+      "caption": "Quand l’agent demande s’il peut, vous l’autorisez. Certaines applications affichent « Oui » à cet endroit."
     },
     {
       "title": "Connecté",
-      "caption": "Lorsque Leafen affiche le nom de l’agent, la connexion est établie."
+      "caption": "Quand Leafen affiche « Connecté » avec le nom de votre agent, c’est terminé."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Je vais me connecter à Leafen. D’abord, j’échange le code à usage unique contre une clé.",
-    "agentDone": "Connexion à Leafen établie. Comment souhaitez-vous commencer : déplacer votre espace de travail Notion ici, ou partir d’un espace de travail vide ?",
-    "agentDoneConnected": "Connecté à Leafen. Vous pouvez l’utiliser dès maintenant dans cette conversation."
+    "agentName": "Mon agent IA",
+    "agentGreeting": "Comment puis-je vous aider ?",
+    "writeHint": "Écrire un message",
+    "paste": "Coller",
+    "pasted": "Connecte-toi à mon Leafen.",
+    "agentBegins": "Je vais me connecter à Leafen.",
+    "agentAsks": "Puis-je ajouter Leafen ?",
+    "allow": "Autoriser",
+    "allowed": "Autorisé",
+    "agentConnected": "Connecté à Leafen."
   },
-  "shows": "Coller le texte dans un agent le connecte comme ceci"
+  "shows": "Coller le texte dans un agent le connecte comme ceci",
+  "tried": "Testé avec l’application Claude (son onglet Code), Claude Code et Codex.",
+  "chatOnly": {
+    "otherWays": "Une application qui ne fait que discuter ne peut pas se connecter d’elle-même : connectez-la dans <way>« {{ways}} »</way>.",
+    "publicAddress": "Une application qui ne fait que discuter ne peut pas se connecter d’elle-même : elle a d’abord besoin d’une <way>adresse publique</way>."
+  }
 }

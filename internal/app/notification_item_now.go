@@ -129,12 +129,20 @@ func databasePersonLinesNow(app core.App, notices []noticeNow) {
 		Where(dbx.In("row.id", rows...)).AndWhere(dbx.In("property.id", properties...)).All(&stored) != nil {
 		return
 	}
+	// The people the lines name are read once for all of them, not a
+	// statement a notice (2026-12-14: an inbox window of 50 notices naming
+	// the same person read their name 50 times).
+	everyone := []string{}
+	for _, line := range stored {
+		everyone = append(everyone, peopleInValue([]byte(line.Value.String))...)
+	}
+	names := databasePersonNames(app, everyone)
 	for _, line := range stored {
 		indexes := wanted[wantedLine{row: line.RowID, property: line.PropertyID}]
 		if len(indexes) == 0 {
 			continue
 		}
-		words, spans := databasePersonLine(app, line.Name, peopleInValue([]byte(line.Value.String)))
+		words, spans := databasePersonLineNamed(line.Name, peopleInValue([]byte(line.Value.String)), names)
 		for _, index := range indexes {
 			*notices[index].Preview, *notices[index].Spans = words, spans
 		}
@@ -145,9 +153,13 @@ func databasePersonLinesNow(app core.App, notices []noticeNow) {
 // then each person it names as a mention, "Owner: @Ada, @Grace", in
 // words and in spans.
 func databasePersonLine(app core.App, propertyName string, people []string) (string, string) {
-	spans := []graphTextSpan{{Text: strings.TrimSpace(propertyName) + ": "}}
+	return databasePersonLineNamed(propertyName, people, databasePersonNames(app, people))
+}
+
+// databasePersonNames names the people, by their IDs.
+func databasePersonNames(app core.App, people []string) map[string]string {
 	names := map[string]string{}
-	if ids := personIDsAsAny(people); len(ids) > 0 {
+	if ids := personIDsAsAny(uniqueStrings(people)); len(ids) > 0 {
 		found := []struct {
 			ID   string `db:"id"`
 			Name string `db:"name"`
@@ -158,6 +170,12 @@ func databasePersonLine(app core.App, propertyName string, people []string) (str
 			names[person.ID] = person.Name
 		}
 	}
+	return names
+}
+
+// databasePersonLineNamed is databasePersonLine of people already named.
+func databasePersonLineNamed(propertyName string, people []string, names map[string]string) (string, string) {
+	spans := []graphTextSpan{{Text: strings.TrimSpace(propertyName) + ": "}}
 	for index, userID := range people {
 		if index > 0 {
 			spans = append(spans, graphTextSpan{Text: ", "})

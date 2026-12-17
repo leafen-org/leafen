@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -18,11 +17,12 @@ type storedWorkspaceMembership struct {
 
 func registerWorkspaceMembershipRoutes(event *core.ServeEvent, roomInvalidator workspaceRoomInvalidator) {
 	event.Router.Route(workspaceMemberListMethod, apiRoot+workspaceMemberListPath, readWorkspaceMemberDirectory)
+	event.Router.Route(workspaceMemberMembershipsReadMethod, apiRoot+workspaceMemberMembershipsReadPath, readWorkspaceMemberMemberships)
 	event.Router.Route(workspaceGuestListMethod, apiRoot+workspaceGuestListPath, readWorkspaceGuestDirectory)
 	event.Router.Route(workspaceMemberCandidateListMethod, apiRoot+workspaceMemberCandidateListPath, readWorkspaceMemberCandidates)
 	event.Router.Route(workspaceGuestPagesListMethod, apiRoot+workspaceGuestPagesListPath, readWorkspaceGuestPages)
 	event.Router.Route(workspaceGuestRemoveMethod, apiRoot+workspaceGuestRemovePath, removeWorkspaceGuests).
-		Bind(apis.BodyLimit(workspaceGuestRemoveMaxBodyBytes))
+		Bind(requestBodyLimit(workspaceGuestRemoveMaxBodyBytes))
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/people.csv", exportWorkspacePeople)
 	event.Router.PUT(apiRoot+"/workspaces/{workspaceId}/members/{userId}", grantWorkspaceMembership)
 	event.Router.PUT(apiRoot+"/workspaces/{workspaceId}/members/{userId}/owner", func(event *core.RequestEvent) error {
@@ -30,6 +30,8 @@ func registerWorkspaceMembershipRoutes(event *core.ServeEvent, roomInvalidator w
 	})
 	event.Router.POST(apiRoot+"/workspaces/{workspaceId}/members", addWorkspaceMemberByEmail)
 	registerWorkspaceNameInvitationRoutes(event)
+	event.Router.Route(workspaceMemberInvitationListMethod, apiRoot+workspaceMemberInvitationListPath,
+		listWorkspaceMemberInvitations)
 	event.Router.Route(workspaceMemberInvitationCancelMethod, apiRoot+workspaceMemberInvitationCancelPath,
 		cancelWorkspaceMemberInvitation)
 	event.Router.DELETE(apiRoot+"/workspaces/{workspaceId}/members/{userId}", func(event *core.RequestEvent) error {
@@ -47,11 +49,12 @@ func grantWorkspaceMembership(event *core.RequestEvent) error {
 	memberID := strings.TrimSpace(event.Request.PathValue("userId"))
 	var input workspaceMembershipInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the member details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the member details.", bodyRefusalReason("member", err)))
 	}
 	input.Role = strings.TrimSpace(input.Role)
 	if workspaceID == "" || memberID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(memberID) > maxWorkspacePermissionIdentifierLength || input.Role != workspaceRoleMember {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the member details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the member details.",
+			firstNonempty(workspaceMemberRoleProblem(input.Role), queryPathProblem)))
 	}
 	return admitWorkspaceMemberByID(event, user.Id, workspaceID, memberID, input.Restricted)
 }
@@ -71,7 +74,7 @@ func admitWorkspaceMemberByID(event *core.RequestEvent, actorID, workspaceID, me
 		ActorID: actorID, WorkspaceID: workspaceID, UserID: memberID, Restricted: restricted,
 	})
 	if errors.Is(err, errWorkspaceRestrictedInvitationUnavailable) {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the member details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the member details.", workspaceRestrictedUnavailableProblem))
 	}
 	if errors.Is(err, errUserKeyAsked) {
 		return nil
@@ -79,18 +82,8 @@ func admitWorkspaceMemberByID(event *core.RequestEvent, actorID, workspaceID, me
 	if isPermissionDenied(err) {
 		return workspaceOwnersOnly(event, actorID, workspaceID, "Only the workspace's owners add its members.", workspaceNotFound(event))
 	}
-	if errors.Is(err, errWorkspaceMemberTargetMissing) {
-		return apiError(event, http.StatusNotFound, errorCodeUserNotFound, "No account has this user ID.")
-	}
-	if errors.Is(err, errWorkspaceMemberConflict) {
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberConflict, "The workspace owner can't be changed to the member role.")
-	}
-	if errors.Is(err, errWorkspaceMemberAddDisabled) {
-		return apiError(event, http.StatusForbidden, errorCodeWorkspaceMemberAddDisabled, "Server policy blocked adding workspace members.")
-	}
-	if errors.Is(err, errExternalWorkspacesDisabled) {
-		return apiError(event, http.StatusForbidden, errorCodeExternalWorkspacesDisabled,
-			"This person's organization doesn't let them join workspaces outside it.")
+	if refused, answer := answerWorkspaceMemberAddRefusal(event, err); refused {
+		return answer
 	}
 	if err != nil {
 		if storageError, ok := persistentWriteStorageAPIError(
@@ -115,7 +108,7 @@ func addWorkspaceMemberByEmail(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := workspaceMemberAddInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, "Check the member email.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, refusalMessage("Check the member email.", bodyRefusalReason("member", err)))
 	}
 	// An email is invited; an account on the server named by its id joins at
 	// once, as PUT …/members/{userId} adds a person the add dialog lists (an
@@ -127,7 +120,7 @@ func addWorkspaceMemberByEmail(event *core.RequestEvent) error {
 	input.Message = strings.TrimSpace(input.Message)
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || (!valid && memberID == "") ||
 		input.Role != workspaceRoleMember || utf8.RuneCountInString(input.Message) > maxWorkspaceInvitationMessageRunes {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, "Check the member email.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, workspaceMemberAddRefusal(input, valid))
 	}
 	if memberID != "" {
 		if strings.TrimSpace(input.Email) != "" || input.Message != "" || len(memberID) > maxWorkspacePermissionIdentifierLength {
@@ -141,7 +134,7 @@ func addWorkspaceMemberByEmail(event *core.RequestEvent) error {
 		Message: input.Message, Restricted: input.Restricted,
 	})
 	if errors.Is(err, errWorkspaceRestrictedInvitationUnavailable) {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, "Check the member email.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, refusalMessage("Check the member email.", workspaceRestrictedUnavailableProblem))
 	}
 	if errors.Is(err, errUserKeyAsked) {
 		return nil
@@ -149,22 +142,8 @@ func addWorkspaceMemberByEmail(event *core.RequestEvent) error {
 	if isPermissionDenied(err) {
 		return workspaceOwnersOnly(event, user.Id, workspaceID, "Only the workspace's owners add its members.", workspaceNotFound(event))
 	}
-	if errors.Is(err, errWorkspaceMemberAddDisabled) {
-		return apiError(event, http.StatusForbidden, errorCodeWorkspaceMemberAddDisabled, "Server policy blocked adding workspace members.")
-	}
-	if errors.Is(err, errExternalWorkspacesDisabled) {
-		return apiError(event, http.StatusForbidden, errorCodeExternalWorkspacesDisabled,
-			"This person's organization doesn't let them join workspaces outside it.")
-	}
-	// Someone the organization deactivated (its identity provider took them
-	// out) isn't added back here; the administrator reactivates them first.
-	if errors.Is(err, errOrganizationMemberInactive) {
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberDeactivated,
-			"This person is deactivated in the organization. Reactivate them first.")
-	}
-	if errors.Is(err, errWorkspaceMemberInvitationsFull) {
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberInvitationsFull,
-			"This workspace has too many invitations waiting. Cancel some first.")
+	if refused, answer := answerWorkspaceMemberAddRefusal(event, err); refused {
+		return answer
 	}
 	if err != nil {
 		if storageError, ok := persistentWriteStorageAPIError(
@@ -174,8 +153,8 @@ func addWorkspaceMemberByEmail(event *core.RequestEvent) error {
 		}
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeWorkspaceMemberAddFailed, "Couldn't process the member addition request.", err)
 	}
-	if result.Accepted.Invited { // the link to hand on (invitation_links.go)
-		result.Accepted.URL = workspaceEmailInvitationLink(event, workspaceID, email)
+	if result.Accepted.Invited { // the link to hand on, and its key (invitation_links.go)
+		result.Accepted.URL, result.Accepted.SignupToken = workspaceEmailInvitationLink(event, workspaceID, email)
 	}
 	return event.JSON(http.StatusOK, result.Accepted)
 }
@@ -220,7 +199,7 @@ func revokeWorkspaceMembership(event *core.RequestEvent, roomInvalidator workspa
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	memberID := strings.TrimSpace(event.Request.PathValue("userId"))
 	if workspaceID == "" || memberID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(memberID) > maxWorkspacePermissionIdentifierLength {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the member details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the member details.", queryPathProblem))
 	}
 
 	// A key's call asks its person only for a removal that would be made

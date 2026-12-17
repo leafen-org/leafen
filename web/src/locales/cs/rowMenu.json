@@ -116,6 +116,8 @@
     "deletedPageForever": "Trvale smazáno",
     "legalHoldKeepsPage": "Tuto stránku chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
     "couldntDeletePageForever": "Nepodařilo se smazat stránku",
+    "pageGoneMeanwhile": "Tato stránka byla mezitím jinde trvale smazána nebo ji už nemůžete otevřít.",
+    "destinationGoneMeanwhile": "Stránka, na kterou ji přesouváte, byla mezitím trvale smazána nebo ji už nemůžete otevřít.",
     "couldntChangePageLock": "Nepodařilo se změnit zámek stránky",
     "couldntChangeLockForMe": "Nepodařilo se změnit zámek stránky pro vás",
     "copiedContents": "Obsah stránky zkopírován",
@@ -222,6 +224,19 @@
     "sprintsDetail": "Sprinty {{name}} jsou propojeny. Jejich ponechání může po oddělení způsobit problémy.",
     "sprintsAlone": "Smazat pouze {{name}}",
     "sprintsBoth": "Smazat také sprinty {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Přesunout tuto položku do koše?",
+    "titleMany": "Přesunout tyto položky do koše?",
+    "detailOne_one": "{{count}} podpoložka pod ní se také přesune do koše",
+    "detailOne_few": "{{count}} podpoložky pod ní se také přesunou do koše",
+    "detailOne_many": "{{count}} podpoložky pod ní se také přesune do koše",
+    "detailOne_other": "{{count}} podpoložek pod ní se také přesune do koše",
+    "detailMany_one": "{{count}} podpoložka pod nimi se také přesune do koše",
+    "detailMany_few": "{{count}} podpoložky pod nimi se také přesunou do koše",
+    "detailMany_many": "{{count}} podpoložky pod nimi se také přesune do koše",
+    "detailMany_other": "{{count}} podpoložek pod nimi se také přesune do koše",
+    "detailUncounted": "Podpoložky pod ní se také přesunou do koše."
   },
   "phone": {
     "page": "Stránka",

@@ -53,6 +53,9 @@ type replicaHolder struct {
 	// primary's own, which its connection code carries, or the primary's,
 	// on its standby. Only this mark holds it; no backup or replica does.
 	PairSecret string `json:"pairSecret,omitempty"`
+	// Pairing is this server's last joining as a standby, whose ID no backup
+	// or replica holds either (replica_standby_pairing.go).
+	Pairing string `json:"pairing,omitempty"`
 	// JoinToken is a primary's newest connection code's: a standby joins
 	// only with it, so making a code again closes the codes before it that
 	// nobody used (2026-11-05: a code copied where it shouldn't have been
@@ -69,6 +72,9 @@ type replicaHolder struct {
 type replicaFence struct {
 	MovedTo string `json:"movedTo,omitempty"`
 	At      int64  `json:"at"`
+	// Settled is that the other server has every file this one held alone
+	// as it was taken over (replica_left_behind_send.go).
+	Settled bool `json:"settled,omitempty"`
 }
 
 func replicaRoot() string {

@@ -178,19 +178,40 @@ func writeDatabasePropertyAccessRule(app core.App, target databasePropertyAccess
 	return nil
 }
 
+// databasePropertyAccessLevelRefused refuses an exception for no one a rule
+// names, or at a level theirs doesn't take.
+func databasePropertyAccessLevelRefused(index int, exception storedDatabasePropertyAccessException) error {
+	levels := propertyAccessExceptionLevels[exception.PrincipalType]
+	if levels == nil {
+		return refuse(errDatabasePropertyAccessInvalid, "exceptions[%d].principalType is %s, %s, %s or %s, not %.80q", index, propertyAccessPrincipalUser,
+			propertyAccessPrincipalGroup, propertyAccessPrincipalIntegration, propertyAccessPrincipalProperty, exception.PrincipalType)
+	}
+	return refuse(errDatabasePropertyAccessInvalid, "exceptions[%d].level for %s is %s, not %.80q", index,
+		exception.PrincipalType, strings.Join(levels, ", "), exception.Level)
+}
+
 func validateDatabasePropertyAccessRule(app core.App, target databasePropertyAccessTarget, rule DatabasePropertyAccessRule) error {
-	if target.Wiki || databasePropertyAccessUnrestrictable(target.PropertyType, rule.PropertyID) {
-		return errDatabasePropertyAccessInvalid
+	if target.Wiki {
+		return refuse(errDatabasePropertyAccessInvalid, "a wiki's properties take no access rule of their own")
+	}
+	if databasePropertyAccessUnrestrictable(target.PropertyType, rule.PropertyID) {
+		return refuse(errDatabasePropertyAccessInvalid, "a %s property takes no access rule: its page always shows it", target.PropertyType)
 	}
 	if rule.DefaultLevel != propertyAccessInherit && propertyAccessRank[rule.DefaultLevel] == 0 && rule.DefaultLevel != propertyAccessNone {
-		return errDatabasePropertyAccessInvalid
+		return refuse(errDatabasePropertyAccessInvalid, "defaultLevel is %s, not %.80q", strings.Join([]string{propertyAccessInherit,
+			propertyAccessEdit, propertyAccessEditValues, propertyAccessView, propertyAccessViewProperty, propertyAccessNone}, ", "), rule.DefaultLevel)
 	}
 	seen := map[string]bool{}
-	for _, exception := range rule.Exceptions {
+	for index, exception := range rule.Exceptions {
 		key := exception.PrincipalType + "\x00" + exception.PrincipalID
-		if seen[key] || exception.PrincipalID == "" || len(exception.PrincipalID) > maxGraphIdentifierLength ||
-			!slices.Contains(propertyAccessExceptionLevels[exception.PrincipalType], exception.Level) {
-			return errDatabasePropertyAccessInvalid
+		if seen[key] {
+			return refuse(errDatabasePropertyAccessInvalid, "exceptions[%d] names the same one as an earlier exception", index)
+		}
+		if exception.PrincipalID == "" || len(exception.PrincipalID) > maxGraphIdentifierLength {
+			return refuse(errDatabasePropertyAccessInvalid, "exceptions[%d].principalId is an ID of 1 to %d characters", index, maxGraphIdentifierLength)
+		}
+		if !slices.Contains(propertyAccessExceptionLevels[exception.PrincipalType], exception.Level) {
+			return databasePropertyAccessLevelRefused(index, exception)
 		}
 		seen[key] = true
 		var found int
@@ -221,7 +242,7 @@ func validateDatabasePropertyAccessRule(app core.App, target databasePropertyAcc
 			return err
 		}
 		if found == 0 {
-			return errDatabasePropertyAccessInvalid
+			return refuse(errDatabasePropertyAccessInvalid, "exceptions[%d].principalId names no %s here", index, strings.ReplaceAll(exception.PrincipalType, "_", " "))
 		}
 	}
 	return nil

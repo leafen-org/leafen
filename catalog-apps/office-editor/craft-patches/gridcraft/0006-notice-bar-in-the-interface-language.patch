@@ -1,0 +1,146 @@
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index d4bf7b1..4153060 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -128,7 +128,7 @@ impl SheetApp {
+             && let Ok(r) = &r
+             && r.get("truncated").and_then(Json::as_bool) == Some(true)
+         {
+-            let scan = "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data.";
++            let scan = self.ui.language.tr("The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data.");
+             // An open-time warning that is still shown keeps its text and action; the scan note joins it.
+             match self.notice.as_mut() {
+                 Some(n) => {
+diff --git a/crates/ui-egui/src/app/files.rs b/crates/ui-egui/src/app/files.rs
+index 74de61a..c89c1cf 100644
+--- a/crates/ui-egui/src/app/files.rs
++++ b/crates/ui-egui/src/app/files.rs
+@@ -53,12 +53,14 @@ impl SheetApp {
+             } else {
+                 "This workbook contains VBA macros. GridCraft keeps them when you save as .xlsm, but does not run them."
+             };
++            let text = self.ui.language.tr(text);
+             self.notice = Some(Notice { text: text.into(), kind: NoticeKind::Warning, action: Some(("What this means".into(), "macros".into())) });
+         } else {
+             let text = if msgs.len() == 1 {
+                 msgs[0].to_string()
+             } else {
+-                format!("{} items in this file were handled differently. First: {}", msgs.len(), msgs[0])
++                let template = self.ui.language.tr("{n} items in this file were handled differently. First: {first}");
++                template.replace("{n}", &msgs.len().to_string()).replace("{first}", msgs[0])
+             };
+             self.notice = Some(Notice { text, kind: NoticeKind::Info, action: None });
+         }
+diff --git a/crates/ui-egui/src/i18n/ja.rs b/crates/ui-egui/src/i18n/ja.rs
+index 64c7570..fc52f22 100644
+--- a/crates/ui-egui/src/i18n/ja.rs
++++ b/crates/ui-egui/src/i18n/ja.rs
+@@ -1334,6 +1334,20 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
+     ("Fill Months", "月単位で入力"),
+     ("Fill Years", "年単位で入力"),
+     ("Auto Fill Options", "オートフィル オプション"),
++    (
++        "This workbook contains VBA macros. GridCraft keeps them when you save as .xlsm, but does not run them.",
++        "このブックには VBA マクロが含まれています。GridCraft は .xlsm として保存するときにマクロを残しますが、実行はしません。",
++    ),
++    (
++        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file.",
++        "このブックの VBA マクロを読み込めなかったため削除しました。保存したファイルには含まれません。元のファイルを保管してください。",
++    ),
++    ("{n} items in this file were handled differently. First: {first}", "このファイルの {n} 個の項目は異なる方法で処理されました。最初の項目: {first}"),
++    (
++        "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data.",
++        "セルを 100,000 個調べたところで検査を止めました。入力規則が設定されたセルの一部は、無効なデータかどうか確認されていません。",
++    ),
++    ("What this means", "詳しい説明"),
+ ];
+ 
+ /// Translates an interface label; `None` for a label the catalog does not know, so `i18n.rs` can
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index 43bffc3..50ace14 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -680,6 +680,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Scope (Workbook or sheet name):" => "범위(Workbook 또는 시트 이름):",
+         "Comment:" => "메모:",
+         "Refers to:" => "참조:",
++        "This workbook contains VBA macros. GridCraft keeps them when you save as .xlsm, but does not run them." => "이 통합 문서에는 VBA 매크로가 있습니다. GridCraft는 .xlsm으로 저장할 때 매크로를 그대로 두지만 실행하지는 않습니다.",
++        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => "이 통합 문서의 VBA 매크로를 불러오지 못해 뺐으므로 저장한 파일에는 들어가지 않습니다. 원본 파일을 보관하세요.",
++        "{n} items in this file were handled differently. First: {first}" => "이 파일의 항목 {n}개를 다르게 처리했습니다. 첫 번째: {first}",
++        "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data." => "셀 100,000개를 살펴본 뒤 검사를 멈췄습니다. 유효성 검사가 설정된 셀 가운데 일부는 잘못된 데이터인지 확인하지 않았습니다.",
++        "What this means" => "자세한 내용",
++        "Dismiss" => "닫기",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/zh.rs b/crates/ui-egui/src/i18n/zh.rs
+index d314edf..38b305a 100644
+--- a/crates/ui-egui/src/i18n/zh.rs
++++ b/crates/ui-egui/src/i18n/zh.rs
+@@ -663,6 +663,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Scope (Workbook or sheet name):" => "范围(Workbook 或工作表名称):",
+         "Comment:" => "备注:",
+         "Refers to:" => "引用位置:",
++        "This workbook contains VBA macros. GridCraft keeps them when you save as .xlsm, but does not run them." => "此工作簿包含 VBA 宏。另存为 .xlsm 时 GridCraft 会保留这些宏，但不会运行它们。",
++        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => "无法加载此工作簿的 VBA 宏，已将其删除，保存的文件中不会包含这些宏。请保留原始文件。",
++        "{n} items in this file were handled differently. First: {first}" => "此文件中有 {n} 项以不同方式处理。第一项: {first}",
++        "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data." => "检查 100,000 个单元格后扫描已停止；部分设置了数据验证的单元格未检查是否有无效数据。",
++        "What this means" => "了解详情",
++        "Dismiss" => "关闭",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/widgets.rs b/crates/ui-egui/src/widgets.rs
+index cc0d5e6..37f586c 100644
+--- a/crates/ui-egui/src/widgets.rs
++++ b/crates/ui-egui/src/widgets.rs
+@@ -688,7 +688,7 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
+                     dismiss = true;
+                 }
+                 if let Some((label, dialog)) = &notice.action
+-                    && ui.button(egui::RichText::new(label).font(theme::ui_font(12.5))).clicked()
++                    && ui.button(egui::RichText::new(app.ui.language.tr(label)).font(theme::ui_font(12.5))).clicked()
+                 {
+                     action = Some((label.clone(), dialog.clone()));
+                 }
+diff --git a/crates/ui-egui/tests/it/main.rs b/crates/ui-egui/tests/it/main.rs
+index b3d966b..dbee98e 100644
+--- a/crates/ui-egui/tests/it/main.rs
++++ b/crates/ui-egui/tests/it/main.rs
+@@ -79,6 +79,7 @@ mod merge_center_label;
+ mod merged_cells;
+ mod more_colors;
+ mod native_print;
++mod notice_language;
+ mod nowrap_line_breaks;
+ mod number_stored_as_text;
+ mod objects;
+diff --git a/crates/ui-egui/tests/it/notice_language.rs b/crates/ui-egui/tests/it/notice_language.rs
+new file mode 100644
+index 0000000..7622561
+--- /dev/null
++++ b/crates/ui-egui/tests/it/notice_language.rs
+@@ -0,0 +1,23 @@
++//! The bar above the sheet that says what a file held that was handled differently speaks the
++//! interface language.
++use gridcraft_engine::Session;
++use gridcraft_ui_egui::i18n::Language;
++use serde_json::json;
++
++#[test]
++fn the_open_notice_speaks_the_interface_language() {
++    let mut session = Session::new();
++    session.new_workbook();
++    let mut app = crate::common::app(session);
++    for (language, english) in [(Language::Ko, false), (Language::Ja, false), (Language::Zh, false), (Language::En, true)] {
++        app.ui.language = language;
++        app.show_open_warnings(&json!({"warnings": ["first thing", "second thing"]}));
++        let shown = app.run("ui.notice", json!({})).unwrap();
++        let text = shown["text"].as_str().unwrap();
++        assert!(text.contains('2') && text.contains("first thing"), "the count and the first item: {text}");
++        assert_eq!(text.contains("items in this file"), english, "{language:?}: {text}");
++        app.show_open_warnings(&json!({"warnings": ["macros (VBA project) were kept but not executed"]}));
++        let text = app.run("ui.notice", json!({})).unwrap()["text"].as_str().unwrap().to_string();
++        assert_eq!(text.contains("This workbook contains"), english, "{language:?}: {text}");
++    }
++}

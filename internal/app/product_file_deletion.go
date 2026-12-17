@@ -49,12 +49,12 @@ func deleteFile(event *core.RequestEvent) error {
 	fileID := strings.TrimSpace(event.Request.PathValue("id"))
 	input := fileDeleteInput{}
 	if err := event.BindBody(&input); err != nil {
-		return fileDeleteError(event, errFileDeleteInvalid, "bind")
+		return fileDeleteError(event, bodyRefusal(errFileDeleteInvalid, "file deletion", err), "bind")
 	}
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if fileID == "" || len(fileID) > maxWorkspacePermissionIdentifierLength ||
 		input.RequestID == "" || len([]rune(input.RequestID)) > maxFileDeleteRequestIDRunes {
-		return fileDeleteError(event, errFileDeleteInvalid, "validate")
+		return fileDeleteError(event, refuse(errFileDeleteInvalid, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, maxFileDeleteRequestIDRunes), queryPathProblem)), "validate")
 	}
 	receipt, stage, err := deleteProductFileAs(event.Request.Context(), event.App, user.Id, fileID, input.RequestID)
 	if err != nil {
@@ -369,7 +369,7 @@ func fileDeleteError(event *core.RequestEvent, err error, stage string) error {
 	switch {
 	case errors.Is(err, errFileDeleteInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodeFileDeleteInvalid, "Check the file deletion request."
+			errorCodeFileDeleteInvalid, refusalMessage("Check the file deletion request.", refusalReason(err))
 	case errors.Is(err, errFileReferenced):
 		status, code, message = http.StatusConflict,
 			errorCodeFileReferenced, "A file in use can't be deleted."

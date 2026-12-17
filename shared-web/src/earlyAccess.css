@@ -1,0 +1,116 @@
+/* The early-access mark and card (earlyAccess.tsx), the same in every
+   service: grey and quiet, no warning colour, in the service's own light or
+   dark (each sets its color-scheme, which the system colours follow) and
+   its own type. A service may give them its own surface and ink through the
+   custom properties below; the card's offset lifts it over a bar along the
+   window's bottom, as a phone's tabs. While it shows, the page's
+   --leafen-early-access-room is the room it takes there — its height and the
+   gap under it —, which a service's lists leave below their last line where
+   the card stands over them, so it covers none. */
+
+.leafen-early-access-mark {
+  display: inline-block;
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--leafen-early-access-line, color-mix(in srgb, CanvasText 16%, transparent));
+  border-radius: 4px;
+  color: var(--leafen-early-access-muted, color-mix(in srgb, CanvasText 55%, Canvas));
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.leafen-early-access-card {
+  position: fixed;
+  z-index: var(--leafen-early-access-layer, 36);
+  inset-block-end: calc(16px + var(--leafen-early-access-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  inset-inline-end: 16px;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding-block: 12px 14px;
+  padding-inline: 16px 12px;
+  border: 1px solid var(--leafen-early-access-line, color-mix(in srgb, CanvasText 14%, transparent));
+  border-radius: 10px;
+  background: var(--leafen-early-access-surface, Canvas);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
+  color: var(--leafen-early-access-ink, CanvasText);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.leafen-early-access-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 4px;
+}
+
+.leafen-early-access-title {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.leafen-early-access-close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-block: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--leafen-early-access-muted, color-mix(in srgb, CanvasText 55%, Canvas));
+  cursor: pointer;
+}
+
+.leafen-early-access-close:hover {
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  color: var(--leafen-early-access-ink, CanvasText);
+}
+
+.leafen-early-access-close:focus-visible {
+  outline: 2px solid color-mix(in srgb, CanvasText 45%, transparent);
+  outline-offset: 1px;
+}
+
+.leafen-early-access-line {
+  margin: 0;
+  padding-inline-end: 12px;
+  color: var(--leafen-early-access-text, color-mix(in srgb, CanvasText 74%, Canvas));
+}
+
+/* Korean breaks between words, not inside one. */
+.leafen-early-access-card:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.leafen-early-access-line + .leafen-early-access-line {
+  margin-block-start: 6px;
+}
+
+/* A phone's width: along the bottom, the window's width less its edges. */
+@media (max-width: 480px) {
+  .leafen-early-access-card {
+    inset-inline: 12px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* A printed page is what the person prints, with no card on it. */
+@media print {
+  .leafen-early-access-card {
+    display: none;
+  }
+}

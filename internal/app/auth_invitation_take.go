@@ -35,7 +35,8 @@ import (
 // workspace opening, as a link opens the workspace for a member: never "used",
 // on a card for making a new account (2026-12-03: someone invited to two
 // workspaces of one server joined both through the first link and met that
-// card at the second, though already in).
+// card at the second, though already in). A service's own invitation is
+// taken by the same rules (service_invitations_take.go).
 
 type invitationTakeInput struct {
 	Token string `json:"token"`
@@ -45,6 +46,10 @@ type invitationTakeResponse struct {
 	WorkspaceID string `json:"workspaceId"`
 	// The page a page's invitation shares, which opens next.
 	PageID string `json:"pageId,omitempty"`
+	// The place of a service's own invitation, which opens next.
+	Place string `json:"place,omitempty"`
+	// arrived is whether the service hears who came by it.
+	arrived bool
 	// The address an account with none took with the invitation, which its
 	// security notice names.
 	addressTaken string
@@ -57,15 +62,21 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 	}
 	input := invitationTakeInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the invitation.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the invitation.", bodyRefusalReason("invitation", err)))
 	}
 	response := invitationTakeResponse{}
 	token, mailed := readInvitationLinkCode(event.App, input.Token)
 	// A guest invite link is anyone's to take (page_guest_link_take.go), under its pages' sharing locks.
 	release := lockPageGuestLinkPages(event.App, token)
 	defer release()
+	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
+	asked := askServiceInvitations(event.Request.Context(), event.App, token, "")
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		var err error
+		if strings.HasPrefix(token, serviceInvitationTokenPrefix) {
+			response, err = takeServiceInvitation(txApp, user, token, mailed, asked, time.Now())
+			return err
+		}
 		if strings.HasPrefix(token, pageGuestLinkTokenPrefix) {
 			response, err = takePageGuestLink(event.Request.Context(), txApp, user.Id, token, time.Now())
 			return asSignupInvitationInvalid(err)
@@ -78,7 +89,7 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 		return err
 	})
 	if err != nil {
-		if errors.Is(err, errSignupInvitationInvalid) {
+		if errors.Is(err, errSignupInvitationInvalid) || errors.Is(err, errInvitationServiceAway) {
 			return signupPolicyAPIError(event, err)
 		}
 		if errors.Is(err, errExternalWorkspacesDisabled) || errors.Is(err, errOrganizationMemberInactive) {
@@ -93,6 +104,9 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 	}
 	if strings.HasPrefix(token, pageGuestLinkTokenPrefix) || strings.HasPrefix(token, nameInvitationTokenPrefix) {
 		recheckCollaborationAccessAfterCommit(event.App)
+	}
+	if response.arrived {
+		tellServiceArrival(event.Request.Context(), event.App, token, user.Id, false)
 	}
 	if response.addressTaken != "" {
 		noticeAccountSecurityChange(event, user.Id, securityChangeEmailAdded, response.addressTaken)
@@ -117,7 +131,7 @@ func takeEmailInvitation(app core.App, user *core.Record, token string, mailed b
 	if err != nil {
 		return invitationTakeResponse{}, err
 	}
-	admission, err := resolveSignupAdmission(app, token, stored.Email, now)
+	admission, err := resolveSignupAdmission(app, token, stored.Email, now, serviceInvitationsAsked{})
 	if errors.Is(err, errSignupInvitationInvalid) {
 		workspaceID, joinErr := workspaceInvitationJoinedBy(app, user.Id, stored)
 		if joinErr != nil {
@@ -130,37 +144,9 @@ func takeEmailInvitation(app core.App, user *core.Record, token string, mailed b
 	if err != nil {
 		return invitationTakeResponse{}, err
 	}
-	held := 0
-	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_account_emails}} WHERE [[user_id]] = {:userId} AND [[email]] = {:email}`).
-		Bind(dbx.Params{"userId": user.Id, "email": stored.Email}).Row(&held); err != nil {
+	addressTaken, err := settleInvitedAddress(app, user, token, stored.Email, admission.Join, mailed, serviceInvitationsAsked{}, now)
+	if err != nil {
 		return invitationTakeResponse{}, err
-	}
-	addressTaken := false
-	if held == 0 {
-		if user, err = takeInvitedAddress(app, user, token, stored.Email, admission.Join, mailed, now); err != nil {
-			return invitationTakeResponse{}, err
-		}
-		addressTaken = true
-	} else {
-		proven, err := accountEmailProven(app, user.Id, stored.Email)
-		if err != nil {
-			return invitationTakeResponse{}, err
-		}
-		if err := keepInvitedAddress(app, user.Id, stored.Email, admission.Join.WorkspaceID, mailed, proven, now); err != nil {
-			return invitationTakeResponse{}, err
-		}
-	}
-	if stored.Email == normalizePageShareEmail(user.Email()) && !user.Verified() {
-		user.SetVerified(true)
-		if err := app.Save(user); err != nil {
-			return invitationTakeResponse{}, err
-		}
-	}
-	// An address just taken was let into what it is invited to with the account's other changes (takeInvitedAddress).
-	if !addressTaken {
-		if err := admitVerifiedEmailInvitations(app, user); err != nil {
-			return invitationTakeResponse{}, err
-		}
 	}
 	response := invitationTakeResponse{WorkspaceID: admission.Join.WorkspaceID}
 	if addressTaken {
@@ -174,6 +160,50 @@ func takeEmailInvitation(app core.App, user *core.Record, token string, mailed b
 		}
 	}
 	return response, nil
+}
+
+// settleInvitedAddress settles the address an email invitation names for the
+// account that takes it — which holds it, or holds none and takes it now
+// (true) — and lets the account into what its addresses are invited to where
+// they count.
+func settleInvitedAddress(app core.App, user *core.Record, token, email string, join accountJoin, mailed bool, asked serviceInvitationsAsked, now time.Time) (bool, error) {
+	held, err := accountHoldsEmail(app, user.Id, email)
+	if err != nil {
+		return false, err
+	}
+	if !held {
+		if user, err = takeInvitedAddress(app, user, token, email, join, mailed, asked, now); err != nil {
+			return false, err
+		}
+	} else {
+		proven, err := accountEmailProven(app, user.Id, email)
+		if err != nil {
+			return false, err
+		}
+		if err := keepInvitedAddress(app, user.Id, email, join.WorkspaceID, mailed, proven, now); err != nil {
+			return false, err
+		}
+	}
+	if email == normalizePageShareEmail(user.Email()) && !user.Verified() {
+		user.SetVerified(true)
+		if err := app.Save(user); err != nil {
+			return false, err
+		}
+	}
+	// An address just taken was let into what it is invited to with the account's other changes (takeInvitedAddress).
+	if !held {
+		return true, nil
+	}
+	return false, admitVerifiedEmailInvitations(app, user)
+}
+
+// accountHoldsEmail is whether an address is one of the account's, proven or
+// not.
+func accountHoldsEmail(app core.App, userID, email string) (bool, error) {
+	held := 0
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_account_emails}} WHERE [[user_id]] = {:userId} AND [[email]] = {:email}`).
+		Bind(dbx.Params{"userId": userID, "email": email}).Row(&held)
+	return held > 0, err
 }
 
 // takenInvitation is an email invitation's row as its link's token finds it.
@@ -214,7 +244,7 @@ func workspaceInvitationJoinedBy(app core.App, userID string, stored takenInvita
 // never to the one who sent the invitation, nor where another account holds
 // the address — unless the link came in the server's mail and that account
 // never proved it (freeAddressForMailedInvitation).
-func takeInvitedAddress(app core.App, user *core.Record, token, email string, join accountJoin, mailed bool, now time.Time) (*core.Record, error) {
+func takeInvitedAddress(app core.App, user *core.Record, token, email string, join accountJoin, mailed bool, asked serviceInvitationsAsked, now time.Time) (*core.Record, error) {
 	if user.Id == join.InviterID || normalizePageShareEmail(user.Email()) != "" {
 		return nil, errSignupInvitationInvalid
 	}
@@ -227,7 +257,7 @@ func takeInvitedAddress(app core.App, user *core.Record, token, email string, jo
 		return nil, errSignupInvitationInvalid
 	}
 	// Held by another account, it comes only as the server mailed it (account_email_proof.go).
-	if err := freeAddressForMailedInvitation(app, token, email, user.Id, mailed); errors.Is(err, errRegistrationAccountExists) {
+	if err := freeAddressForMailedInvitation(app, token, email, user.Id, mailed, asked); errors.Is(err, errRegistrationAccountExists) {
 		return nil, errSignupInvitationInvalid
 	} else if err != nil {
 		return nil, err

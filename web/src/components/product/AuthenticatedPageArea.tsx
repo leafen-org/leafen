@@ -1,7 +1,7 @@
 import type { ContentGraph } from "@/contentGraph";
 import type { EditorMoveContext } from "@/components/editor/editorRuntimeTypes";
 import { StructuredEditor } from "@/StructuredEditor";
-import { SuggestingModeContext } from "@/components/editor/suggestingMode";
+import { SuggestingModeProvider } from "@/components/editor/suggestingMode";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { pageLookup } from "@/lib/pageArchive";
 import { pageTrashRoot } from "@/lib/pageTrash";
@@ -51,7 +51,7 @@ export function AuthenticatedPageEditor({
   const lock = databasePageLock(page, graphCanEdit);
   const loading = graphLoading || collaboration.status === "loading";
   return (
-    <SuggestingModeContext.Provider value={suggesting.mode}><WithPageGraph store={graphStore} pick={pickGraph}>{(editorGraph) => (
+    <SuggestingModeProvider value={suggesting.mode}><WithPageGraph store={graphStore} pick={pickGraph}>{(editorGraph) => (
     <StructuredEditor
       // An inline database alone in the trash, opened alone, reads as it was (lib/trashedDatabaseAlone.ts).
       readOnly={readOnly || trashedAloneBlock(editorGraph, onlyBlockId)}
@@ -82,6 +82,6 @@ export function AuthenticatedPageEditor({
       onChangeParagraph={editorActions.changeParagraph}
       onAddProperty={addGraphProperty}
       onConfiguredView={applyConfiguredFormView}
-    />)}</WithPageGraph></SuggestingModeContext.Provider>
+    />)}</WithPageGraph></SuggestingModeProvider>
   );
 }

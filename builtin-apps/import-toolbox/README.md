@@ -12,7 +12,7 @@ workspace bundle and hands it to Leafen with `importBundle`.
 | Evernote | Notebooks' ENEX exports (a notebook's Export notebook… › ENEX), several at once or in a ZIP | `ui/evernote.html` |
 | Logseq | A graph folder (pages, journals, assets), as a ZIP | `ui/logseq.html` |
 | SiYuan | The workspace's data folder, or a notebook's .sy.zip export, as a ZIP | `ui/siyuan.html` |
-| Markdown tools | An Obsidian vault folder, or Bear (Markdown or TextBundle), Joplin (MD), Craft, Roam and other tools' Markdown exports, as a ZIP | `ui/markdown.html` |
+| Markdown tools | An Obsidian vault folder, or Bear (Markdown or TextBundle), Joplin (MD), Craft, Roam and other tools' Markdown exports, as a ZIP; while the drive answers, a vault in the person's drive that Leafen lists above the screen and hands it as its folder's ZIP (`importSource.driveFolder`) | `ui/markdown.html` |
 
 An app shows at most eight cards (docs/apps.md).
 
@@ -89,7 +89,17 @@ Its package lives in `internal/app/builtinapps/import-toolbox`:
   makes its syntax Markdown — Bear's `::highlights::` and TextBundle folders,
   Roam's `{{[[TODO]]}}`, `^^highlights^^`, `__italics__` and `((references))`,
   counted — and moves the folder through the shared notes converter
-  (`notes-convert.js`, the Obsidian card's).
+  (`notes-convert.js`, the Obsidian card's). A folder holding `.obsidian` is
+  an Obsidian vault, its files moved as they are under the source
+  `obsidian:<vault>`, the name the Drive app's Obsidian card gives it, and
+  what it can't carry said of a vault, in that card's words: Leafen
+  finds the earlier moves of both cards for either (a vault this card moved
+  before as `markdown:<vault>` goes on under that name), so a vault moved
+  through the app's card goes on here once the drive holds it. A ZIP Leafen
+  Drive made of a folder lists the files the drive couldn't read in a text
+  file beside the folder: `ui/drive-archive.js` tells that list by where it is
+  and what it says, not by its name, and the files it names are counted among
+  the losses with their paths.
 - `ui/confluence-storage.js` makes the storage format (`ac:` macros, `ri:`
   resources) into the export's HTML: panels, code, expands, status, task
   lists, pictures, page and user links, emoticons, layouts, the new editor's

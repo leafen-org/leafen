@@ -325,7 +325,7 @@ export function PageView({
   // The page's own open threads show under its title whenever it opens;
   // "Add comment" in the header starts one when there are none.
   const pageComments = usePageCommentSummary({ pageId: session ? page.id : undefined, session: session ?? undefined });
-  const discussionPlace = usePageDiscussionPlace(page.id, pageComments.open, pageComments.reactions);
+  const discussionPlace = usePageDiscussionPlace(page.id, pageComments.open, pageComments.reactions, onStatus);
   const { composing: composingPageComment, setComposing: setComposingPageComment } = discussionPlace;
   // Its place under the title, apart from the same page shown in a peek.
   const commentsHostId = `page-comments-inline-${page.id}-${useId()}`;
@@ -393,7 +393,7 @@ export function PageView({
       {!hideTopBar && !publicReadOnly && session ? (
         <PageTopBands session={session} workspaceId={page.workspaceId} pageId={page.id} guest={workspaceGuest} trashed={Boolean(trashRoot)} />
       ) : null}
-      {!hideTopBar && !publicReadOnly && session && landingPage ? <LandingPageBanner /> : null}
+      {!hideTopBar && !publicReadOnly && session && landingPage ? <LandingPageBanner session={session} workspaceId={page.workspaceId} pageId={page.id} /> : null}
       {!publicReadOnly && pages ? <PageTemplateBands page={page} pages={pages} session={session} viewOnly={viewOnly} /> : null}
       {!publicReadOnly && session && pages ? <PageTeamspaceArchiveBanner page={page} pages={pages} session={session} /> : null}
       <PageFindBar
@@ -449,7 +449,7 @@ export function PageView({
           {headerDatabase ? (
             <InlineDatabasePageTitle title={headerDatabase.title} titleSpans={headerDatabase.titleSpans as TextSpan[] | undefined} icon={headerDatabase.icon}
               name={headerDatabase.viewBlock ? "none" : headerDatabase.linked ? "onceNamed" : "shown"} placeholder={headerDatabase.placeholder}
-              readOnly={readOnly || headLocked} onTitleChange={headerDatabase.onTitleChange} onTitleShown={headerDatabase.onTitleShown}
+              readOnly={readOnly || headLocked} nameTarget={headerDatabase.nameTarget} onTitleChange={headerDatabase.onTitleChange} onTitleShown={headerDatabase.onTitleShown}
               onIconChange={headerDatabase.onIconChange} uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }}
               cover={fullPageHead ? { current: page.cover ?? "", onChange: onPresentationChange } : inlineDatabasePage?.onCoverChange
                 ? { current: inlineDatabasePage.cover, onChange: inlineDatabasePage.onCoverChange } : undefined}

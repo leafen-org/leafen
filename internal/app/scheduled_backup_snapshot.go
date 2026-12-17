@@ -2,7 +2,6 @@ package app
 
 import (
 	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,18 +10,18 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // A backup folder holds "Leafen backups/snapshots/<time>/", one folder per
-// snapshot: the database as it was at one moment (data.db.gz) and
+// snapshot: the database as it was at one moment (data.db.gz), each
+// service's file the same way (scheduled_backup_snapshot_services.go), and
 // snapshot.json, which names every other kept file of the data folder by its
 // content. Contents sit once in "Leafen backups/blobs/sha256/<ab>/<hash>",
 // shared by every snapshot that has them, so a run adds only what is new. A
@@ -62,6 +61,9 @@ type scheduledBackupManifest struct {
 	Release       string                 `json:"release"`
 	Database      scheduledBackupEntry   `json:"database"`
 	Files         []scheduledBackupEntry `json:"files"`
+	// Services are the services' files, each packed beside the database;
+	// a snapshot from before they were holds the documents alone.
+	Services []scheduledBackupServiceEntry `json:"services,omitempty"`
 }
 
 // scheduledBackupEntry is one file of the data folder: where it goes, and its
@@ -154,20 +156,42 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 		return scheduledBackupOutcome{}, err
 	}
 
-	// What it goes through in all, for the run's progress: the files now,
-	// the database once it is copied.
-	if progress := backupProgressFrom(ctx); progress != nil {
-		progress.total(countScheduledBackupFiles(ctx, app.DataDir()))
-	}
-	database, err := writeScheduledBackupDatabase(ctx, app, store, scheduledBackupStoreJoin(incomplete, key.fileName(scheduledBackupDatabaseName)), key)
+	dataRoot, err := filepath.Abs(app.DataDir())
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
-	files, added, err := keepScheduledBackupFiles(ctx, app, store, root, key, now)
+	// What it goes through in all, for the run's progress: the files, and
+	// the SQLite files as they are before they are copied.
+	progress := backupProgressFrom(ctx)
+	if progress != nil {
+		progress.total(countScheduledBackupFiles(ctx, dataRoot))
+		progress.total(countScheduledBackupDataFiles(dataRoot))
+	}
+	progress.step(backupProgressStepFiles, 0, 0)
+	kept := &scheduledBackupFiles{app: app, store: store, root: root, key: key, seen: now.UnixMilli(), progress: progress,
+		entries: []scheduledBackupEntry{}}
+	database, services := scheduledBackupEntry{}, []scheduledBackupServiceEntry{}
+	// Each file is asked of the store once, whatever times the folder is
+	// gone through.
+	err = readDataFolder(ctx, app, dataRoot, dataFolderWalk{leavesOut: dataFolderLeftOut, keep: kept.keep}, func() error {
+		// Each service's file, packed beside the database (scheduled_backup_snapshot_services.go).
+		if services, err = writeScheduledBackupServices(ctx, app, store, incomplete, key); err != nil {
+			return err
+		}
+		if database, err = writeScheduledBackupDatabase(ctx, app, store, scheduledBackupStoreJoin(incomplete, key.fileName(scheduledBackupDatabaseName)), key); err != nil {
+			return err
+		}
+		progress.step(backupProgressStepFiles, 0, 0)
+		return nil
+	})
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
-	backupProgressFrom(ctx).step(backupProgressStepFinishing, 0, 0)
+	files, err := kept.list()
+	if err != nil {
+		return scheduledBackupOutcome{}, err
+	}
+	progress.step(backupProgressStepFinishing, 0, 0)
 	// A restore reads the backup by it: one not read makes no backup.
 	schemaVersion, err := dataSchemaVersion(app)
 	if err != nil {
@@ -176,7 +200,7 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	manifest, err := json.MarshalIndent(scheduledBackupManifest{
 		Format: scheduledBackupFormat, FormatVersion: scheduledBackupFormatVersion,
 		CreatedAt: now.UTC().Format(time.RFC3339), SchemaVersion: schemaVersion, Release: leafenReleaseVersion,
-		Database: database, Files: files,
+		Database: database, Files: files, Services: services,
 	}, "", " ")
 	if err != nil {
 		return scheduledBackupOutcome{}, err
@@ -211,16 +235,16 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	if key != nil {
 		sealedEarlier = sealEarlierScheduledBackups(ctx, app, store, root, keep, key, ownership, now)
 	}
-	kept, err := pruneScheduledBackups(store, root, keep, key, ownership, now)
+	snapshotsKept, err := pruneScheduledBackups(store, root, keep, key, ownership, now)
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
-	packed, err := store.Stat(scheduledBackupStoreJoin(snapshots, name, key.fileName(scheduledBackupDatabaseName)))
+	packed, err := scheduledBackupPackedBytes(store, scheduledBackupStoreJoin(snapshots, name), key, services)
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}
 	return scheduledBackupOutcome{
-		Snapshot: name, ManifestSHA256: hex.EncodeToString(digest[:]), AddedBytes: added + packed.Size, Snapshots: kept,
+		Snapshot: name, ManifestSHA256: hex.EncodeToString(digest[:]), AddedBytes: kept.added + packed, Snapshots: snapshotsKept,
 		SealedEarlier: sealedEarlier,
 	}, nil
 }
@@ -229,27 +253,24 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 // (VACUUM INTO, which leaves writers working) and packs it into target,
 // sealed with a key.
 func writeScheduledBackupDatabase(ctx context.Context, app core.App, store scheduledBackupStore, target string, key *scheduledBackupKey) (scheduledBackupEntry, error) {
-	temporaryRoot := leafenTempDir(app.DataDir())
-	if err := os.MkdirAll(temporaryRoot, 0o700); err != nil {
-		return scheduledBackupEntry{}, err
-	}
-	copied := filepath.Join(temporaryRoot, "leafen-scheduled-backup-"+security.RandomString(12)+".db")
-	defer os.Remove(copied)
 	progress := backupProgressFrom(ctx)
-	progress.step(backupProgressStepDatabase, 0, 1)
-	// The read log's gathered records go in first (read_log_buffer.go).
-	flushReadLog(app)
-	if _, err := app.ConcurrentDB().NewQuery("VACUUM INTO {:path}").WithContext(ctx).Bind(dbx.Params{"path": copied}).Execute(); err != nil {
-		return scheduledBackupEntry{}, err
-	}
-	source, err := os.Open(copied)
+	progress.step(backupProgressStepDatabase, 0, 0)
+	entry, err := packScheduledBackupDataFile(ctx, app, store, target, key, datafiles.DocumentsFile, copyDocuments(app))
 	if err != nil {
 		return scheduledBackupEntry{}, err
 	}
-	defer source.Close()
-	if info, err := source.Stat(); err == nil {
-		progress.total(info.Size(), 0)
-	}
+	progress.done(0, 1)
+	entry.Path = datafiles.DocumentsFile
+	return entry, nil
+}
+
+// packScheduledBackupDataFile packs the file of the data set called name,
+// copied at one moment by copy, into target, sealed with a key
+// (datafiles.Pack).
+func packScheduledBackupDataFile(ctx context.Context, app core.App, store scheduledBackupStore, target string, key *scheduledBackupKey,
+	name string, copy func(context.Context, string) error) (scheduledBackupEntry, error) {
+	progress := backupProgressFrom(ctx)
+	counted := dataFileBytes(app.DataDir(), name)
 	output, err := store.Create(target)
 	if err != nil {
 		return scheduledBackupEntry{}, err
@@ -258,15 +279,15 @@ func writeScheduledBackupDatabase(ctx context.Context, app core.App, store sched
 	if err != nil {
 		return scheduledBackupEntry{}, errors.Join(err, output.Close())
 	}
-	hash := sha256.New()
-	packed := gzip.NewWriter(sealed)
-	bytes, copyErr := io.Copy(io.MultiWriter(packed, hash), progress.reader(source))
-	err = errors.Join(copyErr, packed.Close(), sealed.Close(), output.Close())
-	if err != nil {
+	digest, bytes, packErr := datafiles.Pack(ctx, copy, leafenTempDir(app.DataDir()), sealed, func(source io.Reader, size int64) io.Reader {
+		// Counted as it was before its copy, which is as large or smaller.
+		progress.total(size-counted, 0)
+		return progress.reader(source)
+	})
+	if err := errors.Join(packErr, sealed.Close(), output.Close()); err != nil {
 		return scheduledBackupEntry{}, err
 	}
-	progress.done(0, 1)
-	return scheduledBackupEntry{Path: "data.db", SHA256: hex.EncodeToString(hash.Sum(nil)), Bytes: bytes}, nil
+	return scheduledBackupEntry{SHA256: digest, Bytes: bytes}, nil
 }
 
 // readScheduledBackupManifest reads the list of a snapshot folder on the
@@ -306,7 +327,7 @@ func decodeScheduledBackupManifest(raw []byte, key *scheduledBackupKey) (schedul
 	}
 	manifest := scheduledBackupManifest{}
 	if err := json.Unmarshal(raw, &manifest); err != nil {
-		return scheduledBackupManifest{}, err
+		return scheduledBackupManifest{}, fmt.Errorf("%w: %w", errBackupListDamaged, err)
 	}
 	if isRetiredProductFormat(manifest.Format) {
 		return scheduledBackupManifest{}, errRetiredProductData
@@ -321,7 +342,7 @@ func decodeScheduledBackupManifest(raw []byte, key *scheduledBackupKey) (schedul
 			return scheduledBackupManifest{}, errors.New("the snapshot names a file it can't hold")
 		}
 	}
-	return manifest, nil
+	return manifest, checkScheduledBackupServices(manifest.Services)
 }
 
 // A file's place is inside the data folder: relative, with no step out and

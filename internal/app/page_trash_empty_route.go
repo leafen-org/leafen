@@ -36,12 +36,12 @@ func emptyWorkspaceTrash(
 		workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 		input := trashEmptyInput{}
 		if err := event.BindBody(&input); err != nil {
-			return pageTrashEmptyError(event, errTrashEmptyInvalid, "bind")
+			return pageTrashEmptyError(event, bodyRefusal(errTrashEmptyInvalid, "request to empty the trash", err), "bind")
 		}
 		input.RequestID = strings.TrimSpace(input.RequestID)
 		if workspaceID == "" || input.RequestID == "" ||
 			len([]rune(input.RequestID)) > maxPagePermanentDeleteRequestIDRunes {
-			return pageTrashEmptyError(event, errTrashEmptyInvalid, "validate")
+			return pageTrashEmptyError(event, refuse(errTrashEmptyInvalid, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, maxPagePermanentDeleteRequestIDRunes), queryPathProblem)), "validate")
 		}
 
 		// A key's call asks its person only for an emptying that would start
@@ -100,7 +100,7 @@ func pageTrashEmptyError(event *core.RequestEvent, err error, stage string) erro
 	switch {
 	case errors.Is(err, errTrashEmptyInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodeTrashEmptyInvalid, "Check the empty trash request."
+			errorCodeTrashEmptyInvalid, refusalMessage("Check the empty trash request.", refusalReason(err))
 	case errors.Is(err, errTrashEmptyRequestIDReused):
 		status, code, message = http.StatusConflict,
 			errorCodeTrashEmptyRequestIDReused, "This request ID was used for a different trash emptying."

@@ -1,5 +1,3 @@
-//go:build !ios && !android
-
 package app
 
 import (
@@ -25,6 +23,8 @@ import (
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/logtail"
 	"tailscale.com/tsnet"
+
+	"leafen.org/leafen/internal/mediadoor"
 )
 
 // The administrator's own Tailscale, built in: the
@@ -38,8 +38,6 @@ import (
 // allowing the public address) or can't be reached, the server doesn't turn
 // to a quick tunnel by itself: no third party the administrator didn't pick
 // carries its traffic.
-
-const tailscaleBuiltIn = true
 
 const (
 	tailscaleCheckEvery = 2 * time.Second
@@ -112,7 +110,7 @@ func (tunnel *serverTunnel) runTailscale(ctx context.Context) tunnelFailure {
 	}
 	certificates := &tailscaleCertificates{client: client, notes: notes}
 	listener, err := listenTailscaleAddress(node,
-		tsnet.FunnelTLSConfig(&tls.Config{GetCertificate: certificates.get, NextProtos: []string{"h2", "http/1.1"}, MinVersion: tls.VersionTLS12}))
+		tsnet.FunnelTLSConfig(&tls.Config{GetCertificate: certificates.get, NextProtos: []string{"h2", "http/1.1", mediadoor.TURN}, MinVersion: tls.VersionTLS12}))
 	if err != nil {
 		return failedTunnel(tunnelFailurePublicAddress, "Tailscale's public address didn't open: "+err.Error())
 	}
@@ -128,8 +126,8 @@ func (tunnel *serverTunnel) runTailscale(ctx context.Context) tunnelFailure {
 	fail := func(reason tunnelFailure) { endedOnce.Do(func() { ended = reason; cancel() }) }
 	// The first certificate is fetched while the address opens; the first
 	// visitor's handshake would wait for it anyway.
-	go tunnel.fetchFirstTailscaleCertificate(ctx, certificates, address)
-	go tunnel.watchTailscaleCertificates(ctx, certificates, address, fail)
+	go tunnel.tailscaleBeside("Tailscale first certificate", fail, func() { tunnel.fetchFirstTailscaleCertificate(ctx, certificates, address) })
+	go tunnel.tailscaleBeside("Tailscale certificate watch", fail, func() { tunnel.watchTailscaleCertificates(ctx, certificates, address, fail) })
 	server := &http.Server{Handler: tailscaleProxy(local), ReadHeaderTimeout: 30 * time.Second,
 		ConnContext: func(ctx context.Context, conn net.Conn) context.Context {
 			if source := tailscaleConnSource(conn); source != "" {
@@ -137,6 +135,7 @@ func (tunnel *serverTunnel) runTailscale(ctx context.Context) tunnelFailure {
 			}
 			return ctx
 		}}
+	mediadoor.Secured(server)
 	go func() {
 		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			fail(failedTunnel(tunnelFailurePublicAddress, "Tailscale's public address stopped: "+err.Error()))
@@ -184,7 +183,7 @@ func (tunnel *serverTunnel) runTailscale(ctx context.Context) tunnelFailure {
 // neither is known — a far end outside those
 // addresses too, as one a subnet router passes on: then from outside.
 func tailscaleConnSource(conn net.Conn) string {
-	secured, ok := conn.(*tls.Conn)
+	secured, ok := mediadoor.Came(conn).(*tls.Conn)
 	if !ok {
 		return ""
 	}
@@ -217,7 +216,12 @@ var (
 // each request reaches the server with the address it came from
 // (tailscaleConnSource), judged as any other's.
 func listenTailscaleAddress(node *tsnet.Server, options ...tsnet.FunnelOption) (net.Listener, error) {
-	return node.ListenFunnel("tcp", ":443", options...)
+	listener, err := node.ListenFunnel("tcp", ":443", options...)
+	if err != nil {
+		return nil, err
+	}
+	// A call's sound and pictures come by the same address (mediadoor).
+	return mediadoor.Split(listener), nil
 }
 
 // waitTailscaleRunning waits until the device is signed in, showing where the administrator
@@ -339,7 +343,7 @@ func (certificates *tailscaleCertificates) noteHeld(ctx context.Context, address
 // served yet is its own — and otherwise closes the public address and tells
 // the administrators.
 func (tunnel *serverTunnel) watchTailscaleCertificates(ctx context.Context, certificates *tailscaleCertificates, address string, fail func(tunnelFailure)) {
-	go func() {
+	go tunnel.tailscaleBeside("Tailscale certificate notes", fail, func() {
 		for {
 			select {
 			case <-ctx.Done():
@@ -348,7 +352,7 @@ func (tunnel *serverTunnel) watchTailscaleCertificates(ctx context.Context, cert
 				certificates.noteHeld(ctx, address)
 			}
 		}
-	}()
+	})
 	for ctx.Err() == nil {
 		var found *addressCertificateAlert
 		watchAddressCertificates(ctx, certificates.notes, address, func(alert *addressCertificateAlert) { found = alert })
@@ -436,7 +440,7 @@ func (tunnel *serverTunnel) serveForwardingTailscale(ctx context.Context, handle
 	}
 	opened := make(chan funnelOpened, 1)
 	go func() {
-		listener, err := listenTailscaleAddress(node)
+		listener, err := tunnel.listenTailscaleBeside(node)
 		opened <- funnelOpened{listener, err}
 	}()
 	var listener net.Listener

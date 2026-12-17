@@ -145,7 +145,8 @@
   "documentList": {
     "partial": {
       "length": "Prehľadáva sa iba začiatok — zvyšok presahuje dĺžku, ktorú vyhľadávanie pokrýva",
-      "size": "Obsah sa nedá prehľadať — súbor je väčší ako 64 MB"
+      "size": "Obsah sa nedá prehľadať — súbor je väčší ako 64 MB",
+      "unread": "Obsah nie je možné vyhľadať — súbor sa nepodarilo prečítať"
     },
     "table": "Dokumenty",
     "columns": {

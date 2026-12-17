@@ -4,6 +4,7 @@ import { useEdgeFade } from "@/lib/edgeFade";
 import { DotsHorizontal, Settings } from "@/icons/leafen";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 import type { GraphProperty } from "@/contentGraph";
 import { PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import type { DashboardFilterSource } from "./dashboardFilterSources";
@@ -54,7 +55,7 @@ export function DashboardFilterPropertyPicker({ sources, exclude = [], sheet = f
   const inputRef = useRef<HTMLInputElement>(null), listRef = useRef<HTMLDivElement>(null), popoverRef = useRef<HTMLDivElement>(null);
   const query = search.trim().toLocaleLowerCase();
   const groups = useMemo(() => sources.flatMap(({ source, name, properties, views }) => {
-    const found = properties.filter(({ id, name }) => !exclude.includes(id) && (!query || name.toLocaleLowerCase().includes(query)));
+    const found = properties.filter(({ id, name }) => !exclude.includes(id) && lettersInOrder(name, query));
     if (!found.length) return [];
     const whole = Boolean(query) || opened.has(source.id) || found.length <= SHOWN;
     const rows: Row[] = (whole ? found : found.slice(0, SHOWN)).map((property) => ({ key: property.id, label: property.name, property }));

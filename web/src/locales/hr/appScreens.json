@@ -56,11 +56,24 @@
       "no-such-request": "nema takvog zahtjeva",
       "only-its-approver-decides-it": "odlučuje samo osoba koja ga odobrava",
       "it-was-already-decided": "već je odlučeno"
-    }
+    },
+    "showMore": "Prikaži više",
+    "seeDecided": "Pogledaj odlučene zahtjeve u bazi podataka „Zahtjevi za odobrenje“."
   },
   "mail": {
     "title": "Pošta",
     "inbox": "Pristigla pošta",
+    "folder": "Mapa",
+    "folders": {
+      "flagged": "Zvjezdice",
+      "important": "Važno",
+      "sent": "Poslano",
+      "drafts": "Skice",
+      "all": "Sva pošta",
+      "archive": "Arhiva",
+      "junk": "Spam",
+      "trash": "Smeće"
+    },
     "compose": "Nova poruka",
     "refresh": "Osvježi",
     "account": "Promijeni račun",
@@ -88,24 +101,30 @@
     "subject": "Predmet",
     "body": "Poruka",
     "from": "Od",
+    "toWho": "Za: {{names}}",
     "toLine": "Za",
     "ccLine": "Cc",
     "noSubject": "(bez predmeta)",
     "empty": "Vaš pretinac je prazan.",
+    "emptyFolder": "Nema pošte u ovoj mapi.",
     "pick": "Odaberite poruku za čitanje.",
-    "tooLong": "Ova poruka prelazi {{limit}} KB koliko ova aplikacija šalje odjednom. Skratite je ili je pošaljite u dijelovima.",
+    "tooLong": "Ova poruka prelazi {{limit}} KB, koliko ovaj dodatak šalje odjednom. Skratite je ili je pošaljite u dijelovima.",
     "nearlyLong": "Ova poruka ima {{kb}} KB i blizu je {{limit}} KB koliko ova aplikacija šalje odjednom.",
     "loading": "Učitavanje…",
     "sent": "Poslano.",
+    "notKept": "Nije moguće sačuvati kopiju u mapu Poslano.",
     "sending": "Slanje…",
     "attachments": "Privici",
     "truncated": "Poruka je velika; prikazan je samo njezin početak.",
     "total_one": "Najnovija od {{count}} poruke",
     "total_few": "Najnovija od {{count}} poruke",
     "total_other": "Najnovija od {{count}} poruka",
+    "unopenable_one": "{{count}} mapa ne može se otvoriti ovdje zbog naziva — preimenujte je u programu za e-poštu da biste je vidjeli",
+    "unopenable_few": "{{count}} mape ne mogu se otvoriti ovdje zbog naziva — preimenujte ih u programu za e-poštu da biste ih vidjeli",
+    "unopenable_other": "{{count}} mapa ne mogu se otvoriti ovdje zbog naziva — preimenujte ih u programu za e-poštu da biste ih vidjeli",
     "unread": "Nepročitano",
     "attachment": "Ima privitke",
-    "off": "Možete se povezati kad administrator u postavkama aplikacije uključi „Dopusti ljudima da ovoj aplikaciji daju podatke svojeg računa“.",
+    "off": "Možete se povezati nakon što administrator uključi „Dopusti ljudima da ovom dodatku daju svoje vjerodajnice” u postavkama dodatka.",
     "connectTitle": "Poslovna pošta",
     "connectLead": "Upišite svoj račun na poslužitelju pošte organizacije u Leafenov prozor: Leafen ga pohranjuje šifrirano i koristi samo za čitanje i slanje vaše pošte. Ova ga aplikacija nikad ne vidi.",
     "connect": "Poveži poštanski račun",
@@ -117,7 +136,8 @@
       "server": "Poslužitelj pošte odgovorio je neočekivano. Pokušajte ponovno za trenutak.",
       "input": "Provjerite primatelje i predmet.",
       "recipients": "Poslužitelj pošte nije prihvatio primatelja. Provjerite adrese ili pošaljite u dijelovima ako poslužitelj ograničava broj ljudi koje jedna poruka dosegne.",
-      "declined": "Nije poslano."
+      "declined": "Nije poslano.",
+      "folder": "Ovu mapu nije moguće otvoriti — možda je preimenovana ili uklonjena. Umjesto nje prikazuje se pristigla pošta."
     }
   },
   "vault": {
@@ -151,7 +171,7 @@
     "resetWarning": "Sve se u trezoru briše zauvijek. Upotrijebite ovo samo ako ste zaboravili glavnu lozinku.",
     "resetConfirm": "Izbrišite",
     "keep": "Zadržite",
-    "footnote": "Ako se Bitwardenove aplikacije ne mogu povezati, u odjeljku Administracija poslužitelja → Katalog aplikacija → Upotreba trezora mora biti uključeno „Otvori bez prijave”. To može uključiti administrator poslužitelja.",
+    "footnote": "Ako se Bitwardenove aplikacije ne mogu povezati, u odjeljku Administracija servera → Aplikacije → Instalirano → Upotreba trezora mora biti uključena opcija „Otvaranje bez prijave”. To može uključiti administrator servera.",
     "loading": "Učitavanje…",
     "noOrganization": "Trezor se upotrebljava unutar organizacije; otvorite ga iz jednog od njezinih radnih prostora.",
     "shared": "Dijeljeni trezori",
@@ -207,7 +227,7 @@
       "that-email-has-a-vault-here-choose-another": "ta adresa e-pošte ovdje već ima trezor; odaberite drugu",
       "that-email-is-someone-else-s-in-leafen-use-your": "ta adresa e-pošte pripada nekom drugom u Leafenu; upotrijebite svoju",
       "you-have-no-vault-here": "ovdje nemate trezor",
-      "open-the-vault-app-in-an-organization": "otvorite aplikaciju Trezor u organizaciji",
+      "open-the-vault-app-in-an-organization": "otvorite dodatak Vault u organizaciji",
       "only-the-organization-s-owners-and-people-admins": "samo vlasnici organizacije i administratori članova vide njezine zajedničke trezore",
       "make-your-vault-from-your-bitwarden-app-first": "najprije izradite trezor u aplikaciji Bitwarden",
       "that-shared-vault-isn-t-here": "taj zajednički trezor nije ovdje",
@@ -217,14 +237,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "previše je ljudi za uskladiti dok netko čeka; uskladit će ih zakazani zadatak",
       "the-organization-s-groups-couldn-t-be-read": "nije bilo moguće učitati grupe organizacije",
       "the-groups-people-couldn-t-be-read": "nije bilo moguće učitati članove grupa",
-      "the-app-s-people-couldn-t-be-read": "nije bilo moguće učitati članove aplikacije"
+      "the-app-s-people-couldn-t-be-read": "osobe dodatka nije bilo moguće pročitati"
     }
   },
   "web-clip": {
     "title": "Web isječci",
     "lead": "Web stranice koje pošalje vaš isječnik spremaju se kao stranice u vašoj bazi Web isječaka. Ako istu adresu pošaljete još jednom, nastaje nova stranica.",
     "connect": "Poveži isječnik",
-    "stepPassword": "Izradite lozinku za ovu aplikaciju u odjeljku „Lozinke aplikacija” na Leafenovoj stranici „Aplikacije”.",
+    "stepPassword": "Napravite lozinku za ovaj dodatak u odjeljku „Lozinke aplikacija” na stranici „Dodaci stranice” u Leafenu.",
     "openApps": "Izradi lozinku aplikacije",
     "stepAddress": "Unesite ovo kao webhook adresu isječnika.",
     "stepHeader": "Dodajte to kao zaglavlje Authorization, s izrađenom lozinkom na mjestu <lozinka aplikacije>.",
@@ -320,7 +340,7 @@
     "obsidianSteps": {
       "item1": "Instalirajte Remotely Save iz Obsidianovih dodataka zajednice i odaberite WebDAV kao udaljenu uslugu.",
       "item2": "Unesite donju adresu kao adresu poslužitelja, aplikacijsku lozinku kao korisničko ime i lozinku, tip autentifikacije basic i dubinu „podržava samo dubinu 1“.",
-      "item3": "Provjerite vezu i sinkronizirajte: u „Moje datoteke“ pojavit će se mapa nazvana po trezoru. Agenti pronalaze i čitaju njezine bilješke alatima ove aplikacije."
+      "item3": "Provjerite vezu i sinkronizirajte: u „Moje datoteke” pojavit će se mapa nazvana po spremištu. Agenti pronalaze i čitaju njegove bilješke pomoću alata ovog dodatka."
     },
     "rcloneTitle": "rclone",
     "rclone": "Postavite vendor WebDAV udaljenog spremišta na rclone. Leafen čuva vremena datoteka pa sinkronizacija premješta samo promijenjene datoteke."
@@ -396,7 +416,9 @@
     "markdownLead": "Za Obsidianov vault spakirajte mapu vaulta u ZIP i odaberite je. Iz drugih alata izvezite bilješke kao Markdown (Bear: Izvezi bilješke › Markdown ili TextBundle; Joplin: Izvezi › MD; Craft: Izvezi › Markdown; Roam: Izvezi sve › Markdown), spakirajte mapu u ZIP i odaberite je.",
     "markdownReading": "Čitanje bilješki… {{done}} od {{total}}",
     "markdownAgain": "Ovaj je izvoz već prije premješten ovamo: uvozi se samo ono što se od tada promijenilo.",
+    "obsidianAgain": "Ovo je spremište već prije premješteno ovamo: dolazi samo ono što se od tada promijenilo.",
     "noMarkdown": "U ovom ZIP-u nema Markdown bilješki (.md).",
+    "vaultNoNotes": "U njemu nema bilješki.",
     "lossSameName": "Bilješke s istim nazivom",
     "lossSameNameWhy": "[[Poveznice]] vode na najbližu",
     "lossFrontMatter": "Uvodni podaci",
@@ -422,6 +444,19 @@
     "lossExcalidraw": "Excalidraw crteži",
     "lossExcalidrawWhy": "Ostaju datoteke",
     "lossRoamRefWhy": "Nije premješteno",
+    "lossDriveUnread": "Datoteke koje disk nije mogao pročitati",
+    "lossDriveUnreadMore_one": "{{names}} i još {{count}}",
+    "lossDriveUnreadMore_few": "{{names}} i još {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} i još {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[link]] vodi do najbliže bilješke",
+      "lossFrontMatterWhy": "Zadržano kao tablica na vrhu stranice, a ne kao svojstva",
+      "lossQuery": "Upiti za Dataview i Tasks",
+      "lossFoldWhy": "Pozivi dolaze otvoreni",
+      "lossAnchor": "Poveznice na naslov ili blok",
+      "lossBrokenLink": "Poveznice na bilješke ili datoteke koje nisu u spremištu",
+      "lossTagsWhy": "Zadržano kao tekst, a ne kao višestruki odabir"
+    },
     "siyuanPick": "Prenesite SiYuan bilježnice (.zip)",
     "siyuanLead": "Arhivirajte mapu data radnog prostora u ZIP (SiYuan › Postavke › O programu pokazuje gdje se nalazi) ili u bilježnici odaberite Izvoz › SiYuan .sy.zip. Svaka bilježnica postaje stranica s dokumentima ispod nje.",
     "siyuanReading": "Čitanje dokumenata… {{done}} od {{total}}",
@@ -460,7 +495,7 @@
     "disconnect": "Prekinite vezu",
     "connected": "Povezano s vašom e-poštom i API tokenom.",
     "notConnected": "Povežite račun svojom e-poštom i API tokenom.",
-    "credentialsOff": "Administrator najprije mora omogućiti povezivanje računa s ovom aplikacijom (postavke ove aplikacije u Administracija poslužitelja → Katalog aplikacija).",
+    "credentialsOff": "Administrator najprije mora dopustiti povezivanje računa s ovim dodatkom (postavke dodatka u Administracija poslužitelja → Aplikacije → Instalirano).",
     "credentialsMissing": "Najprije poveži svoj Confluence račun.",
     "load": "Prikaži prostore",
     "loadingSpaces": "Čitam prostore web-mjesta…",
@@ -498,6 +533,7 @@
     "noIndex": "Ovo nije Confluence HTML izvoz: nema index.html.",
     "notZip": "Ova datoteka nije ZIP.",
     "failed": "Nije moguće pročitati izvoz: {{reason}}",
+    "vaultFailed": "Nije moguće pročitati spremište: {{reason}}",
     "again": "Već je prije premješteno ovamo: uvozi se samo ono što se od tada promijenilo.",
     "space": "Confluence prostor",
     "expand": "Proširi",
@@ -580,7 +616,7 @@
   },
   "team-quiz": {
     "title": "Timski kviz",
-    "lead": "Igrajte se s pitanjima koja vaš tim dodaje u “Kvizna pitanja” u radnom prostoru aplikacije.",
+    "lead": "Igrajte kviz s pitanjima koja vaš tim dodaje u „Pitanja kviza” u radnom prostoru dodatka.",
     "example": "Primjer",
     "table": "Stol {{n}}",
     "name": "Ime",
@@ -599,7 +635,7 @@
     "points_few": "{{count}} boda",
     "points_other": "{{count}} bodova",
     "invite": "Link za goste",
-    "inviteFail": "Administrator najprije mora uključiti goste za ovu aplikaciju.",
+    "inviteFail": "Administrator najprije mora uključiti goste za ovaj dodatak.",
     "noQuestions": "Još nema pitanja: dodajte pitanja s četiri odgovora i brojem točnog odgovora u „Kviz pitanja“.",
     "lost": "Veza je prekinuta. Sjednite ponovno.",
     "guest": "Gost",
@@ -634,7 +670,15 @@
     "downloadFailed": "Nije moguće preuzeti",
     "openElsewhere": "Druge se datoteke otvaraju sa svojih stranica: ovaj prozor uređuje samo datoteku koju ste ovdje otvorili.",
     "newElsewhere": "Novi se dokumenti stvaraju u Leafenovoj Biblioteci → Dokumenti, pomoću „Novi dokument”: ovaj prozor uređuje samo datoteku koju ste ovdje otvorili.",
-    "exportElsewhere": "Druge formate nije moguće izvesti odavde. Preuzmite datoteku sa stranice ili je ispišite da biste je sačuvali kao PDF."
+    "exportElsewhere": "Druge formate nije moguće izvesti odavde. Preuzmite datoteku sa stranice ili je ispišite da biste je sačuvali kao PDF.",
+    "keepTitle": "Oblikovanje na dijelu ćelije neće se sačuvati",
+    "keepBody": "U ovoj datoteci neke ćelije imaju oblikovanje samo na dijelu teksta, primjerice podebljane, podcrtane ili obojene riječi. Ovaj uređivač to ne može zadržati: spremanjem ovdje taj tekst dobiva oblikovanje same ćelije.",
+    "keepBodyCells": "Promijenili ste ćelije u kojima je tekst imao oblikovanje samo na dijelu svog teksta, primjerice podebljane, podcrtane ili obojene riječi ({{cells}}). Ovaj uređivač ne može zadržati to oblikovanje: spremanjem tekst tih ćelija dobiva oblikovanje same ćelije. Svaka druga ćelija zadržava svoje oblikovanje.",
+    "keepCopy": "Spremi kao kopiju",
+    "keepCopyHint": "Izvornik ostaje takav kakav jest; vaše promjene idu u novu datoteku odmah ispod njega.",
+    "keepOriginal": "Spremi preko izvornika",
+    "keepOriginalHint": "To se oblikovanje gubi. Datoteka kakva je sada ostaje u povijesti verzija.",
+    "keepCancel": "Ne spremajte"
   },
   "outsideAddress": {
     "administrator": "Uključite Tailscale (besplatna javna adresa) u Administracija poslužitelja → Pristup izvana: Leafen dobiva https adresu, a ova se mijenja u nju.",
@@ -649,5 +693,17 @@
       "hangul": "Datoteka je oštećena ili nije Hangul dokument."
     },
     "next": "Preuzmite datoteku da biste je otvorili u drugoj aplikaciji."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Podaci ovog dodatka još nisu spremni.",
+      "no_column": "Podaci ovog dodatka nemaju stupac koji dodatak traži.",
+      "no_option": "Podaci ovog dodatka nemaju opciju koju dodatak traži.",
+      "closed": "Veza s Leafenom je zatvorena.",
+      "no_answer": "Leafen nije odgovorio."
+    },
+    "other": "To nije bilo moguće izvesti.",
+    "next": "Pokušajte ponovno. Ako se to ponavlja, obratite se administratoru poslužitelja.",
+    "again": "Pokušajte ponovno"
   }
 }

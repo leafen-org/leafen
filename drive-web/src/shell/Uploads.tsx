@@ -1,0 +1,121 @@
+// The uploads panel over the page's foot, as the original's: how many are
+// going up, how long is left and a way to stop them all; a line for each, the
+// last batch first and each batch in the order it was chosen — a folder one
+// line, with how many of the items in it are there.
+import { useEffect, useRef, useState } from "react";
+import { kindOf, shownKind } from "../format";
+import { t } from "../i18n";
+import { Icon, KindIcon } from "../icons";
+import { folderPath, go } from "../router";
+import { useDrive } from "../state";
+import { cancelUploads, clearUploads, keepApart, useUploads, type Upload } from "../files/uploads";
+
+export function Uploads() {
+  const uploads = useUploads();
+  const [small, setSmall] = useState(false);
+  const running = uploads.filter((item) => item.state === "running");
+  const failed = uploads.filter((item) => item.state === "failed");
+  const left = useTimeLeft(running);
+  if (!uploads.length) return null;
+  const done = uploads.filter((item) => item.state === "done").length;
+  // As the original's: "항목 1개 업로드 중" for one, "2개 항목 업로드 중" for more.
+  const title = running.length === 1 ? t("upload.title.runningOne") : running.length ? t("upload.title.running", { count: running.length }) : failed.length ? t("upload.title.failed", { count: failed.length }) : t("upload.title.done", { count: done });
+  const again = failed.filter((item) => item.again);
+  // Why they failed is said over them when it is one thing, and by each on its own line.
+  const why = new Set(failed.map((item) => item.error || t("upload.someFailed")));
+  return (
+    <section className="uploads" aria-label={title} role="dialog">
+      <div className="uploads-head">
+        <span className="grow">{title}</span>
+        <button className="icon-button small on-dark" aria-label={small ? t("upload.maximize") : t("upload.minimize")} onClick={() => setSmall(!small)}>
+          <Icon name={small ? "up" : "down"} size={18} />
+        </button>
+        <button className="icon-button small on-dark" aria-label={t("upload.close")} onClick={clearUploads}>
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      {!small && (running.length > 0 || again.length > 0) && (
+        <div className="uploads-strip">
+          <span className="grow">{running.length ? left : why.size === 1 ? [...why][0] : t("upload.someFailed")}</span>
+          {running.length > 0 ? (
+            <button className="text-button" aria-label={t("upload.cancelAll")} onClick={cancelUploads}>
+              {t("dialog.cancel")}
+            </button>
+          ) : (
+            <button className="text-button" onClick={() => again.forEach((item) => item.again?.())}>
+              {t("upload.retryAll")}
+            </button>
+          )}
+        </div>
+      )}
+      {!small && (
+        <div className="uploads-list">
+          {uploads.map((item) => (
+            <Line key={item.id} item={item} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Line({ item }: { item: Upload }) {
+  const { about, refresh, fail } = useDrive();
+  const there = () => go(folderPath(item.folder ? (item.file?.id ?? about.rootFolderId) : (item.file?.parents?.[0] ?? about.rootFolderId), about.rootFolderId));
+  const part = item.size ? item.sent / item.size : item.folder?.total ? item.folder.landed / item.folder.total : 0;
+  return (
+    <div className={`upload-row ${item.state}`} role="group" aria-label={item.name}>
+      <KindIcon kind={item.folder ? "folder" : item.file ? shownKind(item.file) : kindOf("")} />
+      <span className="file-name">{item.name}</span>
+      {item.folder && <span className="upload-count">{t("upload.count", { landed: item.folder.landed, total: item.folder.total })}</span>}
+      {item.version && <span className="upload-count">{t("upload.version", { number: item.version })}</span>}
+      <span className="grow" />
+      {item.state === "running" && (
+        <button className="icon-button small upload-ring" style={{ ["--sent" as string]: `${Math.round(part * 100)}%` }} aria-label={t("upload.cancel")} onClick={item.cancel}>
+          <Icon name="close" size={14} />
+        </button>
+      )}
+      {item.state === "done" && item.version && (
+        <button className="icon-button small upload-apart" aria-label={t("upload.keepApart")} title={t("upload.keepApart")} onClick={() => void keepApart(item).then(refresh, fail)}>
+          <Icon name="copy" size={18} />
+        </button>
+      )}
+      {item.state === "done" && (
+        <button className="icon-button small ok" aria-label={t(item.folder ? "upload.showFolder" : "upload.showLocation")} title={t(item.folder ? "upload.showFolder" : "upload.showLocation")} onClick={there}>
+          <Icon name="check" size={18} />
+        </button>
+      )}
+      {(item.state === "failed" || item.state === "cancelled") && (
+        <span className="error-text" title={item.error}>
+          {t(item.state === "failed" ? "upload.failed" : "upload.cancelled")}
+        </span>
+      )}
+      {item.again && item.state === "failed" && (
+        <button className="icon-button small" aria-label={t("upload.retry")} title={t("upload.retry")} onClick={item.again}>
+          <Icon name="reopen" size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** How long is left of what is going up, by how fast it has been since it began. */
+function useTimeLeft(running: Upload[]): string {
+  const began = useRef<{ at: number; sent: number } | null>(null);
+  const [, tick] = useState(0);
+  const sent = running.reduce((sum, item) => sum + item.sent, 0);
+  const size = running.reduce((sum, item) => sum + item.size, 0);
+  const any = running.length > 0;
+  useEffect(() => {
+    began.current = any ? { at: Date.now(), sent: 0 } : null;
+    if (!any) return;
+    const timer = window.setInterval(() => tick((count) => count + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [any]);
+  const since = began.current;
+  if (!since || sent <= since.sent) return t("upload.starting");
+  const minutes = ((size - sent) * (Date.now() - since.at)) / (sent - since.sent) / 60000;
+  if (minutes < 1) return t("upload.leftLess");
+  if (minutes < 60) return t("upload.leftMinutes", { count: Math.ceil(minutes) });
+  return t("upload.leftHours", { count: Math.ceil(minutes / 60) });
+}

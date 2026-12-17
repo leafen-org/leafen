@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { UsableApp, UsableAppFileOpener } from "@/appPlatformWire.generated";
+import type { UsableAppFileOpener } from "@/appPlatformWire.generated";
 import { request } from "@/apiTransport";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { X } from "@/icons/leafen";
@@ -15,12 +15,17 @@ import { followVisualViewport } from "@/lib/visualViewportPlace";
 import type { Session } from "@/types";
 import { appFilePlacePath, type AppFileConflict, type AppFileConflictChoice, type AppFileEdits, type AppFileSaveTarget } from "./appFileSave";
 import { AppPlaceFrame } from "./AppPlaceFrame";
+import { ServiceFileFrame } from "./ServiceFileFrame";
+import type { FileOpenerApp } from "./serviceFileOpeners";
 import { announceAppFileSaved } from "./appFileOpening";
 import { confirmAction } from "../ConfirmActionDialog";
 import styles from "./AppFileOpener.module.css";
-import { PreviewDownloadMark } from "./previewHeadMarks";
+import { PreviewDownloadMark, PreviewDriveCopyMark } from "./previewHeadMarks";
+import { useServiceAnswers } from "@/lib/serverServices";
+import { saveFileCopyToDrive } from "@/lib/driveCopy";
 import { appBridgeRefusal } from "./appFrameBridge";
 import { useNoteUnderHead } from "./useNoteUnderHead";
+import { useHeadRoom } from "./useHeadRoom";
 import { askBeforeScreenGoes } from "@/lib/screenLeaveAsks";
 
 // A file opened with an app — a block's file, or one of a database page's
@@ -56,14 +61,15 @@ function pageAreaLeft() {
  * app once, as the page's organization has it when the person has it in more
  * than one.
  */
-export function fileOpenersFor(apps: readonly UsableApp[], name: string, contentType: string, organizationId?: string) {
+export function fileOpenersFor(apps: readonly FileOpenerApp[], name: string, contentType: string, organizationId?: string) {
   const extension = /\.[^./]+$/u.exec(name.toLowerCase())?.[0] ?? "";
   const type = contentType.split(";")[0].trim().toLowerCase();
-  const found = new Map<string, { app: UsableApp; opener: UsableAppFileOpener }>();
+  const found = new Map<string, { app: FileOpenerApp; opener: UsableAppFileOpener }>();
   for (const app of apps) {
     for (const opener of app.fileOpeners ?? []) {
       if (!opener.types.some((kind) => kind === extension || kind === type)) continue;
-      const key = `${app.installId}:${opener.key}`;
+      // A service's opener names its service in place of an install.
+      const key = `${app.service ? `service:${app.service.name}` : app.installId}:${opener.key}`;
       if (!found.has(key) || app.tenancyKey === `org:${organizationId}`) found.set(key, { app, opener });
     }
   }
@@ -72,7 +78,8 @@ export function fileOpenersFor(apps: readonly UsableApp[], name: string, content
 
 export function AppFileOpener({ session, app, opener, file, canEditNow = true, lockedNow = false, onClose }: {
   session: Session;
-  app: UsableApp;
+  /** An installed app, or a service's opener (serviceFileOpeners.ts). */
+  app: FileOpenerApp;
   opener: UsableAppFileOpener;
   file: AppOpenedFile;
   /** Whether the page can still be edited by the person; when it no longer can, saving stops and the window says so. */
@@ -275,6 +282,16 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
     const resolver = createFileDownloadCapabilityResolver(() => api.managedFileCapability(session, shown.fileId));
     try { triggerBrowserURLDownload((await resolver.resolve()).url, shown.name); } catch { /* the row's download stays */ } finally { resolver.clear(); }
   };
+  // The file in view as saved last, copied into the person's own drive while the server's drive answers.
+  const driveAnswers = useServiceAnswers("drive");
+  // A head short of room shows its mark alone, then none of it (useHeadRoom).
+  const copyRoom = useHeadRoom(head, driveAnswers);
+  const saveCopyToDrive = () => { saveFileCopyToDrive({ session, fileId: shown.fileId, name: shown.name }); };
+  // A screen that edits the file learns the person's display name, and only that, for what they write
+  // in it — the name an editor records new comments and tracked changes under, as a desktop editor
+  // does. It goes nowhere but into the document the person saves, which keeps the screen's reach to the
+  // file opened; a person without a name gives none.
+  const author = edits ? session.user.name.trim() : "";
   const someone = (who: string | undefined) => who || t("appPlace.someone");
   // Who else has it open is read whole: under the head when the head can't hold it beside its buttons.
   const othersText = !others.length ? "" : others.length === 1 ? t("appPlace.fileAlsoOpen", { name: someone(others[0]) })
@@ -287,10 +304,15 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
           {/* The head names nothing; the window's label does. */}
           <span className={styles.spacer} />
           {othersText && !othersUnder ? <span ref={othersLine} className={styles.others} data-app-file-others>{othersText}</span> : null}
-          <span className={styles.mark}>{name} · {t("appPlace.mark")}</span>
-          {/* The file preview's head: "다운로드하기" and "페이지에 추가" before close. */}
+          {/* An app is named a page plugin; a service's editor, the service's own, by its name alone. */}
+          <span className={styles.mark}>{app.service ? name : `${name} · ${t("appPlace.mark")}`}</span>
+          {app.service?.alpha ? <span className={styles.alpha} title={t("appPlace.alphaHint")} data-app-file-alpha>{t("appPlace.alpha")}</span> : null}
+          {/* The file preview's head: "다운로드하기", "Drive에 사본 저장" while the drive answers, and "페이지에 추가" before close. */}
           <button type="button" className={styles.download} onClick={() => void downloadShown()} data-app-file-download>
             <PreviewDownloadMark />{t("blockItem:file.previewDownload")}</button>
+          {driveAnswers && copyRoom < 2 ? <button type="button" className={styles.download} onClick={saveCopyToDrive} data-app-file-drive-copy
+            aria-label={copyRoom ? t("blockItem:file.saveCopyToDrive") : undefined} title={copyRoom ? t("blockItem:file.saveCopyToDrive") : undefined}>
+            <PreviewDriveCopyMark />{copyRoom ? null : t("blockItem:file.saveCopyToDrive")}</button> : null}
           {/* A files property's file stays where it is: "페이지에 추가" adds a block's. */}
           {shown.blockId ? <AddFileToPageButton pageId={shown.pageId} blockId={shown.blockId} workspaceId={shown.workspaceId}
             onLeave={async () => { if (!await mayClose()) return false; setLeaving(true); return true; }}
@@ -309,10 +331,15 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
           {notSaved ? <button type="button" className={styles.download} onClick={downloadNotSaved} data-app-file-download-edits>
             <PreviewDownloadMark />{t("appPlace.downloadEdits")}</button> : null}
         </p> : null}
-        <AppPlaceFrame key={generation} session={session} usable={app} place="fileOpener"
+        {/* The screen gets the file in view; one that saves it may keep a save as a copy beside it (saveFile's copy). */}
+        {app.service ? <ServiceFileFrame key={generation} session={session} service={app.service.name} screen={app.service.screen} slug={app.slug} title={name}
+          style={{ flex: "1 1 auto", minHeight: 0, width: "100%", border: 0 }} fileId={() => held.current}
+          context={() => ({ file: { ...shown, ...(edits ? { canSaveCopy: true } : {}), ...(author ? { author: { name: author } } : {}) } })}
+          port={port} fileSave={fileSave} extra={extra} onShown={giveFrameFocus} /> : <AppPlaceFrame key={generation} session={session} usable={app} place="fileOpener"
           opens={shown.propertyId ? { surface: "fileOpener", opener: opener.key, pageId: shown.pageId, fileProperty: shown.propertyId, fileId: shown.fileId }
             : { surface: "fileOpener", opener: opener.key, pageId: shown.pageId, fileBlockId: shown.blockId }} title={name} style={{ flex: "1 1 auto", minHeight: 0, width: "100%", border: 0 }}
-          context={() => ({ file: { ...shown } })} port={port} fileSave={fileSave} extra={extra} onShown={giveFrameFocus} />
+          context={() => ({ file: { ...shown, ...(edits ? { canSaveCopy: true } : {}), ...(author ? { author: { name: author } } : {}) } })}
+          port={port} fileSave={fileSave} extra={extra} onShown={giveFrameFocus} />}
         {conflict ? <div ref={conflictBox} className={styles.conflict} role="alertdialog" aria-modal="true" aria-labelledby="app-file-conflict-title"
           tabIndex={-1} data-app-file-conflict>
           <div className={styles.conflictBox}>

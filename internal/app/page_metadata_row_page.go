@@ -59,9 +59,10 @@ func updateRowPageMetadata(event *core.RequestEvent, rooms workspaceRoomInvalida
 		return false, nil
 	}
 	userID := user.Id
-	// With the row's revision, what differs from the row as it is goes on to
-	// its row's routes; what asks none of them, as without it, is the look's.
-	if input.ExpectedAuthorityRevision > 0 {
+	// With the row's revision, or kept on a device since the page was none
+	// (madeMsAgo), what differs from the row as it is goes on to its row's
+	// routes; what asks none of them, as without it, is the look's.
+	if input.ExpectedAuthorityRevision > 0 || input.MadeMsAgo != nil {
 		if changed, err := changeRowPageOnItsRoutes(event, userID, page, input, sent, rooms, ygo); changed {
 			return true, err
 		}
@@ -75,14 +76,18 @@ func updateRowPageMetadata(event *core.RequestEvent, rooms workspaceRoomInvalida
 		Icon:                      input.Icon, IconType: input.IconType, Cover: input.Cover, CoverPosition: input.CoverPosition,
 		Font: input.Font, SmallText: input.SmallText, FullWidth: input.FullWidth, TableOfContentsDisplay: input.TableOfContentsDisplay,
 	}
-	if page.GetInt("cursor") != input.BaseCursor {
-		return true, apiError(event, http.StatusConflict, errorCodeCursorConflict, pageCursorConflictMessage)
-	}
 	// A change that sends nothing new leaves the page as it is, as a page's.
 	changesLook := look.Icon != nil || look.Cover != nil || look.CoverPosition != nil || look.Font != nil ||
 		look.SmallText != nil || look.FullWidth != nil || look.TableOfContentsDisplay != nil
+	// One kept on a device that asks nothing of the row any more goes whatever its cursor.
+	if input.MadeMsAgo != nil && !changesLook {
+		input.BaseCursor = page.GetInt("cursor")
+	}
+	if page.GetInt("cursor") != input.BaseCursor {
+		return true, apiError(event, http.StatusConflict, errorCodeCursorConflict, pageCursorConflictMessage)
+	}
 	if changesLook && !normalizeDatabaseRowPagePresentationInput(&look) {
-		return true, apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the icon, cover and style details.")
+		return true, apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the icon, cover and style details.", databaseRowPresentationProblem(look, nil)))
 	}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if !changesLook {

@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Ba za a iya yin wannan canji a cikin tattaunawar ba.",
     "changed": "Tattaunawar ta canja tun lokacin. Sake gwadawa.",
+    "gone": "A wannan lokacin, an goge wannan sharhi ko tattaunawa a wani wuri.",
+    "replyKeptInPageField": "A wannan lokacin, an goge wannan tattaunawa a wani wuri, don haka an mayar da amsar da kuke rubutawa zuwa filin ‘Ƙara sharhi’ na shafin.",
+    "resolvedMeanwhile": "A wannan lokacin, an riga an warware wannan tattaunawa a wani wuri.",
+    "reopenedMeanwhile": "A wannan lokacin, an riga an sake buɗe wannan tattaunawa a wani wuri.",
     "failed": "Ba a iya canza tattaunawar ba. Sake gwadawa.",
     "suggestFailed": "Ba a iya ba da shawarar ba. Sake gwadawa.",
     "loadFailed": "Ba a iya loda sharhi ba. Sake gwadawa."

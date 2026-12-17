@@ -20,7 +20,7 @@ var peopleDatabaseRuns = struct {
 }{again: map[string]bool{}, running: map[string]bool{}}
 
 // syncPeopleDatabaseSoon brings a workspace's People rows up to its people
-// (syncPeopleDatabase) after the request, as someone joins, leaves, is
+// (bringPeopleDatabase) after the request, as someone joins, leaves, is
 // deactivated, or their name, About or membership changes
 // (notePeopleChangedAfterCommit).
 func syncPeopleDatabaseSoon(app core.App, workspaceID string) {
@@ -83,14 +83,34 @@ func syncPeopleDatabaseSoon(app core.App, workspaceID string) {
 // was not made (2026-11-18).
 var peopleSyncRetries = []time.Duration{time.Second, 5 * time.Second, 30 * time.Second}
 
-// syncPeopleDatabaseTrying runs syncPeopleDatabase, and again after each of
-// peopleSyncRetries while it fails; false when the server's stop cut a wait,
-// so the run is done again as the server starts.
+// peopleReadSyncWait is how long reading People, or a person's profile,
+// waits for rows past the first turn of them to be brought up to its people.
+const peopleReadSyncWait = 2 * time.Second
+
+// syncPeopleDatabase brings a workspace's People up to its people
+// (bringPeopleDatabase) before it is read: rows it has no time for —
+// thousands of people's at once — follow the answer.
+func syncPeopleDatabase(app core.App, workspaceID string) (peopleDatabase, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), peopleReadSyncWait)
+	defer cancel()
+	database, err := bringPeopleDatabase(ctx, app, workspaceID)
+	if err != nil && ctx.Err() != nil {
+		syncPeopleDatabaseSoon(app, workspaceID)
+	}
+	return database, err
+}
+
+// syncPeopleDatabaseTrying runs bringPeopleDatabase, and again after each of
+// peopleSyncRetries while it fails; false when the server's stop cut the run
+// or a wait, so the run is done again as the server starts.
 func syncPeopleDatabaseTrying(ctx context.Context, root core.App, workspaceID string) bool {
 	for attempt := 0; ; attempt++ {
-		_, err := syncPeopleDatabase(root, workspaceID)
+		_, err := bringPeopleDatabase(ctx, root, workspaceID)
 		if err == nil {
 			return true
+		}
+		if ctx.Err() != nil {
+			return false
 		}
 		root.Logger().Warn("leafen people database waits", "workspace", workspaceID, "error", err, "attempt", attempt+1)
 		if attempt == len(peopleSyncRetries) {

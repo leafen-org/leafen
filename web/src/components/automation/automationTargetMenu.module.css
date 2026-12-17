@@ -86,6 +86,11 @@
   min-height: 45px;
 }
 
+/* "N개 더 보기": its words in the second grey after the ⋯ in the icons' place. */
+.targetMore {
+  color: var(--text-secondary);
+}
+
 .targetOption:hover,
 .targetOption[aria-selected="true"],
 .targetMore:hover {
@@ -122,6 +127,11 @@
 
 .targetOption:has(.targetPath) > .targetMark {
   margin-top: 1px;
+}
+
+/* A source with no icon of its own: its cylinder in the icons' second grey; a "더 보기" row's ⋯ too. */
+.targetMark[data-faint-mark] {
+  color: var(--icon-secondary);
 }
 
 .targetOption > :has(> .targetTitle) {

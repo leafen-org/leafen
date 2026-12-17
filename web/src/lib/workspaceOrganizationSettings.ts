@@ -1,4 +1,7 @@
+import i18next from "i18next";
 import { LeafenTransportError } from "@/apiTransport";
+import { appendEarlierGroups, earlierSettingsPage, earlierSettingsWhole } from "@/lib/earlierOrganizationSettings";
+import { serverReadsNoField } from "@/lib/earlierServer";
 import { newId } from "@/lib/ids";
 import {
   readOrganizationSettingsSnapshot,
@@ -9,6 +12,7 @@ import type {
   OrganizationSettingsDomain,
   OrganizationSettingsGroup,
   OrganizationSettingsMember,
+  OrganizationSettingsMutationInput,
   OrganizationSettingsMutationResponse,
   OrganizationSettingsSnapshot,
 } from "@/organizationWire.generated";
@@ -26,6 +30,12 @@ export type OrganizationSettingsReadContext = {
     workspaceId: string;
     requestGeneration: number;
   };
+  /**
+   * Shows the first page as soon as it is read; the rest are shown once, when
+   * the last is read. The first page carries the members' first window and
+   * those holding admin roles; the members table reads on by itself
+   * (useOrganizationMembers).
+   */
   publish?: (snapshot: OrganizationSettingsSnapshot) => void;
 };
 
@@ -33,6 +43,8 @@ export type OrganizationSettingsMutation = {
   action: OrganizationSettingsAction;
   targetId?: string;
   secondaryTargetId?: string;
+  /** Several organization members a group takes or loses in one change. */
+  secondaryTargetIds?: string[];
   value?: string;
 };
 
@@ -62,23 +74,15 @@ function appendUnique<T extends { id: string }>(target: T[], incoming: T[], seen
   }
 }
 
-function mergeGroups(target: OrganizationSettingsGroup[], incoming: OrganizationSettingsGroup[]) {
+// A page carries each of its groups once, with its first window of members;
+// the rest of a group's members are read as its window scrolls
+// (useOrganizationGroupMembers).
+function appendGroups(target: OrganizationSettingsGroup[], incoming: OrganizationSettingsGroup[], seen: Set<string>) {
   for (const group of incoming) {
-    const existing = target.find((candidate) => (
-      candidate.id === group.id && candidate.managedBy === group.managedBy
-    ));
-    if (!existing) {
-      target.push({ ...group, members: [...group.members] });
-      continue;
-    }
-    const memberIds = new Set(existing.members.map((member) => member.id));
-    for (const member of group.members) {
-      if (memberIds.has(member.id)) throw new Error("Organization group member identity repeated.");
-      memberIds.add(member.id);
-      existing.members.push(member);
-    }
-    existing.memberCount = group.memberCount;
-    existing.membersHasMore = group.membersHasMore;
+    const key = `${group.managedBy}:${group.id}`;
+    if (!group.id || seen.has(key)) throw new Error("Organization settings group identity repeated.");
+    seen.add(key);
+    target.push({ ...group, members: [...group.members] });
   }
 }
 
@@ -91,6 +95,7 @@ function snapshotPublication(
     ...snapshot,
     organization: { ...snapshot.organization },
     members: snapshot.members.map((member) => ({ ...member })),
+    adminRoleMembers: snapshot.adminRoleMembers.map((member) => ({ ...member })),
     groups: snapshot.groups.map((group) => ({
       ...group,
       members: group.members.map((member) => ({ ...member })),
@@ -111,6 +116,7 @@ export async function loadOrganizationSettingsSnapshot(
   const cursors = new Set<string>();
   const memberIds = new Set<string>();
   const domainIds = new Set<string>();
+  const groupKeys = new Set<string>();
   for (;;) {
     if (cursors.has(cursor)) throw new Error("Organization settings cursor repeated.");
     cursors.add(cursor);
@@ -119,6 +125,7 @@ export async function loadOrganizationSettingsSnapshot(
       context.organizationId,
       cursor,
       context.signal,
+      i18next.language,
     );
     assertCurrent(context);
     if (!result) {
@@ -129,11 +136,13 @@ export async function loadOrganizationSettingsSnapshot(
     ) {
       throw new Error("Organization settings snapshot changed during continuation.");
     }
+    const earlier = earlierSettingsPage(page);
     appendUnique<OrganizationSettingsMember>(result.members, page.members, memberIds);
-    mergeGroups(result.groups, page.groups);
+    if (earlier) appendEarlierGroups(result.groups, page.groups);
+    else appendGroups(result.groups, page.groups, groupKeys);
     appendUnique<OrganizationSettingsDomain>(result.domains, page.domains, domainIds);
-    const publication = snapshotPublication(result, page.hasMore, page.nextCursor);
-    context.publish?.(publication);
+    const publication = snapshotPublication(earlier ? earlierSettingsWhole(result) : result, page.hasMore, page.nextCursor);
+    if (cursors.size === 1) context.publish?.(publication);
     if (!page.hasMore) {
       if (page.nextCursor !== null) throw new Error("Organization settings terminal cursor is invalid.");
       return publication;
@@ -143,6 +152,21 @@ export async function loadOrganizationSettingsSnapshot(
     }
     cursor = page.nextCursor;
   }
+}
+
+// A server of an earlier release changes one member at a time: each after the
+// one before it, against the settings that one left.
+async function changeOneByOne(
+  session: Session, organizationId: string, input: OrganizationSettingsMutationInput, memberIds: readonly string[], signal: AbortSignal,
+): Promise<OrganizationSettingsMutationResponse> {
+  let answer: OrganizationSettingsMutationResponse | null = null;
+  for (const memberId of memberIds) {
+    answer = await writeOrganizationSettingsMutation(session, organizationId, {
+      ...input, requestId: newId(), expectedRevision: answer?.receipt.revision ?? input.expectedRevision, secondaryTargetId: memberId,
+    }, signal);
+  }
+  if (!answer) throw new Error("An organization settings change names no member.");
+  return answer;
 }
 
 export function mutateOrganizationSettings(
@@ -162,20 +186,29 @@ export function mutateOrganizationSettings(
     mutation.action,
     mutation.targetId ?? "",
     mutation.secondaryTargetId ?? "",
+    mutation.secondaryTargetIds ?? [],
     mutation.value ?? "",
   ]);
   const existing = mutationFlights.get(key);
   if (existing) return existing;
   const requestId = replayRequestIds.get(key) ?? newId();
   replayRequestIds.set(key, requestId);
-  const task = writeOrganizationSettingsMutation(session, organizationId, {
+  const input: OrganizationSettingsMutationInput = {
     requestId,
     expectedRevision,
     action: mutation.action,
     targetId: mutation.targetId ?? "",
     secondaryTargetId: mutation.secondaryTargetId ?? "",
     value: mutation.value ?? "",
-  }, signal).then((response) => {
+  };
+  const several = mutation.secondaryTargetIds ?? [];
+  const sent = several.length
+    ? writeOrganizationSettingsMutation(session, organizationId, { ...input, secondaryTargetIds: several }, signal).catch((error: unknown) => {
+      if (!serverReadsNoField(error, "secondaryTargetIds")) throw error;
+      return changeOneByOne(session, organizationId, input, several, signal);
+    })
+    : writeOrganizationSettingsMutation(session, organizationId, input, signal);
+  const task = sent.then((response) => {
     replayRequestIds.delete(key);
     return response;
   }).catch((error: unknown) => {

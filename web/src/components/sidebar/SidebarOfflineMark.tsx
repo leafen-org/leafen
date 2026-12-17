@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CloudOffIcon } from "@/icons/leafen";
 import { useOfflineMarkHost, useOfflinePill } from "@/lib/offlinePill";
 import { useModalOverPage } from "@/lib/offlineNoticeRoom";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 
 import { styles } from "./sidebarStyles";
 
@@ -21,11 +21,11 @@ import { styles } from "./sidebarStyles";
  */
 export function SidebarOfflineMark() {
   const { t } = useTranslation("syncStatusBadge");
-  const { phone, sidebarOpen } = useSidebarLayout(true);
+  const { phone } = useSidebarLayout(true), { sidebarOpen } = useSidebarRoom();
   const covered = useModalOverPage();
   const pill = useOfflinePill();
   useOfflineMarkHost(phone && sidebarOpen && !covered);
-  if (!pill || pill.held) return null;
+  if (!pill || pill.held || pill.unsaved) return null;
   // At an address that no longer reaches Leafen, no reconnecting here: the band at the top takes the new one.
   const body = pill.addressGone ? t(pill.readOnly ? "addressGoneReadOnly" : "addressGone") : t("offlineMark.body");
   return (

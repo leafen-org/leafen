@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Szolgáltatások",
+    "failed": "Nem sikerült megnyitni az alkalmazást.",
+    "opening": "Megnyitás…",
+    "again": "Próbáld újra",
+    "unreachable": "A Leafen nem válaszolt.",
+    "app_not_found": "Ezen a címen nincs telepített alkalmazás.",
+    "not_given": "Ez az alkalmazás nem érhető el a fiókod számára. A szerver rendszergazdája dönti el, ki használhatja.",
+    "place_not_found": "Az alkalmazás ezen verziója nem jelenít meg itt semmit.",
+    "log_in": "Jelentkezz be az alkalmazás megtekintéséhez.",
+    "app_paused": "Ez az alkalmazás szünetel. A szerver rendszergazdája újra bekapcsolhatja."
+  },
+  "allow": {
+    "title": "A(z) {app} engedélyt kér, hogy ezeket a nevedben használja",
+    "held": "Amit a(z) {app} a nevedben tesz",
+    "note": "Csak azt látja, amit te is látsz, és amit módosít, az a neveden jelenik meg. Nem fér hozzá a bejelentkezésedhez, a kulcsaidhoz, sem e szerver vagy a szervezeted kezeléséhez.",
+    "back": "Az alkalmazás tetején bármikor visszavonhatod.",
+    "allow": "Engedélyezés és megnyitás",
+    "without": "Megnyitás engedélyezés nélkül",
+    "allowOnly": "Engedélyezés",
+    "end": "Visszavonás",
+    "close": "Bezárás",
+    "ended": "Most nincs engedélyezve. Az alkalmazás a nevedben tett kérései elutasítva.",
+    "unreviewed": "A Leafen nem vizsgálta át ezt az alkalmazást: a rendszergazdád a Leafen alkalmazáslistáján kívülről telepítette.",
+    "button": "Mit tehet",
+    "notices": "Értesíts",
+    "schedules": "Beállított időpontokban, a nevedben",
+    "unreachable": "A Leafen nem válaszolt.",
+    "refusals.uses_changed": "Az alkalmazás az oldal megnyitása óta megváltozott. Töltsd újra az oldalt.",
+    "failed": "Ez nem sikerült. Próbáld újra."
+  },
+  "asks": {
+    "title": "A(z) {app} engedélyt kér, hogy ezt a nevedben megtegye",
+    "final": "Ez nem vonható vissza.",
+    "once": "Ha engedélyezed, ez egyszer megtörténik.",
+    "sent": "Mit küld még",
+    "allow": "Engedélyezés",
+    "decline": "Elutasítás",
+    "close": "Bezárás",
+    "changed": "Megváltozott, hogy mit tenne, mióta ez nyitva van. Olvasd el újra.",
+    "gone": "Ez már nem vár válaszra.",
+    "failed": "Nem történt meg.",
+    "unreachable": "A Leafen nem válaszolt. Nézd meg, megtörtént-e, mielőtt újra próbálkozol."
+  },
+  "seat": {
+    "notAllowed": "Nem engedélyezted, hogy a(z) {app} a nevedben dolgozzon, ezért előfordulhat, hogy bizonyos részei hiányoznak.",
+    "allow": "Engedélyezés az alkalmazásban",
+    "waits": "{app} a válaszodra vár.",
+    "answer": "Válaszolj az alkalmazásban"
+  },
+  "uses": {
+    "read": "olvas",
+    "change": "olvas és módosít",
+    "gone": "nincs ezen a szerveren",
+    "fresh": "új",
+    "services.pages": "Oldalak",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} kéri a(z) {name} megadását.",
+    "lead": "A Leafen titkosítva tárolja, és csak akkor illeszti be, amikor a(z) {app} kapcsolódik vele. Az alkalmazás soha nem látja.",
+    "save": "Mentés",
+    "cancel": "Mégse",
+    "remove": "Megadott adataim eltávolítása",
+    "off": "A kiszolgáló rendszergazdája nem engedélyezte, hogy a felhasználók megadják hitelesítő adataikat ennek az alkalmazásnak.",
+    "invalid": "Töltsd ki az összes mezőt, mindegyiket egyetlen sorban.",
+    "failed": "Nem sikerült menteni.",
+    "unreachable": "A Leafen nem válaszolt. Próbáld újra."
+  },
+  "guest": {
+    "gone": "Ez a link lejárt vagy visszavonták. Kérj újat attól, akitől kaptad.",
+    "unreachable": "A Leafen nem válaszolt. Próbáld újra egy pillanat múlva."
+  }
+}

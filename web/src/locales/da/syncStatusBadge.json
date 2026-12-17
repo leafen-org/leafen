@@ -34,6 +34,7 @@
       "undo": "En gendannelse af serveren blev fortrudt den {{when}}.",
       "takeover": "En standby-server eller en replika overtog serverens data den {{when}}.",
       "move": "En anden servers data blev flyttet til denne server den {{when}}.",
+      "reset": "Serverens ejer nulstillede serveren til en tom server den {{when}}.",
       "unknown": "Serverens data ændrede sig den {{when}}: de blev gendannet fra en sikkerhedskopi eller erstattet af en anden servers."
     },
     "causeUnread": "Serveren blev gendannet fra en sikkerhedskopi eller erstattet af en anden.",
@@ -72,7 +73,9 @@
   "heldNotice": "Ikke gemt · Denne side indeholder et udtryk, som din organisation blokerer",
   "heldShowNotice": "Vis meddelelse",
   "lockRefusedKept": "Ændringer foretaget her, som ikke kunne sendes, blev fjernet. Kopiér det, du skrev, for at beholde det.",
+  "lockRefusedFormHeld": "Dine ændringer af formularen ligger stadig i formularbyggeren. Når låsen er slået fra, gemmes de, når du ændrer formularen igen eller går til en anden side.",
   "unsavedChanges": "Din ændring kunne ikke gemmes på denne enhed og er endnu ikke gemt. Hold denne fane åben — den sendes igen, når serveren eller denne enhed kan modtage den.",
+  "storeUnread": "Det, der er gemt på denne enhed, kan ikke læses lige nu · Nye ændringer gemmes direkte på serveren, og alt, der er gemt her, sendes, når det kan læses",
   "copyRefusedEdits": "Kopiér",
   "refusedEditsCopied": "Siden blev kopieret, som den var her",
   "refusedEditsNotCopied": "Kunne ikke kopiere siden, som den var her",
@@ -97,6 +100,17 @@
     "retryHint": "Tryk for at prøve at oprette forbindelse nu",
     "heldLabel": "Ikke gemt",
     "heldHint": "Tryk for at se meddelelsen igen"
+  },
+  "unsavedMark": {
+    "saving": "Gemmer …",
+    "lateIn_one": "Ikke gemt endnu. Sender igen om {{count}} sekund.",
+    "lateIn_other": "Ikke gemt endnu. Sender igen om {{count}} sekunder.",
+    "lateNow": "Ikke gemt endnu. Sender igen nu.",
+    "tip_one": "{{count}} redigering er gemt på denne enhed og gemmes, så snart serveren modtager den.",
+    "tip_other": "{{count}} redigeringer er gemt på denne enhed og gemmes, så snart serveren modtager dem.",
+    "retryHint": "Tryk for at sende nu",
+    "notice_one": "{{count}} redigering er ikke gemt endnu · Den ligger på denne enhed og sendes igen, indtil den er gemt",
+    "notice_other": "{{count}} redigeringer er ikke gemt endnu · De ligger på denne enhed og sendes igen, indtil de er gemt"
   },
   "offlineMark": {
     "title": "Ingen forbindelse til serveren",

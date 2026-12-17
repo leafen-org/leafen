@@ -180,6 +180,8 @@
    under its description, 12 over the options or the answer field. */
 .questionSelectionHint { margin: 0 0 4px; padding-inline-start: 10px; color: var(--text-tertiary); font-size: 16px; line-height: 24px; }
 .questionDescription + .questionSelectionHint { margin-top: -4px; }
+/* What a question with no property says in place of an answer's field, in the same grey under its name. */
+.questionNoProperty { margin: 0; padding-inline: 10px; color: var(--text-tertiary); font-size: 16px; line-height: 24px; }
 .questionSelectionHint + .questionAnswer { margin-top: 0; }
 .questionChoice {
   position: relative;

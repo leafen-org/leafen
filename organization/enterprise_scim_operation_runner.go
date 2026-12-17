@@ -51,7 +51,7 @@ func (runner *scimOperationRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go leafen.RunGuardedLoop(ctx, runner.app, "SCIM operation runner", runner.done, runner.run)
 }
 
 func (runner *scimOperationRunner) Shutdown(ctx context.Context) error {
@@ -140,11 +140,15 @@ func (runner *scimOperationRunner) runTurn(ctx context.Context) (time.Duration, 
 	if len(ready) == 0 {
 		return runner.nextWait(ctx)
 	}
-	if _, err := continueEnterpriseSCIMOperationContext(ctx, runner.app, ready[0].ID); err != nil {
+	if err := leafen.GuardedError(runner.app, "SCIM operation", func() error {
+		_, err := continueEnterpriseSCIMOperationContext(ctx, runner.app, ready[0].ID)
+		return err
+	}); err != nil {
 		if ctx.Err() != nil {
 			return -1, err
 		}
-		if scheduleErr := runner.scheduleSCIMOperationRetry(ctx, ready[0].ID, now); scheduleErr != nil {
+		next := now + leafen.RestAfterDefect(err, scimOperationRetryDelay).Milliseconds()
+		if scheduleErr := runner.scheduleSCIMOperationRetry(ctx, ready[0].ID, now, next); scheduleErr != nil {
 			return scimOperationRetryDelay, errors.Join(err, scheduleErr)
 		}
 		wait, waitErr := runner.nextWait(ctx)
@@ -157,7 +161,7 @@ func (runner *scimOperationRunner) runTurn(ctx context.Context) (time.Duration, 
 func (runner *scimOperationRunner) scheduleSCIMOperationRetry(
 	ctx context.Context,
 	operationID string,
-	now int64,
+	now, next int64,
 ) error {
 	result, err := runner.app.DB().NewQuery(`
 		UPDATE {{leafen_scim_operations}}
@@ -165,7 +169,7 @@ func (runner *scimOperationRunner) scheduleSCIMOperationRetry(
 		WHERE [[id]] = {:id} AND [[status]] = 'pending'
 	`).WithContext(ctx).Bind(dbx.Params{
 		"id": operationID, "now": now,
-		"nextAttemptAt": now + scimOperationRetryDelay.Milliseconds(),
+		"nextAttemptAt": next,
 	}).Execute()
 	if err != nil {
 		return err

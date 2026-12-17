@@ -9,7 +9,7 @@ import {
   type AdministratorScheduledBackupInput as ScheduleInput,
 } from "../../administratorWire.generated";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
-import { AdministratorBackupRestore } from "./AdministratorBackupRestore";
+import { AdministratorBackupRestore, restoreShownWithoutPlace } from "./AdministratorBackupRestore";
 import { ReplicationSetting } from "./ReplicationSetting";
 import { StandbySetting } from "./StandbySetting";
 import { announceScheduledBackupSaved } from "./BackupFailureNotice";
@@ -370,8 +370,8 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
   // 설정 › 서버 › 복원 및 옮기기: the backups kept, to go back to one.
   if (part === "restore") {
     if (standbyRole) return null;
-    return backupPlaceSet(schedule)
-      ? <AdministratorBackupRestore session={session} schedule={schedule} onSchedule={setSchedule} />
+    return backupPlaceSet(schedule) || restoreShownWithoutPlace(schedule)
+      ? <AdministratorBackupRestore session={session} schedule={schedule} onSchedule={setSchedule} onOpenBackups={onSelectSection && (() => onSelectSection("data"))} />
       : needsPlace(t("restore.needsBackup"));
   }
   if (standbyRole) {

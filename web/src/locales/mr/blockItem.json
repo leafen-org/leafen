@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} बदली करा",
     "loadFailed": "फाइल लोड करता आली नाही.",
     "downloadBlocked": "तुमची संस्था फाइल डाउनलोड करण्यास प्रतिबंध करते",
-    "downloadUnavailable": "डाउनलोड उपलब्ध नाही"
+    "downloadUnavailable": "डाउनलोड उपलब्ध नाही",
+    "saveCopyToDrive": "Drive वर प्रत जतन करा",
+    "savingCopyToDrive": "“{{name}}” ची प्रत My Drive वर जतन होत आहे…",
+    "savedCopyToDrive": "My Drive मध्ये प्रत सेव्ह केली",
+    "openInDrive": "Drive मध्ये उघडा",
+    "copyToDriveFailed": "Drive मध्ये प्रत सेव्ह करता आली नाही.",
+    "copyToDriveNoRoom": "तुमच्या ड्राइव्हमध्ये पुरेशी जागा नाही, म्हणून प्रत सेव्ह केली गेली नाही."
   },
   "childPage": {
     "iconFailed": "पृष्ठाचा आयकॉन बदलता आला नाही",
@@ -607,12 +613,15 @@
     "phoneChoose": "फाइल निवडा"
   },
   "appBlock": {
-    "mark": "ॲप",
-    "markNamed": "ॲप · {{app}}",
-    "markHint": "हे ॲप स्वतःच्या फ्रेममध्ये दाखवते; ॲपला या पृष्ठाचे जे वाचता येते तेवढेच ते पाहते.",
+    "mark": "पृष्ठ प्लगइन",
+    "platformMark": "ॲप",
+    "markNamed": "पृष्ठ प्लगइन · {{app}}",
+    "platformMarkNamed": "ॲप · {{app}}",
+    "markHint": "हे प्लगइन स्वतःच्या फ्रेममध्ये दाखवते; प्लगइनला या पानापैकी जे वाचता येते तेवढेच ते पाहते.",
+    "platformMarkHint": "हे ॲप स्वतःच्या फ्रेममध्ये दाखवते; ॲपला या पृष्ठाचे जे वाचता येते तेवढेच ते पाहते.",
     "more": "अधिक",
-    "loading": "ॲप उघडत आहे…",
-    "signedOut": "प्रकाशित पृष्ठावर ॲप ब्लॉक्स दिसत नाहीत.",
+    "loading": "ब्लॉक उघडत आहे…",
+    "signedOut": "प्रकाशित पानावर हा ब्लॉक दिसत नाही.",
     "openInLeafen": "Leafen मध्ये उघडा"
   },
   "blockEmpty": {

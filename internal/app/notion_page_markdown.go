@@ -15,6 +15,21 @@ const notionPageMarkdownGraphWindow = 100
 
 var errNotionPageMarkdownChanged = errors.New("Notion-compatible page Markdown source changed")
 
+// errPageMarkdownTruncated refuses to replace the body of a page longer than
+// one change reads whole (its Markdown reads as truncated): none of it can be
+// written back, whatever deletions are allowed, so the refusal says that and
+// not to allow them; whoever answers it answers errPageMarkdownUnsafe.
+var errPageMarkdownTruncated error = pageMarkdownTruncatedError{}
+
+type pageMarkdownTruncatedError struct{}
+
+func (pageMarkdownTruncatedError) Error() string {
+	return "The page is longer than one Markdown update reads whole, so its content can't be replaced in one; " +
+		"change it a part at a time through its blocks instead."
+}
+
+func (pageMarkdownTruncatedError) Is(target error) bool { return target == errPageMarkdownUnsafe }
+
 // The public API's page Markdown comes in the two versions Notion's takes
 // at both Notion-Versions Leafen takes (seen 2026-11-10): "v1", the default,
 // the API's own form (notion_page_markdown_api_form.go), and "v2",

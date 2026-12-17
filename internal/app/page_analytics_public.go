@@ -63,7 +63,7 @@ func recordPageAnalyticsAnonymous(
 		return apiError(event, http.StatusRequestEntityTooLarge, errorCodePageAnalyticsBatchLimitExceeded, "The number of pages recorded at once was exceeded.")
 	}
 	if !normalizePageAnalyticsPublicInput(input) {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, pageAnalyticsPublicProblem(*input))
 	}
 	response, status, err := recordPageAnalyticsAnonymousBatch(event.App, *input, authorize)
 	if status == pageAnalyticsRecordNotFound {

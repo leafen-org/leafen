@@ -331,7 +331,7 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 	}
 	// A body too long to read whole can't be written back.
 	if result.Before.Truncated {
-		return result, errPageMarkdownUnsafe
+		return result, errPageMarkdownTruncated
 	}
 	plan, err := notionMarkdownReplacementPlan(markdown, &before, allowDeleting)
 	if errors.Is(err, errPageMarkdownUnsafe) {
@@ -390,7 +390,7 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 		// A changed line takes its block's text, its open suggestions kept;
 		// one left as it is, the pieces its line was read in.
 		ReplaceExistingText: true, KeepSuggestedText: true,
-		TextPieces: plan.TextPieces,
+		TextPieces: plan.TextPieces, PagesAhead: notionMarkdownRenamedPages(plan.Renames),
 		// Its other steps place files in its operations and read the page
 		// back: search and the page's readers take what its operations named.
 		SearchFromNamedBlocks: true, StepsKeepGraph: true, RowsPassFence: request.BaseGraphRevision == nil,

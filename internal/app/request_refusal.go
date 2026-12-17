@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 )
 
 // One shape for a refused request that says what to fix: the refusal's own
@@ -131,13 +133,26 @@ func bodyRefusalReason(request string, err error) string {
 			return field + " takes " + requestValueKind(semantic.GoType) + ", not " + sent
 		}
 	}
+	if name, unknown := strings.CutPrefix(err.Error(), "json: unknown field "); unknown {
+		return strings.Trim(name, `"`) + " isn't a field this request takes"
+	}
 	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 		return "the body is empty or cut short"
+	}
+	// BindBody reads a body as JSON only when its request says it is: one sent
+	// as text, as a browser sends a string it isn't told the type of, may well
+	// be JSON, so the reason names the header rather than the body.
+	if errors.Is(err, router.ErrUnsupportedContentType) {
+		return "the body isn't sent as JSON; send it with Content-Type: application/json"
 	}
 	if request == "" {
 		return "the body isn't JSON"
 	}
-	return "the body isn't a " + request + " in JSON"
+	article := "a "
+	if strings.ContainsRune("aeio", rune(request[0])) {
+		article = "an "
+	}
+	return "the body isn't " + article + request + " in JSON"
 }
 
 // requestValueKind is what a Go field takes, in a request's words.

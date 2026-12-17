@@ -1,15 +1,17 @@
 import { LeafenApiError, LeafenTransportError, REMOTE_ERROR_CODE, statusSaysServerAway } from "@/apiTransport";
 import { createDiagnosticReference } from "./diagnosticTrace";
 import { offlineShown, onOfflineShownChange } from "./offlinePill";
-import { createRetryPacing } from "./retryPacing";
+import { pacingAfterWait, type TriesInRow } from "./retryPacing";
 import { answerWaitMs, onServerAnswersAgain, onServerAway, serverAway } from "./serverAnswers";
 import { isRefusedForNow } from "./serverBusy";
+import { changeRefusedHere } from "./changesElsewhere";
 import { ADDRESS_NOT_LEAFEN_CODE } from "./addressNotLeafen";
 
 /**
- * Whether a read failed because the server didn't answer: the request never
- * reached it, a proxy in front of it says it is away, or it says it can't
- * serve now (statusSaysServerAway) — refused for now, near its memory's
+ * Whether a request failed because the server didn't take it for now: the
+ * request never reached it, a proxy in front of it says it is away, or it says
+ * it can't serve now (statusSaysServerAway) or takes no changes now, what
+ * waits for it waiting on (changesElsewhere.ts) — refused for now, near its memory's
  * limit too, as busy (lib/serverBusy.ts; 2026-11-23: that refusal, a 429,
  * read as a failure of its own, an imported document's picture left out for
  * good). The product then shows what it kept, or
@@ -19,7 +21,7 @@ import { ADDRESS_NOT_LEAFEN_CODE } from "./addressNotLeafen";
 export function isServerUnreachable(error: unknown): boolean {
   if (error instanceof LeafenTransportError) return true;
   return error instanceof LeafenApiError
-    && (statusSaysServerAway(error.status, error.code !== REMOTE_ERROR_CODE) || isRefusedForNow(error)
+    && (statusSaysServerAway(error.status, error.code === REMOTE_ERROR_CODE ? "" : error.code) || isRefusedForNow(error) || changeRefusedHere(error)
       // Something other than Leafen answered at this address (addressNotLeafen.ts).
       || error.code === ADDRESS_NOT_LEAFEN_CODE);
 }
@@ -43,18 +45,21 @@ export function nothingWhileAway(error: unknown): null {
 
 const RETRY_INTERVAL_MS = 30_000;
 
+export { triesInRow, type TriesInRow } from "./retryPacing";
+
 /**
  * Calls retry when the server may answer again: the browser comes back
  * online, the window shows again, another request finds it answering, the
  * top bar's "오프라인" goes, or half a minute passes — each time no sooner
  * than the pause after the try before, which waited (retryPacing.ts: a
  * request failing at once by itself, the others answered, was tried again
- * as often as the server seemed to come back). Returns the stop.
+ * as often as the server seemed to come back). A reader that asks again
+ * after each try gives its `tries` (triesInRow, one for the reader), so its
+ * pause goes on doubling from one wait to the next. Returns the stop.
  */
-export function retryWhenServerMayAnswer(retry: () => void): () => void {
+export function retryWhenServerMayAnswer(retry: () => void, tries?: TriesInRow): () => void {
   // Asked for after a try that waited: the first retry goes a pause after it.
-  const pacing = createRetryPacing();
-  pacing.waited();
+  const pacing = pacingAfterWait(tries);
   const again = () => pacing.request(() => {
     pacing.waited();
     retry();

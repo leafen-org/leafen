@@ -30,6 +30,8 @@ export type SetupRestoreSnapshot = {
   files: number;
   sealed: boolean;
   readable: boolean;
+  /** Its list is damaged: nothing opens it. */
+  damaged?: boolean;
 };
 
 export type SetupRestorePlace = {

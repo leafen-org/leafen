@@ -23,7 +23,9 @@ import (
 // signupInvitationLifetime; it proves the address on the whole server only
 // as the server mailed it, and inside the invitation's workspace as copied
 // (account_email_workspace_trust.go). An account made from an invite link
-// keeps an unproven address (account_email_proof.go).
+// keeps an unproven address (account_email_proof.go). The services beside the
+// documents have invitations of their own, by the same rules
+// (service_invitations.go).
 const (
 	signupInvitationTokenPrefix = "inv_"
 	// A member's invitation lasts a short time, as an invitation by name does
@@ -80,6 +82,26 @@ func signupInvitationToken(app core.App, kind, sourceID string) (string, error) 
 	return openInvitationCode(app, sealed)
 }
 
+// invitedAddress is the address the email invitation a code opens was sent
+// to, the documents' or a service's; "" for a code of any other kind, which
+// names none.
+func invitedAddress(app core.App, token string) (string, error) {
+	if strings.HasPrefix(token, serviceInvitationTokenPrefix) {
+		invitation, err := loadServiceInvitation(app, token)
+		return invitation.Email, err
+	}
+	if !strings.HasPrefix(token, signupInvitationTokenPrefix) {
+		return "", nil
+	}
+	email := ""
+	err := app.DB().NewQuery(`SELECT [[email]] FROM {{leafen_signup_invitations}} WHERE [[token_hash]] = {:hash}`).
+		Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&email)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", errSignupInvitationInvalid
+	}
+	return email, err
+}
+
 // signupAdmission is what lets an account be made where sign-up is closed.
 type signupAdmission struct {
 	// Invited is true for a valid invitation of either kind.
@@ -95,16 +117,24 @@ type signupAdmission struct {
 	// Join is the invitation that admitted it, kept with the account
 	// (account_joins.go).
 	Join accountJoin
+	// Away is why nothing admits the address for now, where a service that
+	// invited it didn't answer whether the invitation still waits: a closed
+	// sign-up says that, not that it is closed to them.
+	Away error
 }
 
 // resolveSignupAdmission reads an invitation given at sign-up: an email
 // invitation's token, which must be for email and still waiting, or a
-// workspace's or teamspace's invite link that is on. No token admits
+// workspace's or teamspace's invite link that is on, or a service's own
+// invitation its service, asked just before, says waits. No token admits
 // nothing; a token that admits nothing is refused.
-func resolveSignupAdmission(app core.App, token, email string, now time.Time) (signupAdmission, error) {
+func resolveSignupAdmission(app core.App, token, email string, now time.Time, asked serviceInvitationsAsked) (signupAdmission, error) {
 	token = strings.TrimSpace(token)
 	if token == "" {
 		return signupAdmission{}, nil
+	}
+	if strings.HasPrefix(token, serviceInvitationTokenPrefix) {
+		return admitServiceInvitation(app, token, email, now, asked)
 	}
 	if strings.HasPrefix(token, signupInvitationTokenPrefix) {
 		stored := struct {
@@ -204,11 +234,12 @@ func resolveSignupAdmission(app core.App, token, email string, now time.Time) (s
 
 // signupAddressAdmitted says whether, where sign-up is closed, an address
 // may make its own account once the server proves it: an invitation waits
-// for it — to a workspace or by email to a page — or a workspace allows its
-// domain. The caller proves the address — a confirmation mail, or the sign-in
+// for it — to a workspace, by email to a page, or a service's own, as the
+// service said just before (asked) — or a workspace allows its domain. The
+// caller proves the address — a confirmation mail, or the sign-in
 // provider — before trusting it; without a way to prove it the policy's
 // notice stands.
-func signupAddressAdmitted(app core.App, email string) (bool, error) {
+func signupAddressAdmitted(app core.App, email string, asked serviceInvitationsAsked) (bool, error) {
 	email = normalizePageShareEmail(email)
 	domain := emailDomain(email)
 	admitted := 0
@@ -219,24 +250,34 @@ func signupAddressAdmitted(app core.App, email string) (bool, error) {
 			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[allowed]].[[workspace_id]]
 			WHERE [[allowed]].[[domain]] = {:domain} AND [[workspace]].[[deletion_job_id]] = ''))`).
 		Bind(dbx.Params{"email": email, "domain": domain}).Row(&admitted)
-	return admitted == 1, err
+	if err != nil || admitted == 1 {
+		return admitted == 1, err
+	}
+	_, waits := asked.forAddress(email)
+	return waits, nil
 }
 
 // signupAddressAdmission admits a password sign-up without a token where an
 // invitation or an allowed domain admits its address and the server can
 // send the confirmation that proves it.
-func signupAddressAdmission(app core.App, email string) (signupAdmission, error) {
-	admitted, err := signupAddressAdmitted(app, email)
-	if err != nil || !admitted {
+func signupAddressAdmission(app core.App, email string, asked serviceInvitationsAsked) (signupAdmission, error) {
+	admitted, err := signupAddressAdmitted(app, email, asked)
+	if err != nil || (!admitted && asked.err == nil) {
 		return signupAdmission{}, err
 	}
 	settings, err := loadAdministratorSettings(app)
 	if err != nil || !notificationEmailConfigured(settings) {
 		return signupAdmission{}, err
 	}
+	if !admitted {
+		return signupAdmission{Away: asked.err}, nil
+	}
 	join, err := addressAccountJoin(app, normalizePageShareEmail(email))
 	if err != nil {
 		return signupAdmission{}, err
+	}
+	if invitation, waits := asked.forAddress(normalizePageShareEmail(email)); waits && join.Kind == "" {
+		join = invitation.join()
 	}
 	return signupAdmission{Invited: true, NeedsProof: true, Join: join}, nil
 }
@@ -301,27 +342,40 @@ func describeSignupInvitation(app core.App, token string, join accountJoin, resp
 func readSignupInvitation(event *core.RequestEvent) error {
 	input := signupInvitationInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the invitation.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the invitation.", bodyRefusalReason("invitation", err)))
 	}
 	token, _ := readInvitationLinkCode(event.App, input.Token)
 	response := signupInvitationResponse{}
 	admission := signupAdmission{}
-	if strings.HasPrefix(token, signupInvitationTokenPrefix) {
-		err := event.App.DB().NewQuery(`SELECT [[email]] FROM {{leafen_signup_invitations}} WHERE [[token_hash]] = {:hash}`).
-			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&response.Email)
+	asked := askServiceInvitations(event.Request.Context(), event.App, token, "")
+	if strings.HasPrefix(token, serviceInvitationTokenPrefix) {
+		// A service's own says why it ended, or that the service doesn't answer.
+		invitation, err := loadServiceInvitation(event.App, token)
 		if err == nil {
-			admission, err = resolveSignupAdmission(event.App, token, response.Email, time.Now())
+			response.Email = invitation.Email
+			_, err = resolveSignupAdmission(event.App, token, invitation.Email, time.Now(), asked)
+		}
+		if err == nil {
+			err = describeServiceInvitation(event.App, invitation, &response)
 		}
 		if err != nil {
-			response.Email = ""
-			if errors.Is(err, sql.ErrNoRows) || errors.Is(err, errSignupInvitationInvalid) {
+			return signupPolicyAPIError(event, signupPolicyRefusal(err))
+		}
+	} else if strings.HasPrefix(token, signupInvitationTokenPrefix) {
+		var err error
+		response.Email, err = invitedAddress(event.App, token)
+		if err == nil {
+			admission, err = resolveSignupAdmission(event.App, token, response.Email, time.Now(), asked)
+		}
+		if err != nil {
+			if errors.Is(err, errSignupInvitationInvalid) {
 				return signupPolicyAPIError(event, errSignupInvitationInvalid)
 			}
 			return signupPolicyAPIError(event, errSignupPolicyUnavailable)
 		}
 	} else {
 		var err error
-		admission, err = resolveSignupAdmission(event.App, token, "", time.Now())
+		admission, err = resolveSignupAdmission(event.App, token, "", time.Now(), asked)
 		if err == nil && strings.HasPrefix(token, nameInvitationTokenPrefix) {
 			// The name the inviter wrote, to start with.
 			var invitation waitingNameInvitation

@@ -1,0 +1,160 @@
+// The windows over a conversation, opened from its header, the sidebar or a
+// page: a direct message's, a group direct message's (and its name) and a
+// channel's details, and making a channel. A sidebar row's menu opens a
+// conversation's details or a group's name over the one open, as Slack's,
+// without opening it.
+import { ConnectWindows } from "./ConnectWindows";
+import { useEffect, useState } from "react";
+
+import { act } from "./act";
+import { useAloneNote } from "./AloneNote";
+import { ChannelDetails } from "./ChannelDetails";
+import { ChannelDialog } from "./ChannelDialog";
+import { DetailsButtons, type HeadSource } from "./DetailsHead";
+import { DmDetails } from "./DmDetails";
+import { EntityPane } from "./EntityPane";
+import { Dialogs } from "./kit/Dialog";
+import type { Conversation, Person } from "./Frame";
+import { GroupDetails } from "./GroupDetails";
+import { GroupNameDialog } from "./GroupName";
+import { useLive } from "./liveBus";
+import { peopleNames, type Place } from "./sidebar";
+import { useOwnPeople } from "./usePeople";
+import type { Words } from "./words";
+
+type Tab = "about" | "members" | "apps" | "automation" | "tabs" | "settings";
+
+export function ConversationWindows(props: {
+  t: Words;
+  language: string;
+  workspace: string;
+  // The workspaces the reader is in and the one a new channel is offered
+  // in first (Slack's Grid, for more than one).
+  org?: string;
+  places?: Place[];
+  place?: string;
+  me: Person | null;
+  // The open conversation as shown (a group by its name).
+  current: Conversation | null;
+  names: Record<string, string>;
+  everyone: { id: string; name: string }[];
+  // The reader's channels, a dialog's choices of them.
+  channels: { id: string; name: string }[];
+  details: Tab | null;
+  onDetails: (tab: Tab | null) => void;
+  // The star, notifications and sections the details windows' buttons set.
+  head?: HeadSource;
+  namingGroup: boolean;
+  onNamingGroup: (on: boolean) => void;
+  making: boolean;
+  onMaking: (on: boolean) => void;
+  onChanged: () => void;
+  onLeft: () => void;
+  onMade: (made: { id: string; name: string }, madeDefault: boolean) => void;
+}) {
+  const { t, language, me } = props;
+  useAloneNote(t, props.current, me);
+  // Another conversation's details (a tab) or a group's name, asked for from its sidebar row.
+  const [other, setOther] = useState<{ conversation: Conversation; tab: Tab | null } | null>(null);
+  useLive((event) => {
+    if (event.type === "open_details" || event.type === "name_group") setOther({ conversation: event.conversation as Conversation, tab: event.type === "open_details" ? "about" : null });
+  });
+  // The open conversation's own windows, opened, take the place of another's.
+  useEffect(() => {
+    if (props.details || props.namingGroup) setOther(null);
+  }, [props.details, props.namingGroup]);
+  const current = other?.conversation ?? props.current;
+  const details = other ? other.tab : props.details;
+  const naming = other ? other.tab === null : props.namingGroup;
+  const close = () => (other ? setOther(null) : props.onDetails(null));
+  // Its star is that conversation's, not the open one's.
+  const head = other && props.head ? { ...props.head, onStar: (add: boolean) => void act(add ? "stars.add" : "stars.remove", { channel: other.conversation.id }) } : props.head;
+  // Whom a channel offers to add: the workspace's own people.
+  const own = useOwnPeople(props.everyone);
+  // Slackbot's Invite people: the channel's members, adding at once. The
+  // channel's beginning's buttons: adding people, or its description, alone.
+  const [adding, setAdding] = useState(false);
+  const [only, setOnly] = useState<"adding" | "purpose" | null>(null);
+  useEffect(() => {
+    if (!props.details) setOnly(null);
+  }, [props.details]);
+  useLive((event) => {
+    if (props.current?.kind !== "channel" || event.channel !== props.current.id) return;
+    if (event.type === "open_add_people" && event.alone) (setOther(null), setOnly("adding"), props.onDetails("members"));
+    else if (event.type === "open_add_people") (setOther(null), setAdding(true), props.onDetails("members"));
+    else if (event.type === "edit_purpose") (setOther(null), setOnly("purpose"), props.onDetails("about"));
+  });
+  return (
+    <>
+      <EntityPane t={t} names={props.names} />
+      <Dialogs t={t} channels={props.channels} />
+      <ConnectWindows t={t} />
+      {details && current?.kind === "group" && me && (
+        <GroupDetails
+          t={t}
+          language={language}
+          id={current.id}
+          tab={details === "apps" || details === "automation" ? "about" : details}
+          me={me}
+          name={current.name}
+          people={current.people}
+          everyone={props.everyone.filter((one) => one.id !== me.id)}
+          groups={head?.lists.groups.map((one) => one.id) ?? []}
+          buttons={<DetailsButtons t={t} current={current} head={head} />}
+          onClose={close}
+          onRename={() => (other ? setOther({ ...other, tab: null }) : props.onNamingGroup(true))}
+        />
+      )}
+      {details && current?.kind === "dm" && !current.person.bot && (
+        <DmDetails
+          t={t}
+          language={language}
+          id={current.id}
+          person={current.person}
+          everyone={props.everyone.filter((one) => one.id !== me?.id)}
+          groups={head?.lists.groups.map((one) => one.id) ?? []}
+          buttons={<DetailsButtons t={t} current={current} head={head} onHidden={() => (close(), props.onChanged())} />}
+          tab={details === "tabs" ? "tabs" : "about"}
+          onClose={close}
+        />
+      )}
+      {naming && current?.kind === "group" && (
+        <GroupNameDialog t={t} id={current.id} name={current.name ?? ""} people={peopleNames(current.people)} onClose={() => (other ? setOther(null) : props.onNamingGroup(false))} />
+      )}
+      {details && current?.kind === "channel" && me && (
+        <ChannelDetails
+          t={t}
+          language={language}
+          channel={current.id}
+          workspace={props.workspace}
+          org={props.org}
+          places={props.places}
+          tab={details}
+          adding={adding}
+          only={other ? undefined : (only ?? undefined)}
+          me={me.id}
+          names={props.names}
+          people={own}
+          buttons={<DetailsButtons t={t} current={current} head={head} />}
+          onClose={() => (setAdding(false), setOnly(null), close())}
+          onChanged={props.onChanged}
+          onLeft={other ? close : props.onLeft}
+          onArchived={other ? close : props.onLeft}
+        />
+      )}
+      {props.making && me && (
+        <ChannelDialog
+          t={t}
+          workspace={props.workspace}
+          places={props.places}
+          place={props.place}
+          org={props.org}
+          people={own}
+          me={me.id}
+          onClose={() => props.onMaking(false)}
+          onMade={props.onMade}
+        />
+      )}
+    </>
+  );
+}

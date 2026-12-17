@@ -41,7 +41,7 @@ func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedD
 	if len(asked) == 0 {
 		return nil
 	}
-	custodians, walkUp, err := deletedPagesCustodiansWalkedUp(app, workspaceID)
+	custodians, custodianPageIDs, walkUp, err := deletedPagesCustodiansWalkedUp(app, workspaceID)
 	if err != nil {
 		return err
 	}
@@ -49,13 +49,19 @@ func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedD
 	if err != nil {
 		return err
 	}
-	// The custodians' pages as one more place to walk up from, while they
-	// are few enough.
+	// The custodians' pages, read once, as one more place to walk up from,
+	// while they are few enough.
 	custodianPages := ""
-	if walkUp && len(custodians) > 0 {
+	encodedCustodianPages := "[]"
+	if walkUp && len(custodianPageIDs) > 0 {
+		encoded, err := json.Marshal(custodianPageIDs)
+		if err != nil {
+			return err
+		}
+		encodedCustodianPages = string(encoded)
 		custodianPages = `
 			UNION
-			SELECT [[custodian_page]].[[id]] FROM (` + legalHoldCustodianPagesSQL("{:workspaceId}") + `) AS [[custodian_page]]`
+			SELECT [[custodian_page]].[[value]] FROM json_each({:custodianPages}) AS [[custodian_page]]`
 	}
 	active := `[[hold_workspace]].[[id]] = {:workspaceId} AND [[hold]].[[status]] = 'active'`
 	kept := []string{}
@@ -84,7 +90,7 @@ func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedD
 		)
 		SELECT [[id]] FROM [[held]] WHERE [[id]] IN (SELECT [[value]] FROM json_each({:lines}))
 	`).Bind(dbx.Params{
-		"workspaceId": workspaceID, "lines": string(encodedLines),
+		"workspaceId": workspaceID, "lines": string(encodedLines), "custodianPages": encodedCustodianPages,
 	}).Column(&kept); err != nil {
 		return err
 	}
@@ -127,19 +133,19 @@ func deletedPagesHoldScopesSQL(kind, target string) string {
 }
 
 // deletedPagesCustodiansWalkedUp names the custodians of the workspace's
-// active holds, and whether the pages they keep there are few enough to walk
-// up from.
-func deletedPagesCustodiansWalkedUp(app core.App, workspaceID string) ([]string, bool, error) {
+// active holds and the pages they keep there, read once, and whether those
+// are few enough to walk up from.
+func deletedPagesCustodiansWalkedUp(app core.App, workspaceID string) ([]string, []string, bool, error) {
 	custodians := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT DISTINCT [[hold_scope]].[[target_id]] ` + deletedPagesHoldScopesSQL("custodian", "") + `
 		WHERE [[hold_workspace]].[[id]] = {:workspaceId} AND [[hold]].[[status]] = 'active'
 	`).Bind(dbx.Params{"workspaceId": workspaceID}).Column(&custodians); err != nil || len(custodians) == 0 {
-		return custodians, true, err
+		return custodians, nil, true, err
 	}
-	var kept int
+	pages := []string{}
 	err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM (SELECT 1 FROM (` + legalHoldCustodianPagesSQL("{:workspaceId}") + `) LIMIT {:most})
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "most": deletedPagesCustodianPagesWalkedUp + 1}).Row(&kept)
-	return custodians, kept <= deletedPagesCustodianPagesWalkedUp, err
+		SELECT [[id]] FROM (` + legalHoldCustodianPagesSQL("{:workspaceId}") + `) LIMIT {:most}
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "most": deletedPagesCustodianPagesWalkedUp + 1}).Column(&pages)
+	return custodians, pages, len(pages) <= deletedPagesCustodianPagesWalkedUp, err
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { placeAtPoint, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { PropertyType } from "@/lib/types";
 import { PropertyIcon } from "./PropertyIcon";
 import { propertyNameButtonClass, PropertyTypeIcon } from "./PropertyTypeIcon";
@@ -10,7 +10,6 @@ import { propertyTypeFound, propertyTypeLabel, propertyTypeNamed } from "./prope
 import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
 import type { NewPropertySource } from "./tableAddPropertyModel";
 import styles from "./PageLayoutAddMenu.module.css";
-import { inlineStartX } from "@/lib/readingDirection";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { IconPickerAnchor } from "../page/AnchoredEmojiPicker";
 import { menuIconButtonProps } from "./menuIconButton";
@@ -37,8 +36,11 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
  * tile picked. Escape or a press outside makes nothing.
  *
  * It is one window wherever it opens — under a database page's properties
- * and in a layout's title or property group: from its button's corner,
- * running to the window's foot, its tile a button that picks the icon as the
+ * and in a layout's title or property group: 1px under its button, or 1px
+ * over it where only that side holds it whole; with room on neither, under
+ * it moved up to the window's foot over it. It is placed so again at each
+ * new height, so a list a search narrows stands over a button low in the
+ * window once it no longer fits under it. Its tile is a button that picks the icon as the
  * table's new column's does, named "아이콘 바꾸기" ("Change icon"), with no hover
  * tip. Where the keys go is one rule, by when it opens (newPropertyOpening):
  * the first new property since the document loaded leaves the name
@@ -71,13 +73,13 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
   const typeSearchRef = useRef<HTMLInputElement>(null);
   const typesRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (typeKeys) iconRef.current?.focus({ preventScroll: true }); }, [typeKeys]);
+  // By its button as the page's property menus are by a property's name (RowPagePropertyMenu): whole up to
+  // 80% of the window, scrolling past that; moved up by whole pixels till it stands wholly 10.5 over the
+  // window's foot (wholeInside: at a 723px window its 578.4 list from a button whose foot is at 466 stands at 134).
   const place = usePopoverPlacement(menu, (size, viewport) => {
     const button = popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    // From the button's foot, whole up to 80% of the window and slid up to fit over the window's
-    // foot as the page's property menus are, scrolling past that.
-    const cap = Math.round(viewport.height * 0.8);
-    return { ...placeAtPoint({ x: inlineStartX(button, 0, anchor.current), y: button.bottom + 1 }, size, viewport, { cap, marginY: ROW_PAGE_MENU_EDGE }),
-      minHeight: Math.min(cap, Math.ceil(size.height)) };
+    return placeAround(button, size, viewport,
+      { gap: 1, minHeight: 160, whole: true, marginY: ROW_PAGE_MENU_EDGE, cap: viewport.height * 0.8, wholeInside: true });
   }, [], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose,
     inside: () => [anchor.current, document.querySelector<HTMLElement>("[data-new-property-icon-picker]")] });
   const rule = useNewPropertyTypeRule(idSource, Boolean(idSource));

@@ -20,16 +20,25 @@ func setDatabaseRowPagePresentation(event *core.RequestEvent) error {
 	}
 	rowID := strings.TrimSpace(event.Request.PathValue("rowId"))
 	input := databaseRowPagePresentationInput{}
-	read := rowID != "" && event.BindBody(&input) == nil
+	bodyErr := event.BindBody(&input)
+	read := rowID != "" && bodyErr == nil
 	// Its revision is the page's as its read gives it: told only "check the
 	// details", an agent couldn't tell a missing revision from a wrong cover.
-	if read && input.ExpectedAuthorityRevision < 1 {
+	// Sent as the row is held (asHeld), by a page going with no time to read
+	// it, it is held to none.
+	if read && input.ExpectedAuthorityRevision < 1 && !input.AsHeld {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Give expectedAuthorityRevision: the page's "+
 			"row.authorityRevision as GET /database-rows/{rowId}/page answers it, 1 or more.")
 	}
-	if !read || !normalizeDatabaseRowPagePresentationInput(&input) {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the icon, cover and style details.")
+	if read && !databaseRowLookIDFits(&input) {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the icon, cover and style details: mutationId is "+
+			"a new id of yours, up to 128 bytes, so the same change sent again isn't made twice.")
 	}
+	if !read || !normalizeDatabaseRowPagePresentationInput(&input) {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the icon, cover and style details.",
+			databaseRowPresentationProblem(input, bodyErr)))
+	}
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, rowID) // page_history_room_typing.go
 	response, err := updateDatabaseRowPagePresentationFromPage(event.App, user.Id, rowID, input)
 	if answered, answer := answerItemWriteRefusal(event, user.Id, rowID, err, "database-row-page"); answered {
 		return answer
@@ -59,7 +68,7 @@ func setDatabaseRowPagePresentation(event *core.RequestEvent) error {
 // normalizeDatabaseRowPagePresentationInput checks an icon, cover and style
 // change as a page's is.
 func normalizeDatabaseRowPagePresentationInput(input *databaseRowPagePresentationInput) bool {
-	if input.ExpectedAuthorityRevision < 1 ||
+	if input.ExpectedAuthorityRevision < 1 && !input.AsHeld ||
 		input.Icon == nil && input.IconType == nil && input.Cover == nil && input.CoverPosition == nil &&
 			input.Font == nil && input.SmallText == nil && input.FullWidth == nil && input.TableOfContentsDisplay == nil {
 		return false
@@ -81,6 +90,12 @@ func updateDatabaseRowPagePresentationFromPage(
 ) (databaseRowPageActionResponse, error) {
 	response := databaseRowPageActionResponse{}
 	err := app.RunInTransaction(func(txApp core.App) error {
+		// One sent before under its ID is answered as taken (database_row_changes_known.go).
+		taken, found, err := databaseRowLookTaken(txApp, principalID, rowID, input)
+		if err != nil || found {
+			response = taken
+			return err
+		}
 		authority, err := authorizeDatabaseRowOrTemplatePage(txApp, principalID, rowID, permissionWorkspaceWrite)
 		if err != nil {
 			return err
@@ -91,7 +106,7 @@ func updateDatabaseRowPagePresentationFromPage(
 		if authority.Template && input.Icon != nil {
 			return errDatabaseRowPageConflict
 		}
-		if !authority.Template && authority.AuthorityRevision != input.ExpectedAuthorityRevision {
+		if !authority.Template && !input.AsHeld && authority.AuthorityRevision != input.ExpectedAuthorityRevision {
 			return errDatabaseRowPageConflict
 		}
 		if locked, err := databaseRowPageLockedFor(txApp, authority, principalID); err != nil {
@@ -180,7 +195,7 @@ func updateDatabaseRowPagePresentationFromPage(
 		if authority.Template {
 			response.AuthorityRevision = authority.AuthorityRevision
 		}
-		return nil
+		return keepDatabaseRowLookReceipt(txApp, principalID, rowID, input, response.AuthorityRevision)
 	})
 	return response, err
 }

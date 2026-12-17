@@ -10,6 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/devicecode"
 )
 
 // A signed-in device lets another join the same account with a one-time code
@@ -26,18 +28,14 @@ import (
 // the codes there are.
 
 const (
-	// Digits only, so that a phone opens its number pad for them: a page
-	// can't choose the language of a letters keyboard, and an iPhone whose
-	// keyboard was Korean typed letters as Hangul.
-	// Twelve digits are more than the eight of thirty letters and digits
-	// before (10^12 > 30^8); a typed O, I or L still reads as 0 or 1.
-	deviceCodeLength   = 12
-	deviceCodeAlphabet = "0123456789"
+	// What a code looks like is devicecode's, which the apps read codes by.
+	deviceCodeLength   = devicecode.Length
+	deviceCodeAlphabet = devicecode.Alphabet
 	deviceCodeLifetime = 10 * time.Minute
 	// deviceCodeLiveLimit is how many codes an account holds at once; a new
 	// one past it ends the oldest.
 	deviceCodeLiveLimit = 5
-	deviceCodePagePath  = "/device/"
+	deviceCodePagePath  = devicecode.PagePath
 	// authSessionMethodDevice is a sign-in a device made by joining with a
 	// code; it lasts until it is cut off.
 	authSessionMethodDevice = "device"
@@ -54,6 +52,11 @@ const (
 
 var (
 	errDeviceCodeInvalid = errors.New(errorCodeDeviceCodeInvalid)
+	// errDeviceCodeEnded is a code this server gave that was used, ran out
+	// or was ended as the window showing it closed, while it still holds it
+	// (deviceCodeEndedKept): refused as a wrong code is, said as its own
+	// cause (deviceCodeEndedCause).
+	errDeviceCodeEnded   = errors.New(errorCodeDeviceCodeInvalid)
 	errDeviceCodeLimited = errors.New(errorCodeDeviceCodeLimited)
 )
 
@@ -78,57 +81,18 @@ func registerAccountDeviceCodeRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/auth/device", joinWithDeviceCode)
 }
 
-// readTypedCode reads a code of the device code's letters as typed: any
-// case, with spaces, dashes or dots (a server's code stands before a code
-// after a middle dot, server_code.go), with a Korean keyboard on
-// (typed_code_keys.go), the letters that look like digits as those digits.
-func readTypedCode(typed string) string {
-	return strings.Map(func(r rune) rune {
-		switch r {
-		case ' ', '-', '\t', '·', '•', '・', '.':
-			return -1
-		case 'O', 'o':
-			return '0'
-		case 'I', 'i', 'L', 'l':
-			return '1'
-		}
-		if r >= 'a' && r <= 'z' {
-			return r - 'a' + 'A'
-		}
-		return r
-	}, strings.TrimSpace(typedCodeKeys(typed)))
-}
+// readTypedCode reads a code of the device code's letters as typed
+// (devicecode.ReadTyped): the apps read one by the same rule.
+func readTypedCode(typed string) string { return devicecode.ReadTyped(typed) }
 
 // normalizeDeviceCode reads a device code as typed (readTypedCode).
-func normalizeDeviceCode(typed string) (string, bool) {
-	code := readTypedCode(typed)
-	if len(code) != deviceCodeLength {
-		return "", false
-	}
-	for _, r := range code {
-		if !strings.ContainsRune(deviceCodeAlphabet, r) {
-			return "", false
-		}
-	}
-	return code, true
-}
+func normalizeDeviceCode(typed string) (string, bool) { return devicecode.Normalize(typed) }
 
 // deviceCodeShown is a code as a person reads it, in fours.
-func deviceCodeShown(code string) string {
-	return codeInFours(code)
-}
+func deviceCodeShown(code string) string { return devicecode.Shown(code) }
 
 // codeInFours puts a hyphen between each four characters of a code.
-func codeInFours(code string) string {
-	var shown strings.Builder
-	for start := 0; start < len(code); start += 4 {
-		if start > 0 {
-			shown.WriteByte('-')
-		}
-		shown.WriteString(code[start:min(start+4, len(code))])
-	}
-	return shown.String()
-}
+func codeInFours(code string) string { return devicecode.InFours(code) }
 
 // createAccountDeviceCode makes a code for another device to join the
 // signed-in account, on this device's sign-in: a key can't.
@@ -182,15 +146,17 @@ func issueAccountDeviceCodeLasting(app core.App, ownerID, issuedBy, secondFactor
 		response.URL = origin + deviceCodePagePath + deviceCodeShown(code)
 	}
 	err := app.RunInTransaction(func(txApp core.App) error {
+		// An ended code stays a while, so a refusal of it says it ended (account_device_code_refusal.go).
 		if _, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_account_device_codes}}
-			WHERE [[owner_id]] = {:owner} AND ([[expires_at]] <= {:now} OR [[used_at]] > 0)`).
-			Bind(dbx.Params{"owner": ownerID, "now": now.UnixMilli()}).Execute(); err != nil {
+			WHERE [[owner_id]] = {:owner} AND ([[expires_at]] <= {:kept} OR ([[used_at]] > 0 AND [[used_at]] <= {:kept}))`).
+			Bind(dbx.Params{"owner": ownerID, "kept": now.Add(-deviceCodeEndedKept).UnixMilli()}).Execute(); err != nil {
 			return err
 		}
-		if _, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_account_device_codes}} WHERE [[id]] IN (
-			SELECT [[id]] FROM {{leafen_account_device_codes}} WHERE [[owner_id]] = {:owner}
+		// Past the limit the oldest live code ends, held as ended as the others are.
+		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_account_device_codes}} SET [[used_at]] = {:now} WHERE [[id]] IN (
+			SELECT [[id]] FROM {{leafen_account_device_codes}} WHERE [[owner_id]] = {:owner} AND [[used_at]] = 0 AND [[expires_at]] > {:now}
 			ORDER BY [[created_at]] DESC, [[id]] DESC LIMIT -1 OFFSET {:keep})`).
-			Bind(dbx.Params{"owner": ownerID, "keep": deviceCodeLiveLimit - 1}).Execute(); err != nil {
+			Bind(dbx.Params{"owner": ownerID, "now": now.UnixMilli(), "keep": deviceCodeLiveLimit - 1}).Execute(); err != nil {
 			return err
 		}
 		_, err := txApp.DB().Insert(accountDeviceCodesTable, dbx.Params{
@@ -203,15 +169,16 @@ func issueAccountDeviceCodeLasting(app core.App, ownerID, issuedBy, secondFactor
 }
 
 // cancelAccountDeviceCode ends a code not yet used, as when the window
-// showing it closes.
+// showing it closes: marked used with no sign-in of its own, as a used code
+// is, so the code typed afterwards is told it ended.
 func cancelAccountDeviceCode(event *core.RequestEvent) error {
 	user, ok, err := signedInPerson(event)
 	if !ok {
 		return err
 	}
-	if _, err := event.App.DB().NewQuery(`DELETE FROM {{leafen_account_device_codes}}
+	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_account_device_codes}} SET [[used_at]] = {:now}
 		WHERE [[id]] = {:id} AND [[owner_id]] = {:owner} AND [[used_at]] = 0`).
-		Bind(dbx.Params{"id": event.Request.PathValue("codeId"), "owner": user.Id}).Execute(); err != nil {
+		Bind(dbx.Params{"id": event.Request.PathValue("codeId"), "owner": user.Id, "now": time.Now().UTC().UnixMilli()}).Execute(); err != nil {
 		return deviceCodeAPIError(event, err)
 	}
 	return event.NoContent(http.StatusNoContent)
@@ -228,7 +195,7 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 	}
 	metadata := browserSessionMetadataFromEvent(event)
 	limiter := deviceCodeLimiterOf(event.App)
-	// Behind an address a container hides, by browser: one person's wrong codes don't stop the office's (request_limits.go).
+	// Behind a hidden address, by browser: one person's wrong codes don't stop the office's (request_limits.go).
 	address := requestLimitClient(event)
 	now := time.Now()
 	if admitted, _ := limiter.byAddress.admit(address, now); !admitted {
@@ -251,16 +218,25 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 				SecondFactor string `db:"second_factor"`
 				IssuedBy     string `db:"issued_by"`
 				Lifetime     int64  `db:"lifetime"`
+				ExpiresAt    int64  `db:"expires_at"`
+				UsedAt       int64  `db:"used_at"`
 			}{}
 			err := txApp.DB().NewQuery(`SELECT [[id]], [[owner_id]], [[second_factor]], [[issued_by]],
-				[[expires_at]] - [[created_at]] AS [[lifetime]] FROM {{leafen_account_device_codes}}
-				WHERE [[code_hash]] = {:hash} AND [[used_at]] = 0 AND [[expires_at]] > {:now}`).
-				Bind(dbx.Params{"hash": mcpTokenHash(code), "now": nowMillis}).One(&stored)
+				[[expires_at]] - [[created_at]] AS [[lifetime]], [[expires_at]], [[used_at]] FROM {{leafen_account_device_codes}}
+				WHERE [[code_hash]] = {:hash}`).
+				Bind(dbx.Params{"hash": mcpTokenHash(code)}).One(&stored)
+			// One this server never gave — mistyped, or another server's,
+			// as a person with a server on each computer types — or gave
+			// long ago; one it holds that ended is this server's for
+			// certain, and said so.
 			if errors.Is(err, sql.ErrNoRows) {
 				return errDeviceCodeInvalid
 			}
 			if err != nil {
 				return err
+			}
+			if stored.UsedAt != 0 || stored.ExpiresAt <= nowMillis {
+				return errDeviceCodeEnded
 			}
 			user, err := txApp.FindRecordById("users", stored.OwnerID)
 			if err != nil {
@@ -308,7 +284,8 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 
 func deviceCodeFailureCode(err error) string {
 	switch {
-	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAdministratorAccountDisabled), errors.Is(err, errAccountBeingDeleted):
+	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errDeviceCodeEnded), errors.Is(err, errAdministratorAccountDisabled),
+		errors.Is(err, errAccountBeingDeleted):
 		return errorCodeDeviceCodeInvalid
 	case errors.Is(err, errDeviceCodeLimited):
 		return errorCodeDeviceCodeLimited
@@ -326,7 +303,7 @@ func deviceCodeFailureCode(err error) string {
 // deviceCodeFailureStatus is the status deviceCodeAPIError answers a failure with.
 func deviceCodeFailureStatus(err error) int {
 	switch {
-	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAccountBeingDeleted):
+	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errDeviceCodeEnded), errors.Is(err, errAccountBeingDeleted):
 		return http.StatusBadRequest
 	case errors.Is(err, errDeviceCodeLimited):
 		return http.StatusTooManyRequests
@@ -341,8 +318,12 @@ func deviceCodeFailureStatus(err error) int {
 
 func deviceCodeAPIError(event *core.RequestEvent, err error) error {
 	switch {
+	case errors.Is(err, errDeviceCodeEnded):
+		apiErrorBecause(event, "", deviceCodeEndedCause)
+		return apiError(event, http.StatusBadRequest, errorCodeDeviceCodeInvalid,
+			"That code is one this server gave, but it ended: it was used, ran out, or the window showing it closed. Get a new code.")
 	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAccountBeingDeleted):
-		return apiError(event, http.StatusBadRequest, errorCodeDeviceCodeInvalid, "That code isn't one this server gave, or it was used or ran out.")
+		return apiError(event, http.StatusBadRequest, errorCodeDeviceCodeInvalid, deviceCodeUnknownMessage(event.Request))
 	case errors.Is(err, errDeviceCodeLimited):
 		event.Response.Header().Set("Retry-After", "900")
 		return apiError(event, http.StatusTooManyRequests, errorCodeDeviceCodeLimited, "Too many codes were tried. Wait a while and try again.")

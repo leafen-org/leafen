@@ -56,11 +56,24 @@
       "no-such-request": "walang ganoong kahilingan",
       "only-its-approver-decides-it": "tanging ang nag-apruba nito ang nagpapasya",
       "it-was-already-decided": "napagpasyahan na ito"
-    }
+    },
+    "showMore": "Higit pa",
+    "seeDecided": "Tingnan ang mga napagpasiyahang request sa database ng Mga Request sa Pag-apruba"
   },
   "mail": {
     "title": "Mail",
     "inbox": "Inbox",
+    "folder": "Folder",
+    "folders": {
+      "flagged": "Naka-star",
+      "important": "Mahalaga",
+      "sent": "Ipinadala",
+      "drafts": "Mga draft",
+      "all": "Lahat ng mail",
+      "archive": "Archive",
+      "junk": "Spam",
+      "trash": "Basura"
+    },
     "compose": "Bagong mensahe",
     "refresh": "I-refresh",
     "account": "Palitan ang account",
@@ -88,23 +101,28 @@
     "subject": "Paksa",
     "body": "Mensahe",
     "from": "Mula sa",
+    "toWho": "Sa: {{names}}",
     "toLine": "Para sa",
     "ccLine": "Cc",
     "noSubject": "(walang paksa)",
     "empty": "Walang laman ang iyong inbox.",
+    "emptyFolder": "Walang mail sa folder na ito.",
     "pick": "Pumili ng mensaheng babasahin.",
-    "tooLong": "Lumagpas na ang mensaheng ito sa {{limit}} KB na kayang ipadala ng app na ito nang minsanan. Paikliin ito o ipadala sa ilang bahagi.",
+    "tooLong": "Lumampas na ang mensaheng ito sa {{limit}} KB na ipinapadala ng plugin na ito nang sabay-sabay. Paikliin ito o ipadala nang pira-piraso.",
     "nearlyLong": "{{kb}} KB ang mensaheng ito, malapit na sa {{limit}} KB na kayang ipadala ng app na ito nang minsanan.",
     "loading": "Naglo-load…",
     "sent": "Naipadala na.",
+    "notKept": "Hindi maitatago ang kopya sa iyong folder na Ipinadala.",
     "sending": "Ipinapadala…",
     "attachments": "Mga kalakip",
     "truncated": "Malaki ang mensahe; ang simula lang nito ang ipinapakita.",
     "total_one": "Pinakabago sa {{count}}",
     "total_other": "Pinakabago sa {{count}}",
+    "unopenable_one": "Hindi mabuksan dito ang {{count}} folder dahil sa pangalan nito — palitan ang pangalan nito sa iyong mail program para makita ito",
+    "unopenable_other": "Hindi mabuksan dito ang {{count}} folder dahil sa mga pangalan ng mga ito — palitan ang mga pangalan ng mga ito sa iyong mail program para makita ang mga ito",
     "unread": "Hindi pa nabasa",
     "attachment": "May mga attachment",
-    "off": "Makakakonekta ka kapag binuksan ng administrator ang ‘Payagan ang mga tao na ibigay sa app na ito ang mga detalye ng kanilang account’ sa mga setting ng app.",
+    "off": "Makakakonek ka kapag binuksan na ng administrator ang “Payagan ang mga tao na ibigay ang kanilang kredensyal sa plugin na ito” sa mga setting ng plugin.",
     "connectTitle": "Mail ng kumpanya",
     "connectLead": "I-type ang iyong account sa mail server ng organisasyon sa window ng Leafen: iniimbak ito ng Leafen nang naka-encrypt at ginagamit lamang para basahin at ipadala ang iyong mail. Hindi ito nakikita ng app na ito.",
     "connect": "I-connect ang mail account",
@@ -116,7 +134,8 @@
       "server": "Hindi inaasahang sumagot ang mail server. Subukan mo ulit mamaya.",
       "input": "Suriin ang mga recipient at ang subject.",
       "recipients": "Hindi tinanggap ng mail server ang isang recipient. Suriin ang mga address, o magpadala nang hati-hati kung nililimitahan nito ang bilang ng mga taong maaabot ng isang mensahe.",
-      "declined": "Hindi ipinadala."
+      "declined": "Hindi ipinadala.",
+      "folder": "Hindi mabuksan ang folder na ito — maaaring napalitan na ang pangalan o inalis ito. Sa halip, ipinapakita ang inbox."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Mabubura nang tuluyan ang lahat ng nasa vault. Gamitin lang ito kung nakalimutan mo ang master password mo.",
     "resetConfirm": "Burahin",
     "keep": "Panatilihin",
-    "footnote": "Kung hindi makakonekta ang mga app ng Bitwarden, kailangang nakabukas ang ‘Buksan nang walang pag-log in’ sa Pangangasiwa ng server → Katalogo ng app → Paggamit ng Vault. Maaaring buksan ito ng administrator ng server.",
+    "footnote": "Kung hindi makakonekta ang mga app ng Bitwarden, kailangang naka-on ang ‘Buksan nang hindi nag-log in’ sa Server admin → Mga app → Naka-install → Paggamit ng Vault. Maaari itong i-on ng isang administrator ng server.",
     "loading": "Naglo-load…",
     "noOrganization": "Ginagamit ang vault sa loob ng isang organisasyon; buksan ito mula sa isa sa mga workspace nito.",
     "shared": "Mga shared vault",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "may vault na rito ang email na iyon; pumili ng iba",
       "that-email-is-someone-else-s-in-leafen-use-your": "gamit ng ibang tao ang email na iyon sa Leafen; gamitin ang sa iyo",
       "you-have-no-vault-here": "wala kang vault dito",
-      "open-the-vault-app-in-an-organization": "buksan ang Vault app sa isang organisasyon",
+      "open-the-vault-app-in-an-organization": "buksan ang Vault plugin sa isang organisasyon",
       "only-the-organization-s-owners-and-people-admins": "Tanging ang mga may-ari at admin ng miyembro ng organisasyon ang nakakakita ng mga nakabahaging vault nito.",
       "make-your-vault-from-your-bitwarden-app-first": "Gumawa muna ng vault sa iyong Bitwarden app.",
       "that-shared-vault-isn-t-here": "Wala rito ang nakabahaging vault na iyon.",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Napakaraming tao para subaybayan habang may naghihintay; ang iskedyul na ang sumusunod sa kanila.",
       "the-organization-s-groups-couldn-t-be-read": "Hindi nabasa ang mga grupo ng organisasyon.",
       "the-groups-people-couldn-t-be-read": "Hindi nabasa ang mga tao ng mga grupo.",
-      "the-app-s-people-couldn-t-be-read": "Hindi nabasa ang mga tao ng app."
+      "the-app-s-people-couldn-t-be-read": "hindi mabasa ang mga tao ng plugin"
     }
   },
   "web-clip": {
     "title": "Mga Web Clip",
     "lead": "Ang mga web page na ipinapadala ng iyong clipper ay nakaimbak bilang mga pahina sa sarili mong database ng Web Clips. Ang muling pagpapadala ng parehong address ay gagawa ng bagong pahina.",
     "connect": "Ikonekta ang clipper",
-    "stepPassword": "Gumawa ng password para sa app na ito sa ilalim ng “Mga app password” sa pahina ng Apps ng Leafen.",
+    "stepPassword": "Gumawa ng password para sa plugin na ito sa ilalim ng “Mga app password” sa page na “Mga plugin ng page” ng Leafen.",
     "openApps": "Gumawa ng app password",
     "stepAddress": "Ilagay ito bilang webhook address ng clipper.",
     "stepHeader": "Idagdag ito bilang Authorization header, kasama ang password na ginawa mo kapalit ng <app password>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "I-install ang Remotely Save mula sa mga community plugin ng Obsidian at piliin ang WebDAV bilang remote service.",
       "item2": "Ilagay ang address sa ibaba bilang server address, ang user name at password ng app password, auth type na basic, at depth na ‘only supports depth 1’.",
-      "item3": "Suriin ang koneksyon at i-sync: may lalabas na folder na pinangalanan ayon sa vault sa “Aking mga file”. Hinahanap at binabasa ng mga agent ang mga note nito gamit ang mga tool ng app na ito."
+      "item3": "Suriin ang koneksyon at mag-sync: may lalabas na folder na may pangalan ng vault sa “Mga file ko”. Mahahanap at mababasa ng mga agent ang mga note nito gamit ang mga tool ng plugin na ito."
     },
     "rcloneTitle": "rclone",
     "rclone": "Itakda ang vendor ng WebDAV remote sa rclone. Pinapanatili ng Leafen ang oras ng file, kaya ang sync ay naglilipat lamang ng mga file na nagbago."
@@ -385,7 +404,9 @@
     "markdownLead": "Para sa isang Obsidian vault, i-zip ang vault folder at piliin ito. Mula sa iba pang tool, i-export ang mga note mo bilang Markdown (Bear: I-export ang mga Note › Markdown o TextBundle; Joplin: I-export › MD; Craft: I-export › Markdown; Roam: I-export Lahat › Markdown), i-zip ang folder at piliin ito.",
     "markdownReading": "Binabasa ang mga note… {{done}} ng {{total}}",
     "markdownAgain": "Naipasok na dati ang export na ito: ang mga nabago lang mula noon ang papasok.",
+    "obsidianAgain": "Dati nang inilipat ang vault na ito rito: ang mga nabago lang mula noon ang papasok.",
     "noMarkdown": "Walang Markdown note (.md) sa ZIP na ito.",
+    "vaultNoNotes": "Walang mga note sa loob nito.",
     "lossSameName": "Mga note na pareho ang pangalan",
     "lossSameNameWhy": "Ang [[mga link]] ay napupunta sa pinakamalapit",
     "lossFrontMatter": "Paunang bahagi",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Mga guhit ng Excalidraw",
     "lossExcalidrawWhy": "Pinanatili bilang mga file",
     "lossRoamRefWhy": "Hindi inilipat",
+    "lossDriveUnread": "Mga file na hindi mabasa ng drive",
+    "lossDriveUnreadMore_one": "{{names}} at {{count}} pa",
+    "lossDriveUnreadMore_other": "{{names}} at {{count}} pa",
+    "vaultLosses": {
+      "lossSameNameWhy": "Mapupunta ang [[link]] sa pinakamalapit.",
+      "lossFrontMatterWhy": "Nananatili bilang table sa itaas ng page, hindi bilang mga property.",
+      "lossQuery": "Mga query ng Dataview at Tasks",
+      "lossFoldWhy": "Bukas ang mga callout",
+      "lossAnchor": "Mga link sa heading o block",
+      "lossBrokenLink": "Mga link sa mga note o file na wala sa vault",
+      "lossTagsWhy": "Nananatili bilang teksto, hindi bilang multi-select."
+    },
     "siyuanPick": "I-upload ang mga SiYuan notebook (.zip)",
     "siyuanLead": "I-zip ang data folder ng workspace (ipinapakita ng SiYuan › Mga Setting › Tungkol kung nasaan ito), o piliin ang Pag-export › SiYuan .sy.zip ng isang notebook. Ang bawat notebook ay nagiging pahina na may mga dokumento sa ilalim nito.",
     "siyuanReading": "Binabasa ang mga dokumento… {{done}} sa {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Idiskonekta",
     "connected": "Konektado gamit ang iyong email at API token.",
     "notConnected": "Ikonekta ang iyong account gamit ang iyong email at isang API token.",
-    "credentialsOff": "Kailangan munang payagan ng administrator ang mga tao na ikonekta ang mga account sa app na ito (mga setting ng app sa Pangangasiwa ng server → Katalogo ng app).",
+    "credentialsOff": "Kailangan munang payagan ng administrator na makakonekta ang mga account sa plugin na ito (ang mga setting ng plugin sa Server admin → Mga app → Naka-install).",
     "credentialsMissing": "Ikonekta muna ang iyong Confluence account.",
     "load": "Ipakita ang mga space",
     "loadingSpaces": "Binabasa ang mga space ng site…",
@@ -479,6 +512,7 @@
     "noIndex": "Hindi ito Confluence HTML export: walang index.html.",
     "notZip": "Hindi ZIP ang file na ito.",
     "failed": "Hindi mabasa ang export: {{reason}}",
+    "vaultFailed": "Hindi mabasa ang vault: {{reason}}",
     "again": "Nailipat na rito dati: ang mga nabago lang mula noon ang papasok.",
     "space": "Espasyo ng Confluence",
     "expand": "Palawakin",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Quiz ng Team",
-    "lead": "Maglaro gamit ang mga tanong na idinadagdag ng iyong team sa “Mga tanong sa quiz” sa workspace ng app.",
+    "lead": "Maglaro gamit ang mga tanong na idinaragdag ng iyong team sa “Mga tanong sa quiz” sa workspace ng plugin.",
     "example": "Halimbawa",
     "table": "Mesa {{n}}",
     "name": "Pangalan",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} puntos",
     "points_other": "{{count}} puntos",
     "invite": "Link ng bisita",
-    "inviteFail": "Kailangan munang i-on ng administrator ang mga bisita para sa app na ito.",
+    "inviteFail": "Kailangan munang buksan ng administrator ang mga guest para sa plugin na ito.",
     "noQuestions": "Wala pang tanong: magdagdag ng mga tanong na may apat na pagpipilian at tamang numero sa “Mga tanong sa quiz”.",
     "lost": "Nadiskonekta. Maupo muli.",
     "guest": "Bisita",
@@ -612,7 +646,15 @@
     "downloadFailed": "Hindi ma-download",
     "openElsewhere": "Binubuksan ang ibang mga file mula sa kani-kanilang mga pahina: ang window na ito ang nag-e-edit ng file na binuksan mo rito.",
     "newElsewhere": "Ginagawa ang mga bagong dokumento sa Aklatan → Mga Dokumento ng Leafen, gamit ang “Bagong dokumento”: ang window na ito ay nag-e-edit ng file na binuksan mo rito.",
-    "exportElsewhere": "Hindi ma-export ang iba pang mga format mula rito. I-download ang file mula sa pahina nito, o i-print ito para mapanatili itong PDF."
+    "exportElsewhere": "Hindi ma-export ang iba pang mga format mula rito. I-download ang file mula sa pahina nito, o i-print ito para mapanatili itong PDF.",
+    "keepTitle": "Hindi mase-save ang formatting sa bahagi ng isang cell",
+    "keepBody": "May ilang cell sa file na ito na may formatting sa bahagi lamang ng teksto, gaya ng naka-bold, naka-underline o may kulay na mga salita. Hindi ito maitatago ng editor na ito: kapag nag-save dito, makukuha ng tekstong iyon ang sariling formatting ng cell nito.",
+    "keepBodyCells": "Binago mo ang mga cell na may formatting sa bahagi lamang ng teksto, gaya ng naka-bold, naka-underline o may kulay na mga salita ({{cells}}). Hindi kayang itago ng editor na ito ang formatting na iyon: kapag nag-save, makukuha ng teksto nila ang sariling formatting ng cell. Naitatago naman ang formatting ng iba pang mga cell.",
+    "keepCopy": "I-save bilang kopya",
+    "keepCopyHint": "Mananatiling gaya ng dati ang orihinal; mapupunta sa bagong file sa ilalim nito ang mga pagbabago mo.",
+    "keepOriginal": "I-save sa orihinal",
+    "keepOriginalHint": "Mawawala ang pag-format na iyon. Mananatili sa version history ang file sa kasalukuyang anyo nito.",
+    "keepCancel": "Huwag i-save"
   },
   "outsideAddress": {
     "administrator": "I-on ang Tailscale (libreng pampublikong address) sa ilalim ng Pangangasiwa ng server → Pag-access mula sa labas: magkakaroon ang Leafen ng https address, at mapapalitan ito ng address na iyon.",
@@ -627,5 +669,17 @@
       "hangul": "May sira ang file o hindi ito isang dokumentong Hangul."
     },
     "next": "I-download ito para mabuksan sa ibang app."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Hindi pa ready ang data ng plugin na ito.",
+      "no_column": "Walang column na hinahanap ng plugin sa data ng plugin na ito.",
+      "no_option": "Walang option na hinahanap ng plugin sa data ng plugin na ito.",
+      "closed": "Nagsara ang koneksyon sa Leafen.",
+      "no_answer": "Hindi sumagot ang Leafen."
+    },
+    "other": "Hindi ito magawa.",
+    "next": "Subukan muli. Kung paulit-ulit itong nangyayari, sabihin sa administrator ng server mo.",
+    "again": "Subukan muli"
   }
 }

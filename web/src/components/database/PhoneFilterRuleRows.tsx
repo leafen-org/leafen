@@ -10,6 +10,7 @@ import { useRelativeDateCount } from "./relativeDateCount";
 import { chosenFilterOptionList, PhoneChoiceSheet, PhoneFilterOptionsScreen, PhoneOptionPill, PhonePropertyScreen } from "./DatabasePhonePickers";
 import { PhoneFilterChoiceMenu, PhoneFilterValueClear, PhoneFilterValueScreen, PhonePagesFilterValue, PhonePeopleFilterValue } from "./DatabasePhoneFilterValues";
 import { PhoneRuleDayScreen, PhoneRuleRangeScreen } from "./PhoneRuleDateScreens";
+import { PhoneRulePagesValue } from "./PhoneRulePagesValue";
 import { PropertyIcon } from "./PropertyIcon";
 import { isRelativeFilterDay, RELATIVE_FILTER_DAYS } from "@/shared/database/queryRelativeDate.mjs";
 import { dateFilterShowsPart, isDateFilterProperty } from "./DateFilterEditor";
@@ -46,6 +47,11 @@ const UNITS = ["day", "week", "month", "year"] as const;
 // A date's conditions on a day, whose day may be named from today.
 const DAY_OPERATORS = new Set<FilterOperator>(["equals", "before", "after", "on_or_before", "on_or_after"]);
 const CUSTOM_DAY = "custom";
+
+/** Whether a relation rule holds any page, "this page" or a sprint's place. */
+function chosenPages(value: unknown) {
+  return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== "";
+}
 
 type Picking = "property" | "operator" | "options" | "value" | "part" | "match" | "direction" | "unit" | "day" | "date" | "range" | null;
 
@@ -282,6 +288,10 @@ function PhoneRuleValue({ filter, property, operator, properties, snapshot, onCh
         label={<span className={styles.checkboxValue} role="img" aria-label={filter.value ? labels.checked : labels.unchecked}
           data-checked={filter.value ? "true" : undefined} />} />
     );
+  }
+  // Chosen pages are their chips, each a link to its page (PhoneRulePagesValue).
+  if (property.type === "relation" && chosenPages(filter.value)) {
+    return <PhoneRulePagesValue value={filter.value} property={property} snapshot={snapshot} onOptions={onOptions} />;
   }
   if (SCREEN_TYPES.has(property.type)) {
     const chosen = property.type === "checkbox" ? "" : filterValueText(filter.value, property, (id) => {

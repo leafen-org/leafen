@@ -24,7 +24,7 @@ func blockMoveRowsBackChecked(txApp core.App, actorID string, roots []string, in
 	rows, named := make([]blockMoveRow, 0, len(roots)), make(map[string]bool, len(roots))
 	for _, root := range roots {
 		if named[root] {
-			return nil, errBlockMoveInvalid
+			return nil, blockMoveRefused("%s", blockMoveFollowingShape)
 		}
 		named[root] = true
 		authority, err := authorizeDatabaseRowPage(checks, actorID, root, permissionWorkspaceWrite)

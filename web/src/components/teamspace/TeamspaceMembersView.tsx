@@ -119,7 +119,7 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
           const label = controller.memberLabel(member);
           const you = member.principalType === "user" && member.principalId === controller.currentUserId;
           // The name, "(나)", the workspace owner's or a restricted member's badge, the email under it.
-          const option = controller.principalOptions.find((item) => item.principalType === member.principalType
+          const option = controller.named.find((item) => item.principalType === member.principalType
             && item.principalId === member.principalId);
           return (
             <div key={member.id} className={styles.row} role="row" data-teamspace-member={member.principalId}>

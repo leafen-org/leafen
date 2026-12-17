@@ -23,6 +23,7 @@ import { accountPasswordService } from "@/lib/accountPasswordService";
 import { clearSessionIfCurrent, loadSession } from "@/lib/authSessionStore";
 import { onSignInHeldResponse } from "@/lib/signedOutResponse";
 import { useProductToast } from "@/lib/productToast";
+import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { revokeCurrentServerSession } from "@/lib/productSignOut";
 import { forgetSignInPassword, readSignInPassword } from "@/lib/signInPasswordHandoff";
 import {
@@ -42,13 +43,18 @@ import { LanguageStep, LeafenBrand } from "./LanguageStep";
 import { TwoStepEnrolmentStep } from "./TwoStepEnrolmentStep";
 import { passwordAcceptable } from "@/lib/passwordRule";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import { serverBandOf, serverStandingOf } from "../../../../shared-web/src/serverStanding";
 
 type Gate = "checking" | "clear" | "password" | "twoStep" | "language";
 
 const accountGateTransport = {
   readPasswordState: (session: Session, signal?: AbortSignal) => api.readAccountState(session, signal),
   readLanguageState: (session: Session, signal?: AbortSignal) => api.readAccountLanguage(session, signal),
+  takesNoChanges: () => fetchRuntimeConfig({ within: STANDING_READ_WITHIN_MS })
+    .then(({ config }) => serverBandOf(serverStandingOf(config)) !== null),
 };
+// Where the server's data is, as the app's start read it a moment ago.
+const STANDING_READ_WITHIN_MS = 15_000;
 
 // Where the language step went once done (lib/firstAdministratorStart.ts).
 type Settled = SettledLanguage;
@@ -62,10 +68,18 @@ export function AuthenticatedAccountGates({
   children,
   session,
   onSession,
+  onStepsOver,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   session: Session;
   onSession(session: Session | null): void;
+  /**
+   * The sign-in goes on to something other than the documents
+   * (useFirstSteps.tsx): only what it owes the server is asked — its password
+   * and 2-step verification, not the account's language, which is the
+   * documents' own step — and this is told once none of it is left.
+   */
+  onStepsOver?(): void;
 }) {
   const { t } = useTranslation([
     "authGate",
@@ -80,7 +94,8 @@ export function AuthenticatedAccountGates({
   useAccountLanguageFollow(session);
   // The first run's steps are known before the workspace opens on them.
   useEffect(() => { readFirstRunStepsAhead(session); }, [session]);
-  const cachedLanguage = hasCachedLanguagePreference(session.user.id);
+  const stepsAlone = onStepsOver !== undefined;
+  const cachedLanguage = stepsAlone || hasCachedLanguagePreference(session.user.id);
   // An account made here just now asks its language at once, unless it came
   // with the one chosen on the first screen, which it takes without asking
   // (lib/freshAccount.ts); null when it wasn't made here.
@@ -98,7 +113,7 @@ export function AuthenticatedAccountGates({
   // the account couldn't keep (no longer offered).
   const [chosenAhead] = useState(() => !cachedLanguage && (agentSignedInJustNow(session.user.id)
     || isSelectableLanguagePreference(languageChosenAhead())));
-  const [gate, setGate] = useState<Gate>(cachedLanguage ? "clear" : fresh === "" && !chosenAhead ? "language" : "checking");
+  const [gate, setGate] = useState<Gate>(stepsAlone ? "checking" : cachedLanguage ? "clear" : fresh === "" && !chosenAhead ? "language" : "checking");
   const [languageRequired, setLanguageRequired] = useState(!cachedLanguage);
   // Its organization asks for a password and 2-step verification, which it
   // hasn't turned on yet — or, on, this sign-in hasn't shown its code (twoStepConfirm).
@@ -139,6 +154,11 @@ export function AuthenticatedAccountGates({
   const initialWorkspaceRequest = useRef(newId());
   const languageSubmission = useRef<AbortController | null>(null);
   const cleared = useRef(false);
+
+  // The last step over, for one that goes on elsewhere.
+  const stepsOver = useRef(onStepsOver);
+  stepsOver.current = onStepsOver;
+  useEffect(() => { if (gate === "clear") stepsOver.current?.(); }, [gate]);
 
   // Checked still, the screen is loading and names nothing yet.
   useLayoutEffect(() => {
@@ -189,7 +209,7 @@ export function AuthenticatedAccountGates({
         if (language === "reloading") return;
         // Here, it stays for this load; one still to be chosen settles once chosen (goOn).
         if (language === "here") settleAccountLanguage();
-        const nextLanguageRequired = language === "required";
+        const nextLanguageRequired = language === "required" && !stepsAlone;
         setLanguageRequired(nextLanguageRequired);
         setTwoStepRequired(twoStepAhead);
         setTwoStepConfirm(state.twoStepConfirmRequired);
@@ -209,7 +229,7 @@ export function AuthenticatedAccountGates({
       languageSubmission.current?.abort();
       controller.abort();
     };
-  }, [cachedLanguage, chosenAhead, dismissErrors, fresh, freshAccount, heldAgain, session]);
+  }, [cachedLanguage, chosenAhead, dismissErrors, fresh, freshAccount, heldAgain, session, stepsAlone]);
 
   // A language an agent chose from the terminal (`leafen setup language`)
   // finishes the step while it shows, as choosing it here does. It is looked
@@ -399,8 +419,8 @@ export function AuthenticatedAccountGates({
     });
   }
 
-  if (gate === "clear") return <>{children}</>;
-  if (gate === "checking") return <ProductLoadingScreen source="auth" />;
+  if (gate === "clear" && !stepsAlone) return <>{children}</>;
+  if (gate === "checking" || gate === "clear") return <ProductLoadingScreen source="auth" />;
 
   // An organization asking for a password and 2-step verification: turned on
   // or this sign-in confirmed with its code, the steps go on.

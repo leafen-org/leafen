@@ -78,46 +78,8 @@ func (owner *ygoPersistenceSettlementOwner) admitBatch(
 		owner.mu.Unlock()
 		return false
 	}
-	settlement, exists := owner.pendingRooms[room]
-	firstFailure := !exists || settlement.state == collaborationStorageStatusRecovered
-	if firstFailure && !owner.ensureRoomCapacityLocked(room) {
-		firstOverflowFailure := owner.overflow == nil || owner.overflow.state == collaborationStorageStatusRecovered
-		if firstOverflowFailure {
-			generation := uint64(1)
-			if owner.overflow != nil {
-				generation = owner.overflow.generation + 1
-			}
-			owner.nextSequence++
-			owner.overflow = &ygoPersistenceSettlement{
-				diagnosticReference: newDiagnosticReference(),
-				state:               collaborationStorageStatusError, generation: generation,
-				sequence: owner.nextSequence,
-			}
-		}
-		reference := owner.overflow.diagnosticReference
-		generation := owner.overflow.generation
-		owner.mu.Unlock()
-		if firstOverflowFailure {
-			logYgoSettlementDiagnostic(owner.app, reference, causeCode, cause)
-		}
-		owner.Start()
-		owner.notify()
-		go owner.isolate(room, generation)
-		return true
-	}
-	if firstFailure {
-		owner.nextSequence++
-		settlement = &ygoPersistenceSettlement{
-			diagnosticReference: newDiagnosticReference(),
-			state:               collaborationStorageStatusError, generation: 1,
-			sequence: owner.nextSequence,
-		}
-		if exists {
-			settlement.generation = owner.pendingRooms[room].generation + 1
-		}
-		owner.pendingRooms[room] = settlement
-	}
-	owner.replacePendingUpdateBatchLocked(room, settlement, updates)
+	settlement, firstFailure := owner.failedRoomLocked(room)
+	owner.addPendingUpdatesLocked(settlement, updates)
 	if owner.pendingBytes > owner.peakPendingBytes {
 		owner.peakPendingBytes = owner.pendingBytes
 	}
@@ -126,7 +88,7 @@ func (owner *ygoPersistenceSettlementOwner) admitBatch(
 	}
 	requestIsolation := !settlement.isolationInFlight
 	settlement.isolationInFlight = true
-	reference := settlement.diagnosticReference
+	reference, generation := settlement.diagnosticReference, settlement.generation
 	owner.mu.Unlock()
 
 	if firstFailure {
@@ -135,32 +97,49 @@ func (owner *ygoPersistenceSettlementOwner) admitBatch(
 	owner.Start()
 	owner.notify()
 	if requestIsolation {
-		go owner.isolate(room, settlement.generation)
+		go owner.isolate(room, generation)
 	}
+	owner.fileOver()
 	return true
 }
 
-func (owner *ygoPersistenceSettlementOwner) replacePendingUpdateBatchLocked(
-	room string,
+// failedRoomLocked is a room whose text waits to be saved, in error, and
+// whether it became so just now. However many wait, each waits: only those
+// recovered since make room for it (ensureRoomCapacityLocked).
+func (owner *ygoPersistenceSettlementOwner) failedRoomLocked(room string) (*ygoPersistenceSettlement, bool) {
+	prior := owner.pendingRooms[room]
+	if prior != nil && prior.state != collaborationStorageStatusRecovered {
+		return prior, false
+	}
+	owner.ensureRoomCapacityLocked(room)
+	owner.nextSequence++
+	settlement := &ygoPersistenceSettlement{
+		diagnosticReference: newDiagnosticReference(),
+		state:               collaborationStorageStatusError, generation: 1,
+		sequence: owner.nextSequence, turn: owner.nextSequence,
+	}
+	if prior != nil {
+		settlement.generation = prior.generation + 1
+	}
+	owner.pendingRooms[room] = settlement
+	return settlement, true
+}
+
+// keepAtStop has the last text of a room whose write the stopping server cut
+// wait with the rest, which the stop saves or leaves in the data folder for
+// the next start (saveLast).
+func (owner *ygoPersistenceSettlementOwner) keepAtStop(room string, updates []attributedYgoUpdate) {
+	owner.mu.Lock()
+	defer owner.mu.Unlock()
+	settlement, _ := owner.failedRoomLocked(room)
+	owner.addPendingUpdatesLocked(settlement, updates)
+}
+
+func (owner *ygoPersistenceSettlementOwner) addPendingUpdatesLocked(
 	settlement *ygoPersistenceSettlement,
 	updates []attributedYgoUpdate,
 ) {
 	merged := mergeAttributedYgoUpdates(settlement.updates, updates)
-	owner.pendingBytes -= attributedYgoUpdatesBytes(settlement.updates)
-	mergedBytes := attributedYgoUpdatesBytes(merged)
-	for owner.pendingBytes+mergedBytes > ygoSettlementMaxPendingBytes {
-		oldestRoom := owner.oldestPendingRoomLocked(room)
-		if oldestRoom == "" {
-			break
-		}
-		oldest := owner.pendingRooms[oldestRoom]
-		owner.pendingBytes -= attributedYgoUpdatesBytes(oldest.updates)
-		oldest.updates = nil
-	}
-	if owner.pendingBytes+mergedBytes <= ygoSettlementMaxPendingBytes {
-		settlement.updates = merged
-		owner.pendingBytes += mergedBytes
-		return
-	}
-	settlement.updates = nil
+	owner.pendingBytes += attributedYgoUpdatesBytes(merged) - attributedYgoUpdatesBytes(settlement.updates)
+	settlement.updates = merged
 }

@@ -3,7 +3,6 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/binary"
-	"errors"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -18,28 +17,21 @@ import (
 // an agent's connection name, the Tailscale device's — are kept when it is
 // renamed; only what the screens show changes.
 
-// serverAliases are the default names, as their English words; the web
-// shows each in the person's language (common:serverAliases).
+// serverAliases are the default names, as their English words; every screen
+// shows each in the person's language (common:serverAliases), the server too
+// (serverAliasWords, generated from the web's words by
+// scripts/generate-server-aliases.mjs). Their order picks a server's alias:
+// a new one goes at the end, and in common:serverAliases.
 var serverAliases = []string{
 	"maple", "clover", "acorn", "sprout", "fern", "moss", "willow", "birch",
 	"pinecone", "ginkgo", "bamboo", "petal", "dewdrop", "mint", "basil", "olive",
 	"tulip", "dandelion", "sunflower", "camellia", "lavender", "daisy", "blossom", "hazel",
 }
 
-// serverAliasesKorean are the aliases in Korean, as the web says them
-// (common:serverAliases), for what the server itself says in Korean: its
-// link preview's title (link_preview_card.go).
-var serverAliasesKorean = map[string]string{
-	"maple": "단풍", "clover": "클로버", "acorn": "도토리", "sprout": "새싹", "fern": "고사리", "moss": "이끼",
-	"willow": "버들", "birch": "자작", "pinecone": "솔방울", "ginkgo": "은행잎", "bamboo": "대나무", "petal": "꽃잎",
-	"dewdrop": "이슬", "mint": "박하", "basil": "바질", "olive": "올리브", "tulip": "튤립", "dandelion": "민들레",
-	"sunflower": "해바라기", "camellia": "동백", "lavender": "라벤더", "daisy": "데이지", "blossom": "벚꽃", "hazel": "개암",
-}
-
 // serverNameRunes is how long an administrator's name for the server may be.
 const serverNameRunes = 40
 
-var errServerNameInvalid = errors.New(errorCodeAdministratorSettingsInvalid)
+var errServerNameInvalid = administratorSettingsInvalid("serverName is at most %d characters on one line", serverNameRunes)
 
 // renewServerAlias picks the server's alias from its own number: when the
 // migration runs, and for a server made from the fresh schema snapshot.
@@ -79,6 +71,49 @@ func serverDisplayName(name, alias string) string {
 		return "Leafen"
 	}
 	return strings.ToUpper(alias[:1]) + alias[1:]
+}
+
+// serverDisplayNameIn is the server's name as a person reads it in a
+// language: its administrators' name, or its alias as every screen says it in
+// that language — its own words, its base language's (pt for pt-BR), else
+// English.
+func serverDisplayNameIn(language, name, alias string) string {
+	if name == "" {
+		if word := serverAliasIn(language, alias); word != "" {
+			return word
+		}
+	}
+	return serverDisplayName(name, alias)
+}
+
+// serverAliasIn is an alias in a language, as the web says it; "" where
+// neither that language nor its base has a word for it.
+func serverAliasIn(language, alias string) string {
+	if word := serverAliasWords[language][alias]; word != "" {
+		return word
+	}
+	base, _, _ := strings.Cut(language, "-")
+	return serverAliasWords[base][alias]
+}
+
+// serverNameTyped says whether what a person typed is the server's name: the
+// name its administrators gave it, or, where it has none, its alias in
+// English or Korean (a screen showing the alias in another language sends
+// the alias itself).
+func serverNameTyped(app core.App, typed string) (bool, error) {
+	settings, err := loadAdministratorSettings(app)
+	if err != nil {
+		return false, err
+	}
+	typed = strings.Join(strings.Fields(typed), " ")
+	if typed == "" {
+		return false, nil
+	}
+	if settings.ServerName != "" {
+		return typed == settings.ServerName, nil
+	}
+	alias := settings.ServerAlias
+	return alias != "" && (strings.EqualFold(typed, alias) || typed == serverAliasIn(accountLanguageKo, alias)), nil
 }
 
 // serverLatinName is the name in plain letters, for names made from it — a

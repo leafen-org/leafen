@@ -13,6 +13,8 @@ import (
 	"leafen.org/leafen/internal/commandline"
 	"leafen.org/leafen/internal/containerstart"
 	"leafen.org/leafen/internal/netproxy"
+	"leafen.org/leafen/internal/platformmount"
+	"leafen.org/leafen/internal/servicemount"
 )
 
 func main() {
@@ -33,14 +35,28 @@ func run() int {
 	if len(args) > 0 && args[0] == "app-worker" {
 		return app.RunAppWorker(os.Stdin, os.Stdout)
 	}
+	if code, ran := platformmount.RunWorker(args, os.Stdin, os.Stdout); ran {
+		return code
+	}
 	// Typed in a terminal, it writes there as the desktop app's program
 	// does: on Windows, PowerShell reads what it pipes in the console's code
 	// page (internal/commandline).
 	finish := commandline.Prepare(args)
 	defer finish()
+	// The app platform's commands first: a new app is one of its apps, and
+	// the page plugins' own commands take the rest of leafen app. What they
+	// print to run next names the program as the server's commands do.
+	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord}
+	if code, ran := platformmount.RunCommand(program, args, os.Stdout, os.Stderr); ran {
+		return code
+	}
 	if len(args) > 0 && args[0] == "app" {
 		return app.RunAppCommand("leafen", args[1:])
 	}
+	// The services beside the pages — the messenger, the drive and its
+	// office, the platform's installed apps — as the desktop app mounts them
+	// (internal/servicemount).
+	servicemount.Mount()
 	if err := app.Execute(app.New()); err != nil {
 		return commandline.Failed(err)
 	}

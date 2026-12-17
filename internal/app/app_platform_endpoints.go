@@ -13,12 +13,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // An app's endpoints: a program
@@ -32,57 +33,16 @@ import (
 // no cookie, so a page it serves can't read Leafen's sign-in or pose as it.
 
 const (
-	appEndpointBodyMaxBytes      = 1 << 20
-	appEndpointAnswerMaxBytes    = 16 << 20
-	appPasswordFailureWindow     = 15 * time.Minute
-	appPasswordFailuresPermitted = 10
-	appPasswordUsedEvery         = time.Minute
+	appEndpointBodyMaxBytes   = 1 << 20
+	appEndpointAnswerMaxBytes = 16 << 20
 )
 
 var (
-	appPasswordMisses = &appPasswordFailures{seen: map[string]*appRelayWindow{}}
-
 	// The headers a worker's answer may carry; Leafen sets its own others.
 	appEndpointAnswerHeaders = []string{"Accept-Ranges", "Allow", "Cache-Control", "Content-Disposition", "Content-Language",
 		"Content-Range", "Content-Type", "DAV", "ETag", "Expires", "Last-Modified", "Location", "Lock-Token", "MS-Author-Via",
 		"Retry-After", "Vary", "X-OC-Mtime"}
 )
-
-// appPasswordFailures counts wrong passwords by where they come from and
-// the name they give; past the limit that pair waits out the window.
-type appPasswordFailures struct {
-	mu   sync.Mutex
-	seen map[string]*appRelayWindow
-}
-
-func (failures *appPasswordFailures) key(request *http.Request, username string) string {
-	return requestClientAddress(request) + "\x00" + strings.ToLower(username)
-}
-
-func (failures *appPasswordFailures) blocked(key string, now time.Time) bool {
-	failures.mu.Lock()
-	defer failures.mu.Unlock()
-	window := failures.seen[key]
-	return window != nil && now.Sub(window.started) < appPasswordFailureWindow && window.count >= appPasswordFailuresPermitted
-}
-
-func (failures *appPasswordFailures) miss(key string, now time.Time) {
-	failures.mu.Lock()
-	defer failures.mu.Unlock()
-	window := failures.seen[key]
-	if window == nil || now.Sub(window.started) >= appPasswordFailureWindow {
-		window = &appRelayWindow{started: now}
-		failures.seen[key] = window
-	}
-	window.count++
-	if len(failures.seen) > 10000 {
-		for name, stale := range failures.seen {
-			if now.Sub(stale.started) >= appPasswordFailureWindow {
-				delete(failures.seen, name)
-			}
-		}
-	}
-}
 
 // registerAppEndpointRoutes takes each method an endpoint may name — a
 // pattern for every method would clash with the app's own GET of every
@@ -149,22 +109,14 @@ type appEndpointAnswer struct {
 	PackageFile string `json:"packageFile"`
 }
 
-// appEndpointPlain answers a refusal as protocol clients read it: a status
-// and a line of text, sandboxed like everything served here.
-func appEndpointPlain(event *core.RequestEvent, status int, message string) error {
-	appEndpointHeaders(event.Response.Header())
-	event.Response.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	return event.String(status, message+"\n")
-}
-
-func appEndpointHeaders(header http.Header) {
-	header.Set("Content-Security-Policy", "sandbox; default-src 'none'; frame-ancestors 'none'")
-	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Referrer-Policy", "no-referrer")
-	header.Set("Cache-Control", "private, no-store")
-}
+// appEndpointPlain and appEndpointHeaders, which a refusal made before the
+// request gets here uses too, are in app_endpoint_plain.go.
 
 func serveAppEndpoint(event *core.RequestEvent) error {
+	// An app whose place a service took answers from the service (service_handover.go).
+	if answered, err := serveTakenOverEndpoint(event); answered {
+		return err
+	}
 	now := time.Now()
 	installs, err := loadAppInstalls(event.App, "[[slug]] = {:slug}", dbx.Params{"slug": event.Request.PathValue("slug")})
 	if err != nil {
@@ -188,8 +140,9 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		return appEndpointPlain(event, http.StatusServiceUnavailable, "The app is stopped.")
 	}
 	// A page's requests carry the origin "null"; their preflight ends here.
-	if answered, err := appEndpointPageCORS(event, endpoint); answered {
-		return err
+	if endpoint.Pages && endpoint.Public && outbound.PageCORS(event.Response.Header(), event.Request, endpoint.Methods) {
+		appEndpointHeaders(event.Response.Header())
+		return event.NoContent(http.StatusNoContent)
 	}
 	method := event.Request.Method
 	if len(endpoint.Methods) > 0 && !slices.Contains(endpoint.Methods, method) {
@@ -198,9 +151,14 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 	}
 	// A public endpoint, once an administrator opened it, answers for no one
 	// in particular and leaves signing in to the app: its Authorization goes
-	// to the worker, as a Bitwarden client's token does. Until then it is a
-	// person's like any other.
-	person, limitKey := appEndpointPerson{}, ""
+	// to the worker, as a Bitwarden client's token does, and the gate counts
+	// its callers by the address the server decides a request comes from
+	// behind the proxies it trusts (requestClientAddress, which services
+	// hear as account.Checks.ClientAddress). Until then it is a person's like
+	// any other.
+	// Behind a hidden address its callers count by browser, and all of its
+	// place's together at ten times the minute (request_limit_holders.go).
+	person, limitKey, place := appEndpointPerson{}, "", ""
 	public, err := appEndpointOpened(event.App, install, endpoint)
 	if err != nil {
 		return appEndpointFailure(event, "Leafen couldn't read the app.", err)
@@ -209,7 +167,13 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		if person.TenancyKey, err = appEndpointPublicTenancy(event.App, install, event.Request); err != nil {
 			return appEndpointFailure(event, "Leafen couldn't read the app.", err)
 		}
-		limitKey = "public:" + appPasswordMisses.key(event.Request, "")
+		limitKey = "address:" + requestClientAddress(event.Request)
+		if requestAddressHidden(event.Request) {
+			limitKey = requestLimitClient(event)
+		}
+		if share := requestLimitShare(event.Request); share != "" {
+			place = install.ID + "\x00address:" + share
+		}
 	} else {
 		username, _, _ := event.Request.BasicAuth()
 		misses := appPasswordMisses.key(event.Request, username)
@@ -223,7 +187,7 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		}
 		if !ok {
 			if event.Request.Header.Get("Authorization") != "" {
-				appPasswordMisses.miss(misses, now)
+				appPasswordRefused(event.App, event.Request, misses, username, appPasswordDoor{InstallID: install.ID}, now)
 			}
 			realm := strings.NewReplacer(`"`, "", `\`, "").Replace(appDisplayName(manifest))
 			event.Response.Header().Set("WWW-Authenticate", `Basic realm="`+realm+`", charset="UTF-8"`)
@@ -231,21 +195,27 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		}
 		person, limitKey = signedIn, signedIn.UserID
 	}
-	limits, err := loadAppEndpointLimits(event.App, install.ID)
+	limits, err := loadAppEndpointLimits(event.App, install.ID, endpoint)
 	if err != nil {
 		return appEndpointFailure(event, "Leafen couldn't read the app.", err)
 	}
-	ticket := uint64(0)
-	defer appEndpointGates.leave(install.ID, &ticket)
-	release, refusal := appEndpointGates.admit(install.ID, limitKey, limits, now, &ticket)
+	ticket, gateLimits := uint64(0), appEndpointGateLimits(limits)
+	defer appEndpointGates.Leave(install.ID, &ticket)
+	release, refusal := appEndpointGates.Admit(install.ID, limitKey, gateLimits, now, &ticket)
 	// Busy for a moment: a browser opens several requests at once.
-	for deadline := now.Add(appEndpointGateWait); refusal == http.StatusServiceUnavailable && time.Now().Before(deadline); {
+	for patience := appWorkers.patience(install.ID, appEndpointGateWait); refusal == http.StatusServiceUnavailable && !patience.over(); {
 		if ended := requestPause(event, 20*time.Millisecond); ended && requestClientLeft(event) {
 			return nil
 		} else if ended {
 			break // a stopping server ended it: told busy below (server_stopping.go)
 		}
-		release, refusal = appEndpointGates.admit(install.ID, limitKey, limits, time.Now(), &ticket)
+		release, refusal = appEndpointGates.Admit(install.ID, limitKey, gateLimits, time.Now(), &ticket)
+	}
+	if refusal == 0 && place != "" {
+		if shared, _ := appEndpointPlaces.admitWithin(place, 1, gateLimits.PerMinute*requestLimitHiddenShare, now); !shared {
+			release()
+			refusal = http.StatusTooManyRequests
+		}
 	}
 	switch refusal {
 	case http.StatusTooManyRequests:
@@ -256,6 +226,12 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		countAppEndpoint(install.ID, now, appEndpointCount{refused: 1})
 		event.Response.Header().Set("Retry-After", "5")
 		return appEndpointPlain(event, refusal, "The app is busy; try again in a moment.")
+	}
+	// An app stopped while the request waited its turn — a service took its
+	// place — answers it as one coming now.
+	if appStoppedSince(install.ID, now) {
+		release()
+		return serveAppEndpoint(event)
 	}
 	defer release()
 	authority, err := appEndpointAuthority(event.App, install, manifest, person)
@@ -339,8 +315,9 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 	input, _ := json.Marshal(fields)
 	run := appRun{Trigger: "endpoint", Ref: endpoint.Key + " " + method, Subject: person.UserID, Worker: endpoint.Worker,
 		Function: endpoint.Function, Input: input, Tenancy: person.TenancyKey, Person: authority}
-	ctx, refusals := withAppRunRefusals(event.Request.Context())
+	ctx, refusals := withAppRunRefusals(withRequestLimitProgram(event.Request.Context(), person.UserID))
 	output, _, err := runAppWorkerFunction(ctx, event.App, install, manifest, run)
+	noteAppEndpointRun(install.ID)
 	if err != nil {
 		if errors.Is(err, errAppWorkerBusy) {
 			event.Response.Header().Set("Retry-After", "5")

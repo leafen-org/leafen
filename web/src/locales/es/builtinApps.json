@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Documentos Hangul",
-    "description": "Abre documentos Hangul (HWP y HWPX) en las páginas para leerlos y editarlos sin Hancom Office, y los guarda en su propio formato.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Documentos Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Documento Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Herramientas de importación",
     "description": "Mueve espacios y notas de otras herramientas a Leafen mediante el plan y el informe de la migración: Confluence, Evernote, Logseq, SiYuan, bóvedas de Obsidian y exportaciones en Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token de API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Documentos Hangul",
+    "description": "Abre documentos Hangul (HWP y HWPX) en las páginas para leerlos y editarlos sin Hancom Office, y los guarda en su propio formato.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Documentos Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Documento Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Lo que espera mi decisión",
-        "description": "Solicitudes que esperan la decisión de la persona."
+        "description": "Solicitudes que esperan a que la persona decida, 50 a la vez: pasa nextCursor como cursor para las siguientes."
       },
       "overview": {
         "name": "Resumen"
+      },
+      "more": {
+        "name": "Más"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Mail",
-    "description": "Tu buzón en el servidor de correo de tu organización o en Gmail: la bandeja de entrada, cada mensaje y el correo que envías después de aprobarlo, con un aviso cuando llega correo nuevo.",
+    "description": "Tu buzón en el servidor de correo de tu organización o en Gmail: la bandeja de entrada y tus otras carpetas, cada mensaje y el correo que envías después de aprobarlo, con un aviso cuando llega correo nuevo.",
     "settings": {
       "imap": {
         "name": "Servidor de correo entrante (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Bandeja de entrada",
-        "description": "Los mensajes más recientes de la bandeja de entrada de la persona."
+        "description": "Los mensajes más recientes de la bandeja de entrada de la persona, o de otra de sus carpetas."
+      },
+      "folders": {
+        "name": "Carpetas",
+        "description": "Las carpetas de correo de la persona (bandeja de entrada, correo enviado, borradores, spam, papelera, sus propias carpetas y etiquetas de Gmail), cada una con su uso especial y el id que inbox y read reciben como folder; una respuesta con next contiene solo algunas: devuelve next como cursor para el resto."
       },
       "read": {
         "name": "Leer un mensaje",
-        "description": "El texto de un mensaje, marcado como leído."
+        "description": "El texto de un mensaje, de la bandeja de entrada o de otra carpeta, marcado como leído."
       },
       "send": {
         "name": "Enviar correo electrónico",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Unidad",
+    "name": "Unidad WebDAV",
     "description": "Abre las páginas y los archivos de Leafen como carpetas en Finder, el Explorador de Windows y Office mediante WebDAV, con un espacio para tus archivos y los compartidos.",
     "surfaces": {
       "importSources": {

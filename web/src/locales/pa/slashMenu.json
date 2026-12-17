@@ -15,7 +15,8 @@
     "Actions": "ਕਾਰਵਾਈਆਂ",
     "TextColor": "ਟੈਕਸਟ ਰੰਗ",
     "BackgroundColor": "ਬੈਕਗਰਾਊਂਡ ਰੰਗ",
-    "Apps": "ਐਪਾਂ"
+    "Apps": "ਐਪਾਂ",
+    "Plugins": "ਪੇਜ ਪਲੱਗਇਨ"
   },
   "itemStatus": "{{label}}, {{total}} ਵਿੱਚੋਂ {{position}}। ਸ਼ਾਮਲ ਕਰਨ ਲਈ Enter ਦਬਾਓ।",
   "listStatus_one": "{{count}} ਬਲਾਕ ਕਮਾਂਡ ਉਪਲਬਧ ਹੈ",
@@ -27,7 +28,10 @@
   "suggested": "ਸੁਝਾਏ",
   "newMark": "ਨਵਾਂ",
   "appMark": "ਐਪ · {{app}}",
+  "pluginMark": "ਪੇਜ ਪਲੱਗਇਨ · {{app}}",
   "appBlockDescription": "{{app}} ਐਪ ਵੱਲੋਂ ਆਪਣੇ ਹੀ ਫਰੇਮ ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਣ ਵਾਲਾ ਬਲਾਕ।",
+  "pluginBlockDescription": "{{app}} ਪਲੱਗਇਨ ਵੱਲੋਂ ਆਪਣੇ ਹੀ ਫਰੇਮ ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਣ ਵਾਲਾ ਬਲਾਕ।",
   "appActionDescription": "{{app}} ਦੀ ਕਾਰਵਾਈ ਇੱਥੇ ਚਲਾਉਂਦਾ ਹੈ।",
+  "pluginActionDescription": "{{app}} ਦੀ ਕਾਰਵਾਈ ਇੱਥੇ ਚਲਾਉਂਦਾ ਹੈ।",
   "betaMark": "ਬੀਟਾ"
 }

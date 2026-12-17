@@ -25,7 +25,10 @@
     "deletedForever": "Eliminata per sempre",
     "couldntDelete": "Impossibile eliminare la pagina",
     "couldntRestore": "Impossibile ripristinare la pagina",
-    "deletingAlready": "Questa pagina è già in fase di eliminazione definitiva. Al termine scomparirà dal Cestino."
+    "deletingAlready": "Questa pagina è già in fase di eliminazione definitiva. Al termine scomparirà dal Cestino.",
+    "restoredMeanwhile": "Nel frattempo questa pagina è stata ripristinata altrove, quindi non è stata eliminata per sempre.",
+    "databaseGoneMeanwhile": "Nel frattempo questo database è stato eliminato definitivamente altrove o non ti è più accessibile.",
+    "databaseRestoredMeanwhile": "Nel frattempo questo database è stato ripristinato altrove, quindi non è stato eliminato per sempre."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} ha messo questa pagina nel cestino {{when}}.",

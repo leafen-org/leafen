@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Nije moguće stvoriti bazu podataka",
   "pasteRefused": "Sadržaj međuspremnika prevelik je, previše je duboko ugniježđen ili nije podržan. Ništa nije zalijepljeno. Kopirajte manji dio i pokušajte ponovno.",
+  "pasteTooLarge": "Ništa nije zalijepljeno: jedno lijepljenje obuhvaća najviše {{lines}} redaka. Zalijepite sadržaj u dijelovima ili ga uvezite kao datoteku.",
+  "pasteLimits": "Prikaži ograničenja",
   "starter": {
     "getStarted": "Započni",
     "region": "Početak stranice",

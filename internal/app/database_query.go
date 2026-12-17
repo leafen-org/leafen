@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,7 +16,7 @@ const maxDatabaseQueryBodyBytes = 256 * 1024
 
 func registerDatabaseQueryRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+databaseQueryPath, handleDatabaseQuery).
-		Bind(apis.BodyLimit(maxDatabaseQueryBodyBytes))
+		Bind(requestBodyLimit(maxDatabaseQueryBodyBytes))
 	registerDatabaseDependencyRoutes(event)
 }
 
@@ -28,8 +27,8 @@ func handleDatabaseQuery(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := databaseQueryRequest{}
-	if pageID == "" || event.BindBody(&input) != nil {
-		return writeDatabaseQueryError(event, errors.New(errorCodeDatabaseQueryInvalid))
+	if err := event.BindBody(&input); pageID == "" || err != nil {
+		return writeDatabaseQueryError(event, databaseQueryRefused("%s", firstNonempty(requestBodyProblem("database query", err), queryPathProblem)))
 	}
 	// Read as its asker means it (database_query_asked.go); a linked view reads its source's rows.
 	pageID, err := databaseQuerySourcePageAsAsked(event, user.Id, pageID, &input)
@@ -284,7 +283,7 @@ func advanceDatabaseQuery(
 		); err != nil {
 			return databaseQueryResponse{}, 0, err
 		}
-		boundedRows, dependencyIDs, err := boundedDatabaseQueryRows(sourceRows, context)
+		boundedRows, dependencyIDs, err := boundedDatabaseQueryWindowRows(sourceRows, context)
 		if err != nil {
 			return databaseQueryResponse{}, 0, err
 		}
@@ -456,9 +455,9 @@ func classifyDatabaseQueryError(err error) (int, string, string) {
 		case errorCodeDatabaseQueryNotFound:
 			status, code, message = http.StatusNotFound, errorCodeDatabaseQueryNotFound, "Database not found."
 		case errorCodeDatabaseQueryInvalid:
-			status, code, message = http.StatusBadRequest, errorCodeDatabaseQueryInvalid, "Check the database query conditions."
+			status, code, message = http.StatusBadRequest, errorCodeDatabaseQueryInvalid, refusalMessage("Check the database query conditions.", databaseQueryRefusedReason(err))
 		case errorCodeDatabaseQueryCursorInvalid:
-			status, code, message = http.StatusBadRequest, errorCodeDatabaseQueryCursorInvalid, "Check the database query position."
+			status, code, message = http.StatusBadRequest, errorCodeDatabaseQueryCursorInvalid, databaseQueryCursorRefused
 		case errorCodeDatabaseQueryPropertyHidden:
 			status, code, message = http.StatusForbidden, errorCodeDatabaseQueryPropertyHidden,
 				"This view filters, sorts or groups by a property you can't see."
@@ -472,7 +471,7 @@ func classifyDatabaseQueryError(err error) (int, string, string) {
 // databaseQueryHiddenRows are the data source's unlinked items the
 // principal has no role in, and the sub-items under them, which its views
 // leave out (a guest's table shows neither, though the sub-item's page
-// still opens for them).
+// still opens for them). Each one reached leads to those under it (CROSS JOIN).
 func databaseQueryHiddenRows(app core.App, principalID, dataSourceID string) ([]string, error) {
 	access, err := loadDatabaseRowAccess(app, principalID, []string{dataSourceID})
 	if err != nil || access == nil {
@@ -496,8 +495,8 @@ func databaseQueryHiddenRows(app core.App, principalID, dataSourceID string) ([]
 		WITH RECURSIVE [[under]]([[id]]) AS (
 			SELECT [[value]] FROM json_each({:unlinked})
 			UNION
-			SELECT [[child]].[[id]] FROM {{leafen_database_rows}} AS [[child]]
-			JOIN [[under]] ON [[child]].[[subitem_parent_id]] = [[under]].[[id]]
+			SELECT [[child]].[[id]] FROM [[under]] CROSS JOIN {{leafen_database_rows}} AS [[child]]
+				INDEXED BY [[idx_leafen_database_rows_subitem_order]] ON [[child]].[[subitem_parent_id]] = [[under]].[[id]]
 			WHERE ` + databaseSourceRowsSQL("[[child]]", "{:dataSourceId}") + `
 		)
 		SELECT [[id]] FROM [[under]] ORDER BY [[id]]

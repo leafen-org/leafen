@@ -5,7 +5,7 @@ import { serverUrl } from "./serverOrigin";
 // What the desktop app's page asks to open in a new window or tab —
 // window.open from a link in text, a ⌘-pressed page — goes so: one of the
 // app's own pages opens in this computer's browser, signed in as this page
-// is (desktopBrowserOpen.ts), as the app's window shows no pages; a site,
+// is (desktopBrowserOpen.ts), as the app has one window and no tabs; a site,
 // mail or a phone number goes to the app's rule (desktop/new_window.go),
 // which opens it with the computer's own browser or app. A window the page
 // fills itself (an empty or blob: address it points or writes later) is the

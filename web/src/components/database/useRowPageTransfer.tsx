@@ -38,7 +38,7 @@ export function useRowPageTransfer({ rowId, title, workspaceId, session, readOnl
   const target = { id: rowId, title, workspaceId };
 
   async function exportPage(choice: PageExportChoice, signal: AbortSignal) {
-    const adapter = await withLoadDeadline(import("../nativeExport"));
+    const adapter = await withLoadDeadline(() => import("../nativeExport"));
     signal.throwIfAborted();
     const context = { session: session!, signal };
     if (choice.format === "pdf") await adapter.printPage(target, choice, context);

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -36,8 +37,8 @@ func (p *pocketBaseYgoPersistence) changeWikiPageRoute(event *core.RequestEvent)
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := databaseRowPageWikiChangeInput{}
-	if pageID == "" || event.BindBody(&input) != nil || !validWikiPageChange(&input) {
-		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the page details.")
+	if err := event.BindBody(&input); pageID == "" || err != nil || !validWikiPageChange(&input) {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, refusalMessage("Check the page details.", wikiPageChangeProblem(input, err)))
 	}
 	response, err := p.changeWikiPage(event.Request.Context(), user.Id, pageID, input)
 	if err != nil {
@@ -67,12 +68,60 @@ func validWikiPageChange(input *databaseRowPageWikiChangeInput) bool {
 	if input.ParentID != nil && len(strings.TrimSpace(*input.ParentID)) > maxGraphIdentifierLength {
 		return false
 	}
-	return true
+	return databaseRowActionMadeProblem(wikiPageActionMade(*input)) == ""
 }
 
-// changeWikiPage applies a page menu change to a wiki's page.
+// wikiPageActionMade is when a change of a wiki's page was made, as an
+// action of the wiki's database page says it.
+func wikiPageActionMade(input databaseRowPageWikiChangeInput) databaseRowPageActionInput {
+	return databaseRowPageActionInput{RequestID: input.RequestID, MadeMsAgo: input.MadeMsAgo, After: input.After}
+}
+
+// wikiPageChangeProblem is why a wiki's page can't change as asked.
+func wikiPageChangeProblem(input databaseRowPageWikiChangeInput, bodyErr error) string {
+	if problem := firstNonempty(requestBodyProblem("page change", bodyErr), newIDProblem("requestId", input.RequestID, 1024)); problem != "" {
+		return problem
+	}
+	for _, title := range []struct {
+		field string
+		value *string
+	}{{"title", input.Title}, {"expectedTitle", input.ExpectedTitle}} {
+		if title.value != nil && utf8.RuneCountInString(*title.value) > maxGraphTitleRunes {
+			return textFieldProblem(title.field, *title.value, maxGraphTitleRunes, false)
+		}
+	}
+	switch {
+	case input.Title == nil && len(input.TitleSpans) > 0:
+		return "titleSpans goes with title: send both"
+	case (input.Icon == nil) != (input.IconType == nil):
+		return "icon goes with iconType: send both"
+	case input.IconType != nil:
+		if _, known := wikiPageIconTypes[*input.IconType]; !known || len(*input.Icon) > 4096 {
+			return fmt.Sprintf("iconType is one of %s, with icon its value, up to 4096 bytes", graphNamesList(wikiPageIconTypes))
+		}
+	}
+	if problem := databaseRowActionMadeProblem(wikiPageActionMade(input)); problem != "" {
+		return problem
+	}
+	if input.ParentID != nil {
+		return firstNonempty(identifierFieldProblem("parentId", strings.TrimSpace(*input.ParentID), maxGraphIdentifierLength, false), queryPathProblem)
+	}
+	return queryPathProblem
+}
+
+// changeWikiPage applies a page menu change to a wiki's page. Its trash and
+// its move, kept on a device, go unless changed since (page_state_changes.go).
 func (p *pocketBaseYgoPersistence) changeWikiPage(
 	ctx context.Context, actorID, pageID string, input databaseRowPageWikiChangeInput,
+) (databaseRowPageActionResponse, error) {
+	made := databaseRowActionMade(wikiPageActionMade(input))
+	// When it was made is no part of what it asks: sent again, it is the same change.
+	input.MadeMsAgo, input.After = nil, nil
+	return p.changeWikiPageMade(ctx, actorID, pageID, input, made)
+}
+
+func (p *pocketBaseYgoPersistence) changeWikiPageMade(
+	ctx context.Context, actorID, pageID string, input databaseRowPageWikiChangeInput, made pageStateChange,
 ) (databaseRowPageActionResponse, error) {
 	preliminary, err := authorizeDatabaseRowPageInTrash(p.app, actorID, pageID, permissionWorkspaceWrite)
 	if err != nil {
@@ -85,9 +134,9 @@ func (p *pocketBaseYgoPersistence) changeWikiPage(
 		return databaseRowPageActionResponse{}, err
 	}
 	if input.InTrash != nil && *input.InTrash != (preliminary.TrashedAt != 0) {
-		response, err := p.changeDatabaseRowTrash(ctx, actorID, pageID, databaseRowPageActionInput{
+		response, err := p.changeDatabaseRowTrashMade(ctx, actorID, pageID, databaseRowPageActionInput{
 			RequestID: input.RequestID + ":trash", ExpectedAuthorityRevision: preliminary.AuthorityRevision,
-		}, *input.InTrash)
+		}, *input.InTrash, made)
 		if err != nil || input.Title == nil && input.Icon == nil && input.ParentID == nil && input.Position == nil {
 			return response, err
 		}
@@ -128,16 +177,21 @@ func (p *pocketBaseYgoPersistence) changeWikiPage(
 					return contentGraphMutationPreparation{}, err
 				}
 				current = authority
+				oldParentID, newParentID = authority.ContainerPageID, authority.ContainerPageID
 				row, err := wikiPageRowChange(txApp, authority, input)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
-				oldParentID, newParentID = authority.ContainerPageID, authority.ContainerPageID
 				if authority.SubitemParentID != "" {
 					oldParentID = authority.SubitemParentID
 				}
 				if row.SubitemParentID != nil {
 					newParentID = *row.SubitemParentID
+				}
+				if newParentID != oldParentID {
+					if err := admitPageMove(txApp, pageID, made); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
 				}
 				// A mention its writer can't open stays as stored (content_graph_writer_mentions.go).
 				written := graphMutationInput{Operations: []graphOperation{{Kind: graphOperationKindUpsertRow, Row: row}}}
@@ -147,6 +201,11 @@ func (p *pocketBaseYgoPersistence) changeWikiPage(
 				return contentGraphMutationPreparation{Operations: written.Operations}, nil
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
+				if newParentID != oldParentID {
+					if err := notePageStateChange(txApp, pageID, pageStatePlace, made); err != nil {
+						return err
+					}
+				}
 				if input.Icon != nil {
 					if _, err := setRowPageRecordIcon(
 						txApp, pageID, current.WorkspaceID, current.ContainerPageID, actorID, *input.Icon, *input.IconType,

@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Göstərən",
     "leafen": "Leafenin özü",
-    "mark": "Tətbiq · {{app}}",
-    "unavailable": "Burada istifadə edə bilməyəcəyiniz tətbiq"
+    "mark": "Səhifə plagini · {{app}}",
+    "platformMark": "Tətbiq · {{app}}",
+    "unavailable": "Burada istifadə edə bilməyəcəyiniz redaktor"
   },
   "editRowTitle": "{{title}} başlığını redaktə et",
   "editTitle": "Redaktə et",

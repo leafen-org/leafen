@@ -36,7 +36,7 @@ func (runner *databasePropertyConversionRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "property conversion runner", runner.done, runner.run)
 }
 
 func (runner *databasePropertyConversionRunner) Shutdown(ctx context.Context) error {
@@ -94,31 +94,47 @@ func (runner *databasePropertyConversionRunner) run(ctx context.Context, done ch
 	}
 }
 
-// runTurn advances the oldest pending conversion; it waits for a wake-up or
-// the next recovery expiry when nothing is pending.
+// runTurn advances the oldest pending conversion that doesn't rest
+// (runner_item_rests.go); it waits for a wake-up, the next recovery expiry or
+// a rest's end when there is none.
 func (runner *databasePropertyConversionRunner) runTurn(ctx context.Context) (time.Duration, error) {
-	now := time.Now().UTC().UnixMilli()
+	began := time.Now()
+	now := began.UTC().UnixMilli()
+	rests := runnerItemRests(runner.app, "property conversions", databasePropertyConversionFailureDelay)
 	if _, err := runner.app.DB().NewQuery(`DELETE FROM {{leafen_database_property_conversions}}
 		WHERE [[status]]!='pending' AND [[expires_at]]<={:now}`).Bind(dbx.Params{"now": now}).Execute(); err != nil {
 		return -1, err
 	}
 	var id string
-	err := runner.app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_database_property_conversions}}
-		WHERE [[status]]='pending' ORDER BY [[created_at]],[[id]] LIMIT 1`).Row(&id)
+	params := dbx.Params{}
+	err := rests.pick("[[id]]", params, began, func(among string) error {
+		return runner.app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_database_property_conversions}}
+			WHERE [[status]]='pending'` + among + ` ORDER BY [[created_at]],[[id]] LIMIT 1`).Bind(params).Row(&id)
+	})
 	if errors.Is(err, sql.ErrNoRows) {
 		next := sql.NullInt64{}
 		if err := runner.app.DB().NewQuery(`SELECT MIN([[expires_at]]) FROM {{leafen_database_property_conversions}}
-			WHERE [[status]]!='pending'`).Row(&next); err != nil || !next.Valid {
+			WHERE [[status]]!='pending'`).Row(&next); err != nil {
 			return -1, err
 		}
-		return max(time.Duration(next.Int64-now)*time.Millisecond, time.Second), nil
+		wait := time.Duration(-1)
+		if next.Valid {
+			wait = max(time.Duration(next.Int64-now)*time.Millisecond, time.Second)
+		}
+		return rests.wait(wait, began), nil
 	}
 	if err != nil {
 		return -1, err
 	}
-	if err := runner.ygo.advanceDatabasePropertyConversion(ctx, id); err != nil {
+	if err := guardedError(runner.app, "property conversion", func() error {
+		return runner.ygo.advanceDatabasePropertyConversion(ctx, id)
+	}); err != nil {
+		if ctx.Err() == nil {
+			rests.failed(id, err, time.Now())
+		}
 		return -1, err
 	}
+	rests.done(id)
 	return 0, nil
 }
 

@@ -15,7 +15,8 @@
     "Actions": "ක්‍රියා",
     "TextColor": "පෙළ වර්ණය",
     "BackgroundColor": "පසුබිම් වර්ණය",
-    "Apps": "යෙදුම්"
+    "Apps": "යෙදුම්",
+    "Plugins": "පිටු ප්ලගින්"
   },
   "itemStatus": "{{label}}, {{total}} කින් {{position}} වැනි. ඇතුළත් කිරීමට Enter ඔබන්න.",
   "listStatus_one": "බ්ලොක් විධානය {{count}}ක් ලබා ගත හැක",
@@ -27,7 +28,10 @@
   "suggested": "යෝජිත",
   "newMark": "නව",
   "appMark": "යෙදුම · {{app}}",
+  "pluginMark": "පිටු ප්ලගිනය · {{app}}",
   "appBlockDescription": "{{app}} යෙදුම විසින් එහිම රාමුව තුළ පෙන්වන බ්ලොකයක්.",
+  "pluginBlockDescription": "{{app}} ප්ලගිනය විසින් එහිම රාමුව තුළ පෙන්වන බ්ලොකයක්.",
   "appActionDescription": "{{app}} යෙදුමේ ක්‍රියාවක් මෙහි ක්‍රියාත්මක කරයි.",
+  "pluginActionDescription": "{{app}} යෙදුමේ ක්‍රියාවක් මෙහි ක්‍රියාත්මක කරයි.",
   "betaMark": "බීටා"
 }

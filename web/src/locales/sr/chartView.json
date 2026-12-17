@@ -31,9 +31,6 @@
     "donut": "Прстен",
     "number": "Број"
   },
-  "dateRangeDays_one": "{{count}} дан",
-  "dateRangeDays_few": "{{count}} дана",
-  "dateRangeDays_other": "{{count}} дана",
   "empty": "Празно",
   "legend": "Легенда графикона",
   "missingProperty": "сачувано својство",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Још нема шта да се прикаже на графикону",
   "noGroupPropertyDesc": "Додајте својство типа избор, статус, особа, поље за потврду, датум, број или текст да бисте груписали овај графикон.",
   "total": "Укупно",
+  "donutCenterNames": {
+    "sum": "Збир {{property}}",
+    "average": "Просек {{property}}",
+    "median": "Медијана {{property}}",
+    "min": "Минимум {{property}}",
+    "max": "Максимум {{property}}",
+    "unique": "Различито {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} не може да се израчуна на основу {{property}}. Изаберите одговарајуће својство или прорачун.",
   "unsupportedAggregateTitle": "Овај прорачун графикона није доступан",
   "untitledProperty": "Без наслова",
@@ -216,7 +221,7 @@
   "pictureFileName": "Графикон",
   "editChart": "Уреди графикон",
   "chartSettings": "Подешавања графикона",
-  "valueOfProperty": "{{aggregate}} за {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} за {{property}}",
   "dateBy": {
     "relative": "Релативно",

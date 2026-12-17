@@ -1,0 +1,125 @@
+/* "이름 기록", as Slack's: the button that records, the strip a name is
+   recorded in, the card that plays it in the edit window, and the speaker
+   beside the name on the profile. */
+.m-outline.m-name-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-color: var(--m-divider);
+  background: var(--m-view);
+}
+.m-name-recording {
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+.m-name-record-cancel,
+.m-name-record-stop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+}
+.m-name-record-cancel {
+  margin-inline-end: 12px;
+  background: var(--m-raised);
+  color: var(--m-icon);
+}
+.m-name-record-cancel svg {
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--m-icon);
+  color: var(--m-raised);
+}
+.m-name-record-stop {
+  margin-inline-start: 12px;
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}
+.m-name-record-box {
+  display: flex;
+  align-items: center;
+  width: 211px;
+  height: 36px;
+  padding-inline: 12px 16px;
+  border-radius: 4px;
+  background: var(--m-view);
+  color: var(--m-text);
+  font: 700 13px/16.25px var(--m-font);
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.m-name-record-bars {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 3px;
+  height: 34px;
+}
+.m-name-record-bars > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--m-text-faint);
+}
+.m-name-record-bars > span.m-heard {
+  background: var(--m-link);
+}
+.m-name-sound {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 12px;
+  border: 1px solid var(--m-divider);
+  border-radius: 12px;
+  background: var(--m-view);
+  box-sizing: border-box;
+}
+.m-name-sound .m-wave {
+  flex: none;
+  width: 96px;
+  margin-inline-start: 4px;
+}
+.m-name-sound-clock {
+  color: var(--m-text);
+  font: 700 13px/16.25px var(--m-font);
+  font-variant-numeric: tabular-nums;
+}
+.m-name-sound-remove {
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-end: -10px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--m-raised) content-box;
+  color: var(--m-text-bright);
+  opacity: 0;
+}
+.m-name-sound:is(:hover, :focus-within) .m-name-sound-remove {
+  opacity: 1;
+}
+.m-profile-name .m-icon-button.m-name-play {
+  width: 30px;
+  height: 30px;
+  margin-inline: -4px auto;
+  align-self: center;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
+.m-profile-name .m-name-play.m-on {
+  color: var(--m-action-link);
+}
+.m-profile-quiet.m-profile-said {
+  margin: 0;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+}

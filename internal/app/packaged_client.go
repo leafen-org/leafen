@@ -9,14 +9,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+
+	"leafen.org/leafen/internal/appframe"
 )
 
 // packagedClientOrigins are the origins of the packaged client's own page
-// (Wails' asset server): a custom scheme on macOS and iOS, a reserved local
-// host name on Windows and Android. A server answers that page as it
+// (Wails' asset server, appframe.PackagedOrigins). A server answers that page as it
 // answers its own; the page carries its sign-in as a bearer token, never a
 // cookie, so another page using these origins gains nothing without one.
-var packagedClientOrigins = []string{"wails://localhost", "http://wails.localhost", "https://wails.localhost"}
+var packagedClientOrigins = appframe.PackagedOrigins
 
 // frameAncestorsDirective names the pages that may frame the server's own
 // sandboxed frames (an app's screen, a document app, an HTML file): the

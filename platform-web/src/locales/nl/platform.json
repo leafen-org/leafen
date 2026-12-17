@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Services",
+    "failed": "Deze app kon niet worden geopend.",
+    "opening": "Openen…",
+    "again": "Probeer het opnieuw",
+    "unreachable": "Leafen gaf geen antwoord.",
+    "app_not_found": "Op dit adres is geen app geïnstalleerd.",
+    "not_given": "Deze app is niet beschikbaar voor je account. De beheerder van de server bepaalt wie deze mag gebruiken.",
+    "place_not_found": "Deze versie van de app toont hier niets.",
+    "log_in": "Log in om deze app te bekijken.",
+    "app_paused": "Deze app is gepauzeerd. De beheerder van de server kan hem weer inschakelen."
+  },
+  "allow": {
+    "title": "{app} vraagt om deze namens jou te gebruiken",
+    "held": "Wat {app} namens jou doet",
+    "note": "Het ziet alleen wat jij kunt zien, en wat het wijzigt, draagt jouw naam. Het kan niet bij je inloggegevens, je sleutels of het beheer van deze server of je organisatie.",
+    "back": "Je kunt het altijd intrekken, bovenaan in de app.",
+    "allow": "Toestaan en openen",
+    "without": "Openen zonder toestemming",
+    "allowOnly": "Toestaan",
+    "end": "Intrekken",
+    "close": "Sluiten",
+    "ended": "Nu niet toegestaan. Wat de app namens jou vraagt, wordt geweigerd.",
+    "unreviewed": "Leafen heeft deze app niet beoordeeld: je beheerder heeft hem geïnstalleerd buiten de app-lijst van Leafen om.",
+    "button": "Wat de app mag doen",
+    "notices": "Meldingen ontvangen",
+    "schedules": "Op vaste tijden, namens jou",
+    "unreachable": "Leafen gaf geen antwoord.",
+    "refusals.uses_changed": "De app is gewijzigd sinds deze pagina werd geopend. Laad de pagina opnieuw.",
+    "failed": "Dat is niet gelukt. Probeer het opnieuw."
+  },
+  "asks": {
+    "title": "{app} vraagt om dit namens jou te doen",
+    "final": "Dit kan niet ongedaan worden gemaakt.",
+    "once": "Als je het toestaat, wordt dit één keer uitgevoerd.",
+    "sent": "Wat het nog meer verstuurt",
+    "allow": "Toestaan",
+    "decline": "Weigeren",
+    "close": "Sluiten",
+    "changed": "Wat het zou doen is veranderd terwijl dit openstond. Lees het opnieuw.",
+    "gone": "Dit wacht niet meer.",
+    "failed": "Het is niet uitgevoerd.",
+    "unreachable": "Leafen gaf geen antwoord. Kijk of het al is uitgevoerd voordat je het opnieuw probeert."
+  },
+  "seat": {
+    "notAllowed": "Je hebt {app} niet toegestaan namens jou te werken, dus er kan iets ontbreken.",
+    "allow": "Toestaan in de app",
+    "waits": "{app} wacht op je antwoord.",
+    "answer": "Antwoorden in de app"
+  },
+  "uses": {
+    "read": "Lezen",
+    "change": "Lezen en wijzigen",
+    "gone": "niet op deze server",
+    "fresh": "nieuw",
+    "services.pages": "Pagina's",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} vraagt om je {name}",
+    "lead": "Leafen bewaart het versleuteld en vult het alleen in waar {app} ermee verbindt. De app ziet het nooit.",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "remove": "Verwijderen wat ik heb opgegeven",
+    "off": "De beheerder van de server staat niet toe dat mensen deze app hun inloggegevens geven.",
+    "invalid": "Vul elk veld in, elk op één regel.",
+    "failed": "Het is niet opgeslagen.",
+    "unreachable": "Leafen heeft niet geantwoord. Probeer het opnieuw."
+  },
+  "guest": {
+    "gone": "Deze link is verlopen of ingetrokken. Vraag degene die deze heeft gegeven om een nieuwe.",
+    "unreachable": "Leafen heeft niet geantwoord. Probeer het over een moment opnieuw."
+  }
+}

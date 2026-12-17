@@ -6,7 +6,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -18,7 +17,7 @@ func registerWorkspaceCSVMergeRoutes(event *core.ServeEvent, jobs *durableJobRun
 	event.Router.POST(
 		apiRoot+workspaceCSVMergeCreatePath,
 		jobs.createWorkspaceCSVMerge,
-	).Bind(apis.BodyLimit(workspaceImportRequestBytes))
+	).Bind(requestBodyLimit(workspaceImportRequestBytes))
 }
 
 // listWorkspaceCSVMergeTargets are the databases a CSV's rows can join, and
@@ -29,6 +28,16 @@ func registerWorkspaceCSVMergeRoutes(event *core.ServeEvent, jobs *durableJobRun
 // Notion's guest's file windows list them, read on past the databases they
 // may not add rows to (readWorkspaceCSVMergeTargets). Databases a CSV
 // import made have no database block, so they are listed from their sources.
+// workspaceCSVMergeTargetsProblem is why the databases a file may go into
+// can't be listed as asked.
+func workspaceCSVMergeTargetsProblem(query, pageID string, cursorOK bool) string {
+	if !cursorOK {
+		return queryCursorProblem
+	}
+	return firstNonempty(textFieldProblem("q", query, workspaceCSVMergeTargetsMaxQuery, false),
+		identifierFieldProblem("pageId", pageID, maxGraphIdentifierLength, false), queryPathProblem)
+}
+
 func listWorkspaceCSVMergeTargets(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -41,7 +50,8 @@ func listWorkspaceCSVMergeTargets(event *core.RequestEvent) error {
 	afterUpdated, afterID, cursorOK := parseWorkspaceCSVMergeTargetsCursor(strings.TrimSpace(values.Get("cursor")))
 	if workspaceID == "" || utf8.RuneCountInString(query) > workspaceCSVMergeTargetsMaxQuery ||
 		len(pageID) > maxGraphIdentifierLength || !cursorOK {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, "Check the database search.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, refusalMessage("Check the database search.",
+			workspaceCSVMergeTargetsProblem(query, pageID, cursorOK)))
 	}
 	workspace, err := authorizeWorkspaceReader(event.App, user.Id, workspaceID)
 	if isPermissionDenied(err) {

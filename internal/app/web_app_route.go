@@ -1,6 +1,7 @@
 package app
 
 import (
+	"io/fs"
 	"net/http"
 	"strings"
 
@@ -23,6 +24,18 @@ func registerWebAppRoute(event *core.ServeEvent) {
 		// app — as the organization module's paths are on the core alone.
 		if strings.HasPrefix(request.Request.URL.Path, apiRoot+"/") {
 			return apiError(request, http.StatusNotFound, errorCodeAPIRouteNotFound, "This server has no such API.")
+		}
+		// A path kept for the services beside the documents is never one of
+		// their pages (service_routes.go): a mounted service's own routes
+		// answer under it, and with none there the server has nothing to
+		// answer, as for a path no route takes.
+		if keptForService(request.Request.URL.Path) {
+			return apis.NewNotFoundError("", nil)
+		}
+		// A path in a folder only the server answers in is missing when no
+		// route takes it, never a page of the app (serverOnlyPath).
+		if serverOnlyPath(request.Request.URL.Path) {
+			return apis.NewNotFoundError("", nil)
 		}
 		// An MCP client's event stream at the root (mcp_server_root.go).
 		if served, err := serveMCPServerRootEvents(request); served {
@@ -65,15 +78,43 @@ func registerAppDocumentRoute(event *core.ServeEvent, pattern string, serve func
 	event.Router.GET(pattern+"/{$}", serve)
 }
 
-// webBuildFilePath says whether a path names one of the web build's files
-// rather than a page of the app: anything in its folders of files, or a
-// file at its root (a name with an extension, as favicon.ico or sw.js).
-func webBuildFilePath(path string) bool {
-	name := strings.TrimPrefix(path, "/")
-	for _, folder := range []string{"assets/", "fonts/", "covers/"} {
-		if strings.HasPrefix(name, folder) {
+// serverOnlyFolders are the folders of addresses only the server answers in
+// — a git client's (this server runs no git center, so nothing answers
+// there), the frames installed apps and uploaded HTML run in, an app's
+// endpoints a program calls, the OAuth endpoints an agent's client calls,
+// the discovery documents a client reads under /.well-known — none of them a
+// page of the app: a client or a frame asking there for something the
+// server lacks took the app's page, a 200 HTML document, for its answer
+// rather than the 404 that says there is none. The app's service worker
+// leaves the same folders to the server (web/public/sw.js
+// SERVER_PAGE_PREFIXES; scripts/check-web-app-boundaries.mjs keeps the two
+// lists one).
+var serverOnlyFolders = []string{"/git", "/apps-frame", "/html-frame", "/app-endpoints", "/oauth", "/.well-known"}
+
+// serverOnlyPath says whether a path is one of serverOnlyFolders or in one.
+func serverOnlyPath(path string) bool {
+	for _, folder := range serverOnlyFolders {
+		if path == folder || strings.HasPrefix(path, folder+"/") {
 			return true
 		}
 	}
-	return name != "" && !strings.Contains(name, "/") && strings.Contains(strings.TrimPrefix(name, "."), ".")
+	return false
+}
+
+// webBuildFilePath says whether a path names one of the web build's files
+// rather than a page of the app: anything in one of the build's own folders
+// (its modules, fonts, covers, icons — whichever it has), or a file at its
+// root (a name with an extension, as favicon.ico or sw.js). The folders are
+// the build's, not a list kept beside it: a list once left out the icons'
+// folder, and a missing icon came back as the app's page with 200.
+func webBuildFilePath(path string) bool {
+	name := strings.TrimPrefix(path, "/")
+	if folder, _, inFolder := strings.Cut(name, "/"); inFolder {
+		if folder == "" || folder == "." || !fs.ValidPath(folder) {
+			return false
+		}
+		info, err := fs.Stat(web.Dist(), folder)
+		return err == nil && info.IsDir()
+	}
+	return name != "" && strings.Contains(strings.TrimPrefix(name, "."), ".")
 }

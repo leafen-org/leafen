@@ -1,0 +1,84 @@
+/* A relation rule's chosen pages in its value row (PhoneRulePagesValue): the
+   row is the sheet's indented row, its chips in one line that cuts off at its
+   end, 6px under the row's top, each 24px high with 8px after it and under
+   it. */
+.row {
+  cursor: pointer;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-block-start: 6px;
+}
+
+.chip {
+  display: flex;
+  flex-shrink: 1;
+  align-items: center;
+  min-width: auto;
+  height: 24px;
+  margin-block-end: 8px;
+  margin-inline-end: 8px;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-start;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 4px;
+  border-radius: 0.25em;
+  color: var(--icon-secondary);
+}
+
+/* Its name underlined by a faint 1px line at its foot, as a related page's is. */
+.name {
+  overflow: hidden;
+  background-image: linear-gradient(to right, var(--backlink-underline) 0%, var(--backlink-underline) 100%);
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words {
+  flex-shrink: 0;
+  margin-block-end: 8px;
+  margin-inline-end: 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* In a wider touch screen's middle window the row is the window's 28px row,
+   8px in, as the rule's other rows (PhoneAdvancedFilterWindow.module.css), and
+   grows to its chips' 38px. */
+:global([data-phone-sheet-window-rows]) .row {
+  gap: 8px;
+  min-height: 28px !important;
+  margin-bottom: 1px;
+  padding-block: 0 !important;
+  padding-inline: 8px !important;
+  border: 0 !important;
+  border-radius: 6px;
+  font-size: 14px !important;
+}
+
+:global([data-phone-sheet-window-rows]) .row > span[data-phone-sheet-part="icon"] {
+  width: 24px;
+  margin: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .row > svg:last-child {
+  width: 18px;
+  height: 18px;
+}

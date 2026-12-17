@@ -12,13 +12,13 @@ body:
 
         Use made-up data only: no real pages, names, addresses, tokens or codes. Describe the fix you think of in words; code comes as a pull request, as CONTRIBUTING.md describes. Questions and ideas go to [Discussions](https://github.com/leafen-org/leafen/discussions); security weaknesses are reported [privately](https://github.com/leafen-org/leafen/security/advisories/new), never here. We can't answer every report; we fix what reproduces first.
 
-        When Leafen's **Report issue** opened this form, it filled in only the version, the system, and the error's reference, kind and screen (never a page or an address). Nothing is sent until you submit.
+        When Leafen's **Report issue** opened this form, it filled in only the version, the system, the part of Leafen, and the error's reference, kind and screen (never a page or an address). Nothing is sent until you submit.
   - type: input
     id: version
     attributes:
       label: Leafen version
       description: Settings › Server › Updates shows it to an administrator.
-      placeholder: 0.9.1
+      placeholder: 0.10.0
     validations:
       required: true
   - type: input
@@ -29,6 +29,20 @@ body:
       placeholder: macOS 15.1 · desktop app
     validations:
       required: true
+  - type: dropdown
+    id: service
+    attributes:
+      label: Part of Leafen
+      description: Where in Leafen the problem is. Leafen's Report issue and an agent's report fill it in.
+      options:
+        - Pages
+        - Messenger
+        - Drive
+        - Office
+        - Apps
+        - Desktop app
+        - Phone app
+        - Other
   - type: textarea
     id: data
     attributes:

@@ -258,12 +258,12 @@ func readRowPageAnalyticsViews(event *core.RequestEvent, user *core.Record, inpu
 	input.WorkspaceID = strings.TrimSpace(input.WorkspaceID)
 	if input.Action != pageAnalyticsActionGetRowViews || !pageAnalyticsIdentityPattern.MatchString(input.WorkspaceID) ||
 		len(input.RowIDs) == 0 || len(input.RowIDs) > maxPageAnalyticsBatchObservations {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, firstNonempty(pageAnalyticsIDProblem("workspaceId", input.WorkspaceID, true), workspaceImportListProblem("rowIds", len(input.RowIDs), maxPageAnalyticsBatchObservations)))
 	}
 	for index := range input.RowIDs {
 		input.RowIDs[index] = strings.TrimSpace(input.RowIDs[index])
 		if !pageAnalyticsIdentityPattern.MatchString(input.RowIDs[index]) {
-			return pageAnalyticsInvalidRequest(event)
+			return pageAnalyticsRefused(event, pageAnalyticsIDProblem(fmt.Sprintf("rowIds[%d]", index), input.RowIDs[index], true))
 		}
 	}
 	response := pageAnalyticsRowViewsResponse{Rows: []pageAnalyticsRowViews{}}

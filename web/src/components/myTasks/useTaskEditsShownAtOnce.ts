@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { GraphRow } from "@/contentGraph";
 import type { DatabaseMyTask } from "@/databaseToolbarConfigWire.generated";
 import { useProductToast } from "@/lib/productToast";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { noteRowChangedHere } from "@/lib/rowsChangedHere";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 
 type ShownEdit = { values: GraphRow["values"]; generation: number; sent: boolean };
 
@@ -20,6 +21,7 @@ type ShownEdit = { values: GraphRow["values"]; generation: number; sent: boolean
 function sendUntilTaken(steps: ReadonlyArray<() => Promise<unknown>>): Promise<void> {
   return Promise.all(steps.map((step) => new Promise<void>((resolve, reject) => {
     let stop: (() => void) | undefined;
+    const tries = triesInRow();
     const attempt = () => {
       stop?.();
       stop = undefined;
@@ -28,7 +30,7 @@ function sendUntilTaken(steps: ReadonlyArray<() => Promise<unknown>>): Promise<v
           reject(error);
           return;
         }
-        stop = retryWhenServerMayAnswer(attempt);
+        stop = retryWhenServerMayAnswer(attempt, tries);
       });
     };
     attempt();
@@ -61,6 +63,7 @@ export function useTaskEditsShownAtOnce(tasks: readonly DatabaseMyTask[], onChan
   const write = useCallback((rowId: string, values: GraphRow["values"], steps: ReadonlyArray<() => Promise<unknown>>) => {
     if (!steps.length) return;
     const made = ++generation.current;
+    noteRowChangedHere(rowId);
     setShown((current) => new Map(current).set(rowId, { values: { ...current.get(rowId)?.values, ...values }, generation: made, sent: false }));
     const settle = (keep: boolean) => setShown((current) => {
       const edit = current.get(rowId);

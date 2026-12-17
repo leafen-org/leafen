@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Fichier",
-      "closeWindow": "Fermer la fenêtre"
+      "closeWindow": "Fermer la fenêtre",
+      "switchService": "Changer de service",
+      "openOnWeb": "Ouvrir sur le Web",
+      "print": "Imprimer…"
     },
     "edit": {
       "title": "Modifier",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Affichage",
-      "developerTools": "Activer/désactiver les outils de développement"
+      "reload": "Rafraîchir",
+      "forceReload": "Forcer le rafraîchissement",
+      "developerTools": "Activer/désactiver les outils de développement",
+      "sidebar": "Afficher/Masquer la barre latérale",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "actualSize": "Taille réelle",
+      "fullScreen": "Activer/désactiver le mode plein écran"
+    },
+    "history": {
+      "title": "Historique",
+      "back": "Précédent",
+      "forward": "Suivant"
     },
     "window": {
       "title": "Fenêtre",
@@ -73,7 +88,14 @@
     "keepInBackground": "Rester en arrière-plan",
     "showImmediately": "Afficher immédiatement"
   },
+  "caption": {
+    "minimize": "Réduire",
+    "maximize": "Agrandir",
+    "restore": "Restaurer",
+    "close": "Fermer"
+  },
   "text": {
+    "menu": "Menu de texte",
     "addToDictionary": "Ajouter au dictionnaire",
     "disableSpellCheck": "Désactiver la vérification orthographique",
     "enableSpellCheck": "Activer la vérification orthographique",
@@ -94,6 +116,11 @@
     "format": "Format :",
     "allFiles": "Tous les fichiers"
   },
+  "page": {
+    "leaveAsk": "Souhaitez-vous vraiment quitter cette page ?",
+    "leave": "Quitter la page",
+    "stay": "Rester sur la page"
+  },
   "fatal": {
     "windowFailed": "Impossible d’ouvrir la fenêtre de Leafen : {{error}}",
     "webviewMissing": "Leafen a besoin du runtime Microsoft Edge WebView2 pour ouvrir sa fenêtre. Choisissez OK pour ouvrir la page qui le propose, installez-le, puis rouvrez Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen n’utilise votre position que lorsque vous choisissez « Emplacement actuel » pour un lieu.",
     "camera": "Leafen n’utilise la caméra que lorsque vous choisissez de scanner le code QR d’un serveur.",
-    "faceId": "Leafen n’utilise Face ID que lorsque vous vous reconnectez à Leafen sur ce téléphone."
+    "microphone": "Leafen n’utilise le microphone que lorsque l’écran que vous utilisez le demande, par exemple pour un clip ou un huddle dans la messagerie, ou pour une application qui enregistre du son.",
+    "computerCamera": "Leafen n’utilise la caméra que lorsque l’écran que vous utilisez le demande, par exemple pour un clip vidéo ou un huddle dans la messagerie, ou pour une application qui utilise la caméra."
+  },
+  "phonePush": {
+    "newNotice": "Nouvelle notification"
   }
 }

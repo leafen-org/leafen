@@ -10,9 +10,11 @@ import (
 // A form's respondent is kept to a bounded number of acts — files sent,
 // places searched, answers sent — counted as the server counts any request
 // (requestLimitHolders): who is signed in as themself; on the web the
-// address, but behind an address a container's port mapping hides, the
+// address, but behind a hidden address (requestAddressHidden), the
 // browser there, all its browsers together at requestLimitHiddenShare times
-// as many. Before, a form counted its web respondents by the bare address:
+// as many, and the people a proxy names past a container's gateway or a
+// loopback with them (requestLimitShare). Before, a form counted its web
+// respondents by the bare address:
 // behind such an address every visitor shared one count, and a few people
 // sending some photos each refused the next visitor's files (2026-12-05).
 
@@ -26,8 +28,8 @@ type formPaceKeys struct {
 // formWebRespondentKeys counts a web respondent of the form scope names.
 func formWebRespondentKeys(event *core.RequestEvent, scope string) formPaceKeys {
 	keys := formPaceKeys{own: scope + "\x00" + requestLimitClient(event)}
-	if requestAddressHidden(event.Request) {
-		keys.shared = scope + "\x00address:" + requestLimitAddress(event.RealIP())
+	if share := requestLimitShare(event.Request); share != "" {
+		keys.shared = scope + "\x00address:" + share
 	}
 	return keys
 }

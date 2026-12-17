@@ -41,7 +41,7 @@ import { WIKI_ADD_VIEW_TYPES, type WikiViews } from "./wikiViewsContext";
 import { WIKI_HOME_VIEW_ID } from "@/lib/wikiHome";
 import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { sidebarRefusalLabel, sidebarViewRefusal, useViewToSidebar } from "@/components/sidebar/useViewToSidebar";
+import { sidebarViewDimmed, useViewToSidebar } from "@/components/sidebar/useViewToSidebar";
 import { DatabaseDataSourcesContext, surfaceDataSourceName, viewSourceSwitchable } from "./databaseDataSourcesContext";
 import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
 import type {
@@ -386,11 +386,10 @@ export function DatabaseViewTabs({
     const opens = linked ? linked.href : inline && view.type !== "dashboard" ? fullPageHref : null;
     const shared: DatabaseViewAction[] = [
       ...(onCopyViewLink ? [{ id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, act: () => { setMenu(null); onCopyViewLink(view.id); } }] : []),
-      // A form's, a chart's or a dashboard's view stays off the sidebar, its row shown faded, as does a grouped view, a
-      // calendar or a map, its tip saying why (sidebarViewRefusal).
+      // A view no sidebar section can show has its row faded, a grouped view's, a calendar's or a map's with a tip saying
+      // why (sidebarViewDimmed).
       ...(addToSidebar ? [{ id: "sidebar", label: labels.addViewToSidebar, icon: <MenuIcon size="regular" />,
-        disabled: sprintBoard || view.type === "form" || view.type === "chart" || view.type === "dashboard" || sidebarViewRefusal(view) !== null,
-        reason: sprintBoard ? undefined : sidebarRefusalLabel(sidebarViewRefusal(view), labels),
+        ...(sprintBoard ? { disabled: true, reason: undefined } : sidebarViewDimmed(view, labels)),
         act: () => { setMenu(null); addToSidebar(view); } }] : []),
       ...(opens ? [{ id: "fullPage", label: linked ? labels.openSourceDatabase : labels.openAsFullPage, icon: <ArrowUpRightIcon size="regular" />,
         act: () => { setMenu(null); router.push(opens); } }] : []),
@@ -455,7 +454,7 @@ export function DatabaseViewTabs({
         { id: "title", label: labels.editTitle, icon: <Pencil size="small" />, grouped: viewRows && !opens,
           act: () => { setMenu(null); requestInlineDatabase(blockId, "title"); } },
         { id: "icon", label: labels.editIcon, icon: <SmileIcon size="small" />,
-          act: () => { setMenu(null); requestInlineDatabase(blockId, "icon"); } },
+          act: () => { const row = menuRef.current?.querySelector('[data-view-action="icon"]')?.getBoundingClientRect(); setMenu(null); requestInlineDatabase(blockId, "icon", row); } },
       ] : []),
       // An inline database's pages too, from the page it sits on.
       ...(signedIn && !viewsReadOnly && layoutPageId ? [{ id: "layout", label: labels.editLayout, icon: <PageLayoutIcon size="small" />,

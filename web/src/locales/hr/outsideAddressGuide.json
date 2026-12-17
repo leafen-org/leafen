@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Početak rada",
     "unreachable": "Ova web-lokacija nije dostupna",
-    "chatApp": "Claude",
+    "chatApp": "AI aplikacija",
     "chatAsk": "Nađi bilješke s prošlotjednog sastanka u Leafenu",
     "chatAnswer": "Pronašao sam ih u Leafenovim „Bilješkama sa sastanaka“"
   }

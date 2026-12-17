@@ -15,6 +15,8 @@ import { sidebarViewPickerAnchor } from "./SidebarViewPicker";
 import { SidebarCustomizingContext } from "./sidebarCustomizing";
 import { useMenuEscape } from "./sidebarMenuEscape";
 import { styles } from "./sidebarStyles";
+import { SearchClearButton } from "@/components/PageActionSearch";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 import own from "./SidebarCustomizeList.module.css";
 
 /**
@@ -124,7 +126,8 @@ export function SidebarCustomizeList({
     ].filter((choice) => !needle || choice.label.toLocaleLowerCase().includes(needle));
     return [{ key: "teamspaces", label: name("teamspaces"), icon: icon?.("teamspaces", "regular"), data: { "data-sidebar-customize-add-teamspaces": "" },
       run: () => undefined, submenu: { label: name("teamspaces"), width: 280, data: { "data-sidebar-customize-teamspaces": "" },
-        search: { label: t("searchTeamspaces"), query: teamspaceQuery, onQuery: setTeamspaceQuery, bare: true, remembers: "teamspace" }, choices } }];
+        search: { label: t("searchTeamspaces"), query: teamspaceQuery, onQuery: setTeamspaceQuery, remembers: "teamspace",
+          empty: t("noTeamspaceChoices") }, choices } }];
   };
   const allChoices: AddChoice[] = [
     ...addable.filter((id) => id !== "developer").flatMap((id) => (id === "teamspaces" ? teamspaceChoice() : [sectionChoice(id)])),
@@ -145,9 +148,9 @@ export function SidebarCustomizeList({
       close();
       onAddPreset(preset.id);
     } })) : [];
-  // "섹션 검색…" finds the sections by name.
-  const needle = query.trim().toLocaleLowerCase();
-  const matching = (choices: AddChoice[]) => (needle ? choices.filter((choice) => choice.label.toLocaleLowerCase().includes(needle)) : choices);
+  // "섹션 검색…" finds a section by its name's letters in order (lettersInOrder), spaces before and after
+  // them aside: "즐기" finds 즐겨찾기. A teamspace's own search beside it finds the words as typed.
+  const matching = (choices: AddChoice[]) => choices.filter((choice) => lettersInOrder(choice.label, query.trim()));
   const addChoices = matching(allChoices);
   const addAdvanced = matching(advancedChoices);
   const addPresets = matching(presetChoices);
@@ -216,16 +219,20 @@ export function SidebarCustomizeList({
                   <input ref={searchRef} value={query} placeholder={t("searchSections")} aria-label={t("searchSections")}
                     data-sidebar-customize-add-search {...addMenu.ownerProps} onKeyDown={addMenu.ownerProps.onKeyDown}
                     onChange={(event) => setQuery(event.target.value)} />
+                  <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} />
                 </label>
-                {allChoices.length > 0 && addChoices.length > 0 ? <div className={styles.shortcutMenuLabel}>{t("sectionGroupPages")}</div> : null}
-                {allChoices.length + advancedChoices.length + presetChoices.length === 0 ? <p className={styles.customizeEmpty}>{t("noSectionsToAdd")}</p>
-                  : addChoices.length + addAdvanced.length + addPresets.length === 0 ? <p className={styles.customizeEmpty}>{t("noMatchingSections")}</p> : null}
-                {addChoices.map(item)}
-                {addAdvanced.length ? <div className={styles.shortcutMenuLabel}>{t("sectionGroupAdvanced")}</div> : null}
-                {addAdvanced.map(item)}
-                {addPresets.length ? <div className={styles.shortcutMenuLabel}>{t("tabPresets")}</div> : null}
-                {addPresets.map(item)}
-                {viewsFull ? <p className={styles.customizeEmpty} data-sidebar-views-full>{viewsFull}</p> : null}
+                {/* Only the list under the search scrolls (SidebarAddMenu.module.css). */}
+                <div className={styles.sectionAddList} role="presentation">
+                  {allChoices.length > 0 && addChoices.length > 0 ? <div className={styles.shortcutMenuLabel}>{t("sectionGroupPages")}</div> : null}
+                  {allChoices.length + advancedChoices.length + presetChoices.length === 0 ? <p className={styles.customizeEmpty}>{t("noSectionsToAdd")}</p>
+                    : addChoices.length + addAdvanced.length + addPresets.length === 0 ? <p className={styles.customizeEmpty}>{t("noMatchingSections")}</p> : null}
+                  {addChoices.map(item)}
+                  {addAdvanced.length ? <div className={styles.shortcutMenuLabel}>{t("sectionGroupAdvanced")}</div> : null}
+                  {addAdvanced.map(item)}
+                  {addPresets.length ? <div className={styles.shortcutMenuLabel}>{t("tabPresets")}</div> : null}
+                  {addPresets.map(item)}
+                  {viewsFull ? <p className={styles.customizeEmpty} data-sidebar-views-full>{viewsFull}</p> : null}
+                </div>
               </div>, document.body,
             )}
           </>

@@ -230,7 +230,7 @@
 }
 /* A number chart's title 4 over its value, each on one line, cut with "…"
    32 in from the box's sides, both 600; their sizes follow the chart's
-   height (ChartViewRenderers). */
+   height, and the value's its length too (ChartViewRenderers). */
 .numberChart {
   display: flex;
   flex-direction: column;
@@ -258,6 +258,14 @@
 
 .numberValue {
   line-height: 1.1;
+}
+
+/* "데이터 없음" in a number chart with no value, 14px in the secondary text color
+   at every height, as over a chart with nothing to draw. */
+.numberNoData {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 /* A line's fading area, a stacked group's legend, the axes' names, a
@@ -311,4 +319,9 @@
 
 .slice[data-opens] {
   cursor: pointer;
+}
+
+/* A donut with no slice keeps its ring, in the border color (ChartViewRenderers). */
+.emptyRing {
+  stroke: var(--border-default);
 }

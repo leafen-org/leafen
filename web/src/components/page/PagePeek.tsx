@@ -44,6 +44,7 @@ import { useRowPageSuggesting } from "../database/useRowPageSuggesting";
 import { caretAtPeekTitle, PEEK_TITLE, peekFieldFocused, peekFocusReturn, peekTitleTakesCaret } from "../database/peekFocusReturn";
 import { useSidebarLayout } from "../shell/AppShell";
 import { inlineSign, inlineStartKey } from "@/lib/readingDirection";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
 /**
  * A full-page database's title in its peek, which opens
@@ -118,8 +119,7 @@ export function PagePeek({
   const { t } = useTranslation(["pagePeek", "databaseView", "topBar"]);
   const panelRef = useRef<HTMLElement>(null);
   const { phone } = useSidebarLayout(true);
-  const leave = useSidePeekMotion(panelRef, mode === "side", inlineDatabaseBlockId ?? page.id);
-  const onClose = () => leave(closeGiven);
+  const onClose = useSidePeekMotion(panelRef, mode === "side", inlineDatabaseBlockId ?? page.id, closeGiven);
   // Its blocks keep its column; the pointer beside one is on it (usePageColumn).
   const docRef = useRef<HTMLDivElement>(null);
   usePageColumn(docRef, false);
@@ -146,7 +146,7 @@ export function PagePeek({
   // its open threads, or "댓글 추가" starting
   // one. A full-page database takes none, as on its own page.
   const pageComments = usePageCommentSummary({ pageId: inlineDatabaseBlockId ? undefined : page.id, session });
-  const discussionPlace = usePageDiscussionPlace(page.id, pageComments.open, pageComments.reactions);
+  const discussionPlace = usePageDiscussionPlace(page.id, pageComments.open, pageComments.reactions, actions.onStatus);
   const { composing: composingPageComment, setComposing: setComposingPageComment } = discussionPlace;
   const commentsHostId = `page-comments-inline-${page.id}-${useId()}`;
   const pageCommentsAllowed = !inlineDatabaseBlockId && page.kind !== "database" && page.pageCommentsDisplay !== "off";
@@ -300,7 +300,7 @@ export function PagePeek({
             {...rowPeekWidthValues(sideWidth)}
             onPointerDown={startResize} onKeyDown={onResizeKeyDown} />
         ) : null}
-        <div className={sheet.rowPeekTop}>
+        <div ref={fadesWhileTyping} className={sheet.rowPeekTop}>
           <div className={sheet.rowPeekChromeSide} aria-label={t("databaseView:peekOptions", { title })}>
             {mode === "side" ? (
               <button type="button" className={sheet.rowPeekIconAction} data-page-peek-close

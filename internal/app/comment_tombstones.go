@@ -157,3 +157,38 @@ func loadCommentTombstone(app core.App, commentID string) (storedComment, bool, 
 	}
 	return row, true, nil
 }
+
+// commentParentNow is the comment a reply whose parent comment isn't there
+// goes under. Deleted since its writer read it — a comment of that page or
+// database item kept as a deleted one — from a discussion its replies kept,
+// it is the discussion's first comment now: the discussion goes on under its
+// same ID (comment_thread_handover.go), and the reply joins it. Deleted from
+// one nothing is left of, the discussion is gone (errCommentParentGone); any
+// other is a parent this page doesn't have.
+func commentParentNow(app core.App, authorization commentAuthorization, parentID string) (string, error) {
+	gone, found, err := loadCommentTombstone(app, parentID)
+	if err != nil {
+		return "", err
+	}
+	if !found || gone.WorkspaceID != authorization.Page.Workspace.WorkspaceID ||
+		gone.TargetKind != authorization.Target.Kind || gone.TargetID != authorization.Target.ID {
+		return "", errCommentParentScope
+	}
+	if gone.NotionDiscussionID == "" {
+		return "", errCommentParentGone
+	}
+	first := ""
+	err = app.DB().NewQuery(`
+		SELECT [[id]] FROM {{leafen_comments}} INDEXED BY [[idx_leafen_comments_discussion_lookup]]
+		WHERE [[workspace_id]]={:workspaceId} AND [[notion_discussion_id]]={:discussionId}
+			AND [[target_kind]]={:targetKind} AND [[target_id]]={:targetId} AND [[parent_id]]=''
+		ORDER BY [[created_at]],[[id]] LIMIT 1
+	`).Bind(dbx.Params{
+		"workspaceId": gone.WorkspaceID, "discussionId": gone.NotionDiscussionID,
+		"targetKind": gone.TargetKind, "targetId": gone.TargetID,
+	}).Row(&first)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", errCommentParentGone
+	}
+	return first, err
+}

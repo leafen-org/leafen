@@ -49,7 +49,7 @@ func retireOwnDeviceCode(event *core.RequestEvent) error {
 		return event.JSON(http.StatusOK, deviceCodeRetireAnswer{})
 	}
 	params := dbx.Params{"hash": mcpTokenHash(code), "owner": user.Id, "now": time.Now().UTC().UnixMilli()}
-	// Marked used with no sign-in of its own, as a used code is: the next code the person makes clears it.
+	// Marked used with no sign-in of its own, as a used code is: a code the person makes a day on clears it (deviceCodeEndedKept).
 	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_account_device_codes}} SET [[used_at]] = {:now}
 		WHERE [[code_hash]] = {:hash} AND [[owner_id]] = {:owner} AND [[used_at]] = 0`).Bind(params).Execute(); err != nil {
 		return deviceCodeAPIError(event, err)

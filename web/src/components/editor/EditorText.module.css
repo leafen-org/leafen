@@ -1,7 +1,6 @@
 
 /* ── Editable text base ────────────────────────────────────── */
 .editable {
-  position: relative;
   outline: none;
   white-space: pre-wrap;
   word-break: break-word;
@@ -12,6 +11,12 @@
 }
 .editable:focus-visible {
   outline: none;
+}
+/* A code block's words hold its hint placed against them (below); a text
+   line's hold nothing placed, and are no box of their own: one a line was
+   30,000 boxes the browser went through at each frame of a long page. */
+.editable[data-native-code] {
+  position: relative;
 }
 /* A heading's line is an h2 to h5 (NativeTiptapTextView): its size and
    weight are its block's (Headings, below), never the element's own. */
@@ -259,7 +264,7 @@
   .blockRow[data-type="callout"] > .blockBody > * > *
     > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
     > .calloutChildren > * > *)
-  > :global(.node-nativeBlock):first-child > * > .blockGroup
+  > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
   > .blockRow:is([data-type="heading_1"], [data-type="toggle_heading_1"], [data-type="heading_2"],
     [data-type="toggle_heading_2"]) {
   margin-top: -2px;
@@ -268,7 +273,7 @@
   .blockRow[data-type="callout"] > .blockBody > * > *
     > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
     > .calloutChildren > * > *)
-  > :global(.node-nativeBlock):first-child > * > .blockGroup
+  > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
   > .blockRow:is([data-type="heading_3"], [data-type="toggle_heading_3"]) {
   margin-top: 0;
 }
@@ -276,7 +281,7 @@
   .blockRow[data-type="callout"] > .blockBody > * > *
     > :global(.node-nativeWidget):has(> * > .callout[data-icon-only="true"]) ~ :global(.node-nativeChildren)
     > .calloutChildren > * > *)
-  > :global(.node-nativeBlock):first-child > * > .blockGroup
+  > :global(.node-nativeBlock[data-first-block]) > * > .blockGroup
   > .blockRow:is([data-type="heading_4"], [data-type="toggle_heading_4"]) {
   margin-top: -4px;
 }

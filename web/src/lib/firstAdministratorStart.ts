@@ -1,7 +1,6 @@
 import { cacheLanguagePreference, resolvedLanguageForPreference } from "@/i18n";
 import { loadSessionWithChooser } from "@/components/auth/authenticatedModules";
 import { saveSession } from "@/lib/authSessionStore";
-import { desktopLandingHere } from "@/lib/desktopLanding";
 import { markFreshAccount } from "@/lib/freshAccount";
 import { languageChosenAhead } from "@/lib/firstRunLanguage";
 import { firstRunStepsLeft } from "@/lib/firstRunSteps";
@@ -92,18 +91,16 @@ async function settleLanguage(session: Session, preference: string, firstPage: s
  * sign-up step's). One that came by a link — a page, an app, settings, an
  * invite link's page to be answered (components/join) — stays to open as it
  * asked: its welcome page took the place of an app's or a page's own notice,
- * which showed only when the link was opened again (2026-12-09). A Mac or
- * Windows app window stays on its service chooser, and a browser lands on
- * it after the server's first setup (`firstSetup`) wherever that began, and
- * otherwise when it came by the root or a sign-in step's address
- * (lib/pagesEntrance.ts landsOnChooser): the welcome page is where its
- * "페이지" card opens, when the person presses it — the pages' start page,
- * which is the first page they made (useStartPage) — not a page the window
- * was asked to show (lib/desktopLanding.ts). Any other tab at the pages' own
- * start (their entrance, Home) opens it, as a phone's app, with no chooser, does.
+ * which showed only when the link was opened again (2026-12-09). A browser,
+ * and the Mac or Windows app's window, lands on the service chooser after
+ * the server's first setup (`firstSetup`) wherever that began, and otherwise
+ * when it came by the root or a sign-in step's address (lib/pagesEntrance.ts
+ * landsOnChooser): the welcome page is where its "페이지" card opens, when
+ * the person presses it — the pages' start page, which is the first page they
+ * made (useStartPage). Any other tab at the pages' own start (their entrance,
+ * Home) opens it, as a phone's app, with no chooser, does.
  */
 export function openSettled(settled: SettledLanguage, firstSetup = false): void {
-  if (desktopLandingHere()) return;
   const { pathname } = window.location;
   const asked = routeInfoFromPath(pathname).kind;
   if (asked !== "home" && asked !== "unknown") return;

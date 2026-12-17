@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "सुरु गर्ने",
     "unreachable": "यो साइटमा पुग्न सकिँदैन",
-    "chatApp": "Claude",
+    "chatApp": "AI एप",
     "chatAsk": "Leafen मा गत हप्ताको बैठक नोट्स खोज्नुहोस्",
     "chatAnswer": "Leafen को “बैठक नोट्स”मा फेला पारेँ।"
   }

@@ -2,6 +2,7 @@
   "loading": "Načítava sa",
   "startingOnDevice": "Spúšťa sa Leafen v tomto zariadení…",
   "updatingOnDevice": "Aktualizuje sa Leafen na tomto zariadení…",
+  "waitingOnDevice": "Čaká sa, kým iný program dokončí prácu s dátami Leafenu…",
   "keychainAsking": "macOS sa pýta, či Leafen môže používať váš zväzok kľúčov. Odpovedzte tam, aby ste mohli pokračovať.",
   "appUpdate": {
     "ready": "Leafen {{version}} je pripravený. Použije sa po reštarte aplikácie.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Vyšiel Leafen {{version}}. Leafen spustený z diskového obrazu alebo z miesta stiahnutia sa nedokáže sám aktualizovať: presuňte ho do priečinka Aplikácie a znova ho otvorte.",
     "insideZip": "Vyšla verzia Leafen {{version}}. Leafen spustený priamo zo zipu sa nedokáže sám aktualizovať: rozbaľte zip a potom otvorte Leafen z rozbaleného priečinka.",
     "folderLocked": "Vyšiel Leafen {{version}}. Tento používateľ nemôže zmeniť priečinok, v ktorom je Leafen, preto stiahnite novú verziu a nahraďte ju.",
+    "update": "Aktualizovať",
+    "serverNewer": "Tento server používa Leafen {{version}}. Aktualizujte aplikáciu, aby ste mohli využívať jeho nové funkcie a odkazy.",
+    "serverNewerHere": "Tento server používa verziu Leafen {{version}}, ktorá je novšia ako táto aplikácia. Aktualizácia aplikácie môže otvoriť túto adresu.",
+    "serverNewerNone": "Tento server používa Leafen {{version}}. Novšia verzia tejto aplikácie zatiaľ nie je dostupná.",
     "dismiss": "Zavrieť"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Tu sa Leafen pripája iba k zabezpečenej adrese (https://), preto sa nedostane na {{host}}. Zadajte https adresu servera.",
         "otherServer": "{{host}} je iný server Leafenu. Zadajte novú adresu tohto servera.",
         "unproven": "{{host}} nepreukázal, že je to tento server, takže táto karta tam nič neodoslala. Overte adresu u správcu.",
+        "locked": "Zmeny uzamknuté vašou prístupovou frázou na tomto zariadení sa nedajú preniesť na {{host}}. Ak ich chcete preniesť, najprv ich odomknite; alebo stlačte znova a pokračujte bez nich.",
+        "services": "Súbory zmenené offline v tomto prehliadači ešte nie sú na serveri. Zostanú na tejto adrese a nedajú sa preniesť na {{host}}. Stlačte znova, ak chcete pokračovať bez nich.",
         "unsent": "Niektoré zmeny z tejto karty ešte nedorazili na {{host}}. Skúste to znova; dovtedy zostanú v tejto karte.",
         "failed": "Nepodarilo sa otvoriť túto stránku na {{host}}. Skúste to znova."
       }

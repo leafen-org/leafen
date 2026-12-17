@@ -62,9 +62,15 @@ var mcpActionDoes = map[string]mcpWords{
 	"POST /admin/backups/schedule/restore": {
 		"이 서버의 모든 내용이 그 백업 때로 돌아갑니다. 그 뒤에 바꾼 것은 지금 내용의 보관본에만 남고, 7일 동안 또는 다음 백업까지 되돌릴 수 있습니다. 다시 로그인해야 할 수 있습니다.",
 		"Everything on this server goes back to how it was at that backup. Changes made since then stay only in the kept copy of the current data, which can be restored for 7 days or until the next backup. People may need to log in again."},
+	"POST /admin/held-undos/{jobId}/let-go": {
+		"되돌리기를 멈추고 페이지를 놓습니다. 데이터는 두 곳에 갈라진 채 남고, 그 페이지를 여는 사람에게도 그렇게 알립니다.",
+		"Going back stops and the pages are let go. Their data stays split between two places, and whoever opens them is told so."},
 	"POST /admin/backups/schedule/restore/undo": {
 		"서버가 복원 직전 내용으로 돌아갑니다. 복원 뒤에 바꾼 것은 없어집니다. 다시 로그인해야 할 수 있습니다.",
 		"The server goes back to what it held just before the restore. What changed after the restore is lost. People may need to log in again."},
+	"POST /admin/backups/schedule/restore/service": {
+		"그 서비스의 데이터만 그 백업 때로 돌아갑니다. 페이지·계정·설정 등 서버의 다른 내용은 그대로이고, 그 서비스의 지금 데이터는 서버의 백업 폴더에 남습니다.",
+		"Only that service’s data goes back to how it was at that backup. Pages, accounts, settings and the rest of the server stay as they are, and the service’s current data is kept in the server’s backups folder."},
 	"DELETE /admin/backups/schedule/restore": {"기다리던 복원이 이뤄지지 않고, 서버는 지금 내용 그대로 이어집니다.",
 		"The restore waiting to happen doesn’t, and the server goes on with what it holds now."},
 	"POST /admin/backups/replica/restore": {
@@ -111,6 +117,16 @@ var mcpActionDoesAccountOff = mcpWords{
 // language: kind is the action's kind of action, final whether it can't be
 // undone.
 func mcpActionAskEffect(operation, kind string, body []byte, final, agent bool, language string) string {
+	why := mcpActionAskWhy
+	if agent {
+		why = mcpActionAskWhyAgent
+	}
+	return strings.TrimSpace(mcpActionDoesSaid(operation, kind, body, final, language) + " " + why.in(language))
+}
+
+// mcpActionDoesSaid is what a yes to the action lets happen, "" for one with
+// no words of its own or its kind's.
+func mcpActionDoesSaid(operation, kind string, body []byte, final bool, language string) string {
 	said := []string{}
 	if words, found := mcpActionDoes[operation]; found {
 		said = append(said, words.in(language))
@@ -122,11 +138,7 @@ func mcpActionAskEffect(operation, kind string, body []byte, final, agent bool, 
 			said = append(said, mcpActionAskChangedBack.in(language))
 		}
 	}
-	why := mcpActionAskWhy
-	if agent {
-		why = mcpActionAskWhyAgent
-	}
-	return strings.Join(append(said, why.in(language)), " ")
+	return strings.Join(said, " ")
 }
 
 // scheduledBackupSnapshotName is a backup's name, as the time it was made

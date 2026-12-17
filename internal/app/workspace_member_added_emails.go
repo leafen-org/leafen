@@ -9,6 +9,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // Someone with an account here whom a workspace's owner adds joins at once,
@@ -18,7 +19,8 @@ import (
 // address (workspacePath) as the inbox's notice is, so signing in on the way
 // lands there and not in the workspace last shown (2026-12-02: the bare
 // server address opened the last one). Once per addition, within the
-// limits invitations keep; an addition made again within a day of its email
+// limits invitations keep and in its turn past them
+// (invitation_mail_line.go); an addition made again within a day of its email
 // isn't mailed again, and one the person has left before it goes isn't sent.
 // Each addition leaves a line in the person's inbox as well
 // (workspace_member_added_notices.go).
@@ -39,9 +41,10 @@ func queueWorkspaceMemberAddedEmail(app core.App, workspaceID, actorID, memberID
 	if err != nil {
 		return err
 	}
-	status := "none"
+	nowMillis := now.UnixMilli()
+	mail := inviteMailStart{Status: "none", At: nowMillis}
 	if address := member.Email(); address != "" {
-		if status, _, err = inviteEmailStatus(app, actorID, address, now); err != nil {
+		if mail, err = inviteEmailStart(app, inviteMailAdded, actorID, address, now); err != nil {
 			return err
 		}
 	}
@@ -49,57 +52,36 @@ func queueWorkspaceMemberAddedEmail(app core.App, workspaceID, actorID, memberID
 	if err != nil {
 		return err
 	}
-	nowMillis := now.UnixMilli()
 	// Added again within a day of its email, the person isn't mailed again.
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_workspace_membership_notifications}}
 			([[workspace_id]], [[user_id]], [[kind]], [[created]], [[actor_id]], [[language]], [[invite_message]],
 			 [[mail_status]], [[mail_attempts]], [[mail_next_at]], [[mail_error]])
-		VALUES ({:workspace}, {:user}, 'member_added', {:now}, {:actor}, {:language}, {:message}, {:status}, 0, {:now}, '')
+		VALUES ({:workspace}, {:user}, 'member_added', {:now}, {:actor}, {:language}, {:message}, {:status}, 0, {:at}, {:reason})
 		ON CONFLICT ([[workspace_id]], [[user_id]], [[kind]]) DO UPDATE SET
 			[[actor_id]] = excluded.[[actor_id]], [[language]] = excluded.[[language]],
 			[[invite_message]] = excluded.[[invite_message]],
-			[[mail_status]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND [[created]] > {:dayAgo})
+			[[mail_status]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND MAX([[created]], [[mail_next_at]]) > {:dayAgo})
 				THEN [[mail_status]] ELSE excluded.[[mail_status]] END,
-			[[mail_attempts]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND [[created]] > {:dayAgo})
+			[[mail_attempts]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND MAX([[created]], [[mail_next_at]]) > {:dayAgo})
 				THEN [[mail_attempts]] ELSE 0 END,
-			[[mail_next_at]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND [[created]] > {:dayAgo})
+			[[mail_next_at]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND MAX([[created]], [[mail_next_at]]) > {:dayAgo})
 				THEN [[mail_next_at]] ELSE excluded.[[mail_next_at]] END,
-			[[mail_error]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND [[created]] > {:dayAgo})
-				THEN [[mail_error]] ELSE '' END,
-			[[created]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND [[created]] > {:dayAgo})
+			[[mail_error]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND MAX([[created]], [[mail_next_at]]) > {:dayAgo})
+				THEN [[mail_error]] ELSE excluded.[[mail_error]] END,
+			[[created]] = CASE WHEN [[mail_status]] = 'pending' OR ([[mail_status]] = 'sent' AND MAX([[created]], [[mail_next_at]]) > {:dayAgo})
 				THEN [[created]] ELSE excluded.[[created]] END
 	`).Bind(dbx.Params{
 		"workspace": workspaceID, "user": memberID, "now": nowMillis, "actor": actorID, "language": language,
-		"message": message, "status": status, "dayAgo": nowMillis - 24*time.Hour.Milliseconds(),
+		"message": message, "status": mail.Status, "reason": mail.Reason, "at": mail.At, "dayAgo": nowMillis - 24*time.Hour.Milliseconds(),
 	}).Execute(); err != nil {
 		return err
 	}
-	if status == "pending" {
+	if mail.Status == "pending" {
 		notifyNotificationEmailRunnerAfterCommit(app)
 	}
 	// Each addition is a line in the inbox too (workspace_member_added_notices.go).
 	return notifyWorkspaceMemberAdded(app, workspaceID, actorID, memberID, now)
-}
-
-// workspaceMemberAddedEmailCounts counts the added emails an actor queued in
-// the last hour and an address was sent in the last day, for the limits
-// invitations share.
-func workspaceMemberAddedEmailCounts(app core.App, actorID, recipient string, now time.Time) (int, int, error) {
-	nowMillis := now.UnixMilli()
-	var byActor, byAddress int
-	err := app.DB().NewQuery(`
-		SELECT
-			(SELECT COUNT(*) FROM {{leafen_workspace_membership_notifications}}
-				WHERE [[actor_id]] = {:actor} AND [[mail_status]] != 'none' AND [[created]] > {:hourAgo}),
-			(SELECT COUNT(*) FROM {{leafen_workspace_membership_notifications}} AS [[n]]
-				JOIN {{users}} AS [[u]] ON [[u]].[[id]] = [[n]].[[user_id]]
-				WHERE lower([[u]].[[email]]) = {:recipient} AND [[n]].[[mail_status]] != 'none' AND [[n]].[[created]] > {:dayAgo})
-	`).Bind(dbx.Params{
-		"actor": actorID, "recipient": normalizePageShareEmail(recipient),
-		"hourAgo": nowMillis - time.Hour.Milliseconds(), "dayAgo": nowMillis - 24*time.Hour.Milliseconds(),
-	}).Row(&byActor, &byAddress)
-	return byActor, byAddress, err
 }
 
 // nextWorkspaceMemberAddedEmailDue is when the next added email is due, or -1.
@@ -119,7 +101,7 @@ func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now ti
 	if err := app.DB().NewQuery(`
 		SELECT [[workspace_id]], [[user_id]], [[actor_id]], [[language]], [[invite_message]], [[mail_attempts]]
 		FROM {{leafen_workspace_membership_notifications}}
-		WHERE [[mail_status]] = 'pending' AND [[mail_next_at]] <= {:now}
+		WHERE [[mail_status]] = 'pending' AND [[mail_next_at]] <= {:now} AND NOT ` + inviteMailWaitingSQL("mail_status", "mail_error") + `
 		ORDER BY [[mail_next_at]], [[workspace_id]], [[user_id]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(dbx.Params{"now": now.UnixMilli(), "limit": pageInviteEmailBatch}).All(&rows); err != nil {
 		return err
@@ -139,7 +121,7 @@ func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now ti
 	}
 	retry := func(row storedWorkspaceMemberAddedEmail, code string) error {
 		if row.Attempts+1 >= pageInviteEmailMaxAttempts {
-			return settle(row, "failed", code, row.Attempts+1, 0)
+			return settle(row, "failed", code, row.Attempts+1, now.UnixMilli())
 		}
 		return settle(row, "pending", code, row.Attempts+1, now.Add(time.Minute<<row.Attempts).UnixMilli())
 	}
@@ -203,11 +185,11 @@ func sendDueWorkspaceMemberAddedEmails(ctx context.Context, app core.App, now ti
 		switch outcome {
 		case smtpDeliveryAccepted:
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-added.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "sent", "", row.Attempts+1, 0) }))
+				func() error { return settle(row, "sent", "", row.Attempts+1, now.UnixMilli()) }))
 		case smtpDeliveryUncertain:
 			logNotificationEmailFailure(app, "workspace-added-delivery-uncertain", sendErr)
 			turnErrors = append(turnErrors, holdSettleAfterSend(ctx, app, "workspace-added.send", now.Add(emailSettleHold),
-				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, 0) }))
+				func() error { return settle(row, "failed", "delivery_uncertain", row.Attempts+1, now.UnixMilli()) }))
 		default:
 			logNotificationEmailFailure(app, "workspace-added-delivery-failed", sendErr)
 			turnErrors = append(turnErrors, retry(row, "delivery_failed"))
@@ -274,14 +256,14 @@ func buildWorkspaceMemberAddedEmail(app core.App, settings storedAdministratorSe
 		}
 		body.WriteString("\r\n--\r\nYou’re getting this email because you were added to a workspace.\r\n")
 	}
-	open := mailAction{}
+	open := delivery.MailAction{}
 	if link != "" {
-		open = mailAction{Label: "Open workspace", URL: link}
+		open = delivery.MailAction{Label: "Open workspace", URL: link}
 		if row.Language == accountLanguageKo {
 			open.Label = "워크스페이스 열기"
 		}
 	}
-	return recipient, writeLeafenMail(settings, recipient, leafenMail{
+	return recipient, writeLeafenMail(settings, recipient, delivery.Mail{
 		Subject: subject, Language: row.Language, Plain: body.String(), Origin: othersLinkOrigin(), Action: open,
 	}), nil
 }

@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Xizmatlar",
+    "failed": "Bu ilova ochilmadi.",
+    "opening": "Ochilmoqda…",
+    "again": "Qayta urinish",
+    "unreachable": "Leafen javob bermadi.",
+    "app_not_found": "Bu manzilda hech qanday ilova o‘rnatilmagan.",
+    "not_given": "Bu ilova sizning hisobingiz uchun ochiq emas. Kim foydalanishi mumkinligini server administratori belgilaydi.",
+    "place_not_found": "Ilovaning bu versiyasi bu yerda hech narsa ko‘rsatmaydi.",
+    "log_in": "Bu ilovani ko‘rish uchun tizimga kiring.",
+    "app_paused": "Bu ilova to‘xtatilgan. Server administratori uni qayta yoqishi mumkin."
+  },
+  "allow": {
+    "title": "{app} bularni sizning nomingizdan ishlatishni so‘raydi",
+    "held": "{app} sizning nomingizdan nima qiladi",
+    "note": "U faqat siz ko‘ra oladigan narsalarni ko‘radi va o‘zgartirgan narsalari sizning nomingiz bilan qoladi. U sizning loginingizga, kalitlaringizga yoki bu server va tashkilotingiz boshqaruviga kira olmaydi.",
+    "back": "Istalgan vaqtda ilovaning yuqori qismidan bekor qilishingiz mumkin.",
+    "allow": "Ruxsat berib ochish",
+    "without": "Ruxsat bermasdan ochish",
+    "allowOnly": "Ruxsat berish",
+    "end": "Bekor qilish",
+    "close": "Yopish",
+    "ended": "Hozir ruxsat berilmagan. Ilova sizning nomingizdan qilmoqchi bo‘lgan ishlar rad etiladi.",
+    "unreviewed": "Leafen bu ilovani tekshirmagan: uni administratoringiz Leafen ilovalari ro‘yxatidan tashqaridan o‘rnatgan.",
+    "button": "U nima qila oladi",
+    "notices": "Menga xabar berish",
+    "schedules": "Belgilangan vaqtlarda, sizning nomingizdan",
+    "unreachable": "Leafen javob bermadi.",
+    "refusals.uses_changed": "Bu sahifa ochilgandan buyon ilova o‘zgargan. Sahifani yangilang.",
+    "failed": "Bu amalga oshmadi. Qayta urinib ko‘ring."
+  },
+  "asks": {
+    "title": "{app} bu ishni sizning nomingizdan qilishni so‘raydi",
+    "final": "Buni ortga qaytarib bo‘lmaydi.",
+    "once": "Ruxsat berish bu ishni bir marta bajaradi.",
+    "sent": "Yana nima yuboradi",
+    "allow": "Ruxsat berish",
+    "decline": "Rad etish",
+    "close": "Yopish",
+    "changed": "Bu ochiq turganida nima qilishi o‘zgardi. Qayta o‘qib chiqing.",
+    "gone": "Bu endi kutilmaydi.",
+    "failed": "Bajarilmadi.",
+    "unreachable": "Leafen javob bermadi. Qayta urinishdan oldin bajarilgan yoki bajarilmaganini tekshirib ko‘ring."
+  },
+  "seat": {
+    "notAllowed": "{app} ilovasiga sizning nomingizdan ishlashga ruxsat bermagansiz, shu sababli uning ayrim qismlari yo‘q bo‘lishi mumkin.",
+    "allow": "Ilovada ruxsat berish",
+    "waits": "{app} sizning javobingizni kutmoqda.",
+    "answer": "Ilovada javob berish"
+  },
+  "uses": {
+    "read": "o‘qiydi",
+    "change": "o‘qiydi va o‘zgartiradi",
+    "gone": "bu serverda yo‘q",
+    "fresh": "yangi",
+    "services.pages": "Sahifalar",
+    "services.messenger": "Messenjer",
+    "services.drive": "Disk",
+    "services.office": "Ofis"
+  },
+  "credential": {
+    "title": "{app} sizdan {name}ni so‘rayapti",
+    "lead": "Leafen uni shifrlangan holda saqlaydi va faqat {app} ulanadigan joyga qo‘yadi. Ilova uni hech qachon ko‘rmaydi.",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "remove": "Berganimni o‘chirish",
+    "off": "Server administratori odamlarga bu ilovaga o‘z ma’lumotlarini berishga ruxsat bermagan.",
+    "invalid": "Har bir maydonni bitta qatorda to‘ldiring.",
+    "failed": "Saqlanmadi.",
+    "unreachable": "Leafen javob bermadi. Qayta urinib ko‘ring."
+  },
+  "guest": {
+    "gone": "Bu havolaning muddati tugagan yoki bekor qilingan. Sizga bergan odamdan yangisini so‘rang.",
+    "unreachable": "Leafen javob bermadi. Birozdan so‘ng qayta urinib ko‘ring."
+  }
+}

@@ -1,7 +1,7 @@
 import type { ContentGraph, GraphBlock, GraphOperation } from "@/contentGraph";
 import { newCalloutLook, rememberCalloutLook } from "@/lib/blockDefaults";
-import { removeEditorBlockLettingLinesGo } from "./blockLinesLeft";
-import { editorBlockById, editorBlockChildren, insertEditorBlock, moveEditorBlock } from "./editorGraphModel";
+import { removeEditorBlocksLettingLinesGo } from "./blockLinesLeft";
+import { editorBlockById, editorBlockMoves, editorBlockNeighbors, insertEditorBlocksAfter } from "./editorGraphModel";
 
 type Change = { graph: ContentGraph; operations: GraphOperation[] };
 
@@ -17,45 +17,35 @@ const CALLOUT_TEXT = "calloutText";
 // one (red and red background lines turn into gray callouts holding them in
 // their color, read back as the callout's rich_text with no children), so
 // its callout says so.
-export function wrapEditorBlocksInCallouts(graph: ContentGraph, blockIds: readonly string[]) {
-  let change: Change = { graph, operations: [] };
-  const ids: string[] = [];
-  for (const id of blockIds) {
-    const block = change.graph.blocks.find(candidate => candidate.id === id);
-    if (!block) continue;
-    if (block.type === "callout") { ids.push(id); continue; }
-    const { color } = block.content;
-    const painted = typeof color === "string" && color !== "default";
-    const made = insertEditorBlock(change.graph, id, "callout", { ...newCalloutLook(), ...(painted ? { [CALLOUT_TEXT]: "line" } : {}) });
-    const moved = moveEditorBlock(made.graph, id, made.block.id, null);
-    if (!moved) continue;
-    change = { graph: moved.graph, operations: [...change.operations, ...made.operations, ...moved.operations] };
-    ids.push(made.block.id);
-  }
-  return { ...change, ids };
+export function wrapEditorBlocksInCallouts(graph: ContentGraph, blockIds: readonly string[]): Change & { ids: string[] } {
+  const blocks = blockIds.flatMap((id) => editorBlockById(graph, id) ?? []);
+  const lines = blocks.filter((block) => block.type !== "callout");
+  const made = insertEditorBlocksAfter(graph, lines.map(({ id, content: { color } }) => ({
+    afterId: id, type: "callout",
+    content: { ...newCalloutLook(), ...(typeof color === "string" && color !== "default" ? { [CALLOUT_TEXT]: "line" } : {}) },
+  })));
+  const callouts = new Map(lines.map(({ id }, index) => [id, made.blocks[index]!.id]));
+  const moves = editorBlockMoves(made.graph);
+  for (const { id } of lines) moves.move(id, callouts.get(id)!, null);
+  const moved = moves.done();
+  return {
+    graph: moved.graph,
+    // Each callout is made, then takes its line.
+    operations: made.operations.flatMap((operation, index) => [operation, moved.operations[index]!]),
+    ids: blocks.map(({ id }) => callouts.get(id) ?? id),
+  };
 }
-
-const heldLines = (graph: ContentGraph, id: string) => editorBlockChildren(graph, id);
 
 // A callout with no text of its own turned into something else lets its lines
 // go where it stood, all of them chosen. `turned` are the
 // ones the new type falls to; `ids` are all the change leaves for the ones asked for.
 export function unwrapEditorCallouts(graph: ContentGraph, blockIds: readonly string[], text: (block: GraphBlock) => string) {
-  let change: Change = { graph, operations: [] };
-  const ids: string[] = [], turned: string[] = [];
-  for (const id of blockIds) {
-    // Found by the graph's index of IDs, made again only when a callout let
-    // its lines go: searched for through the page, each of 30,000 lines
-    // turned into headings looked through it.
-    const block = editorBlockById(change.graph, id);
-    const lines = block?.type === "callout" && !text(block) ? heldLines(change.graph, id) : [];
-    if (!block || !lines.length) { ids.push(id); turned.push(id); continue; }
-    const freed = removeEditorBlockLettingLinesGo(change.graph, id);
-    change = { graph: freed.graph, operations: [...change.operations, ...freed.operations] };
-    ids.push(...freed.lines);
-    turned.push(lines[0].id);
-  }
-  return { ...change, ids, turned };
+  const { lines, ...change } = removeEditorBlocksLettingLinesGo(graph, blockIds.filter((id) => {
+    const block = editorBlockById(graph, id);
+    return block?.type === "callout" && !text(block) && editorBlockNeighbors(graph, block).firstChild;
+  }));
+  const freed = (id: string) => lines.get(id) ?? [id];
+  return { ...change, ids: blockIds.flatMap(freed), turned: blockIds.map((id) => freed(id)[0] ?? id) };
 }
 
 /** What a person gives a callout — its icon or its color — the next one they make takes. */

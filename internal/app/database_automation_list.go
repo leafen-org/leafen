@@ -24,7 +24,7 @@ func listDatabaseAutomationDefinitions(
 	err = app.DB().NewQuery(`
 		SELECT [[id]], [[owner]], [[workspace_id]], [[page_id]], [[database_id]], [[name]],
 			[[scope_type]], [[view_id]], [[trigger_type]], [[trigger_json]], [[action_json]], [[status]], [[revision]],
-			[[created_frontier]], [[updated_frontier]], [[next_run_at]], [[paused_reason]],
+			[[created_frontier]], [[updated_frontier]], [[next_run_at]], [[paused_reason]], [[paused_detail]],
 			[[created_by]], [[updated_by]], [[created]], [[updated]]
 		FROM {{leafen_database_automation_definitions}}
 			INDEXED BY [[idx_leafen_database_automation_definitions_live_id]]

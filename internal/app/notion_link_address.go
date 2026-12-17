@@ -138,7 +138,7 @@ func notionAppPageLink(pageHex, blockHex string) string {
 	if err != nil {
 		pageID = publicID
 	}
-	link := "/p/" + pageID
+	link := pagePathPrefix + pageID
 	if block := notionLinkedID(blockHex); block != "" && !sameAddressID(block, publicID) && !sameAddressID(block, pageID) {
 		link += "#block-" + block
 	}
@@ -183,7 +183,7 @@ func notionMarkdownAppAddress(raw string) (string, bool) {
 		if !named {
 			return "", false
 		}
-		return "/p/" + strings.ReplaceAll(id, "-", ""), true
+		return pagePathPrefix + strings.ReplaceAll(id, "-", ""), true
 	}
 	inApp := strings.HasPrefix(address, "/") && !strings.HasPrefix(address, "//")
 	if !inApp {
@@ -220,7 +220,7 @@ func notionMarkdownAppAddress(raw string) (string, bool) {
 	if own := appAnchorBlockID(parsed.Fragment, pageID); blockID == "" && inApp && notionAddressBlockPattern.MatchString(own) {
 		blockID = notionLinkedID(own)
 	}
-	kept := "/p/" + strings.ReplaceAll(pageID, "-", "")
+	kept := pagePathPrefix + strings.ReplaceAll(pageID, "-", "")
 	if blockID != "" {
 		kept += "#" + strings.ReplaceAll(blockID, "-", "")
 	}
@@ -259,19 +259,22 @@ func notionMarkdownOwnPageRef(ref string) bool {
 // page keeps the path alone, so a server moved to another address reads its
 // new one. One a page Markdown write kept at the app's
 // address (notionAppAddressLink) reads with the server's address before it,
-// as Notion's reads its app's address (https://app.notion.com/p/ID). Without
-// an origin it reads as written.
+// as Notion's reads its app's address (https://app.notion.com/p/ID), in the
+// form the server makes a page's address in (pagesAddressOf). Without an
+// origin it reads as written. A link kept under /pages/ reads as the root's
+// (pagesLinkAtRoot).
 func notionAPITextLink(app core.App, workspaceID, pageID, link, origin string) string {
-	if notionAppAddressLink(link) {
-		return notionAPILinkAddress(origin + link)
+	kept := pagesLinkAtRoot(link)
+	if notionAppAddressLink(kept) {
+		return notionAPILinkAddress(origin + pagesAddressOf(kept))
 	}
 	if link == strings.TrimSpace(link) {
-		if read, ok := notionAPIAppLink(app, workspaceID, pageID, link); ok {
+		if read, ok := notionAPIAppLink(app, workspaceID, pageID, kept); ok {
 			return read
 		}
 	}
 	if origin != "" && notionAppPathLink(link) {
-		return notionAPILinkAddress(origin + link)
+		return notionAPILinkAddress(origin + appPathHandedOut(app, link))
 	}
 	return notionAPILinkAddress(link)
 }
@@ -291,14 +294,14 @@ func notionAppPathLink(link string) bool {
 func notionAPIAppLink(app core.App, workspaceID, pageID, link string) (string, bool) {
 	address := strings.TrimSpace(link)
 	if strings.HasPrefix(address, "#block-") && pageID != "" {
-		address = "/p/" + pageID + address
+		address = pagePathPrefix + pageID + address
 	}
 	return notionAPIAppPageLink(app, workspaceID, address)
 }
 
 func notionAPIAppPageLink(app core.App, workspaceID, link string) (string, bool) {
 	path, anchor, _ := strings.Cut(link, "#")
-	ref, named := strings.CutPrefix(path, "/p/")
+	ref, named := strings.CutPrefix(path, pagePathPrefix)
 	if !named {
 		return "", false
 	}

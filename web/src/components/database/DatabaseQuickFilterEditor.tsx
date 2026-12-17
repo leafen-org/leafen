@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckIcon, DotsHorizontal, FilterIcon, Settings, SidebarChevronDown, Trash } from "@/icons/leafen";
+import { DotsHorizontal, FilterIcon, Settings, SidebarChevronDown, Trash } from "@/icons/leafen";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { i18next } from "@/i18n";
 import type { DbProperty, FilterOperator, ViewFilter } from "@/lib/types";
-import { DatabaseFilterValueInput, pagePicks, personPicks, relationFilterTarget } from "./DatabaseFilterValueInput";
-import { useRelationRowsInOrder } from "./relationPageOrder";
-import { useFilterThisPage } from "./filterThisPage";
+import { DatabaseFilterValueInput } from "./DatabaseFilterValueInput";
+import { filtersByPeople, relationFilterTarget, useFilterPages, useFilterPeople } from "./filterPickLists";
+import { useFilterPageMaker } from "./filterPageMaker";
 import { FilterPicks } from "./DatabaseFilterPicks";
 import {
   effectiveFilterOperator,
@@ -24,13 +24,13 @@ import { filterOperatorChange } from "./DatabaseFilterEditors";
 import { useMultiSourceEdit } from "./dashboardMultiSourceEdit";
 import { MenuSelect } from "./MenuSelect";
 import { OptionFilterChoices } from "./DatabaseOptionFilterChoices";
+import { CheckboxFilterStates } from "./CheckboxFilterStates";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { mergeStyleModules } from "@/lib/styleModules";
 import barStyles from "./DatabaseQuickFilterBar.module.css";
 import editorStyles from "./DatabaseQuickFilterEditor.module.css";
-import { usePageNames } from "@/lib/pageNames";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { ownWords } from "@/lib/textDirection";
 
@@ -143,8 +143,6 @@ export function QuickFilterEditor({ filter, property: sourceProperty, properties
   );
 }
 
-const PEOPLE = new Set(["person", "created_by", "last_edited_by"]);
-
 /**
  * A filter's value as the pill editor shows it under its head (above):
  * a field (after the sign for a number), a select's options to tick any of,
@@ -163,57 +161,30 @@ export function QuickFilterValue({ filter, property: sourceProperty, properties,
   closeOnClear?: boolean;
 }) {
   const labels = databaseViewLabels();
-  // Its pages named as they are named everywhere now, followed (lib/pageNames.ts).
-  const thisPage = useFilterThisPage(), pageNames = usePageNames();
   const property = filterPropertyForComparison(sourceProperty, properties);
   const operator = effectiveFilterOperator(property, filter.operator);
-  // A relation's pages in the relation picker's order (useRelationRowsInOrder).
-  const relationRows = useRelationRowsInOrder(snapshot.rowsByDatabase[relationFilterTarget(property)], snapshot.workspaceId,
-    property.type === "relation");
+  const pages = useFilterPages(property, snapshot, filter.value, property.type === "relation");
+  const people = useFilterPeople(snapshot, true, filtersByPeople(property));
+  // Words no page has offer to make one in the related database.
+  const maker = useFilterPageMaker(property.type === "relation" ? relationFilterTarget(property) : undefined);
   const signs = filterUsesNumberSigns(property);
   const dates = isDateFilterProperty(property);
-  // A checkbox's two states are a menu under the head, its first row lit and
-  // the chosen one ticked, with "지우기" under a line while one is chosen;
-  // choosing closes it.
-  const checkboxRef = useRef<HTMLDivElement>(null);
-  const checkbox = !dates && !NO_VALUE_FILTERS.has(operator) && property.type === "checkbox";
   const chosen = filter.value === true || filter.value === "true" ? true : filter.value === false || filter.value === "false" ? false : undefined;
-  const checkboxItems: (boolean | "clear")[] = checkbox ? [false, true, ...(chosen === undefined ? [] : ["clear" as const])] : [];
-  const checkboxMenu = useNativeMenu({ items: checkboxItems, open: checkbox, menuRef: checkboxRef, highlightOnOpen: true,
-    label: labels.filterValueFor(property.name), keyOf: String,
-    textOf: (state) => state === "clear" ? labels.clearValue : state ? labels.checked : labels.unchecked,
-    onAction: (state) => { onChange({ operator, value: state === "clear" ? undefined : state }); onClose(); } });
   let value = null;
   if (dates) value = <DateFilterValue filter={filter} property={property} onChange={onChange} />;
   else if (NO_VALUE_FILTERS.has(operator)) value = null;
+  // A checkbox's two states are a menu under the head; choosing one closes it (CheckboxFilterStates).
   else if (property.type === "checkbox") {
-    value = (
-      <div {...checkboxMenu.menuProps} ref={checkboxRef} className={styles.editorChoices} data-quick-filter-states>
-        {[false, true].map((state) => (
-          <NativeMenuItem key={String(state)} state={checkboxMenu.state} itemKey={String(state)} role="menuitemradio"
-            className={styles.editorChoice} aria-checked={chosen === state} data-quick-filter-checkbox={String(state)}>
-            {({ labelProps }) => <>
-              <span {...labelProps}>{state ? labels.checked : labels.unchecked}</span>
-              {chosen === state ? <CheckIcon size="small" aria-hidden="true" /> : null}
-            </>}
-          </NativeMenuItem>
-        ))}
-        {chosen === undefined ? null : <>
-          <div role="separator" className={styles.editorChoicesRule} />
-          <NativeMenuItem state={checkboxMenu.state} itemKey="clear" className={styles.editorChoice} data-quick-filter-checkbox-clear>
-            {({ labelProps }) => <span {...labelProps}>{labels.clearValue}</span>}
-          </NativeMenuItem>
-        </>}
-      </div>
-    );
+    value = <CheckboxFilterStates name={property.name} chosen={chosen}
+      onChoose={(state) => { onChange({ operator, value: state }); onClose(); }} onClear={() => { onChange({ operator, value: undefined }); onClose(); }} />;
   } else if (property.type === "status" || property.type === "select" || property.type === "multi_select") {
     value = <OptionFilterChoices property={property} value={filter.value} onChoose={(next) => onChange({ operator, value: next })}
       onCleared={closeOnClear ? onClose : undefined} />;
-  } else if (property.type === "relation" || PEOPLE.has(property.type)) {
+  } else if (property.type === "relation" || filtersByPeople(property)) {
     // As many people or pages as wanted.
-    const { leads, picks } = property.type === "relation" ? pagePicks(property, snapshot, thisPage, filter.value, relationRows, pageNames) : personPicks(snapshot);
+    const { leads, picks } = property.type === "relation" ? pages : people;
     value = <FilterPicks label={labels.filterValueFor(property.name)} leads={leads} picks={picks} value={filter.value} pages={property.type === "relation"}
-      placeholder={property.type === "relation" ? labels.sheetSearchPages : labels.sheetSearchPeople}
+      maker={maker} placeholder={property.type === "relation" ? labels.sheetSearchPages : labels.sheetSearchPeople}
       onChange={(next) => onChange({ operator, value: next })} onCleared={closeOnClear ? onClose : undefined} />;
   } else {
     value = (

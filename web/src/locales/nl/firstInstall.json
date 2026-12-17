@@ -17,17 +17,15 @@
   "startFailed": "Leafen kon hier niet starten. Probeer het opnieuw.",
   "later": "Later",
   "agentsTitle": "Je AI-agents koppelen",
-  "agentsBody": "Kopieer de tekst en plak deze in een agent zoals Claude Code of Codex: die maakt zelf verbinding.",
+  "agentsBody": "Kopieer de tekst en plak deze in de chat met een AI-agent die op je computer werkt: hij maakt zelf verbinding.",
   "agentsConnected": "Verbonden: {{names}}",
   "agentsConnectedBody": "Je agent kan Leafen nu lezen en schrijven met je toegang.",
   "agentsContinue": "Doorgaan",
   "agentsSkipCost": "Je kunt er later een koppelen via de workspacenaam in de zijbalk → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Je kunt er later een koppelen in je browser, via de workspacenaam in de zijbalk → {{connectAgent}}.",
   "managedServer": "Je organisatie heeft de server ingesteld die deze computer gebruikt",
   "freshBody": "Als je nieuw bent. Leafen staat op deze computer en je kunt het later ergens anders verplaatsen.",
-  "phoneOnlyBody": "Als je nieuw bent. Leafen staat op deze telefoon om het uit te proberen. Het stopt wanneer de app sluit en je kunt het later ergens anders verplaatsen.",
-  "phoneOnly": "Op deze telefoon proberen",
+  "phoneLeftData": "Deze telefoon bevat nog de Leafen-gegevens van een eerdere versie van deze app die op de telefoon zelf draaide. De app logt nu in op een server; wat is bewaard, blijft onaangeroerd op deze telefoon staan.",
+  "phoneNoLeafenYet": "Heb je Leafen nog niet?",
   "otherConnect": "Inloggen",
-  "otherConnectNote": "Als je Leafen al gebruikt — op een bedrijfs- of teamserver, een ander apparaat, of apart op deze computer",
-  "phoneSignInNote": "Als je Leafen al gebruikt — op een bedrijfs- of teamserver of een ander apparaat"
+  "otherConnectNote": "Als je Leafen al gebruikt — op een bedrijfs- of teamserver, een ander apparaat, of apart op deze computer"
 }

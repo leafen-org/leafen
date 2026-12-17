@@ -376,19 +376,42 @@ export function paragraphBlocks(parts: Node[][], indent: number, blocks: Block[]
  * that ends the paragraph, the paragraph's next parts then paragraphs under
  * it; its other blocks are under it, as a Notion export writes an item's
  * blocks inside it (2026-11-13: a line
- * under a bullet ran into the bullet's words).
+ * under a bullet ran into the bullet's words). In a document that is no
+ * export, a box of words opening it (WORDS_BOXES) gives its words too, up to
+ * a picture, or the box's own opening when the box holds blocks, which then
+ * stand under it; in a list item, the words right after such a box are the
+ * item's after a blank line.
  */
-export function openingParts(parts: Node[], context: HtmlContext) {
+export const WORDS_BOXES = new Set(["DIV", "SECTION", "ARTICLE", "MAIN", "HEADER", "FOOTER"]);
+
+export function openingParts(parts: Node[], context: HtmlContext): { own: Node[]; under: Node[][]; rest: Node[] } {
   let index = parts.findIndex(isBlock);
   if (index < 0) index = parts.length;
   const own = parts.slice(0, index);
   let under: Node[][] = [];
   const opening = parts[index];
-  if (opening instanceof Element && opening.tagName === "P" && !own.some((part) => collapse(part.textContent ?? ""))) {
+  const said = (nodes: Node[]) => nodes.some((part) => collapse(part.textContent ?? ""));
+  if (opening instanceof Element && opening.tagName === "P" && !said(own)) {
     const [first, ...next] = paragraphParts(opening.childNodes, context);
     own.push(...first!);
     under = next;
     index += 1;
+  } else if (opening instanceof Element && context.breaks && WORDS_BOXES.has(opening.tagName) && !said(own) && !holdsCheckbox([opening])) {
+    const [first, ...next] = lineParts(opening.childNodes, false);
+    const box = hasBlockChild(opening) ? openingParts(Array.from(opening.childNodes), context) : { own: first!, under: next, rest: [] };
+    if (said(box.own)) {
+      let end = index + 1;
+      while (end < parts.length && !isBlock(parts[end]!)) end += 1;
+      const after = parts.slice(index + 1, end);
+      own.push(...box.own);
+      if (opening.parentElement?.tagName === "LI" && !box.rest.length && !box.under.length && said(after)) {
+        // An empty line between the box's words and those after it.
+        const make = (name: string) => opening.ownerDocument.createElement(name);
+        own.push(make("br"), opening.ownerDocument.createComment(""), make("br"), ...after);
+        index = end - 1;
+      }
+      return { own, under: box.under, rest: [...box.rest, ...parts.slice(index + 1)] };
+    }
   }
   return { own, under, rest: parts.slice(index) };
 }

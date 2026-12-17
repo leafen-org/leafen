@@ -1,0 +1,470 @@
+/* "앱 추가": the server's app market over the whole window — its head, then
+   one list of apps as an app store lists them, an app's page, the agent's
+   way and the trusted catalogs in its body. */
+
+.market {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  color: var(--text-default);
+}
+
+/* Korean wraps between words, as on the start screen under it. */
+.market:lang(ko) {
+  word-break: keep-all;
+}
+
+.head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 32px;
+  border-block-end: 1px solid var(--border-default);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.backLink:hover,
+.backLink:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-default);
+}
+
+.title {
+  margin-block: 0;
+  margin-inline: 4px 12px;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.search {
+  display: flex;
+  flex: 1 1 320px;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+}
+
+.search:focus-within {
+  box-shadow: var(--name-field-ring-focus);
+}
+
+.search svg {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--icon-secondary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  font-size: 14px;
+}
+
+.iconButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+  font-size: 20px;
+}
+
+/* The filter button sits at the line's end, the "⋯" after it. */
+.search + .iconButton {
+  margin-inline-start: auto;
+}
+
+.iconButton svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.iconButton:hover,
+.iconButton:focus-visible {
+  background: var(--bg-hover);
+}
+
+/* Filters other than how the market opens. */
+.iconButtonOn {
+  box-shadow: inset 0 0 0 2px var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+/* Under the head on the list: the shelves as tabs, and the device the list is for at the line's end. */
+.shelves {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 32px;
+  border-block-end: 1px solid var(--border-default);
+}
+
+.shelfTabs {
+  display: flex;
+  gap: 22px;
+}
+
+.shelfTab {
+  padding: 6px 0;
+  border-block-end: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.shelfTab[aria-selected="true"] {
+  border-block-end-color: var(--text-default);
+  color: var(--text-default);
+}
+
+.devices {
+  display: flex;
+  margin-inline-start: auto;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-hover);
+}
+
+.device {
+  padding: 6px 16px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.device[aria-pressed="true"] {
+  background: var(--bg-elevated);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: var(--text-default);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 32px 48px;
+}
+
+.viewTitle {
+  margin: 8px 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.note,
+.count {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.count {
+  padding-block-end: 4px;
+}
+
+.error {
+  margin: 0 0 8px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* One list, three columns of rows on a wide window, one on a phone. */
+.list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 14px;
+}
+
+/* The line under a row starts where its words do, as a store's list draws it. */
+.row::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 74px 0;
+  border-block-end: 1px solid var(--border-default);
+  content: "";
+}
+
+.rowOpen {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  border-radius: 12px;
+  color: inherit;
+  text-align: start;
+}
+
+.rowOpen:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rowIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  background: var(--border-subtle);
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-secondary);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.rowText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The name's line: the name, cut short before a sample's mark beside it. */
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rowName,
+.rowLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowName {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rowLine {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* An app's round button, and its quiet word where there is nothing to press. */
+.action,
+.quiet {
+  flex: 0 0 auto;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.action {
+  background: var(--bg-hover);
+  color: var(--accent-blue);
+}
+
+.action:hover,
+.action:focus-visible {
+  background: var(--bg-active);
+}
+
+.openAction {
+  color: var(--text-default);
+}
+
+.quiet {
+  padding-inline: 4px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.wideAction {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--accent-blue);
+  color: var(--accent-blue-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wideAction.openAction {
+  background: var(--bg-hover);
+  color: var(--text-default);
+}
+
+.listEnd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: center;
+  justify-content: center;
+  gap: 6px;
+  margin-block-start: 28px;
+  padding: 12px 18px;
+  border: 1px dashed var(--border-secondary);
+  border-radius: 12px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.listEnd strong {
+  color: var(--accent-blue);
+}
+
+.listEnd:hover,
+.listEnd:focus-visible {
+  background: var(--bg-hover);
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.primaryButton {
+  background: var(--accent-blue);
+  color: var(--accent-blue-text);
+  font-weight: 600;
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible {
+  background: var(--accent-blue-hover);
+}
+
+.secondaryButton {
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+}
+
+.secondaryButton:hover,
+.secondaryButton:focus-visible {
+  background: var(--bg-hover);
+}
+
+@media (max-width: 1023px) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A phone: the way back and the title on the first line, the search and
+   the buttons under them, one column of rows. */
+@media (max-width: 599px) {
+  .shelves {
+    padding: 6px 16px;
+  }
+
+  .head {
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .title {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .search {
+    flex-basis: 100%;
+    order: 1;
+    max-width: none;
+  }
+
+  .search + .iconButton {
+    margin-inline-start: 0;
+  }
+
+  .main {
+    padding: 12px 16px 32px;
+  }
+
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    gap: 8px;
+    padding-block: 10px;
+  }
+
+  .row::after {
+    inset-inline-start: 64px;
+  }
+
+  .rowIcon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+    font-size: 20px;
+  }
+}

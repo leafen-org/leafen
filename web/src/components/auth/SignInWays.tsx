@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { loadSession } from "@/lib/authSessionStore";
 import { invitationLinkCut } from "@/lib/signupInvitation";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 import styles from "../AuthGate.module.css";
 import type { AuthGateScreenProps } from "./AuthGateScreen";
 import { AdministratorWayBack } from "./AdministratorWayBack";
@@ -19,7 +20,10 @@ import { AdministratorWayBack } from "./AdministratorWayBack";
  * the way back for whom has neither (AdministratorWayBack); then email and passkey, and the server's sign-in providers and company
  * sign-in beside them. No way is folded away. On the app's own server, its
  * owner check comes first. Coming back from a way ("뒤로"), the control that
- * opened it takes the focus again (lib/viewEntryFocus.ts).
+ * opened it takes the focus again (lib/viewEntryFocus.ts). The phone app
+ * shows the ways a phone can take: not the administrator's way back, a
+ * command run on the server's computer, and the passkey only where it can
+ * be used.
  */
 
 // Whether a server install has a one-time code for its away administrator,
@@ -81,6 +85,7 @@ export function SignInWays(props: AuthGateScreenProps) {
   const { t } = useTranslation(["authGate", "common"]);
   const { busy, notice, providers } = props;
   const logCode = useWayBackIn(props);
+  const phoneApp = isPhoneApp();
   // An invite link opened without its part after "#" says so over the ways
   // in, where an invite link's own screen would be (lib/signupInvitation.ts).
   const [cut] = useState(invitationLinkCut);
@@ -115,14 +120,16 @@ export function SignInWays(props: AuthGateScreenProps) {
         line={t("authGate:agentSignInHelp")} lineData="data-auth-agent-sign-in-help">
         {t("authGate:agentSignIn")}
       </Way>
-      {logCode ? <AdministratorWayBack /> : null}
+      {logCode && !phoneApp ? <AdministratorWayBack /> : null}
       <Way onClick={() => props.switchStep("email")} disabled={busy} data-auth-sign-in-email>
         {t("authGate:signInWithEmail")}
       </Way>
-      <Way onClick={props.startPasskey} disabled={busy || !props.passkeyAvailable} data-auth-sign-in-passkey
-        line={props.passkeyAvailable ? "" : props.passkeyReason} lineData="data-auth-sign-in-passkey-reason">
-        {t("authGate:signInWithPasskey")}
-      </Way>
+      {phoneApp && !props.passkeyAvailable ? null : (
+        <Way onClick={props.startPasskey} disabled={busy || !props.passkeyAvailable} data-auth-sign-in-passkey
+          line={props.passkeyAvailable ? "" : props.passkeyReason} lineData="data-auth-sign-in-passkey-reason">
+          {t("authGate:signInWithPasskey")}
+        </Way>
+      )}
       {props.passkeyRunning ? <button className={styles.linkButton} type="button" onClick={props.cancelPasskey}>{t("common:actions.cancel")}</button> : null}
       {providers.map((provider) => (
         <Way key={provider.provider} onClick={() => props.startOAuth(provider.provider)} disabled={busy}>

@@ -20,8 +20,9 @@ type workspaceSearchMatch struct {
 	Loose    string
 	Ordered  []string
 	// Any is Loose's terms each on its own, which a result's passage is
-	// picked around.
-	Any string
+	// picked around, and AnyTerms those terms.
+	Any      string
+	AnyTerms []string
 	// Some is the pages holding every phrase and some of the other words,
 	// with those holding all; none when a page can't match only some. A
 	// word before the last typed is held whole there (searchWordWholeTerm).
@@ -77,7 +78,7 @@ func workspaceSearchTitleMatch(expression string) string {
 // and a phrase in double quotes as exactly those words in that order. A
 // phrase is ordered, even of one word: it is the
 // words of a title and a body, not the parts and pairs the index adds
-// (workspace_search_language.go), which a page's row holds with its body's
+// (internal/searchengine), which a page's row holds with its body's
 // words — no "Tarvo4291" is found by "tarvo" in quotes.
 func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 	keywords := readWorkspaceSearchKeywords(query)
@@ -148,7 +149,8 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 	}
 	match.TitleTerms, match.Phrases = exact, len(phrases)
 	match.Joined = keywords.joinedPhrases()
-	match.Any, match.LooseTerms = strings.Join(append(append([]string{}, loose...), anyMorphemes...), " OR "), loose
+	match.AnyTerms = append(append([]string{}, loose...), anyMorphemes...)
+	match.Any, match.LooseTerms = strings.Join(match.AnyTerms, " OR "), loose
 	if keywords.hasMorphemes() {
 		match.FormExact, match.FormLooseTerms = strings.Join(formExact, " AND "), formLoose
 		match.FormLoose, match.OrderedForms = strings.Join(formLoose, " AND "), orderedForms
@@ -168,6 +170,26 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 	return match
 }
 
+// joinedOf is how workspaceSearchMatchFor joins an expression of a match out
+// of its terms, for a search reading each term's rows once
+// (workspace_search_row_sets.go): a row holds every term of all, and one of
+// some when there are some, or else holds or; joined is false for any other
+// expression, read as it is.
+func (match workspaceSearchMatch) joinedOf(expression string) (all, some []string, or string, joined bool) {
+	switch {
+	case expression == "":
+	case expression == match.Loose:
+		return match.LooseTerms, nil, "", true
+	case expression == match.Every:
+		return match.LooseTerms, nil, workspaceSearchTitleMatch(match.Exact), true
+	case expression == match.Some && match.Phrases <= len(match.SomeLooseTerms):
+		return match.SomeLooseTerms[:match.Phrases], match.SomeLooseTerms[match.Phrases:], "", true
+	case expression == match.FormLoose:
+		return match.FormLooseTerms, nil, "", true
+	}
+	return nil, nil, "", false
+}
+
 // workspaceSearchOrderedPhrase is whether an ordered term is a phrase's,
 // which a page matching only some keywords holds too; a word's pairs are
 // in parentheses (searchWordTerm).
@@ -182,20 +204,6 @@ func workspaceSearchOrderedPhraseWords(term string) []string {
 		return nil
 	}
 	return strings.Fields(strings.Trim(term, `"`))
-}
-
-// searchWordLooseTerm is searchWordTerm with a word's pairs in any order.
-func searchWordLooseTerm(word string) string {
-	term := searchWordTerm(word)
-	clusters := searchClusters(word)
-	if len(clusters) < 3 || !searchPairedWord(word) {
-		return term
-	}
-	pairs := make([]string, 0, len(clusters)-1)
-	for index := 0; index+1 < len(clusters); index++ {
-		pairs = append(pairs, `"`+clusters[index]+clusters[index+1]+`"`)
-	}
-	return `("` + word + `"* OR (` + strings.Join(pairs, " AND ") + `))`
 }
 
 // workspaceSearchOrderTogetherRunes is the longest page the order check asks
@@ -308,7 +316,7 @@ func workspaceSearchKeepOrderedForms(
 			return nil
 		}
 		// A phrase is whole words: the title and the body, not the parts
-		// and pairs the index adds beside them (workspace_search_language.go).
+		// and pairs the index adds beside them (internal/searchengine).
 		wholeColumns, titleColumns, bodyColumns := "", "{title grams}", "{body grams}"
 		if workspaceSearchOrderedPhrase(term) {
 			wholeColumns, titleColumns, bodyColumns = "{title body}", "title", "body"

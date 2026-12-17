@@ -80,6 +80,7 @@
     "invitedNoMailDetail": "Tento server neodesílá poštu, proto předejte odkaz k pozvánce pomocí „Kopírovat odkaz k pozvánce“ v příslušném řádku.",
     "inviteMailNoLinkDetail": "Tento server nemá veřejnou adresu, takže e-mail neobsahuje odkaz: předejte ho pomocí „Kopírovat odkaz k pozvánce“ v příslušném řádku.",
     "inviteMailLimitedDetail": "Byl překročen limit pozvánek e-mailem, proto žádný e-mail neodešel: předejte odkaz k pozvánce pomocí „Kopírovat odkaz k pozvánce“ v příslušném řádku.",
+    "inviteMailLaterDetail": "Byl překročen limit odesílání pozvánek e-mailem, takže e-mail bude odeslán později, kolem {{time}}. Pokud je chcete informovat dřív, předejte jim odkaz k pozvánce tlačítkem „Kopírovat odkaz k pozvánce“ v jejich řádku.",
     "inviteMailFailedDetail": "Pozvánku e-mailem se nepodařilo odeslat, proto předejte odkaz k pozvánce pomocí „Kopírovat odkaz k pozvánce“ v příslušném řádku."
   },
   "user": "Uživatel",
@@ -115,7 +116,7 @@
     "unknown": "Sdílet nebo publikovat na webu"
   },
   "landingBanner": {
-    "text": "Noví členové pracovního prostoru začínají na této stránce",
+    "text": "Lidé, které pozvete, uvidí tuto stránku jako první",
     "change": "Změnit stránku"
   },
   "siteBanner": {
@@ -125,6 +126,7 @@
   },
   "siteReach": {
     "loopback": "Otevře se jen na tomto počítači; ostatní ho zatím neuvidí.",
+    "loopback_away": "Otevře se jen na počítači, na kterém běží Leafen; zatím ho nikdo jiný nevidí.",
     "home": "Otevře se jen v této síti; zvenčí ho zatím nikdo neuvidí."
   },
   "requestEdit": "Požádat o přístup k úpravám",
@@ -134,12 +136,12 @@
   "editRequest_not-found": "Tuto stránku se nepodařilo najít.",
   "editRequest_failed": "Žádost se nepodařilo odeslat. Zkuste to znovu.",
   "guestInviteNeedsApproval": "Hosty mohou zvát jen vlastníci pracovního prostoru. Požádejte vlastníka o jejich přidání.",
-  "requestGuestInvite": "Požádat vlastníka",
-  "guestInviteRequested": "Požádali jste vlastníka o pozvání {{name}}",
+  "guestInviteRequested": "Požádali jsme o přístup pro {{name}}",
   "inviteFailed": "Pozvánku se nepodařilo zpracovat",
   "inviteFailedOk": "OK",
   "email": "Pozvánka e-mailem",
   "emailNotSent": "E-mail nebyl odeslán",
+  "emailLater": "E-mail odejde kolem {{time}}",
   "emailNoLink": "E-mail neobsahuje odkaz",
   "fullAccessDescription": "Úpravy, návrhy, komentáře a sdílení",
   "canEditDescription": "Úpravy, návrhy a komentáře",
@@ -298,8 +300,10 @@
   "discardInviteTitle": "Zahodit neuložené změny?",
   "discardInvite": "Ano",
   "keepInvite": "Zrušit",
-  "appManaged": "Spravuje aplikace",
+  "appManaged": "Spravováno aplikací",
+  "platformManaged": "Spravuje aplikace",
   "openApp": "Otevřít aplikaci",
+  "platformOpen": "Otevřít aplikaci",
   "copiedRestrictedPageLink": "Odkaz zkopírován. Otevřít jej mohou jen lidé, kteří už mají přístup.",
   "copiedPageLinkWebLinkOn": "Odkaz zkopírován. Otevřít ho mohou jen lidé, kteří už mají přístup – pro veřejný odkaz použijte Kopírovat odkaz v nabídce Sdílet.",
   "copiedPrivatePageLink": "Odkaz zkopírován. Dokud stránku nesdílíte, můžete ho otevřít jen vy.",
@@ -393,5 +397,50 @@
   "shareOffline": {
     "title": "Bez připojení k serveru",
     "body": "Sdílení a publikování budete moct upravit, jakmile se znovu připojíte."
+  },
+  "splitBand": {
+    "blockMove": "Přesun mezi touto stránkou a {{other}} selhal a nebylo možné ho vrátit zpět, takže správce serveru to ponechal tak, jak to bylo.",
+    "workspaceMove": "Přesun této stránky do jiného pracovního prostoru selhal a nebylo možné ho vrátit zpět, takže správce serveru to ponechal tak, jak to bylo.",
+    "blockMoveGivenUp": "Přesun bloků mezi touto stránkou a {{other}} selhal a nepodařilo se je všechny vrátit zpět. Bloky zůstaly takto:",
+    "blockCopyGivenUp": "Kopírování bloků na tuto stránku selhalo a zkopírované bloky se nepodařilo všechny odstranit. Zůstaly tyto:",
+    "moveStopped": "Přesun selhal a nepodařilo se vrátit vše. Na konci {{place}} zůstává: {{parts}}",
+    "copyStopped": "Kopírování selhalo a nepodařilo se odstranit vše zkopírované. V {{place}} zůstává: {{parts}}",
+    "side": "{{place}}: {{parts}}",
+    "sideLast": "Na konci {{place}}: {{parts}}",
+    "otherPage": "jiná stránka",
+    "otherWorkspace": "jiný pracovní prostor",
+    "untitledPage": "Nová stránka",
+    "untitledWorkspace": "Nepojmenovaný pracovní prostor",
+    "databaseGroup": "{{parts}} z „{{name}}“",
+    "databaseGroupUnnamed": "{{parts}} z databáze",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_few": "{{count}} bloky",
+      "blocks_many": "{{count}} bloku",
+      "blocks_other": "{{count}} bloků",
+      "database": "samotná databáze",
+      "views_one": "{{count}} zobrazení",
+      "views_few": "{{count}} zobrazení",
+      "views_many": "{{count}} zobrazení",
+      "views_other": "{{count}} zobrazení",
+      "properties_one": "{{count}} vlastnost",
+      "properties_few": "{{count}} vlastnosti",
+      "properties_many": "{{count}} vlastnosti",
+      "properties_other": "{{count}} vlastností",
+      "rows_one": "{{count}} řádek",
+      "rows_few": "{{count}} řádky",
+      "rows_many": "{{count}} řádku",
+      "rows_other": "{{count}} řádků",
+      "databaseParts_one": "{{count}} další část",
+      "databaseParts_few": "{{count}} další části",
+      "databaseParts_many": "{{count}} další části",
+      "databaseParts_other": "{{count}} dalších částí",
+      "pages": "stránky",
+      "content": "obsah stránky",
+      "comments": "komentáře",
+      "databases": "databáze",
+      "files": "soubory",
+      "other": "ostatní záznamy"
+    }
   }
 }

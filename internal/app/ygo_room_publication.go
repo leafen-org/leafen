@@ -52,17 +52,18 @@ func applyStoredYgoUpdateToRoom(app core.App, room string, update []byte) {
 }
 
 // storeRoomTypingAhead stores what a page's open room took of its text and
-// hasn't stored yet ahead of a block change its editor sends: the room
-// gathers typing for 2–10 s before it stores it, while the change is stored
-// as it comes. Stored after the changes typed after it — an Enter, and the
-// words that go with one (content_graph_mutation_words.go), which build on
-// it — the typing was missing from the page's versions in between: a
-// version of the minute before showed the lines typed in it empty, and the
-// page's updates put a first line last (2026-11-13). One more write when the
-// room holds typing; the editor showed the change already, and only the
-// change's answer waits for it. Run before the change's transaction, which
-// holds the write the room's store waits for; what the room couldn't store
-// it stores later, as before.
+// hasn't stored yet ahead of a change of its blocks, whoever makes it
+// (storeRoomTypingBeforeWrite): the room gathers typing for 2–10 s before it
+// stores it, while the change is stored as it comes. Stored after the
+// changes typed after it — an Enter, and the words that go with one
+// (content_graph_mutation_words.go), which build on it — the typing was
+// missing from the page's versions in between: a version of the minute
+// before showed the lines typed in it empty, and the page's updates put a
+// first line last (2026-11-13). One more write when the room holds typing;
+// the editor showed the change already, and only the change's answer waits
+// for it. Run before the change's transaction, which holds the write the
+// room's store waits for; what the room couldn't store it stores later, as
+// before.
 func storeRoomTypingAhead(ctx context.Context, app core.App, pageID string) {
 	authorization, ok := app.Store().Get(ygoRoomAuthorizationStoreKey).(*ygoRoomAuthorization)
 	if !ok || authorization.server == nil {

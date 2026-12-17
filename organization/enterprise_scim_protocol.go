@@ -63,6 +63,10 @@ func serveEnterpriseSCIM(event *core.RequestEvent, operations *scimOperationRunn
 	if !strings.HasPrefix(request.URL.Path, "/v2") {
 		request.URL.Path = "/v2/" + strings.TrimPrefix(request.URL.Path, "/")
 	}
+	// Microsoft Entra sends a user's manager in a patch as a bare id (enterprise_scim_profile.go).
+	if err := wrapSCIMManagerPatch(request); err != nil {
+		return writeSCIMFailure(event, http.StatusBadRequest, leafen.ErrorCodeSCIMRequestFailed, err)
+	}
 	recorder := httptest.NewRecorder()
 	server.ServeHTTP(recorder, request)
 	err = copySCIMResponse(event, recorder, reference, state)
@@ -120,6 +124,8 @@ func newEnterpriseSCIMServer(app core.App, connectionID string, reference string
 				ID: optional.NewString("User"), Name: "User", Endpoint: "/Users",
 				Description: optional.NewString("A person of a Leafen SSO connection's directory"),
 				Schema:      schema.CoreUserSchema(),
+				// The enterprise extension: a person's place in the company (enterprise_scim_profile.go).
+				SchemaExtensions: []scim.SchemaExtension{{Schema: schema.ExtensionEnterpriseUser()}},
 				Handler: &enterpriseSCIMUserHandler{
 					app: app, connectionID: connectionID, diagnosticReference: reference,
 				},

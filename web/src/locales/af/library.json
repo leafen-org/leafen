@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Net die begin kan deursoek word — die res is buite die lengte wat die soektog dek",
-      "size": "Inhoud kan nie deursoek word nie — die lêer is groter as 64 MB"
+      "size": "Inhoud kan nie deursoek word nie — die lêer is groter as 64 MB",
+      "unread": "Inhoud is nie deursoekbaar nie — die lêer kon nie gelees word nie"
     },
     "table": "Dokumente",
     "columns": {

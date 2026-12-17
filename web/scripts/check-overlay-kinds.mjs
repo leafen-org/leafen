@@ -64,7 +64,9 @@ const ALLOWED = [
   ['components/database/DatabaseStartPanel.tsx', 'restoreFocus', "gives it itself: put away, the caret goes to the page title's start"],
   ['components/database/DatabaseTemplateMenu.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/database/DatabaseTemplateRepeatChooser.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
+  ['components/database/FilterPicksRuleValue.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/FormQuestionCard.tsx', 'restoreFocus', "gives none back: lists beside the card menu's rows, the menu giving it back to its button"],
+  ['components/database/FormQuestionWithoutProperty.tsx', 'restoreFocus', "gives none back: a list beside the card menu's row, as FormQuestionCard's"],
   ['components/database/FormShareMenu.tsx', 'restoreFocus', "gives none back: a row's list in the form's share menu, kept as before the kinds"],
   ['components/database/FormSubmitSettings.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/database/MenuSelect.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
@@ -77,6 +79,7 @@ const ALLOWED = [
   ['components/database/TablePropertyMenu.tsx', 'restoreFocus', "gives it back itself as it and its side menu close"],
   ['components/database/UndatedRowsMenu.tsx', 'restoreFocus', "gives it back itself to its button, only where a key opened it"],
   ['components/database/useDatabaseToolbarController.ts', 'restoreFocus', "gives it back itself to the bar's button, once the menu is gone (focusOpener)"],
+  ['components/desktop/DesktopTextMenu.tsx', 'restoreFocus', "gives it back itself: Escape puts back the text chosen at the press"],
   ['components/editor/BlockActionMenu.tsx', 'restoreFocus', "gives it back only where keys opened it; from the pointer no ring on its handle"],
   ['components/editor/DateMentionEditor.tsx', 'restoreFocus', "gives it back itself through its holder: the date takes it, ringed after Escape, unringed after a press beside it"],
   ['components/editor/LinkMentionPreview.tsx', 'restoreFocus', "gives none back: a link card's ⋯ list, which goes with the card"],
@@ -103,6 +106,7 @@ const ALLOWED = [
   // modal: false — a question or window that holds no page still where it opens.
   ['components/PageHistoryRestorePanel.tsx', 'modal', "the version restore question over the history window: the focus on its 복원 시작 behind it, Tab going on there"],
   ['components/database/RelationPropertyCreationDialog.tsx', 'modal', "a window only where it opens as one (a phone, no toolbar); docked beside its database it holds no page still"],
+  ['components/database/FormPreviewDialog.tsx', 'modal', "a form builder's 미리보기: the focus on 미리보기 behind it, Tab going on along the builder's bar; a button's form holds the page still"],
 ]
 
 function sourceFiles(directory) {

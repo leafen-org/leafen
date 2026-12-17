@@ -3,14 +3,19 @@
    search and view settings with a blue "새 작업" on the right, then the tasks
    as a list — title and view 104px in from each side, as a database's own
    page keeps them in a desktop window however narrow (its toolbar then
-   folding to the view and its settings); a phone has its own 20px. */
+   folding to the view and its settings); a phone's as a database's own page
+   on a phone (PageView.module.css): title and view 32px in, the tools ending
+   24px from the end, past the camera's cutout. */
 .page {
   --page-gutter: 104px;
-  padding: 36px var(--page-gutter) 96px;
+  --page-gutter-end: var(--page-gutter);
+  padding-block: 36px 96px;
+  padding-inline: var(--page-gutter) var(--page-gutter-end);
 }
 @media (max-width: 720px) {
   :global([data-phone="true"]) .page {
-    --page-gutter: 20px;
+    --page-gutter: calc(32px + var(--phone-safe-start, 0px));
+    --page-gutter-end: calc(24px + var(--phone-safe-end, 0px));
   }
 }
 .title {
@@ -116,15 +121,46 @@
   color: var(--text-secondary);
   font-size: 14px;
 }
+/* The person's own views unread, over the view in their place. */
+.viewsFailed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  padding: 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* In Home's card, its text starts where the tasks' names' icons do. */
+.viewsFailed[data-in-card] {
+  padding: 8px 20px 0;
+}
 
 /* A task's source in its row: the database's
-   20px icon, 6px after it its name 14px/500, a little lighter than the
-   title, on the faint line of a link. */
+   20px icon, 6px after it its name 500 at the text size of its place — 14px
+   in a list's or a table's row, 12px on a board's or a gallery's card — its
+   line as high as its letters, a little lighter than the title, on the faint
+   line of a link. */
 .source {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+/* In a table's cell, a timeline's table's too, the link runs the cell's width
+   inside its padding: a press beside the name opens the database as one on
+   it does, and one on the padding round it does nothing (ownValueCellPress);
+   its name in a table's 14px, which a timeline's table's shown values do not
+   carry. */
+:global([data-table-typed-value]):has(> .source),
+:global([data-table-cell]) .source {
+  flex: 1 1 auto;
+}
+:global([data-table-cell]) .sourceName {
+  font-size: 14px;
 }
 /* MyTaskSourceLock: 12px, 3px past the icon's foot and end, on the tone of
    a line, its lock in the faint icon grey. */
@@ -148,11 +184,68 @@
   background-repeat: repeat-x;
   background-size: 100% 1px;
   color: color-mix(in srgb, var(--text-default) 87%, var(--bg-app));
-  font-size: 14px;
+  font-size: inherit;
   font-weight: 500;
-  line-height: 14px;
+  line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The path in a source's dark tip (MyTaskSourcePath): one 24px line inside the
+   tip's 5px by 8px, its pieces' words in the tip's 12px at 90% white; the
+   private pages' lock 12px on a 16px chip rounded 3px, 2px before it and 6px
+   after; each
+   page's icon 16px in an 18px box 5px before its name, which is cut at its
+   end; "/" 4px after a piece, nudged up 4px with 2px before it. */
+.sourcePath {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 24px;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+}
+.sourcePathPiece {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline: 3px;
+}
+.sourcePathPiece:first-child {
+  padding-inline-start: 0;
+}
+/* Its top, the private pages or the teamspace, stays whole; a long path cuts its pages' names. */
+.sourcePathTop {
+  flex: none;
+}
+.sourcePathLock {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline: 2px 6px;
+  border-radius: 3px;
+  background: rgb(95, 94, 89);
+  color: rgb(125, 122, 117);
+}
+.sourcePathIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 5px;
+}
+.sourcePathName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sourcePathSlash {
+  flex: none;
+  margin-block-start: -4px;
+  padding-inline-start: 2px;
 }
 
 /* "새 작업"'s menu: its sources 36px rows

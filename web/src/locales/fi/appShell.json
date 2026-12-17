@@ -5,7 +5,7 @@
   "route": {
     "trash": "Roskakori",
     "settings": "Asetukset",
-    "apps": "Sovellukset",
+    "apps": "Sivusovellukset",
     "people": "Henkilöt",
     "noAccess": "Sivu, johon sinulla ei ole käyttöoikeutta",
     "notFound": "Sivua ei löytynyt"

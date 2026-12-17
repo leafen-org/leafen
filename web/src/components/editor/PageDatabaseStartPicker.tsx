@@ -6,6 +6,7 @@ import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { databaseStarterLabel, databaseStarterMadeAtOnce, type DatabaseStarterSelection, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
 import { DatabaseStarterGallery } from "@/components/database/DatabaseStarterGallery";
 import { DatabaseStarterCustomizer } from "@/components/database/DatabaseStarterCustomizer";
+import { useStarterTemplatesHeldAt } from "@/components/database/useStarterTemplatesHeld";
 import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { AddPageSearchList, type AddPageSearchListKeys } from "@/components/sidebar/AddPageSearchList";
@@ -55,6 +56,10 @@ function StartWindow({ actions, pageId, onClose, placed }: StartWindowProps & { 
   const { t } = useTranslation(["editor", "sidebar", "common"]);
   const productPages = useProductPages();
   const [place, setPlace] = useState<AddPagePlace | null>(placed?.own ?? null);
+  // The templates already held where the database goes come last: the place
+  // chosen for a page at a top, else the page this one is in.
+  const inPage = productPages?.pages.find(({ id }) => id === pageId);
+  const held = useStarterTemplatesHeldAt(place, !placed && inPage?.parentId ? inPage.parentId : undefined);
   const [chooser, setChooser] = useState<PopoverAnchor | null>(null);
   const labelId = useId();
   const dialogRef = useRef<HTMLElement>(null), overlayRef = useRef<HTMLDivElement>(null);
@@ -117,9 +122,9 @@ function StartWindow({ actions, pageId, onClose, placed }: StartWindowProps & { 
           <div className={styles.end}><button type="button" className={styles.blank} disabled={busy} onClick={() => void choose()}><TableIcon size="regular" trim />{busy ? t("editor:starter.creating") : t("sidebar:addWindow.blankDatabase")}</button></div>
         </header>
         <div className={styles.body}>{failed ? <p role="alert">{t("editor:couldntCreateDatabase")}</p> : null}
-          {typed ? <AddPageSearchList ref={listKeys} query={typed} kinds={["database"]} busy={busy} starters loadSources={actions.loadDatabaseSources}
+          {typed ? <AddPageSearchList ref={listKeys} query={typed} kinds={["database"]} busy={busy} loadSources={actions.loadDatabaseSources}
             onKind={() => void choose(undefined, undefined, undefined, typed)} onSource={source => void choose(source)} onTemplate={chooseTemplate} />
-            : <DatabaseStarterGallery query="" busy={busy} loadSources={actions.loadDatabaseSources} onSource={source => void choose(source)} onTemplate={chooseTemplate} />}
+            : <DatabaseStarterGallery busy={busy} loadSources={actions.loadDatabaseSources} held={held} onSource={source => void choose(source)} onTemplate={chooseTemplate} />}
         </div>
       </>}
     </section>

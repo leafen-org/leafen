@@ -9,10 +9,7 @@ import (
 	"io/fs"
 	"os"
 	gopath "path"
-	"path/filepath"
 	"sort"
-	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -20,39 +17,9 @@ import (
 )
 
 // walkScheduledBackupFiles calls keep for every file of the data folder a
-// snapshot keeps, by its place in the folder.
+// snapshot, or the replica, keeps, by its place in the folder.
 func walkScheduledBackupFiles(ctx context.Context, dataRoot string, keep func(path, relative string, entry fs.DirEntry) error) error {
-	return filepath.WalkDir(dataRoot, func(path string, entry fs.DirEntry, err error) error {
-		// A folder gone while the data folder is read is gone, as the
-		// replica's walk takes it (replica_files.go).
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return ctxErr
-		}
-		relative, err := filepath.Rel(dataRoot, path)
-		if err != nil || relative == "." {
-			return err
-		}
-		if top := strings.SplitN(filepath.ToSlash(relative), "/", 2)[0]; scheduledBackupLeftOut[top] || scheduledBackupMachineOnly[top] {
-			if entry.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		// A photo's smaller previews make again from the photo when next shown.
-		if entry.IsDir() && strings.HasPrefix(entry.Name(), productFilePreviewFolderPrefix) {
-			return filepath.SkipDir
-		}
-		if entry.IsDir() || !entry.Type().IsRegular() {
-			return nil
-		}
-		return keep(path, filepath.ToSlash(relative), entry)
-	})
+	return dataFolderWalk{leavesOut: dataFolderLeftOut, keep: keep}.walk(ctx, dataRoot)
 }
 
 // countScheduledBackupFiles is how many files, and bytes, a snapshot of the
@@ -71,59 +38,60 @@ func countScheduledBackupFiles(ctx context.Context, dataRoot string) (int64, int
 	return bytes, files
 }
 
-// keepScheduledBackupFiles names every kept file of the data folder by its
-// content and copies the contents the store lacks. A file whose size and
-// time are as last seen keeps the hash read then. The run's progress counts
-// each file as it is found already there or copied.
-func keepScheduledBackupFiles(ctx context.Context, app core.App, store scheduledBackupStore, root string, key *scheduledBackupKey, now time.Time) ([]scheduledBackupEntry, int64, error) {
-	dataRoot, err := filepath.Abs(app.DataDir())
+// scheduledBackupFiles are the files a snapshot being written names, each by
+// its content, which is copied where the store lacks it.
+type scheduledBackupFiles struct {
+	app   core.App
+	store scheduledBackupStore
+	root  string
+	key   *scheduledBackupKey
+	// seen is the run's mark on the hashes of the files it found.
+	seen     int64
+	progress *backupProgress
+	entries  []scheduledBackupEntry
+	added    int64
+}
+
+// keep names a file of the data folder. One whose size and time are as last
+// seen keeps the hash read then. The run's progress counts it as it is found
+// already there or copied.
+func (files *scheduledBackupFiles) keep(path, relativeKey string, entry fs.DirEntry) error {
+	info, err := entry.Info()
+	if errors.Is(err, fs.ErrNotExist) {
+		err = errors.Join(errScheduledBackupFileGone, err)
+	}
+	digest, copied := "", int64(0)
+	if err == nil {
+		digest, copied, err = keepScheduledBackupFile(files.app, files.store, files.root, path, relativeKey, info, files.key, files.seen, files.progress)
+	}
+	// A file deleted while the run goes through the folder (2026-11-22: one
+	// deleted midway failed the whole backup) is left out, and the run
+	// counts it (lastRun.filesSkipped).
+	if errors.Is(err, errScheduledBackupFileGone) {
+		files.progress.skipped(0)
+	}
 	if err != nil {
-		return nil, 0, err
+		return err
 	}
-	progress := backupProgressFrom(ctx)
-	progress.step(backupProgressStepFiles, 0, 0)
-	seen := now.UnixMilli()
-	entries := []scheduledBackupEntry{}
-	var added int64
-	walkErr := walkScheduledBackupFiles(ctx, dataRoot, func(path, relativeKey string, entry fs.DirEntry) error {
-		// A file deleted while the run goes through the folder (2026-11-22:
-		// one deleted midway failed the whole backup) is left out, and the
-		// run counts it (lastRun.filesSkipped).
-		info, err := entry.Info()
-		if errors.Is(err, fs.ErrNotExist) {
-			progress.skipped(0)
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		digest, copied, err := keepScheduledBackupFile(app, store, root, path, relativeKey, info, key, seen, progress)
-		if errors.Is(err, errScheduledBackupFileGone) {
-			progress.skipped(0)
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		added += copied
-		progress.sent(copied)
-		kept := scheduledBackupEntry{Path: relativeKey, SHA256: digest, Bytes: info.Size()}
-		if key != nil {
-			kept.Blob = key.blobName(digest)
-		}
-		entries = append(entries, kept)
-		return nil
-	})
-	if walkErr != nil {
-		return nil, 0, walkErr
+	files.added += copied
+	files.progress.sent(copied)
+	kept := scheduledBackupEntry{Path: relativeKey, SHA256: digest, Bytes: info.Size()}
+	if files.key != nil {
+		kept.Blob = files.key.blobName(digest)
 	}
-	// Files gone from the data folder leave the hash list too.
-	if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_scheduled_backup_file_hashes}} WHERE [[seen_at]] < {:seen}`).
-		Bind(dbx.Params{"seen": seen}).Execute(); err != nil {
-		return nil, 0, err
+	files.entries = append(files.entries, kept)
+	return nil
+}
+
+// list is the files kept, in the order of their places. Files gone from the
+// data folder leave the hash list too.
+func (files *scheduledBackupFiles) list() ([]scheduledBackupEntry, error) {
+	if _, err := files.app.DB().NewQuery(`DELETE FROM {{leafen_scheduled_backup_file_hashes}} WHERE [[seen_at]] < {:seen}`).
+		Bind(dbx.Params{"seen": files.seen}).Execute(); err != nil {
+		return nil, err
 	}
-	sort.Slice(entries, func(left, right int) bool { return entries[left].Path < entries[right].Path })
-	return entries, added, nil
+	sort.Slice(files.entries, func(left, right int) bool { return files.entries[left].Path < files.entries[right].Path })
+	return files.entries, nil
 }
 
 func keepScheduledBackupFile(app core.App, store scheduledBackupStore, root, path, relativeKey string, info fs.FileInfo,
@@ -216,11 +184,24 @@ func copyScheduledBackupBlobFrom(store scheduledBackupStore, root string, source
 		return digest, 0, nil
 	}
 	target := scheduledBackupBlobStorePath(root, key.blobName(digest))
-	// A content there that doesn't match, as one cut short, gives way.
-	if err := errors.Join(store.MakeDir(gopath.Dir(target)), store.RemoveAll(target)); err != nil {
+	if err := store.MakeDir(gopath.Dir(target)); err != nil {
 		return "", 0, err
 	}
-	if err := store.Rename(temporary, target); err != nil {
+	err = store.Rename(temporary, target)
+	if errors.Is(err, fs.ErrExist) && !scheduledBackupBlobExists(store, root, digest, bytes, key) {
+		// A content there that doesn't match, as one cut short, gives way.
+		if err = store.RemoveAll(target); err == nil {
+			err = store.Rename(temporary, target)
+		}
+	}
+	// The place has more than one writer: a backup run and the replica's
+	// files send the same contents, all at once on a server's first start.
+	// The same content put there by the other since it was looked for is
+	// this one, there already.
+	if errors.Is(err, fs.ErrExist) && scheduledBackupBlobExists(store, root, digest, bytes, key) {
+		return digest, 0, nil
+	}
+	if err != nil {
 		return "", 0, err
 	}
 	return digest, bytes, store.Sync(gopath.Dir(target))

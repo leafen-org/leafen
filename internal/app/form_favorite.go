@@ -8,13 +8,12 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerFormFavoriteRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+databaseFormFavoritesReadPath, readFormFavoritesRoute)
-	event.Router.PUT(apiRoot+databaseFormFavoriteSavePath, saveFormFavoriteRoute).Bind(apis.BodyLimit(pageFavoriteMaxBodyBytes))
+	event.Router.PUT(apiRoot+databaseFormFavoriteSavePath, saveFormFavoriteRoute).Bind(requestBodyLimit(pageFavoriteMaxBodyBytes))
 }
 
 // readFormFavoritesRoute lists a person's favorite forms in the workspace, the
@@ -60,7 +59,8 @@ func saveFormFavoriteRoute(event *core.RequestEvent) error {
 	}
 	input := databaseFormFavoriteInput{}
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.Token) == "" || len(input.Token) > maxFormTokenCharacters {
-		return apiError(event, http.StatusBadRequest, errorCodePageFavoriteInvalid, "Check the favorite change details.")
+		return apiError(event, http.StatusBadRequest, errorCodePageFavoriteInvalid, refusalMessage("Check the favorite change details.",
+			firstNonempty(requestBodyProblem("favorite change", err), "token is the form's, the last part of its address")))
 	}
 	link, err := loadStoredFormLinkByToken(event.App, input.Token)
 	if err != nil {

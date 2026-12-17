@@ -17,17 +17,15 @@
   "startFailed": "Leafen konnte hier nicht gestartet werden. Versuche es erneut.",
   "later": "Später",
   "agentsTitle": "Deine KI-Agenten verbinden",
-  "agentsBody": "Kopiere den Text und füge ihn in einen Agent wie Claude Code oder Codex ein: Er verbindet sich selbst.",
+  "agentsBody": "Kopiere den Text und füge ihn in den Chat mit einem KI-Agenten ein, der auf deinem Computer arbeitet: Er verbindet sich selbst.",
   "agentsConnected": "Verbunden: {{names}}",
   "agentsConnectedBody": "Dein Agent kann jetzt mit deinem Zugriff in Leafen lesen und schreiben.",
   "agentsContinue": "Weiter",
   "agentsSkipCost": "Du kannst später einen verbinden – über den Workspace-Namen in der Seitenleiste → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Du kannst später in deinem Browser einen verbinden, über den Workspace-Namen in der Seitenleiste → {{connectAgent}}.",
   "managedServer": "Deine Organisation hat den Server festgelegt, den dieser Computer verwendet",
   "freshBody": "Wenn du neu bist. Leafen liegt auf diesem Computer, und du kannst es später woandershin verschieben.",
-  "phoneOnlyBody": "Wenn du neu bist. Leafen liegt zum Ausprobieren auf diesem Telefon. Es stoppt, wenn du die App schließt, und du kannst es später woandershin verschieben.",
-  "phoneOnly": "Auf diesem Telefon ausprobieren",
+  "phoneLeftData": "Auf diesem Telefon liegen noch Leafen-Daten von einer früheren Version dieser App, die direkt auf dem Telefon lief. Die App meldet sich jetzt bei einem Server an; was sie behalten hat, bleibt unangetastet auf diesem Telefon.",
+  "phoneNoLeafenYet": "Du hast Leafen noch nicht?",
   "otherConnect": "Anmelden",
-  "otherConnectNote": "Wenn du Leafen bereits nutzt – auf einem Firmen- oder Teamserver, auf einem anderen Gerät oder separat auf diesem Computer",
-  "phoneSignInNote": "Wenn du Leafen bereits nutzt – auf einem Firmen- oder Teamserver oder auf einem anderen Gerät"
+  "otherConnectNote": "Wenn du Leafen bereits nutzt – auf einem Firmen- oder Teamserver, auf einem anderen Gerät oder separat auf diesem Computer"
 }

@@ -193,16 +193,16 @@ func decodeCommentCursor(value string) (commentListCursor, error) {
 		return commentListCursor{}, nil
 	}
 	if len(value) > commentCursorBytes {
-		return commentListCursor{}, errCommentInvalid
+		return commentListCursor{}, commentInvalid("%s", queryCursorProblem)
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
-		return commentListCursor{}, errCommentInvalid
+		return commentListCursor{}, commentInvalid("%s", queryCursorProblem)
 	}
 	var cursor commentListCursor
 	if json.Unmarshal(payload, &cursor) != nil || cursor.SourceRevision < 0 ||
 		cursor.AfterCreated == "" || !validCommentIdentifier(cursor.AfterID) {
-		return commentListCursor{}, errCommentInvalid
+		return commentListCursor{}, commentInvalid("%s", queryCursorProblem)
 	}
 	return cursor, nil
 }
@@ -214,7 +214,7 @@ func listCommentRecords(
 	if rawLimit != "" {
 		parsed, err := strconv.Atoi(rawLimit)
 		if err != nil || parsed < 1 || parsed > commentListPageSize {
-			return commentListResponse{}, errCommentInvalid
+			return commentListResponse{}, commentInvalid("%s", queryCountProblem("limit", commentListPageSize, rawLimit))
 		}
 		limit = parsed
 	}
@@ -309,7 +309,7 @@ func insertCommentRow(
 	input commentCreateInput,
 	nowTime time.Time,
 ) (storedComment, error) {
-	if err := validateCommentAnchor(txApp, authorization, &input.BlockID, input.ParentID); err != nil {
+	if err := validateCommentAnchor(txApp, authorization, &input.BlockID, &input.ParentID); err != nil {
 		return storedComment{}, err
 	}
 	if err := validateCommentPropertyAnchor(txApp, authorization, input); err != nil {
@@ -418,7 +418,7 @@ func updateCommentRecordForTarget(
 ) (commentMutationResponse, error) {
 	input.RequestID, commentID = strings.TrimSpace(input.RequestID), strings.TrimSpace(commentID)
 	if !validCommentIdentifier(commentID) || !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) {
-		return commentMutationResponse{}, errCommentInvalid
+		return commentMutationResponse{}, commentInvalid("%s", firstNonempty(commentIdentifierProblem("the comment ID in the path", commentID), commentIdentifierProblem("the page ID in the path", target.ID)))
 	}
 	bodyProblem := ""
 	switch {
@@ -467,13 +467,13 @@ func updateCommentRecordForTarget(
 		}
 		// A suggestion is settled by accepting or rejecting it.
 		if _, suggestion := pageSuggestionThread(row); suggestion {
-			return errCommentInvalid
+			return commentInvalid("the comment is an edit suggestion: accept or reject it instead")
 		}
 		if row.Revision != input.ExpectedRevision {
 			return errCommentRevisionConflict
 		}
 		if len(input.Body) != 0 && !sameCommentPropertyAnchor(row.BodyJSON, string(input.Body)) {
-			return errCommentInvalid
+			return commentInvalid("body keeps the property the comment was left on, as the comments list reads it")
 		}
 		if len(input.Body) != 0 {
 			if input.Body, err = keepConnectionCommentPart(input.Body, row.BodyJSON); err != nil {

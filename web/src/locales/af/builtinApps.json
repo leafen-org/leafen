@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul-dokumente",
-    "description": "Maak Hangul-dokumente (HWP en HWPX) op bladsye oop om hulle sonder Hancom Office te lees en te wysig, en stoor hulle in hul eie formaat.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul-dokumente",
-          "newFiles": {
-            "0": {
-              "name": "Hangul-dokument"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Invoergereedskap",
     "description": "Dra ruimtes en notas van ander gereedskap na Leafen oor deur die migrasie se plan en verslag: Confluence, Evernote, Logseq, SiYuan, Obsidian-kluise en Markdown-uitvoer.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API-token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul-dokumente",
+    "description": "Maak Hangul-dokumente (HWP en HWPX) op bladsye oop om hulle sonder Hancom Office te lees en te wysig, en stoor hulle in hul eie formaat.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul-dokumente",
+          "newFiles": {
+            "0": {
+              "name": "Hangul-dokument"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Wat op my wag",
-        "description": "Versoeke wat wag vir die persoon om te besluit."
+        "description": "Versoeke wat wag dat die persoon besluit, 50 op ’n slag: gee nextCursor as cursor vir die volgende."
       },
       "overview": {
         "name": "Oorsig"
+      },
+      "more": {
+        "name": "Meer"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "E-pos",
-    "description": "Jou posbus op jou organisasie se e-posbediener of in Gmail: die inkassie, elke boodskap en e-pos wat jy stuur nadat jy dit goedgekeur het — met 'n kennisgewing wanneer nuwe e-pos kom.",
+    "description": "Jou posbus op jou organisasie se posbediener of in Gmail: die inkassie en jou ander vouers, elke boodskap, en pos wat jy ná goedkeuring stuur — met ’n kennisgewing wanneer nuwe pos aankom.",
     "settings": {
       "imap": {
         "name": "Inkomende e-posbediener (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Inkassie",
-        "description": "Die nuutste boodskappe in die persoon se inkassie."
+        "description": "Die nuutste boodskappe in die persoon se inkassie, of in een van hul ander vouers."
+      },
+      "folders": {
+        "name": "Vouers",
+        "description": "Die persoon se posvouers — inkassie, gestuurde pos, konsepte, gemorspos, asblik, hul eie vouers en Gmail-etikette — elk met sy besondere doel en die id wat inbox en read as folder neem; ’n antwoord met next bevat net ’n deel: gee next terug as cursor vir die res."
       },
       "read": {
         "name": "Lees 'n boodskap",
-        "description": "Die teks van een boodskap, as gelees gemerk."
+        "description": "Een boodskap se teks, uit die inkassie of ’n ander vouer, as gelees gemerk."
       },
       "send": {
         "name": "Stuur e-pos",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Skyf",
+    "name": "WebDAV-skyf",
     "description": "Maak Leafen se bladsye en lêers as gidse in Finder, Windows Verkenner en Office via WebDAV oop, met 'n plek vir jou eie en gedeelde lêers.",
     "surfaces": {
       "importSources": {

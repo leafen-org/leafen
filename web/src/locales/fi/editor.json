@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Tietokannan luominen epäonnistui",
   "pasteRefused": "Leikepöydän sisältö on liian suuri, liian syvälle sisäkkäin tai ei tuettu. Mitään ei liitetty. Kopioi pienempi osa ja yritä uudelleen.",
+  "pasteTooLarge": "Mitään ei liitetty: yhteen liittämiseen mahtuu enintään {{lines}} riviä. Liitä osissa tai tuo tiedostona.",
+  "pasteLimits": "Katso rajat",
   "starter": {
     "getStarted": "Aloita",
     "region": "Sivun aloitus",

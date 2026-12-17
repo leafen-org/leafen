@@ -31,8 +31,6 @@
     "donut": "డోనట్",
     "number": "సంఖ్య"
   },
-  "dateRangeDays_one": "{{count}} రోజు",
-  "dateRangeDays_other": "{{count}} రోజులు",
   "empty": "ఖాళీ",
   "legend": "చార్ట్ లెజెండ్",
   "missingProperty": "సేవ్ చేసిన ప్రాపర్టీ",
@@ -42,6 +40,14 @@
   "noGroupProperty": "ఇంకా చార్ట్ చేయడానికి ఏమీ లేదు",
   "noGroupPropertyDesc": "ఈ చార్ట్ను గ్రూప్ చేయడానికి సెలెక్ట్, స్టేటస్, వ్యక్తి, చెక్బాక్స్, తేదీ, సంఖ్య లేదా టెక్స్ట్ ప్రాపర్టీని జోడించండి.",
   "total": "మొత్తం",
+  "donutCenterNames": {
+    "sum": "{{property}} మొత్తం",
+    "average": "{{property}} సగటు",
+    "median": "{{property}} మధ్యస్థం",
+    "min": "{{property}} కనిష్ఠం",
+    "max": "{{property}} గరిష్ఠం",
+    "unique": "{{property}} ప్రత్యేకం"
+  },
   "unsupportedAggregateDesc": "{{property}} నుండి {{aggregate}}ను లెక్కించడం సాధ్యం కాదు. సరిపోయే ప్రాపర్టీని లేదా గణనను ఎంచుకోండి.",
   "unsupportedAggregateTitle": "ఈ చార్ట్ గణన అందుబాటులో లేదు",
   "untitledProperty": "శీర్షిక లేని",
@@ -214,7 +220,7 @@
   "pictureFileName": "చార్ట్",
   "editChart": "చార్ట్‌ను సవరించండి",
   "chartSettings": "చార్ట్ సెట్టింగ్‌లు",
-  "valueOfProperty": "{{property}} {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} {{aggregate}}",
   "dateBy": {
     "relative": "సాపేక్ష",

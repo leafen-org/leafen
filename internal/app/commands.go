@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,8 +19,9 @@ import (
 func registerCommands(pb *pocketbase.PocketBase) {
 	leafen := []*cobra.Command{
 		dataFree(mcpCommand()),
-		serverData(backupCommand(pb)),
-		restoreCommand(pb),
+		clearsWhenStopped(serverData(backupCommand(pb))),
+		clearsWhenStopped(restoreCommand(pb)),
+		clearsWhenStopped(restoreServiceCommand(pb)),
 		dataFree(backupCodeCommand()),
 		dataFree(memoryLimitCommand()),
 		// The app commands work on an app's own files, and dev starts its
@@ -196,6 +198,23 @@ func leafenTypedProgram() string {
 // server's program, and its container's, stay leafen.
 func leafenCommand(line string) string { return leafenTypedProgram() + " " + line }
 
+// TypedCommand is a command line of this program as a person or an agent
+// types it to run it here (leafenCommand), each of words — a file or a
+// folder — one word of it, quoted as a terminal here takes it (TypedWord):
+// a command another package of the program runs prints its next ones by
+// this one rule (internal/platformmount's app platform commands), as the
+// app commands here do.
+func TypedCommand(line string, words ...string) string {
+	for _, word := range words {
+		line += " " + typedDirWord(word)
+	}
+	return leafenCommand(line)
+}
+
+// TypedWord is a file or a folder as one word of a command line a terminal
+// here takes (typedDirWord), for a word TypedCommand's line can't end with.
+func TypedWord(word string) string { return typedDirWord(word) }
+
 // asServerProgram is a text as the server's own program gives it: the
 // desktop app's program, typed as its path, and the data folder its --dir
 // names, named leafen. The room a server checks its texts for as it starts —
@@ -245,11 +264,21 @@ func Execute(pb *pocketbase.PocketBase) error {
 	command, rest, err := pb.RootCmd.Find(os.Args[1:])
 	// What the command prints next names the folder its --dir did.
 	noteTypedDataDir(pb, command)
+	// A restore into a folder with no database needs no start (restore_before_start_run.go).
+	if err == nil && restoreRunsWithoutStart(pb, command) {
+		return runFollowingStop(pb.RootCmd)
+	}
 	if err != nil || command == pb.RootCmd || isDataFree(command) || !commandLineReads(command, rest) {
 		return pb.RootCmd.Execute()
 	}
-	if needsServerData(command) && !holdsServerData(pb.DataDir()) {
-		return noServerDataError(pb.DataDir())
+	if needsServerData(command) {
+		if !holdsServerData(pb.DataDir()) {
+			// Its data may be aside, a restore having stopped halfway.
+			_, err := waitingStartWork(pb.DataDir())
+			return cmp.Or(err, noServerDataError(pb.DataDir()))
+		}
+		// It may write beside the running server (sqlite_write_beside_server.go).
+		besideServer = true
 	}
 	serveCommandLine = command.Name() == "serve"
 	if serveCommandLine {
@@ -258,7 +287,13 @@ func Execute(pb *pocketbase.PocketBase) error {
 		}
 		holdFailedUpdate = true
 	}
-	err = pb.Execute()
+	// A stop is the server's end and any other command's failure (command_stopped.go).
+	end := func(err error) error { return err }
+	if !serveCommandLine {
+		end = followCommandStop(pb, command)
+	}
+	endOnConsoleStop(command)
+	err = besideServerBusy(end(pb.Execute()))
 	// A server whose program started anew beside it to finish a restore ends
 	// as that one ends (server_restart_windows.go).
 	if restarted, restartedErr := waitRestartedServer(); restarted {
@@ -281,27 +316,12 @@ func Execute(pb *pocketbase.PocketBase) error {
 func serveAddressesFree(command *cobra.Command, args []string) error {
 	// Read as the command reads them (commandLineReads), so another flag's
 	// value isn't taken for a domain.
-	flags := pflag.NewFlagSet(command.Name(), pflag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	add := func(flag *pflag.Flag) {
-		if flags.Lookup(flag.Name) == nil {
-			flags.AddFlag(&pflag.Flag{Name: flag.Name, Shorthand: flag.Shorthand, NoOptDefVal: flag.NoOptDefVal,
-				Value: &standInFlagValue{kind: flag.Value.Type()}})
-		}
-	}
-	command.Flags().VisitAll(add)
-	command.InheritedFlags().VisitAll(add)
-	if err := flags.Parse(args); err != nil {
+	flags, err := commandLineFlags(command, args)
+	if err != nil {
 		return nil
 	}
-	value := func(name string) string {
-		if flag := flags.Lookup(name); flag != nil {
-			return strings.TrimSpace(flag.Value.String())
-		}
-		return ""
-	}
 	domains := flags.NArg() > 0
-	addresses := []string{value("http"), value("https")}
+	addresses := []string{commandLineValue(flags, "http"), commandLineValue(flags, "https")}
 	if addresses[0] == "" {
 		addresses[0] = map[bool]string{true: "0.0.0.0:80", false: "127.0.0.1:8090"}[domains]
 	}
@@ -330,17 +350,34 @@ func serveAddressesFree(command *cobra.Command, args []string) error {
 // with the value it needs, and words it takes (its Args), reading them into
 // stand-ins so the command's own flags stay unset for its run.
 func commandLineReads(command *cobra.Command, args []string) bool {
-	check := pflag.NewFlagSet(command.Name(), pflag.ContinueOnError)
-	check.SetOutput(io.Discard)
+	check, err := commandLineFlags(command, args)
+	return err == nil && command.ValidateArgs(check.Args()) == nil
+}
+
+// commandLineFlags reads args as the command will, into stand-ins, so what
+// a command was given can be looked at before its run without setting its
+// own flags.
+func commandLineFlags(command *cobra.Command, args []string) (*pflag.FlagSet, error) {
+	flags := pflag.NewFlagSet(command.Name(), pflag.ContinueOnError)
+	flags.SetOutput(io.Discard)
 	add := func(flag *pflag.Flag) {
-		if check.Lookup(flag.Name) == nil {
-			check.AddFlag(&pflag.Flag{Name: flag.Name, Shorthand: flag.Shorthand, NoOptDefVal: flag.NoOptDefVal,
+		if flags.Lookup(flag.Name) == nil {
+			flags.AddFlag(&pflag.Flag{Name: flag.Name, Shorthand: flag.Shorthand, NoOptDefVal: flag.NoOptDefVal,
 				Value: &standInFlagValue{kind: flag.Value.Type()}})
 		}
 	}
 	command.Flags().VisitAll(add)
 	command.InheritedFlags().VisitAll(add)
-	return check.Parse(args) == nil && command.ValidateArgs(check.Args()) == nil
+	return flags, flags.Parse(args)
+}
+
+// commandLineValue is a flag's value as commandLineFlags read it, "" for one
+// not given.
+func commandLineValue(flags *pflag.FlagSet, name string) string {
+	if flag := flags.Lookup(name); flag != nil {
+		return strings.TrimSpace(flag.Value.String())
+	}
+	return ""
 }
 
 // standInFlagValue takes any value for a flag of its kind.

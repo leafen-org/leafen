@@ -1,0 +1,89 @@
+/* A list's head, its columns and the panels its chips open, in the original's measures. */
+
+.hover-actions { display: none; }
+.file-table.wide .file-row:hover .hover-actions:not([hidden]) { display: inline-flex; }
+.cell.broken-note, .cell.named-cell { grid-column: 2 / -2; }
+.cell > .file-name { min-width: 0; }
+.cell .avatar { width: 24px; height: 24px; font-size: 11px; }
+.col-owner, .col-sharedBy, .col-location { gap: 8px; }
+.cell > .file-name { font-weight: 400; }
+.cell.name > .file-name { font-weight: 500; }
+/* A mark beside the name that says itself under the pointer: shared. */
+.cell.name > .row-mark { display: inline-flex; flex: none; }
+/* Inside a list's cells, as the original's: a column's words 6 in from its start; an item's picture in a 24 slot 16 in, its name 16 past it. */
+.file-table .file-row > .cell { padding: 0 6px; }
+/* Recent's time when it was used starts at its column's start, as the original's. */
+.file-table .file-row > .cell.col-recency { padding-inline-start: 0; }
+.file-table .file-row:not(.file-head) > .cell.name { padding-left: 16px; }
+.file-table .file-row:not(.file-head) > .cell.name > .icon-hover { flex: none; justify-content: center; width: 24px; margin-right: 4px; }
+/* A row's own buttons in the words' colour, as the original's. */
+.file-table .file-row:not(.file-head) > .cell.actions .icon-button { color: var(--text); }
+.column-sort { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: min(32px, calc(var(--row) - 8px)); color: inherit; font: inherit; white-space: nowrap; }
+.column-sort.on { color: var(--text); }
+.sort-arrow { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--chip-on); color: var(--picked-ink); transform: rotate(90deg); }
+.sort-arrow.down { transform: rotate(-90deg); }
+.sort-row { display: flex; align-items: center; height: 48px; }
+.sort-now { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px; border-radius: 20px; font-weight: 500; }
+.sort-now:hover { background: var(--hover); }
+/* The order menu in the original's measures: 248 wide, its ticks 12px in, its words at 48, its heads 11/16. */
+.sort-menu { min-width: 248px; }
+.sort-menu .menu-item { height: 36px; gap: 16px; padding-left: 12px; }
+.sort-menu .menu-icon { width: 20px; }
+.sort-menu .menu-heading { padding: 8px 12px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.1px; }
+.sort-menu .menu-item[aria-checked="true"] { background: var(--accent-soft); }
+
+/* An item's menu, and those beside it. */
+.menu.item-menu { min-width: 320px; }
+
+/* A chip's menu. */
+.chip-menu { min-width: 193px; max-height: 444px; overflow-y: auto; }
+/* As the original's: each item's mark in a place 24 across 14 in (a smaller one in its middle), its words 14 after it; the chosen one filled and checked. */
+.chip-menu .menu-item { height: 40px; gap: 14px; padding-inline-start: 14px; }
+.chip-menu .menu-icon { width: 24px; }
+.chip-menu .menu-item[aria-checked="true"] { background: var(--accent-soft); }
+.chip-menu .menu-item[aria-checked="true"] > .menu-icon > svg { width: 24px; height: 24px; }
+.chip-clear { color: var(--text); }
+.menu button.menu-item { width: 100%; text-align: left; }
+.menu button.menu-item:disabled { color: var(--muted); }
+
+/* When items changed. */
+.range-panel { padding: 0; border-radius: 8px; max-width: calc(100vw - 16px); }
+.range-parts { display: flex; }
+.range-list { width: 256px; padding: 6px 0; }
+.range-item.menu-item { height: 40px; gap: 18px; }
+.range-days { display: grid; align-content: start; gap: 16px; width: 257px; padding: 15px 17px; border-left: 1px solid var(--line); }
+.range-day { position: relative; display: grid; color: var(--muted); font-size: 12px; }
+.range-day > span { position: absolute; left: 14px; top: -8px; padding: 0 4px; background: var(--panel); line-height: 16px; }
+.range-day:focus-within > span { color: var(--accent); }
+.range-day input { height: 42px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 14px; }
+.range-day input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.range-foot { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 8px; border-top: 1px solid var(--line); }
+.text-button:disabled { color: var(--muted); opacity: 0.6; }
+
+/* Whose items. */
+.people-menu { width: 312px; padding: 0; border-radius: 8px; }
+.people-search { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 16px; border: 3px solid var(--accent); border-radius: 8px 8px 0 0; color: var(--muted); }
+.people-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; color: var(--text); }
+.people-rows { max-height: 336px; overflow-y: auto; }
+.person-row { position: relative; display: flex; align-items: center; padding-right: 10px; }
+.person-row:hover { background: var(--hover); }
+.person-row.on { background: var(--selected); }
+.person-row .menu-item:hover:not(.disabled) { background: none; }
+.menu-item.person-pick { height: 48px; width: 100%; min-width: 0; gap: 14px; padding: 0 12px 0 14px; text-align: left; }
+.person-pick .grow { display: flex; flex-direction: column; overflow: hidden; line-height: 18px; }
+.person-pick .muted { font-size: 12px; line-height: 16px; }
+.person-mark { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; color: var(--accent); }
+.person-mark .avatar { width: 24px; height: 24px; font-size: 10px; }
+.person-mark.organization { background: var(--accent-soft); }
+.person-mark.outside, .person-mark.public { background: var(--chip-on); }
+.person-roles { width: 192px; min-width: 0; }
+.person-roles .menu-item { height: 40px; }
+.people-menu > .menu-separator { margin: 4px 0; }
+/* The help menu in the original's measures: 320 wide, lines 44 high, the setup guide's line taller with its ring. */
+.help-menu { min-width: 320px; }
+/* The settings' menu as the original's: 320 across, its lines' words 12 in. */
+.gear-menu { min-width: 320px; }
+.gear-menu .menu-icon { display: none; }
+.help-menu .menu-item { height: 44px; }
+.help-menu .menu-item:has(.setup-progress) { height: 58px; }
+.help-menu .setup-progress { width: 32px; height: 32px; }

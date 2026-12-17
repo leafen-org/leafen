@@ -23,6 +23,7 @@
   "loading": "Laster inn oppgaver …",
   "failed": "Kunne ikke laste inn oppgaver.",
   "tryAgain": "Prøv på nytt",
+  "viewsFailed": "Kunne ikke laste inn de lagrede visningene dine. Dette er standardvisningen.",
   "couldntSave": "Kunne ikke lagre.",
   "orderFull": "Denne visningen kan ikke romme flere håndplasserte oppgaver, så denne plasseringen ble ikke lagret.",
   "couldntCreate": "Kunne ikke opprette oppgaven",

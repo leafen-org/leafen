@@ -1,4 +1,4 @@
-import { isDeviceStoreLockWaitExceeded } from "./deviceStoreLock";
+import { isDeviceStoreOut } from "./deviceStoreLock";
 import type { NativePageMutation, NativePageMutationDelivery } from "./nativePageMutationOutbox";
 
 // How long a text neither the store nor the server can take waits before both are tried again, doubling.
@@ -6,11 +6,11 @@ const AGAIN_FIRST_MS = 2_000;
 const AGAIN_MOST_MS = 30_000;
 
 /**
- * Sends a page's plain text written while another tab keeps this device's
- * store past the wait (deviceStoreLock.ts), so it can't be kept first: it goes
+ * Sends a page's plain text written while this device's store can't be had
+ * (deviceStoreLock.ts isDeviceStoreOut), so it can't be kept first: it goes
  * to the server by itself, in its turn among the page's texts (`send`), as a
  * structure change does then (nativeLaneSending.ts sendUnkept); the server
- * unable to take it now, it is kept as soon as the store is free (`keep`, the
+ * unable to take it now, it is kept as soon as the store is had (`keep`, the
  * outbox sending it from there), both tried again a while later, less often
  * each time, the person told meanwhile that it is on the screen only
  * (`unsaved`). Before, its keep failed and it went nowhere: the words stayed
@@ -22,7 +22,7 @@ const AGAIN_MOST_MS = 30_000;
  */
 export async function sendTextPastHeldStore<TResult, Kept>(text: NativePageMutation, owner: {
   send(text: NativePageMutation, heard: () => void): Promise<{ result: TResult } | null>;
-  /** Keeps it, what the store gave back; refused while another tab still keeps the store past the wait. */
+  /** Keeps it, what the store gave back; refused while the store still can't be had. */
   keep(text: NativePageMutation): Promise<Kept>;
   /** It left the store once heard after it was kept. */
   leave(kept: Kept): void;
@@ -48,7 +48,7 @@ export async function sendTextPastHeldStore<TResult, Kept>(text: NativePageMutat
       if (heard) owner.leave(kept.value);
       return { error, state: "deferred" };
     } catch (keepError) {
-      if (!isDeviceStoreLockWaitExceeded(keepError)) throw keepError;
+      if (!isDeviceStoreOut(keepError)) throw keepError;
     }
     if (pause === AGAIN_FIRST_MS) owner.unsaved(text.pageId);
     await new Promise((resolve) => setTimeout(resolve, pause));

@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Hindi mo magagawa ang pagbabagong ito sa talakayan.",
     "changed": "Nagbago ang talakayan samantala. Subukan muli.",
+    "gone": "Nabura na pala sa ibang lugar ang komento o discussion na ito.",
+    "replyKeptInPageField": "Nabura na pala sa ibang lugar ang discussion na ito, kaya inilipat ang sinusulat mong reply sa ‘Magdagdag ng komento’ na field sa page.",
+    "resolvedMeanwhile": "Naresolba na pala sa ibang lugar ang discussion na ito.",
+    "reopenedMeanwhile": "Muling nabuksan na pala sa ibang lugar ang discussion na ito.",
     "failed": "Hindi nabago ang talakayan. Subukan muli.",
     "suggestFailed": "Hindi naipadala ang mungkahi. Subukan muli.",
     "loadFailed": "Hindi na-load ang mga komento. Subukan muli."

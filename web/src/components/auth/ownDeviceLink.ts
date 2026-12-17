@@ -1,6 +1,7 @@
 import { api } from "@/api";
 import type { Session } from "@/types";
-import type { LinkLeftWhileSignedIn } from "./initialAuthEntry";
+import { isServicePlace, openServicePlace } from "./commonSignIn";
+import { unusedAuthEntry, type LinkLeftWhileSignedIn } from "./initialAuthEntry";
 
 /**
  * Whether a device link opened in a browser already signed in
@@ -25,4 +26,20 @@ export async function ownDeviceLinkRetired(session: Session, link: LinkLeftWhile
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether the page a device link goes on at (ownDeviceLinkRetired's) is a
+ * service's beside the pages — the messenger's, the drive's, an installed
+ * app's, which the Mac and Windows app opens here by such links: this app
+ * draws nothing there, so it waits on its loading screen and leaves for it.
+ */
+export function deviceLinkGoesToService(): boolean {
+  return unusedAuthEntry().carried === true && isServicePlace(window.location.pathname);
+}
+
+/** Leaves for the service's page the device link went on at, the address the link left here. */
+export function leaveForDeviceLinkService(): void {
+  const { pathname, search, hash } = window.location;
+  openServicePlace(`${pathname}${search}${hash}`, true);
 }

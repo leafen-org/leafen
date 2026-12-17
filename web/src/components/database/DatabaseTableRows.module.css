@@ -408,10 +408,10 @@
   inset-inline-end: 6px;
 }
 /* Not for a row a wheel brought under a still pointer, till it moves (pointerHover.ts; the "+ ⋮⋮", its "열기" not). */
-:global(:root:not([data-pointer-still])) .tableRow:hover > .rowGutterCell,
+:global([data-view-type]:not([data-pointer-still])) .tableRow:hover > .rowGutterCell,
 .tableRow[data-row-selected="true"] > .rowGutterCell,
 .tableRow[data-row-dragging="true"] > .rowGutterCell,
-:global(:root:not([data-pointer-still])) .rowGutterCell:hover,
+:global([data-view-type]:not([data-pointer-still])) .rowGutterCell:hover,
 .rowGutterCell:focus-within {
   opacity: var(--row-gutter-opacity, 1);
   pointer-events: auto;
@@ -457,10 +457,10 @@
 }
 /* The margin itself takes the state its controls read: a focus or pointer
    state over "> *" restyled the whole page at each focus move. */
-:global(:root:not([data-pointer-still])) .table[data-frozen-columns] .tableRow:hover > .rowGutterCell,
+:global([data-view-type]:not([data-pointer-still])) .table[data-frozen-columns] .tableRow:hover > .rowGutterCell,
 .table[data-frozen-columns] .tableRow[data-row-selected="true"] > .rowGutterCell,
 .table[data-frozen-columns] .tableRow[data-row-dragging="true"] > .rowGutterCell,
-:global(:root:not([data-pointer-still])) .table[data-frozen-columns] .rowGutterCell:hover,
+:global([data-view-type]:not([data-pointer-still])) .table[data-frozen-columns] .rowGutterCell:hover,
 .table[data-frozen-columns] .rowGutterCell:focus-within {
   --row-gutter-shown: 1;
 }

@@ -17,17 +17,15 @@
   "startFailed": "无法在此启动 Leafen。请再试一次。",
   "later": "稍后",
   "agentsTitle": "连接你的 AI 代理",
-  "agentsBody": "拷贝这段文字并粘贴到 Claude Code 或 Codex 等代理中，它会自行连接。",
+  "agentsBody": "拷贝文本，并将其粘贴到在电脑上运行的 AI 代理的对话中：它会自行连接。",
   "agentsConnected": "已连接：{{names}}",
   "agentsConnectedBody": "你的代理现在可以以你的权限读取和写入 Leafen。",
   "agentsContinue": "继续",
   "agentsSkipCost": "你之后可以再连接一个，入口在侧边栏中的工作空间名称 → {{connectAgent}}。",
-  "agentsSkipCostBrowser": "你也可以稍后在浏览器中，从侧边栏的工作空间名称 → {{connectAgent}} 进行连接。",
   "managedServer": "你的组织已定下这台计算机使用的服务器",
   "freshBody": "如果你是新手。Leafen 就放在这台计算机上，之后可以移到别处。",
-  "phoneOnlyBody": "如果你是新手。Leafen 先放在这台手机上试用。关闭应用后就会停止，之后可以移到别处。",
-  "phoneOnly": "在这台手机上试用",
+  "phoneLeftData": "此手机中仍保留着早先版本的应用在手机本地运行时的 Leafen 数据。现在此应用会登录到服务器；它保留的内容会原样留在手机中，不会被改动。",
+  "phoneNoLeafenYet": "还没有 Leafen？",
   "otherConnect": "登录",
-  "otherConnectNote": "如果你已在用 Leafen——公司或团队服务器、其他设备，或在这台计算机上单独运行的 Leafen",
-  "phoneSignInNote": "如果你已在用 Leafen——公司或团队服务器，或其他设备"
+  "otherConnectNote": "如果你已在用 Leafen——公司或团队服务器、其他设备，或在这台计算机上单独运行的 Leafen"
 }

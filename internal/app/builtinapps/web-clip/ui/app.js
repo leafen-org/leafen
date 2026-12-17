@@ -4,6 +4,7 @@
 import { connect } from "./leafen-app-sdk.js";
 import { nameScreen } from "./screen-words.js";
 import { applyTheme, element as h, wordsFor } from "./i18n.js";
+import { failureNote } from "./app-failure.js";
 import { outsideAddressNote, publicHttpsAddress } from "./outside-address.js";
 
 const app = await connect();
@@ -18,7 +19,10 @@ const template = JSON.stringify({
 }, null, 2);
 let table = null;
 let clips = [];
+// What kept the clips from being read: words of the app's own, or the
+// failure itself, said in the person's words with a way to try again.
 let error = "";
+let failed = null;
 // What a copy says, at the screen's foot. Only that line changes: drawing the
 // screen again would lose the place and the focus of the person copying.
 const status = h("p", { class: "status", role: "status" });
@@ -90,17 +94,25 @@ function render() {
     h("h1", {}, w.title),
     h("p", { class: "lead" }, w.lead),
     error ? h("div", { class: "error", role: "alert" }, error) : null,
+    failed ? failureNote(app.context, h, failed, () => void readClips()) : null,
     connectBox(),
     recentBox(),
     status.textContent ? status : null,
   ].filter(Boolean));
 }
 
-try {
-  table = await app.table("clips");
-  clips = (await table.find({ sort: [{ column: "받은 때", descending: true }], limit: 10 })).rows;
-} catch (caught) {
-  const text = String(caught?.message || caught || "");
-  error = /organization|no_table/u.test(text) ? w.noOrganization : text;
+// The person's clips, newest first. Outside an organization the app has no
+// place for them, said in its own words; anything else, in the shared ones.
+async function readClips() {
+  error = "";
+  failed = null;
+  try {
+    table = await app.table("clips");
+    clips = (await table.find({ sort: [{ column: "받은 때", descending: true }], limit: 10 })).rows;
+  } catch (caught) {
+    if (/organization/u.test(`${caught?.code ?? ""} ${caught?.message ?? ""}`)) error = w.noOrganization;
+    else failed = caught;
+  }
+  render();
 }
-render();
+await readClips();

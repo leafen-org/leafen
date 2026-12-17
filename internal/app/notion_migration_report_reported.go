@@ -20,7 +20,9 @@ var notionMigrationReportComputedText = map[string]map[string]string{
 
 // renderNotionMigrationReportReported writes the report's properties the
 // plan reported: for each, how many values there are and where they all
-// stay, and the first of them.
+// stay, and the first of them, as many as the report's lists take
+// (notion_migration_report_budget.go). Names, titles and values are the
+// source's words (notionMigrationReportWords); name gives a database's.
 func renderNotionMigrationReportReported(
 	line func(string, ...any), language string, text map[string]string, report notionMigrationRunReport,
 	databases map[string]notionMigrationDatabase, name func(string) string,
@@ -29,48 +31,60 @@ func renderNotionMigrationReportReported(
 	if computedText == nil {
 		computedText = notionMigrationReportComputedText[accountLanguageEn]
 	}
-	if len(report.Reported) > 0 {
-		line("")
-		line("## %s", text["reported"])
-		for _, reported := range report.Reported {
-			line("")
-			line("### %s · %s", name(databases[notionMigrationSourceKey(reported.DatabaseID)].Title), reported.Name)
-			// How many values there are and where they all stay; the first
-			// of them follow.
-			total := max(reported.Total, len(reported.Values))
-			// A rollup's values, as a formula's, are computed: none are
-			// kept to count (2026-11-16: a reported rollup read "All 0
-			// values stay in Deleted properties").
-			computed := reported.Type == graphValueTypeRollup || reported.Type == graphValueTypeFormula
-			switch {
-			case reported.Kept == "property" && computed:
-				line("%s", computedText["keptProperty"])
-			case reported.Kept == "property":
-				line("%s", fmt.Sprintf(text["keptProperty"], total))
-			case reported.Kept == "formula":
-				line("%s", text["keptFormula"])
-			case computed:
-				line("%s", computedText["keptDeleted"])
-			default:
-				line("%s", fmt.Sprintf(text["keptDeleted"], total))
-			}
-			shown := 0
-			for _, value := range reported.Values {
-				if shown == notionMigrationReportValues {
-					break
+	if len(report.Reported) == 0 {
+		return
+	}
+	properties := report.Reported[:min(len(report.Reported), notionMigrationReportListShown)]
+	lines := make([][]string, len(properties))
+	for index, reported := range properties {
+		for _, value := range reported.Values[:min(len(reported.Values), notionMigrationReportValues)] {
+			if value.RowID == "" && strings.Trim(strings.TrimSpace(value.Value), `"`) == "" {
+				lines[index] = append(lines[index], "- "+text["computedEmpty"])
+			} else if value.RowID == "" {
+				lines[index] = append(lines[index], "- "+fmt.Sprintf(text["computed"], notionMigrationReportWords(value.Value)))
+			} else {
+				row := text["untitledPage"]
+				if title := strings.TrimSpace(value.RowTitle); title != "" {
+					row = notionMigrationReportWords(title)
 				}
-				if value.RowID == "" && strings.Trim(strings.TrimSpace(value.Value), `"`) == "" {
-					line("- %s", text["computedEmpty"])
-				} else if value.RowID == "" {
-					line("- "+text["computed"], value.Value)
-				} else {
-					line("- %s: %s", cmpOr(strings.TrimSpace(value.RowTitle), text["untitledPage"]), value.Value)
-				}
-				shown++
-			}
-			if rest := total - shown; rest > 0 && reported.Kept != "formula" && !computed {
-				line("- "+text["more"], rest)
+				lines[index] = append(lines[index], fmt.Sprintf("- %s: %s", row, notionMigrationReportWords(value.Value)))
 			}
 		}
+	}
+	shown := notionMigrationReportValuesFor(lines)
+	line("")
+	line("## %s", text["reported"])
+	for index, reported := range properties {
+		line("")
+		line("### %s · %s", name(databases[notionMigrationSourceKey(reported.DatabaseID)].Title), notionMigrationReportWords(reported.Name))
+		// How many values there are and where they all stay; the first
+		// of them follow.
+		total := max(reported.Total, len(reported.Values))
+		// A rollup's values, as a formula's, are computed: none are
+		// kept to count (2026-11-16: a reported rollup read "All 0
+		// values stay in Deleted properties").
+		computed := reported.Type == graphValueTypeRollup || reported.Type == graphValueTypeFormula
+		switch {
+		case reported.Kept == "property" && computed:
+			line("%s", computedText["keptProperty"])
+		case reported.Kept == "property":
+			line("%s", fmt.Sprintf(text["keptProperty"], total))
+		case reported.Kept == "formula":
+			line("%s", text["keptFormula"])
+		case computed:
+			line("%s", computedText["keptDeleted"])
+		default:
+			line("%s", fmt.Sprintf(text["keptDeleted"], total))
+		}
+		for _, value := range lines[index][:shown[index]] {
+			line("%s", value)
+		}
+		if rest := total - shown[index]; rest > 0 && reported.Kept != "formula" && !computed {
+			line("- "+text["more"], rest)
+		}
+	}
+	if rest := len(report.Reported) - len(properties); rest > 0 {
+		line("")
+		line("- "+text["more"], rest)
 	}
 }

@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -26,7 +25,7 @@ type personalAccessTokenRenameInput struct {
 
 func registerPersonalAccessTokenRename(event *core.ServeEvent) {
 	event.Router.PATCH(apiRoot+personalAccessTokenItemPath, renamePersonalAccessToken).
-		Bind(apis.BodyLimit(personalAccessTokenBodyBytes))
+		Bind(requestBodyLimit(personalAccessTokenBodyBytes))
 }
 
 func renamePersonalAccessToken(event *core.RequestEvent) error {

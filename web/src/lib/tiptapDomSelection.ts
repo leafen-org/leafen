@@ -100,6 +100,13 @@ export function putNativeDomSelectionBack(view: EditorView) {
 
 export function invalidateNativeDomSelection(root: Node) { snapshots.delete(root); }
 
+/** Whether the caret, or an end of what is chosen, stands in a line's text of the field that has the focus. */
+export function caretStandsInLine() {
+  const active = document.activeElement, at = document.getSelection()?.anchorNode;
+  const line = (at instanceof Element ? at : at?.parentElement)?.closest("[data-rt-editable]");
+  return Boolean(line && active instanceof HTMLElement && active.isContentEditable && active.contains(line));
+}
+
 /**
  * Takes the selection the browser shows into its editor now. A key moves the
  * caret or the chosen words at once but says so later, in a selectionchange:

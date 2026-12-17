@@ -9,7 +9,7 @@ import { serverPath } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 import { appCallAnswerer, type AppToken } from "./appCalls";
 import type { AppFileSaveTarget } from "./appFileSave";
-import { forgetSharedAppSessions, openAppSession, sharedAppSession } from "./appSessions";
+import { forgetSharedAppSessions, forgetSharedAppSessionsDrawnFrom, openAppSession, sharedAppSession } from "./appSessions";
 import { appFrameTheme, bridgeAppFrame, type AppFrameAnswer, appBridgeRefusal } from "./appFrameBridge";
 import { useAppFrameReveal } from "./useAppFrameReveal";
 import { AppFrameBox, AppWaitingLine } from "./AppFrameBox";
@@ -18,9 +18,12 @@ import { AppUnavailableNotice, useAppAvailability } from "./AppUnavailable";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import styles from "./AppPlaceFrame.module.css";
 import { randomUUID } from "@/lib/browserCrypto";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { withAppInstalledAgain } from "./useUsableApps";
 import { appScreenContext } from "@/lib/leafenAppWords";
+import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
+import { useAppNewer } from "./useAppNewer";
+import { AppNewerLine } from "./AppNewerLine";
 
 // An app drawn in a place of a page — one of its blocks, or beside the page
 // (docs/app-platform.md 2) — in a frame with no origin of its own, with the
@@ -31,7 +34,7 @@ import { appScreenContext } from "@/lib/leafenAppWords";
 type Phase = { kind: "loading" } | { kind: "ready"; app: AppSession } | { kind: "consent" } | { kind: "stopped" } | { kind: "failed" }
   | { kind: "unreachable"; busy: boolean };
 
-export function AppPlaceFrame({ session, usable, place, opens, shared = false, title, style, context, extra, port, fileSave, onShown }: {
+export function AppPlaceFrame({ session, usable, place, opens, shared = false, title, style, context, extra, port, fileSave, onShown, onEscape }: {
   session: Session;
   usable: UsableApp;
   /** Where the app is drawn, as its context says. */
@@ -51,6 +54,8 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   fileSave?: MutableRefObject<AppFileSaveTarget | null>;
   /** Called as the frame shows the app, once for each frame it draws. */
   onShown?: (frame: HTMLIFrameElement) => void;
+  /** An Escape pressed in the frame that the app's page left unused, which the page's own keys never hear. */
+  onEscape?: () => void;
 }) {
   const { t, i18n } = useTranslation("common");
   const pages = useProductPages();
@@ -58,7 +63,7 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   const [flooded, setFlooded] = useState(false);
   const [generation, setGeneration] = useState(0);
   // Each opening of the app's session, again after "다시 시도".
-  const [opening, setOpening] = useState(0);
+  const [opening, setOpening] = useState(0), [tries] = useState(triesInRow);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const nonceRef = useRef("");
   const tokenRef = useRef<AppToken>({ token: "", expiresAt: 0 });
@@ -69,6 +74,17 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   // The latest of what the place adds, for a channel opened earlier.
   const placeRef = useRef({ context, extra, opens });
   placeRef.current = { context, extra, opens };
+  // The frame tells of an Escape its page left unused (the script Leafen runs first there, appframe.EscapeOut).
+  const escaped = useRef(onEscape);
+  escaped.current = onEscape;
+  useEffect(() => {
+    const heard = (event: MessageEvent) => {
+      const data = event.data as { leafen?: unknown } | null;
+      if (event.source !== null && event.source === frameRef.current?.contentWindow && data?.leafen === "escape") escaped.current?.();
+    };
+    window.addEventListener("message", heard);
+    return () => window.removeEventListener("message", heard);
+  }, []);
   // Whether the frame holds what a new frame would lose: a file's window
   // whose app hasn't said it has nothing unsaved.
   const holdsEdits = () => Boolean(fileSave?.current && !fileSave.current.nothingToSave);
@@ -107,7 +123,7 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   }, [opening, session, shared, usable.installId, usable.tenancyKey]);
 
   const unreachable = phase.kind === "unreachable";
-  useEffect(() => (unreachable ? retryWhenServerMayAnswer(() => setOpening((value) => value + 1)) : undefined), [unreachable]);
+  useEffect(() => (unreachable ? retryWhenServerMayAnswer(() => setOpening((value) => value + 1), tries) : undefined), [tries, unreachable]);
 
   // A stopped app turns every open place to the notice at once: the lists of
   // apps are read again past their shared few seconds (useUsableApps), as a
@@ -120,6 +136,30 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
   const availability = useAppAvailability(session, { app: usable.appId }, usable.tenancyKey, stopped);
 
   const app = phase.kind === "ready" ? phase.app : null;
+  // A new version installed since the frame opened is said over it, until the
+  // person refreshes; a database's cell shows a value, takes no press and
+  // holds nothing typed, so it opens the new version itself.
+  const newer = useAppNewer(session, app);
+  const cellRenews = newer && place === "propertyCell";
+  useEffect(() => {
+    if (!cellRenews || !app) return;
+    forgetSharedAppSessionsDrawnFrom(app.installId, app.digest ?? "");
+    setOpening((value) => value + 1);
+    // Each time the cell finds the version it opened replaced.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cellRenews]);
+  // Refresh opens the frame anew, as the app's version now is; a file's
+  // window holding changes not saved loads the page again instead, which asks
+  // first (the screen's setUnsaved).
+  const refresh = () => {
+    if (holdsEdits()) {
+      reloadKeepingPlace();
+      return;
+    }
+    if (app && shared) forgetSharedAppSessionsDrawnFrom(app.installId, app.digest ?? "");
+    setOpening((value) => value + 1);
+  };
+  const newerLine = newer && place !== "propertyCell" ? <AppNewerLine language={i18n.language} onRefresh={refresh} /> : null;
   const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
   const shownRef = useRef(onShown);
   shownRef.current = onShown;
@@ -240,10 +280,14 @@ export function AppPlaceFrame({ session, usable, place, opens, shared = false, t
       data-app-place-frame={place}
     />
   );
-  if (!fills) return frame;
+  // The line stands before the frame, which stays as it is when the line comes.
+  if (!fills) return <>{newerLine}{frame}</>;
   return (
-    <AppFrameBox waiting={waiting} since={loadingSince.current} label={t("appPlace.loading")} lineClassName={styles.state} style={style}>
-      {frame}
-    </AppFrameBox>
+    <>
+      {newerLine}
+      <AppFrameBox waiting={waiting} since={loadingSince.current} label={t("appPlace.loading")} lineClassName={styles.state} style={style}>
+        {frame}
+      </AppFrameBox>
+    </>
   );
 }

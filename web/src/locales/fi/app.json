@@ -2,6 +2,7 @@
   "loading": "Ladataan",
   "startingOnDevice": "Käynnistetään Leafen tällä laitteella…",
   "updatingOnDevice": "Päivitetään Leafenia tällä laitteella…",
+  "waitingOnDevice": "Odotetaan, että toinen ohjelma lopettaa Leafenin tietojen käytön…",
   "keychainAsking": "macOS kysyy, saako Leafen käyttää avainnippuasi. Vastaa siihen ikkunassa, niin voit jatkaa.",
   "appUpdate": {
     "ready": "Leafen {{version}} on valmis. Se otetaan käyttöön, kun käynnistät sovelluksen uudelleen.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} on julkaistu. Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään: siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
     "insideZip": "Leafen {{version}} on julkaistu. Zip-tiedoston sisältä avattu Leafen ei voi päivittää itseään: pura zip-tiedosto ja avaa Leafen sitten puretusta kansiosta.",
     "folderLocked": "Leafen {{version}} on julkaistu. Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten lataa uusi versio ja korvaa sillä nykyinen Leafen.",
+    "update": "Päivitä",
+    "serverNewer": "Tämä palvelin käyttää Leafen-versiota {{version}}. Päivitä sovellus, niin saat sen uudet ominaisuudet ja linkit käyttöösi.",
+    "serverNewerHere": "Tämä palvelin käyttää Leafen-versiota {{version}}, joka on tätä sovellusta uudempi. Sovelluksen päivittäminen saattaa avata tämän osoitteen.",
+    "serverNewerNone": "Tämä palvelin käyttää Leafen-versiota {{version}}. Tästä sovelluksesta ei ole vielä saatavilla uudempaa versiota.",
     "dismiss": "Hylkää"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Täällä Leafen muodostaa yhteyden vain turvalliseen osoitteeseen (https://), joten se ei tavoita kohdetta {{host}}. Syötä palvelimen https-osoite.",
         "otherServer": "{{host}} on toinen Leafen-palvelin. Syötä tämän palvelimen uusi osoite.",
         "unproven": "{{host}} ei osoittanut olevansa tämä palvelin, joten tämä välilehti ei lähettänyt sinne mitään. Tarkista osoite ylläpitäjän kanssa.",
+        "locked": "Tällä laitteella tunnuslauseellasi lukitut muutokset eivät voi siirtyä kohteeseen {{host}}. Avaa ne ensin, jos haluat ne mukaan, tai paina uudelleen ja jatka ilman niitä.",
+        "services": "Tässä selaimessa offline-tilassa muokatut tiedostot eivät ole vielä palvelimella. Ne jäävät tähän osoitteeseen eivätkä voi siirtyä kohteeseen {{host}}. Paina uudelleen ja jatka ilman niitä.",
         "unsent": "Osa tämän välilehden muutoksista ei ole vielä saavuttanut kohdetta {{host}}. Yritä uudelleen; siihen asti ne pysyvät tässä välilehdessä.",
         "failed": "Tämän sivun avaaminen kohteessa {{host}} epäonnistui. Yritä uudelleen."
       }

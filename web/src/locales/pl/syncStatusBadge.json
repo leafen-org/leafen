@@ -34,6 +34,7 @@
       "undo": "Cofnięto przywrócenie serwera {{when}}.",
       "takeover": "{{when}} serwer zapasowy lub replika przejęły dane serwera.",
       "move": "{{when}} przeniesiono dane innego serwera na ten serwer.",
+      "reset": "{{when}} właściciel serwera zresetował serwer do pustego stanu.",
       "unknown": "Dane serwera zmieniły się {{when}}: przywrócono je z kopii zapasowej lub zastąpiono danymi innego serwera."
     },
     "causeUnread": "Serwer został przywrócony z kopii zapasowej lub zastąpiony innym serwerem.",
@@ -82,7 +83,9 @@
   "heldNotice": "Nie zapisano · Ta strona zawiera termin zablokowany przez Twoją organizację",
   "heldShowNotice": "Pokaż komunikat",
   "lockRefusedKept": "Zmiany wprowadzone tutaj, których nie udało się wysłać, zostały usunięte. Skopiuj wprowadzoną treść, aby ją zachować.",
+  "lockRefusedFormHeld": "Twoje zmiany w formularzu nadal znajdują się w kreatorze formularza. Po wyłączeniu blokady zostaną zapisane, gdy ponownie zmienisz formularz lub przejdziesz na inną stronę.",
   "unsavedChanges": "Twojej zmiany nie udało się zachować na tym urządzeniu i nie jest jeszcze zapisana. Nie zamykaj tej karty — zostanie wysłana ponownie, gdy serwer lub to urządzenie będzie mogło ją przyjąć.",
+  "storeUnread": "Nie można teraz odczytać danych przechowywanych na tym urządzeniu · Nowe zmiany są zapisywane bezpośrednio na serwerze, a wszelkie zmiany przechowywane tutaj zostaną wysłane, gdy tylko będzie można je odczytać",
   "copyRefusedEdits": "Kopiuj",
   "refusedEditsCopied": "Skopiowano stronę w takiej postaci, w jakiej była tutaj",
   "refusedEditsNotCopied": "Nie udało się skopiować strony w takiej postaci, w jakiej była tutaj",
@@ -109,6 +112,23 @@
     "retryHint": "Kliknij, aby spróbować połączyć się teraz",
     "heldLabel": "Nie zapisano",
     "heldHint": "Kliknij, aby ponownie zobaczyć komunikat"
+  },
+  "unsavedMark": {
+    "saving": "Zapisywanie…",
+    "lateIn_one": "Jeszcze nie zapisano. Ponowne wysłanie za {{count}} sekundę.",
+    "lateIn_few": "Jeszcze nie zapisano. Ponowne wysłanie za {{count}} sekundy.",
+    "lateIn_many": "Jeszcze nie zapisano. Ponowne wysłanie za {{count}} sekund.",
+    "lateIn_other": "Jeszcze nie zapisano. Ponowne wysłanie za {{count}} sekund.",
+    "lateNow": "Jeszcze nie zapisano. Ponawiamy wysyłanie.",
+    "tip_one": "{{count}} zmiana jest przechowywana na tym urządzeniu i zostanie zapisana, gdy tylko serwer ją przyjmie.",
+    "tip_few": "{{count}} zmiany są przechowywane na tym urządzeniu i zostaną zapisane, gdy tylko serwer je przyjmie.",
+    "tip_many": "{{count}} zmian jest przechowywanych na tym urządzeniu i zostanie zapisanych, gdy tylko serwer je przyjmie.",
+    "tip_other": "{{count}} zmian jest przechowywanych na tym urządzeniu i zostanie zapisanych, gdy tylko serwer je przyjmie.",
+    "retryHint": "Kliknij, aby wysłać teraz",
+    "notice_one": "{{count}} zmiana nie została jeszcze zapisana · Jest przechowywana na tym urządzeniu i wysyłana ponownie, aż zostanie zapisana",
+    "notice_few": "{{count}} zmiany nie zostały jeszcze zapisane · Są przechowywane na tym urządzeniu i wysyłane ponownie, aż zostaną zapisane",
+    "notice_many": "{{count}} zmian nie zostało jeszcze zapisanych · Są przechowywane na tym urządzeniu i wysyłane ponownie, aż zostaną zapisane",
+    "notice_other": "{{count}} zmian nie zostało jeszcze zapisanych · Są przechowywane na tym urządzeniu i wysyłane ponownie, aż zostaną zapisane"
   },
   "offlineMark": {
     "title": "Brak połączenia z serwerem",

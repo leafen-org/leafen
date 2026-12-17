@@ -3,6 +3,11 @@ export type WorkspaceMemberSort = { key: WorkspaceMemberSortKey; descending: boo
 
 type SortableMember = { userId: string; role: string };
 
+/** How a people table names a member: their name, else their email, else their account. */
+export function workspaceMemberLabel(member: { displayName: string; email: string; userId: string }) {
+  return member.displayName.trim() || member.email.trim() || member.userId;
+}
+
 /**
  * A people table's order: by
  * user name, A to Z at first, or by role with the owner first (a table with

@@ -211,6 +211,8 @@ type ConfirmCardOptions = {
   busy?: boolean;
   /** Only an answer closes it: Escape and the dimmed page do nothing. */
   required?: boolean;
+  /** Stays in front of a window that opens after it, for a question asked as the page starts, while the page's own windows may still open. */
+  above?: boolean;
 };
 
 /**
@@ -227,7 +229,7 @@ export function ConfirmCard(props: ConfirmActionRequest & ConfirmCardOptions & {
 function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, danger, icon: ownIcon, discard, notes, wide, roomy,
   primary, compact, titleSm, accent, box, move, hint, large, choicesLabel, closeFirst, rememberKey, dangerChoices, emphasis,
   headline, detailSm, staysOnEscape, tabKeepsAction, spacious, blueAction, choices, actions, onAnswer, markers, busy,
-  required }: ConfirmActionRequest & ConfirmCardOptions & {
+  required, above }: ConfirmActionRequest & ConfirmCardOptions & {
   choices?: readonly ConfirmChoice[];
   /** Actions in place of the one confirm, each answering its value. */
   actions?: readonly { value: string; label: ReactNode; danger?: boolean }[];
@@ -260,7 +262,7 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
   // behind it (overlayLayer.ts).
   useLayoutEffect(() => { enterBeingPressed()?.preventDefault(); }, []);
   const { zIndex } = useOverlayLayer(true, {
-    kind: "alertdialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false,
+    kind: "alertdialog", ref: dialogRef, above, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false,
     onEscape: () => { if (!required && !staysOnEscape) onAnswer(null); }, initialFocus: closeFirst && closes ? closeRef : actionRef,
   });
   // The dimmed page around the card answers "취소" to a press, the card's answers the only things named (Backdrop).

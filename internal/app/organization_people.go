@@ -1,14 +1,12 @@
 package app
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -22,13 +20,13 @@ type storedOrganizationPerson struct {
 	OrganizationRole string `db:"organization_role"`
 	Status           string `db:"status"`
 	Revision         int    `db:"revision"`
-	// SortName and SortEmail are the name and email as the read sorts them
-	// (lowered by the database), for a read that goes on past this person.
-	SortName  string `db:"sort_name"`
-	SortEmail string `db:"sort_email"`
-	// ProvenEmails are their proven addresses, a line each, read for a
-	// search that may find them by one (organizationPersonHolds).
-	ProvenEmails string `db:"proven_emails"`
+	// ProvenEmails are their proven addresses that may hold what was typed,
+	// a line each, read for a search that may find them by one
+	// (organizationPeopleHolding).
+	ProvenEmails string `db:"-"`
+	// place is where they stand in the read's order, for a read that goes
+	// on past them (readOrganizationPeopleInNameOrder).
+	place organizationPersonPlace
 }
 
 func registerOrganizationPeopleRoutes(event *core.ServeEvent) {
@@ -46,6 +44,9 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 	}
 	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
 	query := strings.ToLower(strings.TrimSpace(event.Request.URL.Query().Get("q")))
+	// "locale=" is the reader's language, whose order the people come in
+	// (organization_people_order.go); none reads Unicode's root order.
+	locale := strings.TrimSpace(event.Request.URL.Query().Get("locale"))
 	// "kind=people" leaves out the accounts installed apps act as, as a
 	// search's "생성자" lists people only.
 	kind := event.Request.URL.Query().Get("kind")
@@ -58,9 +59,10 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 	limit, err := organizationPeopleLimit(event.Request.URL.Query().Get("limit"))
 	if err != nil || organizationID == "" || (kind != "" && kind != "people") ||
 		utf8.RuneCountInString(organizationID) > organizationIdentifierMaxRunes ||
-		len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
+		len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(locale) > organizationSettingsLocaleBytes ||
 		utf8.RuneCountInString(query) > organizationPeopleQueryRunes {
-		return organizationPeopleError(event, errOrganizationPeopleQueryInvalid, "validate")
+		return organizationPeopleError(event, refuse(errOrganizationPeopleQueryInvalid, "%s",
+			firstNonempty(refusalReason(err), organizationPeopleQueryProblem(query, kind, workspaceID, locale))), "validate")
 	}
 	rows := []storedOrganizationPerson{}
 	unregistered := []string{}
@@ -82,7 +84,7 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 		}
 		if authorization.Role == organizationRoleGuest {
 			narrow = true
-			rows, err = searchGuestOrganizationPeople(txApp, user, organizationID, query, limit, within, kind == "people")
+			rows, err = searchGuestOrganizationPeople(txApp, user, organizationID, query, limit, within, kind == "people", locale)
 			return err
 		}
 		restricted := false
@@ -94,7 +96,12 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 			restricted = err != nil || member.Restricted
 			narrow = err == nil && member.Restricted
 		}
-		if rows, err = loadOrganizationPeopleWindow(txApp, organizationID, query, within, kind == "people", nil, limit); err != nil || !withInvitees || len(rows) >= limit {
+		order := organizationPeopleOrder{Locale: locale, EmailShown: !narrow}
+		if rows, err = readOrganizationPeopleInNameOrder(txApp, organizationID, query, within, kind == "people", order); err != nil {
+			return err
+		}
+		rows = rows[:min(len(rows), limit)]
+		if err = fillOrganizationPeople(txApp, rows); err != nil || !withInvitees || len(rows) >= limit {
 			return err
 		}
 		// A restricted member is offered only the people they share a place with.
@@ -125,96 +132,15 @@ func searchOrganizationPeople(event *core.RequestEvent) error {
 	})
 }
 
-// loadOrganizationPeople reads the organization's active people whose name
-// or proven email holds the query, by name, or only those among ids when
-// given (organizationPersonHolds).
-func loadOrganizationPeople(
-	app core.App, organizationID, query string, ids []string, limit int,
-) ([]storedOrganizationPerson, error) {
-	return loadOrganizationPeopleWindow(app, organizationID, query, ids, false, nil, limit)
-}
-
-// loadOrganizationPeopleWindow reads as loadOrganizationPeople does, past
-// the person after (by the order it sorts in: lowered name, lowered email,
-// id; nil reads from the first), and with peopleOnly without the accounts
-// installed apps act as: left out in the read, a list cut to its size and
-// then rid of them came back short while more people answered (2026-11-23).
-// With a query it reads a window at a time those who may answer it and keeps
-// those who do (organizationPersonHolds), until it has limit or no more.
-func loadOrganizationPeopleWindow(
-	app core.App, organizationID, query string, ids []string, peopleOnly bool, after *storedOrganizationPerson, limit int,
-) ([]storedOrganizationPerson, error) {
-	if peopleSearchTyped(query) == "" {
-		return readOrganizationPeopleWindow(app, organizationID, "", ids, peopleOnly, after, limit)
+// organizationPeopleQueryProblem is why an organization's people can't be
+// searched as asked.
+func organizationPeopleQueryProblem(query, kind, workspaceID, locale string) string {
+	if kind != "" && kind != "people" {
+		return queryChoiceProblem("kind", "people", kind)
 	}
-	return fillWindows(limit, limit, func(size int, last *storedOrganizationPerson) ([]storedOrganizationPerson, error) {
-		if last == nil {
-			last = after
-		}
-		return readOrganizationPeopleWindow(app, organizationID, query, ids, peopleOnly, last, size)
-	}, func(person *storedOrganizationPerson) (bool, error) {
-		return organizationPersonHolds(*person, query), nil
-	})
-}
-
-// readOrganizationPeopleWindow reads a window of the organization's active
-// people in order past after; with a query, those who may answer it: whose
-// name or a proven address of theirs holds it as lower() lowers them, or
-// holds a letter past ASCII (peopleSearchWide), with their proven addresses.
-func readOrganizationPeopleWindow(
-	app core.App, organizationID, query string, ids []string, peopleOnly bool, after *storedOrganizationPerson, limit int,
-) ([]storedOrganizationPerson, error) {
-	among := ""
-	typed := peopleSearchTyped(query)
-	params := dbx.Params{"organizationId": organizationID, "query": typed, "wide": peopleSearchWide, "limit": limit,
-		"afterName": "", "afterEmail": "", "afterId": ""}
-	if after != nil {
-		params["afterName"], params["afterEmail"], params["afterId"] = after.SortName, after.SortEmail, after.UserID
-	}
-	if peopleOnly {
-		among = ` AND NOT ` + integrationAccountSQL("[[membership]].[[user]]")
-	}
-	if ids != nil {
-		encoded, err := json.Marshal(ids)
-		if err != nil {
-			return nil, err
-		}
-		among += ` AND [[membership]].[[user]] IN (SELECT [[value]] FROM json_each({:ids}))`
-		params["ids"] = string(encoded)
-	}
-	// A person with no proven address (a server that sends no mail proves
-	// none) reads an empty list, not the NULL group_concat gives for no rows,
-	// which a text field can't hold and failed the whole search.
-	addresses := `''`
-	if typed != "" {
-		addresses = `COALESCE((SELECT group_concat([[address]].[[email]], char(10)) FROM {{leafen_account_emails}} [[address]]
-			WHERE [[address]].[[user_id]] = [[user]].[[id]] AND ` + provenAccountEmailSQL("[[address]].") + `), '')`
-	}
-	rows := []storedOrganizationPerson{}
-	err := app.DB().NewQuery(`
-		SELECT [[membership]].[[user]] AS [[user_id]],
-			[[user]].[[name]] AS [[display_name]], [[user]].[[email]],
-			[[user]].[[profile_avatar]] AS [[avatar]],
-			[[membership]].[[role]] AS [[organization_role]],
-			[[membership]].[[status]], [[profile]].[[revision]],
-			lower([[user]].[[name]]) AS [[sort_name]], lower([[user]].[[email]]) AS [[sort_email]],
-			` + addresses + ` AS [[proven_emails]]
-		FROM {{leafen_organization_memberships}} [[membership]]
-			INDEXED BY [[idx_leafen_organization_memberships_org_user]]
-		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user]]
-		JOIN {{leafen_account_profile_state}} [[profile]]
-			ON [[profile]].[[user_id]]=[[membership]].[[user]]
-		WHERE [[membership]].[[organization]]={:organizationId}
-			AND [[membership]].[[status]]='active'
-			AND ({:afterId}='' OR (lower([[user]].[[name]]), lower([[user]].[[email]]), [[membership]].[[user]])
-				> ({:afterName}, {:afterEmail}, {:afterId}))
-			AND ({:query}='' OR instr(lower([[user]].[[name]]), {:query})>0 OR [[user]].[[name]] GLOB {:wide}
-				OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]] WHERE [[address]].[[user_id]] = [[user]].[[id]] AND ` + provenAccountEmailSQL("[[address]].") + `
-					AND (instr(lower([[address]].[[email]]), {:query})>0 OR [[address]].[[email]] GLOB {:wide})))` + among + `
-		ORDER BY lower([[user]].[[name]]), lower([[user]].[[email]]), [[membership]].[[user]]
-		LIMIT {:limit}
-	`).Bind(params).All(&rows)
-	return rows, err
+	return firstNonempty(textFieldProblem("q", query, organizationPeopleQueryRunes, false),
+		identifierFieldProblem("workspace", workspaceID, maxWorkspacePermissionIdentifierLength, false),
+		identifierFieldProblem("locale", locale, organizationSettingsLocaleBytes, false), queryPathProblem)
 }
 
 func organizationPeopleLimit(raw string) (int, error) {
@@ -224,7 +150,7 @@ func organizationPeopleLimit(raw string) (int, error) {
 	}
 	limit, err := strconv.Atoi(raw)
 	if err != nil || limit < 1 || limit > organizationPeopleMaxResults {
-		return 0, errOrganizationPeopleQueryInvalid
+		return 0, refuse(errOrganizationPeopleQueryInvalid, "%s", queryCountProblem("limit", organizationPeopleMaxResults, raw))
 	}
 	return limit, nil
 }
@@ -234,7 +160,7 @@ func organizationPeopleError(event *core.RequestEvent, err error, stage string) 
 	case errors.Is(err, errOrganizationPeopleQueryInvalid):
 		return apiErrorWithCause(
 			event, http.StatusBadRequest, errorCodeOrganizationPeopleQueryInvalid,
-			"Check the organization user search scope.", "organization_people", stage,
+			refusalMessage("Check the organization user search scope.", refusalReason(err)), "organization_people", stage,
 			errorCodeOrganizationPeopleQueryInvalid, err,
 		)
 	case isPermissionDenied(err):

@@ -30,8 +30,9 @@ type contractServer struct {
 	key, mcpURL, workspaceID string
 }
 
-// startContractServer starts one for the test, stopped when it ends.
-func startContractServer(t *testing.T) *contractServer {
+// startContractServer starts one for the test, with env (NAME=value) added
+// to the server's environment, stopped when the test ends.
+func startContractServer(t *testing.T, env ...string) *contractServer {
 	t.Helper()
 	c := &contractServer{program: program(t), dir: filepath.Join(t.TempDir(), "data")}
 	port, door := ports(t)
@@ -39,7 +40,7 @@ func startContractServer(t *testing.T) *contractServer {
 	if err := os.Mkdir(c.dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	c.server = serve(t, t, c.program, c.dir, port, door)
+	c.server = serve(t, t, c.program, c.dir, port, door, env...)
 	asked := leafen(t, c.program, c.dir, door, "setup", "start", "--name", "Contract Tester", "--language", "en")
 	confirmation := regexp.MustCompile(`--confirmation ([A-Za-z0-9_-]+)`).FindStringSubmatch(asked)
 	if confirmation == nil {

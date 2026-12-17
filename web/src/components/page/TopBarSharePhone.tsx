@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PeopleSearchFailed, type PeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetHeadButton, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { OfflineInWindow } from "@/components/shell/OfflineInWindow";
@@ -81,16 +82,16 @@ export function SharePhonePerson({ face, children, data }: { face: ReactNode; ch
  * Leaving with someone chosen or typed asks first.
  */
 export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites, alreadyShared, onGuestLink,
-  role, onRole, disabled, busy, hasMore, onMore, selfId, onSubmit, onCancel }: {
+  role, onRole, disabled, busy, peopleSearch, selfId, onSubmit, onCancel }: {
   query: string; onQuery(next: string): void; chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
   addressRows: boolean; invalidInvites: string[]; alreadyShared: ShareAlreadyShared[];
   /** Makes a guest invite link for one with no address, where the page may have guests (TopBarShareAccessPanel). */
   onGuestLink?: () => void;
-  role: PublicMutationRole; onRole(next: PublicMutationRole): void; disabled: boolean; busy: boolean; hasMore: boolean; onMore(): void;
+  role: PublicMutationRole; onRole(next: PublicMutationRole): void; disabled: boolean; busy: boolean; peopleSearch: PeopleSearch;
   selfId: string; onSubmit(): void; onCancel(): void;
 }) {
-  const { t } = useTranslation(["topBar", "common", "siteBuilder"]);
+  const { t } = useTranslation(["topBar", "common"]);
   const input = useRef<HTMLInputElement>(null);
   const [roles, setRoles] = useState(false);
   // The field takes the keys as the screen opens, a frame after the tap: on Android's Chrome the keyboard
@@ -168,10 +169,8 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
             {option.principalType === "user" && option.principalId === selfId ? <SelfMark className={inviteCss.screenYou} text={t("topBar:youMark")} /> : null}</span>
           <SharePersonMark owner={option.workspaceOwner} guest={option.guest} restricted={option.restricted} />
         </button>)}
-        {hasMore ? <button type="button" className={inviteCss.screenRow} disabled={busy} onClick={onMore}>
-          <span className={inviteCss.screenLabelText}>{t("siteBuilder:navigationLoadMore")}</span>
-        </button> : null}
       </> : null}
+      <PeopleSearchFailed search={peopleSearch} />
       {guestLink ? <>
         <p className={inviteCss.screenLabel}>{t("topBar:inviteNoAddress")}</p>
         <button type="button" className={inviteCss.screenRow} data-person="" data-share-guest-link-offer disabled={disabled} onClick={onGuestLink}>

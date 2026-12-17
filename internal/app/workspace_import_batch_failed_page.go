@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"strings"
@@ -22,13 +23,18 @@ import (
 // takeBackWorkspaceImportBatchEmptyPage takes out the page a batch made for
 // a document that didn't come in, when it is still as the batch made it.
 // A database's row page is its database's, and the empty page the batch was
-// asked to fill is the person's: neither goes.
+// asked to fill is the person's: neither goes — but a top page the batch
+// itself turned into the row of the database it was asked to go into turns
+// back into its page first (takeWorkspaceImportBatchRowBack) and goes then.
 func (r *durableJobRunner) takeBackWorkspaceImportBatchEmptyPage(
-	job storedJob, payload workspaceImportJobPayload, item storedWorkspaceImportBatchItem,
+	ctx context.Context, job storedJob, payload workspaceImportJobPayload, item storedWorkspaceImportBatchItem,
 ) error {
 	if item.Kind != workspaceImportBatchItemKindDocument || !item.PageReady || item.PageID == "" ||
 		item.PageID == payload.ParentPageID {
 		return nil
+	}
+	if page, err := r.takeWorkspaceImportBatchRowBack(ctx, job, payload, item); err != nil || !page {
+		return err
 	}
 	return r.app.RunInTransaction(func(txApp core.App) error {
 		page, untouched, err := workspaceImportBatchPageUntouched(txApp, job, item)
@@ -43,11 +49,15 @@ func (r *durableJobRunner) takeBackWorkspaceImportBatchEmptyPage(
 			return err
 		}
 		// Its block leaves its parent's body with it, as Leafen's own
-		// upkeep: no one removed a page.
+		// upkeep: no one removed a page. Where it stood is kept for the same
+		// file chosen again (workspace_import_batch_subpage_place.go).
 		if err := removeChildPageBlock(
-			txApp, page.GetString("owner"), job.WorkspaceID, item.PageID, job.Owner, false,
+			txApp, page.GetString("owner"), job.WorkspaceID, item.PageID, job.Owner, true,
 			workspaceActivityGraphContext{Maintenance: true},
 		); err != nil {
+			return err
+		}
+		if err := keepWorkspaceImportBatchPagePlace(txApp, job.ID, item.PageID); err != nil {
 			return err
 		}
 		if err := removeWorkspaceImportPageRecord(txApp, item.PageID); err != nil {
@@ -106,40 +116,50 @@ func workspaceImportBatchPageUntouched(
 // names its sub-pages
 // in its text (leafen-subpage), and the block it puts there stands for a
 // page made only when that file goes in. With no page, the block would stay
-// unseen in the body, a sub-page that isn't there. One pass, in the batch's
-// order, each block on its own so a person's edits go between them.
+// unseen in the body, a sub-page that isn't there. Where each stood is kept,
+// for the same file chosen again (workspace_import_batch_subpage_place.go).
+// One pass, each block on its own so a person's edits go between them, the
+// last in a body first: a block's place names the block before it, which
+// may be another of them taken out after it and put back before it.
 func (r *durableJobRunner) dropWorkspaceImportBatchFailedSubPageBlocks(job storedJob) error {
-	for after := -1; ; {
-		rows := []struct {
-			Position int    `db:"position"`
-			PageID   string `db:"page_id"`
-			Owner    string `db:"owner"`
-		}{}
+	type failedSubPageBlock struct {
+		PageID   string `db:"page_id"`
+		Owner    string `db:"owner"`
+		Position string `db:"position"`
+	}
+	for after := (failedSubPageBlock{}); ; {
+		rows := []failedSubPageBlock{}
 		if err := r.app.DB().NewQuery(`
-			SELECT [[item]].[[position]], [[item]].[[page_id]], [[block]].[[owner]]
+			SELECT [[item]].[[page_id]], [[block]].[[owner]], [[block]].[[position]]
 			FROM {{leafen_workspace_import_batch_items}} AS [[item]]
 			JOIN {{leafen_blocks}} AS [[block]]
 				ON [[block]].[[id]] = [[item]].[[page_id]] AND [[block]].[[type]] = 'child_page'
 				AND [[block]].[[workspace_id]] = {:workspaceId}
-			WHERE [[item]].[[job_id]] = {:jobId} AND [[item]].[[position]] > {:after}
+			WHERE [[item]].[[job_id]] = {:jobId}
 				AND [[item]].[[state]] IN ('failed', 'cancelled') AND [[item]].[[page_id]] <> ''
 				AND NOT EXISTS (SELECT 1 FROM {{leafen_pages}} WHERE [[id]] = [[item]].[[page_id]])
-			ORDER BY [[item]].[[position]] LIMIT {:limit}
+				AND ({:first} OR [[block]].[[position]] < {:position}
+					OR [[block]].[[position]] = {:position} AND [[block]].[[id]] < {:pageId})
+			ORDER BY [[block]].[[position]] DESC, [[block]].[[id]] DESC LIMIT {:limit}
 		`).Bind(dbx.Params{
-			"jobId": job.ID, "workspaceId": job.WorkspaceID, "after": after, "limit": workspaceImportBatchPagesPerTurn,
+			"jobId": job.ID, "workspaceId": job.WorkspaceID, "first": after.PageID == "",
+			"position": after.Position, "pageId": after.PageID, "limit": workspaceImportBatchPagesPerTurn,
 		}).All(&rows); err != nil || len(rows) == 0 {
 			return err
 		}
 		for _, row := range rows {
 			if err := r.app.RunInTransaction(func(txApp core.App) error {
-				return removeChildPageBlock(
-					txApp, row.Owner, job.WorkspaceID, row.PageID, job.Owner, false,
+				if err := removeChildPageBlock(
+					txApp, row.Owner, job.WorkspaceID, row.PageID, job.Owner, true,
 					workspaceActivityGraphContext{Maintenance: true},
-				)
+				); err != nil {
+					return err
+				}
+				return keepWorkspaceImportBatchPagePlace(txApp, job.ID, row.PageID)
 			}); err != nil {
 				return err
 			}
-			after = row.Position
+			after = row
 		}
 	}
 }

@@ -252,7 +252,13 @@
     "replaceNamed": "Vervang {{fileName}}",
     "loadFailed": "Die lêer kon nie laai nie.",
     "downloadBlocked": "Jou organisasie blokkeer die aflaai van lêers",
-    "downloadUnavailable": "Aflaai onbeskikbaar"
+    "downloadUnavailable": "Aflaai onbeskikbaar",
+    "saveCopyToDrive": "Stoor 'n kopie na Drive",
+    "savingCopyToDrive": "Besig om 'n kopie van “{{name}}” na My Drive te stoor…",
+    "savedCopyToDrive": "’n Kopie is na My Drive gestoor",
+    "openInDrive": "Maak oop in Drive",
+    "copyToDriveFailed": "Kon nie ’n kopie na Drive stoor nie.",
+    "copyToDriveNoRoom": "Jou skyf het nie meer spasie nie, daarom is die kopie nie gestoor nie."
   },
   "childPage": {
     "iconFailed": "Kon nie die bladsy se ikoon verander nie",
@@ -607,12 +613,15 @@
     "phoneChoose": "Kies 'n lêer"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Word deur hierdie app in sy eie raam gewys; dit sien net wat die app van hierdie bladsy mag lees.",
+    "mark": "Bladsy-inprop",
+    "platformMark": "App",
+    "markNamed": "Bladsy-inprop · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Word deur hierdie inprop in sy eie raam vertoon; dit sien net wat die inprop van hierdie bladsy mag lees.",
+    "platformMarkHint": "Word deur hierdie app in sy eie raam gewys; dit sien net wat die app van hierdie bladsy mag lees.",
     "more": "Meer",
-    "loading": "Die app word oopgemaak…",
-    "signedOut": "App-blokke verskyn nie op 'n gepubliseerde bladsy nie.",
+    "loading": "Blok word oopgemaak…",
+    "signedOut": "Hierdie blok word nie op ’n gepubliseerde bladsy vertoon nie.",
     "openInLeafen": "Maak oop in Leafen"
   },
   "blockEmpty": {

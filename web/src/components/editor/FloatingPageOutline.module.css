@@ -1,11 +1,11 @@
 .outline { position:fixed; z-index:8; max-height:calc(100vh - 192px); }
 .outline[hidden] { display:none; }
 .indicators { display:flex; flex-direction:column; align-items:flex-end; gap:12px; padding-block:0 24px; padding-inline:20px; width:56px; max-height:calc(100vh - 192px); overflow:hidden; }
-.indicators span { display:block; width:16px; height:2px; flex:none; border-radius:2px; background:var(--outline-mark); transition:background .2s, box-shadow .2s; }
-.indicators span[data-level="2"] { width:12px; }
-.indicators span[data-level="3"] { width:8px; }
-.indicators span[data-level="4"] { width:4px; }
-.indicators span[data-active="true"] { background:var(--outline-mark-current); box-shadow:0 0 3px var(--outline-mark-current); }
+.indicators > span { display:block; width:16px; height:2px; flex:none; border-radius:2px; background:var(--outline-mark); transition:background .2s, box-shadow .2s; }
+.indicators > span[data-level="2"] { width:12px; }
+.indicators > span[data-level="3"] { width:8px; }
+.indicators > span[data-level="4"] { width:4px; }
+.indicators > span[data-active="true"] { background:var(--outline-mark-current); box-shadow:0 0 3px var(--outline-mark-current); }
 /* The list opened from the marks stands 10px past their end and 10px over
    the first, on the page's ground with a menu's shadow, its words 22px in
    and down, a level 12px further (the box 1183..1415 from 164 beside marks

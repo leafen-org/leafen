@@ -20,11 +20,11 @@ import (
 // reads beyond requestId and expectedAuthorityRevision (a restore reads what
 // a trash does).
 var databaseRowActionReads = map[string][]string{
-	"duplicate":          {"position"},
-	"trash":              {"asHeld"},
+	"duplicate":          {"asHeld", "position"},
+	"trash":              {"asHeld", "madeMsAgo", "after"},
 	"delete-permanently": {},
-	"move-into-database": {"asHeld", "targetDataSourceId", "preview", "acceptDroppedPropertyIds", "omitMissingProperties"},
-	"move-out-as-a-page": {"asHeld", "targetPageId", "targetTopLevel", "targetTeamspaceId", "preview", "leaveDatabase", "fromTrash"},
+	"move-into-database": {"asHeld", "madeMsAgo", "after", "targetDataSourceId", "preview", "acceptDroppedPropertyIds", "omitMissingProperties"},
+	"move-out-as-a-page": {"asHeld", "madeMsAgo", "after", "targetPageId", "targetTopLevel", "targetTeamspaceId", "preview", "leaveDatabase", "fromTrash"},
 }
 
 // databaseRowActionSent are the record's fields a request sent, by name.
@@ -36,6 +36,8 @@ func databaseRowActionSent(input databaseRowPageActionInput) []string {
 		}
 	}
 	add("asHeld", input.AsHeld)
+	add("madeMsAgo", input.MadeMsAgo != nil)
+	add("after", len(input.After) > 0)
 	add("targetDataSourceId", input.TargetDataSourceID != "")
 	add("targetPageId", input.TargetPageID != "")
 	add("targetTopLevel", input.TargetTopLevel)

@@ -14,8 +14,9 @@ import (
 )
 
 // gmailBox is the person's Gmail through the Gmail API, with the Google
-// sign-in Leafen keeps and fills ({{oauth:google}}). Each listed message is
-// a call of its own, so Gmail lists fewer.
+// sign-in Leafen keeps and fills ({{oauth:google}}): the mail under one
+// label, the inbox unless another is chosen. Each listed message is a call
+// of its own, so Gmail lists fewer.
 
 const (
 	gmailBase   = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -25,7 +26,16 @@ const (
 // relay reaches an approved address through Leafen (a test answers it).
 var relay = leafen.Relay
 
-type gmailBox struct{}
+type gmailBox struct {
+	// A label's id; none is the inbox.
+	label string
+}
+
+// The roles of Gmail's own labels; its other own labels (UNREAD, CHAT,
+// the inbox's categories) aren't folders.
+var gmailRoles = map[string]string{
+	"INBOX": "inbox", "STARRED": "flagged", "IMPORTANT": "important", "SENT": "sent", "DRAFT": "drafts", "SPAM": "junk", "TRASH": "trash",
+}
 
 type gmailHeader struct {
 	Name  string `json:"name"`
@@ -91,7 +101,7 @@ func (message gmailMessage) summary() summary {
 	}
 	arrived, _ := strconv.ParseInt(message.InternalDate, 10, 64)
 	return summary{
-		ID: message.ID, order: arrived, From: first(people(header, "From")), Subject: headerText(header.Get("Subject")),
+		ID: message.ID, order: arrived, From: first(people(header, "From")), To: people(header, "To"), Subject: headerText(header.Get("Subject")),
 		Date: dateOf(header, time.UnixMilli(arrived)), Seen: !hasLabel(message.LabelIDs, "UNREAD"),
 		Attachment: message.Payload.MimeType == "multipart/mixed", Size: message.SizeEstimate,
 	}
@@ -99,21 +109,25 @@ func (message gmailMessage) summary() summary {
 
 func gmailMetadata(id string) (gmailMessage, error) {
 	found := gmailMessage{}
-	query := url.Values{"format": {"metadata"}, "metadataHeaders": {"From", "Subject", "Date"}}
+	query := url.Values{"format": {"metadata"}, "metadataHeaders": {"From", "To", "Subject", "Date"}}
 	err := gmailCall("GET", "/messages/"+url.PathEscape(id)+"?"+query.Encode(), nil, &found)
 	return found, err
 }
 
-// newest lists the inbox's newest messages, one call for the list and one
-// for each message.
-func gmailNewest(count int, query string) ([]summary, int, error) {
+// newest lists the newest messages under a label, one call for the list
+// and one for each message.
+func gmailNewest(count int, label, query string) ([]summary, int, error) {
 	listing := struct {
 		Messages []struct {
 			ID string `json:"id"`
 		} `json:"messages"`
 		ResultSizeEstimate int `json:"resultSizeEstimate"`
 	}{}
-	values := url.Values{"labelIds": {"INBOX"}, "maxResults": {strconv.Itoa(count)}}
+	values := url.Values{"labelIds": {label}, "maxResults": {strconv.Itoa(count)}}
+	// Spam and trash are left out of every listing unless asked for.
+	if label == "SPAM" || label == "TRASH" {
+		values.Set("includeSpamTrash", "true")
+	}
 	if query != "" {
 		values.Set("q", query)
 	}
@@ -131,8 +145,18 @@ func gmailNewest(count int, query string) ([]summary, int, error) {
 	return out, max(listing.ResultSizeEstimate, len(out)), nil
 }
 
-func (gmailBox) list(count int) ([]summary, int, seen, error) {
-	messages, total, err := gmailNewest(min(count, gmailListed), "")
+func (box gmailBox) list(count int) ([]summary, int, seen, error) {
+	label := box.label
+	if isInbox(label) {
+		label = inboxName
+	} else if !usableName(label) {
+		return nil, 0, seen{}, errFolder
+	}
+	messages, total, err := gmailNewest(min(count, gmailListed), label, "")
+	if err == errInput && label != inboxName {
+		// A label gone since it was listed.
+		err = errFolder
+	}
 	mark := seen{Validity: -1}
 	for _, message := range messages {
 		mark.Next = max(mark.Next, message.order)
@@ -170,7 +194,7 @@ func (gmailBox) send(message outgoing, now time.Time) error {
 }
 
 func (gmailBox) since(mark seen) ([]summary, seen, error) {
-	unread, _, err := gmailNewest(10, "is:unread")
+	unread, _, err := gmailNewest(10, inboxName, "is:unread")
 	if err != nil {
 		return nil, mark, err
 	}
@@ -183,4 +207,32 @@ func (gmailBox) since(mark seen) ([]summary, seen, error) {
 		}
 	}
 	return fresh, current, nil
+}
+
+// folders lists Gmail's own folders and the person's labels, every one
+// Gmail gives, and how many it gave whose ids can't be opened here.
+func (gmailBox) folders() ([]folder, int, error) {
+	listing := struct {
+		Labels []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+			Type string `json:"type"`
+		} `json:"labels"`
+	}{}
+	if err := gmailCall("GET", "/labels", nil, &listing); err != nil {
+		return nil, 0, err
+	}
+	all, unopenable := []listedFolder{}, 0
+	for _, label := range listing.Labels {
+		role, own := gmailRoles[label.ID], label.Type == "user"
+		if role == "" && !own {
+			continue
+		}
+		if !usableName(label.ID) {
+			unopenable++
+			continue
+		}
+		all = append(all, listedFolder{id: label.ID, role: role, parts: strings.Split(label.Name, "/")})
+	}
+	return arrange(all), unopenable, nil
 }

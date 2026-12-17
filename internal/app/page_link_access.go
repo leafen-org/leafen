@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -22,7 +21,7 @@ var pageLinkRoles = map[string]bool{"view": true, "comment": true, "edit": true}
 
 func registerPageLinkAccessRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+publicMutationShareLinkJoinPath, joinPageShareLink).
-		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
+		Bind(requestBodyLimit(publicMutationMaxBodyBytes))
 }
 
 // joinPageShareLink records a signed-in person of the organization as come

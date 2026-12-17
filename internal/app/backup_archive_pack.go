@@ -1,0 +1,170 @@
+package app
+
+import (
+	"archive/zip"
+	"compress/flate"
+	"context"
+	"database/sql"
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
+)
+
+// Packing the data folder for a backup file: read in the order its records
+// and files fit (readDataFolder), into one zip.
+
+// errBackupFileUnderWay refuses a backup file while this server makes
+// another, or backs up, restores or moves its data.
+var errBackupFileUnderWay = errors.New("try again later - another backup/restore operation has already been started")
+
+// backupPackSpool names the work folder a backup file copies the SQLite
+// files in, which dropServerSpools leaves while its backup runs.
+const backupPackSpool = "backup-data-files"
+
+// packBackupArchive packs the data folder into packed, the zip
+// writeVersionedBackupArchive makes a backup file of, and says which SQLite
+// files it holds.
+func packBackupArchive(ctx context.Context, app core.App, packed io.Writer) ([]datafiles.Entry, error) {
+	if app.Store().Has(core.StoreKeyActiveBackup) {
+		return nil, errBackupFileUnderWay
+	}
+	app.Store().Set(core.StoreKeyActiveBackup, "leafen-backup-file")
+	defer app.Store().Remove(core.StoreKeyActiveBackup)
+	root, err := filepath.Abs(app.DataDir())
+	if err != nil {
+		return nil, err
+	}
+	pack := &backupPack{root: root, writer: zip.NewWriter(packed)}
+	pack.writer.RegisterCompressor(zip.Deflate, func(out io.Writer) (io.WriteCloser, error) {
+		return flate.NewWriter(out, flate.BestSpeed)
+	})
+	entries := []datafiles.Entry{}
+	err = readDataFolder(ctx, app, root, dataFolderWalk{
+		leavesOut: backupFileLeavesOut,
+		keep:      func(path, name string, _ fs.DirEntry) error { return pack.addFile(ctx, path, name) },
+	}, func() error {
+		// Made while the stored files' lease is held, so a server's start
+		// leaves it (dropServerSpools).
+		work, err := serverSpoolDir(root, backupPackSpool)
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(work)
+		entries, err = pack.addDataFiles(ctx, app, work)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return entries, pack.writer.Close()
+}
+
+// backupPack is a data folder on its way into a zip.
+type backupPack struct {
+	root   string
+	writer *zip.Writer
+}
+
+// addFile packs the file at path under name.
+func (pack *backupPack) addFile(ctx context.Context, path, name string) error {
+	source, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return errors.Join(errScheduledBackupFileGone, err)
+	}
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	info, err := source.Stat()
+	if err != nil {
+		return err
+	}
+	header, err := zip.FileInfoHeader(info)
+	if err != nil {
+		return err
+	}
+	header.Name, header.Method = name, zip.Deflate
+	target, err := pack.writer.CreateHeader(header)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(target, contextReader{ctx: ctx, source: source})
+	return err
+}
+
+// addDataFiles packs each SQLite file of the data folder, copied into work as
+// it is at one moment — the log database, the services' files and the
+// documents' — and lists the copies a restore opens: all but the log's. A
+// service that made no file yet has none.
+func (pack *backupPack) addDataFiles(ctx context.Context, app core.App, work string) ([]datafiles.Entry, error) {
+	copied := filepath.Join(work, logDatabaseFile)
+	if _, err := app.AuxConcurrentDB().NewQuery("VACUUM INTO {:path}").WithContext(ctx).Bind(dbx.Params{"path": copied}).Execute(); err != nil {
+		return nil, err
+	}
+	if err := errors.Join(pack.addFile(ctx, copied, logDatabaseFile), os.Remove(copied)); err != nil {
+		return nil, err
+	}
+	services := []datafiles.Entry{}
+	for _, file := range datafiles.Services() {
+		copied := filepath.Join(work, file.Name)
+		if made, err := datafiles.CopyService(ctx, pack.root, file, copied); err != nil {
+			return nil, err
+		} else if !made {
+			continue
+		}
+		entry, err := pack.addDataFile(ctx, file, copied)
+		if err != nil {
+			return nil, err
+		}
+		services = append(services, entry)
+	}
+	copied = filepath.Join(work, datafiles.DocumentsFile)
+	if err := copyDocuments(app)(ctx, copied); err != nil {
+		return nil, err
+	}
+	documents, err := pack.addDataFile(ctx, datafiles.File{
+		Service: datafiles.Documents, Name: datafiles.DocumentsFile, Version: documentsSchemaVersion,
+	}, copied)
+	if err != nil {
+		return nil, err
+	}
+	return append([]datafiles.Entry{documents}, services...), nil
+}
+
+// addDataFile packs a SQLite file's copy, which then goes, and gives its
+// place in the backup's list.
+func (pack *backupPack) addDataFile(ctx context.Context, file datafiles.File, copied string) (datafiles.Entry, error) {
+	version, err := datafiles.VersionOf(ctx, file, copied)
+	if err != nil {
+		return datafiles.Entry{}, err
+	}
+	if err := pack.addFile(ctx, copied, file.Name); err != nil {
+		return datafiles.Entry{}, err
+	}
+	return datafiles.Entry{Service: file.Service, Name: file.Name, Version: version}, os.Remove(copied)
+}
+
+// documentsSchemaVersion is the newest schema step a copy of data.db holds.
+func documentsSchemaVersion(ctx context.Context, db *sql.DB) (int, error) {
+	version := 0
+	err := db.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM "+productMigrationsTable).Scan(&version)
+	return version, err
+}
+
+// backupFileLeavesOut says whether a backup file leaves a top-level entry of
+// the data folder out: what a folder snapshot does (dataFolderLeftOut), but
+// the folders of exports and imports, which the backup's records point to.
+func backupFileLeavesOut(top string) bool {
+	switch top {
+	case workspaceExportDirectory, instanceProductExportDirectory, workspaceImportDirectory:
+		return false
+	}
+	return dataFolderLeftOut(top)
+}

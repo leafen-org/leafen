@@ -49,7 +49,7 @@ func notionImportCapabilitiesHandler(event *core.RequestEvent) error {
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	if workspaceID == "" {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the workspace.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the workspace.", queryPathProblem))
 	}
 	if _, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceWrite); isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")

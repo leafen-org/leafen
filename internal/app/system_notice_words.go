@@ -51,11 +51,11 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 	case has("wiki-verification-expired:"):
 		return "Wiki verification expired for " + title
 	case has("app-revoked:") && ko:
-		return title + " 앱이 목록에서 삭제되어 중지되었습니다"
+		return title + "을(를) 목록이 철회해 중지되었습니다"
 	case has("app-revoked:"):
 		return title + " was revoked by its catalog and stopped"
 	case has("app-stopped:") && ko:
-		return title + " 앱이 예산을 계속 초과해 중지되었습니다"
+		return title + "이(가) 예산을 계속 초과해 중지되었습니다"
 	case has("app-stopped:"):
 		return title + " kept going over its budget and stopped"
 	case has(appRequestNoticeKind) && ko:
@@ -71,7 +71,7 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 	case has("app-request-declined:"):
 		return "Your request for " + title + " was declined"
 	case has("app-notice:") && ko:
-		return title + " 앱의 알림"
+		return title + " 플러그인의 알림"
 	case has("app-notice:"):
 		return "Notice from " + title
 	case has(deadlineActivityPrefix) && ko:
@@ -124,6 +124,14 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return "서버 데이터 디스크가 거의 가득 찼습니다(남은 공간 " + plain + ") — 공간이 생길 때까지 업로드·가져오기·내보내기를 멈춥니다"
 	case has("server-disk:"):
 		return "The server’s data disk is almost full, with " + plain + " left: uploads, imports and exports are paused until space is freed"
+	case has("server-files-disk:") && ko:
+		return "파일을 두는 서버 디스크가 거의 가득 찼습니다(남은 공간 " + plain + ") — 공간이 생길 때까지 파일 업로드를 멈춥니다"
+	case has("server-files-disk:"):
+		return "The disk the server keeps files on is almost full, with " + plain + " left: file uploads are paused until space is freed"
+	case has(undoHeldActivityPrefix) && ko:
+		return title + " 이동의 되돌리기가 하루 넘게 막혀 있습니다 — 서버 관리 → 백업에서 계속 기다릴지, 갈라진 채 놓을지 선택하세요"
+	case has(undoHeldActivityPrefix):
+		return "Reversing the move of " + title + " has been stuck for over a day: choose in Server admin → Backups to keep waiting or let it go split"
 	case has("sign-in-return:") && ko:
 		return plain + " 로그인 제공자에 서버의 새 리디렉션 URI를 추가해야 합니다 — 그때까지 로그인은 이전 주소를 거칩니다"
 	case has("sign-in-return:"):

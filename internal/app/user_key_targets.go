@@ -101,3 +101,14 @@ var userKeyPathPlaceholder = regexp.MustCompile(`\{[A-Za-z]+\}`)
 func userKeyRuleNamesItsRoute(rule userKeyRule, routePath string) bool {
 	return userKeyPathPlaceholder.ReplaceAllString(rule.path, "{}") == userKeyPathPlaceholder.ReplaceAllString(routePath, "{}")
 }
+
+// userKeyPathValue is the identifier every classified route carries second
+// in its path: /pages/{id}/…, /workspaces/{id}/…, /database-rows/{id}/… and
+// so on.
+func userKeyPathValue(path string) string {
+	segments := strings.Split(strings.Trim(strings.TrimPrefix(path, apiRoot), "/"), "/")
+	if len(segments) > 1 {
+		return segments[1]
+	}
+	return ""
+}

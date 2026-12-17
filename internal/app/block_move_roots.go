@@ -8,6 +8,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/google/uuid"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -48,7 +49,7 @@ func blockMoveRootsOf(app core.App, source workspaceAuthorization, pageID, block
 	roots, named := make([]storedBlockMoveRoot, 0, len(ids)), make(map[string]bool, len(ids))
 	for _, id := range ids {
 		if named[id] {
-			return nil, errBlockMoveInvalid
+			return nil, blockMoveRefused("%s", blockMoveFollowingShape)
 		}
 		named[id] = true
 		root := storedBlockMoveRoot{}
@@ -92,9 +93,26 @@ func blockMoveRootsOf(app core.App, source workspaceAuthorization, pageID, block
 		return nil, err
 	}
 	if nested != 0 {
-		return nil, errBlockMoveInvalid
+		return nil, blockMoveRefused("%s", blockMoveFollowingShape)
 	}
 	return roots, nil
+}
+
+// blockMoveRootTarget is the block one of a move's blocks lands as: a
+// moved block itself, and a copied one a new block, the first the one the
+// copy answers with. Each block a copy takes is a block of its own, as the
+// blocks inside them are (discoverBlockTransferChildren): the blocks after
+// the first, landing as themselves, made every copy of several lines fail,
+// another page refusing a block already there and their own page a second
+// block of the same ID.
+func blockMoveRootTarget(operation, rootID, blockID, targetRootBlockID string) string {
+	switch {
+	case rootID == blockID:
+		return targetRootBlockID
+	case operation == blockMoveOperationCopy:
+		return uuid.NewString()
+	}
+	return rootID
 }
 
 // blockMoveRootsHoldWiki says whether one of the blocks a move takes holds a

@@ -341,12 +341,10 @@ func stepNotionMigration(
 	// A step cut short by a failure that may pass (Notion asking to wait,
 	// busy or down for a moment, the answer lost on the way) or by its time
 	// keeps what it read, and the next one goes on; any other failure ends
-	// the scan, a token Notion stopped taking named as such.
+	// the scan, a token Notion stopped taking and the connection's API access
+	// Notion blocked named as such.
 	if err != nil && !notionProviderMayPass(err) && !errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, context.Canceled) {
-		status, code = notionMigrationStatusFailed, errorCodeNotionImportProviderFailed
-		if notionProviderTokenRejected(err) {
-			code = errorCodeNotionImportTokenRejected
-		}
+		status, code = notionMigrationStatusFailed, notionProviderFailureCode(err)
 	}
 	return finishNotionMigration(app, store.withRootTitles(stored), &counts, status, code)
 }

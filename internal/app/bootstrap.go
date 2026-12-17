@@ -14,13 +14,17 @@ func bootstrapProduct(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	noteAdministratorAddress(event, user.Id)
-	workspaceLimit, err := bootstrapLimit(event.Request.URL.Query().Get("workspaceLimit"), maxBootstrapWorkspaces)
-	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeBootstrapCursorInvalid, "Check the initial sync range.")
+	refused := func(problem string) error {
+		return apiError(event, http.StatusBadRequest, errorCodeBootstrapCursorInvalid, refusalMessage("Check the initial sync query.", problem))
 	}
-	pageLimit, err := bootstrapLimit(event.Request.URL.Query().Get("pageLimit"), maxBootstrapPages)
+	rawWorkspaceLimit, rawPageLimit := event.Request.URL.Query().Get("workspaceLimit"), event.Request.URL.Query().Get("pageLimit")
+	workspaceLimit, err := bootstrapLimit(rawWorkspaceLimit, maxBootstrapWorkspaces)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeBootstrapCursorInvalid, "Check the initial sync range.")
+		return refused(queryCountProblem("workspaceLimit", maxBootstrapWorkspaces, rawWorkspaceLimit))
+	}
+	pageLimit, err := bootstrapLimit(rawPageLimit, maxBootstrapPages)
+	if err != nil {
+		return refused(queryCountProblem("pageLimit", maxBootstrapPages, rawPageLimit))
 	}
 	// The pages of a workspace made since a moment, ahead of the whole list (bootstrap_new_pages.go).
 	if since := event.Request.URL.Query().Get("createdSince"); since != "" {
@@ -28,7 +32,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 	}
 	cursor, err := decodeBootstrapCursor(event.Request.URL.Query().Get("cursor"), user.Id)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeBootstrapCursorInvalid, "Check the initial sync position.")
+		return refused(queryCursorProblem)
 	}
 	ready, err := ensureBootstrapVisibilityProjectionReadiness(
 		event, user.Id, errorCodeBootstrapFailed, "Couldn't load the workspace.", "bootstrap",
@@ -416,6 +420,7 @@ func loadBootstrapWorkspaces(
 	if !done {
 		rows = rows[:limit]
 	}
+	fillWorkspaceAppSlugs(rows)
 	return rows, done, nil
 }
 

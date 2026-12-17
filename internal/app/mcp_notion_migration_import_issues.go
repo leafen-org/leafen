@@ -38,7 +38,7 @@ func leafenMCPNotionImportIssues(
 		for _, page := range item.Pages {
 			link := ""
 			if page.PageID != "" {
-				link = personLinkAt(app, authority, workspacePath(app, migration.WorkspaceID, "/p/"+page.PageID))
+				link = personLinkAt(app, authority, workspacePath(app, migration.WorkspaceID, pagePathPrefix+page.PageID))
 			}
 			issue.Pages = append(issue.Pages, leafenMCPNotionImportIssuePage{
 				PageID: page.PageID, PageTitle: notionImportIssuePlaceTitle(text, page.PageTitle, page.Template), Link: link,

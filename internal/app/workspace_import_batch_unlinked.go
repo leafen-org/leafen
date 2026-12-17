@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -41,7 +43,10 @@ func (r *durableJobRunner) endWorkspaceImportBatchReferences(ctx context.Context
 // around them (At); in a block's table cells or caption (Place "content"),
 // or in a database cell (Place "cell", by Row and Property), as the
 // Position-th piece of rich text there; or a page link block made a line of
-// the page's name (Place "pagelink").
+// the page's name (Place "pagelink"). A sub-page block that left the body
+// keeps its spot the same way (Place "subpage", by Container and After —
+// workspace_import_batch_subpage_place.go), which its page made again takes
+// rather than this relinking.
 type workspaceImportUnlinkedMention struct {
 	PageID   string `json:"pageId"`
 	BlockID  string `json:"blockId,omitempty"`
@@ -52,6 +57,10 @@ type workspaceImportUnlinkedMention struct {
 	Row      string `json:"row,omitempty"`
 	Property string `json:"property,omitempty"`
 	Position int    `json:"position,omitzero"`
+	// Container and After are where a sub-page's block stood: the block
+	// holding it ("" for the body) and the block before it ("" for first).
+	Container string `json:"container,omitempty"`
+	After     string `json:"after,omitempty"`
 	// seq is its row's place among the batch's, read back.
 	seq int
 }
@@ -93,16 +102,36 @@ func (r *durableJobRunner) unlinkWorkspaceImportBatchMissingMentions(ctx context
 			titles[target.PageID] = name
 		}
 	}
-	// The batch's pages that took a document's text, each read whole: the
-	// table of what a page's text mentions is kept a moment behind it.
+	// The batch's pages that may name one of them, each then read whole:
+	// those the reference table says mention or link to one, those whose
+	// text the table is still a moment behind (their text waits for it,
+	// leafen_reminder_dirty_pages), and those whose blocks or title and text
+	// cells hold one's ID, read without holding a write. Opening every page
+	// of the batch, a file that didn't come in had each of its thousands of
+	// pages read whole and written in turn.
+	encodedNames, err := json.Marshal(slices.Collect(maps.Keys(names)))
+	if err != nil {
+		return err
+	}
 	pages := []string{}
 	if err := r.app.DB().NewQuery(`
 		SELECT [[item]].[[page_id]] FROM {{leafen_workspace_import_batch_items}} AS [[item]]
 		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[item]].[[page_id]]
 		WHERE [[item]].[[job_id]] = {:jobId} AND [[item]].[[state]] = 'imported' AND [[item]].[[page_ready]] = 1
 			AND [[item]].[[kind]] IN ('document', 'file', 'database')
+			AND ([[item]].[[page_id]] IN (
+					SELECT [[reference]].[[source_page_id]] FROM {{leafen_block_page_references}} AS [[reference]]
+					WHERE [[reference]].[[workspace_id]] = [[page]].[[workspace]]
+						AND [[reference]].[[target_page_id]] IN (SELECT [[value]] FROM json_each({:missing})))
+				OR EXISTS (SELECT 1 FROM {{leafen_reminder_dirty_pages}} AS [[dirty]] WHERE [[dirty]].[[page_id]] = [[item]].[[page_id]])
+				OR EXISTS (SELECT 1 FROM {{leafen_blocks}} AS [[block]], json_each({:missing}) AS [[missing]]
+					WHERE [[block]].[[page_id]] = [[item]].[[page_id]] AND instr([[block]].[[content]], [[missing]].[[value]]) > 0)
+				OR [[item]].[[kind]] = 'database' AND EXISTS (
+					SELECT 1 FROM {{leafen_database_row_values}} AS [[cell]], json_each({:missing}) AS [[missing]]
+					WHERE [[cell]].[[page_id]] = [[item]].[[page_id]] AND [[cell]].[[type]] IN ('title', 'rich_text')
+						AND (instr([[cell]].[[spans]], [[missing]].[[value]]) > 0 OR instr([[cell]].[[value]], [[missing]].[[value]]) > 0)))
 		ORDER BY [[item]].[[position]]
-	`).Bind(dbx.Params{"jobId": job.ID}).Column(&pages); err != nil {
+	`).Bind(dbx.Params{"jobId": job.ID, "missing": string(encodedNames)}).Column(&pages); err != nil {
 		return err
 	}
 	// Each change writes the words and keeps where they stand together.
@@ -186,8 +215,11 @@ func (r *durableJobRunner) relinkWorkspaceImportBatchMentions(ctx context.Contex
 	}{}
 	if err := r.app.DB().NewQuery(`
 		SELECT [[seq]], [[record_json]] FROM {{leafen_workspace_import_batch_unlinked}}
-		WHERE [[job_id]] = {:jobId} ORDER BY [[seq]] LIMIT {:limit}
-	`).Bind(dbx.Params{"jobId": job.ID, "limit": workspaceImportRelinkPerTurn}).All(&rows); err != nil || len(rows) == 0 {
+		WHERE [[job_id]] = {:jobId} AND COALESCE(json_extract([[record_json]], '$.place'), '') <> {:subPage}
+		ORDER BY [[seq]] LIMIT {:limit}
+	`).Bind(dbx.Params{
+		"jobId": job.ID, "subPage": workspaceImportUnlinkedSubPage, "limit": workspaceImportRelinkPerTurn,
+	}).All(&rows); err != nil || len(rows) == 0 {
 		return false, err
 	}
 	byPage, order := map[string][]workspaceImportUnlinkedMention{}, []string{}

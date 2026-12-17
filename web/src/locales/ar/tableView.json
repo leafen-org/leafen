@@ -190,7 +190,8 @@
     "label": "معروض بواسطة",
     "leafen": "الافتراضي في Leafen",
     "mark": "تطبيق · {{app}}",
-    "unavailable": "تطبيق لا يمكنك استخدامه هنا"
+    "platformMark": "تطبيق · {{app}}",
+    "unavailable": "محرر لا يمكنك استخدامه هنا"
   },
   "editRowTitle": "تحرير عنوان {{title}}",
   "editTitle": "تحرير",

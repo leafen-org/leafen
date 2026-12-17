@@ -15,7 +15,7 @@ import { styles } from "./sidebarStyles";
  * A teamspace's own section's "…", as wide as its rows (241px for a member
  * who may not copy it, 282px with "팀스페이스 복제"'s note):
  * "팀스페이스 ›" with the teamspace it shows, choosing another the reader is
- * in from a search, then the teamspace's own rows — "멤버 추가", "팀스페이스
+ * in from a search (saying so when it finds none), then the teamspace's own rows — "멤버 추가", "팀스페이스
  * 설정", copying, leaving and archiving it — then "위로 옮기기", "아래로
  * 옮기기", "섹션 제거" and "사이드바 사용자 지정". It sorts and counts nothing.
  * "팀스페이스 ›" joins the teamspace's first group of rows, with no line
@@ -68,7 +68,7 @@ export function SidebarTeamspaceSectionMenu({
     { key: "teamspace", label: t("sidebar:teamspaces"), icon: <TeamspaceIcon size="regular" aria-hidden="true" />, value: teamspace.name,
       data: action("teamspace"), submenu: {
         label: t("sidebar:teamspaces"), width: 280, data: { "data-sidebar-section-choices": "teamspace" },
-        search: { label: t("sidebar:searchTeamspaces"), query, onQuery: setQuery, bare: true },
+        search: { label: t("sidebar:searchTeamspaces"), query, onQuery: setQuery, remembers: "teamspace", empty: t("sidebar:noTeamspaceChoices") },
         choices: choices.filter((choice) => !needle || choice.name.toLocaleLowerCase().includes(needle)).map((choice) => ({
           key: choice.id, label: choice.name, checked: choice.id === teamspace.id,
           icon: <span className={styles.sectionMenuTeamspaceIcon} aria-hidden="true">{teamspaceGlyph(choice)}</span>,

@@ -1,28 +1,40 @@
 {
   "region": "Jinsi ya kubandika maandishi kwenye wakala wako",
-  "scenes": [
+  "steps": [
     {
       "title": "Nakili maandishi",
-      "caption": "Katika Leafen, “Nakili maandishi” hunakili maandishi yenye msimbo wa mara moja wa kuunganisha."
+      "caption": "“Nakili maandishi” hunakili kile unachotakiwa kumwambia wakala wako. Huhitaji kukisoma."
     },
     {
-      "title": "Bandika kwenye wakala wako",
-      "caption": "Unabandika kwenye wakala kama Claude Code au Codex kisha unabonyeza Enter."
+      "title": "Bandika kwenye gumzo",
+      "caption": "Unabandika kwenye gumzo na wakala wa AI anayefanya kazi kwenye kompyuta yako, kisha unatuma."
     },
     {
-      "title": "Ruhusu iendeshwe",
-      "caption": "Wakala huongeza Leafen yenyewe. Inapouliza kuendesha amri, unachagua “Yes”."
+      "title": "Ruhusu",
+      "caption": "Wakala anapouliza kama anaweza, unamruhusu. Baadhi ya programu husema “Ndiyo” hapo."
     },
     {
       "title": "Imeunganishwa",
-      "caption": "Leafen inapoonyesha jina la wakala, imeunganishwa."
+      "caption": "Leafen inaposema “Imeunganishwa” pamoja na jina la wakala wako, umemaliza."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Nitajiunganisha na Leafen. Kwanza, nitabadilisha msimbo wa mara moja kwa ufunguo.",
-    "agentDone": "Nimeunganishwa na Leafen. Ungependa kuanza vipi: hamisha nafasi yako ya kazi ya Notion hapa, au anza na nafasi tupu ya kazi?",
-    "agentDoneConnected": "Nimeunganishwa na Leafen. Unaweza kuitumia katika mazungumzo haya sasa."
+    "agentName": "Wakala wangu wa AI",
+    "agentGreeting": "Ninaweza kukusaidia nini?",
+    "writeHint": "Andika ujumbe",
+    "paste": "Bandika",
+    "pasted": "Jiunganishe na Leafen yangu.",
+    "agentBegins": "Nitajiunganisha na Leafen.",
+    "agentAsks": "Naweza kuongeza Leafen?",
+    "allow": "Ruhusu",
+    "allowed": "Imeruhusiwa",
+    "agentConnected": "Imeunganishwa na Leafen."
   },
-  "shows": "Kubandika maandishi kwenye wakala huunganisha hivi"
+  "shows": "Kubandika maandishi kwenye wakala huunganisha hivi",
+  "tried": "Imejaribiwa kwa programu ya Claude (kichupo chake cha Code), Claude Code na Codex.",
+  "chatOnly": {
+    "otherWays": "Programu inayogumza tu haiwezi kujiunganisha yenyewe: iunganishe kwenye <way>“{{ways}}”</way>.",
+    "publicAddress": "Programu inayogumza tu haiwezi kujiunganisha yenyewe: inahitaji <way>anwani ya umma</way> kwanza."
+  }
 }

@@ -48,6 +48,13 @@ func (renderer *workspaceExportRenderer) blocksMarkdown(blocks []*workspaceExpor
 			number = 0
 		}
 		text := renderer.blockMarkdown(block, number)
+		// What a block that takes none holds, from before blocks were kept out
+		// of such or put there another way, comes after it, as the page shows it.
+		if _, leaf := graphLeafBlockTypes[block.Type]; leaf {
+			if held := renderer.blocksMarkdown(renderer.children[block.ID], ""); held != "" {
+				text = strings.TrimPrefix(text+"\n\n"+held, "\n\n")
+			}
+		}
 		if text == "" {
 			continue
 		}
@@ -140,7 +147,7 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 			renderer.subPageLeftBehind(block, target) || renderer.linkedBefore(target) {
 			return ""
 		}
-		title := renderer.linkTitle(block, target)
+		title := workspaceExportMarkdownWords(renderer.linkTitle(block, target))
 		if href := renderer.pageLinkHref(block, target); href != "" {
 			return "[" + title + "](" + href + ")"
 		}
@@ -151,13 +158,13 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 			return ""
 		}
 		if container.CSVPath != "" {
-			return "[" + workspaceExportTitle(renderer.document.linkedViewTitle(container), renderer.untitled) + "](" +
+			return "[" + workspaceExportMarkdownWords(workspaceExportTitle(renderer.document.linkedViewTitle(container), renderer.untitled)) + "](" +
 				workspaceExportRelativeHref(renderer.from, container.CSVPath) + ")"
 		}
 		links := []string{}
 		for _, dataSourceID := range container.DataSourceIDs {
 			if source := renderer.document.DataSources[dataSourceID]; source != nil {
-				title := workspaceExportTitle(source.Title, renderer.untitled)
+				title := workspaceExportMarkdownWords(workspaceExportTitle(source.Title, renderer.untitled))
 				links = append(links, "["+title+"]("+workspaceExportRelativeHref(renderer.from, source.CSVPath)+")")
 			}
 		}
@@ -268,8 +275,9 @@ func (renderer *workspaceExportRenderer) mediaMarkdown(block *workspaceExportDoc
 	if fileID := mapString(block.Content, "fileId"); fileID != "" {
 		href = renderer.fileHref(fileID, block.Type)
 	}
-	name := renderer.mediaName(block)
-	caption := workspaceExportPlainText(workspaceExportRunsFromSpans(block.Content["caption"], renderer.document.Language, renderer.document.exportLocation()))
+	name := workspaceExportMarkdownWords(renderer.mediaName(block))
+	caption := workspaceExportMarkdownWords(workspaceExportPlainText(workspaceExportRunsFromSpans(
+		block.Content["caption"], renderer.document.Language, renderer.document.exportLocation())))
 	if href == "" {
 		return name
 	}
@@ -289,7 +297,8 @@ func (renderer *workspaceExportRenderer) tableMarkdown(block *workspaceExportDoc
 		cells, _ := row.Content["cells"].([]any)
 		texts := make([]string, 0, len(cells))
 		for _, cell := range cells {
-			text := renderer.runsMarkdown(workspaceExportRunsFromSpans(cell, renderer.document.Language, renderer.document.exportLocation()))
+			text := renderer.runsMarkdown(workspaceExportMarkdownCellRuns(workspaceExportRunsFromSpans(
+				cell, renderer.document.Language, renderer.document.exportLocation())))
 			texts = append(texts, strings.ReplaceAll(strings.ReplaceAll(text, "|", `\|`), "\n", "<br>"))
 		}
 		lines = append(lines, "| "+strings.Join(texts, " | ")+" |")
@@ -347,7 +356,7 @@ func (renderer *workspaceExportRenderer) markdownFile(title string, properties [
 	renderer.linked = map[string]bool{}
 	heading := renderer.untitled
 	if title != "" {
-		heading = strings.TrimSpace(title)
+		heading = workspaceExportMarkdownWords(strings.TrimSpace(title))
 	}
 	parts := []string{"# " + heading}
 	if len(properties) > 0 {
@@ -366,7 +375,7 @@ func (renderer *workspaceExportRenderer) rowPropertyLines(row *workspaceExportDo
 	for _, property := range renderer.document.orderedProperties(row.DataSourceID) {
 		cell := renderer.document.cell(property, row)
 		if property.Type != graphValueTypeTitle && renderer.rowPageListsProperty(property, cell) {
-			lines = append(lines, property.Name+": "+renderer.cellMarkdown(cell))
+			lines = append(lines, workspaceExportMarkdownWords(property.Name)+": "+renderer.cellMarkdown(cell))
 		}
 	}
 	return lines

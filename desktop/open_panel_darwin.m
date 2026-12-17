@@ -133,7 +133,9 @@ static void leafenRunOpenPanel(id delegate, SEL command, WKWebView *webView, WKO
 		WKFrameInfo *frame, void (^done)(NSArray<NSURL *> *)) {
 	NSOpenPanel *panel = [NSOpenPanel openPanel];
 	panel.allowsMultipleSelection = parameters.allowsMultipleSelection;
+	// A folder input (webkitdirectory) takes a folder, as a browser's panel does: never a file.
 	panel.canChooseDirectories = parameters.allowsDirectories;
+	panel.canChooseFiles = !parameters.allowsDirectories;
 	LeafenOpenPanelTypes *types = nil;
 	NSArray<NSString *> *extensions = parameters.allowsDirectories ? @[] : leafenAcceptedExtensions(parameters);
 	if (extensions.count) {

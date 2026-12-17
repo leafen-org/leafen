@@ -31,8 +31,6 @@
     "donut": "Donut",
     "number": "Numero"
   },
-  "dateRangeDays_one": "{{count}} araw",
-  "dateRangeDays_other": "{{count}} araw",
   "empty": "Blangko",
   "legend": "Legend ng chart",
   "missingProperty": "ang naka-save na property",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Wala pang maipapakita sa chart",
   "noGroupPropertyDesc": "Magdagdag ng select, status, tao, checkbox, petsa, numero, o property na teksto para i-group ang chart na ito.",
   "total": "Kabuuan",
+  "donutCenterNames": {
+    "sum": "Total ng {{property}}",
+    "average": "Average ng {{property}}",
+    "median": "Median ng {{property}}",
+    "min": "Pinakamababang {{property}}",
+    "max": "Pinakamataas na {{property}}",
+    "unique": "Natatanging {{property}}"
+  },
   "unsupportedAggregateDesc": "Hindi makakalkula ang {{aggregate}} mula sa {{property}}. Pumili ng compatible na property o pagkalkula.",
   "unsupportedAggregateTitle": "Hindi available ang pagkalkulang ito sa chart",
   "untitledProperty": "Walang pamagat",
@@ -214,7 +220,7 @@
   "pictureFileName": "Chart",
   "editChart": "I-edit ang chart",
   "chartSettings": "Mga setting ng chart",
-  "valueOfProperty": "{{aggregate}} ng {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} ng {{property}}",
   "dateBy": {
     "relative": "Relatibo",

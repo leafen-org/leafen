@@ -13,7 +13,7 @@ import (
 // ⇧⌘K on a Mac, Ctrl+Shift+K on Windows, or the one chosen in 설정 › 이
 // 컴퓨터 — and a press of the app's icon in the menu bar or tray. The app's
 // own search window comes up over the app in use, and what it chooses opens
-// in the browser (quick_search_desktop.go). The key is the system's to give: a Carbon hot
+// in the app's window or the browser (quick_search_desktop.go). The key is the system's to give: a Carbon hot
 // key on a Mac (command_search_darwin.go), RegisterHotKey on Windows
 // (command_search_windows.go) — neither asks the person for a permission.
 

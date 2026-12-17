@@ -1,5 +1,5 @@
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
-import { editorBlockById, editorBlockChildren, moveEditorBlock, removeEditorBlocks } from "./editorGraphModel";
+import { editorBlockMoves, removeEditorBlocks } from "./editorGraphModel";
 
 /**
  * Takes a block off the page and lets the blocks it holds go where it stood,
@@ -8,19 +8,26 @@ import { editorBlockById, editorBlockChildren, moveEditorBlock, removeEditorBloc
  * unchosen. `lines` are the blocks let go, by ID.
  */
 export function removeEditorBlockLettingLinesGo(graph: ContentGraph, id: string) {
-  const block = editorBlockById(graph, id);
-  const operations: GraphOperation[] = [];
-  const lines: string[] = [];
-  let next = graph;
-  let after = id;
-  for (const line of block ? editorBlockChildren(graph, id) : []) {
-    const moved = moveEditorBlock(next, line.id, block?.parentId ?? null, after);
-    if (!moved) continue;
-    next = moved.graph;
-    operations.push(...moved.operations);
-    after = line.id;
-    lines.push(line.id);
+  const { lines, ...change } = removeEditorBlocksLettingLinesGo(graph, [id]);
+  return { ...change, lines: lines.get(id) ?? [] };
+}
+
+/** Several of them, one after another, in one change; `lines` are those each let go. */
+export function removeEditorBlocksLettingLinesGo(graph: ContentGraph, ids: readonly string[]) {
+  const moves = editorBlockMoves(graph);
+  const gone = new Set<string>(), lines = new Map<string, string[]>();
+  for (const id of ids) {
+    const parentId = moves.parentOf(id);
+    if (parentId === undefined || gone.has(id)) continue;
+    gone.add(id);
+    let after = id;
+    lines.set(id, moves.children(id).filter((line) => {
+      if (gone.has(line) || !moves.move(line, parentId, after)) return false;
+      after = line;
+      return true;
+    }));
   }
-  const removed = removeEditorBlocks(next, [id]);
-  return { graph: removed.graph, operations: [...operations, ...removed.operations], lines };
+  const moved = moves.done();
+  const removed = removeEditorBlocks(moved.graph, [...gone]);
+  return { graph: removed.graph, operations: [...moved.operations, ...removed.operations] as GraphOperation[], lines };
 }

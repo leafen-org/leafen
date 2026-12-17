@@ -1,28 +1,40 @@
 {
   "region": "如何將文字貼到你的代理程式",
-  "scenes": [
+  "steps": [
     {
       "title": "複製文字",
-      "caption": "在 Leafen 中，「複製文字」會複製含有一次性連接碼的文字。"
+      "caption": "「複製文字」會複製要告訴代理程式的內容，你不必讀過。"
     },
     {
-      "title": "貼到你的代理程式",
-      "caption": "將它貼到 Claude Code 或 Codex 等代理程式，然後按下 Enter。"
+      "title": "貼到對話中",
+      "caption": "把內容貼到在你電腦上運作的 AI 代理程式的對話中，然後傳送。"
     },
     {
-      "title": "允許執行",
-      "caption": "代理程式會自行新增 Leafen。當它詢問是否要執行指令時，請選擇「Yes」。"
+      "title": "允許",
+      "caption": "代理程式詢問是否可以時，請選擇允許。有些應用程式會顯示「是」。"
     },
     {
       "title": "已連接",
-      "caption": "當 Leafen 顯示代理程式的名稱時，就代表已連接。"
+      "caption": "當 Leafen 顯示「已連接」和你的代理程式名稱時，就完成了。"
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "我會連接到 Leafen。首先，我會用一次性驗證碼換取金鑰。",
-    "agentDone": "已連接到 Leafen。你想怎麼開始：把你的 Notion 工作空間搬到這裡，還是從空白的工作空間開始？",
-    "agentDoneConnected": "已連接至 Leafen。你現在可以在此對話中使用 Leafen。"
+    "agentName": "我的 AI 代理程式",
+    "agentGreeting": "有什麼我可以幫忙的嗎？",
+    "writeHint": "輸入訊息",
+    "paste": "貼上",
+    "pasted": "請連接到我的 Leafen。",
+    "agentBegins": "我會連接到 Leafen。",
+    "agentAsks": "可以新增 Leafen 嗎？",
+    "allow": "允許",
+    "allowed": "已允許",
+    "agentConnected": "已連接到 Leafen。"
   },
-  "shows": "將文字貼到代理程式後，就會這樣連接"
+  "shows": "將文字貼到代理程式後，就會這樣連接",
+  "tried": "已用 Claude 應用程式（其 Code 分頁）、Claude Code 與 Codex 試過。",
+  "chatOnly": {
+    "otherWays": "只能對話的應用程式無法自行連接：請至<way>「{{ways}}」</way>連接。",
+    "publicAddress": "只能對話的應用程式無法自行連接：必須先有<way>公開地址</way>。"
+  }
 }

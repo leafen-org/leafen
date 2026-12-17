@@ -29,13 +29,25 @@ const (
 // comes from is read through the proxies in front, never from what a person
 // wrote themselves. Each server here starts on an empty folder of its own.
 func TestFirstSetup(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the check starts the server program; skipped with -short")
 	}
 	program := program(t)
-	t.Run("NetworkByNameOutsideByCode", func(t *testing.T) { networkByNameOutsideByCode(t, program) })
-	t.Run("SetupLinkFromOutside", func(t *testing.T) { setupLinkFromOutside(t, program) })
-	t.Run("OperatorCodeAndNamedProxies", func(t *testing.T) { operatorCodeAndNamedProxies(t, program) })
+	for _, each := range []struct {
+		name string
+		run  func(*testing.T, string)
+	}{
+		{"NetworkByNameOutsideByCode", networkByNameOutsideByCode},
+		{"SetupLinkFromOutside", setupLinkFromOutside},
+		{"OperatorCodeAndNamedProxies", operatorCodeAndNamedProxies},
+	} {
+		// Each on a server of its own, so they run side by side.
+		t.Run(each.name, func(t *testing.T) {
+			t.Parallel()
+			each.run(t, program)
+		})
+	}
 }
 
 // setupState is what the setup screen reads before it shows.

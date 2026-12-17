@@ -14,7 +14,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -74,7 +73,7 @@ func registerOrganizationSharingSecurityRoutes(event *core.ServeEvent) {
 		organizationSharingSecurityPolicyUpdateMethod,
 		apiRoot+organizationSharingSecurityPolicyUpdatePath,
 		updateOrganizationSharingSecurityPolicyRoute,
-	).Bind(apis.BodyLimit(organizationSharingSecurityMutationMaxBodyBytes))
+	).Bind(requestBodyLimit(organizationSharingSecurityMutationMaxBodyBytes))
 }
 
 func readOrganizationSharingSecurityPolicyRoute(event *core.RequestEvent) error {
@@ -98,7 +97,7 @@ func updateOrganizationSharingSecurityPolicyRoute(event *core.RequestEvent) erro
 	}
 	input := organizationSharingSecurityPolicyUpdateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return organizationSharingSecurityError(event, errOrganizationSharingSecurityInvalid, "bind")
+		return organizationSharingSecurityError(event, bodyRefusal(errOrganizationSharingSecurityInvalid, "sharing policy", err), "bind")
 	}
 	// A key's call asks its person only for a change that would be made
 	// (user_key_acting_ask.go).
@@ -127,7 +126,7 @@ func readOrganizationSharingSecurityPolicy(
 ) (organizationSharingSecurityPolicy, error) {
 	if principalID == "" || organizationID == "" ||
 		utf8.RuneCountInString(organizationID) > organizationIdentifierMaxRunes {
-		return organizationSharingSecurityPolicy{}, errOrganizationSharingSecurityInvalid
+		return organizationSharingSecurityPolicy{}, refuse(errOrganizationSharingSecurityInvalid, queryPathProblem)
 	}
 	response := organizationSharingSecurityPolicy{}
 	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
@@ -167,7 +166,7 @@ func updateOrganizationSharingSecurityPolicy(
 		(input.ViewLinkMaxSeconds != nil && (*input.ViewLinkMaxSeconds < 60 || *input.ViewLinkMaxSeconds > viewLinkMaxSeconds)) ||
 		(input.RestrictedTeamspaceAdds != nil && !oneOf(*input.RestrictedTeamspaceAdds, restrictedAddsOwners, restrictedAddsTeamspaceOwners, restrictedAddsMembers)) ||
 		(input.RestrictedPageAdds != nil && !oneOf(*input.RestrictedPageAdds, restrictedAddsOwners, restrictedAddsApproval, restrictedAddsMembers)) {
-		return organizationSharingSecurityPolicyUpdateResponse{}, errOrganizationSharingSecurityInvalid
+		return organizationSharingSecurityPolicyUpdateResponse{}, refuse(errOrganizationSharingSecurityInvalid, "%s", organizationSharingSecurityProblem(input))
 	}
 	requestHash, err := sharingSecurityRequestHash(input)
 	if err != nil {
@@ -220,7 +219,7 @@ func updateOrganizationSharingSecurityPolicy(
 			next.ExternalEmailSharing != policy.ExternalEmailSharing || next.GuestAccess != policy.GuestAccess ||
 			next.Exports != policy.Exports ||
 			(input.CrossWorkspaceCopies != nil && next.CrossWorkspaceCopies != policy.CrossWorkspaceCopies)) {
-			return errOrganizationSharingSecurityInvalid
+			return refuse(errOrganizationSharingSecurityInvalid, "publicWebSharing, externalEmailSharing, guestAccess, exports and crossWorkspaceCopies stay as they are on this server: send them as GET reads them")
 		}
 		// A client that doesn't name a newer setting keeps it as set.
 		if input.CrossWorkspaceCopies == nil {
@@ -474,7 +473,7 @@ func organizationSharingSecurityError(event *core.RequestEvent, err error, stage
 	switch {
 	case errors.Is(err, errOrganizationSharingSecurityInvalid):
 		return apiErrorWithCause(event, http.StatusBadRequest, errorCodeOrganizationSharingSecurityInvalid,
-			"Check the organization sharing security policy.", "organization_sharing_security", stage,
+			refusalMessage("Check the organization sharing security policy.", refusalReason(err)), "organization_sharing_security", stage,
 			errorCodeOrganizationSharingSecurityInvalid, err)
 	case errors.Is(err, errOrganizationSharingSecurityIdentityReuse):
 		return apiErrorWithCause(event, http.StatusConflict, errorCodeOrganizationSharingSecurityRequestIDReused,

@@ -31,9 +31,6 @@
     "donut": "Grafico a torta",
     "number": "Numero"
   },
-  "dateRangeDays_one": "{{count}} giorno",
-  "dateRangeDays_many": "{{count}} giorni",
-  "dateRangeDays_other": "{{count}} giorni",
   "empty": "Vuoto",
   "legend": "Legenda del grafico",
   "missingProperty": "la proprietà salvata",
@@ -43,6 +40,14 @@
   "noGroupProperty": "Ancora nulla da rappresentare",
   "noGroupPropertyDesc": "Aggiungi una proprietà di tipo Seleziona, Stato, Persona, Casella, Data, Numero o Testo per raggruppare questo grafico.",
   "total": "Totale",
+  "donutCenterNames": {
+    "sum": "Somma {{property}}",
+    "average": "Valore medio {{property}}",
+    "median": "Valore mediano {{property}}",
+    "min": "Valore minimo {{property}}",
+    "max": "Valore massimo {{property}}",
+    "unique": "Valore univoco {{property}}"
+  },
   "unsupportedAggregateDesc": "Impossibile calcolare {{aggregate}} da {{property}}. Scegli una proprietà o un calcolo compatibile.",
   "unsupportedAggregateTitle": "Questo calcolo del grafico non è disponibile",
   "untitledProperty": "Senza titolo",
@@ -216,7 +221,7 @@
   "pictureFileName": "Grafico",
   "editChart": "Modifica grafico",
   "chartSettings": "Impostazioni del grafico",
-  "valueOfProperty": "{{aggregate}} di {{property}}",
+  "valueOfProperty": "{{property}} di {{aggregate}}",
   "numberTitle": "{{aggregate}} di {{property}}",
   "dateBy": {
     "relative": "Relativo",

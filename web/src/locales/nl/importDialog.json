@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion accepteert het token van deze koppeling niet meer. Voeg een nieuw token toe.",
   "notionUnreachable": "Kon Notion niet bereiken. Controleer of deze server internet kan bereiken en probeer het opnieuw.",
   "notionLimited": "Notion vraagt om te wachten: te veel aanvragen op dit moment. Probeer het over een tijdje opnieuw.",
+  "notionLimitedWithWait": "Notion vroeg om te wachten: er zijn nu te veel verzoeken.",
+  "notionBlocked": "Notion heeft de API-toegang van deze koppeling geblokkeerd. Opnieuw proberen helpt niet; neem contact op met Notion-support.",
   "notionFailed": "Notion heeft niet op het verzoek gereageerd. Probeer het over een tijdje opnieuw.",
   "cantScanRoots": "Kon de Notion-hoofditems niet scannen",
   "fileRetryFinished": "Bestanden opnieuw kopiëren voltooid: {{copied}} gekopieerd, {{skipped}} overgeslagen.",
@@ -496,7 +498,7 @@
     "leafenCard": "Een uit Leafen geëxporteerd archief herstellen",
     "subtitle": "Breng je gegevens uit bestanden of andere apps naar Leafen",
     "toolsTitle": "Importeren uit andere tools",
-    "toolsDescription": "Apps verplaatsen content uit andere tools"
+    "toolsDescription": "Apps verplaatsen content vanuit andere tools"
   },
   "kindWindow": {
     "title": "{{name}} importeren in Leafen",
@@ -563,7 +565,16 @@
     "toolAgain": "Om opnieuw te importeren, open je de kaart {{name}} onder 'Importeren uit andere tools'.",
     "peopleKept_one": "{{count}} Notion-persoon heeft de Notion-naam behouden. Koppel deze aan een lid via Instellingen → Personen → Geïmporteerde personen.",
     "peopleKept_other": "{{count}} Notion-personen hebben hun Notion-naam behouden. Koppel deze aan leden via Instellingen → Personen → Geïmporteerde personen.",
-    "peopleKeptOpen": "Geïmporteerde personen openen"
+    "peopleKeptOpen": "Geïmporteerde personen openen",
+    "peopleNotInvited_one": "{{count}} Notion-persoon is nog niet uitgenodigd, omdat er te veel uitnodigingen openstaan, en heeft de Notion-naam behouden. Zodra de uitgenodigde mensen lid worden, openstaande uitnodigingen worden geannuleerd of een beheerder het account aanmaakt, nodigt opnieuw importeren die persoon alsnog uit.",
+    "peopleNotInvited_other": "{{count}} Notion-personen zijn nog niet uitgenodigd, omdat er te veel uitnodigingen openstaan, en hebben hun Notion-naam behouden. Zodra de uitgenodigde mensen lid worden, openstaande uitnodigingen worden geannuleerd of een beheerder hun accounts aanmaakt, nodigt opnieuw importeren de rest alsnog uit.",
+    "peopleNotInvitedOpen": "Openstaande uitnodigingen",
+    "peopleMailLater_one": "De uitnodigingsmail voor {{count}} uitgenodigde Notion-persoon gaat later, rond {{time}}. Om die persoon eerder te bereiken, kopieer je de uitnodigingslink in Instellingen → Personen.",
+    "peopleMailLater_other": "De uitnodigingsmail voor {{count}} uitgenodigde Notion-personen gaat later, om de beurt, de laatste rond {{time}}. Om ze eerder te bereiken, kopieer je hun uitnodigingslinks in Instellingen → Personen.",
+    "peopleMailUnsent_one": "Er is geen uitnodigingsmail verstuurd naar {{count}} uitgenodigde Notion-persoon. Kopieer de uitnodigingslink in Instellingen → Personen en geef die door.",
+    "peopleMailUnsent_other": "Er is geen uitnodigingsmail verstuurd naar {{count}} uitgenodigde Notion-personen. Kopieer hun uitnodigingslinks in Instellingen → Personen en geef ze door.",
+    "peopleInviteRefused_one": "{{count}} Notion-persoon is niet tot de workspace toegelaten, door de regels van deze server of van de eigen organisatie. Zodra een beheerder ze aanpast, nodigt opnieuw importeren die persoon uit.",
+    "peopleInviteRefused_other": "{{count}} Notion-personen zijn niet tot de workspace toegelaten, door de regels van deze server of van hun organisatie. Zodra een beheerder ze aanpast, nodigt opnieuw importeren hen uit."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "bijna klaar",
     "leftAbout": "Ongeveer {{time}} resterend",
     "leftAlmostDone": "Bijna klaar",
+    "notionWaiting": "Notion heeft Leafen gevraagd om nu even te wachten. Over ongeveer {{time}} gaat het vanzelf verder.",
+    "notionWaitingShort": "Notion heeft Leafen gevraagd om nu even te wachten. Het gaat zo vanzelf verder.",
     "durationHours_one": "{{count}} uur",
     "durationHours_other": "{{count}} uur",
     "durationMinutes_one": "{{count}} minuut",
@@ -732,6 +745,7 @@
     "open": "De geïmporteerde pagina openen",
     "failure": {
       "provider": "Notion heeft een verzoek afgewezen of er niet op gereageerd. Probeer het over een tijdje opnieuw.",
+      "providerBlocked": "Notion heeft de API-toegang van deze koppeling geblokkeerd en opnieuw proberen heft dat niet op. Zodra Notion-support het opheft, kun je het opnieuw proberen; wat al is overgezet, blijft staan.",
       "tokenRejected": "Notion accepteert het token van de koppeling niet meer. Kopieer het token van de integratie opnieuw (of maak een nieuw token) en koppel het, en probeer het daarna opnieuw; wat al is verplaatst, blijft staan.",
       "connection": "De Notion-koppeling kan niet worden gebruikt: de integratie is verwijderd of het token ervan is gewijzigd. Maak opnieuw verbinding en probeer het daarna opnieuw.",
       "scope": "Notion heeft de koppeling de pagina's die je hebt gekozen niet laten lezen. Deel ze opnieuw met de integratie en probeer het daarna opnieuw.",
@@ -828,16 +842,22 @@
   "tools": {
     "windowTitle": "Verplaatsen vanuit {{name}}",
     "stagingName": "Verplaatsen vanuit {{name}}",
-    "bundleRefused": "Kan de bundel niet importeren. Probeer hem opnieuw aan te maken in de app.",
-    "bundleRefusedWhy": "Kan de bundel niet importeren — {{detail}}. Los het op in de app en maak hem opnieuw aan.",
-    "bundleUnreadable": "Kon het bundelbestand dat de app heeft gemaakt niet lezen. Maak het opnieuw aan in de app.",
-    "bundleNotFitting": "Leafen kan sommige delen van de bundel die de app heeft gemaakt niet importeren. Maak de bundel opnieuw aan in de app en neem contact op met de maker van de app als dat niet helpt.",
+    "bundleRefused": "Kon de bundel niet importeren. Maak hem opnieuw in de app.",
+    "bundleRefusedWhy": "Kon de bundel niet importeren — {{detail}}. Los het in de app op en maak hem opnieuw.",
+    "bundleUnreadable": "Kon het bundelbestand dat de app heeft gemaakt niet lezen. Probeer het opnieuw in de app te maken.",
+    "bundleNotFitting": "Leafen kan sommige onderdelen van de bundel die de app heeft gemaakt niet importeren. Maak hem opnieuw in de app en laat het de maker van de app weten als dat niet helpt.",
     "bundleStopped": "Leafen is gestopt tijdens het importeren van de bundel. Probeer het opnieuw.",
     "chooseRoot": "Selecteer de bovenste pagina die je wilt verplaatsen",
     "again": "Opnieuw importeren vanuit de nieuwe bundel",
     "againLead": "Voert het laatste plan opnieuw uit: wat er nieuw is komt binnen, wat er in {{name}} is gewijzigd wordt bijgewerkt, en wat je in deze werkruimte hebt gewijzigd blijft staan.",
     "earlier": "Je hebt eerder van deze tool naar deze workspace verplaatst. Als je dezelfde content opnieuw verplaatst, gaat die import verder; al het andere wordt apart verplaatst.",
     "earlierFailed": "Kon wat eerder uit deze tool is verplaatst niet laden",
+    "driveVaults": "Obsidian-kluizen in je drive",
+    "driveVaultsFailed": "Kon de kluizen in je drive niet laden",
+    "driveVaultsUnread_one": "Kon {{count}} kluis in je drive niet lezen",
+    "driveVaultsUnread_other": "Kon {{count}} kluizen in je drive niet lezen",
+    "driveVaultGetting": "Kluis {{name}} uit je drive ophalen…",
+    "driveVaultFailed": "Kon de kluis {{name}} niet uit je drive ophalen. Kies hem opnieuw om het nog eens te proberen.",
     "staging": {
       "place": "Een plek maken om in te importeren",
       "upload": "De bundel uploaden",
@@ -845,11 +865,11 @@
     },
     "stagingLead": "Als het klaar is, verschijnt een concept van wat er wordt verplaatst. Deze plek wordt verwijderd zodra de import klaar is.",
     "findTitle": "Meer apps zoeken",
-    "findMore": "Apps die uit andere tools worden verplaatst",
-    "findFirst": "Apps die uit tools zoals Obsidian worden verplaatst",
+    "findMore": "Apps die content uit andere tools verplaatsen",
+    "findFirst": "Apps die content uit tools zoals Obsidian verplaatsen",
     "scanning": "De {{name}}-bundel lezen…",
     "scanContinues": "Je kunt dit venster sluiten. Leafen blijft de bundel van {{name}} lezen; open het opnieuw om te zien wat er wordt verplaatst.",
-    "scanFailed": "Kon de bundel niet lezen. Stuur hem opnieuw vanuit de app.",
+    "scanFailed": "Het lezen van de bundel is gestopt. Stuur hem opnieuw vanuit de app.",
     "draftLead": "Verplaatst alles zoals het uit {{name}} kwam. Controleer wat er wordt verplaatst en waar het naartoe gaat.",
     "filesSkipped_one": "{{count}} bestand kon niet worden verplaatst.",
     "filesSkipped_other": "{{count}} bestanden konden niet worden verplaatst.",
@@ -868,7 +888,7 @@
       "finish": "Sjablonen en de geschiedenis van rijen afronden"
     },
     "failure": {
-      "file": "Kon een bestand van {{name}} niet kopiëren. Probeer het opnieuw; als het blijft mislukken, laat het bestand dan weg en stuur het opnieuw vanuit de app.",
+      "file": "Een bestand van {{name}} kon niet worden gekopieerd. Probeer het opnieuw; als het blijft mislukken, laat het bestand dan weg en stuur de bundel opnieuw vanuit de app.",
       "people": "Het koppelen van de personen van {{name}} aan leden is gestopt. Probeer het opnieuw via Instellingen → Importeren."
     }
   },

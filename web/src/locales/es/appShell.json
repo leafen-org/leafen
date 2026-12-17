@@ -5,7 +5,7 @@
   "route": {
     "trash": "Papelera",
     "settings": "Configuración",
-    "apps": "Apps",
+    "apps": "Plugins de páginas",
     "people": "Personas",
     "noAccess": "Una página a la que no tienes acceso",
     "notFound": "No se encontró la página"

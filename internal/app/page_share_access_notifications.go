@@ -58,10 +58,19 @@ func queuePageShareAccessNotices(app core.App, workspaceID, userID string, pageI
 	return err
 }
 
+// pageShareAccessNoticeRests are the first openings gone past a while, each
+// having failed (runner_item_rests.go).
+func pageShareAccessNoticeRests(app core.App) *itemRests {
+	return runnerItemRests(app, "page share access notices", publicShareGraphUpkeepFailureDelay)
+}
+
 func advancePageShareAccessNotice(ctx context.Context, app core.App) (bool, error) {
-	selected := storedPageShareAccessPending{}
-	err := app.DB().NewQuery(`SELECT [[page_id]],[[principal_id]],[[workspace_id]],[[observed_at]],[[cursor_id]]
- FROM {{leafen_page_share_access_pending}} ORDER BY [[observed_at]],[[page_id]],[[principal_id]] LIMIT 1`).WithContext(ctx).One(&selected)
+	selected, params, rests := storedPageShareAccessPending{}, dbx.Params{}, pageShareAccessNoticeRests(app)
+	err := rests.pick(itemRestKeySQL("[[page_id]]", "[[principal_id]]"), params, time.Now(), func(among string) error {
+		return app.DB().NewQuery(`SELECT [[page_id]],[[principal_id]],[[workspace_id]],[[observed_at]],[[cursor_id]]
+ FROM {{leafen_page_share_access_pending}} WHERE 1` + among + ` ORDER BY [[observed_at]],[[page_id]],[[principal_id]] LIMIT 1`).
+			WithContext(ctx).Bind(params).One(&selected)
+	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -70,7 +79,7 @@ func advancePageShareAccessNotice(ctx context.Context, app core.App) (bool, erro
 	}
 	release := acquireProductOperationLock("page-share-access", selected.PageID+"\x00"+selected.PrincipalID)
 	defer release()
-	err = app.RunInTransaction(func(tx core.App) error {
+	err = runGuardedTransaction(app, "page share access notice", func(tx core.App) error {
 		pending := storedPageShareAccessPending{}
 		params := dbx.Params{"page": selected.PageID, "user": selected.PrincipalID, "workspace": selected.WorkspaceID}
 		err := tx.DB().NewQuery(`SELECT [[page_id]],[[principal_id]],[[workspace_id]],[[observed_at]],[[cursor_id]] FROM {{leafen_page_share_access_pending}}
@@ -174,5 +183,10 @@ func advancePageShareAccessNotice(ctx context.Context, app core.App) (bool, erro
 		_, err = tx.DB().NewQuery(`UPDATE {{leafen_page_share_access_pending}} SET [[cursor_id]]={:cursor} WHERE [[page_id]]={:page} AND [[principal_id]]={:user}`).Bind(params).Execute()
 		return err
 	})
+	if key := itemRestKey(selected.PageID, selected.PrincipalID); err == nil {
+		rests.done(key)
+	} else if ctx.Err() == nil {
+		rests.failed(key, err, time.Now())
+	}
 	return true, err
 }

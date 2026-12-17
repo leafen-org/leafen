@@ -68,7 +68,7 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   // to rest, so a tip the keys bring stays up there, not taken by the roll
   // or by "+" moving out from under the pointer.
   const revealAfterAdd = useRef<number | null>(null);
-  const focusAfterAdd = useRef(0);
+  const focusAfterAdd = useRef(0), revealWait = useRef(0);
   const giveFocusBack = () => {
     window.clearTimeout(focusAfterAdd.current);
     focusAfterAdd.current = 0;
@@ -76,7 +76,11 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
     const active = document.activeElement;
     if (!active || active === document.body) buttonRef.current?.focus();
   };
-  useLayoutEffect(() => {
+  // Whether "+" has moved, its column come, is read in the frame that shows
+  // it and not as it is drawn: a relation's settings open in the same task,
+  // and laying the page out for both took 25 ms twice over (CPU ×2).
+  const revealMade = () => {
+    revealWait.current = 0;
     const cell = cellRef.current;
     if (revealAfterAdd.current === null || !cell || cell.offsetLeft === revealAfterAdd.current) return;
     revealAfterAdd.current = null;
@@ -89,8 +93,11 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
       toEnd();
       if (focusAfterAdd.current) window.requestAnimationFrame(giveFocusBack);
     });
+  };
+  useLayoutEffect(() => {
+    if (revealAfterAdd.current !== null) revealWait.current ||= window.requestAnimationFrame(revealMade);
   });
-  useEffect(() => () => window.clearTimeout(focusAfterAdd.current), []);
+  useEffect(() => () => { window.clearTimeout(focusAfterAdd.current); window.cancelAnimationFrame(revealWait.current); }, []);
 
   function finish(chosen: TableNewPropertyChoice | null) {
     setOpen(false);

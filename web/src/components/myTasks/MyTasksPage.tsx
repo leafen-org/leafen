@@ -54,6 +54,14 @@ function MyTasksPageBody({ session, workspaceId, read }: { session: Session; wor
   // With no source the page's own empty screen under the view stands alone, no group heads nor "no results" over it,
   // grouped or not.
   const noSourceRows = () => null;
+  // Until its tasks and its views are there: the tab a new person's view has, and that they are being read.
+  const bar = (
+    <div className={styles.bar}>
+      <span className={styles.viewTab}><CheckboxIcon size="small" aria-hidden="true" />{t("viewName")}</span>
+      <div className={styles.tools}>{actions.newTaskButton}</div>
+    </div>
+  );
+  const loading = <p className={styles.note} role="status">{t("loading")}</p>;
   return (
     <>
       <TopBar title={t("title")} crumbs={lock?.locked ? <TopBarLock unlockedForMe={lock.unlockedForMe} onLockAgain={lock.relock}
@@ -65,22 +73,15 @@ function MyTasksPageBody({ session, workspaceId, read }: { session: Session; wor
       ) : null} />
       <main className={styles.page} data-my-tasks-page>
         <MyTasksHead workspaceId={workspaceId} title={t("title")} titleClassName={styles.title} cover={cover} />
-        {!sources || !tasks ?
-          <div className={styles.bar}>
-            <span className={styles.viewTab}><CheckboxIcon size="small" aria-hidden="true" />{t("viewName")}</span>
-            <div className={styles.tools}>{actions.newTaskButton}</div>
-          </div> :
-          null}
+        {!sources || !tasks ? bar : null}
         {failed ? (
           <div className={styles.empty} role="alert">
             <p>{t("failed")}</p>
             <button type="button" className={styles.emptyButton} onClick={read.reload}>{t("tryAgain")}</button>
           </div>
-        ) : !sources || !tasks ? (
-          <p className={styles.note} role="status">{t("loading")}</p>
-        ) : (
+        ) : !sources || !tasks ? loading : (
           <>
-            <MyTasksDatabaseView session={session} workspaceId={workspaceId} tasks={tasks} sources={actions.picked}
+            <MyTasksDatabaseView session={session} workspaceId={workspaceId} tasks={tasks} sources={actions.picked} waiting={<>{bar}{loading}</>}
               newRowControl={actions.newTaskButton} emptyRows={actions.empty ? noSourceRows : actions.noMatchingTasks}
               sourceSettings={actions.sourceSettings} settingsFoot={actions.settingsFoot} onLockControls={setLock}
               onFavorite={onFavorite} onCover={setCover} onOpenRow={(rowId) => pushRoute(myTaskHref(rowId))}

@@ -7,14 +7,14 @@ import { serverOrigin } from "@/lib/serverOrigin";
 // later starts from it rather than from "no" for its first moment; a
 // packaged app reads it from the server it picks, not before (2026-10-26).
 
-type Answer = { server: string; known: boolean | null; missing: "" | "phone" | "store"; reading: Promise<boolean> };
+type Answer = { server: string; known: boolean | null; missing: "" | "store"; reading: Promise<boolean> };
 let answer: Answer | null = null;
 
 function current(): Answer | null {
   if (typeof window === "undefined") return null;
   const server = serverOrigin();
   if (answer?.server !== server) {
-    // Why a build has none: a phone app's own server, or the App Store edition.
+    // Why a build has none: the App Store edition.
     const next: Answer = { server, known: null, missing: "", reading: Promise.resolve(false) };
     next.reading = fetchRuntimeConfig().then(({ config }) => {
       next.known = config.appPlatform;

@@ -6,8 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-
-	"ganigeorgiev.com/pocketbase/pocketbase"
 )
 
 // What a folder given to `restore` is when it holds no backup to restore. The
@@ -25,18 +23,25 @@ var errScheduledBackupNotSnapshot = errors.New("the folder is not a Leafen folde
 const restoreTakes = "restore takes a backup zip with its --sha256, or one snapshot folder from \"" +
 	scheduledBackupRootName + "/" + scheduledBackupSnapshotsName + "\""
 
-// restoreFolderOrNothing restores a snapshot folder given to restore, or says
-// why there's nothing to restore at the path: nothing there at all (a path
-// typed wrong used to be asked for a zip's SHA-256), or what the system said
-// of it.
-func restoreFolderOrNothing(pb *pocketbase.PocketBase, input, expectedSHA256 string, secret scheduledBackupSecret, statErr error) (restoreReceipt, error) {
+// openRestoreFolderOrNothing opens a snapshot folder given to restore, or
+// says why there's nothing to restore at the path: nothing there at all (a
+// path typed wrong used to be asked for a zip's SHA-256), what the system
+// said of it, or what the folder is when it holds no snapshot.
+func openRestoreFolderOrNothing(dataDir, input, expectedSHA256 string, secret scheduledBackupSecret, statErr error) (scheduledBackupSnapshotSource, error) {
 	if errors.Is(statErr, fs.ErrNotExist) {
-		return restoreReceipt{}, fmt.Errorf("there's nothing at %s; %s", input, restoreTakes)
+		return scheduledBackupSnapshotSource{}, fmt.Errorf("there's nothing at %s; %s", input, restoreTakes)
 	}
 	if statErr != nil {
-		return restoreReceipt{}, statErr
+		return scheduledBackupSnapshotSource{}, statErr
 	}
-	return restoreScheduledBackupSnapshot(pb, input, expectedSHA256, secret)
+	if pathWithin(dataDir, input) {
+		return scheduledBackupSnapshotSource{}, errors.New("input path must be outside the Leafen data root")
+	}
+	source, err := openScheduledBackupSnapshot(input, expectedSHA256, secret)
+	if errors.Is(err, errScheduledBackupNotSnapshot) {
+		return scheduledBackupSnapshotSource{}, restoreFolderNotSnapshot(input)
+	}
+	return source, err
 }
 
 // restoreFolderNotSnapshot says what folder is, given to restore as a

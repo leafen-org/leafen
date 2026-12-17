@@ -19,11 +19,11 @@ type notionMCPGetCommentsInput struct {
 	PageID string `json:"page_id" jsonschema:"Page ID"`
 	// IncludeAllBlocks is kept for callers that send it: the list holds
 	// block and inline discussions either way, as Notion's does.
-	IncludeAllBlocks bool   `json:"include_all_blocks,omitzero" jsonschema:"Kept for older callers: block and inline discussions are listed either way"`
+	IncludeAllBlocks bool   `json:"include_all_blocks,omitzero" jsonschema:"Changes nothing: block and inline discussions are listed either way"`
 	IncludeResolved  bool   `json:"include_resolved,omitzero" jsonschema:"Include resolved discussions"`
 	DiscussionID     string `json:"discussion_id,omitempty" jsonschema:"Specific discussion ID or discussion:// URL"`
 	// StartCursor goes on where the last answer stopped (mcp_tool_comments_window.go).
-	StartCursor string `json:"start_cursor,omitempty" jsonschema:"The next_cursor the last answer gave, to list the discussions after those it wrote; or the one left_out gives, to name more of those it leaves out"`
+	StartCursor string `json:"start_cursor,omitempty" jsonschema:"The last answer's next_cursor, for the discussions after its own; or the one left_out gives, to name more of those it leaves out"`
 	// Cursor reads on into a discussion's older comments (mcpDiscussionWindow.fill).
 	Cursor string `json:"cursor,omitempty" jsonschema:"A discussion's next-cursor from the last answer, with that discussion_id, for its older comments"`
 }
@@ -34,10 +34,10 @@ type notionMCPCreateCommentInput struct {
 	// description says, so it needs none (an agent replying by a discussion
 	// alone was asked for page_id, 2026-11-29).
 	PageID                string           `json:"page_id,omitempty" jsonschema:"Page ID, for a comment that isn't a reply; a reply by discussion_id or reply_to_comment_id needs none"`
-	SelectionWithEllipsis string           `json:"selection_with_ellipsis,omitempty" jsonschema:"Unique page content selection, optionally using an ellipsis"`
+	SelectionWithEllipsis string           `json:"selection_with_ellipsis,omitempty" jsonschema:"Words found once in the page, or their start and end with ... between"`
 	DiscussionID          string           `json:"discussion_id,omitempty" jsonschema:"Existing discussion ID or discussion:// URL to reply to"`
 	ReplyToCommentID      string           `json:"reply_to_comment_id,omitempty" jsonschema:"The ID of a comment to reply to, as notion-get-comments gives it"`
-	Markdown              *string          `json:"markdown,omitempty" jsonschema:"Notion-flavored inline Markdown comment body"`
+	Markdown              *string          `json:"markdown,omitempty" jsonschema:"The comment, in inline Markdown"`
 	RichText              []map[string]any `json:"rich_text,omitempty" jsonschema:"Instead of markdown, Notion rich text: a list of items such as {\"type\": \"text\", \"text\": {\"content\": \"words\", \"link\": {\"url\": \"https://…\"}}, \"annotations\": {\"bold\": true}}, {\"type\": \"mention\", \"mention\": {\"user\" or \"page\" or \"database\": {\"id\": \"…\"}} or {\"date\": {\"start\": \"2026-11-27\"}}} or {\"type\": \"equation\", \"equation\": {\"expression\": \"E=mc^2\"}}"`
 }
 
@@ -127,7 +127,7 @@ func registerMCPCommentTools(
 ) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-comments", Title: "Get Leafen comments",
-		Description: "List a page's discussions — on the page, on its blocks and on words in them — as Notion's get-comments writes them: <discussions> in the page's order, each comment with its address, its author (user://), its time, whether you wrote it (by-you), its reactions (reactions, and reacted-by-you for yours) and its text as inline Markdown. The comments left on the page itself make one discussion, open while any of its threads is, each reply naming the comment it answers (reply-to-comment-id). An answer holds as many discussions as fit, shown-count of total-count, with next_cursor when more follow; a discussion too long for it shows its newest comments, with its next-cursor for the older ones; left_out names the page's discussions it leaves out — resolved ones, ones on words since taken out, five an answer — and how to read them.",
+		Description: "List a page's discussions — on the page, on its blocks and on words in them — as <discussions> in the page's order, each comment with its address, its author (user://), its time, whether you wrote it (by-you), its reactions (reactions, and reacted-by-you for yours) and its text as inline Markdown. The comments left on the page itself make one discussion, open while any of its threads is, each reply naming the comment it answers (reply-to-comment-id). An answer holds as many discussions as fit, shown-count of total-count, with next_cursor when more follow; a discussion too long for it shows its newest comments, with its next-cursor for the older ones; left_out names the page's discussions it leaves out — resolved ones, ones on words since taken out, five an answer — and how to read them.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPGetCommentsInput) (*mcp.CallToolResult, notionMCPGetCommentsOutput, error) {
 		result, output, err := getMCPComments(ctx, app, input)
@@ -135,7 +135,7 @@ func registerMCPCommentTools(
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-create-comment", Title: "Create Leafen comment",
-		Description: "Add a comment, as Notion's create-comment does: given the page alone, as a thread of its own in the page's discussion, as the page's comment box starts one; with selection_with_ellipsis — looked for in the page as notion-fetch writes it, else among its words —, on the words it names within one block, or on the block where the match starts when it runs past that block; with discussion_id or reply_to_comment_id, as a reply in that discussion — the page's own discussion takes it as a new thread — or to that comment, wherever it is. markdown is inline Notion-flavored Markdown, read as a page's text is: marks, links, $math$, <mention url=\"…\" /> and <date start=\"…\" />; a file made by notion-create-file-upload or notion-create-attachment is attached by its suggested_markdown, or the same tag with a name inside (<file source=\"file-upload://…\">name</file>), at most three: the tag leaves the text, the words around it kept. rich_text takes text, equations and mentions of users, pages, databases, dates and custom emoji.",
+		Description: "Add a comment: given the page alone, as a thread of its own in the page's discussion; with selection_with_ellipsis — looked for in the page as notion-fetch writes it, else among its words —, on the words it names within one block, or on the block where the match starts when it runs past that block; with discussion_id or reply_to_comment_id, as a reply in that discussion — the page's own discussion takes it as a new thread — or to that comment. markdown is inline Markdown, read as a page's text is: marks, links, $math$, <mention url=\"…\" /> and <date start=\"…\" />; a file made by notion-create-file-upload or notion-create-attachment is attached by its suggested_markdown, or the same tag with a name inside (<file source=\"file-upload://…\">name</file>), at most three: the tag leaves the text, the words around it kept. rich_text takes text, equations and mentions of users, pages, databases, dates and custom emoji.",
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPCreateCommentInput) (*mcp.CallToolResult, notionMCPCreateCommentOutput, error) {
 		result, output, err := createMCPComment(ctx, request, app, input)
 		return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.PageID))

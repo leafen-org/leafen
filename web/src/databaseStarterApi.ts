@@ -23,3 +23,9 @@ export function readDatabaseStarterSourceViews(session: Session, containerId: st
 export function readDatabaseStarterUsed(session: Session, pageId: string, signal: AbortSignal) {
   return request<DatabaseStarterUsedResponse>(databaseStarterOperations.used.path.replace("{pageId}", encodeURIComponent(pageId)), { signal }, session);
 }
+
+/** The templates a teamspace's top already holds, which the add window lists last when it adds there (database_starter_origin.go). */
+export function readDatabaseStarterTeamspaceUsed(session: Session, workspaceId: string, teamspaceId: string, signal: AbortSignal) {
+  return request<DatabaseStarterUsedResponse>(databaseStarterOperations.teamspaceUsed.path.replace("{workspaceId}", encodeURIComponent(workspaceId))
+    .replace("{teamspaceId}", encodeURIComponent(teamspaceId)), { signal }, session);
+}

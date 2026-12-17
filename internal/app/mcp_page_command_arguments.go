@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -116,6 +117,9 @@ func updateNotionMCPPage(ctx context.Context, app core.App, input notionMCPUpdat
 	position := ""
 	if input.Position != nil {
 		position = input.Position.Type
+	}
+	if strings.TrimSpace(input.Command) == "insert_content" && !slices.Contains([]string{"", "start", "end"}, position) {
+		return notionMCPPageOutput{}, mcpInvalid("position.type is start, end, after_content or before_content")
 	}
 	newString, err := mcpPageBody(ctx, app, "new_str", input.NewString, mcpArgumentGiven(arguments, "new_str"), input.NewStrFileUploadID)
 	if err != nil {

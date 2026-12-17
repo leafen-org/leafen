@@ -6,6 +6,7 @@ import { desktopUpdateSwitchShown } from "@/lib/desktopUpdater";
 import { BACKUP_PLACE_FIELDS, BACKUP_PLACE_PATH_STYLE } from "@/lib/backupPlaceFields";
 import { firstRunStepsSkippedNow } from "@/lib/firstRunSteps";
 import { searchReachesSeveralWorkspaces } from "@/lib/searchedWorkspaces";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 import { SERVER_ADMIN_LINE, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
 import { settingsGroups, type OrganizationParts, type SettingsAccess, type SettingsGroup, type SettingsSection } from "./settingsWindowModel";
 
@@ -66,6 +67,7 @@ const ownerOnly = (rows: readonly SearchRow[]): SearchRow[] =>
 // (WorkspaceUserKeyPolicy); its other rows show once keys are allowed.
 const keyPolicy = (access: SettingsAccess) => access.enterpriseItems.security;
 const billing = (access: SettingsAccess) => access.organizationBilling === true;
+const notPhoneApp = () => !isPhoneApp();
 // Who invites whom, the same switches in 요청's "제어" and 보안's "멤버 및 게스트" (WorkspaceSharingSecurity).
 const requestControlRows: SearchRow[] = [
   ["requestControlPageAccess", "requestControlPageAccessDescription"], ["requestControlGuestInvites", "requestControlGuestInvitesDescription"],
@@ -86,8 +88,9 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   ],
   preferences: [
     ["themeField", "themeDescription"], ["contrastField", "contrastDescription"],
-    ["enterNewLineField", "enterNewLineDescription"],
-    ["languageField", "languageDescription"],
+    // Neither is the phone app's (AccountPreferences).
+    ["enterNewLineField", "enterNewLineDescription", notPhoneApp],
+    ["languageField", "languageDescription", notPhoneApp],
     ["weekStartMondayField", "weekStartMondayDescription"],
     ["dateMentionFormatField", "dateMentionFormatDescription"],
     ["numberFormatField", "numberFormatDescription"],
@@ -198,9 +201,9 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ["navAuditLog", "auditWorkspaceScope", organizationPart((parts) => parts.audit === "workspace" && !parts.directory)],
     ["organizationTabs.workspaces", "ariaSearchOrganizationWorkspaces", organizationDirectory],
     ["organizationTabs.apps", "organizationApps.lead", organizationDirectory],
-    ...onTab("organizationTabs.apps", [["serverConsole:apps.policiesTitle", undefined, organizationDirectory],
-      ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body", organizationDirectory],
-      ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body", organizationDirectory]])],
+    ...onTab("organizationTabs.apps", [["organizationApps.policiesTitle", undefined, organizationDirectory],
+      ["organizationApps.strictTitle", "organizationApps.strictBody", organizationDirectory],
+      ["organizationApps.oversightTitle", "organizationApps.oversightBody", organizationDirectory]])],
   requests: [["requestsTabAll"], ...onTab("requestsTabAll", [["requestsTypeMembers"]]), ...onTab("requestsTabControls", [["requestsControlsTitle"],
     ...requestControlRows])],
   "server-admin": [["navServerAdmin"]],
@@ -215,7 +218,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ...drawnBy(["enterpriseEnableSso"], "enterpriseEnforcement")],
   "server-managed": [["managedUsersDashboard", "managedUsersDashboardDescription"], ["managedUsersLogoutAll", "managedUsersLogoutAllDescription"],
     ["managedUsersPasswordResetAll", "managedUsersPasswordResetAllDescription"]],
-  "server-apps": [["serverConsole:apps.title", "serverConsole:apps.meta"], ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body"], ["serverConsole:apps.homeScreen.title", "serverConsole:apps.homeScreen.body"], ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body"], ["serverConsole:apps.policy.title"], ["serverConsole:apps.unsigned.title", "serverConsole:apps.unsigned.body"], ["serverConsole:apps.packageLimit.title"]],
+  "server-apps": [["serverConsole:apps.title", "serverConsole:apps.meta"], ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body"], ["serverConsole:apps.homeScreen.title", "serverConsole:apps.homeScreen.body"], ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body"], ["serverConsole:apps.unsigned.title", "serverConsole:apps.unsigned.body"], ["serverConsole:apps.packageLimit.title"]],
   "server-services": [["serverConsole:nav.services", "serverConsole:services.meta"]],
   "server-audit": [["navAuditLog"], ["serverAuditOrganizationPointer", "serverAuditOrganizationReaders"], ["serverConsole:requestLog.title", "serverConsole:requestLog.meta"], ["serverConsole:readLog.title", "serverConsole:readLog.meta"], ["serverConsole:requestLog.retention"], ["serverConsole:requestLog.successful", "serverConsole:requestLog.help"], ["serverConsole:readLog.keep"]],
   // What SMTP needs shows once "SMTP 사용" is on.
@@ -238,6 +241,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ["networkProxy:title", "networkProxy:serverMeta"], ["networkProxy:mode"],
     ...drawnBy(["networkProxy:mode"], "networkProxy:address", "networkProxy:noProxy", "networkProxy:username", "networkProxy:password"),
     ["serverConsole:outward.title"], ["serverConsole:outward.switch", "serverConsole:outward.help"],
+    ["serverConsole:pushRelay.title"], ["serverConsole:pushRelay.switch", "serverConsole:pushRelay.help"],
     ["serverConsole:tunnel.way"],
     ...drawnBy(["serverConsole:tunnel.way"], "serverConsole:tunnel.addressField", "serverConsole:tunnel.tokenField", "serverConsole:tunnel.certificate"),
   ],
@@ -265,7 +269,8 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ...drawnBy(["serverConsole:replication.title"], "serverConsole:standby.add"),
     ...drawnBy(["serverConsole:standby.add", "serverConsole:replication.title"], "serverConsole:standby.auto")],
   "server-restore": [["serverConsole:restore.title", "serverConsole:restore.meta"], ["serverConsole:serverMove.title", "serverConsole:serverMove.meta"],
-    ["serverConsole:serverMove.outTitle", "serverConsole:serverMove.outHelp"], ["serverConsole:serverMove.codeLabel"], ["serverConsole:serverMove.inTitle"]],
+    ["serverConsole:serverMove.outTitle", "serverConsole:serverMove.outHelp"], ["serverConsole:serverMove.codeLabel"], ["serverConsole:serverMove.inTitle"],
+    ["serverConsole:reset.action", "serverConsole:reset.meta"]],
 };
 
 export type SettingsSearchResult = {

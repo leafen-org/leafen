@@ -86,7 +86,7 @@ func trashedSourceDatabaseRetentionWaits(app core.App, rootBlockID, actorID stri
 func waitTrashedSourceDatabaseRetention(app core.App, rootBlockID string, notBefore, now int64) error {
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_database_mutation_jobs}} SET [[not_before]] = {:notBefore}, [[updated_at]] = {:now}
-		WHERE [[status]] = 'pending' AND instr([[request_id]], 'block-trash-retention:' || {:root} || ':') = 1
+		WHERE ` + blockTrashRetentionJobsSQL("{:root}") + `
 	`).Bind(dbx.Params{"notBefore": notBefore, "now": now, "root": rootBlockID}).Execute()
 	return err
 }

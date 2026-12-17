@@ -1,28 +1,40 @@
 {
   "region": "Hoe om die teks in jou agent te plak",
-  "scenes": [
+  "steps": [
     {
-      "title": "Kopieer die teks",
-      "caption": "In Leafen kopieer “Kopieer teks” 'n teks met 'n eenmalige kode vir die verbinding."
+      "title": "Kopieer teks",
+      "caption": "“Kopieer teks” kopieer wat jy aan jou agent moet sê. Jy hoef dit nie te lees nie."
     },
     {
-      "title": "Plak dit in jou agent",
-      "caption": "Jy plak dit in 'n agent soos Claude Code of Codex en druk Enter."
+      "title": "Plak dit in die klets",
+      "caption": "Jy plak dit in die klets met ’n KI-agent wat op jou rekenaar werk, en stuur dit."
     },
     {
-      "title": "Staan die uitvoering toe",
-      "caption": "Die agent voeg Leafen self by. Wanneer dit vra om 'n opdrag uit te voer, kies jy “Yes”."
+      "title": "Laat toe",
+      "caption": "Wanneer die agent vra of dit mag, laat jy dit toe. Sommige programme sê “Ja” daar."
     },
     {
       "title": "Gekoppel",
-      "caption": "Wanneer Leafen die agent se naam wys, is dit gekoppel."
+      "caption": "Wanneer Leafen “Gekoppel” met jou agent se naam sê, is jy klaar."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Ek sal aan Leafen koppel. Eers ruil ek die eenmalige kode vir 'n sleutel.",
-    "agentDone": "Aan Leafen gekoppel. Hoe wil jy begin: skuif jou Notion-werkruimte hierheen, of begin met 'n leë werkruimte?",
-    "agentDoneConnected": "Aan Leafen gekoppel. Jy kan dit nou in hierdie gesprek gebruik."
+    "agentName": "My KI-agent",
+    "agentGreeting": "Waarmee kan ek help?",
+    "writeHint": "Skryf ’n boodskap",
+    "paste": "Plak",
+    "pasted": "Koppel jouself aan my Leafen.",
+    "agentBegins": "Ek sal aan Leafen koppel.",
+    "agentAsks": "Mag ek Leafen byvoeg?",
+    "allow": "Laat toe",
+    "allowed": "Toegelaat",
+    "agentConnected": "Aan Leafen gekoppel."
   },
-  "shows": "As jy die teks in 'n agent plak, word dit so gekoppel"
+  "shows": "As jy die teks in 'n agent plak, word dit so gekoppel",
+  "tried": "Probeer met die Claude-app (sy Code-oortjie), Claude Code en Codex.",
+  "chatOnly": {
+    "otherWays": "’n App wat net klets, kan dit nie self koppel nie: koppel dit onder <way>“{{ways}}”</way>.",
+    "publicAddress": "’n App wat net klets, kan dit nie self koppel nie: dit het eers ’n <way>openbare adres</way> nodig."
+  }
 }

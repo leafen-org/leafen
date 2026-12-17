@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { appleTouchDevice } from "@/lib/iosViewport";
 import { phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { SheetWindowContext } from "../shell/sheetWindow";
 import styles from "./DatabaseTouchMenuWindow.module.css";
@@ -10,7 +9,8 @@ import { Backdrop } from "@/lib/overlayLayer";
 /**
  * A database toolbar's filter or sort on a touch screen wider than a phone:
  * not a list under its button but a window in the screen's middle over the
- * sheets' shade (DatabaseTouchMenuWindow.module.css), headed as a sheet ("필터 추가" or "새 정렬" on the
+ * darker shade of a short list, in either theme (PhoneSheet.module.css
+ * .menuShade, as a sheet standing as such a window), headed as a sheet ("필터 추가" or "새 정렬" on the
  * head's top line, a blue "완료" at its end, a line under its 44), then the
  * desktop's list — "필터 기준" and the properties in 28px rows — with its
  * search waiting for a tap, so no keyboard rises over it
@@ -31,7 +31,7 @@ export function DatabaseTouchMenuWindow({ title, label, menuRef, layer, shadeLay
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <Backdrop className={`${sheetStyles.shade} ${styles.shade}`} style={{ zIndex: shadeLayer }} onClick={onClose} data-toolbar-menu-backdrop data-apple={appleTouchDevice() ? "true" : "false"} />
+      <Backdrop className={`${sheetStyles.shade} ${sheetStyles.menuShade} ${styles.shade}`} style={{ zIndex: shadeLayer }} onClick={onClose} data-toolbar-menu-backdrop />
       <div ref={menuRef} className={styles.window} style={{ zIndex: layer }} role="dialog" aria-label={label} data-touch-menu-window="" {...data}>
         <div className={`${sheetStyles.head} ${styles.head}`}>
           <span className={sheetStyles.headSide} />

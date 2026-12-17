@@ -246,7 +246,13 @@
     "replaceNamed": "Ganti {{fileName}}",
     "loadFailed": "Tidak dapat memuat file.",
     "downloadBlocked": "Organisasi Anda memblokir unduhan file",
-    "downloadUnavailable": "Unduhan tidak tersedia"
+    "downloadUnavailable": "Unduhan tidak tersedia",
+    "saveCopyToDrive": "Simpan salinan ke Drive",
+    "savingCopyToDrive": "Menyimpan salinan “{{name}}” ke Drive Saya...",
+    "savedCopyToDrive": "Salinan disimpan ke Drive Saya",
+    "openInDrive": "Buka di Drive",
+    "copyToDriveFailed": "Tidak dapat menyimpan salinan ke Drive.",
+    "copyToDriveNoRoom": "Drive Anda kehabisan ruang, sehingga salinan tidak disimpan."
   },
   "childPage": {
     "iconFailed": "Tidak dapat mengubah ikon halaman",
@@ -584,12 +590,15 @@
     "phoneChoose": "Pilih file"
   },
   "appBlock": {
-    "mark": "Aplikasi",
-    "markNamed": "Aplikasi · {{app}}",
-    "markHint": "Ditampilkan oleh aplikasi ini di bingkainya sendiri; aplikasi hanya melihat bagian halaman ini yang boleh dibacanya.",
+    "mark": "Plugin halaman",
+    "platformMark": "Aplikasi",
+    "markNamed": "Plugin halaman · {{app}}",
+    "platformMarkNamed": "Aplikasi · {{app}}",
+    "markHint": "Ditampilkan oleh plugin ini di bingkainya sendiri; plugin hanya melihat bagian halaman ini yang boleh dibacanya.",
+    "platformMarkHint": "Ditampilkan oleh aplikasi ini di bingkainya sendiri; aplikasi hanya melihat bagian halaman ini yang boleh dibacanya.",
     "more": "Lainnya",
-    "loading": "Membuka aplikasi…",
-    "signedOut": "Blok aplikasi tidak ditampilkan di halaman yang dipublikasikan.",
+    "loading": "Membuka blok…",
+    "signedOut": "Blok ini tidak ditampilkan di halaman yang dipublikasikan.",
     "openInLeafen": "Buka di Leafen"
   },
   "blockEmpty": {

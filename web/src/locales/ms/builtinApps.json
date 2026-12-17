@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Dokumen Hangul",
-    "description": "Membuka dokumen Hangul (HWP dan HWPX) yang dilampirkan pada halaman untuk membaca dan mengeditnya tanpa Hancom Office, serta menyimpannya dalam format asalnya.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Dokumen Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Dokumen Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Kotak Alat Import",
     "description": "Memindahkan ruang dan nota daripada alat lain ke Leafen melalui pelan dan laporan migrasi: Confluence, Evernote, Logseq, SiYuan, vault Obsidian dan eksport Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Dokumen Hangul",
+    "description": "Membuka dokumen Hangul (HWP dan HWPX) yang dilampirkan pada halaman untuk membaca dan mengeditnya tanpa Hancom Office, serta menyimpannya dalam format asalnya.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Dokumen Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Dokumen Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Menunggu saya",
-        "description": "Permintaan yang menunggu keputusan anda."
+        "description": "Permintaan yang menunggu keputusan orang berkenaan, 50 setiap kali: berikan nextCursor sebagai cursor untuk yang seterusnya."
       },
       "overview": {
         "name": "Ringkasan"
+      },
+      "more": {
+        "name": "Lagi"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Mel",
-    "description": "Peti mel anda pada pelayan mel organisasi anda atau dalam Gmail: peti masuk, setiap mesej, dan mel yang anda hantar selepas meluluskannya — dengan pemberitahuan apabila mel baharu tiba.",
+    "description": "Peti mel anda pada pelayan mel organisasi atau dalam Gmail: peti masuk dan folder anda yang lain, setiap mesej, dan mel yang anda hantar selepas meluluskannya — dengan pemberitahuan apabila mel baharu tiba.",
     "settings": {
       "imap": {
         "name": "Pelayan mel masuk (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Peti masuk",
-        "description": "Mesej terbaharu dalam peti masuk pengguna."
+        "description": "Mesej terkini dalam peti masuk orang berkenaan, atau dalam folder mereka yang lain."
+      },
+      "folders": {
+        "name": "Folder",
+        "description": "Folder mel orang berkenaan — peti masuk, mel dihantar, draf, spam, tong sampah, folder mereka sendiri dan label Gmail — masing-masing dengan kegunaan khasnya dan id yang diterima oleh inbox dan read sebagai folder; jawapan dengan next hanya mengandungi sebahagian: berikan next kembali sebagai cursor untuk yang selebihnya."
       },
       "read": {
         "name": "Baca mesej",
-        "description": "Teks satu mesej, ditanda sebagai dibaca."
+        "description": "Teks satu mesej, daripada peti masuk atau folder lain, ditanda sebagai dibaca."
       },
       "send": {
         "name": "Hantar mel",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Pemacu",
+    "name": "Pemacu WebDAV",
     "description": "Membuka halaman dan fail Leafen sebagai folder dalam Finder, Windows Explorer dan Office melalui WebDAV, dengan tempat untuk fail anda sendiri dan fail dikongsi.",
     "surfaces": {
       "importSources": {

@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Palvelut",
+    "failed": "Sovellusta ei voitu avata.",
+    "opening": "Avataan…",
+    "again": "Yritä uudelleen",
+    "unreachable": "Leafen ei vastannut.",
+    "app_not_found": "Tähän osoitteeseen ei ole asennettu sovellusta.",
+    "not_given": "Tämä sovellus ei ole käytettävissä käyttäjätililläsi. Palvelimen ylläpitäjä valitsee, ketkä sitä saavat käyttää.",
+    "place_not_found": "Sovelluksen tämä versio ei näytä tässä mitään.",
+    "log_in": "Kirjaudu sisään, niin voit nähdä tämän sovelluksen.",
+    "app_paused": "Tämä sovellus on keskeytetty. Palvelimen ylläpitäjä voi ottaa sen uudelleen käyttöön."
+  },
+  "allow": {
+    "title": "{app} pyytää saada käyttää näitä sinun nimissäsi",
+    "held": "Mitä {app} tekee sinun nimissäsi",
+    "note": "Se näkee vain sen, mitä sinäkin näet, ja sen tekemät muutokset näkyvät sinun nimissäsi. Se ei pääse käsiksi kirjautumiseesi, avaimiisi eikä tämän palvelimen tai organisaatiosi ylläpitoon.",
+    "back": "Voit perua sen milloin tahansa sovelluksen yläosasta.",
+    "allow": "Salli ja avaa",
+    "without": "Avaa sallimatta",
+    "allowOnly": "Salli",
+    "end": "Peru",
+    "close": "Sulje",
+    "ended": "Ei sallittu nyt. Sovelluksen pyytämät toimet sinun nimissäsi hylätään.",
+    "unreviewed": "Leafen ei ole tarkistanut tätä sovellusta: ylläpitäjäsi asensi sen Leafenin sovellusluettelon ulkopuolelta.",
+    "button": "Mitä sovellus saa tehdä",
+    "notices": "Ilmoita minulle",
+    "schedules": "Tiettyinä aikoina sinun nimissäsi",
+    "unreachable": "Leafen ei vastannut.",
+    "refusals.uses_changed": "Sovellus on muuttunut sen jälkeen, kun tämä sivu avattiin. Lataa sivu uudelleen.",
+    "failed": "Se ei onnistunut. Yritä uudelleen."
+  },
+  "asks": {
+    "title": "{app} pyytää saada tehdä tämän sinun nimissäsi",
+    "final": "Tätä ei voi kumota.",
+    "once": "Kun sallit sen, tämä tehdään vain kerran.",
+    "sent": "Mitä muuta se lähettää",
+    "allow": "Salli",
+    "decline": "Hylkää",
+    "close": "Sulje",
+    "changed": "Se, mitä se tekisi, muuttui tämän ollessa auki. Lue se uudelleen.",
+    "gone": "Tämä ei odota enää vastausta.",
+    "failed": "Sitä ei tehty.",
+    "unreachable": "Leafen ei vastannut. Tarkista, tuliko se tehdyksi, ennen kuin yrität uudelleen."
+  },
+  "seat": {
+    "notAllowed": "Et ole antanut sovellukselle {app} lupaa toimia puolestasi, joten osa siitä saattaa puuttua.",
+    "allow": "Salli sovelluksessa",
+    "waits": "{app} odottaa vastaustasi.",
+    "answer": "Vastaa sovelluksessa"
+  },
+  "uses": {
+    "read": "lukee",
+    "change": "lukee ja muuttaa",
+    "gone": "ei tällä palvelimella",
+    "fresh": "uusi",
+    "services.pages": "Sivut",
+    "services.messenger": "Viestit",
+    "services.drive": "Tiedostot",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} pyytää sinulta: {name}",
+    "lead": "Leafen säilyttää sen salattuna ja lisää sen vain siihen kohtaan, jossa {app} muodostaa yhteyden. Sovellus ei koskaan näe sitä.",
+    "save": "Tallenna",
+    "cancel": "Peruuta",
+    "remove": "Poista antamani",
+    "off": "Palvelimen ylläpitäjä ei ole sallinut, että ihmiset antavat tälle sovellukselle tunnuksensa.",
+    "invalid": "Täytä kaikki kentät, kukin yhdelle riville.",
+    "failed": "Sitä ei tallennettu.",
+    "unreachable": "Leafen ei vastannut. Yritä uudelleen."
+  },
+  "guest": {
+    "gone": "Tämä linkki on vanhentunut tai peruttu. Pyydä uutta linkkiä sen antajalta.",
+    "unreachable": "Leafen ei vastannut. Yritä hetken kuluttua uudelleen."
+  }
+}

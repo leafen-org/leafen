@@ -1,28 +1,40 @@
 {
   "region": "Cómo pegar el texto en tu agente",
-  "scenes": [
+  "steps": [
     {
       "title": "Copia el texto",
-      "caption": "En Leafen, “Copiar texto” copia un texto con un código de un solo uso para conectarte."
+      "caption": "«Copia el texto» copia lo que debes decirle a tu agente. No hace falta que lo leas."
     },
     {
-      "title": "Pégalo en tu agente",
-      "caption": "Lo pegas en un agente como Claude Code o Codex y presionas Enter."
+      "title": "Pégalo en el chat",
+      "caption": "Lo pegas en el chat con un agente de IA que trabaja en tu computadora y lo envías."
     },
     {
-      "title": "Permite ejecutarlo",
-      "caption": "El agente agrega Leafen por sí solo. Cuando te pregunte si puede ejecutar un comando, eliges “Yes”."
+      "title": "Permítelo",
+      "caption": "Cuando el agente pregunta si puede, se lo permites. Algunas apps dicen «Sí» en ese paso."
     },
     {
       "title": "Conectado",
-      "caption": "Cuando Leafen muestre el nombre del agente, significa que está conectado."
+      "caption": "Cuando Leafen dice «Conectado» con el nombre de tu agente, ya está."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Me conectaré a Leafen. Primero, cambiaré el código de un solo uso por una clave.",
-    "agentDone": "Conectado a Leafen. ¿Cómo quieres empezar: mover tu espacio de trabajo de Notion aquí o empezar con un espacio de trabajo vacío?",
-    "agentDoneConnected": "Conectado a Leafen. Ya puedes usarlo en esta conversación."
+    "agentName": "Mi agente de IA",
+    "agentGreeting": "¿En qué puedo ayudarte?",
+    "writeHint": "Escribe un mensaje",
+    "paste": "Pegar",
+    "pasted": "Conéctate a mi Leafen.",
+    "agentBegins": "Me conectaré a Leafen.",
+    "agentAsks": "¿Puedo agregar Leafen?",
+    "allow": "Permitir",
+    "allowed": "Permitido",
+    "agentConnected": "Conectado a Leafen."
   },
-  "shows": "Al pegar el texto en un agente, se conecta así"
+  "shows": "Al pegar el texto en un agente, se conecta así",
+  "tried": "Se probó con la app de Claude (su pestaña Code), Claude Code y Codex.",
+  "chatOnly": {
+    "otherWays": "Una app que solo chatea no puede conectarse por su cuenta: conéctala en <way>«{{ways}}»</way>.",
+    "publicAddress": "Una app que solo chatea no puede conectarse por su cuenta: primero necesita una <way>dirección pública</way>."
+  }
 }

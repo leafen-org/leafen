@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -46,7 +45,7 @@ const (
 )
 
 func registerAgentSignInNumberRoute(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+agentSignInConfirmPath, confirmAgentSignIn).Bind(apis.BodyLimit(4 << 10))
+	event.Router.POST(apiRoot+agentSignInConfirmPath, confirmAgentSignIn).Bind(requestBodyLimit(4 << 10))
 }
 
 // agentSignInApproval is what an approval keeps: the number's hash, and

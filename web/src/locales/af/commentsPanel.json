@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Jy kan nie hierdie verandering aan die bespreking maak nie.",
     "changed": "Die bespreking het intussen verander. Probeer weer.",
+    "gone": "Hierdie opmerking of bespreking is intussen elders uitgevee.",
+    "replyKeptInPageField": "Hierdie bespreking is intussen elders uitgevee, so die antwoord waarmee jy besig was, is na die bladsy se “Voeg 'n opmerking by”-veld geskuif.",
+    "resolvedMeanwhile": "Hierdie bespreking is intussen al elders opgelos.",
+    "reopenedMeanwhile": "Hierdie bespreking is intussen al elders heropen.",
     "failed": "Kon nie die bespreking verander nie. Probeer weer.",
     "suggestFailed": "Kon nie die voorstel indien nie. Probeer weer.",
     "loadFailed": "Kon nie die kommentaar laai nie. Probeer weer."

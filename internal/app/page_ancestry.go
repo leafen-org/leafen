@@ -112,10 +112,11 @@ func pageTrashedByOrSourceSQL(alias string) string {
 
 // syncDatabaseRowSubPageTeamspaces puts the sub-pages under the given
 // database pages, at any depth, in their database page's teamspace or
-// private pages, as when a row moves to a page in another teamspace.
+// private pages, as when a row moves to a page in another teamspace; one
+// that leaves a teamspace leaves its roles there, as any moved page does
+// (pageTeamspaceRolesLeftSQL).
 func syncDatabaseRowSubPageTeamspaces(app core.App, rowIDs []string) error {
-	for _, rowID := range rowIDs {
-		if _, err := app.DB().NewQuery(`
+	const descendants = `
 			WITH RECURSIVE [[descendants]] ([[id]]) AS (
 				SELECT [[id]] FROM {{leafen_pages}} WHERE [[parent_id]] = {:rowId} AND [[data_source_id]] = ''
 				UNION
@@ -124,12 +125,18 @@ func syncDatabaseRowSubPageTeamspaces(app core.App, rowIDs []string) error {
 				SELECT [[page]].[[id]] FROM [[descendants]]
 				CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[parent_id]] = [[descendants]].[[id]]
 				WHERE [[page]].[[data_source_id]] = ''
-			)
+			)`
+	for _, rowID := range rowIDs {
+		if _, err := app.DB().NewQuery(descendants + `
 			UPDATE {{leafen_pages}} SET
 				[[teamspace_id]] = (SELECT [[row_page]].[[teamspace_id]] FROM {{leafen_pages}} AS [[row_page]] WHERE [[row_page]].[[id]] = {:rowId}),
 				[[private_owner_id]] = (SELECT [[row_page]].[[private_owner_id]] FROM {{leafen_pages}} AS [[row_page]] WHERE [[row_page]].[[id]] = {:rowId})
 			WHERE [[id]] IN (SELECT [[id]] FROM [[descendants]])
 		`).Bind(dbx.Params{"rowId": rowID}).Execute(); err != nil {
+			return err
+		}
+		if _, err := app.DB().NewQuery(descendants + pageTeamspaceRolesLeftSQL("[[descendants]]")).
+			Bind(dbx.Params{"rowId": rowID}).Execute(); err != nil {
 			return err
 		}
 	}

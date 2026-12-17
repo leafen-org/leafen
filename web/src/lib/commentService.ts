@@ -22,7 +22,7 @@ import { readThread, withThreadUnread } from "./commentThreadUnread";
 import { announceOwnSuggestion, type PressMarked } from "./ownSuggestionEvents";
 import { readWholeCommentPage } from "./commentPageReads";
 import { heldCommentRead } from "./commentHeldReads";
-import { commentsAfterDelete } from "./commentThreadHandover";
+import { commentsAfterDelete, withGoneThreadRepliesKept } from "./commentThreadHandover";
 import * as reactions from "./commentReactions";
 import {
   commentPatched, commentRestored, suggestionRemovedBlocks, suggestionRestored, suggestionSettled, type CommentPatch, type SuggestionDecision,
@@ -164,7 +164,7 @@ export class CommentService {
     const owner = this.owner(pageId);
     // A thread is unread while marked so or holding a comment new to the reader.
     if (change.comments) change = { ...change, comments: withThreadUnread(change.comments) };
-    owner.snapshot = { ...owner.snapshot, ...change };
+    owner.snapshot = withGoneThreadRepliesKept(this.session.user.id, pageId, owner.snapshot, change);
     for (const listener of owner.listeners) listener();
   }
 
@@ -176,7 +176,7 @@ export class CommentService {
   }
 
   private async throwAfterRevisionRefresh(pageId: string, error: unknown): Promise<never> {
-    if (errorCode(error) === commentErrorCodes.revisionConflict) {
+    if (errorCode(error) === commentErrorCodes.revisionConflict || errorCode(error) === commentErrorCodes.notFound) {
       await this.load(pageId, true).catch(() => {});
     }
     throw error;
@@ -334,7 +334,7 @@ export class CommentService {
     } catch (error) {
       const owner = this.owner(pageId);
       this.publish(pageId, { comments: owner.snapshot.comments.filter((comment) => comment.id !== id) });
-      throw error;
+      return this.throwAfterRevisionRefresh(pageId, error);
     }
   }
 

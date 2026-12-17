@@ -61,7 +61,7 @@ func (runner *wikiVerificationRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "wiki verification runner", runner.done, runner.run)
 }
 
 func (runner *wikiVerificationRunner) Shutdown(ctx context.Context) error {
@@ -93,6 +93,10 @@ func (runner *wikiVerificationRunner) notify() {
 func (runner *wikiVerificationRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
+		// Its work waits while the server holds it (server_work_held.go).
+		if !waitWhileServerWorkHeld(ctx, runner.app) {
+			return
+		}
 		now := time.Now().UTC()
 		turn, err := runner.runTurn(ctx, now)
 		wait := time.Duration(-1)
@@ -147,7 +151,7 @@ func (runner *wikiVerificationRunner) runTurn(
 	expiry, expiryErr := expireWikiVerificationClaims(ctx, runner.app, claims, now)
 	deliveries, deliveryMore, deliveryClaimErr := claimWikiVerificationEmailDeliveries(ctx, runner.app, now)
 	sending, results, holdErr := holdWikiVerificationEmailsToInactive(runner.app, deliveries)
-	for id, result := range deliverWikiVerificationEmails(ctx, sending, runner.provider) {
+	for id, result := range deliverWikiVerificationEmails(ctx, runner.app, sending, runner.provider) {
 		results[id] = result
 	}
 	delivery, deliveryErr := settleWikiVerificationEmailDeliveries(

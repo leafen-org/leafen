@@ -50,8 +50,14 @@ export const buildChecks = [
   { command: "go", args: ["run", "./scripts/check-outward-connections"], cwd: ".." },
   // A database read's error is never dropped, nor folded into nothing there.
   { command: "go", args: ["run", "./scripts/check-dropped-reads"], cwd: ".." },
+  // No read of the database waits for a connection behind a query's rows still open.
+  { command: "go", args: ["run", "./scripts/check-open-rows"], cwd: ".." },
   // An answer's number or bool leaves its zero out by omitzero, which the answers' JSON takes.
   { command: "go", args: ["run", "./scripts/check-answer-zero-tags"], cwd: ".." },
+  // The documents and the services beside them reach each other only through the account package and their APIs.
+  { command: "go", args: ["run", "./scripts/check-service-boundaries"], cwd: ".." },
+  // The documents' screens, the other apps' and the thin layer they share (shared-web) keep apart.
+  ["../scripts/check-web-app-boundaries.mjs"],
   ["../scripts/check-screen-words.mjs"],
   ["../scripts/check-app-screen-words.mjs"],
   ["../scripts/check-setup-link-directions.mjs"],
@@ -99,6 +105,7 @@ export const buildChecks = [
   ["../scripts/generate-collaboration-storage-wire.mjs", "--check"],
   ["../scripts/generate-workspace-welcome.mjs", "--check"],
   ["../scripts/generate-desktop-shell-words.mjs", "--check"],
+  ["../scripts/generate-server-aliases.mjs", "--check"],
   ["../scripts/generate-mcp-screen-names.mjs", "--check"],
   ["../scripts/generate-builtin-app-words.mjs", "--check"],
   ["../scripts/generate-notion-import-steps.mjs", "--check"],
@@ -166,6 +173,8 @@ export const buildChecks = [
   ["../scripts/generate-read-log-wire.mjs", "--check"],
   ["../scripts/generate-structure-wire.mjs", "--check"],
   ["../scripts/generate-access-request-wire.mjs", "--check"],
+  // The messenger's, the drive's and the office's calls, from contracts/<service>-*-wire.json.
+  ["../scripts/generate-service-wire.mjs", "--check"],
   ["../scripts/generate-native-operation-catalog.mjs", "--check"],
   // What each native route without a contract reads, from its Go source.
   { command: "go", args: ["run", "./scripts/native-operation-inputs", "--check"], cwd: ".." },
@@ -178,6 +187,8 @@ export const buildChecks = [
   // Leafen's own apps' workers are built again with the Go release each one's go.mod names
   // (Go fetches it when the machine has another) and must come out as committed.
   ["../scripts/build-builtin-apps.mjs", "--check"],
+  // An app of Leafen's whose package files changed has a new version, which servers that installed it take.
+  ["../scripts/check-app-package-versions.mjs"],
 ];
 
 // A check that hasn't ended by now is killed and fails the build, which says

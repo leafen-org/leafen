@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} ආදේශ කරන්න",
     "loadFailed": "ගොනුව පූරණය කිරීමට නොහැකි විය.",
     "downloadBlocked": "ඔබගේ සංවිධානය ගොනු බාගැනීම් අවහිර කරයි",
-    "downloadUnavailable": "බාගැනීම ලබාගත නොහැක"
+    "downloadUnavailable": "බාගැනීම ලබාගත නොහැක",
+    "saveCopyToDrive": "Drive වෙත පිටපතක් සුරකින්න",
+    "savingCopyToDrive": "“{{name}}” හි පිටපතක් My Drive වෙත සුරකිමින්…",
+    "savedCopyToDrive": "My Drive වෙත පිටපතක් සුරකින ලදී",
+    "openInDrive": "Drive හි විවෘත කරන්න",
+    "copyToDriveFailed": "Drive වෙත පිටපතක් සුරැකීමට නොහැකි විය.",
+    "copyToDriveNoRoom": "ඔබගේ Drive හි ඉඩ අවසන් වී ඇති බැවින් පිටපත සුරැකීමට නොහැකි විය."
   },
   "childPage": {
     "iconFailed": "පිටුවේ අයිකනය වෙනස් කළ නොහැකි විය",
@@ -607,12 +613,15 @@
     "phoneChoose": "ගොනුවක් තෝරන්න"
   },
   "appBlock": {
-    "mark": "යෙදුම",
-    "markNamed": "යෙදුම · {{app}}",
-    "markHint": "මෙම යෙදුම විසින් එහිම රාමුව තුළ මෙය දර්ශනය කරයි; යෙදුමට මෙම පිටුවෙන් කියවිය හැකි දේ පමණක් එයට පෙනේ.",
+    "mark": "පිටු ප්ලගිනය",
+    "platformMark": "යෙදුම",
+    "markNamed": "පිටු ප්ලගිනය · {{app}}",
+    "platformMarkNamed": "යෙදුම · {{app}}",
+    "markHint": "මෙම ප්ලගින් විසින් එහිම රාමුවක දර්ශනය කෙරේ; එයට මෙම පිටුවෙන් ප්ලගින්ට කියවීමට අවසර ඇති දේ පමණක් පෙනේ.",
+    "platformMarkHint": "මෙම යෙදුම විසින් එහිම රාමුව තුළ මෙය දර්ශනය කරයි; යෙදුමට මෙම පිටුවෙන් කියවිය හැකි දේ පමණක් එයට පෙනේ.",
     "more": "තව",
-    "loading": "යෙදුම විවෘත කරමින්…",
-    "signedOut": "ප්‍රකාශිත පිටුවක යෙදුම් කොටස් නොපෙනේ.",
+    "loading": "බ්ලොකය විවෘත කරමින්…",
+    "signedOut": "ප්‍රකාශිත පිටුවක මෙම බ්ලොකය නොපෙන්වයි.",
     "openInLeafen": "Leafen තුළ විවෘත කරන්න"
   },
   "blockEmpty": {

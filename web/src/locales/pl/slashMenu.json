@@ -15,7 +15,8 @@
     "Actions": "Akcje",
     "TextColor": "Kolor tekstu",
     "BackgroundColor": "Kolor tła",
-    "Apps": "Aplikacje"
+    "Apps": "Aplikacje",
+    "Plugins": "Wtyczki stron"
   },
   "itemStatus": "{{label}}, {{position}} z {{total}}. Naciśnij Enter, aby wstawić.",
   "listStatus_one": "{{count}} dostępne polecenie bloku",
@@ -29,7 +30,10 @@
   "suggested": "Sugerowane",
   "newMark": "Nowe",
   "appMark": "Aplikacja · {{app}}",
+  "pluginMark": "Wtyczka strony · {{app}}",
   "appBlockDescription": "Blok wyświetlany przez aplikację {{app}} w jej własnej ramce.",
+  "pluginBlockDescription": "Blok wyświetlany przez aplikację {{app}} w jej własnej ramce.",
   "appActionDescription": "Uruchamia tutaj akcję aplikacji {{app}}.",
+  "pluginActionDescription": "Uruchamia tutaj akcję aplikacji {{app}}.",
   "betaMark": "Beta"
 }

@@ -36,8 +36,10 @@ function viewBlockIconAnchor(at: { top: number; left: number }) {
  * A database block's name box: its source's name for an inline database's "이름
  * 바꾸기", and a view block's own name and icon, edited over its tabs with its
  * name row left hidden, a dashboard's and a waiting link's: "이름 바꾸기"
- * opens the small box, "제목 없음" while it has no name, and "아이콘 편집" the icon
- * picker under the block's handle.
+ * opens the small box, "제목 없음" while it has no name, whose icon opens the
+ * whole picker, and "아이콘 편집" the picker under the block's handle as every
+ * database block's menu opens it (InlineDatabaseIconPicker): two tabs, no
+ * "업로드", and "제거" only while the block has an icon.
  */
 export function ViewBlockNameEditor({ editing, at, blockId, workspaceId, uploadPageId, title, titleSpans, icon, iconType, onTitleChange, onIconChange, onClose }: {
   editing: "rename" | "icon";
@@ -68,12 +70,11 @@ export function ViewBlockNameEditor({ editing, at, blockId, workspaceId, uploadP
   const pick = (value: string, type: IconType) => { onIconChange(value, type); onClose(); };
   return (
     <AnchoredIconPicker anchor={iconAnchor} marker="view-block-icon-picker" onClose={onClose} picker={{
-      uploadTarget: { workspaceId, pageId: uploadPageId }, current: { icon, iconType },
+      uploadTarget: { workspaceId, pageId: uploadPageId }, current: { icon, iconType }, short: true,
       onPick: (emoji) => pick(emoji, "emoji"),
-      onPickImage: (url) => pick(url, "image"),
       onPickCustomEmoji: (emoji) => pick(emoji.id, "custom_emoji"),
       onPickBuiltInIcon: (value) => pick(value, "icon"),
-      onRemove: () => pick("", "none"),
+      onRemove: icon ? () => pick("", "none") : undefined,
     }} />
   );
 }

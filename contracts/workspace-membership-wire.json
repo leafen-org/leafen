@@ -4,11 +4,13 @@
   "operations": [
     { "goName": "workspaceChangeProbe", "tsName": "changeProbe", "method": "POST", "path": "/workspaces/{workspaceId}/change-probe" },
     { "goName": "workspaceMemberList", "tsName": "listMembers", "method": "GET", "path": "/workspaces/{workspaceId}/members" },
+    { "goName": "workspaceMemberMembershipsRead", "tsName": "readMemberMemberships", "method": "GET", "path": "/workspaces/{workspaceId}/members/{userId}/memberships" },
     { "goName": "workspaceGuestList", "tsName": "listGuests", "method": "GET", "path": "/workspaces/{workspaceId}/guests" },
     { "goName": "workspaceMemberCandidateList", "tsName": "listMemberCandidates", "method": "GET", "path": "/workspaces/{workspaceId}/member-candidates" },
     { "goName": "workspaceGuestPagesList", "tsName": "listGuestPages", "method": "GET", "path": "/workspaces/{workspaceId}/guests/pages" },
     { "goName": "workspaceGuestRemove", "tsName": "removeGuests", "method": "POST", "path": "/workspaces/{workspaceId}/guests/remove" },
     { "goName": "workspaceMemberAdd", "tsName": "addMemberByEmail", "method": "POST", "path": "/workspaces/{workspaceId}/members" },
+    { "goName": "workspaceMemberInvitationList", "tsName": "listMemberInvitations", "method": "GET", "path": "/workspaces/{workspaceId}/invitations" },
     { "goName": "workspaceMemberInvitationCancel", "tsName": "cancelMemberInvitation", "method": "DELETE", "path": "/workspaces/{workspaceId}/invitations/{invitationId}" },
     { "goName": "workspaceOwnerTransferStart", "tsName": "startOwnerTransfer", "method": "POST", "path": "/workspaces/{workspaceId}/owner-transfer" },
     { "goName": "workspaceOwnerTransferRead", "tsName": "readOwnerTransfer", "method": "GET", "path": "/workspaces/{workspaceId}/owner-transfer/{jobId}" },
@@ -26,7 +28,8 @@
     { "goName": "workspacePageVisitsRemove", "tsName": "removePageVisits", "method": "POST", "path": "/workspaces/{workspaceId}/page-visits/remove" },
     { "goName": "workspaceRecentEditsRead", "tsName": "readRecentEdits", "method": "GET", "path": "/workspaces/{workspaceId}/recent-edits" },
     { "goName": "workspaceDocumentsList", "tsName": "listWorkspaceDocuments", "method": "GET", "path": "/workspaces/{workspaceId}/documents" },
-    { "goName": "workspaceDocumentCreate", "tsName": "createWorkspaceDocument", "method": "POST", "path": "/workspaces/{workspaceId}/documents" }
+    { "goName": "workspaceDocumentCreate", "tsName": "createWorkspaceDocument", "method": "POST", "path": "/workspaces/{workspaceId}/documents" },
+    { "goName": "serviceFileOpenersList", "tsName": "listServiceFileOpeners", "method": "GET", "path": "/file-openers" }
   ],
   "bounds": [
     { "goName": "maxBootstrapWorkspaces", "tsName": "bootstrapWorkspaces", "value": 100 },
@@ -36,15 +39,20 @@
     { "goName": "maxWorkspacePermissionIdentifierLength", "tsName": "permissionIdentifierLength", "value": 255 },
     { "goName": "maxWorkspaceMemberEmailLength", "tsName": "memberEmailLength", "value": 254 },
     { "goName": "workspaceMemberListDefaultPageSize", "tsName": "memberDirectoryDefaultPageSize", "value": 16 },
-    { "goName": "workspaceMemberListMaximumPageSize", "tsName": "memberDirectoryMaximumPageSize", "value": 32 },
+    { "goName": "workspaceMemberListMaximumPageSize", "tsName": "memberDirectoryMaximumPageSize", "value": 5000 },
     { "goName": "workspaceMemberListCursorBytes", "tsName": "memberDirectoryCursorBytes", "value": 2048 },
+    { "goName": "workspaceMemberListWindowSize", "tsName": "memberDirectoryWindowSize", "value": 100 },
+    { "goName": "workspaceMemberListQueryRunes", "tsName": "memberDirectoryQueryRunes", "value": 120 },
     { "goName": "maxWorkspaceGuestDirectoryGuests", "tsName": "guestDirectoryGuests", "value": 100 },
     { "goName": "maxWorkspaceGuestRemovals", "tsName": "guestRemovals", "value": 100 },
     { "goName": "workspaceGuestRemoveMaxBodyBytes", "tsName": "guestRemoveBodyBytes", "value": 65536 },
     { "goName": "maxWorkspaceMemberCandidates", "tsName": "memberCandidates", "value": 8 },
     { "goName": "maxWorkspaceMemberCandidateQueryRunes", "tsName": "memberCandidateQueryRunes", "value": 80 },
     { "goName": "maxWorkspaceMemberDirectoryMemberships", "tsName": "memberDirectoryMembershipsPerMember", "value": 20 },
-    { "goName": "maxWorkspaceMemberInvitations", "tsName": "memberInvitations", "value": 100 },
+    { "goName": "maxWorkspaceMemberMembershipsListed", "tsName": "memberMembershipsListed", "value": 1000 },
+    { "goName": "maxWorkspaceMemberInvitations", "tsName": "memberInvitations", "value": 1000 },
+    { "goName": "workspaceMemberInvitationWindowSize", "tsName": "memberInvitationWindowSize", "value": 100 },
+    { "goName": "maxWorkspaceNameInvitations", "tsName": "nameInvitations", "value": 100 },
     { "goName": "maxWorkspaceInvitationMessageRunes", "tsName": "invitationMessageCharacters", "value": 2000 },
     { "goName": "maxWorkspaceOwnerTransferRequestIDLength", "tsName": "ownerTransferRequestIdLength", "value": 255 },
     { "goName": "workspaceOwnerTransferMaxBodyBytes", "tsName": "ownerTransferBodyBytes", "value": 4096 },
@@ -297,7 +305,11 @@
         { "goName": "workspaceDocumentSlides", "tsName": "pptx", "value": "pptx" },
         { "goName": "workspaceDocumentPDF", "tsName": "pdf", "value": "pdf" },
         { "goName": "workspaceDocumentHWP", "tsName": "hwp", "value": "hwp" },
-        { "goName": "workspaceDocumentHWPX", "tsName": "hwpx", "value": "hwpx" }
+        { "goName": "workspaceDocumentHWPX", "tsName": "hwpx", "value": "hwpx" },
+        { "goName": "workspaceDocumentImage", "tsName": "image", "value": "image" },
+        { "goName": "workspaceDocumentVideo", "tsName": "video", "value": "video" },
+        { "goName": "workspaceDocumentAudio", "tsName": "audio", "value": "audio" },
+        { "goName": "workspaceDocumentOther", "tsName": "other", "value": "other" }
       ]
     },
     {
@@ -742,6 +754,17 @@
       ]
     },
     {
+      "goName": "workspaceMemberMembershipsResponse",
+      "tsName": "WorkspaceMemberMembershipsResponse",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "TeamspaceCount", "jsonName": "teamspaceCount", "goType": "int", "tsType": "number" },
+        { "goName": "Teamspaces", "jsonName": "teamspaces", "goType": "[]workspaceMemberTeamspace", "tsType": "WorkspaceMemberTeamspace[]" },
+        { "goName": "GroupCount", "jsonName": "groupCount", "goType": "int", "tsType": "number" },
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]workspaceMemberGroup", "tsType": "WorkspaceMemberGroup[]" }
+      ]
+    },
+    {
       "goName": "workspaceMemberTeamspace",
       "tsName": "WorkspaceMemberTeamspace",
       "fields": [
@@ -772,6 +795,7 @@
         { "goName": "SignupToken", "jsonName": "signupToken", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "MailFailed", "jsonName": "mailFailed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "MailWaitsUntil", "jsonName": "mailWaitsUntil", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "Restricted", "jsonName": "restricted", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
@@ -785,8 +809,13 @@
         { "goName": "CurrentMember", "jsonName": "currentMember", "goType": "workspaceMemberDirectoryItem", "tsType": "WorkspaceMemberDirectoryItem" },
         { "goName": "Members", "jsonName": "members", "goType": "[]workspaceMemberDirectoryItem", "tsType": "WorkspaceMemberDirectoryItem[]" },
         { "goName": "Invitations", "jsonName": "invitations", "goType": "[]workspaceMemberInvitation", "tsType": "WorkspaceMemberInvitation[]" },
+        { "goName": "InvitationCount", "jsonName": "invitationCount", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "InvitationsNext", "jsonName": "invitationsNext", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
-        {"goName": "MemberRequests", "jsonName": "memberRequests", "goType": "bool", "tsType": "boolean", "optional": true}
+        {"goName": "MemberRequests", "jsonName": "memberRequests", "goType": "bool", "tsType": "boolean", "optional": true},
+        {"goName": "PeopleCount", "jsonName": "peopleCount", "goType": "*int", "tsType": "number", "optional": true},
+        {"goName": "OwnerCount", "jsonName": "ownerCount", "goType": "*int", "tsType": "number", "optional": true},
+        {"goName": "ListedCount", "jsonName": "listedCount", "goType": "*int", "tsType": "number", "optional": true}
       ]
     },
     {
@@ -886,7 +915,19 @@
         { "goName": "Accepted", "jsonName": "accepted", "goType": "bool", "tsType": "boolean" },
         { "goName": "Invited", "jsonName": "invited", "goType": "bool", "tsType": "boolean", "optional": true, "keepsZero": true },
         { "goName": "InviteEmail", "jsonName": "inviteEmail", "goType": "bool", "tsType": "boolean", "optional": true, "keepsZero": true },
-        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SignupToken", "jsonName": "signupToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "MailWaitsUntil", "jsonName": "mailWaitsUntil", "goType": "int64", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "workspaceMemberInvitationListResponse",
+      "tsName": "WorkspaceMemberInvitationListResponse",
+      "fields": [
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" },
+        { "goName": "Invitations", "jsonName": "invitations", "goType": "[]workspaceMemberInvitation", "tsType": "WorkspaceMemberInvitation[]" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -1159,7 +1200,7 @@
         { "goName": "PageIconType", "jsonName": "pageIconType", "goType": "string", "tsType": "string" },
         { "goName": "ContainerPageID", "jsonName": "containerPageId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PropertyID", "jsonName": "propertyId", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Partial", "jsonName": "partial", "goType": "string", "tsType": "\"length\" | \"size\"", "optional": true }
+        { "goName": "Partial", "jsonName": "partial", "goType": "string", "tsType": "\"length\" | \"size\" | \"unread\"", "optional": true }
       ]
     },
     {
@@ -1185,7 +1226,8 @@
       "tsName": "WorkspaceDocumentCreateInput",
       "fields": [
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
-        { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string" },
+        { "goName": "InstallID", "jsonName": "installId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Opener", "jsonName": "opener", "goType": "string", "tsType": "string" },
         { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
@@ -1198,6 +1240,36 @@
       "tsName": "WorkspaceDocumentCreated",
       "fields": [
         { "goName": "Document", "jsonName": "document", "goType": "workspaceDocumentWire", "tsType": "WorkspaceDocument" }
+      ]
+    },
+    {
+      "goName": "serviceFileOpenersWire",
+      "tsName": "ServiceFileOpeners",
+      "fields": [
+        { "goName": "Openers", "jsonName": "openers", "goType": "[]serviceFileOpenerWire", "tsType": "ServiceFileOpener[]" }
+      ]
+    },
+    {
+      "goName": "serviceFileOpenerWire",
+      "tsName": "ServiceFileOpener",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" },
+        { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "Types", "jsonName": "types", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Edit", "jsonName": "edit", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "NewFiles", "jsonName": "newFiles", "goType": "[]serviceNewFileWire", "tsType": "ServiceNewFile[]", "optional": true },
+        { "goName": "Screen", "jsonName": "screen", "goType": "string", "tsType": "string" },
+        { "goName": "Alpha", "jsonName": "alpha", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "serviceNewFileWire",
+      "tsName": "ServiceNewFile",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" }
       ]
     }
   ]

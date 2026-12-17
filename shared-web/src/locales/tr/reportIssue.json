@@ -1,0 +1,7 @@
+{
+  "title": "Bir sorun oluştu.",
+  "detail": "Tekrar deneyin. Sorun devam ederse aşağıdaki referans numarasıyla bildirin.",
+  "reference": "Hata referansı: {{reference}}",
+  "retry": "Tekrar dene",
+  "report": "Sorun bildir"
+}

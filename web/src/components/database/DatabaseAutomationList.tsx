@@ -26,6 +26,8 @@ import styles from "./DatabaseAutomationList.module.css";
 
 // A moment over a card before its name and sentence show beside it.
 const TIP_DELAY_MS = 500;
+// A card tip stands 6px from its card.
+const CARD_TIP_GAP = 6;
 
 /**
  * The automations a desktop's "⚡" opens: the list's panel, or for a reader
@@ -272,11 +274,18 @@ function AutomationCardMenu({ automation, name, trigger, invalid, onClose, onTog
   );
 }
 
-/** A card's name and sentence in a dark tip at its left, its top level with the card's. */
+/**
+ * A card's name and sentence in a dark tip at its left, its top level with the card's; where neither side of the card
+ * holds it whole (a window about as narrow as the panel), under the card's middle instead, as a narrow menu's row
+ * tips go, over the panel and never under it or cut at the window's edge.
+ */
 function AutomationCardTip({ rect, name, summary }: { rect: DOMRect; name: string; summary: string }) {
   const ref = useRef<HTMLDivElement>(null);
   // Only shown, not a layer of its own: Escape still closes the panel.
-  const place = usePopoverPlacement(ref, (size, viewport) => placeBeside(rect, size, viewport, { prefer: "left", gap: 6 }), [rect], undefined, false);
+  const place = usePopoverPlacement(ref, (size, viewport) => Math.max(rect.left - POPOVER_MARGIN, viewport.width - POPOVER_MARGIN - rect.right)
+    < size.width + CARD_TIP_GAP
+    ? { anchor: rect, placement: "bottom" as const, gap: CARD_TIP_GAP, options: {} }
+    : placeBeside(rect, size, viewport, { prefer: "left", gap: CARD_TIP_GAP }), [rect], undefined, false);
   return createPortal(
     <div ref={ref} className={styles.tip} style={popoverPlacementStyle(place)} role="tooltip" data-desktop-automation-tip>
       <span>{name}</span>

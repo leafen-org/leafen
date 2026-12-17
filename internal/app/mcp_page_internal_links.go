@@ -47,7 +47,8 @@ func mcpInternalPageID(address string, known func(id string) (bool, error)) (str
 	return pageID, blockID, err
 }
 
-// mcpInternalPagePart is an address's last part after /p/ or /pages/, or ""
+// mcpInternalPagePart is an address's last part after /p/ or /pages/
+// (pagesPageAt: no word of the pages), or ""
 // for none, a UUID's digits in it in either case, and the block its anchor
 // names. An ID holds letters, digits, - and _ alone; a path with any other
 // character after them names no page, as Notion's MCP reads its own
@@ -61,18 +62,16 @@ func mcpInternalPagePart(address string) (string, string) {
 		return "", ""
 	}
 	path := strings.TrimSuffix(parsed.Path, "/")
-	for _, prefix := range []string{"/pages/", "/p/"} {
-		if id, named := strings.CutPrefix(path, prefix); named && id != "" && !strings.Contains(id, "/") {
-			if lower := strings.ToLower(id); notionLinkedUUIDPattern.MatchString(lower) {
-				id = lower
-			} else if notionLinkedIDPattern.MatchString(lower) {
-				id = id[:len(id)-32] + lower[len(id)-32:]
-			}
-			if !workspaceImportReferenceIDPattern.MatchString(id) && !pageLinkDigitsPattern.MatchString(id) {
-				return "", ""
-			}
-			return id, mcpLinkedBlockID(parsed.Fragment)
+	if id, named := pagesPageAt(path); named && id != "" && !strings.Contains(id, "/") {
+		if lower := strings.ToLower(id); notionLinkedUUIDPattern.MatchString(lower) {
+			id = lower
+		} else if notionLinkedIDPattern.MatchString(lower) {
+			id = id[:len(id)-32] + lower[len(id)-32:]
 		}
+		if !workspaceImportReferenceIDPattern.MatchString(id) && !pageLinkDigitsPattern.MatchString(id) {
+			return "", ""
+		}
+		return id, mcpLinkedBlockID(parsed.Fragment)
 	}
 	return "", ""
 }
@@ -202,7 +201,7 @@ func mcpCreatedBodyInput(
 	prepare = notionCreatedBodyEmptyCodeInput(prepare)
 	return func(app core.App, current pageAuthorization, doc *crdt.Doc, input graphMutationInput) (graphMutationInput, error) {
 		readable := mcpLinkTargetReadable(app, authority, current.Workspace.OwnerID, current.Workspace.WorkspaceID)
-		if err := mentionMCPInternalLinks(app, readable, mcpSitePages(authority), input.Operations, input.TextUpdates, preserve); err != nil {
+		if err := mentionMCPInternalLinks(app, readable, mcpSitePages(authority).knowingHere(app), input.Operations, input.TextUpdates, preserve); err != nil {
 			return graphMutationInput{}, err
 		}
 		return prepare(app, current, doc, input)

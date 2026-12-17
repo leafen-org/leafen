@@ -1,13 +1,13 @@
-// The server accounts this client knows, however many, each with
-// every workspace and app its list names: the active one's, kept
-// up to date while it is signed in, and the others it has opened or added,
-// each with what the workspace menu shows of it and where it was last. It
-// lives in the page's own storage and holds no server's sign-in; a page a
-// server serves keeps another server's list key here, which reads only the
-// person's workspace and app list there (lib/switcherLists.ts). The
+// The server accounts this client knows, however many, each with every
+// workspace and app its list names: the active one's, kept up to date while
+// signed in, and the others it has opened or added, each with what the
+// workspace menu shows of it and where it was last. It lives in the page's
+// own storage — the packaged app keeps the other servers in its secret
+// storage as well (lib/keptProfileList.ts) — and holds no server's sign-in;
+// a page a server serves keeps another server's list key here, which reads
+// only the workspace and app list there (lib/switcherLists.ts). The
 // workspace a profile opens on is not kept here: the page it was last at
-// names it, and where none does, the one this browser remembers for the
-// person on that server (lib/landingWorkspace.ts).
+// names it, else the one this browser remembers (lib/landingWorkspace.ts).
 
 import { serverProfileId } from "./serverProfileId";
 
@@ -17,8 +17,6 @@ export const LOCAL_PROFILE_ID = "local";
 
 const REGISTRY_KEY = "leafen:v2:profiles";
 const ACTIVE_KEY = "leafen:v2:active-profile";
-const OPEN_WORKSPACE_KEY = "leafen:v2:open-workspace";
-const CREATE_WORKSPACE_KEY = "leafen:v2:create-workspace";
 
 const MAX_TEXT = 200;
 const MAX_PATH = 512;
@@ -68,7 +66,7 @@ export type ServerProfile = {
 
 type ProfileStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-function pageStorage(): ProfileStorage | null {
+export function pageStorage(): ProfileStorage | null {
   try {
     return globalThis.localStorage ?? null;
   } catch {
@@ -119,7 +117,7 @@ export function appOf(value: unknown): ProfileApp | null {
   return { slug, name };
 }
 
-function profileOf(value: unknown): ServerProfile | null {
+export function profileOf(value: unknown): ServerProfile | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;
   const id = item.id === LOCAL_PROFILE_ID ? LOCAL_PROFILE_ID : serverProfileId(text(item.id));
@@ -186,7 +184,7 @@ export function subscribeProfiles(listener: () => void): () => void {
   return () => { profileListeners.delete(listener); };
 }
 
-function saveProfiles(profiles: ServerProfile[], store: ProfileStorage | null): void {
+export function saveProfiles(profiles: ServerProfile[], store: ProfileStorage | null): void {
   try {
     store?.setItem(REGISTRY_KEY, JSON.stringify(profiles));
   } catch {
@@ -444,55 +442,4 @@ export function activeProfileId(store = pageStorage()): string {
 /** Opens a profile from now on: the one opened last. */
 export function setActiveProfileId(id: string, store = pageStorage()): void {
   storeActiveProfileId(id, store);
-}
-
-/** The workspace a switch asked to open, once: the next start takes it. */
-export function requestWorkspaceOpen(workspaceId: string, store = pageStorage()): void {
-  try {
-    if (workspaceId) store?.setItem(OPEN_WORKSPACE_KEY, workspaceId.slice(0, MAX_TEXT));
-  } catch {
-    // The client opens where it would.
-  }
-}
-
-/** Another account's "+ New workspace": its page opens the new workspace window as it starts. */
-export function requestWorkspaceCreate(store = pageStorage()): void {
-  try {
-    store?.setItem(CREATE_WORKSPACE_KEY, "1");
-  } catch {
-    // The page opens as it would.
-  }
-}
-
-export function takeWorkspaceCreateRequest(store = pageStorage()): boolean {
-  try {
-    const asked = store?.getItem(CREATE_WORKSPACE_KEY) === "1";
-    store?.removeItem(CREATE_WORKSPACE_KEY);
-    return asked;
-  } catch {
-    return false;
-  }
-}
-
-/** Whether the new workspace window is asked for, still waiting for the start that takes it. */
-export function workspaceCreateAsked(store = pageStorage()): boolean {
-  try { return store?.getItem(CREATE_WORKSPACE_KEY) === "1"; } catch { return false; }
-}
-
-export function peekWorkspaceOpenRequest(store = pageStorage()): string {
-  try {
-    return store?.getItem(OPEN_WORKSPACE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function takeWorkspaceOpenRequest(store = pageStorage()): string {
-  try {
-    const requested = store?.getItem(OPEN_WORKSPACE_KEY) ?? "";
-    store?.removeItem(OPEN_WORKSPACE_KEY);
-    return requested;
-  } catch {
-    return "";
-  }
 }

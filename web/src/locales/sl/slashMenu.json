@@ -15,7 +15,8 @@
     "Actions": "Dejanja",
     "TextColor": "Barva besedila",
     "BackgroundColor": "Barva ozadja",
-    "Apps": "Aplikacije"
+    "Apps": "Aplikacije",
+    "Plugins": "Vtičniki za strani"
   },
   "itemStatus": "{{label}}, {{position}} od {{total}}. Za vstavitev pritisnite Enter.",
   "listStatus_one": "Na voljo je {{count}} blokovni ukaz.",
@@ -29,7 +30,10 @@
   "suggested": "Predlagano",
   "newMark": "Novo",
   "appMark": "Aplikacija · {{app}}",
+  "pluginMark": "Vtičnik strani · {{app}}",
   "appBlockDescription": "Blok, ki ga aplikacija {{app}} prikaže v svojem okvirju.",
+  "pluginBlockDescription": "Blok, ki ga vtičnik {{app}} prikaže v svojem okvirju.",
   "appActionDescription": "Tukaj izvede dejanje aplikacije {{app}}.",
+  "pluginActionDescription": "Tukaj izvede dejanje aplikacije {{app}}.",
   "betaMark": "Beta"
 }

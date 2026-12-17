@@ -108,7 +108,7 @@ func claimUnprovenAddress(app core.App, user *core.Record, email, name string) e
 // freeAddressForMailedInvitation makes way for the address an email
 // invitation names, for the account takerID ("" for one about to be made),
 // when its link came in the server's mail (mailed).
-func freeAddressForMailedInvitation(app core.App, token, email, takerID string, mailed bool) error {
+func freeAddressForMailedInvitation(app core.App, token, email, takerID string, mailed bool, asked serviceInvitationsAsked) error {
 	email = normalizePageShareEmail(email)
 	holderID, proven, err := accountEmailHolder(app, email)
 	if err != nil || holderID == "" || holderID == takerID {
@@ -118,7 +118,7 @@ func freeAddressForMailedInvitation(app core.App, token, email, takerID string, 
 		return errRegistrationAccountExists
 	}
 	// Only a waiting invitation of this address proves it.
-	if admission, err := resolveSignupAdmission(app, token, email, time.Now()); errors.Is(err, errSignupInvitationInvalid) || (err == nil && !admission.ProvesEmail) {
+	if admission, err := resolveSignupAdmission(app, token, email, time.Now(), asked); errors.Is(err, errSignupInvitationInvalid) || (err == nil && !admission.ProvesEmail) {
 		return errRegistrationAccountExists
 	} else if err != nil {
 		return err

@@ -107,7 +107,7 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
   // An app's own account among the editors reads "〈앱〉 (앱)" with an app's face, as in the page's history.
   const person = (key: string, userId: string, displayName: string | null, at: string, app = false) => (
     <li key={key}>
-      <PersonAvatar className={styles.avatar} userId={userId} name={name(displayName)} size={20} bot={app || undefined} />
+      <span className={styles.face}><PersonAvatar userId={userId} name={name(displayName)} size={18} bot={app || undefined} /></span>
       <span className={styles.personName}>{app && displayName ? t("updatesPanel:versions.byApp", { name: displayName }) : name(displayName)}</span>
       <time className={styles.personAgo} dateTime={at} title={displayDateTime(at, locale)}>{ago(at, locale)}</time>
     </li>

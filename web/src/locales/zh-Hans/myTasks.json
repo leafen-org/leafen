@@ -23,6 +23,7 @@
   "loading": "正在加载任务…",
   "failed": "无法加载任务。",
   "tryAgain": "再试一次",
+  "viewsFailed": "无法加载你保存的视图。这是默认视图。",
   "couldntSave": "无法保存。",
   "orderFull": "此视图无法再容纳更多手动放置的任务，因此未保存此位置。",
   "couldntCreate": "无法创建任务",

@@ -16,19 +16,23 @@
   }
 }
 
+/* With less motion asked for, the bar only breathes. Its steps stand outside
+   the media query (shipped-bundle-rules.mjs): inside it, Safari worked out
+   the whole page's style again from the sheet they ship in each time any
+   window-width query there turned as a window was resized. */
+@keyframes workspace-upload-preparing-reduced {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .track[data-upload-progress-state="indeterminate"] > span {
     animation: workspace-upload-preparing-reduced 1.4s ease-in-out infinite;
-  }
-
-  @keyframes workspace-upload-preparing-reduced {
-    0%,
-    100% {
-      opacity: 0.45;
-    }
-
-    50% {
-      opacity: 1;
-    }
   }
 }

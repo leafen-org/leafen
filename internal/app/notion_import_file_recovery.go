@@ -114,17 +114,25 @@ func (r *durableJobRunner) retryNotionImportFileOutcome(event *core.RequestEvent
 	case "connection-error":
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotionImportFileCopyRequired, "Couldn't read the Notion connection.", readErr)
 	}
+	// Notion and the file come in their own time; kept after them is the one file.
+	giveTurnsBack(event.Request)
 	client := r.notionProviderClient(payload.ConnectionID, token)
 	// An icon, cover or files value is read again from the page, database or
 	// row that owns it.
 	if notionImportOwnedFileSource(sourceID) {
 		return r.retryNotionImportOwnedFile(event, user.Id, job, payload, task, client)
 	}
-	block, providerErr := client.block(event.Request.Context(), sourceID)
+	client, asking, cancel := client.awaited(event.Request.Context(), notionProviderAwaitedMost)
+	defer cancel()
+	started := time.Now()
+	block, providerErr := client.block(asking, sourceID)
 	if err := authorizeNotionImportPublication(event.App, user.Id, workspaceID); isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	} else if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotionImportFileCopyRequired, "Couldn't check the file recovery permission.", err)
+	}
+	if failed, answer := r.notionFileReadAgainFailure(event, payload.ConnectionID, started, providerErr); failed {
+		return answer
 	}
 	providerFile, fileBlock := notionProviderBlockFile(block)
 	if providerErr != nil || block.ID != sourceID || notionImportFileKind(block) != task.Kind || !fileBlock || providerFile.Type != "file" {
@@ -148,6 +156,23 @@ func (r *durableJobRunner) retryNotionImportFileOutcome(event *core.RequestEvent
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotionImportFileCopyRequired, "Couldn't recover the file.", err)
 	}
 	return event.JSON(http.StatusOK, outcome)
+}
+
+// notionFileReadAgainFailure answers Notion failing for the whole connection
+// while a file a person copies again was read from it, as the connection's
+// screens say it, and says whether it did; what Notion won't give of the one
+// block, page, database or row is the file's own. Notion not answering in the
+// time the person's press has (awaited) is the connection's too: taken as the
+// file's, each file after it would wait as long again.
+func (r *durableJobRunner) notionFileReadAgainFailure(
+	event *core.RequestEvent, connectionID string, started time.Time, err error,
+) (bool, error) {
+	err = notionProviderTimedOut(event.Request.Context(), err)
+	if !notionProviderConnectionFailure(err) {
+		return false, nil
+	}
+	return true, notionProviderAPIError(event, err, notionImportSavedTokenRejected,
+		r.notionProviderAdmission.askedToWaitSince(connectionID, started))
 }
 
 func decodeNotionImportPayload(raw string, payload *notionImportJobPayload) error {

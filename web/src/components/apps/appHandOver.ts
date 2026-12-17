@@ -2,7 +2,7 @@ import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { printSvgPages, svgPrintPages } from "@/lib/printSvgPages";
 import { appBridgeRefusal } from "./appFrameBridge";
-import { pressedInFrame } from "./appFramePress";
+import { pageUsed, pressedInFrame } from "./appFramePress";
 
 // What an app's frame hands Leafen to give the person, as its sandbox lets
 // it open no print dialog and download nothing (docs/apps.md): pages it drew
@@ -20,7 +20,7 @@ const APP_DOWNLOAD_MAX_BYTES = 96 * 1024 * 1024;
 export async function printAppPages(params: Record<string, unknown>, ended: AbortSignal, frame?: HTMLIFrameElement | null) {
   const pages = svgPrintPages(params.pages);
   if (!pages) throw appBridgeRefusal("invalidCall");
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) throw appBridgeRefusal("needsClick");
+  if (!(await pageUsed())) throw appBridgeRefusal("needsClick");
   focusFrameAfterPrint(frame, ended);
   await printSvgPages(pages, plainName(params.title), ended);
   return null;
@@ -68,7 +68,7 @@ export async function downloadAppFile(params: Record<string, unknown>, frame: HT
   if (!(bytes instanceof ArrayBuffer) || bytes.byteLength > APP_DOWNLOAD_MAX_BYTES) throw appBridgeRefusal("invalidCall");
   const name = plainName(params.name);
   if (!name) throw appBridgeRefusal("invalidCall");
-  if (navigator.userActivation && !pressedInFrame(frame)) throw appBridgeRefusal("needsClick");
+  if (navigator.userActivation && !(await pressedInFrame(frame))) throw appBridgeRefusal("needsClick");
   const type = typeof params.contentType === "string" && /^[\w.+-]+\/[\w.+-]+$/u.test(params.contentType) ? params.contentType : "application/octet-stream";
   const result = await triggerBrowserFileDownload(new Blob([bytes], { type }), name, { revokeAfterMs: 60_000 });
   if (result === "failed") throw new Error("download_failed: The file wasn't saved.");

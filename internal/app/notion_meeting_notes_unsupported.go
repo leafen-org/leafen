@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -53,7 +54,7 @@ func serveUnsupportedNotionMeetingNotesQuery(event *core.RequestEvent) error {
 // Notion's query among them, and answers unsupported_feature.
 func registerUnsupportedNotionMeetingNotesMCPTool(server *mcp.Server) {
 	addUnsupportedNotionMCPTool(server, notionMeetingNotesMCPToolName,
-		"Not in Leafen (no meeting notes service).", func() (string, error) {
+		"Not in Leafen (no meeting notes service).", func(context.Context) (string, error) {
 			return notionMeetingNotesUnsupportedJSON, nil
 		})
 }

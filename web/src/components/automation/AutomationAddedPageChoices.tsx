@@ -41,7 +41,7 @@ export function AutomationAddedPageOptions({ pages, query, chosen, databaseTitle
   if (needle && !words.toLowerCase().includes(needle)) return null;
   return <>{pages.map((page) => <button key={page.actionId} type="button" role="option" aria-selected={chosen === page.actionId}
     className={menuStyles.targetOption} data-automation-added-page={page.step} data-lit={lit === page.actionId || undefined}
-    onPointerEnter={onLight ? () => onLight(page) : undefined} onClick={() => onPick(page)}>
+    onPointerMove={onLight ? () => onLight(page) : undefined} onClick={() => onPick(page)}>
     <span className={menuStyles.targetMark}><AutomationStepMark step={page.step} /></span>
     <span>
       <span className={menuStyles.targetTitle}>{words}</span>

@@ -63,7 +63,7 @@ func moveMCPPagesIntoDataSource(
 		WorkspaceID: container.Workspace.WorkspaceID,
 	}, permissionWorkspaceWrite)
 	if err != nil || workspace.WorkspaceID != container.Workspace.WorkspaceID {
-		return nil, notionMCPMovePagesOutput{}, mcpDenied("that data source is outside the workspaces this connection was given, or this account can't change it")
+		return nil, notionMCPMovePagesOutput{}, mcpRefusedUnlessStorage(mcpDenied("that data source is outside the workspaces this connection was given, or this account can't change it"), err)
 	}
 	seed := mcpCallSeed()
 	titles := make([]string, len(pageIDs))

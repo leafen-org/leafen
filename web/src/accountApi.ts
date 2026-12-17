@@ -12,10 +12,13 @@ import type {
   AccountLanguagePreference,
   AccountLanguageState,
   AccountPasswordChangeInput,
+  AccountPasswordRemovalInput,
+  AccountPasswordSetInput,
   AccountPasswordState,
   AccountProfile,
   AccountProfileMutationInput,
   AccountProfileMutationResponse,
+  AccountReauthState,
   AuthAccepted,
   PasswordResetConfirmResult,
   AuthAppSignIn,
@@ -33,6 +36,7 @@ import type {
   AuthProviderList,
   AuthSession,
   LoginInput,
+  PasskeyCeremony,
   RegistrationVerification,
   SignupInvitation,
 } from "./authWire.generated";
@@ -58,8 +62,8 @@ export function createAccountApi() {
     signupInvitation: (token: string) => request<SignupInvitation>(
       "/auth/signup-invitation", { method: "POST", body: JSON.stringify({ token }) },
     ),
-    // An email invitation the signed-in account holds the address of (components/auth/takeSignupInvitation.ts).
-    takeSignupInvitation: (session: Session, token: string) => request<{ workspaceId: string; pageId?: string }>(
+    // An email invitation the signed-in account holds the address of, or a service's own (components/auth/takeSignupInvitation.ts).
+    takeSignupInvitation: (session: Session, token: string) => request<{ workspaceId: string; pageId?: string; place?: string }>(
       "/auth/invitation/take", { method: "POST", body: JSON.stringify({ token }) }, session,
     ),
     createAccount: (email: string, password: string, name: string, invitation = "") =>
@@ -135,14 +139,25 @@ export function createAccountApi() {
       "/account/password", { method: "PUT", body: JSON.stringify(input) }, session,
     ),
     // A password for an account whose person knows none, and forgetting it (account_password.go).
-    setAccountPassword: (session: Session, input: AccountPasswordChangeInput) => request<void>(
+    setAccountPassword: (session: Session, input: AccountPasswordSetInput) => request<void>(
       "/account/password", { method: "POST", body: JSON.stringify(input) }, session,
     ),
-    forgetAccountPassword: (session: Session) => request<void>(
-      "/account/password", { method: "DELETE" }, session,
+    forgetAccountPassword: (session: Session, input: AccountPasswordRemovalInput) => request<void>(
+      "/account/password", { method: "DELETE", body: JSON.stringify(input) }, session,
+    ),
+    // What the account can prove it is its person with here, and a passkey's prompt to prove it for one action (the server's reauth.go).
+    readAccountReauth: (session: Session, signal?: AbortSignal) => request<AccountReauthState>(
+      "/account/reauth", { signal }, session,
+    ),
+    beginAccountReauthPasskey: (session: Session, action: string, signal?: AbortSignal) => request<PasskeyCeremony>(
+      "/account/reauth/passkey", { method: "POST", body: JSON.stringify({ action }), signal }, session,
     ),
     readAccountState: (session: Session, signal?: AbortSignal) => request<AccountPasswordState>(
       "/account/state", { signal }, session,
+    ),
+    // The release the server runs, which the desktop app compares with its own (lib/serverNewerThanApp.ts).
+    readServerRelease: (session: Session, signal?: AbortSignal) => request<{ release: string }>(
+      "/server-release", { signal }, session,
     ),
     readAccountDeletion: (session: Session, signal?: AbortSignal) => request<AccountDeletionPreview>(
       "/account/deletion", { signal }, session,

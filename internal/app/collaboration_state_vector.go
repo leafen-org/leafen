@@ -136,8 +136,8 @@ func readCollaborationStateVector(request *core.RequestEvent) error {
 	}
 	stateVector := []byte{0}
 	if err == nil {
-		err = withStoredTextSummary(request.App, room, func(stored *crdt.Snapshot) error {
-			stateVector = encodeYgoStateVector(stored.StateVector)
+		err = withStoredTextSummary(request.App, room, func(stored *storedTextHeld) error {
+			stateVector = encodeYgoStateVector(stored.stateVector())
 			return nil
 		})
 	}
@@ -171,16 +171,16 @@ func readCollaborationStateLacks(request *core.RequestEvent) error {
 			return apiError(request, http.StatusRequestEntityTooLarge, errorCodeInvalidInput, "The update is too large.")
 		}
 	}
-	lacks, invalid := false, false
+	lacks := false
 	if err == nil {
-		err = withStoredTextSummary(request.App, room, func(stored *crdt.Snapshot) error {
-			holds, containsErr := crdt.SnapshotContainsUpdateV1(stored, update)
-			lacks, invalid = !holds, containsErr != nil
+		asked, invalid := textHeldByUpdate(update)
+		if invalid != nil || len(update) == 0 {
+			return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, "The update is invalid.")
+		}
+		err = withStoredTextSummary(request.App, room, func(stored *storedTextHeld) error {
+			lacks = !stored.holds(asked)
 			return nil
 		})
-	}
-	if err == nil && invalid {
-		return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, "The update is invalid.")
 	}
 	if err != nil {
 		return apiErrorWithCause(

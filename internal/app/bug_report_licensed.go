@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/bugreport"
 )
 
 // A server that holds Leafen's commercial license (commercial_license.go)
@@ -13,15 +14,7 @@ import (
 // Company data never goes into a public issue: it goes by mail. A server
 // without a license that holds today hears nothing of this.
 
-type bugReportLicensedPath struct {
-	Number   string `json:"number"`
-	Licensee string `json:"licensee"`
-	// The address the license names for private reports, and a subject
-	// that carries the number.
-	Mail    string `json:"mail"`
-	Subject string `json:"subject"`
-	Note    string `json:"note"`
-}
+type bugReportLicensedPath = bugreport.Licensed
 
 // bugReportLicensed is the private path for a report, where the server's
 // license holds today; nil otherwise, or when it can't be read.

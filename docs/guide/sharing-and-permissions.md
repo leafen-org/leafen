@@ -94,8 +94,9 @@ A member of the workspace gets the page at once; it shows in their sidebar's
 **Shared** in your own sidebar once it is shared. Someone outside the
 workspace becomes a **guest**: an invitation is made for their email and sent
 by mail where the server sends mail. Their row says **Guest**; where no mail
-went ("No email sent"), **Copy invite link** on the row gives the link to pass
-on. Whoever opens it sees **You're invited**, types a name over the one filled
+went ("No email sent"), or it waits its turn past the server's limit on
+invitation mail ("Email goes around 3:20 PM"), **Copy invite link** on the row
+gives the link to pass on. Whoever opens it sees **You're invited**, types a name over the one filled
 in and chooses **Join**, then the language Leafen uses (one already chosen
 in that browser is kept without asking); the page opens, and
 their sidebar lists under **Shared** only the pages shared with them. A
@@ -140,7 +141,9 @@ Whether members may invite guests, and whether owners must approve, is set
 in Settings › **Requests** › **Controls**
 ([Workspaces and members](workspaces-and-members.md#requests)); a teamspace
 can turn guests off for its pages (**Disable guests**). Where a member may
-only ask, the menu offers **Ask an owner** instead.
+only ask, **Share** asks the owners instead in the same press ("Requested
+access for …"); the note written with the invite goes with the request, to
+the person invited once an owner approves.
 
 ## General access
 

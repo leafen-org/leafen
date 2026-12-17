@@ -5,13 +5,14 @@ import styles from "./RelationPropertyCreationDialog.module.css";
 /**
  * A new relation's head: its screen's name and "×". Listing the databases
  * again from "새 관계형" it has a "←" before the name, back to "새 관계형"
- * with the database chosen.
+ * with the database chosen; opened from the view settings' "새 속성", both of
+ * its screens have one, back to that screen's types.
  */
 export function RelationCreationHead({ title, busy, onBack, onCancel }: {
   title: string;
   busy: boolean;
   onBack?: () => void;
-  onCancel: () => void;
+  onCancel: (byKeys: boolean) => void;
 }) {
   const { t } = useTranslation(["propertyTypeConfig", "common"]);
   return (
@@ -23,7 +24,7 @@ export function RelationCreationHead({ title, busy, onBack, onCancel }: {
       ) : null}
       <strong>{title}</strong>
       <button type="button" className={styles.relationCreateClose} aria-label={t("propertyTypeConfig:cancelRelationCreation")}
-        disabled={busy} onClick={onCancel}>
+        disabled={busy} onClick={(event) => onCancel(event.detail === 0)}>
         <X size="tiny" aria-hidden="true" />
       </button>
     </div>

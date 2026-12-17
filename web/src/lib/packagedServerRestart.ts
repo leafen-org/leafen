@@ -1,12 +1,16 @@
-import { isPackagedClient } from "./packagedClient";
+import { serverOnThisComputer } from "./deviceFolder";
 
 /**
- * Whether this page can start its server again itself: the desktop and
- * phone apps run their server inside the app, which starts it again on the
- * same data when asked (a Leafen server elsewhere starts itself again).
+ * Whether this window can start the server it shows again itself: the
+ * desktop app's window on the app's own server, which runs inside the app and
+ * starts again on the same data when asked. A phone app runs no server, and a
+ * window on another server's profile shows one this app doesn't run — the
+ * app's own restarter would start the wrong server, or none: that server is
+ * asked to start again instead (it has the program it runs in do so), or its
+ * person starts it again.
  */
 export function canRestartPackagedServer(): boolean {
-  return isPackagedClient();
+  return serverOnThisComputer();
 }
 
 /** Starts the app's own server again and resolves once it answers again. */

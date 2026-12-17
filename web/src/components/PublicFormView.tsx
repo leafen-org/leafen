@@ -98,8 +98,8 @@ export function PublicFormView({
   const [confirmation, setConfirmation] = useState<FormSubmitResult["confirmation"] | null>(null);
   // A member's response opens as its row's page from "내 응답 보기".
   const [submittedRowId, setSubmittedRowId] = useState("");
-  // "이메일로 사본 받기" names the response by the request that sent it.
-  const [submittedRequestId, setSubmittedRequestId] = useState("");
+  // "이메일로 사본 받기" names the response by the request that sent it, an anonymous one with the ticket it got.
+  const [submittedAnswer, setSubmittedAnswer] = useState<{ requestId: string; copyTicket?: string } | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [referenceOptions, setReferenceOptions] = useState<Record<string, FormReferenceOption[] | undefined>>({});
   const [referenceAfter, setReferenceAfter] = useState<Record<string, string | null | undefined>>({});
@@ -310,7 +310,8 @@ export function PublicFormView({
       }, transportAuthorityRef.current);
       setConfirmation(result.confirmation);
       setSubmittedRowId(transportAuthorityRef.current === "member" ? result.rowId : "");
-      setSubmittedRequestId(transportAuthorityRef.current === "member" && definition.responseCopy ? requestIdRef.current : "");
+      setSubmittedAnswer(transportAuthorityRef.current === "member" && definition.responseCopy
+        ? { requestId: requestIdRef.current, copyTicket: result.copyTicket } : null);
       setCopyState("idle");
       requestIdRef.current = "";
     } catch (error) {
@@ -334,10 +335,10 @@ export function PublicFormView({
 
   // A copy sent says to which address in a passing toast too.
   async function copyResponse() {
-    if (!submittedRequestId || copyState === "sending") return;
+    if (!submittedAnswer || copyState === "sending") return;
     setCopyState("sending");
     try {
-      const sent = await service.copyResponse({ token, requestId: submittedRequestId });
+      const sent = await service.copyResponse({ token, ...submittedAnswer });
       setCopyState(sent ? "sent" : "failed");
       const address = service.respondent()?.email;
       if (sent && address) toast?.notify(t("formView:responseCopySentTo", { address }));
@@ -389,7 +390,7 @@ export function PublicFormView({
     shownProblems.reset();
     setSubmitError("");
     setSubmittedRowId("");
-    setSubmittedRequestId("");
+    setSubmittedAnswer(null);
     setCopyState("idle");
   }
 
@@ -408,7 +409,7 @@ export function PublicFormView({
           {/* Its buttons are those the form's "제출 화면" keeps on. */}
           {submittedRowId && confirmation.showViewResponse !== false ? <a className={styles.confirmationAction} href={pageHref(submittedRowId)} data-form-view-response>
             {t("formView:viewResponse")}</a> : null}
-          {submittedRequestId && confirmation.showResponseCopy !== false ? (
+          {submittedAnswer && confirmation.showResponseCopy !== false ? (
             <button type="button" className={styles.confirmationAction} data-form-response-copy
               disabled={copyState === "sending" || copyState === "sent"} onClick={() => void copyResponse()}>
               {/* A phone's says it shorter, "사본 보내기". */}

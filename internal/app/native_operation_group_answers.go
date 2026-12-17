@@ -68,7 +68,11 @@ func nativeOperationGroupMapWithTools(operations []nativeOperation, tools []nati
 			}
 		}
 		if !counted {
-			groups = append(groups, leafenMCPOperationGroup{Name: name, About: "Operations no group holds yet.", Count: 1})
+			about, serviceGroup := serviceAgentToolGroupAbout(name)
+			if !serviceGroup {
+				about = "Operations no group holds yet."
+			}
+			groups = append(groups, leafenMCPOperationGroup{Name: name, About: about, Count: 1})
 		}
 	}
 	return groups

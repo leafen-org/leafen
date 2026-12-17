@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -202,16 +203,11 @@ func logDiagnostic(
 	if cause != nil {
 		attributes = append(attributes, "causeClass", diagnosticCauseClass(cause))
 	}
-	if status >= http.StatusInternalServerError {
-		app.Logger().Error("leafen request failed", attributes...)
-		if !app.IsDev() {
-			productionDiagnosticLogger.Error("leafen request failed", attributes...)
-		}
-		return
-	}
-	app.Logger().Warn("leafen request failed", attributes...)
+	// At error what failed here, else lower (diagnostic_passed_on.go).
+	level := diagnosticAnswerLevel(status, code)
+	app.Logger().Log(context.Background(), level, "leafen request failed", attributes...)
 	if !app.IsDev() {
-		productionDiagnosticLogger.Warn("leafen request failed", attributes...)
+		productionDiagnosticLogger.Log(context.Background(), level, "leafen request failed", attributes...)
 	}
 }
 
@@ -346,6 +342,10 @@ func writeAPIErrorWithReference(
 		// An agent's request lacking what its operation needs is told so (api_error_missing.go).
 		status, code, message = apiErrorSaysMissing(event, status, code, message)
 	}
+	// An agent reads no header: its words say the wait (refusal_own_form.go).
+	if leafenMCPRequest(event.Request) {
+		message = refusalSaysWait(message, event.Response.Header().Get("Retry-After"))
+	}
 	logAPIDiagnostic(
 		event,
 		status,
@@ -360,6 +360,8 @@ func writeAPIErrorWithReference(
 	body := errorBody{Code: code, Message: message, Reference: reference}
 	body.Target, body.Fields = apiErrorDetails(event, status, code, message)
 	body.Reason, body.Cause = apiErrorBecauseSaid(event)
+	// A service that keeps an account names itself, with what it says (service_account_deletion.go).
+	body.Keeping = refusalKeeping(cause)
 	return event.JSON(status, errorResponse{Error: body})
 }
 

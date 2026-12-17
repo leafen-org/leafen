@@ -84,6 +84,8 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
   box-shadow: var(--name-field-ring-focus);
 }
 .card .error { margin: 4px 0 0; color: var(--danger); font-size: 12px; line-height: 16px; }
+/* What a field's person does who has no answer for it, under it. */
+.card .hint { margin: 8px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 16px; }
 .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 /* A confirmation's buttons stand 28px under what it asks for (an account's or a workspace's deletion). */
 .stack.confirmStack { margin-top: 28px; }

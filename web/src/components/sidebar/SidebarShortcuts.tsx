@@ -19,11 +19,13 @@ import { SidebarPagePicker } from "./SidebarPagePicker";
 import { SidebarShortcutAhead } from "./sidebarViewNewRow";
 import { sidebarItemName } from "./sidebarLayoutModel";
 import { styles } from "./sidebarStyles";
+import { SearchClearButton } from "@/components/PageActionSearch";
 import { SidebarChromeMenu } from "./SidebarChromeMenu";
 import { pageMapOf } from "@/lib/pageIndex";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { routeInfoFromPath, usePathname } from "@/lib/router";
 import { ownWords } from "@/lib/textDirection";
+import { lettersInOrder } from "@/lib/lettersInOrder";
 
 type Labels = (key: string, options?: Record<string, unknown>) => string;
 
@@ -278,9 +280,9 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
         icon: <ServerAppsIcon size="regular" aria-hidden="true" />, run: () => { setOpen(false); onAdd("app", app.slug, name); } };
     }),
   ];
-  // The menu's search finds a shortcut by name.
-  const needle = query.trim().toLocaleLowerCase();
-  const addChoices = needle ? allChoices.filter((choice) => choice.label.toLocaleLowerCase().includes(needle)) : allChoices;
+  // The menu's search finds a shortcut by its name's letters in order (lettersInOrder), spaces before and
+  // after them aside: "라리" finds 라이브러리.
+  const addChoices = allChoices.filter((choice) => lettersInOrder(choice.label, query.trim()));
   const menuRef = useRef<HTMLDivElement>(null), shadeRef = useRef<HTMLDivElement>(null);
   // Its shade is its own: a press outside a page list beside it closes it too (sidebarPickerBesideRow).
   const layer = useOverlayLayer(open, { kind: "menu", floats: false, ref: menuRef, onEscape: () => setOpen(false), inside: () => [addRef.current],
@@ -346,18 +348,22 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
             <input ref={searchRef} value={query} placeholder={t("searchShortcuts")} aria-label={t("searchShortcuts")}
               data-sidebar-shortcut-add-search {...picker.ownerProps} onKeyDown={picker.ownerProps.onKeyDown}
               onChange={(event) => setQuery(event.target.value)} />
+            <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} />
           </label>
-          {addChoices.length === 0 ? <p className={styles.customizeEmpty}>{t("noMatchingShortcuts")}</p> : null}
-          {addChoices.map((choice, index) => (
-            <Fragment key={choice.key}>
-              {choice.group !== addChoices[index - 1]?.group ? <div className={styles.shortcutMenuLabel}>{choice.group}</div> : null}
-              {choice.submenu ? <SidebarSubmenuRow row={choice} picker={picker} main={menuRef} /> : (
-                <NativeMenuItem state={picker.state} itemKey={choice.key} className={styles.sectionMenuItem} {...choice.data}>
-                  {({ labelProps }) => <>{choice.icon}<span {...labelProps} className={styles.sectionMenuLabel}>{choice.label}</span></>}
-                </NativeMenuItem>
-              )}
-            </Fragment>
-          ))}
+          {/* Only the list under the search scrolls (SidebarAddMenu.module.css). */}
+          <div className={styles.sectionAddList} role="presentation">
+            {addChoices.length === 0 ? <p className={styles.customizeEmpty}>{t("noMatchingShortcuts")}</p> : null}
+            {addChoices.map((choice, index) => (
+              <Fragment key={choice.key}>
+                {choice.group !== addChoices[index - 1]?.group ? <div className={styles.shortcutMenuLabel}>{choice.group}</div> : null}
+                {choice.submenu ? <SidebarSubmenuRow row={choice} picker={picker} main={menuRef} /> : (
+                  <NativeMenuItem state={picker.state} itemKey={choice.key} className={styles.sectionMenuItem} {...choice.data}>
+                    {({ labelProps }) => <>{choice.icon}<span {...labelProps} className={styles.sectionMenuLabel}>{choice.label}</span></>}
+                  </NativeMenuItem>
+                )}
+              </Fragment>
+            ))}
+          </div>
         </div>, document.body,
       ) : null}
     </div>

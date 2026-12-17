@@ -9,6 +9,7 @@ import type { SidebarLayoutShortcut, SidebarOpenMode } from "@/workspaceMembersh
 import { sidebarShortcutOpenMode } from "./sidebarLayoutModel";
 import { createSidebarViewRow, focusNewRowTitle, heldSidebarGraph, sidebarShortcutView } from "./sidebarViewNewRow";
 import { markFreshRow } from "@/components/database/freshRows";
+import { markDraftPage } from "@/components/page/draftPageLeaving";
 import { templateRowTakesTitleFocus } from "@/lib/templateRowFocus";
 
 export type SidebarShortcutActions = {
@@ -91,6 +92,8 @@ export async function openSidebarShortcut(shortcut: SidebarLayoutShortcut, actio
     const page = await (shortcut.pageId ? actions.createSubpage(shortcut.pageId) : actions.createRootPage(false)).catch(() => null);
     if (page) {
       requestPageTitleFocus(page.id);
+      // A private page it opens full goes as it is left with nothing in it (draftPageLeaving.ts).
+      if (!shortcut.pageId && sidebarShortcutOpenMode(shortcut) === "full") markDraftPage(page);
       openSidebarPageIn(page.id, sidebarShortcutOpenMode(shortcut), { ...actions, pages: [...actions.pages, page] });
     }
   });

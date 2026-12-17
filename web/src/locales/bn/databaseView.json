@@ -42,10 +42,10 @@
     "open_form": "ফর্ম খুলুন",
     "open_url": "URL খুলুন",
     "define_variables": "ভেরিয়েবল নির্ধারণ করুন",
-    "send_email": "ইমেল পাঠান",
+    "send_email": "মেল পাঠান",
     "send_webhook": "ওয়েবহুক পাঠান",
     "send_slack": "Slack-এ বিজ্ঞপ্তি পাঠান…",
-    "run_app_action": "অ্যাপ অ্যাকশন চালান"
+    "run_app_action": "প্লাগিন অ্যাকশন চালান"
   },
   "actionHeadings": {
     "open": "{{target}} খুলুন",
@@ -150,7 +150,7 @@
     "send_email": "ইমেল পাঠান",
     "send_webhook": "ওয়েবহুক পাঠান",
     "send_slack": "Slack বার্তা পাঠান",
-    "run_app_action": "অ্যাপ অ্যাকশন চালান",
+    "run_app_action": "প্লাগিন অ্যাকশন চালানো",
     "editThisPage": "এই পেজ সম্পাদনা করুন",
     "archivePages": "পেজ আর্কাইভ করুন",
     "setPageIcon": "পৃষ্ঠার আইকন সম্পাদনা করুন"
@@ -165,6 +165,10 @@
     "webhooks_off": "এই ওয়ার্কস্পেসের সেটিংসে অটোমেশনের ওয়েবহুক বন্ধ আছে। ওয়েবহুকগুলো চালু করুন, তারপর এটি আবার চালু করুন।",
     "email_off": "এই সার্ভার এখনও ইমেইল পাঠায় না। একজন অ্যাডমিন সার্ভার অ্যাডমিন → ইমেইল ডেলিভারিতে এর ইমেইল সেট আপ করেন, অথবা ইমেইল ধাপটি বাদ দিন; তারপর এটি আবার চালু করুন।",
     "unknown": "ত্রুটির কারণে এটি থেমে গেছে। পরীক্ষা করতে এটি খুলুন, তারপর আবার চালু করুন।"
+  },
+  "automationPausedReasonAt": {
+    "action": "অ্যাকশন {{number}} চালানো যাচ্ছে না। এটি ঠিক করুন, তারপর অটোমেশন আবার চালু করুন।",
+    "delivery": "কয়েকবার চেষ্টা করেও অ্যাকশন {{number}}-এর বিজ্ঞপ্তি, ইমেল বা ওয়েবহুক পাঠানো যায়নি। এটি কোথায় যাচ্ছে তা দেখে নিন, তারপর অটোমেশন আবার চালু করুন।"
   },
   "automationSaveFailed": "অটোমেশন সংরক্ষণ করা যায়নি",
   "automationTrigger": "ট্রিগার",
@@ -915,9 +919,9 @@
   "recipientMe": "আমি",
   "removeRecipient": "{{name}} সরান",
   "recipientsClear": "সবাইকে সরান",
-  "appForAction": "অ্যাকশন {{number}}-এর অ্যাপ",
-  "appActionForAction": "অ্যাকশন {{number}}-এর অ্যাপ অ্যাকশন",
-  "chooseApp": "অ্যাপ নির্বাচন করুন",
+  "appForAction": "{{number}} নম্বর অ্যাকশনের প্লাগিন",
+  "appActionForAction": "{{number}} নম্বর অ্যাকশনের জন্য প্লাগিন অ্যাকশন",
+  "chooseApp": "প্লাগিন বাছুন",
   "appActionExternal": "এই অ্যাকশন Leafen-এর বাইরের বিষয়গুলোতে প্রভাব ফেলতে পারে, যেমন ইমেইল পাঠানো।",
   "noCardPreview": "কোনোটিই না",
   "clearSelection": "নির্বাচন মুছুন",
@@ -1173,7 +1177,7 @@
     "open_url": "URL খুলুন",
     "send_slack": "Slack-এ বিজ্ঞপ্তি পাঠান…",
     "define_variables": "ভেরিয়েবল নির্ধারণ করুন",
-    "run_app_action": "অ্যাপ অ্যাকশন চালান"
+    "run_app_action": "প্লাগিন অ্যাকশন চালান"
   },
   "editPropertySentence": "{{property}}-কে {{value}}-এ সেট করুন",
   "editPropertyClearSentence": "{{property}} খালি করুন",

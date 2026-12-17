@@ -1,0 +1,202 @@
+/* Looking after the workspace, continued (after admin.css): its logs, and its
+   settings' tabs and lines. */
+
+/* The access logs: a day's heading, then a line for each device. */
+.m-access-logs h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.m-access-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-access-pages {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+/* Settings and permissions: its tabs, and its lines — a title and what it
+   does, `열기` on the right, what it is set to beneath while open. */
+.m-setting-tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 820px;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-setting-tabs button {
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--m-link);
+  font-weight: 700;
+}
+.m-setting-tabs button[aria-selected="true"] {
+  border-color: var(--m-line);
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  margin-bottom: -1px;
+}
+.m-setting-tabs .m-setting-tab-aside {
+  margin-left: auto;
+  color: var(--m-text);
+}
+.m-settings {
+  max-width: 820px;
+  padding: 0 20px;
+  border: 1px solid var(--m-line);
+  border-top: 0;
+  background: var(--m-raised);
+}
+.m-setting {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-setting:last-child {
+  border-bottom: 0;
+}
+.m-setting-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.m-setting h3 {
+  margin: 0 0 4px;
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+.m-setting h4 {
+  margin: 14px 0 6px;
+  color: var(--m-text-bright);
+  font-size: 13px;
+}
+.m-setting p {
+  margin: 0;
+}
+.m-setting-toggle {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+}
+.m-setting-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+}
+.m-setting-body textarea {
+  width: 100%;
+  min-height: 72px;
+}
+.m-setting-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-setting-choices label,
+.m-setting-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.m-setting-choices label > span {
+  display: flex;
+  flex-direction: column;
+}
+.m-setting-note {
+  font-size: 13px;
+}
+.m-setting-warn {
+  padding: 10px 14px;
+  border: 1px solid var(--m-line);
+  border-left: 4px solid var(--m-danger);
+  border-radius: 4px;
+}
+.m-setting-dnd,
+.m-setting-line,
+.m-setting-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.m-setting-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+}
+.m-setting-text {
+  padding: 20px 0;
+}
+.m-admin-url {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-setting-text h3 {
+  margin-top: 20px;
+}
+.m-setting-blocked {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.m-setting-blocked li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 420px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-setting-retention {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.m-setting-retention input[type="number"] {
+  width: 80px;
+}
+
+/* Deleting the workspace: what to know first, and the box that does it. */
+.m-delete-warning,
+.m-delete-card {
+  box-sizing: border-box;
+  max-width: 684px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-delete-warning {
+  border-left: 4px solid var(--m-danger);
+}
+.m-delete-warning p {
+  margin: 6px 0 0;
+}
+.m-delete-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.m-delete-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.m-delete-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}

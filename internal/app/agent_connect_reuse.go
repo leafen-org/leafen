@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // Before a connect command takes a key, it looks at the connections the
@@ -154,6 +156,7 @@ func claudeCodeSays(program, folder string, args ...string) (string, error) {
 	defer cancel()
 	command := exec.CommandContext(ctx, program, args...)
 	command.Dir = folder
+	commandline.NoConsoleWindow(command)
 	output, err := command.Output()
 	return string(output), err
 }

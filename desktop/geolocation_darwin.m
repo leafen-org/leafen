@@ -1,38 +1,37 @@
-//go:build darwin
+//go:build darwin && !ios
 
 #import <CoreLocation/CoreLocation.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
-#include <TargetConditionals.h>
 
 // ---- The device's location ----
 //
 // A page's navigator.geolocation asks the web view's delegate whether the
 // page may have the device's location, through WebKit's private delegate
-// calls (WKUIDelegatePrivate). On the Mac, WebKit takes a delegate with no
-// answer as a "no" and asks no one, and Wails' has none: a place's "현재 위치"
-// only said location was refused, macOS never asked, and Leafen was never
-// listed under Location Services (2026-12-04, macOS 27.2). On the iPhone,
-// WebKit with no answer asks iOS and then asks again itself, in English, as
-// a site named "localhost" — and a refusal there, or iOS's, held for the
-// page's life: turned on in Settings, the location stayed refused until the
-// app was started again (2026-12-10, iOS 27.0). And where it is allowed,
+// calls (WKUIDelegatePrivate). WebKit takes a delegate with no answer as a
+// "no" and asks no one, and Wails' has none: a place's "현재 위치" only said
+// location was refused, macOS never asked, and Leafen was never listed under
+// Location Services (2026-12-04, macOS 27.2). And where it is allowed,
 // WebKit on the Mac has no position of its own to give: an app gives it
 // through WebKit's geolocation provider (its C API) — given none, the page's
 // ask ran out of time (on the test app).
 //
 // So the app's own page (its wails: origin; never another) is answered by
-// Core Location, on both: the first ask has the system ask the person once,
-// with the app's NSLocationWhenInUseUsageDescription (in the person's
-// language, scripts/system-ask-words.mjs), and list Leafen under the
-// system's Location Services, where it is turned on or off later. WebKit's
-// own answer is always yes, once the system has an answer — WebKit keeps a
-// "no" for the page's life — and the provider decides each time a position
-// is asked for: allowed, the page has the position Core Location finds;
-// refused, or with Location Services off, it hears so in the words below
-// and says where to turn it on, and once turned on there the next ask has
-// it. The signed Mac app also needs the hardened runtime's location
-// entitlement (desktop/build/darwin/entitlements.plist).
+// Core Location: the first ask has the system ask the person once, with the
+// app's NSLocationWhenInUseUsageDescription (in the person's language,
+// scripts/system-ask-words.mjs), and list Leafen under the system's Location
+// Services, where it is turned on or off later. WebKit's own answer is
+// always yes, once the system has an answer — WebKit keeps a "no" for the
+// page's life — and the provider decides each time a position is asked for:
+// allowed, the page has the position Core Location finds; refused, or with
+// Location Services off, it hears so in the words below and says where to
+// turn it on, and once turned on there the next ask has it. The signed Mac
+// app also needs the hardened runtime's location entitlement
+// (desktop/build/darwin/entitlements.plist).
+//
+// The phone apps don't carry it: the App Store refuses an iPhone app that
+// calls WebKit's private API, so a phone app built from this package gives
+// its page the location with public calls of its own.
 
 // What the page hears when the system doesn't let the app have the location:
 // a position WebKit couldn't find, with these words, which the page reads as
@@ -116,14 +115,10 @@ static const LeafenWKGeolocationProviderV1 leafenProvider = {
 }
 
 // Whether the system lets the app have the location now: on the Mac
-// "always" is its only yes, on the iPhone while the app is in use too.
+// "always" is its only yes.
 - (BOOL)allowed {
 	if (![CLLocationManager locationServicesEnabled]) return NO;
-	CLAuthorizationStatus status = self.locator.authorizationStatus;
-#if TARGET_OS_IPHONE
-	if (status == kCLAuthorizationStatusAuthorizedWhenInUse) return YES;
-#endif
-	return status == kCLAuthorizationStatusAuthorizedAlways;
+	return self.locator.authorizationStatus == kCLAuthorizationStatusAuthorizedAlways;
 }
 
 // The process pool is WebKit's one context, whatever pool a view names; its
@@ -233,8 +228,8 @@ static void leafenAnswerAsk(WKWebView *webView, WKSecurityOrigin *origin, void (
 	[location whenAnswered:^{ decision(YES); }];
 }
 
-// WebKit's ask with the asking origin and frame (macOS 12 and iOS 15 and
-// later), answered as WebKit's permission decision: granted or denied —
+// WebKit's ask with the asking origin and frame (macOS 12 and later),
+// answered as WebKit's permission decision: granted or denied —
 // never "prompt", which would have WebKit ask itself.
 static void leafenLocationForOrigin(id delegate, SEL command, WKWebView *webView, WKSecurityOrigin *origin, id frame,
 		void (^decision)(WKPermissionDecision)) {

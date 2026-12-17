@@ -1,10 +1,13 @@
+//go:build !ios && !android
+
 package main
 
 import "errors"
 
 // FolderChooser asks for a folder with the system's dialog, as the backup
 // settings of the app's own server take one: that server runs on this
-// computer, so a folder here is one it can write.
+// computer, so a folder here is one it can write. A phone app runs no server
+// of its own, so it has none.
 type FolderChooser struct{}
 
 var errNoFolderDialog = errors.New("this device offers no folder dialog to the app")

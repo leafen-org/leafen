@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -51,15 +52,17 @@ func readOfflinePageMarks(request *core.RequestEvent) error {
 	decoder := json.NewDecoder(request.Request.Body)
 	decoder.DisallowUnknownFields()
 	var trailing any
-	if decoder.Decode(&input) != nil || !errors.Is(decoder.Decode(&trailing), io.EOF) ||
+	if err := decoder.Decode(&input); err != nil || !errors.Is(decoder.Decode(&trailing), io.EOF) ||
 		len(input.PageIDs) > maxOfflinePageMarks {
-		return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, "The pages are invalid.")
+		return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("The pages are invalid.",
+			firstNonempty(requestBodyProblem("list of pages", err), fmt.Sprintf("pageIds lists at most %d page IDs, with nothing after the list", maxOfflinePageMarks))))
 	}
 	marks := map[string]offlinePageMark{}
-	for _, raw := range input.PageIDs {
+	for index, raw := range input.PageIDs {
 		pageID := strings.TrimSpace(raw)
 		if pageID == "" || len(pageID) > maxWorkspacePermissionIdentifierLength {
-			return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, "The pages are invalid.")
+			return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("The pages are invalid.",
+				identifierFieldProblem(fmt.Sprintf("pageIds[%d]", index), pageID, maxWorkspacePermissionIdentifierLength, true)))
 		}
 		if _, seen := marks[pageID]; seen {
 			continue

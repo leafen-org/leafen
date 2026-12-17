@@ -1,11 +1,12 @@
 package app
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -48,24 +49,35 @@ type pageMutationResponse struct {
 func registerProductSchema(pb *pocketbase.PocketBase) {
 	registerPageStyleMetadataHooks(pb)
 	registerComposedTextHooks(pb)
+	registerStoredFilesDisk(pb)
 	registerPersonRenameHooks(pb)
+	registerServiceAccountChangeHooks(pb)
 	registerMigrationAnswerHandOver(pb)
 	registerSharedServerPort(pb)
 	pb.OnBootstrap().BindFunc(func(event *core.BootstrapEvent) error {
-		// PocketBase empties its temporary folder as it starts: not while a
-		// backup in another process writes there (data_folder_temp.go).
-		release, err := holdTempLease(pb.DataDir(), true)
+		// One process opens the data folder at a time (data_folder_temp.go).
+		release, err := takeDataOpeningTurn(pb.DataDir())
 		if err != nil {
 			return err
 		}
-		err = event.Next()
+		// A command leaves what waits for a server's start (server_start_work.go).
+		if err = leaveStartWork(pb); err == nil {
+			err = event.Next()
+			noteOpenedData(pb)
+		}
 		release()
 		if err != nil {
 			return err
 		}
 		dropAbandonedLeafenTemp(pb.DataDir())
-		if err := runProductMigrations(pb); err != nil {
+		// data.db first, then each service's file (data_files.go).
+		if err := upgradeDataFiles(pb); err != nil {
 			return err
+		}
+		// A reset's fresh data takes over what it keeps before anything
+		// else runs on it (server_reset_start.go).
+		if err := carryOverServerReset(pb); err != nil {
+			return fmt.Errorf("finishing the server's reset: %w", err)
 		}
 		// The deletion inventories name every table, and an index serves every
 		// foreign key: a development build breaking either stops here, a release
@@ -86,7 +98,7 @@ func registerProductRoutes(
 	event.Router.GET(apiRoot+"/bootstrap", bootstrapProduct)
 	event.Router.POST(apiRoot+"/workspaces", createWorkspace(ygo))
 	event.Router.POST(apiRoot+pageCreatePath, createPage(ygo)).
-		Bind(apis.BodyLimit(pageCreationMaxBodyBytes))
+		Bind(requestBodyLimit(pageCreationMaxBodyBytes))
 	event.Router.GET(apiRoot+"/pages/{id}", readPage)
 	event.Router.GET(apiRoot+"/pages/{id}/database-leftovers", readDatabasePageLeftovers)
 	registerPageLinkTargetRoutes(event)
@@ -94,26 +106,26 @@ func registerProductRoutes(
 	registerPageShareLinkedClosedRoutes(event)
 	event.Router.PATCH(apiRoot+"/pages/{id}", updatePage)
 	event.Router.POST(apiRoot+pageDuplicationStartPath, startPageDuplication).
-		Bind(apis.BodyLimit(pageDuplicationMaxBodyBytes))
+		Bind(requestBodyLimit(pageDuplicationMaxBodyBytes))
 	event.Router.GET(apiRoot+pageDuplicationReadPath, readPageDuplication)
 	registerPublicPageDuplicateRoutes(event)
 	event.Router.POST(apiRoot+pageWorkspaceMoveStartPath, startPageWorkspaceMove).
-		Bind(apis.BodyLimit(pageWorkspaceMoveMaxBodyBytes))
+		Bind(requestBodyLimit(pageWorkspaceMoveMaxBodyBytes))
 	event.Router.GET(apiRoot+pageWorkspaceMoveReadPath, readPageWorkspaceMove)
 	event.Router.POST(apiRoot+blockMoveStartPath, startBlockMove).Bind(blockMoveBodyLimit())
 	event.Router.GET(apiRoot+blockMoveReadPath, readBlockMove)
 	registerBlockMovePartRoutes(event)
 	event.Router.POST(apiRoot+wikiMutationStartPath, startWikiMutation).
-		Bind(apis.BodyLimit(wikiMutationMaxBodyBytes))
+		Bind(requestBodyLimit(wikiMutationMaxBodyBytes))
 	event.Router.GET(apiRoot+wikiMutationReadPath, readWikiMutation)
 	registerPageVerificationRoutes(event)
 	// Generated pagePermanentDeletePath is "/pages/{id}/permanent-delete".
 	event.Router.POST(
 		apiRoot+pagePermanentDeletePath,
 		deletePagePermanently(roomInvalidator),
-	).Bind(apis.BodyLimit(pagePermanentDeleteMaxBodyBytes))
+	).Bind(requestBodyLimit(pagePermanentDeleteMaxBodyBytes))
 	event.Router.POST(apiRoot+pageTrashEmptyPath, emptyWorkspaceTrash(roomInvalidator)).
-		Bind(apis.BodyLimit(pageTrashEmptyMaxBodyBytes))
+		Bind(requestBodyLimit(pageTrashEmptyMaxBodyBytes))
 	registerPageDeletionHoldRoutes(event, roomInvalidator)
 	registerPageTrashLegalHoldRoutes(event)
 	registerPageTrashListRoutes(event)
@@ -126,6 +138,7 @@ func registerProductRoutes(
 	registerInternalConnectionRoutes(event)
 	registerWorkspaceConnectionRoutes(event)
 	registerWorkspacePublicContentRoutes(event)
+	registerUndoHoldRoutes(event)
 	registerWorkspaceVerifiedPageRoutes(event)
 	registerAccountDeveloperIDRoutes(event)
 	registerWorkspaceConnectionPolicyRoutes(event)
@@ -171,6 +184,7 @@ func registerProductRoutes(
 	registerDatabaseToolbarConfigRoutes(event, ygo)
 	registerDatabaseSprintRoutes(event, ygo, roomInvalidator)
 	registerDatabaseMyTasksRoute(event)
+	registerDatabaseMyTasksAcrossRoute(event)
 	registerDatabaseMyTaskSourceRoutes(event)
 	registerDatabaseMyTaskActionRoutes(event, ygo)
 	registerDatabaseQueryRoutes(event)
@@ -181,6 +195,7 @@ func registerProductRoutes(
 	registerWorkspaceDeletionRoutes(event, roomInvalidator)
 	registerAccountDeletionRoutes(event, roomInvalidator)
 	registerWorkspaceChangeCatchupRoutes(event)
+	registerPersonOpenSocketRoute(event)
 	registerOrganizationRoutes(event)
 	registerOrganizationSharingSecurityRoutes(event)
 	registerOrganizationWorkspaceListRoute(event)
@@ -206,6 +221,7 @@ func registerProductRoutes(
 	registerFormRoutes(event, ygo)
 	registerRuntimeConfigRoute(event)
 	registerServerIdentityRoute(event)
+	registerServerReleaseRoute(event)
 	registerCoverImageRoutes(event)
 	registerPlaceSearchRoutes(event)
 	registerAccountLanguageRoutes(event)
@@ -282,13 +298,17 @@ func updatePage(event *core.RequestEvent) error {
 	var sent struct {
 		Content *string `json:"content"`
 	}
-	if err := rereadableRequestBody(event); err != nil || event.BindBody(&input) != nil || event.BindBody(&sent) != nil ||
-		sent.Content == nil {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the page change details.")
+	err := rereadableRequestBody(event)
+	if err == nil {
+		err = errors.Join(event.BindBody(&input), event.BindBody(&sent))
+	}
+	if err != nil || sent.Content == nil {
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page change details.",
+			firstNonempty(requestBodyProblem("page change", err), "content is left out: the page's whole text as it is to be, \"\" to empty it")))
 	}
 	input.MutationID = strings.TrimSpace(input.MutationID)
 	if pageID == "" || input.MutationID == "" || len([]rune(input.MutationID)) > 255 || len([]rune(input.Content)) > 2_000_000 || input.BaseCursor < 0 {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the page change details.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page change details.", pageContentChangeProblem(input)))
 	}
 
 	response, status, err := applyPageMutationWithLock(event.App, user.Id, pageID, input, pageLockEnforced)
@@ -296,7 +316,7 @@ func updatePage(event *core.RequestEvent) error {
 		return answerLockRefusal(event, pageLockedError())
 	}
 	if status == pageMutationPageMissing {
-		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+		return answerPageChangeRefused(event, user.Id, pageID)
 	}
 	if status == pageMutationIdentityReused {
 		return apiError(event, http.StatusConflict, errorCodeMutationIdentityReused, "This ID was used for a different change.")

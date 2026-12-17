@@ -1,0 +1,111 @@
+package platform
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"leafen.org/leafen/internal/appframe"
+)
+
+// Addresses an app's screen reaches itself (docs/platform-apps.md "Reaching
+// outside"), as a page plugin's network.direct: an https address and what
+// the screen loads from it — connect, img, font, media, frame. The
+// administrator sees them before installing the app. While the server's
+// "Apps connect only through this server" is on, no screen reaches any
+// directly: the worker's relay goes instead, and each call is recorded.
+
+type directEntry struct {
+	URL   string   `json:"url"`
+	Kinds []string `json:"kinds"`
+}
+
+// checkDirect holds network.direct to a page plugin's rules, in its words.
+func (manifest Manifest) checkDirect() error {
+	for _, direct := range manifest.Network.Direct {
+		if appframe.CSPSource(direct.URL) == "" {
+			return fmt.Errorf("network.direct %q must be an https address", direct.URL)
+		}
+		if len(direct.Kinds) == 0 {
+			return fmt.Errorf("network.direct %q names what it is for", direct.URL)
+		}
+		for _, kind := range direct.Kinds {
+			if !slices.Contains(appframe.DirectKinds, kind) {
+				return fmt.Errorf("network.direct %q kind %q isn't one of %s", direct.URL, kind, strings.Join(appframe.DirectKinds, ", "))
+			}
+		}
+	}
+	return nil
+}
+
+// throughServer says the server keeps every app's outside calls to its
+// relay; a server that can't say keeps them so.
+func (service *Service) throughServer(ctx context.Context) bool {
+	if service.checks.AppsThroughServer == nil {
+		return true
+	}
+	strict, err := service.checks.AppsThroughServer(ctx)
+	return err != nil || strict
+}
+
+// pageRules are an app's page's policy: frameRules, with the addresses its
+// screen reaches directly where the server lets it.
+func (service *Service) pageRules(request *http.Request, app *installed) string {
+	direct := map[string][]string{}
+	// The rooms' sockets, for an app that has rooms (rooms.go).
+	if app.manifest.Realtime != nil {
+		if origin, err := service.origin(request); err == nil {
+			direct["connect"] = append(direct["connect"], strings.Replace(strings.Replace(origin, "https://", "wss://", 1), "http://", "ws://", 1)+RoomsPrefix)
+		}
+	}
+	if app.manifest.Network != nil && !service.throughServer(request.Context()) {
+		for _, entry := range app.manifest.Network.Direct {
+			for _, kind := range entry.Kinds {
+				direct[kind] = append(direct[kind], appframe.CSPSource(entry.URL))
+			}
+		}
+	}
+	if len(direct) == 0 {
+		return frameRules
+	}
+	directives := strings.Split(frameRules, "; ")
+	for index, directive := range directives {
+		name, sources, _ := strings.Cut(directive, " ")
+		kind := strings.TrimSuffix(name, "-src")
+		if added := direct[kind]; len(added) > 0 && kind != name {
+			if sources == "'none'" {
+				sources = ""
+			}
+			directives[index] = strings.TrimSpace(name + " " + sources + " " + strings.Join(added, " "))
+		}
+	}
+	return strings.Join(directives, "; ")
+}
+
+// directReach is what the screen loads directly, as the review shows it.
+func (manifest Manifest) directReach() []string {
+	lines := []string{}
+	if manifest.Network != nil {
+		for _, entry := range manifest.Network.Direct {
+			lines = append(lines, entry.URL+" ("+strings.Join(entry.Kinds, ", ")+")")
+		}
+	}
+	return lines
+}
+
+// loginNames are the outside logins the app asks for, the app's own marked.
+func (manifest Manifest) loginNames() []string {
+	names := []string{}
+	if manifest.Network != nil {
+		for _, provider := range manifest.Network.OAuth {
+			name := provider.Key
+			if provider.ForApp() {
+				name += " (app)"
+			}
+			names = append(names, name)
+		}
+	}
+	return names
+}

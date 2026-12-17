@@ -128,7 +128,7 @@ func applyNotionMigrationFormats(app core.App, job storedJob, payload notionImpo
 			}
 			value = view
 		case "media":
-			// A picture's, video's or PDF's size, kept as read (notion_migration_formats_media.go).
+			// A picture's, video's, PDF's or embed's size, kept as read (notion_migration_formats_media.go).
 			media := notionMigrationMediaFormat{}
 			if err := json.Unmarshal([]byte(item.Value), &media); err != nil {
 				return err

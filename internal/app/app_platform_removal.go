@@ -76,8 +76,7 @@ func appRemovalPreview(app core.App, installID string) (appRemovalPreviewWire, e
 // the administrator chose — its data kept as ordinary workspaces, or the
 // app and its data to the trash, unless a legal hold keeps the data.
 func removeApp(app core.App, installID, mode, actorID string) error {
-	install, err := loadAppInstall(app, installID)
-	if err != nil {
+	if _, err := loadAppInstall(app, installID); err != nil {
 		return err
 	}
 	workspaces, err := loadAppWorkspaces(app, installID)
@@ -115,51 +114,72 @@ func removeApp(app core.App, installID, mode, actorID string) error {
 			return removeAppInstall(tx, installID, actorID)
 		})
 	case appRemoveTrash:
-		preview, err := appRemovalPreview(app, installID)
-		if err != nil {
-			return err
-		}
-		if preview.LegalHold {
-			if _, err := setAppInstallStatus(app, installID, "stopped", actorID); err != nil {
-				return err
+		return trashApp(app, installID, actorID, nil)
+	}
+	return refuse(errAppInputInvalid, "mode is %s or %s, not %q: the app has data in %d workspaces", appRemoveKeep, appRemoveTrash, mode, len(workspaces))
+}
+
+// trashApp stops the app and moves it and its data to the trash, or, under a
+// legal hold, only stops it and says errAppLegalHold. also, when given, is
+// done in the one change that does either: what it refuses leaves the app as
+// it was.
+func trashApp(app core.App, installID, actorID string, also func(tx core.App) error) error {
+	install, err := loadAppInstall(app, installID)
+	if err != nil {
+		return err
+	}
+	workspaces, err := loadAppWorkspaces(app, installID)
+	if err != nil {
+		return err
+	}
+	preview, err := appRemovalPreview(app, installID)
+	if err != nil {
+		return err
+	}
+	if preview.LegalHold {
+		if _, err := setAppInstallStatusWith(app, installID, "stopped", actorID, func(tx core.App, _ storedAppInstall) error {
+			if also == nil {
+				return nil
 			}
-			return errAppLegalHold
-		}
-		if err := app.RunInTransaction(func(tx core.App) error {
-			if _, err := tx.DB().Update(appInstallsTable, dbx.Params{
-				"status": "stopped", "removed_at": time.Now().UnixMilli(), "removed_by": actorID,
-				"updated_by": actorID, "updated_at": time.Now().UnixMilli(),
-			}, dbx.HashExp{"id": installID}).Execute(); err != nil {
-				return err
-			}
-			return recordAppAudit(tx, install, "trash", actorID, map[string]any{})
+			return also(tx)
 		}); err != nil {
 			return err
 		}
-		appsChanged()
-		for _, cleanup := range appStopCleanups {
-			cleanup(installID)
-		}
-		// Its people leave its workspaces; restoring lets them back in at once.
-		for _, workspace := range workspaces {
-			members := []string{}
-			if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_workspace_memberships}}
-				WHERE [[workspace_id]] = {:workspace} AND [[user_id]] != {:account}`).
-				Bind(dbx.Params{"workspace": workspace.WorkspaceID, "account": workspace.AccountID}).Column(&members); err != nil {
+		return errAppLegalHold
+	}
+	if err := app.RunInTransaction(func(tx core.App) error {
+		if also != nil {
+			if err := also(tx); err != nil {
 				return err
 			}
-			for _, userID := range members {
-				if err := app.RunInTransaction(func(tx core.App) error {
-					_, err := revokeWorkspaceMembershipInTransaction(tx, workspace.AccountID, workspace.WorkspaceID, userID)
-					return err
-				}); err != nil {
-					return err
-				}
-			}
 		}
-		return nil
+		if _, err := tx.DB().Update(appInstallsTable, dbx.Params{
+			"status": "stopped", "removed_at": time.Now().UnixMilli(), "removed_by": actorID,
+			"updated_by": actorID, "updated_at": time.Now().UnixMilli(),
+		}, dbx.HashExp{"id": installID}).Execute(); err != nil {
+			return err
+		}
+		return recordAppAudit(tx, install, "trash", actorID, map[string]any{})
+	}); err != nil {
+		return err
 	}
-	return refuse(errAppInputInvalid, "mode is %s or %s, not %q: the app has data in %d workspaces", appRemoveKeep, appRemoveTrash, mode, len(workspaces))
+	appsChanged()
+	for _, cleanup := range appStopCleanups {
+		cleanup(installID)
+	}
+	// Its people leave its workspaces (leaveAppWorkspace); restoring lets them back in at once.
+	for _, workspace := range workspaces {
+		members := []string{}
+		if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_workspace_memberships}}
+			WHERE [[workspace_id]] = {:workspace} AND [[user_id]] != {:account}`).
+			Bind(dbx.Params{"workspace": workspace.WorkspaceID, "account": workspace.AccountID}).Column(&members); err != nil {
+			return err
+		}
+		if err := leaveAppWorkspace(app, workspace, members); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // restoreApp brings a trashed app back, stopped, within its thirty days,
@@ -225,48 +245,57 @@ func purgeTrashedApp(app core.App, invalidator workspaceRoomInvalidator, install
 	}
 	unfinished := false
 	for _, workspace := range workspaces {
-		record, err := app.FindRecordById(workspacesCollection, workspace.WorkspaceID)
+		finished, err := purgeAppWorkspace(app, invalidator, workspace)
 		if err != nil {
-			if err := retireAppAccounts(app, []storedAppWorkspace{workspace}); err != nil {
-				return err
-			}
-			continue
-		}
-		requestID := "leafen-app-trash:" + workspace.WorkspaceID
-		if earlier, err := loadWorkspaceDeletionByTarget(app, workspace.AccountID, workspace.WorkspaceID); storageFailure(err) {
 			return err
-		} else if err == nil && earlier.Status != workspaceDeletionStatusCompleted {
-			requestID = earlier.RequestID
 		}
-		release := acquireProductOperationLock("permanent-workspace-delete", workspace.WorkspaceID)
-		stage := "admit"
-		admission, err := admitWorkspaceDeletion(app, workspace.AccountID, workspace.WorkspaceID, requestID, record.GetString("name"))
-		if err == nil && admission.Job.Status != workspaceDeletionStatusCompleted && invalidator != nil {
-			stage = "invalidate"
-			err = invalidator.InvalidateWorkspace(admission.Job.WorkspaceID)
-		}
-		// Each call deletes a few pages; a sweep keeps at it for a while.
-		for started := time.Now(); err == nil && admission.Job.Status != workspaceDeletionStatusCompleted &&
-			time.Since(started) < appPurgeSweepBudget; {
-			stage = "advance"
-			admission.Job, err = advanceWorkspaceDeletion(app, admission.Job.ID)
-		}
-		release()
-		if err == nil && admission.Job.Status == workspaceDeletionStatusCompleted {
-			// The workspace's map goes with it, so its account retires now.
-			stage = "retire"
-			err = retireAppAccounts(app, []storedAppWorkspace{workspace})
-		}
-		if err != nil {
-			return fmt.Errorf("app %s workspace %s %s: %w", installID, workspace.WorkspaceID, stage, err)
-		}
-		unfinished = unfinished || admission.Job.Status != workspaceDeletionStatusCompleted
+		unfinished = unfinished || !finished
 	}
 	// A large workspace takes more than one sweep; the app goes once its workspaces have.
 	if unfinished {
 		return nil
 	}
 	return removeAppInstall(app, installID, "leafen-app-trash")
+}
+
+// purgeAppWorkspace deletes an app's workspace for good as the app's
+// account, for a sweep's while, and retires the account once it is gone:
+// finished then, and the workspace's map goes with it.
+func purgeAppWorkspace(app core.App, invalidator workspaceRoomInvalidator, workspace storedAppWorkspace) (bool, error) {
+	record, err := app.FindRecordById(workspacesCollection, workspace.WorkspaceID)
+	if err != nil {
+		// Gone already: what is left of it is its account.
+		return true, retireAppAccounts(app, []storedAppWorkspace{workspace})
+	}
+	requestID := "leafen-app-trash:" + workspace.WorkspaceID
+	if earlier, err := loadWorkspaceDeletionByTarget(app, workspace.AccountID, workspace.WorkspaceID); storageFailure(err) {
+		return false, err
+	} else if err == nil && earlier.Status != workspaceDeletionStatusCompleted {
+		requestID = earlier.RequestID
+	}
+	release := acquireProductOperationLock("permanent-workspace-delete", workspace.WorkspaceID)
+	stage := "admit"
+	admission, err := admitWorkspaceDeletion(app, workspace.AccountID, workspace.WorkspaceID, requestID, record.GetString("name"))
+	if err == nil && admission.Job.Status != workspaceDeletionStatusCompleted && invalidator != nil {
+		stage = "invalidate"
+		err = invalidator.InvalidateWorkspace(admission.Job.WorkspaceID)
+	}
+	// Each call deletes a few pages; a sweep keeps at it for a while.
+	for started := time.Now(); err == nil && admission.Job.Status != workspaceDeletionStatusCompleted &&
+		time.Since(started) < appPurgeSweepBudget; {
+		stage = "advance"
+		admission.Job, err = advanceWorkspaceDeletion(app, admission.Job.ID)
+	}
+	release()
+	if err == nil && admission.Job.Status == workspaceDeletionStatusCompleted {
+		// The workspace's map goes with it, so its account retires now.
+		stage = "retire"
+		err = retireAppAccounts(app, []storedAppWorkspace{workspace})
+	}
+	if err != nil {
+		return false, fmt.Errorf("app %s workspace %s %s: %w", workspace.InstallID, workspace.WorkspaceID, stage, err)
+	}
+	return admission.Job.Status == workspaceDeletionStatusCompleted, nil
 }
 
 // retireAppAccounts ends the accounts of an app's workspaces with the app:

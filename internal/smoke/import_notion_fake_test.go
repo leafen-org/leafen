@@ -3,7 +3,6 @@ package smoke
 import (
 	"encoding/json"
 	"io"
-	"net"
 	"net/http"
 	"slices"
 	"strconv"
@@ -75,10 +74,7 @@ const (
 // startFakeNotion serves the made-up workspace until the test ends.
 func startFakeNotion(t *testing.T) *fakeNotion {
 	t.Helper()
-	listener, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(importPort(t)))
-	if err != nil {
-		t.Fatal(err)
-	}
+	listener := importListener(t)
 	fake := &fakeNotion{origin: "http://" + listener.Addr().String(), picture: tinyPNG(t)}
 	fake.build()
 	fake.server = &http.Server{Handler: http.HandlerFunc(fake.serve), ReadHeaderTimeout: 10 * time.Second}

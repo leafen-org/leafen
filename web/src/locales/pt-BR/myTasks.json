@@ -23,6 +23,7 @@
   "loading": "Carregando tarefas…",
   "failed": "Não foi possível carregar as tarefas.",
   "tryAgain": "Tentar novamente",
+  "viewsFailed": "Não foi possível carregar suas visualizações salvas. Esta é a visualização padrão.",
   "couldntSave": "Não foi possível salvar.",
   "orderFull": "Esta visualização não comporta mais tarefas posicionadas manualmente, então este local não foi salvo.",
   "couldntCreate": "Não foi possível criar a tarefa",

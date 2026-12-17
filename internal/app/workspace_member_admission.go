@@ -54,9 +54,9 @@ func admitWorkspaceMember(app core.App, request workspaceMemberAdmissionRequest)
 		return result, err
 	}
 	invite := func(txApp core.App, authorization workspaceAuthorization) error {
-		mailed, err := inviteWorkspaceMember(request.Request, txApp, request.WorkspaceID, authorization.Organization.OrganizationID,
+		mail, err := inviteWorkspaceMember(request.Request, txApp, request.WorkspaceID, authorization.Organization.OrganizationID,
 			request.ActorID, request.Email, time.Now().UTC())
-		result.Accepted.Invited, result.Accepted.InviteEmail = err == nil, mailed
+		result.Accepted.Invited, result.Accepted.InviteEmail, result.Accepted.MailWaitsUntil = err == nil, mail.Sent, mail.WaitsUntil
 		if err == nil && request.Message != "" {
 			_, err = txApp.DB().NewQuery(`UPDATE {{leafen_workspace_invitations}} SET [[invite_message]] = {:message}
 				WHERE [[workspace_id]] = {:workspaceId} AND [[email]] = {:email} AND [[status]] = 'pending'`).

@@ -1,0 +1,97 @@
+/* A conversation's tabs at its top, and a part of the screen that couldn't be
+   drawn. Colors only by the palette's names (palettes.css). */
+.m-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--m-line);
+  flex: none;
+}
+/* A tab keeps its name on one line; those the row has no room for go under
+   "더 보기" (ConversationTabs.tsx). */
+.m-tab-at,
+.m-tab-tail {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 16px;
+}
+.m-tab-words {
+  white-space: nowrap;
+}
+.m-tabs .m-menu.m-tabs-menu.m-tabs-past {
+  right: 0;
+  left: auto;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.m-tabs .m-menu.m-tabs-past button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+.m-tabs-past-gap {
+  width: 14px;
+}
+.m-tab,
+.m-tabs > [role="tab"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 2px;
+  font: 700 13px/16.25px var(--m-font);
+  color: var(--m-icon);
+}
+.m-tab[aria-selected="true"],
+.m-tabs > [role="tab"][aria-selected="true"] {
+  color: var(--m-text-bright);
+  box-shadow: var(--m-accent-line) 0 -2px 0 0 inset;
+}
+.m-tabs .m-menu.m-tabs-menu {
+  right: auto;
+  left: 0;
+  min-width: 220px;
+}
+/* The row's + menu is Slack's 300 wide. */
+.m-tabs .m-menu.m-tabs-menu.m-tabs-plus {
+  width: 300px;
+}
+
+/* A part that couldn't be drawn, in its place. */
+.m-broken {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--m-text);
+  text-align: center;
+}
+.m-broken-card {
+  margin: 4px 0;
+  font-size: 13px;
+}
+.m-broken-whole {
+  min-height: 100vh;
+  background: var(--m-view);
+}
+/* Trying again, and reporting the fault with its reference. */
+.m-broken-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* A tab menu's canvas options, each on one line as the original's. */
+.m-tabs-menu .m-submenu button {
+  white-space: nowrap;
+}

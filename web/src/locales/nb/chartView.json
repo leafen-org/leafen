@@ -31,8 +31,6 @@
     "donut": "Hjuldiagram",
     "number": "Tall"
   },
-  "dateRangeDays_one": "{{count}} dag",
-  "dateRangeDays_other": "{{count}} dager",
   "empty": "Tom",
   "legend": "Diagramforklaring",
   "missingProperty": "den lagrede egenskapen",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Ingenting å vise i diagrammet ennå",
   "noGroupPropertyDesc": "Legg til en egenskap av typen velg, status, person, avmerkingsboks, dato, tall eller tekst for å gruppere dette diagrammet.",
   "total": "Totalt",
+  "donutCenterNames": {
+    "sum": "Sum av {{property}}",
+    "average": "Gjennomsnitt {{property}}",
+    "median": "Median {{property}}",
+    "min": "Laveste {{property}}",
+    "max": "Høyeste {{property}}",
+    "unique": "Unik {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} kan ikke beregnes fra {{property}}. Velg en kompatibel egenskap eller beregning.",
   "unsupportedAggregateTitle": "Denne diagramberegningen er ikke tilgjengelig",
   "untitledProperty": "Uten navn",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagram",
   "editChart": "Rediger diagram",
   "chartSettings": "Diagraminnstillinger",
-  "valueOfProperty": "{{aggregate}} av {{property}}",
+  "valueOfProperty": "{{property}} av {{aggregate}}",
   "numberTitle": "{{aggregate}} av {{property}}",
   "dateBy": {
     "relative": "Relativ",

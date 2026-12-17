@@ -277,9 +277,9 @@
   color: var(--text-gray-accent);
 }
 
+/* "모두에게 저장 ⌄" stand together, parted by the "⌄"'s line (DatabaseQuickFilterSaveTouch.module.css). */
 .ownQuery .pillWrap {
   display: inline-flex;
-  gap: 1px;
 }
 
 .saveForEveryone:has(+ [data-save-view-options]) {
@@ -370,7 +370,7 @@
   font-size: 14px;
   outline: none;
 }
-/* A person or page chosen in the field, and the field's clearing "ⓧ". */
+/* A person or page chosen in the field. */
 .editorPick {
   display: inline-flex;
   align-items: center;
@@ -389,8 +389,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.editorPick > button,
-.editorPickClear {
+.editorPick > button {
   margin-inline-start: auto;
 }
 .editorPickIcon { display: inline-flex; flex: none; }
@@ -550,11 +549,10 @@
   padding-block: 0;
   padding-inline: 11px 8px;
 }
-/* People or pages: their field a 28px box 4px lower than the options' one,
+/* People or pages: their field a 30px box 4px lower than the options' one,
    the list 16px under it; each row 8px in, its 20px picture 6px before the
    name. */
 :is(.popover, .valuePanel):has(> .editorOptions) > [data-filter-picks] .editorOptionSearch {
-  min-height: 28px;
   margin-top: 4px;
 }
 /* A chosen person in the field: their 16px picture, the name in 12px 6px

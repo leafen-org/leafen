@@ -1,0 +1,538 @@
+/* Several workspaces of one organization, as Slack's Grid (values read
+   from Slack's own, 2026-12-14): the organization's menu's first row and
+   the workspaces it opens, the head kept to one, the line under it, and a
+   channel's workspace after its name when two share it. */
+.m-workspace-name.m-workspace-kept {
+  background: var(--m-sidebar-hover);
+}
+.m-menu-holder.m-workspace-holder > .m-workspace-menu {
+  width: 320px;
+}
+.m-menu button.m-workspace-card-row {
+  align-items: center;
+  padding: 0 12px 0 0;
+  min-height: 52px;
+}
+.m-workspace-card-row .m-workspace-card {
+  flex: 1;
+  min-width: 0;
+}
+.m-workspace-card-row .m-workspace-card small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-menu.m-places-menu {
+  width: 300px;
+  top: 0;
+}
+.m-menu button.m-place-row {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 45px;
+  padding: 0 12px 0 4px;
+}
+.m-menu button.m-place-row:first-child {
+  min-height: 48px;
+}
+.m-place-row[aria-checked="true"] .m-place-text strong {
+  color: var(--m-link);
+  font-weight: 400;
+}
+.m-place-row .m-place-text strong {
+  font-weight: 400;
+}
+.m-place-check {
+  display: inline-flex;
+  width: 16px;
+  color: var(--m-link);
+}
+.m-place-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-weight: 700;
+}
+.m-place-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-place-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-place-text small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-place-banner {
+  padding: 0 16px 16px;
+  color: var(--m-sidebar-text);
+  font-size: 13px;
+  line-height: 16.25px;
+}
+.m-place-all {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.m-row-place {
+  margin-left: 8px;
+  color: var(--m-sidebar-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+.m-row[aria-current="true"] .m-row-place {
+  color: inherit;
+}
+.m-place-picker {
+  position: relative;
+}
+.m-place-picker-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: inherit;
+  font-size: 18px;
+  text-align: left;
+}
+.m-place-picker-box > span:not(.m-place-chip-icon) {
+  flex: 1;
+}
+.m-place-picker-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  padding: 4px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-shadow);
+  z-index: 6;
+}
+.m-place-picker-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 16px 4px 8px;
+  color: var(--m-text-bright);
+  text-align: left;
+}
+.m-place-picker-list button:hover,
+.m-place-picker-list button:focus-visible {
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}
+.m-place-picker-list button[aria-selected="true"] {
+  color: var(--m-link);
+}
+.m-place-picker-tick {
+  display: inline-flex;
+  width: 14px;
+}
+.m-place-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+.m-place-chip-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-placed-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.m-placed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-placed .m-place-chip-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 7px;
+  border-radius: 3px;
+}
+.m-modal-back.m-modal-over {
+  z-index: 30;
+}
+.m-places-dialog ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.m-place-chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 8px 24px;
+  padding: 4px 6px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+}
+.m-place-chips > input {
+  flex: 1;
+  min-width: 80px;
+  border: 0;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: inherit;
+  outline: none;
+}
+.m-place-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 2px;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  font-weight: 700;
+}
+.m-place-chip button {
+  display: inline-flex;
+  padding: 0;
+  color: inherit;
+}
+.m-shown-places {
+  width: 520px;
+}
+.m-shown-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-shown-find input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--m-text-bright);
+  font: inherit;
+  outline: none;
+}
+.m-shown-already {
+  margin-left: auto;
+  color: var(--m-text-dim);
+}
+.m-shown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 12px 0;
+}
+.m-shown-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+.m-shown-grip {
+  width: 10px;
+  color: var(--m-text-dim);
+  visibility: hidden;
+  cursor: grab;
+}
+.m-shown-remove {
+  margin-left: auto;
+  visibility: hidden;
+}
+.m-shown-row:hover .m-shown-grip,
+.m-shown-row:hover .m-shown-remove {
+  visibility: visible;
+}
+/* The workspace directory, a page of its own as Slack's: its bar, the
+   column of its title, search, the line on what a workspace is, and the
+   workspaces' cards three to a row. */
+.m-placedir {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-placedir-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--m-line);
+  background: var(--m-raised);
+  font-size: 14px;
+}
+.m-placedir-bar > .m-icon-button {
+  margin-left: auto;
+}
+.m-placedir-org {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+.m-placedir-body {
+  width: min(928px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 28px 0 40px;
+  overflow-y: auto;
+}
+.m-placedir-body h1 {
+  margin: 0 0 16px;
+  color: var(--m-text-bright);
+  font: 900 24px/1.3 var(--m-font);
+}
+.m-placedir-body h2 {
+  margin: 28px 0 14px;
+  color: var(--m-text-bright);
+  font: 900 18px/1.3 var(--m-font);
+}
+.m-placedir-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-placedir-search:focus-within {
+  border-color: var(--m-link);
+  box-shadow: 0 0 0 3px var(--m-accent-line);
+}
+.m-placedir-search input {
+  flex: 1;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text);
+  font: inherit;
+}
+.m-placedir-hint {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  box-shadow: var(--m-shadow-soft);
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-placedir-banner {
+  position: relative;
+  margin-top: 16px;
+  padding: 16px 48px 16px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-placedir-banner h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.m-placedir-banner p {
+  max-width: 300px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.m-placedir-banner > .m-icon-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.m-placedir-none {
+  margin: 24px 0;
+  color: var(--m-text-dim);
+}
+.m-found-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 297px));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-found-place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 196px;
+  padding: 20px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-found-place:hover {
+  box-shadow: var(--m-shadow-soft);
+}
+.m-found-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.m-found-way {
+  position: relative;
+  display: flex;
+  margin-top: auto;
+}
+.m-found-way > button {
+  flex: 1;
+}
+.m-found-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-weight: 700;
+}
+.m-found-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-found-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.m-found-head strong {
+  display: block;
+  color: var(--m-text-bright);
+}
+.m-found-head small {
+  display: block;
+  color: var(--m-text-dim);
+  font-size: 12px;
+}
+.m-found-place p {
+  margin: 0;
+  color: var(--m-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A workspace's card opened: its facts under a band of its icon and name. */
+.m-place-info {
+  width: min(484px, calc(100% - 40px));
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text);
+}
+.m-place-info-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 24px 24px;
+  background: var(--m-hover-faint);
+  color: var(--m-text);
+}
+.m-place-info-top > .m-icon-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: inherit;
+}
+.m-place-info-top h2 {
+  margin: 4px 0 0;
+  font: 900 24px/1.3 var(--m-font);
+}
+.m-place-info-icon {
+  width: 92px;
+  height: 92px;
+  font-size: 34px;
+}
+.m-place-info-top .m-found-way {
+  margin-top: 8px;
+}
+.m-place-info dl {
+  margin: 0;
+  padding: 16px 24px 20px;
+}
+.m-place-info dt {
+  margin-top: 10px;
+  color: var(--m-text-bright);
+  font: 900 18px/1.3 var(--m-font);
+}
+.m-place-info dd {
+  margin: 2px 0 0;
+}
+.m-place-leave {
+  margin: 0 24px 20px;
+}
+.m-found-closed {
+  color: var(--m-text-dim);
+}
+.m-places-dialog > .m-dialog-head,
+.m-shown-places > .m-dialog-head {
+  margin-bottom: 16px;
+}
+.m-places-dialog > p {
+  margin: 0 0 16px;
+  line-height: 22px;
+}
+.m-add-only {
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}

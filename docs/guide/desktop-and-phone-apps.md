@@ -8,7 +8,6 @@ desktop/tray_desktop.go
 desktop/notices_fetch.go
 desktop/notices_watch_desktop.go
 desktop/local_browser.go
-desktop/browser_handoff.go
 desktop/startup_recovery.go
 web/src/locales/en/firstInstall.json
 web/src/locales/en/desktopBackground.json
@@ -16,12 +15,17 @@ web/src/locales/en/authGate.json
 web/src/locales/en/workspaceSettingsDialog.json
 web/src/locales/en/desktopLanding.json
 web/src/components/serviceChooser/ServiceChooser.tsx
+desktop/pages_at_launch.go
+desktop/service_window.go
+web/src/components/serviceChooser/ServiceWindow.tsx
+web/src/components/serviceChooser/useOpenOnWeb.ts
+web/public/manifest.webmanifest
 -->
 
 This chapter covers Leafen's apps: the desktop app for macOS and Windows, and
 the phone apps for iPhone and Android, which are not released yet — they come
 with the app store releases. Until then a phone uses Leafen in its browser,
-added to the Home Screen if you like. It shows how an app starts, how a phone or another computer
+added to the Home Screen if you like, where it opens on the pages. It shows how an app starts, how a phone or another computer
 joins it, how to log the app in to another Leafen, and how notifications
 reach each device. Downloading and installing the desktop app is in
 [Installing Leafen](../install.md#desktop-app); updates, background serving and the
@@ -57,54 +61,173 @@ The app asks **How would you like to start?**
 What you skipped comes back under Settings → **Preferences** → **Install** →
 **Finish what was skipped at install**.
 
-On a phone, the first choice is **Try it on this phone** instead: Leafen on
-the phone for one person to try. It stops when the app closes, opens no
-outside address and runs no apps; move it to a computer or server later.
+A phone app runs no server of its own and follows the phone, so its first
+screen is the login itself — paste the link or address, or **Scan a QR code**
+— with no language to choose: the app speaks the phone's language (English
+where Leafen lacks it) and changes with it, and a language for the app alone
+is set in the phone's own settings for apps. If you're new to Leafen,
+**Don’t have Leafen yet?** under it opens the
+[install guide](../install.md) in the browser: install Leafen on a computer or
+a server, then scan the QR code its screen shows with the phone. Data an
+earlier phone app kept of its own server stays on the phone, untouched; the
+first screen says so. Settings in the phone app leave out what only fits a
+computer: the language and **Use Enter to add a new line**.
 
 ## The start screen
 
-After the first start, the desktop app's window shows its start screen; the
-pages open in your browser. It is the same screen a browser shows at the
-server's address, where its presses move in place instead of opening the
-browser. The screen has:
+After the first start, the desktop app's window shows its start screen, the
+same a browser shows at the server's address, unless it was showing a page or
+a service when you last quit (see [The app window](#the-app-window)). Each service and app on it is a
+large icon over its name, four to a row; resting the pointer on one (or
+reaching it with the keyboard) says what kind of tool it is. What you press
+there opens in this computer's default browser, logged in, where you can
+keep several pages and services side by side in tabs; **Open in app window**
+on an icon's corner opens it in the app's own window instead (see
+[The app window](#the-app-window)). The screen has:
 
 - One line on the server: this computer serving (and the address other devices
   open it at, once it has one), or the Leafen the app is logged in to, by your
   own name for it, else the server's name, else its address.
-- **Pages**: opens your workspace in this computer's default browser, at the
-  server's address followed by `/pages`, where it opens on its start page,
-  logged in to your account as a new device by a one-time device code. A
+- **Pages**: opens your workspace on its start page in this computer's
+  default browser, at the server's address followed by `/pages`, logged in
+  to your account as a new device by a one-time device code. A
   browser already logged in to that account just goes there. A company
   server of an earlier version, which has no start screen, opens at its
   address alone. It opens the server at its outside
   address whenever it has one (see [Outside address](outside-address.md)), else at
   its address on this computer; for a Leafen the app is logged in to, such as a
-  company server, at that server's address.
-- **Messenger**: under construction. Pressing it says so in the card.
-- For the server's administrators, a **Server** line: **Access from outside**,
-  **Backups**, **Updates** and **All server settings**, each opened in the
-  browser at that section of the server admin page.
+  company server, at that server's address. What the app's window hasn't
+  sent to the server yet goes first, and the line under the icon says so.
+  With **Open in app window** on its icon's corner, the pages open in the
+  app's window instead.
+- An icon for each other service the server runs — **Messenger**, **Drive**,
+  **Office** — beside **Pages**, and under a thin line one for each app its
+  administrator installed: it opens the service in the same way, in the
+  browser, logged in. Each of these icons, an installed app's too, has the
+  same corner as **Pages** in the app: **Open in app window**, which opens
+  the service in the app's window. In a browser the icons have no corner.
+  An older server that doesn't run the messenger shows its icon as
+  under construction, with no corner; pressing it says so under its name.
+  **Messenger**, **Drive** and **Office** say **Early access** under their
+  names: they are early in their development, for seeing how they will work
+  rather than for everyday work yet, and what you make in them stays in the
+  versions that follow. The first time you open each on a day, a small
+  card in a corner of its window says so once more (the messenger's adds
+  that calls are still being tried out); its close button closes it on all
+  your devices for the rest of that day, in your account's time zone.
+- Resting the pointer on a corner, or reaching it with the keyboard, shows
+  its name at once.
+- For the server's administrator, **Add app** after the apps. It opens the
+  app market over the window: a search, one filter button and **⋯**; under
+  them the **Apps** and **Games** tabs and the device the list is for,
+  **Desktop** or **Mobile** (the one you're using as it opens); then one list,
+  by name, of the apps on the app platform of Leafen and of the catalogs the
+  server trusts, each with **Install** or **Open** (their page plugins are
+  added with **Add plugin**, in Server admin → **Apps** or Settings →
+  **Organization** → **Page plugins**). Pressing an app opens its page: its
+  screenshots for each device, what it uses and why, what changed in this
+  version and whether Leafen reviewed it. A sample — an app made to show how
+  one is built, its source open — has **Sample** beside its name, and its
+  page links to its source on GitHub. The list ends
+  with **Have an agent make it**, which a search that finds nothing offers too:
+  a text for an AI agent on your computer that connects it to Leafen and has
+  it make the app you need with you on the app platform
+  ([Building an app](../platform-apps.md)) and install it once you say yes.
+  Such an app stays this server's own; its page has **Publish it for other
+  Leafen servers**, which says what Leafen's list of apps takes and copies,
+  with **Have an agent get it ready**, the words that have the agent prepare
+  it for the list ([Listing your app](../platform-apps.md#listing-your-app)).
+  A catalog the server couldn't read is named above the list, with when it
+  was last read and **Try again**: its apps may be missing until it reads.
+  **⋯** also installs an app from a GitHub release or its package file —
+  neither reviewed by Leafen, which their review says — and opens the apps
+  installed and the catalogs the server trusts.
+- Under the icons, **Add a device** (the code a phone or another computer logs
+  in with) and **Connect an AI agent** (the text an agent connects with, and
+  how many are connected) — the same windows as the workspace menu's — and,
+  for the server's administrators, **Server**, which opens the server admin
+  page (from the app, in the browser).
 
 A page the app is asked to show (a notification you press, a link the app is
-opened with, a command search result) opens in the browser the same way. The
-app's own update shows in a band across the top of the window, as before. The
-app's own preferences (keeping it running in the background, opening it at
-login, the command search, the network proxy and updating the app by itself)
-open over the start screen from the app menu's **Preferences…** or the tray.
+opened with, a command search result) opens the same way, in the browser,
+logged in — but while the app's window is open on a service you opened in
+it, there, so it doesn't take you away from where you are working. The
+app's own update shows in a band across the top of the window. The
+app's own preferences (**Open Pages when Leafen
+starts**, keeping it running in the background, opening it at login, the
+command search, the network proxy and updating the app by itself) open over
+the start screen from the app menu's **Preferences…** or the tray.
 
-Updating from a version whose window showed pages, the first start sends any
-changes the window still kept unsent first, then opens the tabs it had open in
-the browser, logged in, and the start screen says so once. While such changes
-can't reach their server (it isn't answering), the window keeps showing those
-pages, as before, until they go. Tabs it kept for more than one server or
-account go one after another: the window opens each in turn and hands its tabs
-over the same way.
+**Open Pages when Leafen starts** (it starts off) skips the start screen:
+starting Leafen opens the pages in the browser, logged in, and the app's
+window stays closed until you open it from Leafen's icon (the Dock or the
+menu bar, the taskbar or the tray).
+
+## The app window
+
+**Open in app window** on a start screen icon's corner opens that service in
+the desktop app's own window. It has one window and no tabs. While it shows the pages, a
+service beside them (the messenger, the drive and its documents, an app the
+server installed), the server admin page or your account's page, its title
+bar says which, with its buttons — on a Mac beside the window's three
+buttons and at the bar's other end, on Windows at the bar's start and before
+the window's own buttons:
+
+- **Start screen**, nine dots and its name, **Switch service** in its tip,
+  goes back to the start screen. So does going back (Cmd+[ on a Mac,
+  Alt+Left arrow or Ctrl+[ on Windows) from the first page you opened.
+- **Open on the web** opens the place you are looking at in this computer's
+  default browser, logged in to your account. The window stays where it is.
+
+The keyboard reaches them in the menu bar's **File** menu on a Mac, and at
+the top of the window's menu (Alt+Space) on Windows.
+
+Quit Leafen and start it again, and the window opens where it was: the page
+it showed, or the service it was in, on the same server and account. It
+opens on the start screen instead when that is where you left it, or the
+server admin page or your account's page; when the window has another server
+or account open by then, or the server no longer runs that service or app;
+and when **Open Pages when Leafen starts** is on.
+
+Open several pages side by side in the browser: a page opened in a new tab
+from the window (Cmd+click, Ctrl+click on Windows, **Open in new tab**) opens
+there, and so does a link to another site.
+
+In the drive, its documents and the messenger, what a browser opens in a new
+tab — a file in its editor, a file's own page, the drive's settings from a
+document, your account's settings from the messenger's profile menu — opens
+in the window itself, and going back returns to where you were: in the
+drive, to the folder as you left it, the file still chosen. A download asks where to save the file, and a page
+with changes it hasn't saved yet asks before you leave it, as a browser does.
+
+A service opens at the server's own address, logged in to your account by a
+one-time device code. When it asks for the microphone or the camera (a clip
+or a huddle in the messenger), the window asks you first, as a browser does.
+
+The window and the browser each keep their own login, their own copies of
+the pages for when the server can't be reached, and the changes they haven't
+sent to the server yet; everything else is on the server, the same in both.
+So **Open on the web** first sends what the window still holds and says so
+while it does. While the server doesn't answer it waits, and **Stop** lets
+it be; the changes stay in the window and go once the server answers.
+
+The Mac app's menu bar works on what the window shows: **File › Print…**
+opens the page's export window, whose PDF the app saves as a file; **View**
+reloads it, shows or hides the sidebar, zooms and fills the screen; and
+**History** goes back and forward. Closing the window (Cmd+W) leaves Leafen
+running unless you turned **Keep in background** off.
+
+The Windows app has no menu bar; its keys do the same: F5 or Ctrl+R reloads
+the page, Ctrl+= and Ctrl+- zoom it and Ctrl+0 puts it back, F11 fills the
+screen, Alt+Left and Alt+Right arrows go back and forward, and Ctrl+W closes
+the window, which leaves Leafen running in the tray unless you turned **Keep
+in background** off. A PDF export opens the print window, where **Microsoft
+Print to PDF** saves the file.
 
 ## Add a phone or another computer
 
-1. Open the workspace name in the sidebar → **Add a device** (with the desktop
-   app, in the browser its start screen's **Pages** opens). It shows a QR code
-   and a code.
+1. Open the workspace name in the sidebar → **Add a device**. It shows a QR
+   code and a code.
 2. On the phone, scan the QR code with the camera, or choose **Log in with a
    code** on the other device's login screen and type the code.
 
@@ -115,15 +238,14 @@ minutes. [Accounts and devices](accounts-and-devices.md) has every way to
 log in.
 
 To open the desktop app's workspace in a browser on the same computer, press
-**Pages** on the app's start screen. That browser logs in as a new device of your
-account; a browser already logged in to it just goes there.
+**Open on the web** in the app window's title bar. That browser logs in as a
+new device of your account; a browser already logged in to it just goes there.
 
 ## Log in as this device's owner
 
-On the login page of the app's own server, the desktop app and the iPhone
-app (once released) first offer **Log in as this device's owner**: Touch ID, Face ID or the
-Mac's password on Apple devices, and Windows Hello or the Windows password on
-Windows. The app then logs that device in itself. This works only in the
+On the login page of the app's own server, the desktop app first offers
+**Log in as this device's owner**: Touch ID or the Mac's password on a Mac,
+and Windows Hello or the Windows password on Windows. The app then logs that device in itself. This works only in the
 app, for the server running inside it; a browser can't ask for it.
 
 ## More than one server
@@ -131,14 +253,21 @@ app, for the server running inside it; a browser can't ask for it.
 One app can be logged in to several Leafen servers: its own and, for example,
 a company server. On the desktop app's start screen, **Add another server** on
 the server line adds one: enter its address, then log in to it in the app's
-window. The server line then chooses which one the screen's cards open, one
+window. In the messenger, the workspace switcher's **Add a workspace** →
+**Sign in to another workspace** opens the same in the app's window, and in a
+browser opens it in a new tab. The same window has **Find workspaces**, the
+workspaces of this server you may join (as the workspace menu's **Join or
+leave workspaces** lists them), and, for the server's administrator, **Create
+a new workspace**, as the messenger's admin pages **Workspaces** → **Create
+Workspace** make one; a workspace joined or made there opens. The server
+line then chooses which one the screen's cards open, one
 at a time, each named with its workspaces beside the server's name, and the
 menu bar's or tray's notifications come from each. Logged
 in to a company server first, with nothing served on this computer, the
 server line also offers **Open my own space on this computer**: the app
 starts its own server here and the window goes on to its first setup (not
 where your organization set the app's server). In the
-phone apps and in a browser, Settings → **Server accounts** lists them; its
+phone apps and in a browser, Settings → **This device** lists them; its
 **Add another account** logs in to another server or another account, and the
 workspace menu's **Add another account** adds one on the same server.
 
@@ -158,7 +287,9 @@ computer**, from the app menu's **Preferences…** or the tray) hold the switche
   doesn't sleep while it serves, though the display turns off. **Also on
   battery** is off by default.
 - **Use Command Search** and **Command Search shortcut**: a shortcut opens
-  Leafen's search even when the app is closed. On Windows, when another app
+  Leafen's search even when the app is closed. Until you have signed in, the
+  shortcut and the icon bring Leafen's window forward instead, where you set
+  up or sign in. On Windows, when another app
   already uses the shortcut, Command Search stays on — the tray still opens
   it — and the shortcut's row says so; choose another shortcut there. macOS
   lets two apps hold the same shortcut and may give the press to the other
@@ -171,13 +302,19 @@ computer**, from the app menu's **Preferences…** or the tray) hold the switche
 | Where | How notifications arrive |
 | --- | --- |
 | A desktop browser | Web Push, once you turn on **Desktop app push notifications** in Settings → **Notifications** and allow it in the browser. |
-| The desktop app | The system's notifications while the app runs, with or without a window open, for every Leafen it is logged in to, and the unread count on its Dock icon (on Windows, on its taskbar button while a window is open, and a dot on its tray icon). Clicking one opens its page in your browser, logged in. A browser the app opened on the same computer leaves these notifications to the app while it runs, so each arrives once. |
+| The desktop app | The system's notifications while the app runs, with or without a window open, for every Leafen it is logged in to, and the unread count on its Dock icon (on Windows, on its taskbar button while a window is open, and a dot on its tray icon). The other services' notifications come the same way: the messenger's direct messages, mentions and replies in your threads, the drive's shares and comments, and installed apps' notices, each as that service's own settings allow, and what waits unread in them counts on the icon too, as each service counts it on its own screens: the messenger's **Activity**, and an installed app's notices until you open the app. Clicking one opens its page, or its place in the service, in your browser, logged in — in the app's window instead while it is open on a service you opened there. When the computer wakes from sleep, the app shows what came while it slept. A browser the app opened on the same computer leaves these notifications to the app while it runs and while the computer sleeps, so each arrives once; once you quit the app, that browser gets them again at once. |
 | Android, in the browser | Web Push, as on a desktop browser. |
 | iPhone or iPad, in Safari | Only after adding Leafen to the Home Screen (iOS 16.4 or later) — in Safari 26 and later, the **≡ or ⋯ menu in the address bar → Share → View More → Add to Home Screen**; before that, the **Share button → Add to Home Screen**: open Leafen from the Home Screen and turn notifications on there. |
-| The phone apps | No push. While open, the app keeps the unread count on its icon. When the phone lets it check in the background, at most every 15 minutes, it asks the server what came since and notifies you. |
+| The phone apps | Push, through Leafen's push relay, unless the server's administrator turned it off in Server admin → **Access from outside**. While open, the app keeps the unread count on its icon. When the phone lets it check in the background, at most every 15 minutes, it asks the server what came since and notifies you. |
 
 Push notifications are for mentions, replies and pages you follow that you
-have not seen after 10 seconds. Leafen runs no push service of its own.
+have not seen after 10 seconds. The messenger's reach your computers at once
+and your phones as its **Preferences › Notifications** say — by default as
+soon as you are no longer active on a screen, or at once, or after some
+minutes; there you can also turn either off, give phones their own level, or
+leave a message's words out of its notification. The phone apps' pushes go from your server
+through Leafen's push relay to Apple's or Google's push service, encrypted so
+that neither the relay nor they can read them.
 
 ## When the app's server can't start
 
@@ -215,13 +352,13 @@ to a Leafen they already use. A device code for the app's own server comes from
 
 - Notion's apps open Notion's servers. Leafen's desktop app is itself the
   server, and other devices join it.
-- Notion's desktop app shows the pages in its own window, with tabs. Leafen's
-  desktop app runs the server, its start screen, notifications and command
-  search; the pages open in your browser, whose tabs take the place of the
-  app's.
-- Notion's phone apps get push from Notion's servers. Leafen runs no push
-  service: browsers get Web Push, and the phone apps check in the background
-  instead.
+- Notion's desktop app shows the pages in windows with tabs. Leafen's desktop
+  app opens them in your browser, logged in; its own window, with no tabs,
+  shows them when you ask with **Open in app window**, and takes what it
+  shows to your browser with **Open on the web**.
+- Notion's phone apps get push from Notion's servers. Leafen's get it from
+  your own server, handed on still encrypted by Leafen's push relay, which a
+  server's administrator can turn off; browsers get Web Push.
 
 ## Related chapters
 

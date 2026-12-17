@@ -5,7 +5,7 @@ import type { AdministratorScheduledBackup } from "../../administratorWire.gener
 import { parseStored, personValue, storePersonValue } from "../../lib/browserStorage";
 import type { Session } from "../../types";
 import { X } from "@/icons/leafen";
-import { pickedFoldersOnly, serverOnThisComputer } from "../../lib/deviceFolder";
+import { onServerComputer } from "../../lib/serverComputer";
 import { followAcrossTabs, tellTabs } from "../../lib/followAcrossTabs";
 import { onWindowReturn } from "../../lib/windowReturn";
 import { onServerSettingsChanged } from "../../lib/serverSettingsEvents";
@@ -125,10 +125,9 @@ export function useBackupNotice(session: Session, administrator: boolean, openSe
   const band = settled ? read : kept;
   if (!band) return null;
   if (band.kind === "off") {
-    // Where the data is now: this computer in the app on its own server, this
-    // phone in the phone app, or else the server.
-    const text = t(pickedFoldersOnly() ? "schedule.offNoticeDevice"
-      : serverOnThisComputer() ? "schedule.offNoticeComputer" : "schedule.offNoticeServer");
+    // Where the data is now: this computer to someone on the server's
+    // computer, or else the server.
+    const text = t(onServerComputer() ? "schedule.offNoticeComputer" : "schedule.offNoticeServer");
     const dismiss = () => {
       // The person's other tabs let it go too.
       if (schedule) tellTabs(`scheduled-backup:${session.user.id}`, { ...schedule, turnOnSuggested: false });

@@ -8,12 +8,13 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/webscreens"
 )
 
 // A person's app routes: the apps they may use, and opening one, which gives
@@ -24,16 +25,24 @@ import (
 
 const appFramePrefix = "/apps-frame/"
 
-// originlessFrameRoute is where an app's frame loads its files and opens its
-// rooms (localOwnerOriginlessFrameRequest); a build without apps has none.
-func originlessFrameRoute(path string) bool {
-	return strings.HasPrefix(path, appFramePrefix) || strings.HasPrefix(path, apiRoot+appRoomsPath+"/")
+// appFrameFilesPath is where an app's frame reads its files, under its
+// ticket, and appRoomSocketPath where it opens its rooms, by their tickets
+// (app_platform_rooms.go).
+const (
+	appFrameFilesPath = appFramePrefix + "{ticket}/{path...}"
+	appRoomSocketPath = apiRoot + appRoomsPath + "/{room}"
+)
+
+// appFrameRoutes are an app's frame's routes, which a frame with no origin
+// of its own reaches (frame_routes.go); a build without apps has none.
+func appFrameRoutes() []string {
+	return []string{"GET " + appFrameFilesPath, "GET " + appRoomSocketPath}
 }
 
 func registerAppFrameRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+installedAppsListPath, listUsableAppsRoute)
-	event.Router.POST(apiRoot+installedAppSessionPath, openAppSessionRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
-	event.Router.GET(appFramePrefix+"{ticket}/{path...}", serveAppFrameFile)
+	event.Router.POST(apiRoot+installedAppSessionPath, openAppSessionRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
+	event.Router.GET(appFrameFilesPath, serveAppFrameFile)
 }
 
 func listUsableAppsRoute(event *core.RequestEvent) error {
@@ -81,7 +90,10 @@ func listUsableAppsRoute(event *core.RequestEvent) error {
 		}
 		response.Apps = append(response.Apps, usableAppWire{
 			InstallID: usable.Install.ID, AppID: usable.Install.AppID, Slug: usable.Install.Slug, Name: usable.Manifest.Name,
+			IconURL:     appIconURL(event.App, usable.Install, usable.Manifest),
 			Description: appTextOrEmpty(usable.Manifest.Description), TenancyKey: usable.TenancyKey, TenancyName: usable.TenancyName,
+			// The package installed, which an open frame of the app compares with the one it opened with.
+			Digest: usable.Install.PackageHash,
 			Blocks: blocks, FullPage: usable.Manifest.Surfaces.FullPage != nil, SidePanel: usable.Manifest.Surfaces.SidePanel != nil, SlashItems: slashItems, MenuActions: menuActions,
 			PropertyEditors: editors, FileOpeners: openers, ImportSources: importSources, Automations: usableAppAutomations(usable.Manifest),
 		})
@@ -126,6 +138,8 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 			return failure
 		}
 	}
+	// Their first opening makes the app's pages and databases, and their own in it.
+	giveTurnsBack(event.Request)
 	session, err := mintAppSession(event.App, user.Id, event.Request.PathValue("installId"), input.TenancyKey, opened, openedBy)
 	if errors.Is(err, errAppNotUsable) {
 		if appStoppedFor(event.App, user.Id, event.Request.PathValue("installId")) {
@@ -177,12 +191,12 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 		}
 	}
 	return event.JSON(http.StatusOK, appSessionWire{
-		InstallID: session.App.Install.ID, Slug: session.App.Install.Slug, Version: session.App.Manifest.Version,
+		InstallID: session.App.Install.ID, Slug: session.App.Install.Slug, Version: session.App.Manifest.Version, Digest: session.App.Install.PackageHash,
 		Name: session.App.Manifest.Name, Developer: appDeveloper(session.App.Manifest, ""), Builtin: builtin,
 		TenancyKey: session.App.TenancyKey,
 		FrameURL:   appFramePrefix + session.Ticket + "/" + entry, Device: append([]string{}, session.App.Manifest.Device...),
 		Token: session.Token, ExpiresAt: session.ExpiresAt, WorkspaceID: workspaceID,
-		HomeURL: origin + "/apps/" + session.App.Install.Slug, ManifestURL: manifestURL, Administrator: administrator,
+		HomeURL: origin + pagesAddress("/apps/"+session.App.Install.Slug), ManifestURL: manifestURL, Administrator: administrator,
 		DrawHomeScreenIcon: drawIcon,
 	})
 }
@@ -238,19 +252,26 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 	if err != nil || !strings.HasPrefix(filePath, appPackageTopFolderUI) {
 		return event.NoContent(http.StatusNotFound)
 	}
+	if filePath == appFrameSizesPath {
+		return serveAppFrameSizes(event, ticket, install)
+	}
 	_, manifest, err := loadAppPackage(event.App, install.PackageHash)
 	if err != nil {
 		return refusalUnlessStorage(err, func() error { return event.NoContent(http.StatusNotFound) })
 	}
 	webrtc := manifest.Realtime != nil && manifest.Realtime.WebRTC
 	file := storedAppPackageFile{}
+	kept := false
 	// A large file streams from the file storage, ranges and all.
 	var stream io.ReadSeekCloser
-	if filePath == appFrameNoWebRTCPath {
-		// Leafen's own script, never the package's file of that name.
-		file.ContentType, file.Data = "text/javascript; charset=utf-8", appFrameNoWebRTCScript
+	if own := appFrameOwnScript(filePath); own != nil {
+		file.ContentType, file.Data = "text/javascript; charset=utf-8", own
 	} else {
 		file, err = findAppPackageFile(event.App, install.PackageHash, filePath)
+		if errors.Is(err, sql.ErrNoRows) {
+			// One the package keeps compressed beside its name (app_platform_frame_zstd.go).
+			file, kept, err = findAppKeptFile(event.App, install.PackageHash, filePath)
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			return event.NoContent(http.StatusNotFound)
 		}
@@ -261,10 +282,8 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 			if file.Data, err = loadAppPackageFile(event.App, install.PackageHash, filePath); err != nil {
 				return event.NoContent(failedStatus(event, http.StatusInternalServerError, errorCodeAppPlatformFailed, err))
 			}
-			if !webrtc {
-				file.Data = appFrameWithoutWebRTC(file.Data, ticket)
-			}
-		} else if !file.inRow() {
+			file.Data = appframe.WithFirstScript(file.Data, appFramePrefix+ticket+"/"+appFrameFirstScriptPath(webrtc))
+		} else if !file.inRow() && !kept {
 			fsys, reader, err := openAppPackageFile(event.App, file)
 			if err != nil {
 				return event.NoContent(failedStatus(event, http.StatusInternalServerError, errorCodeAppPlatformFailed, err))
@@ -294,16 +313,20 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
 	// The frame has no origin, so its module scripts and fonts load as
-	// cross-origin requests; the ticket, not the origin, guards the files.
-	header.Set("Access-Control-Allow-Origin", "*")
+	// cross-origin requests; the ticket, not the origin, guards the files,
+	// which are alike to whoever asks (app_platform_frame_sizes.go).
+	webscreens.AnswerEveryOrigin(header)
 	header.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	// The address names the version, so its files never change there; a page
 	// is asked for again each time, as its policy follows the strict mode of
-	// the moment, and so is Leafen's own script, which changes with Leafen.
-	if appFrameHTML(file.ContentType) || filePath == appFrameNoWebRTCPath {
+	// the moment, and so are Leafen's own scripts, which change with Leafen.
+	if appFrameHTML(file.ContentType) || appFrameOwnScript(filePath) != nil {
 		header.Set("Cache-Control", "no-cache")
 	} else {
 		header.Set("Cache-Control", "private, max-age=31536000, immutable")
+	}
+	if kept {
+		return sendAppFrameKept(event, file, filePath)
 	}
 	if stream != nil {
 		return sendAppFrameStream(event, file, filePath, stream)
@@ -332,7 +355,7 @@ func appFramePolicy(origins []string, ticket string, manifest appManifest, inner
 	connect := append(rooms, own, "blob:", "data:")
 	direct := map[string][]string{}
 	for _, entry := range manifest.Network.Direct {
-		source := appCSPSource(entry.URL)
+		source := appframe.CSPSource(entry.URL)
 		if source == "" {
 			continue
 		}
@@ -397,21 +420,6 @@ func appScreenEntry(manifest appManifest, path string) bool {
 		entries = append(entries, editor.Entry)
 	}
 	return slices.Contains(entries, path)
-}
-
-// appCSPSource writes an approved https address as a policy source, or
-// nothing for anything that could widen the policy.
-func appCSPSource(raw string) string {
-	wildcard := strings.Contains(raw, "://*.")
-	parsed, err := url.Parse(strings.Replace(raw, "://*.", "://", 1))
-	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || strings.ContainsAny(raw, " ;,'\"") {
-		return ""
-	}
-	host := parsed.Host
-	if wildcard {
-		host = "*." + host
-	}
-	return "https://" + host + parsed.EscapedPath()
 }
 
 // appRoomsSource opens the frame's connections to the rooms socket, for an

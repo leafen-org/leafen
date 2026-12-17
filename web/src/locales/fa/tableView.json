@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "نمایش توسط",
     "leafen": "مخصوص Leafen",
-    "mark": "برنامه · {{app}}",
-    "unavailable": "برنامه‌ای که در اینجا قابل استفاده نیست"
+    "mark": "افزونه صفحه · {{app}}",
+    "platformMark": "برنامه · {{app}}",
+    "unavailable": "ویرایشگری که اینجا قابل استفاده نیست"
   },
   "editRowTitle": "ویرایش عنوان {{title}}",
   "editTitle": "ویرایش",

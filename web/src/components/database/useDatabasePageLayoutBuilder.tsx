@@ -2,19 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { OPEN_PAGE_LAYOUT_EVENT, type OpenPageLayoutDetail } from "@/lib/databasePageLayout";
 import { focusAfterPaint } from "@/components/editor/focus";
 import { touchScreen } from "@/lib/screenKind";
-import type { Page } from "@/lib/types";
 import { DatabasePageLayoutBuilder, type DatabasePageLayoutBuilderProps } from "./DatabasePageLayoutBuilder";
+import { listedPreviewPages, type PreviewPages, usePreviewPagesInOrder } from "./layoutPreviewPages";
 
-/**
- * The pages the builder's "미리보기" offers, by when they were last edited, the
- * latest first, the order given where those tie: its database's pages alike
- * whether it opened from a view or from one of them.
- */
-function lastEditedFirst(pages: readonly Page[]) {
-  return pages.map((page, index) => ({ page, index, edited: page.updatedAt ? Date.parse(page.updatedAt) || 0 : 0 }))
-    .sort((left, right) => right.edited - left.edited || left.index - right.index)
-    .map(({ page }) => page);
-}
+export { rowPreviewPages, viewPreviewPages } from "./layoutPreviewPages";
 
 /**
  * A database's view opens the page layout builder when "레이아웃 사용자 지정"
@@ -24,8 +15,8 @@ function lastEditedFirst(pages: readonly Page[]) {
 export function useDatabasePageLayoutBuilder(props: Omit<DatabasePageLayoutBuilderProps, "onClose" | "previewRows"> & {
   /** Where the caller has not the name: read as the builder opens. */
   resolveTitle?: () => Promise<string | undefined>;
-  /** The pages it previews, or how to list them once it opens (a database's of 100,000 rows). */
-  previewRows: DatabasePageLayoutBuilderProps["previewRows"] | (() => DatabasePageLayoutBuilderProps["previewRows"]);
+  /** The pages it previews, listed or to be gone over once it opens (a database's of 100,000 rows, layoutPreviewPages.ts). */
+  previewRows: DatabasePageLayoutBuilderProps["previewRows"] | PreviewPages;
   /** Asks for the pages to preview where the caller holds only some as the builder opens (a row's own page). */
   onOpen?: () => void;
   /** The page its view shows first, none (a new page) for a view in groups; else the first listed. */
@@ -63,12 +54,12 @@ export function useDatabasePageLayoutBuilder(props: Omit<DatabasePageLayoutBuild
     window.addEventListener(OPEN_PAGE_LAYOUT_EVENT, listener);
     return () => window.removeEventListener(OPEN_PAGE_LAYOUT_EVENT, listener);
   }, [dataSourceId, pageId]);
-  if (!open || !props) return null;
-  const { resolveTitle: _resolve, previewRows, onOpen: _onOpen, firstShown: _first, ...builder } = props;
-  const listed = typeof previewRows === "function" ? previewRows() : previewRows;
+  const listed = open && props ? props.previewRows : undefined;
   // Opened from a template, the template is previewed, first in the list before its database's pages.
-  const own = open.preview;
-  const rows = own ? [own, ...lastEditedFirst(listed.filter(({ id }) => id !== own.id))] : lastEditedFirst(listed);
+  const own = open?.preview;
+  const rows = usePreviewPagesInOrder(!listed ? null : "byId" in listed ? listed : listedPreviewPages(listed), own, own ? own.id : first);
+  if (!open || !props) return null;
+  const { resolveTitle: _resolve, previewRows: _listed, onOpen: _onOpen, firstShown: _first, ...builder } = props;
   // Left — "취소" or "모든 페이지에 적용" — it goes back to the page it was opened from, a row's page or a template's,
   // under it all along, the caret at the end of that page's title wherever it was before, once the builder is
   // gone, what is typed meanwhile waiting for it there (focusAfterPaint — called off by a key, it went nowhere).
@@ -80,5 +71,5 @@ export function useDatabasePageLayoutBuilder(props: Omit<DatabasePageLayoutBuild
     if (from && !touchScreen()) focusAfterPaint(() => ({ key: `title:${from}`, position: "end" }));
   };
   return <DatabasePageLayoutBuilder {...builder} title={resolved ?? props.title} previewRows={rows}
-    previewRowId={own ? own.id : first === undefined ? listed[0]?.id : first} onClose={close} />;
+    previewRowId={own ? own.id : first === undefined ? rows[0]?.id : first} onClose={close} />;
 }

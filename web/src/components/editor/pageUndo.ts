@@ -4,6 +4,8 @@
 
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import { pageOwningHistory } from "./editorScope";
+import { pageEditorOpenHere, pageOpenBehindPeeks } from "./nativeTiptapFocus";
+import { nativeEditorScope } from "./nativeEditorUndoScopes";
 
 const pageUndoEvent = "leafen:page-undo";
 
@@ -58,7 +60,10 @@ export function listenForPageGraphChange(pageId: string, listener: (change: Page
 }
 
 const pageHistoryStepEvent = "leafen:page-history-step";
-type PageHistoryStep = { pageId: string; key: string; step: (forward: boolean) => Promise<boolean> };
+type Step = (forward: boolean) => Promise<boolean>;
+type PageHistoryStep = { pageId: string; key: string; step: Step; scope?: string };
+/** A step a history took: taken out of it again — by a notice's button, which took back what it did (`taken`), ⌘⇧Z does it again —, and whether it ends it, nothing done or undone since. */
+export type NotedStep = { drop(taken?: boolean): void; latest(): boolean };
 
 /**
  * Whose history a change to a page joins: the page's own while it is open
@@ -67,44 +72,61 @@ type PageHistoryStep = { pageId: string; key: string; step: (forward: boolean) =
  * takes back whatever was changed while it is open (a page renamed in the
  * sidebar comes back with ⌘Z on another).
  */
-function historyPageOf(changed: string) {
-  const open = document.querySelector(`[data-editor-root][data-editor-page="${CSS.escape(changed)}"]:not([data-editor-nested])`);
-  return open ? changed : pageOwningHistory() ?? changed;
-}
-
-/** What was typed in the page's title, or a change to its look, takes its place in a page's history (historyPageOf): there is one ⌘Z. */
-export function notePageHistoryStep(pageId: string, key: string, step: (forward: boolean) => Promise<boolean>) {
-  document.dispatchEvent(new CustomEvent<PageHistoryStep>(pageHistoryStepEvent, { detail: { pageId: historyPageOf(pageId), key, step } }));
-}
-
-let changeSteps = 0;
-/** A saved change to the page's look or place: ⌘Z saves what it replaced, ⌘⇧Z the change again. */
-export function notePageChangeStep<Change>(pageId: string, before: Change, after: Change, save: (change: Change) => Promise<unknown>) {
-  notePageHistoryStep(pageId, `change:${pageId}:${++changeSteps}`, async (forward) => (await save(forward ? after : before)) !== false);
+export function historyPageOf(changed: string) {
+  return pageEditorOpenHere(changed) ? changed : pageOwningHistory() ?? changed;
 }
 
 /**
- * A rename in a popover is one step however many keys saved it: from the
- * name it opened with to the last one saved, noted once the popover has
- * closed and that save has gone.
+ * Whose history a page going away joins, to the trash: not its own, which goes with it, but that of the page its peek
+ * leaves; none when it is the page open, the screen going on to another.
  */
-export function renameStep<Name>(pageId: string, before: Name, same: (left: Name, right: Name) => boolean, save: (name: Name) => Promise<unknown>) {
-  let last: Promise<Name | null> = Promise.resolve(null);
-  return {
-    saved(name: Name, saving: Promise<unknown>) {
-      const written = saving.then((result) => (result === false ? null : name), () => null);
-      last = Promise.all([last, written]).then(([earlier, now]) => now ?? earlier);
-    },
-    close() {
-      void last.then((after) => { if (after !== null && !same(after, before)) notePageChangeStep(pageId, before, after, save); });
-    },
-  };
+export function historyPageLeftBy(going: string) {
+  const open = pageOpenBehindPeeks();
+  return !open || open === going ? null : pageEditorOpenHere(going) ? open : historyPageOf(going);
 }
 
-export function listenForPageHistoryStep(pageId: string, listener: (key: string, step: (forward: boolean) => Promise<boolean>) => void) {
+let withinStep = 0, together: Step[] | null = null, groups = 0;
+
+/**
+ * Writes what is a part of a step its caller notes — a sidebar page dropped in a body, a step's own going back or
+ * forward (notePageHistoryStep) — or of no step at all: none is noted of it. What is written as it is called counts,
+ * not after it waited.
+ */
+export function asPartOfStep<T>(write: () => T): T {
+  withinStep += 1;
+  try { return write(); } finally { withinStep -= 1; }
+}
+
+/** Whether what is written now makes no step of its own (asPartOfStep). */
+export const withinAnotherStep = () => withinStep > 0;
+
+/** Changes one press makes to several pages — an icon given to the chosen page lines — are one ⌘Z. */
+export function asOneStep(pageId: string, write: () => void) {
+  if (withinStep || together) return write();
+  const steps: Step[] = together = [];
+  try { write(); } finally { together = null; }
+  if (!steps.length) return;
+  notePageHistoryStep(pageId, `together:${pageId}:${++groups}`, async (forward) => {
+    const done = await Promise.all((forward ? steps : [...steps].reverse()).map((step) => step(forward)));
+    return done.some(Boolean);
+  });
+}
+
+/** What was typed in the page's title, or a change to its look, takes its place in a page's history (historyPageOf): there is one ⌘Z. Null where none took it. */
+export function notePageHistoryStep(pageId: string, key: string, step: Step, history: string | null = historyPageOf(pageId)): NotedStep | null {
+  if (withinStep || !history) return null;
+  if (together) { together.push(step); return null; }
+  const detail: PageHistoryStep = { pageId: history, key, step: (forward) => asPartOfStep(() => step(forward)) };
+  document.dispatchEvent(new CustomEvent<PageHistoryStep>(pageHistoryStepEvent, { detail }));
+  const { scope } = detail;
+  return scope ? { drop: (taken) => nativeEditorScope(scope)?.drop(key, taken), latest: () => nativeEditorScope(scope)?.latest(key) ?? false } : null;
+}
+
+/** Takes the page's steps while listening: `listener` answers the scope of the history that took one. */
+export function listenForPageHistoryStep(pageId: string, listener: (key: string, step: Step) => string | undefined) {
   const heard = (event: Event) => {
     const detail = (event as CustomEvent<PageHistoryStep>).detail;
-    if (detail?.pageId === pageId) listener(detail.key, detail.step);
+    if (detail?.pageId === pageId) detail.scope = listener(detail.key, detail.step) ?? detail.scope;
   };
   document.addEventListener(pageHistoryStepEvent, heard);
   return () => document.removeEventListener(pageHistoryStepEvent, heard);

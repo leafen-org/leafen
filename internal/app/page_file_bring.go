@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -31,7 +30,7 @@ type pageFileBringInput struct {
 const pageFileBringRequestPrefix = "page-file-bring-"
 
 func registerPageFileBringRoutes(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+"/pages/{pageId}/file-copies", bringPageFileRoute).Bind(apis.BodyLimit(4096))
+	event.Router.POST(apiRoot+"/pages/{pageId}/file-copies", bringPageFileRoute).Bind(requestBodyLimit(4096))
 }
 
 // bringPageFileRoute answers the page's workspace's copy of a file the person
@@ -72,7 +71,7 @@ func bringPageFileRoute(event *core.RequestEvent) error {
 		}
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageFileSaveInvalid, "The file couldn't be copied.", err)
 	}
-	if err := requireDataDiskRoom(event.App, int64(source.GetFloat("size"))); err != nil {
+	if err := requireStoredFileRoom(event.App, int64(source.GetFloat("size"))); err != nil {
 		return writeServerDiskLow(event, "file-upload", err)
 	}
 	release := acquireProductFileOperationLock(

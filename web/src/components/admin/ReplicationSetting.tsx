@@ -12,6 +12,7 @@ import { replicationFailureText } from "./scheduledBackupFailure";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import dataStyles from "./AdministratorDataManagement.module.css";
+import { formatFileSize } from "../database/files";
 
 // While the replica goes, its state is read again this often.
 const STATUS_MS = 5000;
@@ -76,11 +77,14 @@ export function ReplicationSetting({ session, schedule, onSchedule, onOpenRestor
   }
 
   if (replication.state === "moved") {
+    const left = schedule.standby.leftFiles ?? 0;
     return (
       <div className={styles.emailProviderBlock} data-replication data-replication-moved>
         <p className={styles.emailProviderMeta} role="alert">
           {replication.movedTo ? t("replication.movedTo", { address: replication.movedTo }) : t("replication.moved")}
         </p>
+        {left > 0 ? <p className={styles.settingNote} role="status" data-replication-sending-left>
+          {t("replication.sendingLeft", { count: left, size: formatFileSize(schedule.standby.leftBytes ?? 0) })}</p> : null}
         <div className={styles.toggleRow}>
           <button type="button" className={styles.secondaryButton} disabled={busy}
             onClick={() => void run(() => api.keepServerApart(session))} data-replication-apart>
@@ -144,6 +148,7 @@ function replicationMessage(error: unknown, t: Translate) {
   if (error instanceof LeafenApiError) {
     if (error.code === administratorErrorCodes.replicaOwnedElsewhere) return t("replication.ownedElsewhere");
     if (error.code === administratorErrorCodes.scheduledBackupFolderUnavailable) return t("replication.unreachable");
+    if (error.code === administratorErrorCodes.standbyUntold) return t("replication.standbyUntold");
     if (error.code === administratorErrorCodes.scheduledBackupSetByEnvironment) return t("replication.managed");
   }
   return productErrorMessage(error, "administratorScheduledBackup.save");

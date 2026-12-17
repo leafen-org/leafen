@@ -1,8 +1,10 @@
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./editorStyles.generated.module.css";
 import { usePageBodyReading } from "./usePageBodyReading";
 import { PageBodyUnavailable } from "./PageBodyUnavailable";
+import { noteBodyReading } from "@/lib/tapWhileOpening";
+import { noteBodyDrawn } from "@/lib/pagePlacesDrawn";
 
 type EditorSurfaceProps = {
   pageId: string;
@@ -34,6 +36,10 @@ export function EditorSurface({
   // frame (usePageBodyReading).
   const rootRef = useRef<HTMLDivElement>(null);
   usePageBodyReading(pageId, loading && !unavailable, rootRef);
+  // A press on its page waits for it while it is read (pageTitleFocus.ts).
+  useLayoutEffect(() => loading && rootRef.current ? noteBodyReading(rootRef.current) : undefined, [loading]);
+  // What asks for a page's body finds it here (pagePlacesDrawn.ts).
+  useLayoutEffect(() => rootRef.current ? noteBodyDrawn(rootRef.current) : undefined, []);
   return (
     <div
       ref={rootRef}

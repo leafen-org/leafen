@@ -7,14 +7,13 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerEnterpriseAuditRetentionRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+leafen.AuditRetentionGetPath, getOrganizationAuditRetentionRoute)
 	event.Router.PUT(leafen.APIRoot+leafen.AuditRetentionUpdatePath, updateOrganizationAuditRetentionRoute).
-		Bind(apis.BodyLimit(leafen.AuditRetentionMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.AuditRetentionMaxBodyBytes))
 }
 
 func getOrganizationAuditRetentionRoute(event *core.RequestEvent) error {
@@ -38,7 +37,7 @@ func updateOrganizationAuditRetentionRoute(event *core.RequestEvent) error {
 	}
 	input := leafen.AuditRetentionUpdateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return auditRetentionManagementError(event, leafen.ErrAuditRetentionInvalid, "update-bind")
+		return auditRetentionManagementError(event, leafen.BodyRefusal(leafen.ErrAuditRetentionInvalid, "audit retention period", err), "update-bind")
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
@@ -90,7 +89,7 @@ func auditRetentionManagementError(event *core.RequestEvent, err error, stage st
 		leafen.ErrorCodeAuditRetentionUnavailable, "Couldn't process the audit retention policy."
 	if errors.Is(err, leafen.ErrAuditRetentionInvalid) {
 		status, code, message = http.StatusBadRequest,
-			leafen.ErrorCodeAuditRetentionInvalid, "Check the audit retention period."
+			leafen.ErrorCodeAuditRetentionInvalid, leafen.RefusalMessage("Check the audit retention period.", leafen.RefusalReason(err))
 	} else if leafen.IsPermissionDenied(err) {
 		status, code, message = leafen.OrganizationRefusal(err)
 	}

@@ -54,7 +54,12 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            messenger-web/package-lock.json
+            drive-web/package-lock.json
+            office-web/package-lock.json
+            platform-web/package-lock.json
 
       - name: gofmt
         run: |
@@ -77,11 +82,48 @@ jobs:
       - name: Web build with its type and generated-file checks
         run: npm --prefix web run build
 
+      # The messenger's screens are a web app of their own, with packages of
+      # their own: their build checks that the web apps keep apart and their
+      # types, then makes the bundle the server embeds (messenger-web/dist).
+      - name: Install the messenger screens' packages
+        run: npm --prefix messenger-web ci --ignore-scripts
+
+      - name: Messenger screens build with its checks
+        run: npm --prefix messenger-web run build
+
+      # The drive's screens likewise, its bundle in drive-web/dist.
+      - name: Install the drive screens' packages
+        run: npm --prefix drive-web ci --ignore-scripts
+
+      - name: Drive screens build with its checks
+        run: npm --prefix drive-web run build
+
+      # The office editors' screens likewise, their bundle in office-web/dist.
+      - name: Install the office editors' screens' packages
+        run: npm --prefix office-web ci --ignore-scripts
+
+      - name: Office editor screens build with its checks
+        run: npm --prefix office-web run build
+
+      # The app platform's frame, the page an installed app's address opens,
+      # likewise, its bundle in platform-web/dist.
+      - name: Install the app platform's frame's packages
+        run: npm --prefix platform-web ci --ignore-scripts
+
+      - name: The app platform's frame builds with its checks
+        run: npm --prefix platform-web run build
+
+      - name: Leafen's own platform apps carry the platform's SDK as it is
+        run: sh platform-apps/check-sdk.sh
+
       - name: The core keeps out of the organization module
         run: node scripts/check-organization-boundary.mjs
 
       - name: The app manifest's schema and types are up to date
         run: go run ./cmd/leafen-app-schema --check
+
+      - name: A new data folder's schema in one step is the one the migrations make
+        run: go run ./cmd/leafen-schema-baseline
 
       - name: go vet
         run: go vet ./...

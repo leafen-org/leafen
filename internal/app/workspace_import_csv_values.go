@@ -41,7 +41,9 @@ var (
 // its callers read again as a select when it holds a few names over and over
 // (workspaceImportCSVOptionsType). An export's files property comes before these
 // (workspace_import_csv_files.go). The CSV window infers its columns itself,
-// with a looser rule (csvImportModel.ts), and sends the types it chose.
+// with a looser rule (csvImportModel.ts), and sends the types it chose. A
+// Markdown file's table holding a picture is typed so too
+// (workspace_import_markdown_picture_tables.go).
 func inferWorkspaceImportCSVType(values []string) (string, string) {
 	if len(values) == 0 {
 		return graphValueTypeRichText, ""
@@ -65,7 +67,7 @@ func inferWorkspaceImportCSVType(values []string) (string, string) {
 		return graphValueTypeNumber, ""
 	case workspaceImportCSVAmountsFormat(values) != "":
 		return graphValueTypeNumber, workspaceImportCSVAmountsFormat(values)
-	case every(func(value string) bool { _, ok := parseWorkspaceImportCSVBoolean(value); return ok }):
+	case every(func(value string) bool { return workspaceImportCSVCheckboxWords[value] }):
 		return graphValueTypeCheckbox, ""
 	case every(workspaceImportCSVEmailPattern.MatchString):
 		return graphValueTypeEmail, ""
@@ -150,6 +152,17 @@ func workspaceImportCSVURL(value string) string {
 		return url
 	}
 	return "https://" + url
+}
+
+// workspaceImportCSVCheckboxWords are the words that make a column a checkbox
+// by themselves, spelled as a checkbox is written out. The others a chosen
+// checkbox reads (parseWorkspaceImportCSVBoolean) — a mark or a letter, "x",
+// "y", "on", "YES" — may as well be a cell's words, which a box would lose,
+// so a column of them stays text (csvImportModel.ts CHECKBOX_WORDS is the
+// same).
+var workspaceImportCSVCheckboxWords = map[string]bool{
+	"true": true, "True": true, "yes": true, "Yes": true, "checked": true,
+	"false": true, "False": true, "no": true, "No": true, "unchecked": true,
 }
 
 func parseWorkspaceImportCSVBoolean(value string) (bool, bool) {

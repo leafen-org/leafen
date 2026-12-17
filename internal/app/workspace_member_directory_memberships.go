@@ -19,17 +19,27 @@ type workspaceMemberDirectoryMembership struct {
 	Members int `db:"members"`
 }
 
-// withWorkspaceMemberDirectoryMemberships gives each listed person their
-// teamspaces and groups, as the member table shows them: how many, and the
-// first few by name, each
+// withWorkspaceMemberDirectoryMemberships gives each person the member
+// directory lists their teamspaces and groups as the member table shows them:
+// how many, and the first few by name.
+func withWorkspaceMemberDirectoryMemberships(
+	app core.App, workspaceID, readerID string, readerOwner bool, members []workspaceMemberDirectoryItem,
+) error {
+	return withWorkspaceMemberMemberships(app, workspaceID, readerID, readerOwner, members, maxWorkspaceMemberDirectoryMemberships)
+}
+
+// withWorkspaceMemberMemberships gives each listed person their teamspaces
+// and groups: how many, and the first `kept` by name — the directory's few,
+// or a person's whole list when their menu asks for it
+// (workspace_member_memberships_read.go) — each
 // teamspace and group with how many people it has (as its list says). A
 // teamspace counts when the person is in it by name, by a group or as the
 // workspace's default one (not a restricted member), and only when the
 // reader may see it: the workspace's owner sees every live teamspace, a
 // restricted member the ones they are in, anyone else the ones that are not
 // private and the private ones they are in themselves.
-func withWorkspaceMemberDirectoryMemberships(
-	app core.App, workspaceID, readerID string, readerOwner bool, members []workspaceMemberDirectoryItem,
+func withWorkspaceMemberMemberships(
+	app core.App, workspaceID, readerID string, readerOwner bool, members []workspaceMemberDirectoryItem, kept int,
 ) error {
 	if len(members) == 0 {
 		return nil
@@ -44,7 +54,7 @@ func withWorkspaceMemberDirectoryMemberships(
 	}
 	params := dbx.Params{
 		"workspaceId": workspaceID, "reader": readerID, "readerOwner": readerOwner,
-		"listed": string(listed), "kept": maxWorkspaceMemberDirectoryMemberships,
+		"listed": string(listed), "kept": kept,
 	}
 	teamspaces := []workspaceMemberDirectoryMembership{}
 	if err := app.DB().NewQuery(`

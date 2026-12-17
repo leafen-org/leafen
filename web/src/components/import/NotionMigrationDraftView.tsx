@@ -82,6 +82,9 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
     return <div className={styles.jobPanel} data-notion-migration-state={stoppedScan ? "scan-stopped" : "failed"}>
       <strong>{tool ? t(bundleSourceWord(migration.sourceTool, "scanFailed")) : t(stoppedScan ? "importDialog:migration.scanStopped" : "importDialog:migration.scanFailed")}</strong>
       {stoppedScan ? <p>{t(agent ? "importDialog:migration.scanStoppedAgent" : "importDialog:migration.scanStoppedLead")}</p> : null}
+      {/* Starting again won't help a connection whose API access Notion blocked. */}
+      {!tool && migration.errorCode === nativeNotionImportErrorCodes.providerBlocked
+        ? <p role="alert" data-notion-migration-failure={migration.errorCode}>{t("importDialog:notionBlocked")}</p> : null}
     </div>;
   }
   if (migration.status === "scanning") {
@@ -276,7 +279,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
       {done && agent ? <p data-notion-agent-done>{t("importDialog:migration.agentDone")}</p> : null}
       {/* What comes after a move from Notion: a run again brings Notion's changes, or Notion is left read-only. */}
       {done && !tool ? <p data-notion-migration-after-done>{t("importDialog:migration.afterDone")}</p> : null}
-      {done ? <NotionMigrationOmittedFiles migration={migration} job={job} session={session} workspaceId={workspaceId} /> : null}
+      {done ? <NotionMigrationOmittedFiles migration={migration} session={session} workspaceId={workspaceId} /> : null}
       {done && report.reportPageId ? (
         <a className={styles.secondary} href={pageHref(report.reportPageId)} data-notion-migration-report>
           {t("importDialog:migration.openReport")}

@@ -4,10 +4,11 @@ import { CheckIcon, XMarkBoldSmallIcon } from "@/icons/leafen";
 import { useAutomationRelationPages } from "@/components/automation/automationRelationRows";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { pageHref } from "@/lib/navigation";
-import { pageNamesNow } from "@/lib/pageNames";
+import { pageNamesNow, usePageNames } from "@/lib/pageNames";
 import type { DbProperty, Page } from "@/lib/types";
 import { PageIconGlyph } from "../page/PageIcon";
-import { PhoneChoiceList } from "./DatabasePhoneFilterValues";
+import type { FilterPick } from "./filterPickLists";
+import { PhoneChoiceList } from "./PhoneChoiceList";
 import { pageIconSource } from "./DatabaseFilterValueInput";
 import { FILTER_PAGE_CHIP_ICON } from "./filterThisPage";
 import { relationPagesFound, useRelationRowsInOrder } from "./relationPageOrder";
@@ -62,15 +63,16 @@ export function PhoneRelationConditionPages({ property, value, onChange }: {
   onChange(value: unknown): void;
 }) {
   const { t } = useTranslation("databaseView");
-  const pages = useTriggerRelationPages(property).map((page) => ({
-    id: page.id, label: relationPageName(page), icon: <PageIconGlyph page={pageIconSource(page)} size={22} emojiBox={24} />,
-    chipIcon: <PageIconGlyph page={pageIconSource(page)} size={18} emojiBox={20} />,
-  }));
+  const pages = useTriggerRelationPages(property), names = usePageNames();
+  const choices = useMemo(() => pages.map((page): FilterPick => ({
+    id: page.id, label: names.title(page),
+    icon: (place) => <PageIconGlyph page={pageIconSource(page)} size={place === "sheetChip" ? 18 : 22} emojiBox={place === "sheetChip" ? 20 : 24} />,
+  })), [names, pages]);
   // The field stands a level further in than the screen's other lists: 28px and a line more above it.
   return <>
     <div className={styles.phoneLevel} aria-hidden="true" />
     <PhoneChoiceList label={t("automationTriggerOperatorFor", { name: property.name })} placeholder={t("automationTriggerSearchPages")}
-      choices={pages} value={value} pages condition onChange={(next) => onChange(next ?? [])} onClear={() => onChange([])} clearStays />
+      choices={choices} value={value} pages condition onChange={(next) => onChange(next ?? [])} onClear={() => onChange([])} clearStays />
   </>;
 }
 

@@ -162,7 +162,12 @@ func (search everywhereSearch) searchSideBySide(
 						continue
 					}
 				}
-				step, err := search.advance(workspaces[places[index].WorkspaceID], places[index], budget)
+				// A defect in one workspace's search is its error (panic_guard.go).
+				var step workspaceSearchQueryStep
+				err := guardedError(search.app, "workspace search", func() (err error) {
+					step, err = search.advance(workspaces[places[index].WorkspaceID], places[index], budget)
+					return err
+				})
 				steps[index] = everywhereSearchStep{step: &step, err: err}
 			}
 		}()
@@ -203,7 +208,7 @@ func searchEveryWorkspace(
 	}
 	places, err := mcpSearchPlaces(workspaces, raw)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, "Check the search position.")
+		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchCursorInvalid, refusalMessage("Check the search query.", workspaceSearchCursorProblem))
 	}
 	byID := make(map[string]workspaceAuthorization, len(workspaces))
 	for _, authorization := range workspaces {

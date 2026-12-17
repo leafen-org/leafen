@@ -17,7 +17,7 @@
   --font-ui-cjk: "Leafen Noto Sans KR";
   --font-serif-cjk: "Leafen Noto Serif KR";
   --font-ui: var(--font-ui-latin), "Leafen Inter Fallback", var(--font-ui-cjk), "Leafen Noto Sans KR Fallback", ui-sans-serif,
-    -apple-system, system-ui, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+    -apple-system, system-ui, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, "Leafen Enter Sign", sans-serif;
   --font-serif: "Leafen Source Serif 4", var(--font-serif-cjk), Georgia, ui-serif, serif;
   --font-mono: "Leafen iA Writer Mono", var(--font-ui-cjk), monospace;
 }
@@ -104,6 +104,26 @@
   descent-override: 27.08%;
   line-gap-override: 0%;
   unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7A3, U+D7B0-D7FF;
+}
+
+/* The Enter sign "↵" (a menu's "⌘⇧↵", the search window's "⌘↵", "완료 ↵") is
+   in none of the faces above on a Mac: the browser then looked through all
+   of the Mac's fonts for it, once in every weight, 50–85 ms at CPU ×2 in the
+   frame of the first press that showed it (⌘K's, a row menu's). The face it
+   found is named here, the same sign at once: Lucida Grande, its bold from
+   500 up. Where the device lacks it, its own face draws the sign as before. */
+@font-face {
+  font-family: "Leafen Enter Sign";
+  font-weight: 400;
+  src: local("Lucida Grande"), local("LucidaGrande");
+  unicode-range: U+21B5;
+}
+
+@font-face {
+  font-family: "Leafen Enter Sign";
+  font-weight: 500 900;
+  src: local("Lucida Grande Bold"), local("LucidaGrande-Bold");
+  unicode-range: U+21B5;
 }
 
 /* Inter's contextual alternates draw a typed "->" or "-->" as one arrow: what

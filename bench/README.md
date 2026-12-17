@@ -67,3 +67,39 @@ ACCOUNTS=300 TOKENS=300 SHARED=20 PRIVATE=20 LEAFEN_BIN=bench-run/leafen BENCH_D
 LOAD_SECONDS=90 LEAFEN_BIN=bench-run/leafen BENCH_DIR=bench-run sh bench/level.sh small 300 10000
 BENCH_DIR=bench-run node bench/report.mjs
 ```
+
+## The messenger's scale
+
+`bench/messenger` makes a synthetic company's messenger file and times what
+people wait for in it, reading and writing through the messenger's own store
+(`internal/messenger/store`), so what it times is what the server does. The
+program it builds links Leafen's messenger code and so is under Leafen's
+license (AGPL-3.0-only); its source here is Apache-2.0 like the rest of this
+folder.
+
+```sh
+go build -o bench-run/messenger-bench ./bench/messenger
+bench-run/messenger-bench make -file bench-run/messenger.db -people 300 -days 1825 -per-day 100
+bench-run/messenger-bench measure -file bench-run/messenger.db -json bench-run/messenger.json
+```
+
+`make` writes a new file: one organization and workspace with `-people`
+people (300), a general channel, public and private channels of every size,
+direct messages with the people each works with and group direct messages,
+then `-per-day` messages from each person each day (100) for `-days` days
+(1825, five years — about 55 million messages), in time order, one in five a
+thread reply and one in twelve with reactions, the words drawn by Zipf's law
+from a made-up vocabulary. It leaves everyone a few messages unread and one
+person in ten two weeks behind. It stops early, keeping what it made, when the
+file's disk would have less than `-keep-free` GiB free (100, as `df -h` counts); a full run takes
+about 0.4 GB a million messages.
+
+`measure` times, `-runs` times each (15): opening a conversation (its newest
+50 messages and their reactions), 50 older messages before a past time, a
+search newest first and by relevance for words of several ranks and for two
+words, and a person's unread counts, at work and back from two weeks away. It
+prints the first, median, 90th percentile and slowest of each, the answer's
+size in the Web API's JSON, and the median with one network round trip and
+those bytes added (`-rtt` 100 ms, `-mbps` 20). To time it as on a slower
+computer, slow the process down from outside (`-start-after` waits before the
+first read so that can begin).

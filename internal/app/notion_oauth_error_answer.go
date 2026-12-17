@@ -49,6 +49,11 @@ func writeNotionOAuthError(event *core.RequestEvent, err error) error {
 // writeNotionOAuthEndpointFailure writes an OAuth endpoint's failure in
 // OAuth's shape, logged with its cause.
 func writeNotionOAuthEndpointFailure(event *core.RequestEvent, failure *tokenExchangeFailure, cause error, sourcePosition string) error {
+	// One the server's stop ended is told so, not that its client or code is no good (notion_stop_answer.go).
+	if status, code, words, _ := notionStopAnswer(event, failure.status, failure.code, failure.description, nil); status != failure.status {
+		event.Response.Header().Del("WWW-Authenticate")
+		failure = &tokenExchangeFailure{status: status, code: code, description: words}
+	}
 	requestID := notionRequestID(event)
 	logAPIDiagnostic(event, failure.status, failure.code, requestID, diagnosticOperation(event), "response",
 		failure.code, cause, sourcePosition)

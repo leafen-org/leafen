@@ -69,8 +69,9 @@ func refuseReadSnapshotWrite(app core.App, loader string) error {
 }
 
 // openReadSnapshotPool opens the snapshots' pool on the data database. What
-// logs the data database's statements (--dev, sql_trace.go) logs the
-// snapshots' too; with neither set, nothing is called.
+// logs the data database's statements (--dev) logs the snapshots' too; with
+// none set, nothing is called. The SQL trace sees them through their
+// connections (sql_trace.go).
 func openReadSnapshotPool(app core.App) (*dbx.DB, error) {
 	db, err := leafenDBConnect(filepath.Join(app.DataDir(), dataDatabaseFile), sqliteReadStatementCacheSize, "query_only(1)")
 	if err != nil {

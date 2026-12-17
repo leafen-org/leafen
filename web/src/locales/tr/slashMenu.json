@@ -15,7 +15,8 @@
     "Actions": "İşlemler",
     "TextColor": "Metin rengi",
     "BackgroundColor": "Arka plan rengi",
-    "Apps": "Uygulamalar"
+    "Apps": "Uygulamalar",
+    "Plugins": "Sayfa eklentileri"
   },
   "itemStatus": "{{label}}, {{total}} öğeden {{position}}. Eklemek için Enter tuşuna basın.",
   "listStatus_one": "{{count}} blok komutu mevcut",
@@ -27,7 +28,10 @@
   "suggested": "Önerilen",
   "newMark": "Yeni",
   "appMark": "Uygulama · {{app}}",
+  "pluginMark": "Sayfa eklentisi · {{app}}",
   "appBlockDescription": "{{app}} uygulamasının kendi çerçevesinde gösterdiği blok.",
+  "pluginBlockDescription": "{{app}} uygulamasının kendi çerçevesinde gösterdiği blok.",
   "appActionDescription": "{{app}} uygulamasına ait bir işlemi burada çalıştırır.",
+  "pluginActionDescription": "{{app}} uygulamasına ait bir işlemi burada çalıştırır.",
   "betaMark": "Beta"
 }

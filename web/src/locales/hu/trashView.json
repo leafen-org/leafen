@@ -25,7 +25,10 @@
     "deletedForever": "Véglegesen törölve",
     "couldntDelete": "Nem sikerült törölni az oldalt",
     "couldntRestore": "Nem sikerült visszaállítani az oldalt",
-    "deletingAlready": "Ez az oldal már végleges törlés alatt áll. Ha befejeződik, eltűnik a kukából."
+    "deletingAlready": "Ez az oldal már végleges törlés alatt áll. Ha befejeződik, eltűnik a kukából.",
+    "restoredMeanwhile": "Ezt a lapot közben máshol visszaállították, ezért nem töröltük véglegesen.",
+    "databaseGoneMeanwhile": "Ezt az adatbázist közben máshol véglegesen törölték, vagy már nincs hozzáférésed hozzá.",
+    "databaseRestoredMeanwhile": "Ezt az adatbázist közben máshol visszaállították, ezért nem töröltük véglegesen."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} {{when}} a Lomtárba tette ezt az oldalt.",

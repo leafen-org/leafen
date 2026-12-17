@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -17,7 +16,7 @@ import (
 
 func registerDatabaseFavoriteRoutes(event *core.ServeEvent) {
 	event.Router.PUT(apiRoot+databaseFavoriteUpdatePath, updateDatabaseFavoriteRoute).
-		Bind(apis.BodyLimit(pageFavoriteMaxBodyBytes))
+		Bind(requestBodyLimit(pageFavoriteMaxBodyBytes))
 }
 
 func updateDatabaseFavoriteRoute(event *core.RequestEvent) error {
@@ -27,8 +26,8 @@ func updateDatabaseFavoriteRoute(event *core.RequestEvent) error {
 	}
 	containerID := strings.TrimSpace(event.Request.PathValue("containerId"))
 	input := pageFavoriteMutationInput{}
-	if containerID == "" || event.BindBody(&input) != nil || !validPageFavoriteInput(input) {
-		return apiError(event, http.StatusBadRequest, errorCodePageFavoriteInvalid, "Check the favorite change details.")
+	if err := event.BindBody(&input); containerID == "" || err != nil || !validPageFavoriteInput(input) {
+		return apiError(event, http.StatusBadRequest, errorCodePageFavoriteInvalid, refusalMessage("Check the favorite change details.", pageFavoriteProblem(input, err)))
 	}
 	response, err := updateDatabaseFavorite(event.App, user.Id, containerID, input)
 	switch {

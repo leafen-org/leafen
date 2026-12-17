@@ -1,4 +1,5 @@
 import { personValue, storePersonValue } from "@/lib/browserStorage";
+import type { PeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -23,7 +24,7 @@ import { PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { shareIsYou, shareParentHref, shareParentTitle, sharePrincipalNote, shareUnlinkDefaultsHref, type SelectedPrincipal } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
 import { serverUrl } from "@/lib/serverOrigin";
-import { inviteMail } from "@/lib/inviteMail";
+import { inviteMail, inviteMailTime } from "@/lib/inviteMail";
 import access from "./TopBarShareAccess.module.css";
 import inherited from "./TopBarShareInherited.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
@@ -32,10 +33,11 @@ import { SelfMark } from "@/components/people/SelfMark";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
 import { sharesThroughDevice } from "./shareThroughDevice";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 /** Sharing presentation has no transport or authority of its own. */
 export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, visible, focusRequest, inputRef, dialogRef, draft, onDraft, addressRows, invalidInvites,
-  chips, onRemoveChip, candidates, onToggle, alreadyShared, inviting, onBack, onOpenInvite, role, onRole, onInvite, onMore, onPermission, onRemove,
+  chips, onRemoveChip, candidates, onToggle, alreadyShared, inviting, onBack, onOpenInvite, role, onRole, onInvite, peopleSearch, searchingPeople, onPermission, onRemove,
   message, onMessage, onGeneralAccess, writeNote, onWorkspaceRole, onHideFromSearch, onWebRole, expiresAt, onExpiry, advanced, onAdvanced, loadApps,
   database, onAgentGrantScope, pageRules, propertyRules, onCopy, editRequest, pageTitle, subjectTitle, privateTop, onPrivateOwnerRole,
   onInheritedChange, onParentDefaults, onRelink, onTeamspaceRole, pageIcon,
@@ -54,7 +56,9 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
   addressRows: boolean; invalidInvites: string[];
   alreadyShared: ShareAlreadyShared[]; inviting: boolean; onBack(): void; onOpenInvite(): void;
-  role: PublicMutationRole; onRole(next: PublicMutationRole): void; onInvite(): void; onMore(): void;
+  role: PublicMutationRole; onRole(next: PublicMutationRole): void; onInvite(): void;
+  /** The search past the people read, and whether its answer is still to come (usePrincipalSearch). */
+  peopleSearch: PeopleSearch; searchingPeople: boolean;
   onPermission(permission: PublicMutationPermission, role: PublicMutationRole): void; onRemove(permission: PublicMutationPermission): void;
   message: string; onMessage(next: string): void;
   onGeneralAccess(change: GeneralAccessChange): Promise<boolean>;
@@ -95,7 +99,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const notice = useCopyNotice();
   function copyInviteLink(permission: PublicMutationPermission) {
     if (!state || !permission.signupToken) return;
-    void notice(serverUrl(`/p/${encodeURIComponent(state.pageId)}#invitation=${encodeURIComponent(permission.signupToken)}`), t("copiedLink"));
+    void notice(serverUrl(`${pagesPagePath(encodeURIComponent(state.pageId))}#invitation=${encodeURIComponent(permission.signupToken)}`), t("copiedLink"));
   }
   const { phone } = useSidebarLayout(true);
   const advancedButton = useRef<HTMLButtonElement>(null), wasAdvanced = useRef(false);
@@ -244,8 +248,8 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     return <div className={styles.sharePanel} data-share-panel="share">
       {manages ? <SharePhoneSearch disabled={disabled || !shares} onOpen={onOpenInvite} /> : null}
       {inviting ? <SharePhoneInvite query={draft} onQuery={onDraft} chips={chips} onRemoveChip={onRemoveChip} candidates={candidates} onToggle={onToggle}
-        addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} onGuestLink={guestLink}
-        role={role} onRole={onRole} disabled={disabled} busy={busy} hasMore={Boolean(state?.principalOptionsNextCursor)} onMore={onMore}
+        addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} onGuestLink={searchingPeople ? undefined : guestLink}
+        role={role} onRole={onRole} disabled={disabled} busy={busy} peopleSearch={peopleSearch}
         selfId={currentUser.id} onSubmit={onInvite} onCancel={onBack} /> : null}
       {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
         <p className={`${styles.shareSecurityNote} ${policyRefused ? styles.shareSecurityNoteRefused : ""}`}
@@ -303,8 +307,10 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   };
   const permissionRow = (permission: PublicMutationPermission) => { const note = permission.rule || permission.ruleCreator
         ? t("viaPageRule", { property: permission.rule || t("ruleCreator") })
-        // Mail not sent — none from this server, held back by the limits or failed — or sent from a server with no public
-        // address and so without its link: the link is here (lib/inviteMail.ts).
+        // Mail not sent — none from this server, its turn still to come, held back by the limits or failed — or sent from a
+        // server with no public address and so without its link: the link is here (lib/inviteMail.ts).
+        : permission.signupToken && inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "") === "waiting"
+          ? t("emailLater", { time: inviteMailTime(permission.mailWaitsUntil ?? 0) })
         : permission.signupToken && ["notSent", "limited", "failed"].includes(inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "")) ? t("emailNotSent")
         : permission.signupToken && inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "") === "sentWithoutLink" ? t("emailNoLink")
         : sharePrincipalNote({ principalType: permission.principalType, label: permission.principalLabel, email: permission.principalEmail, principalId: permission.principalId }, t);
@@ -339,10 +345,10 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       <TopBarShareInviteField inputRef={inputRef} dialogRef={dialogRef} query={draft} onQuery={onDraft} chips={chips}
         onRemoveChip={onRemoveChip}
       candidates={candidates} onToggle={onToggle} addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} alreadySharedRole={alreadySharedRole} inviting={inviting}
-      disabled={disabled || !shares} busy={busy} visible={visible} focusRequest={focusRequest} role={role} roles={ownRoles} onRole={onRole} onSubmit={onInvite} onOpen={onOpenInvite}
+      disabled={disabled || !shares} visible={visible} focusRequest={focusRequest} role={role} roles={ownRoles} onRole={onRole} onSubmit={onInvite} onOpen={onOpenInvite}
       message={message} onMessage={onMessage} lockedReason={manages ? undefined : t("inviteNeedsFullAccess")}
-      hasMore={inviting && Boolean(state?.principalOptionsNextCursor)} onMore={onMore}
-      onGuestLink={guestLink} /> : null}
+      peopleSearch={peopleSearch}
+      onGuestLink={searchingPeople ? undefined : guestLink} /> : null}
     {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
       <p className={`${styles.shareSecurityNote} ${policyRefused ? styles.shareSecurityNoteRefused : ""}`}
         role={policyRefused ? "alert" : undefined} data-share-invites-limited>

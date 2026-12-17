@@ -67,21 +67,21 @@ func parseGraphExternalFileBlockContent(raw json.RawMessage) (graphExternalFileB
 	content := graphExternalFileBlockContent{}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&content) != nil {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the external file block content.")
+	if err := decoder.Decode(&content); err != nil {
+		return content, graphContentRefused("Check the external file block content.", strictJSONProblem("content", content, err))
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the external file block content.")
+		return content, graphContentRefused("Check the external file block content.", strictJSONProblem("content", content, nil))
 	}
 	// Its name as given, spaces too, as Notion's API keeps one ("   .zip").
 	content.Source = strings.TrimSpace(content.Source)
 	if content.Source != graphExternalFileSource || !validGraphStoredFileAddress(content.URL) ||
 		len([]rune(content.Name)) > maxGraphExternalFileNameRunes ||
 		len([]rune(content.GivenName)) > maxGraphExternalFileNameRunes {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the external file block content.")
+		return content, graphContentRefused("Check the external file block content.", graphExternalFileProblem(content))
 	}
 	if !validGraphBlockCaption(content.Caption) || content.Color != "" && !validNotionBlockColor(content.Color) {
-		return content, graphInputError(errorCodeGraphInvalid, "Check the external file caption.")
+		return content, graphContentRefused("Check the external file caption.", graphCaptionOrColorProblem(content.Caption, content.Color))
 	}
 	return content, nil
 }
@@ -117,20 +117,15 @@ func parseGraphFileBlockContentOf(raw json.RawMessage, fromFile bool) (graphFile
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&content); err != nil {
-		return graphFileBlockContent{}, graphInputError(
-			errorCodeGraphInvalid, "Check the file block content.",
-		)
+		return graphFileBlockContent{}, graphContentRefused("Check the file block content.", strictJSONProblem("content", content, err))
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return graphFileBlockContent{}, graphInputError(
-			errorCodeGraphInvalid, "Check the file block content.",
-		)
+		return graphFileBlockContent{}, graphContentRefused("Check the file block content.", strictJSONProblem("content", content, nil))
 	}
 	fileID, err := normalizeGraphID(content.FileID)
 	if err != nil {
-		return graphFileBlockContent{}, graphInputError(
-			errorCodeGraphInvalid, "Check the file block content.",
-		)
+		return graphFileBlockContent{}, graphContentRefused("Check the file block content.",
+			identifierFieldProblem("content.fileId", strings.TrimSpace(content.FileID), maxGraphIdentifierLength, true))
 	}
 	content.FileID = fileID
 	content.Name = strings.TrimSpace(content.Name)
@@ -140,22 +135,16 @@ func parseGraphFileBlockContentOf(raw json.RawMessage, fromFile bool) (graphFile
 	described := fromFile && content.Size == 0 && content.ContentType == "" && content.SHA256 == ""
 	if content.Name == "" && !fromFile || content.Size < 0 || !described && (content.ContentType == "" ||
 		shaErr != nil || len(shaBytes) != 32 || content.SHA256 != strings.ToLower(content.SHA256)) {
-		return graphFileBlockContent{}, graphInputError(
-			errorCodeGraphInvalid, "Check the file block content.",
-		)
+		return graphFileBlockContent{}, graphContentRefused("Check the file block content.", graphFileContentProblem(content, fromFile))
 	}
 	if !validGraphBlockCaption(content.Caption) || content.Color != "" && !validNotionBlockColor(content.Color) {
-		return graphFileBlockContent{}, graphInputError(
-			errorCodeGraphInvalid, "Check the file block caption.",
-		)
+		return graphFileBlockContent{}, graphContentRefused("Check the file block caption.", graphCaptionOrColorProblem(content.Caption, content.Color))
 	}
 	content.Align = strings.TrimSpace(content.Align)
 	content.AltText = strings.TrimSpace(content.AltText)
 	content.ImageLink = strings.TrimSpace(content.ImageLink)
 	if !validGraphImagePresentation(content) {
-		return graphFileBlockContent{}, graphInputError(
-			errorCodeGraphInvalid, "Check the image size, alignment, alt text or link.",
-		)
+		return graphFileBlockContent{}, graphContentRefused("Check the image size, alignment, alt text or link.", graphImagePresentationProblem(content))
 	}
 	return content, nil
 }
@@ -222,7 +211,7 @@ func parseGraphFileValueItemsOf(raw json.RawMessage, fromFile bool) (graphFilesV
 		return nil, graphInputError(errorCodeGraphReferenceInvalid, "A files value is "+graphFilesValueShape+".")
 	}
 	items := make(graphFilesValue, 0, len(encodedItems))
-	for _, encoded := range encodedItems {
+	for index, encoded := range encodedItems {
 		item := graphFileValueItem{}
 		decoder := json.NewDecoder(bytes.NewReader(encoded))
 		decoder.DisallowUnknownFields()
@@ -244,7 +233,7 @@ func parseGraphFileValueItemsOf(raw json.RawMessage, fromFile bool) (graphFilesV
 				len([]rune(item.Name)) > maxGraphExternalFileNameRunes ||
 				item.Size != 0 || item.ContentType != "" || item.SHA256 != "" ||
 				!validGraphStoredFileAddress(item.URL) {
-				return nil, graphInputError(errorCodeGraphReferenceInvalid, "Check the external file property value.")
+				return nil, graphRefused(errorCodeGraphReferenceInvalid, "Check the external file property value.", "%s", graphExternalFileValueProblem(index, item))
 			}
 		} else {
 			item.URL = strings.TrimSpace(item.URL)

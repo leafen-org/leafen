@@ -242,7 +242,8 @@ var notionMigrationOptionMergeText = map[string]map[string]string{
 
 // notionMigrationOptionMergeLines are the report's lines for each name the
 // plan's option values gave to options Notion keeps apart: the options that
-// came under another name, with their rows, and the name they took.
+// came under another name, with their rows, and the name they took — the
+// source's words (notionMigrationReportWords); name gives a database's.
 func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, summary notionMigrationSummary, name func(string) string) []string {
 	text := notionMigrationOptionMergeText[language]
 	if text == nil {
@@ -253,6 +254,7 @@ func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, 
 		changed, _ := merge.changed()
 		parts := make([]string, 0, len(changed))
 		for _, option := range changed {
+			option.Name = notionMigrationReportWords(option.Name)
 			switch {
 			case !merge.RowsCounted:
 				parts = append(parts, fmt.Sprintf(text["bare"], option.Name))
@@ -262,7 +264,8 @@ func notionMigrationOptionMergeLines(language string, plan notionMigrationPlan, 
 				parts = append(parts, fmt.Sprintf(text["option"], option.Name, option.Rows))
 			}
 		}
-		lines = append(lines, fmt.Sprintf(text["line"], name(merge.Database), merge.Property, strings.Join(parts, text["comma"]), merge.Into))
+		lines = append(lines, fmt.Sprintf(text["line"], name(merge.Database), notionMigrationReportWords(merge.Property),
+			strings.Join(parts, text["comma"]), notionMigrationReportWords(merge.Into)))
 	}
 	return lines
 }

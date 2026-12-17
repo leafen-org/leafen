@@ -170,6 +170,8 @@ func (r *durableJobRunner) retryNotionImportJob(event *core.RequestEvent) error 
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))
+	// Notion is asked first which connection reaches a move's pages now; kept after it is the one job, waiting again.
+	giveTurnsBack(event.Request)
 	outcome, err := r.retryNotionImport(event.Request.Context(), event.App, jobID, user.Id, workspaceID)
 	if isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")

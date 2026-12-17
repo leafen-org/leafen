@@ -1,0 +1,45 @@
+/* The held moves' line over their rows. */
+.lead {
+  margin-block-end: 16px;
+}
+
+/* Where the data would stay split, under a row's why. */
+.split {
+  display: grid;
+  gap: 2px;
+  margin-block-start: 8px;
+}
+
+/* What would stay split, unread, with the way to read it again, as a failure under its row. */
+.unread {
+  display: block;
+  margin-block-start: 8px;
+}
+
+/* A log reference stays whole on its line. */
+.reference {
+  white-space: nowrap;
+}
+
+/* The split's own words over its two places. */
+.splitTitle {
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+/* Who chose to keep waiting, and when. */
+.waiting {
+  display: block;
+  margin-block-start: 8px;
+}
+
+/* The two answers side by side, at the row's start of its line. */
+.actions {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Letting go stays split: red words, as the server's other answers that can't be undone. */
+.letGo.letGo {
+  color: var(--danger);
+}

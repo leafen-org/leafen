@@ -38,11 +38,29 @@ func answerPageMetadataRefused(event *core.RequestEvent, principalID, pageID str
 // (pageHeldForMember), as its content's and its sharing's routes say it: the
 // app keeps the change and sends it again once the operation is done
 // (2026-11-21: a title typed and at once turned into a wiki reached the page
-// while its job held it, heard "Page not found." and was dropped). A page
-// being deleted for good, or one the person can't reach, stays not found.
+// while its job held it, heard "Page not found." and was dropped). Any other
+// is a change the person may not make (answerPageChangeRefused).
 func answerPageMetadataMissing(event *core.RequestEvent, principalID, pageID string) error {
 	if busy := pageHeldForMember(event.App, principalID, pageID); busy != "" {
 		return answerPageHeld(event, pageID, busy)
+	}
+	return answerPageChangeRefused(event, principalID, pageID)
+}
+
+// pageViewOnlyMessage is why a change to a page someone may only view or
+// comment on is refused.
+const pageViewOnlyMessage = "You can only view this page."
+
+// answerPageChangeRefused answers a change to a page — its title, icon,
+// place, lock, trash or content — that the person may not make. One who may
+// read the page is told they may only view it (403), as its socket tells
+// them of a typed change: the page is there for them, and "not found" sent
+// them looking for it (2026-12-11: a reader's restore, rename or move, and a
+// change sent after their role was lowered while the page was open). A page
+// being deleted for good, or one they can't reach, stays not found.
+func answerPageChangeRefused(event *core.RequestEvent, principalID, pageID string) error {
+	if _, err := authorizePage(event.App, principalID, pageID, permissionWorkspaceRead); err == nil {
+		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, pageViewOnlyMessage)
 	}
 	return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
 }

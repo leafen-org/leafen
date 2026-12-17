@@ -13,19 +13,23 @@ pages, blocks, databases, views and menus. This chapter lists where it works
 differently on purpose, grouped by area, so someone moving from Notion knows
 what to expect. Each chapter of this guide repeats the differences that
 belong to its own feature in its "Differences from Notion" section. Small
-differences in wording or help links are left out here.
+differences in wording or help links are left out here. The messenger, the
+drive and the office follow Slack and Google Workspace instead; where they
+differ from those is in [Differences from Slack](differences-from-slack.md)
+and [Differences from Google Workspace](differences-from-google-workspace.md).
 
 ## Where Leafen runs
 
 - **Your own server.** Leafen runs on your computer or your server, and the
-  desktop app is itself the server; its pages open in your browser rather
-  than in the app's window. Nothing opens to the internet until an
+  desktop app is itself the server. It shows the pages in its one window,
+  which has no tabs: **Open on the web** takes a page to your browser, whose
+  tabs you use instead. Nothing opens to the internet until an
   administrator chooses how
   ([Outside address](outside-address.md)). Its administrators can open what
   is on it.
 - **The server's address opens a start screen** of what the server runs:
-  **Pages** and **Messenger**, which is under construction, with the server's
-  settings for its administrators. **Pages** opens your start page, at the
+  **Pages**, **Messenger**, **Drive** and **Office** (the last three in early
+  access), with the server's settings for its administrators. **Pages** opens your start page, at the
   server's address followed by `/pages`; Notion opens its start page at once.
   Links to pages and Home open directly as before
   ([Getting started](getting-started.md)).
@@ -41,7 +45,11 @@ differences in wording or help links are left out here.
   backups and updates, and an account's suspension, restoring and deletion,
   which are one per server for every app; its **Services**, one line each
   with whether it runs, how many people use it and what it stores; and its
-  **App catalog**, the Leafen apps installed on the server. What a workspace
+  **Apps**, the server's one list of the apps installed on it, apps on the
+  app platform and page plugins together, with **Add app** opening the app
+  market of the catalogs it trusts and **Add plugin** the same catalogs' page
+  plugins, which each organization's Settings → **Organization** → **Page
+  plugins** also browses. What a workspace
   holds stays with its owners and its organization's admins. The settings
   window keeps a **Server admin** line that leads to it. Enterprise controls
   and the organization are among the **Admin** items.
@@ -150,12 +158,14 @@ differences in wording or help links are left out here.
   an administrator changes it.
 - **The sidebar is one list** without Notion's chat and meetings tabs, which
   hold Notion AI and its meeting notes; the four squares at its foot (tip
-  **Library, Trash, more…**) hold Leafen's own **Apps** beside the Library,
+  **Library, Trash, more…**) hold Leafen's own **Page plugins** beside the Library,
   My tasks and the Trash.
 - **A page's undo history lasts while the app is open**, even after you visit
   another page and come back.
 - **An edit made just before the page closes or reloads is kept.**
 - **A title stops at 200,000 characters**; a longer paste goes to the body.
+- **A paste of more than 10,000 lines is refused**, with the reason and the
+  ways around it ([Limits](limits.md)).
 - **A copied link has no page title in it.**
 - **Archive stays in the page menu.**
 - **Math does not apply to words in a code block.**
@@ -184,9 +194,10 @@ differences in wording or help links are left out here.
 
 - **The notification settings have no line for Notion's announcements and
   update emails.**
-- **Leafen runs no push service.** Browsers get Web Push; on an iPhone, add
-  Leafen to the Home Screen first. The phone apps, once released, check for
-  new notices in the background instead of receiving push
+- **Phone push comes from your own server.** The phone apps, once released,
+  get it through Leafen's push relay, which passes it on still encrypted and
+  which a server's administrator can turn off. Browsers get Web Push; on an
+  iPhone, add Leafen to the Home Screen first
   ([Desktop and phone apps](desktop-and-phone-apps.md)).
 
 ## Moving in and out
@@ -198,7 +209,8 @@ differences in wording or help links are left out here.
 - **People from outside services are not imported.** Notion's people are
   matched to members you invite here.
 - **Several CSV or PDF files can be imported at once.**
-- **PDF export opens the browser's print window**, where you save the PDF.
+- **PDF export opens the browser's print window**, where you save the PDF;
+  the Mac app's window saves the file itself.
 - **A Leafen archive is a lossless copy** that goes back into any Leafen, and
   exported HTML makes no requests outside its files
   ([Exporting](exporting.md)).
@@ -210,3 +222,5 @@ differences in wording or help links are left out here.
 - [Moving from Notion](moving-from-notion.md)
 - [Accounts and devices](accounts-and-devices.md)
 - [Exporting](exporting.md)
+- [Differences from Slack](differences-from-slack.md)
+- [Differences from Google Workspace](differences-from-google-workspace.md)

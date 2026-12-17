@@ -15,7 +15,8 @@
     "Actions": "Действия",
     "TextColor": "Цвет текста",
     "BackgroundColor": "Цвет фона",
-    "Apps": "Приложения"
+    "Apps": "Приложения",
+    "Plugins": "Плагины страниц"
   },
   "itemStatus": "{{label}}, {{position}} из {{total}}. Нажмите Enter, чтобы вставить.",
   "listStatus_one": "Доступна {{count}} команда блока",
@@ -29,7 +30,10 @@
   "suggested": "Рекомендуемые",
   "newMark": "Новое",
   "appMark": "Приложение · {{app}}",
+  "pluginMark": "Плагин страницы · {{app}}",
   "appBlockDescription": "Блок, который приложение {{app}} отображает в собственном фрейме.",
+  "pluginBlockDescription": "Блок, который приложение {{app}} отображает в собственном фрейме.",
   "appActionDescription": "Выполняет действие {{app}} здесь.",
+  "pluginActionDescription": "Выполняет действие {{app}} здесь.",
   "betaMark": "Бета"
 }

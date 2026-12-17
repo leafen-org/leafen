@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion 已不再接受此連接的權杖。請新增一個。",
   "notionUnreachable": "無法連上 Notion。請檢查此伺服器是否能連上網際網路，然後重新嘗試。",
   "notionLimited": "Notion 要求稍候：目前請求次數過多。請稍後再試。",
+  "notionLimitedWithWait": "Notion 要求稍候：目前請求過多。",
+  "notionBlocked": "Notion 已封鎖此連接的 API 存取權限，再次嘗試也無法解除。請聯絡 Notion 支援服務。",
   "notionFailed": "Notion 未回應此要求。請稍後再試。",
   "cantScanRoots": "無法掃描 Notion 頂層項目",
   "fileRetryFinished": "檔案複製重試完成：已複製 {{copied}} 個，已略過 {{skipped}} 個。",
@@ -434,7 +436,7 @@
     "leafenCard": "還原從 Leafen 匯出的封存檔",
     "subtitle": "從檔案或其他應用程式將資料匯入 Leafen",
     "toolsTitle": "從其他工具匯入",
-    "toolsDescription": "應用程式會從其他工具移轉內容"
+    "toolsDescription": "頁面外掛程式會移動其他工具的內容"
   },
   "kindWindow": {
     "title": "將{{name}}匯入 Leafen",
@@ -497,7 +499,12 @@
     "toolMigration": "從{{name}}匯入",
     "toolAgain": "如要再次匯入，請開啟「從其他工具匯入」中的 {{name}} 卡片。",
     "peopleKept_other": "{{count}} 位 Notion 人員保留了 Notion 名稱。請在設定 → 人員 → 已匯入的人員中，將他們與成員配對。",
-    "peopleKeptOpen": "開啟已匯入的人員"
+    "peopleKeptOpen": "開啟已匯入的人員",
+    "peopleNotInvited_other": "{{count}} 位 Notion 人員因等待中的邀請過多而尚未受邀，並保留了原有的 Notion 名稱。待受邀者加入、等待中的邀請被取消，或管理員為他們建立帳號後，再次匯入即可從中邀請其餘人員。",
+    "peopleNotInvitedOpen": "查看等待中的邀請",
+    "peopleMailLater_other": "已邀請的 {{count}} 位 Notion 人員，邀請郵件會稍後寄出，並依序發送，最後一封大約在 {{time}}。如要更快聯絡他們，請在「設定」→「人員」中複製他們的邀請連結。",
+    "peopleMailUnsent_other": "已邀請的 {{count}} 位 Notion 人員沒有收到邀請郵件。請在「設定」→「人員」中複製他們的邀請連結並轉交。",
+    "peopleInviteRefused_other": "{{count}} 位 Notion 人員因此伺服器的規則或其所屬組織的規則，而無法進入工作空間。管理員變更規則後，重新匯入就會邀請他們。"
   },
   "migration": {
     "liveFrom": "Notion",
@@ -579,6 +586,8 @@
     "phaseAlmostDone": "快完成了",
     "leftAbout": "剩餘約 {{time}}",
     "leftAlmostDone": "快完成了",
+    "notionWaiting": "Notion 要求 Leafen 暫時等待。大約 {{time}} 後會自動繼續進行。",
+    "notionWaitingShort": "Notion 要求 Leafen 暫時等待。稍後會自動繼續進行。",
     "durationHours_other": "{{count}} 小時",
     "durationMinutes_other": "{{count}} 分鐘",
     "phaseStill": "已維持 {{time}} 不變，會自行繼續進行",
@@ -628,6 +637,7 @@
     "open": "打開匯入的頁面",
     "failure": {
       "provider": "Notion 拒絕了要求或未回應。請稍後再試一次。",
+      "providerBlocked": "Notion 已封鎖此連接的 API 存取權限，重新嘗試也無法解除。待 Notion 支援服務解除封鎖後，請再試一次；已經搬移的內容會保留。",
       "tokenRejected": "Notion 已不再接受此連接的權杖。請再次複製整合的權杖（或建立新的權杖）並連接，然後再試一次；已移動的內容會保留。",
       "connection": "無法使用 Notion 連接：整合已遭移除，或權杖已變更。請重新連接，然後再試一次。",
       "scope": "Notion 未允許此連接讀取你選擇的頁面。請重新與整合分享這些頁面，然後再試一次。",
@@ -713,28 +723,33 @@
   "tools": {
     "windowTitle": "從 {{name}} 移動",
     "stagingName": "正在從 {{name}} 移動",
-    "bundleRefused": "無法匯入組合包。請在應用程式中重新建立。",
-    "bundleRefusedWhy": "無法匯入組合包——{{detail}}。請在應用程式中修正後重新建立。",
-    "bundleUnreadable": "無法讀取應用程式建立的封裝檔案。請在應用程式中重新建立。",
-    "bundleNotFitting": "Leafen 無法匯入應用程式建立的封裝檔案中的部分內容。請在應用程式中重新建立，若仍未解決，請通知應用程式的開發者。",
+    "bundleRefused": "無法匯入套件包。請在外掛程式中重新建立。",
+    "bundleRefusedWhy": "無法匯入套件包：{{detail}}。請在外掛程式中修正後重新建立。",
+    "bundleUnreadable": "無法讀取外掛程式製作的套件包檔案。請在外掛程式中重新建立。",
+    "bundleNotFitting": "Leafen 無法匯入外掛程式製作的套件包中的部分內容。請在外掛程式中重新建立；如果還是不行，請告知外掛程式的製作者。",
     "bundleStopped": "Leafen 在匯入封裝檔案時停止。請重新嘗試。",
     "chooseRoot": "選取要移動的頂層頁面",
     "again": "正在從新的組合包再次匯入",
     "againLead": "再次執行上次的計畫：新增的內容會匯入，{{name}} 中變更的內容會更新，而你在這個工作空間所做的變更則會保留。",
     "earlier": "你曾從這個工具將內容移至此工作空間。再次移動相同內容會接續該次匯入；其他內容則會另行移動。",
     "earlierFailed": "無法載入先前從此工具移動的內容",
+    "driveVaults": "雲端硬碟中的 Obsidian 儲存庫",
+    "driveVaultsFailed": "無法載入雲端硬碟中的儲存庫",
+    "driveVaultsUnread_other": "無法讀取雲端硬碟中的 {{count}} 個儲存庫",
+    "driveVaultGetting": "正在從雲端硬碟取得「{{name}}」儲存庫…",
+    "driveVaultFailed": "無法從雲端硬碟取得「{{name}}」儲存庫。請重新選擇以重新嘗試。",
     "staging": {
       "place": "正在建立匯入位置",
       "upload": "正在上傳組合包",
       "import": "正在檢查並匯入組合包"
     },
     "stagingLead": "完成後會顯示將移動內容的草稿。匯入完成後即會刪除此位置。",
-    "findTitle": "尋找更多應用程式",
-    "findMore": "從其他工具移動的應用程式",
-    "findFirst": "從 Obsidian 等工具移動的應用程式",
+    "findTitle": "尋找更多外掛程式",
+    "findMore": "可從其他工具移動內容的外掛程式",
+    "findFirst": "可從 Obsidian 等工具移動內容的外掛程式",
     "scanning": "正在讀取 {{name}} 組合包…",
     "scanContinues": "你可以關閉此視窗。Leafen 會繼續讀取 {{name}} 組合包；再次開啟即可查看要移動的內容。",
-    "scanFailed": "讀取組合包已停止。請在應用程式中重新傳送。",
+    "scanFailed": "讀取套件包時中斷。請從外掛程式重新傳送。",
     "draftLead": "將 {{name}} 的內容原樣全部移動。請確認要移動的內容及其目的地。",
     "filesSkipped_other": "有 {{count}} 個檔案無法移動。",
     "phaseReading": "正在讀取 {{name}}…",
@@ -751,7 +766,7 @@
       "finish": "完成範本與列的歷史紀錄"
     },
     "failure": {
-      "file": "無法複製來自 {{name}} 的檔案。請再試一次；若持續失敗，請略過該檔案，並在應用程式中重新傳送。",
+      "file": "無法複製來自 {{name}} 的檔案。請重新嘗試；如果持續失敗，請略過該檔案，並從外掛程式重新傳送。",
       "people": "將 {{name}} 的人員對應至成員的作業已停止。請至「設定」→「匯入」重新嘗試。"
     }
   },

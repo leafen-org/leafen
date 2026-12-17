@@ -12,9 +12,10 @@ import (
 // publishRestoredDataRoot moves the data folder's content into oldRoot and
 // extractedRoot's into the data folder. The data folder's own entry a work
 // folder is in (Leafen's own work folder, restoreDataRoot) stays put both
-// ways.
-func publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot string, synchronize func(string) error) error {
-	stay := restoreWorkEntries(dataRoot, extractedRoot, oldRoot)
+// ways, and so do the folders named in mounted, whose content was placed
+// before (restore_mounted_folders.go).
+func publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot string, synchronize func(string) error, mounted ...string) error {
+	stay := append(restoreWorkEntries(dataRoot, extractedRoot, oldRoot), mounted...)
 	if err := syncRestoredTree(extractedRoot, synchronize); err != nil {
 		return err
 	}
@@ -24,26 +25,26 @@ func publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot string, synchroniz
 	if err := osutils.MoveDirContent(extractedRoot, dataRoot, stay...); err != nil {
 		return errors.Join(
 			err,
-			rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize),
+			rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize, stay),
 		)
 	}
 	if err := synchronize(dataRoot); err != nil {
 		return errors.Join(
 			err,
-			rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize),
+			rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize, stay),
 		)
 	}
 	if err := synchronize(filepath.Dir(oldRoot)); err != nil {
 		return errors.Join(
 			err,
-			rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize),
+			rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize, stay),
 		)
 	}
 	return nil
 }
 
-func rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot string, synchronize func(string) error) error {
-	if err := osutils.MoveDirContent(dataRoot, extractedRoot, restoreWorkEntries(dataRoot, extractedRoot, oldRoot)...); err != nil {
+func rollbackRestoredDataRoot(dataRoot, extractedRoot, oldRoot string, synchronize func(string) error, stay []string) error {
+	if err := osutils.MoveDirContent(dataRoot, extractedRoot, stay...); err != nil {
 		return err
 	}
 	if err := osutils.MoveDirContent(oldRoot, dataRoot); err != nil {

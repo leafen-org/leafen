@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { motionSafeScrollBehavior } from "@/lib/motion";
 import { pageFindTextRanges } from "@/lib/pageFindText";
-import { PAGE_FIND_SOURCE_ATTRIBUTE, pageFindSourceOf } from "@/lib/pageFindSources";
+import { PAGE_FIND_SOURCE_ATTRIBUTE, pageFindSourceOf, pageFindSourcesIn } from "@/lib/pageFindSources";
 import { ArrowDown, ArrowUp, Search, X } from "@/icons/leafen";
 import styles from "./PageView.module.css";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
@@ -119,7 +119,7 @@ function* searchableTextNodes(root: HTMLElement): Generator<Text> {
 // 2026-12-08). Null when `signal` called it off.
 async function pageFindMatches(root: HTMLElement, query: string, signal: AbortSignal): Promise<FindMatch[] | null> {
   const matches: FindMatch[] = [];
-  const sources = Array.from(root.querySelectorAll(`[${PAGE_FIND_SOURCE_ATTRIBUTE}]`));
+  const sources = pageFindSourcesIn(root);
   let nextSource = 0;
   const takeSourcesBefore = (node: Node | null) => {
     while (nextSource < sources.length && (!node
@@ -238,7 +238,8 @@ export function PageFindBar({
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => applyPageFindHighlights(matches, activeIndex));
     });
-    for (const source of rootRef.current?.querySelectorAll(`[${PAGE_FIND_SOURCE_ATTRIBUTE}]`) ?? []) {
+    const root = rootRef.current;
+    for (const source of root && matches.length ? pageFindSourcesIn(root) : []) {
       redraw.observe(source, { childList: true, subtree: true });
     }
     return () => {

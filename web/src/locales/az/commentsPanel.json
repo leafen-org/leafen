@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Bu müzakirədə bu dəyişikliyi edə bilməzsiniz.",
     "changed": "Müzakirə bu arada dəyişdi. Yenidən cəhd edin.",
+    "gone": "Bu şərh və ya müzakirə bu arada başqa yerdə silinib.",
+    "replyKeptInPageField": "Bu müzakirə bu arada başqa yerdə silindi, ona görə yazdığınız cavab səhifənin ‘Şərh əlavə et’ sahəsinə köçürüldü.",
+    "resolvedMeanwhile": "Bu müzakirə bu arada başqa yerdə artıq həll olunub.",
+    "reopenedMeanwhile": "Bu müzakirə bu arada başqa yerdə artıq yenidən açılıb.",
     "failed": "Müzakirəni dəyişmək mümkün olmadı. Yenidən cəhd edin.",
     "suggestFailed": "Təklif yazmaq mümkün olmadı. Yenidən cəhd edin.",
     "loadFailed": "Şərhləri yükləmək mümkün olmadı. Yenidən cəhd edin."

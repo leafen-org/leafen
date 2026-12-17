@@ -85,10 +85,7 @@ var publicMutationPrincipalJoinsSQL = `
 // above does (ownShareCoveredSQL).
 var inheritedShareFilterSQL = `[[permission]].[[principal_type]]!='workspace'
 	AND NOT ([[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:ownerId})
-	AND NOT EXISTS (
-		SELECT 1 FROM {{leafen_page_permissions}} [[own]]
-		WHERE [[own]].[[page_id]]={:pageId} AND ` + sameShareholderSQL("[[own]]", "[[permission]]") + `
-			AND NOT ` + ownShareCoveredSQL("[[own]]") + `)`
+	AND NOT ` + pageShareNamingSQL("[[own]]", "[[own]].[[page_id]]={:pageId} AND NOT "+ownShareCoveredSQL("[[own]]"), "[[permission]]")
 
 // inheritedRoleRankSQL ranks a share's role as pageShareRoleRank does.
 const inheritedRoleRankSQL = `CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
@@ -358,6 +355,10 @@ func readInheritedSharePeople(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
+	// The row a database's share window has for its page's people (database_share_window_people.go).
+	if containerID := strings.TrimSpace(event.Request.URL.Query().Get("database")); containerID != "" {
+		return readDatabasePageGroupPeople(event, user.Id, pageID, containerID)
+	}
 	authorization, err := authorizePublicMutationReader(event.App, user.Id, pageID)
 	if err != nil {
 		return publicMutationRouteError(event, err, "inherited-authorization")

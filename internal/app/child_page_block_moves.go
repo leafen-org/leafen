@@ -131,6 +131,9 @@ func reparentChildPage(app core.App, ownerID, workspaceID, actorID, pageID, pare
 	if err := markSearchDirty(app, page); err != nil {
 		return err
 	}
+	if err := notePageStateChange(app, pageID, pageStatePlace, pageStateChange{}); err != nil {
+		return err
+	}
 	if err := recordPageHistoryMetadataMutation(app, pageID, actorID); err != nil {
 		return err
 	}

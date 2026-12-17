@@ -2,6 +2,7 @@
   "loading": "Laster inn",
   "startingOnDevice": "Starter Leafen på denne enheten …",
   "updatingOnDevice": "Oppdaterer Leafen på denne enheten …",
+  "waitingOnDevice": "Venter på at et annet program skal bli ferdig med Leafen-dataene …",
   "keychainAsking": "macOS spør om Leafen kan bruke nøkkelringen din. Svar der for å fortsette.",
   "appUpdate": {
     "ready": "Leafen {{version}} er klar. Den trer i kraft når du starter appen på nytt.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Leafen {{version}} er ute. Leafen som er åpnet fra diskbildet eller nedlastingen, kan ikke oppdatere seg selv: flytt den til Programmer og åpne den igjen.",
     "insideZip": "Leafen {{version}} er ute. Leafen som er åpnet fra innsiden av zip-filen, kan ikke oppdatere seg selv: pakk ut zip-filen og åpne deretter Leafen fra den utpakkede mappen.",
     "folderLocked": "Leafen {{version}} er ute. Denne brukeren kan ikke endre mappen Leafen ligger i, så last ned den nye versjonen og erstatt den.",
+    "update": "Oppdater",
+    "serverNewer": "Denne serveren kjører Leafen {{version}}. Oppdater appen for å holde tritt med de nye funksjonene og lenkene.",
+    "serverNewerHere": "Denne serveren kjører Leafen {{version}}, som er nyere enn denne appen. Oppdatering av appen kan åpne denne adressen.",
+    "serverNewerNone": "Denne serveren kjører Leafen {{version}}. Det finnes ingen nyere versjon av denne appen ennå.",
     "dismiss": "Avvis"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Her kobler Leafen bare til en sikker adresse (https://), så den ikke når {{host}}. Angi serverens https-adresse.",
         "otherServer": "{{host}} er en annen Leafen-server. Angi den nye adressen til denne serveren.",
         "unproven": "{{host}} viste ikke at den er denne serveren, så denne fanen sendte ingenting dit. Sjekk adressen med en administrator.",
+        "locked": "Endringer som er låst med passfrasen din på denne enheten, kan ikke bli med til {{host}}. Lås dem opp først for å ta dem med, eller trykk igjen for å fortsette uten dem.",
+        "services": "Filer som er endret offline i denne nettleseren, er ikke på serveren ennå. De blir værende på denne adressen og kan ikke bli med til {{host}}. Trykk igjen for å fortsette uten dem.",
         "unsent": "Noen av endringene i denne fanen har ikke nådd {{host}} ennå. Prøv på nytt; til da blir de liggende i denne fanen.",
         "failed": "Kunne ikke åpne denne siden på {{host}}. Prøv på nytt."
       }

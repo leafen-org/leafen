@@ -116,6 +116,8 @@
     "deletedPageForever": "Natrvalo odstránené",
     "legalHoldKeepsPage": "Aktívne právne zadržanie chráni túto stránku, preto ju nemožno odstrániť. Odstrániť ju bude možné po zrušení zadržania.",
     "couldntDeletePageForever": "Nepodarilo sa odstrániť stránku",
+    "pageGoneMeanwhile": "Táto stránka bola medzitým inde natrvalo odstránená alebo ju už nemôžete otvoriť.",
+    "destinationGoneMeanwhile": "Stránka, kam ju presúvate, bola medzitým natrvalo odstránená alebo ju už nemôžete otvoriť.",
     "couldntChangePageLock": "Nepodarilo sa zmeniť uzamknutie stránky",
     "couldntChangeLockForMe": "Nepodarilo sa zmeniť uzamknutie stránky pre vás",
     "copiedContents": "Skopírovaný obsah stránky",
@@ -222,6 +224,19 @@
     "sprintsDetail": "Šprinty {{name}} sú prepojené. Ak ich necháte za sebou, po oddelení môžu nastať problémy.",
     "sprintsAlone": "Odstrániť iba {{name}}",
     "sprintsBoth": "Odstrániť aj šprinty {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Presunúť túto položku do koša?",
+    "titleMany": "Presunúť tieto položky do koša?",
+    "detailOne_one": "Aj {{count}} podpoložka pod ňou sa presunie do koša",
+    "detailOne_few": "Aj {{count}} podpoložky pod ňou sa presunú do koša",
+    "detailOne_many": "Aj {{count}} podpoložky pod ňou sa presunie do koša",
+    "detailOne_other": "Aj {{count}} podpoložiek pod ňou sa presunie do koša",
+    "detailMany_one": "Aj {{count}} podpoložka pod nimi sa presunie do koša",
+    "detailMany_few": "Aj {{count}} podpoložky pod nimi sa presunú do koša",
+    "detailMany_many": "Aj {{count}} podpoložky pod nimi sa presunie do koša",
+    "detailMany_other": "Aj {{count}} podpoložiek pod nimi sa presunie do koša",
+    "detailUncounted": "Podpoložky pod ňou sa tiež presunú do koša"
   },
   "phone": {
     "page": "Stránka",

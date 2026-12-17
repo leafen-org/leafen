@@ -2,46 +2,51 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/api";
 import { loadSession } from "@/lib/authSessionStore";
 import { personValue, storePersonValue } from "@/lib/browserStorage";
+import { keepOtherAccountWorkspaceOrder } from "@/lib/serverAccounts";
+import { inWorkspaceOrder } from "@/lib/workspaceOrder";
 
 const ORDER_KEY = "leafen:workspace-order";
 const START_AFTER = 4;
 
-function storedOrder(personId: string): string[] {
-  try { return JSON.parse(personValue(ORDER_KEY, { userId: personId }) ?? "[]") as string[]; } catch { return []; }
+function storedOrder(userId: string): string[] {
+  try { return JSON.parse(personValue(ORDER_KEY, { userId }) ?? "[]") as string[]; } catch { return []; }
 }
 
 /**
- * The switcher's workspaces in the order this person dragged them to, which
+ * The switcher's workspaces in the order each account dragged them to, which
  * follows the account to every device: kept with the account
- * (account_workspace_order.go) and on this device, which shows it at once
- * while the account's is read. A row pressed and pulled floats under the
- * pointer while the others step aside;
- * pulled, it doesn't open.
+ * (account_workspace_order.go) and on this device, which shows the active
+ * account's at once while the account's is read. A row pressed and pulled
+ * floats under the pointer while the others of its group step aside; pulled,
+ * it doesn't open. A group's order is its own account's: a row moves only
+ * among its group's rows (`data-workspace-order-of`), and the order is kept
+ * for that account alone — the active one's here, another account's on this
+ * server with that account's own sign-in (serverAccounts.ts), which shows it
+ * in its group at once. A group whose account has no sign-in here to keep it
+ * with, another server's, has no rows to pull.
  */
-export function useWorkspaceOrderDrag<T extends { id: string }>(personId: string, items: readonly T[]) {
-  const [order, setOrder] = useState(() => storedOrder(personId));
+export function useWorkspaceOrderDrag<T extends { id: string }>(userId: string, items: readonly T[]) {
+  const [order, setOrder] = useState(() => storedOrder(userId));
   useEffect(() => {
     const session = loadSession();
-    if (!session) return undefined;
+    if (!session || session.user.id !== userId) return undefined;
     const reading = new AbortController();
     void api.readWorkspaceOrder(session, reading.signal).then(({ workspaceIds }) => {
       if (reading.signal.aborted || !workspaceIds.length) return;
       setOrder(workspaceIds);
-      storePersonValue(ORDER_KEY, JSON.stringify(workspaceIds), { userId: personId });
+      storePersonValue(ORDER_KEY, JSON.stringify(workspaceIds), { userId });
     }).catch(() => undefined);
     return () => reading.abort();
-  }, [personId]);
-  const ordered = useMemo(() => {
-    const at = new Map(order.map((id, index) => [id, index]));
-    return items.map((item, index) => ({ item, index }))
-      .sort((a, b) => (at.get(a.item.id) ?? order.length + a.index) - (at.get(b.item.id) ?? order.length + b.index))
-      .map(({ item }) => item);
-  }, [items, order]);
+  }, [userId]);
+  const ordered = useMemo(() => inWorkspaceOrder(items, order), [items, order]);
   useEffect(() => {
     const down = (start: PointerEvent) => {
       const pressed = start.target instanceof Element ? start.target.closest<HTMLElement>("[data-workspace-order-row]") : null;
       if (!pressed || start.button !== 0 || !start.isPrimary) return;
-      const rows = [...(pressed.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-workspace-order-row]") ?? [])];
+      const owner = pressed.dataset.workspaceOrderOf ?? "";
+      if (!owner) return;
+      const rows = [...(pressed.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-workspace-order-row]") ?? [])]
+        .filter((row) => row.dataset.workspaceOrderOf === owner);
       const from = rows.indexOf(pressed), step = pressed.offsetHeight;
       let to = from, dragging = false;
       const clear = () => rows.forEach((row) => {
@@ -82,10 +87,14 @@ export function useWorkspaceOrderDrag<T extends { id: string }>(personId: string
         if (to === from) return;
         const ids = rows.map((row) => row.dataset.workspaceOrderRow ?? "");
         ids.splice(to, 0, ...ids.splice(from, 1));
+        storePersonValue(ORDER_KEY, JSON.stringify(ids), { userId: owner });
+        if (owner !== userId) {
+          keepOtherAccountWorkspaceOrder(owner, ids);
+          return;
+        }
         setOrder(ids);
-        storePersonValue(ORDER_KEY, JSON.stringify(ids), { userId: personId });
         const session = loadSession();
-        if (session) void api.saveWorkspaceOrder(session, ids).catch(() => undefined);
+        if (session?.user.id === owner) void api.saveWorkspaceOrder(session, ids).catch(() => undefined);
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up, true);
@@ -93,6 +102,6 @@ export function useWorkspaceOrderDrag<T extends { id: string }>(personId: string
     };
     document.addEventListener("pointerdown", down, true);
     return () => document.removeEventListener("pointerdown", down, true);
-  }, [personId]);
+  }, [userId]);
   return ordered;
 }

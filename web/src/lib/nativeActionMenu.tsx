@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, type AriaAttributes, type AriaRole, type KeyboardEventHandler, type PointerEventHandler, type ReactNode,
+import { Children, createContext, Fragment, isValidElement, type AriaAttributes, type AriaRole, type ComponentProps, type KeyboardEventHandler, type PointerEventHandler, type ReactNode,
   type RefObject, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { CollectionRendererContext, DefaultCollectionRenderer, Header, Menu, MenuItem, MenuSection, MenuStateContext, SelectableCollectionContext,
   Separator, type CollectionRenderer, type Key, type MenuProps, type MenuItemProps, type MenuSectionProps } from "react-aria-components";
@@ -21,10 +21,14 @@ import { NativeMenuHolderMark } from "./nativeMenuHolder";
 
 const EMPTY_REF = { current: null };
 
+/** What a menu's sections, which stand together, are drawn in (NativeActionMenu `sectionsIn`). */
+export type NativeMenuSectionsHolder = (props: { children: ReactNode }) => ReactNode;
+const SectionsHolderContext = createContext<NativeMenuSectionsHolder | null>(null);
+
 type Access = { state: RefObject<TreeState<unknown> | null>; settle?: () => void };
 const AccessContext = createContext<Access | null>(null);
 const renderer: CollectionRenderer = { ...DefaultCollectionRenderer, CollectionRoot: function NativeCollectionRoot(props) {
-  const access = useContext(AccessContext), state = useContext(MenuStateContext);
+  const access = useContext(AccessContext), state = useContext(MenuStateContext), Holder = useContext(SectionsHolderContext);
   // Its rows scroll as every menu's do (useKeyWalkScroll): the menu gives Aria `ariaScrollsNothing`.
   useKeyWalkScroll(props.scrollRef ?? EMPTY_REF, state?.selectionManager.focusedKey);
   useLayoutEffect(() => {
@@ -33,8 +37,20 @@ const renderer: CollectionRenderer = { ...DefaultCollectionRenderer, CollectionR
     access.settle?.();
     return () => { if (access.state.current === state) access.state.current = null; };
   }, [access, state]);
-  return <DefaultCollectionRenderer.CollectionRoot {...props} />;
+  return Holder ? <HeldSections collection={props.collection} Holder={Holder} /> : <DefaultCollectionRenderer.CollectionRoot {...props} />;
 } };
+
+// The rows before the sections, the sections in their holder, and the rows
+// after. The rows' collection, made anew only as a row changes, is drawn as
+// Aria's root draws it: each node by itself.
+function HeldSections({ collection, Holder }: { collection: ComponentProps<CollectionRenderer["CollectionRoot"]>["collection"]; Holder: NativeMenuSectionsHolder }) {
+  return useMemo(() => {
+    const nodes = [...collection];
+    const types = nodes.map(({ type }) => type), first = types.indexOf("section"), last = types.lastIndexOf("section");
+    const drawn = (from: number, to: number) => nodes.slice(from, to).map((node) => <Fragment key={node.key}>{node.render?.(node)}</Fragment>);
+    return first < 0 ? drawn(0, nodes.length) : <>{drawn(0, first)}<Holder>{drawn(first, last + 1)}</Holder>{drawn(last + 1, nodes.length)}</>;
+  }, [collection, Holder]);
+}
 
 // Typed letters choose no item (a search field keeps its own letters).
 const virtualFocus = { shouldUseVirtualFocus: true, disallowTypeAhead: true };
@@ -57,8 +73,10 @@ const ListKeysLead = createContext(false);
  * search field) keeps DOM focus and only the highlight moves:
  * Aria virtual focus, named by `aria-activedescendant` from the focusin Aria
  * announces on the highlighted item, as Aria's Autocomplete tracks it. */
-export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...props }: Omit<MenuProps<unknown>, "render" | "renderEmptyState"> & {
+export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, sectionsIn = null, ...props }: Omit<MenuProps<unknown>, "render" | "renderEmptyState"> & {
   menuRef?: RefObject<HTMLDivElement | null>; onKeyDownCapture?: KeyboardEventHandler<HTMLDivElement>;
+  /** Its sections, one after another, are drawn in this: a list of their own that scrolls between the rows that stay. */
+  sectionsIn?: NativeMenuSectionsHolder | null;
   /** What the menu says when its search finds nothing (see `nothingSaid`). */
   nothingFound?: ReactNode }) {
   const local = useRef<HTMLDivElement>(null), state = useRef<TreeState<unknown> | null>(null), menu = menuRef ?? local;
@@ -129,14 +147,18 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
   };
   useLayoutEffect(() => access.settle?.());
   return <OpeningContext.Provider value={undefined}><KeysLeadContext.Provider value={false}><ListKeysLead.Provider value={keysLead}>
-    <AccessContext.Provider value={access}><CollectionRendererContext.Provider value={renderer}>
+    <AccessContext.Provider value={access}><CollectionRendererContext.Provider value={renderer}><SectionsHolderContext.Provider value={sectionsIn}>
     <SelectableCollectionContext.Provider value={virtualFocus}>
     <Menu {...ariaScrollsNothing} {...props} autoFocus={props.autoFocus ?? opening} ref={menu} shouldFocusWrap shouldCloseOnSelect={false} escapeKeyBehavior="none"
       render={(domProps, { isEmpty }) => <div {...domProps} tabIndex={-1} data-native-menu="true" onFocus={event => {
         const target = event.target;
         if (target !== event.currentTarget && target.hasAttribute("data-native-menu-item")) {
           const key = target.dataset.key, engine = state.current;
-          if (document.activeElement !== target) { owner()?.setAttribute("aria-activedescendant", target.id); return; }
+          if (document.activeElement !== target) {
+            // A menu opened over this one from inside it announces its rows through here too: they are its own to name.
+            if (event.currentTarget.contains(target)) owner()?.setAttribute("aria-activedescendant", target.id);
+            return;
+          }
           // An item given DOM focus (a restored or mounted target) becomes
           // the same highlight on the menu's focus owner — but for a row its
           // list beside it gives the focus back to as an Escape closes a list
@@ -163,6 +185,9 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
       }} onKeyUp={event => {
         if (!forwardMenuItemKey(event, owner(), search() !== null)) domProps.onKeyUp?.(event);
       }} onKeyDownCapture={event => {
+        // A menu opened over this one from inside it (an account's "…") is drawn elsewhere on the page, yet its keys
+        // pass here on their way to it: they are its own, the menu on top.
+        if (event.target instanceof Node && !event.currentTarget.contains(event.target)) return;
         onKeyDownCapture?.(event);
         // With its menu open ⌘⇧↵ does what the row that shows those keys does.
         if (!event.defaultPrevented && matchesKeyboardShortcut("openInNewTab", event.nativeEvent)) {
@@ -183,7 +208,8 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
         // A row that kept the focus (onFocus) moves the highlight as the search does and hands it the focus.
         const fromRow = event.target instanceof HTMLElement && event.target !== event.currentTarget
           && event.target.hasAttribute("data-native-menu-item") && search() !== null;
-        if (!(fromInput || fromRow) || !isMenuMoveKey(event.key)) return;
+        // So do the keys of a menu whose sections scroll by themselves (nativeMenuKeyboardDelegate).
+        if (!(fromInput || fromRow || sectionsIn) || !isMenuMoveKey(event.key)) return;
         const delegate = nativeMenuKeyboardDelegate(engine.collection, engine.disabledKeys, menu);
         const focused = engine.selectionManager.isFocused ? engine.selectionManager.focusedKey : null;
         const key = event.key === "ArrowDown" && focused !== null ? delegate.getKeyBelow(focused) ?? delegate.getFirstKey()
@@ -195,7 +221,7 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
         engine.selectionManager.setFocused(true); engine.selectionManager.setFocusedKey(key);
       }}>{domProps.children}{nothingSaid(isEmpty)}<NativeMenuHolderMark menu={menu} /></div>} />
     </SelectableCollectionContext.Provider>
-  </CollectionRendererContext.Provider></AccessContext.Provider></ListKeysLead.Provider></KeysLeadContext.Provider></OpeningContext.Provider>;
+  </SectionsHolderContext.Provider></CollectionRendererContext.Provider></AccessContext.Provider></ListKeysLead.Provider></KeysLeadContext.Provider></OpeningContext.Provider>;
 }
 
 function actionText(children: ReactNode): string {

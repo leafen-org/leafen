@@ -217,6 +217,17 @@ func matchNotionMarkdownReference(
 	return notionMarkdownReference{}, false
 }
 
+// notionMarkdownRenamedPages names the pages Markdown's tags rename.
+func notionMarkdownRenamedPages(renames []notionMarkdownRename) []string {
+	pages := make([]string, 0, len(renames))
+	for _, rename := range renames {
+		if rename.PageID != "" {
+			pages = append(pages, rename.PageID)
+		}
+	}
+	return pages
+}
+
 // renameNotionMarkdownSubPages gives sub-pages the titles their tags gave,
 // all of them in one transaction (in the body's change, when given its).
 func renameNotionMarkdownSubPages(app core.App, principalID string, renames []notionMarkdownRename) error {

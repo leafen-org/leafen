@@ -67,9 +67,11 @@ related data source's rows under **Select a page**. Press a row to link it.
 Linked rows are listed first, under "1 selected" (or how many), each with a
 **−** button that unlinks it; the others follow under **Select more**.
 Pressing a linked row opens it, and so does Enter on it (over the window,
-which stays open under it); only its **−** unlinks it. On a phone the window
-is a sheet: the search alone, a linked row ends in **✕** in place of the
-**−**, and the **?** at the sheet's top opens this chapter.
+which stays open under it); only its **−** unlinks it. Linked rows keep the
+order they are listed in; drag one by its **⠿** to move it. On a phone the
+window is a sheet: the search alone, a linked row ends in **✕** in place of
+the **−** and has no **⠿** — hold it down, then drag it — and the **?** at the
+sheet's top opens this chapter.
 Typing a name no row has offers **New 〈name〉 in 〈data source〉**, which makes
 that row and links it.
 
@@ -178,7 +180,7 @@ over the related rows:
    (`data_source_id`); the answer gives each new row's `url`.
 4. Link rows with `notion-update-page` (`command` `update_properties`),
    giving the relation a JSON list of the related rows' addresses, written
-   as text: `"Tasks": "[\"https://leafen.example.com/p/…\"]"`. The other
+   as text: `"Tasks": "[\"https://leafen.example.com/pages/…\"]"`. The other
    side's Bed page follows.
 5. Read the rollup's values with `notion-query-data-sources` in rows mode,
    `{"data": {"mode": "rows", "data_source_url": "collection://…"}}`, which

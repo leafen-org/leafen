@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "File",
-      "closeWindow": "Tutup Jendela"
+      "closeWindow": "Tutup Jendela",
+      "switchService": "Beralih layanan",
+      "openOnWeb": "Buka di web",
+      "print": "Cetak…"
     },
     "edit": {
       "title": "Edit",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Tampilan",
-      "developerTools": "Alihkan Alat Developer"
+      "reload": "Muat ulang",
+      "forceReload": "Paksa Muat Ulang",
+      "developerTools": "Alihkan Alat Developer",
+      "sidebar": "Tampilkan/Sembunyikan Bilah Sisi",
+      "zoomIn": "Perbesar",
+      "zoomOut": "Perkecil",
+      "actualSize": "Ukuran Aktual",
+      "fullScreen": "Alihkan Layar Penuh"
+    },
+    "history": {
+      "title": "Riwayat",
+      "back": "Kembali",
+      "forward": "Teruskan"
     },
     "window": {
       "title": "Jendela",
@@ -73,7 +88,14 @@
     "keepInBackground": "Tetap di Latar Belakang",
     "showImmediately": "Tampilkan Segera"
   },
+  "caption": {
+    "minimize": "Perkecil",
+    "maximize": "Perbesar",
+    "restore": "Pulihkan",
+    "close": "Tutup"
+  },
   "text": {
+    "menu": "Menu teks",
     "addToDictionary": "Tambahkan ke kamus",
     "disableSpellCheck": "Nonaktifkan pemeriksaan ejaan",
     "enableSpellCheck": "Aktifkan pemeriksaan ejaan",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Semua File"
   },
+  "page": {
+    "leaveAsk": "Anda yakin ingin meninggalkan halaman ini?",
+    "leave": "Tinggalkan Halaman",
+    "stay": "Tetap di Halaman"
+  },
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka jendelanya: {{error}}",
     "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka jendelanya. Pilih OK untuk membuka halaman yang menyediakannya, instal, lalu buka Leafen lagi."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen hanya menggunakan lokasi Anda saat Anda memilih Lokasi saat ini untuk suatu tempat.",
     "camera": "Leafen hanya menggunakan kamera saat Anda memilih memindai kode QR server.",
-    "faceId": "Leafen hanya menggunakan Face ID saat Anda masuk kembali ke Leafen di telepon ini."
+    "microphone": "Leafen hanya menggunakan mikrofon saat layar yang sedang Anda gunakan memintanya, seperti klip atau rapat singkat di messenger, atau aplikasi yang merekam suara.",
+    "computerCamera": "Leafen hanya menggunakan kamera saat layar yang sedang Anda gunakan memintanya, seperti klip video atau rapat singkat di messenger, atau aplikasi yang menggunakan kamera."
+  },
+  "phonePush": {
+    "newNotice": "Notifikasi baru"
   }
 }

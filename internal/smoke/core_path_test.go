@@ -41,6 +41,7 @@ const (
 // TestCorePath walks the core path once, each step on what the one before
 // it made; a step that fails stops the walk.
 func TestCorePath(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the smoke walk starts the server program; skipped with -short")
 	}
@@ -75,11 +76,15 @@ func (w *walk) dataDir() string     { return filepath.Join(w.root, "data") }
 func (w *walk) restoredDir() string { return filepath.Join(w.root, "restored") }
 
 // A server started on an empty folder makes its data there and answers its health.
-func (w *walk) serveEmptyFolder(t *testing.T) {
+func (w *walk) serveEmptyFolder(t *testing.T) { w.serveEmptyFolderWith(t) }
+
+// serveEmptyFolderWith is serveEmptyFolder with env (NAME=value) added to
+// the server's environment.
+func (w *walk) serveEmptyFolderWith(t *testing.T, env ...string) {
 	if err := os.Mkdir(w.dataDir(), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	w.server = serve(t, w.owner, w.program, w.dataDir(), w.port, w.door)
+	w.server = serve(t, w.owner, w.program, w.dataDir(), w.port, w.door, env...)
 	if _, err := os.Stat(filepath.Join(w.dataDir(), "data.db")); err != nil {
 		t.Fatalf("the server made no database in the empty folder: %v", err)
 	}

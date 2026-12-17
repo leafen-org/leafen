@@ -1,4 +1,5 @@
 import { appPlatformErrorCodes } from "@/appPlatformWire.generated";
+import { answeredByAnother } from "@/lib/addressNotLeafen";
 import { fetchAskingAgain, waitUnlessAborted } from "@/lib/serverBusy";
 
 // An app's call or file save that the server turned away because the app is
@@ -11,11 +12,25 @@ import { fetchAskingAgain, waitUnlessAborted } from "@/lib/serverBusy";
 /** How long a call is asked again in all while the app's budget turns it away, in ms. */
 const BUDGET_WAIT_MS = 60_000;
 
-/** Sends an app's request, asked again while the server is busy or the app's budget turns it away; the last answer, whatever it is. */
-export async function askServerForApp(send: () => Promise<Response>, signal?: AbortSignal | null): Promise<Response> {
+/**
+ * The answer Leafen gave an app's request, or, where something else answered in its place — a network's sign-in page
+ * at 200, a proxy's refusal —, the failure of a request that reached no server, as the app hears it when the network is
+ * down: an app was told "done" for what it kept, ran or saved behind such a network, and none of it was there. `sends`:
+ * whether the request sends something, not only reads (answeredByAnother).
+ */
+export async function leafensAnswer(response: Response, sends = true): Promise<Response> {
+  if (await answeredByAnother(response, sends)) throw new TypeError("Failed to fetch");
+  return response;
+}
+
+/**
+ * Sends an app's request, asked again while the server is busy or the app's budget turns it away; the last answer of
+ * Leafen's, whatever it is (leafensAnswer).
+ */
+export async function askServerForApp(send: () => Promise<Response>, signal?: AbortSignal | null, sends = true): Promise<Response> {
   const started = Date.now();
   for (;;) {
-    const response = await fetchAskingAgain(send, signal);
+    const response = await leafensAnswer(await fetchAskingAgain(send, signal), sends);
     if (response.status !== 429) return response;
     const body = await response.clone().json().catch(() => null) as { error?: { code?: unknown } } | null;
     const wait = Math.max(1, Number(response.headers.get("retry-after")) || 1) * 1000;

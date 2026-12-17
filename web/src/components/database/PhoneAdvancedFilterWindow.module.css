@@ -1,0 +1,161 @@
+/* The advanced filter's rules in the window in the middle of a touch screen
+   wider than a phone (DatabaseQuickFilterPills, sheetWindow.ts): the phone's
+   rules laid out as a menu's blocks. Each rule, group, "및" and the "+" rows
+   are a block 4px in, 8px between their rows; a block's heading ("필터 1")
+   12px grey, 8px in, 6px under the block's top and 9px over its first row;
+   rows 28px, 8px in, 1px apart but for a rule's actions, which stand
+   together; a 22px mark with the words 8px after it, a property's mark
+   26px wide its name 8px on, a rule's condition, value and "및" 32px in, a
+   typed value 48px in with "편집" (16px) 4px after it and its 20px "ⓧ"
+   standing 4px past the row's end; an 18px "›" at the row's end, a group's
+   rule count 8px before it; a row that says more 45px, its words in its
+   middle and those under 12px, its mark 5px down; a line across over "필터 제거", 8px in from
+   either side. The window's own row rules (PhoneSheetWindow.module.css
+   .rows) and a whole screen's (PhoneSheetRows.module.css) are the ones
+   these go past. */
+:global([data-phone-sheet-window-rows]) div.filter[data-phone-advanced-filter] {
+  gap: 8px;
+}
+
+/* No lines over its blocks or under its rows. */
+:global([data-phone-sheet-window-rows]) .filter div:global([data-phone-sheet-group]) {
+  box-shadow: none;
+}
+
+:global([data-phone-sheet-window-rows]) .filter > section {
+  gap: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .filter > section > h3 {
+  margin: 6px 0 9px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > :is([data-indent="true"], [data-filter-group-open], [data-filter-add-rule]) {
+  margin-bottom: 1px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > :is(button, div) {
+  gap: 8px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button > span[data-phone-sheet-part="icon"]:first-child,
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button > span[data-phone-sheet-part="icon"] > svg[data-leafen-icon] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > [data-indent="true"] > span[data-phone-sheet-part="icon"]:first-child:not(:only-child) {
+  width: 24px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > [data-filter-rule-property] > span[data-phone-sheet-part="icon"]:first-child:not(:only-child) {
+  justify-content: flex-start;
+  width: 26px;
+}
+
+/* A property's mark, its own 18px drawn 1.2 times 6px in. */
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > [data-filter-rule-property] > span[data-phone-sheet-part="icon"] > svg[data-leafen-icon] {
+  width: 18px;
+  height: 18px;
+  margin-inline-start: 6px;
+  transform: scale(1.2);
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button > svg:last-child {
+  width: 18px;
+  height: 18px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > div[data-typed="true"] {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding-inline: 8px !important;
+  border: 0 !important;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > div[data-indent="true"][data-typed="true"] > span:first-child:not(:only-child) {
+  width: 40px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > div[data-typed="true"] input {
+  height: 20px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > div[data-typed="true"] > button[data-filter-value-edit] {
+  min-height: 0 !important;
+  margin-inline-start: -4px;
+  padding: 0 !important;
+  font-size: 16px !important;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > div[data-typed="true"] > button[data-filter-value-clear] {
+  justify-content: center;
+  width: 24px;
+  min-height: 24px !important;
+  margin-inline: -8px -4px;
+  padding: 0 !important;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > div[data-typed="true"] > button[data-filter-value-clear] svg {
+  width: 20px;
+  height: 20px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > [data-filter-group-open] > span[data-phone-sheet-part="value"] {
+  margin-inline-end: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > [data-filter-group-open] > span[data-phone-sheet-part="value"] > span {
+  margin-inline-end: 0;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button[data-described="true"] {
+  min-height: 45px !important;
+  padding-block: 4px !important;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button[data-described="true"] > span[data-phone-sheet-part="icon"]:first-child {
+  align-self: flex-start;
+  margin-top: 1px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button[data-described="true"] > span[data-phone-sheet-part="text"] {
+  min-height: 0;
+  padding: 0;
+  line-height: 16.8px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter :global([data-phone-sheet-group]) > button[data-described="true"] > span[data-phone-sheet-part="text"] > span:last-child {
+  font-size: 12px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter > .removeAll {
+  position: relative;
+  overflow: visible;
+  margin-top: 1px;
+}
+
+:global([data-phone-sheet-window-rows]) .filter > .removeAll::before {
+  position: absolute;
+  inset-inline: 8px;
+  top: -5px;
+  height: 1px;
+  background: var(--border-subtle);
+  content: "";
+}
+
+/* The line under the window's head lies on its rules' first pixel, under the head's 44px, and so under a filter
+   group's screen going on in its place. */
+:global(:is([data-quick-advanced-filter-editor], [data-filter-group-screen])[data-sheet-window]) > div:first-child {
+  border-bottom-color: transparent;
+}
+
+:global(:is([data-quick-advanced-filter-editor], [data-filter-group-screen])[data-sheet-window]) > :global([data-phone-sheet-window-rows]) {
+  box-shadow: inset 0 1px 0 var(--border-subtle);
+}

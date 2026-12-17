@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -16,6 +17,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // Incoming webhooks for apps (docs/app-platform.md 7, T15): an outside
@@ -36,7 +39,7 @@ var (
 	errAppHookStopped = errors.New(errorCodeAppHookStopped)
 	errAppHookLimited = errors.New(errorCodeAppHookLimited)
 
-	appHookLimiter = newAppRelayLimits(appHookPerMinute, appHookPerMinute)
+	appHookLimiter = outbound.NewLimits(appHookPerMinute, appHookPerMinute)
 	// appHookWake tells the worker executor a call has arrived.
 	appHookWake = make(chan struct{}, 1)
 )
@@ -219,7 +222,7 @@ func receiveAppHook(app core.App, slug, key string, request *http.Request, body 
 			return appHookReceipt{}, err
 		}
 	}
-	release, admitted := appHookLimiter.admit(install.ID+"\x00hook", key, now)
+	release, admitted := appHookLimiter.Admit(install.ID+"\x00hook", key, now)
 	if !admitted {
 		return appHookReceipt{}, errAppHookLimited
 	}
@@ -286,7 +289,6 @@ func firstHeader(request *http.Request, names ...string) string {
 
 // pruneAppHookEvents keeps a week of deliveries.
 func pruneAppHookEvents(app core.App, now time.Time) error {
-	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_app_hook_events}} WHERE [[received_at]] < {:before}`).
-		Bind(dbx.Params{"before": now.Add(-appHookKeepDays * 24 * time.Hour).UnixMilli()}).Execute()
-	return err
+	return retireLogRows(context.Background(), app, retiredLog{Table: appHookEventsTable, Time: "received_at",
+		Before: now.Add(-appHookKeepDays * 24 * time.Hour).UnixMilli()})
 }

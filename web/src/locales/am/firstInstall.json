@@ -17,17 +17,15 @@
   "startFailed": "Leafen እዚህ መጀመር አልቻለም። እንደገና ይሞክሩ።",
   "later": "በኋላ",
   "agentsTitle": "የAI ኤጀንቶችዎን ያገናኙ",
-  "agentsBody": "ጽሑፉን ይቅዱና እንደ Claude Code ወይም Codex ባለ ኤጀንት ውስጥ ይለጥፉት፤ ራሱ ይገናኛል።",
+  "agentsBody": "ጽሑፉን ይቅዱና በኮምፒውተርዎ ላይ የሚሠራ የAI ወኪል ውይይት ውስጥ ይለጥፉ፦ ራሱ ይገናኛል።",
   "agentsConnected": "ተገናኝቷል፦ {{names}}",
   "agentsConnectedBody": "አሁን ኤጀንትዎ በእርስዎ መዳረሻ Leafen ማንበብና መጻፍ ይችላል።",
   "agentsContinue": "ይቀጥሉ",
   "agentsSkipCost": "በኋላ በጎን አሞሌው ውስጥ ካለው የስራ ቦታ ስም → {{connectAgent}} በኩል አንዱን ማገናኘት ይችላሉ።",
-  "agentsSkipCostBrowser": "አንድ ወኪል በኋላ በአሳሽዎ ውስጥ ማገናኘት ይችላሉ፣ ከጎን አሞሌው የስራ ቦታ ስም → {{connectAgent}} በኩል።",
   "managedServer": "ድርጅትዎ ይህ ኮምፒውተር የሚጠቀምበትን ሰርቨር ወስኗል",
   "freshBody": "አዲስ ተጠቃሚ ከሆኑ። Leafen በዚህ ኮምፒውተር ላይ ይኖራል፣ በኋላም ወደ ሌላ ቦታ ማዛወር ይችላሉ።",
-  "phoneOnlyBody": "አዲስ ተጠቃሚ ከሆኑ። Leafen ለመሞከር በዚህ ስልክ ላይ ይኖራል። መተግበሪያው ሲዘጋ ይቆማል፣ በኋላም ወደ ሌላ ቦታ ማዛወር ይችላሉ።",
-  "phoneOnly": "በዚህ ስልክ ላይ ይሞክሩት",
+  "phoneLeftData": "ይህ ስልክ አሁንም ቀድሞ የዚህ መተግበሪያ ስሪት በስልኩ ላይ በራሱ ያስኬደውን የLeafen መረጃ ይዟል። መተግበሪያው አሁን ወደ አገልጋይ ይገባል፤ ያቆየው መረጃ ሳይነካ በዚህ ስልክ ላይ ይቀራል።",
+  "phoneNoLeafenYet": "Leafen ገና የለዎትም?",
   "otherConnect": "ይግቡ",
-  "otherConnectNote": "ቀድሞውኑ Leafenን የሚጠቀሙ ከሆነ — በኩባንያ ወይም በቡድን ሰርቨር ላይ፣ በሌላ መሳሪያ ላይ፣ ወይም በዚህ ኮምፒውተር ላይ ለብቻው የሚሰራ ቢሆን",
-  "phoneSignInNote": "ቀድሞውኑ Leafenን የሚጠቀሙ ከሆነ — በኩባንያ ወይም በቡድን ሰርቨር ላይ፣ ወይም በሌላ መሳሪያ ላይ"
+  "otherConnectNote": "ቀድሞውኑ Leafenን የሚጠቀሙ ከሆነ — በኩባንያ ወይም በቡድን ሰርቨር ላይ፣ በሌላ መሳሪያ ላይ፣ ወይም በዚህ ኮምፒውተር ላይ ለብቻው የሚሰራ ቢሆን"
 }

@@ -1,28 +1,40 @@
 {
   "region": "エージェントにテキストを貼り付ける方法",
-  "scenes": [
+  "steps": [
     {
       "title": "テキストをコピー",
-      "caption": "Leafenでは、「テキストをコピー」を押すと、接続に使うワンタイムコードが入ったテキストがコピーされます。"
+      "caption": "「テキストをコピー」を押すと、エージェントに伝える内容がコピーされます。読む必要はありません。"
     },
     {
-      "title": "エージェントに貼り付け",
-      "caption": "Claude CodeやCodexなどのエージェントに貼り付けて、Enterキーを押します。"
+      "title": "チャットに貼り付ける",
+      "caption": "お使いのコンピューターで動作するAIエージェントとのチャットに貼り付けて送信します。"
     },
     {
-      "title": "実行を許可",
-      "caption": "エージェントがLeafenを自動で追加します。コマンドの実行を求められたら、「Yes」を選択します。"
+      "title": "許可する",
+      "caption": "エージェントから許可を求められたら、許可します。アプリによっては「Yes」と表示されます。"
     },
     {
       "title": "接続済み",
-      "caption": "Leafenにエージェントの名前が表示されれば、接続は完了しています。"
+      "caption": "Leafenにエージェント名とともに「接続済み」と表示されれば完了です。"
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Leafenに接続します。まず、ワンタイムコードをキーと交換します。",
-    "agentDone": "Leafenに接続しました。どのように始めますか？Notionワークスペースをここに移しますか、それとも空のワークスペースから始めますか？",
-    "agentDoneConnected": "Leafenに接続しました。この会話でLeafenを使えるようになりました。"
+    "agentName": "マイAIエージェント",
+    "agentGreeting": "何をお手伝いしましょうか？",
+    "writeHint": "メッセージを入力",
+    "paste": "貼り付け",
+    "pasted": "私のLeafenに接続してください。",
+    "agentBegins": "Leafenに接続します。",
+    "agentAsks": "Leafenを追加してもよろしいですか？",
+    "allow": "許可",
+    "allowed": "許可済み",
+    "agentConnected": "Leafenに接続しました。"
   },
-  "shows": "テキストをエージェントに貼り付けると、このように接続されます"
+  "shows": "テキストをエージェントに貼り付けると、このように接続されます",
+  "tried": "Claudeアプリ（Codeタブ）、Claude Code、Codexで試しました。",
+  "chatOnly": {
+    "otherWays": "チャット機能のみのアプリは自分で接続できません。<way>「{{ways}}」</way>から接続してください。",
+    "publicAddress": "チャット機能のみのアプリは自分で接続できません。先に<way>公開アドレス</way>が必要です。"
+  }
 }

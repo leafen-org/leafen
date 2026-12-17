@@ -113,6 +113,8 @@
     "deletedPageForever": "已永久删除",
     "legalHoldKeepsPage": "有效的依法保留正在保护此页面，因此无法删除。解除保留后即可删除。",
     "couldntDeletePageForever": "无法删除页面",
+    "pageGoneMeanwhile": "在此期间，此页面已在其他地方被永久删除，或你已无法再打开它。",
+    "destinationGoneMeanwhile": "你要移动到的页面在此期间已被永久删除，或你已无法再打开它。",
     "couldntChangePageLock": "无法更改页面锁定状态",
     "couldntChangeLockForMe": "无法更改你的页面锁定状态",
     "copiedContents": "已拷贝页面内容",
@@ -216,6 +218,13 @@
     "sprintsDetail": "{{name}} 冲刺已连接。若不一起处理，分离后可能会出现问题。",
     "sprintsAlone": "仅删除 {{name}}",
     "sprintsBoth": "同时删除 {{name}} 冲刺"
+  },
+  "trashRows": {
+    "titleOne": "要将此项目移至垃圾箱吗？",
+    "titleMany": "要将这些项目移至垃圾箱吗？",
+    "detailOne_other": "其下的 {{count}} 个子项目也会一并移至垃圾箱",
+    "detailMany_other": "它们下面的 {{count}} 个子项目也会一并移至垃圾箱",
+    "detailUncounted": "其下的子项目也会一并移至垃圾箱"
   },
   "phone": {
     "page": "页面",

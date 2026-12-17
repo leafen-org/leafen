@@ -65,12 +65,23 @@ func (mapping *PortMapping) Remove(ctx context.Context) error { return mapping.r
 // neither says), opening nothing: an agent setting up an address reads it,
 // and an outside address unlike the public one shows a modem or the
 // carrier's shared address in front.
+//
+// The two are asked at once: where a router answers neither, each waits its
+// replies out — NAT-PMP's three tries, some two seconds, and UPnP's search,
+// three — and one after the other they were the longest wait of a first
+// setup's address step.
 func (mapper PortMapper) Probe(ctx context.Context) (natPMP bool, upnp bool, externalIP string) {
-	if reply, err := mapper.natPMP(ctx, []byte{0, 0}, 12); err == nil {
-		natPMP = true
-		externalIP = net.IP(reply[8:12]).String()
-	}
-	if kind, control, err := mapper.discoverUPnP(ctx); err == nil {
+	asked := make(chan struct{})
+	go func() {
+		defer close(asked)
+		if reply, err := mapper.natPMP(ctx, []byte{0, 0}, 12); err == nil {
+			natPMP = true
+			externalIP = net.IP(reply[8:12]).String()
+		}
+	}()
+	kind, control, err := mapper.discoverUPnP(ctx)
+	<-asked
+	if err == nil {
 		upnp = true
 		if externalIP == "" {
 			externalIP = upnpExternalIP(ctx, kind, control)

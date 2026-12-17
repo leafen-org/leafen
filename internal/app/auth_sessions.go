@@ -33,6 +33,7 @@ type browserSessionMetadata struct {
 	IP        string
 	// The connection whose key signed in, when one did: the session ends with it.
 	CreatedByConnection string
+	AppWindow           bool // Leafen's app's window, by its word (sign_in_app_window.go)
 }
 
 type storedAuthSession struct {
@@ -78,6 +79,7 @@ func browserSessionMetadataFromEvent(event *core.RequestEvent) browserSessionMet
 	metadata := browserSessionMetadata{
 		UserAgent: boundedAuthSessionMetadata(event.Request.UserAgent(), maxAuthSessionUserAgentLength),
 		IP:        boundedAuthSessionMetadata(event.RealIP(), maxAuthSessionIPLength),
+		AppWindow: requestFromAppWindow(event.Request),
 	}
 	if key, keyed := userKeyOf(event); keyed {
 		metadata.CreatedByConnection = key.ConnectionID
@@ -158,7 +160,8 @@ func newBrowserSessionToken(user *core.Record, sessionID string, generation int6
 // a person, and a read that works this time signs the request in.
 func holdSignInThroughReadFailure(event *core.RequestEvent) error {
 	token := bearerToken(event.Request)
-	if event.Auth != nil || token == "" || !strings.HasPrefix(event.Request.URL.Path, apiRoot+"/") {
+	if event.Auth != nil || token == "" ||
+		!strings.HasPrefix(event.Request.URL.Path, apiRoot+"/") && !serviceRoute(event.Request.URL.Path) {
 		return event.Next()
 	}
 	record, err := event.App.FindAuthRecordByToken(token, core.TokenTypeAuth)
@@ -167,8 +170,10 @@ func holdSignInThroughReadFailure(event *core.RequestEvent) error {
 		event.Auth = record
 		return event.Next()
 	}
+	// A token past its time is read too, answered as a failure beside its
+	// claims: that sign-in ran out, which endedSignInAtService says below.
 	claims, parseErr := security.ParseUnverifiedJWT(token)
-	if parseErr != nil {
+	if parseErr != nil && !errors.Is(parseErr, jwt.ErrTokenExpired) {
 		return event.Next()
 	}
 	id, _ := claims[core.TokenClaimId].(string)
@@ -177,6 +182,9 @@ func holdSignInThroughReadFailure(event *core.RequestEvent) error {
 		return event.Next()
 	}
 	if _, readErr := event.App.FindRecordById(collectionID, id); readErr == nil || errors.Is(readErr, sql.ErrNoRows) {
+		if endedSignInAtService(event.Request, claims) {
+			return authSessionInvalidAPIError(event)
+		}
 		return event.Next()
 	} else {
 		return apiErrorWithCause(
@@ -188,7 +196,8 @@ func holdSignInThroughReadFailure(event *core.RequestEvent) error {
 }
 
 func validateBrowserSession(event *core.RequestEvent) error {
-	if !strings.HasPrefix(event.Request.URL.Path, apiRoot+"/") ||
+	// A service beside the documents admits a sign-in here too (service_routes.go).
+	if !strings.HasPrefix(event.Request.URL.Path, apiRoot+"/") && !serviceRoute(event.Request.URL.Path) ||
 		strings.HasPrefix(event.Request.URL.Path, apiRoot+"/auth/") ||
 		strings.HasPrefix(event.Request.URL.Path, apiRoot+"/setup/") ||
 		event.Auth == nil || event.Auth.Collection().Name != "users" {
@@ -215,6 +224,12 @@ func validateBrowserSession(event *core.RequestEvent) error {
 		return err
 	}
 	event.Set(authSessionRequestKey, sessionID)
+	// A request to the forms' own place neither renews the sign-in nor notes
+	// its use: either would write the moment of an anonymous answer on it
+	// (auth_session_last_used.go). The app's requests around it do both.
+	if requestAnswersForms(event.Request) {
+		return event.Next()
+	}
 	// A failed renewal leaves the sign-in as it was; the request goes on.
 	if err := renewBrowserSession(event, sessionID, token); err != nil {
 		event.App.Logger().Warn("leafen session renewal failed", "error", err)
@@ -432,12 +447,7 @@ func revokeAuthSession(event *core.RequestEvent) error {
 		return event.NoContent(http.StatusNoContent)
 	}
 
-	now := time.Now().UTC().UnixMilli()
-	result, err := event.App.DB().NewQuery(`
-		UPDATE {{leafen_auth_sessions}}
-		SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-		WHERE [[id]] = {:id} AND [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0
-	`).Bind(dbx.Params{"id": sessionID, "ownerId": user.Id, "now": now}).Execute()
+	ended, err := endSignIns(event.App, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": sessionID, "ownerId": user.Id})
 	if err != nil {
 		if storageError, ok := authStorageAPIError(
 			event, err, diagnosticOperation(event), "session-revoke",
@@ -450,16 +460,13 @@ func revokeAuthSession(event *core.RequestEvent) error {
 			"session-revoke", "SESSION_AUTHORITY_WRITE_FAILED", err,
 		)
 	}
-	changed, err := result.RowsAffected()
-	if err != nil || changed != 1 {
+	if ended != 1 {
 		return apiErrorWithCause(
 			event, http.StatusInternalServerError, errorCodeAuthSessionRevokeFailed,
 			"Couldn't revoke the login session.", diagnosticOperation(event),
 			"session-revoke", "SESSION_AUTHORITY_WRITE_CONFLICT", err,
 		)
 	}
-	recheckCollaborationAccessAfterCommit(event.App)
-	endSignInWaits(event.App, user.Id)
 	return event.NoContent(http.StatusNoContent)
 }
 
@@ -476,16 +483,5 @@ func revokeAllBrowserSessions(app core.App, ownerID string) error {
 }
 
 func revokeAllBrowserSessionsCount(app core.App, ownerID string) (int64, error) {
-	now := time.Now().UTC().UnixMilli()
-	result, err := app.DB().NewQuery(`
-		UPDATE {{leafen_auth_sessions}}
-		SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-		WHERE [[owner_id]] = {:ownerId} AND [[revoked_at]] = 0
-	`).Bind(dbx.Params{"ownerId": ownerID, "now": now}).Execute()
-	if err != nil {
-		return 0, err
-	}
-	recheckCollaborationAccessAfterCommit(app)
-	endSignInWaits(app, ownerID)
-	return result.RowsAffected()
+	return endSignIns(app, `[[owner_id]] = {:ownerId}`, dbx.Params{"ownerId": ownerID})
 }

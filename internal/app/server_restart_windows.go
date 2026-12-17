@@ -45,9 +45,14 @@ func restartProcess(app core.App) error {
 	return app.OnTerminate().Trigger(event, func(event *core.TerminateEvent) error {
 		_ = event.App.ClearBootstrap()
 		releaseServerDataLock()
+		// A stop that came meanwhile ends the program instead (serverRestartGoesOn).
+		if !serverRestartGoesOn(event) {
+			return nil
+		}
 		next := exec.Command(program, os.Args[1:]...)
 		next.Stdin, next.Stdout, next.Stderr = startStream(0), startStream(1), startStream(2)
 		next.Env = os.Environ()
+		commandline.NoConsoleWindow(next)
 		if err := next.Start(); err != nil {
 			// Said where the server's output goes too: its log closed with
 			// its data. As Restart where the program doesn't start again,
@@ -92,6 +97,7 @@ func waitRestartedServer() (bool, error) {
 	// Ctrl+C, or the console closing, reaches the new server too, which
 	// stops; this one waits for it rather than end first.
 	signal.Notify(make(chan os.Signal, 1), os.Interrupt, syscall.SIGTERM)
+	_, _ = commandline.FollowStop()
 	err := next.Wait()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {

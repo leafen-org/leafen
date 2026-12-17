@@ -293,17 +293,3 @@ func announceRowShareChange(app core.App, rowPage *core.Record) error {
 	return recordServerGraphChange(app, rowPage.GetString("owner"), containerID,
 		"database-row-access:"+security.RandomString(20), crdt.EncodeStateAsUpdateV1(crdt.New(), nil), graphMutationCounts{})
 }
-
-// announceUnlinkedRowShareChange announces a share change of a database
-// item whose sharing is unlinked.
-func announceUnlinkedRowShareChange(app core.App, rowID string) error {
-	unlinked, err := pageShareUnlinked(app, rowID)
-	if err != nil || !unlinked {
-		return err
-	}
-	rowPage, err := app.FindRecordById(pagesCollection, rowID)
-	if err != nil {
-		return err
-	}
-	return announceRowShareChange(app, rowPage)
-}

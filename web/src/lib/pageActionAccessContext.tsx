@@ -108,7 +108,7 @@ export function PageActionAccessProvider({ session, revision, pages, children }:
   // A restore, a trash or a move changes no snapshot; the list tells it
   // (pageAccessPlaceChanges.ts), after the change is drawn.
   const listBefore = useRef<readonly Page[] | null>(null);
-  const settling = useMemo(() => new Set<string>(), [access]);
+  const settling = useMemo(() => new Map<string, number>(), [access]);
   useEffect(() => {
     forgetPlaceChanges(access, pages, listBefore.current, settling);
     listBefore.current = pages;

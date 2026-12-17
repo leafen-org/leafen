@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
@@ -51,7 +50,7 @@ type internalConnectionSigningKey struct {
 }
 
 func registerInternalConnectionSigningKeyRoutes(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+internalConnectionSigningKeysPath, addInternalConnectionSigningKey).Bind(apis.BodyLimit(internalConnectionBodyBytes * 4))
+	event.Router.POST(apiRoot+internalConnectionSigningKeysPath, addInternalConnectionSigningKey).Bind(requestBodyLimit(internalConnectionBodyBytes * 4))
 	event.Router.DELETE(apiRoot+internalConnectionSigningKeyPath, revokeInternalConnectionSigningKey)
 }
 

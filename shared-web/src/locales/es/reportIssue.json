@@ -1,0 +1,7 @@
+{
+  "title": "Algo salió mal.",
+  "detail": "Inténtalo de nuevo. Si sigue ocurriendo, repórtalo con la referencia que aparece abajo.",
+  "reference": "Referencia de error: {{reference}}",
+  "retry": "Reintentar",
+  "report": "Reportar problema"
+}

@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Kunne ikke opprette database",
   "pasteRefused": "Innholdet på utklippstavlen er for stort, har for mange nivåer eller støttes ikke. Ingenting ble limt inn. Kopier en mindre del og prøv på nytt.",
+  "pasteTooLarge": "Ingenting ble limt inn: én innliming tar opptil {{lines}} linjer. Lim inn i deler, eller importer det som en fil.",
+  "pasteLimits": "Se grenser",
   "starter": {
     "getStarted": "Kom i gang",
     "region": "Sidestart",

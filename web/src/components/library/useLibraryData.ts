@@ -13,7 +13,7 @@ import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { isLibraryFilterColumn, type LibraryQuickFilter } from "./libraryFilters";
 import { isLibraryGroupColumn, type LibraryGroupColumn } from "./libraryGrouping";
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
-import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { subscribeVisitsHere, visitsHereNow, withVisitsHere } from "@/lib/pageVisitsHere";
 import { LIBRARY_VIEW_ORDER_KEY, readLibraryViewOrder } from "./libraryViewOrder";
 import type { FilterGroup } from "@/lib/types";
@@ -55,6 +55,8 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
     return { of: key, state: kept ? "ready" : "loading", list: kept?.list ?? [], databases: kept?.databases, readAt: kept?.readAt ?? 0 };
   });
   const [changes, setChanges] = useState(0);
+  // Its reads again while the server doesn't answer are tries in a row, each pause longer (serverReach.ts).
+  const [tries] = useState(triesInRow);
   useEffect(() => {
     const changed = () => setChanges((count) => count + 1);
     window.addEventListener(PAGE_VISITS_CHANGED, changed);
@@ -80,13 +82,13 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
         setVisits((current) => current.of === key && current.state === "ready" ? current
           : kept ? { of: key, state: "ready", ...kept }
             : { of: key, state: unreachable ? "offline" : "failed", list: [], readAt: 0 });
-        if (unreachable) stopRetry = retryWhenServerMayAnswer(() => setChanges((count) => count + 1));
+        if (unreachable) stopRetry = retryWhenServerMayAnswer(() => setChanges((count) => count + 1), tries);
       });
     return () => {
       controller.abort();
       stopRetry?.();
     };
-  }, [changes, key, refreshKey, session, workspaceId]);
+  }, [changes, key, refreshKey, session, tries, workspaceId]);
   if (visits.of === key) return visits;
   const kept = visitsLastRead.get(key);
   return { state: kept ? "ready" : "loading", list: kept?.list ?? [], databases: kept?.databases, readAt: kept?.readAt ?? 0 };

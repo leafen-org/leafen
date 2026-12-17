@@ -12,8 +12,9 @@ import (
 // When the server's address changes, everyone on it is told in their inbox
 // (2026-10-20): the new address and, of what keeps the old one, what they use
 // — their bookmarks always; notifications, turned on again at the new
-// address; passkeys, made for the old address; app passwords, which sync
-// apps keep the address beside; and, for administrators, the apps' webhooks
+// address; passkeys, made for the old address; app passwords — an app's or a
+// service's —, which sync apps keep the address beside; and, for
+// administrators, the apps' webhooks
 // written at outside services. A browser signed in there carries its sign-in
 // over by itself while the old address forwards (address_handoff.go).
 
@@ -63,7 +64,8 @@ func notifyAddressChanged(app core.App, previous, address string, cut bool) {
 		SELECT [[user]].[[id]],
 			EXISTS (SELECT 1 FROM {{leafen_web_push_subscriptions}} [[push]] WHERE [[push]].[[user_id]] = [[user]].[[id]]) AS [[notifications]],
 			EXISTS (SELECT 1 FROM {{leafen_passkeys}} [[passkey]] WHERE [[passkey]].[[user_id]] = [[user]].[[id]] AND [[passkey]].[[rp_id]] = {:previousHost}) AS [[passkeys]],
-			EXISTS (SELECT 1 FROM {{leafen_app_passwords}} [[password]] WHERE [[password]].[[user_id]] = [[user]].[[id]]) AS [[sync]],
+			(EXISTS (SELECT 1 FROM {{leafen_app_passwords}} [[password]] WHERE [[password]].[[user_id]] = [[user]].[[id]])
+				OR EXISTS (SELECT 1 FROM {{leafen_service_app_passwords}} [[servicePassword]] WHERE [[servicePassword]].[[user_id]] = [[user]].[[id]])) AS [[sync]],
 			EXISTS (SELECT 1 FROM {{leafen_administrators}} [[administrator]] WHERE [[administrator]].[[user_id]] = [[user]].[[id]])
 				AND EXISTS (SELECT 1 FROM {{leafen_app_hook_secrets}}) AS [[webhooks]]
 		FROM {{users}} [[user]]

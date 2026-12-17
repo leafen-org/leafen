@@ -5,10 +5,10 @@ import { BLOCK_DEFS, blockDefKey, type BlockDef } from "./blockDefinitions";
 import { slashOrder } from "./blockDefinitionOrder";
 import { colorWords, searchWordsLanguage, searchWordsLine, slashGroupWords, slashWords as slashRowWords, turnWords, type SearchWords } from "./blockSearchWords";
 
-// The menu's groups in its order: the blocks', an app's, then what acts on
-// the line (blockDefinitions' SlashGroup).
+// The menu's groups in its order: the blocks', the page plugins' and the
+// platform's apps', then what acts on the line (blockDefinitions' SlashGroup).
 const GROUP_ORDER: readonly BlockDef["group"][] = [
-  "Basic", "Media", "Database", "Advanced", "Inline", "Embed", "Apps", "Import", "TurnInto", "Actions", "TextColor", "BackgroundColor",
+  "Basic", "Media", "Database", "Advanced", "Inline", "Embed", "Plugins", "Apps", "Import", "TurnInto", "Actions", "TextColor", "BackgroundColor",
 ];
 
 export type BlockSearchBounds = {

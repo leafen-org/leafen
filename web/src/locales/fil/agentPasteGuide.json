@@ -1,28 +1,40 @@
 {
   "region": "Paano i-paste ang teksto sa iyong agent",
-  "scenes": [
+  "steps": [
     {
       "title": "Kopyahin ang teksto",
-      "caption": "Sa Leafen, kinokopya ng “Kopyahin ang teksto” ang tekstong may kasamang one-time code para sa pagkonekta."
+      "caption": "Kinokopya ng “Kopyahin ang teksto” ang sasabihin mo sa iyong agent. Hindi mo na kailangang basahin ito."
     },
     {
-      "title": "I-paste ito sa iyong agent",
-      "caption": "I-paste mo ito sa isang agent tulad ng Claude Code o Codex at pindutin ang Enter."
+      "title": "I-paste ito sa chat",
+      "caption": "I-paste mo ito sa chat ng AI agent na tumatakbo sa iyong computer, at ipadala."
     },
     {
-      "title": "Payagan itong tumakbo",
-      "caption": "Awtomatikong idinaragdag ng agent ang Leafen. Kapag humingi ito ng permiso para magpatakbo ng command, piliin ang “Yes”."
+      "title": "Payagan ito",
+      "caption": "Kapag nagtanong ang agent kung puwede ito, payagan mo. May mga app na “Oo” ang sinasabi doon."
     },
     {
       "title": "Konektado",
-      "caption": "Kapag ipinakita ng Leafen ang pangalan ng agent, konektado na ito."
+      "caption": "Kapag sinabi ng Leafen ang “Konektado” kasama ang pangalan ng iyong agent, tapos na."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Kokonekta ako sa Leafen. Ipapalit ko muna ang one-time code sa isang key.",
-    "agentDone": "Konektado na sa Leafen. Paano mo gustong magsimula: ilipat dito ang Notion workspace mo, o magsimula sa isang walang laman na workspace?",
-    "agentDoneConnected": "Nakakonekta na sa Leafen. Magagamit mo na ito sa pag-uusap na ito."
+    "agentName": "AI agent ko",
+    "agentGreeting": "Ano ang maitutulong ko?",
+    "writeHint": "Magsulat ng mensahe",
+    "paste": "I-paste",
+    "pasted": "Kumonekta ka sa Leafen ko.",
+    "agentBegins": "Kokonekta ako sa Leafen.",
+    "agentAsks": "Puwede ko bang idagdag ang Leafen?",
+    "allow": "Payagan",
+    "allowed": "Pinayagan",
+    "agentConnected": "Konektado sa Leafen."
   },
-  "shows": "Ganito ito kumokonekta kapag ini-paste ang teksto sa isang agent"
+  "shows": "Ganito ito kumokonekta kapag ini-paste ang teksto sa isang agent",
+  "tried": "Sinubukan sa Claude app (ang Code tab nito), Claude Code at Codex.",
+  "chatOnly": {
+    "otherWays": "Hindi kayang kumonekta nang mag-isa ang app na puro chat: ikonekta ito sa ilalim ng <way>“{{ways}}”</way>.",
+    "publicAddress": "Hindi kayang kumonekta nang mag-isa ang app na puro chat: kailangan muna nito ng <way>pampublikong address</way>."
+  }
 }

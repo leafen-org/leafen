@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Servicii",
+    "failed": "Aplicația nu s-a deschis.",
+    "opening": "Se deschide…",
+    "again": "Încearcă din nou",
+    "unreachable": "Leafen nu a răspuns.",
+    "app_not_found": "Nu este instalată nicio aplicație la această adresă.",
+    "not_given": "Această aplicație nu este deschisă contului tău. Administratorul serverului alege cine o poate folosi.",
+    "place_not_found": "Această versiune a aplicației nu afișează nimic aici.",
+    "log_in": "Conectează-te pentru a vedea această aplicație.",
+    "app_paused": "Această aplicație este în pauză. Administratorul serverului o poate activa din nou."
+  },
+  "allow": {
+    "title": "{app} cere să folosească acestea în numele tău",
+    "held": "Ce face {app} în numele tău",
+    "note": "Vede doar ceea ce poți vedea tu, iar ce modifică poartă numele tău. Nu poate accesa conectarea ta, cheile tale sau administrarea acestui server ori a organizației tale.",
+    "back": "Poți revoca oricând, din partea de sus a aplicației.",
+    "allow": "Permite și deschide",
+    "without": "Deschide fără a permite",
+    "allowOnly": "Permite",
+    "end": "Revocă",
+    "close": "Închide",
+    "ended": "Acum nu este permis. Ce cere aplicația în numele tău este refuzat.",
+    "unreviewed": "Leafen nu a verificat această aplicație: administratorul tău a instalat-o din afara listei de aplicații Leafen.",
+    "button": "Ce poate face",
+    "notices": "Notifică-mă",
+    "schedules": "La ore stabilite, în numele tău",
+    "unreachable": "Leafen nu a răspuns.",
+    "refusals.uses_changed": "Aplicația s-a schimbat de când ai deschis această pagină. Reîncarcă pagina.",
+    "failed": "Nu s-a reușit. Încearcă din nou."
+  },
+  "asks": {
+    "title": "{app} cere să facă acest lucru în numele tău",
+    "final": "Acest lucru nu poate fi anulat.",
+    "once": "Dacă permiți, face acest lucru o singură dată.",
+    "sent": "Ce altceva trimite",
+    "allow": "Permite",
+    "decline": "Refuză",
+    "close": "Închide",
+    "changed": "Ce ar urma să facă s-a schimbat în timp ce acest lucru era deschis. Citește din nou.",
+    "gone": "Această cerere nu mai este în așteptare.",
+    "failed": "Nu s-a făcut.",
+    "unreachable": "Leafen nu a răspuns. Verifică dacă s-a făcut deja înainte de a încerca din nou."
+  },
+  "seat": {
+    "notAllowed": "Nu ai permis ca {app} să lucreze în numele tău, așa că unele elemente pot lipsi.",
+    "allow": "Permite în aplicație",
+    "waits": "{app} așteaptă răspunsul tău.",
+    "answer": "Răspunde în aplicație"
+  },
+  "uses": {
+    "read": "Citire",
+    "change": "Citire și modificare",
+    "gone": "Nu există pe acest server",
+    "fresh": "Nou",
+    "services.pages": "Pagini",
+    "services.messenger": "Mesagerie",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} îți cere {name}",
+    "lead": "Leafen păstrează valoarea criptată și o pune doar acolo unde {app} se conectează cu ea. Aplicația nu o vede niciodată.",
+    "save": "Salvează",
+    "cancel": "Anulează",
+    "remove": "Șterge ce am dat",
+    "off": "Administratorul serverului nu a permis utilizatorilor să ofere acestei aplicații datele lor de autentificare.",
+    "invalid": "Completează toate câmpurile, câte o linie pentru fiecare.",
+    "failed": "Nu s-a salvat.",
+    "unreachable": "Leafen nu a răspuns. Încearcă din nou."
+  },
+  "guest": {
+    "gone": "Acest link a expirat sau a fost revocat. Cere-i persoanei care ți l-a dat un link nou.",
+    "unreachable": "Leafen nu a răspuns. Încearcă din nou în câteva momente."
+  }
+}

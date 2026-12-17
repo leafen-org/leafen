@@ -118,7 +118,7 @@ func readNotionOAuthRequest(event *core.RequestEvent) error {
 	}
 	var input notionOAuthRequestInput
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Check the Notion connection request.")
+		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion connection request.", bodyRefusalReason("connection", err)))
 	}
 	if strings.TrimSpace(input.ClientID) == "" {
 		return refuseMissingInput(event, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "clientId", "the client_id the Notion connection's authorize link names.")
@@ -129,7 +129,7 @@ func readNotionOAuthRequest(event *core.RequestEvent) error {
 	}
 	redirectURI, err := notionOAuthAuthorizeRedirect(client, input.RedirectURI)
 	if err != nil {
-		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", "Check the Notion return URL.")
+		return apiError(event, http.StatusBadRequest, "LEAFEN_NOTION_OAUTH_REQUEST_INVALID", refusalMessage("Check the Notion return URL.", notionOAuthRedirectProblem))
 	}
 	name := strings.TrimSpace(client.Name)
 	if name == "" {

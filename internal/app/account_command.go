@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -65,6 +66,9 @@ func accountDeviceCodeCommand(pb *pocketbase.PocketBase) *cobra.Command {
 			fmt.Fprintf(out, "A code that logs one device in to %s, for ten minutes: %s\n", accountLabel(user), code.Code)
 			if code.URL != "" {
 				fmt.Fprintf(out, "Open on that device: %s\n", code.URL)
+				if elsewhere := setupLinkElsewhere(code.URL); elsewhere != "" {
+					fmt.Fprintln(out, elsewhere)
+				}
 			} else {
 				fmt.Fprintln(out, "On that device, open the server's login page, choose \"Log in with a code\" and type it.")
 			}
@@ -152,16 +156,16 @@ func deviceCodeFromCommand(app core.App, user *core.Record) (accountDeviceCodeRe
 // command was given, else the one the running server says it is at — from
 // anywhere where it has one, else on this computer (first_run_state.go), so
 // an agent can hand its person a link (signing a device in goes through
-// the conversation too).
+// the conversation too) — at its own network's address instead of this
+// computer's loopback where an administrator opened it there
+// (setUpLinkAddress), as the device is mostly another one.
 func deviceCodeCommandOrigin(app core.App) string {
-	if origin := configuredPublicOrigin(); origin != "" {
-		return origin
+	origin := configuredPublicOrigin()
+	if origin == "" {
+		facts := readSetupState(app.DataDir()).Facts
+		origin = strings.TrimRight(cmp.Or(facts.Outside, facts.Here), "/")
 	}
-	facts := readSetupState(app.DataDir()).Facts
-	if facts.Outside != "" {
-		return strings.TrimRight(facts.Outside, "/")
-	}
-	return strings.TrimRight(facts.Here, "/")
+	return setUpLinkAddress(origin, setupNetworkAddress(app))
 }
 
 func accountResetPasswordCommand(pb *pocketbase.PocketBase) *cobra.Command {

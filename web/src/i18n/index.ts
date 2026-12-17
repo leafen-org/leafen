@@ -10,20 +10,35 @@
 // Locale selection: an authenticated account's server preference is mirrored
 // into an account-scoped local cache for first paint. Public shares, signed-out
 // visitors and anonymous sessions ignore that cache and follow the browser (or
-// the language chosen on the first screen before any account here).
+// the language chosen on the first screen before any account here). The phone
+// app reads in its device's language, an account's own coming after it
+// (pageLanguage), and follows the device's as it changes (followDeviceLanguage).
 // Browser tags are normalized to a released catalog before i18next starts so
 // script/region variants remain intact.
 import i18next, { type BackendModule, type PostProcessorModule, type ReadCallback } from "i18next";
 import { initReactI18next } from "react-i18next";
-import { HIDDEN_LANGUAGES, LANGUAGE_OPTIONS } from "./languages";
+import {
+  browserLanguage,
+  cacheLanguagePreference,
+  canonicalLanguageTag,
+  documentDirectionForLanguage,
+  normalizeLanguagePreference,
+  resolvedLanguageForPreference as languageForPreference,
+  resolveSupportedLanguage,
+  storedLanguagePreference,
+  SUPPORTED_LANGUAGES,
+} from "./languages";
 import { fetchAhead } from "@/lib/startSettled";
 import { englishAllHere, loadEnglishAlsoRead } from "./englishAlsoRead";
 import { declareLocaleFontFaces } from "@/lib/localeFontFaces";
 import { carriedLanguage, carryLanguage, firstRunLanguage } from "@/lib/firstRunLanguage";
 import { loadPageAgainBeforeDrawn } from "@/lib/appFileAgain";
+import { codeAsPageStands } from "@/lib/screenLoad";
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
 import { countFormatter } from "@/lib/i18n";
+import { isPhoneApp } from "@/lib/packagedOrigins";
 import { isolateSizes } from "./sizeRuns";
+import { rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
 
 type LanguageCatalogs = Record<string, Record<string, unknown>>;
 type LanguageCatalogModule = { catalogs: LanguageCatalogs };
@@ -51,71 +66,22 @@ for (const [path, loader] of Object.entries(languageModules)) {
   }
 }
 
-export const SUPPORTED_LANGUAGES = LANGUAGE_OPTIONS.map((option) => option.value);
 const DEFAULT_NS = "common";
 
-// Prefix for account-scoped language caches. Never read the old unscoped key as
-// a preference: doing so would leak one account's UI language into another
-// account or into a public share opened in the same browser.
-const LANGUAGE_STORAGE_KEY = "leafen:language";
-
-export function languageStorageKey(userId: string): string {
-  return `${LANGUAGE_STORAGE_KEY}:${encodeURIComponent(userId.trim())}`;
-}
-
-function canonicalLanguageTag(language: string): string {
-  const normalized = language.trim().replaceAll("_", "-");
-  if (!normalized) return "";
-  try {
-    return Intl.getCanonicalLocales(normalized)[0] ?? normalized;
-  } catch {
-    return normalized;
-  }
-}
-
-function supportedLanguageForCandidate(
-  candidate: string,
-  supportedLower: ReadonlyMap<string, string>,
-): string | undefined {
-  const canonical = canonicalLanguageTag(candidate);
-  const lower = canonical.toLowerCase();
-  if (!lower) return undefined;
-
-  const exact = supportedLower.get(lower);
-  if (exact) return exact;
-
-  const [base, ...subtags] = lower.split("-");
-  if (base === "zh") {
-    const traditional = subtags.includes("hant") || subtags.some((part) =>
-      part === "tw" || part === "hk" || part === "mo"
-    );
-    if (traditional) {
-      // Traditional Chinese (zh-Hant, or a Taiwan, Hong Kong or Macau region)
-      // reads zh-Hant, never Simplified Chinese; a list without zh-Hant goes on
-      // to the next requested language, and at last to English.
-      return supportedLower.get("zh-hant");
-    }
-    return supportedLower.get("zh-hans");
-  }
-
-  if (base === "pt" && subtags.length === 0) {
-    return supportedLower.get("pt-br") ?? supportedLower.get("pt");
-  }
-
-  return supportedLower.get(base);
-}
-
-export function resolveSupportedLanguage(
-  requested: readonly string[],
-  supported: readonly string[] = SUPPORTED_LANGUAGES,
-): string {
-  const supportedLower = new Map(supported.map((language) => [language.toLowerCase(), language]));
-  for (const candidate of requested) {
-    const resolved = supportedLanguageForCandidate(candidate, supportedLower);
-    if (resolved) return resolved;
-  }
-  return supportedLower.get("en") ?? (supported[0] ?? "en");
-}
+// Which language a person reads is decided once for every app (languages.ts);
+// this module loads the documents' words for it, and has the phone app read
+// its device's (resolvedLanguageForPreference below).
+export {
+  browserLanguage,
+  cacheLanguagePreference,
+  currentLanguagePreference,
+  documentDirectionForLanguage,
+  hasCachedLanguagePreference,
+  isSelectableLanguagePreference,
+  languageStorageKey,
+  resolveSupportedLanguage,
+  SUPPORTED_LANGUAGES,
+} from "./languages";
 
 const catalogPromises = new Map<string, Promise<LanguageCatalogs>>();
 // A language whose catalog didn't come is asked for anew when next needed (a
@@ -129,7 +95,7 @@ function loadLanguageCatalogs(language: string) {
   if (cached) return cached;
   const loader = languageLoadersByLower.get(cacheKey);
   const request: Promise<LanguageCatalogs> = loader
-    ? loader().then((module) => module.catalogs, async (error: unknown) => {
+    ? codeAsPageStands(loader).then((module) => module.catalogs, async (error: unknown) => {
       if (catalogPromises.get(cacheKey) === request) catalogPromises.delete(cacheKey);
       if (await loadPageAgainBeforeDrawn()) await new Promise<never>(() => {});
       throw error;
@@ -146,60 +112,52 @@ function loadLanguageCatalogs(language: string) {
 // app's account step holds it to (applyAccountLanguage), so the two never
 // disagree (2026-11-09: a phone in English reloaded a Korean account's form
 // link every second, each load starting in English again).
-export function shouldUseAccountLanguagePreference(pathname: string, signedIn = false): boolean {
+export function shouldUseAccountLanguagePreference(path: string, signedIn = false): boolean {
+  // Under the pages' own /pages/ as at the root's address (pagesAddressSpace.mjs).
+  const pathname = rootPagesPath(path);
   if (/^\/share\/[^/?#]+\/?$/u.test(pathname)) return false;
   return signedIn || (pathname !== "/form" && !pathname.startsWith("/form/"));
 }
 
-const hiddenLanguagesLower = new Set(HIDDEN_LANGUAGES.map((language) => language.toLowerCase()));
-
-// A language hidden until it is translated (i18n/languages.ts; none is now)
-// that an account chose before reads in English, the language its catalog
-// falls back to; the account keeps it, and it returns once the language is
-// offered again.
-function hiddenLanguage(pref: string): boolean {
-  const lower = canonicalLanguageTag(pref).toLowerCase();
-  return hiddenLanguagesLower.has(lower) || hiddenLanguagesLower.has(lower.split("-")[0]);
-}
-
-function normalizeLanguagePreference(pref: string): string | undefined {
-  if (pref === "system") return "system";
-  const supportedLower = new Map(
-    SUPPORTED_LANGUAGES.map((language) => [language.toLowerCase(), language]),
-  );
-  return supportedLanguageForCandidate(pref, supportedLower) ?? (hiddenLanguage(pref) ? "en" : undefined);
-}
-
-/** Whether a language preference is one a person can choose now: "system" or an offered language. */
-export function isSelectableLanguagePreference(pref: string | null | undefined): boolean {
-  return pref === "system" || (typeof pref === "string" && SUPPORTED_LANGUAGES.includes(pref));
-}
-
-function storedLanguagePreference(userId = ""): string | undefined {
-  if (!userId) return undefined;
-  try {
-    const stored = localStorage.getItem(languageStorageKey(userId));
-    if (!stored) return undefined;
-    return normalizeLanguagePreference(stored);
-  } catch {
-    return undefined;
-  }
+/**
+ * The language the page reads in for one an account or a screen asks: the
+ * device's in the phone app, whose person sets it there — for all their
+ * apps, or for this one in the system's settings — not in Leafen.
+ */
+function pageLanguage(asked: string): string {
+  return isPhoneApp() ? browserLanguage() : asked;
 }
 
 /**
- * This device's language: the first the browser asks for that Leafen speaks,
- * else English. The page's own <html lang> is no request of the person's —
- * it names the language the page starts in — so a browser asking only for
- * languages Leafen lacks reads English (Catalan alone read Korean, the
- * language the page was written with, 2026-12-07).
+ * The language the page reads in for a language preference — the one it
+ * names, the device's for "system" (languages.ts) — and the device's always
+ * in the phone app (pageLanguage): every part that moves the page to an
+ * account's language asks here, the account's step, its language changed
+ * elsewhere and a link that names one.
  */
-export function browserLanguage(): string {
-  const requested: string[] = [];
-  if (typeof navigator !== "undefined") {
-    if (Array.isArray(navigator.languages)) requested.push(...navigator.languages);
-    if (navigator.language) requested.push(navigator.language);
-  }
-  return resolveSupportedLanguage(requested.length > 0 ? requested : ["en"]);
+export function resolvedLanguageForPreference(pref: string): string {
+  return pageLanguage(languageForPreference(pref));
+}
+
+/**
+ * The phone app follows its device's language, from i18next's start on: one
+ * changed while the app was away (or, on a device that tells, while it
+ * shows) brings the page to it as the app comes back, as an account's
+ * language changed elsewhere does (applyAccountLanguage).
+ */
+let followingDevice = false;
+function followDeviceLanguage(): void {
+  if (followingDevice || !isPhoneApp() || typeof window === "undefined") return;
+  followingDevice = true;
+  const follow = () => {
+    if (document.visibilityState === "hidden" || !i18next.isInitialized) return;
+    const language = browserLanguage();
+    if (language === i18next.resolvedLanguage) return;
+    if (claimLanguageReload(language)) reloadKeepingPlace();
+    else void switchLanguage(language).catch(() => undefined);
+  };
+  window.addEventListener("languagechange", follow);
+  document.addEventListener("visibilitychange", follow);
 }
 
 /**
@@ -246,7 +204,7 @@ export async function initI18n(userIdHint = ""): Promise<unknown> {
   const preference = useAccountPreference
     ? storedLanguagePreference(userIdHint)
     : undefined;
-  const language = preference && preference !== "system" ? preference : signedOutLanguage();
+  const language = pageLanguage(preference && preference !== "system" ? preference : signedOutLanguage());
   if (initialization) {
     const started = await initialization.then(() => true, () => false);
     if (!started) {
@@ -323,6 +281,7 @@ async function startI18n(language: string): Promise<unknown> {
     });
   if (sourceCatalogs) englishAllHere();
   else fetchAhead(() => void loadEnglishAlsoRead());
+  followDeviceLanguage();
   return started;
 }
 
@@ -356,13 +315,6 @@ export async function switchLanguage(language: string): Promise<void> {
   await i18next.changeLanguage(language);
 }
 
-const RTL_LANGUAGE_BASES = new Set(["ar", "dv", "fa", "he", "ku", "ps", "ur", "yi"]);
-
-export function documentDirectionForLanguage(language: string): "ltr" | "rtl" {
-  const base = canonicalLanguageTag(language).toLowerCase().split("-")[0];
-  return RTL_LANGUAGE_BASES.has(base) ? "rtl" : "ltr";
-}
-
 export function syncDocumentLanguage(language: string): void {
   if (typeof document === "undefined") return;
   const canonical = canonicalLanguageTag(language) || "en";
@@ -382,34 +334,6 @@ if (typeof document !== "undefined") {
       /* document may be unavailable in exotic contexts */
     }
   });
-}
-
-// ── Language preference API (for the in-app language selector) ─────────────
-// "system" = follow the browser; otherwise a released language code. System is
-// stored explicitly after a user chooses it so it remains distinguishable from
-// an account that has never completed language onboarding.
-export function currentLanguagePreference(userId = ""): string {
-  return storedLanguagePreference(userId) ?? "system";
-}
-
-export function hasCachedLanguagePreference(userId = ""): boolean {
-  return storedLanguagePreference(userId) !== undefined;
-}
-
-export function resolvedLanguageForPreference(pref: string): string {
-  const resolved = normalizeLanguagePreference(pref);
-  return resolved && resolved !== "system" ? resolved : browserLanguage();
-}
-
-export function cacheLanguagePreference(userId: string, pref: string): boolean {
-  const resolved = normalizeLanguagePreference(pref);
-  if (!userId || !resolved) return false;
-  try {
-    localStorage.setItem(languageStorageKey(userId), resolved);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**

@@ -15,7 +15,8 @@
     "Actions": "Hành động",
     "TextColor": "Màu chữ",
     "BackgroundColor": "Màu nền",
-    "Apps": "Ứng dụng"
+    "Apps": "Ứng dụng",
+    "Plugins": "Ứng dụng"
   },
   "itemStatus": "{{label}}, {{position}} trên {{total}}. Nhấn Enter để chèn.",
   "listStatus_other": "Có {{count}} lệnh thành phần nội dung",
@@ -26,7 +27,10 @@
   "suggested": "Được đề xuất",
   "newMark": "Mới",
   "appMark": "Ứng dụng · {{app}}",
+  "pluginMark": "Ứng dụng · {{app}}",
   "appBlockDescription": "Thành phần nội dung do ứng dụng {{app}} hiển thị trong khung riêng.",
+  "pluginBlockDescription": "Một thành phần nội dung được hiển thị bởi ứng dụng {{app}} trong khung riêng.",
   "appActionDescription": "Chạy một hành động của {{app}} tại đây.",
+  "pluginActionDescription": "Thực hiện một hành động của {{app}} tại đây.",
   "betaMark": "Beta"
 }

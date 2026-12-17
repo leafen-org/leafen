@@ -269,8 +269,9 @@ func notionMarkdownBlockKeys(items []workspaceImportStagedItem, reference func(i
 }
 
 // notionMarkdownKeyLink is a link as a match sees it: one to one of the
-// workspace's pages by the page alone — at this server's address or not, to
-// a block on it or not, after its title or not — as Notion's page Markdown
+// workspace's pages by the page alone — at this server's address or not, in
+// either form of it (pagesLinkAtRoot), to a block on it or not, after its
+// title or not — as Notion's page Markdown
 // keeps a line whose words and marks are the same and whose links name the
 // same pages as it was, its links and their anchors too (seen 2026-11-11,
 // "v1" and "v2": "[a](/ID#block)" written over by "[a](/Title-ID)" or
@@ -285,13 +286,14 @@ func notionMarkdownKeyLink(link string, site *notionMarkdownSitePages) string {
 			address += "#" + parsed.Fragment
 		}
 	}
+	address = pagesLinkAtRoot(address)
 	// One of Notion's web addresses names the page its ID names, the one a
 	// write points it at when that page is here (notion_address_links_here.go).
 	if kept, named := notionMarkdownAppAddress(notionMarkdownNotionWebAddress(address)); named {
 		address = kept
 	}
 	page, _, _ := strings.Cut(address, "#")
-	if id, named := strings.CutPrefix(page, "/p/"); named && (notionAppAddressLink(address) || notionMarkdownOwnPageRef(id)) {
+	if id, named := strings.CutPrefix(page, pagePathPrefix); named && (notionAppAddressLink(address) || notionMarkdownOwnPageRef(id)) {
 		return page
 	}
 	return link

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "
 import type { ContentGraph, GraphProperty } from "@/contentGraph";
 import { createNativeBoardProductAdapter, type NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import { createNativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
+import { withDatabaseHeadSteps } from "./databaseHeadSteps";
 import { heldDatabaseTrashWriter } from "@/lib/heldDatabaseTrashWriter";
 import { createNativeFormProductAdapter } from "@/lib/nativeFormProductAdapter";
 import { createNativeTableProductAdapter, type NativeTableProductAdapter, type ValueChange } from "@/lib/nativeTableProductAdapter";
@@ -11,6 +12,7 @@ import { TYPED_VALUE_MS, typingRun, valueStepRecorder } from "@/lib/valueSteps";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { Session } from "@/types";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
+import { changingHere } from "@/lib/rowsChangedHere";
 import { sendTypedGraphChangesBy, typedGraphChangeOn } from "@/lib/typedGraphChanges";
 import type { useContentGraphWrites } from "./useContentGraphWrites";
 import type { useDatabaseDateCommandHistory } from "./useDatabaseDateCommandHistory";
@@ -41,7 +43,9 @@ export function usePageDatabaseAdapters(input: {
   /** The open page's graph store, where a ⌘Z's rows show ahead of the server (nativeTableRowSteps.ts). */
   graphStore?: PageGraphStore;
 }) {
-  const { graph, graphStore, graphWrites, organizationId, pageId, readGraph, session, setGraph, workspaceId } = input;
+  const { graph, graphStore, graphWrites, organizationId, pageId, readGraph, session, workspaceId } = input;
+  // What these change is this person's own, as the tables' choices read it (rowsChangedHere.ts).
+  const setGraph = useMemo(() => changingHere(input.setGraph), [input.setGraph]);
   // What the adapters tell and step through is the latest the page has.
   const latest = useRef(input);
   latest.current = input;
@@ -78,14 +82,14 @@ export function usePageDatabaseAdapters(input: {
       if (!commands().recordShownValueCommand(step.key, (forward) => {
         step.letGo?.();
         return latestTable.current?.stepRows?.(step, forward) ?? Promise.resolve(false);
-      })) return;
-      return () => commands().dropCommand(step.key);
+      }, step.kind === "trashed" ? step.rowIds : undefined)) return;
+      return (taken) => commands().dropCommand(step.key, taken);
     };
-    const databaseViewAdapter = madeAtEachCall(() => ({ ...createNativeDatabaseViewProductAdapter({
+    const databaseViewAdapter = withDatabaseHeadSteps(madeAtEachCall(() => ({ ...createNativeDatabaseViewProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, queueGraphOperations: graphWrites.queue, rereadGraph: graphWrites.reread, session,
       persistViewStep: graphWrites.commitViewStep,
       workspaceId, setGraph, setMessage,
-    }), ...heldDatabaseTrashWriter({ pageId, persistGraphOperations: graphWrites.commit, rereadGraph: graphWrites.reread, setGraph }) }));
+    }), ...heldDatabaseTrashWriter({ pageId, persistGraphOperations: graphWrites.commit, rereadGraph: graphWrites.reread, setGraph }) })), { pageId, readGraph });
     const tableAdapter = madeAtEachCall(() => createNativeTableProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, rereadGraph: graphWrites.reread,
       collectGraphOperations: graphWrites.collect, readAfterWrites: graphWrites.readSettled, session, organizationId, workspaceId, setGraph, setMessage, graphStore,

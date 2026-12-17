@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { X } from "@/icons/leafen";
 import { desktopUpdater, type DesktopUpdaterState } from "@/lib/desktopUpdater";
 import { packagedWindows } from "@/lib/desktopMenuCommands";
-import { isPackagedClient } from "@/lib/packagedClient";
+import { isComputerApp } from "@/lib/packagedOrigins";
+import { closeServerNewerBand, updateAppForServer, useServerNewerThanApp } from "@/lib/serverNewerThanApp";
+import type { Session } from "@/types";
 import styles from "../admin/BackupFailureNotice.module.css";
 
 /** A newer version, fetched, checked and ready to switch to. */
@@ -45,9 +47,16 @@ async function callUpdater<T>(method: string, ...args: unknown[]): Promise<T> {
  * the store can't give yet — and an app whose updating is off opens the
  * update settings, where its switch is. `urgent` says the band is about a
  * security release, which comes before the bands that only advise.
+ *
+ * Signed in to a server that runs a newer Leafen than the app, whose
+ * addresses and answers the app's screens may not know yet, the band says so
+ * plainly, with a button that updates the app in place, until closed while the
+ * window is open (lib/serverNewerThanApp.ts).
  */
-export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease | null, openUpdates: () => void): { notice: ReactNode; urgent: boolean } {
+export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease | null, openUpdates: () => void,
+  session: Session | null): { notice: ReactNode; urgent: boolean } {
   const { t } = useTranslation("app");
+  const serverNewer = useServerNewerThanApp(session);
   const [updater, setUpdater] = useState<DesktopUpdaterState | null>(null);
   const [staged, setStaged] = useState<Version | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -59,7 +68,7 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
   // Only the desktop app updates: a browser loads its server's version, a
   // phone app comes from its store.
   useEffect(() => {
-    if (!isPackagedClient() || /Android|iPhone|iPad/u.test(navigator.userAgent)) return undefined;
+    if (!isComputerApp()) return undefined;
     let live = true;
     const stops: Array<() => void> = [];
     const follow = <T extends Version>(event: string, set: (value: T | null) => void) => {
@@ -136,6 +145,25 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
         <button type="button" className={staged.security ? styles.action : styles.suggestionAction} disabled={restarting}
           onClick={() => { setRestarting(true); void callUpdater("RestartNow").catch(() => setRestarting(false)); }}>
           {t("appUpdate.restart")}
+        </button>
+      </div>
+    ) };
+  }
+  if (!ownServerSecurity && serverNewer && !serverNewer.closed) {
+    const store = packagedWindows() ? "Microsoft Store" : "App Store";
+    const text = t(serverNewer.noneYet ? "appUpdate.serverNewerNone" : "appUpdate.serverNewer", { version: serverNewer.release });
+    return { urgent: false, notice: (
+      <div className={styles.suggestion} role="status" data-app-update="server-newer">
+        <span className={styles.text} title={text}>{text}</span>
+        {serverNewer.noneYet ? null : (
+          <button type="button" className={styles.suggestionAction} disabled={serverNewer.updating}
+            onClick={() => { void updateAppForServer(); }}>
+            {serverNewer.store ? t("appUpdate.openStore", { store }) : t(serverNewer.updating ? "appUpdate.fetching" : "appUpdate.update")}
+          </button>
+        )}
+        <button type="button" className={styles.dismiss} onClick={closeServerNewerBand}
+          aria-label={t("appUpdate.dismiss")} title={t("appUpdate.dismiss")}>
+          <X size="regular" aria-hidden="true" />
         </button>
       </div>
     ) };

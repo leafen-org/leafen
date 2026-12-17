@@ -34,6 +34,7 @@
       "undo": "Se deshizo una restauración del servidor el {{when}}.",
       "takeover": "Un servidor en espera o una réplica tomó los datos del servidor el {{when}}.",
       "move": "Los datos de otro servidor se movieron a este servidor el {{when}}.",
+      "reset": "El propietario del servidor restableció el servidor a uno vacío el {{when}}.",
       "unknown": "Los datos del servidor cambiaron el {{when}}: se restauraron desde una copia de seguridad o se reemplazaron por los de otro servidor."
     },
     "causeUnread": "El servidor se restauró desde una copia de seguridad o se reemplazó por otro.",
@@ -77,7 +78,9 @@
   "heldNotice": "Sin guardar · Esta página contiene un término que tu organización bloquea",
   "heldShowNotice": "Mostrar aviso",
   "lockRefusedKept": "Se eliminaron los cambios hechos aquí que no se pudieron enviar. Copia lo que escribiste para conservarlo.",
+  "lockRefusedFormHeld": "Tus cambios en el formulario siguen en el creador de formularios. Cuando se desactive el bloqueo, se guardarán en cuanto modifiques el formulario de nuevo o vayas a otra página.",
   "unsavedChanges": "No se pudo conservar tu cambio en este dispositivo y todavía no está guardado. Mantén esta pestaña abierta: se enviará de nuevo cuando el servidor o este dispositivo pueda recibirlo.",
+  "storeUnread": "Lo que se guarda en este dispositivo no se puede leer en este momento · Los cambios nuevos se guardan directamente en el servidor, y los que se guardan aquí se envían en cuanto se puedan leer",
   "copyRefusedEdits": "Copiar",
   "refusedEditsCopied": "Se copió la página tal como estaba aquí",
   "refusedEditsNotCopied": "No se pudo copiar la página tal como estaba aquí",
@@ -103,6 +106,20 @@
     "retryHint": "Presiona para intentar conectarte ahora",
     "heldLabel": "Sin guardar",
     "heldHint": "Presiona para ver el aviso de nuevo"
+  },
+  "unsavedMark": {
+    "saving": "Guardando…",
+    "lateIn_one": "Aún no se ha guardado. Se volverá a enviar en {{count}} segundo.",
+    "lateIn_many": "Aún no se ha guardado. Se volverá a enviar en {{count}} segundos.",
+    "lateIn_other": "Aún no se ha guardado. Se volverá a enviar en {{count}} segundos.",
+    "lateNow": "Aún no se ha guardado. Se está enviando de nuevo ahora.",
+    "tip_one": "{{count}} edición se conserva en este dispositivo y se guardará en cuanto el servidor la reciba.",
+    "tip_many": "{{count}} ediciones se conservan en este dispositivo y se guardarán en cuanto el servidor las reciba.",
+    "tip_other": "{{count}} ediciones se conservan en este dispositivo y se guardarán en cuanto el servidor las reciba.",
+    "retryHint": "Presiona para enviar ahora",
+    "notice_one": "{{count}} edición aún no se ha guardado · Se conserva en este dispositivo y se envía de nuevo hasta que se guarde",
+    "notice_many": "{{count}} ediciones aún no se han guardado · Se conservan en este dispositivo y se envían de nuevo hasta que se guarden",
+    "notice_other": "{{count}} ediciones aún no se han guardado · Se conservan en este dispositivo y se envían de nuevo hasta que se guarden"
   },
   "offlineMark": {
     "title": "Sin conexión al servidor",

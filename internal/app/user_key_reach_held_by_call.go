@@ -34,26 +34,34 @@ func userKeyWholeOf(authority userKeyAuthority) userKeyAuthority {
 	return mcpNativeKey(*authority.MCP.Authority.whole)
 }
 
+// crossingDoing is what such an operation does, as a refusal of it says.
+const crossingDoing = "This works across your person's workspaces, so it"
+
 // userKeyReachesSomeRefusal is what a key reaching only some of its
-// person's workspaces hears on an operation across them: a call held to one
-// by its workspace_id, to leave it out; otherwise its connection's kind
+// person's workspaces hears on an operation across them, with its code: a call held to one
+// by its workspace_id, to leave it out; one held out of a workspace by its
+// organization's key policy, that policy; otherwise its connection's kind
 // says why and the way on (connection_kind_ways.go) — an MCP token, kept to
 // its one workspace, that this takes an agent connection, never to choose
 // all their workspaces on a connection screen none has now.
-func userKeyReachesSomeRefusal(app core.App, authority userKeyAuthority) string {
+func userKeyReachesSomeRefusal(app core.App, authority userKeyAuthority) (string, string) {
 	whole := userKeyWholeOf(authority)
 	// dropped read: words of a refusal only; unread, the general one is told
 	if _, integration, err := integrationAccountOf(app, whole.OwnerID); err == nil && integration {
-		return integrationAccountCrossingMessage
+		return errorCodeUserKeyClosed, integrationAccountCrossingMessage
 	}
 	if whole.MCP != authority.MCP {
 		// dropped read: words of a refusal only; unread, the general one is told
 		if reachesAll, err := userKeyReachesAllWorkspaces(app, whole); err == nil && reachesAll {
-			return userKeyHeldByCallMessage
+			return errorCodeUserKeyClosed, userKeyHeldByCallMessage
 		}
 	}
-	if refusal := connectionCrossingRefusal(connectionKindOf(app, whole), "This works across your person's workspaces, so it"); refusal != "" {
-		return refusal
+	// Held out of one by its organization's key policy, it hears that policy (service_key_policy.go).
+	if refusal := keyPolicyCrossingRefusal(app, whole, crossingDoing); refusal != "" {
+		return errorCodeUserKeyPolicy, refusal
 	}
-	return userKeyReachesSomeMessage
+	if refusal := connectionCrossingRefusal(connectionKindOf(app, whole), crossingDoing); refusal != "" {
+		return errorCodeUserKeyClosed, refusal
+	}
+	return errorCodeUserKeyClosed, userKeyReachesSomeMessage
 }

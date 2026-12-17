@@ -31,12 +31,6 @@
     "donut": "دونات",
     "number": "رقم"
   },
-  "dateRangeDays_zero": "{{count}} من الأيام",
-  "dateRangeDays_one": "{{count}} يوم",
-  "dateRangeDays_two": "{{count}} من الأيام",
-  "dateRangeDays_few": "{{count}} من الأيام",
-  "dateRangeDays_many": "{{count}} من الأيام",
-  "dateRangeDays_other": "{{count}} من الأيام",
   "empty": "فارغ",
   "legend": "مفتاح المخطط",
   "missingProperty": "الخاصية المحفوظة",
@@ -46,6 +40,14 @@
   "noGroupProperty": "لا يوجد ما يُعرض في المخطط بعد",
   "noGroupPropertyDesc": "أضف خاصية من نوع تحديد أو حالة أو شخص أو مُربع اختيار أو تاريخ أو رقم أو نص لتجميع هذا المخطط.",
   "total": "الإجمالي",
+  "donutCenterNames": {
+    "sum": "مجموع {{property}}",
+    "average": "المتوسط {{property}}",
+    "median": "الوسيط {{property}}",
+    "min": "أدنى {{property}}",
+    "max": "أعلى {{property}}",
+    "unique": "قيم {{property}} الفريدة"
+  },
   "unsupportedAggregateDesc": "لا يمكن حساب {{aggregate}} من {{property}}. اختر خاصية أو عملية حسابية متوافقة.",
   "unsupportedAggregateTitle": "عملية حساب المخطط هذه غير متاحة",
   "untitledProperty": "بدون عنوان",
@@ -222,7 +224,7 @@
   "pictureFileName": "المخطط",
   "editChart": "تحرير المخطط",
   "chartSettings": "إعدادات الرسم البياني",
-  "valueOfProperty": "{{aggregate}} من {{property}}",
+  "valueOfProperty": "{{property}} من {{aggregate}}",
   "numberTitle": "{{aggregate}} من {{property}}",
   "dateBy": {
     "relative": "نسبي",

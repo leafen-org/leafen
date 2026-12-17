@@ -127,13 +127,30 @@ function withAddedViewSubitems(config: Record<string, unknown>, properties: read
 }
 
 /**
- * What each layout keeps of its own: its shown properties, its card
- * preview, size and layout, and its wrapping.
+ * What each layout keeps of its own: its shown properties and their order,
+ * its card preview, size and layout, and its wrapping.
  */
 const LAYOUT_KEYS = [
-  "visibleProperties", "hiddenProperties", "visiblePropertyIds",
+  "visibleProperties", "hiddenProperties", "visiblePropertyIds", "propertyOrder",
   "coverProperty", "cardSize", "cardLayout", "fitImage", "wrap",
 ] as const;
+
+/**
+ * The order a layout left with none of its own keeps: none (null), so it
+ * comes back listing its title first and the rest by name. A layout kept
+ * before layouts had orders of their own names no order at all, and takes
+ * the view's when it comes back (keptLayoutOrder).
+ */
+const NO_OWN_ORDER = null;
+
+/**
+ * The order a layout comes back with: its own; none where it kept none; the
+ * one the view shows now where it was kept before layouts had their own, so
+ * the view's order stays as it was through its next switch.
+ */
+function keptLayoutOrder(kept: Readonly<Record<string, unknown>>, current: unknown): unknown {
+  return "propertyOrder" in kept ? kept.propertyOrder ?? undefined : current;
+}
 
 /**
  * Where a view opens its pages is the view's, not a layout's: a table set to
@@ -282,7 +299,7 @@ export function layoutDefaults(type: GraphViewType, properties: readonly Propert
  */
 const NEW_LIST_SHOWN_KINDS = new Set<string>(["person", "date", "multi_select", "select", "status"]);
 
-/** Of a table's settings, what the new table added beside it takes: which properties it shows and in what order. */
+/** Of a table's settings, what a view added beside it takes for its table: which properties it shows and in what order. */
 const NEW_TABLE_TAKES = ["hiddenProperties", "visibleProperties", "propertyOrder"] as const;
 
 /**
@@ -294,6 +311,24 @@ const NEW_TABLE_TAKES = ["hiddenProperties", "visibleProperties", "propertyOrder
 export function tableKeepsItsShownProperties(config: ViewConfig | undefined) {
   const hidden = config?.hiddenProperties;
   return config?.visibleProperties !== undefined || (Array.isArray(hidden) && hidden.length > 0);
+}
+
+/**
+ * A view as it keeps properties made later out of the table it is or comes
+ * back as: a table that keeps its shown properties hides them
+ * (tableKeepsItsShownProperties), and so does the table it left behind as
+ * another layout (LAYOUT_SETTINGS) — the view they were made from too, whose
+ * own layout shows them — so it comes back as a table that stayed would show.
+ * `shows` is the view they were made from: as a table it shows them.
+ */
+export function viewHidingMadeProperties<T extends { type: string; config: ViewConfig }>(view: T, made: readonly string[], shows = false): T {
+  const hide = (table: ViewConfig) => !made.length || !tableKeepsItsShownProperties(table) ? table
+    : { ...table, hiddenProperties: [...new Set([...(Array.isArray(table.hiddenProperties) ? table.hiddenProperties as string[] : []), ...made])] };
+  if (view.type === "table") return shows || hide(view.config) === view.config ? view : { ...view, config: hide(view.config) };
+  const kept = view.config[LAYOUT_SETTINGS] as Record<string, ViewConfig> | undefined;
+  const table = typeof kept?.table === "object" && kept.table !== null ? kept.table : undefined;
+  const hidden = table && hide(table);
+  return !hidden || hidden === table ? view : { ...view, config: { ...view.config, [LAYOUT_SETTINGS]: { ...kept, table: hidden } } };
 }
 
 type NewViewContext = {
@@ -314,14 +349,16 @@ export function newViewDefaults(type: GraphViewType, properties: readonly Proper
   const made = context ? madeInitialLoadLimit(type) : undefined;
   if (made) defaults.madeLoadLimit = made;
   if (type === "chart") withChartSubitems(defaults);
-  if (type === "table" && context) {
-    // Added beside other views it does not wrap, however they do, and shows
-    // what the table it was made from shows, or the source's first table
-    // when it was made from another layout.
-    const table = context.from?.type === "table" ? context.from : context.siblings?.find((view) => view.type === "table");
-    for (const key of NEW_TABLE_TAKES) if (table?.config?.[key] !== undefined) defaults[key] = table.config[key];
-    return defaults;
-  }
+  // Added beside other views it shows, once a table, what the table it was
+  // made from shows, or the source's first table when it was made from
+  // another layout, in its order: a table at once, and not wrapping however
+  // they do; any other layout the first time it becomes one, as the table
+  // showed when this view was made.
+  const table = context?.from?.type === "table" ? context.from : context?.siblings?.find((view) => view.type === "table");
+  const takes: Record<string, unknown> = {};
+  for (const key of NEW_TABLE_TAKES) if (table?.config?.[key] !== undefined) takes[key] = table.config[key];
+  if (type === "table" && context) return { ...defaults, ...takes };
+  if (Object.keys(takes).length) defaults[LAYOUT_SETTINGS] = { table: { ...takes, propertyOrder: takes.propertyOrder ?? NO_OWN_ORDER } };
   if (type !== "list" || context?.from?.type === "list") return defaults;
   const found = pickOrder(properties).find((property) => NEW_LIST_SHOWN_KINDS.has(property.type));
   return found ? { ...defaults, visibleProperties: [found.id] } : defaults;
@@ -373,6 +410,7 @@ export function switchedLayoutConfig(
     if (key in next) leaving[key] = next[key];
     delete next[key];
   }
+  leaving.propertyOrder = Array.isArray(config.propertyOrder) ? config.propertyOrder : NO_OWN_ORDER;
   // A chart reading its axis from its configuration (chartDrawnAxis.ts) names it, before that goes with its grouping.
   const axis = from === "chart" && typeof config.chartGroupBy !== "string"
     ? chartDrawnAxisId({ type: "chart", config } as unknown as GraphView, properties as unknown as DbProperty[]) : undefined;
@@ -414,6 +452,12 @@ export function switchedLayoutConfig(
   // nor where pages open over the view's own (OPEN_PAGE_IN).
   const returning = kept[to] && Object.fromEntries(Object.entries(kept[to])
     .filter(([key]) => !(GROUPING_KEYS as readonly string[]).includes(key) && !(key === OPEN_PAGE_IN && OPEN_PAGE_IN in next)));
+  // Its order is its own (keptLayoutOrder); a layout never been comes first with none, its title first and the rest by name.
+  if (returning) {
+    const order = keptLayoutOrder(kept[to], config.propertyOrder);
+    if (order === undefined) delete returning.propertyOrder;
+    else returning.propertyOrder = order;
+  }
   const { [to]: _taken, ...others } = kept;
   void _taken;
   next[LAYOUT_SETTINGS] = { ...others, [from]: leaving };

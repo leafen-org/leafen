@@ -192,7 +192,7 @@ func readWorkspaceAnalytics(event *core.RequestEvent) error {
 		}
 	}
 	if response.Content, response.ContentHasMore, err = loadWorkspaceAnalyticsContent(
-		event.App, authorization, user.Id, window, filter,
+		event.Request.Context(), event.App, authorization, user.Id, window, filter,
 	); err != nil {
 		return workspaceAnalyticsFailure(event, err, "content")
 	}

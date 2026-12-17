@@ -31,8 +31,6 @@
     "donut": "Ring",
     "number": "Nummer"
   },
-  "dateRangeDays_one": "{{count}} Tag",
-  "dateRangeDays_other": "{{count}} Tage",
   "empty": "Leer",
   "legend": "Diagrammlegende",
   "missingProperty": "die gespeicherte Eigenschaft",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Noch nichts zum Darstellen",
   "noGroupPropertyDesc": "Füge eine Eigenschaft vom Typ „Auswahl“, „Status“, „Person“, „Kontrollkästchen“, „Datum“, „Nummer“ oder „Text“ hinzu, um dieses Diagramm zu gruppieren.",
   "total": "Summe",
+  "donutCenterNames": {
+    "sum": "{{property}}: Summe",
+    "average": "{{property}}: Durchschnittswert",
+    "median": "{{property}}: Median",
+    "min": "{{property}}: Minimum",
+    "max": "{{property}}: Maximum",
+    "unique": "{{property}}: Eindeutig"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} kann nicht aus {{property}} berechnet werden. Wähle eine kompatible Eigenschaft oder Berechnung.",
   "unsupportedAggregateTitle": "Diese Diagrammberechnung ist nicht verfügbar",
   "untitledProperty": "Unbenannt",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagramm",
   "editChart": "Diagramm bearbeiten",
   "chartSettings": "Diagrammeinstellungen",
-  "valueOfProperty": "{{aggregate}} von {{property}}",
+  "valueOfProperty": "{{property}} von {{aggregate}}",
   "numberTitle": "{{aggregate}} von {{property}}",
   "dateBy": {
     "relative": "Relativ",

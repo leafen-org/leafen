@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -18,7 +17,7 @@ func registerProductFileManualCleanupRoutes(event *core.ServeEvent) {
 		workspaceFileManualCleanupStartMethod,
 		apiRoot+workspaceFileManualCleanupStartPath,
 		startProductFileManualCleanup,
-	).Bind(apis.BodyLimit(fileManualCleanupMaxBodyBytes))
+	).Bind(requestBodyLimit(fileManualCleanupMaxBodyBytes))
 	event.Router.Route(
 		workspaceFileManualCleanupReadMethod,
 		apiRoot+workspaceFileManualCleanupReadPath,
@@ -34,7 +33,8 @@ func startProductFileManualCleanup(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	input := fileManualCleanupInput{}
 	if err := event.BindBody(&input); err != nil || workspaceID == "" {
-		return productFileManualCleanupAPIError(event, errFileManualCleanupInvalid, "validate")
+		return productFileManualCleanupAPIError(event, refuse(errFileManualCleanupInvalid, "%s",
+			firstNonempty(requestBodyProblem("file cleanup", err), queryPathProblem)), "validate")
 	}
 	if strings.TrimSpace(input.RequestID) == "" {
 		return refuseMissingInput(event, errorCodeFileManualCleanupInvalid, "requestId", "a new id of yours, so the same request sent again isn't done twice.")
@@ -83,7 +83,7 @@ func readProductFileManualCleanup(event *core.RequestEvent) error {
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	jobID := strings.TrimSpace(event.Request.PathValue("jobId"))
 	if workspaceID == "" || jobID == "" {
-		return productFileManualCleanupAPIError(event, errFileManualCleanupInvalid, "validate-read")
+		return productFileManualCleanupAPIError(event, refuse(errFileManualCleanupInvalid, queryPathProblem), "validate-read")
 	}
 	if _, err := authorizeWorkspace(
 		event.App, user.Id, workspaceID, permissionWorkspaceOwner,
@@ -121,7 +121,7 @@ func productFileManualCleanupAPIError(
 			"Files in this workspace can't be cleaned up."
 	case errors.Is(err, errFileManualCleanupInvalid):
 		status, code, message = http.StatusBadRequest, errorCodeFileManualCleanupInvalid,
-			"Check the file cleanup request."
+			refusalMessage("Check the file cleanup request.", refusalReason(err))
 	case errors.Is(err, errFileManualCleanupNotFound):
 		status, code, message = http.StatusNotFound, errorCodeFileManualCleanupNotFound,
 			"File cleanup job not found."

@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "立即開始",
     "unreachable": "無法連上這個網站",
-    "chatApp": "Claude",
+    "chatApp": "AI 應用程式",
     "chatAsk": "在 Leafen 找出上週的會議記錄",
     "chatAnswer": "已在 Leafen 的「會議記錄」中找到"
   }

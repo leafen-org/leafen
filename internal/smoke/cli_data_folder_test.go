@@ -15,6 +15,7 @@ import (
 // there, before the command as the program's own help writes it: none of
 // them makes that folder, or the ones above it.
 func TestDataFreeCommandsMakeNoDataFolder(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the commands run the server program; skipped with -short")
 	}

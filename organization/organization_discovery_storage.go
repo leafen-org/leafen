@@ -65,29 +65,30 @@ func normalizeOrganizationDiscoveryInput(
 	if input.Format == "" {
 		input.Format = leafen.OrganizationDiscoveryExportFormatJSONL
 	}
-	if input.MutationID == "" || len([]rune(input.MutationID)) > leafen.OrganizationDiscoveryIdentifierMaxRunes ||
-		len([]rune(input.Query)) > leafen.OrganizationDiscoveryQueryMaxRunes ||
-		(input.Format != leafen.OrganizationDiscoveryExportFormatJSONL && input.Format != leafen.OrganizationDiscoveryExportFormatJSON) {
-		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", errOrganizationDiscoveryInvalid
+	if err := organizationDiscoveryFieldsRefusal(input); err != nil {
+		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
 	var err error
-	input.UserIDs, err = normalizeOrganizationDiscoveryIdentifiers(input.UserIDs, leafen.OrganizationDiscoveryCustodianMaxItems)
+	input.UserIDs, err = normalizeOrganizationDiscoveryIdentifiers("userIds", input.UserIDs, leafen.OrganizationDiscoveryCustodianMaxItems)
 	if err != nil {
 		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
 	sort.Strings(input.UserIDs)
-	input.WorkspaceIDs, err = normalizeOrganizationDiscoveryIdentifiers(input.WorkspaceIDs, leafen.OrganizationDiscoveryWorkspaceMaxItems)
+	input.WorkspaceIDs, err = normalizeOrganizationDiscoveryIdentifiers("workspaceIds", input.WorkspaceIDs, leafen.OrganizationDiscoveryWorkspaceMaxItems)
 	if err != nil {
 		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
 	sort.Strings(input.WorkspaceIDs)
-	input.Since, err = normalizeOrganizationDiscoveryTimestamp(input.Since)
+	input.Since, err = normalizeOrganizationDiscoveryTimestamp("since", input.Since)
 	if err != nil {
 		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
-	input.Until, err = normalizeOrganizationDiscoveryTimestamp(input.Until)
-	if err != nil || (input.Since != "" && input.Until != "" && input.Since > input.Until) {
-		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", errOrganizationDiscoveryInvalid
+	input.Until, err = normalizeOrganizationDiscoveryTimestamp("until", input.Until)
+	if err == nil && input.Since != "" && input.Until != "" && input.Since > input.Until {
+		err = leafen.Refuse(errOrganizationDiscoveryInvalid, "since is after until")
+	}
+	if err != nil {
+		return leafen.OrganizationDiscoveryExportCreateInput{}, leafen.OrganizationDiscoveryFilter{}, "", err
 	}
 	includeTrashed := true
 	if input.IncludeTrashed != nil {
@@ -106,16 +107,32 @@ func normalizeOrganizationDiscoveryInput(
 	return input, filter, hex.EncodeToString(digest[:]), nil
 }
 
-func normalizeOrganizationDiscoveryIdentifiers(values []string, maximum int) ([]string, error) {
+// organizationDiscoveryFieldsRefusal is why a search export's own fields
+// can't be used, or nil.
+func organizationDiscoveryFieldsRefusal(input leafen.OrganizationDiscoveryExportCreateInput) error {
+	switch {
+	case input.MutationID == "" || len([]rune(input.MutationID)) > leafen.OrganizationDiscoveryIdentifierMaxRunes:
+		return leafen.Refuse(errOrganizationDiscoveryInvalid,
+			"mutationId is a new id of yours, 1 to %d characters, so the same export sent again isn't made twice", leafen.OrganizationDiscoveryIdentifierMaxRunes)
+	case len([]rune(input.Query)) > leafen.OrganizationDiscoveryQueryMaxRunes:
+		return leafen.Refuse(errOrganizationDiscoveryInvalid, "query is at most %d characters", leafen.OrganizationDiscoveryQueryMaxRunes)
+	case input.Format != leafen.OrganizationDiscoveryExportFormatJSONL && input.Format != leafen.OrganizationDiscoveryExportFormatJSON:
+		return leafen.Refuse(errOrganizationDiscoveryInvalid, "format is %s or %s, not %.80q",
+			leafen.OrganizationDiscoveryExportFormatJSONL, leafen.OrganizationDiscoveryExportFormatJSON, input.Format)
+	}
+	return nil
+}
+
+func normalizeOrganizationDiscoveryIdentifiers(field string, values []string, maximum int) ([]string, error) {
 	if len(values) > maximum {
-		return nil, errOrganizationDiscoveryInvalid
+		return nil, leafen.Refuse(errOrganizationDiscoveryInvalid, "%s is at most %d IDs, not %d", field, maximum, len(values))
 	}
 	result := make([]string, 0, len(values))
 	seen := make(map[string]struct{}, len(values))
-	for _, value := range values {
+	for index, value := range values {
 		value = strings.TrimSpace(value)
 		if value == "" || len([]rune(value)) > leafen.OrganizationDiscoveryIdentifierMaxRunes {
-			return nil, errOrganizationDiscoveryInvalid
+			return nil, leafen.Refuse(errOrganizationDiscoveryInvalid, "%s[%d] is an ID of 1 to %d characters", field, index, leafen.OrganizationDiscoveryIdentifierMaxRunes)
 		}
 		if _, duplicate := seen[value]; duplicate {
 			continue
@@ -126,14 +143,14 @@ func normalizeOrganizationDiscoveryIdentifiers(values []string, maximum int) ([]
 	return result, nil
 }
 
-func normalizeOrganizationDiscoveryTimestamp(value string) (string, error) {
+func normalizeOrganizationDiscoveryTimestamp(field, value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return "", nil
 	}
 	parsed, err := time.Parse(time.RFC3339Nano, value)
 	if err != nil {
-		return "", errOrganizationDiscoveryInvalid
+		return "", leafen.Refuse(errOrganizationDiscoveryInvalid, "%s is a time such as 2026-01-31T09:00:00Z, not %.80q", field, value)
 	}
 	return parsed.UTC().Format(time.RFC3339Nano), nil
 }
@@ -145,8 +162,8 @@ func validateOrganizationDiscoveryFilter(filter leafen.OrganizationDiscoveryFilt
 		!validOrganizationDiscoveryIdentifiers(filter.WorkspaceIDs, leafen.OrganizationDiscoveryWorkspaceMaxItems, true) {
 		return errOrganizationDiscoveryUnavailable
 	}
-	since, sinceErr := normalizeOrganizationDiscoveryTimestamp(filter.Since)
-	until, untilErr := normalizeOrganizationDiscoveryTimestamp(filter.Until)
+	since, sinceErr := normalizeOrganizationDiscoveryTimestamp("since", filter.Since)
+	until, untilErr := normalizeOrganizationDiscoveryTimestamp("until", filter.Until)
 	if sinceErr != nil || untilErr != nil || since != filter.Since || until != filter.Until ||
 		(since != "" && until != "" && since > until) {
 		return errOrganizationDiscoveryUnavailable
@@ -194,7 +211,7 @@ func assertOrganizationDiscoveryWorkspaces(app core.App, organizationID string, 
 		return errors.Join(errOrganizationDiscoveryUnavailable, err)
 	}
 	if count != len(workspaceIDs) {
-		return errOrganizationDiscoveryInvalid
+		return leafen.Refuse(errOrganizationDiscoveryInvalid, "workspaceIds names a workspace that isn't this organization's")
 	}
 	return nil
 }
@@ -288,7 +305,7 @@ func listStoredOrganizationDiscoveryExports(
 ) (leafen.OrganizationDiscoveryExportListResponse, error) {
 	cursorCompleted, cursorID, err := parseOrganizationDiscoveryCursor(strings.TrimSpace(cursor))
 	if err != nil || limit < 1 || limit > leafen.OrganizationDiscoveryExportsPerPage {
-		return leafen.OrganizationDiscoveryExportListResponse{}, errOrganizationDiscoveryInvalid
+		return leafen.OrganizationDiscoveryExportListResponse{}, leafen.Refuse(errOrganizationDiscoveryInvalid, leafen.ListCursorTakes)
 	}
 	params := dbx.Params{"organizationId": organizationID, "limit": limit + 1}
 	condition := ""

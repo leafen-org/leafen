@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.briefing",
   "slug": "briefing",
-  "version": "1.0.22",
+  "version": "1.0.30",
   "name": { "en": "Daily Briefing", "ko": "하루 브리핑" },
   "description": {
     "en": "Your open tasks overdue, due today and this week, and unread mentions — with a morning notice at the hour you choose.",
@@ -10,7 +10,7 @@
   },
   "developer": { "name": "Leafen", "keyFingerprint": "4eb1bf49a024360557ce198805d3eeaffa43452a4e0b35f0eed559b17a0f8556" },
   "license": "AGPL-3.0-only",
-  "icon": "ui/icon.svg",
+  "icon": "ui/icon.png",
   "category": "personal",
   "tags": ["tasks", "briefing", "notices"],
   "surfaces": {

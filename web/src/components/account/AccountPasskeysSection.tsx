@@ -9,6 +9,7 @@ import { signInThroughApp } from "@/lib/appSignIn";
 import { browserPasskeysAvailable } from "@/lib/passkeys";
 import { passkeyErrorMessage } from "@/lib/passkeyErrorMessage";
 import { useAccountPasskeys } from "./useAccountPasskeys";
+import { AccountPasskeyAddConfirm } from "./AccountPasskeyAddConfirm";
 import { styles } from "./accountSettingsStyles";
 import dialogStyles from "./AccountEmailManagement.module.css";
 import { displayDateTime } from "@/lib/displayDate";
@@ -83,6 +84,8 @@ export function AccountPasskeysSection({ session, onKeys, addRef }: {
     {keys.error || browserError ? <ListNotice role="alert" onRetry={() => void keys.refresh()} data-passkeys-read-failed={!keys.state || undefined}>{keys.error || browserError}</ListNotice> : null}
     {browserBusy ? <button className={styles.secondaryButton} onClick={() => { externalAbort.current?.abort(); setBrowserBusy(false); }}>{t("managedUsersCancel")}</button> : null}
     {open ? <PasskeyManager keys={keys} canPrompt={canPrompt} onClose={close} /> : null}
+    {/* Where the account has its password or a passkey, one of them first; over the manager, where it was pressed there. */}
+    {keys.confirming ? <AccountPasskeyAddConfirm session={session} keys={keys} /> : null}
   </div>;
 }
 

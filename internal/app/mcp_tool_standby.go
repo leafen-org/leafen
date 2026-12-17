@@ -59,7 +59,8 @@ func leafenMCPStandbyInstructions(language string) string {
 		", the connection code to them alone, which they paste into the join's field on the standby — and GET /person-steps/{id} tells you " +
 		"when it went through. Never ask for them in the chat and never write them down. Call leafen_standby on either server to follow. " +
 		"If the person wants a rehearsal, do it with them: on the standby, POST /admin/backups/standby/takeover (" + screen("standbyTakeOver") +
-		"; this server stops taking changes for a few seconds and nothing is lost), check people and pages and that the address answers there, " +
+		"; this server stops taking changes for a few seconds and nothing is lost: wait until standby.waitingFiles there is gone, or those files " +
+		"come only afterwards, while this server runs, as standby.leftFiles says; it takes over once standby.comingFiles there have come), check people and pages and that the address answers there, " +
 		"then switch back — here, POST /admin/backups/replication/apart (" + screen("standbyKeepApart") + "); on the new primary, a new " +
 		"connection code; here, joining with it, then taking over; and make the other server the standby again the same way. " +
 		"Last, write a Leafen page for the person on what happens " +

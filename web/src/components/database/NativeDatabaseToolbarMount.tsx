@@ -199,7 +199,7 @@ export function NativeDatabaseToolbarMount({
     [session],
   );
   useEffect(() => () => service?.dispose(), [service]);
-  const unanswered = useToolbarSettingsRead({
+  const { unanswered, away } = useToolbarSettingsRead({
     service, pageId, dataSourceId: source.id, readOnly, configurationReady, properties, onError,
     features: configuration?.taskFeatures, onReset: () => { setConfiguration(null); setTemplateChanges([]); },
   });
@@ -268,11 +268,11 @@ export function NativeDatabaseToolbarMount({
     properties,
     rows,
     filterSnapshot,
-    templates, templatesRead: configuration !== null,
+    templates, templatesRead: configuration !== null || away && "away",
     taskConfiguration: configuration?.taskFeatures ?? emptyTaskConfiguration,
     writable: Boolean(session && service && tableAdapter && !readOnly),
     templatePropertyCells,
-  }), [activeView, blockId, configuration, contextIdentity, contextPageId, dataSourcesSurface?.databaseId, filterSnapshot,
+  }), [activeView, away, blockId, configuration, contextIdentity, contextPageId, dataSourcesSurface?.databaseId, filterSnapshot,
     menuViewToken, pageId, properties, readOnly, rows, service, session, snapshotIdentity, source, tableAdapter,
     templatePropertyCells, templates, views, workspaceId]);
   const currentSnapshot = useRef(snapshot);

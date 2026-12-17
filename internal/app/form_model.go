@@ -444,43 +444,6 @@ func loadStoredFormProperties(
 	return ordered, nil
 }
 
-func loadFormSource(
-	app core.App,
-	owner, pageID, dataSourceID, viewID, audience string,
-	requested *formViewConfiguration,
-) (formSource, error) {
-	view, config, err := loadStoredFormView(app, owner, pageID, dataSourceID, viewID)
-	if err != nil {
-		return formSource{}, err
-	}
-	form := formViewConfiguration{}
-	if requested != nil {
-		form = *requested
-	} else {
-		raw, exists := config["leafenForm"]
-		encoded, marshalErr := json.Marshal(raw)
-		if !exists || marshalErr != nil || json.Unmarshal(encoded, &form) != nil {
-			return formSource{}, errFormNotFound
-		}
-	}
-	propertyIDs := make([]string, len(form.Questions))
-	for index, question := range form.Questions {
-		propertyIDs[index] = strings.TrimSpace(question.PropertyID)
-	}
-	properties, err := loadStoredFormProperties(app, owner, pageID, dataSourceID, propertyIDs)
-	if reason := refusalReason(err); requested != nil && reason != "" {
-		return formSource{}, formInvalid("%s", reason)
-	}
-	if err != nil {
-		return formSource{}, err
-	}
-	normalized, err := validateAndNormalizeForm(form, properties, audience)
-	if err != nil {
-		return formSource{}, err
-	}
-	return formSource{View: view, ViewConfig: config, Form: normalized, Properties: properties}, nil
-}
-
 func formDefinitionRevision(link storedFormLink, source formSource) (string, error) {
 	payload := struct {
 		Link       []any                 `json:"link"`

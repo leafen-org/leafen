@@ -159,6 +159,10 @@
     "email_off": "此伺服器尚未傳送電子郵件。管理員可在「伺服器管理」→「電子郵件傳送」中設定郵件，或移除電子郵件步驟，然後再重新開啟此功能。",
     "unknown": "發生錯誤後已停止。請開啟檢查，再重新開啟。"
   },
+  "automationPausedReasonAt": {
+    "action": "動作 {{number}} 無法執行。請先修正，然後重新開啟自動化。",
+    "delivery": "動作 {{number}} 的通知、電子郵件或 Webhook 經多次嘗試後仍無法傳送。請檢查其傳送目的地，然後重新開啟自動化。"
+  },
   "automationSaveFailed": "無法儲存自動化",
   "automationTrigger": "觸發條件",
   "scheduleEndsOn": "結束",
@@ -894,7 +898,7 @@
   "recipientsClear": "移除所有人",
   "appForAction": "動作 {{number}} 的應用程式",
   "appActionForAction": "動作 {{number}} 的應用程式動作",
-  "chooseApp": "選取應用程式",
+  "chooseApp": "選取外掛程式",
   "appActionExternal": "此動作可能影響 Leafen 以外的事物，例如傳送郵件。",
   "noCardPreview": "沒有",
   "clearSelection": "清除選擇",
@@ -1139,7 +1143,7 @@
     "open_url": "開啟網址",
     "send_slack": "將 Slack 通知傳送到……",
     "define_variables": "定義變數",
-    "run_app_action": "執行應用程式動作"
+    "run_app_action": "執行外掛程式動作"
   },
   "editPropertySentence": "將 {{property}} 設為 {{value}}",
   "editPropertyClearSentence": "清除 {{property}}",

@@ -19,13 +19,20 @@ import (
 // closed, on a server answering in 400 ms; kept back instead, the line stayed
 // on the server until the page was opened again in that browser). The first
 // change refused stops the rest, refused as it would be alone, its place
-// named (inTurn[n]).
+// named (inTurn[n]). A change among them may write a row's values
+// (content_graph_row_values_turn.go), a row's making may name the
+// template it starts from, and what only a route of its own takes goes by
+// that route in its turn (content_graph_route_turn.go).
 
 // graphMutationsInTurn are the changes a request holds, in their turn: the
 // request itself, or each of inTurn as a change of its own with its text;
-// and what keeps them from being taken, or "".
+// and what keeps them from being taken, or "". Their operations' kinds come
+// without the spaces around them, before anything asks what they change: a
+// check that looked before they were cut took one written with a space for
+// none it knows (a column deleted past enforceDatabaseMutationDeletionBoundary).
 func graphMutationsInTurn(input graphMutationInput) ([]graphMutationInput, string) {
 	if len(input.InTurn) == 0 {
+		trimGraphOperationKinds(input.Operations)
 		return []graphMutationInput{input}, ""
 	}
 	if reason := graphMutationsInTurnRefusal(input); reason != "" {
@@ -33,11 +40,19 @@ func graphMutationsInTurn(input graphMutationInput) ([]graphMutationInput, strin
 	}
 	changes := make([]graphMutationInput, 0, len(input.InTurn))
 	for _, change := range input.InTurn {
+		trimGraphOperationKinds(change.Operations)
 		changes = append(changes, graphMutationInput{
 			MutationID: strings.TrimSpace(change.MutationID), Operations: change.Operations, Words: change.Words, Typing: change.Typing,
+			RowTemplates: change.RowTemplates,
 		})
 	}
 	return changes, ""
+}
+
+func trimGraphOperationKinds(operations []graphOperation) {
+	for index := range operations {
+		operations[index].Kind = strings.TrimSpace(operations[index].Kind)
+	}
 }
 
 // graphMutationsInTurnRefusal is what keeps a request's changes in turn from
@@ -63,6 +78,12 @@ func graphMutationsInTurnRefusal(input graphMutationInput) string {
 			return fmt.Sprintf("inTurn[%d].mutationId %q names an earlier change of inTurn: each goes once", index, id)
 		}
 		seen[id] = struct{}{}
+		if change.RowValues != nil && (len(change.Operations) > 0 || change.Words != "" || change.Typing != "" || len(change.RowTemplates) > 0) {
+			return fmt.Sprintf("inTurn[%d].rowValues goes alone: a row's values are a change of their own, with no operations or text", index)
+		}
+		if reason := graphRouteTurnRefusal(change, fmt.Sprintf("inTurn[%d]", index)); reason != "" {
+			return reason
+		}
 	}
 	return ""
 }

@@ -20,6 +20,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 type notionFetchedFile struct {
@@ -264,7 +266,7 @@ func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFe
 		name = "notion-file"
 	}
 	contentType, err := admitStoredFileType(name, response.Header.Get("Content-Type"))
-	// An SVG drawing comes cleaned of what could run or reach out (notion_import_svg.go).
+	// An SVG drawing comes cleaned of what could run or reach out (readNotionImportSVG).
 	svg := err == nil && contentType == cleanedSVGContentType
 	if err != nil {
 		return notionFetchedFile{}, &notionFileFetchFailure{
@@ -315,6 +317,12 @@ func fetchNotionFile(ctx context.Context, app core.App, rawURL string) (notionFe
 // or stop coming before it is tried again later.
 const notionFileStallTimeout = 30 * time.Second
 
+// notionFileConnectTimeout is how long its host may take to take the
+// connection: a host that never answers is told as unreachable then, as the
+// server's other calls outside tell it, not after the system's own wait of
+// over a minute — an external_url upload's sender waited that long for it.
+const notionFileConnectTimeout = 10 * time.Second
+
 // notionFileProgressReader keeps a download going while it comes.
 type notionFileProgressReader struct {
 	reader io.Reader
@@ -333,7 +341,7 @@ func newNotionFileHTTPClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = outboundPublicProxy
 	allowedLoopbackHost := notionFileAllowedLoopbackHost()
-	dialer := &net.Dialer{}
+	dialer := &net.Dialer{Timeout: notionFileConnectTimeout}
 	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 		return notionFileDialContext(
 			ctx,
@@ -374,7 +382,7 @@ func validateNotionFileURL(rawURL string) (*url.URL, error) {
 	if hostname == "localhost" || strings.HasSuffix(hostname, ".localhost") || strings.HasSuffix(hostname, ".local") {
 		return nil, errNotionFileUnsafeDestination
 	}
-	if address, parseErr := netip.ParseAddr(hostname); parseErr == nil && !notionFileAddressIsPublic(address) {
+	if address, parseErr := netip.ParseAddr(hostname); parseErr == nil && !outbound.Public(address) {
 		return nil, errNotionFileUnsafeDestination
 	}
 	return parsed, nil
@@ -390,10 +398,6 @@ func notionFileAllowedLoopbackHost() string {
 		return ""
 	}
 	return base.Host
-}
-
-func notionFileAddressIsPublic(address netip.Addr) bool {
-	return outboundAddressIsPublic(address)
 }
 
 func notionFileDialContext(

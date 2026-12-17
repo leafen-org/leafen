@@ -264,7 +264,7 @@ export function projectPagePresenceSnapshot(
 ): PagePresenceSnapshot {
   const selected = new Map<string, { clientId: number; state: PagePresenceWireState }>();
   const away = new Set<string>();
-  let readers = 0;
+  let readers = 0, inSight = 0;
   for (const [clientId, raw] of states) {
     if (readerInSight(raw, pageId)) readers += 1;
     const state = cleanPagePresenceState(raw, pageId);
@@ -273,6 +273,7 @@ export function projectPagePresenceSnapshot(
     // they look again.
     if (state?.away) away.add(state.identity.userId);
     if (!state || state.away) continue;
+    inSight += 1;
     const previous = selected.get(state.identity.userId);
     if (!previous || state.sequence > previous.state.sequence) {
       selected.set(state.identity.userId, { clientId, state });
@@ -296,5 +297,5 @@ export function projectPagePresenceSnapshot(
     }];
   }).sort((left, right) => right.updatedAt - left.updatedAt);
   for (const userId of selected.keys()) away.delete(userId);
-  return { activeCount: peers.length, awareness, away: [...away], peers, readers, recoveryFailed, status };
+  return { activeCount: peers.length, awareness, away: [...away], inSight, peers, readers, recoveryFailed, status };
 }

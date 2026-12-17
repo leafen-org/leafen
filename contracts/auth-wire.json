@@ -15,7 +15,6 @@
     { "goName": "authProviderExchangeTTLSeconds", "tsName": "providerExchangeTTLSeconds", "value": 120 },
     { "goName": "authProviderChoiceTTLSeconds", "tsName": "providerChoiceTTLSeconds", "value": 900 },
     { "goName": "maxAuthProviderResponseBytes", "tsName": "providerResponseBytes", "value": 1048576 },
-    { "goName": "switcherKeyLimit", "tsName": "switcherKeyLimit", "value": 32 },
     { "goName": "maxSwitcherHolderRunes", "tsName": "switcherHolderRunes", "value": 200 },
     { "goName": "switcherListWorkspaceLimit", "tsName": "switcherListWorkspaces", "value": 100 },
     { "goName": "authSessionLimit", "tsName": "sessionLimit", "value": 25 },
@@ -71,6 +70,7 @@
       "tsName": "accountEmailFailed",
       "value": "LEAFEN_ACCOUNT_EMAIL_FAILED"
     },
+    { "goName": "errorCodeAccountFirstStepsRequired", "tsName": "accountFirstStepsRequired", "value": "LEAFEN_ACCOUNT_FIRST_STEPS_REQUIRED" },
     { "goName": "errorCodeInvalidInput", "tsName": "invalidInput", "value": "LEAFEN_INVALID_INPUT" },
     { "goName": "errorCodeAccountExists", "tsName": "accountExists", "value": "LEAFEN_ACCOUNT_EXISTS" },
     { "goName": "errorCodeRegistrationFailed", "tsName": "registrationFailed", "value": "LEAFEN_REGISTRATION_FAILED" },
@@ -150,12 +150,20 @@
     {"goName": "errorCodePasskeyConflict", "tsName": "passkeyConflict", "value": "LEAFEN_PASSKEY_CONFLICT"},
     {"goName": "errorCodePasskeyLimit", "tsName": "passkeyLimit", "value": "LEAFEN_PASSKEY_LIMIT"},
     {"goName": "errorCodePasskeyFailed", "tsName": "passkeyFailed", "value": "LEAFEN_PASSKEY_FAILED"},
+    {"goName": "errorCodePasskeyAddConfirm", "tsName": "passkeyAddConfirm", "value": "LEAFEN_PASSKEY_ADD_CONFIRM"},
+    {"goName": "errorCodePasswordSetConfirm", "tsName": "passwordSetConfirm", "value": "LEAFEN_PASSWORD_SET_CONFIRM"},
     {"goName": "errorCodeDeviceCodeInvalid", "tsName": "deviceCodeInvalid", "value": "LEAFEN_DEVICE_CODE_INVALID"},
     {"goName": "errorCodeDeviceCodeLimited", "tsName": "deviceCodeLimited", "value": "LEAFEN_DEVICE_CODE_LIMITED"},
     {"goName": "errorCodePasswordWait", "tsName": "passwordWait", "value": "LEAFEN_PASSWORD_WAIT"},
+    {"goName": "errorCodePersonCheckWait", "tsName": "personCheckWait", "value": "LEAFEN_PERSON_CHECK_WAIT"},
     {"goName": "errorCodeDeviceCodeFailed", "tsName": "deviceCodeFailed", "value": "LEAFEN_DEVICE_CODE_FAILED"},
     {"goName": "errorCodeInvitationJoinLimited", "tsName": "invitationJoinLimited", "value": "LEAFEN_INVITATION_JOIN_LIMITED"},
-    {"goName": "errorCodeDeviceSignInRestricted", "tsName": "deviceSignInRestricted", "value": "LEAFEN_DEVICE_SIGN_IN_RESTRICTED"}
+    {"goName": "errorCodeDeviceSignInRestricted", "tsName": "deviceSignInRestricted", "value": "LEAFEN_DEVICE_SIGN_IN_RESTRICTED"},
+    {"goName": "errorCodeReauthRefused", "tsName": "reauthRefused", "value": "LEAFEN_REAUTH_REFUSED"},
+    {"goName": "errorCodeReauthWayMissing", "tsName": "reauthWayMissing", "value": "LEAFEN_REAUTH_WAY_MISSING"},
+    {"goName": "errorCodeReauthNameMismatch", "tsName": "reauthNameMismatch", "value": "LEAFEN_REAUTH_NAME_MISMATCH"},
+    {"goName": "errorCodeReauthPasskeyElsewhere", "tsName": "reauthPasskeyElsewhere", "value": "LEAFEN_REAUTH_PASSKEY_ELSEWHERE"},
+    {"goName": "errorCodeReauthFailed", "tsName": "reauthFailed", "value": "LEAFEN_REAUTH_FAILED"}
   ],
   "enums": [
     {
@@ -172,7 +180,8 @@
         { "goName": "authAuditMethodDeviceCode", "tsName": "deviceCode", "value": "device_code" },
         { "goName": "authAuditMethodAgentSignIn", "tsName": "agentSignIn", "value": "agent_sign_in" },
         { "goName": "authAuditMethodInvitationJoin", "tsName": "invitationJoin", "value": "invitation_join" },
-        { "goName": "authAuditMethodSetup", "tsName": "setup", "value": "setup" }
+        { "goName": "authAuditMethodSetup", "tsName": "setup", "value": "setup" },
+        { "goName": "authAuditMethodAppPassword", "tsName": "appPassword", "value": "app_password" }
       ]
     },
     {
@@ -322,7 +331,9 @@
         { "goName": "accountDeletionBlockerServerOwner", "tsName": "serverOwner", "value": "server_owner" },
         { "goName": "accountDeletionBlockerSharedOrganization", "tsName": "sharedOrganization", "value": "shared_organization" },
         { "goName": "accountDeletionBlockerLegalHold", "tsName": "legalHold", "value": "legal_hold" },
-        { "goName": "accountDeletionBlockerLegalHoldCustodian", "tsName": "legalHoldCustodian", "value": "legal_hold_custodian" }
+        { "goName": "accountDeletionBlockerLegalHoldCustodian", "tsName": "legalHoldCustodian", "value": "legal_hold_custodian" },
+        { "goName": "accountDeletionBlockerServiceOwnership", "tsName": "serviceOwnership", "value": "service_ownership" },
+        { "goName": "accountDeletionBlockerServiceLegalHold", "tsName": "serviceLegalHold", "value": "service_legal_hold" }
       ]
     }
   ],
@@ -690,7 +701,18 @@
         { "goName": "UserAgent", "jsonName": "userAgent", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "IP", "jsonName": "ip", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AddressHidden", "jsonName": "addressHidden", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "OccurredAt", "jsonName": "occurredAt", "goType": "string", "tsType": "string" }
+        { "goName": "OccurredAt", "jsonName": "occurredAt", "goType": "string", "tsType": "string" },
+        { "goName": "AppPassword", "jsonName": "appPassword", "goType": "*authAuditAppPasswordResponse", "tsType": "AuthAuditAppPassword", "optional": true }
+      ]
+    },
+    {
+      "goName": "authAuditAppPasswordResponse",
+      "tsName": "AuthAuditAppPassword",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "AppName", "jsonName": "appName", "goType": "map[string]string", "tsType": "Record<string, string>" }
       ]
     },
     {
@@ -711,7 +733,8 @@
         { "goName": "Target", "jsonName": "target", "goType": "*apiErrorTarget", "tsType": "AuthErrorTarget", "optional": true },
         { "goName": "Fields", "jsonName": "fields", "goType": "[]apiErrorField", "tsType": "AuthErrorField[]", "optional": true },
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Cause", "jsonName": "cause", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Cause", "jsonName": "cause", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Keeping", "jsonName": "keeping", "goType": "*accountDeletionKeeping", "tsType": "AccountDeletionKeeping", "optional": true }
       ]
     },
     {
@@ -755,6 +778,9 @@
         { "goName": "WorkspaceName", "jsonName": "workspaceName", "goType": "string", "tsType": "string" },
         { "goName": "PageTitle", "jsonName": "pageTitle", "goType": "string", "tsType": "string" },
         { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Place", "jsonName": "place", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ServiceName", "jsonName": "serviceName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
         { "goName": "AsksToJoin", "jsonName": "asksToJoin", "goType": "bool", "tsType": "boolean" }
       ]
@@ -796,6 +822,26 @@
         { "goName": "CurrentPassword", "jsonName": "currentPassword", "goType": "string", "tsType": "string" },
         { "goName": "NewPassword", "jsonName": "newPassword", "goType": "string", "tsType": "string" },
         { "goName": "NewPasswordConfirm", "jsonName": "newPasswordConfirm", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "accountPasswordSetInput",
+      "tsName": "AccountPasswordSetInput",
+      "fields": [
+        { "goName": "CurrentPassword", "jsonName": "currentPassword", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "NewPassword", "jsonName": "newPassword", "goType": "string", "tsType": "string" },
+        { "goName": "NewPasswordConfirm", "jsonName": "newPasswordConfirm", "goType": "string", "tsType": "string" },
+        { "goName": "PasskeyTicket", "jsonName": "passkeyTicket", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PasskeyCredential", "jsonName": "passkeyCredential", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true }
+      ]
+    },
+    {
+      "goName": "accountPasswordRemovalInput",
+      "tsName": "AccountPasswordRemovalInput",
+      "fields": [
+        { "goName": "CurrentPassword", "jsonName": "currentPassword", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PasskeyTicket", "jsonName": "passkeyTicket", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PasskeyCredential", "jsonName": "passkeyCredential", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true }
       ]
     },
     {
@@ -939,7 +985,20 @@
         { "goName": "DeletedWorkspaceCount", "jsonName": "deletedWorkspaceCount", "goType": "int", "tsType": "number" },
         { "goName": "LeftWorkspaces", "jsonName": "leftWorkspaces", "goType": "[]accountDeletionWorkspace", "tsType": "AccountDeletionWorkspace[]" },
         { "goName": "LeftWorkspaceCount", "jsonName": "leftWorkspaceCount", "goType": "int", "tsType": "number" },
-        { "goName": "Blocker", "jsonName": "blocker", "goType": "string", "tsType": "AccountDeletionBlocker" }
+        { "goName": "Blocker", "jsonName": "blocker", "goType": "string", "tsType": "AccountDeletionBlocker" },
+        { "goName": "BlockingService", "jsonName": "blockingService", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Keeping", "jsonName": "keeping", "goType": "*accountDeletionKeeping", "tsType": "AccountDeletionKeeping", "optional": true }
+      ]
+    },
+    {
+      "goName": "accountDeletionKeeping",
+      "tsName": "AccountDeletionKeeping",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "ServiceName", "jsonName": "serviceName", "goType": "string", "tsType": "string" },
+        { "goName": "Blocker", "jsonName": "blocker", "goType": "string", "tsType": "AccountDeletionBlocker" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Where", "jsonName": "where", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -961,7 +1020,7 @@
     {"goName": "passkeyCapability", "tsName": "PasskeyCapability", "fields": [{"goName": "Available", "jsonName": "available", "goType": "bool", "tsType": "boolean"}, {"goName": "Origin", "jsonName": "origin", "goType": "string", "tsType": "string"}, {"goName": "RPID", "jsonName": "rpId", "goType": "string", "tsType": "string"}, {"goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true}]},
     {"goName": "accountPasskeyEntry", "tsName": "AccountPasskeyEntry", "fields": [{"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}, {"goName": "RPID", "jsonName": "rpId", "goType": "string", "tsType": "string"}, {"goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string"}, {"goName": "LastUsedAt", "jsonName": "lastUsedAt", "goType": "string", "tsType": "string"}, {"goName": "BackedUp", "jsonName": "backedUp", "goType": "bool", "tsType": "boolean"}]},
     {"goName": "accountPasskeyState", "tsName": "AccountPasskeyState", "fields": [{"goName": "Entries", "jsonName": "entries", "goType": "[]accountPasskeyEntry", "tsType": "AccountPasskeyEntry[]"}, {"goName": "Revision", "jsonName": "revision", "goType": "string", "tsType": "string"}, {"goName": "Limit", "jsonName": "limit", "goType": "int", "tsType": "number"}, {"goName": "CanAdd", "jsonName": "canAdd", "goType": "bool", "tsType": "boolean"}, {"goName": "SSORequired", "jsonName": "ssoRequired", "goType": "bool", "tsType": "boolean"}, {"goName": "Capability", "jsonName": "capability", "goType": "passkeyCapability", "tsType": "PasskeyCapability"}]},
-    {"goName": "passkeyRegistrationBeginInput", "tsName": "PasskeyRegistrationBeginInput", "fields": [{"goName": "BaseRevision", "jsonName": "baseRevision", "goType": "string", "tsType": "string"}, {"goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string"}]},
+    {"goName": "passkeyRegistrationBeginInput", "tsName": "PasskeyRegistrationBeginInput", "fields": [{"goName": "BaseRevision", "jsonName": "baseRevision", "goType": "string", "tsType": "string"}, {"goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string"}, {"goName": "CurrentPassword", "jsonName": "currentPassword", "goType": "string", "tsType": "string", "optional": true}, {"goName": "PasskeyTicket", "jsonName": "passkeyTicket", "goType": "string", "tsType": "string", "optional": true}, {"goName": "PasskeyCredential", "jsonName": "passkeyCredential", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true}]},
     {"goName": "passkeyCeremonyResponse", "tsName": "PasskeyCeremony", "fields": [{"goName": "Ticket", "jsonName": "ticket", "goType": "string", "tsType": "string"}, {"goName": "Options", "jsonName": "options", "goType": "map[string]any", "tsType": "Record<string, unknown>"}]},
     {"goName": "passkeyRegistrationFinishInput", "tsName": "PasskeyRegistrationFinishInput", "fields": [{"goName": "Ticket", "jsonName": "ticket", "goType": "string", "tsType": "string"}, {"goName": "Credential", "jsonName": "credential", "goType": "map[string]any", "tsType": "Record<string, unknown>"}]},
     {"goName": "passkeyRemoveInput", "tsName": "PasskeyRemoveInput", "fields": [{"goName": "BaseRevision", "jsonName": "baseRevision", "goType": "string", "tsType": "string"}, {"goName": "CredentialID", "jsonName": "credentialId", "goType": "string", "tsType": "string"}]},
@@ -975,6 +1034,10 @@
     {"goName": "switcherListWorkspace", "tsName": "SwitcherListWorkspace", "fields": [{"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}, {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"}, {"goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string"}, {"goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean"}, {"goName": "Unread", "jsonName": "unread", "goType": "bool", "tsType": "boolean"}]},
     {"goName": "switcherListApp", "tsName": "SwitcherListApp", "fields": [{"goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string"}, {"goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>"}, {"goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string"}]},
     {"goName": "switcherListResponse", "tsName": "SwitcherList", "fields": [{"goName": "Origin", "jsonName": "origin", "goType": "string", "tsType": "string"}, {"goName": "ServerName", "jsonName": "serverName", "goType": "string", "tsType": "string"}, {"goName": "ServerAlias", "jsonName": "serverAlias", "goType": "string", "tsType": "string"}, {"goName": "Account", "jsonName": "account", "goType": "switcherListAccount", "tsType": "SwitcherListAccount"}, {"goName": "Workspaces", "jsonName": "workspaces", "goType": "[]switcherListWorkspace", "tsType": "SwitcherListWorkspace[]"}, {"goName": "Apps", "jsonName": "apps", "goType": "[]switcherListApp", "tsType": "SwitcherListApp[]"}]},
-    {"goName": "passkeyLoginResponse", "tsName": "PasskeyLoginResult", "fields": [{"goName": "Session", "jsonName": "session", "goType": "*sessionResponse", "tsType": "Session", "optional": true}, {"goName": "ReturnURL", "jsonName": "returnUrl", "goType": "string", "tsType": "string", "optional": true}]}
+    {"goName": "passkeyLoginResponse", "tsName": "PasskeyLoginResult", "fields": [{"goName": "Session", "jsonName": "session", "goType": "*sessionResponse", "tsType": "Session", "optional": true}, {"goName": "ReturnURL", "jsonName": "returnUrl", "goType": "string", "tsType": "string", "optional": true}]},
+    {"goName": "accountReauthState", "tsName": "AccountReauthState", "fields": [{"goName": "Password", "jsonName": "password", "goType": "bool", "tsType": "boolean"}, {"goName": "Passkey", "jsonName": "passkey", "goType": "bool", "tsType": "boolean"}, {"goName": "Code", "jsonName": "code", "goType": "bool", "tsType": "boolean"}, {"goName": "PasskeyElsewhere", "jsonName": "passkeyElsewhere", "goType": "bool", "tsType": "boolean", "optional": true}, {"goName": "ServerName", "jsonName": "serverName", "goType": "string", "tsType": "string", "optional": true}]},
+    {"goName": "accountReauthPasskeyInput", "tsName": "AccountReauthPasskeyInput", "fields": [{"goName": "Action", "jsonName": "action", "goType": "string", "tsType": "string"}]},
+    {"goName": "accountReauthInput", "tsName": "AccountReauthInput", "fields": [{"goName": "Action", "jsonName": "action", "goType": "string", "tsType": "string"}, {"goName": "Password", "jsonName": "password", "goType": "string", "tsType": "string", "optional": true}, {"goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string", "optional": true}, {"goName": "PasskeyTicket", "jsonName": "passkeyTicket", "goType": "string", "tsType": "string", "optional": true}, {"goName": "PasskeyCredential", "jsonName": "passkeyCredential", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true}, {"goName": "ServerName", "jsonName": "serverName", "goType": "string", "tsType": "string", "optional": true}]},
+    {"goName": "accountReauthProof", "tsName": "AccountReauthProof", "fields": [{"goName": "Proof", "jsonName": "proof", "goType": "string", "tsType": "string"}, {"goName": "ExpiresAt", "jsonName": "expiresAt", "goType": "string", "tsType": "string"}]}
   ]
 }

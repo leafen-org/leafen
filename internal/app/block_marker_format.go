@@ -15,12 +15,12 @@ func validateBlockMarkerContent(blockType string, content map[string]any) error 
 	case graphBlockTypeBulletedListItem:
 		if raw, present := content["listFormat"]; present {
 			if format, ok := raw.(string); !ok || !bulletedListFormats[format] {
-				return graphInputError(errorCodeGraphInvalid, "Check the bulleted list format.")
+				return graphContentRefused("Check the bulleted list format.", "content.listFormat is disc, circle, square, numbers, letters or roman, or left out")
 			}
 		}
 	case graphBlockTypeQuote:
 		if raw, present := content["quoteSize"]; present && raw != "large" {
-			return graphInputError(errorCodeGraphInvalid, "Check the quote size.")
+			return graphContentRefused("Check the quote size.", "content.quoteSize is large, or left out")
 		}
 	}
 	return nil

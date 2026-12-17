@@ -53,11 +53,18 @@ var notionMigrationReportMore = map[string]string{
 
 // writeNotionMigrationReportGroups writes groups depth levels in, as the page
 // reads its blocks back: a group of one as its line, a larger one as a
-// toggle whose summary is its line and whose blocks are its items.
+// toggle whose summary is its line and whose blocks are its items — as many
+// groups and items as the report's lists take, the rest counted
+// (notion_migration_report_budget.go).
 func writeNotionMigrationReportGroups(line func(string, ...any), language string, depth int, groups []notionMigrationReportGroup) {
 	more := cmpOr(notionMigrationReportMore[language], notionMigrationReportMore[accountLanguageEn])
 	tabs := strings.Repeat("\t", depth)
-	for _, group := range groups {
+	left := notionMigrationReportGroupItemsShown
+	for index, group := range groups {
+		if index == notionMigrationReportGroupsShown {
+			line("%s- %s", tabs, fmt.Sprintf(more, len(groups)-index))
+			return
+		}
 		if group.One != "" {
 			line("%s- %s", tabs, group.One)
 			continue
@@ -65,9 +72,10 @@ func writeNotionMigrationReportGroups(line func(string, ...any), language string
 		line("%s<details>", tabs)
 		line("%s<summary>%s</summary>", tabs, group.Say)
 		shown := group.Items
-		if len(shown) > notionMigrationReportGroupShown {
-			shown = shown[:notionMigrationReportGroupShown]
+		if len(shown) > min(notionMigrationReportGroupShown, left) {
+			shown = shown[:min(notionMigrationReportGroupShown, left)]
 		}
+		left -= len(shown)
 		for _, item := range shown {
 			line("%s\t- %s", tabs, item)
 		}

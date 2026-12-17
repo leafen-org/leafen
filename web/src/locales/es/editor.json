@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "No se pudo crear la base de datos",
   "pasteRefused": "Este contenido del portapapeles es demasiado grande, está demasiado anidado o no es compatible. No se pegó nada. Copia una sección más pequeña e inténtalo de nuevo.",
+  "pasteTooLarge": "No se pegó nada: cada pegado admite hasta {{lines}} líneas. Pégalo por partes o impórtalo como archivo.",
+  "pasteLimits": "Ver límites",
   "starter": {
     "getStarted": "Empezar",
     "region": "Inicio de página",

@@ -9,7 +9,8 @@
 // (scripts/publish-image.sh). `--store` builds the edition for an app
 // store's sandbox, which carries no app platform on its own server
 // (desktop/store_appstore.go, leafen_noapps).
-// It needs the web build first (npm --prefix web run build).
+// It needs the web builds first: the documents' (npm --prefix web run build)
+// and each service's (messenger-web, drive-web, office-web, platform-web).
 //
 //	node scripts/package-desktop.mjs [--target darwin-arm64] [--version 1.2.3] [--commit <rev>] [--out dist/desktop] [--store] [--msix] [--development]
 //
@@ -89,6 +90,15 @@ if (goos === 'linux') fail('Linux has no desktop app: Leafen runs there as the s
 if (!['darwin', 'windows'].includes(goos) || !['arm64', 'amd64'].includes(goarch)) fail(`unknown target ${target}`)
 if (goos === 'darwin' && process.platform !== 'darwin' && !check) fail('a macOS build needs macOS (with Xcode 26 or later, whose actool makes the icon)')
 if (!check && !existsSync(join(product, 'web', 'dist', 'index.html'))) fail('build the web first: npm --prefix web run build')
+// The app's own server serves every service's screens too, each its own web
+// build, which the program embeds: one missing would say so in its place. A
+// release refuses to go without them; a development package only says so.
+for (const screens of ['messenger-web', 'drive-web', 'office-web', 'platform-web']) {
+  if (check || existsSync(join(product, screens, 'dist', 'index.html'))) continue
+  const missing = `build the service's screens first: npm --prefix ${screens} run build`
+  if (development) console.error(`package-desktop: ${missing} (this development package's ${screens.replace(/-web$/u, '')} pages say their build isn't there)`)
+  else fail(missing)
+}
 if (msix && (goos !== 'windows' || store)) fail('--msix packages the Windows app: --target windows-amd64 or windows-arm64, without --store')
 if (development && !/-.*dev/iu.test(version)) fail(`a development package's version names "dev" (${baseVersion}-dev.1), not ${version}: it would refuse to start`)
 
@@ -219,8 +229,8 @@ if (goos === 'darwin') {
   chmodSync(join(app, 'Contents', 'MacOS', executable), 0o755)
   for (const [file, named] of notices) copyFileSync(file, join(app, 'Contents', 'Resources', named))
   writeFileSync(join(app, 'Contents', 'Info.plist'), macInfoPlist({ executable, appId, version, minimum: macMinimum, languages: catalogLanguages() }))
-  // Why it asks for the location, in each language that says it (the Info.plist's is English).
-  writeSystemAskStrings(join(app, 'Contents', 'Resources'), ['location'])
+  // Why it asks for the location, the camera and the microphone, in each language that says it (the Info.plist's is English).
+  writeSystemAskStrings(join(app, 'Contents', 'Resources'), ['location', 'computerCamera', 'microphone'])
   macIcon(join(app, 'Contents', 'Resources'))
   kind = 'app-zip'
   if (check) {
@@ -330,8 +340,8 @@ function macRelease() {
 }
 
 // The app signed with the hardened runtime and its entitlements — the app
-// platform's and Location Services; the store edition's, Location Services
-// alone — by the identity or ad hoc. Ad hoc it runs as the release
+// platform's, Location Services, the camera and the microphone; the store
+// edition's, the last three alone — by the identity or ad hoc. Ad hoc it runs as the release
 // does, but opens without a warning only on the Mac that built it.
 function macEntitlements() {
   return join(product, 'desktop', 'build', 'darwin', store ? 'entitlements-store.plist' : 'entitlements.plist')

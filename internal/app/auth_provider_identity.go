@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -26,9 +27,13 @@ func completeAuthProviderSignIn(
 	// A first sign-in makes an account, its password one no one knows,
 	// hashed before the transaction (password_outside_transaction.go).
 	newPassword := preparedPassword{}
+	// Whether a service's invitation to the address waits is asked before it
+	// too (service_invitations_asked.go).
+	asked := serviceInvitationsAsked{}
 	if _, identityExists, err := findAuthProviderUser(app, state.Provider, claims.Issuer, claims.Subject); err != nil {
 		return "", err
 	} else if !identityExists {
+		asked = askServiceInvitations(context.Background(), app, "", claims.Email)
 		if _, err := findAccountByEmail(app, claims.Email); errors.Is(err, sql.ErrNoRows) {
 			prepared, err := unknownPassword(app, "lap_")
 			if err != nil {
@@ -47,12 +52,12 @@ func completeAuthProviderSignIn(
 		expiresAt := now.Add(authProviderExchangeTTLSeconds * time.Second).UnixMilli()
 		var choice *authProviderChoice
 		if !identityExists {
-			user, err = findOrCreateAuthProviderUser(txApp, claims, newPassword)
+			user, err = findOrCreateAuthProviderUser(txApp, claims, newPassword, asked)
 			if errors.Is(err, errAddressHeldUnproven) {
 				// Its person chooses first (auth_provider_choice.go), on a
 				// code that waits longer for them to log in to that account.
 				expiresAt = now.Add(authProviderChoiceTTLSeconds * time.Second).UnixMilli()
-				choice, err = authProviderChoiceFor(txApp, exchangeHash, state.Provider, claims, user.Id, expiresAt)
+				choice, err = authProviderChoiceFor(txApp, exchangeHash, state.Provider, claims, user.Id, expiresAt, asked)
 			} else if err == nil {
 				err = createAuthProviderExternalIdentity(txApp, state.Provider, claims, user)
 			}
@@ -157,7 +162,7 @@ func createAuthProviderExternalIdentity(
 	return app.Save(external)
 }
 
-func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPassword preparedPassword) (*core.Record, error) {
+func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPassword preparedPassword, asked serviceInvitationsAsked) (*core.Record, error) {
 	user, err := findAccountByEmail(app, claims.Email)
 	if err == nil {
 		// The sign-in provider proved the address: a sign-up that never
@@ -175,11 +180,11 @@ func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPa
 	// Where sign-up is closed the provider makes an account only for an
 	// address it proved that an invitation or a workspace's allowed domain
 	// admits (signup_invitations.go).
-	admitted, err := signupAddressAdmitted(app, claims.Email)
+	admitted, err := signupAddressAdmitted(app, claims.Email, asked)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := authorizeSelfServiceAccountCreation(app, signupAdmission{Invited: admitted && claims.EmailVerified}); err != nil {
+	if _, err := authorizeSelfServiceAccountCreation(app, providerSignupAdmission(claims, admitted, asked)); err != nil {
 		return nil, err
 	}
 	users, err := app.FindCollectionByNameOrId("users")
@@ -212,6 +217,16 @@ func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPa
 		return nil, err
 	}
 	return user, nil
+}
+
+// providerSignupAdmission is what lets a sign-in provider's person make an
+// account where sign-up is closed: an address it proved, admitted — or, for
+// now, held back by a service that doesn't say whether its invitation waits.
+func providerSignupAdmission(claims authProviderClaims, admitted bool, asked serviceInvitationsAsked) signupAdmission {
+	if !claims.EmailVerified {
+		return signupAdmission{}
+	}
+	return signupAdmission{Invited: admitted, Away: asked.err}
 }
 
 func consumeAuthProviderExchange(

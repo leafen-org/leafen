@@ -7,3 +7,13 @@
   font-size: 12px;
   font-weight: 400;
 }
+
+/* A chosen page's name is underlined by a faint 1px line at its foot, as a related page's is. */
+.chosenPage {
+  background: linear-gradient(to right, var(--backlink-underline) 0%, var(--backlink-underline) 100%) repeat-x 0 100% / 100% 1px;
+}
+
+/* A chip's "×" in the icons' secondary gray, as a chosen option's. */
+.remove {
+  color: var(--icon-secondary);
+}

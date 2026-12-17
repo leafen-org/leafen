@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -76,9 +75,9 @@ func registerDatabaseToolbarConfigRoutes(event *core.ServeEvent, ygo *pocketBase
 	event.Router.GET(apiRoot+databaseToolbarConfigMetadataPath, readDatabaseToolbarConfigMetadata)
 	event.Router.GET(apiRoot+databaseToolbarConfigTemplateBodyPath, readDatabaseToolbarTemplateBody)
 	event.Router.POST(apiRoot+databaseToolbarConfigMutatePath, mutateDatabaseToolbarConfig(ygo)).
-		Bind(apis.BodyLimit(databaseToolbarConfigMaxRequestBytes))
+		Bind(requestBodyLimit(databaseToolbarConfigMaxRequestBytes))
 	event.Router.POST(apiRoot+databaseToolbarTemplateRowCreatePath, ygo.createDatabaseToolbarTemplateRow).
-		Bind(apis.BodyLimit(databaseToolbarConfigMaxRequestBytes))
+		Bind(requestBodyLimit(databaseToolbarConfigMaxRequestBytes))
 }
 
 func authorizeDatabaseToolbarConfig(
@@ -207,7 +206,7 @@ func loadDatabaseToolbarConfigMetadata(
 ) (databaseToolbarConfigMetadataResponse, error) {
 	response := databaseToolbarConfigMetadataResponse{}
 	if limit < 1 || limit+1 > databaseToolbarConfigMetadataQueryLimit {
-		return response, errDatabaseToolbarConfigInvalid
+		return response, databaseToolbarRefused("limit is a number from 1 to %d, not %d", databaseToolbarConfigMetadataQueryLimit-1, limit)
 	}
 	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		authority, err := authorizeDatabaseToolbarConfig(

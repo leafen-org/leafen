@@ -16,8 +16,11 @@ with each setting by its name and where it is.
 
 Leafen runs on a server you run ([self-hosting](self-hosting.md)): pages,
 databases, files and records stay on that server and its backups. No
-Leafen service sits between your people and it. Put it where your rules allow
-— your own office, your own cloud account, your country — and keep its
+Leafen service sits between your people and it; only push notifications to
+the official phone apps pass Leafen's push relay, encrypted so it can't read
+them, and Server admin → Access from outside turns that off. Put it where
+your rules allow — your own office, your own cloud account, your country —
+and keep its
 backups there too. The few connections the server opens outside its network
 on its own are all listed in [Outside connections](self-hosting.md#outside-connections);
 on a closed network, `LEAFEN_OUTWARD_CONNECTIONS=off` turns every one of them

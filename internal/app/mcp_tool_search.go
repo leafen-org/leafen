@@ -26,16 +26,16 @@ const mcpSearchStillSearching = "Still searching: this search went on longer tha
 	"that doesn't mean nothing matches. Call again with the same query and options and start_cursor set to next_cursor to go on."
 
 type notionMCPSearchInput struct {
-	Query              string                  `json:"query" jsonschema:"Short, specific keywords to find in page titles and content, or empty to browse by filters or a time sort; for user search, a name or email address"`
+	Query              string                  `json:"query" jsonschema:"Short, specific keywords to find in titles and content, or empty to browse by filters or a time sort; for user search, a name or email"`
 	QueryType          string                  `json:"query_type,omitempty" jsonschema:"internal (the default) or user"`
-	TeamspaceID        string                  `json:"teamspace_id,omitempty" jsonschema:"Restrict search to one team (teamspace) from notion-get-teams; a workspace from its workspaces searches all of that workspace"`
-	PageURL            string                  `json:"page_url,omitempty" jsonschema:"Restrict search to a page and its sub-pages: the page's URL or ID"`
-	DataSourceURL      string                  `json:"data_source_url,omitempty" jsonschema:"Restrict search to one data source's pages: its collection:// URL"`
-	Filters            *notionMCPSearchFilters `json:"filters,omitempty" jsonschema:"Optional exact filters, nested here"`
+	TeamspaceID        string                  `json:"teamspace_id,omitempty" jsonschema:"Only one team (teamspace) from notion-get-teams, or a workspace from its workspaces, all of it"`
+	PageURL            string                  `json:"page_url,omitempty" jsonschema:"Only a page and its sub-pages: the page's URL or ID"`
+	DataSourceURL      string                  `json:"data_source_url,omitempty" jsonschema:"Only one data source's pages: its collection:// URL"`
+	Filters            *notionMCPSearchFilters `json:"filters,omitempty" jsonschema:"Exact filters"`
 	Sort               string                  `json:"sort,omitempty" jsonschema:"relevance (the default), last_edited or created; time sorts put the newest first"`
 	MaxHighlightLength *int                    `json:"max_highlight_length,omitempty" jsonschema:"Longest result highlight in characters, from 0 to 500 (default 200); 0 leaves highlights out"`
 	PageSize           int                     `json:"page_size,omitzero" jsonschema:"Maximum results to return, from 1 to 50 (default 10)"`
-	StartCursor        string                  `json:"start_cursor,omitempty" jsonschema:"Opaque continuation returned by a prior search"`
+	StartCursor        string                  `json:"start_cursor,omitempty" jsonschema:"The last answer's next_cursor, to go on from there"`
 	// native says leafen_search is on this endpoint, and once that the tool
 	// takes no start_cursor (notion-memory-search), for its notice of the
 	// workspaces not searched yet (notionMCPSearchLeft).
@@ -47,7 +47,7 @@ type leafenMCPSearchInput struct {
 	WorkspaceID  string   `json:"workspace_id,omitempty" jsonschema:"One workspace to search"`
 	WorkspaceIDs []string `json:"workspace_ids,omitempty" jsonschema:"Several workspaces to search; leave both out to search every one this connection reaches"`
 	PageSize     int      `json:"page_size,omitzero" jsonschema:"Maximum results to return, from 1 to 25"`
-	StartCursor  string   `json:"start_cursor,omitempty" jsonschema:"Opaque continuation returned by a prior search"`
+	StartCursor  string   `json:"start_cursor,omitempty" jsonschema:"The last answer's next_cursor, to go on from there"`
 }
 
 type mcpSearchInput struct {
@@ -96,6 +96,9 @@ type mcpSearchOutput struct {
 	Backlog string `json:"backlog,omitempty"`
 	// Workspaces says where a leafen_search looked (mcp_tool_search_scope.go).
 	Workspaces *mcpSearchWorkspaceSummary `json:"workspaces,omitempty"`
+	// OtherSearches say where leafen_search doesn't look: Leafen's other
+	// services, each by the tool that searches it (service_agent_paths.go).
+	OtherSearches []string `json:"other_searches,omitempty" jsonschema:"A line for each of Leafen's other services, such as its messenger and drive, which this doesn't search: the tool that searches it"`
 	// searched and asked count the workspaces searched so far and asked.
 	searched, asked int
 }
@@ -201,7 +204,7 @@ const mcpSearchResultSaid = " In a result, highlight wraps the matched words in 
 // mcpVerificationSaid is what a page's verification is, wherever an answer
 // gives it.
 const mcpVerificationSaid = "verification is whether someone marked the page verified: " +
-	"unverified, as most pages are, says nothing of it"
+	"unverified, as most are, says nothing of it"
 
 func registerMCPSearchTools(
 	server *mcp.Server,
@@ -212,8 +215,8 @@ func registerMCPSearchTools(
 	notionSearch := &mcp.Tool{
 		Name: "notion-search", Title: "Search Leafen content",
 		Description: "Search every workspace this connection reaches, or the one teamspace_id, page_url or data_source_url " +
-			"keeps to, using the bounded native index; leafen_search searches only the workspaces you name. " +
-			"Where this connection reaches several workspaces, a result's path starts with its workspace's name. " +
+			"keeps to; leafen_search searches only the workspaces you name. " +
+			"Where it reaches several, a result's path starts with its workspace's name. " +
 			"An answer with a notice and no results is still searching: call again with its next_cursor." + mcpSearchResultSaid,
 		Annotations: annotations,
 	}
@@ -224,18 +227,26 @@ func registerMCPSearchTools(
 	if surface != mcpToolSurfaceNative {
 		return
 	}
+	description := "Search the workspaces you name, or every one this connection reaches. " +
+		"Name the ones the conversation or your memory places the pages in; search all only when you don't know, " +
+		"then narrow to where results came from; Leafen keeps no choice between calls. " +
+		"An answer with indexing true is still searching: call again with its next_cursor." + mcpSearchResultSaid
+	// Where services beside the pages are mounted, it says it searches the pages alone (service_agent_paths.go).
+	if len(serviceKeepers(context.Background(), false)) > 0 {
+		description += " It searches pages alone: other_searches names the tools that search Leafen's messages and files."
+	}
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "leafen_search", Title: "Search Leafen workspaces",
-		Description: "Search the workspaces you name, or every one this connection reaches, using the bounded native index. " +
-			"Name the ones the conversation or your memory places the pages in; search all only when you don't know, " +
-			"then narrow to where results came from; Leafen keeps no choice between calls. " +
-			"An answer with indexing true is still searching: call again with its next_cursor." + mcpSearchResultSaid,
+		Name: "leafen_search", Title: "Search Leafen workspaces", Description: description,
 		Annotations: annotations,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPSearchInput) (*mcp.CallToolResult, mcpSearchOutput, error) {
-		return searchMCPWorkspace(ctx, app, mcpSearchInput{
+		result, output, err := searchMCPWorkspace(ctx, app, mcpSearchInput{
 			Query: input.Query, WorkspaceID: input.WorkspaceID, WorkspaceIDs: input.WorkspaceIDs,
 			PageSize: input.PageSize, StartCursor: input.StartCursor, AllowImplicitScope: true,
 		})
+		if authority, known := mcpAuthorityFromContext(ctx); err == nil && known == nil {
+			output.OtherSearches = serviceSearchLines(ctx, app, authority)
+		}
+		return result, output, err
 	})
 }
 

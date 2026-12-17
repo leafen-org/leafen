@@ -72,3 +72,31 @@
 .notOutsideIcon {
   flex: 0 0 auto;
 }
+
+/* A bar with an "×" of its own, at its end in the middle of its height,
+   clear of the words and the button, which stay centered. */
+.banner[data-closes] {
+  position: relative;
+  padding-inline: 48px;
+}
+
+.close {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-start: calc(50% - 14px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+}

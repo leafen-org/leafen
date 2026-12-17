@@ -23,31 +23,8 @@ func pageHistoryRelationRows(
 	icons := map[string]pageHistoryRelationRowIconWire{}
 	name := func(values map[string]pageHistoryRowValue) error {
 		for _, value := range values {
-			if value.Type != graphValueTypeRelation {
-				continue
-			}
-			ids := []string{}
-			if json.Unmarshal(value.Value, &ids) != nil {
-				continue
-			}
-			for _, id := range ids {
-				if _, known := titles[id]; known || len(titles) >= limit {
-					continue
-				}
-				row, err := loadDatabaseRowPageAuthority(app, id)
-				if errors.Is(err, errDatabaseRowPageNotFound) {
-					continue
-				}
-				if err != nil {
-					return err
-				}
-				if _, err := authorizeDatabaseRowPageRecord(app, readerID, row, pageAccessRoleView); isPermissionDenied(err) {
-					continue
-				} else if err != nil {
-					return err
-				}
-				titles[id] = databaseRowPageTitle(app, id)
-				icons[id] = pageHistoryRelationRowIconWire{Icon: row.Icon, IconType: row.IconType}
+			if err := nameRelationRows(app, readerID, value, titles, icons, limit); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -75,4 +52,64 @@ func pageHistoryRelationRows(
 		icons[id] = icon
 	}
 	return titles, icons, nil
+}
+
+// relationValueRowTitles names for its reader the rows the relation values
+// among values point at, those they can open: a row's update in the inbox
+// says by name the pages its relation gained and lost, as the page's updates
+// tab does from its versions (database_row_change_notices.go). None where
+// no value names a row they can open.
+func relationValueRowTitles(app core.App, readerID string, values ...pageHistoryRowValue) (map[string]string, error) {
+	const limit = 100
+	titles := map[string]string{}
+	icons := map[string]pageHistoryRelationRowIconWire{}
+	for _, value := range values {
+		if err := nameRelationRows(app, readerID, value, titles, icons, limit); err != nil {
+			return nil, err
+		}
+	}
+	if len(titles) == 0 {
+		return nil, nil
+	}
+	return titles, nil
+}
+
+// nameRelationRows adds to titles and icons the rows a relation value points
+// at that the reader can open, up to limit in all; a row gone, in the trash
+// — which a relation's reads leave out (database_row_trash_relations.go) —
+// or closed to them is left out. A value of another kind names none.
+func nameRelationRows(
+	app core.App, readerID string, value pageHistoryRowValue,
+	titles map[string]string, icons map[string]pageHistoryRelationRowIconWire, limit int,
+) error {
+	if value.Type != graphValueTypeRelation {
+		return nil
+	}
+	ids := []string{}
+	if json.Unmarshal(value.Value, &ids) != nil {
+		return nil
+	}
+	for _, id := range ids {
+		if _, known := titles[id]; known || len(titles) >= limit {
+			continue
+		}
+		row, err := loadDatabaseRowPageAuthority(app, id)
+		if errors.Is(err, errDatabaseRowPageNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if row.TrashedAt != 0 {
+			continue
+		}
+		if _, err := authorizeDatabaseRowPageRecord(app, readerID, row, pageAccessRoleView); isPermissionDenied(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		titles[id] = databaseRowPageTitle(app, id)
+		icons[id] = pageHistoryRelationRowIconWire{Icon: row.Icon, IconType: row.IconType}
+	}
+	return nil
 }

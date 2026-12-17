@@ -1,8 +1,10 @@
 import { createContext } from "react";
+import type { GraphRow } from "@/contentGraph";
 
 /**
- * Whether a row is still among the rows its table is drawn from, whatever
- * its view's filter keeps: a row trashed, archived or deleted is not
- * (useHeldCellEditor). None where the table has no such list.
+ * The row as the rows its table is drawn from hold it, whatever its view's
+ * filter keeps: none for a row trashed, archived or deleted
+ * (useHeldCellEditor, linesMoved.ts). Null where the table has no such list.
  */
-export const HeldRowSourceContext = createContext<((rowId: string) => boolean) | null>(null);
+export type HeldRowSource = (rowId: string) => GraphRow | undefined;
+export const HeldRowSourceContext = createContext<HeldRowSource | null>(null);

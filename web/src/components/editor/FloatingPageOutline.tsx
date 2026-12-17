@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { followScreenKind, touchScreen } from "@/lib/screenKind";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { PageOutlineLink, usePageOutlineNavigation } from "./usePageOutlineNavigation";
+import { outlineDrawing, PageOutlineLinks, useLitOutlineItem, usePageOutlineNavigation } from "./usePageOutlineNavigation";
+import type { PageOutlineHeading } from "./pageOutlineModel";
 import { watchPageSize } from "../page/pageSizeWatch";
 import styles from "./FloatingPageOutline.module.css";
 
@@ -40,6 +41,11 @@ function fixedFrame(element: HTMLElement) {
   return { left: 0, top: 0, scale: 1, inline: 0, block: 0, width: document.documentElement.clientWidth || window.innerWidth };
 }
 
+/** Its marks, one a heading, drawn again only as the headings change (outlineDrawing); useLitOutlineItem lights the one read now. */
+const OutlineMarks = memo(function OutlineMarks({ headings }: { headings: readonly PageOutlineHeading[] }) {
+  return <Fragment key={outlineDrawing(headings)}>{headings.map(heading=><span key={heading.block.id} data-level={heading.level} />)}</Fragment>;
+});
+
 export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdapter }) {
   const {t} = useTranslation("rowMenu");
   const host = useRef<HTMLElement>(null);
@@ -47,7 +53,8 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
   const skipFocusOpen = useRef(false);
   const [open,setOpen] = useState(false);
   const [position,setPosition] = useState({right:24,top:160,visible:false});
-  const {headings,activeId,jump} = usePageOutlineNavigation(adapter,host,2);
+  const panel = useRef<HTMLDivElement>(null);
+  const {headings,active,jump} = usePageOutlineNavigation(adapter,host,2);
   // Fewer than two headings show none: there is nothing to place. Where it
   // stands doesn't change with how many there are: a heading made or pasted
   // laid out the page it had just changed to place it again, inside the
@@ -91,6 +98,8 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
     return () => {for (const stop of stops) stop();window.removeEventListener("resize",measure);};
   }, [placed]);
   const visible = position.visible && placed;
+  useLitOutlineItem(trigger,headings,active);
+  useLitOutlineItem(panel,headings,active,{location:true,shown:open});
   useEffect(() => { if (!visible) setOpen(false); }, [visible]);
   // A press beside its list closes it and goes on to what it pressed: the
   // list is there while the pointer or the focus rests on it and takes no
@@ -112,11 +121,10 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
     onFocus={()=>setFocusIn(true)} onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) {setFocusIn(false);setOpen(false);}}}>
     <button ref={trigger} type="button" className={styles.indicators} aria-label={t("customize.tableOfContents")}
       aria-expanded={open} onFocus={()=>{if (skipFocusOpen.current) skipFocusOpen.current=false;else setOpen(true);}} onClick={()=>setOpen(true)}>
-      {headings.map(heading=><span key={heading.block.id} data-level={heading.level} data-active={activeId===heading.block.id || undefined} />)}
+      <OutlineMarks headings={headings} />
     </button>
-    {open ? <div className={styles.panel}>
-      {headings.map(heading=><PageOutlineLink key={heading.block.id} adapter={adapter} heading={heading}
-        className={styles.link} active={activeId===heading.block.id} onJump={(id,event)=>{jump(id,event);}} />)}
+    {open ? <div ref={panel} className={styles.panel}>
+      <PageOutlineLinks adapter={adapter} headings={headings} className={styles.link} onJump={jump} />
     </div> : null}
   </nav>;
 }

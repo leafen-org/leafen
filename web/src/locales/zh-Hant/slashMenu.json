@@ -15,7 +15,8 @@
     "Actions": "動作",
     "TextColor": "文字顏色",
     "BackgroundColor": "背景顏色",
-    "Apps": "應用程式"
+    "Apps": "應用程式",
+    "Plugins": "應用程式"
   },
   "itemStatus": "{{label}}，第 {{position}} 個，共 {{total}} 個。按 Enter 鍵插入。",
   "listStatus_other": "{{count}} 個區塊命令可用",
@@ -26,8 +27,11 @@
   "suggested": "建議",
   "newMark": "新",
   "appMark": "應用程式 · {{app}}",
+  "pluginMark": "頁面外掛程式 · {{app}}",
   "appBlockDescription": "由 {{app}} 應用程式在自己的框架中顯示的區塊。",
+  "pluginBlockDescription": "由 {{app}} 應用程式在自己的框架中顯示的區塊。",
   "appActionDescription": "在此執行 {{app}} 的動作。",
+  "pluginActionDescription": "在此執行 {{app}} 的動作。",
   "betaMark": "測試版",
   "searchWords": {
     "paragraph": "內文 段落 wenzi ㄨㄣㄗ neiwen ㄋㄟㄨㄣ duanluo ㄉㄨㄢㄌㄨㄛ",
@@ -90,7 +94,11 @@
     "inline_equation": "公式 hangneifangchengshi ㄏㄤㄋㄟㄈㄤㄔㄥㄕ gongshi ㄍㄨㄥㄕ",
     "embed": "qianru ㄑㄧㄢㄖㄨ",
     "embed_html": "網頁 qianru ㄑㄧㄢㄖㄨ wangye ㄨㄤㄧㄝ",
+    "import_csv": "逗號分隔 douhaofenge ㄉㄡㄏㄠㄈㄣㄍㄜ",
     "import_markdown": "wenzi ㄨㄣㄗ",
+    "import_word": "文件 wenjian ㄨㄣㄐㄧㄢ",
+    "import_zip": "壓縮檔 yasuodang ㄧㄚㄙㄨㄛㄉㄤ 通用 tongyong ㄊㄨㄥㄩㄥ",
+    "import_pdf": "文件 wenjian ㄨㄣㄐㄧㄢ",
     "action_copy_link": "複製連結 fuzhilianjie ㄈㄨㄓㄌㄧㄢㄐㄧㄝ",
     "action_duplicate": "複製 複本 jianlifuben ㄐㄧㄢㄌㄧㄈㄨㄅㄣ fuzhi ㄈㄨㄓ fuben ㄈㄨㄅㄣ",
     "action_move_to": "yidong ㄧㄉㄨㄥ",
@@ -132,6 +140,8 @@
       "Actions": "dongzuo ㄉㄨㄥㄗㄨㄛ",
       "TextColor": "顏色 wenziyanse ㄨㄣㄗㄧㄢㄙㄜ yanse ㄧㄢㄙㄜ",
       "BackgroundColor": "顏色 beijingyanse ㄅㄟㄐㄧㄥㄧㄢㄙㄜ yanse ㄧㄢㄙㄜ"
-    }
+    },
+    "recentColor": "醒目 xingmu ㄒㄧㄥㄇㄨ 螢光筆 yingguangbi ㄧㄥㄍㄨㄤㄅㄧ",
+    "recentColorList": "上次用的顏色 shangciyongdeyanse ㄕㄤㄘㄩㄥㄉㄜㄧㄢㄙㄜ yanse ㄧㄢㄙㄜ"
   }
 }

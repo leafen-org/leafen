@@ -1,4 +1,4 @@
-import type { UsableApp } from "@/appPlatformWire.generated";
+import type { PagesAppAction } from "@/components/apps/platformPageApps";
 import type { ImportFormat } from "@/components/import/ImportDialog";
 import { NEW_CALLOUT_COLOR, NEW_CALLOUT_ICON } from "@/lib/blockDefaults";
 import type { BlockType, ViewType } from "@/lib/types";
@@ -33,6 +33,7 @@ export type SlashGroup =
   | "Advanced"
   | "Inline"
   | "Embed"
+  | "Plugins"
   | "Apps"
   | "Import"
   | "TurnInto"
@@ -81,10 +82,14 @@ export interface BlockDef {
   importFormat?: ImportFormat;
   /** An item only a build with the app platform offers. */
   appPlatform?: boolean;
-  /** An installed app's block, named as the app names it and shown with Leafen's "앱" mark and the app's name (docs/app-platform.md 10-1); `keywords`, the words its "/" item declares (docs/apps.md). */
-  app?: { name: string; title: string; keywords?: readonly string[] };
-  /** An app's "/" item that runs one of its actions where it was chosen. */
-  appAction?: { usable: UsableApp; action: string };
+  /**
+   * An installed page plugin's block, or an app of the platform's, named as it names it and shown with Leafen's
+   * "페이지 플러그인" mark (`platform`: "앱") and its name (docs/app-platform.md 10-1); `keywords`, the words
+   * its "/" item declares (docs/apps.md).
+   */
+  app?: { name: string; title: string; keywords?: readonly string[]; platform?: boolean };
+  /** An app's "/" item that runs one of its actions where it was chosen: a page plugin's, or a platform app's. */
+  appAction?: PagesAppAction;
   /** A blue "New" after the name, on the items marked new. */
   newMark?: true;
   /** A grey "베타" after the name ("여기에서 발표"). */

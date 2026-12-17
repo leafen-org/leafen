@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -60,7 +61,7 @@ func syncNotificationActivities(
 	workspaceID = strings.TrimSpace(workspaceID)
 	activities, err := normalizeNotificationActivities(input.Activities, principalID)
 	if err != nil || principalID == "" || workspaceID == "" {
-		return notificationActivitySyncResponse{}, errNotificationSyncInvalid
+		return notificationActivitySyncResponse{}, refuse(errNotificationSyncInvalid, "%s", firstNonempty(refusalReason(err), queryPathProblem))
 	}
 	response := notificationActivitySyncResponse{}
 	err = app.RunInTransaction(func(txApp core.App) error {
@@ -120,15 +121,23 @@ func syncNotificationActivities(
 	return response, err
 }
 
+// notificationActivityProblem is why an activity's own fields can't be kept.
+func notificationActivityProblem(input notificationActivityInput) string {
+	return firstNonempty(commentIdentifierProblem("activityKey", input.ActivityKey), commentIdentifierProblem("pageId", input.PageID),
+		commentIdentifierProblem("actorId", input.ActorID), textFieldProblem("title", input.Title, notificationSyncTitleRunes, false),
+		textFieldProblem("preview", input.Preview, notificationSyncPreviewRunes, false), textFieldProblem("target", input.Target, notificationSyncTargetRunes, false),
+		fmt.Sprintf("occurredAt is a time as RFC 3339 writes it, such as 2026-01-31T09:00:00Z, not %.80q", input.OccurredAt))
+}
+
 func normalizeNotificationActivities(
 	inputs []notificationActivityInput,
 	principalID string,
 ) ([]normalizedNotificationActivity, error) {
 	if len(inputs) > notificationSyncActivitiesSize {
-		return nil, errNotificationSyncInvalid
+		return nil, refuse(errNotificationSyncInvalid, "%s", workspaceImportListProblem("activities", len(inputs), notificationSyncActivitiesSize))
 	}
 	activities := make([]normalizedNotificationActivity, 0, len(inputs))
-	for _, input := range inputs {
+	for index, input := range inputs {
 		input.ActivityKey = strings.TrimSpace(input.ActivityKey)
 		input.Kind = strings.TrimSpace(input.Kind)
 		input.PageID = strings.TrimSpace(input.PageID)
@@ -147,7 +156,7 @@ func normalizeNotificationActivities(
 			utf8.RuneCountInString(input.Title) > notificationSyncTitleRunes ||
 			utf8.RuneCountInString(input.Preview) > notificationSyncPreviewRunes ||
 			utf8.RuneCountInString(input.Target) > notificationSyncTargetRunes {
-			return nil, errNotificationSyncInvalid
+			return nil, refuse(errNotificationSyncInvalid, "activities[%d].%s", index, notificationActivityProblem(input))
 		}
 		if input.ActorID == principalID {
 			continue
@@ -155,15 +164,16 @@ func normalizeNotificationActivities(
 		switch input.Kind {
 		case "page_edit":
 			if input.BlockID != "" || input.TargetPageID != "" {
-				return nil, errNotificationSyncInvalid
+				return nil, refuse(errNotificationSyncInvalid, "activities[%d].blockId and targetPageId go with kind mention or link", index)
 			}
 		case "mention", "link":
 			if !validCommentIdentifier(input.BlockID) ||
 				!validCommentIdentifier(input.TargetPageID) {
-				return nil, errNotificationSyncInvalid
+				return nil, refuse(errNotificationSyncInvalid, "activities[%d].%s", index,
+					firstNonempty(commentIdentifierProblem("blockId", input.BlockID), commentIdentifierProblem("targetPageId", input.TargetPageID)))
 			}
 		default:
-			return nil, errNotificationSyncInvalid
+			return nil, refuse(errNotificationSyncInvalid, "activities[%d].kind is page_edit, mention or link, not %.80q", index, input.Kind)
 		}
 		activities = append(activities, normalizedNotificationActivity{
 			notificationActivityInput: input, OccurredAtMillis: occurredAt.UnixMilli(),
@@ -351,7 +361,7 @@ func notificationActivityProjection(
 	if actorID == "" {
 		actorID = page.CreatedBy
 	}
-	canonicalTarget := "/p/" + url.PathEscape(activity.PageID)
+	canonicalTarget := pagePathPrefix + url.PathEscape(activity.PageID)
 	canonicalKey := ""
 	if activity.Kind == "page_edit" {
 		// A page edited again since the tab read it names its latest edit,

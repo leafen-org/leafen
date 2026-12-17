@@ -136,7 +136,7 @@ func (reader *mcpSidebarReader) viewSection(object map[string]any, existing map[
 	}
 	location, err := loadMCPViewLocation(reader.app, viewID)
 	if err != nil || location.WorkspaceID != reader.workspaceID || !reader.readable(location.PageID) {
-		return sidebarLayoutSectionWire{}, mcpDenied("the view %s isn't one you can open in this workspace", address)
+		return sidebarLayoutSectionWire{}, mcpRefusedUnlessStorage(mcpDenied("the view %s isn't one you can open in this workspace", address), err)
 	}
 	section := sidebarLayoutSectionWire{ID: sidebarSectionView, Sort: sidebarSectionSortManual, Limit: sidebarSectionDefaultLimit}
 	view := sidebarLayoutViewWire{Key: "view-" + security.RandomString(16), ShowIcons: true}
@@ -329,7 +329,7 @@ func (reader *mcpSidebarReader) newRowShortcut(shortcut *sidebarLayoutShortcutWi
 	}
 	view, err := loadMCPViewLocation(reader.app, viewID)
 	if err != nil || view.DataSourceID != location.ID {
-		return mcpInvalid("viewId isn't a view of %s", source)
+		return mcpRefusedUnlessStorage(mcpInvalid("viewId isn't a view of %s", source), err)
 	}
 	shortcut.Kind, shortcut.PageID, shortcut.DataSourceID, shortcut.ViewID = sidebarShortcutNewDatabasePage, view.PageID, location.ID, view.ID
 	shortcut.TemplateID, err = reader.template(object)

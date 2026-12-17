@@ -46,7 +46,8 @@ import (
 //
 // The first setup's same-network rule reads the same headers more strictly
 // (requestFromNetwork, setup_same_network.go): there, every address named
-// must be the network's.
+// must be the network's, and where none is, or one no visitor has, the
+// address it was opened at.
 
 const trustedProxiesEnv = "LEAFEN_TRUSTED_PROXIES"
 
@@ -83,16 +84,22 @@ func registerClientAddress(event *core.ServeEvent) {
 // settleClientAddress decides who a request comes from and hands it on to
 // RealIP().
 func settleClientAddress(e *core.RequestEvent) {
-	peer := forwardedAddress(e.Request.RemoteAddr)
-	client := peer
-	if passed, _ := e.Request.Context().Value(tunnelDoorPassedKey{}).(bool); !passed {
-		client = clientAddressBehind(peer, e.Request.Header)
-	}
-	if client.IsValid() {
+	if client, _ := clientAddressOf(e.Request); client.IsValid() {
 		e.Request.Header.Set(clientAddressHeader, client.String())
 	} else {
 		e.Request.Header.Del(clientAddressHeader)
 	}
+}
+
+// clientAddressOf is who a request comes from, by its connection and what the
+// proxies in front wrote; agreed is false where what they wrote disagrees and
+// the request counts as the proxy's (clientAddressBehind).
+func clientAddressOf(request *http.Request) (client netip.Addr, agreed bool) {
+	peer := forwardedAddress(request.RemoteAddr)
+	if passed, _ := request.Context().Value(tunnelDoorPassedKey{}).(bool); passed {
+		return peer, true
+	}
+	return clientAddressBehind(peer, request.Header)
 }
 
 // requestClientAddress is who a request comes from, for code that holds the
@@ -108,13 +115,23 @@ func requestClientAddress(request *http.Request) string {
 }
 
 // clientAddressBehind is who a request comes from, given the address its
-// connection comes from and the headers the proxies in front wrote.
-func clientAddressBehind(peer netip.Addr, header http.Header) netip.Addr {
+// connection comes from and the headers the proxies in front wrote; where
+// those disagree it is the connection's, and agreed is false.
+func clientAddressBehind(peer netip.Addr, header http.Header) (client netip.Addr, agreed bool) {
+	client, agreed, _ = clientAddressRoute(peer, header)
+	return client, agreed
+}
+
+// clientAddressRoute is clientAddressBehind's answer with the proxies the
+// request was handed on by on its way from that person, nearest the server
+// first: the connection's, and each hop read past from the right — none
+// where the headers disagree, as the request is the connection's then.
+func clientAddressRoute(peer netip.Addr, header http.Header) (client netip.Addr, agreed bool, passed []netip.Addr) {
 	if !peer.IsValid() || !trustedProxyAddress(peer) {
-		return peer
+		return peer, true, nil
 	}
 	if person, named := platformClientAddress(peer, header); named {
-		return person
+		return person, true, []netip.Addr{peer}
 	}
 	chain, beside := forwardedChain(header)
 	client, at := peer, len(chain)
@@ -123,6 +140,7 @@ func clientAddressBehind(peer netip.Addr, header http.Header) netip.Addr {
 		if !hop.IsValid() {
 			break
 		}
+		passed = append(passed, client)
 		client, at = hop, at-1
 		if !trustedProxyAddress(hop) {
 			break
@@ -130,10 +148,10 @@ func clientAddressBehind(peer netip.Addr, header http.Header) netip.Addr {
 	}
 	for _, named := range beside {
 		if !named.IsValid() || !slices.Contains(chain[at:], named) {
-			return peer
+			return peer, false, nil
 		}
 	}
-	return client
+	return client, true, passed
 }
 
 // platformClientHeaders is, for each hosting platform the server knows it
@@ -221,19 +239,22 @@ func forwardedOriginalAddresses(header http.Header) []string {
 }
 
 // forwardedForElements are Forwarded's for= addresses, as written.
-func forwardedForElements(header http.Header) []string {
-	addresses := []string{}
+func forwardedForElements(header http.Header) []string { return forwardedElements(header, "for") }
+
+// forwardedElements are the values of one of Forwarded's parameters, as written.
+func forwardedElements(header http.Header, parameter string) []string {
+	values := []string{}
 	for _, value := range header.Values("Forwarded") {
 		for _, element := range strings.Split(value, ",") {
 			for _, pair := range strings.Split(element, ";") {
 				name, given, found := strings.Cut(strings.TrimSpace(pair), "=")
-				if found && strings.EqualFold(strings.TrimSpace(name), "for") {
-					addresses = append(addresses, strings.Trim(strings.TrimSpace(given), `"`))
+				if found && strings.EqualFold(strings.TrimSpace(name), parameter) {
+					values = append(values, strings.Trim(strings.TrimSpace(given), `"`))
 				}
 			}
 		}
 	}
-	return addresses
+	return values
 }
 
 // parseForwardedAddress reads an address as a connection or a proxy writes

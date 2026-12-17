@@ -48,35 +48,36 @@ func (tiers workspaceSearchTiers) reads(tier int64) bool {
 	return true
 }
 
-// everyForms is the pages a page matching some isn't: those holding every
-// keyword, as written or by their forms; keeping to titles, the titles so.
-func (tiers workspaceSearchTiers) everyForms() string {
+// everyForms is the pages a page matching some isn't, any of: those holding
+// every keyword, as written or by their forms; keeping to titles, the titles
+// so.
+func (tiers workspaceSearchTiers) everyForms() []string {
 	if tiers.titleOnly {
-		every := workspaceSearchTitleMatch(tiers.match.Exact)
+		every := []string{workspaceSearchTitleMatch(tiers.match.Exact)}
 		if tiers.match.FormExact != "" {
-			every = "(" + every + ") OR (" + workspaceSearchTitleMatch(tiers.match.FormExact) + ")"
+			every = append(every, workspaceSearchTitleMatch(tiers.match.FormExact))
 		}
 		return every
 	}
 	if tiers.match.FormLoose == "" {
-		return tiers.match.Every
+		return []string{tiers.match.Every}
 	}
-	return "(" + tiers.match.Every + ") OR (" + tiers.match.FormLoose + ")"
+	return []string{tiers.match.Every, tiers.match.FormLoose}
 }
 
-// formMatch is a form tier's match: the titles holding every keyword by
-// their forms, or the pages so, less those holding them as written and, of
-// the pages, those the titles' tier found.
-func (tiers workspaceSearchTiers) formMatch(tier int64) string {
+// formParts is a form tier's match (rowsParts): the titles holding every
+// keyword by their forms, or the pages so, less those holding them as
+// written and, of the pages, those the titles' tier found.
+func (tiers workspaceSearchTiers) formParts(tier int64) (string, []string) {
 	titled := workspaceSearchTitleMatch(tiers.match.FormExact)
 	if tier == workspaceSearchTierFormTitle {
 		every := tiers.match.Every
 		if tiers.titleOnly {
 			every = workspaceSearchTitleMatch(tiers.match.Exact)
 		}
-		return "(" + titled + ") NOT (" + every + ")"
+		return titled, []string{every}
 	}
-	return "((" + tiers.match.FormLoose + ") NOT (" + tiers.match.Every + ")) NOT " + titled
+	return tiers.match.FormLoose, []string{tiers.match.Every, titled}
 }
 
 // formApartPages reads once the form body tier's pages whose words are
@@ -84,8 +85,7 @@ func (tiers workspaceSearchTiers) formMatch(tier int64) string {
 // chunks, less those whose titles do and those the body tier read, given.
 func (tiers workspaceSearchTiers) formApartPages(literal []workspaceSearchApartPage) ([]workspaceSearchApartPage, error) {
 	if !tiers.formApart.read {
-		notTitle := "(" + workspaceSearchTitleMatch(tiers.match.Exact) + ") OR (" + workspaceSearchTitleMatch(tiers.match.FormExact) + ")"
-		found, err := workspaceSearchApartMatches(tiers.app, tiers.workspaceID, tiers.match.FormLooseTerms, notTitle)
+		found, err := tiers.rows.apart(tiers.match.FormLooseTerms, workspaceSearchTitleMatch(tiers.match.Exact), workspaceSearchTitleMatch(tiers.match.FormExact))
 		if err != nil {
 			return nil, err
 		}

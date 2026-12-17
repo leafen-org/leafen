@@ -1,0 +1,180 @@
+/* The window a service has its person prove again that it is them in
+   (reauthWindow.ts), the same over every service's screen: its own light or
+   dark (each sets its color-scheme, which the system colours follow) and its
+   own type. A service may give it its own surface, ink, accent and corners
+   through the custom properties below. */
+
+.leafen-reauth {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--leafen-reauth-line, color-mix(in srgb, CanvasText 14%, transparent));
+  border-radius: var(--leafen-reauth-radius, 12px);
+  background: var(--leafen-reauth-surface, Canvas);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 24%);
+  color: var(--leafen-reauth-ink, CanvasText);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+}
+
+.leafen-reauth::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.leafen-reauth:focus {
+  outline: none;
+}
+
+.leafen-reauth [hidden] {
+  display: none;
+}
+
+.leafen-reauth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 24px;
+}
+
+.leafen-reauth-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.leafen-reauth-words,
+.leafen-reauth-reading {
+  margin: 0;
+  color: var(--leafen-reauth-muted, color-mix(in srgb, CanvasText 70%, Canvas));
+}
+
+.leafen-reauth-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* What is read keeps the place of a field and its label, so the window doesn't grow as they come. */
+.leafen-reauth-reading {
+  min-height: 64px;
+}
+
+.leafen-reauth-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.leafen-reauth-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  padding-block: 0;
+  padding-inline: 12px;
+  border: 1px solid var(--leafen-reauth-line, color-mix(in srgb, CanvasText 30%, transparent));
+  border-radius: var(--leafen-reauth-field-radius, 8px);
+  background: var(--leafen-reauth-field, Canvas);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+.leafen-reauth-field:focus {
+  border-color: var(--leafen-reauth-accent, #0b57d0);
+  outline: 1px solid var(--leafen-reauth-accent, #0b57d0);
+}
+
+.leafen-reauth-field[aria-invalid="true"] {
+  border-color: var(--leafen-reauth-danger, color-mix(in srgb, #e5484d 85%, CanvasText));
+}
+
+.leafen-reauth-said {
+  margin: 0;
+  color: var(--leafen-reauth-danger, color-mix(in srgb, #e5484d 85%, CanvasText));
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.leafen-reauth-others {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.leafen-reauth-others:empty {
+  display: none;
+}
+
+.leafen-reauth-other {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--leafen-reauth-link, color-mix(in srgb, #3b82f6 80%, CanvasText));
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.leafen-reauth-other:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.leafen-reauth-acts {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.leafen-reauth-acts button {
+  min-width: 72px;
+  height: 36px;
+  padding-block: 0;
+  padding-inline: 16px;
+  border: 1px solid transparent;
+  border-radius: var(--leafen-reauth-button-radius, 8px);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.leafen-reauth-acts .leafen-reauth-cancel {
+  border-color: var(--leafen-reauth-line, color-mix(in srgb, CanvasText 24%, transparent));
+  background: none;
+  color: inherit;
+}
+
+.leafen-reauth-confirm {
+  background: var(--leafen-reauth-accent, #0b57d0);
+  color: var(--leafen-reauth-accent-ink, #fff);
+}
+
+.leafen-reauth-confirm[data-danger="true"] {
+  background: var(--leafen-reauth-danger-fill, #c5221f);
+  color: #fff;
+}
+
+.leafen-reauth button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.leafen-reauth button:focus-visible {
+  outline: 2px solid var(--leafen-reauth-accent, #0b57d0);
+  outline-offset: 2px;
+}
+
+/* Korean breaks between words, not inside one. */
+.leafen-reauth:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

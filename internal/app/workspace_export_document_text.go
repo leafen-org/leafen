@@ -291,18 +291,19 @@ func workspaceExportRunsHTML(runs []workspaceExportTextRun, link workspaceExport
 // workspaceExportRunsMarkdown writes runs as Markdown in the file of page.
 // Their text is written as it is, Markdown's marks in it too
 // ("가*_\<>[]`#|~나", "<safely>", "# 제목 아님" at a line's start, a code run
-// "co`de*_" between single backticks); so
+// "co`de*_" between single backticks), but a <br> they spell, which is
+// escaped (workspaceExportMarkdownWords); so
 // are the titles and names its links show (workspaceExportRenderer).
 func workspaceExportRunsMarkdown(runs []workspaceExportTextRun, link workspaceExportLinker, page string) string {
 	var builder strings.Builder
 	for _, run := range runs {
-		text := run.Text
+		text := workspaceExportMarkdownWords(run.Text)
 		if run.Equation != "" {
 			builder.WriteString("$" + run.Equation + "$")
 			continue
 		}
 		if run.Code {
-			text = "`" + text + "`"
+			text = "`" + run.Text + "`"
 		}
 		if strings.TrimSpace(run.Text) != "" && (run.Bold || run.Italic || run.Strikethrough) {
 			// A mark's spaces at its ends go outside it, as Markdown reads

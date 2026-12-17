@@ -1,0 +1,110 @@
+/* A found property's name (usePageLayoutFind): its words on a round 6
+   yellow ground 1px over and under them and 4 beside them; the one the
+   search stands on a strong yellow, its edge swelling once as it comes to
+   it; the others faint. */
+.match {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: rgba(255, 205, 56, 0.4);
+  color: var(--text-default);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+:global([data-theme="dark"]) .match {
+  background: rgb(68, 65, 55);
+}
+
+:global([data-theme="dark"]) .match.current,
+.match.current {
+  background: rgba(255, 205, 56, 0.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .current {
+    animation: findCurrentSwell 0.15s ease-in-out;
+  }
+}
+
+@keyframes findCurrentSwell {
+  0%,
+  100% {
+    outline: 2px solid rgb(255, 205, 56);
+  }
+
+  50% {
+    outline-width: 5px;
+  }
+}
+
+/* The search field's end: the count 4 after the typed words, its steps 8
+   after it, the field's "입력 값 지우기" right after them. */
+.end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 4px;
+}
+
+.count {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.steps {
+  display: inline-flex;
+}
+
+/* ↓ and ↑: 20px, round 4, their 14px arrows in the icons' grey. */
+.step {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--icon-secondary);
+  cursor: pointer;
+  transition: background 0.1s ease-in-out;
+}
+
+.step:hover {
+  background: var(--bg-hover);
+}
+
+.step:focus-visible {
+  outline: none;
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+/* In a phone's sheet: the count in 15px, the steps 32px round 6. */
+.end[data-phone] .count {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.end[data-phone] .step {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+/* A phone sheet's search: its glass 6 before the words, the count 4 after
+   them and "입력 값 지우기" right after the steps. */
+.phoneField.phoneField {
+  gap: 0;
+}
+
+.phoneField > svg {
+  margin-inline-end: 6px;
+}

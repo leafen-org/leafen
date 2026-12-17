@@ -52,6 +52,7 @@
     "left": "Telah meninggalkan ruang pasukan",
     "joinedName": "Telah menyertai {{name}}",
     "leftName": "Telah meninggalkan {{name}}",
+    "leftKeptByGroups": "Anda masih berada dalam {{name}} melalui kumpulan {{groupNames}}.",
     "duplicated": "Ruang pasukan diduplikasi"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Semua orang dalam ruang kerja berada dalam ruang pasukan lalai, jadi tiada sesiapa boleh dikeluarkan daripadanya.",
     "lastOwner": "Sesuatu ruang pasukan memerlukan sekurang-kurangnya seorang pemilik. Jadikan orang lain sebagai pemilik terlebih dahulu.",
     "defaultRequired": "Ruang kerja mesti menyimpan sekurang-kurangnya satu ruang pasukan lalai.",
-    "conflict": "Ruang pasukan telah berubah sejak itu. Semak dan cuba lagi."
+    "conflict": "Ruang pasukan telah berubah sejak itu. Semak dan cuba lagi.",
+    "membersDenied": "Anda tidak boleh menukar ahli ruang pasukan ini. Hubungi salah seorang pemiliknya.",
+    "archiveDenied": "Hanya pemilik ruang pasukan ini boleh mengarkibkan atau memulihkannya. Hubungi salah seorang daripada mereka.",
+    "defaultDenied": "Hanya pemilik ruang kerja yang memiliki ruang pasukan ini boleh menjadikannya ruang pasukan lalai.",
+    "accessDenied": "Hanya pemilik ruang pasukan ini boleh mengubah tahap aksesnya. Hubungi salah seorang daripada mereka.",
+    "settingsDenied": "Anda tidak boleh mengubah tetapan ruang pasukan ini atau memadamkannya. Hubungi salah seorang pemiliknya.",
+    "joinDenied": "Anda tidak boleh menyertai ruang pasukan ini secara terus. Hubungi salah seorang pemiliknya.",
+    "requestDenied": "Ruang pasukan ini tidak menerima permintaan untuk menyertai.",
+    "leaveDenied": "Anda berada dalam ruang pasukan ini melalui kumpulan, jadi anda tidak boleh meninggalkannya."
   },
   "memberList": {
     "search": "Cari ahli",

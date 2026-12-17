@@ -62,8 +62,8 @@ export type RowStepOptions = {
   store?: PageGraphStore | null;
 };
 
-/** Records a step of rows as it shows; what it gives takes the step out again (the save refused). */
-export type RecordRows = (step: RowStep) => (() => void) | void;
+/** Records a step of rows as it shows; what it gives takes the step out again: the save refused, or a notice's button took back what it did (`taken`). */
+export type RecordRows = (step: RowStep) => ((taken?: boolean) => void) | void;
 
 /** The key of the step of the page's ⌘Z that made a row (recordRowMade). */
 export const rowMadeStepKey = (rowId: string) => `rows/made/${rowId}`;
@@ -153,7 +153,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
   // the server, 925 ms on a NAS, and a server out of reach was said to be a
   // row changed elsewhere, and the row came back 25 ms after ⌘Z).
   function showMoved(step: RowStep, rowIds: readonly string[], trash: boolean) {
-    const drawn = trash ? (store ? rowsDrawn(store, rowIds) : graph.rows.filter(({ id }) => descendantIds(graph.rows, rowIds).has(id)))
+    const drawn = trash ? (store ? rowsDrawn(store, rowIds, true) : graph.rows.filter(({ id }) => descendantIds(graph.rows, rowIds).has(id)))
       : drawnWhenTrashed.get(step) ?? step.drawn ?? [];
     if (trash && drawn.length) drawnWhenTrashed.set(step, drawn);
     if (!drawn.length) return { drawn, shown: false, release: () => {} };

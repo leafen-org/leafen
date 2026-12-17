@@ -5,6 +5,7 @@ import { dataSourceMentionName, onDataSourceMentionNames } from "./dataSourceMen
 import { i18next } from "@/i18n";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { NOTION_USER_PREFIX, notionUserPlaceholder } from "./notionUserPlaceholder";
+import { namesakesOf } from "./peopleNamesakes";
 
 export type PersonDirectoryEntry = {
   userId: string;
@@ -338,8 +339,6 @@ export function personAvatarValue(id: string) {
   return id ? peopleByUserId.get(id)?.avatar?.trim() ?? "" : "";
 }
 
-/** The person's name as the directory knows it, or "" when it doesn't. */
-const sameName = (name: string | null | undefined) => name?.trim().toLocaleLowerCase() ?? "";
 const joinedDate = (joinedAt: string) => new Date(joinedAt.trim().replace(" ", "T"));
 const joinedDay = (joinedAt: string) => joinedDate(joinedAt).toDateString();
 
@@ -352,10 +351,8 @@ const joinedDay = (joinedAt: string) => joinedDate(joinedAt).toDateString();
  */
 export function personDistinction(id: string): string | null {
   const person = peopleByUserId.get(id);
-  const name = sameName(person?.displayName);
-  if (!person || !name) return null;
-  const twins = [...peopleByUserId.values()].filter((other) => other.userId !== id && sameName(other.displayName) === name);
-  if (twins.length === 0) return null;
+  const twins = namesakesOf(peopleByUserId, person).filter((other) => other.userId !== id);
+  if (!person || twins.length === 0) return null;
   if (person.email) return person.email;
   if (!person.joinedAt || Number.isNaN(joinedDate(person.joinedAt).getTime())) return null;
   const day = joinedDay(person.joinedAt);
@@ -371,6 +368,7 @@ export function withPersonDistinction(id: string, label: string) {
   return distinction ? `${label} — ${distinction}` : label;
 }
 
+/** The person's name as the directory knows it, or "" when it doesn't. */
 export function personName(id: string) {
   return id ? knownName(id) : "";
 }

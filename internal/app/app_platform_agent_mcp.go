@@ -109,9 +109,9 @@ func appAgentOwnTools(app core.App, authority mcpAuthority) (map[string]appAgent
 // maker, the action and its maker's words, and that it asks the person
 // first where it does.
 func appAgentOwnToolDescription(manifest appManifest, action appManifestAction) string {
-	description := appDisplayName(manifest) + " app (by " + manifest.Developer.Name + "): " + appEnglish(action.Name)
+	description := appDisplayName(manifest) + " page plugin (by " + manifest.Developer.Name + "): " + appEnglish(action.Name)
 	if text := appEnglish(action.Description); text != "" {
-		description += " — " + appOneLine(text, appDescriptionMaxRunes) + " (the app's own words)"
+		description += " — " + appOneLine(text, appDescriptionMaxRunes) + " (the plugin's own words)"
 	}
 	if action.RequiresApproval {
 		description += ". Asks the person first: answers approval_pending with the question to ask them in the conversation; " +
@@ -150,7 +150,7 @@ func appAgentPrompts(apps []usableApp) (map[string]appAgentPromptListed, []*mcp.
 				continue
 			}
 			listed := &mcp.Prompt{Name: name, Title: appDisplayName(usable.Manifest) + ": " + string(prompt.Name),
-				Description: appDisplayName(usable.Manifest) + " app's prompt (by " + usable.Manifest.Developer.Name + "; the app's own words)"}
+				Description: appDisplayName(usable.Manifest) + " page plugin's prompt (by " + usable.Manifest.Developer.Name + "; the plugin's own words)"}
 			for _, match := range appPromptArgument.FindAllStringSubmatch(prompt.Template, -1) {
 				if !slices.ContainsFunc(listed.Arguments, func(argument *mcp.PromptArgument) bool { return argument.Name == match[1] }) {
 					listed.Arguments = append(listed.Arguments, &mcp.PromptArgument{Name: match[1], Required: true})
@@ -182,7 +182,7 @@ func appAgentResources(apps []usableApp) (map[string]appAgentListed, []*mcp.Reso
 				continue
 			}
 			resources = append(resources, &mcp.Resource{URI: uri, Name: resource.Key, Title: appDisplayName(usable.Manifest) + ": " + string(resource.Name),
-				Description: appDisplayName(usable.Manifest) + " app's data (by " + usable.Manifest.Developer.Name + "; read by running its action " + action.Key + ")",
+				Description: appDisplayName(usable.Manifest) + " page plugin's data (by " + usable.Manifest.Developer.Name + "; read by running its action " + action.Key + ")",
 				MIMEType:    "application/json"})
 			byURI[uri] = appAgentListed{usable: usable, action: action}
 		}
@@ -343,7 +343,7 @@ func appAgentAnswer(ctx context.Context, app core.App, authority mcpAuthority, m
 		return nil, mcp.ResourceNotFoundError(read.Params.URI)
 	}
 	if authority.Scope < userKeyScopeContent {
-		return nil, mcpInvalidParams("this connection reaches read here; reading an app's resource runs its action and needs content. " + mcpConnectionWiden(authority))
+		return nil, mcpInvalidParams("this connection reaches read here; reading a page plugin's resource runs its action and needs content. " + mcpConnectionWiden(authority))
 	}
 	output, err := runAppAgentAction(ctx, app, authority, listed.usable, listed.action, map[string]any{}, "")
 	if err != nil {
@@ -392,16 +392,16 @@ func connectionAppsRoute(event *core.RequestEvent, change bool) error {
 		input := appConnectionAppsInput{}
 		if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil {
 			return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
-				refusalMessage("Choose all apps or the chosen ones.", bodyRefusalReason("choice of apps", err)))
+				refusalMessage("Choose all page plugins or the chosen ones.", bodyRefusalReason("choice of page plugins", err)))
 		}
 		if input.Mode != "all" && input.Mode != "chosen" {
 			return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
-				refusalMessage("Choose all apps or the chosen ones.", fmt.Sprintf("mode is all or chosen, not %q", input.Mode)))
+				refusalMessage("Choose all page plugins or the chosen ones.", fmt.Sprintf("mode is all or chosen, not %q", input.Mode)))
 		}
 		for position, id := range input.InstallIDs {
 			if !slices.ContainsFunc(reachable, func(usable usableApp) bool { return usable.Install.ID == id }) {
 				return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
-					refusalMessage("Choose among the apps listed.", fmt.Sprintf("installIds[%d] is %q, which isn't an app this connection's workspaces use", position, id)))
+					refusalMessage("Choose among the page plugins listed.", fmt.Sprintf("installIds[%d] is %q, which isn't a page plugin this connection's workspaces use", position, id)))
 			}
 		}
 		if err := event.App.RunInTransaction(func(tx core.App) error {

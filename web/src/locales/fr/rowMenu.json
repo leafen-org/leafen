@@ -115,6 +115,8 @@
     "deletedPageForever": "Supprimée définitivement",
     "legalHoldKeepsPage": "Une rétention légale active protège cette page, qui ne peut donc pas être supprimée. Elle pourra être supprimée une fois la rétention levée.",
     "couldntDeletePageForever": "Impossible de supprimer la page",
+    "pageGoneMeanwhile": "Cette page a été supprimée définitivement ailleurs entre-temps, ou vous ne pouvez plus l’ouvrir.",
+    "destinationGoneMeanwhile": "La page vers laquelle vous le déplacez a été supprimée définitivement entre-temps, ou vous ne pouvez plus l’ouvrir.",
     "couldntChangePageLock": "Impossible de modifier le verrouillage de la page",
     "couldntChangeLockForMe": "Impossible de modifier le verrouillage de la page pour vous",
     "copiedContents": "Contenu de la page copié",
@@ -220,6 +222,17 @@
     "sprintsDetail": "Les sprints {{name}} sont connectés. Les laisser seuls peut poser des problèmes après la séparation.",
     "sprintsAlone": "Supprimer {{name}} uniquement",
     "sprintsBoth": "Supprimer aussi les sprints {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Déplacer cet élément dans la corbeille ?",
+    "titleMany": "Déplacer ces éléments dans la corbeille ?",
+    "detailOne_one": "{{count}} sous-élément sera aussi déplacé dans la corbeille",
+    "detailOne_many": "{{count}} sous-éléments seront aussi déplacés dans la corbeille",
+    "detailOne_other": "{{count}} sous-éléments seront aussi déplacés dans la corbeille",
+    "detailMany_one": "{{count}} sous-élément en dessous va aussi dans la corbeille",
+    "detailMany_many": "{{count}} sous-éléments en dessous vont aussi dans la corbeille",
+    "detailMany_other": "{{count}} sous-éléments en dessous vont aussi dans la corbeille",
+    "detailUncounted": "Les sous-éléments en dessous vont aussi dans la corbeille"
   },
   "phone": {
     "page": "Page",

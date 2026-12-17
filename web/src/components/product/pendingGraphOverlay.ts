@@ -75,51 +75,87 @@ function moveBlock(graph: ContentGraph, block: GraphBlock, parentId: string | nu
 
 /** What placing blocks by their positions alone needs across the overlay. */
 type Placing = {
-  /** Blocks made here placed by their positions alone, as given. */
-  byPosition: { id: string; parentId: string | null; position: string }[];
-  /** The places the graph was read with. */
-  read: () => ReadonlyMap<string, string>;
+  /** Blocks made here placed by their positions alone, as given; `among` those a stored place puts among the blocks read. */
+  byPosition: { id: string; parentId: string | null; position: string; among: boolean }[];
+  /** The block a parent's made in their writer's order follow, where they count from its start. */
+  from: Map<string | null, string>;
+  /** The places the graph was read with, and those the server keeps for blocks of the changes before. */
+  read: () => Map<string, string>;
 };
 
 const STORED_PLACE = /^p\d{10}/;
 const placedFirst = (position: string) => /^a[+-]?\d+$/.test(position) && Number(position.slice(1)) <= 0;
+// The number halfway along, which a parent's first block takes.
+const HALFWAY = 5_000_000_000;
+/** Which numbers a stored place is of: 0 those counted from 0, 1 those around the one halfway along, 2 those near the end. */
+const numberingOf = (place: string) => Math.floor((Number(place.slice(1, 11)) + HALFWAY / 2) / HALFWAY);
+
+/** The last of the places up to one, that one included; of two alike, the later made. */
+function lastUpTo<Place extends { position: string }>(places: readonly Place[], position: string): Place | undefined {
+  let found: Place | undefined;
+  for (const place of places) {
+    if (place.position <= position && (!found || place.position >= found.position)) found = place;
+  }
+  return found;
+}
 
 /**
- * The block a new block written with only a position follows, as the server
- * finds it (content_graph_position_place.go): a place the server gave ("p"
- * and ten digits) sorts among the blocks it was read with; "a0" goes first,
- * after those so placed before it whose position sorts before its; any other
- * position after the last block so placed before it whose position sorts
- * before its, else after the blocks there before them; none goes last. Null
- * puts it first.
+ * The block a new block written with only a position follows, null to go
+ * first, noted for those after it, as the server finds it
+ * (content_graph_position_place.go). "a0" goes first, after those so placed
+ * before it whose position sorts before its or is the same; none goes last.
+ * Blocks given the same position stand in the order made. A place as the
+ * server gives them ("p" and ten digits) that no block has sorts among the
+ * blocks read, and a number counted from 0, where theirs go from halfway
+ * along, is that many blocks from the start. Any other is its writer's own
+ * order: after the last block so placed before it whose position sorts before
+ * its or is the same, else after the blocks there before them.
  */
-function anchorByPosition(siblings: readonly string[], block: GraphBlock, placing: Placing): string | null {
-  const parentId = block.parentId ?? null;
-  if (STORED_PLACE.test(block.position)) {
-    const placedHere = new Set(placing.byPosition.map(({ id }) => id));
-    const read = placing.read();
-    let before: { id: string; position: string } | undefined;
-    for (const id of siblings) {
-      const position = read.get(id);
-      if (placedHere.has(id) || position === undefined) continue;
-      if (position < block.position && (!before || position > before.position)) before = { id, position };
+function placeByPosition(siblings: readonly string[], block: GraphBlock, placing: Placing): string | null {
+  const { id, position } = block, parentId = block.parentId ?? null;
+  if (position === "") return siblings.at(-1) ?? null;
+  const here = new Set(siblings), first = placedFirst(position);
+  const goes = (after: string | null | undefined, among = false) => {
+    placing.byPosition.push({ id, parentId, position, among });
+    if (among) placing.read().set(id, position);
+    return after ?? null;
+  };
+  const made = placing.byPosition.filter((place) => place.parentId === parentId && here.has(place.id));
+  const group = made.filter((place) => !place.among && placedFirst(place.position) === first);
+  const before = lastUpTo(group, position);
+  if (before || first) return goes(before?.id);
+  const grouped = new Set(group.map((place) => place.id));
+  const standing = siblings.filter((other) => !grouped.has(other));
+  const read = STORED_PLACE.test(position) ? placing.read() : null;
+  const places = read ? standing.flatMap((other) => {
+    const place = read.get(other);
+    return place && STORED_PLACE.test(place) ? [{ id: other, position: place }] : [];
+  }) : [];
+  const known = placing.from.get(parentId), from = known && here.has(known) ? known : undefined;
+  if (places.length && !from) {
+    const numbering = numberingOf(position), theirs = numberingOf(lastUpTo(places, "p:")!.position);
+    // That many blocks from the start: those made after it whose positions sort before its follow the same block.
+    const counted = (after: string | undefined) => {
+      if (after) placing.from.set(parentId, after);
+      return goes(after);
+    };
+    if (numbering === theirs) {
+      const own = lastUpTo(made.filter((place) => place.among), position), at = lastUpTo(places, position);
+      if (at?.position !== position || own?.position === position) {
+        return goes(own && (!at || own.position >= at.position) ? own.id : at?.id, true);
+      }
+      if (own) return goes(own.id);
+      if (numbering === 0) {
+        // The server numbers theirs from halfway along from here on.
+        for (const place of places) read!.set(place.id, `p${Number(place.position.slice(1, 11)) + HALFWAY}${place.position.slice(11)}`);
+        return counted(standing[standing.indexOf(at.id) - 1]);
+      }
+    } else if (numbering === 0) {
+      const count = Number(position.slice(1, 11)) + (position.length > 11 ? 1 : 0);
+      return counted(count > 0 ? standing[Math.min(count, standing.length) - 1] : undefined);
     }
-    return before?.id ?? null;
   }
-  if (block.position === "") return siblings.at(-1) ?? null;
-  const first = placedFirst(block.position);
-  const here = new Set(siblings);
-  const group = placing.byPosition.filter((place) => place.parentId === parentId && here.has(place.id)
-    && place.position !== "" && !STORED_PLACE.test(place.position) && placedFirst(place.position) === first);
-  let made: Placing["byPosition"][number] | undefined;
-  for (const place of group) {
-    if (place.position >= block.position) continue;
-    if (!made || place.position > made.position) made = place;
-  }
-  if (made) return made.id;
-  if (first) return null;
-  const placedAfter = new Set(group.map(({ id }) => id));
-  return siblings.filter((id) => !placedAfter.has(id)).at(-1) ?? null;
+  return goes(from ?? standing.at(-1));
 }
 
 /**
@@ -140,9 +176,7 @@ function overlayBlock(graph: ContentGraph, block: GraphBlock, placing: Placing):
     return moveBlock({ ...graph, blocks }, written, parentId, block.afterId);
   }
   if (block.afterId !== null) return placeBlock(graph, block, block.afterId);
-  const afterId = anchorByPosition(childrenOf(graph, parentId).map(({ id }) => id), block, placing);
-  placing.byPosition.push({ id: block.id, parentId, position: block.position });
-  return placeBlock(graph, block, afterId);
+  return placeBlock(graph, block, placeByPosition(childrenOf(graph, parentId).map(({ id }) => id), block, placing));
 }
 
 function overlayOne(graph: ContentGraph, operation: GraphOperation, placing: Placing): ContentGraph {
@@ -243,21 +277,20 @@ export function overlayPendingGraphOperations(
   graph: ContentGraph,
   changes: readonly GraphOperation[] | readonly (readonly GraphOperation[])[],
 ): ContentGraph {
-  let read: ReadonlyMap<string, string> | undefined;
+  let read: Map<string, string> | undefined;
   const places = () => read ??= new Map(graph.blocks.map(({ id, position }) => [id, position]));
   const each = (Array.isArray(changes[0]) ? changes : [changes]) as readonly (readonly GraphOperation[])[];
   // New blocks, and blocks written where they stand, are laid on in place (pendingBlocksPlaced.ts); any other change on the graph so far.
   const placed = createPlacedBlocks();
   let overlaid = graph;
   for (const operations of each) {
-    const placing: Placing = { byPosition: [], read: places };
+    const placing: Placing = { byPosition: [], from: new Map(), read: places };
     for (const operation of operations) {
       if (operation.kind === "upsertBlock") {
         const { block } = operation, parentId = block.parentId ?? null;
         const stored = placed.stored(overlaid, block.id);
         if (!stored) {
-          const afterId = block.afterId !== null ? block.afterId : anchorByPosition(placed.siblingIds(overlaid, parentId), block, placing);
-          if (block.afterId === null) placing.byPosition.push({ id: block.id, parentId, position: block.position });
+          const afterId = block.afterId ?? placeByPosition(placed.siblingIds(overlaid, parentId), block, placing);
           placed.placeNew(overlaid, block, afterId);
           continue;
         }

@@ -68,7 +68,8 @@ func (response *mcpKeptAliveResponse) Write(data []byte) (int, error) {
 	response.last = time.Now()
 	if response.stop == nil && !response.ended && mcpEventStreamAnswer(response.Header()) {
 		response.stop = make(chan struct{})
-		go response.keepAlive(response.stop)
+		// A defect in it ends the comments, not the server (panic_guard.go).
+		go runGuarded(nil, "MCP stream comments", func() { response.keepAlive(response.stop) })
 	}
 	return written, err
 }
@@ -96,14 +97,19 @@ func (response *mcpKeptAliveResponse) keepAlive(stop <-chan struct{}) {
 			return
 		case <-ticker.C:
 		}
-		response.mu.Lock()
-		if !response.ended && response.between && time.Since(response.last) >= mcpEventStreamKeepAlive {
-			if _, err := response.ResponseWriter.Write(mcpEventStreamComment); err == nil {
-				_ = http.NewResponseController(response.ResponseWriter).Flush()
-			}
-			response.last = time.Now()
+		response.comment()
+	}
+}
+
+// comment writes a comment while the stream rests between events.
+func (response *mcpKeptAliveResponse) comment() {
+	response.mu.Lock()
+	defer response.mu.Unlock()
+	if !response.ended && response.between && time.Since(response.last) >= mcpEventStreamKeepAlive {
+		if _, err := response.ResponseWriter.Write(mcpEventStreamComment); err == nil {
+			_ = http.NewResponseController(response.ResponseWriter).Flush()
 		}
-		response.mu.Unlock()
+		response.last = time.Now()
 	}
 }
 

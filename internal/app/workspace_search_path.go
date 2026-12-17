@@ -30,6 +30,14 @@ type workspaceSearchPathRead struct {
 	complete map[string]bool
 }
 
+// of is the pages a path tier lists, in order.
+func (path *workspaceSearchPathRead) of(tier int64) []workspaceSearchCandidate {
+	if tier == workspaceSearchTierSomePath {
+		return path.some
+	}
+	return path.all
+}
+
 // pathMatches reads, once, the pages found by their paths. A place is a page
 // whose title holds a keyword, or one under it however deep: what it holds is
 // under it too — its sub-pages, the databases in its body, its database's
@@ -41,6 +49,7 @@ func (tiers workspaceSearchTiers) pathMatches() (*workspaceSearchPathRead, error
 	if path.read {
 		return path, nil
 	}
+	defer tiers.rows.timed()()
 	path.read, path.complete = true, map[string]bool{}
 	units := tiers.match.TitleTerms
 	if len(units) == 0 || len(units) > workspaceSearchPathUnits || len(units) != len(tiers.match.LooseTerms) {
@@ -90,38 +99,33 @@ func (tiers workspaceSearchTiers) pathMatches() (*workspaceSearchPathRead, error
 	if err != nil {
 		return nil, err
 	}
-	indexed := []string{}
+	places := []workspaceSearchTierRow{}
 	if err := tiers.app.DB().NewQuery(`
-		SELECT [[page_id]] FROM {{leafen_search_pages}}
+		SELECT [[fts_row]] AS [[row]], [[page_id]] FROM {{leafen_search_pages}}
 		WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-	`).Bind(dbx.Params{"workspaceId": tiers.workspaceID, "ids": string(encoded)}).Column(&indexed); err != nil {
+	`).Bind(dbx.Params{"workspaceId": tiers.workspaceID, "ids": string(encoded)}).All(&places); err != nil {
 		return nil, err
 	}
-	// Each keyword is matched once, its matches then kept to the places' rows
-	// (the + keeps those rows from the index): asked of the places' rows one
-	// at a time, the index read a start of a word's every match again for
-	// each, most of a time sort's seven seconds on a NAS over five hundred
-	// places (2026-11-13).
+	// Each keyword's rows are read once for the search
+	// (workspace_search_row_sets.go), then kept to the places' rows: asked of
+	// the places' rows one at a time, the index read a start of a word's
+	// every match again for each, most of a time sort's seven seconds on a
+	// NAS over five hundred places (2026-11-13).
 	own := map[string]uint64{}
 	for unit, term := range ownTerms {
-		ids := []string{}
-		if err := tiers.app.DB().NewQuery(`
-			SELECT [[projection]].[[page_id]]
-			FROM {{leafen_search_pages_fts}} [[fts]]
-			CROSS JOIN {{leafen_search_pages}} [[projection]] INDEXED BY [[idx_leafen_search_pages_fts_row]]
-				ON [[projection]].[[fts_row]] = [[fts]].[[rowid]]
-			WHERE {{leafen_search_pages_fts}} MATCH {:term} AND +[[fts]].[[rowid]] IN (
-				SELECT [[fts_row]] FROM {{leafen_search_pages}}
-				WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			)
-		`).Bind(dbx.Params{
-			"term": workspaceSearchScopedMatch(tiers.workspaceID, term), "workspaceId": tiers.workspaceID, "ids": string(encoded),
-		}).Column(&ids); err != nil {
+		rows, err := tiers.rows.term(term)
+		if err != nil {
 			return nil, err
 		}
-		for _, id := range ids {
-			own[id] |= 1 << unit
+		for _, place := range places {
+			if workspaceSearchRowsHas(rows, place.Row) {
+				own[place.PageID] |= 1 << unit
+			}
 		}
+	}
+	indexed := make([]string, 0, len(places))
+	for _, place := range places {
+		indexed = append(indexed, place.PageID)
 	}
 	every := uint64(1)<<len(units) - 1
 	phrases := uint64(1)<<tiers.match.Phrases - 1

@@ -2,6 +2,7 @@
 
 <!-- guide-sources:
 web/src/components/settings/AgentConnect.tsx
+web/src/components/agentPasteGuide/AgentPasteGuide.tsx
 web/src/components/settings/KeyLifetimeRow.tsx
 web/src/lib/claudeConnector.ts
 web/src/lib/personalAccessTokens.ts
@@ -25,20 +26,26 @@ sends what it works on to its own model.
 ## Connect an agent
 
 Open the workspace name in the sidebar → **Connect an AI agent**, or Settings →
-**Agents** (under **Features**). The first run of a new server offers the same
-step, **Connect your AI agents**.
+**Agents** (under **Features**). The start screen has the same line, and so
+do the Messenger's workspace menu, the Drive's account menu and the Office
+home's main menu: each opens the same window. The first run of a new server
+offers the same step, **Connect your AI agents**.
 
 ![The Agents page of the settings: Copy text, the key line with its 1 year expiry, and an example of pasting the text into an agent](img/agents-settings.png)
 
 ### Claude Code, Codex and other agents that run commands
 
 1. Press **Copy text**.
-2. Paste it into the agent. The text holds a one-time code that works once,
-   within 10 minutes; **New code** under **The text and other ways** makes
-   another. If the agent's command traded the code but couldn't save the key,
-   it runs the same command again within those minutes: the code trades once
-   more while that key is unused, and the first key stops working, so no
-   connection is left that no agent holds.
+2. Paste it into the chat with the agent and send it. In the Claude app that
+   is a chat in its **Code** tab: an app that only chats can't connect itself,
+   and connects as [The Claude and ChatGPT apps](#the-claude-and-chatgpt-apps-and-other-mcp-clients)
+   below do. The line under the moving example says so too, and opens that way.
+   The text holds a one-time code that works once, within 10 minutes; **New
+   code** under **The text and other ways** makes another. If the agent's
+   command traded the code but couldn't save the key, it runs the same
+   command again within those minutes: the code trades once more while that
+   key is unused, and the first key stops working, so no connection is left
+   that no agent holds.
 3. The agent connects itself with the code and appears under **Connected
    agents**: no login and no browser. It runs one command, which you allow
    when it asks — Claude Code's in a terminal and in the Claude app alike,
@@ -153,7 +160,10 @@ These connect to Leafen's MCP address, the server's address followed by
 **Agents** shows. A client given only the server's address finds the same
 MCP server there and opens the same login. An agent that keeps its keys only
 in its own secure store connects this way too — the text from **Agents** tells
-it so — or, without a connector, by a login code you allow.
+it so — or, without a connector, by a login code you allow. A client set up
+for Notion's own MCP connects the same way at the Notion-compatible address,
+the server's address followed by `/pages/mcp`, which offers the `notion-*`
+tools alone; `/mcp`, its earlier address, works the same.
 
 1. Add a custom connector with that address: in Claude, Customize →
    Connectors → Add → Add custom connector; in ChatGPT, Plugins → + → Add
@@ -164,8 +174,12 @@ it so — or, without a connector, by a login code you allow.
    press **Allow connection**, or **Deny**.
 
 The apps on the internet need an https address: until the server has one,
-**Agents** says the address opens only on this computer or your network, with
-**Turn on a public address** (see [Outside address](outside-address.md)).
+**Agents** says the address opens only on the computer Leafen runs on or its
+network, with **Turn on a public address** (see
+[Outside address](outside-address.md)). A public address without https takes
+no agent either: opened at Leafen's localhost address on its computer, or at
+its network's address, **Agents** still gives the text, for that address, and
+says the public one isn't encrypted.
 
 Claude's custom connector connects only to an https address without a port
 (443): at an address such as `https://wiki.example.com:8443`, Claude's check
@@ -200,7 +214,7 @@ There are two kinds of connection:
 | Made by | Connecting an agent (the text, `leafen connect`, a code from another computer, a chat app's connector) | **Create key** on Agents, or **MCP tokens** in the developer tools |
 | History | Your name | Your name |
 
-A Notion-compatible internal integration token (the `/v1` API) is different:
+A Notion-compatible internal integration token (the `/pages/v1` API) is different:
 it is a bot of its own, reaching only the pages shared with it, with its own
 name in page history, and Leafen's MCP doesn't take it.
 
@@ -276,6 +290,15 @@ takes it out of its own settings. A workspace's administrators
 see **All agent keys**, every key and OAuth connection that reaches the
 workspace, without their values, and can end any of them at once.
 
+**Apps working as you**, below it, lists each installed app you allowed to
+work as you when you first opened it, by its name in the language you read
+Leafen in: what it may do in each service — reads
+the pages, reads and changes the drive — when you allowed it and when it last
+worked. **Open** in its menu goes to the app, while you may use it.
+**Revoke** there takes back what you let it, as the app's own page does:
+what the app then tries to do as you is refused, and it asks again the next
+time you open it. Apps count toward no connection limit.
+
 If the server's outside address changes, agents that connected through the
 old one show **Reconnect**; paste a new text into them.
 
@@ -315,6 +338,7 @@ an agent](#connect-an-agent), each in a new tab.
 | Code from an agent on another computer | 10 minutes | |
 | What a connection may do | Everything you may | An MCP token, the tools left on on its page. |
 | MCP address | The server's address + `/api/leafen/mcp` | https, except on this computer. |
+| Notion-compatible MCP address | The server's address + `/pages/mcp` | `/mcp` before, which works the same. |
 | Who lets agents into a page | People with full access | Set in the page's share window. |
 
 ## For agents and the API

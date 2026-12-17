@@ -15,7 +15,8 @@
     "Actions": "Acties",
     "TextColor": "Tekstkleur",
     "BackgroundColor": "Achtergrondkleur",
-    "Apps": "Apps"
+    "Apps": "Apps",
+    "Plugins": "Apps"
   },
   "itemStatus": "{{label}}, {{position}} van {{total}}. Druk op Enter om in te voegen.",
   "listStatus_one": "{{count}} blokopdracht beschikbaar",
@@ -27,7 +28,10 @@
   "suggested": "Voorgesteld",
   "newMark": "Nieuw",
   "appMark": "App · {{app}}",
+  "pluginMark": "App · {{app}}",
   "appBlockDescription": "Een blok dat door de app {{app}} in een eigen kader wordt weergegeven.",
+  "pluginBlockDescription": "Een blok dat door de app {{app}} in een eigen frame wordt weergegeven.",
   "appActionDescription": "Voert hier een actie van {{app}} uit.",
+  "pluginActionDescription": "Voert hier een actie van {{app}} uit.",
   "betaMark": "Bèta"
 }

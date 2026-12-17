@@ -23,6 +23,7 @@ import (
 // puts each column where they say, as it always has; the same request sent
 // again is done once; and what can't be done is refused saying why.
 func TestCSVIntoDatabase(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the test starts the server program; skipped with -short")
 	}

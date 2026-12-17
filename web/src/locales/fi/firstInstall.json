@@ -17,17 +17,15 @@
   "startFailed": "Leafenin käynnistäminen epäonnistui täällä. Yritä uudelleen.",
   "later": "Myöhemmin",
   "agentsTitle": "Yhdistä tekoälypalvelijasi",
-  "agentsBody": "Kopioi teksti ja liitä se palvelijaan, kuten Claude Codeen tai Codexiin: se yhdistyy itsestään.",
+  "agentsBody": "Kopioi teksti ja liitä se tietokoneellasi toimivan tekoälypalvelijan keskusteluun: palvelija muodostaa yhteyden itse.",
   "agentsConnected": "Yhdistetty: {{names}}",
   "agentsConnectedBody": "Palvelijasi voi nyt lukea ja kirjoittaa Leafeniä käyttöoikeuksillasi.",
   "agentsContinue": "Jatka",
   "agentsSkipCost": "Voit yhdistää yhden myöhemmin sivuvalikon työtilan nimestä → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Voit yhdistää palvelijan myöhemmin selaimessa sivuvalikon työtilan nimen kohdasta → {{connectAgent}}.",
   "managedServer": "Organisaatiosi on määrittänyt palvelimen, jota tämä tietokone käyttää.",
   "freshBody": "Jos olet uusi käyttäjä. Leafen on tällä tietokoneella, ja voit siirtää sen myöhemmin muualle.",
-  "phoneOnlyBody": "Jos olet uusi käyttäjä. Leafen on tällä puhelimella kokeiltavana. Se pysähtyy, kun sovellus suljetaan, ja voit siirtää sen myöhemmin muualle.",
-  "phoneOnly": "Kokeile tällä puhelimella",
+  "phoneLeftData": "Tässä puhelimessa on yhä Leafen-tietoja, joita tämän sovelluksen aiempi versio käytti suoraan puhelimessa. Nyt sovellus kirjautuu palvelimelle; jäljelle jääneet tiedot pysyvät tässä puhelimessa koskemattomina.",
+  "phoneNoLeafenYet": "Eikö sinulla ole vielä Leafenia?",
   "otherConnect": "Kirjaudu sisään",
-  "otherConnectNote": "Jos käytät jo Leafeniä — yrityksen tai tiimin palvelimella, toisella laitteella tai erikseen tällä tietokoneella.",
-  "phoneSignInNote": "Jos käytät jo Leafeniä — yrityksen tai tiimin palvelimella tai toisella laitteella."
+  "otherConnectNote": "Jos käytät jo Leafeniä — yrityksen tai tiimin palvelimella, toisella laitteella tai erikseen tällä tietokoneella."
 }

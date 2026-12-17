@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // A notice's mail sets the people its line mentions apart in grey, "@name",
@@ -67,7 +68,7 @@ func notificationEmailPreviewHTML(item storedNotificationEmailItem, preview stri
 			continue
 		}
 		out.WriteString(html.EscapeString(preview[at : at+found]))
-		out.WriteString(`<span style="color:` + mailMuted + `">` + html.EscapeString(words) + `</span>`)
+		out.WriteString(`<span style="color:` + delivery.MailMuted + `">` + html.EscapeString(words) + `</span>`)
 		at += found + len(words)
 	}
 	out.WriteString(html.EscapeString(preview[at:]))
@@ -77,10 +78,10 @@ func notificationEmailPreviewHTML(item storedNotificationEmailItem, preview stri
 // pageNotificationSettingsLink is the link under a notice mail's button to
 // its page's notification settings, for a mail of one notice whose button
 // opens a page; none otherwise.
-func pageNotificationSettingsLink(language string, items []storedNotificationEmailItem, origin string) mailAction {
+func pageNotificationSettingsLink(language string, items []storedNotificationEmailItem, origin string) delivery.MailAction {
 	action := notificationEmailAction(language, items, origin)
-	if action.URL == "" || !strings.HasPrefix(items[0].Target, "/p/") {
-		return mailAction{}
+	if _, page := pagesPageAt(items[0].Target); action.URL == "" || !page {
+		return delivery.MailAction{}
 	}
 	page, _, _ := strings.Cut(items[0].Target, "#")
 	page, _, _ = strings.Cut(page, "?")
@@ -88,5 +89,5 @@ func pageNotificationSettingsLink(language string, items []storedNotificationEma
 	if language == accountLanguageKo {
 		label = "페이지 알림 설정"
 	}
-	return mailAction{Label: label, URL: origin + page + pageNotificationSettingsFragment}
+	return delivery.MailAction{Label: label, URL: origin + pagesAddressOf(page) + pageNotificationSettingsFragment}
 }

@@ -11,32 +11,28 @@ import (
 )
 
 // CheckSchemaBaseline does in a scratch folder what a new data folder's
-// first start does with the schema: a fresh PocketBase database takes the
-// baseline and the migrations after it, and passes their checks, the export
-// classes, the deletion inventories and the foreign key indexes as a
-// development build's start holds them. It says what it applied.
+// first start does with the schema, both ways: a fresh PocketBase database
+// takes the schema baseline and every migration after it one by one, and
+// passes their checks, the export classes, the deletion inventories and the
+// foreign key indexes as a development build's start holds them; another
+// takes the new data folders' baseline in one step, which must name every
+// migration and make the same database, sqlite_master and every table row
+// for row (schema_baseline_fresh_check.go). It says what it applied.
 func CheckSchemaBaseline(scratchDir string) (string, error) {
+	source := schemaFreshBaselineSource
+	schemaFreshBaselineSource = nil
 	pb, err := schemaBaselineScratchApp(filepath.Join(scratchDir, "check"))
 	if err != nil {
+		schemaFreshBaselineSource = source
 		return "", err
 	}
 	defer func() { _ = pb.ClearBootstrap() }()
-	if err := runProductMigrations(pb); err != nil {
-		return "", err
-	}
-	tables, err := schemaTableNames(pb)
+	err = runProductMigrations(pb)
+	schemaFreshBaselineSource = source
 	if err != nil {
 		return "", err
 	}
-	if missing := instanceProductExportUnclassified(instanceProductExportPolicyDefinitions(), tables); len(missing) > 0 {
-		return "", fmt.Errorf("tables without a class in instance_product_export_policy.go: %v", missing)
-	}
-	for _, inventory := range deletionInventories {
-		if err := inventory.check(pb); err != nil {
-			return "", fmt.Errorf("%s: %w", inventory.message, err)
-		}
-	}
-	if err := validateForeignKeyChildIndexes(pb); err != nil {
+	if err := checkSchemaBaselineRules(pb); err != nil {
 		return "", err
 	}
 	objects, err := readSchemaBaselineObjects()
@@ -47,6 +43,14 @@ func CheckSchemaBaseline(scratchDir string) (string, error) {
 	if last := productMigrations[len(productMigrations)-1].version; last > schemaBaselineVersion {
 		summary += fmt.Sprintf(", then migrations %d to %d", schemaBaselineVersion+1, last)
 	}
+	fresh, err := readSchemaFreshBaseline()
+	if err != nil {
+		return "", err
+	}
+	if err := checkSchemaFreshBaselineMakes(fresh, pb, filepath.Join(scratchDir, "fresh")); err != nil {
+		return "", err
+	}
+	summary += fmt.Sprintf("; the new data folders' baseline makes the same database in one step (%d objects, %d rows)", len(fresh.Create), len(fresh.Rows))
 	return summary, nil
 }
 

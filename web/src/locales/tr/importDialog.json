@@ -81,6 +81,8 @@
   "savedTokenRejected": "Notion bu bağlantının belirtecini artık kabul etmiyor. Yeni bir belirteç ekleyin.",
   "notionUnreachable": "Notion'a ulaşılamadı. Bu sunucunun internete erişebildiğinden emin olun, ardından tekrar deneyin.",
   "notionLimited": "Notion beklemenizi istedi: şu an için çok fazla istek var. Biraz sonra tekrar deneyin.",
+  "notionLimitedWithWait": "Notion şimdilik çok fazla istek olduğu için beklememizi istedi.",
+  "notionBlocked": "Notion bu bağlantının API erişimini engelledi; yeniden denemek bunu kaldırmaz. Notion destek ekibiyle iletişime geçin.",
   "notionFailed": "Notion isteğe yanıt vermedi. Biraz sonra tekrar deneyin.",
   "cantScanRoots": "Notion kök öğeleri taranamadı",
   "fileRetryFinished": "Dosya kopyalama yeniden denemesi tamamlandı: {{copied}} dosya kopyalandı, {{skipped}} dosya atlandı.",
@@ -496,7 +498,7 @@
     "leafenCard": "Leafen'den dışa aktarılan bir arşivi geri yükleyin",
     "subtitle": "Verilerinizi dosyalardan veya diğer uygulamalardan Leafen'a taşıyın",
     "toolsTitle": "Diğer araçlardan içe aktar",
-    "toolsDescription": "Uygulamalar diğer araçlardan içerik taşır"
+    "toolsDescription": "Sayfa eklentileri başka araçlardan içerik taşır"
   },
   "kindWindow": {
     "title": "{{name}} dosyasını Leafen'e aktar",
@@ -563,7 +565,16 @@
     "toolAgain": "Yeniden içe aktarmak için “Diğer araçlardan içe aktar” altındaki {{name}} kartını açın.",
     "peopleKept_one": "{{count}} Notion kişisi Notion adını korudu. Ayarlar → Kişiler → İçe aktarılan kişiler bölümünde bu kişiyi bir üyeyle eşleştirin.",
     "peopleKept_other": "{{count}} Notion kişisi Notion adlarını korudu. Bunları Ayarlar → Kişiler → İçe aktarılan kişiler bölümünde üyelerle eşleştirin.",
-    "peopleKeptOpen": "İçe aktarılan kişileri aç"
+    "peopleKeptOpen": "İçe aktarılan kişileri aç",
+    "peopleNotInvited_one": "Çok fazla bekleyen davet olduğu için Notion'daki {{count}} kişi henüz davet edilmedi ve Notion adını korudu. Davet edilenler katıldığında, bekleyen davetler iptal edildiğinde veya bir yönetici hesabını oluşturduğunda, yeniden içe aktardığınızda bu kişi davet edilir.",
+    "peopleNotInvited_other": "Çok fazla bekleyen davet olduğu için Notion'daki {{count}} kişi henüz davet edilmedi ve Notion adlarını korudu. Davet edilenler katıldığında, bekleyen davetler iptal edildiğinde veya bir yönetici hesaplarını oluşturduğunda, yeniden içe aktardığınızda kalanlar da davet edilir.",
+    "peopleNotInvitedOpen": "Bekleyen davetleri gör",
+    "peopleMailLater_one": "Notion'dan davet edilen {{count}} kişiye davet e-postası daha sonra, yaklaşık {{time}} civarında gönderilir. Ona daha erken ulaşmak için davet bağlantısını Ayarlar → Kişiler bölümünden kopyalayın.",
+    "peopleMailLater_other": "Notion'dan davet edilen {{count}} kişiye davet e-postası daha sonra, sırayla gönderilir; sonuncusu yaklaşık {{time}} civarında gönderilir. Onlara daha erken ulaşmak için davet bağlantılarını Ayarlar → Kişiler bölümünden kopyalayın.",
+    "peopleMailUnsent_one": "Notion'dan davet edilen {{count}} kişiye davet e-postası gönderilmedi. Davet bağlantısını Ayarlar → Kişiler bölümünden kopyalayıp iletin.",
+    "peopleMailUnsent_other": "Notion'dan davet edilen {{count}} kişiye davet e-postası gönderilmedi. Davet bağlantılarını Ayarlar → Kişiler bölümünden kopyalayıp iletin.",
+    "peopleInviteRefused_one": "Bu sunucunun veya kendi kuruluşunun kuralları nedeniyle Notion'daki {{count}} kişi çalışma alanına alınmadı. Bir yönetici bu kuralları değiştirdiğinde, yeniden içe aktardığınızda bu kişi davet edilir.",
+    "peopleInviteRefused_other": "Bu sunucunun veya kendi kuruluşlarının kuralları nedeniyle Notion'daki {{count}} kişi çalışma alanına alınmadı. Bir yönetici bu kuralları değiştirdiğinde, yeniden içe aktardığınızda bu kişiler davet edilir."
   },
   "migration": {
     "liveFrom": "Notion",
@@ -676,6 +687,8 @@
     "phaseAlmostDone": "bitmek üzere",
     "leftAbout": "Yaklaşık {{time}} kaldı",
     "leftAlmostDone": "Neredeyse bitti",
+    "notionWaiting": "Notion, Leafen'den şimdilik beklemesini istedi. Yaklaşık {{time}} içinde kendiliğinden devam eder.",
+    "notionWaitingShort": "Notion, Leafen'den şimdilik beklemesini istedi. Kısa süre sonra kendiliğinden devam eder.",
     "durationHours_one": "{{count}} saat",
     "durationHours_other": "{{count}} saat",
     "durationMinutes_one": "{{count}} dakika",
@@ -732,6 +745,7 @@
     "open": "İçe aktarılan sayfayı aç",
     "failure": {
       "provider": "Notion bir isteği reddetti veya yanıt vermedi. Biraz sonra yeniden deneyin.",
+      "providerBlocked": "Notion bu bağlantının API erişimini engelledi; yeniden denemek bunu kaldırmaz. Notion destek ekibi engeli kaldırdıktan sonra yeniden deneyin; zaten taşınanlar kalır.",
       "tokenRejected": "Notion artık bağlantının belirtecini kabul etmiyor. Entegrasyonun belirtecini yeniden kopyalayın (veya yeni bir tane oluşturun) ve bağlayın, ardından yeniden deneyin; zaten taşınmış olanlar kalır.",
       "connection": "Notion bağlantısı kullanılamıyor: entegrasyon kaldırılmış veya belirteci değişmiş. Yeniden bağlayın, ardından yeniden deneyin.",
       "scope": "Notion bağlantının seçtiğiniz sayfaları okumasına izin vermedi. Bunları entegrasyonla yeniden paylaşın, ardından yeniden deneyin.",
@@ -828,28 +842,34 @@
   "tools": {
     "windowTitle": "{{name}} kaynağından taşı",
     "stagingName": "{{name}} kaynağından taşınıyor",
-    "bundleRefused": "Paket içe aktarılamadı. Uygulamada yeniden oluşturmayı deneyin.",
-    "bundleRefusedWhy": "Paket içe aktarılamadı — {{detail}}. Uygulamada düzeltip yeniden oluşturun.",
-    "bundleUnreadable": "Uygulamanın oluşturduğu paket dosyası okunamadı. Uygulamada yeniden oluşturmayı deneyin.",
-    "bundleNotFitting": "Leafen, uygulamanın oluşturduğu paketin bazı bölümlerini içe aktaramıyor. Uygulamada yeniden oluşturun; bu işe yaramazsa uygulamayı yapana bildirin.",
+    "bundleRefused": "Paket içe aktarılamadı. Eklentide yeniden oluşturmayı deneyin.",
+    "bundleRefusedWhy": "Paket içe aktarılamadı — {{detail}}. Eklentide düzeltip yeniden oluşturun.",
+    "bundleUnreadable": "Eklentinin oluşturduğu paket dosyası okunamadı. Eklentide yeniden oluşturmayı deneyin.",
+    "bundleNotFitting": "Leafen, eklentinin oluşturduğu paketin bazı bölümlerini içe aktaramıyor. Eklentide yeniden oluşturun, bu da işe yaramazsa eklentiyi yapan kişiye bildirin.",
     "bundleStopped": "Leafen paketi içe aktarırken durdu. Yeniden deneyin.",
     "chooseRoot": "Taşınacak üst düzey sayfayı seçin",
     "again": "Yeni paketten yeniden içe aktarılıyor",
     "againLead": "Son planı yeniden çalıştırır: yeni olanlar içeri alınır, {{name}} içinde değişenler güncellenir ve bu çalışma alanında yaptığınız değişiklikler korunur.",
     "earlier": "Bu araçtan bu çalışma alanına daha önce taşıma yaptınız. Aynı içeriği yeniden taşımak o içe aktarmayı sürdürür; diğer her şey ayrı taşınır.",
     "earlierFailed": "Bu araçtan daha önce taşınanlar yüklenemedi",
+    "driveVaults": "Sürücünüzdeki Obsidian kasaları",
+    "driveVaultsFailed": "Sürücünüzdeki kasalar yüklenemedi",
+    "driveVaultsUnread_one": "Sürücünüzdeki {{count}} kasa okunamadı",
+    "driveVaultsUnread_other": "Sürücünüzdeki {{count}} kasa okunamadı",
+    "driveVaultGetting": "Sürücünüzden {{name}} kasası getiriliyor…",
+    "driveVaultFailed": "Sürücünüzden {{name}} kasası getirilemedi. Yeniden denemek için tekrar seçin.",
     "staging": {
       "place": "İçe aktarılacak bir yer oluşturuluyor",
       "upload": "Paket yükleniyor",
       "import": "Paket denetleniyor ve içe aktarılıyor"
     },
     "stagingLead": "Bittiğinde, taşınacakların bir taslağı görünür. İçe aktarma tamamlanınca bu yer silinir.",
-    "findTitle": "Daha fazla uygulama bul",
-    "findMore": "Diğer araçlardan taşıma yapan uygulamalar",
-    "findFirst": "Obsidian gibi araçlardan taşıma yapan uygulamalar",
+    "findTitle": "Daha fazla eklenti bul",
+    "findMore": "Başka araçlardan içerik taşıyan eklentiler",
+    "findFirst": "Obsidian gibi araçlardan içerik taşıyan eklentiler",
     "scanning": "{{name}} paketi okunuyor…",
     "scanContinues": "Bu pencereyi kapatabilirsiniz. Leafen {{name}} paketini okumaya devam eder; nelerin taşınacağını görmek için yeniden açın.",
-    "scanFailed": "Paket okuma işlemi durdu. Uygulamadan yeniden gönderin.",
+    "scanFailed": "Paketi okuma durdu. Eklentiden yeniden gönderin.",
     "draftLead": "{{name}} içinden gelen her şeyi olduğu gibi taşır. Neyin taşınıp nereye gideceğini kontrol edin.",
     "filesSkipped_one": "{{count}} dosya taşınamadı.",
     "filesSkipped_other": "{{count}} dosya taşınamadı.",
@@ -868,7 +888,7 @@
       "finish": "şablonları ve satır geçmişini tamamlama"
     },
     "failure": {
-      "file": "{{name}} içindeki bir dosya kopyalanamadı. Tekrar deneyin; sorun devam ederse dosyayı hariç tutup uygulamadan yeniden gönderin.",
+      "file": "{{name}} kaynağından bir dosya kopyalanamadı. Yeniden deneyin; sorun sürerse o dosyayı hariç tutup eklentiden yeniden gönderin.",
       "people": "{{name}} kişilerinin üyelerle eşleştirilmesi durdu. Ayarlar → İçe Aktarma bölümünden tekrar deneyin."
     }
   },

@@ -47,7 +47,8 @@ export type TeamspaceLeaveLock = "" | "default" | "onlyOwner" | "group";
  * Why its settings' "팀스페이스 나가기" is dim, the first of these reasons that
  * holds. Any group the reader is in it through dims it there, even beside a
  * membership of their own, as the decision lists them (membershipGroups); the
- * sidebar's row leaves that own membership (teamspaceLeaveGroups).
+ * sidebar's row leaves that own membership (teamspaceLeaveGroups) and names
+ * the groups that keep them in (teamspaceLeftNotice).
  */
 export function teamspaceLeaveLock(teamspace: Pick<DialogTeamspace, "isDefault" | "membershipRole" | "membershipGroups">,
   ownerCount: number): TeamspaceLeaveLock {
@@ -64,6 +65,21 @@ export function teamspaceLeaveLock(teamspace: Pick<DialogTeamspace, "isDefault" 
  */
 export function teamspaceLeaveGroups(teamspace: Pick<DialogTeamspace, "membershipSource" | "membershipGroups">): string[] {
   return teamspace.membershipSource === "group" ? teamspace.membershipGroups ?? [] : [];
+}
+
+/**
+ * What leaving a teamspace says once the server took the reader's own
+ * membership out (a key of teamspaceDialog with its values). Someone also in
+ * it through groups (membershipSource "explicit" beside membershipGroups)
+ * stays in it through them, the teamspace still in their sidebar: told only
+ * that they left, they couldn't tell why it is still there, so the words name
+ * the groups that keep them. Every place that leaves a teamspace says it so.
+ */
+export function teamspaceLeftNotice(teamspace: Pick<DialogTeamspace, "name" | "membershipSource" | "membershipGroups">) {
+  const groups = teamspace.membershipSource === "explicit" ? (teamspace.membershipGroups ?? []).filter((name) => name.trim()) : [];
+  return groups.length
+    ? { key: "notice.leftKeptByGroups", values: { name: teamspace.name, groupNames: groups.join(", ") } }
+    : { key: "notice.leftName", values: { name: teamspace.name } };
 }
 
 /** Why an archived teamspace stays archived for now. */

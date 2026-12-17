@@ -5,6 +5,7 @@ import { VIEW_CHOICE_ROOT, type ViewChoiceOut } from "../database/viewChoiceStep
 import { arrowBlockSelection, type BlockSelectionWalk } from "./blockSelectionKeyboard";
 import { chosenPlace, occurrenceBlockId, placeChoice } from "./blockOccurrences";
 import { showChosen } from "./chosenBlockShown";
+import { editorBlockById } from "./editorBlockIndex";
 import { editorSelectionRoots } from "./editorBlockCopies";
 import { joinComingNativeEditorCommand } from "./nativeEditorCommandSteps";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -33,7 +34,7 @@ function tell(view: Element, detail: ViewChoiceJoin) {
 export function joinViewFromBelow(graph: ContentGraph, root: Element | null, current: EditorSelection,
   moved: { walk: BlockSelectionWalk | null }, up: boolean): PageViewJoin | null {
   const id = moved.walk ? occurrenceBlockId(moved.walk.focus) : "";
-  if (!up || !id || current.has(id) || graph.blocks.find((block) => block.id === id)?.type !== "inline_database") return null;
+  if (!up || !id || current.has(id) || editorBlockById(graph, id)?.type !== "inline_database") return null;
   const view = root?.querySelector(`[data-block-id="${CSS.escape(id)}"] [${VIEW_CHOICE_ROOT}]`);
   return view && tell(view, { act: "in" }) ? { view, moving: "view", selection: current } : null;
 }
@@ -163,5 +164,5 @@ function trashedWithBlocks(joined: PageViewJoin, trashed: ViewChoiceJoin, join: 
       join.current = { view, moving: "page", selection: now, again: true };
       tell(view, { act: "rejoin", ids: trashed.ids });
     }));
-  }, (graph) => !blocks.some((id) => graph.blocks.some((block) => block.id === occurrenceBlockId(id))));
+  }, (graph) => !blocks.some((id) => editorBlockById(graph, occurrenceBlockId(id)) !== undefined));
 }

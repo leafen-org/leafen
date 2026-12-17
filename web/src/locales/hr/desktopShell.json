@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Datoteka",
-      "closeWindow": "Zatvori prozor"
+      "closeWindow": "Zatvori prozor",
+      "switchService": "Promijeni uslugu",
+      "openOnWeb": "Otvori na webu",
+      "print": "Ispis…"
     },
     "edit": {
       "title": "Uredi",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Prikaz",
-      "developerTools": "Uključi/isključi alate za razvojne programere"
+      "reload": "Ponovno učitaj",
+      "forceReload": "Prisilno ponovno učitaj",
+      "developerTools": "Uključi/isključi alate za razvojne programere",
+      "sidebar": "Prikaži/sakrij bočnu traku",
+      "zoomIn": "Povećaj",
+      "zoomOut": "Smanji",
+      "actualSize": "Stvarna veličina",
+      "fullScreen": "Uključi/isključi cijeli zaslon"
+    },
+    "history": {
+      "title": "Povijest",
+      "back": "Natrag",
+      "forward": "Naprijed"
     },
     "window": {
       "title": "Prozor",
@@ -73,7 +88,14 @@
     "keepInBackground": "Zadrži u pozadini",
     "showImmediately": "Prikaži odmah"
   },
+  "caption": {
+    "minimize": "Minimiziraj",
+    "maximize": "Maksimiziraj",
+    "restore": "Vrati",
+    "close": "Zatvori"
+  },
   "text": {
+    "menu": "Izbornik teksta",
     "addToDictionary": "Dodaj u rječnik",
     "disableSpellCheck": "Onemogući provjeru pravopisa",
     "enableSpellCheck": "Omogući provjeru pravopisa",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Sve datoteke"
   },
+  "page": {
+    "leaveAsk": "Jeste li sigurni da želite napustiti ovu stranicu?",
+    "leave": "Napusti stranicu",
+    "stay": "Ostani na stranici"
+  },
   "fatal": {
     "windowFailed": "Leafen nije mogao otvoriti svoj prozor: {{error}}",
     "webviewMissing": "Leafen treba Microsoft Edge WebView2 Runtime da bi otvorio svoj prozor. Odaberite U redu da biste otvorili stranicu na kojoj ga možete preuzeti, instalirajte ga i ponovno otvorite Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen upotrebljava vašu lokaciju samo kada za neko mjesto odaberete „Trenutačna lokacija”.",
     "camera": "Leafen upotrebljava kameru samo kada odaberete skeniranje QR koda poslužitelja.",
-    "faceId": "Leafen upotrebljava Face ID samo kada se ponovno prijavljujete u Leafen na ovom telefonu."
+    "microphone": "Leafen koristi mikrofon samo kad to zatraži zaslon koji koristite, primjerice isječak ili huddle u messengeru, ili aplikacija koja snima zvuk.",
+    "computerCamera": "Leafen koristi kameru samo kad to zatraži zaslon koji koristite, primjerice video isječak ili huddle u messengeru, ili aplikacija koja koristi kameru."
+  },
+  "phonePush": {
+    "newNotice": "Nova obavijest"
   }
 }

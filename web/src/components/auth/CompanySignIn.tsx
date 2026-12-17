@@ -4,22 +4,53 @@ import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { enterpriseSAMLErrorCodes } from "@/enterpriseSAMLWire.generated";
 import { signInThroughApp } from "@/lib/appSignIn";
+import { completeAuthenticationOnce } from "@/lib/authCompletionService";
 import { authWords, type AuthLine, type AuthText } from "@/lib/authLine";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { leaveForSignInProvider } from "@/lib/reauthReturnPath";
+import { signInThroughBrowserRound } from "./authGateRounds";
 import type { ProviderResult, ProviderReturn } from "./useProviderSignIn";
 import styles from "../AuthGate.module.css";
+
+/**
+ * An organization's SSO in the packaged app, on its own server as on another:
+ * the app's page is no page of the server's to come back to, so the sign-in
+ * opens in the system's browser and comes back to the app (appSignIn.ts), the
+ * screen usable meanwhile — a sign-in that left the app's window for the
+ * server's left the app waiting on a sign-in it never got. It starts at the
+ * connection an address found, or the organization a sign-in link names: the
+ * server's SAML start takes either.
+ */
+export function companySignInThroughApp(connectionId: string, round: {
+  setBusy(value: boolean): void;
+  setNotice(value: AuthText): void;
+  finish(result: ProviderResult, from: ProviderReturn): Promise<void>;
+  fail(caught: unknown): void;
+}) {
+  round.setNotice(authWords("authGate:finishInBrowser"));
+  let from: ProviderReturn = { saml: true, code: "" };
+  return signInThroughBrowserRound({
+    open: () => signInThroughApp(api.authSAMLStartURL(connectionId, "/"), "samlCompletion"),
+    exchange: (code, verifier) => {
+      from = { saml: true, code, verifier };
+      return completeAuthenticationOnce(`saml:${code}`, () => api.exchangeSAMLCompletion(code, verifier) as Promise<ProviderResult>);
+    },
+    finish: (result) => { round.setNotice(""); return round.finish(result, from); },
+    setBusy: round.setBusy, setNotice: round.setNotice, fail: round.fail,
+  });
+}
 
 /**
  * "회사 계정으로 로그인": a work email's
  * domain finds the
  * organization whose SAML sign-in it starts. An address with none gets one
  * line, whatever domains the server has (organization/enterprise_saml_find.go).
- * A packaged app on another server signs in in the system's browser, as with
- * the server's other sign-in providers.
+ * The packaged app signs in in the system's browser, as with the server's
+ * other sign-in providers (companySignInThroughApp).
  */
 export function useCompanySignIn(options: {
-  otherServer: boolean;
+  /** The packaged app's page, which signs in through the system's browser. */
+  inApp: boolean;
   setBusy(value: boolean): void;
   setError(value: AuthText): void;
   setNotice(value: AuthText): void;
@@ -61,7 +92,7 @@ export function useCompanySignIn(options: {
       options.setError(options.failure(caught));
       return;
     }
-    if (!options.otherServer) {
+    if (!options.inApp) {
       // Sign-in comes back to this page's server: the way back is a path
       // (organization/enterprise_saml_protocol.go validateSAMLRelayState),
       // and the place this screen shows is kept for it (reauthReturnPath.ts).
@@ -69,19 +100,10 @@ export function useCompanySignIn(options: {
       return;
     }
     options.setBusy(false);
-    options.setNotice(authWords("authGate:finishInBrowser"));
-    try {
-      const returned = await signInThroughApp(api.authSAMLStartURL(connectionId, "/"), "samlCompletion");
-      options.setNotice("");
-      if (!returned) return;
-      options.setBusy(true);
-      const result = await api.exchangeSAMLCompletion(returned.code, returned.verifier) as ProviderResult;
-      await options.finish(result, { saml: true, code: returned.code, verifier: returned.verifier });
-    } catch (caught) {
-      options.setNotice("");
-      options.setBusy(false);
-      options.setError(options.failure(caught));
-    }
+    await companySignInThroughApp(connectionId, {
+      setBusy: options.setBusy, setNotice: options.setNotice, finish: options.finish,
+      fail: (caught) => options.setError(options.failure(caught)),
+    });
   }
 
   return { email, setEmail, submit, takeOver, reason, setReason };

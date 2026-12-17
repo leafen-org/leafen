@@ -1,0 +1,424 @@
+diff --git a/locales/ja/common.tsv b/locales/ja/common.tsv
+index e1c5ef8..fe8f7ae 100644
+--- a/locales/ja/common.tsv
++++ b/locales/ja/common.tsv
+@@ -1287,3 +1287,68 @@ theme	Appearance	外観
+ @plural	{n} step|{n} steps	{n} ステップ
+ 	−Bin	−Bin
+ 	● Recording	● 記録中
++# Leafen: the shared review panel's words (craft-libs review, ids comments.*) and how long ago
++# (craft-libs i18n age.rs), which this catalog had no rows for.
++@id	comments.title	コメント {n}
++@plural	{n} reply|{n} replies	{n} 件の返信
++@id	comments.search	コメントを検索
++@id	comments.sortBy	並べ替え: {sort}
++@id	comments.sortPage	ページ
++@id	comments.sortAuthor	作成者
++@id	comments.sortDate	日付
++@id	comments.sortType	種類
++@id	comments.sortColor	色
++@id	comments.add	コメントを追加
++@id	comments.reply	返信を追加
++@id	comments.post	投稿
++@id	comments.save	保存
++@id	comments.cancel	キャンセル
++@id	comments.more	その他
++@id	comments.edit	編集
++@id	comments.setStatus	状態を設定
++@id	comments.delete	削除
++@id	comments.replyButton	返信
++@id	comments.resolve	解決
++@id	comments.reopen	再度開く
++@id	comments.resolved	解決済み
++@id	comments.copyText	テキストをコピー
++@id	comments.mark	チェックマークを付ける
++@id	comments.unmark	チェックマークを外す
++@id	comments.marked	マーク済み
++@id	comments.locked	ロック
++@id	comments.unknownAuthor	作成者不明
++@id	comments.page	ページ {label}
++@id	comments.slide	スライド {label}
++@id	comments.plainKind	コメント
++@id	comments.noColor	色なし
++@id	comments.noMatch	一致するコメントはありません。
++@id	comments.filter	コメントを絞り込む
++@id	comments.filterType	種類
++@id	comments.filterAuthor	作成者
++@id	comments.filterStatus	状態
++@id	comments.filterColor	色
++@id	comments.filterCheck	チェックマーク
++@id	comments.checked	チェック済み
++@id	comments.unchecked	未チェック
++@id	comments.showAll	すべてを表示
++@id	comments.pagesMenu	ページ
++@id	comments.collapseAll	すべてのページを折りたたむ
++@id	comments.expandAll	すべてのページを展開
++@id	comments.statusNone	なし
++@id	comments.accepted	承認済み
++@id	comments.rejected	却下済み
++@id	comments.cancelled	キャンセル済み
++@id	comments.completed	完了
++@id	comments.empty	コメントはまだありません。
++@id	comments.emptyHint	注釈ツールを選ぶか、上に入力してください。
++@id	comments.sortHeading	並べ替え
++@id	age.justNow	たった今
++@id	age.yesterday	昨日
++@id	age.nowShort	たった今
++@plural	{n} minute ago|{n} minutes ago	{n} 分前
++@plural	{n} hour ago|{n} hours ago	{n} 時間前
++@plural	{n} day ago|{n} days ago	{n} 日前
++@plural	{n} month ago|{n} months ago	{n} か月前
++@plural	{n} year ago|{n} years ago	{n} 年前
++@plural	{n} min ago|{n} min ago	{n} 分前
++@plural	{n} h ago|{n} h ago	{n} 時間前
+diff --git a/locales/ja/craft-launcher.tsv b/locales/ja/craft-launcher.tsv
+index 46ae257..c51a12b 100644
+--- a/locales/ja/craft-launcher.tsv
++++ b/locales/ja/craft-launcher.tsv
+@@ -286,9 +286,6 @@ wordcraft	Writing and document design	文書作成とデザイン
+ 	{name} {version}	{name} {version}
+ 	{name} {v} is available	{name} {v} が利用可能です
+ @plural	{n} app|{n} apps	{n} 個のアプリ
+-@plural	{n} day ago|{n} days ago	{n} 日前
+-@plural	{n} h ago|{n} h ago	{n} 時間前
+-@plural	{n} min ago|{n} min ago	{n} 分前
+ @msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} は既に存在し、ArtCraft Launcherでインストールされたものではありません
+ 	{path} already exists. Installing {name} will overwrite it.	{path} は既に存在します。{name} をインストールすると上書きされます。
+ 	{version} installed → {latest} released	{version} インストール済み → {latest} 公開
+diff --git a/locales/ja/pdfcraft.tsv b/locales/ja/pdfcraft.tsv
+index 92e349a..8230ffa 100644
+--- a/locales/ja/pdfcraft.tsv
++++ b/locales/ja/pdfcraft.tsv
+@@ -3788,7 +3788,6 @@ document scrollbar width	Wide	太い
+ 	{n} pages selected.	{n} ページ選択中。
+ 	{n} pages were scanned.	{n} ページをスキャンしました。
+ @plural	{n} page|{n} pages	{n} ページ
+-@plural	{n} reply|{n} replies	{n} 件の返信
+ 	{n} selected	{n} 個選択
+ 	{n} tags	{n} 個のタグ
+ 	{n} word(s) or phrase(s)	{n} 件の単語または語句
+diff --git a/locales/ja/wordcraft.tsv b/locales/ja/wordcraft.tsv
+index d6ee5c6..7c2b47f 100644
+--- a/locales/ja/wordcraft.tsv
++++ b/locales/ja/wordcraft.tsv
+@@ -2316,3 +2316,9 @@
+ @msg	a diagram holds at most {MAX_ITEMS} items	図解には最大 {MAX_ITEMS} 個の項目を含められます
+ @msg	unknown decorative text style `{id}`	不明な装飾文字のスタイル `{id}`
+ 	select a shape or decorative text first	先に図形または装飾文字を選択してください
++# Leafen: the status bar's missing-font button and its menu.
++@plural	{n} font not installed|{n} fonts not installed	未インストールのフォント {n} 個
++@plural	…and {n} more|…and {n} more	…ほか {n} 個
++	Shown in substitute fonts. Click for details.	代替フォントで表示されています。クリックすると詳細を表示します。
++	Missing fonts	見つからないフォント
++	Not installed — shown as	未インストール — 代わりに表示されるフォント
+diff --git a/locales/ko/common.tsv b/locales/ko/common.tsv
+index 17db6f9..372dc5e 100644
+--- a/locales/ko/common.tsv
++++ b/locales/ko/common.tsv
+@@ -1259,3 +1259,68 @@ theme	Appearance	외관
+ @plural	{n} step|{n} steps	단계 {n}개
+ 	−Bin	−Bin
+ 	● Recording	● 녹화 중
++# Leafen: the shared review panel's words (craft-libs review, ids comments.*) and how long ago
++# (craft-libs i18n age.rs), which this catalog had no rows for.
++@id	comments.title	댓글 {n}
++@plural	{n} reply|{n} replies	답글 {n}개
++@id	comments.search	댓글 검색
++@id	comments.sortBy	정렬 기준: {sort}
++@id	comments.sortPage	페이지
++@id	comments.sortAuthor	작성자
++@id	comments.sortDate	날짜
++@id	comments.sortType	유형
++@id	comments.sortColor	색
++@id	comments.add	댓글 추가
++@id	comments.reply	답글 추가
++@id	comments.post	게시
++@id	comments.save	저장
++@id	comments.cancel	취소
++@id	comments.more	더 보기
++@id	comments.edit	편집
++@id	comments.setStatus	상태 설정
++@id	comments.delete	삭제
++@id	comments.replyButton	답글
++@id	comments.resolve	해결
++@id	comments.reopen	다시 열기
++@id	comments.resolved	해결됨
++@id	comments.copyText	텍스트 복사
++@id	comments.mark	확인 표시
++@id	comments.unmark	확인 표시 지우기
++@id	comments.marked	확인 표시됨
++@id	comments.locked	잠김
++@id	comments.unknownAuthor	작성자 모름
++@id	comments.page	{label}페이지
++@id	comments.slide	슬라이드 {label}
++@id	comments.plainKind	댓글
++@id	comments.noColor	색 없음
++@id	comments.noMatch	맞는 댓글이 없습니다.
++@id	comments.filter	댓글 거르기
++@id	comments.filterType	유형
++@id	comments.filterAuthor	작성자
++@id	comments.filterStatus	상태
++@id	comments.filterColor	색
++@id	comments.filterCheck	확인 표시
++@id	comments.checked	확인 표시 있음
++@id	comments.unchecked	확인 표시 없음
++@id	comments.showAll	모두 보기
++@id	comments.pagesMenu	페이지
++@id	comments.collapseAll	모든 페이지 접기
++@id	comments.expandAll	모든 페이지 펼치기
++@id	comments.statusNone	없음
++@id	comments.accepted	받아들임
++@id	comments.rejected	거절함
++@id	comments.cancelled	취소됨
++@id	comments.completed	완료됨
++@id	comments.empty	아직 댓글이 없습니다.
++@id	comments.emptyHint	주석 도구를 고르거나 위에 입력하세요.
++@id	comments.sortHeading	정렬 기준
++@id	age.justNow	방금
++@id	age.yesterday	어제
++@id	age.nowShort	방금
++@plural	{n} minute ago|{n} minutes ago	{n}분 전
++@plural	{n} hour ago|{n} hours ago	{n}시간 전
++@plural	{n} day ago|{n} days ago	{n}일 전
++@plural	{n} month ago|{n} months ago	{n}개월 전
++@plural	{n} year ago|{n} years ago	{n}년 전
++@plural	{n} min ago|{n} min ago	{n}분 전
++@plural	{n} h ago|{n} h ago	{n}시간 전
+diff --git a/locales/ko/pdfcraft.tsv b/locales/ko/pdfcraft.tsv
+index 4fa55a3..96c4c49 100644
+--- a/locales/ko/pdfcraft.tsv
++++ b/locales/ko/pdfcraft.tsv
+@@ -3393,7 +3393,6 @@ calendar weekday	We	수
+ 	{n} pages were scanned.	{n} pages were scanned.
+ @plural	{n} page|{n} pages	{n}페이지
+ @plural	{n} pixel|{n} pixels	{n}픽셀
+-@plural	{n} reply|{n} replies	답글 {n}개
+ @plural	{n} result|{n} results	결과 {n}개
+ 	{n} selected	{n}개 선택됨
+ 	{n} tags	태그 {n}개
+diff --git a/locales/ko/wordcraft.tsv b/locales/ko/wordcraft.tsv
+index 47c42f4..543aed7 100644
+--- a/locales/ko/wordcraft.tsv
++++ b/locales/ko/wordcraft.tsv
+@@ -2597,3 +2597,9 @@ preview	Title	제목
+ @msg	a diagram holds at most {MAX_ITEMS} items	다이어그램에는 최대 {MAX_ITEMS}개의 항목을 넣을 수 있습니다
+ @msg	unknown decorative text style `{id}`	알 수 없는 장식 텍스트 스타일 `{id}`
+ 	select a shape or decorative text first	먼저 도형이나 장식 텍스트를 선택하세요
++# Leafen: the status bar's missing-font button and its menu.
++@plural	{n} font not installed|{n} fonts not installed	설치되지 않은 글꼴 {n}개
++@plural	…and {n} more|…and {n} more	…그 밖에 {n}개
++	Shown in substitute fonts. Click for details.	대신하는 글꼴로 보입니다. 누르면 자세히 봅니다.
++	Missing fonts	없는 글꼴
++	Not installed — shown as	설치되지 않음 — 대신 보이는 글꼴
+diff --git a/locales/zh-hans/common.tsv b/locales/zh-hans/common.tsv
+index 2045575..6437259 100644
+--- a/locales/zh-hans/common.tsv
++++ b/locales/zh-hans/common.tsv
+@@ -1284,3 +1284,68 @@
+ @plural	{n} step|{n} steps	{n} 个步骤
+ 	−Bin	删除资源
+ 	● Recording	● 录制中
++# Leafen: the shared review panel's words (craft-libs review, ids comments.*) and how long ago
++# (craft-libs i18n age.rs), which this catalog had no rows for.
++@id	comments.title	注释 {n}
++@plural	{n} reply|{n} replies	{n} 条回复
++@id	comments.search	搜索注释
++@id	comments.sortBy	排序方式：{sort}
++@id	comments.sortPage	页面
++@id	comments.sortAuthor	作者
++@id	comments.sortDate	日期
++@id	comments.sortType	类型
++@id	comments.sortColor	颜色
++@id	comments.add	添加注释
++@id	comments.reply	添加回复
++@id	comments.post	发布
++@id	comments.save	保存
++@id	comments.cancel	取消
++@id	comments.more	更多
++@id	comments.edit	编辑
++@id	comments.setStatus	设置状态
++@id	comments.delete	删除
++@id	comments.replyButton	回复
++@id	comments.resolve	解决
++@id	comments.reopen	重新打开
++@id	comments.resolved	已解决
++@id	comments.copyText	复制文本
++@id	comments.mark	打上对勾
++@id	comments.unmark	移除对勾
++@id	comments.marked	已标记
++@id	comments.locked	已锁定
++@id	comments.unknownAuthor	未知作者
++@id	comments.page	第 {label} 页
++@id	comments.slide	幻灯片 {label}
++@id	comments.plainKind	注释
++@id	comments.noColor	无颜色
++@id	comments.noMatch	没有匹配的注释。
++@id	comments.filter	筛选注释
++@id	comments.filterType	类型
++@id	comments.filterAuthor	作者
++@id	comments.filterStatus	状态
++@id	comments.filterColor	颜色
++@id	comments.filterCheck	对勾
++@id	comments.checked	已勾选
++@id	comments.unchecked	未勾选
++@id	comments.showAll	全部显示
++@id	comments.pagesMenu	页面
++@id	comments.collapseAll	折叠所有页面
++@id	comments.expandAll	展开所有页面
++@id	comments.statusNone	无
++@id	comments.accepted	已接受
++@id	comments.rejected	已拒绝
++@id	comments.cancelled	已取消
++@id	comments.completed	已完成
++@id	comments.empty	还没有注释。
++@id	comments.emptyHint	选择一个注释工具，或在上方输入。
++@id	comments.sortHeading	排序方式
++@id	age.justNow	刚刚
++@id	age.yesterday	昨天
++@id	age.nowShort	刚刚
++@plural	{n} minute ago|{n} minutes ago	{n} 分钟前
++@plural	{n} hour ago|{n} hours ago	{n} 小时前
++@plural	{n} day ago|{n} days ago	{n} 天前
++@plural	{n} month ago|{n} months ago	{n} 个月前
++@plural	{n} year ago|{n} years ago	{n} 年前
++@plural	{n} min ago|{n} min ago	{n} 分钟前
++@plural	{n} h ago|{n} h ago	{n} 小时前
+diff --git a/locales/zh-hans/craft-launcher.tsv b/locales/zh-hans/craft-launcher.tsv
+index 05624c1..ca7908f 100644
+--- a/locales/zh-hans/craft-launcher.tsv
++++ b/locales/zh-hans/craft-launcher.tsv
+@@ -279,9 +279,6 @@ wordcraft	Writing and document design	写作与文档设计
+ 	{name} {version}	{name} {version}
+ 	{name} {v} is available	{name} {v} 已可更新
+ @plural	{n} app|{n} apps	{n} 个应用
+-@plural	{n} day ago|{n} days ago	{n} 天前
+-@plural	{n} h ago|{n} h ago	{n} 小时前
+-@plural	{n} min ago|{n} min ago	{n} 分钟前
+ @msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} 已存在，且并非由 ArtCraft Launcher 安装
+ 	{path} already exists. Installing {name} will overwrite it.	{path} 已存在。安装 {name} 将覆盖它。
+ 	{version} installed → {latest} released	已安装 {version} → 最新 {latest}
+diff --git a/locales/zh-hans/pdfcraft.tsv b/locales/zh-hans/pdfcraft.tsv
+index c81702b..bfec5ff 100644
+--- a/locales/zh-hans/pdfcraft.tsv
++++ b/locales/zh-hans/pdfcraft.tsv
+@@ -3759,7 +3759,6 @@ document scrollbar width	Wide	宽
+ 	{n} pages selected.	已选择 {n} 页。
+ 	{n} pages were scanned.	已扫描 {n} 页。
+ @plural	{n} page|{n} pages	{n} 页
+-@plural	{n} reply|{n} replies	{n} 条回复
+ 	{n} selected	已选择 {n} 个
+ 	{n} tags	{n} 个标签
+ 	{n} word(s) or phrase(s)	{n} 个单词或短语
+diff --git a/locales/zh-hans/wordcraft.tsv b/locales/zh-hans/wordcraft.tsv
+index 4ec917c..4b0de71 100644
+--- a/locales/zh-hans/wordcraft.tsv
++++ b/locales/zh-hans/wordcraft.tsv
+@@ -2282,3 +2282,9 @@
+ @msg	a diagram holds at most {MAX_ITEMS} items	一个图示最多包含 {MAX_ITEMS} 个项目
+ @msg	unknown decorative text style `{id}`	未知的装饰文字样式 `{id}`
+ 	select a shape or decorative text first	请先选择一个形状或装饰文字
++# Leafen: the status bar's missing-font button and its menu.
++@plural	{n} font not installed|{n} fonts not installed	{n} 个字体未安装
++@plural	…and {n} more|…and {n} more	…还有 {n} 个
++	Shown in substitute fonts. Click for details.	以替代字体显示。单击查看详细信息。
++	Missing fonts	缺失的字体
++	Not installed — shown as	未安装 — 显示为
+diff --git a/locales/zh-hant/common.tsv b/locales/zh-hant/common.tsv
+index a8cd7b7..f136db5 100644
+--- a/locales/zh-hant/common.tsv
++++ b/locales/zh-hant/common.tsv
+@@ -1206,3 +1206,68 @@
+ @plural	{n} step|{n} steps	{n} 個步驟
+ 	−Bin	移除二進位
+ 	● Recording	● 錄製中
++# Leafen: the shared review panel's words (craft-libs review, ids comments.*) and how long ago
++# (craft-libs i18n age.rs), which this catalog had no rows for.
++@id	comments.title	註解 {n}
++@plural	{n} reply|{n} replies	{n} 則回覆
++@id	comments.search	搜尋註解
++@id	comments.sortBy	排序方式：{sort}
++@id	comments.sortPage	頁面
++@id	comments.sortAuthor	作者
++@id	comments.sortDate	日期
++@id	comments.sortType	類型
++@id	comments.sortColor	色彩
++@id	comments.add	新增註解
++@id	comments.reply	新增回覆
++@id	comments.post	張貼
++@id	comments.save	儲存
++@id	comments.cancel	取消
++@id	comments.more	更多
++@id	comments.edit	編輯
++@id	comments.setStatus	設定狀態
++@id	comments.delete	刪除
++@id	comments.replyButton	回覆
++@id	comments.resolve	解決
++@id	comments.reopen	重新開啟
++@id	comments.resolved	已解決
++@id	comments.copyText	複製文字
++@id	comments.mark	加上勾選記號
++@id	comments.unmark	移除勾選記號
++@id	comments.marked	已標記
++@id	comments.locked	已鎖定
++@id	comments.unknownAuthor	不明作者
++@id	comments.page	第 {label} 頁
++@id	comments.slide	投影片 {label}
++@id	comments.plainKind	註解
++@id	comments.noColor	無色彩
++@id	comments.noMatch	沒有符合的註解。
++@id	comments.filter	篩選註解
++@id	comments.filterType	類型
++@id	comments.filterAuthor	作者
++@id	comments.filterStatus	狀態
++@id	comments.filterColor	色彩
++@id	comments.filterCheck	勾選記號
++@id	comments.checked	已勾選
++@id	comments.unchecked	未勾選
++@id	comments.showAll	全部顯示
++@id	comments.pagesMenu	頁面
++@id	comments.collapseAll	摺疊所有頁面
++@id	comments.expandAll	展開所有頁面
++@id	comments.statusNone	無
++@id	comments.accepted	已接受
++@id	comments.rejected	已拒絕
++@id	comments.cancelled	已取消
++@id	comments.completed	已完成
++@id	comments.empty	尚無註解。
++@id	comments.emptyHint	選擇註解工具，或在上方輸入。
++@id	comments.sortHeading	排序方式
++@id	age.justNow	剛剛
++@id	age.yesterday	昨天
++@id	age.nowShort	剛剛
++@plural	{n} minute ago|{n} minutes ago	{n} 分鐘前
++@plural	{n} hour ago|{n} hours ago	{n} 小時前
++@plural	{n} day ago|{n} days ago	{n} 天前
++@plural	{n} month ago|{n} months ago	{n} 個月前
++@plural	{n} year ago|{n} years ago	{n} 年前
++@plural	{n} min ago|{n} min ago	{n} 分鐘前
++@plural	{n} h ago|{n} h ago	{n} 小時前
+diff --git a/locales/zh-hant/pdfcraft.tsv b/locales/zh-hant/pdfcraft.tsv
+index 1e87cc1..f07b999 100644
+--- a/locales/zh-hant/pdfcraft.tsv
++++ b/locales/zh-hant/pdfcraft.tsv
+@@ -3689,7 +3689,6 @@ document scrollbar width	Wide	寬
+ 	{n} pages selected.	已選擇 {n} 頁。
+ 	{n} pages were scanned.	{n} pages were scanned.
+ @plural	{n} page|{n} pages	{n} 頁
+-@plural	{n} reply|{n} replies	{n} 則回覆
+ 	{n} selected	已選取 {n} 個
+ 	{n} tags	{n} 個標籤
+ 	{n} word(s) or phrase(s)	{n} 個單字或片語
+diff --git a/locales/zh-hant/wordcraft.tsv b/locales/zh-hant/wordcraft.tsv
+index 90e53fc..0de035e 100644
+--- a/locales/zh-hant/wordcraft.tsv
++++ b/locales/zh-hant/wordcraft.tsv
+@@ -2275,3 +2275,9 @@
+ @msg	a diagram holds at most {MAX_ITEMS} items	一個圖示最多包含 {MAX_ITEMS} 個項目
+ @msg	unknown decorative text style `{id}`	未知的裝飾文字樣式 `{id}`
+ 	select a shape or decorative text first	請先選取一個圖案或裝飾文字
++# Leafen: the status bar's missing-font button and its menu.
++@plural	{n} font not installed|{n} fonts not installed	{n} 個字型未安裝
++@plural	…and {n} more|…and {n} more	…還有 {n} 個
++	Shown in substitute fonts. Click for details.	以替代字型顯示。按一下查看詳細資訊。
++	Missing fonts	遺失的字型
++	Not installed — shown as	未安裝 — 顯示為

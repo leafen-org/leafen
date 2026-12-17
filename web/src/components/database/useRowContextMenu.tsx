@@ -84,8 +84,9 @@ export type RowContextMenuOptions = {
   onCopyLink: (rowId: string) => Promise<void>;
   /** Copies several rows' links at once, a line each. */
   onCopyLinks?: (rowIds: readonly string[]) => Promise<void>;
-  /** What acts on a row's page: none where rows are no pages (databasePagelessRows.ts). */
-  onDuplicate?: (rowId: string) => Promise<void>;
+  /** What acts on a row's page: none where rows are no pages (databasePagelessRows.ts). `opens`: asked by its open page's
+   * "…", which goes to its copy; by its row or card, the reader stays. */
+  onDuplicate?: (rowId: string, opens: boolean) => Promise<void>;
   onFavorite?: (rowId: string, favorite: boolean) => Promise<void>;
   onMove?: (rowId: string, target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
   onPreviewMove?: (rowId: string, target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
@@ -165,8 +166,6 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     returnTo?: HTMLElement | null,
     duplicate?: () => void,
   ) => {
-    // Someone who can only comment or read has no row menu.
-    if (options.readOnly) return;
     // ⌘/ over a chosen row gives the focus back to the row's own control it was on — the box a press ticked;
     // else the row's (chosenItemFocus.ts).
     const focused = focusedOpener();
@@ -183,6 +182,7 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
 
   const openRowContextMenuFromElement = useCallback((rowId: string, returnTo?: HTMLElement | null, duplicate?: () => void) => {
     const target = returnTo ?? focusedOpener();
+    if (options.readOnly && !readerMenuFrom(target, "button")) return;
     const rect = target?.getBoundingClientRect();
     const under = rowMenuOpenedByKey() && target ? underItem(target) : null;
     openRowContextMenuAt(
@@ -193,7 +193,7 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
       target,
       duplicate,
     );
-  }, [openRowContextMenuAt]);
+  }, [openRowContextMenuAt, options.readOnly]);
 
   const openRowPageActions = useCallback((
     rowId: string, trigger: HTMLElement, extras: RowPageMenuExtras, lock?: DatabaseRowPageLockControl,
@@ -205,7 +205,8 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
 
   const openRowContextMenu = useCallback((rowId: string, event: MouseEvent<HTMLElement>, duplicate?: () => void) => {
     // The browser's own menu stays for someone with no row menu, and for a long press on words being written.
-    if (options.readOnly || longPressKeptForWords(event)) return;
+    if ((options.readOnly && !(readerMenuFrom(event.currentTarget, "right") && options.viewRow?.(rowId)?.editableForMe))
+      || longPressKeptForWords(event)) return;
     event.preventDefault();
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
@@ -216,7 +217,7 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
       event.currentTarget,
       duplicate,
     );
-  }, [openRowContextMenuAt, options.readOnly]);
+  }, [openRowContextMenuAt, options]);
 
   const analytics = options.analytics;
   // The page's path, as its bar's once the server named it (pagePathPieces.ts), with its source.
@@ -280,4 +281,14 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
       store.set({ menu: null, byRow: { kind: "comment", rowId, element: row, anchor } });
     } : undefined,
   };
+}
+
+/**
+ * Where one who only reads a view's rows opens a row's menu, the lines they
+ * may use (RowContextMenuSurface): a card's "⋯" (`button`), on any of its
+ * rows; a right press (`right`) on a table's row, only one shared with them to
+ * edit on its own. No other press or key opens one for them.
+ */
+function readerMenuFrom(element: HTMLElement | null | undefined, press: "button" | "right") {
+  return Boolean(element?.closest(press === "button" ? "[data-row-card-tools]" : "[data-table-row-id]"));
 }

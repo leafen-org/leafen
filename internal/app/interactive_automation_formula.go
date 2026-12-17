@@ -58,7 +58,7 @@ func normalizeInteractiveAutomationFormula(value *interactiveAutomationValueExpr
 	if _, err := parseDatabaseFormula(value.Expression); err != nil {
 		var syntax databaseFormulaSyntaxError
 		if errors.As(err, &syntax) {
-			return automationRefused("expression doesn't read as a formula: %s", strings.TrimSuffix(syntax.description, "."))
+			return automationFormulaRefused(err)
 		}
 		return automationRefused("expression doesn't read as a formula")
 	}
@@ -109,13 +109,13 @@ func (formulas *interactiveAutomationFormulas) load() error {
 	}
 	row, found := rows[formulas.source.TriggerRowID]
 	if !found {
-		formulas.err = errInteractiveAutomationNotFound
+		formulas.err = errAutomationTriggerPageGone
 		return formulas.err
 	}
 	if formulas.source.TriggerSnapshotJSON != "" {
 		snapshot := map[string]graphRowValue{}
 		if json.Unmarshal([]byte(formulas.source.TriggerSnapshotJSON), &snapshot) != nil {
-			formulas.err = errInteractiveAutomationInvalid
+			formulas.err = errAutomationTriggerValues
 			return formulas.err
 		}
 		// An absent value at the event is absent, even if it was set later.
@@ -161,7 +161,7 @@ func (formulas *interactiveAutomationFormulas) evaluateValue(
 	expression string, variables map[string]json.RawMessage,
 ) (any, error) {
 	if formulas == nil {
-		return nil, errInteractiveAutomationUnsupported
+		return nil, automationUnsupported("the run works out no formula")
 	}
 	if err := formulas.load(); err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func (formulas *interactiveAutomationFormulas) evaluateValue(
 	environment.related = formulas.addedPageField(environment.related, scope[interactiveAutomationFormulaExecutionActorName])
 	result, err := evaluateDatabaseFormulaInScope(expression, environment, scope)
 	if err != nil {
-		return nil, errInteractiveAutomationInvalid
+		return nil, automationFormulaRefused(err)
 	}
 	return result, nil
 }

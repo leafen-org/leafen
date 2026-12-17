@@ -1,0 +1,7 @@
+{
+  "title": "Noe gikk galt.",
+  "detail": "Prøv på nytt. Hvis problemet vedvarer, rapporter det med referansen nedenfor.",
+  "reference": "Feilreferanse: {{reference}}",
+  "retry": "Prøv på nytt",
+  "report": "Rapporter problem"
+}

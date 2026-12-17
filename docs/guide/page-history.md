@@ -75,7 +75,8 @@ whether it is on the page.
 
 Changes made through a connection — an agent, an app or an API key — are
 marked in the history with the connection's name, such as "Alex Example
-via Claude Code". **Undo** that connection's changes from this point on reverses only
+via Claude Code"; a file saved in the office's editors is marked with the
+office, "Alex Example via Office". **Undo** that connection's changes from this point on reverses only
 what came through it; changes others made afterwards stay.
 
 ## Names, limits and defaults

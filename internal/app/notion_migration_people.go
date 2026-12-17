@@ -1,13 +1,10 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"slices"
 	"strings"
-	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -254,31 +251,4 @@ func notionMigrationInviteEmails(scan notionMigrationScanStore, people []notionM
 		return nil
 	})
 	return emails, err
-}
-
-// inviteNotionMigrationPeople invites to the workspace each person the plan
-// invites — approving the plan is the invite's press, as choosing someone in
-// a share invites them — and has their values name them as an invitee, who
-// becomes their account once it proves the address
-// (people_value_invitee_runner.go).
-func inviteNotionMigrationPeople(app core.App, job storedJob, mappings map[string]string) error {
-	for source, target := range mappings {
-		email, invite := strings.CutPrefix(target, notionMigrationInvitePrefix)
-		if !invite {
-			continue
-		}
-		var organizationID string
-		if err := app.DB().NewQuery(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": job.WorkspaceID}).Row(&organizationID); err != nil {
-			return err
-		}
-		if _, err := inviteWorkspaceMember(context.Background(), app, job.WorkspaceID, organizationID, job.Owner, email, time.Now()); err != nil {
-			return err
-		}
-		if err := registerOfferedPeopleValueInvitees(app, job.WorkspaceID, job.Owner, []string{email}); err != nil {
-			return err
-		}
-		mappings[source] = peopleValueInviteeID(job.WorkspaceID, email)
-	}
-	return nil
 }

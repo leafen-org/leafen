@@ -1,28 +1,40 @@
 {
   "region": "Så här klistrar du in texten i din agent",
-  "scenes": [
+  "steps": [
     {
       "title": "Kopiera texten",
-      "caption": "I Leafen kopierar ”Kopiera text” en text med en engångskod för anslutning."
+      "caption": "”Kopiera text” kopierar det du ska säga till din agent. Du behöver inte läsa det."
     },
     {
-      "title": "Klistra in i din agent",
-      "caption": "Du klistrar in det i en agent som Claude Code eller Codex och trycker på Enter."
+      "title": "Klistra in i chatten",
+      "caption": "Du klistrar in det i chatten med en AI-agent som arbetar på din dator och skickar det."
     },
     {
-      "title": "Tillåt körning",
-      "caption": "Agenten lägger till Leafen själv. När den frågar om den får köra ett kommando väljer du ”Yes”."
+      "title": "Tillåt det",
+      "caption": "När agenten frågar om den får, tillåter du det. Vissa appar säger ”Ja” där."
     },
     {
       "title": "Ansluten",
-      "caption": "När Leafen visar agentens namn är den ansluten."
+      "caption": "När Leafen säger ”Ansluten” med din agents namn är du klar."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Jag ansluter till Leafen. Först byter jag engångskoden mot en nyckel.",
-    "agentDone": "Ansluten till Leafen. Hur vill du börja: flytta hit din Notion-arbetsyta eller börja från en tom arbetsyta?",
-    "agentDoneConnected": "Ansluten till Leafen. Nu kan du använda den i den här konversationen."
+    "agentName": "Min AI-agent",
+    "agentGreeting": "Vad kan jag hjälpa till med?",
+    "writeHint": "Skriv ett meddelande",
+    "paste": "Klistra in",
+    "pasted": "Anslut dig själv till mitt Leafen.",
+    "agentBegins": "Jag ansluter till Leafen.",
+    "agentAsks": "Får jag lägga till Leafen?",
+    "allow": "Tillåt",
+    "allowed": "Tillåten",
+    "agentConnected": "Ansluten till Leafen."
   },
-  "shows": "Så här ansluts den när du klistrar in texten i en agent"
+  "shows": "Så här ansluts den när du klistrar in texten i en agent",
+  "tried": "Provat med Claude-appen (fliken Code), Claude Code och Codex.",
+  "chatOnly": {
+    "otherWays": "En app som bara chattar kan inte ansluta sig själv: anslut den under <way>”{{ways}}”</way>.",
+    "publicAddress": "En app som bara chattar kan inte ansluta sig själv: den behöver en <way>offentlig adress</way> först."
+  }
 }

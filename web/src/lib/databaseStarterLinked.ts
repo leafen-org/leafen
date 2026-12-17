@@ -2,6 +2,7 @@ import type { GraphView, GraphViewType } from "@/contentGraph";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { linkedViewDefaults, newViewDefaults } from "@/components/database/viewLayoutDefaults";
 import { fullPageDatabaseAtAddress } from "@/lib/inlineDatabaseAddress";
+import { pagesPagePath } from "./pagesAddressSpace.mjs";
 
 // The linked starter's order. Form is a source-owned view and the linked
 // page follows the existing form policy.
@@ -46,7 +47,7 @@ const making = new Map<string, { path: string } | "left">();
 function shownPath() {
   if (typeof window === "undefined") return "";
   const { pathname } = window.location, page = fullPageDatabaseAtAddress(pathname);
-  return page ? `/p/${encodeURIComponent(page)}` : pathname;
+  return page ? pagesPagePath(encodeURIComponent(page)) : pathname;
 }
 
 /** Notes a linked view made or shown asking for its view, on the page shown now. */

@@ -164,8 +164,9 @@
   "appEditor": {
     "label": "បង្ហាញដោយ",
     "leafen": "របស់ Leafen",
-    "mark": "កម្មវិធី · {{app}}",
-    "unavailable": "កម្មវិធីដែលអ្នកមិនអាចប្រើនៅទីនេះ"
+    "mark": "ប្លាក់អ៊ីនទំព័រ · {{app}}",
+    "platformMark": "កម្មវិធី · {{app}}",
+    "unavailable": "កម្មវិធីកែសម្រួលដែលអ្នកមិនអាចប្រើនៅទីនេះបាន"
   },
   "editRowTitle": "កែចំណងជើងរបស់ {{title}}",
   "editTitle": "កែសម្រួល",

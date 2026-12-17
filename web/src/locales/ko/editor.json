@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "데이터베이스를 생성하지 못했습니다",
   "pasteRefused": "복사한 내용이 너무 크거나 중첩이 깊거나 지원하지 않는 형식이라 붙여넣지 않았습니다. 더 작은 부분을 복사해 다시 시도해 주세요.",
+  "pasteTooLarge": "한 번에 붙여넣을 수 있는 {{lines}}줄을 넘어 붙여넣지 않았습니다. 나눠서 붙여넣거나 파일로 가져오세요.",
+  "pasteLimits": "한도 보기",
   "starter": {
     "getStarted": "시작하기",
     "region": "페이지 시작",

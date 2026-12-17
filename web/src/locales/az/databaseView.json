@@ -45,7 +45,7 @@
     "send_email": "E-poçt göndər",
     "send_webhook": "Webhook göndər",
     "send_slack": "Slack bildirişi göndər…",
-    "run_app_action": "Tətbiq əməliyyatı işə sal"
+    "run_app_action": "Plaqin əməliyyatı işlədin"
   },
   "actionHeadings": {
     "open": "{{target}} aç",
@@ -150,7 +150,7 @@
     "send_email": "e-poçt göndər",
     "send_webhook": "webhook göndər",
     "send_slack": "Slack mesajı göndər",
-    "run_app_action": "tətbiq əməliyyatını icra et",
+    "run_app_action": "plaqin əməliyyatı işlədir",
     "editThisPage": "Bu səhifəni redaktə et",
     "archivePages": "Səhifələri arxivləşdir",
     "setPageIcon": "səhifə ikonunu redaktə et"
@@ -165,6 +165,10 @@
     "webhooks_off": "Avtomatlaşdırmaların webhook-ları bu iş sahəsinin parametrlərində söndürülüb. Onları aktivləşdirin, sonra bunu yenidən aktivləşdirin.",
     "email_off": "Bu server hələ e-poçt göndərmir. Administrator Server idarəetməsi → E-poçt çatdırılması bölməsində poçtu qurmalı və ya e-poçt addımını çıxarmalıdır; sonra bunu yenidən aktivləşdirin.",
     "unknown": "Xətadan sonra dayanıb. Yoxlamaq üçün onu açın, sonra yenidən aktivləşdirin."
+  },
+  "automationPausedReasonAt": {
+    "action": "{{number}} nömrəli əməliyyat işləyə bilmir. Onu düzəldin, sonra avtomatlaşdırmanı yenidən aktivləşdirin.",
+    "delivery": "{{number}} nömrəli əməliyyatın bildirişi, e-poçtu və ya webhook-u bir neçə cəhddən sonra göndərilə bilmədi. Göndəriləcəyi yeri yoxlayın, sonra avtomatlaşdırmanı yenidən aktivləşdirin."
   },
   "automationSaveFailed": "Avtomatlaşdırma saxlanıla bilmədi",
   "automationTrigger": "Tətikləyici",
@@ -915,9 +919,9 @@
   "recipientMe": "Mən",
   "removeRecipient": "{{name}} sil",
   "recipientsClear": "Hamını sil",
-  "appForAction": "{{number}} nömrəli əməliyyat üçün tətbiq",
-  "appActionForAction": "{{number}} nömrəli əməliyyat üçün tətbiq əməliyyatı",
-  "chooseApp": "Tətbiq seç",
+  "appForAction": "{{number}} əməliyyatı üçün plaqin",
+  "appActionForAction": "{{number}} əməliyyatı üçün plaqin əməliyyatı",
+  "chooseApp": "Plaqin seçin",
   "appActionExternal": "Bu əməliyyat Leafen xaricindəki şeylərə təsir edə bilər, məsələn, e-poçt göndərməyə.",
   "noCardPreview": "Yoxdur",
   "clearSelection": "Seçimi təmizlə",
@@ -1173,7 +1177,7 @@
     "open_url": "URL aç",
     "send_slack": "Slack bildirişi göndər…",
     "define_variables": "Dəyişənləri təyin et",
-    "run_app_action": "Tətbiq əməliyyatını işə sal"
+    "run_app_action": "Plaqin əməliyyatı işlədin"
   },
   "editPropertySentence": "{{property}} xüsusiyyətini {{value}} olaraq təyin et",
   "editPropertyClearSentence": "{{property}} xüsusiyyətini təmizlə",

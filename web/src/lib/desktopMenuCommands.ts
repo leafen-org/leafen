@@ -1,24 +1,28 @@
 import { afterHeldTyping } from "./heldTypingPlayback";
-import { PACKAGED_ORIGINS } from "./packagedOrigins";
+import { isComputerApp } from "./packagedOrigins";
 
 // What the desktop app asks of its windows' pages: its preferences
 // ("환경설정…", ⌘, — desktop/app_menu_bar_darwin.go, the Windows tray) over
-// the window's start screen, and the command search's window
-// (desktop/command_search_desktop.go) its search. Each names the window it
-// is for, so only that one answers when the app has more than one.
+// the window's start screen, in the pages' settings over the pages; from the
+// Mac's menu bar the pages' sidebar ("사이드바 표시/숨기기") and the page's
+// export window ("인쇄", desktop/app_menu_page_darwin.go); and the command
+// search's window (desktop/command_search_desktop.go) its search. Each names
+// the window it is for, so only that one answers when the app has more than
+// one.
 const DESKTOP_MENU_EVENTS = {
   openSettings: "leafen:open-settings",
+  toggleSidebar: "leafen:toggle-sidebar",
+  exportPage: "leafen:export-page",
   openSearch: "leafen:open-search",
 } as const;
 
 export type DesktopMenuCommand = keyof typeof DESKTOP_MENU_EVENTS;
 
 /** Whether this window is the desktop app's own page on a computer, not a
- * browser's or a phone's (packagedClient.ts asks the same of the origin;
- * this file stays light for keyboardShortcuts.ts). */
+ * browser's or a phone's (packagedOrigins.ts, light as this file stays for
+ * keyboardShortcuts.ts). */
 export function packagedComputer(): boolean {
-  return typeof window !== "undefined" && PACKAGED_ORIGINS.includes(window.location.origin)
-    && !/Android|iPhone|iPad/u.test(navigator.userAgent);
+  return isComputerApp();
 }
 
 /** Whether this window is the Mac app's, under its menu bar. */
@@ -29,6 +33,11 @@ export function hasDesktopMenuBar(): boolean {
 /** Whether this window is the Windows app's, which has no menu bar. */
 export function packagedWindows(): boolean {
   return packagedComputer() && /Windows/u.test(navigator.userAgent);
+}
+
+/** Whether this window saves a PDF export straight to a file, with no print window: the Mac app's (desktopPdfFile.ts). */
+export function savesPdfFile(): boolean {
+  return hasDesktopMenuBar();
 }
 
 /** How long an ask for the window's name is waited on: the app answers in a moment, or a lost ask never. */

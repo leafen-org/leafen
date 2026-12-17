@@ -59,6 +59,8 @@ type mcpWorkspaceListInput struct{}
 
 type mcpWorkspaceListOutput struct {
 	Workspaces []mcpWorkspaceListItem `json:"workspaces"`
+	// The workspaces it was given that its calls don't reach, with why (mcp_client_unapproved.go).
+	NotReached []mcpNotReachedWorkspace `json:"not_reached,omitempty" jsonschema:"Workspaces this connection was given that its calls don't reach now, each with why; not in workspaces"`
 	// How a call that needs a workspace finds one (mcpWorkspaceNeeded).
 	Note string `json:"note"`
 }
@@ -90,13 +92,15 @@ func registerMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) 
 			if err != nil {
 				return nil, mcpWorkspaceListOutput{}, failedBecause(errMCPToolFailed, err)
 			}
-			return nil, mcpWorkspaceListOutput{Workspaces: workspaces, Note: mcpWorkspaceListNote}, nil
+			return nil, mcpWorkspaceListOutput{Workspaces: workspaces, NotReached: authority.notReachedWorkspaces(), Note: mcpWorkspaceListNote}, nil
 		})
 	}
 
 	if surface == mcpToolSurfaceNative {
 		registerMCPOperationTools(server, app, readOnly)
 		registerMCPAppTools(server, app)
+		// The services' own tools, beside Leafen's (service_agent_tools.go).
+		server.AddReceivingMiddleware(serviceAgentToolsMiddleware(app))
 		registerMCPWorkdayTool(server, app, readOnly)
 		registerMCPServiceTools(server, app, readOnly)
 		registerMCPRemoteAccessTool(server, app)
@@ -149,7 +153,7 @@ func registerMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) 
 	registerMCPAsyncTaskTool(server, app, readOnly)
 	registerMCPSetupGuideTools(server, app, readOnly, surface)
 	registerMCPNotionTrashTools(server, app)
-	registerApprovedUnsupportedNotionMCPTools(server)
+	registerApprovedUnsupportedNotionMCPTools(server, app, surface)
 	registerUnsupportedNotionMeetingNotesMCPTool(server)
 	if surface == mcpToolSurfaceStrict {
 		// Leafen's own tools called here say where they are (mcp_strict_entrance.go).

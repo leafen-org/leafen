@@ -1,0 +1,77 @@
+// A deck's slideshow for one who only reads it, as the original's viewer
+// plays one: a slide at a time over the whole screen, drawn by what draws the
+// deck read (the light view's pptx-renderer), with no editor to wait for —
+// from the first slide, or the one in view. The arrows, Space, Enter, Page
+// Down and a press go on; the arrows back, Page Up and Backspace go back; Home
+// and End to the first and the last; Escape, or leaving full screen, ends it
+// where the deck was.
+import { vendor } from "./read";
+import "./reading-show.css";
+
+type Viewer = { goToSlide: (index: number) => Promise<void>; slideCount: number; currentSlideIndex: number; presentation?: { width: number; height: number } };
+type Renderer = { PptxViewer: { open: (data: Uint8Array, container: HTMLElement, options: object) => Promise<Viewer> }; RECOMMENDED_ZIP_LIMITS: unknown };
+
+/** The slide most in view of the deck read, from 0. */
+export function slideShown(): number {
+  const read = document.querySelector<HTMLElement>(".office-stage > main.pptx:not([hidden])");
+  const middle = read ? read.getBoundingClientRect().top + read.clientHeight / 2 : 0;
+  const centre = (slide: HTMLElement) => slide.getBoundingClientRect().top + slide.offsetHeight / 2;
+  const slides = [...(read?.querySelectorAll<HTMLElement>("[data-slide-index]") ?? [])];
+  const nearest = slides.sort((one, other) => Math.abs(centre(one) - middle) - Math.abs(centre(other) - middle))[0];
+  return Number(nearest?.dataset.slideIndex ?? 0);
+}
+
+/** The keys that go on and back, as the original's slideshow takes them. */
+const onward = new Set(["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"]);
+const backward = new Set(["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"]);
+
+/** Plays the deck in `bytes` from slide `from`; begun in the press itself, as full screen asks. */
+export function playDeck(base: string, bytes: Uint8Array, from: number): void {
+  if (document.querySelector(".reading-show")) return;
+  const show = Object.assign(document.createElement("div"), { className: "reading-show", tabIndex: -1 });
+  show.setAttribute("role", "region");
+  const stage = Object.assign(document.createElement("div"), { className: "reading-show-stage" });
+  show.append(stage);
+  document.body.append(show);
+  const before = document.activeElement as HTMLElement | null;
+  let viewer: Viewer | null = null;
+  let at = from;
+  const end = () => {
+    document.removeEventListener("fullscreenchange", left);
+    show.remove();
+    if (document.fullscreenElement === show) void document.exitFullscreen().catch(() => undefined);
+    before?.focus({ preventScroll: true });
+  };
+  const left = () => document.fullscreenElement !== show && end();
+  const go = (to: number) => {
+    if (!viewer) return;
+    at = Math.max(0, Math.min(viewer.slideCount - 1, to));
+    if (at !== viewer.currentSlideIndex) void viewer.goToSlide(at);
+  };
+  show.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "Escape") end();
+    else if (onward.has(event.key)) go(at + 1);
+    else if (backward.has(event.key)) go(at - 1);
+    else if (event.key === "Home") go(0);
+    else if (event.key === "End") go(Number.MAX_SAFE_INTEGER);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  show.addEventListener("click", () => go(at + 1));
+  show.addEventListener("contextmenu", (event) => event.preventDefault());
+  show.focus({ preventScroll: true });
+  void show.requestFullscreen?.().then(() => document.addEventListener("fullscreenchange", left), () => undefined);
+  void (async () => {
+    const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = (await import(/* @vite-ignore */ vendor(base, "pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js"))) as Renderer;
+    if (!show.isConnected) return;
+    viewer = await PptxViewer.open(bytes, stage, { zipLimits: RECOMMENDED_ZIP_LIMITS, renderMode: "slide", fitMode: "contain", pdfjs: false });
+    if (!show.isConnected) return;
+    // The drawer fits a slide to the width it has: the width a slide of its shape fills the screen's height with, or the screen's.
+    const { width = 16, height = 9 } = viewer.presentation ?? {};
+    stage.style.setProperty("--slide-aspect", String(width / height));
+    at = -1;
+    go(from);
+  })().catch(end);
+}

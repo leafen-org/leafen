@@ -93,6 +93,24 @@ func pageWordsOfRoom(pageID string, document *crdt.Doc) ([]byte, pageWordsMoment
 	return crdt.EncodeStateAsUpdateV1(document, nil), room.pageWordsMoment
 }
 
+// letGoOfPageWordsUncommitted lets go of the mark of a change whose text was
+// coming into the page's room, as another change takes its cursor: it was
+// never committed, a defect having ended its transaction, which calls nothing
+// at its end. Left, every read of the page as it opens was made three times,
+// until the next change of its text.
+func letGoOfPageWordsUncommitted(pageID string, cursor int) {
+	found, ok := pageWordsRoomMoments.Load(pageID)
+	if !ok {
+		return
+	}
+	room := found.(*pageWordsRoomMoment)
+	room.mu.Lock()
+	defer room.mu.Unlock()
+	if room.coming >= cursor {
+		room.coming = 0
+	}
+}
+
 // publishGraphWordsAfterCommit brings the text a block change carried into
 // the page's open room once the change, at cursor, is committed, after the
 // text the server changed with it (serverText) the change published before.

@@ -152,6 +152,8 @@ function mapDefinition(
     status: wire.status,
     revision: wire.revision,
     ...(wire.pausedReason ? { pausedReason: wire.pausedReason } : {}),
+    ...(wire.pausedStep !== undefined ? { pausedStep: wire.pausedStep } : {}),
+    ...(wire.pausedDetail ? { pausedDetail: wire.pausedDetail } : {}),
     ...(wire.createdBy ? { createdBy: wire.createdBy } : {}),
     createdAt: new Date(wire.createdAt).toISOString(),
     updatedAt: new Date(wire.updatedAt).toISOString(),

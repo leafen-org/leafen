@@ -2,7 +2,7 @@ import type { GraphView } from "@/contentGraph";
 import type { DbProperty, DbView, Page, ViewConfig } from "@/lib/types";
 import type { TimelineGroupLane } from "./timelineLaneProjection";
 import type { TimelineRowLane } from "./useTimelineRowReorder";
-import { groupLine } from "./viewGroupLines";
+import { groupLine, lineRowId } from "./viewGroupLines";
 
 /** The view as the timeline's presentation reads it. */
 export function timelinePresentationView(view: GraphView): DbView {
@@ -40,4 +40,14 @@ export function timelineRowLanes(lanes: { table: readonly { row: Page; lane: num
     const group = lanes.groups.length ? groupAt(lane) : undefined;
     return { id: groupLine(group, row.id), lane, parentId: row.subitemParentId ?? null, group };
   }).sort((a, b) => a.lane - b.lane);
+}
+
+/**
+ * The rows its lanes draw (timelineRowLanes), each once, in lane order: the
+ * order a view keeping its own writes down when a row is made or moved in
+ * it. With its table shut the rows of no date draw no lane, so they stay out
+ * of that order — placed ones keep their places, the others come after.
+ */
+export function timelineShownRowIds(lines: readonly { id: string }[]) {
+  return [...new Set(lines.map((line) => lineRowId(line.id)))];
 }

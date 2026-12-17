@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Builds the package files of Leafen's own apps from their sources: the
 // built-in ones, each Go worker in builtin-apps/<app>/worker to
-// internal/app/builtinapps/<app>/workers/main.wasm, and those of Leafen's
+// internal/app/builtinapps/<app>/workers/main.wasm (a folder there that holds
+// its package itself — the office's Hangul engine, builtin-apps/hwp-viewer —
+// is its own target, its ui/ keeping the SDK module as a catalog app's
+// does), and those of Leafen's
 // catalog (catalog-apps/<app>, the app's folder and its worker's source in
 // one), each worker in catalog-apps/<app>/worker-source to
 // catalog-apps/<app>/workers/main.wasm; and the shared
@@ -98,7 +101,10 @@ function folders(root) {
 // the SDK module.
 const apps = [
   ...folders(builtinSources).filter((app) => app !== 'shared-ui')
-    .map((app) => ({ source: join(builtinSources, app), worker: join(builtinSources, app, 'worker'), target: join(builtinPackages, app), sdk: false })),
+    .map((app) => join(builtinSources, app))
+    .map((source) => existsSync(join(source, 'leafen-app.json'))
+      ? { source, worker: join(source, 'worker'), target: source, sdk: true }
+      : { source, worker: join(source, 'worker'), target: join(builtinPackages, relative(builtinSources, source)), sdk: false }),
   ...folders(catalogApps).map((app) => join(catalogApps, app))
     .filter((folder) => existsSync(join(folder, 'worker-source/go.mod')) || existsSync(join(folder, 'shared-ui.json')))
     .map((folder) => ({ source: folder, worker: join(folder, 'worker-source'), target: folder, sdk: true })),

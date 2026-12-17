@@ -36,6 +36,7 @@ type realm struct {
 // never reaches past the person who connected it. Each step goes on from
 // what the one before it made.
 func TestPermissionsAndSharing(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the walk starts the server program; skipped with -short")
 	}

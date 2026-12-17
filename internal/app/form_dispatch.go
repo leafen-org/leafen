@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -18,7 +17,8 @@ const (
 
 func registerFormRoutes(event *core.ServeEvent, persistence *pocketBaseYgoPersistence) {
 	event.Router.Route(formConfigureOperation, apiRoot+formPath, dispatchFormRequest(persistence)).
-		Bind(apis.BodyLimit(maxFormRequestBytes))
+		Bind(requestBodyLimit(maxFormConfigureRequestBytes))
+	registerFormSubmissionAdmissionCleanup(event)
 	registerFormFileUploadRoute(event)
 	registerFormPlaceSearchRoute(event)
 }
@@ -32,6 +32,9 @@ func dispatchFormRequest(persistence *pocketBaseYgoPersistence) func(*core.Reque
 		envelope := formActionEnvelope{}
 		if err := json.Unmarshal(body, &envelope); err != nil {
 			return writeFormError(event, formBodyProblem("request", err), "request")
+		}
+		if formRequestBytes(envelope.Action, body) > maxFormRequestBytes {
+			return refuseRequestTooLarge(event, maxFormRequestBytes)
 		}
 		switch envelope.Action {
 		case formActionConfigure:
@@ -107,6 +110,9 @@ func dispatchFormRequest(persistence *pocketBaseYgoPersistence) func(*core.Reque
 			if err != nil {
 				return writeFormError(event, err, "submit")
 			}
+			if formAnswerUnnamed(event.App, response.RowID) {
+				keepRequestUnnamed(event)
+			}
 			status := http.StatusCreated
 			if response.Replayed {
 				status = http.StatusOK
@@ -121,7 +127,7 @@ func dispatchFormRequest(persistence *pocketBaseYgoPersistence) func(*core.Reque
 			if err := json.Unmarshal(body, &input); err != nil {
 				return writeFormError(event, formBodyProblem(formActionResponseCopy, err), "response_copy")
 			}
-			response, err := sendFormResponseCopy(event.Request.Context(), event.App, user.Id, input)
+			response, err := sendFormResponseCopy(event.Request, event.App, user.Id, input)
 			if err != nil {
 				return writeFormError(event, err, "response_copy")
 			}
@@ -131,6 +137,19 @@ func dispatchFormRequest(persistence *pocketBaseYgoPersistence) func(*core.Reque
 				formActionOptions, formActionSubmit, formActionResponseCopy), "request")
 		}
 	}
+}
+
+// formRequestBytes is how much of a request counts against what one may hold:
+// all of it but the form a save's changes were made on (form_save_merge.go),
+// so a form that fits saved whole fits saved with it.
+func formRequestBytes(action string, body []byte) int {
+	save := struct {
+		Base json.RawMessage `json:"base"`
+	}{}
+	if action != formActionConfigure || json.Unmarshal(body, &save) != nil {
+		return len(body)
+	}
+	return len(body) - len(save.Base)
 }
 
 // formBodyProblem is why a body doesn't read as its action's request: the
@@ -168,6 +187,11 @@ func writeFormError(event *core.RequestEvent, err error, stage string) error {
 		apiErrorAboutOnly(event, nil, apiErrorField{Name: "token", Problem: "no form has this link: check that the whole link was copied"})
 		return apiError(event, http.StatusNotFound, errorCodeFormNotFound, "No form has this link.")
 	}
+	// Which of the reasons it is, it doesn't say (errFormAnswerUnknown).
+	if errors.Is(err, errFormAnswerUnknown) {
+		return apiError(event, http.StatusNotFound, errorCodeFormNotFound,
+			"The form holds no answer you sent with this requestId. An anonymous answer's copy also takes the copyTicket its submit gave, within an hour.")
+	}
 	// A closed form's link says it is closed (errFormClosed).
 	if errors.Is(err, errFormClosed) {
 		return apiError(event, http.StatusGone, errorCodeFormNotFound, "This form is closed and takes no new responses.")
@@ -177,6 +201,10 @@ func writeFormError(event *core.RequestEvent, err error, stage string) error {
 			return apiError(event, http.StatusNotFound, errorCodeFormNotFound, "Form not found: "+reason+".")
 		}
 		return apiError(event, http.StatusNotFound, errorCodeFormNotFound, "Form not found.")
+	}
+	// A copy that can't go says why: the form itself is open to its asker.
+	if errors.Is(err, errFormForbidden) && reason != "" {
+		return apiError(event, http.StatusForbidden, errorCodeFormForbidden, refusalMessage("The copy can't be sent.", reason))
 	}
 	if errors.Is(err, errFormForbidden) {
 		return apiError(event, http.StatusForbidden, errorCodeFormForbidden, "The form can't be accessed.")

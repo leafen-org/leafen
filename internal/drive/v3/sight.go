@@ -1,0 +1,200 @@
+package v3
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+)
+
+// What a person may find without a folder to look in is their own items,
+// and what others' items they reach (sight): those of the shared drives they
+// are members of; those given to them or to a group they are in, and those
+// they came to by a link and kept something of; what others keep in their
+// folders; and all in the
+// folders these open, at any depth, down to a folder whose access is
+// limited. Google's lists find the same. Each list and search starts from
+// these, so it reads what the person may see, never every item on the
+// server, and each item it shows is asked its role (roles), so one no longer
+// theirs drops out.
+type sight struct {
+	// domains are the organization and the target audiences whose permissions
+	// reach them, as a JSON list, "[]" for someone outside it (domainsOf): what
+	// these may find is theirs to find too.
+	domains string
+	drives  []string // shared drives they are a member of
+	folders []string // others' folders whose items they see
+	items   []string // others' items they see in no such folder, or the folder itself
+	loose   []string // their own items in a folder they don't see, which their My Drive shows
+	beside  []string // the folders of the items they see without a permission on the item itself
+}
+
+// openFolders are the folders of others a person sees into: those given to
+// them, those others keep in theirs, and every folder in these whose access
+// isn't limited — but for one in their spam, and what is in it. It takes the
+// person's ID, their groups (groupsOf) and the time now.
+const openFolders = `WITH RECURSIVE open(id) AS (
+	SELECT p.file_id FROM permissions p JOIN files f ON f.id = p.file_id
+		WHERE (p.user_id = ?1 OR p.group_id IN (SELECT value FROM json_each(?2))) AND (p.expiration_time IS NULL OR p.expiration_time > ?3)
+		AND NOT EXISTS (SELECT 1 FROM file_user_state s WHERE s.file_id = p.file_id AND s.user_id = ?1 AND s.spam_time IS NOT NULL)
+		AND f.mime_type = 'application/vnd.google-apps.folder'
+	UNION SELECT g.file_id FROM guests g JOIN files f ON f.id = g.file_id WHERE g.host_id = ?1 AND f.inherited_permissions_disabled = 0
+		AND f.mime_type = 'application/vnd.google-apps.folder'
+	UNION SELECT c.id FROM open JOIN files c INDEXED BY files_folders ON c.parent_id = open.id
+		WHERE c.mime_type = 'application/vnd.google-apps.folder' AND c.inherited_permissions_disabled = 0)
+	SELECT id FROM open`
+
+func (api *API) sightOf(ctx context.Context, q querier, person member) (*sight, error) {
+	now := Now()
+	domains, err := api.domainsOf(ctx, person)
+	if err != nil {
+		return nil, err
+	}
+	seen := &sight{domains: domains}
+	groups, err := api.groupsOf(ctx, q, person)
+	if err != nil {
+		return nil, err
+	}
+	if seen.drives, err = idsOf(ctx, q, `SELECT DISTINCT p.drive_id FROM permissions p JOIN drives d ON d.id = p.drive_id
+		WHERE `+theirs+` AND d.deleted_time IS NULL`, person.UserID, groups); err != nil {
+		return nil, err
+	}
+	if seen.folders, err = idsOf(ctx, q, openFolders, person.UserID, groups, now); err != nil {
+		return nil, err
+	}
+	if seen.items, err = idsOf(ctx, q, `SELECT p.file_id FROM permissions p WHERE p.file_id IS NOT NULL
+			AND (p.user_id = ?1 OR p.group_id IN (SELECT value FROM json_each(?3)))
+			AND (p.expiration_time IS NULL OR p.expiration_time > ?2)
+		UNION SELECT g.file_id FROM guests g WHERE g.host_id = ?1
+		UNION SELECT k.file_id FROM file_user_state k JOIN files f ON f.id = k.file_id WHERE k.user_id = ?1 AND k.others = 1 AND k.removed = 0
+			AND f.owner_id IS NOT ?1 AND NOT EXISTS (SELECT 1 FROM permissions m WHERE m.drive_id = f.drive_id
+				AND (m.user_id = ?1 OR m.group_id IN (SELECT value FROM json_each(?3))))`,
+		person.UserID, now, groups); err != nil {
+		return nil, err
+	}
+	if seen.beside, err = idsOf(ctx, q, `SELECT DISTINCT f.parent_id FROM json_each(?) j CROSS JOIN files f ON f.id = j.value
+		WHERE f.parent_id IS NOT NULL AND f.drive_id IS NULL AND NOT EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = f.id)`,
+		listed(seen.items)); err != nil {
+		return nil, err
+	}
+	seen.loose, err = looseOf(ctx, q, person, seen.folders)
+	return seen, err
+}
+
+// looseOf are a person's own items in folders of others they don't see
+// into: one whose ownership came to them, or in a folder no longer shared
+// with them.
+func looseOf(ctx context.Context, q querier, person member, open []string) ([]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT f.id, f.parent_id FROM guests g JOIN files f ON f.id = g.file_id WHERE g.owner_id = ?`, person.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	sees := map[string]bool{}
+	for _, id := range open {
+		sees[id] = true
+	}
+	var loose []string
+	for rows.Next() {
+		var id, parent string
+		if err := rows.Scan(&id, &parent); err != nil {
+			return nil, err
+		}
+		if !sees[parent] {
+			loose = append(loose, id)
+		}
+	}
+	return loose, rows.Err()
+}
+
+// roles reads a person's role on many items, each folder above them asked
+// once: what a list, a search or a history shows is asked the same question
+// as any one item (role), without walking up from each.
+type roles struct {
+	api    *API
+	q      querier
+	person member
+	held   map[string]heldOn
+	// asks is whether the person may ask for approvals on what an owner has, by the owner.
+	asks map[string]bool
+}
+
+// heldOn is the person's role on an item, whether it lets them see whom the
+// item is shared with (mayReadSharing), and whether the item is there.
+type heldOn struct {
+	role    string
+	sharing bool
+	there   bool
+}
+
+func (api *API) rolesOf(q querier, person member) *roles {
+	return &roles{api: api, q: q, person: person, held: map[string]heldOn{}, asks: map[string]bool{}}
+}
+
+// mayAskApproval is approvalsAllowed, each owner's files asked of once.
+func (known *roles) mayAskApproval(ctx context.Context, item *file) (bool, error) {
+	if allowed, read := known.asks[item.Owner.String]; read {
+		return allowed, nil
+	}
+	allowed, err := known.api.approvalsAllowed(ctx, known.person.UserID, item)
+	if err == nil {
+		known.asks[item.Owner.String] = allowed
+	}
+	return allowed, err
+}
+
+// on is the person's role on the item with an ID.
+func (known *roles) on(ctx context.Context, id string) (heldOn, error) {
+	if held, read := known.held[id]; read {
+		return held, nil
+	}
+	item := file{ID: id}
+	err := known.q.QueryRowContext(ctx, `SELECT f.owner_id, f.parent_id, f.drive_id, f.inherited_permissions_disabled, f.trashed, f.mime_type, f.shortcut_target_id, `+rulesOfDrive+`
+		FROM files f WHERE f.id = ?`, id).
+		Scan(&item.Owner, &item.Parent, &item.Drive, &item.InheritedOff, &item.Trashed, &item.MimeType, &item.ShortcutTarget, &item.Rules)
+	if errors.Is(err, sql.ErrNoRows) {
+		known.held[id] = heldOn{}
+		return heldOn{}, nil
+	}
+	if err != nil {
+		return heldOn{}, err
+	}
+	role, err := known.of(ctx, &item)
+	if err != nil {
+		return heldOn{}, err
+	}
+	known.held[id] = heldOn{role: role, sharing: role != "" && mayReadSharing(&item, role), there: true}
+	return known.held[id], nil
+}
+
+// of is the person's role on an item, as role finds it: the item's own
+// permissions, and what its folder gives — a role on it, or an editor's
+// when the folder is the person's.
+func (known *roles) of(ctx context.Context, item *file) (string, error) {
+	alone := *item
+	alone.InheritedOff = true
+	role, err := known.api.role(ctx, known.q, known.person, &alone)
+	if err != nil || role == "owner" || item.InheritedOff || !item.Parent.Valid {
+		return role, err
+	}
+	if hidden, err := known.api.hiddenFrom(ctx, known.person, item); err != nil || hidden {
+		return "", err
+	}
+	// Nor does it to what a data protection rule keeps them from.
+	if kept, err := known.api.protectedFrom(ctx, known.q, known.person, item); err != nil || kept {
+		return "", err
+	}
+	// What a person is shut from with its owner, its folder doesn't let them in to.
+	if !item.Drive.Valid {
+		if shut, err := known.api.shutFrom(ctx, known.q, known.person, item.Owner.String); err != nil || shut {
+			return "", err
+		}
+	}
+	above, err := known.on(ctx, item.Parent.String)
+	if err != nil {
+		return "", err
+	}
+	if above.role == "owner" {
+		above.role = "writer"
+	}
+	return better(role, above.role), nil
+}

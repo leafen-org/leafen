@@ -15,7 +15,8 @@
     "Actions": "Ações",
     "TextColor": "Cor do texto",
     "BackgroundColor": "Cor de fundo",
-    "Apps": "Aplicativos"
+    "Apps": "Aplicativos",
+    "Plugins": "Aplicativos"
   },
   "itemStatus": "{{label}}, {{position}} de {{total}}. Pressione Enter para inserir.",
   "listStatus_one": "{{count}} comando de bloco disponível",
@@ -28,7 +29,10 @@
   "suggested": "Sugestões",
   "newMark": "Novo",
   "appMark": "App · {{app}}",
+  "pluginMark": "App · {{app}}",
   "appBlockDescription": "Um bloco exibido pelo aplicativo {{app}} em seu próprio quadro.",
+  "pluginBlockDescription": "Um bloco exibido pelo aplicativo {{app}} em seu próprio quadro.",
   "appActionDescription": "Executa uma ação do {{app}} aqui.",
+  "pluginActionDescription": "Executa uma ação do {{app}} aqui.",
   "betaMark": "Beta"
 }

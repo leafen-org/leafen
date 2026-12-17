@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} dosyasını değiştir",
     "loadFailed": "Dosya yüklenemedi.",
     "downloadBlocked": "Kuruluşunuz dosya indirmeyi engelliyor",
-    "downloadUnavailable": "İndirilemiyor"
+    "downloadUnavailable": "İndirilemiyor",
+    "saveCopyToDrive": "Drive'a kopya kaydet",
+    "savingCopyToDrive": "“{{name}}” öğesinin bir kopyası Drive'ım'a kaydediliyor…",
+    "savedCopyToDrive": "Drive'ım'a bir kopya kaydedildi",
+    "openInDrive": "Drive'da aç",
+    "copyToDriveFailed": "Drive'a kopya kaydedilemedi.",
+    "copyToDriveNoRoom": "Sürücünüzde yeterli boş alan olmadığı için kopya kaydedilmedi."
   },
   "childPage": {
     "iconFailed": "Sayfanın simgesi değiştirilemedi",
@@ -607,12 +613,15 @@
     "phoneChoose": "Dosya seç"
   },
   "appBlock": {
-    "mark": "Uygulama",
-    "markNamed": "Uygulama · {{app}}",
-    "markHint": "Bu uygulama tarafından kendi çerçevesinde gösterilir; bu sayfadan yalnızca uygulamanın okuyabildiklerini görür.",
+    "mark": "Sayfa eklentisi",
+    "platformMark": "Uygulama",
+    "markNamed": "Sayfa eklentisi · {{app}}",
+    "platformMarkNamed": "Uygulama · {{app}}",
+    "markHint": "Bu eklenti tarafından kendi çerçevesinde gösterilir; bu sayfanın yalnızca eklentinin okuyabileceği kısmını görür.",
+    "platformMarkHint": "Bu uygulama tarafından kendi çerçevesinde gösterilir; bu sayfadan yalnızca uygulamanın okuyabildiklerini görür.",
     "more": "Daha fazla",
-    "loading": "Uygulama açılıyor…",
-    "signedOut": "Uygulama blokları yayımlanmış bir sayfada görünmez.",
+    "loading": "Blok açılıyor…",
+    "signedOut": "Bu blok yayımlanmış bir sayfada gösterilmez.",
     "openInLeafen": "Leafen'de aç"
   },
   "blockEmpty": {

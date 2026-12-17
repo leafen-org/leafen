@@ -133,7 +133,8 @@
   "documentList": {
     "partial": {
       "length": "Chỉ phần đầu là tìm kiếm được — phần còn lại vượt quá độ dài mà tìm kiếm bao phủ",
-      "size": "Không thể tìm kiếm nội dung — tệp lớn hơn 64 MB"
+      "size": "Không thể tìm kiếm nội dung — tệp lớn hơn 64 MB",
+      "unread": "Không thể tìm kiếm nội dung — không đọc được tệp"
     },
     "table": "Tài liệu",
     "columns": {

@@ -167,6 +167,7 @@ func waitForExport(t *testing.T, w *walk, jobID string) exportJob {
 // what the import made, and that the same batch once more makes nothing
 // twice.
 func TestExportBatchImport(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the import walk starts the server program; skipped with -short")
 	}

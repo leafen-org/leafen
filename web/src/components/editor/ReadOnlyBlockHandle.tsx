@@ -15,6 +15,7 @@ import { blockMenuCountedTexts, blockMenuOwnTextReads } from "./blockHandleModel
 import { blockAnchor } from "@/lib/blockAddress";
 import { childPageBlockPageId } from "./useBlockPageMenu";
 import { useHandlesDrawn } from "./drawnHandles";
+import { useHoldsPlaced } from "./boxHoldsPlaced";
 import { useEditorBlockCommand, type EditorBlockCommand, type EditorBlockMenuAnchor } from "./editorCommands";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
@@ -26,6 +27,7 @@ import { useSuggestingMode } from "./suggestingMode";
 import { useBlockImageMenu } from "./useBlockImageMenu";
 import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
+import { holdsHoverStill } from "@/lib/pointerHover";
 
 /**
  * A block's handle on a page the reader can't change, a locked page's too:
@@ -137,6 +139,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
     else if (command === "mediaOriginal") (imageMenu.image ?? fileMenu.file)?.onViewOriginal();
   };
   useEditorBlockCommand(block.id, command, () => button.current ?? row.current);
+  useHoldsPlaced(row, drawn || open);
   // The command that woke it, done as it would have been awake.
   const wakingCommand = useRef(woken.command ? woken : null);
   useEffect(() => {
@@ -147,7 +150,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
   if (!drawn && !open) return <>{imageMenu.overlays}{fileMenu.overlays}</>;
   return (<>
     {imageMenu.overlays}{fileMenu.overlays}
-    <div className={styles.gutter} contentEditable={false} data-edit-control data-menu-open={open ? "true" : undefined} data-read-only-handle data-resting={open ? undefined : ""}
+    <div ref={holdsHoverStill} className={styles.gutter} contentEditable={false} data-edit-control data-menu-open={open ? "true" : undefined} data-read-only-handle data-resting={open ? undefined : ""}
       data-adds={addable ? "" : undefined}>
       {addable ? <IconTipButton tabIndex={-1} className={styles.gutterBtn} label={t("buttons.addBlockBelow", { key: optionKeyName() })}
         tip={<AddHereTip />} placement="bottom" wait="handle" onClick={() => controller?.suggestLineBelow(block.id)}><Plus size="regular" aria-hidden="true" /></IconTipButton> : null}

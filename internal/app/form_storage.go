@@ -33,6 +33,8 @@ type storedFormLink struct {
 type preparedFormConfiguration struct {
 	Source formSource
 	Link   storedFormLink
+	// Who may answer it once it is saved.
+	Audience string
 }
 
 func normalizeFormConfigureRequest(input formConfigureRequest) (formConfigureRequest, error) {
@@ -101,6 +103,11 @@ func prepareFormConfiguration(
 		if err != nil {
 			return err
 		}
+		input, err := formSaveOverCurrent(txApp, authorization.Workspace.OwnerID, input)
+		if err != nil {
+			return err
+		}
+		prepared.Audience = input.Audience
 		prepared.Source, err = loadFormSource(
 			txApp, authorization.Workspace.OwnerID, input.PageID,
 			input.DataSourceID, input.ViewID, input.Audience, &input.Form,
@@ -218,16 +225,15 @@ func saveFormLink(
 	return err
 }
 
-func configureForm(
+// writeFormSave writes a form's save over the form as it reads it, known by
+// what it asks (form_save_known.go configureForm).
+func writeFormSave(
 	persistence *pocketBaseYgoPersistence,
 	app core.App,
 	principalID string,
 	input formConfigureRequest,
+	asked string,
 ) (formConfigureResponse, error) {
-	input, err := normalizeFormConfigureRequest(input)
-	if err != nil {
-		return formConfigureResponse{}, err
-	}
 	prepared, err := prepareFormConfiguration(app, principalID, input)
 	if err != nil {
 		return formConfigureResponse{}, err
@@ -237,6 +243,11 @@ func configureForm(
 		return formConfigureResponse{}, err
 	}
 	prepared.Link.TokenDigest = formTokenDigest(token)
+	if asItIs, err := formSavedAsItIs(app, principalID, input, prepared); err != nil {
+		return formConfigureResponse{}, err
+	} else if asItIs {
+		return readConfiguredForm(app, principalID, input.PageID, input.ViewID)
+	}
 	// The link keeps the audience it has until saveFormLink, which asks
 	// whether this change opens the form to the web.
 
@@ -246,7 +257,7 @@ func configureForm(
 	}
 	nextConfig["type"] = graphViewTypeForm
 	nextConfig["leafenForm"] = prepared.Source.Form
-	nextConfig["leafenFormAudience"] = input.Audience
+	nextConfig["leafenFormAudience"] = prepared.Audience
 	nextConfig["leafenFormSubmitterAccess"] = formSubmitterAccessOrNone(prepared.Link.SubmitterAccess)
 	encodedConfig, err := json.Marshal(nextConfig)
 	if err != nil {
@@ -264,7 +275,8 @@ func configureForm(
 		principalID, input.PageID,
 		graphMutationInput{MutationID: input.MutationID, Operations: []graphOperation{operation}},
 		contentGraphMutationHooks{
-			EnforcePageLock: true,
+			EnforcePageLock:    true,
+			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return asked, nil },
 			BeforeApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				current, matches, err := currentFormViewSnapshot(txApp, input.PageID, prepared.Source)
 				if err != nil {
@@ -284,7 +296,7 @@ func configureForm(
 					return errFormForbidden
 				}
 				// Opened or closed: the audit log keeps the audience before and after (setFormAudience).
-				return setFormAudience(txApp, prepared.Link, prepared.Link.TokenDigest, input.Audience, principalID)
+				return setFormAudience(txApp, prepared.Link, prepared.Link.TokenDigest, prepared.Audience, principalID)
 			},
 		},
 	)
@@ -325,7 +337,12 @@ func readConfiguredForm(
 		if err != nil {
 			return err
 		}
-		revision, err := formDefinitionRevision(link, source)
+		// The revision an answer names is of the form as it is asked.
+		asked, err := loadAskedFormSource(txApp, link)
+		if err != nil {
+			return err
+		}
+		revision, err := formDefinitionRevision(link, asked)
 		if err != nil {
 			return err
 		}

@@ -1,0 +1,40 @@
+diff --git a/locales/ja/wordcraft.tsv b/locales/ja/wordcraft.tsv
+index 7c2b47f..417226a 100644
+--- a/locales/ja/wordcraft.tsv
++++ b/locales/ja/wordcraft.tsv
+@@ -2322,3 +2322,5 @@
+ 	Shown in substitute fonts. Click for details.	代替フォントで表示されています。クリックすると詳細を表示します。
+ 	Missing fonts	見つからないフォント
+ 	Not installed — shown as	未インストール — 代わりに表示されるフォント
++# Leafen: the grey prompt an empty equation shows on screen.
++	Type an equation	数式を入力してください
+diff --git a/locales/ko/wordcraft.tsv b/locales/ko/wordcraft.tsv
+index 543aed7..1f3d501 100644
+--- a/locales/ko/wordcraft.tsv
++++ b/locales/ko/wordcraft.tsv
+@@ -2603,3 +2603,5 @@ preview	Title	제목
+ 	Shown in substitute fonts. Click for details.	대신하는 글꼴로 보입니다. 누르면 자세히 봅니다.
+ 	Missing fonts	없는 글꼴
+ 	Not installed — shown as	설치되지 않음 — 대신 보이는 글꼴
++# Leafen: the grey prompt an empty equation shows on screen.
++	Type an equation	수식을 입력하세요
+diff --git a/locales/zh-hans/wordcraft.tsv b/locales/zh-hans/wordcraft.tsv
+index 4b0de71..f1be350 100644
+--- a/locales/zh-hans/wordcraft.tsv
++++ b/locales/zh-hans/wordcraft.tsv
+@@ -2288,3 +2288,5 @@
+ 	Shown in substitute fonts. Click for details.	以替代字体显示。单击查看详细信息。
+ 	Missing fonts	缺失的字体
+ 	Not installed — shown as	未安装 — 显示为
++# Leafen: the grey prompt an empty equation shows on screen.
++	Type an equation	请输入公式
+diff --git a/locales/zh-hant/wordcraft.tsv b/locales/zh-hant/wordcraft.tsv
+index 0de035e..ec6cdce 100644
+--- a/locales/zh-hant/wordcraft.tsv
++++ b/locales/zh-hant/wordcraft.tsv
+@@ -2281,3 +2281,5 @@
+ 	Shown in substitute fonts. Click for details.	以替代字型顯示。按一下查看詳細資訊。
+ 	Missing fonts	遺失的字型
+ 	Not installed — shown as	未安裝 — 顯示為
++# Leafen: the grey prompt an empty equation shows on screen.
++	Type an equation	請輸入方程式

@@ -4,6 +4,8 @@ import { i18next } from "@/i18n";
 import { compareGraphOrder, type ContentGraph, type GraphBlock, type GraphOperation } from "@/contentGraph";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { copyText } from "@/lib/copyText";
+import { formBuilderHolds } from "@/lib/formDraftsHeld";
+import type { NativeFormSave } from "@/lib/formSaveEntry";
 import { dlpHeldNoticeWords } from "@/lib/dlpHeldText";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { productLockRefusalReason } from "@/lib/productErrorPresentation";
@@ -82,10 +84,19 @@ function copyAction(text: () => string, notify: Notify, [copiedWords, notCopiedW
   };
 }
 
+/** What a form says, a line each: its title, its questions and what they say under them, in order, its button and its thanks. */
+function formWords({ form: { title, description, questions, submit } }: NativeFormSave): string {
+  return [title, description, ...questions.flatMap((question) => [question.label, question.description]),
+    submit.buttonLabel, submit.confirmationTitle, submit.confirmationBody].filter(Boolean).join("\n");
+}
+
+const FORM_WORDS = "form:";
+
 /**
  * What a change kept on this device wrote, by what it is, for a person to
  * keep: a title, the text of a block it made or changed (as the page's copy
- * here holds it), a property's or a view's name, a page's text.
+ * here holds it), a property's or a view's name, a page's text, a form's
+ * words as its builder had them.
  */
 function keptChangeWords(written: unknown, document: Y.Doc | null, words: Map<string, () => string>) {
   const value = written && typeof written === "object" ? written as Record<string, unknown> : {};
@@ -93,6 +104,8 @@ function keptChangeWords(written: unknown, document: Y.Doc | null, words: Map<st
   if ((value.kind === "page_metadata" || value.kind === "page_create") && typeof title === "string") words.set("title", () => title);
   const content = (value.patch as { content?: unknown } | undefined)?.content;
   if (value.kind === "page_update" && typeof content === "string") words.set("text", () => content);
+  const formSave = value.formSave as NativeFormSave | undefined;
+  if (formSave) words.set(FORM_WORDS + formSave.viewId, () => formWords(formSave));
   if (value.kind !== "content_graph_mutation" || !Array.isArray(value.operations)) return;
   for (const operation of value.operations as GraphOperation[]) {
     if (operation?.kind === "upsertBlock" && document) {
@@ -126,7 +139,9 @@ function sayLockRefused(notify: Notify, pageId: string, reason: string, words: I
  * device for the page shown — kept while away, say, as someone locked it —
  * which were let go and not kept waiting for an unlock, and offers what they
  * wrote to copy, as text let go when the page turned read-only is
- * (useRefusedEditsNotice): the page then shows what the server holds.
+ * (useRefusedEditsNotice): the page then shows what the server holds. A
+ * form changed in its builder on the screen is let go by the outbox alone:
+ * the builder holds it still, which is said instead.
  */
 export function useLockRefusedKeptNotice(outbox: NativeGraphMutationOutbox | null | undefined, pageId: string | null | undefined, document: Y.Doc | null) {
   const { notify } = useProductToast();
@@ -134,18 +149,24 @@ export function useLockRefusedKeptNotice(outbox: NativeGraphMutationOutbox | nul
   documentNow.current = document;
   useEffect(() => {
     if (!outbox || !pageId) return undefined;
-    let refused: { reason: string; words: Map<string, () => string>; timer: number } | null = null;
+    let refused: { reason: string; words: Map<string, () => string>; timer: number; only: boolean } | null = null;
     const say = () => {
       if (!refused) return;
-      sayLockRefused(notify, pageId, refused.reason, [...refused.words].map(([key, word]) => [key, word()] as const));
+      const { only, reason, words } = refused;
       refused = null;
+      const held = [...words.keys()].filter((key) => key.startsWith(FORM_WORDS) && formBuilderHolds(key.slice(FORM_WORDS.length)));
+      for (const key of held) words.delete(key);
+      if (held.length && only && !words.size) notify(`${reason} ${i18next.t("syncStatusBadge:lockRefusedFormHeld")}`, "error");
+      else sayLockRefused(notify, pageId, reason, [...words].map(([key, word]) => [key, word()] as const));
     };
     const stop = outbox.subscribeGraphLane((event) => {
       if (event.kind !== "rejected" || event.pageId !== pageId) return;
       const reason = productLockRefusalReason(event.error);
       if (!reason) return;
       if (refused) window.clearTimeout(refused.timer);
-      refused ??= { reason, words: new Map(), timer: 0 };
+      refused ??= { reason, words: new Map(), timer: 0, only: true };
+      // Whether forms alone were refused: another change is said to be gone, words to copy or not.
+      refused.only &&= Boolean((event.written as { formSave?: unknown } | undefined)?.formSave);
       keptChangeWords(event.written, documentNow.current, refused.words);
       refused.timer = window.setTimeout(say, LOCK_REFUSALS_SETTLE_MS);
     });

@@ -1,6 +1,6 @@
 import type { GraphProperty } from "@/contentGraph";
 import type { DbProperty, Page } from "@/lib/types";
-import { aggregateChartValue, type ChartAggregate } from "./chartViewModel";
+import { aggregateChartValue, aggregateDateSpan, type ChartAggregate } from "./chartViewModel";
 import { formatDateForProperty } from "./dateUtils";
 import { formatCalculatedNumber, numberDisplayForProperty } from "./numberFormat";
 import { percentPresentationProperty } from "./rollupNumberDisplay";
@@ -118,9 +118,9 @@ export function tableCalculationResult(
     return { label: calculation, value: formatDateForProperty(localDateKey(new Date(value)), presentation) };
   }
   if (calculation === "date_range") {
-    const span = (aggregate: ChartAggregate) => aggregateChartValue([...rows], aggregate, presentation, environment.pagesById,
-      [...environment.properties], environment.bounds, environment.propertiesByDatabaseId as Record<string, DbProperty[]> | undefined) ?? 0;
-    return { label: calculation, value: rollupDurationText(span("latest_date") - span("earliest_date")) };
+    const span = aggregateDateSpan([...rows], presentation, environment.pagesById, [...environment.properties], environment.bounds,
+      environment.propertiesByDatabaseId as Record<string, DbProperty[]> | undefined) ?? 0;
+    return { label: calculation, value: rollupDurationText(span) };
   }
   const { format, decimals } = numberDisplayForProperty({ config: { ...percentPresentationProperty(presentation,
     environment.properties, environment.propertiesByDatabaseId).config } });

@@ -31,8 +31,6 @@
     "donut": "Halqa",
     "number": "Raqam"
   },
-  "dateRangeDays_one": "{{count}} kun",
-  "dateRangeDays_other": "{{count}} kun",
   "empty": "Bo‘sh",
   "legend": "Legenda",
   "missingProperty": "saqlangan xususiyat",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Hali diagrammaga chiqariladigan narsa yo‘q",
   "noGroupPropertyDesc": "Bu diagrammani guruhlash uchun tanlov, holat, shaxs, belgilash katakchasi, sana, raqam yoki matn xususiyatini qo‘shing.",
   "total": "Jami",
+  "donutCenterNames": {
+    "sum": "{{property}} yig‘indisi",
+    "average": "{{property}} o‘rtachasi",
+    "median": "{{property}} medianasi",
+    "min": "{{property}} minimumi",
+    "max": "{{property}} maksimumi",
+    "unique": "{{property}} noyoblari"
+  },
   "unsupportedAggregateDesc": "{{aggregate}}ni {{property}}dan hisoblab bo‘lmaydi. Mos xususiyat yoki hisob-kitobni tanlang.",
   "unsupportedAggregateTitle": "Bu diagramma hisob-kitobi mavjud emas",
   "untitledProperty": "Nomsiz",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagramma",
   "editChart": "Diagrammani tahrirlash",
   "chartSettings": "Diagramma sozlamalari",
-  "valueOfProperty": "{{property}} bo‘yicha {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} bo‘yicha {{aggregate}}",
   "dateBy": {
     "relative": "Nisbiy",

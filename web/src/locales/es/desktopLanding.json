@@ -6,29 +6,40 @@
   "building": "En construcción",
   "messengerBuilding": "El messenger se está creando.",
   "messengerSoon": "Próximamente",
+  "drive": "Unidad",
+  "driveKinds": "Herramientas como Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Herramientas como Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "Conectados: {{count}}",
+  "agentsConnected_many": "Conectados: {{count}}",
+  "agentsConnected_other": "Conectados: {{count}}",
+  "officeDocument": "Archivos Word",
+  "officeSpreadsheets": "Archivos Excel",
+  "officePresentation": "Archivos PowerPoint",
+  "officeHwp": "Archivos Hangul",
   "opening": "Abriendo en tu navegador…",
   "opened": "Se abrió en tu navegador.",
   "openFailed": "No se pudo abrir en tu navegador. Presiona de nuevo.",
-  "openAsApp": "Abrir como app",
-  "openInBrowser": "Abrir en el navegador",
-  "openingApp": "Abriendo como app…",
-  "openedInstalled": "Se abrió en la app instalada.",
-  "openedWindow": "Se abrió como app.",
+  "switchService": "Cambiar servicio",
+  "startScreen": "Pantalla de inicio",
+  "openOnWeb": "Abrir en la web",
+  "openInAppWindow": "Abrir en la ventana de la app",
+  "sendingFirst": "Se está enviando al servidor lo que cambiaste en esta ventana. Se abrirá en la web cuando se envíe todo.",
+  "sendingAway": "El servidor no responde, así que algunos cambios hechos en esta ventana aún no se han enviado. Cuando responda, se enviarán y luego se abrirá en la web.",
+  "sendingLeave": "Se está enviando al servidor lo que cambiaste en esta ventana. Volverás a los servicios cuando se envíe todo.",
+  "sendingStop": "Detener",
   "openAppFailed": "No se pudo abrir. Presiona de nuevo.",
   "pagesWindow": {
-    "title": "Abrir páginas como app",
-    "help": "Las páginas, las notificaciones y los enlaces se abren en una ventana exclusiva de Leafen, sin pestañas ni barra de direcciones (la app que instalaron Chrome o Edge, o su ventana de app), en lugar de en una pestaña del navegador.",
-    "noAppBrowser": "Este Mac no tiene Chrome ni Edge para abrir las páginas como una app, así que se abren en tu navegador. En Safari, Archivo › Agregar al Dock… permite convertirlas en una app."
-  },
-  "installOffer": {
-    "title": "Instalar Leafen como app",
-    "detailMac": "Una vez instalada, tiene su propio ícono en el Dock y en ⌘Tab, y la app de escritorio abre las páginas en ella.",
-    "detailWindows": "Una vez instalada, tiene su propio ícono en la barra de tareas y en el menú Inicio, y la app de escritorio abre las páginas en ella.",
-    "install": "Instalar"
+    "atLaunchTitle": "Abrir Pages al iniciar Leafen",
+    "atLaunchHelpHere": "Cuando Leafen se inicia, las páginas se abren de inmediato en tu navegador, con la sesión iniciada, en lugar de la pantalla para elegir un servicio. Si presionas el ícono de Leafen, se abre esa pantalla."
   },
   "serverTitle": "Servidor",
   "server": {
     "updateWaits": "Hay una versión más reciente disponible"
+  },
+  "addApp": {
+    "cell": "Agregar app",
+    "back": "Pantalla de inicio"
   },
   "status": {
     "ownHere": "Esta computadora es el servidor · solo esta computadora lo abre",
@@ -46,19 +57,5 @@
     "moreWorkspaces_other": "{{names}} y {{count}} más"
   },
   "preferences": "Esta computadora",
-  "close": "Cerrar",
-  "handedOver": {
-    "title": "Ahora las páginas se abren en tu navegador",
-    "opened_one": "La pestaña que tenías abierta se abrió en tu navegador tal como estaba.",
-    "opened_many": "Las {{count}} pestañas que tenías abiertas se abrieron en tu navegador tal como estaban.",
-    "opened_other": "Las {{count}} pestañas que tenías abiertas se abrieron en tu navegador tal como estaban.",
-    "unopened_one": "No se abrió una pestaña de una cuenta que ya no tiene la sesión iniciada en esta app.",
-    "unopened_many": "No se abrieron {{count}} pestañas de cuentas que ya no tienen la sesión iniciada en esta app.",
-    "unopened_other": "No se abrieron {{count}} pestañas de cuentas que ya no tienen la sesión iniciada en esta app.",
-    "left_one": "Una página con texto que el servidor no recibió se queda solo en este dispositivo.",
-    "left_many": "{{count}} páginas con texto que el servidor no recibió se quedan solo en este dispositivo.",
-    "left_other": "{{count}} páginas con texto que el servidor no recibió se quedan solo en este dispositivo.",
-    "noticesMac": "Las notificaciones siguen llegando de Leafen en la barra de menú.",
-    "noticesWindows": "Las notificaciones siguen llegando de Leafen en el área de notificaciones de la barra de tareas."
-  }
+  "close": "Cerrar"
 }

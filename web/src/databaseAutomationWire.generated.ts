@@ -57,7 +57,7 @@ export type DatabaseAutomationTrigger = DatabaseAutomationEventTrigger | Databas
 export type DatabaseAutomationDefinitionWire = {
   id: string; workspaceId: string; pageId: string; databaseId: string; name: string;
   scope: DatabaseAutomationScope; triggerType: typeof databaseAutomationTriggerTypes[number]; trigger: DatabaseAutomationTrigger; actionDocument: Record<string, unknown>;
-  status: typeof databaseAutomationStatuses[number]; revision: number; pausedReason?: string;
+  status: typeof databaseAutomationStatuses[number]; revision: number; pausedReason?: string; pausedStep?: number; pausedDetail?: string;
   nextRunAt?: string; createdBy?: string; createdAt: number; updatedAt: number;
 };
 export type DatabaseAutomationDefinitionInput = {

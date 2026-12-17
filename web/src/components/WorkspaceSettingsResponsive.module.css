@@ -112,11 +112,16 @@
    They keep 190px rather than 200: the app's font draws a control
    some 10px wider,
    which would otherwise send a row under its words (the
-   font is kept, not the broken lines). */
-:global([data-settings-content]) .securityRow.securityRow:has(> [data-app-select]),
-:global([data-settings-content]) .securityRow.securityRow:has(> button:last-child),
-:global([data-settings-content]) .securityRow.securityRow:has(> .sectionActions:last-child),
-:global([data-settings-content]) .securityRow.securityRow:has(> [data-row-end]) {
+   font is kept, not the broken lines).
+   A row is this wherever it stands — in a window over the settings (the
+   workspace menu's "AI 에이전트 연결", an enterprise control's form) and on a
+   first-run screen too: kept a grid there, a phone-wide window squeezed the
+   control's column and cut a long button's words. The doubled class
+   outranks the row's own rule, whichever stylesheet the bundle puts last. */
+.securityRow.securityRow:has(> [data-app-select]),
+.securityRow.securityRow:has(> button:last-child),
+.securityRow.securityRow:has(> .sectionActions:last-child),
+.securityRow.securityRow:has(> [data-row-end]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -126,13 +131,21 @@
 
 /* A row's words and its control are told by themselves, not by a :has() on
    the row before them: such a rule had every element put anywhere in the app
-   work out its every style again (AppShell .main). */
-:global([data-settings-content]) .securityRow.securityRow > :first-child:is([data-app-select], button:last-child,
+   work out its every style again (AppShell .main). Outside the settings
+   window and the server page the words fill the line up to the control, and
+   the whole line once it has gone under them. */
+.securityRow.securityRow > :first-child:is([data-app-select], button:last-child,
   .sectionActions:last-child, [data-row-end], :has(~ :is([data-app-select], button:last-child, .sectionActions:last-child, [data-row-end]))) {
   flex: 1 1 190px;
-  max-width: calc(75% - 9px);
   min-width: 0;
   margin-inline-end: auto;
+}
+
+/* There, the three quarters, which come off once the control has gone under
+   them (below). */
+:global([data-settings-content]) .securityRow.securityRow > :first-child:is([data-app-select], button:last-child,
+  .sectionActions:last-child, [data-row-end], :has(~ :is([data-app-select], button:last-child, .sectionActions:last-child, [data-row-end]))) {
+  max-width: calc(75% - 9px);
 }
 
 /* Once the control has gone under them, the words take the whole line (its
@@ -142,9 +155,9 @@
   max-width: none;
 }
 
-:global([data-settings-content]) .securityRow.securityRow > :not(:first-child):is([data-app-select], button:last-child,
+.securityRow.securityRow > :not(:first-child):is([data-app-select], button:last-child,
   .sectionActions:last-child, [data-row-end], :has(~ :is([data-app-select], button:last-child, .sectionActions:last-child, [data-row-end]))),
-:global([data-settings-content]) .securityRow.securityRow > :is([data-app-select], [data-row-end]) ~ :not(:first-child) {
+.securityRow.securityRow > :is([data-app-select], [data-row-end]) ~ :not(:first-child) {
   flex: 0 1 auto;
   max-width: 100%;
 }

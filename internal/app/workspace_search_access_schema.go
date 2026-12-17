@@ -1,23 +1,26 @@
 package app
 
 import (
-	"encoding/hex"
-	"strings"
-
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/searchengine"
 )
 
+// A page's row in the index holds the page and its workspace each as one
+// word of its own (searchengine.KeyToken), which a search narrows by and a
+// page's rows are let go of by.
+
 func workspaceSearchPageToken(pageID string) string {
-	return "p" + hex.EncodeToString([]byte(pageID))
+	return searchengine.KeyToken("p", pageID)
 }
 
 func workspaceSearchScopeToken(workspaceID string) string {
-	return "w" + hex.EncodeToString([]byte(workspaceID))
+	return searchengine.KeyToken("w", workspaceID)
 }
 
 func workspaceSearchFTSTerm(column, token string) string {
-	return column + `:"` + strings.ReplaceAll(token, `"`, `""`) + `"`
+	return searchengine.ColumnTerm(column, token)
 }
 
 // deleteWorkspaceSearchFTSPage lets go of a page's rows in the index, its

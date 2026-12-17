@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -115,7 +116,8 @@ func saveNetworkProxy(event *core.RequestEvent) error {
 	}
 	input := administratorNetworkProxyInput{}
 	if err := event.BindBody(&input); err != nil || (input.Mode != networkProxySystem && input.Mode != networkProxyManual) {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the network proxy.")
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the network proxy.",
+			firstNonempty(requestBodyProblem("network proxy", err), fmt.Sprintf("mode is %s or %s, not %.80q", networkProxySystem, networkProxyManual, input.Mode))))
 	}
 	next := storedNetworkProxy{Mode: input.Mode}
 	if input.Mode == networkProxyManual {

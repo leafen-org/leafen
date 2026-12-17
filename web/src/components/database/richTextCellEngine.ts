@@ -40,6 +40,7 @@ import { EDITOR_PASTE_BOUNDS } from "../editor/editorClipboardPolicy";
 import { editorHoldsPageFocus } from "../editor/editorHoldsPageFocus";
 import { mergeTitleValues, sameTitle, textChanges, titleFromUnits, titleUnitText, titleUnits, type TitleValue } from "@/lib/titleMerge";
 import { pastedFiles } from "@/lib/pastedFiles";
+import { followSpelling, spellcheckAttribute } from "@/lib/spellingSwitch";
 
 /** A value written; a title that follows (`follows`) says the value from the server it was typed on. */
 export type RichTextCellChange = { value: string; spans?: TextSpan[]; typedOn?: { value: string; spans?: TextSpan[] } };
@@ -159,7 +160,8 @@ function openingDocument(spans: readonly TextSpan[]) {
  * read in a column not set to wrap, it stays on one line.
  */
 export function fieldElementAttributes(mount: HTMLElement, given: Record<string, string>, multiline: boolean, shiftBreaks: boolean): Record<string, string> {
-  return { ...given, style: multiline || mount.tagName === "H1" ? "white-space:pre-wrap;" : "", ...(shiftBreaks ? { "data-cell-breaks": "true" } : {}) };
+  return { ...given, style: multiline || mount.tagName === "H1" ? "white-space:pre-wrap;" : "", ...(shiftBreaks ? { "data-cell-breaks": "true" } : {}),
+    ...(given.spellcheck === "true" ? { spellcheck: spellcheckAttribute(true) } : {}) };
 }
 
 export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[], options: {
@@ -451,6 +453,8 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   },
   });
   const releaseFocus = registerIndependentTiptapFocus(mount, editor);
+  // The app's spelling switch turned while it is shown (lib/spellingSwitch.ts).
+  const unfollow = followSpelling(() => { if (!editor.isDestroyed) editor.setOptions({ editorProps: { attributes } }); });
   fieldSchema ??= editor.schema;
   if (!opening) replace(initial, 0, 0, true);
   return { editor, read, selection, replace,
@@ -481,7 +485,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
     destroy() {
       if (!disposed && !editor.isDestroyed && options.commitOn() === "blur") publish();
       typing.stop();
-      disposed = true; composition.stop(); releaseFocus(); editor.destroy();
+      disposed = true; composition.stop(); releaseFocus(); unfollow(); editor.destroy();
     },
   };
 }

@@ -27,12 +27,15 @@ import { tapShowsPicture } from "./pictureViewPress";
 import { softKeyboardShown } from "@/lib/softKeyboard";
 import { BlockCommentAdd, leaveBlockEnd, offersCommentAdd, placeBlockMarks, trackBlockEnd } from "./BlockCommentAdd";
 import { usePageBlockHalo } from "@/lib/pageBlockHalo";
+import { noteChosenFrame } from "@/lib/chosenBlockFrames";
 import { useBlockFlash } from "@/lib/blockFlash";
 import { useBlockLongPress } from "./useBlockLongPress";
 import { drawnBlockColor } from "./blockMenuShape";
 import { placeCaretInCellBox } from "./simpleTableClipboard";
-import { useNativeTiptapUi } from "./nativeTiptapReactContext";
+import { useNativeTiptapBlockChosen } from "./nativeTiptapReactContext";
+import { readsPageRoom } from "@/components/page/pageRoom";
 import { textRangeRunsThrough } from "./textRangeHeld";
+import { useHoldsPlaced } from "./boxHoldsPlaced";
 import styles from "./editorStyles.generated.module.css";
 
 // A row the keys' focus is in shows its handles (data-keys-within on them).
@@ -72,9 +75,14 @@ function textRangeThrough(group: HTMLElement | null) {
  * in, a block an Undo brings back — marks its frame as it first draws too:
  * the frame's own ref is set only after its children's layout effects ran,
  * so there the frame is the wash's parent.
+ * The wash's box stays in the frame, hidden while the block is not chosen:
+ * a box put into the frame or taken out of it as the block is chosen or let
+ * go made the browser restyle everything the frame holds (the page's
+ * relational rules), some 1.3 s at CPU ×1 for an open toggle of 30,000
+ * lines at each choice; a box shown or hidden restyles itself alone.
  */
 function ChosenWash({ blockId, frame, children }: { blockId: string; frame: RefObject<HTMLDivElement | null>; children: ReactNode }) {
-  const selected = useNativeTiptapUi(state => state.selection.has(blockId), false);
+  const selected = useNativeTiptapBlockChosen(blockId);
   const hidesText = selected && textRangeThrough(frame.current);
   const wash = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -84,9 +92,20 @@ function ChosenWash({ blockId, frame, children }: { blockId: string; frame: RefO
     else group.removeAttribute("data-selected");
     if (hidesText) group.setAttribute("data-hides-text", "true");
     else group.removeAttribute("data-hides-text");
+    // Kept where a key asks whether the page holds a choice (lib/chosenBlockFrames).
+    noteChosenFrame(group, selected);
+    return () => noteChosenFrame(group, false);
   }, [frame, selected, hidesText]);
-  return selected ? <span ref={wash} className={styles.selectionHalo} aria-hidden="true" /> : children;
+  return (
+    <>
+      <span ref={wash} className={selected ? styles.selectionHalo : undefined} hidden={!selected} aria-hidden="true" />
+      {selected ? null : children}
+    </>
+  );
 }
+
+// The blocks whose box may reach past the page's column, to the page itself (pageRoom.ts).
+const PAGE_ROOM_KINDS: ReadonlySet<string> = new Set(["image", "video", "pdf", "embed"]);
 
 /** A chosen block's editor holds no caret and no text range (useBlockSelectionKeys). */
 function leaveNoCaret(root: Element | null) {
@@ -135,6 +154,8 @@ export function BlockFrame({
   const pressedInDatabase = useRef(false);
   // Its row, whose handles are drawn while the pointer is at it (drawnHandles).
   const row = useRef<HTMLDivElement>(null);
+  // Its marks stand placed against the row (boxHoldsPlaced).
+  useHoldsPlaced(row, !mirrored && (markCount > 0 || reactionThreads.length > 0));
   // The block chosen alone where it is drawn here — in a synced copy that
   // draws it again, there (blockOccurrences) — or as it is when it already is.
   const chooseHere = (current: EditorSelection) => current.has(block.id) && (current.size > 1 || chosenPlace(current, block.id) === occurrence)
@@ -254,6 +275,11 @@ export function BlockFrame({
     leaveNoCaret(root);
     window.addEventListener("mouseup", () => leaveNoCaret(root), { once: true });
   });
+  // Straight under the page, it reads the page's width (pageRoom.ts).
+  const readsRoom = depth === 0 && PAGE_ROOM_KINDS.has(block.type);
+  useLayoutEffect(() => readsRoom && frame.current ? readsPageRoom(frame.current) : undefined, [readsRoom]);
+  // A flash's wash stands placed against the frame, as a choice's does (data-selected).
+  useHoldsPlaced(frame, Boolean(flashTurn));
 
   // Right-clicking a block opens its menu at the pointer, for the selected
   // blocks when it is one of them; buttons and fields keep the browser's own

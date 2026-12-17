@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
 	"strconv"
@@ -21,13 +22,17 @@ func registerCoverImageRoutes(event *core.ServeEvent) {
 		if raw := request.Request.URL.Query().Get("page"); raw != "" {
 			parsed, err := strconv.Atoi(raw)
 			if err != nil || parsed < 1 || parsed == math.MaxInt {
-				return apiError(request, http.StatusBadRequest, errorCodeCoverImageInvalid, "Check the image search.")
+				return apiError(request, http.StatusBadRequest, errorCodeCoverImageInvalid, refusalMessage("Check the image search.",
+					fmt.Sprintf("page is the number of a page of pictures, from 1, not %.80q", raw)))
 			}
 			page = parsed
 		}
 		if len([]rune(text)) > coverImageSearchQueryRunes {
-			return apiError(request, http.StatusBadRequest, errorCodeCoverImageInvalid, "Check the image search.")
+			return apiError(request, http.StatusBadRequest, errorCodeCoverImageInvalid, refusalMessage("Check the image search.",
+				fmt.Sprintf("query has at most %d characters", coverImageSearchQueryRunes)))
 		}
+		// The pictures' server answers in its own time; nothing is kept.
+		giveTurnsBack(request.Request)
 		output, err := provider.search(request.Request.Context(), text, page)
 		if err != nil {
 			return coverImageRouteError(request, err)
@@ -41,8 +46,11 @@ func registerCoverImageRoutes(event *core.ServeEvent) {
 		}
 		id := request.Request.PathValue("photoId")
 		if !unsplashPhotoID.MatchString(id) {
-			return apiError(request, http.StatusBadRequest, errorCodeCoverImageInvalid, "Check the photo.")
+			return apiError(request, http.StatusBadRequest, errorCodeCoverImageInvalid, refusalMessage("Check the photo.",
+				"the photo ID in the path is one the image search gave"))
 		}
+		// The pictures' server answers in its own time; nothing is kept.
+		giveTurnsBack(request.Request)
 		output, err := provider.selectPhoto(request.Request.Context(), id)
 		if err != nil {
 			return coverImageRouteError(request, err)

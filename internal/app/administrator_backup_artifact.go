@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,14 +17,10 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+	"leafen.org/leafen/internal/servedfiles"
 )
 
-const (
-	administratorBackupContentType = "application/zip"
-	// How many times the data folder is packed when a file vanishes from it.
-	administratorBackupPackTries = 3
-)
+const administratorBackupContentType = "application/zip"
 
 type expiredAdministratorBackupArtifact struct {
 	JobID    string `db:"job_id"`
@@ -132,26 +127,6 @@ func buildAdministratorBackupArtifact(
 		return inspectAdministratorBackupFile(ctx, app.DataDir(), backups, filename, job)
 	}
 
-	rawName := "leafen_administrator_raw_" + security.RandomString(16) + ".zip"
-	stopWatching := watchAdministratorBackupArchive(ctx, app, progress)
-	err = createBackupUnderLease(ctx, app, rawName)
-	// PocketBase's packing fails on a file deleted while it goes through the
-	// data folder (2026-11-22); packed again, that file is no longer there.
-	for tries := 1; tries < administratorBackupPackTries && errors.Is(err, fs.ErrNotExist) && ctx.Err() == nil; tries++ {
-		progress.setDone(0)
-		err = createBackupUnderLease(ctx, app, rawName)
-	}
-	stopWatching()
-	if err != nil {
-		return storedAdministratorBackupArtifact{}, err
-	}
-	defer backups.Delete(rawName)
-	rawReader, err := backups.GetReader(rawName)
-	if err != nil {
-		return storedAdministratorBackupArtifact{}, err
-	}
-	defer rawReader.Close()
-
 	staging, err := serverSpoolDir(app.DataDir(), "administrator-backup")
 	if err != nil {
 		return storedAdministratorBackupArtifact{}, err
@@ -162,12 +137,11 @@ func buildAdministratorBackupArtifact(
 	if err != nil {
 		return storedAdministratorBackupArtifact{}, err
 	}
-	// Copied out, then written again as Leafen's: two passes over the
-	// packed bytes, each counting half.
-	progress.restart(backupProgressStepWrite, rawReader.Size(), 0)
-	_, copyErr := io.Copy(rawFile, progress.passReader(rawReader))
-	closeErr := errors.Join(rawFile.Sync(), rawFile.Close())
-	if err := errors.Join(copyErr, closeErr); err != nil {
+	// How much it packs in all can't be told: it compresses.
+	progress.restart(backupProgressStepArchive, 0, 0)
+	entries, packErr := packBackupArchive(ctx, app, progress.writer(rawFile))
+	rawInfo, statErr := rawFile.Stat()
+	if err := errors.Join(packErr, statErr, rawFile.Close()); err != nil {
 		return storedAdministratorBackupArtifact{}, err
 	}
 
@@ -176,8 +150,9 @@ func buildAdministratorBackupArtifact(
 	if err != nil {
 		return storedAdministratorBackupArtifact{}, err
 	}
-	writeErr := writeVersionedBackupArchive(rawPath, progress.passWriter(versioned))
-	closeErr = errors.Join(versioned.Sync(), versioned.Close())
+	progress.restart(backupProgressStepWrite, rawInfo.Size(), 0)
+	writeErr := writeVersionedBackupArchive(rawPath, entries, contextWriter{ctx: ctx, target: progress.writer(versioned)})
+	closeErr := errors.Join(versioned.Sync(), versioned.Close())
 	if err := errors.Join(writeErr, closeErr); err != nil {
 		return storedAdministratorBackupArtifact{}, err
 	}
@@ -188,7 +163,7 @@ func buildAdministratorBackupArtifact(
 	if err := validateBackupArchive(versionedPath); err != nil {
 		return storedAdministratorBackupArtifact{}, err
 	}
-	digest, bytes, err := fileSHA256(versionedPath)
+	digest, bytes, err := fileSHA256Until(ctx, versionedPath)
 	if err != nil || bytes <= 0 {
 		return storedAdministratorBackupArtifact{}, errors.Join(err, errors.New(errorCodeAdministratorBackupArtifactInvalid))
 	}
@@ -361,7 +336,7 @@ func (r *durableJobRunner) downloadAdministratorBackup(event *core.RequestEvent)
 	}
 	defer file.Close()
 	event.Response.Header().Set("Content-Type", administratorBackupContentType)
-	event.Response.Header().Set("Content-Disposition", contentDisposition("attachment", artifact.Filename))
+	event.Response.Header().Set("Content-Disposition", servedfiles.Disposition("attachment", artifact.Filename))
 	event.Response.Header().Set("Content-Length", strconv.FormatInt(artifact.Bytes, 10))
 	event.Response.Header().Set("ETag", fmt.Sprintf("\"sha256:%s\"", artifact.SHA256))
 	event.Response.Header().Set("X-Content-Type-Options", "nosniff")

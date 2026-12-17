@@ -79,7 +79,8 @@ func normalizedImportedPeopleMappings(input notionImportedPeopleApplyInput) (map
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > importedPeopleRequestIDMaxRunes ||
 		len(input.Mappings) == 0 || len(input.Mappings) > notionImportedPeopleItems {
-		return nil, nil, "", errImportedPeopleMappingFailed
+		return nil, nil, "", refuse(errImportedPeopleMappingFailed, "%s", firstNonempty(newIDProblem("requestId", input.RequestID, importedPeopleRequestIDMaxRunes),
+			workspaceImportListProblem("mappings", len(input.Mappings), notionImportedPeopleItems)))
 	}
 	normalized := make(map[string]string, len(input.Mappings))
 	for sourceID, targetID := range input.Mappings {
@@ -87,7 +88,7 @@ func normalizedImportedPeopleMappings(input notionImportedPeopleApplyInput) (map
 		targetID = strings.TrimSpace(targetID)
 		if !validImportedPeopleSourceID(sourceID) || targetID == "" ||
 			len(sourceID) > maxWorkspacePermissionIdentifierLength || len(targetID) > maxWorkspacePermissionIdentifierLength {
-			return nil, nil, "", errImportedPeopleMappingFailed
+			return nil, nil, "", refuse(errImportedPeopleMappingFailed, "mappings names %.80q: each key is an imported person's ID as the list of them gives it, and its value the user ID of someone in this workspace", sourceID)
 		}
 		normalized[sourceID] = targetID
 	}

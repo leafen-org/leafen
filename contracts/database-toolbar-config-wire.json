@@ -45,6 +45,12 @@
       "path": "/workspaces/{workspaceId}/my-tasks"
     },
     {
+      "goName": "databaseMyTasksAcross",
+      "tsName": "myTasksAcross",
+      "method": "GET",
+      "path": "/my-tasks"
+    },
+    {
       "goName": "databaseMyTaskSourcesRead",
       "tsName": "myTaskSourcesRead",
       "method": "GET",
@@ -340,7 +346,14 @@
         { "goName": "TitlePropertyID", "jsonName": "titlePropertyId", "goType": "string", "tsType": "string" },
         { "goName": "DueDatePropertyID", "jsonName": "dueDatePropertyId", "goType": "string", "tsType": "string" },
         { "goName": "UntitledName", "jsonName": "untitledName", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number", "optional": true }
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "CreatedBy", "jsonName": "createdBy", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "LastEditedBy", "jsonName": "lastEditedBy", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SubitemParentID", "jsonName": "subitemParentId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "HoldsSubitems", "jsonName": "holdsSubitems", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DueKind", "jsonName": "dueKind", "goType": "string", "tsType": "\"overdue\" | \"today\" | \"soon\" | \"later\" | \"undated\"", "optional": true }
       ]
     },
     {
@@ -360,7 +373,39 @@
       "fields": [
         { "goName": "Tasks", "jsonName": "tasks", "goType": "[]databaseMyTaskWire", "tsType": "DatabaseMyTask[]" },
         { "goName": "Truncated", "jsonName": "truncated", "goType": "bool", "tsType": "boolean" },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DueCounts", "jsonName": "dueCounts", "goType": "*databaseMyTasksDueCountsWire", "tsType": "DatabaseMyTasksDueCounts", "optional": true }
+      ]
+    },
+    {
+      "goName": "databaseMyTasksAcrossResponse",
+      "tsName": "DatabaseMyTasksAcross",
+      "fields": [
+        { "goName": "Tasks", "jsonName": "tasks", "goType": "[]databaseMyTaskWire", "tsType": "DatabaseMyTask[]" },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DueCounts", "jsonName": "dueCounts", "goType": "databaseMyTasksDueCountsWire", "tsType": "DatabaseMyTasksDueCounts" },
+        { "goName": "Workspaces", "jsonName": "workspaces", "goType": "[]databaseMyTasksAcrossWorkspaceWire", "tsType": "DatabaseMyTasksAcrossWorkspace[]" },
+        { "goName": "Unreached", "jsonName": "unreached", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "databaseMyTasksAcrossWorkspaceWire",
+      "tsName": "DatabaseMyTasksAcrossWorkspace",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "DueCounts", "jsonName": "dueCounts", "goType": "databaseMyTasksDueCountsWire", "tsType": "DatabaseMyTasksDueCounts" }
+      ]
+    },
+    {
+      "goName": "databaseMyTasksDueCountsWire",
+      "tsName": "DatabaseMyTasksDueCounts",
+      "fields": [
+        { "goName": "Overdue", "jsonName": "overdue", "goType": "int", "tsType": "number" },
+        { "goName": "Today", "jsonName": "today", "goType": "int", "tsType": "number" },
+        { "goName": "Soon", "jsonName": "soon", "goType": "int", "tsType": "number" },
+        { "goName": "Later", "jsonName": "later", "goType": "int", "tsType": "number" },
+        { "goName": "Undated", "jsonName": "undated", "goType": "int", "tsType": "number" }
       ]
     },
     {

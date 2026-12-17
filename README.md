@@ -83,8 +83,10 @@ Moving over must not change how you work.
   to end so even Tailscale can't read it.
 - **Your data stays in one folder.** A standard SQLite database and the
   attached files, with scheduled backups, exports and moving to another server
-  built in. Leafen itself sends your workspace data nowhere and no usage or
-  analytics data at all;
+  built in. Leafen itself sends no usage or analytics data at all, and your
+  workspace data nowhere except push notifications to the official phone
+  apps, which pass Leafen's push relay encrypted so it can't read them
+  (Server admin → Access from outside turns that off);
   [every connection it opens](docs/self-hosting.md#outside-connections) is
   listed with how to turn it off.
 - **Every feature, free.** No plans, no billing and no block limits, for any
@@ -112,7 +114,7 @@ says which. More in [Differences from Notion](docs/guide/differences-from-notion
 
 ## Where it is now
 
-This is the 0.9.1 release. My company already runs on it: its Notion
+This is the 0.10.0 release. My company already runs on it: its Notion
 workspace came in through Leafen's Notion import, its staff use it, and
 agents work in it over MCP.
 
@@ -123,7 +125,8 @@ The table says how far each area has been finished, and what comes next:
 | Finished | Editing pages and blocks, files and media, getting around (sidebar, search, links), databases (properties, views, filters and sorts, forms, templates, automations, task management) |
 | In use, being finished for 1.0 | Setup and accounts, members and teamspaces, Notion import, API and MCP connections and permissions, sharing and publishing, offline, many tabs and dropped connections |
 | In use, being finished after 1.0 | Organization features, apps, document apps |
-| Next | Phone apps (iOS, Android) and messaging, for teams moving over from Slack |
+| Early access, being built | Messenger, for teams moving over from Slack; Drive and its Office editors |
+| Next | Phone apps (iOS, Android) |
 
 - It runs as a desktop app (macOS, Windows), which serves it and opens it in
   your browser, and in Docker; on Linux, run it in Docker and use it in a
@@ -149,11 +152,12 @@ The table says how far each area has been finished, and what comes next:
    when you update, from 0.7 on, and the Docker image, the Mac app, signed
    and notarized by Apple, and the Windows app in the Microsoft Store are
    already out.
-4. Alongside: more services on the same server and the same account,
-   starting with **team chat** for teams moving over from Slack, with a
-   Slack-compatible API so your bots and scripts keep working. One sign-in,
-   one server management page, and your agents reach all of them. No dates
-   yet.
+4. Alongside: more services on the same server and the same account. The
+   first are in every server now, in early access, to see how they will
+   work: **team chat** for teams moving over from Slack, with a
+   Slack-compatible API so your bots and scripts keep working, and a
+   **drive** with its **Office** editors. One sign-in, one server management
+   page, and your agents reach all of them. No dates yet for finishing them.
 5. After that — the other areas finished, and the other app store releases,
    the phone apps among them. Until then a phone uses Leafen in its browser.
 
@@ -260,8 +264,8 @@ on Windows from the Microsoft Store, or the zip below it on a PC without the
 Store; on macOS from the latest release. A Windows zip of 0.7.2 or earlier
 doesn't say when a newer version is out: download the new zip from the
 [latest release](../../releases/latest) yourself. Open it and enter your name;
-**Pages** on its start screen opens your workspace in your browser, and
-**Open as an app** in a window of its own. For
+**Pages** on its start screen opens your workspace in your browser, logged
+in, and **Open in app window** on its corner opens it in the app's own window. For
 others to use it all the time, run it on a computer that is always on and
 connect through its built-in Tailscale address (a company: its own domain or
 a paid Tailscale plan, [Outside address](docs/guide/outside-address.md)).
@@ -283,7 +287,9 @@ docker compose exec leafen leafen setup link
 
 On a new data folder, the second command waits for the server and prints a
 setup address with a one-time code. Open it and enter the first
-administrator's name.
+administrator's name. It names this computer (`127.0.0.1`): from another
+computer, such as when Leafen runs on a NAS, put the server's name or IP
+address in its place, as the line under it says.
 Reverse proxies, backups, restores and settings are in the
 [self-hosting guide](docs/self-hosting.md).
 
@@ -363,7 +369,8 @@ already has content.
 | [Development](docs/development.md) | Building, running, generated contracts, checks |
 | [Leafen MCP](MCP.md) | OAuth and manual connection, workspace scope, supported tools |
 | [Building on Leafen](docs/developers.md) | Keys, registered apps, the API, webhooks, view links |
-| [Building Leafen apps](docs/apps.md) | Manifests, screens, workers, data, signing, the `leafen app` command |
+| [Building an app for Leafen's app platform](docs/platform-apps.md) | Apps on the app platform: manifests, screens, workers, data, signing, the `leafen app` command |
+| [Page plugins](docs/apps.md) | Plugins inside an organization's pages, which keep running; small tools that keep their data in pages |
 | [Leafen in a regulated organization](docs/regulated-organizations.md) | A guide for law firms, hospitals and public bodies |
 | [Reporting a bug](docs/bug-reports.md) | What a bug report holds: synthetic data, steps, the fix in words — agents follow this document too |
 
@@ -390,7 +397,7 @@ Report security problems privately as [SECURITY.md](SECURITY.md) describes,
 not in a public post.
 
 Sharing apps or integrations you build on Leafen in Discussions is welcome too
-([Building Leafen apps](docs/apps.md)).
+([Building Leafen apps](docs/platform-apps.md)).
 
 ## Community projects
 
@@ -400,6 +407,23 @@ Sharing apps or integrations you build on Leafen in Discussions is welcome too
 - [Google Calendar Sync](https://github.com/noctjar/leafen-google-calendar-sync)
   by [@noctjar](https://github.com/noctjar) — a Leafen app that keeps your
   Google calendars and a private Leafen calendar database in sync, both ways.
+
+## Videos
+
+<details>
+<summary>Videos people have made about Leafen (1)</summary>
+<br>
+
+<table>
+<tr>
+<td width="250"><a href="https://www.youtube.com/watch?v=GtYrnFph4D4"><img src="https://i.ytimg.com/vi/GtYrnFph4D4/mqdefault.jpg" width="240" alt="Open Source Notion - besser als das Original?"></a></td>
+<td><b><a href="https://www.youtube.com/watch?v=GtYrnFph4D4">Open Source Notion - besser als das Original?</a></b><br>Jürgen Barth · German · 28 min · December 13, 2026</td>
+</tr>
+</table>
+
+Made a video about Leafen? Tell us at hello@leafen.org and we'll add it here.
+
+</details>
 
 ## License
 
@@ -414,7 +438,7 @@ build on Leafen is Apache-2.0,
 each with that license's text beside it: the app SDK (`sdk/`), the connection
 contracts (`contracts/`), the examples (`examples/`), the benchmark tools
 (`bench/`), the [MCP reference](MCP.md), the guides to
-[building on Leafen](docs/developers.md) and [Leafen apps](docs/apps.md), and
+[building on Leafen](docs/developers.md), [Leafen apps](docs/platform-apps.md) and [page plugins](docs/apps.md), and
 the [bundle file format](docs/bundle.md). A company that wants other terms than
 the AGPL can get Leafen's commercial license in a contract directly with
 Leafen.

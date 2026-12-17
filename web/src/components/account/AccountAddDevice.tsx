@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AuthSession } from "@/authWire.generated";
 import { enterpriseSAMLErrorCodes } from "@/enterpriseSAMLWire.generated";
+import { changeGoesElsewhere } from "@/lib/changesElsewhere";
 import { useDeviceCode } from "@/lib/useDeviceCode";
 import { useQRCode } from "@/lib/useQRCode";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
@@ -14,10 +15,10 @@ import { ADDRESS_NOT_LEAFEN_CODE } from "@/lib/addressNotLeafen";
 import { unitsLeft } from "@/lib/serverClock";
 import { userErrorText } from "@/lib/settingsErrors";
 
-/** A refusal the device code won't be tried again after: an answer below 500, not a limit to wait out. */
+/** A refusal the device code won't be tried again after: an answer below 500, not a limit to wait out, or a server's whose data is another's. */
 function refusal(error: unknown) {
   const status = errorField(error, "status");
-  return typeof status === "number" && status >= 400 && status < 500 && status !== 429;
+  return changeGoesElsewhere(error) || typeof status === "number" && status >= 400 && status < 500 && status !== 429;
 }
 
 /**

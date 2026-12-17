@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -35,6 +34,9 @@ type interactiveAutomationProperty struct {
 	// PageID is the page holding the property's database, which may be
 	// another page than the button's (an add or edit target).
 	PageID string `db:"page_id"`
+	// Trashed is a property in its database's Deleted properties, which a
+	// step leaves as it is (automationStepProperty).
+	Trashed bool `db:"trashed"`
 }
 
 type interactiveAutomationRowValue struct {
@@ -200,7 +202,11 @@ func planInteractiveAutomationActions(
 	executionTime time.Time,
 	seeds ...interactiveAutomationProgress,
 ) (interactiveAutomationPlan, error) {
-	properties, err := loadInteractiveAutomationProperties(app, authorization, source, document)
+	progress := interactiveAutomationProgress{Variables: map[string]json.RawMessage{}}
+	if len(seeds) == 1 {
+		progress = seeds[0]
+	}
+	properties, err := loadInteractiveAutomationProperties(app, authorization, source, document, progress.NextAction)
 	if err != nil {
 		return interactiveAutomationPlan{}, err
 	}
@@ -220,129 +226,27 @@ func planInteractiveAutomationActions(
 	for _, property := range properties {
 		plan.databasePages[property.DatabaseID] = property.PageID
 	}
-	progress := interactiveAutomationProgress{Variables: map[string]json.RawMessage{}}
-	if len(seeds) == 1 {
-		progress = seeds[0]
-	}
 	variables := progress.seed(&plan)
-	blockIndex, pageIndex := progress.BlockIndex, progress.PageIndex
+	run := interactiveAutomationStepsRun{
+		app: app, authorization: authorization, source: source, properties: properties, variables: variables,
+		triggerValues: triggerValues, executionID: executionID, executionTime: executionTime,
+		blockIndex: progress.BlockIndex, pageIndex: progress.PageIndex,
+	}
 	for index, action := range document.Actions {
-		switch action.Type {
-		case interactiveAutomationActionDefineVariables:
-			for _, variable := range action.Variables {
-				value, err := evaluateInteractiveAutomationValue(variable.Value, variables, triggerValues, executionTime, plan.formulas)
-				if err != nil {
-					return interactiveAutomationPlan{}, err
-				}
-				variables[variable.Name] = value
-			}
-		case interactiveAutomationActionEditProperty:
-			if source.TriggerRowID == "" {
-				return interactiveAutomationPlan{}, automationActionAt(errAutomationNoTriggerRow, index)
-			}
-			property, ok := properties[action.PropertyID]
-			if !ok || property.DatabaseID != source.TriggerDatabaseID || property.Type == graphValueTypeButton {
-				return interactiveAutomationPlan{}, errInteractiveAutomationNotFound
-			}
-			row := plan.row(source.TriggerRowID, source.TriggerDatabaseID, "", false)
-			cell, err := plan.cellFor(property, action.Value, row, variables, triggerValues, executionTime)
-			if err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-			row.Values[property.ID] = cell
-		case interactiveAutomationActionInsertBlocks:
-			if action.SourceBlockID != "" {
-				return interactiveAutomationPlan{}, errInteractiveAutomationUnsupported
-			}
-			if source.Kind != interactiveAutomationSourcePageButton {
-				return interactiveAutomationPlan{}, automationActionAt(automationRefused("type insert_blocks runs only from a button on a page, which has a place for the blocks"), index)
-			}
-			place, err := interactiveAutomationBlockPlacement(app, authorization, source, action.Placement)
-			if err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-			for _, block := range action.Blocks {
-				blockIndex++
-				if place.AfterID, err = plan.addBlock(block, place.ParentID, place.AfterID, source.Position, executionID, action.ID, &blockIndex); err != nil {
-					return interactiveAutomationPlan{}, err
-				}
-			}
-		case interactiveAutomationActionAddPage:
-			pageIndex++
-			// One naming no template adds its page from the database's default
-			// template, as a new row there starts, and blank where it has none:
-			// a later change of that default is followed.
-			if action.TemplateID == "" {
-				if action.TemplateID, err = databaseDefaultTemplateID(app, action.DatabaseID); err != nil {
-					return interactiveAutomationPlan{}, err
-				}
-			}
-			if err := plan.addPage(action, properties, variables, triggerValues, executionTime, executionID, pageIndex); err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-		case interactiveAutomationActionEditPages, interactiveAutomationActionArchivePages, interactiveAutomationActionSetPageIcon:
-			if err := plan.aimAtPages(app, authorization, source, action, properties, variables, triggerValues, executionTime); err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-		case interactiveAutomationActionShowConfirmation:
-			if plan.Confirmation != nil {
-				return interactiveAutomationPlan{}, automationActionAt(automationRefused("type show_confirmation comes once in a run"), index)
-			}
-			resolved, err := plan.formulas.resolveMessage(action, variables)
-			if err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-			title := ""
-			_ = json.Unmarshal(resolved.Title, &title)
-			plan.Confirmation = &interactiveAutomationConfirmation{
-				Title: title, Message: resolved.Message, MessageSpans: resolved.MessageSpans,
-				ConfirmLabel: resolved.ConfirmLabel, CancelLabel: resolved.CancelLabel,
-			}
-		case interactiveAutomationActionOpenPage:
-			outcome, found := plan.openPageOutcome(app, authorization, source, action)
-			if !found {
-				return interactiveAutomationPlan{}, errInteractiveAutomationNotFound
-			}
-			plan.Outcomes = append(plan.Outcomes, outcome)
-		case interactiveAutomationActionOpenForm:
-			pageID, containerID, found := interactiveAutomationFormTarget(app, authorization, action.DatabaseID, action.ViewID)
-			if !found {
-				return interactiveAutomationPlan{}, errInteractiveAutomationNotFound
-			}
-			plan.Outcomes = append(plan.Outcomes, interactiveAutomationOutcome{Type: "openForm", DatabaseID: action.DatabaseID, ViewID: action.ViewID,
-				PageID: pageID, ContainerID: containerID, OpenIn: action.OpenIn})
-		case interactiveAutomationActionOpenUrl:
-			plan.Outcomes = append(plan.Outcomes, interactiveAutomationOutcome{Type: "openUrl", URL: action.URL})
-		case interactiveAutomationActionSendNotification:
-			resolved, err := plan.formulas.resolveNotificationRecipients(action, variables)
-			if err == nil {
-				// Its words from their formula (interactive_automation_message.go).
-				resolved, err = plan.formulas.resolveMessage(resolved, variables)
-			}
-			if err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-			plan.Deliveries = append(plan.Deliveries, resolved)
-		case interactiveAutomationActionSendEmail,
-			interactiveAutomationActionSendWebhook, interactiveAutomationActionSendSlack, interactiveAutomationActionRunAppAction:
-			// Database automation delivery actions — and an app's action — are
-			// durably admitted after local mutations are planned and applied.
-			resolved, err := plan.formulas.resolveMessage(action, variables)
-			if err != nil {
-				return interactiveAutomationPlan{}, err
-			}
-			plan.Deliveries = append(plan.Deliveries, resolved)
-		default:
-			return interactiveAutomationPlan{}, errInteractiveAutomationUnsupported
+		// A turn plans the steps from the run's next one (planInteractiveAutomationActionTurn).
+		if err := plan.planStep(&run, action); err != nil {
+			return interactiveAutomationPlan{}, automationActionAt(err, progress.NextAction+index)
 		}
 	}
-	progress.BlockIndex, progress.PageIndex = blockIndex, pageIndex
+	progress.BlockIndex, progress.PageIndex = run.blockIndex, run.pageIndex
 	plan.progress = progress
 	return plan, nil
 }
 
+// loadInteractiveAutomationProperties reads the properties of the databases a
+// turn's steps name, the turn beginning at the run's step first.
 func loadInteractiveAutomationProperties(
-	app core.App, authorization pageAuthorization, source interactiveAutomationSource, document interactiveAutomationDocument,
+	app core.App, authorization pageAuthorization, source interactiveAutomationSource, document interactiveAutomationDocument, first int,
 ) (map[string]interactiveAutomationProperty, error) {
 	databaseIDs := map[string]struct{}{}
 	if source.TriggerDatabaseID != "" {
@@ -355,11 +259,7 @@ func loadInteractiveAutomationProperties(
 			databaseIDs[action.DatabaseID] = struct{}{}
 		}
 		if interactiveAutomationAimsAtPages(action) {
-			var target struct {
-				DatabaseID string `json:"databaseId"`
-			}
-			_ = json.Unmarshal(action.Target, &target)
-			databaseIDs[target.DatabaseID] = struct{}{}
+			databaseIDs[automationTargetDatabaseID(action)] = struct{}{}
 		}
 	}
 	if len(databaseIDs) == 0 {
@@ -390,21 +290,32 @@ func loadInteractiveAutomationProperties(
 		return nil, err
 	}
 	if len(sources) != len(ordered) {
-		return nil, errInteractiveAutomationNotFound
+		there := map[string]bool{}
+		for _, found := range sources {
+			there[found.ID] = true
+		}
+		for _, id := range ordered {
+			if !there[id] {
+				return nil, automationDatabaseGone(document.Actions, first, id)
+			}
+		}
 	}
 	for _, found := range sources {
 		if found.PageID == authorization.Page.Id {
 			continue
 		}
 		if found.ID == source.TriggerDatabaseID {
-			return nil, errInteractiveAutomationNotFound
+			return nil, automationNotFound("the database the button is in isn't on its page")
 		}
-		if err := authorizeInteractiveAutomationTargetPage(app, authorization, found.PageID); err != nil {
+		if err := authorizeInteractiveAutomationTargetPage(app, authorization, found.PageID); errors.Is(err, errInteractiveAutomationNotFound) {
+			return nil, automationDatabaseGone(document.Actions, first, found.ID)
+		} else if err != nil {
 			return nil, err
 		}
 	}
 	rows := []interactiveAutomationProperty{}
-	if err := app.DB().NewQuery(`SELECT [[property]].[[id]], [[property]].[[data_source_id]], [[property]].[[type]], [[source]].[[page_id]]
+	if err := app.DB().NewQuery(`SELECT [[property]].[[id]], [[property]].[[data_source_id]], [[property]].[[type]], [[source]].[[page_id]],
+			NOT ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + ` AS [[trashed]]
 		FROM {{leafen_database_properties}} AS [[property]]
 		JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[property]].[[data_source_id]]
 			AND [[source]].[[owner]] = [[property]].[[owner]] AND [[source]].[[page_id]] = [[property]].[[page_id]]
@@ -428,7 +339,7 @@ func loadInteractiveAutomationTriggerValues(
 	if source.TriggerSnapshotJSON != "" {
 		values := map[string]graphRowValue{}
 		if json.Unmarshal([]byte(source.TriggerSnapshotJSON), &values) != nil {
-			return nil, errInteractiveAutomationInvalid
+			return nil, errAutomationTriggerValues
 		}
 		for propertyID, value := range values {
 			result[propertyID] = append(json.RawMessage(nil), value.Value...)
@@ -446,107 +357,4 @@ func loadInteractiveAutomationTriggerValues(
 		result[row.PropertyID] = json.RawMessage(row.Value)
 	}
 	return result, nil
-}
-
-func evaluateInteractiveAutomationValue(
-	expression interactiveAutomationValueExpression,
-	variables map[string]json.RawMessage,
-	triggerValues map[string]json.RawMessage,
-	executionTime time.Time,
-	formulas *interactiveAutomationFormulas,
-) (json.RawMessage, error) {
-	switch expression.Kind {
-	case "literal":
-		if len(expression.Spans) > 0 {
-			return formulas.resolveTextValue(expression.Spans, variables)
-		}
-		return append(json.RawMessage(nil), expression.Value...), nil
-	case "variable":
-		value, ok := variables[expression.Name]
-		if !ok {
-			return nil, errInteractiveAutomationInvalid
-		}
-		return append(json.RawMessage(nil), value...), nil
-	case "trigger_property":
-		value, ok := triggerValues[expression.PropertyID]
-		if !ok {
-			return nil, errInteractiveAutomationNotFound
-		}
-		return append(json.RawMessage(nil), value...), nil
-	case "execution_time":
-		value, _ := json.Marshal(executionTime.Format(time.RFC3339Nano))
-		return value, nil
-	case "execution_date":
-		// The day the run began, without a time: "자동 실행된 날짜".
-		day := executionTime.UTC().Format("2006-01-02")
-		if formulas != nil {
-			day = formulas.executionDay()
-		}
-		value, _ := json.Marshal(day)
-		return value, nil
-	case "formula":
-		return formulas.evaluate(expression.Expression, variables)
-	default:
-		return nil, errInteractiveAutomationUnsupported
-	}
-}
-
-// interactiveAutomationValueForType is the value an action sets as the graph
-// saves it for the property's type: anything a cell of that type can hold
-// (a checkbox's true, a status option, a date, people, ...), or null to
-// clear it. Values the graph would refuse are refused before the run. An
-// empty text — what a formula gives where it gives nothing, as
-// if(done, now()) when not done — clears it. Words set to a number are read
-// as a number line's words are ("12abc" 12, "5+5+1" 551, "abc" empty).
-func interactiveAutomationValueForType(value json.RawMessage, propertyType string) (json.RawMessage, bool) {
-	var stored map[string]any
-	if json.Unmarshal(value, &stored) == nil {
-		if rich, ok := databaseFormulaStoredRichText(stored); ok {
-			value, _ = json.Marshal(rich.shown())
-		}
-	}
-	var words string
-	if propertyType == graphValueTypeNumber && json.Unmarshal(value, &words) == nil {
-		value = graphRowValueCleared
-		if number, ok := databasePropertyConversionNumber(words); ok {
-			value, _ = json.Marshal(number)
-		}
-	}
-	if _, clearable := graphClearableValueTypes[propertyType]; clearable && string(bytes.TrimSpace(value)) == `""` {
-		value = graphRowValueCleared
-	}
-	normalized, err := normalizeGraphRowValue("", propertyType, value, nil)
-	return normalized, err == nil
-}
-
-// interactiveAutomationCellForType is a value as the property's cell keeps
-// it: rich text in a title or text cell is its text, its mentions and
-// formatting beside it;
-// elsewhere rich text is the text it shows.
-func interactiveAutomationCellForType(property interactiveAutomationProperty, value json.RawMessage) (interactiveAutomationRowValue, bool) {
-	cell := interactiveAutomationRowValue{PropertyID: property.ID, Type: property.Type}
-	var stored map[string]any
-	rich := databaseFormulaRichText(nil)
-	if property.Type == graphValueTypeTitle || property.Type == graphValueTypeRichText {
-		if json.Unmarshal(value, &stored) == nil {
-			rich, _ = databaseFormulaStoredRichText(stored)
-		}
-	}
-	if len(rich) == 0 {
-		normalized, valid := interactiveAutomationValueForType(value, property.Type)
-		cell.Value = string(normalized)
-		return cell, valid
-	}
-	var spelled strings.Builder
-	for _, span := range rich {
-		spelled.WriteString(span.Text)
-	}
-	text, _ := json.Marshal(spelled.String())
-	normalized, valid := interactiveAutomationValueForType(text, property.Type)
-	if !valid {
-		return cell, false
-	}
-	spans, err := normalizeGraphRowValueSpans(property.Type, normalized, rich)
-	cell.Value, cell.Spans = string(normalized), spans
-	return cell, err == nil
 }

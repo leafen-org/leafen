@@ -24,7 +24,8 @@ import (
 )
 
 // The app's web views on macOS do what a browser does and Wails' WKWebView
-// doesn't (v3.0.0-beta.27 to v3.1.0): a press after typing reaches the page as one click, and a press
+// doesn't (v3.0.0-beta.27 to v3.1.0): a page's window.print() opens the system's print
+// panel, a press after typing reaches the page as one click, and a press
 // still allows what it allows — a video's full screen — after the app has
 // run a script in the page, and a misspelt word is underlined while typing
 // is never corrected, and a page and each of its frames

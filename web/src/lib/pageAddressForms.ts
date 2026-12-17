@@ -1,7 +1,7 @@
 // A page's address in a form other than the app's own /p/<ID>, and the
 // app's address it opens as.
+import { pagesAddress, pagesPathAtRoot, pagesPagePath } from "./pagesAddressSpace.mjs";
 
-const OLD_PAGE_PATH = /^\/pages\/([^/?#]+)\/?$/;
 // Notion's link to a page, as Notion's servers answer each, so a link a
 // person brings from Notion opens here:
 // notion.so takes the path's last piece — the page's ID with its dashes or
@@ -33,12 +33,13 @@ function withUuidDashes(id: string) {
 }
 
 /**
- * The app's path for a page named as agents' answers and page Markdown name
- * it (/pages/ID), or as a link in Notion's form names it (/ID, /Title-ID,
- * /workspace/ID and the same after /p/, the ID with or without its dashes),
- * or null for any other path (2026-10-16: an agent's link to a page didn't
- * open; 2026-12-02: /ID with the dashes said the page was not found). A
- * title before the digits stays, as /p/Title-ID does (NOTION_FORM_PAGE_PATH).
+ * The app's path for a page named under the pages' own address, as agents'
+ * answers and page Markdown name it (/pages/ID; pagesAddressSpace.mjs), or as
+ * a link in Notion's form names it (/ID, /Title-ID, /workspace/ID and the
+ * same after /p/, the ID with or without its dashes), or null for any other
+ * path (2026-10-16: an agent's link to a page didn't open; 2026-12-02: /ID
+ * with the dashes said the page was not found). A title before the digits
+ * stays, as /p/Title-ID does (NOTION_FORM_PAGE_PATH).
  * `ownScreen` tells a path that is one of the app's own screens, which keeps
  * its meaning. The ID takes its dashes back from the
  * start, before the page has loaded: the browser keeps a page's icon for the
@@ -50,9 +51,12 @@ function withUuidDashes(id: string) {
  * ID answers as the 32 digits did.
  */
 export function pagePathForOldPath(pathname: string, ownScreen: (pathname: string) => boolean = () => false): string | null {
-  const match = OLD_PAGE_PATH.exec(pathname) ?? NOTION_FORM_PAGE_PATH.exec(pathname)
-    ?? (ownScreen(pathname) ? null : NOTION_PAGE_PATH.exec(pathname));
-  return match ? `/p/${withUuidDashes(match[1])}` : null;
+  const atRoot = pagesPathAtRoot(pathname);
+  if (atRoot !== null && !atRoot.startsWith("/p/")) return null;
+  const path = atRoot ?? pathname;
+  const match = NOTION_FORM_PAGE_PATH.exec(path) ?? (ownScreen(path) ? null : NOTION_PAGE_PATH.exec(path));
+  if (match) return pagesPagePath(withUuidDashes(match[1]));
+  return atRoot;
 }
 
 // The IDs an address names besides its page's: the page, row or database
@@ -61,8 +65,12 @@ const ADDRESS_ID_PARAMS = ["p", "v"];
 
 /**
  * An address in the app's own form, read where the app is opened at one and
- * where it goes to one: its page's path (pagePathForOldPath), and the peek
- * and view it names with the UUID's dashes back. Named by the 32 digits
+ * where it goes to one: one of the pages' addresses under /pages/ as the
+ * root's it stands for (pagesAddressSpace.mjs), its page's path
+ * (pagePathForOldPath), in the form the app makes the pages' addresses in
+ * (pagesAddress), and the peek and view it names with the UUID's dashes
+ * back. Every move in the app goes by it, so a path written as the root's
+ * address anywhere in the app goes to the address in that form. Named by the 32 digits
  * alone, as Notion's own addresses name them, so such a link opens here too
  * (`?p=<32 hex>&pm=s` names an inline database's, a row's or a sub-page's
  * side peek), a peek opened nothing (an inline database's stood
@@ -71,7 +79,7 @@ const ADDRESS_ID_PARAMS = ["p", "v"];
  * (blockLinkTarget).
  */
 export function appAddressForm(url: URL, ownScreen?: (pathname: string) => boolean): URL {
-  url.pathname = pagePathForOldPath(url.pathname, ownScreen) ?? url.pathname;
+  url.pathname = pagesAddress(pagePathForOldPath(url.pathname, ownScreen) ?? pagesPathAtRoot(url.pathname) ?? url.pathname);
   for (const name of ADDRESS_ID_PARAMS) {
     const id = url.searchParams.get(name);
     if (id && id !== withUuidDashes(id)) url.searchParams.set(name, withUuidDashes(id));

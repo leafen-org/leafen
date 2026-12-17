@@ -16,6 +16,7 @@ import { useTipPress } from "@/lib/tipTiming";
 import styles from "./AutomationPersonValue.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import { languageIntlLocale } from "@/lib/i18n";
 
@@ -254,6 +255,7 @@ export function AutomationPersonValues({ action, surface, line = false, onChange
   // Past 100 rows only those around what the list shows are drawn, as the relation cell's picker draws them (usePickerWindow).
   const drawn = usePickerWindow({ scrollRef: listRef, open: true, count: rows.length, keyAt: (index) => itemKey(rows[index]),
     sizeAt: () => 28, gap: 1, focused: shownLit });
+  useLitLineScroll(listRef, shownLit);
   const drawRow = (lineAt: PickerWindowLine) => {
     const row = <PersonRow key={lineAt.key} item={rows[lineAt.index]} index={lineAt.index} listId={listId} lit={lineAt.index === shownLit}
       chosen={chosenKeys.has(lineAt.key)} name={rowNames[lineAt.index] ?? ""} line={line}

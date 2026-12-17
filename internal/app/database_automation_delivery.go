@@ -87,7 +87,7 @@ func processDatabaseAutomationDeliveryPass(
 		}
 		external = append(external, delivery)
 	}
-	externalResults := deliverDatabaseAutomationExternal(ctx, external, provider)
+	externalResults := deliverDatabaseAutomationExternal(ctx, app, external, provider)
 	for _, delivery := range external {
 		outcome := normalizeDatabaseAutomationDeliveryProviderResult(externalResults[delivery.ID])
 		terminal := outcome.State == databaseAutomationDeliveryResultFailed || delivery.Attempts >= delivery.MaxAttempts
@@ -114,6 +114,7 @@ func processDatabaseAutomationDeliveryPass(
 
 func deliverDatabaseAutomationExternal(
 	ctx context.Context,
+	app core.App,
 	deliveries []storedDatabaseAutomationDelivery,
 	provider databaseAutomationDeliveryProvider,
 ) map[string]databaseAutomationDeliveryProviderResult {
@@ -130,10 +131,19 @@ func deliverDatabaseAutomationExternal(
 			}
 			if provider != nil && provider.SupportsIdempotency(delivery.Channel) {
 				requestCtx, cancel := context.WithTimeout(ctx, databaseAutomationDeliveryRequestTimeout)
-				outcome = provider.Deliver(requestCtx, databaseAutomationDeliveryRequest{
-					ID: delivery.ID, Channel: delivery.Channel, PayloadJSON: delivery.PayloadJSON,
-					Attempt: delivery.Attempts,
-				})
+				// A defect in one delivery fails it alone; it may have gone
+				// out, so it isn't sent again (panic_guard.go).
+				if guardedError(app, "database automation delivery "+delivery.Channel, func() error {
+					outcome = provider.Deliver(requestCtx, databaseAutomationDeliveryRequest{
+						ID: delivery.ID, Channel: delivery.Channel, PayloadJSON: delivery.PayloadJSON,
+						Attempt: delivery.Attempts,
+					})
+					return nil
+				}) != nil {
+					outcome = databaseAutomationDeliveryProviderResult{
+						State: databaseAutomationDeliveryResultFailed, ErrorCode: "delivery_uncertain",
+					}
+				}
 				cancel()
 			}
 			mu.Lock()

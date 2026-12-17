@@ -40,7 +40,7 @@ func changeNotificationState(
 	for _, rawID := range input.NotificationIDs {
 		id := strings.TrimSpace(rawID)
 		if !validNotificationReadID(id) {
-			return notificationStateResponse{}, errNotificationStateInvalid
+			return notificationStateResponse{}, refuse(errNotificationStateInvalid, "notificationIds names %.80q, which isn't a notification's ID as the inbox list gives it", id)
 		}
 		if _, repeated := seen[id]; !repeated {
 			seen[id] = struct{}{}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -15,16 +14,16 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/archive"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"github.com/spf13/cobra"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
+// backupFormat and backupFormatVersion name what a backup job and its kept
+// file record are; the file's own list is datafiles.Manifest's.
 const (
-	backupManifestPath     = "leafen/backup-manifest.json"
 	backupFormat           = "leafen.backup"
 	backupFormatVersion    = 1
-	maxBackupManifestBytes = 4096
 	errorCodeBackupFailed  = "LEAFEN_BACKUP_FAILED"
 	errorCodeRestoreFailed = "LEAFEN_RESTORE_FAILED"
 )
@@ -43,11 +42,6 @@ type restoreReceipt struct {
 	Path   string `json:"path"`
 	Bytes  int64  `json:"bytes"`
 	SHA256 string `json:"sha256"`
-}
-
-type backupManifest struct {
-	Format        string `json:"format"`
-	FormatVersion int    `json:"formatVersion"`
 }
 
 func backupCommand(pb *pocketbase.PocketBase) *cobra.Command {
@@ -73,12 +67,13 @@ func backupCommand(pb *pocketbase.PocketBase) *cobra.Command {
 			}
 			receipt, err := createExternalBackup(command.Context(), pb, output)
 			if err != nil {
-				return fmt.Errorf("%s: %w%s", errorCodeBackupFailed, err, folderRefusalSaid(err))
+				return fmt.Errorf("%s: %w%s", errorCodeBackupFailed,
+					commandStoppedSaid(command.Context(), err, "no backup was made"), folderRefusalSaid(err))
 			}
 			return json.NewEncoder(command.OutOrStdout()).Encode(receipt)
 		},
 	}
-	noteRestoreTargetBeforeStart(pb, command, before)
+	noteRestoreTargetBeforeStart(pb, command, before, nil)
 	command.Flags().StringVar(&output, "output", "", "external backup zip path")
 	_ = command.MarkFlagRequired("output")
 	return command
@@ -90,6 +85,7 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 	var passwordFile string
 	var codeFile string
 	var replica replicaRestoreFlags
+	var given restoreGiven
 	before := &restoreTargetBefore{}
 	command := &cobra.Command{
 		Use:          "restore",
@@ -97,44 +93,29 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(command *cobra.Command, _ []string) error {
-			// A sealed backup's recovery code or password: a file's first
-			// line, or the environment's, never an argument others could read.
-			firstLine := func(path, fallback string) (string, error) {
-				if path == "" {
-					return fallback, nil
+			line := restoreCommandLine{input: input, sha256: expectedSHA256, passwordFile: passwordFile, codeFile: codeFile, replica: replica}
+			// Into a folder that holds no database it runs without the start,
+			// the folder noted and what it's given checked first, as the start's
+			// hook does (restore_before_start_run.go).
+			if !pb.IsBootstrapped() {
+				// A folder whose data is aside halfway through a restore holds none, but isn't empty (server_start_work.go).
+				if _, err := waitingStartWork(pb.DataDir()); err != nil {
+					return fmt.Errorf("%s: %w", errorCodeRestoreFailed, err)
 				}
-				raw, err := os.ReadFile(path)
-				if err != nil {
-					return "", err
+				noteRestoreTarget(pb.DataDir(), before)
+				if err := checkRestoreCommandLine(command.Context(), pb.DataDir(), line, &given); err != nil {
+					return err
 				}
-				return strings.TrimRight(strings.SplitN(string(raw), "\n", 2)[0], "\r"), nil
 			}
-			password, err := firstLine(passwordFile, os.Getenv(scheduledBackupPasswordEnv))
-			if err != nil {
-				return fmt.Errorf("%s: %w", errorCodeRestoreFailed, err)
-			}
-			code, err := firstLine(codeFile, os.Getenv(scheduledBackupRecoveryCodeEnv))
-			if err != nil {
-				return fmt.Errorf("%s: %w", errorCodeRestoreFailed, err)
-			}
-			secret := scheduledBackupSecret{Password: password, Code: code}
-			var receipt any
-			switch {
-			case replica.given():
-				receipt, err = replica.restore(command.Context(), pb, input, secret)
-			case strings.TrimSpace(input) == "":
-				err = errors.New("input path is required")
-			default:
-				receipt, err = restoreExternalBackup(command.Context(), pb, input, expectedSHA256, secret)
-			}
+			receipt, err := runRestore(command.Context(), pb, &given, line)
 			if err != nil {
 				// A refused restore leaves its target as it found it.
-				return fmt.Errorf("%s: %w", errorCodeRestoreFailed, errors.Join(err, removeRefusedRestoreTraces(pb, before, err)))
+				return refusedRestore(command.Context(), pb, before, err)
 			}
 			return json.NewEncoder(command.OutOrStdout()).Encode(receipt)
 		},
 	}
-	noteRestoreTargetBeforeStart(pb, command, before)
+	noteRestoreTargetBeforeStart(pb, command, before, restoreGivenBeforeStart(pb, command, &given))
 	command.Flags().StringVar(&input, "input", "", "external Leafen backup zip path, or a folder snapshot")
 	command.Flags().StringVar(&expectedSHA256, "sha256", "",
 		"expected backup SHA-256 receipt (required for a zip; for a folder snapshot, its snapshot.json's)")
@@ -153,6 +134,9 @@ func createExternalBackup(ctx context.Context, pb *pocketbase.PocketBase, output
 	}
 	if pathWithin(pb.DataDir(), outputPath) {
 		return backupReceipt{}, errors.New("output path must be outside the Leafen data root")
+	}
+	if err := requireServicesWhole(pb); err != nil {
+		return backupReceipt{}, err
 	}
 	return writeLeafenBackup(ctx, pb, outputPath)
 }
@@ -181,32 +165,14 @@ func writeLeafenBackup(ctx context.Context, pb *pocketbase.PocketBase, output st
 	}
 	defer destinationLease.Close()
 
-	name := "leafen_cli_" + security.RandomString(16) + ".zip"
-	if err := createBackupUnderLease(ctx, pb, name); err != nil {
-		return backupReceipt{}, err
-	}
-	backups, err := pb.NewBackupsFilesystem()
-	if err != nil {
-		return backupReceipt{}, err
-	}
-	defer backups.Close()
-	defer backups.Delete(name)
-	backups.SetContext(ctx)
-	reader, err := backups.GetReader(name)
-	if err != nil {
-		return backupReceipt{}, err
-	}
-	defer reader.Close()
-
 	rawTemporary, err := os.CreateTemp(destinationLease.stagingRoot, backupRawTemporaryPattern)
 	if err != nil {
 		return backupReceipt{}, err
 	}
 	rawTemporaryPath := rawTemporary.Name()
 	defer os.Remove(rawTemporaryPath)
-	_, copyErr := io.Copy(rawTemporary, reader)
-	closeErr := errors.Join(rawTemporary.Sync(), rawTemporary.Close())
-	if err := errors.Join(copyErr, closeErr); err != nil {
+	entries, packErr := packBackupArchive(ctx, pb, rawTemporary)
+	if err := errors.Join(packErr, rawTemporary.Close()); err != nil {
 		return backupReceipt{}, err
 	}
 
@@ -216,13 +182,20 @@ func writeLeafenBackup(ctx context.Context, pb *pocketbase.PocketBase, output st
 	}
 	versionedTemporaryPath := versionedTemporary.Name()
 	defer os.Remove(versionedTemporaryPath)
-	writeErr := writeVersionedBackupArchive(rawTemporaryPath, versionedTemporary)
-	closeErr = errors.Join(versionedTemporary.Sync(), versionedTemporary.Close())
+	writeErr := writeVersionedBackupArchive(rawTemporaryPath, entries, contextWriter{ctx: ctx, target: versionedTemporary})
+	closeErr := errors.Join(versionedTemporary.Sync(), versionedTemporary.Close())
 	if err := errors.Join(writeErr, closeErr); err != nil {
 		return backupReceipt{}, err
 	}
-	backupSHA256, bytesWritten, err := fileSHA256(versionedTemporaryPath)
+	// Only a backup a restore would take gets its name and its receipt.
+	if err := validateBackupArchive(versionedTemporaryPath); err != nil {
+		return backupReceipt{}, fmt.Errorf("the backup just written can't be restored, so it isn't kept: %w", err)
+	}
+	backupSHA256, bytesWritten, err := fileSHA256Until(ctx, versionedTemporaryPath)
 	if err != nil {
+		return backupReceipt{}, err
+	}
+	if err := errors.Join(ctx.Err(), requireOpenedData(pb.DataDir())); err != nil {
 		return backupReceipt{}, err
 	}
 	if _, err := os.Stat(outputPath); err == nil {
@@ -242,82 +215,31 @@ func writeLeafenBackup(ctx context.Context, pb *pocketbase.PocketBase, output st
 	}, nil
 }
 
-func writeVersionedBackupArchive(rawPath string, output io.Writer) error {
-	reader, err := zip.OpenReader(rawPath)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
-
-	writer := zip.NewWriter(output)
-	manifestHeader := &zip.FileHeader{Name: backupManifestPath, Method: zip.Store}
-	manifestWriter, writeErr := writer.CreateHeader(manifestHeader)
-	if writeErr == nil {
-		var manifest []byte
-		manifest, writeErr = json.Marshal(backupManifest{
-			Format: backupFormat, FormatVersion: backupFormatVersion,
-		})
-		if writeErr == nil {
-			_, writeErr = manifestWriter.Write(manifest)
+func restoreExternalBackup(ctx context.Context, pb *pocketbase.PocketBase, given *restoreGiven, input, expectedSHA256 string, secret scheduledBackupSecret) (restoreReceipt, error) {
+	// What the start checked is taken as it was, unless the zip changed since.
+	if !given.stillSo() {
+		checked, err := checkRestoreGiven(ctx, pb.DataDir(), input, expectedSHA256, secret)
+		if err != nil {
+			return restoreReceipt{}, err
 		}
+		*given = checked
 	}
-	dataDBCount := 0
-	for _, file := range reader.File {
-		if writeErr != nil {
-			break
-		}
-		if err := validateBackupArchiveEntry(file); err != nil {
-			writeErr = err
-			break
-		}
-		if filepath.ToSlash(file.Name) == backupManifestPath {
-			writeErr = errors.New("source backup contains the reserved manifest path")
-			break
-		}
-		if filepath.ToSlash(file.Name) == "data.db" {
-			dataDBCount++
-		}
-		writeErr = writer.Copy(file)
+	if given.snapshot != nil {
+		return restoreScheduledBackupSnapshot(ctx, pb, given.path, *given.snapshot)
 	}
-	if writeErr == nil && dataDBCount != 1 {
-		writeErr = errors.New("source backup must contain one root data.db")
-	}
-	return errors.Join(writeErr, writer.Close())
-}
-
-func restoreExternalBackup(_ context.Context, pb *pocketbase.PocketBase, input, expectedSHA256 string, secret scheduledBackupSecret) (restoreReceipt, error) {
-	inputPath, err := filepath.Abs(strings.TrimSpace(input))
-	if err != nil || strings.TrimSpace(input) == "" {
-		return restoreReceipt{}, errors.New("input path is required")
-	}
-	expectedSHA256 = strings.ToLower(strings.TrimSpace(expectedSHA256))
-	if info, err := os.Stat(inputPath); err != nil || info.IsDir() {
-		return restoreFolderOrNothing(pb, inputPath, expectedSHA256, secret, err)
-	}
-	if !sha256Pattern.MatchString(expectedSHA256) {
-		return restoreReceipt{}, errors.New("a valid backup SHA-256 receipt is required")
-	}
-	if pathWithin(pb.DataDir(), inputPath) {
-		return restoreReceipt{}, errors.New("input path must be outside the Leafen data root")
-	}
-	actualSHA256, bytesRead, err := fileSHA256(inputPath)
-	if err != nil {
-		return restoreReceipt{}, err
-	}
-	if actualSHA256 != expectedSHA256 {
-		return restoreReceipt{}, fmt.Errorf("backup SHA-256 receipt does not match: the file's is %s; give --sha256 the one its backup printed, or copy the file again whole", actualSHA256)
-	}
-	if err := validateBackupArchive(inputPath); err != nil {
-		return restoreReceipt{}, err
-	}
+	inputPath, manifest := given.path, given.manifest
 	if err := requireFreshRestoreTarget(pb); err != nil {
 		return restoreReceipt{}, err
 	}
-	dataRoot, err := restoreDataRoot(pb, func(extractedRoot string) error {
-		if err := archive.Extract(inputPath, extractedRoot); err != nil {
+	dataRoot, err := restoreDataRoot(ctx, pb, filepath.Base(inputPath), func(extractedRoot string) error {
+		if err := extractBackupArchive(ctx, inputPath, extractedRoot); err != nil {
+			return restoreStoppedSaid(err, restoreDamagedMessage)
+		}
+		// One from before its list named files holds the documents alone.
+		if err := dropUnlistedDataFiles(extractedRoot, manifest); err != nil {
 			return err
 		}
-		manifestOutput := filepath.Join(extractedRoot, filepath.FromSlash(backupManifestPath))
+		manifestOutput := filepath.Join(extractedRoot, filepath.FromSlash(datafiles.ManifestPath))
 		if err := os.Remove(manifestOutput); err != nil {
 			return err
 		}
@@ -336,7 +258,7 @@ func restoreExternalBackup(_ context.Context, pb *pocketbase.PocketBase, input, 
 	if err != nil {
 		return restoreReceipt{}, err
 	}
-	return restoreReceipt{Status: "restored", Path: dataRoot, Bytes: bytesRead, SHA256: actualSHA256}, nil
+	return restoreReceipt{Status: "restored", Path: dataRoot, Bytes: given.bytes, SHA256: given.sha256}, nil
 }
 
 // restoreDataRoot fills a folder with fill, then puts its content in the
@@ -348,8 +270,10 @@ func restoreExternalBackup(_ context.Context, pb *pocketbase.PocketBase, input, 
 // nothing renames across. The backups folder moves with the data, as it
 // carries the restored data's note to take a new epoch. A restore goes only
 // into a fresh folder, so the recovery point holds what its start made, and
-// the work folder clears it a day on as it does what other work left.
-func restoreDataRoot(pb *pocketbase.PocketBase, fill func(extractedRoot string) error) (string, error) {
+// the work folder clears it a day on as it does what other work left. It is
+// given up once ctx ends, until the backup is whole on the disk: from there
+// it goes into its place.
+func restoreDataRoot(ctx context.Context, pb *pocketbase.PocketBase, backup string, fill func(extractedRoot string) error) (string, error) {
 	dataRoot, err := filepath.Abs(pb.DataDir())
 	if err != nil {
 		return "", err
@@ -373,6 +297,19 @@ func restoreDataRoot(pb *pocketbase.PocketBase, fill func(extractedRoot string) 
 			_ = os.RemoveAll(oldRoot)
 		}
 	}()
+	staying, err := restoreEntriesStaying(dataRoot)
+	if err != nil {
+		discardOldRoot = true
+		return "", err
+	}
+	mounted, err := stageMountedFolders(dataRoot, extractedRoot)
+	if err != nil {
+		discardOldRoot = true
+		return "", err
+	}
+	// Taken back out but not all the way, what was there stays (below).
+	dropMounted := mounted.drop
+	defer func() { dropMounted() }()
 	if err := fill(extractedRoot); err != nil {
 		discardOldRoot = true
 		return "", err
@@ -381,8 +318,10 @@ func restoreDataRoot(pb *pocketbase.PocketBase, fill func(extractedRoot string) 
 		discardOldRoot = true
 		return "", err
 	}
-	// Its first start gives it a new epoch (data_epoch.go); its server's addresses it takes then (restore_server_facts.go).
-	if err := errors.Join(markRestoredDataRootForNewEpoch(extractedRoot), dropServerAddresses(extractedRoot)); err != nil {
+	// Its first start gives it a new epoch (data_epoch.go), and names the backup in its audit line; its server's
+	// addresses it takes then (restore_server_facts.go).
+	if err := errors.Join(markRestoredDataRootForNewEpoch(extractedRoot, backup), dropServerAddresses(extractedRoot),
+		mounted.settle(extractedRoot)); err != nil {
 		discardOldRoot = true
 		return "", err
 	}
@@ -390,8 +329,23 @@ func restoreDataRoot(pb *pocketbase.PocketBase, fill func(extractedRoot string) 
 		discardOldRoot = true
 		return "", err
 	}
-	if err := publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot, syncPath); err != nil {
+	synchronize := func(path string) error {
+		if err := ctx.Err(); err != nil && pathWithin(extractedRoot, path) {
+			return err
+		}
+		return syncPath(path)
+	}
+	publishErr := mounted.place(func(path string) error { return errors.Join(ctx.Err(), syncPath(path)) })
+	if publishErr == nil {
+		if publishErr = publishRestoredDataRoot(dataRoot, extractedRoot, oldRoot, synchronize, append(mounted.names(), staying...)...); publishErr != nil {
+			publishErr = errors.Join(publishErr, mounted.takeBack())
+		}
+	}
+	if err := publishErr; err != nil {
 		settled, inspectErr := restorePublicationRecoverySettled(oldRoot)
+		if settled = settled && mounted.settled(); !settled {
+			dropMounted = func() {}
+		}
 		discardOldRoot = inspectErr == nil && settled
 		if !discardOldRoot {
 			return "", restorePublicationError{errors.Join(
@@ -407,13 +361,25 @@ func restoreDataRoot(pb *pocketbase.PocketBase, fill func(extractedRoot string) 
 }
 
 func requireFreshRestoreTarget(pb *pocketbase.PocketBase) error {
+	// Before the start, the folder holds no database (restore_before_start_run.go).
 	for _, table := range restoreFreshTables {
+		if !pb.IsBootstrapped() {
+			break
+		}
 		var held int
-		if err := pb.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{` + table + `}})`).Row(&held); err != nil {
+		if err := pb.DB().NewQuery(restoreHeldQuery(table)).Row(&held); err != nil {
 			return err
 		}
 		if held == 1 {
 			return errRestoreTargetNotFresh
+		}
+	}
+	// No server starts on it until this command ends.
+	if pb.IsBootstrapped() {
+		if err := holdServerDataLock(pb.DataDir()); errors.Is(err, errServerDataInUse) {
+			return restoreTargetServed(pb.DataDir())
+		} else if err != nil {
+			return fmt.Errorf("the data folder %s: %w%s", pb.DataDir(), err, folderRefusalSaid(err))
 		}
 	}
 	// A fresh database says nothing about files beside it: the target folder
@@ -423,16 +389,22 @@ func requireFreshRestoreTarget(pb *pocketbase.PocketBase) error {
 	if foreign, err := restoreTargetForeignEntry(pb.DataDir()); err != nil {
 		return err
 	} else if foreign != "" {
-		return fmt.Errorf("restore target is not fresh: it holds %q, which Leafen did not make; restore into an empty folder", foreign)
+		return restoreTargetForeign(foreign)
 	}
 	return nil
+}
+
+func restoreTargetForeign(foreign string) error {
+	return fmt.Errorf("restore target is not fresh: it holds %q, which Leafen did not make; restore into an empty folder", foreign)
 }
 
 // restoreTargetForeignEntry names the first top-level entry in the data folder
 // that Leafen did not create, or "" when the folder holds only Leafen's own.
 // A fresh data root holds the two databases (with their -wal/-shm/-journal
 // sidecars), the .notify and .secrets folders, the storage folder, and the
-// temporary folders a restore makes.
+// temporary folders a restore makes; one a server started on, what its starts
+// keep there too (restoreStartedEntries). What a computer keeps in a folder for
+// itself is no one's (diskOwnEntry).
 func restoreTargetForeignEntry(dataRoot string) (string, error) {
 	entries, err := os.ReadDir(dataRoot)
 	if err != nil {
@@ -441,98 +413,30 @@ func restoreTargetForeignEntry(dataRoot string) (string, error) {
 		}
 		return "", err
 	}
+	_, err = os.Lstat(filepath.Join(dataRoot, dataDatabaseFile))
+	started := err == nil
 	for _, entry := range entries {
-		if !restoreLeafenEntry(entry.Name(), entry.IsDir()) {
-			return entry.Name(), nil
+		name := entry.Name()
+		if !restoreLeafenEntry(name, restoreEntryIsDir(dataRoot, entry)) && !diskOwnEntry(name) && !(started && restoreStartedEntries[name]) {
+			return name, nil
 		}
 	}
 	return "", nil
 }
 
-func validateBackupArchive(path string) error {
-	reader, err := zip.OpenReader(path)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
-	dataDBCount := 0
-	manifestCount := 0
-	var manifestFile *zip.File
-	for _, file := range reader.File {
-		if err := validateBackupArchiveEntry(file); err != nil {
-			return err
-		}
-		name := filepath.ToSlash(file.Name)
-		if isRetiredProductArchiveEntry(name) {
-			return errRetiredProductData
-		}
-		if name == "data.db" {
-			dataDBCount++
-		}
-		if name == backupManifestPath {
-			manifestCount++
-			manifestFile = file
-		}
-	}
-	if dataDBCount != 1 {
-		return errors.New("backup must contain one root data.db")
-	}
-	if manifestCount != 1 {
-		return errors.New("backup must contain one Leafen format manifest")
-	}
-	if err := validateBackupManifest(manifestFile); err != nil {
-		return err
-	}
-	return nil
-}
-
-func validateBackupArchiveEntry(file *zip.File) error {
-	name := filepath.ToSlash(file.Name)
-	if strings.Contains(file.Name, `\`) || filepath.IsAbs(file.Name) || strings.HasPrefix(name, "../") || strings.Contains(name, "/../") {
-		return errors.New("backup contains an invalid path")
-	}
-	if !file.FileInfo().IsDir() && !file.FileInfo().Mode().IsRegular() {
-		return errors.New("backup contains an unsupported entry")
-	}
-	return nil
-}
-
-func validateBackupManifest(file *zip.File) error {
-	if file == nil || file.FileInfo().IsDir() || file.UncompressedSize64 > maxBackupManifestBytes {
-		return errors.New("backup manifest is invalid")
-	}
-	reader, err := file.Open()
-	if err != nil {
-		return errors.New("backup manifest is invalid")
-	}
-	defer reader.Close()
-	decoder := json.NewDecoder(io.LimitReader(reader, maxBackupManifestBytes+1))
-	decoder.DisallowUnknownFields()
-	var manifest backupManifest
-	if err := decoder.Decode(&manifest); err != nil {
-		return errors.New("backup manifest is invalid")
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return errors.New("backup manifest is invalid")
-	}
-	if isRetiredProductFormat(manifest.Format) {
-		return errRetiredProductData
-	}
-	if manifest.Format != backupFormat || manifest.FormatVersion != backupFormatVersion {
-		return errors.New("backup format is unsupported")
-	}
-	return nil
-}
-
 func fileSHA256(path string) (string, int64, error) {
+	return fileSHA256Until(context.Background(), path)
+}
+
+// fileSHA256Until is a file's SHA-256 and size, read until ctx ends.
+func fileSHA256Until(ctx context.Context, path string) (string, int64, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return "", 0, err
 	}
 	defer file.Close()
 	hasher := sha256.New()
-	bytesRead, err := io.Copy(hasher, file)
+	bytesRead, err := io.Copy(hasher, contextReader{ctx: ctx, source: file})
 	if err != nil {
 		return "", 0, err
 	}

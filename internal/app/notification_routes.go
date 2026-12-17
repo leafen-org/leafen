@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -13,14 +12,15 @@ func registerNotificationRoutes(event *core.ServeEvent) {
 	event.Router.Route(
 		notificationInboxListMethod, apiRoot+notificationInboxListPath, listNotificationInboxRoute,
 	)
+	registerNotificationInboxAcrossRoute(event)
 	event.Router.Route(
 		notificationActivitySyncMethod, apiRoot+notificationActivitySyncPath,
 		syncNotificationActivitiesRoute,
-	).Bind(apis.BodyLimit(256 * 1024))
+	).Bind(requestBodyLimit(256 * 1024))
 	event.Router.Route(
 		notificationReadMutateMethod, apiRoot+notificationReadMutatePath,
 		mutateNotificationReadRoute,
-	).Bind(apis.BodyLimit(16 * 1024))
+	).Bind(requestBodyLimit(16 * 1024))
 	event.Router.Route(
 		notificationReadGetMethod, apiRoot+notificationReadGetPath,
 		getNotificationReadSettlementRoute,
@@ -28,15 +28,15 @@ func registerNotificationRoutes(event *core.ServeEvent) {
 	event.Router.Route(
 		notificationReadContinueMethod, apiRoot+notificationReadContinuePath,
 		continueNotificationReadSettlementRoute,
-	).Bind(apis.BodyLimit(1024))
+	).Bind(requestBodyLimit(1024))
 	event.Router.Route(
 		notificationArchiveMutateMethod, apiRoot+notificationArchiveMutatePath,
 		archiveNotificationsRoute,
-	).Bind(apis.BodyLimit(16 * 1024))
+	).Bind(requestBodyLimit(16 * 1024))
 	event.Router.Route(
 		notificationStateMutateMethod, apiRoot+notificationStateMutatePath,
 		changeNotificationStateRoute,
-	).Bind(apis.BodyLimit(16 * 1024))
+	).Bind(requestBodyLimit(16 * 1024))
 }
 
 func syncNotificationActivitiesRoute(event *core.RequestEvent) error {
@@ -45,8 +45,8 @@ func syncNotificationActivitiesRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	input := notificationActivitySyncInput{}
-	if event.BindBody(&input) != nil {
-		return notificationSyncAPIError(event, errNotificationSyncInvalid)
+	if err := event.BindBody(&input); err != nil {
+		return notificationSyncAPIError(event, bodyRefusal(errNotificationSyncInvalid, "list of activities", err))
 	}
 	response, err := syncNotificationActivities(
 		event.Request.Context(), event.App, user.Id,
@@ -156,9 +156,9 @@ func listNotificationInboxRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	query := event.Request.URL.Query()
-	response, err := readNotificationInboxPage(
+	response, err := readNotificationInboxKindPage(
 		event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),
-		query.Get("limit"), query.Get("scope"), query.Get("state"), query.Get("cursor"),
+		query.Get("limit"), query.Get("scope"), query.Get("state"), query.Get("kind"), query.Get("cursor"),
 	)
 	if err != nil {
 		return notificationInboxAPIError(event, err)

@@ -170,7 +170,8 @@
     "label": "Getoond door",
     "leafen": "Van Leafen",
     "mark": "App · {{app}}",
-    "unavailable": "Een app die je hier niet kunt gebruiken"
+    "platformMark": "App · {{app}}",
+    "unavailable": "Een editor die je hier niet kunt gebruiken"
   },
   "editRowTitle": "Titel van {{title}} bewerken",
   "editTitle": "Bewerken",

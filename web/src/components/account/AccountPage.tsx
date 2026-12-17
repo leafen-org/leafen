@@ -1,17 +1,18 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountSettingsContent } from "./AccountSettingsPage";
 import { PersonAppPasswords } from "@/components/apps/PersonAppPasswords";
 import { useAppPlatformKnown } from "@/lib/appPlatformAvailability";
+import { useSomeServiceAnswers } from "@/lib/serverServices";
 import { clearSessionIfCurrent, loadSession } from "@/lib/authSessionStore";
-import { forgetDevicePageCopies } from "@/lib/deviceSignOutData";
+import { forgetAccountOnDevice } from "@/lib/accountDeviceCopies";
 import { coverDocumentChrome } from "@/lib/documentChrome";
-import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
 import { createBrowserLocalLockSettings, type LocalLockMutationOutbox } from "@/lib/localLockBrowserSettings";
 import { pageMarkSource } from "@/lib/pageMark";
 import { pushRoute, replaceRoute } from "@/lib/router";
 import type { Session } from "@/types";
 import settings from "@/components/settings/SettingsWindow.module.css";
+import { holdOpenOnServer } from "../../../../shared-web/src/openOnServer";
 import css from "./AccountPage.module.css";
 
 /**
@@ -31,8 +32,12 @@ export function AccountPage({ session, onSession, outbox }: {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [emailManagementOpen, setEmailManagementOpen] = useState(false);
   const appPlatform = useAppPlatformKnown();
+  // A service may take app passwords too, in a build without apps as well (PersonAppPasswords).
+  const services = useSomeServiceAnswers();
   const title = t("navAccountGroup");
   useLayoutEffect(() => coverDocumentChrome(title), [title]);
+  // The person has the server open here, as on every app's screens (openOnServer.ts).
+  useEffect(() => holdOpenOnServer(), []);
   const localLockSettings = useMemo(() => createBrowserLocalLockSettings({
     mutationOutbox: outbox,
     userId: session.user.id,
@@ -40,8 +45,7 @@ export function AccountPage({ session, onSession, outbox }: {
   // A deleted account's server sessions are already gone; this device
   // forgets it as signing out does, and the sign-in screen shows.
   const accountDeleted = useCallback(async () => {
-    void recordCache.clear(session.user.id).catch(() => undefined);
-    void forgetDevicePageCopies(session.user.id).catch(() => undefined);
+    forgetAccountOnDevice(session.user.id);
     if (!await clearSessionIfCurrent(session)) return;
     onSession(loadSession());
     replaceRoute("/");
@@ -80,7 +84,7 @@ export function AccountPage({ session, onSession, outbox }: {
           onEmailManagementChange={setEmailManagementOpen}
         />
         {/* The passwords a mail program or a file manager signs in to the person's apps with, where the server has apps. */}
-        {appPlatform && !emailManagementOpen ? <div className={css.appPasswords}><PersonAppPasswords session={session} /></div> : null}
+        {(appPlatform || services) && !emailManagementOpen ? <div className={css.appPasswords}><PersonAppPasswords session={session} /></div> : null}
       </div>
     </main>
   );

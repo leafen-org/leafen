@@ -3,8 +3,6 @@ package app
 import (
 	"fmt"
 	"io"
-	"net"
-	"net/url"
 	"strings"
 	"time"
 
@@ -91,16 +89,10 @@ func writeSetupLink(out io.Writer, facts setupFacts) {
 	switch {
 	case facts.SetupLink != "":
 		fmt.Fprintf(out, "Open this address in a browser to set Leafen up:\n\n  %s\n\n", facts.SetupLink)
-		coded := strings.Contains(facts.SetupLink, "#code=")
-		if setupLinkOnThisComputer(facts.SetupLink) {
-			fmt.Fprint(out, "From another computer, put this server's name or IP address in place of "+setupLinkHost(facts.SetupLink)+".")
-			// In a container, a visitor of its network comes as its gateway, which sets it up with no code only at first (setup_same_network.go).
-			if coded && !runningInContainer() {
-				fmt.Fprint(out, " From the same network it opens with no code.")
-			}
-			fmt.Fprintln(out)
+		if elsewhere := setupLinkElsewhere(facts.SetupLink); elsewhere != "" {
+			fmt.Fprintln(out, elsewhere)
 		}
-		if coded {
+		if strings.Contains(facts.SetupLink, "#code=") {
 			fmt.Fprintln(out, "Whoever opens it with its code becomes the administrator: give it to no one else.")
 		} else {
 			fmt.Fprintln(out, "Whoever opens it first becomes the administrator.")
@@ -114,25 +106,14 @@ func writeSetupLink(out io.Writer, facts setupFacts) {
 	default:
 		address := facts.Outside
 		if address == "" {
-			address = facts.Here
+			address = setUpLinkAddress(facts.Here, facts.Network)
 		}
 		fmt.Fprintf(out, "Leafen is set up: log in at %s. A device logged in there adds another (the workspace name in the sidebar › "+
 			"Add a device), and an administrator makes a one-time code for anyone (%s).\n", address, leafenCommand("account device-code"))
+		if elsewhere := setupLinkElsewhere(address); elsewhere != "" {
+			fmt.Fprintln(out, elsewhere)
+		}
 	}
-}
-
-// setupLinkOnThisComputer says whether the link names this computer, which another computer opens by the server's own name.
-func setupLinkOnThisComputer(link string) bool {
-	ip := net.ParseIP(setupLinkHost(link))
-	return ip != nil && ip.IsLoopback()
-}
-
-func setupLinkHost(link string) string {
-	parsed, err := url.Parse(link)
-	if err != nil {
-		return ""
-	}
-	return parsed.Hostname()
 }
 
 // codeTimeLeft says how long a code lasts from now, in minutes: a clock time

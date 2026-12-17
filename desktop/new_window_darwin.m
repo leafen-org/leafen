@@ -3,12 +3,19 @@
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
+#include <stdbool.h>
 
 // What new_window.go says an address is (newWindowKind).
 enum { LeafenNewWindowRefused, LeafenNewWindowOutside, LeafenNewWindowAppPage, LeafenNewWindowPageMade };
 
 extern int leafenNewWindowKind(char *address);
 extern int leafenOpenNewWindow(char *address, int active);
+extern int leafenVisitGoes(void *window, char *address, bool link, bool newTab);
+extern bool leafenPageLeaves(char *address);
+extern void leafenHearFailedNavigations(id navigation);
+
+// What leafenVisitGoes says (service_visit.go).
+enum { LeafenVisitLeaves, LeafenVisitGoesOn, LeafenVisitStops };
 
 // leafenAsk asks the app's rule what an address is and, when open is set,
 // has it open an address outside the app or one of the app's pages, both in
@@ -45,6 +52,10 @@ static NSMutableSet<LeafenPopup *> *leafenPopups;
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
 		decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+	if (action.shouldPerformDownload) {
+		decisionHandler(WKNavigationActionPolicyDownload);
+		return;
+	}
 	if (!action.targetFrame.isMainFrame || leafenAsk(action.request.URL, NO) == LeafenNewWindowPageMade) {
 		decisionHandler(WKNavigationActionPolicyAllow);
 		return;
@@ -107,21 +118,52 @@ static WKWebView *leafenWindowCreateWebView(id delegate, SEL command, WKWebView 
 // left 1, the right 2, the middle 4).
 static const NSInteger leafenMiddleButton = 4;
 
-// The window's delegate deciding a pressed link in its own page: an address
-// it can't show — a site outside the app, mail, a phone number — goes by the
-// rule instead of replacing the app or failing, and a ⌘-pressed or
-// middle-pressed link to one of the app's pages opens in the browser.
-// Everything else goes on.
+// The window's delegate deciding a pressed link in its own page, or a frame
+// in it moving the whole page — an embedded site's link meant for the top,
+// its script on a press: an address it can't show — a site outside the app,
+// mail, a phone number — goes by the rule instead of replacing the app or
+// failing, the window keeping its page, and a ⌘-pressed or middle-pressed
+// link to one of the app's pages opens in the browser. One of the app's own
+// pages going outside the app by itself — its script, a form it sends, going
+// back or forward — goes by the app's rule for that (new_window.go
+// pageLeavesApp) the same way. Where it goes from is the window's address,
+// which WebKit has already moved on to the new page for a redirect and for a
+// page the app itself sends the window to: those go on, as everything else
+// does.
 static void leafenWindowDecidePolicy(id delegate, SEL command, WKWebView *webView,
 		WKNavigationAction *action, void (^decisionHandler)(WKNavigationActionPolicy)) {
-	if (action.targetFrame.isMainFrame && action.navigationType == WKNavigationTypeLinkActivated) {
+	BOOL link = action.navigationType == WKNavigationTypeLinkActivated;
+	BOOL fromFrame = action.sourceFrame != nil && !action.sourceFrame.isMainFrame;
+	BOOL newTab = (action.modifierFlags & NSEventModifierFlagCommand) != 0 || action.buttonNumber == leafenMiddleButton;
+	char *address = (char *)(action.request.URL.absoluteString ?: @"").UTF8String;
+	// A link with download saves its file (page_downloads_darwin.m), wherever the page is.
+	if (action.shouldPerformDownload) {
+		decisionHandler(WKNavigationActionPolicyDownload);
+		return;
+	}
+	if (!action.targetFrame.isMainFrame) {
+		decisionHandler(WKNavigationActionPolicyAllow);
+		return;
+	}
+	// The app's window on a visit to a service goes by the visit's rule first.
+	if (webView.window) {
+		int goes = leafenVisitGoes((__bridge void *)webView.window, address, link, newTab);
+		if (goes != LeafenVisitLeaves) {
+			decisionHandler(goes == LeafenVisitGoesOn ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+			return;
+		}
+	}
+	if (link || fromFrame) {
 		int kind = leafenAsk(action.request.URL, NO);
-		BOOL newTab = (action.modifierFlags & NSEventModifierFlagCommand) != 0 || action.buttonNumber == leafenMiddleButton;
 		if (kind == LeafenNewWindowOutside || (kind == LeafenNewWindowAppPage && newTab)) {
 			decisionHandler(WKNavigationActionPolicyCancel);
 			leafenAskAs(action.request.URL, YES, (action.modifierFlags & NSEventModifierFlagShift) != 0);
 			return;
 		}
+	} else if (leafenAsk(webView.URL, NO) == LeafenNewWindowAppPage && leafenPageLeaves(address)) {
+		decisionHandler(WKNavigationActionPolicyCancel);
+		leafenAsk(action.request.URL, YES);
+		return;
 	}
 	decisionHandler(WKNavigationActionPolicyAllow);
 }
@@ -136,16 +178,26 @@ WKWebView *leafenFindWebView(NSView *view) {
 	return nil;
 }
 
+static const char leafenKeptWebViewKey = 0;
+
 // leafenRouteNewWindows gives the web view in a window's content its
 // delegate's answers. A method its class has already is kept, and WebKit
 // reads which methods a delegate has when the delegate is set, so each is
 // set again.
+//
+// The window also keeps its web view, as a browser's tab keeps its own:
+// Wails' window holds it only as a view in its content, and WebKit takes it
+// out of there for an element's full screen and leaves keeping it to its
+// owner. The office's slideshow, full screen as it began, had the web view
+// let go: Wails' next event for the page went to a freed web view and the
+// app ended (2026-12-17, three tries in three).
 void leafenRouteNewWindows(void *native) {
 	NSWindow *window = (__bridge NSWindow *)native;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		WKWebView *webView = nil;
 		if ([window respondsToSelector:NSSelectorFromString(@"webView")]) webView = [window valueForKey:@"webView"];
 		if (![webView isKindOfClass:[WKWebView class]]) webView = leafenFindWebView(window.contentView);
+		if (webView) objc_setAssociatedObject(window, &leafenKeptWebViewKey, webView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 		id ui = webView.UIDelegate;
 		id navigation = webView.navigationDelegate;
 		if (!ui || !navigation) return;
@@ -153,6 +205,7 @@ void leafenRouteNewWindows(void *native) {
 			(IMP)leafenWindowCreateWebView, "@@:@@@@");
 		class_addMethod(object_getClass(navigation), @selector(webView:decidePolicyForNavigationAction:decisionHandler:),
 			(IMP)leafenWindowDecidePolicy, "v@:@@@?");
+		leafenHearFailedNavigations(navigation);
 		webView.UIDelegate = nil;
 		webView.UIDelegate = ui;
 		webView.navigationDelegate = nil;

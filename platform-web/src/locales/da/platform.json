@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Tjenester",
+    "failed": "Appen kunne ikke åbnes.",
+    "opening": "Åbner …",
+    "again": "Prøv igen",
+    "unreachable": "Leafen svarede ikke.",
+    "app_not_found": "Der er ingen app installeret på denne adresse.",
+    "not_given": "Denne app er ikke åben for din konto. Serverens administrator vælger, hvem der må bruge den.",
+    "place_not_found": "Denne version af appen viser intet her.",
+    "log_in": "Log ind for at se denne app.",
+    "app_paused": "Denne app er sat på pause. Serverens administrator kan slå den til igen."
+  },
+  "allow": {
+    "title": "{app} beder om at bruge disse på dine vegne",
+    "held": "Hvad {app} gør på dine vegne",
+    "note": "Den ser kun det, du kan se, og det, den ændrer, står i dit navn. Den kan ikke få adgang til dit login, dine nøgler eller administrationen af denne server eller din organisation.",
+    "back": "Du kan tilbagekalde den når som helst øverst i appen.",
+    "allow": "Tillad og åbn",
+    "without": "Åbn uden at tillade",
+    "allowOnly": "Tillad",
+    "end": "Tilbagekald",
+    "close": "Luk",
+    "ended": "Ikke tilladt nu. Det, appen beder om på dine vegne, afvises.",
+    "unreviewed": "Leafen har ikke gennemgået denne app: din administrator har installeret den fra uden for Leafens liste over apps.",
+    "button": "Hvad den må gøre",
+    "notices": "Underret mig",
+    "schedules": "På faste tidspunkter, på dine vegne",
+    "unreachable": "Leafen svarede ikke.",
+    "refusals.uses_changed": "Appen har ændret sig, siden denne side blev åbnet. Genindlæs siden.",
+    "failed": "Det gik ikke. Prøv igen."
+  },
+  "asks": {
+    "title": "{app} beder om at gøre dette på dine vegne",
+    "final": "Det kan ikke fortrydes.",
+    "once": "Tillader du det, sker dette én gang.",
+    "sent": "Hvad den ellers sender",
+    "allow": "Tillad",
+    "decline": "Afvis",
+    "close": "Luk",
+    "changed": "Det, den ville gøre, ændrede sig, mens dette var åbent. Læs det igen.",
+    "gone": "Dette venter ikke længere.",
+    "failed": "Det blev ikke udført.",
+    "unreachable": "Leafen svarede ikke. Kontrollér, om det blev udført, før du prøver igen."
+  },
+  "seat": {
+    "notAllowed": "Du har ikke tilladt {app} at arbejde som dig, så noget af det kan mangle.",
+    "allow": "Tillad i appen",
+    "waits": "{app} venter på dit svar.",
+    "answer": "Svar i appen"
+  },
+  "uses": {
+    "read": "læser",
+    "change": "læser og ændrer",
+    "gone": "ikke på denne server",
+    "fresh": "ny",
+    "services.pages": "Sider",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} beder om din {name}",
+    "lead": "Leafen opbevarer den krypteret og lægger den kun ind dér, hvor {app} forbinder sig med den. Appen ser den aldrig.",
+    "save": "Gem",
+    "cancel": "Annuller",
+    "remove": "Fjern det, jeg har givet",
+    "off": "Serverens administrator har ikke tilladt, at folk giver denne app deres loginoplysninger.",
+    "invalid": "Udfyld alle felter, én linje pr. felt.",
+    "failed": "Det blev ikke gemt.",
+    "unreachable": "Leafen svarede ikke. Prøv igen."
+  },
+  "guest": {
+    "gone": "Dette link er udløbet eller trukket tilbage. Bed den, der gav dig det, om et nyt.",
+    "unreachable": "Leafen svarede ikke. Prøv igen om et øjeblik."
+  }
+}

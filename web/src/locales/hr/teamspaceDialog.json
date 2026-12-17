@@ -52,6 +52,7 @@
     "left": "Napustili ste timski prostor",
     "joinedName": "Pridružili ste se {{name}}",
     "leftName": "Napustili ste {{name}}",
+    "leftKeptByGroups": "I dalje ste u timskom prostoru {{name}} preko grupe {{groupNames}}.",
     "duplicated": "Timski prostor je dupliciran"
   },
   "error": {
@@ -62,7 +63,15 @@
     "defaultMember": "Svi u radnom prostoru nalaze se u njegovom zadanom timskom prostoru pa se nitko ne može ukloniti iz njega.",
     "lastOwner": "Timski prostor mora imati barem jednog vlasnika. Najprije postavite nekog drugog kao vlasnika.",
     "defaultRequired": "Radni prostor mora zadržati barem jedan zadani timski prostor.",
-    "conflict": "Timski prostor se u međuvremenu promijenio. Provjerite ga i pokušajte ponovno."
+    "conflict": "Timski prostor se u međuvremenu promijenio. Provjerite ga i pokušajte ponovno.",
+    "membersDenied": "Ne možete mijenjati članove ovog timskog prostora. Obratite se jednom od njegovih vlasnika.",
+    "archiveDenied": "Samo vlasnici ovog timskog prostora mogu ga arhivirati ili obnoviti. Obratite se jednom od njih.",
+    "defaultDenied": "Samo vlasnik radnog prostora koji posjeduje ovaj timski prostor može ga postaviti kao zadani timski prostor.",
+    "accessDenied": "Samo vlasnici ovog timskog prostora mogu promijeniti njegovu razinu pristupa. Obratite se jednom od njih.",
+    "settingsDenied": "Ne možete mijenjati postavke ovog timskog prostora ni izbrisati ga. Obratite se jednom od njegovih vlasnika.",
+    "joinDenied": "Ne možete se izravno pridružiti ovom timskom prostoru. Obratite se jednom od njegovih vlasnika.",
+    "requestDenied": "Ovaj timski prostor ne prihvaća zahtjeve za pridruživanje.",
+    "leaveDenied": "U ovom ste timskom prostoru preko grupe pa ga ne možete napustiti."
   },
   "memberList": {
     "search": "Pretraži članove",

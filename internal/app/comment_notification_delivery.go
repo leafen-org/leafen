@@ -87,7 +87,9 @@ func deliverCommentNotificationEventSlice(
 	}
 	yieldToPeople(ctx)
 	processed := 0
-	err = app.RunInTransaction(func(txApp core.App) error {
+	// A defect in one recipient's is its failure, as any other error is
+	// (panic_guard.go): the rest are delivered one by one.
+	err = runGuardedTransaction(app, "comment notification", func(txApp core.App) error {
 		processed = 0
 		// The recipients' access is judged in one read of the commit: what
 		// they share and the page's place, is decided once.
@@ -131,7 +133,9 @@ func deliverCommentNotificationsOneByOne(
 		if err := ctx.Err(); err != nil {
 			return processed, errors.Join(append(errs, err)...)
 		}
-		err := settleCommentNotificationDelivery(ctx, app, row.ID, now)
+		err := guardedError(app, "comment notification", func() error {
+			return settleCommentNotificationDelivery(ctx, app, row.ID, now)
+		})
 		if err == nil {
 			processed++
 			continue

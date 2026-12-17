@@ -193,9 +193,11 @@ export function boardGroupsSurface({ viewId, columns, hidden, valueGroups, prope
       // Moved by hand, a status's sorts by hand.
       if (config.groupSort !== "manual") replaceConfig({ ...config, groupSort: "manual" });
     },
-    // An eye keeps every group as the list shows it (tableConfigAfterGroupEye), an empty one shown too.
+    // An eye shows or hides its group, an empty one shown too; the first keeps every group, and their order by hand, as the list shows them
+    // (tableConfigAfterGroupEye). A status's order stays its options'.
     setHidden: (key, isHidden) => {
-      if (!readOnly) replaceConfig(tableConfigAfterGroupEye(config, listed.map((group) => ({ key: group.key, shown: !hidden.has(group.key) && !hiddenAsEmpty.has(group.key) })), key, !isHidden));
+      if (!readOnly) replaceConfig(tableConfigAfterGroupEye(config, listed.map((group) => ({ key: group.key, shown: !hidden.has(group.key) && !hiddenAsEmpty.has(group.key) })), key, !isHidden,
+        valueGroups ? tableGroupsFollowHandOrder(config, propertyType) : propertyType !== "status" && config.groupSort !== "ascending" && config.groupSort !== "descending"));
     },
     setPinned: (key, isPinned) => { if (!readOnly) replaceConfig(boardConfigAfterGroupPinned(config, key, isPinned)); },
     setAllHidden: (isHidden) => { if (!readOnly) replaceConfig(tableConfigAfterAllGroupsShown(config, keys, !isHidden)); },

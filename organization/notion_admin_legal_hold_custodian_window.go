@@ -12,9 +12,9 @@ import (
 )
 
 // contentCustodianPageIDChunk is how many custodians one statement reads:
-// six terms each (contentCustodianWindowPageTerms) of a compound SELECT, of
-// which SQLite takes 500.
-const contentCustodianPageIDChunk = 80
+// seven terms each (contentCustodianWindowPageTerms) of a compound SELECT,
+// of which SQLite takes 500.
+const contentCustodianPageIDChunk = 71
 
 // contentCustodianHold is the hold a window reads for.
 type contentCustodianHold struct{ organizationID, legalHoldID string }

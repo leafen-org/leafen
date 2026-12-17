@@ -90,6 +90,11 @@ export function useSimpleTableColumnResize({ canvasRef, enabled, onResize }: {
 
   const edge = drag ?? hover;
   return {
+    /** The columns went where `to` says (useSimpleTableLinesMoved): the width goes to the column whose edge is held, none once that one is gone. */
+    follow(to: (column: number) => number) {
+      const held = live.current, index = held ? to(held.index) : -1;
+      if (held && index !== held.index) move(index < 0 ? null : { ...held, index });
+    },
     /** The column being dragged and its width so far. */
     dragging: drag ? { index: drag.index, width: drag.width } : null,
     edge,

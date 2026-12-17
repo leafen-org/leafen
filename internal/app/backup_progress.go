@@ -30,11 +30,15 @@ type backupProgress struct {
 type backupProgressContextKey struct{}
 
 // startBackupProgress begins the record a status reads under key, at the
-// first step of its kind: opening the place and the database for a backup
-// or a restore, PocketBase packing the data for a backup file.
+// first step of its kind: the files for a backup, the database for a
+// restore — opening the place counts as that step — and packing the data
+// folder for a backup file.
 func startBackupProgress(app core.App, key, kind, jobID string) *backupProgress {
 	step := backupProgressStepDatabase
-	if kind == backupProgressKindFile {
+	switch kind {
+	case backupProgressKindBackup:
+		step = backupProgressStepFiles
+	case backupProgressKindFile:
 		step = backupProgressStepArchive
 	}
 	progress := &backupProgress{jobID: jobID, view: administratorBackupProgress{
@@ -148,11 +152,6 @@ func (progress *backupProgress) sent(bytes int64) {
 	progress.add(func(view *administratorBackupProgress) { view.BytesSent += bytes })
 }
 
-// setDone says how much is done of a step whose work is seen from outside.
-func (progress *backupProgress) setDone(bytes int64) {
-	progress.add(func(view *administratorBackupProgress) { view.BytesDone = bytes })
-}
-
 func (progress *backupProgress) add(change func(view *administratorBackupProgress)) {
 	if progress == nil {
 		return
@@ -167,53 +166,36 @@ func (progress *backupProgress) reader(source io.Reader) io.Reader {
 	if progress == nil {
 		return source
 	}
-	return &backupProgressReader{source: source, progress: progress, passes: 1}
+	return &backupProgressReader{source: source, progress: progress}
 }
 
-// passReader and passWriter count what goes through them as one of two
-// passes over the same bytes: half each, so the step's total is the bytes
-// themselves.
-func (progress *backupProgress) passReader(source io.Reader) io.Reader {
-	if progress == nil {
-		return source
-	}
-	return &backupProgressReader{source: source, progress: progress, passes: 2}
-}
-
-func (progress *backupProgress) passWriter(target io.Writer) io.Writer {
+// writer counts what is written through it as done.
+func (progress *backupProgress) writer(target io.Writer) io.Writer {
 	if progress == nil {
 		return target
 	}
-	return &backupProgressWriter{target: target, progress: progress, passes: 2}
+	return &backupProgressWriter{target: target, progress: progress}
 }
 
 type backupProgressReader struct {
 	source   io.Reader
 	progress *backupProgress
-	passes   int64
-	carried  int64
 }
 
 func (reader *backupProgressReader) Read(buffer []byte) (int, error) {
 	read, err := reader.source.Read(buffer)
-	reader.carried += int64(read)
-	reader.progress.done(reader.carried/reader.passes, 0)
-	reader.carried %= reader.passes
+	reader.progress.done(int64(read), 0)
 	return read, err
 }
 
 type backupProgressWriter struct {
 	target   io.Writer
 	progress *backupProgress
-	passes   int64
-	carried  int64
 }
 
 func (writer *backupProgressWriter) Write(buffer []byte) (int, error) {
 	written, err := writer.target.Write(buffer)
-	writer.carried += int64(written)
-	writer.progress.done(writer.carried/writer.passes, 0)
-	writer.carried %= writer.passes
+	writer.progress.done(int64(written), 0)
 	return written, err
 }
 
@@ -224,12 +206,12 @@ func init() {
 		"after it, restorePending (the server starts again by itself where restoreRestart is automatic; where it is manual — the Leafen " +
 		"app's own server — the answer's restoreNext says the step that finishes it, for the person) or lastRestore: " +
 		"where it stopped, its errorCode, errorReason (what the place or the system said) and errorCause (that answer's common cause)."
-	const fileProgress = "While the file is made, job.progress says its step — archive (PocketBase packing the data: bytesDone " +
+	const fileProgress = "While the file is made, job.progress says its step — archive (packing the data: bytesDone " +
 		"packed so far, no total), write, check, keep — and bytesDone of bytesTotal where a step has a total. A failed one has job.errorCode " +
 		"and job.errorReason, what the system said."
 	for id, note := range map[string]string{
 		"GET /admin/backups/schedule": "While a backup or a restore runs, progress says how far it has got: kind (backup or restore), " +
-			"step (database, files, finishing), bytesDone of bytesTotal and filesDone of filesTotal gone through, and bytesSent: " +
+			"step (files, database, finishing), bytesDone of bytesTotal and filesDone of filesTotal gone through, and bytesSent: " +
 			"what went over to the place, new there. lastRun is the last backup as it ended: the step it got to (done when it " +
 			"finished, with errorCode, errorReason — what the place or the system said — and errorCause, that answer's common cause, when it failed), what it went through " +
 			"and sent, filesSkipped (files deleted while it ran, left out), startedAt and finishedAt; lastRestore a " +
@@ -242,8 +224,12 @@ func init() {
 			"Where restoreRestart is automatic the server starts again by itself; where it is manual — the Leafen app's own server — " +
 			"the answer's restoreNext says the step that finishes it, for the person.",
 		"POST /admin/backups/replica/restore": restoreProgress,
-		"GET /admin/backups/current":          fileProgress,
-		"GET /admin/backups/{jobId}":          fileProgress,
+		"POST /admin/backups/schedule/restore/service": "Puts one service's data back alone from a snapshot that holds it (the snapshot list's services), " +
+			"as the next start comes: the rest of the server's data stays. " + restoreProgress +
+			" GET /admin/backups/schedule's services say each service's file as it opened at this start — maintenance, its reason's kind, " +
+			"when it didn't — and its last restore alone.",
+		"GET /admin/backups/current": fileProgress,
+		"GET /admin/backups/{jobId}": fileProgress,
 	} {
 		nativeOperationNotes[nativeOperationShape(id)] = note
 	}

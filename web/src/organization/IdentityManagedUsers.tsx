@@ -47,8 +47,12 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
   const reached = useServerSignInReach(session);
   const keptOnServer = !onServer && reached === false;
   const [open, setOpen] = useState(onServer);
-  // The account the page was opened at, opened once the list holding it is read.
+  // The account the page was opened at, opened once the first window is read:
+  // from it when it holds them, else read by the account's ID — a person
+  // past the first window by name opens all the same; one not among the
+  // managed people is said so, over the list (askedMissing).
   const asked = useRef(account);
+  const [askedMissing, setAskedMissing] = useState(false);
   const [filter, setFilter] = useState<ManagedUserFilter>({ query: "", workspaceId: "", twoStep: "" });
   const [users, setUsers] = useState<ManagedUserList | null>(null);
   const [selected, setSelected] = useState<ManagedUser | null>(null);
@@ -78,9 +82,21 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
           listed.current = filter;
           setUsers(list);
           setReadFailed(null);
-          const wanted = asked.current ? list.items.find((user) => user.id === asked.current) : undefined;
+          const id = asked.current;
           asked.current = undefined;
+          const wanted = id ? list.items.find((user) => user.id === id) : undefined;
           if (wanted) setSelected(wanted);
+          if (!id || wanted) return;
+          listManagedUsers(session, organizationId, { query: id, workspaceId: "", twoStep: "" }, controller.signal)
+            .then((found) => {
+              const person = found.items.find((user) => user.id === id);
+              if (person) setSelected(person); else setAskedMissing(true);
+            }, (failure: unknown) => {
+              if (controller.signal.aborted) return;
+              // Read again, it looks for them again.
+              asked.current = id;
+              setReadFailed({ text: settingsErrorMessage(failure, t("managedUsersLoadFailed")), more: false });
+            });
         })
         .catch((failure) => {
           if (controller.signal.aborted) return;
@@ -179,7 +195,7 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
           <div data-managed-users-list>
             <div className={styles.filters}>
               <input type="search" value={filter.query} placeholder={t("managedUsersSearch")} aria-label={t("managedUsersSearch")}
-                onChange={(event) => setFilter((current) => ({ ...current, query: event.target.value }))} />
+                onChange={(event) => { setAskedMissing(false); setFilter((current) => ({ ...current, query: event.target.value })); }} />
               <ManagedUsersWorkspaceFilter session={session} organizationId={organizationId} value={filter.workspaceId}
                 first={users ? { items: users.workspaceChoices, nextCursor: users.workspaceChoicesNextCursor } : null}
                 onChange={(workspaceId) => setFilter((current) => ({ ...current, workspaceId }))} />
@@ -192,6 +208,9 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
             </div>
             {/* Narrowed to no one, it says the search found nobody — not that no one
                 is on the verified domains (2026-11-05). */}
+            {askedMissing ? (
+              <div className={styles.empty} role="status" data-managed-users-asked-missing>{t("managedUsersAskedMissing")}</div>
+            ) : null}
             {readFailed ? (
               <ListNotice role="alert" data-managed-users-read-failed onRetry={() => {
                 if (readFailed.more) void readMore(); else { setReadFailed(null); setReadTurn((turn) => turn + 1); }
@@ -231,7 +250,7 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
                       <td className={table.actions}>
                         <button type="button" className={table.secondary} data-managed-user-open
                           aria-label={t("managedUsersManageNamed", { name: user.name || user.email })}
-                          onClick={() => { setNotice(""); setSelected(user); }}>
+                          onClick={() => { setNotice(""); setAskedMissing(false); setSelected(user); }}>
                           {t("managedUsersManage")}
                         </button>
                       </td>

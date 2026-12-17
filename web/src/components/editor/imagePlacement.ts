@@ -8,7 +8,7 @@ export type ImageAlignPlaces = { tools: boolean; menu: boolean };
  * is: the default page's text column (in a full width page, 705, 707 and 708
  * are drawn 673..676 in the middle; 709 and wider across its column).
  */
-const UPLOAD_DRAWN_NARROWER_MOST = 708;
+export const UPLOAD_DRAWN_NARROWER_MOST = 708;
 
 /**
  * Whether a picture uploaded in the page and never sized spans its column as

@@ -145,7 +145,8 @@
   "documentList": {
     "partial": {
       "length": "Iskati je mogoče le začetek – preostanek presega dolžino, ki jo iskanje zajema",
-      "size": "Vsebine ni mogoče iskati – datoteka je večja od 64 MB"
+      "size": "Vsebine ni mogoče iskati – datoteka je večja od 64 MB",
+      "unread": "Vsebine ni mogoče iskati — datoteke ni bilo mogoče prebrati"
     },
     "table": "Dokumenti",
     "columns": {

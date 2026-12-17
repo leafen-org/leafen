@@ -11,13 +11,14 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 func registerAppSettingRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformSettingsListPath, listAppSettingsRoute)
-	event.Router.PUT(apiRoot+appPlatformSettingSetPath, setAppSettingRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformSettingSetPath, setAppSettingRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 }
 
 func listAppSettings(app core.App, install storedAppInstall, manifest appManifest) (appSettingListResponse, error) {
@@ -73,10 +74,10 @@ func setAppSettingRoute(event *core.RequestEvent) error {
 	}
 	value := strings.TrimSpace(input.Value)
 	if value != "" {
-		host, port, err := parseAppSettingAddress(value, declared.DefaultPort)
+		host, port, err := outbound.ParseSettingAddress(value, declared.DefaultPort)
 		if err != nil {
 			return appPlatformFailure(event, refuse(errAppInputInvalid,
-				"value is a host name or IP address of at most %d characters, with ':' and a port from 1 to 65535 when it isn't %d", appSettingValueRunes, declared.DefaultPort))
+				"value is a host name or IP address of at most %d characters, with ':' and a port from 1 to 65535 when it isn't %d", outbound.SettingRunes, declared.DefaultPort))
 		}
 		value = net.JoinHostPort(host, strconv.Itoa(port))
 	}

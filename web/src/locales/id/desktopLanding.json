@@ -6,29 +6,38 @@
   "building": "Sedang dibangun",
   "messengerBuilding": "Messenger sedang dibuat.",
   "messengerSoon": "Segera hadir",
+  "drive": "Drive",
+  "driveKinds": "Alat seperti Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Alat seperti Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_other": "{{count}} terhubung",
+  "officeDocument": "File Word",
+  "officeSpreadsheets": "File Excel",
+  "officePresentation": "File PowerPoint",
+  "officeHwp": "File Hangul",
   "opening": "Membuka di browser…",
   "opened": "Dibuka di browser.",
   "openFailed": "Tidak dapat membukanya di browser. Tekan lagi.",
-  "openAsApp": "Buka sebagai aplikasi",
-  "openInBrowser": "Buka di browser",
-  "openingApp": "Membuka sebagai aplikasi…",
-  "openedInstalled": "Dibuka di aplikasi yang terinstal.",
-  "openedWindow": "Dibuka sebagai aplikasi.",
+  "switchService": "Beralih layanan",
+  "startScreen": "Layar awal",
+  "openOnWeb": "Buka di web",
+  "openInAppWindow": "Buka di jendela aplikasi",
+  "sendingFirst": "Mengirim perubahan yang Anda buat di jendela ini ke server. Halaman ini akan terbuka di web setelah semuanya terkirim.",
+  "sendingAway": "Server tidak merespons, jadi beberapa perubahan yang dibuat di jendela ini belum terkirim. Begitu server merespons, perubahan tersebut akan dikirim, lalu halaman ini terbuka di web.",
+  "sendingLeave": "Mengirim perubahan yang Anda buat di jendela ini ke server. Setelah semuanya terkirim, Anda akan kembali ke layanan.",
+  "sendingStop": "Hentikan",
   "openAppFailed": "Tidak dapat membukanya. Tekan lagi.",
   "pagesWindow": {
-    "title": "Buka halaman sebagai aplikasi",
-    "help": "Halaman, notifikasi, dan tautan terbuka di jendela milik Leafen sendiri, tanpa tab atau bilah alamat — aplikasi yang diinstal Chrome atau Edge, atau jendela aplikasinya — bukan di tab browser.",
-    "noAppBrowser": "Tidak ada Chrome atau Edge di Mac ini untuk membuka halaman sebagai aplikasi, sehingga halaman dibuka di browser Anda. Di Safari, File › Tambahkan ke Dock… menjadikannya aplikasi."
-  },
-  "installOffer": {
-    "title": "Instal Leafen sebagai aplikasi",
-    "detailMac": "Setelah diinstal, aplikasi ini mendapat ikonnya sendiri di Dock dan di ⌘Tab, dan aplikasi desktop membuka halaman di dalamnya.",
-    "detailWindows": "Setelah diinstal, aplikasi ini mendapat ikonnya sendiri di taskbar dan di menu Mulai, dan aplikasi desktop membuka halaman di dalamnya.",
-    "install": "Instal"
+    "atLaunchTitle": "Buka Halaman saat Leafen dimulai",
+    "atLaunchHelpHere": "Saat Leafen dimulai, halaman langsung terbuka di browser Anda dalam keadaan sudah login, alih-alih menampilkan layar untuk memilih layanan. Menekan ikon Leafen akan membuka layar tersebut."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "Versi yang lebih baru sudah siap"
+  },
+  "addApp": {
+    "cell": "Tambahkan aplikasi",
+    "back": "Layar awal"
   },
   "status": {
     "ownHere": "Komputer ini adalah server · hanya komputer ini yang membukanya",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} dan {{count}} lainnya"
   },
   "preferences": "Komputer ini",
-  "close": "Tutup",
-  "handedOver": {
-    "title": "Halaman kini terbuka di browser Anda",
-    "opened_other": "{{count}} tab yang Anda buka kini terbuka di browser seperti semula.",
-    "unopened_other": "{{count}} tab dari akun yang tidak lagi masuk ke aplikasi ini tidak dibuka.",
-    "left_other": "{{count}} halaman dengan teks yang tidak diterima server tetap hanya ada di perangkat ini.",
-    "noticesMac": "Notifikasi tetap datang dari Leafen di bilah menu.",
-    "noticesWindows": "Notifikasi tetap datang dari Leafen di area notifikasi taskbar."
-  }
+  "close": "Tutup"
 }

@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -28,19 +27,19 @@ const appPlatformAvailable = true
 
 func registerAppPlatformRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformListPath, listAppPlatformRoute)
-	event.Router.POST(apiRoot+appPlatformPackageUploadPath, uploadAppPackageRoute).Bind(apis.BodyLimit(appPackageMaxBytes + 1))
+	event.Router.POST(apiRoot+appPlatformPackageUploadPath, uploadAppPackageRoute).Bind(requestBodyLimit(appPackageMaxBytes + 1))
 	event.Router.GET(apiRoot+appPlatformPackageReadPath, readAppPackageRoute)
-	event.Router.POST(apiRoot+appPlatformInstallPath, installAppRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
-	event.Router.PATCH(apiRoot+appPlatformInstallStatusPath, setAppStatusRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.POST(apiRoot+appPlatformInstallPath, installAppRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
+	event.Router.PATCH(apiRoot+appPlatformInstallStatusPath, setAppStatusRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	// A grant names any number of people and groups; the body is bounded
 	// only as a safety, at sixty-four times the other app requests.
-	event.Router.PUT(apiRoot+appPlatformInstallGrantsPath, setAppGrantsRoute).Bind(apis.BodyLimit(64 * appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformInstallGrantsPath, setAppGrantsRoute).Bind(requestBodyLimit(64 * appPlatformInputMaxBytes))
 	event.Router.GET(apiRoot+appPlatformTenancyPeoplePath, readAppTenancyPeopleRoute)
 	event.Router.GET(apiRoot+appPlatformTenancyGroupsPath, readAppTenancyGroupsRoute)
 	registerAppRunHistoryRoutes(event)
-	event.Router.PUT(apiRoot+appPlatformOversightSetPath, setAppOversightRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
-	event.Router.PUT(apiRoot+appPlatformStrictSetPath, setAppStrictRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
-	event.Router.DELETE(apiRoot+appPlatformInstallRemovePath, removeAppRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformOversightSetPath, setAppOversightRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformStrictSetPath, setAppStrictRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
+	event.Router.DELETE(apiRoot+appPlatformInstallRemovePath, removeAppRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.GET(apiRoot+appPlatformInstallRemovalPath, readAppRemovalRoute)
 	event.Router.POST(apiRoot+appPlatformInstallRestorePath, restoreAppRoute)
 	registerAppFrameRoutes(event)
@@ -79,9 +78,6 @@ func listAppPlatformRoute(event *core.RequestEvent) error {
 		response.Installs = append(response.Installs, projected)
 	}
 	if response.Settings, err = loadAppPlatformSettings(event.App); err != nil {
-		return appPlatformFailure(event, err)
-	}
-	if response.Allowlist, response.Requests, response.RequestsNextCursor, err = appPolicyState(event.App); err != nil {
 		return appPlatformFailure(event, err)
 	}
 	if response.Tenancies, err = appTenancies(event.App); err != nil {
@@ -235,7 +231,9 @@ func installAppRoute(event *core.RequestEvent) error {
 			}
 		}
 	}
-	catchUpAppDataEverywhere(event.App, install)
+	// Each organization's pages and databases of the app are brought up to the version.
+	giveTurnsBack(event.Request)
+	catchUpAppDataEverywhere(appPlatformBackgroundOf(event.App).ctx, event.App, install)
 	return respondAppInstall(event, install)
 }
 
@@ -288,6 +286,8 @@ func setAppGrantsRoute(event *core.RequestEvent) error {
 			return err
 		}
 	}
+	// The people let back in join the app's teamspaces again.
+	giveTurnsBack(event.Request)
 	if err := setAppGrants(event.App, installID, input.Grants, user.Id); err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -311,7 +311,7 @@ func readAppTenancyPeopleRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
 			refusalMessage("Choose an organization.", fmt.Sprintf("tenancy is %q or org: and an organization's ID, not %q", appTenancyServer, tenancy)))
 	}
-	answer, err := appTenancyPeople(event.App, organization, event.Request.URL.Query().Get("q"))
+	answer, err := appTenancyPeople(event.App, organization, event.Request.URL.Query().Get("q"), event.Request.URL.Query().Get("locale"))
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
@@ -348,6 +348,8 @@ func restoreAppRoute(event *core.RequestEvent) error {
 		return nil
 	}
 	user, _ := authenticatedUser(event)
+	// Its people join its teamspaces again.
+	giveTurnsBack(event.Request)
 	install, err := restoreApp(event.App, event.Request.PathValue("installId"), user.Id)
 	if err != nil {
 		return appPlatformFailure(event, err)

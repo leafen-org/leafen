@@ -191,7 +191,7 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
   const steps: HeldStep[] = [];
   // Into a hold waiting to begin (a caret about to move, a step played before it asked), as a letter typed then.
   const letter = (text: string): HeldStep => Object.assign(() => { if (!holdPlayedLetter(text)) document.execCommand("insertText", false, text); },
-    { settles: !/^[\p{L}\p{N}]$/u.test(text) });
+    { settles: !/^[\p{L}\p{N}]$/u.test(text), text });
   for (const piece of pieces) {
     if (typeof piece !== "string") {
       steps.push(isHeldKey(piece) ? () => pressHeldKey(piece) : () => pasteIntoFocus(piece));
@@ -224,7 +224,7 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
   let ours = false;
   const run = (step: HeldStep) => { ours = true; try { step(); } finally { ours = false; } };
   const behind = (key: KeyboardEvent) => {
-    if (ours || !key.isTrusted || imeContinuing(key)) return;
+    if (ours || !typedKey(key) || imeContinuing(key)) return;
     const shortcut = heldShortcut(key);
     if (!shortcut && (key.metaKey || key.ctrlKey || key.altKey || key.key === "Shift" || key.key === "CapsLock")) return;
     key.preventDefault();
@@ -247,10 +247,9 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
   // lines, the new comment's box taking the caret as the machine was busy —
   // its first letter went into the box and the rest followed the click into a
   // new line at the page's end).
-  const pressed = (press: PointerEvent) => {
-    if (!press.isTrusted) return;
-    while (queue.length) run(queue.shift()!);
-  };
+  const playRest = () => { while (queue.length) run(queue.shift()!); };
+  const pressed = (press: PointerEvent) => { if (press.isTrusted) playRest(); };
+  playingRest = playRest;
   document.addEventListener("keydown", behind, true);
   document.addEventListener("beforeinput", behindText, true);
   document.addEventListener("pointerdown", pressed, true);
@@ -276,6 +275,7 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
     document.removeEventListener("pointerdown", pressed, true);
     playing = null;
     if (playingBehind === typedBehind) playingBehind = null;
+    if (playingRest === playRest) playingRest = null;
   };
   next();
 }
@@ -303,7 +303,7 @@ export function playHeldTypingOnceReady(pieces: HeldPiece[]) {
     else pieces.push(text);
   };
   const after = (key: KeyboardEvent) => {
-    if (playing || !key.isTrusted || imeContinuing(key)) return;
+    if (playing || !typedKey(key) || imeContinuing(key)) return;
     const last = pieces.at(-1);
     // A Backspace after letters takes the last of them, as in the field that held them.
     const erases = key.key === "Backspace" && typeof last === "string" && last !== "" && !(key.metaKey || key.ctrlKey || key.altKey);
@@ -367,7 +367,8 @@ export function playHeldTypingAtControl() {
   for (const play of [...atControl]) play();
 }
 
-type HeldStep = (() => void) & { settles?: boolean };
+// A step; a letter's, its text (heldLettersStillToPlay).
+type HeldStep = (() => void) & { settles?: boolean; text?: string };
 
 /** Calls then once, after the next frame or a tenth of a second, whichever comes first. */
 function afterFrameOrSoon(then: () => void) {
@@ -377,8 +378,13 @@ function afterFrameOrSoon(then: () => void) {
   window.requestAnimationFrame(() => { window.clearTimeout(timer); go(); });
 }
 
-// The keys being played (playHeldTyping), which keys typed meanwhile wait behind.
+// The keys being played (playHeldTyping), which keys typed meanwhile wait behind; and what plays the rest of them at once.
 let playing: HeldStep[] | null = null;
+let playingRest: (() => void) | null = null;
+// The page going — reloaded, closed, left for another address — while what was held plays: the rest goes in at once,
+// before what saves as the page goes reads its place. Played a letter a turn, a new row's title typed as its page
+// opened and the tab reloaded at once kept its first letters only (2026-12-14: "Hello" saved as "He", 4 of 4).
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => playingRest?.(), { capture: true });
 // Pieces taken from the field that held them, waiting for their place's caret (playHeldTypingOnceReady).
 let readying = 0;
 // Whether a held key is being sent on (pressHeldKey): a field holding again holds it as pressed there (heldKey).
@@ -395,14 +401,21 @@ let readyingBehind: ((text: string) => void) | null = null;
 // pressed there in its turn). A letter goes where its key went, an Enter's line break too: into the field while it
 // holds, else behind what it held, playing or waiting for its place.
 let keyHeardByHold: HTMLTextAreaElement | null = null;
+// A key that types here: one pressed, or an Enter a script in the page makes, which the page's lines answer as pressed —
+// the lines a script writes while their page opens came as one, or out of turn, without it.
+const typedKey = (key: KeyboardEvent) => key.isTrusted || (!pressing && fieldEnter(key) && !(key.ctrlKey || key.metaKey || key.altKey));
 const typedBy = (key: KeyboardEvent) => fieldEnter(key) ? "\n" : Array.from(key.key).length === 1 ? key.key : "";
 if (typeof document !== "undefined") {
   // Each key starts unheard; it is the field's once it went by unstopped and unprevented.
   document.addEventListener("keydown", () => { keyHeardByHold = null; }, true);
   document.addEventListener("keydown", (key) => {
     const field = key.target;
-    keyHeardByHold = key.isTrusted && !key.defaultPrevented && field instanceof HTMLTextAreaElement && field.dataset.newPageTypingHold
-      && typedBy(key) && !(key.ctrlKey || key.metaKey || key.altKey) && !imeComposing(key) ? field : null;
+    keyHeardByHold = null;
+    if (key.defaultPrevented || !(field instanceof HTMLTextAreaElement) || !field.dataset.newPageTypingHold
+      || !typedBy(key) || key.ctrlKey || key.metaKey || key.altKey || imeComposing(key)) return;
+    if (key.isTrusted) keyHeardByHold = field;
+    // An Enter a script makes breaks no line in a field on its own (typedKey).
+    else if (typedKey(key)) field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
   });
   document.addEventListener("keypress", (key) => {
     const field = keyHeardByHold, text = typedBy(key);
@@ -426,6 +439,21 @@ function typingOnItsWay() {
 
 /** Whether held keys are being played, which keys typed meanwhile wait behind (playHeldTyping). */
 export function heldTypingPlaying() { return playing !== null; }
+
+/**
+ * The letters still to go, in order, into the place held keys are being
+ * played into now, up to the first step that is no letter (an Enter, a paste,
+ * a key), which may take the caret elsewhere: what a field typed into by a
+ * letter played has to come yet (typedDraftSender.ts).
+ */
+export function heldLettersStillToPlay(): string {
+  let letters = "";
+  for (const step of playing ?? []) {
+    if (step.text === undefined) break;
+    letters += step.text;
+  }
+  return letters;
+}
 
 /** Whether what was held waits for its place's caret to go in (playHeldTypingOnceReady). */
 export function heldTypingReadying() { return readying > 0; }

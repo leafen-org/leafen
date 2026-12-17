@@ -1,0 +1,24 @@
+/* The Mac app's right-press menu drawn in the page (DesktopTextMenu), over
+   the row menu's look (RowMenu.module.css .menu): one line lit at a time, by
+   the pointer or ↑ ↓, as its lines take no focus. */
+.textMenu [role="menuitem"]:hover {
+  background: transparent;
+}
+.textMenu [role="menuitem"][data-lit="true"] {
+  background: var(--bg-hover);
+}
+
+/* A line's name from its start, its key hint at its end. */
+.menuRow {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.label {
+  flex: 1 1 auto;
+  text-align: start;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

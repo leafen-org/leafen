@@ -102,7 +102,12 @@ func (service *urlMetadataService) runFlight(
 ) {
 	defer service.wait.Done()
 	defer flight.cancel()
-	result, err := service.fetcher.Fetch(ctx, normalized)
+	// A defect in reading a page is its fetch's error (panic_guard.go).
+	var result urlMetadata
+	err := guardedError(nil, "link preview", func() (err error) {
+		result, err = service.fetcher.Fetch(ctx, normalized)
+		return err
+	})
 	service.mu.Lock()
 	flight.result, flight.err = result, err
 	if service.flights[key] == flight {

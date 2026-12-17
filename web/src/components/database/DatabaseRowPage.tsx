@@ -85,11 +85,9 @@ import { useMainContentRect } from "./useMainContentRect";
 import { useRowWindowUnderTemplate } from "./rowWindowTemplate";
 import { useRowWindowEndsHistoryBehind } from "./rowWindowHistory";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
+import { fadesWhileTyping } from "@/lib/typingFade";
 
-const styles: Record<string, string> = {
-  ...sheet,
-  block: rowPageStyles.block,
-};
+const styles: Record<string, string> = { ...sheet, block: rowPageStyles.block };
 export type DatabaseRowPagePreviewMode = "side" | "center" | "full";
 
 type DatabaseRowPageProps = {
@@ -222,9 +220,9 @@ export function DatabaseRowPage({
   // Drawn over the app, a phone's row page takes the phone page's look as the app's own pages do.
   const { phone } = useSidebarLayout(true);
   const panelRef = useRef<HTMLElement>(null);
-  const leave = useSidePeekMotion(panelRef, mode === "side" && !phone, snapshot.row.id, () => leaveFreshRowAtPress(snapshot.row.id));
+  const onClose = useSidePeekMotion(panelRef, mode === "side" && !phone, snapshot.row.id, () => { freshRow.leave(); closeGiven(); },
+    () => leaveFreshRowAtPress(snapshot.row.id));
   const freshRow = useFreshRowAddTo(snapshot, panelRef, session); usePersonRowPage(snapshot.person, mode); const underTemplate = useRowWindowUnderTemplate(snapshot.row.id) && mode !== "full";
-  const onClose = () => leave(() => { freshRow.leave(); closeGiven(); });
   // A peek is a layer over the page: Escape closes its find bar, then the
   // peek, and only while nothing opened over it takes the key. A center
   // peek holds the page still; the focus on opening and closing is the
@@ -277,7 +275,7 @@ export function DatabaseRowPage({
   usePageVisitRecorder(session, snapshot.row.id);
   const [historyOpen, setHistoryOpen] = useState(false);
   const comments = usePageCommentSummary({ pageId: snapshot.row.id, row: true, session });
-  const trashDeletion = useRowTrashDeletion(session, snapshot.workspaceId, snapshot.row.id, snapshot.row.trashedAt, snapshot.accessRole);
+  const trashDeletion = useRowTrashDeletion(session, snapshot.workspaceId, snapshot.row.id, snapshot.row.trashedAt, snapshot.accessRole, snapshot.restoreClosed);
   const canEditPage = snapshot.accessRole === "edit" || snapshot.accessRole === "full_access";
   // A restored version replaces the body, which the editor then reads anew.
   const [bodyGeneration, setBodyGeneration] = useState(0);
@@ -548,7 +546,7 @@ export function DatabaseRowPage({
         <PageFindBar focusTick={findFocusTick} onClose={() => setFindOpen(false)} open={findOpen}
           pageId={snapshot.row.id} revision={`${snapshot.containerSnapshotRevision}:${snapshot.bodySnapshotRevision}`}
           rootRef={findRootRef} />
-        <div className={styles.rowPeekTop} data-row-peek-top={mode === "full" ? undefined : ""} data-topbar-bar>
+        <div ref={fadesWhileTyping} className={styles.rowPeekTop} data-row-peek-top={mode === "full" ? undefined : ""} data-topbar-bar>
           <div className={styles.rowPeekChromeSide} data-row-peek-chrome-side data-path={mode === "full" ? "true" : undefined}
             aria-label={t("databaseView:peekOptions", { title })}>
             {mode === "full" ? (

@@ -38,3 +38,9 @@
 .roleSelect {
   margin-inline-start: -6px;
 }
+
+/* Another order or other words are being read: the rows shown are still
+   the last list's until the server answers. */
+.rows[data-pending="true"] {
+  opacity: 0.6;
+}

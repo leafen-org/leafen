@@ -1,0 +1,444 @@
+/* The preview (preview/): over the page or alone, dark in either mode. */
+.preview {
+  position: fixed;
+  inset: var(--server-band, 0px) 0 0;
+  z-index: 25;
+  display: grid;
+  grid-template: 64px auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  background: var(--preview-bg);
+  color: var(--preview-ink);
+  outline: none;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+.light-parts { color-scheme: light; }
+.preview.alone { background: var(--preview-ground); }
+.preview.bare { grid-template-rows: 0 auto auto minmax(0, 1fr); }
+/* The band of a PDF signatures are asked of goes over its head. */
+.preview:has(> .sign-band):not(.signing) { display: flex; flex-direction: column; }
+.preview:has(> .sign-band) > .pv-head { flex: none; min-height: 64px; }
+.preview.bare:has(> .sign-band) > .pv-head { min-height: 0; }
+.preview:has(> .sign-band) > .pv-body, .preview.signing > .pv-body { flex: 1; }
+.preview.signing { display: flex; flex-direction: column; }
+.preview.bare .pv-head { visibility: hidden; height: 0; overflow: hidden; }
+.preview.full .pv-tools { display: none; }
+.preview .icon-button.on-dark { color: inherit; width: 32px; height: 32px; }
+.preview .icon-button.on-dark:hover:not(:disabled) { background: var(--preview-hover); }
+.preview .menu-layer .menu { color: var(--text); }
+.pv-head .menu, .pv-tools .menu { min-width: 288px; }
+.pv-tools .menu { min-width: 0; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pv-head { display: flex; align-items: center; gap: 8px; padding: 0 16px; min-width: 0; }
+.pv-kind { display: inline-grid; width: 24px; margin: 0 0 0 2px; }
+.preview.alone .pv-kind { margin-left: 0; }
+.pv-title { min-width: 0; align-self: start; padding-top: 8px; }
+.pv-name-row { display: flex; align-items: center; height: 26px; }
+.pv-name { padding: 0 8px; border-radius: 4px; font-size: 18px; line-height: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-name:disabled { opacity: 1; }
+.pv-locked { display: inline-flex; flex: none; margin: 0 4px 0 2px; }
+.pv-name:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--preview-line); }
+.pv-trashed {
+  display: inline-flex; flex: none; align-items: center; gap: 4px; height: 20px; margin-left: 6px; padding: 0 6px;
+  border-radius: 4px; background: var(--fill); font-size: 11px; white-space: nowrap;
+}
+.icon-button.pv-move { width: 24px; height: 24px; color: inherit; }
+.pv-menus { display: flex; height: 24px; }
+.pv-menu { height: 24px; padding: 0 9px; border-radius: 4px; font-size: 13px; }
+.pv-menu:hover, .pv-menu.on { background: var(--preview-hover); }
+.pv-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid var(--preview-line); border-radius: 50%; }
+.pv-round:hover { background: var(--preview-hover); }
+.pv-split { display: flex; flex: none; height: 40px; border: 1px solid var(--preview-line); border-radius: 20px; font-weight: 500; }
+.pv-split > button { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 19px 0 0 19px; white-space: nowrap; }
+.pv-split > button:only-child { border-radius: 19px; }
+.pv-split > .pv-split-more { padding: 0 10px; border-left: 1px solid var(--preview-line); border-radius: 0 19px 19px 0; }
+.pv-split > button:hover:not(:disabled) { background: var(--preview-hover); }
+.pv-split > button { position: relative; }
+.pv-dot { position: absolute; right: 4px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--accent); }
+.pv-split.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+
+.pv-tools { display: flex; gap: 4px; height: 48px; margin: 0 16px; }
+.pv-tool-group { display: flex; align-items: center; gap: 12px; padding: 0 8px; border-radius: 16px; background: var(--preview-tool); }
+.pv-tool-group.first { border-radius: 24px; }
+.pv-tool-group.rest { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.pv-tool-group[hidden] { display: none; }
+/* A button keeps its words on a line however little room the bar has: what doesn't fit scrolls along it. */
+.pv-tools button { flex: none; white-space: nowrap; }
+.pv-tool-group.rest:empty { display: none; }
+.pv-tool-group.first:has(+ .rest:empty) { flex: 1; border-radius: 16px; }
+.pv-rule { width: 1px; height: 12px; background: var(--preview-line); }
+.pv-page-of { display: inline-flex; align-items: center; gap: 8px; padding-left: 16px; white-space: nowrap; }
+.pv-page-of input {
+  width: 22px; height: 24px; padding: 0; border: 1px solid var(--preview-line); border-radius: 4px;
+  background: none; text-align: center; field-sizing: content; min-width: 22px;
+}
+/* A page's size by steps, as the original's: its minus, its size and its plus side by side, 8 from the rule;
+   the size 73 wide, its words 41 from 8 in and a filled triangle after them. */
+.pv-zoom-steps { display: inline-flex; flex: none; align-items: center; }
+.pv-rule:has(+ .pv-zoom-steps) { margin-inline: -4px; }
+.pv-zoom { display: inline-flex; align-items: center; min-width: 73px; height: 32px; padding: 0 4px 0 8px; border-radius: 16px; }
+.pv-zoom > span { min-width: 41px; text-align: start; }
+.pv-zoom:hover { background: var(--preview-hover); }
+.pv-zoom-caret { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
+.pv-zoom-caret::before { content: ""; border: 4px solid transparent; border-top-color: currentcolor; border-bottom: 0; }
+.pv-comment-button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px 0 12px; border-radius: 16px; }
+.pv-comment-button:hover, .pv-comment-button.on { background: var(--preview-hover); }
+/* A film's, as the original's: Comment and its ▾ each outlined, 40 high, 2 apart, round at the outer ends; the ▾'s ways in a dark menu of rows 48 high. */
+.pv-comment-split { display: inline-flex; flex: none; gap: 2px; }
+.pv-comment-split > button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 14px; border: 1px solid var(--preview-line); border-radius: 20px 4px 4px 20px; }
+.pv-comment-split > button + button { padding: 0 12px; border-radius: 4px 20px 20px 4px; }
+.pv-comment-split > button:hover, .pv-comment-split > button.on { background: var(--preview-hover); }
+.menu.pv-comment-kinds { min-width: 0; background: var(--player); color: var(--player-ink); }
+.menu.pv-comment-kinds .menu-item { height: 48px; }
+.menu.pv-comment-kinds .menu-icon { display: none; }
+.menu.pv-comment-kinds .menu-item:hover { background: color-mix(in srgb, var(--player-ink) 12%, transparent); }
+.pv-mode { display: inline-flex; height: 40px; border: 1px solid var(--preview-line); border-radius: 20px; overflow: hidden; }
+.pv-mode button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; }
+.pv-mode button.on { background: var(--accent); color: var(--on-accent); }
+.pv-risk {
+  grid-row: 3; display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 10px 16px;
+  border-radius: 8px; background: var(--amber-soft); color: var(--amber-ink); font-weight: 500;
+}
+.pv-hint {
+  position: absolute; z-index: 2; top: 8px; left: 50%; translate: -50% 0; display: flex; align-items: center;
+  gap: 24px; min-width: 364px; height: 44px; padding: 0 4px 0 16px; border-radius: 8px;
+  background: var(--preview-hint); color: var(--preview-hint-ink);
+}
+.pv-hint .icon-button { margin-left: auto; color: inherit; }
+/* As the original's: 60 high, its field 200 by 35 with the count inside it, its buttons 40 and 4 apart. */
+.pv-find {
+  position: absolute; z-index: 2; top: 128px; right: 56px; display: flex; align-items: center; gap: 4px;
+  height: 60px; padding: 0 16px; border-radius: 8px; background: var(--preview-tool);
+  box-shadow: 0 2px 8px var(--shade-30);
+}
+.pv-find-field {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 200px; height: 35px; margin-right: 4px;
+  padding: 0 8px; border: 1px solid var(--preview-line); border-radius: 4px;
+}
+.pv-find-field:focus-within { border-color: var(--preview-focus); }
+.pv-find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; }
+.pv-find span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pv-find .icon-button.small { width: 40px; height: 40px; }
+::highlight(pv-find) { background: var(--preview-words); }
+::highlight(pv-found) { background: var(--preview-words-on); }
+
+.pv-body { grid-row: 4; position: relative; display: flex; min-height: 0; }
+.pv-stage { flex: 1; min-width: 0; overflow: auto; outline: none; }
+.pv-stage.filled { display: flex; padding-top: 16px; overflow: hidden; }
+.pv-stage.filled .pv-ground, .pv-stage.filled .pv-doc { flex: 1; display: flex; min-width: 0; min-height: 0; padding: 0; }
+/* The document stands in the middle, but where comments stand beside it, to their left as far as they need. */
+.pv-ground {
+  display: grid; grid-template-columns: minmax(max(16px, var(--start)), 1fr) auto minmax(var(--side), 1fr);
+  align-content: start; min-height: 100%; padding: 16px 16px 64px 0;
+}
+.pv-ground.left { grid-template-columns: 0 auto minmax(var(--side), 1fr); }
+/* A picture stands in the middle of the stage, up and down too, as the original's; one taller than it starts at its top. */
+.pv-ground:has(.pv-image) { align-content: safe center; }
+/* As the original's, a picture's frame keeps 24 each side and the scroll bar's place: a wide one is as wide as there. */
+.pv-stage:has(> .pv-ground .pv-image) { scrollbar-gutter: stable; }
+.pv-ground:has(.pv-image) { padding-inline: 24px; grid-template-columns: minmax(var(--start), 1fr) auto minmax(var(--side), 1fr); }
+/* An Office file's pages, as the original's viewer: 24 each side and the scroll bar's place, in the middle where they fit, at 24
+   and 24 after their end where the window scrolls sideways to them (kinds.ts startsFitted). */
+.pv-stage:has(> .pv-ground > .pv-doc > .pv-office) { scrollbar-gutter: stable; }
+.pv-ground:has(> .pv-doc > .pv-office) { min-width: max-content; padding-inline: 24px;
+  grid-template-columns: minmax(var(--start), 1fr) auto minmax(var(--side), 1fr); }
+.pv-doc { grid-column: 2; position: relative; min-width: 0; }
+/* What may be seen and not taken: its words aren't picked. */
+.pv-doc.seen { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pv-stage.movable { cursor: grab; }
+.preview.commenting .pv-image { cursor: crosshair; }
+.pv-waiting { margin: 120px 0; color: var(--muted); text-align: center; }
+/* Reading what it draws, as the original's: its spinner, 28 across, in the middle of the window whatever the kind. */
+.pv-wait { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.pv-card {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; overflow-wrap: anywhere; gap: 16px;
+  width: 474px; max-width: 90vw; margin-top: 75px; padding: 40px 32px 24px; border-radius: 4px;
+  background: var(--preview-tool); text-align: center;
+}
+.pv-card h2 { margin: 0; font-size: 22px; font-weight: 400; }
+.pv-card p { margin: 0; color: var(--muted); }
+.pv-card-actions { display: flex; gap: 20px; margin-top: 8px; }
+.pv-card .pill-button { border-color: var(--preview-line); }
+
+.pv-pages { display: grid; gap: 16px; justify-items: center; }
+.pv-sheet-tabs { position: sticky; bottom: 0; justify-self: stretch; display: flex; gap: 2px; overflow-x: auto; padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.pv-sheet-tabs button { flex: none; height: 32px; padding: 0 16px; border: 0; border-radius: 4px 4px 0 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.pv-sheet-tabs button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.pv-page { position: relative; background: var(--paper); color: var(--paper-ink); scroll-margin-top: 16px; }
+.pv-page, .pv-office, .pv-paper, .pv-table { color-scheme: light; }
+.pv-page canvas { display: block; width: 100%; height: 100%; }
+/* pdf.js's words over each page, placed and sized by its own variables. */
+.pv-words { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0;
+  --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.pv-words :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0% 0%; user-select: text; }
+.pv-words > :not(.markedContent), .pv-words .markedContent span:not(.markedContent) {
+  --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.pv-words .markedContent { display: contents; }
+.pv-words > span { z-index: 1; }
+.pv-words-end { position: absolute; z-index: 0; inset: 100% 0 0; cursor: default; user-select: none; }
+.pv-words.selecting .pv-words-end { top: 0; }
+.pv-words ::selection { background: var(--selected); }
+.pv-links { position: absolute; inset: 0; pointer-events: none; }
+.pv-links a { position: absolute; pointer-events: auto; }
+.pv-thumbs {
+  position: absolute; z-index: 1; inset: 0 auto 0 0; width: 200px; margin: 0; padding: 23px 24px 24px 0;
+  overflow: auto; list-style: none; display: grid; align-content: start; gap: 12px;
+}
+.pv-thumbs li { display: grid; grid-template-columns: 90px auto; justify-content: start; gap: 10px; }
+.pv-thumbs li > span { text-align: right; }
+.pv-thumbs button { display: grid; width: 74px; border-radius: 8px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px var(--preview-line); }
+.pv-thumbs button.on { box-shadow: 0 0 0 2px var(--preview-ground), 0 0 0 4px var(--accent); }
+.pv-thumbs canvas { display: block; width: 100%; min-height: 92px; }
+.pv-image { display: block; user-select: none; box-shadow: 0 2px 8px var(--shade-30); }
+
+.pv-office .light, .pv-office .light.docx, .pv-office .light.pptx { overflow: visible; padding: 0; }
+.pv-office [data-slide-index] { margin-bottom: 16px !important; }
+.pv-office .light.docx .docx-wrapper > section.docx, .pv-office .light.docx .fit { margin-bottom: 16px; }
+.pv-office .hwp-page { margin: 0 0 16px; min-height: 200px; background: var(--paper); }
+.pv-sheet { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.pv-sheet .light { flex: 1; min-height: 0; }
+/* A sheet's letters, numbers and tabs are the preview's own colours, its cells the paper's; the bar that shows a cell's value is the editor's. */
+.pv-sheet .light.xlsx, .pv-sheet .sheets {
+  --ink: var(--preview-ink); --sheet-chrome: var(--preview-tool); --sheet-line: var(--preview-line); --sheet-bar: var(--preview-ground); --sheet-lit: var(--accent-soft);
+  --sheet-faint: var(--muted); --sheet-ink: var(--preview-ink); background: none; }
+.pv-sheet .formula, .pv-sheet .sheetZoom, .pv-sheet .sheets .step { display: none; }
+.pv-sheet .grid { background: none; color-scheme: light dark; }
+.pv-sheet .sheets .tabs { align-items: center; gap: 4px; }
+.pv-sheet .sheets [role="tab"], .pv-sheet .sheets [role="tab"][aria-selected="true"] {
+  height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--preview-tool);
+  color: var(--muted); font-size: 12px; font-weight: 400;
+}
+.pv-sheet .sheets [role="tab"][aria-selected="true"] { background: var(--preview-hover); color: var(--preview-ink); }
+.pv-sheet .sheets { height: 40px; align-items: center; padding: 0 16px 0 46px; background: var(--preview-ground); }
+
+.pv-paper {
+  width: clamp(320px, 77.4vw, 1102px); min-height: 530px; padding: 20px; background: var(--paper);
+  color: var(--paper-ink); box-shadow: 0 2px 8px var(--shade-30);
+}
+.pv-paper.pv-text { font-family: "Courier New", ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.2; }
+.pv-paper.pv-text [data-text] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pv-paper.pv-markdown { width: clamp(320px, 57vw, 812px); min-height: 0; padding: 40px; overflow-wrap: anywhere; line-height: 1.6; }
+.pv-paper.pv-markdown a { color: var(--paper-link); }
+.pv-markdown [data-text] > :first-child { margin-top: 0; }
+.pv-markdown [data-text] > :last-child { margin-bottom: 0; }
+.pv-markdown h1 { font-size: 2em; } .pv-markdown h2 { font-size: 1.5em; } .pv-markdown h3 { font-size: 1.25em; }
+.pv-markdown :is(h1, h2, h3, h4, h5, h6) { line-height: 1.3; margin: 1.2em 0 0.5em; }
+.pv-markdown pre { padding: 12px 16px; border-radius: 8px; background: var(--shade-8); overflow: auto; white-space: pre; }
+.pv-markdown code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; }
+.pv-markdown :not(pre) > code { padding: 1px 4px; border-radius: 4px; background: var(--shade-8); }
+.pv-markdown blockquote { margin: 1em 0; padding-left: 16px; border-left: 3px solid var(--archive-line); }
+.pv-markdown table { border-collapse: collapse; }
+.pv-markdown :is(td, th) { padding: 6px 12px; border: 1px solid var(--archive-line); }
+.pv-markdown hr { border: 0; border-top: 1px solid var(--archive-line); }
+.pv-markdown li.task { list-style: none; margin-left: -20px; }
+.pv-cut { margin: 0 0 12px; padding: 8px 16px; border-radius: 4px; background: var(--toast-bg); color: var(--toast-ink); font-size: 13px; }
+/* A table's cells as the original's sheet: Arial 10, the words at the foot of the cell. */
+.pv-table { border-collapse: collapse; background: var(--paper); color: var(--paper-ink); font: 10px Arial, sans-serif; }
+.pv-table :is(td, th) {
+  min-width: 100px; max-width: 480px; height: 21px; padding: 2px 4px; border: 1px solid var(--archive-line);
+  text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: pre;
+}
+.pv-table th { min-width: 45px; background: var(--preview-tool); color: var(--preview-ink); border-color: var(--preview-line); font-weight: 400; text-align: center; }
+.pv-table td { padding: 0 3px 1px; vertical-align: bottom; }
+.pv-table td.number { text-align: right; }
+.pv-archive {
+  width: min(728px, 92vw); min-height: calc(100vh - 192px); padding: 16px 40px 40px; border-radius: 16px;
+  background: var(--archive-paper); color: var(--archive-ink); box-shadow: 0 2px 8px var(--shade-30);
+}
+.pv-archive header { position: relative; display: flex; align-items: center; gap: 10px; height: 54px; padding-left: 10px; border-bottom: 1px solid var(--archive-line); }
+.pv-archive header .icon-button { position: absolute; left: -32px; color: inherit; }
+.pv-archive h2 { margin: 0; font-size: 30px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-archive header > span { flex: none; font-size: 16px; }
+.pv-archive-note { margin: 0; padding: 8px 10px; font-size: 12px; }
+.pv-archive table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.pv-archive tr { height: 39px; border-bottom: 1px solid var(--archive-line); }
+.pv-archive th { font-weight: 400; text-align: left; }
+.pv-archive th:first-child { padding-left: 55px; }
+.pv-archive th:nth-child(2) { width: 170px; }
+.pv-archive th:nth-child(3) { width: 99px; }
+.pv-archive td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px 0 0; }
+.pv-archive td:first-child { padding-left: 18px; }
+.pv-archive td:first-child span:last-child { margin-left: 18px; }
+.pv-archive .kind-icon { vertical-align: middle; }
+.pv-archive tbody tr { cursor: pointer; }
+.pv-archive tbody tr:hover, .pv-archive tbody tr:focus-visible { background: var(--archive-hover); outline: none; }
+
+/* A film's player as the original's: 10 inside the room the stage leaves it, as wide as the film is at 4 more than its
+   height (its own shape, 16:9 until it is read) and its picture fitted in, so a 16:9 film's is 916 by 511 at 1440 by 723. */
+.pv-video {
+  display: block; width: min(calc((100vh - 208px) * var(--film-aspect, 16 / 9)), calc(100vw - 180px)); height: calc(100vh - 212px); min-width: 320px;
+  object-fit: contain; background: var(--preview-ground); box-shadow: 0 2px 8px var(--shade-30);
+}
+.pv-doc > .pv-film { margin-block-start: 10px; }
+/* The level the keys set, over the film's middle for a moment, as the original's round badge. */
+.pv-film { position: relative; }
+/* The film's player as the original's: a line of how far it has come and, 26 under it and 16 above the film's foot, a row of pills 56 high —
+   play on a light pill (124 across), back and on ten seconds with the time, and the sound, captions, speed, settings and full screen;
+   hidden while the film plays and the pointer is still. */
+.pv-film-bar { position: absolute; inset-inline: 16px; bottom: 16px; display: grid; gap: 26px; transition: opacity 0.2s; }
+.pv-film.asleep { cursor: none; }
+.pv-film.asleep .pv-film-bar { opacity: 0; pointer-events: none; }
+/* Its line 16 from the film's start and 12 from its end, as the original's; the handle 4 by 26, going from 8 in to 8 short of the
+   line's end, the part played filled up to 8 before it. */
+.pv-film-seek {
+  appearance: none; box-sizing: border-box; width: calc(100% + 4px); height: 4px; margin: 0; padding: 0 6px; border-radius: 2px; cursor: pointer;
+  background: linear-gradient(var(--player-play), var(--player-play)) 0 0 / calc((100% - 16px) * var(--part, 0)) 100% no-repeat,
+    color-mix(in srgb, var(--player-play) 30%, transparent);
+}
+/* Under the line, each comment at a moment as a numbered round mark there, as the original's; the one open filled. */
+.pv-film-line { position: relative; }
+.pv-film-stamps { position: absolute; inset-inline: 8px 4px; top: 23px; height: 16px; }
+.pv-film-stamps > button {
+  position: absolute; inset-inline-start: calc(var(--at) * 100%); translate: -50% 0; display: grid; place-items: center; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--player-play); color: var(--player); font-size: 10px; font-weight: 500; line-height: 1;
+}
+.pv-film-stamps > button.on { background: var(--player-mark); color: var(--player-mark-ink); }
+.pv-film-seek::-webkit-slider-thumb { appearance: none; width: 4px; height: 26px; border-radius: 2px; background: var(--player-play); }
+.pv-film-seek::-moz-range-thumb { width: 4px; height: 26px; border: 0; border-radius: 2px; background: var(--player-play); }
+.pv-film-row { display: flex; align-items: center; gap: 8px; }
+.pv-film-play { display: grid; place-items: center; width: 124px; height: 56px; border-radius: 28px; background: var(--player-play); color: var(--player); }
+.pv-film-pill { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-radius: 28px; background: var(--player); color: var(--player-ink); }
+/* Its seconds pill: back and on 40 across side by side, then the time (208 across with them). */
+.pv-film-pill:has(.pv-film-skip) { gap: 0; padding: 0 18px 0 16px; }
+.pv-film-pill > .pv-film-skip { min-width: 40px; }
+.pv-film-pill > button { position: relative; display: grid; place-items: center; min-width: 48px; height: 48px; border-radius: 24px; color: inherit; }
+.pv-film-pill > button:disabled { opacity: 0.38; }
+.pv-film-pill > button:hover:not(:disabled) { background: color-mix(in srgb, var(--player-ink) 12%, transparent); }
+.pv-film-skip > span { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 2px; font-size: 9px; font-weight: 700; }
+.pv-film-time { padding-left: 12px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pv-film-pill > .pv-film-rate { font-size: 16px; }
+/* The speeds, over the pill as wide as it and dark as it, a check by the one playing. */
+.menu.pv-speeds { width: 302px; min-width: 0; border-radius: 12px; background: var(--player); color: var(--player-ink); }
+.menu.pv-speeds .menu-icon { color: inherit; }
+.menu.pv-speeds .menu-item:hover { background: color-mix(in srgb, var(--player-ink) 12%, transparent); }
+.pv-loudness {
+  position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+  border-radius: 50%; background: var(--scrim); color: var(--on-color); font-size: 14px; pointer-events: none;
+}
+.pv-sound {
+  display: grid; gap: 28px; width: min(1000px, calc(100vw - 160px)); margin-top: 132px; padding: 43px 32px 22px;
+  border-radius: 28px; background: var(--preview-tool);
+}
+.pv-sound-row { display: flex; align-items: center; gap: 16px; }
+.pv-sound .pv-volume { justify-content: center; }
+.pv-play {
+  display: inline-grid; place-items: center; flex: none; width: 48px; height: 56px; border-radius: 24px;
+  background: var(--preview-ink); color: var(--preview-ground);
+}
+.pv-sound input[type="range"] { appearance: none; margin: 0; background: none; cursor: pointer; height: 24px; }
+.pv-sound input.pv-wave[type="range"] { flex: 1;
+  background: repeating-linear-gradient(90deg, transparent 0 2px, var(--preview-tool) 2px 4px), linear-gradient(90deg, var(--accent) var(--at), var(--preview-line) var(--at));
+}
+.pv-sound .pv-volume input[type="range"] {
+  width: 194px;
+  background: linear-gradient(90deg, var(--accent) var(--at), var(--preview-line) var(--at)) center / 100% 12px no-repeat;
+  border-radius: 6px;
+}
+.pv-sound input[type="range"]::-webkit-slider-thumb { appearance: none; width: 4px; height: 44px; border-radius: 2px; background: var(--accent); }
+.pv-sound input[type="range"]::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 2px; background: var(--accent); }
+.pv-sound .pv-wave::-webkit-slider-thumb { height: 24px; width: 2px; }
+.pv-time { flex: none; font-variant-numeric: tabular-nums; }
+
+.pv-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pv-marks i { position: absolute; cursor: pointer; }
+.pv-marks i.area { border: 2px solid var(--preview-mark); border-radius: 2px; pointer-events: auto; }
+.pv-marks i.area.on { box-shadow: 0 0 0 9999px var(--preview-dim); }
+.pv-marks i.words { background: var(--preview-words); mix-blend-mode: multiply; pointer-events: auto; }
+.pv-marks i.words.on { background: var(--preview-words-on); }
+.preview.commenting .pv-marks i, .pv-marks:has(i.on) ~ .none { pointer-events: none; }
+.pv-add-comment {
+  position: absolute; z-index: 1; right: 0; translate: 50% -50%; display: grid; place-items: center; width: 42px;
+  height: 42px; border-radius: 50%; background: var(--panel); color: var(--text);
+  box-shadow: 0 2px 6px var(--shade-30);
+}
+.pv-comments { grid-column: 3; position: relative; width: 282px; margin-left: 24px; color: var(--text); }
+.pv-comments.foot { overflow-y: auto; scrollbar-width: none; }
+.pv-comment {
+  position: absolute; left: 0; width: 282px; padding: 16px 16px 12px; border-radius: 12px; background: var(--bg);
+  transition: top 0.15s; outline-offset: 2px;
+}
+.pv-comment.open { background: var(--panel); box-shadow: 0 2px 8px var(--shade-30); z-index: 1; }
+.pv-comment:not(.open) { cursor: pointer; }
+.pv-comment header { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+/* The moment of a film a comment is at, over its writer, as the original's. */
+.pv-at { margin: 0 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pv-comment .avatar { flex: none; width: 32px; height: 32px; }
+.pv-who { flex: 1; min-width: 0; display: grid; }
+.pv-who b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-who small { font-size: 12px; color: var(--muted); }
+.pv-comment header .icon-button { width: 32px; height: 32px; margin: 0 -2px; }
+.pv-comment header .icon-button:first-of-type { color: var(--accent); }
+.pv-words-said { margin: 8px 0 4px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pv-words-said mark { background: none; color: var(--accent); }
+.pv-reply { margin-top: 16px; }
+.pv-given, .pv-marked { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.pv-comment.resolved:not(.open) { opacity: 0.75; }
+.pv-field { display: grid; gap: 8px; margin-top: 12px; }
+.pv-field-box { position: relative; }
+.pv-field textarea {
+  display: block; width: 100%; min-height: 38px; max-height: 240px; padding: 8px 16px;
+  border: 1px solid var(--outline); border-radius: 19px; background: none; resize: none; line-height: 20px;
+  outline: none;
+}
+.pv-field textarea::placeholder { white-space: nowrap; }
+.pv-field textarea:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pv-field-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.pv-field-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.pv-give { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.pv-people {
+  position: absolute; z-index: 3; top: 100%; left: 0; right: 0; padding: 8px 0; border-radius: 4px;
+  background: var(--panel); box-shadow: 0 2px 8px var(--shade-30);
+}
+.pv-people > div { display: flex; align-items: center; gap: 16px; padding: 6px 12px; cursor: pointer; }
+.pv-people > div[aria-selected="true"] { background: var(--hover); }
+.pv-people > div > span:last-child { display: grid; min-width: 0; }
+.pv-people small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.pv-access { display: grid; gap: 16px; }
+.pv-access > label { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.pv-access-more { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding-left: 28px; }
+.pv-access-more select { width: auto; }
+.pv-access-more .person-chip { display: inline-flex; align-items: center; gap: 12px; }
+.risk-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.risk-list li { display: grid; gap: 4px; }
+.risk-list b { font-weight: 500; overflow-wrap: anywhere; }
+
+.pv-side { flex: none; width: 328px; margin: -48px 16px 16px 0; z-index: 1; }
+.preview.with-details .pv-tools { margin-right: 360px; }
+.pv-side .details { height: 100%; border-radius: 16px; background: var(--preview-ground); color: var(--text); }
+.pv-step {
+  position: absolute; z-index: 2; top: calc(50% - 20px); display: grid; place-items: center; width: 40px;
+  height: 40px; border: 1px solid var(--preview-line); border-radius: 50%; background: var(--preview-step);
+}
+.pv-step:hover { background: var(--preview-tool); }
+.pv-step.previous { left: 28px; }
+.pv-step.next { right: 28px; }
+.preview.with-details .pv-step.next { right: 372px; }
+
+@media (max-width: 900px) {
+  .pv-thumbs { display: none; }
+  .pv-ground { --start: 0px !important; }
+  .preview .pv-step { top: auto; bottom: 16px; }
+  .pv-head { gap: 4px; padding: 0 8px; }
+  .pv-split > button:first-child { max-width: 120px; overflow: hidden; }
+  .pv-tools { margin: 0 8px; overflow-x: auto; }
+  .pv-side { position: absolute; inset: 0 0 0 auto; margin: 0; }
+  .preview.with-details .pv-tools { margin-right: 8px; }
+}
+@media (max-width: 600px) {
+  .pv-menus { overflow-x: auto; scrollbar-width: none; }
+  .pv-menu { flex: none; white-space: nowrap; }
+  .pv-title { flex: 1; min-width: 0; }
+  /* The file's name keeps the room: moving it is in its File menu too. */
+  .icon-button.pv-move { display: none; }
+  .pv-name { padding: 0 4px; font-size: 16px; }
+  .pv-split > button { padding: 0 12px; }
+  /* The share button is its picture alone, its name read out. */
+  .pv-split-label { display: none; }
+}
+@media print {
+  .frame, .toasts, .pv-head, .pv-tools, .pv-step, .pv-comments, .pv-thumbs, .pv-side, .pv-marks, .pv-find, .pv-hint, .pv-risk { display: none; }
+  .preview { position: static; display: block; background: none; }
+  .pv-stage, .pv-body, #root { display: block; height: auto; overflow: visible; }
+  .pv-ground { display: block; padding: 0; }
+}

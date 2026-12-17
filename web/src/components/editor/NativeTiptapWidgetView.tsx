@@ -114,7 +114,7 @@ export function NativeTiptapWidgetView(props: NodeViewProps) {
   const adapter = useWidgetAdapter(block, context.adapter);
   // A synced copy of another page's original, chosen, is framed with its toolbar (syncedFrameChoice).
   const synced = block?.type === "synced_block" && context.occurrenceId ? context.occurrenceId : null;
-  const chosen = useNativeTiptapUi(state => synced ? syncedFrameChoice(state.selection, synced, context.graphIndex.byId) : null, null);
+  const chosen = useNativeTiptapUi(state => synced ? syncedFrameChoice(state.selection, synced, context.graphIndex.byId) : null, null, !!synced);
   if (!block) return <NodeViewWrapper contentEditable={false} hidden />;
   const source = syncedBlockSource(block, adapter.pageId, adapter.graph.blocks);
   const structural = ["column", "column_list", "table", "tab"].includes(block.type)

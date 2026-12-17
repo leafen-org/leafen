@@ -25,7 +25,10 @@
     "deletedForever": "Supprimée définitivement",
     "couldntDelete": "Impossible de supprimer la page",
     "couldntRestore": "Impossible de restaurer la page",
-    "deletingAlready": "La suppression définitive de cette page est déjà en cours. Elle quittera la corbeille une fois terminée."
+    "deletingAlready": "La suppression définitive de cette page est déjà en cours. Elle quittera la corbeille une fois terminée.",
+    "restoredMeanwhile": "Cette page a été restaurée ailleurs entre-temps, elle n’a donc pas été supprimée définitivement.",
+    "databaseGoneMeanwhile": "Cette base de données a été supprimée définitivement ailleurs entre-temps, ou fermée pour vous.",
+    "databaseRestoredMeanwhile": "Cette base de données a été restaurée ailleurs entre-temps, elle n’a donc pas été supprimée définitivement."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} a mis cette page dans la corbeille {{when}}.",

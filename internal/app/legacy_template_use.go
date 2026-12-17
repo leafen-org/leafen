@@ -68,11 +68,9 @@ func planLegacyTemplateUse(
 	}
 	mappings := make(map[string]string, len(blocks))
 	for _, block := range blocks {
-		if _, unsupported := forbidden[block.Type]; unsupported {
-			return interactiveAutomationPlan{}, "", errInteractiveAutomationUnsupported
-		}
-		if _, supported := graphBlockTypes[block.Type]; !supported {
-			return interactiveAutomationPlan{}, "", errInteractiveAutomationUnsupported
+		_, unsupported := forbidden[block.Type]
+		if _, supported := graphBlockTypes[block.Type]; unsupported || !supported {
+			return interactiveAutomationPlan{}, "", automationUnsupported("the template holds a block of type %q, which a press doesn't add", block.Type)
 		}
 		mappings[block.ID] = automationStableID("hlt", executionID, source.ID, block.ID)
 	}
@@ -94,7 +92,7 @@ func planLegacyTemplateUse(
 	for index, block := range blocks {
 		content := map[string]any{}
 		if json.Unmarshal([]byte(block.Content), &content) != nil {
-			return interactiveAutomationPlan{}, "", errInteractiveAutomationInvalid
+			return interactiveAutomationPlan{}, "", legacyTemplateBlockRefused(block.ID)
 		}
 		rewritePageDuplicationReferences(
 			content, false, map[string]string{}, mappings,
@@ -102,7 +100,7 @@ func planLegacyTemplateUse(
 		)
 		canonical, err := json.Marshal(content)
 		if err != nil {
-			return interactiveAutomationPlan{}, "", errInteractiveAutomationInvalid
+			return interactiveAutomationPlan{}, "", legacyTemplateBlockRefused(block.ID)
 		}
 		parentID := source.ParentID
 		siblingKey := source.ID
@@ -110,7 +108,7 @@ func planLegacyTemplateUse(
 			var found bool
 			parentID, found = mappings[block.ParentID]
 			if !found {
-				return interactiveAutomationPlan{}, "", errInteractiveAutomationInvalid
+				return interactiveAutomationPlan{}, "", automationRefused("the template's block %s is inside one the template doesn't hold", block.ID)
 			}
 			siblingKey = block.ParentID
 		}
@@ -122,7 +120,7 @@ func planLegacyTemplateUse(
 		text := textDocument.GetText(ygoBlockTextRootPrefix + block.ID)
 		textDelta, err := json.Marshal(text.ToDelta())
 		if err != nil {
-			return interactiveAutomationPlan{}, "", errInteractiveAutomationInvalid
+			return interactiveAutomationPlan{}, "", legacyTemplateBlockRefused(block.ID)
 		}
 		plan.Blocks = append(plan.Blocks, plannedInteractiveAutomationBlock{
 			ID: targetID, ParentID: parentID, AfterID: afterID,
@@ -139,8 +137,14 @@ func planLegacyTemplateUse(
 	}
 	encoded, err := json.Marshal(digestRows)
 	if err != nil {
-		return interactiveAutomationPlan{}, "", errInteractiveAutomationInvalid
+		return interactiveAutomationPlan{}, "", automationRefused("the template's blocks can't be read")
 	}
 	digest := sha256.Sum256(encoded)
 	return plan, hex.EncodeToString(digest[:]), nil
+}
+
+// legacyTemplateBlockRefused refuses a template for a block of its whose
+// content can't be read.
+func legacyTemplateBlockRefused(blockID string) error {
+	return automationRefused("the content of the template's block %s can't be read", blockID)
 }

@@ -13,6 +13,7 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { ServerSSOEmailsDialog, ServerSSONameDialog } from "./ServerSSODialogs";
 import { ssoConnectionsApi } from "./ssoConnectionsApi";
+import { EmailListRefused } from "./ssoEmailListRefusal";
 
 /**
  * A connection's company groups: lists of people, not permissions — the
@@ -52,6 +53,8 @@ export function ServerSSOCompanyGroups({ session, connection }: { session: Sessi
       setReads((value) => value + 1);
       return true;
     } catch (error) {
+      // A list refused for its lines is the members dialog's to point at.
+      if (error instanceof EmailListRefused) throw error;
       toast?.notify(settingsErrorMessage(error, t("serverSSO.changeFailed")));
       return false;
     } finally {
@@ -59,9 +62,9 @@ export function ServerSSOCompanyGroups({ session, connection }: { session: Sessi
     }
   }, [t, toast]);
 
-  // The dialog opens at once and reads the group's people itself.
-  const readMembers = useCallback((signal: AbortSignal) => ssoConnectionsApi.readGroup(session, choosing?.id ?? "", signal)
-    .then((group) => (group.members ?? []).map((person) => person.email)), [session, choosing?.id]);
+  // The dialog opens at once and reads every one of the group's people itself.
+  const readMembers = useCallback((signal: AbortSignal) => ssoConnectionsApi.readGroupMembers(session, choosing?.id ?? "", signal)
+    .then((people) => people.map((person) => person.email)), [session, choosing?.id]);
   const remove = async (group: CompanyGroup) => {
     if (!await confirmAction({ message: t("serverSSO.groupRemoveConfirm", { name: group.name }),
       confirmLabel: t("remove"), danger: true })) return;

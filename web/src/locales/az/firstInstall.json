@@ -17,17 +17,15 @@
   "startFailed": "Leafen burada işə başlaya bilmədi. Yenidən cəhd edin.",
   "later": "Sonra",
   "agentsTitle": "AI agentlərinizi qoşun",
-  "agentsBody": "Mətni kopyalayıb Claude Code və ya Codex kimi agentə yapışdırın: özü qoşulur.",
+  "agentsBody": "Mətni kopyalayın və kompüterinizdə işləyən AI agenti ilə söhbətə yapışdırın: o, özü qoşulur.",
   "agentsConnected": "Qoşuldu: {{names}}",
   "agentsConnectedBody": "Agentiniz artıq sizin giriş icazənizlə Leafen-i oxuya və yaza bilər.",
   "agentsContinue": "Davam et",
   "agentsSkipCost": "Birini sonra yan paneldəki iş sahəsinin adı → {{connectAgent}} yolu ilə qoşa bilərsiniz.",
-  "agentsSkipCostBrowser": "Birini sonra brauzerdə yan paneldəki iş sahəsinin adı → {{connectAgent}} bölməsindən qoşa bilərsiniz.",
   "managedServer": "Təşkilatınız bu kompüterin istifadə etdiyi serveri təyin edib",
   "freshBody": "Yeni istifadəçisinizsə. Leafen bu kompüterdə yerləşir və sonra onu başqa yerə köçürə bilərsiniz.",
-  "phoneOnlyBody": "Yeni istifadəçisinizsə. Leafen sınamaq üçün bu telefonda yerləşir. Tətbiq bağlananda dayanır və sonra onu başqa yerə köçürə bilərsiniz.",
-  "phoneOnly": "Bu telefonda sınayın",
+  "phoneLeftData": "Bu telefonda hələ də bu tətbiqin əvvəlki versiyasının telefonun özündə işlətdiyi Leafen məlumatları qalır. Tətbiq artıq serverə daxil olur; saxladığı hər şey bu telefonda toxunulmadan qalır.",
+  "phoneNoLeafenYet": "Hələ Leafen yoxdur?",
   "otherConnect": "Daxil olun",
-  "otherConnectNote": "Artıq Leafen istifadə edirsinizsə — şirkət və ya komanda serverində, başqa cihazda və ya bu kompüterdə ayrıca işlədirsinizsə",
-  "phoneSignInNote": "Artıq Leafen istifadə edirsinizsə — şirkət və ya komanda serverində və ya başqa cihazda"
+  "otherConnectNote": "Artıq Leafen istifadə edirsinizsə — şirkət və ya komanda serverində, başqa cihazda və ya bu kompüterdə ayrıca işlədirsinizsə"
 }

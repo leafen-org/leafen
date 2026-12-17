@@ -56,11 +56,24 @@
       "no-such-request": "žiadosť neexistuje",
       "only-its-approver-decides-it": "len jej schvaľovateľ o nej rozhoduje",
       "it-was-already-decided": "už bolo rozhodnuté"
-    }
+    },
+    "showMore": "Zobraziť viac",
+    "seeDecided": "Zobraziť rozhodnuté žiadosti v databáze Žiadosti o schválenie"
   },
   "mail": {
     "title": "Pošta",
     "inbox": "Doručená pošta",
+    "folder": "Priečinok",
+    "folders": {
+      "flagged": "S hviezdičkou",
+      "important": "Dôležité",
+      "sent": "Odoslané",
+      "drafts": "Koncepty",
+      "all": "Všetka pošta",
+      "archive": "Archív",
+      "junk": "Spam",
+      "trash": "Kôš"
+    },
     "compose": "Nová správa",
     "refresh": "Obnoviť",
     "account": "Prepnúť účet",
@@ -88,15 +101,18 @@
     "subject": "Predmet",
     "body": "Správa",
     "from": "Od",
+    "toWho": "Komu: {{names}}",
     "toLine": "Komu",
     "ccLine": "Kópia",
     "noSubject": "(bez predmetu)",
     "empty": "Doručená pošta je prázdna.",
+    "emptyFolder": "V tomto priečinku nie je žiadna pošta.",
     "pick": "Vyberte správu, ktorú chcete prečítať.",
-    "tooLong": "Táto správa prekračuje limit {{limit}} KB, ktorý táto aplikácia dokáže odoslať naraz. Skráťte ju alebo ju odošlite po častiach.",
+    "tooLong": "Táto správa je väčšia ako {{limit}} KB, ktoré tento plugin odosiela naraz. Skráťte ju alebo ju pošlite po častiach.",
     "nearlyLong": "Táto správa má {{kb}} KB, čo je blízko limitu {{limit}} KB, ktorý táto aplikácia dokáže odoslať naraz.",
     "loading": "Načítava sa…",
     "sent": "Odoslané.",
+    "notKept": "Do priečinka Odoslaná pošta sa nepodarilo uložiť kópiu.",
     "sending": "Odosiela sa…",
     "attachments": "Prílohy",
     "truncated": "Správa je veľká, zobrazuje sa len jej začiatok.",
@@ -104,9 +120,13 @@
     "total_few": "Najnovšia z {{count}}",
     "total_many": "Najnovšia z {{count}}",
     "total_other": "Najnovšia z {{count}}",
+    "unopenable_one": "{{count}} priečinok sa tu nedá otvoriť kvôli svojmu názvu — premenujte ho v poštovom programe, aby ste ho videli",
+    "unopenable_few": "{{count}} priečinky sa tu nedajú otvoriť kvôli svojim názvom — premenujte ich v poštovom programe, aby ste ich videli",
+    "unopenable_many": "{{count}} priečinka sa tu nedá otvoriť kvôli svojmu názvu — premenujte ho v poštovom programe, aby ste ho videli",
+    "unopenable_other": "{{count}} priečinkov sa tu nedá otvoriť kvôli svojim názvom — premenujte ich v poštovom programe, aby ste ich videli",
     "unread": "Neprečítané",
     "attachment": "Má prílohy",
-    "off": "Pripojiť sa môžete, keď administrátor v nastaveniach aplikácie zapne možnosť „Povoliť ľuďom poskytnúť tejto aplikácii údaje o svojom účte“.",
+    "off": "Pripojiť sa môžete, keď správca v nastaveniach pluginu zapne možnosť „Umožniť ľuďom poskytnúť tomuto pluginu svoje prihlasovacie údaje“.",
     "connectTitle": "Firemný e-mail",
     "connectLead": "Zadajte svoj účet na poštovom serveri organizácie v okne Leafenu: Leafen ho ukladá zašifrovaný a používa ho len na čítanie a odosielanie vašej pošty. Táto aplikácia ho nikdy nevidí.",
     "connect": "Pripojiť e-mailový účet",
@@ -118,7 +138,8 @@
       "server": "Poštový server odpovedal neočakávane. Skúste to znova o chvíľu.",
       "input": "Skontrolujte príjemcov a predmet.",
       "recipients": "Poštový server neprijal príjemcu. Skontrolujte adresy alebo posielajte po častiach, ak obmedzuje, koľko ľudí dostane jednu správu.",
-      "declined": "Neodoslané."
+      "declined": "Neodoslané.",
+      "folder": "Tento priečinok sa nepodarilo otvoriť — možno bol premenovaný alebo odstránený. Namiesto neho sa zobrazuje doručená pošta."
     }
   },
   "vault": {
@@ -153,7 +174,7 @@
     "resetWarning": "Všetko v trezore sa navždy zmaže. Použite to len vtedy, ak ste zabudli svoje hlavné heslo.",
     "resetConfirm": "Zmazať",
     "keep": "Nechať tak",
-    "footnote": "Ak sa aplikácie Bitwarden nedokážu pripojiť, musí byť v časti Správa servera → Katalóg aplikácií → Využitie trezora zapnuté „Otvoriť bez prihlásenia“. Zapnúť to môže správca servera.",
+    "footnote": "Ak sa aplikácie Bitwarden nedokážu pripojiť, musí byť v časti Správa servera → Aplikácie → Nainštalované → Využitie trezoru zapnuté „Otvoriť bez prihlásenia“. Zapnúť ho môže správca servera.",
     "loading": "Načítava sa…",
     "noOrganization": "Trezor sa používa v rámci organizácie; otvorte ho z jedného z jej pracovných priestorov.",
     "shared": "Zdieľané trezory",
@@ -212,7 +233,7 @@
       "that-email-has-a-vault-here-choose-another": "tento e-mail tu má trezor; vyberte iný",
       "that-email-is-someone-else-s-in-leafen-use-your": "tento e-mail patrí v Leafene niekomu inému; použite svoj",
       "you-have-no-vault-here": "tu nemáte žiadny trezor",
-      "open-the-vault-app-in-an-organization": "otvorte aplikáciu Trezor v organizácii",
+      "open-the-vault-app-in-an-organization": "otvorte plugin Vault v organizácii",
       "only-the-organization-s-owners-and-people-admins": "Zdieľané trezory organizácie vidia iba jej vlastníci a správcovia ľudí",
       "make-your-vault-from-your-bitwarden-app-first": "Najprv si vytvorte trezor v aplikácii Bitwarden",
       "that-shared-vault-isn-t-here": "Ten zdieľaný trezor tu nie je",
@@ -222,14 +243,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Príliš veľa ľudí na sledovanie počas čakania; naplánovaná úloha ich sleduje",
       "the-organization-s-groups-couldn-t-be-read": "Nepodarilo sa načítať skupiny organizácie",
       "the-groups-people-couldn-t-be-read": "Nepodarilo sa načítať ľudí v skupinách",
-      "the-app-s-people-couldn-t-be-read": "Nepodarilo sa načítať ľudí v aplikácii"
+      "the-app-s-people-couldn-t-be-read": "ľudí pluginu sa nepodarilo načítať"
     }
   },
   "web-clip": {
     "title": "Webové klipy",
     "lead": "Webové stránky, ktoré váš klipovač odošle, sa ukladajú ako stránky vo vašej vlastnej databáze Webové klipy. Ak pošlete rovnakú adresu znova, vytvorí sa nová stránka.",
     "connect": "Pripojiť klipovač",
-    "stepPassword": "Vytvorte heslo pre túto aplikáciu v časti „Heslá aplikácií“ na stránke Aplikácie Leafen.",
+    "stepPassword": "Vytvorte heslo pre tento plugin v časti „Heslá aplikácií“ na stránke „Pluginy stránky“ v Leafene.",
     "openApps": "Vytvoriť heslo aplikácie",
     "stepAddress": "Zadajte toto ako adresu webhooku klipovača.",
     "stepHeader": "Pridajte ho ako hlavičku Authorization a namiesto <heslo aplikácie> použite heslo, ktoré ste vytvorili.",
@@ -329,7 +350,7 @@
     "obsidianSteps": {
       "item1": "Nainštalujte Remotely Save z komunitných doplnkov Obsidianu a ako vzdialenú službu vyberte WebDAV.",
       "item2": "Zadajte nižšie uvedenú adresu ako adresu servera, používateľské meno a heslo aplikácie, typ overenia basic a hĺbku „only supports depth 1“.",
-      "item3": "Skontrolujte pripojenie a synchronizáciu: v „Moje súbory“ sa zobrazí priečinok pomenovaný podľa trezora. Agenti nájdu a prečítajú jeho poznámky pomocou nástrojov tejto aplikácie."
+      "item3": "Skontrolujte pripojenie a synchronizujte: v časti „Moje súbory“ sa objaví priečinok pomenovaný podľa trezoru. Agenti nájdu a prečítajú jeho poznámky pomocou nástrojov tohto pluginu."
     },
     "rcloneTitle": "rclone",
     "rclone": "Nastavte vendor vzdialenej služby WebDAV na rclone. Leafen zachováva časy súborov, takže synchronizácia presunie iba zmenené súbory."
@@ -407,7 +428,9 @@
     "markdownLead": "V prípade trezora Obsidian zabaľte priečinok trezora do ZIP a vyberte ho. Z iných nástrojov exportujte poznámky ako Markdown (Bear: Exportovať poznámky › Markdown alebo TextBundle; Joplin: Exportovať › MD; Craft: Exportovať › Markdown; Roam: Exportovať všetko › Markdown), zabaľte priečinok do ZIP a vyberte ho.",
     "markdownReading": "Čítajú sa poznámky… {{done}} z {{total}}",
     "markdownAgain": "Tento export už bol predtým presunutý sem: príde len to, čo sa odvtedy zmenilo.",
+    "obsidianAgain": "Tento trezor ste sem už raz presunuli: prenesie sa len to, čo sa odvtedy zmenilo.",
     "noMarkdown": "V tomto ZIP nie sú žiadne poznámky Markdown (.md).",
+    "vaultNoNotes": "Nie sú v ňom žiadne poznámky.",
     "lossSameName": "Poznámky s rovnakým názvom",
     "lossSameNameWhy": "[[Odkazy]] vedú k najbližšej poznámke.",
     "lossFrontMatter": "Úvodná časť",
@@ -433,6 +456,20 @@
     "lossExcalidraw": "Kresby Excalidraw",
     "lossExcalidrawWhy": "Zachované ako súbory",
     "lossRoamRefWhy": "Nepresunuté",
+    "lossDriveUnread": "Súbory, ktoré disk nedokázal prečítať",
+    "lossDriveUnreadMore_one": "{{names}} a {{count}} ďalší",
+    "lossDriveUnreadMore_few": "{{names}} a {{count}} ďalšie",
+    "lossDriveUnreadMore_many": "{{names}} a {{count}} ďalšieho",
+    "lossDriveUnreadMore_other": "{{names}} a {{count}} ďalších",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[odkaz]] vedie k najbližšiemu",
+      "lossFrontMatterWhy": "Zachová sa ako tabuľka na vrchu stránky, nie ako vlastnosti",
+      "lossQuery": "Dotazy Dataview a Tasks",
+      "lossFoldWhy": "Callouty sa otvoria",
+      "lossAnchor": "Odkazy na nadpis alebo blok",
+      "lossBrokenLink": "Odkazy na poznámky alebo súbory, ktoré nie sú v trezore",
+      "lossTagsWhy": "Zachová sa ako text, nie ako viacnásobný výber"
+    },
     "siyuanPick": "Nahrať notebooky SiYuan (.zip)",
     "siyuanLead": "Zazipujte priečinok data pracovného priestoru (kde sa nachádza, ukáže SiYuan › Nastavenia › O aplikácii), alebo v notebooku zvoľte Export › SiYuan .sy.zip. Každý notebook sa stane stránkou a jeho dokumenty budú pod ňou.",
     "siyuanReading": "Načítavam dokumenty… {{done}} z {{total}}",
@@ -473,7 +510,7 @@
     "disconnect": "Odpojiť",
     "connected": "Pripojené pomocou e-mailu a tokenu API.",
     "notConnected": "Pripojte svoj účet pomocou e-mailu a tokenu API.",
-    "credentialsOff": "Najprv musí správca povoliť pripájanie účtov k tejto aplikácii (nastavenia aplikácie v časti Správa servera → Katalóg aplikácií).",
+    "credentialsOff": "Správca musí najprv umožniť ľuďom pripojiť účty k tomuto pluginu (nastavenia pluginu v časti Správca servera → Aplikácie → Nainštalované).",
     "credentialsMissing": "Najprv pripojte svoj účet Confluence.",
     "load": "Zobraziť priestory",
     "loadingSpaces": "Načítavajú sa priestory lokality…",
@@ -517,6 +554,7 @@
     "noIndex": "Toto nie je HTML export z Confluence: chýba index.html.",
     "notZip": "Tento súbor nie je ZIP.",
     "failed": "Nepodarilo sa prečítať export: {{reason}}",
+    "vaultFailed": "Nepodarilo sa prečítať trezor: {{reason}}",
     "again": "Už prenesené: príde len to, čo sa odvtedy zmenilo.",
     "space": "Priestor Confluence",
     "expand": "Rozbaliť",
@@ -599,7 +637,7 @@
   },
   "team-quiz": {
     "title": "Tímový kvíz",
-    "lead": "Hrajte sa s otázkami, ktoré váš tím pridáva do „Kvízových otázok“ v pracovnom priestore aplikácie.",
+    "lead": "Hrajte s otázkami, ktoré váš tím pridáva do časti „Otázky kvízu“ v pracovnom priestore pluginu.",
     "example": "Príklad",
     "table": "Stôl {{n}}",
     "name": "Meno",
@@ -620,7 +658,7 @@
     "points_many": "{{count}} bodu",
     "points_other": "{{count}} bodov",
     "invite": "Odkaz pre hostí",
-    "inviteFail": "Najprv musí administrátor pre túto aplikáciu povoliť hostí.",
+    "inviteFail": "Najprv musí správca pre tento plugin zapnúť hosťovský prístup.",
     "noQuestions": "Zatiaľ žiadne otázky: pridajte ich do „Kvízové otázky“ so štyrmi možnosťami a správnym číslom odpovede.",
     "lost": "Spojenie sa prerušilo. Posaďte sa znova.",
     "guest": "Host",
@@ -656,7 +694,15 @@
     "downloadFailed": "Stiahnutie zlyhalo",
     "openElsewhere": "Iné súbory otvárajte na ich stránkach: toto okno upravuje iba súbor, ktorý ste otvorili tu.",
     "newElsewhere": "Nové dokumenty sa vytvárajú v Knižnici Leafenu → Dokumenty pomocou „Nový dokument“: toto okno upravuje len súbor, ktorý ste tu otvorili.",
-    "exportElsewhere": "Iné formáty sa odtiaľto nedajú exportovať. Stiahnite súbor zo stránky alebo ho vytlačte, ak si ho chcete ponechať ako PDF."
+    "exportElsewhere": "Iné formáty sa odtiaľto nedajú exportovať. Stiahnite súbor zo stránky alebo ho vytlačte, ak si ho chcete ponechať ako PDF.",
+    "keepTitle": "Formátovanie časti bunky sa neuloží",
+    "keepBody": "Niektoré bunky v tomto súbore majú naformátovanú len časť textu, napríklad tučné, podčiarknuté alebo farebné slová. Tento editor to nevie zachovať: pri uložení tu text získa formátovanie bunky.",
+    "keepBodyCells": "Zmenili ste bunky, ktorých text mal naformátovanú len časť, napríklad tučné, podčiarknuté alebo farebné slová ({{cells}}). Tento editor to formátovanie nevie zachovať: pri uložení ich text získa formátovanie bunky. Všetky ostatné bunky si formátovanie zachovajú.",
+    "keepCopy": "Uložiť ako kópiu",
+    "keepCopyHint": "Originál zostane tak, ako je; vaše zmeny pôjdu do nového súboru hneď pod ním.",
+    "keepOriginal": "Prepísať originál",
+    "keepOriginalHint": "Toto formátovanie sa stratí. Súbor v aktuálnej podobe zostane v histórii verzií.",
+    "keepCancel": "Neukladať"
   },
   "outsideAddress": {
     "administrator": "V časti Správa servera → Prístup zvonku zapnite Tailscale (bezplatná verejná adresa): Leafen získa adresu https a táto adresa sa na ňu zmení.",
@@ -671,5 +717,17 @@
       "hangul": "Súbor je poškodený alebo nejde o dokument Hangul."
     },
     "next": "Stiahnite ho a otvorte v inej aplikácii."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Údaje tohto pluginu ešte nie sú pripravené.",
+      "no_column": "V údajoch tohto pluginu chýba stĺpec, ktorý plugin hľadá.",
+      "no_option": "V údajoch tohto pluginu chýba možnosť, ktorú plugin hľadá.",
+      "closed": "Pripojenie k Leafenu bolo ukončené.",
+      "no_answer": "Leafen neodpovedal."
+    },
+    "other": "To sa nepodarilo.",
+    "next": "Skúste to znova. Ak sa to bude opakovať, povedzte to správcovi servera.",
+    "again": "Skúsiť znova"
   }
 }

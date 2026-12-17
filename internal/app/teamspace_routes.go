@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -14,10 +13,10 @@ func registerTeamspaceRoutes(event *core.ServeEvent, roomInvalidator workspaceRo
 	event.Router.GET(apiRoot+teamspaceManagementPath, readTeamspaceManagement)
 	event.Router.POST(apiRoot+teamspaceMutationPath, func(request *core.RequestEvent) error {
 		return mutateTeamspace(request, roomInvalidator)
-	}).Bind(apis.BodyLimit(teamspaceMutationMaxBodyBytes))
+	}).Bind(requestBodyLimit(teamspaceMutationMaxBodyBytes))
 	event.Router.POST(apiRoot+teamspacePageConversionPath, func(request *core.RequestEvent) error {
 		return convertPageToTeamspace(request, roomInvalidator)
-	}).Bind(apis.BodyLimit(teamspaceMutationMaxBodyBytes))
+	}).Bind(requestBodyLimit(teamspaceMutationMaxBodyBytes))
 }
 
 func readTeamspaceSnapshot(event *core.RequestEvent) error {
@@ -47,10 +46,17 @@ func readTeamspaceManagement(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	query := event.Request.URL.Query()
+	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
+	teamspaceID := strings.TrimSpace(event.Request.PathValue("teamspaceId"))
+	if words := strings.TrimSpace(query.Get("principalQuery")); words != "" {
+		response, err := readTeamspacePrincipalsNamed(event.Request.Context(), event.App, user.Id, workspaceID, teamspaceID, words)
+		if err != nil {
+			return teamspaceRouteError(event, err, "management", "")
+		}
+		return event.JSON(http.StatusOK, response)
+	}
 	response, err := readTeamspaceManagementState(
-		event.Request.Context(), event.App, user.Id,
-		strings.TrimSpace(event.Request.PathValue("workspaceId")),
-		strings.TrimSpace(event.Request.PathValue("teamspaceId")),
+		event.Request.Context(), event.App, user.Id, workspaceID, teamspaceID,
 		strings.TrimSpace(query.Get("memberCursor")), strings.TrimSpace(query.Get("requestCursor")),
 		strings.TrimSpace(query.Get("principalCursor")),
 	)
@@ -69,10 +75,15 @@ func mutateTeamspace(event *core.RequestEvent, roomInvalidator workspaceRoomInva
 	if err := event.BindBody(&input); err != nil {
 		return teamspaceRouteError(event, bodyRefusal(errTeamspaceInvalid, "teamspace change", err), "mutation-input", "")
 	}
-	response, fresh, err := executeTeamspaceMutation(
-		event.Request.Context(), event.App, roomInvalidator, user.Id,
-		strings.TrimSpace(event.Request.PathValue("workspaceId")), input,
-	)
+	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
+	response, fresh, err := executeTeamspaceMutation(event.Request.Context(), event.App, roomInvalidator, user.Id, workspaceID, input)
+	// A change refused to one who sees the teamspace says why (teamspace_member_change_refusal.go).
+	if refusal := teamspaceChangeRefusal(event.App, user.Id, workspaceID, input, err); refusal.code != "" {
+		if refusal.field != "" {
+			apiErrorAboutOnly(event, nil, apiErrorField{Name: refusal.field, Problem: refusal.problem})
+		}
+		return apiError(event, refusal.status, refusal.code, refusal.message)
+	}
 	if err != nil {
 		return teamspaceRouteError(event, err, "mutation", input.Action)
 	}
@@ -103,8 +114,7 @@ func teamspaceRouteError(event *core.RequestEvent, err error, stage, action stri
 		return apiError(event, http.StatusConflict, errorCodeTeamspacePrivateDefault,
 			"An invite-only teamspace can't be the default teamspace, which holds every member.")
 	case errors.Is(err, errTeamspaceDefaultMember):
-		return apiError(event, http.StatusConflict, errorCodeTeamspaceDefaultMember,
-			"Everyone in the workspace is in its default teamspace, so no one is taken out of it.")
+		return apiError(event, http.StatusConflict, errorCodeTeamspaceDefaultMember, teamspaceDefaultMemberMessage)
 	case errors.Is(err, errTeamspaceDefaultRequired) && strings.TrimSpace(action) == teamspaceActionRestore:
 		// The way back said with the refusal: an archived teamspace comes back once another is a default.
 		return apiError(event, http.StatusConflict, errorCodeTeamspaceDefaultRequired,

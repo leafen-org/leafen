@@ -7,10 +7,10 @@ import (
 )
 
 // What finishes a restore — or its undoing, or a replica's — the server
-// doesn't start again for by itself: the desktop and phone apps' own server
+// doesn't start again for by itself: the desktop app's own server
 // (restoreRestartManual), which restores as the app starts it again. Leafen's
-// settings have "지금 다시 시작" for it, in a browser as in the phone app's
-// window (scheduled_backup_restore_restart.go); an agent that asked had
+// settings have "지금 다시 시작" for it, in a browser
+// (scheduled_backup_restore_restart.go); an agent that asked had
 // nothing in the answer to go on, looked for a command, and quit the app
 // itself, which macOS answered "user canceled" (2026-12-09). So the answer
 // says the step for its person — that button in the settings, or quitting
@@ -46,7 +46,7 @@ func scheduledBackupRestoreNext(event *core.RequestEvent, restart string) string
 	return strings.Join([]string{
 		"The Leafen app runs this server inside it, so what was asked happens when the app starts the server again: don't quit or restart the app yourself.",
 		"Left to do: a line to your person, in their language, carrying all that this says: “" + names[1] + "” on " + names[0] +
-			" (in Leafen in their browser, or in the phone app) finishes it, or quitting the Leafen app and opening it again does;",
+			" (in Leafen in their browser) finishes it, or quitting the Leafen app and opening it again does;",
 		"a browser or another device open on Leafen then shows “" + names[2] + "”, and “" + names[3] + "” there opens the data as it now is.",
 		"Then GET /admin/backups/schedule says it is done: restorePending empty.",
 	}, " ")

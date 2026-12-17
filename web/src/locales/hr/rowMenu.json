@@ -115,6 +115,8 @@
     "deletedPageForever": "Trajno izbrisano",
     "legalHoldKeepsPage": "Aktivno pravno zadržavanje štiti ovu stranicu pa se ne može izbrisati. Može se izbrisati kada se zadržavanje ukine.",
     "couldntDeletePageForever": "Nije moguće izbrisati stranicu",
+    "pageGoneMeanwhile": "Ova je stranica u međuvremenu negdje drugdje trajno izbrisana ili je više ne možete otvoriti.",
+    "destinationGoneMeanwhile": "Stranica na koju ga premještate u međuvremenu je trajno izbrisana ili je više ne možete otvoriti.",
     "couldntChangePageLock": "Nije moguće promijeniti zaključavanje stranice",
     "couldntChangeLockForMe": "Nije moguće promijeniti zaključavanje stranice za vas",
     "copiedContents": "Kopiran sadržaj stranice",
@@ -220,6 +222,17 @@
     "sprintsDetail": "Sprintovi u {{name}} su povezani. Ako ih ostavite, nakon odvajanja mogu nastati problemi.",
     "sprintsAlone": "Izbriši samo {{name}}",
     "sprintsBoth": "Izbriši i sprintove {{name}}"
+  },
+  "trashRows": {
+    "titleOne": "Premjestiti ovu stavku u smeće?",
+    "titleMany": "Premjestiti ove stavke u smeće?",
+    "detailOne_one": "{{count}} podstavka ispod nje također ide u smeće",
+    "detailOne_few": "{{count}} podstavke ispod nje također idu u smeće",
+    "detailOne_other": "{{count}} podstavki ispod nje također ide u smeće",
+    "detailMany_one": "{{count}} podstavka ispod njih također ide u smeće",
+    "detailMany_few": "{{count}} podstavke ispod njih također idu u smeće",
+    "detailMany_other": "{{count}} podstavki ispod njih također ide u smeće",
+    "detailUncounted": "Podstavke ispod nje također idu u smeće"
   },
   "phone": {
     "page": "Stranica",

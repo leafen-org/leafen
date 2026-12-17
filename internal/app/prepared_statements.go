@@ -12,10 +12,12 @@ import (
 // included, for every row a CSV import wrote — most of the import's time).
 // The statements a transaction prepared close when it ends.
 
-var preparedStatements = struct {
-	sync.Mutex
-	byTransaction map[*core.TxAppInfo]map[string]*dbx.Query
-}{byTransaction: map[*core.TxAppInfo]map[string]*dbx.Query{}}
+var preparedStatements transactionKept[*transactionStatements]
+
+type transactionStatements struct {
+	mu      sync.Mutex
+	queries map[string]*dbx.Query
+}
 
 // preparedQuery is the statement prepared in the transaction app runs in,
 // bound afresh by its caller; outside a transaction, a query of its own.
@@ -24,26 +26,21 @@ func preparedQuery(app core.App, statement string) *dbx.Query {
 	if transaction == nil {
 		return app.DB().NewQuery(statement)
 	}
-	preparedStatements.Lock()
-	queries, known := preparedStatements.byTransaction[transaction]
+	statements, known := preparedStatements.find(transaction)
 	if !known {
-		queries = map[string]*dbx.Query{}
-		preparedStatements.byTransaction[transaction] = queries
-	}
-	query := queries[statement]
-	preparedStatements.Unlock()
-	if !known {
+		statements, _ = preparedStatements.keep(transaction, &transactionStatements{queries: map[string]*dbx.Query{}})
 		transaction.OnComplete(func(error) error {
-			preparedStatements.Lock()
-			prepared := preparedStatements.byTransaction[transaction]
-			delete(preparedStatements.byTransaction, transaction)
-			preparedStatements.Unlock()
-			for _, query := range prepared {
+			statements.mu.Lock()
+			defer statements.mu.Unlock()
+			for _, query := range statements.queries {
 				_ = query.Close()
 			}
 			return nil
 		})
 	}
+	statements.mu.Lock()
+	defer statements.mu.Unlock()
+	query := statements.queries[statement]
 	if query != nil {
 		return query
 	}
@@ -51,8 +48,6 @@ func preparedQuery(app core.App, statement string) *dbx.Query {
 	if query.LastError != nil {
 		return app.DB().NewQuery(statement)
 	}
-	preparedStatements.Lock()
-	queries[statement] = query
-	preparedStatements.Unlock()
+	statements.queries[statement] = query
 	return query
 }

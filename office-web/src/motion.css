@@ -1,0 +1,39 @@
+/* The office's ways in and out, as Google Docs moves (measured there, 2026-12); the ways out play
+   on a still copy of what closed (motion.ts). Asked for less motion, nothing moves. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The home's drawer slides in and out from its side in 250ms, its shadow gone as it starts out. */
+  .drawer { animation: office-drawer-in 250ms cubic-bezier(0.4, 0, 0.2, 1); }
+  .drawer.leaving { box-shadow: none; animation: office-drawer-out 250ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  [dir="rtl"] .drawer { animation-name: office-drawer-in-end; }
+  [dir="rtl"] .drawer.leaving { animation-name: office-drawer-out-end; }
+  /* A dialog in the editors: its scrim fades in over 150ms while the dialog grows from 80% in 150ms
+     and fades in in 75ms; it goes fading out with its scrim in 75ms. */
+  .scrim, .drive-wait { animation: office-scrim-in 150ms linear; }
+  .scrim > * { animation: office-grow-in 150ms cubic-bezier(0, 0, 0.2, 1), office-fade-in 75ms linear; }
+  .scrim.leaving { animation: office-fade-out 75ms linear forwards; }
+  .scrim.leaving > * { animation: none; }
+  /* A dialog on a home fades in in 150ms over a scrim already there, and fades out in 150ms before its scrim goes. */
+  .home .scrim { animation: none; }
+  .home .scrim > * { animation: office-fade-in 150ms ease-out; }
+  .home .scrim.leaving > * { animation: office-fade-out 150ms ease-in forwards; }
+  /* A toast rises 24px into place fading in, in 250ms, and sinks back fading out in 200ms. */
+  .toast { animation: office-toast-in 250ms cubic-bezier(0, 0, 0.2, 1); }
+  .toast.leaving { animation: office-toast-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+  /* An editor's, at the top, fades in and out where it stands. */
+  .office .toast { animation-name: office-fade-in; }
+  .office .toast.leaving { animation-name: office-fade-out; }
+  /* The toolbar's row under More fades in in 250ms, and out the same way back. */
+  .tool-more { animation: office-fade-in 250ms cubic-bezier(0.4, 0, 0.2, 1); }
+  .tool-more.leaving { animation: office-fade-out 250ms cubic-bezier(0.8, 0, 0.6, 1) forwards; }
+}
+.leaving { pointer-events: none; }
+@keyframes office-drawer-in { from { transform: translateX(-100%); } }
+@keyframes office-drawer-out { to { transform: translateX(-100%); } }
+@keyframes office-drawer-in-end { from { transform: translateX(100%); } }
+@keyframes office-drawer-out-end { to { transform: translateX(100%); } }
+@keyframes office-scrim-in { from { background-color: transparent; } }
+@keyframes office-grow-in { from { transform: scale(0.8); } }
+@keyframes office-fade-in { from { opacity: 0; } }
+@keyframes office-fade-out { to { opacity: 0; } }
+@keyframes office-toast-in { from { opacity: 0; transform: translateY(24px); } }
+@keyframes office-toast-out { to { opacity: 0; transform: translateY(24px); } }

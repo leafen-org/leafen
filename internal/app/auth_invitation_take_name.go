@@ -32,7 +32,7 @@ const nameInvitationOtherPerson = "nameInvitationOtherPerson"
 
 func takeNameInvitationSignedIn(app core.App, user *core.Record, token string, now time.Time) (invitationTakeResponse, error) {
 	// Used, withdrawn, past its days, its workspace going or member adds stopped: said as for a new account.
-	if _, err := resolveSignupAdmission(app, token, "", now); err != nil {
+	if _, err := resolveSignupAdmission(app, token, "", now, serviceInvitationsAsked{}); err != nil {
 		return invitationTakeResponse{}, err
 	}
 	invitation, err := loadWaitingNameInvitation(app, token, now)

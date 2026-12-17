@@ -100,6 +100,10 @@
   "errors": {
     "notAllowed": "Không thể thực hiện thay đổi này đối với cuộc thảo luận.",
     "changed": "Cuộc thảo luận đã thay đổi trong lúc đó. Vui lòng thử lại.",
+    "gone": "Bình luận hoặc cuộc thảo luận này đã bị xóa ở nơi khác trong lúc đó.",
+    "replyKeptInPageField": "Cuộc thảo luận này đã bị xóa ở nơi khác trong lúc đó, nên câu trả lời bạn đang viết đã được chuyển vào ô ‘Thêm bình luận’ của trang.",
+    "resolvedMeanwhile": "Cuộc thảo luận này đã được giải quyết ở nơi khác trong lúc đó.",
+    "reopenedMeanwhile": "Cuộc thảo luận này đã được mở lại ở nơi khác trong lúc đó.",
     "failed": "Không thể thay đổi cuộc thảo luận. Vui lòng thử lại.",
     "suggestFailed": "Không thể để lại đề xuất. Vui lòng thử lại.",
     "loadFailed": "Không tải được bình luận. Vui lòng thử lại."

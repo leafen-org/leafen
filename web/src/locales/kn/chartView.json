@@ -31,8 +31,6 @@
     "donut": "ಡೋನಟ್",
     "number": "ಸಂಖ್ಯೆ"
   },
-  "dateRangeDays_one": "{{count}} ದಿನ",
-  "dateRangeDays_other": "{{count}} ದಿನಗಳು",
   "empty": "ಖಾಲಿ",
   "legend": "ಚಾರ್ಟ್ ಲೆಜೆಂಡ್",
   "missingProperty": "ಉಳಿಸಿದ ಗುಣಲಕ್ಷಣ",
@@ -42,6 +40,14 @@
   "noGroupProperty": "ಇನ್ನೂ ಚಾರ್ಟ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ",
   "noGroupPropertyDesc": "ಈ ಚಾರ್ಟ್ ಅನ್ನು ಗುಂಪು ಮಾಡಲು ಆಯ್ಕೆ, ಸ್ಥಿತಿ, ವ್ಯಕ್ತಿ, ಚೆಕ್‌ಬಾಕ್ಸ್, ದಿನಾಂಕ, ಸಂಖ್ಯೆ ಅಥವಾ ಪಠ್ಯ ಗುಣಲಕ್ಷಣವನ್ನು ಸೇರಿಸಿ.",
   "total": "ಒಟ್ಟು",
+  "donutCenterNames": {
+    "sum": "{{property}} ಮೊತ್ತ",
+    "average": "ಸರಾಸರಿ {{property}}",
+    "median": "ಮಧ್ಯಾಂಕ {{property}}",
+    "min": "ಕನಿಷ್ಠ {{property}}",
+    "max": "ಗರಿಷ್ಠ {{property}}",
+    "unique": "ಅನನ್ಯ {{property}}"
+  },
   "unsupportedAggregateDesc": "{{property}} ನಿಂದ {{aggregate}} ಲೆಕ್ಕಾಚಾರ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ಹೊಂದಿಕೆಯಾಗುವ ಗುಣಲಕ್ಷಣ ಅಥವಾ ಲೆಕ್ಕಾಚಾರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "unsupportedAggregateTitle": "ಈ ಚಾರ್ಟ್ ಲೆಕ್ಕಾಚಾರ ಲಭ್ಯವಿಲ್ಲ",
   "untitledProperty": "ಶೀರ್ಷಿಕೆ ಇಲ್ಲ",
@@ -214,7 +220,7 @@
   "pictureFileName": "ಚಾರ್ಟ್",
   "editChart": "ಚಾರ್ಟ್ ಸಂಪಾದಿಸಿ",
   "chartSettings": "ಚಾರ್ಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-  "valueOfProperty": "{{property}}ನ {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}}ನ {{aggregate}}",
   "dateBy": {
     "relative": "ಸಾಪೇಕ್ಷ",

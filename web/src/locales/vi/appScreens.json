@@ -56,11 +56,24 @@
       "no-such-request": "không có yêu cầu này",
       "only-its-approver-decides-it": "chỉ người phê duyệt mới quyết định được",
       "it-was-already-decided": "đã được quyết định rồi"
-    }
+    },
+    "showMore": "Xem thêm",
+    "seeDecided": "Xem các yêu cầu đã được quyết định trong cơ sở dữ liệu Yêu cầu phê duyệt"
   },
   "mail": {
     "title": "Thư",
     "inbox": "Hộp thư đến",
+    "folder": "Thư mục",
+    "folders": {
+      "flagged": "Đã gắn sao",
+      "important": "Quan trọng",
+      "sent": "Đã gửi",
+      "drafts": "Thư nháp",
+      "all": "Tất cả thư",
+      "archive": "Lưu trữ",
+      "junk": "Thư rác",
+      "trash": "Thùng rác"
+    },
     "compose": "Tin nhắn mới",
     "refresh": "Làm mới",
     "account": "Chuyển đổi tài khoản",
@@ -88,22 +101,26 @@
     "subject": "Chủ đề",
     "body": "Tin nhắn",
     "from": "Từ",
+    "toWho": "Đến: {{names}}",
     "toLine": "Đến",
     "ccLine": "Cc",
     "noSubject": "(không có chủ đề)",
     "empty": "Hộp thư đến của bạn trống.",
+    "emptyFolder": "Không có thư nào trong thư mục này.",
     "pick": "Chọn một tin nhắn để đọc.",
-    "tooLong": "Tin nhắn này vượt quá {{limit}} KB mà ứng dụng này gửi trong một lần. Hãy rút ngắn lại hoặc gửi thành nhiều phần.",
+    "tooLong": "Tin nhắn này vượt quá giới hạn {{limit}} KB mà ứng dụng này có thể gửi cùng lúc. Hãy rút gọn hoặc gửi thành nhiều phần.",
     "nearlyLong": "Tin nhắn này có {{kb}} KB, gần mức {{limit}} KB mà ứng dụng này gửi trong một lần.",
     "loading": "Đang tải...",
     "sent": "Đã gửi.",
+    "notKept": "Không thể lưu bản sao trong thư mục Đã gửi của bạn.",
     "sending": "Đang gửi…",
     "attachments": "Tệp đính kèm",
     "truncated": "Tin nhắn có kích thước lớn; chỉ phần đầu được hiển thị.",
     "total_other": "Mới nhất trong {{count}}",
+    "unopenable_other": "Không thể mở {{count}} thư mục tại đây vì tên của chúng — hãy đổi tên chúng trong ứng dụng thư của bạn để xem",
     "unread": "Chưa đọc",
     "attachment": "Có tệp đính kèm",
-    "off": "Bạn có thể kết nối sau khi quản trị viên bật “Cho phép mọi người cung cấp thông tin tài khoản của họ cho ứng dụng này” trong phần cài đặt của ứng dụng.",
+    "off": "Bạn có thể kết nối khi quản trị viên bật “Cho phép mọi người cấp thông tin xác thực của họ cho ứng dụng này” trong cài đặt của ứng dụng.",
     "connectTitle": "Thư công ty",
     "connectLead": "Nhập tài khoản của bạn trên máy chủ thư của tổ chức vào cửa sổ Leafen: Leafen mã hóa và lưu trữ tài khoản này, chỉ dùng để đọc và gửi thư của bạn. Ứng dụng này không bao giờ thấy tài khoản đó.",
     "connect": "Kết nối tài khoản thư",
@@ -115,7 +132,8 @@
       "server": "Máy chủ thư trả lời ngoài dự kiến. Hãy thử lại trong giây lát.",
       "input": "Kiểm tra người nhận và chủ đề.",
       "recipients": "Máy chủ thư không chấp nhận người nhận. Hãy kiểm tra các địa chỉ, hoặc chia nhỏ để gửi nếu máy chủ giới hạn số người nhận trong một thư.",
-      "declined": "Chưa gửi."
+      "declined": "Chưa gửi.",
+      "folder": "Không thể mở thư mục này — có thể thư mục đã bị đổi tên hoặc bị xóa. Hộp thư đến được hiển thị thay thế."
     }
   },
   "vault": {
@@ -147,7 +165,7 @@
     "resetWarning": "Mọi thứ trong kho lưu trữ sẽ bị xóa vĩnh viễn. Chỉ dùng tùy chọn này nếu bạn quên mật khẩu chính.",
     "resetConfirm": "Xóa",
     "keep": "Giữ lại",
-    "footnote": "Nếu ứng dụng Bitwarden không thể kết nối, cần bật ‘Mở mà không đăng nhập’ trong Quản trị máy chủ → Danh mục ứng dụng → Mức sử dụng của kho. Quản trị viên máy chủ có thể bật lên.",
+    "footnote": "Nếu ứng dụng của Bitwarden không thể kết nối, cần bật ‘Mở mà không cần đăng nhập’ trong Quản trị máy chủ → Ứng dụng → Đã cài đặt → Mức sử dụng của Vault. Quản trị viên máy chủ có thể bật tùy chọn này.",
     "loading": "Đang tải...",
     "noOrganization": "Kho lưu trữ được dùng bên trong một tổ chức; hãy mở nó từ một trong các không gian làm việc của tổ chức.",
     "shared": "Kho lưu trữ chia sẻ",
@@ -197,7 +215,7 @@
       "that-email-has-a-vault-here-choose-another": "địa chỉ email đó đã có kho lưu trữ ở đây; hãy chọn địa chỉ khác",
       "that-email-is-someone-else-s-in-leafen-use-your": "địa chỉ email đó là của người khác trong Leafen; hãy dùng địa chỉ của bạn",
       "you-have-no-vault-here": "bạn không có kho lưu trữ nào ở đây",
-      "open-the-vault-app-in-an-organization": "mở ứng dụng Kho lưu trữ trong một tổ chức",
+      "open-the-vault-app-in-an-organization": "mở ứng dụng Vault trong một tổ chức",
       "only-the-organization-s-owners-and-people-admins": "chỉ chủ sở hữu và quản trị viên người dùng của tổ chức mới thấy các kho lưu trữ được chia sẻ của tổ chức",
       "make-your-vault-from-your-bitwarden-app-first": "trước tiên hãy tạo kho lưu trữ từ ứng dụng Bitwarden của bạn",
       "that-shared-vault-isn-t-here": "kho lưu trữ được chia sẻ đó không có ở đây",
@@ -207,14 +225,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "quá nhiều người để theo dõi trong khi có người đang chờ; lịch trình sẽ theo dõi họ",
       "the-organization-s-groups-couldn-t-be-read": "không thể đọc các nhóm của tổ chức",
       "the-groups-people-couldn-t-be-read": "không thể đọc thành viên của các nhóm",
-      "the-app-s-people-couldn-t-be-read": "Không thể đọc được mọi người của ứng dụng."
+      "the-app-s-people-couldn-t-be-read": "không thể đọc được mọi người của ứng dụng"
     }
   },
   "web-clip": {
     "title": "Clip web",
     "lead": "Các trang web do công cụ clip của bạn gửi đến được lưu thành trang trong cơ sở dữ liệu Clip web của riêng bạn. Gửi lại cùng một địa chỉ sẽ tạo ra một trang mới.",
     "connect": "Kết nối công cụ clip",
-    "stepPassword": "Tạo mật khẩu cho ứng dụng này trong mục “Mật khẩu ứng dụng” ở trang Ứng dụng của Leafen.",
+    "stepPassword": "Tạo mật khẩu cho ứng dụng này trong mục “Mật khẩu ứng dụng” trên trang Ứng dụng của Leafen.",
     "openApps": "Tạo mật khẩu ứng dụng",
     "stepAddress": "Nhập địa chỉ này làm địa chỉ webhook của công cụ clip.",
     "stepHeader": "Thêm nó làm tiêu đề Ủy quyền, với mật khẩu bạn đã tạo thay cho <mật khẩu ứng dụng>.",
@@ -302,7 +320,7 @@
     "obsidianSteps": {
       "item1": "Cài đặt Remotely Save từ plugin cộng đồng của Obsidian và chọn WebDAV làm dịch vụ từ xa.",
       "item2": "Nhập địa chỉ bên dưới vào ô địa chỉ máy chủ, dùng mật khẩu ứng dụng cho tên người dùng và mật khẩu, chọn loại xác thực là basic và độ sâu là ‘chỉ hỗ trợ độ sâu 1’.",
-      "item3": "Kiểm tra kết nối và đồng bộ: một thư mục mang tên kho lưu trữ xuất hiện trong “Tệp của tôi”. Trợ lý tìm và đọc ghi chú của thư mục này bằng các công cụ của ứng dụng này."
+      "item3": "Kiểm tra kết nối và đồng bộ: một thư mục mang tên kho lưu trữ sẽ xuất hiện trong “Tệp của tôi”. Trợ lý tìm và đọc ghi chú trong đó bằng các công cụ của ứng dụng này."
     },
     "rcloneTitle": "rclone",
     "rclone": "Đặt nhà cung cấp của WebDAV từ xa thành rclone. Leafen giữ thời gian tệp, nên quá trình đồng bộ chỉ chuyển những tệp đã thay đổi."
@@ -374,7 +392,9 @@
     "markdownLead": "Đối với kho lưu trữ Obsidian, hãy nén thư mục kho lưu trữ thành tệp ZIP rồi chọn tệp đó. Với các công cụ khác, hãy xuất ghi chú của bạn dưới dạng Markdown (Bear: Xuất ghi chú › Markdown hoặc TextBundle; Joplin: Xuất › MD; Craft: Xuất › Markdown; Roam: Xuất tất cả › Markdown), nén thư mục lại rồi chọn tệp đó.",
     "markdownReading": "Đang đọc ghi chú… {{done}} trên {{total}}",
     "markdownAgain": "Bản xuất này đã được chuyển đến đây trước đó: chỉ những gì thay đổi kể từ đó mới được nhập.",
+    "obsidianAgain": "Kho lưu trữ này đã được chuyển đến đây trước đó: chỉ những gì thay đổi kể từ đó mới được đưa vào.",
     "noMarkdown": "Không có ghi chú Markdown (.md) nào trong tệp ZIP này.",
+    "vaultNoNotes": "Không có ghi chú nào trong đó.",
     "lossSameName": "Ghi chú trùng tên",
     "lossSameNameWhy": "[[Liên kết]] sẽ trỏ đến ghi chú gần nhất",
     "lossFrontMatter": "Phần đầu tệp",
@@ -400,6 +420,17 @@
     "lossExcalidraw": "Bản vẽ Excalidraw",
     "lossExcalidrawWhy": "Giữ dưới dạng tệp",
     "lossRoamRefWhy": "Không được di chuyển",
+    "lossDriveUnread": "Các tệp mà Drive không thể đọc",
+    "lossDriveUnreadMore_other": "{{names}} và {{count}} mục khác",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[liên kết]] trỏ đến mục gần nhất",
+      "lossFrontMatterWhy": "Được giữ dưới dạng bảng ở đầu trang, không phải thuộc tính",
+      "lossQuery": "Truy vấn Dataview và Tasks",
+      "lossFoldWhy": "Chú thích mở sẵn",
+      "lossAnchor": "Liên kết đến đề mục hoặc thành phần nội dung",
+      "lossBrokenLink": "Liên kết đến ghi chú hoặc tệp không có trong kho lưu trữ",
+      "lossTagsWhy": "Được giữ dưới dạng văn bản, không phải nhiều lựa chọn"
+    },
     "siyuanPick": "Tải lên sổ tay SiYuan (.zip)",
     "siyuanLead": "Nén thư mục data của không gian làm việc (SiYuan › Cài đặt › Giới thiệu cho biết vị trí của thư mục này), hoặc chọn Xuất › SiYuan .sy.zip trong một sổ tay. Mỗi sổ tay trở thành một trang, các tài liệu của nó nằm bên dưới.",
     "siyuanReading": "Đang đọc tài liệu… {{done}}/{{total}}",
@@ -434,7 +465,7 @@
     "disconnect": "Ngắt kết nối",
     "connected": "Đã kết nối bằng email và Token API của bạn.",
     "notConnected": "Kết nối tài khoản của bạn bằng email và Token API.",
-    "credentialsOff": "Quản trị viên phải cho phép mọi người kết nối tài khoản với ứng dụng này trước (phần cài đặt của ứng dụng trong Quản trị máy chủ → Danh mục ứng dụng).",
+    "credentialsOff": "Quản trị viên phải cho phép mọi người kết nối tài khoản với ứng dụng này trước (cài đặt của ứng dụng trong Quản trị máy chủ → Ứng dụng → Đã cài đặt).",
     "credentialsMissing": "Hãy kết nối tài khoản Confluence của bạn trước.",
     "load": "Hiển thị không gian",
     "loadingSpaces": "Đang đọc các không gian của trang…",
@@ -460,6 +491,7 @@
     "noIndex": "Đây không phải là bản xuất HTML của Confluence: không có tệp index.html.",
     "notZip": "Tệp này không phải là tệp ZIP.",
     "failed": "Không thể đọc bản xuất: {{reason}}",
+    "vaultFailed": "Không thể đọc kho lưu trữ: {{reason}}",
     "again": "Đã chuyển đến đây trước đó: chỉ những gì thay đổi kể từ đó mới được nhập.",
     "space": "Không gian Confluence",
     "expand": "Mở rộng",
@@ -542,7 +574,7 @@
   },
   "team-quiz": {
     "title": "Bài kiểm tra nhóm",
-    "lead": "Chơi với những câu hỏi mà nhóm của bạn thêm vào “Câu hỏi kiểm tra” trong không gian làm việc của ứng dụng.",
+    "lead": "Chơi với những câu hỏi mà nhóm của bạn thêm vào “Câu hỏi đố vui” trong không gian làm việc của ứng dụng.",
     "example": "Ví dụ",
     "table": "Bàn {{n}}",
     "name": "Tên",
@@ -557,7 +589,7 @@
     "ranking": "Xếp hạng",
     "points_other": "{{count}} điểm",
     "invite": "Liên kết khách",
-    "inviteFail": "Quản trị viên phải bật khách cho ứng dụng này trước.",
+    "inviteFail": "Quản trị viên phải bật tính năng khách cho ứng dụng này trước.",
     "noQuestions": "Chưa có câu hỏi nào: hãy thêm vào “Câu hỏi kiểm tra” những câu hỏi có bốn lựa chọn và số của đáp án đúng.",
     "lost": "Đã ngắt kết nối. Hãy ngồi xuống lại.",
     "guest": "Khách",
@@ -590,7 +622,15 @@
     "downloadFailed": "Không thể tải xuống",
     "openElsewhere": "Các tệp khác được mở từ trang của chúng: cửa sổ này chỉnh sửa tệp bạn đã mở tại đây.",
     "newElsewhere": "Tài liệu mới được tạo trong Thư viện → Tài liệu của Leafen, bằng “Tài liệu mới”: cửa sổ này chỉ chỉnh sửa tệp bạn mở ở đây.",
-    "exportElsewhere": "Không thể xuất các định dạng khác từ đây. Hãy tải tệp xuống từ trang chứa tệp hoặc in tệp để giữ dưới dạng PDF."
+    "exportElsewhere": "Không thể xuất các định dạng khác từ đây. Hãy tải tệp xuống từ trang chứa tệp hoặc in tệp để giữ dưới dạng PDF.",
+    "keepTitle": "Định dạng trên một phần của ô sẽ không được lưu",
+    "keepBody": "Một số ô trong tệp này chỉ có định dạng trên một phần văn bản, chẳng hạn như chữ in đậm, gạch chân hoặc có màu. Trình chỉnh sửa này không thể giữ lại định dạng đó: lưu tại đây sẽ khiến văn bản đó nhận định dạng của chính ô.",
+    "keepBodyCells": "Bạn đã thay đổi các ô có văn bản chỉ được định dạng một phần, chẳng hạn như chữ in đậm, gạch chân hoặc có màu ({{cells}}). Trình chỉnh sửa này không thể giữ lại định dạng đó: khi lưu, văn bản của các ô này sẽ nhận định dạng của chính ô. Mọi ô khác vẫn giữ nguyên định dạng.",
+    "keepCopy": "Lưu thành bản sao",
+    "keepCopyHint": "Bản gốc vẫn giữ nguyên; các thay đổi của bạn được lưu vào một tệp mới ngay bên dưới.",
+    "keepOriginal": "Lưu đè lên bản gốc",
+    "keepOriginalHint": "Định dạng đó sẽ bị mất. Tệp ở trạng thái hiện tại vẫn được lưu trong lịch sử phiên bản.",
+    "keepCancel": "Không lưu"
   },
   "outsideAddress": {
     "administrator": "Bật Tailscale (địa chỉ công khai miễn phí) trong Quản trị máy chủ → Truy cập từ bên ngoài: Leafen sẽ có một địa chỉ https, và địa chỉ này sẽ đổi thành địa chỉ đó.",
@@ -605,5 +645,17 @@
       "hangul": "Tệp bị hỏng hoặc không phải là tài liệu Hangul."
     },
     "next": "Tải xuống để mở bằng ứng dụng khác."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Dữ liệu của ứng dụng này chưa sẵn sàng.",
+      "no_column": "Dữ liệu của ứng dụng này không có cột mà ứng dụng tìm kiếm.",
+      "no_option": "Dữ liệu của ứng dụng này không có tùy chọn mà ứng dụng tìm kiếm.",
+      "closed": "Kết nối với Leafen đã bị đóng.",
+      "no_answer": "Leafen không trả lời."
+    },
+    "other": "Không thể thực hiện thao tác đó.",
+    "next": "Hãy thử lại. Nếu tình trạng này vẫn tiếp diễn, hãy báo cho quản trị viên máy chủ của bạn.",
+    "again": "Thử lại"
   }
 }

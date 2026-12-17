@@ -1,0 +1,28 @@
+/* The theme builder's band over the engine's canvas (ThemeBand.tsx), as the original's: 36 high and dark in light and
+   dark alike, over the list of layouts the theme's name at 15 in, over the slide what is edited at 15 in, 14/400 and its
+   use 13/400 beside it, Rename a 23-high button of 14/500, and the close 23 square 15 from the end. */
+.theme-band {
+  position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 2; box-sizing: border-box;
+  display: flex; block-size: var(--theme-band); background: var(--builder-band); color: var(--builder-ink);
+  font-size: 14px; white-space: nowrap;
+}
+.theme-band-name { flex: none; box-sizing: border-box; padding-inline: 15px; overflow: hidden; text-overflow: ellipsis; line-height: var(--theme-band); }
+.theme-band-editing { display: flex; flex: 1; align-items: center; gap: 5px; min-inline-size: 0; padding-inline: 15px; }
+.theme-band-what { overflow: hidden; text-overflow: ellipsis; }
+.theme-band-usage { flex: none; color: var(--builder-muted); font-size: 13px; }
+.theme-band-rename {
+  flex: none; box-sizing: border-box; block-size: 23px; margin-inline-start: 7px; padding: 0 8px;
+  border: 1px solid var(--builder-button-line); border-radius: 2px; background: var(--builder-button); color: var(--builder-button-ink);
+  font: inherit; font-weight: 500; line-height: 20px; cursor: pointer;
+}
+.theme-band-rename:disabled { opacity: .5; cursor: default; }
+.theme-band-close {
+  display: grid; flex: none; place-items: center; inline-size: 23px; block-size: 23px; margin-inline-start: auto; padding: 0;
+  border: 0; background: none; color: var(--builder-ink); cursor: pointer;
+}
+.theme-band-close:hover { background: var(--builder-button); }
+/* The engine's canvas, the band's height lower and shorter, draws its Slide Master view under the band. */
+.office-stage[data-theme-builder] { --theme-band: 36px; }
+.office-stage[data-theme-builder] canvas.crop {
+  flex-basis: calc(100% + var(--cut) + var(--cut-end) - var(--theme-band)); margin-top: calc(var(--theme-band) - var(--cut));
+}

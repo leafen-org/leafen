@@ -8,13 +8,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The desktop and phone apps' own server restores as it starts again
-// (restoreRestartManual). The person starts it again with "지금 다시 시작" on
-// the restore's waiting line: in the phone app's window the app does it
-// itself; in a browser — where the desktop app's settings now open, its
-// window showing none, and which can't reach the app — the server asks the
-// program it runs in to start it again, as for a standby's takeover
-// (RestartsWith). Starting it again is the person's step, which the answer
+// The desktop app's own server restores as it starts again
+// (restoreRestartManual). The person starts it again with "지금 다시 시작"
+// on the restore's waiting line in a browser — where the desktop app's
+// settings open, its window showing none, and which can't reach the app:
+// the server asks the program it runs in to start it again, as for a
+// standby's takeover (RestartsWith). Starting it again is the person's step, which the answer
 // to a restore names for an agent (scheduled_backup_restore_next.go): a key
 // doesn't press it.
 

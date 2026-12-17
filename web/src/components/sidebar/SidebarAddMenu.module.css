@@ -1,0 +1,95 @@
+/* The sidebar's "섹션 추가" and "단축키 추가" menus (SidebarCustomizeList,
+   SidebarShortcuts): 240px beside the sidebar (SidebarMenus.module.css), a
+   filled 28px search field 12px down and 8px in, without an icon, ringed
+   blue while typed in, "입력 값 지우기" at its end once it holds words; under
+   it the list of what can be added, each group's name in a menu group's head
+   13px after the rows above it (18 under the field) and 8px over its own. */
+.customizeMenu.sectionAddMenu {
+  padding: 0;
+  /* In a low window it is 70% of the window high at most — less than the limit its placement sets on itself, the
+     window less its margins — and only the list under its search scrolls, each row at its own height, up to the
+     menu's edges: the field keeps its place and width, a scroll bar the system always shows taking its room from
+     the rows alone. The list starts 8 under the field, its rows 4 in. */
+  max-height: 70vh !important;
+}
+
+.sectionAddMenu > .sectionAddList {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+}
+
+.sectionAddMenu > *,
+.sectionAddList > * {
+  flex-shrink: 0;
+}
+
+/* Its rows: each icon 20px, its name 8px after it, at one place in every row,
+   one opening a list beside it ("›") too. */
+.sectionAddMenu .sectionMenuItem:has(> svg:first-child) {
+  gap: 8px;
+}
+
+/* The field: its words 6px in, the clear button 2px in from its end. */
+.sectionAddMenu .viewChoiceSearch {
+  gap: 0;
+  height: 28px;
+  margin: 12px 8px 8px;
+  padding: 0 6px;
+  background: var(--card-field-bg);
+}
+
+.sectionAddMenu .viewChoiceSearch:focus-within {
+  box-shadow: var(--menu-search-ring-now, var(--name-field-ring-focus)), var(--menu-search-rest-ring, 0 0 #0000);
+}
+
+.sectionAddList > .shortcutMenuLabel:first-child {
+  margin-top: 10px;
+}
+
+.sectionAddMenu .shortcutMenuLabel {
+  margin: 13px 0 8px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  line-height: var(--menu-label-line-height);
+}
+
+/* What it says once its search leaves nothing to add ("결과 없음"): 12px
+   words in the secondary color 12 under the list's top, the menu ending 14
+   under them. */
+.sectionAddList > .customizeEmpty:first-child {
+  margin: 6px 0;
+  padding: 6px 8px 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16.8px;
+}
+
+/* A searched list beside a menu row — the teamspaces (beside "섹션 추가" ›
+   "팀스페이스" and a teamspace section's "팀스페이스 ›") and a database's
+   views ("보기 ›", "보기에 추가 ›"): its search 8 in from the list's top and
+   sides, as wide as the list less 16 and 28 high, its words 6 in and
+   "입력 값 지우기" 2 in from its end once typed in; the first row 5 under
+   it. */
+.sectionMenu > .besideSearch {
+  gap: 0;
+  height: 28px;
+  margin: 4px 4px 4px;
+  padding: 0 6px;
+}
+
+/* That list, once its search leaves none: 12px words in the secondary
+   color 12 in from the menu's edge, 13 under the search field, the menu
+   ending 14 under them. */
+.sectionSubmenuEmpty {
+  margin: 8px 0 10px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16.8px;
+}

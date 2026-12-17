@@ -17,17 +17,15 @@
   "startFailed": "Leafna tu ni bilo mogoče zagnati. Poskusite znova.",
   "later": "Pozneje",
   "agentsTitle": "Povežite svoje AI agente",
-  "agentsBody": "Kopirajte besedilo in ga prilepite v agenta, kot sta Claude Code ali Codex: poveže se sam.",
+  "agentsBody": "Kopirajte besedilo in ga prilepite v klepet z AI agentom, ki dela na vašem računalniku: sam se poveže.",
   "agentsConnected": "Povezano: {{names}}",
   "agentsConnectedBody": "Vaš agent lahko zdaj z vašim dostopom bere in piše v Leafnu.",
   "agentsContinue": "Naprej",
   "agentsSkipCost": "Enega lahko pozneje povežete prek imena delovnega prostora v stranski vrstici → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Enega lahko pozneje povežete v brskalniku, prek imena delovnega prostora v stranski vrstici → {{connectAgent}}.",
   "managedServer": "Vaša organizacija je nastavila strežnik, ki ga uporablja ta računalnik.",
   "freshBody": "Če ste novi: Leafen je na tem računalniku, pozneje pa ga lahko preselite drugam.",
-  "phoneOnlyBody": "Če ste novi: Leafen je na tem telefonu, da ga preizkusite. Ko zaprete aplikacijo, se ustavi, pozneje pa ga lahko preselite drugam.",
-  "phoneOnly": "Preizkusite na tem telefonu",
+  "phoneLeftData": "Ta telefon še vedno hrani podatke Leafen, na katerih je starejša različica te aplikacije delovala neposredno na telefonu. Aplikacija se zdaj prijavlja v strežnik; kar je ohranila, ostane na tem telefonu nedotaknjeno.",
+  "phoneNoLeafenYet": "Še nimate Leafena?",
   "otherConnect": "Prijava",
-  "otherConnectNote": "Če že uporabljate Leafen – na strežniku podjetja ali ekipe, v drugi napravi ali ločeno na tem računalniku",
-  "phoneSignInNote": "Če že uporabljate Leafen – na strežniku podjetja ali ekipe ali v drugi napravi"
+  "otherConnectNote": "Če že uporabljate Leafen – na strežniku podjetja ali ekipe, v drugi napravi ali ločeno na tem računalniku"
 }

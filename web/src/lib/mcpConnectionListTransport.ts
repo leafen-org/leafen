@@ -1,6 +1,7 @@
 import { api } from "@/api";
 import {
   mcpConnectionListBounds,
+  type MCPConnectionListApp,
   type MCPConnectionListItem,
   type MCPConnectionListKeyDays,
   type MCPConnectionListResponse,
@@ -27,6 +28,8 @@ export type MCPConnectionListSnapshot = {
   connectionLimit: number;
   /** The days organizations hold the person's keys to, by workspace (lib/heldKeyDays). */
   keyDays: MCPConnectionListKeyDays[];
+  /** The installed apps the person lets work as them, apart from the connections above. */
+  apps: MCPConnectionListApp[];
 };
 
 const statuses = new Set(["active", "revoked"]);
@@ -74,6 +77,23 @@ function validateConnection(item: MCPConnectionListItem, seenIds: Set<string>) {
   seenIds.add(item.id);
 }
 
+// An app may read, or read and change, in each service it names.
+const appMays = new Set(["read", "change"]);
+
+function validateApp(app: MCPConnectionListApp, seenIds: Set<string>) {
+  if (
+    !app || typeof app !== "object"
+    || typeof app.id !== "string" || !app.id || seenIds.has(app.id)
+    || typeof app.appId !== "string" || !app.appId.startsWith("app:")
+    || typeof app.name !== "string" || !app.name
+    || !Array.isArray(app.uses) || app.uses.some((use) => !use || typeof use.service !== "string" || !use.service
+      || typeof use.title !== "string" || !appMays.has(use.may))
+    || !Number.isSafeInteger(app.allowedAt) || app.allowedAt <= 0
+    || (app.lastUsedAt !== null && (!Number.isSafeInteger(app.lastUsedAt) || app.lastUsedAt <= 0))
+  ) throw new Error("Invalid MCP connection-list app.");
+  seenIds.add(app.id);
+}
+
 function validatePage(response: MCPConnectionListResponse) {
   if (
     !response || typeof response !== "object"
@@ -82,6 +102,7 @@ function validatePage(response: MCPConnectionListResponse) {
     || response.connections.length > mcpConnectionListBounds.maximumPageSize
     || !Number.isSafeInteger(response.activeConnections) || response.activeConnections < 0
     || !Number.isSafeInteger(response.connectionLimit) || response.connectionLimit < 0
+    || (response.apps !== undefined && !Array.isArray(response.apps))
     || (response.nextCursor !== null && (
       typeof response.nextCursor !== "string" || !response.nextCursor
       || response.nextCursor.length > mcpConnectionListBounds.cursorBytes
@@ -94,6 +115,8 @@ export async function listAllMCPConnections(
 ): Promise<MCPConnectionListSnapshot> {
   assertCurrent(context);
   const connections: MCPConnectionListItem[] = [];
+  // The apps come on the first page alone.
+  let apps: MCPConnectionListApp[] | null = null;
   const seenCursors = new Set<string>();
   const seenIds = new Set<string>();
   let cursor: string | undefined;
@@ -118,12 +141,16 @@ export async function listAllMCPConnections(
       validateConnection(connection, seenIds);
       connections.push(connection);
     }
+    if (apps === null) {
+      apps = response.apps ?? [];
+      for (const app of apps) validateApp(app, seenIds);
+    }
     if (!response.nextCursor) {
       assertCurrent(context);
       return {
         authorityRevision, connections,
         activeConnections: response.activeConnections, connectionLimit: response.connectionLimit,
-        keyDays: response.keyDays ?? [],
+        keyDays: response.keyDays ?? [], apps: apps ?? [],
       };
     }
     cursor = response.nextCursor;

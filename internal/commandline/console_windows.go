@@ -25,6 +25,7 @@ import (
 var (
 	consoleKernel32   = windows.NewLazySystemDLL("kernel32.dll")
 	procAttachConsole = consoleKernel32.NewProc("AttachConsole")
+	procSetCtrlEvents = consoleKernel32.NewProc("SetConsoleCtrlHandler")
 	// The files a console file or a pipe took the place of: a dropped
 	// os.File closes its handle when it is collected.
 	replacedStdFiles []*os.File
@@ -53,6 +54,7 @@ func Prepare(args []string) func() {
 		return func() {}
 	}
 	if attached != 0 {
+		followConsole()
 		for index, stream := range streams {
 			if replacement := consoleStream(stream, index == 0); replacement != nil {
 				replacedStdFiles = append(replacedStdFiles, stream)
@@ -71,6 +73,24 @@ func Prepare(args []string) func() {
 			finish()
 		}
 	}
+}
+
+// followConsole has the stops of the console just taken heard (stop.go):
+// taking a console leaves a program with Windows' own handler alone, which
+// ends it at once, the one Go set at the program's start gone.
+func followConsole() {
+	_, _, _ = procSetCtrlEvents.Call(windows.NewCallback(func(event uintptr) uintptr {
+		if !tellStop() {
+			return 0
+		}
+		switch event {
+		case windows.CTRL_C_EVENT, windows.CTRL_BREAK_EVENT:
+			return 1
+		}
+		// The window closing, signing out or shutting down: Windows ends the
+		// program as this returns, so it doesn't, and the program ends itself.
+		select {}
+	}), 1)
 }
 
 // standardHandleKind is what a standard stream is: unknown where there is

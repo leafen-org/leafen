@@ -100,6 +100,10 @@
   "errors": {
     "notAllowed": "Anda tidak boleh membuat perubahan ini pada perbincangan.",
     "changed": "Perbincangan telah berubah. Cuba lagi.",
+    "gone": "Komen atau perbincangan ini telah dipadam di tempat lain dalam tempoh tersebut.",
+    "replyKeptInPageField": "Perbincangan ini telah dipadam di tempat lain dalam tempoh tersebut, jadi balasan yang sedang anda tulis telah dipindahkan ke medan ‘Tambah komen’ halaman.",
+    "resolvedMeanwhile": "Perbincangan ini telah pun diselesaikan di tempat lain dalam tempoh tersebut.",
+    "reopenedMeanwhile": "Perbincangan ini telah pun dibuka semula di tempat lain dalam tempoh tersebut.",
     "failed": "Tidak dapat mengubah perbincangan. Cuba lagi.",
     "suggestFailed": "Tidak dapat meninggalkan cadangan. Cuba lagi.",
     "loadFailed": "Tidak dapat memuatkan komen. Cuba lagi."

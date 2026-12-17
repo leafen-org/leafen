@@ -3,6 +3,7 @@
 // briefing comes from the app's worker, run as the person; the settings
 // stay in the person's own store, where the morning schedule reads them.
 import { connect } from "./leafen-app-sdk.js";
+import { failureNote } from "./app-failure.js";
 import { nameScreen, shapedWords } from "./screen-words.js";
 import { formatDay, fullDay } from "./dates.js";
 
@@ -107,16 +108,21 @@ async function render() {
     void keepOffset();
     briefing = (await app.action("today", { offset: localOffset() })).output;
   } catch (error) {
-    root.replaceChildren(h("p", { class: "status", role: "alert" }, `${w.failed} ${String(error?.message || error)}`));
+    // Said in the person's words, with a way to try again — never the SDK's English.
+    root.replaceChildren(h("p", { class: "status", role: "alert" }, w.failed), failureNote(app.context, h, error, () => void render()));
     return;
   }
   const mentionMeta = (entry) => [entry.preview !== entry.title ? entry.preview : "", dayLabel(momentDay(entry.at))].filter(Boolean).join(" · ");
   const mentionItems = briefing.mentions.map((entry) => ({ ...entry, title: entry.title || entry.preview }));
+  // How many there are of each, as the server counts them; its lists hold a window of each.
+  const counted = (kind) => briefing.counts?.[kind] ?? briefing[kind].length;
+  // Workspaces not read this time are said so, as the app platform's briefing says them.
+  const missing = briefing.missing ? h("p", { class: "status", role: "status" }, w.failed) : null;
   if (place === "block") {
-    root.replaceChildren(
-      h("div", { class: "counts", "data-counts": true }, h("span", {}, `${w.overdue} `, h("b", {}, String(briefing.overdue.length))),
-        h("span", {}, `${w.today} `, h("b", {}, String(briefing.today.length))), h("span", {}, `${w.mentions} `, h("b", {}, String(briefing.unread)))),
-      h("ul", { "data-block-list": true }, [...briefing.overdue, ...briefing.today].slice(0, 5).map((entry) => item(entry, due(entry)))));
+    root.replaceChildren(...[missing,
+      h("div", { class: "counts", "data-counts": true }, h("span", {}, `${w.overdue} `, h("b", {}, String(counted("overdue")))),
+        h("span", {}, `${w.today} `, h("b", {}, String(counted("today")))), h("span", {}, `${w.mentions} `, h("b", {}, String(briefing.unread)))),
+      h("ul", { "data-block-list": true }, [...briefing.overdue, ...briefing.today].slice(0, 5).map((entry) => item(entry, due(entry))))].filter(Boolean));
     // The block is as tall as what it lists.
     await app.resize(Math.max(64, Math.ceil(document.body.getBoundingClientRect().height)));
     return;
@@ -125,8 +131,9 @@ async function render() {
   root.replaceChildren(...[
     // Beside a page, Leafen's panel already names the app.
     place === "index" ? h("h1", {}, w.title) : null, place === "index" ? h("p", { class: "lead" }, `${headDay(calendarDay(briefing.date))} · ${w.lead}`) : null,
-    list("overdue", w.overdue, briefing.overdue, due, limit), list("today", w.today, briefing.today, due, limit),
-    list("soon", w.soon, briefing.soon, due, limit), list("mentions", w.mentions, mentionItems, mentionMeta, limit, briefing.unread),
+    missing,
+    list("overdue", w.overdue, briefing.overdue, due, limit, counted("overdue")), list("today", w.today, briefing.today, due, limit, counted("today")),
+    list("soon", w.soon, briefing.soon, due, limit, counted("soon")), list("mentions", w.mentions, mentionItems, mentionMeta, limit, briefing.unread),
     briefing.undated ? h("p", { class: "meta" }, w.undated(briefing.undated)) : null,
     place === "index" ? await settingsCard() : null,
   ].filter(Boolean));

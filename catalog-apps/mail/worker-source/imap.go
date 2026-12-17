@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
-// A small IMAP4rev1 client (RFC 3501): what the app needs to list, read and
-// mark the person's inbox. Leafen fills the login from the person's mail
-// account; the worker never sees it.
+// A small IMAP4rev1 client (RFC 3501): what the app needs to list the
+// person's folders, and to list, read and mark the mail of one. Leafen
+// fills the login from the person's mail account; the worker never sees it.
 
 type imapClient struct {
 	r        *reader
@@ -35,11 +36,57 @@ type response struct {
 
 // openInbox signs in and opens the inbox, to read (examine) or to mark it.
 func openInbox(server mailServer, write bool) (*imapClient, error) {
+	return openFolder(server, inboxName, write)
+}
+
+// openFolder signs in and opens one of the person's folders (its name as
+// the server lists it), to read (examine) or to mark it.
+func openFolder(server mailServer, name string, write bool) (*imapClient, error) {
+	argument, err := mailboxArgument(name)
+	if err != nil {
+		return nil, err
+	}
+	client, err := signIn(server)
+	if err != nil {
+		return nil, err
+	}
+	verb := "EXAMINE"
+	if write {
+		verb = "SELECT"
+	}
+	answers, err := client.command(verb + " " + argument)
+	if err != nil {
+		_ = client.r.w.Close()
+		// A folder gone or renamed since it was listed.
+		if refused, ok := err.(*imapRefusal); ok && refused.status == "NO" && argument != inboxName {
+			return nil, errFolder
+		}
+		return nil, errServer
+	}
+	for _, answer := range answers {
+		if len(answer.values) >= 2 && strings.EqualFold(answer.values[1].text, "EXISTS") {
+			client.exists, _ = strconv.Atoi(answer.values[0].text)
+		}
+		if code, argument := responseCode(answer.text); code == "UIDVALIDITY" {
+			client.validity, _ = strconv.ParseInt(argument, 10, 64)
+		} else if code == "UIDNEXT" {
+			client.uidNext, _ = strconv.ParseInt(argument, 10, 64)
+		}
+	}
+	return client, nil
+}
+
+// signIn connects and logs in, with no folder open yet.
+func signIn(server mailServer) (*imapClient, error) { return signInBy(server, time.Time{}) }
+
+// signInBy signs in waiting for the server only until a time, when one is
+// set, and keeps that bound for what follows.
+func signInBy(server mailServer, by time.Time) (*imapClient, error) {
 	connection, err := dial(server.imap)
 	if err != nil {
 		return nil, err
 	}
-	client := &imapClient{r: &reader{w: connection}}
+	client := &imapClient{r: &reader{w: connection, until: by}}
 	greeting, err := client.read()
 	if err != nil || greeting.status != "OK" && greeting.status != "PREAUTH" {
 		_ = connection.Close()
@@ -52,25 +99,6 @@ func openInbox(server mailServer, write bool) (*imapClient, error) {
 				return nil, errLogin
 			}
 			return nil, failure(err)
-		}
-	}
-	verb := "EXAMINE"
-	if write {
-		verb = "SELECT"
-	}
-	answers, err := client.command(verb + " INBOX")
-	if err != nil {
-		_ = connection.Close()
-		return nil, errServer
-	}
-	for _, answer := range answers {
-		if len(answer.values) >= 2 && strings.EqualFold(answer.values[1].text, "EXISTS") {
-			client.exists, _ = strconv.Atoi(answer.values[0].text)
-		}
-		if code, argument := responseCode(answer.text); code == "UIDVALIDITY" {
-			client.validity, _ = strconv.ParseInt(argument, 10, 64)
-		} else if code == "UIDNEXT" {
-			client.uidNext, _ = strconv.ParseInt(argument, 10, 64)
 		}
 	}
 	return client, nil

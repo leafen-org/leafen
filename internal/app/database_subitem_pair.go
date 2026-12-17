@@ -239,7 +239,7 @@ func dropDatabaseSubitemPair(app core.App, actorID, pageID, sourceID string) err
 	`).Bind(dbx.Params{"source": sourceID}).Execute(); err != nil {
 		return err
 	}
-	return removeDatabasePropertyPair(app, actorID, pageID, "subitem-pair-remove", pair.Turn, pair.Parent, pair.Children)
+	return removeDatabasePropertyPair(app, actorID, pageID, databaseSubitemPairRemoval, pair.Turn, pair.Parent, pair.Children)
 }
 
 // removeDatabasePropertyPair deletes a pair of properties a task feature was
@@ -265,16 +265,33 @@ func removeDatabasePropertyPair(app core.App, actorID, pageID, kind string, turn
 	return nil
 }
 
+// The deletions of a pair of properties a task feature was turned off with
+// are named by their request: the kind of pair, ":" and the rest
+// (removeDatabasePropertyPair).
+const (
+	databaseSubitemPairRemoval    = "subitem-pair-remove"
+	databaseDependencyPairRemoval = "dependency-pair-remove"
+)
+
 // databasePairRemovalsRunning reports whether the deletion of a pair of
-// properties a task feature was turned off with is still running.
+// properties a task feature was turned off with is still running: a pending
+// property deletion whose request starts with either kind, read as that
+// range of requests on the index of the pending jobs' requests (981), not
+// by every pending deletion job on the server (requestStartRange).
 func databasePairRemovalsRunning(ctx context.Context, app core.App) (bool, error) {
-	var running int
-	err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM (SELECT 1 FROM {{leafen_database_mutation_jobs}}
-			WHERE [[status]] = 'pending' AND [[target_kind]] = 'property'
-				AND ([[request_id]] LIKE 'subitem-pair-remove:%' OR [[request_id]] LIKE 'dependency-pair-remove:%') LIMIT 1)
-	`).WithContext(ctx).Row(&running)
-	return running > 0, err
+	for _, kind := range []string{databaseSubitemPairRemoval, databaseDependencyPairRemoval} {
+		from, to := requestStartRange(kind + ":")
+		var running int
+		err := app.DB().NewQuery(`
+			SELECT EXISTS (SELECT 1 FROM {{leafen_database_mutation_jobs}}
+				WHERE [[status]] = 'pending' AND [[request_id]] >= {:from} AND [[request_id]] < {:to}
+					AND [[target_kind]] = 'property')
+		`).Bind(dbx.Params{"from": from, "to": to}).WithContext(ctx).Row(&running)
+		if err != nil || running > 0 {
+			return running > 0, err
+		}
+	}
+	return false, nil
 }
 
 // databaseIsTaskDatabase reports whether a data source is a task database.

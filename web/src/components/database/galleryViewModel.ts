@@ -125,6 +125,8 @@ export function galleryPresentationPage({
     // A row whose database page is locked for the reader, or that they may
     // only view, keeps its values.
     isLocked: rowValuesLocked(row) || undefined,
+    // One shared with them to edit on its own takes their edits where the database only shows its values (rowValuesReadOnly).
+    editableForMe: row.editableForMe || undefined,
     position,
   };
 }

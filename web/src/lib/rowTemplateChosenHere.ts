@@ -38,9 +38,7 @@ export async function chooseRowTemplate(session: Session, row: RowChosenFor, tem
     const written = await rowAsKept(outbox, pageId, row);
     const delivery = await sendContentGraphChange(session, pageId, [{ kind: "upsertRow", row: written }],
       { mutationId, rowTemplates: [{ ...template, rowId: row.id }] });
-    if (delivery === "kept" && outbox && !(await whenKeptChangeWent(outbox, pageId, mutationId))) {
-      throw new Error("The template's change was refused.");
-    }
+    if (delivery === "kept" && outbox) await whenKeptChangeWent(outbox, pageId, mutationId);
   }
   window.dispatchEvent(new CustomEvent(ROW_FILLED_FROM_TEMPLATE_EVENT, { detail: row.id }));
   // The body's own databases come after the rest (lib/pageDatabaseCopies.ts).

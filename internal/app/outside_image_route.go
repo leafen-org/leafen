@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/hmac"
 	"io"
 	"net/http"
 	"strings"
@@ -21,11 +22,17 @@ import (
 // (outbound_fetch_gate.go). The answer is a picture's bytes alone, at most
 // 20 MB, sent as the kind they sniff as; an SVG, which can hold scripts, and
 // anything that is no picture are refused.
+//
+// The same way, at an address the server signed (outsidePictureAddress), a
+// screen shows a picture a link's preview named (link_preview.go): an <img>
+// carries no sign-in, so the signature is what it holds, and it reaches only
+// the pictures the server itself named.
 
 const (
-	outsideImagePath     = "/outside-image"
-	outsideImageMaxBytes = 20 << 20
-	outsideImageTimeout  = 30 * time.Second
+	outsideImagePath       = "/outside-image"
+	outsideImageSignedPath = "/outside-image/signed"
+	outsideImageMaxBytes   = 20 << 20
+	outsideImageTimeout    = 30 * time.Second
 )
 
 func registerOutsideImageRoutes(event *core.ServeEvent) {
@@ -33,6 +40,9 @@ func registerOutsideImageRoutes(event *core.ServeEvent) {
 	client.Timeout = outsideImageTimeout
 	event.Router.GET(apiRoot+outsideImagePath, func(request *core.RequestEvent) error {
 		return readOutsideImage(request, client)
+	})
+	event.Router.GET(apiRoot+outsideImageSignedPath, func(request *core.RequestEvent) error {
+		return readSignedOutsideImage(request, client)
 	})
 }
 
@@ -50,6 +60,45 @@ func readOutsideImage(event *core.RequestEvent, client *http.Client) error {
 		return refused
 	}
 	defer release()
+	return sendOutsideImage(event, client, current, "private, no-store")
+}
+
+// readSignedOutsideImage is a picture at the address the server signed for
+// it. A screen draws its pictures all at once, so each counts against whoever
+// asks — their person when the request is signed in, else its address
+// (requestLimitHolder) — and waits its turn rather than failing; the browser
+// keeps it a day, as the picture an address names seldom changes.
+func readSignedOutsideImage(event *core.RequestEvent, client *http.Client) error {
+	query := event.Request.URL.Query()
+	address := query.Get("url")
+	signature, err := outsidePictureSignature(event.App, address)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeRequestFailed,
+			"Couldn't check the picture's address.", err)
+	}
+	if address == "" || !hmac.Equal([]byte(signature), []byte(query.Get("t"))) {
+		return apiError(event, http.StatusNotFound, errorCodeNotFound,
+			"Picture not found: the address isn't one Leafen gave for a link's preview.")
+	}
+	current, err := normalizeURLMetadataURL(address)
+	if err != nil {
+		return urlMetadataRouteError(event, err)
+	}
+	holder := requestLimitHolder(event)
+	if user, ok := authenticatedUser(event); ok {
+		holder = user.Id
+	}
+	release, refused, admitted := outboundFetches.admitWaiting(event, holder, outboundFetchQueueWait)
+	if !admitted {
+		return refused
+	}
+	defer release()
+	return sendOutsideImage(event, client, current, "private, max-age=86400")
+}
+
+// sendOutsideImage reads the picture at a public address, following its
+// redirects as a link read does, and answers it.
+func sendOutsideImage(event *core.RequestEvent, client *http.Client, current, cache string) error {
 	ctx, cancel := context.WithTimeout(event.Request.Context(), outsideImageTimeout)
 	defer cancel()
 	for redirects := 0; ; redirects++ {
@@ -79,7 +128,7 @@ func readOutsideImage(event *core.RequestEvent, client *http.Client) error {
 			return urlMetadataRouteError(event, err)
 		}
 		header := event.Response.Header()
-		header.Set("Cache-Control", "private, no-store")
+		header.Set("Cache-Control", cache)
 		header.Set("X-Content-Type-Options", "nosniff")
 		header.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		return event.Blob(http.StatusOK, kind, picture)

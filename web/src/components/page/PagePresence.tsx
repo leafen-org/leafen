@@ -7,6 +7,7 @@ import { heldSignIn } from "@/lib/authSessionStore";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { motionSafeScrollBehavior } from "@/lib/motion";
+import { pageBodyIn } from "@/lib/pagePlacesDrawn";
 import { afterPageShown } from "@/lib/pageSideWork";
 import { openPage } from "@/lib/pageLeft";
 import { presencePlaceElement } from "@/lib/pagePresencePlace";
@@ -128,7 +129,7 @@ function usePastViewers(session: Session, pageId: string, containerPageId: strin
 
 /** To the line someone is on, or the inline database's row they chose. */
 function revealPerson(pageId: string, blockId: string | undefined) {
-  const editor = blockId ? document.querySelector(`[data-editor-page="${CSS.escape(pageId)}"]`) : null;
+  const editor = blockId ? pageBodyIn(pageId) : null;
   if (!editor || !blockId) return;
   presencePlaceElement(editor, blockId)?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: "center", inline: "nearest" });
 }

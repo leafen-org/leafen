@@ -6,29 +6,38 @@
   "building": "建置中",
   "messengerBuilding": "即時通訊功能正在建置中。",
   "messengerSoon": "即將推出",
+  "drive": "雲端硬碟",
+  "driveKinds": "Google 雲端硬碟 · Dropbox · OneDrive 等工具",
+  "office": "辦公室",
+  "officeKinds": "Microsoft Office · Google 文件 · Hancom Office 等工具",
+  "agentsConnected_other": "已連接 {{count}} 個",
+  "officeDocument": "Word 檔案",
+  "officeSpreadsheets": "Excel 檔案",
+  "officePresentation": "PowerPoint 檔案",
+  "officeHwp": "Hangul 檔案",
   "opening": "正在瀏覽器中開啟…",
   "opened": "已在瀏覽器中開啟。",
   "openFailed": "無法在瀏覽器中開啟，請再按一次。",
-  "openAsApp": "以應用程式開啟",
-  "openInBrowser": "在瀏覽器中開啟",
-  "openingApp": "正在以應用程式開啟…",
-  "openedInstalled": "已在安裝好的應用程式中開啟。",
-  "openedWindow": "已以應用程式開啟。",
+  "switchService": "切換服務",
+  "startScreen": "開始畫面",
+  "openOnWeb": "在網頁上開啟",
+  "openInAppWindow": "在應用程式視窗中開啟",
+  "sendingFirst": "正在將你在此視窗中所做的變更傳送至伺服器。全部傳送完成後，就會在網頁上開啟。",
+  "sendingAway": "伺服器沒有回應，因此此視窗中的部分變更尚未傳送。伺服器恢復回應後會傳送這些變更，接著便會在網頁上開啟。",
+  "sendingLeave": "正在將你在此視窗中所做的變更傳送至伺服器。全部傳送完成後，便會返回服務。",
+  "sendingStop": "停止",
   "openAppFailed": "無法開啟，請再按一次。",
   "pagesWindow": {
-    "title": "以應用程式形式開啟頁面",
-    "help": "頁面、通知和連結會在 Leafen 專屬的視窗中開啟，沒有分頁或網址列（也就是 Chrome 或 Edge 安裝的應用程式，或其應用程式視窗），而不是在瀏覽器分頁中開啟。",
-    "noAppBrowser": "這台 Mac 上沒有 Chrome 或 Edge，無法將頁面當作應用程式開啟，因此頁面會在瀏覽器中開啟。在 Safari 中，可透過「檔案」›「加入 Dock…」將其變成應用程式。"
-  },
-  "installOffer": {
-    "title": "將 Leafen 安裝為應用程式",
-    "detailMac": "安裝後，它會在 Dock 和 ⌘Tab 中擁有專屬圖示，桌面版應用程式也會在其中開啟頁面。",
-    "detailWindows": "安裝後，它會在工具列和開始功能表中擁有專屬圖示，桌面版應用程式也會在其中開啟頁面。",
-    "install": "安裝"
+    "atLaunchTitle": "Leafen 啟動時開啟頁面",
+    "atLaunchHelpHere": "Leafen 啟動時，頁面會直接在瀏覽器中以已登入狀態開啟，而不會顯示選擇服務的畫面。按下 Leafen 圖示即可開啟該畫面。"
   },
   "serverTitle": "伺服器",
   "server": {
     "updateWaits": "新版本已就緒"
+  },
+  "addApp": {
+    "cell": "新增應用程式",
+    "back": "起始畫面"
   },
   "status": {
     "ownHere": "這台電腦是伺服器 · 只有這台電腦可以開啟",
@@ -44,13 +53,5 @@
     "moreWorkspaces_other": "{{names}} 及其他 {{count}} 個"
   },
   "preferences": "這台電腦",
-  "close": "關閉",
-  "handedOver": {
-    "title": "頁面現在會在瀏覽器中開啟",
-    "opened_other": "你原本開啟的 {{count}} 個分頁已照原樣在瀏覽器中開啟。",
-    "unopened_other": "{{count}} 個分頁的帳號已登出此應用程式，因此沒有開啟。",
-    "left_other": "有 {{count}} 個頁面含有伺服器未接收的文字，只會留在本裝置上。",
-    "noticesMac": "通知仍會繼續由選單列中的 Leafen 傳送。",
-    "noticesWindows": "通知仍會繼續由工作列通知區域中的 Leafen 傳送。"
-  }
+  "close": "關閉"
 }

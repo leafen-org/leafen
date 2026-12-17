@@ -92,6 +92,11 @@ export async function runAppMenuAction({ session, usable, action, label, input, 
       notice(t("appPlace.actionTimedOut", { name: label, app: name }), "error");
       return false;
     }
+    // What the answer says is in the person's words already (appCalls.ts).
+    if (failure instanceof Error && failure.message.startsWith(`${appPlatformErrorCodes.workerModuleTooLarge}: `)) {
+      notice(failure.message.slice(appPlatformErrorCodes.workerModuleTooLarge.length + 2), "error");
+      return false;
+    }
     const refused = failure instanceof Error && failure.message.startsWith(`${appPlatformErrorCodes.actionRefused}: `)
       ? failure.message.slice(appPlatformErrorCodes.actionRefused.length + 2).trim() : "";
     notice(refused

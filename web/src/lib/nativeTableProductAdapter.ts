@@ -15,13 +15,14 @@ import {
 import { distinctGraphPropertyNames, graphPropertiesAfterCommit } from "@/lib/graphFormulaReferences";
 import { withButtonLabelKept } from "@/lib/databaseButtonConfig";
 import { sendRowValues, type RowValuesAnswer } from "@/lib/rowValuesKept";
+import { holdRowTypedIn } from "@/lib/rowTypedIn";
 import { typedRowValueIn, typedRowValueSent } from "@/lib/rowValuesTyped";
 import { isRowValueChanged } from "@/lib/rowTitleSave";
+import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import type { TitleValue } from "@/lib/titleMerge";
 import { newId } from "@/lib/ids";
 import { rowsWhileTypeChanges, typesKeepTheirCells } from "@/lib/propertyTypeChangeRows";
-import { tableKeepsItsShownProperties } from "@/components/database/viewLayoutDefaults";
-import { tableConfigAfterAdd } from "@/components/database/tablePropertyMenuModel";
+import { madePropertyViews } from "@/lib/madePropertyViews";
 import type { CopiesPlace } from "@/components/database/viewRowOrder";
 import {
   graphDataSourceAuthorityPageId, graphOperationsAuthorityPageId, persistGraphOperationRuns, saveRowsShownAtOnce, saveShownAtOnce,
@@ -85,14 +86,19 @@ export type NativeTableProductAdapter = {
   /** `from` names the view a new property is made from: only it shows the property, of the database's tables. */
   commitProperties(properties: readonly GraphProperty[], isCurrent: () => boolean, view?: GraphView, from?: string): Promise<void>;
   deleteProperties(propertyIds: readonly string[], isCurrent: () => boolean): Promise<void>;
-  deleteRows(rowIds: readonly string[], isCurrent: () => boolean): Promise<void>;
+  /** `asked`: the person already answered `trashAsks` for them. */
+  deleteRows(rowIds: readonly string[], isCurrent: () => boolean, asked?: boolean): Promise<void>;
+  /** Asks first where rows take sub-items this screen doesn't show to the trash with them (rowTrashAsk.ts); whether they go. */
+  trashAsks?(rowIds: readonly string[]): Promise<boolean>;
+  /** A row's menu opens: what its question would count is read ahead of the press (trashAsks). */
+  trashAskAhead?(rowId: string): void;
   /** Takes away a row just made and left untitled with Escape, a step of the page's ⌘Z. */
   discardRow?(rowId: string): Promise<void>;
   /**
    * Rows moved to the trash at the press, as drawn before (with their sub-items), a step of the page's ⌘Z
    * from then; `letGo` stops keeping them hidden for the server's answer. What it gives takes the step out again.
    */
-  rowsTrashed?(rowIds: readonly string[], drawn?: readonly GraphRow[], letGo?: () => void): (() => void) | void;
+  rowsTrashed?(rowIds: readonly string[], drawn?: readonly GraphRow[], letGo?: () => void): ((taken?: boolean) => void) | void;
   /** Rows their own pages changed (their menu's icon, copy, move): a view that reads its rows itself ("내 작업") reads them again. */
   rowsChanged?(): void;
   /** Takes back (or makes again) a step of rows: a row made, rows to the trash. */
@@ -243,18 +249,24 @@ export function createNativeTableProductAdapter({
     const cell = typed && session && changes.length === 1 && graph.dataSources.find(({ id }) => id === changes[0].dataSourceId)?.peopleDatabase !== true
       ? typedRowValueIn(changes[0]) : null;
     const lane = cell && graphDataSourceAuthorityPageId(graph, pageId, changes[0].dataSourceId);
+    // The row typed in stands where it is till the typing ends (rowTypedIn.ts).
+    if (cell) holdRowTypedIn(graph.rows.find(({ id }) => id === cell.rowId));
     // Rows shared with a reader to edit on their own take their values through their pages (rowValuesReadOnly).
     const alone = !cell && session && changes.every((change) => graph.rows.find(({ id }) => id === change.id)?.editableForMe) ? session : null;
+    // A refusal says why where the server named a reason (the row deleted for good since, say), and the rows are read again.
+    let refusal: unknown;
+    const refused = () => {
+      setMessage(heldRefusalReason(refusal) || i18next.t("databaseView:toast.couldntSaveChanges"), "error");
+      if (pageId) void rereadGraph?.(pageId);
+      return false;
+    };
     const persisted = alone ? async () => (written = await Promise.all(changes.map((change) => sendRowValues(alone, change.id, { values: change.values },
-      graphDataSourceAuthorityPageId(graph, pageId, change.dataSourceId)))).then(() => true, () => {
-        setMessage(i18next.t("databaseView:toast.couldntSaveChanges"), "error");
-        if (pageId) void rereadGraph?.(pageId);
-        return false;
-      }))
+      graphDataSourceAuthorityPageId(graph, pageId, change.dataSourceId)))).then(() => true, (error: unknown) => { refusal = error; return refused(); }))
       : cell && session && lane ? async () => (written = await typedRowValueSent(session, cell, lane,
       graph.rows.find(({ id }) => id === cell.rowId)?.values[cell.propertyId], (value) => setGraph((current) => ({ ...current, rows: current.rows.map((row) =>
-        row.id === cell.rowId ? { ...row, values: { ...row.values, [cell.propertyId]: value as GraphRow["values"][string] } } : row) })))
-      .then((saved) => { if (!saved) { setMessage(i18next.t("databaseView:toast.couldntSaveChanges"), "error"); if (pageId) void rereadGraph?.(pageId); } return saved; }))
+        row.id === cell.rowId ? { ...row, values: { ...row.values, [cell.propertyId]: value as GraphRow["values"][string] } } : row) })),
+      (error) => { refusal = error; })
+      .then((saved) => saved || refused()))
       : async (operations: GraphOperation[]) => (written = await persistRows(operations, typed));
     const shown = await saveRowsShownAtOnce(graph, pageId, changes, persisted, isCurrent, setGraph, session?.user.id);
     if (!written) withdraw?.();
@@ -289,7 +301,7 @@ export function createNativeTableProductAdapter({
     } catch (error) {
       withdraw?.();
       if (!isRowValueChanged(error)) {
-        setMessage(i18next.t("databaseView:toast.couldntSaveChanges"), "error");
+        setMessage(heldRefusalReason(error) || i18next.t("databaseView:toast.couldntSaveChanges"), "error");
         if (pageId) void rereadGraph?.(pageId);
       }
       throw error;
@@ -322,37 +334,9 @@ export function createNativeTableProductAdapter({
   // database's view lives on the page showing it and is saved after them.
   // Both show at once, so a new column appears where the view puts it and a
   // setting changed right after builds on this one.
-  // A property made from a view stays out of the database's other tables whose
-  // shown properties were set ("오른쪽에 삽입" in one table, not in the next;
-  // a table never touched shows it).
-  function otherTablesWithout(properties: readonly GraphProperty[], view: GraphView | undefined, from: string | undefined) {
-    if (!from) return [];
-    const made = properties.filter((property) => !graph.properties.some((known) => known.id === property.id));
-    return made.length ? graph.views
-      .filter((other) => other.type === "table" && other.id !== from && other.id !== view?.id && other.dataSourceId === made[0].dataSourceId
-        && tableKeepsItsShownProperties(other.config))
-      .map((other) => ({ ...other, config: {
-        ...other.config,
-        hiddenProperties: [...new Set([...((other.config.hiddenProperties as string[] | undefined) ?? []), ...made.map(({ id }) => id)])],
-      } })) : [];
-  }
-
-  // A linked table on another page than its source, a new property made from
-  // it, names the property even where it would show it anyway: the server
-  // hides it in the source's tables that set what they show but for those
-  // that name it (database_new_property_hiding.go).
-  function linkedTableNaming(properties: readonly GraphProperty[], from: string | undefined): GraphView | undefined {
-    const table = graph.views.find((candidate) => candidate.id === from && candidate.type === "table");
-    const made = properties.filter((property) => property.dataSourceId === table?.dataSourceId
-      && !graph.properties.some((known) => known.id === property.id));
-    if (!table || !made.length || !tableKeepsItsShownProperties(table.config)
-      || graphDataSourceAuthorityPageId(graph, pageId, table.dataSourceId) === pageId) return undefined;
-    const config = made.reduce<Record<string, unknown>>((next, property) => tableConfigAfterAdd(next, [
-      ...graph.properties.filter((known) => known.dataSourceId === table.dataSourceId), ...made,
-    ], property.id), table.config);
-    return { ...table, config };
-  }
-
+  // A property made from a view stays out of the source's other tables that
+  // set what they show, and out of the tables views in other layouts left
+  // behind, the one it was made from too (madePropertyViews).
   async function commitProperties(changed: readonly GraphProperty[], isCurrent: () => boolean, view?: GraphView, from?: string) {
     const properties = distinctGraphPropertyNames(graph.properties, changed).map((next) => withButtonLabelKept(next, graph.properties));
     if (!properties.length) return;
@@ -370,9 +354,8 @@ export function createNativeTableProductAdapter({
     });
     const editedBefore = edited.flatMap((next) => graph.properties.filter((property) => property.id === next.id));
     const saved: GraphOperation[] = properties.map((property) => ({ kind: "upsertProperty", property }));
-    const others = otherTablesWithout(properties, view, from);
-    const shownIn = view ?? linkedTableNaming(properties, from);
-    const shown: GraphOperation[] = [...(shownIn ? [shownIn] : []), ...others].map((next) => ({ kind: "upsertView", view: next }));
+    const views = madePropertyViews(graph, pageId, properties, { from, shown: view });
+    const shown: GraphOperation[] = views.map((next) => ({ kind: "upsertView", view: next }));
     const together = shown.length > 0 && graphOperationsAuthorityPageId(graph, pageId, [...saved, ...shown]) !== null;
     // It joins the history once saved, whether or not the menu that asked is still open.
     const persistStep = async (operations: GraphOperation[]) => {
@@ -392,7 +375,7 @@ export function createNativeTableProductAdapter({
       ...current,
       rows: rowsWhileTypeChanges(current.rows, current.properties, properties),
       properties: graphPropertiesAfterCommit(current.properties, properties),
-      views: current.views.map((candidate) => [...(shownIn ? [shownIn] : []), ...others].find((next) => next.id === candidate.id) ?? candidate),
+      views: current.views.map((candidate) => views.find((next) => next.id === candidate.id) ?? candidate),
     })))) return;
     if (viewsSaved && (!await viewsSaved || !isCurrent())) return;
     // A new Verification property brings its Owner, which the server adds.

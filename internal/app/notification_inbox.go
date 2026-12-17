@@ -81,24 +81,20 @@ func readNotificationInboxFilteredSnapshot(
 	return readNotificationInboxPage(app, principalID, workspaceID, rawLimit, scope, state, "")
 }
 
-// readNotificationInboxPage reads one page of a tab, after the cursor a page
-// before it ended at.
+// readNotificationInboxPage reads one page of a tab of every kind, after the
+// cursor a page before it ended at.
 func readNotificationInboxPage(
-	app core.App,
-	principalID string,
-	workspaceID string,
-	rawLimit string,
-	scope string,
-	state string,
-	rawCursor string,
+	app core.App, principalID, workspaceID, rawLimit, scope, state, rawCursor string,
 ) (notificationInboxResponse, error) {
-	limit, err := notificationInboxLimit(rawLimit)
-	if scope == "" {
-		scope = notificationInboxScopeAll
-	}
-	if state == "" {
-		state = notificationInboxStateInbox
-	}
+	return readNotificationInboxKindPage(app, principalID, workspaceID, rawLimit, scope, state, "", rawCursor)
+}
+
+// readNotificationInboxKindPage reads one page of a tab, of one kind where
+// asked (notification_inbox_tab.go).
+func readNotificationInboxKindPage(
+	app core.App, principalID, workspaceID, rawLimit, scope, state, rawKind, rawCursor string,
+) (notificationInboxResponse, error) {
+	limit, tab, err := readNotificationInboxTab(rawLimit, scope, state, rawKind)
 	cursor, cursorErr := parseNotificationInboxCursor(rawCursor)
 	switch {
 	case err != nil:
@@ -107,18 +103,11 @@ func readNotificationInboxPage(
 		return notificationInboxResponse{}, cursorErr
 	case strings.TrimSpace(principalID) == "" || strings.TrimSpace(workspaceID) == "":
 		return notificationInboxResponse{}, refuse(errNotificationInboxInvalid, "the workspace ID in the path is empty")
-	case scope != notificationInboxScopeAll && scope != notificationInboxScopePersonal:
-		return notificationInboxResponse{}, refuse(errNotificationInboxInvalid, "scope is %s or %s, not %q", notificationInboxScopeAll, notificationInboxScopePersonal, scope)
-	case state != notificationInboxStateInbox && state != notificationInboxStateUnread && state != notificationInboxStateArchived:
-		return notificationInboxResponse{}, refuse(errNotificationInboxInvalid, "state is %s, %s or %s, not %q",
-			notificationInboxStateInbox, notificationInboxStateUnread, notificationInboxStateArchived, state)
 	}
 	response := notificationInboxResponse{}
 	err = runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		var readErr error
-		response, readErr = readNotificationInboxFilteredSnapshotInTransaction(
-			txApp, principalID, workspaceID, limit, scope == notificationInboxScopePersonal, state, cursor,
-		)
+		response, readErr = readNotificationInboxFilteredSnapshotInTransaction(txApp, principalID, workspaceID, limit, tab, cursor)
 		return readErr
 	})
 	return response, err
@@ -141,7 +130,7 @@ func readNotificationInboxScopedSnapshotInTransaction(
 	personalOnly bool,
 ) (notificationInboxResponse, error) {
 	return readNotificationInboxFilteredSnapshotInTransaction(
-		app, principalID, workspaceID, limit, personalOnly, notificationInboxStateInbox, notificationInboxCursor{},
+		app, principalID, workspaceID, limit, notificationInboxTab{personalOnly: personalOnly, state: notificationInboxStateInbox}, notificationInboxCursor{},
 	)
 }
 
@@ -191,9 +180,11 @@ func notificationInboxStateCondition(state string) string {
 // notificationInboxWindowAfter reads the next window of a tab's
 // notifications after the cursor, newest first, someone else's doing only.
 func notificationInboxWindowAfter(
-	app core.App, principalID, workspaceID string, personalOnly bool, state string, cursor notificationInboxCursor,
+	app core.App, principalID, workspaceID string, tab notificationInboxTab, cursor notificationInboxCursor,
 ) ([]storedNotificationInboxRecord, error) {
 	rows := []storedNotificationInboxRecord{}
+	params := tab.params(workspaceID, principalID)
+	params["cursorAt"], params["cursorId"], params["window"] = cursor.OccurredAt, cursor.ID, notificationInboxWindow
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[activity_key]], [[kind]], [[page_id]], [[block_id]],
 			[[comment_id]], [[actor_id]], [[title]], [[preview]], [[preview_spans]], [[target]],
@@ -201,16 +192,13 @@ func notificationInboxWindowAfter(
 		FROM {{leafen_notifications}}
 		INDEXED BY [[idx_leafen_notifications_user_activity]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
-			AND ` + notificationInboxStateCondition(state) + `
+			AND ` + tab.condition() + `
 			AND ` + notificationGroupedAwaySQL() + `
 			AND ({:cursorAt} = 0 OR [[occurred_at]] < {:cursorAt}
 				OR ([[occurred_at]] = {:cursorAt} AND [[id]] < {:cursorId}))
 		ORDER BY [[occurred_at]] DESC, [[id]] DESC
 		LIMIT {:window}
-	`).Bind(dbx.Params{
-		"workspaceId": workspaceID, "userId": principalID, "personalOnly": personalOnly,
-		"cursorAt": cursor.OccurredAt, "cursorId": cursor.ID, "window": notificationInboxWindow,
-	}).All(&rows)
+	`).Bind(params).All(&rows)
 	return rows, err
 }
 
@@ -280,20 +268,14 @@ func notificationUnreadCount(app core.App, principalID, workspaceID string, pers
 	if _, err := authorizeCommentNotificationScope(app, principalID, workspaceID); err != nil {
 		return 0, err
 	}
-	return notificationInboxCount(app, principalID, workspaceID, personalOnly, notificationInboxStateUnread)
+	return notificationInboxCount(app, principalID, workspaceID, notificationInboxTab{personalOnly: personalOnly, state: notificationInboxStateUnread})
 }
 
 // The unread count and the boundary for marking everything read always come
-// from the notifications in the inbox; the items are the asked state's, a
-// page of them after the cursor.
+// from the notifications in the inbox, of every kind; the items are the asked
+// tab's, a page of them after the cursor, and the total all of the tab's.
 func readNotificationInboxFilteredSnapshotInTransaction(
-	app core.App,
-	principalID string,
-	workspaceID string,
-	limit int,
-	personalOnly bool,
-	state string,
-	cursor notificationInboxCursor,
+	app core.App, principalID, workspaceID string, limit int, tab notificationInboxTab, cursor notificationInboxCursor,
 ) (notificationInboxResponse, error) {
 	if limit < 1 || limit > commentNotificationInboxMaxSize {
 		return notificationInboxResponse{}, errNotificationInboxInvalid
@@ -303,7 +285,7 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 	}
 	listed, closed := []storedNotificationInboxRecord{}, []storedNotificationInboxRecord{}
 	for after := cursor; len(listed) <= limit; {
-		rows, err := notificationInboxWindowAfter(app, principalID, workspaceID, personalOnly, state, after)
+		rows, err := notificationInboxWindowAfter(app, principalID, workspaceID, tab, after)
 		if err != nil {
 			return notificationInboxResponse{}, err
 		}
@@ -331,19 +313,23 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 	}
 	// What of it the person can't open now, which an inbox already showing it keeps (notification_inbox_closed.go).
 	response.WithoutAccess = closedNotificationIDs(closed, listed, response.HasMore, limit)
+	// The unread tab's total is the unread count: counted once.
 	var err error
-	if response.UnreadCount, err = notificationInboxCount(
-		app, principalID, workspaceID, personalOnly, notificationInboxStateUnread,
-	); err != nil {
+	unread := notificationInboxTab{personalOnly: tab.personalOnly, state: notificationInboxStateUnread}
+	if response.UnreadCount, err = notificationInboxCount(app, principalID, workspaceID, unread); err != nil {
 		return notificationInboxResponse{}, err
 	}
-	if response.Total, err = notificationInboxCount(app, principalID, workspaceID, personalOnly, state); err != nil {
-		return notificationInboxResponse{}, err
+	response.Total = response.UnreadCount
+	if tab != unread {
+		if response.Total, err = notificationInboxCount(app, principalID, workspaceID, tab); err != nil {
+			return notificationInboxResponse{}, err
+		}
 	}
 	// Marking everything read reaches the newest notification shown in the
 	// inbox.
 	for after := (notificationInboxCursor{}); ; {
-		rows, err := notificationInboxWindowAfter(app, principalID, workspaceID, personalOnly, notificationInboxStateInbox, after)
+		rows, err := notificationInboxWindowAfter(app, principalID, workspaceID,
+			notificationInboxTab{personalOnly: tab.personalOnly, state: notificationInboxStateInbox}, after)
 		if err != nil {
 			return notificationInboxResponse{}, err
 		}
@@ -380,7 +366,7 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 		return notificationInboxResponse{}, err
 	}
 	notificationInboxItemsNow(app, principalID, workspaceID, response.Items)
-	if err := markNotificationGroups(app, principalID, workspaceID, personalOnly, listed, response.Items); err != nil {
+	if err := markNotificationGroups(app, principalID, workspaceID, tab.personalOnly, listed, response.Items); err != nil {
 		return notificationInboxResponse{}, err
 	}
 	if err := markResolvedNotificationThreads(app, workspaceID, response.Items); err != nil {

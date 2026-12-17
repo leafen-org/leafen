@@ -75,7 +75,7 @@ func (store *s3BackupStore) key(relative string) string {
 }
 
 // s3BackupError names what an S3 answer means here: a missing object as
-// fs.ErrNotExist, refused keys apart from the rest.
+// fs.ErrNotExist, refused keys and an answer cut short apart from the rest.
 func s3BackupError(err error) error {
 	if err == nil {
 		return nil
@@ -86,6 +86,10 @@ func s3BackupError(err error) error {
 	switch s3BackupStatus(err) {
 	case 401, 403:
 		return errors.Join(err, errS3BackupUnauthorized)
+	}
+	// Its answer to a request — a listing — broke off.
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return backupPlaceReadError{err: err, cut: true}
 	}
 	return err
 }
@@ -142,9 +146,9 @@ func (writer s3BackupWriter) Close() error { return s3BackupError(writer.Writer.
 func (store *s3BackupStore) Open(relative string) (io.ReadCloser, error) {
 	reader, err := store.files.GetReader(store.key(relative))
 	if err != nil {
-		return nil, s3BackupError(err)
+		return backupPlaceOpened(nil, s3BackupError(err), true)
 	}
-	return reader, nil
+	return backupPlaceOpened(reader, nil, true)
 }
 
 // Stat finds an object, or else a prefix with objects under it.

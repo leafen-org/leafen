@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Memulai",
     "unreachable": "Situs ini tidak dapat dijangkau",
-    "chatApp": "Claude",
+    "chatApp": "Aplikasi AI",
     "chatAsk": "Cari catatan rapat minggu lalu di Leafen",
     "chatAnswer": "Ditemukan di “Catatan rapat” milik Leafen"
   }

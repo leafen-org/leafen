@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { createImportedPeopleMappingService } from "@/lib/importedPeopleMappingService";
 import { organizationModule } from "@/lib/organizationModule";
+import { usePeopleRevision } from "@/lib/peopleProfiles";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import {
   createWorkspacePeopleService,
+  type WorkspaceMemberAdd,
+  type WorkspaceMemberAddOutcome,
   type WorkspacePeopleContext,
 } from "@/lib/workspacePeopleService";
 import type { WorkspaceMemberDirectorySnapshot } from "@/lib/workspaceMemberDirectoryTransport";
@@ -14,6 +17,9 @@ import { nativeNotionImportBounds } from "@/notionImportWire.generated";
 import type { Session, Workspace } from "@/types";
 import { workspaceMembershipBounds } from "@/workspaceMembershipWire.generated";
 import { setWorkspaceMemberOwner } from "@/lib/workspaceOwners";
+
+/** What adding someone did, with whether an invitation's mail already failed. */
+export type WorkspaceMemberAdded = WorkspaceMemberAddOutcome & { mailFailed?: boolean };
 
 type PeopleState = {
   contextKey: string;
@@ -177,14 +183,21 @@ export function useWorkspacePeople({
 
   // Who is here changes while the list is open — an invited person joins, one
   // leaves, a role moves — and the workspace's change check says so: the list
-  // is read again (2026-10-26: a joined member stayed "초대 대기 중").
+  // is read again (2026-10-26: a joined member stayed "초대 대기 중"). So it
+  // is when the workspace's People change otherwise, as its change socket
+  // says: someone's name, an invitation made or cancelled elsewhere, or what
+  // became of an invitation's mail, which the server tries after the invite's
+  // answer (2026-12-15: a mail that failed five seconds later left the row
+  // and the line above it saying it went).
   const accessRevision = useAccessRevision();
-  const seenAccessRevision = useRef(accessRevision);
+  const peopleRevision = usePeopleRevision(workspace.id);
+  const seenRevisions = useRef(`${accessRevision}:${peopleRevision}`);
   useEffect(() => {
-    if (seenAccessRevision.current === accessRevision) return;
-    seenAccessRevision.current = accessRevision;
+    const revisions = `${accessRevision}:${peopleRevision}`;
+    if (seenRevisions.current === revisions) return;
+    seenRevisions.current = revisions;
     void loadMembers();
-  }, [accessRevision, loadMembers]);
+  }, [accessRevision, loadMembers, peopleRevision]);
 
   const runRosterAction = useCallback(async (
     action: string,
@@ -215,46 +228,39 @@ export function useWorkspacePeople({
     }
   }, [createContext, finishController, publishSnapshot, setActionBusy, startController]);
 
-  /** Adds someone by email, as a restricted member if asked; says whether they were invited instead, and mailed (with the note, if any). */
-  const addMember = useCallback(async (email: string, message?: string, restricted = false) => {
-    let outcome: { invited: boolean; inviteEmail: boolean; requested: boolean; signupToken?: string; mailFailed?: boolean } = { invited: false, inviteEmail: false, requested: false };
+  /**
+   * Adds these people in turn, as restricted members if asked, the list read once after them: what each add did —
+   * invited instead, and mailed (with the note, if any) — up to one that failed, with why in `failed`.
+   */
+  const addMembers = useCallback(async (adds: readonly WorkspaceMemberAdd[], message?: string, restricted = false) => {
+    let outcomes: WorkspaceMemberAdded[] = [];
     // Why it failed, as the roster's own error says it, for the window that asked.
     let failed = "";
-    const added = await runRosterAction("addMember", t("memberAddFailed"), async (current) => {
+    const listed = await runRosterAction("addMember", t("memberAddFailed"), async (current) => {
       try {
-        const result = await peopleService.addMember(current, email, message, restricted);
-        // The invitation's link, for the toast that hands it on where no mail carries it, and
-        // whether its mail already failed, as its row says (the server tries it at once).
-        const invitation = result.snapshot.invitations.find((item) => item.email === email.trim().toLowerCase());
-        const signupToken = invitation?.signupToken;
-        outcome = { invited: result.invited, inviteEmail: result.inviteEmail, requested: result.requested,
-          ...(signupToken ? { signupToken } : {}), ...(invitation?.mailFailed ? { mailFailed: true } : {}) };
+        const result = await peopleService.addMembers(current, adds, message, restricted);
+        // Whether its mail already failed, as its row says where the list read after shows it (the
+        // server tries it at once; its link and when it goes are the add's own answer).
+        outcomes = result.outcomes.map((outcome, index) => {
+          const add = adds[index];
+          const invitation = "email" in add
+            ? result.snapshot?.invitations.find((item) => item.email === add.email.trim().toLowerCase()) : undefined;
+          return { ...outcome, ...(invitation?.mailFailed ? { mailFailed: true } : {}) };
+        });
+        if (result.failure) failed = settingsErrorMessage(result.failure.error, t("memberAddFailed"));
+        if (!result.snapshot) throw result.failure?.error;
         return result.snapshot;
       } catch (error) {
         failed = settingsErrorMessage(error, t("memberAddFailed"));
         throw error;
       }
     });
-    if (added) return outcome;
-    // The window that asked says it; the page under it doesn't say it again.
-    if (failed) setState((previous) => ({ ...previous, error: "" }));
-    return { failed };
-  }, [peopleService, runRosterAction, t]);
-
-  /** Adds an account of the organization by its id, as addMember adds by email. */
-  const addMemberById = useCallback(async (userId: string, restricted = false) => {
-    let failed = "";
-    const added = await runRosterAction("addMember", t("memberAddFailed"), async (current) => {
-      try {
-        return (await peopleService.addMemberById(current, userId, restricted)).snapshot;
-      } catch (error) {
-        failed = settingsErrorMessage(error, t("memberAddFailed"));
-        throw error;
-      }
-    });
-    if (added) return { invited: false, inviteEmail: false, requested: false };
-    if (failed) setState((previous) => ({ ...previous, error: "" }));
-    return { failed };
+    if (!listed) {
+      failed ||= t("memberAddFailed");
+      // The window that asked says it; the page under it doesn't say it again.
+      setState((previous) => ({ ...previous, error: "" }));
+    }
+    return { outcomes, failed };
   }, [peopleService, runRosterAction, t]);
 
   const cancelInvitation = useCallback((invitationId: string) => runRosterAction(
@@ -320,8 +326,7 @@ export function useWorkspacePeople({
   };
   return {
     ...current,
-    addMember,
-    addMemberById,
+    addMembers,
     busyActions,
     cancelInvitation,
     importedPeopleBounds,

@@ -6,29 +6,39 @@
   "building": "በግንባታ ላይ",
   "messengerBuilding": "መልዕክተኛው በመገንባት ላይ ነው።",
   "messengerSoon": "በቅርቡ ይመጣል",
+  "drive": "ድራይቭ",
+  "driveKinds": "እንደ Google Drive · Dropbox · OneDrive ያሉ መሳሪያዎች",
+  "office": "ኦፊስ",
+  "officeKinds": "እንደ Microsoft Office · Google Docs · Hancom Office ያሉ መሳሪያዎች",
+  "agentsConnected_one": "{{count}} ተገናኝቷል",
+  "agentsConnected_other": "{{count}} ተገናኝተዋል",
+  "officeDocument": "Word ፋይሎች",
+  "officeSpreadsheets": "Excel ፋይሎች",
+  "officePresentation": "PowerPoint ፋይሎች",
+  "officeHwp": "Hangul ፋይሎች",
   "opening": "በአሳሽዎ ውስጥ በመክፈት ላይ…",
   "opened": "በአሳሽዎ ውስጥ ተከፍቷል።",
   "openFailed": "በአሳሽዎ ውስጥ መክፈት አልተቻለም። እንደገና ይጫኑ።",
-  "openAsApp": "እንደ መተግበሪያ ክፈት",
-  "openInBrowser": "በአሳሽ ክፈት",
-  "openingApp": "እንደ መተግበሪያ በመክፈት ላይ…",
-  "openedInstalled": "በተጫነው መተግበሪያ ተከፍቷል።",
-  "openedWindow": "እንደ መተግበሪያ ተከፍቷል።",
+  "switchService": "አገልግሎት ቀይር",
+  "startScreen": "የመነሻ ስክሪን",
+  "openOnWeb": "በድር ክፈት",
+  "openInAppWindow": "በመተግበሪያ መስኮት ይክፈቱ",
+  "sendingFirst": "በዚህ መስኮት ውስጥ ያደረጉትን ለውጦች ወደ አገልጋዩ በመላክ ላይ። ሁሉም ከተላከ በኋላ በድር ላይ ይከፈታል።",
+  "sendingAway": "አገልጋዩ ምላሽ እየሰጠ አይደለም፣ ስለዚህ በዚህ መስኮት የተደረጉ አንዳንድ ለውጦች አልተላኩም። ምላሽ ሲሰጥ ይላካሉ፣ ከዚያም ይህ በድር ላይ ይከፈታል።",
+  "sendingLeave": "በዚህ መስኮት ውስጥ ያደረጉትን ለውጦች ወደ አገልጋዩ በመላክ ላይ። ሁሉም ከተላከ በኋላ ወደ አገልግሎቶች ይመለሳል።",
+  "sendingStop": "አቁም",
   "openAppFailed": "ሊከፍተው አልቻለም። እንደገና ይጫኑ።",
   "pagesWindow": {
-    "title": "ገጾችን እንደ መተግበሪያ ክፈት",
-    "help": "ገጾች፣ ማሳወቂያዎች እና አገናኞች ከአሳሽ ትር ይልቅ ትሮች ወይም የአድራሻ አሞሌ በሌለው የLeafen ብቻ የሆነ መስኮት — Chrome ወይም Edge የጫነው መተግበሪያ፣ ወይም የመተግበሪያ መስኮቱ — ውስጥ ይከፈታሉ።",
-    "noAppBrowser": "ይህ ማክ ገጾችን እንደ መተግበሪያ ለመክፈት Chrome ወይም Edge ስለሌለው በአሳሽዎ ውስጥ ይከፈታሉ። በSafari ውስጥ ፋይል › ወደ Dock አክል… በማድረግ መተግበሪያ ማድረግ ይችላሉ።"
-  },
-  "installOffer": {
-    "title": "Leafenን እንደ መተግበሪያ ጫን",
-    "detailMac": "ከተጫነ በኋላ በDock እና በ⌘Tab ውስጥ የራሱ አዶ ይኖረዋል፣ የዴስክቶፕ መተግበሪያም ገጾችን በውስጡ ይከፍታል።",
-    "detailWindows": "ከተጫነ በኋላ በተግባር አሞሌ እና በመጀመሪያ ምናሌ ውስጥ የራሱ አዶ ይኖረዋል፣ የዴስክቶፕ መተግበሪያም ገጾችን በውስጡ ይከፍታል።",
-    "install": "ጫን"
+    "atLaunchTitle": "Leafen ሲጀምር ገጾችን መክፈት",
+    "atLaunchHelpHere": "Leafen ሲጀምር፣ አገልግሎት የመምረጫ ማያ ገጹ ሳይሆን ገጾቹ በአሳሽዎ ውስጥ ወደ መለያዎ ገብተው ወዲያውኑ ይከፈታሉ። የLeafen አዶን መጫን ያንን ማያ ገጽ ይከፍታል።"
   },
   "serverTitle": "አገልጋይ",
   "server": {
     "updateWaits": "አዲስ ስሪት ዝግጁ ነው"
+  },
+  "addApp": {
+    "cell": "አፕ አክል",
+    "back": "የመነሻ ስክሪን"
   },
   "status": {
     "ownHere": "ይህ ኮምፒውተር አገልጋዩ ነው · የሚከፍተው ይህ ኮምፒውተር ብቻ ነው",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} እና {{count}} ተጨማሪ"
   },
   "preferences": "ይህ ኮምፒውተር",
-  "close": "ዝጋ",
-  "handedOver": {
-    "title": "ገጾች አሁን በአሳሽዎ ይከፈታሉ",
-    "opened_one": "የከፈቱት ትር በአሳሽዎ እንደነበረ ተከፍቷል።",
-    "opened_other": "የከፈቱት {{count}} ትሮች በአሳሽዎ እንደነበሩ ተከፍተዋል።",
-    "unopened_one": "ከዚህ መተግበሪያ የወጣ መለያ ያለው ትር አልተከፈተም።",
-    "unopened_other": "ከዚህ መተግበሪያ የወጡ መለያዎች ያላቸው {{count}} ትሮች አልተከፈቱም።",
-    "left_one": "አገልጋዩ ያልተቀበለው ጽሑፍ ያለው ገጽ በዚህ መሣሪያ ላይ ብቻ ይቆያል።",
-    "left_other": "አገልጋዩ ያልተቀበለው ጽሑፍ ያላቸው {{count}} ገጾች በዚህ መሣሪያ ላይ ብቻ ይቆያሉ።",
-    "noticesMac": "ማሳወቂያዎች በምናሌ አሞሌ ውስጥ ከLeafen መምጣታቸውን ይቀጥላሉ።",
-    "noticesWindows": "ማሳወቂያዎች በተግባር አሞሌ ማሳወቂያ አካባቢ ውስጥ ከLeafen መምጣታቸውን ይቀጥላሉ።"
-  }
+  "close": "ዝጋ"
 }

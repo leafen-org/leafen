@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { UsableApp, UsableAppFileOpener, UsableAppNewFile } from "@/appPlatformWire.generated";
+import type { UsableAppFileOpener, UsableAppNewFile } from "@/appPlatformWire.generated";
+import type { FileOpenerApp } from "@/components/apps/serviceFileOpeners";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { SidebarPagePicker } from "@/components/sidebar/SidebarPagePicker";
 import { ChevronDown, ChevronRight } from "@/icons/leafen";
@@ -12,18 +13,18 @@ import type { WorkspaceDocumentKind } from "@/workspaceMembershipWire.generated"
 import documentStyles from "./LibraryDocuments.module.css";
 import tabStyles from "./LibraryViewTabs.module.css";
 
-/** A kind of new document and the app that starts it. */
-export type LibraryNewDocumentChoice = { app: UsableApp; opener: UsableAppFileOpener; made: UsableAppNewFile };
+/** A kind of new document and the app, or the service, that starts it. */
+export type LibraryNewDocumentChoice = { app: FileOpenerApp; opener: UsableAppFileOpener; made: UsableAppNewFile };
 
 /**
- * The kinds of new document the reader's apps start (manifest newFiles), a
- * kind once: the first app of the page's organization that starts it, else
- * the first of the list, whose order is the one a file opens by (an app an
- * administrator installed before one Leafen installed itself).
+ * The kinds of new document the reader's apps and the services start
+ * (newFiles), a kind once: the first app of the page's organization that
+ * starts it, else the first of the list, whose order is the one a file opens
+ * by (an app an administrator or a person installed before a service's).
  */
-export function libraryNewDocumentChoices(apps: readonly UsableApp[], organizationId?: string): LibraryNewDocumentChoice[] {
+export function libraryNewDocumentChoices(apps: readonly FileOpenerApp[], organizationId?: string): LibraryNewDocumentChoice[] {
   const byType = new Map<string, LibraryNewDocumentChoice>();
-  const own = (app: UsableApp) => app.tenancyKey === `org:${organizationId}`;
+  const own = (app: FileOpenerApp) => app.tenancyKey === `org:${organizationId}`;
   for (const app of apps) {
     for (const opener of app.fileOpeners ?? []) {
       if (!opener.edit) continue;

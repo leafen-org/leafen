@@ -48,7 +48,7 @@ func updateAccountHistoryPolicyRoute(event *core.RequestEvent) error {
 	}
 	input := accountHistoryPolicyInput{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, "Check the account history policy.")
+		return apiError(event, http.StatusBadRequest, errorCodeOrganizationAuditInvalid, refusalMessage("Check the account history policy.", bodyRefusalReason("account history policy", err)))
 	}
 	var response accountHistoryPolicyResponse
 	unchanged := false

@@ -6,13 +6,15 @@ import type { Session } from "@/types";
 import { fileOpenersFor, type AppOpenedFile } from "./AppFileOpener";
 import { openAppFile } from "./appFileOpening";
 import { openDocumentPreview, type DocumentPreviewFile } from "./DocumentPreview";
-import { useUsableAppList } from "./useUsableApps";
+import { useFileOpenerApps } from "./serviceFileOpeners";
 
 // What pressing a stored file opens, one rule wherever a file is pressed — a
 // page's file block, a files property's chips and list (a table's cell, a
 // page's property row, a board's, gallery's or list's card, a side peek, a
 // phone's sheet) and a comment's files: the document app for its format when
-// the person has one and the app may open the file where it is, else
+// the person has one and the app may open the file where it is — an app
+// installed for it first, then a service's editor (the office's for Word,
+// Excel, PowerPoint and Hangul files, serviceFileOpeners.ts) —, else
 // Leafen's own preview when it draws the format (a Word, Excel, PowerPoint
 // or PDF file, and the kin its engines read), else the place's own way — a
 // picture's viewer, a tab that shows what the browser can, or a download.
@@ -38,7 +40,7 @@ export type FileDocumentApp = { name: string; open: () => void };
 export function useFileDocumentApp(session: Session | null | undefined, file: { name: string; contentType: string; fileId?: string },
   appFile: (() => AppOpenedFile) | undefined): FileDocumentApp | undefined {
   const reachable = Boolean(session && file.fileId && appFile);
-  const usable = useUsableAppList(session, reachable);
+  const usable = useFileOpenerApps(session, reachable);
   const organizationId = useProductPages()?.organizationId;
   const { i18n } = useTranslation();
   if (!reachable || !session || !appFile) return undefined;

@@ -65,8 +65,8 @@ function placeAgain(placed: Going["placed"]) {
   }
 }
 
-// The side peek on the screen now and how a press closes it (useSidePeekMotion).
-let shown: { panel: HTMLElement; leave: (close: () => void) => void } | null = null;
+// The side peek on the screen now, how a press closes it, and its own close (useSidePeekMotion).
+let shown: { panel: HTMLElement; leave: (close: () => void) => void; close: () => void } | null = null;
 
 /**
  * A press outside the side peek that closes it — its row's "닫기" in the
@@ -79,13 +79,22 @@ export function leaveSidePeek(close: () => void) {
 }
 
 /**
+ * Closes the side peek on the screen as its "»" does: the sidebar opened
+ * beside a peek that leaves the page too little room (sidePeekSidebarFold.ts).
+ */
+export function closeSidePeekOnScreen() {
+  if (shown?.panel.isConnected) shown.leave(shown.close);
+}
+
+/**
  * Slides a side peek out however it closes — its "»", Escape, a press
  * beside it, the way back — and gives the next one opened meanwhile the
  * place it has reached: React takes the peek away at once, so a copy of it,
  * held still and unheard, goes in its stead.
  *
- * Answers how a press closes it: in the press's own frame it starts sliding
- * out, unheard, and the page starts taking its room back, and `close` takes
+ * Answers how a press closes it, with `close` or another close given: in the
+ * press's own frame it starts sliding
+ * out, unheard, and the page starts taking its room back, and the close takes
  * it off the screen once it has slid out, or at the next press if that comes
  * first (a press answers on the next frame — taken
  * away in the press, its page's editor and the view under it drawn again held
@@ -97,10 +106,10 @@ export function leaveSidePeek(close: () => void) {
  * motion, closes at once. `onLeave` runs in the press that starts it sliding
  * out, for what leaves with it at once rather than once it is gone.
  */
-export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side: boolean, itemId: string, onLeave?: () => void) {
-  const now = useRef({ side, itemId, onLeave });
+export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side: boolean, itemId: string, close: () => void, onLeave?: () => void) {
+  const now = useRef({ side, itemId, onLeave, close });
   const placed = useRef(side);
-  now.current = { side, itemId, onLeave };
+  now.current = { side, itemId, onLeave, close };
   useLayoutEffect(() => {
     if (placed.current === side) return;
     placed.current = side;
@@ -154,13 +163,13 @@ export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side:
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!side || !panel) return;
-    const entry = { panel, leave };
+    const entry = { panel, leave, close: () => now.current.close() };
     shown = entry;
     return () => {
       if (shown === entry) shown = null;
     };
   }, [leave, panelRef, side]);
-  return leave;
+  return useCallback(() => leave(now.current.close), [leave]);
 }
 
 /** A side peek sliding out to the window's edge where the screen reads to. */

@@ -40,6 +40,8 @@ func resendInternalConnectionWebhookToken(event *core.RequestEvent) error {
 	if err != nil {
 		return internalConnectionWebhookError(event, err, "webhook-resend-secret")
 	}
+	// The address answers in its own time; kept after it is how this one send went.
+	giveTurnsBack(event.Request)
 	status := sendNotionWebhookVerificationNow(event.Request.Context(), event.App, stored, token)
 	if err := recordNotionWebhookVerificationResent(event.App, stored, status, time.Now().UTC()); err != nil {
 		return internalConnectionWebhookError(event, err, "webhook-resend-record")

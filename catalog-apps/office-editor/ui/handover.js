@@ -48,6 +48,7 @@ export function watchReading(light) {
 /**
  * Whether the light view found nothing to read, as in a new document, or
  * couldn't read the file: it would only look like an editor that takes no keys.
+ * A sheet says whether any of its cells has words, the ones not drawn yet too.
  */
 export function blank(ext, page, tabs) {
   if (ext === "docx") {
@@ -55,7 +56,7 @@ export function blank(ext, page, tabs) {
   }
   if (ext === "xlsx") {
     return Boolean(page.querySelector(".grid.unreadable"))
-      || tabs.querySelectorAll('[role="tab"]').length <= 1 && !page.querySelector(".grid td > span");
+      || tabs.querySelectorAll('[role="tab"]').length <= 1 && !(page.sheetRead?.holds?.() ?? page.querySelector(".grid td > span"));
   }
   return !page.textContent.trim() && !page.querySelector("img, svg, video, canvas, table");
 }
@@ -155,6 +156,25 @@ async function showCells(control, { sheet, rows, columns, chosen }) {
   // The editor scrolls only as far as shows a chosen cell: chosen from far
   // past it, the view's first cell comes to its top left.
   await choose(Math.min(1_048_575, rows.first + 400), Math.min(16_383, columns.first + 60));
+  const far = (await control.uiInspect()).scroll ?? [0, 0];
+  await choose(rows.first, columns.first);
+  // A cell in frozen rows or columns is shown without scrolling the panes
+  // past them, which stay far away (and the wheel seems dead): the first
+  // cell past the frozen ones, chosen, brings them back, and the view's
+  // first cell is chosen again.
+  let scroll = (await control.uiInspect()).scroll ?? [0, 0];
+  if (scroll[1] === far[1] && far[1] > 0) {
+    for (let row = rows.first + 1; row < rows.first + 100 && scroll[1] === far[1]; row += 1) {
+      await choose(row, columns.first);
+      scroll = (await control.uiInspect()).scroll ?? scroll;
+    }
+  }
+  if (scroll[0] === far[0] && far[0] > 0) {
+    for (let column = columns.first + 1; column < columns.first + 100 && scroll[0] === far[0]; column += 1) {
+      await choose(rows.first, column);
+      scroll = (await control.uiInspect()).scroll ?? scroll;
+    }
+  }
   await choose(rows.first, columns.first);
   const within = (at, span) => at >= span.first && at < span.first + Math.max(1, span.count - 1);
   if (chosen && within(chosen.row, rows) && within(chosen.column, columns)) await choose(chosen.row, chosen.column);

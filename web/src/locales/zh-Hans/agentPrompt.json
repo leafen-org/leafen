@@ -7,8 +7,8 @@
   "onNetwork": "我的网络上",
   "fromAnywhere": "任意位置",
   "whichBoth": "如果你在我的计算机上运行（例如 Claude Code 或 Codex 这样的 CLI 代理），并且能访问第一个地址，就使用它；否则使用第二个。",
-  "whichLocal": "只有能访问此地址的代理才能直接连接。互联网上的代理以及 Claude.ai、ChatGPT 等聊天应用需要 Leafen 拥有公开地址。如果你属于这种情况，请告诉我，让我在 Leafen 的 设置 → 功能 → 代理 中点击“开启公开地址”，然后给你一段新的文本。",
-  "whichLocalAsk": "只有能访问此地址的代理才能直接连接。互联网上的代理以及 Claude.ai、ChatGPT 等聊天应用需要 Leafen 拥有公开地址。如果你属于这种情况，请告诉我，让我请 Leafen 的服务器管理员开启公开地址，然后给你一段新的文本。",
+  "whichLocal": "只有能访问此地址的代理才能直接连接。互联网上的代理和 Claude.ai、ChatGPT 等聊天应用需要 Leafen 拥有公开地址。如果你属于这种情况，不要说已经连接：请让我在 Leafen 的设置 → 功能 → 代理中点击“开启公开地址”，然后给你一段新的文本。",
+  "whichLocalAsk": "只有能访问此地址的代理才能直接连接。互联网上的代理和 Claude.ai、ChatGPT 等聊天应用需要 Leafen 拥有公开地址。如果你属于这种情况，不要说已经连接：请让我请 Leafen 的服务器管理员开启公开地址，然后给你一段新的文本。",
   "byCode_other": "如果你的程序能运行命令（Claude Code、Codex 以及其他能运行命令的代理），现在就使用这个一次性代码连接——无需登录，也无需浏览器。请在命令工具所用的 shell 中，原样运行下方你程序对应的那一行——每对中的第一行用于 POSIX shell（bash 或 zsh：macOS、Linux、Windows 上的 Git Bash），第二行用于 Windows PowerShell——绝不要把一行改写成另一行。该代码只能使用一次，有效期为 {{count}} 分钟。",
   "commandsFirst": "这些命令行使用第一个地址；如果无法访问该地址，请改为将第二个地址的 origin 写入其中。",
   "inPowerShell": "在 Windows PowerShell 中：",
@@ -22,10 +22,13 @@
   "keyLineGuest": "这个密钥会以我的身份、按我自己的权限工作，直到 {{date}}：在此工作空间中，我是访客，因此只能在与我共享的页面上、以我在这里拥有的权限行事。请在那之前提醒我重新创建密钥。我随时可以在 Leafen 的“设置”→“功能”→“代理”中断开连接。",
   "keyLineNoExpiry": "此密钥以我的身份、按我自己的权限运作，涵盖我在所有工作空间中能在 Leafen 做的所有事情，并且无到期日期。我可以随时在 Leafen 的设置 → 功能 → 代理中解除连接。",
   "keyLineGuestNoExpiry": "此密钥以我的身份、按我自己的权限运作，并且无到期日期：作为此工作空间的访客，它仅在与我共享的页面上生效，且以我在这些页面上拥有的权限为限。我可以随时在 Leafen 的设置 → 功能 → 代理中解除连接。",
-  "chatApps": "如果你无法运行命令（Claude.ai、ChatGPT 等聊天应用），请告诉我用任意地址添加连接器 —— 在 Claude 中：自定义 → 连接器 → 添加 → 添加自定义连接器；在 ChatGPT 中：插件 → + → 添加自定义 MCP 服务器 —— 并在 Leafen 要求时登录。如果是 Team 或 Enterprise 方案，需要由组织所有者先添加。",
+  "chatApps": "如果你无法运行命令（Claude.ai、ChatGPT 等聊天应用），不要说已经连接：请让我用这个地址在任何地方添加连接器——在 Claude 中，自定义 → 连接器 → 添加 → 添加自定义连接器；在 ChatGPT 中，插件 → + → 添加自定义 MCP 服务器——并在 Leafen 要求时登录。如果是团队版或企业版方案，需由组织所有者先添加。",
   "chatAppsClaudePort": "不过，此地址使用的是 {{port}} 端口，而 Claude 的自定义连接器只能连接到不带端口的 https 地址（443），因此 Claude 连接器无法连接到此地址。如果你是聊天中的 Claude，并且希望通过连接器连接，请直接告诉我这一点：只有连接器无法连接，浏览器、应用以及 Claude Code 等代理都可以按原样连接到此地址。若要使用连接器，我需要 Leafen 的 Tailscale（免费公开地址）、我自己的 Cloudflare 隧道，或一个在 443 端口上打开的地址。",
   "startInChat": "然后问我如何开始：是把我的 Notion 工作空间搬到这里——并在同一个问题里用这些话说明搬迁会怎样进行：“{{firstWords}}”——而且如果我说“把我从 Notion 搬过来”，你也要在这个对话里建立 Notion 连接；或者从空工作空间开始。如果我选择搬迁，请阅读迁移指南（leafen_notion_migration_guide），调用 leafen_notion_migration_sources 并照着做。",
   "notionMove": "也请告诉我，如果在从 Notion 迁移的过程中想更改结构，只要向你说明即可。",
   "connectedOnly": "然后用一句话告诉我你已经连接好了，我可以在这个对话中使用 Leafen。不要问我如何开始，也不要提出把任何东西搬到这里；帮我做我请求的事。",
-  "thisComputer": "使用这台电脑上的 Leafen 程序将你自己连接到 Leafen：运行 {{command}}，并按它的说明操作。Mac 应用对应的程序是 {{mac}}；Windows 应用若来自 Microsoft Store，可在任意文件夹中运行 {{windows}}，若以 zip 形式下载，则在其文件夹中运行 .\\{{windows}}（不要运行 {{windows}}.exe，因为终端不会等待它）；Docker 使用 {{docker}}；从源代码运行时使用 {{source}}，并加上 --dir=<其数据文件夹>。"
+  "buildApp": "然后（如果你已经连接到这个 Leafen，就跳过上面的连接，直接开始）和我一起为这个服务器的应用平台做一个应用：一个与页面、信使和网盘并列的独立服务。先问我想让这个应用做什么。不用先问，从一开始就加上每个供人录入内容的应用都有的功能：录入内容的人，以及管理员或打开它的人（比如投票的人），都可以更改和删除该内容，打开的内容可以取消，旧记录可以清除。具体怎么做，请看这个服务器的指南（{{guide}}）：如果你有 0.10 或更高版本的 Leafen 程序（可用 `leafen --version` 查看），用 `leafen app init <name>` 创建一个（文件夹里的 AGENTS.md 是指南的简版），再用 `leafen app build` 打包；如果没有，或版本较旧（旧版的 `app init` 会创建页面插件），就从 {{sdk}} 获取 SDK 的文件，并按指南构建（需要 Go 1.24 或更高版本）。然后把包的 zip 用 notion-create-file-upload 上传，并直接用它的 file_upload_id 调用 platform-admin-install-app 安装，不用先问我：Leafen 会自己问我一次，所以请把这个问题转达给我，并用一句话说明你要安装什么。安装完成后，告诉我它已经出现在 Leafen 的启动屏幕上，并告诉我，如果我希望其他 Leafen 服务器上的人也能使用它，只需说一声即可。如果我希望如此，就按指南中“Listing your app”的说明准备好：一个独立的 GitHub 仓库、签名密钥、截图、用英文写的说明、`leafen app publish --listed` 和一个拉取请求。",
+  "thisComputer": "使用这台电脑上的 Leafen 程序将你自己连接到 Leafen：运行 {{command}}，并按它的说明操作。Mac 应用对应的程序是 {{mac}}；Windows 应用若来自 Microsoft Store，可在任意文件夹中运行 {{windows}}，若以 zip 形式下载，则在其文件夹中运行 .\\{{windows}}（不要运行 {{windows}}.exe，因为终端不会等待它）；Docker 使用 {{docker}}；从源代码运行时使用 {{source}}，并加上 --dir=<其数据文件夹>。",
+  "buildAppWish": "我想要的应用：{{wish}}",
+  "publishApp": "请把我安装在 Leafen 服务器上的应用“{{name}}”（slug {{slug}}，版本 {{version}}）准备好加入 Leafen 的应用列表，让其他 Leafen 服务器上的人也能使用。请从制作这个应用时所在的文件夹开始；如果没有这个文件夹，请先问我。按照应用平台指南（{{guide}}）中“Listing your app”一节的说明来做：为这个应用单独建一个 GitHub 仓库，采用开源许可证，并附上大家能读懂的代码；一个签名密钥（`leafen app key`，其指纹写入清单的 developer.keyFingerprint）；名称、描述、使用各项服务的原因以及本版本的改动，也要有英文版；每台设备至少两张截图；用 `leafen app publish --listed` 查看还缺什么；以及一个拉取请求，把该应用的那一行添加到 leafen-org/apps 中的 apps.json。在你公开仓库或发起拉取请求之前，请告诉我每样东西会放到哪里，并等我确认。"
 }

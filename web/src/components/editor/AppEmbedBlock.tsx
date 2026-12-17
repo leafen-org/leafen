@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { appPlatformBounds, appPlatformErrorCodes } from "@/appPlatformWire.generated";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { AppPlaceFrame } from "@/components/apps/AppPlaceFrame";
-import { appPlaceName, AppUnavailableNotice, useAppAvailability } from "@/components/apps/AppUnavailable";
-import { readUsableAppsNow, usableAppFor, useUsableAppList } from "@/components/apps/useUsableApps";
+import { appPlaceName, AppUnavailableNotice, turnedOffInPages, usePagesAppAvailability } from "@/components/apps/AppUnavailable";
+import { readUsableAppsNow, usableAppFor } from "@/components/apps/useUsableApps";
+import { pagesBlockDrawer, usePagesApps } from "@/components/apps/platformPageApps";
+import { PlatformSeatFrame } from "@/components/apps/PlatformSeatFrame";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { GraphBlock } from "@/contentGraph";
 import { i18next } from "@/i18n";
@@ -14,14 +16,17 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./AppEmbedBlock.module.css";
 import { appBridgeRefusal } from "@/components/apps/appFrameBridge";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 // An app's block in a page (docs/app-platform.md 2): an embed whose
 // service is "app", drawn by the app in a frame of its own under Leafen's
-// head naming the block, marked as an app's with the app's name so no app
-// passes as Leafen or as another. The app reads the page and the block, keeps
+// head naming the block, marked as a page plugin's (or, drawn by an app of
+// the platform, an app's) with its name so none passes as Leafen or as another. The app reads the page and the block, keeps
 // its settings in the block while the page may be edited, and sets its
 // height. A published page, or someone who may not use the app, sees the
-// block's name in its place.
+// block's name in its place. An app of the platform layer with the block's
+// app id and key draws it in the platform's place for it (PlatformSeatFrame),
+// the block kept as it is; one its organization turned off shows its name.
 
 const MIN_HEIGHT = 48;
 const MAX_HEIGHT = 2000;
@@ -34,13 +39,16 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
   const propsJson = JSON.stringify(props);
   const session = adapter.session;
   const organizationId = useProductPages()?.organizationId;
-  const { apps, loaded } = useUsableAppList(session, Boolean(session));
-  const usable = usableAppFor(apps, appId, organizationId);
-  const declared = usable?.blocks?.find((candidate) => candidate.key === blockKey);
+  const pages = usePagesApps(session, organizationId, Boolean(session));
+  const { loaded } = pages;
+  const drawer = pagesBlockDrawer(pages, appId, blockKey, organizationId);
+  const platform = drawer && "platform" in drawer ? drawer : null;
+  const usable = drawer && "plugin" in drawer ? drawer.plugin : undefined;
+  const declared = drawer && "plugin" in drawer ? drawer.block : undefined;
   const language = i18next.language;
-  const name = declared ? appText(declared.name, language) : savedName || blockKey;
+  const name = platform ? platform.block.name : declared ? appText(declared.name, language) : savedName || blockKey;
   const [height, setHeight] = useState(0);
-  const shownHeight = height || declared?.defaultHeight || appPlatformBounds.blockDefaultHeight;
+  const shownHeight = height || platform?.block.defaultHeight || declared?.defaultHeight || appPlatformBounds.blockDefaultHeight;
   const port = useRef<MessagePort | null>(null);
 
   // Settings changed elsewhere — by someone else, or undone — reach the app.
@@ -83,17 +91,26 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
 
   // Someone who may not use the app here is told why and what to do; a
   // published page shows no app (2026-10-16: both said one vague sentence).
-  const missing = Boolean(session) && loaded && !declared;
-  const availability = useAppAvailability(session, { app: appId }, organizationId ? `org:${organizationId}` : "", missing);
-  // Its mark names the app while it can't run here too: "앱 · 〈앱〉", not "앱".
-  const appName = appPlaceName(usable, missing ? availability : null, language);
+  // A platform app the organization turned off in its pages says so; any
+  // other the platform has says why as the platform knows it.
+  const missing = Boolean(session) && loaded && !declared && !platform;
+  const turnedOff = turnedOffInPages(pages, appId, language);
+  const asked = usePagesAppAvailability(session, appId, organizationId ? `org:${organizationId}` : "", missing && !turnedOff);
+  const availability = turnedOff ?? asked;
+  // Its mark names the app while it can't run here too: "페이지 플러그인 · 〈이름〉", not the word alone.
+  // A page plugin's block is marked as one; an app of the platform's — drawing it, or named so by why it
+  // can't — as an app. Not known yet (a published page), it reads as the pages' own kind, a page plugin.
+  const appName = platform ? platform.platform.name : appPlaceName(usable, missing ? availability : null, language);
+  const ofPlatform = Boolean(platform) || (missing && Boolean(availability?.platform));
   const unavailable = !session ? blockItemText("appBlock.signedOut") : missing ? "unavailable" : "";
   return (
     <figure className={styles.root} contentEditable={false} data-app-block={appId} data-app-block-key={blockKey}>
       <div className={styles.head}>
         <span className={styles.name}>{name}</span>
-        <span className={styles.mark} title={blockItemText("appBlock.markHint")} data-app-block-mark>
-          {appName ? blockItemText("appBlock.markNamed", { app: appName }) : blockItemText("appBlock.mark")}
+        <span className={styles.mark} title={blockItemText(ofPlatform ? "appBlock.platformMarkHint" : "appBlock.markHint")}
+          data-app-block-mark data-app-block-mark-kind={ofPlatform ? "app" : "plugin"}>
+          {appName ? blockItemText(ofPlatform ? "appBlock.platformMarkNamed" : "appBlock.markNamed", { app: appName })
+            : blockItemText(ofPlatform ? "appBlock.platformMark" : "appBlock.mark")}
         </span>
         <button type="button" className={styles.more} aria-label={blockItemText("appBlock.more")} data-app-block-more
           onClick={(event) => {
@@ -103,7 +120,15 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
         </button>
       </div>
       <div className={styles.frame}>
-        {session && usable && declared ? (
+        {session && platform ? (
+          <PlatformSeatFrame app={platform.platform} seat={`block/${blockKey}`} title={name} style={{ height: shownHeight }}
+            context={{ pageId: adapter.pageId, blockId: block.id, block: blockKey, props, editable: !adapter.readOnly, workspaceId: adapter.workspaceId }}
+            onResize={setHeight} onBlockProps={(next) => {
+              const live = adapter.graph.blocks.find(({ id }) => id === block.id);
+              if (!live) throw new Error("block_gone");
+              adapter.updateBlock(live, { props: next });
+            }} />
+        ) : session && usable && declared ? (
           <AppPlaceFrame session={session} usable={usable} place="block" opens={{ surface: "block", block: blockKey }} title={name}
             style={{ height: shownHeight }} context={context} extra={extra} port={port} />
         ) : (
@@ -112,7 +137,7 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
               : !session ? (
                 <span>
                   {blockItemText("appBlock.signedOut")}{" "}
-                  <a href={`/p/${encodeURIComponent(adapter.pageId)}`} data-app-block-open-in-leafen>{blockItemText("appBlock.openInLeafen")}</a>
+                  <a href={pagesPagePath(encodeURIComponent(adapter.pageId))} data-app-block-open-in-leafen>{blockItemText("appBlock.openInLeafen")}</a>
                 </span>
               ) : blockItemText("appBlock.loading")}
           </div>

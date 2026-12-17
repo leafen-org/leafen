@@ -56,11 +56,24 @@
       "no-such-request": "cerere inexistentă",
       "only-its-approver-decides-it": "doar aprobatorul o poate decide",
       "it-was-already-decided": "a fost deja decisă"
-    }
+    },
+    "showMore": "Arată mai multe",
+    "seeDecided": "Vezi cererile soluționate în baza de date „Cereri de aprobare”"
   },
   "mail": {
     "title": "E-mail",
     "inbox": "Primite",
+    "folder": "Dosar",
+    "folders": {
+      "flagged": "Cu stea",
+      "important": "Importante",
+      "sent": "Trimise",
+      "drafts": "Ciorne",
+      "all": "Toate mesajele",
+      "archive": "Arhivă",
+      "junk": "Spam",
+      "trash": "Coș"
+    },
     "compose": "Mesaj nou",
     "refresh": "Actualizează",
     "account": "Schimbă contul",
@@ -88,24 +101,30 @@
     "subject": "Subiect",
     "body": "Mesaj",
     "from": "De la",
+    "toWho": "Către: {{names}}",
     "toLine": "Către",
     "ccLine": "Cc",
     "noSubject": "(fără subiect)",
     "empty": "Inboxul tău este gol.",
+    "emptyFolder": "Nu există e-mailuri în acest folder.",
     "pick": "Alege un mesaj pentru a-l citi.",
-    "tooLong": "Acest mesaj depășește {{limit}} KB, cât poate trimite această aplicație o dată. Scurtează-l sau trimite-l în părți.",
+    "tooLong": "Acest mesaj depășește cei {{limit}} KB pe care acest plugin îi trimite o dată. Scurtează-l sau trimite-l în părți.",
     "nearlyLong": "Acest mesaj are {{kb}} KB, aproape de {{limit}} KB cât poate trimite această aplicație o dată.",
     "loading": "Se încarcă…",
     "sent": "Trimis.",
+    "notKept": "Nu s-a putut păstra o copie în folderul Trimise.",
     "sending": "Se trimite…",
     "attachments": "Atașamente",
     "truncated": "Mesajul este mare; se afișează doar începutul.",
     "total_one": "Cel mai recent din {{count}}",
     "total_few": "Cel mai recent din {{count}}",
     "total_other": "Cel mai recent din {{count}}",
+    "unopenable_one": "{{count}} folder nu poate fi deschis aici din cauza numelui — redenumește-l în programul tău de e-mail ca să-l vezi",
+    "unopenable_few": "{{count}} foldere nu pot fi deschise aici din cauza numelor — redenumește-le în programul tău de e-mail ca să le vezi",
+    "unopenable_other": "{{count}} de foldere nu pot fi deschise aici din cauza numelor — redenumește-le în programul tău de e-mail ca să le vezi",
     "unread": "Necitite",
     "attachment": "Are atașamente",
-    "off": "Poți conecta contul după ce un administrator activează „Permite persoanelor să ofere acestei aplicații detaliile contului lor” în setările aplicației.",
+    "off": "Poți face conexiunea după ce un administrator activează „Permite persoanelor să ofere acestui plugin datele lor de autentificare” în setările pluginului.",
     "connectTitle": "Mailul companiei",
     "connectLead": "Introdu contul tău de pe serverul de mail al organizației în fereastra Leafen: Leafen îl stochează criptat și îl folosește doar pentru a-ți citi și trimite mailurile. Această aplicație nu îl vede niciodată.",
     "connect": "Conectează contul de mail",
@@ -117,7 +136,8 @@
       "server": "Serverul de mail a răspuns neașteptat. Încearcă din nou într-o clipă.",
       "input": "Verifică destinatarii și subiectul.",
       "recipients": "Serverul de mail nu a acceptat un destinatar. Verifică adresele sau trimite în mai multe mesaje dacă limitează numărul de destinatari pe mesaj.",
-      "declined": "Netrimis."
+      "declined": "Netrimis.",
+      "folder": "Folderul nu a putut fi deschis — se poate să fi fost redenumit sau șters. În schimb, se afișează căsuța de recepție."
     }
   },
   "vault": {
@@ -151,7 +171,7 @@
     "resetWarning": "Tot ce este în seif este șters definitiv. Folosește asta doar dacă ai uitat parola principală.",
     "resetConfirm": "Șterge",
     "keep": "Păstrează",
-    "footnote": "Dacă aplicațiile Bitwarden nu se pot conecta, „Deschide fără autentificare” trebuie să fie activat în Administrare server → Catalog de aplicații → Utilizarea seifului. Un administrator de server îl poate activa.",
+    "footnote": "Dacă aplicațiile Bitwarden nu se pot conecta, „Deschide fără autentificare” trebuie să fie activat în Administrare server → Aplicații → Instalate → Utilizarea seifului. Un administrator de server îl poate activa.",
     "loading": "Se încarcă…",
     "noOrganization": "Seiful este folosit în cadrul unei organizații; deschide-l dintr-unul dintre spațiile de lucru ale acesteia.",
     "shared": "Seifuri partajate",
@@ -207,7 +227,7 @@
       "that-email-has-a-vault-here-choose-another": "acest e-mail are deja un seif aici; alege altul",
       "that-email-is-someone-else-s-in-leafen-use-your": "acest e-mail aparține altcuiva în Leafen; folosește propriul e-mail",
       "you-have-no-vault-here": "nu ai niciun seif aici",
-      "open-the-vault-app-in-an-organization": "deschide aplicația Vault într-o organizație",
+      "open-the-vault-app-in-an-organization": "deschide pluginul Vault într-o organizație",
       "only-the-organization-s-owners-and-people-admins": "doar proprietarii organizației și administratorii de persoane îi văd seifurile partajate",
       "make-your-vault-from-your-bitwarden-app-first": "creează-ți seiful mai întâi din aplicația Bitwarden",
       "that-shared-vault-isn-t-here": "acel seif partajat nu este aici",
@@ -217,14 +237,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "prea multe persoane de urmărit cât timp cineva așteaptă; le urmărește sarcina programată",
       "the-organization-s-groups-couldn-t-be-read": "grupurile organizației nu au putut fi citite",
       "the-groups-people-couldn-t-be-read": "persoanele grupurilor nu au putut fi citite",
-      "the-app-s-people-couldn-t-be-read": "persoanele aplicației nu au putut fi citite"
+      "the-app-s-people-couldn-t-be-read": "persoanele pluginului nu au putut fi citite"
     }
   },
   "web-clip": {
     "title": "Clipuri web",
     "lead": "Paginile web trimise de clipperul tău sunt păstrate ca pagini în baza ta de date „Clipuri web”. Trimiterea din nou a aceleiași adrese creează o pagină nouă.",
     "connect": "Conectează un clipper",
-    "stepPassword": "Creează o parolă pentru această aplicație la „Parole de aplicație”, în pagina Aplicații a Leafen.",
+    "stepPassword": "Creează o parolă pentru acest plugin la „Parole pentru aplicații” din pagina Pluginuri de pagină a Leafen.",
     "openApps": "Creează o parolă de aplicație",
     "stepAddress": "Introdu-o ca adresă webhook a clipperului.",
     "stepHeader": "Adaugă-o ca antet Authorization, punând parola pe care ai creat-o în locul valorii <parolă de aplicație>.",
@@ -320,7 +340,7 @@
     "obsidianSteps": {
       "item1": "Instalează Remotely Save din pluginurile comunitare ale Obsidian și alege WebDAV ca serviciu la distanță.",
       "item2": "Introdu adresa de mai jos ca adresă de server, numele de utilizator și parola aplicației ca date de autentificare, tipul de autentificare basic și adâncimea „acceptă doar adâncimea 1”.",
-      "item3": "Verifică conexiunea și sincronizarea: în „Fișierele mele” apare un dosar cu numele seifului. Agenții găsesc și citesc notele din el cu instrumentele acestei aplicații."
+      "item3": "Verifică conexiunea și sincronizează: în „Fișierele mele” apare un dosar cu numele seifului. Agenții găsesc și citesc notițele din el cu instrumentele acestui plugin."
     },
     "rcloneTitle": "rclone",
     "rclone": "Setează vendorul serviciului remote WebDAV la rclone. Leafen păstrează marcajele temporale ale fișierelor, așa că o sincronizare mută doar fișierele care s-au modificat."
@@ -396,7 +416,9 @@
     "markdownLead": "Pentru un vault Obsidian, împachetează folderul vaultului într-un ZIP și selectează-l. Din alte instrumente, exportă notițele ca Markdown (Bear: Exportă notițele › Markdown sau TextBundle; Joplin: Exportă › MD; Craft: Exportă › Markdown; Roam: Exportă tot › Markdown), împachetează folderul într-un ZIP și selectează-l.",
     "markdownReading": "Se citesc notițele… {{done}} din {{total}}",
     "markdownAgain": "Acest export a mai fost mutat aici: intră doar ce s-a schimbat între timp.",
+    "obsidianAgain": "Ai mai mutat acest seif aici: intră doar ce s-a schimbat între timp.",
     "noMarkdown": "Nicio notiță Markdown (.md) în acest ZIP.",
+    "vaultNoNotes": "Nu conține note.",
     "lossSameName": "Notițe cu același nume",
     "lossSameNameWhy": "[[Legăturile]] duc la cea mai apropiată notiță",
     "lossFrontMatter": "Antet",
@@ -422,6 +444,19 @@
     "lossExcalidraw": "Desene Excalidraw",
     "lossExcalidrawWhy": "Păstrate ca fișiere",
     "lossRoamRefWhy": "Nemutate",
+    "lossDriveUnread": "Fișiere pe care Drive nu le-a putut citi",
+    "lossDriveUnreadMore_one": "{{names}} și încă {{count}}",
+    "lossDriveUnreadMore_few": "{{names}} și încă {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} și încă {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "Un [[link]] duce la nota cea mai apropiată",
+      "lossFrontMatterWhy": "Păstrat ca tabel în partea de sus a paginii, nu ca proprietăți",
+      "lossQuery": "Interogări Dataview și Tasks",
+      "lossFoldWhy": "Callout-urile vin deschise",
+      "lossAnchor": "Linkuri către un titlu sau un bloc",
+      "lossBrokenLink": "Linkuri către note sau fișiere care nu sunt în seif",
+      "lossTagsWhy": "Păstrate ca text, nu ca selecție multiplă"
+    },
     "siyuanPick": "Încarcă caiete SiYuan (.zip)",
     "siyuanLead": "Arhivează folderul data al spațiului de lucru (SiYuan › Setări › Despre arată unde se află) sau alege din caiet Export › SiYuan .sy.zip. Fiecare caiet devine o pagină, cu documentele sale sub ea.",
     "siyuanReading": "Se citesc documentele… {{done}} din {{total}}",
@@ -460,7 +495,7 @@
     "disconnect": "Deconectează",
     "connected": "Conectat cu e-mailul și tokenul API.",
     "notConnected": "Conectează-ți contul cu e-mailul tău și un token API.",
-    "credentialsOff": "Un administrator trebuie să permită mai întâi conectarea conturilor la această aplicație (setările aplicației în Administrare server → Catalog de aplicații).",
+    "credentialsOff": "Un administrator trebuie să permită mai întâi oamenilor să conecteze conturi la acest plugin (setările pluginului în Administrare server → Aplicații → Instalate).",
     "credentialsMissing": "Conectează mai întâi contul Confluence.",
     "load": "Afișează spațiile",
     "loadingSpaces": "Se citesc spațiile site-ului…",
@@ -498,6 +533,7 @@
     "noIndex": "Acesta nu este un export HTML Confluence: nu există index.html.",
     "notZip": "Acest fișier nu este un ZIP.",
     "failed": "Nu s-a putut citi exportul: {{reason}}",
+    "vaultFailed": "Nu am putut citi seiful: {{reason}}",
     "again": "Mutat aici anterior: se importă doar ce s-a schimbat de atunci.",
     "space": "Spațiu Confluence",
     "expand": "Extinde",
@@ -580,7 +616,7 @@
   },
   "team-quiz": {
     "title": "Quiz de echipă",
-    "lead": "Joacă-te cu întrebările pe care echipa ta le adaugă la „Întrebări de quiz” în spațiul de lucru al aplicației.",
+    "lead": "Joacă-te cu întrebările pe care echipa ta le adaugă în „Întrebări de quiz” din spațiul de lucru al pluginului.",
     "example": "Exemplu",
     "table": "Masa {{n}}",
     "name": "Nume",
@@ -599,7 +635,7 @@
     "points_few": "{{count}} puncte",
     "points_other": "{{count}} de puncte",
     "invite": "Link de invitat",
-    "inviteFail": "Un administrator trebuie să activeze mai întâi invitații pentru această aplicație.",
+    "inviteFail": "Un administrator trebuie să activeze mai întâi oaspeții pentru acest plugin.",
     "noQuestions": "Încă nu există întrebări: adaugă întrebări cu patru variante și numărul răspunsului corect în „Întrebări de quiz”.",
     "lost": "Conexiunea s-a întrerupt. Așază-te din nou.",
     "guest": "Invitat",
@@ -634,7 +670,15 @@
     "downloadFailed": "Nu s-a putut descărca",
     "openElsewhere": "Alte fișiere se deschid din paginile lor: această fereastră editează fișierul deschis aici.",
     "newElsewhere": "Documentele noi se creează în Biblioteca → Documente din Leafen, cu „Document nou”: această fereastră editează doar fișierul deschis aici.",
-    "exportElsewhere": "Alte formate nu pot fi exportate de aici. Descarcă fișierul din pagina lui sau imprimă-l pentru a-l păstra ca PDF."
+    "exportElsewhere": "Alte formate nu pot fi exportate de aici. Descarcă fișierul din pagina lui sau imprimă-l pentru a-l păstra ca PDF.",
+    "keepTitle": "Formatarea aplicată doar unei părți a celulei nu va fi salvată",
+    "keepBody": "Unele celule din acest fișier au formatare doar pe o parte din text, de exemplu cuvinte îngroșate, subliniate sau colorate. Acest editor nu o poate păstra: dacă salvezi aici, textul respectiv preia formatarea celulei.",
+    "keepBodyCells": "Ai modificat celule al căror text avea formatare doar pe o parte, de exemplu cuvinte îngroșate, subliniate sau colorate ({{cells}}). Acest editor nu poate păstra formatarea respectivă: la salvare, textul lor preia formatarea celulei. Toate celelalte celule își păstrează formatarea.",
+    "keepCopy": "Salvează ca copie",
+    "keepCopyHint": "Originalul rămâne neschimbat; modificările tale ajung într-un fișier nou chiar sub el.",
+    "keepOriginal": "Salvează peste original",
+    "keepOriginalHint": "Acea formatare se pierde. Fișierul așa cum este acum rămâne în istoricul versiunilor.",
+    "keepCancel": "Nu salva"
   },
   "outsideAddress": {
     "administrator": "Activează Tailscale (adresă publică gratuită) în Administrare server → Acces din exterior: Leafen primește o adresă https, iar aceasta se schimbă în ea.",
@@ -649,5 +693,17 @@
       "hangul": "Fișierul este deteriorat sau nu este un document Hangul."
     },
     "next": "Descarcă-l pentru a-l deschide cu o altă aplicație."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Datele acestui plugin nu sunt încă pregătite.",
+      "no_column": "Datele acestui plugin nu au nicio coloană pe care o caută pluginul.",
+      "no_option": "Datele acestui plugin nu au nicio opțiune pe care o caută pluginul.",
+      "closed": "Conexiunea la Leafen a fost închisă.",
+      "no_answer": "Leafen nu a răspuns."
+    },
+    "other": "Nu s-a putut face.",
+    "next": "Încearcă din nou. Dacă se întâmplă în continuare, spune-i administratorului serverului tău.",
+    "again": "Încearcă din nou"
   }
 }

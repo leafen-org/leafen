@@ -1,0 +1,58 @@
+/* How a theme's ground is drawn beyond its colors (themes-dark.css,
+   themes-light.css): in the light mode, the themes Slack draws on a light
+   ground name the words, icons and lines there in their own ink, and the
+   card at the sidebar's foot is a pale one; focus mode grays every theme. */
+
+/* A light sidebar (orange, green), or a light ground everywhere (yellow,
+   pink, gray): the theme's ink where the page's set is light on dark. Focus
+   mode's gray ground keeps them light. */
+:root[data-mode="light"]:not([data-focus="on"]):is(
+    [data-palette="orange"], [data-palette="green"], [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]
+  ) :is(.m-sidebar, .m-dms),
+:root[data-mode="light"]:not([data-focus="on"]):is([data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]) :is(.m-top, .m-rail) {
+  --m-accent-line: var(--m-accent-page);
+  --m-composer-border: rgba(94, 93, 96, 0.45);
+  --m-hover: var(--m-sidebar-hover);
+  --m-hover-faint: var(--m-sidebar-hover);
+  --m-hover-strong: var(--m-ink-line);
+  --m-icon: var(--m-ink-soft);
+  --m-line: var(--m-ink-line);
+  --m-present: rgb(32, 162, 113);
+  --m-scroll: rgba(94, 93, 96, 0.45);
+  --m-setup-ground: var(--m-sidebar-picked);
+  --m-text: var(--m-ink-soft);
+  --m-text-bright: var(--m-ink);
+  --m-text-dim: var(--m-ink-soft);
+}
+/* ...and on a light top bar and rail, the tabs' and the search box's grounds
+   in the ink too. */
+:root[data-mode="light"]:not([data-focus="on"]):is([data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]) :is(.m-top, .m-rail) {
+  --m-rail-icon: var(--m-ink-line);
+  --m-search: var(--m-ink-line);
+  --m-search-over: transparent;
+}
+
+/* Focus mode grays the theme's color, whichever it is. */
+:root[data-focus="on"][data-mode] {
+  --m-theme-deep: rgb(24, 24, 25);
+  --m-theme-glow: rgb(38, 39, 41);
+  --m-sidebar-selected: rgb(71, 72, 75);
+  --m-sidebar-text: rgba(232, 232, 232, 0.8);
+  --m-accent-line: rgb(221, 221, 221);
+  --m-accent-ground: rgb(221, 221, 221);
+}
+:root[data-focus="on"][data-mode="light"] {
+  --m-theme-deep: rgb(33, 33, 35);
+  --m-theme-glow: rgb(52, 52, 55);
+  --m-sidebar-selected: rgb(248, 248, 248);
+  --m-sidebar-picked: rgb(29, 28, 29);
+}
+/* A light sidebar's ground turns to the gray's veil, as a dark one has. */
+:root[data-focus="on"][data-mode="light"]:is(
+    [data-palette="orange"], [data-palette="green"], [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]
+  ) {
+  --m-sidebar: rgba(248, 248, 248, 0.11);
+  --m-sidebar-hover: rgba(248, 248, 248, 0.08);
+  --m-setup-line: rgba(248, 248, 248, 0.22);
+  --m-setup-done-text: rgba(232, 232, 232, 0.6);
+}

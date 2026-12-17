@@ -166,7 +166,7 @@
 }
 /* A row opened as a full page puts its bar away while someone writes, as a
    page's top bar does (typingFade.ts); a peek keeps its own. */
-:global(:root[data-typing="true"]) .rowPeek[data-mode="full"] .rowPeekTop { opacity: 0; }
+.rowPeek[data-mode="full"] .rowPeekTop[data-typing="true"] { opacity: 0; }
 /* The view options: after a 1×14px line 8px from "⤢", 8px on, seen only while
    the pointer is over the bar, keys reach them or their menu is open — keeping
    their place the while. */

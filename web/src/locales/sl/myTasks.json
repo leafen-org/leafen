@@ -23,6 +23,7 @@
   "loading": "Nalaganje opravil …",
   "failed": "Opravil ni bilo mogoče naložiti.",
   "tryAgain": "Poskusi znova",
+  "viewsFailed": "Vaših shranjenih pogledov ni bilo mogoče naložiti. To je privzeti pogled.",
   "couldntSave": "Shranjevanje ni uspelo.",
   "orderFull": "Ta pogled ne more sprejeti več ročno postavljenih opravil, zato to mesto ni bilo shranjeno.",
   "couldntCreate": "Opravila ni bilo mogoče ustvariti",

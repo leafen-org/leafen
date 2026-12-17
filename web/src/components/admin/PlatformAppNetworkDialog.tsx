@@ -1,0 +1,361 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { displayDateTime } from "@/lib/displayDate";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { ownWords } from "@/lib/textDirection";
+import type { Session } from "@/types";
+import { confirmAction } from "../ConfirmActionDialog";
+import { ReadFailed } from "../ReadFailed";
+import { SettingSwitch } from "./AdministratorSettingRows";
+import {
+  makePlatformHookSecret, readPlatformRelay, setPlatformCredentials, setPlatformEndpointOpen, setPlatformGuests, setPlatformSecret,
+  setPlatformSetting, startPlatformLogin,
+  type PlatformApp, type PlatformHook, type PlatformRelayCalls,
+} from "./platformAppsApi";
+import { platformRefusalText } from "./platformRefusals";
+import styles from "./AdministratorApps.module.css";
+import own from "./PlatformAppRows.module.css";
+
+/** A host and path for a line, its scheme and port as given when they aren't https's. */
+function where(address: string) {
+  try {
+    const parsed = new URL(address);
+    return parsed.protocol === "https:" ? `${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}` : address;
+  } catch {
+    return address;
+  }
+}
+
+/** An address's host and port, as a secret's line names where it goes. */
+function hostOf(address: string) {
+  try {
+    return new URL(address).host;
+  } catch {
+    return address;
+  }
+}
+
+/**
+ * An app on the app platform's outside addresses (docs/platform-apps.md
+ * "leafen_relay"): where its worker reaches through Leafen, one reaching the
+ * private network said as such; each secret those addresses carry, set or
+ * empty and shown back only by its last four characters, as a page plugin's
+ * are (AppSecretsDialog); and its calls outside, the latest first, kept 30
+ * days. Leafen fills a secret into the app's requests; the app never sees it.
+ */
+export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
+  session: Session;
+  app: PlatformApp;
+  onClose(): void;
+  onChanged(changed: Partial<PlatformApp>): void;
+}) {
+  const { t } = useTranslation(["serverConsole", "common"]);
+  const titleId = useId();
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [network, setNetwork] = useState(app.network ?? []);
+  const [settings, setSettings] = useState(app.settings ?? []);
+  const [credentials, setCredentials] = useState(app.credentials);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [addresses, setAddresses] = useState<Record<string, string>>(() => Object.fromEntries((app.settings ?? []).map((each) => [each.key, each.value])));
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  const [record, setRecord] = useState<PlatformRelayCalls | null>(null);
+  const [recordFailed, setRecordFailed] = useState("");
+  const [turn, setTurn] = useState(0);
+  const [reading, setReading] = useState(false);
+  const { zIndex } = useOverlayLayer(true, {
+    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(); }, initialFocus: closeRef,
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    setRecordFailed("");
+    readPlatformRelay(session, app.id, undefined, controller.signal).then(setRecord, (failure: unknown) => {
+      if (!controller.signal.aborted) setRecordFailed(platformRefusalText(failure, t, t("apps.platform.relayFailed")));
+    });
+    return () => controller.abort();
+  }, [app.id, session, t, turn]);
+
+  // Each secret once, with the hosts whose addresses carry it.
+  const secrets = new Map<string, { set: boolean; last4?: string; unread?: boolean; hosts: string[] }>();
+  for (const relay of network) {
+    for (const secret of relay.secrets ?? []) {
+      const kept = secrets.get(secret.name) ?? { ...secret, hosts: [] };
+      const host = hostOf(relay.url);
+      if (!kept.hosts.includes(host)) kept.hosts.push(host);
+      secrets.set(secret.name, kept);
+    }
+  }
+
+  async function change(name: string, value: string) {
+    setBusy(true);
+    setFailed("");
+    try {
+      const after = await setPlatformSecret(session, app.id, name, value);
+      setNetwork(after.network ?? []);
+      onChanged({ network: after.network ?? [] });
+      setValues((current) => ({ ...current, [name]: "" }));
+    } catch (failure) {
+      setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // An address the administrator sets, or whether people may give the app their credentials: what stands after it shows.
+  async function setConnection(save: () => ReturnType<typeof setPlatformSetting>) {
+    setBusy(true);
+    setFailed("");
+    try {
+      const after = await save();
+      setSettings(after.settings);
+      setCredentials(after.credentials);
+      setAddresses(Object.fromEntries(after.settings.map((each) => [each.key, each.value])));
+      onChanged({ settings: after.settings, credentials: after.credentials });
+    } catch (failure) {
+      setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // The app's own login goes to the provider's page in this tab, and comes back to the app.
+  async function connectApp(key: string) {
+    setBusy(true);
+    setFailed("");
+    try {
+      const { authorizeUrl } = await startPlatformLogin(session, app.slug, key);
+      if (/^https:\/\//u.test(authorizeUrl)) window.location.assign(authorizeUrl);
+    } catch (failure) {
+      setFailed(platformRefusalText(failure, t, t("apps.platform.loginFailed")));
+      setBusy(false);
+    }
+  }
+
+  // A webhook's secret, made anew: shown here this once, the old one refused from now on.
+  const [made, setMade] = useState<{ key: string; secret: string; address: string } | null>(null);
+  const [hooks, setHooks] = useState(app.hooks ?? []);
+  const [guestsOn, setGuestsOn] = useState(app.guestsOn === true);
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  async function makeHook(hook: PlatformHook) {
+    if (hook.made && !(await confirmAction({ message: t("apps.hooks.remakeConfirm", { key: hook.key }), detail: t("apps.hooks.remakeConfirmDetail"),
+      confirmLabel: t("apps.hooks.remake"), danger: true }))) return;
+    setBusy(true);
+    setFailed("");
+    try {
+      const { secret, address } = await makePlatformHookSecret(session, app.id, hook.key);
+      setMade({ key: hook.key, secret, address });
+      const next = hooks.map((each) => each.key === hook.key ? { ...each, made: true } : each);
+      setHooks(next);
+      onChanged({ hooks: next });
+    } catch (failure) {
+      setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function takeBack() {
+    if (await confirmAction({ message: t("apps.credentials.revokeConfirm", { name: app.name }), detail: t("apps.credentials.revokeConfirmDetail"),
+      confirmLabel: t("apps.credentials.revoke"), danger: true })) await setConnection(() => setPlatformCredentials(session, app.id, { takeBack: true }));
+  }
+
+  async function more(before: number) {
+    setReading(true);
+    setRecordFailed("");
+    try {
+      const next = await readPlatformRelay(session, app.id, before);
+      setRecord((current) => current && { ...next, calls: [...current.calls, ...next.calls] });
+    } catch (failure) {
+      setRecordFailed(platformRefusalText(failure, t, t("apps.platform.relayFailed")));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  return createPortal(
+    <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-platform-app-network>
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
+      <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
+        <h2 id={titleId} className={styles.dialogTitle}>{t("apps.platform.networkTitle", { name: app.name })}</h2>
+        <ul className={styles.permissions}>
+          {network.map((relay) => (
+            <li key={relay.url} data-platform-app-relay={relay.url}>
+              <span {...ownWords()}>{where(relay.url)}</span>
+              {relay.privateNetwork ? ` · ${t("apps.platform.privateNetwork")}` : ""}
+            </li>
+          ))}
+          {(app.sockets ?? []).map((socket) => (
+            <li key={socket.url} data-platform-app-socket={socket.url}>
+              <span {...ownWords()}>{socket.setting ? t("apps.platform.socketAtSetting", { name: socket.setting, kind: socket.url.split(":")[0] }) : socket.url}</span>
+              {socket.privateNetwork ? ` · ${t("apps.platform.privateNetwork")}` : ""}
+            </li>
+          ))}
+        </ul>
+        {settings.length ? <p className={styles.note}>{t("apps.settings.meta")}</p> : null}
+        {settings.map((setting) => {
+          const value = addresses[setting.key] ?? "";
+          return (
+            <form key={setting.key} className={styles.secretRow} data-platform-app-setting={setting.key}
+              onSubmit={(event) => { event.preventDefault(); void setConnection(() => setPlatformSetting(session, app.id, setting.key, value)); }}>
+              <span className={styles.secretName}>
+                <strong>{setting.name}</strong>
+                <span>{setting.value ? t("apps.settings.set") : t("apps.settings.empty")}</span>
+                {setting.help ? <span>{setting.help}</span> : null}
+              </span>
+              <input type="text" autoComplete="off" spellCheck={false} disabled={busy} value={value} aria-label={setting.name}
+                placeholder={t("apps.settings.placeholder", { port: setting.defaultPort })}
+                onChange={(event) => setAddresses((current) => ({ ...current, [setting.key]: event.target.value }))} />
+              <button type="submit" className={styles.primary} disabled={busy || !value.trim() || value.trim() === setting.value}>{t("apps.secrets.save")}</button>
+              <button type="button" className={styles.secondary} disabled={busy || !setting.value}
+                aria-hidden={!setting.value || undefined} tabIndex={setting.value ? undefined : -1} style={setting.value ? undefined : { visibility: "hidden" }}
+                onClick={() => void setConnection(() => setPlatformSetting(session, app.id, setting.key, ""))}>{t("apps.secrets.clear")}</button>
+            </form>
+          );
+        })}
+        {credentials ? (
+          <div data-platform-app-credentials>
+            <h3 className={styles.permissionsTitle}>{t("apps.credentials.title")}</h3>
+            <SettingSwitch title={t("apps.credentials.enabled")} description={`${t("apps.credentials.meta")} ${credentials.names.join(", ")}`} on={credentials.enabled}
+              disabled={busy} onChange={(enabled) => void setConnection(() => setPlatformCredentials(session, app.id, { enabled }))}
+              control={{ "data-platform-app-credentials-enabled": "" }} />
+            {credentials.given ? (
+              <p className={styles.note}>
+                {t("apps.credentials.people", { count: credentials.given })}{" "}
+                <button type="button" className={styles.secondary} disabled={busy} onClick={() => void takeBack()}>{t("apps.credentials.revoke")}</button>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {app.logins ? (
+          <div data-platform-app-logins>
+            <p className={styles.note}>
+              {t("apps.secrets.callback")} <code className={styles.callback}>{app.logins.callback}</code>
+            </p>
+            <ul className={styles.permissions}>
+              {app.logins.logins.map((login) => (
+                <li key={login.key} data-platform-app-login={login.key}>
+                  <span {...ownWords()}>{login.key}</span>
+                  {" · "}
+                  {login.forApp ? (login.connected ? t("apps.platform.loginAppConnected") : (
+                    <button type="button" className={styles.inlineLink} disabled={busy} onClick={() => void connectApp(login.key)}>{t("apps.platform.loginConnect")}</button>
+                  )) : t("apps.platform.loginPeople", { count: login.people ?? 0 })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {secrets.size ? <p className={styles.note}>{t("apps.secrets.meta")}</p> : null}
+        {[...secrets].map(([name, secret]) => (
+          <form key={name} className={styles.secretRow} data-platform-app-secret={name}
+            onSubmit={(event) => { event.preventDefault(); if (values[name]) void change(name, values[name]); }}>
+            <span className={styles.secretName}>
+              <strong {...ownWords()}>{name}</strong>
+              <span>{[secret.set ? t("apps.secrets.set", { last4: secret.last4 ?? "" }) : t("apps.secrets.empty"),
+                t("apps.secrets.usedBy", { hosts: secret.hosts.join(", ") })].join(" · ")}</span>
+              {secret.unread ? <span className={styles.unreadable}>{t("apps.secrets.needsEntry")}</span> : null}
+            </span>
+            <input type="password" autoComplete="off" spellCheck={false} disabled={busy} value={values[name] ?? ""}
+              aria-label={t("apps.secrets.value", { name })} placeholder={t("apps.secrets.placeholder")}
+              onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} />
+            <button type="submit" className={styles.primary} disabled={busy || !values[name]} data-platform-app-secret-save>{t("apps.secrets.save")}</button>
+            {/* Kept in place when empty, so every row's field lines up. */}
+            <button type="button" className={styles.secondary} disabled={busy || !secret.set} data-platform-app-secret-clear
+              aria-hidden={!secret.set || undefined} tabIndex={secret.set ? undefined : -1}
+              style={secret.set ? undefined : { visibility: "hidden" }}
+              onClick={() => void change(name, "")}>{t("apps.secrets.clear")}</button>
+          </form>
+        ))}
+        {app.takesGuests ? (
+          <SettingSwitch title={t("apps.platform.guestsTitle")} description={t("apps.platform.guestsNote")} on={guestsOn} disabled={busy}
+            control={{ "data-platform-app-guests": "" }} onChange={(enabled) => {
+              setBusy(true);
+              void setPlatformGuests(session, app.id, enabled).then(() => { setGuestsOn(enabled); onChanged({ guestsOn: enabled }); },
+                (failure: unknown) => setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")))).finally(() => setBusy(false));
+            }} />
+        ) : null}
+        {app.endpoints?.length ? (
+          <div data-platform-app-endpoints>
+            <h3 className={styles.permissionsTitle}>{t("apps.platform.endpointsTitle")}</h3>
+            <p className={styles.note}>{t("apps.platform.endpointsNote")}</p>
+            {app.endpoints.map((endpoint) => (
+              <div key={endpoint.key} className={own.endpoint} data-platform-app-endpoint={endpoint.key}>
+                <p className={styles.note}>
+                  <strong>{endpoint.name}</strong> <code className={styles.callback}>{endpoint.address}</code>
+                </p>
+                {endpoint.public ? (
+                  <SettingSwitch title={t("apps.platform.endpointOpenTitle", { name: endpoint.name })}
+                    description={t("apps.platform.endpointOpenNote")} on={opened[endpoint.key] ?? endpoint.open === true} disabled={busy}
+                    control={{ "data-platform-app-endpoint-open": endpoint.key }} onChange={(open) => {
+                      setBusy(true);
+                      void setPlatformEndpointOpen(session, app.id, endpoint.key, open).then(() => {
+                        setOpened((before) => ({ ...before, [endpoint.key]: open }));
+                        onChanged({ endpoints: app.endpoints?.map((each) => (each.key === endpoint.key ? { ...each, open } : each)) });
+                      }, (failure: unknown) => setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")))).finally(() => setBusy(false));
+                    }} />
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {hooks.length ? <h3 className={styles.permissionsTitle}>{t("apps.hooks.title")}</h3> : null}
+        {hooks.map((hook) => (
+          <div key={hook.key} className={styles.hookRow} data-platform-app-hook={hook.key}>
+            <span className={styles.secretName}>
+              <strong>{hook.name || hook.key}</strong>
+              <span>{[t(hook.verify === "token" ? "apps.hooks.verifyToken" : "apps.hooks.verifyHmac"),
+                hook.made ? t("apps.platform.hookMade") : t("apps.hooks.empty"),
+                ...(hook.waiting ? [t("apps.hooks.waiting", { count: hook.waiting })] : []),
+                ...(hook.last ? [t("apps.hooks.last", { date: displayDateTime(hook.last) })] : []),
+              ].join(" · ")}</span>
+              <code className={styles.callback}>{hook.address}</code>
+            </span>
+            <button type="button" className={hook.made ? styles.secondary : styles.primary} disabled={busy} data-platform-app-hook-make
+              onClick={() => void makeHook(hook)}>{t(hook.made ? "apps.hooks.remake" : "apps.hooks.make")}</button>
+            {made?.key === hook.key ? (
+              <div className={styles.hookOnce} data-platform-app-hook-once>
+                <span>{t("apps.hooks.once")}</span>
+                <label>{t("apps.hooks.secret")}<input readOnly value={made.secret} onFocus={(event) => event.currentTarget.select()} /></label>
+                <label>{t("apps.hooks.address")}<input readOnly value={made.address} onFocus={(event) => event.currentTarget.select()} /></label>
+              </div>
+            ) : null}
+          </div>
+        ))}
+        {failed ? <p className={styles.error} role="alert">{failed}</p> : null}
+        <h3 className={styles.permissionsTitle}>{t("apps.platform.relayTitle")}</h3>
+        {recordFailed && !record ? <ReadFailed message={recordFailed} onRetry={() => setTurn((value) => value + 1)} />
+          : record && !record.calls.length ? <p className={styles.note}>{t("apps.platform.relayNone")}</p>
+            : record ? (
+              <div className={own.callsScroll}>
+                <table className={own.calls} data-platform-app-relay-calls>
+                  <thead>
+                    <tr><th>{t("apps.platform.callAt")}</th><th>{t("apps.platform.callBy")}</th><th>{t("apps.platform.callWhat")}</th><th>{t("apps.platform.callAnswer")}</th></tr>
+                  </thead>
+                  <tbody>
+                    {record.calls.map((call) => (
+                      <tr key={call.id}>
+                        <td>{displayDateTime(call.at)}</td>
+                        <td>{call.userName || "—"}</td>
+                        <td {...ownWords()}>{`${call.method} ${call.host}${call.path}`}</td>
+                        <td>{call.outcome === "ok" && call.status ? String(call.status) : t(`apps.platform.relayOutcome.${call.outcome}`, { defaultValue: call.outcome })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {recordFailed ? <p className={styles.error} role="alert">{recordFailed}</p> : null}
+                {record.next ? (
+                  <button type="button" className={`${styles.secondary} ${styles.listMore}`} disabled={reading}
+                    onClick={() => void more(record.next ?? 0)}>{t("apps.more")}</button>
+                ) : <p className={styles.note}>{t("apps.platform.relayKept", { count: record.keepsDays })}</p>}
+              </div>
+            ) : null}
+        <div className={styles.dialogActions}>
+          <button ref={closeRef} type="button" className={styles.secondary} disabled={busy} onClick={onClose}>{t("common:actions.close")}</button>
+        </div>
+      </section>
+    </div>,
+    document.body,
+  );
+}

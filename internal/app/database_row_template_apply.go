@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -23,7 +23,7 @@ import (
 const databaseRowTemplateApplyPath = "/database-rows/{rowId}/apply-template"
 
 func registerDatabaseRowTemplateApplyRoute(event *core.ServeEvent, ygo *pocketBaseYgoPersistence) {
-	event.Router.POST(apiRoot+databaseRowTemplateApplyPath, ygo.applyDatabaseRowTemplate).Bind(apis.BodyLimit(1024))
+	event.Router.POST(apiRoot+databaseRowTemplateApplyPath, ygo.applyDatabaseRowTemplate).Bind(requestBodyLimit(1024))
 }
 
 func (ygo *pocketBaseYgoPersistence) applyDatabaseRowTemplate(event *core.RequestEvent) error {
@@ -74,23 +74,56 @@ func (ygo *pocketBaseYgoPersistence) fillDatabaseRowFromTemplate(
 	if err != nil {
 		return err
 	}
-	// The page names a template by its Leafen ID; applying goes by the ID
-	// the Public API gives it.
-	templates, err := loadNotionDataSourceTemplates(app, current.Container)
+	templateID, err := databaseTemplateIn(app, current.Container, leafenTemplateID)
 	if err != nil {
 		return err
-	}
-	templateID := ""
-	for _, template := range templates {
-		if template.ID == strings.TrimSpace(leafenTemplateID) {
-			templateID = notionDataSourceTemplateID(current.Container.WorkspaceID, template.ID)
-		}
-	}
-	if templateID == "" {
-		return errDatabaseRowTemplateNotFound
 	}
 	return applyNotionDatabaseRowPageTemplate(ctx, app, ygo, identity, rowID,
 		notionDatabaseRowPageTemplateApplication{Template: notionPageTemplateRequest{
 			Type: "template_id", TemplateID: templateID, Timezone: strings.TrimSpace(timeZone),
 		}, Synced: rowPageBodySyncedAsCopies, WithoutBody: withoutBody})
+}
+
+// databaseTemplateIn is the ID the Public API gives a database's template the
+// page names by its Leafen ID, among the templates it has now, which applying
+// one goes by; errDatabaseRowTemplateNotFound where it has no such template.
+func databaseTemplateIn(app core.App, container notionDataSourceParentAuthority, leafenTemplateID string) (string, error) {
+	templates, err := loadNotionDataSourceTemplates(app, container)
+	if err != nil {
+		return "", err
+	}
+	for _, template := range templates {
+		if template.ID == strings.TrimSpace(leafenTemplateID) {
+			return notionDataSourceTemplateID(container.WorkspaceID, template.ID), nil
+		}
+	}
+	return "", errDatabaseRowTemplateNotFound
+}
+
+// databaseTemplateApplies says a template a row of a data source would be
+// filled from can be applied there, as fillDatabaseRowFromTemplate reads it:
+// through the database the data source is, which a data source written on a
+// page with no block showing it isn't, among its templates now. What makes a
+// row and fills it after asks first, so nothing is written for a template
+// that can't be.
+func databaseTemplateApplies(app core.App, dataSourceID, leafenTemplateID string) (bool, error) {
+	var workspaceID string
+	found, err := queryRow(app.DB().NewQuery(`SELECT [[workspace_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": dataSourceID}), &workspaceID)
+	if err != nil || !found {
+		return false, err
+	}
+	container, err := loadNotionDataSourceParentAuthority(app, workspaceID, dataSourceID)
+	if errors.Is(err, errDatabaseRowPageNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if _, err := databaseTemplateIn(app, container, leafenTemplateID); errors.Is(err, errDatabaseRowTemplateNotFound) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	return true, nil
 }

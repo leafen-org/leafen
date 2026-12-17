@@ -52,7 +52,7 @@ func dashboardWidgetOwner(raw []byte) string {
 func validateGraphDashboardView(projection graphProjection, view *graphDatabaseView, pageID string) error {
 	config := dashboardViewConfig{}
 	if len(view.Config) != 0 && json.Unmarshal(view.Config, &config) != nil {
-		return graphInputError(errorCodeGraphInvalid, "Check the dashboard widget layout.")
+		return graphContentRefused("Check the dashboard widget layout.", dashboardLayoutProblem(view.Config))
 	}
 	if err := validateDashboardLayoutSizes(config); err != nil {
 		return err
@@ -68,7 +68,7 @@ func validateGraphDashboardView(projection graphProjection, view *graphDatabaseV
 			}
 			for _, id := range row {
 				if _, duplicate := seen[id]; duplicate || id == "" || id == view.ID {
-					return graphInputError(errorCodeGraphInvalid, "Check the dashboard widget layout.")
+					return graphContentRefused("Check the dashboard widget layout.", dashboardLayoutProblem(view.Config))
 				}
 				seen[id] = struct{}{}
 			}
@@ -95,29 +95,31 @@ func validateGraphDashboardView(projection graphProjection, view *graphDatabaseV
 // validateDashboardLayoutSizes keeps row heights and widget widths in the
 // shape of the rows and within their bounds.
 func validateDashboardLayoutSizes(config dashboardViewConfig) error {
-	invalid := graphInputError(errorCodeGraphInvalid, "Check the dashboard widget size.")
+	refused := func(field string) error {
+		return graphContentRefused("Check the dashboard widget size.", dashboardSizesProblem(field))
+	}
 	if config.DashboardRowHeights != nil {
 		if len(config.DashboardRowHeights) != len(config.DashboardRows) {
-			return invalid
+			return refused("dashboardRowHeights")
 		}
 		for _, height := range config.DashboardRowHeights {
 			if height != 0 && height != dashboardRowFitsContent &&
 				(height != math.Trunc(height) || height < minDashboardRowHeight || height > maxDashboardRowHeight) {
-				return invalid
+				return refused("dashboardRowHeights")
 			}
 		}
 	}
 	if config.DashboardWidgetWidths != nil {
 		if len(config.DashboardWidgetWidths) != len(config.DashboardRows) {
-			return invalid
+			return refused("dashboardWidgetWidths")
 		}
 		for index, widths := range config.DashboardWidgetWidths {
 			if len(widths) != len(config.DashboardRows[index]) {
-				return invalid
+				return refused("dashboardWidgetWidths")
 			}
 			for _, width := range widths {
 				if math.IsNaN(width) || width < minDashboardWidgetWidth || width > maxDashboardWidgetWidth {
-					return invalid
+					return refused("dashboardWidgetWidths")
 				}
 			}
 		}

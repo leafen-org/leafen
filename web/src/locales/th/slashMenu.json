@@ -15,7 +15,8 @@
     "Actions": "การดำเนินการ",
     "TextColor": "สีข้อความ",
     "BackgroundColor": "สีพื้นหลัง",
-    "Apps": "แอพ"
+    "Apps": "แอพ",
+    "Plugins": "ปลั๊กอินหน้า"
   },
   "itemStatus": "{{label}} ลำดับที่ {{position}} จาก {{total}} กด Enter เพื่อแทรก",
   "listStatus_other": "{{count}} คำสั่งบล็อกที่ใช้ได้",
@@ -26,7 +27,10 @@
   "suggested": "แนะนำ",
   "newMark": "ใหม่",
   "appMark": "แอพ · {{app}}",
+  "pluginMark": "ปลั๊กอินหน้า · {{app}}",
   "appBlockDescription": "บล็อคที่แอพ {{app}} แสดงในกรอบของตนเอง",
+  "pluginBlockDescription": "บล็อกที่แสดงโดยปลั๊กอิน {{app}} ในกรอบของตัวเอง",
   "appActionDescription": "เรียกใช้การดำเนินการของ {{app}} ที่นี่",
+  "pluginActionDescription": "เรียกใช้การทำงานของ {{app}} ที่นี่",
   "betaMark": "เบต้า"
 }

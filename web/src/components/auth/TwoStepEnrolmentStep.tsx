@@ -46,7 +46,7 @@ export function TwoStepEnrolmentStep({ session, confirm = false, onDone, onSignO
       setEnrollment(next);
       setBusy(false);
       try {
-        const { default: QRCode } = await withLoadDeadline(import("qrcode"));
+        const { default: QRCode } = await withLoadDeadline(() => import("qrcode"));
         const dataUrl = await QRCode.toDataURL(next.qrCodeUri, { margin: 1, width: 280 });
         if (live) setQRCode(dataUrl);
       } catch {

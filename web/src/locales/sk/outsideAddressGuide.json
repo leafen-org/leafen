@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "Začíname",
     "unreachable": "Túto lokalitu nie je možné načítať",
-    "chatApp": "Claude",
+    "chatApp": "AI aplikácia",
     "chatAsk": "Nájdi minulotýždňové zápisnice z porady v Leafene",
     "chatAnswer": "Našiel som ich v „Zápisnice z porád“ v Leafene"
   }

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -31,7 +30,7 @@ type publicPageDuplicateInput struct {
 }
 
 func registerPublicPageDuplicateRoutes(event *core.ServeEvent) {
-	event.Router.POST(apiRoot+publicPageDuplicatePath, startPublicPageDuplicate).Bind(apis.BodyLimit(pageDuplicationMaxBodyBytes))
+	event.Router.POST(apiRoot+publicPageDuplicatePath, startPublicPageDuplicate).Bind(requestBodyLimit(pageDuplicationMaxBodyBytes))
 }
 
 func startPublicPageDuplicate(event *core.RequestEvent) error {
@@ -42,13 +41,16 @@ func startPublicPageDuplicate(event *core.RequestEvent) error {
 	slug := strings.TrimSpace(event.Request.PathValue("slug"))
 	input := publicPageDuplicateInput{}
 	if err := event.BindBody(&input); err != nil {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "bind")
+		return pageDuplicationError(event, bodyRefusal(errPageDuplicationInvalid, "page duplication", err), "bind")
 	}
 	input.RequestID, input.PageID, input.WorkspaceID = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.PageID), strings.TrimSpace(input.WorkspaceID)
 	if slug == "" || input.RequestID == "" || input.PageID == "" || input.WorkspaceID == "" ||
 		len([]rune(input.RequestID)) > maxPageDuplicationRequestIDRunes ||
 		len(input.PageID) > maxWorkspacePermissionIdentifierLength || len(input.WorkspaceID) > maxWorkspacePermissionIdentifierLength {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "validate")
+		return pageDuplicationError(event, refuse(errPageDuplicationInvalid, "%s", firstNonempty(
+			newIDProblem("requestId", input.RequestID, maxPageDuplicationRequestIDRunes),
+			identifierFieldProblem("pageId", input.PageID, maxWorkspacePermissionIdentifierLength, true),
+			identifierFieldProblem("workspaceId", input.WorkspaceID, maxWorkspacePermissionIdentifierLength, true), queryPathProblem)), "validate")
 	}
 	authority, err := authorizePublicSiteDuplicate(event.App, slug, input.PageID, time.Now().UTC())
 	if errors.Is(err, errPublicVisibilityNotFound) {
@@ -59,7 +61,7 @@ func startPublicPageDuplicate(event *core.RequestEvent) error {
 	}
 	admission, err := admitPageDuplicationWith(event.App, pageDuplicationFromApp, user.Id, input.PageID, pageDuplicationInput{
 		RequestID: input.RequestID, DestinationWorkspaceID: input.WorkspaceID,
-	}, "", authority.AuthorityID, "")
+	}, "", authority.AuthorityID, "", false)
 	if errors.Is(err, errPageDuplicationNotFound) {
 		// The site doesn't let its visitors duplicate the page (publicPageDuplicationOpen).
 		err = errors.Join(err, publicSiteDuplicateMissing(slug))

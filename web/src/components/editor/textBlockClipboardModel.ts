@@ -1,3 +1,6 @@
+import type { ContentGraph } from "@/contentGraph";
+import { editorBlockById } from "./editorBlockIndex";
+
 export const PASTED_URL_MENU_REQUEST = "leafen:pasted-url-menu-request";
 
 export function pastedUrl(value: string) {
@@ -30,4 +33,13 @@ export type PastedBlocksMenuRequest = { blockIds: string[]; source: { pageId: st
 
 export function dispatchPastedBlocksMenu(request: PastedBlocksMenuRequest) {
   window.dispatchEvent(new CustomEvent(PASTED_BLOCKS_MENU_REQUEST, { detail: request }));
+}
+
+/**
+ * Whether the blocks pasted here are all in the page's graph, and whether
+ * they are all synced blocks, each looked up by its ID.
+ */
+export function pastedBlocksIn(graph: Pick<ContentGraph, "blocks">, blockIds: readonly string[]) {
+  const blocks = blockIds.map((id) => editorBlockById(graph, id));
+  return { all: blocks.every((block) => block !== undefined), synced: blocks.every((block) => block?.type === "synced_block") };
 }

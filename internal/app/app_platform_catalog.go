@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -108,8 +107,10 @@ func verifyAppCatalog(keyText string, index, signature []byte) (appCatalogIndex,
 		return appCatalogIndex{}, refuse(errAppCatalogInvalid, "the index isn't a catalog in JSON")
 	}
 	switch {
-	case parsed.Schema != 1:
-		return appCatalogIndex{}, refuse(errAppCatalogInvalid, "the index's schema is 1, not %d", parsed.Schema)
+	case parsed.Schema != 1 && parsed.Schema != 2:
+		return appCatalogIndex{}, refuse(errAppCatalogInvalid, "the index's schema is 1 or 2, not %d", parsed.Schema)
+	case appCatalogSchemaProblem(parsed) != "":
+		return appCatalogIndex{}, refuse(errAppCatalogInvalid, "the index's %s", appCatalogSchemaProblem(parsed))
 	case len(parsed.Apps) > 5000:
 		return appCatalogIndex{}, refuse(errAppCatalogInvalid, "the index lists %d apps, over 5000", len(parsed.Apps))
 	case len(parsed.Revoked) > 5000:
@@ -120,11 +121,15 @@ func verifyAppCatalog(keyText string, index, signature []byte) (appCatalogIndex,
 			return appCatalogIndex{}, refuse(errAppCatalogInvalid, "apps[%d] (%q) %s", position, entry.ID, problem)
 		}
 	}
+	if problem := platformAppRevocationsProblem(parsed.PlatformRevoked); problem != "" {
+		return appCatalogIndex{}, refuse(errAppCatalogInvalid, "the index %s", problem)
+	}
 	for position, revoked := range parsed.Revoked {
 		if !appDigestPattern.MatchString(revoked.PackageHash) {
 			return appCatalogIndex{}, refuse(errAppCatalogInvalid, "revoked[%d] (%q) packageHash isn't a SHA-256 digest", position, revoked.ID)
 		}
 	}
+	splitAppCatalogKinds(&parsed)
 	return parsed, nil
 }
 
@@ -325,70 +330,8 @@ func readAppCatalogIndex(catalog storedAppCatalog) (appCatalogIndex, bool) {
 	if catalog.IndexJSON == "" || json.Unmarshal([]byte(catalog.IndexJSON), &index) != nil {
 		return index, false
 	}
+	splitAppCatalogKinds(&index)
 	return index, true
-}
-
-// refreshAppCatalog reads an address catalog again; a failure keeps the
-// index last read and says why.
-func refreshAppCatalog(app core.App, catalog storedAppCatalog, now time.Time) error {
-	if catalog.Source != "url" {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	index, _, err := fetchVerifiedAppCatalog(ctx, catalog.URL, catalog.PublicKey)
-	if err != nil {
-		_, _ = app.DB().Update(appCatalogsTable, dbx.Params{"last_error": appOneLine(err.Error(), 300), "fetched_at": now.UnixMilli()},
-			dbx.HashExp{"id": catalog.ID}).Execute()
-		return err
-	}
-	if _, err := app.DB().Update(appCatalogsTable, dbx.Params{"index_json": string(index), "fetched_at": now.UnixMilli(), "last_error": ""},
-		dbx.HashExp{"id": catalog.ID}).Execute(); err != nil {
-		return err
-	}
-	return applyAppCatalogRevocations(app, now)
-}
-
-// ensureOfficialAppCatalog trusts the official catalog on a server whose
-// build names one, as it lists the built-in apps: Leafen's apps that aren't
-// built in, as Drive, come from it, and an administrator chooses which to
-// install. A build that names another address or key reads it anew.
-func ensureOfficialAppCatalog(app core.App, now time.Time) error {
-	if appOfficialCatalogURL == "" || appOfficialCatalogKey == "" {
-		return nil
-	}
-	catalog, err := loadAppCatalog(app, appOfficialCatalogID)
-	if errors.Is(err, sql.ErrNoRows) {
-		_, err = app.DB().Insert(appCatalogsTable, dbx.Params{
-			"id": appOfficialCatalogID, "name": "Leafen", "kind": "official", "source": "url", "url": appOfficialCatalogURL,
-			"public_key": appOfficialCatalogKey, "index_json": "", "fetched_at": 0, "created_by": "", "created": now.UnixMilli(),
-		}).Execute()
-		return err
-	}
-	if err != nil || (catalog.URL == appOfficialCatalogURL && catalog.PublicKey == appOfficialCatalogKey) {
-		return err
-	}
-	_, err = app.DB().Update(appCatalogsTable, dbx.Params{"url": appOfficialCatalogURL, "public_key": appOfficialCatalogKey, "fetched_at": 0},
-		dbx.HashExp{"id": appOfficialCatalogID}).Execute()
-	return err
-}
-
-// refreshDueAppCatalogs reads again the catalogs not read for a while, the
-// official one first put in place.
-func refreshDueAppCatalogs(app core.App, now time.Time) error {
-	if err := ensureOfficialAppCatalog(app, now); err != nil {
-		return err
-	}
-	catalogs, err := loadAppCatalogs(app)
-	if err != nil {
-		return err
-	}
-	for _, catalog := range catalogs {
-		if catalog.Source == "url" && now.Sub(time.UnixMilli(catalog.FetchedAt)) >= appCatalogRefreshHours*time.Hour && outwardURLRefused(catalog.URL) == nil {
-			_ = refreshAppCatalog(app, catalog, now)
-		}
-	}
-	return applyAppCatalogRevocations(app, now)
 }
 
 // addAppCatalog trusts an address catalog once its first index reads.
@@ -416,6 +359,12 @@ func addAppCatalog(app core.App, input appCatalogInput, actorID string, now time
 // browseAppCatalogs is the apps every trusted catalog offers this server and
 // the built-in ones, with which are installed and which versions were revoked.
 func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
+	return browseAppCatalogsOfKind(app, "")
+}
+
+// browseAppCatalogsOfKind keeps to one kind's apps, each catalog counting only
+// those; no kind is both.
+func browseAppCatalogsOfKind(app core.App, kind string) (appCatalogBrowseWire, error) {
 	browse := appCatalogBrowseWire{Catalogs: []appCatalogSourceWire{}, Apps: []appCatalogEntryWire{}, Categories: appCategories}
 	catalogs, err := loadAppCatalogs(app)
 	if err != nil {
@@ -435,11 +384,22 @@ func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
 	if err != nil {
 		return browse, err
 	}
+	builtin := appBuiltinIDs()
+	serviceInstalled := appServiceAppsInstalled(context.Background())
+	serviceRevoked, err := serviceAppRevocations(app)
+	if err != nil {
+		return browse, err
+	}
 	for _, catalog := range catalogs {
 		index, ok := readAppCatalogIndex(catalog)
+		// When it was last read: never, for one whose index it doesn't hold.
+		readAt := catalog.FetchedAt
+		if !ok {
+			readAt = 0
+		}
 		browse.Catalogs = append(browse.Catalogs, appCatalogSourceWire{ID: catalog.ID, Name: catalog.Name, Kind: catalog.Kind, Source: catalog.Source,
-			URL: catalog.URL, KeyFingerprint: appCatalogKeyFingerprint(catalog.PublicKey), FetchedAt: catalog.FetchedAt, LastError: catalog.LastError,
-			AppCount: len(appCatalogOffered(index, installed))})
+			URL: catalog.URL, KeyFingerprint: appCatalogKeyFingerprint(catalog.PublicKey), FetchedAt: readAt, LastError: catalog.LastError,
+			AppCount: len(appCatalogOffered(index, installed, builtin))})
 		if !ok {
 			continue
 		}
@@ -447,12 +407,12 @@ func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
 		for _, id := range index.Featured {
 			featured[id] = true
 		}
-		for _, entry := range appCatalogOffered(index, installed) {
+		for _, entry := range appCatalogOffered(index, installed, builtin) {
 			_, isRevoked := revoked[entry.Package.PackageHash]
 			wire := appCatalogEntryWire{IconURL: appCatalogEntryIcon(entry.Icon), CatalogID: catalog.ID, CatalogName: catalog.Name, CatalogKind: catalog.Kind, ID: entry.ID,
 				Slug: entry.Slug, Name: entry.Name, Summary: appTextOrEmpty(entry.Summary), Developer: entry.Developer, Category: entry.Category, Tags: entry.Tags,
 				Version: entry.Version, Reviewed: entry.Reviewed, Score: entry.Score, Downloads: entry.Downloads, Added: entry.Added, Updated: entry.Updated,
-				Languages: entry.Languages, Paid: entry.Paid, Network: appOneOfOr(entry.Network, []string{"none", "relay", "direct"}, "direct"),
+				Languages: entry.Languages, Paid: entry.Paid, Network: appOneOfOr(entry.Network.Kind, []string{"none", "relay", "direct"}, "direct"),
 				Risk: appOneOfOr(entry.Risk, []string{"low", "medium", "high"}, "medium"), Featured: featured[entry.ID], Example: entry.Example,
 				InstalledVersion: installed[entry.ID], InstalledChange: appInstalledChange(installed[entry.ID], entry.Version), Revoked: isRevoked}
 			if wire.Tags == nil {
@@ -461,10 +421,11 @@ func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
 			if wire.Languages == nil {
 				wire.Languages = []string{}
 			}
-			browse.Apps = append(browse.Apps, wire)
+			browse.Apps = append(browse.Apps, appCatalogListed(wire, catalog, entry))
 		}
+		browse.Apps = append(browse.Apps, appCatalogServiceEntries(catalog, index, serviceInstalled, serviceRevoked)...)
 	}
-	browse.Apps = append(browse.Apps, appBuiltinEntries(installed, revoked)...)
+	browse.Catalogs, browse.Apps = appCatalogKindsFilled(browse.Catalogs, append(browse.Apps, appBuiltinEntries(installed, revoked)...), kind)
 	return browse, nil
 }
 

@@ -2,16 +2,14 @@
 
 import { pageIconSource } from "@/lib/pageNames";
 import { AppPropertyCell } from "@/components/apps/AppPropertyCell";
-import { useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import { useCellDiscussed } from "./cellCommentsContext";
 import { useTranslation } from "react-i18next";
 import { pageHref } from "@/lib/navigation";
-import {
-  collectPropertyValueSchemaDatabaseIds,
-  type PropertyValueSchemaReadOwner,
-} from "@/lib/propertyValueReadModel";
+import { collectPropertyValueSchemaDatabaseIds, type PropertyValueSchemaReadOwner } from "@/lib/propertyValueReadModel";
 import type { DbProperty, Page } from "@/lib/types";
 import { cardShowsPageIcon } from "./CardTitleIcon";
+import { DatabaseOwnValueContext } from "./databaseNewRowControl";
 import { chipStyle } from "./colors";
 import { formatTimestampForProperty } from "./dateUtils";
 import { CardDateValue } from "./DateValueMarks";
@@ -66,7 +64,6 @@ const styles: Record<string, string> = mergeStyleModules(sheet, databaseStyles);
 const EMPTY_PAGES: Record<string, Page> = {};
 const EMPTY_PROPERTIES: DbProperty[] = [];
 
-
 export type PropertyValueReadContext = {
   bounds: FormulaBounds;
   contextIdentity: string;
@@ -83,12 +80,13 @@ type PropValueProps = Parameters<typeof LeafenPropValue>[0];
 /** How much room a card's discussion mark leaves round a value of each type (PropValue). */
 const MARK_ROOMS: Readonly<Record<string, string>> = { person: "chips", relation: "chips", select: "options", status: "options", multi_select: "options" };
 
-/** Read-only display of a row's value for a property (used by list/gallery/board); an app's cell where an app draws it. */
+/** Read-only display of a row's value for a property (used by list/gallery/board); an app's cell where an app draws it,
+ * and the page's own where a page draws it its own way, in every layout ("내 작업"'s source, DatabaseOwnValueContext). */
 export function PropValue(props: PropValueProps) {
   // A value with an open discussion is marked on a card as in its table's cell.
-  const discussed = useCellDiscussed(props.row.id, props.prop.id);
-  const value = !props.prop.config?.appEditor ? <LeafenPropValue {...props} />
-    : <AppPropertyCell row={props.row} prop={props.prop} editable={false} onSet={() => undefined} fallback={<LeafenPropValue {...props} />} />;
+  const discussed = useCellDiscussed(props.row.id, props.prop.id), own = useContext(DatabaseOwnValueContext)?.(props.row.id, props.prop.id);
+  const value = own ?? (!props.prop.config?.appEditor ? <LeafenPropValue {...props} />
+    : <AppPropertyCell row={props.row} prop={props.prop} editable={false} onSet={() => undefined} fallback={<LeafenPropValue {...props} />} />);
   // One mark round the whole value, as a card has it: 4px round people and pages, 2px round options.
   const room = MARK_ROOMS[props.prop.type];
   return discussed && props.presentation !== "rowDetail"

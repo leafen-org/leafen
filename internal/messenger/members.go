@@ -1,0 +1,266 @@
+package messenger
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+
+	"leafen.org/leafen/internal/messenger/realtime"
+	"leafen.org/leafen/internal/messenger/slackapi"
+	"leafen.org/leafen/internal/messenger/store"
+)
+
+// registerMembers adds the methods that put people into channels.
+func (w *web) registerMembers(api *slackapi.API) {
+	api.Handle(conversationsInviteMethod, changing(w.conversationsInvite))
+	api.Handle("admin.teams.settings.setDefaultChannels", changing(w.setDefaultChannels))
+}
+
+// conversationsInvite is Slack's conversations.invite: a member of a channel
+// adds people of its workspace to it. Each comes in with a join line that
+// names who added them ("<inviter> added <person>").
+func (w *web) conversationsInvite(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	channel, err := w.conversation(ctx, me, call)
+	if err != nil {
+		return nil, err
+	}
+	if channel.Kind != "public" && channel.Kind != "private" {
+		return nil, slackapi.Refuse("method_not_supported_for_channel_type")
+	}
+	if channel.Archived {
+		return nil, slackapi.Refuse("is_archived")
+	}
+	if !channel.IsMember {
+		return nil, slackapi.Refuse("not_in_channel")
+	}
+	ids := strings.Split(arg(call, "users"), ",")
+	var people []store.Person
+	// Who adds guests where: an administrator, an app's bot or a workflow's
+	// step as an administrator does (guestAdded).
+	admin := me.bot != "" || me.itself
+	if !admin {
+		self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
+		if err != nil {
+			return nil, err
+		}
+		admin = isAdmin(self.Role)
+	}
+	// Who can't be added: with force the others are, and each is said.
+	force, errs := flag(call, "force"), []conversationInviteFailureWire{}
+	refused := func(id, why string) error {
+		if !force {
+			return slackapi.Refuse(why)
+		}
+		errs = append(errs, conversationInviteFailureWire{User: id, Error: why})
+		return nil
+	}
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if id == me.user.ID {
+			if err := refused(id, "cant_invite_self"); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		person, why, err := w.invitee(ctx, me, channel, id)
+		if err != nil {
+			return nil, err
+		} else if why != "" {
+			if err := refused(id, why); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if why, err := guestAdded(ctx, me, admin, channel, person); err != nil {
+			return nil, err
+		} else if why != "" {
+			if err := refused(id, why); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		people = append(people, person)
+	}
+	if len(people) == 0 {
+		if len(errs) > 0 {
+			failures := []map[string]any{}
+			for _, one := range errs {
+				failures = append(failures, slackapi.Answer(one))
+			}
+			return nil, &slackapi.Error{Code: errs[0].Error, Errors: failures}
+		}
+		return nil, slackapi.Refuse("no_user")
+	}
+	if channel, err = w.addPeople(ctx, me, channel, people); err != nil {
+		return nil, err
+	}
+	return slackapi.Answer(conversationsInviteAnswer{Channel: conversationObject(me, channel, nil), Errors: errs}), nil
+}
+
+// invitee is whom a call names to add to a channel, as the workspaces the
+// channel is in know them; one of the organization in none of them can't see
+// it and isn't added, as Slack's Grid has it (invitee_cant_see_channel; the
+// store keeps every other way in to the same, channel_places.go).
+func (w *web) invitee(ctx context.Context, me caller, channel store.Channel, id string) (store.Person, string, error) {
+	var found store.Person
+	for _, place := range w.channelPlaces(ctx, me, channel) {
+		person, err := me.data.PersonByID(ctx, store.Workspace{ID: place, Org: me.workspace.Org}, id)
+		if errors.Is(err, store.ErrNotFound) {
+			return person, "user_not_found", nil
+		} else if err != nil {
+			return person, "", err
+		}
+		if person.Here() && !person.Deactivated {
+			return person, "", nil
+		}
+		found = person
+	}
+	if found.Kind == "person" {
+		if role, err := me.data.OrgRole(ctx, me.workspace.Org, found.PK); err != nil {
+			return found, "", err
+		} else if role != "" {
+			return found, "invitee_cant_see_channel", nil
+		}
+	}
+	return found, "user_not_found", nil
+}
+
+// addPeople puts those of the people who aren't in a channel into it, each
+// with a join line naming the caller, and answers the channel as it is then.
+func (w *web) addPeople(ctx context.Context, me caller, channel store.Channel, people []store.Person) (store.Channel, error) {
+	inviter, _ := json.Marshal(map[string]string{"inviter": me.user.ID})
+	now := w.now()
+	joined := map[string]int64{}
+	shown, err := joinLinesShown(ctx, me.data, me.workspace.ID)
+	if err != nil {
+		return channel, err
+	}
+	// A channel another server keeps lets them in there first, and says so
+	// in the channel itself.
+	host, elsewhere := w.hostElsewhere(ctx, me.data, channel)
+	if elsewhere {
+		if err := w.joinElsewhere(ctx, me, host, channel, people); err != nil {
+			return channel, err
+		}
+	}
+	err = me.data.Write(ctx, func(writer *store.Writer) error {
+		for _, person := range people {
+			member, err := writer.IsMember(channel.PK, person.PK)
+			if err != nil {
+				return err
+			}
+			if member {
+				continue
+			}
+			if err := writer.Join(channel.PK, person.PK, now); err != nil {
+				return restrictedRefusal(err)
+			}
+			if said, err := writer.JoinLineSaid(channel.PK, true, shown); err != nil {
+				return err
+			} else if !said || elsewhere {
+				// In, with no line: 0 for its line's time.
+				joined[person.ID] = 0
+				continue
+			}
+			line := store.Message{Conversation: channel.PK, User: person.PK, Subtype: "channel_join", At: now}
+			if person.PK != me.user.PK {
+				line.Metadata = string(inviter)
+			}
+			ts, err := writer.Post(line)
+			if err != nil {
+				return err
+			}
+			if err := writer.ReadUpTo([]store.ReadPosition{{Conversation: channel.PK, User: person.PK, TS: ts}}); err != nil {
+				return err
+			}
+			joined[person.ID] = ts
+		}
+		return nil
+	})
+	if err != nil || len(joined) == 0 {
+		return channel, err
+	}
+	if channel, err = me.data.ChannelByPK(ctx, me.user.PK, channel.PK); err != nil {
+		return channel, err
+	}
+	for _, person := range people {
+		w.canvases.recheckPerson(person.PK)
+	}
+	for id, ts := range joined {
+		if ts > 0 {
+			message := joinMessage(id, ts)
+			if id != me.user.ID {
+				message["inviter"] = me.user.ID
+			}
+			w.sendMessage(ctx, me, channel, message)
+		}
+		if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
+			event := realtime.Event{"type": "member_joined_channel", "user": id, "channel": channel.ID, "channel_type": memberChannelType(channel.Kind), "team": me.workspace.ID}
+			if id != me.user.ID {
+				event["inviter"] = me.user.ID
+			}
+			w.live.Send(accounts, event)
+		}
+		w.personJoined(ctx, me, id, channel)
+	}
+	return channel, nil
+}
+
+// setDefaultChannels is Slack's admin.teams.settings.setDefaultChannels: a
+// workspace's owner or admin names the channels every new member comes into,
+// beside its general channel — those, and no others.
+func (w *web) setDefaultChannels(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
+	if err != nil {
+		return nil, err
+	}
+	if self.Role != "primary_owner" && self.Role != "owner" && self.Role != "admin" {
+		return nil, slackapi.Refuse("not_an_admin")
+	}
+	if team := arg(call, "team_id"); team != "" && team != me.workspace.ID {
+		return nil, slackapi.Refuse("team_not_found")
+	}
+	var channels []store.Channel
+	for _, id := range strings.Split(arg(call, "channel_ids"), ",") {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, id)
+		if errors.Is(err, store.ErrNotFound) || (err == nil && channel.Kind != "public") {
+			return nil, slackapi.Refuse("channel_not_found")
+		}
+		if err != nil {
+			return nil, err
+		}
+		channels = append(channels, channel)
+	}
+	pks := make([]int64, 0, len(channels))
+	for _, channel := range channels {
+		pks = append(pks, channel.PK)
+	}
+	err = me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetDefaultChannels(me.workspace.ID, pks) })
+	if err != nil {
+		return nil, err
+	}
+	return slackapi.Result{}, nil
+}
+
+// memberChannelType is a channel's kind as Slack's member_joined_channel and
+// member_left_channel say it: a letter, C for a public channel, G for a
+// private one.
+func memberChannelType(kind string) string {
+	return map[string]string{"public": "C", "private": "G"}[kind]
+}

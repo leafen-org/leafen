@@ -102,6 +102,10 @@
   "errors": {
     "notAllowed": "Nu poți face această modificare în discuție.",
     "changed": "Discuția s-a modificat între timp. Încearcă din nou.",
+    "gone": "Acest comentariu sau această discuție au fost șterse între timp în altă parte.",
+    "replyKeptInPageField": "Această discuție a fost ștearsă între timp în altă parte, așa că răspunsul pe care îl scriai a fost mutat în câmpul „Adaugă un comentariu” al paginii.",
+    "resolvedMeanwhile": "Această discuție a fost deja rezolvată între timp în altă parte.",
+    "reopenedMeanwhile": "Această discuție a fost deja redeschisă între timp în altă parte.",
     "failed": "Nu s-a putut modifica discuția. Încearcă din nou.",
     "suggestFailed": "Nu s-a putut trimite sugestia. Încearcă din nou.",
     "loadFailed": "Nu s-au putut încărca comentariile. Încearcă din nou."

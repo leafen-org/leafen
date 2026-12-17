@@ -45,7 +45,7 @@
     "send_email": "ارسال ایمیل",
     "send_webhook": "ارسال وب‌هوک",
     "send_slack": "ارسال اعلان Slack به…",
-    "run_app_action": "اجرای یک اقدام برنامه"
+    "run_app_action": "اجرای اقدام افزونه"
   },
   "actionHeadings": {
     "open": "باز کردن {{target}}",
@@ -150,7 +150,7 @@
     "send_email": "ارسال ایمیل",
     "send_webhook": "ارسال وب‌هوک",
     "send_slack": "ارسال پیام Slack",
-    "run_app_action": "اجرای اقدام برنامه",
+    "run_app_action": "اجرای اقدام افزونه",
     "editThisPage": "ویرایش این صفحه",
     "archivePages": "بایگانی صفحه‌ها",
     "setPageIcon": "ویرایش آیکون صفحه"
@@ -165,6 +165,10 @@
     "webhooks_off": "وبهوک‌های خودکارسازی در تنظیمات این فضای کاری خاموش شده‌اند. آن‌ها را روشن کنید و سپس این را دوباره روشن کنید.",
     "email_off": "این سرور هنوز ایمیل نمی‌فرستد. مدیر سیستم، ایمیل آن را در مدیریت سرور ← ارسال ایمیل تنظیم می‌کند، یا مرحلهٔ ایمیل را حذف کنید؛ سپس این را دوباره روشن کنید.",
     "unknown": "پس از یک خطا متوقف شد. آن را باز کنید تا بررسی کنید و سپس دوباره روشنش کنید."
+  },
+  "automationPausedReasonAt": {
+    "action": "اکشن {{number}} نمی‌تواند اجرا شود. آن را اصلاح کنید، سپس اتوماسیون را دوباره روشن کنید.",
+    "delivery": "اعلان، ایمیل یا وب‌هوک اکشن {{number}} پس از چند بار تلاش ارسال نشد. مقصد آن را بررسی کنید، سپس اتوماسیون را دوباره روشن کنید."
   },
   "automationSaveFailed": "خودکارسازی ذخیره نشد",
   "automationTrigger": "محرک",
@@ -915,9 +919,9 @@
   "recipientMe": "من",
   "removeRecipient": "حذف {{name}}",
   "recipientsClear": "حذف همه",
-  "appForAction": "برنامه برای اقدام {{number}}",
-  "appActionForAction": "اقدام برنامه برای اقدام {{number}}",
-  "chooseApp": "انتخاب برنامه",
+  "appForAction": "افزونه برای اقدام {{number}}",
+  "appActionForAction": "اقدام افزونه برای اقدام {{number}}",
+  "chooseApp": "انتخاب افزونه",
   "appActionExternal": "این اقدام می‌تواند بر چیزهایی خارج از Leafen اثر بگذارد، مانند ارسال ایمیل.",
   "noCardPreview": "هیچ‌کدام",
   "clearSelection": "پاک کردن انتخاب",
@@ -1173,7 +1177,7 @@
     "open_url": "باز کردن URL",
     "send_slack": "ارسال اعلان Slack به…",
     "define_variables": "تعریف متغیرها",
-    "run_app_action": "اجرای اقدام برنامه"
+    "run_app_action": "اجرای اقدام افزونه"
   },
   "editPropertySentence": "تنظیم {{property}} روی {{value}}",
   "editPropertyClearSentence": "پاک کردن {{property}}",

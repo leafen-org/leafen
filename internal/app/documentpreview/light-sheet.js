@@ -1,5 +1,8 @@
 // The light view of a sheet (light.js showLight): an Excel or CSV file drawn as a sheet.
 import { script } from "./light.js";
+import { bookLooks, dressCell, markFormats, partText, placeWords } from "./light-looks.js";
+import { digitWidth, sheetFormats, sheetParts } from "./light-sheet-book.js";
+import { namesOf, rangeOf, rowsOf, sortedSheet } from "./light-sheet-tools.js";
 
 // A sheet reaches as far as Excel's, every row drawn; its rows and columns are drawn
 // as the grid's view comes to them.
@@ -9,10 +12,15 @@ const SHEET_COLUMNS = 16384;
 // A sheet drawn: a 40px formula bar — the
 // chosen cell's name in an 80px box, an italic "fx" and the cell's formula or value —, over a grid to the window's
 // edges past the used cells (letters and numbers on the page's color, white cells, the file's widths and heights,
-// from A1), the chosen cell outlined with its letter and number lit, and a 30px bar under it: ◀ ▶ for the sheet
-// before and after, the sheets, and a zoom of 10% steps around 100% on a slider (a CSV file's: its name, − 100% +).
+// from A1), the chosen cell outlined with its letter and number lit, and an Excel file's 30px bar under it: ◀ ▶ for
+// the sheet before and after, and the sheets. A CSV file, one sheet, has no bar. The sheet's zoom is the page's to
+// show (Leafen's preview window's head, the Office Editor's bar above the view), which sets it (zoomTo); an embed
+// stays at 100%.
 const NUMBERS_PX = 50;
-const ZOOM_MIN = 0.1;
+const LETTERS_PX = 22;
+// How long a turn of drawing the rows and columns past the view takes at most, in milliseconds (sheetGrid's drawAhead).
+const SLICE_MS = 6;
+const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 4;
 
 // A sheet's sizes as Excel counts them, in an embed and full screen alike: a column w wide in the file is
@@ -28,62 +36,23 @@ const charsWide = (n, digit) => Math.trunc((n * digit + 5) / digit * 256) / 256;
 const columnPixels = (width, digit) => Math.trunc((256 * width + Math.trunc(128 / digit)) / 256 * digit);
 const rowPixels = (points) => Math.round(points * 4 / 3);
 
-// digitWidth is the widest digit of a font from the file's styles, in whole pixels. Calibri's digits are
-// 1038/2048 of an em, as Carlito's, its stand-in; a face the computer lacks falls back to
-// them; another face is measured as this page draws it.
-function digitWidth(font) {
-  const px = (Number(font?.sz) || 11) * 4 / 3;
-  const face = String(font?.name || "Calibri").replace(/["\\]/g, "");
-  const calibri = Math.round(px * 1038 / 2048);
-  const context = /^calibri( light)?$/i.test(face) ? null : document.createElement("canvas").getContext("2d");
-  if (!context) return calibri;
-  const width = (fallback) => {
-    context.font = `${px}px "${face}", ${fallback}`;
-    return context.measureText("0123456789").width;
-  };
-  if (width("monospace") !== width("serif")) return calibri;
-  let widest = 0;
-  for (const digit of "0123456789") widest = Math.max(widest, context.measureText(digit).width);
-  return Math.round(widest) || calibri;
-}
-
-// sheetFormats reads each sheet's own default column width and row height (its sheetFormatPr), which SheetJS
-// doesn't keep, from the file's parts (read with bookFiles): the workbook names each sheet's part by relationship.
-function sheetFormats(book) {
-  const formats = new Map();
-  const workbook = String(book.Directory?.workbooks?.[0] || "xl/workbook.xml").replace(/^\//, "");
-  const folder = workbook.slice(0, workbook.lastIndexOf("/") + 1);
-  // Only a part's head is read: sheetFormatPr comes before the sheet's cells.
-  const text = (path, head = Infinity) => {
-    const content = book.files?.[path]?.content;
-    return content ? new TextDecoder().decode(Uint8Array.from(content.slice(0, head))) : "";
-  };
-  const value = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
-  const words = (raw = "") => raw.replace(/&(lt|gt|quot|apos|amp);/g, (_, entity) => ({ lt: "<", gt: ">", quot: "\"", apos: "'", amp: "&" })[entity]);
-  const targets = new Map();
-  for (const [tag] of text(`${folder}_rels/${workbook.slice(folder.length)}.rels`).matchAll(/<Relationship\b[^>]*>/g)) {
-    targets.set(value(tag, "Id"), value(tag, "Target"));
-  }
-  for (const [tag] of text(workbook).matchAll(/<sheet\b[^>]*>/g)) {
-    const target = targets.get(value(tag, "\\w+:id"));
-    if (!target) continue;
-    const format = text(target.startsWith("/") ? target.slice(1) : folder + target, 4096).match(/<sheetFormatPr\b[^>]*>/)?.[0] ?? "";
-    const number = (name, otherwise) => {
-      const said = Number(value(format, name) ?? NaN);
-      return Number.isFinite(said) && said >= 0 ? said : otherwise;
-    };
-    formats.set(words(value(tag, "name")), { columnWidth: number("defaultColWidth", null), rowPoints: number("defaultRowHeight", null) });
-  }
-  return formats;
-}
-
 export async function showXLSX(data, say, root, tabs, csvName = null) {
   await script("xlsx-0.20.3/xlsx.full.min.js");
   const XLSX = globalThis.XLSX;
   const book = readBook(XLSX, data, csvName !== null);
+  // Reading the file is one long piece of work and drawing the sheet another: a frame is shown between the two.
+  await afterFrame();
   const names = book ? book.SheetNames.filter((name, index) => !book.Workbook?.Sheets?.[index]?.Hidden) : [];
+  // The page reads the hidden sheets' names, in the workbook's order, from the root (a viewer's list of hidden
+  // sheets) once the workbook is read; a very hidden sheet, which a workbook's own list of hidden sheets leaves
+  // out, isn't among them.
+  root.dataset.hiddenSheets = JSON.stringify(book ? book.SheetNames.filter((name, index) => book.Workbook?.Sheets?.[index]?.Hidden === 1) : []);
   const digit = digitWidth(book && csvName === null ? book.Styles?.Fonts?.[0] : null);
-  const formats = book && csvName === null ? sheetFormats(book) : new Map();
+  const parts = book && csvName === null ? sheetParts(book) : new Map();
+  const formats = sheetFormats(book, parts);
+  // An Excel file's cells drawn in their formats (light-looks.js); a CSV file's in the sheet's own.
+  const looks = book && csvName === null ? bookLooks(book) : null;
+  const marked = new Set();
   const sizes = (name) => ({
     digit,
     columnWidth: formats.get(name)?.columnWidth ?? charsWide(DEFAULT_COLUMN_CHARS, digit),
@@ -99,7 +68,8 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
   const grid = Object.assign(document.createElement("div"), { className: "grid", tabIndex: 0 });
   root.replaceChildren(bar, grid);
 
-  tabs.hidden = false;
+  // A CSV file, one sheet, has no bar under it.
+  tabs.hidden = csvName !== null;
   tabs.removeAttribute("role");
   // ◀ ▶ move the row of sheets along when it is wider than the bar; they don't change the sheet.
   const step = (text, by) => {
@@ -113,48 +83,20 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
   const list = Object.assign(document.createElement("div"), { className: "tabs" });
   list.setAttribute("role", "tablist");
   const buttons = names.map((name) => {
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: csvName || name });
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: name });
     button.setAttribute("role", "tab");
     button.addEventListener("click", () => open(name));
     return button;
   });
   list.append(...buttons);
-  const zoomOut = Object.assign(document.createElement("button"), { type: "button", className: "zoomStep", textContent: "−" });
-  const zoomIn = Object.assign(document.createElement("button"), { type: "button", className: "zoomStep", textContent: "+" });
-  zoomOut.setAttribute("aria-label", say.zoomOut);
-  zoomIn.setAttribute("aria-label", say.zoomIn);
-  const slider = Object.assign(document.createElement("input"), { type: "range", min: "0", max: "100", step: "any", className: "zoomSlider" });
-  slider.setAttribute("aria-label", say.zoom);
-  const percent = Object.assign(document.createElement("span"), { className: "zoomPercent" });
-  const zoomBox = Object.assign(document.createElement("div"), { className: "sheetZoom" });
-  // A CSV file's bar names the file and zooms with − 100% +, with no sheets to move along or slider (an Excel
-  // file of one sheet keeps its tab and slider).
-  tabs.classList.toggle("csv", csvName !== null);
-  if (csvName !== null) {
-    const label = Object.assign(document.createElement("span"), { className: "sheetName", textContent: csvName });
-    zoomBox.append(zoomOut, percent, zoomIn);
-    tabs.replaceChildren(label, zoomBox);
-  } else {
-    zoomBox.append(zoomOut, slider, zoomIn, percent);
-    tabs.replaceChildren(before, after, list, zoomBox);
-  }
+  tabs.replaceChildren(...(csvName !== null ? [] : [before, after, list]));
 
   let view = null;
   let zoom = 1;
-  const setZoom = (value) => {
+  const zoomTo = (value) => {
     zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
-    slider.value = String(zoom <= 1 ? (zoom - ZOOM_MIN) / (1 - ZOOM_MIN) * 50 : 50 + (zoom - 1) / (ZOOM_MAX - 1) * 50);
-    percent.textContent = `${Math.round(zoom * 100)}%`;
-    zoomOut.disabled = zoom <= ZOOM_MIN;
-    zoomIn.disabled = zoom >= ZOOM_MAX;
     view?.zoom(zoom);
   };
-  zoomOut.addEventListener("click", () => setZoom(Math.round(zoom * 10 - 1) / 10));
-  zoomIn.addEventListener("click", () => setZoom(Math.round(zoom * 10 + 1) / 10));
-  slider.addEventListener("input", () => {
-    const at = Number(slider.value);
-    setZoom(at <= 50 ? ZOOM_MIN + at / 50 * (1 - ZOOM_MIN) : 1 + (at - 50) / 50 * (ZOOM_MAX - 1));
-  });
   const choose = (place) => {
     cellName.value = place ? XLSX.utils.encode_cell(place) : "";
     cellValue.value = place?.formula ?? place?.text ?? "";
@@ -165,15 +107,60 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
     if (!name) return;
     buttons.forEach((button, index) => button.setAttribute("aria-selected", String(names[index] === name)));
     view?.stop();
-    view = sheetGrid(XLSX, book.Sheets[name], say, grid, choose, sizes(name));
+    // Each cell's format is read from its sheet's part the first time the sheet is drawn.
+    if (looks && !marked.has(name) && book.Sheets[name]?.["!data"]) {
+      marked.add(name);
+      markFormats(XLSX, book.Sheets[name]["!data"], partText(book, parts.get(name) ?? ""));
+    }
+    shown = name;
+    view = sheetGrid(XLSX, sorted.get(name) ?? book.Sheets[name], say, grid, choose, sizes(name), looks);
+    // What a page asks of the sheet shown: the sheet is drawn only as far as it was scrolled, so the page looks in
+    // what it holds (find, and holds: whether any cell has words), and has a cell drawn to show it (reach).
+    root.sheetRead = { find: view.find, cell: view.cell, reach: view.reach, holds: view.holds, drawUsed: view.drawUsed, chosen: view.chosen };
     view.zoom(zoom);
     choose(null);
     grid.scrollTo(0, 0);
   };
-  setZoom(1);
-  // A workbook that can't be read keeps the sheet's frame, its bar and zoom with no sheets, round its notice.
+  // What one who reads does to the workbook on their screen alone (light-sheet-tools.js): a sheet sorted by the
+  // chosen cell's column (false where it can't be), a named range gone to and chosen, its cells' values.
+  let shown = null;
+  const sorted = new Map();
+  const sheetShown = () => sorted.get(shown) ?? book?.Sheets[shown];
+  root.bookRead = {
+    names: () => namesOf(book), rows: () => rowsOf(XLSX, sheetShown()),
+    sort(c, descending) {
+      const [order, was] = [sortedSheet(XLSX, book?.Sheets[shown], c, descending), view.chosen()];
+      if (!order) return false;
+      sorted.set(shown, order);
+      open(shown);
+      // The cell chosen stays chosen, as the original keeps the selection where it was.
+      if (was) view.choose(was.r, was.c);
+      return true;
+    },
+    go(ref) {
+      const range = rangeOf(XLSX, ref);
+      if (!range || !names.includes(range.sheet)) return false;
+      if (range.sheet !== shown) open(range.sheet);
+      view.reach(range.to.r, range.to.c);
+      return Boolean(view.choose(range.from.r, range.from.c, range.to));
+    },
+  };
+  // A workbook that can't be read keeps the sheet's frame and its bar with no sheets, round its notice.
   if (!book) showUnreadable(grid, say);
   open(names[0]);
+  return { zoomTo };
+}
+
+// afterFrame settles in a task of its own once the next frame is shown, or after a tenth of a second where none is
+// (a page out of sight draws no frames).
+function afterFrame() {
+  return new Promise((done) => {
+    const late = setTimeout(done, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(late);
+      setTimeout(done);
+    });
+  });
 }
 
 // readBook reads an Excel or CSV file with SheetJS, or null when it can't be read as one. An Excel file must be a
@@ -203,12 +190,13 @@ function showUnreadable(grid, say) {
   grid.classList.add("unreadable");
 }
 
-// sheetGrid draws one sheet into grid from A1 at its sizes, adds empty rows and columns as the grid's view needs
-// them, and keeps the chosen cell; it tells choose the chosen cell's place and what the formula bar says for it.
-function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
+// sheetGrid draws one sheet into grid from A1 at its sizes, its cells in their formats (looks, an Excel file's),
+// adds empty rows and columns as the grid's view needs them, and keeps the chosen cell; it tells choose the chosen
+// cell's place and what the formula bar says for it.
+function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks) {
   if (!ws) {
     showUnreadable(grid, say);
-    return { zoom() {}, stop() {} };
+    return { zoom() {}, stop() {}, find: () => [], cell: () => null, reach: () => null, holds: () => false, drawUsed: async () => {}, chosen: () => null, choose: () => null };
   }
   grid.classList.remove("unreadable");
   const range = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]) : { e: { r: -1, c: -1 } };
@@ -235,12 +223,35 @@ function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
   const cells = new Map();
   let rowCount = 0;
   let columnCount = 0;
-  // The table as wide as its columns, so each keeps its width whatever is in it.
+  // The table as wide as its columns, so each keeps its width whatever is in it; and as tall as its letters' row
+  // and the rows drawn.
   let tableWidth = NUMBERS_PX;
+  let tableHeight = LETTERS_PX;
   let zoom = 1;
 
   const columnPx = columnPixels(sizes.columnWidth, sizes.digit);
   const rowPx = rowPixels(sizes.rowPoints);
+  // A cell's format, by the place its part names (markFormats), the first for one that names none; none for a
+  // cell the sheet doesn't have.
+  const lookOf = (r, c) => (looks && r >= 0 && c >= 0 && data[r]?.[c] ? looks.looks[data[r][c].xf ?? 0] ?? null : null);
+  // The sheet's letters are those of its first format, which a cell's own stand over.
+  const basePoints = looks?.base?.font.size ?? 11;
+  if (looks?.base) Object.assign(table.style, looks.base.font.css);
+  // A row the file gives no height of its own is as tall as its largest words stand in their cells (their line
+  // 1.2 high and the 2px under it), or the sheet's rows' height where that is more.
+  const grown = new Map();
+  const wordsHeight = (r) => {
+    if (!grown.has(r)) {
+      let tallest = 0;
+      for (const [c, value] of (data[r] ?? []).entries()) {
+        if (!value || value.t === "z") continue;
+        const points = lookOf(r, c)?.font.size ?? basePoints;
+        tallest = Math.max(tallest, Math.round(points * 4 / 3 * 1.2 + 2));
+      }
+      grown.set(r, tallest);
+    }
+    return grown.get(r);
+  };
   const columnWidth = (c) => {
     const column = ws["!cols"]?.[c];
     if (column?.hidden) return 0;
@@ -248,11 +259,12 @@ function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
   };
   const rowHeight = (r) => {
     const row = ws["!rows"]?.[r];
-    return row?.hidden ? 0 : row?.hpt == null ? rowPx : rowPixels(row.hpt);
+    return row?.hidden ? 0 : row?.hpt == null ? Math.max(rowPx, looks ? wordsHeight(r) : 0) : rowPixels(row.hpt);
   };
+  // A cell with a formula holds something even where the file keeps no value of it.
   const empty = (r, c) => {
     const value = data[r]?.[c];
-    return !covered.has(`${r},${c}`) && !spans.has(`${r},${c}`) && (!value || value.t === "z");
+    return !covered.has(`${r},${c}`) && !spans.has(`${r},${c}`) && (!value || (value.t === "z" && !value.f));
   };
   // A cell's words sit at its foot and are cut at its edges, so a row keeps its height and a column its width; a
   // number too wide shows its end. Words run on over the empty cells after theirs, up to the next cell with
@@ -262,21 +274,34 @@ function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
     const value = data[r]?.[c];
     const span = spans.get(`${r},${c}`);
     if (span) [td.rowSpan, td.colSpan] = span;
+    const look = lookOf(r, c);
+    if (looks) dressCell(td, look, lookOf(r, c - 1), lookOf(r - 1, c));
+    let tall = 0;
+    for (let i = 0; i < (span?.[0] ?? 1); i += 1) tall += rowHeight(r + i);
+    // Its own letters, where its format's aren't the sheet's.
+    if (look && look !== looks.base && ((value && value.t !== "z") || value?.f)) Object.assign(td.style, look.font.css);
+    // A formula cell keeps its formula, which the view of formulas (the root's show-formulas, light.css) shows in
+    // its place, cut at the same height as its words.
+    if (value?.f) {
+      td.dataset.formula = `=${value.f}`;
+      td.style.setProperty("--formula-room", `calc(${tall}px - var(--grid-line))`);
+    }
     if (value && value.t !== "z") {
       const words = Object.assign(document.createElement("span"), { textContent: value.w ?? (value.v == null ? "" : String(value.v)) });
       td.dataset.t = value.t;
       td.append(words);
-      let tall = 0;
-      for (let i = 0; i < (span?.[0] ?? 1); i += 1) tall += rowHeight(r + i);
       words.style.maxHeight = `calc(${tall}px - var(--grid-line))`;
+      // Words placed in their cell or wrapped in it stay in it.
+      const stays = look && (look.wrap || (look.horizontal && look.horizontal !== "left" && look.horizontal !== "general"));
       let room = 0;
-      for (let next = c + 1; value.t === "s" && !span && words.textContent && next < SHEET_COLUMNS && empty(r, next) && room < 4096; next += 1) {
+      for (let next = c + 1; value.t === "s" && !span && !stays && words.textContent && next < SHEET_COLUMNS && empty(r, next) && room < 4096; next += 1) {
         room += columnWidth(next);
       }
       if (room) {
         words.style.maxWidth = `${columnWidth(c) - 3 + room}px`;
         td.classList.add("spill");
       }
+      if (look) placeWords(words, look);
     }
     td.dataset.r = String(r);
     td.dataset.c = String(c);
@@ -302,28 +327,71 @@ function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
       const r = rowCount;
       const row = body.insertRow();
       row.style.height = `${rowHeight(r)}px`;
+      tableHeight += rowHeight(r);
       const number = document.createElement("th");
       number.textContent = String(r + 1);
       row.append(number);
       for (let c = 0; c < columnCount; c += 1) if (!covered.has(`${r},${c}`)) row.append(cell(r, c));
     }
   };
-  // Two views' worth of rows and columns past what is in view, drawn again as it scrolls toward them.
-  const fill = () => {
-    const wantColumns = Math.ceil((grid.scrollLeft + grid.clientWidth * 2) / zoom / Math.max(columnPx, 8));
-    const wantRows = Math.ceil((grid.scrollTop + grid.clientHeight * 2) / zoom / Math.max(rowPx, 8));
-    if (wantColumns > columnCount) addColumns(Math.min(SHEET_COLUMNS, wantColumns + 8));
-    if (wantRows > rowCount) addRows(Math.min(SHEET_ROWS, wantRows + 100));
+  // drawIn draws at once the columns and rows that reach `wide` and `tall` pixels from the sheet's start, at most as
+  // many as would at the sheet's own width and height (a hidden one is none wide).
+  const drawIn = (wide, tall) => {
+    const more = (drawn, count, far, size, most) => count < most && drawn < far && count < Math.ceil(far / Math.max(size, 8));
+    for (;;) {
+      if (more(tableWidth, columnCount, wide, columnPx, SHEET_COLUMNS)) addColumns(columnCount + 1);
+      else if (more(tableHeight, rowCount, tall, rowPx, SHEET_ROWS)) addRows(rowCount + 1);
+      else return;
+    }
   };
+  // Past what is in view a sheet is drawn as far as a view's worth more each way and a hundred rows and eight
+  // columns past that, again each time it is scrolled beyond them: a few columns and rows at a time, each turn after
+  // a frame is shown, so a sheet comes up in one short frame and a press never waits behind a long one. A sheet no
+  // longer shown (another sheet, or another file in its place) stops being drawn.
+  let aheadColumns = 0;
+  let aheadRows = 0;
+  let later = false;
+  let stopped = false;
+  const drawAhead = (slice = SLICE_MS) => {
+    const until = performance.now() + slice;
+    while ((columnCount < aheadColumns || rowCount < aheadRows) && performance.now() < until) {
+      if (columnCount < aheadColumns) addColumns(columnCount + 1);
+      else addRows(rowCount + 1);
+    }
+    return columnCount >= aheadColumns && rowCount >= aheadRows;
+  };
+  const drawLater = () => {
+    if (later || stopped) return;
+    later = true;
+    afterFrame().then(() => {
+      later = false;
+      if (!stopped && table.isConnected && !drawAhead()) drawLater();
+    });
+  };
+  // What is in view is drawn at once, and what scrolling brings near as far as half a view past it.
+  const fill = (views = 1) => {
+    const [left, top, width, height] = [grid.scrollLeft, grid.scrollTop, grid.clientWidth, grid.clientHeight];
+    drawIn((left + width * views) / zoom, (top + height * views) / zoom);
+    const wantColumns = Math.ceil((left + width * 2) / zoom / Math.max(columnPx, 8));
+    const wantRows = Math.ceil((top + height * 2) / zoom / Math.max(rowPx, 8));
+    if (wantColumns > Math.max(aheadColumns, columnCount)) aheadColumns = Math.min(SHEET_COLUMNS, wantColumns + 8);
+    if (wantRows > Math.max(aheadRows, rowCount)) aheadRows = Math.min(SHEET_ROWS, wantRows + 100);
+    if (columnCount < aheadColumns || rowCount < aheadRows) drawLater();
+  };
+  const onScroll = () => fill(1.5);
+  const onResize = () => fill();
   grid.replaceChildren(table);
   fill();
 
   let chosen = null;
   const lit = [];
+  // The cells of a range chosen whole (a named range gone to), lit until another cell is chosen.
+  const ranged = [];
   const choosePlace = (r, c) => {
     const key = covered.get(`${r},${c}`) ?? `${r},${c}`;
     const td = cells.get(key);
     if (!td) return;
+    ranged.splice(0).forEach((cell) => cell.classList.remove("in-range"));
     chosen?.classList.remove("chosen");
     lit.splice(0).forEach((th) => th.classList.remove("lit"));
     chosen = td;
@@ -357,16 +425,58 @@ function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
     }
     choosePlace(r, c);
   };
-  const resize = new ResizeObserver(fill);
+  // The cells whose words hold the ones looked for, whatever their letters' case, a row after another: where each is
+  // and what it says. A hidden row's or column's aren't among them, nor one under a merged cell.
+  const find = (wanted) => {
+    const words = wanted.toLowerCase();
+    const found = [];
+    if (words) data.forEach((row, r) => {
+      if (!row || ws["!rows"]?.[r]?.hidden) return;
+      row.forEach((value, c) => {
+        if (!value || value.t === "z" || covered.has(`${r},${c}`) || ws["!cols"]?.[c]?.hidden) return;
+        const text = value.w ?? (value.v == null ? "" : String(value.v));
+        if (text.toLowerCase().includes(words)) found.push({ r, c, text });
+      });
+    });
+    return found;
+  };
+  const drawnCell = (r, c) => cells.get(`${r},${c}`) ?? null;
+  const chooseRange = (r, c, to) => {
+    choosePlace(r, c);
+    for (let row = r; to && row <= to.r; row += 1) for (let column = c; column <= to.c; column += 1) {
+      const cell = cells.get(`${row},${column}`);
+      if (cell) ranged.push(cell);
+    }
+    ranged.forEach((cell) => cell.classList.add("in-range"));
+    return chosen;
+  };
+  // A cell to be shown is drawn with a view's worth past it, so that it can be scrolled to wherever in the view.
+  const reach = (r, c) => {
+    addRows(Math.min(SHEET_ROWS, r + 1 + Math.ceil(grid.clientHeight / zoom / Math.max(rowPx, 8))));
+    addColumns(Math.min(SHEET_COLUMNS, c + 1 + Math.ceil(grid.clientWidth / zoom / Math.max(columnPx, 8))));
+    return drawnCell(r, c);
+  };
+  const resize = new ResizeObserver(onResize);
   resize.observe(grid);
-  grid.addEventListener("scroll", fill);
+  grid.addEventListener("scroll", onScroll);
   grid.addEventListener("click", onClick);
   grid.addEventListener("keydown", onKey);
   return {
     zoom(value) { zoom = value; table.style.zoom = String(value); fill(); },
+    chosen: () => (chosen ? { r: Number(chosen.dataset.r), c: Number(chosen.dataset.c) } : null),
+    choose: chooseRange,
+    find,
+    holds: () => data.some((row) => row?.some((value) => value && value.t !== "z")),
+    cell: drawnCell,
+    reach,
+    // Every row and column the sheet uses drawn, as printing it on paper wants: in long turns, few frames between, as it is waited for.
+    async drawUsed() {
+      for (aheadRows = Math.max(aheadRows, allRows), aheadColumns = Math.max(aheadColumns, allColumns); !stopped && !drawAhead(SLICE_MS * 40);) await afterFrame();
+    },
     stop() {
+      stopped = true;
       resize.disconnect();
-      grid.removeEventListener("scroll", fill);
+      grid.removeEventListener("scroll", onScroll);
       grid.removeEventListener("click", onClick);
       grid.removeEventListener("keydown", onKey);
     },

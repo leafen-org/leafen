@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -56,10 +57,13 @@ type appPackageFile struct {
 	Size        int64
 	SHA256      string
 	ContentType string
-	// Data holds the file's bytes, or SpoolPath names the file on disk they
-	// were spooled to.
-	Data      []byte
-	SpoolPath string
+	// Data holds the file's bytes, SpoolPath names the file on disk they
+	// were spooled to, or Source holds the file under SourceName — a
+	// built-in app's, in the executable, which keeping reads from there.
+	Data       []byte
+	SpoolPath  string
+	Source     fs.FS
+	SourceName string
 }
 
 type appPackage struct {
@@ -183,9 +187,9 @@ func appPackageOf(files []appPackageFile, signature []byte, total int64) (appPac
 	sort.Slice(files, func(left, right int) bool { return files[left].Path < files[right].Path })
 
 	pkg := appPackage{Files: files, Size: total, Hash: appPackageHash(files)}
-	present := map[string]bool{}
+	present, sizes := map[string]bool{}, map[string]int64{}
 	for _, file := range files {
-		present[file.Path] = true
+		present[file.Path], sizes[file.Path] = true, file.Size
 		if file.Path == appManifestFile {
 			pkg.ManifestJSON = file.Data
 		}
@@ -203,6 +207,9 @@ func appPackageOf(files []appPackageFile, signature []byte, total int64) (appPac
 	}
 	if problems := appManifestProblems(pkg.Manifest, present); len(problems) > 0 {
 		return appPackage{}, appPackageFailure(errors.New(errorCodeAppManifestInvalid), problems...)
+	}
+	if err := appWorkerModuleFailure(pkg.Manifest, func(module string) (int64, error) { return sizes[module], nil }); err != nil {
+		return appPackage{}, err
 	}
 	contents := map[string][]byte{}
 	for _, file := range files {
@@ -254,6 +261,11 @@ func appPackagePath(entry *zip.File) (string, string) {
 		if strings.HasPrefix(name, folder) {
 			return name, ""
 		}
+	}
+	// An app on the app platform's package is the platform's to install, not a page plugin.
+	if name == "leafen-service-app.json" {
+		return "", "this is an app for the app platform, not a page plugin: install it in Server admin › Apps › Add app › ⋯ › Install from file, " +
+			"or have an agent connected to Leafen send it to platform-admin-install-app"
 	}
 	return "", fmt.Sprintf("%q isn't under ui/, workers/, data/, templates/ or site/", name)
 }

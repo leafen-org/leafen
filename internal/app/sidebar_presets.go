@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -57,7 +56,7 @@ var errSidebarPresetsRevisionConflict = errors.New(errorCodeSidebarPresetsRevisi
 func registerSidebarPresetRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+workspaceSidebarPresetsPath, readSidebarPresetsRoute)
 	event.Router.PUT(apiRoot+workspaceSidebarPresetsPath, saveSidebarPresetsRoute).
-		Bind(apis.BodyLimit(sidebarLayoutMaxBodyBytes))
+		Bind(requestBodyLimit(sidebarLayoutMaxBodyBytes))
 }
 
 func readSidebarPresetsRoute(event *core.RequestEvent) error {
@@ -92,7 +91,8 @@ func saveSidebarPresetsRoute(event *core.RequestEvent) error {
 	}
 	input := sidebarPresetsResponse{}
 	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil || !validSidebarPresets(input.Presets) {
-		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, "Check the sidebar presets.")
+		return apiError(event, http.StatusBadRequest, errorCodeSidebarLayoutInvalid, refusalMessage("Check the sidebar presets.",
+			firstNonempty(requestBodyProblem("list of presets", err), sidebarPresetsProblem(input.Presets))))
 	}
 	var saved []sidebarPresetWire
 	var revision int64
@@ -209,12 +209,12 @@ func validSidebarPresets(presets []sidebarPresetWire) bool {
 }
 
 // sidebarLayoutFromPresets is the layout a person starts with: the default
-// one — its sections and its shortcuts, a new page and the library — with
-// the sections and shortcuts of each of the workspace's default presets
-// after its own, in their order (completeSidebarLayout puts a tab's there).
+// one — its sections, and no shortcuts until the person adds some, so a new
+// list starts with Home and its sections alone — with the sections and
+// shortcuts of each of the workspace's default presets after its own, in
+// their order (completeSidebarLayout puts a tab's there).
 func sidebarLayoutFromPresets(presets []sidebarPresetWire) sidebarLayoutWire {
-	layout := sidebarLayoutWire{Sections: append([]sidebarLayoutSectionWire{}, sidebarSectionDefaults...),
-		Shortcuts: append([]sidebarLayoutShortcutWire{}, sidebarShortcutDefaults...), Tabs: []sidebarLayoutTabWire{}}
+	layout := sidebarLayoutWire{Sections: append([]sidebarLayoutSectionWire{}, sidebarSectionDefaults...), Tabs: []sidebarLayoutTabWire{}}
 	for _, preset := range presets {
 		if preset.Optional || len(layout.Tabs) >= sidebarTabsLimit {
 			continue

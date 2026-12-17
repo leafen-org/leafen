@@ -47,7 +47,7 @@ func (runner *databaseMutationDeletionRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "database deletion runner", runner.done, runner.run)
 }
 
 func (runner *databaseMutationDeletionRunner) Shutdown(ctx context.Context) error {
@@ -126,7 +126,9 @@ func (runner *databaseMutationDeletionRunner) advanceBurst(ctx context.Context) 
 		return -1, err
 	}
 	for _, job := range jobs {
-		if err := runner.persistence.advanceDatabaseMutationDeletion(ctx, job.ID); err != nil {
+		if err := guardedError(runner.app, "database deletion", func() error {
+			return runner.persistence.advanceDatabaseMutationDeletion(ctx, job.ID)
+		}); err != nil {
 			if ctx.Err() != nil {
 				return -1, ctx.Err()
 			}

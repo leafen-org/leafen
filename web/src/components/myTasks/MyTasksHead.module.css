@@ -40,7 +40,7 @@
   margin-top: -36px;
 }
 .cover {
-  margin-inline: calc(-1 * var(--page-gutter, 104px));
+  margin-inline: calc(-1 * var(--page-gutter, 104px)) calc(-1 * var(--page-gutter-end, var(--page-gutter, 104px)));
 }
 .cover + h1 {
   margin-top: 46.5px;

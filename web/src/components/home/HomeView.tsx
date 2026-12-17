@@ -75,7 +75,9 @@ export function HomeView({
               <button type="button" onClick={requestWorkspaceCreate}>
                 {t(creationRestricted ? "homeView:noWorkspaceJoin" : "sidebar:profiles.createOrJoinWorkspace")}</button>
             </> : <>
-              <h2>{t(noWorkspace === "none" ? "homeView:noWorkspaceTitle" : "homeView:noWorkspaceUnreadTitle")}</h2>
+              {/* One who may make a workspace — the server's owner after a reset, or anyone the server lets — is led
+                  to making one; one who may not waits for someone to share. */}
+              <h2>{t(noWorkspace === "none" ? creationRestricted ? "homeView:noWorkspaceTitle" : "homeView:noWorkspaceCreateTitle" : "homeView:noWorkspaceUnreadTitle")}</h2>
               <p>{t(noWorkspace === "none" ? creationRestricted ? "homeView:noWorkspaceBodyRestricted" : "homeView:noWorkspaceBody" : "homeView:noWorkspaceUnreadBody")}</p>
               {noWorkspace === "none" && !creationRestricted ? <button type="button" onClick={requestWorkspaceCreate}>
                 {t("sidebar:newWorkspace")}</button> : null}

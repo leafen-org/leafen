@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} बदल्नुहोस्",
     "loadFailed": "फाइल लोड हुन सकेन।",
     "downloadBlocked": "तपाईंको संस्थाले फाइल डाउनलोड अवरुद्ध गरेको छ।",
-    "downloadUnavailable": "डाउनलोड उपलब्ध छैन"
+    "downloadUnavailable": "डाउनलोड उपलब्ध छैन",
+    "saveCopyToDrive": "Drive मा प्रतिलिपि सुरक्षित गर्नुहोस्",
+    "savingCopyToDrive": "“{{name}}” को प्रतिलिपि My Drive मा सुरक्षित गर्दै…",
+    "savedCopyToDrive": "My Drive मा प्रतिलिपि सुरक्षित गरियो",
+    "openInDrive": "ड्राइभमा खोल्नुहोस्",
+    "copyToDriveFailed": "Drive मा प्रतिलिपि सुरक्षित गर्न सकिएन।",
+    "copyToDriveNoRoom": "तपाईंको ड्राइभमा पर्याप्त ठाउँ छैन, त्यसैले प्रतिलिपि सुरक्षित गरिएन।"
   },
   "childPage": {
     "iconFailed": "पृष्ठको आइकन परिवर्तन गर्न सकिएन",
@@ -607,12 +613,15 @@
     "phoneChoose": "फाइल छान्नुहोस्"
   },
   "appBlock": {
-    "mark": "एप",
-    "markNamed": "एप · {{app}}",
-    "markHint": "यो एपले आफ्नै फ्रेममा देखाउँछ; यसले यो पृष्ठको एपले पढ्न पाउने अंश मात्र देख्छ।",
+    "mark": "पृष्ठ प्लगइन",
+    "platformMark": "एप",
+    "markNamed": "पृष्ठ प्लगइन · {{app}}",
+    "platformMarkNamed": "एप · {{app}}",
+    "markHint": "यसलाई यो प्लगइनले आफ्नै फ्रेममा देखाउँछ; यसले यो पृष्ठको प्लगइनले पढ्न पाउने भाग मात्र देख्छ।",
+    "platformMarkHint": "यो एपले आफ्नै फ्रेममा देखाउँछ; यसले यो पृष्ठको एपले पढ्न पाउने अंश मात्र देख्छ।",
     "more": "थप",
-    "loading": "एप खोलिँदैछ…",
-    "signedOut": "प्रकाशित पृष्ठमा एप ब्लकहरू देखिँदैनन्।",
+    "loading": "ब्लक खोलिँदै छ…",
+    "signedOut": "यो ब्लक प्रकाशित पृष्ठमा देखिँदैन।",
     "openInLeafen": "Leafen मा खोल्नुहोस्"
   },
   "blockEmpty": {

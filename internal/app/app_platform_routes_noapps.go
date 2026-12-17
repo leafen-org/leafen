@@ -20,8 +20,8 @@ const appNoticeAdministratorTarget = "/server/providers"
 
 func registerAppPlatformRoutes(*core.ServeEvent) {}
 
-// There are no app frames in this build (local_owner.go).
-func originlessFrameRoute(string) bool { return false }
+// There are no app frames in this build (frame_routes.go).
+func appFrameRoutes() []string { return nil }
 
 func startAppPlatformUpkeep(core.App) func(context.Context) error {
 	return func(context.Context) error { return nil }

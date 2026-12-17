@@ -1,0 +1,527 @@
+/* The messenger's frame, laid out as Slack's: a 40px top bar, a 70px tab
+   rail, a sidebar and the view on a
+   rounded panel over the workspace theme's background. Dark theme first,
+   its colours as Slack's. */
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* Slack's scrollbars: a round gray thumb alone, wider under the pointer. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--m-clear);
+  border-radius: 999px;
+  background: var(--m-scroll) content-box;
+}
+::-webkit-scrollbar-corner {
+  background: none;
+}
+
+:root {
+  color-scheme: dark;
+}
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+body {
+  font: 15px/22.5px var(--m-font);
+  color: var(--m-text);
+  background:
+    radial-gradient(circle, var(--m-theme-glow) 20%, var(--m-clear) 80%),
+    conic-gradient(from 45deg, var(--m-theme-deep) 0%, var(--m-theme-glow) 25%, var(--m-theme-deep) 50%, var(--m-theme-glow) 75%, var(--m-theme-deep) 100%);
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+/* What is written or picked in reads in the messenger's own face, not the
+   browser's small one; a place that wants another box says so. */
+input,
+textarea,
+select {
+  color: inherit;
+  font: inherit;
+}
+select {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+
+.m-client {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  grid-template-rows: 40px minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+/* The server's standing (moved, paused, a standby) along the panel's bottom. */
+.m-server-band {
+  grid-column: 2;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 5px 5px 1px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  box-shadow: inset 0 0 0 1px var(--m-warning);
+  font-size: 14px;
+}
+
+/* Top bar */
+.m-top {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: 318px minmax(0, 623px) 1fr;
+  align-items: center;
+  color: var(--m-text-bright);
+}
+.m-top-history {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-right: 10px;
+  padding-left: 70px;
+}
+.m-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+}
+.m-icon-button:hover {
+  background: var(--m-hover-strong);
+}
+.m-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 5px 5px 5px 12px;
+  border-radius: 6px;
+  /* A ground and a veil over it, as Slack's search box has. */
+  background: linear-gradient(var(--m-search-over), var(--m-search-over)), var(--m-search);
+  color: var(--m-text-bright);
+  text-align: left;
+  box-sizing: border-box;
+}
+.m-search span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-top-end {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 8px;
+}
+
+/* Tab rail */
+.m-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  color: var(--m-text-bright);
+}
+.m-workspace-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font: 700 15px/36px var(--m-font);
+  text-align: center;
+  overflow: hidden;
+}
+.m-workspace-picture {
+  overflow: hidden;
+}
+.m-workspace-icon img,
+.m-workspace-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-rail-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 52px;
+  padding: 8px 0;
+  font: 700 11px/12px var(--m-font);
+  border-radius: 12px;
+}
+.m-rail-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.m-rail-tab:hover .m-rail-tab-icon,
+.m-rail-tab[aria-selected="true"] .m-rail-tab-icon {
+  background: var(--m-rail-icon);
+}
+.m-rail-end {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+}
+.m-rail-round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--m-hover-strong);
+}
+.m-me {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+/* The panel: sidebar and view */
+.m-panel {
+  display: grid;
+  grid-template-columns: var(--sidebar-width, 318px) minmax(0, 1fr);
+  margin: 1px 5px 5px 1px;
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.m-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--m-sidebar);
+  color: var(--m-sidebar-text);
+  min-height: 0;
+}
+.m-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px 9px 8px;
+}
+.m-workspace-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--m-text-bright);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-workspace-name:hover {
+  background: var(--m-sidebar-hover);
+}
+.m-sidebar-tools {
+  display: flex;
+  gap: 4px;
+  color: var(--m-text-bright);
+}
+.m-sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 12px;
+}
+.m-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 16px;
+  border-radius: 6px;
+  font: 400 15px/28px var(--m-font);
+  color: var(--m-sidebar-text);
+  text-align: left;
+  box-sizing: border-box;
+}
+.m-row:hover {
+  background: var(--m-sidebar-hover);
+}
+.m-row[aria-current="true"] {
+  background: var(--m-sidebar-selected);
+  color: var(--m-sidebar-picked);
+}
+.m-row.m-unread {
+  color: var(--m-text-bright);
+  font-weight: 900;
+}
+.m-row-name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-row-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  flex: none;
+}
+.m-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--m-badge);
+  color: var(--m-on-accent);
+  font: 700 12px/18px var(--m-font);
+  text-align: center;
+  box-sizing: border-box;
+}
+.m-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  margin-top: 12px;
+  font: 400 15px/28px var(--m-font);
+}
+.m-section-tools {
+  margin-left: auto;
+  display: none;
+  gap: 2px;
+}
+.m-section:hover .m-section-tools {
+  display: flex;
+}
+.m-sidebar-divider {
+  height: 1px;
+  margin: 8px 8px 0;
+  background: var(--m-line);
+}
+.m-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 4px;
+  background: var(--m-avatar);
+  color: var(--m-on-accent);
+  font-weight: 700;
+  /* Its letters keep to its middle, whatever the line it stands in. */
+  line-height: 1;
+  overflow: hidden;
+}
+
+/* View */
+.m-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--m-view);
+}
+.m-header {
+  display: flex;
+  align-items: center;
+  height: 49px;
+  padding: 0 12px 0 18px;
+  gap: 4px;
+  flex: none;
+}
+.m-title {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--m-text);
+  font: 900 18px/22.5px var(--m-font);
+  min-width: 0;
+}
+/* In a narrow place the name gives way, its buttons stay whole. */
+.m-title-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-title > :not(.m-title-name) {
+  flex: none;
+}
+.m-title > :not(svg) + .m-title-name {
+  margin-left: 6px;
+}
+.m-title:hover {
+  background: var(--m-hover-faint);
+}
+.m-header-end {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-icon);
+}
+.m-members {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.m-huddle {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  height: 28px;
+}
+.m-huddle > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  font: 700 13px var(--m-font);
+}
+/* A conversation's list with what lies over it. */
+.m-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* What came below while the reader is further up: Slack's blue pill. */
+.m-new-below {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  border-radius: 24px;
+  background: var(--m-link);
+  color: var(--m-on-accent);
+  box-shadow: 0 1px 3px var(--m-shadow);
+}
+.m-new-below > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 4px 0 14px;
+  color: inherit;
+  font: 700 13px var(--m-font);
+}
+.m-new-below > button:last-child {
+  padding: 0 12px 0 8px;
+}
+
+.m-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.m-messages-end {
+  margin-top: auto;
+}
+.m-welcome {
+  padding: 24px 20px 8px;
+}
+.m-welcome h2 {
+  margin: 0 0 4px;
+  color: var(--m-text-bright);
+  font: 900 22px/1.3 var(--m-font);
+}
+.m-day {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+.m-day::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--m-line);
+}
+.m-day > .m-menu-holder > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 24px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 700 13px/27px var(--m-font);
+}
+.m-message {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 8px;
+  padding: 8px 20px;
+}
+.m-message:hover {
+  background: var(--m-message-hover);
+}
+.m-message .m-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.m-sender {
+  color: var(--m-text-bright);
+  font: 900 15px/22.5px var(--m-font);
+}
+.m-time {
+  margin-left: 8px;
+  color: var(--m-text-dim);
+  font: 400 12px/18px var(--m-font);
+}
+.m-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.m-empty {
+  margin: auto;
+  color: var(--m-text-dim);
+}
+/* 환경설정 › 탐색 "아이콘만": the rail's tabs smaller, their words and counts gone. */
+.m-rail-icons-only .m-rail-tab {
+  padding: 4px 0;
+}
+.m-rail-icons-only .m-rail-tab > span:last-child:not(.m-rail-tab-icon) {
+  display: none;
+}

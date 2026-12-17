@@ -6,17 +6,19 @@ import { api } from "@/api";
 import type { DatabasePropertyConversion } from "@/databasePropertyConversionWire.generated";
 import { graphViewUpdates, type ContentGraph, type GraphOperation, type GraphProperty, type GraphView } from "@/contentGraph";
 import { viewsShownAgain, viewsShownBy } from "@/lib/viewShownFallback";
-import { graphViewStepCommand, graphViewStepOf, graphViewStepPages } from "@/lib/graphViewSteps";
+import { changingHere } from "@/lib/rowsChangedHere";
+import { graphViewStepCommand, graphViewStepDeletes, graphViewStepOf, graphViewStepPages } from "@/lib/graphViewSteps";
 import { propertiesChangedAlongside, propertiesMadeAsSteps, putPropertiesBack, type PropertiesChangedAlongside } from "@/lib/graphPropertySteps";
 import type { GraphOperationChange } from "@/lib/nativeGraphAuthority";
 import { sayGraphChangeRefusal } from "@/lib/graphChangeRefusal";
-import { changesShowOtherSources, collectAuthenticatedContentGraph as collectGraph, collectContentGraphChanges, withChangedRows } from "@/lib/authenticatedContentGraph";
+import { changesReadWhole, collectAuthenticatedContentGraph as collectGraph, collectContentGraphChanges, withChangedRows, withSameItemsKept } from "@/lib/authenticatedContentGraph";
 import { createNativeContentGraphWriteCoordinator } from "@/lib/nativeContentGraphWriteCoordinator";
 import { sendRemadeWhenRefused } from "@/lib/blockChangeRemade";
 import { advanceGraphRevision, readBehindShown, readNotBehind } from "@/lib/graphRevision";
 import { keptDatabaseStartRefusal } from "@/lib/databaseStartRefusal";
+import { keepContentGraphChange } from "@/lib/contentGraphSend";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
-import { keptChangeRefusedMessage } from "@/lib/nativePageMutationFailure";
+import { keptChangeRefusalSink, keptChangeRefusedMessage } from "@/lib/nativePageMutationFailure";
 import type { ToastAction } from "@/lib/toastStackView";
 import type { Session } from "@/types";
 import { productLockRefusalReason } from "@/lib/productErrorPresentation";
@@ -354,15 +356,15 @@ export function useContentGraphWrites({
         }
       },
       keep: mutationOutbox ? (pageId, mutationId, operations, text, ahead) => (
-        mutationOutbox.keepGraph({ mutationId, operations, pageId, ...text }, ahead).catch(() => undefined)
+        keepContentGraphChange(mutationOutbox, pageId, mutationId, operations, text, ahead).catch(() => undefined)
       ) : undefined,
       // A change is kept in the outbox first and goes out after every older one, waiting there for a server out of
       // reach, on screen; refused for naming what the page doesn't hold, it is made again once (blockChangeRemade.ts).
       write: sendRemadeWhenRefused(session, (pageId) => scopeRef.current.pageId === pageId ? graphRef.current : null),
     });
-    // A kept change the server refused once it could be reached: say so (a lock's
-    // refusal with what it let go: useLockRefusedKeptNotice) and show what the server holds; one of
-    // a page not open is said too, as the outbox dropped it (2026-11-13: one whose page was gone stayed silent).
+    // A kept change the server refused once it could be reached: say so (a lock's refusal with what it let go:
+    // useLockRefusedKeptNotice; one a later change elsewhere overtook, until closed: keptChangeRefusalSink) and show
+    // what the server holds; one of a page not open is said too, as the outbox dropped it (2026-11-13: one whose page was gone stayed silent).
     const stopLane = mutationOutbox?.subscribeGraphLane((event) => {
       if (event.kind === "merged" && event.pageId === scopeRef.current.pageId) {
         void reread(event.pageId);
@@ -373,10 +375,10 @@ export function useContentGraphWrites({
       const start = event.settings ? null : keptDatabaseStartRefusal(event.pageId, event.written);
       if (start) setMessage(start, "error");
       if (event.pageId !== scopeRef.current.pageId) {
-        if (start === null) setMessage(keptChangeRefusedMessage(event.error), "error");
+        if (start === null) keptChangeRefusalSink(setMessage, event.error)(keptChangeRefusedMessage(event.error), "error");
         return;
       }
-      if (start === null && !productLockRefusalReason(event.error)) sayGraphChangeRefusal(setMessage, event.error, [], false, event.pageId);
+      if (start === null && !productLockRefusalReason(event.error)) sayGraphChangeRefusal(keptChangeRefusalSink(setMessage, event.error), event.error, [], false, event.pageId);
       void reread(event.pageId);
     });
     // After the server changes a page on its own, publish the page's complete graph so the editor shows what the server now holds,
@@ -389,7 +391,7 @@ export function useContentGraphWrites({
       )).catch(nothingWhileAway));
       if (!refreshed || !isCurrentPage(pageId, generation)) return null;
       // Copies drawn here that the server is still making stay (copiesOnTheirWay.ts).
-      setGraph(withCopiesOnTheirWay(refreshed.graph));
+      setGraph((current) => withSameItemsKept(current, withCopiesOnTheirWay(refreshed.graph)));
       graphRevision.current = refreshed.snapshotRevision;
       onAccess(refreshed.canEdit !== false, refreshed.canSuggest === true);
       return refreshed.graph;
@@ -408,9 +410,9 @@ export function useContentGraphWrites({
       ), "own").catch(nothingWhileAway);
       if (!read || !isCurrentPage(pageId, generation)) return false;
       if (readBehindShown(graphRevision, read.snapshotRevision)) return true;
-      // Databases it shows now whose rows it doesn't hold come with the whole graph.
-      if (read.changes && changesShowOtherSources(graphRef.current, read.changes)) return reread(pageId);
-      if (read.changes === null) setGraph(withCopiesOnTheirWay(read.graph));
+      // Databases it shows now whose rows it doesn't hold, or a block after one it doesn't hold, come with the whole graph.
+      if (read.changes && changesReadWhole(graphRef.current, read.changes)) return reread(pageId);
+      if (read.changes === null) setGraph((current) => withSameItemsKept(current, withCopiesOnTheirWay(read.graph)));
       else { const { changes } = read; setGraph((current) => withChangedRows(current, changes)); }
       graphRevision.current = read.snapshotRevision;
       onAccess(read.canEdit !== false, read.canSuggest === true);
@@ -447,7 +449,7 @@ export function useContentGraphWrites({
     // page's ⌘Z once taken (lib/graphViewSteps): its properties made are no
     // step of their own, and a change a program makes for them (a column
     // placed for a property just made) is sent with commit instead. One sent
-    // page by page is one step once its last run is taken (`change`).
+    // page by page is one step once its last run is taken (`change`). A view deleted is a step as it is sent.
     let viewStepsSent = 0;
     const commitViewStep = (pageId: string, operations: GraphOperation[], madeOn?: ContentGraph, change?: GraphOperationChange) => {
       const generation = scopeRef.current.generation;
@@ -459,12 +461,12 @@ export function useContentGraphWrites({
       const pages = step && graphViewStepPages(whole.graph, whole.pageId ?? pageId, whole.operations, step);
       if (!step || !pages || !isCurrentPage(pages.views, generation)) return written;
       viewStepsSent += 1;
-      const key = `view-step/${step.views.map(({ after }) => after.id).join(",")}/${viewStepsSent}`;
-      void written.then((saved) => {
+      const key = `view-step/${step.views.map(({ before, after }) => (after ?? before)?.id).join(",")}/${viewStepsSent}`;
+      void (graphViewStepDeletes(step) ? Promise.resolve(true) : written).then((saved) => {
         if (!saved || !isCurrentPage(pages.views, generation)) return;
         const { deleteProperties } = propertySteps(pages.views, generation);
         const taking = graphViewStepCommand(step, whole.operations, pages, {
-          graph: () => graphRef.current, setGraph,
+          graph: () => graphRef.current, setGraph: changingHere(setGraph),
           restoreProperty: (holder, id) => restoreDatabaseProperty(session, holder, id, true),
           commitViews: (writes) => coordinator.commit(pages.views, writes),
           deleteProperties: (ids, holder) => deleteProperties(ids, {}, holder),

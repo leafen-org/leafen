@@ -8,13 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerPublicContentRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/public-content", dispatchPublicContentRequest).
-		Bind(apis.BodyLimit(maxPublicContentRequestBytes))
+		Bind(requestBodyLimit(maxPublicContentRequestBytes))
 	event.Router.GET(apiRoot+"/page-login-wall/{pageId}", servePageLoginWall)
 	event.Router.GET(apiRoot+"/form-login-wall/{token}", serveFormLoginWall)
 }

@@ -13,6 +13,10 @@ func workspaceSearchScoreValid(score int64, bestMatch bool) bool {
 	return !bestMatch || score >= workspaceSearchTierExact && score <= workspaceSearchTierSomePath
 }
 
+// workspaceSearchCursorProblem is why a search's cursor or indexCursor isn't
+// one to go on from: it names the words, filters and sort it was given with.
+const workspaceSearchCursorProblem = "cursor and indexCursor are the last answer's, for the same search: leave them out to search from the start"
+
 func decodeWorkspaceSearchCursor(raw, principalID, workspaceID, queryHash string, bestMatch bool) (workspaceSearchCursor, error) {
 	cursor := workspaceSearchCursor{PrincipalID: principalID, WorkspaceID: workspaceID, QueryHash: queryHash}
 	if strings.TrimSpace(raw) == "" {

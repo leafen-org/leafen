@@ -56,11 +56,24 @@
       "no-such-request": "geen sulke versoek nie",
       "only-its-approver-decides-it": "net die goedkeurder besluit daaroor",
       "it-was-already-decided": "dit is reeds besluit"
-    }
+    },
+    "showMore": "Wys meer",
+    "seeDecided": "Sien besliste versoeke in die databasis “Goedkeuringsversoeke”"
   },
   "mail": {
     "title": "E-pos",
     "inbox": "Inkboks",
+    "folder": "Vouer",
+    "folders": {
+      "flagged": "Gester",
+      "important": "Belangrik",
+      "sent": "Gestuur",
+      "drafts": "Konsepte",
+      "all": "Alle e-pos",
+      "archive": "Argief",
+      "junk": "Spam",
+      "trash": "Asblik"
+    },
     "compose": "Nuwe boodskap",
     "refresh": "Verfris",
     "account": "Wissel rekening",
@@ -88,23 +101,28 @@
     "subject": "Onderwerp",
     "body": "Boodskap",
     "from": "Van",
+    "toWho": "Aan: {{names}}",
     "toLine": "Aan",
     "ccLine": "Cc",
     "noSubject": "(geen onderwerp)",
     "empty": "Jou inkassie is leeg.",
+    "emptyFolder": "Geen e-pos in hierdie vouer nie.",
     "pick": "Kies 'n boodskap om te lees.",
-    "tooLong": "Hierdie boodskap is meer as die {{limit}} KB wat hierdie app op een slag stuur. Verkort dit of stuur dit in dele.",
+    "tooLong": "Hierdie boodskap is meer as die {{limit}} KB wat hierdie inprop op een slag stuur. Maak dit korter of stuur dit in dele.",
     "nearlyLong": "Hierdie boodskap is {{kb}} KB, naby die {{limit}} KB wat hierdie app op een slag stuur.",
     "loading": "Laai tans…",
     "sent": "Gestuur.",
+    "notKept": "Geen kopie kon in jou Gestuur-vouer gehou word nie.",
     "sending": "Stuur tans…",
     "attachments": "Aanhegsels",
     "truncated": "Die boodskap is groot; net die begin daarvan word gewys.",
     "total_one": "Nuutste van {{count}}",
     "total_other": "Nuutste van {{count}}",
+    "unopenable_one": "{{count}} vouer kan nie hier oopgemaak word nie weens die naam daarvan — verander dit in jou e-posprogram om dit te sien",
+    "unopenable_other": "{{count}} vouers kan nie hier oopgemaak word nie weens hul name — verander hulle in jou e-posprogram om hulle te sien",
     "unread": "Ongelees",
     "attachment": "Het aanhangsels",
-    "off": "Jy kan koppel sodra ’n administrateur ‘Laat mense aan hierdie app hul rekeningbesonderhede gee’ in die app se instellings aanskakel.",
+    "off": "Jy kan koppel sodra ’n administrateur “Laat mense hul aanmeldgegewens aan hierdie inprop gee” in die inprop se instellings aanskakel.",
     "connectTitle": "Maatskappy-e-pos",
     "connectLead": "Tik jou rekening op die organisasie se e-posbediener in Leafen se venster in: Leafen bêre dit geënkripteer en gebruik dit net om jou e-pos te lees en te stuur. Hierdie app sien dit nooit.",
     "connect": "Koppel e-posrekening",
@@ -116,7 +134,8 @@
       "server": "Die e-posbediener het onverwags geantwoord. Probeer oor ’n oomblik weer.",
       "input": "Kontroleer die ontvangers en die onderwerp.",
       "recipients": "Die e-posbediener het nie ’n ontvanger aanvaar nie. Kontroleer die adresse, of stuur in dele as dit beperk hoeveel mense een boodskap bereik.",
-      "declined": "Nie gestuur nie."
+      "declined": "Nie gestuur nie.",
+      "folder": "Hierdie vouer kon nie oopgemaak word nie — dit is moontlik hernoem of verwyder. Die inkassie word eerder gewys."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "Alles in die kluis word vir goed uitgevee. Gebruik dit net as jy jou hoofwagwoord vergeet het.",
     "resetConfirm": "Vee uit",
     "keep": "Hou dit",
-    "footnote": "As Bitwarden se apps nie kan koppel nie, moet ‘Maak oop sonder om aan te meld’ aan wees in Bedieneradmin → Appkatalogus → Kluis se gebruik. ’n Bedieneradministrateur kan dit aanskakel.",
+    "footnote": "As Bitwarden se programme nie kan koppel nie, moet ‘Maak oop sonder om aan te meld’ aangeskakel wees in Serveradministrasie → Programme → Geïnstalleer → Kluis se gebruik. ’n Serveradministrateur kan dit aanskakel.",
     "loading": "Laai tans…",
     "noOrganization": "Die kluis word binne ’n organisasie gebruik; maak dit oop vanuit een van sy werkruimtes.",
     "shared": "Gedeelde kluise",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "daardie e-posadres het reeds ’n kluis hier; kies ’n ander een",
       "that-email-is-someone-else-s-in-leafen-use-your": "daardie e-posadres is iemand anders s’n in Leafen; gebruik jou eie",
       "you-have-no-vault-here": "jy het geen kluis hier nie",
-      "open-the-vault-app-in-an-organization": "open die Kluis-app in ’n organisasie",
+      "open-the-vault-app-in-an-organization": "Maak die Vault-inprop in ’n organisasie oop",
       "only-the-organization-s-owners-and-people-admins": "net die organisasie se eienaars en mense-administrateurs sien sy gedeelde kluise",
       "make-your-vault-from-your-bitwarden-app-first": "maak eers jou kluis in jou Bitwarden-app",
       "that-shared-vault-isn-t-here": "daardie gedeelde kluis is nie hier nie",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "te veel mense om te volg terwyl iemand wag; die geskeduleerde taak volg hulle",
       "the-organization-s-groups-couldn-t-be-read": "die organisasie se groepe kon nie gelees word nie",
       "the-groups-people-couldn-t-be-read": "die groepe se mense kon nie gelees word nie",
-      "the-app-s-people-couldn-t-be-read": "die app se mense kon nie gelees word nie"
+      "the-app-s-people-couldn-t-be-read": "Die inprop se mense kon nie gelees word nie."
     }
   },
   "web-clip": {
     "title": "Webknipsels",
     "lead": "Webblaaie wat jou knipper stuur, word as bladsye in jou eie Webknipsels-databasis bewaar. As jy dieselfde adres weer stuur, word ’n nuwe bladsy gemaak.",
     "connect": "Koppel ’n knipper",
-    "stepPassword": "Maak ’n wagwoord vir hierdie app onder “Appwagwoorde” op Leafen se Apps-bladsy.",
+    "stepPassword": "Skep ’n wagwoord vir hierdie inprop onder “Toepwagwoorde” op Leafen se bladsy vir bladsyinproppe.",
     "openApps": "Maak ’n appwagwoord",
     "stepAddress": "Voer dit as die knipper se webhook-adres in.",
     "stepHeader": "Voeg dit as die Authorization-opskrif by, met die wagwoord wat jy in die plek van die app-wagwoord geskep het.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Installeer Remotely Save uit Obsidian se gemeenskapsinvoegtoepassings en kies WebDAV as die afgeleë diens.",
       "item2": "Voer die adres hieronder as die bedieneradres in; gebruik die app-wagwoord se gebruikersnaam en wagwoord; stel die verifikasiestipe op basic en die diepte op ‘ondersteun net diepte 1’.",
-      "item3": "Kontroleer die verbinding en sinchroniseer: ’n gids met die kluis se naam verskyn in “My lêers”. Agente vind en lees die notas met hierdie app se gereedskap."
+      "item3": "Kontroleer die verbinding en sinchroniseer: ’n vouer vernoem na die kluis verskyn in “My lêers”. Agente vind en lees die notas daarvan met hierdie inprop se gereedskap."
     },
     "rcloneTitle": "rclone",
     "rclone": "Stel die verskaffer van die WebDAV-afgeleë op rclone. Leafen behou die lêertye, so ’n sinchronisering verskuif net die lêers wat verander het."
@@ -385,7 +404,9 @@
     "markdownLead": "Vir 'n Obsidian-kluis, zip die kluisgids en kies dit. Van ander gereedskap af, voer jou notas as Markdown uit (Bear: Voer notas uit › Markdown of TextBundle; Joplin: Voer uit › MD; Craft: Voer uit › Markdown; Roam: Voer alles uit › Markdown), zip die gids en kies dit.",
     "markdownReading": "Notas word gelees… {{done}} van {{total}}",
     "markdownAgain": "Hierdie uitvoer is al vantevore hierheen geskuif: net wat sedertdien verander het, word ingevoer.",
+    "obsidianAgain": "Hierdie kluis is al vroeër hierheen geskuif: net wat sedertdien verander het, word ingelees.",
     "noMarkdown": "Geen Markdown-notas (.md) in hierdie ZIP nie.",
+    "vaultNoNotes": "Daar is geen notas in nie.",
     "lossSameName": "Notas met dieselfde naam",
     "lossSameNameWhy": "[[Skakels]] gaan na die naaste",
     "lossFrontMatter": "Voorwerk",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Excalidraw-tekeninge",
     "lossExcalidrawWhy": "As lêers behou",
     "lossRoamRefWhy": "Nie geskuif nie",
+    "lossDriveUnread": "Lêers wat die skyf nie kon lees nie",
+    "lossDriveUnreadMore_one": "{{names}} en nog {{count}} meer",
+    "lossDriveUnreadMore_other": "{{names}} en nog {{count}} meer",
+    "vaultLosses": {
+      "lossSameNameWhy": "’n [[skakel]] gaan na die naaste een",
+      "lossFrontMatterWhy": "Bewaar as ’n tabel boaan die bladsy, nie as eienskappe nie",
+      "lossQuery": "Dataview- en Tasks-navrae",
+      "lossFoldWhy": "Uitroepe kom oop",
+      "lossAnchor": "Skakels na ’n opskrif of blok",
+      "lossBrokenLink": "Skakels na notas of lêers wat nie in die kluis is nie",
+      "lossTagsWhy": "As teks bewaar, nie as ’n meervoudige keuse nie"
+    },
     "siyuanPick": "Laai SiYuan-notaboeke (.zip) op",
     "siyuanLead": "ZIP die werkruimte se data-lêergids (SiYuan › Instellings › Oor wys waar dit is), of kies ’n notaboek se Uitvoer › SiYuan .sy.zip. Elke notaboek word ’n bladsy met sy dokumente daaronder.",
     "siyuanReading": "Lees tans die dokumente… {{done}} van {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Ontkoppel",
     "connected": "Gekoppel met jou e-posadres en API-token.",
     "notConnected": "Koppel jou rekening met jou e-posadres en ’n API-token.",
-    "credentialsOff": "’n Administrateur moet eers mense toelaat om rekeninge aan hierdie app te koppel (die app se instellings in Bedieneradmin → Appkatalogus).",
+    "credentialsOff": "’n Administrateur moet eers toelaat dat mense rekeninge aan hierdie inprop koppel (die inprop se instellings in Bedieneradministrasie → Toepassings → Geïnstalleer).",
     "credentialsMissing": "Verbind eers jou Confluence-rekening.",
     "load": "Wys ruimtes",
     "loadingSpaces": "Lees tans die werf se ruimtes…",
@@ -479,6 +512,7 @@
     "noIndex": "Dit is nie ’n Confluence HTML-uitvoer nie: daar is geen index.html nie.",
     "notZip": "Hierdie lêer is nie ’n ZIP nie.",
     "failed": "Kon nie die uitvoer lees nie: {{reason}}",
+    "vaultFailed": "Kon nie die kluis lees nie: {{reason}}",
     "again": "Vantevore hierheen geskuif: net wat sedertdien verander het, kom in.",
     "space": "Confluence-ruimte",
     "expand": "Vou uit",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Spanvasvra",
-    "lead": "Speel met die vrae wat jou span by “Vasvravrae” in die app se werkruimte byvoeg.",
+    "lead": "Speel met die vrae wat jou span by “Kwisvrae” in die inprop se werkruimte voeg.",
     "example": "Voorbeeld",
     "table": "Tafel {{n}}",
     "name": "Naam",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} punt",
     "points_other": "{{count}} punte",
     "invite": "Gasteskakel",
-    "inviteFail": "’n Administrateur moet eers gastetoegang vir hierdie app aanskakel.",
+    "inviteFail": "’n Administrateur skakel eers gaste vir hierdie inprop aan.",
     "noQuestions": "Nog geen vrae nie: voeg vrae met vier keuses en die regte nommer by “Quizvrae”.",
     "lost": "Verbinding verbreek. Gaan sit weer.",
     "guest": "Gas",
@@ -612,7 +646,15 @@
     "downloadFailed": "Kon nie aflaai nie",
     "openElsewhere": "Ander lêers word vanaf hul bladsye oopgemaak: hierdie venster redigeer die lêer wat jy hier oopgemaak het.",
     "newElsewhere": "Nuwe dokumente word in Leafen se Biblioteek → Dokumente met “Nuwe dokument” gemaak: hierdie venster wysig die lêer wat jy hier oopgemaak het.",
-    "exportElsewhere": "Ander formate kan nie hiervandaan uitgevoer word nie. Laai die lêer vanaf sy bladsy af, of druk dit om dit as 'n PDF te bewaar."
+    "exportElsewhere": "Ander formate kan nie hiervandaan uitgevoer word nie. Laai die lêer vanaf sy bladsy af, of druk dit om dit as 'n PDF te bewaar.",
+    "keepTitle": "Formatering op ’n deel van ’n sel word nie gestoor nie",
+    "keepBody": "Sommige selle in hierdie lêer het formatering op slegs ’n deel van hul teks, soos vetgedrukte, onderstreepte of gekleurde woorde. Hierdie redigeerder kan dit nie behou nie: as jy hier stoor, kry daardie teks die sel se eie formatering.",
+    "keepBodyCells": "Jy het selle verander waar slegs ’n deel van die teks formatering gehad het, soos vetgedrukte, onderstreepte of gekleurde woorde ({{cells}}). Hierdie redigeerder kan daardie formatering nie behou nie: as jy stoor, kry hul teks die sel se eie formatering. Elke ander sel behou sy formatering.",
+    "keepCopy": "Stoor as ’n kopie",
+    "keepCopyHint": "Die oorspronklike bly soos dit is; jou veranderinge word in 'n nuwe lêer reg onder dit gestoor.",
+    "keepOriginal": "Stoor bo-oor die oorspronklike",
+    "keepOriginalHint": "Daardie formatering gaan verlore. Die lêer soos dit nou is, bly in die weergawegeskiedenis.",
+    "keepCancel": "Stoor nie"
   },
   "outsideAddress": {
     "administrator": "Skakel Tailscale (gratis publieke adres) aan onder Bedieneradmin → Toegang van buite: Leafen kry ’n https-adres, en hierdie adres verander dan na dit.",
@@ -627,5 +669,17 @@
       "hangul": "Die lêer is beskadig of is nie 'n Hangul-dokument nie."
     },
     "next": "Laai dit af om dit met 'n ander app oop te maak."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Hierdie inprop se data is nog nie gereed nie.",
+      "no_column": "Hierdie inprop se data het geen kolom wat die inprop soek nie.",
+      "no_option": "Hierdie inprop se data het geen opsie wat die inprop soek nie.",
+      "closed": "Die verbinding met Leafen is gesluit.",
+      "no_answer": "Leafen het nie geantwoord nie."
+    },
+    "other": "Dit kon nie gedoen word nie.",
+    "next": "Probeer weer. As dit aanhou gebeur, laat jou bediener se administrateur weet.",
+    "again": "Probeer weer"
   }
 }

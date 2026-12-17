@@ -114,6 +114,8 @@
     "deletedPageForever": "Kalıcı olarak silindi",
     "legalHoldKeepsPage": "Etkin bir yasal saklama bu sayfayı koruduğu için silinemiyor. Saklama kaldırıldığında sayfa silinebilir.",
     "couldntDeletePageForever": "Sayfa silinemedi",
+    "pageGoneMeanwhile": "Bu sayfa bu sırada başka bir yerde kalıcı olarak silindi veya artık bu sayfayı açamıyorsunuz.",
+    "destinationGoneMeanwhile": "Öğeyi taşıdığınız hedef sayfa bu sırada kalıcı olarak silindi veya artık orayı açamıyorsunuz.",
     "couldntChangePageLock": "Sayfa kilidi değiştirilemedi",
     "couldntChangeLockForMe": "Sayfa kilidiniz değiştirilemedi",
     "copiedContents": "Sayfa içeriği kopyalandı",
@@ -218,6 +220,15 @@
     "sprintsDetail": "{{name}} sprintleri bağlı. Bunları geride bırakmak, ayrıldıktan sonra sorunlara yol açabilir.",
     "sprintsAlone": "Yalnızca {{name}} öğesini sil",
     "sprintsBoth": "{{name}} sprintlerini de sil"
+  },
+  "trashRows": {
+    "titleOne": "Bu öğe Çöp Kutusu'na taşınsın mı?",
+    "titleMany": "Bu öğeler Çöp Kutusu'na taşınsın mı?",
+    "detailOne_one": "Altındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
+    "detailOne_other": "Altındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
+    "detailMany_one": "Altlarındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
+    "detailMany_other": "Altlarındaki {{count}} alt öğe de Çöp Kutusu'na gider.",
+    "detailUncounted": "Altındaki alt öğeler de Çöp Kutusu'na gider."
   },
   "phone": {
     "page": "Sayfa",

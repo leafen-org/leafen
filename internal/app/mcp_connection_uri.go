@@ -106,6 +106,32 @@ func validMCPManualKey(key string) bool {
 	return true
 }
 
+// agentKeyOrigin is the address an agent's key is made for, from the
+// request that makes or trades it, and so the one the agent then connects
+// at: public — the server's address as the caller reads it — unless agents
+// can't take that one (http at a host outside this computer and its network
+// would carry the key in the clear) while the address the request came in at
+// can: localhost on the server's computer, an address of its network. A
+// public address without https so never shuts out the agents beside the
+// server, which the agents' screen gives that address
+// (web/src/lib/agentConnection.ts, agentConnectAddress). Where neither takes
+// agents, public stands and its refusal is said.
+func agentKeyOrigin(request *http.Request, public string) string {
+	if !errors.Is(agentOriginRefusal(public), errMCPPublicDestinationHTTPSRequired) {
+		return public
+	}
+	if arrived, err := requestArrivalOrigin(request); err == nil && agentOriginRefusal(arrived) == nil {
+		return arrived
+	}
+	return public
+}
+
+// agentOriginRefusal is why no key can be made for agents at origin, or nil.
+func agentOriginRefusal(origin string) error {
+	_, err := newMCPConnectionURI(origin+mcpRoutePath, mcpConnectionCodeProbeKey)
+	return err
+}
+
 // isPrivateMCPDestination says whether a host is this computer's or its
 // network's (network_reach.go): a name of one label is a machine on this
 // network — a compose service such as "leafen" — never one the internet

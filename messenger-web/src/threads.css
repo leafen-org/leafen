@@ -1,0 +1,93 @@
+/* Slack's Threads view (스레드): the threads the reader follows, each under
+   its conversation's name and who writes in it, in a card holding its first
+   message, its latest replies — the unread ones under the "new" line — and
+   a box to reply in. */
+.m-threads {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.m-threads .m-header h1 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-threads-list {
+  flex: 1;
+  overflow-y: auto;
+  padding-block-end: 24px;
+}
+.m-threads-one {
+  margin-inline: 16px;
+}
+.m-threads-one > header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block: 16px 12px;
+  margin-inline: 8px 12px;
+}
+.m-threads-one > header button {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 3px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-threads-one > header button:hover {
+  text-decoration: underline;
+}
+.m-threads-one > header small {
+  margin-inline-start: 4px;
+  color: var(--m-icon);
+  font: 400 12px/18px var(--m-font);
+}
+.m-threads-card {
+  margin-block-end: 8px;
+  padding-block-start: 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+}
+.m-threads-card .m-composer {
+  margin-block: 8px 24px;
+  margin-inline: 20px;
+}
+/* Its line goes across the card up to its words, which end 20px in from
+   the card's right. */
+.m-threads-card .m-new-line {
+  margin-block: 2px;
+}
+.m-threads-card .m-new-line > span {
+  inset-inline-end: 0;
+  padding-inline: 4px 19px;
+}
+.m-threads-rest {
+  margin-block: 4px;
+  margin-inline: 20px;
+  color: var(--m-link);
+  font-size: 13px;
+}
+.m-threads-more {
+  display: block;
+  margin-block: 20px 0;
+  margin-inline: auto;
+}
+.m-threads-none {
+  display: grid;
+  place-items: center;
+  padding-block: 80px;
+  padding-inline: 20px;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-threads-none h2 {
+  margin-block: 12px 4px;
+  margin-inline: 0;
+  color: var(--m-text-bright);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-threads-none p {
+  margin: 0;
+}

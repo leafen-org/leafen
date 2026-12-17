@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -96,8 +95,8 @@ func registerPeopleProfileRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+personCardPath, readPersonCard)
 	event.Router.GET(apiRoot+personProfilePath, readPersonProfile)
 	event.Router.GET(apiRoot+peopleDirectoryPath, readPeopleDirectoryList)
-	event.Router.PATCH(apiRoot+personProfilePath, updatePersonProfile).Bind(apis.BodyLimit(16 << 10))
-	event.Router.PATCH(apiRoot+peopleSettingsPath, updatePeopleSettings).Bind(apis.BodyLimit(4 << 10))
+	event.Router.PATCH(apiRoot+personProfilePath, updatePersonProfile).Bind(requestBodyLimit(16 << 10))
+	event.Router.PATCH(apiRoot+peopleSettingsPath, updatePeopleSettings).Bind(requestBodyLimit(4 << 10))
 }
 
 // loadPeopleProfileSettings reads the workspace's three switches; the

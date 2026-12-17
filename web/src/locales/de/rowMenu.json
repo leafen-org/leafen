@@ -114,6 +114,8 @@
     "deletedPageForever": "Endgültig gelöscht",
     "legalHoldKeepsPage": "Eine aktive rechtliche Sperre schützt diese Seite, daher kann sie nicht gelöscht werden. Sobald die Sperre aufgehoben ist, kann sie gelöscht werden.",
     "couldntDeletePageForever": "Seite konnte nicht gelöscht werden",
+    "pageGoneMeanwhile": "Diese Seite wurde in der Zwischenzeit anderswo endgültig gelöscht, oder du kannst sie nicht mehr öffnen.",
+    "destinationGoneMeanwhile": "Die Seite, in die du es verschiebst, wurde in der Zwischenzeit endgültig gelöscht, oder du kannst sie nicht mehr öffnen.",
     "couldntChangePageLock": "Die Seitensperre konnte nicht geändert werden",
     "couldntChangeLockForMe": "Deine Seitensperre konnte nicht geändert werden",
     "copiedContents": "Seiteninhalte kopiert",
@@ -218,6 +220,15 @@
     "sprintsDetail": "Die {{name}}-Sprints sind verbunden. Wenn du sie zurücklässt, kann es nach der Trennung Probleme geben.",
     "sprintsAlone": "Nur {{name}} löschen",
     "sprintsBoth": "{{name}}-Sprints ebenfalls löschen"
+  },
+  "trashRows": {
+    "titleOne": "Dieses Element in den Papierkorb verschieben?",
+    "titleMany": "Diese Elemente in den Papierkorb verschieben?",
+    "detailOne_one": "{{count}} Unterelement darunter wird ebenfalls in den Papierkorb verschoben",
+    "detailOne_other": "{{count}} Unterelemente darunter werden ebenfalls in den Papierkorb verschoben",
+    "detailMany_one": "{{count}} Unterelement darunter wird ebenfalls in den Papierkorb verschoben",
+    "detailMany_other": "{{count}} Unterelemente darunter werden ebenfalls in den Papierkorb verschoben",
+    "detailUncounted": "Die Unterelemente darunter werden ebenfalls in den Papierkorb verschoben"
   },
   "phone": {
     "page": "Seite",

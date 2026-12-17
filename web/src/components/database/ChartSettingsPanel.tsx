@@ -33,6 +33,7 @@ import { disambiguatePropertyLabels } from "./propertyOptionLabels";
 import menuStyles from "./ChartPanelMenus.module.css";
 import styles from "./ChartSettingsPanel.module.css";
 import { DatabaseTaskRowsContext } from "./untitledRowName";
+import { donutCenterName } from "./chartDonutCenter";
 
 type Menu = "x" | "weekStart" | "sort" | "y" | "decimals" | "stack" | "stackWeekStart" | "stackSort" | "range" | "lines" | "color" | "style"
   | "value" | "calculate" | "format" | "height";
@@ -276,7 +277,7 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
           : <ChartThemeMenu onPick={(next) => { update(chartThemePatch(next)); close(); }} />;
       case "style":
         return <ChartStyleOptions type={type} stacked={Boolean(stackProp) && axes} config={config} settings={settings} disabled={disabled}
-          onChange={update} />;
+          centerName={donutCenterName(t, aggregate, aggregateBy && (aggregateBy.name || t("untitledProperty")))} onChange={update} />;
       case "value":
         // The properties alone, "없음" being where a new number chart starts and not a choice; "속성 검색" over them from
         // seven.

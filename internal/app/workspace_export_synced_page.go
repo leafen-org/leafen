@@ -22,7 +22,7 @@ func (renderer *workspaceExportRenderer) syncedPageLinkMarkdown(block *workspace
 	if renderer.linkedBefore(pageID) {
 		return ""
 	}
-	title := renderer.linkTitle(link, pageID)
+	title := workspaceExportMarkdownWords(renderer.linkTitle(link, pageID))
 	if href := renderer.pageLinkHref(link, pageID); href != "" {
 		return "[" + title + "](" + href + ")"
 	}

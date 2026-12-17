@@ -281,7 +281,7 @@ func (session *replicationSession) lookAtStandby(ctx context.Context) {
 	go func() {
 		defer session.beating.Done()
 		defer session.looking.Store(false)
-		session.runner.askStandbyWith(ctx, secret)
+		runGuarded(session.runner.app, "standby look", func() { session.runner.askStandbyWith(ctx, secret) })
 	}()
 }
 

@@ -29,7 +29,7 @@ export const SCROLL_HELD_ATTRIBUTE = "data-scroll-held";
  * held still does, so a list, gallery or table drawn while it is held — a
  * view's layout changed under its settings or in the new view's panel —
  * follows it once it scrolls again, every row drawn. */
-function scrollingAncestor(element: HTMLElement): HTMLElement | null {
+export function scrollingAncestor(element: HTMLElement): HTMLElement | null {
   for (let node = element.parentElement; node; node = node.parentElement) {
     if ((/(auto|scroll)/u.test(window.getComputedStyle(node).overflowY) || node.hasAttribute(SCROLL_HELD_ATTRIBUTE))
       && node.scrollHeight > node.clientHeight + 1) return node;
@@ -168,6 +168,11 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
   const shared = { count, estimateSize, getItemKey, overscan: 8, scrollMargin: margin, rangeExtractor };
   const inElement = useVirtualizer<HTMLElement, HTMLElement>({
     ...shared, enabled: windowed && scroller !== null, getScrollElement: () => scroller ?? null,
+    // Starts where its scroller stands: a list that grows past `threshold`
+    // while scrolled down — the next members read at its end, a row added
+    // under a long table — stays where the person is instead of the scroller
+    // being sent back to its top as the list turns windowed.
+    initialOffset: () => scroller?.scrollTop ?? 0,
   });
   const inWindow = useWindowVirtualizer<HTMLElement>({ ...shared, enabled: windowed && scroller === null });
   const virtualizer = scroller ? inElement : inWindow;

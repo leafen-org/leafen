@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Datoteka",
-      "closeWindow": "Zapri okno"
+      "closeWindow": "Zapri okno",
+      "switchService": "Zamenjaj storitev",
+      "openOnWeb": "Odpri v spletu",
+      "print": "Natisni…"
     },
     "edit": {
       "title": "Uredi",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Pogled",
-      "developerTools": "Preklopi razvojna orodja"
+      "reload": "Ponovno naloži",
+      "forceReload": "Prisilno ponovno naloži",
+      "developerTools": "Preklopi razvojna orodja",
+      "sidebar": "Pokaži/skrij stransko vrstico",
+      "zoomIn": "Povečaj",
+      "zoomOut": "Pomanjšaj",
+      "actualSize": "Dejanska velikost",
+      "fullScreen": "Preklopi celoten zaslon"
+    },
+    "history": {
+      "title": "Zgodovina",
+      "back": "Nazaj",
+      "forward": "Naprej"
     },
     "window": {
       "title": "Okno",
@@ -73,7 +88,14 @@
     "keepInBackground": "Ohrani v ozadju",
     "showImmediately": "Prikaži takoj"
   },
+  "caption": {
+    "minimize": "Minimiraj",
+    "maximize": "Maksimiraj",
+    "restore": "Obnovi",
+    "close": "Zapri"
+  },
   "text": {
+    "menu": "Besedilni meni",
     "addToDictionary": "Dodaj v slovar",
     "disableSpellCheck": "Onemogoči preverjanje črkovanja",
     "enableSpellCheck": "Omogoči preverjanje črkovanja",
@@ -94,6 +116,11 @@
     "format": "Format:",
     "allFiles": "Vse datoteke"
   },
+  "page": {
+    "leaveAsk": "Ali ste prepričani, da želite zapustiti to stran?",
+    "leave": "Zapusti stran",
+    "stay": "Ostani na strani"
+  },
   "fatal": {
     "windowFailed": "Leafen ni mogel odpreti okna: {{error}}",
     "webviewMissing": "Leafen za odpiranje okna potrebuje Microsoft Edge WebView2 Runtime. Če izberete V redu, se odpre stran, na kateri ga lahko prenesete; namestite ga in znova odprite Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen uporablja vašo lokacijo samo, ko za kraj izberete »Trenutna lokacija«.",
     "camera": "Leafen uporablja kamero samo, ko izberete skeniranje QR-kode strežnika.",
-    "faceId": "Leafen uporablja Face ID samo, ko se znova prijavite v Leafen na tem telefonu."
+    "microphone": "Leafen uporablja mikrofon samo takrat, ko ga zahteva zaslon, ki ga uporabljate, na primer posnetek ali sestanek v klepetalniku ali aplikacija, ki snema zvok.",
+    "computerCamera": "Leafen uporablja kamero samo takrat, ko jo zahteva zaslon, ki ga uporabljate, na primer videoposnetek ali sestanek v klepetalniku ali aplikacija, ki uporablja kamero."
+  },
+  "phonePush": {
+    "newNotice": "Novo obvestilo"
   }
 }

@@ -1,9 +1,7 @@
 package app
 
 import (
-	"database/sql"
 	"encoding/json"
-	"errors"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -49,14 +47,12 @@ func myTaskViewsCover(views []json.RawMessage) myTaskCover {
 
 // storedMyTaskCover reads the cover a person's views keep now.
 func storedMyTaskCover(app core.App, ownerID, workspaceID string) (myTaskCover, error) {
-	stored := "[]"
-	err := app.DB().NewQuery(`SELECT [[views]] FROM {{leafen_my_task_views}} WHERE [[owner_id]] = {:owner} AND [[workspace_id]] = {:workspace}`).
-		Bind(dbx.Params{"owner": ownerID, "workspace": workspaceID}).Row(&stored)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	kept, err := storedMyTaskViews(app, ownerID, workspaceID)
+	if err != nil {
 		return myTaskCover{}, err
 	}
 	views := []json.RawMessage{}
-	_ = json.Unmarshal([]byte(stored), &views)
+	_ = json.Unmarshal(kept.Views, &views)
 	return myTaskViewsCover(views), nil
 }
 

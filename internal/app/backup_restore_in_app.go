@@ -15,7 +15,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/osutils"
 )
 
 // Restoring a folder backup from the app: the
@@ -25,7 +24,8 @@ import (
 // current data aside and the restored data in. The work happens in the data
 // folder's own backups folder: the same file system as the data, so every
 // move is a rename even when the data folder is a mounted volume, and a place
-// neither kind of backup takes.
+// neither kind of backup takes; where that folder is on another disk, in one
+// beside it (data_disk_work.go).
 const (
 	restoreWorkDirName   = ".leafen-restore"
 	restorePendingName   = "pending.json"
@@ -43,13 +43,14 @@ const (
 )
 
 // restoreStaysPut is what belongs to this machine and stays through a
-// restore: its downloaded program, the desktop app's updates and window, and
+// restore: the folder the work is in where the backups folder is on another
+// disk, its downloaded program, the desktop app's updates and window, and
 // its replica mark, or the note that its data moved elsewhere, the note
 // of a move it took in (server_move.go), and the lock the serving process
 // holds (server_data_lock.go), which moved aside would let a second take a
 // new one. The replica's working state of the database goes aside with the
 // database.
-var restoreStaysPut = []string{"bin", "updates", "desktop.json", "window-background", replicaHolderName, replicaFencedName, serverMovedInName,
+var restoreStaysPut = []string{dataDiskWorkName, "bin", "updates", "desktop.json", "window-background", replicaHolderName, replicaFencedName, serverMovedInName,
 	serverDataLockName, setupRestoreSignInName}
 
 var restoreFolderPattern = regexp.MustCompile(`^(staged|(before|undone)-[0-9]{13})$`)
@@ -65,6 +66,14 @@ type pendingRestore struct {
 	Source      string `json:"source"`
 	Keep        string `json:"keep"`
 	RequestedAt int64  `json:"requestedAt"`
+	// RequestedBy is the administrator who asked for it from the screen,
+	// whom its audit line names (server_audit_restore.go).
+	RequestedBy string `json:"requestedBy,omitempty"`
+	// Service is the service whose data alone a restore of its kind puts
+	// back (backup_restore_service_screen.go), and ServiceFiles the folder in
+	// the service's area its files were put together in, "" for none.
+	Service      string `json:"service,omitempty"`
+	ServiceFiles string `json:"serviceFiles,omitempty"`
 	// TakesOver is a restore that takes the replica over: this server holds
 	// the data again, so the note that its data moved goes with it.
 	TakesOver bool `json:"takesOver,omitzero"`
@@ -83,18 +92,32 @@ type restoredState struct {
 }
 
 // registerPendingRestore finishes a restore asked for before the server
-// stopped, first of all, before anything opens the data.
+// stopped, first of all, before anything opens the data. A server's start
+// alone does, and lets go of what earlier ones kept (server_start_work.go).
 func registerPendingRestore(pb *pocketbase.PocketBase) {
 	pb.OnBootstrap().Bind(&hook.Handler[*core.BootstrapEvent]{
 		Id:       "leafenPendingRestore",
 		Priority: -1000,
 		Func: func(event *core.BootstrapEvent) error {
+			if !processServes(event.App) {
+				if err := leaveUpdateToServer(event.App); err != nil {
+					return err
+				}
+				return event.Next()
+			}
+			release, err := beginStartWork(event.App)
+			if err != nil {
+				return err
+			}
 			now := time.Now()
+			// A service's data put back alone comes in before anything opens it (backup_restore_service_screen.go).
+			serviceRestored := followServiceRestore(event.App, now)
 			// A takeover's data is the primary's own, schedule and all (settleScheduledBackupAfterRestore).
 			before := readRestoreBeforeStart(event.App.DataDir())
 			waiting := before.pending
 			tookOver := waiting != nil && waiting.TakesOver
 			applied, err := applyPendingRestore(event.App.DataDir(), now)
+			release()
 			if err != nil {
 				return fmt.Errorf("finishing the restore asked for before the server stopped: %w", err)
 			}
@@ -109,8 +132,8 @@ func registerPendingRestore(pb *pocketbase.PocketBase) {
 			} else if err != nil {
 				return err
 			}
-			if err := finishAppliedRestore(event.App.DataDir(), before); err != nil {
-				event.App.Logger().Warn("leafen restore: the data an undone restore held couldn't be let go of", "error", err)
+			if serviceRestored != nil {
+				recordServiceRestoreAudit(event.App, serviceRestored.Service, serviceRestored.Snapshot, serviceRestored.RequestedBy)
 			}
 			// A restore here, its undo, or one the command line made puts
 			// the data in another history: devices that knew this one
@@ -118,11 +141,22 @@ func registerPendingRestore(pb *pocketbase.PocketBase) {
 			// backup keeps its time, however it was restored: 2026-11-19 a
 			// folder snapshot restored by the command line backed up again
 			// the moment its server first started.
-			if applied || takeRestoreEpochMarker(event.App.DataDir()) {
+			restoredApart, backup := false, ""
+			if !applied {
+				restoredApart, backup = takeRestoreEpochMarker(event.App.DataDir())
+			}
+			if applied || restoredApart {
 				settleScheduledBackupAfter(event.App, now, applied && tookOver)
-				if _, err := renewDataEpoch(event.App, now, dataEpochCauseOf(event.App.DataDir(), applied, waiting)); err != nil {
+				cause := dataEpochCauseOf(event.App.DataDir(), applied, waiting)
+				if _, err := renewDataEpoch(event.App, now, cause); err != nil {
 					return fmt.Errorf("marking the restored data's new history: %w", err)
 				}
+				recordRestoreAudit(event.App, applied, waiting, cause, backup)
+			}
+			// Last, once the data's new history is marked: what only a
+			// refusal would have put back goes.
+			if err := finishAppliedRestore(event.App.DataDir(), before); err != nil {
+				event.App.Logger().Warn("leafen restore: the data an undone restore or a reset held couldn't be let go of", "error", err)
 			}
 			return nil
 		},
@@ -130,7 +164,12 @@ func registerPendingRestore(pb *pocketbase.PocketBase) {
 }
 
 func restoreWorkDir(dataDir string) string {
-	return filepath.Join(dataDir, core.LocalBackupsDirName, restoreWorkDirName)
+	return filepath.Join(dataDiskWorkFolder(dataDir), restoreWorkDirName)
+}
+
+// restoreWorkDataDir is the data folder a restore's work folder is in.
+func restoreWorkDataDir(work string) string {
+	return filepath.Dir(filepath.Dir(work))
 }
 
 func readRestoreFile(path string, target any) error {
@@ -186,7 +225,11 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 	} else if err != nil {
 		return false, fmt.Errorf("the restore note can't be read: %w", err)
 	}
-	if (pending.Kind != restoreKindRestore && pending.Kind != restoreKindUndo) ||
+	// A service's note is followed apart, and the rest of the data stays (applyPendingServiceRestore).
+	if pending.Kind == restoreKindService {
+		return false, nil
+	}
+	if (pending.Kind != restoreKindRestore && pending.Kind != restoreKindUndo && pending.Kind != restoreKindReset) ||
 		!(restoreFolderPattern.MatchString(pending.Source) || restoreRefusedPattern.MatchString(pending.Source)) ||
 		!restoreFolderPattern.MatchString(pending.Keep) ||
 		pending.Source == pending.Keep {
@@ -204,9 +247,24 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 		}
 		// Everything but the backups folder, which holds this work and
 		// the server's own backups, and what belongs to this machine,
-		// moves aside.
-		if err := osutils.MoveDirContent(dataDir, keep, append([]string{core.LocalBackupsDirName}, restoreStaysPut...)...); err != nil {
-			return false, fmt.Errorf("moving the current data aside: %w", err)
+		// moves aside; a reset moves its own part (server_reset_start.go).
+		// What another program holds is waited for (held_files.go).
+		left, err := restoreLeftInPlace(pending, dataDir)
+		if err != nil {
+			return false, err
+		}
+		// What comes in fits the disks as they are now, or nothing goes aside (restore_storage_disk.go).
+		if pending.Kind != restoreKindReset {
+			if err := requireStoragePart(dataDir, source); err != nil {
+				return false, giveUpRestore(work, pending, err, now)
+			}
+		}
+		began := time.Now()
+		err = moveDataAside(dataDir, keep, left...)
+		// A wait for what was held is past: the screen says when it went in, or didn't.
+		now = now.Add(time.Since(began).Truncate(time.Second))
+		if err != nil {
+			return false, giveUpRestore(work, pending, fmt.Errorf("moving the current data aside: %w", err), now)
 		}
 		if err := errors.Join(syncPath(keep), syncPath(dataDir)); err != nil {
 			return false, err
@@ -218,6 +276,14 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 	}
 	if pending.Phase != restorePhaseMovingIn {
 		return false, errors.New("the restore note names a step it can't")
+	}
+	// A reset brings nothing in: its data starts afresh, and its note stays
+	// for the start to carry what it keeps over (carryOverServerReset).
+	if pending.Kind == restoreKindReset {
+		if err := errors.Join(clearServerResetLeftovers(dataDir), dropRestoreFolder(source), syncPath(dataDir)); err != nil {
+			return false, err
+		}
+		return true, nil
 	}
 	// An older snapshot may hold some of what stays put: this machine's
 	// own wins.
@@ -231,7 +297,7 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 	_, err := os.Stat(source)
 	sourceLeft := !errors.Is(err, fs.ErrNotExist)
 	if sourceLeft {
-		if err := osutils.MoveDirContent(source, dataDir, core.LocalBackupsDirName); err != nil {
+		if err := moveDataIn(dataDir, source, core.LocalBackupsDirName); err != nil {
 			return false, fmt.Errorf("moving the restored data in: %w", err)
 		}
 	}
@@ -339,7 +405,7 @@ func releaseRestoreKeep(work string, state restoredState) error {
 	if !restoreFolderPattern.MatchString(state.Before) {
 		return errors.New("the restore record names a folder it can't")
 	}
-	if err := os.RemoveAll(filepath.Join(work, state.Before)); err != nil {
+	if err := dropRestoreFolder(filepath.Join(work, state.Before)); err != nil {
 		return err
 	}
 	state.Before = ""
@@ -353,10 +419,7 @@ func releaseRestoreKeep(work string, state restoredState) error {
 // restore put together and never asked for, or data a restore left behind.
 func removeRestoreLeftovers(work, kept string) error {
 	entries, err := os.ReadDir(work)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	for _, entry := range entries {
@@ -364,11 +427,11 @@ func removeRestoreLeftovers(work, kept string) error {
 		if !entry.IsDir() || name == kept || !restoreFolderPattern.MatchString(name) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(work, name)); err != nil {
+		if err := dropRestoreFolder(filepath.Join(work, name)); err != nil {
 			return err
 		}
 	}
-	return nil
+	return dropLoneStorageParts(restoreWorkDataDir(work))
 }
 
 // readRestoreStatus is what the screen shows of restores: one waiting for

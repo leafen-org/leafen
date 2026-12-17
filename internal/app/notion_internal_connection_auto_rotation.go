@@ -123,6 +123,10 @@ func registerInternalConnectionTokenEnds(event *core.ServeEvent) {
 	// Stopped with the server (server_background.go).
 	event.App.Cron().MustAdd("leafenInternalConnectionTokenEnds", "23 * * * *", func() {
 		serverBackgroundOf(app).run("API token connection token ends", func(context.Context) {
+			// Held, they wait for the next hour's turn (server_work_held.go).
+			if serverWorkHeld(app) {
+				return
+			}
 			if err := turnInternalConnectionTokenEnds(app, time.Now()); err != nil {
 				app.Logger().Warn("leafen API token connection token ends failed", "error", err)
 			}

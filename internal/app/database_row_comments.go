@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -20,11 +19,11 @@ func registerDatabaseRowCommentRoutes(event *core.ServeEvent, ygo *pocketBaseYgo
 	event.Router.Route(databaseRowCommentListMethod, apiRoot+databaseRowCommentListPath, listDatabaseRowComments)
 	event.Router.Route(databaseRowCommentCreateMethod, apiRoot+databaseRowCommentCreatePath, refuseCommentWritesInTrash(func(event *core.RequestEvent) error {
 		return createDatabaseRowComment(event, ygo)
-	})).Bind(apis.BodyLimit(commentBodyBytes + 8192))
+	})).Bind(requestBodyLimit(commentBodyBytes + 8192))
 	event.Router.Route(databaseRowCommentUpdateMethod, apiRoot+databaseRowCommentUpdatePath, refuseCommentWritesInTrash(updateDatabaseRowComment)).
-		Bind(apis.BodyLimit(commentBodyBytes + 8192))
+		Bind(requestBodyLimit(commentBodyBytes + 8192))
 	event.Router.Route(databaseRowCommentDeleteMethod, apiRoot+databaseRowCommentDeletePath, refuseCommentWritesInTrash(deleteDatabaseRowComment)).
-		Bind(apis.BodyLimit(8192))
+		Bind(requestBodyLimit(8192))
 }
 
 // databaseRowCommentMutationTarget authorizes a change to one of a row's
@@ -56,8 +55,8 @@ func updateDatabaseRowComment(event *core.RequestEvent) error {
 		return err
 	}
 	input := commentUpdateInput{}
-	if event.BindBody(&input) != nil {
-		return databaseRowCommentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return databaseRowCommentAPIError(event, commentBodyRefused("comment", err), persistentWriteComment)
 	}
 	target, authorize, ok, err := databaseRowCommentMutationTarget(event, user.Id, strings.TrimSpace(event.Request.PathValue("rowId")))
 	if !ok {
@@ -80,8 +79,8 @@ func deleteDatabaseRowComment(event *core.RequestEvent) error {
 		return err
 	}
 	input := commentDeleteInput{}
-	if event.BindBody(&input) != nil {
-		return databaseRowCommentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return databaseRowCommentAPIError(event, commentBodyRefused("comment", err), persistentWriteComment)
 	}
 	target, authorize, ok, err := databaseRowCommentMutationTarget(event, user.Id, strings.TrimSpace(event.Request.PathValue("rowId")))
 	if !ok {
@@ -133,8 +132,8 @@ func createDatabaseRowComment(event *core.RequestEvent, ygo *pocketBaseYgoPersis
 		return err
 	}
 	input := commentCreateInput{}
-	if event.BindBody(&input) != nil {
-		return databaseRowCommentAPIError(event, errCommentInvalid, persistentWriteComment)
+	if err := event.BindBody(&input); err != nil {
+		return databaseRowCommentAPIError(event, commentBodyRefused("comment", err), persistentWriteComment)
 	}
 	if err := refuseConnectionCommentPart(input.Body); err != nil {
 		return databaseRowCommentAPIError(event, err, persistentWriteComment)
@@ -173,7 +172,7 @@ func listDatabaseRowCommentRecords(
 	if rawLimit != "" {
 		parsed, err := strconv.Atoi(rawLimit)
 		if err != nil || parsed < 1 || parsed > commentListPageSize {
-			return commentListResponse{}, errCommentInvalid
+			return commentListResponse{}, commentInvalid("%s", queryCountProblem("limit", commentListPageSize, rawLimit))
 		}
 		limit = parsed
 	}

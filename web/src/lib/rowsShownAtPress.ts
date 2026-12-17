@@ -1,10 +1,11 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { compareGraphOrder, type ContentGraph, type GraphRow } from "@/contentGraph";
-import { readDatabaseRowPage, setDatabaseRowPageArchive } from "@/databaseRowPageApi";
 import { afterNextPaint } from "@/lib/afterPress";
 import { createPageGraphStore, holdingPageOf, useOpenPageGraphStore, type PageGraphStore } from "@/lib/pageGraphStore";
 import { itemsWithout, replaceItems } from "@/lib/rowsReplaced";
+import { noteRowsChangedHere } from "@/lib/rowsChangedHere";
 import { sendRowTrash, type RowTrashPlace } from "@/lib/rowTrashKept";
+import { sendRowArchive } from "@/lib/rowValuesKept";
 import type { Session } from "@/types";
 
 /** A graph a press's rows reach: the open page's, or one drawn beside it (useRowsShownBeside). */
@@ -56,6 +57,12 @@ export function useRowsShownBeside(read: ContentGraph | null): ContentGraph | nu
   return read ? (taken.current === read ? shown : read) : null;
 }
 
+// The changes held on each graph, in the order made, and the graphs being drawn with them: a later one stands over an
+// earlier one both are held for — a rename, or an archive, and the ⌘Z right after it, before either is answered. Each
+// drawn by itself, the two drew over one another without end.
+const heldOn = new WeakMap<HeldGraph, Set<(graph: ContentGraph) => ContentGraph>>();
+const drawing = new WeakSet<HeldGraph>();
+
 /**
  * Database rows a press sends to the trash or the archive, or brings back —
  * or a rename's name or icon (lib/renameShownAtPress.ts) — shown so on the
@@ -66,10 +73,11 @@ export function useRowsShownBeside(read: ContentGraph | null): ContentGraph | nu
  * meanwhile — read again, or changed from elsewhere — shows it too, until
  * the returned release. Released as refused, `undo` takes the change back
  * on the graph shown, even with the server out of reach; the page read
- * again then shows the server's own rows. Released as "kept" — the outbox
+ * again then shows the server's own rows. One made while another is held
+ * stands over it. Released as "kept" — the outbox
  * keeps the change for a server out of reach (rowTrashKept.ts) — the change
  * is shown where it isn't yet, its frame not come, and left so: what the
- * outbox keeps shows it from then on (rowTrashShown).
+ * outbox keeps shows it from then on (rowTrashShown, keptRowChanges.ts).
  *
  * The page draws the change behind the press's own frame (startTransition:
  * in pieces, a newer press first), so what the press closed — its menu —
@@ -97,15 +105,31 @@ export function holdRowsShown(store: PageGraphStore | null, shown: (graph: Conte
   const onItsPage = holdingPageOf(store);
   const graphs = [{ graph: store as HeldGraph, whole: true, changed: false },
     ...besideOf(store).map((graph) => ({ graph, whole: false, changed: false }))];
-  const change = (target: (typeof graphs)[number], made: (graph: ContentGraph) => ContentGraph) => {
-    const now = target.graph.get();
-    const next = made(now), whole = target.whole && onItsPage();
-    if (next === now || (!whole && next.rows === now.rows && next.dataSources === now.dataSources)) return false;
-    target.graph.set(whole ? next : { ...now, rows: next.rows, dataSources: next.dataSources });
-    return true;
+  const within = (target: (typeof graphs)[number], made: (graph: ContentGraph) => ContentGraph) => (now: ContentGraph) => {
+    const next = made(now);
+    if (next === now || (target.whole && onItsPage())) return next;
+    return next.rows === now.rows && next.dataSources === now.dataSources ? now : { ...now, rows: next.rows, dataSources: next.dataSources };
   };
-  const show = (target: (typeof graphs)[number]) => {
-    if (held && change(target, shown)) target.changed = true;
+  const change = (graph: HeldGraph, made: (graph: ContentGraph) => ContentGraph) => {
+    const now = graph.get(), next = made(now);
+    if (next === now) return;
+    noteRowsChangedHere(now.rows, next.rows);
+    graph.set(next);
+  };
+  const own = new Map(graphs.map((target) => [target, (now: ContentGraph) => {
+    const next = within(target, shown)(now);
+    if (next !== now) target.changed = true;
+    return next;
+  }]));
+  for (const [{ graph }, made] of own) heldOn.set(graph, (heldOn.get(graph) ?? new Set()).add(made));
+  const show = ({ graph }: (typeof graphs)[number]) => {
+    if (!held || drawing.has(graph)) return;
+    drawing.add(graph);
+    try {
+      change(graph, (now) => [...heldOn.get(graph) ?? []].reduce((drawn, made) => made(drawn), now));
+    } finally {
+      drawing.delete(graph);
+    }
   };
   const showAll = () => { for (const target of graphs) show(target); };
   if (atOnce === true) showAll();
@@ -121,20 +145,22 @@ export function holdRowsShown(store: PageGraphStore | null, shown: (graph: Conte
     if (refused === "kept") showAll();
     held = false;
     for (const stop of stops) stop();
+    for (const [{ graph }, made] of own) heldOn.get(graph)?.delete(made);
     // Beside the page, only where it was shown.
-    if (refused === true) for (const target of graphs) if (target.whole || target.changed) change(target, undo);
+    if (refused === true) for (const target of graphs) if (target.whole || target.changed) change(target.graph, within(target, undo));
   };
 }
 
 /**
  * The rows and every sub-item under them as the open page draws them, and
  * a graph beside it those it doesn't (a sidebar view section's, its
- * database not on the page); none outside the app.
+ * database not on the page); none outside the app. Going to the trash
+ * (`trash`), the sub-items that go with them (rowsWithSubitems).
  */
-export function rowsDrawn(store: PageGraphStore | null, rowIds: readonly string[]): GraphRow[] {
+export function rowsDrawn(store: PageGraphStore | null, rowIds: readonly string[], trash = false): GraphRow[] {
   const found = new Map<string, GraphRow>();
   for (const { rows } of graphsDrawn(store)) {
-    const ids = rowsWithSubitems(rows, rowIds);
+    const ids = rowsWithSubitems(rows, rowIds, trash);
     for (const row of rows) if (ids.has(row.id) && !found.has(row.id)) found.set(row.id, row);
   }
   return [...found.values()];
@@ -153,13 +179,20 @@ export function holdRowsGone(store: PageGraphStore | null, drawn: readonly Graph
   return holdRowsShown(store, back ? there : gone, back ? gone : there, atOnce);
 }
 
-/** The rows and every sub-item under them, which go to the trash together. */
-export function rowsWithSubitems(rows: readonly GraphRow[], rootIds: readonly string[]): Set<string> {
+/**
+ * The rows and every sub-item under them, which go to the trash together.
+ * Going to the trash (`trash`) by one who changes a row by its own share
+ * alone (`editableForMe`, the database theirs to read only), only those of
+ * its sub-items they change so too go with it, as the server takes them; one
+ * they only read stays, at the top of its views.
+ */
+export function rowsWithSubitems(rows: readonly GraphRow[], rootIds: readonly string[], trash = false): Set<string> {
   const ids = new Set(rootIds);
+  const alone = trash && rows.some((row) => ids.has(row.id) && row.editableForMe);
   for (let grew = true; grew;) {
     grew = false;
     for (const row of rows) {
-      if (row.subitemParentId && ids.has(row.subitemParentId) && !ids.has(row.id)) {
+      if (row.subitemParentId && ids.has(row.subitemParentId) && !ids.has(row.id) && (!alone || row.editableForMe)) {
         ids.add(row.id);
         grew = true;
       }
@@ -228,27 +261,26 @@ export function withRowsArchived(ids: ReadonlySet<string>, archived: boolean, by
 }
 
 /**
- * Writes a database row's page into or out of the archive, by its own
- * revision read first, or to the trash or back from it, kept for a server
- * out of reach ("kept", rowTrashKept.ts — `place` the page holding its
- * database and the rows drawn with it): each write on its own, not through a
- * row page service reading one row at a time, where a menu opened on another
- * row meanwhile dropped it (its read for the row was called off). A row
- * already where it is going (a step taken twice) is left.
+ * Writes a database row's page into or out of the archive (rowValuesKept.ts
+ * sendRowArchive), or to the trash or back from it (rowTrashKept.ts), kept
+ * for a server out of reach ("kept") — `place` the page holding its database
+ * and the rows drawn with it: each write on its own, not through a row page
+ * service reading one row at a time, where a menu opened on another row
+ * meanwhile dropped it (its read for the row was called off). A row already
+ * where it is going (a step taken twice) is left. The outbox sends them in
+ * the order made, so the ⌘Z right after one goes behind it.
  */
 export async function writeRowPage(session: Session, rowId: string, change: "trash" | "restore" | "archive" | "unarchive",
   place?: RowTrashPlace): Promise<"sent" | "kept"> {
-  if (change === "trash" || change === "restore") return sendRowTrash(session, [rowId], change === "trash", place);
-  const { row } = await readDatabaseRowPage(session, rowId, { limit: 1 });
-  await setDatabaseRowPageArchive(session, rowId, { archived: change === "archive", expectedAuthorityRevision: row.authorityRevision });
-  return "sent";
+  return change === "trash" || change === "restore" ? sendRowTrash(session, [rowId], change === "trash", place)
+    : sendRowArchive(session, rowId, change === "archive", place?.pageId);
 }
 
 /**
  * The page holding the database of rows a graph drew — the open page's
  * store holds the open page's and those drawn beside it — as their changes
- * go (a linked view's source's page), else `pageId`: where their trash is
- * kept (rowTrashKept.ts).
+ * go (a linked view's source's page), else `pageId`: where their trash and
+ * their archive are kept (rowTrashKept.ts, rowValuesKept.ts).
  */
 export function rowsHolderPage(drawnIn: ContentGraph | PageGraphStore | null | undefined, rows: readonly Pick<GraphRow, "dataSourceId">[],
   pageId?: string | null) {

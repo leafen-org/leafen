@@ -1,4 +1,5 @@
 import { afterNextPaint } from "@/lib/afterPress";
+import { holdsMoreElementsThan } from "@/lib/elementCount";
 
 /**
  * Another page opened from a large one. Tearing the large page's body down
@@ -11,15 +12,13 @@ import { afterNextPaint } from "@/lib/afterPress";
  * it pressed, in order: one pressed meanwhile opens after it.
  */
 
-// Elements in the page's place above which its teardown outlasts a frame
-// (counting them takes well under a millisecond at 38,000).
+// Elements in the page's place above which its teardown outlasts a frame.
 const LARGE_PAGE_ELEMENTS = 6_000;
 
 let waiting: Promise<void> = Promise.resolve();
 
 function leavingLargePage() {
-  const main = document.querySelector("[data-app-main]");
-  return Boolean(main && main.getElementsByTagName("*").length > LARGE_PAGE_ELEMENTS);
+  return holdsMoreElementsThan(document.querySelector("[data-app-main]"), LARGE_PAGE_ELEMENTS);
 }
 
 /**

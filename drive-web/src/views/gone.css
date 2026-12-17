@@ -1,0 +1,22 @@
+/* An address whose item went for good, as the original's plain pages, light in every theme. A file's: 13px words in the middle
+   of a column 670 across, its box under a hairline in the pale paper. A folder's: the server's own page, 15/22 words 390 across,
+   their column 595 with the picture's room and its top 7% of the width down. */
+.gone-page {
+  position: relative; flex: 1 0 auto; box-sizing: border-box; padding-inline: max(40px, calc((100% - 670px) / 2)); background: var(--panel);
+  color: var(--gone-ink); font: 13px Arial, sans-serif;
+}
+.gone-mark { position: absolute; inset-block-start: 18px; }
+.gone-page img { display: block; }
+.gone-body { margin-block: 80px 20px; text-align: center; }
+.gone-body > :first-child { margin-block-start: 0; }
+.gone-body p { margin-block: 13px; }
+.gone-body .gone-title { margin-block: 16px; padding-block-start: 50px; font-size: 16px; font-weight: 700; line-height: 24px; }
+.gone-box { box-sizing: content-box; width: 300px; margin: 35px auto 0; padding: 10px 125px; border: 1px solid var(--gone-ink); background: var(--gone-paper); }
+.gone-page a { color: var(--gone-link); }
+.gone-page.plain {
+  padding-block: calc(7vw + 43px) 15px; padding-inline: max(0px, calc((100% - 595px) / 2)) max(205px, calc((100% - 595px) / 2 + 205px));
+  color: var(--gone-plain-ink); font: 15px / 22px Arial, sans-serif;
+}
+.gone-page.plain > a { display: block; height: 54px; }
+.gone-page.plain p { max-width: 390px; margin-block: 11px 22px; }
+.gone-page.plain ins { color: var(--gone-plain-muted); text-decoration: none; }

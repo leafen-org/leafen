@@ -2,18 +2,21 @@ import type {
   NativeGraphLaneEvent,
   NativeGraphMutation,
   NativeMetadataMutation,
+  NativePageCreation,
 } from "./nativePageMutationOutbox";
 import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { errorField } from "./errorField";
-import { holdGoingFor, pageLeaving } from "./pageLeaving";
+import { hearPageGoLast, holdGoingFor, pageLeaving } from "./pageLeaving";
+import { leavingKeptElsewhere } from "./leavingKeptElsewhere";
 import { tabsAlive, thisTab } from "./typedDrafts";
 import { serverScopedName } from "./serverOrigin";
 import { localBoxIfSettled, localEncryptionMode } from "./localLock";
 import { changesGoingTogether, settingsGoingTogether } from "./nativeLeavingTogether";
-import { leavingChangesListName, leavingOverflow } from "./nativeLeavingOverflow";
+import { keptPastListFirst, leavingChangesListName, leavingOverflow } from "./nativeLeavingOverflow";
 import { leavingListReader } from "./nativeLeavingListRead";
 import { nameUnnamedAgain } from "./nativeLeavingUnnamed";
 import { leavingAtOnce } from "./nativeLeavingAtOnce";
+import { keepLeavingChange, sendLeavingChange, type ElsewhereLeavingChange, type LeavingChangesStore, type LeavingPageChange } from "./nativeLeavingKinds";
 import {
   leavingMutationId,
   openLeavingChange,
@@ -23,21 +26,9 @@ import {
   type SealedLeavingChange,
 } from "./leavingChangeRecord";
 
-export type LeavingPageChange =
-  | { kind: "graph"; input: NativeGraphMutation }
-  | { kind: "metadata"; input: NativeMetadataMutation };
-// One there was no room for in localStorage, kept in IndexedDB (nativeLeavingOverflow.ts): its place, written when;
-// `tab`, as the change's.
-export type ElsewhereLeavingChange = { kind: "elsewhere"; mutationId: string; pageId?: string; at: number; tab?: string };
+export type { ElsewhereLeavingChange, LeavingChangesStore, LeavingPageChange } from "./nativeLeavingKinds";
 // `tab` on a change written down on its way: the live tab that wrote it, which sends it itself while it lives.
 type LeavingRecord = (LeavingPageChange & { tab?: string }) | SealedLeavingChange | ElsewhereLeavingChange;
-
-/** What the page's outbox store takes a change written down as a page went into. */
-export interface LeavingChangesStore {
-  keepGraph(input: NativeGraphMutation): Promise<unknown>;
-  keepMetadata(input: NativeMetadataMutation): Promise<unknown>;
-  replay(): Promise<unknown>;
-}
 
 /**
  * The page changes that would go with the page: the ones written down as it
@@ -52,13 +43,12 @@ export interface NativePageLeavingChanges {
   hasKept(): boolean;
   /** The changes written down that can be read here, oldest first. */
   keptChanges(): Promise<LeavingPageChange[]>;
-  /**
-   * A change the store hasn't taken and the server hasn't answered yet; with `atOnce`, a big one (a paste of many
-   * lines) is written down now, in the task that made it, till it is no longer on its way (nativeLeavingAtOnce.ts).
-   */
-  nowOnItsWay(change: LeavingPageChange, atOnce?: boolean): void;
+  /** A change the store hasn't taken and the server hasn't answered yet, written down now, in the task that made it, till the store has it (nativeLeavingAtOnce.ts). */
+  nowOnItsWay(change: LeavingPageChange): void;
   /** The part of a big change still collected, written down now under the change it goes as, till that one is (nativeLeavingAtOnce.ts). */
   writeAhead(change: LeavingPageChange): void;
+  /** The store has the change: what was written of it at once goes, though it stays on its way till answered. */
+  inStore(mutationId: string): void;
   noLongerOnItsWay(mutationId: string): void;
   /**
    * A change made as the page goes behind the page's older ones not yet
@@ -70,6 +60,12 @@ export interface NativePageLeavingChanges {
   sendPastStore(): Promise<void>;
   /** Moves what was written down into the store once it opens, after what it holds. */
   moveInto(store: LeavingChangesStore): Promise<void>;
+  /**
+   * Names again in the list what lies past it that no list has named a while (nativeLeavingUnnamed.ts); whether it named
+   * any. What goes in after what was written down waits for it: a row made by a tab killed before the list naming it
+   * reached the disk lay past it, and the title typed into it, taken in first, was refused, the row not made yet (2026-12-14).
+   */
+  nameUnnamed(): Promise<boolean>;
   /** The pages of what was written down and not yet moved; "every" for one sealed, whose page isn't read without opening it. */
   pagesKept(): ReadonlySet<string> | "every";
   /**
@@ -98,8 +94,8 @@ export interface NativePageLeavingChanges {
 // own key sealed at once.
 // The most a page's changes going together as it goes carry, in characters.
 const LEAVING_TOGETHER_MOST = 32 * 1024;
-// How long a change kept elsewhere may take to read whole: one not whole by then went with its page.
-const ELSEWHERE_SETTLES_MS = 60_000;
+// How long after a change kept elsewhere wasn't whole yet the list is looked at again: it lands, or its tab is known to be gone.
+const LOOK_AGAIN_MS = 3_000;
 // How long after a tab went what it left goes only through the store (sendPastStore).
 const PAST_STORE_AFTER_WENT_MS = 30_000;
 
@@ -118,6 +114,7 @@ export function createNativePageLeavingChanges(options: {
   onGraphLane(event: NativeGraphLaneEvent): void;
   sendGraph(input: NativeGraphMutation, signal?: AbortSignal): Promise<unknown>;
   sendMetadata(input: NativeMetadataMutation, signal?: AbortSignal): Promise<unknown>;
+  sendPageCreation(input: NativePageCreation, signal?: AbortSignal): Promise<unknown>;
   userId: string;
   waitsForServer?: (error: unknown) => boolean;
 }): NativePageLeavingChanges {
@@ -140,7 +137,7 @@ export function createNativePageLeavingChanges(options: {
     if (!overflow.write(mutationId, text)) return null;
     const pageId = record.kind === "sealed" ? ("pageId" in record ? record.pageId : undefined) : record.input.pageId;
     const tab = (record as { tab?: string }).tab;
-    return { kind: "elsewhere", mutationId, at: Date.now(), ...(pageId ? { pageId } : {}), ...(tab ? { tab } : {}) };
+    return { kind: "elsewhere", mutationId, at: Date.now(), by: thisTab(), ...(pageId ? { pageId } : {}), ...(tab ? { tab } : {}) };
   };
   // Each record as written, made once however often the list is written.
   const written = new WeakMap<LeavingRecord, string>();
@@ -182,7 +179,10 @@ export function createNativePageLeavingChanges(options: {
       if (at >= 0 && (pageLeaving() || !atOnce.forItself(mutationId))) return true;
       const own = { ...records[at] } as LeavingRecord & { tab?: string };
       delete own.tab;
-      const list = at < 0 ? [...records, record] : records.map((other, place) => (place === at ? own : other));
+      // Put past the list first where the browser finishes that write as the page goes, the list naming it: in the
+      // list itself, it went with a browser killed in the minute after (nativeLeavingOverflow.ts keptPastListFirst).
+      const placed = at < 0 && keptPastListFirst() ? putElsewhere(record) ?? record : record;
+      const list = at < 0 ? [...records, placed] : records.map((other, place) => (place === at ? own : other));
       if (!batched) return writeList(list);
       if (!unwritten) {
         queueMicrotask(() => {
@@ -247,28 +247,26 @@ export function createNativePageLeavingChanges(options: {
   // elsewhere and not read), "gone" for one kept elsewhere that never came whole (its page went first).
   const openLeaving = async (record: LeavingRecord): Promise<LeavingPageChange | undefined | "gone"> => {
     if (record.kind === "elsewhere") {
-      const text = await overflow.read(record.mutationId).catch(() => undefined);
-      if (text === null) return Date.now() - record.at > ELSEWHERE_SETTLES_MS ? "gone" : undefined;
-      return text === undefined ? undefined : openLeaving(JSON.parse(text) as LeavingPageChange | SealedLeavingChange);
+      const text = await leavingKeptElsewhere(overflow, { key: record.mutationId, at: record.at, tab: record.by }).catch(() => undefined);
+      if (text === null || text === undefined) return text === null ? "gone" : undefined;
+      return openLeaving(JSON.parse(text) as LeavingPageChange | SealedLeavingChange);
     }
     return record.kind === "sealed" ? openLeavingChange<LeavingPageChange>(lockBox(), leavingKey, record, options.userId) : record;
   };
-  const sendChange = (change: LeavingPageChange, signal?: AbortSignal): Promise<unknown> => (
-    change.kind === "graph" ? options.sendGraph(change.input, signal) : options.sendMetadata(change.input, signal)
-  );
+  const sendChange = (change: LeavingPageChange, signal?: AbortSignal) => sendLeavingChange(change, options, signal);
   // A change the store hasn't taken and the server hasn't answered goes with
   // the page unless it is written down as the page goes, and the store may be
   // what it waits for (another tab keeps it, deviceStoreLock.ts; 2026-11-05: a
   // line typed, an image or a table row made then was gone after a reload).
   const onItsWay = new Map<string, LeavingPageChange>();
-  // A big change is written down as it is made (nativeLeavingAtOnce.ts), marked as this tab's while it lives: other
+  // A change is written down as it is made (nativeLeavingAtOnce.ts), marked as this tab's while it lives: other
   // tabs leave it to this one (liveTabRecord); taken into the store by another meanwhile, it went there ahead of the
   // changes before it and was refused.
-  const nowOnItsWay = (change: LeavingPageChange, writtenAtOnce = false) => {
+  const nowOnItsWay = (change: LeavingPageChange) => {
     const { mutationId } = change.input;
-    if (writtenAtOnce) atOnce.onItsWay(change);
+    atOnce.onItsWay(change);
     onItsWay.set(mutationId, change);
-    hearGoingLast();
+    if (!pageLeaving()) going.last();
     const box = localEncryptionMode(options.userId) === "passphrase" ? lockBox() : null;
     if (!box) return;
     // Sealed now, for the page's going, when there is no more time.
@@ -347,13 +345,8 @@ export function createNativePageLeavingChanges(options: {
       // No other tab hears it then: what this one left goes as the store next opens.
     }
   };
-  function hearGoingLast() {
-    if (typeof window === "undefined" || pageLeaving()) return;
-    window.removeEventListener("pagehide", leaveOnItsWay);
-    window.addEventListener("pagehide", leaveOnItsWay);
-  }
+  const going = hearPageGoLast(leaveOnItsWay);
   if (typeof window !== "undefined") {
-    window.addEventListener("pagehide", leaveOnItsWay);
     window.addEventListener("pageshow", shownAgain);
     readyLeavingSeal(options.userId);
   }
@@ -390,10 +383,12 @@ export function createNativePageLeavingChanges(options: {
       try {
         await sendChange(change);
         if (change.kind === "graph") options.onGraphLane({ kind: "answered", mutationId, pageId });
+        else if (change.kind === "creation") options.onGraphLane({ kind: "made", pageId });
       } catch (error) {
         if ((options.waitsForServer?.(error) ?? true) || errorField(error, "code") === graphWireErrorCodes.referenceInvalid) return;
         if (change.kind === "graph") options.onGraphLane({ kind: "answered", mutationId, pageId, refused: true });
-        options.onGraphLane({ error, kind: "rejected", pageId, ...(change.kind === "graph" ? {} : { settings: true as const }) });
+        // A page's settings refused say nothing of its making; a page made here refused, or a structure change, do.
+        options.onGraphLane({ error, kind: "rejected", pageId, ...(change.kind === "metadata" ? { settings: true as const } : {}) });
       }
       if (!dropLeaving(mutationId)) return;
     }
@@ -409,7 +404,7 @@ export function createNativePageLeavingChanges(options: {
   // store's one entry of its mutation, taken by the server once. Those that can be read now, in their order, are
   // kept together — the store takes keeps in the order asked — and taken off in one write: one at a time, each
   // waited for the store behind the page's copy and wrote the list again (30,000 lines reloaded: 21 s to move).
-  let movingLeaving: Promise<void> | null = null;
+  let movingLeaving: Promise<void> | null = null, lookAgain: ReturnType<typeof setTimeout> | undefined;
   const moveLeaving = (store: LeavingChangesStore) => movingLeaving ??= (async () => {
     const alive = await liveTabRecord();
     const taken = new Set<string>();
@@ -419,16 +414,16 @@ export function createNativePageLeavingChanges(options: {
       const change = await openLeaving(record).catch(() => undefined);
       if (change === "gone") taken.add(leavingMutationId(record));
       else if (change) readable.push({ change, mutationId: leavingMutationId(record) });
-      else break;
+      else {
+        // Not whole yet, it holds back those behind it: looked at once, they waited for the next tab to go.
+        if (record.kind === "elsewhere") lookAgain ??= setTimeout(() => { lookAgain = undefined; void oneTabAtATime(() => moveLeaving(store)).catch(() => undefined); }, LOOK_AGAIN_MS);
+        break;
+      }
     }
-    const kept = await Promise.allSettled(readable.map(({ change }) => (
-      change.kind === "graph" ? store.keepGraph(change.input) : store.keepMetadata(change.input))));
+    const kept = await Promise.allSettled(readable.map(({ change }) => keepLeavingChange(change, store)));
     kept.forEach((result, at) => { if (result.status === "fulfilled") taken.add(readable[at].mutationId); });
     if (taken.size) dropLeaving(taken);
     if (kept.some((result) => result.status === "fulfilled")) void store.replay().catch(() => undefined);
-    // What lies past the list that no list names is named again, and taken in so (nativeLeavingUnnamed.ts).
-    void nameUnnamedAgain(options.userId, (record) => writeList([...readLeaving(), record]))
-      .then((named) => { if (named) void oneTabAtATime(() => moveLeaving(store)); });
   })().finally(() => { movingLeaving = null; });
 
   return {
@@ -454,6 +449,7 @@ export function createNativePageLeavingChanges(options: {
     },
     nowOnItsWay,
     writeAhead: atOnce.ahead,
+    inStore: atOnce.taken,
     noLongerOnItsWay,
     goTogether(input) {
       options.unsettle?.(input);
@@ -461,6 +457,7 @@ export function createNativePageLeavingChanges(options: {
     },
     sendPastStore: sendLeavingPastStore,
     moveInto: moveLeaving,
+    nameUnnamed: () => nameUnnamedAgain(options.userId, (record) => writeList([...readLeaving(), record])),
     pagesKept() {
       const pages = new Set<string>();
       for (const record of readLeaving()) {
@@ -491,9 +488,9 @@ export function createNativePageLeavingChanges(options: {
       }
     },
     dispose() {
-      if (typeof window === "undefined") return;
-      window.removeEventListener("pagehide", leaveOnItsWay);
-      window.removeEventListener("pageshow", shownAgain);
+      clearTimeout(lookAgain);
+      going.stop();
+      if (typeof window !== "undefined") window.removeEventListener("pageshow", shownAgain);
     },
   };
 }

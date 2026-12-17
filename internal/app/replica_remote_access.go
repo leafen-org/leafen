@@ -121,6 +121,8 @@ func (runner *replicationRunner) becomeMoved(moved errReplicaMoved) {
 	if err := writeRestoreFile(runner.app.DataDir(), replicaFencedName, fence); err != nil {
 		runner.app.Logger().Error("replica: couldn't keep that the server moved", "error", err)
 	}
+	forgetDataMoved()
+	serverStandingChanged()
 	runner.setStatus(func(status *replicationStatus) {
 		*status = replicationStatus{State: replicationStateMoved, MovedTo: moved.origin}
 	})

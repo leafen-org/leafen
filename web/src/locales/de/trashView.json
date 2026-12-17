@@ -25,7 +25,10 @@
     "deletedForever": "Dauerhaft gelöscht",
     "couldntDelete": "Seite konnte nicht gelöscht werden",
     "couldntRestore": "Seite konnte nicht wiederhergestellt werden",
-    "deletingAlready": "Diese Seite wird bereits dauerhaft gelöscht. Sobald der Vorgang abgeschlossen ist, wird sie aus dem Papierkorb entfernt."
+    "deletingAlready": "Diese Seite wird bereits dauerhaft gelöscht. Sobald der Vorgang abgeschlossen ist, wird sie aus dem Papierkorb entfernt.",
+    "restoredMeanwhile": "Diese Seite wurde in der Zwischenzeit an anderer Stelle wiederhergestellt und daher nicht endgültig gelöscht.",
+    "databaseGoneMeanwhile": "Diese Datenbank wurde in der Zwischenzeit an anderer Stelle endgültig gelöscht oder für dich gesperrt.",
+    "databaseRestoredMeanwhile": "Diese Datenbank wurde in der Zwischenzeit an anderer Stelle wiederhergestellt und daher nicht endgültig gelöscht."
   },
   "rowBanner": {
     "movedToTrash": "{{actor}} hat diese Seite {{when}} in den Papierkorb verschoben.",

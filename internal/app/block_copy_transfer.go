@@ -45,6 +45,11 @@ func advanceBlockCopyForward(app core.App, job storedBlockMoveJob) (bool, error)
 	}).All(&items); err != nil {
 		return false, err
 	}
+	// A copy of several takes its blocks in the order it names them (block_copy_roots.go).
+	items, err := blockCopyRootsInOrder(app, job, items)
+	if err != nil {
+		return false, err
+	}
 	if len(items) > 0 {
 		if len(items) > maxBlockMoveItemsPerTurn {
 			items = items[:maxBlockMoveItemsPerTurn]
@@ -172,6 +177,7 @@ func copyBlockCopyWindow(
 	}
 	affected := map[string]struct{}{}
 	containers := []string{}
+	rank := blockCopyRootRanks(placement.Roots)
 	for _, item := range items {
 		entry, exists, err := metadata.get(item.BlockID)
 		if err != nil {
@@ -194,33 +200,9 @@ func copyBlockCopyWindow(
 			// page's own copy takes its place.
 			entry.Type = graphBlockTypeLinkToPage
 		}
-		targetParentID, err := blockCopyTargetParentID(app, job.ID, item)
+		targetParentID, afterID, err := blockCopySpot(app, job, placement, rank, metadata, target, item)
 		if err != nil {
 			return err
-		}
-		afterID, err := target.last(targetParentID)
-		if err != nil {
-			return err
-		}
-		if item.Depth == 0 && placement.CopyChildrenParent != "" {
-			targetParentID, afterID, err = nativeBlockCopyRootSpot(app, job, destination.doc, placement)
-			if err != nil {
-				return err
-			}
-		}
-		if item.Depth == 0 && placement.CopyPlaced {
-			targetParentID, afterID, err = pastedBlockCopySpot(destination.doc, placement, targetParentID, afterID)
-			if err != nil {
-				return err
-			}
-		}
-		duplicate := item.Depth == 0 && job.SourcePageID == job.DestinationPageID &&
-			placement.CopyChildrenParent == "" && !placement.CopyPlaced
-		if duplicate {
-			// A copy on its own page is a duplicate: it sits right after the
-			// original, under the same parent.
-			sourceID := item.BlockID
-			targetParentID, afterID = entry.ParentID, &sourceID
 		}
 		if err := target.attach(item.TargetBlockID, targetParentID, afterID, entry); err != nil {
 			return err

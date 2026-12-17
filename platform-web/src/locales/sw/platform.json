@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Huduma",
+    "failed": "Programu hii haikufunguka.",
+    "opening": "Inafungua…",
+    "again": "Jaribu tena",
+    "unreachable": "Leafen haikujibu.",
+    "app_not_found": "Hakuna programu iliyosakinishwa kwenye anwani hii.",
+    "not_given": "Programu hii haifunguki kwa akaunti yako. Msimamizi wa seva huchagua nani anaweza kuitumia.",
+    "place_not_found": "Toleo hili la programu halionyeshi kitu hapa.",
+    "log_in": "Ingia ili kuona programu hii.",
+    "app_paused": "Programu hii imesimamishwa. Msimamizi wa seva anaweza kuiwasha tena."
+  },
+  "allow": {
+    "title": "{app} inaomba kutumia hivi kwa jina lako",
+    "held": "Kile {app} inachofanya kwa jina lako",
+    "note": "Inaona tu kile unachoweza kuona, na kile inachobadilisha hubeba jina lako. Haiwezi kufikia ingilio lako, funguo zako, au usimamizi wa seva hii au shirika lako.",
+    "back": "Unaweza kubatilisha ruhusa hii wakati wowote, kutoka sehemu ya juu ya programu.",
+    "allow": "Ruhusu na fungua",
+    "without": "Fungua bila kuruhusu",
+    "allowOnly": "Ruhusu",
+    "end": "Batilisha",
+    "close": "Funga",
+    "ended": "Hakuna ruhusa sasa. Kile ambacho programu inaomba kwa jina lako kinakataliwa.",
+    "unreviewed": "Leafen haijakagua programu hii: msimamizi wako aliisakinisha kutoka nje ya orodha ya programu za Leafen.",
+    "button": "Inachoweza kufanya",
+    "notices": "Nijulishe",
+    "schedules": "Kwa nyakati zilizowekwa, kama wewe",
+    "unreachable": "Leafen haikujibu.",
+    "refusals.uses_changed": "Programu imebadilika tangu ukurasa huu ufunguliwe. Pakia ukurasa upya.",
+    "failed": "Haikufaulu. Jaribu tena."
+  },
+  "asks": {
+    "title": "{app} inaomba kufanya hili kama wewe",
+    "final": "Hili haliwezi kutenduliwa.",
+    "once": "Kukiruhusu hufanya hili mara moja.",
+    "sent": "Kinachotuma zaidi",
+    "allow": "Ruhusu",
+    "decline": "Kataa",
+    "close": "Funga",
+    "changed": "Kile ambacho ingefanya kimebadilika tangu hii ifunguliwe. Kisome tena.",
+    "gone": "Hili halisubiri tena.",
+    "failed": "Haikufanywa.",
+    "unreachable": "Leafen haikujibu. Angalia kama ilifanywa kabla ya kujaribu tena."
+  },
+  "seat": {
+    "notAllowed": "Hujaruhusu {app} kufanya kazi kama wewe, kwa hiyo baadhi yake inaweza kukosekana.",
+    "allow": "Ruhusu katika programu",
+    "waits": "{app} inasubiri jibu lako.",
+    "answer": "Jibu katika programu"
+  },
+  "uses": {
+    "read": "Kusoma",
+    "change": "Kusoma na kubadilisha",
+    "gone": "Haipo kwenye seva hii",
+    "fresh": "Mpya",
+    "services.pages": "Kurasa",
+    "services.messenger": "Mjumbe",
+    "services.drive": "Hifadhi",
+    "services.office": "Ofisi"
+  },
+  "credential": {
+    "title": "{app} inaomba {name} yako",
+    "lead": "Leafen huihifadhi kwa usimbaji fiche na kuiweka tu mahali {app} inapounganishwa nayo. Programu haioni kamwe.",
+    "save": "Hifadhi",
+    "cancel": "Ghairi",
+    "remove": "Ondoa nilichotoa",
+    "off": "Msimamizi wa seva hajaruhusu watu kuipa programu hii vitambulisho vyao.",
+    "invalid": "Jaza sehemu zote, kila moja kwenye mstari mmoja.",
+    "failed": "Haikuhifadhiwa.",
+    "unreachable": "Leafen haikujibu. Jaribu tena."
+  },
+  "guest": {
+    "gone": "Kiungo hiki kimeisha muda au kimebatilishwa. Mwombe aliyekupa kiungo hiki akupe kipya.",
+    "unreachable": "Leafen haikujibu. Jaribu tena baada ya muda mfupi."
+  }
+}

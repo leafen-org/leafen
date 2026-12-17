@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Services",
+    "failed": "This app didn't open.",
+    "opening": "Opening…",
+    "again": "Try again",
+    "unreachable": "Leafen didn't answer.",
+    "app_not_found": "No app is installed at this address.",
+    "not_given": "This app isn't open to your account. The server's administrator chooses who may use it.",
+    "place_not_found": "This version of the app shows nothing here.",
+    "log_in": "Log in to see this app.",
+    "app_paused": "This app is paused. The server's administrator can turn it on again."
+  },
+  "allow": {
+    "title": "{app} asks to use these as you",
+    "held": "What {app} does as you",
+    "note": "It sees only what you can see, and what it changes carries your name. It can't reach your login, your keys, or the administration of this server or your organization.",
+    "back": "You can revoke it any time, from the top of the app.",
+    "allow": "Allow and open",
+    "without": "Open without allowing",
+    "allowOnly": "Allow",
+    "end": "Revoke",
+    "close": "Close",
+    "ended": "Not allowed now. What the app asks for as you is refused.",
+    "unreviewed": "Leafen hasn't reviewed this app: your administrator installed it from outside Leafen's list of apps.",
+    "button": "What it may do",
+    "notices": "Notify me",
+    "schedules": "At set times, as you",
+    "unreachable": "Leafen didn't answer.",
+    "refusals.uses_changed": "The app changed since this page opened. Reload the page.",
+    "failed": "That didn’t go. Try again."
+  },
+  "asks": {
+    "title": "{app} asks to do this as you",
+    "final": "This can’t be undone.",
+    "once": "Allowing it does this once.",
+    "sent": "What else it sends",
+    "allow": "Allow",
+    "decline": "Decline",
+    "close": "Close",
+    "changed": "What it would do changed while this was open. Read it again.",
+    "gone": "This isn’t waiting any more.",
+    "failed": "It wasn’t done.",
+    "unreachable": "Leafen didn’t answer. Look whether it was done before trying again."
+  },
+  "seat": {
+    "notAllowed": "You haven’t allowed {app} to work as you, so some of it may be missing.",
+    "allow": "Allow in the app",
+    "waits": "{app} waits for your answer.",
+    "answer": "Answer in the app"
+  },
+  "uses": {
+    "read": "reads",
+    "change": "reads and changes",
+    "gone": "not on this server",
+    "fresh": "new",
+    "services.pages": "Pages",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} asks for your {name}",
+    "lead": "Leafen keeps it encrypted and puts it in only where {app} connects with it. The app never sees it.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove what I gave",
+    "off": "The server’s administrator hasn’t let people give this app their credentials.",
+    "invalid": "Fill in every field, on one line each.",
+    "failed": "It wasn’t saved.",
+    "unreachable": "Leafen didn’t answer. Try again."
+  },
+  "guest": {
+    "gone": "This link ran out or was revoked. Ask whoever gave it to you for a new one.",
+    "unreachable": "Leafen didn’t answer. Try again in a moment."
+  }
+}

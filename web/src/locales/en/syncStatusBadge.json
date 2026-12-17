@@ -34,6 +34,7 @@
       "undo": "A restore of the server was undone on {{when}}.",
       "takeover": "A standby server or a replica took over the server’s data on {{when}}.",
       "move": "Another server’s data was moved to this server on {{when}}.",
+      "reset": "The server’s owner reset the server to an empty one on {{when}}.",
       "unknown": "The server’s data changed on {{when}}: it was restored from a backup or replaced by another server’s."
     },
     "causeUnread": "The server was restored from a backup or replaced by another one.",
@@ -72,7 +73,9 @@
   "heldNotice": "Not saved · This page has a term your organization blocks",
   "heldShowNotice": "Show notice",
   "lockRefusedKept": "Changes made here that couldn’t be sent were removed. Copy what you wrote to keep it.",
+  "lockRefusedFormHeld": "Your changes to the form are still in its builder. After the lock is off, they’re saved once you change the form again or go to another page.",
   "unsavedChanges": "Your change couldn’t be kept on this device and isn’t saved yet. Keep this tab open — it’ll be sent again once the server or this device can take it.",
+  "storeUnread": "What’s kept on this device can’t be read right now · New changes are saved straight to the server, and any kept here are sent once they can be read",
   "copyRefusedEdits": "Copy",
   "refusedEditsCopied": "Copied page as it was here",
   "refusedEditsNotCopied": "Couldn’t copy the page as it was here",
@@ -97,6 +100,17 @@
     "retryHint": "Press to try connecting now",
     "heldLabel": "Not saved",
     "heldHint": "Press to see the notice again"
+  },
+  "unsavedMark": {
+    "saving": "Saving…",
+    "lateIn_one": "Not saved yet. Sending again in {{count}} second.",
+    "lateIn_other": "Not saved yet. Sending again in {{count}} seconds.",
+    "lateNow": "Not saved yet. Sending again now.",
+    "tip_one": "{{count}} edit is kept on this device and will be saved as soon as the server takes it.",
+    "tip_other": "{{count}} edits are kept on this device and will be saved as soon as the server takes them.",
+    "retryHint": "Press to send now",
+    "notice_one": "{{count}} edit isn’t saved yet · It’s kept on this device and sent again until it is",
+    "notice_other": "{{count}} edits aren’t saved yet · They’re kept on this device and sent again until they are"
   },
   "offlineMark": {
     "title": "No connection to the server",

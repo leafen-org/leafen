@@ -35,9 +35,9 @@ function quickFiltersOf(view: GraphView): QuickFilter[] {
   return (Array.isArray(view.config.quickFilters) ? view.config.quickFilters : []) as QuickFilter[];
 }
 
-/** How many filters a phone's list counts: a property's once it has a value. */
-export function phoneFilterCount(view: GraphView, advancedCount: number) {
-  return quickFiltersOf(view).filter((filter) => !isSingleFilter(filter) || !filterAwaitsValue(filter)).length + advancedCount;
+/** How many filters a phone's list counts: a property's once it has a value, and the advanced filter as one while it has a rule (`advancedRules`). */
+export function phoneFilterCount(view: GraphView, advancedRules: number) {
+  return quickFiltersOf(view).filter((filter) => !isSingleFilter(filter) || !filterAwaitsValue(filter)).length + (advancedRules > 0 ? 1 : 0);
 }
 
 /** The viewer's own filters and sorts: the view as saved, and resetting them or, for an editor, saving them for everyone. */

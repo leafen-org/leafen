@@ -17,17 +17,15 @@
   "startFailed": "여기서 리펜을 시작하지 못했습니다. 다시 해 보세요.",
   "later": "나중에",
   "agentsTitle": "AI 에이전트를 연결하세요",
-  "agentsBody": "문구를 복사해 Claude Code·Codex 같은 에이전트에 붙여넣으면 에이전트가 스스로 연결합니다.",
+  "agentsBody": "문구를 복사해, 컴퓨터에서 직접 일하는 AI 에이전트의 대화창에 붙여넣으면 에이전트가 스스로 연결합니다.",
   "agentsConnected": "연결됨: {{names}}",
   "agentsConnectedBody": "이제 에이전트가 내 권한으로 리펜을 읽고 씁니다.",
   "agentsContinue": "계속",
   "agentsSkipCost": "나중에 사이드바의 워크스페이스 이름 → {{connectAgent}}에서 연결할 수 있습니다.",
-  "agentsSkipCostBrowser": "나중에 브라우저에서 사이드바의 워크스페이스 이름 → {{connectAgent}}에서 연결할 수 있습니다.",
   "managedServer": "조직이 이 컴퓨터가 사용할 서버를 정했습니다.",
   "freshBody": "처음 쓰는 경우. 이 컴퓨터에 리펜을 두고 쓰고, 나중에 다른 곳으로 옮길 수 있습니다.",
-  "phoneOnlyBody": "처음 쓰는 경우. 이 폰에 리펜을 두고 써 봅니다. 앱을 닫으면 멈추고, 나중에 다른 곳으로 옮길 수 있습니다.",
-  "phoneOnly": "이 폰에서 써 보기",
+  "phoneLeftData": "이 폰에는 예전 앱이 이 폰 안에서 돌리던 리펜 자료가 남아 있습니다. 이제 이 앱은 서버에 로그인해서 쓰며, 남은 자료는 지우지 않고 이 폰에 그대로 둡니다.",
+  "phoneNoLeafenYet": "리펜이 아직 없나요?",
   "otherConnect": "로그인",
-  "otherConnectNote": "이미 쓰던 리펜이 있는 경우 — 회사·팀 서버, 다른 기기, 이 컴퓨터에서 따로 돌리는 리펜",
-  "phoneSignInNote": "이미 쓰던 리펜이 있는 경우 — 회사·팀 서버, 다른 기기"
+  "otherConnectNote": "이미 쓰던 리펜이 있는 경우 — 회사·팀 서버, 다른 기기, 이 컴퓨터에서 따로 돌리는 리펜"
 }

@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { addressReach } from "@/lib/addressReach";
-import { isQuickTunnelAddress } from "@/lib/quickTunnelAddress";
+import { linkReach } from "@/lib/serverFacts";
 import { useServerAdministrator } from "@/lib/serverAdministrator";
 import { openServerAdmin } from "@/components/serverAdmin/serverAdminModel";
-import { linkOrigin, unreachedPublishedAddress } from "@/lib/serverOrigin";
+import { unreachedPublishedAddress } from "@/lib/serverOrigin";
+import { onServerComputer, serverComputerContext } from "@/lib/serverComputer";
 import type { Session } from "@/types";
 import styles from "./LocalAddressHint.module.css";
 import { sentenceGap } from "@/lib/sentenceGap";
@@ -37,19 +37,21 @@ export function LocalAddressHint({ session, address, className, onLeave, purpose
   purpose?: "publish" | "form";
 }) {
   const { t } = useTranslation("app");
-  const reach = addressReach(address || linkOrigin());
-  const quick = !reach && isQuickTunnelAddress(address || linkOrigin());
-  // The server's start address, which links are made with, no longer reaching it (a platform renamed it).
+  // Who opens it, as every app's windows judge it (serverFacts.ts): the server's start address no longer reaching it
+  // (a platform renamed it), a quick tunnel's, this computer's or the network's alone.
+  const judged = linkReach(address);
+  const reach = judged === "loopback" || judged === "home" ? judged : "";
+  const quick = judged === "quick";
+  const unreached = judged === "unreached";
   const gone = unreachedPublishedAddress();
-  const unreached = gone !== "" && new URL(address || linkOrigin(), gone).origin === gone;
   const administrator = useServerAdministrator(session, reach !== null);
-  if (!reach && !quick && !unreached) return null;
+  if (!judged) return null;
   if (purpose && reach && !unreached) return <OutsideReachWarning purpose={purpose} reach={reach} administrator={administrator} onLeave={onLeave} />;
   // Who can't open it, said to whoever reads it: "this computer" is the server's only to someone on it (2026-12-02:
   // a phone read that only "this computer" opened the link, and people asked whether colleagues could).
-  const onServer = addressReach(window.location.origin) === "loopback";
+  const onServer = onServerComputer();
   const lead = unreached ? t("localReach.unreached", { address: gone })
-    : quick ? t("common:quickAddressChanges")
+    : quick ? t("common:quickAddressChanges", { context: serverComputerContext() })
     : t(reach === "home" ? "localReach.homeOnly" : onServer ? "localReach.loopbackOnly" : "localReach.loopbackServerOnly");
   return (
     <p className={className} data-local-address-hint={unreached ? "unreached" : reach || "quick"}>

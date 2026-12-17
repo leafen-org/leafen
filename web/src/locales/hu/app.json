@@ -2,6 +2,7 @@
   "loading": "Betöltés",
   "startingOnDevice": "A Leafen indítása ezen az eszközön…",
   "updatingOnDevice": "Leafen frissítése ezen az eszközön…",
+  "waitingOnDevice": "Várunk, amíg egy másik program befejezi a Leafen adatainak használatát…",
   "keychainAsking": "A macOS most azt kérdezi, használhatja-e a Leafen a kulcskarikádat. Válaszolj ott a folytatáshoz.",
   "appUpdate": {
     "ready": "A Leafen {{version}} verziója készen áll. Az alkalmazás újraindításakor lép életbe.",
@@ -19,6 +20,10 @@
     "moveToApplications": "Megjelent a Leafen {{version}}. A lemezképről vagy a letöltés helyéről megnyitott Leafen nem tudja magát frissíteni: mozgasd át az Alkalmazások mappába, és nyisd meg újra.",
     "insideZip": "Megjelent a Leafen {{version}}. A zipből megnyitott Leafen nem tudja magát frissíteni: csomagold ki a zipet, majd nyisd meg a Leafent a kicsomagolt mappából.",
     "folderLocked": "Megjelent a Leafen {{version}}. Ez a felhasználó nem tudja megváltoztatni azt a mappát, amelyben a Leafen van, ezért töltsd le az új verziót, és cseréld le a régit.",
+    "update": "Frissítés",
+    "serverNewer": "Ez a szerver a Leafen {{version}} verzióját futtatja. Frissítsd az alkalmazást, hogy lépést tarts az új funkcióival és linkjeivel.",
+    "serverNewerHere": "Ez a szerver a Leafen {{version}} verzióját futtatja, ami újabb ennél az alkalmazásnál. Az alkalmazás frissítése megnyithatja ezt a címet.",
+    "serverNewerNone": "Ez a szerver a Leafen {{version}} verzióját futtatja. Az alkalmazásnak még nincs elérhető újabb verziója.",
     "dismiss": "Bezárás"
   },
   "serverKeyChanged": {
@@ -42,6 +47,8 @@
         "plain": "Itt a Leafen csak biztonságos címre (https://) tud csatlakozni, ezért nem éri el a(z) {{host}} címet. Add meg a szerver https-címét.",
         "otherServer": "A(z) {{host}} egy másik Leafen-szerver. Add meg ennek a szervernek az új címét.",
         "unproven": "A(z) {{host}} nem igazolta, hogy ez a szerver, ezért ez a lap semmit nem küldött oda. Ellenőrizd a címet egy adminisztrátorral.",
+        "locked": "Az ezen az eszközön a jelmondatoddal zárolt változtatások nem tudnak veled átmenni ide: {{host}}. Ha magaddal vinnéd őket, előbb oldd fel a zárolást; ha nélkülük folytatnád, nyomd meg ismét.",
+        "services": "Az ebben a böngészőben offline módosított fájlok még nincsenek a kiszolgálón. Ezen a címen maradnak, és nem tudnak veled átmenni ide: {{host}}. Nyomd meg ismét, hogy nélkülük folytasd.",
         "unsent": "A lap néhány módosítása még nem érte el a(z) {{host}} címet. Próbáld újra; addig ezek a lapon maradnak.",
         "failed": "Nem sikerült megnyitni ezt az oldalt a(z) {{host}} címen. Próbáld újra."
       }

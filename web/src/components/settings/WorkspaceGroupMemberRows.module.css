@@ -1,0 +1,27 @@
+/* A group's members — a workspace group's (WorkspaceGroupDetailDialog) and
+   an organization group's (WorkspaceOrganizationGroups) — drawn only near
+   what its window shows when they are many: the 4px between them is in each
+   row's own box, under it, so a row measures as the room it takes — a
+   phone's 10px under it becomes 14px — and the last keeps none. */
+.list[data-group-members],
+.list[data-organization-group-members] {
+  gap: 0;
+}
+
+li.row:not([data-phone]) {
+  min-height: 48px;
+  padding-block-end: 4px;
+}
+
+li.row[data-phone] {
+  padding-block-end: 14px;
+}
+
+li.row:not([data-phone]):last-child {
+  min-height: 44px;
+  padding-block-end: 0;
+}
+
+li.row[data-phone]:last-child {
+  padding-block-end: 10px;
+}

@@ -32,6 +32,8 @@ const LEFT_OUT = {
     'workspaceSettingsDialog:move.movedPeopleTitle', 'workspaceSettingsDialog:move.movedPublicTitle',
     // A finished move's report, shown on the new server until it is put away.
     'serverConsole:serverMove.movedInTitle',
+    // The backup made before the last reset, shown while it is kept (ServerResetSection.tsx).
+    'serverConsole:reset.backupTitle',
     'firstInstall:agentsConnected',
     // The reader's own role in the organization, under its name.
     'workspaceSettingsDialog:organizationYourRole',
@@ -48,10 +50,12 @@ const LEFT_OUT = {
     'workspaceSettingsDialog:apiKeyTitle', 'workspaceSettingsDialog:connectionApps.open', 'workspaceSettingsDialog:keyExpiryLabel',
     'workspaceSettingsDialog:keyScopeLabel', 'workspaceSettingsDialog:newManualTokenTitle', 'workspaceSettingsDialog:appAccountName',
     'workspaceSettingsDialog:agents.instructionTitle', 'workspaceSettingsDialog:agents.kind.app', 'workspaceSettingsDialog:agents.promptTitle',
-    'workspaceSettingsDialog:agents.thisComputer', 'workspaceSettingsDialog:agents.otherComputer',
+    'workspaceSettingsDialog:agents.thisComputer', 'workspaceSettingsDialog:agents.otherComputer', 'workspaceSettingsDialog:agents.phoneSendTitle',
     'workspaceSettingsDialog:personalAccessTokenExpiryLabel', 'workspaceSettingsDialog:developerTools.mcpTokenName',
     'workspaceSettingsDialog:agents.openPage',
   ],
+  // A line saying what a part needs first, beside the way to it: a backup place, under what a restore left.
+  needsFirst: ['serverConsole:restore.needsBackup'],
   // One person's or one organization's own panel, opened from a list.
   detailPanel: [
     'workspaceSettingsDialog:managedUserDelete', 'workspaceSettingsDialog:managedUserDeletionScheduled',

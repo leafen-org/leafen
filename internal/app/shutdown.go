@@ -74,7 +74,8 @@ func shutdownProductComponents(ctx context.Context, shutdowns ...func(context.Co
 	for index, shutdown := range shutdowns {
 		go func(index int, shutdown func(context.Context) error) {
 			defer wait.Done()
-			results[index] = shutdown(ctx)
+			// A defect in a part's stop fails the stop (panic_guard.go).
+			results[index] = guardedError(nil, "server part stop", func() error { return shutdown(ctx) })
 		}(index, shutdown)
 	}
 	wait.Wait()

@@ -62,7 +62,7 @@ func readAppPeopleRoute(event *core.RequestEvent) error {
 		}
 	}
 	// ?cursor= goes on past where an answer's nextCursor says it stopped.
-	var after *storedOrganizationPerson
+	var after *organizationPersonPlace
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("cursor")); raw != "" {
 		if after = appPeopleCursorStart(raw); after == nil {
 			return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Start the list again.")
@@ -110,81 +110,88 @@ func readAppPeopleRoute(event *core.RequestEvent) error {
 		}
 		asked = appPeopleAmong(asked, ofPage)
 	}
-	// The organization's people by name, apps' own accounts left out in the
-	// read (they are people to Leafen, not to the app), a window at a time
-	// until the answer is full: four times as many read and then those not
-	// granted left out, an app granted to a few named none past them
-	// (fillWindows, 2026-11-23). One more found past a full answer says more
-	// follow, from the last one in it.
-	var lastNamed storedOrganizationPerson
-	err = eachWindow(limit*4,
-		func(size int, last *storedOrganizationPerson) ([]storedOrganizationPerson, error) {
-			if last == nil {
-				last = after
-			}
-			return loadOrganizationPeopleWindow(event.App, organizationID, query, asked, true, last, size)
-		},
-		func(people []storedOrganizationPerson) (bool, error) {
-			for _, person := range people {
-				// A guest of the organization uses no app (grantedApps: no
-				// workspace of their own there), so none names them: an
-				// approvals app listed the guests a page was shared with
-				// among its approvers.
-				if person.OrganizationRole == organizationRoleGuest {
-					continue
-				}
-				granted, err := appGranted(event.App, install.ID, authority.TenancyKey, person.UserID)
-				if err != nil {
-					return false, err
-				}
-				// With ?groups= each comes with which of them they are in.
-				var in []string
-				if granted && inGroups != nil {
-					subjects, err := appPersonGroupSubjects(event.App, authority.TenancyKey, person.UserID)
-					if err != nil {
-						return false, err
-					}
-					for _, subject := range subjects {
-						if inGroups[subject] {
-							in = append(in, strings.TrimPrefix(subject, appGrantGroupPrefix))
-						}
-					}
-					granted = len(in) > 0
-				}
-				if !granted {
-					continue
-				}
-				if len(answer.People) == limit {
-					answer.NextCursor = appPeopleCursor(lastNamed)
-					return true, nil
-				}
-				answer.People = append(answer.People, appPersonWire{ID: person.UserID, Name: person.DisplayName, Groups: in})
-				lastNamed = person
-			}
-			return false, nil
-		})
+	// The organization's people by name in Unicode's root order (an app
+	// names no language and sees no addresses, so those without a name come
+	// first), apps' own accounts left out in the read (they are
+	// people to Leafen, not to the app), those not granted left out as the
+	// answer fills: an app granted to a few named none past the first ones
+	// read (2026-11-23). One more found past a full answer says more follow,
+	// from the last one in it.
+	people, err := readOrganizationPeopleInNameOrder(event.App, organizationID, query, asked, true, organizationPeopleOrder{})
 	if err != nil {
 		return appPlatformFailure(event, err)
+	}
+	start := 0
+	if after != nil {
+		start = organizationPeopleAfter(people, *after)
+	}
+	var lastNamed organizationPersonPlace
+	for _, person := range people[start:] {
+		// A guest of the organization uses no app (grantedApps: no
+		// workspace of their own there), so none names them: an approvals
+		// app listed the guests a page was shared with among its approvers.
+		if person.OrganizationRole == organizationRoleGuest {
+			continue
+		}
+		granted, err := appGranted(event.App, install.ID, authority.TenancyKey, person.UserID)
+		if err != nil {
+			return appPlatformFailure(event, err)
+		}
+		// With ?groups= each comes with which of them they are in.
+		var in []string
+		if granted && inGroups != nil {
+			subjects, err := appPersonGroupSubjects(event.App, authority.TenancyKey, person.UserID)
+			if err != nil {
+				return appPlatformFailure(event, err)
+			}
+			for _, subject := range subjects {
+				if inGroups[subject] {
+					in = append(in, strings.TrimPrefix(subject, appGrantGroupPrefix))
+				}
+			}
+			granted = len(in) > 0
+		}
+		if !granted {
+			continue
+		}
+		if len(answer.People) == limit {
+			answer.NextCursor = appPeopleCursor(lastNamed)
+			break
+		}
+		answer.People = append(answer.People, appPersonWire{ID: person.UserID, Name: person.DisplayName, Groups: in})
+		lastNamed = person.place
 	}
 	return event.JSON(http.StatusOK, answer)
 }
 
 // appPeopleCursor is where a window of an app's people goes on from: the
-// last one's sort keys and id (storedOrganizationPerson), as JSON so no
-// name can break them apart.
-func appPeopleCursor(last storedOrganizationPerson) string {
-	encoded, _ := json.Marshal([]string{last.SortName, last.SortEmail, last.UserID})
+// last one's place in the order they come in (organizationPersonPlace), as
+// JSON.
+func appPeopleCursor(last organizationPersonPlace) string {
+	encoded, _ := json.Marshal(appPeopleCursorWire{Group: last.name.group,
+		Key: base64.RawURLEncoding.EncodeToString(last.name.key), UserID: last.userID})
 	return base64.RawURLEncoding.EncodeToString(encoded)
 }
 
+// appPeopleCursorWire is what appPeopleCursor holds.
+type appPeopleCursorWire struct {
+	Group  int    `json:"group"`
+	Key    string `json:"key"`
+	UserID string `json:"userId"`
+}
+
 // appPeopleCursorStart reads appPeopleCursor back, nil for one it didn't make.
-func appPeopleCursorStart(cursor string) *storedOrganizationPerson {
+func appPeopleCursorStart(cursor string) *organizationPersonPlace {
 	decoded, err := base64.RawURLEncoding.DecodeString(cursor)
-	keys := []string{}
-	if err != nil || json.Unmarshal(decoded, &keys) != nil || len(keys) != 3 || keys[2] == "" {
+	wire := appPeopleCursorWire{}
+	if err != nil || json.Unmarshal(decoded, &wire) != nil || wire.UserID == "" || len(wire.UserID) > 255 {
 		return nil
 	}
-	return &storedOrganizationPerson{SortName: keys[0], SortEmail: keys[1], UserID: keys[2]}
+	key, err := base64.RawURLEncoding.DecodeString(wire.Key)
+	if err != nil {
+		return nil
+	}
+	return &organizationPersonPlace{name: peopleNameKey{group: wire.Group, key: key}, userID: wire.UserID}
 }
 
 // appReadsGroups says whether the app's installed manifest reads groups;
@@ -263,12 +270,15 @@ func readAppWorkspacesRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, answer)
 }
 
-// appPeopleWithEmail is who signs in with the address, proven or not, and an
-// id nobody has when nobody does.
+// appPeopleWithEmail is who signs in with the address (lowered), proven or
+// not, and an id nobody has when nobody does. Each is found by its index —
+// the account addresses' key, kept lowered and trimmed (their table's
+// check), and the accounts' lowered address: lowered for the comparison,
+// each lookup read every address and account on the server.
 func appPeopleWithEmail(app core.App, email string) ([]string, error) {
 	ids := []string{}
-	err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_account_emails}} WHERE lower([[email]]) = {:email}
-		UNION SELECT [[id]] FROM {{users}} WHERE lower([[email]]) = {:email}`).Bind(dbx.Params{"email": email}).Column(&ids)
+	err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_account_emails}} WHERE [[email]] = {:email}
+		UNION SELECT [[id]] FROM {{users}} WHERE lower(trim([[email]])) = {:email}`).Bind(dbx.Params{"email": email}).Column(&ids)
 	if err == nil && len(ids) == 0 {
 		ids = []string{""}
 	}

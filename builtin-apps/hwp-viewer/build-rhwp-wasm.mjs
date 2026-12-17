@@ -23,35 +23,23 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // The crates raised above the tag's lockfile, each to a release that fixes
-// what the pinned one has: serde_json 1.0.151 has RUSTSEC-2026-0649,
+// what the pinned one has: serde_json 1.0.154 has RUSTSEC-2026-0649,
 // RUSTSEC-2026-0650 (a stack overflow parsing untrusted JSON) and
-// RUSTSEC-2026-0659, fixed in 1.0.157; zip 8.6.0 has eight about extracting
-// to files, AES entries and the legacy decoders (RUSTSEC-2026-0367 to -0369,
-// -0429 and -0545 to -0548), the last fixed in 9.0.5, and 9.8.2 is the one
-// GridCraft's module is built on.
-export const raised = [['serde_json', '1.0.157'], ['zip', '9.8.2']]
+// RUSTSEC-2026-0659, fixed in 1.0.157.
+//
+// rhwp reads and writes its own files with zip 9.8.2 since 0.9. Its PDF
+// import still takes zip 8.6.0 through office_oxide 0.1.9, which rhwp pins
+// (a later office_oxide breaks the import) and which only writes DOCX and
+// PPTX with it, built with deflate alone: zip 8's advisories — extracting to
+// files, AES entries, the legacy decoders, the stream reader's names — are
+// about code this module neither has nor calls. It keeps no source path in
+// the module, so the module's crates in scripts/vendored-libraries.json don't
+// name it; raise it here once rhwp's PDF import takes zip 9.
+export const raised = [['serde_json', '1.0.157']]
 
-// zip 9 is a new major release: rhwp's manifests ask for 8.5 or a later 8,
-// and an entry's name (name(), file_names()) comes back as a result, as zip 9
-// no longer decodes it up front. These change each such line of the tag's
-// source, every place it appears in its file. zip 9 decodes a name as UTF-8
-// and else as CP437, which can't fail, so each reads the names it read on 8.
-const sourceChanges = [
-  ['Cargo.toml', 'zip = { version = "8.5",', 'zip = { version = "9.0.5",'],
-  ['crates/rhwp-password-crypto/Cargo.toml', 'zip = { version = "8.5",', 'zip = { version = "9.0.5",'],
-  ['crates/rhwp-password-crypto/src/lib.rs', 'let name = input.name().to_string();',
-    'let name = input.name().map_err(|error| PasswordCryptoError::HwpxZip(error.to_string()))?.into_owned();'],
-  ['src/parser/mod.rs', 'let name = file.name().to_string();\n        if name.starts_with("Preview/PrvImage") {',
-    'let name = file.name().ok()?.into_owned();\n        if name.starts_with("Preview/PrvImage") {'],
-  ['src/parser/hwpx/reader.rs', 'self.archive.file_names().map(|s| s.to_string()).collect()',
-    'self.archive.file_names().filter_map(|name| name.ok().map(|name| name.into_owned())).collect()'],
-  ['src/serializer/hwpx/package_check.rs', 'archive.file_names().map(String::from).collect()',
-    'archive.file_names().filter_map(|name| name.ok().map(|name| name.into_owned())).collect()'],
-  ['src/serializer/hwpx/package_check.rs', 'if first.name() != "mimetype" {', 'if first.name().ok().as_deref() != Some("mimetype") {'],
-  ['src/serializer/hwpx/package_check.rs', '                    first.name()\n', '                    first.name().unwrap_or_default()\n'],
-  ['src/diagnostics/hwp5_contract_analyze.rs', 'let name = file.name().to_string();',
-    'let name = file.name().map_err(|error| format!("HWPX entry 열기 실패: {error}"))?.into_owned();'],
-]
+// The changes to rhwp's source a raised release needs: none since rhwp 0.9,
+// whose own manifests take zip 9.
+const sourceChanges = []
 
 // Replaces each piece of a source file, stopping when it isn't there (the
 // tag's source changed: carry the change over by hand).

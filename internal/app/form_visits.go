@@ -17,7 +17,10 @@ import (
 // the latest first (readFormViewPicker's opened list). The visit goes by the
 // page visit's route, as a database opened alone does (database_visits.go).
 // Kept the newest pageVisitsKept per person, for one who may read the form's
-// page.
+// page. A form whose answers go in without names keeps no moment of a visit,
+// which would stand beside the moment an answer came: its place among the
+// person's visits alone, right after the one before it, and the day
+// (formVisitedAt).
 
 // formVisitView is the workspace and page of the form view an ID names; none
 // for any other ID.
@@ -50,7 +53,11 @@ func recordFormVisit(event *core.RequestEvent, userID, viewID, workspaceID, page
 	}
 	now := time.Now()
 	err = event.App.RunInTransaction(func(txApp core.App) error {
-		params := dbx.Params{"ownerId": userID, "viewId": viewID, "now": now.UnixMilli(), "kept": pageVisitsKept}
+		visitedAt, err := formVisitedAt(txApp, userID, viewID, now)
+		if err != nil {
+			return err
+		}
+		params := dbx.Params{"ownerId": userID, "viewId": viewID, "now": visitedAt, "kept": pageVisitsKept}
 		if _, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_form_visits}} ([[owner_id]], [[view_id]], [[visited_at]])
 			VALUES ({:ownerId}, {:viewId}, {:now})
@@ -58,7 +65,7 @@ func recordFormVisit(event *core.RequestEvent, userID, viewID, workspaceID, page
 		`).Bind(params).Execute(); err != nil {
 			return err
 		}
-		_, err := txApp.DB().NewQuery(`
+		_, err = txApp.DB().NewQuery(`
 			DELETE FROM {{leafen_form_visits}}
 			WHERE [[owner_id]] = {:ownerId} AND [[view_id]] NOT IN (
 				SELECT [[view_id]] FROM {{leafen_form_visits}}
@@ -71,6 +78,28 @@ func recordFormVisit(event *core.RequestEvent, userID, viewID, workspaceID, page
 		return pageVisitFailure(event, err)
 	}
 	return event.JSON(http.StatusOK, pageVisitWire{PageID: viewID, VisitedAt: now.UTC().Format(time.RFC3339Nano)})
+}
+
+// formVisitedAt is when a form's visit is kept as made: now, or for a form
+// whose answers go in without names the start of the day, or just past the
+// person's last visit to another form when that is later, so that their list
+// still has the one opened last first.
+func formVisitedAt(app core.App, userID, viewID string, now time.Time) (int64, error) {
+	stored := struct {
+		Unnamed   bool  `db:"unnamed"`
+		LastOther int64 `db:"last_other"`
+	}{}
+	err := app.DB().NewQuery(`
+		SELECT COALESCE(json_extract([[config]], '$.leafenFormAudience') = {:web}, 0)
+				OR COALESCE(json_extract([[config]], '$.leafenForm.anonymous'), 0) AS [[unnamed]],
+			COALESCE((SELECT MAX([[visited_at]]) FROM {{leafen_form_visits}}
+				WHERE [[owner_id]] = {:ownerId} AND [[view_id]] <> {:viewId}), 0) AS [[last_other]]
+		FROM {{leafen_database_views}} WHERE [[id]] = {:viewId}
+	`).Bind(dbx.Params{"web": formAudienceWeb, "ownerId": userID, "viewId": viewID}).One(&stored)
+	if err != nil || !stored.Unnamed {
+		return now.UnixMilli(), err
+	}
+	return max(now.UTC().Truncate(24*time.Hour).UnixMilli(), stored.LastOther+1), nil
 }
 
 // readOpenedFormViews lists the forms of the workspace the reader opened, the

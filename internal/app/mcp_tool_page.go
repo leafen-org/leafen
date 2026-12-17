@@ -22,16 +22,16 @@ var (
 type notionMCPFetchInput struct {
 	ID string `json:"id" jsonschema:"Notion page ID or URL; \"memory\" for the person's About page and Memories database, read without making them"`
 	// IncludeBlocks lists a page's blocks, which Markdown doesn't name.
-	IncludeBlocks bool `json:"include_blocks,omitzero" jsonschema:"Also list the page's blocks with their IDs and addresses (blocks): a block's address links to it, and its ID names it to leafen_call, as to move it to another page"`
+	IncludeBlocks bool `json:"include_blocks,omitzero" jsonschema:"Also list the page's blocks (blocks), each with its address, which links to it, and its ID, which names it to leafen_call, as to move it to another page"`
 	// BlocksCursor lists on from where the last fetch's blocks stopped.
 	BlocksCursor string `json:"blocks_cursor,omitempty" jsonschema:"With include_blocks, the blocks_next_cursor the last fetch gave, to list the blocks after those"`
 	// IncludeDiscussions names a page's discussions (mcp_fetch_discussions.go).
-	IncludeDiscussions bool `json:"include_discussions,omitzero" jsonschema:"Also name the page's discussions: a <page-discussions> with how many are open and the first few, and in its content each run of words one was left on in <span discussion-urls>, whose discussion:// addresses notion-get-comments takes"`
-	IncludeFileURLs    bool `json:"include_file_urls,omitzero" jsonschema:"Also give a download address for each uploaded file the Markdown names by its notion-file-block:// address: references maps each to one, which expires in a few minutes"`
+	IncludeDiscussions bool `json:"include_discussions,omitzero" jsonschema:"Also name the page's discussions: <page-discussions> with how many are open and the first few, and in its content <span discussion-urls> around words one was left on; notion-get-comments takes these discussion:// addresses"`
+	IncludeFileURLs    bool `json:"include_file_urls,omitzero" jsonschema:"Also give each uploaded file's download address: references maps its notion-file-block:// address to one, which expires in a few minutes"`
 }
 
 type leafenMCPFetchInput struct {
-	ID          string `json:"id" jsonschema:"Leafen page ID or address (/p/…)"`
+	ID          string `json:"id" jsonschema:"Leafen page ID or address (/pages/…)"`
 	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The workspace holding the page, to check it is there; may be left out, the page's ID names it"`
 }
 
@@ -45,21 +45,21 @@ type mcpFetchInput struct {
 
 type notionMCPUpdatePageInput struct {
 	PageID                 string                        `json:"page_id" jsonschema:"Notion page ID"`
-	Command                string                        `json:"command" jsonschema:"Page mutation command: replace_content, insert_content, update_content, update_properties, apply_template or update_verification"`
-	NewString              string                        `json:"new_str,omitempty" jsonschema:"Required for replace_content: the complete replacement content, in Leafen page Markdown (notion://docs/notion-flavored-markdown-spec); \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
-	NewStrFileUploadID     string                        `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file this connection uploaded (notion-create-file-upload, then curl -F file=@body.md <upload_url>), its text read and checked as new_str is"`
-	Content                string                        `json:"content,omitempty" jsonschema:"Required for insert_content: the content to insert, in Leafen page Markdown (notion://docs/notion-flavored-markdown-spec)"`
+	Command                string                        `json:"command" jsonschema:"replace_content, insert_content, update_content, update_properties, apply_template or update_verification"`
+	NewString              string                        `json:"new_str,omitempty" jsonschema:"Required for replace_content: the whole new content, in Leafen page Markdown; \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
+	NewStrFileUploadID     string                        `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file uploaded by notion-create-file-upload, its text read and checked as new_str is"`
+	Content                string                        `json:"content,omitempty" jsonschema:"Required for insert_content: the content to insert, in Leafen page Markdown"`
 	Position               *notionMCPInsertPosition      `json:"position,omitempty" jsonschema:"Where insert_content puts the content; omitted appends"`
 	ContentUpdates         []notionMarkdownContentUpdate `json:"content_updates,omitempty" jsonschema:"Required for update_content: search-and-replace operations, made in turn; each old_str must match the page content exactly, once unless replace_all_matches is true. One that matches nothing is left out and named in warnings; when none matches, the update is refused"`
 	AllowDeletingContent   bool                          `json:"allow_deleting_content,omitzero" jsonschema:"Let replace_content and update_content remove sub-pages, databases and other content the new Markdown doesn't keep"`
 	Properties             map[string]any                `json:"properties,omitempty" jsonschema:"For update_properties: an ordinary page takes only title, in inline Markdown; a database page takes its properties as SQLite values by name (a title or text in inline Markdown, date:{name}:start/end/is_datetime (a time without an offset is in the person's time zone) and Leafen's date:{name}:deadline — days before it to notify, as \"7,3,1,0\", \"\" to clear — place:{name}:…, __YES__/__NO__ for checkboxes, lists for multi-select, relations and people, null to clear)"`
-	Icon                   *string                       `json:"icon,omitempty" jsonschema:"An emoji, a custom emoji by name (:name:), a Notion icon identifier as fetch gives it (icons/pizza_blue), or an external image URL; none removes the icon. Can be set alongside any command"`
-	Cover                  *string                       `json:"cover,omitempty" jsonschema:"An external image URL for the page cover; none removes it. Can be set alongside any command"`
-	IsSkill                *bool                         `json:"is_skill,omitempty" jsonschema:"Leafen does not make pages Skills: true is refused as unsupported_feature, false changes nothing"`
-	AllowAsync             *bool                         `json:"allow_async,omitempty" jsonschema:"Leafen finishes a page update within the call, so true and false answer the same"`
-	VerificationStatus     string                        `json:"verification_status,omitempty" jsonschema:"For update_verification, on any page: verified or unverified; the verifier is the connection's person. A wiki's page, or a database page with a Verification property, takes it as that property's value; any other page as its own verification"`
-	VerificationExpiryDays *int                          `json:"verification_expiry_days,omitempty" jsonschema:"For update_verification with verified: days from today until the verification expires, as the screen's 7, 30 and 90 days; it expires as that day begins in the connection person's time zone; leave it and verification_expires_on out for no expiry"`
-	VerificationExpiresOn  string                        `json:"verification_expires_on,omitempty" jsonschema:"For update_verification with verified, instead of verification_expiry_days: the day it expires on, YYYY-MM-DD, tomorrow or later; it stays verified until that day begins in the connection person's time zone, as the screen's date picker sets it"`
+	Icon                   *string                       `json:"icon,omitempty" jsonschema:"An emoji, a custom emoji (:name:), a Notion icon as fetch gives it (icons/pizza_blue) or an external image URL; none removes it. Goes with any command"`
+	Cover                  *string                       `json:"cover,omitempty" jsonschema:"An external image URL; none removes the cover. Goes with any command"`
+	IsSkill                *bool                         `json:"is_skill,omitempty" jsonschema:"Leafen has no page Skills: true is refused, false changes nothing"`
+	AllowAsync             *bool                         `json:"allow_async,omitempty" jsonschema:"Changes nothing: the update is done within the call"`
+	VerificationStatus     string                        `json:"verification_status,omitempty" jsonschema:"For update_verification, on any page: verified, by the connection's person, or unverified. A wiki's page, or a database page with a Verification property, takes it as that property's value"`
+	VerificationExpiryDays *int                          `json:"verification_expiry_days,omitempty" jsonschema:"For update_verification with verified: days from today until it expires, such as 7, 30 or 90; leave it and verification_expires_on out for no expiry"`
+	VerificationExpiresOn  string                        `json:"verification_expires_on,omitempty" jsonschema:"Instead of verification_expiry_days: the day it expires, YYYY-MM-DD, tomorrow or later, as that day begins in the person's time zone"`
 	FullWidth              *bool                         `json:"full_width,omitempty" jsonschema:"With update_properties, set the page to full width or the default width"`
 	SmallText              *bool                         `json:"small_text,omitempty" jsonschema:"With update_properties, set the page's small text on or off; fetch gives small_text while it is on"`
 	Font                   *string                       `json:"font,omitempty" jsonschema:"With update_properties, the page's font: default, serif or mono; fetch gives font when it isn't default"`
@@ -68,11 +68,11 @@ type notionMCPUpdatePageInput struct {
 
 type leafenMCPUpdatePageInput struct {
 	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"The workspace holding the page, to check it is there; may be left out, the page's ID names it"`
-	PageID      string `json:"page_id" jsonschema:"Leafen page ID or address (/p/…)"`
+	PageID      string `json:"page_id" jsonschema:"Leafen page ID or address (/pages/…)"`
 	Command     string `json:"command" jsonschema:"replace_content, or trash to put the page in the trash and restore to take it back out"`
-	NewString   string `json:"new_str,omitempty" jsonschema:"Required for replace_content: the complete replacement content, in Leafen page Markdown (notion://docs/notion-flavored-markdown-spec); \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
+	NewString   string `json:"new_str,omitempty" jsonschema:"Required for replace_content: the whole new content, in Leafen page Markdown; \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
 	// NewStrFileUploadID names an uploaded file whose text is new_str (mcp_page_body_upload.go).
-	NewStrFileUploadID string `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file this connection uploaded (notion-create-file-upload, then curl -F file=@body.md <upload_url>), its text read and checked as new_str is, base_cursor too"`
+	NewStrFileUploadID string `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file uploaded by notion-create-file-upload, its text read and checked as new_str is, base_cursor too"`
 	MutationID         string `json:"mutation_id,omitempty" jsonschema:"Optional durable idempotency identity"`
 	BaseCursor         *int   `json:"base_cursor,omitempty" jsonschema:"Optional: the cursor leafen_fetch or a write's answer gave, as given; the write is refused if the page changed since — its body and what it shows of other pages, title, icon, cover or a database page's values"`
 	// AllowDeletingContent lets replace_content remove what Markdown can't hold.
@@ -141,9 +141,9 @@ func registerMCPPageTools(
 ) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-fetch", Title: "Fetch Leafen content",
-		Description: "Fetch one page, database or block by ID or address, a collection:// data source or a view:// saved view. The answer names what was read in metadata.type and wraps it in text as Notion's fetch does: a page's ancestors, properties (a database page's as SQLite values, followed by its data source's SQLite table), icon and Markdown content, and with include_discussions its open discussions; a database's data sources and views; a data source's configurable state and SQLite table; a view's configuration; a block's words and the blocks it holds; a page's or a block's answer opens with the time of its last edit, which changes only when it does. " +
+		Description: "Fetch one page, database or block by ID or address, a collection:// data source or a view:// saved view. The answer names what was read in metadata.type and gives it in text: a page's ancestors, properties (a database page's as SQLite values, followed by its data source's SQLite table), icon and Markdown content; a database's data sources and views; a data source's configurable state and SQLite table; a view's configuration; a block's words and the blocks it holds. A page's or a block's answer opens with the time of its last edit, which changes only when it does. " +
 			"Pages use Leafen page Markdown; pass " + notionPageMarkdownSpecURI + " as id to read its specification. " +
-			"Uploaded files are named by stable notion-file-block:// addresses: keep them as written when editing or copying Markdown; notion-get-file-download-urls, or include_file_urls (a references map), gives their download addresses. A page's " + mcpVerificationSaid + ".",
+			"Uploaded files are named by stable notion-file-block:// addresses: keep them as written when editing or copying Markdown; notion-get-file-download-urls, or include_file_urls, gives their download addresses. A page's " + mcpVerificationSaid + ".",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPFetchInput) (*mcp.CallToolResult, notionMCPFetchOutput, error) {
 		result, output, err := fetchMCPNotionObject(ctx, app, input.ID, input.IncludeDiscussions)

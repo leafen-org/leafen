@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Perkhidmatan",
+    "failed": "Apl ini tidak dapat dibuka.",
+    "opening": "Membuka…",
+    "again": "Cuba lagi",
+    "unreachable": "Leafen tidak menjawab.",
+    "app_not_found": "Tiada apl dipasang di alamat ini.",
+    "not_given": "Apl ini tidak dibuka kepada akaun anda. Pentadbir pelayan menentukan siapa yang boleh menggunakannya.",
+    "place_not_found": "Versi apl ini tidak memaparkan apa-apa di sini.",
+    "log_in": "Log masuk untuk melihat apl ini.",
+    "app_paused": "Apl ini dijeda. Pentadbir pelayan boleh menghidupkannya semula."
+  },
+  "allow": {
+    "title": "{app} meminta untuk menggunakan perkara ini atas nama anda",
+    "held": "Apa yang {app} lakukan atas nama anda",
+    "note": "Ia hanya melihat apa yang anda boleh lihat, dan apa yang diubahnya tercatat atas nama anda. Ia tidak boleh mengakses log masuk anda, kunci anda, atau pentadbiran pelayan ini atau organisasi anda.",
+    "back": "Anda boleh menarik baliknya pada bila-bila masa, dari bahagian atas aplikasi.",
+    "allow": "Benarkan dan buka",
+    "without": "Buka tanpa membenarkan",
+    "allowOnly": "Benarkan",
+    "end": "Tarik balik",
+    "close": "Tutup",
+    "ended": "Tidak dibenarkan sekarang. Apa yang aplikasi minta atas nama anda ditolak.",
+    "unreviewed": "Leafen belum menyemak aplikasi ini: pentadbir anda memasangnya dari luar senarai aplikasi Leafen.",
+    "button": "Apa yang boleh dilakukannya",
+    "notices": "Beritahu saya",
+    "schedules": "Pada waktu yang ditetapkan, atas nama anda",
+    "unreachable": "Leafen tidak menjawab.",
+    "refusals.uses_changed": "Aplikasi berubah sejak halaman ini dibuka. Muat semula halaman.",
+    "failed": "Tidak berjaya. Cuba lagi."
+  },
+  "asks": {
+    "title": "{app} meminta untuk melakukan ini atas nama anda",
+    "final": "Ini tidak boleh dibatalkan.",
+    "once": "Jika dibenarkan, ia melakukan ini sekali.",
+    "sent": "Perkara lain yang dihantar",
+    "allow": "Benarkan",
+    "decline": "Tolak",
+    "close": "Tutup",
+    "changed": "Apa yang akan dilakukannya berubah semasa ini dibuka. Baca semula.",
+    "gone": "Ini tidak lagi menunggu.",
+    "failed": "Ia tidak dilakukan.",
+    "unreachable": "Leafen tidak menjawab. Semak sama ada ia telah dilakukan sebelum mencuba lagi."
+  },
+  "seat": {
+    "notAllowed": "Anda belum membenarkan {app} bekerja atas nama anda, jadi sesetengah bahagiannya mungkin tiada.",
+    "allow": "Benarkan dalam aplikasi",
+    "waits": "{app} menunggu jawapan anda.",
+    "answer": "Jawab dalam apl"
+  },
+  "uses": {
+    "read": "Membaca",
+    "change": "Membaca dan mengubah",
+    "gone": "Tiada di pelayan ini",
+    "fresh": "Baharu",
+    "services.pages": "Halaman",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} meminta {name} anda",
+    "lead": "Leafen menyimpannya dalam bentuk disulitkan dan memasukkannya hanya di tempat {app} menyambung. Aplikasi tidak pernah melihatnya.",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "remove": "Buang apa yang saya berikan",
+    "off": "Pentadbir pelayan belum membenarkan sesiapa memberikan kelayakan mereka kepada aplikasi ini.",
+    "invalid": "Isi setiap medan, satu baris setiap satu.",
+    "failed": "Ia tidak disimpan.",
+    "unreachable": "Leafen tidak menjawab. Cuba lagi."
+  },
+  "guest": {
+    "gone": "Pautan ini telah tamat tempoh atau dibatalkan. Minta pautan baharu daripada orang yang memberikannya kepada anda.",
+    "unreachable": "Leafen tidak menjawab. Cuba lagi sebentar lagi."
+  }
+}

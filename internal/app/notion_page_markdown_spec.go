@@ -22,7 +22,7 @@ const notionPageMarkdownSpecURI = "notion://docs/notion-flavored-markdown-spec"
 // notionPageMarkdownSpecRule opens the description of each tool that takes
 // page Markdown.
 const notionPageMarkdownSpecRule = "Page content is Leafen page Markdown, set out in the MCP resource `" + notionPageMarkdownSpecURI +
-	"`: read it before writing — as a resource, or with notion-fetch given that URI where the client can't read resources. " +
+	"`: read it before writing, as a resource or with notion-fetch given that URI. " +
 	"Don't guess at syntax it doesn't set out: that is kept as plain text."
 
 func registerMCPPageMarkdownSpec(server *mcp.Server) {

@@ -44,7 +44,7 @@ import styles from "./editorStyles.generated.module.css";
 import { desktopBackgroundAvailable } from "@/lib/desktopBackground";
 import { touchScreen } from "@/lib/screenKind";
 import { useAppleVideoHold } from "./appleVideoHold";
-import { keepingBlockType, videoLinkDrawnBlock, videoLinkDrawnKind } from "./videoLinkDrawnKind";
+import { embedLinkDrawnKind, keepingBlockType, linkReadDrawnBlock, videoLinkDrawnBlock, videoLinkDrawnKind } from "./videoLinkDrawnKind";
 import { giveMediaLink, linkedPictureBox } from "./mediaLinkBlock";
 import { linkedFileAddress, safeMediaUrl, unopenedFrameAddress, useColumnPreviewWidth, useMediaBlockUrl } from "./mediaBlockUrl";
 import { typedFileContent } from "./fileLinkWindow";
@@ -54,6 +54,7 @@ import { useBlockFileActions } from "./useBlockFileActions";
 import { BlockEmptyRow } from "./BlockEmptyPopover";
 import { BlockImagePreview } from "./BlockImagePreview";
 import { pressShowsPicture } from "./pictureViewPress";
+import { textLinkHref } from "./richtextUrlPolicy";
 import { BookmarkBlock, LinkPreviewBlock } from "./BookmarkBlock";
 import { GuidePlateLink } from "@/components/GuideHelp";
 export { safeMediaUrl, useMediaBlockUrl } from "./mediaBlockUrl";
@@ -173,7 +174,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
 
   // The alt text the block menu saves, or one an import brought as `alt`.
   const alt = String(block.content.altText ?? block.content.alt ?? "");
-  const link = typeof block.content.imageLink === "string" ? safeMediaUrl(block.content.imageLink) : "";
+  const link = typeof block.content.imageLink === "string" ? textLinkHref(safeMediaUrl(block.content.imageLink)) : "";
   const places = imageAlignPlaces({ sized: imageWidth, ownSize, shown: naturalShown, column: figureRef.current?.clientWidth ?? 0 });
   const image = url && previewWidth ? <img ref={imageRef} src={url} alt={alt} onError={failure.fail} data-picture-view={link ? undefined : ""}
     onClick={link ? undefined : () => { if (pressShowsPicture(Boolean(adapter.readOnly))) setPictureShown(true); }}
@@ -454,16 +455,23 @@ function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; bloc
 export function MediaBlockContent({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
   const job = useBlockUploadJob(block.id);
   useTakeFinishedBlockUpload(adapter, block, job);
-  // A video block linking to a picture, a sound or a PDF draws as that kind's block, staying a video (videoLinkDrawnKind).
-  const drawnKind = videoLinkDrawnKind(block);
-  const drawn = useMemo(() => drawnKind ? { adapter: keepingBlockType(adapter, block), block: videoLinkDrawnBlock(block, drawnKind) } : null,
-    [adapter, block, drawnKind]);
+  // A video or an embed whose link the server read draws as what the link is (linkReadDrawnBlock); a video block
+  // linking to a picture, a sound or a PDF otherwise as that kind's block (videoLinkDrawnKind), an embed with no size
+  // linking to a sound or a video file as that one (embedLinkDrawnKind). Either stays the kind it is.
+  const drawn = useMemo(() => {
+    const read = linkReadDrawnBlock(block);
+    if (read) return { adapter: keepingBlockType(adapter, block, read.type === "embed" && block.type === "embed"), block: read };
+    const kind = videoLinkDrawnKind(block) ?? embedLinkDrawnKind(block);
+    return kind ? { adapter: keepingBlockType(adapter, block), block: videoLinkDrawnBlock(block, kind) } : null;
+  }, [adapter, block]);
   if (job && blockUploadRunning(job)) {
     const kind = block.type === "image" || block.type === "video" || block.type === "audio" || block.type === "pdf" ? block.type : "file";
     return <UploadingMedia kind={kind} file={job.file} progress={job.progress} />;
   }
   if (drawn?.block.type === "image") return <ImageBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
   if (drawn?.block.type === "pdf") return <PdfBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
+  if (drawn?.block.type === "embed") return embedShowsPdf(drawn.block) ? <PdfEmbed adapter={drawn.adapter} block={drawn.block} nested={nested} />
+    : <EmbedBlock adapter={drawn.adapter} block={drawn.block} nested={nested} linkRead />;
   if (drawn) return <MediaBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
   if (block.type === "image") return <ImageBlock adapter={adapter} block={block} nested={nested} />;
   if (block.type === "video" || block.type === "audio") return <MediaBlock adapter={adapter} block={block} nested={nested} />;

@@ -1,5 +1,13 @@
 import type { Collection, Key, Node as CollectionNode } from "react-stately";
 
+// Up to this many rows a picker's keys are put in a map as it is made, a key
+// given twice found once; past it (a database's pages, each key its own)
+// they are found by a look along them, the map made only once the looks have
+// gone over the rows twice (`indexOf`): 100,000 keys put in a map at each
+// letter of a search and each read of the rows held a slower device's tab
+// ~25 ms (CPU ×4), where the few rows drawn are found near the top.
+const MAPPED_AS_MADE = 1_000;
+
 /**
  * A picker's rows as Aria's list collection, in place of the one Aria builds
  * from an `<Item>` for each row: its keys are read once for each list of
@@ -8,7 +16,8 @@ import type { Collection, Key, Node as CollectionNode } from "react-stately";
  * and moves its highlight without an element and a node for every row.
  * Each row is an item of its own, named by its text, as `<Item key
  * textValue>{text}</Item>` makes it; a key given twice keeps its first
- * place and its last row, as Aria's list collection does. A node's text is
+ * place and its last row, as Aria's list collection does (a long list's
+ * keys are each its own, MAPPED_AS_MADE). A node's text is
  * read the first time something reads it (PickerNode): Aria counts a list's
  * rows by going over every node (its combobox's announcement), and 100,000
  * names worked out for it held the tab ~0.1 s (CPU ×4) each time the rows changed.
@@ -16,14 +25,25 @@ import type { Collection, Key, Node as CollectionNode } from "react-stately";
 export class PickerCollection<T> implements Collection<CollectionNode<T>> {
   private readonly keys: string[] = [];
   private readonly rows: T[] = [];
-  private readonly places = new Map<Key, number>();
+  private places: Map<Key, number> | null = null;
   private readonly nodes: (CollectionNode<T> | undefined)[] = [];
+  // How many keys the looks along them went over, and the places they found.
+  private looked = 0;
+  private readonly found = new Map<Key, number>();
 
   constructor(items: Iterable<T>, keyOf: (item: T) => string, private readonly textOf: (item: T) => string) {
-    for (const item of items) {
-      const key = keyOf(item), place = this.places.get(key);
+    const listed = Array.isArray(items) ? items as readonly T[] : [...items];
+    if (listed.length > MAPPED_AS_MADE) {
+      this.rows = listed as T[];
+      this.keys = new Array<string>(listed.length);
+      for (let index = 0; index < listed.length; index += 1) this.keys[index] = keyOf(listed[index]!);
+      return;
+    }
+    const places = this.places = new Map<Key, number>();
+    for (const item of listed) {
+      const key = keyOf(item), place = places.get(key);
       if (place !== undefined) { this.rows[place] = item; continue; }
-      this.places.set(key, this.keys.length);
+      places.set(key, this.keys.length);
       this.keys.push(key);
       this.rows.push(item);
     }
@@ -49,7 +69,19 @@ export class PickerCollection<T> implements Collection<CollectionNode<T>> {
 
   /** A row's place in the list, or -1. */
   indexOf(key: Key | null | undefined): number {
-    return key == null ? -1 : this.places.get(key) ?? -1;
+    if (key == null) return -1;
+    if (this.places) return this.places.get(key) ?? -1;
+    const seen = this.found.get(key);
+    if (seen !== undefined) return seen;
+    if (this.looked > 2 * this.keys.length) {
+      this.places = new Map(this.keys.map((each, index) => [each, index]));
+      return this.places.get(key) ?? -1;
+    }
+    const place = typeof key === "string" ? this.keys.indexOf(key) : -1;
+    this.looked += place < 0 ? this.keys.length : place + 1;
+    if (this.found.size > 256) this.found.clear();
+    this.found.set(key, place);
+    return place;
   }
 
   getItem(key: Key): CollectionNode<T> | null { return this.at(this.indexOf(key)); }

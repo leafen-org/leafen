@@ -215,6 +215,8 @@ func runAppActionRoute(event *core.RequestEvent) error {
 		person.AppOpenedBy = ""
 		run.Person = &person
 	}
+	// What is left is the app's own work, and its record.
+	giveTurnsBack(event.Request)
 	output, runID, err := runAppWorkerFunction(event.Request.Context(), event.App, install, manifest, run)
 	if opener != nil {
 		if failure := recordAppAgentRun(event.App, install, *opener, action.Key, runID, personID, err); failure != nil {
@@ -238,8 +240,12 @@ func runAppActionRoute(event *core.RequestEvent) error {
 		if reason, refused := appWorkerRefusalText(err); refused {
 			return apiError(event, http.StatusUnprocessableEntity, errorCodeAppActionRefused, reason)
 		}
-		return apiErrorWithCause(event, http.StatusBadGateway, errorCodeAppActionFailed, "The action failed.",
-			"app.action", "run", errorCodeAppActionFailed, err)
+		code, reason := errorCodeAppActionFailed, appRunFailureReason(err)
+		if errors.Is(err, errAppWorkerModuleTooLarge) {
+			code = errorCodeAppWorkerModuleTooLarge
+		}
+		return apiErrorWithCause(event, http.StatusBadGateway, code, refusalMessage("The action failed.", reason),
+			"app.action", "run", code, err)
 	}
 	result := appActionResult{RunID: runID, Output: string(output)}
 	if decoded := any(nil); json.Valid(output) && json.Unmarshal(output, &decoded) == nil {

@@ -7,7 +7,9 @@ import type { SignOutWayBackAsk } from "@/lib/signOutWayBack";
 /**
  * What sign-out asks about: unsynced changes found (a null count means they
  * could not be read), and — present only when it is a question — what the
- * account's way back in says (lib/signOutWayBack.ts).
+ * account's way back in says (lib/signOutWayBack.ts). With neither, whether
+ * to sign out at all: the sign-out's address opened with no press here
+ * (components/auth/SignOutPage.tsx).
  */
 export type PendingSignOut = { count: number | null; wayBack?: Exclude<SignOutWayBackAsk, null> };
 
@@ -185,9 +187,10 @@ export function createProductSignOut(steps: ProductSignOutSteps) {
   return {
     /**
      * Signs out at once when nothing is waiting and the account has a way
-     * back in; otherwise asks first, once, with both.
+     * back in; otherwise asks first, once, with both. With `ask` it asks
+     * either way: nobody pressed "로그아웃" here for it.
      */
-    async request(): Promise<void> {
+    async request(ask = false): Promise<void> {
       if (settling) return;
       settling = true;
       try {
@@ -196,7 +199,7 @@ export function createProductSignOut(steps: ProductSignOutSteps) {
           steps.readPendingCount().catch(() => null),
           steps.readWayBack?.().catch(() => null) ?? null,
         ]);
-        if (count !== 0 || wayBack) {
+        if (count !== 0 || wayBack || ask) {
           steps.onPending(wayBack ? { count, wayBack } : { count });
           return;
         }

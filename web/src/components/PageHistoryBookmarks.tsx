@@ -219,7 +219,8 @@ export function PageHistoryBookmarkRow({
   return (
     // A bookmark is an entry of the list as a version is, 1px apart over its
     // line.
-    <div className={styles.bookmarkItem} role="presentation" data-page-history-bookmark={bookmark.id} data-version-entry="">
+    <div className={styles.bookmarkItem} role="presentation" data-page-history-bookmark={bookmark.id} data-version-entry=""
+      data-entry-chosen={selected ? "true" : undefined}>
       <button type="button" role="option" aria-selected={selected} className={styles.bookmarkRow}
         data-selected={selected ? "true" : undefined} onClick={onSelect}>
         <span className={styles.bookmarkName}>

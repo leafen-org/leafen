@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Mga serbisyo",
+    "failed": "Hindi bumukas ang app na ito.",
+    "opening": "Binubuksan…",
+    "again": "Subukan muli",
+    "unreachable": "Hindi sumagot ang Leafen.",
+    "app_not_found": "Walang naka-install na app sa address na ito.",
+    "not_given": "Hindi bukas ang app na ito sa iyong account. Ang administrator ng server ang pumipili kung sino ang maaaring gumamit nito.",
+    "place_not_found": "Walang ipinapakita rito ang bersyong ito ng app.",
+    "log_in": "Mag-log in upang makita ang app na ito.",
+    "app_paused": "Naka-pause ang app na ito. Maaari itong buksan muli ng administrator ng server."
+  },
+  "allow": {
+    "title": "Hinihiling ng {app} na gamitin ang mga ito sa iyong pangalan",
+    "held": "Ang ginagawa ng {app} sa iyong pangalan",
+    "note": "Nakikita lamang nito ang nakikita mo, at ang binabago nito ay may pangalan mo. Hindi nito maaabot ang iyong pag-log in, ang iyong mga key, o ang pangangasiwa sa server na ito o sa iyong organisasyon.",
+    "back": "Maaari mo itong bawiin anumang oras, mula sa itaas ng app.",
+    "allow": "Payagan at buksan",
+    "without": "Buksan nang hindi pinapayagan",
+    "allowOnly": "Payagan",
+    "end": "Bawiin",
+    "close": "Isara",
+    "ended": "Hindi pinapayagan ngayon. Tinatanggihan ang hinihiling ng app sa iyong pangalan.",
+    "unreviewed": "Hindi pa nasusuri ng Leafen ang app na ito: in-install ito ng iyong administrator mula sa labas ng listahan ng mga app ng Leafen.",
+    "button": "Ang maaari nitong gawin",
+    "notices": "Ipaalam sa akin",
+    "schedules": "Sa mga itinakdang oras, sa iyong pangalan",
+    "unreachable": "Hindi sumagot ang Leafen.",
+    "refusals.uses_changed": "Nagbago ang app mula nang buksan ang page na ito. I-reload ang page.",
+    "failed": "Hindi ito natuloy. Subukan muli."
+  },
+  "asks": {
+    "title": "Hinihiling ng {app} na gawin ito sa iyong pangalan",
+    "final": "Hindi na ito maibabalik.",
+    "once": "Kapag pinayagan, gagawin ito nang isang beses.",
+    "sent": "Ang iba pang ipinapadala nito",
+    "allow": "Payagan",
+    "decline": "Tanggihan",
+    "close": "Isara",
+    "changed": "Nagbago ang gagawin nito habang nakabukas ito. Basahin itong muli.",
+    "gone": "Hindi na ito naghihintay.",
+    "failed": "Hindi ito nagawa.",
+    "unreachable": "Hindi sumagot ang Leafen. Tingnan kung nagawa na ito bago muling subukan."
+  },
+  "seat": {
+    "notAllowed": "Hindi mo pa pinapayagan ang {app} na kumilos bilang ikaw, kaya maaaring may kulang.",
+    "allow": "Payagan sa app",
+    "waits": "Hinihintay ng {app} ang sagot mo.",
+    "answer": "Sagutin sa app"
+  },
+  "uses": {
+    "read": "Pagbasa",
+    "change": "Pagbasa at pagbabago",
+    "gone": "wala sa server na ito",
+    "fresh": "bago",
+    "services.pages": "Pages",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "Hinihingi ng {app} ang iyong {name}",
+    "lead": "Iniimbak ito ng Leafen nang naka-encrypt at inilalagay lamang sa lugar kung saan kumokonekta ang {app} gamit ito. Hindi ito nakikita ng app.",
+    "save": "I-save",
+    "cancel": "Kanselahin",
+    "remove": "Alisin ang ibinigay ko",
+    "off": "Hindi pa pinahihintulutan ng administrator ng server ang mga tao na ibigay ang kanilang mga kredensyal sa app na ito.",
+    "invalid": "Punan ang bawat field, tig-iisang linya.",
+    "failed": "Hindi ito na-save.",
+    "unreachable": "Hindi sumagot ang Leafen. Subukan muli."
+  },
+  "guest": {
+    "gone": "Wala nang bisa ang link na ito o binawi na. Humingi ng bago sa nagbigay nito sa iyo.",
+    "unreachable": "Hindi tumugon ang Leafen. Subukan ulit pagkalipas ng ilang sandali."
+  }
+}

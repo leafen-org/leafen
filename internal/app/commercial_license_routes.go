@@ -243,6 +243,8 @@ func checkCommercialLicenseRevoked(event *core.RequestEvent) error {
 	}
 	ctx, cancel := context.WithTimeout(event.Request.Context(), commercialLicenseRevocationLimit)
 	defer cancel()
+	// The list answers in its own time; kept after it is what it said of the one license.
+	giveTurnsBack(event.Request)
 	changed, err := checkCommercialLicenseRevocation(ctx, event.App, administrator.Id)
 	if errors.Is(err, errCommercialLicenseListUnreachable) && (outwardConnectionsOff() || commercialLicenseRevocationAddress() == "") {
 		return apiError(event, http.StatusConflict, errorCodeCommercialLicenseListOff, commercialLicenseListUnreachableWords())

@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "You can’t make this change to the discussion.",
     "changed": "The discussion changed meanwhile. Try again.",
+    "gone": "This comment or discussion was deleted elsewhere in the meantime.",
+    "replyKeptInPageField": "This discussion was deleted elsewhere in the meantime, so the reply you were writing was moved to the page’s ‘Add a comment’ field.",
+    "resolvedMeanwhile": "This discussion was already resolved elsewhere in the meantime.",
+    "reopenedMeanwhile": "This discussion was already reopened elsewhere in the meantime.",
     "failed": "Couldn’t change the discussion. Try again.",
     "suggestFailed": "Couldn’t leave the suggestion. Try again.",
     "loadFailed": "Couldn’t load the comments. Try again."

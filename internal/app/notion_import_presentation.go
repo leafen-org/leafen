@@ -320,7 +320,7 @@ func notionImportPresentationFileTarget(sourceID string) (string, string) {
 }
 
 // refreshNotionImportPresentationFileURL reads the owning page or database
-// again for a fresh address of its hosted image.
+// again for a fresh address of its hosted image (errNotionFileNotGiven: none).
 func refreshNotionImportPresentationFileURL(
 	ctx context.Context, client notionProviderClient, suffix, owner string,
 ) (string, string, error) {
@@ -329,11 +329,11 @@ func refreshNotionImportPresentationFileURL(
 	if suffix == notionPresentationBlockIcon {
 		object, err = client.block(ctx, owner)
 		if err != nil || object.ID != owner {
-			return "", "", errors.New(errorCodeNotionImportFileRefreshFailed)
+			return "", "", notionFileRefreshError(err)
 		}
 		rawURL, name := notionImportPresentationFileURL(notionImportBlockIconValue(object))
 		if rawURL == "" {
-			return "", "", errors.New(errorCodeNotionImportFileRefreshFailed)
+			return "", "", errNotionFileNotGiven
 		}
 		return rawURL, name, nil
 	}
@@ -343,7 +343,7 @@ func refreshNotionImportPresentationFileURL(
 		object, err = client.page(ctx, owner)
 	}
 	if err != nil || object.ID != owner {
-		return "", "", errors.New(errorCodeNotionImportFileRefreshFailed)
+		return "", "", notionFileRefreshError(err)
 	}
 	raw := object.Icon
 	if suffix == notionPresentationPageCover || suffix == notionPresentationDatabaseCover {
@@ -351,7 +351,7 @@ func refreshNotionImportPresentationFileURL(
 	}
 	rawURL, name := notionImportPresentationFileURL(raw)
 	if rawURL == "" {
-		return "", "", errors.New(errorCodeNotionImportFileRefreshFailed)
+		return "", "", errNotionFileNotGiven
 	}
 	return rawURL, name, nil
 }

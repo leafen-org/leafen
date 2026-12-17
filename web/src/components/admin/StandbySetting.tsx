@@ -14,6 +14,7 @@ import { announceScheduledBackupSaved } from "./BackupFailureNotice";
 import { replicationFailureText } from "./scheduledBackupFailure";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingRow, SettingSwitch } from "./AdministratorSettingRows";
+import { formatFileSize } from "../database/files";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 
@@ -22,6 +23,8 @@ const STATUS_MS = 5000;
 // A beat this late is said; those between beats are not (2026-11-04: the
 // standby went between "following" and "silent for 1 second" as it was read).
 const SILENT_SHOWN_SECONDS = 15;
+// A standby takes over by itself once its primary was silent this long.
+const TAKE_OVER_SECONDS = 30;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -89,9 +92,15 @@ export function StandbySetting({ session, schedule, onSchedule }: {
 
   // Taking over asks first in the common confirmation, which says what
   // follows, as every settings action that cannot be undone in one step
-  // does; focus goes back to "지금 전환".
+  // does; focus goes back to "지금 전환". Files the primary hasn't sent yet
+  // are said there too: taken over now, they come afterwards. Those on their
+  // way to this server come before it takes over.
   async function takeOver() {
-    if (!await confirmAction({ message: t("standby.takeOverQuestion"), detail: t("standby.takeOverWarning"),
+    const waiting = waitingWords(standby, t), coming = comingWords(standby, t);
+    if (!await confirmAction({ message: t("standby.takeOverQuestion"),
+      detail: waiting || coming ? <>{t("standby.takeOverWarning")}
+        {coming ? <><br /><br /><span data-standby-coming>{coming}</span></> : null}
+        {waiting ? <><br /><br /><span data-standby-waiting>{waiting}</span></> : null}</> : t("standby.takeOverWarning"),
       confirmLabel: t("standby.takeOverConfirm"), danger: true })) return;
     await run(() => api.takeOverNow(session));
   }
@@ -116,6 +125,10 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   // For a while after a takeover, the way out the data brought along connects
   // again, and the outside address doesn't answer until it has (2026-12-02:
   // two minutes went by with nothing said).
+  const leftFiles = standby.leftFiles ?? 0;
+  const left = { count: leftFiles, size: formatFileSize(standby.leftBytes ?? 0) };
+  const filesLeft = leftFiles > 0
+    ? <p className={styles.settingNote} role="status" data-standby-files-left>{t(standby.role === "standby" ? "replication.sendingLeft" : "standby.filesLeft", left)}</p> : null;
   const tookOver = standby.tookOverAt ? (
     <>
       <p className={styles.emailProviderMeta} role="status" data-standby-took-over>
@@ -130,6 +143,9 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   const errorLine = error ? <div id="standby-error" className={dataStyles.live} data-error="true" role="alert">{error}</div> : null;
 
   if (standby.role === "standby") {
+    // Asked to, or its primary gone, it takes over once the files on their way are here.
+    const takesOver = !standby.takingOver && (standby.takeoverAsked === true
+      || (standby.autoTakeover && standby.peerSilentSeconds >= TAKE_OVER_SECONDS && (standby.comingFiles ?? 0) > 0));
     return (
       <div className={styles.emailProviderBlock} data-standby="standby" tabIndex={-1}>
         <p className={styles.emailProviderMeta}>{standby.peerOrigin ? t("standby.following", { address: standby.peerOrigin }) : t("standby.followingPlace")}</p>
@@ -142,6 +158,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
               // A primary's data this version doesn't open isn't taken over (the server says so as it refuses).
               : standby.errorCode === administratorErrorCodes.dataBeforeSchemaBaseline ? t("standby.earlierLeafen")
               : standby.errorCode ? replicationFailureText(standby.errorCode, schedule.target, t)
+              : takesOver ? t("standby.takeOverWaits")
                 : standby.peerSilentSeconds > SILENT_SHOWN_SECONDS ? t("standby.silentSeconds", { count: standby.peerSilentSeconds }) : t("standby.beating")}</strong>
           </div>
           <div className={dataStyles.summaryRow}>
@@ -156,10 +173,11 @@ export function StandbySetting({ session, schedule, onSchedule }: {
             </div>
           ) : null}
         </div>
+        {takesOver ? <p className={styles.settingNote} role="status" data-standby-take-over-waits>{comingWords(standby, t) || t("standby.takeOverSoon")}</p> : null}
         <SettingSwitch title={t("standby.auto")} on={standby.autoTakeover} disabled={busy || standby.takingOver}
           onChange={(on) => void run(() => api.setStandbyAutoTakeover(session, on))} control={{ "data-standby-auto": "" }} />
         <div className={dataStyles.actions}>
-          <button type="button" className={styles.secondaryButton} disabled={busy || standby.takingOver}
+          <button type="button" className={styles.secondaryButton} disabled={busy || standby.takingOver || standby.takeoverAsked}
             onClick={() => void takeOver()} data-standby-takeover>
             {t("standby.takeOver")}
           </button>
@@ -169,6 +187,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
           </button>
         </div>
         <p className={styles.emailProviderMeta}>{t("standby.help")}</p>
+        {filesLeft}
         {errorLine}
       </div>
     );
@@ -178,6 +197,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
     return (
       <div className={styles.emailProviderBlock} data-standby={standby.role} tabIndex={-1}>
         {tookOver}
+        {filesLeft}
         {standby.role === "primary" ? (
           <>
             <div className={dataStyles.summary}>
@@ -258,6 +278,26 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   );
 }
 
+// waitingWords is what of the primary's files isn't here yet, and about when
+// it will be while the primary goes on sending.
+function waitingWords(standby: Schedule["standby"], t: Translate) {
+  const count = standby.waitingFiles ?? 0;
+  if (count === 0) return "";
+  const words = t("standby.takeOverWaiting", { count, size: formatFileSize(standby.waitingBytes ?? 0) });
+  const seconds = standby.waitingSeconds ?? 0;
+  return seconds > 0 && standby.peerSilentSeconds <= SILENT_SHOWN_SECONDS ? `${words} ${t("standby.takeOverWait", { count: Math.ceil(seconds / 60) })}` : words;
+}
+
+// comingWords is what of the replica's files is on its way to this server, all
+// of which comes before it takes over, and about how long that takes.
+function comingWords(standby: Schedule["standby"], t: Translate) {
+  const count = standby.comingFiles ?? 0;
+  if (count === 0) return "";
+  const words = t("standby.comingFirst", { count, size: formatFileSize(standby.comingBytes ?? 0) });
+  const seconds = standby.comingSeconds ?? 0;
+  return seconds > 0 ? `${words} ${t("standby.comingTime", { count: Math.ceil(seconds / 60) })}` : words;
+}
+
 // directRow says whether the pair reached each other directly the last time
 // one's beat was late; without that, the backup place alone judges.
 function directRow(direct: string, t: Translate) {
@@ -293,6 +333,7 @@ function standbyMessage(error: unknown, t: Translate) {
     if (error.code === administratorErrorCodes.standbyPlaceSlow) return t("standby.placeSlow");
     if (error.code === administratorErrorCodes.replicaUnavailable) return t("standby.replicaUnavailable");
     if (error.code === administratorErrorCodes.scheduledBackupFolderUnavailable) return t("replication.unreachable");
+    if (error.code === administratorErrorCodes.standbyUntold) return t("standby.dismissUntold");
   }
   return productErrorMessage(error, "administratorScheduledBackup.save");
 }

@@ -252,7 +252,13 @@
     "replaceNamed": "{{fileName}} vervangen",
     "loadFailed": "Het bestand kan niet worden geladen.",
     "downloadBlocked": "Je organisatie blokkeert het downloaden van bestanden",
-    "downloadUnavailable": "Downloaden niet beschikbaar"
+    "downloadUnavailable": "Downloaden niet beschikbaar",
+    "saveCopyToDrive": "Een kopie naar Drive opslaan",
+    "savingCopyToDrive": "Een kopie van “{{name}}” opslaan naar Mijn Drive...",
+    "savedCopyToDrive": "Een kopie opgeslagen in Mijn Drive",
+    "openInDrive": "Openen in Drive",
+    "copyToDriveFailed": "Kan geen kopie naar Drive opslaan.",
+    "copyToDriveNoRoom": "Je drive heeft onvoldoende ruimte, dus de kopie is niet opgeslagen."
   },
   "childPage": {
     "iconFailed": "Kan het pictogram van de pagina niet wijzigen",
@@ -607,12 +613,15 @@
     "phoneChoose": "Een bestand kiezen"
   },
   "appBlock": {
-    "mark": "App",
-    "markNamed": "App · {{app}}",
-    "markHint": "Deze app toont dit in zijn eigen frame; hij ziet alleen wat de app van deze pagina mag lezen.",
+    "mark": "Paginaplug-in",
+    "platformMark": "App",
+    "markNamed": "Paginaplugin · {{app}}",
+    "platformMarkNamed": "App · {{app}}",
+    "markHint": "Weergegeven door deze plugin in een eigen frame; de plugin ziet alleen wat hij van deze pagina mag lezen.",
+    "platformMarkHint": "Weergegeven door deze app in een eigen frame; de app ziet alleen wat hij van deze pagina mag lezen.",
     "more": "Meer",
-    "loading": "App openen…",
-    "signedOut": "App-blokken worden niet getoond op een gepubliceerde pagina.",
+    "loading": "Blok openen…",
+    "signedOut": "Dit blok wordt niet weergegeven op een gepubliceerde pagina.",
     "openInLeafen": "Openen in Leafen"
   },
   "blockEmpty": {

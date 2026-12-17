@@ -75,7 +75,7 @@ func (runner *slackNotificationRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "Slack notification runner", runner.done, runner.run)
 }
 
 func (runner *slackNotificationRunner) Shutdown(ctx context.Context) error {
@@ -123,6 +123,10 @@ func notifySlackNotificationRunnerAfterCommit(app core.App) {
 func (runner *slackNotificationRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	for {
+		// Its work waits while the server holds it (server_work_held.go).
+		if !waitWhileServerWorkHeld(ctx, runner.app) {
+			return
+		}
 		now := time.Now().UTC()
 		hasMore, nextDue, err := runner.runTurn(ctx, now)
 		wait := slackNotificationMaintenance
@@ -188,7 +192,7 @@ func (runner *slackNotificationRunner) runTurn(ctx context.Context, now time.Tim
 		if err := ctx.Err(); err != nil {
 			return hasMore, -1, errors.Join(append(turnErrors, err)...)
 		}
-		if err := runner.deliver(ctx, delivery, now); err != nil {
+		if err := guardedError(runner.app, "Slack notification", func() error { return runner.deliver(ctx, delivery, now) }); err != nil {
 			turnErrors = append(turnErrors, err)
 		}
 	}
@@ -225,9 +229,7 @@ func (runner *slackNotificationRunner) deliver(ctx context.Context, delivery sto
 	} else if !active {
 		return runner.settle(ctx, delivery, "skipped", "recipient_inactive", now)
 	}
-	items, err := loadNotificationEmailItems(ctx, app, []storedNotificationEmail{{
-		NotificationID: delivery.NotificationID, UserID: delivery.UserID,
-	}})
+	items, err := loadNotificationEmailItems(ctx, app, delivery.UserID, []string{delivery.NotificationID})
 	if err != nil {
 		return err
 	}
@@ -403,7 +405,7 @@ func slackNotificationText(app core.App, userID string, item storedNotificationE
 		lines = append(lines, preview)
 	}
 	if origin := othersLinkOrigin(); origin != "" && strings.HasPrefix(item.Target, "/") {
-		lines = append(lines, origin+item.Target)
+		lines = append(lines, origin+pagesAddressOf(item.Target))
 	}
 	return strings.Join(lines, "\n"), nil
 }

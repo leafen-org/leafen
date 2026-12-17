@@ -165,7 +165,7 @@ func (p *pocketBaseYgoPersistence) dropWikiNestingPairs(ctx context.Context) (bo
 			`).WithContext(ctx).Bind(dbx.Params{"source": source.Source}).Row(&turn); err != nil {
 				return err
 			}
-			return removeDatabasePropertyPair(txApp, actorID, source.Page, "subitem-pair-remove", turn, pair.Parent, pair.Children)
+			return removeDatabasePropertyPair(txApp, actorID, source.Page, databaseSubitemPairRemoval, turn, pair.Parent, pair.Children)
 		}); err != nil {
 			return true, err
 		}

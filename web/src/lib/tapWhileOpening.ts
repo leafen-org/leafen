@@ -18,3 +18,23 @@ export function dropTapWhileOpening(press: PointerEvent) {
   forgetAct(press);
   return true;
 }
+
+// The page bodies still being read, as their editors say (EditorSurface).
+const bodiesReading = new Set<Element>();
+
+/** A page body being read from now until the call it gives back (EditorSurface, while it shows its lines' skeleton). */
+export function noteBodyReading(body: Element): () => void {
+  bodiesReading.add(body);
+  return () => { bodiesReading.delete(body); };
+}
+
+/**
+ * Whether a page body under `root` is still being read, so a press there
+ * comes before the page can take it (pageTitleFocus.ts): asked of the bodies
+ * that said so, not looked for through the page, which went through every
+ * element of a page of 30,000 lines at each press on it — some 50 ms at CPU ×2.
+ */
+export function bodyBeingReadIn(root: Node): boolean {
+  for (const body of bodiesReading) if (body.isConnected && root.contains(body)) return true;
+  return false;
+}

@@ -31,6 +31,9 @@ type notionBlockAppendPlan struct {
 	// ContentCheck, when its caller gives one, is a block's fault in content
 	// that only the workspace can tell, said with the others, or "".
 	ContentCheck func(block *graphBlock) string
+	// Links, when its caller gives one, reads the links of the videos and
+	// embeds the request makes once they all stand (notion_block_link_read.go).
+	Links *notionBlockLinkReader
 }
 
 // notionTableRowCellsRefused is Notion's refusal of a table row whose cells
@@ -89,6 +92,7 @@ func (plan *notionBlockAppendPlan) appendRequestBlocks(
 	if len(plan.ContentFaults) > 0 {
 		return errors.New(notionContentCreationFailed(plan.ContentFaults...))
 	}
+	plan.Links.read(plan.Operations)
 	return nil
 }
 

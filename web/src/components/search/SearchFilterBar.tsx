@@ -13,6 +13,7 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import type { Page, Session, Workspace } from "../../types";
 import { pagePlace } from "@/lib/pagePath";
 import { PlaceLine } from "@/components/PlaceLine";
+import { PeopleSearchFailed } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SelfMark } from "@/components/people/SelfMark";
 import { PageIconGlyph } from "@/components/page/PageIcon";
@@ -108,7 +109,7 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
     onEscape: () => setMenu(null), onOutsidePress: () => setMenu(null), shouldRestoreFocus: () => !closedByChoice.current });
 
   // People are searched in the workspace's organization as they are typed.
-  const people = useSearchPeople(menu?.kind === "createdBy", menuQuery, session, workspace);
+  const { people, search: peopleSearch } = useSearchPeople(menu?.kind === "createdBy", menuQuery, session, workspace);
 
 
   // A page chosen to search within, looked for in the list while the window's first frame has none read.
@@ -317,6 +318,7 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
       ))}
       {menu?.kind === "in" && !choices.length && menuQuery.trim()
         ? <div className={menuStyles.filterMenuEmpty} role="status">{t("searchDialog:filters.noPages")}</div> : null}
+      {menu?.kind === "createdBy" ? <PeopleSearchFailed search={peopleSearch} /> : null}
       </FilterMenuList>
     </>;
   }

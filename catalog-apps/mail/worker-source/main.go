@@ -5,8 +5,10 @@
 // address and an app password the same way, or a Google sign-in through
 // Leafen where the administrator set up a Google client. Leafen fills either into the
 // connections — the worker writes placeholders and never sees them. The
-// worker lists the inbox, opens a message, sends one the person approved,
-// and every five minutes tells them about new mail.
+// worker lists the person's folders and the newest mail of one — the inbox
+// unless they chose another —, opens a message, sends one the person
+// approved, keeping a copy in their Sent folder where the server doesn't,
+// and every five minutes tells them about new mail in the inbox.
 package main
 
 import (
@@ -20,19 +22,22 @@ import (
 const listed = 30
 
 type summary struct {
-	ID         string `json:"id"`
-	From       person `json:"from"`
-	Subject    string `json:"subject"`
-	Date       string `json:"date"`
-	Seen       bool   `json:"seen"`
-	Attachment bool   `json:"attachment"`
-	Size       int    `json:"size"`
+	ID         string   `json:"id"`
+	From       person   `json:"from"`
+	To         []person `json:"to"`
+	Subject    string   `json:"subject"`
+	Date       string   `json:"date"`
+	Seen       bool     `json:"seen"`
+	Attachment bool     `json:"attachment"`
+	Size       int      `json:"size"`
 	// The order within the mailbox: an IMAP UID, Gmail's arrival time.
 	order int64
 }
 
-// mailbox is where the person's mail is.
+// mailbox is where the person's mail is, opened on one folder.
 type mailbox interface {
+	// folders is every folder, and how many more whose names can't be opened.
+	folders() ([]folder, int, error)
 	// list is the newest messages, how many there are, and the mark past
 	// what was listed.
 	list(count int) ([]summary, int, seen, error)
@@ -53,9 +58,9 @@ type seen struct {
 
 // openBox opens the mailbox the person chose (their store's "account"):
 // Gmail through Google's sign-in, Gmail over IMAP with an app password, or
-// the organization's server — its inbox, to read (or to mark), or nothing
-// yet to send.
-func openBox(tenancy, mode string) (mailbox, error) {
+// the organization's server — a folder (none is the inbox) to read or to
+// mark, no folder to list the folders, or nothing yet to send.
+func openBox(tenancy, mode, folder string) (mailbox, error) {
 	chosen := struct {
 		Value *struct {
 			Kind string `json:"kind"`
@@ -65,7 +70,7 @@ func openBox(tenancy, mode string) (mailbox, error) {
 	if storage(tenancy, map[string]any{"command": "get", "key": "account"}, &chosen) == nil && chosen.Value != nil {
 		switch chosen.Value.Kind {
 		case "gmail":
-			return gmailBox{}, nil
+			return gmailBox{label: folder}, nil
 		case "gmail-imap":
 			server = gmailServer
 		}
@@ -73,7 +78,14 @@ func openBox(tenancy, mode string) (mailbox, error) {
 	if mode == "send" {
 		return imapBox{server: server}, nil
 	}
-	client, err := openInbox(server, mode == "mark")
+	if mode == "folders" {
+		client, err := signIn(server)
+		if err != nil {
+			return nil, err
+		}
+		return imapBox{c: client, server: server}, nil
+	}
+	client, err := openFolder(server, folder, mode == "mark")
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +95,7 @@ func openBox(tenancy, mode string) (mailbox, error) {
 // problem answers with what went wrong, for the screen to explain.
 func problem(err error) int32 {
 	code := errServer.Error()
-	for _, known := range []error{errNotSet, errUnreachable, errLogin, errCredentials, errServer, errInput, errRecipients} {
+	for _, known := range []error{errNotSet, errUnreachable, errLogin, errCredentials, errServer, errInput, errRecipients, errFolder} {
 		if err == known {
 			code = known.Error()
 		}
@@ -125,13 +137,18 @@ func saveSeen(tenancy string, value seen) {
 	}
 }
 
+// inbox lists the newest mail of the inbox, or of the folder given.
+//
 //go:wasmexport inbox
 func inbox() int32 {
-	call, err := leafen.Action(nil)
+	input := struct {
+		Folder string `json:"folder"`
+	}{}
+	call, err := leafen.Action(&input)
 	if err != nil {
 		return leafen.Fail("the input isn't JSON")
 	}
-	box, err := openBox(call.Tenancy, "list")
+	box, err := openBox(call.Tenancy, "list", input.Folder)
 	if err != nil {
 		return problem(err)
 	}
@@ -140,22 +157,56 @@ func inbox() int32 {
 	if err != nil {
 		return problem(err)
 	}
-	// What the person saw here needs no notice.
-	saveSeen(call.Tenancy, mark)
+	// What the person saw in the inbox needs no notice; the notices are the inbox's alone.
+	if isInbox(input.Folder) {
+		saveSeen(call.Tenancy, mark)
+	}
 	_ = leafen.OutputJSON(map[string]any{"messages": messages, "total": total})
 	return 0
 }
 
+// folders lists the person's folders, a page at a time: the first page, or
+// the one the cursor an earlier answer ended with starts.
+//
+//go:wasmexport folders
+func folders() int32 {
+	input := struct {
+		Cursor string `json:"cursor"`
+	}{}
+	call, err := leafen.Action(&input)
+	if err != nil {
+		return leafen.Fail("the input isn't JSON")
+	}
+	box, err := openBox(call.Tenancy, "folders", "")
+	if err != nil {
+		return problem(err)
+	}
+	defer box.close()
+	list, unopenable, err := box.folders()
+	if err != nil {
+		return problem(err)
+	}
+	page, next, err := folderPage(list, input.Cursor)
+	if err != nil {
+		return problem(err)
+	}
+	_ = leafen.OutputJSON(folderListing{Folders: page, Next: next, Total: len(list), Unopenable: unopenable})
+	return 0
+}
+
+// read opens a message of the inbox, or of the folder given.
+//
 //go:wasmexport read
 func read() int32 {
 	input := struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		Folder string `json:"folder"`
 	}{}
 	call, err := leafen.Action(&input)
 	if err != nil || input.ID == "" {
 		return problem(errInput)
 	}
-	box, err := openBox(call.Tenancy, "mark")
+	box, err := openBox(call.Tenancy, "mark", input.Folder)
 	if err != nil {
 		return problem(err)
 	}
@@ -175,12 +226,16 @@ func send() int32 {
 	if err != nil {
 		return problem(errInput)
 	}
-	box, err := openBox(call.Tenancy, "send")
+	box, err := openBox(call.Tenancy, "send", "")
 	if err != nil {
 		return problem(err)
 	}
 	defer box.close()
-	if err := box.send(input, time.Now()); err != nil {
+	if err := box.send(input, time.Now()); err == errNotKept {
+		// Sent all the same; the screen says no copy is in Sent.
+		_ = leafen.OutputJSON(map[string]bool{"sent": true, "keptInSent": false})
+		return 0
+	} else if err != nil {
 		return problem(err)
 	}
 	_ = leafen.OutputJSON(map[string]bool{"sent": true})
@@ -196,7 +251,7 @@ func check() int32 {
 	if err := leafen.InputJSON(&call); err != nil || call.Person == "" {
 		return 0
 	}
-	box, err := openBox(call.Tenancy, "list")
+	box, err := openBox(call.Tenancy, "list", "")
 	if err != nil {
 		// No account given, or the server can't be reached: nothing to tell.
 		return 0

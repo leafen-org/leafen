@@ -34,12 +34,15 @@ type storedSCIMListUser struct {
 	UpdatedAt   int64  `db:"updated_at"`
 	Email       string `db:"email"`
 	DisplayName string `db:"display_name"`
+	scimProfile
 }
 
 // storedSCIMListUserColumns read a person with their account.
 const storedSCIMListUserColumns = `[[person]].[[id]], [[person]].[[user_id]], [[person]].[[active]],
 	[[person]].[[external_id]], [[person]].[[created_at]], [[person]].[[updated_at]],
-	[[user]].[[email]], [[user]].[[name]] AS [[display_name]]`
+	[[user]].[[email]], [[user]].[[name]] AS [[display_name]],
+	[[person]].[[title]], [[person]].[[department]], [[person]].[[division]], [[person]].[[organization]],
+	[[person]].[[cost_center]], [[person]].[[employee_number]], [[person]].[[manager_id]]`
 
 type storedSCIMListGroupMember struct {
 	GroupID  string `db:"group_id"`
@@ -197,6 +200,7 @@ func scimUserResource(row storedSCIMListUser, addresses []string) (scim.Resource
 	if row.ExternalID != "" {
 		resource.ExternalID = optional.NewString(row.ExternalID)
 	}
+	row.scimProfile.into(resource.Attributes)
 	return resource, nil
 }
 

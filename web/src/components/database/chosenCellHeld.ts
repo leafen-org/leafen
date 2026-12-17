@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { raiseHeldEditor } from "./heldEditorOverWindow";
 import { cellTextField, fitCellEditor } from "./tableCellKeys";
+import { cellLineName, cellOnNamedLine } from "./tableCellLine";
 import { keepsViewChoice, VIEW_ADD_PRESS, VIEW_CHOICE_KEEPING_PRESS, VIEW_CHOICE_ROOT } from "./viewChoiceSteps";
 import { escapeForWindowOver } from "./viewWindowEscape";
 import { fieldEnter, fieldEscape, imeComposing, imeStarting } from "@/lib/fieldKeyBoundary";
@@ -23,10 +24,52 @@ import { layerOpenOver } from "@/lib/overlayLayer";
  * cell under it and a letter goes into it.
  */
 export function holdChosenCell(cell: HTMLElement) {
-  for (const other of cell.closest('[role="grid"]')?.querySelectorAll<HTMLElement>("[data-cell-held]") ?? []) {
+  const grid = cell.closest('[role="grid"]');
+  for (const other of grid?.querySelectorAll<HTMLElement>("[data-cell-held]") ?? []) {
     if (other !== cell) delete other.dataset.cellHeld;
   }
   cell.dataset.cellHeld = "true";
+  if (grid) holding.set(grid, cell);
+}
+
+// By table, the cell it holds, its row gone from the table with it too.
+const holding = new WeakMap<Element, HTMLElement>();
+
+/**
+ * Keeps the cell the table `grid` holds on the line named `line`
+ * (viewGroupLines.ts) as its rows move: the one drawn there now, `keepDrawn`
+ * where a long table leaves that line undrawn; none, and the cell is let go.
+ * A choice held as a sort or a filter is picked in the window over it is on
+ * its line, as any of this person's own changes leaves it.
+ */
+export function holdOnLine(grid: HTMLElement, line: string | undefined, keepDrawn: (line: string) => void) {
+  const left = holding.get(grid);
+  if (!left) return;
+  let frames = 0;
+  const hold = () => {
+    if (holding.get(grid) !== left) return;
+    const cell = cellOnNamedLine(grid, line, left.dataset.colIndex ?? "");
+    if (cell) holdChosenCell(cell);
+    else if (line === undefined || (frames += 1) === 10) letHeldCellGo(grid);
+    else {
+      if (frames === 1) keepDrawn(line);
+      window.requestAnimationFrame(hold);
+    }
+  };
+  hold();
+}
+
+/** The line the cell the table `grid` holds stands on, or stood on as its row left the table. */
+export function heldCellLine(grid: HTMLElement): string | undefined {
+  const cell = holding.get(grid);
+  return cell && cellLineName(cell);
+}
+
+/** Lets the cell the table `grid` holds go, neither drawn chosen nor taking the keys. */
+export function letHeldCellGo(grid: Element) {
+  const cell = holding.get(grid);
+  holding.delete(grid);
+  if (cell) delete cell.dataset.cellHeld;
 }
 
 // One of the view's own controls that keep its choice, around the table `grid`; with `orAdd` its "+" too (VIEW_ADD_PRESS).
@@ -96,8 +139,7 @@ export function useChosenCellHeld(gridRef: RefObject<HTMLElement | null>) {
     };
     const letGo = () => {
       shutEditor();
-      const cell = held();
-      if (cell) delete cell.dataset.cellHeld;
+      letHeldCellGo(grid);
     };
     // The press now, and whether it keeps the view's choice, as read before it acts: a view tab's
     // press shows another view, its tab then the chosen one, which a choice is kept for.
@@ -181,8 +223,7 @@ export function useChosenCellHeld(gridRef: RefObject<HTMLElement | null>) {
     const was = shownView.current;
     shownView.current = view;
     if (!grid || was === null || view === was) return;
-    const cell = grid.querySelector<HTMLElement>("[data-cell-held]");
-    if (cell) delete cell.dataset.cellHeld;
+    letHeldCellGo(grid);
     const active = document.activeElement;
     if (active instanceof HTMLElement && active.matches("[data-table-cell]") && grid.contains(active)) active.blur();
   });

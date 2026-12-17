@@ -26,6 +26,13 @@ export const DatabaseSettingsFootContext = createContext<ReactNode>(null);
 export const DatabaseRowsAddableContext = createContext(true);
 
 /**
+ * Whether a group's "⋯" sends its pages to the trash together
+ * (GroupOptionsMenu), where a page decides it: not in "내 작업", whose groups
+ * hold tasks of several databases.
+ */
+export const DatabaseGroupTrashContext = createContext(true);
+
+/**
  * Whether a view's rows can be searched, where a page decides it: "내 작업"
  * only once it has a source. Without one its search stays, faded
  * (DatabaseToolbarControls).
@@ -40,7 +47,30 @@ export const DatabaseSearchableContext = createContext(true);
 export const DatabaseEmptyRowsContext = createContext<((addRow?: () => void) => ReactNode) | null>(null);
 
 /**
- * A list row's value a page draws its own way, else nothing: "내 작업"'s
- * source, its database's icon and name.
+ * A row's value a page draws its own way, else nothing: "내 작업"'s source,
+ * its database's icon and name as a link to it. It is drawn so in every
+ * layout (PropValue) and takes no edit of its own there — no box opens at its
+ * press, which is its own (CardValuePress, TimelineRows; a table's cell
+ * by the row's readOnlyValues) — and no value tools under the pointer
+ * (TableCellValueTools), being no value of the row's to comment on or copy.
  */
 export const DatabaseOwnValueContext = createContext<((rowId: string, propertyId: string) => ReactNode) | null>(null);
+
+/** Whether a row's value is one its page draws its own way (DatabaseOwnValueContext). */
+export const drawnOwnWay = (own: ((rowId: string, propertyId: string) => ReactNode) | null, rowId: string, propertyId: string) =>
+  own?.(rowId, propertyId) != null;
+
+/**
+ * A press on a table's cell — a timeline's table's too — of a value its page
+ * draws its own way (marked `data-own-value`), off the value's link: it does
+ * nothing at all, its cell not chosen and the rows or cards chosen kept
+ * (keepsViewChoice), as the value is no value of the row's to choose; the
+ * link, which runs the cell's width, takes its own press, and Shift and a
+ * press still choose rows. True when it took the press.
+ */
+export function ownValueCellPress(event: { currentTarget: Element; target: EventTarget | null; shiftKey: boolean; preventDefault(): void }): boolean {
+  if (!event.currentTarget.hasAttribute("data-own-value") || event.shiftKey
+    || (event.target instanceof Element && event.target.closest("a, button"))) return false;
+  event.preventDefault();
+  return true;
+}

@@ -1,0 +1,78 @@
+/* Workspaces as the original's. The page once there are some: a button 32 high to make another over cards 362 by 360, each its
+   name and menu, its files (name, when changed, menu) and a pill to see it whole. */
+.workspaces .workspace-make { height: 32px; margin: 16px 0 8px 1px; padding: 0 24px; border-radius: 16px; }
+.workspaces .workspace-cards { grid-template-columns: repeat(auto-fill, 362px); gap: 16px; padding: 0 0 16px 1px; }
+.workspaces .workspace-card:not(.create) {
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 0;
+  width: 362px; height: 360px; padding: 12px 14px 18px 25px; border-radius: 12px; background: var(--tile); cursor: default;
+}
+.workspaces .workspace-card:not(.create):hover { background: var(--tile); }
+.workspace-card-head { display: flex; align-items: center; height: 40px; }
+.workspace-card-head .setup-title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.workspace-card-files { flex: 1; min-height: 0; padding-top: 3px; }
+.workspace-card-files > .muted { margin: 12px 0 0; font-size: 14px; }
+.workspace-card-file { display: flex; align-items: center; gap: 18px; height: 48px; padding-left: 3px; }
+.workspace-file-said { flex: 1; display: grid; min-width: 0; }
+.workspace-file-said .file-name { font-size: 14px; line-height: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-file-said .muted { font-size: 12px; line-height: 16px; }
+.workspace-card .workspace-see { align-self: flex-start; height: 40px; margin-left: -2px; padding: 0 13px; border-radius: 20px; }
+
+/* One workspace's window: 800 by 578, its head (name with its menu, the count of 25) over a line, a list or a way to add
+   the first, and Done at its foot over another. */
+.workspace-window {
+  display: flex; flex-direction: column; width: min(800px, calc(100vw - 32px)); height: min(578px, calc(100vh - 64px));
+  border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: 0 8px 28px var(--shade-28); overflow: hidden;
+}
+.workspace-window-head { flex: none; display: flex; align-items: center; gap: 16px; height: 70px; padding: 0 24px 0 24px; border-bottom: 1px solid var(--line); }
+.workspace-window-head h2 { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 18px; line-height: 24px; font-weight: 400; }
+.workspace-window-head p { margin: 2px 0 0; font-size: 12px; line-height: 16px; }
+.workspace-window-head .primary-text, .workspace-window-foot .primary-text { color: var(--accent); }
+.workspace-window-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px; }
+.workspace-window-empty { display: grid; justify-items: center; gap: 13px; padding-top: 37px; }
+.workspace-window-empty p { margin: 0; font-size: 16px; line-height: 24px; }
+.workspace-window-empty .pill-button { height: 40px; padding: 0 24px; }
+.workspace-window-row { display: grid; grid-template-columns: 1fr 222px 40px; align-items: center; height: 48px; padding: 0 8px 0 19px; border-radius: 8px; }
+.workspace-window-row.head { height: 40px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.workspace-window-row:not(.head):hover { background: var(--hover); }
+.workspace-file { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.workspace-window-foot { flex: none; display: flex; justify-content: flex-end; align-items: center; height: 48px; padding: 0 32px; border-top: 1px solid var(--line); }
+
+/* The panel its files are added from: 400 wide down the window's right, its head, where and of what kind, list or tiles,
+   rows 48 high by day, and a bar 54 high taking those picked. */
+.workspace-add {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; display: flex; flex-direction: column; width: min(400px, 100vw);
+  background: var(--bg); color: var(--text); box-shadow: -2px 0 12px var(--shade-28);
+}
+.workspace-add-head { flex: none; display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px 0 18px; }
+.workspace-add-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 400; }
+.workspace-add-chips { flex: none; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 12px 0 11px; }
+.workspace-add-chips .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 12px; }
+.workspace-add-chips .text-field { flex: 1; height: 36px; padding: 0 12px; }
+.workspace-add-views.segmented { flex: none; align-self: flex-end; gap: 2px; margin: 0 12px 4px 0; border: 0; overflow: visible; }
+.workspace-add-views button { display: grid; place-items: center; width: 54px; height: 32px; background: var(--fill); }
+.workspace-add-views button:first-child { border-radius: 16px 4px 4px 16px; }
+.workspace-add-views button:last-child { border-radius: 4px 16px 16px 4px; }
+.workspace-add-views button[aria-checked="true"] { background: var(--chip-on); }
+.workspace-add-found { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; background: var(--panel); }
+.workspace-add-colhead, .workspace-add-found h3 {
+  margin: 0; padding: 0 24px; height: 44px; display: flex;
+  align-items: center; font-size: 14px; font-weight: 500; border-bottom: 1px solid var(--line);
+}
+.workspace-add-found.list .workspace-add-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 0 16px; border-bottom: 1px solid var(--line); text-align: left; }
+.workspace-add-icon { display: grid; place-items: center; width: 32px; height: 32px; overflow: hidden; }
+.workspace-add-icon .thumbnail { width: 32px; height: 32px; object-fit: cover; }
+.workspace-add-found.grid .workspace-add-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px 12px; }
+.workspace-add-found.grid .workspace-add-item { display: grid; grid-template-rows: 112px auto; gap: 6px; padding: 8px; border-radius: 8px; background: var(--bg); text-align: left; }
+.workspace-add-thumb { display: grid; place-items: center; overflow: hidden; border-radius: 4px; }
+.workspace-add-thumb .thumbnail { width: 100%; height: 100%; object-fit: cover; }
+.workspace-add-name { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workspace-add-item .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.workspace-add-item:hover { background: var(--hover); }
+.workspace-add-found .workspace-add-item[aria-selected="true"] { background: var(--selected); color: var(--accent); }
+.workspace-add-picked {
+  flex: none; display: flex; align-items: center; gap: 10px;
+  height: 54px; padding: 0 14px 0 18px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); color: var(--accent);
+}
+/* While files are added, the window keeps clear of the panel, centred in what is left, as the original's. */
+.scrim.workspace-adding { padding-right: min(400px, 100vw); box-sizing: border-box; }
+.workspace-card .icon-button.small { width: 40px; height: 40px; }

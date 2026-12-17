@@ -326,8 +326,11 @@ func notificationRowChangesNow(app core.App, readerID string, items []notificati
 			if !found {
 				continue
 			}
+			// A relation says by name the pages it gained and lost.
+			// dropped read: names of a relation's pages only; unread, its change names none, as one closed to the reader
+			titles, _ := relationValueRowTitles(app, readerID, before[change.PropertyID], after[change.PropertyID])
 			items[index].Changes = append(items[index].Changes, notificationPropertyChange{
-				Property: property, Before: before[change.PropertyID], After: after[change.PropertyID],
+				Property: property, Before: before[change.PropertyID], After: after[change.PropertyID], RelationTitles: titles,
 			})
 		}
 	}

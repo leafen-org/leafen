@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Du kan inte göra den här ändringen i diskussionen.",
     "changed": "Diskussionen har ändrats under tiden. Försök igen.",
+    "gone": "Den här kommentaren eller diskussionen togs bort någon annanstans under tiden.",
+    "replyKeptInPageField": "Den här diskussionen togs bort någon annanstans under tiden, så svaret du höll på att skriva flyttades till sidans fält ”Lägg till en kommentar”.",
+    "resolvedMeanwhile": "Den här diskussionen har redan lösts någon annanstans under tiden.",
+    "reopenedMeanwhile": "Den här diskussionen har redan öppnats igen någon annanstans under tiden.",
     "failed": "Det gick inte att ändra diskussionen. Försök igen.",
     "suggestFailed": "Det gick inte att lämna förslaget. Försök igen.",
     "loadFailed": "Det gick inte att läsa in kommentarerna. Försök igen."

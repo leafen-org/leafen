@@ -612,8 +612,8 @@
   margin-inline-end: 6px;
 }
 
-/* On a database's own page they end at the margin (351px at 375px). */
-:global([data-phone="true"]) :global(:is([data-kind="database"], [data-database-page="true"])) .db[data-placement="inline"] .dbChrome > .dbToolbar {
+/* On a database's own page, and "내 작업" laid out as one, they end at the margin (351px at 375px). */
+:global([data-phone="true"]) :global(:is([data-kind="database"], [data-database-page="true"], [data-my-tasks-page])) .db[data-placement="inline"] .dbChrome > .dbToolbar {
   margin-inline-end: 0;
 }
 

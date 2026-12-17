@@ -1,0 +1,19 @@
+/* Words a new comment is being written on have no thread yet: the page's
+   editor wraps them (nativeTiptapCommentPending.ts), a database value's too
+   (richTextCellEngine.ts) — as dark as an open card's words while it is
+   written, as faint as a resting one's while its draft is put away. They
+   stand here, always the same, not in the marks of the threads open
+   (CommentAnchorMarks, CellCommentMarks), which a page or a view draws only
+   while it has some: a style sheet coming or going has the browser go
+   through every element of the document, some 110 ms on a page of 30,000
+   lines at CPU ×2, each time a side peek opened a page beside it. */
+:is([data-rt-editable], [data-rich-cell-editor]) [data-comment-pending="writing"] {
+  background: rgba(255, 203, 0, 0.24);
+  border-bottom: 2px solid rgb(255, 203, 0);
+  padding-bottom: 1px;
+}
+:is([data-rt-editable], [data-rich-cell-editor]) [data-comment-pending="kept"] {
+  background: rgba(255, 203, 0, 0.12);
+  border-bottom: 2px solid rgba(255, 203, 0, 0.35);
+  padding-bottom: 1px;
+}

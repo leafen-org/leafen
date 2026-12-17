@@ -101,6 +101,10 @@
   "errors": {
     "notAllowed": "Ezt a módosítást nem hajthatja végre a beszélgetésen.",
     "changed": "A beszélgetés időközben megváltozott. Próbáld újra.",
+    "gone": "Ezt a hozzászólást vagy beszélgetést időközben máshol törölték.",
+    "replyKeptInPageField": "Ezt a beszélgetést időközben máshol törölték, ezért az éppen írt válaszodat átvittük az oldal „Hozzászólás hozzáadása” mezőjébe.",
+    "resolvedMeanwhile": "Ezt a beszélgetést időközben máshol már megoldották.",
+    "reopenedMeanwhile": "Ezt a beszélgetést időközben máshol már újranyitották.",
     "failed": "Nem sikerült módosítani a beszélgetést. Próbáld újra.",
     "suggestFailed": "Nem sikerült elküldeni a javaslatot. Próbáld újra.",
     "loadFailed": "Nem sikerült betölteni a megjegyzéseket. Próbáld újra."

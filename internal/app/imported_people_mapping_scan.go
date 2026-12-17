@@ -385,30 +385,31 @@ func scanImportedPeopleMembers(app core.App, authorization workspaceAuthorizatio
 }
 
 func suggestImportedPeopleMembers(app core.App, authorization workspaceAuthorization, people []notionImportedPerson) error {
-	emails := map[string]struct{}{}
+	// The addresses go as one list: a placeholder each, lettered from A, had no
+	// name the query reads past the twenty-sixth, and a window of more people
+	// with an address than that answered as a fault of the server's.
+	emails := []string{}
 	for _, person := range people {
 		if person.Email != nil {
-			emails[strings.ToLower(*person.Email)] = struct{}{}
+			emails = append(emails, strings.ToLower(*person.Email))
 		}
 	}
 	if len(emails) == 0 {
 		return nil
 	}
-	params := dbx.Params{"workspaceId": authorization.WorkspaceID}
-	placeholders := make([]string, 0, len(emails))
-	for email := range emails {
-		key := "email" + string(rune('A'+len(placeholders)))
-		params[key] = email
-		placeholders = append(placeholders, "{:"+key+"}")
+	encoded, err := json.Marshal(emails)
+	if err != nil {
+		return err
 	}
 	rows := []importedPeopleMemberRow{}
 	if err := app.DB().NewQuery(`SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]], lower([[user]].[[email]]) AS [[email]]
 		FROM {{users}} [[user]] JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
 		JOIN {{leafen_organization_memberships}} [[organization_member]] ON [[organization_member]].[[organization]]=[[workspace]].[[organization]]
 			AND [[organization_member]].[[user]]=[[user]].[[id]] AND [[organization_member]].[[status]]='active'
-		WHERE lower([[user]].[[email]]) IN (` + joinSQL(placeholders) + `) AND ([[user]].[[id]]=[[workspace]].[[workspace_owner]] OR EXISTS (
+		WHERE lower([[user]].[[email]]) IN (SELECT [[value]] FROM json_each({:emails})) AND ([[user]].[[id]]=[[workspace]].[[workspace_owner]] OR EXISTS (
 			SELECT 1 FROM {{leafen_workspace_memberships}} [[member]] WHERE [[member]].[[workspace_id]]=[[workspace]].[[id]]
-			AND [[member]].[[user_id]]=[[user]].[[id]] AND [[member]].[[role]]='member'))`).Bind(params).All(&rows); err != nil {
+			AND [[member]].[[user_id]]=[[user]].[[id]] AND [[member]].[[role]]='member'))`).
+		Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "emails": string(encoded)}).All(&rows); err != nil {
 		return err
 	}
 	byEmail := map[string]importedPeopleMemberRow{}

@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/outbound"
 )
 
 // The manifest's JSON Schema and TypeScript types for the app SDK
@@ -53,11 +56,11 @@ func appManifestSchemaExtras() map[string]map[string]any {
 		"Data.key":                 key,
 		"Data.file":                pattern("^data/"),
 		"Direct.url":               pattern("^https://"),
-		"Direct.kinds[]":           enum(appDirectKinds...),
-		"Relay.secrets[]":          pattern(appSecretPattern.String()),
+		"Direct.kinds[]":           enum(appframe.DirectKinds...),
+		"Relay.secrets[]":          pattern(outbound.SecretName.String()),
 		"OAuth.key":                key,
 		"OAuth.owner":              enum("person", "app"),
-		"OAuth.authorizeParams": {"maxProperties": 8, "propertyNames": map[string]any{"pattern": appOAuthParamPattern.String()},
+		"OAuth.authorizeParams": {"maxProperties": 8, "propertyNames": map[string]any{"pattern": outbound.AuthorizeParamName.String()},
 			"additionalProperties": map[string]any{"type": "string", "maxLength": 200}},
 		"Worker.name":           key,
 		"Worker.module":         pattern("^workers/.+\\.wasm$"),
@@ -88,7 +91,15 @@ type appSchemaWriter struct {
 	seen   map[reflect.Type]bool
 }
 
+// appSchemaNames are the shared boundary's types the manifest names as its
+// own (appManifestOAuth is outbound.Provider), so the SDK keeps their names
+// and constraints.
+var appSchemaNames = map[reflect.Type]string{reflect.TypeOf(outbound.Provider{}): "OAuth"}
+
 func appSchemaName(kind reflect.Type) string {
+	if name, own := appSchemaNames[kind]; own {
+		return name
+	}
 	if name := strings.TrimPrefix(kind.Name(), "appManifest"); name != "" {
 		return name
 	}

@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "Ipinapakita ng",
     "leafen": "Leafen mismo",
-    "mark": "App · {{app}}",
-    "unavailable": "Isang app na hindi mo magagamit dito"
+    "mark": "Plugin ng pahina · {{app}}",
+    "platformMark": "App · {{app}}",
+    "unavailable": "Isang editor na hindi mo magagamit dito"
   },
   "editRowTitle": "I-edit ang pamagat ng {{title}}",
   "editTitle": "I-edit",

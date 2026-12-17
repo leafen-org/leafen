@@ -52,7 +52,7 @@ change.
 | Line break | 줄바꿈 | line break | 줄 바꿈 | |
 | Cancel | 취소 | cancel, canceled | | `/[Cc]ancell(?:ed\|ing)/` · `/\b[Cc]all(?:ed)? off\b/` |
 | Revoke a token, key, password, link or access | 철회 | revoke | | `/\b[Tt]ake(?:s)? back\b/` · `/\btaken back\b/` |
-| Get into Leafen with an account, and leave it | 로그인 · 로그아웃 | log in, log out, logged in; login (the noun) | | `/(?<![-/_.\w])[Ss]ign(?:s\|ed\|ing)?\s+(?:in\|out)\b(?!\s+(?:now\b\|when needed\|(?:with\|to\|of)(?: the)? (?:Google\|Microsoft\|GitHub\|Apple)\b))/` · `/(?<![-/_.\w(]\|setup \|Google )(?:(?<!^No )\|(?!sign-in$))[Ss]ign-(?:in\|out)s?(?![-/_\w)]\| <)/` · `/(?<![-/_.\w])[Ss]igned-(?:in\|out)\b/` |
+| Get into Leafen with an account, and leave it | 로그인 · 로그아웃 | log in, log out, logged in; login (the noun) | | `/(?<![-/_.\w])[Ss]ign(?:s\|ed\|ing)?\s+(?:in\|out)\b(?!\s+(?:now\b\|when needed\|on mobile\b\|(?:with\|to\|of)(?: the)? (?:Google\|Microsoft\|GitHub\|Apple)\b))/` · `/(?<![-/_.\w(]\|setup \|Google )(?:(?<!^No )\|(?!sign-in$))[Ss]ign-(?:in\|out)s?(?![-/_\w)]\| <)/` · `/(?<![-/_.\w])[Ss]igned-(?:in\|out)\b/` |
 | End a session | 세션 종료 | end (a session), log out | | |
 | Verify an email, a domain, a code, a webhook or a page | 인증 | verify | | |
 | Suspend a user | 일시 정지 | suspend | | |

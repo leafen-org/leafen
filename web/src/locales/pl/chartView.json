@@ -31,10 +31,6 @@
     "donut": "Pierścień",
     "number": "Liczba"
   },
-  "dateRangeDays_one": "{{count}} dzień",
-  "dateRangeDays_few": "{{count}} dni",
-  "dateRangeDays_many": "{{count}} dni",
-  "dateRangeDays_other": "{{count}} dnia",
   "empty": "Puste",
   "legend": "Legenda wykresu",
   "missingProperty": "zapisana właściwość",
@@ -44,6 +40,14 @@
   "noGroupProperty": "Nie ma jeszcze czego wyświetlić na wykresie",
   "noGroupPropertyDesc": "Dodaj właściwość wyboru, statusu, osoby, pola wyboru, daty, liczby lub tekstu, aby pogrupować dane na tym wykresie.",
   "total": "Suma",
+  "donutCenterNames": {
+    "sum": "Suma: {{property}}",
+    "average": "Średnia: {{property}}",
+    "median": "Mediana: {{property}}",
+    "min": "Min.: {{property}}",
+    "max": "Maks.: {{property}}",
+    "unique": "Unikalne: {{property}}"
+  },
   "unsupportedAggregateDesc": "Nie można obliczyć {{aggregate}} na podstawie {{property}}. Wybierz zgodną właściwość lub obliczenie.",
   "unsupportedAggregateTitle": "To obliczenie wykresu nie jest dostępne",
   "untitledProperty": "Bez tytułu",
@@ -218,7 +222,7 @@
   "pictureFileName": "Wykres",
   "editChart": "Edytuj wykres",
   "chartSettings": "Ustawienia wykresu",
-  "valueOfProperty": "{{aggregate}} dla {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}}: {{property}}",
   "dateBy": {
     "relative": "Względna",

@@ -1,18 +1,20 @@
 package app
 
 import (
+	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/commandline"
 )
 
 // An update that failed isn't tried again by the same build on the same data
@@ -62,6 +64,9 @@ type updateFailure struct {
 	PreviousBuild   string `json:"previousBuild,omitempty"`
 	PreviousRelease string `json:"previousRelease,omitempty"`
 	DataBefore      string `json:"dataBefore,omitempty"`
+	// DataBeforePlace is where that is in the data folder, "" for
+	// backups/migrations (migrationRecoveryPlace).
+	DataBeforePlace string `json:"dataBeforePlace,omitempty"`
 
 	// runs is how the server runs (administratorBackupRestoreWay); again,
 	// that this start found the failure rather than tried the update.
@@ -93,7 +98,7 @@ func holdUpdateFailure(failure *updateFailure) {
 }
 
 func updateFailurePath(dataDir string) string {
-	return filepath.Join(dataDir, core.LocalBackupsDirName, "migrations", updateFailureFile)
+	return filepath.Join(migrationRecoveryFolder(dataDir), updateFailureFile)
 }
 
 // updateFailureBuild names this build as a failure keeps it.
@@ -156,9 +161,9 @@ func noteUpdateFailure(app core.App, migrations string, fromSchema int, toSchema
 	if previous, ok := previousServerBuild(app, build); ok {
 		failure.PreviousBuild, failure.PreviousRelease = previous.Build, previous.Release
 	}
-	root := filepath.Join(app.DataDir(), core.LocalBackupsDirName, "migrations")
+	root := migrationRecoveryFolder(app.DataDir())
 	if kept, err := newestMigrationRecoveryPoint(root, migrationRecoveryName(fromSchema, toSchema)); err == nil && kept.name != "" {
-		failure.DataBefore = kept.name
+		failure.DataBefore, failure.DataBeforePlace = kept.name, migrationRecoveryPlace(app.DataDir())
 		if kept.zip {
 			failure.DataBefore += ".zip"
 		}
@@ -223,8 +228,8 @@ var updateWayBackWords = map[string][2]string{
 		"데이터는 이번 업데이트 전 그대로입니다.",
 	},
 	"changedKept": {
-		"This update changed the data: start it on a copy of backups/migrations/%s in the data folder, as Upgrades in the self-hosting guide says.",
-		"이번 업데이트가 데이터를 바꿨으니, 데이터 폴더의 backups/migrations/%s 복사본으로 시작하세요(자체 호스팅 안내의 Upgrades).",
+		"This update changed the data: start it on a copy of %s in the data folder, as Upgrades in the self-hosting guide says.",
+		"이번 업데이트가 데이터를 바꿨으니, 데이터 폴더의 %s 복사본으로 시작하세요(자체 호스팅 안내의 Upgrades).",
 	},
 	"changed": {
 		"This update changed the data: start it on the backup made before the update.",
@@ -252,11 +257,16 @@ func (failure *updateFailure) wayBack(language int) string {
 	case !failure.dataChanged():
 		sentences = append(sentences, word("unchanged"))
 	case failure.DataBefore != "":
-		sentences = append(sentences, fmt.Sprintf(word("changedKept"), failure.DataBefore))
+		sentences = append(sentences, fmt.Sprintf(word("changedKept"), failure.dataBeforeIn()))
 	default:
 		sentences = append(sentences, word("changed"))
 	}
 	return strings.Join(append(sentences, word("again")), " ")
+}
+
+// dataBeforeIn is where the data from before the update is in the data folder.
+func (failure *updateFailure) dataBeforeIn() string {
+	return cmp.Or(failure.DataBeforePlace, "backups/migrations") + "/" + failure.DataBefore
 }
 
 // addUpdateFailure gives health's failed answer the failure, its reason in a
@@ -269,7 +279,7 @@ func addUpdateFailure(body map[string]any, failure *updateFailure) {
 		body["previousRelease"] = previous
 	}
 	if failure.DataBefore != "" {
-		body["dataBefore"] = "backups/migrations/" + failure.DataBefore
+		body["dataBefore"] = failure.dataBeforeIn()
 	}
 }
 
@@ -279,9 +289,8 @@ func addUpdateFailure(body map[string]any, failure *updateFailure) {
 func waitOnFailedUpdate(pb *pocketbase.PocketBase, failure *updateFailure) {
 	// What opened lets go of the data, for the release from before.
 	_ = pb.ClearBootstrap()
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(stop)
+	stopped, release := commandline.StopContext(context.Background())
+	defer release()
 	happened := "didn't finish"
 	if failure.again {
 		happened = "failed here at " + failure.FailedAt + " and isn't tried again"
@@ -292,7 +301,7 @@ func waitOnFailedUpdate(pb *pocketbase.PocketBase, failure *updateFailure) {
 	}
 	fmt.Fprintf(os.Stderr, "leafen: the update to %s, from data schema %d to %d, %s: %s: %s\nleafen: %s %s\n",
 		failure.Build, failure.FromSchema, failure.ToSchema, happened, failure.Code, failure.Error, said, failure.wayBack(0))
-	<-stop
+	<-stopped.Done()
 	if answer := currentMigrationAnswer(); answer != nil {
 		answer.close()
 	}

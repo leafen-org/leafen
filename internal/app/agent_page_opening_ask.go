@@ -29,10 +29,10 @@ func (rule userKeyRule) askedWhereItOpens() userKeyRule {
 }
 
 // userKeyOpeningPending is the pending ask a key's call to such a route
-// carries: an agent's, not an app's (an app asks its person its own way), nor
+// carries: an agent's, or an installed app's that acts as its person; not a page plugin's (it asks its person its own way), nor
 // one inside a tool call whose person said yes already.
 func userKeyOpeningPending(rule userKeyRule, authority userKeyAuthority, body []byte) *userKeyPendingAsk {
-	if !rule.asksWhereItOpens || authority.AppInstallID != "" || authority.MCP != nil && authority.MCP.OpeningAsked {
+	if !rule.asksWhereItOpens || authority.pagePlugin() || authority.MCP != nil && authority.MCP.OpeningAsked {
 		return nil
 	}
 	return &userKeyPendingAsk{authority: authority, rule: rule, body: body, opening: true}
@@ -53,7 +53,7 @@ func askBeforeOpening(event *core.RequestEvent, opening func() (pageOpening, err
 	if err != nil {
 		return true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check the key.", err)
 	}
-	if !asks {
+	if !asks && !pending.authority.personApp() {
 		return false, nil
 	}
 	opened, err := opening()
@@ -121,7 +121,7 @@ func askToolBeforeOpening(
 	case outcome.Declined:
 		return ctx, mcpDenied("your person declined this move, and nothing moved")
 	}
-	return ctx, mcpConfirmationNeeded("%s", personAskConversation(ask, "call "+tool+" again with the same input and confirmation set to "+outcome.ID+"."))
+	return ctx, mcpConfirmationNeeded("%s", personAskConversation(ask, mcpPassYesOn(ctx, tool, "confirmation", outcome.ID, true)))
 }
 
 var (

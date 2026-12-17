@@ -92,12 +92,14 @@ func notionTextRequestGraphSpans(raw any) ([]graphTextSpan, error) {
 }
 
 // notionTextRequestSpans reads rich text as notionTextRequestGraphSpans
-// does; keepPeople, for a value the MCP read from Markdown, keeps a mention
-// of a UUID no person here has, by that UUID, for the check that follows to
-// keep or refuse (notionMentionPreparation), and a link the reading made to
-// a path in the app or an anchor, which Leafen's links take where Notion's
-// JSON takes none.
-func notionTextRequestSpans(raw any, keepPeople bool) ([]graphTextSpan, error) {
+// does; markdown, for a value the MCP read from Markdown, reads it as a
+// page's Markdown is written: it keeps a mention of a UUID no person here
+// has, by that UUID, for the check that follows to keep or refuse
+// (notionMentionPreparation), and a link the reading made to a path in the
+// app or an anchor, which Leafen's links take where Notion's JSON takes none;
+// and a date mention has no format, so it shows by the day it is read
+// ("tomorrow") in a cell as in a page's title and body.
+func notionTextRequestSpans(raw any, markdown bool) ([]graphTextSpan, error) {
 	encoded, err := json.Marshal(raw)
 	if err != nil {
 		return nil, errors.New("block rich_text is invalid")
@@ -111,7 +113,7 @@ func notionTextRequestSpans(raw any, keepPeople bool) ([]graphTextSpan, error) {
 	// As Notion's: up to 100 pieces, however long the block's text.
 	spans := make([]graphTextSpan, 0, len(items))
 	for _, item := range items {
-		span, err := notionTextRequestGraphSpan(item, keepPeople)
+		span, err := notionTextRequestGraphSpan(item, markdown)
 		if err != nil {
 			return nil, err
 		}
@@ -120,7 +122,7 @@ func notionTextRequestSpans(raw any, keepPeople bool) ([]graphTextSpan, error) {
 	return spans, nil
 }
 
-func notionTextRequestGraphSpan(item notionBlockRichTextRequest, keepPeople bool) (graphTextSpan, error) {
+func notionTextRequestGraphSpan(item notionBlockRichTextRequest, markdown bool) (graphTextSpan, error) {
 	span := graphTextSpan{}
 	// An item without its type is the kind its one object names, as Notion
 	// takes {"mention": {"page": …}} (seen 2026-11-10).
@@ -140,7 +142,7 @@ func notionTextRequestGraphSpan(item notionBlockRichTextRequest, keepPeople bool
 		span.Text = item.Text.Content
 		if item.Text.Link != nil {
 			link, err := notionTextLinkRequest(item.Text.Link.URL)
-			if err != nil && keepPeople && validGraphTextLink(item.Text.Link.URL) {
+			if err != nil && markdown && validGraphTextLink(item.Text.Link.URL) {
 				link, err = item.Text.Link.URL, nil
 			}
 			if err != nil {
@@ -154,12 +156,15 @@ func notionTextRequestGraphSpan(item notionBlockRichTextRequest, keepPeople bool
 		}
 		var err error
 		span, err = notionMentionRequestGraphSpan(*item.Mention)
-		if refusal := (&notionMentionRefusal{}); keepPeople && errors.As(err, &refusal) && refusal.missingUser != "" {
+		if refusal := (&notionMentionRefusal{}); markdown && errors.As(err, &refusal) && refusal.missingUser != "" {
 			kept, _ := notionKeptUUID(refusal.missingUser)
 			span, err = graphTextSpan{Text: notionUnknownPersonMentionText, Mention: "person", UserID: kept}, nil
 		}
 		if err != nil {
 			return graphTextSpan{}, err
+		}
+		if markdown {
+			span.DateFormat = ""
 		}
 	case "equation":
 		if item.Text != nil || item.Equation == nil || item.Mention != nil ||

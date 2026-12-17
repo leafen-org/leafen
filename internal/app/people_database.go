@@ -8,8 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -261,16 +259,17 @@ type peoplePerson struct {
 	Membership  string `db:"membership"`
 }
 
-// syncPeopleDatabase makes the workspace's People database when it has
+// bringPeopleDatabase makes the workspace's People database when it has
 // none, a row for each person People lists who has none, and sets each
 // row's Name, About, Membership Type and Person to the person's — as the
 // server, keeping each row's last edit (an About's own edit is stamped
 // where it is written, savePersonAbout) — and sets off its automations with
 // what it wrote, as the change of whoever made it
 // (admitPeopleRowAutomationEvents); a database it just made is People as it
-// was, no one's change. A run that fails leaves who made the changes to the
-// run after it.
-func syncPeopleDatabase(app core.App, workspaceID string) (database peopleDatabase, err error) {
+// was, no one's change. Its rows are written a turn at a time
+// (people_database_rows.go), until ctx ends. A run that fails leaves who made
+// the changes, and the rows it hadn't written, to the run after it.
+func bringPeopleDatabase(ctx context.Context, app core.App, workspaceID string) (database peopleDatabase, err error) {
 	actors := takePeopleChangeActors(workspaceID)
 	defer func() { keepPeopleChangeActorsIf(err != nil, workspaceID, actors) }()
 	_, existed, err := loadPeopleDatabase(app, workspaceID)
@@ -281,10 +280,8 @@ func syncPeopleDatabase(app core.App, workspaceID string) (database peopleDataba
 	if err != nil {
 		return database, err
 	}
-	people := []peoplePerson{}
-	if err := app.DB().NewQuery(peopleDirectorySQL(` AND NOT `+integrationAccountSQL("[[user]].[[id]]")) + `
-		ORDER BY [[person]].[[user_id]]`).
-		Bind(dbx.Params{"workspaceId": workspaceID, "ownerId": peopleWorkspaceOwner(app, workspaceID), "readerId": ""}).All(&people); err != nil {
+	people, err := loadPeopleForRows(app, workspaceID, nil)
+	if err != nil {
 		return database, err
 	}
 	joined := map[string]int64{}
@@ -298,7 +295,7 @@ func syncPeopleDatabase(app core.App, workspaceID string) (database peopleDataba
 	for _, stamp := range stamps {
 		joined[stamp.UserID] = stamp.JoinedAt
 	}
-	kept, err := loadPeopleRowValues(app, database)
+	kept, err := loadPeopleRowValues(app, database, nil)
 	if err != nil {
 		return database, err
 	}
@@ -332,43 +329,14 @@ func syncPeopleDatabase(app core.App, workspaceID string) (database peopleDataba
 		}
 		return left < right
 	})
-	operations, added, events := []graphOperation{}, []string{}, []peopleRowEvent{}
-	for _, person := range people {
-		want := peopleRowValues(database, person)
-		row, has := kept[person.UserID]
-		if !has {
-			rowID := peopleRowID(workspaceID, person.UserID)
-			peopleMovedRowValues(move, person.UserID, owned, want)
-			operations = append(operations, graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
-				ID: rowID, DataSourceID: database.DataSourceID, Position: peopleRowPosition(joined[person.UserID], person.UserID), Values: want,
-			}})
-			added = append(added, person.UserID)
-			events = append(events, peopleRowEvent{UserID: person.UserID, RowID: rowID, Added: true, Changed: slices.Collect(maps.Keys(want))})
-			continue
-		}
-		changed := map[string]graphRowValue{}
-		for id, value := range want {
-			if string(row.Values[id]) != string(value.Value) {
-				changed[id] = value
-			}
-		}
-		if len(changed) > 0 {
-			operations = append(operations, graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
-				ID: row.RowID, DataSourceID: database.DataSourceID, Position: row.Position, Values: changed,
-			}})
-			events = append(events, peopleRowEvent{UserID: person.UserID, RowID: row.RowID, Changed: slices.Collect(maps.Keys(changed))})
-		}
+	rows := peopleRows{database: database, move: move, owned: owned, madeAt: madeAt, actors: actors, quiet: !existed}
+	if err := rows.bring(ctx, app, rows.writes(people, kept)); err != nil {
+		return database, err
 	}
-	if !existed {
-		events = nil
+	if moving {
+		return database, finishPeopleDatabaseMove(app, workspaceID)
 	}
-	if len(operations) == 0 {
-		if moving {
-			return database, finishPeopleDatabaseMove(app, workspaceID)
-		}
-		return database, nil
-	}
-	return database, applyPeopleRowOperations(app, database, operations, added, madeAt, moving, events, actors)
+	return database, nil
 }
 
 // peopleRowMade is when a person's row was made — when they joined — and
@@ -376,90 +344,6 @@ func syncPeopleDatabase(app core.App, workspaceID string) (database peopleDataba
 type peopleRowMade struct {
 	Created, Edited int64
 	EditedBy        string
-}
-
-// applyPeopleRowOperations writes People's rows as the server, names the
-// rows it made the people's, made by the server when they joined, and sets
-// off the database's automations with them.
-func applyPeopleRowOperations(app core.App, database peopleDatabase, operations []graphOperation, added []string, stamps map[string]peopleRowMade,
-	moving bool, events []peopleRowEvent, actors map[string]string) error {
-	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
-	if !ok {
-		return errors.New("people database: no page store")
-	}
-	workspace, err := app.FindRecordById(workspacesCollection, database.WorkspaceID)
-	if err != nil {
-		return err
-	}
-	// Each run is a change of its own: the same values written again later are written again.
-	encoded, _ := json.Marshal(operations)
-	hash := peopleDigest("people-rows", database.WorkspaceID, newPageID(), string(encoded))
-	ctx, cancel := context.WithTimeout(context.Background(), peopleSyncTimeout)
-	defer cancel()
-	// The rows the server writes are a version of People that is Leafen's, not
-	// its owner's (contentGraphMutationHooks.LeafenOwn).
-	_, err = persistence.applyContentGraphMutationContext(ctx, workspacePermissionOwnerID(workspace), database.PageID,
-		graphMutationInput{MutationID: "people-rows:" + hash[:32]},
-		contentGraphMutationHooks{
-			SuppressNotifications: true, SuppressAutomationEvents: true, PreserveRowEditStamps: true, LeafenOwn: true,
-			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return hash, nil },
-			Prepare: func(core.App, pageAuthorization, *crdt.Doc) (contentGraphMutationPreparation, error) {
-				return contentGraphMutationPreparation{Operations: operations}, nil
-			},
-			AfterApply: func(txApp core.App, place pageAuthorization, _ *crdt.Doc) error {
-				for _, userID := range added {
-					if err := stampPeopleRowMade(txApp, database.WorkspaceID, userID, stamps[userID]); err != nil {
-						return err
-					}
-				}
-				if err := admitPeopleRowAutomationEvents(txApp, place, database, events, actors); err != nil {
-					return err
-				}
-				if moving {
-					return finishPeopleDatabaseMove(txApp, database.WorkspaceID)
-				}
-				return nil
-			},
-		})
-	return err
-}
-
-type peopleRowKept struct {
-	RowID, Position string
-	Values          map[string]json.RawMessage
-}
-
-// loadPeopleRowValues reads each person's row and the values the server keeps in it.
-func loadPeopleRowValues(app core.App, database peopleDatabase) (map[string]peopleRowKept, error) {
-	stored := []struct {
-		UserID     string         `db:"user_id"`
-		RowID      string         `db:"row_id"`
-		Position   sql.NullString `db:"position"`
-		PropertyID sql.NullString `db:"property_id"`
-		Value      sql.NullString `db:"value"`
-	}{}
-	if err := app.DB().NewQuery(`SELECT [[person]].[[user_id]], [[person]].[[row_id]], [[row]].[[position]], [[value]].[[property_id]], [[value]].[[value]]
-		FROM {{leafen_workspace_people_rows}} [[person]]
-		LEFT JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[id]] = [[person]].[[row_id]]
-		LEFT JOIN {{leafen_database_row_values}} [[value]] ON [[value]].[[row_id]] = [[person]].[[row_id]]
-			AND [[value]].[[property_id]] IN ({:name}, {:about}, {:membership}, {:person})
-		WHERE [[person]].[[workspace_id]] = {:workspaceId}`).
-		Bind(dbx.Params{"workspaceId": database.WorkspaceID, "name": database.NamePropertyID, "about": database.AboutPropertyID,
-			"membership": database.MembershipPropertyID, "person": database.PersonPropertyID}).All(&stored); err != nil {
-		return nil, err
-	}
-	kept := map[string]peopleRowKept{}
-	for _, row := range stored {
-		entry, has := kept[row.UserID]
-		if !has {
-			entry = peopleRowKept{RowID: row.RowID, Position: row.Position.String, Values: map[string]json.RawMessage{}}
-		}
-		if row.PropertyID.Valid {
-			entry.Values[row.PropertyID.String] = json.RawMessage(row.Value.String)
-		}
-		kept[row.UserID] = entry
-	}
-	return kept, nil
 }
 
 // peopleRowValues are the values a person's row holds of them.

@@ -50,7 +50,7 @@ func registerMCPSetupGuideTools(server *mcp.Server, app core.App, readOnly *mcp.
 		if err != nil {
 			return nil, notionMCPSetupGuideOutput{}, err
 		}
-		guide := mcpPersonalizedInstructions(ctx, app, authority, mcpNativeInstructionsIn(mcpScreenLanguage(app, authority.owner())), 0)
+		guide := mcpPersonalizedInstructions(ctx, app, authority, mcpNativeInstructionsIn(mcpScreenLanguage(app, authority.owner()), serviceToolWords(ctx, app, authority)), 0)
 		// On the Notion-compatible address it says first where Leafen's own tools are (mcp_strict_entrance.go).
 		if surface == mcpToolSurfaceStrict {
 			guide = mcpStrictEntranceLine(authority) + "\n\n" + guide

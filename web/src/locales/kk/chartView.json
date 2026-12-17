@@ -31,8 +31,6 @@
     "donut": "Сақина",
     "number": "Сан"
   },
-  "dateRangeDays_one": "{{count}} күн",
-  "dateRangeDays_other": "{{count}} күн",
   "empty": "Бос",
   "legend": "Диаграмма легендасы",
   "missingProperty": "сақталған қасиет",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Әзірге диаграммаға салатын ештеңе жоқ",
   "noGroupPropertyDesc": "Осы диаграмманы топтастыру үшін таңдау, мәртебе, адам, құсбелгі, күн, сан немесе мәтін қасиетін қосыңыз.",
   "total": "Барлығы",
+  "donutCenterNames": {
+    "sum": "{{property}} қосындысы",
+    "average": "Орташа {{property}}",
+    "median": "{{property}} медианасы",
+    "min": "Ең төмен {{property}}",
+    "max": "Ең жоғары {{property}}",
+    "unique": "Бірегей {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} есептеуін {{property}} бойынша жүргізу мүмкін емес. Сәйкес қасиетті немесе есептеуді таңдаңыз.",
   "unsupportedAggregateTitle": "Бұл диаграмма есептеуі қолжетімсіз",
   "untitledProperty": "Атаусыз",
@@ -214,7 +220,7 @@
   "pictureFileName": "Диаграмма",
   "editChart": "Диаграмманы өңдеу",
   "chartSettings": "Диаграмма баптаулары",
-  "valueOfProperty": "{{property}} бойынша {{aggregate}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{property}} бойынша {{aggregate}}",
   "dateBy": {
     "relative": "Салыстырмалы",

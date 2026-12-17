@@ -17,17 +17,15 @@
   "startFailed": "Det gick inte att starta Leafen här. Försök igen.",
   "later": "Senare",
   "agentsTitle": "Anslut dina AI-agenter",
-  "agentsBody": "Kopiera texten och klistra in den i en agent som Claude Code eller Codex: den ansluter sig själv.",
+  "agentsBody": "Kopiera texten och klistra in den i chatten med en AI-agent som arbetar på din dator: den ansluter sig själv.",
   "agentsConnected": "Ansluten: {{names}}",
   "agentsConnectedBody": "Din agent kan nu läsa och skriva i Leafen med din åtkomst.",
   "agentsContinue": "Fortsätt",
   "agentsSkipCost": "Du kan ansluta en senare via arbetsytans namn i sidofältet → {{connectAgent}}.",
-  "agentsSkipCostBrowser": "Du kan ansluta en senare i webbläsaren, från arbetsytans namn i sidofältet → {{connectAgent}}.",
   "managedServer": "Din organisation har angett vilken server den här datorn använder",
   "freshBody": "Om du är ny. Leafen finns på den här datorn, och du kan flytta den någon annanstans senare.",
-  "phoneOnlyBody": "Om du är ny. Leafen finns på den här telefonen så att du kan prova. Den stoppas när appen stängs, och du kan flytta den någon annanstans senare.",
-  "phoneOnly": "Prova på den här telefonen",
+  "phoneLeftData": "Den här telefonen har fortfarande kvar Leafen-data från en tidigare version av appen som kördes lokalt på telefonen. Nu loggar appen in mot en server, och det som fanns kvar ligger orört kvar på telefonen.",
+  "phoneNoLeafenYet": "Har du inte Leafen än?",
   "otherConnect": "Logga in",
-  "otherConnectNote": "Om du redan använder Leafen – på en företags- eller teamserver, en annan enhet, eller kör separat på den här datorn",
-  "phoneSignInNote": "Om du redan använder Leafen – på en företags- eller teamserver eller en annan enhet"
+  "otherConnectNote": "Om du redan använder Leafen – på en företags- eller teamserver, en annan enhet, eller kör separat på den här datorn"
 }

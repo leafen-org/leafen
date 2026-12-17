@@ -1,0 +1,229 @@
+/* The preferences' rows as Slack's draws them: a part's small headings, a
+   row under another indented, a choice from a list as wide as Slack's, the
+   reminders' time with its clock, the keywords' box. */
+/* A part's headings, as Slack's: in the text's color, a line 22.5 high, and
+   the words about them 4 below. */
+.m-preferences-pane h3 {
+  margin: 20px 0 4px;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-preferences-pane h3 + p {
+  margin-block-start: 0;
+}
+/* A part's first line, heading or words, 20 below the window's head. */
+.m-preferences-pane > :first-child > :first-child {
+  margin-block-start: 20px;
+}
+/* A part's title (18px) and its headings (15px), as Slack's; the words
+   under a heading and a field's label, as big as its rows. */
+.m-preferences-pane h3.m-pref-title {
+  margin: 20px 0 8px;
+  font-size: 18px;
+}
+.m-preferences-pane h4 {
+  margin: 16px 0 4px;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-pref-about {
+  margin: 0 0 8px;
+  color: var(--m-text-dim);
+  font-size: 15px;
+}
+.m-pref-label {
+  margin: 8px 0 0;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-pref-gap {
+  margin-block-end: 16px;
+}
+.m-preferences-pick.m-pref-sound {
+  max-width: 225px;
+}
+.m-preferences-headed {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m-preferences-under {
+  margin-inline-start: 24px;
+}
+.m-preferences-pick {
+  max-width: 300px;
+  margin: 4px 0 8px;
+}
+.m-preferences-pick.m-wide {
+  max-width: none;
+}
+.m-preferences-clock {
+  display: inline-flex;
+  width: 200px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 4px 0;
+  padding-inline: 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+}
+.m-preferences-clock select {
+  border: 0;
+  background: none;
+  color: var(--m-text-bright);
+  font: 14px var(--m-font);
+}
+textarea.m-preferences-words {
+  height: auto;
+  min-height: 96px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+/* 메시지 및 미디어's examples: a message in a box, as Slack's; Marcel's with
+   a message's tools over its corner. */
+.m-pref-example {
+  position: relative;
+  margin: 4px 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+}
+.m-pref-example .m-message {
+  padding: 0;
+  pointer-events: none;
+}
+.m-pref-after {
+  margin: 0 0 8px;
+}
+.m-pref-tools {
+  position: absolute;
+  inset-block-start: -18px;
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-pref-tools > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--m-text-dim);
+}
+/* 환경설정 › 접근성: links in messages underlined; no animation where the
+   reader turned it off; a screen reader's words, read and not seen. */
+.m-underline-links .m-text a,
+.m-underline-links .m-link-card a {
+  text-decoration: underline;
+}
+.m-still *,
+.m-still *::before,
+.m-still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.m-said-aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* 오디오 및 비디오's input level: a bar filled as loud as the microphone hears. */
+.m-mic-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.m-mic-bar {
+  flex: 0 1 240px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--m-line);
+}
+.m-mic-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--m-present);
+}
+.m-pref-plain {
+  font-weight: 400;
+}
+/* The beginning of a channel the sign-up made: what it is for, and Slack's
+   cards for starting out, each a tile with its words and a mark. */
+.m-welcome h2.m-welcome-big {
+  font-size: 28px;
+}
+.m-welcome-about {
+  margin: 4px 0 16px;
+  font-size: 17px;
+}
+.m-welcome-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.m-welcome-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 180px;
+  min-height: 220px;
+  padding: 14px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  text-align: start;
+}
+.m-welcome-card:hover {
+  background: var(--m-hover);
+}
+.m-welcome-card > span:not(.m-welcome-card-mark) {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-welcome-card-mark {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  align-self: stretch;
+  color: var(--m-text-dim);
+}
+/* Slack's blue note in a part (비공개 및 가시성's "only this workspace"): an
+   info mark, a bold first line and the words under it, a link in them. */
+.m-pref-alert {
+  display: flex;
+  gap: 12px;
+  margin-block-start: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--m-clear);
+  border-radius: 8px;
+  background: var(--m-saved);
+  color: var(--m-text-bright);
+}
+.m-pref-alert > svg {
+  flex: none;
+  margin-block-start: 1px;
+  color: var(--m-action-link);
+}
+.m-pref-alert p {
+  margin: 0;
+  font: 15px/22.5px var(--m-font);
+}
+.m-pref-alert strong {
+  display: block;
+}
+.m-pref-alert-link {
+  text-decoration: underline;
+}

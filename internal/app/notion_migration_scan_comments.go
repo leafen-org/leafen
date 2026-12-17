@@ -67,14 +67,17 @@ func scanNotionMigrationComments(
 
 // notionConnectionCommentsNext is what an agent listing a connection's
 // roots hears when Notion keeps comments from it: it ticks it itself before
-// the scan. Asked of the first root listed, with what is left of the
-// listing's time; a query's matches are not asked again.
+// the scan. Asked of the first root listed, in a moment of what is left of
+// the listing's time, as the listing is already there to answer with; a
+// query's matches are not asked again.
 func notionConnectionCommentsNext(
 	ctx context.Context, client notionProviderClient, roots []notionImportRoot, input leafenMCPNotionMigrationSourcesInput,
 ) string {
 	if len(roots) == 0 || strings.TrimSpace(input.Query) != "" || strings.TrimSpace(input.Cursor) != "" {
 		return ""
 	}
+	client, ctx, cancel := client.awaited(ctx, notionProviderAwaitedAside)
+	defer cancel()
 	if withheld, err := notionConnectionCommentsWithheld(ctx, client, roots[0].ID); err != nil || !withheld {
 		return ""
 	}

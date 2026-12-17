@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -10,19 +12,41 @@ import (
 // and the files its endpoints kept for each person.
 
 const (
-	appEndpointDefaultPerMinute   = 600
+	// A public endpoint answers whoever comes, each address up to so many
+	// requests a minute.
+	appEndpointPublicPerMinute = 600
+	// Every other endpoint answers a person's own programs, signed in with
+	// their app password, and a program asks far more than a person does:
+	// Finder sends some twenty requests for each small file it copies, so a
+	// folder of three hundred stopped at the twenty-sixth under a public
+	// endpoint's number. These have as many as an administrator may allow,
+	// which no copying reaches; what keeps one person's programs from crowding
+	// out the others' is half the app's requests at once (admit), and
+	// Leafen's own work stays ahead by the app's budget of calls.
+	appEndpointPersonPerMinute    = appEndpointMaxPerMinute
 	appEndpointDefaultConcurrent  = 4
 	appEndpointMaxPerMinute       = 60000
 	appEndpointMaxConcurrent      = 64
 	appEndpointMaxPersonStorageMB = 10 << 20
 )
 
+// appEndpointDefaults are the limits of an app's endpoints — one of them, or
+// all it has — while an administrator set none: no storage limit of the
+// app's own beyond the organization's, and a public endpoint's requests a
+// minute where all of them are public.
+func appEndpointDefaults(endpoints ...appManifestEndpoint) appEndpointLimitsWire {
+	limits := appEndpointLimitsWire{PerMinute: appEndpointPersonPerMinute, Concurrent: appEndpointDefaultConcurrent}
+	if !slices.ContainsFunc(endpoints, func(endpoint appManifestEndpoint) bool { return !endpoint.Public }) {
+		limits.PerMinute = appEndpointPublicPerMinute
+	}
+	return limits
+}
+
 // loadAppEndpointLimits is what an administrator set for the app's
-// endpoints, or the defaults when they set none: no storage limit of the
-// app's own beyond the organization's. Limits not read are an error, never
-// the defaults.
-func loadAppEndpointLimits(app core.App, installID string) (appEndpointLimitsWire, error) {
-	limits := appEndpointLimitsWire{PerMinute: appEndpointDefaultPerMinute, Concurrent: appEndpointDefaultConcurrent}
+// endpoints, or the defaults of these endpoints when they set none. Limits
+// not read are an error, never the defaults.
+func loadAppEndpointLimits(app core.App, installID string, endpoints ...appManifestEndpoint) (appEndpointLimitsWire, error) {
+	limits := appEndpointDefaults(endpoints...)
 	if _, err := queryRow(app.DB().NewQuery(`SELECT [[per_minute]], [[concurrent]], [[person_storage_mb]] FROM {{leafen_app_endpoint_limits}}
 		WHERE [[install_id]] = {:install}`).Bind(dbx.Params{"install": installID}), &limits.PerMinute, &limits.Concurrent, &limits.PersonStorageMB); err != nil {
 		return appEndpointLimitsWire{}, err

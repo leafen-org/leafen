@@ -27,7 +27,11 @@ export function facesOf(fonts, bolds) {
 /** The faces, each regular face before its bold one. */
 export const allFaces = (faces) => faces.flatMap((face) => [face, face.bold].filter(Boolean));
 
-/** The text of a map from each glyph's CID to the text it stands for. */
+/**
+ * The text of a map from each glyph's CID to the text it stands for; a glyph
+ * that stands for none (one of several a shaped letter is drawn with,
+ * pdf-shaping.js) to no text, so that a viewer doesn't take its CID for one.
+ */
 function toUnicode(font, glyphs) {
   const pairs = [...glyphs].map(([glyph, text]) => [font.cid(glyph), text]).sort((a, b) => a[0] - b[0]);
   const hex = (value, digits) => value.toString(16).toUpperCase().padStart(digits, "0");

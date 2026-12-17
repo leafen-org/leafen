@@ -3,13 +3,12 @@ import { useTranslation } from "react-i18next";
 import auth from "@/components/AuthGate.module.css";
 import { readThisComputerSettings, ThisComputerRows, type ThisComputerRead } from "@/components/account/ThisComputerSettings";
 import { AppAutoUpdateSetting } from "@/components/admin/AppAutoUpdateSetting";
-import type { PagesWindowState } from "@/lib/desktopBrowserOpen";
 import { desktopBackgroundAvailable } from "@/lib/desktopBackground";
 import { desktopUpdater, type DesktopUpdaterState } from "@/lib/desktopUpdater";
 import { serverOnThisComputer } from "@/lib/deviceFolder";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { onWindowReturn } from "@/lib/windowReturn";
-import { PagesWindowSetting } from "./pagesWindow";
+import { PagesAtLaunchSetting } from "./pagesAtLaunch";
 import css from "./ServiceChooser.module.css";
 
 // How long the preferences, opened before their values were read ahead,
@@ -60,8 +59,8 @@ export function usePreferencesAhead(inApp: boolean) {
 type Shown = PreferencesRead & { pages: boolean };
 
 /**
- * The app's own preferences over its service chooser — opening pages as an
- * app (PagesWindowSetting) first, then keeping on in the background,
+ * The app's own preferences over its service chooser — the pages as the app
+ * starts (PagesAtLaunchSetting) first, then keeping on in the background,
  * opening at login, keeping the computer awake, the command search and the
  * network proxy (ThisComputerRows), and updating the app by itself
  * (AppAutoUpdateSetting) — as ⌘, the tray's command search key and the
@@ -72,15 +71,15 @@ type Shown = PreferencesRead & { pages: boolean };
  * person has pressed something in it by then. Opened before anything was
  * read ahead, it waits for that read, up to PREFERENCES_READ_WAIT_MS.
  */
-export function DesktopPreferences({ ahead, onClose, pagesWindow, onPagesWindow }: {
+export function DesktopPreferences({ ahead, onClose, pagesAtLaunch, onPagesAtLaunch }: {
   ahead: PreferencesRead | null;
   onClose(): void;
-  pagesWindow: PagesWindowState | null;
-  onPagesWindow(asApp: boolean): void;
+  pagesAtLaunch: boolean | null;
+  onPagesAtLaunch(atLaunch: boolean): void;
 }) {
   const [fresh, setFresh] = useState<PreferencesRead | null>(null);
   const [waited, setWaited] = useState(false);
-  const [shown, setShown] = useState<Shown | null>(() => (ahead ? { ...ahead, pages: pagesWindow !== null } : null));
+  const [shown, setShown] = useState<Shown | null>(() => (ahead ? { ...ahead, pages: pagesAtLaunch !== null } : null));
   // Rows drawn again from values that changed meanwhile.
   const [version, setVersion] = useState(0);
   const touched = useRef(false);
@@ -93,14 +92,14 @@ export function DesktopPreferences({ ahead, onClose, pagesWindow, onPagesWindow 
       window.clearTimeout(timer);
     };
   }, []);
-  // Decided before the frame is drawn. The pages' way, which the start
-  // screen read as it opened, is there by then; where its read failed the
-  // row is left out.
+  // Decided before the frame is drawn. The pages as the app starts, which
+  // the start screen read as it opened, is there by then; where its read
+  // failed the row is left out.
   useLayoutEffect(() => {
     if (shown === null) {
       const values = fresh ?? ahead;
       if (values !== null || waited) {
-        setShown({ pages: pagesWindow !== null, thisComputer: values?.thisComputer ?? null, updater: values?.updater ?? null });
+        setShown({ pages: pagesAtLaunch !== null, thisComputer: values?.thisComputer ?? null, updater: values?.updater ?? null });
       }
       return;
     }
@@ -110,24 +109,26 @@ export function DesktopPreferences({ ahead, onClose, pagesWindow, onPagesWindow 
     if (JSON.stringify(thisComputer) === JSON.stringify(shown.thisComputer) && JSON.stringify(updater) === JSON.stringify(shown.updater)) return;
     setShown({ pages: shown.pages, thisComputer, updater });
     setVersion((current) => current + 1);
-  }, [ahead, fresh, pagesWindow, shown, waited]);
+  }, [ahead, fresh, pagesAtLaunch, shown, waited]);
   if (shown === null) return null;
   return (
     <PreferencesWindow shown={shown} version={version} onTouch={() => { touched.current = true; }} onClose={onClose}
-      pagesWindow={pagesWindow} onPagesWindow={onPagesWindow} />
+      pagesAtLaunch={pagesAtLaunch} onPagesAtLaunch={onPagesAtLaunch} />
   );
 }
 
-function PreferencesWindow({ shown, version, onTouch, onClose, pagesWindow, onPagesWindow }: {
+function PreferencesWindow({ shown, version, onTouch, onClose, pagesAtLaunch, onPagesAtLaunch }: {
   shown: Shown;
   version: number;
   onTouch(): void;
   onClose(): void;
-  pagesWindow: PagesWindowState | null;
-  onPagesWindow(asApp: boolean): void;
+  pagesAtLaunch: boolean | null;
+  onPagesAtLaunch(atLaunch: boolean): void;
 }) {
   const { t } = useTranslation("desktopLanding");
   const dialog = useRef<HTMLDivElement>(null);
+  // The pages as the app starts, the first of this computer's rows.
+  const pages = shown.pages && pagesAtLaunch !== null ? <PagesAtLaunchSetting on={pagesAtLaunch} onChange={onPagesAtLaunch} /> : null;
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialog, modalOwned: () => [dialog.current?.parentElement], onEscape: onClose });
   return (
     <div className={auth.addAccountBackdrop} style={{ zIndex }} role="presentation" onMouseDown={(event) => {
@@ -135,8 +136,7 @@ function PreferencesWindow({ shown, version, onTouch, onClose, pagesWindow, onPa
     }}>
       <div ref={dialog} className={`${auth.addAccountWindow} ${css.preferences}`} role="dialog" aria-modal="true" aria-label={t("preferences")}
         data-desktop-landing-preferences onPointerDownCapture={onTouch} onKeyDownCapture={onTouch}>
-        {shown.pages ? <PagesWindowSetting state={pagesWindow} onChange={onPagesWindow} /> : null}
-        {shown.thisComputer ? <ThisComputerRows key={`computer-${version}`} read={shown.thisComputer} /> : null}
+        {shown.thisComputer ? <ThisComputerRows key={`computer-${version}`} read={shown.thisComputer} first={pages} /> : null}
         <AppAutoUpdateSetting key={`update-${version}`} initial={shown.updater} />
         <button className={auth.addAccountCancel} type="button" onClick={onClose}>{t("close")}</button>
       </div>

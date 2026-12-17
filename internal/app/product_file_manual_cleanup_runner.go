@@ -57,7 +57,7 @@ func (runner *productFileManualCleanupRunner) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel = cancel
 	runner.done = make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "file manual cleanup runner", runner.done, runner.run)
 }
 
 func (runner *productFileManualCleanupRunner) Shutdown(ctx context.Context) error {
@@ -150,7 +150,11 @@ func (runner *productFileManualCleanupRunner) advanceBurst(
 		group.Add(1)
 		go func() {
 			defer group.Done()
-			if err := runner.advanceJob(ctx, jobID); err != nil {
+			// A defect past the slice's work is the turn's error, logged; the
+			// other jobs go on (panic_guard.go).
+			if err := guardedError(runner.app, "file manual cleanup turn", func() error {
+				return runner.advanceJob(ctx, jobID)
+			}); err != nil {
 				errorsByJob <- err
 			}
 		}()
@@ -192,20 +196,29 @@ func (runner *productFileManualCleanupRunner) advanceJob(
 		0, job.ScheduledAt*int64(time.Millisecond)+int64(job.Revision+1),
 	).UTC()
 	var result productFileMaintenanceSliceResult
-	if runner.lane != nil {
-		result, err = runner.lane(ctx, scheduledAt, job.WorkspaceID, job.ID)
-	} else if runner.maintenance != nil {
-		result, err = runner.maintenance.runWorkspaceUploadSlice(
-			ctx, scheduledAt, job.WorkspaceID, job.ID,
-		)
-	} else {
-		err = errFileManualCleanupUnavailable
-	}
+	// A defect in the slice is its error: the job tries again and fails
+	// after its attempts, alone (panic_guard.go).
+	err = guardedError(runner.app, "file manual cleanup", func() (err error) {
+		if runner.lane != nil {
+			result, err = runner.lane(ctx, scheduledAt, job.WorkspaceID, job.ID)
+		} else if runner.maintenance != nil {
+			result, err = runner.maintenance.runWorkspaceUploadSlice(
+				ctx, scheduledAt, job.WorkspaceID, job.ID,
+			)
+		} else {
+			err = errFileManualCleanupUnavailable
+		}
+		return err
+	})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	if _, settleErr := settleProductFileMaintenanceOutcomes(ctx, runner.app); settleErr != nil {
 		err = errors.Join(err, settleErr)
+	}
+	if storePassing(err) {
+		// No attempt of the job: it goes on where it was after the runner's wait.
+		return err
 	}
 	if err != nil {
 		return runner.scheduleRetry(ctx, job.ID, err)
@@ -231,6 +244,10 @@ func (runner *productFileManualCleanupRunner) scheduleRetry(
 	attempt := job.Attempt + 1
 	now := runner.clock.now().UTC().UnixMilli()
 	reference := strings.TrimSpace(job.DiagnosticReference)
+	if reference == "" {
+		// A defect's own reference leads to its stack (panic_guard.go).
+		reference = panicReference(cause)
+	}
 	if reference == "" {
 		reference = newDiagnosticReference()
 	}

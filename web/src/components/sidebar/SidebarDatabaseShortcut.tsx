@@ -126,22 +126,28 @@ export function useSidebarDatabaseChoices(session: Session, pageId: string, data
 type DatabaseChoices = ReturnType<typeof useSidebarDatabaseChoices>;
 
 /**
- * The menu row choosing a database's view, with "보기 검색…" over the views, each view by the name its tab shows — one never named by its
- * kind, "표" (viewDisplayName), as the section's heading names it.
+ * The menu row choosing a database's view, with "보기 검색…" over the views, what is typed as the list opens going
+ * into it however it opened, each view by the name its tab shows — one never named by its
+ * kind, "표" (viewDisplayName), as the section's heading names it. A form and a dashboard, which
+ * show no rows of their own, aren't listed; one `takes` refuses is dim (a section's "보기 ›":
+ * sidebarTakesView). The view chosen now leads the list, the rest after it in their tabs' order, so the one in use
+ * shows without scrolling a long list.
  */
-export function sidebarViewChoiceRow(t: Labels, { key, label, data, choices, viewId, query, onQuery, onChoose }: {
+export function sidebarViewChoiceRow(t: Labels, { key, label, data, choices, viewId, query, onQuery, onChoose, takes }: {
   key: string; label: string; data: Record<string, string>; choices: DatabaseChoices; viewId: string;
-  query: string; onQuery(query: string): void; onChoose(viewId: string): void;
+  query: string; onQuery(query: string): void; onChoose(viewId: string): void; takes?(view: GraphView): boolean;
 }): SidebarMenuRow {
   const needle = query.trim().toLocaleLowerCase();
   const chosen = choices.views.find((candidate) => candidate.id === viewId);
+  const listed = chosen ? [chosen, ...choices.views.filter((candidate) => candidate !== chosen)] : choices.views;
   return { key, label, icon: <TableIcon size="regular" aria-hidden="true" />,
     value: chosen ? viewDisplayName(chosen) : undefined, data,
     submenu: { label, width: LIST_WIDTH, radio: true, data: { "data-sidebar-section-choices": "views" },
-      search: { label: t("searchViews"), query, onQuery },
-      choices: choices.views.filter((candidate) => viewDisplayName(candidate).toLocaleLowerCase().includes(needle)).map((candidate) => ({
+      search: { label: t("searchViews"), query, onQuery, first: true, empty: needle && choices.content ? t("noMatchingViews") : undefined },
+      choices: listed.filter((candidate) => candidate.type !== "form" && candidate.type !== "dashboard"
+        && viewDisplayName(candidate).toLocaleLowerCase().includes(needle)).map((candidate) => ({
         key: candidate.id, label: viewDisplayName(candidate), icon: <ViewTypeIcon type={candidate.type} size="regular" />,
-        checked: candidate.id === viewId, data: { "data-sidebar-view-choice": candidate.id }, run: () => onChoose(candidate.id) })) } };
+        checked: candidate.id === viewId, disabled: takes ? !takes(candidate) : undefined, data: { "data-sidebar-view-choice": candidate.id }, run: () => onChoose(candidate.id) })) } };
 }
 
 /**

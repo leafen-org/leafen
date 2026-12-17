@@ -37,6 +37,8 @@ export type DatabaseToolbarCommands = {
   openFilter?(propertyId: string): boolean;
   /** On a phone, keeps its open filters or sorts sheet to come back under the view settings opened next. */
   keepUnderSettings?(): void;
+  /** Puts the search box away; its words are the view's to clear. */
+  closeSearch?(): void;
 };
 
 /** How many rules a filter group holds, its nested groups' included. */
@@ -192,15 +194,20 @@ export function propertyPickerOrder<P extends { type: string; name: string }>(pr
   return [...properties].sort((a, b) => a.type === "title" ? -1 : b.type === "title" ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
 
+/** The advanced filter as one of a view's filters: one while it has a rule, however many rules and groups it holds. */
+export function advancedFilterCount(config: Record<string, unknown>): number {
+  return filterRuleCount(viewAdvancedFilter({ config })) > 0 ? 1 : 0;
+}
+
 /**
  * The filters a view's settings list counts, as its bar shows them: each
  * quick filter by its property, leaving out those still waiting for a value
  * (one holding a whole group by none), and its advanced filter as one with
- * no property, its rules waiting or not. The settings name the one
- * property, or count them.
+ * no property, its rules waiting or not (advancedFilterCount). The settings
+ * name the one property, or count them, as a phone's filter sheets do.
  */
 export function appliedFilterItems(config: Record<string, unknown>): Array<string | null> {
-  const items: Array<string | null> = filterRuleCount(viewAdvancedFilter({ config })) > 0 ? [null] : [];
+  const items: Array<string | null> = advancedFilterCount(config) ? [null] : [];
   for (const term of Array.isArray(config.quickFilters) ? config.quickFilters as unknown[] : []) {
     if (!term || typeof term !== "object") continue;
     const filter = term as { propertyId?: unknown };

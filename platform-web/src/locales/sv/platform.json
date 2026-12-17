@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Tjänster",
+    "failed": "Det gick inte att öppna appen.",
+    "opening": "Öppnar …",
+    "again": "Försök igen",
+    "unreachable": "Leafen svarade inte.",
+    "app_not_found": "Ingen app är installerad på den här adressen.",
+    "not_given": "Den här appen är inte öppen för ditt konto. Serverns administratör väljer vem som får använda den.",
+    "place_not_found": "Den här versionen av appen visar ingenting här.",
+    "log_in": "Logga in för att se den här appen.",
+    "app_paused": "Den här appen är pausad. Serverns administratör kan slå på den igen."
+  },
+  "allow": {
+    "title": "{app} begär att få använda följande i ditt namn",
+    "held": "Vad {app} gör i ditt namn",
+    "note": "Den ser bara det du kan se, och det den ändrar görs i ditt namn. Den kommer inte åt din inloggning, dina nycklar eller administrationen av den här servern eller din organisation.",
+    "back": "Du kan återkalla det när som helst högst upp i appen.",
+    "allow": "Tillåt och öppna",
+    "without": "Öppna utan att tillåta",
+    "allowOnly": "Tillåt",
+    "end": "Återkalla",
+    "close": "Stäng",
+    "ended": "Inte tillåtet nu. Det som appen begär i ditt namn nekas.",
+    "unreviewed": "Leafen har inte granskat den här appen: din administratör installerade den utanför Leafens lista över appar.",
+    "button": "Vad den får göra",
+    "notices": "Avisera mig",
+    "schedules": "Vid bestämda tider, i ditt namn",
+    "unreachable": "Leafen svarade inte.",
+    "refusals.uses_changed": "Appen har ändrats sedan den här sidan öppnades. Läs in sidan igen.",
+    "failed": "Det gick inte. Försök igen."
+  },
+  "asks": {
+    "title": "{app} begär att få göra detta i ditt namn",
+    "final": "Detta kan inte ångras.",
+    "once": "Om du tillåter det görs det här en gång.",
+    "sent": "Vad mer den skickar",
+    "allow": "Tillåt",
+    "decline": "Avböj",
+    "close": "Stäng",
+    "changed": "Det den skulle göra har ändrats medan det här var öppet. Läs det igen.",
+    "gone": "Det här väntar inte längre.",
+    "failed": "Det gjordes inte.",
+    "unreachable": "Leafen svarade inte. Kontrollera om det redan har gjorts innan du försöker igen."
+  },
+  "seat": {
+    "notAllowed": "Du har inte tillåtit {app} att arbeta som du, så en del kan saknas.",
+    "allow": "Tillåt i appen",
+    "waits": "{app} väntar på ditt svar.",
+    "answer": "Svara i appen"
+  },
+  "uses": {
+    "read": "Läser",
+    "change": "Läser och ändrar",
+    "gone": "finns inte på den här servern",
+    "fresh": "Ny",
+    "services.pages": "Sidor",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} ber om din {name}",
+    "lead": "Leafen förvarar värdet krypterat och sätter bara in det där {app} ansluter med det. Appen ser det aldrig.",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "remove": "Ta bort det jag angav",
+    "off": "Serverns administratör har inte tillåtit att någon ger den här appen sina inloggningsuppgifter.",
+    "invalid": "Fyll i alla fält, ett på varje rad.",
+    "failed": "Det sparades inte.",
+    "unreachable": "Leafen svarade inte. Försök igen."
+  },
+  "guest": {
+    "gone": "Den här länken har gått ut eller återkallats. Be personen som gav dig den om en ny.",
+    "unreachable": "Leafen svarade inte. Försök igen om en stund."
+  }
+}

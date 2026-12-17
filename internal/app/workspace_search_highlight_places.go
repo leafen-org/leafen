@@ -79,11 +79,11 @@ func workspaceSearchKeywordsFound(shown []rune, words []string) []workspaceSearc
 		}
 		letters := []rune(keyword)
 		for _, run := range runs {
-			for at := 0; at+len(letters) <= len(run.text); at++ {
-				if !slices.Equal(run.text[at:at+len(letters)], letters) {
+			for at := 0; at+len(letters) <= len(run.Text); at++ {
+				if !slices.Equal(run.Text[at:at+len(letters)], letters) {
 					continue
 				}
-				from, to := run.at[at], run.at[at+len(letters)-1]+1
+				from, to := run.At[at], run.At[at+len(letters)-1]+1
 				if to-from == len(letters) {
 					continue
 				}

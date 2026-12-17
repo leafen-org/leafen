@@ -23,8 +23,11 @@ const CHANGES_SETTLE_MS = 250;
  * are no graph writes (2026-12-09: another tab's row showed here untitled).
  * The kept changes are read one read
  * at a time, a change heard meanwhile read once after; the outbox's word of
- * a change, which comes for every change kept, of this tab too, is read a
- * moment after the last of a burst (a paste keeps its parts one by one).
+ * another tab's change is read a moment after the last of a burst (a paste
+ * keeps its parts one by one). This tab's own changes are shown by what made
+ * them, and its lane tells of one of the page kept to wait: read at each of
+ * them, each read reading every change kept, a page typed in while older
+ * changes waited for the server read them all again at every Enter.
  */
 export function useRowsKeptMadeShown(
   outbox: NativeGraphMutationOutbox | undefined,
@@ -69,7 +72,7 @@ export function useRowsKeptMadeShown(
       if (event.kind === "kept" && event.pageId === pageId) readKept();
     });
     let settling: ReturnType<typeof setTimeout> | undefined;
-    const stopChanges = outbox.subscribeChanges(() => {
+    const stopChanges = outbox.subscribeChangesElsewhere(() => {
       clearTimeout(settling);
       settling = setTimeout(readKept, CHANGES_SETTLE_MS);
     });

@@ -23,6 +23,7 @@
   "loading": "正在載入任務…",
   "failed": "無法載入任務。",
   "tryAgain": "重新嘗試",
+  "viewsFailed": "無法載入你已儲存的檢視畫面。這是預設檢視畫面。",
   "couldntSave": "無法儲存。",
   "orderFull": "此檢視已無法再容納更多手動放置的任務，因此這次的位置未儲存。",
   "couldntCreate": "無法建立任務",

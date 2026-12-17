@@ -69,16 +69,25 @@ func (p *pocketBaseYgoPersistence) storeAttributedUpdateBatchContext(
 	room string,
 	updates []attributedYgoUpdate,
 ) error {
-	ctx, cancel, startedBeforeShutdown, operationErr := p.operationContext(parent, room)
-	if operationErr != nil {
-		return operationErr
+	// A change its store makes waits on no room's store (roomStoreContext).
+	ctx, cancel, startedBeforeShutdown, err := p.operationContext(roomStoreContext(parent), room)
+	cut := err != nil
+	if !cut {
+		defer cancel()
+		err = p.storeAttributedUpdateBatchDurably(ctx, room, updates)
+		cut = err != nil && ctx.Err() != nil
+		if cut && startedBeforeShutdown && p.shutdownContext.Err() != nil {
+			p.markShutdownAborted(room)
+		}
 	}
-	defer cancel()
-	err := p.storeAttributedUpdateBatchDurably(ctx, room, updates)
-	if err != nil && startedBeforeShutdown && ctx.Err() != nil && p.shutdownContext.Err() != nil {
-		p.markShutdownAborted(room)
+	// One the stopping server cut or refused waits for the stop's end. One
+	// its caller let go of is the caller's still: a room whose writer stops
+	// sends it once more with its last.
+	if cut && parent.Err() == nil {
+		p.settlement.keepAtStop(room, updates)
+		return nil
 	}
-	if err == nil || ctx.Err() != nil || !p.settlement.admitBatch(room, updates, err) {
+	if err == nil || cut || !p.settlement.admitBatch(room, updates, err) {
 		return err
 	}
 	return nil

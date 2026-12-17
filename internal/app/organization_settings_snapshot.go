@@ -4,14 +4,15 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -42,9 +43,21 @@ func registerOrganizationSettingsRoutes(event *core.ServeEvent) {
 		organizationSettingsSnapshot,
 	)
 	event.Router.Route(
+		organizationSettingsMembersMethod, apiRoot+organizationSettingsMembersPath,
+		readOrganizationSettingsMembers,
+	)
+	event.Router.Route(
+		organizationSettingsGroupMembersMethod, apiRoot+organizationSettingsGroupMembersPath,
+		readOrganizationSettingsGroupMembers,
+	)
+	event.Router.Route(
+		organizationSettingsGroupCandidatesMethod, apiRoot+organizationSettingsGroupCandidatesPath,
+		readOrganizationSettingsGroupCandidates,
+	)
+	event.Router.Route(
 		organizationSettingsMutationMethod, apiRoot+organizationSettingsMutationPath,
 		mutateOrganizationSettings,
-	).Bind(apis.BodyLimit(organizationSettingsMutationBodyBytes))
+	).Bind(requestBodyLimit(organizationSettingsMutationBodyBytes))
 }
 
 func organizationSettingsSnapshot(event *core.RequestEvent) error {
@@ -54,7 +67,7 @@ func organizationSettingsSnapshot(event *core.RequestEvent) error {
 	}
 	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
 	if organizationID == "" || utf8.RuneCountInString(organizationID) > organizationIdentifierMaxRunes {
-		return organizationSettingsError(event, errOrganizationSettingsInvalid, "snapshot-validate")
+		return organizationSettingsError(event, organizationSettingsRefused(queryPathProblem), "snapshot-validate")
 	}
 	cursor, err := decodeOrganizationSettingsCursor(
 		event.Request.URL.Query().Get("cursor"), user.Id, organizationID,
@@ -87,19 +100,35 @@ func organizationSettingsSnapshot(event *core.RequestEvent) error {
 		if !authorization.allows(permissionOrganizationIdentityAdmin) {
 			cursor.DomainsDone = true
 		}
+		// The members come in their first window only, by name in the
+		// reader's language as the members table first shows them, with
+		// those who hold an admin role, whom its admin roles list; the table
+		// reads on through the members' own read (readOrganizationSettingsMembers).
+		// The first window is long, so most organizations come whole and
+		// their table sorts and searches on the screen at once.
+		response.Members, response.AdminRoleMembers = []organizationSettingsMember{}, []organizationSettingsMember{}
 		if !cursor.MembersDone {
-			response.Members, cursor.MemberAfter, cursor.MembersDone, err =
-				loadOrganizationSettingsMembers(txApp, authorization, cursor.MemberAfter)
+			order := organizationSettingsMemberOrder{
+				Sort: organizationSettingsMemberSortUser, Locale: strings.TrimSpace(event.Request.URL.Query().Get("locale")),
+			}
+			if len(order.Locale) > organizationSettingsLocaleBytes {
+				order.Locale = ""
+			}
+			response.Members, response.MemberCount, response.MembersNextCursor, err =
+				organizationSettingsMembersWindow(txApp, authorization, organizationSettingsMembersRead{
+					Order: order, Size: organizationSettingsMemberFirstWindowSize,
+				})
 			if err != nil {
 				return err
 			}
-		} else {
-			response.Members = []organizationSettingsMember{}
+			if response.AdminRoleMembers, err = loadOrganizationSettingsAdminRoleMembers(txApp, authorization, order); err != nil {
+				return err
+			}
+			cursor.MembersDone = true
 		}
 		if !cursor.GroupsDone {
-			response.Groups, cursor.GroupAuthority, cursor.GroupAfter,
-				cursor.GroupMemberAfter, cursor.GroupsDone, err = loadOrganizationSettingsGroups(
-				txApp, organizationID, cursor.GroupAuthority, cursor.GroupAfter, cursor.GroupMemberAfter,
+			response.Groups, cursor.GroupAuthority, cursor.GroupAfter, cursor.GroupsDone, err = loadOrganizationSettingsGroups(
+				txApp, organizationID, user.Id, cursor.GroupAuthority, cursor.GroupAfter,
 			)
 			if err != nil {
 				return err
@@ -164,53 +193,58 @@ func readOrganizationSettingsSummary(
 	}, nil
 }
 
-func loadOrganizationSettingsMembers(
-	app core.App, authorization organizationAuthorization, afterID string,
-) ([]organizationSettingsMember, string, bool, error) {
-	rows := []storedOrganizationSettingsMember{}
-	err := app.DB().NewQuery(`SELECT [[membership]].[[id]], [[membership]].[[user]] AS [[user_id]],
-		[[user]].[[name]] AS [[display_name]], [[user]].[[email]], [[user]].[[profile_avatar]] AS [[avatar]],
-		[[membership]].[[role]], [[membership]].[[status]],
-		[[membership]].[[created]] AS [[created_at]], [[membership]].[[updated]] AS [[updated_at]],
-		EXISTS(SELECT 1 FROM {{leafen_workspaces}} [[workspace]]
-			WHERE [[workspace]].[[organization]]=[[membership]].[[organization]]
-				AND [[workspace]].[[workspace_owner]]=[[membership]].[[user]]
-				AND [[workspace]].[[deletion_job_id]]='' AND ` + workspaceOwnedAloneSQL("[[workspace]]") + `) AS [[owns_content]], ` + organizationMemberTwoStepSQL + `
+// loadOrganizationSettingsAdminRoleMembers is everyone who holds an admin
+// role — given one, or by a role that carries some — by name: the few the
+// admin roles list as their holders, whichever window of the members
+// they stand in.
+func loadOrganizationSettingsAdminRoleMembers(
+	app core.App, authorization organizationAuthorization, order organizationSettingsMemberOrder,
+) ([]organizationSettingsMember, error) {
+	assigned, err := loadOrganizationMembersAdminRoles(app, authorization.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	users := make([]string, 0, len(assigned))
+	for userID, roles := range assigned {
+		if len(roles) > 0 {
+			users = append(users, userID)
+		}
+	}
+	encoded, err := json.Marshal(users)
+	if err != nil {
+		return nil, err
+	}
+	rows := []storedOrganizationSettingsMemberName{}
+	if err := app.DB().NewQuery(`SELECT [[membership]].[[id]], [[membership]].[[user]] AS [[user_id]],
+			[[user]].[[name]] AS [[display_name]], [[user]].[[email]], [[membership]].[[role]]
 		FROM {{leafen_organization_memberships}} [[membership]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user]]
-		WHERE [[membership]].[[organization]]={:organizationId} AND [[membership]].[[id]]>{:afterId}
-			AND NOT ` + integrationAccountSQL("[[membership]].[[user]]") + `
-		ORDER BY [[membership]].[[id]] LIMIT {:limit}`).Bind(dbx.Params{
-		"organizationId": authorization.OrganizationID, "afterId": afterID,
-		"limit": organizationSettingsMemberPageSize + 1,
-	}).All(&rows)
-	if err != nil {
-		return nil, "", false, err
+		WHERE [[membership]].[[organization]]={:organizationId}
+			AND ([[membership]].[[role]] IN ({:admin}, {:security}, {:billing})
+				OR [[membership]].[[user]] IN (SELECT [[value]] FROM json_each({:users})))`).Bind(dbx.Params{
+		"organizationId": authorization.OrganizationID, "users": string(encoded),
+		"admin": organizationRoleAdmin, "security": organizationRoleSecurityAdmin, "billing": organizationRoleBillingAdmin,
+	}).All(&rows); err != nil {
+		return nil, err
 	}
-	hasMore := len(rows) > organizationSettingsMemberPageSize
-	if hasMore {
-		rows = rows[:organizationSettingsMemberPageSize]
-	}
-	adminRoles, err := loadOrganizationMembersAdminRoles(app, authorization.OrganizationID)
-	if err != nil {
-		return nil, "", false, err
-	}
-	members := make([]organizationSettingsMember, 0, len(rows))
+	names := newPeopleNameOrder(order.Locale)
+	places := make([]organizationSettingsMemberPlace, 0, len(rows))
 	for _, row := range rows {
-		member := organizationSettingsMember{
-			ID: row.ID, UserID: row.UserID, DisplayName: row.DisplayName, Email: row.Email,
-			Avatar: row.Avatar, Role: row.Role, Status: row.Status,
-			AdminRoles:                  effectiveOrganizationAdminRoles(row.Role, adminRoles[row.UserID]),
-			RequiresContentReassignment: row.OwnsContent == 1, TwoStep: row.TwoStep == 1,
-			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
-		}
-		applyOrganizationSettingsMemberCapabilities(&member, authorization)
-		members = append(members, member)
+		places = append(places, organizationSettingsMemberPlace{
+			name: names.key(organizationSettingsMemberLabel(row)), userID: row.UserID, id: row.ID,
+		})
 	}
-	if !hasMore || len(rows) == 0 {
-		return members, "", true, nil
+	slices.SortFunc(places, order.compare)
+	ids := make([]string, 0, len(places))
+	for _, place := range places {
+		ids = append(ids, place.id)
 	}
-	return members, rows[len(rows)-1].ID, false, nil
+	members, err := loadOrganizationSettingsMembersByIDs(app, authorization, ids)
+	if err != nil {
+		return nil, err
+	}
+	// Only those whose roles carry one: a role given to someone since made a guest carries none.
+	return slices.DeleteFunc(members, func(member organizationSettingsMember) bool { return len(member.AdminRoles) == 0 }), nil
 }
 
 func organizationSettingsSnapshotIdentity(cursor organizationSettingsCursor) string {

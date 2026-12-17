@@ -389,7 +389,7 @@ func answerDatabaseQueryDirectly(
 	if err := hydrateDatabaseQueryRows(app, job.ContentOwnerID, job.PageID, rows); err != nil {
 		return databaseQueryTurn{}, false, err
 	}
-	bounded, dependencyIDs, err := boundedDatabaseQueryRows(rows, queryContext)
+	bounded, dependencyIDs, err := boundedDatabaseQueryWindowRows(rows, queryContext)
 	if err != nil {
 		return databaseQueryTurn{}, false, err
 	}

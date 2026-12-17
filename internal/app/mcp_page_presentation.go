@@ -253,6 +253,8 @@ func updateMCPPageProperties(
 	if err != nil {
 		return nil, mcpPageMutationOutput{}, mcpPageMarkdownError(err)
 	}
+	// Its versions come after what was typed in the page before them (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(ctx, app, current.Page.Id)
 	// What reading their text says is told with the page (mcpInlineMarkdownSpans).
 	row, said := isDatabaseRowPageRecord(current.Page), &mcpMarkdownSaid{}
 	// A page its database's Verification property doesn't verify is
@@ -299,10 +301,6 @@ func updateMCPPageProperties(
 			); err != nil {
 				return nil, mcpPageMutationOutput{}, mcpPageMarkdownError(err)
 			}
-		}
-		// A full-page database's one source follows its page's name and icon, as the app's change of them does.
-		if err := nameFullPageDatabaseAfter(ctx, app, authority.PrincipalID, pageID, title != nil, input.Icon != nil); err != nil {
-			return nil, mcpPageMutationOutput{}, mcpPageMarkdownError(err)
 		}
 	}
 	if !row && (input.FullWidth != nil || input.SmallText != nil || input.Font != nil) {

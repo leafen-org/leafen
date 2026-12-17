@@ -249,7 +249,7 @@ button.disclosure {
    ":where(:focus-within)" restyled the whole page under every ancestor of
    each focus change in Safari (iPhone, 38k elements: 95–210 ms a focus,
    2026-11-13). */
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .disclosure,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .disclosure,
 .treeRow:focus-visible .disclosure,
 .treeRow[data-keys-within] .disclosure {
   opacity: 1;
@@ -289,13 +289,13 @@ button.disclosure {
   font-weight: 500;
   line-height: calc(20px * var(--emoji-share));
 }
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow[data-has-children="true"]:not([data-hover-stale]):hover .treeIcon,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow[data-has-children="true"]:not([data-hover-stale]):hover .treeIcon,
 .treeRow[data-has-children="true"]:focus-visible .treeIcon,
 .treeRow[data-has-children="true"][data-keys-within] .treeIcon,
 .treeRow[data-has-children="true"][data-drop="inside"] .treeIcon {
   opacity: 0;
 }
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow[data-hover-leading="chevron"]:not([data-hover-stale]):hover .treeIcon,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow[data-hover-leading="chevron"]:not([data-hover-stale]):hover .treeIcon,
 .treeRow[data-hover-leading="chevron"]:focus-visible .treeIcon,
 .treeRow[data-hover-leading="chevron"][data-keys-within] .treeIcon {
   opacity: 0;
@@ -355,13 +355,13 @@ button.disclosure {
   transform: translateY(-50%);
 }
 /* A menu closed over a row leaves its ground under the still pointer, its tools away till the pointer moves, a key too (pointerHover.ts). */
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeActions,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeActions,
 .treeRow:focus-visible .treeActions,
 .treeRow[data-keys-within] .treeActions {
   opacity: 1;
   pointer-events: auto;
 }
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeTitle,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeTitle,
 .treeRow:focus-visible .treeTitle,
 .treeRow[data-keys-within] .treeTitle {
   --own-words-end-room: 50px;
@@ -371,12 +371,12 @@ button.disclosure {
 .treeTitle:has(+ .treeArchive) {
   flex: 0 1 auto;
 }
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeTitle:has(+ .treeArchive),
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeTitle:has(+ .treeArchive),
 .treeRow:focus-visible .treeTitle:has(+ .treeArchive),
 .treeRow[data-keys-within] .treeTitle:has(+ .treeArchive) {
   --own-words-end-room: 0px;
 }
-:global(:root:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeArchive,
+:global([data-app-sidebar]:not([data-pointer-still="closed"], [data-pointer-still="keys"])) .treeRow:not([data-hover-stale]):hover .treeArchive,
 .treeRow:focus-visible .treeArchive,
 .treeRow[data-keys-within] .treeArchive {
   margin-inline-end: 50px;

@@ -23,6 +23,7 @@
   "loading": "Görevler yükleniyor…",
   "failed": "Görevler yüklenemedi.",
   "tryAgain": "Yeniden dene",
+  "viewsFailed": "Kaydedilmiş görünümleriniz yüklenemedi. Bu varsayılan görünüm.",
   "couldntSave": "Kaydedilemedi.",
   "orderFull": "Bu görünüm elle yerleştirilen daha fazla görevi barındıramıyor, bu yüzden bu konum kaydedilmedi.",
   "couldntCreate": "Görev oluşturulamadı",

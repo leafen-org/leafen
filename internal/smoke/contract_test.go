@@ -37,6 +37,7 @@ import (
 // (LEAFEN_SMOKE_REWRITE=1 go test -run TestMCPContract ./internal/smoke),
 // and the diff shows it.
 func TestMCPContract(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the contract test starts the server program; skipped with -short")
 	}
@@ -400,9 +401,11 @@ func (m *mcpContract) leafenCallReachesTheAPI(t *testing.T) {
 		Status int            `json:"status"`
 		Body   apiRefusalBody `json:"body"`
 	}
-	toolAnswer(t, m.tools, callTool(t, m.session, "leafen_call", map[string]any{
-		"method": "GET", "path": "/no-such-operation",
-	}), "leafen_call", &missing)
+	refused := callTool(t, m.session, "leafen_call", map[string]any{"method": "GET", "path": "/no-such-operation"})
+	if !refused.IsError {
+		t.Fatalf("leafen_call of an operation that isn't there isn't marked as an error: %s", toolText(refused))
+	}
+	decodeAs(t, refused.StructuredContent, &missing, "leafen_call's refusal")
 	if missing.Status != http.StatusNotFound || missing.Body.Error.Code != "LEAFEN_API_ROUTE_NOT_FOUND" {
 		t.Fatalf("leafen_call of an operation that isn't there answered %d %q", missing.Status, missing.Body.Error.Code)
 	}

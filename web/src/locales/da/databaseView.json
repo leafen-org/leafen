@@ -166,6 +166,10 @@
     "email_off": "Denne server sender endnu ikke e-mail. En administrator skal opsætte serverens mail under Serveradmin → E-maillevering, eller du kan fjerne e-mailtrinnet; slå den derefter til igen.",
     "unknown": "Den stoppede efter en fejl. Åbn den for at kontrollere, og slå den derefter til igen."
   },
+  "automationPausedReasonAt": {
+    "action": "Handling {{number}} kan ikke køre. Ret den, og slå derefter automatiseringen til igen.",
+    "delivery": "Notifikationen, e-mailen eller webhooken fra handling {{number}} kunne ikke sendes efter flere forsøg. Kontrollér, hvor den sendes hen, og slå derefter automatiseringen til igen."
+  },
   "automationSaveFailed": "Kunne ikke gemme automatiseringen",
   "automationTrigger": "Udløser",
   "scheduleEndsOn": "Slutter",
@@ -916,7 +920,7 @@
   "removeRecipient": "Fjern {{name}}",
   "recipientsClear": "Fjern alle",
   "appForAction": "App til handling {{number}}",
-  "appActionForAction": "App-handling til handling {{number}}",
+  "appActionForAction": "Apphandling til handling {{number}}",
   "chooseApp": "Vælg en app",
   "appActionExternal": "Denne handling kan påvirke ting uden for Leafen, f.eks. at sende mail.",
   "noCardPreview": "Ingen",

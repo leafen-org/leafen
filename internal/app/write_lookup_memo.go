@@ -1,6 +1,7 @@
 package app
 
 import (
+	"maps"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -16,10 +17,12 @@ import (
 // workspace's owner and organization, its database's page rules (which the
 // change itself may take away, and forgets then).
 
-var writeLookupMemos = struct {
-	sync.Mutex
-	byTransaction map[*core.TxAppInfo]map[any]any
-}{byTransaction: map[*core.TxAppInfo]map[any]any{}}
+var writeLookupMemos transactionKept[*writeLookupMemo]
+
+type writeLookupMemo struct {
+	mu      sync.Mutex
+	answers map[any]any
+}
 
 // rememberWriteLookups keeps the lookups txApp's content change asks, until
 // its transaction ends. The page's history tells a content change's text from
@@ -29,20 +32,7 @@ func rememberWriteLookups(txApp core.App) {
 	if transaction == nil {
 		return
 	}
-	writeLookupMemos.Lock()
-	_, known := writeLookupMemos.byTransaction[transaction]
-	if !known {
-		writeLookupMemos.byTransaction[transaction] = map[any]any{}
-	}
-	writeLookupMemos.Unlock()
-	if !known {
-		transaction.OnComplete(func(error) error {
-			writeLookupMemos.Lock()
-			delete(writeLookupMemos.byTransaction, transaction)
-			writeLookupMemos.Unlock()
-			return nil
-		})
-	}
+	writeLookupMemos.keep(transaction, &writeLookupMemo{answers: map[any]any{}})
 }
 
 // writeLookup answers what compute does, once a content change's
@@ -52,21 +42,21 @@ func writeLookup[V any](app core.App, key any, compute func() (V, error)) (V, er
 	if transaction == nil {
 		return compute()
 	}
-	writeLookupMemos.Lock()
-	memo, kept := writeLookupMemos.byTransaction[transaction]
-	value, found := memo[key]
-	writeLookupMemos.Unlock()
+	memo, kept := writeLookupMemos.find(transaction)
 	if !kept {
 		return compute()
 	}
+	memo.mu.Lock()
+	value, found := memo.answers[key]
+	memo.mu.Unlock()
 	if found {
 		return value.(V), nil
 	}
 	computed, err := compute()
 	if err == nil {
-		writeLookupMemos.Lock()
-		memo[key] = computed
-		writeLookupMemos.Unlock()
+		memo.mu.Lock()
+		memo.answers[key] = computed
+		memo.mu.Unlock()
 	}
 	return computed, err
 }
@@ -78,11 +68,11 @@ func forgetWriteLookups(app core.App, matches func(key any) bool) {
 	if transaction == nil {
 		return
 	}
-	writeLookupMemos.Lock()
-	defer writeLookupMemos.Unlock()
-	for key := range writeLookupMemos.byTransaction[transaction] {
-		if matches(key) {
-			delete(writeLookupMemos.byTransaction[transaction], key)
-		}
+	memo, kept := writeLookupMemos.find(transaction)
+	if !kept {
+		return
 	}
+	memo.mu.Lock()
+	defer memo.mu.Unlock()
+	maps.DeleteFunc(memo.answers, func(key, _ any) bool { return matches(key) })
 }

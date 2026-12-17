@@ -31,8 +31,6 @@
     "donut": "دونات",
     "number": "عدد"
   },
-  "dateRangeDays_one": "{{count}} روز",
-  "dateRangeDays_other": "{{count}} روز",
   "empty": "خالی",
   "legend": "راهنمای نمودار",
   "missingProperty": "ویژگی ذخیره‌شده",
@@ -42,6 +40,14 @@
   "noGroupProperty": "هنوز چیزی برای نمایش در نمودار نیست",
   "noGroupPropertyDesc": "برای گروه‌بندی این نمودار، یک ویژگی از نوع انتخاب، وضعیت، شخص، چک‌باکس، تاریخ، عدد یا متن اضافه کنید.",
   "total": "مجموع",
+  "donutCenterNames": {
+    "sum": "مجموع {{property}}",
+    "average": "میانگین {{property}}",
+    "median": "میانهٔ {{property}}",
+    "min": "کمترین {{property}}",
+    "max": "بیشترین {{property}}",
+    "unique": "یکتای {{property}}"
+  },
   "unsupportedAggregateDesc": "محاسبه {{aggregate}} از {{property}} ممکن نیست. یک ویژگی یا محاسبه سازگار انتخاب کنید.",
   "unsupportedAggregateTitle": "این محاسبهٔ نمودار در دسترس نیست",
   "untitledProperty": "بدون عنوان",
@@ -214,7 +220,7 @@
   "pictureFileName": "نمودار",
   "editChart": "ویرایش نمودار",
   "chartSettings": "تنظیمات نمودار",
-  "valueOfProperty": "{{aggregate}} {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} از {{property}}",
   "dateBy": {
     "relative": "نسبی",

@@ -45,8 +45,6 @@ const (
 	// has still serves.
 	tunnelFailureCertificate        = "certificate"
 	tunnelFailureCertificateRenewal = "certificate-renewal"
-	// Tailscale isn't built into this server (a phone's).
-	tunnelFailureNoTailscale = "no-tailscale"
 	// The server's outside connections are off, and the tunnel would reach
 	// its own service outside (outward_connections.go).
 	tunnelFailureOutwardOff = "outward-off"

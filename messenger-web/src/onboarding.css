@@ -1,0 +1,231 @@
+/* A new workspace's first steps, as Slack's: its name's domain box and the
+   step adding people (Start.tsx, StartTeam.tsx), and the setup card at the
+   sidebar's foot with its logo window (SetupCard.tsx, SetupLogo.tsx). */
+.m-start-card .m-start-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-block-start: 16px;
+  color: var(--m-text);
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-start-card .m-start-check input {
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 3px 0 0;
+  padding: 0;
+  flex: none;
+}
+.m-start-team .m-invite-emails {
+  min-block-size: 44px;
+  margin-block-start: 0;
+}
+.m-start-team .m-invite-emails input {
+  block-size: 34px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+}
+.m-start-team .m-wf-missing {
+  display: block;
+  margin-block-start: 8px;
+}
+.m-start-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 20px;
+}
+.m-start-buttons .m-primary {
+  margin-block-start: 0;
+}
+.m-start-buttons .m-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font: 700 15px var(--m-font);
+}
+.m-start-skip {
+  margin-block-start: 16px;
+  font-size: 15px;
+}
+.m-start-note {
+  margin-block: 12px 0;
+  color: var(--m-text);
+}
+
+/* The setup card: over the foot of the sidebar's list, which leaves room
+   for it to scroll past; on a phone, at the list's end, clear of the round
+   button for what is new. */
+.m-setup-card {
+  position: absolute;
+  inset-inline: 8px;
+  inset-block-end: 8px;
+  z-index: 1;
+  padding: 12px;
+  border: 1px solid var(--m-setup-line);
+  border-radius: 12px;
+  background: var(--m-setup-ground);
+  color: var(--m-text-bright);
+  font: 15px/22.5px var(--m-font);
+}
+.m-sidebar:has(.m-setup-card) .m-sidebar-list {
+  padding-block-end: 117px;
+}
+.m-sidebar:has(.m-setup-card[data-open]) .m-sidebar-list {
+  padding-block-end: 221px;
+}
+@media (max-width: 767px) {
+  .m-setup-card {
+    position: static;
+    margin-block-start: 12px;
+  }
+  .m-sidebar:has(.m-setup-card) .m-sidebar-list,
+  .m-sidebar:has(.m-setup-card[data-open]) .m-sidebar-list {
+    padding-block-end: 76px;
+  }
+}
+.m-setup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 28px;
+  padding-inline-start: 8px;
+}
+.m-setup-sprout {
+  display: inline-flex;
+  inline-size: 20px;
+  block-size: 20px;
+  font-size: 18px;
+  line-height: 20px;
+}
+.m-setup-sprout img {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.m-setup-head h2 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font: 700 15px/22.5px var(--m-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-setup-head .m-icon-button {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  color: var(--m-text-bright);
+}
+.m-setup-head + * {
+  margin-block-start: 8px;
+}
+.m-setup-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 28px;
+  padding: 0 0 8px 8px;
+  box-sizing: border-box;
+}
+.m-setup-track {
+  flex: 1;
+  block-size: 8px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--m-rail-icon);
+}
+.m-setup-track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 9999px;
+  background: var(--m-setup-done);
+}
+.m-setup-count {
+  color: var(--m-sidebar-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+.m-setup-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  block-size: 39px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  color: var(--m-text-bright);
+  font: 15px/22.5px var(--m-font);
+  text-align: start;
+}
+.m-setup-step:not([data-done]):hover {
+  background: var(--m-search-over);
+}
+.m-setup-step[data-done] {
+  cursor: default;
+}
+.m-setup-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  box-sizing: border-box;
+  border: 2px solid var(--m-setup-line);
+  border-radius: 9999px;
+}
+.m-setup-step[data-done] .m-setup-mark {
+  border-color: transparent;
+  background: var(--m-sidebar);
+  color: var(--m-setup-done);
+}
+.m-setup-word {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-setup-step[data-done] .m-setup-word {
+  color: var(--m-setup-done-text);
+  text-decoration: line-through;
+}
+
+/* The logo window: the icon beside how to pick one. */
+.m-setup-logo-label {
+  display: block;
+  margin-block: 16px 8px;
+  color: var(--m-text-bright);
+}
+.m-setup-logo-body {
+  display: flex;
+  gap: 16px;
+}
+.m-setup-logo-body .m-workspace-icon {
+  flex: none;
+  inline-size: 68px;
+  block-size: 68px;
+  font-size: 24px;
+}
+.m-setup-logo-body .m-workspace-icon img {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+}
+.m-setup-logo-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-setup-logo-body ul {
+  margin-block: 12px 0;
+  padding-inline-start: 18px;
+  color: var(--m-text);
+  font-size: 13px;
+  line-height: 20px;
+}

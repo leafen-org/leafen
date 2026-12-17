@@ -1,0 +1,53 @@
+/* The card the one way of copying shows where nothing copies (shared-web copyText), in the office's colours. */
+:root {
+  --copy-by-hand-card: var(--panel);
+  --copy-by-hand-shadow: 0 4px 16px var(--shade-25);
+  --copy-by-hand-field: var(--bg);
+  --copy-by-hand-ring: 0 0 0 2px var(--accent);
+  --copy-by-hand-text: var(--text);
+  --copy-by-hand-hint: var(--muted);
+}
+
+/* The copy window's line on what a copy of the file takes along, under its name. */
+.field-note { margin: -6px 0 0; color: var(--muted); font-size: 12px; }
+/* The copy window as the original's, 440 wide, its name outlined (styles.css .field.outlined). */
+.dialog.copy-window { width: min(440px, calc(100% - 32px)); }
+.copy-window .field.outlined { margin-top: 8px; }
+.copy-window .check-line { gap: 20px; min-height: 48px; padding-left: 12px; font-size: 16px; }
+.dialog.copy-window .check-line input { flex: none; width: 18px; height: 18px; margin: 0; }
+
+/* File › Share › Publish to the web, as the original's window: 560 wide, its corners 28, its parts at the original's places
+   (the title 24 on a 72 band, the words 14, the tabs 47 high, the buttons 40, the lines with a box 36, the list 40). */
+.dialog.publish { width: min(560px, calc(100% - 32px)); gap: 0; padding: 0 24px 24px; border-radius: 28px; background: var(--panel); font-size: 14px; }
+.dialog.publish h2 { padding-block: 24px 16px; font-size: 24px; line-height: 32px; color: var(--text); }
+.dialog.publish p { margin: 0; font-weight: 400; line-height: 20px; }
+.dialog.publish .publish-what { margin-block: 19px 1px; }
+.publish-what a { color: var(--accent); }
+.publish-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+.publish-tabs button { height: 47px; color: var(--text); font-size: 14px; font-weight: 500; }
+.publish-tabs button { position: relative; }
+.publish-tabs button[aria-selected="true"] { color: var(--accent); }
+.publish-tabs button[aria-selected="true"]::after {
+  content: ""; position: absolute; inset-block-end: 0; inset-inline-start: calc(50% - 12px);
+  width: 24px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent);
+}
+.dialog.publish :is(.publish-go, .publish-shown, .publish-ask) { margin-block-start: 20px; }
+.dialog.publish .pill { height: 40px; padding-inline: 24px; font-size: 14px; font-weight: 500; }
+.dialog.publish .pill:not(.primary) { border-color: var(--rule); color: var(--accent); background: transparent; }
+.dialog.publish .publish-go { justify-self: start; padding-inline: 23px; }
+.publish-shown { display: flex; gap: 8px; }
+.publish-shown input { flex: 1; min-width: 0; }
+.publish-more { justify-self: start; display: inline-flex; gap: 12px; align-items: center; height: 40px; margin-block-start: 16px; padding-inline: 19px 16px;
+  border-radius: 20px; color: var(--text); font-size: 14px; }
+.publish-more > span { font-size: 10px; }
+.publish-settings { display: grid; justify-items: start; }
+.publish-settings .publish-start { margin-block-start: 16px; }
+.publish-settings .check-line { display: flex; align-items: center; gap: 21px; min-height: 36px; margin-block-start: 16px; padding-inline-start: 13px; }
+.publish-settings .check-line + .check-line, .publish-organization + .check-line { margin-block-start: 11px; }
+.publish-settings .check-line > input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.publish-organization { justify-self: stretch; height: 40px; margin-block-start: 13px; padding-inline: 16px; border: 1px solid var(--muted); border-radius: 4px;
+  background: transparent; color: var(--text); font: inherit; font-size: 16px; }
+.dialog.publish .publish-inside-only { margin-block-start: 4px; padding-inline-start: 13px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.dialog.publish .dialog-buttons { margin-block-start: 28px; }
+.publish-close { height: 40px; padding-inline: 20px; border-radius: 20px; color: var(--accent); font-size: 14px; font-weight: 500; }
+.publish-close:hover, .publish-more:hover { background: var(--hover); }

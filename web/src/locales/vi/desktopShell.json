@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Tệp",
-      "closeWindow": "Đóng cửa sổ"
+      "closeWindow": "Đóng cửa sổ",
+      "switchService": "Chuyển dịch vụ",
+      "openOnWeb": "Mở trên web",
+      "print": "In…"
     },
     "edit": {
       "title": "Chỉnh sửa",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Hiển thị",
-      "developerTools": "Bật/tắt công cụ dành cho nhà phát triển"
+      "reload": "Tải lại",
+      "forceReload": "Buộc tải lại",
+      "developerTools": "Bật/tắt công cụ dành cho nhà phát triển",
+      "sidebar": "Hiện/Ẩn thanh bên",
+      "zoomIn": "Phóng to",
+      "zoomOut": "Thu nhỏ",
+      "actualSize": "Kích thước thực tế",
+      "fullScreen": "Bật/tắt toàn màn hình"
+    },
+    "history": {
+      "title": "Lịch sử",
+      "back": "Quay lại",
+      "forward": "Chuyển tiếp"
     },
     "window": {
       "title": "Cửa sổ",
@@ -73,7 +88,14 @@
     "keepInBackground": "Giữ chạy nền",
     "showImmediately": "Hiển thị ngay"
   },
+  "caption": {
+    "minimize": "Thu nhỏ",
+    "maximize": "Phóng to",
+    "restore": "Khôi phục",
+    "close": "Đóng"
+  },
   "text": {
+    "menu": "Menu văn bản",
     "addToDictionary": "Thêm vào từ điển",
     "disableSpellCheck": "Tắt kiểm tra chính tả",
     "enableSpellCheck": "Bật kiểm tra chính tả",
@@ -94,6 +116,11 @@
     "format": "Định dạng:",
     "allFiles": "Tất cả tệp"
   },
+  "page": {
+    "leaveAsk": "Bạn có chắc chắn muốn rời khỏi trang này không?",
+    "leave": "Rời trang",
+    "stay": "Ở lại trang"
+  },
   "fatal": {
     "windowFailed": "Không thể mở cửa sổ Leafen: {{error}}",
     "webviewMissing": "Leafen cần Microsoft Edge WebView2 Runtime để mở cửa sổ. Chọn OK để mở trang cung cấp tiện ích này, cài đặt rồi mở lại Leafen."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen chỉ sử dụng vị trí của bạn khi bạn chọn Vị trí hiện tại cho một địa điểm.",
     "camera": "Leafen chỉ sử dụng camera khi bạn chọn quét mã QR của máy chủ.",
-    "faceId": "Leafen chỉ sử dụng Face ID khi bạn đăng nhập lại vào Leafen trên chính điện thoại này."
+    "microphone": "Leafen chỉ sử dụng micrô khi màn hình bạn đang dùng yêu cầu, chẳng hạn như một đoạn clip hoặc một buổi hội ý trong ứng dụng nhắn tin, hoặc một ứng dụng ghi âm.",
+    "computerCamera": "Leafen chỉ sử dụng camera khi màn hình bạn đang dùng yêu cầu, chẳng hạn như một đoạn clip video hoặc một buổi hội ý trong ứng dụng nhắn tin, hoặc một ứng dụng sử dụng camera."
+  },
+  "phonePush": {
+    "newNotice": "Thông báo mới"
   }
 }

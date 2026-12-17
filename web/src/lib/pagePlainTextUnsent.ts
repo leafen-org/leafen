@@ -1,5 +1,7 @@
 import type { Page } from "@/types";
+import { errorField } from "./errorField";
 import { onChangeAnswered } from "./leavingSendsOnce";
+import { onRefusedElsewhere } from "./refusedElsewhere";
 
 /*
  * A page's plain text (its '페이지 내용' field) this device has and the server
@@ -78,4 +80,10 @@ onChangeAnswered((mutationId, answer) => {
     const receipt = answer && typeof answer === "object" ? Reflect.get(answer, "receipt") : null;
     noteTextTaken(pageId, text.createdAt, receipt && typeof receipt === "object" ? Reflect.get(receipt, "cursor") : null);
   }
+});
+
+// One a tab beside sent and the server refused for good (refusedElsewhere.ts).
+onRefusedElsewhere(({ written }) => {
+  const mutationId = errorField(written, "mutationId");
+  for (const [pageId, text] of unsent) if (text.mutationId === mutationId) unsent.delete(pageId);
 });

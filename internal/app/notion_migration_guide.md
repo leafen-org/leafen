@@ -403,13 +403,32 @@ is needs only where it goes and the people — format 1:
   `member` with `memberId`, the member's `id` as `notion-get-users` lists it
   (or their Leafen ID); `keep`, the default for anyone left out — their
   values and what they made show their Notion name; `invite`, only for one
-  the scan has an e-mail for — approving the plan sends the invitation, and
-  their values become them once they join (Notion gives e-mails only to a
+  the scan has an e-mail for — approving the plan sends the invitation (or
+  adds someone who has an account here at once), and their values become them
+  once they join (Notion gives e-mails only to a
   connection with "Read user information including email addresses"; with
   people and no e-mails, have the person choose it and scan again); or
   `clear`, which takes them out of person values (mentions keep the name).
   An integration is only kept or cleared. A member it doesn't name, or a
   choice it can't take, is a `plan_person_invalid`.
+- Inviting isn't mailing: a workspace owner's invitation mail goes
+  {{invitation-mails-an-hour}} an hour, the rest in turn after it, so of a
+  thousand people the last hear some ten hours later; and a server that sends no mail
+  sends none. Either way each invitation's link can be copied and handed on in
+  Settings → People (설정 → 사람). Say so in the confirmation when the plan
+  invites more than that or the server sends no mail. `runReport` says how it
+  went: `peopleInvited`, how many wait to join; `peopleMailLater`, how many of
+  them are mailed later and `peopleMailLaterUntil`, when the last is
+  (milliseconds since 1970); `peopleMailUnsent`, how many no mail goes to.
+- A workspace keeps at most {{most-invitations-waiting}} invitations waiting. A
+  plan that invites more people than that still runs to its end: it invites as
+  many as fit and keeps the rest by their Notion name, counted in
+  `runReport.peopleNotInvited` and named in the report. Say so in the
+  confirmation. Left to do: once invited
+  people have joined, or waiting invitations are canceled in Settings →
+  People (설정 → 사람), or an administrator has made accounts for those left,
+  run the migration again — it goes on from them. `peopleInviteRefused`
+  counts those a rule of this server's or their organization's keeps out.
 - Mapping `people` is the workspace owner's. Someone kept by their Notion
   name is matched to a member later in Settings → People → Imported people
   (설정 → 사람 → 가져온 사용자), which lists those named in person values or
@@ -669,7 +688,8 @@ says they can close it, their inbox tells them when it's done, and then they
 tell their agent; the result is checked and reported as part 6 says, in this
 conversation or a new one. Its `runReport` and the import's report say what
 didn't come: unreadable comments, skipped files, a people mapping that
-failed, reported values (counted; `list` `reported_values` gives them).
+failed, people not invited, reported values (counted; `list`
+`reported_values` gives them).
 
 While it runs, the person and you may go on working in the workspace. What
 is moved to the trash or deleted meanwhile is left as it was left and passed
@@ -720,8 +740,12 @@ by its `migration_id`.
     gives it for the person (`report_link`; the run writes the page under
     the imported top page, its id is `runReport.reportPageId`);
   - first what didn't move at all — files not copied (`file_groups`),
-    comments Notion didn't give, a people mapping that failed, values sent
-    aside (the `runReport`);
+    comments Notion didn't give, a people mapping that failed, people not
+    invited yet (`peopleNotInvited`: how many, and what lets the rest in, as
+    under `people`), values sent aside (the `runReport`);
+  - how many people were invited and, apart from it, whose mail goes later or
+    not at all (`peopleInvited`, `peopleMailLater`, `peopleMailUnsent`, as
+    under `people`), with where to copy their links;
   - then what didn't come whole as `not_whole` says it — the same three
     counts (blocks, properties, views) Leafen's import screen and the report
     show, each item by its `say` and count, so the person can pair them;

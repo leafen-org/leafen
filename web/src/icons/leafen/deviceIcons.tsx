@@ -39,8 +39,8 @@ export const MoonIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorMoon} />
 );
 
-// A window of its own, no tabs or address bar: pages opened as an app from
-// the desktop app's start screen.
+// A window of its own, no tabs or address bar: the pages installed as an app
+// from the service chooser in a browser.
 export const AppWindowIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorAppWindow} />
 );

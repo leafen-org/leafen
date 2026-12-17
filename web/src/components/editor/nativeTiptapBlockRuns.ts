@@ -7,7 +7,15 @@ import { blockRun, type BlockRun } from "./blockRun";
 /**
  * Where a block runs on from the one above it or into the one below it
  * (blockRun.ts), marked on its view's own box as `data-run-above` and
- * `data-run-below` for the rules that space a run (EditorBlocks.module.css).
+ * `data-run-below` for the rules that space a run (EditorBlocks.module.css);
+ * and, of a block's own children, the first and the last as
+ * `data-first-block` and `data-last-block`, for the rules that space a
+ * block's first and last children (no rule asks a box for its place among
+ * its siblings: the browser keeps one set of what such rules style after the
+ * place, and works it out again under every element whose place changes as
+ * a sibling comes or goes, anywhere — a block's handles put into an open
+ * toggle's row restyled every block of its 30,000 lines, some 1.2 s at
+ * CPU ×1, 2026-12-12).
  * Read by the rules from the neighbour beside it (`+`, `:has(+ …)`), every
  * line made or pasted in a long page had the browser restyle the blocks
  * after it (2026-11-14, 600 blocks at CPU ×2: some 2,200 elements, 22 ms,
@@ -50,6 +58,10 @@ function markBox(box: Element, holder: ProseNode, index: number) {
   const run = runOf(holder.child(index));
   markOne(box, "data-run-above", run !== null && index > 0 && runOf(holder.child(index - 1)) === run);
   markOne(box, "data-run-below", run !== null && index + 1 < holder.childCount && runOf(holder.child(index + 1)) === run);
+  // A block's children only: the page's own first and last are no rule's.
+  const held = holder.type.name === "nativeChildren";
+  markOne(box, "data-first-block", held && index === 0);
+  markOne(box, "data-last-block", held && index + 1 === holder.childCount);
 }
 
 /** A block's children, when it holds any. */

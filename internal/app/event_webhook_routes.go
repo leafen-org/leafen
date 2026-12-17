@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -21,7 +20,7 @@ import (
 // subscription made with a key stays within that key.
 
 func registerEventWebhookRoutes(event *core.ServeEvent) {
-	limit := apis.BodyLimit(16 << 10)
+	limit := requestBodyLimit(16 << 10)
 	event.Router.GET(apiRoot+eventWebhookListPath, listEventWebhooks)
 	event.Router.POST(apiRoot+eventWebhookCreatePath, createEventWebhook).Bind(limit)
 	event.Router.PATCH(apiRoot+eventWebhookUpdatePath, updateEventWebhook).Bind(limit)
@@ -165,7 +164,7 @@ func createEventWebhook(event *core.RequestEvent) error {
 	}
 	input := eventWebhookCreateRequest{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeEventWebhookInvalid, "Check the webhook.")
+		return apiError(event, http.StatusBadRequest, errorCodeEventWebhookInvalid, refusalMessage("Check the webhook.", bodyRefusalReason("webhook", err)))
 	}
 	input.RequestID, input.Description = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.Description)
 	target, urlErr := normalizeEventWebhookURL(input.URL)
@@ -260,7 +259,7 @@ func updateEventWebhook(event *core.RequestEvent) error {
 	}
 	input := eventWebhookUpdateRequest{}
 	if err := event.BindBody(&input); err != nil {
-		return apiError(event, http.StatusBadRequest, errorCodeEventWebhookInvalid, "Check the webhook.")
+		return apiError(event, http.StatusBadRequest, errorCodeEventWebhookInvalid, refusalMessage("Check the webhook.", bodyRefusalReason("webhook", err)))
 	}
 	if input.URL != nil {
 		target, err := normalizeEventWebhookURL(*input.URL)

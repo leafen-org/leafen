@@ -175,7 +175,9 @@ func renderNotionMigrationReport(
 	if text == nil {
 		text = notionMigrationReportText[accountLanguageEn]
 	}
-	if origin.Tool != "" {
+	// The tool's name and every name, title and value from the source are its
+	// words (notionMigrationReportWords).
+	if origin.Tool = notionMigrationReportWords(origin.Tool); origin.Tool != "" {
 		text = notionMigrationReportForTool(text, origin.Tool)
 	}
 	// A database with no title is called what Notion calls one, and so is a
@@ -184,7 +186,7 @@ func renderNotionMigrationReport(
 		if title = strings.TrimSpace(title); title == "" {
 			return text["untitled"]
 		}
-		return title
+		return notionMigrationReportWords(title)
 	}
 	var out strings.Builder
 	line := func(format string, args ...any) { fmt.Fprintf(&out, format+"\n", args...) }
@@ -243,22 +245,23 @@ func renderNotionMigrationReport(
 			structure = append(structure, fmt.Sprintf(text["merged"], name(source.Title), name(databases[notionMigrationSourceKey(planned.Into)].Title)))
 		}
 		if title := strings.TrimSpace(planned.Title); title != "" && title != source.Title {
-			structure = append(structure, fmt.Sprintf(text["renamed"], name(source.Title), title))
+			structure = append(structure, fmt.Sprintf(text["renamed"], name(source.Title), name(title)))
 		}
 		if strings.TrimSpace(planned.ParentSourceID) != "" {
 			moved++
 		}
 		for _, entry := range planned.Properties {
 			property := properties[key+"/"+notionMigrationPropertyKey(entry.SourceID)]
+			words := notionMigrationReportWords
 			switch entry.Action {
 			case "preserve":
-				preserved = append(preserved, fmt.Sprintf(text["preservedRow"], name(source.Title), property.Name, cmpOr(entry.Name, property.Name)))
+				preserved = append(preserved, fmt.Sprintf(text["preservedRow"], name(source.Title), words(property.Name), words(cmpOr(entry.Name, property.Name))))
 			case "map":
 				target := cmpOr(strings.TrimSpace(entry.Name), property.Name)
 				kind := cmpOr(strings.TrimSpace(entry.Type), property.LeafenType)
 				if target != property.Name || kind != property.LeafenType {
 					structure = append(structure, fmt.Sprintf(text["property"], name(source.Title),
-						property.Name+" ("+notionMigrationTypeName(language, property.LeafenType)+")", target+" ("+notionMigrationTypeName(language, kind)+")"))
+						words(property.Name)+" ("+notionMigrationTypeName(language, property.LeafenType)+")", words(target)+" ("+notionMigrationTypeName(language, kind)+")"))
 				}
 			}
 		}
@@ -274,19 +277,16 @@ func renderNotionMigrationReport(
 	if moved > 0 {
 		structure = append(structure, fmt.Sprintf(text["movedItems"], moved))
 	}
+	// Each list cut, the rest counted (notion_migration_report_budget.go).
 	if len(structure) > 0 {
 		line("")
 		line("## %s", text["structure"])
-		for _, item := range structure {
-			line("- %s", item)
-		}
+		writeNotionMigrationReportList(line, text["more"], structure)
 	}
 	if len(preserved) > 0 {
 		line("")
 		line("## %s", text["preserved"])
-		for _, item := range preserved {
-			line("- %s", item)
-		}
+		writeNotionMigrationReportList(line, text["more"], preserved)
 	}
 	renderNotionMigrationReportReported(line, language, text, report, databases, name)
 	viewsUnavailable := map[string]bool{}
@@ -431,7 +431,11 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 	if err != nil {
 		return err
 	}
-	details.Expected, details.AfterScan = &check.Expected, payload.AfterScan
+	details.Expected, details.AfterScan, details.NotInvited = &check.Expected, payload.AfterScan, payload.notionMigrationPeoplePassed
+	details.Place = personLocation(r.app, job.Owner)
+	if details.InviteMail, err = notionMigrationInviteMailOf(r.app, job.WorkspaceID, plan, summary); err != nil {
+		return err
+	}
 	// What moved, as the report counts it, is what Leafen's import window
 	// says at the end and an agent's status carries (runReport.moved).
 	_, planned := notionMigrationPlannedCounts(summary, details.Expected)

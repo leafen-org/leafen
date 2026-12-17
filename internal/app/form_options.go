@@ -145,11 +145,8 @@ func loadFormOptionContext(
 	if err := authorizeFormDefinition(app, principalID, link); err != nil {
 		return context, err
 	}
-	source, err := loadFormSource(
-		app, link.Owner, link.PageID, link.DataSourceID, link.ViewID, link.Audience, nil,
-	)
-	if err != nil || source.ViewConfig["leafenFormAudience"] != formAudienceWorkspace ||
-		source.ViewConfig["type"] != graphViewTypeForm {
+	source, err := loadAskedFormSource(app, link)
+	if err != nil || source.ViewConfig["leafenFormAudience"] != formAudienceWorkspace {
 		if err != nil && !errors.Is(err, errFormInvalid) {
 			return context, err
 		}

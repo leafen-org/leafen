@@ -19,19 +19,32 @@ export type PageFindSource = {
 
 export const PAGE_FIND_SOURCE_ATTRIBUTE = "data-page-find-source";
 const sources = new WeakMap<Element, PageFindSource>();
+// The parts registered now, which the find bar takes from here rather than
+// looking for them through the page: looked for so at each opening, a page of
+// 30,000 lines was gone through whole as the bar opened, empty or not, and
+// again at each match stepped to (2026-12-14, some 50 ms at CPU ×2).
+const registered = new Set<HTMLElement>();
 
 export function registerPageFindSource(element: HTMLElement, source: PageFindSource) {
   sources.set(element, source);
+  registered.add(element);
   element.setAttribute(PAGE_FIND_SOURCE_ATTRIBUTE, "");
   return () => {
     if (sources.get(element) !== source) return;
     sources.delete(element);
+    registered.delete(element);
     element.removeAttribute(PAGE_FIND_SOURCE_ATTRIBUTE);
   };
 }
 
 export function pageFindSourceOf(element: Element) {
   return sources.get(element);
+}
+
+/** The parts registered inside `root`, in the page's order. */
+export function pageFindSourcesIn(root: Element): HTMLElement[] {
+  const inside = [...registered].filter((element) => element.isConnected && root.contains(element));
+  return inside.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
 
 /** The searchable text nodes under `root`, with each one's offset in their

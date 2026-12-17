@@ -360,8 +360,8 @@
   cursor: grab;
   opacity: 0;
 }
-:global(:root:not([data-pointer-still])) .timelineTableTreeRow:hover > .timelineRowHandle,
-:global(:root:not([data-pointer-still])) .timelineTableTreeRow:hover > .timelineRowAdd,
+:global([data-view-type]:not([data-pointer-still])) .timelineTableTreeRow:hover > .timelineRowHandle,
+:global([data-view-type]:not([data-pointer-still])) .timelineTableTreeRow:hover > .timelineRowAdd,
 .timelineTableTreeRow[data-dragging="true"] > .timelineRowHandle,
 .timelineRowHandle:focus-visible,
 .timelineRowAdd:focus-visible {

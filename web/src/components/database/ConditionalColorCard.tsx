@@ -17,19 +17,24 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { filterOperatorChange } from "./DatabaseFilterEditors";
 import { QuickFilterValue } from "./DatabaseQuickFilterEditor";
 import { isDateFilterProperty } from "./DateFilterEditor";
+import { filtersByPeople, useChosenFilterPicks } from "./filterPickLists";
+import { pickNote } from "./DatabaseFilterPicks";
 import { MenuSelect } from "./MenuSelect";
 import { statusGroupColumns, statusGroupLabelKey, statusStageOf } from "./propertyStatusPolicy";
 import { StatusGroupLabel } from "./StatusGroupLabel";
 import { PropertySettingButton, PropertySettingCaret } from "./PropertySettingRow";
 import styles from "./ConditionalColorCard.module.css";
+import pickStyles from "./DatabaseFilterPicks.module.css";
 import valueStyles from "./DatabaseQuickFilterBar.module.css";
 import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { ownWords } from "@/lib/textDirection";
 
 /** Views whose pages are cards: their color is the card's background. */
 const CARD_VIEWS = new Set(["board", "gallery"]);
 /** A value picked from a list opens it from a box under the head; one typed is typed there. */
-const LISTED_VALUES = new Set(["select", "multi_select", "status", "checkbox"]);
+const LISTED_VALUES = new Set(["select", "multi_select", "status", "checkbox", "relation"]);
+const listsValues = (property: DbProperty) => LISTED_VALUES.has(property.type) || filtersByPeople(property) || isDateFilterProperty(property);
 // A card's condition and its listed value draw a filled ⌄ in the tertiary icon
 // colour, the condition's at 12 and the value's at 16, 12 from the box's end.
 const OPERATOR_CARET = <SidebarChevronDown size="micro" aria-hidden="true" />;
@@ -48,15 +53,17 @@ export function Swatch({ color, className, phone }: { color: Exclude<Conditional
 }
 
 /** A popover under its button — at the button's end, or its start — its field or itself focused, closed by Escape and a press outside it. */
-function CardPopover({ open, anchor, label, align = "end", className, valuePanel = false, onClose, children }: {
+function CardPopover({ open, anchor, label, align = "end", className, halfWindow = false, valuePanel = false, onClose, children }: {
   open: boolean; anchor: RefObject<HTMLElement | null>; label: string; align?: "start" | "end"; className?: string;
+  /** At most half the window tall, as a pill's editor: a list of options, people or pages. */
+  halfWindow?: boolean;
   /** It holds a filter's value, laid out as in a pill's editor with no head over it (`data-filter-value-panel`). */
   valuePanel?: boolean;
   onClose(restore?: boolean): void; children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null), id = useId();
   const place = usePopoverPlacement(ref, open ? (size, viewport) => placeAround(popoverRectOf(anchor.current)!, size, viewport,
-    { gap: align === "end" ? 1 : 4, align, alignFallback: true }) : null, [open], undefined,
+    { gap: align === "end" ? 1 : 4, align, alignFallback: true, ...(halfWindow ? { cap: viewport.height / 2 } : {}) }) : null, [open], undefined,
   { kind: "picker", restoreFocus: false, onEscape: () => onClose(true), onOutsidePress: () => onClose(), inside: () => [anchor.current] });
   // What it holds may take the keys as it opens — a checkbox's two states are a menu that lights its first row and
   // takes them; only when nothing in it did is its field, or itself, given them.
@@ -116,7 +123,7 @@ function ColorChoice({ setting, property, label, onPick }: {
 
 /** A value picked from a list, in a box under the head ("선택..." until one is), the list under it. Each chosen value
  * shows in the order chosen: an option as its chip, a status's group as the list names it, its mark and name in its
- * colour, unbolded. */
+ * colour, unbolded; a page or a person as the list's field shows them, its picture and its name. */
 function ListedValue({ filter, property, properties, snapshot, onChange }: {
   filter: ViewFilter; property: DbProperty; properties: DbProperty[]; snapshot: DatabaseFilterSnapshot; onChange(patch: Partial<ViewFilter>): void;
 }) {
@@ -127,7 +134,11 @@ function ListedValue({ filter, property, properties, snapshot, onChange }: {
   const values = Array.isArray(filter.value) ? filter.value : filter.value === undefined || filter.value === "" ? [] : [filter.value];
   const options = Array.isArray(property.config?.options) ? property.config.options as Array<{ id?: string; name?: string; color?: string }> : [];
   const groups = property.type === "status" ? statusGroupColumns(property.config) : [];
-  const chips = LISTED_VALUES.has(property.type) && property.type !== "checkbox" ? values.flatMap((value) => {
+  const picks = useChosenFilterPicks(property, snapshot, filter.value);
+  const chips = picks.length ? picks.map((pick) => <span key={pick.id} className={styles.valuePick} data-page={pick.page ? "" : undefined}>
+    {pick.icon ? <span className={styles.valuePickIcon} aria-hidden="true">{pick.icon("chip")}</span> : null}
+    <span className={`${styles.valuePickName} ${pick.page ? pickStyles.chosenPage : ""}`} {...ownWords()}>{pick.label}{pickNote(pick)}</span>
+  </span>) : LISTED_VALUES.has(property.type) && property.type !== "checkbox" ? values.flatMap((value) => {
     const option = options.find((candidate) => candidate.id === value || candidate.name === value);
     if (option) return [<span key={option.id ?? option.name} className={styles.valueChip} style={chipStyle(option.color)}>{option.name}</span>];
     const at = groups.findIndex((group) => group.id === value || group.name === value), group = groups[at];
@@ -141,7 +152,7 @@ function ListedValue({ filter, property, properties, snapshot, onChange }: {
   return <div className={styles.value}><div ref={anchorRef} className={styles.valuePlace}>
     <button ref={buttonRef} type="button" className={styles.valueBox} aria-haspopup="dialog" aria-expanded={open}
       aria-label={labels.filterValueFor(property.name)} data-conditional-color-value onClick={() => setOpen(!open)}>
-      <span className={styles.valueChips}>
+      <span className={styles.valueChips} data-picks={picks.length ? "" : undefined}>
         {chips}
         {text ? <span>{text}</span> : null}
         {!chips.length && !text ? <span className={styles.valuePlaceholder}>{labels.conditionalColorChoose}</span> : null}
@@ -149,8 +160,9 @@ function ListedValue({ filter, property, properties, snapshot, onChange }: {
       <SidebarChevronDown size="small" aria-hidden="true" />
     </button></div>
     <CardPopover open={open} anchor={anchorRef} label={labels.filterValueFor(property.name)} align="start"
-      className={`${styles.valueList} ${valueStyles.valuePanel}`} valuePanel onClose={close}>
-      <QuickFilterValue filter={filter} property={property} properties={properties} snapshot={snapshot} onChange={onChange} onClose={() => close(true)} />
+      className={`${styles.valueList} ${valueStyles.valuePanel}`} halfWindow={!isDateFilterProperty(property)} valuePanel onClose={close}>
+      <QuickFilterValue filter={filter} property={property} properties={properties} snapshot={snapshot} onChange={onChange} onClose={() => close(true)}
+        closeOnClear />
     </CardPopover>
   </div>;
 }
@@ -185,7 +197,7 @@ export function ConditionalColorCard({ view, setting, index, dbProperties, filte
   const setFilter = (patch: Partial<ViewFilter>) => onChange((current) => ({
     ...current, filterGroup: { ...current.filterGroup, filters: current.filterGroup.filters.map((item, at) => at === 0 ? { ...item, ...patch } as ViewFilter : item) },
   }));
-  const listed = property && (LISTED_VALUES.has(property.type) || isDateFilterProperty(property));
+  const listed = property && listsValues(property);
   // A condition that takes a typed value puts the caret in its field.
   const valueRef = useRef<HTMLDivElement>(null);
   const setOperator = (next: FilterOperator) => {

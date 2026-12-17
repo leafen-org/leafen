@@ -32,12 +32,6 @@
   outline: none;
 }
 
-.addMore > svg,
-.addFirst > svg {
-  width: 11px;
-  height: 11px;
-}
-
 /* With no settings: a 258x128 preview 10px round, its words in grey 12px
    16px under it, and a blue 28px button 16px under them. */
 .preview {
@@ -69,6 +63,11 @@
   color: var(--accent-blue-text);
   font-size: 14px;
   line-height: 20px;
+}
+
+/* Its words in a warmer white than its "+", the same in light and dark. */
+.addFirst > span {
+  color: #f0efed;
 }
 
 .addFirst:hover,

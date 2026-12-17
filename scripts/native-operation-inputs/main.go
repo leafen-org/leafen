@@ -19,6 +19,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"reflect"
 	"sort"
@@ -92,7 +93,14 @@ func main() {
 		}
 	}
 	sort.Strings(moduleNames)
-	kernel := kernelNames(parsed[kernelFile])
+	// Every kernel file's names: the core exports some beside organization_kernel.go
+	// (organization_kernel_sso.go's sign-in names).
+	kernel := map[string]string{}
+	for _, name := range names {
+		if strings.HasPrefix(name, kernelFilePrefix) {
+			maps.Copy(kernel, kernelNames(parsed[name]))
+		}
+	}
 	for _, name := range moduleNames {
 		unqualify(reflect.ValueOf(parsed[name]), kernel)
 		code.readModule(parsed[name], name)

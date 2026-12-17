@@ -56,11 +56,24 @@
       "no-such-request": "babu irin wannan buƙata",
       "only-its-approver-decides-it": "mai amincewa da ita ne kawai ke yanke shawara",
       "it-was-already-decided": "an riga an yanke shawara"
-    }
+    },
+    "showMore": "Nuna ƙari",
+    "seeDecided": "Duba buƙatun da aka yanke shawara a cikin ma'ajin bayanai na Buƙatun Amincewa"
   },
   "mail": {
     "title": "Imel",
     "inbox": "Akwatin saƙo",
+    "folder": "Babban fayil",
+    "folders": {
+      "flagged": "Masu tauraro",
+      "important": "Mahimmanci",
+      "sent": "An aika",
+      "drafts": "Rubutun farko",
+      "all": "Duk saƙonni",
+      "archive": "Ajiya",
+      "junk": "Saƙon banza",
+      "trash": "Kwandon shara"
+    },
     "compose": "Sabon saƙo",
     "refresh": "Sabunta",
     "account": "Canza asusu",
@@ -88,23 +101,28 @@
     "subject": "Maudu'i",
     "body": "Saƙo",
     "from": "Daga",
+    "toWho": "Zuwa: {{names}}",
     "toLine": "Zuwa",
     "ccLine": "Cc",
     "noSubject": "(babu maudu'i)",
     "empty": "Akwatin saƙonka fanko ne.",
+    "emptyFolder": "Babu saƙo a wannan babban fayil ɗin.",
     "pick": "Zaɓi saƙon da za ka karanta.",
-    "tooLong": "Wannan saƙon ya wuce {{limit}} KB da wannan manhaja ke aikawa a lokaci ɗaya. Rage shi ko ka aika shi sassa-sassa.",
+    "tooLong": "Wannan saƙon ya wuce {{limit}} KB da wannan facen ke aikawa a lokaci ɗaya. Rage shi ko aika shi a sassa.",
     "nearlyLong": "Wannan saƙon yana da {{kb}} KB, kusa da {{limit}} KB da wannan manhaja ke aikawa a lokaci ɗaya.",
     "loading": "Ana loda…",
     "sent": "An aika.",
+    "notKept": "Ba a iya ajiye kwafi a babban fayil ɗinka na Aika ba.",
     "sending": "Ana aikawa…",
     "attachments": "Haɗe-haɗe",
     "truncated": "Saƙon ya yi girma; ana nuna farkonsa kawai.",
     "total_one": "Mafi sabo cikin {{count}}",
     "total_other": "Mafi sabo cikin {{count}}",
+    "unopenable_one": "Ba a iya buɗe babban fayil {{count}} a nan ba saboda sunansa — sake masa suna a manhajar imel ɗinka don ganinsa",
+    "unopenable_other": "Ba a iya buɗe manyan fayiloli {{count}} a nan ba saboda sunayensu — sake musu suna a manhajar imel ɗinka don ganinsu",
     "unread": "Ba a karanta ba",
     "attachment": "Yana da haɗe-haɗe",
-    "off": "Za ka iya haɗawa da zarar mai gudanarwa ya kunna ‘Bar mutane su ba wannan manhaja bayanan asusunsu’ a cikin saitunan manhajar.",
+    "off": "Za a iya haɗawa da zarar mai gudanarwa ya kunna “Bar mutane su ba wannan facen bayanan shaidarsu” a cikin saitunan facen.",
     "connectTitle": "Imel ɗin kamfani",
     "connectLead": "Shigar da asusunka a kan sabar imel na ƙungiyar cikin tagar Leafen: Leafen yana adana shi a ɓoye kuma yana amfani da shi kawai don karanta da aika imel ɗinka. Wannan manhaja ba ta taɓa ganinsa ba.",
     "connect": "Haɗa asusun imel",
@@ -116,7 +134,8 @@
       "server": "Sabar imel ta amsa ba zato ba. Ka sake gwadawa nan da ɗan lokaci.",
       "input": "Duba masu karɓa da take.",
       "recipients": "Sabar imel ba ta karɓi wani mai karɓa ba. Duba adiresoshin, ko ka aika a sassa idan tana iyakance yawan mutanen da saƙo ɗaya zai isa.",
-      "declined": "Ba a aika ba."
+      "declined": "Ba a aika ba.",
+      "folder": "Ba a iya buɗe wannan babban fayil ɗin ba — wataƙila an sake masa suna ko an cire shi. Ana nuna akwatin saƙon shigowa maimakon sa."
     }
   },
   "vault": {
@@ -149,7 +168,7 @@
     "resetWarning": "An share duk abin da ke cikin ma'ajiyar, har abada. Yi amfani da wannan kawai idan an manta da babbar kalmar sirri.",
     "resetConfirm": "Share",
     "keep": "Ajiye ta",
-    "footnote": "Idan manhajojin Bitwarden ba za su iya haɗawa ba, ‘Buɗe ba tare da shiga ba’ yana buƙatar kasancewa a kunne a cikin Gudanar da uwar garke → Katalojin manhaja → Amfani da ma'ajiya. Mai gudanar da uwar garke zai iya kunna shi.",
+    "footnote": "Idan manhajojin Bitwarden ba su iya haɗawa ba, dole a kunna ‘Buɗe ba tare da shiga ba’ a cikin Admin na uwar garken → Manhajoji → Waɗanda aka shigar → amfanin Ma'ajiya. Mai kula da uwar garken na iya kunna shi.",
     "loading": "Ana lodawa…",
     "noOrganization": "Ana amfani da ma'ajiyar a cikin ƙungiya; buɗe ta daga ɗaya daga cikin wuraren aikinta.",
     "shared": "Ma'ajiyoyin da aka raba",
@@ -202,7 +221,7 @@
       "that-email-has-a-vault-here-choose-another": "wannan imel ɗin yana da ajiya a nan; zaɓi wani",
       "that-email-is-someone-else-s-in-leafen-use-your": "wannan imel ɗin na wani ne a cikin Leafen; yi amfani da naku.",
       "you-have-no-vault-here": "ba ku da ajiya a nan",
-      "open-the-vault-app-in-an-organization": "buɗe manhajar Ajiya a cikin ƙungiya",
+      "open-the-vault-app-in-an-organization": "buɗe facen Vault a cikin ƙungiya",
       "only-the-organization-s-owners-and-people-admins": "Masu mallakar ƙungiyar da masu gudanar da mutane ne kawai ke ganin rumbunan ajiyarta da aka raba",
       "make-your-vault-from-your-bitwarden-app-first": "Da farko ku ƙirƙira rumbun ajiyarku daga manhajar Bitwarden ɗinku",
       "that-shared-vault-isn-t-here": "Wannan rumbun ajiyar da aka raba ba ya nan",
@@ -212,14 +231,14 @@
       "too-many-people-to-follow-while-someone-waits-th": "Mutane da yawa da za a bi yayin da wani ke jira; jadawalin yana binsu",
       "the-organization-s-groups-couldn-t-be-read": "Ba a iya karanta ƙungiyoyin da ke cikin ƙungiyar ba",
       "the-groups-people-couldn-t-be-read": "Ba a iya karanta mutanen da ke cikin ƙungiyoyin ba",
-      "the-app-s-people-couldn-t-be-read": "Ba a iya karanta mutanen manhajar ba"
+      "the-app-s-people-couldn-t-be-read": "an kasa karanta mutanen facen"
     }
   },
   "web-clip": {
     "title": "Tsinkayen Yanar Gizo",
     "lead": "Shafukan yanar gizo da mai tsinkayenku ke aikawa ana adana su a matsayin shafuka a cikin rumbun bayanan ku na Tsinkayen Yanar Gizo. Sake aika adireshin ɗaya yana haifar da sabon shafi.",
     "connect": "Haɗa mai tsinkaye",
-    "stepPassword": "Ku ƙirƙira kalmar sirri don wannan manhaja a ƙarƙashin “Kalmomin sirrin manhaja” a shafin Manhajoji na Leafen.",
+    "stepPassword": "Ƙirƙiri kalmar shiga don wannan facen a ƙarƙashin “Kalmomin shiga na manhaja” a shafin “Facen shafuka” na Leafen.",
     "openApps": "Ƙirƙira kalmar sirrin manhaja",
     "stepAddress": "Ku shigar da wannan a matsayin adireshin webhook na mai tsinkaye.",
     "stepHeader": "Ku ƙara shi a matsayin kan Authorization, tare da kalmar sirrin da kuka ƙirƙira a maimakon <kalmar sirrin manhaja>.",
@@ -311,7 +330,7 @@
     "obsidianSteps": {
       "item1": "Shigar da Remotely Save daga plugins na al’umma na Obsidian, sannan ka zaɓi WebDAV a matsayin sabis na nesa.",
       "item2": "Saka adireshin da ke ƙasa a matsayin adireshin uwar garke, sunan mai amfani da kalmar sirrin app ɗin, nau’in tabbatarwa basic, da zurfi ‘only supports depth 1’.",
-      "item3": "Duba haɗin da daidaitawa: babban fayil mai sunan rumbun ajiya zai bayyana a cikin “My files”. Agents suna samun bayanan sa kuma suna karanta su da kayan aikin wannan app ɗin."
+      "item3": "Duba haɗin da daidaitawa: fakiti mai sunan ajiyar zai bayyana a “Fayilolina”. Wakilai suna samun da karanta bayanan kula nasa da kayan aikin wannan facen."
     },
     "rcloneTitle": "rclone",
     "rclone": "Sanya vendor na WebDAV na nesa zuwa rclone. Leafen yana kiyaye lokutan fayiloli, don haka daidaitawa tana motsa fayilolin da suka canza kawai."
@@ -385,7 +404,9 @@
     "markdownLead": "Don vault ɗin Obsidian, matse babban fayil ɗin vault ɗin sannan ku zaɓe shi. Daga wasu kayan aiki, fitar da bayanan ku a matsayin Markdown (Bear: Export Notes › Markdown ko TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), sannan ku matse babban fayil ɗin kuma ku zaɓe shi.",
     "markdownReading": "Ana karanta rubuce-rubucen… {{done}} cikin {{total}}",
     "markdownAgain": "An riga an motsa wannan fitarwa zuwa nan: abin da ya canza kawai tun daga lokacin ne zai shigo.",
+    "obsidianAgain": "An taɓa matsar da wannan ma'ajiya zuwa nan: abin da ya canza tun lokacin kawai ke shigowa.",
     "noMarkdown": "Babu rubutun Markdown (.md) a cikin wannan ZIP.",
+    "vaultNoNotes": "Babu rubuce-rubuce a cikinta.",
     "lossSameName": "Rubuce-rubuce masu suna ɗaya",
     "lossSameNameWhy": "[[Hanyoyin haɗi]] suna zuwa ga mafi kusa",
     "lossFrontMatter": "Bayanan farko",
@@ -411,6 +432,18 @@
     "lossExcalidraw": "Zane-zanen Excalidraw",
     "lossExcalidrawWhy": "An ajiye a matsayin fayiloli",
     "lossRoamRefWhy": "Ba a matsar ba",
+    "lossDriveUnread": "Fayilolin da faifan ya kasa karantawa",
+    "lossDriveUnreadMore_one": "{{names}} da ƙarin {{count}}",
+    "lossDriveUnreadMore_other": "{{names}} da ƙarin {{count}}",
+    "vaultLosses": {
+      "lossSameNameWhy": "[[hanyar haɗi]] na zuwa ga mafi kusa",
+      "lossFrontMatterWhy": "An ajiye shi a matsayin tebur a saman shafin, ba a matsayin kaddarorin ba.",
+      "lossQuery": "Tambayoyin Dataview da Tasks",
+      "lossFoldWhy": "Callouts suna zuwa a buɗe",
+      "lossAnchor": "Hanyoyin haɗi zuwa kanun labari ko tubali",
+      "lossBrokenLink": "Hanyoyin haɗi zuwa rubuce-rubuce ko fayilolin da ba su cikin ma'ajiyar ba",
+      "lossTagsWhy": "An ajiye a matsayin rubutu, ba a matsayin zaɓi da yawa ba."
+    },
     "siyuanPick": "Loda littattafan rubutu na SiYuan (.zip)",
     "siyuanLead": "Yi zip ɗin babban fayil ɗin data na wurin aiki (SiYuan › Settings › About yana nuna inda yake), ko kuma zaɓi Export › SiYuan .sy.zip na littafin rubutu. Kowane littafin rubutu yana zama shafi tare da takardunsa a ƙarƙashinsa.",
     "siyuanReading": "Ana karanta takardun… {{done}} cikin {{total}}",
@@ -447,7 +480,7 @@
     "disconnect": "Cire haɗi",
     "connected": "An haɗa da imel ɗinku da token ɗin API.",
     "notConnected": "Haɗa asusunku da imel ɗinku da token ɗin API.",
-    "credentialsOff": "Dole ne mai gudanarwa ya fara barin mutane su haɗa asusu da wannan manhaja (saitunan manhajar a Gudanar da uwar garke → Katalojin manhaja).",
+    "credentialsOff": "Dole ne mai gudanarwa ya fara ba wa mutane damar haɗa asusu da wannan facen (saitunan facen a cikin Gudanar da sabar → Manhajoji → An shigar).",
     "credentialsMissing": "Haɗa asusun Confluence da farko.",
     "load": "Nuna wurare",
     "loadingSpaces": "Ana karanta wuraren shafin yanar gizo…",
@@ -479,6 +512,7 @@
     "noIndex": "Wannan ba fitarwar HTML ta Confluence ba ce: babu index.html.",
     "notZip": "Wannan fayil ɗin ba ZIP ba ne.",
     "failed": "An kasa karanta fitarwar: {{reason}}",
+    "vaultFailed": "Ba a iya karanta ma'ajiyar ba: {{reason}}",
     "again": "An riga an motsa zuwa nan: abin da ya canza tun lokacin ne kawai ake shigo da shi.",
     "space": "Sararin Confluence",
     "expand": "Fadada",
@@ -561,7 +595,7 @@
   },
   "team-quiz": {
     "title": "Kacici-kacici na Ƙungiya",
-    "lead": "Yi wasa da tambayoyin da ƙungiyar ku ta ƙara a “Tambayoyin Kacici-kacici” a cikin fagen aiki na manhajar.",
+    "lead": "Yi wasa da tambayoyin da ƙungiyarka ta ƙara a “Tambayoyin gasa” a wurin aikin facen.",
     "example": "Misali",
     "table": "Tebur {{n}}",
     "name": "Suna",
@@ -578,7 +612,7 @@
     "points_one": "{{count}} maki",
     "points_other": "{{count}} maki",
     "invite": "Link ɗin baƙo",
-    "inviteFail": "Dole ne mai gudanarwa ya fara kunna baƙi a wannan manhaja.",
+    "inviteFail": "Da farko, dole ne mai gudanarwa ya kunna baƙi don wannan facen.",
     "noQuestions": "Babu tambayoyi tukuna: ƙara wasu da zaɓuɓɓuka huɗu da lambar amsa daidai a “Tambayoyin gasa”.",
     "lost": "An katse haɗi. Sake zama.",
     "guest": "Baƙo",
@@ -612,7 +646,15 @@
     "downloadFailed": "Ba a iya saukarwa ba",
     "openElsewhere": "Ana buɗe sauran fayiloli daga shafukansu: wannan taga tana gyara fayil ɗin da ka buɗe a nan.",
     "newElsewhere": "Ana ƙirƙirar sabbin takardu a cikin Ɗakin Karatu na Leafen → Takardu, da “Sabuwar takarda”: wannan taga tana gyara fayil ɗin da ka buɗe a nan.",
-    "exportElsewhere": "Ba a iya fitar da wasu tsarin fayiloli daga nan ba. Zazzage fayil ɗin daga shafinsa, ko buga shi don adana shi a matsayin PDF."
+    "exportElsewhere": "Ba a iya fitar da wasu tsarin fayiloli daga nan ba. Zazzage fayil ɗin daga shafinsa, ko buga shi don adana shi a matsayin PDF.",
+    "keepTitle": "Ba za a ajiye tsarin wani ɓangaren tantanin ba",
+    "keepBody": "Wasu tantanin a wannan fayil ɗin suna da tsarin da aka yi wa wani ɓangaren rubutunsu kawai, kamar kalmomi masu ƙauri, masu layi a ƙasa, ko masu launi. Wannan edita ba zai iya kiyaye shi ba: ajiye a nan zai ba wa wannan rubutun tsarin tantanin nasa.",
+    "keepBodyCells": "Ka canza tantanin da rubutunsu ke da tsari a wani ɓangare kawai, kamar kalmomi masu ƙauri, masu layi a ƙasa, ko masu launi ({{cells}}). Wannan edita ba zai iya kiyaye wannan tsarin ba: ajiye zai ba rubutunsu tsarin tantanin nasu. Duk sauran tantanin suna riƙe tsarinsu.",
+    "keepCopy": "Ajiye a matsayin kwafi",
+    "keepCopyHint": "Asalin ya kasance kamar yadda yake; canje-canjenku za su je cikin sabon fayil nan ƙasa da shi.",
+    "keepOriginal": "Ajiye a kan asali",
+    "keepOriginalHint": "Wannan tsarin rubutun ya ɓace. Fayil ɗin kamar yadda yake yanzu zai kasance a tarihin siga.",
+    "keepCancel": "Kada a ajiye"
   },
   "outsideAddress": {
     "administrator": "Kunna Tailscale (adireshin jama'a kyauta) a ƙarƙashin Gudanar da uwar garke → Shiga daga waje: Leafen zai sami adireshin https, kuma wannan zai canza zuwa gare shi.",
@@ -627,5 +669,17 @@
       "hangul": "Fayil ɗin ya lalace ko ba takardar Hangul ba ce."
     },
     "next": "Sauke shi don buɗe shi da wata manhaja."
+  },
+  "appFailure": {
+    "codes": {
+      "no_table": "Bayanan wannan facen ba su shirya ba tukuna.",
+      "no_column": "Bayanan wannan facen ba su da wani shafi da facen yake nema.",
+      "no_option": "Bayanan wannan facen ba su da wani zaɓi da facen yake nema.",
+      "closed": "An rufe haɗin zuwa Leafen.",
+      "no_answer": "Leafen bai amsa ba."
+    },
+    "other": "Ba a iya yin hakan ba.",
+    "next": "Sake gwadawa. Idan ya ci gaba da faruwa, a gaya wa mai gudanar da sabar ɗinka.",
+    "again": "Sake gwadawa"
   }
 }

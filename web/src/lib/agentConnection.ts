@@ -38,6 +38,24 @@ export function agentServerAddress(origin: string): AgentServerAddress {
   return { origin: base, mcpUrl: limit === "https-required" ? "" : base + NATIVE_MCP_PATH, limit, outside: outsideAddress(base) };
 }
 
+/**
+ * The address the agents' screen gives agents (AgentConnect): the server's
+ * public address where agents take it, else the address this page opened
+ * Leafen at. A public address that isn't encrypted takes no agent, while the
+ * page's own may — localhost on the server's computer, an address of its
+ * network — so it never hides that one: the screen gives the page's address,
+ * and names the unencrypted public one (unencryptedPublic) only for agents
+ * elsewhere. Where neither takes agents, the public address is the one named.
+ */
+export function agentConnectAddress(publicAddress: string, pageOrigin: string): AgentServerAddress & { unencryptedPublic: string } {
+  const published = publicAddress ? agentServerAddress(publicAddress) : null;
+  if (published && published.limit !== "https-required") return { ...published, unencryptedPublic: "" };
+  const here = agentServerAddress(pageOrigin);
+  if (!published) return { ...here, unencryptedPublic: "" };
+  if (here.limit === "https-required") return { ...published, unencryptedPublic: "" };
+  return { ...here, unencryptedPublic: published.origin };
+}
+
 function base64(value: string): string {
   return btoa(String.fromCharCode(...new TextEncoder().encode(value)));
 }

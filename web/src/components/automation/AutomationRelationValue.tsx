@@ -12,6 +12,7 @@ import personStyles from "./AutomationPersonValue.module.css";
 import styles from "./AutomationRelationValue.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useLitLineScroll } from "@/lib/menuKeyScroll";
 import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 
 /** The page a run starts from, as a relation value names it on each run: "페이지 실행". */
@@ -175,6 +176,7 @@ export function AutomationRelationValues({ action, property, surface, line = fal
   const listRef = useRef<HTMLDivElement>(null);
   const drawn = usePickerWindow({ scrollRef: listRef, open: true, count: rows.length, keyAt: (index) => itemKey(rows[index]),
     sizeAt: () => 28, gap: 1, focused: shownLit });
+  useLitLineScroll(listRef, shownLit);
   const drawRow = (line: PickerWindowLine) => {
     const item = rows[line.index];
     const row = <RelationRow key={line.key} item={item} index={line.index} listId={listId} lit={line.index === shownLit}

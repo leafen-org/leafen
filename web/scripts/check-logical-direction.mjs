@@ -34,6 +34,8 @@ const sourceRoot = join(webRoot, 'src')
 const appRoots = [
   resolve(webRoot, '..', 'internal', 'app', 'builtinapps'),
   resolve(webRoot, '..', 'catalog-apps'),
+  // The office's Hangul engine's package, kept in its source folder.
+  resolve(webRoot, '..', 'builtin-apps', 'hwp-viewer', 'ui'),
 ]
 const NOT_OURS = new Set(['vendor', 'site', 'node_modules'])
 

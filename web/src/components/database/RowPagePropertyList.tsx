@@ -14,10 +14,12 @@ import { PropertyNoAccessValue } from "./PropertyAccessMarks";
 import { PropertyIcon } from "./PropertyIcon";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { PropertyTextCell } from "./PropertyTextCells";
+import { withAppEditor } from "@/components/apps/AppPropertyCell";
 import { COMMENTLESS_PROPERTY_TYPES, COPYABLE_PROPERTY_TYPES, PropertyValueTools } from "./PropertyValueTools";
 import { copiedDateForProperty } from "./dateUtils";
 import { RowPageAddProperty } from "./RowPageAddProperty";
 import { placeNewPropertyInSection, type NewPropertyPlace } from "./rowPagePropertyAdd";
+import { useHoverStillPart } from "@/lib/pointerHover";
 import { pageShowsStatusCheckbox } from "./rowPageStatusDisplay";
 import { TableStatusCheckbox } from "./TableStatusDisplay";
 import { RowPagePropertyMenu } from "./RowPagePropertyMenu";
@@ -117,6 +119,8 @@ export function RowPagePropertyList({
 }) {
   const { t } = useTranslation("rowProperties");
   const listRef = useRef<HTMLDListElement>(null);
+  // Its lines' handles wait on the pointer's still mark it carries (pointerHover.ts).
+  useHoverStillPart(listRef);
   // The parts, by their section's id ("" before the first), whose hidden properties show.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [menu, setMenu] = useState<{ propertyId: string; anchor: PopoverRect; opened?: "new" | "rollupForm" | "redo" } | null>(null);
@@ -398,14 +402,16 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
   const linked = line ? (editableRow ?? valueRow).properties?.[property.id] : undefined;
   return <>
     {property.type === "rich_text" && editableRow && onRichTextChange ? (
-      <PropertyTextCell
+      // A text property an app's editor draws is the app's here too, as in its cells (AppPropertyCell): the
+      // one judgment of who draws a property's value, Leafen's own text box where no app does.
+      withAppEditor(presentationProperty, editableRow, (next) => onRichTextChange(property, String(next)), <PropertyTextCell
         row={editableRow}
         prop={presentationProperty}
         value={editableRow.properties?.[property.id] ?? value?.value}
         onInput={(next, spans) => onRichTextChange(property, next, spans)}
         presentation="rowDetail"
         autoFocus={autoFocus}
-      />
+      />)
     ) : editableRow && propertyCellEnvironment ? (
       <PropertyCell
         row={editableRow}

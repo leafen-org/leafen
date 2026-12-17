@@ -3,7 +3,9 @@ import {
   type PagePermanentDeleteResponse,
 } from "@/pagePermanentDeleteWire.generated";
 import { LeafenApiError } from "@/apiTransport";
+import { databaseDataSourceErrorCodes } from "@/databaseDataSourceWire.generated";
 import { requestUnanswered, serverMayAnswerAgain } from "./unansweredRequests";
+import { triesInRow } from "./serverReach";
 
 export const nativeTrashLifecycleErrorCodes = {
   responseInvalid: "LEAFEN_TRASH_LIFECYCLE_RESPONSE_INVALID",
@@ -14,6 +16,31 @@ export function isLegalHoldPermanentDeleteError(error: unknown) {
   if (!error || typeof error !== "object") return false;
   const record = error as Record<string, unknown>;
   return record.code === pagePermanentDeleteErrorCodes.legalHold || record.status === 412;
+}
+
+/**
+ * A permanent delete refused as what it deletes isn't in the trash: from a
+ * screen that offers it on a line in the trash, it came out of the trash
+ * elsewhere since that screen read it — said as that (trashView
+ * toast.restoredMeanwhile), not as a failure, and the screen reads it again.
+ */
+export function restoredBeforeDeletedForever(error: unknown) {
+  return Boolean(error && typeof error === "object" && (error as Record<string, unknown>).code === pagePermanentDeleteErrorCodes.notTrashed);
+}
+
+/**
+ * A database's line in the trash refused as no longer there: one restored
+ * elsewhere since the trash read it is refused as a conflict when it is to be
+ * deleted for good (toast.databaseRestoredMeanwhile), and opens where it is
+ * when it is to be restored (the server's deleted_database_back_since.go);
+ * one not found was deleted for good, or closed to the person, meanwhile
+ * (toast.databaseGoneMeanwhile). "" for any other failure.
+ */
+export function deletedDatabaseGoneWords(error: unknown): "" | "trashView:toast.databaseRestoredMeanwhile" | "trashView:toast.databaseGoneMeanwhile" {
+  if (!error || typeof error !== "object") return "";
+  const { code, status } = error as Record<string, unknown>;
+  if (status === 409 && code === databaseDataSourceErrorCodes.conflict) return "trashView:toast.databaseRestoredMeanwhile";
+  return status === 404 && code === databaseDataSourceErrorCodes.notFound ? "trashView:toast.databaseGoneMeanwhile" : "";
 }
 
 type RequestInput = { requestId: string };
@@ -60,6 +87,7 @@ export function deletionUnanswered(error: unknown) {
  */
 export async function sendUntilAnswered<Answer>(send: () => Promise<Answer>, signal?: AbortSignal): Promise<Answer | undefined> {
   let unanswered = false;
+  const tries = triesInRow();
   for (;;) {
     try {
       return await send();
@@ -69,7 +97,7 @@ export async function sendUntilAnswered<Answer>(send: () => Promise<Answer>, sig
       if (!deletionUnanswered(error)) throw error;
     }
     unanswered = true;
-    await serverMayAnswerAgain(signal, abortError);
+    await serverMayAnswerAgain(signal, abortError, tries);
   }
 }
 

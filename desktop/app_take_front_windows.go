@@ -47,9 +47,9 @@ func passFrontToRunningApp(id string) {
 const asfwAny = ^uint32(0)
 
 // letBrowserTakeFront lets the browser the app opens a page in come in front,
-// as this app may: its window stays behind for a page it hands the browser
-// (links.go), so the browser takes the front the person's leafen: link gave
-// this app, and not only its taskbar button.
+// as this app may: the browser takes the front the person's press gave this
+// app ("웹으로 열기", a page asked for in a new tab), and not only its
+// taskbar button.
 func letBrowserTakeFront() {
 	procAllowSetForegroundWindow.Call(uintptr(asfwAny))
 }

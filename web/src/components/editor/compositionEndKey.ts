@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { appleTouchDevice } from "@/lib/iosViewport";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
@@ -46,6 +46,8 @@ export const CompositionEndKey = Extension.create({
     // Where the marked words stood when WebKit set out to put the chosen
     // ones in (commitInPlace), and the place its deletion left the caret.
     let marked: Marked | null = null;
+    // The chosen words put in as the composition ends (settleLine).
+    let chosen = "";
     return [new Plugin({
       props: {
         handleDOMEvents: {
@@ -57,6 +59,11 @@ export const CompositionEndKey = Extension.create({
           beforeinput: (view, event) => {
             if (event.inputType === "deleteCompositionText") marked = markedWords(view, event);
             else if (event.inputType === "insertFromComposition" && marked) {
+              if (drawnAgain(view, marked) && event.cancelable) {
+                event.preventDefault();
+                chosen = event.data ?? "";
+                return true;
+              }
               const words = marked;
               marked = null;
               return commitInPlace(view, event, words);
@@ -67,8 +74,12 @@ export const CompositionEndKey = Extension.create({
             if ((event as InputEvent).inputType === "deleteCompositionText" && marked) marked.left = caretOf(view);
             return false;
           },
-          compositionend: () => {
+          compositionend: (view) => {
+            const words = marked, put = chosen;
             marked = null;
+            chosen = "";
+            // Taken out and none put in by WebKit, once ProseMirror has ended the composition too.
+            if (words) queueMicrotask(() => settleLine(view, words, put));
             return false;
           },
         },
@@ -78,7 +89,7 @@ export const CompositionEndKey = Extension.create({
 });
 
 type Caret = { node: globalThis.Node; offset: number } | null;
-type Marked = { text: Text; from: number; to: number; words: string; left: Caret };
+type Marked = { text: Text; length: number; from: number; to: number; words: string; left: Caret; /** Where they stand in the document, -1 where that isn't told. */ at: number };
 
 function caretOf(view: EditorView): Caret {
   const selection = view.dom.ownerDocument.getSelection();
@@ -90,7 +101,16 @@ function markedWords(view: EditorView, event: InputEvent): Marked | null {
   const range = event.getTargetRanges()[0];
   const text = range?.startContainer;
   if (!range || !(text instanceof Text) || range.endContainer !== text || !view.dom.contains(text)) return null;
-  return { text, from: range.startOffset, to: range.endOffset, words: text.data.slice(range.startOffset, range.endOffset), left: null };
+  return { text, length: text.length, from: range.startOffset, to: range.endOffset, words: text.data.slice(range.startOffset, range.endOffset), left: null,
+    at: placeOf(view, text, range.startOffset) };
+}
+
+function placeOf(view: EditorView, text: Text, offset: number): number {
+  try {
+    return view.posAtDOM(text, offset);
+  } catch {
+    return -1;
+  }
 }
 
 /**
@@ -103,25 +123,71 @@ function markedWords(view: EditorView, event: InputEvent): Marked | null {
  * line of their own on top of the editor's own, and what was typed next went
  * after the editor's (a new page's first line, recorded 2026-11-24 in the
  * desktop app with the input method's real keys: '日本号' twice; the
- * reported '日本語歌詞' over '日本語歌詞中文'). When the chosen words would go
- * anywhere but the line of the marked ones, they go into the marked words'
- * place instead, the caret after them, and the stray break comes out.
+ * reported '日本語歌詞' over '日本語歌詞中文'). Where the editor has put the caret
+ * back in the line by then, after the words still there, the chosen ones went
+ * in behind them: an empty line's first Korean syllable read twice ("둘둘").
+ * So the chosen words go into the marked words' place, the caret after them,
+ * and the stray break comes out, wherever the marked ones are still there or
+ * the caret is anywhere but their line.
  */
 function commitInPlace(view: EditorView, event: InputEvent, words: Marked): boolean {
-  const { text, from, to, left } = words;
+  const { text, from, to } = words;
   const line = text.parentElement;
   const caret = caretOf(view);
-  if (!event.cancelable || !line || !text.isConnected || !view.dom.contains(text) || (caret && line.contains(caret.node))) return false;
+  if (!event.cancelable || !line || !text.isConnected || !view.dom.contains(text)) return false;
   // The marked words still there are replaced; taken out, the chosen ones go where they were.
-  const kept = text.data.slice(from, to) === words.words;
-  if (!kept && from > text.length) return false;
+  const kept = text.length === words.length && text.data.slice(from, to) === words.words;
+  if (!kept && (from > text.length || (caret && line.contains(caret.node)))) return false;
   event.preventDefault();
   const chosen = event.data ?? "";
   if (!kept) text.insertData(from, chosen);
   else if (words.words !== chosen) text.replaceData(from, to - from, chosen);
-  const stray = left && !line.contains(left.node) ? left.node.childNodes[left.offset] : null;
-  // WebKit's own break, not one of the editor's lines (those carry its view).
-  if (stray instanceof HTMLBRElement && view.dom.contains(stray) && !("pmViewDesc" in stray && stray.pmViewDesc)) stray.remove();
+  if (words.left && !line.contains(words.left.node)) takeOutBreak(view, words.left.node.childNodes[words.left.offset]);
+  takeOutBreaksBefore(view, line);
   view.dom.ownerDocument.getSelection()?.collapse(text, Math.min(text.length, from + chosen.length));
   return true;
+}
+
+/** Whether the document has the marked words where they stood. */
+function inDocument(view: EditorView, { words, at }: Marked): boolean {
+  return words !== "" && at >= 0 && at + words.length <= view.state.doc.content.size && view.state.doc.textBetween(at, at + words.length) === words;
+}
+
+/** Whether the editor drew the marked words' line again as WebKit took them out of it (settleLine). */
+function drawnAgain(view: EditorView, words: Marked): boolean {
+  return !view.dom.contains(words.text) && inDocument(view, words);
+}
+
+/**
+ * A line that held only the marked words, whose block WebKit moved as it
+ * took them out: the editor drew it again as its document has it, the words
+ * in it and the browser's caret on the line after. The chosen words would go
+ * in there, and a syllable erased to nothing as it was composed (Backspace
+ * on its last letter) would keep that letter. The document takes the chosen
+ * words, none for an erased one, in the marked ones' place, the caret after
+ * them.
+ */
+function settleLine(view: EditorView, words: Marked, chosen: string) {
+  if (view.isDestroyed || !inDocument(view, words)) return;
+  const { at } = words, to = at + words.words.length;
+  const change = view.state.tr;
+  if (chosen !== words.words) {
+    if (chosen) change.insertText(chosen, at, to);
+    else change.delete(at, to);
+  }
+  view.dispatch(change.setSelection(TextSelection.near(change.doc.resolve(at + chosen.length), -1)));
+  const caret = view.domAtPos(at + chosen.length);
+  takeOutBreaksBefore(view, caret.node);
+  // The browser's caret too, which the editor would take for the person's.
+  view.dom.ownerDocument.getSelection()?.collapse(caret.node, caret.offset);
+}
+
+/** Takes out WebKit's own break, not one of the editor's lines, which carry its view. */
+function takeOutBreak(view: EditorView, node: globalThis.Node | null | undefined) {
+  if (node instanceof HTMLBRElement && view.dom.contains(node) && !("pmViewDesc" in node && node.pmViewDesc)) node.remove();
+}
+
+/** Takes out the breaks WebKit put before the block a line stands in as it moved it. */
+function takeOutBreaksBefore(view: EditorView, line: globalThis.Node) {
+  for (let box: globalThis.Node | null = line; box && box !== view.dom; box = box.parentNode) takeOutBreak(view, box.previousSibling);
 }

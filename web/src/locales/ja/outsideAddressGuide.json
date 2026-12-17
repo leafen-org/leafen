@@ -26,7 +26,7 @@
   "mock": {
     "pageTitle": "使ってみる",
     "unreachable": "このサイトにアクセスできません",
-    "chatApp": "Claude",
+    "chatApp": "AIアプリ",
     "chatAsk": "Leafenで先週の議事録を探して",
     "chatAnswer": "Leafenの「議事録」で見つかりました。"
   }

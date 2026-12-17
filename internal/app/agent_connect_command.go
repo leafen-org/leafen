@@ -243,19 +243,20 @@ func agentConnectAsk(app core.App, plan agentConnectPlan) personAsk {
 		workspaceIDs = append(workspaceIDs, workspace.ID)
 	}
 	return personAsk{Question: fmt.Sprintf(agentConnectAskQuestion.in(language), plan.Name, appOneLine(account, 80)),
-		Effect: agentConnectEffect(app, plan.OwnerID, workspaceIDs, plan.Lifetime, language), Language: language}
+		Effect: agentConnectEffect(context.Background(), app, plan.OwnerID, workspaceIDs, plan.Lifetime, language), Language: language}
 }
 
 // agentConnectEffect is what allowing an agent's connection gives, in the
 // person's language: everything they may, in all their workspaces — for one
 // who is only a guest there, the pages shared with them —, until its
 // key ends — its life from now, within its organizations' days — or they
-// disconnect it on their own screen, named in its words. Every way an agent
-// asks to connect asks with it (2026-11-23: an agent's request from another
-// computer said "Leafen's %s", its screen left out); its end is the one the
-// connection's row then shows (2026-12-02: the ask said it lasted until
-// disconnected while the key ended in a year).
-func agentConnectEffect(app core.App, ownerID string, workspaceIDs []string, lifetime, language string) string {
+// disconnect it on their own screen, named in its words; then, where the
+// messenger answers, what it does there unasked (agentConnectMessengerLine).
+// Every way an agent asks to connect asks with it (2026-11-23: an agent's
+// request from another computer said "Leafen's %s", its screen left out);
+// its end is the one the connection's row then shows (2026-12-02: the ask
+// said it lasted until disconnected while the key ended in a year).
+func agentConnectEffect(ctx context.Context, app core.App, ownerID string, workspaceIDs []string, lifetime, language string) string {
 	disconnect := mcpScreen(mcpScreenLanguage(app, ownerID), agentConnectConnectedScreen...)
 	now := time.Now()
 	ends, err := mcpTokenExpiry(app, workspaceIDs, now.UnixMilli(), lifetime)
@@ -268,11 +269,16 @@ func agentConnectEffect(app core.App, ownerID string, workspaceIDs []string, lif
 	if guestOnly, err := agentConnectGuestOnly(app, ownerID, workspaceIDs); err == nil && guestOnly {
 		does = agentConnectAskDoesGuest
 	}
-	if ends == 0 {
-		return does.in(language) + " " + fmt.Sprintf(agentConnectAskLastsAlways.in(language), disconnect)
+	lasts := fmt.Sprintf(agentConnectAskLastsAlways.in(language), disconnect)
+	if ends != 0 {
+		day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language)
+		lasts = fmt.Sprintf(agentConnectAskLasts.in(language), day, disconnect)
 	}
-	day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language)
-	return does.in(language) + " " + fmt.Sprintf(agentConnectAskLasts.in(language), day, disconnect)
+	effect := does.in(language) + " " + lasts
+	if messenger := agentConnectMessengerLine(ctx, language); messenger != "" {
+		effect += " " + messenger
+	}
+	return effect
 }
 
 // writeAgentConnectAsk tells the agent to ask its person the one question,

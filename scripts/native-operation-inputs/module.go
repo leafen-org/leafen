@@ -11,7 +11,7 @@ import (
 // routes the operation list holds beside the core's, its handlers named as
 // the core's are (nativeOperationHandler keeps a function's name without its
 // package). It reaches the core only through the names
-// internal/app/organization_kernel.go exports (leafen.LegalHoldCreateInput =
+// internal/app/organization_kernel*.go export (leafen.LegalHoldCreateInput =
 // legalHoldCreateInput), so its source is read with each such name put back
 // to the core's own, and then as the core's is (2026-11-16: its legal holds,
 // exports and policies were described by their whole contract, or as taking
@@ -19,7 +19,8 @@ import (
 
 const (
 	modulePath = "organization"
-	kernelFile = "internal/app/organization_kernel.go"
+	// kernelFilePrefix starts the name of each file of the core's names for it.
+	kernelFilePrefix = "internal/app/organization_kernel"
 	// moduleImport is the name the module gives the core.
 	moduleImport = "leafen"
 )

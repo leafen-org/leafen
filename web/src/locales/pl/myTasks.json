@@ -23,6 +23,7 @@
   "loading": "Wczytywanie zadań…",
   "failed": "Nie udało się wczytać zadań.",
   "tryAgain": "Spróbuj ponownie",
+  "viewsFailed": "Nie udało się wczytać zapisanych widoków. To domyślny widok.",
   "couldntSave": "Nie udało się zapisać.",
   "orderFull": "Ten widok nie pomieści już więcej zadań umieszczonych ręcznie, dlatego to miejsce nie zostało zapisane.",
   "couldntCreate": "Nie udało się utworzyć zadania",

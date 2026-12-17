@@ -65,7 +65,7 @@ function domReadKeepsWidgets() {
       observer.flush = () => {
         const records = observer.pendingRecords();
         records.forEach(putsDrawingBack);
-        keepsSelection(view, records.flatMap(contentMovedIn));
+        keepsSelection(view, records);
         flush.call(observer);
       };
       observer.handleDOMChange = (...change) => {
@@ -206,6 +206,13 @@ function contentMovedIn(record: MutationRecord) {
   return content && [...record.addedNodes].includes(content) ? [content] : [];
 }
 
+/** A view's own part of the page, when the browser put text in it: what the engine draws there it doesn't hear of. */
+function contentTypedIn({ type, target, addedNodes }: MutationRecord) {
+  const content = keptViewOf(target).view?.contentDOM, line = target instanceof Element ? target : target.parentElement;
+  const text = type === "characterData" || [...addedNodes].some(node => node.nodeType === globalThis.Node.TEXT_NODE);
+  return text && content?.contains(target) && (line as HTMLElement | null)?.isContentEditable ? [content] : [];
+}
+
 /**
  * A node view's component draws the engine's part of it into a frame of its
  * own once the engine has put it in the page: a block drawn anew in another
@@ -217,14 +224,24 @@ function contentMovedIn(record: MutationRecord) {
  * two lines chose only within the first (2026-11-13). The engine still has
  * the right place, so the browser's selection goes back to it before
  * anything reads it.
+ *
+ * Not once text has been put in there since: the browser's caret then stands
+ * after that text, which the engine has yet to read, and the engine's before
+ * it. What the engine has heard is read up to 20 ms on, so the text of a
+ * script, an agent's typing, dictation or an input method — no key before it
+ * to have it read — comes with the frame of the line an Enter in the title
+ * made: put back, the caret stood before the text's first letter, and the
+ * rest of it went in there ("본문A" came out "문A본", 2026-12-15).
  */
-function keepsSelection(view: EditorView, moved: readonly HTMLElement[]) {
+function keepsSelection(view: EditorView, records: readonly MutationRecord[]) {
+  const moved = records.flatMap(contentMovedIn);
   const { selection } = view.state, chosen = view.dom.ownerDocument.getSelection();
   if (!moved.length || !(selection instanceof TextSelection) || !chosen || imeComposing(view) || !view.hasFocus()) return;
   const anchor = view.domAtPos(selection.anchor), head = view.domAtPos(selection.head);
   if (!moved.some(content => content.contains(anchor.node) || content.contains(head.node))) return;
   if (chosen.anchorNode === anchor.node && chosen.anchorOffset === anchor.offset
     && chosen.focusNode === head.node && chosen.focusOffset === head.offset) return;
+  if (records.flatMap(contentTypedIn).some(content => content.contains(chosen.anchorNode) && content.contains(chosen.focusNode))) return;
   chosen.setBaseAndExtent(anchor.node, anchor.offset, head.node, head.offset);
 }
 

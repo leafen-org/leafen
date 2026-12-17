@@ -1,28 +1,40 @@
 {
   "region": "Cara menampal teks ke dalam ejen anda",
-  "scenes": [
+  "steps": [
     {
       "title": "Salin teks",
-      "caption": "Dalam Leafen, “Salin teks” menyalin teks dengan kod sekali guna untuk menyambung."
+      "caption": "“Salin teks” menyalin apa yang perlu anda beritahu kepada ejen anda. Anda tidak perlu membacanya."
     },
     {
-      "title": "Tampal ke dalam ejen",
-      "caption": "Anda tampal ke dalam ejen seperti Claude Code atau Codex dan tekan Enter."
+      "title": "Tampal ke dalam sembang",
+      "caption": "Anda tampalkannya ke dalam sembang dengan ejen AI yang berfungsi pada komputer anda, kemudian hantarkannya."
     },
     {
-      "title": "Benarkan ia dijalankan",
-      "caption": "Ejen menambah Leafen sendiri. Apabila ia bertanya sama ada mahu menjalankan arahan, pilih “Yes”."
+      "title": "Benarkan",
+      "caption": "Apabila ejen bertanya sama ada ia boleh, anda benarkan. Sesetengah aplikasi menulis “Yes” di situ."
     },
     {
       "title": "Disambungkan",
-      "caption": "Apabila Leafen memaparkan nama ejen, ia telah disambungkan."
+      "caption": "Apabila Leafen memaparkan “Disambungkan” bersama nama ejen anda, semuanya selesai."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Saya akan menyambung ke Leafen. Mula-mula, saya tukar kod sekali guna itu dengan kunci.",
-    "agentDone": "Sudah disambungkan ke Leafen. Bagaimana anda mahu bermula: pindahkan ruang kerja Notion anda ke sini, atau mulakan dengan ruang kerja kosong?",
-    "agentDoneConnected": "Telah disambungkan ke Leafen. Anda boleh menggunakannya dalam perbualan ini sekarang."
+    "agentName": "Ejen AI saya",
+    "agentGreeting": "Apa yang boleh saya bantu?",
+    "writeHint": "Tulis mesej",
+    "paste": "Tampal",
+    "pasted": "Sambungkan diri anda ke Leafen saya.",
+    "agentBegins": "Saya akan menyambung ke Leafen.",
+    "agentAsks": "Boleh saya tambah Leafen?",
+    "allow": "Benarkan",
+    "allowed": "Dibenarkan",
+    "agentConnected": "Disambungkan ke Leafen."
   },
-  "shows": "Menampal teks ke dalam ejen menyambungkannya seperti ini"
+  "shows": "Menampal teks ke dalam ejen menyambungkannya seperti ini",
+  "tried": "Telah dicuba dengan aplikasi Claude (tab Code), Claude Code dan Codex.",
+  "chatOnly": {
+    "otherWays": "Aplikasi yang hanya boleh bersembang tidak dapat menyambungkan dirinya sendiri: sambungkannya di <way>“{{ways}}”</way>.",
+    "publicAddress": "Aplikasi yang hanya boleh bersembang tidak dapat menyambungkan dirinya sendiri: ia memerlukan <way>alamat awam</way> dahulu."
+  }
 }

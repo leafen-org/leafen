@@ -29,21 +29,21 @@ func validateLinkedDatabaseName(raw map[string]json.RawMessage, content database
 		var text string
 		if !titled || json.Unmarshal(title, &text) != nil || text == "" || strings.TrimSpace(text) != text ||
 			utf8.RuneCountInString(text) > maxGraphTitleRunes {
-			return graphInputError(errorCodeGraphInvalid, "Check the linked database's name.")
+			return graphContentRefused("Check the linked database's name.", linkedDatabaseNameProblem(title, titled))
 		}
 		if formatted && !validBlockNameSpans(spans, text) {
-			return graphInputError(errorCodeGraphInvalid, "Check the linked database name's formatting.")
+			return graphContentRefused("Check the linked database name's formatting.", databaseNameSpansProblem("linkedTitleSpans", spans, "linkedTitle"))
 		}
 	}
 	if iconed || typed {
 		var glyph, kind string
 		if !iconed || !typed || json.Unmarshal(icon, &glyph) != nil || json.Unmarshal(iconType, &kind) != nil {
-			return graphInputError(errorCodeGraphInvalid, "Check the linked database's icon.")
+			return graphContentRefused("Check the linked database's icon.", linkedDatabaseIconProblem())
 		}
 		shape := graphDataSource{Icon: &glyph, IconType: &kind}
 		if normalizeGraphDataSourceIcon(&shape) != nil || *shape.Icon != glyph || *shape.IconType != kind ||
 			kind == graphDataSourceIconNone {
-			return graphInputError(errorCodeGraphInvalid, "Check the linked database's icon.")
+			return graphContentRefused("Check the linked database's icon.", linkedDatabaseIconProblem())
 		}
 	}
 	return nil
@@ -73,7 +73,7 @@ func validateDatabasePageNameSpans(raw map[string]json.RawMessage) error {
 	}
 	parsed := []graphTextSpan{}
 	if json.Unmarshal(spans, &parsed) != nil {
-		return graphInputError(errorCodeGraphInvalid, "Check the database name's formatting.")
+		return graphContentRefused("Check the database name's formatting.", databaseNameSpansProblem("pageTitleSpans", spans, "a name of no spaces at its ends"))
 	}
 	if len(parsed) == 0 {
 		return nil
@@ -82,7 +82,7 @@ func validateDatabasePageNameSpans(raw map[string]json.RawMessage) error {
 	encoded, _ := json.Marshal(spelled)
 	if _, err := normalizeGraphNameSpans(encoded, parsed); err != nil ||
 		utf8.RuneCountInString(spelled) > maxGraphTitleRunes || strings.TrimSpace(spelled) != spelled {
-		return graphInputError(errorCodeGraphInvalid, "Check the database name's formatting.")
+		return graphContentRefused("Check the database name's formatting.", databaseNameSpansProblem("pageTitleSpans", spans, "a name of no spaces at its ends"))
 	}
 	return nil
 }

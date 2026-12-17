@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"hash/maphash"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -22,8 +23,14 @@ import (
 // and the one write connection every change waits for spent most of its
 // time compiling. Each data connection keeps the statements it ran last, by
 // their text, and runs them again (the driver resets one after each use); a
-// statement whose rows are still being read, or one too long to keep, is
-// prepared afresh as before. A compiled statement with triggers is large,
+// statement whose rows are still being read is prepared afresh as before. A
+// long one — compiled, some ten times its text — is kept only from the
+// second time its connection runs it, so one written for a single run, a
+// list of thousands of values, isn't, and one past
+// sqliteLongStatementCacheMaxBytes never is (2026-12-15: the share window's
+// 38 KB read of the people to invite, run at each opening and each name
+// typed, was compiled every time — a tenth of the server's time while a page
+// was shared one by one). A compiled statement with triggers is large,
 // so the one write connection keeps the most; a read connection keeps as
 // many as a request runs (2026-10-14: with 24, a database query compiled a
 // sixth of its statements again each time).
@@ -39,7 +46,12 @@ const (
 	sqliteWriteStatementCacheSize = 256
 	sqliteReadStatementCacheSize  = 128
 	sqliteStatementCacheMaxBytes  = 16 << 10
-	dataDatabaseFile              = "data.db"
+	// A statement past sqliteStatementCacheMaxBytes, up to this, is kept from
+	// its second run on a connection, which remembers the last
+	// sqliteLongStatementsSeen of them it ran once.
+	sqliteLongStatementCacheMaxBytes = 64 << 10
+	sqliteLongStatementsSeen         = 64
+	dataDatabaseFile                 = "data.db"
 )
 
 // dataDatabaseOpens counts the data database's openings by path:
@@ -140,26 +152,57 @@ type cachedStatement struct {
 }
 
 // statementCachingConn is one connection; database/sql uses a connection
-// from one goroutine at a time, so its cache needs no lock.
+// from one goroutine at a time, so its cache needs no lock. What it runs and
+// prepares goes to the SQL trace as it compiles it, when there is one
+// (sql_trace.go).
 type statementCachingConn struct {
 	inner      driver.Conn
 	size       int
 	statements map[string]*cachedStatement
 	order      *list.List // the queries, most recently run first
+	// The long statements run once and not kept, by their text's hash, the
+	// oldest first (sqliteLongStatementCacheMaxBytes).
+	longSeen  map[uint64]struct{}
+	longOrder []uint64
+}
+
+// sqliteStatementHashSeed hashes the long statements a connection ran once.
+var sqliteStatementHashSeed = maphash.MakeSeed()
+
+// keepsLong says whether a statement too long to keep at its first run is
+// kept now: it ran on this connection before, and isn't too long for that.
+func (conn *statementCachingConn) keepsLong(query string) bool {
+	if len(query) > sqliteLongStatementCacheMaxBytes {
+		return false
+	}
+	hash := maphash.String(sqliteStatementHashSeed, query)
+	if _, seen := conn.longSeen[hash]; seen {
+		return true
+	}
+	if conn.longSeen == nil {
+		conn.longSeen = map[uint64]struct{}{}
+	}
+	conn.longSeen[hash] = struct{}{}
+	conn.longOrder = append(conn.longOrder, hash)
+	if len(conn.longOrder) > sqliteLongStatementsSeen {
+		delete(conn.longSeen, conn.longOrder[0])
+		conn.longOrder = conn.longOrder[1:]
+	}
+	return false
 }
 
 // statement is the connection's compiled statement for a query, nil when it
 // is in use or isn't kept.
 func (conn *statementCachingConn) statement(ctx context.Context, query string) *cachedStatement {
-	if len(query) > sqliteStatementCacheMaxBytes {
-		return nil
-	}
 	if entry, found := conn.statements[query]; found {
 		if entry.busy {
 			return nil
 		}
 		conn.order.MoveToFront(entry.element)
 		return entry
+	}
+	if len(query) > sqliteStatementCacheMaxBytes && !conn.keepsLong(query) {
+		return nil
 	}
 	preparer, ok := conn.inner.(driver.ConnPrepareContext)
 	if !ok {
@@ -185,6 +228,7 @@ func (conn *statementCachingConn) statement(ctx context.Context, query string) *
 }
 
 func (conn *statementCachingConn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
+	sqlTraceRan(query)
 	entry := conn.statement(ctx, query)
 	if entry == nil {
 		if execer, ok := conn.inner.(driver.ExecerContext); ok {
@@ -202,6 +246,7 @@ func (conn *statementCachingConn) ExecContext(ctx context.Context, query string,
 }
 
 func (conn *statementCachingConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+	sqlTraceRan(query)
 	entry := conn.statement(ctx, query)
 	if entry == nil {
 		if queryer, ok := conn.inner.(driver.QueryerContext); ok {
@@ -223,10 +268,12 @@ func (conn *statementCachingConn) QueryContext(ctx context.Context, query string
 }
 
 func (conn *statementCachingConn) Prepare(query string) (driver.Stmt, error) {
+	sqlTraceRan(query)
 	return conn.inner.Prepare(query)
 }
 
 func (conn *statementCachingConn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
+	sqlTraceRan(query)
 	if preparer, ok := conn.inner.(driver.ConnPrepareContext); ok {
 		return preparer.PrepareContext(ctx, query)
 	}

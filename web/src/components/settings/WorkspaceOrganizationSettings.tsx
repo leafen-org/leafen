@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { api } from "@/api";
+import { readOrganizationSettingsMembers } from "@/organizationSettingsApi";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import type { Session } from "@/types";
 
 import { organizationModule, type OrganizationSettingsMutate } from "@/lib/organizationModule";
-import type { OrganizationSettingsSnapshot } from "@/organizationWire.generated";
+import { organizationBounds, type OrganizationAdminRole, type OrganizationSettingsSnapshot } from "@/organizationWire.generated";
 import { OrganizationNameField } from "./OrganizationNameField";
 import { WorkspaceOrganizationAudit } from "./WorkspaceOrganizationAudit";
 import { WorkspaceOrganizationGroups } from "./WorkspaceOrganizationGroups";
@@ -21,7 +23,7 @@ import tabStyles from "./WorkspaceAnalytics.module.css";
 const TABS = ["general", "workspaces", "apps"] as const;
 type OrganizationTab = typeof TABS[number];
 
-/** The tab a link's part opens at: its workspaces, its apps, else the rest. */
+/** The tab a link's part opens at: its workspaces, its page plugins, else the rest. */
 function tabOfPart(part: string | undefined): OrganizationTab {
   return part === "workspaces" || part === "apps" ? part : "general";
 }
@@ -29,6 +31,7 @@ function tabOfPart(part: string | undefined): OrganizationTab {
 export function WorkspaceOrganizationSettings({
   session,
   snapshot,
+  snapshotRead,
   userId,
   workspaceId,
   workspaceOwner = false,
@@ -36,9 +39,13 @@ export function WorkspaceOrganizationSettings({
   mutate,
   part,
   appRow,
+  serverAdministrator = false,
+  onNavigate,
 }: {
   session: Session;
   snapshot: OrganizationSettingsSnapshot;
+  /** Another value each time the settings were read again. */
+  snapshotRead: number;
   userId: string;
   /** The workspace the settings window is of, whose audit lines its owner reads without the audit role. */
   workspaceId: string;
@@ -47,15 +54,31 @@ export function WorkspaceOrganizationSettings({
   mutate: OrganizationSettingsMutate;
   /** The part a link opens at: "workspaces" or "apps" choose their tab. */
   part?: string;
-  /** The app whose row Apps opens at. */
+  /** The page plugin whose row its page plugins open at. */
   appRow?: string;
+  /** The person administers the server, whose page plugins they install. */
+  serverAdministrator?: boolean;
+  /** Goes to another of the app's addresses, closing the settings window. */
+  onNavigate?: (path: string) => void;
 }) {
-  const { t } = useTranslation("workspaceSettingsDialog");
+  const { t, i18n } = useTranslation("workspaceSettingsDialog");
   const titleId = useId();
   const { organization } = snapshot;
+  // The settings carry the members' first window: all of them unless it says where more start.
+  const membersWhole = snapshot.membersNextCursor === null;
+  // Whom an admin role can go to is the server's to say: the first few who answer the words may all be guests.
+  const findMembers = useCallback((role: OrganizationAdminRole, words: string, limit: number, exclude: readonly string[], signal: AbortSignal) =>
+    readOrganizationSettingsMembers(session, organization.organizationId,
+      { sort: "user", descending: false, query: words, locale: i18n.language, limit, adminRole: role, exclude }, signal).then((page) => page.members),
+  [i18n.language, organization.organizationId, session]);
+  const findPeople = useCallback((words: string, signal: AbortSignal) => api.searchOrganizationPeople(session,
+    { organizationId: organization.organizationId, query: words, limit: organizationBounds.peopleMaxResults, peopleOnly: true }, { signal })
+    .then((result) => ({ more: result.people.length >= organizationBounds.peopleMaxResults, people: result.people.flatMap((person) => person.userId
+      ? [{ userId: person.userId, displayName: person.displayName || person.email || person.userId }] : []) })),
+  [organization.organizationId, session]);
   // Admin roles are the organization module's to give.
   const AdminRoles = organizationModule()?.AdminRoles;
-  // Its owner and admins also see its workspaces and the apps it uses, each a tab of its own beside the rest.
+  // Its owner and admins also see its workspaces and the page plugins it uses, each a tab of its own beside the rest.
   const administers = organization.role === "owner" || organization.adminRoles.length > 0;
   const [tab, setTab] = useState<OrganizationTab>(() => tabOfPart(part));
   useEffect(() => { if (part) setTab(tabOfPart(part)); }, [part]);
@@ -80,7 +103,8 @@ export function WorkspaceOrganizationSettings({
     return (
       <>{tabs}<div data-settings-part="apps">
         <OrganizationApps session={session} organizationId={organization.organizationId}
-          organizationName={organization.name || t("organizationFallback")} appRow={appRow} />
+          organizationName={organization.name || t("organizationFallback")} appRow={appRow} serverAdministrator={serverAdministrator}
+          onNavigate={onNavigate} />
       </div></>
     );
   }
@@ -101,15 +125,22 @@ export function WorkspaceOrganizationSettings({
       {organization.capabilities.canManagePeople ? (
         <>
           <WorkspaceOrganizationMembers
+            session={session}
             organizationId={organization.organizationId}
             members={snapshot.members}
+            membersNext={snapshot.membersNextCursor}
+            readAt={snapshotRead}
             userId={userId}
             disabled={mutating}
             mutate={mutate}
           />
           <WorkspaceOrganizationGroups
+            session={session}
+            organizationId={organization.organizationId}
+            revision={organization.revision}
             groups={snapshot.groups}
             members={snapshot.members}
+            membersWhole={membersWhole}
             userId={userId}
             canManage={organization.capabilities.canManagePeople}
             disabled={mutating}
@@ -120,13 +151,17 @@ export function WorkspaceOrganizationSettings({
       {AdminRoles && organization.capabilities.canManageRoles ? (
         <AdminRoles
           members={snapshot.members}
+          membersWhole={membersWhole}
+          holders={snapshot.adminRoleMembers}
+          findMembers={findMembers}
           userId={userId}
           disabled={mutating}
           mutate={mutate}
         />
       ) : null}
       <WorkspaceOrganizationRetention organization={organization} disabled={mutating} mutate={mutate} />
-      {organization.capabilities.canViewAuditLog ? <WorkspaceOrganizationAudit organizationId={organization.organizationId} members={snapshot.members} />
+      {organization.capabilities.canViewAuditLog ? <WorkspaceOrganizationAudit organizationId={organization.organizationId} members={snapshot.members}
+        membersWhole={membersWhole && organization.capabilities.canManagePeople} findPeople={findPeople} />
         : workspaceOwner ? <WorkspaceOrganizationAudit organizationId={organization.organizationId} workspaceId={workspaceId} /> : null}
     </>
   );

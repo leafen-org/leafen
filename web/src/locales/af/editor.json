@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Kon nie databasis skep nie",
   "pasteRefused": "Hierdie knipbordinhoud is te groot, te diep genest of nie ondersteun nie. Niks is geplak nie. Kopieer 'n kleiner gedeelte en probeer weer.",
+  "pasteTooLarge": "Niks is geplak nie: een plak kan tot {{lines}} reëls wees. Plak dit in dele, of voer dit as ’n lêer in.",
+  "pasteLimits": "Sien perke",
   "starter": {
     "getStarted": "Begin",
     "region": "Bladsybegin",

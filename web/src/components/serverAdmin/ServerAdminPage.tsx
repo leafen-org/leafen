@@ -32,6 +32,7 @@ import { serverAdminHref, serverAdminPlaceAt, serverAdminSections, serverAdminWa
 import { useServerSettingsFollow } from "./useServerSettingsFollow";
 import { useServerAdminStart } from "./useServerAdminStart";
 import { ServerMovedWorkspaces } from "./ServerMovedWorkspaces";
+import { appsTabNamed } from "@/components/admin/AdministratorAppsTabs";
 import styles from "./ServerAdminPage.module.css";
 
 // Stands in while no workspace of the person's is known: its settings are read only for one.
@@ -67,23 +68,26 @@ export function ServerAdminPage({ session }: { session: Session }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The person's workspace this page was come to from, the one this browser
-  // remembers them in, else their first they are a member of.
-  // Undefined while that is read.
+  // remembers them in, else their first they are a member of; null for none.
+  // Undefined while that is read, and when the read failed, which is no
+  // answer (`workspaceFailure`, read again by `workspaceReads`).
   const [workspace, setWorkspace] = useState<Workspace | null | undefined>(undefined);
+  const [workspaceFailure, setWorkspaceFailure] = useState<unknown>(null);
+  const [workspaceReads, setWorkspaceReads] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     void api.bootstrap(session, null, controller.signal, { pageLimit: 1 }).then((answer) => {
       const remembered = rememberedWorkspace(session.user.id);
       const members = answer.workspaces.filter((candidate) => !candidate.guest);
+      setWorkspaceFailure(null);
       setWorkspace(members.find((candidate) => candidate.id === remembered) ?? members[0] ?? null);
-    }, () => setWorkspace(null));
+    }, (cause: unknown) => { if (!controller.signal.aborted) setWorkspaceFailure(cause ?? new Error("The workspaces weren't read.")); });
     return () => controller.abort();
-  }, [session]);
+  }, [session, workspaceReads]);
   useServerSettingsFollow(session, workspace?.id ?? null);
   const { ManagedUsers, ServerSSO, serverSignInReach } = organizationModule() ?? {};
   // What the page reads before it knows its sections — the app platform
-  // (a certified build has none, and a phone's own server or the App Store
-  // edition says why there) and one's SSO connections — and what a failed or
+  // (a certified build has none, and the App Store edition says why there) and one's SSO connections — and what a failed or
   // unanswered read says (useServerAdminStart.ts).
   const start = useServerAdminStart(session, administrator, serverSignInReach);
   const { appPlatform, ssoAdministrator, ready } = start;
@@ -173,7 +177,8 @@ export function ServerAdminPage({ session }: { session: Session }) {
     return (
       <div className={styles.page} data-server-admin="moved" data-phone={phone ? "true" : undefined}>
         <nav className={styles.nav}>{back}</nav>
-        <main className={windowStyles.panel}><ServerMovedWorkspaces session={session} workspace={workspace} /></main>
+        <main className={windowStyles.panel}><ServerMovedWorkspaces session={session} workspace={workspace} failure={workspaceFailure}
+          onReadAgain={() => setWorkspaceReads((count) => count + 1)} /></main>
       </div>
     );
   }
@@ -230,6 +235,8 @@ export function ServerAdminPage({ session }: { session: Session }) {
                     onSettingsChange={administrator.setSettings}
                     appInstall={section === "server-apps" ? place.appInstall : undefined}
                     appRow={section === "server-apps" ? place.appRow : undefined}
+                    appTab={section === "server-apps" ? appsTabNamed(place.part) : undefined}
+                    heldMove={place.heldMove}
                     onSelectSection={(next) => open(`server-${next}` as ServerAdminSection)}
                     onOpenOrganizationAudit={organizationAudit}
                     managed={ManagedUsers ? (

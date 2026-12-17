@@ -11,7 +11,7 @@ import (
 // requeueSearchArabicLetterForms is migration 875's content: the index's
 // entries made before search folded the Arabic letters written alike and the
 // Hebrew and Arabic marks the Diacritic property leaves out
-// (foldSearchLetters in workspace_search_language.go) are made again — a
+// (FoldLetters in internal/searchengine/fold.go) are made again — a
 // page whose title or body holds Arabic or Hebrew letters, and a long page,
 // whose body stands in its chunks alone — so "اسعار" finds "أسعار" there.
 // A chunk whose folded text changed is written again with its page.

@@ -184,7 +184,8 @@ func settleDatabaseAutomationDeliveries(
 			case databaseAutomationPausedReasonEmailOff:
 				reason = databaseAutomationPausedReasonEmailOff
 			}
-			if _, err := pauseDatabaseAutomationDefinition(txApp, candidate, reason); err != nil {
+			if _, err := pauseDatabaseAutomationDefinition(txApp, candidate, reason,
+				databaseAutomationDeliveryPausedDetail(txApp, delivery, errorCode)); err != nil {
 				return err
 			}
 		}

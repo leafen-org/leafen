@@ -1,0 +1,42 @@
+/* Its people's faces, overlapping, and the window naming them (Slack's: 24px
+   faces a 4px step apart; a 520px window, rows of 36px faces lit edge to edge). */
+.m-huddle-people-faces {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: 6px;
+}
+.m-huddle-people-faces:hover {
+  background: var(--m-hover-faint);
+}
+.m-huddle-people-faces > * {
+  box-shadow: 0 0 0 2px var(--m-view);
+}
+.m-huddle-people-faces > * + * {
+  margin-inline-start: -4px;
+}
+.m-modal.m-huddle-people {
+  padding: 20px 28px 24px;
+}
+.m-modal.m-huddle-people h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 23px;
+}
+.m-huddle-people .m-dialog-head {
+  align-items: flex-start;
+  padding-bottom: 20px;
+}
+.m-huddle-people .m-dialog-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 16px;
+}
+.m-huddle-people-list {
+  margin-inline: -28px;
+}
+.m-huddle-people-list > .m-member-row {
+  padding-inline: 24px;
+}
+.m-huddle-people-list > .m-member-row:hover {
+  background: var(--m-hover-faint);
+}

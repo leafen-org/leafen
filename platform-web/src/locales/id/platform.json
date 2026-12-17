@@ -1,0 +1,77 @@
+{
+  "main": {
+    "back": "Layanan",
+    "failed": "Aplikasi ini tidak dapat dibuka.",
+    "opening": "Membuka...",
+    "again": "Coba lagi",
+    "unreachable": "Leafen tidak merespons.",
+    "app_not_found": "Tidak ada aplikasi yang terinstal di alamat ini.",
+    "not_given": "Aplikasi ini tidak terbuka untuk akun Anda. Administrator server yang memilih siapa yang boleh menggunakannya.",
+    "place_not_found": "Versi aplikasi ini tidak menampilkan apa pun di sini.",
+    "log_in": "Masuk untuk melihat aplikasi ini.",
+    "app_paused": "Aplikasi ini dijeda. Administrator server dapat mengaktifkannya kembali."
+  },
+  "allow": {
+    "title": "{app} meminta untuk menggunakan ini atas nama Anda",
+    "held": "Yang dilakukan {app} atas nama Anda",
+    "note": "Aplikasi ini hanya melihat apa yang dapat Anda lihat, dan apa pun yang diubahnya tercatat atas nama Anda. Aplikasi ini tidak dapat mengakses login Anda, kunci Anda, atau administrasi server ini maupun organisasi Anda.",
+    "back": "Anda dapat mencabutnya kapan saja, dari bagian atas aplikasi.",
+    "allow": "Izinkan dan buka",
+    "without": "Buka tanpa mengizinkan",
+    "allowOnly": "Izinkan",
+    "end": "Cabut",
+    "close": "Tutup",
+    "ended": "Saat ini tidak diizinkan. Permintaan aplikasi atas nama Anda ditolak.",
+    "unreviewed": "Leafen belum meninjau aplikasi ini: administrator Anda menginstalnya dari luar daftar aplikasi Leafen.",
+    "button": "Yang boleh dilakukannya",
+    "notices": "Beri tahu saya",
+    "schedules": "Pada waktu yang ditentukan, atas nama Anda",
+    "unreachable": "Leafen tidak merespons.",
+    "refusals.uses_changed": "Aplikasi berubah sejak halaman ini dibuka. Muat ulang halaman.",
+    "failed": "Tidak berhasil. Coba lagi."
+  },
+  "asks": {
+    "title": "{app} meminta untuk melakukan ini atas nama Anda",
+    "final": "Tindakan ini tidak dapat dibatalkan.",
+    "once": "Jika diizinkan, tindakan ini dilakukan satu kali.",
+    "sent": "Nilai lain yang dikirim",
+    "allow": "Izinkan",
+    "decline": "Tolak",
+    "close": "Tutup",
+    "changed": "Apa yang akan dilakukannya berubah saat ini masih terbuka. Baca lagi.",
+    "gone": "Permintaan ini sudah tidak menunggu lagi.",
+    "failed": "Tidak dapat dilakukan.",
+    "unreachable": "Leafen tidak menjawab. Periksa apakah sudah dilakukan sebelum mencoba lagi."
+  },
+  "seat": {
+    "notAllowed": "Anda belum mengizinkan {app} bekerja sebagai Anda, jadi sebagian mungkin tidak muncul.",
+    "allow": "Izinkan di aplikasi",
+    "waits": "{app} menunggu jawaban Anda.",
+    "answer": "Jawab di aplikasi"
+  },
+  "uses": {
+    "read": "membaca",
+    "change": "membaca dan mengubah",
+    "gone": "tidak ada di server ini",
+    "fresh": "baru",
+    "services.pages": "Halaman",
+    "services.messenger": "Messenger",
+    "services.drive": "Drive",
+    "services.office": "Office"
+  },
+  "credential": {
+    "title": "{app} meminta {name} Anda",
+    "lead": "Leafen menyimpannya dalam bentuk terenkripsi dan hanya memasukkannya di tempat {app} terhubung dengannya. Aplikasi tidak pernah melihatnya.",
+    "save": "Simpan",
+    "cancel": "Batalkan",
+    "remove": "Hapus yang saya berikan",
+    "off": "Administrator server belum mengizinkan orang memberikan kredensialnya kepada aplikasi ini.",
+    "invalid": "Isi semua kolom, masing-masing dalam satu baris.",
+    "failed": "Tidak dapat disimpan.",
+    "unreachable": "Leafen tidak merespons.Coba lagi."
+  },
+  "guest": {
+    "gone": "Tautan ini sudah kedaluwarsa atau dicabut. Mintalah tautan baru kepada orang yang memberikannya kepada Anda.",
+    "unreachable": "Leafen tidak merespons. Coba lagi sebentar lagi."
+  }
+}

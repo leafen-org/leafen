@@ -26,6 +26,58 @@
   line-height: 1.45;
 }
 
+.note[data-tone="error"] {
+  color: var(--danger);
+}
+
+/* The vaults in the person's drive above the screen of the card that moves
+   them (DriveVaultChoices): one choice each, the one handed marked blue. */
+.vaults {
+  display: grid;
+  gap: 6px;
+}
+
+.vaultsLabel {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Every vault is a choice; past four rows they scroll here, the app's screen
+   staying in sight below, the next row's top showing that more follow. */
+.vaultChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-block-size: 148px;
+  overflow-y: auto;
+}
+
+.vaultChoice {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  background: var(--bg-default);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vaultChoice:hover,
+.vaultChoice:focus-visible {
+  background: var(--bg-hover);
+}
+
+.vaultChoice[aria-pressed="true"] {
+  border-color: var(--c-accent-blue);
+  box-shadow: 0 0 0 1px var(--c-accent-blue) inset;
+}
+
 .body iframe {
   width: 100%;
   border: 1px solid var(--border-default);

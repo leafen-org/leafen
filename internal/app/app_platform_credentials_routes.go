@@ -9,17 +9,16 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerAppCredentialRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appPlatformCredentialsListPath, listAppCredentialsRoute)
-	event.Router.PUT(apiRoot+appPlatformCredentialSetPath, setAppCredentialRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformCredentialSetPath, setAppCredentialRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.DELETE(apiRoot+appPlatformCredentialDeletePath, deleteAppCredentialRoute)
 	event.Router.GET(apiRoot+appPlatformPersonCredentialsPath, listPersonAppCredentialsRoute)
 	event.Router.GET(apiRoot+appPlatformCredentialsAdminPath, adminAppCredentialsRoute)
-	event.Router.PUT(apiRoot+appPlatformCredentialsPolicyPath, setAppCredentialsPolicyRoute).Bind(apis.BodyLimit(appPlatformInputMaxBytes))
+	event.Router.PUT(apiRoot+appPlatformCredentialsPolicyPath, setAppCredentialsPolicyRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.DELETE(apiRoot+appPlatformCredentialsRevokePath, revokeAppCredentialsRoute)
 }
 

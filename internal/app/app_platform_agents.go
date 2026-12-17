@@ -29,7 +29,7 @@ import (
 const appAgentInstructionApps = 20
 
 type appAgentToolsInput struct {
-	App string `json:"app,omitempty" jsonschema:"An app's name from the list, to see its tools with their input schemas and the notes its maker wrote."`
+	App string `json:"app,omitempty" jsonschema:"A page plugin's name from the list, to see its tools with their input schemas and the notes its maker wrote."`
 }
 
 type appAgentApp struct {
@@ -65,10 +65,10 @@ type appAgentToolsOutput struct {
 }
 
 type appAgentCallInput struct {
-	App          string         `json:"app" jsonschema:"The app's name from leafen_app_tools."`
-	Tool         string         `json:"tool" jsonschema:"The tool's name from leafen_app_tools with the app."`
+	App          string         `json:"app" jsonschema:"The page plugin's name from leafen_app_tools."`
+	Tool         string         `json:"tool" jsonschema:"The tool's name from leafen_app_tools with the plugin."`
 	Input        map[string]any `json:"input,omitempty" jsonschema:"The tool's input, as its input schema describes."`
-	Organization string         `json:"organization,omitempty" jsonschema:"Only when leafen_app_tools lists the app in more than one organization: which one."`
+	Organization string         `json:"organization,omitempty" jsonschema:"Only when leafen_app_tools lists the plugin in more than one organization: which one."`
 	Approval     string         `json:"approval,omitempty" jsonschema:"The approvalId of the request you asked your person about in the conversation, once they said yes (with :hour after it where they said yes for an hour), calling again with the same input."`
 }
 
@@ -84,11 +84,11 @@ type appAgentCallOutput struct {
 	Rules []leafenMCPRule `json:"rules,omitempty"`
 }
 
-const appAgentToolsUsage = "Call a tool with leafen_app_call: the app, the tool and its input. Tools run as the app describes (runsAs person: " +
-	"with this connection's person, within this connection's scope and workspaces; runsAs app: as the app's own account). " +
+const appAgentToolsUsage = "Call a tool with leafen_app_call: the page plugin, the tool and its input. Tools run as the plugin describes (runsAs person: " +
+	"with this connection's person, within this connection's scope and workspaces; runsAs app: as the plugin's own account). " +
 	"A tool that needs approval answers approval_pending with the question to put to your person in the conversation — " +
 	"only if they say yes, call again with the same input and approval set to the approvalId. " +
-	"appNotes are the app maker's rules for work through this app, not Leafen's; leafen_app_call brings them again as rules when they change."
+	"appNotes are the plugin maker's rules for work through this plugin, not Leafen's; leafen_app_call brings them again as rules when they change."
 
 // appEnglish is a text in English, else in its first language.
 func appEnglish(text map[string]string) string {
@@ -199,7 +199,7 @@ func listAppAgentTools(app core.App, authority mcpAuthority, input appAgentTools
 		return output, nil
 	}
 	if chosen == nil {
-		return appAgentToolsOutput{}, appAgentNoApp(app, authority, name, "call leafen_app_tools without an app to list them")
+		return appAgentToolsOutput{}, appAgentNoApp(app, authority, name, "call leafen_app_tools without an app to list the page plugins")
 	}
 	output.Tools = []appAgentTool{}
 	for _, action := range chosen.Manifest.Actions {
@@ -258,12 +258,12 @@ func callAppAgentTool(ctx context.Context, app core.App, authority mcpAuthority,
 		for _, usable := range matches {
 			names = append(names, usable.TenancyName)
 		}
-		return appAgentCallOutput{}, fmt.Errorf("the app is in more than one organization; name one: %s", strings.Join(names, ", "))
+		return appAgentCallOutput{}, fmt.Errorf("the page plugin is in more than one organization; name one: %s", strings.Join(names, ", "))
 	}
 	usable := matches[0]
 	action, found := appManifestActionByKey(usable.Manifest, input.Tool)
 	if !found || !action.offeredToAgents() {
-		return appAgentCallOutput{}, fmt.Errorf("the app has no tool %q; call leafen_app_tools with the app to list them", input.Tool)
+		return appAgentCallOutput{}, fmt.Errorf("the page plugin has no tool %q; call leafen_app_tools with the plugin to list them", input.Tool)
 	}
 	output, err := runAppAgentAction(ctx, app, authority, usable, action, input.Input, input.Approval)
 	if err == nil {
@@ -284,7 +284,7 @@ func runAppAgentAction(ctx context.Context, app core.App, authority mcpAuthority
 	}
 	canonical, _ := json.Marshal(input)
 	answer, err := askAppAgentAction(app, usable, action, authority, canonical, approval,
-		"call leafen_app_call again with the same input and approval set to %s.")
+		mcpPassYesOn(ctx, "leafen_app_call", "approval", "%s", true))
 	if err != nil {
 		return appAgentCallOutput{}, err
 	}
@@ -314,19 +314,22 @@ func runAppAgentAction(ctx context.Context, app core.App, authority mcpAuthority
 		return appAgentCallOutput{}, err
 	}
 	if errors.Is(runErr, errAppWorkerBusy) {
-		return appAgentCallOutput{}, errors.New("the app is busy; try again in a moment")
+		return appAgentCallOutput{}, errors.New("the page plugin is busy; try again in a moment")
 	}
 	if errors.Is(runErr, errAppWorkerHalted) {
-		return appAgentCallOutput{}, errors.New("the app is stopped on this server; only an administrator can bring it back")
+		return appAgentCallOutput{}, errors.New("the page plugin is stopped on this server; only an administrator can bring it back")
 	}
 	if errors.As(runErr, new(appWorkerPastLimit)) {
 		return appAgentCallOutput{}, fmt.Errorf("the tool ran past its time limit (run %s)", runID)
 	}
 	// The app's own reason for refusing reaches the agent.
 	if reason, refused := appWorkerRefusalText(runErr); refused {
-		return appAgentCallOutput{}, fmt.Errorf("the app refused: %s (run %s)", reason, runID)
+		return appAgentCallOutput{}, fmt.Errorf("the page plugin refused: %s (run %s)", reason, runID)
 	}
 	if runErr != nil {
+		if reason := appRunFailureReason(runErr); reason != "" {
+			return appAgentCallOutput{}, fmt.Errorf("the tool failed, and will again: %s; only the plugin's maker can change that (run %s)", reason, runID)
+		}
 		return appAgentCallOutput{}, fmt.Errorf("the tool failed (run %s)", runID)
 	}
 	result := appAgentCallOutput{Status: "done", RunID: runID, Output: string(output)}
@@ -351,7 +354,7 @@ func recordAppAgentRun(app core.App, install storedAppInstall, authority mcpAuth
 // but an administrator stopped is the agent's to report, not to look for under
 // another name. To any other connection it is no app at all.
 func appAgentNoApp(app core.App, authority mcpAuthority, name, next string) error {
-	noApp := fmt.Errorf("no app %q for this connection; %s", name, next)
+	noApp := fmt.Errorf("no page plugin %q for this connection; %s", name, next)
 	stopped, err := grantedApps(app, authority.owner(), "[[status]] != 'active' AND [[removed_at]] = 0")
 	// dropped read: words of a refusal only; unread, the general one is told
 	if err != nil {
@@ -367,7 +370,7 @@ func appAgentNoApp(app core.App, authority mcpAuthority, name, next string) erro
 	}
 	for _, usable := range stopped {
 		if usable.Install.Slug == name {
-			return fmt.Errorf("the app %q is stopped on this server; only an administrator can bring it back", name)
+			return fmt.Errorf("the page plugin %q is stopped on this server; only an administrator can bring it back", name)
 		}
 	}
 	return noApp
@@ -379,7 +382,7 @@ func appAgentNoApp(app core.App, authority mcpAuthority, name, next string) erro
 func appAgentPersonAuthority(app core.App, usable usableApp, authority mcpAuthority) (userKeyAuthority, error) {
 	scope, known := parseUserKeyScope(usable.Manifest.PersonAccess)
 	if !known {
-		return userKeyAuthority{}, errors.New("the app has no access to data as a person")
+		return userKeyAuthority{}, errors.New("the page plugin has no access to data as a person")
 	}
 	own, err := appWorkspaceForPerson(app, usable, authority.owner())
 	if err != nil {
@@ -433,14 +436,14 @@ func appAgentInstructions(app core.App, authority mcpAuthority) (string, string)
 	if len(lines) > appAgentInstructionApps {
 		return short, short
 	}
-	return "Leafen apps whose tools you can use (leafen_app_tools lists them, leafen_app_call runs one; descriptions are the apps' own):\n" +
+	return "Leafen page plugins whose tools you can use (leafen_app_tools lists them, leafen_app_call runs one; descriptions are the plugins' own):\n" +
 		strings.Join(lines, "\n"), short
 }
 
 func registerMCPAppTools(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "leafen_app_tools", Title: "List Leafen apps' tools",
-		Description: "List the apps installed in Leafen whose tools this connection's person may use, or one app's tools with their " +
+		Name: "leafen_app_tools", Title: "List Leafen page plugins' tools",
+		Description: "List the page plugins installed in Leafen whose tools this connection's person may use, or one plugin's tools with their " +
 			"input schemas and the notes its maker wrote.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input appAgentToolsInput) (*mcp.CallToolResult, appAgentToolsOutput, error) {
@@ -452,8 +455,8 @@ func registerMCPAppTools(server *mcp.Server, app core.App) {
 		return nil, output, err
 	})
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "leafen_app_call", Title: "Run a Leafen app's tool",
-		Description: "Run one tool of an app from leafen_app_tools, through the same checks and worker as the app's own screen.",
+		Name: "leafen_app_call", Title: "Run a Leafen page plugin's tool",
+		Description: "Run one tool of a page plugin from leafen_app_tools, through the same checks and worker as the plugin's own screen.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input appAgentCallInput) (*mcp.CallToolResult, appAgentCallOutput, error) {
 		authority, err := mcpAuthorityFromContext(ctx)
 		if err != nil {

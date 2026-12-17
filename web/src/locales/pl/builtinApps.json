@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Dokumenty Hangul",
-    "description": "Otwiera dokumenty Hangul (HWP i HWPX) na stronach, aby czytać je i edytować bez Hancom Office, zapisując je w ich własnym formacie.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Dokumenty Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Dokument Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Narzędzia importu",
     "description": "Przenosi przestrzenie i notatki z innych narzędzi do Leafen za pomocą planu i raportu migracji: Confluence, Evernote, Logseq, SiYuan, skarbce Obsidian i eksporty Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "Token API"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Dokumenty Hangul",
+    "description": "Otwiera dokumenty Hangul (HWP i HWPX) na stronach, aby czytać je i edytować bez Hancom Office, zapisując je w ich własnym formacie.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Dokumenty Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Dokument Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Co czeka na mnie",
-        "description": "Wnioski oczekujące na Twoją decyzję."
+        "description": "Prośby oczekujące na decyzję użytkownika, po 50 naraz: podaj nextCursor jako cursor, aby pobrać następne."
       },
       "overview": {
         "name": "Przegląd"
+      },
+      "more": {
+        "name": "Więcej"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Poczta",
-    "description": "Twoja skrzynka na serwerze poczty organizacji lub w Gmailu: skrzynka odbiorcza, każda wiadomość i poczta wysyłana po zatwierdzeniu — z powiadomieniem o nowej wiadomości.",
+    "description": "Twoja skrzynka pocztowa na serwerze poczty Twojej organizacji lub w Gmailu: skrzynka odbiorcza i Twoje pozostałe foldery, każda wiadomość oraz poczta, którą wysyłasz po zatwierdzeniu — z powiadomieniem o nowej poczcie.",
     "settings": {
       "imap": {
         "name": "Serwer poczty przychodzącej (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Skrzynka odbiorcza",
-        "description": "Najnowsze wiadomości w skrzynce odbiorczej użytkownika."
+        "description": "Najnowsze wiadomości w skrzynce odbiorczej użytkownika lub w innym z jego folderów."
+      },
+      "folders": {
+        "name": "Foldery",
+        "description": "Foldery poczty użytkownika — skrzynka odbiorcza, wysłane, wersje robocze, spam, kosz, własne foldery i etykiety Gmail — wraz z ich specjalnym przeznaczeniem i identyfikatorem, który inbox i read przyjmują jako folder; odpowiedź z next zawiera tylko część: podaj next z powrotem jako cursor, aby pobrać resztę."
       },
       "read": {
         "name": "Przeczytaj wiadomość",
-        "description": "Treść jednej wiadomości oznaczona jako przeczytana."
+        "description": "Treść jednej wiadomości ze skrzynki odbiorczej lub innego folderu, oznaczanej jako przeczytana."
       },
       "send": {
         "name": "Wyślij e-mail",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Dysk",
+    "name": "Dysk WebDAV",
     "description": "Otwiera strony i pliki Leafen jako foldery w Finderze, Eksploratorze Windows i pakiecie Office przez WebDAV, z miejscem na pliki własne i udostępnione.",
     "surfaces": {
       "importSources": {

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Trash } from "@/icons/leafen";
-import { pageHref } from "@/lib/navigation";
+import { pageLinkToKeep } from "@/lib/navigation";
 import { pageIdFromPageHref } from "@/lib/pageLinks";
 import { popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { normalizePastedLink } from "./editorInputModel";
@@ -67,7 +67,7 @@ export function ImageLinkWindow({ anchor, link, source, onSave, onClose }: {
         onFocus={() => setInField(true)} onBlur={() => setInField(false)}>
         <SelectionToolbarLinkPicker inputRef={inputRef} value={value} onValue={setValue} popoverRef={ref} source={source}
           placeholder={editing ? t("linkEditor.editPlaceholder") : undefined} current={editing ? shown : undefined} pageLink={pageLink}
-          onPage={(page) => onSave(pageHref(page.id))} onAddress={address} />
+          onPage={(page) => onSave(pageLinkToKeep(page.id))} onAddress={address} />
       </div>
       {editing && !typed ? <>
         <div className={styles.linkEditDivider} />

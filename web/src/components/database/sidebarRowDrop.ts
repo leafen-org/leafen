@@ -2,6 +2,7 @@ import { compareGraphOrder, type ContentGraph } from "@/contentGraph";
 import { writeDatabaseRowPageValues } from "@/databaseRowPageApi";
 import type { DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { startNativeEditorCommand } from "@/components/editor/nativeEditorCommandSteps";
+import { asPartOfStep } from "@/components/editor/pageUndo";
 import { appendMovePosition } from "@/components/pageMoveDialogModel";
 import { movePagesIntoDatabaseShown, withPagesUnder } from "@/components/pagesIntoDatabase";
 import type { ProductPages } from "@/components/product/productPagesContext";
@@ -131,8 +132,8 @@ export function dropSidebarPageInRows({ products, store, snapshot, placeInView, 
     if (landing.into) {
       if (!menu || !landing.rowId) return false;
       const pages = Object.fromEntries(products.pages.map((one) => [one.id, one]));
-      const answer = await menu.onPageMetadataChange(moved, { parentId: landing.rowId, position: appendMovePosition(pages, landing.rowId, page.id) },
-        new AbortController().signal);
+      const into = { parentId: landing.rowId, position: appendMovePosition(pages, landing.rowId, page.id) };
+      const answer = await asPartOfStep(() => menu.onPageMetadataChange(moved, into, new AbortController().signal));
       if (typeof answer === "object") moved = answer;
       return answer !== false;
     }
@@ -157,7 +158,7 @@ export function dropSidebarPageInRows({ products, store, snapshot, placeInView, 
       const release = emptiedBack ? holdRowsShown(store, withRowContent(landing.rowId!, false), withRowContent(landing.rowId!, true)) : undefined;
       let answer: boolean | Page | void = false;
       try {
-        answer = await menu!.onPageMetadataChange(moved, back, new AbortController().signal);
+        answer = await asPartOfStep(() => menu!.onPageMetadataChange(moved, back, new AbortController().signal));
       } finally {
         release?.(answer === false);
       }

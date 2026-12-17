@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import { joinSentences } from "@/lib/sentenceGap";
+import { useAgentMessengerLine } from "@/lib/agentMessengerLine";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { AgentKeyLifetime } from "@/lib/heldKeyDays";
 import type { Session } from "@/types";
@@ -41,12 +42,13 @@ const MINUTE = 60_000;
  * an account that is only a guest where it would reach, the pages shared
  * with it, as the server judges it — and
  * until when — the day its key ends, the key life chosen above, or sooner
- * where they disconnect it; with no expiry, until they do — and to allow only a connection they started
+ * where they disconnect it; with no expiry, until they do —, then, where the messenger answers,
+ * what it does there unasked (agentMessengerLine.ts), and to allow only a connection they started
  * themselves — the server's own sentences are Korean or English only
  * (2026-11-29: a Vietnamese screen's confirm read in English below its own
  * buttons).
  */
-function askWords(asked: Waiting, keyEnds: string, t: TFunction, now = Date.now()) {
+function askWords(asked: Waiting, keyEnds: string, messengerLine: string, t: TFunction, now = Date.now()) {
   const address = asked.from;
   const place = !address ? t("agents.allowCodeAsk.placeUnknown")
     : asked.fromHidden ? t("agents.allowCodeAsk.placeHidden", { address })
@@ -59,6 +61,7 @@ function askWords(asked: Waiting, keyEnds: string, t: TFunction, now = Date.now(
       minutes < 1 ? t("agents.allowCodeAsk.fromJustNow", { place }) : t("agents.allowCodeAsk.fromMinutes", { place, count: minutes }),
       keyEnds ? t(asked.guestOnly ? "agents.allowCodeAsk.effectGuest" : "agents.allowCodeAsk.effect", { screen, date: keyEnds })
         : t(asked.guestOnly ? "agents.allowCodeAsk.effectGuestNoExpiry" : "agents.allowCodeAsk.effectNoExpiry", { screen }),
+      messengerLine,
       t("agents.allowCodeAsk.own"),
     ]),
   };
@@ -97,6 +100,7 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [said, setSaid] = useState("");
   const [error, setError] = useState("");
+  const messengerLine = useAgentMessengerLine();
 
   async function find() {
     const typed = code.trim();
@@ -132,7 +136,7 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
     }
   }
 
-  const ask = waiting ? askWords(waiting, keyEnds, t) : null;
+  const ask = waiting ? askWords(waiting, keyEnds, messengerLine, t) : null;
   return (
     <div className={styles.securityRow} data-agent-allow-code>
       <div className={styles.securityInstruction}>

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Session } from "@/types";
-import type { UsableApp, UsableAppFileOpener } from "@/appPlatformWire.generated";
+import type { UsableAppFileOpener } from "@/appPlatformWire.generated";
+import type { FileOpenerApp } from "./serviceFileOpeners";
 import { AppFileOpener, type AppOpenedFile } from "./AppFileOpener";
 import { useAwayPageLockedForMe } from "./appFileAwayLock";
 
@@ -10,7 +11,7 @@ import { useAwayPageLockedForMe } from "./appFileAwayLock";
 // changes are asked about before they go (2026-10-16: the window vanished,
 // unsaved changes and all, when the person's access was lowered to reading).
 type AppFileOpening = {
-  session: Session; app: UsableApp; opener: UsableAppFileOpener; file: AppOpenedFile;
+  session: Session; app: FileOpenerApp; opener: UsableAppFileOpener; file: AppOpenedFile;
   /** Called once the window has closed. */
   onClosed?: () => void;
   /**

@@ -360,7 +360,7 @@ func appGraphWriteInMadeNames(app core.App, held any, input *graphMutationInput)
 		}
 		names, read := made[property.DataSourceID]
 		if !read {
-			spec, _, err := appDataSourceSpec(app, authority.AppInstallID, authority.TenancyKey, "", property.DataSourceID)
+			spec, _, err := appDataSourceSpec(app, authority.appDataInstall(), authority.TenancyKey, "", property.DataSourceID)
 			if err != nil {
 				return err
 			}
@@ -401,7 +401,7 @@ func appQueryInMadeNames(app core.App, held any, input *databaseQueryRequest) er
 	if !ok || authority.AppInstallID == "" || authority.TenancyKey == "" || input.FilterGroup == nil || len(input.DataSourceID) == 0 {
 		return nil
 	}
-	spec, known, err := appDataSourceSpec(app, authority.AppInstallID, authority.TenancyKey, "", input.DataSourceID)
+	spec, known, err := appDataSourceSpec(app, authority.appDataInstall(), authority.TenancyKey, "", input.DataSourceID)
 	if err != nil {
 		return err
 	}

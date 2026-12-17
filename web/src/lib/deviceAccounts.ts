@@ -23,10 +23,10 @@ import { subscribeServerLists } from "./switcherLists";
 // pages' workspaces, a messenger's workspaces — and how it looks is the
 // app's. The list lives in this device's storage, one per web origin and one
 // per desktop app (profileRegistry.ts holds the servers, serverAccounts.ts
-// the accounts on each, the sign-ins authSessionStore.ts). Phone apps, one a
-// service, will keep it in the store the apps of one maker share (a shared
-// keychain group on iOS, accounts shared by apps of one signature on
-// Android), so one sign-in serves them all.
+// the accounts on each, the sign-ins authSessionStore.ts). The packaged apps
+// keep the servers and their sign-ins in the secret storage as well
+// (keptProfileList.ts), which phone apps, one a service, share among the
+// apps of one maker, so one sign-in serves them all.
 
 /** An account on this device besides the one the window is on. */
 export type DeviceAccount = {

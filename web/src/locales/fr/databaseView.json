@@ -46,7 +46,7 @@
     "send_email": "Envoyer un e-mail",
     "send_webhook": "Envoyer un webhook",
     "send_slack": "Notifier dans Slack sur…",
-    "run_app_action": "Exécuter une action d’application"
+    "run_app_action": "Exécuter une action de plugin"
   },
   "actionHeadings": {
     "open": "Ouvrir {{target}}",
@@ -157,7 +157,7 @@
     "send_email": "envoyer un e-mail",
     "send_webhook": "envoyer un webhook",
     "send_slack": "envoyer un message Slack",
-    "run_app_action": "exécuter une action d’application",
+    "run_app_action": "exécuter une action de plugin",
     "editThisPage": "Modifier cette page",
     "archivePages": "archiver les pages",
     "setPageIcon": "modifier l’icône de la page"
@@ -172,6 +172,10 @@
     "webhooks_off": "Les webhooks des automatisations sont désactivés dans les paramètres de cet espace de travail. Activez-les, puis réactivez cette automatisation.",
     "email_off": "Ce serveur n’envoie pas encore d’e-mail. Un administrateur configure son courrier dans Administration du serveur → Envoi des e-mails, ou retirez l’étape d’e-mail, puis réactivez cette automatisation.",
     "unknown": "Elle s’est arrêtée après une erreur. Ouvrez-la pour vérifier, puis réactivez-la."
+  },
+  "automationPausedReasonAt": {
+    "action": "L’action {{number}} ne peut pas s’exécuter. Corrigez-la, puis réactivez l’automatisation.",
+    "delivery": "La notification, l’e-mail ou le webhook de l’action {{number}} n’a pas pu être envoyé après plusieurs tentatives. Vérifiez la destination, puis réactivez l’automatisation."
   },
   "automationSaveFailed": "Impossible d’enregistrer l’automatisation",
   "automationTrigger": "Déclencheur",
@@ -938,9 +942,9 @@
   "recipientMe": "Moi",
   "removeRecipient": "Supprimer {{name}}",
   "recipientsClear": "Retirer tout le monde",
-  "appForAction": "Application de l’action {{number}}",
-  "appActionForAction": "Action d’application pour l’action {{number}}",
-  "chooseApp": "Sélectionner une application",
+  "appForAction": "Plugin de l’action {{number}}",
+  "appActionForAction": "Action du plugin pour l’action {{number}}",
+  "chooseApp": "Choisir un plugin",
   "appActionExternal": "Cette action peut avoir des effets en dehors de Leafen, comme l’envoi d’e-mails.",
   "noCardPreview": "Aucun",
   "clearSelection": "Effacer la sélection",
@@ -1207,7 +1211,7 @@
     "open_url": "Ouvrir une URL",
     "send_slack": "Notifier dans Slack sur…",
     "define_variables": "Définir des variables",
-    "run_app_action": "Exécuter une action d’application"
+    "run_app_action": "Exécuter l’action du plugin"
   },
   "editPropertySentence": "Propriété « {{property}} » définie sur : {{value}}",
   "editPropertyClearSentence": "Effacer la propriété « {{property}} »",

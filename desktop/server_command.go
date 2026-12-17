@@ -3,6 +3,7 @@
 package main
 
 import (
+	"os"
 	"slices"
 	"strings"
 
@@ -10,6 +11,8 @@ import (
 
 	"leafen.org/leafen/internal/app"
 	"leafen.org/leafen/internal/commandline"
+	"leafen.org/leafen/internal/platformmount"
+	"leafen.org/leafen/internal/servicemount"
 )
 
 // Leafen is one program: the
@@ -24,6 +27,12 @@ import (
 // `backup` looked for ./data in the folder they were typed in, while
 // `setup` and `account` found the app's).
 func runServerCommand(args []string) (int, bool) {
+	// The services beside the pages — the messenger, the drive and its
+	// office, the platform's installed apps — stand in the app's own server
+	// and in a command line's alike, as in the server alone
+	// (internal/servicemount): they are mounted before either makes its
+	// server.
+	servicemount.Mount()
 	if opensApp(args) {
 		// The app's own server names this program too in what it tells an
 		// agent to run (the MCP instructions, setup status's next step), as
@@ -43,6 +52,12 @@ func runServerCommand(args []string) (int, bool) {
 		app.UseDesktopProgram(typedProgramAnywhere())
 	} else {
 		app.UseDesktopProgram(typedProgram())
+	}
+	// The app platform's commands first (internal/platformmount); the page plugins' take the rest of app.
+	// What they print to run next names this program as typed, as the page plugins' commands do.
+	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord}
+	if code, ran := platformmount.RunCommand(program, args, os.Stdout, os.Stderr); ran {
+		return code, true
 	}
 	if args[0] == "app" {
 		return app.RunAppCommand(desktopProgram, args[1:]), true

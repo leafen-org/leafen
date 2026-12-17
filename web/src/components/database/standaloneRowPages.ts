@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { GraphProperty } from "@/contentGraph";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import type { PropertyValueSchemaReadOwner } from "@/lib/propertyValueReadModel";
-import type { Page } from "@/lib/types";
+import type { DbProperty, Page } from "@/lib/types";
 import { lookupOver } from "@/lib/keptLookup";
 import { addRelationTargetIds } from "./databaseFilterSnapshot";
 import { galleryPresentationProperty } from "./galleryViewModel";
@@ -12,8 +12,10 @@ import { idsWith } from "./presentedPages";
 /**
  * The pages a row page opened at its own address reads its values with, as a
  * view of its database holds them: the rows its relations name, each a page
- * of the database the read names it in, so what lists a database's pages
- * finds them there as from its view; those its database's page was read for
+ * of the database the read names it in with the values its reader may read
+ * there, so what lists a database's pages finds them there as from its view
+ * and a rollup or a formula reads through them for a reader the related
+ * databases don't open to; those its database's page was read for
  * since (`read`); and the page itself as it is now. A template's page is not
  * one of its database's pages. Each laid over the one before, read through
  * and not copied (lookupOver): copied, a database's 100,000 pages held the tab
@@ -26,11 +28,28 @@ export function standaloneRowPages(snapshot: DatabaseRowPageSnapshot, row: Page 
       id: page.id, workspaceId: snapshot.workspaceId, kind: "page", parentType: "database", parentId: page.dataSourceId || undefined,
       title: page.title, icon: page.icon, iconType: (page.iconType || "none") as Page["iconType"], untitledName: page.untitledName, hasContent: page.hasContent,
       inTrash: false, position: 0,
+      properties: Object.fromEntries(Object.entries(page.values ?? {}).map(([propertyId, cell]) => [propertyId, cell.value])),
     };
   }
   const below = lookupOver(pages, read);
   // Called, untitled, after its database's default template, as a relation naming it calls it.
   return row && !snapshot.template ? lookupOver(below, { [row.id]: { ...row, untitledName: row.untitledName ?? snapshot.untitledName } }) : below;
+}
+
+/**
+ * The properties a row page opened at its own address reads its values with,
+ * by database: those of the databases its relations lead to, as its read
+ * names them for its reader, under those its database's page was read for
+ * since (`read`) — a reader whose share is the row page alone has only the
+ * former, and without them a formula reading through a relation waited for
+ * them and showed nothing, as a rollup summing their values did.
+ */
+export function standaloneRelatedProperties(snapshot: DatabaseRowPageSnapshot,
+  read: Readonly<Record<string, DbProperty[]>>): Record<string, DbProperty[]> {
+  const named = Object.fromEntries(Object.entries(snapshot.relatedProperties ?? {}).map(([dataSourceId, properties]) => [dataSourceId,
+    properties.map((property, index) => galleryPresentationProperty({ id: property.id, dataSourceId, type: property.type as GraphProperty["type"],
+      name: property.name, position: property.position ?? "", config: property.config ?? {} }, index))]));
+  return { ...named, ...read };
 }
 
 /**

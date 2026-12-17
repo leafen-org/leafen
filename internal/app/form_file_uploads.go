@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -43,11 +42,11 @@ var formFileUploadPaces = newFormRespondentPace(formFileUploadsPerWait, formFile
 func registerFormFileUploadRoute(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+formPath+"/files", uploadFormFile)
 	event.Router.POST(apiRoot+formPath+"/files/uploads", prepareFormFileUpload).
-		Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+		Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	event.Router.PUT(apiRoot+formPath+"/files/uploads/{uploadId}/parts/{partNumber}", putFormFileUploadPart).
-		Bind(apis.BodyLimit(fileTransferPartBytes + fileUploadJSONBodyBytes))
+		Bind(requestBodyLimit(fileTransferPartBytes + fileUploadJSONBodyBytes))
 	event.Router.POST(apiRoot+formPath+"/files/uploads/{uploadId}/complete", completeFormFileUpload).
-		Bind(apis.BodyLimit(fileUploadJSONBodyBytes))
+		Bind(requestBodyLimit(fileUploadJSONBodyBytes))
 	// Files no answer named are let go a day on, looked at the start and every
 	// hour, behind both and stopped with the server (server_background.go).
 	clean := func() {
@@ -127,12 +126,15 @@ func authorizeFormQuestion(event *core.RequestEvent, token, propertyID, property
 	if err != nil {
 		return formFileGrant{}, err
 	}
-	source, err := loadFormSource(event.App, link.Owner, link.PageID, link.DataSourceID, link.ViewID, link.Audience, nil)
-	if err != nil || source.ViewConfig["type"] != graphViewTypeForm || source.ViewConfig["leafenFormAudience"] != link.Audience {
+	source, err := loadAskedFormSource(event.App, link)
+	if err != nil || source.ViewConfig["leafenFormAudience"] != link.Audience {
 		return formFileGrant{}, refusedUnlessStorage(errFormNotFound, err)
 	}
 	// An anonymous answer's files go up in the form's name too, as a web
-	// form's do.
+	// form's do, and no log has the sending of either.
+	if link.Audience == formAudienceWeb || formSourceAnonymous(source) {
+		keepRequestUnnamed(event)
+	}
 	actorID := principalID
 	if byForm || link.Audience == formAudienceWorkspace && formSourceAnonymous(source) {
 		actorID = authorization.Workspace.WorkspaceOwnerID
@@ -217,7 +219,7 @@ func uploadFormFile(event *core.RequestEvent) error {
 	if input.Size > fileTransferDirectBytes {
 		return directFileUploadError(event, errFileUploadResumableRequired, "form-file-validate")
 	}
-	if err := requireDataDiskRoom(event.App, input.Size); err != nil {
+	if err := requireStoredFileRoom(event.App, input.Size); err != nil {
 		return writeServerDiskLow(event, "form-file", err)
 	}
 	digest, err := fileDigest(upload.Reader)

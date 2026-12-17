@@ -283,10 +283,10 @@ func normalizeInteractiveAutomationBlock(
 	// As many blocks, as deep, as the settings document holds (64 KB).
 	block.Type = strings.TrimSpace(block.Type)
 	if _, supported := graphBlockTypes[block.Type]; !supported {
-		return errInteractiveAutomationUnsupported
+		return automationBlockRefused(block.Type)
 	}
 	if block.Type == graphBlockTypeChildPage || block.Type == graphBlockTypeChildDatabase || block.Type == graphBlockTypeInlineDatabase {
-		return errInteractiveAutomationUnsupported
+		return automationBlockRefused(block.Type)
 	}
 	if block.ID != "" && !boundedAutomationString(block.ID, interactiveAutomationMaxIdentifierRunes) {
 		return automationRefused("id is left out, or 1–%d characters", interactiveAutomationMaxIdentifierRunes)

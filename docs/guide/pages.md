@@ -32,7 +32,10 @@ are in [Page history](page-history.md).
   is.
 
 A new page opens with its title field ready and reads **New page** until it
-has a title.
+has a title. One made with **New** › **Page**, or with a **New page** shortcut
+that opens it in full, goes as you open another page if nothing was written
+in it or done to it (shared, moved, its link copied, commented on, given an
+icon or a cover) and no one else has it open; a page made any other way stays.
 
 ## Title, icon and cover
 

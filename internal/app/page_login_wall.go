@@ -47,12 +47,13 @@ func answerLoginWall(event *core.RequestEvent, address string) error {
 		return err
 	}
 	place := struct {
-		Name    string `db:"name"`
-		Icon    string `db:"icon"`
-		AppSlug string `db:"app_slug"`
+		Name      string `db:"name"`
+		Icon      string `db:"icon"`
+		InstallID string `db:"app_install_id"`
+		AppSlug   string `db:"app_slug"`
 	}{}
 	err = event.App.DB().NewQuery(`SELECT [[workspace]].[[name]], COALESCE([[workspace]].[[icon]], '') AS [[icon]],
-		COALESCE([[install]].[[slug]], '') AS [[app_slug]]
+		COALESCE([[workspace]].[[app_install_id]], '') AS [[app_install_id]], COALESCE([[install]].[[slug]], '') AS [[app_slug]]
 		FROM {{` + pagesCollection + `}} [[page]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[page]].[[workspace]]
 		LEFT JOIN {{leafen_app_installs}} [[install]] ON [[install]].[[id]] = [[workspace]].[[app_install_id]] AND [[install]].[[removed_at]] = 0
@@ -65,14 +66,18 @@ func answerLoginWall(event *core.RequestEvent, address string) error {
 	if err != nil {
 		return err
 	}
-	answer := map[string]string{"workspaceName": place.Name}
+	answer := map[string]any{"workspaceName": place.Name}
 	// Its icon heads the card (a picture uploaded as it is
 	// one only its people read, and the screen draws the name's letter then).
 	if icon := strings.TrimSpace(place.Icon); icon != "" {
 		answer["workspaceIcon"] = icon
 	}
-	if place.AppSlug != "" {
-		answer["appSlug"] = place.AppSlug
+	// An app's own workspace: where its "Open app" goes (workspace_app_slug.go).
+	if slug := workspaceAppSlug(event.Request.Context(), place.InstallID, place.AppSlug); slug != "" {
+		answer["appSlug"] = slug
+		if platformAppWorkspace(place.InstallID) {
+			answer["appPlatform"] = true
+		}
 	}
 	return event.JSON(http.StatusOK, answer)
 }

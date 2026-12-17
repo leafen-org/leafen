@@ -20,15 +20,22 @@ import (
 // connection closed. A tool that failed without saying what it made is told,
 // as before, that some of what it changed was saved.
 
-// mcpToolAnswerKept keeps a tool call's answer on the request it serves.
+// mcpToolAnswerKept keeps a tool call's answer on the request it serves, and
+// notes there that a message was answered with a failure or a refusal.
 func mcpToolAnswerKept() mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			result, err := next(ctx, method, request)
-			if called, ok := result.(*mcp.CallToolResult); ok && err == nil && method == "tools/call" {
-				if held, ok := ctx.Value(mcpRequestServerKey{}).(*mcpRequestServer); ok {
-					held.answered.Store(called)
-				}
+			held, ok := ctx.Value(mcpRequestServerKey{}).(*mcpRequestServer)
+			if !ok {
+				return result, err
+			}
+			called, isCall := result.(*mcp.CallToolResult)
+			if isCall && err == nil && method == "tools/call" {
+				held.answered.Store(called)
+			}
+			if err != nil || isCall && called != nil && called.IsError {
+				held.failed.Store(true)
 			}
 			return result, err
 		}

@@ -10,7 +10,7 @@ import { storedRowPeekWidth } from "@/components/database/sidePeekWidth";
 import { absoluteFormUrl, formEditHref, formHref } from "@/lib/formViewModel";
 import { createNativeFormService, nativeFormSurfaceBounds } from "@/lib/nativeFormService";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { closeFormPeek } from "@/lib/pagePeek";
+import { closeFormPeek, takeFormPreviewPress } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
@@ -20,18 +20,20 @@ import styles from "./FormPeek.module.css";
 import { useFormVisitRecorder } from "./useFormVisitRecorder";
 
 /**
- * A form's answer page a button opened:
+ * A form's answer page a button opened, or its builder's "미리보기":
  * over the page in the window its preview has, or beside it in a page's side
  * peek with "»" to close, either with "양식 편집" (to whoever may edit it),
  * "양식 링크 복사", "즐겨찾기" and "전체 페이지로 열기" in one pill at its top
  * right; the form as its respondents see it, or, when it takes no answers of
- * theirs, that it is not available.
+ * theirs, that it is not available. Opened by its builder's "미리보기", the
+ * window takes no focus in, as the builder's own window did.
  */
 export function FormPeek({ token, mode, session }: { token: string; mode: "side" | "center"; session: Session }) {
   const { t } = useTranslation(["pagePeek", "formView"]);
   const service = useMemo(() => createNativeFormService(api, () => session), [session]);
   const [definition, setDefinition] = useState<FormDefinitionResult | null>(null);
   const answerable = token !== "-";
+  const [fromBuilder] = useState(() => takeFormPreviewPress(token));
   const place = definition?.place;
   // Its reader's visit, once the form is read with where it is.
   useFormVisitRecorder(place?.viewId);
@@ -44,7 +46,7 @@ export function FormPeek({ token, mode, session }: { token: string; mode: "side"
   const body = answerable
     ? <PublicFormView key={token} bounds={nativeFormSurfaceBounds} service={service} token={token} inApp onDefinition={setDefinition} />
     : <FormUnavailableNotice />;
-  if (mode === "center") return <FormPreviewDialog {...actions} focusEntersWindow onClose={closeFormPeek}>{body}</FormPreviewDialog>;
+  if (mode === "center") return <FormPreviewDialog {...actions} focusEntersWindow={!fromBuilder} onClose={closeFormPeek}>{body}</FormPreviewDialog>;
   return <FormSidePeek title={definition?.form.title || t("formView:untitledForm")} actions={actions} itemId={token}>{body}</FormSidePeek>;
 }
 
@@ -53,8 +55,7 @@ function FormSidePeek({ title, actions, itemId, children }: {
 }) {
   const { t } = useTranslation("pagePeek");
   const panelRef = useRef<HTMLElement>(null);
-  const leave = useSidePeekMotion(panelRef, true, itemId);
-  const close = () => leave(closeFormPeek);
+  const close = useSidePeekMotion(panelRef, true, itemId, closeFormPeek);
   const [entered, setEntered] = useState(false);
   const [width] = useState(storedRowPeekWidth);
   useOverlayLayer(true, { kind: "panel", ref: panelRef, onEscape: close });

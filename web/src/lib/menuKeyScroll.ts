@@ -55,6 +55,23 @@ export function useKeyWalkScroll(menuRef: RefObject<HTMLElement | null>, focused
 }
 
 /**
+ * The same for a list that keeps its lit line itself under the search or the
+ * button holding the keys — a filter's, an automation's values —, the line
+ * marked `data-lit` and named here by its place or its key (`lit`): walked to
+ * by the keys it is scrolled to once it is drawn, lit by the pointer it stays.
+ */
+export function useLitLineScroll(listRef: RefObject<HTMLElement | null>, lit: Key | undefined) {
+  const shown = useRef(lit);
+  useLayoutEffect(() => {
+    if (lit === shown.current) return;
+    const list = listRef.current, line = list?.querySelector<HTMLElement>("[data-lit]");
+    if (!line) return;
+    shown.current = lit;
+    if (keysLeadNow()) scrollKeyWalkedRow(line, list);
+  });
+}
+
+/**
  * Spread into an Aria collection's options (`useListBox`, `useMenu`, a `Menu`)
  * so it scrolls nothing itself: its own scrolling (`useSelectableCollection`'s
  * `scrollRef`, the browser's nearest edge) is left to `useKeyWalkScroll`.

@@ -100,6 +100,9 @@ func (r *durableJobRunner) startWorkspaceImport(
 	}); err != nil {
 		return "", false, &workspaceImportAdmitError{stage: "policy-preflight", err: err}
 	}
+	// The request's hash is of what it sent, so it is the same one again
+	// whatever language its person reads Leafen in by then.
+	admission.Input.Locale = workspaceImportLocaleOf(app, ownerID, input.Locale)
 	jobID := security.RandomString(15)
 	dayOrders := []workspaceImportCSVDayOrderNote{}
 	reading := &workspaceImportCSVReading{
@@ -267,6 +270,22 @@ func (r *durableJobRunner) startWorkspaceImport(
 		removeStaged = false
 	}
 	return jobID, duplicate, nil
+}
+
+// workspaceImportLocaleOf is the language an import names what it makes
+// itself in — the columns of a database it makes of a table or a CSV, that
+// database's view, its log, what stopped it: the one its request names, as
+// the import window does, else the one its person reads Leafen in
+// (serverTextLanguage), as the page routes' and an agent's calls name none.
+func workspaceImportLocaleOf(app core.App, ownerID, named string) string {
+	if named != "" {
+		return named
+	}
+	// dropped read: names' language only; unread, they are in English
+	if language, err := serverTextLanguage(app, ownerID, nil); err == nil && language == accountLanguageKo {
+		return workspaceImportLocaleKorean
+	}
+	return workspaceImportLocaleEnglish
 }
 
 // admitWorkspaceImport admits an import a person asked for and answers with

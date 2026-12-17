@@ -1,0 +1,285 @@
+/* The analytics pages, as Slack's: the data's day under the title, cards of
+   one number, charts of days, the shares of where messages go, and the
+   tables with their band, sorting headers and columns window. */
+.m-analytics h2 {
+  margin: 28px 0 6px;
+  color: var(--m-text-bright);
+  font: 900 20px/1.3 var(--m-font);
+}
+.m-analytics > p.m-dim {
+  max-width: 680px;
+  margin: 0 0 10px;
+}
+.m-analytics-date {
+  margin: -8px 0 8px;
+}
+.m-analytics-tools {
+  display: flex;
+  gap: 8px;
+}
+.m-analytics-period {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+  font-weight: 700;
+}
+.m-analytics-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 10px 0;
+}
+.m-analytics-cards > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-analytics-cards strong {
+  color: var(--m-text-bright);
+  font: 900 22px/1.2 var(--m-font);
+}
+.m-analytics-chart {
+  margin: 12px 0;
+}
+.m-analytics-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 12px;
+}
+.m-analytics-chart text {
+  fill: var(--m-text-dim);
+}
+.m-analytics-grid {
+  stroke: var(--m-line);
+}
+.m-analytics-chart figcaption {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  font-size: 13px;
+}
+.m-analytics-chart figcaption i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.m-analytics-tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--m-line);
+}
+.m-analytics-tabs > button {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--m-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.m-analytics-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--m-text-bright);
+  color: var(--m-text-bright);
+}
+.m-analytics-shares {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.m-analytics-shares > li {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 12px;
+}
+.m-analytics-share {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--m-hover-faint);
+}
+.m-analytics-share > i {
+  display: block;
+  height: 100%;
+  background: var(--m-link);
+}
+.m-analytics-note {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--m-line);
+}
+.m-analytics-note p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.m-analytics-band {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--m-hover-faint);
+}
+.m-analytics-band-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.m-analytics-band-right > input:not([type]),
+.m-analytics-columns-bar > input {
+  width: 220px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+  background: var(--m-view);
+  color: var(--m-text);
+  font: inherit;
+}
+.m-analytics-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.m-analytics-table th:first-child,
+.m-analytics-table td:first-child {
+  border-right: 1px solid var(--m-line);
+  font-weight: 700;
+}
+.m-analytics-table td.m-analytics-number,
+.m-analytics-table th.m-analytics-number {
+  text-align: right;
+}
+.m-analytics-columns {
+  width: min(470px, calc(100% - 40px));
+}
+.m-analytics-columns-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.m-analytics-columns-bar > input {
+  margin-left: auto;
+  width: 180px;
+}
+.m-analytics-columns-list {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.m-analytics-columns-list fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.m-analytics-columns-list legend {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.m-analytics-columns-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+/* Security settings: each row's value under it, the way to change it at the right. */
+.m-security-head {
+  margin: 8px 0 2px;
+  color: var(--m-text-bright);
+  font: 900 18px/1.3 var(--m-font);
+}
+.m-security-value > span {
+  font-weight: 700;
+}
+.m-security-value p {
+  margin: 2px 0 0;
+}
+.m-security-edit {
+  align-self: start;
+  text-decoration: none;
+}
+.m-security-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.m-security-choice > span {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+/* The page in the messenger's place while a second factor is asked for. */
+.m-factor-wall {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-factor-wall > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 460px;
+  padding: 24px;
+  text-align: center;
+}
+.m-factor-wall h1 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 900 24px/1.3 var(--m-font);
+}
+.m-factor-wall p {
+  margin: 0;
+}
+.m-factor-wall span {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.m-factor-wall a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  text-decoration: none;
+}
+.m-security-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  align-items: start;
+}
+/* Narrow (a phone, a tablet beside the parts' list) the value goes under
+   the row's name, the way to change it staying at the right. */
+@media (max-width: 899px) {
+  .m-security-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .m-security-row > .m-security-value {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

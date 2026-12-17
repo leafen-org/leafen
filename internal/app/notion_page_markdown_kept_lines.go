@@ -57,7 +57,7 @@ func notionMarkdownUnknownKey(address string) string {
 // unknownAddress is the address an <unknown/> line names a block by, as
 // Notion writes it: the page's and the block's IDs without their dashes.
 func (w *notionMarkdownWriter) unknownAddress(id string) string {
-	return w.mentions.Origin + "/p/" + strings.ReplaceAll(w.publicPageID, "-", "") + "#" + strings.ReplaceAll(id, "-", "")
+	return w.mentions.Origin + pagesPagePath(strings.ReplaceAll(w.publicPageID, "-", "")) + "#" + strings.ReplaceAll(id, "-", "")
 }
 
 func notionMarkdownUnknownName(id string) string {

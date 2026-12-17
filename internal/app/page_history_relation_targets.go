@@ -15,7 +15,10 @@ import (
 // takes
 // the value back whole, and a row in the trash shows again once it is back
 // (page_history_revert_relations.go). Its rollups are worked out after,
-// from the rows left.
+// from the rows left. The rows left out of the page's own relations are
+// named apart (relationRowsOutOfSight), by ID alone: an update that gained or
+// lost only such a row still shows its relation changed, as "비어 있음" or
+// its name alone (pageUpdateRelation).
 
 // hidePageHistoryRelationTargetsOutOfSight leaves out of a version's
 // relation values, its page's own and its databases' rows', the rows no one
@@ -39,6 +42,7 @@ func hidePageHistoryRelationTargetsOutOfSight(app core.App, response *pageHistor
 		}
 	}
 	collect(response.PageID, response.Values)
+	own := len(stored)
 	for _, database := range response.databaseTables() {
 		for _, row := range database.Rows {
 			collect(row.ID, row.Values)
@@ -52,8 +56,36 @@ func hidePageHistoryRelationTargetsOutOfSight(app core.App, response *pageHistor
 	}
 	for index, place := range places {
 		cell := place.cells[place.propertyID]
+		if index < own {
+			if gone := relationIDsLeftOut(cell.Value, stored[index].Value); len(gone) > 0 {
+				if response.RelationRowsOutOfSight == nil {
+					response.RelationRowsOutOfSight = map[string][]string{}
+				}
+				response.RelationRowsOutOfSight[place.propertyID] = gone
+			}
+		}
 		cell.Value = json.RawMessage(stored[index].Value)
 		place.cells[place.propertyID] = cell
 	}
 	return nil
+}
+
+// relationIDsLeftOut are the rows a relation value named that its value as
+// read leaves out.
+func relationIDsLeftOut(named json.RawMessage, read string) []string {
+	before, after := []string{}, []string{}
+	if json.Unmarshal(named, &before) != nil || json.Unmarshal([]byte(read), &after) != nil {
+		return nil
+	}
+	kept := make(map[string]bool, len(after))
+	for _, id := range after {
+		kept[id] = true
+	}
+	gone := []string{}
+	for _, id := range before {
+		if !kept[id] {
+			gone = append(gone, id)
+		}
+	}
+	return gone
 }

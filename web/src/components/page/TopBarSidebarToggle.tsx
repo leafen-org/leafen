@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useSidebarLayout, useSidebarRoom } from "@/components/shell/AppShell";
 import { HamburgerIcon as List, MenuIcon as SidebarPanel } from "@/icons/leafen";
 import { useDocumentUnread } from "@/lib/documentChrome";
 import { styles } from "./topBarStyles";
@@ -28,7 +28,7 @@ import { phoneBarTopRef } from "./TopBarPhoneTitle";
 export function TopBarSidebarToggle({ phoneBack = false }: { phoneBack?: boolean }) {
   const { t } = useTranslation("topBar");
   const unread = useDocumentUnread();
-  const { frame, phone, touch, sidebarCollapsed, sidebarOpen, toggleSidebarChrome } = useSidebarLayout(true);
+  const { frame, phone, touch, toggleSidebarChrome } = useSidebarLayout(true), { sidebarCollapsed, sidebarOpen } = useSidebarRoom();
   if (!frame) return null;
   if (phone && phoneBack) return <TopBarPhoneBack />;
   const panel = touch && !phone;

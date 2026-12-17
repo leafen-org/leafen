@@ -34,6 +34,7 @@
       "undo": "Palvelimen palautus kumottiin {{when}}.",
       "takeover": "Varapalvelin tai replika otti palvelimen tiedot haltuunsa {{when}}.",
       "move": "Toisen palvelimen tiedot siirrettiin tälle palvelimelle {{when}}.",
+      "reset": "Palvelimen omistaja nollasi palvelimen tyhjäksi {{when}}.",
       "unknown": "Palvelimen tiedot muuttuivat {{when}}: ne palautettiin varmuuskopiosta tai korvattiin toisen palvelimen tiedoilla."
     },
     "causeUnread": "Palvelin palautettiin varmuuskopiosta tai korvattiin toisella palvelimella.",
@@ -72,7 +73,9 @@
   "heldNotice": "Ei tallennettu · Tällä sivulla on termi, jonka organisaatiosi estää",
   "heldShowNotice": "Näytä ilmoitus",
   "lockRefusedKept": "Täällä tehdyt muutokset, joita ei voitu lähettää, on poistettu. Kopioi kirjoittamasi, jos haluat säilyttää sen.",
+  "lockRefusedFormHeld": "Muutoksesi lomakkeeseen ovat yhä sen laatimistyökalussa. Kun lukitus on poistettu, ne tallennetaan, kun muokkaat lomaketta seuraavan kerran tai siirryt toiselle sivulle.",
   "unsavedChanges": "Muutostasi ei voitu säilyttää tällä laitteella, eikä sitä ole vielä tallennettu. Pidä tämä välilehti auki — se lähetetään uudelleen, kun palvelin tai tämä laite voi ottaa sen vastaan.",
+  "storeUnread": "Tälle laitteelle tallennettua sisältöä ei voi lukea juuri nyt · Uudet muutokset tallennetaan suoraan palvelimelle, ja kaikki tänne tallennetut lähetetään, kun ne voidaan lukea.",
   "copyRefusedEdits": "Kopioi",
   "refusedEditsCopied": "Sivu kopioitu sellaisena kuin se oli täällä",
   "refusedEditsNotCopied": "Sivua ei voitu kopioida sellaisena kuin se oli täällä",
@@ -97,6 +100,17 @@
     "retryHint": "Yritä yhdistää nyt painamalla",
     "heldLabel": "Ei tallennettu",
     "heldHint": "Näytä ilmoitus uudelleen painamalla"
+  },
+  "unsavedMark": {
+    "saving": "Tallennetaan…",
+    "lateIn_one": "Ei vielä tallennettu. Lähetetään uudelleen {{count}} sekunnin kuluttua.",
+    "lateIn_other": "Ei vielä tallennettu. Lähetetään uudelleen {{count}} sekunnin kuluttua.",
+    "lateNow": "Ei vielä tallennettu. Lähetetään uudelleen nyt.",
+    "tip_one": "{{count}} muokkaus on tallessa tällä laitteella, ja se tallennetaan heti, kun palvelin ottaa sen vastaan.",
+    "tip_other": "{{count}} muokkausta on tallessa tällä laitteella, ja ne tallennetaan heti, kun palvelin ottaa ne vastaan.",
+    "retryHint": "Lähetä nyt painamalla",
+    "notice_one": "{{count}} muokkaus ei ole vielä tallennettu · Se on tallessa tällä laitteella ja lähetetään uudelleen, kunnes se on tallennettu",
+    "notice_other": "{{count}} muokkausta ei ole vielä tallennettu · Ne ovat tallessa tällä laitteella ja lähetetään uudelleen, kunnes ne on tallennettu"
   },
   "offlineMark": {
     "title": "Ei yhteyttä palvelimeen",

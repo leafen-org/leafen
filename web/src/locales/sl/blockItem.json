@@ -264,7 +264,13 @@
     "replaceNamed": "Zamenjaj {{fileName}}",
     "loadFailed": "Datoteke ni bilo mogoče naložiti.",
     "downloadBlocked": "Vaša organizacija blokira prenos datotek",
-    "downloadUnavailable": "Prenos ni na voljo"
+    "downloadUnavailable": "Prenos ni na voljo",
+    "saveCopyToDrive": "Shranite kopijo v Drive",
+    "savingCopyToDrive": "Shranjevanje kopije »{{name}}« v Moj Drive…",
+    "savedCopyToDrive": "Kopija je shranjena v Moj Drive",
+    "openInDrive": "Odprite v Drive",
+    "copyToDriveFailed": "Kopije ni bilo mogoče shraniti v Drive.",
+    "copyToDriveNoRoom": "Na disku ni dovolj prostora, zato kopija ni bila shranjena."
   },
   "childPage": {
     "iconFailed": "Ikone strani ni bilo mogoče spremeniti",
@@ -653,12 +659,15 @@
     "phoneChoose": "Izberi datoteko"
   },
   "appBlock": {
-    "mark": "Aplikacija",
-    "markNamed": "Aplikacija · {{app}}",
-    "markHint": "To prikaže ta aplikacija v svojem okvirju; vidi le tisto, kar lahko prebere s te strani.",
+    "mark": "Vtičnik strani",
+    "platformMark": "Aplikacija",
+    "markNamed": "Vtičnik strani · {{app}}",
+    "platformMarkNamed": "Aplikacija · {{app}}",
+    "markHint": "Prikaže ga ta vtičnik v svojem okvirju; vidi le tisto, kar sme prebrati s te strani.",
+    "platformMarkHint": "To prikaže ta aplikacija v svojem okvirju; vidi le tisto, kar lahko prebere s te strani.",
     "more": "Več",
-    "loading": "Odpiranje aplikacije…",
-    "signedOut": "Aplikacijski bloki se ne prikažejo na objavljeni strani.",
+    "loading": "Odpiranje bloka…",
+    "signedOut": "Ta blok se ne prikaže na objavljeni strani.",
     "openInLeafen": "Odpri v Leafenu"
   },
   "blockEmpty": {

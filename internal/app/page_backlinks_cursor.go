@@ -68,9 +68,12 @@ func decodePageBacklinksCursor(
 	if json.Unmarshal(encoded, &cursor) != nil || cursor.PrincipalID != principalID ||
 		cursor.WorkspaceID != workspaceID || cursor.TargetPageID != targetPageID ||
 		cursor.Revision <= 0 || cursor.SourcePageID == "" || cursor.SourcePosition == "" ||
-		cursor.BlockID == "" || cursor.Limit != limit ||
+		cursor.BlockID == "" ||
 		(cursor.Direction != pageBacklinksCursorAfter && cursor.Direction != pageBacklinksCursorBefore) {
 		return pageBacklinksCursor{}, errPageBacklinksCursorInvalid
+	}
+	if cursor.Limit != limit {
+		return pageBacklinksCursor{}, refuse(errPageBacklinksCursorInvalid, "%s", queryCursorLimitProblem(cursor.Limit, limit))
 	}
 	return cursor, nil
 }

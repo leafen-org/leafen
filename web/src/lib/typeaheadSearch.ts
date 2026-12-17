@@ -1,3 +1,4 @@
+import { errorField } from "@/lib/errorField";
 import type { Organization, OrganizationMember, OrganizationProfile } from "@/lib/types";
 
 export interface SearchOrganizationPeopleInput {
@@ -28,6 +29,7 @@ export type OrganizationPeopleSearchTransport = (
 interface OrganizationPeopleTypeaheadHandlers {
   delayMs?: number;
   search: OrganizationPeopleSearchTransport;
+  /** The search couldn't be made: the list says so (PeopleSearchFailed), no one is "not found". One refused this reader is answered with no one. */
   onError: () => void;
   onResult: (result: SearchOrganizationPeopleResult) => void;
 }
@@ -43,8 +45,11 @@ export function scheduleOrganizationPeopleTypeahead(
       (result) => {
         if (active) handlers.onResult(result);
       },
-      () => {
-        if (active) handlers.onError();
+      (error: unknown) => {
+        if (!active) return;
+        const status = errorField(error, "status");
+        if (status === 403 || status === 404) handlers.onResult({ people: [] });
+        else handlers.onError();
       },
     );
   }, handlers.delayMs ?? 120);

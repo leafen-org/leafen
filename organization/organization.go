@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	leafen "leafen.org/leafen/internal/app"
 )
@@ -97,7 +96,7 @@ func attach(pb *pocketbase.PocketBase) {
 func registerOrganizationAuditExportRoutes(event *core.ServeEvent, jobs *leafen.DurableJobRunner) {
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationAuditExportListPath, leafen.ListOrganizationAuditExportsRoute)
 	event.Router.POST(leafen.APIRoot+leafen.OrganizationAuditExportCreatePath, withJobs(jobs, createOrganizationAuditExport)).
-		Bind(apis.BodyLimit(leafen.OrganizationAuditMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.OrganizationAuditMaxBodyBytes))
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationAuditExportGetPath, withJobs(jobs, getOrganizationAuditExport))
 	event.Router.GET(leafen.APIRoot+leafen.OrganizationAuditExportDownloadPath, withJobs(jobs, downloadOrganizationAuditExport))
 }

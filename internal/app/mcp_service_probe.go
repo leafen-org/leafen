@@ -111,6 +111,8 @@ func probeMCPServiceRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return mcpServiceFailure(event, err)
 	}
+	// The service answers in its own time; nothing is kept.
+	giveTurnsBack(event.Request)
 	probe, err := ProbeMCPService(event.Request.Context(), event.App, userID, input.URL, origin)
 	if err != nil {
 		return mcpServiceFailure(event, err)

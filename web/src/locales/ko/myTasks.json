@@ -23,6 +23,7 @@
   "loading": "작업을 불러오는 중…",
   "failed": "작업을 불러오지 못했습니다.",
   "tryAgain": "다시 시도",
+  "viewsFailed": "저장한 보기를 불러오지 못해 기본 보기를 보여 드립니다.",
   "couldntSave": "저장하지 못했습니다.",
   "orderFull": "이 보기는 손으로 놓은 작업의 자리를 더 담을 수 없어, 이번 자리는 저장하지 않았습니다.",
   "couldntCreate": "작업을 만들지 못했습니다.",
@@ -43,5 +44,5 @@
   "openDatabase": "데이터베이스 열기",
   "taskName": "작업 이름",
   "assignee": "담당자",
-  "source": "출처"
+  "source": "소스"
 }

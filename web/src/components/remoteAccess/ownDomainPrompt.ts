@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { serverComputerContext } from "@/lib/serverComputer";
 
 /**
  * What an own domain's DNS record and port forward take, as the server
@@ -44,6 +45,8 @@ export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, 
   const local = facts?.container ? t("serverConsole:remoteChoice.prompt.ownDomain.localContainer")
     : facts?.localIPv4 ? facts.localIPv4 : t("serverConsole:remoteChoice.prompt.ownDomain.localUnknown");
   // A port other than 443 goes into set_address; a container's own published one is its default.
+  // The server's computer is "this computer" only to someone on it.
+  const context = serverComputerContext();
   const portGiven = port !== 443 && !facts?.container ? t("serverConsole:remoteChoice.prompt.ownDomain.checkPort", { port }) : "";
   return [
     t("serverConsole:remoteChoice.prompt.ownDomain.title"),
@@ -52,11 +55,11 @@ export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, 
     t("serverConsole:remoteChoice.prompt.ownDomain.valueDomain", { domain: domain || t("serverConsole:remoteChoice.prompt.ownDomain.domainAsk"), copied: true }),
     t("serverConsole:remoteChoice.prompt.ownDomain.valuePublic", { ip: facts?.publicIPv4 || unknown }),
     ...(facts?.ipv6 ? [t("serverConsole:remoteChoice.prompt.ownDomain.valueIPv6", { ip: facts.ipv6 })] : []),
-    t("serverConsole:remoteChoice.prompt.ownDomain.valueLocal", { ip: local }),
-    t("serverConsole:remoteChoice.prompt.ownDomain.valuePort", { port }),
-    ...(facts?.portHolder ? [t("serverConsole:remoteChoice.prompt.ownDomain.valuePortHeld", { program: facts.portHolder, port })] : []),
+    t("serverConsole:remoteChoice.prompt.ownDomain.valueLocal", { ip: local, context }),
+    t("serverConsole:remoteChoice.prompt.ownDomain.valuePort", { port, context }),
+    ...(facts?.portHolder ? [t("serverConsole:remoteChoice.prompt.ownDomain.valuePortHeld", { program: facts.portHolder, port, context })] : []),
     t("serverConsole:remoteChoice.prompt.ownDomain.valueRouter", {
-      router: t(`serverConsole:remoteChoice.prompt.ownDomain.router.${router}`, { ip: facts?.routerExternalIP ?? "", public: facts?.publicIPv4 || unknown }),
+      router: t(`serverConsole:remoteChoice.prompt.ownDomain.router.${router}`, { ip: facts?.routerExternalIP ?? "", public: facts?.publicIPv4 || unknown, context }),
     }),
     t("serverConsole:remoteChoice.prompt.ownDomain.dns"),
     t("serverConsole:remoteChoice.prompt.ownDomain.forward"),

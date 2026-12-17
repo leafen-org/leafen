@@ -61,7 +61,7 @@ func mutateDatabaseToolbarConfigWith(event *core.RequestEvent, ygo *pocketBaseYg
 		return writeDatabaseToolbarConfigError(event, err)
 	}
 	// A template's buttons' Slack steps post where this server can (content_graph_button_slack_steps.go).
-	if err := refuseTemplateButtonSlackSteps(event.App, input); err != nil {
+	if err := refuseTemplateButtonSlackSteps(event.Request, event.App, input); err != nil {
 		return writeDatabaseToolbarConfigError(event, err)
 	}
 	// Dependencies off with their pair kept and turned on by this change get
@@ -192,6 +192,8 @@ func applyDatabaseToolbarConfigMutation(
 				return refusalAt(err, fmt.Sprintf("operations[%d].", index))
 			}
 		}
+		// Its page's open screens read the settings again once it is committed (database_settings_room_word.go).
+		announceDatabaseSettingsAfterCommit(txApp, authority.PageID, authority.DataSourceID, databaseToolbarMutationTemplates(input))
 		if state.ConfigurationRevision > 0 {
 			// Source task settings affect graph presentation without changing
 			// stored views. Advance the existing graph cursor atomically so open

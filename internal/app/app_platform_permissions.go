@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // appPermissions lists what an administrator approves, most telling first,
@@ -85,7 +87,7 @@ func appPermissions(manifest appManifest) []appPermissionWire {
 			risk = "high"
 		}
 		where := socket.Host + ":" + strconv.Itoa(socket.Port)
-		setting, named := appSettingName(socket.Host)
+		setting, named := outbound.SettingName(socket.Host)
 		if named {
 			// The administrator sets the address; the line names the setting.
 			add("settingSocket", setting, risk).Name = settingName(setting)

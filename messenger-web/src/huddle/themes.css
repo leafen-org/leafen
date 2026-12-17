@@ -1,0 +1,51 @@
+/* A huddle's themes (ThemePick.tsx): the picture behind its people, the
+   same for everyone in it, in the messenger's own colours. */
+[data-huddle-theme="dusk"] {
+  --huddle-theme: linear-gradient(160deg, color-mix(in srgb, var(--m-choice-purple) 55%, var(--m-raised)), color-mix(in srgb, var(--m-choice-orange) 35%, var(--m-raised)));
+}
+[data-huddle-theme="forest"] {
+  --huddle-theme: linear-gradient(160deg, color-mix(in srgb, var(--m-choice-green) 50%, var(--m-raised)), color-mix(in srgb, var(--m-choice-brown) 35%, var(--m-raised)));
+}
+[data-huddle-theme="ocean"] {
+  --huddle-theme: linear-gradient(160deg, color-mix(in srgb, var(--m-choice-blue) 55%, var(--m-raised)), color-mix(in srgb, var(--m-choice-cyan) 35%, var(--m-raised)));
+}
+[data-huddle-theme="sunrise"] {
+  --huddle-theme: linear-gradient(160deg, color-mix(in srgb, var(--m-choice-pink) 45%, var(--m-raised)), color-mix(in srgb, var(--m-choice-yellow) 40%, var(--m-raised)));
+}
+.m-huddle-window[data-huddle-theme] {
+  background-color: var(--m-raised);
+  background-image: var(--huddle-theme, none);
+}
+.m-huddle-window[data-huddle-theme] .m-huddle-tile {
+  background: color-mix(in srgb, var(--m-message-hover) 60%, transparent);
+}
+.m-huddle-themes {
+  inline-size: min(480px, calc(100vw - 32px));
+}
+.m-huddle-theme-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+.m-huddle-theme-list button {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  cursor: pointer;
+}
+.m-huddle-theme-list button[aria-checked="true"] {
+  border-color: var(--m-link);
+}
+.m-huddle-theme-swatch {
+  block-size: 56px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background-color: var(--m-raised);
+  background-image: var(--huddle-theme, none);
+}

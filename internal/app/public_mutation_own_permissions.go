@@ -8,18 +8,30 @@ import (
 )
 
 // populatePublicMutationOwnPermissions lists a window of the page's own
-// shares, after the cursor, as its share window's rows: not the workspace's,
-// which its general access says, nor one no wider than what a page above
-// gives the same one (ownShareCoveredSQL), which the window lists under that
-// page.
+// shares, after the read's cursor, as its share window's rows: not the
+// workspace's, which its general access says, nor one no wider than what a
+// page above gives the same one (ownShareCoveredSQL), which the window lists
+// under that page. A read of one person's or address's lines (read.Of) lists
+// theirs alone, by the page's one share for each.
 func populatePublicMutationOwnPermissions(
-	ctx context.Context, app core.App, authorization pageAuthorization, state *publicMutationState, permissionCursor string,
+	ctx context.Context, app core.App, authorization pageAuthorization, state *publicMutationState, read shareWindowRead,
 ) error {
 	cursor, err := decodePublicMutationPermissionCursor(
-		permissionCursor, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID, "", state.Revision,
+		read.Permission, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID, "", state.Revision,
 	)
 	if err != nil {
 		return err
+	}
+	// An address is compared as a share's address is (pageShareStoredPrincipal):
+	// one kept before addresses were lowered is still theirs.
+	index, of := "idx_leafen_page_permissions_roster", ""
+	switch read.Of.Type {
+	case publicMutationPrincipalUser:
+		index = "idx_leafen_page_permissions_page_principal"
+		of = ` AND [[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:ofId}`
+	case publicMutationPrincipalEmail:
+		index = "idx_leafen_page_permissions_email_address"
+		of = ` AND [[permission]].[[principal_type]]='email' AND lower(trim([[permission]].[[principal_id]]))={:ofId}`
 	}
 	above, err := publicMutationSharesAbove(app, state.WorkspaceID, state.PageID)
 	if err != nil {
@@ -43,20 +55,22 @@ func populatePublicMutationOwnPermissions(
 				FROM {{leafen_signup_invitations}} [[signup]]
 				WHERE [[signup]].[[kind]]='page' AND [[signup]].[[source_id]]=[[permission]].[[id]]), '') ELSE '' END AS [[signup_seal]],
 			CASE WHEN [[permission]].[[principal_type]]='email' AND [[invited]].[[id]] IS NULL THEN COALESCE((SELECT CASE
+				WHEN ` + inviteMailWaitingSQL("status", "error_code") + ` THEN 'waiting'
 				WHEN [[mail]].[[error_code]]='rate_limited' THEN 'limited'
-				WHEN [[mail]].[[status]]='failed' OR ([[mail]].[[status]]='pending' AND [[mail]].[[error_code]]!='')
-					OR ([[mail]].[[status]]='skipped' AND [[mail]].[[error_code]]='email_unavailable') THEN 'failed' ELSE '' END
-				FROM {{leafen_page_invite_emails}} [[mail]] WHERE [[mail]].[[share_id]]=[[permission]].[[id]]), '') ELSE '' END AS [[invite_mail]]
-		FROM {{leafen_page_permissions}} [[permission]] INDEXED BY [[idx_leafen_page_permissions_roster]]
+				WHEN ` + pageInviteMailFailedSQL("mail.status", "mail.error_code") + ` THEN 'failed' ELSE '' END
+				FROM {{leafen_page_invite_emails}} [[mail]] WHERE [[mail]].[[share_id]]=[[permission]].[[id]]), '') ELSE '' END AS [[invite_mail]],
+			COALESCE((SELECT [[next_attempt_at]] FROM {{leafen_page_invite_emails}}
+				WHERE [[share_id]]=[[permission]].[[id]] AND [[invited]].[[id]] IS NULL AND ` + inviteMailWaitingSQL("status", "error_code") + `), 0) AS [[mail_waits_until]]
+		FROM {{leafen_page_permissions}} [[permission]] INDEXED BY [[` + index + `]]
 		` + publicMutationPrincipalJoinsSQL + `
-		WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[page_id]]={:pageId}
+		WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[page_id]]={:pageId}` + of + `
 			AND [[permission]].[[principal_type]]!='workspace' AND NOT ` + ownShareCoveredSQL("[[permission]]") + `
 			AND ({:afterId}='' OR [[permission]].[[created_at]]>{:afterCreated}
 				OR ([[permission]].[[created_at]]={:afterCreated} AND [[permission]].[[id]]>{:afterId}))
 		ORDER BY [[permission]].[[created_at]],[[permission]].[[id]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(database.bind(dbx.Params{
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID, "pages": above, "ownerId": state.AccessOwner.PrincipalID,
-		"afterCreated": cursor.CreatedAt, "afterId": cursor.ID,
+		"afterCreated": cursor.CreatedAt, "afterId": cursor.ID, "ofId": read.Of.ID,
 		"limit": publicMutationPermissionWindow + 1,
 	})).All(&permissions)
 	if err != nil {
@@ -78,7 +92,7 @@ func populatePublicMutationOwnPermissions(
 			PrincipalEmail: permission.PrincipalEmail, PrincipalUserID: permission.PrincipalUser, Role: permission.Role,
 			Guest: permission.Guest, Restricted: permission.Restricted,
 			Rule: permission.Rule, RuleCreator: permission.RuleCreator, SignupToken: signupToken,
-			InviteMail: permission.InviteMail,
+			InviteMail: permission.InviteMail, MailWaitsUntil: permission.MailWaitsUntil,
 		})
 	}
 	if hasMore {

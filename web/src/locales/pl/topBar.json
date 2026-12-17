@@ -80,6 +80,7 @@
     "invitedNoMailDetail": "Ten serwer nie wysyła wiadomości e-mail, więc przekaż link zaproszenia, korzystając z opcji „Kopiuj link zaproszenia” w wierszu tej osoby.",
     "inviteMailNoLinkDetail": "Ten serwer nie ma publicznego adresu, więc wiadomość nie zawiera linku: przekaż go, korzystając z opcji „Kopiuj link zaproszenia” w wierszu tej osoby.",
     "inviteMailLimitedDetail": "Przekroczono limit wiadomości z zaproszeniami, więc nie wysłano żadnej wiadomości: przekaż link zaproszenia, korzystając z opcji „Kopiuj link zaproszenia” w wierszu tej osoby.",
+    "inviteMailLaterDetail": "Przekroczono limit wysyłki e-maili z zaproszeniami, więc wiadomość zostanie wysłana później, około {{time}}. Aby poinformować tę osobę wcześniej, przekaż jej link z zaproszeniem, używając opcji „Kopiuj link zaproszenia” w jej wierszu.",
     "inviteMailFailedDetail": "Nie udało się wysłać zaproszenia e-mailem, więc przekaż link zaproszenia, korzystając z opcji „Kopiuj link zaproszenia” w wierszu tej osoby."
   },
   "user": "Użytkownik",
@@ -115,7 +116,7 @@
     "unknown": "Udostępnij lub opublikuj w internecie"
   },
   "landingBanner": {
-    "text": "Nowi członkowie przestrzeni roboczej zaczynają na tej stronie",
+    "text": "Osoby, które zaprosisz, najpierw zobaczą tę stronę",
     "change": "Zmień stronę"
   },
   "siteBanner": {
@@ -125,6 +126,7 @@
   },
   "siteReach": {
     "loopback": "Otwiera się tylko na tym komputerze; nikt inny jeszcze go nie widzi.",
+    "loopback_away": "Otwiera się tylko na komputerze, na którym działa Leafen; nikt inny jeszcze tego nie widzi.",
     "home": "Otwiera się tylko w tej sieci; nikt z zewnątrz jeszcze go nie widzi."
   },
   "requestEdit": "Poproś o dostęp do edycji",
@@ -134,12 +136,12 @@
   "editRequest_not-found": "Nie udało się znaleźć tej strony.",
   "editRequest_failed": "Nie udało się wysłać prośby. Spróbuj ponownie.",
   "guestInviteNeedsApproval": "Tylko właściciele przestrzeni roboczej mogą zapraszać gości. Poproś właściciela o dodanie gości.",
-  "requestGuestInvite": "Poproś właściciela",
-  "guestInviteRequested": "Poproszono właściciela o zaproszenie {{name}}",
+  "guestInviteRequested": "Zażądano dostępu dla {{name}}",
   "inviteFailed": "Nie udało się przetworzyć zaproszenia",
   "inviteFailedOk": "OK",
   "email": "Zaproszono e-mailem",
   "emailNotSent": "Nie wysłano e-maila",
+  "emailLater": "E-mail wyjdzie około {{time}}",
   "emailNoLink": "E-mail nie zawiera linku",
   "fullAccessDescription": "Edytowanie, sugerowanie, komentowanie i udostępnianie",
   "canEditDescription": "Edytowanie, sugerowanie i komentowanie",
@@ -299,7 +301,9 @@
   "discardInvite": "Tak",
   "keepInvite": "Anuluj",
   "appManaged": "Zarządzane przez aplikację",
+  "platformManaged": "Zarządzane przez aplikację",
   "openApp": "Otwórz aplikację",
+  "platformOpen": "Otwórz aplikację",
   "copiedRestrictedPageLink": "Skopiowano link. Otworzyć go mogą tylko osoby, które mają już dostęp.",
   "copiedPageLinkWebLinkOn": "Skopiowano link. Mogą go otworzyć tylko osoby, które mają już dostęp — aby uzyskać link publiczny, użyj polecenia Kopiuj link w menu Udostępnianie.",
   "copiedPrivatePageLink": "Skopiowano link. Tylko Ty możesz go otworzyć, dopóki nie udostępnisz strony.",
@@ -393,5 +397,50 @@
   "shareOffline": {
     "title": "Brak połączenia z serwerem",
     "body": "Po ponownym połączeniu udostępnianie i publikowanie będzie można zmienić."
+  },
+  "splitBand": {
+    "blockMove": "Przeniesienie między tą stroną a {{other}} nie powiodło się i nie dało się go cofnąć, więc administrator serwera pozostawił je bez zmian.",
+    "workspaceMove": "Przeniesienie tej strony do innej przestrzeni roboczej nie powiodło się i nie dało się go cofnąć, więc administrator serwera pozostawił je bez zmian.",
+    "blockMoveGivenUp": "Przenoszenie bloków między tą stroną a {{other}} nie powiodło się i nie udało się wszystkich przywrócić. Bloki pozostały w tym stanie:",
+    "blockCopyGivenUp": "Kopiowanie bloków na tę stronę nie powiodło się i nie udało się usunąć wszystkich skopiowanych bloków. Pozostały następujące:",
+    "moveStopped": "Przeniesienie nie powiodło się i nie wszystko udało się przywrócić. Na końcu {{place}} nadal znajduje się: {{parts}}",
+    "copyStopped": "Kopiowanie nie powiodło się i nie udało się usunąć wszystkiego skopiowanego. W {{place}} nadal znajduje się: {{parts}}",
+    "side": "W {{place}}: {{parts}}",
+    "sideLast": "Na końcu {{place}}: {{parts}}",
+    "otherPage": "inna strona",
+    "otherWorkspace": "inna przestrzeń robocza",
+    "untitledPage": "Nowa strona",
+    "untitledWorkspace": "Przestrzeń robocza bez tytułu",
+    "databaseGroup": "{{parts}} z „{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} z bazy danych",
+    "part": {
+      "blocks_one": "{{count}} blok",
+      "blocks_few": "{{count}} bloki",
+      "blocks_many": "{{count}} bloków",
+      "blocks_other": "{{count}} bloku",
+      "database": "sama baza danych",
+      "views_one": "{{count}} widok",
+      "views_few": "{{count}} widoki",
+      "views_many": "{{count}} widoków",
+      "views_other": "{{count}} widoku",
+      "properties_one": "{{count}} właściwość",
+      "properties_few": "{{count}} właściwości",
+      "properties_many": "{{count}} właściwości",
+      "properties_other": "{{count}} właściwości",
+      "rows_one": "{{count}} wiersz",
+      "rows_few": "{{count}} wiersze",
+      "rows_many": "{{count}} wierszy",
+      "rows_other": "{{count}} wiersza",
+      "databaseParts_one": "{{count}} inny element",
+      "databaseParts_few": "{{count}} inne elementy",
+      "databaseParts_many": "{{count}} innych elementów",
+      "databaseParts_other": "{{count}} innego elementu",
+      "pages": "strony",
+      "content": "zawartość strony",
+      "comments": "komentarze",
+      "databases": "bazy danych",
+      "files": "pliki",
+      "other": "inne rekordy"
+    }
   }
 }

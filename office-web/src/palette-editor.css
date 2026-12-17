@@ -1,0 +1,74 @@
+/* The editors' own colours, named once here as the rest are in styles.css, in the same sets: Leafen's, the
+   original's and the dark ones (appearance.ts picks). scripts/check-colors.mjs refuses a colour written outside a
+   palette block. */
+/* palette:start */
+:root, :root[data-palette="leafen"] {
+  /* A sheet's cells found by ⌘F, over their words as the original's: all of them, and the one shown with its edge. */
+  --find-mark: rgb(110 212 140 / 0.4);
+  --find-now: rgb(56 189 95 / 0.7);
+  --find-now-line: #146c2e;
+  /* A deck only read, played over the whole screen (readingShow.ts): the black round its slides. */
+  --show-stage: #000000;
+  --tool-strip: #ffffff;
+  --share: #1f6fc5;
+  --share-ink: #ffffff;
+  /* A viewer's: the 'View only' pill's words, its card's button that asks for edit access, the history's clock greyed and the outlined Request edit access. */
+  --pill-ink: #0842a0;
+  --ask-edit: #146c2e;
+  --icon-off: #b8b8b8;
+  --outline: #747775;
+  /* A document read: its outline's guide line and the round button that unfolds it, and the non-printing characters' blue. */
+  --outline-guide: #dde3ea;
+  --outline-open: #e9eef6;
+  --marks: #4285f4;
+  /* The word processor's own grey round its pages, which an editor's outline stands on (outline-pane.css). */
+  --engine-ground: #e6e6e6;
+  /* A document read: its suggested changes' colour, as the original gives a suggester one, and the one gone to (reading-doc.css). */
+  --suggested: #a8336f;
+  --suggested-now: rgb(168 51 111 / 0.16);
+  /* A home's small windows' ground, as the original's dialogs. */
+  --dialog-ground: #f3f2ef;
+  --dialog-field: #e8e6e1;
+}
+:root[data-palette="original"], :root[data-theme="dark"] {
+  /* A sheet's cells found by ⌘F, over their words as the original's: all of them, and the one shown with its edge. */
+  --find-mark: rgb(110 212 140 / 0.4);
+  --find-now: rgb(56 189 95 / 0.7);
+  --find-now-line: #146c2e;
+  /* A deck only read, played over the whole screen (readingShow.ts): the black round its slides. */
+  --show-stage: #000000;
+  /* An editor's toolbar and its Share, as the original editors': the toolbar on the head's ground, Share tonal. */
+  --tool-strip: #f0f4f9;
+  --share: #c2e7ff;
+  --share-ink: #004a77;
+  /* A viewer's: the 'View only' pill's words, its card's button that asks for edit access, the history's clock greyed and the outlined Request edit access. */
+  --pill-ink: #0842a0;
+  --ask-edit: #146c2e;
+  --icon-off: #b8b8b8;
+  --outline: #747775;
+  /* A document read: its outline's guide line and the round button that unfolds it, and the non-printing characters' blue. */
+  --outline-guide: #dde3ea;
+  --outline-open: #e9eef6;
+  --marks: #4285f4;
+  --engine-ground: #e6e6e6;
+  --suggested: #a8336f;
+  --suggested-now: rgb(168 51 111 / 0.16);
+  --dialog-ground: #e9eef6;
+  /* A field on that ground, as the original's search box and the views' pill unchosen. */
+  --dialog-field: #dde3ea;
+}
+:root[data-theme="dark"] {
+  --tool-strip: #232329;
+  --share: #24395c;
+  --share-ink: #e3e3e6;
+  --pill-ink: #a8c7fa;
+  --icon-off: #5f6368;
+  --outline: #8e918f;
+  --outline-guide: #444746;
+  --outline-open: #2d2e34;
+  /* The word processor's grey round its pages in its dark look, which it takes with the page's. */
+  --engine-ground: #141414;
+  --dialog-ground: #2c2c33;
+  --dialog-field: #37373f;
+}
+/* palette:end */

@@ -11,55 +11,11 @@ import (
 	"net/url"
 	"os"
 	"reflect"
-	"strconv"
 	"strings"
-	"sync"
 	"time"
-
-	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 const notionAPIBaseURLEnvironment = "LEAFEN_NOTION_API_BASE_URL"
-const notionProviderRequestsPerSecond = 3
-
-const (
-	notionProviderMaximumConcurrentRequests = 3
-	notionProviderAdmissionRetention        = 5 * time.Minute
-	notionProviderOutageWait                = 30 * time.Second
-)
-
-type notionProviderAdmissionOwner struct {
-	clock durableJobClock
-	mu    sync.Mutex
-	lanes map[string]*notionProviderAdmissionLane
-	// The top-level scope reads going on, which another of the same joins.
-	scopeWalks notionScopeWalks
-}
-
-type notionProviderAdmissionLane struct {
-	mu         sync.Mutex
-	concurrent chan struct{}
-	schedule   chan struct{}
-	next       time.Time
-	retryAfter time.Time
-	// When Notion last asked the connection to wait (askedToWaitSince).
-	limitedAt  time.Time
-	references int
-	lastUsed   time.Time
-}
-
-type notionProviderRateLimitError struct {
-	retryAt time.Time
-}
-
-func (err *notionProviderRateLimitError) Error() string {
-	return errorCodeNotionImportProviderFailed
-}
-
-func newNotionProviderAdmissionOwner(clock durableJobClock) *notionProviderAdmissionOwner {
-	return &notionProviderAdmissionOwner{clock: clock, lanes: map[string]*notionProviderAdmissionLane{}}
-}
 
 type notionProviderClient struct {
 	baseURL      string
@@ -67,8 +23,9 @@ type notionProviderClient struct {
 	client       *http.Client
 	admission    *notionProviderAdmissionOwner
 	connectionID string
-	// A read someone waits for (the import scope) asks again once Notion's
-	// Retry-After has passed rather than handing the wait back.
+	// A read someone waits for (awaited, the import scope) asks again once
+	// the wait Notion asks for has passed rather than handing it back, as long
+	// as it leaves time for an answer (waitsOut).
 	waitOutRateLimit bool
 }
 
@@ -181,129 +138,6 @@ func (r *durableJobRunner) notionProviderClient(connectionID, token string) noti
 	return client
 }
 
-func (owner *notionProviderAdmissionOwner) acquire(
-	ctx context.Context,
-	connectionID string,
-) (*notionProviderAdmissionLane, func(), error) {
-	lane := owner.retainLane(connectionID)
-	select {
-	case lane.concurrent <- struct{}{}:
-	case <-ctx.Done():
-		owner.releaseReference(lane)
-		return nil, nil, ctx.Err()
-	}
-	select {
-	case lane.schedule <- struct{}{}:
-	case <-ctx.Done():
-		<-lane.concurrent
-		owner.releaseReference(lane)
-		return nil, nil, ctx.Err()
-	}
-	releaseSchedule := func() { <-lane.schedule }
-	interval := time.Second / notionProviderRequestsPerSecond
-	for {
-		now := owner.clock.now()
-		lane.mu.Lock()
-		admitAt := now
-		if lane.next.After(admitAt) {
-			admitAt = lane.next
-		}
-		if lane.retryAfter.After(admitAt) {
-			admitAt = lane.retryAfter
-		}
-		lane.mu.Unlock()
-
-		if wait := admitAt.Sub(owner.clock.now()); wait > 0 {
-			timer := owner.clock.newTimer(wait)
-			select {
-			case <-ctx.Done():
-				timer.stop()
-				releaseSchedule()
-				<-lane.concurrent
-				owner.releaseReference(lane)
-				return nil, nil, ctx.Err()
-			case <-timer.channelValue():
-			}
-			timer.stop()
-		}
-
-		lane.mu.Lock()
-		if err := ctx.Err(); err != nil {
-			lane.mu.Unlock()
-			releaseSchedule()
-			<-lane.concurrent
-			owner.releaseReference(lane)
-			return nil, nil, err
-		}
-		now = owner.clock.now()
-		if lane.next.After(now) || lane.retryAfter.After(now) {
-			lane.mu.Unlock()
-			continue
-		}
-		lane.next = now.Add(interval)
-		lane.mu.Unlock()
-		releaseSchedule()
-		return lane, func() {
-			<-lane.concurrent
-			owner.releaseReference(lane)
-		}, nil
-	}
-}
-
-func (owner *notionProviderAdmissionOwner) retainLane(connectionID string) *notionProviderAdmissionLane {
-	now := owner.clock.now()
-	owner.mu.Lock()
-	defer owner.mu.Unlock()
-	for key, lane := range owner.lanes {
-		lane.mu.Lock()
-		expired := lane.references == 0 && !lane.next.After(now) && !lane.retryAfter.After(now) &&
-			now.Sub(lane.lastUsed) >= notionProviderAdmissionRetention
-		lane.mu.Unlock()
-		if expired {
-			delete(owner.lanes, key)
-		}
-	}
-	lane := owner.lanes[connectionID]
-	if lane == nil {
-		lane = &notionProviderAdmissionLane{
-			concurrent: make(chan struct{}, notionProviderMaximumConcurrentRequests),
-			schedule:   make(chan struct{}, 1),
-			lastUsed:   now,
-		}
-		owner.lanes[connectionID] = lane
-	}
-	lane.mu.Lock()
-	lane.references++
-	lane.lastUsed = now
-	lane.mu.Unlock()
-	return lane
-}
-
-func (owner *notionProviderAdmissionOwner) releaseReference(lane *notionProviderAdmissionLane) {
-	owner.mu.Lock()
-	defer owner.mu.Unlock()
-	lane.mu.Lock()
-	lane.references--
-	lane.lastUsed = owner.clock.now()
-	lane.mu.Unlock()
-}
-
-func (owner *notionProviderAdmissionOwner) noteRetryAfter(
-	lane *notionProviderAdmissionLane,
-	retryAt time.Time,
-) {
-	lane.mu.Lock()
-	defer lane.mu.Unlock()
-	lane.limitedAt = owner.clock.now()
-	if !retryAt.After(lane.retryAfter) {
-		return
-	}
-	lane.retryAfter = retryAt
-	if retryAt.After(lane.next) {
-		lane.next = retryAt
-	}
-}
-
 func (client notionProviderClient) validate(ctx context.Context) error {
 	_, err := client.connectionName(ctx)
 	return err
@@ -371,8 +205,9 @@ func (client notionProviderClient) request(ctx context.Context, method string, p
 }
 
 // A failure that may pass is tried again after these waits, each try going
-// through the connection's pace again. Notion asking to wait with a
-// Retry-After goes back to the caller, which waits without holding a worker.
+// through the connection's pace again. Notion asking to wait and saying how
+// long goes back to the caller, which waits without holding a worker — or, in
+// a read someone waits for, is waited out here (waitsOut).
 var notionProviderRetryWaits = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second}
 
 func (client notionProviderClient) requestVersion(
@@ -388,8 +223,7 @@ func (client notionProviderClient) requestVersion(
 	for attempt := 0; ; attempt++ {
 		err := client.requestOnce(ctx, version, method, path, encoded, target)
 		var limited *notionProviderRateLimitError
-		if errors.As(err, &limited) && client.waitOutRateLimit {
-			// The connection's pace holds the next try until then.
+		if errors.As(err, &limited) && client.waitsOut(ctx, limited.retryAt) {
 			reflect.ValueOf(target).Elem().SetZero()
 			attempt--
 			continue
@@ -427,7 +261,9 @@ func (client notionProviderClient) requestOnce(
 	var admissionLane *notionProviderAdmissionLane
 	var releaseAdmission func()
 	if client.paced() {
-		admissionLane, releaseAdmission, err = client.admission.acquire(ctx, client.connectionID)
+		admissionLane, releaseAdmission, err = client.admission.acquire(ctx, client.connectionID, func(until time.Time) bool {
+			return client.outlasted(ctx, until)
+		})
 		if err != nil {
 			return err
 		}
@@ -439,85 +275,20 @@ func (client notionProviderClient) requestOnce(
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64<<10))
-		if response.StatusCode == http.StatusTooManyRequests && client.admission != nil && admissionLane != nil {
-			if retryAt, ok := notionProviderRetryAt(client.admission.clock.now(), response.Header.Get("Retry-After")); ok {
+		answer, _ := io.ReadAll(io.LimitReader(response.Body, 64<<10))
+		if retryAt, ok := notionProviderAskedToWaitUntil(client.now(), response.StatusCode, response.Header, answer); ok {
+			if admissionLane != nil {
 				client.admission.noteRetryAfter(admissionLane, retryAt)
-				return &notionProviderRateLimitError{retryAt: retryAt}
 			}
+			return &notionProviderRateLimitError{retryAt: retryAt}
 		}
-		return &notionProviderStatusError{status: response.StatusCode}
+		return &notionProviderStatusError{status: response.StatusCode, blocked: notionProviderAnswerBlocked(response.StatusCode, answer)}
 	}
 	decoder := json.NewDecoder(composedReader(io.LimitReader(response.Body, 16<<20))) // stored composed (composed_text.go)
 	if err := decoder.Decode(target); err != nil {
 		return notionProviderTimedOut(ctx, err)
 	}
 	return ctx.Err()
-}
-
-func notionProviderRetryAt(now time.Time, raw string) (time.Time, bool) {
-	seconds, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-	maximumSeconds := int64((time.Duration(1<<63 - 1)) / time.Second)
-	if err != nil || seconds < 0 || seconds > maximumSeconds {
-		return time.Time{}, false
-	}
-	return now.Add(time.Duration(seconds) * time.Second), true
-}
-
-func (r *durableJobRunner) scheduleNotionProviderRateLimit(
-	jobID, reference string,
-	cause error,
-) (bool, error) {
-	// Notion asking to wait names when and costs the job nothing, however
-	// often it asks; another failure that may pass is tried again a little
-	// later, within the job's attempts.
-	retryAt := r.clock.now().Add(notionProviderOutageWait)
-	spent := 1
-	var rateLimit *notionProviderRateLimitError
-	if errors.As(cause, &rateLimit) {
-		retryAt, spent = rateLimit.retryAt, 0
-	} else if !notionProviderMayPass(cause) {
-		return false, nil
-	}
-	handled := false
-	err := r.app.RunInTransaction(func(txApp core.App) error {
-		job, err := loadStoredJob(txApp, jobID, "")
-		if err != nil || job.Kind != notionImportJobKind || job.Status != durableJobStatusQueued {
-			return err
-		}
-		if spent > 0 && job.MaxAttempts > 0 && job.Attempt+1 >= job.MaxAttempts {
-			return nil
-		}
-		handled = true
-		now := r.clock.now().UnixMilli()
-		notBefore := retryAt.UnixMilli()
-		if notBefore < now {
-			notBefore = now
-		}
-		_, err = txApp.DB().NewQuery(`
-			UPDATE {{leafen_jobs}}
-			SET [[error_code]] = {:errorCode}, [[diagnostic_reference]] = {:reference},
-				[[attempt]] = [[attempt]] + {:spent}, [[not_before]] = {:notBefore}, [[updated]] = {:updated}
-			WHERE [[id]] = {:id} AND [[kind]] = {:kind} AND [[status]] = 'queued'
-		`).Bind(dbx.Params{
-			"id": job.ID, "kind": notionImportJobKind,
-			"errorCode": errorCodeNotionImportProviderFailed, "reference": reference,
-			"spent": spent, "notBefore": notBefore, "updated": now,
-		}).Execute()
-		return err
-	})
-	return handled, err
-}
-
-// settleNotionImportTurn forgets the failures before a turn that went
-// through: a job's attempts are for failures in a row, not for the whole of a
-// run of hours.
-func (r *durableJobRunner) settleNotionImportTurn(jobID string) error {
-	_, err := r.app.DB().NewQuery(`
-		UPDATE {{leafen_jobs}} SET [[attempt]] = 0, [[error_code]] = '', [[diagnostic_reference]] = ''
-		WHERE [[id]] = {:id} AND [[kind]] = {:kind} AND [[status]] = 'queued' AND ([[attempt]] > 0 OR [[error_code]] != '')
-	`).Bind(dbx.Params{"id": jobID, "kind": notionImportJobKind}).Execute()
-	return err
 }
 
 // notionObjectTitle is a page's title or a database's or data source's name

@@ -23,6 +23,7 @@
   "loading": "Cargando tareas…",
   "failed": "No se pudieron cargar las tareas.",
   "tryAgain": "Reintentar",
+  "viewsFailed": "No se pudieron cargar tus vistas guardadas. Esta es la vista predeterminada.",
   "couldntSave": "No se pudo guardar.",
   "orderFull": "Esta vista ya no puede mantener más tareas colocadas a mano, así que no se guardó este lugar.",
   "couldntCreate": "No se pudo crear la tarea",

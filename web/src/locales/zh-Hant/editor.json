@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "無法建立資料庫",
   "pasteRefused": "此剪貼簿內容過大、巢狀過深或不受支援，因此未貼上任何內容。請複製較小的部分後再試一次。",
+  "pasteTooLarge": "未貼上任何內容：一次最多可貼上 {{lines}} 行。請分次貼上，或以檔案匯入。",
+  "pasteLimits": "查看限制",
   "starter": {
     "getStarted": "立即開始",
     "region": "頁面起始",

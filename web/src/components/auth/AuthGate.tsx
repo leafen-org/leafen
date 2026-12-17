@@ -15,13 +15,14 @@ import { instanceBootstrapService } from "@/lib/instanceBootstrapService";
 import { newId } from "@/lib/ids";
 import { useDeviceOwnerSignIn } from "./useDeviceOwnerSignIn";
 import { isPackagedClient } from "@/lib/packagedClient";
+import { isComputerApp } from "@/lib/packagedOrigins";
 import { activeProfileId, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
 import { useWayBackToDevice } from "./useWayBackToDevice";
 import { packagedAppName, signInThroughApp } from "@/lib/appSignIn";
 import { onBrowserSignInAsked, openInAppLink, takeBrowserSignIn } from "@/lib/openInApp";
 import { PackagedLinkOpener } from "@/components/sidebar/PackagedLinkOpener";
 import { signInReturnPath } from "@/lib/reauthReturnPath";
-import { standaloneConsentPath } from "@/lib/standaloneConsent";
+import { goOnAfterSignIn } from "./signInGoesOn";
 import { signupClosedStepNotice, signupRefusal } from "@/lib/signupInvitation";
 import { invitedAccountGoesOnAt, takeSignupInvitationSigningIn } from "./takeSignupInvitation";
 import type { Session } from "@/types";
@@ -46,6 +47,7 @@ import { authFailureCode, deadResetLink, EMAIL_RE, isMFAChallenge, isSessionCapa
 import { passkeyUnavailableKey } from "@/lib/passkeyUnavailable";
 import { useProviderSignIn } from "./useProviderSignIn";
 import { ProviderChoiceScreen } from "./ProviderChoiceScreen";
+import { EndedSignInShown, type SessionEndedBy } from "./EndedSignInPlace";
 
 export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs = "", addingAccount = false, inWindow = false, pageWall = false }: {
   onSession: (session: Session) => void;
@@ -53,8 +55,8 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   onReturn?: () => void;
   /** The account signed in here, whose sign-in a reset of its password ends. */
   signedInAs?: string;
-  // The server ended this browser's sign-in, which the sign-in screen says: "restored" when with its data (lib/signOutMarks.ts).
-  sessionEnded?: boolean | "restored";
+  // The server ended this browser's sign-in, which the sign-in screen says and names, with its server, on every step (EndedSignInPlace.tsx).
+  sessionEnded?: SessionEndedBy;
   /** Another account signing in: the one signed in now stays (lib/serverAccounts.ts). */
   addingAccount?: boolean;
   /** Its window over the page, not a screen of its own (AddAccountWindow). */
@@ -69,7 +71,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   // What the last try said that the fields don't decide: an account's
   // password wait, until another address is typed.
   const standing = useRef<AuthText | null>(null);
-  const [notice, setNotice] = useState<AuthText>(() => (sessionEnded ? authWords(sessionEnded === "restored" ? "authGate:sessionEndedDataChanged" : "authGate:sessionEnded") : ""));
+  const [notice, setNotice] = useState<AuthText>(() => (sessionEnded ? authWords(sessionEnded.restored ? "authGate:sessionEndedDataChanged" : "authGate:sessionEnded") : ""));
   // A reset link that can't be used any more offers a new one in place of its fields.
   const [resetLinkDead, setResetLinkDead] = useState(false);
   // The password was reset: the result signs in with it, the address filled,
@@ -78,8 +80,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   const [passwordReset, setPasswordReset] = useState<{ ended: boolean } | null>(null);
   const [displayName, setDisplayName] = useState(""), [suggestedName, setSuggestedName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [password, setPassword] = useState(""), [passwordConfirm, setPasswordConfirm] = useState("");
   const [deviceCode, setDeviceCode] = useState("");
   const [setupCode, setSetupCode] = useState("");
   const [setupCodeNeeded, setSetupCodeNeeded] = useState(false);
@@ -117,7 +118,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   });
   const passkeys = usePasskeyAuthentication({ step, otherServer, origin: passkeyCapability?.origin ?? "", run, acceptSession, setNotice, setError, offerCapacity: offerSessionReplacement });
   // The server's sign-in providers, and the choice their and the organization's SSO's sign-ins may ask for (useProviderSignIn.ts).
-  const provider = useProviderSignIn({ otherServer, retire: () => operationLane.current.retire(), run, acceptSession,
+  const provider = useProviderSignIn({ inApp: isPackagedClient(), retire: () => operationLane.current.retire(), run, acceptSession,
     askSecondStep: finishPasswordAuthentication, switchStep, setBusy, setEmail, setError, setNotice });
   const { browserScanning, startScan, endBrowserScan, takeScanned } = useDeviceCodeScan({
     setError, onCode: (code) => { setDeviceCode(code); void joinWithCode(code); },
@@ -149,7 +150,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
 
   useEffect(() => startAuthGate({
     onReturn, signedOut: !signedInAs && !addingAccount, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication: provider.finish,
-    setStep, setBusy, setError, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
+    setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the screen opens
@@ -166,10 +167,9 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     const returnPath = addingAccount || signedInAs ? serverAccountPath(session.user.id) : invitedAccountGoesOnAt(signInReturnPath(session.user.id), madeByInvitation);
     // An invitation's link an account signed in through is taken where it is its own, else said (takeSignupInvitation.ts); not one it was made by.
     const goOnAt = signupInvitation && !madeByInvitation && !addingAccount && !signedInAs ? await takeSignupInvitationSigningIn(session, signupInvitation, returnPath) : returnPath;
-    // A consent the address asks for is answered first.
-    window.history.replaceState(null, "", standaloneConsentPath(window.location.href) ?? goOnAt);
+    // A consent the address asks for is answered first; a service's place opens as a page of its own (signInGoesOn.ts).
     handedOver.current = true;
-    onSession(session);
+    if (await goOnAfterSignIn(session, goOnAt)) onSession(session);
   }
 
   async function run<T>(
@@ -468,7 +468,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
 
   // "회사 계정으로 로그인" (CompanySignIn.tsx).
   const company = useCompanySignIn({
-    otherServer, setBusy, setError, setNotice, finish: provider.finish, open: () => switchStep("company"),
+    inApp: isPackagedClient(), setBusy, setError, setNotice, finish: provider.finish, open: () => switchStep("company"),
     failure: (caught) => authErrorLine(caught, "auth.providerExchange"),
   });
 
@@ -489,11 +489,11 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     chooseAccount={provider.chooseAccount} chooseNewAccount={provider.chooseNewAccount} leave={provider.leave} />;
   if (step === "checking" || step === "server-away") return <SignInWaiting away={step === "server-away"} inWindow={inWindow} tryAgain={() => startAgain.current()} />;
   // A packaged desktop app has no camera to scan with; a phone app and a browser do.
-  const scanAvailable = !isPackagedClient() || /Android|iPhone|iPad/u.test(navigator.userAgent);
-  // On another server the packaged app offers that server's providers too
-  // (through the system's browser), with the way back to this device where it has one (useWayBackToDevice).
+  const scanAvailable = !isComputerApp();
+  // The packaged app offers its server's providers through the system's browser, its own server's as
+  // another's, and on another the way back to this device where it has one (useWayBackToDevice).
   return (
-    <>
+    <EndedSignInShown ended={sessionEnded}>
     {browserScanning ? <BrowserQrScanner onScanned={takeScanned} onEnd={endBrowserScan} /> : null}
     {/* The app takes the links the system opens it with. */}
     {isPackagedClient() && !inWindow ? <PackagedLinkOpener signedOut /> : null}
@@ -556,6 +556,6 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
           t("workspaceSettingsDialog:passkeyDeviceUnsupported") : ""}
       cancelPasskey={passkeys.cancel}
     />
-    </>
+    </EndedSignInShown>
   );
 }

@@ -25,7 +25,7 @@ export function BackupSnapshotList({ snapshots, locked, onChoose }: {
     <li key={snapshot.name} className={dataStyles.summaryRow}>
       <span>
         {backupSnapshotLabel(snapshot, snapshots)}
-        {snapshot.readable ? ` · ${formatFileSize(snapshot.bytes)}` : ` · ${t("restore.unreadable")}`}
+        {` · ${snapshot.readable ? formatFileSize(snapshot.bytes) : t(snapshot.damaged ? "restore.damaged" : "restore.unreadable")}`}
       </span>
       <button type="button" className={styles.secondaryButton} disabled={locked || !snapshot.readable}
         onClick={() => onChoose(snapshot)} data-backup-restore-choose={snapshot.name}>

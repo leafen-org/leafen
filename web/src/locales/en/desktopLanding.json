@@ -6,29 +6,39 @@
   "building": "Under construction",
   "messengerBuilding": "The messenger is being built.",
   "messengerSoon": "Coming soon",
+  "drive": "Drive",
+  "driveKinds": "Tools like Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Tools like Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} connected",
+  "agentsConnected_other": "{{count}} connected",
+  "officeDocument": "Word files",
+  "officeSpreadsheets": "Excel files",
+  "officePresentation": "PowerPoint files",
+  "officeHwp": "Hangul files",
   "opening": "Opening in your browser…",
   "opened": "Opened in your browser.",
   "openFailed": "Couldn’t open it in your browser. Press again.",
-  "openAsApp": "Open as an app",
-  "openInBrowser": "Open in the browser",
-  "openingApp": "Opening as an app…",
-  "openedInstalled": "Opened in the installed app.",
-  "openedWindow": "Opened as an app.",
+  "switchService": "Switch service",
+  "startScreen": "Start screen",
+  "openOnWeb": "Open on the web",
+  "openInAppWindow": "Open in app window",
+  "sendingFirst": "Sending what you changed in this window to the server. It opens on the web once everything is sent.",
+  "sendingAway": "The server isn’t answering, so some changes made in this window haven’t been sent. Once it answers they are sent, and then this opens on the web.",
+  "sendingLeave": "Sending what you changed in this window to the server. Back to the services once everything is sent.",
+  "sendingStop": "Stop",
   "openAppFailed": "Couldn’t open it. Press again.",
   "pagesWindow": {
-    "title": "Open pages as an app",
-    "help": "Pages, notifications and links open in a window that’s Leafen’s alone, with no tabs or address bar — the app Chrome or Edge installed, or its app window — instead of a browser tab.",
-    "noAppBrowser": "There’s no Chrome or Edge on this Mac to open pages as an app, so they open in your browser. In Safari, File › Add to Dock… makes them an app."
-  },
-  "installOffer": {
-    "title": "Install Leafen as an app",
-    "detailMac": "Installed, it gets its own icon in the Dock and in ⌘Tab, and the desktop app opens pages in it.",
-    "detailWindows": "Installed, it gets its own icon on the taskbar and in the Start menu, and the desktop app opens pages in it.",
-    "install": "Install"
+    "atLaunchTitle": "Open Pages when Leafen starts",
+    "atLaunchHelpHere": "When Leafen starts, the pages open right away in your browser, logged in, instead of the screen for choosing a service. Pressing Leafen’s icon opens that screen."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "A newer version is ready"
+  },
+  "addApp": {
+    "cell": "Add app",
+    "back": "Start screen"
   },
   "status": {
     "ownHere": "This computer is the server · only this computer opens it",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} and {{count}} more"
   },
   "preferences": "This computer",
-  "close": "Close",
-  "handedOver": {
-    "title": "Pages now open in your browser",
-    "opened_one": "The tab you had open opened in your browser as it was.",
-    "opened_other": "The {{count}} tabs you had open opened in your browser as they were.",
-    "unopened_one": "A tab of an account no longer logged in to this app didn’t open.",
-    "unopened_other": "{{count}} tabs of accounts no longer logged in to this app didn’t open.",
-    "left_one": "A page with text the server didn’t take stays on this device only.",
-    "left_other": "{{count}} pages with text the server didn’t take stay on this device only.",
-    "noticesMac": "Notifications keep coming from Leafen in the menu bar.",
-    "noticesWindows": "Notifications keep coming from Leafen in the taskbar’s notification area."
-  }
+  "close": "Close"
 }

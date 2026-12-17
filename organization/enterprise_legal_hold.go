@@ -7,16 +7,15 @@ import (
 
 	leafen "leafen.org/leafen/internal/app"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 func registerEnterpriseLegalHoldRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+leafen.LegalHoldListPath, listOrganizationLegalHolds)
 	event.Router.POST(leafen.APIRoot+leafen.LegalHoldCreatePath, createOrganizationLegalHoldRoute).
-		Bind(apis.BodyLimit(leafen.LegalHoldMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.LegalHoldMaxBodyBytes))
 	event.Router.POST(leafen.APIRoot+leafen.LegalHoldReleasePath, releaseOrganizationLegalHoldRoute).
-		Bind(apis.BodyLimit(leafen.LegalHoldMaxBodyBytes))
+		Bind(leafen.RouteBodyLimit(leafen.LegalHoldMaxBodyBytes))
 }
 
 func listOrganizationLegalHolds(event *core.RequestEvent) error {

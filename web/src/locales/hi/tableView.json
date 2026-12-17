@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "दिखाने वाला ऐप",
     "leafen": "Leafen का अपना",
-    "mark": "ऐप · {{app}}",
-    "unavailable": "ऐसा ऐप जिसे यहां आप इस्तेमाल नहीं कर सकते"
+    "mark": "पेज प्लगइन · {{app}}",
+    "platformMark": "ऐप · {{app}}",
+    "unavailable": "ऐसा एडिटर जिसे आप यहाँ उपयोग नहीं कर सकते"
   },
   "editRowTitle": "{{title}} का शीर्षक संपादित करें",
   "editTitle": "संपादित करें",

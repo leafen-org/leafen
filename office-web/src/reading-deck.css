@@ -1,0 +1,59 @@
+/* A deck only read (ReadingDeck.tsx), as the original's viewer: a 220px filmstrip, the slide in the rest of the
+   stage 16px in from its sides, the speaker notes under it 16px in, and the grid and filmstrip buttons in the
+   bottom corner. Without the filmstrip the slide and the notes reach the stage's start. */
+.office-stage:has(> .deck-strip) { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.office-stage:has(> .deck-strip[hidden]) { grid-template-columns: 0 minmax(0, 1fr); }
+.office-stage > main.light.deck-read, .office-stage:has(> .deck-strip) > main.light { grid-column: 2; grid-row: 1; }
+/* One slide in view at a time, centered: each as far from the next as the view is taller than a slide. */
+.office-stage > main.light.deck-read { position: relative; padding: 0 16px; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.office-stage > main.light.deck-read > div { margin-inline: auto; padding-block: calc(var(--deck-gap, 16px) / 2); }
+.office-stage > main.light.deck-read [data-slide-index] { margin-block-end: var(--deck-gap, 16px) !important; scroll-snap-align: center; }
+.office-stage > main.light.deck-read [data-slide-index]:last-child { margin-block-end: 0 !important; }
+.office-stage > main.light.deck-read [data-slide-index] > div { outline: 1px solid var(--line); }
+
+/* The filmstrip: each slide's number (14px, 500) then the slide drawn 146 by 82 in a 152 by 88 frame rounded 12px,
+   1px of the frame's colour, the one in view's 4px of the accent; a frame 14px under the one before. */
+.deck-strip { grid-column: 1; grid-row: 1; overflow: auto; min-height: 0; padding-block: 14px 8px; scrollbar-width: thin; }
+.deck-strip[hidden] { display: none; }
+.deck-strip ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.deck-strip li { display: grid; grid-template-columns: 43px auto; align-items: start; justify-items: start; }
+.deck-number { font-size: 14px; font-weight: 500; color: var(--text); text-align: end; padding-inline-end: 12px; padding-block-start: 8px; justify-self: stretch; }
+/* A button's own centred letters would lay the slide's out otherwise: it inherits what the deck read does. */
+.deck-thumb { display: block; padding: 3px; border: 0; border-radius: 12px; background: none; cursor: pointer; box-shadow: inset 0 0 0 1px var(--deck-frame);
+  font: inherit; color: inherit; text-align: start; }
+.deck-thumb .deck-thumb-face { border-radius: 9px; overflow: hidden; background: var(--paper); }
+.deck-thumb[aria-current="true"], .deck-thumb[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--accent); }
+.deck-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Grid view: every slide 240px wide in rows across the stage, its number under it. */
+.deck-grid { grid-column: 1 / -1; grid-row: 1 / -1; z-index: 1; overflow: auto; background: var(--bg); padding: 24px 24px 72px;
+  display: grid; grid-template-columns: repeat(auto-fill, 252px); gap: 24px; align-content: start; justify-content: center; }
+.deck-grid .deck-thumb { display: grid; justify-items: start; gap: 8px; padding: 0; box-shadow: none; }
+.deck-grid .deck-thumb .deck-thumb-face { box-shadow: 0 0 0 1px var(--deck-frame); }
+.deck-grid .deck-thumb[aria-selected="true"] { box-shadow: none; }
+.deck-grid .deck-thumb[aria-selected="true"] .deck-thumb-face { box-shadow: 0 0 0 4px var(--accent); }
+.deck-grid .deck-number { padding: 0; }
+
+/* The speaker notes: the slide's notes under a short rule, as tall as they are, scrolled past a third of the stage. */
+.deck-notes { grid-column: 2; grid-row: 2; margin: 0 16px 16px; display: grid; justify-items: stretch; }
+.deck-notes[hidden] { display: none; }
+.office-stage:has(> .deck-strip[hidden]) > .deck-notes { margin-inline-start: 112px; }
+.deck-notes-handle { justify-self: center; width: 48px; height: 2px; margin-block: 3px 13px; border-radius: 1px; background: var(--muted); }
+.deck-notes-words { min-height: 25px; max-height: 30vh; overflow: auto; padding: 4px 12px; box-sizing: border-box; border-radius: 8px;
+  background: var(--home-strip); color: var(--text); font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deck-notes-words:empty { padding-block: 0; }
+
+.deck-foot { position: absolute; inset-inline-start: 16px; inset-block-end: 16px; z-index: 2; display: flex; gap: 8px; }
+.deck-foot .round { width: 40px; color: var(--text); border: 0; background: none; cursor: pointer; }
+.deck-foot .round[aria-pressed="true"]:first-child { background: var(--selected); }
+
+/* Where the filmstrip's slides are laid out before they are drawn small: out of sight. */
+.deck-drawing-room { position: fixed; inset-inline-start: -10000px; inset-block-start: 0; width: 960px; height: 540px; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* View › Theme builder (ReadingBuilder.tsx): the editors' band over the stage, the theme and its layouts down the side
+   under it, the one picked drawn large in the rest. */
+.office-stage:has(> .deck-builder-band) { --theme-band: 36px; }
+.deck-builder-strip { padding-block-start: calc(var(--theme-band) + 14px); }
+.deck-builder-large { grid-column: 2; grid-row: 1 / -1; z-index: 1; display: grid; place-items: center; min-height: 0; overflow: hidden;
+  padding-block-start: var(--theme-band); background: var(--bg); }
+.deck-builder-large > div { outline: 1px solid var(--line); }

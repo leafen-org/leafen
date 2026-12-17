@@ -10,27 +10,25 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // Running an app's worker functions (docs/app-platform.md 10·11): each run
 // is recorded with its trigger and outcome; the worker reaches Leafen only
 // through host functions the server answers — its log, the organizations
 // it serves, the native API as the app's account in its own workspace, and
-// the relay. An incoming hook's call runs its worker; one that fails is
-// tried again later, five times in all.
+// the relay. The calls that wait their turn — hooks, data events, schedules
+// and automations — are run by app_platform_worker_queue.go.
 
 const (
-	appRunMaxHostCalls  = 200
-	appRunMaxLogBytes   = 16 << 10
-	appHookMaxAttempts  = 5
-	appHookRetryBase    = 30 * time.Second
-	appExecutorInterval = 3 * time.Second
+	appRunMaxHostCalls = 200
+	appRunMaxLogBytes  = 16 << 10
 )
 
 // appRunTimeout bounds one run of a worker that declares no time of its
@@ -59,9 +57,8 @@ type appWorkerHost struct {
 	run      appRun
 	logs     appRunLog
 	calls    int
-	// The run's open sockets (app_platform_sockets.go).
-	sockets    map[int]*appSocket
-	nextSocket int
+	// The run's sockets (app_platform_sockets.go).
+	sockets *outbound.Sockets
 	// A long-running worker's run, counted by the minute instead
 	// (app_platform_long_runs.go).
 	long        *appLongRun
@@ -70,14 +67,14 @@ type appWorkerHost struct {
 	// A room loop's room (app_platform_room_loops.go).
 	roomLoop *appRoomLoop
 	// The person's credentials the run fills (app_platform_credentials.go).
-	credentials *appCredentialFiller
+	credentials *outbound.Credentials
 	// What the run changed besides page history (app_platform_run_effects.go).
 	effects appRunEffects
 }
 
 // credentialFiller fills the credentials of the person the run is for — an
 // action run as them or a per-person schedule — and of no one otherwise.
-func (host *appWorkerHost) credentialFiller() *appCredentialFiller {
+func (host *appWorkerHost) credentialFiller() *outbound.Credentials {
 	if host.credentials == nil {
 		person := ""
 		if host.run.Person != nil {
@@ -241,7 +238,8 @@ func (host *appWorkerHost) api(payload []byte) ([]byte, error) {
 }
 
 // runAppWorker runs a function and records the run; a long-running
-// worker's run (long) has a worker of its own for up to an hour.
+// worker's run (long) has a worker of its own for up to an hour. The run's
+// ID is "" for one that ended before the function was called.
 func runAppWorker(ctx context.Context, app core.App, install storedAppInstall, manifest appManifest, run appRun, long *appLongRun) ([]byte, string, error) {
 	return runAppWorkerWith(ctx, app, install, manifest, run, long, nil)
 }
@@ -265,12 +263,17 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 	if module == "" || err != nil {
 		return nil, "", refusedUnlessStorage(fmt.Errorf("the app has no worker %s", run.Worker), err)
 	}
-	digest := sha256.Sum256(wasm)
 	inputDigest := sha256.Sum256(run.Input)
 	runID := security.RandomString(20)
 	connection, err := appRunConnection(app, install, run)
 	if err != nil {
 		return nil, "", err
+	}
+	// Sockets that name an address the administrator sets open there.
+	if values, err := loadAppSettingValues(app, install.ID); storageFailure(err) {
+		return nil, "", err
+	} else if err == nil {
+		manifest = appManifestWithSettings(manifest, values)
 	}
 	started := time.Now()
 	if _, err := app.DB().Insert(appRunsTable, dbx.Params{
@@ -281,17 +284,10 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 	}).Execute(); err != nil {
 		return nil, "", err
 	}
-	// Sockets that name an address the administrator sets open there.
-	if values, err := loadAppSettingValues(app, install.ID); storageFailure(err) {
-		return nil, "", err
-	} else if err == nil {
-		manifest = appManifestWithSettings(manifest, values)
-	}
 	host := &appWorkerHost{ctx: withAppRunID(ctx, runID), app: app, install: install, manifest: manifest, run: run, long: long, roomLoop: roomLoop}
-	// A module is kept loaded for the memory it was loaded with.
 	call := appWorkerCall{
-		InstallID: install.ID, Module: fmt.Sprintf("%x/%d", digest, pages), Wasm: wasm, Function: run.Function, Input: run.Input,
-		Timeout: timeout, MemoryPages: pages, Resident: resident,
+		InstallID: install.ID, Wasm: wasm, Function: run.Function, Input: run.Input,
+		Timeout: timeout, MemoryPages: pages, Resident: resident, CompiledIn: appCompiledCodeIn(app.DataDir(), install.ID, install.PackageHash),
 	}
 	// An endpoint's answer is a whole response, such as a vault's sync.
 	if run.Trigger == "endpoint" {
@@ -299,10 +295,13 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 	}
 	var output []byte
 	var runErr error
-	if long != nil {
+	switch {
+	case len(wasm) > appWorkerModuleMaxBytes:
+		runErr = errAppWorkerModuleTooLarge
+	case long != nil:
 		call.Timeout, call.Long = appLongRunLifetime, true
 		output, runErr = runAppLongWorker(ctx, call, host.answer)
-	} else {
+	default:
 		output, runErr = appWorkers.call(ctx, call, host.answer)
 	}
 	host.closeSockets()
@@ -316,223 +315,10 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 			message = message[:2000]
 		}
 	}
-	_, _ = app.DB().Update(appRunsTable, dbx.Params{
+	noteAppOutcome(app, appOutcomeOfRun, runID, dbx.Params{
 		"status": status, "error": message, "logs": host.logs.String(), "log_cut": host.logs.cut, "host_calls": host.calls,
 		"duration_ms": time.Since(started).Milliseconds(), "finished": time.Now().UnixMilli(),
 		"effects": host.effects.encoded(), "writes": host.effects.writes,
-	}, dbx.HashExp{"id": runID}).Execute()
-	return output, runID, runErr
-}
-
-// runWaitingAppHooks runs the workers of hook calls whose turn has come,
-// a few at once; a failed call waits longer each time, five times in all.
-func runWaitingAppHooks(ctx context.Context, app core.App, now time.Time) error {
-	events := []struct {
-		ID          string `db:"id"`
-		InstallID   string `db:"install_id"`
-		Hook        string `db:"hook"`
-		Delivery    string `db:"delivery"`
-		ContentType string `db:"content_type"`
-		Body        []byte `db:"body"`
-		Attempts    int    `db:"attempts"`
-		ReceivedAt  int64  `db:"received_at"`
-		Kind        string `db:"kind"`
-		Topic       string `db:"topic"`
-		PersonID    string `db:"person_id"`
-	}{}
-	if err := app.DB().NewQuery(`SELECT [[event]].[[id]], [[event]].[[install_id]], [[event]].[[hook]], [[event]].[[delivery]],
-			[[event]].[[content_type]], [[event]].[[body]], [[event]].[[attempts]], [[event]].[[received_at]],
-			[[event]].[[kind]], [[event]].[[topic]], [[event]].[[person_id]]
-		FROM {{leafen_app_hook_events}} [[event]] JOIN {{leafen_app_installs}} [[install]] ON [[install]].[[id]] = [[event]].[[install_id]]
-		WHERE [[event]].[[status]] = 'waiting' AND [[event]].[[next_attempt_at]] <= {:now}
-			AND [[install]].[[status]] = 'active' AND [[install]].[[removed_at]] = 0
-		ORDER BY [[event]].[[received_at]] LIMIT {:limit}`).Bind(dbx.Params{"now": now.UnixMilli(), "limit": appWorkerLimits.atOnce * 2}).All(&events); err != nil {
-		return err
-	}
-	var group sync.WaitGroup
-	for _, event := range events {
-		// A server stopping claims no more calls.
-		if ctx.Err() != nil {
-			break
-		}
-		claimed, err := app.DB().NewQuery(`UPDATE {{leafen_app_hook_events}} SET [[status]] = 'running'
-			WHERE [[id]] = {:id} AND [[status]] = 'waiting'`).Bind(dbx.Params{"id": event.ID}).Execute()
-		if err != nil {
-			return err
-		}
-		if count, _ := claimed.RowsAffected(); count != 1 {
-			continue
-		}
-		group.Add(1)
-		go func() {
-			defer group.Done()
-			runErr := guardedError(app, "app call "+event.Kind+" "+event.Hook, func() error {
-				install, err := loadAppInstall(app, event.InstallID)
-				if err != nil {
-					return err
-				}
-				_, manifest, err := loadAppPackage(app, install.PackageHash)
-				if err != nil {
-					return err
-				}
-				// A run names what it ran — the event, schedule or hook key — so its
-				// list can say it by name (2026-10-16).
-				run := appRun{Trigger: event.Kind, Ref: event.Hook}
-				switch event.Kind {
-				case appQueueEvent:
-					declared, found := appManifestEventByKey(manifest, event.Hook)
-					if !found {
-						return fmt.Errorf("the app no longer has the event %s", event.Hook)
-					}
-					change := map[string]any{}
-					_ = json.Unmarshal(event.Body, &change)
-					workspaceID, _ := change["workspaceId"].(string)
-					run.Worker, run.Function = declared.Worker, declared.Function
-					if run.Tenancy, err = appWorkspaceTenancy(app, install.ID, workspaceID); err != nil {
-						return err
-					}
-					run.Input, _ = json.Marshal(map[string]any{"event": event.Hook, "change": change, "tenancy": run.Tenancy, "receivedAt": event.ReceivedAt})
-				case appQueueSchedule:
-					declared, found := appManifestScheduleByKey(manifest, event.Hook)
-					if !found {
-						return fmt.Errorf("the app no longer has the schedule %s", event.Hook)
-					}
-					run.Worker, run.Function, run.Tenancy, run.Subject = declared.Worker, declared.Function, event.Topic, event.PersonID
-					if declared.PerPerson {
-						if run.Person, err = appPersonAuthority(app, install, manifest, event.Topic, event.PersonID); err != nil {
-							return err
-						}
-					}
-					run.Input, _ = json.Marshal(map[string]any{"schedule": event.Hook, "at": event.ReceivedAt, "tenancy": event.Topic,
-						"person": event.PersonID})
-				case appQueueAutomation:
-					// A database automation's or button's call of an app action.
-					action, err := appAutomationRunAction(app, install, event.Hook, event.PersonID, event.Topic)
-					if err != nil {
-						return err
-					}
-					call := struct {
-						Input json.RawMessage   `json:"input"`
-						Via   map[string]string `json:"via"`
-					}{}
-					var input any
-					if json.Unmarshal(event.Body, &call) != nil || json.Unmarshal(call.Input, &input) != nil {
-						return refuse(errAppInputInvalid, "the automation's call of %s holds no action input in JSON", event.Hook)
-					}
-					if err := validateAppActionInput(action, input); err != nil {
-						return fmt.Errorf("the input doesn't fit the action: %w", err)
-					}
-					run.Worker, run.Function, run.Tenancy, run.Subject, run.Ref = action.Worker, action.Function, event.Topic, event.PersonID, action.Key
-					if action.RunAs == "person" {
-						if run.Person, err = appPersonAuthority(app, install, manifest, event.Topic, event.PersonID); err != nil {
-							return err
-						}
-					}
-					run.Input, _ = json.Marshal(map[string]any{"action": action.Key, "input": input, "person": event.PersonID, "tenancy": event.Topic,
-						"via": call.Via})
-				default:
-					hook, found := appManifestHook(manifest, event.Hook)
-					if !found {
-						return fmt.Errorf("the app no longer has the hook %s", event.Hook)
-					}
-					// A call to an organization's address runs for it.
-					run.Worker, run.Function, run.Tenancy = hook.Worker, hook.Function, event.Topic
-					run.Input, _ = json.Marshal(map[string]any{"hook": event.Hook, "delivery": event.Delivery,
-						"contentType": event.ContentType, "body": event.Body, "receivedAt": event.ReceivedAt, "tenancy": event.Topic})
-				}
-				_, _, err = runAppWorkerFunction(ctx, app, install, manifest, run)
-				return err
-			})
-			finished := time.Now()
-			if runErr == nil {
-				_, _ = app.DB().Update(appHookEventsTable, dbx.Params{"status": "done", "error": "", "finished_at": finished.UnixMilli(),
-					"attempts": event.Attempts + 1}, dbx.HashExp{"id": event.ID}).Execute()
-				return
-			}
-			attempts := event.Attempts + 1
-			next := dbx.Params{"status": "waiting", "attempts": attempts, "error": truncateAppRunError(runErr),
-				"next_attempt_at": finished.Add(appHookRetryBase << (attempts - 1)).UnixMilli()}
-			if errors.Is(runErr, errAppWorkerBusy) || errors.Is(runErr, errAppWorkerHalted) || ctx.Err() != nil {
-				// Busy isn't a failure, nor an emergency stop or the server
-				// stopping: the call keeps its attempts and waits — for a moment,
-				// or until the app or the server runs again.
-				next["attempts"], next["next_attempt_at"] = event.Attempts, finished.Add(appExecutorInterval).UnixMilli()
-			} else if attempts >= appHookMaxAttempts {
-				next["status"], next["finished_at"] = "failed", finished.UnixMilli()
-			}
-			_, _ = app.DB().Update(appHookEventsTable, next, dbx.HashExp{"id": event.ID}).Execute()
-		}()
-	}
-	group.Wait()
-	return nil
-}
-
-func truncateAppRunError(err error) string {
-	message := err.Error()
-	if len(message) > 2000 {
-		return message[:2000]
-	}
-	return message
-}
-
-// startAppWorkerExecutor runs waiting hook calls as they come and ends idle
-// or stopped apps' workers, until the server stops. Calls cut off by a
-// restart wait again.
-func startAppWorkerExecutor(app core.App, background *appPlatformBackground) {
-	_, _ = app.DB().NewQuery(`UPDATE {{leafen_app_hook_events}} SET [[status]] = 'waiting' WHERE [[status]] = 'running'`).Execute()
-	_, _ = app.DB().NewQuery(`UPDATE {{leafen_app_runs}} SET [[status]] = 'failed', [[error]] = 'server_restarted'
-		WHERE [[status]] = 'running'`).Execute()
-	background.run(func(ctx context.Context) {
-		ticker := time.NewTicker(appExecutorInterval)
-		defer ticker.Stop()
-		lastSweep, lastMinute := time.Now(), time.Time{}
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-			case <-appHookWake:
-			}
-			if now := time.Now(); now.Truncate(time.Minute) != lastMinute {
-				lastMinute = now.Truncate(time.Minute)
-				if err := queueDueAppSchedules(app, now); err != nil {
-					app.Logger().Warn("leafen app schedules failed", "error", err)
-				}
-			}
-			if err := runWaitingAppHooks(ctx, app, time.Now()); err != nil {
-				app.Logger().Warn("leafen app hooks run failed", "error", err)
-			}
-			if time.Since(lastSweep) > time.Minute {
-				lastSweep = time.Now()
-				appKV.sweep(time.Now())
-				appWorkers.endIdle(time.Now(), func(installID string) bool {
-					install, err := loadAppInstall(app, installID)
-					return err != nil || install.Status != "active" || install.RemovedAt != 0
-				})
-			}
-		}
 	})
-}
-
-// appRunFailure is what a failed run's record keeps: a code its screen puts
-// in words (AppJobsDialog), never a worker's own text. An app's refusal keeps
-// its reason, the app's words to the person.
-func appRunFailure(err error) string {
-	var past appWorkerPastLimit
-	var refusal appWorkerRefusal
-	text := err.Error()
-	switch {
-	case errors.As(err, &refusal):
-		return "refused:" + refusal.Reason
-	case errors.As(err, &past):
-		return "past_limit:" + strings.TrimPrefix(past.Text, "the call ran past ")
-	case errors.Is(err, errAppWorkerBusy):
-		return "busy"
-	case errors.Is(err, errAppWorkerStopped):
-		return "worker_stopped"
-	case strings.HasPrefix(text, "the output is larger than ") && strings.HasSuffix(text, " bytes"):
-		// The worker's own words, from its process (app_platform_worker_child.go).
-		return "output_too_large:" + strings.TrimSuffix(strings.TrimPrefix(text, "the output is larger than "), " bytes")
-	}
-	return "failed"
+	return output, runID, runErr
 }

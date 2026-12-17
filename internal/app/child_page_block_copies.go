@@ -23,16 +23,17 @@ type childPageBlockCopy struct {
 // block copy's: a full-page database's line copied without content comes
 // as its database without its pages, as its menu's "콘텐츠 제외 복제" makes
 // it, and a sub-page's databases come without theirs, as the copy's inline
-// ones do (block_copy_database.go).
+// ones do (block_copy_database.go). numbered names the copy as a duplicate
+// of its page (pageDuplicationCopyTitle).
 func admitChildPageBlockCopy(
-	app core.App, actorID, parentPageID, placeholderID, sourcePageID, requestID, plannedID string, withoutContent bool,
+	app core.App, actorID, parentPageID, placeholderID, sourcePageID, requestID, plannedID string, withoutContent, numbered bool,
 ) (bool, error) {
 	if copies, err := blockCopyCopiesSubPages(app, parentPageID); err != nil || !copies {
 		return false, err
 	}
 	_, err := admitPageDuplicationInPlace(app, actorID, sourcePageID, pageDuplicationInput{
 		RequestID: requestID, DestinationParentID: parentPageID, WithoutContent: withoutContent,
-	}, placeholderID, plannedID)
+	}, placeholderID, plannedID, numbered)
 	// Refused its place by name (destinationParentRefused: a page the person
 	// can't add pages under, one in another workspace), it is one that can't
 	// be copied there now too, and keeps the link rather than failing the copy.
@@ -43,22 +44,21 @@ func admitChildPageBlockCopy(
 	return err == nil, err
 }
 
-// pageCopyNumbered says whether a page's copy is named as a duplicate of it
-// (pageDuplicationCopyTitle numbers it): one made on its own, by its menu,
-// its block's or a connection, and one a block copy makes of the very line it
-// was sent for, copied by itself onto that line's own page — a duplicate of
-// that page, named as the block menu's duplicate names it. A sub-page a copy
-// of other blocks carries, or one copied onto another page, keeps its name.
+// pageCopyNumbered says, for a page's copy a block copy started before it
+// said so with the copy (copyBlockCopySubPages), whether it is named as a
+// duplicate: the one line that copy was sent for, copied onto its own page.
+// The block copy is found by the block it made, along the index of copies by
+// it (block_move_copy_target_root_schema.go).
 func pageCopyNumbered(app core.App, placeholderID string) (bool, error) {
 	if placeholderID == "" {
 		return true, nil
 	}
 	duplicates := 0
 	err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_block_move_jobs}}
-		WHERE [[target_root_block_id]] = {:placeholder} AND [[operation]] = {:copy}
+		SELECT COUNT(*) FROM {{leafen_block_move_jobs}} INDEXED BY [[` + blockCopyTargetRootIndex + `]]
+		WHERE [[target_root_block_id]] = {:placeholder} AND [[operation]] = '` + blockMoveOperationCopy + `'
 			AND [[source_page_id]] = [[destination_page_id]] AND [[source_workspace_id]] = ''
-	`).Bind(dbx.Params{"placeholder": placeholderID, "copy": blockMoveOperationCopy}).Row(&duplicates)
+	`).Bind(dbx.Params{"placeholder": placeholderID}).Row(&duplicates)
 	return duplicates > 0, err
 }
 
@@ -86,6 +86,17 @@ func copyBlockCopySubPages(app core.App, job storedBlockMoveJob) error {
 	if err != nil {
 		return err
 	}
+	// A sub-page's line the copy was sent for, one of its lines, copied onto
+	// its own page, is a duplicate of that page, named as its block menu's
+	// duplicate names it, each of several as the editor's duplicate of them
+	// does; a sub-page those lines carry, or one copied onto another page,
+	// keeps its name.
+	placement, err := loadBlockMovePlacement(app, job.ID)
+	if err != nil {
+		return err
+	}
+	sent := blockCopyRootRanks(placement.rootsOf(job))
+	duplicates := job.SourcePageID == job.DestinationPageID && job.SourceWorkspaceID == ""
 	// Every sub-page's copy starts before any is tied to the block copy, as
 	// the copy's own writes, which its hold lets through (holdBlockMoveLanding):
 	// one tied keeps the copy's page closed to others' writes until it is done
@@ -98,9 +109,11 @@ func copyBlockCopySubPages(app core.App, job storedBlockMoveJob) error {
 		if err != nil {
 			return err
 		}
+		_, line := sent[placeholder.Source]
 		started, err := admitChildPageBlockCopy(
 			app, job.ActorID, job.DestinationPageID, placeholder.Target, placeholder.Source,
 			"block-copy-page:"+childPageBlockDigest(job.ID, placeholder.Source), planned[placeholder.Source], withoutContent,
+			duplicates && line,
 		)
 		if err != nil {
 			return err

@@ -5,6 +5,7 @@ import { dataSourceMentionAddress, dataSourceMentionId } from "@/lib/dataSourceM
 import { escapeHtml } from "./richtextHtmlEscaping";
 import { safeMentionIdValue } from "./richtextMentionPolicy";
 import { mentionServerAttribute } from "./richtextMentionServer";
+import { pagesPageAt, pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 /**
  * How a published page shows the pages its text names: through its own
@@ -16,8 +17,8 @@ export type RichtextPageLinks = {
   unavailable: string;
 };
 
-// A link written as an app page path opens that page.
-const APP_PAGE_PATH = /^\/p\/([^/?#]+)/;
+// A link written as an app page path, in either form, opens that page.
+const appPagePath = (href: string) => /^[^/?#]+/u.exec(pagesPageAt(href) ?? "")?.[0];
 
 function decodedPathPart(value: string) {
   try {
@@ -29,7 +30,7 @@ function decodedPathPart(value: string) {
 
 /** Where a page mention opens: the published page's link, or the app's; at its block for a mention of one. */
 function pageMentionHref(pageId: string, links?: RichtextPageLinks, blockId?: string) {
-  const page = links ? links.pageHref(pageId) : `/p/${encodeURIComponent(pageId)}`;
+  const page = links ? links.pageHref(pageId) : pagesPagePath(encodeURIComponent(pageId));
   return page + blockAnchor(pageId, blockId);
 }
 
@@ -38,7 +39,7 @@ function pageMentionHref(pageId: string, links?: RichtextPageLinks, blockId?: st
  * whole address at one of the server's addresses, opens there.
  */
 export function richtextLinkHref(href: string, links?: RichtextPageLinks) {
-  const linkedPage = links ? APP_PAGE_PATH.exec(ownPageLinkPath(href) ?? href)?.[1] : undefined;
+  const linkedPage = links ? appPagePath(ownPageLinkPath(href) ?? href) : undefined;
   return linkedPage && links ? links.pageHref(decodedPathPart(linkedPage)) : href;
 }
 

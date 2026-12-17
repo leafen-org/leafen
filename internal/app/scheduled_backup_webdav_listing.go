@@ -83,7 +83,7 @@ func (store *webdavBackupStore) propfind(relative, depth string, collection bool
 		asked = response.Request.URL
 	}
 	status := webdavMultistatus{}
-	if err := xml.NewDecoder(io.LimitReader(response.Body, webdavBackupListLimit)).Decode(&status); err != nil {
+	if err := xml.NewDecoder(io.LimitReader(backupPlaceFile{ReadCloser: response.Body, remote: true}, webdavBackupListLimit)).Decode(&status); err != nil {
 		return nil, err
 	}
 	self := webdavCleanPath(asked.Path)

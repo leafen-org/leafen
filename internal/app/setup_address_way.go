@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"slices"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -40,13 +39,28 @@ func serverAddressWay(reach serverReach) string {
 	return serverAddressWayTailscale
 }
 
-// serverAddressWayFor is that way for a person: the measure of the last
-// minute, or a new one, and whether the server looks like a company's to
-// them.
+// serverAddressWayFor is that way for a person: the measure its texts go by
+// (addressWayReach), and whether the server looks like a company's to them.
 func serverAddressWayFor(ctx context.Context, app core.App, userID string) string {
-	reach := measureServerReach(ctx, serverTunnelOf(app), false)
+	reach := addressWayReach(ctx, app)
 	reach.Company = companyServer(app, accountEmailOf(app, userID))
 	return serverAddressWay(reach)
+}
+
+// addressWayReach is the measure the way's texts for an agent go by: the
+// last one, however old, at once — one older than a minute is taken again
+// behind it for the next answer — and a new one waited for only where none
+// was taken yet. The way changes only as the server's network does, and an
+// answer that waited out the router's replies (some three seconds) once a
+// minute slowed every command asked over the address step. The address
+// screen measures for itself (readServerReachRoute): it lays its choices
+// out once by the measure it is given.
+func addressWayReach(ctx context.Context, app core.App) serverReach {
+	if last, measured := lastServerReach(); measured {
+		measureServerReachBehind(serverTunnelOf(app))
+		return last
+	}
+	return measureServerReach(ctx, serverTunnelOf(app), false)
 }
 
 // accountEmailOf is an account's email; "" where it can't be read, the
@@ -62,21 +76,21 @@ func accountEmailOf(app core.App, userID string) string {
 // setupAddressFacts are what setup status's address step goes by.
 type setupAddressFacts struct {
 	// AddressWay is the way the network's measure sends a first open to,
-	// while the address step is left and a measure of the last minute is
-	// there; "" without one.
+	// while the address step is left and the network was measured; ""
+	// without a measure.
 	AddressWay string `json:"addressWay,omitempty"`
 	// AddressTailscaleProblem is why Tailscale can't be used, where it can't.
 	AddressTailscaleProblem string `json:"addressTailscaleProblem,omitempty"`
 }
 
 // setupAddressFactsFor reads them for the setup person, from the last
-// minute's measure, never waiting on one under way: the command's request
-// measures first (measureForAddressStep).
+// measure, never waiting on one under way: the command's request measures
+// first where none was taken (measureForAddressStep).
 func setupAddressFactsFor(app core.App, owner string, stepsLeft []string) setupAddressFacts {
 	if !slices.Contains(stepsLeft, "address") {
 		return setupAddressFacts{}
 	}
-	reach, measured := recentServerReach()
+	reach, measured := lastServerReach()
 	if !measured {
 		return setupAddressFacts{}
 	}
@@ -88,30 +102,34 @@ func setupAddressFactsFor(app core.App, owner string, stepsLeft []string) setupA
 	return facts
 }
 
-// recentServerReach is the measure of the last minute, without waiting on
-// one under way; a server whose outside connections are off measures
-// nothing and is on a closed network at once.
-func recentServerReach() (serverReach, bool) {
+// lastServerReach is the last measure, however old, without waiting on one
+// under way; a server whose outside connections are off measures nothing
+// and is on a closed network at once.
+func lastServerReach() (serverReach, bool) {
 	if outwardConnectionsOff() {
 		return measureServerReach(context.Background(), nil, false), true
 	}
-	if !reachMu.TryLock() {
-		return serverReach{}, false
+	if last := reachLast.Load(); last != nil {
+		return *last, true
 	}
-	defer reachMu.Unlock()
-	if reachLast == nil || time.Since(time.UnixMilli(reachLast.CheckedAt)) >= reachCacheFor {
-		return serverReach{}, false
-	}
-	return *reachLast, true
+	return serverReach{}, false
 }
 
-// measureForAddressStep measures the network while the setup person's
-// address step is left, so the facts a command's answer carries next say
-// its way; a measure of the last minute answers at once.
+// measureForAddressStep keeps the network measured while the setup person's
+// address step is left, so the facts a command's answer carries say its way
+// (addressWayReach): only the first measure is waited for.
 func (keeper *setupKeeper) measureForAddressStep(app core.App, state setupState) {
 	if state.SetupBy != "" && slices.Contains(state.stepsLeft(), "address") {
-		measureServerReach(context.Background(), serverTunnelOf(app), false)
+		addressWayReach(context.Background(), app)
 	}
+}
+
+// measureWhileAsked measures, beside the answer, while a start's name waits
+// for its person's yes, so that by then the address step it leads to has
+// its way: the start said done on the yes doesn't wait out the router's
+// replies (some three seconds where a router answers neither way).
+func (keeper *setupKeeper) measureWhileAsked(app core.App) {
+	measureServerReachBehind(serverTunnelOf(app))
 }
 
 // measuringForAddressStep is that measure beside a start's other work,
@@ -120,7 +138,7 @@ func (keeper *setupKeeper) measuringForAddressStep(app core.App) (wait func()) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		keeper.measureForAddressStep(app, keeper.read())
+		runGuarded(app, "address step measure", func() { keeper.measureForAddressStep(app, keeper.read()) })
 	}()
 	return func() { <-done }
 }

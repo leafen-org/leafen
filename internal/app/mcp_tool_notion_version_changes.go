@@ -24,10 +24,10 @@ import (
 
 type notionMCPVersionChangesInput struct {
 	Page      string   `json:"page" jsonschema:"The page or database to read: its address or ID, or a data source's collection:// URL"`
-	StartTime string   `json:"start_time,omitempty" jsonschema:"Start of the range, not included, as an ISO 8601 time with a time zone; defaults to 24 hours before end_time"`
-	EndTime   string   `json:"end_time,omitempty" jsonschema:"End of the range, included, as an ISO 8601 time with a time zone; defaults to now"`
+	StartTime string   `json:"start_time,omitempty" jsonschema:"Start of the range, not included, an ISO 8601 time with a time zone (default 24 hours before end_time)"`
+	EndTime   string   `json:"end_time,omitempty" jsonschema:"End of the range, included, an ISO 8601 time with a time zone (default now)"`
 	Authors   []string `json:"authors,omitempty" jsonschema:"Only records these people changed: user:// addresses"`
-	Sources   []string `json:"sources,omitempty" jsonschema:"Only records changed through these: mcp (an agent's connection); Leafen has no built-in AI or automations' page edits"`
+	Sources   []string `json:"sources,omitempty" jsonschema:"Only records changed through these: mcp, an agent's connection, is the one Leafen has"`
 }
 
 // notionMCPVersionContributor is who changed a record: a person, an agent

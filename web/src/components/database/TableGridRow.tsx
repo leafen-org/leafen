@@ -30,9 +30,10 @@ import type { useTableCellRange } from "./useTableCellRange";
 import { PeekHalo } from "./PeekHalo";
 import { CellCommentsContext, discussedValue, useDiscussedIn, useRowCommentCount, useRowDiscussing } from "./cellCommentsContext";
 import { openShownCellMark } from "./shownCellMarks";
-import { useReadOnlyValueBox } from "./ReadOnlyValueBox";
+import { shownValueBoxes, useReadOnlyValueBox } from "./ReadOnlyValueBox";
 import { toolsCellKey, type CellToolsShown } from "./cellToolsShown";
 import { TableCellValueTools } from "./TableCellValueTools";
+import { DatabaseOwnValueContext, drawnOwnWay, ownValueCellPress } from "./databaseNewRowControl";
 import { TableRowOpenButton } from "./TableRowOpenButton";
 import { secondTapStaysATap } from "./tableCellDoubleTap";
 import { cellValue } from "./queryProjection";
@@ -219,7 +220,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
   // The row's own controls read its title wherever that column stands, or
   // "새 페이지" as an untitled page is called, never a bare " 선택".
   const label = pageNames.title(page);
-  const cellComments = useContext(CellCommentsContext);
+  const cellComments = useContext(CellCommentsContext), ownValue = useContext(DatabaseOwnValueContext);
   const valueBox = useReadOnlyValueBox();
   // Its own of the cells' comments, so a value's discussion opening redraws its row alone (cellCommentsContext.ts).
   const discussing = useRowDiscussing(row.id), discussed = useDiscussedIn(row.id), commented = useRowCommentCount(row.id) > 0;
@@ -301,10 +302,11 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             ref={secondTapStaysATap}
             className={styles.cell}
             onClick={(event) => {
+              if (ownValueCellPress(event)) return;
               if (fingerCell === event.currentTarget) { fingerCell = null; if (!phoneScreen()) chooseRowAlone(live.current, line); else phoneKeptValueTap(event.currentTarget, property.type); return; }
-              // A text value only shown here opens its box, a title the thread on its marked words pressed (ReadOnlyValueBox).
+              // A text value only shown here opens its box where it has one, a title the thread on its marked words pressed (ReadOnlyValueBox).
               if (!editable && !row.hiddenValues?.includes(property.id)) {
-                if (valueBox.press(event, property)) return;
+                if (valueBox.press(event, property, shownValueBoxes(rowValuesLocked(row), page, property.id, cellComments))) return;
                 if (openShownCellMark(event, cellComments, row.id, property)) return;
               }
               if (rollupForm) { if (!(event.target as HTMLElement).closest("a, button")) configure(event.currentTarget); return; }
@@ -319,7 +321,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             aria-colindex={columnIndex + 1 + (readOnly ? 0 : 1)}
             aria-keyshortcuts={isTitle ? "Meta+Enter Control+Enter" : undefined}
             data-table-cell
-            data-title={isTitle ? "true" : undefined}
+            data-title={isTitle ? "true" : undefined} data-own-value={drawnOwnWay(ownValue, row.id, property.id) ? "true" : undefined}
             data-row-commented={isTitle && commented ? "true" : undefined}
             data-subitem-meta={meta ? "true" : undefined}
             data-wrap={wrapped ? "true" : undefined}
@@ -341,6 +343,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                 takeBackShiftPressClick(event.currentTarget);
                 return;
               }
+              if (ownValueCellPress(event)) return;
               // A value nobody writes (cellPressChoosesRow): the press chooses the row alone, the focus left nowhere so
               // the rows' keys act on it; its value's own controls keep their press. A finger's press may still become a
               // scroll, so its tap chooses the row instead (onClick); on a phone it chooses none, an ID's copying it (phoneKeptValueTap).

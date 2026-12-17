@@ -137,7 +137,8 @@
   "documentList": {
     "partial": {
       "length": "Faqat boshi qidiriladi — qolgan qismi qidiruv qamrovidan tashqarida",
-      "size": "Mazmun qidirilmaydi — fayl 64 MBdan katta"
+      "size": "Mazmun qidirilmaydi — fayl 64 MBdan katta",
+      "unread": "Mazmuni qidirilmaydi — faylni o‘qib bo‘lmadi"
     },
     "table": "Hujjatlar",
     "columns": {

@@ -5,6 +5,7 @@
 // (rowMenuChoosesRow), and whether a long press opens it at all
 // (longPressKeptForWords).
 import type { MouseEvent } from "react";
+import { keepRightPress } from "@/lib/desktopTextMenu";
 import { phoneScreen } from "@/lib/screenKind";
 
 let openingByKey = false;
@@ -53,7 +54,7 @@ if (typeof document !== "undefined") {
  * its field, or in the box a table's cell writes it in ([data-cell-editor]) —
  * where it chooses the word under it with the system's own menu and opens no
  * row menu, nor the block's around it. Such a
- * press is kept from the menus around it here, its default
+ * press is kept from the menus around it here (keepRightPress), its default
  * left to the browser. Every view's row menu from a press asks it first
  * (useRowContextMenu, TableView).
  */
@@ -62,6 +63,6 @@ export function longPressKeptForWords(event: MouseEvent<HTMLElement>) {
   if (!field?.isConnected || !(target instanceof Node)) return false;
   const box = (target instanceof Element ? target : target.parentElement)?.closest("[data-cell-editor]");
   if (!field.contains(target) && !box?.contains(field)) return false;
-  event.stopPropagation();
+  keepRightPress(event);
   return true;
 }

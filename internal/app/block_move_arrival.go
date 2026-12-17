@@ -59,11 +59,12 @@ func blockMoveArrival(input blockMoveInput, sourcePageID, blockID string) (block
 	ownPage := sourcePageID == input.DestinationPageID
 	if operation, ok := normalizeBlockMoveOperation(input.Operation); !ok || operation != blockMoveOperationMove ||
 		ownPage && input.DepartureChange != "" || input.ArrivalChange == "" {
-		return landing, errBlockMoveInvalid
+		return landing, blockMoveRefused("%s", firstNonempty(blockMoveOperationProblem(input),
+			"departureChange goes with arrivalChange, in a move to another page"))
 	}
 	if err := json.Unmarshal([]byte(input.ArrivalChange), &landing.arrival); err != nil ||
 		len(landing.arrival) == 0 || len(landing.arrival) > maxBlockMoveArrivalOperations*len(landing.roots) {
-		return landing, errBlockMoveInvalid
+		return landing, blockMoveRefused("%s, at most %d", blockMoveArrivalShape, maxBlockMoveArrivalOperations*len(landing.roots))
 	}
 	roots, made := blockMoveIDSet(landing.roots), map[string]bool{}
 	moving := func(id string) bool { return roots[nativeIDWithDashes(id)] }
@@ -82,7 +83,7 @@ func blockMoveArrival(input blockMoveInput, sourcePageID, blockID string) (block
 			valid = !ownPage && operation.Deletion != nil && operation.Deletion.BlockID != "" && !moving(operation.Deletion.BlockID)
 		}
 		if !valid {
-			return landing, errBlockMoveInvalid
+			return landing, blockMoveRefused("%s; blocks placed on their own page take moveBlock alone", blockMoveArrivalShape)
 		}
 	}
 	departure, err := blockMoveDeparture(input.DepartureChange, landing.roots, landing.made)

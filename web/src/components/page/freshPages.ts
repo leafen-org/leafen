@@ -53,6 +53,12 @@ export function freshPageGoes(page: Page) {
 export async function leaveFreshPage(session: Session, page: Page, trash: (page: Page) => Promise<unknown>) {
   const goes = freshPageGoes(page);
   if (!fresh.delete(page.id) || !goes) return;
+  await letFreshPageGo(session, page, trash);
+}
+
+/** A fresh page found to leave nothing goes: to the trash and out of it, its trash listing none of it. */
+export async function letFreshPageGo(session: Session, page: Page, trash: (page: Page) => Promise<unknown>) {
+  fresh.delete(page.id);
   await trash(page);
   await api.deletePagePermanently(session, page.id, { requestId: newId() }).catch(() => undefined);
 }

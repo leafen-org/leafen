@@ -6,6 +6,7 @@ import { pushRoute } from "@/lib/router";
 import { ownWords } from "@/lib/textDirection";
 import { styles as treeStyles } from "./sidebarStyles";
 import { onTreeRowKeyDown } from "./pageTreeDom";
+import { MY_TASKS_PATH } from "@/components/myTasks/myTaskRows";
 
 function openLink(href: string, newTab: boolean) {
   if (newTab) window.open(href, "_blank", "noopener");
@@ -34,11 +35,11 @@ export function SidebarFavoriteFormRow({ favorite }: { favorite: FormFavorite })
 export function SidebarFavoriteMyTasksRow() {
   const { t } = useTranslation("myTasks");
   return (
-    <a className={treeStyles.treeRow} href="/my-tasks" role="treeitem" aria-level={1} data-sidebar-favorite-my-tasks onClick={(event) => {
+    <a className={treeStyles.treeRow} href={MY_TASKS_PATH} role="treeitem" aria-level={1} data-sidebar-favorite-my-tasks onClick={(event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      pushRoute("/my-tasks");
-    }} onKeyDown={(event) => onTreeRowKeyDown(event, { open: (newTab) => openLink("/my-tasks", newTab) })}>
+      pushRoute(MY_TASKS_PATH);
+    }} onKeyDown={(event) => onTreeRowKeyDown(event, { open: (newTab) => openLink(MY_TASKS_PATH, newTab) })}>
       <span className={treeStyles.treeLeading} data-tree-leading="true">
         <span className={treeStyles.treeIcon} data-tree-icon="true" aria-hidden="true"><CheckboxIcon size="small" /></span>
       </span>

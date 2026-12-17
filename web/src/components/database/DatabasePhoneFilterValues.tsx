@@ -1,34 +1,22 @@
-import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
-import { cloneElement, isValidElement, useRef, useState, type ReactNode } from "react";
-import { CheckIcon, ChevronDown, X, XCircleIcon, XMarkBoldSmallIcon } from "@/icons/leafen";
-import { afterNextPaint } from "@/lib/afterPress";
-import { pageHref } from "@/lib/navigation";
-import { usePageNames } from "@/lib/pageNames";
+import { useState, type ReactNode } from "react";
+import { CheckIcon, ChevronDown, XCircleIcon } from "@/icons/leafen";
 import type { DbProperty, FilterOperator, RelativeDateFilterUnit, RelativeDateFilterValue, ViewFilter } from "@/lib/types";
 import { isRelativeFilterDay, RELATIVE_FILTER_DAYS, relativeFilterDay } from "@/shared/database/queryRelativeDate.mjs";
-import { SearchClearButton } from "@/components/PageActionSearch";
-import { PageIconGlyph } from "../page/PageIcon";
-import { PersonAvatar } from "../people/PersonAvatar";
-import { PhoneSheet, PhoneSheetGroup, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
-import { PhoneSheetNoResults } from "../shell/PhoneSheetNoResults";
+import { PhoneSheet, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { dateKey } from "./dateUtils";
 import { DateFilterCalendar, relativeFilterSpan } from "./DateFilterEditor";
 import { relativeFilterDayText } from "./DateFilterDayChoice";
 import { PhoneDateField, phoneDateFieldStyles } from "./PhoneDateField";
 import { PhoneDateRangeFilterValue } from "./PhoneDateRangeFilterValue";
-import { filterPeople, filterPickId, filterPickValue, pagePicks, relationFilterTarget, type FilterPick } from "./DatabaseFilterValueInput";
-import noteStyles from "./DatabaseFilterPicks.module.css";
-import { useFilterThisPage } from "./filterThisPage";
-import { useFilterPageMaker, type FilterPageMaker } from "./filterPageMaker";
-import { PhoneFilterCreatePage } from "./PhoneFilterCreatePage";
-import { relationPagesFound, useRelationRowsInOrder } from "./relationPageOrder";
+import { relationFilterTarget, useFilterPages, useFilterPeople } from "./filterPickLists";
+import { useFilterPageMaker } from "./filterPageMaker";
+import { PhoneChoiceList } from "./PhoneChoiceList";
 import { NO_VALUE_FILTERS, dateFilterLabels, relativeDateUnitLabels } from "./databaseFilterLabels";
 import { dateFilterRelativeValue, effectiveFilterOperator, filterOperatorSign } from "./databaseFilterPolicy";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { NumberTextInput } from "./NumberTextInput";
 import { useRelativeDateCount } from "./relativeDateCount";
-import { currentUserFilterValue } from "./query";
 import styles from "./DatabasePhoneFilterValues.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
@@ -232,146 +220,6 @@ function PhoneDayChoice({ label, value, onChange }: { label: string; value: unkn
   );
 }
 
-const ME = filterPickId(currentUserFilterValue());
-
-/** The people or pages a filter has chosen, by the ids the desktop's list gives them: "나", "이 페이지" and a sprint's places too (filterPickId). */
-function chosenFilterIds(value: unknown): string[] {
-  const items = Array.isArray(value) ? value : value == null || value === "" ? [] : [value];
-  return items.map(filterPickId).filter(Boolean);
-}
-
-function chosenValue(ids: readonly string[]): unknown {
-  return ids.length ? ids.map(filterPickValue) : undefined;
-}
-
-type Choice = { id: string; label: string; icon?: ReactNode;
-  /** Its icon in its chip where that is drawn smaller than in its row (an automation condition's page). */
-  chipIcon?: ReactNode;
-  /** Its mark beside its name, listed and chosen: a template's own page's "이 템플릿" (pagePicks). */
-  note?: string };
-const choiceLabel = (choice: Choice) => choice.label;
-const choiceNote = (choice: Choice) => choice.note ? <small className={noteStyles.note}>{choice.note}</small> : null;
-
-// A page still being made here, its chip shown before it has an id.
-const MAKING = "\u0000making:";
-
-/** A page made here: the empty document. */
-function madeChoice(id: string, label: string): Choice {
-  return { id, label, icon: <PageIconGlyph page={{ icon: "", iconType: "none", kind: "page", hasContent: false }} size={22} /> };
-}
-
-/**
- * People or pages to choose as many of as wanted: a field holding the chosen
- * ones as chips with "×", finding the others; then the list, the chosen ones
- * marked "✓". Its "ⓧ" shows once one is chosen or a word typed, and its
- * press is `onClear`, emptying the value and closing the sheet, as the
- * options' field (PhoneFilterOptions). A page's chip is a link to it, and a
- * search finding no page offers to make one there (PhoneFilterCreatePage):
- * pressed, its chip shows at once, the words go and the keyboard folds, and
- * the page is made past that frame and chosen.
- */
-export function PhoneChoiceList({ label, placeholder, leads = [], choices, value, pages, maker, onChange, onClear, clearStays, condition }: {
-  label: string;
-  placeholder: string;
-  /** "ⓧ" empties the words too and the field takes the keys, the list staying (an automation condition's pages). */
-  clearStays?: boolean;
-  /** An automation condition's pages on its screen: smaller chips and wider row icons there. */
-  condition?: boolean;
-  /** Pages, named 17px; people 16px. */
-  pages?: boolean;
-  /** Where pages are made when a search finds none (useFilterPageMaker); none, "결과 없음". */
-  maker?: FilterPageMaker | null;
-  /** Choices before the rest: people's "나", a relation's "이 페이지" or a sprint relation's places (pagePicks); bare where without an icon. */
-  leads?: readonly Choice[];
-  choices: readonly Choice[];
-  value: unknown;
-  onChange(value: unknown): void;
-  onClear(): void;
-}) {
-  const labels = databaseViewLabels();
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  // Pages made here, named by their words until the database's rows name them.
-  const [made, setMade] = useState<readonly Choice[]>([]);
-  // Pages made here stay out of the list until the next choice made or taken
-  // back, the list keeping the pages it showed.
-  const [unlisted, setUnlisted] = useState<ReadonlySet<string>>(() => new Set());
-  const madeCount = useRef(0);
-  const chosen = chosenFilterIds(value);
-  const latest = useRef({ chosen, onChange });
-  latest.current = { chosen, onChange };
-  const all = [...leads, ...choices];
-  const named = [...chosen.map((id) => all.find((choice) => choice.id === id) ?? made.find((choice) => choice.id === id) ?? { id, label: id }),
-    ...made.filter((choice) => choice.id.startsWith(MAKING))];
-  const toggle = (id: string) => {
-    if (unlisted.size) setUnlisted(new Set());
-    onChange(chosenValue(chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id]));
-  };
-  const found = query.trim().toLocaleLowerCase();
-  const createPage = (words: string) => {
-    if (!maker) return;
-    const key = `${MAKING}${madeCount.current++}`;
-    setQuery("");
-    inputRef.current?.blur();
-    setMade((list) => [...list, madeChoice(key, words)]);
-    afterNextPaint(() => void maker.make(words).then((id) => {
-      setMade((list) => list.flatMap((choice) => choice.id !== key ? [choice] : id ? [madeChoice(id, words)] : []));
-      if (!id) return;
-      setUnlisted((ids) => new Set(ids).add(id));
-      latest.current.onChange(chosenValue([...latest.current.chosen.filter((item) => item !== id), id]));
-    }, () => setMade((list) => list.filter((choice) => choice.id !== key))));
-  };
-  // Words nobody has leave "결과 없음" where the people were, as the options' field; words no page has, the row making one, only that.
-  const shownLeads = leads.filter((lead) => !found || lead.label.toLocaleLowerCase().includes(found));
-  // Pages are found, where words start (relationPagesFound); people anywhere in a name.
-  const listed = choices.filter((choice) => !unlisted.has(choice.id));
-  const shown = pages ? relationPagesFound(listed, query, choiceLabel) : listed.filter((choice) => !found || choice.label.toLocaleLowerCase().includes(found));
-  const row = (choice: Choice, bare = false) => (
-    <button key={choice.id} type="button" role="option" aria-selected={chosen.includes(choice.id)} className={`${sheetStyles.row} ${styles.choice}`}
-      data-bare={bare ? "true" : undefined} data-filter-choice={choice.id} onClick={() => toggle(choice.id)}>
-      {bare ? null : <span className={styles.choiceIcon} aria-hidden="true">{choice.icon}</span>}
-      <span className={sheetStyles.rowLabel}>{choice.label}{choiceNote(choice)}</span>
-      {chosen.includes(choice.id) ? <CheckIcon size="page" className={styles.check} aria-hidden="true" /> : null}
-    </button>
-  );
-  return (
-    <>
-      <PhoneSheetGroup>
-        <div className={styles.search} data-pages={pages ? "true" : undefined} data-condition={condition ? "true" : undefined}>
-          <div className={styles.picks}>
-            {named.map((choice) => {
-              const parts = <>
-                {choice.icon ? <span className={styles.chipIcon} aria-hidden="true">{choice.chipIcon ?? choice.icon}</span> : null}
-                <span className={styles.chipLabel}>{choice.label}</span>{choiceNote(choice)}
-              </>;
-              // A lead names a page by where the filter sits, not one to go to.
-              const making = choice.id.startsWith(MAKING), lead = leads.some(({ id }) => id === choice.id);
-              return (
-                <span key={choice.id} className={styles.chip}>
-                  {pages && !making && !lead ? <a className={styles.chipLink} href={pageHref(choice.id)}>{parts}</a> : parts}
-                  <button type="button" aria-label={labels.sheetRemoveChoice(choice.label)} disabled={making} onClick={() => toggle(choice.id)}>
-                    {pages ? <XMarkBoldSmallIcon size="small" aria-hidden="true" /> : <X size="small" aria-hidden="true" />}
-                  </button>
-                </span>
-              );
-            })}
-            <input ref={inputRef} value={query} placeholder={named.length ? "" : placeholder} aria-label={label} onChange={(event) => setQuery(event.target.value)} />
-          </div>
-          <SearchClearButton value={named.length > 0 || query !== ""} small phone label={labels.sheetClearValue}
-            inputRef={clearStays ? inputRef : undefined} onClear={clearStays ? () => { setQuery(""); onClear(); } : onClear} />
-        </div>
-      </PhoneSheetGroup>
-      {!shownLeads.length && shown.length === 0 && found ? (pages && maker ? <PhoneFilterCreatePage words={query.trim()} database={maker.database} onPress={() => createPage(query.trim())} />
-        : <PhoneSheetNoResults>{labels.noSearchResults}</PhoneSheetNoResults>) : <PhoneSheetGroup>
-        <div role="listbox" aria-multiselectable="true" aria-label={label} data-pages={pages ? "true" : undefined} data-condition={condition ? "true" : undefined}>
-          {shownLeads.map((lead) => row(lead, !lead.icon))}
-          {shown.map((choice) => row(choice))}
-        </div>
-      </PhoneSheetGroup>}
-    </>
-  );
-}
-
 /** A person filter's people: "나", then everyone else with their picture. */
 export function PhonePeopleFilterValue({ property, value, snapshot, onChange, onClear }: {
   property: DbProperty;
@@ -382,20 +230,16 @@ export function PhonePeopleFilterValue({ property, value, snapshot, onChange, on
   onClear(): void;
 }) {
   const labels = databaseViewLabels();
-  usePeopleDirectoryRevision();
-  const people = filterPeople(snapshot).map((person) => ({
-    id: person.id, label: person.label, icon: <PersonAvatar userId={person.id} name={person.label} size={24} />,
-  }));
+  const { leads, picks } = useFilterPeople(snapshot, false);
   return <PhoneChoiceList label={labels.filterValueFor(property.name)} placeholder={labels.sheetSearchPeople}
-    leads={[{ id: ME, label: labels.me }]} choices={people} value={value} onChange={onChange} onClear={onClear} />;
+    leads={leads} choices={picks} value={value} onChange={onChange} onClear={onClear} />;
 }
 
 /**
- * A relation filter's pages as the desktop's list gives them (pagePicks):
+ * A relation filter's pages as the desktop's list gives them (useFilterPages):
  * "이 페이지" first where the view names one — a template's own page by its
  * name, "이 템플릿" beside it — or a sprint relation's places, then the related
- * database's pages in the relation picker's order (useRelationRowsInOrder).
- * Their icons are the phone's 22px.
+ * database's pages in the relation picker's order.
  */
 export function PhonePagesFilterValue({ property, value, snapshot, onChange, onClear }: {
   property: DbProperty;
@@ -405,21 +249,11 @@ export function PhonePagesFilterValue({ property, value, snapshot, onChange, onC
   /** Its field's "ⓧ": empties the value and closes the sheet (PhoneChoiceList). */
   onClear(): void;
 }) {
-  const pageNames = usePageNames();
   const labels = databaseViewLabels();
-  const target = relationFilterTarget(property);
-  const rows = useRelationRowsInOrder(snapshot.rowsByDatabase[target], snapshot.workspaceId);
-  // Its pages named as they are named everywhere now, followed (lib/pageNames.ts).
-  const { leads, picks } = pagePicks(property, snapshot, useFilterThisPage(), value, rows, pageNames);
-  const maker = useFilterPageMaker(target);
+  const { leads, picks } = useFilterPages(property, snapshot, value);
+  const maker = useFilterPageMaker(relationFilterTarget(property));
   return <PhoneChoiceList label={labels.filterValueFor(property.name)} placeholder={labels.sheetSearchPages}
-    leads={leads.map(phoneChoice)} choices={picks.map(phoneChoice)} value={value} pages maker={maker} onChange={onChange} onClear={onClear} />;
-}
-
-/** A pick of the desktop's list as a phone's choice: a page's icon at the phone's 22px, in its row and its chip alike. */
-function phoneChoice(pick: FilterPick): Choice {
-  const icon = isValidElement<{ size?: number }>(pick.icon) && pick.icon.type === PageIconGlyph ? cloneElement(pick.icon, { size: 22 }) : pick.icon;
-  return { id: pick.id, label: pick.label, icon, note: pick.note };
+    leads={leads} choices={picks} value={value} pages maker={maker} onChange={onChange} onClear={onClear} />;
 }
 
 /**

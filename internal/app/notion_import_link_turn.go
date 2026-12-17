@@ -110,7 +110,8 @@ func loadNotionImportLinkWindow(app core.App, jobID, migrationID string, cursor 
 }
 
 func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionImportJobPayload) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
+	var titles keptObjectTitlesWindow
+	if err := r.app.RunInTransaction(func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, "")
 		if err != nil || current.Status != durableJobStatusQueued {
 			return err
@@ -181,7 +182,7 @@ func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionIm
 		); err != nil {
 			return err
 		}
-		_, err = txApp.DB().NewQuery(`
+		if _, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_jobs}}
 			SET [[payload_json]] = {:payload}, [[chunk_count]] = {:chunkCount},
 				[[not_before]] = {:notBefore}, [[updated]] = {:updated}
@@ -189,7 +190,15 @@ func (r *durableJobRunner) linkNotionImportChunk(job storedJob, payload notionIm
 		`).Bind(dbx.Params{
 			"id": current.ID, "payload": string(encoded), "chunkCount": chunkIndex,
 			"notBefore": now.Add(durableJobReadyDelay).UnixMilli(), "updated": now.UnixMilli(),
-		}).Execute()
+		}).Execute(); err != nil {
+			return err
+		}
+		// What the window read of its targets' titles, as its own writes leave
+		// the workspace, for the next window.
+		return titles.close(txApp, current.ID, linker.objectRows)
+	}); err != nil {
 		return err
-	})
+	}
+	titles.keep()
+	return nil
 }

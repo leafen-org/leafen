@@ -169,8 +169,9 @@
   "appEditor": {
     "label": "காட்டும் ஆப்",
     "leafen": "Leafen இன் சொந்தம்",
-    "mark": "ஆப் · {{app}}",
-    "unavailable": "இங்கே பயன்படுத்த முடியாத ஆப்"
+    "mark": "பக்க செருகி · {{app}}",
+    "platformMark": "ஆப் · {{app}}",
+    "unavailable": "இங்கே உங்களால் பயன்படுத்த முடியாத திருத்தி"
   },
   "editRowTitle": "{{title}} தலைப்பைத் திருத்து",
   "editTitle": "திருத்து",

@@ -31,7 +31,6 @@
     "donut": "Donat",
     "number": "Nombor"
   },
-  "dateRangeDays_other": "{{count}} hari",
   "empty": "Kosong",
   "legend": "Legenda carta",
   "missingProperty": "sifat tersimpan",
@@ -41,6 +40,14 @@
   "noGroupProperty": "Belum ada apa-apa untuk dicarta",
   "noGroupPropertyDesc": "Tambah sifat pilihan, status, orang, kotak semak, tarikh, nombor atau teks untuk mengumpulkan carta ini.",
   "total": "Jumlah",
+  "donutCenterNames": {
+    "sum": "Jumlah {{property}}",
+    "average": "Purata {{property}}",
+    "median": "Median {{property}}",
+    "min": "Terendah {{property}}",
+    "max": "Tertinggi {{property}}",
+    "unique": "Unik {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} tidak boleh dikira daripada {{property}}. Pilih properti atau pengiraan yang serasi.",
   "unsupportedAggregateTitle": "Pengiraan carta ini tidak tersedia",
   "untitledProperty": "Tanpa tajuk",
@@ -212,7 +219,7 @@
   "pictureFileName": "Carta",
   "editChart": "Edit carta",
   "chartSettings": "Tetapan carta",
-  "valueOfProperty": "{{aggregate}} bagi {{property}}",
+  "valueOfProperty": "{{property}} ({{aggregate}})",
   "numberTitle": "{{aggregate}} bagi {{property}}",
   "dateBy": {
     "relative": "Relatif",

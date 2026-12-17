@@ -149,7 +149,7 @@ func leafenMCPNotionMigrationStatusOf(
 	}
 	output.Link, output.PagesLink = notionMigrationStatusLinks(app, authority, migration, output.Stage)
 	if report := migration.RunReport.ReportPageID; report != "" {
-		output.ReportLink = personLinkAt(app, authority, workspacePath(app, migration.WorkspaceID, "/p/"+report))
+		output.ReportLink = personLinkAt(app, authority, workspacePath(app, migration.WorkspaceID, pagePathPrefix+report))
 	}
 	if job != nil {
 		if report := job.Report; len(report.NotWhole) > 0 {
@@ -219,7 +219,7 @@ func leafenMCPNotionMigrationStatusOf(
 // migration's workspace, which the link names (person_links.go).
 func notionMigrationStatusLinks(app core.App, authority mcpAuthority, migration notionMigration, stage string) (link, pages string) {
 	if migration.ImportTopPageID != "" {
-		pages = personLinkAt(app, authority, workspacePath(app, migration.WorkspaceID, "/p/"+migration.ImportTopPageID))
+		pages = personLinkAt(app, authority, workspacePath(app, migration.WorkspaceID, pagePathPrefix+migration.ImportTopPageID))
 	}
 	if stage == notionMigrationStageDone && pages != "" {
 		return pages, ""

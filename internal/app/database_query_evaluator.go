@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -122,58 +121,6 @@ func (context databaseQueryContext) readablePages(pageID string) []string {
 type databaseQueryEvaluatedRow struct {
 	Row     databaseQueryRow
 	SortKey string
-}
-
-func boundedDatabaseQueryRows(
-	rows []storedDatabaseQueryRow,
-	context databaseQueryContext,
-) ([]storedDatabaseQueryRow, []string, error) {
-	relationProperties := map[string]struct{}{}
-	formulaProperties := 0
-	// Related rows are read only for formulas and rollups to compute from.
-	computes := databaseQueryComputes(context)
-	for _, property := range context.Properties {
-		if property.Type == graphValueTypeRelation && computes {
-			relationProperties[property.ID] = struct{}{}
-		}
-		if property.Type == graphValueTypeFormula {
-			formulaProperties++
-		}
-	}
-	rowLimit := databaseQuerySourceRowsPerTurn
-	if formulaProperties > 0 {
-		rowLimit = max(1, databaseQueryFormulaEvaluationsPerTurn/formulaProperties)
-	}
-	dependencies := map[string]struct{}{}
-	accepted := make([]storedDatabaseQueryRow, 0, len(rows))
-	for _, row := range rows {
-		if len(accepted) >= rowLimit {
-			break
-		}
-		candidate := make(map[string]struct{}, len(dependencies))
-		for id := range dependencies {
-			candidate[id] = struct{}{}
-		}
-		for propertyID := range relationProperties {
-			ids := databaseQueryStringSlice(row.Values[propertyID].Value)
-			for _, id := range ids {
-				candidate[id] = struct{}{}
-			}
-		}
-		if len(candidate) > databaseQueryDependencyRowsPerTurn {
-			if len(accepted) == 0 {
-				return nil, nil, errors.New(errorCodeDatabaseQueryDependencyLimit)
-			}
-			break
-		}
-		dependencies = candidate
-		accepted = append(accepted, row)
-	}
-	ids := make([]string, 0, len(dependencies))
-	for id := range dependencies {
-		ids = append(ids, id)
-	}
-	return accepted, ids, nil
 }
 
 // databaseQueryRequiresDurableDependencies reports a row whose computed values

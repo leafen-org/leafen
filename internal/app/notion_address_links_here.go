@@ -238,9 +238,14 @@ func (here *notionAddressLinksHere) operations(operations []graphOperation) erro
 // notionAddressHere is the link a write keeps for a link: for one of
 // Notion's web addresses (notionMarkdownNotionWebAddress), the app's address
 // of what answers to its ID in the workspace, or of what a Notion move made
-// from it there (notionMovedAddress), or else the address itself; for a path
-// in the app, notionAppPathHere; any other as it is.
+// from it there (notionMovedAddress), or else the address itself; for the
+// address this server handed out of a link to a page, that link
+// (ownHandedOutLink); for a path in the app, notionAppPathHere; any other as
+// it is.
 func notionAddressHere(app core.App, workspaceID, address string) (string, error) {
+	if kept := ownHandedOutLink(app, workspaceID, address); kept != "" {
+		return kept, nil
+	}
 	if notionMarkdownNotionWebAddress(address) == "" {
 		return notionAppPathHere(app, workspaceID, address)
 	}
@@ -267,7 +272,7 @@ func notionAddressNamedIDs(address string) (kept, id, anchor string) {
 	if !named {
 		return "", "", ""
 	}
-	pageHex, blockHex, _ := strings.Cut(strings.TrimPrefix(kept, "/p/"), "#")
+	pageHex, blockHex, _ := strings.Cut(strings.TrimPrefix(kept, pagePathPrefix), "#")
 	return kept, notionLinkedID(pageHex), notionLinkedID(blockHex)
 }
 
@@ -285,7 +290,7 @@ func notionAppPathHere(app core.App, workspaceID, link string) (string, error) {
 		return pointed, err
 	}
 	path, fragment, _ := strings.Cut(link, "#")
-	ref, named := strings.CutPrefix(path, "/p/")
+	ref, named := strings.CutPrefix(path, pagePathPrefix)
 	id := notionLinkedID(ref)
 	if !named || id == "" {
 		return link, nil
@@ -363,14 +368,14 @@ func notionMovedAddress(app core.App, workspaceID, id, anchor string) (string, e
 		if order <= rank {
 			continue
 		}
-		address, rank = "/p/"+item.PageID, order
+		address, rank = pagePathPrefix+item.PageID, order
 		if item.Kind == "block" {
-			address = "/p/" + item.BlockID
+			address = pagePathPrefix + item.BlockID
 		}
 	}
 	// Not at the page itself, though: Notion's address of a full-page
 	// database with its own ID after # opens it unchosen (block_address_anchor.go).
-	if address != "" && anchorBlock != "" && rank > 1 && !blockIsPageItself(app, strings.TrimPrefix(address, "/p/"), anchorBlock) {
+	if address != "" && anchorBlock != "" && rank > 1 && !blockIsPageItself(app, strings.TrimPrefix(address, pagePathPrefix), anchorBlock) {
 		address += "#block-" + anchorBlock
 	}
 	return address, nil

@@ -230,7 +230,7 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
                     const names = settings.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id).join(", ");
                     const refused = refusal === "keysOff" && refreshRefused;
                     return names || refused ? <KeyRefusalNotice key={refusal} refusal={refusal} next={refused ? "refresh" : settings.oauth ? "connect" : "here"}
-                      workspaces={names || settings.workspaces.map((place) => place.name || place.id).join(", ")} alert={refused} /> : null;
+                      workspaces={names || settings.workspaces.map((place) => place.name || place.id).join(", ")} alert={refused} inServices /> : null;
                   })}
                 </div>
               </div>

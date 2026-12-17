@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Det gick inte att skapa databas",
   "pasteRefused": "Det här urklippsinnehållet är för stort, för djupt kapslat eller stöds inte. Inget klistrades in. Kopiera ett mindre avsnitt och försök igen.",
+  "pasteTooLarge": "Inget klistrades in: en inklistring tar högst {{lines}} rader. Klistra in i delar eller importera det som en fil.",
+  "pasteLimits": "Se gränserna",
   "starter": {
     "getStarted": "Kom igång",
     "region": "Sidstartare",

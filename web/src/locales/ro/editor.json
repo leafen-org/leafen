@@ -1,6 +1,8 @@
 {
   "couldntCreateDatabase": "Nu s-a putut crea baza de date",
   "pasteRefused": "Conținutul din clipboard este prea mare, prea adânc imbricat sau nu este acceptat. Nu s-a lipit nimic. Copiază o secțiune mai mică și încearcă din nou.",
+  "pasteTooLarge": "Nu s-a lipit nimic: o singură lipire poate include până la {{lines}} de rânduri. Lipește în mai multe părți sau importă ca fișier.",
+  "pasteLimits": "Vezi limitele",
   "starter": {
     "getStarted": "Începe",
     "region": "Start pagină",

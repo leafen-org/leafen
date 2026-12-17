@@ -3,7 +3,6 @@ package app
 import (
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -13,15 +12,15 @@ func registerInteractiveAutomationRoutes(event *core.ServeEvent, ygo *pocketBase
 	event.Router.POST(
 		apiRoot+interactiveAutomationPageButtonExecutePath,
 		func(request *core.RequestEvent) error { return executePageButton(request, ygo) },
-	).Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+	).Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.POST(
 		apiRoot+interactiveAutomationLegacyTemplateExecutePath,
 		func(request *core.RequestEvent) error { return executeLegacyTemplate(request, ygo) },
-	).Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+	).Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.POST(
 		apiRoot+interactiveAutomationDatabaseButtonExecutePath,
 		func(request *core.RequestEvent) error { return executeDatabaseButton(request, ygo) },
-	).Bind(apis.BodyLimit(interactiveAutomationMaxBodyBytes))
+	).Bind(requestBodyLimit(interactiveAutomationMaxBodyBytes))
 	event.Router.GET(apiRoot+interactiveAutomationTargetDatabaseReadPath, readInteractiveAutomationTargetDatabase)
 }
 

@@ -20,11 +20,12 @@ func withApprovedMemberInvitation(app core.App, request storedAccessRequest, res
 	row := struct {
 		MailStatus string `db:"mail_status"`
 		MailError  string `db:"mail_error"`
+		MailNextAt int64  `db:"mail_next_at"`
 		SignupSeal string `db:"signup_seal"`
 	}{}
 	err := app.DB().NewQuery(`
 		SELECT [[invitation]].[[mail_status]], COALESCE([[invitation]].[[mail_error]], '') AS [[mail_error]],
-			COALESCE([[signup]].[[token_cipher]], '') AS [[signup_seal]]
+			[[invitation]].[[mail_next_at]], COALESCE([[signup]].[[token_cipher]], '') AS [[signup_seal]]
 		FROM {{leafen_workspace_invitations}} [[invitation]]
 		LEFT JOIN {{leafen_signup_invitations}} [[signup]]
 			ON [[signup]].[[kind]] = 'workspace' AND [[signup]].[[source_id]] = [[invitation]].[[id]]
@@ -43,9 +44,12 @@ func withApprovedMemberInvitation(app core.App, request storedAccessRequest, res
 		return err
 	}
 	// As inviteWorkspaceMember counts one: its mail queued or sent — or, read
-	// once every try failed, tried.
+	// once every try failed, or once the server had stopped sending mail when
+	// its turn came, tried.
 	response.Invited, response.SignupToken = true, token
-	response.InviteEmail = row.MailStatus == "pending" || row.MailStatus == "sent" || row.MailStatus == "failed"
+	response.InviteEmail = row.MailStatus == "pending" || row.MailStatus == "sent" || row.MailStatus == "failed" ||
+		row.MailStatus == "skipped" && row.MailError == "email_unavailable"
 	response.MailFailed = response.InviteEmail && invitationMailFailed(row.MailStatus, row.MailError)
+	response.MailWaitsUntil = inviteMailWaitsUntil(row.MailStatus, row.MailError, row.MailNextAt)
 	return nil
 }

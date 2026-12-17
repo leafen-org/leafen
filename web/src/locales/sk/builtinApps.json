@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Dokumenty Hangul",
-    "description": "Otvára dokumenty Hangul (HWP a HWPX) na stránkach na čítanie a úpravy bez Hancom Office a ukladá ich v ich vlastnom formáte.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Dokumenty Hangul",
-          "newFiles": {
-            "0": {
-              "name": "Dokument Hangul"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Nástroje importu",
     "description": "Presúva priestory a poznámky z iných nástrojov do Leafenu pomocou plánu a správy migrácie: Confluence, Evernote, Logseq, SiYuan, trezory Obsidian a exporty Markdown.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Dokumenty Hangul",
+    "description": "Otvára dokumenty Hangul (HWP a HWPX) na stránkach na čítanie a úpravy bez Hancom Office a ukladá ich v ich vlastnom formáte.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Dokumenty Hangul",
+          "newFiles": {
+            "0": {
+              "name": "Dokument Hangul"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Čaká na mňa",
-        "description": "Žiadosti, ktoré čakajú na vaše rozhodnutie."
+        "description": "Žiadosti čakajúce na rozhodnutie používateľa, po 50 naraz: pre ďalšie zadajte nextCursor ako cursor."
       },
       "overview": {
         "name": "Prehľad"
+      },
+      "more": {
+        "name": "Viac"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Pošta",
-    "description": "Vaša schránka na poštovom serveri organizácie alebo v Gmaile: doručená pošta, jednotlivé správy a pošta, ktorú odošlete po schválení — s upozornením, keď príde nová pošta.",
+    "description": "Vaša poštová schránka na poštovom serveri vašej organizácie alebo v Gmaili: doručená pošta a vaše ostatné priečinky, každá správa a pošta, ktorú odošlete po schválení – s upozornením, keď príde nová pošta.",
     "settings": {
       "imap": {
         "name": "Server prichádzajúcej pošty (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Doručená pošta",
-        "description": "Najnovšie správy v doručenej pošte."
+        "description": "Najnovšie správy v doručenej pošte používateľa alebo v inom z jeho priečinkov."
+      },
+      "folders": {
+        "name": "Priečinky",
+        "description": "Priečinky pošty používateľa – doručená pošta, odoslaná pošta, koncepty, spam, kôš, jeho vlastné priečinky a štítky Gmailu – každý s uvedením svojho osobitného účelu a id, ktoré inbox a read prijímajú ako folder; odpoveď s next obsahuje len časť: pre zvyšok vráťte next ako cursor."
       },
       "read": {
         "name": "Prečítať správu",
-        "description": "Text jednej správy označený ako prečítaný."
+        "description": "Text jednej správy z doručenej pošty alebo iného priečinka; správa sa označí ako prečítaná."
       },
       "send": {
         "name": "Odoslať e-mail",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Disk",
+    "name": "WebDAV disk",
     "description": "Otvára stránky a súbory Leafenu ako priečinky vo Finderi, Prieskumníkovi Windows a v Office cez WebDAV, s miestom pre vaše vlastné aj zdieľané súbory.",
     "surfaces": {
       "importSources": {

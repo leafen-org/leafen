@@ -1,0 +1,85 @@
+/* The sidebar's "대화 일괄 관리" (BulkManage.tsx), as Slack's: a box before
+   every conversation row, the rows above the sections faded and out of
+   reach, and at the sidebar's foot a bar saying how many are ticked over
+   two outlined buttons side by side and a green ✓. */
+.m-sidebar-rows,
+.m-bulk-off {
+  display: contents;
+}
+.m-bulk-off > * {
+  opacity: 0.5;
+}
+.m-row-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 2px;
+  border: 1px solid var(--m-sidebar-text);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+.m-row-tick[aria-checked="true"] {
+  border-color: var(--m-sidebar-picked);
+  background: var(--m-sidebar-picked);
+  color: var(--m-theme-deep);
+}
+.m-bulk-bar {
+  flex: none;
+  padding-block: 16px 24px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--m-row-line);
+}
+.m-bulk-bar p {
+  margin-block: 0 16px;
+  margin-inline: 0;
+  font: 400 13px/16px var(--m-font);
+}
+.m-bulk-bar .m-link-button {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
+.m-bulk-buttons {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.m-bulk-buttons > .m-outline,
+.m-bulk-buttons > .m-menu-holder {
+  flex: 1;
+  min-width: 0;
+}
+.m-bulk-buttons .m-outline {
+  overflow: hidden;
+  width: 100%;
+  border-color: var(--m-divider);
+  background: var(--m-view);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Its two outlined buttons stand edge to edge, as Slack's do. */
+.m-bulk-buttons > :first-child {
+  margin-inline-end: -7px;
+}
+.m-bulk-done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 36px;
+  border-radius: 8px;
+}
+/* Its "다음으로 이동..." menu opens above it. */
+.m-bulk-buttons .m-menu.m-bulk-move {
+  inset-block: auto calc(100% + 4px);
+  inset-inline: 0 auto;
+  min-width: 280px;
+}
+/* On a phone the round button for what is new would stand over its ✓. */
+@media (max-width: 767px) {
+  :root:has(.m-bulk-bar) .m-rail-end > :first-child {
+    display: none;
+  }
+}

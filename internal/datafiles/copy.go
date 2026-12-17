@@ -1,0 +1,172 @@
+package datafiles
+
+import (
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite"
+)
+
+// openFile opens a connection pool to the SQLite file at path, which waits
+// out a moment's lock as the server's own connections do.
+func openFile(path string) (*sql.DB, error) {
+	return sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)")
+}
+
+// Copy writes the file at path, as it is at one moment, to target: SQLite's
+// VACUUM INTO, which leaves the file's writers working meanwhile and takes
+// none of what they haven't committed. Target is a new or empty file.
+func Copy(ctx context.Context, path, target string) error {
+	if _, err := os.Stat(path); err != nil {
+		return err
+	}
+	db, err := openFile(path)
+	if err != nil {
+		return err
+	}
+	_, err = db.ExecContext(ctx, `VACUUM INTO ?`, target)
+	return errors.Join(err, db.Close())
+}
+
+// Pack writes a copy of a file at one moment, gzipped, to output, and says
+// the copy's SHA-256 and size. copy makes the copy at the path it is given,
+// in work, which goes once packed; read, when given, wraps the copy as it is
+// read, with its size, for a run's progress.
+func Pack(ctx context.Context, copy func(ctx context.Context, target string) error, work string, output io.Writer,
+	read func(io.Reader, int64) io.Reader) (string, int64, error) {
+	if err := os.MkdirAll(work, 0o700); err != nil {
+		return "", 0, err
+	}
+	made, err := os.CreateTemp(work, "leafen-data-file-*.db")
+	if err != nil {
+		return "", 0, err
+	}
+	target := made.Name()
+	defer os.Remove(target)
+	if err := made.Close(); err != nil {
+		return "", 0, err
+	}
+	if err := copy(ctx, target); err != nil {
+		return "", 0, err
+	}
+	source, err := os.Open(target)
+	if err != nil {
+		return "", 0, err
+	}
+	defer source.Close()
+	var reader io.Reader = source
+	if read != nil {
+		if info, err := source.Stat(); err == nil {
+			reader = read(source, info.Size())
+		}
+	}
+	hash := sha256.New()
+	packed := gzip.NewWriter(output)
+	size, err := io.Copy(io.MultiWriter(packed, hash), reader)
+	if err := errors.Join(err, packed.Close()); err != nil {
+		return "", 0, err
+	}
+	return hex.EncodeToString(hash.Sum(nil)), size, nil
+}
+
+// CopyService copies a service's file in the data folder, as it is at one
+// moment, to target; false when the service has made no file yet.
+func CopyService(ctx context.Context, dataDir string, file File, target string) (bool, error) {
+	path := filepath.Join(dataDir, file.Name)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	return true, Copy(ctx, path, target)
+}
+
+// VersionOf is the upgrade step a service's file at path holds, 0 when there
+// is no file there.
+func VersionOf(ctx context.Context, file File, path string) (int, error) {
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	} else if err != nil {
+		return 0, err
+	}
+	db, err := openFile(path)
+	if err != nil {
+		return 0, err
+	}
+	version, err := file.Version(ctx, db)
+	return version, errors.Join(err, db.Close())
+}
+
+// StoredKeys are some of the files a service's records say it keeps
+// (File.Stored), read from its file in the data folder, whichever process
+// has it open; none for a service that has made no file yet.
+func StoredKeys(ctx context.Context, dataDir string, file File, most int) ([]string, error) {
+	path := filepath.Join(dataDir, file.Name)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) || file.Stored == nil {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	db, err := openFile(path)
+	if err != nil {
+		return nil, err
+	}
+	keys, err := file.Stored(ctx, db, most)
+	return keys, errors.Join(err, db.Close())
+}
+
+// QueryStored reads keys with a query whose one argument is how many: a
+// service's Stored.
+func QueryStored(query string) func(context.Context, *sql.DB, int) ([]string, error) {
+	return func(ctx context.Context, db *sql.DB, most int) ([]string, error) {
+		rows, err := db.QueryContext(ctx, query, most)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		keys := []string{}
+		for rows.Next() {
+			key := ""
+			if err := rows.Scan(&key); err != nil {
+				return nil, err
+			}
+			keys = append(keys, key)
+		}
+		return keys, rows.Err()
+	}
+}
+
+// Check says whether a copy of a service's file at path is whole — it opens
+// and passes SQLite's quick check — and one this program can open, no newer
+// than its newest step; it gives the step the copy holds.
+func Check(ctx context.Context, file File, path string) (int, error) {
+	db, err := openFile(path)
+	if err != nil {
+		return 0, err
+	}
+	defer db.Close()
+	var result string
+	if err := db.QueryRowContext(ctx, `PRAGMA quick_check`).Scan(&result); err != nil {
+		return 0, fmt.Errorf("the copy of %s doesn't open: %w", file.Name, err)
+	}
+	if result != "ok" {
+		return 0, fmt.Errorf("the copy of %s is damaged: %s", file.Name, result)
+	}
+	version, err := file.Version(ctx, db)
+	if err != nil {
+		return 0, fmt.Errorf("the copy of %s doesn't say its upgrade step: %w", file.Name, err)
+	}
+	if version > file.Newest {
+		return version, fmt.Errorf("the copy of %s is at step %d, made by a newer Leafen than this one (step %d): update Leafen first",
+			file.Name, version, file.Newest)
+	}
+	return version, nil
+}

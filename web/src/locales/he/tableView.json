@@ -174,8 +174,9 @@
   "appEditor": {
     "label": "מוצג על ידי",
     "leafen": "המובנה של Leafen",
-    "mark": "אפליקציה · {{app}}",
-    "unavailable": "אפליקציה שאי אפשר להשתמש בה כאן"
+    "mark": "תוסף דף · {{app}}",
+    "platformMark": "אפליקציה · {{app}}",
+    "unavailable": "עורך שלא ניתן להשתמש בו כאן"
   },
   "editRowTitle": "עריכת הכותרת של {{title}}",
   "editTitle": "עריכה",

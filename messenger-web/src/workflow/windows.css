@@ -1,0 +1,478 @@
+/* The windows of a workflow's builder — what starts it, its steps, a form's
+ * questions, a branch's rules — and the fields a form has. */
+
+.m-modal.m-wf-steps,
+.m-modal.m-wf-step,
+.m-modal.m-wf-publish,
+.m-modal.m-wf-form,
+.m-modal.m-wf-question,
+.m-modal.m-wf-start,
+.m-modal.m-wf-log {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, calc(100% - 40px));
+  max-height: min(760px, calc(100% - 40px));
+  box-sizing: border-box;
+}
+.m-modal.m-wf-steps {
+  width: min(760px, calc(100% - 40px));
+  height: min(640px, calc(100% - 40px));
+}
+.m-modal.m-wf-log {
+  width: min(900px, calc(100% - 40px));
+}
+.m-wf-publish,
+.m-wf-form,
+.m-wf-question {
+  overflow-y: auto;
+}
+.m-wf-catalog {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  flex: 1;
+  gap: 20px;
+  min-height: 0;
+}
+.m-wf-catalog nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+.m-wf-catalog nav button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--m-text);
+}
+.m-wf-catalog nav button:hover {
+  background: var(--m-hover);
+}
+.m-wf-catalog nav [aria-current="true"] {
+  background: var(--m-link-soft);
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-wf-catalog nav input,
+.m-wf-starts input {
+  flex: none;
+  height: 36px;
+  margin: 2px 2px 8px;
+  padding: 0 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+}
+.m-wf-kinds {
+  min-height: 0;
+  overflow-y: auto;
+}
+.m-wf-starts {
+  display: flex;
+  flex-direction: column;
+}
+.m-wf-kinds h3 {
+  margin: 12px 0 4px;
+  color: var(--m-text-dim);
+  font: 700 13px/20px var(--m-font);
+}
+.m-wf-kinds button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--m-icon);
+  text-align: left;
+}
+.m-wf-kinds button:hover {
+  background: var(--m-hover-faint);
+}
+.m-wf-kinds button > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.m-wf-kinds strong {
+  color: var(--m-text-bright);
+}
+.m-wf-step-body {
+  flex: 1;
+  min-height: 0;
+  padding: 2px;
+  overflow-y: auto;
+}
+.m-wf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+}
+.m-wf-field > span:first-child {
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-wf-field > span:first-child small {
+  color: var(--m-text-dim);
+  font-weight: 400;
+}
+.m-wf-field em,
+.m-wf-questions em {
+  margin-left: 2px;
+  color: var(--m-danger);
+  font-style: normal;
+}
+.m-wf-field > input:not([type="checkbox"]),
+.m-wf-field select,
+.m-wf-field textarea,
+.m-wf-row input,
+.m-wf-options input,
+.m-wf-wait input[type="number"],
+.m-wf-wait input[type="datetime-local"],
+.m-wf-wait select,
+.m-wf-condition select,
+.m-wf-question-foot select,
+.m-wf-variable input,
+.m-wf-log select {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 400 15px/22px var(--m-font);
+  box-sizing: border-box;
+}
+.m-wf-field textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.m-wf-switch {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.m-wf-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+}
+.m-wf-check small {
+  display: block;
+  color: var(--m-text-dim);
+}
+.m-wf-missing {
+  color: var(--m-danger);
+}
+.m-wf-field[aria-invalid] > input,
+.m-wf-field[aria-invalid] > select,
+.m-wf-field[aria-invalid] > textarea,
+.m-wf-field[aria-invalid] .m-picker-box,
+.m-wf-field[aria-invalid] .m-var-text,
+.m-wf-field[aria-invalid] .m-composer,
+.m-wf-field[aria-invalid] .m-wf-wait input,
+.m-wf-option[aria-invalid] > input {
+  border-color: var(--m-danger);
+}
+/* What is said under a field left empty that can't be, as Slack's: its
+   warning mark and words, 4px under the field. */
+.m-wf-said {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -2px;
+  color: var(--m-danger);
+  font: 400 13px/19.5px var(--m-font);
+}
+.m-wf-option {
+  flex-wrap: wrap;
+}
+.m-wf-option > .m-wf-said {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+/* A workflow window's button dim until there is something to keep, as
+   Slack's: still pressed (it says nothing then), so the focus stays on it. */
+.m-modal .m-green[aria-disabled="true"] {
+  background: var(--m-button-off);
+  color: var(--m-icon);
+  cursor: default;
+}
+.m-wf-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-wf-row > label,
+.m-wf-row > input {
+  flex: 1;
+}
+.m-wf-note {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--m-link-soft);
+  color: var(--m-text-bright);
+}
+
+/* Words with values among them. */
+.m-var-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.m-var-text {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 400 15px/22px var(--m-font);
+  box-sizing: border-box;
+}
+.m-var-text:focus {
+  border-color: var(--m-link);
+  box-shadow: 0 0 0 3px var(--m-link-soft);
+  outline: none;
+}
+.m-var-text.m-blank::before {
+  float: left;
+  height: 0;
+  color: var(--m-text-faint);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+.m-var-tall {
+  min-height: 88px;
+  white-space: pre-wrap;
+}
+.m-var-insert {
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--m-link);
+  font-size: 13px;
+}
+.m-var-insert:hover {
+  background: var(--m-hover);
+}
+.m-var-menu {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.m-var-menu h4 {
+  margin: 8px 16px 2px;
+  color: var(--m-text-dim);
+  font: 700 12px/18px var(--m-font);
+}
+.m-var-menu input {
+  width: calc(100% - 24px);
+  height: 32px;
+  margin: 4px 12px;
+  padding: 0 8px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  box-sizing: border-box;
+}
+.m-wf-message .m-composer {
+  margin: 0;
+}
+.m-wf-from,
+.m-wf-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.m-wf-from .m-chip,
+.m-wf-files .m-chip,
+.m-wf-wait .m-chip,
+.m-wf-keywords .m-chip {
+  padding: 0 6px;
+  font-weight: 400;
+}
+.m-wf-emoji {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-wf-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m-wf-wait > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 22px;
+}
+.m-wf-cells {
+  padding-left: 12px;
+  border-left: 2px solid var(--m-line);
+}
+
+/* A form's questions, a message's buttons, a branch's rules. */
+.m-wf-questions ol {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.m-wf-questions li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 4px 8px 4px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-wf-questions li > button:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--m-text-bright);
+  text-align: left;
+}
+.m-wf-questions li small {
+  color: var(--m-text-dim);
+}
+.m-wf-question-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.m-wf-options > div,
+.m-wf-variable {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-wf-options input,
+.m-wf-variable input {
+  flex: 1;
+}
+.m-wf-options > button,
+.m-wf-field > .m-plain,
+.m-wf-buttons > .m-plain,
+.m-wf-branches > .m-plain {
+  align-self: flex-start;
+}
+.m-wf-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-wf-buttons,
+.m-wf-branches fieldset {
+  position: relative;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-wf-buttons legend,
+.m-wf-branches legend {
+  padding: 0 4px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-wf-branches fieldset > .m-icon-button {
+  position: absolute;
+  top: -14px;
+  right: 8px;
+  background: var(--m-view);
+}
+.m-wf-buttons > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 8px;
+}
+.m-wf-buttons > div > .m-icon-button {
+  margin-bottom: 14px;
+}
+.m-wf-buttons > div > .m-var-field {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.m-wf-buttons select {
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .m-wf-buttons > div {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .m-wf-buttons > div > .m-wf-field:first-child {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+}
+.m-wf-condition {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin: 8px 0;
+}
+.m-wf-condition > .m-picker-field,
+.m-wf-condition > .m-var-field {
+  grid-column: 1 / -1;
+}
+.m-wf-colors {
+  display: flex;
+  gap: 8px;
+}
+.m-wf-colors button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--m-line);
+  border-radius: 50%;
+  background: var(--branch);
+}
+.m-wf-colors [aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--m-view), 0 0 0 4px var(--m-link);
+}
+.m-wf-days {
+  display: flex;
+  gap: 6px;
+}
+.m-wf-days button {
+  width: 40px;
+  height: 32px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  color: var(--m-text-bright);
+}
+.m-wf-days [aria-pressed="true"] {
+  border-color: var(--m-link);
+  background: var(--m-link-soft);
+  font-weight: 700;
+}
+@media (max-width: 720px) {
+  .m-wf-catalog {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .m-wf-catalog nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+}

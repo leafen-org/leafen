@@ -1,0 +1,29 @@
+/* A reply also sent to the conversation: the line naming its thread, and
+   in the thread the link to where it stands. */
+.m-broadcast {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 1.38;
+}
+.m-broadcast-cut {
+  display: flex;
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+.m-broadcast-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-link);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-broadcast-cut .m-broadcast-link {
+  min-inline-size: 0;
+  margin-inline-start: 4px;
+}
+.m-broadcast-link:hover {
+  text-decoration: underline;
+}

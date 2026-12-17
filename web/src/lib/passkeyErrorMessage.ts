@@ -37,6 +37,7 @@ function passkeyErrorKey(error: unknown): string {
     [authErrorCodes.passkeyUnavailable]: "passkeyUnavailable",
     [authErrorCodes.passkeyLimit]: "passkeyLimit",
     [authErrorCodes.passkeyInvalid]: "passkeyStartAgain",
+    [authErrorCodes.reauthRefused]: "passkeyStartAgain",
     [authErrorCodes.passkeyConflict]: "passkeyRefresh",
     LEAFEN_SAML_REQUIRED: "passkeySSO",
   };

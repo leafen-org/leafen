@@ -36,7 +36,7 @@ func bugReportMadeUpDomain(domain string) bool {
 	return false
 }
 
-func bugReportPersonal(app core.App, authority mcpAuthority, texts ...string) []string {
+func bugReportPersonal(app core.App, userID, address string, texts ...string) []string {
 	text := strings.Join(texts, "\n")
 	lower := strings.ToLower(text)
 	found := []string{}
@@ -49,7 +49,7 @@ func bugReportPersonal(app core.App, authority mcpAuthority, texts ...string) []
 		found = append(found, kind)
 	}
 	// dropped read: finds the person's name in a report only; unread, the name isn't looked for
-	if record, err := app.FindRecordById("users", authority.owner()); err == nil {
+	if record, err := app.FindRecordById("users", userID); err == nil {
 		if name := strings.TrimSpace(record.GetString("name")); len([]rune(name)) >= 2 && strings.Contains(lower, strings.ToLower(name)) {
 			add("the person's name")
 		}
@@ -57,7 +57,7 @@ func bugReportPersonal(app core.App, authority mcpAuthority, texts ...string) []
 			add("the person's mail address")
 		}
 	}
-	if parsed, err := url.Parse(authority.Resource); err == nil && parsed.Hostname() != "" {
+	if parsed, err := url.Parse(address); err == nil && parsed.Hostname() != "" {
 		host := strings.ToLower(parsed.Hostname())
 		ip := net.ParseIP(host)
 		if host != "localhost" && (ip == nil || !ip.IsLoopback()) && strings.Contains(lower, host) {

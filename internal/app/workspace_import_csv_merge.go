@@ -308,7 +308,7 @@ func parseWorkspaceImportAdmission(
 	if admission.Append && admission.BatchJobID != "" {
 		title = admission.Input.Title
 	}
-	return ownWorkspaceMarkdownItems(prefix, workspaceImportTitledMarkdownSource(admission.Input.Markdown, title, admission.Input.Locale)), 0, nil
+	return ownWorkspaceMarkdownItems(prefix, workspaceImportTitledMarkdownSource(admission.Input.Markdown, title, admission.Input.Locale, reading)), 0, nil
 }
 
 // ownWorkspaceMarkdownItems names a page's appended or replacing blocks after

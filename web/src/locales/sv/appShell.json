@@ -5,7 +5,7 @@
   "route": {
     "trash": "Skräp",
     "settings": "Inställningar",
-    "apps": "Appar",
+    "apps": "Sidplugins",
     "people": "Personer",
     "noAccess": "En sida du inte har åtkomst till",
     "notFound": "Sidan hittades inte"

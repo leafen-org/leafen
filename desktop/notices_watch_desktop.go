@@ -18,11 +18,13 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// The menu bar's notices. The app draws no pages, so no window asks for the
+// The menu bar's notices. The app may show no pages, so no window asks for the
 // person's notices: while the app runs, with a window open or none, the menu
 // bar asks every server the app keeps a sign-in for — the app's own and
 // those beside it, each account signed in there — what came since it last
-// asked (notices_fetch.go), every twenty seconds and as soon as a sign-in
+// asked (notices_fetch.go), the pages' and every other service's — a
+// messenger's direct message, a drive's share, an installed app's notice —
+// alike, every twenty seconds and as soon as a sign-in
 // changes, shows each as the system's notification and keeps the unread
 // count of them all on the app's icon. Its first ask of an account only
 // learns where to start: what came before the app started stays in the
@@ -44,7 +46,9 @@ const (
 type menuBarAccount struct {
 	profile, userID, token string
 	workspaces             []string
-	workspacesAt           time.Time
+	// services says the server gives the other services' notices too.
+	services     bool
+	workspacesAt time.Time
 	// walk is where a read of an earlier server's start for the workspaces
 	// got to (bootstrapWorkspaces).
 	walk workspaceWalk
@@ -78,14 +82,26 @@ func keptAccounts(secret string) []keptAccount {
 }
 
 // ServiceStartup starts the menu bar's asking once the app runs, when the
-// system's notification and badge services are up.
+// system's notification and badge services are up, and has it hear the
+// computer sleep and wake (notices_computer_desktop.go).
 func (n *DesktopNotices) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	application.Get().Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		n.startOnce.Do(func() {
 			n.showUnreadOnWindows()
+			watchComputerSleep()
 			go n.askFromMenuBar(ctx)
 		})
 	})
+	application.Get().Event.OnApplicationEvent(events.Common.SystemDidWake, func(*application.ApplicationEvent) {
+		menuBarComputer.wakes()
+	})
+	return nil
+}
+
+// ServiceShutdown tells the servers the menu bar asked that the app is away
+// as it ends, so this computer's browsers are pushed again at once.
+func (n *DesktopNotices) ServiceShutdown() error {
+	menuBarComputer.ends(computerEndTellWait)
 	return nil
 }
 
@@ -95,10 +111,14 @@ func (n *DesktopNotices) askFromMenuBar(ctx context.Context) {
 	defer ticker.Stop()
 	shownUnread := -1
 	for {
-		total := n.menuBarTurn(ctx, accounts)
-		if total != shownUnread {
-			if n.SetUnread(total) == nil {
-				shownUnread = total
+		// Not while the computer goes to sleep, nor as the app ends.
+		if menuBarComputer.startTurn() {
+			total := n.menuBarTurn(ctx, accounts)
+			menuBarComputer.endTurn()
+			if total != shownUnread {
+				if n.SetUnread(total) == nil {
+					shownUnread = total
+				}
 			}
 		}
 		select {
@@ -137,6 +157,7 @@ func (n *DesktopNotices) menuBarTurn(ctx context.Context, accounts map[string]*m
 	for key := range accounts {
 		if !seen[key] {
 			delete(accounts, key)
+			menuBarComputer.gone(key)
 		}
 	}
 	showsHere := false
@@ -219,16 +240,16 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 	identity := menuBarSignIns.identity(origin)
 	if len(account.workspaces) == 0 || time.Since(account.workspacesAt) > menuBarWorkspacesEvery {
 		reading, cancel := context.WithTimeout(ctx, menuBarAskWait)
-		workspaces, err := personWorkspaces(reading, origin, identity, account)
+		workspaces, services, err := personWorkspaces(reading, origin, identity, account)
 		cancel()
 		if errors.Is(err, errSignedOut) {
 			return
 		}
 		if err == nil {
-			account.workspaces, account.workspacesAt = workspaces, time.Now()
+			account.workspaces, account.services, account.workspacesAt = workspaces, services, time.Now()
 		}
 	}
-	if len(account.workspaces) == 0 {
+	if len(account.workspaces) == 0 && !account.services {
 		account.unread = 0
 		return
 	}
@@ -238,8 +259,12 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 	if showsHere {
 		computer = menuBarSignIns.computerMark(account.profile)
 	}
+	menuBarComputer.asked(quietKey(account.profile, account.userID), markedAsk{
+		origin: origin, identity: identity, token: account.token, computer: computer,
+	})
 	answer, err := fetchNotices(ctx, noticeWatch{
 		Profile: origin, Workspaces: account.workspaces, Through: account.through, Identity: identity, Computer: computer,
+		Services: account.services,
 	}, account.token)
 	if err != nil {
 		return
@@ -256,14 +281,16 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 
 // personWorkspaces are the person's workspaces on a server, the ones they
 // are a guest in too, as the server lists them for the menu bar: by ID alone,
-// no page read, whether or not it shares its lists with other servers. A
-// server from before that list is read as its workspace switcher lists
-// them, or, where its administrator turned those lists off, as the app's
-// start reads it (bootstrapWorkspaces). A list read only in part is no
-// answer: the account keeps the list it had.
-func personWorkspaces(ctx context.Context, origin, identity string, account *menuBarAccount) ([]string, error) {
+// no page read, whether or not it shares its lists with other servers; and
+// whether it gives the other services' notices too. A server from before
+// that list is read as its workspace switcher lists them, or, where its
+// administrator turned those lists off, as the app's start reads it
+// (bootstrapWorkspaces), the pages' notices alone. A list read only in part
+// is no answer: the account keeps the list it had.
+func personWorkspaces(ctx context.Context, origin, identity string, account *menuBarAccount) ([]string, bool, error) {
 	listed := struct {
 		Workspaces []string `json:"workspaces"`
+		Services   bool     `json:"services"`
 	}{}
 	err := askJSON(ctx, origin, identity, account.token, "/api/leafen/v1/account/desktop-notices/workspaces", &listed)
 	if err == nil {
@@ -273,10 +300,10 @@ func personWorkspaces(ctx context.Context, origin, identity string, account *men
 				workspaces = append(workspaces, id)
 			}
 		}
-		return workspaces, nil
+		return workspaces, listed.Services, nil
 	}
 	if answered := errAnswered(0); !errors.As(err, &answered) || answered != http.StatusNotFound {
-		return nil, err
+		return nil, false, err
 	}
 	answer := struct {
 		Workspaces []struct {
@@ -285,10 +312,11 @@ func personWorkspaces(ctx context.Context, origin, identity string, account *men
 	}{}
 	err = askJSON(ctx, origin, identity, account.token, "/api/leafen/v1/switcher/list", &answer)
 	if err != nil && !errors.Is(err, errSignedOut) {
-		return bootstrapWorkspaces(ctx, origin, identity, account.token, &account.walk)
+		workspaces, err := bootstrapWorkspaces(ctx, origin, identity, account.token, &account.walk)
+		return workspaces, false, err
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	workspaces := []string{}
 	for _, workspace := range answer.Workspaces {
@@ -296,7 +324,7 @@ func personWorkspaces(ctx context.Context, origin, identity string, account *men
 			workspaces = append(workspaces, workspace.ID)
 		}
 	}
-	return workspaces, nil
+	return workspaces, false, nil
 }
 
 // bootstrapPagesPerAsk is how many pages each read of /bootstrap goes
@@ -356,8 +384,6 @@ func bootstrapWorkspaces(ctx context.Context, origin, identity, token string, wa
 		walk.cursor = *answer.NextCursor
 	}
 }
-
-var errSignedOut = errors.New("the server no longer takes the login")
 
 // errAnswered is a server's answer other than OK or a sign-in it no longer takes.
 type errAnswered int

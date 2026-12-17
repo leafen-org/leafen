@@ -102,9 +102,29 @@ export function pageBox(element: Element | null | undefined): DOMRect | null {
 
 const LAYERS = {};
 let chosenOpen = false;
+let layerOpen = false;
+// The parts whose styles stand over an open layer (overOpenLayers).
+const overParts = new Set<Element>();
+
+/**
+ * A part that stands over the windows, menus and tips while any is open — the
+ * toasts' layer — as a ref: it carries `data-over-layer` meanwhile, till its
+ * element goes, for its styles. The body's own mark (data-layer-open) is for
+ * the code alone: asked of it over the toasts, every element of the page was
+ * gone through for them as the first layer opened and the last closed — each
+ * tip too — some 25 ms on a page of 30,000 lines at CPU ×2.
+ */
+export function overOpenLayers(part: Element | null) {
+  if (!part) return undefined;
+  overParts.add(part);
+  part.toggleAttribute("data-over-layer", layerOpen);
+  return () => { overParts.delete(part); };
+}
+
 /**
  * The windows, menus and tips open now (overlayLayer.ts): the body says
- * whether any is (data-layer-open), and one drawn in the page area rather
+ * whether any is (data-layer-open), so do the parts over them
+ * (overOpenLayers), and one drawn in the page area rather
  * than on the body holds it — over the sidebar, over a window drawn on the
  * body before it, as it lay. `chosen`: whether a window, menu or picker is
  * among them (a tip is not); the last of those gone, what a pointer brings
@@ -113,7 +133,11 @@ let chosenOpen = false;
 export function markOpenLayers(drawn: ReadonlyArray<Element | null | undefined>, chosen = drawn.length > 0) {
   if (chosenOpen && !chosen) holdHoverUntilPointerMoves();
   chosenOpen = chosen;
-  document.body.toggleAttribute("data-layer-open", drawn.length > 0);
+  if (layerOpen !== drawn.length > 0) {
+    layerOpen = drawn.length > 0;
+    for (const part of overParts) part.toggleAttribute("data-over-layer", layerOpen);
+  }
+  document.body.toggleAttribute("data-layer-open", layerOpen);
   const inPage = drawn.some((element) => element?.isConnected && element.closest(PAGE) !== null);
   if (inPage === holders.has(LAYERS)) return;
   if (inPage) holders.add(LAYERS); else holders.delete(LAYERS);

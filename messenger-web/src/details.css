@@ -1,0 +1,375 @@
+/* The pages, continued (after pages.css): the windows of a conversation's
+   details and tabs, and the preferences' lines. */
+
+/* The channel details' window. */
+.m-details {
+  width: min(580px, calc(100% - 40px));
+  height: min(660px, calc(100% - 80px));
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0 0;
+}
+.m-details > .m-dialog-head {
+  padding: 0 28px;
+}
+.m-details-title {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.m-details-tabs {
+  padding: 0 28px;
+  margin-top: 12px;
+}
+/* A direct message's details: the person's photo (72) and name (22, bold). */
+.m-dm-details-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.m-dm-details-who h2 {
+  font-size: 22px;
+  font-weight: 900;
+}
+.m-dm-details-contact {
+  padding: 16px 20px;
+}
+.m-dm-details-contact p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.m-dm-details-add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 55px;
+  padding: 0 20px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+/* The buttons under a details window's name: bordered, 28 high. */
+.m-details-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 28px;
+  margin-top: 12px;
+}
+.m-details-pill,
+.m-details-buttons .m-huddle-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.m-details-pill:hover,
+.m-details-buttons .m-huddle-start:hover {
+  background: var(--m-hover);
+}
+.m-details-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 28px 24px;
+  background: var(--m-view);
+  border-radius: 0 0 12px 12px;
+}
+.m-card {
+  margin-bottom: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+}
+.m-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 14px 20px;
+}
+.m-card-row + .m-card-row {
+  border-top: 1px solid var(--m-line);
+}
+.m-card-row strong {
+  color: var(--m-text-bright);
+}
+.m-card-row p {
+  margin: 2px 0 0;
+}
+.m-dim {
+  color: var(--m-text-dim);
+}
+.m-link-button {
+  color: var(--m-link);
+  font-weight: 700;
+}
+.m-danger-link {
+  color: var(--m-danger);
+  font-weight: 700;
+}
+.m-details-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+/* A copy button's word for a moment after it copied. */
+.m-copied-note {
+  margin-left: auto;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-members-find {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.m-members-find select {
+  width: 200px;
+  padding: 0 10px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+}
+.m-member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  color: var(--m-text-bright);
+  text-align: left;
+}
+.m-add-person {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+}
+.m-modal-front {
+  z-index: 11;
+}
+/* An edit or a question in a window: Slack's 520 with its sides. */
+.m-edit-dialog {
+  width: min(464px, calc(100% - 96px));
+}
+.m-about-field {
+  margin-top: 16px;
+}
+/* A conversation's tab manager: its rows, each one's tools on hover. */
+.m-tabs-manager {
+  padding: 16px 20px;
+}
+.m-tabs-manager > p {
+  margin: 2px 0 8px;
+}
+.m-tabs-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.m-tabs-manager-name {
+  flex: 1;
+}
+.m-tabs-manager-tools {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+}
+.m-tabs-manager-row:hover .m-tabs-manager-tools,
+.m-tabs-manager-row:focus-within .m-tabs-manager-tools {
+  opacity: 1;
+}
+.m-tabs-manager-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+/* A window's points (what changing a group into a channel means). */
+.m-dialog-points {
+  margin: 8px 0 16px;
+  padding-left: 20px;
+}
+.m-dialog-points li {
+  margin-bottom: 4px;
+}
+.m-small-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+/* A channel's details: "more agents and apps" under the suggestions, and the
+   automation card with its picture beside. */
+.m-add-more {
+  margin: 8px 0;
+}
+.m-automation-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+}
+.m-automation-card p {
+  margin: 4px 0 12px;
+}
+.m-automation-art {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--m-hover);
+}
+/* The sidebar's section of unread VIP messages: its mark where a section's
+   fold button stands. The VIP list's rows in the preferences. */
+.m-section-icon {
+  display: inline-flex;
+  width: 26px;
+  justify-content: center;
+}
+.m-vip-find {
+  margin: 8px 0;
+}
+.m-vip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+.m-vip-end {
+  margin-left: auto;
+}
+/* A tick with a title and its help under it: the box beside the title, as Slack's. */
+.m-preferences-choice:has(br) {
+  align-items: flex-start;
+}
+.m-preferences-choice:has(br) input {
+  margin-top: 4px;
+}
+/* 환경설정 › 탐색: the rail's tabs, each ticked and dragged into order. */
+.m-nav-rows {
+  margin: 8px 0;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  cursor: grab;
+}
+.m-nav-row + .m-nav-row {
+  border-top: 1px solid var(--m-line);
+}
+.m-nav-dragging {
+  opacity: 0.5;
+}
+.m-nav-grip {
+  margin-left: auto;
+  opacity: 0.6;
+}
+/* The default skin tone's hands, one picked. */
+.m-skin-tones {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 12px;
+}
+.m-skin-tones button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 20px;
+}
+.m-skin-tones button[aria-checked="true"] {
+  border-color: var(--m-link);
+}
+/* The time zone, picked from Slack's list. */
+.m-preferences-zone {
+  max-width: 420px;
+  margin: 4px 0 8px;
+}
+/* A preference picked from a list (the language). */
+.m-preferences-select {
+  min-width: 280px;
+  height: 36px;
+  margin: 4px 0 8px;
+}
+
+/* 환경설정 › 비공개 및 가시성: a list with no one on it says so in a box. */
+.m-pref-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  color: var(--m-text-dim);
+}
+
+/* Hiding a person: what it does, line by line, each with its icon. */
+.m-hide-person-lines {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.m-hide-person-lines li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+/* A VIP's direct messages: the VIP mark beside their name, as Slack's. */
+.m-header-vip {
+  display: inline-flex;
+  margin-left: 6px;
+  color: var(--m-text);
+}
+
+/* A link's shown words and where it opens, each whole. */
+.m-link-warn {
+  overflow-wrap: anywhere;
+}
+
+/* A card's buttons under its words (working with other organizations, in a channel's Settings tab). */
+.m-card-buttons {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+/* The managers' row: its name with Slack's ⓘ, and adding them in the line. */
+.m-managers-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-managers-head svg {
+  color: var(--m-link);
+}
+.m-link-button.m-plain-weight {
+  font-weight: 400;
+}

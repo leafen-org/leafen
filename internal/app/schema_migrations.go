@@ -189,12 +189,15 @@ func runProductMigrations(pb *pocketbase.PocketBase) (err error) {
 	}
 
 	setUpdateStep(updateStepMigrating)
+	checkedAll := false
 	err = pb.RunInTransaction(func(txApp core.App) error {
 		// A migration is Leafen's own upkeep, no one's act, which no webhook
 		// or app hears of, as Leafen's other upkeep (contentGraphMutationHooks.LeafenOwn).
 		keepTransactionFromApps(txApp)
 		// Each table a migration makes needs its export class (schema_migration_export_classes.go).
-		return applyProductMigrations(txApp, pending, schemaState == "empty")
+		var err error
+		checkedAll, err = applyProductMigrations(txApp, pending, schemaState == "empty")
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("%s: %w", errorCodeSchemaMigrationFailed, err)
@@ -209,15 +212,19 @@ func runProductMigrations(pb *pocketbase.PocketBase) (err error) {
 	// new migration breaks stops this start, in the build that broke it, and
 	// not the next build's (2026-11-11: 746 gave groups a column 125 counted
 	// exactly, and installs past 746 couldn't start the build that added 747).
-	setUpdateStep(updateStepChecking)
-	var twin *migrationSchemaTwin
-	for _, migration := range productMigrations {
-		if err := recheckAppliedMigration(pb, migration, &twin); err != nil {
-			twin.close()
-			return fmt.Errorf("%s: migration %d schema mismatch: %w", errorCodeSchemaMigrationHistoryInvalid, migration.version, err)
+	// A new data folder that took them all in one step checked each over
+	// what they left already (schema_baseline_fresh.go).
+	if !checkedAll {
+		setUpdateStep(updateStepChecking)
+		var twin *migrationSchemaTwin
+		for _, migration := range productMigrations {
+			if err := recheckAppliedMigration(pb, migration, &twin); err != nil {
+				twin.close()
+				return fmt.Errorf("%s: migration %d schema mismatch: %w", errorCodeSchemaMigrationHistoryInvalid, migration.version, err)
+			}
 		}
+		twin.close()
 	}
-	twin.close()
 	noteProductMigrationsChecked(pb, migrationsDigest)
 	return checkProductTableExportClasses(pb)
 }

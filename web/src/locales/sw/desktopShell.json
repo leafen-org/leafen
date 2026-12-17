@@ -15,7 +15,10 @@
     },
     "file": {
       "title": "Faili",
-      "closeWindow": "Funga dirisha"
+      "closeWindow": "Funga dirisha",
+      "switchService": "Badilisha huduma",
+      "openOnWeb": "Fungua kwenye wavuti",
+      "print": "Chapisha…"
     },
     "edit": {
       "title": "Hariri",
@@ -32,7 +35,19 @@
     },
     "view": {
       "title": "Tazama",
-      "developerTools": "Geuza Zana za Msanidi"
+      "reload": "Pakia Upya",
+      "forceReload": "Lazimisha Kupakia Upya",
+      "developerTools": "Geuza Zana za Msanidi",
+      "sidebar": "Onyesha/Ficha Upau wa Kando",
+      "zoomIn": "Ongeza Ukubwa",
+      "zoomOut": "Punguza Ukubwa",
+      "actualSize": "Ukubwa Halisi",
+      "fullScreen": "Geuza Skrini Nzima"
+    },
+    "history": {
+      "title": "Historia",
+      "back": "Rudi",
+      "forward": "Mbele"
     },
     "window": {
       "title": "Dirisha",
@@ -73,7 +88,14 @@
     "keepInBackground": "Endelea Chinichini",
     "showImmediately": "Onyesha Mara Moja"
   },
+  "caption": {
+    "minimize": "Punguza",
+    "maximize": "Panua",
+    "restore": "Rejesha",
+    "close": "Funga"
+  },
   "text": {
+    "menu": "Menyu ya maandishi",
     "addToDictionary": "Ongeza kwenye kamusi",
     "disableSpellCheck": "Zima ukaguzi wa tahajia",
     "enableSpellCheck": "Washa ukaguzi wa tahajia",
@@ -94,6 +116,11 @@
     "format": "Umbizo:",
     "allFiles": "Faili Zote"
   },
+  "page": {
+    "leaveAsk": "Una uhakika unataka kuondoka kwenye ukurasa huu?",
+    "leave": "Ondoka kwenye ukurasa",
+    "stay": "Baki kwenye ukurasa"
+  },
   "fatal": {
     "windowFailed": "Leafen haikuweza kufungua dirisha lake: {{error}}",
     "webviewMissing": "Leafen inahitaji Microsoft Edge WebView2 Runtime ili kufungua dirisha lake. Chagua Sawa ili kufungua ukurasa unaoitoa, isakinishe, kisha ufungue Leafen tena."
@@ -101,6 +128,10 @@
   "systemAsk": {
     "location": "Leafen hutumia eneo lako tu unapochagua “Mahali ulipo sasa” kwa ajili ya mahali.",
     "camera": "Leafen hutumia kamera tu unapochagua kuchanganua msimbo wa QR wa seva.",
-    "faceId": "Leafen hutumia Face ID tu unapoingia tena kwenye Leafen ya simu hii."
+    "microphone": "Leafen hutumia kipaza sauti tu wakati skrini unayotumia inapoomba, kama vile klipu au huddle katika programu ya ujumbe, au programu inayorekodi sauti.",
+    "computerCamera": "Leafen hutumia kamera tu wakati skrini unayotumia inapoomba, kama vile klipu ya video au huddle katika programu ya ujumbe, au programu inayotumia kamera."
+  },
+  "phonePush": {
+    "newNotice": "Arifa mpya"
   }
 }

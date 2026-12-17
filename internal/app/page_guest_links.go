@@ -221,7 +221,7 @@ func createPageGuestLink(app core.App, actorID, workspaceID string, input pageGu
 	if err != nil {
 		return pageGuestLinkCreated{}, err
 	}
-	return pageGuestLinkCreated{Link: link, Path: "/p/" + url.PathEscape(pageIDs[0]) + "#invitation=" + token}, nil
+	return pageGuestLinkCreated{Link: link, Path: pagesPagePath(url.PathEscape(pageIDs[0])) + "#invitation=" + token}, nil
 }
 
 // checkPageGuestLinkMaker refuses a link its maker may not give: someone

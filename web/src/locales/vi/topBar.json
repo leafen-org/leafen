@@ -68,6 +68,7 @@
     "invitedNoMailDetail": "Máy chủ này không gửi thư, vì vậy hãy chuyển liên kết mời bằng \"Sao chép liên kết mời\" trên hàng của họ.",
     "inviteMailNoLinkDetail": "Máy chủ này không có địa chỉ công khai nên thư không có liên kết: hãy chuyển liên kết bằng \"Sao chép liên kết mời\" trên hàng của họ.",
     "inviteMailLimitedDetail": "Đã vượt quá giới hạn thư mời nên không có thư nào được gửi: hãy chuyển liên kết mời bằng \"Sao chép liên kết mời\" trên hàng của họ.",
+    "inviteMailLaterDetail": "Đã vượt quá giới hạn gửi thư mời nên thư sẽ được gửi muộn hơn, vào khoảng {{time}}. Để họ nhận được sớm hơn, hãy chuyển liên kết mời bằng “Sao chép liên kết mời” trên hàng của họ.",
     "inviteMailFailedDetail": "Không thể gửi thư mời, vì vậy hãy chuyển liên kết mời bằng \"Sao chép liên kết mời\" trên hàng của họ."
   },
   "user": "Người dùng",
@@ -103,7 +104,7 @@
     "unknown": "Chia sẻ hoặc đăng lên web"
   },
   "landingBanner": {
-    "text": "Thành viên mới của không gian làm việc bắt đầu tại trang này",
+    "text": "Những người bạn mời sẽ thấy trang này đầu tiên",
     "change": "Thay đổi trang"
   },
   "siteBanner": {
@@ -113,6 +114,7 @@
   },
   "siteReach": {
     "loopback": "Chỉ mở trên máy tính này; chưa ai khác nhìn thấy.",
+    "loopback_away": "Chỉ mở trên máy tính đang chạy Leafen; chưa ai khác nhìn thấy nó.",
     "home": "Chỉ mở trên mạng này; chưa ai bên ngoài nhìn thấy."
   },
   "requestEdit": "Yêu cầu cấp quyền chỉnh sửa",
@@ -122,12 +124,12 @@
   "editRequest_not-found": "Không thể tìm thấy trang này.",
   "editRequest_failed": "Không gửi được yêu cầu. Hãy thử lại.",
   "guestInviteNeedsApproval": "Chỉ chủ sở hữu không gian làm việc mới có thể mời khách. Hãy đề nghị chủ sở hữu thêm họ.",
-  "requestGuestInvite": "Hỏi chủ sở hữu",
-  "guestInviteRequested": "Đã hỏi chủ sở hữu về việc mời {{name}}",
+  "guestInviteRequested": "Đã yêu cầu cấp quyền truy cập cho {{name}}",
   "inviteFailed": "Không thể xử lý lời mời",
   "inviteFailedOk": "OK",
   "email": "Được mời qua email",
   "emailNotSent": "Chưa gửi email",
+  "emailLater": "Email gửi khoảng {{time}}",
   "emailNoLink": "Email không có liên kết",
   "fullAccessDescription": "Chỉnh sửa, đề xuất, bình luận và chia sẻ",
   "canEditDescription": "Chỉnh sửa, đề xuất và bình luận",
@@ -262,8 +264,10 @@
   "discardInviteTitle": "Hủy các thay đổi chưa lưu?",
   "discardInvite": "Có",
   "keepInvite": "Hủy",
-  "appManaged": "Quản lý bởi ứng dụng",
+  "appManaged": "Được quản lý bởi ứng dụng",
+  "platformManaged": "Được quản lý bởi ứng dụng",
   "openApp": "Mở ứng dụng",
+  "platformOpen": "Mở ứng dụng",
   "copiedRestrictedPageLink": "Đã sao chép liên kết. Chỉ những người đã có quyền truy cập mới có thể mở.",
   "copiedPageLinkWebLinkOn": "Đã sao chép liên kết. Chỉ những người đã có quyền truy cập mới mở được liên kết này — để lấy liên kết công khai, hãy dùng Sao chép liên kết trong Chia sẻ.",
   "copiedPrivatePageLink": "Đã sao chép liên kết. Chỉ bạn mới mở được liên kết này cho đến khi bạn chia sẻ trang.",
@@ -354,5 +358,35 @@
   "shareOffline": {
     "title": "Không có kết nối đến máy chủ",
     "body": "Việc chia sẻ và xuất bản có thể thay đổi khi bạn kết nối lại."
+  },
+  "splitBand": {
+    "blockMove": "Một thao tác di chuyển giữa trang này và {{other}} đã thất bại và không thể đảo ngược, nên quản trị viên máy chủ đã để nguyên như cũ.",
+    "workspaceMove": "Việc di chuyển trang này sang không gian làm việc khác đã thất bại và không thể đảo ngược, nên quản trị viên máy chủ đã để nguyên như cũ.",
+    "blockMoveGivenUp": "Việc di chuyển các thành phần nội dung giữa trang này và {{other}} không thành công, và không thể đưa tất cả chúng về chỗ cũ. Các thành phần nội dung đã ở lại như sau:",
+    "blockCopyGivenUp": "Việc sao chép các thành phần nội dung vào trang này không thành công, và không thể xóa tất cả những thành phần đã sao chép. Những thành phần này vẫn còn lại:",
+    "moveStopped": "Việc di chuyển không thành công và không thể đưa mọi thứ trở lại. Vẫn còn ở cuối {{place}}: {{parts}}",
+    "copyStopped": "Việc sao chép không thành công và không thể xóa mọi thứ đã sao chép. Vẫn còn trong {{place}}: {{parts}}",
+    "side": "Trong {{place}}: {{parts}}",
+    "sideLast": "Ở cuối {{place}}: {{parts}}",
+    "otherPage": "trang khác",
+    "otherWorkspace": "một không gian làm việc khác",
+    "untitledPage": "Trang mới",
+    "untitledWorkspace": "Không gian làm việc chưa có tiêu đề",
+    "databaseGroup": "{{parts}} của “{{name}}”",
+    "databaseGroupUnnamed": "{{parts}} của một cơ sở dữ liệu",
+    "part": {
+      "blocks_other": "{{count}} thành phần nội dung",
+      "database": "bản thân cơ sở dữ liệu",
+      "views_other": "{{count}} chế độ xem",
+      "properties_other": "{{count}} thuộc tính",
+      "rows_other": "{{count}} hàng",
+      "databaseParts_other": "{{count}} phần khác",
+      "pages": "các trang",
+      "content": "nội dung trang",
+      "comments": "bình luận",
+      "databases": "cơ sở dữ liệu",
+      "files": "tệp",
+      "other": "bản ghi khác"
+    }
   }
 }

@@ -170,7 +170,8 @@
     "label": "Visas av",
     "leafen": "Leafens egen",
     "mark": "App · {{app}}",
-    "unavailable": "En app som du inte kan använda här"
+    "platformMark": "App · {{app}}",
+    "unavailable": "En redigerare som du inte kan använda här"
   },
   "editRowTitle": "Redigera titeln för {{title}}",
   "editTitle": "Redigera",

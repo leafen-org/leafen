@@ -42,10 +42,10 @@
     "open_form": "ቅጽ ክፈት",
     "open_url": "URL ክፈት",
     "define_variables": "ተለዋዋጮችን ግለጽ",
-    "send_email": "ኢሜይል ላክ",
+    "send_email": "ኢሜይል ይላኩ",
     "send_webhook": "ዌብሁክ ላክ",
     "send_slack": "የSlack ማሳወቂያ ወደ… ላክ",
-    "run_app_action": "የመተግበሪያ እርምጃ አስፈጽም"
+    "run_app_action": "የፕላጊን እርምጃ ማስኬድ"
   },
   "actionHeadings": {
     "open": "{{target}}ን ክፈት",
@@ -150,7 +150,7 @@
     "send_email": "ኢሜይል መላክ",
     "send_webhook": "ዌብሁክ መላክ",
     "send_slack": "የSlack መልእክት መላክ",
-    "run_app_action": "የመተግበሪያ እርምጃ ማስኬድ",
+    "run_app_action": "የፕላጊን እርምጃ ማስኬድ",
     "editThisPage": "ይህን ገጽ ማርትዕ",
     "archivePages": "ገጾችን ማህደረ ማድረግ",
     "setPageIcon": "የገጹን አዶ ማርትዕ"
@@ -165,6 +165,10 @@
     "webhooks_off": "በዚህ የሥራ ቦታ ቅንብሮች ውስጥ ከአውቶሜሽኖች የሚመጡ ዌብሁኮች ጠፍተዋል። እነሱን ያብሩ፣ ከዚያ ይህን እንደገና ያብሩት።",
     "email_off": "ይህ ሰርቨር እስካሁን ኢሜይል አይልክም። አስተዳዳሪው በሰርቨር አስተዳደር → የኢሜይል ማድረሻ ውስጥ ኢሜይሉን ያዘጋጃል፣ ወይም የኢሜይል ደረጃውን ያስወግዱ፤ ከዚያ ይህን እንደገና ያብሩ።",
     "unknown": "ከስህተት በኋላ ቆመ። ለማረጋገጥ ይክፈቱት፣ ከዚያ እንደገና ያብሩት።"
+  },
+  "automationPausedReasonAt": {
+    "action": "ተግባር {{number}} መሥራት አይችልም። ያስተካክሉት፣ ከዚያም አውቶሜሽኑን እንደገና ያብሩ።",
+    "delivery": "የተግባር {{number}} ማሳወቂያ፣ ኢሜይል ወይም ዌብሁክ ከብዙ ሙከራዎች በኋላ መላክ አልተቻለም። የሚላክበትን ቦታ ያረጋግጡ፣ ከዚያም አውቶሜሽኑን እንደገና ያብሩ።"
   },
   "automationSaveFailed": "አውቶሜሽኑን ማስቀመጥ አልተቻለም",
   "automationTrigger": "ቀስቅሴ",
@@ -915,9 +919,9 @@
   "recipientMe": "እኔ",
   "removeRecipient": "{{name}}ን አስወግድ",
   "recipientsClear": "ሁሉንም አስወግድ",
-  "appForAction": "ለእርምጃ {{number}} መተግበሪያ",
-  "appActionForAction": "ለእርምጃ {{number}} የመተግበሪያ እርምጃ",
-  "chooseApp": "መተግበሪያ ምረጥ",
+  "appForAction": "ለእርምጃ {{number}} ፕላጊን",
+  "appActionForAction": "ለእርምጃ {{number}} ፕላጊን እርምጃ",
+  "chooseApp": "ፕላጊን ይምረጡ",
   "appActionExternal": "ይህ እርምጃ ከLeafen ውጭ ያሉ ነገሮችን ሊነካ ይችላል፣ ለምሳሌ ኢሜይል መላክ።",
   "noCardPreview": "የለም",
   "clearSelection": "ምርጫን አጽዳ",
@@ -1173,7 +1177,7 @@
     "open_url": "URL ክፈት",
     "send_slack": "የSlack ማሳወቂያ ወደ… ላክ",
     "define_variables": "ተለዋዋጮችን ግለጽ",
-    "run_app_action": "የመተግበሪያ እርምጃ አስፈጽም"
+    "run_app_action": "የፕላጊን እርምጃ አስኪድ"
   },
   "editPropertySentence": "{{property}}ን ወደ {{value}} አቀናብር",
   "editPropertyClearSentence": "{{property}}ን አጽዳ",

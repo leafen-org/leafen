@@ -197,8 +197,8 @@ the page neither moves nor is duplicated there.
 
 | Record | Where | Who reads it |
 | --- | --- | --- |
-| Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
-| Server audit log | Server admin → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, and an agent connected with an administrator's rights. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
+| Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person, an answer it gives an anonymous form being no one's; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
+| Server audit log | Server admin → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, a restore and its undoing (kept in the data the restore brought back, naming the backup), and an agent connected with an administrator's rights. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
 | Server administrator log | Settings → **Security** → **Server administrator log** | The workspace's owner and its organization's admins: what server administrators opened or changed in this workspace before its content was its owners' to see. What the owners open or change in **Usage** → **Pages and files** is in the organization audit log. |
 | Request log | Server admin → **Audit log** → **Request log** | Server administrators, to find out what went wrong. |
 | Read log | On unless a server administrator turns off **Record reads** in Server admin → **Audit log** | People with full access and the organization's compliance admins: who read each page, item and file, when and how, from the page's **⋯** › **More** › **Read log**. |
@@ -216,8 +216,9 @@ Server administrators see the server's services and what each stores
 (**Server admin** → **Services**), not what a workspace holds. A workspace's
 owners see its pages and files in Settings → **Usage** → **Pages and files**,
 and an organization's owner and admins list its workspaces in Settings →
-**Organization** → **Workspaces** and choose its apps in Settings →
-**Organization** → **Apps**. See
+**Organization** → **Workspaces** and choose its page plugins, and which
+apps on the app platform show in its pages (**Apps in pages**), in Settings →
+**Organization** → **Page plugins**. See
 [Self-hosting: What administrators see](../self-hosting.md#what-administrators-see).
 
 ## Names, limits and defaults

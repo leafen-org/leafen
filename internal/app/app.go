@@ -59,6 +59,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		"first-run setup URL handling: background or print",
 	)
 	registerDataWork(pb)
+	registerServiceFilesClose(pb)
 	registerSQLiteLookaside(pb)
 	registerWALCheckpoints(pb)
 	registerWriteConnectionGate(pb)
@@ -93,8 +94,14 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 	pb.Store().Set(commentNotificationMaterializationRunnerStoreKey, notificationMaterialization)
 	notificationEmails := newNotificationEmailRunner(pb)
 	pb.Store().Set(notificationEmailRunnerStoreKey, notificationEmails)
-	webPush := newWebPushRunner(pb)
-	pb.Store().Set(webPushRunnerStoreKey, webPush)
+	// The server's delivery, its desktop pushes and each service's outboxes
+	// (delivery_wiring.go).
+	deliveries := newDocumentsDelivery(pb)
+	deliveries.server.Run(deliveries.push)
+	pb.Store().Set(deliveryStoreKey, deliveries)
+	handServicesDelivery(deliveries.server)
+	// Links between services read this server (service_links.go).
+	serveServiceLinks(pb)
 	slackNotifications := newSlackNotificationRunner(pb)
 	pb.Store().Set(slackNotificationRunnerStoreKey, slackNotifications)
 	eventWebhooks := newEventWebhookRunner(pb)
@@ -167,6 +174,9 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 	appPlatformShutdown := func(context.Context) error { return nil }
 	pb.OnServe().BindFunc(func(event *core.ServeEvent) error {
 		event.InstallerFunc = nativeInstaller(setupOpenMode)
+		// The data's read pool opens no more connections than it keeps while
+		// what starts below reads all at once (sqlite_read_connections_kept.go).
+		readConnectionsKept.Hold()
 		noteServerBuildStart(event.App)
 		letGoOfPassedMigrationRecoveryPoints(event.App)
 		warnUnenforcedOrganizationPolicies(event.App)
@@ -183,9 +193,9 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerServerStoppingAnswer(event)
 		registerRequestWriteStop(event)
 		registerRequestLimits(event)
+		registerRequestBodyLimit(event)
 		registerRequestAdmission(event)
 		registerResponseCompression(event)
-		registerWriteLane(event)
 		if err := registerDataEpochGuard(event); err != nil {
 			return err
 		}
@@ -205,6 +215,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerReadBatchRoute(event)
 		registerBrowserSessionAuthority(event)
 		registerRouteClassBoundary(event)
+		registerWriteLane(event)
 		registerOrganizationUserKeyPolicyRoutes(event)
 		registerEventWebhookRoutes(event)
 		registerAppRegistrationRoutes(event)
@@ -261,11 +272,17 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 				return apiError(request, http.StatusNotFound, errorCodeAPIRouteNotFound, "This server has no such API.")
 			})
 		}
+		// The services beside the documents, under their own paths (service_routes.go).
+		registerServiceRoutes(event)
+		// The app passwords of the apps and of the services that take them (app_platform_passwords.go).
+		registerAppPasswordRoutes(event)
 		// The app's own pages and build files, under every route above (web_app_route.go).
 		registerWebAppRoute(event)
 		if err := event.Next(); err != nil {
 			return err
 		}
+		// The pages' doors in front of the routes just built (pages_compatibility_doors.go).
+		servePagesCompatibilityDoors(event)
 		// Every route is registered by now.
 		if err := checkRouteClasses(event.App, event.Router); err != nil {
 			return err
@@ -279,7 +296,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		pageAnalyticsRetention.Start()
 		notificationMaterialization.Start()
 		notificationEmails.Start()
-		webPush.Start()
+		deliveries.server.Start()
 		slackNotifications.Start()
 		eventWebhooks.Start()
 		notificationDigests.Start()
@@ -296,7 +313,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		}
 		// The MCP SQL tool's statements read on connections of their own (database_sql_query_connection.go).
 		openDatabaseSQLReadPool(pb)
-		// The data's read pools keep connections open (sqlite_read_connections_kept.go).
+		// The data's read pools keep connections open, the snapshots' held as
+		// the data's is for the server's first minute (sqlite_read_connections_kept.go).
 		readConnectionsKept.Start()
 		bootstrapVisibilityProjection.Start()
 		publicShareGraphUpkeep.Start()
@@ -309,6 +327,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		releaseManifest.Start()
 		scheduledBackups.Start()
 		ygoCompaction.Start()
+		// Text the last run left in the data folder is saved (ygo_persistence_settlement_files.go).
+		ygoPersistence.settlement.Resume()
 		databaseMutationDeletion.Start()
 		databasePropertyConversion.Start()
 		databaseRelationPairs.Start()
@@ -329,12 +349,11 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		Func: func(event *core.TerminateEvent) error {
 			// Requests that come from here on are told the server is busy,
 			// and those under way that fail are the server's, not their
-			// clients' (server_stopping.go). One stopped already — on Windows,
-			// a server whose program started anew to finish a restore, which
-			// PocketBase stops again as its command ends
-			// (server_restart_windows.go) — stops nothing again.
-			if !markServerStopping(event.App) {
-				return event.Next()
+			// clients' (server_stopping.go). One stopped already stops
+			// nothing again: the server ends once, by whichever of a stop
+			// and a start again began first (server_restart.go).
+			if !serverEndBegins(event) {
+				return serverEndingAlready(event)
 			}
 			// Nor does the server's clock begin a job (server_background.go).
 			event.App.Cron().Stop()
@@ -350,7 +369,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 			requestWritesStopped := make(chan struct{})
 			go func() {
 				defer close(requestWritesStopped)
-				stopRequestWrites(ctx, event.App, stop)
+				// A defect in it is logged; the stop goes on (panic_guard.go).
+				runGuarded(event.App, "request writes stop", func() { stopRequestWrites(ctx, event.App, stop) })
 			}()
 			ygoPersistence.beginShutdown(ctx, stop)
 			<-requestWritesStopped
@@ -358,15 +378,20 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 			// ends were stopped, the background's among them (sqlite_write_gate.go).
 			closeWriteConnectionWaits(event.App, stop.waits)
 			collaborationShutdown := func(ctx context.Context) error {
-				if err := collaboration.Shutdown(ctx); err != nil {
-					return fmt.Errorf("%s: %w", errorCodeYgoShutdown, err)
+				err := collaboration.Shutdown(ctx)
+				if err != nil {
+					err = fmt.Errorf("%s: %w", errorCodeYgoShutdown, err)
 				}
-				return nil
+				// What the rooms' last writes left waiting is saved after them.
+				return errors.Join(err, ygoPersistence.settlement.Shutdown(ctx))
 			}
 			// The organization module's runners stop before the core's.
 			organizationErr := shutdownOrganizationComponents(ctx)
 			shutdownErr := shutdownProductComponents(
 				ctx,
+				// The services' requests under way end and write what is theirs to
+				// their own files, while the listener still answers them (service_shutdown.go).
+				shutdownServices,
 				// Work requests left to do ends first, while the database is open.
 				productAfterworkOf(event.App).Shutdown,
 				// The background work no runner owns (server_background.go).
@@ -383,7 +408,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 				pageAnalyticsRetention.Shutdown,
 				notificationMaterialization.Shutdown,
 				notificationEmails.Shutdown,
-				webPush.Shutdown,
+				deliveries.server.Shutdown,
 				slackNotifications.Shutdown,
 				eventWebhooks.Shutdown,
 				notificationDigests.Shutdown,
@@ -415,7 +440,6 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 				func(ctx context.Context) error { return appPlatformShutdown(ctx) },
 				ygoCompaction.Shutdown,
 				collaborationShutdown,
-				ygoPersistence.settlement.Shutdown,
 			)
 			// The requests' writes still running end, and their requests are
 			// answered, before the listener closes (request_write_stop.go).

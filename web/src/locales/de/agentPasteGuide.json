@@ -1,28 +1,40 @@
 {
   "region": "So fügst du den Text in deinen Agent ein",
-  "scenes": [
+  "steps": [
     {
       "title": "Text kopieren",
-      "caption": "In Leafen kopiert „Text kopieren“ einen Text mit einem Einmalcode zum Verbinden."
+      "caption": "„Text kopieren“ kopiert, was du deinem Agenten sagen sollst. Du musst es nicht lesen."
     },
     {
-      "title": "In den Agent einfügen",
-      "caption": "Du fügst ihn in einen Agent wie Claude Code oder Codex ein und drückst Enter."
+      "title": "In den Chat einfügen",
+      "caption": "Du fügst es in den Chat mit einem KI-Agenten ein, der auf deinem Computer arbeitet, und sendest es."
     },
     {
-      "title": "Ausführung erlauben",
-      "caption": "Der Agent fügt Leafen selbst hinzu. Wenn er fragt, ob ein Befehl ausgeführt werden soll, wählst du „Yes“."
+      "title": "Zulassen",
+      "caption": "Wenn der Agent fragt, ob er es darf, lässt du es zu. Manche Apps schreiben dort „Ja“."
     },
     {
       "title": "Verbunden",
-      "caption": "Wenn Leafen den Namen des Agents anzeigt, ist die Verbindung hergestellt."
+      "caption": "Wenn Leafen „Verbunden“ mit dem Namen deines Agenten anzeigt, bist du fertig."
     }
   ],
   "mock": {
     "leafenWindow": "Leafen",
-    "agentStart": "Ich verbinde mich mit Leafen. Zuerst tausche ich den Einmalcode gegen einen Schlüssel.",
-    "agentDone": "Mit Leafen verbunden. Wie möchtest du starten: deinen Notion-Workspace hierher verschieben oder mit einem leeren Workspace beginnen?",
-    "agentDoneConnected": "Mit Leafen verbunden. Du kannst es jetzt in dieser Unterhaltung verwenden."
+    "agentName": "Mein KI-Agent",
+    "agentGreeting": "Wobei kann ich helfen?",
+    "writeHint": "Nachricht schreiben",
+    "paste": "Einfügen",
+    "pasted": "Verbinde dich mit meinem Leafen.",
+    "agentBegins": "Ich verbinde mich mit Leafen.",
+    "agentAsks": "Darf ich Leafen hinzufügen?",
+    "allow": "Zulassen",
+    "allowed": "Zugelassen",
+    "agentConnected": "Mit Leafen verbunden."
   },
-  "shows": "So verbindet sich der Agent, wenn du den Text einfügst"
+  "shows": "So verbindet sich der Agent, wenn du den Text einfügst",
+  "tried": "Mit der Claude-App (ihrem Code-Tab), Claude Code und Codex getestet.",
+  "chatOnly": {
+    "otherWays": "Eine App, die nur chatten kann, kann sich nicht selbst verbinden: Verbinde sie unter <way>„{{ways}}“</way>.",
+    "publicAddress": "Eine App, die nur chatten kann, kann sich nicht selbst verbinden: Sie braucht zuerst eine <way>öffentliche Adresse</way>."
+  }
 }

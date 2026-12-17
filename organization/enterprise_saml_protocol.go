@@ -275,7 +275,7 @@ func newSAMLServiceProvider(app core.App, request *http.Request, config samlProv
 	certificateBlock, certificateRest := pem.Decode([]byte(config.Certificate))
 	if certificateBlock == nil || certificateBlock.Type != "CERTIFICATE" ||
 		len(bytes.TrimSpace(certificateRest)) != 0 {
-		return nil, leafen.ErrSAMLConfigurationInvalid
+		return nil, leafen.Refuse(leafen.ErrSAMLConfigurationInvalid, "the connection's certificate isn't one PEM certificate")
 	}
 	certificate := base64.StdEncoding.EncodeToString(certificateBlock.Bytes)
 	origin, err := leafen.PublicServerOrigin(request)

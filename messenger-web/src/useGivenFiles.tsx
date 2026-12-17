@@ -1,0 +1,78 @@
+// Canvases and lists from anywhere in the messenger: one drawn where it is
+// asked for (a conversation's tab, a page of its own), its link copied, and
+// what is named in it opened; and every other file as pressing it opens it
+// (useFileOpening.tsx).
+import { copyText } from "@leafen/shared-web/copyText";
+import { linkOrigin } from "@leafen/shared-web/serverOrigin";
+
+import { canvasPath, listPath, readAddress, type Address } from "./address";
+import { CanvasTab } from "./CanvasTab";
+import { ListTab } from "./ListTab";
+import { useLive } from "./liveBus";
+import { useFileOpening } from "./useFileOpening";
+import type { Words } from "./words";
+
+/** A canvas or a list where a conversation shows it: "canvas:F…", "list:F…". */
+export type GivenView = `canvas:${string}` | `list:${string}`;
+export const isGiven = (view: string): view is GivenView => view.startsWith("canvas:") || view.startsWith("list:");
+
+export function useGivenFiles(o: {
+  t: Words;
+  language: string;
+  team: string;
+  names: Record<string, string>;
+  me: string;
+  channels: { id: string; name: string }[];
+  channelName: (id: string) => string | undefined;
+  go: (address: Address) => void;
+  openPerson: (id: string) => void;
+  openChannel: (id: string, ts?: string) => void;
+  openCanvas: (id: string, section?: string) => void;
+  openList: (id: string, item?: string) => void;
+  say: (text: string) => void;
+  // A file's details opening in the thread's place: the panes there close.
+  onFileOpen: () => void;
+}) {
+  const { t } = o;
+  const file = useFileOpening({ t, language: o.language, me: o.me, names: o.names, channelName: o.channelName, openPerson: o.openPerson,
+    openChannel: (id) => o.openChannel(id), onOpen: o.onFileOpen });
+  useLive((event) => {
+    if (event.type === "open_canvas") o.openCanvas(String(event.file ?? ""), typeof event.comment === "string" ? event.comment : undefined);
+    if (event.type === "open_list") o.openList(String(event.file ?? ""), typeof event.item === "string" ? event.item : undefined);
+    if (event.type !== "copy_canvas_link" && event.type !== "copy_list_link") return;
+    const part = typeof event.section === "string" ? event.section : undefined;
+    const path = (event.type === "copy_list_link" ? listPath : canvasPath)(o.team, String(event.file ?? ""), part);
+    void copyText(`${linkOrigin()}${path}`).then((copied) => copied && o.say(t("linkCopied")));
+  });
+  // Alone: on a page of its own, not a conversation's tab.
+  const pane = (view: GivenView, onGone: () => void, part?: string, alone?: boolean) => {
+    const id = view.slice(view.indexOf(":") + 1);
+    const shared = { t, language: o.language, id, names: o.names, channelName: o.channelName, openPerson: o.openPerson, openChannel: o.openChannel, onGone, alone };
+    if (view.startsWith("canvas:")) return <CanvasTab
+      {...shared}
+      me={o.me}
+      channels={o.channels}
+      section={part?.startsWith("Fc") ? undefined : part}
+      comment={part?.startsWith("Fc") ? part : undefined}
+      openCanvas={(other) => o.openCanvas(other)}
+    />;
+    // An address of this server opens here, as a message's does.
+    const openAddress = (address: string) => {
+      const at = new URL(address, window.location.origin);
+      const named = readAddress(at);
+      if (named.kind === "none") window.open(address, "_blank", "noopener,noreferrer");
+      else o.go(named);
+    };
+    return <ListTab
+      {...shared}
+      item={part}
+      me={o.me}
+      channels={o.channels}
+      openAddress={openAddress}
+      openCanvas={(other) => o.openCanvas(other)}
+      openWorkflow={(workflow) => o.go({ kind: "tools", open: workflow })}
+      say={o.say}
+    />;
+  };
+  return { pane, file };
+}

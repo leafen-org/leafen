@@ -201,17 +201,14 @@ func readFormDefinition(
 		if err := authorizeFormDefinition(txApp, principalID, link); err != nil {
 			return err
 		}
-		source, err := loadFormSource(
-			txApp, link.Owner, link.PageID, link.DataSourceID, link.ViewID, link.Audience, nil,
-		)
+		source, err := loadAskedFormSource(txApp, link)
 		if err != nil {
 			if errors.Is(err, errFormInvalid) {
 				return errFormNotFound
 			}
 			return err
 		}
-		if source.ViewConfig["leafenFormAudience"] != link.Audience ||
-			source.ViewConfig["type"] != graphViewTypeForm {
+		if source.ViewConfig["leafenFormAudience"] != link.Audience {
 			return errFormNotFound
 		}
 		revision, err := formDefinitionRevision(link, source)

@@ -3,6 +3,7 @@ package organization
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -100,7 +101,7 @@ func applyManagedUserSessionDeadlines(app core.App, connectionID string, now int
 					WHERE [[any_domain]].[[status]] = 'verified' AND [[any_domain]].[[connection_id]] != ''
 						AND [[any_domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `)) AS [[hours]]
 			FROM {{users}} [[user]]
-			WHERE EXISTS (` + connectionManagedDomainSQL("{:connectionId}", "[[user]].[[id]]") + `)
+			WHERE [[user]].[[id]] IN (` + connectionManagedAccountsSQL("{:connectionId}") + `)
 		)
 		UPDATE {{leafen_auth_sessions}} SET
 			[[deadline_at]] = [[created_at]] + [[managed]].[[hours]] * {:hourMillis},
@@ -157,14 +158,14 @@ func changeOrganizationManagedUserPolicies(event *core.RequestEvent) error {
 		return nil
 	}
 	input := organizationManagedUserPolicyChange{}
-	if err := event.BindBody(&input); err != nil ||
-		(input.SecondaryEmails == nil && input.ProfileChanges == nil && input.ExternalWorkspaces == nil && input.SessionDurationHours == nil) ||
-		(input.SessionDurationHours != nil &&
-			(*input.SessionDurationHours < 1 || *input.SessionDurationHours > managedUserSessionDefaultHours)) {
-		return leafen.APIError(event, http.StatusBadRequest, errorCodeManagedUserPoliciesInvalid, "Check the managed user policies.")
+	bound := event.BindBody(&input)
+	if problem := managedUserPolicyProblem(bound, input); problem != "" {
+		return leafen.APIError(event, http.StatusBadRequest, errorCodeManagedUserPoliciesInvalid,
+			leafen.RefusalMessage("Check the managed user policies.", problem))
 	}
 	if input.SecondaryEmails != nil && *input.SecondaryEmails != "disabled" && *input.SecondaryEmails != "verified_domains" && *input.SecondaryEmails != "any" {
-		return leafen.APIError(event, http.StatusBadRequest, errorCodeManagedUserPoliciesInvalid, "Check the secondary email policy.")
+		return leafen.APIError(event, http.StatusBadRequest, errorCodeManagedUserPoliciesInvalid, leafen.RefusalMessage("Check the secondary email policy.",
+			fmt.Sprintf("secondaryEmails is disabled, verified_domains or any, not %.80q", *input.SecondaryEmails)))
 	}
 	var policies organizationManagedUserPolicies
 	change := func(txApp core.App) error {
@@ -242,4 +243,19 @@ func readAccountOrganizationPolicies(event *core.RequestEvent) error {
 			errorCodeManagedUserPoliciesInvalid, err)
 	}
 	return event.JSON(http.StatusOK, map[string]bool{"managed": rules.Managed, "profileChanges": !rules.Managed || rules.ProfileChanges})
+}
+
+// managedUserPolicyProblem is why a change names no policy, or a login length
+// that can't be one, or "".
+func managedUserPolicyProblem(bound error, input organizationManagedUserPolicyChange) string {
+	if bound != nil {
+		return leafen.RequestBodyProblem("managed users' policy change", bound)
+	}
+	if input.SecondaryEmails == nil && input.ProfileChanges == nil && input.ExternalWorkspaces == nil && input.SessionDurationHours == nil {
+		return "give at least one of secondaryEmails, profileChanges, externalWorkspaces and sessionDurationHours"
+	}
+	if hours := input.SessionDurationHours; hours != nil && (*hours < 1 || *hours > managedUserSessionDefaultHours) {
+		return fmt.Sprintf("sessionDurationHours is 1 to %d, not %d", managedUserSessionDefaultHours, *hours)
+	}
+	return ""
 }

@@ -1,9 +1,12 @@
+import { administratorErrorCodes } from "@/administratorWire.generated";
 import { databaseRowPageErrorCodes } from "@/databaseRowPageWire.generated";
+import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { errorField } from "@/lib/errorField";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
 import type { ProductErrorMeaning } from "@/lib/productErrorMeaningCatalog";
 import { productErrorText } from "@/lib/productErrorText";
 import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
+import { workspaceSearchErrorCodes } from "@/workspaceSearchWire.generated";
 
 // A change refused until someone acts on what it changes — restores it from
 // the trash, or unlocks it — or on this device's copies, said as that and
@@ -20,10 +23,24 @@ import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generat
 // (lib/dataEpoch.ts) — refused here before it goes or by the server, on every
 // screen it leads there, never as a failure to wait out (2026-12-02: a join
 // by an invite link refused so lost its card for "try again in a moment",
-// which never helped). Any other code is the caller's.
+// which never helped). And a page's lock, archive, move or trash kept on this
+// device that came after someone changed the same elsewhere
+// (pageStateMade.ts): the later change stands, and this one goes, said so —
+// as a database view's settings changed or the view deleted elsewhere since
+// its screen read it (the server's view merge), whose screen reads it again,
+// and a database item deleted for good elsewhere, or closed to the person,
+// since its screen read it (LEAFEN_DATABASE_ROW_PAGE_NOT_FOUND): a change of
+// it isn't what makes it again (the server's content_graph_row_place.go).
+// Any other code is the caller's.
 export type HeldRefusalClass =
   | "page-in-trash"
   | "database-item-in-trash"
+  | "page-lock-changed"
+  | "page-archive-changed"
+  | "page-place-changed"
+  | "page-trash-changed"
+  | "view-changed"
+  | "database-item-gone"
   | "page-locked"
   | "database-locked"
   | "database-locked-not-unlockable"
@@ -32,6 +49,12 @@ export type HeldRefusalClass =
 const CODES: Record<string, HeldRefusalClass> = {
   LEAFEN_PAGE_IN_TRASH: "page-in-trash",
   [databaseRowPageErrorCodes.inTrash]: "database-item-in-trash",
+  [workspaceSearchErrorCodes.pageLockChanged]: "page-lock-changed",
+  [workspaceSearchErrorCodes.pageArchiveChanged]: "page-archive-changed",
+  [workspaceSearchErrorCodes.pagePlaceChanged]: "page-place-changed",
+  [workspaceSearchErrorCodes.pageTrashChanged]: "page-trash-changed",
+  [graphWireErrorCodes.viewConflict]: "view-changed",
+  [databaseRowPageErrorCodes.notFound]: "database-item-gone",
   LEAFEN_PAGE_LOCKED: "page-locked",
   LEAFEN_DATABASE_LOCKED: "database-locked",
   LEAFEN_DATABASE_LOCKED_NOT_UNLOCKABLE: "database-locked-not-unlockable",
@@ -47,6 +70,12 @@ export function heldRefusalClass(code: string): HeldRefusalClass | null {
 const MEANINGS: Record<HeldRefusalClass, readonly [string, string, string, string?]> = {
   "page-in-trash": ["pageInTrashCantChange", "restorePageThenTryAgain", "tryAgainOnceRestored"],
   "database-item-in-trash": ["databaseItemInTrashCantChange", "restoreDatabaseItemThenTryAgain", "tryAgainOnceDatabaseItemRestored"],
+  "page-lock-changed": ["lockChangedSince", "changeAgainAsItStands", "tryAgainAsItStands"],
+  "page-archive-changed": ["archiveChangedSince", "changeAgainAsItStands", "tryAgainAsItStands"],
+  "page-place-changed": ["placeChangedSince", "changeAgainAsItStands", "tryAgainAsItStands"],
+  "page-trash-changed": ["trashChangedSince", "changeAgainAsItStands", "tryAgainAsItStands"],
+  "view-changed": ["viewChangedSince", "changeAgainAsItStands", "tryAgainAsItStands"],
+  "database-item-gone": ["databaseItemGoneSince", "changeAgainAsItStands", "tryAgainAsItStands"],
   "page-locked": ["pageIsLocked", "unlockPageThenTryAgain", "safeToRetryAfterUnlocking"],
   "database-locked": ["databaseIsLocked", "unlockDatabaseThenTryAgain", "safeToRetryAfterDatabaseUnlocked"],
   "database-locked-not-unlockable": ["databaseIsLocked", "databaseEditorsCanUnlock", "safeToRetryAfterDatabaseUnlocked"],
@@ -68,15 +97,32 @@ export function heldRefusalMeaning(
   };
 }
 
-/** What a trash, lock or restored server refusal's code means, as a screen's own failure line says it (lib/settingsErrors.ts), or null for any other code. */
+// A change the server takes none of now (changesElsewhere.ts): why, and where
+// or when to make it.
+const ELSEWHERE: Record<string, readonly [string, string]> = {
+  [administratorErrorCodes.serverMoved]: ["serverDataMovedElsewhere", "doItOnNewServer"],
+  [administratorErrorCodes.serverStandby]: ["serverIsStandby", "doItOnPrimary"],
+  [administratorErrorCodes.serverPaused]: ["serverTakesNoChangesNow", "waitMomentBeforeTryingAgain"],
+};
+
+/** What a trash, lock or restored server refusal's code means, or a server's that takes no changes here, as a screen's own failure line says it (lib/settingsErrors.ts), or null for any other code. */
 export function heldRefusalText(code: unknown): string | null {
+  const elsewhere = typeof code === "string" ? ELSEWHERE[code] : undefined;
+  if (elsewhere) return elsewhere.map((key) => productErrorText(`meanings.${key}`)).join(" ");
   const meaning = typeof code === "string" ? heldRefusalMeaning(CODES[code] ?? "", "", "") : null;
   return meaning ? `${meaning.cause} ${meaning.nextAction}` : null;
 }
 
+/** What is said of a change refused because the same was changed elsewhere after it was made (pageStateMade.ts), or "" for any other failure. */
+export function laterChangeStandsText(error: unknown): string {
+  const code = errorField(error, "code"), held = typeof code === "string" ? CODES[code] : undefined;
+  return held?.endsWith("-changed") ? heldRefusalText(code) ?? "" : "";
+}
+
 /**
  * Why a change was refused till what it changes is restored or unlocked, or
- * this device's copies taken anew from a restored server — by its code, or a
+ * this device's copies taken anew from a restored server, or since the server
+ * takes none (it moved, is a standby, or waits) — by its code, or a
  * 423 that isn't a page an operation holds for a while (a lock's,
  * lib/pageBusy.ts) — or "" for any other failure: a screen that says its own
  * failure (a database item's values, lock or look) says this instead.
@@ -85,4 +131,15 @@ export function heldRefusalReason(error: unknown): string {
   const said = heldRefusalText(errorField(error, "code"));
   if (said) return said;
   return errorField(error, "status") === 423 && !isPageBusyRefusal(error) ? heldRefusalText("LEAFEN_PAGE_LOCKED") ?? "" : "";
+}
+
+/**
+ * Whether a failure is one of the refusals heldRefusalReason says: foreseen,
+ * and said to its person as what to do, it is no fault of the product's
+ * (productErrorPresentation logs it as a warning, not an error).
+ */
+export function isHeldRefusal(error: unknown): boolean {
+  const code = errorField(error, "code");
+  if (typeof code === "string" && (Object.hasOwn(CODES, code) || Object.hasOwn(ELSEWHERE, code))) return true;
+  return errorField(error, "status") === 423 && !isPageBusyRefusal(error);
 }

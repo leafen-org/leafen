@@ -26,6 +26,12 @@ var notionMigrationPeopleReportText = map[string]map[string]string{
 		notionMigrationChoiceInvite + "Group": "초대함 — 가입하면 값이 그 사람이 됩니다",
 		"invited":                             "%s (%s)",
 		"group":                               "그중 %[2]d명: %[1]s",
+		"notInvited":                          "아직 초대하지 못함 — Notion 이름으로 둠",
+		"notInvitedWhy": "Notion 사람 %d명은 대기 중인 초대가 가득 차서(워크스페이스마다 최대 %d명) 아직 초대하지 못했습니다. " +
+			"초대받은 사람이 들어오거나, [설정 → 사람](" + notionMigrationPeopleSettings + ")에서 대기 중인 초대를 취소하거나, 관리자가 계정을 만들어 준 뒤 다시 가져오면 남은 사람부터 이어서 초대합니다.",
+		"inviteCancelled":  "초대를 취소함 — Notion 이름으로 둠",
+		"inviteRefused":    "워크스페이스에 들이지 못함 — Notion 이름으로 둠",
+		"inviteRefusedWhy": "Notion 사람 %d명은 이 서버나 그 사람이 속한 조직의 규칙 때문에 워크스페이스에 들이지 못했습니다. 관리자가 규칙을 바꾼 뒤 다시 가져오면 초대합니다.",
 	},
 	accountLanguageEn: {
 		"head":                                "%d Notion people and integrations:",
@@ -38,6 +44,12 @@ var notionMigrationPeopleReportText = map[string]map[string]string{
 		notionMigrationChoiceInvite + "Group": "invited — their values become them once they join",
 		"invited":                             "%s (%s)",
 		"group":                               "%[2]d of them: %[1]s",
+		"notInvited":                          "not invited yet — kept by their Notion name",
+		"notInvitedWhy": "%d Notion people weren’t invited yet, as this workspace has as many invitations waiting as it keeps (%d). " +
+			"Once those invited have joined, you cancel waiting invitations in [Settings → People](" + notionMigrationPeopleSettings + "), or an administrator makes their accounts, importing again invites the rest from there.",
+		"inviteCancelled":  "their invitation was canceled — kept by their Notion name",
+		"inviteRefused":    "not let into the workspace — kept by their Notion name",
+		"inviteRefusedWhy": "%d Notion people weren’t let into the workspace, by this server’s rules or their organization’s. Once an administrator changes them, importing again invites them.",
 	},
 }
 
@@ -50,6 +62,10 @@ var notionMigrationPeopleReportText = map[string]map[string]string{
 // notionMigrationPeoplePlace is that place's address: the people section,
 // opened at its imported people.
 const notionMigrationPeoplePlace = "/settings?section=people&part=imported-people"
+
+// notionMigrationPeopleSettings is the people section's address, where the
+// waiting invitations are listed and cancelled.
+const notionMigrationPeopleSettings = "/settings?section=people"
 
 // notionMigrationPeoplePlaceLink is that place named as the screen names it,
 // linked, in the report's Markdown.
@@ -79,7 +95,8 @@ func notionMigrationPeopleKept(plan notionMigrationPlan, summary notionMigration
 
 // recordNotionMigrationPeopleKept keeps, as a run ends, how many Notion people
 // it left by their Notion name, for the import screen to say where they are
-// matched later.
+// matched later, and what becomes of the mail of those it invited
+// (notion_migration_people_mail.go).
 func recordNotionMigrationPeopleKept(app core.App, job storedJob, migrationID string) error {
 	stored, err := loadNotionMigration(app, job.Owner, job.WorkspaceID, migrationID)
 	if err != nil {
@@ -94,17 +111,42 @@ func recordNotionMigrationPeopleKept(app core.App, job storedJob, migrationID st
 		return err
 	}
 	kept := notionMigrationPeopleKept(plan, summary)
+	mail, err := notionMigrationInviteMailOf(app, job.WorkspaceID, plan, summary)
+	if err != nil {
+		return err
+	}
 	return updateNotionMigrationRunReport(app, migrationID, func(report *notionMigrationRunReport) {
 		report.PeopleKept = kept
+		report.PeopleInvited, report.PeopleMailUnsent = mail.Invited, mail.Unsent
+		report.PeopleMailLater, report.PeopleMailLaterUntil = mail.Later, mail.Until
 	})
+}
+
+// notionMigrationNotInvitedLines says how many the plan invites the workspace
+// didn't take, by why, with what lets them in (notion_migration_people_step.go).
+func notionMigrationNotInvitedLines(language string, passed notionMigrationPeoplePassed) []string {
+	text := notionMigrationPeopleReportText[language]
+	if text == nil {
+		text = notionMigrationPeopleReportText[accountLanguageEn]
+	}
+	lines := []string{}
+	waiting, refused := passed.notInvitedCounts()
+	if waiting > 0 {
+		lines = append(lines, fmt.Sprintf(text["notInvitedWhy"], waiting, maxWorkspaceMemberInvitations))
+	}
+	if refused > 0 {
+		lines = append(lines, fmt.Sprintf(text["inviteRefusedWhy"], refused))
+	}
+	return lines
 }
 
 // notionMigrationPeopleReport writes the count of pages and rows a Notion
 // person or integration matched to no member made or last changed, and what
-// became of each person and integration the scan found.
+// became of each person and integration the scan found; `passed` is those of
+// the invited the workspace didn't take.
 func notionMigrationPeopleReport(
 	language, authoredLine string, authored int, plan notionMigrationPlan, summary notionMigrationSummary,
-	line func(string, ...any),
+	passed notionMigrationPeoplePassed, line func(string, ...any),
 ) {
 	if authored > 0 {
 		line("- "+authoredLine, authored)
@@ -124,10 +166,13 @@ func notionMigrationPeopleReport(
 	// Those of one outcome are one line, their names folded under it.
 	grouping, lines := newNotionMigrationReportGrouping(), map[string]string{}
 	for _, person := range summary.People {
+		// A name and an address as the source's words (notionMigrationReportWords).
 		name := strings.TrimSpace(person.Name)
 		if name == "" {
 			name = person.ID
 		}
+		name = notionMigrationReportWords(name)
+		email := notionMigrationReportWords(strings.ToLower(strings.TrimSpace(person.Email)))
 		choice := chosen[notionMigrationSourceKey(person.ID)]
 		if choice == "" {
 			choice = notionMigrationChoiceKeep
@@ -138,8 +183,17 @@ func notionMigrationPeopleReport(
 			key, outcome = "integrationClear", text["integrationClear"]
 		case person.Type == notionMigrationPersonIntegration:
 			key, outcome = notionMigrationPersonIntegration, text[notionMigrationPersonIntegration]
+		case passed.PeopleNotInvited[canonicalNotionID(person.ID)] != "":
+			switch passed.PeopleNotInvited[canonicalNotionID(person.ID)] {
+			case errorCodeWorkspaceMemberInvitationsFull:
+				key = "notInvited"
+			case notionMigrationInviteCancelled:
+				key = "inviteCancelled"
+			default:
+				key = "inviteRefused"
+			}
+			outcome, named = text[key], fmt.Sprintf(text["invited"], name, email)
 		case choice == notionMigrationChoiceInvite:
-			email := strings.ToLower(strings.TrimSpace(person.Email))
 			outcome = strings.Replace(outcome, "%s", email, 1)
 			named = fmt.Sprintf(text["invited"], name, email)
 		}

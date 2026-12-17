@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { DatabaseCylinderIcon, FileBlank, RestoreIcon, Search, TableIcon, TeamspaceIcon, Trash, UserIcon, X, XCircleIcon } from "@/icons/leafen";
 import { PageIconGlyph } from "@/components/page/PageIcon";
+import { PeopleSearchFailed, type PeopleSearch } from "@/components/people/PeopleSearchFailed";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import { GuidePhoneHeadButton } from "@/components/GuideHelp";
@@ -165,7 +166,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
           </div>
         </div>
       </div>
-      {filter ? <TrashPhoneFilterScreen kind={filter} choices={picks.choices} chosen={picks.chosen} onClear={picks.clear}
+      {filter ? <TrashPhoneFilterScreen kind={filter} people={picks.search} choices={picks.choices} chosen={picks.chosen} onClear={picks.clear}
         query={filterQuery} onQuery={setFilterQuery} session={session} placeOf={(page) => pagePlace(page, pagesById)}
         onClose={() => setFilter(null)} /> : null}
     </PhoneSheet>
@@ -178,8 +179,10 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
  * rest, then the rest in rows; a row picked goes into the field. The reader
  * is named, "(나)" after the name in the rows.
  */
-function TrashPhoneFilterScreen({ kind, choices, chosen, onClear, query, onQuery, session, placeOf, onClose }: {
+function TrashPhoneFilterScreen({ kind, people, choices, chosen, onClear, query, onQuery, session, placeOf, onClose }: {
   kind: TrashFilterMenu;
+  /** Whether the editors could be searched, said with a way to search again when not. */
+  people: Pick<PeopleSearch, "failed" | "retry">;
   choices: TrashFilterChoice[];
   chosen: TrashFilterChoice[];
   onClear(): void;
@@ -246,7 +249,8 @@ function TrashPhoneFilterScreen({ kind, choices, chosen, onClear, query, onQuery
         </div>
         <div className={styles.list}>
           <div className={styles.rows} role="listbox" aria-multiselectable="true" aria-label={title}>
-            {rest.length ? rest.map(row) : <p className={styles.note} role="status">{t("trashView:phone.noResults")}</p>}
+            {rest.length ? rest.map(row) : people.failed ? null : <p className={styles.note} role="status">{t("trashView:phone.noResults")}</p>}
+            <PeopleSearchFailed search={people} />
           </div>
         </div>
       </div>

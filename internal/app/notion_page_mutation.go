@@ -128,7 +128,7 @@ func createNotionPage(
 	origin, _ := outwardServerOrigin(event.Request)
 	contentPlan, err := planNotionPageCreateContent(input, notionCustomEmojiContentCheck(
 		event.App, workspace.Identity.PrincipalID, workspace.Identity.WorkspaceID,
-	), origin, event.App)
+	), origin, event.App, notionBlockLinkReaderFor(event, workspace.Identity.PrincipalID))
 	if unknown := (notionMarkdownCreateUnknownError{}); errors.As(err, &unknown) {
 		return notionPageValidationError(event, unknown.answer(origin))
 	}
@@ -352,16 +352,9 @@ func serveNotionPageUpdate(
 			MutationID: "notion-public-update:" + newDiagnosticReference(), BaseCursor: current.GetInt("cursor"),
 		}, presentation)
 	}
+	// One taken out of the trash under a wiki's page is the wiki's once the
+	// update is kept (page_metadata_settle.go), and is answered so.
 	answer := func(updated *core.Record) error {
-		// One taken out of the trash under a wiki's page is the wiki's (notion_page_written.go).
-		if restoring && trashChanged {
-			if err := settleNotionPageInWiki(event, ygo, authorization.Identity, updated.Id); err != nil {
-				return notionPageCreateContentError(event, err)
-			}
-			if current, err := event.App.FindRecordById(pagesCollection, updated.Id); err == nil { // dropped read: the answer's record only; unread, the one written is answered
-				updated = current
-			}
-		}
 		if changed {
 			if err := recordConnectionWrittenPage(event.App, authorization.Identity, updated, false, page.GetString("updated")); err != nil {
 				return notionRequestNotCompleted(event, err)
@@ -442,6 +435,8 @@ func serveNotionPageMove(
 	if refused, err := refuseNotionTrashedEdit(event, authorization.Page.Page.Id, true, false, notionTrashedMove); refused {
 		return err
 	}
+	// Its version comes after what was typed in the page before it (page_history_room_typing.go).
+	storeRoomTypingBeforeWrite(event.Request.Context(), event.App, authorization.Page.Page.Id)
 	switch notionPageParentKind(input.Parent) {
 	case "page":
 	case "data_source":
@@ -465,8 +460,10 @@ func serveNotionPageMove(
 		InTrash:    page.GetBool("in_trash"),
 		MutationID: "notion-public-move:" + newDiagnosticReference(), BaseCursor: page.GetInt("cursor"),
 	}
+	// The move names its connection, and what it leaves to do is done for it (page_metadata_settle.go).
+	named := userKeyApp{App: event.App, ctx: event.Request.Context()}
 	result, status, err := applyNotionPageMove(
-		event.App, authorization.Identity.PrincipalID, page.Id, metadata,
+		named, authorization.Identity.PrincipalID, page.Id, metadata,
 		pageMetadataRequestHash(page.Id, metadata),
 	)
 	if status == pageMetadataPageMissing {
@@ -476,13 +473,13 @@ func serveNotionPageMove(
 		return notionPageParentRefused(event, "The page could not be moved to that parent.",
 			pageParentConflictReason(event.App, authorization.Identity.PrincipalID, page.Id, metadata, pageLockIgnored))
 	}
+	// A page moved under a wiki's page, or a page of a wiki, is the wiki's
+	// once the move is kept (page_metadata_settle.go).
+	if failure := (*pageMetadataSettleFailure)(nil); errors.As(err, &failure) {
+		return notionPageCreateContentError(event, failure.err)
+	}
 	if status != pageMetadataApplied || err != nil {
 		return notionCompatibilityErrorWithData(event, http.StatusConflict, "conflict_error", "The page could not be moved to that parent.", nil, err)
-	}
-	// A page moved under a wiki's page, or a page of a wiki, is the wiki's
-	// (notion_page_written.go).
-	if err := settleNotionPageInWiki(event, ygo, authorization.Identity, result.Page.ID); err != nil {
-		return notionPageCreateContentError(event, err)
 	}
 	updated, err := event.App.FindRecordById(pagesCollection, result.Page.ID)
 	if err == nil {

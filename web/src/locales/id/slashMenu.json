@@ -15,7 +15,8 @@
     "Actions": "Tindakan",
     "TextColor": "Warna teks",
     "BackgroundColor": "Warna latar belakang",
-    "Apps": "Aplikasi"
+    "Apps": "Aplikasi",
+    "Plugins": "Plugin halaman"
   },
   "itemStatus": "{{label}}, {{position}} dari {{total}}. Tekan Enter untuk menyisipkan.",
   "listStatus_other": "{{count}} perintah blok tersedia",
@@ -26,7 +27,10 @@
   "suggested": "Disarankan",
   "newMark": "Baru",
   "appMark": "Aplikasi · {{app}}",
+  "pluginMark": "Plugin halaman · {{app}}",
   "appBlockDescription": "Blok yang ditampilkan oleh aplikasi {{app}} dalam bingkainya sendiri.",
+  "pluginBlockDescription": "Blok yang ditampilkan oleh plugin {{app}} dalam bingkainya sendiri.",
   "appActionDescription": "Menjalankan tindakan aplikasi {{app}} di sini.",
+  "pluginActionDescription": "Menjalankan tindakan {{app}} di sini.",
   "betaMark": "Beta"
 }

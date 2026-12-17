@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -90,7 +91,8 @@ func readPageAnalytics(
 		(input.RowID != "" && !pageAnalyticsIdentityPattern.MatchString(input.RowID)) ||
 		(input.ContainerID != "" && (input.RowID != "" || !pageAnalyticsIdentityPattern.MatchString(input.ContainerID))) ||
 		rangeDays < 1 || rangeDays > maxPageAnalyticsReadDays {
-		return pageAnalyticsInvalidRequest(event)
+		return pageAnalyticsRefused(event, firstNonempty(pageAnalyticsTargetProblem("", input.PageID, input.RowID, input.ContainerID),
+			fmt.Sprintf("rangeDays is a number of days from 1 to %d, not %d", maxPageAnalyticsReadDays, rangeDays)))
 	}
 
 	response := pageAnalyticsReadResponse{}

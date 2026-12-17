@@ -3,6 +3,8 @@ import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type {
+  AccountPasswordRemovalInput,
+  AccountPasswordSetInput,
   AuthMFAEnrollment,
   AuthMFARevalidationInput,
   AuthSession,
@@ -17,6 +19,7 @@ import { authErrorCodes } from "@/authWire.generated";
 import { loadSession, sameSessionSignIn } from "@/lib/authSessionStore";
 import type { Session } from "@/types";
 import { withLoadDeadline } from "@/lib/lazyScreen";
+import { passkeyErrorMessage } from "@/lib/passkeyErrorMessage";
 import { passwordAcceptable } from "@/lib/passwordRule";
 import { errorField } from "@/lib/errorField";
 
@@ -45,7 +48,7 @@ export function useAccountSecurity(
   session: Session,
   onSession: (session: Session) => void,
 ) {
-  const { t } = useTranslation("workspaceSettingsDialog");
+  const { t } = useTranslation(["workspaceSettingsDialog", "productErrors"]);
   const [snapshot, setSnapshot] = useState<AccountSecuritySnapshot | null>(null);
   const heldSnapshot = useRef(snapshot);
   heldSnapshot.current = snapshot;
@@ -66,6 +69,8 @@ export function useAccountSecurity(
   const [error, setError] = useAttemptNotice<string>(passwordCurrent, passwordNew, passwordConfirm, setupCode, disableCode, recoveryConfirm);
   // Which password field a refusal is about, gone as the fields change (AccountPasswordSection marks it).
   const [passwordInvalid, setPasswordInvalid] = useAttemptNotice<"current" | "new" | "confirm">(passwordCurrent, passwordNew, passwordConfirm);
+  // A first password the server takes only with the account's passkey (its password_set_check.go): the window that asks, open.
+  const [setConfirming, setSetConfirming] = useState(false);
   const lifecycleGeneration = useRef(0);
   const readGeneration = useRef(0);
   const currentSession = useRef(session);
@@ -179,8 +184,11 @@ export function useAccountSecurity(
   }
 
   // A backup password for an account whose person knows none: no current
-  // password, and the devices stay signed in (account_password.go).
-  async function setPassword() {
+  // password, and the devices stay signed in (account_password.go). Where
+  // the account has a passkey for this address the server asks for it first:
+  // the window that asks opens, the typed password kept, and sends it again
+  // with the passkey's answer (proof).
+  async function setPassword(proof?: Pick<AccountPasswordSetInput, "passkeyTicket" | "passkeyCredential">) {
     setPasswordInvalid(null);
     if (!passwordAcceptable(passwordNew)) {
       setError(t("newPasswordTooShort"));
@@ -198,7 +206,7 @@ export function useAccountSecurity(
     const lifecycle = lifecycleGeneration.current;
     const context = sessionContext(session);
     try {
-      await api.setAccountPassword(session, { currentPassword: "", newPassword: passwordNew, newPasswordConfirm: passwordConfirm });
+      await api.setAccountPassword(session, { newPassword: passwordNew, newPasswordConfirm: passwordConfirm, ...proof });
       if (!isCurrent(lifecycle, context)) return false;
       setPasswordNew("");
       setPasswordConfirm("");
@@ -207,27 +215,39 @@ export function useAccountSecurity(
       await refresh();
       return true;
     } catch (caught) {
-      if (isCurrent(lifecycle, context)) setError(productErrorMessage(caught, "accountSecurity.password"));
+      if (!isCurrent(lifecycle, context)) return false;
+      if (errorField(caught, "code") === authErrorCodes.passwordSetConfirm) setSetConfirming(true);
+      else if (proof?.passkeyTicket) setError(passkeyErrorMessage(caught, (key) => t(key), "auth.passkey"));
+      else setError(productErrorMessage(caught, "accountSecurity.password"));
       return false;
     } finally {
       if (isCurrent(lifecycle, context)) setBusy("");
     }
   }
 
-  async function forgetPassword() {
+  // By the password in use, or a passkey's answered prompt (AccountPasswordRemoval).
+  async function forgetPassword(proof: AccountPasswordRemovalInput) {
+    setPasswordInvalid(null);
     setBusy("password:forget");
     setError("");
     setNotice("");
     const lifecycle = lifecycleGeneration.current;
     const context = sessionContext(session);
     try {
-      await api.forgetAccountPassword(session);
+      await api.forgetAccountPassword(session, proof);
       if (!isCurrent(lifecycle, context)) return false;
+      setPasswordCurrent("");
       setNotice(t("passwordForgottenNotice"));
       await refresh();
       return true;
     } catch (caught) {
-      if (isCurrent(lifecycle, context)) setError(productErrorMessage(caught, "accountSecurity.password"));
+      if (!isCurrent(lifecycle, context)) return false;
+      if (proof.passkeyTicket) {
+        setError(passkeyErrorMessage(caught, (key) => t(key), "auth.passkey"));
+      } else if (errorField(caught, "code") === authErrorCodes.invalidCredentials) {
+        setError(t("productErrors:correctable.currentPassword"));
+        setPasswordInvalid("current");
+      } else setError(productErrorMessage(caught, "accountSecurity.password"));
       return false;
     } finally {
       if (isCurrent(lifecycle, context)) setBusy("");
@@ -247,7 +267,7 @@ export function useAccountSecurity(
       if (!isCurrent(lifecycle, context)) return;
       setEnrollment(next);
       try {
-        const { default: QRCode } = await withLoadDeadline(import("qrcode"));
+        const { default: QRCode } = await withLoadDeadline(() => import("qrcode"));
         if (!isCurrent(lifecycle, context)) return;
         const dataUrl = await QRCode.toDataURL(next.qrCodeUri, { margin: 1, width: 280 });
         if (isCurrent(lifecycle, context)) setQRCodeDataUrl(dataUrl);
@@ -402,7 +422,7 @@ export function useAccountSecurity(
   }
 
   function clearPasswordInput() {
-    setPasswordCurrent(""); setPasswordNew(""); setPasswordConfirm(""); setError("");
+    setPasswordCurrent(""); setPasswordNew(""); setPasswordConfirm(""); setError(""); setSetConfirming(false);
   }
 
   function dismissNotice() {
@@ -417,8 +437,9 @@ export function useAccountSecurity(
   return {
     busy, disableCode, enrollment, error, loading, notice, passwordConfirm,
     passwordCurrent, passwordInvalid, passwordNew, qrCodeDataUrl, qrCodeError, recoveryCodes,
-    recoveryConfirm, setupCode, snapshot,
+    recoveryConfirm, setupCode, snapshot, setConfirming,
     changePassword, setPassword, forgetPassword, clearPasswordInput, clearMFAInput, confirmEnrollment, disableTOTP, refresh, refreshSessions,
+    askSetConfirm: () => setSetConfirming(true), cancelSetConfirm: () => { setSetConfirming(false); setError(""); },
     regenerateRecoveryCodes, revokeOtherSessions, revokeSession, startEnrollment, dismissNotice,
     setDisableCode, setPasswordConfirm, setPasswordCurrent, setPasswordNew,
     setRecoveryConfirm, setSetupCode,

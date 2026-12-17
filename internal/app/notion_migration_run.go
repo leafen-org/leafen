@@ -135,9 +135,21 @@ func runNotionMigration(
 		if !inserted {
 			return errNotionMigrationRequestIDUsed
 		}
-		// The run counts what it makes, changes and leaves as it was anew.
+		// The run counts what it makes, changes and leaves as it was anew,
+		// the comments it moves, what changed meanwhile, and who it matches
+		// and invites: an earlier run's error would stand over people this one
+		// matched.
 		if err := updateNotionMigrationRunReport(tx, stored.ID, func(report *notionMigrationRunReport) {
 			report.Tally = nil
+			report.PeopleMapped, report.PeopleSkippedPages, report.PeopleError = 0, 0, ""
+			report.PeopleNotInvited, report.PeopleInviteRefused = 0, 0
+			// One that takes over a stopped run goes on counting the stopped
+			// run's comments and what changed meanwhile (notion_migration_run_again.go).
+			if again.CommentsAskedSince == 0 {
+				report.CommentsImported, report.CommentsUnreadable, report.CommentsUnavailable = 0, 0, false
+				report.ChangedMeanwhile = 0
+			}
+			report.PeopleInvited, report.PeopleMailUnsent, report.PeopleMailLater, report.PeopleMailLaterUntil = 0, 0, 0, 0
 		}); err != nil {
 			return err
 		}
@@ -271,6 +283,8 @@ func runNotionMigrationRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return notionMigrationRouteError(event, bodyRefusal(errNotionMigrationInvalid, "migration run", err), "run-input")
 	}
+	// A run after the first asks Notion which connection reaches its pages now; kept after it is the one run begun.
+	giveTurnsBack(event.Request)
 	migration, err := runNotionMigration(event.Request.Context(), event.App, user.Id, strings.TrimSpace(event.Request.PathValue("workspaceId")),
 		event.Request.PathValue("migrationId"), input)
 	if err != nil {

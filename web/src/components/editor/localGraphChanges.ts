@@ -6,6 +6,21 @@ type LocalGraphListener = (before: ContentGraph, after: ContentGraph, operations
 // By page document, the history its blocks' changes made here go to (nativeEditorUndoOwner).
 const listeners = new WeakMap<object, LocalGraphListener>();
 
+type LocalGraphStep = { before: ContentGraph; after: ContentGraph };
+// By page document, the last few of its changes made here, and how many there were.
+const made = new WeakMap<object, { count: number; steps: readonly LocalGraphStep[] }>();
+const NONE = { count: 0, steps: [] as readonly LocalGraphStep[] };
+
+/**
+ * The last changes this person made to a page's blocks here — an undo's and
+ * what the app filled in for them too —, newest last, and how many there were
+ * in all: what moved on the page otherwise, someone else moved
+ * (simpleTableLinesMoved.ts).
+ */
+export function localGraphSteps(document: object | null) {
+  return document && made.get(document) || NONE;
+}
+
 /**
  * Where an editor's adapter tells the changes made through it: to the history
  * of its page document, whichever of the page's adapters makes them. The page
@@ -24,9 +39,12 @@ export function localGraphChanges(document: object | null) {
       listeners.set(key, listener);
       return () => { if (listeners.get(key) === listener) listeners.delete(key); };
     },
-    tell(before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[]) {
+    /** `step`: a change the history takes as one of its steps. */
+    tell(before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[], step = true) {
+      const { count, steps } = localGraphSteps(key);
+      made.set(key, { count: count + 1, steps: [...steps.slice(-7), { before, after }] });
       // A change a request of its own carries is no step of the history (graphChangesCarried.ts).
-      if (!graphChangesCarried()) listeners.get(key)?.(before, after, operations);
+      if (step && !graphChangesCarried()) listeners.get(key)?.(before, after, operations);
     },
   };
 }

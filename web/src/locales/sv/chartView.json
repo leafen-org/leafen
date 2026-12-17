@@ -31,8 +31,6 @@
     "donut": "Paj",
     "number": "Tal"
   },
-  "dateRangeDays_one": "{{count}} dag",
-  "dateRangeDays_other": "{{count}} dagar",
   "empty": "Tom",
   "legend": "Teckenförklaring",
   "missingProperty": "den sparade egenskapen",
@@ -42,6 +40,14 @@
   "noGroupProperty": "Inget att visa i diagrammet ännu",
   "noGroupPropertyDesc": "Lägg till en egenskap av typen val, status, person, kryssruta, datum, tal eller text för att gruppera det här diagrammet.",
   "total": "Totalt",
+  "donutCenterNames": {
+    "sum": "Summa {{property}}",
+    "average": "Medelvärde {{property}}",
+    "median": "Medianvärde {{property}}",
+    "min": "Lägsta {{property}}",
+    "max": "Högsta {{property}}",
+    "unique": "Unika {{property}}"
+  },
   "unsupportedAggregateDesc": "{{aggregate}} kan inte beräknas från {{property}}. Välj en kompatibel egenskap eller beräkning.",
   "unsupportedAggregateTitle": "Den här diagramberäkningen är inte tillgänglig",
   "untitledProperty": "Namnlös",
@@ -214,7 +220,7 @@
   "pictureFileName": "Diagram",
   "editChart": "Redigera diagram",
   "chartSettings": "Diagraminställningar",
-  "valueOfProperty": "{{aggregate}} av {{property}}",
+  "valueOfProperty": "{{property}} av {{aggregate}}",
   "numberTitle": "{{aggregate}} av {{property}}",
   "dateBy": {
     "relative": "Relativt",

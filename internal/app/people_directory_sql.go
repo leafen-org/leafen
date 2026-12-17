@@ -5,7 +5,7 @@ package app
 // account and the deactivated, suspended or former guests — with their name,
 // picture, email, About and membership, narrowed by shown; its caller
 // orders and windows it. People's list reads it (readPeopleDirectoryList),
-// and so does its database's rows (syncPeopleDatabase).
+// and so does its database's rows (bringPeopleDatabase).
 func peopleDirectorySQL(shown string) string {
 	return workspaceGuestSharesSQL + `
 		SELECT [[person]].[[user_id]], [[person]].[[display_name]], [[person]].[[avatar]], [[user]].[[email]],

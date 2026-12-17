@@ -45,7 +45,7 @@ func (runner *peopleGuestRowsRunner) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	runner.cancel, runner.done = cancel, make(chan struct{})
-	go runner.run(ctx, runner.done)
+	go runGuardedLoop(ctx, runner.app, "people guest rows runner", runner.done, runner.run)
 }
 
 func (runner *peopleGuestRowsRunner) Shutdown(ctx context.Context) error {
@@ -85,6 +85,9 @@ func (runner *peopleGuestRowsRunner) run(ctx context.Context, done chan struct{}
 	}
 }
 
+// peopleGuestDefects are the workspaces whose reading met a defect.
+var peopleGuestDefects = newProjectionPace(0)
+
 // lookAtPeopleGuests reads again each workspace a write marked.
 func lookAtPeopleGuests(ctx context.Context, app core.App) error {
 	for ctx.Err() == nil {
@@ -95,12 +98,24 @@ func lookAtPeopleGuests(ctx context.Context, app core.App) error {
 		`).Bind(dbx.Params{"limit": peopleGuestLookChunk}).Column(&workspaceIDs); err != nil || len(workspaceIDs) == 0 {
 			return err
 		}
+		read := 0
 		for _, workspaceID := range workspaceIDs {
-			if err := readPeopleGuestsAgain(app, workspaceID); err != nil {
+			// One a defect stopped rests, and the others are read all the
+			// same (panic_guard.go).
+			if ready, _ := peopleGuestDefects.ready(workspaceID, time.Now()); !ready {
+				continue
+			}
+			err := guardedError(app, "people guest rows", func() error { return readPeopleGuestsAgain(app, workspaceID) })
+			if panicReference(err) != "" {
+				peopleGuestDefects.rest(workspaceID, time.Now())
+				continue
+			}
+			if err != nil {
 				return err
 			}
+			read++
 		}
-		if len(workspaceIDs) < peopleGuestLookChunk {
+		if len(workspaceIDs) < peopleGuestLookChunk || read == 0 {
 			return nil
 		}
 	}

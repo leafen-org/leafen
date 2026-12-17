@@ -6,29 +6,39 @@
   "building": "Im Aufbau",
   "messengerBuilding": "Der Messenger wird gerade entwickelt.",
   "messengerSoon": "Demnächst verfügbar",
+  "drive": "Laufwerk",
+  "driveKinds": "Tools wie Google Drive · Dropbox · OneDrive",
+  "office": "Office",
+  "officeKinds": "Tools wie Microsoft Office · Google Docs · Hancom Office",
+  "agentsConnected_one": "{{count}} verbunden",
+  "agentsConnected_other": "{{count}} verbunden",
+  "officeDocument": "Word-Dateien",
+  "officeSpreadsheets": "Excel-Dateien",
+  "officePresentation": "PowerPoint-Dateien",
+  "officeHwp": "Hangul-Dateien",
   "opening": "Wird im Browser geöffnet…",
   "opened": "Im Browser geöffnet.",
   "openFailed": "Konnte nicht im Browser geöffnet werden. Versuche es erneut.",
-  "openAsApp": "Als App öffnen",
-  "openInBrowser": "Im Browser öffnen",
-  "openingApp": "Wird als App geöffnet …",
-  "openedInstalled": "In der installierten App geöffnet.",
-  "openedWindow": "Als App geöffnet.",
+  "switchService": "Dienst wechseln",
+  "startScreen": "Startbildschirm",
+  "openOnWeb": "Im Web öffnen",
+  "openInAppWindow": "Im App-Fenster öffnen",
+  "sendingFirst": "Die Änderungen aus diesem Fenster werden an den Server gesendet. Sobald alles gesendet ist, wird es im Web geöffnet.",
+  "sendingAway": "Der Server antwortet nicht, daher wurden einige Änderungen aus diesem Fenster noch nicht gesendet. Sobald er antwortet, werden sie gesendet und anschließend im Web geöffnet.",
+  "sendingLeave": "Die Änderungen aus diesem Fenster werden an den Server gesendet. Sobald alles gesendet ist, geht es zurück zu den Diensten.",
+  "sendingStop": "Stoppen",
   "openAppFailed": "Konnte nicht geöffnet werden. Erneut drücken.",
   "pagesWindow": {
-    "title": "Seiten als App öffnen",
-    "help": "Seiten, Benachrichtigungen und Links öffnen sich in einem Fenster, das allein Leafen gehört, ohne Tabs und Adressleiste – die von Chrome oder Edge installierte App oder deren App-Fenster – statt in einem Browser-Tab.",
-    "noAppBrowser": "Auf diesem Mac gibt es kein Chrome oder Edge, um Seiten als App zu öffnen, daher werden sie in deinem Browser geöffnet. In Safari kannst du sie mit „Datei“ › „Zum Dock hinzufügen …“ zu einer App machen."
-  },
-  "installOffer": {
-    "title": "Leafen als App installieren",
-    "detailMac": "Installiert bekommt sie ein eigenes Symbol im Dock und in ⌘Tab, und die Desktop-App öffnet Seiten darin.",
-    "detailWindows": "Installiert bekommt sie ein eigenes Symbol auf der Taskleiste und im Startmenü, und die Desktop-App öffnet Seiten darin.",
-    "install": "Installieren"
+    "atLaunchTitle": "Pages beim Start von Leafen öffnen",
+    "atLaunchHelpHere": "Wenn Leafen startet, öffnen sich die Seiten sofort angemeldet im Browser statt des Bildschirms zur Auswahl eines Dienstes. Wenn du auf das Leafen-Symbol klickst, öffnet sich dieser Bildschirm."
   },
   "serverTitle": "Server",
   "server": {
     "updateWaits": "Eine neuere Version ist bereit"
+  },
+  "addApp": {
+    "cell": "App hinzufügen",
+    "back": "Startbildschirm"
   },
   "status": {
     "ownHere": "Dieser Computer ist der Server · nur dieser Computer öffnet ihn",
@@ -45,16 +55,5 @@
     "moreWorkspaces_other": "{{names}} und {{count}} weitere"
   },
   "preferences": "Dieser Computer",
-  "close": "Schließen",
-  "handedOver": {
-    "title": "Seiten werden jetzt im Browser geöffnet",
-    "opened_one": "Der Tab, den du offen hattest, wurde im Browser unverändert geöffnet.",
-    "opened_other": "Die {{count}} Tabs, die du offen hattest, wurden im Browser unverändert geöffnet.",
-    "unopened_one": "Ein Tab eines Kontos, das nicht mehr in dieser App angemeldet ist, wurde nicht geöffnet.",
-    "unopened_other": "{{count}} Tabs von Konten, die nicht mehr in dieser App angemeldet sind, wurden nicht geöffnet.",
-    "left_one": "Eine Seite mit Text, den der Server nicht übernommen hat, bleibt nur auf diesem Gerät.",
-    "left_other": "{{count}} Seiten mit Text, den der Server nicht übernommen hat, bleiben nur auf diesem Gerät.",
-    "noticesMac": "Benachrichtigungen kommen weiterhin von Leafen in der Menüleiste.",
-    "noticesWindows": "Benachrichtigungen kommen weiterhin von Leafen im Infobereich der Taskleiste."
-  }
+  "close": "Schließen"
 }

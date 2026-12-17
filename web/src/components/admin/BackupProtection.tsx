@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import { administratorErrorCodes, type AdministratorScheduledBackup as Schedule } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
-import { pickedFoldersOnly } from "../../lib/deviceFolder";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
+import { serverComputerContext } from "../../lib/serverComputer";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingRow } from "./AdministratorSettingRows";
@@ -230,7 +230,7 @@ export function BackupProtection({ session, schedule, onSchedule, askCode, onCod
         {!protectedNow && protection.required ? (
           <p className={styles.errorText} role="alert" data-error data-backup-protection-required>{protectionRequiredText(t)}</p>
         ) : null}
-        <p className={styles.settingNote}>{protectedNow ? t("protection.help") : t(pickedFoldersOnly() ? "protection.offHelpDevice" : "protection.offHelp")}</p>
+        <p className={styles.settingNote}>{protectedNow ? t("protection.help") : t("protection.offHelp", { context: serverComputerContext() })}</p>
         {message ? <p className={styles.settingNote} role="status">{message}</p> : null}
         {error ? <p id={errorId} className={styles.errorText} role="alert" data-error>{error}</p> : null}
       </div>

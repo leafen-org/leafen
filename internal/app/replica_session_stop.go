@@ -24,14 +24,14 @@ import (
 // server's stop begins, so on those places neither the database's last
 // changes nor the files went out at a stop. A session's place now ends
 // replicaStopLimit after the stop begins or the close does, whichever is
-// first, so a tick still sending as a stop begins is held to the same time
-// as the close after it.
+// first, so what is still on its way as a stop begins is held to the same
+// time as the close after it.
 
 const (
 	// replicaStopLimit is how long a session may take to end, within the
 	// five seconds the server's stop gives the replica (app.go): the
-	// database's last changes first (Litestream retries them for up to three
-	// seconds), then the files.
+	// database's and the services' files' last changes first (Litestream
+	// retries each for up to replicaCloseSyncWait), then the files.
 	replicaStopLimit = 4500 * time.Millisecond
 	// replicaStopListTime is kept of it for the files' list and this
 	// server's note of what was sent: a file still on its way then stops,
@@ -102,32 +102,40 @@ func (ending *replicaSessionEnding) begin() time.Time {
 
 // close ends the session by its place's end. Files left unsent then stay on
 // this server's disk and out of what its log database says was sent, so the
-// next sending — this server's next start — sends them first; until then a
+// next sending — this server's next start — sends them first, and the
+// replica isn't said to be up to date before they are there; until then a
 // restore elsewhere from the replica has their rows without their bytes,
 // and the log says how many were left.
 func (session *replicationSession) close() {
 	session.ending.watching()
 	ctx, cancel := context.WithDeadline(context.Background(), session.ending.begin())
 	defer cancel()
+	session.stopWatchingServices()
 	session.stopBeat()
+	// A file on its way stops at its next reading.
+	session.stopFiles()
 	session.beating.Wait()
 	logger := session.runner.app.Logger()
 	if err := session.litestream.Close(ctx); err != nil {
 		logger.Warn("replica: closing", "error", err)
 	}
+	session.filing.Wait()
 	if err := session.sendLastFiles(ctx); err != nil {
 		logger.Warn("replica: closed before the last files reached it; they go at its next sending",
 			"error", err, "limit", replicaStopLimit.String())
 	}
-	// A catching up still going ends with the place, by the stop's time.
+	// A catching up or a long file still going ends with the place, by the
+	// stop's time.
 	session.catching.wait.Wait()
+	session.files.close()
 	closeScheduledBackupStore(session.store)
 	session.ending.end()
 }
 
-// sendLastFiles sends the files changed since the last tick, while the
-// replica is still this server's and wasn't handed over to its standby,
-// which was sent everything before it took over.
+// sendLastFiles sends the files that still wait, while the replica is still
+// this server's and wasn't handed over to its standby, which was sent
+// everything before it took over: what people put in goes before the apps'
+// files.
 func (session *replicationSession) sendLastFiles(ctx context.Context) error {
 	if session.handedOver {
 		return nil
@@ -141,8 +149,7 @@ func (session *replicationSession) sendLastFiles(ctx context.Context) error {
 	deadline, _ := ctx.Deadline()
 	sending, cancel := context.WithDeadline(ctx, deadline.Add(-replicaStopListTime))
 	defer cancel()
-	_, err := session.files.tick(sending)
-	return err
+	return session.files.sendLast(sending)
 }
 
 // readerUntil reads until ctx ends: a file being sent when a stop's time is

@@ -7,7 +7,6 @@ import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureW
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { pageHref } from "@/lib/navigation";
 import { readDatabasePageViews } from "@/lib/databasePageLink";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { pageDuplicationRefusal, type PageDuplicationOptions } from "@/lib/pageDuplicationService";
@@ -44,10 +43,11 @@ import { RowMenuSidebarActions } from "./RowMenuSidebarActions";
 import { useRowMenuDatabaseBlock } from "./useRowMenuDatabaseBlock";
 import { RowMenuNotifySubmenu, usePageConnections, notifyValueKey } from "./RowMenuSubmenus";
 import { RowMenuConnectionsSubmenu } from "./RowMenuConnections";
-import { openPagePeek } from "@/lib/pagePeek";
+import { openInPlaceOf, openPagePeek } from "@/lib/pagePeek";
 import styles from "./RowMenu.module.css";
 import { PageActionSearch } from "./PageActionSearch";
 import { confirmDatabasePageTrashWithSprints, readDatabasePageTrashAhead } from "./editor/databaseBlockRemoval";
+import { takeNoticedBack, trashAlong } from "./editor/pageChangeSteps";
 import { requestPageUndo } from "./editor/pageUndo";
 import { requestPageLayoutBuilder } from "@/lib/databasePageLayout";
 import { canPresentPage, requestPresentation } from "@/lib/pageSlides";
@@ -304,7 +304,7 @@ function PageRowMenu({
   }
 
   async function exportPage(choice: PageExportChoice, signal: AbortSignal) {
-    const adapter = await withLoadDeadline(import("./nativeExport"));
+    const adapter = await withLoadDeadline(() => import("./nativeExport"));
     signal.throwIfAborted();
     const database = exportDatabase && { id: exportDatabase.id, title: exportDatabase.title, workspaceId: page.workspaceId,
       inline: Boolean(inlineDatabase) || exportDatabase.linked === true };
@@ -316,24 +316,22 @@ function PageRowMenu({
   // A database may be duplicated without its rows.
   function duplicatePage(options?: { withoutContent?: boolean; toPrivatePages?: boolean }) {
     if (!onDuplicatePage || busy) return;
-    // The copy shows in the list as the menu closes (usePageMenuActions); a
-    // longer one opens while it is made, and
-    // fills in as it goes (lib/pageCopyProgress.ts). A sidebar row's copy
-    // opens nowhere: the reader stays on what they were reading, the page
-    // the row stands for too; the open
-    // page's own menu goes to its copy.
+    // The copy shows in the list as the menu closes (usePageMenuActions); a longer one opens while it is made, and fills
+    // in as it goes (lib/pageCopyProgress.ts). A sidebar row's copy opens nowhere: the reader stays on what they were
+    // reading, the page the row stands for too; the open page's own menu goes to its copy, a peeked one's in its peek.
     const stay = variant === "sidebar";
-    let opened = false;
+    let opened = false, shown = page.id;
     const openCopy = (copy: Page) => {
       opened = true;
+      shown = copy.id;
       onPageChange?.(copy);
-      pushRoute(pageHref(copy.id));
+      openInPlaceOf(page.id, copy.id);
     };
     runPastMenu((signal) => onDuplicatePage(page, signal, { ...options, ...(stay ? {} : { onOpened: openCopy }) }), {
       onFailure: (error) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         notify(t(pageDuplicationRefusal(error)), "error");
-        if (opened) pushRoute(pageHref(page.id));
+        if (opened) openInPlaceOf(shown, page.id);
       },
       onSuccess: (duplicate) => {
         onPageChange?.(duplicate);
@@ -341,7 +339,7 @@ function PageRowMenu({
         // Where the copy's caret goes is the page's own rule: a copy of
         // a page with a title and blocks opens without one,
         // an empty or untitled one with it (useEmptyPageTitleCaret).
-        pushRoute(pageHref(duplicate.id));
+        openInPlaceOf(page.id, duplicate.id);
       },
     });
   }
@@ -367,7 +365,7 @@ function PageRowMenu({
     if (next) pushRoute(next);
     runPastMenu(async (signal) => {
       const result = pageChangeLanded(await onTrashChange(page, true, signal));
-      await Promise.all(withIt.map((other) => onTrashChange(other, true, signal)));
+      await Promise.all(withIt.map((other) => trashAlong(page.id, (trash) => onTrashChange(other, trash, signal))));
       return result;
     }, {
       onFailure: (error) => {
@@ -381,7 +379,7 @@ function PageRowMenu({
           label: t("rowMenu:trashDatabase.restore"),
           onClick: async () => {
             const controller = new AbortController();
-            const restored = await onTrashChange(trashedPage, false, controller.signal);
+            const restored = await takeNoticedBack("trash", page.id, () => onTrashChange(trashedPage, false, controller.signal));
             await Promise.all(withIt.map((other) => onTrashChange({ ...other, inTrash: true }, false, controller.signal)));
             // Refused, it said why (changePageMetadata).
             if (restored === false) return;
@@ -398,9 +396,7 @@ function PageRowMenu({
     // Each style goes out at once, in order behind the page's earlier changes
     // (the page's metadata queue), so a switch pressed while the last one is
     // still saving lands too and the menu stays live.
-    const saving = onPageMetadataChange
-      ? onPageMetadataChange(page, change, new AbortController().signal)
-      : onPresentationChange?.(change, page);
+    const saving = onPageMetadataChange ? onPageMetadataChange(page, change, new AbortController().signal) : onPresentationChange?.(change, page);
     void Promise.resolve(saving).catch(() => undefined);
   }
 
@@ -417,7 +413,7 @@ function PageRowMenu({
     const archiving = archiveState === "active", said = t("rowMenu:toast.archivedPage");
     let archived = page;
     if (archiving) notify(said, "success", { label: t("rowMenu:actions.unarchive"), onClick: async () => {
-      const restored = await onPageMetadataChange(archived, { isArchived: false }, new AbortController().signal);
+      const restored = await takeNoticedBack("archive", page.id, () => onPageMetadataChange(archived, { isArchived: false }, new AbortController().signal));
       if (typeof restored === "object") onPageChange?.(restored);
     } });
     runPastMenu(async (signal) => pageChangeLanded(await onPageMetadataChange(page, { isArchived: archiving }, signal)), {
@@ -458,7 +454,7 @@ function PageRowMenu({
   function toggleFavorite() {
     if (!onFavoriteChange) return;
     runPastMenu(async () => onFavoriteChange(!favorite), {
-      onFailure: () => notify(t("rowMenu:toast.couldntUpdateFavorites"), "error"), onSuccess: () => undefined,
+      onFailure: (error) => sayPageChangeFailure(notify, error, t("rowMenu:toast.couldntUpdateFavorites")), onSuccess: () => undefined,
     });
   }
 

@@ -1,8 +1,11 @@
 package app
 
 import (
+	"encoding/json"
 	"sync"
 	"time"
+
+	"ganigeorgiev.com/pocketbase/dbx"
 )
 
 // A page's search entry and its reminders, mentions and links are made again
@@ -36,10 +39,12 @@ type projectionPace struct {
 	gap   time.Duration
 	next  map[string]time.Time
 	swept time.Time
+	// rests are how long each page a defect stopped waits (rest).
+	rests map[string]time.Duration
 }
 
 func newProjectionPace(gap time.Duration) *projectionPace {
-	return &projectionPace{gap: gap, next: map[string]time.Time{}}
+	return &projectionPace{gap: gap, next: map[string]time.Time{}, rests: map[string]time.Duration{}}
 }
 
 var (
@@ -67,6 +72,7 @@ func (pace *projectionPace) made(pageID string, began, now time.Time) {
 	}
 	pace.mu.Lock()
 	defer pace.mu.Unlock()
+	delete(pace.rests, pageID)
 	if wait <= 0 {
 		delete(pace.next, pageID)
 		return
@@ -81,6 +87,39 @@ func (pace *projectionPace) made(pageID string, began, now time.Time) {
 	for id, next := range pace.next {
 		if now.Sub(next) > projectionPaceCeiling {
 			delete(pace.next, id)
+			delete(pace.rests, id)
 		}
 	}
+}
+
+// rest holds a page whose making met a defect (panic_guard.go) as long as a
+// runner's loop rests after one — a minute, then twice as long each time it
+// meets one again, an hour at most — so the others go on and its panic is
+// logged now and then, not at every turn.
+func (pace *projectionPace) rest(pageID string, now time.Time) {
+	pace.mu.Lock()
+	defer pace.mu.Unlock()
+	rest := min(max(2*pace.rests[pageID], runnerDefectRest), runnerDefectRestMost)
+	pace.rests[pageID], pace.next[pageID] = rest, now.Add(rest)
+}
+
+// withoutResting is the condition that leaves out of a query the pages a
+// defect keeps waiting now, its value put among params; "" while none does.
+// Read among the first of a runner's window, they would keep the others from
+// ever being looked at.
+func (pace *projectionPace) withoutResting(column string, params dbx.Params, now time.Time) string {
+	pace.mu.Lock()
+	defer pace.mu.Unlock()
+	resting := []string{}
+	for id := range pace.rests {
+		if now.Before(pace.next[id]) {
+			resting = append(resting, id)
+		}
+	}
+	if len(resting) == 0 {
+		return ""
+	}
+	encoded, _ := json.Marshal(resting) // strings always encode
+	params["resting"] = string(encoded)
+	return " AND " + column + " NOT IN (SELECT [[value]] FROM json_each({:resting}))"
 }

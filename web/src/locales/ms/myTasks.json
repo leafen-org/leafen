@@ -23,6 +23,7 @@
   "loading": "Memuatkan tugas…",
   "failed": "Tidak dapat memuatkan tugas.",
   "tryAgain": "Cuba lagi",
+  "viewsFailed": "Paparan tersimpan anda tidak dapat dimuatkan. Ini ialah paparan lalai.",
   "couldntSave": "Tidak dapat menyimpan.",
   "orderFull": "Paparan ini tidak boleh menyimpan lagi tugas yang diletakkan secara manual, jadi kedudukan ini tidak disimpan.",
   "couldntCreate": "Tidak dapat mencipta tugas",

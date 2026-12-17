@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -20,8 +21,12 @@ import (
 var notionMigrationGuideText string
 
 // notionMigrationGuide is the guide with the rule for the person's steps in
-// Notion and the import screen (agent_outside_steps.go).
-var notionMigrationGuide = withAgentOutsideSteps(notionMigrationGuideText)
+// Notion and the import screen (agent_outside_steps.go), and the numbers it
+// says of invitations as the server keeps them.
+var notionMigrationGuide = strings.NewReplacer(
+	"{{most-invitations-waiting}}", strconv.Itoa(maxWorkspaceMemberInvitations),
+	"{{invitation-mails-an-hour}}", strconv.Itoa(ownerInviteMailsAnHour),
+).Replace(withAgentOutsideSteps(notionMigrationGuideText))
 
 const notionMigrationGuideURI = "leafen://guides/notion-migration"
 

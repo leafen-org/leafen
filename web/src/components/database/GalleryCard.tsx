@@ -36,7 +36,8 @@ export type GalleryCardFrame = {
   pageIcons: boolean;
   /** Its titles are not edited: a view read only, or a database without a title. */
   readOnly: boolean;
-  /** Edits a value in place: one pressed, or its property slots while its name is typed. */
+  /** Edits a value in place: one pressed where the gallery takes edits or its item is shared with the reader to edit on its own
+   * (CardValuePress), or its property slots while its name is typed. */
   environment?: PropertyCellEnvironment;
   useWorkspaceFile: WorkspaceFileHook;
   previewTransport: PageContentPreviewTransport;
@@ -156,12 +157,12 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
             <div className={styles.galleryMeta}>
               {shown.map((prop) => fullLine.has(prop.id) ? (
                 <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
-                  property={prop} page={row} environment={readOnly ? undefined : cellEnvironment} shown={readOnly}>
+                  property={prop} page={row} environment={cellEnvironment} readOnly={readOnly}>
                   <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName onOpenPage={onOpenPage} presentation="card" />
                 </CardValuePress></CardValueTip>
               ) : (
                 <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardLine} line property={prop} page={row}
-                  environment={readOnly ? undefined : cellEnvironment} shown={readOnly}>
+                  environment={cellEnvironment} readOnly={readOnly}>
                 <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName
                   onOpenPage={onOpenPage} presentation="card" />
                 </CardValuePress>

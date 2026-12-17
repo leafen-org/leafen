@@ -20,12 +20,14 @@ import { refreshRuntimeConfig } from "../../lib/runtimeConfigService";
 import { useNoticeFor } from "@/lib/useNoticeFor";
 import type { Session } from "../../types";
 import { AdministratorApps } from "./AdministratorApps";
+import type { AppsTab } from "./AdministratorAppsTabs";
 import { AppPlatformMissingNotice } from "@/components/apps/AppPlatformMissing";
 import { useAppPlatformMissing } from "@/lib/appPlatformAvailability";
 import { AdministratorAuditLog } from "./AdministratorAuditLog";
 import { AdministratorRequestLog } from "./AdministratorRequestLog";
 import { AdministratorNetworkProxy } from "./AdministratorNetworkProxy";
 import { AdministratorOutwardConnections } from "./AdministratorOutwardConnections";
+import { AdministratorPushRelay } from "./AdministratorPushRelay";
 import { AdministratorDataManagement } from "./AdministratorDataManagement";
 import { AdministratorPlaceSearchSettings } from "./AdministratorPlaceSearchSettings";
 import { AdministratorMapSettings } from "./AdministratorMapSettings";
@@ -37,7 +39,7 @@ import { AdministratorTunnel } from "./AdministratorTunnel";
 import { AdministratorUserManagement } from "./AdministratorUserManagement";
 import { AdministratorServices } from "./AdministratorServices";
 import { PersonSteps } from "./PersonSteps";
-import { mapDraft, placeSearchDraft, settingsDraft } from "./administratorSettingsDraft";
+import { mapDraft, placeSearchDraft, relayKept, settingsDraft } from "./administratorSettingsDraft";
 import styles from "./AdministratorSettingsPage.module.css";
 import { LeafenApiError } from "@/apiTransport";
 import { administratorErrorCodes } from "@/administratorWire.generated";
@@ -46,15 +48,15 @@ import { SettingsSaveBar } from "./SettingsSaveBar";
 import { authErrorCodes } from "@/authWire.generated";
 
 /** The server's sections of the settings window, for its administrators. */
-/** The server's apps, or on a phone's own server and the App Store edition why it has none. */
-function ServerApps({ session, appInstall, appRow }: { session: Session; appInstall?: string; appRow?: string }) {
+/** The server's apps, or on the App Store edition why it has none. */
+function ServerApps({ session, appInstall, appRow, appTab }: { session: Session; appInstall?: string; appRow?: string; appTab?: AppsTab }) {
   const { t } = useTranslation("serverConsole");
   const missing = useAppPlatformMissing();
-  if (!missing) return <AdministratorApps session={session} appInstall={appInstall} appRow={appRow} />;
+  if (!missing) return <AdministratorApps session={session} appInstall={appInstall} appRow={appRow} appTab={appTab} />;
   return (
     <section className={styles.section} aria-labelledby="administrator-apps-title" data-administrator-apps-missing>
       <div id="administrator-apps-title" className={styles.sectionTitle}>{t("apps.title")}</div>
-      <AppPlatformMissingNotice missing={missing} session={session} />
+      <AppPlatformMissingNotice missing={missing} />
     </section>
   );
 }
@@ -68,6 +70,8 @@ export function AdministratorSettingsContent({
   onSettingsChange,
   appInstall,
   appRow,
+  appTab,
+  heldMove,
   onSelectSection,
   onOpenOrganizationAudit,
   managed,
@@ -80,6 +84,10 @@ export function AdministratorSettingsContent({
   appInstall?: string;
   /** An installed app whose row the app catalog opens at. */
   appRow?: string;
+  /** The apps' tab the address names: Browse or Installed. */
+  appTab?: AppsTab;
+  /** The move a notice opened the data section for ("" where it names none), said there when it no longer is stuck. */
+  heldMove?: string;
   /** Goes to another of the server's pages: backups, its standby, restoring. */
   onSelectSection?: (section: AdministratorSettingsSection) => void;
   /** Opens the organization's audit log, for one who reads it; null while that is read (AdministratorAuditLog). */
@@ -165,13 +173,13 @@ export function AdministratorSettingsContent({
     onSettingsChange(next);
   }
 
-  // The read log's switch saves as it is turned, with the rest as saved.
-  async function saveReadLog(enabled: boolean) {
+  // The read log's switch and the phone app push relay's save as they are turned, with the rest as saved.
+  async function saveAtOnce(change: Pick<AdministratorSettingsInput, "readLog" | "pushRelay">) {
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const saved = await api.saveAdministratorSettings(session, cleanSettingsDraft({ ...settingsDraft(settings), readLog: { enabled } }));
+      const saved = await api.saveAdministratorSettings(session, cleanSettingsDraft({ ...settingsDraft(settings), ...change }));
       setSettings(saved);
       setDraft(settingsDraft(saved));
       onSettingsChange(saved);
@@ -226,7 +234,7 @@ export function AdministratorSettingsContent({
     <div className={styles.adminConsole} data-surface="server-admin">
       <PersonSteps session={session} section={section} onDone={() => { setStepsDone((done) => done + 1); void refresh(); }} />
       {section === "data" || section === "standby" || section === "restore" ? (
-        <AdministratorDataManagement key={`${session.user.id}:${stepsDone}`} session={session} part={section} onSelectSection={onSelectSection} />
+        <AdministratorDataManagement key={`${session.user.id}:${stepsDone}`} session={session} part={section} heldMove={heldMove} onSelectSection={onSelectSection} />
       ) : section === "users" ? (
         <AdministratorUserManagement key={`${session.user.id}:${stepsDone}`} session={session} />
       ) : section === "managed" ? (
@@ -234,7 +242,7 @@ export function AdministratorSettingsContent({
       ) : section === "services" ? (
         <AdministratorServices key={session.user.id} session={session} />
       ) : section === "apps" ? (
-        <ServerApps key={`${session.user.id}:${stepsDone}`} session={session} appInstall={appInstall} appRow={appRow} />
+        <ServerApps key={`${session.user.id}:${stepsDone}`} session={session} appInstall={appInstall} appRow={appRow} appTab={appTab} />
       ) : section === "audit" ? (
         <>
           <AdministratorAuditLog key={session.user.id} session={session} onOpenOrganizationAudit={onOpenOrganizationAudit} />
@@ -246,7 +254,7 @@ export function AdministratorSettingsContent({
             </div>
             <div className={styles.settingRows}>
               <SettingSwitch title={tc("readLog.keep")} description={tc("readLog.meta")} on={settings.readLog.enabled} disabled={busy}
-                onChange={(enabled) => void saveReadLog(enabled)} />
+                onChange={(enabled) => void saveAtOnce({ readLog: { enabled } })} />
               {error ? <p className={styles.settingNote} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}
             </div>
           </section>
@@ -256,6 +264,8 @@ export function AdministratorSettingsContent({
           <AdministratorTunnel key={session.user.id} session={session} />
           <AdministratorNetworkProxy key={`proxy-${session.user.id}:${stepsDone}`} session={session} />
           <AdministratorOutwardConnections key={`outward-${session.user.id}:${stepsDone}`} session={session} />
+          {relayKept(settings) ? <AdministratorPushRelay on={settings.pushRelay.enabled} busy={busy} error={error}
+            onSave={(enabled) => saveAtOnce({ pushRelay: { enabled } })} /> : null}
         </>
       ) : (
       <form onSubmit={(event) => void save(event)}>

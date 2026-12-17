@@ -40,8 +40,60 @@ func nativeInstaller(configuredMode string) func(core.App, *core.Record, string)
 			fmt.Println("\nOpen the Leafen first-run setup URL in a browser:")
 		}
 		fmt.Println(setupURL)
+		if elsewhere := setupLinkElsewhere(setupURL); elsewhere != "" {
+			fmt.Println(elsewhere)
+		}
 		return nil
 	}
+}
+
+// setupLinkElsewhere is the line that goes under a link naming this
+// computer's loopback — the setup link of a server that listens on every
+// interface with no public address (thisMachineURL), as the Docker image
+// does, and the address a device code opens until the server has one of its
+// own or knows its network's (setUpLinkAddress): how another computer or a
+// phone opens it. A NAS's or a server's log
+// and commands are mostly read on another computer — a container manager's
+// log screen in a browser, a terminal over SSH — where 127.0.0.1 is that
+// computer itself, and the server can't tell the address others reach it
+// at (in a container it sees its own little network, not its host's): the
+// line says which part to change, and nobody has to set an address for it.
+// The server's log, `leafen setup link`, `leafen setup status` and
+// `leafen account device-code` all give it. From the network of a server
+// outside a container the setup asks no code; in a container that holds
+// only in its first hours (setup_same_network.go). "" for a link at any
+// other address, and in the desktop app's own commands, whose server is
+// this computer's and the person's window on it.
+func setupLinkElsewhere(link string) string {
+	parsed, err := url.Parse(link)
+	if err != nil || setupApp != nil {
+		return ""
+	}
+	if ip := net.ParseIP(parsed.Hostname()); ip == nil || !ip.IsLoopback() {
+		return ""
+	}
+	words := "From another computer or a phone, put this server's name or IP address in place of " + parsed.Hostname() + "."
+	if strings.Contains(link, "/setup#code=") && !runningInContainer() {
+		words += " From the same network it opens with no code."
+	}
+	return words
+}
+
+// setUpLinkAddress is the address a set-up server's links for a person's
+// browser name — `leafen setup link`'s "log in at", the link of
+// `leafen account device-code`, the import screen `leafen setup notion`
+// gives: where address is this computer's loopback, which setupLinkElsewhere
+// puts its line under, it is network, the address on the server's own
+// network an administrator's browser last opened it at (setupNetworkAddress)
+// — a NAS's LAN address, which phones and the other computers there open as
+// it is, as a container's own host does — and with none, address, with its
+// line. The setup link before the first administrator keeps this computer's:
+// no administrator has opened the server anywhere yet.
+func setUpLinkAddress(address, network string) string {
+	if network == "" || setupLinkElsewhere(address) == "" {
+		return address
+	}
+	return strings.TrimRight(network, "/")
 }
 
 // setupLinkAt is the setup link of a server serving at serveURL: the one it

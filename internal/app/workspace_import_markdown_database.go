@@ -2,28 +2,21 @@ package app
 
 import (
 	"encoding/json"
+	"net/url"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"github.com/yuin/goldmark/ast"
 )
 
-// A converted document's table holding a picture is an inline database at
-// its place, as Notion's HTML import makes one (seen 2026-11-13, 24
-// synthetic tables; htmlImportImageTables.ts writes it): its first cell's
-// mark is [](leafen-table:database,…,title=<column>), its last column holds
-// each row's pictures and the others its words. With "header-row" its
-// first row names the columns — a nameless one by its number, one named
-// again with " 1", " 2" … after it — and the pictures' column is "파일"
-// (Files), or "파일 1" when a column has that name; without it every row is
-// a row, the columns named by their numbers, the pictures' too. The title
-// is the column the mark names, the others text; every row is a row, an
-// empty one too, its cells keep their formatting, and its pictures are its
-// files, an uploaded one (leafen-file:) the workspace's, any other the
-// address written, named by it. Its table is "Show All", in the table's
-// order, as a ZIP's database's (workspaceImportZipViewName).
+// The inline database a table of pictures becomes
+// (workspace_import_markdown_picture_tables.go), and the table of one a
+// converted document brings, which htmlImportImageTables.ts writes: its first
+// cell's mark is [](leafen-table:database), with "header-row" when its first
+// row names the columns; its last column holds each row's pictures and the
+// others its words. Its table is "Show All", in the table's order, as a ZIP's
+// database's (workspaceImportZipViewName).
 
 // workspaceImportMarkdownDatabase is what an inline database brings besides
 // its block: its data source, properties and view, staged before the
@@ -32,9 +25,8 @@ type workspaceImportMarkdownDatabase struct {
 	setup, rows []graphOperation
 }
 
-// workspaceImportDatabaseColumnName is a column's name by its number, as
-// Notion's HTML import names a database's columns without a header row
-// (seen 2026-11-13: "1열", "2열" …; "Column 1" … in English).
+// workspaceImportDatabaseColumnName is a column's name by its number: "1열",
+// "2열" …; "Column 1" … in English.
 func workspaceImportDatabaseColumnName(locale string, number int) string {
 	if locale == workspaceImportLocaleKorean {
 		return strconv.Itoa(number) + "열"
@@ -49,85 +41,67 @@ func workspaceImportDatabaseFilesName(locale string) string {
 	return "Files"
 }
 
-// workspaceImportDatabaseNames are the columns' names, each its own: a name
-// taken already gets " 1", then " 2" …, as Notion's HTML import names a
-// second "같음" "같음 1" (seen 2026-11-13).
-func workspaceImportDatabaseNames(names []string) []string {
-	used := map[string]bool{}
-	unique := make([]string, len(names))
-	for index, name := range names {
-		if utf8.RuneCountInString(name) > maxGraphIdentifierLength {
-			name = string([]rune(name)[:maxGraphIdentifierLength])
-		}
-		base := name
-		for number := 1; used[name]; number++ {
-			name = base + " " + strconv.Itoa(number)
-		}
-		used[name], unique[index] = true, name
-	}
-	return unique
-}
-
-// database reads a table its mark makes an inline database into the
-// database's block, its data source, properties, view and rows riding on it.
+// database reads a table its mark makes an inline database into it
+// (pictureDatabase).
 func (reader *workspaceImportMarkdownReader) database(rows [][]ast.Node, marks workspaceImportTableMarks, width, indent int) bool {
 	// As many columns as a table can hold (table).
 	if width > maxGraphTableWidth {
 		return false
 	}
 	texts := width - 1
-	title := min(max(marks.title, 0), texts-1)
-	names := make([]string, width)
-	body := rows
-	for column := range names {
-		if marks.row && len(rows) > 0 && column < len(rows[0]) && column < texts {
-			names[column] = strings.TrimSpace(reader.plain(rows[0][column]))
-		}
-		if names[column] == "" {
-			names[column] = workspaceImportDatabaseColumnName(reader.locale, column+1)
+	names, body := []string(nil), rows
+	if marks.row && len(rows) > 0 {
+		names, body = make([]string, texts), rows[1:]
+		for column := range min(texts, len(rows[0])) {
+			names[column] = reader.plain(rows[0][column])
 		}
 	}
-	if marks.row {
-		names[texts] = workspaceImportDatabaseFilesName(reader.locale)
-		if len(body) > 0 {
-			body = body[1:]
+	cells := make([][]pictureTableCell, len(body))
+	for row := range body {
+		cells[row] = make([]pictureTableCell, texts)
+		for column, cell := range body[row] {
+			if column < texts {
+				cells[row][column].plain, cells[row][column].spans = reader.inline(cell)
+			} else {
+				cells[row][0].files = reader.databaseFiles(cell)
+			}
 		}
 	}
-	names = workspaceImportDatabaseNames(names)
+	return reader.pictureDatabase(names, cells, texts, indent)
+}
+
+// workspaceImportDatabaseColumn is a property of an inline database a table
+// becomes, its settings none when config is.
+type workspaceImportDatabaseColumn struct {
+	id, name, valueType string
+	config              json.RawMessage
+}
+
+func newWorkspaceImportDatabaseColumn(name, valueType string) workspaceImportDatabaseColumn {
+	return workspaceImportDatabaseColumn{id: security.RandomString(15), name: name, valueType: valueType, config: json.RawMessage(`{}`)}
+}
+
+// addDatabase adds the block of an inline database of these columns, in this
+// order, and these rows, each its values by their column's id; false when
+// the database can't be made of them.
+func (reader *workspaceImportMarkdownReader) addDatabase(columns []workspaceImportDatabaseColumn, rows []map[string]graphRowValue, indent int) bool {
 	dataSourceID, viewID := security.RandomString(15), security.RandomString(15)
 	database := &workspaceImportMarkdownDatabase{setup: []graphOperation{{
 		Kind: graphOperationKindUpsertDataSource, DataSource: &graphDataSource{ID: dataSourceID},
 	}}}
-	propertyIDs := make([]string, width)
-	types := make([]string, width)
-	for column := range propertyIDs {
-		propertyIDs[column], types[column] = security.RandomString(15), graphValueTypeRichText
-		switch column {
-		case title:
-			types[column] = graphValueTypeTitle
-		case texts:
-			types[column] = graphValueTypeFiles
-		}
+	propertyIDs := make([]string, len(columns))
+	for index, column := range columns {
+		propertyIDs[index] = column.id
 		database.setup = append(database.setup, graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
-			ID: propertyIDs[column], DataSourceID: dataSourceID, Type: types[column], Name: names[column],
-			Position: workspaceImportPosition(column), Config: json.RawMessage(`{}`),
+			ID: column.id, DataSourceID: dataSourceID, Type: column.valueType, Name: column.name,
+			Position: workspaceImportPosition(index), Config: column.config,
 		}})
 	}
-	rowIDs := []string{}
-	for _, cells := range body {
-		values := map[string]graphRowValue{}
-		for column := range width {
-			var cell ast.Node
-			if column < len(cells) {
-				cell = cells[column]
-			}
-			if value, ok := reader.databaseValue(cell, types[column]); ok {
-				values[propertyIDs[column]] = value
-			}
-		}
-		rowIDs = append(rowIDs, security.RandomString(15))
+	rowIDs := make([]string, len(rows))
+	for index, values := range rows {
+		rowIDs[index] = security.RandomString(15)
 		database.rows = append(database.rows, graphOperation{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
-			ID: rowIDs[len(rowIDs)-1], DataSourceID: dataSourceID, Position: workspaceImportPosition(len(database.rows)), Values: values,
+			ID: rowIDs[index], DataSourceID: dataSourceID, Position: workspaceImportPosition(index), Values: values,
 		}})
 	}
 	// The table shows its columns in the table's order and its rows in the
@@ -153,22 +127,9 @@ func (reader *workspaceImportMarkdownReader) database(rows [][]ast.Node, marks w
 	return true
 }
 
-// databaseValue is a cell's value in its column: its words, formatted, in a
-// title or text column — the title's always, if empty — and its pictures in
-// the files column; none for a text or files cell holding nothing.
-func (reader *workspaceImportMarkdownReader) databaseValue(cell ast.Node, valueType string) (graphRowValue, bool) {
-	if valueType == graphValueTypeFiles {
-		items := reader.databaseFiles(cell)
-		if len(items) == 0 {
-			return graphRowValue{}, false
-		}
-		encoded, _ := json.Marshal(items)
-		return graphRowValue{Type: valueType, Value: encoded}, true
-	}
-	plain, spans := "", []graphTextSpan(nil)
-	if cell != nil {
-		plain, spans = reader.inline(cell)
-	}
+// workspaceImportDatabaseWords is words as a title or text column's value;
+// none for a text cell holding nothing.
+func workspaceImportDatabaseWords(plain string, spans []graphTextSpan, valueType string) (graphRowValue, bool) {
 	if plain == "" && valueType != graphValueTypeTitle {
 		return graphRowValue{}, false
 	}
@@ -184,39 +145,55 @@ func (reader *workspaceImportMarkdownReader) databaseValue(cell ast.Node, valueT
 	return graphRowValue{Type: valueType, Value: encoded, Spans: spans}, true
 }
 
-// databaseFiles are the pictures a files cell holds, in order: an uploaded
-// one by its file, named by its words or else "image", any other as the
-// address it is written at, named by its words or else by that address.
+// workspaceImportDatabaseFiles is files as a files column's value; none for
+// no files.
+func workspaceImportDatabaseFiles(items []graphFileValueItem) (graphRowValue, bool) {
+	if len(items) == 0 {
+		return graphRowValue{}, false
+	}
+	encoded, _ := json.Marshal(items)
+	return graphRowValue{Type: graphValueTypeFiles, Value: encoded}, true
+}
+
+// databaseFiles are the pictures a files cell holds, in order.
 func (reader *workspaceImportMarkdownReader) databaseFiles(cell ast.Node) []graphFileValueItem {
 	items := []graphFileValueItem{}
-	if cell == nil {
-		return items
-	}
 	_ = ast.Walk(cell, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		image, ok := node.(*ast.Image)
 		if !entering || !ok {
 			return ast.WalkContinue, nil
 		}
-		address := strings.TrimSpace(reader.text(image.Destination, false))
-		name := strings.TrimSpace(reader.plain(image))
-		if fileID, uploaded := strings.CutPrefix(address, workspaceImportFileReference); uploaded {
-			if workspaceImportReferenceIDPattern.MatchString(fileID) {
-				items = append(items, graphFileValueItem{
-					FileID: fileID, Name: graphTextWithin(firstNonempty(name, "image"), maxGraphExternalFileNameRunes),
-					ContentType: "application/octet-stream", SHA256: strings.Repeat("0", 64),
-				})
-			}
-			return ast.WalkSkipChildren, nil
-		}
-		if validGraphStoredFileAddress(address) {
-			items = append(items, graphFileValueItem{
-				Source: graphExternalFileSource, URL: address,
-				Name: graphTextWithin(firstNonempty(name, address), maxGraphExternalFileNameRunes),
-			})
+		if item, ok := reader.databaseFile(image); ok {
+			items = append(items, item)
 		}
 		return ast.WalkSkipChildren, nil
 	})
 	return items
+}
+
+// databaseFile is a picture as a file of its row: an uploaded one by its
+// file, named by its words or else "image", one that didn't come in by its
+// name, and any other as the address it is written at, named by that
+// address; none for a text color's mark and an address no file is kept at.
+func (reader *workspaceImportMarkdownReader) databaseFile(image *ast.Image) (graphFileValueItem, bool) {
+	address := strings.TrimSpace(reader.text(image.Destination, false))
+	if strings.HasPrefix(address, workspaceImportTextColorMark) {
+		return graphFileValueItem{}, false
+	}
+	if fileID, uploaded := strings.CutPrefix(address, workspaceImportFileReference); uploaded {
+		return graphFileValueItem{
+			FileID: fileID, Name: graphTextWithin(firstNonempty(strings.TrimSpace(reader.plain(image)), "image"), maxGraphExternalFileNameRunes),
+			ContentType: "application/octet-stream", SHA256: strings.Repeat("0", 64),
+		}, workspaceImportReferenceIDPattern.MatchString(fileID)
+	}
+	if encoded, missing := strings.CutPrefix(address, workspaceImportMissingFileReference); missing {
+		if name, err := url.PathUnescape(encoded); err == nil {
+			address = strings.TrimSpace(name)
+		}
+	}
+	return graphFileValueItem{
+		Source: graphExternalFileSource, URL: address, Name: graphTextWithin(address, maxGraphExternalFileNameRunes),
+	}, validGraphStoredFileAddress(address)
 }
 
 // workspaceImportMarkdownDatabaseOperation reports whether a staged Markdown

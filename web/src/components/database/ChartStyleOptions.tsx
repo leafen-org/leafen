@@ -36,8 +36,10 @@ const OPERATOR_KEYS: Record<ChartColorRule["operator"], string> = {
  * (legend_position is a donut's choice), and a caption shown with no words
  * (notionViewGivenConfiguration).
  */
-export function ChartStyleOptions({ type, stacked, config, settings, disabled, onChange }: {
+export function ChartStyleOptions({ type, stacked, config, settings, centerName, disabled, onChange }: {
   type: ChartType; stacked: boolean; config: Readonly<Record<string, unknown>>; settings: ChartSettings; disabled: boolean;
+  /** What a donut's middle says when its label field is empty, which the field shows in its place (donutCenterName). */
+  centerName?: string;
   onChange(patch: Patch): void;
 }) {
   const { t } = useTranslation("chartView");
@@ -73,7 +75,7 @@ export function ChartStyleOptions({ type, stacked, config, settings, disabled, o
         checked={!settings.hideCenterValue} onChange={(on) => onChange({ chartHideCenterValue: on ? undefined : true })} />
       <ChartSwitchRow icon={<TextShortIcon size="regular" />} label={t("showValueLabel")} marker="centerLabel" disabled={disabled}
         checked={!settings.hideCenterLabel} onChange={(on) => onChange({ chartHideCenterLabel: on ? undefined : true })} />
-      {!settings.hideCenterLabel && <ChartTextField value={settings.centerLabel} placeholder={t("total")} label={t("showValueLabel")}
+      {!settings.hideCenterLabel && <ChartTextField value={settings.centerLabel} placeholder={centerName ?? t("total")} label={t("showValueLabel")}
         marker="centerLabel" disabled={disabled} onCommit={(label) => onChange({ chartCenterLabel: label || undefined })} />}
       <ChartSwitchRow icon={<HashIcon size="regular" />} label={t("hideNegative")} marker="hideNegative" disabled={disabled}
         checked={settings.hideNegative} onChange={(on) => onChange({ chartHideNegative: on || undefined })} />

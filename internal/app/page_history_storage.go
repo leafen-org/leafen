@@ -122,13 +122,14 @@ func ensurePageHistoryBaseline(app core.App, pageID string) error {
 
 func ensurePageHistoryBaselineAs(app core.App, pageID string, connection pageHistoryConnection) error {
 	// A history begun, as most writes find it, is told in one statement.
-	var begun bool
-	if err := app.DB().NewQuery(`
-		SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}} WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0)
-			AND EXISTS(SELECT 1 FROM {{leafen_page_history_versions}} WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0)
-			AND ` + pageHistoryProjectedSQL).Bind(dbx.Params{"pageId": pageID}).Row(&begun); err != nil || begun {
+	if begun, err := pageHistoryBegun(app, pageID); err != nil || begun {
 		return err
 	}
+	return startPageHistoryBaseline(app, pageID, connection)
+}
+
+// startPageHistoryBaseline keeps what a page's history begun lacks of its baseline.
+func startPageHistoryBaseline(app core.App, pageID string, connection pageHistoryConnection) error {
 	var checkpointExists int
 	if err := app.DB().NewQuery(`
 		SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}}
@@ -186,20 +187,23 @@ func pageHistoryPageStateFromRecord(page *core.Record) pageHistoryPageState {
 // pageHistoryPageStateFor is a page's state for its history, with a
 // database page's property values.
 func pageHistoryPageStateFor(app core.App, page *core.Record) (pageHistoryPageState, error) {
-	state := pageHistoryPageStateFromRecord(page)
 	if !isDatabaseRowPageRecord(page) {
-		return state, nil
+		return pageHistoryPageStateFromRecord(page), nil
 	}
-	stored := []struct {
-		PropertyID string `db:"property_id"`
-		Type       string `db:"type"`
-		Value      string `db:"value"`
-		Spans      string `db:"spans"`
-	}{}
+	stored := []databaseRowStoredCell{}
 	if err := app.DB().NewQuery(`
 		SELECT [[property_id]], [[type]], [[value]], [[spans]] FROM {{leafen_database_row_values}} WHERE [[row_id]]={:rowId}
 	`).Bind(dbx.Params{"rowId": page.Id}).All(&stored); err != nil {
-		return state, err
+		return pageHistoryPageStateFromRecord(page), err
+	}
+	return pageHistoryPageStateWith(page, stored), nil
+}
+
+// pageHistoryPageStateWith is a page's state with the values stored for it, a database page's.
+func pageHistoryPageStateWith(page *core.Record, stored []databaseRowStoredCell) pageHistoryPageState {
+	state := pageHistoryPageStateFromRecord(page)
+	if !isDatabaseRowPageRecord(page) {
+		return state
 	}
 	state.Values = make(map[string]pageHistoryRowValue, len(stored))
 	for _, cell := range stored {
@@ -209,7 +213,7 @@ func pageHistoryPageStateFor(app core.App, page *core.Record) (pageHistoryPageSt
 		}
 		state.Values[cell.PropertyID] = value
 	}
-	return state, nil
+	return state
 }
 
 // recordPageHistoryGraphMutation records a change to a page's blocks, with
@@ -356,26 +360,18 @@ func recordPageHistoryEventOf(
 func recordPageHistoryEventKind(
 	app core.App, pageID string, page *core.Record, actorID, source, kind string, payload []byte, maintenance bool,
 ) (storedPageHistoryVersion, *core.Record, error) {
-	// Whether the history began, and its last version, asked together
-	// (2026-10-17: two statements for each version a write records).
-	// and the checkpoint before it (2026-10-21: a statement more for each).
-	var begun struct {
-		Started        bool `db:"started"`
-		Frontier       int  `db:"frontier"`
-		LastCheckpoint int  `db:"last_checkpoint"`
-	}
-	if err := app.DB().NewQuery(`
-		WITH [[versions]]([[frontier]]) AS (SELECT COALESCE(MAX([[version_cursor]]),0) FROM {{leafen_page_history_versions}}
-				WHERE [[page_id]]={:pageId})
-		SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}}
-				WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0) AS [[started]],
-			[[versions]].[[frontier]],
-			COALESCE((SELECT MAX([[version_cursor]]) FROM {{leafen_page_history_checkpoints}}
-				WHERE [[page_id]]={:pageId} AND [[version_cursor]]<=[[versions]].[[frontier]]), -1) AS [[last_checkpoint]]
-		FROM [[versions]]
-	`).Bind(dbx.Params{"pageId": pageID}).One(&begun); err != nil {
+	frontiers, err := readPageHistoryFrontiers(app, []string{pageID})
+	if err != nil {
 		return storedPageHistoryVersion{}, nil, err
 	}
+	return recordPageHistoryEventAt(app, pageID, page, actorID, source, kind, payload, maintenance, frontiers[pageID])
+}
+
+// recordPageHistoryEventAt is recordPageHistoryEventKind from where the page's history stands, read before.
+func recordPageHistoryEventAt(
+	app core.App, pageID string, page *core.Record, actorID, source, kind string, payload []byte, maintenance bool,
+	begun pageHistoryFrontier,
+) (storedPageHistoryVersion, *core.Record, error) {
 	if !begun.Started {
 		return storedPageHistoryVersion{}, nil, errors.New(errorCodePageHistoryFailed)
 	}

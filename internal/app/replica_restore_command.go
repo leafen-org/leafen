@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"github.com/spf13/cobra"
@@ -103,18 +104,23 @@ func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase,
 			}
 			return replicaRestoreReceipt{}, errors.New("the folder holds no replica")
 		}
-		store = newFolderBackupStore(filepath.Dir(folder))
+		store = newAnsweringBackupFolder(pb, newFolderBackupStore(filepath.Dir(folder)))
 		folderGiven = filepath.Dir(folder)
 		place = replicaPlace(storedScheduledBackup{Target: scheduledBackupTargetFolder, Folder: filepath.Dir(folder)})
 	} else {
-		stored, err := loadScheduledBackup(pb)
+		// Before the start, into a folder with no database, the environment's place alone.
+		stored, err := withScheduledBackupEnvironment(storedScheduledBackup{}), error(nil)
+		if pb.IsBootstrapped() {
+			stored, err = loadScheduledBackup(pb)
+		}
 		if err != nil {
 			return replicaRestoreReceipt{}, err
 		}
 		if !stored.SetByEnvironment {
 			return replicaRestoreReceipt{}, errors.New("give the backup folder with --input, or name the place in the backup environment")
 		}
-		if store, err = openScheduledBackupStore(ctx, pb, stored); err != nil {
+		// A takeover is written whole, whenever a stop comes.
+		if store, err = openScheduledBackupStore(context.WithoutCancel(ctx), pb, stored); err != nil {
 			return replicaRestoreReceipt{}, err
 		}
 		place = replicaPlace(stored)
@@ -141,11 +147,15 @@ func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase,
 	watch := watchReplicaPrimary(ctx, source, "")
 	var bytes int64
 	replica, note := replicaRestoredTakenOver, ""
-	dataRoot, err := restoreDataRoot(pb, func(extractedRoot string) error {
+	// Its audit line names it as a replica's restore in the app is named (replicaRestoreName).
+	// A stop gives it up as it is put together: past that it may have taken the replica over.
+	dataRoot, err := restoreDataRoot(context.WithoutCancel(ctx), pb, replicaRestoreName(time.Now()), func(extractedRoot string) error {
 		var assembleErr error
-		_, bytes, assembleErr = source.assemble(ctx, extractedRoot)
+		reading := *source
+		reading.store = storeReadUntil{scheduledBackupStore: store, ctx: ctx}
+		_, bytes, assembleErr = reading.assemble(ctx, pb, extractedRoot)
 		if assembleErr != nil {
-			return assembleErr
+			return restoreStoppedSaid(assembleErr, restoreDamagedReplicaMessage)
 		}
 		if folderGiven != "" {
 			if err := keepBackupFolderAfterRestore(filepath.Join(extractedRoot, dataDatabaseFile), folderGiven); err != nil {

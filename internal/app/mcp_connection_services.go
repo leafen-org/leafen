@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -100,7 +99,7 @@ func registerMCPConnectionServiceRoutes(event *core.ServeEvent) {
 	})
 	event.Router.PUT(apiRoot+"/mcp/connections/{connectionId}/services", func(event *core.RequestEvent) error {
 		return mcpConnectionServicesRoute(event, true)
-	}).Bind(apis.BodyLimit(16 << 10))
+	}).Bind(requestBodyLimit(16 << 10))
 }
 
 // mcpConnectionServicesRoute shows, a window at a time, or changes, one

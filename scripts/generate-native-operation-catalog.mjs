@@ -34,7 +34,8 @@ for (const file of readdirSync(contractsRoot).filter((name) => name.endsWith('.j
       // What 0 means where it isn't none (a period of 0 days keeps everything),
       // and an old name kept on the wire, what it was.
       .map((field) => ({
-        name: field.jsonName, type: field.tsType ?? field.goType,
+        // A record another file of the app's defines goes by its name alone.
+        name: field.jsonName, type: (field.tsType ?? field.goType).replace(/import\("[^"]+"\)\./gu, ''),
         ...(field.zeroMeans ? { zeroMeans: field.zeroMeans } : {}), ...(field.deprecated ? { deprecated: field.deprecated } : {}),
       }))
     if (fields.length) records[record.tsName ?? record.goName] = fields

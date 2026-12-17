@@ -27,7 +27,7 @@ import (
 const mcpFileDownloadMaximumReferences = 25
 
 type notionMCPFileDownloadURLsInput struct {
-	References []string `json:"references" jsonschema:"1 to 25 file addresses exactly as notion-fetch wrote them in the page's Markdown (notion-file-block://…) or notion-get-comments in attachment-urls, or an uploaded file by its ID, file-upload://<ID> or leafen-file:<ID>"`
+	References []string `json:"references" jsonschema:"1 to 25 files: notion-file-block://… as the page's Markdown has it, an attachment-urls address, or an uploaded file's ID, file-upload://<ID> or leafen-file:<ID>"`
 }
 
 type notionMCPFileDownloadURL struct {

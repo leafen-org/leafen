@@ -133,7 +133,8 @@
   "documentList": {
     "partial": {
       "length": "Hanya bagian awal yang dapat dicari — sisanya melebihi panjang yang dicakup pencarian.",
-      "size": "Isi file tidak dapat dicari — file lebih besar dari 64 MB."
+      "size": "Isi file tidak dapat dicari — file lebih besar dari 64 MB.",
+      "unread": "Konten tidak dapat dicari — file tidak dapat dibaca"
     },
     "table": "Dokumen",
     "columns": {

@@ -142,13 +142,15 @@ func settlePageHistoryTextSpans(
 	// text differs: read at every checkpoint and restore, its events grew
 	// with the page's history where no block needed them (2026-11-18).
 	var typed map[string]int
+	first := []pageHistoryFirstSpan{}
 	for _, block := range blocks {
 		runs := pageHistoryBlockTextRuns(document, block.ID)
 		rich, err := encodePageHistoryTextRuns(runs)
 		if err != nil {
 			return err
 		}
-		if texts[block.ID] == [2]string{pageHistoryTextRunsText(runs), rich} {
+		text := pageHistoryTextRunsText(runs)
+		if texts[block.ID] == [2]string{text, rich} {
 			continue
 		}
 		if typed == nil {
@@ -160,7 +162,46 @@ func settlePageHistoryTextSpans(
 		if last, found := typed[block.ID]; found && last > from[block.ID] {
 			since = last
 		}
+		if _, open := from[block.ID]; !open {
+			first = append(first, pageHistoryFirstSpan{BlockID: block.ID, From: since, PlainText: text, RichText: rich})
+			continue
+		}
 		if err := setPageHistoryBlockText(app, workspaceID, pageID, block.ID, since, runs); err != nil {
+			return err
+		}
+	}
+	return insertPageHistoryFirstSpans(app, workspaceID, pageID, first)
+}
+
+// pageHistoryFirstSpan is the text of a block the history held no text of
+// yet, from a version on.
+type pageHistoryFirstSpan struct {
+	BlockID   string `json:"b"`
+	From      int    `json:"f"`
+	PlainText string `json:"p"`
+	RichText  string `json:"r"`
+}
+
+// pageHistoryFirstSpansAtOnce is how many first spans one statement writes.
+const pageHistoryFirstSpansAtOnce = 2000
+
+// insertPageHistoryFirstSpans writes the first spans of blocks whose text the
+// history holds none of, many in a statement: each block's span was written
+// by three statements, two of them finding nothing to change, and a page of
+// 30,000 lines written whole before its first checkpoint ran 90,000 at it,
+// some 1.9 s holding the one write connection (2026-12-17).
+func insertPageHistoryFirstSpans(app core.App, workspaceID, pageID string, spans []pageHistoryFirstSpan) error {
+	for start := 0; start < len(spans); start += pageHistoryFirstSpansAtOnce {
+		encoded, err := json.Marshal(spans[start:min(start+pageHistoryFirstSpansAtOnce, len(spans))])
+		if err != nil {
+			return err
+		}
+		if _, err := app.DB().NewQuery(`INSERT INTO {{` + pageHistoryTextSpansTable + `}}
+			([[workspace_id]],[[page_id]],[[block_id]],[[valid_from]],[[valid_through]],[[plain_text]],[[rich_text]])
+			SELECT {:workspaceId},{:pageId},json_extract([[value]],'$.b'),json_extract([[value]],'$.f'),NULL,json_extract([[value]],'$.p'),json_extract([[value]],'$.r')
+			FROM json_each({:spans})`).Bind(dbx.Params{
+			"workspaceId": workspaceID, "pageId": pageID, "spans": string(encoded),
+		}).Execute(); err != nil {
 			return err
 		}
 	}

@@ -252,7 +252,13 @@
     "replaceNamed": "Korvaa {{fileName}}",
     "loadFailed": "Tiedoston lataaminen epäonnistui.",
     "downloadBlocked": "Organisaatiosi estää tiedostojen lataamisen",
-    "downloadUnavailable": "Ei ladattavissa"
+    "downloadUnavailable": "Ei ladattavissa",
+    "saveCopyToDrive": "Tallenna kopio Driveen",
+    "savingCopyToDrive": "Tallennetaan kopio ”{{name}}” Omaan Driveen…",
+    "savedCopyToDrive": "Kopio tallennettu Omaan Driveen",
+    "openInDrive": "Avaa Drivessa",
+    "copyToDriveFailed": "Kopion tallentaminen Driveen epäonnistui.",
+    "copyToDriveNoRoom": "Drivesi tallennustila on täynnä, joten kopiota ei tallennettu."
   },
   "childPage": {
     "iconFailed": "Sivun kuvakkeen vaihtaminen epäonnistui.",
@@ -607,12 +613,15 @@
     "phoneChoose": "Valitse tiedosto"
   },
   "appBlock": {
-    "mark": "Sovellus",
+    "mark": "Sivusovellus",
+    "platformMark": "Sovellus",
     "markNamed": "Sovellus · {{app}}",
-    "markHint": "Tämä sovellus näyttää tämän omassa kehyksessään; se näkee tästä sivusta vain sen, mitä sovellus saa lukea.",
+    "platformMarkNamed": "Sovellus · {{app}}",
+    "markHint": "Näytetään tämän sovelluksen omassa kehyksessä; se näkee vain sen, mitä sovellus saa lukea tältä sivulta.",
+    "platformMarkHint": "Näytetään tämän sovelluksen omassa kehyksessä; se näkee vain sen, mitä sovellus saa lukea tältä sivulta.",
     "more": "Lisää",
-    "loading": "Avataan sovellusta…",
-    "signedOut": "Sovelluslohkot eivät näy julkaistulla sivulla.",
+    "loading": "Avataan lohkoa…",
+    "signedOut": "Tämä lohko ei näy julkaistulla sivulla.",
     "openInLeafen": "Avaa Leafenissa"
   },
   "blockEmpty": {

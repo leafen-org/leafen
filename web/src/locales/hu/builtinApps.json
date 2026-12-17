@@ -29,22 +29,6 @@
       }
     }
   },
-  "hwp-viewer": {
-    "name": "Hangul-dokumentumok",
-    "description": "Az oldalakon lévő Hangul- (HWP és HWPX) dokumentumokat nyitja meg olvasásra és szerkesztésre Hancom Office nélkül, és a saját formátumukban menti őket.",
-    "surfaces": {
-      "fileOpeners": {
-        "open": {
-          "name": "Hangul-dokumentumok",
-          "newFiles": {
-            "0": {
-              "name": "Hangul-dokumentum"
-            }
-          }
-        }
-      }
-    }
-  },
   "import-toolbox": {
     "name": "Importáló eszköztár",
     "description": "Más eszközök tereit és jegyzeteit viszi át a Leafenbe a migrációs terv és jelentés segítségével: Confluence, Evernote, Logseq, SiYuan, Obsidian-tárolók és Markdown-exportok.",
@@ -82,6 +66,22 @@
           },
           "token": {
             "name": "API-token"
+          }
+        }
+      }
+    }
+  },
+  "hwp-viewer": {
+    "name": "Hangul-dokumentumok",
+    "description": "Az oldalakon lévő Hangul- (HWP és HWPX) dokumentumokat nyitja meg olvasásra és szerkesztésre Hancom Office nélkül, és a saját formátumukban menti őket.",
+    "surfaces": {
+      "fileOpeners": {
+        "open": {
+          "name": "Hangul-dokumentumok",
+          "newFiles": {
+            "0": {
+              "name": "Hangul-dokumentum"
+            }
           }
         }
       }
@@ -141,10 +141,13 @@
       },
       "pending": {
         "name": "Rám váró kérelmek",
-        "description": "A döntésére váró kérelmek."
+        "description": "A személy döntésére váró kérések, egyszerre 50 darab: a következőhöz a nextCursor értékét add meg cursor néven."
       },
       "overview": {
         "name": "Áttekintés"
+      },
+      "more": {
+        "name": "Több"
       }
     },
     "slashItems": {
@@ -182,7 +185,7 @@
   },
   "mail": {
     "name": "Levelezés",
-    "description": "A postafiókja a szervezet levelezőszerverén vagy a Gmailben: a beérkező levelek, az egyes üzenetek és a jóváhagyás után elküldött levelek – értesítéssel, amikor új levél érkezik.",
+    "description": "A postafiókod a szervezeted levelezőszerverén vagy a Gmailben: a beérkező üzenetek és a többi mappád, az egyes üzenetek, valamint a jóváhagyás után általad küldött levelek — értesítéssel, ha új levél érkezik.",
     "settings": {
       "imap": {
         "name": "Bejövő levelezőszerver (IMAP)",
@@ -230,11 +233,15 @@
     "actions": {
       "inbox": {
         "name": "Beérkező",
-        "description": "A legújabb üzenetek a felhasználó beérkező mappájában."
+        "description": "A személy legújabb üzenetei a beérkező mappájából vagy egy másik mappájából."
+      },
+      "folders": {
+        "name": "Mappák",
+        "description": "A személy levelezési mappái — beérkező, elküldött, piszkozatok, spam, kuka, a saját mappái és a Gmail-címkék — mindegyik a saját különleges rendeltetésével és azzal az azonosítóval, amelyet az inbox és a read a folder paraméterként kap; a next mezőt tartalmazó válasz csak egy részüket tartalmazza: a többihez add vissza a next értékét cursor néven."
       },
       "read": {
         "name": "Üzenet olvasása",
-        "description": "Egy üzenet szövege, olvasottként megjelölve."
+        "description": "Egy üzenet szövege a beérkező mappából vagy egy másik mappából, olvasottként megjelölve."
       },
       "send": {
         "name": "E-mail küldése",
@@ -348,7 +355,7 @@
     }
   },
   "webdav": {
-    "name": "Meghajtó",
+    "name": "WebDAV meghajtó",
     "description": "A Leafen oldalait és fájljait mappaként nyitja meg a Finderben, a Windows Intézőben és az Office-ban WebDAV-on keresztül, helyet adva a saját és megosztott fájloknak.",
     "surfaces": {
       "importSources": {

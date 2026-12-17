@@ -2,6 +2,7 @@ import { appleTouchDevice } from "./iosViewport";
 import { phoneScreen } from "./screenKind";
 import { typePhoneSheet } from "./phoneWindowType";
 import { followSheetDrag, type SheetDragFollow } from "@/components/shell/sheetBodyDrag";
+import { keepSheetFormOverKeyboard } from "./phoneSheetKeyboard";
 import "./phoneWindowSheet.css";
 
 // The grip's band at a sheet's top: 6px, the 5px grip, 6px (phoneWindowSheet.css).
@@ -75,14 +76,15 @@ function coversScreen(rect: DOMRect) {
  * phoneWindowSheet.css, its type the phone's (phoneWindowType.ts); a drag
  * down from its grip or head lands as every sheet's does (followSheetDrag):
  * let go far or fast enough it closes as an Escape would (`close`), short of
- * that it comes back. Returns what undoes the drag's listeners and the
- * phone's type.
+ * that it comes back. A field typed in it comes up over a soft keyboard with
+ * the button that sends its form (phoneSheetKeyboard.ts). Returns what undoes
+ * the drag's listeners, the phone's type and that.
  *
  * A window a phone draws otherwise (PHONE_FORMS) is no sheet: one
  * over the whole screen is laid there the same way, square on the phone
  * screens' soft ground with no grip (phoneWindowSheet.css), its content the
- * window's own phone screen in the phone's sizes; a viewer keeps its own
- * drawing over its shade.
+ * window's own phone screen in the phone's sizes, its fields kept over a
+ * keyboard as a sheet's; a viewer keeps its own drawing over its shade.
  */
 export function sheetPhoneWindow(root: HTMLElement, close: (() => void) | undefined): (() => void) | undefined {
   if (!phoneScreen() || root.getAttribute("role") !== "dialog" || root.getAttribute("aria-modal") !== "true") return undefined;
@@ -99,7 +101,7 @@ export function sheetPhoneWindow(root: HTMLElement, close: (() => void) | undefi
   if (holder && holder !== document.body && !coversScreen(holder.getBoundingClientRect())) return undefined;
   if (form === "screen") {
     root.dataset.phoneWindow = form;
-    return undefined;
+    return keepSheetFormOverKeyboard(root);
   }
   // One of the phone's own screens (settings, search, the inbox) is drawn its
   // own way; it is marked only to keep the connection notice's room at its
@@ -110,8 +112,8 @@ export function sheetPhoneWindow(root: HTMLElement, close: (() => void) | undefi
   }
   root.dataset.phoneWindow = "sheet";
   root.dataset.apple = appleTouchDevice() ? "true" : "false";
-  const untype = typePhoneSheet(root), undrag = close ? dragToClose(root, close) : undefined;
-  return () => { untype(); undrag?.(); };
+  const untype = typePhoneSheet(root), undrag = close ? dragToClose(root, close) : undefined, unkeep = keepSheetFormOverKeyboard(root);
+  return () => { untype(); undrag?.(); unkeep(); };
 }
 
 function dragToClose(root: HTMLElement, close: () => void) {

@@ -147,23 +147,33 @@ func scheduledBackupSnapshotsOf(store scheduledBackupStore, root string, names [
 // folderSnapshotsPresent does, parted into this server's and other
 // servers'.
 func folderSnapshotsOf(app core.App, folder string) (own int, others int, read bool) {
-	if strings.TrimSpace(folder) == "" || deviceBackupFolderNamed(folder) {
+	if strings.TrimSpace(folder) == "" {
 		return 0, 0, false
 	}
+	counted, answered := readBackupFolderSoon("backups by server", folder, func() *[2]int { return countFolderSnapshotsOf(app, folder) })
+	if !answered || counted == nil {
+		return 0, 0, false
+	}
+	return counted[0], counted[1], true
+}
+
+// countFolderSnapshotsOf counts this server's and the others', nil for a
+// folder it can't read.
+func countFolderSnapshotsOf(app core.App, folder string) *[2]int {
 	store := newFolderBackupStore(folder)
 	names, err := wholeScheduledBackupSnapshotsListed(store, scheduledBackupRootName)
 	if errors.Is(err, fs.ErrNotExist) {
-		return 0, 0, true
+		return &[2]int{}
 	}
 	if err != nil {
-		return 0, 0, false
+		return nil
 	}
 	ownership, err := scheduledBackupOwnershipOf(app, store, scheduledBackupRootName)
 	if err != nil {
-		return 0, 0, false
+		return nil
 	}
 	mine, others := scheduledBackupSnapshotsOf(store, scheduledBackupRootName, names, ownership, false)
-	return len(mine), others, true
+	return &[2]int{len(mine), others}
 }
 
 // markOtherServerSnapshots marks the snapshots of a place's list another

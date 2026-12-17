@@ -55,7 +55,7 @@ export function createTeamspaceApi() {
       session: Session,
       workspaceId: string,
       teamspaceId: string,
-      cursors: { memberCursor?: string; requestCursor?: string; principalCursor?: string } = {},
+      cursors: { memberCursor?: string; requestCursor?: string; principalCursor?: string; principalQuery?: string } = {},
       signal?: AbortSignal,
     ) => request<TeamspaceManagementResponse>(
       withCursor(
